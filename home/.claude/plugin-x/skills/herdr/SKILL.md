@@ -38,7 +38,7 @@ hc run --bg --no-parent --no-notify --keep --name <short> --cwd <dir> -- env -u 
 - every member's summon door; a wing starts by `~/frame/_clio/script/clio-start.sh wing <N> '<first prompt>'`; a lane member's brief, argv and preflight (`x brief summon`) are `x:crew-lead`'s
 - 📌 then its tab, the same turn (without one herdr lists it nowhere): `bun scripts/thread-tab.ts <t> '<registry name>'`, last and his focus kept, never `terminal.keep` (it takes his ⌘2); done when `herdr-app ls` shows it by that name
 - 📌 the cc `-n` is its name for `ListAgents` and `threadOf` (`🦉🪽 clio: wing <N>` makes a wing; `SendMessage` by it); herdr's `--name` and `--label` only tag the pane; `hc ls --json` lists the live threads
-- a plain `hc run` probe stays out of `x thread list`, known by its `-n` alone
+- a plain `hc run` probe stays out of `x thread list`, known by its `-n` alone; it ends by `thread:stop`, never `tab.close`: a killed one stays in the Claude app's list for two days
 - its session id: `~/.claude/sessions/<pid>.json`, the pid from `hc get <t> --json`; its idle notice lands when your own turn ends
 - stop it with `bun --cwd ~/frame thread:stop <name or pid>…`; `hc kill <t>` leaves it listed in the desktop app; a `claude --bg` member runs unchanged from a herdr thread, `claude attach <id>` opens it in a pane, `claude stop <id>` ends it
 - 📌 `--keep` + `HERDR_RESUME_FLAGS` (its flags but `-n`, the task): a lost core or mac resumes it (`shelf/hooks/herdr-resume-announce.sh`), a new id after `/clear`; `hc kill`, `/exit` stay stopped
