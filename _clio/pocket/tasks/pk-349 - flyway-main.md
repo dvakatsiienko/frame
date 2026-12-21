@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T12:08:17Z'
+updated_date: '2026-12-21T12:11:26Z'
 field_updated_at:
-  content: '2026-12-21T12:08:17.702Z'
+  content: '2026-12-21T12:11:26.773Z'
 labels:
   - s
   - clio-main
@@ -54,4 +54,6 @@ PK-349:W3120 (2026-12-21 13:56, dima, o13 steer): The clio mode skill should hav
 PK-349:W3121 (2026-12-21 14:02, dima): Crow reached 51 % of its context without taking the second wind, though the mod's notice came at about 45 %; it seems to hold its own threshold. Find why it diverged and what drifted, fix it, and make sure crow's threshold can't drift again. ❓
 
 14:12 done: the charter and crow's steers held 55 and 65 %, six files held a copy of the numbers; all gone, script/lib/wind-threshold.test.ts refuses a new one (b202e87f)
+
+PK-349:W3122 (2026-12-21 14:11, dima): Make the Turborepo extension update by itself. If that is not possible, delete it fully: it will get old again, and I do not use it much anyway.
 <!-- SECTION:NOTES:END -->
