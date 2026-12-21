@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T14:29:48Z'
+updated_date: '2026-12-21T14:36:39Z'
 field_updated_at:
-  content: '2026-12-21T14:29:48.008Z'
+  content: '2026-12-21T14:36:39.933Z'
 labels:
   - s
   - clio-main
@@ -127,4 +127,6 @@ PK-349:W3162 (2026-12-21 16:14, dima): It reached you at 16:06 but never tilde, 
 PK-349:W3163 (2026-12-21 16:14, dima): Set up a proper probe of the built-in waker for tomorrow, not today; or we skip it entirely right now. What you are not sure of, read in its docs: how it should work.
 
 PK-349:W3164 (2026-12-21 16:29, dima): Let's test AFK turning on by itself today. Once the mess hunt's result is settled for codie, ask me up front about anything that wants my attention, since I go AFK for 1 or 2 hours. I will tell you by message when I go and won't press AFK: it should turn on by itself. I'll peek, but keep an eye on it yourself and tell me afterwards whether it worked.
+
+PK-349:W3165 (2026-12-21 16:35, dima): Ask me up front everything that needs my attention, so everyone is unblocked for at least 2 hours AFK. ❓ AFK should turn on and off gracefully, be maximally visible to everyone, always, and cheap to read: is it like this now, set efficiently? If not, what should be tweaked?
 <!-- SECTION:NOTES:END -->
