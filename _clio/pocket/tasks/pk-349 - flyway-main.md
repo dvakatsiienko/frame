@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T11:32:48Z'
+updated_date: '2026-12-21T11:35:37Z'
 field_updated_at:
-  content: '2026-12-21T11:32:48.660Z'
+  content: '2026-12-21T11:35:37.708Z'
 labels:
   - s
   - clio-main
@@ -34,4 +34,14 @@ PK-349:W3105 (2026-12-21 13:19, dima): Is PK-506 in the pocket because it stays 
 PK-349:W3106 (2026-12-21 13:19, dima): Drop f227 from your flyway: it is snoozed, and its ticket stays parked in Linear.
 PK-349:W3107 (2026-12-21 13:19, dima): f260, the Mac overload hunt: can we do it now, or is there not enough load? I see a red CPU occasionally. ❓
 PK-349:W3108 (2026-12-21 13:19, dima): What else could you propose to solve? I want you fully free with all your tails solved; once you are, I want to drop a few side chores on you today. ❓
+
+PK-349:W3109 (2026-12-21 13:29, dima, o2 steer): Move the cv work, the home folder plan and smn into Linear only if all of them are planned in the roadmap.
+PK-349:W3110 (2026-12-21 13:29, dima, on the pocket board's quote style): Keep the single quotes then.
+PK-349:W3111 (2026-12-21 13:32, dima): A side chore: clean up frame's shelf. I peeked in for the first time since its creation 2 or 3 months ago, and it is overgrown far beyond what I intended: stuff from many areas, a messy root with loose files like the threads json (what is it? ❓), the seen prs, the verified prs and other clutter.
+PK-349:W3112 (2026-12-21 13:32, dima): What I remember agreeing on for the shelf: YouTube transcripts, your flawlog, the handoffs and other basic stuff. The fleet grew since, with the mods, the retros and more. The flawlog and the handoffs belong there.
+PK-349:W3113 (2026-12-21 13:32, dima): I don't object to configs, meta and logs living in the shelf, but it needs a proper structure: at least less noise on the root level, and any other trick that keeps it tidy, so different areas don't get intertwined.
+PK-349:W3114 (2026-12-21 13:32, dima): Go peek, tell me what is off there, propose how to make it pretty and well structured, what can be deleted right away, and what definitely shouldn't be in the shelf. ❓
+PK-349:W3115 (2026-12-21 13:32, dima): Another side ask: why does the Turborepo LSP error out in Grok Build once I open frame in it? ❓
+
+13:36 Turborepo LSP: the editor's extension vercel.turbo-vsc is 2.0.0 (April 2025); its server times out in any repo on this Mac (frame, bytes, an empty one); 2.11.17 answers in 0.5 s in frame and bytes
 <!-- SECTION:NOTES:END -->
