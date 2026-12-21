@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-21T11:58:44Z'
+updated_date: '2026-12-21T12:08:17Z'
 field_updated_at:
-  content: '2026-12-21T11:58:44.781Z'
+  content: '2026-12-21T12:08:17.702Z'
 labels:
   - s
   - clio-main
@@ -50,4 +50,8 @@ PK-349:W3117 (2026-12-21 13:56, dima): Describe what the slipstream messages fix
 PK-349:W3118 (2026-12-21 13:56, dima): We are at about 70 %, ahead of the 5-hour window, so take a fleet-wide pit stop, about 50 minutes.
 PK-349:W3119 (2026-12-21 13:58, dima): Do all the steps in this turn, then the park continues until the 5-hour window cools down.
 PK-349:W3120 (2026-12-21 13:56, dima, o13 steer): The clio mode skill should have been deleted already: it was intended for the Claude desktop app, which I don't use anymore. Delete the skill and everything related to it, leave no stray file, and delete all pointers to it.
+
+PK-349:W3121 (2026-12-21 14:02, dima): Crow reached 51 % of its context without taking the second wind, though the mod's notice came at about 45 %; it seems to hold its own threshold. Find why it diverged and what drifted, fix it, and make sure crow's threshold can't drift again. ❓
+
+14:12 done: the charter and crow's steers held 55 and 65 %, six files held a copy of the numbers; all gone, script/lib/wind-threshold.test.ts refuses a new one (b202e87f)
 <!-- SECTION:NOTES:END -->
