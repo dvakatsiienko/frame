@@ -193,6 +193,8 @@ function world() {
     /** the transcript named as the views let go of the old thread: the draft they show is that one's */
     cleared:  [] as (string | null)[],
     followed: [] as string[][],
+    /** times the failed pictures were given their next try */
+    forgot:   0,
     landed:   [] as unknown[][],
     restored: [] as unknown[][],
     settled:  [] as [string, unknown][],
@@ -202,11 +204,16 @@ function world() {
   const rows: object[] = [];
   const feed: ReturnType<typeof createThreadFeed> = createThreadFeed({
     ...(Object.fromEntries(
-      [ 'band', 'findBar', 'heights', 'links', 'pickers', 'sent' ].map((k) => [
+      [ 'band', 'findBar', 'heights', 'links', 'pickers' ].map((k) => [
         k,
         quiet(),
       ]),
     ) as object),
+    sent: {
+      forgetFailed: () => {
+        said.forgot += 1;
+      },
+    },
     clearShown: () => {
       said.cleared.push(feed.file());
       joins = null;
@@ -391,6 +398,17 @@ const say = (...ids: string[]) => {
 };
 const drawn = (w: ReturnType<typeof world>) =>
   w.said.arrived.flatMap(([ , rows ]) => rows.map((r) => r.text));
+
+test('a picture that failed gets its next try at each opening, never at a look', async () => {
+  const w = world();
+  await open(w, 't1');
+
+  for (const look of looks.splice(0)) look();
+  await tick();
+  expect(w.said.forgot).toBe(1);
+  await open(w, 't2');
+  expect(w.said.forgot).toBe(2);
+});
 
 test('a new line whose read is lost shows by itself, once, in the thread as it stands', async () => {
   const w = world();
