@@ -146,8 +146,9 @@ async function followerCall(
   $: EngineInterface,
   refused: string[],
   input: Parameters<typeof laneCall>[ 1 ],
+  unwrittenFor?: string,
 ) {
-  const made = await laneCall($, input);
+  const made = await laneCall($, input, unwrittenFor);
   if (!('deny' in made)) return true;
   refused.push(made.deny);
 
@@ -156,7 +157,7 @@ async function followerCall(
 
 // a dispatch opens its lane's card (FRM-602): x's record of a live codie names the lane, whose plan file holds the steps,
 // and its coordinator, whose session opens the card; a record nobody dispatched (a summon's) opens none. a lane whose card ended after its newest dispatch opens none again, and the newest live codie dispatched into a
-// lane holds its link
+// lane holds its link. a lane whose plan is not written yet opens on one step, the plan itself
 export async function openDispatchedLanes($: EngineInterface) {
   const seat = await laneSeat($);
   if (!seat || !(await partsShown($))('stash.glide')) return;
@@ -252,7 +253,7 @@ export async function openDispatchedLanes($: EngineInterface) {
     if (onPlan.some((l) => (l.endedAt ?? 0) >= (codie.dispatchedAt ?? 0)))
       continue;
     const text = await $.fs.read(path).catch(() => undefined);
-    if (text === undefined) continue;
+    if (text === undefined && !codie.ticket) continue;
     const steps = await readPlanSteps($, path);
     // read again: a move of hers may have landed while x answered
     const fresh = await laneStore($);
@@ -303,12 +304,12 @@ export async function openDispatchedLanes($: EngineInterface) {
     const title =
       shown.title ||
       text
-        .match(/^# (.+)$/m)?.[ 1 ]
+        ?.match(/^# (.+)$/m)?.[ 1 ]
         ?.replace(/\s+—\s+lane plan\s*$/, '')
         .trim() ||
       codie.lane;
     const input = { act: 'create', plan, title };
-    if (!(await followerCall($, refused, input))) continue;
+    if (!(await followerCall($, refused, input, codie.ticket))) continue;
     const card = (await readLanes($)).find(
       (l) => !l.endedAt && l.plan === plan,
     );

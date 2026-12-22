@@ -682,12 +682,17 @@ test("a wing's dispatch takes the wing's own hand card", async ($, on) => {
   expect(kept(w).map((l) => [ l.id, !!l.plan ])).toEqual([[ 'l1', true ]]);
 });
 
-test('a dispatch opens no card for a gone codie, a record with no lane, or a lane with no plan', async ($, on) => {
+test('a dispatch opens no card for a gone codie or a record with no lane, and one with no plan yet opens on the plan as its step', async ($, on) => {
   const w = world(on, {
     ...dispatched([
       { lane: 'mods-lane-9', pid: 5001, sessionId: CODIE },
       { pid: 5002, sessionId: 'n0n0n0n0-no-lane' },
-      { lane: 'mods-lane-10', pid: 5003, sessionId: 'p0p0p0p0-no-plan' },
+      {
+        lane:      'mods-lane-10',
+        pid:       5003,
+        sessionId: 'p0p0p0p0-no-plan',
+        ticket:    'FRM-10',
+      },
     ]),
     peers: [
       codieAt('n0n0n0n0-no-lane', { pid: 5002 }),
@@ -695,9 +700,44 @@ test('a dispatch opens no card for a gone codie, a record with no lane, or a lan
     ],
   });
   titled(w, marked('   '));
+  w.shows[ 'mods-lane-10' ] = {
+    lane:    'mods-lane-10',
+    members: { 'p0p0p0p0-no-plan': 'codie' },
+    scope:   'mods',
+    what:    'lane 10',
+  };
   await start($);
   await poll(w);
-  expect(kept(w)).toEqual([]);
+  await poll(w);
+  const cards = () =>
+    kept(w).map((l) => [
+      l.title,
+      l.items.map((i) => [ i.text, i.ticket ]),
+      l.linkedIds?.codie,
+      l.isPlanGone,
+    ]);
+  const title = 'mods — FRM-10 lane 10';
+  expect(cards()).toEqual([
+    [ title, [[ 'the lane plan', 'FRM-10' ]], 'p0p0p0p0-no-plan', undefined ],
+  ]);
+  // the file, once written, takes the step's place on the same card
+  plant(
+    w,
+    marked('x '),
+    '/home/.local/state/x/lanes/mods-lane-10/lane-plan.md',
+  );
+  await poll(w);
+  expect(cards()).toEqual([
+    [
+      title,
+      [
+        [ 'step 1', expect.any(String) ],
+        [ 'step 2', expect.any(String) ],
+      ],
+      'p0p0p0p0-no-plan',
+      undefined,
+    ],
+  ]);
 });
 
 test('a session that is not the coordinator opens no card from a dispatch', async ($, on) => {

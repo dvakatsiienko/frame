@@ -250,6 +250,8 @@ type PlanSteps = {
   text:    string;
   ticket?: string;
 }[];
+// the one step of a card whose plan file is not written yet; the file's steps take its place
+export const PLAN_UNWRITTEN = 'the lane plan';
 export type PlanRead = { steps: PlanSteps } | { state: 'gone' | 'stale' };
 
 // ended cards past a week leave the shelf file for the archive; the newest card stays at any age, the next id counts
@@ -294,8 +296,11 @@ export function plansFollowed(
       continue;
     }
     if ('state' in read) {
+      const isUnwritten =
+        read.state === 'gone' && lane.items[ 0 ]?.text === PLAN_UNWRITTEN;
       const isMarked =
-        read.state === 'gone' ? lane.isPlanGone : lane.isPlanStale;
+        isUnwritten ||
+        (read.state === 'gone' ? lane.isPlanGone : lane.isPlanStale);
       if (!isMarked) isChanged = true;
       next.push(
         isMarked

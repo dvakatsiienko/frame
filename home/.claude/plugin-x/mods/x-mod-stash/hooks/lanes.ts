@@ -11,6 +11,7 @@ import {
   LANE_OWNER,
   LANE_TEXT_MAX,
   LANE_WRITERS,
+  PLAN_UNWRITTEN,
 } from './lanes-rules.ts';
 import { changeLanes, LANES_UNREAD, laneStore } from './lanes-store.ts';
 import { currentOrbit } from './orbit-store.ts';
@@ -22,6 +23,8 @@ import { expandHome, oneLine } from './util.ts';
 export async function laneCall(
   $: EngineInterface,
   input: Record<string, unknown>,
+  // the follower's alone: the ticket of a dispatched lane whose plan file may not be written yet
+  unwrittenFor?: string,
 ): Promise<{ result: string } | { deny: string }> {
   // main clio, tilde or a wing by its record; the cards tilde and a wing make carry their display, drawn from that record
   const seat = await laneSeat($);
@@ -75,7 +78,9 @@ export async function laneCall(
         deny: 'orbit glide: plan is an absolute or ~/ path to the lane plan file',
       };
     const read = await readPlanSteps($, expandHome(input.plan, home));
-    if ('state' in read)
+    const isUnwritten =
+      'state' in read && read.state === 'gone' && Boolean(unwrittenFor);
+    if ('state' in read && !isUnwritten)
       return {
         deny:
           read.state === 'gone'
@@ -83,7 +88,11 @@ export async function laneCall(
             : `orbit glide: x lane plan-steps could not read ${ input.plan }; run it by hand to see why`,
       };
     // the op's own input shape, `done`, which laneItems reads as a hand step's
-    const steps = read.steps.map((s) => ({
+    const lines =
+      'steps' in read
+        ? read.steps
+        : [{ done: false, text: PLAN_UNWRITTEN, ticket: unwrittenFor }];
+    const steps = lines.map((s) => ({
       done: s.done,
       text: [ ...s.text ].slice(0, LANE_TEXT_MAX).join(''),
       ...(s.ticket ? { ticket: s.ticket } : {}),
