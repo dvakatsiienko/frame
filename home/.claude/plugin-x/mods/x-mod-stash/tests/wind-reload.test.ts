@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import { storeRead } from './emoji-store.ts';
 import { hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
+import { slowPoll } from './poll-skip.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { THREADS_FILE, threadsFile } from './threads.ts';
 
@@ -195,6 +196,7 @@ for (const [ wait, state, isTaken ] of [
   [ 11 * 60_000, 'writing', false ],
 ] as const)
   test(`a message held early by a wind row now ${ wait / 60_000 } min old and ${ state } ${ isTaken ? 'joins' : 'waits past' } the next prompt`, async ($, on) => {
+    slowPoll(on, 60_000);
     const w = world(on);
     on('session.receive', (_$, e) => ({ text: e.text }));
     on('session.send', () => ({ isDelivered: true }));

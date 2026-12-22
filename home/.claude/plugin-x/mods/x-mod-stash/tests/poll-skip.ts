@@ -17,3 +17,8 @@ export function pollSkip(on: On, poll: number) {
     return clock.advance(ms);
   };
 }
+
+// a row that only crosses the poll asks for a slower one; hooked above the row's own `env.get`, or that one answers first
+export function slowPoll(on: On, ms: number) {
+  on('env.get', { name: 'X_STASH_POLL_MS' }, () => ({ value: String(ms) }));
+}

@@ -149,12 +149,12 @@ test(
     const reset = NOW + 2 * HOUR;
     const atOver1 = NOW + 32 * MIN;
     w.meter(72, reset - atOver1, 0, atOver1);
-    await w.clock.set(atOver1);
+    await w.skipTo(atOver1);
     await w.clock.advance(MIN);
     const between = rungs(w).length;
     const atUnder = NOW + 45 * MIN;
     w.meter(72, reset - atUnder, 0, atUnder);
-    await w.clock.set(atUnder);
+    await w.skipTo(atUnder);
     await w.clock.advance(MIN);
     await endTurn($);
     await w.clock.advance(MIN);
@@ -181,7 +181,8 @@ test('a pre-reset meter against the fresh clock clears the rung with no line', a
     rung:     'burn',
   });
   await start($);
-  await w.clock.set(NOW + 21 * MIN);
+  await w.skipTo(NOW + 19 * MIN);
+  await w.clock.advance(2 * MIN);
   await w.clock.advance(POLL);
   expect([ w.turns, w.store.get(`waker-rung:${ SID }`) ]).toEqual([[], undefined ]);
 });
@@ -882,7 +883,7 @@ test(
       const now = SHIFT + m * MIN;
       w.meter(usedAt(m), 5 * HOUR - m * MIN, 0, now);
       const was = paces(w).length;
-      await w.clock.set(now);
+      await w.skipTo(now);
       await w.clock.advance(MIN);
       if (paces(w).length > was) seen.push(m);
       await endTurn($);

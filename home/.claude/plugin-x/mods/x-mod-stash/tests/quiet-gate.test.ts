@@ -963,7 +963,8 @@ test('a flush appends once, no turn', async ($, on) => {
   const w = world(on);
   await start($);
   await ping($, 'step 2 landed');
-  await w.clock.advance(40 * MIN);
+  await w.skip(30 * MIN);
+  await w.clock.advance(10 * MIN);
   expect([ w.appended.length, w.queued, w.contexts ]).toEqual([ 1, [], []]);
 });
 
@@ -989,7 +990,7 @@ test(
 
     for (let i = 0; i < 16; i++) {
       await ping($, `step ${ i } landed`);
-      await w.clock.advance(30 * MIN);
+      await w.skip(30 * MIN);
     }
     expect([ w.appended.length, w.queued, w.contexts ]).toEqual([ 16, [], []]);
   },

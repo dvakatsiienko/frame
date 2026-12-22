@@ -97,6 +97,8 @@ test('a busy session is never pinged', async ($, on) => {
 
 // a ping keeps its own timer, so a row crosses 10 ticks of a 50 min wait and none is what it reads
 const POLL = 5 * MIN;
+// a row over hours of pings crosses as many polls at this one as a 50 min row does at the other
+const HOURS_POLL = 25 * MIN;
 
 // mock.store copies its entries; this one is the record itself, so a test writes a key as another process would
 function liveStore(on: On, entries: Record<string, unknown>) {
@@ -307,7 +309,13 @@ test(
   'a thread with no own value still pings at 4 h 59 of pings only, never past 5 h, and a real turn warms it again',
   { timeoutMs: 30_000 },
   async ($, on) => {
-    const s = await started($, on, { 'hot-minutes': 13 });
+    const s = await started(
+      $,
+      on,
+      { 'hot-minutes': 13 },
+      undefined,
+      HOURS_POLL,
+    );
     await s.ui.press({ key: 'hot' });
     await endTurn($);
     // 13 min × 23 = 4 h 59, the 24th due at 5 h 12
@@ -339,7 +347,7 @@ for (const [ role, pings ] of [
     { timeoutMs: 30_000 },
     async ($, on) => {
       seatOf(on, role);
-      const s = await started($, on);
+      const s = await started($, on, {}, undefined, HOURS_POLL);
       await s.ui.press({ key: 'hot' });
       await endTurn($);
       expect(await pingOnly(s, $, 50 * MIN, 8 * 60 * MIN)).toBe(pings);
@@ -359,7 +367,7 @@ test(
           }
         : { deny: 'no such file' },
     );
-    const s = await started($, on);
+    const s = await started($, on, {}, undefined, HOURS_POLL);
     await s.ui.press({ key: 'hot' });
     await endTurn($);
     await s.clock.advance(50 * MIN);
@@ -390,9 +398,13 @@ test(
   "a thread's own 2 h cools it after 2 h of pings, over the default",
   { timeoutMs: 20_000 },
   async ($, on) => {
-    const s = await started($, on, {
-      [ `hot:${ SID }` ]: { hours: 2, since: NOW },
-    });
+    const s = await started(
+      $,
+      on,
+      { [ `hot:${ SID }` ]: { hours: 2, since: NOW } },
+      undefined,
+      HOURS_POLL,
+    );
     await endTurn($);
     expect(await pingOnly(s, $, 50 * MIN, 5 * 60 * MIN)).toBe(2);
   },
@@ -403,7 +415,7 @@ test(
   { timeoutMs: 20_000 },
   async ($, on) => {
     const store: Record<string, unknown> = {};
-    const s = await started($, on, store);
+    const s = await started($, on, store, undefined, HOURS_POLL);
     await s.ui.press({ key: 'hot' });
     await endTurn($);
     store[ 'hot-hours' ] = 2;
@@ -528,7 +540,7 @@ test(
   { timeoutMs: 20_000 },
   async ($, on) => {
     on('command.run', () => ({ text: '' }));
-    const s = await started($, on);
+    const s = await started($, on, {}, undefined, HOURS_POLL);
     await s.ui.press({ key: 'hot' });
     await endTurn($);
     await pingOnly(s, $, 50 * MIN, 6 * 50 * MIN);

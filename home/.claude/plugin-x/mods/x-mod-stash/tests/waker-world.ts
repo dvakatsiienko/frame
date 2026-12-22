@@ -124,8 +124,9 @@ export function world(
     });
   };
   const skip = (ms: number) => skipPolls(clock, ms);
+  const skipTo = (at: number) => skip(at - clock.now());
 
-  return { clock, files, meter, skip, state, store, turns };
+  return { clock, files, meter, skip, skipTo, state, store, turns };
 }
 
 export const start = ($: Engine) =>

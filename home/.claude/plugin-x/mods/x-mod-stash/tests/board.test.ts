@@ -16,6 +16,7 @@ import {
   rowsBySid,
   stop,
 } from './board-world.ts';
+import { slowPoll } from './poll-skip.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
 
 test('every name is bold text, and a row holds no control', async ($, on) => {
@@ -1018,6 +1019,7 @@ test('an answer that comes in two pieces reads whole', async ($, on) => {
 });
 
 test('one reader serves every read of a session', async ($, on) => {
+  slowPoll(on, 30_000);
   const w = fleet(on);
   await rowsBySid($);
   const sends = w.pids.sends;
@@ -1046,6 +1048,7 @@ test('a reader that never answers is dropped at its deadline, and the next read 
 });
 
 test('ten minutes of polls start no ps child: every pid read goes through the reader', async ($, on) => {
+  slowPoll(on, 30_000);
   const w = fleet(on);
   await rowsBySid($);
   await w.clock.advance(10 * 60_000);

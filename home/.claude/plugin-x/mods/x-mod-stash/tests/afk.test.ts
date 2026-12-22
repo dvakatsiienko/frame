@@ -327,7 +327,7 @@ test("herdr's «AFK grace» at 60 s holds afk out of effect for 60 s", async ($,
 
 for (const by of [ 'hand', 'clock' ] as const)
   test(`a phone prompt, a peer message and a plugin turn after the grace leave afk on, pressed by his ${ by }`, async ($, on) => {
-    const s = await session($, on);
+    const s = await session($, on, { pollMs: 30_000 });
     afkOn(s, by);
     await s.clock.advance(5 * 60_000);
 
@@ -778,7 +778,7 @@ for (const [ what, lost ] of [
   });
 
 test('a dropped keep-hot ping leaves its «afk off» for the next one, and no step repeats it', async ($, on) => {
-  const s = await session($, on);
+  const s = await session($, on, { pollMs: 15_000 });
   pingSoon(s);
   shiftOn(s);
   afkOn(s);

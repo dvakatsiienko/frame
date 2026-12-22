@@ -69,7 +69,7 @@ async function metLimit(
 async function toResetLessMinute($: Engine, w: ReturnType<typeof world>) {
   await w.skip(HOUR + 6 * MIN);
   await endTurn($);
-  await w.clock.set(RESET - MIN);
+  await w.skipTo(RESET - MIN);
 }
 
 for (const [ what, rows, reason ] of [
@@ -108,7 +108,7 @@ test('a reload before the reset leaves the one line owed', async ($, on) => {
   w.state.limitRows = '';
   await start($);
   await toResetLessMinute($, w);
-  await w.skip(5 * MIN);
+  await w.clock.advance(5 * MIN);
   expect(newWindows(w)).toBe(1);
 });
 
@@ -116,7 +116,7 @@ test('a mac asleep 8 h past the reset gets its line, and the mark is gone', asyn
   const w = world(on, { ...WATCH, [ `hot:${ SID }` ]: { off: true } }, NOW, MIN);
   await metLimit($, w, graceRow(NOW));
   await toResetLessMinute($, w);
-  await w.clock.set(RESET + 8 * HOUR);
+  await w.skipTo(RESET + 8 * HOUR);
   await w.clock.advance(2 * MIN);
   expect([ newWindows(w), w.store.get(`waker-limit:${ SID }`) ]).toEqual([
     1,
@@ -150,7 +150,7 @@ test('a meter whose reset trails the limit’s owes no second line and no alarm'
   await w.clock.advance(MIN);
   w.state.limitRows = cutRow('five_hour', RESET);
   await endTurn($, 'error');
-  await w.clock.set(RESET);
+  await w.skipTo(RESET);
   await w.clock.advance(MIN);
   await endTurn($);
   await w.clock.advance(2 * MIN);
@@ -345,7 +345,7 @@ for (const name of [ '🦉 clio', '🪼 tilde' ])
     w.store.set('afk', { on: false });
     await reads($, w, 96, RESET);
     await reads($, w, 97, RESET);
-    await w.clock.set(RESET + MIN);
+    await w.skipTo(RESET + MIN);
     await w.clock.advance(MIN);
     expect(rungs(w).slice(here)).toEqual([
       'alarm',
@@ -419,7 +419,7 @@ for (const name of [ '🦉 clio', '🪼 tilde' ])
     await endTurn($);
     const atOnce = rungs(w);
     const mark = w.store.get(`waker-limit:${ SID }`);
-    await w.clock.set(RESET + 8 * HOUR);
+    await w.skipTo(RESET + 8 * HOUR);
     await w.clock.advance(MIN);
     await endTurn($);
     await w.skip(5 * MIN);
@@ -442,7 +442,7 @@ for (const name of [ '🦉 clio', '🪼 tilde' ])
       written_at: NOW / 1000,
     });
     await start($);
-    await w.clock.set(RESET + MIN);
+    await w.skipTo(RESET + MIN);
     await w.clock.advance(5 * MIN);
     expect([ w.store.get(`waker:${ SID }`), w.turns ]).toEqual([{ on: true }, []]);
   });
@@ -486,8 +486,8 @@ test('a met limit under the old name still wakes the thread at the reset', async
     MIN,
   );
   await start($);
-  await w.clock.set(RESET + MIN);
-  await w.clock.advance(MIN);
+  await w.skipTo(RESET + MIN);
+  await w.clock.advance(5 * MIN);
   expect(rungs(w)).toEqual([ 'new window' ]);
 });
 
