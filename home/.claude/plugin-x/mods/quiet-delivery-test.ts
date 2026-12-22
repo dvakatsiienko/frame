@@ -53,7 +53,7 @@ function readLog() {
   const dir = join(homedir(), '.claude/shelf/quiet-log');
   let files: string[] = [];
   try {
-    files = readdirSync(dir);
+    files = readdirSync(dir).sort();
   } catch {}
 
   // a day's first line may send an old file to the Trash between the list and its read
@@ -73,7 +73,7 @@ function quietWait() {
   const dir = join(homedir(), '.claude/plugins/store');
   let files: string[] = [];
   try {
-    files = readdirSync(dir);
+    files = readdirSync(dir).sort();
   } catch {}
 
   for (const f of files.filter((n) => /^x-mod-stash_.*\.json$/.test(n)))

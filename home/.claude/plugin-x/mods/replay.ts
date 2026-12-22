@@ -68,7 +68,8 @@ function recentTranscripts(days: number) {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith('.jsonl'))
     .map((e) => path.join(e.parentPath, e.name))
-    .filter((f) => statSync(f).mtimeMs >= since);
+    .filter((f) => statSync(f).mtimeMs >= since)
+    .sort();
 }
 
 if (import.meta.main) {

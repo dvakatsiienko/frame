@@ -89,7 +89,7 @@ pre-commit:
       # lefthook's staged list drops a deleted file, and a deleted test leaves a dead row. commit-only: `x mods edit test` lays
       # no table, so a new file's row is not there yet
       tags: [commit-only]
-      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/|^script/test-cpu-budget\.tsv$' || exit 0; script/index-run.sh node home/.claude/plugin-x/mods/boots.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/|^script/test-cpu-budget\.tsv$' || exit 0; script/index-run.sh bun home/.claude/plugin-x/mods/boots.ts
     stash-resets:
       # a stash module variable no quit gives back (FRM-678); the test reads the hooks by path, so the related test run
       # never picks it. no glob: lefthook's staged list drops a deleted file
@@ -97,7 +97,7 @@ pre-commit:
     surface-mirror:
       # the herdr and desktop leaves keep one heading list in one order. no glob: lefthook's staged list drops a deleted
       # file, so the script reads the index itself and passes at once when neither leaf nor it is staged
-      run: node _clio/script/check-surface-mirror.ts
+      run: bun _clio/script/check-surface-mirror.ts
     git-crypt-rename:
       # a git-crypt file moved to a path no filter line covers ships plaintext — d1bddfb5 put one on
       # public main (2026-10-07). no glob: the moved file can live anywhere
@@ -115,7 +115,7 @@ pre-push:
     mods-boots-raises:
       # every raised row prints at the push, so dima and the coordinator read it (FRM-678)
       use_stdin: true
-      run: node home/.claude/plugin-x/mods/boots.ts --raises
+      run: bun home/.claude/plugin-x/mods/boots.ts --raises
     mirror:
       # The engine's own dogfood: if the manifest stops deriving, catch it here
       # rather than on the next machine. it reads the live checkout, so it waits out a commit there: x lane push runs it by this

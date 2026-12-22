@@ -203,9 +203,9 @@ function isCounted(call: Node, isKit: boolean) {
 export function countMods(root: string, pin?: string) {
   const counts: Row[] = [];
   const red: string[] = [];
-  const mods = readdirSync(root).filter((n) =>
-    existsSync(join(root, n, '.claude-plugin')),
-  );
+  const mods = readdirSync(root)
+    .sort()
+    .filter((n) => existsSync(join(root, n, '.claude-plugin')));
 
   for (const mod of mods) {
     const files = readdirSync(join(root, mod), { recursive: true })
@@ -393,6 +393,7 @@ export function readTicks(dir: string): Tick[] {
   if (!existsSync(dir)) return [];
 
   return readdirSync(dir)
+    .sort()
     .filter((f) => f.endsWith('.jsonl'))
     .flatMap((f) => {
       const ticks = readFileSync(join(dir, f), 'utf8')

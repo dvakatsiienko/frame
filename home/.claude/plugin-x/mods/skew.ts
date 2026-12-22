@@ -190,17 +190,23 @@ if (import.meta.main) {
   const typeFiles = [
     ...[ root, liveMods ].flatMap((dir) =>
       existsSync(dir)
-        ? readdirSync(dir).map((m) =>
-            join(dir, m, '.claude-plugin/types/claude-code/index.d.ts'),
-          )
+        ? readdirSync(dir)
+            .sort()
+            .map((m) =>
+              join(dir, m, '.claude-plugin/types/claude-code/index.d.ts'),
+            )
         : [],
     ),
     ...(existsSync(tmp)
-      ? readdirSync(tmp).flatMap((v) =>
-          readdirSync(join(tmp, v)).map((h) =>
-            join(tmp, v, h, 'plugin-authoring/types/claude-code.d.ts'),
-          ),
-        )
+      ? readdirSync(tmp)
+          .sort()
+          .flatMap((v) =>
+            readdirSync(join(tmp, v))
+              .sort()
+              .map((h) =>
+                join(tmp, v, h, 'plugin-authoring/types/claude-code.d.ts'),
+              ),
+          )
       : []),
   ].filter((f) => existsSync(f));
 
@@ -216,6 +222,7 @@ if (import.meta.main) {
   const sessions = join(home, '.claude/sessions');
   const live = new Set(
     readdirSync(sessions)
+      .sort()
       .filter((f) => f.endsWith('.json'))
       .map((f) => {
         try {
