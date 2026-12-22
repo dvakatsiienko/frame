@@ -95,7 +95,7 @@ Measured on this mac (M-series, macOS 27), median of 30–50 runs, stdin closed,
   bridge — correct (one store, no fork), but 60 ms and a permanent ts/go seam
 - **the evidence pipeline**: `freeze --execute` cannot replay cursor-moving output (bubbletea, ink)
   and shot blank; vhs never overwrites a Screenshot, and before 2.0 took its still a frame late; freeze needs
-  the font file, not the family name. `x/fixtures/shoot.sh` + `vtreplay` now hold all of it for every arm
+  the font file, not the family name. one shoot script held all of it for every arm and went with the compare
 - **the frame cannot see emoji widths**: `🔧` and `☕️` count 2 in lipgloss and render 2 in vhs, but
   a variation-selector emoji can still shift a right border by one cell (`handoffs-peek`)
 
