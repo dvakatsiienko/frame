@@ -34,7 +34,7 @@ pre-commit:
       # every branch kind (main, codie/*, clio-wing-*, worktree-*, any other): only the tests related to the staged code, or none when the
       # import graph cannot judge; the whole suite stays at the piece's end and on ci. the kill rule's lever, related_kinds in script/test-commit.sh,
       # is the one whole run left at commit. it stops at 10 s: the commit lands, owed to the piece's end (FRM-780)
-      run: script/index-run.sh --same-path script/test-commit.sh --turbo bun run turbo run test:commit --env-mode=loose --output-logs=new-only
+      run: script/index-run.sh script/test-commit.sh --turbo bun run turbo run test:commit --env-mode=loose --output-logs=new-only
     cited-docs:
       # a memory file that cites a doc the review tiers read as light reds main after the push (9 runs, 11-11 and 11-18, FRM-704).
       # only an added cite can, so a commit with none pays nothing; the test runs alone, uncached; the whole suite runs at the piece's end (FRM-780).
