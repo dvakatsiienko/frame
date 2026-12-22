@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T08:37:03Z'
+updated_date: '2026-12-22T08:44:37Z'
 field_updated_at:
-  content: '2026-12-22T08:37:03.151Z'
+  content: '2026-12-22T08:44:37.705Z'
 labels:
   - s
   - clio-main
@@ -33,6 +33,7 @@ Answered 2026-12-22T06:02:52Z
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f283 code rule says «use tsc»: change it to bun check when frame moves to Bun — waits for: FRM-763 — parked: 2026-12-22
+- [ ] #2 f285 review the full list of followed web pages, drop the stale ones — later: dima 10:43, after the cv — parked: 2026-12-22
 <!-- AC:END -->
 
 ## Implementation Notes
