@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T22:33:32Z'
+updated_date: '2026-12-22T22:41:39Z'
 field_updated_at:
-  content: '2026-12-22T22:33:32.871Z'
+  content: '2026-12-22T22:41:39.542Z'
 labels:
   - s
   - clio-main
@@ -36,4 +36,6 @@ Answered 2026-12-22T06:02:52Z
 - PK-349:W3283 (2026-12-23 00:30, dima): when was your last siesta, and how many have you had since the boot? ❓ It is useful evidence for the retro, to see whether wishkeeper is underused. For now only log it, and remind me tomorrow.
 - PK-349:W3284 (2026-12-23 00:30, dima): I also want a button to turn all sounds in cc off and on, with an alias for it.
 - PK-349:W3285 (2026-12-23 00:30, dima): your actions spam me with the Steam message sound while I rest.
+
+- PK-349:W3286 (2026-12-23 00:40, dima): log today as an especially interesting evidence day for the tilde trial: a very long run, nonstop. It's actually the longest for you too.
 <!-- SECTION:NOTES:END -->

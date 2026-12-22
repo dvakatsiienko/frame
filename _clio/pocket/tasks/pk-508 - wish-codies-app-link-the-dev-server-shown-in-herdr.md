@@ -4,6 +4,9 @@ title: 'wish: codie''s app link, the dev server, shown in herdr'
 status: open
 assignee: []
 created_date: '2026-12-22T22:41:23Z'
+updated_date: '2026-12-22T22:41:39Z'
+field_updated_at:
+  content: '2026-12-22T22:41:39.332Z'
 labels:
   - s
 dependencies: []
@@ -15,4 +18,11 @@ workflow_history:
     status: open
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+PK-508:W1 (2026-12-23 00:39, dima): a wish: when codie works on a frontend, he should put the link to the app's dev server somewhere in herdr's UI.
+PK-508:W2 (2026-12-23 00:39, dima): pick a pretty spot with good UX; it should look decent.
+
+shape first with him: the spot, one link or one per lane, what a stopped server shows; herdr takes no new features now (PK-416:W8), so its day is his
+<!-- SECTION:NOTES:END -->
