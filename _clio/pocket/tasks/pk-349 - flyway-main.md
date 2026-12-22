@@ -130,5 +130,5 @@ PK-349:W3239 (2026-12-22 11:22, dima): what's your estimate for this 2x usage mo
 
 PK-349:W3240 (2026-12-22 11:22, dima): Why was the 22 December pace line there, and my old step at 5 %? How did it ever get into your memories? I didn't ask for it. ❓
 
-PK-349:W3241 (2026-12-22 11:35, dima): ✨ wisp: probes get created but not cleared, and they clutter my view. Fix the habit, so probes are cleared once they're not needed anymore. — done 11:37: thread:stop takes the cleared ids along, a line in crew-dna, seven leftovers archived
+PK-349:W3241 (2026-12-22 11:34, dima): ✨ wisp: probes get created but not cleared, and they clutter my view. Fix the habit, so probes are cleared once they're not needed anymore. — done 11:37: thread:stop takes the cleared ids along, a line in crew-dna, seven leftovers archived
 <!-- SECTION:NOTES:END -->
