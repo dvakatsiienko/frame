@@ -52,7 +52,7 @@ func renameFixture(t *testing.T, records string, herdrFails, noTab bool, busy in
 	write(t, filepath.Join(bin, "hc"), fmt.Sprintf(`#!/bin/sh
 case "$1" in
 ls) echo '{"terminals":[{"address":"t9","agent":"claude-code"}]}' ;;
-get) n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; state=done; [ "$n" -lt %d ] && state=working; echo '{"pid":%d,"status":{"state":"'$state'"}}' ;;
+get) n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; state=done; [ "$n" -lt %d ] && state=${BUSY_STATE:-working}; echo '{"pid":%d,"status":{"state":"'$state'"}}' ;;
 read) r=$(cat %s 2>/dev/null || echo 0); echo $((r+1)) > %s; if [ -n "$DRAFT" ] && [ "$r" -ge "${DRAFT_AFTER:-0}" ]; then cat %s; else cat %s; fi ;;
 label) echo "label $2 $3 $4" >> %s ;;
 send) echo "send $2 $3" >> %s; case "$3" in /rename*) [ -z "$FAIL_RENAME" ] || exit 1 ;; esac ;;

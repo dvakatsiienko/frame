@@ -116,17 +116,18 @@ func TestThreadSyncNeverAsksABusyThreadToEndItsTurn(t *testing.T) {
 // turn kept its old name; cc's own registry says `shell` once the turn is over
 func TestThreadSyncRenamesAThreadWhoseTurnEndedWithAShellRunning(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ status, wantSent string }{
-		{"shell", "send t9 /rename ⚡ ⭐ starry | chores\n"},
-		{"busy", ""},
+	for _, c := range []struct{ status, herdr, wantSent string }{
+		{"shell", "working", "send t9 /rename ⚡ ⭐ starry | chores\n"},
+		{"shell", "blocked", ""},
+		{"busy", "working", ""},
 	} {
-		t.Run(c.status, func(t *testing.T) {
+		t.Run(c.status+", herdr reads "+c.herdr, func(t *testing.T) {
 			t.Parallel()
 			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 1000)
 			sessions := t.TempDir()
 			write(t, filepath.Join(sessions, "s1.json"), fmt.Sprintf(`{"sessionId":"s1","pid":%d,"status":%q}`, os.Getpid(), c.status))
 
-			xIn(t, t.TempDir(), append(asCaller(t, w.env, "codie"), "X_SESSIONS="+sessions, "X_SYNC_WAIT=0.3"), "thread", "sync", "s1")
+			xIn(t, t.TempDir(), append(asCaller(t, w.env, "codie"), "BUSY_STATE="+c.herdr, "X_SESSIONS="+sessions, "X_SYNC_WAIT=0.3"), "thread", "sync", "s1")
 
 			if sent, _ := os.ReadFile(w.hcLog); string(sent) != c.wantSent {
 				t.Errorf("hc was told %q, want %q", sent, c.wantSent)
@@ -208,6 +209,27 @@ func TestARenameWaitReadsTheNameAgainBeforeEachTry(t *testing.T) {
 
 	if sent, _ := os.ReadFile(w.hcLog); !placeTook(row) || string(sent) != "send t9 /rename ⚡ ⭐ starry | FRM-2\n" {
 		t.Errorf("row %v, hc was told %q: want the name read again after the busy try", row, sent)
+	}
+}
+
+func TestANameThatComesLateInARenameWaitGetsTheWholeWait(t *testing.T) {
+	// serial: renameThread reads its clis from the env
+	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 100000)
+	setEnvs(t, append(w.env, "X_TEST=1"))
+	start, changed := time.Now(), time.Time{}
+
+	renameThread("s1", func() string {
+		if time.Since(start) < 300*time.Millisecond {
+			return "⚡ ⭐ starry | FRM-1"
+		}
+		if changed.IsZero() {
+			changed = time.Now()
+		}
+		return "⚡ ⭐ starry | FRM-2"
+	}, 400*time.Millisecond, time.Minute, renamePoll())
+
+	if waited := time.Since(changed); changed.IsZero() || waited < 400*time.Millisecond {
+		t.Errorf("the second name was waited for %s, want the whole 400ms", waited)
 	}
 }
 

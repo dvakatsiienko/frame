@@ -120,7 +120,7 @@ func renameTab(terminal, name string) ordered {
 // asked once to end its turn at its next step, and told to resume once renamed — never an Esc or a forced stop
 // display is read again before each try, so a later rename of the record wins over an earlier one still waiting
 func renameThread(sid string, display func() string, wait, nudgeAfter, poll time.Duration) ordered {
-	start := time.Now()
+	start, last := time.Now(), ""
 	isNudged, isTold := false, false
 	// a thread that was asked to end its turn is told to resume however the rename ended: landed, failed or timed out
 	finish := func(row ordered) ordered {
@@ -134,7 +134,13 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, poll time
 		return row
 	}
 	for {
-		row, blocked := renameOnce(sid, display())
+		// a name that came while an earlier one waited gets the whole wait
+		name := display()
+		if name != last && last != "" {
+			start = time.Now()
+		}
+		last = name
+		row, blocked := renameOnce(sid, name)
 		if blocked == "" || wait <= 0 {
 			return finish(row)
 		}
@@ -645,7 +651,7 @@ func herdrTerminalOf(pid int) (string, bool) {
 			} `json:"status"`
 		}
 		if err == nil && json.Unmarshal(got, &one) == nil && one.Pid == pid {
-			return t.Address, one.Status.State == "done" || one.Status.State == "idle" || isOnShellsAlone(pid)
+			return t.Address, one.Status.State == "done" || one.Status.State == "idle" || one.Status.State == "working" && isOnShellsAlone(pid)
 		}
 	}
 	return "", false
