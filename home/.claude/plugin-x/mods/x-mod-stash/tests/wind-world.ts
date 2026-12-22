@@ -3,7 +3,12 @@ import { type Engine, mock } from 'claude-code/testing';
 
 import { storeRead } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
-import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
+import {
+    THREADS_FILE,
+    type ThreadRow,
+    recordOf,
+    threadsFile,
+} from './threads.ts';
 
 // 🐦‍🔥 second wind, the asked session's side (todo 16): the note rides its next turn, a cancel takes it back, and the
 // op it calls with its handoff compacts and ingests at that turn's end
@@ -58,6 +63,7 @@ export const PEERS = [
         pid: 3 + i,
         record: { display: name, role: 'sixth-sense' },
     })),
+    { name: '🪼 tilde', pid: 6, record: recordOf('🪼 tilde') },
     // the 01:28 fork: clio's name, no record
     { name: '🦉 clio', pid: 90, record: {} },
 ];
@@ -329,6 +335,21 @@ export type World = ReturnType<typeof world>;
 export const edit = (w: World, row: string, text: string) =>
     w.store.set('wind-text-edits', { [row]: text });
 export const storeFile = (w: World) => JSON.parse(w.files[WIND_STORE] ?? '{}');
+// x's record names another coordinator for this session: a dispatch, or a takeover
+export const coordinatedBy = (
+    w: World,
+    coordinator: string,
+    isTildeUp = true,
+) => {
+    const { threads } = JSON.parse(w.files[THREADS_FILE] ?? '{}') as {
+        threads: ThreadRow[];
+    };
+    w.files[THREADS_FILE] = threadsFile(
+        threads
+            .filter((t) => isTildeUp || t.role !== 'tilde')
+            .map((t) => (t.sessionId === SID ? { ...t, coordinator } : t)),
+    );
+};
 export const withSecondWind = (lines: string[]) =>
     lines.filter((l) => l.includes('second-wind'));
 

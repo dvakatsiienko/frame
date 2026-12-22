@@ -2,12 +2,6 @@ import type { On } from 'claude-code';
 
 import { type Engine, expect, test } from './shared-boot.ts';
 import {
-    THREADS_FILE,
-    type ThreadRow,
-    recordOf,
-    threadsFile,
-} from './threads.ts';
-import {
     DIMAS_WORDS,
     NOW,
     OLD_HELD,
@@ -15,6 +9,7 @@ import {
     SLUG,
     band,
     compact,
+    coordinatedBy,
     coordinator,
     endTurn,
     fake,
@@ -300,24 +295,14 @@ test('past the wind line + 5, the coordinator hears one overrun line, after the 
 
 // FRM-768: the overrun line went to main whoever ran the lane
 for (const [why, coordinator, isTildeUp, to] of [
-    ["tilde's member", 'tilde', true, 'tilde-sid'],
+    ["tilde's member", 'tilde', true, 'peer-6'],
     ["a gone tilde's member", 'tilde', false, 'peer-1'],
     ["a wing's member", 'clio-wing-1', true, 'peer-2'],
 ] as const)
     test(`${why} past its wind line: ${to} alone hears it`, async ($, on) => {
         const w = world(on);
         const sent = sendsOf(on);
-        const { threads } = JSON.parse(w.files[THREADS_FILE] ?? '') as {
-            threads: ThreadRow[];
-        };
-        w.files[THREADS_FILE] = threadsFile([
-            ...threads.map((t) =>
-                t.sessionId === SID ? { ...t, coordinator } : t,
-            ),
-            ...(isTildeUp
-                ? [{ pid: 72, sessionId: 'tilde-sid', ...recordOf('🪼 tilde') }]
-                : []),
-        ]);
+        coordinatedBy(w, coordinator, isTildeUp);
         await start($);
         for (const fill of [66, 70, 71]) await turnAt($, w, fill);
         expect(sent.map((s) => s.to)).toEqual([to]);

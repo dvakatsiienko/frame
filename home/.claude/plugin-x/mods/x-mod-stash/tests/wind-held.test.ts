@@ -8,6 +8,7 @@ import {
     SLUG,
     STORE,
     compact,
+    coordinatedBy,
     delivered,
     endTurn,
     fake,
@@ -307,13 +308,31 @@ test('a sixth sense or a pause reaching a full codie passes as sent', async ($, 
         $,
         'pause — hold every message until «resume»',
     );
-    const fromWing = await fromPeer($, 'next: r6', '🦉🪽 clio: wing 1');
     expect([
         fromSixth.text?.includes('round 1: clean'),
         pause.text?.includes('pause'),
-        fromWing.text?.includes("🦉🪽 clio: wing 1's message is held"),
-    ]).toEqual([true, true, true]);
+    ]).toEqual([true, true]);
 });
+
+// one answer to «who runs this codie», the record's: no list of roles here
+for (const [coordinator, from, isHeld] of [
+    ['clio-main', '🦉 clio', true],
+    ['clio-wing-1', '🦉🪽 clio: wing 1', true],
+    ['tilde', '🪼 tilde', true],
+    ['tilde', '🦉🪽 clio: wing 1', false],
+    ['clio-main', '🪼 tilde', false],
+] as const)
+    test(`${from} writes to a full codie ${coordinator} runs: ${isHeld ? 'held for its wind' : 'as sent'}`, async ($, on) => {
+        const w = receiveWorld(on);
+        coordinatedBy(w, coordinator);
+        w.store.set(`context:${SID}`, 80);
+        await start($);
+        const r = await fromPeer($, 'next: r6', from);
+        expect([
+            r.text?.includes(`${from}'s message is held`),
+            r.text?.includes('next: r6'),
+        ]).toEqual([isHeld, !isHeld]);
+    });
 
 test('a wind dima takes back hands the held message over at the next turn', async ($, on) => {
     const w = receiveWorld(on);

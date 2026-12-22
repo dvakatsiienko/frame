@@ -14,6 +14,7 @@ import {
     SLUG,
     STORE,
     compact,
+    coordinatedBy,
     delivered,
     endTurn,
     fake,
@@ -425,6 +426,8 @@ test('each held message tells its own sender at its own 10 min', async ($, on) =
     await start($);
     await fromPeer($, 'one');
     await w.clock.advance(5 * 60_000);
+    // a wing took the lane over
+    coordinatedBy(w, 'clio-wing-1');
     await $.session.receive({
         origin: { kind: 'peer' },
         text: '<cross-session-message from="uds:/tmp/cc-socks/2.sock" from-name="🦉🪽 clio: wing 1" from-mode="bypass">\ntwo\n</cross-session-message>',

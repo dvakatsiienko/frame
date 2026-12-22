@@ -20,13 +20,12 @@ import { memberOf, registry, rowOfTo } from './roster.ts';
 import {
     MAIN_ROLE,
     TILDE_ROLE,
-    WING_ROLE,
     currentId,
     heldMoved,
     identity,
+    leadOf,
     selfRecord,
     sessionName,
-    threadRecords,
 } from './session-identity.ts';
 import { type IsPartOn, partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
@@ -375,21 +374,19 @@ async function holdForWind(
     from: string,
     view: ViewDoors,
 ): Promise<{ consumed: string } | { text: string } | undefined> {
-    // the sender is a coordinator by the record of the session its socket names, never by the name it signs with: cc
+    // the sender is this codie's own coordinator by the record of the session its socket names, never by the name it signs with: cc
     // writes the socket into `from`, a fork can share a name
     const socket = text.match(
         /<cross-session-message[^>]*\sfrom="([^"]*cc-socks\/\d+\.sock)"/,
     )?.[1];
     if (!socket) return undefined;
     const fromSid = rowOfTo(await registry($), socket)?.base.sid;
-    const fromRole = (await threadRecords($)).find(
-        (t) => t.sessionId === fromSid,
-    )?.role;
-    if (fromRole !== MAIN_ROLE && fromRole !== WING_ROLE) return undefined;
-    if ((await selfRecord($))?.role !== 'codie') return undefined;
-    const keys = await heldKeys($);
     const sid = await currentId($);
-    if (!sid || !keys) return undefined;
+    if (!sid || !fromSid || (await selfRecord($))?.role !== 'codie')
+        return undefined;
+    if ((await leadOf($, sid))?.sessionId !== fromSid) return undefined;
+    const keys = await heldKeys($);
+    if (!keys) return undefined;
     const kept = await heldStore($, keys);
     if (kept.isCompacted) return undefined;
     const was = await windNow($, sid);
