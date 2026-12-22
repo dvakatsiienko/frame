@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T06:52:50Z'
+updated_date: '2026-12-22T08:27:19Z'
 field_updated_at:
-  content: '2026-12-22T06:52:50.342Z'
+  content: '2026-12-22T08:27:19.240Z'
 labels:
   - s
   - clio-main
@@ -29,6 +29,11 @@ Answered 2026-12-22T06:02:52Z
 
 > They are your own words from today, kept so nothing you asked gets lost. A nightly sweep moves them to the archive, so only one day ever sits here. No bug, but answered lines can leave the same day.
 <!-- SECTION:QUESTIONS:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 f283 code rule says «use tsc»: change it to bun check when frame moves to Bun — waits for: FRM-763 — parked: 2026-12-22
+<!-- AC:END -->
 
 ## Implementation Notes
 
@@ -97,4 +102,10 @@ PK-349:W3223 (2026-12-22 08:28, dima): Before anything else about memories, a qu
 PK-349:W3224 (2026-12-22 08:50, dima): Glide: some cards have a blue strip on the left and others don't. What does it mean? ❓
 
 PK-349:W3225 (2026-12-22 08:52, dima): Before autopilot, the design comes first. Now: the mess hunt, solved fully, and everything else about planning and chores. Once you are fully tail-free, everyone is running and the 5-hour pace is figured out, tell me, and I connect you to my design questions: I want to ask you quite a few things about designs.
+
+PK-349:W3226 (2026-12-22 10:01, dima): Yes, I plan to test Opus 5.6 with the cv website design leftovers.
+PK-349:W3227 (2026-12-22 10:04, dima): Help me construct the flow to test it today: later, when I get to the design part, I want to do this probe, but I struggle to find the sequence of steps.
+PK-349:W3228 (2026-12-22 10:04, dima): When we get there, I ask you to peek into the designs, so you see what is done and what state the design is in.
+PK-349:W3229 (2026-12-22 10:04, dima): You propose how to do this comparison with a bare Opus as the designer; the follow-up is to make things better.
+the sequence i gave him 10:05 for W3227: he says «peek into the designs» → i name 2–3 sections Fable drew, he picks one not finished → one request (the job, text, his taste notes, sizes; nothing of how Fable solved it) → bare Opus 5.6 in a fresh chat → a second fresh Opus, the same plus «Make visuals look better.» → three pictures with no names, he picks → who drew which and what each cost; the winner takes the best parts of the others. files: ~/projects/studio/jobs/cv/
 <!-- SECTION:NOTES:END -->
