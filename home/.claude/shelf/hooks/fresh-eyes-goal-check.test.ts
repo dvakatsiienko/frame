@@ -11,6 +11,12 @@ describe('fresh-eyes-goal-check', () => {
         expect(labels).toEqual(new Set(['save chord', 'open settings']));
     });
 
+    test('reads a label whose equals sign stands in spaces', () => {
+        expect(uiLabels(`<Panel title = "Save chord" label  = 'Open settings' />`)).toEqual(
+            new Set(['save chord', 'open settings']),
+        );
+    });
+
     test('refuses a goal that names a label', () => {
         expect(labelInGoal('press Save chord after playing C major', labels)).toBe('save chord');
     });

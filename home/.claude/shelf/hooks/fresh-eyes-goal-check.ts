@@ -7,7 +7,7 @@ export function uiLabels(source: string) {
     for (const [, text] of source.matchAll(/>\s*([^<>{}\n]*[A-Za-z][^<>{}\n]*?)\s*</g))
         if (text && text.trim().length >= 3) labels.add(text.trim().toLowerCase());
     for (const [, text] of source.matchAll(
-        /(?:aria-label|title|placeholder|label)=["']([^"']{3,})["']/g,
+        /(?:aria-label|title|placeholder|label)\s*=\s*["']([^"']{3,})["']/g,
     ))
         if (text) labels.add(text.trim().toLowerCase());
     return labels;
