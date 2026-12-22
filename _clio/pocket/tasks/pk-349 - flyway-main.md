@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T09:20:11Z'
+updated_date: '2026-12-22T09:22:50Z'
 field_updated_at:
-  content: '2026-12-22T09:20:11.086Z'
+  content: '2026-12-22T09:22:50.518Z'
 labels:
   - s
   - clio-main
@@ -125,4 +125,6 @@ the drawing test, corrected (crow, 22 Dec 11:05; replaces the 10:05 sequence): o
 PK-349:W3237 (2026-12-22 11:17, dima, o3): I never asked you to name the skills you load; drop everything about telling me which skills you used. Use your skills when needed, and don't tell me about them.
 
 PK-349:W3238 (2026-12-22 11:19, dima, o4): when we go over the pace, everyone parks, simply like this, nothing else; the 22 December line shouldn't be there.
+
+PK-349:W3239 (2026-12-22 11:22, dima): what's your estimate for this 2x usage mode? I suppose we should plan two lanes instead of one: with one we go under the pace, and two keep a smooth pace on the 5-hour baseline, from what I see. ❓
 <!-- SECTION:NOTES:END -->
