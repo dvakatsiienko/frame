@@ -51,7 +51,7 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 - **when a feature's ui grows faster than its behaviour, stop and ask** before the first extra row (BYT-83).
 - **a gesture or interaction spec is one rule-set test file before round 1** — rules that pass alone break
   together (BYT-104).
-- **a parser starts from an adversarial input list**; **a red proof shows its own failure**: a usage error is not red.
+- **a parser, a text match or a queue starts from a table test of near-misses**: short inside long, the same words twice, each order, taken back and resent; your `next:` names that test; **a red proof shows its own failure**: a usage error is not red.
 - **a test that needs a new tool ships its ci install step in the same commit** (#53: exit 127 on ci).
 - **a bulk edit is one call: `edit-batch <batch-file>`** (`fleet-hazards`), `helper` only when it needs judgment; a `--bg` job whose `Edit`/`Write` the isolation
   guard blocks edits through `edit-anchored <file> <anchor-file> <replacement-file>` (plugin-x bin, formats in their headers).
