@@ -3,6 +3,8 @@
 // explanation, shownAt}` a line, and the chat draws each under the reply it followed, read by time: a note carries no
 // message id, and it shows a few seconds after its reply's last line (the probe, `~/.local/state/looks/FRM-717/probe.log`)
 
+import { sideRowId } from './row-id.js';
+
 export const SIDE_NOTES_DIR = '.claude/shelf/you-should-know';
 
 /** @typedef {import('./row-model.js').Row} Row */
@@ -86,7 +88,7 @@ export const sideNoteRow = (reply, note, isOpen) => ({
     at: new Date(note.shownAt).toISOString(),
     delivery: null,
     files: [],
-    id: `${reply.id}#side-${note.shownAt}`,
+    id: sideRowId(reply.id, note.shownAt),
     isTurnStart: false,
     isWaiting: false,
     kind: 'side',

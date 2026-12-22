@@ -6,27 +6,33 @@ import { home } from 'herdr';
 
 import { replyEdge } from './contrast.js';
 import { blockSource, drawnBlocks, replyBlocks } from './drawn.js';
-import { fileAt, isUnsendRow, withFileRows } from './files.js';
+import { fileAt, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
 import { ICONS } from './icons.js';
 import { createMessageRowFiles, hisColumn } from './message-row-files.js';
 import { dotNoteOf } from './note-dots.js';
 import { linkNotes } from './note-links.js';
 import { markColor, noteMarks, toneColor } from './note-marks.js';
-import { noteIdOf, noteRows } from './note-rows.js';
+import { noteRows } from './note-rows.js';
 import { isEmpty } from './note-states.js';
+import { createOpenRows } from './open-rows.js';
 import { pearlLayers } from './pearl.js';
 import { PITCH } from './pitcher.js';
 import { clockOf, firstWords } from './relay.js';
-import { sideNoteRow, sideNotesByRow } from './side-notes.js';
-import { SIDE_FOLD, sideFace, sideFrame } from './side-row.js';
-import { tint } from './tint.js';
 import {
-    createToolFolds,
     isCallRow,
     isCardRow,
-    withCallRows,
-} from './tool-folds.js';
+    isUnsendRow,
+    itemRow,
+    noteIdOf,
+    ownerOf,
+    sideRowId,
+} from './row-id.js';
+import { sideNoteRow, sideNotesByRow } from './side-notes.js';
+import { SIDE_FOLD, sideFace, sideFrame } from './side-row.js';
+import { themeStamp } from './theme-stamp.js';
+import { tint } from './tint.js';
+import { createToolFolds, withCallRows } from './tool-folds.js';
 import { SIZE } from './ui-type.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
@@ -67,6 +73,7 @@ const STEPPED_INK = '59';
  * @property {(row: Row) => { quote: string, text: string, isJoined: boolean } | null} noteOf the note a message of his is, by
  *   its records
  * @property {() => ReturnType<typeof import('./find.js').createFind>} find the chat's search, which marks the rows and the words it matched
+ * @property {(id: string) => string} idNow the id of the row that holds a message's line now: an older page may rename it
  * @property {() => import('./look.js').Look} look
  * @property {() => boolean} isShowMore his «Show more» switch (FRM-607)
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
@@ -105,11 +112,11 @@ export function createMessageRows(deps) {
     /** the waiting messages his × took back, gone from the list at the press (each id a one-off serial) @type {Set<string>} */
     const takenBack = new Set();
     // which tool-call folds and calls are open (PK-432)
-    const toolFolds = createToolFolds();
-    /** the long replies he opened with Show more, by row id @type {Set<string>} */
-    const openReplies = new Set();
-    /** the «You should know» notes he opened, by row id @type {Set<string>} */
-    const openSides = new Set();
+    const toolFolds = createToolFolds(deps.idNow);
+    /** the long replies he opened with Show more */
+    const openReplies = createOpenRows(deps.idNow);
+    /** the «You should know» notes he opened */
+    const openSides = createOpenRows(deps.idNow);
     /** the relays he opened, by their key: a peer's `msg_id` or the call's id, so one stays open as pages load again
      * @type {Set<string>} */
     const openRelays = new Set();
@@ -139,12 +146,11 @@ export function createMessageRows(deps) {
                 .text_color(t.muted)
                 .child('start of thread');
         const { hits, isOpen } = deps.find().state;
-        const base = row.id.replace(/#.*$/, '');
         const hit = !isOpen
             ? null
             : deps.find().current() === row.id
               ? 'current'
-              : hits.some((h) => h.id === row.id || h.id === base)
+              : hits.some((h) => h.id === row.id)
                 ? 'match'
                 : null;
         const hasWords = Boolean(hit) && deps.find().rangesOf(row).length > 0;
@@ -442,20 +448,7 @@ export function createMessageRows(deps) {
             deps.heldIn(row.id).join(','),
             find.current() === row.id ? find.currentHit()?.n : '',
             ...row.pictures.map((p) => deps.sent.relOf(p) ?? ''),
-            t.accent,
-            t.foreground,
-            t.found,
-            t.ansi1,
-            t.ansi2,
-            t.ansi4,
-            t.ansi5,
-            t.background,
-            t.blocked,
-            t.border,
-            t.dim,
-            t.muted,
-            t.raised,
-            t.working,
+            themeStamp(t),
         ].join('|');
     }
 
@@ -530,8 +523,9 @@ export function createMessageRows(deps) {
      * @param {Row} row @param {number} i @param {import('./drawn.js').Block & { kind: 'code' }} block @param {Theme} t
      */
     function codePaints(row, i, block, t) {
-        const fence = `\`\`\`${block.lang}\n`.length;
-        return paintsOf(row, i, blockSource(block), t).map((p) => ({
+        const source = blockSource(block);
+        const fence = source.indexOf('\n') + 1;
+        return paintsOf(row, i, source, t).map((p) => ({
             ...p,
             end: p.end - fence,
             start: p.start - fence,
@@ -830,6 +824,15 @@ export function createMessageRows(deps) {
                             .text_color(t.foreground)
                             .child(String(row.note?.number ?? '')),
                     )
+                    // a grade says so by its thumb (FRM-630)
+                    .when(Boolean(row.note?.mark), (el) =>
+                        el.child(
+                            div()
+                                .flex_none()
+                                .text_size(EMOJI_13)
+                                .child(row.note?.mark ?? ''),
+                        ),
+                    )
                     .child(div().flex_1().min_w(0).child(row.text))
                     // T7: the emoji's 12 px glyph, which herdr draws at text size 10 (11 drew 13), 6 px before the word
                     .child(
@@ -938,14 +941,14 @@ export function createMessageRows(deps) {
          * @returns {{ kind: 'redraw' } | { kind: 'pictures', files: string[], at: number } | { kind: 'file', path: string } | { kind: 'unsend', queued: string, done: () => void } | { kind: 'note', id: string } | null}
          */
         press(rows, key, picture = null) {
-            const id = key.replace(/#(?:above|below)$/, '');
+            const id = itemRow(key);
             const pressed = rows.find((r) => r.id === id);
             const note = (pressed && noteIdOf(id)) || dotNoteOf(picture);
             if (note) return { id: note, kind: 'note' };
             if (pressed && isUnsendRow(id)) {
                 if (!pressed.queued) return null;
                 // the bubble leaves at the press, before the pull: his words are on their way back (his 20:24 «clunky»)
-                const waiting = id.slice(0, -'#unsend'.length);
+                const waiting = ownerOf(id);
                 // a double click's second press: the pull of the first still runs
                 if (takenBack.has(waiting)) return null;
                 takenBack.add(waiting);
@@ -969,13 +972,13 @@ export function createMessageRows(deps) {
             }
             // a folded note opens on any press, an open one folds only from its head
             if (pressed?.kind === 'side') {
-                if (pressed.look === 'fold') openSides.add(id);
-                else if (picture === SIDE_FOLD) openSides.delete(id);
+                if (pressed.look === 'fold') openSides.open(id);
+                else if (picture === SIDE_FOLD) openSides.close(id);
                 else return null;
                 return { kind: 'redraw' };
             }
             if (pressed && foldOf(pressed)) {
-                openReplies.add(id);
+                openReplies.open(id);
                 return { kind: 'redraw' };
             }
             const opened = picturesAt(rows, key, picture);
@@ -1005,7 +1008,7 @@ export function createMessageRows(deps) {
                         return [
                             ...noteRows(row, deps.notesOn(row)),
                             ...(sides.get(row.id) ?? []).map((note) => {
-                                const id = `${row.id}#side-${note.shownAt}`;
+                                const id = sideRowId(row.id, note.shownAt);
                                 return sideNoteRow(
                                     row,
                                     note,
@@ -1022,7 +1025,7 @@ export function createMessageRows(deps) {
         textsCount,
         /** Enter or Space on a note's head: it folds or opens @param {string} id */
         toggleSide(id) {
-            if (!openSides.delete(id)) openSides.add(id);
+            if (!openSides.close(id)) openSides.open(id);
         },
     };
 }

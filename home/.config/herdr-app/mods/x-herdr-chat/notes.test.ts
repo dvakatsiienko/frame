@@ -5,10 +5,11 @@ vi.mock('herdr', () => ({ exec: vi.fn() }));
 
 import { JOIN_TAKE_MS } from './joins.js';
 import { noteMarks } from './note-marks.js';
-import { noteIdOf, noteRows } from './note-rows.js';
+import { noteRows } from './note-rows.js';
 import { JOINS_OFF, NEW_NOTE, NOTES } from './notes.js';
 import { FILE, ON, ROW, THREAD, passage, world } from './notes-world.ts';
 import { linkPaths } from './path-links.js';
+import { noteIdOf } from './row-id.js';
 import '../_shared/emoji-fixture.ts';
 
 describe('a note joins through the thread’s join file', () => {

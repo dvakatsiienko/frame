@@ -4,17 +4,14 @@
 
 import { isEmpty, stateWord, toneOf } from './note-states.js';
 import { NO_WHY, THUMBS } from './note-text.js';
+import { noteRowId } from './row-id.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./row-model.js').Row} Row */
 
-const NOTE_ROW = /#note-(.+)$/;
 // T7's cards say where a note stands in the bell's words: a draft is ready, a waiting one a pitch, a taken one a catch
 /** @type {Record<string, string>} */
 const CARD_WORDS = { draft: 'ready', joined: 'catch', waiting: 'pitch' };
-
-/** the note a row stands for, null for any other @param {string} id */
-export const noteIdOf = (id) => NOTE_ROW.exec(id)?.[1] ?? null;
 
 /**
  * the cards of a message's notes, in the order he made them; the last one knows it, so the reply's strip ends on it
@@ -29,7 +26,7 @@ export const noteRows = (row, notes) =>
             at: row.at,
             delivery: null,
             files: [],
-            id: `${row.id}#note-${note.id}`,
+            id: noteRowId(row.id, note.id),
             isTurnStart: false,
             isWaiting: false,
             kind: 'note',
@@ -38,7 +35,7 @@ export const noteRows = (row, notes) =>
                 isLast: at === all.length - 1,
                 isMine: row.kind === 'mine',
                 // a reply-grade says so by its thumb (FRM-630)
-                mark: note.grade ? THUMBS[note.grade] : '📝',
+                mark: note.grade ? THUMBS[note.grade] : null,
                 // T7 numbers a message's notes in the order he made them, the same number its words carry
                 number: i + 1,
                 tone: toneOf(note),

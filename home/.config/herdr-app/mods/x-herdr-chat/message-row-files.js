@@ -5,11 +5,12 @@ import { div, image, svg } from 'gpui-kit';
 
 import { fileName } from './attach.js';
 import { messageDetails } from './details.js';
-import { isSentRow, isUnsendRow } from './files.js';
 import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
 import { noteDots, numberedNotes } from './note-dots.js';
 import { toneOf } from './note-states.js';
+import { isSentRow, isUnsendRow, itemRow } from './row-id.js';
+import { themeStamp } from './theme-stamp.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -197,9 +198,7 @@ export function createMessageRowFiles(deps) {
     /** what a dim line draws from: while it stays the same, so does the line @param {Row} row @param {Theme} t */
     const lineLook = (row, t) =>
         JSON.stringify([
-            t.accent,
-            t.muted,
-            t.border,
+            themeStamp(t),
             messageDetails(row, Date.now()),
             deps.reactionsOn(row),
             deps.hisReactionsOn(row),
@@ -267,9 +266,8 @@ export function createMessageRowFiles(deps) {
      * @param {readonly Row[]} rows @param {string} key @param {string | null} pressed a picture's id @returns {{ files: string[], at: number } | null}
      */
     function picturesAt(rows, key, pressed) {
-        const row = rows.find(
-            (r) => r.id === key.replace(/#(?:above|below)$/, ''),
-        );
+        const id = itemRow(key);
+        const row = rows.find((r) => r.id === id);
         // his words select on a click; only the squares' own row opens the viewer
         if (row?.kind !== 'file') return null;
         const pictures = row.pictures.filter((p) => deps.sent.pathOf(p));

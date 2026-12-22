@@ -46,8 +46,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and while he follows, a press in a message or words freshly selected stop the following: what he pressed stays under his pointer, new lines land below with the «↓»; words he selected hold it for as long as they stand; it follows again once his words are gone, a press that selected nothing is past its next click, he sends, or he scrolls to the end (FRM-723, his a) of 14:21 and 14:44)
   - and a new line in the transcript changes only its own row; a long transcript opens at its last 4 MB
   - and a thread opened before cc made its transcript folder reads in once the folder appears, never a blank chat with a watch error (his wisp of 3 Dec)
-  - and after a reload of the mod the message he was reading is on screen again, read in from above when it must be
-  - and a thread reopened mid-thread comes to rest at his place, its list shown, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
+  - and after a reload of the mod the message he was reading is on screen again, read in from above when it must be; a row under it (its pictures, a file, a tool call, a note) is found through it, and a message still in the queue opens the thread at the newest
+  - and a thread reopened mid-thread comes to rest at his place, its list shown once the place stands, never before and at most half a second later, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view
   - and while it finds the thread it says «Opening the thread…», then «Reading the thread…»; a transcript it cannot read shows why
   - and a tab with no Claude says «No thread is shown here yet», a Claude with no session file «This thread has no session file yet», a thread with no message «Nothing to show in this thread yet», each one dim line in the middle; a read that fails over messages already drawn is a thin strip above them
@@ -87,17 +87,18 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a reply turn ran tool calls in a row
   - then one row reads «› 🧰 N tool calls: Read 2, Bash 1», folded, T7's 24 px line at 13 px in the dim ink with a chevron that turns down open (FRM-591 F)
   - when he clicks it, then one row a call follows, its name and what it did (a path, a command, a pattern)
-  - and a click on one call opens it alone to its input, a second click closes it; every fold opens, whatever its count
+  - and a click on one call opens it alone to its input, a second click closes it; every fold opens, whatever its count; what he opened stays open when an older page joins the run from above
   - ⬜ and a lone call's row reads its name alone, «› 🧰 Bash»; an open call's card shows its input up to 4,000 characters, and a click in the card closes nothing, so its words can be selected
   - ⬜ and a call looks the same while it runs, once it is done and when it failed
 - ⬜ a reply's code block reads as the «code» board draws it (FRM-591 F)
-  - given a reply with a fenced block, then it sits in a 10 px round edge under a 34 px head on the band's ground: its language as a small pill, «📋 copy» at the right, which copies the block
+  - given a reply with a fenced block, then it sits in a 10 px round edge under a 34 px head on the band's ground: its language as a small pill, «📋 copy» at the right, which copies the block whole, the lines a folded reply leaves out too
+  - and words after the language, a longer fence and tildes open a block as well, the same for find, a path's link and a note
   - and its lines are herdr's own read-only editor at 13 px, selectable, in four colours at most: keywords, strings, functions, comments in the dim ink, every other word in the ink; the board's line numbers sit beside them, 18 px wide in the dim ink, the words 14 px after
   - and a shell block that opens on «$ » is the board's command block instead: a faint ground, «$ » dim, the command in the ink, what it printed muted, its copy taking the command alone
   - and a block find or his notes mark draws its lines as one-colour rows in the same frame, height and column, the marks painted behind their words; a long line is cut at the box, never wrapped
   - decision: a marked block takes no drag-select, and a note never starts inside a code block: herdr's editor takes no paint and reports no selection (tilde, 15 Dec 15:25)
 - ⬜ a long reply of an earlier turn folds behind «Show more» (FRM-638 slice 7, FRM-607)
-  - given «show more» on in x-herdr-settings, then a reply past ~40 lines in an earlier turn shows its first ~24 and «▾ Show more · N more lines»; a click on it opens it whole where it is
+  - given «show more» on in x-herdr-settings, then a reply past ~40 lines in an earlier turn shows its first ~24 and «▾ Show more · N more lines»; a click on it opens it whole where it is, and it stays whole when an older page joins it from above
   - and the turn he reads now never folds, nor a search hit; off, every reply reads whole, and on again the same reply folds at once
   - and every reply of an earlier turn still shows; only the tools between them fold
   - decision: the fold waits for his next message, so a reply never collapses while he reads it (review, 00:54)
@@ -150,7 +151,6 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when dima clicks copy at the code block's top right
   - then a paste gives the command; a fence under a 📋 ribbon is a copy block too
   - given any fence, then it is drawn in a bordered box of its own inside the bubble; the «📋 copy → …» and «✂️ end» lines around it are never drawn
-  - missing in the new chat: the copy button itself; he selects the words and copies them
   - decision: the prompt card that filled his quill is gone; a copy block carries anything he moves elsewhere (his o147 tick, 22:22)
 - ⬜ a right-click on a message copies it (FRM-638 slice 7)
   - when he right-clicks a message, then a menu opens at the pointer with «Copy message» (or «Copy text», below); a row with no message shows it dim; a click beside it or a scroll closes it
@@ -201,7 +201,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a thumb pressed on a waiting note changes its row; once a turn took it, the note shows the grade the turn got
   - and the thumbs and «whole message» sit in a row under the text; a click on one leaves the keyboard in the text, and never sends
   - and Tab walks the text, 👍🏼, 👎🏼, «whole message» and join, then the loop's next stop; Enter or space presses the one it is on
-  - and a graded note's row under its message leads with its thumb
+  - and a graded note's card under its message shows its thumb between its number and its words
   - and join looks and acts as orbit's tick: 🛎️, 💨 on a draft while its thread is in a turn (the press is the same; FRM-758:W23), 🍕 while the note waits (a press takes it back), 💥 as it goes, 😋 still once the thread has it; it has no tooltip
   - ⬜ and a hold on it, its blue fill full, sends the note now as ⌘Enter does, let go early nothing; the hold takes the quill's two hold rows
   - ⬜ and on an empty note it looks as lit as any and a tap or a hold does nothing
@@ -478,7 +478,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ find marks its matches inside the drawn message (FRM-699:W3, over FRM-638:W131's plain words)
   - given find is open on a query
   - when it counts and when he steps
-  - then every match in a reply, his message or an open call's card is painted behind its words in the board's found blue, its bold, code and links kept, the stepped one on ink at 35 %; a tool line or a file is found by its row's blue alone, the stepped one with an ink edge
+  - then every match in a reply, his message or an open call's card is painted behind its words in the board's found blue, its bold, code and links kept, the stepped one on ink at 35 %; a tool line, a file or a note's card is found by its row's blue alone, the stepped one with an ink edge, and only when it holds the word itself
   - decision: the board turns the stepped word ink with white words; herdr's highlight paints only behind the text, so ink at 35 % under ink words is the nearest (tilde's steer, 15 Dec 14:18)
   - and it counts what the message draws: a link's address or definition, a fence line, a tag, a rule and a mark around words are no match, a list's dash and a table's pipe are; his own message and code match as typed; a match stays inside one line
   - and a step moves no row and redraws none another way; a folded reply unfolds once, when it becomes a match

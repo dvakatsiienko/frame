@@ -26,6 +26,8 @@ const at = vi.hoisted(() => ({
     readers: 0,
     /** the paths a folder's watch names at its change, by folder; the folder itself when none is set */
     reported: new Map<string, string[]>(),
+    /** his saved reading place, as the storage holds it */
+    saved: null as string | null,
     /** the stash's «You should know» record of the open thread, null with none */
     sideNotes: null as string | null,
     /** the conversation each Claude is on, by pid, once a /clear moved it */
@@ -80,7 +82,7 @@ vi.mock('herdr', () => ({
             { cancel: () => {} },
         ),
 }));
-vi.stubGlobal('localStorage', { getItem: () => null });
+vi.stubGlobal('localStorage', { getItem: () => at.saved });
 vi.mock('./reader.js', () => ({
     createReader: () => ({
         made: ++at.readers,
@@ -144,6 +146,7 @@ function world() {
         /** the transcript named as the views let go of the old thread: the draft they show is that one's */
         cleared: [] as (string | null)[],
         followed: [] as string[][],
+        landed: [] as unknown[][],
         restored: [] as unknown[][],
         settled: [] as [string, unknown][],
     };
@@ -161,7 +164,7 @@ function world() {
             joins = null;
         },
         list: {
-            land: () => {},
+            land: (...to: unknown[]) => said.landed.push(to),
             placeNow: () => ({ height: 300, place: at.place }),
             reset: () => {},
             restore: (...to: unknown[]) => said.restored.push(to),
@@ -247,6 +250,7 @@ beforeEach(() => {
     at.missing.clear();
     at.reported.clear();
     at.reactions = null;
+    at.saved = null;
     at.sideNotes = null;
 });
 
@@ -494,6 +498,13 @@ test.each([
     ['a reply', 'l2', ['page', 0, 260]],
     ['a note under it', 'l2#note-n1', ['page#note-n1', 40]],
     ['a file under it', 'l2#file-0', ['page#file-0', 40]],
+    ['its pictures', 'l2#pictures', ['page#pictures', 40]],
+    ['a side note under it', 'l2#side-17', ['page#side-17', 40]],
+    [
+        'an open call’s card',
+        'l2#call-toolu_1#card',
+        ['page#call-toolu_1#card', 40],
+    ],
     ['a row the page left alone', 'l9', ['l9', 40]],
 ])(
     'an older page that joins the row he reads keeps his place on %s',
@@ -505,6 +516,32 @@ test.each([
         w.feed.loadEarlier(cx as never);
         await tick();
         expect(w.said.restored).toEqual([to]);
+    },
+);
+
+// the hunt's architect-reading 15: five kinds of row were looked for through 16 pages, then the place was lost
+test.each([
+    ['its pictures', 'l2#pictures', 1],
+    ['its × in the queue', 'waiting-1#unsend', 0],
+    ['a message in the queue', 'waiting-1', 0],
+])(
+    'a reload with %s first on screen reads no older page',
+    async (_what, id, landed) => {
+        const w = world();
+        at.readText = 'a line';
+        at.saved = JSON.stringify({ id, offset: 4 });
+        // enough to fill the screen, and the pages it must leave alone
+        at.pages = Array.from({ length: 12 }, () => [message('m')]);
+        const left = () => at.pages.length;
+        await open(w, 't1');
+        const base = left();
+        expect(w.said.landed).toHaveLength(landed);
+        at.saved = null;
+        at.pages = Array.from({ length: 12 }, () => [message('m')]);
+        const plain = world();
+        await open(plain, 't1');
+        expect(base).toBe(left());
+        at.readText = '';
     },
 );
 

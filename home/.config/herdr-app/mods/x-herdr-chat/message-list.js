@@ -18,6 +18,7 @@ import { isNoteRow, notesBefore } from './note-rows.js';
 import { openPath } from './open-path.js';
 import { pathOf } from './path-links.js';
 import { END_GLIDE_MS, createPlace, isHoldOver } from './place.js';
+import { itemRow, lowerItem, upperItem } from './row-id.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
 import { createTripleCopy } from './triple-copy.js';
 import { missingNote } from './viewer.js';
@@ -30,9 +31,12 @@ import { missingNote } from './viewer.js';
 const NARROW = 820;
 // his reading place is saved this long after his last scroll step
 const PLACE_SAVE_MS = 600;
-// how long after a held place was last asked for the list stays unseen: its landing takes two frames, and a
-// reload asks again as each real height arrives
-const SETTLE_MS = 120;
+// a held place lands unseen, looked at once a frame: it is shown once this many looks in a row found it drawn and not
+// asked for again, since a text's real height arrives a few frames after its first and asks again
+const LANDED_LOOKS = 4;
+const LANDING_LOOK_MS = 16;
+// a landing no frame ever shows: the list comes back by then whatever it draws
+const LANDING_MAX_MS = 500;
 // the list's end is looked at this often: after a draw till the list stands still, after his wheel step for a glide
 const END_LOOK_MS = 50;
 // how often a hold over his press looks whether its reason is gone
@@ -137,8 +141,9 @@ export function createMessageList(deps) {
     /** the look's width, and its parts that move rows as last drawn: a change holds his place */
     let lookWidth = 'full';
     let lookKey = '';
-    /** until then the list is not shown: a held place is still landing as real heights arrive */
-    let settleUntil = 0;
+    /** the list is not shown while his place lands @type {{ looks: number, until: number } | null} */
+    let landing = null;
+    let isLandingWatched = false;
     let lastWheelAt = 0;
     /** the ↓ as the last view drew it, and how long the list is still watched for its end */
     let isNewestShown = false;
@@ -160,8 +165,7 @@ export function createMessageList(deps) {
     const measurer = createMessageListMeasurer({
         heights: deps.heights,
         measured: (rows, index) => {
-            if (at.measured(rows, index, Date.now()))
-                settleUntil = Date.now() + SETTLE_MS;
+            if (at.measured(rows, index, Date.now())) hideLanding();
         },
         readPlace: () => readPlace(),
         rows: deps.rows,
@@ -190,10 +194,9 @@ export function createMessageList(deps) {
             scroll.scroll_to_item(plan.seekAt, 'top');
         else if (plan.ask === 'end') scroll.scroll_to_bottom();
         // a held place lands unseen: the frames it takes would show him other rows first
-        const settleFor = at.isHeld ? settleUntil - Date.now() : 0;
-        const isSettling = settleFor > 0;
-        if (isSettling)
-            cx.timer.after(settleFor + 1, (later) => later.notify());
+        if (!at.isHeld) landing = null;
+        const isSettling = landing !== null;
+        if (isSettling) watchLanding(cx);
         /** @param {number} i */
         const preOf = (i) =>
             i === cutAt
@@ -203,8 +206,8 @@ export function createMessageList(deps) {
                   : pre;
         const keys = itemSizes.map((_, i) => {
             const id = rows[rowAt(i)]?.id ?? `end-${i}`;
-            if (i === cutAt) return `${id}#above`;
-            return i === cutAt + 1 && cutAt >= 0 ? `${id}#below` : id;
+            if (i === cutAt) return upperItem(id);
+            return i === cutAt + 1 && cutAt >= 0 ? lowerItem(id) : id;
         });
         isNewestShown = !at.isAtNewest;
         watchEnd(cx, END_LOOK_MS);
@@ -284,7 +287,7 @@ export function createMessageList(deps) {
             .track_scroll(scroll)
             // a right-click names the row first; the list's own handler below then opens the menu where it was
             .on_item_secondary_click((key, event) => {
-                const id = key.replace(/#(?:above|below)$/, '');
+                const id = itemRow(key);
                 const row = rows.find((r) => r.id === id);
                 const parts = row
                     ? selections.partsFor(
@@ -315,7 +318,7 @@ export function createMessageList(deps) {
             // a file row opens its file in its app, a png in Preview (FRM-587)
             .on_item_click((key, cx) => {
                 if (pressed === REACT_PRESS) {
-                    const id = key.replace(/#(?:above|below)$/, '');
+                    const id = itemRow(key);
                     const row = rows.find((r) => r.id === id);
                     if (row) deps.react(row, pressedWin, cx);
                     return;
@@ -468,6 +471,27 @@ export function createMessageList(deps) {
                     ),
                 )
         );
+    }
+
+    /** his place was asked for: the frames it takes would show him other rows first */
+    function hideLanding() {
+        landing = { looks: 0, until: Date.now() + LANDING_MAX_MS };
+    }
+
+    /** the list is shown again once his place stands @param {Context} cx */
+    function watchLanding(cx) {
+        if (isLandingWatched) return;
+        isLandingWatched = true;
+        cx.timer.after(LANDING_LOOK_MS, (later) => {
+            isLandingWatched = false;
+            if (!landing) return;
+            at.scrolled(scrolled());
+            landing.looks = at.isLanding ? 0 : landing.looks + 1;
+            if (landing.looks < LANDED_LOOKS && Date.now() < landing.until)
+                return watchLanding(later);
+            landing = null;
+            later.notify();
+        });
     }
 
     /**
@@ -755,13 +779,12 @@ export function createMessageList(deps) {
         const id = at.place?.id ?? '';
         const was = notesBefore(shownRows, id);
         if (was < 0 || was === notesBefore(rows, id)) return;
-        if (at.restyle(shownRows, sizes, rows))
-            settleUntil = Date.now() + SETTLE_MS;
+        if (at.restyle(shownRows, sizes, rows)) hideLanding();
     }
 
     /** his place is asked of the list again, to the pixel: after a new width; unseen while it lands */
     function holdPlace() {
-        if (at.hold()) settleUntil = Date.now() + SETTLE_MS;
+        if (at.hold()) hideLanding();
     }
 
     /**
@@ -808,7 +831,7 @@ export function createMessageList(deps) {
         /** a restored place lands unseen: its frames would show him other rows first @param {string} id @param {number} offset */
         land(id, offset) {
             at.restore(id, offset);
-            settleUntil = Date.now() + SETTLE_MS;
+            hideLanding();
         },
         /** his place as last drawn, with the height of the row it sits on */
         placeNow() {
@@ -822,6 +845,7 @@ export function createMessageList(deps) {
         /** a thread opened or its transcript replaced: no place, menu or landing of the old rows steers the new */
         reset() {
             stopHoldWatch();
+            landing = null;
             at.reset();
             messageMenu.close();
             items = null;
@@ -890,8 +914,7 @@ export function createMessageList(deps) {
             if (lookKey && key !== lookKey) {
                 widthGen += 1;
                 at.scrolled(scrolled());
-                if (at.restyle(shownRows, sizes, rows))
-                    settleUntil = Date.now() + SETTLE_MS;
+                if (at.restyle(shownRows, sizes, rows)) hideLanding();
                 deps.heights.clear();
             }
             lookWidth = look.width;

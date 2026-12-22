@@ -317,6 +317,7 @@ export default class Chat extends View {
         find: () => this.findBar.find,
         heldIn: (id) => this.list.heldIn(id),
         hisReactionsOn: (row) => this.picks.hisOn(row),
+        idNow: (id) => this.model.idNow(id),
         isShowMore: () => this.isShowMore,
         look: () => this.look,
         noteOf: (row) => {
@@ -326,10 +327,8 @@ export default class Chat extends View {
         notesOn: (row) => this.notesOn(row),
         // a reaction names any transcript line of the message: the bubble whose lines hold it shows it
         reactionsOn: (row) =>
-            emojisOn(
-                this.feed.reactions(),
-                row.id,
-                (id) => this.model.rows[this.model.indexOf(id)]?.id,
+            emojisOn(this.feed.reactions(), row.id, (id) =>
+                this.model.idNow(id),
             ),
         room: () => this.list.room(),
         sent: this.sent,
@@ -389,7 +388,7 @@ export default class Chat extends View {
 
     /** the row that holds a message's line now: an older page may join it under its own id @param {string} id */
     rowOf(id) {
-        return this.model.rows[this.model.indexOf(id)]?.id ?? id;
+        return this.model.idNow(id);
     }
 
     /** how many replies stand below a message's line @param {string} id */

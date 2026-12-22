@@ -181,10 +181,11 @@ export function createCodeBlocks() {
     /**
      * a code block, its head over its lines; `isPlain` draws the lines as one-colour rows with find's and his notes'
      * paints behind their words, since herdr's editor takes no paint
-     * @param {{ lang: string, text: string }} block @param {string} key the block's own, kept across renders
+     * @param {{ lang: string, text: string, full?: string }} block `full`: a folded block's whole text, which copy takes
+     * @param {string} key the block's own, kept across renders
      * @param {Theme} t @param {{ isPlain: boolean, paints: Paint[] }} drawn
      */
-    function view({ lang, text }, key, t, { isPlain, paints }) {
+    function view({ full, lang, text }, key, t, { isPlain, paints }) {
         if (isCommand(lang, text))
             return commandView(text, key, t, isPlain ? paints : []);
         // the board's four colours at most: every other kind of word stays in the ink, never herdr's own dark palette
@@ -225,7 +226,7 @@ export function createCodeBlocks() {
                     .text_color(t.foreground)
                     .when(Boolean(lang), (el) => el.child(pill(t, lang)))
                     .child(div().flex_1())
-                    .child(copyPill(t, `code-copy-${key}`, text)),
+                    .child(copyPill(t, `code-copy-${key}`, full ?? text)),
             )
             .child(
                 h_flex()

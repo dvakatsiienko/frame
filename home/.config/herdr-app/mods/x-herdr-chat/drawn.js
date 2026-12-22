@@ -2,8 +2,9 @@
 // is always in what he reads
 
 import { splitBlocks } from './blocks.js';
+import { fenceAround } from './markdown-rules.js';
 import { linkPaths } from './path-links.js';
-import { isCardRow } from './tool-folds.js';
+import { isCardRow } from './row-id.js';
 import { typedMarkdown } from './typed.js';
 
 /** @typedef {import('./blocks.js').Block} Block */
@@ -27,10 +28,11 @@ export function replyBlocks(row) {
 }
 
 /** a block as one text view's markdown: code goes back into its fence @param {Block} block */
-export const blockSource = (block) =>
-    block.kind === 'text'
-        ? keptBreaks(block.text)
-        : `\`\`\`${block.lang}\n${block.text}\n\`\`\``;
+export function blockSource(block) {
+    if (block.kind === 'text') return keptBreaks(block.text);
+    const marks = fenceAround(block.text);
+    return `${marks}${block.lang}\n${block.text}\n${marks}`;
+}
 
 // a single line break inside a paragraph stays a break, as the desktop app draws it: strict markdown joined the lines
 /** @param {string} text */

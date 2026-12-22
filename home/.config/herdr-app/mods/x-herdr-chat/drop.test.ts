@@ -490,7 +490,7 @@ describe('the quill-mini', () => {
     test('a message’s replies are counted under the row an older page joined it to', () => {
         const view = chat({
             model: {
-                indexOf: () => 1,
+                idNow: () => 'page-row',
                 rows: [
                     { id: 'line', kind: 'mine' },
                     { id: 'page-row', kind: 'reply' },
@@ -512,16 +512,6 @@ describe('the quill-mini', () => {
         at.shared.set(NAMES_KEY, { t1: '🦉 clio', t9: 'other' });
         expect(view.threadName()).toBe('🦉 clio');
         at.agents.splice(0);
-    });
-
-    test.each([
-        ['an older page joined', 0, 'page-row'],
-        ['not loaded', -1, 'line'],
-    ])('a message whose row is %s', (_how, index, row) => {
-        const view = chat({
-            model: { indexOf: () => index, rows: [{ id: 'page-row' }] },
-        }) as never as { rowOf: (id: string) => string };
-        expect(view.rowOf('line')).toBe(row);
     });
 
     test('a thread switched from shuts it', () => {

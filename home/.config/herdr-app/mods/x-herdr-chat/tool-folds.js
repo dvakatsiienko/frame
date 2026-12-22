@@ -1,31 +1,25 @@
 // the tool-call folds (PK-432, FRM-638:W23): a run of tool calls is one folded row; opened, each call is a row of its
 // own, and a call opens alone to show its input. one owner for what is open; the list draws what `withCallRows` gives.
 
+import { createOpenRows } from './open-rows.js';
+import { callRowId, cardRowId, isCardRow } from './row-id.js';
+
 /** @typedef {import('./row-model.js').Row} Row */
 
-const CALL = '#call-';
-const CARD = '#card';
-
-/** a call's row: its tool row's id and its place @param {string} id */
-export const isCallRow = (id) => id.includes(CALL);
-
-/** an open call's json card, a row of its own after the call's (FRM-659:W4) @param {string} id */
-export const isCardRow = (id) => id.endsWith(CARD);
-
-export function createToolFolds() {
-    /** @type {Set<string>} */
-    const open = new Set();
+/** @param {(id: string) => string} [idNow] the id of the row that holds a tool call's line now */
+export function createToolFolds(idNow = (id) => id) {
+    const open = createOpenRows(idNow);
     return {
-        clear: () => open.clear(),
+        clear: open.clear,
         /** @param {string} id a tool row's or a call row's */
-        isOpen: (id) => open.has(id),
+        isOpen: open.has,
         /**
          * a click on a fold or a call: it opens, or closes, alone; a click in a card changes nothing (FRM-659:W4)
          * @param {string} id @returns {boolean} whether a fold moved
          */
         toggle(id) {
             if (isCardRow(id)) return false;
-            if (!open.delete(id)) open.add(id);
+            if (!open.close(id)) open.open(id);
             return true;
         },
     };
@@ -40,7 +34,7 @@ export function withCallRows(rows, folds) {
     return rows.flatMap((row) => {
         if (row.kind !== 'tool' || !folds.isOpen(row.id)) return [row];
         const calls = (row.calls ?? []).flatMap((call, i) => {
-            const id = `${row.id}${CALL}${i}`;
+            const id = callRowId(row.id, call.id || String(i));
             const isOpen = folds.isOpen(id);
             const callRow = {
                 ...row,
@@ -56,7 +50,7 @@ export function withCallRows(rows, folds) {
                       // its text is the json it shows, so find counts and steps to what the card holds
                       {
                           ...callRow,
-                          id: `${id}${CARD}`,
+                          id: cardRowId(id),
                           text: call.input ?? '',
                           version: 1,
                       },

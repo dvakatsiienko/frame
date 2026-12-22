@@ -1,18 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-    fileAt,
-    isSentRow,
-    isUnsendRow,
-    replyIdOf,
-    withFileRows,
-} from './files.js';
-import {
-    createNotesByRow,
-    noteIdOf,
-    noteRows,
-    notesBefore,
-} from './note-rows.js';
+import { fileAt, withFileRows } from './files.js';
+import { createNotesByRow, noteRows, notesBefore } from './note-rows.js';
+import { isSentRow, isUnsendRow, noteIdOf } from './row-id.js';
 import type { Row } from './row-model.js';
 
 const HOME = '/Users/dima';
@@ -101,16 +91,6 @@ describe("a reply's files are rows of their own in the list, so a click on one c
     });
 });
 
-describe('a reading place saved on a file row is found by its reply (wisphunter 14:30)', () => {
-    test('a file row names its reply', () => {
-        expect(replyIdOf('r1#file-2')).toBe('r1');
-    });
-
-    test('any other row is its own', () => {
-        expect(replyIdOf('r1')).toBe('r1');
-    });
-});
-
 describe('his files are a row of their own under his words (wisphunter, slice 5)', () => {
     const his = (pictures: number, version = 1) => ({
         at: null,
@@ -148,13 +128,6 @@ describe('his files are a row of their own under his words (wisphunter, slice 5)
         const first = withFileRows([his(1)], HOME, cache)[1];
         expect(withFileRows([his(1)], HOME, cache)[1]).toBe(first);
         expect(withFileRows([his(1, 2)], HOME, cache)[1]).not.toBe(first);
-    });
-});
-
-describe('a tool call row names its fold for a saved place (wisphunter, slice 6)', () => {
-    test('#call-N goes back to its tool row', () => {
-        expect(replyIdOf('u-1#call-2')).toBe('u-1');
-        expect(replyIdOf('u-1#file-0')).toBe('u-1');
     });
 });
 
@@ -248,13 +221,12 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
         ]);
     });
 
-    test('each names its note, a saved place on one its message', () => {
+    test('each names its note', () => {
         expect(
             drawn()
                 .map((r) => noteIdOf(r.id))
                 .filter(Boolean),
         ).toEqual(['n1', 'n2', 'n4', 'n5', 'n6', 'n7']);
-        expect(replyIdOf('r1#note-0b5c-4d')).toBe('r1');
     });
 
     test('its row stands where his message does', () => {

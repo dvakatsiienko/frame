@@ -234,6 +234,7 @@ function chatWith(lines: string[], again = lines) {
         find: () => find,
         heldIn: () => [],
         hisReactionsOn: () => [],
+        idNow: (id: string) => id,
         isShowMore: () => true,
         look: () => ({ space: 'normal', tools: 'show' }),
         noteOf: () => null,

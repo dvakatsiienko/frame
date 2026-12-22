@@ -1,6 +1,8 @@
 // the paths a reply names that are on disk, each drawn as a link he clicks (FRM-620, his o6 24 Nov). a path that is not
 // there, or a file:// link to one, reads as its words
 
+import { FENCE_MARKS, LIST_MARKER } from './markdown-rules.js';
+
 /** @typedef {import('./row-model.js').Row} Row */
 
 // a network volume is left out: a look at a lost one never answers
@@ -10,8 +12,8 @@ const ROOT = String.raw`(?:~|\/(?:Users|private|tmp|opt))\/`;
 // never linked again. a bare path that stops at a sign no path holds («<slug>», «(a)») names nothing on disk
 const TOKEN = new RegExp(
     [
-        String.raw`(?<fence>^[ \t>]*(?<mark>\`{3,}(?=[^\`\n]*$)|~{3,})(?:[\s\S]*?^[ \t>]*\k<mark>|[\s\S]*))`,
-        String.raw`(?<indented>^(?: {4,}|\t)(?![ \t]*(?:[-*+]|\d+[.)])\s)[^\n]*)`,
+        String.raw`(?<fence>^[ \t>]*(?<mark>${FENCE_MARKS})(?:[\s\S]*?^[ \t>]*\k<mark>[\`~]*[ \t]*$|[\s\S]*))`,
+        String.raw`(?<indented>^(?: {4,}|\t)(?![ \t]*${LIST_MARKER}\s)[^\n]*)`,
         String.raw`(?<definition>^ {0,3}\[[^\]\n]+\]:[^\n]*)`,
         String.raw`(?<link>!?\[(?<label>(?:\`[^\`\n]*\`|[^[\]\n\`])*)\]\(<?(?<url>[^\s)>]+)>?(?:\s+"[^"]*")?\))`,
         String.raw`(?<code>(?<!\`)(?<ticks>\`+)(?!\`)[^\n]*?(?<!\`)\k<ticks>(?!\`))`,

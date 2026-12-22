@@ -21,6 +21,7 @@ import {
     relayOut,
     relaySent,
 } from './relay.js';
+import { waitingRowId } from './row-id.js';
 
 /**
  * @typedef {object} Row
@@ -30,8 +31,8 @@ import {
  *   `start`: the quiet row over a thread read back to its first line; `output`: what a slash command printed, a quiet row
  *   under the command (`/reload-plugins`: «Reloaded: 10 plugins · 68 skills …»)
  * @property {string} [path] a file row's file
- * @property {{ isFirst: boolean, isLast: boolean, isMine: boolean, mark: string, number: number, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, its 📝 or a
- *   grade's thumb, its state's colour, and where it stands
+ * @property {{ isFirst: boolean, isLast: boolean, isMine: boolean, mark: string | null, number: number, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, a grade's
+ *   thumb, its state's colour, and where it stands
  * @property {string} text his words, the reply's markdown, or the line naming a run of tool calls
  * @property {string | null} at when its line was written, as the transcript stamps it
  * @property {number} version 1 at birth, one more each time the text changes
@@ -62,8 +63,9 @@ import {
  */
 
 /**
- * one tool call as its row shows it: the name, the argument that says what it did, and its whole input to peek
- * @typedef {{ name: string, arg: string, input: string }} Call
+ * one tool call as its row shows it: Claude Code's id of it, the name, the argument that says what it did, and its whole
+ * input to peek
+ * @typedef {{ id?: string, name: string, arg: string, input: string }} Call
  */
 
 // the input keys that say what a call did, the first one present wins
@@ -404,7 +406,12 @@ function rowsOf(line, settled) {
         return [
             {
                 ...row('tool', textOf(block.name)),
-                calls: [callOf(textOf(block.name), block.input)],
+                calls: [
+                    {
+                        ...callOf(textOf(block.name), block.input),
+                        id: textOf(block.id),
+                    },
+                ],
             },
         ];
     return [];
@@ -630,7 +637,7 @@ export function createRowModel() {
                 if (!isHisQueued(queued.text)) continue;
                 let row = had.get(queued);
                 if (!row) {
-                    const rowId = `waiting-${++waitingSerial}`;
+                    const rowId = waitingRowId(++waitingSerial);
                     const said = messageOf(
                         unwrapPastes(queued.text),
                         null,
@@ -715,6 +722,8 @@ export function createRowModel() {
             heard.clear();
             pushes = [];
         },
+        /** the id of the row that holds the transcript line `id` now, `id` itself for a line not loaded @param {string} id */
+        idNow: (id) => rowOfLine.get(id)?.id ?? id,
         /** where the row holding the transcript line `id` sits, -1 when it is not loaded @param {string} id */
         indexOf(id) {
             const row = rowOfLine.get(id);

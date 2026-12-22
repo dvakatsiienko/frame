@@ -77,6 +77,7 @@ function rowsWith(kept = {}) {
         find: () => find,
         heldIn: () => [],
         hisReactionsOn: () => [],
+        idNow: (id: string) => id,
         isShowMore: () => true,
         look: () => look,
         noteOf: () => null,

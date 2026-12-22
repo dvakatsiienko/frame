@@ -2,9 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('herdr', () => ({ exec: vi.fn() }));
 const { createRowModel, callOf } = await import('./row-model.js');
-const { createToolFolds, isCallRow, isCardRow, withCallRows } = await import(
-    './tool-folds.js'
-);
+const { isCallRow, isCardRow } = await import('./row-id.js');
+const { createToolFolds, withCallRows } = await import('./tool-folds.js');
 
 let serial = 0;
 const tool = (name: string, input: object) => {
@@ -123,10 +122,10 @@ describe('the tool-call fold opens to its calls, each call alone (PK-432:W2, FRM
             const rows = withCallRows(m.rows, folds);
             expect(rows.map((r) => r.id)).toEqual([
                 m.rows[0]?.id,
-                expect.stringContaining('#call-0'),
+                expect.stringMatching(/#call-t-\d+$/),
                 call,
                 `${call}#card`,
-                expect.stringContaining('#call-2'),
+                expect.stringMatching(/#call-t-\d+$/),
             ]);
             expect(isCardRow(rows[3]?.id ?? '')).toBe(true);
         });

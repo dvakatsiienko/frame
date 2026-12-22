@@ -108,6 +108,8 @@ export function createPlace() {
     let landedRoom = 0;
     let isLandingUnread = false;
     let isLandingSettled = false;
+    /** the list has drawn from the held place, or gone as near it as it can, since it was last asked for */
+    let isLanded = false;
     /** how far the list can scroll */
     let room = 0;
     /** the room at the last look, and since when it has been that */
@@ -140,6 +142,7 @@ export function createPlace() {
         landedTop = -1;
         isLandingUnread = false;
         isLandingSettled = false;
+        isLanded = false;
         isSeekDue = true;
         isLifted = false;
         return true;
@@ -167,8 +170,10 @@ export function createPlace() {
                 cut &&
                 plan.seekAt >= 0 &&
                 drawn.start === plan.seekAt
-            )
+            ) {
                 top = plan.landTop;
+                isLanded = !isSeekDue;
+            }
         },
         get follow() {
             return follow;
@@ -181,6 +186,10 @@ export function createPlace() {
         /** a place is held and still landing or resting until his next step */
         get isHeld() {
             return cut !== null;
+        },
+        /** a held place was asked for and no frame has shown it yet */
+        get isLanding() {
+            return cut !== null && !isLanded;
         },
         get isPaused() {
             return isPaused;
@@ -456,6 +465,8 @@ export function createPlace() {
                 landedTop = top;
                 landedRoom = room;
                 isLandingUnread = false;
+                // the thread's end stops some places short of the view's top: where the list came to is the answer
+                isLanded = true;
             }
         },
         get top() {

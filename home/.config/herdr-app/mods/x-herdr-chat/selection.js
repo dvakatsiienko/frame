@@ -3,7 +3,9 @@
 // and never says so: `keep` drops its words here. a left press anywhere clears herdr's selection, so an act takes the one
 // that stood at its press, never what stands when the chat reads it
 
+import { LIST_MARKER } from './markdown-rules.js';
 import { headOf } from './note-text.js';
+import { itemRow, otherHalf } from './row-id.js';
 
 /**
  * one text view's share of the words he selected
@@ -20,14 +22,6 @@ import { headOf } from './note-text.js';
 // a stand older than this is no act's: an F6 read later than 2 s is dropped (shown.js)
 const STANDS_KEPT_MS = 5000;
 
-/** a cut row's halves, each a list item of its own @param {string} key */
-const twinOf = (key) =>
-    key.endsWith('#above')
-        ? key.replace(/above$/, 'below')
-        : key.endsWith('#below')
-          ? key.replace(/below$/, 'above')
-          : null;
-
 /** @param {Map<number, Reported>} parts @returns {Part[]} */
 const inOrder = (parts) =>
     [...parts]
@@ -35,7 +29,7 @@ const inOrder = (parts) =>
         .map(([block, part]) => ({ ...part, block }));
 
 // a list item's markdown: two items in a row are two text views of one list (blocks.js), copied a line apart
-const ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+const ITEM = new RegExp(`^\\s*${LIST_MARKER}\\s`);
 
 /** the words as Copy gives them @param {readonly Reported[]} parts */
 export const wordsOf = (parts) =>
@@ -99,7 +93,7 @@ export function createSelections() {
      * @param {number} blocks how many text views its message draws: a fold leaves the rest out, and they never say so
      */
     function partsFor(key, isNow, blocks) {
-        const twin = twinOf(key);
+        const twin = otherHalf(key);
         return (
             partsIn(key, isNow, blocks) ??
             (twin ? partsIn(twin, isNow, blocks) : null)
@@ -122,7 +116,7 @@ export function createSelections() {
          */
         heldIn: (id) =>
             [...items.entries()]
-                .filter(([key]) => key.replace(/#(?:above|below)$/, '') === id)
+                .filter(([key]) => itemRow(key) === id)
                 .flatMap(([, item]) => [...item.parts.keys()])
                 .sort((a, b) => a - b),
         /** @param {ReadonlySet<string>} keys the list items on screen @param {number} now */

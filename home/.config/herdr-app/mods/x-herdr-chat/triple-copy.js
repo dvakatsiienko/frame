@@ -1,6 +1,7 @@
 // a triple click's words for «Copy text» while herdr sends no report for it in a window of many panes; goes when herdr's
 // fix lands, found by searching for TRIPLE_COPY_UNTIL; the herdr skill's probe-triple-report.ts, run at each herdr
 // upgrade, says when
+import { FENCE_MARKS, LIST_MARKER } from './markdown-rules.js';
 import { plainOf } from './note-text.js';
 
 export const TRIPLE_COPY_UNTIL =
@@ -8,11 +9,13 @@ export const TRIPLE_COPY_UNTIL =
 
 // herdr's triple lights one paragraph: a text view of more than one, a list, a quote, a heading, a table or code copies
 // as its whole message instead
-const NOT_ONE_PARAGRAPH =
-    /\n\s*\n|^\s*(?:[-*+]\s|\d+[.)]\s|>|#{1,6}\s|\||```|~~~|[=-]{3,}\s*$)/m;
+const NOT_ONE_PARAGRAPH = new RegExp(
+    `\\n\\s*\\n|^\\s*(?:${LIST_MARKER}\\s|>|#{1,6}\\s|\\||${FENCE_MARKS}|[=-]{3,}\\s*$)`,
+    'm',
+);
 // a text view that is one list item (blocks.js cuts each into its own) copies its words without the marker; one that
 // holds a nested list is two units in one view, so it keeps «Copy message» rather than copy the wrong one
-const ONE_ITEM = /^(?:[-*+]|\d+[.)])\s+/;
+const ONE_ITEM = new RegExp(`^${LIST_MARKER}\\s+`);
 
 // a mark his own message escapes (typed.js) and a code span's inside draw as written: both wait out plainOf behind a
 // private-use stand-in

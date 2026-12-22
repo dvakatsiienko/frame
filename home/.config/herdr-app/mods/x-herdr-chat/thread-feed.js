@@ -6,7 +6,6 @@ import { exec, home, readTextFile, watchFolder } from 'herdr';
 
 import { STATE_DIR } from './band.js';
 import { fileLinks } from './file-links.js';
-import { replyIdOf } from './files.js';
 import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
@@ -15,6 +14,7 @@ import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { REACTIONS_DIR, reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
+import { isWaitingId, ownerOf, rowIdNow } from './row-id.js';
 import { isThreadSession, pidFor } from './shown.js';
 import { SIDE_NOTES_DIR, sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
@@ -620,8 +620,10 @@ export function createThreadFeed(deps) {
         );
         // a place on the start row would read every page back to it: the thread opens at its newest instead
         if (!place || place.id === START_ROW.id) return;
-        // a place on a file row is found through its reply, the row the transcript holds
-        const lineId = replyIdOf(place.id);
+        // nor does the transcript hold a message that waited in the queue: it stood at the newest
+        if (isWaitingId(place.id)) return;
+        // a place on a row under a message is found through the message, the row the transcript holds
+        const lineId = ownerOf(place.id);
         const pages = feed.pages;
         for (
             let page = 0;
@@ -662,17 +664,8 @@ export function createThreadFeed(deps) {
         cx.notify();
     }
 
-    /**
-     * a row's tail under it once an older page joined the row: its n-th file is n plus the files the page brought above
-     * @param {string} under `#file-<n>` or `#note-<id>` @param {string} was the row's text before @param {string} now
-     */
-    function underNow(under, was, now) {
-        const file = /^#file-(\d+)$/.exec(under);
-        if (!file) return under;
-        const added =
-            fileLinks(now, home()).length - fileLinks(was, home()).length;
-        return `#file-${Number(file[1]) + added}`;
-    }
+    /** how many files a reply names @param {string} text */
+    const filesIn = (text) => fileLinks(text, home()).length;
 
     /** about how tall the rows he sees are, in px */
     const shownHeight = () =>
@@ -707,7 +700,7 @@ export function createThreadFeed(deps) {
         const firstId = deps.model.rows[0]?.id ?? '';
         // a file row under the row he reads counts its files from the row's top, which the page may grow
         const readText =
-            deps.model.rows[deps.model.indexOf(replyIdOf(place?.id ?? ''))]
+            deps.model.rows[deps.model.indexOf(ownerOf(place?.id ?? ''))]
                 ?.text ?? '';
         deps.model.addEarlier(lines);
         // the page's last reply may join the first row: it keeps its lines and takes the page's id
@@ -722,13 +715,16 @@ export function createThreadFeed(deps) {
         makePictures(cx);
         linkPaths(cx);
         // the page's last reply joined the row he reads: that row took the page's id and grew above him
-        const lineId = replyIdOf(place?.id ?? '');
+        const lineId = ownerOf(place?.id ?? '');
         const joined = deps.model.rows[deps.model.indexOf(lineId)];
-        const under = place?.id.slice(lineId.length);
-        if (place && joined && joined.id !== lineId && under)
-            // a file or a note under that row goes by its new id
+        if (place && joined && joined.id !== lineId && place.id !== lineId)
+            // a row under that one goes by its new id
             deps.list.restore(
-                `${joined.id}${underNow(under, readText, joined.text)}`,
+                rowIdNow(
+                    place.id,
+                    () => joined.id,
+                    filesIn(joined.text) - filesIn(readText),
+                ),
                 place.offset,
             );
         else if (place && joined && joined.id !== lineId && height)

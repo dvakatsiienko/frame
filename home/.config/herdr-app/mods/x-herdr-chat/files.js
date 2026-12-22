@@ -1,19 +1,20 @@
 // the files a reply names, each to open in one click from a row under it (FRM-587)
 
 import { fileLinks, isPicture } from './file-links.js';
+import {
+    fileRowId,
+    isSentRow,
+    itemRow,
+    ownerOf,
+    picturesRowId,
+    sentRowId,
+    unsendRowId,
+} from './row-id.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 
-/** the files his message sent, a row of their own under it @param {string} id */
-export const isSentRow = (id) => id.endsWith(SENT_ROW);
-const SENT_ROW = '#sent';
 /** the message a row's dim line speaks for: his files' row carries his message's @param {string} id */
-export const lineOwnerId = (id) =>
-    isSentRow(id) ? id.slice(0, -SENT_ROW.length) : id;
-
-/** the × under a message still in Claude Code's queue, its own row so the list's item click takes it back @param {string} id */
-export const isUnsendRow = (id) => id.endsWith(UNSEND_ROW);
-const UNSEND_ROW = '#unsend';
+export const lineOwnerId = (id) => (isSentRow(id) ? ownerOf(id) : id);
 
 /**
  * his message's pictures and files as their own row, so a click on them opens the viewer and a click on his words
@@ -21,7 +22,7 @@ const UNSEND_ROW = '#unsend';
  * @param {Row} row @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row}
  */
 function sentRow(row, cache) {
-    const id = `${row.id}${SENT_ROW}`;
+    const id = sentRowId(row.id);
     const had = cache.get(id);
     const [kept] = had?.version === row.version ? had.files : [];
     if (kept) return kept;
@@ -37,9 +38,9 @@ function sentRow(row, cache) {
     return made;
 }
 
-/** a waiting message's × row, kept while its row's version holds @param {Row} row @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row} */
+/** a waiting message's × row, its own so the list's item click takes it back, kept while its row's version holds @param {Row} row @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row} */
 function unsendRow(row, cache) {
-    const id = `${row.id}${UNSEND_ROW}`;
+    const id = unsendRowId(row.id);
     const had = cache.get(id);
     const [kept] = had?.version === row.version ? had.files : [];
     if (kept) return kept;
@@ -91,7 +92,7 @@ function filesOf(row, home, cache) {
     if (had?.version !== row.version) {
         const links = fileLinks(row.text, home).map((file, i) => ({
             ...file,
-            id: `${row.id}#file-${i}`,
+            id: fileRowId(row.id, i),
         }));
         const pictures = links.filter((f) => isPicture(f.path));
         /** @param {string} id @param {string} text @param {string | null} path @returns {Row} */
@@ -123,7 +124,7 @@ function filesOf(row, home, cache) {
                 ...(pictures.length
                     ? [
                           fileRow(
-                              `${row.id}#pictures`,
+                              picturesRowId(row.id),
                               pictures.map((f) => f.label).join(', '),
                               null,
                           ),
@@ -146,11 +147,7 @@ function filesOf(row, home, cache) {
  * @returns {string | null}
  */
 export function fileAt(rows, key) {
-    const id = key.replace(/#(?:above|below)$/, '');
+    const id = itemRow(key);
     const row = rows.find((r) => r.id === id);
     return row?.kind === 'file' ? (row.path ?? null) : null;
 }
-
-/** the row a saved reading place names: a file row's, a tool call's or a note's place is found through its own row @param {string} id */
-export const replyIdOf = (id) =>
-    id.replace(/#(?:(?:file|call)-\d+|note-.+)$/, '');

@@ -87,6 +87,7 @@ function shownWith(record: string, room = 700) {
         find: () => find,
         heldIn: () => [],
         hisReactionsOn: () => [],
+        idNow: (id: string) => id,
         isShowMore: () => true,
         look: () => ({ space: 'normal', tools: 'show' }),
         noteOf: () => null,

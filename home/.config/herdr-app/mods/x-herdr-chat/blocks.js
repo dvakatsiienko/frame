@@ -5,8 +5,10 @@
 /** @typedef {{ kind: 'text', text: string, gap?: Gap } | { kind: 'code', lang: string, text: string, isClosed: boolean, full?: string }} Block `gap`: the room above a cut-off part of the prose before it */
 /** @typedef {'paragraph' | 'item'} Gap */
 
+import { LIST_MARKER, fenceOpened, isFenceClosed } from './markdown-rules.js';
+
 // a list item's marker at the line's start; an indented one is nested and stays with its item
-const ITEM = /^(?:[-*+]|\d+[.)])\s/;
+const ITEM = new RegExp(`^${LIST_MARKER}\\s`);
 // what may start a list inside a paragraph (CommonMark): a bullet, or an ordered list from 1; «2026. Then» stays prose
 const BREAKS_PARAGRAPH = /^(?:[-*+]|1[.)])\s/;
 const ORDERED = /^(\d+)([.)])\s/;
@@ -136,7 +138,6 @@ function wideListsWhole(units) {
 
 const RIBBON = /^📋\s*\*\*copy\s*→\s*.+?\*\*\s*📋\s*$/;
 const END = /^✂️\s*\*\*end\*\*\s*✂️\s*$/;
-const FENCE = /^\s*(```|~~~)\s*([\w+-]*)\s*$/;
 
 /**
  * @param {string} text
@@ -164,7 +165,7 @@ export function splitBlocks(text) {
             continue;
         }
         if (END.test(line)) continue;
-        const open = FENCE.exec(line);
+        const open = fenceOpened(line);
         if (!open) {
             prose.push(line);
             continue;
@@ -174,7 +175,7 @@ export function splitBlocks(text) {
         let isClosed = false;
         for (i++; i < lines.length; i++) {
             const inside = lines[i] ?? '';
-            if (inside.trim() === open[1]) {
+            if (isFenceClosed(inside, open.marks)) {
                 isClosed = true;
                 break;
             }
@@ -183,7 +184,7 @@ export function splitBlocks(text) {
         blocks.push({
             isClosed,
             kind: 'code',
-            lang: open[2] ?? '',
+            lang: open.lang,
             text: body.join('\n'),
         });
     }

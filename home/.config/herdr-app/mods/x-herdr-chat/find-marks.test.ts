@@ -10,6 +10,8 @@ const gpui = vi.hoisted(() => {
     const words: string[] = [];
     /** the plain words handed to an element, with the text colour it held then */
     const colored: { color: string | null; text: string }[] = [];
+    /** the grounds handed to an element */
+    const grounds: string[] = [];
     const make = (id = ''): unknown => {
         let color: string | null = null;
         const self: unknown = new Proxy(
@@ -24,6 +26,7 @@ const gpui = vi.hoisted(() => {
                                 id,
                                 range: args.slice(0, 2) as number[],
                             });
+                        if (name === 'bg') grounds.push(String(args[0]));
                         if (name === 'text_color') color = String(args[0]);
                         if (name === 'child' && typeof args[0] === 'string') {
                             words.push(args[0]);
@@ -37,7 +40,7 @@ const gpui = vi.hoisted(() => {
         );
         return self;
     };
-    return { colored, make, painted, sources, words };
+    return { colored, grounds, make, painted, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -119,6 +122,7 @@ function createRows() {
             find: () => find,
             heldIn: (id: string) => held.get(id) ?? [],
             hisReactionsOn: () => [],
+            idNow: (id: string) => id,
             isShowMore: () => true,
             look: () => ({ space: 'normal' }),
             noteOf: (row: { text: string }) => noted.get(row.text) ?? null,
@@ -211,6 +215,24 @@ test('a message’s look changes with what its text views draw, and only then', 
     ]);
     expect(look(1)).not.toBe(before[1]);
 });
+
+// the hunt's architect-reading 57: a hand-kept list of colours left out the ones a theme edit moved
+test.each(['mark_taken', 'code_string', 'chip_ground', 'done', 'hover'])(
+    'a theme that moves only %s draws a message and its line again',
+    (color) => {
+        const { view } = createRows();
+        const at = (theme: object) => [
+            view.bodyLook(rows[0] as never, theme as never, 'p'),
+            view.lineLook(rows[0] as never, theme as never),
+        ];
+        const had = { [color]: '#111111', foreground: '#222222' };
+        const before = at(had);
+        expect(at({ ...had })).toEqual(before);
+        const after = at({ ...had, [color]: '#333333' });
+        expect(after[0]).not.toBe(before[0]);
+        expect(after[1]).not.toBe(before[1]);
+    },
+);
 
 // FRM-585 A4
 test('each text view reports the words it drew, and its place', () => {
@@ -361,6 +383,22 @@ test.each([
         color: hue,
         text: word,
     });
+});
+
+// the hunt's architect-reading 23: T7's card dropped the thumb, and a 👎🏼 with no words read like a 👍🏼
+test.each([
+    ['bad', ['👎🏼']],
+    ['good', ['👍🏼']],
+    [undefined, []],
+])('a note graded %s shows its thumb on its card', (grade, thumbs) => {
+    const { notes, view } = createRows();
+    notes.set('new', [
+        { grade, id: 'n1', passage: { parts: [] }, state: 'joined', text: 'x' },
+    ]);
+    const card = view.shown(rows, { tools: 'show' } as never).at(-1);
+    gpui.words.length = 0;
+    view.row(card as never, t, 'p');
+    expect(gpui.words.filter((w) => /[👍👎📝]/u.test(w))).toEqual(thumbs);
 });
 
 // FRM-585 C3
@@ -606,6 +644,42 @@ describe('a click on a message’s pictures', () => {
         made.set('p1', 'sent/p1.png');
         expect(view.bodyLook(squares, t, 'p')).not.toBe(before);
     });
+});
+
+// spec exit 6: the counter said 1 while the reply's cards and files lit up beside it
+test('find paints the reply that holds the word, never the rows under it that do not', () => {
+    const { find, notes, view } = createRows();
+    notes.set('r', [
+        { id: 'n1', passage: { parts: [] }, state: 'joined', text: 'why?' },
+    ]);
+    const joined = reply('r#1', 'nothing here');
+    const shown = view.shown(
+        [reply('r', 'the viewer in [a](file:///tmp/a.md)'), joined] as never,
+        { tools: 'show' } as never,
+    );
+    expect(shown.map((r) => r.kind)).toEqual([
+        'reply',
+        'note',
+        'file',
+        'reply',
+    ]);
+    find.open();
+    const FOUND = '#abcdef';
+    const hues = new Proxy(
+        {},
+        { get: (_t, k) => (k === 'found' ? FOUND : '#336699') },
+    ) as never;
+    const isPainted = (row: object) => {
+        gpui.painted.length = 0;
+        gpui.grounds.length = 0;
+        view.row(row as never, hues, 'p');
+        return gpui.painted.length > 0 || gpui.grounds.includes(FOUND);
+    };
+    find.search(shown, 'viewer');
+    expect(shown.map(isPainted)).toEqual([true, false, false, false]);
+    // a file row that holds it is lit whole, by its own words
+    find.search(shown, 'a.md');
+    expect(isPainted(shown[2] as never)).toBe(true);
 });
 
 describe('each match painted in the drawn message (FRM-699:W3)', () => {

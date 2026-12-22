@@ -2,6 +2,7 @@
 // view hands each query and key here and draws `state`.
 
 import { drawnBlocks } from './drawn.js';
+import { fenceOpened, isFenceClosed } from './markdown-rules.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {{ id: string, n: number }} Hit one match: its row, and its place among that row's matches */
@@ -126,11 +127,10 @@ export function readOf(source, mayHold = () => true) {
     let fence = null;
     let from = 0;
     for (const line of source.split('\n')) {
-        const mark = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/.exec(line);
-        const isEnd =
-            fence && !mark?.[2]?.trim() && mark?.[1]?.startsWith(fence);
-        if (isEnd) fence = null;
-        else if (mark && !fence) fence = mark[1] ?? null;
+        /** @type {ReturnType<typeof fenceOpened>} */
+        const opened = fence ? null : fenceOpened(line);
+        if (opened) fence = opened.marks;
+        else if (fence && isFenceClosed(line, fence)) fence = null;
         else if (fence) {
             const start = from;
             lines.push({

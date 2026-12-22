@@ -61,6 +61,27 @@ test.each([
     },
 );
 
+// the hunt's architect-reading 53: a 120 ms clock said it had landed. slow frames showed him other rows, quick ones a
+// blank list for the rest of the wait
+test.each([
+    ['quick frames', 16, 1],
+    ['quick frames, its text laid out late', 16, 3],
+    ['frames slower than the old clock', 130, 1],
+])('a landing in %s shows his place once it stands', (_how, ms, short) => {
+    const w = createWindow([...thread], (px) => px + 40, short, ms);
+    w.land('r4', 188);
+    const seen: [number, number][] = [];
+    for (let i = 0; i < 40; i++) {
+        const { opacities } = w.run(1);
+        seen.push([opacities.at(-1) ?? 0, w.above(4)]);
+    }
+    const first = seen.findIndex(([opacity]) => opacity === 1);
+    expect(first).toBeGreaterThan(0);
+    expect(seen.slice(first)).toEqual(
+        Array.from(seen.slice(first), () => [1, 188]),
+    );
+});
+
 // the rows under the held one come on screen with it: measured with it, or each lands a frame late and moves the place
 test('a place among many short rows comes to rest', () => {
     const w = createWindow(Array(60).fill(28), () => 1);

@@ -5,6 +5,8 @@
 // words across bold, code marks or a line break are linked run by run; where no link can be at all (a code block, a code
 // span, a link, a table row) the mark stays and the note's row is its door
 
+import { LIST_MARKER, fenceOpened } from './markdown-rules.js';
+
 /** @typedef {{ start: number, end: number }} Range */
 /** @typedef {{ start: number, end: number, id: string, number?: number }} NoteSpan one note's words in one text view's markdown, its number drawn after them */
 
@@ -21,7 +23,7 @@ const HELD =
 // a character no link may hold: a line break, a table's edge, brackets, a backslash, emphasis and code marks
 const PIECE_BREAK = /[\n|[\]`\\*~]/;
 // a block's own start: a heading, a list item, a quote
-const BLOCK_START = /^(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>)/;
+const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${LIST_MARKER}\\s|>)`);
 
 /**
  * a note's words as the runs a link can sit on: cut at markup, a line break or a table's edge, each run trimmed, a block
@@ -74,7 +76,7 @@ export function linkNotes(source, spans) {
         end: m.index + m[0].length,
         start: m.index,
     }));
-    const isCode = /^\s*(`{3,}|~{3,})/.test(source);
+    const isCode = fenceOpened(source.split('\n', 1)[0] ?? '') !== null;
     /** @type {NoteSpan[]} */
     const kept = [];
     for (const span of [...spans].reverse())
