@@ -360,14 +360,15 @@ describe('the script in a scratch repo', () => {
     // dima, 22 Dec 07:23: a commit stood through the whole suite, then the lint refused it
     it('--commit stops on a red memory lint before any suite, and a peer’s long file is not its own', () => {
         const { dir, git, mods, put } = world();
-        const LINT = 'recipes/nurture-memory/scripts';
-        cpSync(
-            join(import.meta.dirname, '../../../..', LINT, 'memory-lint.ts'),
-            join(dir, LINT, 'memory-lint.ts'),
-        );
+        // the lint's door as lefthook uses it: the staged paths as arguments, each read from the index, 1 when one is red
         put(
-            `${LINT}/memory-budgets.tsv`,
-            `# path\tbudget bytes\treason\n${MODS}/m/AGENTS.md\t40\tfixture\n`,
+            'recipes/nurture-memory/scripts/memory-lint.ts',
+            `for (const path of process.argv.slice(2)) {
+    const { stdout } = Bun.spawnSync(['git', 'show', ':' + path]);
+    if (!path.endsWith('AGENTS.md') || stdout.length <= 40) continue;
+    console.error(path + ' is past its budget');
+    process.exit(1);
+}\n`,
         );
         put(`${MODS}/m/AGENTS.md`, '# m\n');
         git('add', '.');
