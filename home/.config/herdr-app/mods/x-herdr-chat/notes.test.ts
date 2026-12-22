@@ -600,6 +600,7 @@ describe('what the chat draws of a message, the moment its line is read', () => 
     expect(draws(later.w, { isJoin: true, text: line })).toEqual([ null ]);
     later.w.pass(5000);
     expect(draws(later.w, { isJoin: true, text: line })).toEqual([ null ]);
+    expect(later.w.note(next).state).toBe('joined');
   });
 
   test('a short note never takes the start of a longer one', async () => {

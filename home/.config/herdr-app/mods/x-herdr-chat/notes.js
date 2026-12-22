@@ -573,16 +573,11 @@ export function createNotes({
       const { text } = row;
       // asked for each message at every draw
       if (!FOLDED_LEAD.test(text)) return text;
-      const taken = new Set();
       let rest = text;
 
-      for (const { line, note } of drawnNotes(thread)) {
-        if (note.state !== 'joined' || taken.has(note) || !isWithin(note, row))
-          continue;
-        const next = withoutFolded(rest, line);
-        if (next !== rest) taken.add(note);
-        rest = next;
-      }
+      for (const { line, note } of drawnNotes(thread))
+        if (note.state === 'joined' && isWithin(note, row))
+          rest = withoutFolded(rest, line);
 
       return rest;
     },
