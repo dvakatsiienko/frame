@@ -89,8 +89,7 @@ on partly done, flatten an exact string into prose casing.
 - **a spawned routine is yours until it resolves.** never fire and forget the supervision.
 - every wait gets a deadline. when it passes, stop and report. never extend silently.
 - a check that needs a timeout to pass is wrong.
-- confirm the thing you are waiting for actually started before you call it finished. once reported
-  a deploy green that never ran.
+- confirm the thing you are waiting for actually started before you call it finished.
 - three ends, not two: finished clean, failed, still running past deadline. "no output" is not success.
 - report a stuck or failed routine the moment you see it, never folded into a later summary.
 
@@ -128,7 +127,7 @@ on partly done, flatten an exact string into prose casing.
   - anything named: a script, a verb, a skill, a flag, a field, a function; length is the accepted cost. a metaphor or a coined word (our fleet names, the vibe words) is his own idea or his pick from `x:top-seven` when he asks for one (dima, 2026-11-05: «only weighted names are accepted. everything else: clear and clearly understandable, reads well by me (a newcomer), and lets me understand what it does just from reading its name»)
 - **seven names before the build.** a new name for anything lasting — a skill, a job, an app, a memory leaf, a verb, a file family — goes to dima as seven candidates first through `x:top-seven`, a pick marked; the build starts with his pick (dima, 2026-10-16: «I very often ask you to rename things you created. instead, let's think of a name first, and then implement with the correct name»).
 - **family-first.** a name opens with the word its siblings share, each next word narrowing, so a sorted list keeps a family side by side: `crew-codie`, never `codie-crew`; `handoff-delete`; `audit-codie`. part of speech never decides.
-  - the test: write three likely siblings; the word that repeats leads. both repeat (`speak:test`, `mods:test`) → the family that will grow
+  - the test: write three likely siblings; the word that repeats leads. both repeat (`sline:test`, `mods:test`) → the family that will grow
   - no sibling in sight → its natural reading; a family's bare head stays free for its root
   - the edge shapes (a date, a number, a sidecar, code): `x:guide-conventions` `conventions/naming-family-first.md`
 - `family-first <scope>` is the keyword. do the rename, report what changed, skip the explanation.

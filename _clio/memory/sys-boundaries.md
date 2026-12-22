@@ -12,6 +12,5 @@ glossary (test drive, slay, run id, CST, freebie) belonging in ONE file every su
 conflicting terms on sight; ADR only for hard-to-reverse, surprising decisions.
 
 - 🎯 a «surfaces are out of sync» symptom → ask whether the two sides need to be two sides;
-  never propose another sync mechanism. The old sync program died by deletion, and that was the
-  fix.
+  never propose another sync mechanism.
 - 🗼 `lookout` — dima's private job-hunting repo, `~/projects/lookout`, fully ours to maintain: his job sessions, research per company, the application log, the job knowledge (PK-452)

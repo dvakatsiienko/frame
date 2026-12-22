@@ -20,14 +20,13 @@ one shift, day or night; how it drives follows his own press on afk (💨), the 
 
 ## the 5h ladder — no lane runs far ahead of pace
 
-pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says 🎑 all-in: then only 95 % holds; when two rungs hold, the higher wins: 95 % › ≤ 55 min › 90 % › +10 › +5 › resume; the first 10 % of a fresh window parks nobody:
-- **+5 over pace** (the band's -5 %) → my own extra work parks (cards, wide reads, a second lane); the one building lane keeps going (dima, 2026-12-08: «fix the wisp so no one is parked for no reason»); the mod's `pace-over` is 10
-- **+10 over pace** → the building lane parks at a pit stop and resumes itself at −2 (the band's +2 %), never waiting for my word
+pace = the elapsed share of the 5h window; over = used − pace. read after every step, in every mode, until he says 🎑 all-in: then only 95 % holds; when two rungs hold, the higher wins: 95 % › ≤ 55 min › 90 % › +10 › resume; the first 10 % of a fresh window parks nobody:
+- **+10 over pace** (the mod's `waker-over`) → everyone parks at a pit stop, my own work too, one line to dima, and resumes at −2 (the band's +2 %), never waiting for my word (dima, 2026-12-22: «When we go over the pace, everyone parks simply like this, nothing else»)
 - **90 % used** → everyone parks
 - **95 % used** → he is AFK: the waker's 🚨 reaches main clio and tilde, everyone pauses now, never an abort, each continues from its spot at the new window; he is here: nobody parks, one line to him
 - **a new window**, the mod's line after a stop or a park states it, who runs is my call (dima, 2026-12-21) → i resume everyone but tilde's members, she resumes hers; a park he called by hand stays
 - **≤ 55 min left** → in a shift, every lane starts its next useful chunk and burns to 95 % (no waste burning); with him at the keyboard, ask first
-- **one side lane per 5h window, for now**, unless he asks for more out loud (dima, 2026-11-03: «with two side lanes, everyone will just park and pit-stop and start too frequently»)
+- **one side lane per 5h window, for now** (two while the 2x usage lasts (dima, 2026-12-22, PK-349:W3239)), unless he asks for more out loud (dima, 2026-11-03: «with two side lanes, everyone will just park and pit-stop and start too frequently»)
 - **a park**: the running step finishes, nothing new starts — subagents, reviews and reads included; at 90 % running ones stop and re-run after the resume
 - **a resume** runs in lane order (clio, the lane building, then the reviewers), the meter read between each; my own second wind runs before a park, never on the resume
 - while everyone is parked, the waker tells me when a rung changes, and i act on its line

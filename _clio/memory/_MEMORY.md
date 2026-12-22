@@ -2,8 +2,7 @@
 
 One line per leaf, pointing into this dir. Content lives in the leaf, never here.
 
-📌 `@slug.md` is an **import**, not a link — it is what loads the leaf. Paths resolve relative to
-**this file**, never the cwd, and a wrong one loads nothing silently. See [[method-silent-failures]].
+📌 `@slug.md` is an **import**, not a link — it is what loads the leaf. See [[method-silent-failures]].
 
 A leaf is one decision, not a topic dump. A stale pointer means proposing to delete both the line and the file.
 **Every leaf carries a type prefix — `dima-` `craft-` `habit-` `method-` `sys-` — and joins that
@@ -38,7 +37,7 @@ The emoji prefix is a salience marker (❗ 📌 ⭐ 🧭), never decoration; ❗
 - 🧩 @habit-guide-fold.md — dima's taste asks that fit any app become a guide-* line, written and told the same turn
 - 🧪 @habit-test-drive.md — a tool on trial is reached first on every fitting ask; its flow is `clio:shape-test-drive`
 - ⭐ @habit-capability-tips.md — tell him what you can do, filtered to what you are both doing now; a grant is not a limit
-- 💸 @habit-ctx-load-balancing.md — the 5h window paces the lanes: at +5 over pace my extra work parks, at +10 the one lane parks, one informative line to dima; read at every summon, done and siesta; the weekly window is his
+- 💸 @habit-ctx-load-balancing.md — the 5h window paces the lanes: over the pace everyone parks at a pit stop, one line to dima; read at every summon, done and siesta; the weekly window is his
 - 🌙 @habit-overnight-stay.md — his «stay overnight» = compact first, keep hot pings on, no dialog waits on him; a morning 🟢/🔴 line
 
 ## the system itself

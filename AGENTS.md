@@ -16,7 +16,7 @@ or reads under `_clio/` — its memory autoloads and quietly rebrands whoever en
 before planning or building a piece, ask in order (dima, 2026-11-10, PK-363:W213, on trial):
 
 1. it unlocks something on his word, or must happen inside a running cc turn → **a cc mod** (`home/.claude/plugin-x/mods/`): a refusal, a hold, a count, a tool, a press that signs, merges or deletes
-2. he reads or clicks it across threads, no proof needed → **herdr** (`home/.config/herdr-app/mods/`): x-herdr-orbit, chatter, a plain tick, a preference
+2. he reads or clicks it across threads, no proof needed → **herdr** (`home/.config/herdr-app/mods/`): x-herdr-orbit, x-herdr-chat, a plain tick, a preference
 3. a rule two areas need, or an operation a script runs → **the cli** (`x/`): one go reader, json out, the others call it
 
 - **a store is the contract**: a mod writes each state herdr draws to its own file in `~/.claude/shelf/`, herdr answers through a file that mod reads; no area reads another's private store
@@ -94,8 +94,7 @@ sline clip re-renders via `home/.claude/sline/showcase/` (`show.sh`, then `rende
   a doc survives the ticket that prompted it. `Ticket: FRM-N` on its own line at the top, mandatory — a doc no ticket owns writes `Ticket: none`. **Every research doc carries `dies-when:` frontmatter at creation** — the condition that
   retires it (distilled into an artifact, hatched into a skill/rule, or acted on). Reading a doc
   past its `dies-when` means deleting or flagging it.
-- **Test drives** — `docs/test-drive/<subject>.md`, one file per tool or lane on trial (`parallel`, `review-stack`,
-  `ctx-burn`, `notes-stack/` with its bench scripts). A test drive is a running measurement any session
+- **Test drives** — `docs/test-drive/<subject>.md`, one file per tool or lane on trial. A test drive is a running measurement any session
   may append a round to, so it lives here and never under `_clio/`; it closes with a verdict line
   (adopted / dropped) and stays as the record. A research doc answers once; a test drive accumulates.
   Its flow is clio's `clio:shape-test-drive`; `bun test-drive:check` reds an overdue, undated or copied date.
@@ -112,19 +111,16 @@ the five default roles as `Status:` strings, mapped to our linear labels. See `d
 
 ### Domain docs
 
-multi-context: `GLOSSARY-MAP.md` lists every `GLOSSARY.md`. See `docs/agents/domain.md`.
+see `docs/agents/domain.md`.
 
 ## the other homes at root
 
-- `gifs/` — dima's gif storage, one dir per gif, `gifs/AGENTS.md` is the contract.
 - `brand/` — avatars and marks (`brand/avatars/fleet/` is the crew); `assets/` — the readme's own
   art, badges and clips, drawn by scripts.
 - `design/` — the designer's instruments (`bun design:*`: contrast, palette, cvd, scale, tokens,
   diff, board-diff, diagram-profile); the designer itself lives in `~/projects/studio`.
-- `gmail/` — the `gmailctl` filter set and the block list; `schedule/` — every launchd job.
 - `x/` — `x`, the personal cli (go + charm, rebuilt from source by its shim, `x/AGENTS.md` is the verb contract); on PATH
   through `home/.local/bin/x`.
-- `cc` is a symlink to `home/.claude/`, a short path for the agent system.
 
 📌 **1Password is required** for SSH signing. Vim plugins need a manual `:PlugInstall` after setup.
 

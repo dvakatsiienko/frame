@@ -39,8 +39,7 @@ record; detectors are directional signals only ([references/sources.md](referenc
    every detector 15–30 points. This step alone may be
    skipped for a two-line chat reply; step 4 never is.
 6. **Hand over fenced.** The final draft ships in a copy fence with a destination ribbon.
-   Done when the reply's skills line names both `humanize:ai-check` and `humanize:humanize` — a
-   missing name means the pipeline did not run — and the draft reads like the samples.
+   Done when both `humanize:ai-check` and `humanize:humanize` ran and the draft reads like the samples.
 
 ## Register notes
 

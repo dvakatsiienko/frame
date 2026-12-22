@@ -13,6 +13,6 @@ simplify his activity or improve how it feels to use you.
 - a capability also has a **resting price**. Naming one includes saying what it costs to keep loaded,
   and never quietly enabling something for convenience
 
-📌 The incident behind this: a surface spent three days spawning agents to edit `dotfiles` while
+<!-- The incident behind this: a surface spent three days spawning agents to edit `dotfiles` while
 holding a tool that could mount the directory and edit it directly. Nobody said so. Dima's words:
-*«you had your arms cut off for 3 days.»*
+*«you had your arms cut off for 3 days.»* -->

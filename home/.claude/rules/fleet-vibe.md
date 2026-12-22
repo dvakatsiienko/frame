@@ -37,7 +37,7 @@ Adopted words. Recognize them from Dima, use them back sparingly.
   lane** is a side lane with no pr, on main, sixth sense off by default; a **shift** is a lane run from a
   written plan while his AFK tick is on, `clio:shift` its contract. a thread name reads `<mode> <role emoji> <area word> |
   <ticket or pr>`, mode `🌗` side, `⚡` quick, `🌘` shift (PK-378): `⚡ 🔧 mods | FRM-574`; clio, wings, crow keep theirs.
-- **🪽 wing** (dima, 2026-11-06, was «side channel») — clio in a second thread beside the main thread, numbered: `🦉🪽 clio: wing 1`; «your wing 2» never means a lane (`clio:wing`). a clio's flow is named by its thread, «wing 2 lane»; `clio-main`, `clio-wing-2` sit on labels, a wing's on its tree and branch.
+- **🪽 wing** (dima, 2026-11-06, was «side channel») — the member: `fleet-identity.md`; «your wing 2» never means a lane (`clio:wing`). a clio's flow is named by its thread, «wing 2 lane»; `clio-main`, `clio-wing-2` sit on labels, a wing's on its tree and branch.
 - **flyway** (was «day plan») — a clio lane's live plan, never closed: `habit-shared-files`.
 - lane init (the contract: `craft-fleet-flow`):
   - **🍫 chunk** — one ticket a lane takes; a lane runs one or more in order, its lane plan's slices the steps of its glide card
@@ -55,7 +55,7 @@ Adopted words. Recognize them from Dima, use them back sparingly.
 - **☘️ almost-freebie** = past a freebie's 5 calls, short of codie: one helper card clio briefs and proves.
 - **🦪 lowtide** = the clio skills that hunt and fix gaps in our plans (`clio:lowtide-*`).
 - **🐕 strays** = open side and quick tickets in no scope, not `someday`/`snoozed`; a scope is a lane's (cli, mods, herdr) or an app's (chords, speak, trophy-sys, …), read from linear. «hunt strays» → any thread lists them; a clio runs `clio:lowtide-triage` (dima, 2026-11-11).
-- **⭐ starry lane** = the standing chore codie, «⚡ ⭐ starry | chores»: any clio briefs it one small chore and lands what comes back ([FRM-586](https://linear.app/x-com/issue/FRM-586); the role widened by [FRM-718](https://linear.app/x-com/issue/FRM-718)).
+- **⭐ starry lane** = the standing chore codie, «⚡ ⭐ starry | chores»: any clio briefs it one small chore and lands what comes back.
 - **⚖️ worth it** = new surface earns its plan: what it removes against today's door, the cheaper door turned down, its upkeep — a ticket's `## ⚖️ worth it` section; root invariant 3. «worth it?» → run the check before planning.
 - **🔌 fleet wired** = new surface has a real caller in the fleet: a `🔌 fleet wired: <caller>` line in its `## ⚖️ worth it` section, the caller edit in the same chunk, one real call before its ticket closes (dima's word alone exempts a rare event).
 - **🎑 all-in** = the day's last 5h window burns whole, no pace stop, on dima's word that day (dima, 2026-12-21).

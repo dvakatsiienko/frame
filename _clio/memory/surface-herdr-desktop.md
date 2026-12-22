@@ -13,7 +13,7 @@ this leaf loaded means this thread runs in herdr (`HC_TERMINAL_ID` set); the Cla
 
 ## the screen he reads
 
-- he lives in herdr's Chat view (`x-herdr-chatter`): cc's band and board don't draw there; herdr redraws them from the stash's shelf files (`x-herdr-orbit`, `x-herdr-glide`, `x-herdr-phases`)
+- he lives in herdr's Chat view (`x-herdr-chat`): cc's band and board don't draw there; herdr redraws them from the stash's shelf files (`x-herdr-orbit`, `x-herdr-glide`, `x-herdr-phases`)
 - the Chat view joins unmarked lines: a line led by an emoji takes a `-` bullet too (dima, 2026-11-10: «an unreadable wall of text»)
 - a ui part is shown as a shot of herdr's window: `x:herdr` § recipes, «map his window»
 

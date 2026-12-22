@@ -2,7 +2,7 @@
 
 **belongs here:** who is who: each member and card, one line. **not here →** who talks to whom: `fleet-flow.md`; the shared words: `fleet-vibe.md`.
 
-the invariant, refusals and house rules live in root `CLAUDE.md`; the shared words in `fleet-vibe.md`. product names here stay as written: "Claude Desktop",
+product names here stay as written: "Claude Desktop",
 "Desktop Commander".
 
 ## the members
@@ -25,7 +25,7 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
 - 🦈 **`classifier`** — jev (typesafe.ai): typed judgments over a state, no tools, no memory.
   ~20–200× faster and 40–550× cheaper than a model call — any classification runs through a jev
   flow, docs first.
-- ☁️ **`cloud code`** — Claude Code on Anthropic's machines, on a test drive (`docs/test-drive/cc-cloud.md`, `x:crew-cloud`).
+- ☁️ **`cloud code`** — Claude Code on Anthropic's machines, only for a cloud job he asks for (`x:crew-cloud`).
 - 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
 
 ## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format`
@@ -34,8 +34,8 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
 - 🐜 **`helper`** — sonnet 5.6 medium, `x:guide-code` preloaded: mechanical, fully specified jobs; several may run at once; loads the code guides its job's files need.
 - 🪶 **`helper-lite`** — haiku 5.5 medium: the cheap half of a job — reads (counts and lines out of big logs, transcripts and json; 5+ screenshots) and spelled-out edits, read-only unless the brief names files.
 - 🦡 **`retro`** — opus 5.6, read-only: matt's retro over finished transcripts, fixes to the agents' environment ranked by severity.
-- 🐣 **`fresh-eyes`** — sonnet 5.6 medium, blind: runs an app in a headless browser, never reads its code, and returns where a first-time user gets lost; spawned on demand until its verdict. on trial (`docs/test-drive/fresh-eyes.md`).
+- 🐣 **`fresh-eyes`** — sonnet 5.6 medium, blind: runs an app in a headless browser, never reads its code, and returns where a first-time user gets lost; spawned on demand; its trial is parked (`docs/test-drive/fresh-eyes.md`).
 - 🦅 **`scout`** — sonnet 5.6 medium, read-only: finds where code lives; the built-in Explore, Plan, claude and statusline-setup are off.
-- 🐆 **`wisphunter`** — opus 5.6 medium, read-only, `x:guide-code` preloaded: every code review of a diff (matt's spec axis, a plain card on a big change, sixth sense's second read; beside the built-in `/code-review`, never inside it); findings as `path:line` with evidence; adopted (`docs/test-drive/wisphunter.md`).
+- 🐆 **`wisphunter`** — opus 5.6 medium, read-only, `x:guide-code` preloaded: every code review of a diff (matt's spec axis, a plain card on a big change, sixth sense's second read; beside the built-in `/code-review`, never inside it); findings as `path:line` with evidence.
 - 🦝 **`messhunter`** — opus 5.6 medium, read-only: one angle of a mess hunt over code with no diff (`x:review-messhunt`).
 - 🐬 **`wishkeeper`** (auditor) — opus 5.6 medium, read-only: clio's own reviewer, her sixth sense, at every siesta and the boot's inbox parse; clio-only.

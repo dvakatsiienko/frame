@@ -1,9 +1,7 @@
 # dima's strategy — the vector, then the branch notes
 
 Where it is all going. **The vector lives here** — resident every turn, it outweighs anything read on
-demand (dima, 2026-10-05: «i prefer the home that weighs more for you»). The linear initiative
-«roadmap» holds the order — start dates, milestones, dependency edges — plus a three-line summary of
-the vector in its description, which the boot prints and dima peeks at.
+demand (dima, 2026-10-05: «i prefer the home that weighs more for you»). The initiative «roadmap» carries a three-line summary of it.
 
 ## 🧭 the vector — the guide in every lane (dima, 2026-10-05)
 
@@ -24,7 +22,7 @@ the vector in its description, which the boot prints and dima peeks at.
 
 The order lives in the linear initiative «roadmap»: its steps in its body plus the cli as a parallel track beside every step (dima, 2026-10-10: «make the cli run in parallel, along with everything else. we evolve the cli gradually»), every project attached,
 a project's status + start date mark where it sits, dependency edges say what unblocks what. The
-boot prefetch prints it; **that block shows the long road; «what's next» is `dima-fleet-priority`'s first line.**
+boot prefetch prints it.
 
 - know the step at boot; name it when reporting.
 - place proposed work on the order before agreeing. Ahead-of-step work is a freebie or a ticket,

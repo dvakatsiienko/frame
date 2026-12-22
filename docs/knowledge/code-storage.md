@@ -12,6 +12,7 @@ when:
 - home today: github, two public MIT repos, `frame` (~66 MiB pack, git-crypt) and `bytes` (~55 MiB); no LFS
 - the git-crypt key lives in 1password (`git-crypt-dotfiles-golden`, vault `dev`), byte-identical to the local key (checked 2026-10-13); any mirror holds ciphertext only
 - backup pick (2026-10-13, three lanes agree): codeberg as a push mirror — a second push url, since codeberg refuses pull mirrors; 750 MiB free per user
+- **fj** — the codeberg cli (`brew "forgejo-cli"`), always `fj -H codeberg.org …`: without `-H` it takes the host from the cwd's git remote and answers 410 Gone; signed in with 1Password `codeberg-golden` (`CODEBERG_TOKEN` in `op.env`). codeberg holds read-only mirrors of frame and bytes, pushed by `.github/workflows/codeberg-mirror.yml`
 - what a mirror never keeps: issues, prs, actions history, releases, secrets (linear holds our tickets)
 - github under agent load (its blog, 2026-04-28): agent workflows «accelerated sharply» since 2025-12, planning for 30× scale; content creation capped at 80 requests/min, 500/h; 10 incidents in 2026-04, 9 in 05, 5 in 08
 
