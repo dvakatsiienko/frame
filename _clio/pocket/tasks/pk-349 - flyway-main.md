@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T13:39:45Z'
+updated_date: '2026-12-22T14:20:04Z'
 field_updated_at:
-  content: '2026-12-22T13:39:45.854Z'
+  content: '2026-12-22T14:20:04.906Z'
 labels:
   - s
   - clio-main
@@ -187,4 +187,11 @@ PK-349:W3271 (2026-12-22 15:25, dima): can you invent some automated habit that 
 PK-349:W3272 (2026-12-22 15:25, dima): I asked codie to relay the slider wisp to you because I didn't want it to context-switch him. If he is on vellum, then do not context-switch him: fold the wisp to be solved when the lane has a spare minute, after vellum for example. No context switching.
 
 PK-349:W3273 (2026-12-22 15:38, dima): is Oxc slower because of my aligned objects? How much faster is formatting if the object aligning is disabled? If aligning is the cause, I would keep it: it's not so terribly slow, I like pretty code, so I accept this cost. ❓
+
+PK-349:W3274 (2026-12-22 15:44, dima): AFK does watch my mouse and trackpad: when I move the mouse it turns off. I'm not sure whether that is only when it turned on by itself from inactivity, or also after I press it. I tested: a press is not turned off by a mouse move. Left to test: whether it turns off after 10 minutes of inactivity, or ask codie to check how it works. ❓
+PK-349:W3275 (2026-12-22 15:47, dima): is eating hot bread not really good for my belly, or is it just gummy? ❓
+PK-349:W3276 (2026-12-22 15:52, dima): tweak my Wispr: when I say «wisp», it expands to «wishkeeper».
+PK-349:W3277 (2026-12-22 16:19, dima): I go AFK now to cook. You move, you know everything: keep an eye on everyone, no one parked. If any issue happens, raise an orbit ask; I may look in now and then.
+PK-349:W3278 (2026-12-22 16:19, dima): I cook, eat, then play games. When I end with games I check in and tell you that I go to rest: that starts your autopilot, and I catch up with you in the morning.
+PK-349:W3279 (2026-12-22 16:19, dima): if during the night you park for some reason, or everyone solves everything, look at the context of everyone; if someone's context is too fat, ask for a second wind so they are lean. Keep-hot pings are cheap for everyone. I think it should be a part of the shift skill too, for such edge cases.
 <!-- SECTION:NOTES:END -->
