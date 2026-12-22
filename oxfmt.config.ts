@@ -6,7 +6,8 @@ export default {
   ignorePatterns: [
     ...format.ignorePatterns,
     // app config read as it is, never source; the raycast extension under it has its own package.json, so it takes the default
-    'import/**',
+    'import/{cloud-env,iterm2,raycast,terminal}/**',
+    'import/vorssaint/*.plist',
     '**/public/**',
     'home/.claude/themes/**',
     // lazy.nvim rewrites its lock on every sync

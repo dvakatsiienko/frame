@@ -18,7 +18,7 @@
     "ctx-init:trace": "bun ./script/ctx-init-trace.ts",
     "vorssaint:export": "defaults export com.vorssaint.utils - | plutil -convert xml1 -o import/vorssaint/com.vorssaint.utils.plist -",
     "vorssaint:import": "osascript -e 'quit app \"Vorssaint\"' && defaults import com.vorssaint.utils import/vorssaint/com.vorssaint.utils.plist && open -a Vorssaint",
-    "vorssaint:shelf": "bun ./script/vorssaint-shelf.ts",
+    "vorssaint:shelf": "bun ./import/vorssaint/vorssaint-shelf.ts",
     "web-bot-blocked:fetch": "./script/op-run.sh bun ./script/web-bot-blocked-fetch.ts",
     "wispr:add": "bun ./script/wispr-add.ts",
     "x-changedetector:watch-add": "bun ./schedule/jobs/x-changedetector/watch-add.ts",

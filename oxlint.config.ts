@@ -14,11 +14,13 @@ export default {
     // links to code read at its own path: a second read reports each find twice
     'cc/**',
     'home/.claude/x-plugin-duet/skills/**',
-    // app config read as it is, never source; the raycast extensions beside it are ours
+    // app config read as it is, never source; the raycast extensions and the scripts beside it are ours
     'import/**',
     '!import/raycast',
     '!import/raycast/extensions',
     '!import/raycast/extensions/**',
+    '!import/vorssaint',
+    '!import/vorssaint/*.ts',
     '**/public/**',
     'home/.config/nvim/**',
     // written by tools
