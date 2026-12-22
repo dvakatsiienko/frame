@@ -5,27 +5,30 @@
 import { isEmpty, toneOf } from './note-states.js';
 import { NO_WHY, THUMBS } from './note-text.js';
 import { pitchOf } from './pitcher.js';
-import { noteRowId } from './row-id.js';
+import { noteRowId, unsendRowId } from './row-id.js';
 import { blankRow } from './row-model.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./row-model.js').Row} Row */
+/** @typedef {Note & { queued?: Row }} ShownNote `queued`: its message in Claude Code's queue, not taken yet */
 
 /**
- * the cards of a message's notes, in the order he made them; the last one knows it, so the reply's strip ends on it
- * @param {Row} row @param {readonly Note[]} notes
+ * the cards of a message's notes, in the order he made them, the ↩️ under one still in Claude Code's queue; the last row
+ * knows it, so the reply's strip ends on it
+ * @param {Row} row @param {readonly ShownNote[]} notes
  * @returns {Row[]}
  */
 export const noteRows = (row, notes) =>
   notes
     .map((note, i) => ({ i, note }))
     .filter(({ note }) => !isEmpty(note))
-    .map(({ i, note }, at, all) =>
-      blankRow(noteRowId(row.id, note.id), 'note', {
+    .flatMap(({ i, note }, at, all) => {
+      const isLast = at === all.length - 1;
+      const card = blankRow(noteRowId(row.id, note.id), 'note', {
         at:   row.at,
         note: {
           isFirst: at === 0,
-          isLast:  at === all.length - 1,
+          isLast:  isLast && !note.queued,
           isMine:  row.kind === 'mine',
           // a reply-grade says so by its thumb (FRM-630)
           mark:    note.grade ? THUMBS[ note.grade ] : null,
@@ -36,8 +39,20 @@ export const noteRows = (row, notes) =>
           tone:    toneOf(note),
         },
         text: note.text.replace(/\s+/g, ' ').trim() || NO_WHY,
-      }),
-    );
+      });
+      if (!note.queued || !card.note) return [ card ];
+      const back = {
+        ...note.queued,
+        files:    [],
+        id:       unsendRowId(note.queued.id),
+        kind:     /** @type {const} */ ('file'),
+        note:     { ...card.note, isFirst: false, isLast },
+        pictures: [],
+        text:     '',
+      };
+
+      return [ card, back ];
+    });
 
 /**
  * a message's notes as everything that draws them sees them: one on its way at once is sending from his press on, as its
@@ -51,8 +66,9 @@ export const withSending = (notes, isSending) =>
       )
     : notes;
 
-/** a row that comes under a message as its note arrives: his note, or a «You should know» (FRM-717) @param {Row} row */
-export const isNoteRow = (row) => row.kind === 'note' || row.kind === 'side';
+/** a row that comes under a message as its note arrives: his note, its ↩️, or a «You should know» (FRM-717) @param {Row} row */
+export const isNoteRow = (row) =>
+  row.kind === 'note' || row.kind === 'side' || Boolean(row.note);
 
 /** how many note rows stand before a row, -1 when it is not there @param {readonly Row[]} rows @param {string} id */
 export function notesBefore(rows, id) {

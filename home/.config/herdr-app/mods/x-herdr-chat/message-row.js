@@ -9,7 +9,7 @@ import { drawnBlocks, replyBlocks } from './drawn.js';
 import { fileAt, withFileRows } from './files.js';
 import { replyFold } from './fold.js';
 import { createMessageRowFiles, hisColumn } from './message-row-files.js';
-import { noteRow } from './message-row-note.js';
+import { noteRow, noteTakeBackRow } from './message-row-note.js';
 import { RELAY_FOLD, relayOpen, relayRow } from './message-row-relay.js';
 import { createMessageRowTexts } from './message-row-texts.js';
 import { toolRow } from './message-row-tool.js';
@@ -44,7 +44,7 @@ const CHAR_PX = 7.5;
  * @property {() => number} column the readable column's width
  * @property {ReturnType<typeof import('./code-block.js').createCodeBlocks>} code a reply's code blocks, each over herdr's editor
  * @property {() => number} room the width a row may take: the list's, at most the column
- * @property {(row: Row) => readonly import('./note-states.js').Note[]} notesOn his notes on a row
+ * @property {(row: Row) => readonly import('./note-rows.js').ShownNote[]} notesOn his notes on a row
  * @property {(row: Row) => readonly string[]} reactionsOn the agent's reactions on a message of his, oldest first
  * @property {(row: Row) => readonly string[]} hisReactionsOn his own reactions on a bubble, in the order he gave them
  * @property {(row: Row) => string} withoutNotes a message's words less the joined notes folded on top of it
@@ -124,7 +124,7 @@ export function createMessageRows(deps) {
             .max_w(deps.column() + 36)
             .px(18)
             // a note card's row spends no padding: the card sets its own distance (noteRow)
-            .py(row.kind === 'note' ? 0 : rowPad())
+            .py(row.note ? 0 : rowPad())
             .rounded(10)
             .border(2)
             .border_color(tint(t.background, '00'))
@@ -146,6 +146,13 @@ export function createMessageRows(deps) {
           .text_xs()
           .text_color(t.muted)
           .child(row.text),
+      );
+    if (row.kind === 'file' && row.note)
+      return column(
+        noteTakeBackRow(row, fileRow(row, t), {
+          isUnder: deps.look().replyLook !== 'bubble',
+          strip:   stripOf(t),
+        }),
       );
     if (row.kind === 'file') return column(fileRow(row, t, body));
     if (row.kind === 'note')
@@ -487,7 +494,17 @@ export function createMessageRows(deps) {
           fileRows,
           (row) => {
             return [
-              ...noteRows(row, deps.notesOn(row)),
+              // a ↩️ leaves at its press, as a waiting message does
+              ...noteRows(
+                row,
+                deps
+                  .notesOn(row)
+                  .map((n) =>
+                    n.queued && takenBack.has(n.queued.id)
+                      ? { ...n, queued: undefined }
+                      : n,
+                  ),
+              ),
               ...(sides.get(row.id) ?? []).map((note) => {
                 const id = sideRowId(row.id, note.shownAt);
 

@@ -93,11 +93,30 @@ export const noteRow = (row, t, { isUnder, pad, strip }) => {
             .child(word),
         ),
     );
-  if (!isUnderStrip) return card;
 
+  return isUnderStrip ? underStrip(row, card, strip) : card;
+};
+
+/**
+ * the ↩️ under a note's card while the note waits in Claude Code's queue, at the card's right edge
+ * @param {Row} row @param {import('gpui-kit').Element} line the ↩️ and its time
+ * @param {{ isUnder: boolean, strip: import('gpui-kit').Color }} reply
+ */
+export const noteTakeBackRow = (row, line, { isUnder, strip }) => {
+  if (row.note?.isMine) return line;
+  const under = div().w_full().max_w(672).child(line);
+
+  return isUnder ? underStrip(row, under, strip) : under;
+};
+
+/**
+ * a row under a reply's words, the reply's strip running on beside it
+ * @param {Row} row @param {import('gpui-kit').Element} child @param {import('gpui-kit').Color} strip
+ */
+const underStrip = (row, child, strip) =>
   // the strip from the row's top edge, where the reply's or the card above's ends, to 3 px above the last card's
   // foot, as T7's column ends it; a flex box, so the card's margin stays inside it and never moves the strip
-  return v_flex()
+  v_flex()
     .relative()
     .w_full()
     .pl(17)
@@ -111,5 +130,4 @@ export const noteRow = (row, t, { isUnder, pad, strip }) => {
         .when(Boolean(row.note?.isLast), (el) => el.rounded_b(3))
         .bg(strip),
     )
-    .child(card);
-};
+    .child(child);

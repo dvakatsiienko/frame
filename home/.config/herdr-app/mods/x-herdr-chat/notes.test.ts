@@ -527,7 +527,7 @@ describe('what the chat draws of a message, the moment its line is read', () => 
   // the same words in another block of the message
   const twin = passage('the retry');
   twin.parts = twin.parts.map((p) => ({ ...p, block: 1 }));
-  type Said = { text: string; isJoin?: boolean };
+  type Said = { text: string; isJoin?: boolean; pictures?: object[] };
   /** the messages as they draw once the notes were told of them, null for one that draws no bubble */
   const draws = (w: ReturnType<typeof world>, ...said: Said[]) => {
     const rows = said.map((s) => ({ at: w.stamp(), isJoin: false, ...s }));
@@ -579,7 +579,33 @@ describe('what the chat draws of a message, the moment its line is read', () => 
     // its queue row leaves a line after the message lands, and is stamped later than it (a live run, 22 Dec 16:12)
     const queued = { at: w.stamp(), isWaiting: true, text };
     expect(w.notes.isNote(THREAD, queued)).toBe(true);
-    w.pass(5000);
+    w.pass(60_000);
+    expect(draws(w, { text })).toEqual([ text ]);
+    // nor is one of them typed since and waiting in the queue
+    expect(
+      w.notes.isNote(THREAD, { at: w.stamp(), isWaiting: true, text }),
+    ).toBe(false);
+  });
+
+  test('on top of a prompt that is only a picture: the picture alone', async () => {
+    const { id, line, w } = await pitched('why here?');
+    expect(draws(w, { pictures: [{}], text: line })).toEqual([ '' ]);
+    expect(w.note(id).state).toBe('joined');
+  });
+
+  test('a note that ends on a file’s path, on top of his prompt: the words alone', async () => {
+    const { id, line, w } = await pitched('like in\n/tmp/a/shot.png');
+    expect(draws(w, { text: `${ line }\n\ngo` })).toEqual([ 'go' ]);
+    expect(w.note(id).state).toBe('joined');
+  });
+
+  test('on top of his next prompt too after an Esc; pasted into one much later it is his', async () => {
+    const { line, w } = await pitched('why here?');
+    const text = `${ line }\n\ngo`;
+    expect(draws(w, { text })).toEqual([ 'go' ]);
+    w.pass(120_000);
+    expect(draws(w, { text })).toEqual([ 'go' ]);
+    w.pass(3_600_000);
     expect(draws(w, { text })).toEqual([ text ]);
   });
 
@@ -660,6 +686,15 @@ describe('a reload as a note was sent', () => {
       [ 'sent', 'mine' ],
       [ 'draft', 'and more' ],
     ]);
+  });
+
+  test('its message in Claude’s queue is the note still, joined since or not', async () => {
+    const { id, line, w } = await cut();
+    const queued = { at: w.stamp(), id: 'q', isWaiting: true, text: line };
+    expect(w.notes.queued(THREAD, [ queued ]).get(id)).toBe(queued);
+    w.pass(1000);
+    await w.notes.join(THREAD, id, 0);
+    expect(w.notes.queued(THREAD, [ queued ]).get(id)).toBe(queued);
   });
 
   test('joined since, the lost line is no word of its own', async () => {

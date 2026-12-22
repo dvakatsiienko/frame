@@ -524,10 +524,17 @@ export default class Chat extends View {
   notesOn(row) {
     const file = this.feed.file();
 
-    return withSending(
+    const notes = withSending(
       this.notesUnder(row.id, file ? this.notes.of(file) : [], this.model.rows),
       (id) => this.quillMini.isSending(id),
     );
+    const waiting = this.model.rows.filter((r) => r.isWaiting);
+    if (!file || !notes.length || !waiting.length) return notes;
+    const queued = this.notes.queued(file, waiting);
+
+    return queued.size
+      ? notes.map((n) => ({ ...n, queued: queued.get(n.id) }))
+      : notes;
   }
 
   /** @param {Context} _cx */

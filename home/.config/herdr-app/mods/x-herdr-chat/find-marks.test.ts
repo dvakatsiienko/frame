@@ -436,6 +436,56 @@ test('a waiting message leaves at its ↩️, and shows again when the pull ends
   expect(shown().map((r) => r.id)).toEqual([ 'waiting-1', 'waiting-1#unsend' ]);
 });
 
+// FRM-768:W11: a note in Claude's queue draws no bubble, so its ↩️ stands under its card, and only while it waits there
+test('a note in Claude’s queue has its ↩️ under its card, gone at the press and once a turn took it', () => {
+  const { noted, notes, view } = createRows();
+  const text = 'dima on "one" (reply 1a2b3c4d): why?';
+  const waiting = {
+    ...reply('waiting-1', text),
+    isWaiting: true,
+    kind:      'mine',
+    queued:    text,
+  };
+  noted.add(text);
+  const note = {
+    id:      'n1',
+    passage: { parts: [] },
+    state:   'sent',
+    text:    'why?',
+  };
+  notes.set('new', [{ ...note, queued: waiting }]);
+  const words = reply('new', 'one viewer');
+  const shown = (...rows: object[]) =>
+    view
+      .shown([ words, ...rows ] as never, { tools: 'show' } as never)
+      .map((r) => [ r.id, r.note?.isLast ]);
+  const card = 'new#note-n1';
+  expect(shown(waiting)).toEqual([
+    [ 'new', undefined ],
+    [ card, false ],
+    [ 'waiting-1#unsend', true ],
+  ]);
+  const drawn = view.shown(
+    [ words, waiting ] as never,
+    {
+      tools: 'show',
+    } as never,
+  );
+  const press = view.press(drawn, 'waiting-1#unsend');
+  expect(press).toMatchObject({ kind: 'unsend', queued: text });
+  expect(shown(waiting)).toEqual([
+    [ 'new', undefined ],
+    [ card, true ],
+  ]);
+  // the pull came too late: the turn has the note, whose card stays and offers no ↩️
+  if (press?.kind === 'unsend') press.done();
+  notes.set('new', [ note ]);
+  expect(shown()).toEqual([
+    [ 'new', undefined ],
+    [ card, true ],
+  ]);
+});
+
 test('a folded reply paints no mark past its first lines', () => {
   const { notes, view } = createRows();
   view.markTurn([]);

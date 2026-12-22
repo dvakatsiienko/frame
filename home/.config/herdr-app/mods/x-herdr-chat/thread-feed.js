@@ -513,7 +513,13 @@ export function createThreadFeed(deps) {
   const hisOf = (rows) =>
     rows
       .filter((r) => r.kind === 'mine' && !r.isWaiting)
-      .map((r) => ({ at: r.at, isJoin: Boolean(r.isJoin), text: r.text }));
+      .map((r) => ({
+        at:       r.at,
+        files:    r.files,
+        isJoin:   Boolean(r.isJoin),
+        pictures: r.pictures,
+        text:     r.text,
+      }));
 
   /**
    * a note among his messages is known as one before they draw, so its line never shows as a message (FRM-768:W11)
