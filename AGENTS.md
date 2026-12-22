@@ -115,7 +115,7 @@ see `docs/agents/domain.md`.
 - `herdr/` — its spec, looks, mods lander
 - `hotkeys/` — this mac's keyboard chords
 - `schedule/` — the background jobs
-- `places/` — what may pile up on this mac
+- `shelf-ledger/` — what fills this mac
 - `gmail/` — the mail filters
 - `recipes/` — runs that refresh our skills
 - `design/` — `bun design:*`; the designer lives in `~/projects/studio`

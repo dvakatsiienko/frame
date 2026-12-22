@@ -1,7 +1,7 @@
 // every place on this mac that our work fills, one row each: what it is, what reads it, how it gets cleaned, its cap.
 // the check (check.ts), the cleaner (clean.ts) and the shelf's move read it; a new thing on a mapped root gets its row here first
 
-export const FEATURE = 'places';
+export const FEATURE = 'shelf-ledger';
 export const SHELF = '~/.claude/shelf';
 // where the shelf's files sit in git
 export const SHELF_IN_FRAME = 'home/.claude/shelf';
@@ -9,8 +9,8 @@ export const SHELF_IN_FRAME = 'home/.claude/shelf';
 export const SHELF_MAP = 'MAP.md';
 // the daily clean: its job, and what its last run left for the check
 export const CLEAN_JOB =
-  'schedule/jobs/x-clean-places/com.dima.x-clean-places.plist';
-export const LAST_CLEAN = '~/.local/state/x/places-last-clean.json';
+  'schedule/jobs/x-shelf-ledger-clean/com.dima.x-shelf-ledger-clean.plist';
+export const LAST_CLEAN = '~/.local/state/x/shelf-ledger-last-clean.json';
 
 const STASH = 'home/.claude/plugin-x/mods/x-mod-stash/hooks';
 const HERDR = 'home/.config/herdr-app/mods/_shared';
