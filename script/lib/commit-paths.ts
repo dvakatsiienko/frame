@@ -2,7 +2,8 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { modsReached } from './piece-suites.ts';
+import type { turboAt } from './piece-suites.ts';
+import { isReadByTests, modsReached } from './piece-suites.ts';
 
 // both ends of a rename, so a moved file still reaches what read its old path; a merge's side paths count too
 export function pathsByCommit(shas: readonly string[]) {
@@ -38,8 +39,12 @@ export function pathsByCommit(shas: readonly string[]) {
   return paths;
 }
 
-// prose, the pocket and memory reach no suite: the commit ran the tests that read memory
-export function withoutProse(root: string, paths: readonly string[]) {
+// prose, the pocket and memory reach no suite, since the commit ran the tests that read memory; bar the few a suite reads as data
+export function withoutProse(
+  root: string,
+  turbo: ReturnType<typeof turboAt>,
+  paths: readonly string[],
+) {
   const { status, stdout } = spawnSync(
     'bash',
     [
@@ -55,7 +60,11 @@ export function withoutProse(root: string, paths: readonly string[]) {
   );
   if (status !== 0) return [ ...paths ];
 
-  return stdout.split('\n').filter((path) => path && !path.endsWith('.md'));
+  const code = new Set(
+    stdout.split('\n').filter((path) => path && !path.endsWith('.md')),
+  );
+
+  return paths.filter((path) => code.has(path) || isReadByTests(turbo, path));
 }
 
 // the cc mods the paths touch that the commit still holds

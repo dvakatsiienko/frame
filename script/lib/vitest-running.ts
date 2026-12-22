@@ -26,8 +26,8 @@ export default class VitestRunning implements Reporter {
 
   onTestModuleEnd(testModule: TestModule) {
     write(`end\t${ fileOf(testModule) }`);
-    // a file red outside its tests (an import, a syntax error, a hook) has no failed test to name it
-    if (testModule.errors().length) write(`fail\t${ fileOf(testModule) }`);
+    // a file red outside its tests (an import, a syntax error, a hook of a describe) has no failed test to name it
+    if (testModule.state() === 'failed') write(`fail\t${ fileOf(testModule) }`);
   }
 
   onTestModuleStart(testModule: TestModule) {

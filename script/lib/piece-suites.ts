@@ -1,17 +1,30 @@
 // which push tasks a set of changed paths reaches, read off turbo.json: the inputs that decide a replay decide the run too, so there
 // is no second list (FRM-780)
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const MODS = 'home/.claude/plugin-x/mods/';
 
-export function suitesReached(root: string, paths: readonly string[]) {
-  const { globalDependencies = [], tasks } = JSON.parse(
-    readFileSync(join(root, 'turbo.json'), 'utf8'),
-  ) as {
-    globalDependencies?: string[];
-    tasks:               Record<string, { inputs?: string[] }>;
-  };
+type Turbo = {
+  globalDependencies?: string[];
+  tasks:               Record<string, { inputs?: string[] }>;
+};
+
+// of the commit under test, never of the live tree, where a peer may be half through an edit
+export function turboAt(sha: string) {
+  const { status, stderr, stdout } = spawnSync(
+    'git',
+    [ 'show', `${ sha }:turbo.json` ],
+    { encoding: 'utf8' },
+  );
+  if (status !== 0) throw new Error(`git show turbo.json: ${ stderr.trim() }`);
+
+  return JSON.parse(stdout) as Turbo;
+}
+
+export function suitesReached(
+  { globalDependencies = [], tasks }: Turbo,
+  paths: readonly string[],
+) {
   const isGlobal = paths.some((path) => matches(globalDependencies, path));
 
   return Object.entries(tasks)
@@ -25,6 +38,14 @@ export function suitesReached(root: string, paths: readonly string[]) {
     )
     .map(({ task }) => task)
     .sort();
+}
+
+// prose a test reads as data: a fixture, or a file some task names by its whole path. any other .md reaches no suite
+export function isReadByTests({ tasks }: Turbo, path: string) {
+  return (
+    path.includes('/testdata/') ||
+    Object.values(tasks).some(({ inputs = [] }) => inputs.includes(path))
+  );
 }
 
 // the cc mods the paths touch; their own runner sits outside turbo, and no mods test reads an .md

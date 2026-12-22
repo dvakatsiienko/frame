@@ -444,11 +444,16 @@ describe('test-commit', () => {
   test('a file red outside its tests reds the commit by name, on the slow list too', () => {
     const now = Math.floor(Date.now() / 1000);
     const { got } = realGate(
-      { 'broken.test.ts': "import './missing.ts';\n" },
+      {
+        'broken.test.ts': "import './missing.ts';\n",
+        'hook.test.ts':
+          "import { beforeAll, describe, test } from 'vitest';\ndescribe('d', () => {\n  beforeAll(() => { throw new Error('x'); });\n  test('t', () => {});\n});\n",
+      },
       `broken.test.ts\t${ now }\n`.repeat(2),
     );
     expect(got.status).not.toBe(0);
-    expect(got.stdout).toContain('test-commit: red: broken.test.ts');
+    expect(got.stdout).toMatch(/test-commit: red: .*broken\.test\.ts/);
+    expect(got.stdout).toMatch(/test-commit: red: .*hook\.test\.ts/);
   }, 30_000);
 
   test.each([

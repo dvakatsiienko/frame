@@ -48,7 +48,7 @@ function fixture() {
       globalDependencies: [ 'bun.lock' ],
       tasks:              {
         '//#gate:test-a':    { inputs: [ 'a/**', '!a/out/**' ] },
-        '//#gate:test-b':    { inputs: [ 'b/**' ] },
+        '//#gate:test-b':    { inputs: [ 'b/**', 'b/read-by-b.md' ] },
         '//#gate:test-rest': {},
         '//#typecheck':      { inputs: [ '**' ] },
       },
@@ -126,6 +126,16 @@ test("a piece runs only the suites its own commits reach, once, on its newest co
   ).toEqual([ 'gate:test-b gate:test-rest' ]);
 });
 
+test('prose a suite reads as data runs that suite, any other prose none', () => {
+  const { commit, piece, ran } = fixture();
+  commit('b/guide.md', 'B');
+  expect(piece('B').stdout).toContain('no suite, only prose changed');
+  commit('a/testdata/ticket.md', 'A');
+  const named = commit('b/read-by-b.md', 'A');
+  piece('A');
+  expect(ran()).toEqual([ `${ named } gate:test-a gate:test-b gate:test-rest` ]);
+});
+
 test('a red piece proves nothing, so the next run takes the same commits', () => {
   const { commit, dir, piece, ran } = fixture();
   commit('a/one.ts', 'A');
@@ -174,6 +184,11 @@ test("a commit keeps its own session and its owed mark when a peer's lands befor
       [ mine.sha, { isOwed: true, isProven: false, owners: new Set([ 'A' ]) }],
     ]),
   );
+  // a commit dima typed lands before A's late hook: it stays nobody's
+  const dimas = land('c/one.ts', '');
+  record('made', '');
+  record('made', 'A');
+  expect(ledger().get(dimas.sha)?.owners).toEqual(new Set());
 });
 
 test('a commit with no session on record is named by the piece it sits in', () => {

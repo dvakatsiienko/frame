@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 
 import { appendLedger, readLedger } from './lib/commit-ledger.ts';
 import { modsAt, pathsByCommit, withoutProse } from './lib/commit-paths.ts';
-import { suitesReached } from './lib/piece-suites.ts';
+import { suitesReached, turboAt } from './lib/piece-suites.ts';
 
 const { values } = parseArgs({ options: { session: { type: 'string' } } });
 const session = values.session ?? process.env.CLAUDE_CODE_SESSION_ID;
@@ -63,14 +63,15 @@ nameUnowned();
 
 const owed = mine.filter((sha) => ledger.get(sha)?.isOwed);
 // a memory test may be what an owed commit's cap cut, so its prose counts
+const turbo = turboAt(tested);
 const changed = pathsByCommit(mine);
 const paths = [
   ...new Set([
     ...owed.flatMap((sha) => changed.get(sha) ?? []),
-    ...withoutProse(root, [ ...changed.values() ].flat()),
+    ...withoutProse(root, turbo, [ ...changed.values() ].flat()),
   ]),
 ];
-const suites = suitesReached(root, paths);
+const suites = suitesReached(turbo, paths);
 const mods = modsAt(tested, paths);
 console.log(
   `test-piece: ${ mine.length } commits, ${ owed.length } of them owed, tested at ${ tested.slice(0, 8) }: ${ [ ...suites, ...mods.map((mod) => `mods:test ${ mod }`) ].join(', ') || 'no suite, only prose changed' }`,
@@ -129,11 +130,15 @@ function nameOtherSessions() {
   );
 }
 
-// a commit the ledger does not hold belongs to nobody's piece: said, never skipped in silence
+// a commit with no session on record (dima's own, one made before the hooks) is nobody's piece: said, never skipped in silence
 function nameUnowned() {
-  const unowned = git('log', '--format=%H %s', `${ oldest }..${ tested }`)
+  const unowned = git('log', '--format=%H %s', `${ oldest }..HEAD`)
     .split('\n')
-    .filter((line) => line && !ledger.has(line.slice(0, 40)));
+    .filter((line) => {
+      const commit = ledger.get(line.slice(0, 40));
+
+      return line && !commit?.owners.size && !commit?.isProven;
+    });
   if (unowned.length)
     console.log(
       `test-piece: ${ unowned.length } commits here have no session on record, so no piece proves them; GitHub does:\n${ unowned.map((line) => `  ${ line.slice(0, 8) } ${ line.slice(41) }`).join('\n') }`,
