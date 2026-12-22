@@ -134,4 +134,30 @@ PK-349:W3240 (2026-12-22 11:22, dima): Why was the 22 December pace line there, 
 PK-349:W3241 (2026-12-22 11:34, dima): ✨ wisp: probes get created but not cleared, and they clutter my view. Fix the habit, so probes are cleared once they're not needed anymore. — done 11:37: thread:stop takes the cleared ids along, a line in crew-dna, seven leftovers archived
 
 PK-349:W3242 (2026-12-22 11:44, dima): When I'm back and the CV topic (design) is solved, remind me to fold out a thing: somewhere in Linear I have a ticket or a few about CPU optimizations, folded for when we have more usage than we can spend. They likely solve some CPU bottlenecks, but it's unproven, an exploration that may help or not. We have spare usage now, so let's take a look, but not now.
+
+PK-349:W3243 (2026-12-22 13:12, dima): Find all tickets about optimization, tell what's currently in the queue and what makes sense to do now. The review of the CPU tickets is the first activity, for you to do yourself with me, with my review; then I think we go look at the CV design. ❓
+
+PK-349:W3244 (2026-12-22 13:12, dima): We're at 55 % of the weekly, and I want to use it up as much and as quickly as possible on something useful. The free weekly reset goes away on Friday, so I use it, we open a new weekly and burn that as well, fully this week too. That's a lot, a lot of activity, and I'm getting tired fast, so I want the spending and the effort planned so that I have time to rest.
+
+PK-349:W3245 (2026-12-22 13:12, dima): While looking at the CPU tickets, read the CPU roasting fleet story parked in knowledge: our tests were written in a way that they blocked my Mac, bottlenecked the entire fleet and made everything slow. This is very bad. codie found a few solutions afterwards, and the problem is much smaller now, but I assume there's space for improvement.
+
+PK-349:W3246 (2026-12-22 13:12, dima): Ideally the CPU roasting and bottlenecking disappears entirely, or is minimized as much as possible.
+
+PK-349:W3247 (2026-12-22 13:12, dima): I also want to know the root cause: why did this appear in the first place? From what I remember it was mostly because of massive written tests, which is unacceptable. ❓
+
+PK-349:W3248 (2026-12-22 13:12, dima): Find out if our habits are written in a way that prevents this from appearing again, and harden them, so messy stuff that roasts my CPU is least likely to come back. ❓
+
+PK-349:W3249 (2026-12-22 13:12, dima): Propose a standing habit for yourself, easy to remove after some time, about the spending: I planned the weekly up to roughly 80 % today, another 10 or 15 % tomorrow, and rest for the rest of the week; the 2x usage and the free reset appeared suddenly. Tell me where it's best to set it. ❓
+
+PK-349:W3250 (2026-12-22 13:12, dima): Work autonomously on as much as possible of what we already have planned, above all what needs the least of my attention. Important: it must be useful, never waste; if it's waste, I'd prefer to not do anything at all.
+
+PK-349:W3251 (2026-12-22 13:12, dima): I still want to be aware of the updates you do, especially on CPU roasting and similar stuff: the positive gains and the updates useful to me.
+
+PK-349:W3252 (2026-12-22 13:12, dima): I won't be fully AFK: I'll peek in, and ask you more about planning and unfolding some parked tickets to plan more stuff to solve, not sure when. Today I plan to solve the designs with you and maybe that's it; I'm lazy today. Maybe tomorrow we do more planning.
+
+PK-349:W3253 (2026-12-22 13:12, dima): The standing habit intersects with your shift skill and the planned autopilot. While you have the opportunity to be autonomous, it'd be a good idea to test the autopilot thing maybe, and at some point we should look at it; before that you can move in shift mode when I ask you to enable it.
+
+PK-349:W3254 (2026-12-22 13:12, dima): Depending on where we land in the evening, I'll maybe leave you for the night with one lane, two lanes, or even with everyone. Let's see.
+
+PK-349:W3255 (2026-12-22 13:12, dima): The standing habit means I don't stop you as usual: look at the fleet, don't let anyone be in trouble or be parked for no good reason. Everyone should be moving, not blocked, and doing something useful.
 <!-- SECTION:NOTES:END -->
