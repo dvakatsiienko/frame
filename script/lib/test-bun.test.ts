@@ -36,22 +36,28 @@ describe('test-bun', () => {
     expect(r.stderr).not.toMatch(/\d+ pass/);
   });
 
-  test('a broken timings file never stops a run', () => {
-    const state = mkdtempSync(join(tmpdir(), 'test-bun-state-'));
-    const timings = join(state, 'bun-test-timings.json');
-    writeFileSync(timings, '{"a');
-    const r = run([ 'script/test-bun.ts', 'script/lib/agent-trailer.test.ts' ], {
-      ...process.env,
-      X_STATE: state,
-    });
-    expect(r.status, r.stderr).toBe(0);
-    expect(existsSync(timings) && readFileSync(timings, 'utf8')).not.toBe(
-      '{"a',
-    );
-  });
+  test.each([ '{"a', 'null', '{"version":1,"files":[]}' ])(
+    'a timings file bun refuses never stops a run: %s',
+    (broken) => {
+      const state = mkdtempSync(join(tmpdir(), 'test-bun-state-'));
+      const timings = join(state, 'bun-test-timings.json');
+      writeFileSync(timings, broken);
+      const r = run(
+        [ 'script/test-bun.ts', 'script/lib/agent-trailer.test.ts' ],
+        {
+          ...process.env,
+          X_STATE: state,
+        },
+      );
+      expect(r.status, r.stderr).toBe(0);
+      expect(existsSync(timings) && readFileSync(timings, 'utf8')).not.toBe(
+        broken,
+      );
+    },
+  );
 
   // bun's own `--changed` asks no plugin, so a change in `_shared` missed every mod that imports it beside itself
-  test('a changed file picks each test its imports reach, through a mod, a dynamic import and a new file', () => {
+  test('a changed file picks each test its imports reach, through a mod, a shebang and a moved file', () => {
     const dir = mkdtempSync(join(tmpdir(), 'test-bun-changed-'));
     const mods = 'home/.config/herdr-app/mods';
     const write = (path: string, body: string) => {
@@ -63,7 +69,10 @@ describe('test-bun', () => {
     write(`${ mods }/_shared/shelf.js`, "import './deep.js';\n");
     write(`${ mods }/_shared/deep.js`, '');
     write(`${ mods }/m/view.js`, "import './shelf.js';\n");
-    write('late.ts', 'export const x = <T>(a: T) => a;\n');
+    write('late.ts', "#!/usr/bin/env bun\nexport * from './dep.ts';\n");
+    write('dep.ts', 'export const x = <T>(a: T) => a;\n');
+    write('.gitattributes', '*.key filter=git-crypt\n');
+    write('a.key', 'sealed\n');
     git('init', '-q');
     git('add', '-A');
     git('commit', '-q', '--no-verify', '-m', 'base');
@@ -79,11 +88,18 @@ describe('test-bun', () => {
       changed: 1,
       tests:   [ files[ 0 ] ],
     });
-    write('late.ts', 'export const x = 1;\n');
+    write('dep.ts', 'export const x = 1;\n');
     write('new.ts', '');
+    // as in a commit's copy: the encryption's filter has no key there
+    git('config', 'filter.git-crypt.clean', 'false');
+    git('config', 'filter.git-crypt.required', 'true');
+    write('a.key', 'sealed\n');
     expect(changedTests(dir, files)).toEqual({
       changed: 3,
       tests:   files.slice(0, 2),
     });
+    git('checkout', '-q', '--', 'dep.ts', `${ mods }/_shared/deep.js`);
+    git('mv', 'dep.ts', 'moved.ts');
+    expect(changedTests(dir, files).tests).toEqual([ files[ 1 ] ]);
   });
 });

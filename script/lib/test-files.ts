@@ -36,7 +36,8 @@ export function herdrShared(root: string, importer: string, path: string) {
   return existsSync(shared) ? shared : undefined;
 }
 
-function importsOf(root: string, path: string) {
+// null in the list: an import that leads nowhere, or a file that does not parse
+function importsOf(root: string, path: string): (string | null)[] {
   let found: { path: string }[];
   try {
     const loader = path.endsWith('.tsx')
@@ -44,10 +45,12 @@ function importsOf(root: string, path: string) {
       : /\.[cm]?ts$/.test(path)
         ? 'ts'
         : 'js';
-    found = transpilers[ loader ].scanImports(readFileSync(path, 'utf8'));
+    found = transpilers[ loader ].scanImports(
+      // the scanner throws on a shebang
+      readFileSync(path, 'utf8').replace(/^#!.*/, ''),
+    );
   } catch {
-    // a file that does not parse still reds its own test, and reaches nothing past it
-    return [];
+    return [ null ];
   }
 
   return found.flatMap(({ path: name }) => {
@@ -60,7 +63,7 @@ function importsOf(root: string, path: string) {
         ? [ at ]
         : [];
     } catch {
-      return [];
+      return name.startsWith('.') ? [ null ] : [];
     }
   });
 }
@@ -89,11 +92,17 @@ export function changedTests(from: string, files: readonly string[]) {
     ].map((path) => join(root, path)),
   );
   const importers = new Map<string, string[]>();
+  const stranded: string[] = [];
   const sources = new Set(files.map((file) => join(root, file)));
 
   for (const path of sources)
     if (CODE.test(path))
       for (const at of importsOf(root, path)) {
+        // what it asked for was moved, deleted or broken: its tests must say so
+        if (at === null) {
+          stranded.push(path);
+          continue;
+        }
         const known = importers.get(at);
         if (known) known.push(path);
         else {
@@ -101,7 +110,7 @@ export function changedTests(from: string, files: readonly string[]) {
           sources.add(at);
         }
       }
-  const reached = new Set(changed);
+  const reached = new Set([ ...changed, ...stranded ]);
 
   for (const path of reached)
     for (const importer of importers.get(path) ?? []) reached.add(importer);

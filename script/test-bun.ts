@@ -56,9 +56,14 @@ mkdirSync(state, { recursive: true });
 const isWhole = !flags.length && !parts.length && !isChanged;
 const timings = join(state, 'bun-test-timings.json');
 try {
-  JSON.parse(readFileSync(timings, 'utf8'));
+  const { files: times, version } = JSON.parse(readFileSync(timings, 'utf8'));
+  if (
+    version !== 1 ||
+    Object.prototype.toString.call(times) !== '[object Object]'
+  )
+    throw new Error('another shape');
 } catch {
-  // bun refuses every run on a broken one, and the next whole run writes it anew
+  // bun refuses every run on one it can't read, and the next whole run writes it anew
   rmSync(timings, { force: true });
 }
 
