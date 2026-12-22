@@ -598,6 +598,9 @@ func TestDispatchMovesTheWholeLaneIntoItsNextTicket(t *testing.T) {
 	}{
 		{"its verifier under the old lane name", codie + "," + verifier + "}", 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1"}},
 		{"two verifiers, the newest is the lane's", codie + "," + verifier + `,"dispatchedAt":9},{"sessionId":"s3","role":"sixth-sense","lane":"speak-9","dispatchedAt":5}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1", "s3": ""}},
+		{"its codie's record holds no lane, its ticket finds the verifier", `{"sessionId":"s1","role":"codie","ticket":"FRM-7"},` + verifier + "}", 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1"}},
+		{"nothing says whose the verifier is, so it is named", `{"sessionId":"s1","role":"codie"},` + verifier + "}", 1, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": ""}},
+		{"another codie holds the new lane, so each keeps its own verifier", codie + "," + verifier + `},{"sessionId":"s4","role":"codie","lane":"vellum"},{"sessionId":"s5","role":"sixth-sense","lane":"vellum","dispatchedAt":9}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1", "s4": "", "s5": ""}},
 		{"another codie stayed on the old lane, so its verifier does", codie + "," + verifier + `},{"sessionId":"s4","role":"codie","lane":"speak-9"}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "", "s4": ""}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -622,20 +625,41 @@ func TestDispatchMovesTheWholeLaneIntoItsNextTicket(t *testing.T) {
 	}
 }
 
-func TestDispatchNamesAThreadThatEndedOnceTheRestIsDone(t *testing.T) {
+// a member the dispatch could not move is named after the rest is done, never before and never in silence
+func TestDispatchNamesAMemberItLeftBehindOnceTheRestIsDone(t *testing.T) {
 	t.Parallel()
 	ended := exec.Command("sh", "-c", ":")
 	if err := ended.Run(); err != nil {
 		t.Fatal(err)
 	}
-	server := dispatchServer(t, undispatched)
-	store := filepath.Join(t.TempDir(), "threads.json")
-	write(t, store, fmt.Sprintf(`{"v":1,"threads":[{"sessionId":"s1","role":"codie","pid":%d},{"sessionId":"s2","role":"sixth-sense","ticket":"FRM-7","pid":%d}]}`, os.Getpid(), ended.Process.Pid))
+	const codie = `{"sessionId":"s1","role":"codie","lane":"cli-9","ticket":"FRM-7"}`
+	gone := fmt.Sprintf(`,{"sessionId":"s2","role":"sixth-sense","lane":"cli-9","ticket":"FRM-7","pid":%d}`, ended.Process.Pid)
+	for _, c := range []struct {
+		name, threads, want string
+		files               map[string]string
+		argv                []string
+	}{
+		{"a named one that ended", codie + gone, "s2 (sixth-sense) no longer runs", nil, []string{"--sixth-sense", "s2"}},
+		{"a named one whose record a refresh dropped", codie, "s2 (sixth-sense) no longer runs", map[string]string{".claude/projects/p/s2.jsonl": "{}\n"}, []string{"--sixth-sense", "s2"}},
+		{"the lane's own, not named", codie + gone, "s2 (sixth-sense) no longer runs", nil, nil},
+		{"a live one with no record", codie, "s2 («⚡ 🔎 cli | FRM-7») runs with no record", map[string]string{"sessions/s2.json": fmt.Sprintf(`{"sessionId":"s2","name":"⚡ 🔎 cli | FRM-7","pid":%d}`, os.Getpid())}, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server := dispatchServer(t, undispatched)
+			home, store := t.TempDir(), filepath.Join(t.TempDir(), "threads.json")
+			for path, body := range c.files {
+				write(t, filepath.Join(home, path), body)
+			}
+			write(t, store, `{"v":1,"threads":[`+c.threads+`]}`)
+			env := asCaller(t, []string{"HOME=" + home, "X_THREADS=" + store, "X_SESSIONS=" + filepath.Join(home, "sessions")}, "coordinator")
 
-	_, got := runLinear(t, server, []string{"HOME=" + t.TempDir(), "X_THREADS=" + store}, "lane", "dispatch", "FRM-1", "--session", "s1", "--sixth-sense", "s2", "--lane", "cli-9", "--apply")
+			_, got := runLinear(t, server, env, append([]string{"lane", "dispatch", "FRM-1", "--session", "s1", "--lane", "cli-9", "--apply"}, c.argv...)...)
 
-	if got.code != 1 || !strings.Contains(got.stdout, "s2 (sixth-sense) no longer runs") || len(mutations(server)) != 1 || recordIn(t, store, "s1").Ticket != "FRM-1" || recordIn(t, store, "s2").Ticket != "FRM-7" {
-		t.Errorf("exit %d with %d linear writes, want exit 1 naming s2 after the ticket and s1 are written:\n%s", got.code, len(mutations(server)), got.stdout)
+			if got.code != 1 || !strings.Contains(got.stdout, c.want) || len(mutations(server)) != 1 || recordIn(t, store, "s1").Ticket != "FRM-1" || recordIn(t, store, "s2").Ticket == "FRM-1" {
+				t.Errorf("exit %d with %d linear writes, want exit 1 saying %q after the ticket and s1 are written:\n%s", got.code, len(mutations(server)), c.want, got.stdout)
+			}
+		})
 	}
 }
 
@@ -669,7 +693,9 @@ func TestTicketAreaReadsAWholeWordThenTheProject(t *testing.T) {
 		{"one waker", "monorepo", "frame"},
 		{"", "cli", "cli"},
 		{"", "", ""},
-		{"speaker notes", "lab", ""},
+		{"speaker notes", "lab", "lab"},
+		{"a tap opens the note", "dima's tools", "dima's-tools"},
+		{"starry: a batch of its own", "fleet", "fleet"},
 	} {
 		if got := ticketArea(c.title, c.project); got != c.want {
 			t.Errorf("%q in %q reads %q, want %q", c.title, c.project, got, c.want)
@@ -812,8 +838,8 @@ esac
 	if got.code != 0 || string(sent) != want {
 		t.Errorf("exit %d, herdr got %q, want %q:\n%s", got.code, sent, want, got.stdout)
 	}
-	if followed, _ := os.ReadFile(follow); string(followed) != "thread sync s1\n" {
-		t.Errorf("followed %q, want the sync of s1", followed)
+	if followed, _ := os.ReadFile(follow); string(followed) != "thread sync s1\n" || !strings.Contains(got.stdout, `"following"`) {
+		t.Errorf("followed %q, want the sync of s1, said in:\n%s", followed, got.stdout)
 	}
 }
 
@@ -903,7 +929,7 @@ func TestDispatchRefusesAThreadWithNoScopeFromTheTable(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			ticket := undispatched
-			ticket.title, ticket.project = "speaker notes for the talk", "lab"
+			ticket.title, ticket.project = "speaker notes for the talk", " "
 			server := dispatchServer(t, ticket)
 
 			_, got := runDispatch(t, server, append([]string{"FRM-1", "--session", "s1", "--lane", "cli-3", "--apply"}, c.extra...)...)

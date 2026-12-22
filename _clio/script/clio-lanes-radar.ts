@@ -18,6 +18,7 @@ const traceDir =
 const STALE_GLIDE_MS = 2 * 60_000;
 // a coder's newest commit is looked for in the last days' traces alone: its ticket matters while it works on it
 const COMMIT_DAYS = 2;
+const TICKET = /^[A-Z]+-\d+$/;
 const unread: string[] = [];
 // inside the hook's 10 s, so a slow tree reads «unread» and the view still prints
 const gitDeadline = Date.now() + 7000;
@@ -206,8 +207,8 @@ function placeCards() {
   }
 }
 
-// a dispatch is what renames a lane, so both misses are named with it: a coder's newest commit for a ticket nobody ever
-// dispatched, and a glide card still titled for the ticket before (FRM-783)
+// a dispatch is what renames a lane, so each miss is named with it: a coder's newest commit for a ticket it was never
+// dispatched on, and a glide card still titled for the ticket or the area before (FRM-783)
 function staleLaneLines() {
   const shelf = join(claudeDir, 'shelf');
   if (!existsSync(join(shelf, 'threads.json'))) {
@@ -227,33 +228,52 @@ function staleLaneLines() {
     return [];
   }
   const committed = committedTickets();
-  const cards = [ ...threads.values() ].flatMap((held) => held.cards);
+  const board = readJson(join(shelf, 'lanes.json')) as
+    | { lanes?: Card[] }
+    | undefined;
+  const cards = (board?.lanes ?? []).filter((card) => !card.endedAt);
+  const scopes = readScopes();
 
   return coders.flatMap((coder) => {
     const rename = (ticket: string) =>
-      `x lane dispatch ${ ticket } --session ${ coder.sessionId } --lane ${ coder.lane } --apply`;
-    const ticket = committed.get(coder.sessionId);
+      `x lane dispatch ${ ticket } --session ${ coder.sessionId } --lane ${ coder.lane }${ coder.laneKind === 'quick' ? ' --quick' : '' } --apply`;
+    const at = coder.dispatchedAt ?? 0;
+    const newest = committed.get(coder.sessionId);
+    // a commit from before its dispatch is the ticket it left
+    const ticket = newest && newest.at >= at ? newest.ticket : undefined;
     const lines: string[] = [];
-    if (ticket && ticket !== coder.ticket && !isDispatched(ticket)) {
+    if (
+      ticket &&
+      ticket !== coder.ticket &&
+      !isDispatched(ticket, coder.sessionId)
+    ) {
       lines.push(
         `🔴 lane ${ coder.lane }: its coder commits for ${ ticket }, never dispatched; rename it: ${ rename(ticket) }`,
       );
     }
-    const at = coder.dispatchedAt ?? 0;
-    const card = cards.find((c) =>
-      c.plan?.endsWith(`/lanes/${ coder.lane }/lane-plan.md`),
-    );
-    // a title given by hand since the dispatch is hers and stands
+    const card =
+      cards.find((c) =>
+        c.plan?.endsWith(`/lanes/${ coder.lane }/lane-plan.md`),
+      ) ??
+      cards.findLast((c) => !c.plan && c.linkedIds?.codie === coder.sessionId);
+    // a title given by hand since the dispatch is hers and stands, a hand-made card's own first title too
     const isHers = card?.history?.some((move) => {
-      return [ 'edit', 'take' ].includes(move.act) && move.at >= at;
+      return (
+        (move.act === 'edit' || (move.act === 'create' && !card.plan)) &&
+        move.at >= at
+      );
     });
-    if (
-      card &&
-      coder.ticket &&
-      !isHers &&
-      Date.now() - at > STALE_GLIDE_MS &&
-      !card.title.split(/[^\w-]+/).includes(coder.ticket)
-    ) {
+    if (!card || !coder.ticket || isHers || Date.now() - at <= STALE_GLIDE_MS) {
+      return lines;
+    }
+    const area = areaMissed(card.title, coder, scopes);
+    if (card.title.split(/[^\w-]+/).includes(coder.ticket)) {
+      if (area) {
+        lines.push(
+          `🔴 lane ${ coder.lane }: its glide «${ card.title }» is in the wrong area, ${ coder.ticket } is ${ area }'s; rename it: ${ rename(coder.ticket) }`,
+        );
+      }
+    } else {
       lines.push(
         `🔴 lane ${ coder.lane }: its glide still reads «${ card.title }», dispatched on ${ coder.ticket }; rename it: ${ rename(coder.ticket) }`,
       );
@@ -261,6 +281,32 @@ function staleLaneLines() {
 
     return lines;
   });
+}
+
+// the area a card's title should open with, undefined when it does or when nothing says: the scope its ticket's own words
+// open with, else the coder's record's. a scope with a unit is a standing thread's (starry), never a ticket's, and such a
+// thread's card is titled by its chores
+function areaMissed(title: string, coder: ThreadRecord, scopes: Scope[]) {
+  const [ , shown, what = '' ] =
+    /^(\S+) — (?:[A-Z]+-\d+ )?(.*)$/.exec(title) ?? [];
+  if (!shown || scopes.some((s) => s.unit && s.word === coder.area)) {
+    return undefined;
+  }
+  const opened = scopes.find(
+    (s) =>
+      !s.unit &&
+      what.startsWith(s.word) &&
+      [ '', ' ', ':', '(' ].includes(what.charAt(s.word.length)),
+  );
+  const area = opened?.word ?? coder.area;
+
+  return area === shown ? undefined : area;
+}
+
+function readScopes() {
+  const path = join(import.meta.dirname, '../../x/go/scopes.json');
+
+  return (readJson(path) ?? []) as Scope[];
 }
 
 function traceRows(files: string[], verb: string) {
@@ -275,8 +321,7 @@ function traceRows(files: string[], verb: string) {
           // the day's last line may be mid-write
           return [];
         }
-      })
-      .filter((row) => row[ 'process.exit.code' ] === 0);
+      });
   });
 }
 
@@ -290,20 +335,40 @@ function traceFiles() {
 function committedTickets() {
   return new Map(
     traceRows(traceFiles().slice(-COMMIT_DAYS), 'lane commit').flatMap(
-      (row): [string, string][] => {
+      (row): [string, { at: number; ticket: string }][] => {
         const [ ticket ] = row[ 'x.ids' ] ?? [];
+        const isMade =
+          row[ 'process.exit.code' ] === 0 && !row[ 'x.flags' ]?.includes('dry');
 
-        return ticket && !row[ 'x.flags' ]?.includes('dry')
-          ? [[ row[ 'session.id' ] ?? '', ticket ]]
+        return ticket && isMade
+          ? [
+              [
+                row[ 'session.id' ] ?? '',
+                { at: Date.parse(row.start_time), ticket },
+              ],
+            ]
           : [];
       },
     ),
   );
 }
 
-function isDispatched(ticket: string) {
+// whether this coder was ever dispatched on the ticket. one that exits 1 over a member it left behind still wrote the
+// ticket; a row from before x traced the session counts for any coder
+function isDispatched(ticket: string, session: string) {
   return traceRows(traceFiles(), 'lane dispatch').some((row) => {
-    return row[ 'x.flags' ]?.includes('apply') && row[ 'x.ids' ]?.includes(ticket);
+    const ids = row[ 'x.ids' ] ?? [];
+    const isWritten =
+      row[ 'process.exit.code' ] === 0 ||
+      row[ 'x.steps' ]?.some((step) => step.name === `write ${ ticket }`);
+    const isOwn = ids.includes(session) || ids.every((id) => TICKET.test(id));
+
+    return (
+      isWritten &&
+      isOwn &&
+      row[ 'x.flags' ]?.includes('apply') &&
+      ids.includes(ticket)
+    );
   });
 }
 
@@ -448,19 +513,27 @@ interface Session {
 }
 
 interface Card {
-  current:  number;
-  endedAt?: number;
-  history?: { act: string; at: number }[];
-  items:    { text: string }[];
-  members?: Record<string, string>;
-  plan?:    string;
-  runner?:  string | null;
-  title:    string;
+  current:    number;
+  endedAt?:   number;
+  history?:   { act: string; at: number }[];
+  items:      { text: string }[];
+  linkedIds?: { codie?: string };
+  members?:   Record<string, string>;
+  plan?:      string;
+  runner?:    string | null;
+  title:      string;
+}
+
+interface Scope {
+  unit?: string;
+  word:  string;
 }
 
 interface ThreadRecord {
+  area?:         string;
   dispatchedAt?: number;
   lane?:         string;
+  laneKind?:     string;
   role?:         string;
   sessionId:     string;
   ticket?:       string;
@@ -469,8 +542,10 @@ interface ThreadRecord {
 interface TraceRow {
   'process.exit.code': number;
   'session.id'?:       string;
+  start_time:          string;
   'x.flags'?:          string[];
   'x.ids'?:            string[];
+  'x.steps'?:          { name: string }[];
 }
 
 interface Thread {

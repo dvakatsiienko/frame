@@ -432,21 +432,29 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 func (t thread) isGone() bool { return t.Pid > 0 && !pidAlive(t.Pid) }
 
 func sessionLive(sid string) bool {
+	_, isLive := liveNames()[sid]
+	return isLive
+}
+
+// every live session's own cc name, by its id
+func liveNames() map[string]string {
+	names := map[string]string{}
 	dir := sessionsDir()
 	if dir == "" {
-		return false
+		return names
 	}
 	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
 	for _, file := range files {
 		var entry struct {
 			SessionID string `json:"sessionId"`
 			Pid       int    `json:"pid"`
+			Name      string `json:"name"`
 		}
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID == sid && pidAlive(entry.Pid) {
-			return true
+		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID != "" && pidAlive(entry.Pid) {
+			names[entry.SessionID] = entry.Name
 		}
 	}
-	return false
+	return names
 }
 
 // brief summon and lane dispatch write a thread's role, lane and ticket under its session id, before it runs; a summon's id

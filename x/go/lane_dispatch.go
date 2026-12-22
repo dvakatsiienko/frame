@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -543,7 +544,8 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 			return nil, &Fail{Msg: "the thread store did not read: " + err.Error(), Next: "x thread list"}
 		}
 		for role, sid := range map[string]string{"codie": flagString(flags, "session"), "sixth-sense": flagString(flags, "sixth-sense")} {
-			if sid == "" {
+			// one that ended is named once the rest is done; an id no thread ever had is refused before any write
+			if sid == "" || threadEnded(sid) && slices.Contains([]string{"", role}, recordOf(sid).Role) {
 				continue
 			}
 			if err := threadRoleRefusal(store.Threads, sid, role); err != nil {
@@ -578,7 +580,7 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	}
 	// the threads it names get their record, so a reader asks x by session id and never parses a name
 	kind := dispatchLaneKind(flags, plan.Tickets)
-	renames, gone := []ordered{}, []string{}
+	renames, left := []ordered{}, dispatchLeftBehind(flags, plan.Tickets)
 	area, err := dispatchArea(flags, plan.Tickets)
 	if err != nil {
 		return nil, err
@@ -589,8 +591,8 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 		if sid == "" {
 			continue
 		}
-		if recordOf(sid).isGone() {
-			gone = append(gone, sid+" ("+role+")")
+		if threadEnded(sid) {
+			left = append(left, endedLine(sid, role))
 			continue
 		}
 		record := thread{SessionID: sid, Role: role, Lane: plan.Tickets[0].lane, LaneKind: recordLaneKind(kind, sid, area), Ticket: plan.Tickets[0].ID, Area: area, What: plan.Tickets[0].what}
@@ -609,8 +611,8 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 		followUntaken(sid, places)
 		renames = append(renames, places...)
 	}
-	if len(gone) > 0 {
-		return nil, &Fail{Msg: "dispatched, but " + strings.Join(gone, " and ") + " no longer runs, so its record and name stay as they were", Next: "x thread list"}
+	if len(left) > 0 {
+		return nil, &Fail{Msg: "dispatched, but " + strings.Join(left, "; and "), Next: "x thread list"}
 	}
 	r.Done("dispatched", plan.Window)
 	if len(renames) == 0 {
@@ -645,7 +647,7 @@ func dispatchArea(flags Flags, tickets []dispatchTicket) (string, error) {
 		return held, nil
 	}
 	if tickets[0].area == "" {
-		return "", usageFail(tickets[0].ID+"'s title opens with no scope and its project sits in none: --area <word>, one of: "+scopeWords(), "x lane dispatch "+tickets[0].ID+" … --area <word>")
+		return "", usageFail(tickets[0].ID+"'s title opens with no scope and it sits in no project: --area <word>, one of: "+scopeWords(), "x lane dispatch "+tickets[0].ID+" … --area <word>")
 	}
 	return tickets[0].area, nil
 }
@@ -661,9 +663,19 @@ func recordOf(sid string) thread {
 	return thread{}
 }
 
+// a named thread that ran once and runs no more: its record says so, or a refresh dropped the record and its transcript is
+// what still knows it
+func threadEnded(sid string) bool {
+	record := recordOf(sid)
+	return record.isGone() || record.SessionID == "" && !sessionLive(sid) && newestTranscript(sid) != ""
+}
+
+func endedLine(sid, role string) string {
+	return sid + " (" + role + ") no longer runs, so its record and name stay as they were"
+}
+
 // the threads a dispatch moves: its codie, and its sixth sense, else the ones the lane's records hold, so a sixth sense
-// summoned before the chunk takes the chunk's ticket in its name too. a lane that takes a new name with its ticket finds its
-// sixth sense under the name the codie's record still holds, unless another codie stayed there
+// summoned before the chunk takes the chunk's ticket in its name too
 func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 	if len(tickets) == 0 {
 		return nil
@@ -672,27 +684,98 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 	if sid := flagString(flags, "sixth-sense"); sid != "" || tickets[0].lane == "" {
 		return append(named, [2]string{"sixth-sense", sid})
 	}
-	store, _ := readThreadStore(threadStorePath())
-	session := named[0][1]
-	last := recordOf(session).Lane
-	for _, lane := range []string{tickets[0].lane, last} {
-		if lane == "" || lane != tickets[0].lane && slices.ContainsFunc(store.Threads, func(t thread) bool {
-			return t.Role == "codie" && t.Lane == lane && t.SessionID != session
-		}) {
-			continue
-		}
-		// a resummoned one leaves two for a while: the newest that still runs is the lane's
-		var newest thread
-		for _, t := range store.Threads {
-			if t.Role == "sixth-sense" && t.Lane == lane && t.SessionID != session && !t.isGone() && t.DispatchedAt >= newest.DispatchedAt {
-				newest = t
-			}
-		}
-		if newest.SessionID != "" {
-			return append(named, [2]string{"sixth-sense", newest.SessionID})
+	// a resummoned one leaves two for a while: the newest that still runs is the lane's
+	var newest thread
+	for _, t := range laneSixthSenses(named[0][1], tickets[0].lane) {
+		if !t.isGone() && t.DispatchedAt >= newest.DispatchedAt {
+			newest = t
 		}
 	}
+	if newest.SessionID != "" {
+		named = append(named, [2]string{"sixth-sense", newest.SessionID})
+	}
 	return named
+}
+
+// the sixth senses a codie's lane may hold: under the lane's new name, and under the name its record still holds, or its
+// last ticket when the record holds no lane. another live codie's lane keeps its own, unless this codie takes it over
+// with no lane of its own (a resummon)
+func laneSixthSenses(session, lane string) []thread {
+	store, _ := readThreadStore(threadStorePath())
+	last, ticket := recordOf(session).Lane, lastTicket(session)
+	isHeld := func(name string) bool {
+		return name != "" && slices.ContainsFunc(store.Threads, func(t thread) bool {
+			return t.Role == "codie" && t.Lane == name && t.SessionID != session && !t.isGone()
+		})
+	}
+	var found []thread
+	for _, t := range store.Threads {
+		if t.Role != "sixth-sense" || t.SessionID == session {
+			continue
+		}
+		isNew := t.Lane == lane && (last == "" || last == lane || !isHeld(lane))
+		isOld := last != "" && t.Lane == last && !isHeld(last)
+		isOnTicket := last == "" && ticket != "" && t.Ticket == ticket && !isHeld(t.Lane)
+		if isNew || isOld || isOnTicket {
+			found = append(found, t)
+		}
+	}
+	return found
+}
+
+// the ticket a thread was on: its record's, else the one its live name spells
+func lastTicket(sid string) string {
+	return cmp.Or(recordOf(sid).Ticket, roleNameTicket("codie", liveNames()[sid]))
+}
+
+// the ticket a member's role name spells, "" for any other name
+func roleNameTicket(role, name string) string {
+	if !isRoleName(thread{Role: role}, name) {
+		return ""
+	}
+	_, ticket, _ := strings.Cut(name, " | ")
+	return ticket
+}
+
+// the lane's members a dispatch does not move, each a line: a verifier that ended, a live member whose name spells the
+// lane's ticket but holds no record, and, when nothing says which verifier is the lane's, each live one with no codie
+func dispatchLeftBehind(flags Flags, tickets []dispatchTicket) []string {
+	session := flagString(flags, "session")
+	if len(tickets) == 0 || session == "" || tickets[0].lane == "" {
+		return nil
+	}
+	named := dispatchNamed(flags, tickets)
+	isMoved := func(sid string) bool {
+		return slices.ContainsFunc(named, func(n [2]string) bool { return n[1] == sid })
+	}
+	var left []string
+	if len(named) == 1 {
+		for _, t := range laneSixthSenses(session, tickets[0].lane) {
+			left = append(left, endedLine(t.SessionID, t.Role))
+		}
+	}
+	names := liveNames()
+	last := lastTicket(session)
+	for _, sid := range slices.Sorted(maps.Keys(names)) {
+		if isMoved(sid) || recordOf(sid).Role != "" {
+			continue
+		}
+		for _, role := range []string{"codie", "sixth-sense"} {
+			if on := roleNameTicket(role, names[sid]); on != "" && (on == last || on == tickets[0].ID) {
+				left = append(left, sid+" («"+names[sid]+"») runs with no record, so its name stays as it was: name it by --session or --sixth-sense")
+			}
+		}
+	}
+	if len(named) > 1 || len(left) > 0 || recordOf(session).Lane != "" {
+		return left
+	}
+	store, _ := readThreadStore(threadStorePath())
+	for _, t := range store.Threads {
+		if t.Role == "sixth-sense" && !t.isGone() && !slices.ContainsFunc(store.Threads, func(c thread) bool { return c.Role == "codie" && c.Lane == t.Lane && !c.isGone() }) {
+			left = append(left, t.SessionID+" («"+threadDisplay(t)+"») has no codie, and the record of "+session+" named no lane: if it is this lane's, name it by --sixth-sense")
+		}
+	}
+	return left
 }
 
 // a scope with its own mode keeps it whatever the tickets say (the starry works quick on main); else a dispatch that names

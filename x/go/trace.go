@@ -98,6 +98,10 @@ func idsOf(verb Verb, args []string, flags Flags) []string {
 		}
 		ids = append(ids, ticketID.FindAllString(arg, -1)...)
 	}
+	// whom a ticket went to: the lanes check asks whether this coder was ever dispatched on it
+	if session, _ := flags["session"].(string); verb.Name == "lane dispatch" && idShape.MatchString(session) {
+		ids = append(ids, session)
+	}
 	return ids
 }
 

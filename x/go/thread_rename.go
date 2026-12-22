@@ -121,7 +121,7 @@ func renameTab(terminal, name string) ordered {
 // display is read again before each try, so a later rename of the record wins over an earlier one still waiting
 func renameThread(sid string, display func() string, wait, nudgeAfter, poll time.Duration) ordered {
 	start := time.Now()
-	isNudged := false
+	isNudged, isTold := false, false
 	// a thread that was asked to end its turn is told to resume however the rename ended: landed, failed or timed out
 	finish := func(row ordered) ordered {
 		if isNudged {
@@ -140,6 +140,14 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, poll time
 		}
 		if time.Since(start) > wait {
 			return finish(append(row, kv{"pending", true}))
+		}
+		if !isTold {
+			isTold = true
+			ask := ""
+			if nudgeAfter < wait {
+				ask = fmt.Sprintf(", asked to end its turn after %s", nudgeAfter)
+			}
+			fmt.Fprintf(os.Stderr, "x: %s has a %s, so its name waits for it up to %s%s\n", sid, map[string]string{"busy": "turn running", "draft": "draft in its box"}[blocked], wait, ask)
 		}
 		if blocked == "busy" && !isNudged && time.Since(start) >= nudgeAfter {
 			isNudged, _ = tellThread(sid, "end your turn at your next step")
@@ -252,13 +260,14 @@ func followRename(sid string) {
 	}
 }
 
-// renames that did not take, followed in the background; the count of live places left behind. a cc name no herdr
-// terminal holds is out of every follow's reach, so it starts none
+// renames that did not take, followed in the background, each row saying so; the count of live places left behind. a cc
+// name no herdr terminal holds is out of every follow's reach, so it starts none
 func followUntaken(sid string, places []ordered) int {
 	behind := 0
-	for _, place := range places {
+	for i, place := range places {
 		if !placeTook(place) && !slices.ContainsFunc(place, func(field kv) bool { return field.key == "noTerminal" }) {
 			behind++
+			places[i] = append(place, kv{"following", "x thread sync " + sid + " runs in the background and gives it this name once it idles"})
 		}
 	}
 	if behind > 0 {

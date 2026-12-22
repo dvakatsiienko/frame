@@ -70,10 +70,11 @@ func scopeOf(word string) scope {
 }
 
 // ticketArea is the scope a ticket is about: the one its title opens with as a whole word («vellum (…)», «speak: …», never
-// «speaker …»), else the one its linear project sits in; "" when neither names one
+// «speaker …»), else the one its linear project sits in, else that project's own name as one word; "" with no project. a
+// scope with its own unit is a standing thread's, never a ticket's: a «starry: …» title would swap the lane for its chores
 func ticketArea(title, project string) string {
 	for _, s := range scopes {
-		if rest, opens := strings.CutPrefix(title, s.Word); opens && (rest == "" || strings.ContainsRune(" :(", rune(rest[0]))) {
+		if rest, opens := strings.CutPrefix(title, s.Word); opens && s.Unit == "" && (rest == "" || strings.ContainsRune(" :(", rune(rest[0]))) {
 			return s.Word
 		}
 	}
@@ -82,7 +83,7 @@ func ticketArea(title, project string) string {
 			return s.Word
 		}
 	}
-	return ""
+	return strings.Join(strings.Fields(strings.ToLower(project)), "-")
 }
 
 func scopeWords() string {

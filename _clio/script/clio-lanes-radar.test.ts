@@ -50,7 +50,10 @@ function world() {
     writeFileSync(
       join(traces, `${ day }.jsonl`),
       rows
-        .map((row) => `${ JSON.stringify({ 'process.exit.code': 0, ...row }) }\n`)
+        .map(
+          (row) =>
+            `${ JSON.stringify({ 'process.exit.code': 0, start_time: new Date(), ...row }) }\n`,
+        )
         .join(''),
     );
   const statesFile = join(base, 'states.json');
@@ -314,6 +317,7 @@ describe('clio-lanes-radar', () => {
       w.shelf('threads.json', {
         threads: [
           {
+            area:      'cli',
             dispatchedAt,
             lane:      'cli-9',
             role:      'codie',
@@ -344,11 +348,13 @@ describe('clio-lanes-radar', () => {
       'x.ids':      [ ticket ],
       ...more,
     });
-    const dispatch = (flags: string[]) => ({
+    const dispatch = (flags: string[], more: object = {}) => ({
       name:      'lane dispatch',
       'x.flags': flags,
-      'x.ids':   [ 'FRM-9' ],
+      'x.ids':   [ 'FRM-9', 'sid-c' ],
+      ...more,
     });
+    const applied = [ 'apply', 'session' ];
     const red = (w: ReturnType<typeof world>) =>
       w
         .run()
@@ -369,11 +375,53 @@ describe('clio-lanes-radar', () => {
       expect(red(w)).toEqual([
         '🔴 lane cli-9: its coder commits for FRM-9, never dispatched; rename it: x lane dispatch FRM-9 --session sid-c --lane cli-9 --apply',
       ]);
-      // a rider of a ticket the lane had weeks ago is no missed dispatch
-      w.trace('2026-12-01', [ dispatch([ 'apply', 'session' ]) ]);
-      w.trace('2026-12-21', []);
-      expect(red(w)).toEqual([]);
     });
+
+    test.each([
+      // a rider of a ticket the coder had weeks ago
+      [ 'its own old one', dispatch(applied), {}, 0 ],
+      [
+        'one from before x traced the coder',
+        dispatch(applied, { 'x.ids': [ 'FRM-9' ] }),
+        {},
+        0,
+      ],
+      [
+        "another coder's",
+        dispatch(applied, { 'x.ids': [ 'FRM-9', 'sid-other' ] }),
+        {},
+        1,
+      ],
+      [
+        'one that left a member behind',
+        dispatch(applied, {
+          'process.exit.code': 1,
+          'x.steps':           [{ name: 'write FRM-9' }],
+        }),
+        {},
+        0,
+      ],
+      [
+        'one refused before a write',
+        dispatch(applied, { 'process.exit.code': 1 }),
+        {},
+        1,
+      ],
+      [
+        'none, the commit older than its dispatch',
+        dispatch([]),
+        { start_time: new Date(dispatchedAt - 1000) },
+        0,
+      ],
+    ])(
+      'a commit for a ticket whose dispatch is %s',
+      (_name, sent, more, count) => {
+        const w = lane({});
+        w.trace('2026-12-01', [ sent ]);
+        w.trace('2026-12-22', [ commit('FRM-9', more) ]);
+        expect(red(w)).toHaveLength(count);
+      },
+    );
 
     test.each([
       [ 'old after 2 min', { title: 'cli — FRM-80 before' }, {}, 1 ],
@@ -390,6 +438,34 @@ describe('clio-lanes-radar', () => {
         0,
       ],
       [ 'true', {}, {}, 0 ],
+      [
+        "old on tilde's card",
+        { runner: '🪼 tilde', title: 'cli — FRM-80 before' },
+        {},
+        1,
+      ],
+      [
+        'old on a card made by hand before',
+        {
+          history:   [{ act: 'create', at: 1 }],
+          linkedIds: { codie: 'sid-c' },
+          plan:      undefined,
+          title:     'cli — FRM-80 before',
+        },
+        {},
+        1,
+      ],
+      [
+        'of a card made by hand since',
+        {
+          history:   [{ act: 'create', at: Date.now() }],
+          linkedIds: { codie: 'sid-c' },
+          plan:      undefined,
+          title:     'her words',
+        },
+        {},
+        0,
+      ],
     ])('a glide title %s', (_name, card, record, count) => {
       const lines = red(lane(card, record));
       expect(lines).toHaveLength(count);
@@ -397,6 +473,37 @@ describe('clio-lanes-radar', () => {
         expect(lines[ 0 ]).toBe(
           '🔴 lane cli-9: its glide still reads «cli — FRM-80 before», dispatched on FRM-8; rename it: x lane dispatch FRM-8 --session sid-c --lane cli-9 --apply',
         );
+    });
+
+    test.each([
+      [ "the ticket's own", 'cli — FRM-8 the row', {}, 0 ],
+      [ 'the lane before', 'speak — FRM-8 the row', {}, 1 ],
+      [
+        'not the one its words open with',
+        'cli — FRM-8 vellum (v2): our app',
+        {},
+        1,
+      ],
+      [ 'one its words only start like', 'cli — FRM-8 speaker notes', {}, 0 ],
+      [ 'a project with no scope', 'lab — FRM-8 notes', { area: 'lab' }, 0 ],
+      [ 'named by no title', 'frame: FRM-8, the dead files', {}, 0 ],
+      [ "a starry thread's", 'cli — FRM-8 mods: a chore', { area: 'starry' }, 0 ],
+      [ 'a starry batch in its words', 'cli — FRM-8 starry: a chore', {}, 0 ],
+      [
+        'old, just dispatched',
+        'speak — FRM-8 the row',
+        { dispatchedAt: Date.now() },
+        0,
+      ],
+    ])('a glide area %s', (_name, title, record, count) => {
+      const lines = red(lane({ title }, record));
+      expect(lines).toHaveLength(count);
+      if (count) expect(lines[ 0 ]).toContain('is in the wrong area');
+    });
+
+    test("a quick lane's command carries --quick", () => {
+      const w = lane({ title: 'cli — FRM-80 before' }, { laneKind: 'quick' });
+      expect(red(w)[ 0 ]).toMatch(/--lane cli-9 --quick --apply$/);
     });
   });
 
