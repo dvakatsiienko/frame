@@ -197,7 +197,7 @@ export function createHeardAsks(deps) {
             );
             const isTabbed = tabbed === 'quill';
             if (tabbed === 'chat-ask')
-                cx.timer.after(0, () => deps.blocked.focus(cx));
+                cx.timer.after(0, (later) => deps.blocked.focus(later));
             if (tabbed === MINI_STOP)
                 cx.timer.after(0, () =>
                     deps.quillMini.focus(deps.tab.cameBack()),

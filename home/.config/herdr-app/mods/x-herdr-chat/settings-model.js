@@ -1,7 +1,7 @@
 // every settings row as data: key, title, a control, a default, and a why only where the title leaves a question, short
 // enough for one line (dima, 10 Dec 10:37: «most of them tooooo wordy»). a herdr mod cannot import a sibling
-// mod's file, so this chat holds every page its window shows; settings-store.js keeps their values, settings-window.js
-// draws them. a row joins only once its mod acts on it
+// mod's file, so this chat holds every page its window shows; settings-store.js keeps their values,
+// settings-window-view.js draws a row and settings-window-control.js its control. a row joins only once its mod acts on it
 
 import { emoji } from './emoji-names.js';
 import {

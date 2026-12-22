@@ -824,3 +824,28 @@ test('⌘F with the viewer open opens no find under it', () => {
     }
     expect(open).toHaveBeenCalledTimes(1);
 });
+
+test('Tab onto the card of a thread that asks draws its edge from the timer, once the draw’s own context is gone', () => {
+    const focus = vi.fn();
+    const later = { notify: vi.fn() };
+    at.agents.push({
+        address: 't1',
+        app: 'claude-code',
+        status: 'blocked',
+        tab: 'tab',
+    });
+    const view = chat({
+        blocked: quiet({ focus, holdsKeys: () => false, isAsking: () => true }),
+        tab: quiet({ draw: () => 'chat-ask' }),
+    });
+    view.render({
+        ...cx,
+        timer: {
+            after: (ms: number, run: (c: unknown) => void) =>
+                at.timers.push(Object.assign(() => run(later), { ms })),
+        },
+    });
+    at.agents.splice(0);
+    for (const run of at.timers.splice(0)) if (run.ms === 0) run();
+    expect(focus.mock.calls).toEqual([[later]]);
+});
