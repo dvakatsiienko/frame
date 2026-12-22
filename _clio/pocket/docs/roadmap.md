@@ -15,6 +15,6 @@
 
 1. 🐉 the mac runs tests cheaper 5/10
 2. 🐉 review loop gets verbs 3/4
-3. 🧞‍♂️ toolchain picks judged 2/6
+3. 🧞 toolchain picks judged 2/6
 4. 🌞 vellum in your hands 0/2
 5. 🪸 frame lives in bytes 0/10
