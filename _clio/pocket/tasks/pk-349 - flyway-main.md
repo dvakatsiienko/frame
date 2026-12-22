@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T08:44:37Z'
+updated_date: '2026-12-22T09:06:31Z'
 field_updated_at:
-  content: '2026-12-22T08:44:37.705Z'
+  content: '2026-12-22T09:06:31.329Z'
 labels:
   - s
   - clio-main
@@ -119,4 +119,6 @@ PK-349:W3233 (2026-12-22 10:35, dima): Inspect your boot and its related parts: 
 PK-349:W3234 (2026-12-22 10:35, dima): Remind me what the reply checker's rules enforce, and how to turn them from noisy into easy to read, still useful and working. ❓
 PK-349:W3235 (2026-12-22 10:35, dima): Is the claude-api prompt audit worth a rerun, and does it work with Opus and Sonnet 5.6 in mind? ❓
 PK-349:W3236 (2026-12-22 10:35, dima): In the mess hunt over memories you said the fleet's memories and your own contradict each other: where? Let's see how to groom your own memories. ❓
+
+the drawing test, corrected (crow, 22 Dec 11:05; replaces the 10:05 sequence): offer him one leftover cv section nobody has drawn yet, so no picture is known to him. Fable 5.2 high, Opus 5.5 medium, Opus 5.6 medium and Opus 5.6 medium plus «Make visuals look better.» each draw it from the same request in a fresh chat; he picks with no names; the key holds model, effort and cost; the winner is that leftover done. say it costs one more Fable run. if he wants the finished section instead, say only the Opus pictures are blind. first read which leftovers exist in ~/projects/studio/jobs/cv/resume.md
 <!-- SECTION:NOTES:END -->
