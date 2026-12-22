@@ -35,7 +35,7 @@
       "description": "the gate scripts' own tests: the commit and push queue, the vm runner, the cpu budget, the index copy, the push twin",
       "inputs": [
         "script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.test.ts",
-        "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,vitest-running}.ts",
+        "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,vitest-running,vitest-skip-slow}.ts",
         "script/lib/{memory-only,lefthook-rc}.sh",
         "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,runner-twin,suites-in-clean-clone,git-slim}.sh",
         "script/test-cpu-budget.tsv",

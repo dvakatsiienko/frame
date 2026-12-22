@@ -31,6 +31,7 @@ function fixture() {
   for (const file of [
     'test-piece.ts',
     'lib/commit-ledger.ts',
+    'lib/commit-paths.ts',
     'lib/piece-suites.ts',
     'lib/memory-only.sh',
   ])
@@ -94,7 +95,7 @@ function fixture() {
       ? readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n')
       : [];
 
-  return { commit, dir, piece, ran };
+  return { commit, dir, git, piece, ran };
 }
 
 test("a piece runs only the suites its own commits reach, once, on its newest commit, a peer's left out", () => {
@@ -123,6 +124,21 @@ test('a red piece proves nothing, so the next run takes the same commits', () =>
   rmSync(join(dir, 'red'));
   piece('A');
   expect(ran()).toHaveLength(2);
+});
+
+test("commits on another branch, or under a cleared thread's old id, are never told as proven", () => {
+  const { commit, git, piece, ran } = fixture();
+  git('switch', '-q', '-c', 'side');
+  const side = commit('a/one.ts', 'A');
+  git('switch', '-q', '-');
+  const away = piece('A');
+  expect(away.status).toBe(2);
+  expect(away.stdout).toContain(side.slice(0, 8));
+  commit('b/one.ts', 'B');
+  const cleared = piece('C');
+  expect(cleared.status).toBe(2);
+  expect(cleared.stderr).toContain('--session B (1 commits)');
+  expect(ran()).toEqual([]);
 });
 
 test('a commit with no session on record is named by the piece it sits in', () => {

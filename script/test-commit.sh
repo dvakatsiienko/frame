@@ -1,10 +1,10 @@
 #!/bin/bash
 # test-commit <whole-suite command…> — the commit gate's test step, run inside script/index-run.sh's copy.
-# a commit whose every staged path sits under _clio/pocket/ runs no suite, on any branch: the whole suite stays at push.
+# a commit whose every staged path sits under _clio/pocket/ runs no suite, on any branch: the whole suite stays at the piece's end (bun run test:piece).
 # a commit of only memory runs only the tests that read memory, on any branch (script/lib/memory-only.sh); ci keeps the whole suite.
 # every branch runs only the tests importing its staged code, whatever sits beside it. a commit with no code the import graph can
 # judge (only paths off the no-test list, config, deletes, renames; code no test imports; a failed read; a detached HEAD) runs
-# none and says so: the whole suite stays at push (the twin) and on ci. the one whole run left is a branch kind taken off related_kinds.
+# none and says so: the whole suite stays at the piece's end and on ci. the one whole run left is a branch kind taken off related_kinds.
 # one row a run in test-commit.log, tab-separated: start, 1-min load, branch, mode, staged paths, commit it sits on, seconds, exit,
 # source, then from 2026-11-10 the staged paths by kind (code=N,config=N,asset=N,other=N) and the mode the rules before that day ran.
 set -u
@@ -71,7 +71,7 @@ if [ -n "$changes" ]; then
         case $second in '' | _clio/pocket/*) ;; *) pocket_only= ;; esac
         is_memory_path "$first" || memory_only=
         [ -z "$second" ] || is_memory_path "$second" || memory_only=
-        # the pocket is memory to the push twin, yet no test reads it as text
+        # the pocket is memory to the piece's run, yet no test reads it as text
         for end in "$first" "$second"; do
             case $end in '' | _clio/pocket/*) ;; *) ! is_memory_path "$end" || any_memory=1 ;; esac
         done
@@ -142,11 +142,12 @@ fi
 # the commit is owed: the piece's end runs those suites whole. a test already red reds the commit, cap or not
 cap=${TEST_COMMIT_CAP:-10}
 running=$(mktemp "${TMPDIR:-/tmp}/test-commit-running.XXXX")
-# a file cut after most of the cap in its own run goes on this list, `<file> <time>`; cut twice in a week, it needs longer than the cap
-# whatever the load was, and is left out without starting until the week is over, so no commit burns its 10 s on it again
+# a file cut after most of the cap in its own run, on a mac that is not busy, goes on this list, `<file> <time>`; cut twice in a week it is
+# left out without starting until the week is over, so no commit burns its 10 s on it again. a commit that edits the file still starts it
 slow_list=$state/slow-test-files.tsv
 slow=$(mktemp "${TMPDIR:-/tmp}/test-commit-slow.XXXX")
-[ ! -r "$slow_list" ] || awk -F'\t' -v since="$(($(date +%s) - 604800))" '$2 > since && ++cuts[$1] == 2 { print $1 }' "$slow_list" >"$slow"
+[ ! -r "$slow_list" ] || awk -F'\t' -v since="$(($(date +%s) - 604800))" '$2 > since && ++cuts[$1] == 2 { print $1 }' "$slow_list" |
+    grep -vxF -f <(printf '%s\n' "${code_paths[@]:-}" | grep .) >"$slow"
 reporters=(--reporter=default "--reporter=$(cd "$(dirname "$0")" && pwd)/lib/vitest-running.ts")
 capped() {
     local left=$((cap - SECONDS))
@@ -158,7 +159,8 @@ owe() {
     mark=$(owed_mark)
     [ -z "$mark" ] || printf '%s\n' "$1" >"$mark"
     now=$(date +%s)
-    awk -F'\t' -v now="$now" -v most="$((cap * 7 / 10))" '$1 == "start" && $3 { at[$2] = $3 } $1 == "end" { delete at[$2] }
+    # the load at the start: at 20, one run put 8 files here and 4 of them fit the cap at load 6
+    [ "${load%%.*}" -ge 12 ] || awk -F'\t' -v now="$now" -v most="$((cap * 7 / 10))" '$1 == "start" && $3 { at[$2] = $3 } $1 == "end" { delete at[$2] }
         END { for (file in at) if (now - at[file] >= most) print file "\t" now }' "$running" >>"$slow_list"
     echo "test-commit: $1; the commit is owed to the piece's end (bun run test:piece)"
 }
@@ -169,14 +171,14 @@ if [ "$mode" = related ]; then
     out=$(mktemp "${TMPDIR:-/tmp}/test-commit.XXXX")
     capped bun --bun x --no-install vitest related --run --passWithNoTests "${reporters[@]}" "${code_paths[@]}" 2>&1 | tee "$out"
     code=${PIPESTATUS[0]}
-    # code no test imports may still be one a test spawns by path: the push twin and ci read it
+    # code no test imports may still be one a test spawns by path: the piece's end and ci read it
     if grep -q 'No affected test files found' "$out"; then
         mode=none was=whole
         code=0
     fi
     rm -f "$out"
 fi
-[ "$mode" != none ] || [ "$was" != whole ] || echo 'test-commit: no related tests, the push and ci run the suite'
+[ "$mode" != none ] || [ "$was" != whole ] || echo "test-commit: no related tests, the piece's end and ci run the suite"
 case $mode in
 whole)
     # the whole command is bun run test, which hands the reporters on to vitest run
@@ -191,6 +193,7 @@ if [ -n "$any_memory" ] && [ "$code" -eq 0 ] && { [ "$mode" = related ] || [ "$m
     capped bun --bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
 fi
 log_row
+[ "$code" -eq 0 ] || ! grep -q '^fail' "$running" || echo "test-commit: red: $(awk -F'\t' '$1 == "fail" { printf "%s%s", sep, $2; sep = ", " }' "$running")"
 if over_cap "$code" && ! grep -q '^fail' "$running"; then
     owe "the tests passed the ${cap} s cap; cut: $(awk -F'\t' '$1 == "start" && $3 { open[$2] = 1 } $1 == "end" { delete open[$2] }
         END { for (file in open) { printf "%s%s", sep, file; sep = ", " } }' "$running")"
