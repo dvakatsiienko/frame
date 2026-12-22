@@ -1,13 +1,13 @@
-// frame's vitest push tasks, one reader for the runner and its ownership test: a task is a package.json script running
-// script/turbo-vitest.ts, its test files the globs after its name; `gate:test-rest` runs every file no other task holds (FRM-740)
+// frame's test push tasks, one reader for the runner and its ownership test: a task is a package.json script running
+// script/turbo-test.ts, its test files the globs after its name; `gate:test-rest` runs every file no other task holds (FRM-740)
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const REST = 'gate:test-rest';
-const RUNNER = 'bun script/turbo-vitest.ts ';
+const RUNNER = 'bun script/turbo-test.ts ';
 
-// each vitest task but the rest, to the globs its script names
-export function vitestTasks(root: string) {
+// each test task but the rest, to the globs its script names
+export function testTasks(root: string) {
   const { scripts } = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8'),
   ) as {

@@ -65,11 +65,13 @@ function runGate(
       encoding: 'utf8',
       env:      {
         ...gitEnv(),
-        INDEX_RUN_BRANCH: branch,
-        PATH:             `${ bin }:${ process.env.PATH }`,
-        STUB_EXIT:        stubExit,
-        X_STATE:          join(dir, 'state'),
-        X_TEST:           '',
+        INDEX_RUN_BRANCH:     branch,
+        // a commit's own gate run, which picks this test, would be marked whole by the fixture's
+        INDEX_RUN_WHOLE_MARK: '',
+        PATH:                 `${ bin }:${ process.env.PATH }`,
+        STUB_EXIT:            stubExit,
+        X_STATE:              join(dir, 'state'),
+        X_TEST:               '',
         ...extra,
       },
       timeout: 10_000,

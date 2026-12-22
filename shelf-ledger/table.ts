@@ -442,7 +442,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/turbo-go.sh',
     'script/turbo-proof.ts',
     'script/turbo-report.ts',
-    'script/turbo-vitest.ts',
+    'script/turbo-test.ts',
     'script/turbo.sh',
   ),
   ...frame(
@@ -553,7 +553,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/test-vm-go-leg.test.ts',
     'script/lib/test-vm-go.test.ts',
     'script/lib/turbo-report.test.ts',
-    'script/lib/turbo-vitest.test.ts',
+    'script/lib/turbo-test.test.ts',
     'script/lib/vibe-contract.test.ts',
     'script/lib/wind-threshold.test.ts',
   ),
