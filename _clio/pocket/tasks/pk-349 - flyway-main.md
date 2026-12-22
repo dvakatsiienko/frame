@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T13:04:16Z'
+updated_date: '2026-12-22T13:29:10Z'
 field_updated_at:
-  content: '2026-12-22T13:04:16.828Z'
+  content: '2026-12-22T13:29:10.092Z'
 labels:
   - s
   - clio-main
@@ -179,4 +179,10 @@ PK-349:W3264 (2026-12-22 13:33, dima): this is not wanted. I want only useful, m
 PK-349:W3265 (2026-12-22 15:02, dima): I think I won't do design today: it's too late, and I'm already tired for design.
 PK-349:W3266 (2026-12-22 15:02, dima): tell me what's on your side about tests and vellum: is vellum prepped? Are the tests planned out? How much is left for the speak lane? Remind me what the speak lane does after its speak part and the bytes part: leftovers, the Apollo and GraphQL upgrade as well, right? Then speak moves to vellum afterwards. ❓
 PK-349:W3267 (2026-12-22 15:02, dima): this plan stays then, and I think I will leave you overnight today. Instead of design, let's take care of all of your current chores, and when you are fully free, chore-free, let's discuss your autopilot.
+
+PK-349:W3268 (2026-12-22 15:22, dima): is the speak lane already on vellum, and if it moved, why didn't the lane names update? I thought it was still on speak, found a wisp and sent it to speak, then figured out it is on vellum already. ❓
+PK-349:W3269 (2026-12-22 15:22, dima): what is up with your state currently: are you fully tail-free, or are you solving something? I want to solve your autopilot mode with you. ❓
+PK-349:W3270 (2026-12-22 15:25, dima): the glide too please. This is a repeating wisp: the lanes are not renamed in time, all the time, and the same happens to the glide.
+PK-349:W3271 (2026-12-22 15:25, dima): can you invent some automated habit that asks a coordinator, 🪼 tilde or yourself when tilde is not present, to rename both lane participants, the codie and the verifier, and the lane's glide, as one operation or script, each time a lane finishes one ticket and goes to another? ❓
+PK-349:W3272 (2026-12-22 15:25, dima): I asked codie to relay the slider wisp to you because I didn't want it to context-switch him. If he is on vellum, then do not context-switch him: fold the wisp to be solved when the lane has a spare minute, after vellum for example. No context switching.
 <!-- SECTION:NOTES:END -->
