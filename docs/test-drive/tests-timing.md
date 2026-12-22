@@ -30,4 +30,6 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 
 ## rounds
 
+- 2026-12-22 · day 0, the lane that built it · its last three pieces ran their suites in 174, 111 and 78 s, once each; the push after each took about 10 s and ran none; from push to green GitHub took 233 s before the split, then 194 and 265 s, the last one queued behind the run before it
+
 ## verdict
