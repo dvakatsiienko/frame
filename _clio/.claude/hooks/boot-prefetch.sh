@@ -190,7 +190,8 @@ if [ -z "${COMPACT:-}" ]; then
 echo "-- go vulns in x/go (bun run x-go:vuln, ~3 s) --"
 vuln=$(cd "$HOME/frame" && bun run --silent x-go:vuln 2>&1)
 vulns=$(printf '%s\n' "$vuln" | grep -c '^Vulnerability #')
-if [ "$vulns" = 0 ]; then echo "x/go: no reachable vulns"; else echo "x/go: $vulns reachable vulns — fixed in: $(printf '%s\n' "$vuln" | sed -n 's/.*Fixed in: //p' | sort -u | tr '\n' ' ')"; fi
+if [ "$vulns" = 0 ] && ! printf '%s\n' "$vuln" | grep -q '^No vulnerabilities found'; then fail "x/go vuln scan did not finish: $(printf '%s\n' "$vuln" | tail -1 | cut -c1-160)"
+elif [ "$vulns" = 0 ]; then echo "x/go: no reachable vulns"; else echo "x/go: $vulns reachable vulns — fixed in: $(printf '%s\n' "$vuln" | sed -n 's/.*Fixed in: //p' | sort -u | tr '\n' ' ')"; fi
 else
 # a compact waits on this hook: the network rows took 12 of its 18.6 s (FRM-483), and the running watches hold what they'd say
 echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, init ctx; the whole digest: boot-prefetch.sh --"
@@ -315,7 +316,9 @@ if [ "$gh_ok" -lt "$gh_total" ]; then
   fail "gh watch: $gh_ok of $gh_total links answered"
 fi
 if [ "$gh_ok" -gt 0 ]; then
-  printf '%s' "$gh_state" > "$GH_SEEN"
+  # a link that did not answer keeps its last known state, or its next answer reads as new
+  gh_missed=$(awk -F'\t' 'NR == FNR { got[$1] = 1; next } !($1 in got)' <(printf '%s' "$gh_state") "$GH_SEEN" | grep -F -f <(printf '%s\n' "$gh_urls" | grep .))
+  printf '%s%s\n' "$gh_state" "$gh_missed" > "$GH_SEEN"
   if [ "$gh_changed" -eq 0 ]; then echo "$gh_ok watched, no change"; fi
 fi
 
@@ -407,8 +410,10 @@ echo "📌 this hook proves the FILE chain in a fresh process; the running sessi
 fi
 
 echo "-- wish-loss audit (wish-cover --audit-week, reds only; each red fixed today) --"
-audit=$(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week 2>&1 | grep -E $'\tred$')
-if [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
+audit_out=$(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week 2>&1); audit_exit=$?
+audit=$(printf '%s\n' "$audit_out" | grep -E $'\tred$')
+if [ "$audit_exit" != 0 ] && [ -z "$audit" ]; then fail "wish-loss audit did not finish: $(printf '%s\n' "$audit_out" | tail -1 | cut -c1-160)"
+elif [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
 
 echo "-- test drives (bun run test-drive:check; a red runs clio:shape-test-drive § 4) --"
 if out=$(node "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then

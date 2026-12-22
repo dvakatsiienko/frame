@@ -34,6 +34,7 @@ const install = async () => {
     for (const job of jobList) {
         const line = await installJob(job);
         console.log(line);
+        if (line.startsWith('🔴')) process.exitCode = 1;
     }
 };
 
