@@ -1,4 +1,4 @@
-🎞️ **frame** is the home of dima's agent fleet and of this mac's setup: the agents' memory, skills and tools, and the dotfiles, apps and jobs they work on.
+🎞️ **frame** is the home of dima's agent fleet and of this mac's setup: the agents' memory, skills and tools, and the dotfiles, apps and jobs they work on. a **session** is one running AI agent.
 
 <p align="center">
   <a href="https://github.com/dvakatsiienko/frame/actions/workflows/ci.yml"><img src="https://raw.githubusercontent.com/dvakatsiienko/frame/badges/ci.svg" alt="ci"></a>
@@ -30,7 +30,7 @@
 
 apps live in their own repo, `bytes`. here, a folder a line:
 
-- `_clio/`, `_tilde/`, `_crow/`, `_duet/` — a leading `_` means one session's own home, and only that session works there: the coordinator, the lane coordinator, the adviser, the Claude Duet app
+- `_clio/`, `_tilde/`, `_crow/`, `_duet/` — a leading `_` means one session's own home, and only that session works there: the one that plans all the work and hands it out, the one that watches over a single piece of it, the one that reads along and advises, and the Claude Duet app
 - `home/` — the mirror of `~`, linked into place; it also holds two code bases nothing links: the fleet's plugin (`home/.claude/plugin-x`) and our herdr mods (`home/.config/herdr-app/mods`)
 - `x/` — `x`, our command line tool
 - `herdr/` — what herdr, the terminal app the fleet works in, should be: its spec, its looks, and the script that installs our mods
@@ -42,7 +42,7 @@ apps live in their own repo, `bytes`. here, a folder a line:
 - `design/` — checks a design is measured with: contrast, palette, scale
 - `brand/` — the avatars, and the art of the GitHub profile page
 - `assets/` — the pictures of the readme, drawn by scripts
-- `gifs/` — every gif we made, with what it was cut from
+- `gifs/` — our gifs, each with what it was cut from
 - `import/` — settings imported into an app by hand, and the Raycast extension `x-ray`
 - `renovate/` — the update rules our other repos read too
 - `docs/` — knowledge, decisions, research and trials
