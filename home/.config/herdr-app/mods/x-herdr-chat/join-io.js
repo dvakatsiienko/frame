@@ -4,10 +4,16 @@
 import { exec, home, readTextFile, writeTextFile } from 'herdr';
 
 import { GRADES_DIR, GRADES_FILE, withGrade } from './grades.js';
-import { editLocked } from './joins.js';
+import { breakLockArgs, editLocked } from './shelf-lock.js';
 
-/** @type {import('./joins.js').JoinIo} */
+/** @type {import('./shelf-lock.js').LockIo} */
 export const joinIo = {
+    breakLock: async (path) =>
+        (
+            await exec('/bin/sh', breakLockArgs(path, Date.now())).catch(
+                () => null,
+            )
+        )?.code === 0,
     lock: async (path) =>
         (await exec('mkdir', [path]).catch(() => null))?.code === 0,
     lockAge: async (path) => {
@@ -15,8 +21,6 @@ export const joinIo = {
         const at = Number(out?.stdout.trim());
         return out?.code === 0 && at ? Date.now() - at * 1000 : null;
     },
-    move: async (from, to) =>
-        (await exec('mv', [from, to]).catch(() => null))?.code === 0,
     now: () => Date.now(),
     read: (path) => readTextFile(path),
     sleep: async (ms) => {

@@ -18,9 +18,9 @@ function world() {
     const rows = createJoinRows({
         dir: '/j',
         io: {
+            breakLock: async () => false,
             lock: async () => !at.isLocked,
             lockAge: async () => 0,
-            move: async () => false,
             now: () => now,
             read: async (path) => (path === FILE ? at.file : null),
             sleep: async (ms) => {

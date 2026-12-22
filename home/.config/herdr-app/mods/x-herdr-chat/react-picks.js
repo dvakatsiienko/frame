@@ -16,8 +16,9 @@ import {
     toggleOwn,
 } from './his-reactions.js';
 import { joinIo, newId } from './join-io.js';
-import { JOINS_DIR, editLocked } from './joins.js';
+import { JOINS_DIR } from './joins.js';
 import { createPopupToggle } from './popup-toggle.js';
+import { editLocked } from './shelf-lock.js';
 import { sidOf } from './thread.js';
 
 const DATA = 'data/x-herdr-chat';

@@ -71,9 +71,9 @@ export function world() {
     const notes = createNotes({
         dir: '/joins',
         io: {
+            breakLock: async () => false,
             lock: async () => !now.isHeld,
             lockAge: async () => 0,
-            move: async () => false,
             now: () => clock,
             read: async (path) => files.get(path) ?? null,
             sleep: async (ms) => {

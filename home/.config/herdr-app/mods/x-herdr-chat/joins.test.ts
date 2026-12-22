@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-    JOIN_LOCK_STALE_MS,
     JOIN_TAKE_MS,
     appendJoin,
     backTexts,
@@ -12,6 +11,7 @@ import {
     retextJoin,
     takeOutJoin,
 } from './joins.js';
+import { LOCK_STALE_MS } from './shelf-lock.js';
 
 const LOCK = '/j/s1.jsonl.lock';
 // a join file and its lock dir in memory, on a fake clock
@@ -28,6 +28,11 @@ function fakeIo({
     return {
         files,
         io: {
+            breakLock: async (path: string) => {
+                if (!locks.has(path) || fresh.has(path)) return false;
+                fresh.add(path);
+                return true;
+            },
             lock: async (path: string) => {
                 if (locks.has(path)) return false;
                 locks.add(path);
@@ -36,11 +41,6 @@ function fakeIo({
             },
             lockAge: async (path: string) =>
                 locks.has(path) ? (fresh.has(path) ? 0 : lockAgeMs) : null,
-            move: async (from: string, to: string) => {
-                if (!locks.delete(from)) return false;
-                locks.add(to);
-                return true;
-            },
             now: () => clock,
             read: async (path: string) => files.get(path) ?? null,
             sleep: async (ms: number) => {
@@ -90,48 +90,16 @@ describe('a click joins: one row in the thread’s join file, under its lock (FR
     test('a lock a crash left, older than the age both sides agree on, is broken and the row written', async () => {
         const { files, io, locks } = fakeIo({
             isLockHeld: true,
-            lockAgeMs: JOIN_LOCK_STALE_MS,
+            lockAgeMs: LOCK_STALE_MS,
         });
         expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(true);
         expect(files.get('/j/s1.jsonl')).toBe('{"id":"a1","text":"x"}\n');
         expect(locks.size).toBe(0);
     });
-    // x-mod-stash's own row (FRM-555 step 130), on this side of the lock
-    test('a stale lock the stash breaks first is never broken twice: its fresh lock stands', async () => {
-        const { files, io, locks } = fakeIo({
-            isLockHeld: true,
-            lockAgeMs: JOIN_LOCK_STALE_MS,
-        });
-        let reads = 0;
-        const raced = {
-            ...io,
-            // the age is read stale, then the stash breaks the lock and takes it before this side's next step
-            lockAge: async (path: string) => {
-                const age = await io.lockAge(path);
-                if (path === LOCK && ++reads === 1) {
-                    await io.unlock(LOCK);
-                    await io.lock(LOCK);
-                }
-                return age;
-            },
-        };
-        expect(await appendJoin(raced, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
-        expect([...locks]).toEqual([LOCK]);
-        expect(files.size).toBe(0);
-    });
-    test('a breaker a crash left is cleared, then the stale lock is broken', async () => {
-        const { io, locks } = fakeIo({
-            isLockHeld: true,
-            lockAgeMs: JOIN_LOCK_STALE_MS,
-        });
-        locks.add(`${LOCK}.break`);
-        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(true);
-        expect(locks.size).toBe(0);
-    });
     test('a lock younger than that age is waited on, never broken', async () => {
         const { files, io } = fakeIo({
             isLockHeld: true,
-            lockAgeMs: JOIN_LOCK_STALE_MS - 1,
+            lockAgeMs: LOCK_STALE_MS - 1,
         });
         expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
         expect(files.size).toBe(0);
@@ -339,9 +307,9 @@ describe('round 1 of the sixth sense: a join row is never lost, never doubled', 
     test('a stale lock that will not break still gives up by the deadline', async () => {
         const { io } = fakeIo({
             isLockHeld: true,
-            lockAgeMs: JOIN_LOCK_STALE_MS,
+            lockAgeMs: LOCK_STALE_MS,
         });
-        const stuck = { ...io, unlock: async () => {} };
+        const stuck = { ...io, breakLock: async () => false };
         expect(await appendJoin(stuck, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
     });
 });

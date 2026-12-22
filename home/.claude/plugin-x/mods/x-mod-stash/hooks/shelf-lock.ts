@@ -2,36 +2,28 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { identity } from './session-identity.ts';
-
 // a lock dir this old was left by a crash, never by a live writer (each holds it for well under a second): broken and
-// taken. herdr's chat reads the same age (`JOIN_LOCK_STALE_MS` in x-herdr-chat/joins.js), and breaks one by the same steps
+// taken. herdr's chat reads the same age and breaks one by the same steps (`BREAK_LOCK` in x-herdr-chat/shelf-lock.js)
 const LOCK_STALE_MS = 30 * 1000;
+// one breaker at a time: its own lock is the kernel's, on the open folder, so it ends with its process and a breaker that
+// dies midway leaves nothing behind; the age is read again under it. $1 the lock dir, $2 now and $3 the stale age, both
+// in seconds
+export const BREAK_LOCK = `exec 9<"\${1%/*}" && /usr/bin/lockf -s -t 0 9 && at=$(/usr/bin/stat -f %m "$1") && [ $(($2 - at)) -ge "$3" ] && rmdir "$1" && mkdir "$1"`;
 export async function takeShelfLock($: EngineInterface, lock: string) {
     if ((await $.process.run(['mkdir', lock])).exitCode === 0) return true;
-    if (!(await isLockStale($, lock))) return false;
-    // one breaker at a time, the age read again under it: two waiters that both read the lock stale once both broke it,
-    // the second removing the first's fresh lock (FRM-555 step 130); a breaker lock a crash left is stale the same way
-    const breaker = `${lock}.break`;
-    if ((await $.process.run(['mkdir', breaker])).exitCode !== 0) {
-        if (!(await isLockStale($, breaker))) return false;
-        // moved aside under a name of its own: a second waiter's move then fails, never removing a fresh breaker
-        const aside = `${breaker}.${identity.proc?.pid ?? 0}.${await $.clock.now()}`;
-        if ((await $.process.run(['mv', breaker, aside])).exitCode === 0)
-            await $.process.run(['rmdir', aside]);
-        return false;
-    }
-    try {
-        if (!(await isLockStale($, lock))) return false;
-        await $.process.run(['rmdir', lock]);
-        return (await $.process.run(['mkdir', lock])).exitCode === 0;
-    } finally {
-        await $.process.run(['rmdir', breaker]);
-    }
-}
-async function isLockStale($: EngineInterface, lock: string) {
     const at = (await $.fs.stat(lock).catch(() => undefined))?.mtimeMs;
-    return at !== undefined && (await $.clock.now()) - at >= LOCK_STALE_MS;
+    const now = await $.clock.now();
+    if (at === undefined || now - at < LOCK_STALE_MS) return false;
+    const seconds = [Math.floor(now / 1000), LOCK_STALE_MS / 1000].map(String);
+    const broken = await $.process.run([
+        'sh',
+        '-c',
+        BREAK_LOCK,
+        'sh',
+        lock,
+        ...seconds,
+    ]);
+    return broken.exitCode === 0;
 }
 // a live holder waited out for 2 s, false once it still holds
 export async function waitForShelfLock($: EngineInterface, lock: string) {

@@ -4,6 +4,7 @@ import { AGENT_LINE, SENT_LINES } from '../hooks/his-messages.ts';
 import { QUEUED, SKILL_LISTINGS } from '../hooks/joins-send.ts';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { TOUCH_READ } from '../hooks/script-line.ts';
+import { BREAK_LOCK } from '../hooks/shelf-lock.ts';
 import { storeRead } from './emoji-store.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
@@ -236,6 +237,14 @@ export async function session(
                         l.includes('"type":"assistant"'),
                 );
             return out(lines[0] ?? '');
+        }
+        // a stale lock dir broken and taken, its age read again as the real one does
+        if (cmd === 'sh' && args[1] === BREAK_LOCK) {
+            const lock = String(args[3]);
+            const age = Number(args[4]) - (mtimes.get(lock) ?? 0) / 1000;
+            if (!dirs.has(lock) || age < Number(args[5])) return out('', 1);
+            mtimes.set(lock, clock.now());
+            return out('');
         }
         if (cmd === 'sh') return out(`100\n${START}\n`);
         if (cmd === 'id')

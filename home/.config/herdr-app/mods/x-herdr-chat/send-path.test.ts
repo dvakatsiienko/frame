@@ -167,9 +167,9 @@ describe('a note sent now', () => {
         const notes = createNotes({
             dir: '/h/.claude/shelf/herdr-joins',
             io: {
+                breakLock: async () => false,
                 lock: async () => true,
                 lockAge: async () => 0,
-                move: async () => false,
                 now: () => 1_000,
                 read: async (path) => files.get(path) ?? null,
                 sleep: async () => {},

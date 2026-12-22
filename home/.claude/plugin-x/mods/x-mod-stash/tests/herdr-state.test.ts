@@ -826,7 +826,7 @@ test('a lock a crash left, older than the age herdr reads too, is broken: the ro
 });
 
 // FRM-555 step 130: two waiters read one stale lock; the peer breaks it and takes it fresh before this session's next
-// step, so this session never breaks the peer's fresh lock (herdr's joins.js holds the same twin)
+// step, so this session never breaks the peer's fresh lock (herdr's shelf-lock.test.ts runs the same script in a real shell)
 test('a stale lock a peer breaks first is never broken twice: the rows wait for the peer', async ($, on) => {
     const s = await session($, on);
     const lock = `${JOINS}.lock`;
@@ -843,27 +843,11 @@ test('a stale lock a peer breaks first is never broken twice: the rows wait for 
         }
     };
     await $.session.end({ reason: 'clear', sessionId: A } as never);
-    expect([
-        s.files.get(BACK),
-        s.dirs.has(lock),
-        s.files.has(JOINS),
-        s.dirs.has(`${lock}.break`),
-    ]).toEqual([undefined, true, true, false]);
-});
-
-// a breaker a crash left is moved aside and gone, the stale lock waits for the next try
-test('a breaker a crash left is cleared, never left to block every later break', async ($, on) => {
-    const s = await session($, on);
-    const lock = `${JOINS}.lock`;
-    s.files.set(JOINS, row('j1', 'waits'));
-    for (const dir of [lock, `${lock}.break`]) {
-        s.dirs.add(dir);
-        s.mtimes.set(dir, s.clock.now() - 30_000);
-    }
-    await $.session.end({ reason: 'clear', sessionId: A } as never);
-    expect([...s.dirs].filter((d) => d.startsWith(`${lock}.break`))).toEqual(
-        [],
-    );
+    expect([s.files.get(BACK), s.dirs.has(lock), s.files.has(JOINS)]).toEqual([
+        undefined,
+        true,
+        true,
+    ]);
 });
 
 test('a hand-back the lock refused at /clear goes back at a later sweep', async ($, on) => {

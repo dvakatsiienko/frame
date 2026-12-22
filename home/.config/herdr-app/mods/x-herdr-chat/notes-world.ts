@@ -50,6 +50,7 @@ export function world() {
         createNotes({
             dir: '/joins',
             io: {
+                breakLock: async () => false,
                 // the first one's program starts late, as a busy mac's may
                 lock: async (path) => {
                     if (++asked === 1)
@@ -58,7 +59,6 @@ export function world() {
                     return locks.has(path) ? false : Boolean(locks.add(path));
                 },
                 lockAge: async () => 0,
-                move: async () => false,
                 now: () => now,
                 read: async (path) => files.get(path) ?? null,
                 sleep: async (ms) => {

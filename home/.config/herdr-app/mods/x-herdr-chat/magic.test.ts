@@ -23,10 +23,10 @@ function world() {
     const doors = {
         dir: '/joins',
         io: {
+            breakLock: async () => false,
             lock: async (path: string) =>
                 locks.has(path) ? false : Boolean(locks.add(path)),
             lockAge: async () => 0,
-            move: async () => false,
             now: () => now,
             read: async (path: string) => files.get(path) ?? null,
             sleep: async (ms: number) => {
