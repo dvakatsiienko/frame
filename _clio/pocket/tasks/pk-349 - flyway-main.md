@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T14:20:04Z'
+updated_date: '2026-12-22T15:22:59Z'
 field_updated_at:
-  content: '2026-12-22T14:20:04.906Z'
+  content: '2026-12-22T15:22:59.671Z'
 labels:
   - s
   - clio-main
@@ -194,4 +194,8 @@ PK-349:W3276 (2026-12-22 15:52, dima): tweak my Wispr: when I say «wisp», it e
 PK-349:W3277 (2026-12-22 16:19, dima): I go AFK now to cook. You move, you know everything: keep an eye on everyone, no one parked. If any issue happens, raise an orbit ask; I may look in now and then.
 PK-349:W3278 (2026-12-22 16:19, dima): I cook, eat, then play games. When I end with games I check in and tell you that I go to rest: that starts your autopilot, and I catch up with you in the morning.
 PK-349:W3279 (2026-12-22 16:19, dima): if during the night you park for some reason, or everyone solves everything, look at the context of everyone; if someone's context is too fat, ask for a second wind so they are lean. Keep-hot pings are cheap for everyone. I think it should be a part of the shift skill too, for such edge cases.
+
+PK-349:W3280 (2026-12-22 17:22, dima, o11 steer): good. So the formatter is fast now too? What was the issue with the slow formatting? Is autoformat hooked to every Claude Code edit, right after it? Is the hook a good, efficient one? ❓
+PK-349:W3281 (2026-12-22 17:22, dima): I'm here to check in for 5 minutes, viewing the orbit and replying, then I eat and go play. If anything is pending for me, better tell me now.
+PK-349:W3282 (2026-12-22 17:22, dima): will you have enough good stuff for two lanes until tomorrow morning, about 10 or 11 am? ❓
 <!-- SECTION:NOTES:END -->
