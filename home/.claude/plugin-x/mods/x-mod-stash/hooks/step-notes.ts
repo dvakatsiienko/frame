@@ -248,7 +248,7 @@ export async function onToolCall(
             .catch(() => undefined);
         const fillLine = await takeFill($, fill).catch(() => undefined);
         if (fillLine) notes.push(fillLine.line);
-        const wind = await takeWind($, await isLaneOwner($)).catch(
+        const wind = await takeWind($, await isLaneOwner($), true).catch(
             () => undefined,
         );
         if (wind) notes.push(wind.line);

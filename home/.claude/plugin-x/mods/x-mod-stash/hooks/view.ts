@@ -41,11 +41,16 @@ import {
     isLaneOwner,
     refreshSelfId,
 } from './session-identity.ts';
-import { readSwitch, refreshShown, settings } from './settings-store.ts';
+import {
+    partsShown,
+    readSwitch,
+    refreshShown,
+    settings,
+} from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { kindEmojiOf, orbitTexts } from './turn-notes.ts';
 import { errorText, resetObject } from './util.ts';
-import { windOf } from './wind.ts';
+import { windShown } from './wind.ts';
 
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
 // what the band and the board draw: renders read it, and a write redraws them, no invalidate
@@ -60,6 +65,7 @@ const loaded = () => ({
     held: {} as Partial<StashView>,
     isAutoWindOn: true,
     isWatched: false,
+    isWindOn: undefined as boolean | undefined,
     selfWind: undefined as StashWind['state'] | undefined,
     wait: undefined as string | undefined,
     watcherDown: undefined as number | undefined,
@@ -83,12 +89,16 @@ export async function load($: EngineInterface) {
     );
     const wasWind = shown.selfWind;
     shown.selfWind = identity.selfId
-        ? (await windOf($, identity.selfId))?.state
+        ? (await windShown($, identity.selfId))?.state
         : undefined;
-    // a wind he took back, from any band or board: what it held goes in now, with no turn end ahead to carry it
+    const wasOn = shown.isWindOn;
+    shown.isWindOn = (await partsShown($))('stash.second-wind');
+    // a wind he took back, from any band or board, or 🐦‍🔥 switched off over one still ahead: what it held goes in now, with
+    // no turn end ahead to carry it
     if (
-        (wasWind === 'asked' || wasWind === 'writing') &&
-        !isWindAhead(shown.selfWind)
+        ((wasWind === 'asked' || wasWind === 'writing') &&
+            !isWindAhead(shown.selfWind)) ||
+        (wasOn && !shown.isWindOn && isWindAhead(shown.selfWind))
     )
         armRelease($, viewDoors($), 0);
     shown.isAutoWindOn = await isAutoWind($).catch(() => shown.isAutoWindOn);

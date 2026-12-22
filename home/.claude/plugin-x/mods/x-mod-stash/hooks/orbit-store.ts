@@ -341,33 +341,34 @@ export async function absorbMarks(
                     if (!isOlder && m.mark !== 'accepted') retracted.push(a);
                     return a;
                 }
-                // the running turn heard this very answer; another one pressed since is his newer word, read on an ask
-                // that is open again (FRM-768)
+                const hasNewSteer =
+                    !isTyped(a.id) &&
+                    m.steeredAt !== undefined &&
+                    m.steeredAt >= (a.steeredAt ?? 0);
+                // the running turn heard this very answer; another one pressed since, or the same with a steer it has not
+                // heard, is his newer word, read on an ask that is open again (FRM-768)
                 if (
                     a.isLocked &&
-                    (isOlder || (m.mark === a.mark && !m.isRetaken))
+                    (isOlder ||
+                        (m.mark === a.mark &&
+                            !m.isRetaken &&
+                            !(hasNewSteer && m.steer && m.steer !== a.steer)))
                 )
                     return a;
                 const was = a.isLocked ? spentMark(a) : a;
                 // his newest press and his newest steer are two answers, each with its own time: a late read leaves what
                 // reading each in its order would
-                const said =
-                    !isTyped(a.id) &&
-                    m.steeredAt !== undefined &&
-                    m.steeredAt >= (was.steeredAt ?? 0)
-                        ? { ...was, steer: m.steer, steeredAt: m.steeredAt }
-                        : was;
+                const said = hasNewSteer
+                    ? { ...was, steer: m.steer, steeredAt: m.steeredAt }
+                    : was;
                 if (isOlder) return said;
                 // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: the deck's tick is a
                 // toggle, and the record would still stand for its 2 h
                 if (m.mark !== 'accepted') retracted.push(a);
                 // his 🛎 from herdr gets the tick record a seat-board 🛎 gets: x-herdr-orbit prunes the press once read
                 // and the turn that takes the ask clears its mark, so the record is what x-mod-guard honours for 2 h
-                // (clio's o49 at 19:30, wing 1's o13 at 19:08)
-                if (
-                    m.mark === 'accepted' &&
-                    (a.mark !== 'accepted' || m.isRetaken)
-                )
+                // (clio's o49 at 19:30, wing 1's o13 at 19:08); a tick pressed again takes the older record's place, one tick
+                if (m.mark === 'accepted')
                     accepted.push({ ...a, herdrAt: m.at });
                 return {
                     ...said,

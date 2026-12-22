@@ -1,7 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { tickForget, tickRead } from './tick-reads.ts';
-import { KEPT_MS, basename, resetObject } from './util.ts';
+import { KEPT_MS, basename, errorText, resetObject } from './util.ts';
 
 // who this session is: its id across a /clear, its project and label, its claude process, and its thread record as x
 // wrote it; one owner, read through `identity`, changed only by the events below
@@ -177,16 +177,42 @@ export const coordinatorOf = (
         (label) => label && isLive(label),
     ) ?? MAIN_OWNER;
 // the live thread a session's own lines go to; none from main herself
-export async function leadOf($: EngineInterface, sid: string) {
+export async function leadOf(
+    $: EngineInterface,
+    sid: string,
+    deaf: readonly string[] = [],
+) {
     const threads = await threadRecords($);
     const live = threads.filter(
-        (t) => t.pid !== undefined && t.sessionId !== sid,
+        (t) =>
+            t.pid !== undefined &&
+            t.sessionId !== sid &&
+            !deaf.includes(t.sessionId ?? ''),
     );
     const label = coordinatorOf(
         threads.find((t) => t.sessionId === sid),
         (owner) => live.some((t) => ownerOf(t) === owner),
     );
     return live.find((t) => ownerOf(t) === label);
+}
+// one line to that thread; one that is gone keeps its pid in the record for a while and takes nothing, so the next one up
+// hears it. answers why no one did, else undefined
+export async function tellLead($: EngineInterface, sid: string, text: string) {
+    const deaf: string[] = [];
+    let why = 'no live coordinator';
+    for (;;) {
+        const to = (await leadOf($, sid, deaf))?.sessionId;
+        if (!to) return why;
+        const sent = await $.session
+            .send({ text, to: { sessionId: to } })
+            .catch((err: unknown) => ({
+                isDelivered: false as const,
+                reason: errorText(err),
+            }));
+        if (sent.isDelivered) return undefined;
+        why = sent.reason ?? 'not delivered';
+        deaf.push(to);
+    }
 }
 
 // a power read (a lane's owner, the glide door, a coordinator's message) reads the record x wrote, never a name; x alone

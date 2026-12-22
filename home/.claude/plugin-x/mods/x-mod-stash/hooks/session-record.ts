@@ -37,7 +37,7 @@ import {
 import { isTurnBusy, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
 import { errorText, writeWhole } from './util.ts';
-import { windOf } from './wind.ts';
+import { windShown } from './wind.ts';
 
 // the session's record on the shelf for herdr: `herdr-state/<sid>.json` and `fleet.json`, their one writer, and the
 // prune of a dead session's file
@@ -157,7 +157,7 @@ async function writeState($: EngineInterface) {
         taken: typeof taken === 'number' ? taken : 0,
         v: 1,
         wait: reply?.wait ?? null,
-        wind: (await windOf($, sid))?.state ?? null,
+        wind: (await windShown($, sid))?.state ?? null,
     };
     const text = JSON.stringify(state);
     if (text === stateWritten) return;

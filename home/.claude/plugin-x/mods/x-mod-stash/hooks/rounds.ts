@@ -20,9 +20,9 @@ import { isToCoordinator } from './roster.ts';
 import {
     homeDir,
     identity,
-    leadOf,
     selfRecord,
     sessionName,
+    tellLead,
 } from './session-identity.ts';
 import { whileLocked } from './shelf-lock.ts';
 import { errorText, text, writeWhole } from './util.ts';
@@ -354,7 +354,8 @@ export async function laneRoundLine(
     if (open <= cap) return roundLine(open, unknown, undefined, false, scope);
     // rides only while no round of the chunk named a P0 or P1: one that did always pushes (FRM-727)
     const isUncounted = severe === undefined && counted.severe === 0;
-    const told = await capTold(
+    // past the cap, each new round: one line to the codie's coordinator
+    const told = await tellLead(
         $,
         self.sessionId,
         capLine(
@@ -367,19 +368,4 @@ export async function laneRoundLine(
         ),
     );
     return roundLine(open, unknown, told, isUncounted, scope);
-}
-// past the cap, each new round: one line to the codie's coordinator; the reason it did not go, else undefined
-async function capTold($: EngineInterface, sid: string, text: string) {
-    const lead = await leadOf($, sid);
-    if (!lead?.sessionId) return 'no live coordinator';
-    const sent = await $.session
-        .send({
-            text,
-            to: { sessionId: lead.sessionId },
-        })
-        .catch((err) => ({
-            isDelivered: false as const,
-            reason: errorText(err),
-        }));
-    return sent.isDelivered ? undefined : (sent.reason ?? 'not delivered');
 }

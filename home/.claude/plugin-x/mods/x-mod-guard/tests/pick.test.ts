@@ -243,11 +243,15 @@ test('a herdr press and the record x-mod-stash made of it run the command once',
     ]);
 });
 
-test('a herdr press after the record x-mod-stash made of an older one runs the command again', async ($, on) => {
+// pressed before the first run it is that same one tick (ticks.test.ts, «a recorded tick he pressed again»)
+test('a herdr press after a recorded tick ran its command runs it again', async ($, on) => {
+    const presses: string[] = [];
     const { ran } = world(on, {
+        presses,
         ticks: [{ ...tickOn(CLEANUP, 'o2'), at: NOW - 5 }],
     });
     await bash($, CLEANUP);
+    presses.push(press(ask()));
     expect([(await bash($, CLEANUP)).deny, ran]).toEqual([
         undefined,
         [CLEANUP, CLEANUP],

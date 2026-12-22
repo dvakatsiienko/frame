@@ -135,14 +135,7 @@ async function takeTick(
         .catch(() => ({ value: [] }));
     const presses = await herdrPresses($);
     const seatTicks = recorded.filter((t) => !isTakenBack(t, presses));
-    // x-mod-stash records a herdr press it absorbed as a tick of its own: one press, so the record stands for both
-    const herdr = herdrTicks(presses).filter(
-        (t) =>
-            !seatTicks.some(
-                (s) => `herdr:${s.id}` === t.id && s.at >= t.at && covers(s),
-            ),
-    );
-    const ticks: Recorded[] = [...seatTicks, ...herdr];
+    const ticks: Recorded[] = [...seatTicks, ...herdrTicks(presses)];
     const spent = await readSpent($);
     const now = await $.clock.now();
     // one press, however it is read: a record made from a herdr press is spent as that press, and the press as the record
@@ -164,15 +157,21 @@ async function takeTick(
                 !keys(t).some((k) => spent.includes(k)),
         );
     if (!tick) return undefined;
+    // x-mod-stash records a herdr press it absorbed as a tick of its own, and he may tick a ticked ask again: whatever
+    // stands for one ask now is one word of his, spent together
+    const used = ticks
+        .filter((t) => askOf(t) === askOf(tick) && covers(t))
+        .flatMap(keys);
     // a spend lives as long as its tick, never a count: the 51st spend once revived the 1st's word
     await writeSpent($, [
         ...spent.filter((k) => now - spentAt(k) <= TICK_MS),
-        ...keys(tick),
+        ...used,
     ]);
-    spends.push(...keys(tick));
+    spends.push(...used);
     return tick;
 }
 
+const askOf = (t: Tick) => t.id.replace(/^herdr:/, '');
 const spentAt = (key: string) =>
     Number(key.split('@')[1]?.split(':')[0]) || Number.POSITIVE_INFINITY;
 // a call that failed or was refused never spends his word: the retry passes on it

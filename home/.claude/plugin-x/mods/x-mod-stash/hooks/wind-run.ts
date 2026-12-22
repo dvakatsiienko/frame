@@ -25,9 +25,9 @@ import {
     currentId,
     homeDir,
     identity,
-    leadOf,
     selfRecord,
     sessionName,
+    tellLead,
 } from './session-identity.ts';
 import { partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
@@ -300,12 +300,17 @@ export async function fillGivenBack($: EngineInterface, was: FillMark) {
 // an ask still standing: dima's take-back deletes the key, a running or stopped wind needs no nudge
 const isWindOpen = (w: StashWind | undefined) =>
     w?.state === 'asked' || w?.state === 'writing';
-// at a turn's start: the ask joins once and becomes writing; a cancel joins once and leaves. `was` is what a dropped
-// prompt puts back (`windGivenBack`)
-export async function takeWind($: EngineInterface, isOwner: boolean) {
+// at a turn's start or a tool step inside one: the ask joins once and becomes writing; a cancel joins once and leaves,
+// at that turn's end when a step told it. `was` is what a dropped prompt puts back (`windGivenBack`)
+export async function takeWind(
+    $: EngineInterface,
+    isOwner: boolean,
+    isMidTurn = false,
+) {
     const sid = await currentId($);
     const was = sid ? await windOf($, sid) : undefined;
     if (!sid || !was) return undefined;
+    await applyWind($, sid, { isMidTurn, type: 'turnTook' });
     const line = await windLine($, sid, was, isOwner);
     return line === undefined ? undefined : { line, was };
 }
@@ -321,7 +326,7 @@ async function windLine(
     was: StashWind,
     isOwner: boolean,
 ) {
-    await applyWind($, sid, { type: 'turnTook' });
+    if (was.isTold) return undefined;
     if (was.state === 'asked') {
         const fill = await $.store.get(CONTEXT + sid).catch(() => undefined);
         const n = {
@@ -436,7 +441,7 @@ export async function windAfterTurn($: EngineInterface, view: ViewDoors) {
     const was = sid ? await windOf($, sid) : undefined;
     // a compact that never reported back leaves no row behind
     if (!sid || !was?.slug || windPhase(was) !== 'named') {
-        if (sid && windPhase(was) === 'compacting')
+        if (sid && (was?.isTold || windPhase(was) === 'compacting'))
             await applyWind($, sid, { type: 'turnEnded' });
         return;
     }
@@ -469,6 +474,8 @@ function armWind(
         if (turn.isBusy) return armWind($, sid, slug, view);
         const now = await windOf($, sid);
         if (windPhase(now) !== 'named' || now?.slug !== slug) return;
+        // 🐦‍🔥 switched off while the timer waited: no compact
+        if (!(await partsShown($))('stash.second-wind')) return;
         if (now.blocked)
             return void (await applyWind($, sid, {
                 blocked: now.blocked,
@@ -614,11 +621,6 @@ async function windGoneFor($: EngineInterface, sid: string, slug: string) {
 async function toldLead($: EngineInterface, sid: string, line: string) {
     $.ui.toast(line);
     await tellLead($, sid, line);
-}
-async function tellLead($: EngineInterface, sid: string, line: string) {
-    const lead = await leadOf($, sid);
-    if (lead?.sessionId)
-        await $.session.send({ text: line, to: { sessionId: lead.sessionId } });
 }
 // the pids no longer alive; a read that failed says nothing, so none is called dead
 async function deadPids($: EngineInterface, pids: number[]) {

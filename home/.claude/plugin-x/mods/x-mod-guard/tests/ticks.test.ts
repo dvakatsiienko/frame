@@ -322,3 +322,44 @@ test('a press that ran its command, then recorded and pruned: the record runs no
     await bash($, DROP);
     expect(w.ran.filter((c) => c.includes(DROP))).toHaveLength(1);
 });
+
+for (const [how, markedAt] of [
+    ['already absorbed', NOW - 3],
+    ['not absorbed yet', undefined],
+] as const)
+    test(`a recorded tick he pressed again, ${how}: the command runs once`, async ($, on) => {
+        const { text } = tickOn(DROP);
+        const w = world(on, [
+            { ...tickOn(DROP), at: NOW - 7, pressedAt: NOW - 9 },
+        ]);
+        const asks = [
+            {
+                id: 'o1',
+                isHerdrMark: true,
+                mark: 'accepted',
+                markedAt: markedAt ?? NOW - 9,
+                pick: 'yes',
+                text,
+            },
+        ];
+        on('state.get', (_$, e, next) =>
+            e.plugin === 'x-mod-stash' && e.key === 'orbit'
+                ? { value: { value: { asks, turns: 1 }, version: 1 } }
+                : next(e as never),
+        );
+        on('fs.read', (_$, e, next) =>
+            e.path === PRESSES
+                ? {
+                      value: JSON.stringify({
+                          at: NOW - 3,
+                          id: 'o1',
+                          text,
+                          verdict: 'tick',
+                      }),
+                  }
+                : next(e as never),
+        );
+        await bash($, DROP);
+        await bash($, DROP);
+        expect(w.ran.filter((c) => c.includes(DROP))).toHaveLength(1);
+    });

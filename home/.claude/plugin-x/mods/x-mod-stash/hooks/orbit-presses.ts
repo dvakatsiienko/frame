@@ -38,9 +38,9 @@ import {
 import {
     MAIN_OWNER,
     currentId,
-    leadOf,
     ownerOf,
     sessionName,
+    tellLead,
     threadRecords,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
@@ -75,15 +75,7 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
             await armHot($, view);
             return;
         }
-    } else {
-        const lead = await leadOf($, sid);
-        if (!lead) return;
-        const sent = await $.session.send({
-            text: line,
-            to: { sessionId: lead.sessionId },
-        });
-        if (!sent.isDelivered) return;
-    }
+    } else if (await tellLead($, sid, line)) return;
     await inMarking(async () => {
         const o = await currentOrbit($);
         await saveOrbit($, {

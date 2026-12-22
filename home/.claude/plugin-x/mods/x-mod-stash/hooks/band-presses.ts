@@ -24,6 +24,8 @@ import { setAutoWind } from './wind-run.ts';
 // `band-refused:<sid>`: the times of lines this thread saw dated ahead of now
 export const BAND_REFUSED = 'band-refused:';
 const BAND_REFUSED_MS = 24 * 60 * 60 * 1000;
+// `band-pressed:<sid>`: when 🐦‍🔥 and 🔥 were last pressed for a thread; an off may leave no state to hold its time
+export const BAND_PRESSED = 'band-pressed:';
 // a switch press, from the cc band or herdr's, through one write: 💨 fleet-wide, 🐦‍🔥 and 🔥 for this thread; a
 // press with its time loses to a newer state, so the latest press wins whichever band it came from; 💨 gives back what
 // it found, for the cc band's undo
@@ -35,12 +37,36 @@ export type SwitchPress = {
     by?: PressedBy;
     hours?: number | null;
 };
+/** false for a press older than the last one on its switch; the newest keeps its time */
+export async function isNewestPress(
+    $: EngineInterface,
+    sid: string,
+    button: 'hot' | 'wind',
+    at?: number,
+) {
+    const pressed = ((await $.store.get(BAND_PRESSED + sid)) ?? {}) as {
+        hot?: number;
+        wind?: number;
+    };
+    const last = pressed[button];
+    if (at !== undefined && last !== undefined && last >= at) return false;
+    await $.store.set(BAND_PRESSED + sid, {
+        ...pressed,
+        [button]: at ?? (await $.clock.now()),
+    });
+    return true;
+}
 export async function pressBandSwitch(
     $: EngineInterface,
     sid: string,
     p: SwitchPress,
     view: ViewDoors,
 ) {
+    if (
+        (p.button === 'wind' || p.button === 'hot') &&
+        !(await isNewestPress($, sid, p.button, p.at))
+    )
+        return;
     if (p.button === 'wind') return void (await setWind($, sid, p.on));
     if (p.button === 'auto') return void (await setAutoWind($, p.on, p.at));
     if (p.button === 'hot') {
@@ -117,4 +143,5 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
 export async function forgetBandReads($: EngineInterface, sid: string) {
     await $.store.delete(BAND_READ + sid);
     await $.store.delete(BAND_REFUSED + sid);
+    await $.store.delete(BAND_PRESSED + sid);
 }

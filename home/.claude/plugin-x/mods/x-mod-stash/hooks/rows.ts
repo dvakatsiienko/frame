@@ -34,7 +34,7 @@ import { partsShown } from './settings-store.ts';
 import { MODEL, REPLY, type Reply } from './store-keys.ts';
 import { CONTEXT } from './usage.ts';
 import { STALE_MS, text } from './util.ts';
-import { windOf } from './wind.ts';
+import { windShown } from './wind.ts';
 
 const CLIO_ASKS = { key: 'clioAsks', plugin: 'x-mod-stash' } as const;
 
@@ -104,7 +104,7 @@ export async function members($: EngineInterface): Promise<Member[]> {
                           reply.turnAt ?? 0,
                           reply.pingedAt ?? 0,
                       ),
-            wind: await windOf($, r.sid),
+            wind: await windShown($, r.sid),
         });
     }
     // the coordinator leads, her adviser second, the rest by name

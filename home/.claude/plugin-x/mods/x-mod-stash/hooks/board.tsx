@@ -4,6 +4,7 @@
 
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code';
 
+import { flippedOn, isNewestPress, pressBandSwitch } from './band-presses.ts';
 import { glideCards } from './board-glide.tsx';
 import { LINE_GAP, boardKit } from './board-kit.tsx';
 import { orbitCard } from './board-orbit.tsx';
@@ -36,7 +37,6 @@ import { type Member, openBoard } from './roster.ts';
 import { cleanTree, drawn } from './tree.ts';
 import { meterNow } from './usage.ts';
 import { load, publish, viewDoors } from './view.ts';
-import { flipWind } from './wind.ts';
 import { windEmoji, windSay } from './wind-run.ts';
 
 const CLIO_ASKS = { key: 'clioAsks', plugin: 'x-mod-stash' } as const;
@@ -44,7 +44,8 @@ const CLIO_ASKS = { key: 'clioAsks', plugin: 'x-mod-stash' } as const;
 
 const ACCENT = PALETTE.accent;
 async function pressWind($: EngineInterface, sid: string) {
-    await flipWind($, sid);
+    const on = await flippedOn($, sid, 'wind');
+    await pressBandSwitch($, sid, { button: 'wind', on }, viewDoors($));
     await load($);
 }
 // each fact column's width in cells, sized to its usual reading — `🪐 12`, `FRM-306`, `ctx 54%`, `idle 12m` — so little slack shows between columns; a longer one is cut at its end
@@ -367,13 +368,18 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                         <Box flexShrink={0}>
                                             <Button
                                                 key={`hot:${m.sid}`}
-                                                onPress={() =>
-                                                    pressHot(
+                                                onPress={async () => {
+                                                    await isNewestPress(
+                                                        $,
+                                                        m.sid,
+                                                        'hot',
+                                                    );
+                                                    await pressHot(
                                                         $,
                                                         m.sid,
                                                         viewDoors($),
-                                                    )
-                                                }
+                                                    );
+                                                }}
                                                 {...(m.isHot
                                                     ? {
                                                           variant:

@@ -3,7 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { BAND_REFUSED, forgetBandReads } from './band-presses.ts';
+import { BAND_PRESSED, BAND_REFUSED, forgetBandReads } from './band-presses.ts';
 import { BOOT } from './boot.ts';
 import { DIALOG } from './dialog-wake.ts';
 import { HELD, QUIET_HELD } from './held.ts';
@@ -72,6 +72,7 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
 const GONE_DAYS = 7;
 const SESSION_FAMILIES = [
     AUTO_WIND,
+    BAND_PRESSED,
     BAND_READ,
     BAND_REFUSED,
     BOOT,

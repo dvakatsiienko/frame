@@ -161,6 +161,8 @@ export type StashWind = {
     blocked?: string;
     // stopped before its compact: the handoff had left the store, so the context is whole and the handoff is gone
     isGone?: true;
+    // cancelled, and the running turn heard it at a tool step: the row stands till that turn ends, so its late call is refused
+    isTold?: true;
 };
 
 // the band's two meters: this session's context against its compaction point, and the account's 5h window;

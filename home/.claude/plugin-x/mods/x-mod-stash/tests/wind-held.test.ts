@@ -568,3 +568,62 @@ test('a wind waits out a prompt queued behind its turn, and runs at that turn’
     await w.clock.advance(2_000);
     expect([during, w.commands.length]).toEqual([[], 2]);
 });
+
+// a cancel told at a tool step left no row, so the same turn's later call compacted
+test('a wind he cancels mid-turn stays cancelled for that whole turn, and is told once', async ($, on) => {
+    const w = world(on);
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'asked' });
+    await start($);
+    await say($, 'go');
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'cancelled' });
+    const step = () =>
+        $.tool.call({ command: 'ls', tool: 'Bash' } as never) as Promise<{
+            context?: string[];
+        }>;
+    const told = [await step(), await step()].map((r) =>
+        (r.context ?? []).some((l) => l.includes('second wind cancelled')),
+    );
+    const late = await ready($, SLUG);
+    await endTurn($);
+    await w.clock.advance(3_000);
+    const after = [w.commands.length, w.store.has(`wind:${SID}`)];
+    // the next turn is a new word: its own wind runs
+    await say($, 'wind now');
+    const own = await ready($, SLUG);
+    await endTurn($);
+    await w.clock.advance(3_000);
+    expect([
+        told,
+        late.deny?.includes('second wind cancelled'),
+        after,
+        own.deny,
+        w.commands.length,
+    ]).toEqual([[true, false], true, [0, false], undefined, 2]);
+});
+
+test('🐦‍🔥 switched off while a named wind waits out a queued prompt: nothing compacts', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await say($, 'wind now');
+    await ready($, SLUG);
+    await endTurn($);
+    await say($, 'one more thing');
+    await w.clock.advance(3_000);
+    w.store.set('shown', { 'stash.second-wind': false });
+    await endTurn($);
+    await w.clock.advance(5_000);
+    expect(w.commands).toEqual([]);
+});
+
+test('🐦‍🔥 switched off on an idle thread hands over what its wind held, with no prompt of his', async ($, on) => {
+    const w = receiveWorld(on);
+    w.store.set(`context:${SID}`, 62);
+    await start($);
+    await fromPeer($, 'next: r6');
+    await say($, 'the wind note', 'peer');
+    await endTurn($);
+    await w.clock.advance(20_000);
+    w.store.set('shown', { 'stash.second-wind': false });
+    await w.clock.advance(120_000);
+    expect(w.prompts.filter((p) => p.includes('next: r6'))).toHaveLength(1);
+});

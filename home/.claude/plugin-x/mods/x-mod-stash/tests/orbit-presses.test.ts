@@ -875,7 +875,8 @@ test('a look ask hidden 60 min with no follow is told to its coordinator once th
     let onSent = async () => {};
     on('session.send', async (_$, e) => {
         sent.push([e.to, e.text]);
-        if (sent.length === 1)
+        // neither its wing nor main is there at the first look
+        if (sent.length <= 2)
             return { isDelivered: false, reason: 'not reachable' };
         await onSent();
         return { isDelivered: true };
@@ -896,7 +897,7 @@ test('a look ask hidden 60 min with no follow is told to its coordinator once th
         await hide();
     };
     const counts: number[] = [];
-    // the first send is refused, the second goes while a newer «fixing» lands: that hide is owed its own line
+    // the first look's sends are refused, the second goes while a newer «fixing» lands: that hide is owed its own line
     for (const min of [55, 10, 10, 50, 20, 50]) {
         await w.clock.advance(min * 60_000);
         counts.push(sent.length);
@@ -907,9 +908,9 @@ test('a look ask hidden 60 min with no follow is told to its coordinator once th
         await asksShown(ui),
         await ui.find({ key: 'orbit:all' }),
     ]).toEqual([
-        [0, 1, 2, 2, 3, 3],
-        Array(3).fill([
-            'wing2',
+        [0, 2, 3, 3, 4, 4],
+        ['wing2', 'main', 'wing2', 'wing2'].map((to) => [
+            to,
             expect.stringMatching(
                 /^\[escalate\] a look ask stands hidden 60 min with no follow: o1 «look: the card» \(FRM-9\)/,
             ),
@@ -942,3 +943,56 @@ test("main clio's own look ask hidden 60 min wakes her once idle, a turn the tur
     await w.clock.advance(10 * 60_000);
     expect([hot, await row($)]).toEqual(['keep-hot', 'stranded']);
 });
+
+test('an ask he ticks twice in herdr keeps one tick record, the newer press', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    const race = pressRace(on);
+    await start($);
+    await add($, ['push `origin`', 'yes']);
+    const tick = async () => {
+        const at = w.clock.now();
+        files[HERDR_FILE] = press({ at, id: 'o1', verdict: 'tick' });
+        await w.clock.advance(10_000);
+        return at;
+    };
+    await tick();
+    const pressedAt = await tick();
+    expect(race.ticks).toEqual([
+        expect.objectContaining({ id: 'o1', pressedAt }),
+    ]);
+});
+
+// each push over a tick the running turn took: what the turn hears of it
+for (const [what, steer, isHeard] of [
+    ['with a steer', 'kiwi first', true],
+    ['with the steer it took', 'plum first', false],
+    ['with none', undefined, false],
+] as const)
+    test(`a second tick ${what} over one the turn took is heard: ${isHeard}`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        await start($);
+        await add($, ['push `origin`', 'yes']);
+        const tick = (said?: string) => {
+            files[HERDR_FILE] = press({
+                at: w.clock.now(),
+                id: 'o1',
+                ...(said ? { steer: said } : {}),
+                verdict: 'tick',
+            });
+        };
+        tick('plum first');
+        await w.clock.advance(5_000);
+        await say($, 'go');
+        await w.clock.advance(1_000);
+        tick(steer);
+        const r = (await $.tool.call({ command: 'ls', tool: 'Bash' })) as {
+            context?: string[];
+        };
+        const heard = (r.context ?? []).join('\n');
+        expect([
+            heard.includes('o1 🛎️'),
+            heard.includes(steer ?? 'plum'),
+        ]).toEqual([isHeard, isHeard]);
+    });

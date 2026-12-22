@@ -12,6 +12,12 @@ export async function windOf($: EngineInterface, sid: string) {
         | undefined;
 }
 
+// the row a band or a board draws: a cancel the session has heard draws none
+export async function windShown($: EngineInterface, sid: string) {
+    const row = await windOf($, sid);
+    return row?.isTold ? undefined : row;
+}
+
 // a board's press on a row: asks, or takes the ask back; a note already delivered is taken back at the next turn, a
 // press on a cancel not yet delivered asks again, and a session already compacting goes on (no timer cancels, o2)
 export const windAfterPress = (state?: StashWind['state']) => {
@@ -29,10 +35,6 @@ export const windAfterSet = (on: boolean, state?: StashWind['state']) => {
 // what a press on the cc band asks for, from the state it reads
 export const isWindWanted = (state?: StashWind['state']) =>
     !state || state === 'cancelled';
-// the store's value decides, never the drawn one: another board may have pressed since
-export async function flipWind($: EngineInterface, sid: string) {
-    return setWind($, sid, isWindWanted((await windOf($, sid))?.state));
-}
 export async function setWind($: EngineInterface, sid: string, on: boolean) {
     return (await applyWind($, sid, { on, type: 'pressed' }))?.state;
 }
@@ -57,7 +59,7 @@ export type WindEvent =
     | { type: 'modAsked' }
     | { type: 'autoOff' }
     | { type: 'steerHeld' }
-    | { type: 'turnTook' }
+    | { type: 'turnTook'; isMidTurn: boolean }
     | { type: 'givenBack'; was: StashWind }
     | { type: 'named'; slug: string; by?: 'mod' | 'proposal' | 'self' }
     | { type: 'workStarted'; what: string }
@@ -76,6 +78,9 @@ export function windNext(
     const phase = windPhase(row);
     switch (event.type) {
         case 'pressed': {
+            // a cancel already heard: an on asks anew, an off changes nothing
+            if (row?.isTold)
+                return event.on ? { at: now, state: 'asked' } : row;
             const state = windAfterSet(event.on, row?.state);
             if (!state) return undefined;
             return state === row?.state ? row : { at: now, state };
@@ -92,6 +97,8 @@ export function windNext(
         case 'turnTook':
             if (phase === 'asked')
                 return { at: now, ...byOf(row), state: 'writing' };
+            if (row && phase === 'cancelled' && event.isMidTurn)
+                return row.isTold ? row : { ...row, isTold: true };
             if (
                 phase === 'refused' ||
                 phase === 'cancelled' ||
@@ -107,7 +114,7 @@ export function windNext(
             return isUntouched ? event.was : row;
         }
         case 'named':
-            // he took the wind back while the session wrote its handoff: every call lands on nothing until a turn tells it
+            // he took the wind back while the session wrote its handoff: every call of the turn that hears it lands on nothing
             if (phase === 'cancelled') return row;
             return {
                 at: now,
@@ -120,6 +127,7 @@ export function windNext(
                 ? { ...row, blocked: event.what }
                 : row;
         case 'turnEnded':
+            if (row?.isTold) return undefined;
             if (phase === 'compacting' && isWindLost(row, now))
                 return undefined;
             return phase === 'named' && event.blocked && row?.slug

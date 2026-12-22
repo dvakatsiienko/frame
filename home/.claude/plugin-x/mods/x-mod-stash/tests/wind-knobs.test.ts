@@ -308,6 +308,21 @@ for (const [why, coordinator, isTildeUp, to] of [
         expect(sent.map((s) => s.to)).toEqual([to]);
     });
 
+test('a tilde that is gone while her record still names a pid: main hears the overrun line', async ($, on) => {
+    const w = world(on);
+    const to: string[] = [];
+    on('session.send', (_$, e) => {
+        to.push(String(e.to));
+        return e.to === 'peer-6'
+            ? { isDelivered: false, reason: 'gone' }
+            : { isDelivered: true };
+    });
+    coordinatedBy(w, 'tilde');
+    await start($);
+    for (const fill of [66, 70, 71]) await turnAt($, w, fill);
+    expect(to).toEqual(['peer-6', 'peer-1']);
+});
+
 test("the overrun line never lands in the ask's own turn", async ($, on) => {
     const w = world(on);
     const sent = sendsOf(on);
@@ -392,6 +407,33 @@ test('a 🍃 press from herdr older than his press on the cc band changes nothin
     await w.clock.advance(60_000);
     expect(w.store.get(AUTO)).toEqual({ at: at + 1, on: true });
 });
+
+for (const [button, key] of [
+    ['wind', `wind:${SID}`],
+    ['hot', `hot:${SID}`],
+] as const)
+    test(`a ${button} press from herdr older than his press on the cc band changes nothing`, async ($, on) => {
+        const w = world(on);
+        await start($);
+        await w.clock.advance(180_000);
+        const at = w.clock.now();
+        await w.clock.advance(1);
+        const ui = await band($);
+        // on, then off: an off leaves no time of its own behind
+        const states: unknown[] = [];
+        for (const _press of [1, 2]) {
+            await ui.press({ key: button });
+            states.push(w.store.get(key));
+        }
+        w.files['/home/.claude/shelf/band-presses/band.jsonl'] = [true, false]
+            .map((on, i) =>
+                JSON.stringify({ at: at - i, button, on, sid: SID }),
+            )
+            .join('\n');
+        await w.clock.advance(60_000);
+        expect(states[0]).not.toEqual(states[1]);
+        expect(w.store.get(key)).toEqual(states[1]);
+    });
 
 test('the overrun line follows the wind knob', async ($, on) => {
     const w = world(on);
