@@ -26,7 +26,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **x-herdr key** — a key of ours in herdr's `keys.json`, its action naming an x-herdr mod (`x-herdr-status.quill`); listed in `hotkeys.js`, shown on x-herdr-settings' keys page
 - **x-herdr-settings** — «settings» in speech: the one dialog for x-herdr's choices (pages general, dock, chat, claude code mods, keys), opened by the band's 🎛️ or ⌘⇧,; drawn by x-herdr-chat today, not a mod of its own; its values live in `~/.claude/shelf/herdr-settings/settings.json`
 - **x-herdr-chat-settings** — «chat settings» in speech: the popover the chat header's gear opens, only how the chat reads (text size, font, width, spacing); his choices there are the **chat look**
-- **settings row** — one choice in x-herdr-settings: a key, a title, a one-line why, one control (toggle, checks, stepper, a note box or a one-line word box) and a default
+- **settings row** — one choice in x-herdr-settings: a key, a title, a one-line why, one control (toggle, choice, stepper, emoji, a note box or a one-line word box) and a default
 - **x-herdr-chat** — our chat mod, the Chat view itself, built new in place of zoo's chat (FRM-638)
 - **iTrout** — dima's layout, `layouts/itrout.json` under the hood (FRM-633)
 - **reading place** — where he reads in the chat: the first message on screen and the px of it above the view, or following the newest; read from the message list's scroll handle (offset, content size, viewport size) and saved per thread (FRM-724)

@@ -12,19 +12,12 @@ import { HEADER_HEIGHT, SIZE } from './ui-type.js';
  * a column's first head keeps the height every column shares and a hairline under it (T7: ink at 12 % over the glass); a
  * head inside a column is a plain row
  * @param {{ foreground: Color }} t
- * @param {{ icon: string, name: string, iconSize?: number, height?: number, isColumnTop?: boolean,
+ * @param {{ icon: string, name: string, height?: number, isColumnTop?: boolean,
  *   trailing?: import('gpui-kit').Element[] }} head
  */
 export const panelHeader = (
     t,
-    {
-        height = HEADER_HEIGHT,
-        icon,
-        iconSize = SIZE.heading,
-        isColumnTop = false,
-        name,
-        trailing = [],
-    },
+    { height = HEADER_HEIGHT, icon, isColumnTop = false, name, trailing = [] },
 ) =>
     h_flex()
         .h(height)
@@ -40,8 +33,8 @@ export const panelHeader = (
         .child(
             div()
                 .flex_none()
-                .text_size(iconSize)
-                .when(isColumnTop, (el) => el.line_height(`${iconSize}px`))
+                .text_size(SIZE.heading)
+                .when(isColumnTop, (el) => el.line_height(`${SIZE.heading}px`))
                 .child(icon),
         )
         .child(

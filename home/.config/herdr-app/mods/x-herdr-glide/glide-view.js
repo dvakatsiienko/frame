@@ -381,11 +381,10 @@ export function createGlide(block, store = localStorage) {
                       .text_size(SIZE.secondary)
                       .text_color(t.foreground)
                       .child(`🛼 ${lanes.length}`)
-                : // T7's head: the 🛼 at its 17 px (herdr draws an emoji a fifth larger) and «glide» at 16
+                : // T7's head, its 🛼 the size of every panel's (his tick, 22 Dec 13:02)
                   panelHeader(t, {
                       height: 32,
                       icon: '🛼',
-                      iconSize: SIZE.heading / 1.2,
                       name: 'glide',
                   }).px(2);
             return (

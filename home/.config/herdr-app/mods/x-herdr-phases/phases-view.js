@@ -97,11 +97,10 @@ export function createPhasesView(deps) {
         const planKey = groups.length === 1 ? `${groups[0]?.sid}:plan` : null;
         // one thread's plan carries no name: antenna and the tabs already say which (dima, 19:26); several keep a name each
         const isOne = groups.length === 1;
-        // T7's head: a 38 px row, the 🌗 at its 17 px (herdr draws an emoji a fifth larger) and «phases» at 16
+        // T7's head: a 38 px row, its 🌗 the size of every panel's (his tick, 22 Dec 13:02)
         const head = panelHeader(t, {
             height: 38,
             icon: '🌗',
-            iconSize: SIZE.heading / 1.2,
             name: 'phases',
         });
         return (
