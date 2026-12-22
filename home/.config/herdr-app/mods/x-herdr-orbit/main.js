@@ -55,7 +55,6 @@ import {
     isOrbitKey,
     orbitPinIn,
     roundsKept,
-    settingRowsIn,
     steerKeyAct,
     tickAllTakes,
 } from './orbit.js';
@@ -67,10 +66,9 @@ import { createDeliver } from './pitcher-send.js';
 import { createPresses, hasPushLanded } from './presses.js';
 import { readReducedMotion } from './reduced-motion.js';
 import { hasLeft } from './session-state.js';
+import { SETTINGS_DIR, SETTINGS_FILE, settingRowsIn } from './settings-file.js';
 import {
     SESSIONS,
-    SETTINGS,
-    SETTINGS_DIR,
     STATES,
     TICKS,
     USAGE,
@@ -402,7 +400,7 @@ export default class Deck extends View {
                 SESSIONS,
                 STATES,
                 `${home()}/${PRESS_DIR}`,
-                SETTINGS_DIR,
+                `${home()}/${SETTINGS_DIR}`,
             ]) {
                 cx.spawn(async (cx) => {
                     for (;;) {
@@ -563,7 +561,9 @@ export default class Deck extends View {
                 () => /** @type {string | null} */ (null),
             ),
         );
-        const settings = await readTextFile(SETTINGS).catch(() => null);
+        const settings = await readTextFile(`${home()}/${SETTINGS_FILE}`).catch(
+            () => null,
+        );
         if (!isCurrent()) return;
         this.pin = orbitPinIn(settings);
         this.cards = cardLooks(settingRowsIn(settings));

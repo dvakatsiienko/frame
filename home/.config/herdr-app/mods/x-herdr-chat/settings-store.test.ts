@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { reactionSettings } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/fixtures/reaction-settings-row.ts';
+import { settingRowsIn } from '../_shared/settings-file.js';
 import type { Row } from './settings-model.js';
 import { settingRows } from './settings-model.js';
 import {
@@ -16,7 +17,6 @@ import {
     settingsOf,
     settingsText,
     settledPending,
-    storedRows,
     windRefusal,
     windRowsOf,
     withWindInForce,
@@ -455,7 +455,7 @@ describe('a card emoji row', () => {
                 [key]: 'abc',
             },
         );
-        expect(storedRows(text)[key]).toBe('🔍');
+        expect(settingRowsIn(text)?.[key]).toBe('🔍');
     });
 });
 

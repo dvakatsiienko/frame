@@ -32,6 +32,7 @@
         "reduced-motion.js",
         "send-retry.js",
         "session-state.js",
+        "settings-file.js",
         "shelf.js",
         "steer-files.js",
         "steer-kit.js",

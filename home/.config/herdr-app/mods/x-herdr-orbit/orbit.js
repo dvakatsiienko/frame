@@ -8,6 +8,7 @@ import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
 import { pressAct } from './press.js';
 import { hasLeft } from './session-state.js';
+import { settingRowsIn } from './settings-file.js';
 import { pressOf, rewrite, withPress } from './ticks-file.js';
 
 /** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
@@ -53,15 +54,6 @@ export const cardText = (text, looks = CARD_DEFAULTS) => {
 
 // his «orbit › pinned cards» row in x-herdr-settings (x-herdr-chat settings-model.js)
 export const ORBIT_PIN_ROW = 'orbit.pin';
-
-/** his settings rows from the settings file's text; null: none stored, or unreadable @param {string | null} text @returns {Record<string, unknown> | null} */
-export function settingRowsIn(text) {
-    try {
-        return JSON.parse(text ?? '')?.rows ?? null;
-    } catch {
-        return null;
-    }
-}
 
 /**
  * his pin setting from the settings file's text: anything but a stored «bottom» pins on top, as before the setting

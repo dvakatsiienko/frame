@@ -12,6 +12,7 @@
         "popup-toggle.js",
         "press-write.js",
         "session-state.js",
+        "settings-file.js",
         "shelf.js",
         "thread-facts.js",
         "ticks-file.js",

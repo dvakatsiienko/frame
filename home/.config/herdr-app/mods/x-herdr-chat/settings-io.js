@@ -3,10 +3,13 @@
 import { appHome, exec, home, readTextFile, writeTextFile } from 'herdr';
 
 import { OUR_KEYS, keysWithOurs } from './hotkeys.js';
-import { settingRows } from './settings-model.js';
 import {
     SETTINGS_DIR,
     SETTINGS_FILE,
+    saveSettingsFile,
+} from './settings-file.js';
+import { settingRows } from './settings-model.js';
+import {
     settingsOf,
     settingsText,
     windPairOf,
@@ -53,25 +56,12 @@ export function createWindSync() {
     };
 }
 
-// every value lands in the file, defaults included, so no other reader keeps defaults of its own; writeTextFile
-// refuses a file changed since its read, so a change made meanwhile is read again, never lost
+// every value lands in the file, defaults included, so no other reader keeps defaults of its own
 /** @param {Record<string, unknown>} [change] @returns {Promise<string>} the file's text after the write */
-export async function writeSettings(change) {
-    const made = await exec('mkdir', ['-p', settingsDir()]);
-    if (made.code !== 0) throw new Error(made.stderr.trim() || 'mkdir failed');
-    for (let tries = 2; ; tries--) {
-        const text = await readTextFile(settingsPath()).catch(
-            () => /** @type {string | null} */ (null),
-        );
-        const next = settingsText(settingRows, text, change);
-        try {
-            if (next !== text) await writeTextFile(settingsPath(), next, text);
-            return next;
-        } catch (err) {
-            if (tries <= 1) throw err;
-        }
-    }
-}
+export const writeSettings = (change) =>
+    saveSettingsFile({ exec, home, readTextFile, writeTextFile }, (text) =>
+        settingsText(settingRows, text, change),
+    );
 
 // the second wind notes' defaults as x-mod-stash keeps them in its second-wind store, by row name; the mod's own
 // store and code are never read

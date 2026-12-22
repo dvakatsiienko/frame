@@ -57,12 +57,11 @@ import {
     pillName,
     swallow,
 } from './pills.js';
+import { SETTINGS_DIR, SETTINGS_FILE } from './settings-file.js';
 import { tabDrops } from './tab-drops.js';
 import { tabItems } from './tab-menu.js';
 import {
     CARD_WIDTHS,
-    SETTINGS_DIR,
-    SETTINGS_FILE,
     leadEmoji,
     nextChange,
     tabEmojiIn,

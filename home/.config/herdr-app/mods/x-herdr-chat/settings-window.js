@@ -220,7 +220,13 @@ export function createSettingsWindow(at, cx) {
         const hud = await metalHudNow().catch(() => null);
         await writeSettings(
             hud == null ? {} : { 'chatter.metalHud': hud },
-        ).catch((e) => console.log(`settings: ${e?.message ?? e}`));
+        ).catch((e) =>
+            notify({
+                body: String(e?.message ?? e),
+                level: 'error',
+                title: 'your settings can not be saved',
+            }),
+        );
         s.noteDefaults = { ...orbitNoteDefaults, ...(await windDefaults()) };
         s.values = (await readShownSettings()).shown;
         for (const [key, box] of s.noteBoxes)

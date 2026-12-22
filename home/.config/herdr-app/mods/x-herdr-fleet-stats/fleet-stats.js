@@ -2,6 +2,7 @@
 // worded; one row added to stats.json draws with no code edit (FRM-705, dima: «make it easy to change»)
 
 import { emoji } from './emoji-names.js';
+import { settingRowsIn } from './settings-file.js';
 
 /** @typedef {{ field?: string, fields?: string[], emoji?: string, lead?: string, label?: string, tip?: string, unit: 'count' | 'length' | 'duration', group?: string }} StatRow */
 /** @typedef {{ id: string, lead?: string, join?: string, tip?: string }} StatGroup */
@@ -121,12 +122,8 @@ export function bandParts(list, data) {
  * @param {string | null} settingsText `~/.claude/shelf/herdr-settings/settings.json`
  */
 export function skipWords(settingsText) {
-    let raw = '';
-    try {
-        const value = JSON.parse(settingsText ?? '')?.rows?.['fleetStats.skip'];
-        if (typeof value === 'string') raw = value;
-    } catch {}
-    const words = raw
+    const row = settingRowsIn(settingsText)?.['fleetStats.skip'];
+    const words = (typeof row === 'string' ? row : '')
         .split(',')
         .map((w) => w.trim())
         .filter(Boolean);

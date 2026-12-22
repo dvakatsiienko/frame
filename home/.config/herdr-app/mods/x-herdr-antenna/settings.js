@@ -2,6 +2,7 @@
 // write here keeps the rows it does not name, and a value that does not fit its knob is never written
 
 import { emoji } from './emoji-names.js';
+import { settingRowsIn } from './settings-file.js';
 
 /**
  * @typedef {{ key: string, label: string, default: boolean | string, choices?: { value: string, label: string }[] }} Knob
@@ -43,21 +44,9 @@ const fits = (knob, value) =>
         ? knob.choices.some((c) => c.value === value)
         : typeof value === 'boolean';
 
-/** @param {string | null} text @returns {Record<string, unknown>} */
-function storedRows(text) {
-    try {
-        const rows = JSON.parse(text ?? '')?.rows;
-        return rows && typeof rows === 'object' && !Array.isArray(rows)
-            ? rows
-            : {};
-    } catch {
-        return {};
-    }
-}
-
 /** every knob's value from the file's text, a missing or unfit one at its default @param {string | null} text */
 export function antennaSettings(text) {
-    const stored = storedRows(text);
+    const stored = settingRowsIn(text) ?? {};
     return Object.fromEntries(
         ANTENNA_KNOBS.map((k) => [
             k.key,
@@ -69,7 +58,7 @@ export function antennaSettings(text) {
 /** the file's next text: the rows stored, each fitting change over them @param {string | null} text
  * @param {Record<string, unknown>} change */
 export function antennaSettingsText(text, change) {
-    const rows = { ...storedRows(text) };
+    const rows = { ...settingRowsIn(text) };
     for (const k of ANTENNA_KNOBS)
         if (k.key in change && fits(k, change[k.key]))
             rows[k.key] = change[k.key];

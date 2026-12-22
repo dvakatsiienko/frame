@@ -1,9 +1,8 @@
 // the top tabs' status tile (the program's icon with its state dot): his «general › tab status» row in x-herdr-settings
 // (the band's 🎛️ or ⌘⇧,, FRM-664:W6); the window writes the one settings file, the pills read it from here
 
-// x-herdr-settings' file (x-herdr-chat settings-store.js), under the home folder
-export const SETTINGS_DIR = '.claude/shelf/herdr-settings';
-export const SETTINGS_FILE = `${SETTINGS_DIR}/settings.json`;
+import { settingRowsIn } from './settings-file.js';
+
 export const TAB_STATUS_ROW = 'tabs.status';
 
 /** @typedef {'visible' | 'hidden'} TabStatus */
@@ -13,13 +12,9 @@ export const TAB_STATUS_ROW = 'tabs.status';
  * @param {string | null} text @returns {TabStatus}
  */
 export function tabStatusIn(text) {
-    try {
-        return JSON.parse(text ?? '')?.rows?.[TAB_STATUS_ROW] === 'hidden'
-            ? 'hidden'
-            : 'visible';
-    } catch {
-        return 'visible';
-    }
+    return settingRowsIn(text)?.[TAB_STATUS_ROW] === 'hidden'
+        ? 'hidden'
+        : 'visible';
 }
 
 export const TAB_LOOK_ROW = 'tabs.look';
@@ -31,13 +26,7 @@ export const TAB_LOOK_ROW = 'tabs.look';
  * @param {string | null} text @returns {TabLook}
  */
 export function tabLookIn(text) {
-    try {
-        return JSON.parse(text ?? '')?.rows?.[TAB_LOOK_ROW] === 'pills'
-            ? 'pills'
-            : 'cards';
-    } catch {
-        return 'cards';
-    }
+    return settingRowsIn(text)?.[TAB_LOOK_ROW] === 'pills' ? 'pills' : 'cards';
 }
 
 export const TAB_EMOJI_ROW = 'tabs.emoji';
@@ -50,13 +39,9 @@ export const TAB_EMOJI_ROW = 'tabs.emoji';
  * @param {string | null} text @returns {TabEmoji}
  */
 export function tabEmojiIn(text) {
-    try {
-        return JSON.parse(text ?? '')?.rows?.[TAB_EMOJI_ROW] === 'larger'
-            ? 'larger'
-            : 'drawn';
-    } catch {
-        return 'drawn';
-    }
+    return settingRowsIn(text)?.[TAB_EMOJI_ROW] === 'larger'
+        ? 'larger'
+        : 'drawn';
 }
 
 // a name's leading emoji, a joined one whole, and the space after it
@@ -97,10 +82,6 @@ export const CARD_WIDTHS = /** @type {const} */ ({
  * @param {string | null} text @returns {TabSize}
  */
 export function tabSizeIn(text) {
-    try {
-        const size = JSON.parse(text ?? '')?.rows?.[TAB_SIZE_ROW];
-        return size === 'wide' || size === 'fill' ? size : 'hug';
-    } catch {
-        return 'hug';
-    }
+    const size = settingRowsIn(text)?.[TAB_SIZE_ROW];
+    return size === 'wide' || size === 'fill' ? size : 'hug';
 }

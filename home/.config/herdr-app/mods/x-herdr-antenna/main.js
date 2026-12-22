@@ -10,6 +10,7 @@ import {
     home,
     layout,
     nextCommand,
+    notify,
     openOverlay,
     props,
     readTextFile,
@@ -59,6 +60,7 @@ import {
     antennaSettings,
     antennaSettingsText,
 } from './settings.js';
+import { SETTINGS_FILE, saveSettingsFile } from './settings-file.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
 import { createTabMember } from './tab-loop.js';
 import { HOT_ASK, THREADS_KEY } from './thread-facts.js';
@@ -88,7 +90,6 @@ const ROW_KEYS = 64;
 const PINS = 'x-herdr-antenna.pins';
 const PIN_PRESS = 'x-herdr-antenna.pinPress';
 
-const SETTINGS = `${home()}/.claude/shelf/herdr-settings/settings.json`;
 // the knobs live: the popup writes them here as it saves, so antenna and the tab bar redraw at once
 export const SETTINGS_KEY = 'antenna.settings';
 
@@ -98,30 +99,20 @@ const settingsNow = () =>
         shared(SETTINGS_KEY) ?? antennaSettings(null)
     );
 
-/** @param {string} text */
-function isJson(text) {
+/** knobs' changes saved beside every other row, a refusal said to him @param {Record<string, unknown>} changes */
+export async function saveSettings(changes) {
     try {
-        JSON.parse(text);
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-/** knobs' changes saved beside every other row: the write holds only against the text it read, so one retry
- * @param {Record<string, unknown>} changes */
-async function saveSettings(changes) {
-    await exec('mkdir', ['-p', SETTINGS.slice(0, SETTINGS.lastIndexOf('/'))]);
-    for (const _ of [1, 2]) {
-        const text = await readTextFile(SETTINGS);
-        // a file that does not parse holds his other rows: antenna never writes over it
-        if (text !== null && !isJson(text)) return;
-        const next = antennaSettingsText(text, changes);
-        try {
-            await writeTextFile(SETTINGS, next, text);
-            setShared(SETTINGS_KEY, antennaSettings(next));
-            return;
-        } catch {}
+        const text = await saveSettingsFile(
+            { exec, home, readTextFile, writeTextFile },
+            (text) => antennaSettingsText(text, changes),
+        );
+        setShared(SETTINGS_KEY, antennaSettings(text));
+    } catch (err) {
+        notify({
+            body: err instanceof Error ? err.message : String(err),
+            level: 'error',
+            title: 'the setting was not saved',
+        });
     }
 }
 
@@ -304,7 +295,9 @@ export default class Antenna extends View {
         /** @type {import('./order.js').PendingMove | null} his drag's order until herdr's tabs show it */
         this.pending = null;
         cx.spawn(async (cx) => {
-            const values = antennaSettings(await readTextFile(SETTINGS));
+            const values = antennaSettings(
+                await readTextFile(`${home()}/${SETTINGS_FILE}`),
+            );
             if (JSON.stringify(shared(SETTINGS_KEY)) !== JSON.stringify(values))
                 setShared(SETTINGS_KEY, values);
             cx.notify();

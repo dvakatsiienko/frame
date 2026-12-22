@@ -5,6 +5,7 @@ type El = { id: string | null; kids: unknown[]; tooltip: string | null };
 const at = vi.hoisted(() => ({
     agents: [] as object[],
     files: new Map<string, string>(),
+    notices: [] as string[],
     order: [] as string[],
     shared: new Map<string, unknown>(),
     winds: [] as unknown[],
@@ -50,11 +51,12 @@ vi.mock('fs/promises', () => ({ readdir: async () => [] }));
 vi.mock('herdr', () => ({
     agents: () => at.agents,
     closeOverlay: vi.fn(),
-    exec: vi.fn(),
+    exec: vi.fn(async () => ({ code: 0, stderr: '', stdout: '' })),
     hc: async () => null,
     home: () => '/Users/me',
     layout: () => ({}),
     nextCommand: () => new Promise(() => {}),
+    notify: (note: { body: string }) => at.notices.push(note.body),
     openOverlay: vi.fn(),
     props: () => null,
     readTextFile: async (path: string) => at.files.get(path) ?? null,
@@ -68,7 +70,8 @@ vi.mock('herdr', () => ({
     terminals: () => [],
     theme: () => ({}),
     window: () => null,
-    writeTextFile: vi.fn(),
+    writeTextFile: async (path: string, text: string) =>
+        at.files.set(path, text),
 }));
 const kept = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -76,8 +79,10 @@ vi.stubGlobal('localStorage', {
     removeItem: (key: string) => kept.delete(key),
     setItem: (key: string, value: string) => kept.set(key, value),
 });
-const { default: Antenna } = await import('./main.js');
+const { default: Antenna, saveSettings } = await import('./main.js');
 const { NAMES } = await import('./thread-names.js');
+
+const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 
 const cx = {
     bind_keys: vi.fn(),
@@ -187,7 +192,7 @@ test('the context meter turns on the lines the stash applies, whichever editor s
         JSON.stringify({ applied: { 'wind-at': 55, 'wind-notice': 45 } }),
     );
     at.files.set(
-        '/Users/me/.claude/shelf/herdr-settings/settings.json',
+        SETTINGS,
         JSON.stringify({ rows: { 'antenna.details.idle': true } }),
     );
     drawn([]);
@@ -204,4 +209,19 @@ test('the context meter turns on the lines the stash applies, whichever editor s
             notice: 45,
         });
     });
+});
+
+// the one line he reads: a refused save looked like a switch that did nothing
+test('a knob pressed over a broken settings file leaves the file and tells him', async () => {
+    at.files.set(SETTINGS, '{"rows":{"a":1,}}');
+    await saveSettings({ 'antenna.showTabs': false });
+    expect(at.files.get(SETTINGS)).toBe('{"rows":{"a":1,}}');
+    expect(at.notices).toEqual([expect.stringMatching(/broken/)]);
+    at.files.set(SETTINGS, '{"rows":{"a":1}}');
+    await saveSettings({ 'antenna.showTabs': false });
+    expect(JSON.parse(at.files.get(SETTINGS) ?? '').rows).toEqual({
+        a: 1,
+        'antenna.showTabs': false,
+    });
+    expect(at.notices).toHaveLength(1);
 });

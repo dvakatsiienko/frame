@@ -19,6 +19,7 @@
         "hint.js",
         "item-menu.js",
         "parts.js",
+        "settings-file.js",
         "tab-drops.js",
         "tab-status.js",
         "thread-facts.js",

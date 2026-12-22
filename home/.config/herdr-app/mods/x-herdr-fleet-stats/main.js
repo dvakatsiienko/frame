@@ -19,6 +19,7 @@ import {
 } from './idle-clock.js';
 import { appendPress } from './press-write.js';
 import { createStatsRunner } from './runner.js';
+import { SETTINGS_FILE } from './settings-file.js';
 import { STATES, USAGE, json, onShelfWrite } from './shelf.js';
 import { SIZE, sans } from './ui-type.js';
 import { createUsagePopup } from './usage-popup.js';
@@ -36,7 +37,7 @@ const WATCHED = () => [
 ];
 const POLL_MS = 60_000;
 // herdr's settings, where his «leave out of parked» row lives (x-herdr-chat's settings model)
-const SETTINGS = () => `${home()}/.claude/shelf/herdr-settings/settings.json`;
+const SETTINGS = () => `${home()}/${SETTINGS_FILE}`;
 
 // the stats' hover shape: the area, then a line a number, lowercase (dima, 8 Dec 16:57)
 /** @param {import('./five-hour.js').FiveHour | null} five @param {ReturnType<typeof fivePace>} pace */

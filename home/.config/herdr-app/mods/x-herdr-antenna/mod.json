@@ -16,6 +16,7 @@
         "joined.js",
         "parts.js",
         "popup-toggle.js",
+        "settings-file.js",
         "tab-loop.js",
         "thread-facts.js",
         "thread-keys.js",
