@@ -16,6 +16,8 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		return nil, err
 	}
 
+	traced.Ids = commitIDs(call.message)
+
 	tree, err := top()
 	if err != nil {
 		return nil, err

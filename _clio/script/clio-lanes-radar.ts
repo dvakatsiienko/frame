@@ -12,6 +12,12 @@ import { staleNameLines } from './thread-names.ts';
 const claudeDir =
   process.env.CLIO_LANES_RADAR_CLAUDE ?? join(homedir(), '.claude');
 const root = process.env.CLIO_LANES_RADAR_ROOT ?? join(homedir(), 'frame');
+const traceDir =
+  process.env.CLIO_LANES_RADAR_TRACES ??
+  join(homedir(), '.local/state/x/traces');
+const STALE_GLIDE_MS = 2 * 60_000;
+// a coder's newest commit is looked for in the last days' traces alone: its ticket matters while it works on it
+const COMMIT_DAYS = 2;
 const unread: string[] = [];
 // inside the hook's 10 s, so a slow tree reads «unread» and the view still prints
 const gitDeadline = Date.now() + 7000;
@@ -33,6 +39,10 @@ const blocks = sortedThreads().map(renderThread);
 const staleNames = staleNameLines(claudeDir);
 if (staleNames.length > 0) {
   blocks.push(`stale thread names:\n${ staleNames.join('\n') }`);
+}
+const staleLanes = staleLaneLines();
+if (staleLanes.length > 0) {
+  blocks.push(`lanes at an old ticket:\n${ staleLanes.join('\n') }`);
 }
 if (orphanTrees.length > 0) {
   blocks.push(`trees outside a thread:\n${ bullets(orphanTrees) }`);
@@ -196,6 +206,107 @@ function placeCards() {
   }
 }
 
+// a dispatch is what renames a lane, so both misses are named with it: a coder's newest commit for a ticket nobody ever
+// dispatched, and a glide card still titled for the ticket before (FRM-783)
+function staleLaneLines() {
+  const shelf = join(claudeDir, 'shelf');
+  if (!existsSync(join(shelf, 'threads.json'))) {
+    return [];
+  }
+  const records = readJson(join(shelf, 'threads.json')) as
+    | { threads?: ThreadRecord[] }
+    | undefined;
+  const coders = (records?.threads ?? []).filter((record) => {
+    const session = sessions.find((s) => s.sessionId === record.sessionId);
+
+    return (
+      record.role === 'codie' && record.lane && session && isAlive(session)
+    );
+  });
+  if (coders.length === 0) {
+    return [];
+  }
+  const committed = committedTickets();
+  const cards = [ ...threads.values() ].flatMap((held) => held.cards);
+
+  return coders.flatMap((coder) => {
+    const rename = (ticket: string) =>
+      `x lane dispatch ${ ticket } --session ${ coder.sessionId } --lane ${ coder.lane } --apply`;
+    const ticket = committed.get(coder.sessionId);
+    const lines: string[] = [];
+    if (ticket && ticket !== coder.ticket && !isDispatched(ticket)) {
+      lines.push(
+        `🔴 lane ${ coder.lane }: its coder commits for ${ ticket }, never dispatched; rename it: ${ rename(ticket) }`,
+      );
+    }
+    const at = coder.dispatchedAt ?? 0;
+    const card = cards.find((c) =>
+      c.plan?.endsWith(`/lanes/${ coder.lane }/lane-plan.md`),
+    );
+    // a title given by hand since the dispatch is hers and stands
+    const isHers = card?.history?.some((move) => {
+      return [ 'edit', 'take' ].includes(move.act) && move.at >= at;
+    });
+    if (
+      card &&
+      coder.ticket &&
+      !isHers &&
+      Date.now() - at > STALE_GLIDE_MS &&
+      !card.title.split(/[^\w-]+/).includes(coder.ticket)
+    ) {
+      lines.push(
+        `🔴 lane ${ coder.lane }: its glide still reads «${ card.title }», dispatched on ${ coder.ticket }; rename it: ${ rename(coder.ticket) }`,
+      );
+    }
+
+    return lines;
+  });
+}
+
+function traceRows(files: string[], verb: string) {
+  return files.flatMap((file) => {
+    return readText(join(traceDir, file))
+      .split('\n')
+      .filter((line) => line.includes(`"name":"${ verb }"`))
+      .flatMap((line) => {
+        try {
+          return [ JSON.parse(line) as TraceRow ];
+        } catch {
+          // the day's last line may be mid-write
+          return [];
+        }
+      })
+      .filter((row) => row[ 'process.exit.code' ] === 0);
+  });
+}
+
+function traceFiles() {
+  return listDir(traceDir)
+    .filter((file) => file.endsWith('.jsonl'))
+    .sort();
+}
+
+// each session's ticket as its newest commit names it, x's own reading of the body (x/go/trace.go)
+function committedTickets() {
+  return new Map(
+    traceRows(traceFiles().slice(-COMMIT_DAYS), 'lane commit').flatMap(
+      (row): [string, string][] => {
+        const [ ticket ] = row[ 'x.ids' ] ?? [];
+
+        return ticket && !row[ 'x.flags' ]?.includes('dry')
+          ? [[ row[ 'session.id' ] ?? '', ticket ]]
+          : [];
+      },
+    ),
+  );
+}
+
+function isDispatched(ticket: string) {
+  return traceRows(traceFiles(), 'lane dispatch').some((row) => {
+    return row[ 'x.flags' ]?.includes('apply') && row[ 'x.ids' ]?.includes(ticket);
+  });
+}
+
 function placeTrees() {
   const dir = join(root, '.claude', 'worktrees');
   if (!existsSync(dir)) {
@@ -339,10 +450,27 @@ interface Session {
 interface Card {
   current:  number;
   endedAt?: number;
+  history?: { act: string; at: number }[];
   items:    { text: string }[];
   members?: Record<string, string>;
+  plan?:    string;
   runner?:  string | null;
   title:    string;
+}
+
+interface ThreadRecord {
+  dispatchedAt?: number;
+  lane?:         string;
+  role?:         string;
+  sessionId:     string;
+  ticket?:       string;
+}
+
+interface TraceRow {
+  'process.exit.code': number;
+  'session.id'?:       string;
+  'x.flags'?:          string[];
+  'x.ids'?:            string[];
 }
 
 interface Thread {

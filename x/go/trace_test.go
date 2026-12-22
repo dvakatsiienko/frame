@@ -149,14 +149,39 @@ func TestTheTraceKeepsIdsAndDropsText(t *testing.T) {
 	}
 }
 
+func TestACommitIsTracedUnderTheTicketItsBodyOpensWith(t *testing.T) {
+	t.Parallel()
+	cases := []struct{ body, ticket string }{
+		{"step 04 of FRM-766: every caller, after FRM-9", "FRM-766"},
+		{"- steps 6 and 8 of BYT-12: two lines", "BYT-12"},
+		{"rider of FRM-766, before step 04", "FRM-766"},
+		{"step 2: the fix of FRM-9 came back", ""},
+		{"the stepper of FRM-9 lost a row", ""},
+		{"fixes what FRM-9 broke\n\nstep 1 of FRM-8: later", ""},
+		{"", ""},
+	}
+	for _, c := range cases {
+		file := filepath.Join(t.TempDir(), "msg.txt")
+		write(t, file, "🐞 x-cli: step 1 of FRM-1\n\n"+c.body+"\n")
+		if got := strings.Join(commitIDs(file), " "); got != c.ticket {
+			t.Errorf("%q: %q, want %q", c.body, got, c.ticket)
+		}
+	}
+}
+
 func TestAVerbWithStepsTracesEachStepTime(t *testing.T) {
 	t.Parallel()
 	state, dir := t.TempDir(), repo(t)
 	write(t, filepath.Join(dir, "readme.txt"), "changed\n")
-	xIn(t, dir, tracing(state), "lane", "commit", message(t), "--", "readme.txt")
+	msg := message(t)
+	write(t, msg, "fixture commit\n\nstep 1 of FRM-7: a row\n")
+	xIn(t, dir, tracing(state), "lane", "commit", msg, "--", "readme.txt")
 	lines := traces(t, state)
 	if len(lines) != 1 {
 		t.Fatalf("%d trace lines", len(lines))
+	}
+	if got := marshal(lines[0]["x.ids"]); got != `["FRM-7"]` {
+		t.Errorf("ids %s, want the ticket the body opens with", got)
 	}
 	steps, _ := lines[0]["x.steps"].([]any)
 	var names []string

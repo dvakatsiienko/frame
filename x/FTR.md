@@ -940,6 +940,7 @@
   - given any verb, run by anyone
   - when it exits — ok, usage, refused, external or a panic
   - then the day's file holds one line: the verb, flag names, ids, caller, duration, step times, exit, error kind, x version, and `x.dev` for a dev build (never on an `x trace record` line: a pnpm script dima types in a worktree is real use) — never a flag value or free text
+  - given `x lane commit` with a body opening on «step 04 of FRM-766: …» (a step, slice, round or rider of a ticket), then its ids are that ticket alone, which the lanes check reads (FRM-783); proof: trace_test.go::TestACommitIsTracedUnderTheTicketItsBodyOpensWith
   - given `X_TRACE=0`, then nothing is written; given a trace dir that cannot be written, then the call ends as it would untraced
   - decision: the dispatcher writes it at exit, so a new verb is traced with no telemetry code (spec, 2026-10-07)
 - ✅ the trace names its caller

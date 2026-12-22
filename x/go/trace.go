@@ -101,6 +101,19 @@ func idsOf(verb Verb, args []string, flags Flags) []string {
 	return ids
 }
 
+// «step 04 of FRM-766: …», how a member's commit body opens; an id the prose mentions is no work on it
+var stepOfTicket = regexp.MustCompile(`^(?:- )?(?:steps?|slices?|rounds?|rider)\b[^:]*? of (` + ticketID.String() + `)`)
+
+// a commit is traced under the ticket its body opens with, so the lanes check sees work on one never dispatched
+func commitIDs(msgFile string) []string {
+	raw, _ := os.ReadFile(msgFile)
+	_, body, _ := strings.Cut(strings.TrimSpace(string(raw)), "\n")
+	if found := stepOfTicket.FindStringSubmatch(strings.TrimSpace(body)); found != nil {
+		return found[1:]
+	}
+	return nil
+}
+
 func newSpan(argv []string) *span {
 	return &span{Start: time.Now(), Name: traceName(wordsOf(argv)), Flags: flagNames(argv),
 		Caller: callerOf(term.IsTerminal(os.Stdin.Fd())), Session: os.Getenv("CLAUDE_CODE_SESSION_ID"),

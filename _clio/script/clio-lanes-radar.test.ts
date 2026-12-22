@@ -42,6 +42,17 @@ function world() {
       `---\ntitle: 'flyway: ${ key }'\n---\n${ lines.join('\n') }\n`,
     );
   };
+  const traces = join(base, 'traces');
+  mkdirSync(traces);
+  const shelf = (file: string, data: object) =>
+    writeFileSync(join(claude, 'shelf', file), JSON.stringify(data));
+  const trace = (day: string, rows: object[]) =>
+    writeFileSync(
+      join(traces, `${ day }.jsonl`),
+      rows
+        .map((row) => `${ JSON.stringify({ 'process.exit.code': 0, ...row }) }\n`)
+        .join(''),
+    );
   const statesFile = join(base, 'states.json');
   writeFileSync(statesFile, '{}');
   const states = (read: object) =>
@@ -53,6 +64,7 @@ function world() {
         ...process.env,
         CLIO_LANES_RADAR_CLAUDE: claude,
         CLIO_LANES_RADAR_ROOT:   root,
+        CLIO_LANES_RADAR_TRACES: traces,
         THREAD_NAMES_STATES:     statesFile,
         TZ:                      'Asia/Tokyo',
       },
@@ -92,8 +104,10 @@ function world() {
     root,
     run,
     session,
+    shelf,
     states,
     storeFile,
+    trace,
   };
 }
 
@@ -290,6 +304,100 @@ describe('clio-lanes-radar', () => {
     );
     w.states({ tickets: { 'FRM-9': 'started' } });
     expect(w.run()).not.toContain('stale thread names');
+  });
+
+  describe('a lane at an old ticket', () => {
+    const dispatchedAt = Date.now() - 3 * 60_000;
+    const lane = (card: object, record: object = {}) => {
+      const w = world();
+      w.session('⚡ 🔧 cli | FRM-8', 'sid-c');
+      w.shelf('threads.json', {
+        threads: [
+          {
+            dispatchedAt,
+            lane:      'cli-9',
+            role:      'codie',
+            sessionId: 'sid-c',
+            ticket:    'FRM-8',
+            ...record,
+          },
+        ],
+      });
+      w.shelf('lanes.json', {
+        lanes: [
+          {
+            current: 0,
+            items:   [{ text: 'a' }],
+            plan:    '~/.local/state/x/lanes/cli-9/lane-plan.md',
+            title:   'cli — FRM-8 the row',
+            ...card,
+          },
+        ],
+      });
+
+      return w;
+    };
+    const commit = (ticket: string, more: object = {}) => ({
+      name:         'lane commit',
+      'session.id': 'sid-c',
+      'x.flags':    [],
+      'x.ids':      [ ticket ],
+      ...more,
+    });
+    const dispatch = (flags: string[]) => ({
+      name:      'lane dispatch',
+      'x.flags': flags,
+      'x.ids':   [ 'FRM-9' ],
+    });
+    const red = (w: ReturnType<typeof world>) =>
+      w
+        .run()
+        .split('\n')
+        .filter((line) => line.startsWith('🔴 lane'));
+
+    test('a coder whose newest commit is for a ticket never dispatched reds once, with the command', () => {
+      const w = lane({});
+      // the plan of a dispatch, with no --apply, renamed nothing
+      w.trace('2026-12-01', [ dispatch([ 'session' ]) ]);
+      w.trace('2026-12-22', [
+        commit('FRM-8'),
+        commit('FRM-9'),
+        commit('FRM-7', { 'x.flags': [ 'dry' ] }),
+        commit('FRM-7', { 'process.exit.code': 1 }),
+        commit('FRM-7', { 'session.id': 'sid-other' }),
+      ]);
+      expect(red(w)).toEqual([
+        '🔴 lane cli-9: its coder commits for FRM-9, never dispatched; rename it: x lane dispatch FRM-9 --session sid-c --lane cli-9 --apply',
+      ]);
+      // a rider of a ticket the lane had weeks ago is no missed dispatch
+      w.trace('2026-12-01', [ dispatch([ 'apply', 'session' ]) ]);
+      w.trace('2026-12-21', []);
+      expect(red(w)).toEqual([]);
+    });
+
+    test.each([
+      [ 'old after 2 min', { title: 'cli — FRM-80 before' }, {}, 1 ],
+      [
+        'old, just dispatched',
+        { title: 'cli — FRM-7 before' },
+        { dispatchedAt: Date.now() },
+        0,
+      ],
+      [
+        'given by hand since',
+        { history: [{ act: 'edit', at: Date.now() }], title: 'her words' },
+        {},
+        0,
+      ],
+      [ 'true', {}, {}, 0 ],
+    ])('a glide title %s', (_name, card, record, count) => {
+      const lines = red(lane(card, record));
+      expect(lines).toHaveLength(count);
+      if (count)
+        expect(lines[ 0 ]).toBe(
+          '🔴 lane cli-9: its glide still reads «cli — FRM-80 before», dispatched on FRM-8; rename it: x lane dispatch FRM-8 --session sid-c --lane cli-9 --apply',
+        );
+    });
   });
 
   test('the start hook stays silent for a parked sidecar and prints for a clio', () => {
