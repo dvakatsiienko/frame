@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:13:21Z'
+updated_date: '2026-12-22T05:17:33Z'
 field_updated_at:
-  content: '2026-12-22T05:13:21.161Z'
+  content: '2026-12-22T05:17:33.833Z'
 labels:
   - s
   - clio-main
@@ -43,4 +43,10 @@ PK-349:W3191 (2026-12-22 07:11, dima): Do not rush the mess hunt over frame: see
 PK-349:W3192 (2026-12-22 07:11, dima): The herdr lane finishes iTrout fully, yesterday's hunt findings and everything left on herdr, until herdr is 100 % clear; then Oxc in frame, then Bun 1.5 everywhere, then everything planned up to the home folder. Right? ❓
 PK-349:W3193 (2026-12-22 07:11, dima): Explain Opus 5.5 against 5.6 in easy words, with the data and numbers for every effort setting: is 5.6 clearly better and cheaper? ❓
 PK-349:W3194 (2026-12-22 07:12, dima): How does Opus 5.6 design, web design and drawings: better than 5.5? 5.5 was a very good designer when I measured it, Fable 5.2 on high probably still better. Does 5.6 change this? ❓
+
+PK-349:W3195 (2026-12-22 07:16, dima): One place for the model, settings.json, followed by smn, the button and a plain terminal: ✓.
+PK-349:W3196 (2026-12-22 07:16, dima): What is left for speak? ❓
+PK-349:W3197 (2026-12-22 07:16, dima): Remove the milestone «speak ships to others»: it is not planned, it is an idea to pick up at some point, so it is snoozed.
+PK-349:W3198 (2026-12-22 07:16, dima): What are the four parts left in «fleet runs in herdr»? ❓
+PK-349:W3199 (2026-12-22 07:16, dima): The plan is correct: fully finish iTrout, then frame to Oxc, the mess hunt over frame, Bun, and everything else as planned.
 <!-- SECTION:NOTES:END -->
