@@ -24,7 +24,7 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 - **effort**: `medium` everywhere **[dima, 12-22]**, the vendor's default. on coding low ≈ medium ≈ max, max at ~10× low's cost; on mixed tasks high buys a little **[bench]**. `low` for a small chunk: untried by us **[?]**.
 - **pick for**: every codie, sixth sense, clio, crow, research synthesis, long-context runs, security review; a cryptography, biology or LLM-pretraining request may fall back to an older opus **[vendor]**.
 - **never**: a frontend with no design direction, an unchecked inference stated as fact (5.5's traits, unmeasured on 5.6) **[?]**. reads more than a research task needs: ask for narrow reads **[vendor]**.
-- **numbers**: FrontierCode 2.0 medium 56 % vs 5.5's 31 %, cheaper a rollout **[bench]**; AA v5.1 low 59 · medium 59 · high 61 · max 65 (5.5 medium 45) **[bench]**.
+- **numbers**: FrontierCode 2.0 medium 56 % vs 5.5's 31 %, cheaper a rollout **[bench]**; AA v5.1 low 59 · medium 59 · high 61 · max 65 (5.5 medium 45) **[bench]**; a task $1.62 medium, $2.20 high **[bench]**.
 
 ## fable-5.2 — `claude-fable-5-2` · the escalation
 
@@ -34,7 +34,7 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 - **effort**: `medium` is the cc default and our baseline (`high` on the API); `high` for long unattended runs, hard coding and deliverables; `xhigh` only after a measured gain; never `max` — below xhigh on FrontierCode at 3.2× the cost, below high on ARC-AGI-3 **[vendor]**. at medium on agentic work, add the vendor's «finish the whole task» line **[vendor]**. design: `high`, never `xhigh` **[dima, 11-19]**.
 - **pick for**: what Dima reads where flavour matters, verdict-shaped deliverables, design spreads, long autonomous builds, the orchestrator over a crew. «opus picks pragmatically, fable = flavour» **[dima]**. never spawned without his word.
 - **never**: coding in the fleet, bar a reset day — opus ships more per window **[dima]**; security work (safeguards block it); context-filling runs (out of context on 68 % of ProgramBench); a switch to opus mid-thread, which drops its thinking; hard style caps, read literally **[vendor]**.
-- **numbers**: AA medium 56.4 for $3.80 a task in 6.5 min vs opus 48.2, $2.45, 7.0 min; 32 % cheaper a task than 5.1 **[bench]**; CursorBench 4.1 fable high 56.5 % for $10.51 vs opus xhigh 56.7 % for $6.54 **[bench]**; SWE-bench Pro 93.0 vs opus 89.9 **[vendor]**. a design spread $13.44 at medium vs opus $4.35, Dima judged fable's better (`docs/test-drive/design-run.md`) **[measured]**. ours, 16–18 Nov: a codie lane cost about the same on fable as on opus at 5.1 prices (2 sessions each), ~20 % less at 5.2's, thin **[measured]**.
+- **numbers**: AA v5.1 medium 54 for $4.61 a task, high 58 for $11.00, 2.8× and 5× opus 5.6 **[bench]**; CursorBench 4.1 fable high 56.5 % for $10.51 vs opus xhigh 56.7 % for $6.54 **[bench]**; SWE-bench Pro 93.0 vs opus 89.9 **[vendor]**. a design spread $13.44 at medium vs opus $4.35, Dima judged fable's better (`docs/test-drive/design-run.md`) **[measured]**. ours, 16–18 Nov: a codie lane cost about the same on fable as on opus at 5.1 prices (2 sessions each), ~20 % less at 5.2's, thin **[measured]**.
 
 ## sonnet-5.6 — `claude-sonnet-5-6` · the mid tier
 
