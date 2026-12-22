@@ -24,6 +24,32 @@ test('his tick quoting git branch -D foo runs it once; a second run is refused',
     expect(ran).toEqual(['git branch -D foo']);
 });
 
+// parallel calls of one turn each read the spent list before the other wrote it (the hunt's bugs-cc 47)
+test('two calls at once on one tick: exactly one runs', async ($, on) => {
+    const { ran } = world(on, [tickOn('git branch -D foo')]);
+    const answers = await Promise.all([
+        bash($, 'git branch -D foo'),
+        bash($, 'git branch -D foo'),
+    ]);
+    expect(answers.filter((a) => a.deny === undefined).length).toBe(1);
+    expect(ran).toEqual(['git branch -D foo']);
+});
+
+test('two different ticked calls at once are both spent', async ($, on) => {
+    const { ran } = world(on, [
+        tickOn('git branch -D foo'),
+        tickOn('git branch -D bar', 'o2'),
+    ]);
+    const both = () =>
+        Promise.all([
+            bash($, 'git branch -D foo'),
+            bash($, 'git branch -D bar'),
+        ]);
+    await both();
+    expect((await both()).filter((a) => a.deny === undefined)).toEqual([]);
+    expect(ran.length).toBe(2);
+});
+
 // the agent asks for the line it typed; the rewrite quotes the glob before the tick is read (the hunt's A4-13)
 test('his tick quoting the typed spelling runs a rewritten floor line', async ($, on) => {
     const typed = 'git clean -fd --exclude=*.env';

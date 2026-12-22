@@ -10,8 +10,8 @@ const SPENT = { key: 'spent', plugin: 'x-mod-guard' } as const;
 // a tick counts for 2 h: a yes for this afternoon's push never unlocks tonight's (dima's o2)
 const TICK_MS = 2 * 60 * 60 * 1000;
 // a tick is spent per use: `scope` names what it authorized (a command, a pr, a sign), so one ask quoting a guarded
-// command and a pr carries both once. a use counts only when its command runs: `spends` holds it until `go`, so a later
-// rule's refusal leaves dima's word for the retry (three re-ticks on 2026-11-05)
+// command and a pr carries both once. it is spent as it is found, so a call beside it never finds it free; a use counts
+// only when its command runs, so a refusal or a failed run hands it back for the retry (three re-ticks on 2026-11-05)
 // the ask quotes the whole guarded command in one backtick span, spacing aside, never only a target its refusal names
 // (dima's tick on the sixth sense's ask, 2026-10-28: `git push origin main` never unlocks `git push --mirror origin`)
 const spaced = (text: string) => text.trim().replace(/\s+/g, ' ');
@@ -96,6 +96,14 @@ export async function tickFor(
     covers: (tick: Tick) => boolean,
     spends: string[],
 ) {
+    return spentQueue(() => takeTick($, scopeOf, covers, spends));
+}
+async function takeTick(
+    $: EngineInterface,
+    scopeOf: string | ((tick: Tick) => string),
+    covers: (tick: Tick) => boolean,
+    spends: string[],
+) {
     const scope = (t: Tick) =>
         typeof scopeOf === 'string' ? scopeOf : scopeOf(t);
     const { value: seatTicks = [] } = await $.state
@@ -109,7 +117,7 @@ export async function tickFor(
             ),
     );
     const ticks = [...seatTicks, ...herdr];
-    const { value: spent = [] } = await $.state.get(SPENT);
+    const spent = await readSpent($);
     const now = await $.clock.now();
     const keys = (t: Tick) =>
         [t.at, t.markAt]
@@ -122,30 +130,62 @@ export async function tickFor(
                 now - t.at <= TICK_MS &&
                 t.at <= now &&
                 covers(t) &&
-                !keys(t).some((k) => spent.includes(k) || spends.includes(k)),
+                !keys(t).some((k) => spent.includes(k)),
         );
-    if (tick) spends.push(...keys(tick));
+    if (!tick) return undefined;
+    // a spend lives as long as its tick, never a count: the 51st spend once revived the 1st's word
+    await writeSpent($, [
+        ...spent.filter((k) => now - spentAt(k) <= TICK_MS),
+        ...keys(tick),
+    ]);
+    spends.push(...keys(tick));
     return tick;
 }
 
 const spentAt = (key: string) =>
     Number(key.split('@')[1]?.split(':')[0]) || Number.POSITIVE_INFINITY;
-// a spend lives as long as its tick, never a count: the 51st spend once revived the 1st's word
-export async function spend($: EngineInterface, spends: string[]) {
-    if (!spends.length) return;
-    const { value: spent = [] } = await $.state.get(SPENT);
-    const now = await $.clock.now();
-    await $.state.set(SPENT, [
-        ...spent.filter((k) => now - spentAt(k) <= TICK_MS),
-        ...spends,
-    ]);
-}
-// a call that failed never spends his word: the retry passes on it
+// a call that failed or was refused never spends his word: the retry passes on it
 export async function unspend($: EngineInterface, spends: string[]) {
     if (!spends.length) return;
-    const { value: held = [] } = await $.state.get(SPENT);
-    await $.state.set(
-        SPENT,
-        held.filter((k) => !spends.includes(k)),
-    );
+    await spentQueue(async () => {
+        const spent = await readSpent($);
+        await writeSpent(
+            $,
+            spent.filter((k) => !spends.includes(k)),
+        );
+    });
+}
+// a read of `$.state` inside one dispatch sees the moment it began, so one from before this process's last write never wins
+let spentKept: { value: string[]; version: number } = { value: [], version: 0 };
+async function readSpent($: EngineInterface) {
+    const { value = [], version } = await $.state.get(SPENT);
+    if (version >= spentKept.version) spentKept = { value, version };
+    return spentKept.value;
+}
+async function writeSpent($: EngineInterface, value: string[]) {
+    const { version } = await $.state.set(SPENT, value);
+    spentKept = { value, version };
+}
+// twin serial — a copy lives in x-mod-holds and x-mod-stash; the twins lint keeps them equal
+// one job at a time over a read-change-write that spans awaits: each waits for the one before, and a throw never stops
+// the queue
+export function serial() {
+    let tail: Promise<unknown> = Promise.resolve();
+    const locked = <T>(job: () => Promise<T>) => {
+        const run = tail.then(job);
+        tail = run.catch(() => undefined);
+        return run;
+    };
+    const reset = () => {
+        tail = Promise.resolve();
+    };
+    return Object.assign(locked, { reset });
+}
+// twin end
+// parallel calls read and change the one list: each takes its turn
+const spentQueue = serial();
+// a quit or a /clear starts `$.state` over, and this copy with it
+export function resetSpent() {
+    spentKept = { value: [], version: 0 };
+    spentQueue.reset();
 }

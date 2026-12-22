@@ -26,7 +26,7 @@ import {
     type Tick,
     guardedOf,
     quotesCommand,
-    spend,
+    resetSpent,
     tickFor,
     unspend,
 } from './ticks.ts';
@@ -225,7 +225,6 @@ export const register: Register = (on) => {
                     master,
                     `let through: ${CLIPBOARD_TOOL}`,
                 ).catch(() => undefined);
-            await spend($, spends);
             const result = await next(e);
             if (result.deny !== undefined || result.isError)
                 await unspend($, spends);
@@ -250,6 +249,7 @@ export const register: Register = (on) => {
         let ran: ToolCallResult | undefined;
         // the floor rules the verdict found: a throw past the verdict (a tick lookup, a spend) refuses with the first
         let found: Refusal[] = [];
+        const spends: string[] = [];
         try {
             master = await Promise.race([
                 masterOverride($).catch(() => undefined),
@@ -282,6 +282,7 @@ export const register: Register = (on) => {
                     : undefined;
             // a verdict reached stands: its record failing never turns it into a run
             const refuse = async (r: Refusal, text = message(r)) => {
+                await unspend($, spends).catch(() => undefined);
                 await record($, {
                     command,
                     door: r.door,
@@ -292,7 +293,6 @@ export const register: Register = (on) => {
                 });
                 return { deny: drift ? `${text} — ${drift}` : text };
             };
-            const spends: string[] = [];
             const warns: string[] = [];
             let run = command;
             if (stops.length) {
@@ -391,7 +391,6 @@ export const register: Register = (on) => {
                         `x-mod-guard: ran on dima's tick ${tick?.id}: ${targets}`,
                     );
             }
-            await spend($, spends);
             isRun = true;
             const result = await next(
                 run !== typed ? { ...e, command: run } : e,
@@ -430,6 +429,7 @@ export const register: Register = (on) => {
             // the run beneath threw: its error is the call's, never a second run
             if (isRun && !ran) throw err;
             // a verdict already reached stands: a floor line whose tick lookup or spend broke is refused, never run unchecked
+            if (!isRun) await unspend($, spends).catch(() => undefined);
             const [first] = found;
             if (!isRun && first) return { deny: message(first) };
             return unchecked($, typed, `failed: ${err}`, master, ran, () =>
@@ -463,7 +463,6 @@ export const register: Register = (on) => {
         const stop =
             hard ?? (opener || tick ? undefined : (unreadable ?? stops[0]));
         if (!stop) {
-            if (tick) await spend($, spends).catch(() => undefined);
             if (opener && stops.length)
                 await overrideLogPass($, opener, `let through: ${typed}`).catch(
                     () => undefined,
@@ -481,6 +480,11 @@ export const register: Register = (on) => {
         return {
             block: `${message(stop)} — a command the skill ${e.command_name} runs as it loads`,
         };
+    });
+
+    on('session.end', (_$, e, next) => {
+        resetSpent();
+        return next(e);
     });
 
     on('prompt.submit', async ($, e, next) => {
