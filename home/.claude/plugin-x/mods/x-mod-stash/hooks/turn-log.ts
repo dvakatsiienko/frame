@@ -8,7 +8,12 @@ import type {
   TurnWindBy,
 } from '../types/stash.d.ts';
 import { isSentAsHis } from './his-messages.ts';
-import { currentId, homeDir, procNow } from './session-identity.ts';
+import {
+  currentId,
+  homeDir,
+  procNow,
+  threadRecords,
+} from './session-identity.ts';
 
 // 📊 the turn log (FRM-639): one row per main-loop turn, written whole once at its end, the only code that counts a
 // turn; `x fleet stats` folds the rows. turn.ts keeps owning the running turn: its marks reset when a prompt queues
@@ -315,16 +320,26 @@ export async function endRow(
     .catch(() => undefined);
 }
 
-// day dirs past their 30 days go to the trash, at a session's start, never on the row path
+// day dirs past their 30 days go to the trash, at a session's start, never on the row path; so does an open stamp that old whose
+// thread is gone: a turn cut off with its thread never closes its own. no thread read, no stamp judged
 export async function pruneTurnLog($: EngineInterface, isOn: boolean) {
   if (!isOn) return;
   const root = await eventsRoot($);
-  const oldest = dayOf((await $.clock.now()) - KEEP_DAYS * DAY_MS);
+  const since = (await $.clock.now()) - KEEP_DAYS * DAY_MS;
+  const oldest = dayOf(since);
   const old = (await $.fs.list(root).catch(() => []))
     .filter((f) => f.kind === 'dir' && /^\d{4}-\d\d-\d\d$/.test(f.name))
     .filter((f) => f.name < oldest)
     .map((f) => `${ root }/${ f.name }`);
-  if (old.length) await $.process.run([ 'trash', ...old ]);
+  const live = new Set((await threadRecords($)).map((t) => t.sessionId));
+  const stamps = live.size
+    ? (await $.fs.list(`${ root }/${ OPEN_DIR }`).catch(() => []))
+        .filter((f) => f.kind === 'file' && f.mtimeMs < since)
+        .filter((f) => !live.has(f.name.replace(/\.json$/, '')))
+        .map((f) => `${ root }/${ OPEN_DIR }/${ f.name }`)
+    : [];
+  const gone = [ ...old, ...stamps ];
+  if (gone.length) await $.process.run([ 'trash', ...gone ]);
 }
 
 export function resetTurnLog() {
