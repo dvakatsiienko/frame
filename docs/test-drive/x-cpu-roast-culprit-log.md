@@ -1,7 +1,7 @@
 ---
 status: dropped
 until: 2026-12-13
-kill-read: 2026-12-07 not fired: no lane ran 5–7 Dec, so 0 rows means idle, not a miss; the rule moved +3 to 2026-12-11 (dima, 8 Dec: «bump the test drives +3 days»)
+kill-read: '2026-12-07 not fired: no lane ran 5–7 Dec, so 0 rows means idle, not a miss; the rule moved +3 to 2026-12-11 (dima, 8 Dec: «bump the test drives +3 days»)'
 dies-when: the verdict line below is written, by 2026-12-11
 ---
 

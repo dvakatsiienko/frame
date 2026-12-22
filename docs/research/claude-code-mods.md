@@ -1,5 +1,5 @@
 ---
-dies-when: the first fleet mods ship and their lessons fold into a rule or an x: skill line
+dies-when: 'the first fleet mods ship and their lessons fold into a rule or an x: skill line'
 ---
 
 Ticket: none

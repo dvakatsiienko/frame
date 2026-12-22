@@ -26,3 +26,4 @@ one language for the config, for scripts and for live watchers; the guide is `ht
 
 - **reopen a closed tab** (PK-358:W8, Warp's cmd+shift+t): no built-in action does it (`rex actions`, 2026-11-09). inference, unbuilt: a `rex do --all` watcher maps each block to its last `pwd` from `terminal.pwd_changed` (a `file://` url) and each window to its blocks from `block_created`; `window_closed` carries only `window_id`, so the map names the folder, and an action bound to cmd+shift+t opens a window there
 - **rex or herdr**: `x:herdr`, «herdr or rex»
+- `rex.log("info", "…")` writes to the server log, read by `rex server logs`: the way to debug `init.lua`

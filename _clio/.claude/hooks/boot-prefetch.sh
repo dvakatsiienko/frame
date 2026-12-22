@@ -76,6 +76,9 @@ if [ -z "${COMPACT:-}" ]; then
 
 
 roadmap=$("$HOME/frame/_clio/.claude/hooks/roadmap-prefetch.sh")
+# the same board for dima in the pocket's Docs tab (PK-504)
+board=$(printf '%s\n' "$roadmap" | sed -n '/^### 🧭 roadmap/,/^-- roadmap initiative/p' | sed '1d;/^-- /d;/^🧾/d')
+[ -n "$board" ] && printf '# 🧭 roadmap, as of the last boot (%s)\n\n%s\n' "$(date '+%-d %b %H:%M')" "$board" > "$HOME/frame/_clio/pocket/docs/roadmap.md"
 if echo "$roadmap" | grep -q '^-- scope'; then
   echo "$roadmap"
 else

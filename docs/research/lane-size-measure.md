@@ -1,5 +1,5 @@
 ---
-dies-when: the 2026-12-12 re-run decides the sizing (keep XS/S/M as plan words, reshape, or drop the numbers) — met 2026-12-14: plan words only, the numbers dropped (dima o3); kept for his manual call
+dies-when: 'the 2026-12-12 re-run decides the sizing (keep XS/S/M as plan words, reshape, or drop the numbers) — met 2026-12-14: plan words only, the numbers dropped (dima o3); kept for his manual call'
 ---
 
 # lane size — what a codie lane costs per ticket size
