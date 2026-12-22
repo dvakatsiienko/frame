@@ -357,6 +357,37 @@ describe('the script in a scratch repo', () => {
         expect(mods('--skip-tested').status).toBe(0);
     });
 
+    // dima, 22 Dec 07:23: a commit stood through the whole suite, then the lint refused it
+    it('--commit stops on a red memory lint before any suite, and a peer’s long file is not its own', () => {
+        const { dir, git, mods, put } = world();
+        const LINT = 'recipes/nurture-memory/scripts';
+        cpSync(
+            join(import.meta.dirname, '../../../..', LINT, 'memory-lint.ts'),
+            join(dir, LINT, 'memory-lint.ts'),
+        );
+        put(
+            `${LINT}/memory-budgets.tsv`,
+            `# path\tbudget bytes\treason\n${MODS}/m/AGENTS.md\t40\tfixture\n`,
+        );
+        put(`${MODS}/m/AGENTS.md`, '# m\n');
+        git('add', '.');
+        git('commit', '-q', '-m', 'lint');
+        put(HOOK, 'export const register = () => 1;\n');
+        put(
+            `${MODS}/m/AGENTS.md`,
+            `# m\n${'a line past its budget\n'.repeat(4)}`,
+        );
+        const red = mods('--commit', HOOK, `${MODS}/m/AGENTS.md`);
+        expect([red.status, existsSync(join(dir, 'saw'))]).toEqual([1, false]);
+        expect(`${red.stdout}${red.stderr}`).toMatch(
+            /m\/AGENTS\.md[\s\S]*no suite ran/,
+        );
+        expect([
+            mods('--commit', HOOK).status,
+            existsSync(join(dir, 'saw')),
+        ]).toEqual([0, true]);
+    });
+
     it('--commit of paths in no mod runs nothing', () => {
         const { mods, put } = world();
         put(`${MODS}/names.test.ts`, 'export {};\n');

@@ -3,7 +3,7 @@
 // file with the harness of the one mod named (FRM-388); --only runs one of a mod's own test files; any other run is a whole
 // suite and takes gate-queue.sh's long turn itself. --commit tests the bytes a commit of these paths would hold and stamps
 // each touched mod; --skip-tested, the commit gate's flag, runs no test: a mod the index changes passes on the stamp of these
-// bytes, `x mods edit test`'s or --commit's, any other is refused; --clock-only reads only the clock rule of the named mods
+// bytes, `x mods edit test`'s or --commit's, any other is refused; --commit reads the memory lint of its paths first and stops on red; --clock-only reads only the clock rule of the named mods
 import { spawnSync } from 'node:child_process';
 import {
     appendFileSync,
@@ -300,12 +300,41 @@ function changedPaths(root: string, index?: string) {
     ).split('\0');
 }
 
-// what a commit of these paths would hold of the mods, in an index and a dir of its own
-function commitOf(root: string, paths: string[]) {
+// an index holding what a commit of these paths would
+function indexOf(root: string, paths: string[]) {
     const dir = mkdtempSync(join(tmpdir(), 'mods-commit-'));
     const index = join(dir, 'index');
     git(root, ['read-tree', 'HEAD'], index);
     git(root, ['add', '-A', '--', ...paths.map((p) => resolve(p))], index);
+    return { dir, index };
+}
+
+// the commit's memory lint, read here so an oversize memory line stops in seconds, not after a whole suite
+function isMemoryRed(root: string, script: string, paths: string[]) {
+    const lint = join(
+        script,
+        '../recipes/nurture-memory/scripts/memory-lint.ts',
+    );
+    if (!existsSync(lint)) return false;
+    const { index } = indexOf(root, paths);
+    const changed = git(
+        root,
+        ['diff', '--cached', '--name-only', '--no-renames', '-z'],
+        index,
+    )
+        .split('\0')
+        .filter(Boolean);
+    const r = spawnSync('bun', [lint, ...changed], {
+        cwd: root,
+        env: { ...process.env, GIT_INDEX_FILE: index },
+        stdio: 'inherit',
+    });
+    return r.status !== 0;
+}
+
+// what a commit of these paths would hold of the mods, in an index and a dir of its own
+function commitOf(root: string, paths: string[]) {
+    const { dir, index } = indexOf(root, paths);
     const held = git(root, ['ls-files', '-z', '--', '.'], index);
     git(
         root,
@@ -589,6 +618,10 @@ if (import.meta.main) {
     const isWhole = !values.extra && !only;
     const script = join(root, '../../../../script');
     if (isWhole && !process.env.MODS_TEST_QUEUED) {
+        if (values.commit && isMemoryRed(root, script, positionals)) {
+            console.error('mods:test: the memory lint is red, no suite ran');
+            process.exit(1);
+        }
         const r = spawnSync(
             join(script, 'gate-queue.sh'),
             ['--long', process.execPath, ...process.argv.slice(1)],
