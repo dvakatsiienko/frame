@@ -34,7 +34,7 @@ import {
 const BRANCH = 'codie/FRM-777-shelf-places';
 const SUBJECT =
   '🔧 shelf: every entry in its folder, every program on the new path';
-const DATA = onDisk('~/.local/state/x/shelf-move');
+const DATA = onDisk('~/.local/state/x/shelf-ledger-move');
 const STATE = join(DATA, 'state.json');
 const FRAME = onDisk('~/frame');
 const MAP = `${ SHELF_IN_FRAME }/${ SHELF_MAP }`;
@@ -441,7 +441,7 @@ function newPathsLeft(sha: string) {
         commit,
         '--',
         // the table names both homes
-        ':(exclude)places',
+        ':(exclude)shelf-ledger',
       ],
       { cwd: FRAME, encoding: 'utf8', maxBuffer: 1 << 28 },
     );

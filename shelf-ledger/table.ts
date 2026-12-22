@@ -1,7 +1,7 @@
 // every place on this mac that our work fills, one row each: what it is, what reads it, how it gets cleaned, its cap.
 // the check (check.ts), the cleaner (clean.ts) and the shelf's move read it; a new thing on a mapped root gets its row here first
 
-export const FEATURE = 'places';
+export const FEATURE = 'shelf-ledger';
 export const SHELF = '~/.claude/shelf';
 // where the shelf's files sit in git
 export const SHELF_IN_FRAME = 'home/.claude/shelf';
@@ -9,8 +9,8 @@ export const SHELF_IN_FRAME = 'home/.claude/shelf';
 export const SHELF_MAP = 'MAP.md';
 // the daily clean: its job, and what its last run left for the check
 export const CLEAN_JOB =
-  'schedule/jobs/x-clean-places/com.dima.x-clean-places.plist';
-export const LAST_CLEAN = '~/.local/state/x/places-last-clean.json';
+  'schedule/jobs/x-shelf-ledger-clean/com.dima.x-shelf-ledger-clean.plist';
+export const LAST_CLEAN = '~/.local/state/x/shelf-ledger-last-clean.json';
 
 const STASH = 'home/.claude/plugin-x/mods/x-mod-stash/hooks';
 const HERDR = 'home/.config/herdr-app/mods/_shared';
@@ -47,12 +47,12 @@ export const SHELF_FOLDERS = [
   { name: 'seen', what: 'what you were already told, so nobody says it twice' },
 ] as const;
 
-// the map, word for word; places/move.test.ts holds the file to it
+// the map, word for word; shelf-ledger/move.test.ts holds the file to it
 export const mapText = () =>
   [
     '# the shelf',
     '',
-    'what the fleet keeps between threads, one folder a kind. a new thing gets its row in `places/table.ts` first.',
+    'what the fleet keeps between threads, one folder a kind. a new thing gets its row in `shelf-ledger/table.ts` first.',
     '',
     ...SHELF_FOLDERS.map(({ name, what }) => `- **${ name }** — ${ what }`),
     '',
@@ -312,11 +312,11 @@ const STATE_PLACES: readonly Place[] = [
     'script/test-commit.sh',
   ]),
   place(
-    `${ X }/shelf-move`,
+    `${ X }/shelf-ledger-move`,
     'the shelf as it was before its move, whole',
     200,
     keep('the way back, until dima says it can go'),
-    [ 'places/move.ts' ],
+    [ 'shelf-ledger/move.ts' ],
   ),
   place(`${ X }/credit`, 'cards run on the free credit', 50, LIVE, [
     'script/credit-run.sh',

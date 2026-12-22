@@ -18,15 +18,15 @@ import {
   SHELF_MAP,
 } from './table.ts';
 
-const FRAME = process.env.PLACES_FRAME ?? join(import.meta.dirname, '..');
-export const HOME = process.env.PLACES_HOME ?? homedir();
+const FRAME = process.env.SHELF_LEDGER_FRAME ?? join(import.meta.dirname, '..');
+export const HOME = process.env.SHELF_LEDGER_HOME ?? homedir();
 // a test's home stands in for the whole disk, so no fixture run reads a real place
 export const onDisk = (at: string) => {
-  if (process.env.PLACES_FRAME && at.startsWith('~/frame'))
+  if (process.env.SHELF_LEDGER_FRAME && at.startsWith('~/frame'))
     return FRAME + at.slice('~/frame'.length);
   if (at.startsWith('~')) return HOME + at.slice(1);
 
-  return process.env.PLACES_HOME ? HOME + at : at;
+  return process.env.SHELF_LEDGER_HOME ? HOME + at : at;
 };
 
 // today's place of a row until the move, its next one after
@@ -49,7 +49,7 @@ export function strayLine(root: Root, name: string, isAfter: boolean) {
     return `${ old.at }: its place is ${ old.next } now; a program still writes the old one: ${ old.reads.join(', ') || 'one of clio’s scripts' }`;
   const goes = root.goes.find(([ match ]) => match.test(name))?.[ 1 ];
 
-  return `${ root.at }/${ name }: no row for it on this root. it belongs in ${ goes }, or it needs a row in places/table.ts`;
+  return `${ root.at }/${ name }: no row for it on this root. it belongs in ${ goes }, or it needs a row in shelf-ledger/table.ts`;
 }
 
 // code without its comments, where a renamed path often lives on
@@ -200,7 +200,7 @@ function cleanLines() {
     ? over
     : [
         ...over,
-        'the last daily clean failed: ~/.local/state/x/places-clean.log',
+        'the last daily clean failed: ~/.local/state/x/shelf-ledger-clean.log',
       ];
 }
 

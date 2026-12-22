@@ -1,4 +1,4 @@
-# AGENTS.md: places — what collects on this mac, and who cleans it
+# AGENTS.md: shelf-ledger — what collects on this mac, and who cleans it
 
 **belongs here:** the table of places our work fills, what reads it. **not here →** the daily job's plist: `schedule/jobs/`; a done lane's checkout: `x lane landed`.
 
@@ -6,7 +6,7 @@
 - **only a row that says `age` or `lane` is ever cleaned**; any other place is kept, and so is what the cleaner can't read, a folder with a git repo or a patch, one that live work or git points at
 - a program that cleans its own place (`owner`) stays its one cleaner
 - a shelf row holds two homes: `at` today, `next` after the move; `MAP.md` there says which
-- `bun places/check.ts --staged` judges a commit's own changes; bare, it reads the disk at clio's boot, caps as the daily clean last sized them
-- `bun places/clean.ts` lists; `--apply` moves to the Trash, and stays off until dima has read the first list
-- `bun places/move.ts` lists the shelf's move; `--apply` runs after a halt, in a plain terminal; `--undo` goes back
-- a test's programs (`trash`, `x`, `ps`) are fakes first on its PATH, its disk a temp home by `PLACES_HOME` and `PLACES_FRAME`
+- `bun shelf-ledger/check.ts --staged` judges a commit's own changes; bare, it reads the disk at clio's boot, caps as the daily clean last sized them
+- `bun shelf-ledger/clean.ts` lists; `--apply` moves to the Trash, and stays off until dima has read the first list
+- `bun shelf-ledger/move.ts` lists the shelf's move; `--apply` runs after a halt, in a plain terminal; `--undo` goes back
+- a test's programs (`trash`, `x`, `ps`) are fakes first on its PATH, its disk a temp home by `SHELF_LEDGER_HOME` and `SHELF_LEDGER_FRAME`

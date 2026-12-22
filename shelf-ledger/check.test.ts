@@ -23,7 +23,7 @@ import {
 
 const CHECK = join(import.meta.dirname, 'check.ts');
 const CLEAN = join(import.meta.dirname, 'clean.ts');
-const base = mkdtempSync(join(tmpdir(), 'places-check.'));
+const base = mkdtempSync(join(tmpdir(), 'shelf-ledger-check.'));
 const home = join(base, 'home');
 const frame = join(home, 'frame');
 const shelf = join(frame, SHELF_IN_FRAME);
@@ -40,8 +40,8 @@ const git = (...args: string[]) =>
   });
 const env = () => ({
   ...gitEnv(),
-  PLACES_FRAME: frame,
-  PLACES_HOME:  home,
+  SHELF_LEDGER_FRAME: frame,
+  SHELF_LEDGER_HOME:  home,
 });
 const check = (...args: string[]) => {
   const run = spawnSync('bun', [ CHECK, ...args ], {

@@ -1,6 +1,6 @@
 # the shelf
 
-what the fleet keeps between threads, one folder a kind. a new thing gets its row in `places/table.ts` first.
+what the fleet keeps between threads, one folder a kind. a new thing gets its row in `shelf-ledger/table.ts` first.
 
 - **flawlog** — what went wrong each day, for the next fix
 - **handoffs** — a thread’s state on its way to the next thread

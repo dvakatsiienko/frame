@@ -70,9 +70,9 @@ const move = (...args: string[]) => {
     encoding: 'utf8',
     env:      {
       ...gitEnv(),
-      PATH:         `${ base }/bin:${ process.env.PATH }`,
-      PLACES_FRAME: at('frame'),
-      PLACES_HOME:  home,
+      PATH:               `${ base }/bin:${ process.env.PATH }`,
+      SHELF_LEDGER_FRAME: at('frame'),
+      SHELF_LEDGER_HOME:  home,
     },
     timeout: 20_000,
   });
@@ -99,7 +99,7 @@ const calls = () =>
   readFileSync(join(base, 'calls'), 'utf8').trim().split('\n');
 
 beforeEach(() => {
-  base = realpathSync(mkdtempSync(join(tmpdir(), 'places-move.')));
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'shelf-ledger-move.')));
   home = join(base, 'home');
   put(`${ SHELF }/comms-log.jsonl`, 'case 1\n');
   put(`${ SHELF }/jev/vet.json`, '{}\n');
