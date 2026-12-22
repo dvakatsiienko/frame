@@ -351,12 +351,6 @@
     },
     "claude-fable-5-1": {
       "effortLevel": "low"
-    },
-    "claude-opus-5-6": {
-      "effortLevel": "medium"
-    },
-    "claude-sonnet-5-6": {
-      "effortLevel": "medium"
     }
   },
   "fastModePerSessionOptIn": true,
