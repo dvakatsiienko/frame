@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T13:29:10Z'
+updated_date: '2026-12-22T13:39:45Z'
 field_updated_at:
-  content: '2026-12-22T13:29:10.092Z'
+  content: '2026-12-22T13:39:45.854Z'
 labels:
   - s
   - clio-main
@@ -185,4 +185,6 @@ PK-349:W3269 (2026-12-22 15:22, dima): what is up with your state currently: are
 PK-349:W3270 (2026-12-22 15:25, dima): the glide too please. This is a repeating wisp: the lanes are not renamed in time, all the time, and the same happens to the glide.
 PK-349:W3271 (2026-12-22 15:25, dima): can you invent some automated habit that asks a coordinator, 🪼 tilde or yourself when tilde is not present, to rename both lane participants, the codie and the verifier, and the lane's glide, as one operation or script, each time a lane finishes one ticket and goes to another? ❓
 PK-349:W3272 (2026-12-22 15:25, dima): I asked codie to relay the slider wisp to you because I didn't want it to context-switch him. If he is on vellum, then do not context-switch him: fold the wisp to be solved when the lane has a spare minute, after vellum for example. No context switching.
+
+PK-349:W3273 (2026-12-22 15:38, dima): is Oxc slower because of my aligned objects? How much faster is formatting if the object aligning is disabled? If aligning is the cause, I would keep it: it's not so terribly slow, I like pretty code, so I accept this cost. ❓
 <!-- SECTION:NOTES:END -->
