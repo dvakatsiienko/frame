@@ -23,6 +23,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, what the bell's tap and hold do, a send that did not go coming back
 - `kept-sends.js` — the messages on their way, kept until each is answered, so a reload loses none
+- `rested.js` — an edit under a mark or a waiting note, written once his keys rest or as he leaves
 - `send-landed.js` — whether a send herdr stopped at 30 s reached the thread, read off its transcript
 - `band-view.js` — the band over the quill and the bar under it: meters, 🍃 auto wind, the deck button, Stop
 - `pickers.js` — the model, effort and permission pickers under the quill

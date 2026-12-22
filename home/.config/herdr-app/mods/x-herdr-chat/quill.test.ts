@@ -138,6 +138,20 @@ describe('the quill moves typed → marked → shown in the chat → cleared, on
         );
     });
 
+    // FRM-768: the turn took B, the quill kept «A, B», and his next send said B again
+    test('returned while other words wait to join: once the turn takes those, only the returned are left', () => {
+        const mark = {
+            at: 1,
+            id: 'm1',
+            said: 'B',
+            sid: 's',
+            state: 'pending' as const,
+            thread: 't',
+        };
+        const back = next({ mark, text: 'B' }, { said: 'A', type: 'returned' });
+        expect(next(back, { id: 'm1', type: 'shown' }).text).toBe('A');
+    });
+
     test('returned into an empty quill: just the words', () => {
         expect(next(EMPTY, { said: 'go now', type: 'returned' }).text).toBe(
             'go now',

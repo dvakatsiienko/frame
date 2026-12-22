@@ -319,6 +319,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the chat open on a thread, then the quill, a text box, sits under the list in its column and grows with his lines up to eight
   - ⬜ when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret where he left it, at its end after a reload (his look, 22:42)
   - ⬜ given a send on its way, when the chat reloads, then a message the thread took is over, and any other is back in that thread's quill with its files, the line saying «the chat reloaded as it went: look before you send it again»; it never goes again by itself (FRM-768)
+  - ⬜ and words marked 🍕 that he edits are the ones the thread gets, a quick switch to another thread or not; words that come back while others wait as 🍕 stand after them, so nothing goes twice (FRM-768)
   - when he presses Enter or clicks the send button, then his words are marked to join the thread's turn and stay in the quill, the caret where it was, the button reading 🍕; a second press takes the mark off; once a turn took them they leave the quill and the button reads 😋 for a moment, then 🛎️ again
   - and each thread keeps its own mark, settled from its thread's state whether that thread is open or not
   - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark no turn took in a minute comes off, «Not taken, still in the box»

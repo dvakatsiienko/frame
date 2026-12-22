@@ -1,4 +1,4 @@
-import { exec, hc } from 'herdr';
+import { exec, hc, readTextFile, writeTextFile } from 'herdr';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('herdr', () => ({
@@ -954,6 +954,41 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             '',
             '',
         ]);
+    });
+
+    test('a 🍕 he edits and leaves at once: its row carries the edit', async () => {
+        const w = world();
+        let joinFile: string | null = null;
+        vi.mocked(readTextFile).mockImplementation(
+            async () => joinFile as never,
+        );
+        vi.mocked(writeTextFile).mockImplementation(async (_path, body) => {
+            joinFile = body;
+            return null as never;
+        });
+        const chat = w.load();
+        chat.path.takeJoins({
+            joined: [],
+            push: [],
+            taken: [],
+            waiting: [],
+        } as never);
+        chat.quills.apply(A, { text: 'old words', type: 'typed' });
+        chat.path.click({ value: () => 'old words' } as never, w.cx as never);
+        await vi.waitFor(() =>
+            expect(chat.path.magic.markOf(A)?.state).toBe('pending'),
+        );
+        chat.path.typedUnderMark(
+            { value: () => 'new words' } as never,
+            w.cx as never,
+        );
+        w.toB();
+        chat.path.leave(w.cx as never);
+        chat.path.takeJoins(null);
+        await vi.waitFor(() =>
+            expect(chat.path.magic.markOf(A)?.said).toBe('new words'),
+        );
+        expect(joinFile).toContain('new words');
     });
 
     test('a send waits out a pick that opened behind it, and × waits for his send', async () => {

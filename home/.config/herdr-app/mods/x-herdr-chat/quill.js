@@ -95,6 +95,10 @@ export function next(quill, event) {
         case 'returned':
             // a send of files alone gives back no words: what he typed since stays as it is
             if (!event.said) return quill;
+            // words marked to join stay first: the turn takes them off the front, and any before them would stay behind
+            // with the taken ones, to be sent twice
+            if (mark?.state === 'pending' && quill.text)
+                return { ...quill, text: `${quill.text}\n\n${event.said}` };
             return {
                 ...quill,
                 text: quill.text

@@ -418,6 +418,7 @@ export default class Chat extends View {
         this.pictures.close();
         this.findBar.reset();
         this.quillMini.reset();
+        this.sendPath.leave(cx);
         this.sendPath.takeJoins(null);
         // no button shows or presses a thread no longer on screen; the fleet's facts stay
         this.band.clear();

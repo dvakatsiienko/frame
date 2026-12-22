@@ -19,6 +19,7 @@ import {
     promptLeft,
     unwrapPastes,
 } from './queued.js';
+import { createRested } from './rested.js';
 import { sendBlocked } from './send.js';
 import { hasLandedSince } from './send-landed.js';
 import { sidOf } from './thread.js';
@@ -90,7 +91,7 @@ export function createSendPath({
     const keptSends = createKeptSends(store, newId);
     /** each terminal's sends, a note's too, one at a time in his order @type {Map<string, ReturnType<typeof createTurns>>} */
     const sends = new Map();
-    let lastKeyAt = 0;
+    const rested = createRested();
 
     /**
      * one message to the thread, after whoever types there now, a push of orbit's or a pick, and before the next one
@@ -486,35 +487,26 @@ export function createSendPath({
     function typedUnderMark(box, cx) {
         const file = shownFile();
         if (magic.markOf(file)?.state !== 'pending' || !file) return;
-        const at = Date.now();
-        lastKeyAt = at;
         const text = box.value().trim();
-        if (!retextWait(text)) {
-            // the mark drops before the take-back's write, so 🍕 goes in this draw
+        // the joins of the thread he types in: the shown ones are another's once he switched
+        const own = joins;
+        /** @param {Context} cx */
+        const retext = (cx) =>
             cx.spawn(async (cx) => {
                 const isChanged = await magic.typed(
                     file,
-                    '',
-                    joins,
+                    text,
+                    own,
                     waitingPaths(file),
                 );
                 if (isChanged) cx.notify();
             });
-            cx.notify();
-            return;
-        }
-        cx.timer.after(retextWait(text), (later) => {
-            if (lastKeyAt !== at || shownFile() !== file) return;
-            later.spawn(async (cx) => {
-                const isChanged = await magic.typed(
-                    file,
-                    box.value().trim(),
-                    joins,
-                    waitingPaths(file),
-                );
-                if (isChanged) cx.notify();
-            });
-        });
+        if (retextWait(text))
+            return rested.rest(file, retextWait(text), retext, cx);
+        // the mark drops before the take-back's write, so 🍕 goes in this draw
+        rested.drop(file);
+        retext(cx);
+        cx.notify();
     }
 
     /**
@@ -545,6 +537,8 @@ export function createSendPath({
             [...onWay].some((going) => going.address === shownAddress()),
         /** what the shown thread's state lists of its joins */
         joins: () => joins,
+        /** he leaves a thread: the edit his keys had not rested on is written now @param {Context} cx */
+        leave: rested.leave,
         magic,
         press,
         push,

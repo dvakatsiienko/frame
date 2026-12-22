@@ -27,6 +27,7 @@ import {
     withKeys,
 } from './quill-mini-grade.js';
 import { readReducedMotion } from './reduced-motion.js';
+import { createRested } from './rested.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -118,8 +119,7 @@ export function createQuillMini(deps) {
     let box = null;
     let isFocused = false;
     let height = FIRST_HEIGHT;
-    /** a typing's serial: a newer key's rest wins */
-    let typed = 0;
+    const rested = createRested();
     let lastF6 = Number.NEGATIVE_INFINITY;
     let isF6Held = false;
     /** a press at the first repeat's moment, acted on once no repeat follows @type {{ cancel: () => void } | null} */
@@ -188,7 +188,7 @@ export function createQuillMini(deps) {
         if (!open) return;
         const { id, thread } = open;
         hold.cancel();
-        typed += 1;
+        rested.drop(id);
         // a waiting note he emptied comes back as the file is written
         const written = deps.notes
             .write(thread, id)
@@ -289,7 +289,7 @@ export function createQuillMini(deps) {
         if (!box || open?.id !== id || open.thread !== thread) return;
         const { end, start } = box.selected_range();
         open = { ...open, id: next.id };
-        typed += 1;
+        rested.drop(id);
         said = next.reason
             ? { at: stateWord(next), isKept: true, words: next.reason }
             : null;
@@ -427,15 +427,17 @@ export function createQuillMini(deps) {
         }
         if (!said?.isKept) said = null;
         deps.notes.typed(at.thread, at.id, text);
-        const serial = ++typed;
         if (note.state === 'waiting')
-            cx.timer.after(retextWait(text), (later) => {
-                if (serial !== typed) return;
-                later.spawn(async (cx) => {
-                    await deps.notes.write(at.thread, at.id);
-                    cx.notify();
-                });
-            });
+            rested.rest(
+                at.id,
+                retextWait(text),
+                (later) =>
+                    later.spawn(async (cx) => {
+                        await deps.notes.write(at.thread, at.id);
+                        cx.notify();
+                    }),
+                cx,
+            );
         cx.notify();
     }
 
