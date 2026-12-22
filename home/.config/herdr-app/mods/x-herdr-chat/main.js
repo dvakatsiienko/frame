@@ -13,6 +13,7 @@ import {
     focused,
     home,
     layout,
+    notify,
     props,
     readTextFile,
     setShared,
@@ -483,7 +484,13 @@ export default class Chat extends View {
         // a check draws one frame and must read no thread
         if (checking()) return;
         cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
-        const syncWind = createWindSync();
+        const syncWind = createWindSync((body) =>
+            notify({
+                body,
+                level: 'error',
+                title: 'second wind lines not synced',
+            }),
+        );
         cx.timer.every(WIND_SYNC_MS, () => {
             syncWind(agents().some((a) => a.app === 'claude-code')).catch((e) =>
                 console.log(`second wind rows: ${e?.message ?? e}`),

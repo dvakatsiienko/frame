@@ -4,8 +4,10 @@ import { appHome, exec, home, readTextFile, writeTextFile } from 'herdr';
 
 import { OUR_KEYS, keysWithOurs } from './hotkeys.js';
 import {
+    SETTINGS_BROKEN,
     SETTINGS_DIR,
     SETTINGS_FILE,
+    isSettingsBroken,
     saveSettingsFile,
 } from './settings-file.js';
 import { settingRows } from './settings-model.js';
@@ -38,11 +40,25 @@ export async function readShownSettings() {
     return { shown: withWindInForce(stored, store), stored };
 }
 
-/** the sync of the two second wind rows, one look a call; the chat owns it @returns {(isStashUp: boolean) => Promise<void>} */
-export function createWindSync() {
+/**
+ * the sync of the two second wind rows, one look a call; the chat owns it. a broken file is left alone, told once until
+ * it reads again
+ * @param {(why: string) => void} tellBroken
+ * @returns {(isStashUp: boolean) => Promise<void>}
+ */
+export function createWindSync(tellBroken) {
+    let isBroken = false;
     /** @type {import('./wind-sync.js').Seen | null} */
     let seen = null;
     return async (isStashUp) => {
+        const wasBroken = isBroken;
+        isBroken = isSettingsBroken(
+            await readTextFile(settingsPath()).catch(() => null),
+        );
+        if (isBroken) {
+            if (!wasBroken) tellBroken(SETTINGS_BROKEN);
+            return;
+        }
         const { shown, stored } = await readShownSettings();
         const step = windSync(seen, {
             inForce: windPairOf(shown),

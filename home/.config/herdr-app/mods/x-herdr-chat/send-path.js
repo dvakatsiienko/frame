@@ -296,6 +296,7 @@ export function createSendPath({
         // each goes before what the quill holds, so the last one first keeps his order
         for (const send of keptSends.claim().reverse())
             cx.spawn(async (cx) => {
+                if (send.pull) return endPull(send, cx);
                 const { address, file, files, id, message, said, start } = send;
                 let isLanded = false;
                 if (start !== undefined) {
@@ -333,6 +334,65 @@ export function createSendPath({
     }
 
     /**
+     * what ↑ pulled into Claude's box: handed to `keep`, then the box emptied. none when nothing was pulled, or a
+     * reload took the pull over
+     * @param {{ address: string, file: string, id: string, isNormal: boolean, start: number }} pull
+     * @param {Pick<Context, 'sleep'>} cx @param {(texts: string[]) => void} keep
+     * @returns {Promise<{ isRecalled: boolean, pulled: string[] }>}
+     */
+    async function takeOut({ address, file, id, isNormal, start }, cx, keep) {
+        // ↑ pulls every message of his: the records are in once two reads 100 ms apart agree, 2.5 s at most
+        /** @type {string[]} */
+        let pulled = [];
+        for (let i = 0, still = 0; i < 25 && still < 2; i++) {
+            await cx.sleep(100);
+            const seen = pulled.length;
+            pulled = poppedIn((await linesSince(file, start)) ?? []);
+            still = pulled.length && pulled.length === seen ? still + 1 : 0;
+        }
+        const isRecalled = !pulled.length;
+        if (isRecalled) {
+            // the turn ended before ↑, which recalled his last prompt, or the records are late: either way the box
+            // holds words of his, so they come to his quill before the box is emptied
+            const now = await hc(['read', address, '--lines', '40']);
+            const recalled = now.code === 0 ? promptLeft(now.stdout) : '';
+            if (recalled) pulled = [recalled];
+        }
+        if (!pulled.length || !keptSends.isOwn(id))
+            return { isRecalled, pulled: [] };
+        keep(isRecalled ? pulled : pulled.map(unwrapPastes));
+        keptSends.done(id);
+        await hc(['keys', address, ...clearKeys(pulled, isNormal)]);
+        return { isRecalled, pulled };
+    }
+
+    /** a × a reload cut off between ↑ and the emptied box: all it pulled comes back @param {import('./kept-sends.js').KeptSend} send @param {Context} cx */
+    async function endPull({ address, file, id, pull, start }, cx) {
+        if (!file || typeof start !== 'number') return keptSends.done(id);
+        typingInto.add(address);
+        try {
+            await takeOut(
+                {
+                    address,
+                    file,
+                    id,
+                    isNormal: pull?.isNormal === true,
+                    start,
+                },
+                cx,
+                (texts) => {
+                    giveBack(file, texts);
+                    if (shownFile() === file) say(RELOADED, cx);
+                },
+            );
+        } finally {
+            keptSends.done(id);
+            typingInto.delete(address);
+            cx.notify();
+        }
+    }
+
+    /**
      * the × on a waiting message (FRM-563 b+c, the old chatter's pull, 507b178f): ↑ in Claude Code's empty prompt
      * pulls every queued message of his into its input; the chat empties that input, puts the crossed one back in his
      * quill and sends the others again in their order. offered only while its screen says ↑ edits the queue
@@ -352,6 +412,8 @@ export function createSendPath({
             );
         }
         typingInto.add(address);
+        /** @type {string | null} */
+        let pull = null;
         /** every message ↑ pulled that is not answered for yet, by its text @type {{ id: string, text: string }[]} */
         let held = [];
         /** pulled out for good: they are his again @param {typeof held} back */
@@ -386,37 +448,30 @@ export function createSendPath({
                 const start = await endOf(file);
                 if (start === null)
                     return tell('not taken back: its transcript did not read');
-                await hc(['keys', address, 'up']);
-                // ↑ pulls every message of his: the records are in once two reads 100 ms apart agree, 2.5 s at most
-                /** @type {string[]} */
-                let pulled = [];
-                for (let i = 0, still = 0; i < 25 && still < 2; i++) {
-                    await cx.sleep(100);
-                    const seen = pulled.length;
-                    pulled = poppedIn((await linesSince(file, start)) ?? []);
-                    still =
-                        pulled.length && pulled.length === seen ? still + 1 : 0;
-                }
                 const isNormal = isVimNormal(screen, editorMode());
-                if (!pulled.length) {
-                    // the turn ended before ↑, which recalled his last prompt, or the records are late: either way the box
-                    // holds words of his, so they come to his quill before the box is emptied
-                    const now = await hc(['read', address, '--lines', '40']);
-                    const recalled =
-                        now.code === 0 ? promptLeft(now.stdout) : '';
-                    if (!recalled) return tell('it joined the turn first');
-                    held = keepPulled([recalled]);
-                    await hc([
-                        'keys',
-                        address,
-                        ...clearKeys([recalled], isNormal),
-                    ]);
+                // from here his words stand only in Claude's box: a reload finds the pull and ends it
+                pull = keptSends.add({
+                    address,
+                    file,
+                    files: [],
+                    message: '',
+                    pull: { isNormal },
+                    said: '',
+                });
+                keptSends.started(pull, start);
+                await hc(['keys', address, 'up']);
+                const { isRecalled, pulled } = await takeOut(
+                    { address, file, id: pull, isNormal, start },
+                    cx,
+                    (texts) => {
+                        held = keepPulled(texts);
+                    },
+                );
+                if (!pulled.length) return tell('it joined the turn first');
+                if (isRecalled)
                     return tell(
                         `it joined the turn first; Claude's box held words: ${handBack(held)}`,
                     );
-                }
-                held = keepPulled(pulled.map(unwrapPastes));
-                await hc(['keys', address, ...clearKeys(pulled, isNormal)]);
                 // a send into a prompt that still holds text glues onto it (94bd977c's «plumm»): then all come back
                 await cx.sleep(400);
                 const after = await hc(['read', address, '--lines', '40']);
@@ -461,6 +516,7 @@ export function createSendPath({
                 const back = held.length ? `: ${handBack(held)}` : '';
                 tell(`not taken back: ${String(error)}${back}`);
             } finally {
+                if (pull) keptSends.done(pull);
                 done();
                 typingInto.delete(address);
                 cx.notify();

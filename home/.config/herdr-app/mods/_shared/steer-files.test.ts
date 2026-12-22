@@ -128,16 +128,6 @@ describe('files leave with their steer, a pasted copy with them (the sixth sense
         expect(forget).toHaveBeenCalledWith(['/d/a.png', '/d/b.pdf']);
     });
 
-    test("a live thread's ask that left while herdr was closed loses its files", () => {
-        const store = storeOf();
-        const files = createSteerFiles(store);
-        files.add('s1:o3', ['/d/a.png']);
-        files.add('s1:o9', ['/d/b.png']);
-        files.sweep((key) => key === 's1:o3');
-        expect(files.of('s1:o3')).toEqual([]);
-        expect(files.of('s1:o9')).toEqual(['/d/b.png']);
-    });
-
     test('a steer that was sent keeps its pasted copy when it clears: the thread may read it later', () => {
         const forget = vi.fn();
         const files = createSteerFiles(storeOf(), forget);

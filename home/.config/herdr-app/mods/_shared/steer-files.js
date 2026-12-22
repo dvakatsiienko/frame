@@ -10,7 +10,7 @@ import { keep, kept } from './kept-store.js';
 const PREFIX = 'steer-files:';
 
 /**
- * @param {KeptStore & { length?: number, key?: (index: number) => string | null }} store
+ * @param {KeptStore} store
  * @param {(paths: string[]) => void} [forget] the files a steer let go before any send, × or cleared: a pasted copy dies with them
  */
 export function createSteerFiles(store, forget = () => {}) {
@@ -62,9 +62,10 @@ export function createSteerFiles(store, forget = () => {}) {
         /** a sent or cleared steer takes its files with it @param {string} key */
         clear(key) {
             const gone = of(key);
-            if (!gone.length) return;
-            set(key, []);
-            forgetUnsent(key, gone);
+            if (gone.length) {
+                set(key, []);
+                forgetUnsent(key, gone);
+            }
             keep(store, sentKey(key), '');
         },
         /** the steer as it leaves: the words, then each file's path on its own line @param {string} key @param {string} text */
@@ -81,20 +82,6 @@ export function createSteerFiles(store, forget = () => {}) {
                 of(key).filter((p) => p !== path),
             );
             forgetUnsent(key, [path]);
-        },
-        /**
-         * the files of an ask that left while no deck ran, cleared
-         * @param {(key: string) => boolean} hasLeft of `<sid>:<id>`
-         */
-        sweep(hasLeft) {
-            /** @type {string[]} */
-            const keys = [];
-            for (let i = 0; i < (store.length ?? 0); i++) {
-                const k = store.key?.(i);
-                if (k?.startsWith(PREFIX)) keys.push(k.slice(PREFIX.length));
-            }
-            for (const key of keys)
-                if (!key.endsWith(':plan') && hasLeft(key)) this.clear(key);
         },
     };
 }

@@ -10,6 +10,7 @@ import { MODELS, NO_RUNS_AT, modelNow } from './picker.js';
 const dir = mkdtempSync(join(tmpdir(), 'model-catalog-'));
 afterAll(() => rmSync(dir, { force: true, recursive: true }));
 
+const typed = vi.hoisted(() => vi.fn(async () => ({ code: 0, stdout: '' })));
 vi.mock('gpui-base', async () => {
     const { element } = await import('../_shared/element-recorder.ts');
     const Popover = {
@@ -33,7 +34,7 @@ vi.mock('gpui-kit', async () => {
 });
 vi.mock('herdr', () => ({
     agents: () => [],
-    hc: async () => ({ stdout: '' }),
+    hc: typed,
     home: () => dir,
 }));
 
@@ -115,14 +116,11 @@ describe('the models the picker lists', () => {
     });
 });
 
-test('the open picker draws the list the catalog holds', async () => {
-    const { mkdirSync } = await import('node:fs');
-    const at = join(dir, '.claude/cache/model-catalog');
-    mkdirSync(at, { recursive: true });
-    writeFileSync(
-        join(at, 'a-cc.json'),
-        catalog(1, [model('claude-opus-5-7', 'Opus 5.7'), ...LIVE]),
-    );
+/** the open picker as drawn, over the shown thread @param address the thread's terminal */
+async function openPicker(
+    address: string | null,
+    typer: 'chatSends' | null = null,
+) {
     const { createPickers } = await import('./pickers.js');
     const pickers = createPickers({
         addFiles: () => {},
@@ -130,9 +128,9 @@ test('the open picker draws the list the catalog holds', async () => {
         column: () => 700,
         hasRows: () => false,
         quillBox: () => null,
-        shownAddress: () => null,
+        shownAddress: () => address,
         status: () => 'idle',
-        typerOf: () => null,
+        typerOf: () => typer,
         typingInto: { add: () => {}, delete: () => {}, has: () => false },
     });
     let read: Promise<unknown> = Promise.resolve();
@@ -148,6 +146,32 @@ test('the open picker draws the list the catalog holds', async () => {
     pickers.start(cx as never);
     await read;
     const t = new Proxy({}, { get: () => '#112233' });
-    const drawn = pickers.view(t as never);
+    return { cx, pickers, view: () => pickers.view(t as never) };
+}
+
+test('the open picker draws the list the catalog holds', async () => {
+    const { mkdirSync } = await import('node:fs');
+    const at = join(dir, '.claude/cache/model-catalog');
+    mkdirSync(at, { recursive: true });
+    writeFileSync(
+        join(at, 'a-cc.json'),
+        catalog(1, [model('claude-opus-5-7', 'Opus 5.7'), ...LIVE]),
+    );
+    const drawn = (await openPicker(null)).view();
     expect(byId(drawn, 'chat-pick-model-Opus 5.7')).toBeTruthy();
 });
+
+test.each([
+    ['a model', ['chat-pick-model-Haiku 5.5']],
+    ['an effort', ['chat-pick-level-high']],
+    ['a permission mode', ['chat-permissions', 'chat-permission-plan']],
+])(
+    '%s picked while his own send goes types nothing and says why',
+    async (_what, clicks) => {
+        const { cx, pickers, view } = await openPicker('t1', 'chatSends');
+        typed.mockClear();
+        for (const id of clicks) byId(view(), id).handler('on_click')?.({}, cx);
+        expect(typed).not.toHaveBeenCalled();
+        expect(pickers.note()).toContain('your message is still on its');
+    },
+);

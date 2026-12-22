@@ -42,6 +42,7 @@ import {
 import { loadEmoji, needEmoji } from './emoji.js';
 import { keep, kept } from './kept-store.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
+import { leftKeys } from './left-keys.js';
 import {
     LEGACY_DECK_OWN_STORE,
     LEGACY_PASTED_DIR,
@@ -65,7 +66,6 @@ import { isPictureName } from './pictures.js';
 import { createDeliver } from './pitcher-send.js';
 import { createPresses, hasPushLanded } from './presses.js';
 import { readReducedMotion } from './reduced-motion.js';
-import { hasLeft } from './session-state.js';
 import { SETTINGS_DIR, SETTINGS_FILE, settingRowsIn } from './settings-file.js';
 import {
     SESSIONS,
@@ -581,13 +581,17 @@ export default class Deck extends View {
         this.presses.shelfRead(this.rows);
         // a read that failed knows of no ask that left: what is kept for one stays
         if (!listed) return;
-        for (const key of this.steers.keys()) {
-            // his steer stays, stored and shown, until the ask leaves (dima, 21:03)
-            if (hasLeft(this.rows, key)) {
-                this.steers.delete(key);
-                this.steerFiles.clear(key);
-                keep(localStorage, `steer:${key}`, '');
-            }
+        // his steer stays, stored and shown, until the ask leaves (dima, 21:03)
+        for (const key of leftKeys(localStorage, this.rows, Date.now(), [
+            ...this.steers.keys(),
+            ...(this.updated ?? []),
+        ])) {
+            // a plan's are x-herdr-phases' own
+            if (key.endsWith(':plan')) continue;
+            this.steers.delete(key);
+            this.steerFiles.clear(key);
+            this.updated?.delete(key);
+            keep(localStorage, `steer:${key}`, '');
         }
         const rounds = roundsKept(
             localStorage,
@@ -608,7 +612,6 @@ export default class Deck extends View {
                     this.makeSteerBox(key);
             }
         }
-        this.steerFiles.sweep((key) => hasLeft(this.rows, key));
     }
 
     /** the footer, from the reload chain's one state: only a read that stalled says so; a fresh one says nothing (his

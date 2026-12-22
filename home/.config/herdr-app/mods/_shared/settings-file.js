@@ -5,6 +5,9 @@
 export const SETTINGS_DIR = '.claude/shelf/herdr-settings';
 export const SETTINGS_FILE = `${SETTINGS_DIR}/settings.json`;
 
+/** what he is told of a file `isSettingsBroken` names */
+export const SETTINGS_BROKEN = `your settings file is broken, so nothing was written over it: fix ~/${SETTINGS_FILE}`;
+
 /** @param {unknown} value */
 const isObject = (value) =>
     Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -46,10 +49,7 @@ export async function saveSettingsFile(herdr, edit) {
     const path = `${herdr.home()}/${SETTINGS_FILE}`;
     for (let tries = 2; ; tries--) {
         const text = await herdr.readTextFile(path);
-        if (isSettingsBroken(text))
-            throw new Error(
-                `your settings file is broken, so nothing was written over it: fix ~/${SETTINGS_FILE}`,
-            );
+        if (isSettingsBroken(text)) throw new Error(SETTINGS_BROKEN);
         const next = edit(text);
         try {
             if (next !== text) await herdr.writeTextFile(path, next, text);

@@ -23,6 +23,7 @@ import {
 import { loadEmoji } from './emoji.js';
 import { keep, kept } from './kept-store.js';
 import { createKeyPress } from './keypress.js';
+import { leftKeys } from './left-keys.js';
 import { carryDeckValues } from './legacy.js';
 import { SIZE } from './look.js';
 import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
@@ -31,7 +32,6 @@ import { phasesResize } from './phases-size.js';
 import { createPhasesView } from './phases-view.js';
 import { createPlanPresses } from './plan-press.js';
 import { readReducedMotion } from './reduced-motion.js';
-import { hasLeft } from './session-state.js';
 import { SESSIONS, STATES, TICKS, sessions, states } from './shelf.js';
 import {
     STEER_BACK,
@@ -202,12 +202,17 @@ export default class Phases extends View {
         if (!isCurrent()) return;
         this.rows = inReadOrder(rows);
         // the box lives while its thread has phases; his steer stays, stored and shown, until then
-        for (const key of this.steers.keys())
-            if (hasLeft(this.rows, key)) {
-                this.steers.delete(key);
-                keep(localStorage, `steer:${key}`, '');
-                this.planPresses.left(key.slice(0, -':plan'.length));
-            }
+        for (const key of leftKeys(
+            localStorage,
+            this.rows,
+            Date.now(),
+            this.steers.keys(),
+        )) {
+            if (!key.endsWith(':plan')) continue;
+            this.steers.delete(key);
+            keep(localStorage, `steer:${key}`, '');
+            this.planPresses.left(key.slice(0, -':plan'.length));
+        }
         for (const s of this.rows)
             if (s.phases.length && !this.steers.has(`${s.sid}:plan`))
                 this.makeSteerBox(`${s.sid}:plan`);

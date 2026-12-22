@@ -457,6 +457,61 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             },
         );
 
+        test.each([
+            [
+                'their records are in',
+                popAll('first', 'second'),
+                QUEUE,
+                'first\n\nsecond',
+            ],
+            [
+                'only the box shows them',
+                [],
+                '───\n❯ first second\n───',
+                'first second',
+            ],
+            ['↑ found nothing', [], '───\n❯ \n───', ''],
+        ])(
+            '× had pulled the messages, %s: they come back once and the box is emptied',
+            async (_what, lines, box, back) => {
+                const w = world();
+                const chat = w.load();
+                let pulling = () => {};
+                const old: Record<string, unknown> = {
+                    ...w.cx,
+                    sleep: () =>
+                        new Promise<void>((done) => {
+                            pulling = done;
+                        }),
+                    spawn: (run: (cx: unknown) => unknown) => run(old),
+                };
+                const over = new Promise<void>((done) =>
+                    chat.path.unsend('first', old as never, done),
+                );
+                await settled();
+                boxNow = box;
+                written = lines;
+                const next = w.load();
+                next.path.restore(w.cx as never);
+                await settled();
+                // the old build's code runs on
+                const run = setInterval(() => pulling(), 1);
+                await over;
+                clearInterval(run);
+                const clears = vi
+                    .mocked(hc)
+                    .mock.calls.filter(
+                        ([args]) => args[0] === 'keys' && args[2] !== 'up',
+                    );
+                expect([
+                    next.text(A),
+                    clears.length,
+                    sendsTo(),
+                    w.typers.size,
+                ]).toEqual([back, back ? 1 : 0, [], 0]);
+            },
+        );
+
         test('two still waiting come back in his order', async () => {
             const w = world();
             const chat = w.load();

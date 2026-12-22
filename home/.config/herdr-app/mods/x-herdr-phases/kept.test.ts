@@ -97,6 +97,10 @@ vi.mock('gpui-base', () => ({
 }));
 vi.stubGlobal('localStorage', {
     getItem: (key: string) => at.stores[at.scope]?.[key] ?? null,
+    key: (i: number) => Object.keys(at.stores[at.scope] ?? {})[i] ?? null,
+    get length() {
+        return Object.keys(at.stores[at.scope] ?? {}).length;
+    },
     removeItem: (key: string) => delete at.stores[at.scope]?.[key],
     setItem: (key: string, value: string) => {
         at.stores[at.scope] = { ...at.stores[at.scope], [key]: value };
@@ -250,6 +254,19 @@ test('a plan that left takes its steer with it', async () => {
     await readAgain(phases);
     expect(phases.steers.has('a:plan')).toBe(false);
     expect(at.stores.phases).not.toHaveProperty('steer:a:plan');
+});
+
+test('a plan’s words of a thread a week gone leave the store', async () => {
+    landed(['step one'], {
+        kept: {
+            away: JSON.stringify({ gone: 1 }),
+            'plan-sent:gone': '{"at":1}',
+            'steer:a:plan': 'mine',
+            'steer:gone:plan': 'left',
+        },
+    });
+    await settled();
+    expect(at.stores.phases).toEqual({ 'steer:a:plan': 'mine' });
 });
 
 // FRM-709 exit 5: herdr gives each mod its own store, so the plan drafts the deck kept come over once, from its store file

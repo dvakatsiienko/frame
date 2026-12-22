@@ -318,7 +318,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ the quill: he types, sends and joins a turn from it (FRM-638 slice 2, FRM-564)
   - given the chat open on a thread, then the quill, a text box, sits under the list in its column and grows with his lines up to eight
   - ⬜ when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret where he left it, at its end after a reload (his look, 22:42)
-  - ⬜ given a send on its way, when the chat reloads, then a message the thread took is over, and any other is back in that thread's quill with its files, the line saying «the chat reloaded as it went: look before you send it again»; it never goes again by itself, one still held by a dialog is waited for up to a minute, and the chat from before the reload sends nothing more (FRM-768)
+  - ⬜ given a send on its way, when the chat reloads, then a message the thread took is over, and any other is back in that thread's quill with its files, the line saying «the chat reloaded as it went: look before you send it again»; it never goes again by itself, one still held by a dialog is waited for up to a minute, and the chat from before the reload sends nothing more; messages a × had just pulled out of the queue come back too, and Claude's box is emptied (FRM-768)
   - ⬜ and words marked 🍕 that he edits are the ones the thread gets, a quick switch to another thread or not; words that come back while others wait as 🍕 stand after them, so nothing goes twice (FRM-768)
   - when he presses Enter or clicks the send button, then his words are marked to join the thread's turn and stay in the quill, the caret where it was, the button reading 🍕; a second press takes the mark off; once a turn took them they leave the quill and the button reads 😋 for a moment, then 🛎️ again
   - and each thread keeps its own mark, settled from its thread's state whether that thread is open or not
@@ -497,7 +497,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he presses 🎛️ on the band, or ⌘⇧, anywhere (⌘, stays herdr's own settings)
   - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy») (FRM-753)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
-  - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the second wind lines' own sync: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too (FRM-768)
+  - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the second wind lines' own sync: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
@@ -572,7 +572,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given dima has typed into an ask's steer field
   - when x-herdr-orbit reloads
   - then the field shows his text again
-  - and after a herdr restart too; the text goes when the ask leaves orbit or its thread changes it
+  - and after a herdr restart too; the text goes when the ask leaves orbit or its thread changes it, and a week after its thread was last seen; a phases steer the same (FRM-768)
 - ⬜ a sent steer stays in sight until the ask leaves
   - given dima typed a steer on an ask
   - when he presses 🛎️ tick or 🔁 replay

@@ -32,7 +32,14 @@ test('the second wind lines’ own sync, no press of his, leaves it too', async 
         '/Users/me/.claude/shelf/second-wind.json',
         JSON.stringify({ applied: { 'wind-at': 80, 'wind-notice': 70 } }),
     );
-    const sync = createWindSync();
-    for (let i = 0; i < 3; i++) await sync(true).catch(() => {});
+    const told: string[] = [];
+    const sync = createWindSync((why) => told.push(why));
+    for (let i = 0; i < 3; i++) await sync(true);
     expect(at.files.get(FILE)).toBe(BROKEN);
+    expect(told).toHaveLength(1);
+    at.files.set(FILE, '{"rows":{}}');
+    await sync(true);
+    at.files.set(FILE, BROKEN);
+    await sync(true);
+    expect(told).toHaveLength(2);
 });

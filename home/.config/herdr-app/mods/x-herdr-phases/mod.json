@@ -9,6 +9,7 @@
         "joined.js",
         "kept-store.js",
         "keypress.js",
+        "left-keys.js",
         "legacy.js",
         "look.js",
         "midturn-strip.js",

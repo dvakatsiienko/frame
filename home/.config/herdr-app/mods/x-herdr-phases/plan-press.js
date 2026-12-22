@@ -86,15 +86,16 @@ export function createPlanPresses(deps) {
             cx.notify();
             const isLast = () => records.get(sid)?.at === at;
             try {
-                await deps.makeDir();
-                await turns(() =>
-                    savePress(
+                // the folder inside the turn: two quick presses are written in the order he made them
+                await turns(async () => {
+                    await deps.makeDir();
+                    await savePress(
                         deps.io,
                         `${deps.dir}/${sid}.jsonl`,
                         planPress(s.phases, verdict, at, steer),
                         s.taken,
-                    ),
-                );
+                    );
+                });
                 step(sid, { at, type: 'writeOk' });
                 if (verdict === 'tick')
                     keep(deps.store, sentKey(sid), JSON.stringify(made));

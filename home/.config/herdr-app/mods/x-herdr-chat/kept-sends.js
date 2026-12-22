@@ -13,6 +13,7 @@ const KEY = 'sends:going';
  * @property {string} said his words as the quill held them
  * @property {string[]} files the files that went with them
  * @property {string} message the line sent: the words, then each file's path
+ * @property {{ isNormal: boolean }} [pull] no send: a × whose ↑ went, vim in normal mode or not; what it pulled is in Claude's box
  * @property {number | null} [start] where the transcript ended as it went; missing while it only waits its turn
  */
 

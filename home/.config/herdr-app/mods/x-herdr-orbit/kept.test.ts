@@ -416,6 +416,22 @@ test('an ask that left for real takes its steer, its files and its 🆕 with it'
     expect([...(deck.updated ?? [])]).toEqual([]);
 });
 
+test('words kept for an ask that left with herdr closed, or for a thread a week gone, leave the store', async () => {
+    at.scope = 'deck';
+    landed([], {
+        ...KEPT,
+        away: JSON.stringify({ gone: 1 }),
+        'steer-files:a:o9': '["/tmp/old.png"]',
+        'steer:a:o9': 'left',
+        'steer:gone:o1': 'left',
+        'steer:gone:plan': 'phases’ own',
+    });
+    await settled();
+    expect(
+        Object.keys(at.stores.deck ?? {}).filter((k) => k.startsWith('steer')),
+    ).toEqual(['steer-files:a:o1', 'steer:a:o1', 'steer:gone:plan']);
+});
+
 test('a card’s audio opens in the app his settings name', async () => {
     const settings = '/Users/me/.claude/shelf/herdr-settings/settings.json';
     at.files.set(
