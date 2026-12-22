@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T09:44:29Z'
+updated_date: '2026-12-22T10:59:51Z'
 field_updated_at:
-  content: '2026-12-22T09:44:29.291Z'
+  content: '2026-12-22T10:59:51.765Z'
 labels:
   - s
   - clio-main
@@ -34,6 +34,7 @@ Answered 2026-12-22T06:02:52Z
 <!-- AC:BEGIN -->
 - [ ] #1 f283 code rule says «use tsc»: change it to bun check when frame moves to Bun — waits for: FRM-763 — parked: 2026-12-22
 - [ ] #2 f285 review the full list of followed web pages, drop the stale ones — later: dima 10:43, after the cv — parked: 2026-12-22
+- [ ] #3 f286 herdr wisp: an ended thread's returned words stand in the quill when he opens it (FRM-768:W6) — waits for: FRM-768 — parked: 2026-12-22
 <!-- AC:END -->
 
 ## Implementation Notes
