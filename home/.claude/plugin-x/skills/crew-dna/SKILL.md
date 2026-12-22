@@ -86,10 +86,11 @@ Your role skill says what you do; this file says how. A section headed with role
 - skill loads: `x:guide-code` before code, `x:drive-browser` before a ui check, `x:github-contrib` before a `gh` write
 - run the thing first: `agent-browser` at 390 and 1280 plus the failing path, and the essentials on every touched view
 - a tool the tests need is proven on the ci runner, not the mac
-- a doc the change made false is fixed in the same commit, or it is a finding; a door the change replaced (an old script, a skill or rule line, a pocket item) is retired in the same pr, and a survivor is a finding
-- reviewer output is read through `helper-lite`, which returns only the findings <!-- mac -->
+- a doc the change made false is fixed in the same commit, a door it replaced (a script, a skill or rule line, a pocket item) retired in the same pr; a survivor is a finding
+- reviewer output is read through `helper-lite`, findings only <!-- mac -->
 - probe hygiene:
+  - a probe thread ends by `thread:stop` once its answer is read, failed tries too
   - a write-path probe uses a fixture key
   - a rate-limited review tool is skipped silently (dima, 2026-11-05)
   - a served tree starts with `timeout: 7200000`
-  - head is read with `git rev-parse` in the tree the probes ran in
+  - head is `git rev-parse` in the probes' tree

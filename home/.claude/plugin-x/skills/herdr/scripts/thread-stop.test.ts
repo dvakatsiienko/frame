@@ -45,6 +45,26 @@ test('the archive mark lands beside the transcript, and nowhere without one', ()
     expect(markArchived('c', projects)).toBe(false);
 });
 
+test('a thread that ran /clear takes its earlier rows along, a parent it only came from stays', () => {
+    const projects = mkdtempSync(join(tmpdir(), 'thread-stop-'));
+    mkdirSync(join(projects, '-frame'));
+    const from = (id: string, via: string) =>
+        `{"type":"mode"}\n{"type":"derived-from","v":1,"sessions":[{"id":"${id}","via":"${via}"}]}\n`;
+    writeFileSync(join(projects, '-frame/c.jsonl'), from('b', 'clear'));
+    writeFileSync(join(projects, '-frame/b.jsonl'), from('a', 'clear'));
+    writeFileSync(join(projects, '-frame/a.jsonl'), from('p', 'subprocess'));
+    writeFileSync(join(projects, '-frame/p.jsonl'), '');
+    markArchived('c', projects);
+    const isMarked = (id: string) =>
+        existsSync(join(projects, `-frame/${id}/archived.json`));
+    expect(['c', 'b', 'a', 'p'].map(isMarked)).toEqual([
+        true,
+        true,
+        true,
+        false,
+    ]);
+});
+
 /** a home with one thread's transcript, and a program that stands in for its Claude Code */
 function leavingThread(onTerm: string) {
     const home = mkdtempSync(join(tmpdir(), 'thread-stop-'));

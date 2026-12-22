@@ -2,10 +2,13 @@
 // cc archives the claude.ai copy on its way out, so it gets SIGTERM and time, never `hc kill`'s hard kill after ~1 s. the
 // desktop app lists an ended terminal thread for two days more, unless its archived.json mark stands beside the transcript
 import {
+    closeSync,
     existsSync,
     globSync,
     mkdirSync,
+    openSync,
     readFileSync,
+    readSync,
     readdirSync,
     writeFileSync,
 } from 'node:fs';
@@ -19,6 +22,8 @@ const PROJECTS = join(homedir(), '.claude/projects');
 const EXIT_WAIT_MS = 20_000;
 // cc drops its session file as it starts to leave: a file still there this long after was never told
 const HEARD_WAIT_MS = 2_000;
+// the line that names the cleared session sits in a transcript's first few rows
+const HEAD_BYTES = 65_536;
 const LEAVING = /^(\d+):(.+)$/;
 
 /** every asked thread found exactly once and none of them the caller, or the reason to stop nothing at all */
@@ -51,7 +56,10 @@ export function pickThreads(
     return { isOk: true, threads: [...new Set(threads)] };
 }
 
-/** the mark the desktop app reads and writes itself; false when the thread left no transcript to mark */
+/**
+ * the mark the desktop app reads and writes itself; false when the thread left no transcript to mark.
+ * a `/clear` gives the thread a new id and leaves the old one a row of its own, so the ids it cleared are marked too
+ */
 export function markArchived(sessionId: string, projects = PROJECTS) {
     const [transcript] = globSync(`*/${sessionId}.jsonl`, { cwd: projects });
     if (!transcript) return false;
@@ -59,7 +67,23 @@ export function markArchived(sessionId: string, projects = PROJECTS) {
     mkdirSync(dir, { recursive: true });
     const mark = { archived: true, at: new Date().toISOString(), by: 'sdk' };
     writeFileSync(join(dir, 'archived.json'), JSON.stringify(mark));
+    for (const id of clearedIds(join(projects, transcript)))
+        markArchived(id, projects);
     return true;
+}
+
+function clearedIds(transcript: string) {
+    const head = Buffer.alloc(HEAD_BYTES);
+    const file = openSync(transcript, 'r');
+    const size = readSync(file, head, 0, HEAD_BYTES, 0);
+    closeSync(file);
+    const row = head
+        .toString('utf8', 0, size)
+        .split('\n')
+        .find((line) => line.startsWith('{"type":"derived-from"'));
+    if (!row) return [];
+    const { sessions }: DerivedFrom = JSON.parse(row);
+    return sessions.flatMap(({ id, via }) => (via === 'clear' ? id : []));
 }
 
 if (import.meta.main) {
@@ -176,3 +200,5 @@ export type Session = { name?: string; pid: number; sessionId: string };
 
 type Pick =
     { isOk: false; reason: string } | { isOk: true; threads: Session[] };
+
+type DerivedFrom = { sessions: { id: string; via: string }[] };
