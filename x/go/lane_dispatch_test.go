@@ -624,7 +624,7 @@ func TestDispatchMovesTheWholeLaneIntoItsNextTicket(t *testing.T) {
 
 func TestDispatchNamesAThreadThatEndedOnceTheRestIsDone(t *testing.T) {
 	t.Parallel()
-	ended := exec.Command("true")
+	ended := exec.Command("sh", "-c", ":")
 	if err := ended.Run(); err != nil {
 		t.Fatal(err)
 	}
