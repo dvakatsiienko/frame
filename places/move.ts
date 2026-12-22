@@ -364,7 +364,9 @@ function treeWithout(sha: string) {
   const { clashes, tree } = mergeTree(`${ sha }^`, `--merge-base=${ sha }`);
   if (!clashes.size) return { tree, unsure: [] };
   mkdirSync(DATA, { recursive: true });
-  const index = join(DATA, 'undo-index');
+  // a folder of its own each run: git's lock beside the index of a killed run would stop every later one
+  const dir = mkdtempSync(join(DATA, 'index-'));
+  const index = join(dir, 'index');
   const inIndex = (args: string[], input?: string) =>
     run('git', args, FRAME, { env: { GIT_INDEX_FILE: index }, input });
   const unsure: string[] = [];
@@ -386,6 +388,19 @@ function treeWithout(sha: string) {
       if (!merged.isWhole) unsure.push(path);
       continue;
     }
+    // the moved file goes back to a name that something still on the old path took on main: both stay, as on the disk
+    if (!base && ours && theirs) {
+      const aside = `${ path }.was-there`;
+      inIndex([ 'update-index', '--force-remove', '--', path ]);
+
+      for (const [{ mode, oid }, to ] of [
+        [ theirs, path ],
+        [ ours, aside ],
+      ] as const)
+        inIndex([ 'update-index', '--add', '--cacheinfo', mode, oid, to ]);
+      unsure.push(aside);
+      continue;
+    }
     // main dropped it: it stays gone. the map only says that the shelf has moved. else main's own version stands
     if (!ours || path === MAP) {
       inIndex([ 'update-index', '--force-remove', '--', path ]);
@@ -403,8 +418,53 @@ function treeWithout(sha: string) {
   }
   const whole = inIndex([ 'write-tree' ]).trim();
   unlinkSync(index);
+  rmdirSync(dir);
 
   return { tree: whole, unsure };
+}
+
+// each line on main that names a new place and was not there before the move: main wrote it since, so no merge takes it back
+function newPathsLeft(sha: string) {
+  const places = [
+    ...made.map((name) => `shelf/${ name }/`),
+    ...moving
+      .filter(({ to }) => !inside(to, root))
+      .map(({ to }) => to.slice(FRAME.length + 1)),
+  ];
+  const lines = (commit: string) => {
+    const found = spawnSync(
+      'git',
+      [
+        'grep',
+        '-InF',
+        ...places.flatMap((place) => [ '-e', place ]),
+        commit,
+        '--',
+        // the table names both homes
+        ':(exclude)places',
+      ],
+      { cwd: FRAME, encoding: 'utf8', maxBuffer: 1 << 28 },
+    );
+    // 1: no line names one
+    if (found.status !== 0 && found.status !== 1)
+      throw new Error(`git grep: ${ found.stderr.trim() }`);
+
+    return found.stdout
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [ file = '', at = '', ...text ] = line
+          .slice(commit.length + 1)
+          .split(':');
+
+        return { at: `${ file }:${ at }`, key: `${ file }:${ text.join(':') }` };
+      });
+  };
+  const before = new Set(lines(`${ sha }^`).map(({ key }) => key));
+
+  return lines('HEAD')
+    .filter(({ key }) => !before.has(key))
+    .map(({ at }) => at);
 }
 
 function refuseUnsaved(tree: string) {
@@ -665,8 +725,15 @@ function undo() {
 
   for (const path of unsure)
     console.log(
-      `🟡 ${ path } changed on main where the move had: main’s words stay, so look for a new path in it`,
+      `🟡 ${ path } changed on main where the move had: main’s words stay, so read it`,
     );
+  if (sha && isLanded)
+    for (const at of newPathsLeft(sha))
+      console.log(`🟡 ${ at } still names a new place: main wrote it since`);
+
+  for (const name of made)
+    if (existsSync(join(root, name)))
+      console.log(`🟡 ${ join(root, name) } still holds a file git keeps there`);
   console.log(
     `the shelf is as it was. commit the plugin’s new version; the copy stays at ${ state.copy }`,
   );

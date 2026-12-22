@@ -381,17 +381,26 @@ test('what main changed since the move stays, on the very lines the move had cha
   put(`${ SHELF }/MAP.md`, `${ mapText() }a note\n`);
   put(AREAS, 'every line of it\nis another now\n');
   git('rm', '-q', '-f', GONE.slice(6));
+  put('frame/x/late.ts', "read('shelf/fleet/new.json')\n");
+  // something still on the old path wrote there while the moved file grew
+  appendFileSync(at(`${ SHELF }/logs/comms-log.jsonl`), 'case 2\n');
+  put(`${ SHELF }/comms-log.jsonl`, 'a stale program\n');
+  git('add', '-f', 'x/late.ts', `${ SHELF_IN_FRAME }/comms-log.jsonl`);
   git('add', '-f', CODE.slice(6), AREAS.slice(6), `${ SHELF_IN_FRAME }/MAP.md`);
   git('commit', '-qam', 'main moved on');
   const { out } = move('--undo');
   expect(out).toMatch(/the shelf is as it was/);
   // both changed one word: main's stays, and is said
-  expect(out.match(/🟡 .* changed on main/g)).toEqual([
-    `🟡 ${ SHELF_IN_FRAME }/hooks/hook.sh changed on main`,
+  expect(out.match(/(?<=🟡 ).*(?= changed on main| still)/g)).toEqual([
+    `${ SHELF_IN_FRAME }/comms-log.jsonl.was-there`,
+    `${ SHELF_IN_FRAME }/hooks/hook.sh`,
+    'x/late.ts:1',
   ]);
   expect([
     read(CODE),
     read(`${ SHELF }/hooks/hook.sh`),
+    read(`${ SHELF }/comms-log.jsonl`),
+    read(`${ SHELF }/comms-log.jsonl.was-there`),
     read(`${ SHELF }/orbit-areas.txt`),
     existsSync(at(AREAS)),
     existsSync(at(GONE)),
@@ -399,6 +408,8 @@ test('what main changed since the move stays, on the very lines the move had cha
   ]).toEqual([
     'old path, with an edit\n',
     'newer path\n',
+    'case 1\ncase 2\n',
+    'a stale program\n',
     'every line of it\nis another now\n',
     false,
     false,
