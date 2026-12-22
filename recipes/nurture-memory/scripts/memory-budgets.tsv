@@ -85,8 +85,8 @@ gmail/AGENTS.md	2100	seed 2026-10-16, today's size + 15 %
 home/.claude/agents/fresh-eyes.md	2600	dima 2026-12-22 («Sonnet 5.5/6 on medium everywhere for now»): no raise, +2 B; seed 2026-10-21, its size + 15 %
 home/.claude/agents/helper-lite.md	2400	seed 2026-10-16, its size + 15 %
 home/.claude/agents/helper.md	1900	dima 2026-12-22 («Sonnet 5.5/6 on medium everywhere for now»): no raise, +2 B; seed 2026-10-16, its size + 15 %
-home/.claude/agents/messhunter.md	3900	dima 2026-12-21: «I'd like to request the habits update for future mess hunt rounds … have it more optimized and cost less». seed 2026-11-16, its size + 15 %
-home/.claude/agents/researcher.md	2100	seed 2026-10-16, its size + 15 %
+home/.claude/agents/messhunter.md	3900	dima 2026-12-22 10:00 («try»): +260 B the narrow-search text, on trial until 5 Jan, no raise; dima 2026-12-21: «I'd like to request the habits update for future mess hunt rounds … have it more optimized and cost less». seed 2026-11-16, its size + 15 %
+home/.claude/agents/researcher.md	2400	dima 2026-12-22 10:00 («try»): the narrow-search text, on trial until 5 Jan; seed 2026-10-16, its size + 15 %
 home/.claude/agents/retro.md	2350	2026-11-10: +550 the weekly retro's rubric (score, cost-to-dima first, ≥3 sightings, the missing guard, a ready diff), dima's o105 go
 home/.claude/agents/scout.md	2300	2026-10-19: the scout shaping (dima's ticks o25–o29) — a proactive trigger and a map answer contract; its size + 15 %
 home/.claude/agents/wisphunter.md	4400	seed 2026-10-29, its size + 15 %
