@@ -2,6 +2,7 @@
 // moves nothing above it, and only the rows near the view are measured in a frame.
 
 import { FOLD_SHOWN } from './fold.js';
+import { fenceOpened, isFenceClosed } from './markdown-rules.js';
 import { isCardRow } from './row-id.js';
 
 /** @typedef {{ id: string, version: number, kind: import('./row-model.js').Row['kind'], text: string, pictures?: unknown[], files?: unknown[], look?: string }} Measured */
@@ -41,12 +42,15 @@ export function guessHeight(row, width) {
         return TOOL_ROW_PX;
     const perLine = Math.max(20, Math.floor((width * 0.8) / CHAR_PX));
     // a line of code never wraps: an open call's card is all code, a reply's stands between its fences
-    let isCode = isCard;
+    /** the open fence's marks @type {string | null} */
+    let marks = null;
     let lines = 0;
     for (const line of row.text.split('\n')) {
-        if (row.kind === 'reply' && line.trimStart().startsWith('```'))
-            isCode = !isCode;
+        const isCode = isCard || marks !== null;
         lines += isCode ? 1 : Math.max(1, Math.ceil(line.length / perLine));
+        if (row.kind !== 'reply') continue;
+        if (marks === null) marks = fenceOpened(line)?.marks ?? null;
+        else if (isFenceClosed(line, marks)) marks = null;
     }
     const shown = row.look === 'fold' ? Math.min(lines, FOLD_SHOWN) : lines;
     const sent =

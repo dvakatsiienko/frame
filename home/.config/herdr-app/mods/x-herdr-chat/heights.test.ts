@@ -143,6 +143,24 @@ describe('the guess before a row is measured', () => {
         expect(guessHeight(after, 600)).toBeGreaterThan(code * 2);
     });
 
+    test.each([
+        ['a line that opens with a code span is prose', '```a``` is code'],
+        ['a longer fence ends at its own marks', '````md\n```\n````'],
+    ])('%s: the words after it wrap', (_what, before) => {
+        const text = `${before}\n${'word '.repeat(960)}`;
+        expect(guessHeight(row('a', 1, text), 900)).toBeGreaterThan(900);
+    });
+
+    test.each([
+        ['tildes', '~~~', '~~~'],
+        ['a list marker', '- ```js', '```'],
+    ])('code fenced by %s is code', (_what, open, shut) => {
+        const code = Array.from({ length: 20 }, () => 'x'.repeat(400));
+        const px = (first: string, last: string) =>
+            guessHeight(row('a', 1, [first, ...code, last].join('\n')), 900);
+        expect(px(open, shut)).toBe(px('```', '```'));
+    });
+
     test('an open call’s card is as tall as its lines', () => {
         const text = '{\n}\n'.repeat(30);
         const call = { ...row('a', 1, text), kind: 'tool' as const };
