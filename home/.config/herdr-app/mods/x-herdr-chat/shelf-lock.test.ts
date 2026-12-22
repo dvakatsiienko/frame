@@ -30,16 +30,22 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { force: true, recursive: true }));
 
-const options = { env: gitEnv(), timeout: 10_000 };
+const env = gitEnv();
 const breakNow = () =>
-    spawnSync('/bin/sh', breakLockArgs(lock, Date.now()), options).status === 0;
+    spawnSync('/bin/sh', breakLockArgs(lock, Date.now()), {
+        env,
+        timeout: 10_000,
+    }).status === 0;
 
 // a breaker stopped midway: the script itself, waiting on its input in place of `at`
 async function stoppedBreaker(at: string) {
     const script = BREAK_LOCK.replace(at, `echo here && read _ ; ${at}`);
     expect(script).not.toBe(BREAK_LOCK);
     const [, , ...args] = breakLockArgs(lock, Date.now());
-    const child = spawn('/bin/sh', ['-c', script, ...args], options);
+    const child = spawn('/bin/sh', ['-c', script, ...args], {
+        env,
+        timeout: 10_000,
+    });
     await once(child.stdout, 'data');
     return child;
 }
@@ -71,7 +77,7 @@ describe.skipIf(process.platform !== 'darwin')(
                     const child = spawn(
                         '/bin/sh',
                         breakLockArgs(lock, Date.now()),
-                        options,
+                        { env, timeout: 10_000 },
                     );
                     const [code] = await once(child, 'exit');
                     return code;
