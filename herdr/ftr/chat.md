@@ -386,7 +386,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ ⌘⇧E picks the effort, the picker switches model and effort
   - given the Chat view shows a thread
   - when dima presses ⌘⇧E, or clicks «opus 5.6 ●●○○○ ⌄» left of send
-  - then the picker opens as T11 draws it: the models (fable 5.2, opus 5.6, sonnet 5.6, haiku 5.5), the thread's own tinted, semibold and ✓, a rule, one switch of five words, low, medium, high, xhigh, max, the thread's live level raised, a rule, then «permissions»
+  - then the picker opens as T11 draws it: the models Claude's own `/model` list names first, biggest family first (today fable 5.2, opus 5.6, sonnet 5.6, haiku 5.5), the thread's own tinted, semibold and ✓, a rule, one switch of five words, low, medium, high, xhigh, max, the thread's live level raised, a rule, then «permissions»
+  - and the list is Claude Code's own catalog, read again at each opening, so a new model shows with no change here; a catalog missing or broken shows the saved four, never an empty list (dima, 2026-12-22 07:12)
   - and ⌘⇧E again, Enter or a click on a stop applies; ← → move the raised one; Esc closes with nothing changed
   - and a pick mid-turn applies for this session at once; the button reads it in the accent with «…» until it lands, an effort until a reply runs at it, which then flashes solid for 2 s (FRM-588:W7)
   - and a thread asking him something gets no picker, a note says to answer first

@@ -110,6 +110,7 @@ const { default: ChatHeader } = await import('../x-herdr-chat-header/main.js');
 
 const cx = {
     notify: vi.fn(),
+    spawn: vi.fn(),
     timer: {
         after: (ms: number, run: (c: unknown) => void) =>
             at.timers.push(Object.assign(() => run(cx), { ms })),
@@ -131,7 +132,6 @@ const loaded = () => {
         ...cx,
         bind_keys: vi.fn(),
         focus_handle: () => quiet(),
-        spawn: vi.fn(),
     };
     view.quill.start(starting);
     view.pickers.start(starting);

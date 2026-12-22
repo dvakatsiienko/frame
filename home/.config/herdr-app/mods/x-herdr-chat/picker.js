@@ -4,8 +4,8 @@
 import { EFFORTS, effortAfterStamp, pickTaken } from './effort.js';
 import { clearKeys, commandKeys, isVimNormal } from './queued.js';
 
-// as Claude's /model list names them, biggest first (dima, 2026-11-13 14:56); the alias is how settings.json's
-// "model" names the default
+// what the picker lists when Claude's own catalog will not read (model-catalog.js), biggest first (dima, 2026-11-13
+// 14:56); the alias is how settings.json's "model" names the default
 export const MODELS = [
     ['fable', 'Fable 5.2'],
     ['opus', 'Opus 5.6'],
@@ -78,19 +78,22 @@ export function runsAtAfter(runsAt, line, now) {
         : runsAt;
 }
 
-/** the model: as the transcript last named it, else the default in Claude's settings @param {RunsAt} runsAt @param {ClaudeSettings} settings */
-export function modelNow(runsAt, settings) {
+/** the model: as the transcript last named it, else the default in Claude's settings, «opus» or «opus[1m]» @param {RunsAt} runsAt @param {ClaudeSettings} settings @param {string[][]} [models] */
+export function modelNow(runsAt, settings, models = MODELS) {
     if (runsAt.model) return runsAt.model;
-    const m = typeof settings?.model === 'string' ? settings.model : '';
+    const m =
+        typeof settings?.model === 'string'
+            ? settings.model.replace(/\[.*$/, '')
+            : '';
     return (
-        MODELS.find(([alias]) => alias === m)?.[1] ??
+        models.find(([alias]) => alias === m)?.[1] ??
         (m.startsWith('claude-') ? modelLabel(m) : null)
     );
 }
 
-/** the effort: what was set on this model, else the default Claude's settings keep for it @param {RunsAt} runsAt @param {ClaudeSettings} settings */
-export function effortNow(runsAt, settings) {
-    const model = modelNow(runsAt, settings);
+/** the effort: what was set on this model, else the default Claude's settings keep for it @param {RunsAt} runsAt @param {ClaudeSettings} settings @param {string[][]} [models] */
+export function effortNow(runsAt, settings, models = MODELS) {
+    const model = modelNow(runsAt, settings, models);
     if (!model) return null;
     if (runsAt.effort && (runsAt.effort.model ?? model) === model)
         return runsAt.effort.level;

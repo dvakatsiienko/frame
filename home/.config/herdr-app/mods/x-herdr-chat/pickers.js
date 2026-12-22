@@ -14,6 +14,7 @@ import {
     slideEffort,
 } from './effort.js';
 import { ICONS } from './icons.js';
+import { readModels } from './model-catalog.js';
 import { effortDots } from './parts.js';
 import {
     MODELS,
@@ -64,6 +65,8 @@ export function createPickers({
 }) {
     /** the model and effort the shown thread runs at, as its transcript tells them */
     let runsAt = NO_RUNS_AT;
+    /** the models listed: Claude's own list, read again at each opening */
+    let models = MODELS;
     /** a pick on its way to the shown thread @type {{ kind: 'model' | 'effort', value: string, until: number } | null} */
     let pending = null;
     /** why a pick did not go, or did not land @type {string | null} */
@@ -83,8 +86,8 @@ export function createPickers({
 
     /** the model and effort the shown thread runs at, a pick on its way shown in their place */
     function pickNow() {
-        const model = modelNow(runsAt, claudeSettings());
-        const effort = effortNow(runsAt, claudeSettings());
+        const model = modelNow(runsAt, claudeSettings(), models);
+        const effort = effortNow(runsAt, claudeSettings(), models);
         return {
             effort,
             isApplied:
@@ -139,7 +142,11 @@ export function createPickers({
                                   effort: {
                                       isPicked: true,
                                       level: value,
-                                      model: modelNow(runsAt, claudeSettings()),
+                                      model: modelNow(
+                                          runsAt,
+                                          claudeSettings(),
+                                          models,
+                                      ),
                                   },
                               };
             } catch (error) {
@@ -196,6 +203,15 @@ export function createPickers({
             return;
         }
         cx.timer.after(16, () => pickKeys?.focus());
+        listModels(cx);
+    }
+
+    /** @param {Context} cx */
+    function listModels(cx) {
+        cx.spawn(async (cx) => {
+            models = await readModels();
+            cx.notify();
+        });
     }
 
     /** Enter in the open slider applies the stop picked and closes it @param {Context} cx */
@@ -395,7 +411,7 @@ export function createPickers({
                     .border(1)
                     .border_color(tint(t.foreground, '2e'))
                     .shadow_md()
-                    .children(MODELS.map(([, label]) => row(label ?? '')))
+                    .children(models.map(([, label]) => row(label ?? '')))
                     .child(rule(t))
                     .child(levels)
                     .child(rule(t))
@@ -661,6 +677,8 @@ export function createPickers({
         /** @param {Context} cx */
         start(cx) {
             pickKeys = cx.focus_handle();
+            // never in init itself: its awaits can run under another mod's store (the mods' hazards)
+            cx.timer.after(0, listModels);
             // ← → slide the effort thumb, Enter applies, Esc closes: the open picker holds the keyboard
             cx.bind_keys(
                 [

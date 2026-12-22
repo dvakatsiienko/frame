@@ -25,6 +25,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `send-landed.js` — whether a send herdr stopped at 30 s reached the thread, read off its transcript
 - `band-view.js` — the band over the quill and the bar under it: meters, 🍃 auto wind, the deck button, Stop
 - `pickers.js` — the model, effort and permission pickers under the quill
+- `model-catalog.js` — the models it lists, read from Claude Code's own catalog
 - `picture-viewer.js` — the full-window picture viewer
 - `find-bar.js` — the ⌘F bar
 - `blocked-panel.js` — a blocked thread's ask, one button per answer; `blocked-state.js` holds what was read and his one press
