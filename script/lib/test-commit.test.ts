@@ -371,7 +371,6 @@ describe('test-commit', () => {
     'package.json',
     'bun.lock',
     'bunfig.toml',
-    'vitest.config.ts',
     'tsconfig.json',
     'tsconfig.base.json',
     'lefthook.yaml',

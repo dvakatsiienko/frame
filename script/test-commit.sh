@@ -44,7 +44,7 @@ n_code=0 n_config=0 n_asset=0 n_other=0
 path_kind() {
     case $1 in
     # what every test leans on: the import graph cannot name them
-    package.json | bun.lock | bunfig.toml | vitest.config.ts | tsconfig*.json | lefthook.yaml | script/lib/test-temp-dir.ts) kind_of=config ;;
+    package.json | bun.lock | bunfig.toml | tsconfig*.json | lefthook.yaml | script/lib/test-temp-dir.ts) kind_of=config ;;
     *.ts | *.tsx | *.js | *.mjs) kind_of=code ;;
     # the no-test list: no test reads these kinds by path (a grep, 2026-11-09); the pocket runs none on its own too
     *.svg | *.png | *.jpg | *.jpeg | *.gif | *.webp | *.avif | *.ico | *.mp4 | *.mov | _clio/pocket/*) kind_of=asset ;;

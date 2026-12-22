@@ -368,7 +368,6 @@ const FRAME_PLACES: readonly Place[] = [
     'renovate.json',
     'tsconfig.json',
     'turbo.json',
-    'vitest.config.ts',
   ),
   ...frame(
     'what a reader opens first',
