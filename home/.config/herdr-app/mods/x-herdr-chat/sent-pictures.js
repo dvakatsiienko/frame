@@ -44,6 +44,11 @@ export const sentName = (picture) =>
  * @property {string} home the app dir
  */
 
+/**
+ * asks herdr for what one path needs: undefined once the answer is lost for good
+ * @typedef {<T>(path: string, ask: () => Promise<T>) => Promise<T | undefined>} Ask
+ */
+
 /** @param {SentIo} io */
 export function createSentPictures(io) {
   /** @type {Map<string, string>} picture id → its square under the app dir */
@@ -52,49 +57,62 @@ export function createSentPictures(io) {
   const whole = new Map();
   /** @type {Set<string>} */
   const making = new Set();
-  /** @type {Promise<Set<string>> | null} */
+  /** @type {Promise<Set<string> | null> | null} */
   let written = null;
 
-  /** @param {import('./row-model.js').Picture} picture @returns {Promise<string | null>} the whole picture's path */
-  async function wholeOf(picture) {
+  /** the names on disk, asked once; a lost answer reads as none, so its picture is written again @param {Ask} ask */
+  async function namesWritten(ask) {
+    written ??= ask(`${ io.home }/${ SENT_DIR }`, io.list).then((names) =>
+      names ? new Set(names) : null,
+    );
+    const names = await written;
+    if (!names) written = null;
+
+    return names ?? new Set();
+  }
+
+  /**
+   * @param {import('./row-model.js').Picture} picture @param {Ask} ask
+   * @returns {Promise<string | null>} the whole picture's path
+   */
+  async function wholeOf(picture, ask) {
     if (picture.path) return picture.path;
     if (!picture.data) return null;
     const name = sentName(picture);
     const rel = `${ SENT_DIR }/${ name }`;
-    written ??= io.list().then((names) => new Set(names));
+    const path = `${ io.home }/${ rel }`;
+    const { data } = picture;
     const isThere =
-      (await written).has(name) ||
-      (await io.write(rel, decodeBase64(picture.data)));
+      (await namesWritten(ask)).has(name) ||
+      (await ask(path, () => io.write(rel, decodeBase64(data))));
 
-    return isThere ? `${ io.home }/${ rel }` : null;
+    return isThere ? path : null;
   }
 
   return {
     /**
-     * makes each picture's file once
+     * makes each picture's file once; one whose answer is lost is left to a later pass, and the next still made
      * @param {readonly import('./row-model.js').Picture[]} pictures
-     * @returns {Promise<boolean>} whether one became ready
+     * @param {Ask} ask @param {() => void} onReady told at each one made, so none waits for a slow one after it
      */
-    async make(pictures) {
+    async make(pictures, ask, onReady) {
       const todo = pictures.filter(
         (p) => !ready.has(p.id) && !making.has(p.id),
       );
 
       for (const p of todo) making.add(p.id);
-      let isNew = false;
 
       for (const picture of todo) {
-        const path = await wholeOf(picture).catch(() => null);
+        const path = await wholeOf(picture, ask).catch(() => null);
         if (path && !picture.path) whole.set(picture.id, path);
-        const rel = path && (await io.thumb(path).catch(() => null));
+        const rel =
+          path && (await ask(path, () => io.thumb(path)).catch(() => null));
         making.delete(picture.id);
         if (rel) {
           ready.set(picture.id, rel);
-          isNew = true;
+          onReady();
         }
       }
-
-      return isNew;
     },
     /** the whole picture, for the viewer and the desktop app @param {import('./row-model.js').Picture} picture */
     pathOf: (picture) => picture.path ?? whole.get(picture.id) ?? null,

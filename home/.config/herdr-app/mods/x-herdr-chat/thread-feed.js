@@ -456,7 +456,7 @@ export function createThreadFeed(deps) {
   /**
    * a lost read holds its reader's turn for good: a fresh one goes on from the same line, so nothing is read twice or missed
    * @param {ReturnType<typeof createReader>} reader the one that lost it
-   * @param {'an older page' | 'new lines'} what @param {string} file
+   * @param {import('./lost-reads.js').Lost} what @param {string} file
    */
   function replaceReader(reader, what, file) {
     logLostRead(what, file);
@@ -598,7 +598,7 @@ export function createThreadFeed(deps) {
     const read = ++stateReads;
     /** undefined when it could not be read @param {string} path */
     const readJson = (path) =>
-      askTwice(cx, path, () => readTextFile(path))
+      askTwice(cx, 'a record', path, () => readTextFile(path))
         .then((text) => JSON.parse(text ?? 'null'))
         .catch(() => undefined);
     const [ state, fleet ] = await Promise.all([
@@ -654,7 +654,7 @@ export function createThreadFeed(deps) {
     take(undefined, watch);
 
     while (feed.stateTurn === turn) {
-      const text = await askTwice(cx, path, () =>
+      const text = await askTwice(cx, 'a record', path, () =>
         readTextFile(path).catch(() => null),
       );
       if (feed.stateTurn !== turn) return;
@@ -664,7 +664,11 @@ export function createThreadFeed(deps) {
         take(text, watch);
         cx.notify();
       }
-      if (!(await Promise.race([ watch, lookAgain(cx) ]))) continue;
+      const look = lookAgain(cx);
+      const changed = await Promise.race([ watch, look ]);
+      if (!changed) continue;
+      // herdr let the watch go: the look is the pause, or two that push each other out spin
+      if (changed.length === 0) await look;
       if (feed.stateTurn !== turn) return;
       watch = watchMade(dir);
       take(undefined, watch);
@@ -684,9 +688,13 @@ export function createThreadFeed(deps) {
       .shown(deps.model.rows, deps.look())
       .flatMap((r) => (r.kind === 'file' ? r.pictures : []));
     if (!pictures.some((p) => !deps.sent.relOf(p))) return;
-    cx.spawn(async (cx) => {
-      if (await deps.sent.make(pictures)) cx.notify();
-    });
+    cx.spawn((cx) =>
+      deps.sent.make(
+        pictures,
+        (path, ask) => askTwice(cx, 'a picture', path, ask),
+        () => cx.notify(),
+      ),
+    );
   }
 
   /**

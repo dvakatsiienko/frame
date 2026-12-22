@@ -30,7 +30,9 @@ export function isAnswered(cx, read) {
  */
 export const lookAgain = (cx) => cx.sleep(LOOK_AGAIN_MS).then(() => null);
 
-/** @param {'an older page' | 'a record' | 'new lines'} what @param {string} file */
+/** @typedef {'a picture' | 'a record' | 'an older page' | 'new lines'} Lost what a read was for */
+
+/** @param {Lost} what @param {string} file */
 export function logLostRead(what, file) {
   // the shell takes the size: one more read here could be lost too, and nothing waits for this one
   exec('sh', [
@@ -46,14 +48,14 @@ export function logLostRead(what, file) {
 /**
  * a read asked once more when its answer never comes; undefined when both are lost
  * @template T
- * @param {AsyncContext} cx @param {string} file @param {() => Promise<T>} ask
+ * @param {AsyncContext} cx @param {Lost} what @param {string} file @param {() => Promise<T>} ask
  * @returns {Promise<T | undefined>}
  */
-export async function askTwice(cx, file, ask) {
+export async function askTwice(cx, what, file, ask) {
   for (let tries = 0; tries < 2; tries++) {
     const read = ask();
     if (await isAnswered(cx, read)) return read;
-    logLostRead('a record', file);
+    logLostRead(what, file);
   }
 
   return undefined;

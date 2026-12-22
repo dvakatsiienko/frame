@@ -508,6 +508,22 @@ test('a lost read of the reactions is asked again', async () => {
   await vi.waitFor(() => expect(w.feed.reactions()).toHaveLength(1));
 });
 
+test("the reactions' watch herdr let go is armed again at the look, never at once", async () => {
+  const w = world();
+  await open(w, 't1');
+  at.reactions = myReactionsText([{ at: 1, emoji: '👀', messageId: 'm1' }]);
+  const letGo = at.touch.get(REACTIONS);
+  at.reported.set(REACTIONS, []);
+  letGo?.();
+  await tick();
+  expect(at.touch.get(REACTIONS)).toBe(letGo);
+  expect(w.feed.reactions()).toHaveLength(0);
+
+  for (const look of looks.splice(0)) look();
+  await vi.waitFor(() => expect(w.feed.reactions()).toHaveLength(1));
+  expect(at.touch.get(REACTIONS)).not.toBe(letGo);
+});
+
 test('a thread shown while the first read waits keeps its own reader', async () => {
   at.lost = 1;
   at.isWaitOver = true;
