@@ -8,7 +8,7 @@ spellings are usually already in the video's title, description, chapters or tag
 so the vocabulary needs no hand-maintained list — the video ships it.
 
 Measured on DOT-211's two test videos: captions alone spell `CLAUDE.md` right 5 of
-18 times; with this pass, 18 of 18. See docs/research/asr-for-technical-talks.md.
+18 times; with this pass, 18 of 18.
 """
 
 import json
