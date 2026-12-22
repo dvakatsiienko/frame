@@ -182,6 +182,9 @@ func statsCached(dir string, now time.Time) (any, error) {
 	if a, ok := statsFresh(file, now); ok {
 		return a, nil
 	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return nil, err
+	}
 	lock, err := os.OpenFile(file+".lock", os.O_CREATE|os.O_RDWR, 0o644)
 	if err != nil {
 		return nil, err

@@ -18,6 +18,7 @@
       "inputs": [
         "_clio/**",
         "script/**",
+        "!script/jev/*.log",
         "home/.claude/**",
         "schedule/jobs/**",
         "x/go/scopes.json",
@@ -84,6 +85,7 @@
         "home/.claude/plugin-x/skills/herdr/scripts/thread-stop.ts",
         "x/go/testdata/holds/**",
         "script/**",
+        "!script/jev/*.log",
         "vitest.config.ts",
         "tsconfig.json",
         "script/turbo-vitest.ts",

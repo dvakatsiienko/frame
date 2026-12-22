@@ -9,6 +9,7 @@ import {
   globSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   readlinkSync,
@@ -21,7 +22,13 @@ import {
 import { basename, dirname, join } from 'node:path';
 
 import { hasMoved, HOME, onDisk } from './check.ts';
-import { SHELF, SHELF_FOLDERS, SHELF_MAP, SHELF_PLACES } from './table.ts';
+import {
+  SHELF,
+  SHELF_FOLDERS,
+  SHELF_IN_FRAME,
+  SHELF_MAP,
+  SHELF_PLACES,
+} from './table.ts';
 
 // the branch that waits with the new paths, and what the commit it becomes is called
 const BRANCH = 'codie/FRM-777-shelf-places';
@@ -30,6 +37,7 @@ const SUBJECT =
 const DATA = onDisk('~/.local/state/x/shelf-move');
 const STATE = join(DATA, 'state.json');
 const FRAME = onDisk('~/frame');
+const MAP = `${ SHELF_IN_FRAME }/${ SHELF_MAP }`;
 const root = onDisk(SHELF);
 
 const moving = SHELF_PLACES.filter((row) => row.at !== row.next).map((row) => ({
@@ -49,10 +57,17 @@ const made = SHELF_FOLDERS.map(({ name }) => name).filter(
 
 class Refusal extends Error {}
 
-function run(cmd: string, args: string[], cwd = FRAME) {
+function run(
+  cmd: string,
+  args: string[],
+  cwd = FRAME,
+  { env = {}, input }: { env?: Record<string, string>; input?: string } = {},
+) {
   const done = spawnSync(cmd, args, {
     cwd,
     encoding:  'utf8',
+    env:       { ...process.env, ...env },
+    input,
     maxBuffer: 1 << 28,
   });
   if (done.status !== 0)
@@ -92,6 +107,10 @@ function living() {
       return [ `the thread ${ names.get(pid) ?? 'with no name' } (${ pid })` ];
     if (/^\/.*\/Herdr\.app\/Contents\/MacOS\/Herdr( |$)/.test(command))
       return [ `herdr’s window (${ pid }): close it` ];
+    if (/\/x\/go\/bin\/x(-pushed)?( |$)/.test(command))
+      return [
+        `x at work (${ pid }): ${ command.replace(/^\S+\//, '').slice(0, 80) }`,
+      ];
     const watch = /[\w-]*watch[\w-]*\.(sh|ts|py)\b/.exec(command)?.[ 0 ];
     if (watch) return [ `the watch script ${ watch } (${ pid })` ];
 
@@ -265,25 +284,127 @@ const unsaved = (paths: readonly string[]) => {
 const isData = (path: string) =>
   dataHomes.some((home) => inside(join(realpathSync(FRAME), path), home));
 
-// the tree the branch and today's HEAD make together
-function treeWith(base: string | null, theirs: string) {
+// the tree HEAD and another commit make together, and each file they disagree on with its blobs by side: base, HEAD, theirs
+function mergeTree(theirs: string, ...base: string[]) {
   const merged = spawnSync(
     'git',
     [
       'merge-tree',
       '--write-tree',
-      ...(base ? [ `--merge-base=${ base }` ] : []),
+      '-z',
+      '--no-messages',
+      ...base,
       'HEAD',
       theirs,
     ],
-    { cwd: FRAME, encoding: 'utf8' },
+    { cwd: FRAME, encoding: 'utf8', maxBuffer: 1 << 28 },
   );
-  if (merged.status !== 0)
+  // 1: they disagree somewhere
+  if (merged.status !== 0 && merged.status !== 1)
+    throw new Error(`git merge-tree: ${ merged.stderr.trim() }`);
+  const [ tree = '', ...rows ] = merged.stdout.split('\0').filter(Boolean);
+  const clashes = new Map<string, Clash>();
+
+  for (const row of rows) {
+    const [ info = '', path = '' ] = row.split('\t');
+    const [ mode = '', oid = '', side = '' ] = info.split(' ');
+    clashes.set(path, { ...clashes.get(path), [ side ]: { mode, oid } });
+  }
+
+  return { clashes, tree };
+}
+
+function treeWithBranch() {
+  const { clashes, tree } = mergeTree(BRANCH);
+  if (clashes.size)
     throw new Refusal(
-      `${ theirs } and main disagree on a file:\n${ merged.stdout.split('\n').slice(1, 6).join('\n') }`,
+      `${ BRANCH } and main both changed ${ [ ...clashes.keys() ].join(', ') }. ask codie to merge main into the branch, then run this again`,
     );
 
-  return merged.stdout.trim();
+  return tree;
+}
+
+// three versions of a text merged word by word, so an edit beside a path on one line keeps both. where both changed the
+// same words, HEAD's stay
+function mergeWords(base: string, ours: string, theirs: string) {
+  const dir = mkdtempSync(join(DATA, 'words-'));
+  try {
+    const files = [ ours, base, theirs ].map((text, i) => {
+      const file = join(dir, String(i));
+      const words = text.match(/\w+|\W/gu) ?? [];
+      writeFileSync(file, words.map((w) => `${ JSON.stringify(w) }\n`).join(''));
+
+      return file;
+    });
+    const merge = (...flags: string[]) =>
+      spawnSync('git', [ 'merge-file', '-p', ...flags, ...files ], {
+        encoding:  'utf8',
+        maxBuffer: 1 << 28,
+      });
+    const isWhole = merge('-q').status === 0;
+    const merged = merge('-q', '--ours');
+    if (merged.status !== 0)
+      throw new Error(`git merge-file: ${ merged.stderr.trim() }`);
+    const text = merged.stdout
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as string)
+      .join('');
+
+    return { isWhole, text };
+  } finally {
+    for (const file of readdirSync(dir)) unlinkSync(join(dir, file));
+    rmdirSync(dir);
+  }
+}
+
+// main as it stands with the path commit taken out of it. main moves on after the move, often on the very lines that
+// commit changed, so this never refuses: what it could not take back is named for a person to read
+function treeWithout(sha: string) {
+  const { clashes, tree } = mergeTree(`${ sha }^`, `--merge-base=${ sha }`);
+  if (!clashes.size) return { tree, unsure: [] };
+  mkdirSync(DATA, { recursive: true });
+  const index = join(DATA, 'undo-index');
+  const inIndex = (args: string[], input?: string) =>
+    run('git', args, FRAME, { env: { GIT_INDEX_FILE: index }, input });
+  const unsure: string[] = [];
+  inIndex([ 'read-tree', tree ]);
+
+  for (const [ path, { 1: base, 2: ours, 3: theirs }] of clashes) {
+    if (base && ours && theirs) {
+      // git's own filters, so a file it keeps encrypted is merged as text
+      const text = ({ oid }: Blob) =>
+        git('cat-file', '--filters', `--path=${ path }`, oid);
+      const merged = mergeWords(text(base), text(ours), text(theirs));
+      const oid = run(
+        'git',
+        [ 'hash-object', '-w', '--stdin', `--path=${ path }` ],
+        FRAME,
+        { input: merged.text },
+      ).trim();
+      inIndex([ 'update-index', '--add', '--cacheinfo', ours.mode, oid, path ]);
+      if (!merged.isWhole) unsure.push(path);
+      continue;
+    }
+    // main dropped it: it stays gone. the map only says that the shelf has moved. else main's own version stands
+    if (!ours || path === MAP) {
+      inIndex([ 'update-index', '--force-remove', '--', path ]);
+      continue;
+    }
+    inIndex([
+      'update-index',
+      '--add',
+      '--cacheinfo',
+      ours.mode,
+      ours.oid,
+      path,
+    ]);
+    unsure.push(path);
+  }
+  const whole = inIndex([ 'write-tree' ]).trim();
+  unlinkSync(index);
+
+  return { tree: whole, unsure };
 }
 
 function refuseUnsaved(tree: string) {
@@ -432,12 +553,8 @@ function refuseMove() {
   if (homeless.length)
     throw new Refusal(`no row says where these go: ${ homeless.join(', ') }`);
   refuseOffMain();
-  const tree = treeWith(null, BRANCH);
-  if (
-    !git('ls-tree', '-r', '--name-only', tree).includes(
-      `home/.claude/shelf/${ SHELF_MAP }`,
-    )
-  )
+  const tree = treeWithBranch();
+  if (!git('ls-tree', '-r', '--name-only', tree).includes(MAP))
     throw new Refusal(`${ BRANCH } brings no ${ SHELF_MAP }`);
   refuseUnsaved(tree);
 
@@ -502,7 +619,8 @@ function undo() {
   finishLanding(state);
   const { sha } = state;
   const isLanded = sha ? isOnMain(sha) : false;
-  const tree = sha && isLanded ? treeWith(sha, `${ sha }^`) : null;
+  const { tree, unsure } =
+    sha && isLanded ? treeWithout(sha) : { tree: null, unsure: [] };
   if (tree) refuseUnsaved(tree);
   // a commit cut off by a power loss
   else if (sha) refuseUnsaved(sha);
@@ -544,6 +662,11 @@ function undo() {
   );
   step('the jobs run again', () => load(state.jobs));
   renameSync(STATE, `${ state.copy }.json`);
+
+  for (const path of unsure)
+    console.log(
+      `🟡 ${ path } changed on main where the move had: main’s words stay, so look for a new path in it`,
+    );
   console.log(
     `the shelf is as it was. commit the plugin’s new version; the copy stays at ${ state.copy }`,
   );
@@ -579,6 +702,8 @@ if (import.meta.main) {
 
 /* Types */
 
+type Blob = { mode: string; oid: string };
+type Clash = { 1?: Blob; 2?: Blob; 3?: Blob };
 type Job = { label: string; plist: string };
 // `sha`: the commit with the new paths. `landing`: a commit on its way to main, and the unsaved lines that wait for it
 type State = {

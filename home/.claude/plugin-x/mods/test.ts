@@ -375,12 +375,13 @@ function modsIn(root: string, { dir, index }: { dir: string; index: string }) {
   };
 }
 
-// the mods a commit's staged paths touch. a path beside the mods is vitest's, and no mods test reads an .md
+// no mods test reads an .md, nor the list of an ask's areas, which clio edits live
+const isUnread = (path: string) => /\.md$|(^|\/)orbit-areas\.txt$/.test(path);
+
+// the mods a commit's staged paths touch. a path beside the mods is vitest's
 export function touchedMods(changed: string[], all: string[]) {
   const touched = new Set(
-    changed
-      .filter((path) => !path.endsWith('.md'))
-      .map((path) => path.split('/')[ 0 ]),
+    changed.filter((path) => !isUnread(path)).map((path) => path.split('/')[ 0 ]),
   );
 
   return all.filter((mod) => touched.has(mod));
@@ -404,7 +405,7 @@ export function untested(
     greens.includes(tree) ||
     [ ...new Set(greens.toReversed()) ]
       .slice(0, GREENS_READ)
-      .some((sha) => differ(sha, tree).every((path) => path.endsWith('.md')));
+      .some((sha) => differ(sha, tree).every(isUnread));
   if (isGreen) return [];
 
   return [

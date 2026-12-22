@@ -32,6 +32,7 @@ const BUN = spawnSync('bash', [ '-c', 'command -v bun' ], {
 }).stdout.trim();
 const JOB = 'com.dima.x-hang-heal';
 const CODE = 'frame/x/reader.ts';
+const GONE = 'frame/x/gone.ts';
 const AREAS = 'frame/home/.claude/plugin-x/mods/x-mod-stash/orbit-areas.txt';
 let base = '';
 let home = '';
@@ -105,6 +106,7 @@ beforeEach(() => {
   put(`${ SHELF }/orbit-areas.txt`, 'mods\n');
   put(`${ SHELF }/hooks/hook.sh`, 'old path\n');
   put(CODE, 'old path\n');
+  put(GONE, 'old path\n');
   put('frame/.gitignore', '*\n');
   symlinkSync(
     at(SHELF),
@@ -124,6 +126,7 @@ beforeEach(() => {
     renameSync(at(from), at(to));
   }
   put(CODE, 'new path\n');
+  put(GONE, 'new path\n');
   put(`${ SHELF }/hooks/hook.sh`, 'new path\n');
   put(`${ SHELF }/MAP.md`, mapText());
   git('add', '-f', '-A');
@@ -195,6 +198,7 @@ test.each([
     '/Users/me/Library/Application Support/Claude/claude-code/2/claude.app/Contents/MacOS/claude --print',
     /the thread /,
   ],
+  [ 'x', '/f/x/go/bin/x-pushed lane push --apply', /x at work .*lane push/ ],
   [ 'a program on the shelf', 'tail -f /h/.claude/shelf/x', /on the shelf/ ],
 ])('%s alone stops it, named, and nothing moved', (_what, command, line) => {
   running(command);
@@ -209,6 +213,14 @@ test.each([
 test.each([
   [ 'an entry with no row', () => put(`${ SHELF }/stray`, 'x'), /go: stray/ ],
   [ 'unsaved code', () => put(CODE, 'mine\n'), /unsaved.*x\/reader\.ts/ ],
+  [
+    'a line main changed too',
+    () => {
+      put(CODE, 'older path\n');
+      git('commit', '-qam', 'main moved on');
+    },
+    /both changed x\/reader\.ts\. ask codie/,
+  ],
 ])('%s stops it before anything moved', (_what, spoil, line) => {
   spoil();
   const before = files();
@@ -256,6 +268,7 @@ test('each entry goes where its row says with its bytes, and comes back with wha
   expect(after).toEqual({
     ...expected,
     [ CODE ]:                       'new path\n',
+    [ GONE ]:                       'new path\n',
     [ `${ SHELF }/MAP.md` ]:        mapText(),
     [ `${ SHELF }/hooks/hook.sh` ]: 'new path\n',
   });
@@ -359,4 +372,37 @@ test('on the way back a name met twice keeps both, and finder’s own files stop
     read(`${ SHELF }/events/deep/late.jsonl`),
   ]).toEqual([ 'of threads.json', 'a stale program', 'in events', 'late' ]);
   expect(existsSync(at(`${ SHELF }/.DS_Store.was-there`))).toBe(false);
+});
+
+test('what main changed since the move stays, on the very lines the move had changed too', () => {
+  move('--apply');
+  put(CODE, 'new path, with an edit\n');
+  put(`${ SHELF }/hooks/hook.sh`, 'newer path\n');
+  put(`${ SHELF }/MAP.md`, `${ mapText() }a note\n`);
+  put(AREAS, 'every line of it\nis another now\n');
+  git('rm', '-q', '-f', GONE.slice(6));
+  git('add', '-f', CODE.slice(6), AREAS.slice(6), `${ SHELF_IN_FRAME }/MAP.md`);
+  git('commit', '-qam', 'main moved on');
+  const { out } = move('--undo');
+  expect(out).toMatch(/the shelf is as it was/);
+  // both changed one word: main's stays, and is said
+  expect(out.match(/🟡 .* changed on main/g)).toEqual([
+    `🟡 ${ SHELF_IN_FRAME }/hooks/hook.sh changed on main`,
+  ]);
+  expect([
+    read(CODE),
+    read(`${ SHELF }/hooks/hook.sh`),
+    read(`${ SHELF }/orbit-areas.txt`),
+    existsSync(at(AREAS)),
+    existsSync(at(GONE)),
+    existsSync(at(`${ SHELF }/MAP.md`)),
+  ]).toEqual([
+    'old path, with an edit\n',
+    'newer path\n',
+    'every line of it\nis another now\n',
+    false,
+    false,
+    false,
+  ]);
+  expect(git('status', '--porcelain', '-uno')).toBe('');
 });
