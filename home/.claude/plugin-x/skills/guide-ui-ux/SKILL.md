@@ -41,8 +41,7 @@ MDN and Material 3; `guide-react` sits on top.
 - **a scroll box never clips a focus ring** — a ring on an element inside an overflow container
   is `ring-inset` / a negative `outline-offset`, or the container carries padding for it
 - **an icon-only control names itself on hover, on keyboard focus and to a screen reader** — a short
-  hint with its key when it has one («pause ⇧F4»), and the same words as its accessible name; an icon
-  alone is a guess
+  hint with its key when it has one («pause ⇧F4»), and the same words as its accessible name
 - **every clickable is `<button>`/`<a>` with its cursor and a visible hover state** — the
   surface, border or underline shifts under the pointer; an image that opens a zoom is a
   clickable too. A `div` with onClick is a keyboard hole. Hit target ≥24×24 (44 touch); a dense
@@ -71,7 +70,7 @@ MDN and Material 3; `guide-react` sits on top.
   tooltip; tooltips are hoverable and Esc-dismissible
 - **dark surface ≈ `#121212`, never `#000`** — elevation by lighter surface, accents
   desaturated
-- **no orange**: it's Claude's color
+- **no new orange accent**: Claude's color; herdr keeps its own
 - one spacing scale (4px base), never ad-hoc px
 - **a structural change invalidates every layout measurement banked before it** — a landmark, a
   wrapper, a grid item added above the measured element re-runs the numbers
