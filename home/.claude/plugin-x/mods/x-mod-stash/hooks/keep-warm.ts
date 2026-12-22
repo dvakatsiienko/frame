@@ -10,6 +10,7 @@ import {
   WING_ROLE,
 } from './session-identity.ts';
 import {
+  herdrRow,
   partsShown,
   readNumber,
   saveKnobNumber,
@@ -277,6 +278,12 @@ async function takeOffOwed($: EngineInterface, typedAt: number) {
     return undefined;
   }
 }
+// herdr's row «turns off by itself», the one its idle clock reads for a touch; off, only his own press ends 💨
+async function isEndedByItself($: EngineInterface) {
+  const home = (await homeDir($).catch(() => undefined)) ?? '';
+
+  return (await herdrRow($, home, 'stash.afk.clock.off')) !== false;
+}
 // his typing at `typedAt` ends 💨 when its grace has passed, inside the grace it is kept as his last typing; whether
 // 💨 went off
 async function endAfkByTyping($: EngineInterface, typedAt: number) {
@@ -290,6 +297,7 @@ async function endAfkByTyping($: EngineInterface, typedAt: number) {
 
       return false;
     }
+    if (!(await isEndedByItself($))) return false;
     // his typing's own time: a 💨 press he made after it, read in the same poll, still wins
     await setAfk($, false, 'hand', typedAt);
 

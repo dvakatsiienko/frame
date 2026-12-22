@@ -444,7 +444,7 @@ export const pages = [
             default: true,
             key:     'stash.afk.clock.off',
             title:   'turns off by itself',
-            why:     'at your first key or mouse move; a line you send ends it either way',
+            why:     'at your first key, mouse move or message; off, only your own press ends it',
           },
         ],
       },

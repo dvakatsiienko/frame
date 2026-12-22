@@ -338,6 +338,22 @@ for (const by of [ 'hand', 'clock' ] as const)
     expect(isAfk(s)).toBe(true);
   });
 
+for (const [ name, row, isAway ] of [
+  [ 'off', false, true ],
+  [ 'on', true, false ],
+] as const)
+  test(`herdr's «turns off by itself» ${ name }: afk after a line he types in effect is ${ isAway ? 'on' : 'off' }`, async ($, on) => {
+    const s = await session($, on);
+    s.files.set(
+      '/home/.claude/shelf/herdr-settings/settings.json',
+      JSON.stringify({ rows: { 'stash.afk.clock.off': row } }),
+    );
+    afkOn(s);
+    await s.clock.advance(5 * 60_000);
+    await say($);
+    expect(isAfk(s)).toBe(isAway);
+  });
+
 test('switching afk on again starts a fresh grace', async ($, on) => {
   const s = await session($, on);
   afkOn(s);
