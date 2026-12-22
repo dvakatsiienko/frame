@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 
 import { gitEnv } from '../../script/lib/git-fixture.ts';
 
@@ -30,11 +30,20 @@ spawnSync('git', [ 'init', '-q' ], {
   env:     gitEnv(),
   timeout: 10_000,
 });
-const argvLog = join(fixtures, 'argv.txt');
+// each test gets a home of its own: the commit runs detached, so one test's late record would land in the next
+let home = fixtures;
+const inHome = (file: string) => join(home, file);
+const argvLog = () => inHome('argv.txt');
+beforeEach(() => {
+  home = mkdtempSync(join(fixtures, 'home-'));
+  const tasks = join(frame, '_clio/pocket/tasks');
+  rmSync(tasks, { force: true, recursive: true });
+  mkdirSync(tasks);
+});
 const commitStub = join(fixtures, 'commit-stub.sh');
 writeFileSync(
   commitStub,
-  `#!/bin/sh\ncp "$1" "${ argvLog }.msg"\nfor a in "$@"; do printf '%s\\n' "$a"; done > "${ argvLog }.tmp"\nmv "${ argvLog }.tmp" "${ argvLog }"\n`,
+  '#!/bin/sh\nlog="$HOME/argv.txt"\ncp "$1" "$log.msg"\nfor a in "$@"; do printf \'%s\\n\' "$a"; done > "$log.tmp"\nmv "$log.tmp" "$log"\n',
   { mode: 0o755 },
 );
 
@@ -50,25 +59,25 @@ writeFileSync(
 );
 const slowStub = join(fixtures, 'slow-stub.sh');
 writeFileSync(slowStub, '#!/bin/sh\nsleep 3\n', { mode: 0o755 });
-const lastCommit = join(fixtures, '.local/state/clio/pocket-commits/last');
-const seenReds = join(fixtures, '.local/state/clio/pocket-reds-seen');
+const lastCommit = () => inHome('.local/state/clio/pocket-commits/last');
+const seenReds = () => inHome('.local/state/clio/pocket-reds-seen');
 
 function run(
   event: object,
   check: string,
   commit = commitStub,
-  home = fixtures,
+  hookHome = home,
   isFirstRed = true,
   sweep = 'true',
 ) {
-  rmSync(argvLog, { force: true });
+  rmSync(argvLog(), { force: true });
   // each id blocks once, so a test starts from an empty seen file unless it is the repeat
-  if (isFirstRed) rmSync(seenReds, { force: true });
+  if (isFirstRed) rmSync(seenReds(), { force: true });
   const out = spawnSync('bash', [ hook ], {
     encoding: 'utf8',
     env:      {
       ...gitEnv(),
-      HOME:              home,
+      HOME:              hookHome,
       POCKET_CHECK_CMD:  check,
       POCKET_COMMIT_CMD: commit,
       POCKET_SWEEP_CMD:  sweep,
@@ -86,11 +95,11 @@ function run(
 function stubArgv(): string[] | undefined {
   const pause = new Int32Array(new SharedArrayBuffer(4));
 
-  for (let wait = 0; wait < 400 && !existsSync(argvLog); wait += 1)
+  for (let wait = 0; wait < 400 && !existsSync(argvLog()); wait += 1)
     Atomics.wait(pause, 0, 0, 50);
 
-  return existsSync(argvLog)
-    ? readFileSync(argvLog, 'utf8').trimEnd().split('\n')
+  return existsSync(argvLog())
+    ? readFileSync(argvLog(), 'utf8').trimEnd().split('\n')
     : undefined;
 }
 
@@ -127,13 +136,7 @@ describe('pocket-check on a pocket write', () => {
     const task = join(frame, '_clio/pocket/tasks/pk-2 - slow.md');
     writeFileSync(task, 'x\n');
     const start = Date.now();
-    // its own home: the commit outlives the test and writes its state file, which the other tests read
-    const out = run(
-      bash('backlog task edit 2'),
-      redCmd,
-      slowStub,
-      join(fixtures, 'slow-home'),
-    );
+    const out = run(bash('backlog task edit 2'), redCmd, slowStub);
     const took = Date.now() - start;
     rmSync(task);
     expect(out?.decision).toBe('block');
@@ -227,11 +230,11 @@ describe('a pocket red blocks its owner, once per id', () => {
   });
 
   describe('in a wing', () => {
-    const sessions = join(fixtures, '.claude/sessions');
+    const sessions = () => inHome('.claude/sessions');
     const thread = (name: string, kind = 'interactive') => {
-      mkdirSync(sessions, { recursive: true });
+      mkdirSync(sessions(), { recursive: true });
       writeFileSync(
-        join(sessions, 'thread.json'),
+        join(sessions(), 'thread.json'),
         JSON.stringify({ kind, name, sessionId: 'sid-thread' }),
       );
     };
@@ -241,9 +244,9 @@ describe('a pocket red blocks its owner, once per id', () => {
       thread('🦉🪽 clio: wing 2');
       itemWith('  - clio-wing-2\n');
       const out = run(asThread, redWith('a'));
-      const repeat = run(asThread, redWith('a'), commitStub, fixtures, false);
+      const repeat = run(asThread, redWith('a'), commitStub, home, false);
       rmSync(item);
-      rmSync(sessions, { recursive: true });
+      rmSync(sessions(), { recursive: true });
       expect(out?.reason).toContain('PK-1: a');
       expect(repeat?.reason ?? '').not.toContain('PK-1');
     });
@@ -253,7 +256,7 @@ describe('a pocket red blocks its owner, once per id', () => {
       itemWith('  - clio-wing-1\n');
       const out = run(asThread, redWith('a'));
       rmSync(item);
-      rmSync(sessions, { recursive: true });
+      rmSync(sessions(), { recursive: true });
       expect(out?.reason ?? '').not.toContain('PK-1');
     });
 
@@ -262,20 +265,20 @@ describe('a pocket red blocks its owner, once per id', () => {
       itemWith('');
       const out = run(asThread, redWith('a'));
       rmSync(item);
-      rmSync(sessions, { recursive: true });
+      rmSync(sessions(), { recursive: true });
       expect(out?.reason ?? '').not.toContain('PK-1');
     });
 
     test('a session that is neither a wing nor the recorded main is never blocked', () => {
       thread('💻 a stray session');
-      const recorded = join(fixtures, '.local/state/clio/main-session');
-      mkdirSync(join(fixtures, '.local/state/clio'), { recursive: true });
+      const recorded = inHome('.local/state/clio/main-session');
+      mkdirSync(inHome('.local/state/clio'), { recursive: true });
       writeFileSync(recorded, 'pid=1\nsession=sid-main\n');
       itemWith('');
       const out = run(asThread, redWith('a'));
       rmSync(item);
       rmSync(recorded);
-      rmSync(sessions, { recursive: true });
+      rmSync(sessions(), { recursive: true });
       expect(out).toBe(undefined);
     });
 
@@ -284,7 +287,7 @@ describe('a pocket red blocks its owner, once per id', () => {
       itemWith('');
       const out = run(asThread, redWith('a'));
       rmSync(item);
-      rmSync(sessions, { recursive: true });
+      rmSync(sessions(), { recursive: true });
       expect(out).toBe(undefined);
     });
   });
@@ -292,8 +295,8 @@ describe('a pocket red blocks its owner, once per id', () => {
   test('a red blocks once, and again when its text changes', () => {
     itemWith('  - clio-main\n');
     expect(run(write, redWith('a'))?.reason).toContain('PK-1: a');
-    const repeat = run(write, redWith('a'), commitStub, fixtures, false);
-    const changed = run(write, redWith('b'), commitStub, fixtures, false);
+    const repeat = run(write, redWith('a'), commitStub, home, false);
+    const changed = run(write, redWith('b'), commitStub, home, false);
     rmSync(item);
     expect(repeat).toBe(undefined);
     expect(changed?.reason).toContain('PK-1: b');
@@ -309,7 +312,7 @@ describe('the pocket hook commits every pocket write', () => {
     run(bash('backlog task edit 7 -s done'), 'true');
     const argv = stubArgv();
     expect(argv?.slice(1)).toEqual([ '--', task ]);
-    expect(readFileSync(`${ argvLog }.msg`, 'utf8')).toContain(
+    expect(readFileSync(`${ argvLog() }.msg`, 'utf8')).toContain(
       '📜 pocket: pk-7 (auto)',
     );
   });
@@ -344,32 +347,32 @@ describe('the pocket hook commits every pocket write', () => {
 
   test('a refused commit reds the next pocket write on a green pocket', () => {
     writeFileSync(join(frame, task), 'x');
-    rmSync(lastCommit, { force: true });
+    rmSync(lastCommit(), { force: true });
     run(bash('backlog task edit 7 -s done'), 'true', refusingStub);
     const pause = new Int32Array(new SharedArrayBuffer(4));
 
-    for (let wait = 0; wait < 400 && !existsSync(lastCommit); wait += 1)
+    for (let wait = 0; wait < 400 && !existsSync(lastCommit()); wait += 1)
       Atomics.wait(pause, 0, 0, 50);
     const out = run(bash('backlog task edit 7 -s done'), 'true');
     expect(out?.reason).toContain('auto-commit was refused');
-    rmSync(lastCommit, { force: true });
+    rmSync(lastCommit(), { force: true });
   });
 
   test('an empty diff another writer already committed stays green', () => {
     writeFileSync(join(frame, task), 'x');
-    rmSync(lastCommit, { force: true });
+    rmSync(lastCommit(), { force: true });
     run(bash('backlog task edit 7 -s done'), 'true', emptyStub);
     const pause = new Int32Array(new SharedArrayBuffer(4));
 
-    for (let wait = 0; wait < 400 && !existsSync(lastCommit); wait += 1)
+    for (let wait = 0; wait < 400 && !existsSync(lastCommit()); wait += 1)
       Atomics.wait(pause, 0, 0, 50);
-    expect(readFileSync(lastCommit, 'utf8').trim()).toBe('ok');
-    rmSync(lastCommit, { force: true });
+    expect(readFileSync(lastCommit(), 'utf8').trim()).toBe('ok');
+    rmSync(lastCommit(), { force: true });
   });
 
   test('a read never calls the commit', () => {
     writeFileSync(join(frame, task), 'x');
-    const state = dirname(lastCommit);
+    const state = dirname(lastCommit());
     rmSync(state, { force: true, recursive: true });
     // a red check blocks before the commit step, so no block means the hook left before both
     expect(run(bash('grep -c x _clio/pocket/tasks/*.md'), redCmd)).toBe(
@@ -397,14 +400,14 @@ describe('the flyway sweep before the check', () => {
 
   test('it runs on a pocket write, before the check reads', () => {
     rmSync(marker, { force: true });
-    expect(run(write, needsSweep, commitStub, fixtures, true, sweepStub)).toBe(
+    expect(run(write, needsSweep, commitStub, home, true, sweepStub)).toBe(
       undefined,
     );
     expect(existsSync(marker)).toBe(true);
   });
 
   test('a failing sweep reds one line even on a green pocket', () => {
-    const out = run(write, 'true', commitStub, fixtures, true, failingSweep);
+    const out = run(write, 'true', commitStub, home, true, failingSweep);
     expect(out?.decision).toBe('block');
     expect(out?.reason).toContain('🔴 flyway sweep failed: boom: no pocket');
   });
@@ -421,7 +424,7 @@ describe('the flyway sweep before the check', () => {
       bash('grep -c x _clio/pocket/tasks/*.md'),
       'true',
       commitStub,
-      fixtures,
+      home,
       true,
       sweepStub,
     );
@@ -429,7 +432,7 @@ describe('the flyway sweep before the check', () => {
   });
 
   test('a parked sidecar never runs it', () => {
-    const sessions = join(fixtures, '.claude/sessions');
+    const sessions = inHome('.claude/sessions');
     mkdirSync(sessions, { recursive: true });
     writeFileSync(
       join(sessions, 'thread.json'),
@@ -440,7 +443,7 @@ describe('the flyway sweep before the check', () => {
       { ...write, session_id: 'sid-bg' },
       'true',
       commitStub,
-      fixtures,
+      home,
       true,
       sweepStub,
     );
