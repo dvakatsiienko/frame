@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T08:27:19Z'
+updated_date: '2026-12-22T08:29:53Z'
 field_updated_at:
-  content: '2026-12-22T08:27:19.240Z'
+  content: '2026-12-22T08:29:53.830Z'
 labels:
   - s
   - clio-main
@@ -108,4 +108,6 @@ PK-349:W3227 (2026-12-22 10:04, dima): Help me construct the flow to test it tod
 PK-349:W3228 (2026-12-22 10:04, dima): When we get there, I ask you to peek into the designs, so you see what is done and what state the design is in.
 PK-349:W3229 (2026-12-22 10:04, dima): You propose how to do this comparison with a bare Opus as the designer; the follow-up is to make things better.
 the sequence i gave him 10:05 for W3227: he says «peek into the designs» → i name 2–3 sections Fable drew, he picks one not finished → one request (the job, text, his taste notes, sizes; nothing of how Fable solved it) → bare Opus 5.6 in a fresh chat → a second fresh Opus, the same plus «Make visuals look better.» → three pictures with no names, he picks → who drew which and what each cost; the winner takes the best parts of the others. files: ~/projects/studio/jobs/cv/
+
+design talk opener (crow, 22 Dec 10:29): my pick for the rest of the cv is Fable 5.2 on high, my 10:09 «medium» was a slip. in the blind test, first read which effort Fable used for the picked section, then write model, effort and cost beside each of the three pictures in the key
 <!-- SECTION:NOTES:END -->
