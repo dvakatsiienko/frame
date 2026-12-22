@@ -116,8 +116,8 @@ middle take tends to win because it is in the middle, so dima picks the corner h
 - **the designer asks dima only through vellum** (`~/projects/bytes/apps/vellum`, verbs: its
   `AGENTS.md`): a round of asks in `jobs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
   it is about, a recommendation and why on every ask, ~7 asks a round at most. its page is a
-  link, never a bare url: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
-  per handover — `replies --new`, each marked seen, then applied, its id off then; `clear` last. at every handover, or his «round», read all his open canvas
+  link: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
+  per handover — run the `mark … seen` line `wait` prints, then `mark … applied`, its id off; `clear` last. at every handover, or his «round», read all his open canvas
   comments unasked, a «best …» one marking what he likes (`read_all_comments`; cc asks him once a read, so tell him first), publish once, resolve together.
   a look word of his (pearl, crisp) comes back as three small samples before a redraw; a part rejected twice, as a sheet of 3–5 ways.
   one channel per question — clio never relays a pick for a question an ask already carries.
