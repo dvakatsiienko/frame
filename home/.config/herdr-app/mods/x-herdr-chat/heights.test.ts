@@ -30,6 +30,13 @@ describe("each row's height is kept by its id", () => {
         expect(heights.sizes([grown], guess)).toEqual([180]);
     });
 
+    test('a folded reply never measured folded has no known height, whatever it took open', () => {
+        const heights = createHeights();
+        heights.record(row('a'), 900);
+        expect(heights.known(row('a', 2))).toBe(900);
+        expect(heights.known({ ...row('a'), look: 'fold' })).toBe(null);
+    });
+
     test('recording says whether the height changed', () => {
         const heights = createHeights();
         expect(heights.record(row('a'), 120)).toBe(true);

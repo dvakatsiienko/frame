@@ -3,8 +3,10 @@ import { v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { drawnSize } from './drawn-size.js';
+import { guessHeight } from './heights.js';
 
-// a row drawn anew lays its text out short for a few frames: a height under the known one is believed after this
+// herdr lays a long text out a few frames after it is drawn, and its row tells a short height till then (22 Dec, a
+// message of 4,800 characters: 61 px, then 1,557): a height too low for the row is believed this long after its drawing
 export const SHORT_MS = 250;
 
 /** @typedef {import('./row-model.js').Row} Row */
@@ -21,14 +23,14 @@ export const SHORT_MS = 250;
 
 /** @param {MessageListMeasurerDeps} deps */
 export function createMessageListMeasurer(deps) {
-    /** the drawn rows that told a height since they were mounted, by element id @type {Set<string>} */
-    const told = new Set();
-    /** a first height under the known one, waiting to be believed @type {Map<string, { cancel: () => void }>} */
+    /** the drawn rows, by element id: since when, and the height each told last @type {Map<string, { at: number, height: number }>} */
+    const told = new Map();
+    /** a height too low for its row, waiting to be believed @type {Map<string, { cancel: () => void }>} */
     const waiting = new Map();
 
     /** a row no longer drawn starts over, and its short height is never believed @param {Set<string>} ids */
     function keepMounted(ids) {
-        for (const id of told) if (!ids.has(id)) told.delete(id);
+        for (const id of told.keys()) if (!ids.has(id)) told.delete(id);
         for (const [id, wait] of waiting)
             if (!ids.has(id)) {
                 wait.cancel();
@@ -45,6 +47,9 @@ export function createMessageListMeasurer(deps) {
     function view(rows, t, pre, range) {
         /** @param {Row & { look?: string }} row */
         const idOf = (row) => `${pre}${row.id}@${row.version}${row.look ?? ''}`;
+        /** the least a row is believed to take at once @param {Row & { look?: string }} row */
+        const least = (row) =>
+            deps.heights.known(row) ?? guessHeight(row, deps.width()) / 2;
         const measuring = deps.heights.toMeasure(rows, range);
         keepMounted(new Set(measuring.map(idOf)));
         /** @param {Row & { look?: string }} row @param {number} height @param {import('./chat-types.js').Context} cx */
@@ -74,21 +79,24 @@ export function createMessageListMeasurer(deps) {
                                 .on_size_change((size, cx) => {
                                     const id = idOf(row);
                                     const height = drawnSize(size.height);
-                                    const isFirst = !told.has(id);
-                                    told.add(id);
+                                    const { at, height: before } = told.get(
+                                        id,
+                                    ) ?? { at: Date.now(), height: 0 };
+                                    told.set(id, { at, height });
+                                    const left = at + SHORT_MS - Date.now();
                                     waiting.get(id)?.cancel();
                                     waiting.delete(id);
-                                    if (
-                                        !isFirst ||
-                                        height >= deps.heights.known(row)
-                                    )
+                                    if (height < before || height >= least(row))
                                         return believe(row, height, cx);
                                     waiting.set(
                                         id,
-                                        cx.timer.after(SHORT_MS, (later) => {
-                                            waiting.delete(id);
-                                            believe(row, height, later);
-                                        }),
+                                        cx.timer.after(
+                                            Math.max(0, left),
+                                            (later) => {
+                                                waiting.delete(id);
+                                                believe(row, height, later);
+                                            },
+                                        ),
                                     );
                                 })
                                 .child(deps.rows.row(row, t, pre, false)),
@@ -97,5 +105,9 @@ export function createMessageListMeasurer(deps) {
             );
     }
 
-    return { view };
+    return {
+        /** the list left the screen and is back: every row is drawn anew */
+        remounted: () => keepMounted(new Set()),
+        view,
+    };
 }

@@ -394,6 +394,7 @@ export function createMessageList(deps) {
                     if (Math.abs(drawnWidth - width) <= 1 && height === viewH) {
                         drawnKeys = [];
                         keepDrawn();
+                        measurer.remounted();
                     }
                     if (Math.abs(drawnWidth - width) > 1) {
                         width = drawnWidth;

@@ -814,16 +814,19 @@ test('a press on a note’s row opens it where he pressed', () => {
     expect(w.annotated).toEqual([['n1', { x: 147, y: 118 }]]);
 });
 
-// dima, 22 Dec 13:21: past the end of his long message the list jumped to the thread's end. a row back in the measured
-// range lays its text out short first, and the list, which keeps its px, slid by the whole message
-test.each([
-    ['its text a frame late', 1],
-    ['its text three frames late', 3],
-])(
-    'he scrolls past a tall message and back up: the rows stand still, %s',
-    (_how, short) => {
-        const rows = [300, 300, 1557, 40, 48, 40, 1038, 52, 137, 900, 900];
-        const w = createWindow([...rows], () => 61, short);
+// dima, 22 Dec 13:21: past the end of his long message the list jumped to the thread's end. herdr lays a long text out a
+// few frames after it is drawn, so the row told a short height, and the list, which keeps its px, slid by the message
+const tall = [300, 300, 1557, 40, 48, 40, 1038, 52, 137, 900, 900];
+const late = [
+    ['a frame late', 1, () => 61],
+    ['three frames late', 3, () => 61],
+    ['in steps', 3, (_px: number, age: number) => [61, 200, 800][age] ?? 61],
+] as const;
+
+test.each(late)(
+    'he scrolls past a tall message and back up: the rows stand still, its text laid out %s',
+    (_how, short, first) => {
+        const w = createWindow([...tall], first, short);
         w.run(1_000);
         w.land('r2', 900);
         w.run(1_500);
@@ -841,8 +844,54 @@ test.each([
     },
 );
 
+test('his tab back on the screen: a step before the first frame slides no message', () => {
+    const w = createWindow([...tall], (px) => (px > 1500 ? 61 : px), 3);
+    w.land('r2', 900);
+    w.run(1_500);
+    w.scroll(20);
+    w.cx.notify();
+    w.run(1_500);
+    const before = w.above(2);
+    w.away();
+    w.scroll(300);
+    const seen = new Set();
+    for (let i = 0; i < 60; i++) {
+        w.run(1);
+        seen.add(gpui.seen.list?.sizes[2]);
+    }
+    expect([...seen]).toEqual([1557]);
+    expect(w.above(2)).toBe(before + 300);
+});
+
+test('a tall message scrolled away before its text was laid out keeps its height', () => {
+    const w = createWindow([...tall], () => 61, 30);
+    w.land('r2', 900);
+    w.run(1_500);
+    w.scroll(3_000);
+    w.cx.notify();
+    w.run(1_500);
+    w.jump(1_900);
+    w.run(100);
+    w.jump(5_000);
+    w.run(100);
+    w.run(1_000);
+    expect(gpui.seen.list?.sizes[2]).toBe(1557);
+});
+
+test('a message far off the screen is measured to its real height, its text laid out late', () => {
+    const after = Array.from({ length: 15 }, () => 300);
+    const w = createWindow(
+        [...tall, ...after],
+        (px) => (px > 1500 ? 61 : px),
+        3,
+    );
+    w.version('r2', 'word '.repeat(960));
+    w.run(1_500);
+    expect(gpui.seen.list?.sizes[2]).toBe(1557);
+});
+
 test('a message that did get shorter while off the screen takes its new height', () => {
-    const real = [300, 300, 1557, 40, 48, 40, 1038, 52, 137, 900, 900];
+    const real = [...tall];
     const w = createWindow(real, (px) => px);
     w.run(1_000);
     w.land('r2', 0);

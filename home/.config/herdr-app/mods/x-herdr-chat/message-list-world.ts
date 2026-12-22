@@ -27,7 +27,7 @@ export const FRAME_MS = 16;
  */
 export function createWindow(
     real: number[],
-    first: (px: number) => number,
+    first: (px: number, age: number) => number,
     shortFrames = 1,
     frameMs = FRAME_MS,
     doors: Record<string, unknown> = {},
@@ -284,7 +284,7 @@ export function createWindow(
             const id = child.id ?? '';
             const age = mounted.has(id) ? (ages.get(id) ?? 0) + 1 : 0;
             ages.set(id, age);
-            const now = age >= shortFrames ? px : first(px);
+            const now = age >= shortFrames ? px : first(px, age);
             next.set(id, now);
             sizeOf.set(
                 child.id ?? '',
@@ -301,11 +301,12 @@ export function createWindow(
     /** rich text lays out a frame after it mounts: its size arrives then, and the list itself redraws nothing for it */
     function settleText() {
         for (const [id, px] of mounted) {
-            const now = real[Number(/r(\d+)@/.exec(id)?.[1])] ?? 1;
-            if (px === now) continue;
+            const whole = real[Number(/r(\d+)@/.exec(id)?.[1])] ?? 1;
+            if (px === whole) continue;
             const age = (ages.get(id) ?? 0) + 1;
             ages.set(id, age);
-            if (age < shortFrames) continue;
+            const now = age < shortFrames ? first(whole, age) : whole;
+            if (px === now) continue;
             mounted.set(id, now);
             (sizeOf.get(id) as Handler)(
                 { height: now, width: 900 } as never,
@@ -339,6 +340,12 @@ export function createWindow(
                 .slice(0, row)
                 .reduce((sum, px) => sum + px, 0),
         annotated,
+        /** his tab left the screen and came back: every row is drawn anew, the list is told its size again */
+        away() {
+            mounted = new Map();
+            ages.clear();
+            fire(root, 'on_size_change', { height: viewH, width: 900 }, cx);
+        },
         bodies,
         /** his left press and release on a row, on its second square or beside the squares */
         click(id: string, isOnSquare: boolean) {
