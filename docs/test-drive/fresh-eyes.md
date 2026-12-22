@@ -1,7 +1,7 @@
 ---
-status: parked
-until: 2026-12-07
-parked-on: speak v2's first screen pr, the next web lane (dima's tick, 2026-11-04)
+status: live
+until: 2027-01-05
+kill-read: 2026-12-23
 dies-when: the verdict line below is written
 fits: sixth-sense
 ---
@@ -36,5 +36,7 @@ Ticket: FRM-407
 - 2026-10-22 · first cli run, FRM-403 #96 (bb7019ff) · goal «as a coder whose branch fell behind main, bring it up to date without a merge commit» · 3 of 3 found `x lane rebase-main --apply`, 3–4 actions, 0 dead ends, ~11 s and ~12k tokens each · spots hit by 2+ of 3: `--apply` unexplained in help (3/3, x-wide: `pr-body` reads the same), `merge-main` nearly picked (3/3, its purpose line rescued them), the guard's 94 s foreground hint firing on help calls (3/3), what happens off a `coder/*` branch (2/3) · true or false: dima's call · none owned by the pr, so no refute; no control run this round
 
 - 2026-12-02 · speak admin after #188 (4db6c442), a scratch production build over the fake daemon «all live» · goals: change the reading voice; find whether read-aloud works and what reads if the main service fails · 6 runs, all reached the goal, ~60 s wall for all six, ~115k tokens · spots hit by 2+ of 3: a picked voice shows no saved sign and a reload can bring back the earlier pick (3/3, one run saw the page show its latest pick while the earlier one was saved), the voice list highlights another engine's voice, not the current one (2/3), preview gives no visible sign it plays (3/3), «live» on every engine, the two off the line included, reads as configured not working (3/3), nothing names the main service, only the order (2/3) · harness slip: the shots dir did not exist and the blind hook refuses mkdir, so no run kept a shot; make it before the spawn · true or false: dima's call
+- 2026-12-22 · vellum before its new look (bytes a1), run by the vellum codie on three practice copies · 3 goals, 3 runs, all reached · 5 spots hit by 3 of 3, 2 more by 2 of 3; 2 were new beside three other reads of the same page (clio's card, sixth sense, codie): what Enter does in a comment box, a click on a question's text that opens nothing · both true, both in the lane's plan
+- 2026-12-22 23:58 · vellum's new look live (#247, a373fc65), run by clio on dima's word · 3 goals, 3 runs, 9 of 9 reached, 1 dead end · ~100 s wall for all three, 80k + 75k + 83k tokens · 4 spots hit by 3 of 3, 2 by 2 of 3: a moved ask still listed under «every ask is answered», three state lines after a send, a tab count that goes 2, 1, 3, «the agents», a spot named by glued text, no outline while typing · clio's grade from the shots, dima's call open: 6 true, 0 false; 5 new, 1 known · the sixth sense's clean and clio's own walk of the same page an hour before had missed all 5
 
 ## verdict
