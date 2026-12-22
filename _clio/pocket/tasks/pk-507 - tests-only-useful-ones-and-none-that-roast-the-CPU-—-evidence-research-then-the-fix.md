@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T12:23:23Z'
+updated_date: '2026-12-22T12:34:08Z'
 field_updated_at:
-  content: '2026-12-22T12:23:23.390Z'
+  content: '2026-12-22T12:34:08.522Z'
 labels:
   - s
 dependencies: []
@@ -50,4 +50,7 @@ PK-507:W16 (2026-12-22 14:19, dima): in my case there is no separate Mac Mini fo
 PK-507:W17 (2026-12-22 14:23, dima): what number is good then for my Mac? Is 170 a good number, or not very good? ❓
 PK-507:W18 (2026-12-22 14:23, dima): raising the cost limit is not necessarily bad: I remember the raise requests, and I approved them. In my mind we recently built many more meaningful features than before. New features need new tests, and without a budget raise no new tests appear, so it's kind of natural.
 PK-507:W19 (2026-12-22 14:23, dima): but all my previous asks still hold: I still want only good tests. Eventually the number of tests will still rise, so I still worry about scalability.
+
+PK-507:W20 (2026-12-22 14:33, dima): I'm actually glad about the optimizations we did to tests on commit, because a test on commit brings its own value: it's immediate feedback, so it makes sense.
+PK-507:W21 (2026-12-22 14:33, dima): what I'm not OK with is the heaviness this trick brings. After the optimization it became much better, but it is still a very fragile place. That's why I keep raising this concern.
 <!-- SECTION:NOTES:END -->
