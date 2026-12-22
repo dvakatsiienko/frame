@@ -20,19 +20,20 @@ let sendings = 0;
 function sent(message: string) {
     const said: (string | null)[] = [];
     const kept: Record<string, string> = {};
+    const store = {
+        getItem: (key: string) => kept[key] ?? null,
+        removeItem: (key: string) => {
+            delete kept[key];
+        },
+        setItem: (key: string, value: string) => {
+            kept[key] = value;
+        },
+    };
     const path = createSendPath({
         attachments: { of: () => [], take: () => [] } as never,
         pushed: () => {},
         quillBox: () => null,
-        quills: createQuills({
-            getItem: (key: string) => kept[key] ?? null,
-            removeItem: (key: string) => {
-                delete kept[key];
-            },
-            setItem: (key: string, value: string) => {
-                kept[key] = value;
-            },
-        }),
+        quills: createQuills(store),
         say: (note) => {
             said.push(note);
         },
@@ -42,6 +43,8 @@ function sent(message: string) {
         sendingInto: new Set(),
         shownAddress: () => 't1',
         shownFile: () => '/t/a.jsonl',
+        store,
+        typerOf: () => null,
         typingInto: new Set(),
     });
     const cx = {
@@ -53,6 +56,16 @@ function sent(message: string) {
     shownPath = path;
     return said;
 }
+/** what the thread's transcript gained since the press, as `tail` prints it */
+let written: string[] = [];
+const popAll = (...texts: string[]) =>
+    texts.map((content) =>
+        JSON.stringify({
+            content,
+            operation: 'popAll',
+            type: 'queue-operation',
+        }),
+    );
 let shownPath: ReturnType<typeof createSendPath>;
 
 /** the deliver path's last awaits run out: a second send would be in by then */
@@ -183,22 +196,21 @@ describe('a note sent now', () => {
         const quills = createQuills(store);
         quills.apply(THREAD, { text: 'in the quill', type: 'typed' });
         const take = vi.fn(() => ['/a.png']);
+        const attached = vi.fn();
         const typingInto = new Set<string>();
         const sendingInto = new Set<string>();
         const pushedInto = new Set<string>();
-        const popped: string[] = [];
         const said: (string | null)[] = [];
         const told = { sendings: 0 };
+        /** what he looks at */
+        const at = { address, file: THREAD };
         const path = createSendPath({
-            attachments: { of: () => [], take } as never,
+            attachments: { add: attached, of: () => [], take } as never,
             editorMode: () => null,
-            isPushedInto: (a) => pushedInto.has(a),
             notePulled: (file, words) => notes.pulled(file, words),
-            popped: () => popped,
             pushed: () => {},
             quillBox: () => null,
             quills,
-            resetPopped: () => {},
             say: (note) => {
                 said.push(note);
             },
@@ -206,8 +218,17 @@ describe('a note sent now', () => {
                 told.sendings += 1;
             },
             sendingInto,
-            shownAddress: () => address,
-            shownFile: () => THREAD,
+            shownAddress: () => at.address,
+            shownFile: () => at.file,
+            store,
+            typerOf: (a) =>
+                typingInto.has(a)
+                    ? 'chat'
+                    : sendingInto.has(a)
+                      ? 'chatSends'
+                      : pushedInto.has(a)
+                        ? 'orbit'
+                        : null,
             typingInto,
         });
         path.takeJoins(on);
@@ -219,22 +240,38 @@ describe('a note sent now', () => {
         await notes.join(THREAD, id, 3);
         const note = () => notes.of(THREAD).find((n) => n.id === id);
         return {
+            at,
+            attached,
             files,
             id,
             note,
             notes,
             path,
-            popped,
             pushedInto,
             quills,
             said,
             sendingInto,
+            store,
             take,
             told,
             typingInto,
         };
     }
     beforeEach(() => {
+        written = [];
+        vi.mocked(exec).mockImplementation(
+            async (command) =>
+                ({
+                    code: 0,
+                    stderr: '',
+                    stdout:
+                        command === 'stat'
+                            ? '100\n'
+                            : command === 'tail'
+                              ? written.join('\n')
+                              : '',
+                }) as never,
+        );
         vi.mocked(hc).mockReset();
         vi.mocked(hc).mockResolvedValue({
             code: 0,
@@ -375,7 +412,7 @@ describe('a note sent now', () => {
                                 : '',
                     }) as never,
             );
-            w.popped.push(queued);
+            written.push(...popAll(queued));
             w.path.unsend(
                 queued,
                 {
@@ -434,7 +471,7 @@ describe('a note sent now', () => {
                         : '',
                 } as never;
             });
-            w.popped.push('else', line);
+            written.push(...popAll('else', line));
             w.path.unsend(
                 'else',
                 {
@@ -506,8 +543,8 @@ describe('a note sent now', () => {
         const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
         const t = stoppedThread({
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
+            transcript: popAll('else', line),
         });
-        w.popped.push('else', line);
         w.path.unsend(
             'else',
             {
@@ -525,8 +562,8 @@ describe('a note sent now', () => {
         const w = await waiting();
         const t = stoppedThread({
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
+            transcript: popAll('else', 'first', 'second'),
         });
-        w.popped.push('else', 'first', 'second');
         w.path.unsend(
             'else',
             {
@@ -751,5 +788,255 @@ describe('a send herdr stopped at 30 s', () => {
         const said = sent('hello there');
         await vi.waitFor(() => expect(said.length).toBe(2));
         expect([t.sends(), said[1]]).toEqual([2, 'Not sent: refused']);
+    });
+});
+
+// FRM-768 slice A: his words arrive once or stand in the quill of the thread they were for
+describe('his words outlive a tab switch, a reload and a busy terminal', () => {
+    const A = '/t/a.jsonl';
+    const B = '/t/b.jsonl';
+    const QUEUE = 'Press up to edit queued messages\n───\n❯ \n───';
+    let boxNow = QUEUE;
+    const sendsTo = () =>
+        vi
+            .mocked(hc)
+            .mock.calls.filter(([args]) => args[0] === 'send')
+            .map(([args]) => [args[1], args.at(-1)]);
+
+    beforeEach(() => {
+        written = [];
+        boxNow = QUEUE;
+        vi.mocked(hc).mockReset();
+        vi.mocked(hc).mockImplementation(
+            async (args) =>
+                ({
+                    code: 0,
+                    stderr: '',
+                    stdout: args[0] === 'read' ? boxNow : '',
+                }) as never,
+        );
+        vi.mocked(exec).mockImplementation(async (command) => {
+            // a wait takes a beat, so a loop on a busy terminal lets the test run
+            if (command === 'sleep')
+                await new Promise((done) => setTimeout(done, 1));
+            return {
+                code: 0,
+                stderr: '',
+                stdout:
+                    command === 'stat'
+                        ? '100\n'
+                        : command === 'tail'
+                          ? written.join('\n')
+                          : '',
+            } as never;
+        });
+    });
+
+    /** two threads in one chat over one store; `reload` is the mod loaded anew on it */
+    function world() {
+        const kept = new Map<string, string>();
+        const store = {
+            getItem: (key: string) => kept.get(key) ?? null,
+            removeItem: (key: string) => kept.delete(key),
+            setItem: (key: string, text: string) => kept.set(key, text),
+        };
+        const at = { address: 't1', file: A };
+        const said: (string | null)[] = [];
+        const files = new Map<string, string[]>();
+        const typers = new Map<string, 'chat' | 'chatSends' | 'orbit'>();
+        const list = (who: 'chat' | 'chatSends') => ({
+            add: (a: string) => typers.set(a, who),
+            delete: (a: string) => typers.delete(a),
+            has: (a: string) => typers.get(a) === who,
+        });
+        const load = () => {
+            const quills = createQuills(store);
+            const path = createSendPath({
+                attachments: {
+                    add: (thread: string, paths: string[]) =>
+                        files.set(thread, paths),
+                    of: () => [],
+                    take: (thread: string) => {
+                        const paths = files.get(thread) ?? [];
+                        files.delete(thread);
+                        return paths;
+                    },
+                } as never,
+                editorMode: () => null,
+                notePulled: () => false,
+                pushed: () => {},
+                quillBox: () => null,
+                quills,
+                say: (note) => {
+                    said.push(note);
+                },
+                sending: () => {},
+                sendingInto: list('chatSends'),
+                shownAddress: () => at.address,
+                shownFile: () => at.file,
+                store,
+                typerOf: (a) => typers.get(a) ?? null,
+                typingInto: list('chat'),
+            });
+            const text = (thread: string) => quills.get(thread).text;
+            return { path, quills, text };
+        };
+        const cx = {
+            notify: () => {},
+            sleep: async () => {},
+            spawn: (run: (cx: unknown) => unknown) => run(cx),
+            timer: { after: () => {} },
+        };
+        const unsend = (chat: ReturnType<typeof load>, queued: string) =>
+            new Promise<void>((done) => {
+                chat.path.unsend(queued, cx as never, done);
+            });
+        const toB = () => {
+            at.address = 't2';
+            at.file = B;
+        };
+        return { at, cx, files, load, said, toB, typers, unsend };
+    }
+
+    test('× on one of two waiting messages, then a tab switch: both threads keep every word', async () => {
+        const w = world();
+        const chat = w.load();
+        chat.quills.apply(B, { text: 'for b', type: 'typed' });
+        written = popAll('first', 'second');
+        const over = w.unsend(chat, 'first');
+        w.toB();
+        await over;
+        expect([chat.text(A), chat.text(B), sendsTo()]).toEqual([
+            'first',
+            'for b',
+            [['t1', 'second']],
+        ]);
+    });
+
+    test('× whose pull no transcript line tells: the box’s words come to that thread’s quill', async () => {
+        const w = world();
+        const chat = w.load();
+        const over = w.unsend(chat, 'first');
+        boxNow = '───\n❯ first second\n───';
+        w.toB();
+        // the queue line was read before the ↑
+        vi.mocked(hc).mockResolvedValueOnce({
+            code: 0,
+            stderr: '',
+            stdout: QUEUE,
+        } as never);
+        await over;
+        expect([chat.text(A), chat.text(B)]).toEqual(['first second', '']);
+    });
+
+    test('× that breaks once the messages are pulled: all of them are in the quill', async () => {
+        const w = world();
+        const chat = w.load();
+        written = popAll('first', 'second');
+        vi.mocked(hc).mockImplementation(async (args) => {
+            if (args[0] === 'keys' && args[2] !== 'up') throw new Error('gone');
+            return { code: 0, stderr: '', stdout: QUEUE } as never;
+        });
+        await w.unsend(chat, 'first');
+        expect(chat.text(A)).toBe('first\n\nsecond');
+        expect(w.said.at(-1)).toContain('2 in your quill');
+    });
+
+    test('a push he left the thread of goes to that thread, with its words as they stood', async () => {
+        const w = world();
+        const chat = w.load();
+        chat.quills.apply(A, { text: 'go now', type: 'typed' });
+        chat.path.push({ value: () => 'go now' } as never, w.cx as never);
+        w.toB();
+        await vi.waitFor(() => expect(sendsTo()).toHaveLength(1));
+        expect([sendsTo(), chat.text(A), chat.text(B)]).toEqual([
+            [['t1', 'go now']],
+            '',
+            '',
+        ]);
+    });
+
+    test('a send waits out a pick that opened behind it, and × waits for his send', async () => {
+        const w = world();
+        const chat = w.load();
+        w.typers.set('t1', 'orbit');
+        chat.path.push({ value: () => 'mine' } as never, w.cx as never);
+        await settled();
+        w.typers.set('t1', 'chat');
+        await new Promise((done) => setTimeout(done, 40));
+        expect(sendsTo()).toEqual([]);
+        w.typers.delete('t1');
+        await vi.waitFor(() => expect(sendsTo()).toHaveLength(1));
+        w.typers.set('t1', 'chatSends');
+        await w.unsend(chat, 'x');
+        expect(w.said.at(-1)).toContain('herdr is typing into this thread');
+        expect(
+            vi.mocked(hc).mock.calls.filter(([args]) => args[0] === 'keys'),
+        ).toEqual([]);
+    });
+
+    describe('the chat reloads with a send on its way', () => {
+        /** a send herdr never answers, its chat dropped by a reload */
+        async function reloaded(isHeldBack = false) {
+            const w = world();
+            const chat = w.load();
+            w.files.set(A, ['/a.png']);
+            if (isHeldBack) w.typers.set('t1', 'orbit');
+            else
+                vi.mocked(hc).mockImplementationOnce(
+                    () => new Promise(() => {}),
+                );
+            chat.path.push(
+                { value: () => 'on its way' } as never,
+                w.cx as never,
+            );
+            await settled();
+            expect(chat.text(A)).toBe('');
+            if (!isHeldBack) w.typers.clear();
+            const next = w.load();
+            return { ...w, next };
+        }
+
+        test('it landed: nothing comes back, and nothing goes again', async () => {
+            const w = await reloaded();
+            written = [
+                JSON.stringify({
+                    message: { content: 'on its way\n/a.png', role: 'user' },
+                    type: 'user',
+                }),
+            ];
+            w.next.path.restore(w.cx as never);
+            await settled();
+            expect([w.next.text(A), w.files.get(A), sendsTo().length]).toEqual([
+                '',
+                undefined,
+                1,
+            ]);
+        });
+
+        test('it did not: the words and the picture are back, never sent by themselves', async () => {
+            const w = await reloaded();
+            w.next.path.restore(w.cx as never);
+            await vi.waitFor(() => expect(w.next.text(A)).toBe('on its way'), {
+                timeout: 1500,
+            });
+            expect([w.files.get(A), sendsTo().length, w.said.at(-1)]).toEqual([
+                ['/a.png'],
+                1,
+                'the chat reloaded as it went: look before you send it again',
+            ]);
+            // a second reload finds nothing left to bring back
+            const again = w.load();
+            again.path.restore(w.cx as never);
+            await settled();
+            expect(again.text(A)).toBe('on its way');
+        });
+
+        test('it still waited its turn: the words are back at once', async () => {
+            const w = await reloaded(true);
+            w.next.path.restore(w.cx as never);
+            await settled();
+            expect([w.next.text(A), sendsTo()]).toEqual(['on its way', []]);
+        });
     });
 });

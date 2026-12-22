@@ -34,10 +34,16 @@ export function createTypingInto(who, setShared) {
     };
 }
 
-/** that mod types into the terminal now @param {Typer} who @param {(key: string) => unknown} shared @param {string} address */
-export function isTypedInto(who, shared, address) {
-    const into = shared(KEYS[who]);
-    return Array.isArray(into) && into.includes(address);
+/**
+ * who types into the terminal now, or null: every key a mod sends asks here first, whichever list the other is on
+ * @param {(key: string) => unknown} shared @param {string} address @returns {Typer | null}
+ */
+export function typerOf(shared, address) {
+    for (const who of /** @type {Typer[]} */ (Object.keys(KEYS))) {
+        const into = shared(KEYS[who]);
+        if (Array.isArray(into) && into.includes(address)) return who;
+    }
+    return null;
 }
 
 const TURN_WAIT_MS = 45_000;

@@ -318,6 +318,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ the quill: he types, sends and joins a turn from it (FRM-638 slice 2, FRM-564)
   - given the chat open on a thread, then the quill, a text box, sits under the list in its column and grows with his lines up to eight
   - ⬜ when he types, then his draft is kept for that thread: it is back after a reload of the chat and after a switch to another thread and back, the caret where he left it, at its end after a reload (his look, 22:42)
+  - ⬜ given a send on its way, when the chat reloads, then a message the thread took is over, and any other is back in that thread's quill with its files, the line saying «the chat reloaded as it went: look before you send it again»; it never goes again by itself (FRM-768)
   - when he presses Enter or clicks the send button, then his words are marked to join the thread's turn and stay in the quill, the caret where it was, the button reading 🍕; a second press takes the mark off; once a turn took them they leave the quill and the button reads 😋 for a moment, then 🛎️ again
   - and each thread keeps its own mark, settled from its thread's state whether that thread is open or not
   - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark no turn took in a minute comes off, «Not taken, still in the box»
@@ -351,6 +352,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then the thread never receives it and its text is back in his quill, before anything he had typed there
   - and the others queued with it are sent again in their order
   - and the bubble goes at the press and the cursor sits in the quill; one a turn took first says «It joined the turn first»; one still queued when the pull ends shows again, and a double click is one press (FRM-723, 10 Dec)
+  - and with another thread opened meanwhile, every message ↑ pulled still ends in its own thread, sent again or in its quill; a pull that breaks, or whose record never comes, hands the words back too (FRM-768)
+  - and herdr types into a thread for one press at a time: a pick, a take-back, a send and orbit's push each wait or say who is typing (FRM-768)
   - and when a message cannot be sent again, or Claude's box cannot be emptied, what was pulled comes back to the quill and the line over the meters says so
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)

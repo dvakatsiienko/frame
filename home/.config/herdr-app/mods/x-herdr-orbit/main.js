@@ -100,7 +100,7 @@ import {
 } from './thread-facts.js';
 import { withPending } from './ticks-file.js';
 import { isFirstAsk, leapStepAt } from './trout-leap.js';
-import { createTypingInto, isTypedInto } from './typing-into.js';
+import { createTypingInto, typerOf } from './typing-into.js';
 import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -203,8 +203,7 @@ export default class Deck extends View {
                 address,
                 message,
                 transcriptPath({ cwd: s.cwd, sessionId: s.sid }, home()),
-                undefined,
-                isWanted,
+                { isWanted },
             ),
         dir: TICKS,
         givenUp: (key, cx) => {
@@ -215,8 +214,6 @@ export default class Deck extends View {
             cx.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());
         },
         io: { read: readTextFile, write: writeTextFile },
-        isSentInto: (address) => isTypedInto('chatSends', shared, address),
-        isTypedInto: (address) => isTypedInto('chat', shared, address),
         makeDir: async () => {
             const made = await exec('mkdir', ['-p', TICKS]);
             if (made.code !== 0)
@@ -231,6 +228,7 @@ export default class Deck extends View {
         takenBack: (key) => {
             if (!this.steers.has(key)) this.makeSteerBox(key);
         },
+        typerOf: (address) => typerOf(shared, address),
         typingInto: this.typingInto,
     });
     // reloads one at a time, the newest last: an older read never puts a gone ask back
@@ -255,7 +253,7 @@ export default class Deck extends View {
         sleep: async (ms) => {
             await exec('sleep', [String(ms / 1000)]);
         },
-    });
+    }).deliver;
     /** each steer box's Tab place, and the one holding the keyboard @type {Map<string, number>} */
     tabAt = new Map();
     /** orbit's steer stops this draw, published by the render @type {string[]} */

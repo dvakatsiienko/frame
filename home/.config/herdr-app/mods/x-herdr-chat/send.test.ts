@@ -98,12 +98,13 @@ describe('Enter acts on what he typed, Shift+Enter keeps writing', () => {
 // the review's W72: a send during a model pick typed into Claude Code's picker, and the effort changed for every model
 describe('a send waits while a pick types into the same thread (FRM-628)', () => {
     test('a model, effort or permission pick typing there: the words stay, and he is told why', () => {
-        expect(sendBlocked('t1', new Set(['t1']))).toBe(
+        expect(sendBlocked('chat')).toBe(
             'A switch is typing into this thread: send again in a moment',
         );
     });
 
     test('a pick typing into another thread holds nothing here', () => {
-        expect(sendBlocked('t1', new Set(['t2']))).toBeNull();
+        for (const typer of [null, 'chatSends', 'orbit'] as const)
+            expect(sendBlocked(typer)).toBeNull();
     });
 });

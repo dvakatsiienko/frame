@@ -454,8 +454,6 @@ export function createRowModel() {
     let queue = [];
     /** the row of each message of his in the queue: the last rows, in queue order @type {Map<import('./queued.js').Queued, Row>} */
     let waiting = new Map();
-    /** what ↑ in Claude Code's prompt pulled out of its queue, its `popAll` records in order @type {string[]} */
-    let popped = [];
     let waitingSerial = 0;
     /** when each queued command was taken, by the `commandUuid` its `remove` record names @type {Map<string, string>} */
     const takenAt = new Map();
@@ -620,11 +618,6 @@ export function createRowModel() {
                     )
                         op.content = takePushed(Date.parse(op.timestamp));
                     queue = claudeQueueAfter(queue, op);
-                    if (
-                        op.operation === 'popAll' &&
-                        typeof op.content === 'string'
-                    )
-                        popped.push(op.content);
                     const read = readBy(op);
                     if (read) changed.add(read.id);
                 } catch {
@@ -727,17 +720,12 @@ export function createRowModel() {
             const row = rowOfLine.get(id);
             return row ? rows.indexOf(row) : -1;
         },
-        /** the popAll records since the last reset, for a pull under way */
-        popped: () => popped,
         /** a slash command typed into the thread, matched to the textless enqueue that follows it @param {string} text @param {number} at */
         pushed(text, at) {
             pushes = [
                 ...pushes.filter((p) => at - p.at <= PUSH_TAKE_MS),
                 { at, text },
             ];
-        },
-        resetPopped() {
-            popped = [];
         },
         /** the thread's rows, oldest first; the same array and the same row objects across updates */
         rows: /** @type {readonly Row[]} */ (rows),

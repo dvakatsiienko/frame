@@ -17,6 +17,25 @@ const notSent = (sent) =>
     `Not sent: ${sent.stderr.trim() || 'herdr refused it'}`;
 
 /**
+ * where a transcript ends now, null when it cannot be read: what a thread writes later is read whole from here
+ * @param {string | null} file
+ */
+export async function endOf(file) {
+    if (!file) return null;
+    const size = await exec('stat', ['-f', '%z', file]).catch(() => null);
+    const at = Number(size?.code === 0 ? size.stdout.trim() || NaN : NaN);
+    return Number.isInteger(at) ? at : null;
+}
+
+/** the lines a thread wrote since `start`, null when they cannot be read @param {string} file @param {number} start */
+export async function linesSince(file, start) {
+    const added = await exec('tail', ['-c', `+${start + 1}`, file]).catch(
+        () => null,
+    );
+    return added?.code === 0 ? added.stdout.split('\n') : null;
+}
+
+/**
  * @param {{ hasLanded: (lines: readonly string[], message: string) => boolean | null, sleep: (ms: number) => Promise<void> }} deps
  *   whether lines a thread wrote since the send hold the message (null: no words to match by)
  */
@@ -36,58 +55,60 @@ export function createDeliver({ hasLanded, sleep }) {
     }
 
     /**
-     * a message to a thread, as its Claude's next prompt; one herdr stopped at 30 s goes again once, only when the thread
-     * neither has it nor holds it typed
-     * @param {string} address @param {string} message @param {string | null} file the thread it went to
-     * @param {() => void} [onStopped] herdr stopped the first call, whatever came of it
-     * @param {() => boolean} [isWanted] false once a newer press of his replaced it: a stopped one then goes no second time
-     * @returns {Promise<string | null>} why it did not go
+     * what came of a send nobody waits on any more: `running` past 10 s, else afterStop's answer; words left typed in
+     * Claude's box get their Enter and count as landed
+     * @param {string} address @param {string} message @param {string | null} file
+     * @param {number | null} start where the transcript ended at the send
+     * @returns {Promise<'landed' | 'lost' | 'unknown' | 'running'>}
      */
-    return async function deliver(
-        address,
-        message,
-        file,
-        onStopped,
-        isWanted = () => true,
-    ) {
-        // where its transcript ended at the send: whatever lands after is read whole, however much follows it
-        const size = file
-            ? await exec('stat', ['-f', '%z', file]).catch(() => null)
-            : null;
-        const sent = await sendOnce(address, message);
-        if (sent.code === 0) return null;
-        if (!isStopped(sent.stderr)) return notSent(sent);
-        onStopped?.();
-        if (!(await stoppedSendGone(address))) return notSent(sent);
+    async function cameOf(address, message, file, start) {
+        if (!(await stoppedSendGone(address))) return 'running';
         // a send that landed late reaches the transcript a beat after its process ends
         await sleep(1000);
         const screen = await hc(['read', address, '--lines', '40']).catch(
             () => null,
         );
-        const start = Number(size?.code === 0 ? size.stdout.trim() : NaN);
-        const added =
-            file && Number.isInteger(start)
-                ? await exec('tail', ['-c', `+${start + 1}`, file]).catch(
-                      () => null,
-                  )
-                : null;
+        const lines =
+            file && start !== null ? await linesSince(file, start) : null;
         const what = afterStop(
             message,
             screen?.code === 0 ? screen.stdout : null,
-            added?.code === 0
-                ? hasLanded(added.stdout.split('\n'), message)
-                : null,
+            lines && hasLanded(lines, message),
         );
+        if (what !== 'typed') return what;
+        const enter = await hc(['keys', address, 'enter']).catch(() => null);
+        return enter?.code === 0 ? 'landed' : 'unknown';
+    }
+
+    /**
+     * a message to a thread, as its Claude's next prompt; one herdr stopped at 30 s goes again once, only when the thread
+     * neither has it nor holds it typed
+     * @param {string} address @param {string} message @param {string | null} file the thread it went to
+     * @param {object} [on]
+     * @param {(start: number | null) => void} [on.started] told right before it goes, with where the transcript ends
+     * @param {() => void} [on.stopped] herdr stopped the first call, whatever came of it
+     * @param {() => boolean} [on.isWanted] false once a newer press of his replaced it: a stopped one then goes no second time
+     * @returns {Promise<string | null>} why it did not go
+     */
+    async function deliver(
+        address,
+        message,
+        file,
+        { isWanted = () => true, started, stopped } = {},
+    ) {
+        const start = await endOf(file);
+        started?.(start);
+        const sent = await sendOnce(address, message);
+        if (sent.code === 0) return null;
+        if (!isStopped(sent.stderr)) return notSent(sent);
+        stopped?.();
+        const what = await cameOf(address, message, file, start);
         if (what === 'landed') return null;
-        if (what === 'unknown') return notSent(sent);
-        if (what === 'typed') {
-            const enter = await hc(['keys', address, 'enter']).catch(
-                () => null,
-            );
-            return enter?.code === 0 ? null : notSent(sent);
-        }
+        if (what !== 'lost') return notSent(sent);
         if (!isWanted()) return null;
         const again = await sendOnce(address, message);
         return again.code === 0 ? null : notSent(again);
-    };
+    }
+
+    return { cameOf, deliver };
 }

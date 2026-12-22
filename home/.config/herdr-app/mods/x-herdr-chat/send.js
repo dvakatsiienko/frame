@@ -59,10 +59,10 @@ function oneBreakMoreAt(value, before) {
 
 /**
  * why a send must wait: a pick typing its keys into the thread would get his words mixed into Claude Code's picker
- * @param {string} address the thread's terminal @param {{ has: (address: string) => boolean }} typingInto the terminals a pick types into
+ * @param {import('./typing-into.js').Typer | null} typer who types into the thread's terminal now
  * @returns {string | null}
  */
-export const sendBlocked = (address, typingInto) =>
-    typingInto.has(address)
+export const sendBlocked = (typer) =>
+    typer === 'chat'
         ? 'A switch is typing into this thread: send again in a moment'
         : null;

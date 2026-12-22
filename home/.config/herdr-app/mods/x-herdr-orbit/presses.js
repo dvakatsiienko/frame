@@ -78,8 +78,7 @@ export const hasPushLanded = (lines, message) =>
  * @param {(key: string, cx: Context) => void} deps.givenUp no turn answered a press in SENT_MS
  * @param {{ getItem: (key: string) => string | null, setItem: (key: string, text: string) => void, removeItem: (key: string) => void }} deps.store the panel's own, kept over a reload
  * @param {(s: Row) => string | null} deps.addressOf the terminal its thread runs in
- * @param {(address: string) => boolean} deps.isTypedInto the chat types a pick into it now
- * @param {(address: string) => boolean} deps.isSentInto his words from the quill are on their way into it
+ * @param {(address: string) => import('./typing-into.js').Typer | null} deps.typerOf who types into it now
  * @param {(address: string, message: string, s: Row, isWanted: () => boolean) => Promise<string | null>} deps.deliver why it did not go
  * @param {import('./typing-into.js').TypingInto} deps.typingInto the terminals a push types into, for the chat's picks
  */
@@ -130,10 +129,9 @@ export function createPresses(deps) {
         // throw a second time
         return inTurn(async () => {
             if (!isWanted()) return null;
-            if (deps.isTypedInto(address)) return typing;
+            if (deps.typerOf(address) === 'chat') return typing;
             const isTaken = await takeTurn({
-                isBusy: () =>
-                    deps.isSentInto(address) || deps.isTypedInto(address),
+                isBusy: () => deps.typerOf(address) !== null,
                 sleep: (ms) => cx.sleep(ms),
                 take: () => deps.typingInto.add(address),
             });
@@ -203,7 +201,7 @@ export function createPresses(deps) {
             ? null
             : address === null
               ? 'it runs in no herdr terminal'
-              : deps.isTypedInto(address)
+              : deps.typerOf(address) === 'chat'
                 ? typing
                 : null;
         if (why) {

@@ -269,12 +269,14 @@ test.each([
     ['nothing', {}, null],
     ['a pick on its way', { isPending: true }, 'one switch at a time'],
     ['a question of Claude’s', { isBlocked: true }, 'answer Claude first'],
-    ['orbit’s push', { isPushedInto: true }, 'orbit is waking this thread'],
+    ['orbit’s push', { typer: 'orbit' }, 'orbit is waking this thread'],
+    ['his own send', { typer: 'chatSends' }, 'your message is still on its'],
+    ['a take-back', { typer: 'chat' }, 'one switch at a time'],
 ])('a pick waits on %s', (_what, at, why) => {
     const waits = pickWaits({
         isBlocked: false,
         isPending: false,
-        isPushedInto: false,
+        typer: null,
         ...at,
     });
     expect(waits?.slice(0, why?.length) ?? null).toBe(why);

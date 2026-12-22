@@ -2,7 +2,10 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const at = vi.hoisted(() => ({ sends: 0 }));
 vi.mock('herdr', () => ({
-    exec: async () => ({ code: 0, stdout: '' }),
+    exec: async (command: string) => ({
+        code: 0,
+        stdout: command === 'stat' ? '100\n' : '',
+    }),
     hc: async ([verb]: string[]) => {
         if (verb !== 'send')
             return { code: 0, stderr: '', stdout: '───\n❯ \n───' };
@@ -13,7 +16,7 @@ vi.mock('herdr', () => ({
     },
 }));
 const { createDeliver } = await import('./pitcher-send.js');
-const deliver = createDeliver({
+const { deliver } = createDeliver({
     hasLanded: () => false,
     sleep: async () => {},
 });
@@ -26,7 +29,9 @@ test.each([
     ['a newer press replaced it: it does not go again', false, 1],
 ])('a send herdr stopped, %s', async (_what, isWanted, sends) => {
     expect(
-        await deliver('t7', '💥 o3 ticked', '/f', undefined, () => isWanted),
+        await deliver('t7', '💥 o3 ticked', '/f', {
+            isWanted: () => isWanted,
+        }),
     ).toBeNull();
     expect(at.sends).toBe(sends);
 });

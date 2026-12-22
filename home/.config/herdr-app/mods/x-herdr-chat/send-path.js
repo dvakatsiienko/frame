@@ -8,14 +8,15 @@ import { hc, home } from 'herdr';
 import { withPaths } from './attach.js';
 import { joinIo, newId } from './join-io.js';
 import { JOINED_SHOWN_MS, JOINS_DIR, JOIN_TAKE_MS } from './joins.js';
+import { createKeptSends } from './kept-sends.js';
 import { createMagic, retextWait } from './magic.js';
 import { createHold } from './pitcher.js';
-import { createDeliver } from './pitcher-send.js';
+import { createDeliver, endOf, linesSince } from './pitcher-send.js';
 import {
     clearKeys,
     isVimNormal,
+    poppedIn,
     promptLeft,
-    pulledBack,
     unwrapPastes,
 } from './queued.js';
 import { sendBlocked } from './send.js';
@@ -29,6 +30,8 @@ import { takeTurn } from './typing-into.js';
 const NOT_IN_HERDR = 'this thread does not run in herdr: nothing was sent';
 const PUSH_HOLDS =
     'Not sent: a push from orbit is still typing into this thread';
+const PICK_HOLDS = 'Not sent: a switch is still typing into this thread';
+const RELOADED = 'the chat reloaded as it went: look before you send it again';
 
 /**
  * @param {{
@@ -41,15 +44,14 @@ const PUSH_HOLDS =
  *   say: (note: string | null, cx: Context) => void,
  *   typingInto: import('./typing-into.js').TypingInto,
  *   sendingInto: import('./typing-into.js').TypingInto,
- *   isPushedInto?: (address: string) => boolean,
- *   popped: () => string[],
- *   resetPopped: () => void,
+ *   typerOf: (address: string) => import('./typing-into.js').Typer | null,
+ *   store: import('./kept-store.js').KeptStore,
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
  *   sending: (cx: Context) => void,
  * }} deps the shown thread's transcript and terminal, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
- *   pick types into now (one owner: the chat), whether the shown thread is in a turn, and whether a message pulled out of
+ *   pick types into now (one owner: the chat), who types into a terminal across the mods, the mod's store, and whether a message pulled out of
  *   its queue was a note, his draft again, and the list told of his send (it lets go a hold over his press)
  */
 export function createSendPath({
@@ -62,9 +64,8 @@ export function createSendPath({
     say,
     typingInto,
     sendingInto,
-    isPushedInto = () => false,
-    popped,
-    resetPopped,
+    typerOf,
+    store,
     editorMode,
     notePulled,
     sending,
@@ -80,34 +81,37 @@ export function createSendPath({
     let joins = null;
     /** a press on send under way */
     const hold = createHold();
-    const deliver = createDeliver({
+    const { cameOf, deliver } = createDeliver({
         hasLanded: hasLandedSince,
         sleep: joinIo.sleep,
     });
     /** his words on their way now, each send its own entry @type {Set<{ address: string }>} */
     const onWay = new Set();
+    const keptSends = createKeptSends(store, newId);
     /** each terminal's sends, a note's too, one at a time in his order @type {Map<string, ReturnType<typeof createTurns>>} */
     const sends = new Map();
     let lastKeyAt = 0;
 
     /**
-     * one message to the thread, after a push of orbit's that is typing there and before the next one
+     * one message to the thread, after whoever types there now, a push of orbit's or a pick, and before the next one
      * @param {string} address @param {string} message @param {string | null} file
+     * @param {(start: number | null) => void} [started]
      * @returns {Promise<string | null>} why it did not go
      */
-    function sendInTurn(address, message, file) {
+    function sendInTurn(address, message, file, started) {
         const inTurn = sends.get(address) ?? createTurns();
         sends.set(address, inTurn);
         // a throw is answered here: a turn runs one a second time, and his words would go twice
         return inTurn(async () => {
             const isTaken = await takeTurn({
-                isBusy: () => isPushedInto(address),
+                isBusy: () => typerOf(address) !== null,
                 sleep: joinIo.sleep,
                 take: () => sendingInto.add(address),
             });
-            if (!isTaken) return PUSH_HOLDS;
+            if (!isTaken)
+                return typerOf(address) === 'orbit' ? PUSH_HOLDS : PICK_HOLDS;
             try {
-                return await deliver(address, message, file);
+                return await deliver(address, message, file, { started });
             } catch (error) {
                 return `Not sent: ${String(error)}`;
             } finally {
@@ -156,13 +160,15 @@ export function createSendPath({
         if (!file) return;
         const files = waitingPaths(file);
         if (!text && !files.length) return;
-        if (!shownAddress()) return say(NOT_IN_HERDR, cx);
+        const address = shownAddress();
+        if (!address) return say(NOT_IN_HERDR, cx);
         const answer = magic.click(file, sidOf(file), text, joins, files);
         cx.notify();
         cx.spawn(async (cx) => {
             const { act, note } = await answer;
+            // bound to the thread he pressed in: he may be reading another by now
+            if (act === 'push') return send(text, note, { address, file }, cx);
             if (shownFile() !== file) return;
-            if (act === 'push') return send(text, note, cx);
             // a mark no turn takes in a minute comes off by itself
             if (act === 'marked') {
                 sending(cx);
@@ -183,18 +189,20 @@ export function createSendPath({
         const file = shownFile();
         const text = box.value().trim();
         if (!file || (!text && !attachments.of(file).length)) return;
-        if (!shownAddress()) return say(NOT_IN_HERDR, cx);
+        const address = shownAddress();
+        if (!address) return say(NOT_IN_HERDR, cx);
         cx.spawn(async (cx) => {
             // checked right before the mark comes off, so a refused push keeps his words marked
-            const address = shownAddress();
-            const blocked = address && sendBlocked(address, typingInto);
+            const blocked = sendBlocked(typerOf(address));
             if (blocked) return say(blocked, cx);
             const why = await magic.release(file, joins);
-            if (shownFile() !== file) return;
-            if (why) return say(why, cx);
+            const isShown = shownFile() === file;
+            if (why) return isShown ? say(why, cx) : undefined;
             // the words go as the quill holds them once the row is out: an edit he made meanwhile is what he sends,
-            // and the quill empties, never keeping words that already went
-            send(box.value().trim() || text, note, cx);
+            // and the quill empties, never keeping words that already went. he may be in another thread by now: the
+            // push stays with the one he pressed in
+            const now = isShown ? box.value() : quills.get(file).text;
+            send(now.trim() || text, note, { address, file }, cx);
         });
     }
 
@@ -208,7 +216,7 @@ export function createSendPath({
         const address = shownAddress();
         const file = shownFile();
         if (!address || !file) return NOT_IN_HERDR;
-        const blocked = sendBlocked(address, typingInto);
+        const blocked = sendBlocked(typerOf(address));
         if (blocked) return blocked;
         sending(cx);
         const out = await notes.release(file, id, back);
@@ -220,40 +228,83 @@ export function createSendPath({
     }
 
     /**
-     * the words leave the quill for the thread shown, as its Claude's next prompt, or wait in its queue while it
-     * works. a message that did not go comes back to the quill
+     * the words leave a thread's quill as its Claude's next prompt, or wait in its queue while it works. a message that
+     * did not go comes back to the quill
      * @param {string} text
      * @param {string | null} note why it went this way
+     * @param {{ address: string, file: string }} to the thread he pressed in
      * @param {Context} cx
      */
-    function send(text, note, cx) {
-        const address = shownAddress();
-        const file = shownFile();
-        if (!address) return;
-        const blocked = sendBlocked(address, typingInto);
-        if (blocked) return say(blocked, cx);
+    function send(text, note, { address, file }, cx) {
+        const isShown = () => shownFile() === file;
+        const blocked = sendBlocked(typerOf(address));
+        if (blocked) return isShown() ? say(blocked, cx) : undefined;
         // what he typed while a mark was taken back stays: only the words sent leave
         quills.apply(file, { said: text, type: 'sent' });
         // the files waiting go after the words, each path on its line as a terminal drop types it (FRM-613)
-        const files = file ? attachments.take(file) : [];
+        const files = attachments.take(file);
         const message = withPaths(text, files);
+        const id = keptSends.add({ address, file, files, message, said: text });
         // Claude Code queues a slash command with no text: the model takes its words from here to draw it waiting
-        if (message.startsWith('/')) pushed(message, Date.now());
-        say(note, cx);
-        sending(cx);
+        if (message.startsWith('/') && isShown()) pushed(message, Date.now());
+        if (isShown()) {
+            say(note, cx);
+            sending(cx);
+        }
         const going = { address };
         onWay.add(going);
         cx.spawn(async (cx) => {
-            const reason = await sendInTurn(address, message, file);
+            const reason = await sendInTurn(address, message, file, (start) =>
+                keptSends.started(id, start),
+            );
             onWay.delete(going);
             cx.notify();
-            if (!reason) return;
             // his words come back before what he typed since, and his files with them, never lost, on screen or not
-            quills.apply(file, { said: text, type: 'returned' });
-            if (file && files.length) attachments.add(file, files);
-            if (shownFile() !== file) return;
-            say(reason, cx);
+            if (reason) {
+                quills.apply(file, { said: text, type: 'returned' });
+                if (files.length) attachments.add(file, files);
+            }
+            keptSends.done(id);
+            if (reason && isShown()) say(reason, cx);
         });
+    }
+
+    /**
+     * messages that did not go are his again: a note's words its draft, the others the quill's
+     * @param {string | null} file @param {string[]} texts
+     */
+    function giveBack(file, texts) {
+        const words = texts.filter((t) => !file || !notePulled(file, t));
+        if (words.length)
+            quills.apply(file, { said: words.join('\n\n'), type: 'returned' });
+        return { notes: texts.length - words.length, words: words.length };
+    }
+
+    /**
+     * the sends a reload cut off: one its thread took is over, any other comes back to that thread's quill, never sent
+     * again by itself
+     * @param {Context} cx
+     */
+    function restore(cx) {
+        for (const send of keptSends.all())
+            cx.spawn(async (cx) => {
+                const { address, file, files, id, message, said, start } = send;
+                let isLanded = false;
+                if (start !== undefined) {
+                    sendingInto.add(address);
+                    const what = await cameOf(address, message, file, start)
+                        .catch(() => 'unknown')
+                        .finally(() => sendingInto.delete(address));
+                    isLanded = what === 'landed';
+                }
+                if (!isLanded) {
+                    giveBack(file, [said].filter(Boolean));
+                    if (file && files.length) attachments.add(file, files);
+                }
+                keptSends.done(id);
+                if (!isLanded && shownFile() === file) say(RELOADED, cx);
+                cx.notify();
+            });
     }
 
     /**
@@ -266,12 +317,7 @@ export function createSendPath({
     function unsend(queued, cx, done) {
         const address = shownAddress();
         const file = shownFile();
-        if (
-            !address ||
-            !file ||
-            typingInto.has(address) ||
-            isPushedInto(address)
-        ) {
+        if (!address || !file || typerOf(address)) {
             done();
             return say(
                 address && file
@@ -281,103 +327,131 @@ export function createSendPath({
             );
         }
         typingInto.add(address);
+        /** every message ↑ pulled that is not answered for yet, by its text @type {{ id: string, text: string }[]} */
+        let held = [];
+        /** pulled out for good: they are his again @param {typeof held} back */
+        const handBack = (back) => {
+            held = held.filter((h) => !back.includes(h));
+            for (const { id } of back) keptSends.done(id);
+            const { notes, words } = giveBack(
+                file,
+                back.map((h) => h.text),
+            );
+            if (words && shownFile() === file) quillBox()?.focus();
+            return [
+                words && `${words} in your quill`,
+                notes &&
+                    `${notes} back in ${notes === 1 ? 'its note' : 'their notes'}`,
+            ]
+                .filter(Boolean)
+                .join(', ');
+        };
+        /** @param {string | null} note */
+        const tell = (note) => {
+            if (shownFile() === file) say(note, cx);
+        };
         cx.spawn(async (cx) => {
             try {
                 const screen = (await hc(['read', address, '--lines', '40']))
                     .stdout;
                 if (!/up to edit queued messages/i.test(screen))
-                    return say('it joined the turn first', cx);
-                resetPopped();
+                    return tell('it joined the turn first');
+                const start = await endOf(file);
+                if (start === null)
+                    return tell('not taken back: its transcript did not read');
                 await hc(['keys', address, 'up']);
                 // ↑ pulls every message of his: the records are in once two reads 100 ms apart agree, 2.5 s at most
-                let seen = 0;
+                /** @type {string[]} */
+                let pulled = [];
                 for (let i = 0, still = 0; i < 25 && still < 2; i++) {
                     await cx.sleep(100);
-                    const n = popped().length;
-                    still = n && n === seen ? still + 1 : 0;
-                    seen = n;
+                    const seen = pulled.length;
+                    pulled = poppedIn((await linesSince(file, start)) ?? []);
+                    still =
+                        pulled.length && pulled.length === seen ? still + 1 : 0;
                 }
-                const pulled = [...popped()];
                 const isNormal = isVimNormal(screen, editorMode());
                 if (!pulled.length) {
-                    // the turn ended before ↑: it recalled his last prompt into the empty input, which goes again
+                    // the turn ended before ↑, which recalled his last prompt, or the records are late: either way the box
+                    // holds words of his, so they come to his quill before the box is emptied
                     const now = await hc(['read', address, '--lines', '40']);
                     const recalled =
                         now.code === 0 ? promptLeft(now.stdout) : '';
-                    if (recalled)
-                        await hc([
-                            'keys',
-                            address,
-                            ...clearKeys([recalled], isNormal),
-                        ]);
-                    return say('it joined the turn first', cx);
+                    if (!recalled) return tell('it joined the turn first');
+                    held = keepPulled([recalled]);
+                    await hc([
+                        'keys',
+                        address,
+                        ...clearKeys([recalled], isNormal),
+                    ]);
+                    return tell(
+                        `it joined the turn first; Claude's box held words: ${handBack(held)}`,
+                    );
                 }
+                held = keepPulled(pulled.map(unwrapPastes));
                 await hc(['keys', address, ...clearKeys(pulled, isNormal)]);
-                /** his words back in the quill, the caret waiting there (his 20:35 ask) @param {string[]} texts */
-                const toQuill = (texts) => {
-                    quills.apply(file, {
-                        said: texts.join('\n\n'),
-                        type: 'returned',
-                    });
-                    if (shownFile() === file) quillBox()?.focus();
-                };
-                /** pulled out for good: a note's words are its draft again, the others the quill's @param {string[]} texts */
-                const handBack = (texts) => {
-                    const words = texts.filter((t) => !notePulled(file, t));
-                    if (words.length) toQuill(words);
-                    const notes = texts.length - words.length;
-                    return [
-                        words.length && `${words.length} in your quill`,
-                        notes &&
-                            `${notes} back in ${notes === 1 ? 'its note' : 'their notes'}`,
-                    ]
-                        .filter(Boolean)
-                        .join(', ');
-                };
                 // a send into a prompt that still holds text glues onto it (94bd977c's «plumm»): then all come back
                 await cx.sleep(400);
                 const after = await hc(['read', address, '--lines', '40']);
                 const left = after.code === 0 ? promptLeft(after.stdout) : null;
-                if (left !== '') {
-                    const back = handBack(pulled.map(unwrapPastes));
-                    return say(
+                if (left !== '')
+                    return tell(
                         left
-                            ? `Claude's box kept «${left.slice(0, 40)}»: ${back}`
-                            : `Couldn't read Claude's box: ${back}`,
-                        cx,
+                            ? `Claude's box kept «${left.slice(0, 40)}»: ${handBack(held)}`
+                            : `Couldn't read Claude's box: ${handBack(held)}`,
                     );
-                }
-                const { rest, words } = pulledBack(pulled, queued);
-                const isNote = words !== null && notePulled(file, words);
-                if (words && !isNote) toQuill([words]);
-                for (const [n, text] of rest.entries()) {
-                    let isHeld = false;
-                    const reason = await deliver(address, text, file, () => {
-                        isHeld = true;
+                const at = pulled.indexOf(queued);
+                const crossed = held[at];
+                const isNote = crossed ? handBack([crossed]) : null;
+                for (const h of [...held]) {
+                    let isStopped = false;
+                    const reason = await deliver(address, h.text, file, {
+                        started: (start) => keptSends.started(h.id, start),
+                        stopped: () => {
+                            isStopped = true;
+                        },
                     });
                     // a re-send that failed is never lost: it and the ones after it come to the quill
                     if (reason)
-                        return say(
-                            `not sent again: ${handBack(rest.slice(n))}`,
-                            cx,
-                        );
+                        return tell(`not sent again: ${handBack(held)}`);
+                    keptSends.done(h.id);
+                    held = held.filter((other) => other !== h);
                     // a dialog held that one ~40 s: the rest come to the quill now, never each held the same
-                    if (isHeld && n < rest.length - 1)
-                        return say(
-                            `A dialog held the thread: ${handBack(rest.slice(n + 1))}`,
-                            cx,
+                    if (isStopped && held.length)
+                        return tell(
+                            `A dialog held the thread: ${handBack(held)}`,
                         );
                 }
-                const none = words ? null : 'it joined the turn first';
-                say(isNote ? 'back in its note' : none, cx);
+                tell(
+                    !crossed
+                        ? 'it joined the turn first'
+                        : isNote?.includes('note')
+                          ? 'back in its note'
+                          : null,
+                );
             } catch (error) {
-                say(`not taken back: ${String(error)}`, cx);
+                const back = held.length ? `: ${handBack(held)}` : '';
+                tell(`not taken back: ${String(error)}${back}`);
             } finally {
                 done();
                 typingInto.delete(address);
                 cx.notify();
             }
         });
+
+        /** kept from the moment they leave Claude's queue, so a reload mid-pull loses none @param {string[]} texts */
+        function keepPulled(texts) {
+            return texts.map((text) => ({
+                id: keptSends.add({
+                    address: String(address),
+                    file,
+                    files: [],
+                    message: text,
+                    said: text,
+                }),
+                text,
+            }));
+        }
     }
 
     /** @param {string} file @returns {string[]} */
@@ -474,6 +548,7 @@ export function createSendPath({
         magic,
         press,
         push,
+        restore,
         sendNote,
         settle,
         showSettled,

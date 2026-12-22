@@ -75,7 +75,7 @@ import {
 import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
-import { createTypingInto, isTypedInto } from './typing-into.js';
+import { createTypingInto, typerOf } from './typing-into.js';
 import { UI_FONT, sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
@@ -190,18 +190,17 @@ export default class Chat extends View {
     sendPath = createSendPath({
         attachments: this.quill.attachments,
         editorMode: () => this.claudeSettings?.editorMode,
-        isPushedInto: (address) => isTypedInto('orbit', shared, address),
         notePulled: (file, words) => this.notes.pulled(file, words),
-        popped: () => this.model.popped(),
         pushed: (text, at) => this.model.pushed(text, at),
         quillBox: () => this.quill.box(),
         quills: this.quill.quills,
-        resetPopped: () => this.model.resetPopped(),
         say: (note, cx) => this.say(note, cx),
         sending: (cx) => this.list.resumeFollow(cx),
         sendingInto,
         shownAddress: () => this.feed.address(),
         shownFile: () => this.feed.file(),
+        store: localStorage,
+        typerOf: (address) => typerOf(shared, address),
         typingInto,
     });
     /** the notes he writes on words he selected (FRM-585) */
@@ -263,10 +262,10 @@ export default class Chat extends View {
         claudeSettings: () => this.claudeSettings,
         column: () => this.list.column(),
         hasRows: () => this.model.rows.length > 0,
-        isPushedInto: (address) => isTypedInto('orbit', shared, address),
         quillBox: () => this.quill.box(),
         shownAddress: () => this.feed.address(),
         status: () => this.statusNow(),
+        typerOf: (address) => typerOf(shared, address),
         typingInto,
     });
     /** the picture viewer over the chat (W33/W35) */
@@ -451,6 +450,7 @@ export default class Chat extends View {
         cx.timer.after(0, () => {
             typingInto.publish();
             sendingInto.publish();
+            this.sendPath.restore(cx);
         });
         // his settings rows, read at start and at every change of their folder, so a change applies at once
         cx.spawn(async (cx) => {

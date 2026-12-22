@@ -7,8 +7,8 @@ import {
     commandKeys,
     isHisQueued,
     isVimNormal,
+    poppedIn,
     promptLeft,
-    pulledBack,
     queuedAfterIdle,
     queuedAfterRow,
     sendArgs,
@@ -347,32 +347,19 @@ describe('a pushed message with a picture or a quote leaves the waiting list at 
     });
 });
 
-describe('× on a waiting message: ↑ pulls the whole queue, his one goes back to the quill (FRM-563 b+c)', () => {
-    test('the crossed message comes back, the others go again in order', () => {
-        expect(pulledBack(['first', 'second', 'third'], 'second')).toEqual({
-            rest: ['first', 'third'],
-            words: 'second',
-        });
-    });
-
-    test('a message the turn took first comes back as nothing, the pulled ones go again', () => {
-        expect(pulledBack(['first'], 'gone')).toEqual({
-            rest: ['first'],
-            words: null,
-        });
-    });
-
-    test('a paste comes back as he typed it, out of its wrapper', () => {
-        expect(pulledBack([JOINED.text], JOINED.text)).toEqual({
-            rest: [],
-            words: HIS.text,
-        });
-    });
-
-    test('two same words: only one comes back, the other goes again', () => {
-        expect(pulledBack(['ok', 'ok'], 'ok')).toEqual({
-            rest: ['ok'],
-            words: 'ok',
-        });
-    });
+test('the messages ↑ pulled are the popAll records, in order, whatever else was written', () => {
+    const op = (operation: string, content: unknown) =>
+        JSON.stringify({ content, operation, type: 'queue-operation' });
+    expect(
+        poppedIn([
+            op('enqueue', 'later'),
+            op('popAll', 'first'),
+            '{"type":"queue-op',
+            '',
+            'null',
+            op('popAll', null),
+            JSON.stringify({ message: { content: 'popAll' }, type: 'user' }),
+            op('popAll', 'second'),
+        ]),
+    ).toEqual(['first', 'second']);
 });

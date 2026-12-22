@@ -4,7 +4,7 @@ import { fixture } from '../_shared/emoji-fixture.ts';
 import { holdEmoji } from '../_shared/emoji-names.js';
 import { addressOf } from '../_shared/orbit-order.js';
 import { pressAct, pressState, pushedWords } from '../_shared/press.js';
-import { createTypingInto, isTypedInto } from '../_shared/typing-into.js';
+import { createTypingInto, typerOf } from '../_shared/typing-into.js';
 import { type Act, createPresses, hasPushLanded } from './presses.js';
 
 // FRM-757: a push writes the tick a pitch writes, then sends the one line that starts its asker's turn
@@ -51,11 +51,8 @@ function world() {
         deliver: async (address, message, _s, isWanted) => {
             at.log.push(`send ${address} ${message}`);
             at.isWanted = isWanted;
-            at.isTypingShown = isTypedInto(
-                'orbit',
-                (k) => store.get(k),
-                address,
-            );
+            at.isTypingShown =
+                typerOf((k) => store.get(k), address) === 'orbit';
             if (at.throws) throw at.throws;
             return at.answer ?? at.refusal;
         },
@@ -69,10 +66,6 @@ function world() {
                 at.log.push(`write ${path}`);
             },
         },
-        isSentInto: (address) =>
-            isTypedInto('chatSends', (k) => store.get(k), address),
-        isTypedInto: (address) =>
-            isTypedInto('chat', (k) => store.get(k), address),
         makeDir: () => at.makingDir(),
         needEmoji: () => at.needingEmoji(),
         pressed: () => {},
@@ -83,6 +76,7 @@ function world() {
             setItem: (k, v) => at.kept.set(k, v),
         },
         takenBack: () => {},
+        typerOf: (address) => typerOf((k) => store.get(k), address),
         typingInto: typer('orbit'),
     });
     const cx = {
@@ -106,7 +100,7 @@ function world() {
     const record = () => presses.recordOf(row as never, 'o3');
     return {
         at,
-        isPushedInto: () => isTypedInto('orbit', (k) => store.get(k), 't7'),
+        isPushedInto: () => typerOf((k) => store.get(k), 't7') === 'orbit',
         lines: () =>
             (at.file ?? '')
                 .split('\n')

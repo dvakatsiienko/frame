@@ -22,6 +22,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `opening-view.js` — the opening screen while no thread shows (T10): the salmon run, the start card in the quill's place, «+ new thread» and «start 🦉 clio», its Enter
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, what the bell's tap and hold do, a send that did not go coming back
+- `kept-sends.js` — the messages on their way, kept until each is answered, so a reload loses none
 - `send-landed.js` — whether a send herdr stopped at 30 s reached the thread, read off its transcript
 - `band-view.js` — the band over the quill and the bar under it: meters, 🍃 auto wind, the deck button, Stop
 - `pickers.js` — the model, effort and permission pickers under the quill

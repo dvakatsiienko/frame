@@ -132,6 +132,7 @@ test('the open picker draws the list the catalog holds', async () => {
         quillBox: () => null,
         shownAddress: () => null,
         status: () => 'idle',
+        typerOf: () => null,
         typingInto: { add: () => {}, delete: () => {}, has: () => false },
     });
     let read: Promise<unknown> = Promise.resolve();

@@ -48,7 +48,7 @@ const PICK_WAIT_MS = 12000;
  *   hasRows: () => boolean,
  *   column: () => number,
  *   typingInto: import('./typing-into.js').TypingInto,
- *   isPushedInto?: (address: string) => boolean,
+ *   typerOf: (address: string) => import('./typing-into.js').Typer | null,
  * }} deps the quill's taking of dropped files, the shown thread and its status, Claude's settings.json, the quill's box, whether the thread has rows, the
  *   chat's column width, and the threads a send or a pick types into now (one owner: the chat)
  */
@@ -61,7 +61,7 @@ export function createPickers({
     hasRows,
     column,
     typingInto,
-    isPushedInto = () => false,
+    typerOf,
 }) {
     /** the model and effort the shown thread runs at, as its transcript tells them */
     let runsAt = NO_RUNS_AT;
@@ -110,8 +110,8 @@ export function createPickers({
         if (!address) return;
         pickNote = pickWaits({
             isBlocked: status() === 'blocked',
-            isPending: Boolean(pending) || typingInto.has(address),
-            isPushedInto: isPushedInto(address),
+            isPending: Boolean(pending),
+            typer: typerOf(address),
         });
         if (pickNote) return cx.notify();
         closePick();
@@ -522,14 +522,14 @@ export function createPickers({
      */
     function pickPermission(mode, label, cx) {
         const address = shownAddress();
-        if (!address || typingInto.has(address)) return;
+        if (!address) return;
         // keys typed into a question would answer it, and keys mixed into a model or effort pick would land in its picker
         const waits = pickWaits({
             isBlocked:
                 agents().find((a) => a.address === address)?.status ===
                 'blocked',
             isPending: Boolean(pending),
-            isPushedInto: isPushedInto(address),
+            typer: typerOf(address),
         });
         if (waits) {
             pickNote = waits;
