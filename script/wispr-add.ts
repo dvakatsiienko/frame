@@ -1,5 +1,5 @@
-// adds or updates a word in Wispr Flow's dictionary. safe while the app runs: the db is wal, and
-// the row shows in the app with no restart (proven 2026-10-01, nots → notes).
+// adds or updates a word in Wispr Flow's dictionary. safe while the app runs: the db is wal, and a new row
+// works with no restart. 📌 a changed replacement does not: the running app keeps the old one until it is quit and opened again.
 // usage: bun run wispr:add '<phrase>' ['<replacement>'] [--force]
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
