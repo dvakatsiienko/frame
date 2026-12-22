@@ -27,8 +27,8 @@ Standing: read this before chasing a red cpu, and add to it when a round ends, s
 
 perf work stops here until a real slowdown (dima, 2026-11-11 15:13: «it is not an infinite scope»); FRM-525 and FRM-537 sit in Backlog. a new slowdown reopens with its own numbers, never from this list.
 
-- a whole vitest suite on every commit → related tests only (FRM-534, FRM-557); guard: `script/test-commit.sh` runs none when it can't judge, the suite stays at push and ci
-- the push twin on every push → only a push carrying code, a task whose inputs did not move replayed from turbo's cache (FRM-557, FRM-740); guard: `script/runner-twin.sh`
+- a whole vitest suite on every commit → related tests only (FRM-534, FRM-557); guard: `script/test-commit.sh` runs none when it can't judge, the suite stays at the piece's end and ci
+- whole suites on every push → once per finished piece, a task whose inputs did not move replayed from turbo's cache (FRM-740, FRM-780); guard: `script/test-piece.ts`
 - a hung test child holding a commit 18 min → every test spawn carries a timeout; guard: `script/lib/git-fixture.test.ts` reds a spawn with none, and one spawning git without `gitEnv()`
 - the go suite at 386 cpu-s on the mac → fewer git ops per fixture, a slim git, `LANG` set, `-parallel 5`, the run in the linux vm (FRM-528, FRM-532, FRM-551; about 140 cpu-s a run on 11-11); guard: `script/test-cpu-budget.sh`'s line, and the siesta's «vm down» check when a run falls back to the mac
 - a slowdown found only when dima felt it → every siesta names a gate step past its budget (FRM-539, `_clio/script/gate-budgets.tsv`)
@@ -49,7 +49,7 @@ One row per lane count, from `scripts/lane-count-read.mjs`. A lane here is a cod
 - 2 lanes, FRM-528 + BYT-106, 18:06 to 18:14, 29 samples: 13.8 cores, load p50 62 p90 109, kernel 52 %, 93 % at 95 %+, git start 11.3 ms (n=8), go suite run p50 71 s (n=5): my own slim git suites ran beside them, so not a lane number
 - 1 lane, FRM-528, 18:14 to 18:29, 73 samples: 9.4 cores, load p50 20 p90 66, kernel 44 %, 49 % at 95 %+, git start 8.2 ms (n=14), a slim git rebuild beside it
 - 2 lanes, FRM-528 + FRM-531, 18:29 to 18:35, 32 samples: 8.0 cores, load p50 15 p90 22, kernel 36 %, 28 % at 95 %+, git start 6.4 ms (n=6), no go suite: too thin
-- 2 lanes, 22 Dec, herdr's + speak's then vellum's, both pairs with a sixth sense, 13:42 to 18:03, 725 samples at 20 s: 4.5 cores at the median, 10.3 at p90, load p50 8 p90 18, kernel 37 %, 3 % of samples at 95 %+; a coder's own tree takes 0.5 cores on average and 10 at its worst minute, so a test run is the cost, not the thread
+- 2 lanes, 22 Dec, herdr's + speak's then vellum's, both pairs with a sixth sense, 13:42 to 18:03, 725 samples at 20 s from another sampler (`top`, whole mac): 5.3 cores, 4.5 at the median, 10.3 at p90, load p50 8 p90 18, kernel 37 %, 3 % of samples at 95 %+; a coder's whole process tree takes 0.5 cores on average and 10 at its peak (inference: its test runs)
 
 ## the go suite after FRM-528's fixture cut, 2026-11-07
 
