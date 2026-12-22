@@ -51,7 +51,7 @@ MDN and Material 3; `guide-react` sits on top.
   arrow, a resize grip, a close ✕, an expand chevron; a drag handle leads its row; a plain button is
   big enough already
 - **the app's logo or name, top-left, is always a link to the app's root (`/`)** with
-  `cursor: pointer` — the one way home from any screen
+  `cursor: pointer`
 - **state never by colour alone** — pair with weight, underline, border. `:focus-visible` ring
   ≥2px, never removed
 - **honour `prefers-reduced-motion` and `prefers-color-scheme`** — both palettes as tokens
@@ -71,6 +71,7 @@ MDN and Material 3; `guide-react` sits on top.
   tooltip; tooltips are hoverable and Esc-dismissible
 - **dark surface ≈ `#121212`, never `#000`** — elevation by lighter surface, accents
   desaturated
+- **no orange**: it's Claude's color
 - one spacing scale (4px base), never ad-hoc px
 - **a structural change invalidates every layout measurement banked before it** — a landmark, a
   wrapper, a grid item added above the measured element re-runs the numbers
