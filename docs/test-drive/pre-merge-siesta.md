@@ -300,3 +300,4 @@ Ticket: none
 - 2026-12-22 18:11, main, FRM-783's close, npm releases by themselves and the CPU row, medium on the plan · ~189k tokens · 0 high, 4 medium, 2 low · no high · 4 of 4 acted, the lows not read
 - 2026-12-22 20:07, main, checkpoint 5's draft, medium on the plan · ~95k tokens · 0 high, 3 medium, 1 low · no high · 4 of 4 acted
 - 2026-12-22 20:38, main, FRM-779's close, medium on the plan · ~99k tokens · 0 high, 3 medium, 1 low · no high · 3 of 3 acted: the close taken back, the CPU gain told with its calm readings
+- 2026-12-22 21:57, main, checkpoint 6's draft, medium on the plan · ~136k tokens · 0 high, 5 medium, 0 low · no high · 5 of 5 acted
