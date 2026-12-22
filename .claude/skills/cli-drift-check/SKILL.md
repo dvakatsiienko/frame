@@ -29,7 +29,7 @@ admission rule's telemetry clause needs 30 days. The raw heads always cover 14 d
 transcripts, so their counts are firm.
 
 A raw head that names a script or a binary of ours (a file under `home/.claude/plugin-x/bin/`
-or `script/`) is an **old door** candidate: a verb may already do its job, and the head shows
+or one a `package.json` key runs) is an **old door** candidate: a verb may already do its job, and the head shows
 the door is still in use.
 
 ## the steps

@@ -55,8 +55,8 @@ incomplete, not minimal.
   artifact it produces: `skill:evergreen-apps`.
 
 The file is the key with `:` → `-`, no table to maintain: `github:agent-token` ⇔ `script/github-agent-token.ts`,
-`skill:evergreen-apps` ⇔ `script/skill-evergreen-apps.ts`. Library modules under `script/lib/` are
-named for what they are, not for a key.
+`monitor-hotkey:keycodes` ⇔ `hotkeys/monitor-hotkey-keycodes.ts`: a new script lives in its feature's folder. a
+helper is named for what it is, not for a key.
 
 🚫 `cloud-chat-memory-render`, `clio-mode-cloud-chat-snapshot` — the surface or the action in the name instead
 of the entity; the family already says where it runs, and the tail names the artifact, never the

@@ -81,6 +81,42 @@ describe('at a commit, only what it adds or edits', () => {
     git('reset', '-q');
   });
 
+  test('a new script is red with where it goes, in script/lib too; a test beside a known one is not', () => {
+    put(join(frame, 'script/new-report.ts'));
+    put(join(frame, 'script/lib/new-helper.ts'));
+    put(join(frame, 'script/seed.test.sh'));
+    put(join(frame, 'script/lib/print.test.ts'));
+    git('add', 'script');
+    const { code, out } = check('--staged');
+    expect(code).toBe(1);
+    expect(out).toMatch(/script\/new-report\.ts: .*the feature it serves/);
+    expect(out).toMatch(/script\/lib\/new-helper\.ts: .*the feature it serves/);
+    expect(out).not.toMatch(/seed|print/);
+    git('reset', '-q');
+  });
+
+  test('a root folder with no line on a front page is red, a line for a gone one too', () => {
+    put(
+      join(frame, 'README.md'),
+      '## 🗺️ map\n\n- `docs/`, `home/` — two\n- `old/` — gone\n\n## next\n\n- `sub/` — not a root folder\n',
+    );
+    put(
+      join(frame, 'AGENTS.md'),
+      '## the folders at root\n\n- `docs/` — one\n- `home/` — two\n',
+    );
+    put(join(frame, 'docs/adr/a.md'));
+    git('add', 'README.md', 'AGENTS.md', 'docs/adr', SHELF_IN_FRAME);
+    expect(
+      check('--staged').out.match(/(README|AGENTS)\.md: \S+ \S+/g),
+    ).toEqual([ 'README.md: old/ is' ]);
+    put(join(frame, 'x/a.ts'));
+    git('add', 'x/a.ts');
+    expect(check('--staged').out).toMatch(/AGENTS\.md: x\/ needs one line/);
+    git('reset', '-q');
+    rmSync(join(frame, 'README.md'));
+    rmSync(join(frame, 'AGENTS.md'));
+  });
+
   test('an edit of a stray already in git is not judged, nor is a folder the move will make', () => {
     put(join(frame, 'docs/committed-stray.md'));
     git('add', 'docs/committed-stray.md');

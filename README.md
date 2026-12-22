@@ -1,4 +1,4 @@
-🎞️ the **frame**: a place where most of the machine's setup lives as data.
+🎞️ **frame** is the home of dima's agent fleet and of this mac's setup: the agents' memory, skills and tools, and the dotfiles, apps and jobs they work on.
 
 <p align="center">
   <a href="https://github.com/dvakatsiienko/frame/actions/workflows/ci.yml"><img src="https://raw.githubusercontent.com/dvakatsiienko/frame/badges/ci.svg" alt="ci"></a>
@@ -18,12 +18,36 @@
 
 ### 🧭 toc
 
+- [map](#️-map) — every folder in one line
 - [fleet](#-fleet) — skills, memory, sline, hotkeys
 - [mirror](#-mirror) — `home/` is `~`
 - [machine](#-machine) — brew, defaults, launchd
 - [link it](#-link-it) — a fresh mac install
 
 <br clear="right">
+
+## 🗺️ map
+
+apps live in their own repo, `bytes`. here, a folder a line:
+
+- `_clio/`, `_tilde/`, `_crow/`, `_duet/` — a leading `_` means one session's own home, and only that session works there: the coordinator, the lane coordinator, the adviser, the Claude Duet app
+- `home/` — the mirror of `~`, linked into place; it also holds two code bases nothing links: the fleet's plugin (`home/.claude/plugin-x`) and our herdr mods (`home/.config/herdr-app/mods`)
+- `x/` — `x`, our command line tool
+- `herdr/` — what herdr, the terminal app the fleet works in, should be: its spec, its looks, and the script that installs our mods
+- `hotkeys/` — every keyboard chord on this mac, and who owns it
+- `schedule/` — the background jobs, a folder each
+- `places/` — what may collect on this mac, and what cleans it
+- `gmail/` — the mail filters and the blocklist
+- `recipes/` — research runs that refresh what our skills know
+- `design/` — checks a design is measured with: contrast, palette, scale
+- `brand/` — the avatars, and the art of the GitHub profile page
+- `assets/` — the pictures of the readme, drawn by scripts
+- `gifs/` — every gif we made, with what it was cut from
+- `import/` — settings imported into an app by hand, and the Raycast extension `x-ray`
+- `renovate/` — the update rules our other repos read too
+- `docs/` — knowledge, decisions, research and trials
+- `script/` — what a commit, a test run and a fresh mac need; it takes no new file, a script lives with its feature
+- `.claude/`, `.claude-plugin/`, `.github/`, `.vscode/` — what Claude Code, GitHub and the editor read in this repo
 
 ## 🛸 fleet
 

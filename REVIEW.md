@@ -15,7 +15,7 @@ what every reviewer of a frame diff reads first: the local cards, the built-in `
 - a memory, rule or skill file (`home/.claude/`, `_clio/`): a word of dima's lost or reworded, a rule fixed in one of its homes and left in the others, a line that asks for an action without naming the call
 - a guard or mod (`home/.claude/plugin-x/mods/`): its own `REVIEW.md`
 - the `x` cli (`x/`): an exit code that reads success on a failed write, a json envelope a caller cannot parse, a verb whose help names a door that does not exist
-- a script or hook (`script/`, `schedule/`, `.claude/hooks/`): a temp dir outside `TMPDIR`, a paid or networked call a test reaches for real, a wait with no deadline
+- a script or hook (any `package.json` key, `schedule/`, `.claude/hooks/`): a temp dir outside `TMPDIR`, a paid or networked call a test reaches for real, a wait with no deadline
 - a test, anywhere: it reads live state instead of a fixture, or its red was never proven on the line it guards
 
 ## the standards it checks against

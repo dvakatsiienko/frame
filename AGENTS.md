@@ -1,12 +1,6 @@
 # AGENTS.md: frame
 
-Hey.
-Welcome to my repo with dotfiles. Here we improve the dotfiles by themselves, build other
-interesting tools like `sline`, tweak configs, and — not least — tune and improve your own memory
-and infra. Most of the internal tooling and the system overhaul (zsh, git, brew, and the rest)
-cook here too. A mix.
-Main environment is macOS, managed by symlinks.
-This is where the agent system itself (currently Claude Code CLI) is developed (`home/.claude/`).
+frame is the home of dima's agent fleet and of this mac's setup. the agent system is developed in `home/.claude/`. the setup is macOS, managed by symlinks; apps live in `~/projects/bytes`.
 
 🚫 **`_clio/` is the coordinator's home.** A session not booted as the coordinator never cds into
 or reads under `_clio/` — its memory autoloads and quietly rebrands whoever enters.
@@ -113,14 +107,26 @@ the five default roles as `Status:` strings, mapped to our linear labels. See `d
 
 see `docs/agents/domain.md`.
 
-## the other homes at root
+## the folders at root
 
-- `brand/` — avatars and marks (`brand/avatars/fleet/` is the crew); `assets/` — the readme's own
-  art, badges and clips, drawn by scripts.
-- `design/` — the designer's instruments (`bun design:*`: contrast, palette, cvd, scale, tokens,
-  diff, board-diff, diagram-profile); the designer itself lives in `~/projects/studio`.
-- `x/` — `x`, the personal cli (go + charm, rebuilt from source by its shim, `x/AGENTS.md` is the verb contract); on PATH
-  through `home/.local/bin/x`.
+- `_clio/`, `_tilde/`, `_crow/`, `_duet/` — `_`: one session's own home
+- `home/` — the mirror of `~`; not linked: `.claude/plugin-x`, `.config/herdr-app/mods`
+- `x/` — our cli; its `AGENTS.md` is the verb contract
+- `herdr/` — its spec, looks, mods lander
+- `hotkeys/` — this mac's keyboard chords
+- `schedule/` — the background jobs
+- `places/` — what may pile up on this mac
+- `gmail/` — the mail filters
+- `recipes/` — runs that refresh our skills
+- `design/` — `bun design:*`; the designer lives in `~/projects/studio`
+- `brand/` — avatars, the GitHub profile page
+- `assets/` — the readme's art
+- `gifs/` — our gifs
+- `import/` — app settings, the Raycast extension `x-ray`
+- `renovate/` — update rules for our repos
+- `docs/` — knowledge, decisions, trials
+- `script/` — commit, test and setup tools; no new files
+- `.claude/`, `.claude-plugin/`, `.github/`, `.vscode/` — tool settings
 
 📌 **1Password is required** for SSH signing. Vim plugins need a manual `:PlugInstall` after setup.
 
@@ -134,4 +140,4 @@ see `docs/agents/domain.md`.
 - **a file no formatter may touch** (vendored code, an app's own config, a store a tool writes) gets its line in `oxfmt.config.ts` `ignorePatterns`, and in `oxlint.config.ts` when it is code, in the commit that adds it
 - **launchd + tcc hazards live in `schedule/AGENTS.md`** (signing, tcc grants, plist edits) — read it before touching `schedule/` or a daemon under `hotkeys/`
 
-<!-- failure: pnpm check reformatted hotkeys/map.html under a coder (2026-09-15) · a «frame is git-crypt, so no cloud» call was wrong, the set was one file (2026-09-28) · speak's favicon refused at commit by the svg lint (2026-09-29) -->
+<!-- a «frame is git-crypt, so no cloud» call was wrong (2026-09-28) -->
