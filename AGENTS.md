@@ -122,8 +122,6 @@ multi-context: `GLOSSARY-MAP.md` lists every `GLOSSARY.md`. See `docs/agents/dom
 - `design/` — the designer's instruments (`bun design:*`: contrast, palette, cvd, scale, tokens,
   diff, board-diff, diagram-profile); the designer itself lives in `~/projects/studio`.
 - `gmail/` — the `gmailctl` filter set and the block list; `schedule/` — every launchd job.
-- `logos/` — `@frame/logos`, the one logo store every app imports (`workspace:*`); marks enter only
-  through art-kit's `logo.ts`, never into an app's own tree.
 - `x/` — `x`, the personal cli (go + charm, rebuilt from source by its shim, `x/AGENTS.md` is the verb contract); on PATH
   through `home/.local/bin/x`.
 - `cc` is a symlink to `home/.claude/`, a short path for the agent system.

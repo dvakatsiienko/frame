@@ -100,8 +100,8 @@
 	fleet = format:%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)
 
 [alias]
-	# the map: one line per commit, every ref, conductor checkpoints excluded
-	lg = "log --graph --abbrev-commit --decorate --pretty=fleet --exclude=refs/conductor-checkpoints/* --all"
+	# the map: one line per commit, every ref
+	lg = "log --graph --abbrev-commit --decorate --pretty=fleet --all"
 	# what landed today, across every branch
 	ship = "log --since=midnight --pretty=fleet --all"
 	# the last two days with weekday and clock — the standup answer

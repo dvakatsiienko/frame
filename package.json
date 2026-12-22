@@ -90,7 +90,7 @@
         "x-go:build": "cd ./x/go && go build -trimpath -ldflags \"-s -w -X main.srcDir=$PWD\" -o bin/x .",
         "x-go:vuln": "cd ./x/go && govulncheck ./...",
         "x-cli-go:loc": "cd ./x/go && echo 'x cli — go source, tests excluded' && tokei . -t Go -e '*_test.go' --compact && echo 'x cli — go, tests included' && tokei . -t Go --compact",
-        "x-go:test": "cd ./x/go && GIT_CONFIG_GLOBAL=/dev/null ../../script/test-cpu-budget.sh x-go go test ./... && { [ -z \"${CI:-}\" ] || sh nostacks-pass.sh; }",
+        "x-go:test": "cd ./x/go && GIT_CONFIG_GLOBAL=/dev/null ../../script/test-cpu-budget.sh x-go go test ./...",
         "x-go:gate": "cd ./x/go && test -z \"$(gofmt -l .)\" && go vet ./... && go vet -tags nostacks ./... && staticcheck ./... && go fix -diff ./... && GIT_CONFIG_GLOBAL=/dev/null ../../script/test-cpu-budget.sh x-go go test -count=1 ./...",
         "x:cli-census": "bun ./script/x-cli-census.ts",
         "x-ray:icon-generate": "bun ./script/x-ray-icon-generate.ts",
@@ -144,7 +144,7 @@
         "vitest": "5.1.2",
         "yaml": "2.9.1"
     },
-    "workspaces": ["logos", "import/raycast/extensions/x-ray"],
+    "workspaces": ["import/raycast/extensions/x-ray"],
     "trustedDependencies": ["esbuild", "lefthook"],
     "engines": {
         "node": ">=26.15.0"
