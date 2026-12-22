@@ -24,7 +24,6 @@
       "!!cc", // a symlink to home/.claude: biome 2.6.9 walks it, where none of the home/.claude exclusions match
       "!_clio/blueprints/*.n8n.json", // n8n workflow exports, byte-for-byte what its api returns
       "!x/go/testdata/holds", // x-mod-holds' writer's bytes, held equal by mods/holds-file.test.ts
-      "!home/.claude/plugin-x/.ua", // Understand-Anything's mods graph, written by /understand, never hand-edited
       "!_clio/blueprints/excalidraw", // its own pnpm root; sorted keys would reorder the converter's elements and its diffs
 
       // Not ours to format — editor/app config consumed verbatim, and themes

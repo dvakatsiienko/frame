@@ -77,6 +77,9 @@ home/.claude/shelf/jev/runs.log
 home/.claude/shelf/jev/spend.log
 home/.claude/shelf/barrel-probe.log
 
+# Understand-Anything's map, drawn again by /understand when someone wants it
+.ua/
+
 # Runtime state written by scheduled jobs, not source. The cowork gazette heartbeat
 # is written on anthropic's machines and lands here; nothing in the repo produces it.
 schedule/state/
