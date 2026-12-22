@@ -375,7 +375,7 @@ function modsIn(root: string, { dir, index }: { dir: string; index: string }) {
   };
 }
 
-// the mods a commit's staged paths touch. a path beside the mods is vitest's, and no mods test reads an .md
+// the mods a commit's staged paths touch. a path beside the mods is `bun run test`'s, and no mods test reads an .md
 export function touchedMods(changed: string[], all: string[]) {
   const touched = new Set(
     changed

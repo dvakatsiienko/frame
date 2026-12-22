@@ -12,7 +12,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 case ${1:-} in
 x-go) cd "$root/x/go" && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false exec ../../script/test-cpu-budget.sh --log-only x-go go test -count=1 ./... ;;
 sline)
-    # an empty HOME, as every vitest task gets: a test that reads ~ would store a green the inputs never held. go's caches stay
+    # an empty HOME, as every test task gets: a test that reads ~ would store a green the inputs never held. go's caches stay
     # where the real HOME keeps them, read before the swap, so nothing downloads or builds cold
     cd "$root/home/.claude/sline"
     GOCACHE=$(go env GOCACHE) GOMODCACHE=$(go env GOMODCACHE) GOPATH=$(go env GOPATH)

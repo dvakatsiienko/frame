@@ -124,7 +124,7 @@ jobs:
       - name: Test
         run: bun run test --shard=${{ matrix.shard }}/2
 
-  # its own job, so a red step in `check` never skips it: a red vitest file hid #67's go tests for
+  # its own job, so a red step in `check` never skips it: a red test file hid #67's go tests for
   # three verifier rounds. x's tests run every calls.json call, tty ones on a pty, lock a git-crypt
   # fixture worktree and source the zsh trace hook.
   x:
