@@ -542,7 +542,7 @@ function launch(
   for (const mod of opts.mods) {
     const landed = spawnRun(
       'bun',
-      [ join(FRAME, 'script/herdr-mods-land.ts'), mod ],
+      [ join(FRAME, 'herdr/herdr-mods-land.ts'), mod ],
       {
         HERDR_APP_HOME: PROBE_HOME,
       },
