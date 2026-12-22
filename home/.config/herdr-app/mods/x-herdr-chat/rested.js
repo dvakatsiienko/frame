@@ -17,6 +17,7 @@ export function createRested() {
         drop: (key) => waiting.delete(key),
         /** every edit still resting, written now @param {Context} cx */
         leave(cx) {
+            // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a run may rest its key again
             for (const key of [...waiting.keys()]) now(key, cx);
         },
         /** @param {string} key @param {number} ms @param {(cx: Context) => void} run @param {Context} cx */

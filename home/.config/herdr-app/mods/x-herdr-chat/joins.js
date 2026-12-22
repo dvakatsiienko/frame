@@ -3,7 +3,7 @@
 // (`<sid>.jsonl.lock`, a mkdir); the stash hands the rows into the turn and lists each id in the thread's herdr state as
 // `joins: {joined, taken, waiting}`, `joined` only once the turn that took it completed (FRM-584's contract)
 
-import { rowsIn, withRowAdded, withRowReplaced, withoutRow } from './jsonl.js';
+import { withRowAdded, withRowReplaced, withoutRow } from './jsonl.js';
 import { GRADE_LEAD } from './note-text.js';
 import { editLocked } from './shelf-lock.js';
 

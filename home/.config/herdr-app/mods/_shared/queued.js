@@ -152,7 +152,7 @@ export function promptLeft(screen) {
         box.push(l);
     }
     const left = box.join(' ').replace(/\s+/g, ' ').trim();
-    return /^Try "/.test(left) ? '' : left;
+    return left.startsWith('Try "') ? '' : left;
 }
 
 /**

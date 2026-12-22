@@ -371,6 +371,7 @@ export function createPresses(deps) {
                             type: 'pushFailed',
                         });
                 }
+            // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a step writes the records
             for (const key of [...records.keys()])
                 if (!seen.has(key) && hasLeft(rows, key)) {
                     steered.drop(key);

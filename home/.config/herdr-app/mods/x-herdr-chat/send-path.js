@@ -509,6 +509,7 @@ export function createSendPath({
                 const at = pulled.indexOf(queued);
                 const crossed = held[at];
                 const isNote = crossed ? handBack([crossed]) : null;
+                // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: each send takes its own out of what is held
                 for (const h of [...held]) {
                     let isStopped = false;
                     const reason = await deliver(address, h.text, file, {

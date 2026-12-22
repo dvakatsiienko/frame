@@ -225,7 +225,7 @@ export default class QuickTerm extends View {
     pick(kind, cx) {
         const space = spaces().find((s) => s.active);
         if (!space) return;
-        setShared(KINDS, { ...(shared(KINDS) ?? {}), [space.id]: kind });
+        setShared(KINDS, { ...shared(KINDS), [space.id]: kind });
         this.sync(cx);
     }
 

@@ -181,6 +181,7 @@ export function world() {
             const later = vi
                 .spyOn(Date, 'now')
                 .mockReturnValue(Date.now() + ms);
+            // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a tick may set another
             for (const run of [...ticks]) run();
             press('on_mouse_up_left');
             later.mockRestore();

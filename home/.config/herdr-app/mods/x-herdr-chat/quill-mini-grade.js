@@ -4,7 +4,6 @@
 
 import { div } from 'gpui-kit';
 
-import { focusBorder } from './focus-ring.js';
 import { LEVELS, THUMBS } from './note-text.js';
 import { pressButton } from './press-button.js';
 

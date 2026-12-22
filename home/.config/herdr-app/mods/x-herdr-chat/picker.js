@@ -57,7 +57,9 @@ export function runsAtAfter(runsAt, line, now) {
     if (entry?.isSidechain) return runsAt;
     if (entry?.type === 'assistant') {
         const id = entry.message?.model;
-        const model = /^claude-/.test(id ?? '') ? modelLabel(id) : runsAt.model;
+        const model = String(id ?? '').startsWith('claude-')
+            ? modelLabel(id)
+            : runsAt.model;
         if (!EFFORTS.includes(entry.effort))
             return model === runsAt.model ? runsAt : { ...runsAt, model };
         const next = effortAfterStamp(runsAt.effort, entry.effort);

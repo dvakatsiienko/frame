@@ -358,7 +358,7 @@ export function createGlide(block, store = localStorage) {
                 gap: CARD_GAP,
                 // a click opens the card to every step or folds it; a drag never does
                 onClick: (key) => {
-                    open.has(key) ? open.delete(key) : open.add(key);
+                    if (!open.delete(key)) open.add(key);
                 },
                 // the card by its key: a lanes.json read during the drag may have moved its index
                 onMove: (key, _from, to) => {

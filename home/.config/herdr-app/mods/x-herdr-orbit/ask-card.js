@@ -28,6 +28,7 @@ export const areaTag = ({ area, areaEmoji }) =>
     [areaEmoji, area].filter(Boolean).join(' ') || null;
 
 // a joiner or a variation selector never makes two emoji differ
+// oxlint-disable-next-line no-misleading-character-class -- each mark is meant alone
 const JOIN = /[‍︎️]/u;
 
 /** a title without the area's emoji in front, so it shows once, in the tag @param {string} title @param {string | null | undefined} emoji */
@@ -47,6 +48,7 @@ function withoutArea(title, emoji) {
     const rest = title.slice(at);
     // «🐦‍🔥» opens with «🐦», yet is another emoji
     if (/^[︎️]*‍/u.test(rest)) return title;
+    // oxlint-disable-next-line no-misleading-character-class -- each mark is meant alone
     return rest.replace(/^[‍︎️]*\s*/u, '');
 }
 
@@ -168,7 +170,7 @@ export function changedRanges(before, after) {
     const b = words(after);
     // the longest run the two share, word by word: lcs[i][j] for a from i and b from j; a word of `after` outside it is new
     const lcs = Array.from({ length: a.length + 1 }, () =>
-        new Array(b.length + 1).fill(0),
+        Array.from({ length: b.length + 1 }, () => 0),
     );
     /** @param {number} i @param {number} j @returns {number} */
     const at = (i, j) => lcs[i]?.[j] ?? 0;

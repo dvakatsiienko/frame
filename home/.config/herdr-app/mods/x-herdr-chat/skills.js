@@ -42,7 +42,7 @@ export function skillHead(text) {
     const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
     const lines = front.split('\n');
     const name = /^name:\s*(.+)$/m.exec(front)?.[1]?.trim() ?? null;
-    const at = lines.findIndex((l) => /^description:/.test(l));
+    const at = lines.findIndex((l) => l.startsWith('description:'));
     if (at < 0) return { description: '', name };
     const first = (lines[at] ?? '').replace(/^description:\s*/, '').trim();
     if (!/^[>|]-?$/.test(first))

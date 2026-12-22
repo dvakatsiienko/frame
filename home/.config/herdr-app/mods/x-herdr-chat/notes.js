@@ -448,6 +448,7 @@ export function createNotes({
             let isChanged = false;
             /** @type {Promise<boolean>[]} */
             const writes = [];
+            // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a write that fails puts its thread back
             for (const other of [...unkept]) {
                 unkept.delete(other);
                 if (other === thread) continue;

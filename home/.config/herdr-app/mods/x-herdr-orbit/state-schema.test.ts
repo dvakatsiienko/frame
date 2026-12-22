@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 import { breaks, contract } from '../_shared/contract-schema.ts';
+import { unspaced } from '../_shared/unspaced.ts';
 import { activityShown } from '../x-herdr-antenna/details.js';
 import { asksOf } from './session-state.js';
 import { activityIn, threadFacts } from './thread-facts.js';
@@ -69,7 +70,7 @@ describe('a state file by the schema alone', () => {
 });
 
 const REPO = join(import.meta.dirname, '../../../../..');
-const read = (path: string) => readFileSync(join(REPO, path), 'utf8');
+const read = (path: string) => unspaced(readFileSync(join(REPO, path), 'utf8'));
 
 // x-mod-stash's herdr-state.test.ts runs on an overlay that cannot read the schema, so it holds the lists its writer is
 // tested on; read from its source here, so neither side moves alone

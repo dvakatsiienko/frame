@@ -10,7 +10,7 @@ import { appHome, exec } from 'herdr';
 /** @typedef {import('./status-types.js').AzureQuery} AzureQuery */
 /** @typedef {import('./status-types.js').Forge} Forge */
 
-export const WIN = /^win/.test(os.platform()); // "windows" here, not node's "win32"
+export const WIN = os.platform().startsWith('win'); // "windows" here, not node's "win32"
 
 // One repo's branch, upstream, ahead/behind and changed files, from one `git status` (the call
 // Herdr's `spaces` list makes). core.filemode off: a repo cloned in a Linux container has it on,
@@ -190,8 +190,8 @@ export async function prsFor(list) {
         }
     }
     for (const [key, res] of Object.entries(out)) {
-        const pr = res.pr,
-            oid = oids[key];
+        const pr = res.pr;
+        const oid = oids[key];
         if (pr && pr.state !== 'OPEN' && oid && pr.head && pr.head !== oid)
             res.pr = null;
     }

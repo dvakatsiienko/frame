@@ -6,13 +6,7 @@ import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
 import { contextBar } from './meter.js';
-import {
-    cornerStrip,
-    modelPill,
-    needsYouPill,
-    stateColor,
-    stateStrip,
-} from './parts.js';
+import { cornerStrip, modelPill, needsYouPill, stateStrip } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').NativeElement} NativeElement */

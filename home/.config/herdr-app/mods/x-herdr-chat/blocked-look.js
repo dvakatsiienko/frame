@@ -25,7 +25,7 @@ export function toolFields(body) {
 export function answeredLine(ask) {
     const asked = ask.title.replace(' asks to ', ' asked to ');
     const isOneLine = Boolean(ask.body) && !ask.body.includes('\n');
-    if (isOneLine && / a command$/.test(asked))
+    if (isOneLine && asked.endsWith(' a command'))
         return { asked: asked.replace(/ a command$/, ''), code: ask.body };
     return { asked, code: '' };
 }

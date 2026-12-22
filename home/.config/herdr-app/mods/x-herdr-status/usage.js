@@ -97,10 +97,10 @@ export function usageWindows(usage) {
 // "3:10 PM", with the weekday when it isn't today ("Mon 9:00 AM").
 /** @param {number} ms */
 function clock(ms) {
-    const d = new Date(ms),
-        now = new Date();
-    const h = d.getHours(),
-        m = String(d.getMinutes()).padStart(2, '0');
+    const d = new Date(ms);
+    const now = new Date();
+    const h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
     const time = `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
     return d.toDateString() === now.toDateString()
         ? time

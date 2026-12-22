@@ -38,6 +38,7 @@ function fakeClock() {
         now: () => now,
         pass(ms: number) {
             now += ms;
+            // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a timer that fires may set another
             for (const timer of [...timers])
                 if (timer.at <= now) {
                     timers.delete(timer);

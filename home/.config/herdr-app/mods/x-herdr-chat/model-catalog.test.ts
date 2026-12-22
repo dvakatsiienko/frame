@@ -5,6 +5,7 @@ import { afterAll, describe, expect, test, vi } from 'vitest';
 
 import { byId } from '../_shared/herdr-fakes.ts';
 import { modelsIn, readModels } from './model-catalog.js';
+import type * as Picker from './picker.js';
 import { MODELS, NO_RUNS_AT, modelNow } from './picker.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'model-catalog-'));
@@ -39,7 +40,7 @@ vi.mock('herdr', () => ({
 }));
 
 vi.mock('./picker.js', async (original) => ({
-    ...(await original<typeof import('./picker.js')>()),
+    ...(await original<typeof Picker>()),
     pickIn: async () => true,
 }));
 

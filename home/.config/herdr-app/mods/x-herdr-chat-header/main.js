@@ -7,7 +7,6 @@ import { View, div, svg } from 'gpui-kit';
 import {
     home,
     layout,
-    openOverlay,
     panes,
     props,
     run,
