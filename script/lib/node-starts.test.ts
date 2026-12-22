@@ -342,7 +342,7 @@ const planted: readonly (readonly [
   [
     'a plist’s shell line',
     'a.plist',
-    '    <string>exec node /Users/dima/frame/places/clean.ts --daily</string>',
+    '    <string>exec node /Users/dima/frame/shelf-ledger/clean.ts --daily</string>',
   ],
   [ 'a cmd field', 'a.ts', "  Bun.spawn({ cmd: [ 'node', script ] });" ],
   [
