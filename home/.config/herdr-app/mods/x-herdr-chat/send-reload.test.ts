@@ -512,6 +512,31 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             },
         );
 
+        test('a note still waiting its turn is its draft again, and the old build never sends it', async () => {
+            const w = world();
+            const chat = w.load();
+            w.typers.set('t1', 'orbit');
+            const notes = {
+                landed: vi.fn(),
+                release: async () => ({ line: 'a note' }),
+                returned: vi.fn(),
+            };
+            const over = chat.path.sendNote(
+                notes as never,
+                'n1',
+                0,
+                w.cx as never,
+            );
+            await settled();
+            const next = w.load();
+            next.path.restore(w.cx as never);
+            w.typers.clear();
+            await over;
+            expect([sendsTo(), next.text(A)]).toEqual([[], '']);
+            expect(notes.landed).not.toHaveBeenCalled();
+            expect(notes.returned).not.toHaveBeenCalled();
+        });
+
         test('two still waiting come back in his order', async () => {
             const w = world();
             const chat = w.load();

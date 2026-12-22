@@ -226,7 +226,20 @@ export function createSendPath({
         sending(cx);
         const out = await notes.release(file, id, back);
         if ('reason' in out) return out.reason;
-        const reason = await sendInTurn(address, out.line, file);
+        // no words for the quill: a note comes back as its own draft, by notes.js
+        const sent = keptSends.add({
+            address,
+            file,
+            files: [],
+            message: out.line,
+            said: '',
+        });
+        const reason = await sendInTurn(address, out.line, file, {
+            isWanted: () => keptSends.isOwn(sent),
+        });
+        // a reload made it his draft again, or finds it sent
+        if (!keptSends.isOwn(sent)) return null;
+        keptSends.done(sent);
         if (reason) notes.returned(file, id, reason);
         else notes.landed(file, id);
         return reason;
