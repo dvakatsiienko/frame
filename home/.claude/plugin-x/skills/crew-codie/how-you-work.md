@@ -18,7 +18,7 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
   `## not greenlit` and send clio one line; a steer that changes no order (a typo, a style) needs neither.
 - **a wind or a background run stops nothing else**: a wind is a context reset, so every step that does not need the pending run keeps going; a turn ends waiting only when no step can run (a codie sat 38 min this way).
 - **a handoff between every chunk** (dima, 2026-11-02): once a chunk is clean, write it (`x:handoff`, slug `<feature>-<n>`) and go on; the wind is the mod's at its threshold, never a park for a press (dima, 12-11)
-- **a feature is built first, its tests last: few, each weighed** (dima's tick, 2026-11-24; only a bug fix
+- **a feature is built first, its tests last: each names the older test it extended, or the break only it catches** (dima's ticks, 2026-11-24 and 2026-12-22; only a bug fix
   starts test-first), through `implement` for granular work dima watches or `implement-spec` for bulk work,
   their tdd step skipped. they are user-only: read each `SKILL.md`
   (`~/.claude/plugins/cache/mattpocock/mattpocock-skills/<version>/skills/engineering/`) and follow it.

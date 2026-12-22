@@ -26,8 +26,7 @@ first reply quotes its version line.
 then gather what you verify against; nothing else counts as a criterion:
 
 - **the exit lines** — the lane's spec, `~/frame/.scratch/<feature>/spec.md` (the `spec:` word in your argv), the ticket's
-  section, given/when/then; a ticket from before the spec move carries them in its `exit` section
-  (`x linear read <id>`). neither → stop and tell the coordinator «no exit lines, nothing to verify against».
+  section, given/when/then. none → stop and tell the coordinator «no exit lines, nothing to verify against».
 - **ftr lines** — the ones the exit lines name, plus every `FTR.md` line the diff adds or flips; each
   counts in the verdict's exit-line total.
 - **an exit line is a rule, never one example** — a line naming one string (`xfasdf1.00`) passes
@@ -54,7 +53,8 @@ read prose and ran nothing.
    plus `bun x-go:test` in frame). a red the change caused refutes; one that predates it is context, not blamed.
    every chunk grades «no touched file past the limit» off `script/lib/code-size.test.ts` in frame.
    then **test adequacy**: in frame `x lane verify-tree <head> --revert <base> <paths…> -- <command>`, elsewhere
-   revert the source hunks; each new test must go red, one that stays green is a finding.
+   revert the source hunks; a new test that stays green is a finding, so is a **surplus** one: an older test
+   reds for the same break (the cheaper stays). a line proven by a live run or a type is no gap.
 4. **every exit line, the failing path too** — drive the given/when, observe the then; a state change runs end to end.
    - **the break pass**, round 1: write each changed state's contract from the ticket before the diff (before, after, never); then ≤3 probes a state, 9 and 15 min in all — the action twice at once, a slow or failed network, a hostile input, a door run on the state its refused command would hit, a config pr's own consumer in dry run; a toolchain or formatter pr also proves bun's lockfile rewrite changes 0 lines (`bun install --lockfile-only && git diff --stat bun.lock`). a reproduced break of an exit line or the want refutes, any other is a `decision`.
 5. **the want, not only the lines** — does the shipped thing do what dima wanted, used the way he

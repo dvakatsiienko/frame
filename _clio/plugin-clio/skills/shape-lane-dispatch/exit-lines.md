@@ -30,6 +30,10 @@ read at step 3 of `shape-lane-dispatch`, before the first line is drafted. each 
 
 - a **measuring line states its run count and its time at seal**: FRM-521's exit 5 asked 16 runs, about 6,240 cpu-s on a full mac and hours of queue
 
+## it asks for proof, never for a test
+
+- a line names the **behaviour**; how it is proven is codie's pick: a live run, a type, an older test that goes red, one extended, or a new test with the break only it catches (dima's tick, 2026-12-22). «a row each», «with a test for every case» ran our suites from 1,170 to 2,400 tests in herdr in a month
+
 ## it says what it depends on
 
 - a line that holds only after **another pr** merges names that pr; one that can close only after its own merge or a dispatch sits in the spec under `after merge`, naming its reader and a date, outside the lines sixth sense's clean counts: its clean opens the merge, and the ticket stays open until that read (FRM-465 line 2; BYT-94's and FRM-521's post-merge lines each cost a turn against the merge gate)

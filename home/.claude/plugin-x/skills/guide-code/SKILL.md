@@ -71,12 +71,12 @@ One badly shaped suite fills the Mac alone, whatever the number of agents.
 
 - **Few processes.** Pure logic is tested with none; the tests of one file share one start.
 - **No real waiting.** A wait gets a short limit the test sets itself.
-- **Nothing twice.** A new test proves what no other test does; a feature that goes takes its tests with it.
+- **Nothing twice.** A new test proves what no type, live run or older test does (`rules/code.md` § tests); extend one
+  first. A feature that goes takes its tests.
 - **Nothing left behind.** A process a test starts dies with the test, on a failure too.
 - **A cost that turns red.** A suite that can fill the Mac has a cpu limit. A test that times out and runs again is
   built wrong: reshape it, never raise the limit.
-- **A test reads fixtures, never live state** — no real `origin/main`, no real registry; a fixture plants
-  its own.
+- **A test reads fixtures, never live state** — no real `origin/main`, no real registry.
 - **A test that spawns a paid or networked script runs a copy with the spender stubbed**, never the
   real path.
 

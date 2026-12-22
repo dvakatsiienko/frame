@@ -45,8 +45,10 @@ paths:
 - avoid one-line functions that are just casting wrappers.
 
 ## tests
-- tests are good! endless smoke tests, "regression tests" for feature deletions, etc, much less good. tests should be focused, not slop.
-- **what earns a test** (vitest's own practice guide): test the contract, never the internals — if a refactor keeps the output and the test breaks, it tested implementation. one behaviour per test, no «and» in a name. mock only what is slow, flaky or side-effecty, never the thing under test. a mechanical migration writes, per mapping, what the failure will print (`assert.ok` → `toBeTruthy` prints nothing useful). **a test is proven by making it fail**: for a test reading a rendered value, delete its input (the stylesheet, the attribute, the variant) and watch it go red.
+- **useful tests are good, and a new feature may need new ones.** one is kept only when nothing else catches a break dima would notice, or a silent loss or leak. every change shows proof: a live run, a type, an older test gone red, a probe.
+- **a new test names the older test it extended, or the break only it catches.** never one for a deleted feature, a style, a type, or wording nothing reads. old tests go only in a planned cleanup.
+- why: tests piled up unasked, and heavy ones run too often filled dima's Mac (`~/frame/docs/knowledge/fleet-stories/useless-tests-roast-dimas-mac/story.md`).
+- **what earns a test** (vitest's own practice guide): test the contract, never the internals: a refactor that keeps the output breaks no test. one behaviour per test, no «and» in a name. mock only what is slow, flaky or side-effecty, never the thing under test. a mechanical migration keeps what a failure prints. **a test is proven by making it fail**: for a test reading a rendered value, delete its input (the stylesheet, the attribute, the variant) and watch it go red.
 - **vitest is the runner** in every ts repo (`vitest run`, `tree` reporter locally); a component test runs in browser mode, not jsdom. `node:test` is not used.
 - **a test's cost**: `x:guide-code` § tests stay cheap; the check is `/usr/bin/time -p` on the suite, user + sys (`docs/knowledge/cpu-overload.md`).
 - ❌ **tautological tests are disallowed** — testing a constant to have a specific value is not testing - it is creating tech debt upfront.
