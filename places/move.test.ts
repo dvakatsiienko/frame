@@ -190,6 +190,11 @@ test.each([
     '/Applications/Herdr.app/Contents/MacOS/Herdr',
     /herdr’s window .*close it/,
   ],
+  [
+    'a desktop thread',
+    '/Users/me/Library/Application Support/Claude/claude-code/2/claude.app/Contents/MacOS/claude --print',
+    /the thread /,
+  ],
   [ 'a program on the shelf', 'tail -f /h/.claude/shelf/x', /on the shelf/ ],
 ])('%s alone stops it, named, and nothing moved', (_what, command, line) => {
   running(command);
@@ -209,6 +214,16 @@ test.each([
   const before = files();
   const { code, out } = move('--apply');
   expect(out).toMatch(line);
+  expect(code).toBe(2);
+  expect(files()).toEqual(before);
+});
+
+test('off main it refuses, the way back too', () => {
+  move('--apply');
+  git('checkout', '-q', '-b', 'other');
+  const before = files();
+  const { code, out } = move('--undo');
+  expect(out).toMatch(/not on main/);
   expect(code).toBe(2);
   expect(files()).toEqual(before);
 });
@@ -291,3 +306,57 @@ test.each([
     expect(existsSync(join(base, 'loaded', JOB))).toBe(true);
   },
 );
+
+test('a run that stopped is taken back before another starts, so its jobs are not forgotten', () => {
+  fake('cp', 'exit 1');
+  move('--apply');
+  fake('cp', '/bin/cp "$@"');
+  const again = move('--apply');
+  expect(again.out).toMatch(/take it back first/);
+  expect(again.code).toBe(2);
+  move('--undo');
+  expect(existsSync(join(base, 'loaded', JOB))).toBe(true);
+});
+
+test('unsaved lines outlive a run killed while its commit lands, on the way there and back', () => {
+  const real = spawnSync('bash', [ '-c', 'command -v perl' ], {
+    encoding: 'utf8',
+    timeout:  10_000,
+  }).stdout.trim();
+  // the whole run dies: before the merge, then after it
+  const dies = (body: string) => fake('perl', `${ body }\nkill -9 $PPID`);
+  const log = () => `${ SHELF }/comms-log.jsonl`;
+  appendFileSync(at(log()), 'case 2\n');
+  const before = files();
+  dies('');
+  expect(move('--apply').code).not.toBe(0);
+  expect(read(log())).toBe('case 1\n');
+  fake('perl', `exec ${ real } "$@"`);
+  expect(move('--undo').out).toMatch(/as it was/);
+  expect(files()).toEqual(before);
+
+  move('--apply');
+  dies(`${ real } "$@"`);
+  move('--undo');
+  expect(read(log())).toBe('case 1\n');
+  fake('perl', `exec ${ real } "$@"`);
+  expect(move('--undo').out).toMatch(/as it was/);
+  expect(files()).toEqual(before);
+  expect(git('log', '--format=%s').match(/taken back/g)).toHaveLength(1);
+});
+
+test('on the way back a name met twice keeps both, and finder’s own files stop nothing', () => {
+  move('--apply');
+  put(`${ SHELF }/board/.DS_Store`, 'finder');
+  put(`${ SHELF }/fleet/.DS_Store`, 'finder');
+  put(`${ SHELF }/threads.json`, 'a stale program');
+  put(`${ SHELF }/events/deep/late.jsonl`, 'late');
+  expect(move('--undo').out).toMatch(/threads\.json\.was-there/);
+  expect([
+    read(`${ SHELF }/threads.json`),
+    read(`${ SHELF }/threads.json.was-there`),
+    read(`${ SHELF }/events/deep/row.jsonl`),
+    read(`${ SHELF }/events/deep/late.jsonl`),
+  ]).toEqual([ 'of threads.json', 'a stale program', 'in events', 'late' ]);
+  expect(existsSync(at(`${ SHELF }/.DS_Store.was-there`))).toBe(false);
+});

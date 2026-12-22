@@ -4,6 +4,7 @@
 // still write the shelf lives. `--undo` works from any step a run stopped at, on the shelf as it stands, never from the copy
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   globSync,
   lstatSync,
@@ -14,6 +15,7 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -86,7 +88,7 @@ function living() {
 
   return rows.flatMap(({ command, pid }) => {
     // the thread this runs in counts too: it would be moving its own files
-    if (/^(\S*\/)?claude( |$)|\/claude\/versions\/\S+( |$)/.test(command))
+    if (/(^|\/)claude( |$)|\/claude\/versions\//.test(command))
       return [ `the thread ${ names.get(pid) ?? 'with no name' } (${ pid })` ];
     if (/^\/.*\/Herdr\.app\/Contents\/MacOS\/Herdr( |$)/.test(command))
       return [ `herdr’s window (${ pid }): close it` ];
@@ -128,7 +130,11 @@ function shelfJobs() {
 const unload = (jobs: Job[]) => {
   for (const { label } of jobs) {
     if (!isLoaded(label)) continue;
-    run('launchctl', [ 'bootout', service(label) ]);
+    // a job in the middle of its run answers «in progress» and leaves when it ends
+    spawnSync('launchctl', [ 'bootout', service(label) ]);
+    const until = Date.now() + 10_000;
+
+    while (isLoaded(label) && Date.now() < until) Bun.sleepSync(200);
     if (isLoaded(label)) throw new Error(`${ label } is still loaded`);
   }
 };
@@ -171,27 +177,38 @@ const trackedNow = () =>
       .map((path) => join(realpathSync(FRAME), path)),
   );
 
+// a name met twice is never written over: the one that is there already steps aside, under a name that is said
 function moveFile(from: string, to: string) {
-  if (existsSync(to)) throw new Error(`${ to } is there already`);
+  if (lstatSync(to, { throwIfNoEntry: false })) {
+    let aside = `${ to }.was-there`;
+
+    while (lstatSync(aside, { throwIfNoEntry: false })) aside += '-too';
+    renameSync(to, aside);
+    console.log(`🟡 ${ to } was there already; it is ${ aside } now`);
+  }
   mkdirSync(dirname(to), { recursive: true });
   renameSync(from, to);
 }
 
-// an entry with files of git in it goes file by file, and git's own wait for the commit
+const isFolder = (path: string) =>
+  lstatSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+
+// a folder goes whole, unless git holds a file in it or its new place is there: then file by file, git's own waiting for the commit
 function moveEntry(from: string, to: string, tracked: ReadonlySet<string>) {
   if (from === to) return;
-  const files = lstatSync(from).isDirectory() ? filesIn(from) : [ from ];
   const isGits = (file: string) =>
     tracked.has(join(realpathSync(dirname(file)), basename(file)));
-  if (!files.some(isGits)) return moveFile(from, to);
-
-  for (const file of files)
-    if (!isGits(file)) moveFile(file, to + file.slice(from.length));
+  if (!isFolder(from)) {
+    if (!isGits(from)) moveFile(from, to);
+  } else if (isFolder(to) || filesIn(from).some(isGits)) {
+    for (const name of readdirSync(from))
+      moveEntry(join(from, name), join(to, name), tracked);
+  } else moveFile(from, to);
 }
 
 // a folder left with nothing in it goes; one that holds a file stays
 function dropEmpty(dir: string) {
-  if (!existsSync(dir) || !lstatSync(dir).isDirectory()) return;
+  if (!isFolder(dir)) return;
 
   for (const e of readdirSync(dir)) dropEmpty(join(dir, e));
   if (!readdirSync(dir).length) rmdirSync(dir);
@@ -277,19 +294,46 @@ function refuseUnsaved(tree: string) {
     );
 }
 
+const isOnMain = (sha: string) =>
+  spawnSync('git', [ 'merge-base', '--is-ancestor', sha, 'HEAD' ], {
+    cwd: FRAME,
+  }).status === 0;
+
+// the unsaved lines go back: to the new place once the commit is on main, else to where they were
+function finishLanding(state: State) {
+  if (!state.landing) return;
+  const { files, sha } = state.landing;
+  const isLanded = isOnMain(sha);
+
+  for (const { backup, from, to } of files) {
+    const path = isLanded ? to : from;
+    const has = existsSync(path) ? readFileSync(path) : null;
+    const isPlain =
+      !has ||
+      spawnSync('git', [ 'diff', '--quiet', 'HEAD', '--', path ], { cwd: FRAME })
+        .status === 0;
+    if (has?.equals(readFileSync(backup))) continue;
+    // written to since a run died here: both are kept
+    const target = isPlain ? path : `${ path }.unsaved`;
+    if (!isPlain)
+      console.log(
+        `🟡 ${ path } was written to since; its earlier lines are in ${ target }`,
+      );
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(backup, target);
+  }
+  delete state.landing;
+  save(state);
+}
+
 // one commit on main, its checks passed on its own branch. a data file's unsaved lines wait beside it and follow to its new place
 function commitTree(
+  state: State,
   tree: string,
   subject: string,
   homeOf: (path: string) => string,
-  // told the commit before main has it, so a run that dies in between still knows it
-  note: (sha: string) => void = () => {},
 ) {
   refuseUnsaved(tree);
-  const kept = unsaved(changedBy('HEAD', tree)).map((path) => ({
-    bytes: readFileSync(join(FRAME, path)),
-    path,
-  }));
   const isSigned =
     spawnSync('git', [ 'config', '--get', 'commit.gpgsign' ], {
       cwd:      FRAME,
@@ -304,22 +348,33 @@ function commitTree(
     '-m',
     subject,
   ).trim();
+  const paths = unsaved(changedBy('HEAD', tree));
+  const files = paths.map((path, i) => {
+    const backup = join(DATA, `${ sha.slice(0, 12) }-${ i }-${ basename(path) }`);
+    copyFileSync(join(FRAME, path), backup);
 
-  note(sha);
-
-  for (const { bytes, path } of kept) {
-    writeFileSync(join(DATA, `unsaved-${ basename(path) }`), bytes);
-    git('restore', '--staged', '--worktree', '--source=HEAD', '--', path);
-  }
+    return { backup, from: join(FRAME, path), to: homeOf(join(FRAME, path)) };
+  });
+  state.landing = { files, sha };
+  // known before main has it, so a run that dies in between can go on from here
+  state.sha ??= sha;
+  save(state);
   try {
-    git('merge', '--ff-only', '--quiet', sha);
-  } catch (error) {
-    for (const { bytes, path } of kept) writeFileSync(join(FRAME, path), bytes);
-    throw error;
+    if (paths.length)
+      git('restore', '--staged', '--worktree', '--source=HEAD', '--', ...paths);
+    // in a process group of its own: Ctrl-C never leaves half of the files changed
+    run('perl', [
+      '-e',
+      'setpgrp(0, 0); exec @ARGV',
+      'git',
+      'merge',
+      '--ff-only',
+      '--quiet',
+      sha,
+    ]);
+  } finally {
+    finishLanding(state);
   }
-
-  for (const { bytes, path } of kept)
-    writeFileSync(homeOf(join(FRAME, path)), bytes);
 }
 
 const swap = (path: string, from: 'from' | 'to', to: 'from' | 'to') => {
@@ -364,13 +419,19 @@ const step = <T>(what: string, act: () => T) => {
   return done;
 };
 
+function refuseOffMain() {
+  if (git('branch', '--show-current').trim() !== 'main')
+    throw new Refusal('the live checkout is not on main');
+}
+
 function refuseMove() {
   if (hasMoved()) throw new Refusal('the shelf has moved already');
+  if (existsSync(STATE))
+    throw new Refusal('a run stopped halfway; take it back first: --undo');
   const homeless = readdirSync(root).filter((name) => !nextOf(name));
   if (homeless.length)
     throw new Refusal(`no row says where these go: ${ homeless.join(', ') }`);
-  if (git('branch', '--show-current').trim() !== 'main')
-    throw new Refusal('the live checkout is not on main');
+  refuseOffMain();
   const tree = treeWith(null, BRANCH);
   if (
     !git('ls-tree', '-r', '--name-only', tree).includes(
@@ -416,17 +477,9 @@ function move() {
     compare(state.copy, false, tracked),
   );
   step('the new paths are on main', () => {
-    commitTree(
-      tree,
-      `${ SUBJECT }\n\nAgent: codie`,
-      (path) => swap(path, 'from', 'to'),
-      (sha) => {
-        state.sha = sha;
-        save(state);
-      },
+    commitTree(state, tree, `${ SUBJECT }\n\nAgent: codie`, (path) =>
+      swap(path, 'from', 'to'),
     );
-
-    for (const { from } of moving) dropEmpty(from);
   });
   step('git moved its own files whole', () =>
     compare(state.copy, true, tracked),
@@ -445,23 +498,25 @@ function undo() {
   if (!existsSync(STATE)) throw new Refusal('no move to take back');
   const state = JSON.parse(readFileSync(STATE, 'utf8')) as State;
   refuseLiving();
+  refuseOffMain();
+  finishLanding(state);
   const { sha } = state;
-  const isOnMain =
-    sha &&
-    spawnSync('git', [ 'merge-base', '--is-ancestor', sha, 'HEAD' ], {
-      cwd: FRAME,
-    }).status === 0;
-  const tree = isOnMain ? treeWith(sha, `${ sha }^`) : null;
+  const isLanded = sha ? isOnMain(sha) : false;
+  const tree = sha && isLanded ? treeWith(sha, `${ sha }^`) : null;
   if (tree) refuseUnsaved(tree);
+  // a commit cut off by a power loss
+  else if (sha) refuseUnsaved(sha);
   step('the jobs wait', () => unload(state.jobs));
-  if (tree)
-    step('the old paths are on main', () => {
-      commitTree(tree, `${ SUBJECT }, taken back\n\nAgent: codie`, (path) =>
-        swap(path, 'to', 'from'),
-      );
-      delete state.sha;
-      save(state);
-    });
+  // the same tree: an undo that stopped after its commit
+  if (tree && tree !== git('rev-parse', 'HEAD^{tree}').trim())
+    step('the old paths are on main', () =>
+      commitTree(
+        state,
+        tree,
+        `${ SUBJECT }, taken back\n\nAgent: codie`,
+        (path) => swap(path, 'to', 'from'),
+      ),
+    );
   step('every entry is back on the root, new ones too', () => {
     const tracked = trackedNow();
 
@@ -470,16 +525,16 @@ function undo() {
       if (!existsSync(dir)) continue;
 
       for (const entry of readdirSync(dir))
-        moveEntry(join(dir, entry), join(root, entry), tracked);
+        // finder leaves one in each folder it shows
+        if (entry === '.DS_Store') unlinkSync(join(dir, entry));
+        else moveEntry(join(dir, entry), join(root, entry), tracked);
       dropEmpty(dir);
     }
 
     // a home outside the shelf
     for (const { from, to } of moving)
       if (!inside(to, root) && existsSync(to)) {
-        for (const file of lstatSync(to).isDirectory() ? filesIn(to) : [ to ])
-          if (!tracked.has(join(realpathSync(dirname(file)), basename(file))))
-            moveFile(file, from + file.slice(to.length));
+        moveEntry(to, from, tracked);
         dropEmpty(to);
       }
   });
@@ -496,6 +551,8 @@ function undo() {
 
 if (import.meta.main) {
   const [ flag ] = process.argv.slice(2);
+  // Ctrl-C ends the program a step runs, so the step fails and says the way back; this one never dies between two files
+  process.on('SIGINT', () => {});
   try {
     if (flag === '--apply') move();
     else if (flag === '--undo') undo();
@@ -514,7 +571,7 @@ if (import.meta.main) {
     console.log(
       isRefused
         ? 'nothing moved'
-        : 'stopped here. the way back: bun ~/frame/places/move.ts --undo',
+        : `stopped here. the way back: bun ${ import.meta.path } --undo`,
     );
     process.exit(isRefused ? 2 : 1);
   }
@@ -523,5 +580,13 @@ if (import.meta.main) {
 /* Types */
 
 type Job = { label: string; plist: string };
-// `sha`: the commit with the new paths, once it is on main
-type State = { copy: string; jobs: Job[]; sha?: string };
+// `sha`: the commit with the new paths. `landing`: a commit on its way to main, and the unsaved lines that wait for it
+type State = {
+  copy:     string;
+  jobs:     Job[];
+  landing?: {
+    files: { backup: string; from: string; to: string }[];
+    sha:   string;
+  };
+  sha?: string;
+};
