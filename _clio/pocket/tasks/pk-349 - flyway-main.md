@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:08:27Z'
+updated_date: '2026-12-22T05:13:21Z'
 field_updated_at:
-  content: '2026-12-22T05:08:27.742Z'
+  content: '2026-12-22T05:13:21.161Z'
 labels:
   - s
   - clio-main
@@ -35,4 +35,12 @@ PK-349:W3184 (2026-12-22 07:02, dima): When the lane starts, codie verifies whet
 PK-349:W3185 (2026-12-22 07:02, dima): Tell me how that button is wired: does it use my smn underneath, or hold its own model? ❓
 PK-349:W3186 (2026-12-22 07:02, dima): I want one single place where I set the model, and smn and herdr's button both use it, the same door.
 PK-349:W3187 (2026-12-22 07:02, dima): Boot, all hands.
+
+PK-349:W3188 (2026-12-22 07:11, dima): Starry is alive, not on hold, but has no planned scope, so it isn't summoned today.
+PK-349:W3189 (2026-12-22 07:11, dima): Switch herdr's model picker to Opus 5.6. Ideally it picks up the latest models from Claude Code by itself; is that a good idea, or is updating the names by hand better? ❓
+PK-349:W3190 (2026-12-22 07:11, dima): I think the reset doesn't move Monday, so we have quite a lot of usage now. Let's build.
+PK-349:W3191 (2026-12-22 07:11, dima): Do not rush the mess hunt over frame: see how the 5-hour window fills with the new models, then decide.
+PK-349:W3192 (2026-12-22 07:11, dima): The herdr lane finishes iTrout fully, yesterday's hunt findings and everything left on herdr, until herdr is 100 % clear; then Oxc in frame, then Bun 1.5 everywhere, then everything planned up to the home folder. Right? ❓
+PK-349:W3193 (2026-12-22 07:11, dima): Explain Opus 5.5 against 5.6 in easy words, with the data and numbers for every effort setting: is 5.6 clearly better and cheaper? ❓
+PK-349:W3194 (2026-12-22 07:12, dima): How does Opus 5.6 design, web design and drawings: better than 5.5? 5.5 was a very good designer when I measured it, Fable 5.2 on high probably still better. Does 5.6 change this? ❓
 <!-- SECTION:NOTES:END -->
