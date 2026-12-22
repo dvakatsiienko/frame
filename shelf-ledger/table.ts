@@ -509,8 +509,6 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/test-temp-dir.ts',
     'script/lib/test-vm-go-kit.ts',
     'script/lib/turbo-tasks.ts',
-    'script/lib/vitest-running.ts',
-    'script/lib/vitest-skip-slow.ts',
     'script/lib/x-go-reads.txt',
   ),
   ...frame(

@@ -2,8 +2,6 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
-import { SkipSlowSequencer } from './script/lib/vitest-skip-slow.ts';
-
 const herdrMods = join(import.meta.dirname, 'home/.config/herdr-app/mods');
 
 // herdr-mods:land copies a mod's `shared` files beside it, so its `./tab-loop.js` resolves there; a test reads the
@@ -56,9 +54,6 @@ export default defineConfig({
       '_clio/blueprints/excalidraw/**',
     ],
     globalSetup: './script/lib/test-temp-dir.ts',
-    ...(process.env.TEST_COMMIT_SLOW && {
-      sequence: { sequencer: SkipSlowSequencer },
-    }),
     // the 5 s default false-redded commits and pushes at high load, clio-watch and index-run most
     testTimeout: 30_000,
   },
