@@ -342,7 +342,7 @@ if [ -n "$cd_json" ]; then
   ' _ {}
   printf '%s' "$cd_json" | jq -r '[to_entries[].value] as $w
     | ($w | map(select((.last_changed // 0) > (.last_viewed // 0)))) as $c
-    | ($c[] | "🔭 \(.title // .url) — \(.url | sub("api.github.com/repos/"; "github.com/"))"),
+    | ($c[] | "🔭 \((.title // "") | split(" — why:")[0][0:70]) \(.url | sub("https://(api.github.com/repos|github.com)/"; "gh:") | sub("https://"; ""))"),
       "\($w | length) watched, \($c | length) changed since last viewed"'
 else
   fail "x-changedetector: GET /api/v1/watch failed (app down, or the key in $CD_STORE moved)"
