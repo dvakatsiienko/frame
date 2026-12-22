@@ -281,6 +281,13 @@ const STATE_PLACES: readonly Place[] = [
   place(`${ X }/briefs`, 'the brief each member was started with', 50, LIVE, [
     'x/go/brief.go',
   ]),
+  place(
+    `${ X }/bun-test-timings.json`,
+    'how long each test file takes, so the slowest start first',
+    1,
+    LIVE,
+    [ 'script/test-bun.ts' ],
+  ),
   place(`${ X }/commit-logs`, 'the output of refused commits', 20, age(30), [
     'x/go/lane_commit_refusal.go',
   ]),
@@ -425,6 +432,7 @@ const SCRIPT_PLACES: readonly Place[] = [
   ...frame(
     'what runs the tests and counts their cost',
     'script/suites-in-clean-clone.sh',
+    'script/test-bun.ts',
     'script/test-commit.sh',
     'script/test-cpu-budget.sh',
     'script/test-cpu-budget.tsv',
@@ -496,6 +504,8 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/piece-suites.ts',
     'script/lib/print.ts',
     'script/lib/sign.sh',
+    'script/lib/test-bun-preload.ts',
+    'script/lib/test-files.ts',
     'script/lib/test-temp-dir.ts',
     'script/lib/test-vm-go-kit.ts',
     'script/lib/turbo-tasks.ts',
@@ -536,6 +546,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/skill-size.test.ts',
     'script/lib/stash-resets.test.ts',
     'script/lib/suites-in-clean-clone.test.ts',
+    'script/lib/test-bun.test.ts',
     'script/lib/test-commit-repo.test.ts',
     'script/lib/test-commit.test.ts',
     'script/lib/test-cpu-budget.test.ts',
