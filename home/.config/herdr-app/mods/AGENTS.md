@@ -45,7 +45,7 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 - a change he would otherwise click is driven by automated clicks in a probe window first (x:herdr's probe kit); his look or test card only for what a script cannot judge; real-pointer clicks need his hands off: his AFK press is yes (the probe kit prints it), else your orbit ask; his window status is read before and after a launch (dima, 2026-11-30: «before look cards or even test cards, ask the herdr codie to do automated testing this way as much as possible»)
 - a layout experiment: `x:herdr` § recipes «move a part»; one to try is a copy at `layouts/<name>.json`, moved with `--layout <name>`, picked in the picker, left by picking the old; a save to his shown layout asks him
 - commit through `x lane commit` in the background; a new mod's `landedByCopy` line (`script/lib/manifest.ts`) rides its first commit
-- a speed change (scrolling, a redraw) is measured on Apple's Metal HUD over herdr: `defaults write dev.herdr.app MetalForceHudEnabled -bool YES` shows it (`NO` hides it), proven 2026-11-12; herdr's own `show_fps_monitor()` is refused in his window
+- a speed change is measured on Apple's Metal HUD: `defaults write dev.herdr.app MetalForceHudEnabled -bool YES` shows it (`NO` hides it)
 
 ## never
 
@@ -61,6 +61,7 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 - `init`'s own awaits can run under another mod's store: start async work from `cx.timer.after(0)`
 - vim normal mode has no screen marker: empty Claude's prompt via `clearKeys` (`_shared/queued.js`)
 - a helper green in vitest can lack a herdr global (`TextEncoder`); `check` renders one frame: shoot a view that ran it
+- a locked screen draws nothing, a land looks dead: `ioreg -n Root -d1 -a | grep -A1 ScreenIsLocked`
 - a land never removes a file the build dropped: trash it from the live mod by hand
 - a `_shared` file goes in mod.json `shared` with its imports, imported `./x.js`: `../_shared/` fails
 - `keys.json` changes only through the door, `home/.claude/plugin-x/skills/herdr/scripts/keys-change.ts`: a plain save drops every mod's `cx.bind_keys`

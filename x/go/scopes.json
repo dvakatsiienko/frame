@@ -2,7 +2,6 @@
   { "word": "bytes" },
   { "projects": ["chords"], "word": "chords" },
   { "projects": ["cli"], "word": "cli" },
-  { "word": "design-loupe" },
   { "projects": ["fleet"], "word": "fleet" },
   { "projects": ["monorepo"], "word": "frame" },
   { "projects": ["mods: herdr"], "word": "herdr" },
