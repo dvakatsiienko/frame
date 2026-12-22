@@ -31,5 +31,6 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 ## rounds
 
 - 2026-12-22 · day 0, the lane that built it · its last three pieces ran their suites in 174, 111 and 78 s, once each; the push after each took about 10 s and ran none; from push to green GitHub took 233 s before the split, then 194 and 265 s, the last one queued behind the run before it
+- 2026-12-22 · day 0, the price of finishing each check · three pushes in 41 s: the first check took 370 s, one slow half of x's tests alone 5 min 44, and the last push heard its answer 539 s after it went out, 329 of them in the queue; watch how long a lane waits, not only how long a run takes
 
 ## verdict
