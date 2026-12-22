@@ -1,11 +1,11 @@
 # reminders — dima's standing hooks
 
 Store contract: the `clio:remind` skill. Both tiers die only when Dima drops them; a 🦉 one of mine dies once its day passed and its check ran.
-⏰ 🦉 `nurture-crew-comms` run 5: measure FRM-727's round 2, close it on green, then this drops (his o2; o58 «ok but do not forget!») — due: 2026-12-26
+⏰ 🦉 `nurture-crew-comms` run 5: measure FRM-727's round 2, close it on green (his o58 «ok but do not forget!») — due: 2026-12-26
 
 ## legend
 
-- ⏰ — ordinary, raised at a natural moment
+- ⏰ — ordinary, at a natural moment
 - ⏰📌 — stuck, raised at every boot
 - 🦉 — set by the agent for itself; no 🦉 = Dima's ask
   - 👁️ watching a metric
@@ -40,8 +40,10 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ ask dima whether the wings go for good: none was needed since tilde took the lanes (PK-349:W3101) — set 2026-12-21 · due: 2027-01-04
 
-⏰ start the 5-hour window log again for the day, `_clio/.scratch/pace/sample.sh <today>2000` in the background, until dima has his answer: one lane or two (PK-349:W3219) — set 2026-12-22 · due: 2026-12-23
+⏰ log the 5-hour window for the day, `_clio/.scratch/pace/sample.sh <today>2000` in the background, until dima's answer: one lane or two (PK-349:W3219) — due: 2026-12-23
 
-⏰ 🦉 delete the standing order block in `dima-fleet-priority.md`, tell dima in one line what it brought — due: 2026-12-28
+⏰ 🦉 delete `dima-fleet-priority.md`'s standing order, tell dima what it brought — due: 2026-12-28
 
 ⏰ 🦉 speak's voice log: did Kokoro fall off since 22 Dec on a busy Mac (FRM-774) — due: 2026-12-29
+
+⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-05
