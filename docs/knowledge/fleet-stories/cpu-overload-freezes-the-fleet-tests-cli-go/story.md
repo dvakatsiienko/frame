@@ -15,8 +15,9 @@ Append a day when a round ends. Labels: seen, checked, assumed, verdict, tried, 
 first sighting: 2026-08-26, a spinning fan and sticky typing in warp, one 86 min session; the cause of the WindowServer part stayed open (session-meta f12cf6d2, facets f12cf6d2:22).
 turning point: 2026-11-06, a kernel freeze at 15:22, then load 126 to 140 at 18:02 with four lanes' gates at once; from there it became a measured problem (pk-328:35, gazette 2026-11-06-two-lanes-to-merge.md:73).
 wrong turns: 240 hz (08-26), «red for seconds is normal» (11-05), finder as the cause (11-03 to 11-06), the commit gate as the main load (11-06), «fixed» (11-06), 2.5× at load (11-07), fewer lanes (11-07) (facets f12cf6d2:20, tr 9939ff19, pk-310:33, what-loads-the-cpu.md:5, pk-328:76, measured-cases.md:7, :53).
+closed, never explained: the kernel freeze of 11-06, on dima's word (2026-12-22); no report lists it as open.
 proven: go test runs spawn the git that fills the kernel, on two windows, one each; the mods suite fills user cpu; one go suite alone reads 96 % busy on a quiet mac, one dose run (measured-cases.md:40-43, doses.tsv:2).
-open: why a go suite costs what it costs at the kernel, whose sandbox profile hits git, spotlight, what wedged the kernel on 11-06, and whether 16 lanes can run (measured-cases.md:32, :73-79, firelink AGENTS.md:7, FRM-525 done test).
+open: why a go suite costs what it costs at the kernel, whose sandbox profile hits git, spotlight, and whether 16 lanes can run (measured-cases.md:32, :73-79, firelink AGENTS.md:7, FRM-525 done test).
 
 key to short sources, all read 2026-11-07. clock is local, UTC+2, except a time marked Z; a day is the local day.
 - `measured-cases.md` is now `measured-cases.md`, `what-loads-the-cpu.md` sits beside it; `proposal-superseded.md`, `slow-commits.md`: `/Users/dima/frame/docs/test-drive/gate-speed/`; `gate-speed.md`: `/Users/dima/frame/docs/test-drive/gate-speed.md`
