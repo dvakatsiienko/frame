@@ -123,7 +123,9 @@ function readSession(path: string): Session | undefined {
 
 async function markOnceGone({ pid, sessionId }: Session) {
     const runs = () => liveSessions().filter((s) => s.sessionId === sessionId);
+    // a hard kill leaves its session file behind, with nobody left to tell
     const isListed = () =>
+        isAlive(pid) &&
         readSession(join(SESSIONS, `${pid}.json`))?.sessionId === sessionId;
     for (const end = Date.now() + HEARD_WAIT_MS; isListed(); ) {
         if (Date.now() < end) await Bun.sleep(200);

@@ -5,6 +5,7 @@
 // draws no hover card on cc 2.1.318; click <label> presses it; type <text> types the text and Enter into the prompt (a prompt, or a slash
 // command such as /board); fill <text> types it with no Enter; status names the pid and session holding the slot.
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import {
     chmodSync,
     existsSync,
@@ -22,6 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import xterm from '@xterm/headless';
 import pty from 'node-pty';
 
+import { archiveLive } from './live-archive.ts';
 import {
     type LiveVerb,
     parkedLine,
@@ -209,12 +211,15 @@ async function serve() {
         ))
             console.error(line);
     };
+    const sessionId = randomUUID();
     // named, so the fleet board reads what it is
     const session = pty.spawn(
         'claude',
         [
             '-n',
             `mods-live: ${name}`,
+            '--session-id',
+            sessionId,
             '--debug-file',
             debugLog,
             ...SWAP_SOURCES,
@@ -251,6 +256,7 @@ async function serve() {
     let frames = 0;
     const stop = (code: number) => {
         session.kill();
+        archiveLive(session.pid, sessionId, home);
         putBack();
         rmSync(pidFile, { force: true });
         rmSync(`${pidFile}.start`, { force: true });
@@ -260,6 +266,7 @@ async function serve() {
     };
     session.onExit(() => {
         console.error('mods:live: the session ended');
+        archiveLive(session.pid, sessionId, home);
         putBack();
         rmSync(pidFile, { force: true });
         rmSync(`${pidFile}.start`, { force: true });

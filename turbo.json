@@ -76,6 +76,7 @@
             "description": "the vitest files beside the cc mods, which read the mods by path",
             "inputs": [
                 "home/.claude/plugin-x/mods/**",
+                "home/.claude/plugin-x/skills/herdr/scripts/thread-stop.ts",
                 "x/go/testdata/holds/**",
                 "script/**",
                 "vitest.config.ts",

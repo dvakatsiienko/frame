@@ -123,6 +123,17 @@ test('one still listed two seconds on never heard: it is told, then marked', asy
     expect([code, t.heard(), t.isMarked()]).toEqual([0, 'x\n', true]);
 });
 
+test('one killed so hard its session file stayed is marked, with nobody left to tell', async () => {
+    const t = leavingThread('');
+    await t.up();
+    t.list();
+    const gone = new Promise((done) => t.child.once('exit', done));
+    t.end();
+    await gone;
+    const { code } = await t.run();
+    expect([code, t.isMarked()]).toEqual([0, true]);
+});
+
 test('a session file caught half written or left broken by another thread stops nothing here', async () => {
     const t = leavingThread('');
     await t.up();
