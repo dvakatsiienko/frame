@@ -4,9 +4,9 @@ title: 'backlog 2.0: what milestones, drafts, docs and decisions could do for us
 status: open
 assignee: []
 created_date: '2026-12-19T16:19:51Z'
-updated_date: '2026-12-21T06:08:24Z'
+updated_date: '2026-12-22T05:26:02Z'
 field_updated_at:
-  content: '2026-12-21T06:08:24.367Z'
+  content: '2026-12-22T05:26:02.508Z'
 labels:
   - xs
 dependencies: []
@@ -31,4 +31,9 @@ PK-504:W4 (2026-12-21 08:08, dima): Docs: we have a lot of docs, so I don't know
 PK-504:W5 (2026-12-21 08:08, dima): Drafts: I assume it's a tab for drafts of tickets, right? ❓ I suppose it's nearly useless, because I almost never write tickets for you in the pocket, you write them yourself, unless it can be useful for you somehow.
 PK-504:W6 (2026-12-21 08:08, dima): Milestones: it's interesting that they're in the pocket now, but we already have milestones in Linear and in your memories. Tell me yourself if we could use them. It may not be the worst idea, because the pocket is by my hand: I have it open in the first terminal tab, so it could be a visible way for me to track milestones as well.
 PK-504:W7 (2026-12-21 08:08, dima): I'm not a fan of lots of places with duplicated info, but we already have duplicates in your resident memories and in Linear. What more optimal picture could you propose then? ❓
+
+PK-504:W8 (2026-12-22 07:25, dima): Peek inside Backlog 2.0 and tell what of it could simplify our flow: is any part useful, or do we skip it? ❓
+PK-504:W9 (2026-12-22 07:25, dima): Tell me about your other chores: what tails are on your side? The pocket and your flyway look nearly empty. ❓
+
+07:26 probed on 2.0.0 in a throwaway project: a linked folder and a plain md file show in Docs and in search, the listing leaves them unchanged; decisions, drafts, milestones, questions and flow work, each a second home for something we have. 2.0.5 is out, blocked by the 3-day release gate until 24 Dec
 <!-- SECTION:NOTES:END -->
