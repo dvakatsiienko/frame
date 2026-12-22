@@ -7,7 +7,7 @@
   - runs — frame's places/clean.ts by the rows of places/table.ts
   - 📌 it only lists. with `- -apply` (no space) after `- -daily` below it moves them to the Trash: added once dima has read the first list
   - schedule — 13:00 every day; a slept run comes at the next wake
-  - output — ~/.local/share/x-clean-places/run.log; its last run in ~/.local/state/x/places-last-clean.json, read by places/check.ts
+  - output — ~/.local/state/x/places-clean.log; its last run in ~/.local/state/x/places-last-clean.json, read by places/check.ts
 -->
 <plist version="1.0">
 <dict>
@@ -33,8 +33,8 @@
     <string>Background</string>
 
     <key>StandardOutPath</key>
-    <string>/Users/dima/.local/share/x-clean-places/run.log</string>
+    <string>/Users/dima/.local/state/x/places-clean.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/dima/.local/share/x-clean-places/run.log</string>
+    <string>/Users/dima/.local/state/x/places-clean.log</string>
 </dict>
 </plist>

@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -12,15 +13,23 @@ import {
 } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { homeOf, onDisk } from './check.ts';
+import { homeOf, type LastClean, onDisk, overCap } from './check.ts';
 import { LAST_CLEAN, PLACES, SHELF } from './table.ts';
 
 const DAY_MS = 86_400_000;
-const TICKET = /\b(?:FRM|BYT)-\d+\b/g;
+const TICKET = /\b(?:FRM|BYT)-\d+\b/gi;
+// a lane's folder as any text names it
+const FOLDER = /(?:\.scratch|state\/x\/lanes)\/((?:_archive\/)?[\w.-]+)/g;
 const SPEC = /(?:~\/frame\/)?\.scratch\/[\w./-]+?\.md/g;
 
+// one locale for every program: lsof writes a name it can't spell in the caller's as escapes
 const run = (cmd: string, args: string[], cwd?: string) =>
-  spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
+  spawnSync(cmd, args, {
+    cwd,
+    encoding:  'utf8',
+    env:       { ...process.env, LC_ALL: 'C.UTF-8' },
+    maxBuffer: 1 << 28,
+  });
 
 // the newest change anywhere under a path, links never followed
 function newestIn(path: string): number {
@@ -102,34 +111,37 @@ const trackedIn = (path: string) => {
   return listed.stdout !== '';
 };
 
-// a checkout inside a folder: uncommitted or unmerged work keeps the whole folder
-function treeWhy(dir: string): string | null {
-  const roots = readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((e) => e.name === '.git')
-    .map((e) => e.parentPath);
+// work that may live nowhere else keeps the whole folder: a repo of any kind (its branches, stash and ignored files), a patch
+function unsavedWhy(dir: string): string | null {
+  const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+  const at = (name: string) =>
+    new Set(entries.filter((e) => e.name === name).map((e) => e.parentPath));
+  if (at('.git').size) return 'a checkout is in it';
+  const objects = at('objects');
+  if ([ ...at('HEAD') ].some((path) => objects.has(path)))
+    return 'a git repo is in it';
+  const patch = entries.find((e) => /\.(patch|diff|bundle)$/.test(e.name));
 
-  for (const root of roots) {
-    const status = run('git', [ 'status', '--porcelain' ], root);
-    if (status.status !== 0) return 'a checkout in it can’t be read';
-    if (status.stdout) return 'a checkout in it has uncommitted files';
-    const merged = run(
-      'git',
-      [ 'merge-base', '--is-ancestor', 'HEAD', 'origin/main' ],
-      root,
-    );
-    if (merged.status !== 0)
-      return 'a checkout in it has commits main does not';
-  }
-
-  return null;
+  return patch ? `${ patch.name } may hold work saved nowhere else` : null;
 }
 
-// a lane's folder names its tickets in its own name, its plan and spec, and in the spec its plan points at, which
-// `x lane landed` moves to the archive
-function ticketsOf(dir: string) {
-  const own = filesIn(dir)
-    .filter((path) => /\/(lane-plan|spec|lane|coverage)\.md$/.test(path))
+const proseOf = (dir: string) =>
+  filesIn(dir)
+    .filter((path) => path.endsWith('.md'))
     .map(textOf);
+
+const idsIn = (texts: readonly string[]) => [
+  ...new Set(
+    texts
+      .flatMap((text) => text.match(TICKET) ?? [])
+      .map((id) => id.toUpperCase()),
+  ),
+];
+
+// a lane's folder: the tickets that claim it (its name, its plan, its spec) and every one its prose names, an open one of which
+// keeps it. a spec its prose points at counts as its own; `x lane landed` moves those to the archive
+function ticketsOf(dir: string) {
+  const own = proseOf(dir);
   const specs = own
     .flatMap((text) => text.match(SPEC) ?? [])
     .map((path) => path.replace(/^(~\/frame\/)?\.scratch\/(_archive\/)?/, ''))
@@ -139,13 +151,56 @@ function ticketsOf(dir: string) {
         .find((file) => existsSync(file)),
     );
   if (specs.includes(undefined)) return null;
-  const texts = [
-    basename(dir).toUpperCase(),
-    ...own,
-    ...specs.flatMap((path) => (path ? [ textOf(path) ] : [])),
-  ];
+  const pointed = specs.flatMap((path) => (path ? [ textOf(path) ] : []));
+  const claims = filesIn(dir)
+    .filter((path) => /\/(lane-plan|spec|lane)\.md$/.test(path))
+    .map(textOf);
 
-  return [ ...new Set(texts.flatMap((text) => text.match(TICKET) ?? [])) ];
+  return {
+    claims: idsIn([ basename(dir), ...claims, ...pointed ]),
+    named:  idsIn([ basename(dir), ...own, ...pointed ]),
+  };
+}
+
+const HISTORY = [
+  'docs/research',
+  'docs/research-log',
+  'docs/test-drive',
+  'docs/knowledge/fleet-stories',
+  'home/.claude/shelf/flawlog',
+  '_clio/gazette',
+  '_clio/pocket/archive',
+  '_clio/pocket/completed',
+];
+
+const foldersIn = (text: string) =>
+  [ ...text.matchAll(FOLDER) ].map(([ , name = '' ]) => basename(name));
+
+// each lane folder a tracked file points at, with that file. dated history names what was, so it keeps nothing
+function foldersInGit() {
+  const found = run(
+    'git',
+    [
+      'grep',
+      '-IoE',
+      '(\\.scratch|state/x/lanes)/(_archive/)?[A-Za-z0-9_.-]+',
+      '--',
+      ...HISTORY.map((path) => `:(exclude)${ path }`),
+    ],
+    onDisk('~/frame'),
+  );
+  // 1: no line names one
+  if (found.status !== 0 && found.status !== 1)
+    throw new Error(`git grep: ${ found.stderr.trim() }`);
+  const named = new Map<string, string>();
+
+  for (const line of found.stdout.split('\n')) {
+    const [ file = '', ...rest ] = line.split(':');
+
+    for (const name of foldersIn(rest.join(':'))) named.set(name, file);
+  }
+
+  return named;
 }
 
 const inside = (path: string, dir: string) =>
@@ -154,7 +209,7 @@ const inside = (path: string, dir: string) =>
 function laneWhy(
   dir: string,
   work: ReturnType<typeof liveWork>,
-  tickets: string[] | null,
+  tickets: Tickets | null,
   states: Map<string, string>,
 ) {
   const name = basename(dir);
@@ -168,18 +223,18 @@ function laneWhy(
       t.lane === name ||
       inside(t.cwd, real) ||
       text.includes(t.sessionId) ||
-      (t.ticket && tickets?.includes(t.ticket)),
+      (t.ticket && tickets?.claims.includes(t.ticket)),
   );
   if (sitting) return `${ sitting.name } is on it`;
   const card = work.cards.find(
     (c) =>
       c.plan?.includes(`/${ name }/`) ||
-      (c.ticket && tickets?.includes(c.ticket)),
+      (c.ticket && tickets?.claims.includes(c.ticket)),
   );
   if (card) return `its lane «${ card.title }» still runs`;
   if (!tickets) return 'its plan names a spec that is not there';
-  if (!tickets.length) return 'no ticket claims it';
-  const open = tickets.find(
+  if (!tickets.claims.length) return 'no ticket claims it';
+  const open = tickets.named.find(
     (id) => ![ 'canceled', 'completed' ].includes(states.get(id) ?? ''),
   );
   if (open)
@@ -210,15 +265,18 @@ export function plan(now = Date.now()) {
       try {
         return [
           path,
-          lstatSync(path).isDirectory() ? ticketsOf(path) : [],
+          lstatSync(path).isDirectory()
+            ? ticketsOf(path)
+            : { claims: [], named: [] },
         ] as const;
       } catch {
         return [ path, null ] as const;
       }
     });
   const tickets = new Map(lanes);
+  const lanePaths = new Set(tickets.keys());
   const states = ticketStates([
-    ...new Set(lanes.flatMap(([ , ids ]) => ids ?? [])),
+    ...new Set(lanes.flatMap(([ , ids ]) => ids?.named ?? [])),
   ]);
 
   for (const { dir, row } of rows) {
@@ -248,7 +306,10 @@ export function plan(now = Date.now()) {
           (session && `${ session.name } is live`) ||
           (held.some((open) => inside(open, real)) &&
             'a program holds it open') ||
-          (stat.isDirectory() && treeWhy(path));
+          (stat.isDirectory() && unsavedWhy(path)) ||
+          (row.clean.how === 'lane' &&
+            days <= row.clean.days &&
+            `its lane is closed, touched ${ days } days ago`);
         if (why) stays.push({ at, path, why });
         else if (trackedIn(path))
           forHalt.push({ at, path, why: `${ days } days old, in git` });
@@ -269,6 +330,28 @@ export function plan(now = Date.now()) {
         });
       }
     }
+  }
+
+  // a folder that a file in git, or the prose of a kept lane, points at stays, and so does what its own prose points at
+  const named = foldersInGit();
+  const follow = (dir: string) => {
+    for (const text of proseOf(dir))
+      for (const name of foldersIn(text))
+        if (!named.has(name)) named.set(name, dir.replace(onDisk('~'), '~'));
+  };
+
+  for (const e of stays)
+    if (lanePaths.has(e.path) && lstatSync(e.path).isDirectory())
+      follow(e.path);
+
+  for (let i = 0; i < goes.length; i += 1) {
+    const e = goes[ i ];
+    const by = e && lanePaths.has(e.path) && named.get(basename(e.path));
+    if (!by) continue;
+    goes.splice(i, 1);
+    stays.push({ ...e, why: `${ by } points at it` });
+    follow(e.path);
+    i = -1;
   }
 
   return { forHalt, goes, stays };
@@ -310,17 +393,21 @@ if (import.meta.main) {
   try {
     code = main();
   } finally {
-    if (process.argv.includes('--daily'))
+    if (process.argv.includes('--daily')) {
+      const last = { at: Date.now(), isGreen: code === 0, over: overCap() };
+      mkdirSync(join(onDisk(LAST_CLEAN), '..'), { recursive: true });
       writeFileSync(
         onDisk(LAST_CLEAN),
-        `${ JSON.stringify({ at: Date.now(), isGreen: code === 0 }) }\n`,
+        `${ JSON.stringify(last satisfies LastClean) }\n`,
       );
+    }
   }
   process.exit(code);
 }
 
 /* Types */
 
+type Tickets = { claims: string[]; named: string[] };
 type Entry = { at: string; path: string; why: string };
 type Thread = {
   sessionId: string;

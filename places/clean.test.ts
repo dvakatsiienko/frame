@@ -63,8 +63,8 @@ const trashed = () =>
   existsSync(join(base, 'trash'))
     ? readdirSync(join(base, 'trash')).sort()
     : [];
-const lane = (name: string, text: string) =>
-  put(`.local/state/x/lanes/${ name }/lane-plan.md`, text, 3);
+const lane = (name: string, text: string, days = 15) =>
+  put(`.local/state/x/lanes/${ name }/lane-plan.md`, text, days);
 const SHELF = `frame/${ SHELF_IN_FRAME }`;
 const LOOKS = '.local/state/looks';
 
@@ -133,27 +133,40 @@ beforeEach(() => {
   lane('unread', 'FRM-3');
   lane('half-open', 'FRM-1, then FRM-2');
   lane('no-ticket', 'a plan with no id');
+  put('.local/state/x/lanes/retro-only/retro.md', 'on FRM-1', 15);
   lane('open-in-spec', 'FRM-1, spec ~/frame/.scratch/spec-of-it/spec.md');
-  put('frame/.scratch/spec-of-it/spec.md', 'FRM-1 FRM-2', 3);
+  put('frame/.scratch/spec-of-it/spec.md', 'FRM-1 FRM-2', 15);
   lane('spec-gone', 'FRM-1, spec .scratch/gone/spec.md');
 
-  for (const name of [ 'uncommitted', 'unmerged' ]) {
-    lane(name, 'FRM-1');
-    const tree = `.local/state/x/lanes/${ name }/tree`;
-    mkdirSync(at(tree));
-    git(tree, 'init', '-q');
-    git(tree, 'commit', '-q', '--allow-empty', '-m', 'one');
-    git(tree, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
-  }
-  put('.local/state/x/lanes/uncommitted/tree/new.ts');
-  git(
-    '.local/state/x/lanes/unmerged/tree',
-    'commit',
-    '-q',
-    '--allow-empty',
-    '-m',
-    'two',
+  lane('touched', 'FRM-1', 3);
+  lane('lower-case', 'FRM-1, then frm-2');
+  lane('open-in-issue', 'FRM-1');
+  put('.local/state/x/lanes/open-in-issue/issues/02.md', 'FRM-2', 15);
+  lane('with-patch', 'FRM-1');
+  put('.local/state/x/lanes/with-patch/dima-wip.patch', 'x', 15);
+  lane('named-by-running', 'FRM-1');
+  put(
+    '.local/state/x/lanes/running/notes.md',
+    'builds on ~/.local/state/x/lanes/named-by-running/spec.md',
+    15,
   );
+  lane('named-in-git', 'FRM-1');
+  put('frame/x/AGENTS.md', 'see ~/.local/state/x/lanes/named-in-git/notes.md');
+  put(
+    'frame/docs/research/history.md',
+    'once in ~/.local/state/x/lanes/closed/lane-plan.md',
+  );
+  git('frame', 'add', '--', 'x', 'docs');
+  lane('with-tree', 'FRM-1');
+  lane('with-bare', 'FRM-1');
+
+  for (const [ path, ...flags ] of [
+    [ 'with-tree/tree' ],
+    [ 'with-bare/repo.git', '--bare' ],
+  ] as const) {
+    mkdirSync(at(`.local/state/x/lanes/${ path }`));
+    git(`.local/state/x/lanes/${ path }`, 'init', '-q', ...flags);
+  }
 });
 
 test('without its flag it lists the aged look, the closed lane and the halt’s flawlog, and moves nothing', () => {
@@ -179,10 +192,17 @@ test('with its flag only those two are in the Trash; each thing kept is named wi
     [ 'unread', /FRM-3 could not be read/ ],
     [ 'half-open', /FRM-2 is open/ ],
     [ 'no-ticket', /no ticket claims it/ ],
+    [ 'retro-only', /no ticket claims it/ ],
     [ 'open-in-spec', /FRM-2 is open/ ],
     [ 'spec-gone', /a spec that is not there/ ],
-    [ 'uncommitted', /uncommitted files/ ],
-    [ 'unmerged', /commits main does not/ ],
+    [ 'touched', /touched 3 days ago/ ],
+    [ 'lower-case', /FRM-2 is open/ ],
+    [ 'open-in-issue', /FRM-2 is open/ ],
+    [ 'with-patch', /dima-wip\.patch may hold work/ ],
+    [ 'named-by-running', /lanes\/running points at it/ ],
+    [ 'named-in-git', /x\/AGENTS\.md points at it/ ],
+    [ 'with-tree', /a checkout is in it/ ],
+    [ 'with-bare', /a git repo is in it/ ],
   ] as const) {
     const line = out.split('\n').find((l) => l.includes(`/${ name } stays`));
     expect(line, name).toMatch(why);

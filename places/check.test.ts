@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -14,6 +20,7 @@ import {
 } from './table.ts';
 
 const CHECK = join(import.meta.dirname, 'check.ts');
+const CLEAN = join(import.meta.dirname, 'clean.ts');
 const base = mkdtempSync(join(tmpdir(), 'places-check.'));
 const home = join(base, 'home');
 const frame = join(home, 'frame');
@@ -29,10 +36,15 @@ const git = (...args: string[]) =>
     env:      gitEnv(),
     timeout:  10_000,
   });
+const env = () => ({
+  ...gitEnv(),
+  PLACES_FRAME: frame,
+  PLACES_HOME:  home,
+});
 const check = (...args: string[]) => {
   const run = spawnSync('bun', [ CHECK, ...args ], {
     encoding: 'utf8',
-    env:      { ...gitEnv(), PLACES_FRAME: frame, PLACES_HOME: home },
+    env:      env(),
     timeout:  10_000,
   });
 
@@ -86,7 +98,10 @@ describe('at a commit, only what it adds or edits', () => {
   test('a reader that goes, or stops naming its place, is red; one that still names it is green', () => {
     put(join(frame, 'x/go/pr.go'), 'nothing');
     put(join(frame, 'x/go/holds.go'), 'join(home, "holds")');
-    put(join(frame, 'x/go/fleet_flow.go'), 'no longer');
+    put(
+      join(frame, 'x/go/fleet_flow.go'),
+      '// once "shelf/flawlog"\nread("flawlog-old")',
+    );
     git('add', 'x');
     const { code, out } = check('--staged');
     expect(code).toBe(1);
@@ -109,8 +124,10 @@ describe('at the boot, the disk itself', () => {
     expect(out).not.toMatch(/shelf\/threads\.json[^:]*: no row/);
   });
 
-  test('a place over its cap is red', () => {
+  test('a place over its cap is told by the check from the day the clean sized it', () => {
     put(join(shelf, 'band-presses/band.jsonl'), 'x'.repeat(6 << 20));
+    expect(check().out).not.toMatch(/over its/);
+    spawnSync('bun', [ CLEAN, '--daily' ], { env: env(), timeout: 20_000 });
     expect(check().out).toMatch(/band-presses: 6 MB, over its 5 MB/);
   });
 
@@ -131,6 +148,7 @@ test('once the daily clean may act, a failed or missing run is red; while it lis
   };
   const last = join(home, LAST_CLEAN.slice(2));
   const day = 86_400_000;
+  rmSync(last, { force: true });
   job('--daily');
   expect(check().out).not.toMatch(/daily clean/);
   job('--daily --apply');

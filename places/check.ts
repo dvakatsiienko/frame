@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // check.ts [--staged] — a stray on a mapped root, a row whose reader is gone, a place over its cap: one red line each, exit 1.
-// --staged, at a commit: only what this commit adds, renames or edits. bare, at clio's boot: the disk itself
+// --staged, at a commit, run from the index's own copy of this folder: only what this commit adds, renames or edits. bare, at clio's boot: the disk itself,
+// the caps as the last daily clean read them
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -51,7 +52,11 @@ export function strayLine(root: Root, name: string, isAfter: boolean) {
   return `${ root.at }/${ name }: no row for it on this root. it belongs in ${ goes }, or it needs a row in places/table.ts`;
 }
 
-// a reader is gone when its file is, or when it no longer says the place's name
+// code without its comments, where a renamed path often lives on
+const codeOf = (text: string) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)(\/\/|#).*$/gm, '$1');
+
+// a reader is gone when its file is, or when no path or string in its code ends in the place's name
 function readerLines(
   rows: readonly Place[],
   read: (path: string) => string | null,
@@ -63,10 +68,13 @@ function readerLines(
         return [
           `${ row.at }: its reader ${ path } is gone; name the new one, or trash the place with its row`,
         ];
+      // a lock is its file's name and an ending its program adds
+      const name = basename(row.at, '.lock').replace(/[.+]/g, '\\$&');
+      const isNamed = new RegExp(`['"\`/]${ name }(?![\\w.-]*[\\w-])`).test(
+        path.endsWith('.md') ? text : codeOf(text),
+      );
 
-      return text.includes(
-        basename(row.at).replace(/\.(json|jsonl|log|tsv|txt)(\.lock)?$/, ''),
-      )
+      return isNamed
         ? []
         : [ `${ row.at }: ${ path } no longer names it; name what reads it now` ];
     }),
@@ -136,6 +144,13 @@ function whole() {
 
     return existsSync(file) ? readFileSync(file, 'utf8') : null;
   });
+
+  return [ ...strays, ...readers, ...cleanLines() ];
+}
+
+// each place over its cap. sizing the temp folder alone takes 37 s, so the daily clean asks this, and its answer stays for the check
+export function overCap() {
+  const isAfter = hasMoved();
   const there = PLACES.map((row) => ({
     dir: onDisk(homeOf(row, isAfter)),
     row,
@@ -151,7 +166,8 @@ function whole() {
       return [ dir, Number(size) ] as const;
     }),
   );
-  const full = there.flatMap(({ dir, row }) => {
+
+  return there.flatMap(({ dir, row }) => {
     // du leaves out a path it already counted inside another; unread is said, never passed
     const size = kb.get(dir) ?? sizeOf(dir);
     if (size === undefined) return [ `${ row.at }: its size could not be read` ];
@@ -163,28 +179,29 @@ function whole() {
         ]
       : [];
   });
-
-  return [ ...strays, ...readers, ...full, ...cleanLines() ];
 }
 
 // once the daily job may act, a run that failed or stopped coming is red; while it only lists, nobody waits on it
 function cleanLines() {
+  const file = onDisk(LAST_CLEAN);
+  const last = existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')) as LastClean)
+    : undefined;
+  const over = last?.over ?? [];
   const job = join(FRAME, CLEAN_JOB);
   if (!existsSync(job) || !/--daily --apply/.test(readFileSync(job, 'utf8')))
-    return [];
-  const file = onDisk(LAST_CLEAN);
-  if (!existsSync(file)) return [ 'the daily clean has never run' ];
-  const last = JSON.parse(readFileSync(file, 'utf8')) as {
-    at:      number;
-    isGreen: boolean;
-  };
+    return over;
+  if (!last) return [ 'the daily clean has never run' ];
   const days = (Date.now() - last.at) / 86_400_000;
   if (days > 2)
-    return [ `the daily clean last ran ${ Math.floor(days) } days ago` ];
+    return [ ...over, `the daily clean last ran ${ Math.floor(days) } days ago` ];
 
   return last.isGreen
-    ? []
-    : [ 'the last daily clean failed: ~/.local/share/x-clean-places/run.log' ];
+    ? over
+    : [
+        ...over,
+        'the last daily clean failed: ~/.local/state/x/places-clean.log',
+      ];
 }
 
 function sizeOf(dir: string) {
@@ -202,3 +219,8 @@ if (import.meta.main) {
   if (!red.length) console.log('🟢 every place has its row');
   process.exit(red.length ? 1 : 0);
 }
+
+/* Types */
+
+// `over`: the lines of the places past their cap that day
+export type LastClean = { at: number; isGreen: boolean; over: string[] };

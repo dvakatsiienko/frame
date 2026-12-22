@@ -19,8 +19,8 @@ const HERDR = 'home/.config/herdr-app/mods/_shared';
 const keep = (why: string) => ({ how: 'keep', why }) as const;
 // each entry untouched for longer than `days`
 const age = (days: number) => ({ days, how: 'age' }) as const;
-// each folder whose lane is closed: its tickets are, and no thread sits in it
-const lane = { how: 'lane' } as const;
+// each folder whose lane is closed: its tickets are, no thread sits in it, nothing live points at it, two weeks untouched
+const lane = { days: 14, how: 'lane' } as const;
 // another program already cleans it, and stays its one owner
 const owner = (by: string, days: number) =>
   ({ by, days, how: 'owner' }) as const;
@@ -122,7 +122,7 @@ export const SHELF_PLACES: readonly Place[] = [
     reads: [ `${ STASH }/parked-shelf.ts`, 'x/go/hang_heal.go' ],
   }),
   shelf('band-presses', 'board', 'presses on herdr’s bottom band', {
-    reads: [ `${ STASH }/store-keys.ts`, `${ HERDR }/shelf-paths.js` ],
+    reads: [ `${ STASH }/orbit.ts`, `${ HERDR }/shelf-paths.js` ],
   }),
   shelf('delivery-ledger', 'board', 'which message reached whom', {
     reads: [ `${ STASH }/delivery-books.ts`, 'x/go/merge_unread.go' ],
