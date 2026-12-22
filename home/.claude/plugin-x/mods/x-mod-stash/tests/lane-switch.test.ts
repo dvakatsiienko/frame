@@ -416,6 +416,59 @@ for (const [ name, linked, other, madeAt, isReplaced ] of [
     );
   });
 
+// the records a tick read are older than the lock: a codie dispatched into the old lane between the two keeps its card
+test('an old card whose lane another codie enters as the lanes lock is taken stays open', async ($, on) => {
+  const OTHER = 'd0d0d0d0-older';
+  const records = (lane: string, at: number) =>
+    dispatched([
+      { dispatchedAt: 200, lane: 'mods-lane-9', pid: 5001, sessionId: CODIE },
+      { dispatchedAt: at, lane, pid: 5002, sessionId: OTHER },
+    ]);
+  const held: { w?: ReturnType<typeof world> } = {};
+  let locks = 0;
+  on('process.run', (_$, e, next) => {
+    const isLock =
+      e.argv[ 0 ] === 'mkdir' &&
+      String(e.argv.at(-1)).endsWith('lanes.json.lock');
+    if (held.w && isLock) {
+      locks += 1;
+      Object.assign(held.w.files, records('old-lane', 300).files);
+    }
+
+    return next(e);
+  });
+  const d = records('elsewhere', 50);
+  const plan = (lane: string) => `~/.local/state/x/lanes/${ lane }/lane-plan.md`;
+  const w = world(on, {
+    ...d,
+    files: {
+      ...d.files,
+      ...shelf(
+        keptLane({
+          history:   [{ act: 'create', at: 100, current: 0, done: 0 }],
+          linkedIds: { codie: CODIE },
+          plan:      plan('old-lane'),
+        }),
+        keptLane({
+          history:   [{ act: 'create', at: 250, current: 0, done: 0 }],
+          id:        'l2',
+          linkedIds: { codie: CODIE },
+          members:   { codie: CODIE_NAME },
+          plan:      plan('mods-lane-9'),
+        }),
+      ),
+    },
+  });
+  titled(w, marked('x  '));
+  held.w = w;
+  await start($);
+  await poll(w);
+  expect([ locks > 0, kept(w).find((l) => l.id === 'l1')?.endedAt ]).toEqual([
+    true,
+    undefined,
+  ]);
+});
+
 /* o138: the glide card reads as a status — no reorder arrows on any step */
 
 test('no glide row carries ↑ or ↓, queued steps included', async ($, on) => {

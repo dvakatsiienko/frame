@@ -318,9 +318,9 @@ const OLD_CODIE = 'd0d0d0d0-older';
 
 for (const [ name, over, want ] of [
   [
-    'her last move older takes the plan, its title kept',
+    "her last move older takes the plan and the dispatch's title",
     [{ id: 'l1', movedByHand: 100 }],
-    [[ 'l1', 'mods-lane-9', 'speak — by hand' ]],
+    [[ 'l1', 'mods-lane-9', 'mods — lane 9' ]],
   ],
   ...([ 'create', 'edit', 'step' ] as const).map(
     (act) =>
@@ -333,22 +333,22 @@ for (const [ name, over, want ] of [
   [
     'linked to an id its codie cleared from takes the plan',
     [{ codie: 'e0e0e0e0-cleared', id: 'l1', movedByHand: 100 }],
-    [[ 'l1', 'mods-lane-9', 'speak — by hand' ]],
+    [[ 'l1', 'mods-lane-9', 'mods — lane 9' ]],
   ],
   [
     "her codie's followed step newer takes the plan",
     [{ act: 'step', by: CODIE_NAME, id: 'l1', movedByHand: 300 }],
-    [[ 'l1', 'mods-lane-9', 'speak — by hand' ]],
+    [[ 'l1', 'mods-lane-9', 'mods — lane 9' ]],
   ],
   [
     'linked by name alone takes the plan',
     [{ codie: CODIE_NAME, id: 'l1', movedByHand: 100, name: CODIE_NAME }],
-    [[ 'l1', 'mods-lane-9', 'speak — by hand' ]],
+    [[ 'l1', 'mods-lane-9', 'mods — lane 9' ]],
   ],
   [
     "linked to the lane's older codie takes the plan",
     [{ codie: OLD_CODIE, id: 'l1', movedByHand: 100 }],
-    [[ 'l1', 'mods-lane-9', 'speak — by hand' ]],
+    [[ 'l1', 'mods-lane-9', 'mods — lane 9' ]],
   ],
   [
     'linked to another codie is left, and the lane opens its own',
@@ -374,7 +374,7 @@ for (const [ name, over, want ] of [
     ],
     [
       [ 'l1', undefined, 'speak — by hand' ],
-      [ 'l2', 'mods-lane-9', 'starry — by hand' ],
+      [ 'l2', 'mods-lane-9', 'mods — lane 9' ],
     ],
   ],
   [
@@ -395,7 +395,7 @@ for (const [ name, over, want ] of [
   [
     'a wing opened takes the plan',
     [{ id: 'l1', movedByHand: 100, runner: '🦉🪽 clio: wing 1' }],
-    [[ 'l1', 'mods-lane-9', 'speak — by hand' ]],
+    [[ 'l1', 'mods-lane-9', 'mods — lane 9' ]],
   ],
 ] as const)
   test(`a dispatch and a hand card ${ name }`, async ($, on) => {
@@ -575,36 +575,11 @@ test('her move landing as the take waits on the lanes lock keeps her card a hand
   ]);
 });
 
-test('a card that took the plan keeps its title on a fresh read of the record', async ($, on) => {
-  const plan = '~/.local/state/x/lanes/mods-lane-9/lane-plan.md';
-  const d = dispatched([
-    { dispatchedAt: 200, lane: 'mods-lane-9', pid: 5001, sessionId: CODIE },
-  ]);
-  const took = [{ act: 'take', at: 250, current: 0, done: 0 }];
-  const w = world(on, {
-    ...d,
-    files: {
-      ...d.files,
-      ...shelf(keptLane({ history: took, plan, title: 'speak — by hand' })),
-    },
-  });
-  titled(w, marked('x  '));
-  w.shows[ 'mods-lane-9' ] = {
-    lane:    'mods-lane-9',
-    members: { [ CODIE ]: 'codie' },
-    scope:   'mods',
-    what:    'lane 9',
-  };
-  await start($);
-  await poll(w);
-  expect(kept(w).map((l) => l.title)).toEqual([ 'speak — by hand' ]);
-});
-
 for (const [ name, steps ] of [
   [ 'no numbered step', []],
   [ 'a step with no ticket', [[ 'x', undefined, 'step 1' ]]],
 ] as const)
-  test(`a hand card never takes a plan that holds ${ name }`, async ($, on) => {
+  test(`a hand card takes the dispatch's title, never a plan that holds ${ name }`, async ($, on) => {
     const d = dispatched([
       {
         dispatchedAt: 200,
@@ -621,9 +596,17 @@ for (const [ name, steps ] of [
       },
     });
     titled(w, steps as unknown as Step[]);
+    w.shows[ 'mods-lane-9' ] = {
+      lane:    'mods-lane-9',
+      members: { [ CODIE ]: 'codie' },
+      scope:   'mods',
+      what:    'lane 9',
+    };
     await start($);
     await poll(w);
-    expect(kept(w).map((l) => [ l.id, l.plan ])).toEqual([[ 'l1', undefined ]]);
+    expect(kept(w).map((l) => [ l.id, l.plan, l.title ])).toEqual([
+      [ 'l1', undefined, 'mods — lane 9' ],
+    ]);
   });
 
 test("a wing's dispatch takes the wing's own hand card", async ($, on) => {

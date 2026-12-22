@@ -240,6 +240,12 @@ const THREADS_KEPT = 'threads-kept';
 export function threadRecords($: EngineInterface): Promise<ThreadRecord[]> {
   return tickRead(THREADS_KEPT, () => readThreadRecords($));
 }
+// the records as the file holds them now, past the tick's copy: asked under a lock, where a dispatch may have landed since
+export function freshThreadRecords($: EngineInterface) {
+  tickForget(THREADS_KEPT);
+
+  return threadRecords($);
+}
 async function readThreadRecords($: EngineInterface): Promise<ThreadRecord[]> {
   const raw = await $.fs
     .read(`${ await homeDir($) }/.claude/shelf/threads.json`)

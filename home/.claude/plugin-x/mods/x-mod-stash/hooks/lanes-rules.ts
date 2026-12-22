@@ -239,7 +239,8 @@ function laneCreate(
 }
 
 // the ticket a card's title runs, «mods — FRM-555 …», kept beside it so herdr's deck links it with no parse
-const titleTicket = (title: string) => /^.*? — ([A-Z]+-\d+) /.exec(title)?.[ 1 ];
+export const titleTicket = (title: string) =>
+  /^.*? — ([A-Z]+-\d+) /.exec(title)?.[ 1 ];
 // one topic, one open lane: the topic is the title before « — », « | » or «:», case-blind; a finished lane counts until ended
 const laneTopic = (title: string) =>
   (title.split(/ — | \| |:/)[ 0 ] ?? '').trim().toLowerCase();

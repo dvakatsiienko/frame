@@ -19,6 +19,7 @@ import {
   type PlanRead,
   plansFollowed,
   pointed,
+  titleTicket,
 } from './lanes-rules.ts';
 import {
   changeLanes,
@@ -33,6 +34,7 @@ import { currentOrbit } from './orbit-store.ts';
 import { laneMember, type Registered, registry } from './roster.ts';
 import {
   coordinatorOf,
+  freshThreadRecords,
   homeDir,
   successorOf,
   type ThreadRecord,
@@ -149,17 +151,17 @@ async function runnerKept(
   }));
 }
 
-// a coder holds one open card (FRM-783:W3): its lane's card takes the place of each older one its dispatch left, a lane
-// another live codie runs apart
-async function olderCardsReplaced(
+// the open cards a coder's dispatch left, a lane another live codie runs apart
+async function olderCards(
   $: EngineInterface,
+  lanes: StashLane[],
   cardId: string,
   codie: ThreadRecord,
   fleet: { records: ThreadRecord[]; rows: Registered[] },
 ) {
   const older: string[] = [];
 
-  for (const l of await readLanes($)) {
+  for (const l of lanes) {
     const linked = l.linkedIds?.codie;
     const lane = laneOfPlan(l.plan);
     const movedAt = l.plan ? (l.history[ 0 ]?.at ?? 0) : handMovedAt(l);
@@ -173,12 +175,31 @@ async function olderCardsReplaced(
     )
       older.push(l.id);
   }
-  if (!older.length) return;
+
+  return older;
+}
+
+// a coder holds one open card (FRM-783:W3): its lane's card takes the place of each older one its dispatch left. asked
+// again on the records and cards as the lock holds them: a codie dispatched into the old lane meanwhile keeps its card
+async function olderCardsReplaced(
+  $: EngineInterface,
+  cardId: string,
+  codie: ThreadRecord,
+  fleet: { records: ThreadRecord[]; rows: Registered[] },
+) {
+  const { rows } = fleet;
+  if (!(await olderCards($, await readLanes($), cardId, codie, fleet)).length)
+    return;
   const now = await $.clock.now();
   const steers = await laneSteers($);
-  await changeLanes($, (fresh) =>
-    cardsReplaced(fresh, cardId, older, steers, now),
-  );
+  await changeLanes($, async (fresh) => {
+    const records = await freshThreadRecords($);
+    const mine = records.find((t) => t.sessionId === codie.sessionId);
+    if (!mine || mine.lane !== codie.lane) return undefined;
+    const older = await olderCards($, fresh, cardId, mine, { records, rows });
+
+    return cardsReplaced(fresh, cardId, older, steers, now);
+  });
 }
 
 // a card op the follower makes; a refused one is said at the poll's end, never lost
@@ -237,17 +258,7 @@ export async function openDispatchedLanes($: EngineInterface) {
       seat.side,
     );
     const shown = await laneShown($, codie);
-    // a card that took this dispatch's plan keeps the title she gave it, a reload's fresh read included
-    const isTaken = open?.history.some(
-      (h) => h.act === 'take' && h.at >= (codie.dispatchedAt ?? 0),
-    );
-    if (
-      open &&
-      !isTaken &&
-      shown.isFresh &&
-      shown.title &&
-      open.title !== shown.title
-    )
+    if (open && shown.isFresh && shown.title && open.title !== shown.title)
       await followerCall($, refused, {
         act:   'edit',
         id:    open.id,
@@ -307,8 +318,12 @@ export async function openDispatchedLanes($: EngineInterface) {
         'steps' in steps &&
         steps.steps.length > 0 &&
         steps.steps.every((x) => x.ticket);
-      if (isFollowable && (codie.dispatchedAt ?? 0) > handMovedAt(hand))
-        // decided again on the card as the lock holds it: one a peer ended, linked to a plan or moved by hand since
+      const title = shown.title ?? hand.title;
+      if (
+        (isFollowable || title !== hand.title) &&
+        (codie.dispatchedAt ?? 0) > handMovedAt(hand)
+      )
+        // a card she made before the dispatch takes its title and, once it can be followed, its plan (FRM-783). decided again on the card as the lock holds it: one a peer ended, linked to a plan or moved by hand since
         // the read above takes nothing
         await changeLanes($, (now) => {
           const card = now.find((l) => l.id === hand.id);
@@ -320,24 +335,24 @@ export async function openDispatchedLanes($: EngineInterface) {
           )
             return undefined;
 
+          const { ticket: _was, ...rest } = card;
+          const ticket = titleTicket(title);
+          const titled = { ...rest, ...(ticket ? { ticket } : {}), title };
+          const taken = {
+            act:     'take',
+            at,
+            current: card.current,
+            done:    card.items.filter((x) => x.isDone).length,
+          };
+
           return {
-            lanes: now.map((l) =>
-              l === card
-                ? {
-                    ...l,
-                    history: [
-                      ...l.history,
-                      {
-                        act:     'take',
-                        at,
-                        current: l.current,
-                        done:    l.items.filter((x) => x.isDone).length,
-                      },
-                    ],
-                    plan,
-                  }
-                : l,
-            ),
+            lanes: now.map((l) => {
+              if (l !== card) return l;
+
+              return isFollowable
+                ? { ...titled, history: [ ...l.history, taken ], plan }
+                : titled;
+            }),
           };
         });
       continue;
