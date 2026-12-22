@@ -73,6 +73,7 @@ export function world() {
         io: {
             lock: async () => !now.isHeld,
             lockAge: async () => 0,
+            move: async () => false,
             now: () => clock,
             read: async (path) => files.get(path) ?? null,
             sleep: async (ms) => {

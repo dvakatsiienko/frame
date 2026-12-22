@@ -38,6 +38,7 @@ vi.mock('./join-io.js', () => ({
     joinIo: {
         lock: async () => lock.isFree,
         lockAge: async () => null,
+        move: async () => false,
         now: () => lock.now,
         read: async (path: string) => files.get(path) ?? null,
         sleep: async (ms: number) => {

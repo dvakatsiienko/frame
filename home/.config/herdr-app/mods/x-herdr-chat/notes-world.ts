@@ -58,6 +58,7 @@ export function world() {
                     return locks.has(path) ? false : Boolean(locks.add(path));
                 },
                 lockAge: async () => 0,
+                move: async () => false,
                 now: () => now,
                 read: async (path) => files.get(path) ?? null,
                 sleep: async (ms) => {

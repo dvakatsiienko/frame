@@ -13,6 +13,7 @@ import {
     takeBackJoin,
 } from './joins.js';
 
+const LOCK = '/j/s1.jsonl.lock';
 // a join file and its lock dir in memory, on a fake clock
 function fakeIo({
     isLockHeld = false,
@@ -20,7 +21,9 @@ function fakeIo({
     lockAgeMs = 0,
 } = {}) {
     const files = new Map<string, string>();
-    const locks = new Set<string>(isLockHeld ? ['/j/s1.jsonl.lock'] : []);
+    const locks = new Set<string>(isLockHeld ? [LOCK] : []);
+    // a lock standing at the start is as old as the test says, one taken since is fresh
+    const fresh = new Set<string>();
     let clock = 0;
     return {
         files,
@@ -28,10 +31,16 @@ function fakeIo({
             lock: async (path: string) => {
                 if (locks.has(path)) return false;
                 locks.add(path);
+                fresh.add(path);
                 return true;
             },
             lockAge: async (path: string) =>
-                locks.has(path) ? lockAgeMs : null,
+                locks.has(path) ? (fresh.has(path) ? 0 : lockAgeMs) : null,
+            move: async (from: string, to: string) => {
+                if (!locks.delete(from)) return false;
+                locks.add(to);
+                return true;
+            },
             now: () => clock,
             read: async (path: string) => files.get(path) ?? null,
             sleep: async (ms: number) => {
@@ -85,6 +94,38 @@ describe('a click joins: one row in the thread’s join file, under its lock (FR
         });
         expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(true);
         expect(files.get('/j/s1.jsonl')).toBe('{"id":"a1","text":"x"}\n');
+        expect(locks.size).toBe(0);
+    });
+    // x-mod-stash's own row (FRM-555 step 130), on this side of the lock
+    test('a stale lock the stash breaks first is never broken twice: its fresh lock stands', async () => {
+        const { files, io, locks } = fakeIo({
+            isLockHeld: true,
+            lockAgeMs: JOIN_LOCK_STALE_MS,
+        });
+        let reads = 0;
+        const raced = {
+            ...io,
+            // the age is read stale, then the stash breaks the lock and takes it before this side's next step
+            lockAge: async (path: string) => {
+                const age = await io.lockAge(path);
+                if (path === LOCK && ++reads === 1) {
+                    await io.unlock(LOCK);
+                    await io.lock(LOCK);
+                }
+                return age;
+            },
+        };
+        expect(await appendJoin(raced, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
+        expect([...locks]).toEqual([LOCK]);
+        expect(files.size).toBe(0);
+    });
+    test('a breaker a crash left is cleared, then the stale lock is broken', async () => {
+        const { io, locks } = fakeIo({
+            isLockHeld: true,
+            lockAgeMs: JOIN_LOCK_STALE_MS,
+        });
+        locks.add(`${LOCK}.break`);
+        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(true);
         expect(locks.size).toBe(0);
     });
     test('a lock younger than that age is waited on, never broken', async () => {

@@ -15,6 +15,8 @@ export const joinIo = {
         const at = Number(out?.stdout.trim());
         return out?.code === 0 && at ? Date.now() - at * 1000 : null;
     },
+    move: async (from, to) =>
+        (await exec('mv', [from, to]).catch(() => null))?.code === 0,
     now: () => Date.now(),
     read: (path) => readTextFile(path),
     sleep: async (ms) => {

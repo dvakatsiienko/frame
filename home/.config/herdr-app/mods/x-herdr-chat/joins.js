@@ -10,7 +10,7 @@ export const JOINS_DIR = '.claude/shelf/herdr-joins';
 const LOCK_WAIT_MS = 2000;
 const LOCK_RETRY_MS = 100;
 // a lock dir this old was left by a crash, never by a live writer (both hold it for well under a second): broken and
-// taken. x-mod-stash's hand-back reads the same age (`JOIN_LOCK_STALE_MS` in its register.tsx)
+// taken, by the steps x-mod-stash takes too (`takeShelfLock` in its shelf-lock.ts), its age the same
 export const JOIN_LOCK_STALE_MS = 30 * 1000;
 // a row the thread's state lists nowhere this long after the write was never taken: the stash is off or gone
 export const JOIN_TAKE_MS = 60 * 1000;
@@ -20,11 +20,40 @@ export const JOINED_SHOWN_MS = 3000;
 /** @typedef {{ joined?: string[], waiting?: string[], push?: string[] }} Joins */
 /**
  * @typedef {{ lock: (path: string) => Promise<boolean>, unlock: (path: string) => Promise<void>,
- *   lockAge: (path: string) => Promise<number | null>,
+ *   lockAge: (path: string) => Promise<number | null>, move: (from: string, to: string) => Promise<boolean>,
  *   read: (path: string) => Promise<string | null>,
  *   write: (path: string, text: string, expected: string | null) => Promise<unknown>,
  *   sleep: (ms: number) => Promise<void>, now: () => number }} JoinIo
  */
+
+/** @param {JoinIo} io @param {string} lock */
+async function isStale(io, lock) {
+    const age = await io.lockAge(lock);
+    return age !== null && age >= JOIN_LOCK_STALE_MS;
+}
+/**
+ * a stale lock broken and taken, by one breaker at a time, its age read again under the breaker's own lock:
+ * of two that both read it stale, the second would remove the first's fresh one
+ * @param {JoinIo} io @param {string} lock
+ */
+async function takeStaleLock(io, lock) {
+    if (!(await isStale(io, lock))) return false;
+    const breaker = `${lock}.break`;
+    if (!(await io.lock(breaker))) {
+        if (!(await isStale(io, breaker))) return false;
+        // moved aside under a name of its own: a second waiter's move then fails, never removing a fresh breaker
+        const aside = `${breaker}.${io.now()}.${Math.random()}`;
+        if (await io.move(breaker, aside)) await io.unlock(aside);
+        return false;
+    }
+    try {
+        if (!(await isStale(io, lock))) return false;
+        await io.unlock(lock).catch(() => {});
+        return await io.lock(lock);
+    } finally {
+        await io.unlock(breaker).catch(() => {});
+    }
+}
 
 /**
  * a file two chats write, the join file or the grades file, rewritten under its lock dir: «none» when there is nothing
@@ -35,10 +64,7 @@ export const JOINED_SHOWN_MS = 3000;
 export async function editLocked(io, path, edit) {
     const lock = `${path}.lock`;
     const until = io.now() + LOCK_WAIT_MS;
-    while (!(await io.lock(lock))) {
-        const age = await io.lockAge(lock);
-        if (age !== null && age >= JOIN_LOCK_STALE_MS)
-            await io.unlock(lock).catch(() => {});
+    while (!(await io.lock(lock)) && !(await takeStaleLock(io, lock))) {
         if (io.now() >= until) return 'held';
         await io.sleep(LOCK_RETRY_MS);
     }

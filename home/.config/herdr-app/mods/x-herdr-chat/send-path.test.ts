@@ -168,6 +168,7 @@ describe('a note sent now', () => {
             io: {
                 lock: async () => true,
                 lockAge: async () => 0,
+                move: async () => false,
                 now: () => 1_000,
                 read: async (path) => files.get(path) ?? null,
                 sleep: async () => {},
