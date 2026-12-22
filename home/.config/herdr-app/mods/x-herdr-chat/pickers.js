@@ -310,7 +310,8 @@ export function createPickers({
         const chosenEffort =
             EFFORTS[effortPop?.at ?? -1] ?? shownEffort ?? null;
         // each level as wide as its word, the room left shared out, the chosen one raised (shepherdr's segments)
-        // T11's effort switch: an ink 6 % track, 3 px in, 4 px between, radius 9, set 2 4 4 in; each level 28 px at 12 px
+        // T11's effort switch: an ink 6 % track, 3 px in, 4 px between, radius 9, set 2 4 4 in; each level 28 px at 12 px,
+        // 6 in: at 10 the five words overran the track and «max» was cut
         const levels = h_flex()
             .mt(2)
             .mx(4)
@@ -325,7 +326,7 @@ export function createPickers({
                         .id(`chat-pick-level-${level}`)
                         .flex_auto()
                         .h(28)
-                        .px(10)
+                        .px(6)
                         .flex()
                         .items_center()
                         .justify_center()
