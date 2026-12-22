@@ -17,8 +17,13 @@ const START = 'Sun Oct  4 21:00:00 2026';
 
 // one session, pid 100, with a disk the test reads back: `write` lands in two halves, as a big write can, and a reader
 // looks at A's file between them, so it meets half a file unless the writer renames a whole one into place
-export async function session($: Engine, on: On) {
-    const clock = mock.clock(on);
+// `now`: when the test starts, in place of hours of polls; `pollMs`: a slower poll for a row that must cross them
+export async function session(
+    $: Engine,
+    on: On,
+    { now = 0, pollMs }: { now?: number; pollMs?: number } = {},
+) {
+    const clock = mock.clock(on, { now });
     const store = new Map<string, unknown>();
     const files = new Map<string, string>();
     const mtimes = new Map<string, number>();
@@ -107,7 +112,12 @@ export async function session($: Engine, on: On) {
         store.delete(e.key);
         return { value: undefined };
     });
-    on('env.get', () => ({ value: '/home' }));
+    on('env.get', (_$, e) => ({
+        value:
+            pollMs !== undefined && e.name === 'X_STASH_POLL_MS'
+                ? String(pollMs)
+                : '/home',
+    }));
     on('fs.write', async (_$, e) => {
         files.set(e.path, e.text.slice(0, e.text.length >> 1));
         const seen = files.get(`${DIR}/${A}.json`);

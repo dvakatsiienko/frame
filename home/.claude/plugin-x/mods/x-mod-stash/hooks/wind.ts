@@ -64,6 +64,7 @@ export type WindEvent =
     | { type: 'named'; slug: string; by?: 'mod' | 'proposal' | 'self' }
     | { type: 'workStarted'; what: string }
     | { type: 'turnEnded'; blocked?: string }
+    | { type: 'switchedOff' }
     | { type: 'compacted' }
     | { type: 'runStarted' }
     | { type: 'ran' }
@@ -97,20 +98,19 @@ export function windNext(
         case 'turnTook':
             if (phase === 'asked')
                 return { at: now, ...byOf(row), state: 'writing' };
-            if (row && phase === 'cancelled' && event.isMidTurn)
-                return row.isTold ? row : { ...row, isTold: true };
-            if (
-                phase === 'refused' ||
-                phase === 'cancelled' ||
-                (phase === 'stopped' && row?.slug)
-            )
+            // the turn that hears a cancel, at its start or at a step, keeps the row till it ends, so its late call is refused
+            if (row && phase === 'cancelled') {
+                if (!row.isTold) return { ...row, isTold: true };
+                return event.isMidTurn ? row : undefined;
+            }
+            if (phase === 'refused' || (phase === 'stopped' && row?.slug))
                 return undefined;
             return row;
         case 'givenBack': {
             const isUntouched =
                 event.was.state === 'asked'
                     ? phase === 'writing'
-                    : row === undefined;
+                    : row === undefined || row.isTold === true;
             return isUntouched ? event.was : row;
         }
         case 'named':
@@ -138,6 +138,9 @@ export function windNext(
                       state: 'refused',
                   }
                 : row;
+        case 'switchedOff':
+            // a named handoff is never compacted onto later: the thread worked on past it
+            return phase === 'named' ? undefined : row;
         case 'compacted':
             return phase === 'asked' ||
                 phase === 'writing' ||

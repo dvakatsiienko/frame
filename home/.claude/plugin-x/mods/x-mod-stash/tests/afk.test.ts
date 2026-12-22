@@ -829,8 +829,7 @@ for (const by of ['clock', 'hand'] as const)
         ['a line he typed', 'back', 1_000, false],
     ] as const)
         test(`${what} ${isKept ? 'leaves' : 'ends'} an afk his ${by} turned on`, async ($, on) => {
-            const s = await session($, on);
-            await s.clock.advance(60 * 60_000);
+            const s = await session($, on, { now: 60 * 60_000 });
             afkOn(s, by);
             await s.clock.advance(31_000);
             s.mac.touchedAt = s.clock.now() - touchedAgo;
@@ -839,8 +838,7 @@ for (const by of ['clock', 'hand'] as const)
         });
 
 test('a phone line is his with the Mac untouched: it carries his tick', async ($, on) => {
-    const s = await session($, on);
-    await s.clock.advance(60 * 60_000);
+    const s = await session($, on, { now: 60 * 60_000 });
     s.mac.touchedAt = s.clock.now() - 15 * 60_000;
     await $.tool.call({
         asks: [
@@ -867,8 +865,7 @@ test('a phone line is his with the Mac untouched: it carries his tick', async ($
 });
 
 test('his line from herdr’s quill ends afk with no touch read', async ($, on) => {
-    const s = await session($, on);
-    await s.clock.advance(60 * 60_000);
+    const s = await session($, on, { now: 60 * 60_000 });
     afkOn(s);
     await s.clock.advance(31_000);
     s.mac.touchedAt = s.clock.now() - 15 * 60_000;

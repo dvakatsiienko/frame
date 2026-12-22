@@ -734,7 +734,7 @@ test('exit 3: a join into an idle thread reads waiting and starts no turn, then 
 });
 
 test('a keep-hot ping due while a quill message waits carries it in, joined at its end (FRM-729:W10)', async ($, on) => {
-    const s = await session($, on);
+    const s = await session($, on, { pollMs: 60_000 });
     await say($);
     await endTurn($);
     s.files.set(JOINS, row('j1', 'while you idled'));
@@ -748,7 +748,7 @@ test('a keep-hot ping due while a quill message waits carries it in, joined at i
 });
 
 test('a quill message a ping turn carries lands once, though his prompt meets that turn', async ($, on) => {
-    const s = await session($, on);
+    const s = await session($, on, { pollMs: 60_000 });
     await say($);
     await endTurn($);
     s.files.set(JOINS, row('j1', 'while you idled'));

@@ -4,7 +4,7 @@
 
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code';
 
-import { flippedOn, isNewestPress, pressBandSwitch } from './band-presses.ts';
+import { flippedOn, notePress, pressBandSwitch } from './band-presses.ts';
 import { glideCards } from './board-glide.tsx';
 import { LINE_GAP, boardKit } from './board-kit.tsx';
 import { orbitCard } from './board-orbit.tsx';
@@ -369,15 +369,15 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                                             <Button
                                                 key={`hot:${m.sid}`}
                                                 onPress={async () => {
-                                                    await isNewestPress(
-                                                        $,
-                                                        m.sid,
-                                                        'hot',
-                                                    );
                                                     await pressHot(
                                                         $,
                                                         m.sid,
                                                         viewDoors($),
+                                                    );
+                                                    await notePress(
+                                                        $,
+                                                        m.sid,
+                                                        'hot',
                                                     );
                                                 }}
                                                 {...(m.isHot

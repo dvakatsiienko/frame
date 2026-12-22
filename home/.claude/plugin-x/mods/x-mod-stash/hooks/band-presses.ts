@@ -37,24 +37,21 @@ export type SwitchPress = {
     by?: PressedBy;
     hours?: number | null;
 };
-/** false for a press older than the last one on its switch; the newest keeps its time */
-export async function isNewestPress(
+type Pressed = { hot?: number; wind?: number };
+async function pressedAt($: EngineInterface, sid: string) {
+    return ((await $.store.get(BAND_PRESSED + sid)) ?? {}) as Pressed;
+}
+/** keeps when a switch was pressed, once the press is applied: one that failed midway is read again */
+export async function notePress(
     $: EngineInterface,
     sid: string,
-    button: 'hot' | 'wind',
+    button: keyof Pressed,
     at?: number,
 ) {
-    const pressed = ((await $.store.get(BAND_PRESSED + sid)) ?? {}) as {
-        hot?: number;
-        wind?: number;
-    };
-    const last = pressed[button];
-    if (at !== undefined && last !== undefined && last >= at) return false;
     await $.store.set(BAND_PRESSED + sid, {
-        ...pressed,
+        ...(await pressedAt($, sid)),
         [button]: at ?? (await $.clock.now()),
-    });
-    return true;
+    } satisfies Pressed);
 }
 export async function pressBandSwitch(
     $: EngineInterface,
@@ -62,17 +59,16 @@ export async function pressBandSwitch(
     p: SwitchPress,
     view: ViewDoors,
 ) {
-    if (
-        (p.button === 'wind' || p.button === 'hot') &&
-        !(await isNewestPress($, sid, p.button, p.at))
-    )
-        return;
-    if (p.button === 'wind') return void (await setWind($, sid, p.on));
     if (p.button === 'auto') return void (await setAutoWind($, p.on, p.at));
-    if (p.button === 'hot') {
-        await setHot($, p.on, p.hours);
-        await armHot($, view);
-        return;
+    if (p.button !== 'afk') {
+        const last = (await pressedAt($, sid))[p.button];
+        if (p.at !== undefined && last !== undefined && last >= p.at) return;
+        if (p.button === 'wind') await setWind($, sid, p.on);
+        else {
+            await setHot($, p.on, p.hours);
+            await armHot($, view);
+        }
+        return void (await notePress($, sid, p.button, p.at));
     }
     const stored = (await $.store.get(AFK_KEY)) as Afk | undefined;
     if (

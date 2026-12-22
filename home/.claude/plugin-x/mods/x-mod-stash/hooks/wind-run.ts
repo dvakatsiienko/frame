@@ -268,7 +268,9 @@ export async function takeFill($: EngineInterface, fill: number | undefined) {
         fill >= windAt &&
         mark.asked === undefined &&
         mark.noticed !== undefined &&
-        mark.noticed !== turnNo
+        mark.noticed !== turnNo &&
+        // a cancel still standing would swallow the ask: the next turn writes it
+        (await windOf($, sid))?.state !== 'cancelled'
     ) {
         mark.asked = turnNo;
         await noteWindAsk($).catch(() => undefined);
@@ -300,8 +302,8 @@ export async function fillGivenBack($: EngineInterface, was: FillMark) {
 // an ask still standing: dima's take-back deletes the key, a running or stopped wind needs no nudge
 const isWindOpen = (w: StashWind | undefined) =>
     w?.state === 'asked' || w?.state === 'writing';
-// at a turn's start or a tool step inside one: the ask joins once and becomes writing; a cancel joins once and leaves,
-// at that turn's end when a step told it. `was` is what a dropped prompt puts back (`windGivenBack`)
+// at a turn's start or a tool step inside one: the ask joins once and becomes writing; a cancel joins once and leaves
+// at that turn's end. `was` is what a dropped prompt puts back (`windGivenBack`)
 export async function takeWind(
     $: EngineInterface,
     isOwner: boolean,
@@ -445,7 +447,8 @@ export async function windAfterTurn($: EngineInterface, view: ViewDoors) {
             await applyWind($, sid, { type: 'turnEnded' });
         return;
     }
-    if (!(await partsShown($))('stash.second-wind')) return;
+    if (!(await partsShown($))('stash.second-wind'))
+        return void (await applyWind($, sid, { type: 'switchedOff' }));
     // the turn's own Stop lists what still runs: a watch started before the op holds the wind too
     const watch = await liveWatch($, sid, was.at);
     const blocked = was.blocked ?? (watch && `a watch («${watch}»)`);
@@ -475,7 +478,8 @@ function armWind(
         const now = await windOf($, sid);
         if (windPhase(now) !== 'named' || now?.slug !== slug) return;
         // 🐦‍🔥 switched off while the timer waited: no compact
-        if (!(await partsShown($))('stash.second-wind')) return;
+        if (!(await partsShown($))('stash.second-wind'))
+            return void (await applyWind($, sid, { type: 'switchedOff' }));
         if (now.blocked)
             return void (await applyWind($, sid, {
                 blocked: now.blocked,

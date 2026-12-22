@@ -161,7 +161,9 @@ async function takeTick(
     // stands for one ask now is one word of his, spent together
     const used = ticks
         .filter((t) => askOf(t) === askOf(tick) && covers(t))
-        .flatMap(keys);
+        .flatMap(keys)
+        // what an earlier run spent stays spent, whatever this one hands back
+        .filter((k) => !spent.includes(k));
     // a spend lives as long as its tick, never a count: the 51st spend once revived the 1st's word
     await writeSpent($, [
         ...spent.filter((k) => now - spentAt(k) <= TICK_MS),

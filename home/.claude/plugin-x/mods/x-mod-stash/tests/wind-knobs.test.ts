@@ -383,6 +383,7 @@ test('🍃 flipped off takes back the ask the mod wrote, after its note went out
     await endTurn($);
     await w.clock.advance(2_000);
     await say($);
+    await endTurn($);
     expect([
         was,
         calls.map((r) => r.deny?.includes('second wind cancelled')),
@@ -434,6 +435,39 @@ for (const [button, key] of [
         expect(states[0]).not.toEqual(states[1]);
         expect(w.store.get(key)).toEqual(states[1]);
     });
+
+test('a wind he cancels by hand past the notice keeps the mod’s own ask for the next turn', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await turnAt($, w, 56);
+    await endTurn($);
+    await turnAt($, w, 58);
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'cancelled' });
+    const step = () => $.tool.call({ command: 'ls', tool: 'Bash' } as never);
+    await step();
+    fake.fillNow = 70;
+    await step();
+    const during = askedByMod(w);
+    await turnAt($, w, 70);
+    expect([during, askedByMod(w)]).toEqual([false, true]);
+});
+
+test('a press from herdr that failed midway is taken at the next poll', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await w.clock.advance(180_000);
+    w.files['/home/.claude/shelf/band-presses/band.jsonl'] = JSON.stringify({
+        at: w.clock.now(),
+        button: 'wind',
+        on: true,
+        sid: SID,
+    });
+    fake.isWindRefused = true;
+    await w.clock.advance(60_000);
+    fake.isWindRefused = false;
+    await w.clock.advance(60_000);
+    expect(w.store.get(`wind:${SID}`)).toMatchObject({ state: 'asked' });
+});
 
 test('the overrun line follows the wind knob', async ($, on) => {
     const w = world(on);

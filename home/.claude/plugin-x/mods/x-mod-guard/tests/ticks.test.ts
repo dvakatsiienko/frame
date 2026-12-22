@@ -363,3 +363,28 @@ for (const [how, markedAt] of [
         await bash($, DROP);
         expect(w.ran.filter((c) => c.includes(DROP))).toHaveLength(1);
     });
+
+test('a second press whose run fails hands back its own tick, never the one a run already spent', async ($, on) => {
+    const ticks: Tick[] = [{ ...tickOn(DROP), at: NOW - 7 }];
+    const w = world(on, ticks);
+    const { text } = tickOn(DROP);
+    const asks = [{ id: 'o1', mark: 'accepted', pick: 'yes', text }];
+    let file = '';
+    on('state.get', (_$, e, next) =>
+        e.plugin === 'x-mod-stash' && e.key === 'orbit'
+            ? { value: { value: { asks, turns: 1 }, version: 1 } }
+            : next(e as never),
+    );
+    on('fs.read', (_$, e, next) =>
+        e.path === PRESSES ? { value: file } : next(e as never),
+    );
+    await bash($, DROP);
+    file = JSON.stringify({ at: NOW - 3, id: 'o1', text, verdict: 'tick' });
+    w.fail.add(DROP);
+    await bash($, DROP);
+    // the turn ended and its mark with it: only the first record is left, and its run is spent
+    asks.length = 0;
+    w.fail.clear();
+    const late = await bash($, DROP);
+    expect(late.deny).toBeDefined();
+});

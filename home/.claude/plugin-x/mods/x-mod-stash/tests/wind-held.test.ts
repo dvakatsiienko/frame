@@ -601,6 +601,36 @@ test('a wind he cancels mid-turn stays cancelled for that whole turn, and is tol
     ]).toEqual([[true, false], true, [0, false], undefined, 2]);
 });
 
+test('a wind he cancels between turns stays cancelled through the turn that is told', async ($, on) => {
+    const w = world(on);
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'cancelled' });
+    await start($);
+    await say($, 'go on');
+    const late = await ready($, SLUG);
+    await endTurn($);
+    await w.clock.advance(3_000);
+    expect([
+        w.lines.filter((l) => l.includes('second wind cancelled')).length,
+        late.deny?.includes('second wind cancelled'),
+        w.commands,
+        w.store.has(`wind:${SID}`),
+    ]).toEqual([1, true, [], false]);
+});
+
+test('a dropped prompt that told a cancel owes it again', async ($, on) => {
+    const w = world(on);
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'cancelled' });
+    await start($);
+    fake.typedDrop = 'another hook refused it';
+    await say($, 'dropped');
+    fake.typedDrop = undefined;
+    fake.isTurnOpen = false;
+    await say($, 'go on');
+    expect(
+        w.lines.filter((l) => l.includes('second wind cancelled')),
+    ).toHaveLength(1);
+});
+
 test('🐦‍🔥 switched off while a named wind waits out a queued prompt: nothing compacts', async ($, on) => {
     const w = world(on);
     await start($);
@@ -610,6 +640,11 @@ test('🐦‍🔥 switched off while a named wind waits out a queued prompt: not
     await say($, 'one more thing');
     await w.clock.advance(3_000);
     w.store.set('shown', { 'stash.second-wind': false });
+    await endTurn($);
+    await w.clock.advance(5_000);
+    // switched on again later, the old handoff is no wind any more
+    w.store.set('shown', {});
+    await say($, 'much later');
     await endTurn($);
     await w.clock.advance(5_000);
     expect(w.commands).toEqual([]);
