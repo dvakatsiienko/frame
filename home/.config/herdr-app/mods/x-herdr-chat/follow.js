@@ -153,16 +153,3 @@ export function placeOf(text) {
         return null;
     }
 }
-
-/**
- * the rows a dragged selection scrolls the list by: none while the pointer is inside the list, one row up or down
- * once it reaches an edge
- * @param {number} y the pointer, in the list's coordinates
- * @param {{ top: number, bottom: number }} list
- * @returns {-1 | 0 | 1}
- */
-export function edgeScrollStep(y, list) {
-    if (y <= list.top) return -1;
-    if (y >= list.bottom) return 1;
-    return 0;
-}

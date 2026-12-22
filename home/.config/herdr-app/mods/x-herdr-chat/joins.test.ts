@@ -4,7 +4,6 @@ import { joinFiles } from './join-file-world.ts';
 import {
     JOIN_TAKE_MS,
     appendJoin,
-    backTexts,
     joinStatus,
     joinedTexts,
     pushReason,
@@ -100,24 +99,6 @@ describe('a send that cannot join pushes, and the button says why', () => {
     });
     test('plain words with the queue on join, nothing said', () => {
         expect(pushReason(joins)).toBeNull();
-    });
-});
-
-describe('an ended thread hands its unjoined rows back: each comes to the quill once, in send order', () => {
-    const back =
-        '{"id":"b1","text":"first"}\n{"id":"b2","text":"second"}\n{"id":"b1","text":"a copy"}\n{"id":"b3","text":" "}\nnot json\n';
-    test('the rows not yet taken, in the order he sent them', () => {
-        expect(backTexts(back, [])).toEqual({
-            ids: ['b1', 'b2'],
-            texts: ['first', 'second'],
-        });
-    });
-    test('a row already brought back never comes again', () => {
-        expect(backTexts(back, ['b1'])).toEqual({
-            ids: ['b2'],
-            texts: ['second'],
-        });
-        expect(backTexts(back, ['b1', 'b2'])).toEqual({ ids: [], texts: [] });
     });
 });
 

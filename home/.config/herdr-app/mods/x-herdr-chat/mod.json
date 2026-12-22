@@ -12,6 +12,7 @@
         "chat-asks.js",
         "chat-look.js",
         "deck-block.js",
+        "drawn-size.js",
         "emoji-names.js",
         "emoji.js",
         "file-edits.js",

@@ -1,13 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
-import {
-    type PressRecord,
-    canTakeBack,
-    next,
-    pressLabel,
-    pressState,
-} from './press.js';
+import { type PressRecord, next, pressLabel, pressState } from './press.js';
 import './emoji-fixture.ts';
 
 // FRM-648 step 113: an ask's press is one record, moved only by named events; the board draws from it alone
@@ -285,16 +279,6 @@ describe('a replay can be taken back until a turn takes it (PK-386, dima 14:54)'
         verdict: 'tick' | 'replay',
         phase: PressRecord['phase'] = 'read',
     ) => ({ phase, verdict });
-
-    test('a replay, sent or read by the stash, takes the second click', () => {
-        expect(canTakeBack(pressState(on('replay')))).toBe(true);
-    });
-
-    test('a tick still does, an open or a locked ask does not', () => {
-        expect(canTakeBack(pressState(on('tick')))).toBe(true);
-        expect(canTakeBack('ready')).toBe(false);
-        expect(canTakeBack('catch')).toBe(false);
-    });
 
     test('the pressed button reads 🍕, the other keeps its emoji', () => {
         expect(pressLabel(null)).toEqual({ replay: '🔁', tick: '🛎️' });

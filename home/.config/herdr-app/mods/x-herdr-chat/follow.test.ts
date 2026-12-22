@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-    edgeScrollStep,
     needsLift,
     pinToRow,
     placeIndex,
@@ -20,27 +19,6 @@ describe('his reading place is a message, found again after the rows change', ()
     test('a message not loaded, or no place kept, is nowhere', () => {
         expect(placeIndex(rows, 'gone')).toBe(-1);
         expect(placeIndex(rows, null)).toBe(-1);
-    });
-});
-
-describe('a dragged text selection scrolls the list only at its edge', () => {
-    const list = { bottom: 500, top: 100 };
-
-    test.each([101, 140, 300, 460, 499])(
-        'the pointer at %i, inside the list: no scroll',
-        (y) => {
-            expect(edgeScrollStep(y, list)).toBe(0);
-        },
-    );
-
-    test('the pointer at the top edge or above it scrolls up one row', () => {
-        expect(edgeScrollStep(100, list)).toBe(-1);
-        expect(edgeScrollStep(60, list)).toBe(-1);
-    });
-
-    test('the pointer at the bottom edge or below it scrolls down one row', () => {
-        expect(edgeScrollStep(500, list)).toBe(1);
-        expect(edgeScrollStep(540, list)).toBe(1);
     });
 });
 

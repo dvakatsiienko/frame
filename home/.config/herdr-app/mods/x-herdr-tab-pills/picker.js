@@ -12,7 +12,8 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, spaces, terminals, run, hc, theme, settings, props, closeOverlay, shared, setShared } from "herdr";
+import { agents, spaces, terminals, run, hc, theme, props, closeOverlay, shared, setShared } from "herdr";
+import { drawnSize } from "./drawn-size.js";
 
 import { pressClose } from "./close-press.js";
 import { keyCaps, needsYouPill, stateStrip } from "./parts.js";
@@ -275,7 +276,7 @@ export class Picker {
         v_flex()
           .id("pk-list")
           .on_size_change((size, cx) => {
-            this.listHeight = size.height / settings().zoom;
+            this.listHeight = drawnSize(size.height);
             cx.notify();
           })
           .h(Math.min(320, total))

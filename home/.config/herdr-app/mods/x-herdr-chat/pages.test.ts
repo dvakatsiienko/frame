@@ -30,11 +30,9 @@ describe('older history comes a page at a time, from one owner (FRM-638 slice 6b
         const pages = createPages(reader);
         const first = pages.next();
         expect(pages.next()).toBeNull();
-        expect(pages.isReading()).toBe(true);
         reader.land();
         expect(await first).toEqual(['line 2']);
         expect(reader.reads).toBe(1);
-        expect(pages.isReading()).toBe(false);
     });
 
     test('the next page is asked once the one before landed', async () => {
@@ -72,7 +70,7 @@ describe('older history comes a page at a time, from one owner (FRM-638 slice 6b
             readEarlier: () => Promise.reject(new Error('gone')),
         });
         await expect(pages.next()).rejects.toThrow('gone');
-        expect(pages.isReading()).toBe(false);
+        await expect(pages.next()).rejects.toThrow('gone');
     });
 });
 

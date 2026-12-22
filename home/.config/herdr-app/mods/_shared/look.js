@@ -2,7 +2,6 @@
 
 import { TextView } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { settings } from 'herdr';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('./deck-types.js').Theme} Theme */
@@ -56,18 +55,6 @@ export const line = (color, size) =>
         .text_ellipsis()
         .text_size(size)
         .text_color(color);
-
-// blank room at a line's start, `width` px wide at `size` px text: em spaces, then sixth-of-an-em spaces for the rest;
-// both are unicode spaces markdown keeps, where it drops leading ascii ones
-/** @param {number} width @param {number} size */
-export const leadingRoom = (width, size) => {
-    const ems = Math.floor(width / size);
-    const sixths = Math.ceil(((width - ems * size) * 6) / size);
-    return ' '.repeat(ems) + ' '.repeat(sixths);
-};
-
-/** a size herdr reports in window pixels, as the pixels a view draws in @param {number} size */
-export const drawnSize = (size) => size / (Number(settings().zoom) || 1);
 
 // TextView is the one element whose text can be selected, so anything worth reading aloud goes through it. a link in
 // it opens as herdr opens a mod's: http(s) alone, never on a right-click

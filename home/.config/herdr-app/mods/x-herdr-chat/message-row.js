@@ -1024,9 +1024,5 @@ export function createMessageRows(deps) {
         stampOf,
         texts,
         textsCount,
-        /** Enter or Space on a note's head: it folds or opens @param {string} id */
-        toggleSide(id) {
-            if (!openSides.close(id)) openSides.open(id);
-        },
     };
 }

@@ -22,7 +22,7 @@ vi.mock('herdr', () => ({
     panes: () => herdr.panes,
 }));
 
-const { baseName, gitStatus, prsFor } = await import('./git.js');
+const { gitStatus, prsFor } = await import('./git.js');
 
 /** each command that holds a key answers with it, the first match; any other fails */
 const answers = (map: Record<string, Answer>) => {
@@ -36,10 +36,6 @@ const answers = (map: Record<string, Answer>) => {
 beforeEach(() => {
     herdr.ran.length = 0;
     herdr.panes = [];
-});
-
-test('a folder’s name is its last part, dots resolved', () => {
-    expect(baseName('/Users/me/frame/../bytes/./')).toBe('bytes');
 });
 
 describe('a repo’s status', () => {

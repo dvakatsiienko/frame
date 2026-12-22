@@ -33,15 +33,10 @@ export function rowValue(row, value) {
             value <= c.holds.max
             ? value
             : row.default;
-    if (c.kind === 'stepper')
-        return typeof value === 'number' &&
-            value >= c.min &&
-            value <= c.max &&
-            (value - c.min) % c.step === 0
-            ? value
-            : row.default;
-    const open = c.options.filter((o) => !o.isLocked).map((o) => o.value);
-    return Array.isArray(value) && value.every((v) => open.includes(v))
+    return typeof value === 'number' &&
+        value >= c.min &&
+        value <= c.max &&
+        (value - c.min) % c.step === 0
         ? value
         : row.default;
 }

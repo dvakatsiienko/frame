@@ -236,17 +236,6 @@ const WIND_SAY = {
     writing: 'writing its handoff',
 };
 
-/**
- * the band's states once the shown thread is another one: the fleet's facts stay, the old thread's go, so no button
- * shows or presses a thread that is no longer on screen
- * @template {{ thread: unknown, presses: unknown }} S
- * @param {S} states
- * @param {boolean} isShown the states were read for the thread shown now
- * @returns {S}
- */
-export const statesShown = (states, isShown) =>
-    isShown ? states : { ...states, presses: {}, thread: null };
-
 // a wind on its way: its own emoji shows it, so no glow
 const WIND_RUNNING = new Set(['asked', 'writing', 'refreshing']);
 

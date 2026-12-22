@@ -1,7 +1,8 @@
 // the list's measurer: rows drawn out of sight at the list's width, so each one's real height reaches the height book
 import { v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { settings } from 'herdr';
+
+import { drawnSize } from './drawn-size.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -44,12 +45,11 @@ export function createMessageListMeasurer(deps) {
                                 .flex_none()
                                 .w_full()
                                 .on_size_change((size, cx) => {
-                                    const zoom = Number(settings().zoom) || 1;
                                     deps.readPlace();
                                     if (
                                         !deps.heights.record(
                                             row,
-                                            size.height / zoom,
+                                            drawnSize(size.height),
                                         )
                                     )
                                         return;

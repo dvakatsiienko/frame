@@ -2,8 +2,6 @@
 // keys, 🔥 and the rounds kept; what a state file holds and the ticks file's lines are `_shared`'s (session-state.js,
 // ticks-file.js)
 
-import { PENDING_MS } from './band-press.js';
-import { rowsIn } from './jsonl.js';
 import { keep, kept } from './kept-store.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { isPinnedCard, wordsOf } from './orbit-order.js';
@@ -238,55 +236,6 @@ export function steerKeyAct(rows, key, chord, pressOf) {
             return { act: pressAct(pressOf(s, ask.id), chord), ask, s };
         }
     return null;
-}
-
-/** @param {number} ms */
-const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
-
-/**
- * a row's 🔥: on from its state file; a press the stash has not answered yet shows the state it asked for, for at most
- * PENDING_MS; the tooltip is its name, with the time it went on (dima, 23:08)
- * @param {{ since: number } | null | undefined} hot
- * @param {{ at: number, on: boolean } | null | undefined} pressed
- * @param {number} now
- */
-export function hotOf(hot, pressed, now) {
-    const isRead = Boolean(hot);
-    const isPending =
-        pressed != null &&
-        pressed.on !== isRead &&
-        now - pressed.at < PENDING_MS;
-    return {
-        isOn: isPending && pressed ? pressed.on : isRead,
-        isPending,
-        tip:
-            hot && typeof hot.since === 'number'
-                ? `keep hot: on since ${clock(hot.since)}`
-                : 'keep hot',
-    };
-}
-
-/**
- * each thread's newest hot press in the band file, from whichever band or row wrote it, so the row draws a press made
- * on the band above the chat too
- * @param {string | null} text
- * @returns {Map<string, { at: number, on: boolean }>}
- */
-export function hotPresses(text) {
-    /** @type {Map<string, { at: number, on: boolean }>} */
-    const presses = new Map();
-    for (const p of rowsIn(text)) {
-        if (
-            p.button !== 'hot' ||
-            typeof p.sid !== 'string' ||
-            typeof p.at !== 'number'
-        )
-            continue;
-        const was = presses.get(p.sid);
-        if (!was || p.at > was.at)
-            presses.set(p.sid, { at: p.at, on: p.on === true });
-    }
-    return presses;
 }
 
 /**

@@ -14,7 +14,6 @@ import {
     readTextFile,
     run as runCommand,
     setShared,
-    settings,
     shared,
     terminals,
 } from 'herdr';
@@ -42,6 +41,7 @@ import {
 import { isThreadPress, pressLine } from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
+import { drawnSize } from './drawn-size.js';
 import { fiveHourOf } from './five-hour.js';
 import { onFolderChange } from './folder-change.js';
 import { ICONS } from './icons.js';
@@ -104,7 +104,7 @@ export function createBand({
             .truncate()
             .on_size_change((size, cx) => {
                 // herdr's sizes are window px, the line's own are not
-                const drawn = size.width / (Number(settings().zoom) || 1);
+                const drawn = drawnSize(size.width);
                 if (shimmer && Math.abs(drawn - words.width) < 1) return;
                 words.width = drawn;
                 shimmer ??= /** @type {import('./message-body.js').Maker} */ (

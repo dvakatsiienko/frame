@@ -72,22 +72,6 @@ export const takeOutJoin = (io, path, id) =>
     });
 
 /**
- * the rows an ended thread handed back that the quill has not taken yet, in send order; an id's first row wins
- * @param {string} file the `back/<sid>.jsonl` file @param {string[]} taken ids already brought back
- * @returns {{ ids: string[], texts: string[] }}
- */
-export function backTexts(file, taken) {
-    /** @type {Map<string, string>} */
-    const rows = new Map();
-    for (const { id, text } of rowsIn(file)) {
-        if (typeof id !== 'string' || !id || rows.has(id)) continue;
-        if (typeof text === 'string' && text.trim()) rows.set(id, text);
-    }
-    const kept = [...rows].filter(([id]) => !taken.includes(id));
-    return { ids: kept.map(([id]) => id), texts: kept.map(([, t]) => t) };
-}
-
-/**
  * where a join stands: «joined», «taken» by a turn that still runs, still «waiting» on the thread, «pending» until its state lists it, or «not taken» once
  * it is listed nowhere a minute after the write
  * @param {Joins | null | undefined} joins @param {string} id @param {number} writtenAt @param {number} now

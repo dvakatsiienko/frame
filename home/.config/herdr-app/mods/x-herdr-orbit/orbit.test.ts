@@ -6,14 +6,12 @@ import {
     askRounds,
     cardPaint,
     createSerial,
-    hotOf,
-    hotPresses,
     steerKeyAct,
     tickAll,
     tickAllTakes,
 } from './orbit.js';
 import { phasesOf } from './phase-rules.js';
-import { isPitched, next, pressState } from './press.js';
+import { next, pressState } from './press.js';
 import { type Ask, asksOf } from './session-state.js';
 import { withPending } from './ticks-file.js';
 
@@ -106,64 +104,6 @@ describe('the panel reads the state file the stash writes', () => {
             'next: b',
         ]);
         expect(phasesOf({ plan: null })).toEqual([]);
-    });
-});
-
-describe('a keep-hot button on each deck row (dima, 23:16)', () => {
-    const now = new Date(2026, 10, 10, 23, 0).getTime();
-    const since = new Date(2026, 10, 10, 22, 20).getTime();
-
-    test('a row reads hot from its state file, its tooltip the time it went on', () => {
-        expect(hotOf({ since }, undefined, now)).toEqual({
-            isOn: true,
-            isPending: false,
-            tip: 'keep hot: on since 22:20',
-        });
-        expect(hotOf(null, undefined, now)).toEqual({
-            isOn: false,
-            isPending: false,
-            tip: 'keep hot',
-        });
-    });
-
-    test('a press not answered yet draws the state it asked for, until a minute passes', () => {
-        expect(hotOf(null, { at: now - 1000, on: true }, now)).toMatchObject({
-            isOn: true,
-            isPending: true,
-        });
-        expect(hotOf(null, { at: now - 61_000, on: true }, now).isOn).toBe(
-            false,
-        );
-        expect(
-            hotOf({ since }, { at: now - 1000, on: true }, now).isPending,
-        ).toBe(false);
-    });
-});
-
-describe('the deck follows a press made on the band (dima, 23:42)', () => {
-    const now = 1_000_000;
-    const file = [
-        { at: now - 5000, button: 'hot', on: true, sid: 'a' },
-        { at: now - 3000, button: 'hot', on: false, sid: 'a' },
-        { at: now - 2000, button: 'wind', on: true, sid: 'a' },
-        { at: now - 1000, button: 'hot', on: true, sid: 'b' },
-    ]
-        .map((l) => `${JSON.stringify(l)}\n`)
-        .join('');
-
-    test("each thread's newest hot press, from whichever band wrote it", () => {
-        expect(hotPresses(file)).toEqual(
-            new Map([
-                ['a', { at: now - 3000, on: false }],
-                ['b', { at: now - 1000, on: true }],
-            ]),
-        );
-    });
-
-    test('a press waits for the stash past its slow shelf write (about 16 s)', () => {
-        expect(
-            hotOf({ since: 1 }, { at: now - 17_000, on: false }, now).isOn,
-        ).toBe(false);
     });
 });
 
@@ -577,13 +517,8 @@ describe('Enter then ⌥Enter in a steer box: the replay takes over from the tic
                     type: 'pressed',
                     verdict: step.act.verdict,
                 });
-            states.push(
-                isPitched(record, 'tick')
-                    ? 'tick'
-                    : isPitched(record, 'replay')
-                      ? 'replay'
-                      : pressState(record),
-            );
+            const state = pressState(record);
+            states.push(state === 'pitch' ? record?.verdict : state);
         }
         // the third: ⌥Enter again takes the replay back
         expect(states).toEqual(['tick', 'replay', 'ready']);

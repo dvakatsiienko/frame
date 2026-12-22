@@ -12,20 +12,6 @@ import { appHome, exec } from 'herdr';
 
 export const WIN = /^win/.test(os.platform()); // "windows" here, not node's "win32"
 
-// A path with "." and ".." resolved, its slashes as the bar shows them.
-/** @param {string} p */
-function resolvePath(p) {
-    const parts = [];
-    for (const s of String(p).split(/[\\/]+/)) {
-        if (s === '..') parts.pop();
-        else if (s && s !== '.') parts.push(s);
-    }
-    return WIN ? parts.join('\\') : '/' + parts.join('/');
-}
-/** @param {string} p */
-export const baseName = (p) =>
-    /** @type {string} */ (resolvePath(p).split(/[\\/]/).pop());
-
 // One repo's branch, upstream, ahead/behind and changed files, from one `git status` (the call
 // Herdr's `spaces` list makes). core.filemode off: a repo cloned in a Linux container has it on,
 // and from Windows every file then looks changed (684 files in one repo, 2026-11-03).

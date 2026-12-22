@@ -349,7 +349,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given his words marked to join a thread's turn
   - when the thread ends before any turn took them
   - then they are back in the quill, in the order he sent them
-  - missing in the new chat: `joins.js` `backTexts` has no caller, so the hand-back is not wired (FRM-638 slice 12c round 1)
+  - missing in the new chat: the stash writes them to `herdr-joins/back/<sid>.jsonl` and nothing in herdr reads it, so the hand-back is not wired (FRM-638 slice 12c round 1)
 - ⬜ a queued message comes back to the quill with its ↩️ (FRM-563)
   - given a thread mid-turn holds his queued messages
   - when dima clicks ↩️, beside its time, on one before it joins

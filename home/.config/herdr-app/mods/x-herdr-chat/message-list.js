@@ -2,9 +2,10 @@
 // right-click menu over a message
 import { Scrollbar, VirtualListScrollHandle, v_virtual_list } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { exec, home, settings } from 'herdr';
+import { exec, home } from 'herdr';
 
 import { drawnBlocks } from './drawn.js';
+import { drawnSize } from './drawn-size.js';
 import { isPicture } from './file-links.js';
 import { guessHeight } from './heights.js';
 import { REACT_PRESS } from './his-reactions.js';
@@ -178,7 +179,6 @@ export function createMessageList(deps) {
      * @param {Context} cx
      */
     function view(rows, t, cx) {
-        const zoom = Number(settings().zoom) || 1;
         deps.rows.markTurn(rows);
         const booked = deps.rows.booked(rows);
         sizes = deps.heights.sizes(booked, (row) => guessHeight(row, room()));
@@ -365,7 +365,7 @@ export function createMessageList(deps) {
                     readOrigin(event);
                     const local = event.local_position;
                     pressedAt = local
-                        ? { x: local.x / zoom, y: local.y / zoom }
+                        ? { x: drawnSize(local.x), y: drawnSize(local.y) }
                         : null;
                     pressedWin = event.position ?? null;
                     shutNote = pressedWin ? deps.noteShutBy(pressedWin) : null;
@@ -377,8 +377,8 @@ export function createMessageList(deps) {
                     readOrigin(event);
                     const local = event.local_position ?? { x: 0, y: 0 };
                     messageMenu.open(event.position, {
-                        x: local.x / zoom,
-                        y: local.y / zoom,
+                        x: drawnSize(local.x),
+                        y: drawnSize(local.y),
                     });
                     cx.notify();
                 })
@@ -388,8 +388,8 @@ export function createMessageList(deps) {
                 .overflow_hidden()
                 .opacity(isSettling ? 0 : 1)
                 .on_size_change((size, cx) => {
-                    const drawnWidth = size.width / zoom;
-                    const height = size.height / zoom;
+                    const drawnWidth = drawnSize(size.width);
+                    const height = drawnSize(size.height);
                     // told again with nothing changed: the chat was off the screen, where herdr drops every selection unsaid
                     if (Math.abs(drawnWidth - width) <= 1 && height === viewH) {
                         drawnKeys = [];
@@ -417,7 +417,7 @@ export function createMessageList(deps) {
                     at.scrolled(scrolled());
                     // the hold's look stays: a sideways swipe or a step during a landing leaves the hold on
                     const step = at.wheel(
-                        (event.delta?.y ?? 0) / zoom,
+                        drawnSize(event.delta?.y ?? 0),
                         shownRows,
                         sizes,
                         viewH,
@@ -429,7 +429,7 @@ export function createMessageList(deps) {
                     // within a screen of the first row: the next older page, one at a time
                     // a step up in a thread that fits the view too, which follows the newest all the while
                     // the handle was read before this step: where it lands is the reading less the step
-                    const dy = (event.delta?.y ?? 0) / zoom;
+                    const dy = drawnSize(event.delta?.y ?? 0);
                     if ((dy > 0 || !at.follow) && at.top - dy < viewH)
                         deps.loadEarlier(cx);
                     if (step.hadCut || step.isFollowChanged) cx.notify();
@@ -575,13 +575,12 @@ export function createMessageList(deps) {
     function noteOn(row, parts, end) {
         const passage = passageOf(row, parts);
         if (!passage) return null;
-        const zoom = Number(settings().zoom) || 1;
         return {
             at:
                 end && origin
                     ? {
-                          x: (end.x - origin.x) / zoom,
-                          y: (end.y - origin.y) / zoom,
+                          x: drawnSize(end.x - origin.x),
+                          y: drawnSize(end.y - origin.y),
                       }
                     : null,
             passage,

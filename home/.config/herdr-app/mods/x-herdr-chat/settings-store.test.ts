@@ -37,32 +37,16 @@ const stepper: Row = {
     title: '',
     why: '',
 };
-const checks: Row = {
-    control: {
-        kind: 'checks',
-        options: [
-            { label: 'all', value: 'all' },
-            { isLocked: true, label: 'floor', value: 'floor' },
-        ],
-    },
-    default: ['all'],
-    key: 'a.checks',
-    title: '',
-    why: '',
-};
-
 describe('rowValue', () => {
     test('a value of the row’s shape is kept', () => {
         expect(rowValue(toggle, false)).toBe(false);
         expect(rowValue(stepper, 75)).toBe(75);
-        expect(rowValue(checks, [])).toEqual([]);
     });
 
     test('a missing value or one of another type reads as the default', () => {
         expect(rowValue(toggle, undefined)).toBe(true);
         expect(rowValue(toggle, 'yes')).toBe(true);
         expect(rowValue(stepper, '75')).toBe(60);
-        expect(rowValue(checks, 'all')).toEqual(['all']);
     });
 
     test('a number off the stepper’s range or step reads as the default', () => {
@@ -71,22 +55,16 @@ describe('rowValue', () => {
         expect(rowValue(stepper, 62)).toBe(60);
         expect(rowValue(stepper, Number.NaN)).toBe(60);
     });
-
-    test('checks naming an unknown or a locked option read as the default', () => {
-        expect(rowValue(checks, ['all', 'nope'])).toEqual(['all']);
-        expect(rowValue(checks, ['floor'])).toEqual(['all']);
-        expect(rowValue(checks, [1])).toEqual(['all']);
-    });
 });
 
 describe('resolvedRows', () => {
     test('every row gets a value, a stored one when it fits, and a key no row names is dropped', () => {
         expect(
-            resolvedRows([toggle, stepper, checks], {
+            resolvedRows([toggle, stepper], {
                 'a.step': 90,
                 'gone.row': 1,
             }),
-        ).toEqual({ 'a.checks': ['all'], 'a.step': 90, 'a.toggle': true });
+        ).toEqual({ 'a.step': 90, 'a.toggle': true });
     });
 });
 

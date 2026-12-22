@@ -4,8 +4,8 @@
 
 import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { settings } from 'herdr';
 
+import { drawnSize } from './drawn-size.js';
 import { focusBorder } from './focus-ring.js';
 import { JOIN_TAKE_MS } from './joins.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
@@ -579,8 +579,7 @@ export function createQuillMini(deps) {
                         .key_context('XChatQuillMini')
                         .on_size_change((size, cx) => {
                             // herdr's sizes are window px, the box's place is not
-                            const drawn =
-                                size.height / (Number(settings().zoom) || 1);
+                            const drawn = drawnSize(size.height);
                             if (Math.abs(drawn - height) < 1) return;
                             height = drawn;
                             cx.notify();

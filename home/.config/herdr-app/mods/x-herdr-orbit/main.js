@@ -356,11 +356,9 @@ export default class Deck extends View {
                 this.reload(cx);
             });
             onShelfWrite(cx, USAGE, (cx) => this.reload(cx));
-            // the press folder too: a 🔥 pressed on the band above a chat draws on its row at once
             for (const folder of [
                 SESSIONS,
                 STATES,
-                `${home()}/${PRESS_DIR}`,
                 `${home()}/${SETTINGS_DIR}`,
             ]) {
                 onFolderChange(cx, folder, (cx) => this.reload(cx));

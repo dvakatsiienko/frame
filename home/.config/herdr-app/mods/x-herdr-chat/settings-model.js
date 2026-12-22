@@ -12,7 +12,7 @@ import {
     cardEmojiRow,
 } from './orbit-cards.js';
 
-/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'checks', options: { value: string, label: string, isLocked?: boolean }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string, holds?: { min: number, max: number } } | { kind: 'number', min: number, max: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
+/** @typedef {{ kind: 'toggle' } | { kind: 'emoji' } | { kind: 'choice', options: { value: unknown, label: string, swatch?: string }[] } | { kind: 'stepper', min: number, max: number, step: number, unit: string, holds?: { min: number, max: number } } | { kind: 'number', min: number, max: number, unit: string } | { kind: 'text', needs: string[] } | { kind: 'word' }} Control */
 /** @typedef {{ key: string, title: string, why?: string, control: Control, default: unknown }} Row */
 /** @typedef {{ heading: string, rows: Row[] }} Group */
 /** @typedef {{ id: string, icon: string, title: string, groups: Group[] }} Page */

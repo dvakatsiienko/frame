@@ -114,17 +114,6 @@ export function firstWords(text) {
 }
 
 /**
- * the folded line: who to whom, the first words of its first line, the time
- * @param {{ from: string, to: string, text: string, at: string | null }} relay
- * @returns {string}
- */
-export function relayLine({ at, from, text, to }) {
-    return [`${from} → ${to}`, firstWords(text), clockOf(at)]
-        .filter(Boolean)
-        .join(' · ');
-}
-
-/**
  * an iso timestamp as the local HH:MM, or '' when there is none
  * @param {string | null} at
  */

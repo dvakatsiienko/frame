@@ -17,7 +17,6 @@ import {
     pressesWaiting,
     stateLine,
     stateParts,
-    statesShown,
     turnClock,
     weekOf,
 } from './band.js';
@@ -443,23 +442,6 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
         expect(leaf({ ...base, autoWind: true, thread: null })?.isLive).toBe(
             false,
         );
-    });
-
-    test("another thread's state never stays on the band once the shown thread changed", () => {
-        const fleet = {
-            afk: { at: 1, on: false },
-        };
-        const states = {
-            fleet,
-            presses: { wind: { at: 1, on: true } },
-            thread: { hot: { since: 5 }, sid: 'thread-a', wind: 'asked' },
-        };
-        expect(statesShown(states, false)).toEqual({
-            fleet,
-            presses: {},
-            thread: null,
-        });
-        expect(statesShown(states, true)).toBe(states);
     });
 
     // his AFK turns clio's 🍃 on though she pressed it off, and only the store says so

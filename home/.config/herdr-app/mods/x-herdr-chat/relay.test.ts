@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { clockOf, relayIn, relayLine } from './relay.js';
+import { clockOf, firstWords, relayIn } from './relay.js';
 
 const origin = {
     body: '  [ask] land now?\nsecond line  ',
@@ -65,36 +65,20 @@ describe('a message from another thread is read from its transcript entry', () =
     });
 });
 
-describe('the folded line reads sender → receiver · first words · time', () => {
-    const at = new Date(2026, 10, 11, 21, 7).toISOString();
-
-    test('the first non-empty line, and the local time', () => {
-        expect(
-            relayLine({
-                at,
-                from: '🦉 clio',
-                text: '\n[done] landed\nmore',
-                to: 'herdr codie',
-            }),
-        ).toBe('🦉 clio → herdr codie · [done] landed · 21:07');
+describe('a folded message', () => {
+    test('says its first non-empty line, a long one cut at a word', () => {
+        expect(firstWords('\n[done] landed\nmore')).toBe('[done] landed');
+        const cut = firstWords('word '.repeat(30));
+        expect(cut.endsWith('word…')).toBe(true);
+        expect(cut.length).toBeLessThan(80);
     });
 
-    test('a long first line is cut at a word with an ellipsis', () => {
-        const line = relayLine({
-            at: null,
-            from: 'a',
-            text: 'word '.repeat(30),
-            to: 'b',
-        });
-        expect(line.startsWith('a → b · word word')).toBe(true);
-        expect(line.endsWith('word…')).toBe(true);
-        expect(line.length).toBeLessThan(90);
-    });
-
-    test('no time and no words leave no empty parts', () => {
-        expect(relayLine({ at: null, from: 'a', text: '', to: 'b' })).toBe(
-            'a → b',
-        );
-        expect(clockOf('not a date')).toBe('');
+    test('and the local time, none for no date', () => {
+        const at = new Date(2026, 10, 11, 21, 7).toISOString();
+        expect([at, null, 'not a date'].map(clockOf)).toEqual([
+            '21:07',
+            '',
+            '',
+        ]);
     });
 });

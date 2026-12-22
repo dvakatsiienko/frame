@@ -14,7 +14,6 @@ export function createPages(reader) {
         close() {
             isClosed = true;
         },
-        isReading: () => reading !== null,
         /** whether the thread's first line is read: no page lies above */
         isStart: () => !reader.hasEarlier(),
         /** the next older page, or null while one is read or at the start @returns {Promise<string[]> | null} */

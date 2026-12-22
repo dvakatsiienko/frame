@@ -4,14 +4,6 @@
 
 /** @typedef {{ at: number, text: string, said?: string }} Queued */
 
-// past this, a thread idle with the message never in its transcript has dropped it: the chip goes, the turn's own rows stand
-export const QUEUED_IDLE_MS = 5000;
-// cc stamps a queued row with its enqueue time, which can sit a moment before the send was timed here
-const STAMP_SLACK_MS = 5000;
-
-/** @param {string} text */
-const words = (text) => text.replace(/\s+/g, ' ').trim();
-
 // a slash command reaches the transcript as tags, `<command-name>/x</command-name>` and `<command-args>…`: read back
 // as he typed it, `/x …`, or its queued card never clears (his 18:37 wisp)
 /** @param {string} text */
@@ -24,35 +16,6 @@ export const asTyped = (text) => {
         /<command-args>([\s\S]*?)<\/command-args>/.exec(text)?.[1] ?? '';
     return `${name} ${args}`.trim();
 };
-
-/**
- * the queue after a user row reaches the transcript: the first message it carries leaves
- * @param {Queued[]} queued
- * @param {string} text the row's text as cc wrote it
- * @param {number} at the row's stamp
- * @returns {Queued[]}
- */
-export function queuedAfterRow(queued, text, at) {
-    const row = words(asTyped(text));
-    const i = queued.findIndex(
-        (q) =>
-            at >= q.at - STAMP_SLACK_MS &&
-            row.includes(words(q.said ?? q.text)),
-    );
-    return i < 0 ? queued : queued.filter((_, n) => n !== i);
-}
-
-/**
- * the queue once the thread has sat idle: a message never taken is dropped after the grace
- * @param {Queued[]} queued
- * @param {number | null} idleSince when the thread last went idle, null while it works
- * @param {number} now
- * @returns {Queued[]}
- */
-export function queuedAfterIdle(queued, idleSince, now) {
-    if (idleSince === null || now - idleSince < QUEUED_IDLE_MS) return queued;
-    return queued.filter((q) => q.at > idleSince);
-}
 
 // Claude Code writes its queue into the transcript as `queue-operation` records: `enqueue` at a send, `remove` when a
 // tool round takes one by its text, `dequeue` when a turn's end takes the next (his messages go before task notices:
@@ -209,31 +172,3 @@ export const poppedIn = (lines) =>
             return [];
         }
     });
-
-// his sends waiting for the turn, drawn at the log's end as his own rows in their «sent» state; the transcript's row
-// takes over once Claude Code reads one
-// keyed by its words and how many waiting before it share them: its stamp moves when Claude Code records it, its place
-// when an earlier one is taken, and a new key remeasures the row
-/** @param {{ at: number, text: string, said?: string, isRecorded: boolean }[]} waiting */
-export function waitingRows(waiting) {
-    /** @type {Map<string, number>} */
-    const seen = new Map();
-    return waiting.map((q, n) => {
-        // his words: a picture's path or a quote rides the message, never the row
-        const text = unwrapPastes(q.said ?? q.text);
-        const twin = seen.get(text) ?? 0;
-        seen.set(text, twin + 1);
-        return {
-            id: `waiting-${n}`,
-            item: {
-                at: q.at,
-                isWaiting: true,
-                kind: /** @type {'user'} */ ('user'),
-                text,
-            },
-            key: `waiting:${twin}:${text}`,
-            kind: /** @type {'item'} */ ('item'),
-            mine: true,
-        };
-    });
-}

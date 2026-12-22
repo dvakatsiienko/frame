@@ -49,10 +49,6 @@ export function pushedWords(record) {
         : `pushed: its turn starts with your ${said}`;
 }
 
-/** that button's press waits for a turn @param {Pressed} press @param {'tick' | 'replay'} verdict */
-export const isPitched = (press, verdict) =>
-    pressState(press) === 'pitch' && press?.verdict === verdict;
-
 /**
  * what a key or a button does to its ask: a pitch on its own pitch takes it back, a push on it pushes it, a push is
  * not taken back, the other verdict replaces either, and a caught ask takes nothing (FRM-757:W5, W6, W9)
@@ -162,12 +158,6 @@ export function next(record, event) {
 }
 
 /** @typedef {ReturnType<typeof pressState>} PressState */
-
-/**
- * his second click takes a tick or a replay back until a turn takes it (PK-386: a replay locked at once)
- * @param {PressState} state
- */
-export const canTakeBack = (state) => state === 'pitch';
 
 /**
  * the two buttons' emojis (dima's W63–W67, 21:03): both stay, the pressed one reading 🍕 while it waits or 💥 while it wakes its
