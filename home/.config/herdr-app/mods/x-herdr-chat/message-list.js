@@ -64,7 +64,7 @@ export const placeKey = (file) => `place:${ file }`;
  *   its own next draw, under the press
  * @property {(cx: Context) => void} loadEarlier the next older page, asked near the first row
  * @property {ReturnType<typeof import('./picture-viewer.js').createPictureViewer>} pictures
- * @property {() => unknown} reader the shown thread's reader: a save for an earlier opening is dropped
+ * @property {() => unknown} opening another value at each thread opened: a save for an earlier opening is dropped
  * @property {(row: Row, press: { x: number, y: number } | null, cx: Context) => void} react the reaction picker on a bubble, at his press in window px
  * @property {ReturnType<typeof import('./message-row.js').createMessageRows>} rows
  * @property {(note: string, cx: Context) => void} say a note under the quill
@@ -773,7 +773,7 @@ export function createMessageList(deps) {
   function savePlaceSoon(cx) {
     const stepAt = Date.now();
     const file = deps.file();
-    const reader = deps.reader();
+    const opening = deps.opening();
     lastWheelAt = stepAt;
     let seen = '';
     /** @param {Context} later */
@@ -781,7 +781,7 @@ export function createMessageList(deps) {
       // only his last step counts, and only for the thread it was made in
       // nor for an earlier opening of the same thread: its place may not be restored yet
       if (lastWheelAt !== stepAt || !file || deps.file() !== file) return;
-      if (deps.reader() !== reader) return;
+      if (deps.opening() !== opening) return;
       readPlace();
       // a glide moves the list on with no wheel step: the place is saved once two reads in a row agree
       const { place } = at;

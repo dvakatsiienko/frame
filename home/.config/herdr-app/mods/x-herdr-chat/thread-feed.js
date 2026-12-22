@@ -10,6 +10,12 @@ import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
 import { keep, kept } from './kept-store.js';
+import {
+  askTwice,
+  changeOrLook,
+  isAnswered,
+  logLostRead,
+} from './lost-reads.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { reactionsOf } from './reactions.js';
@@ -95,20 +101,6 @@ function watchMade(dir) {
 /** @param {unknown} error */
 const readError = (error) =>
   `this thread's transcript could not be read: ${ error instanceof Error ? error.message : String(error) }`;
-
-const READ_WAIT_MS = 10_000;
-
-/**
- * whether a read finished within its wait; a failed read still throws
- * @param {AsyncContext} cx @param {Promise<unknown>} read
- */
-const isAnswered = (cx, read) => {
-  const done = read.then(() => true);
-  // a read that fails after its wait ran out has no one left to tell
-  done.catch(() => {});
-
-  return Promise.race([ done, cx.sleep(READ_WAIT_MS).then(() => false) ]);
-};
 
 /** @param {string} program @param {string[]} args */
 async function run(program, args) {
@@ -411,7 +403,7 @@ export function createThreadFeed(deps) {
           if (text !== undefined) feed.hisReactions = reactionRowsOf(text);
         }),
       );
-      let reader = createReader(doorTo(file));
+      const reader = createReader(doorTo(file));
       feed.reader = reader;
       feed.pages = createPages(reader);
       const dir = file.slice(0, file.lastIndexOf('/'));
@@ -419,45 +411,35 @@ export function createThreadFeed(deps) {
       // the wait is armed before each read, so a line written while one runs is never missed
       let watch = watchMade(dir);
       feed.watch = watch;
-      // after a burst of mod reloads herdr may never answer a read (FRM-717): a fresh reader tries once more,
-      // since the lost read holds the old one's turn for good, then the chat says so
-      if (!(await isAnswered(cx, pull(reader, cx)))) {
-        if (feed.reader !== reader) return;
-        feed.pages?.close();
-        reader = createReader(doorTo(file));
-        feed.reader = reader;
-        feed.pages = createPages(reader);
-        if (!(await isAnswered(cx, pull(reader, cx)))) {
-          if (feed.reader !== reader) return;
-          // a late answer to a dropped reader draws nothing: pull keeps only the shown reader's lines
-          feed.pages?.close();
-          feed.reader = null;
-          feed.pages = null;
-          throw new Error('herdr gave no answer to the read, twice');
-        }
-      }
-      // a switch during the first read: the thread now shown is another opening's, never marked read from here
-      if (feed.reader !== reader) return;
-      feed.isRead = true;
-      cx.notify();
-      await restorePlace(reader, cx);
-      if (feed.reader !== reader) return;
-      readUp(0, cx);
 
-      while (feed.reader === reader) {
-        const changed = await watch;
-        if (feed.reader !== reader) return;
-        watch = watchMade(dir);
-        feed.watch = watch;
-        if (!changed.some((path) => path === dir || path.endsWith(name)))
-          continue;
-        // one failed read says so and keeps watching: the next change reads again
+      for (;;) {
+        // a read that failed or was lost says so and keeps watching: the next change reads again
         try {
-          await pull(reader, cx);
+          await pullAnswered(file, turn, cx);
         } catch (error) {
-          if (feed.reader !== reader) return;
+          if (feed.stateTurn !== turn) return;
           feed.error = readError(error);
           cx.notify();
+        }
+        // a switch during a read: the thread now shown is another opening's, never marked read from here
+        if (feed.stateTurn !== turn) return;
+        if (!feed.isRead && !feed.error) {
+          feed.isRead = true;
+          cx.notify();
+          // apart from this loop: a page that never comes holds no new line
+          cx.spawn(async (cx) => {
+            await restorePlace(cx);
+            if (feed.stateTurn === turn) readUp(0, cx);
+          });
+        }
+
+        for (let isNamed = false; !isNamed;) {
+          const changed = await changeOrLook(cx, watch);
+          if (feed.stateTurn !== turn) return;
+          if (!changed) break;
+          watch = watchMade(dir);
+          feed.watch = watch;
+          isNamed = changed.some((path) => path === dir || path.endsWith(name));
         }
       }
     } catch (error) {
@@ -469,12 +451,70 @@ export function createThreadFeed(deps) {
   }
 
   /**
+   * a lost read holds its reader's turn for good: a fresh one goes on from the same line, so nothing is read twice or missed
+   * @param {ReturnType<typeof createReader>} reader the one that lost it
+   * @param {'an older page' | 'new lines'} what @param {string} file
+   */
+  function replaceReader(reader, what, file) {
+    logLostRead(what, file);
+    feed.pages?.close();
+    feed.reader = reader.fresh();
+    feed.pages = createPages(feed.reader);
+  }
+
+  /**
+   * the new lines, through a fresh reader when herdr never answers one; lost twice, it throws in his words
+   * @param {string} file @param {number} turn the opening it reads for @param {Context} cx
+   */
+  async function pullAnswered(file, turn, cx) {
+    for (let lost = 0; lost < 2;) {
+      const { reader } = feed;
+      if (!reader) return;
+      const isIn = await isAnswered(cx, pull(reader, cx));
+      if (feed.stateTurn !== turn) return;
+      // a page lost meanwhile brought a fresh reader: this read was dropped or stuck behind it, so it is asked again
+      if (feed.reader !== reader) continue;
+      if (isIn) return;
+      lost += 1;
+      replaceReader(reader, 'new lines', file);
+    }
+    throw new Error('herdr gave no answer to the read, twice');
+  }
+
+  /**
+   * the next older page, null when there is none, one is read already, or it can't be read
+   * @param {Context} cx @returns {Promise<string[] | null>}
+   */
+  async function pageAnswered(cx) {
+    const { file, stateTurn: turn } = feed;
+
+    for (let lost = 0; lost < 2;) {
+      const { pages, reader } = feed;
+      const read = pages?.next()?.catch(() => null);
+      if (!file || !reader || !read) return null;
+      const isIn = await isAnswered(cx, read);
+      if (feed.stateTurn !== turn) return null;
+      if (feed.pages !== pages) continue;
+      if (isIn) {
+        reader.take();
+
+        return read;
+      }
+      lost += 1;
+      replaceReader(reader, 'an older page', file);
+    }
+
+    return null;
+  }
+
+  /**
    * @param {ReturnType<typeof createReader>} reader
    * @param {Context} cx
    */
   async function pull(reader, cx) {
     const { lines, isRestart } = await reader.readNew();
     if (feed.reader !== reader) return;
+    reader.take();
     if (isRestart) {
       // a replaced transcript names its own model and effort, or none yet: never the removed one's
       deps.pickers.restart();
@@ -555,7 +595,7 @@ export function createThreadFeed(deps) {
     const read = ++stateReads;
     /** undefined when it could not be read @param {string} path */
     const readJson = (path) =>
-      readTextFile(path)
+      askTwice(cx, path, () => readTextFile(path))
         .then((text) => JSON.parse(text ?? 'null'))
         .catch(() => undefined);
     const [ state, fleet ] = await Promise.all([
@@ -606,18 +646,25 @@ export function createThreadFeed(deps) {
     const path = `${ dir }/${ sidOf(file) }.jsonl`;
     let seen = '';
 
+    // armed before each read, so a change during it is never missed
+    let watch = watchMade(dir);
+    take(undefined, watch);
+
     while (feed.stateTurn === turn) {
-      // armed before the read, so a change during it is never missed
-      const watch = watchMade(dir);
-      take(undefined, watch);
-      const text = await readTextFile(path).catch(() => null);
+      const text = await askTwice(cx, path, () =>
+        readTextFile(path).catch(() => null),
+      );
       if (feed.stateTurn !== turn) return;
-      if ((text ?? '') !== seen) {
+      // lost twice, it says nothing: what it said before stands until the next change
+      if (text !== undefined && (text ?? '') !== seen) {
         seen = text ?? '';
         take(text, watch);
         cx.notify();
       }
-      await watch;
+      if (!(await changeOrLook(cx, watch))) continue;
+      if (feed.stateTurn !== turn) return;
+      watch = watchMade(dir);
+      take(undefined, watch);
     }
   }
 
@@ -641,10 +688,9 @@ export function createThreadFeed(deps) {
 
   /**
    * after a reload of the mod: the message he was reading comes back to the top, read in from above if it must be
-   * @param {ReturnType<typeof createReader>} reader
    * @param {Context} cx
    */
-  async function restorePlace(reader, cx) {
+  async function restorePlace(cx) {
     const place = placeOf(
       feed.file && localStorage.getItem(placeKey(feed.file)),
     );
@@ -654,17 +700,16 @@ export function createThreadFeed(deps) {
     if (isWaitingId(place.id)) return;
     // a place on a row under a message is found through the message, the row the transcript holds
     const lineId = ownerOf(place.id);
-    const pages = feed.pages;
+    const turn = feed.stateTurn;
 
     for (
       let page = 0;
       deps.model.indexOf(lineId) < 0 && page < PLACE_PAGES;
       page++
     ) {
-      const read = pages?.next();
-      if (!read) break;
-      const lines = await read;
-      if (feed.reader !== reader) return;
+      const lines = await pageAnswered(cx);
+      if (feed.stateTurn !== turn) return;
+      if (!lines) break;
       const { added } = deps.model.addEarlier(lines);
       tellNotes(hisOf(deps.model.rows.slice(0, added)), cx);
       deps.quill.learnSkills(lines);
@@ -713,15 +758,13 @@ export function createThreadFeed(deps) {
    * @param {Context} cx
    */
   function readUp(from, cx) {
-    const { pages } = feed;
+    const { stateTurn: turn } = feed;
     const isEnough = () =>
       shownHeight() - from >= SCREENS_READ * deps.list.size().height;
     cx.spawn(async (cx) => {
-      while (feed.pages === pages && !isEnough()) {
-        const read = pages?.next();
-        if (!read) return;
-        const lines = await read.catch(() => null);
-        if (feed.pages !== pages || !lines) return;
+      while (feed.stateTurn === turn && !isEnough()) {
+        const lines = await pageAnswered(cx);
+        if (feed.stateTurn !== turn || !lines) return;
         landPage(lines, cx);
       }
     });
@@ -798,10 +841,11 @@ export function createThreadFeed(deps) {
         : undefined,
     /** older history above what he sees, asked as he nears its top @param {Context} cx */
     loadEarlier:  (cx) => readUp(shownHeight(), cx),
+    /** another number at each thread opened, the same one again too */
+    opening:      () => feed.stateTurn,
     pid:          () => feed.thread?.pid ?? null,
     /** the agent's reactions on the open thread's messages */
     reactions:    () => feed.reactions,
-    reader:       () => feed.reader,
     settleNotes,
     shownAddress: () => feed.shownAddress,
     /** cc's «You should know» notes in the open thread */

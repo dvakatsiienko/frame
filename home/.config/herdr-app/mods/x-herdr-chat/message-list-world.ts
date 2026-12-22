@@ -94,7 +94,7 @@ export function createWindow(
       show:   (files: string[]) => bodies.opened.push(files.join()),
     },
     quillMini: () => null,
-    reader:    () => null,
+    opening:   () => 1,
     rows:      {
       bodyLook: (_row: unknown, _t: unknown, pre: string) =>
         `${ pre }${ bodies.look }`,

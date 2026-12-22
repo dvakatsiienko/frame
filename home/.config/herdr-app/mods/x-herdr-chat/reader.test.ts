@@ -181,6 +181,41 @@ describe('the transcript reader hands on only complete new lines', () => {
     expect((await reader.readNew()).lines).toEqual([ line(1) ]);
   });
 
+  // herdr dropped one answer and the chat stood still for an hour (FRM-768:W12)
+  test('a fresh reader goes on past a read that never ends: no line missed, none twice', async () => {
+    const file = fakeFile(`${ line(1) }\n${ line(2) }\n`.repeat(8));
+    const lost = { isOn: false };
+    const reader = createReader(
+      {
+        ...file.door,
+        sizeOf: () => (lost.isOn ? new Promise(() => {}) : file.door.sizeOf()),
+      },
+      { slice: SLICE },
+    );
+    await reader.readNew();
+    reader.take();
+    lost.isOn = true;
+    file.append(`${ line(3) }\n`);
+    reader.readNew();
+    reader.readNew();
+    lost.isOn = false;
+    const fresh = reader.fresh();
+    file.append(`${ line(4) }\n`);
+    expect(await fresh.readNew()).toEqual({
+      isRestart: false,
+      lines:     [ line(3), line(4) ],
+    });
+    // what lies above is still an earlier page, on ask
+    expect(fresh.hasEarlier()).toBe(true);
+  });
+
+  test('a read that ended with nobody to take it is read again by the fresh reader', async () => {
+    const file = fakeFile(`${ line(1) }\n`);
+    const reader = createReader(file.door);
+    await reader.readNew();
+    expect((await reader.fresh().readNew()).lines).toEqual([ line(1) ]);
+  });
+
   test('two reads asked at once hand each line on once', async () => {
     const file = fakeFile(`${ line(1) }\n${ line(2) }\n`);
     const reader = createReader(file.door, { slice: SLICE });
