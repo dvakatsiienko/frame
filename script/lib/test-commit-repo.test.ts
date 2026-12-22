@@ -8,10 +8,10 @@ import { expect, test } from 'vitest';
 // scripts alone (FRM-740): a red elsewhere in the tree must reach it
 test('a changed file no test imports picks no test in this repo', () => {
   const bin = mkdtempSync(join(tmpdir(), 'test-commit-repo-'));
-  // bun asks git what changed: one script here, whatever this tree holds
+  // the runner asks git what changed: one script here, whatever this tree holds
   writeFileSync(
     join(bin, 'git'),
-    `#!/bin/sh\ncase "$*" in\n*'diff --name-only'*) echo script/turbo-proof.ts ;;\n*'ls-files --others'*) ;;\n*) exec ${ Bun.which('git') } "$@" ;;\nesac\n`,
+    `#!/bin/sh\ncase "$*" in\n*'diff --name-only'*) printf 'script/turbo-proof.ts\\0' ;;\n*'ls-files --others'*) ;;\n*) exec ${ Bun.which('git') } "$@" ;;\nesac\n`,
     { mode: 0o755 },
   );
   const got = spawnSync('bun', [ 'run', 'test', '--changed' ], {
@@ -21,7 +21,8 @@ test('a changed file no test imports picks no test in this repo', () => {
     timeout:  25_000,
   });
 
-  expect(got.stdout + got.stderr).toContain(
-    '1 changed file, but no test files are affected',
-  );
+  expect([ got.status, got.stderr ]).toEqual([
+    4,
+    'test-bun: 1 changed file, no test imports it\n',
+  ]);
 });

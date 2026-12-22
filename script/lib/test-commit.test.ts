@@ -148,9 +148,8 @@ describe('test-commit', () => {
   });
 
   test('staged code no test imports runs none, never the whole suite', () => {
-    const got = runGate(staged({ 'script/a.ts': 'a\n' }), 'main', '0', {
-      STUB_OUT: '--changed: 1 changed file, but no test files are affected',
-    });
+    const got = runGate(staged({ 'script/a.ts': 'a\n' }), 'main', '4');
+    expect(got.status).toBe(0);
     expect(got.calls).toBe(related);
     expect(got.stdout.split(noneLine)).toHaveLength(2);
     expect(got.fields[ 1 ]).toBe('none');
@@ -457,6 +456,18 @@ describe('test-commit', () => {
     expect(got.status).not.toBe(0);
     expect(got.stdout).toMatch(/test-commit: red: .*broken\.test\.ts/);
     expect(got.stdout).toMatch(/test-commit: red: .*hook\.test\.ts/);
+  }, 30_000);
+
+  // bun ends at 0 with no count when the one file it runs calls exit, so its later tests would pass unread
+  test('a lone test file that ends the process reds the commit by its name', () => {
+    const { got } = realGate({
+      'ends.test.ts':
+        "import { expect, test } from 'vitest';\ntest('ends', () => { process.exit(0); });\ntest('is red', () => { expect(1).toBe(2); });\n",
+    });
+    expect(got.status).not.toBe(0);
+    expect(got.stdout).toContain(
+      'a test called process.exit(0) in ends.test.ts',
+    );
   }, 30_000);
 
   test('a slow file is left out unread: the commit is owed, never passed, and a whole run still reds it', () => {

@@ -1,8 +1,10 @@
 // bun runs this in each test file's own world before the file (bunfig.toml `[test]`): herdr's modules, and what the commit's cap reads
 import { afterAll } from 'bun:test';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { plugin } from 'bun';
+
+import { herdrShared } from './test-files.ts';
 
 if (!process.env.X_TEST) {
   // without the runner a test writes its rows into the live logs, and leaves its fixtures behind
@@ -13,7 +15,6 @@ if (!process.env.X_TEST) {
 }
 
 const root = join(import.meta.dirname, '../..');
-const herdrMods = join(root, 'home/.config/herdr-app/mods');
 // the commit step's running log (script/test-commit.sh): a file that started and never ended is what the cap cut
 const { TEST_COMMIT_RUNNING: running, TEST_COMMIT_SLOW: slowList } =
   process.env;
@@ -31,20 +32,21 @@ else {
   afterAll(() => log('end', own));
 }
 
+// a run of one file has no worker to miss: a test that ends the process at 0 would read as a pass, its later tests never run
+const { exit } = process;
+process.exit = (code) => {
+  console.error(`a test called process.exit(${ code ?? '' }) in ${ own }`);
+
+  return exit.call(process, 1);
+};
+
 plugin({
   name: 'herdr',
   setup(build) {
-    // herdr-mods:land copies a mod's `shared` files beside it, so its `./tab-loop.js` resolves there; a test reads the
-    // tree before land, where the file sits only in `_shared` (herdr/docs/adr/0002)
     build.onResolve({ filter: /^\.\// }, ({ importer, path }) => {
-      if (
-        !importer.startsWith(herdrMods) ||
-        existsSync(join(dirname(importer), path))
-      )
-        return undefined;
-      const shared = join(herdrMods, '_shared', path.slice(2));
+      const shared = herdrShared(root, importer, path);
 
-      return existsSync(shared) ? { path: shared } : undefined;
+      return shared ? { path: shared } : undefined;
     });
 
     if (slow.has(own))

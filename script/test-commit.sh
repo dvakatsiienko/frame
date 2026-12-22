@@ -189,8 +189,8 @@ code=0
 if [ "$mode" = related ]; then
     # the import graph of what this copy changes: the staged paths
     capped "$@" --changed || code=$?
-    # code no test imports may still be one a test spawns by path: the piece's end and ci read it
-    if grep -q 'but no test files are affected' "$printed"; then
+    # 4: no test imports the code (script/test-bun.ts). one may still spawn it by path: the piece's end and ci read it
+    if [ "$code" -eq 4 ]; then
         mode=none was=whole
         code=0
     fi
