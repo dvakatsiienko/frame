@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:33:45Z'
+updated_date: '2026-12-22T05:56:29Z'
 field_updated_at:
-  content: '2026-12-22T05:33:45.351Z'
+  content: '2026-12-22T05:56:29.123Z'
 labels:
   - s
   - clio-main
@@ -57,3 +57,13 @@ PK-349:W3202 (2026-12-22 07:31, dima): Do all of your own chores yourself. Read 
 PK-349:W3203 (2026-12-22 07:31, dima): What is Shepherdr, a herdr layout I installed and don't use; how did you measure it, and why tell me about it at all? ❓
 PK-349:W3204 (2026-12-22 07:31, dima): Look into the herdr codie's context: it is at 56 % quite fast. Why did it fill so quickly, and why doesn't it use the auto second wind? ❓
 <!-- SECTION:NOTES:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-22T05:56:29Z
+
+> do you really need all the implementation notes? quite a lot of them. If no, how to refresh your habits so you would clean it out? Or implementation notes are relevant, and there is no wisp to fix here?
+<!-- SECTION:QUESTIONS:END -->
