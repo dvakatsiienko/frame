@@ -364,7 +364,7 @@ describe('the script in a scratch repo', () => {
         put(
             'recipes/nurture-memory/scripts/memory-lint.ts',
             `for (const path of process.argv.slice(2)) {
-    const { stdout } = Bun.spawnSync(['git', 'show', ':' + path]);
+    const { stdout } = Bun.spawnSync(['git', 'show', ':' + path], { timeout: 10_000 });
     if (!path.endsWith('AGENTS.md') || stdout.length <= 40) continue;
     console.error(path + ' is past its budget');
     process.exit(1);
