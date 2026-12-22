@@ -195,6 +195,7 @@ func exitLines() [][2]string {
 		{ui.bold.Render("0"), ui.fg.Render("done")},
 		{ui.bold.Render("1"), ui.fg.Render("a step failed")},
 		{ui.bold.Render("2"), ui.fg.Render("bad usage")},
+		{ui.bold.Render("3"), ui.fg.Render("a wait ran out")},
 		{ui.bold.Render("4"), ui.fg.Render("stopped, needs --apply")},
 	}
 }

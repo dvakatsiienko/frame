@@ -178,11 +178,17 @@
       ]
     },
     {
+      "flags": {
+        "wait-ci": {
+          "description": "then wait for github: the first finished ci run that holds the sha, up to 15 min; exit 0 green, 1 red with its failed jobs named, 3 no answer; with nothing left to push it still waits",
+          "type": "boolean"
+        }
+      },
       "name": "lane push",
       "needsApply": true,
       "purpose": "push HEAD's sha to its branch and read the remote back; a frame worktree pushes from the main checkout",
       "replaces": ["home/.claude/plugin-x/bin/lane"],
-      "steps": ["tree", "plan", "push", "verify"]
+      "steps": ["tree", "plan", "push", "verify", "ci"]
     },
     {
       "args": [

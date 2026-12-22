@@ -131,7 +131,7 @@ func (arg ArgSpec) Usage() string {
 
 // the whole schema of a verb, the shape `x schema` prints
 func (v Verb) Schema() ordered {
-	schema := ordered{{"args", v.Args}, {"exits", ordered{{"confirm", 4}, {"failed", 1}, {"ok", 0}, {"usage", 2}}},
+	schema := ordered{{"args", v.Args}, {"exits", ordered{{"confirm", 4}, {"failed", 1}, {"late", 3}, {"ok", 0}, {"usage", 2}}},
 		{"flags", v.Flags}, {"name", v.Name}, {"needsApply", v.NeedsApply}, {"purpose", v.Purpose}}
 	if v.Replaces != nil {
 		schema = append(schema, kv{"replaces", v.Replaces})

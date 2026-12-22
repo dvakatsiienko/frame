@@ -24,7 +24,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-var exits = map[string]int{"ok": 0, "failed": 1, "usage": 2, "confirm": 4}
+var exits = map[string]int{"ok": 0, "failed": 1, "usage": 2, "late": 3, "confirm": 4}
 
 type Flags map[string]any
 
@@ -418,6 +418,9 @@ func finishFail(m mode, name string, r *Run, err error) int {
 	status := "failed"
 	if fail.IsUsage {
 		status = "usage"
+	}
+	if fail.IsLate {
+		status = "late"
 	}
 	if m.json {
 		// "the hook output is above" must be true for an agent too: the tool's own words go to stderr

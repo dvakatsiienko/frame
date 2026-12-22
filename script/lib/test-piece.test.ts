@@ -47,10 +47,11 @@ function fixture() {
     JSON.stringify({
       globalDependencies: [ 'bun.lock' ],
       tasks:              {
-        '//#gate:test-a':    { inputs: [ 'a/**', '!a/out/**' ] },
-        '//#gate:test-b':    { inputs: [ 'b/**', 'b/read-by-b.md' ] },
-        '//#gate:test-rest': {},
-        '//#typecheck':      { inputs: [ '**' ] },
+        '//#gate:test-a':            { inputs: [ 'a/**', '!a/out/**' ] },
+        '//#gate:test-b':            { inputs: [ 'b/**', 'b/read-by-b.md' ] },
+        '//#gate:test-hotkey-chord': { inputs: [ 'swift/**' ] },
+        '//#gate:test-rest':         {},
+        '//#typecheck':              { inputs: [ '**' ] },
       },
     }),
   );
@@ -96,16 +97,20 @@ function fixture() {
       ? readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n')
       : [];
 
-  const record = (event: string, session: string) =>
-    spawnSync('bun', [ join(repo, 'script/commit-ledger-record.ts'), event ], {
-      cwd:     repo,
-      env:     { ...env, CLAUDE_CODE_SESSION_ID: session },
-      timeout: 10_000,
-    });
+  const record = (event: string, session: string, ...rest: string[]) =>
+    spawnSync(
+      'bun',
+      [ join(repo, 'script/commit-ledger-record.ts'), event, ...rest ],
+      {
+        cwd:     repo,
+        env:     { ...env, CLAUDE_CODE_SESSION_ID: session },
+        timeout: 10_000,
+      },
+    );
   const ledger = () =>
     commitsOf(readFileSync(join(env.X_STATE, 'commit-ledger.tsv'), 'utf8'));
 
-  return { commit, dir, env, git, ledger, piece, ran, record, write };
+  return { commit, dir, env, git, ledger, piece, ran, record, repo, write };
 }
 
 test("a piece runs only the suites its own commits reach, once, on its newest commit, a peer's left out", () => {
@@ -134,6 +139,9 @@ test('prose a suite reads as data runs that suite, any other prose none', () => 
   const named = commit('b/read-by-b.md', 'A');
   piece('A');
   expect(ran()).toEqual([ `${ named } gate:test-a gate:test-b gate:test-rest` ]);
+  const rules = commit('b/AGENTS.md', 'A');
+  piece('A');
+  expect(ran().at(-1)).toBe(`${ rules } gate:test-b gate:test-rest`);
 });
 
 test('a red piece proves nothing, so the next run takes the same commits', () => {
@@ -189,6 +197,65 @@ test("a commit keeps its own session and its owed mark when a peer's lands befor
   record('made', '');
   record('made', 'A');
   expect(ledger().get(dimas.sha)?.owners).toEqual(new Set());
+  // a commit that undoes the last one holds an older commit's tree
+  git('rm', '-q', 'c/one.ts');
+  record('making', 'A');
+  git('commit', '-q', '-m', 'undone');
+  expect(record('made', 'A').status).toBe(0);
+  expect(ledger().get(git('rev-parse', 'HEAD'))?.owners).toEqual(
+    new Set([ 'A' ]),
+  );
+  // GitHub's green on a head clears what it holds and owes, whoever owns it; a commit that owed nothing stays its session's to prove
+  record('green', 'B', peer.sha);
+  expect([ mine, peer ].map(({ sha }) => ledger().get(sha)?.isProven)).toEqual([
+    true,
+    false,
+  ]);
+});
+
+test.each([ 'swift/a.swift', 'home/.claude/plugin-x/mods/x-mod-a/hooks/a.ts' ])(
+  "GitHub's green leaves a commit of %s owed: only this mac tests it",
+  (path) => {
+    const { commit, env, ledger, record } = fixture();
+    const sha = commit(path, 'A');
+    writeFileSync(
+      join(env.X_STATE, 'commit-ledger.tsv'),
+      `t\t${ sha }\towed\tA\n`,
+      { flag: 'a' },
+    );
+    record('green', 'B', sha);
+    expect(ledger().get(sha)?.isProven).toBe(false);
+  },
+);
+
+test("a real rebase keeps each commit's session, through the repo's own hook lines", () => {
+  const { commit, env, git, ledger, repo, write } = fixture();
+  copyFileSync(join(root, 'lefthook.yaml'), join(repo, 'lefthook.yaml'));
+  copyFileSync(
+    join(root, 'script/lib/lefthook-rc.sh'),
+    join(repo, 'script/lib/lefthook-rc.sh'),
+  );
+  const base = git('rev-parse', 'HEAD');
+  commit('a/one.ts', 'A');
+  git('switch', '-q', '-c', 'peer', base);
+  commit('b/one.ts', 'B');
+  git('switch', '-q', '-');
+
+  for (const hook of [ 'post-commit', 'post-rewrite' ])
+    write(
+      `.git/hooks/${ hook }`,
+      `#!/bin/sh\nexec "${ join(root, 'node_modules/.bin/lefthook') }" run ${ hook } --no-auto-install "$@"\n`,
+    );
+  const rebased = spawnSync('git', [ 'rebase', '-q', 'peer' ], {
+    cwd:      repo,
+    encoding: 'utf8',
+    env:      { ...gitEnv(), CLAUDE_CODE_SESSION_ID: 'C', X_STATE: env.X_STATE },
+    timeout:  20_000,
+  });
+  expect(rebased.status, rebased.stderr).toBe(0);
+  expect(ledger().get(git('rev-parse', 'HEAD'))?.owners).toEqual(
+    new Set([ 'A' ]),
+  );
 });
 
 test('a commit with no session on record is named by the piece it sits in', () => {
@@ -196,7 +263,10 @@ test('a commit with no session on record is named by the piece it sits in', () =
   commit('a/one.ts', 'A');
   const nobody = commit('b/one.ts');
   commit('a/two.ts', 'A');
-  expect(piece('A').stdout).toContain(`${ nobody.slice(0, 8) } b/one.ts`);
+  const later = commit('b/two.ts');
+  const { stdout } = piece('A');
+  expect(stdout).toContain(`${ nobody.slice(0, 8) } b/one.ts`);
+  expect(stdout).toContain(`${ later.slice(0, 8) } b/two.ts`);
 });
 
 test.each([

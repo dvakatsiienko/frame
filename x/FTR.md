@@ -177,6 +177,10 @@
 - ✅ `x lane push` pushes HEAD's sha and reads the remote back
   - given a remote that answers a 5xx, then the push tries again, up to 3 tries 2 s and 4 s apart, and lands once the remote recovers
   - given a 4xx or a hook refusal, then it fails on the first try
+- ⬜ `x lane push --wait-ci` waits for github's first answer on a run that holds the sha (FRM-780)
+  - given a later head's run finished green and holds the sha, its own run cancelled, then it exits 0; an older head's green says nothing
+  - given that run is red, then it exits 1 naming the failed jobs; given none finished in 15 min, then it exits 3
+  - given nothing left to push, then it still waits; given a green, then every owed commit the head holds is cleared
 - ⬜ `x lane push` runs with no `--apply` from a `codie/*` branch's own tree
   - given a cwd in a linked worktree whose checked-out branch is `codie/*`
   - when `x lane push` runs with no `--apply`

@@ -54,7 +54,7 @@ test('every binary a test execs is installed by the ci job that runs it', () => 
     '*-world.ts',
     '*_test.go',
   ).flatMap((file) => {
-    const job = file.startsWith('x/go/') ? 'x' : 'check';
+    const job = file.startsWith('x/go/') ? 'x' : 'test';
     const kind = file.endsWith('.go') ? 'go' : 'ts';
     const text = readFileSync(path.join(root, file), 'utf8');
 

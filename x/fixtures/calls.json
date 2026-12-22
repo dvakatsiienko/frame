@@ -603,7 +603,7 @@
     "lane commit --hold-unstaged": "{ branch, sha, tree } — the files outside the paths are back byte for byte",
     "lane merge-main": "{ sha }",
     "lane pr-open plan": "{ branch, argv }",
-    "lane push": "{ branch, sha, remote, from }",
+    "lane push": "{ branch, sha, remote, from } — with --wait-ci also ci: { cleared, conclusion, head, url }",
     "lane push plan": "{ branch, sha, from, reason }",
     "lane unlock": "{ tree, unlocked }",
     "overview": "{ groups: { <family>: [{ name, purpose }] } }",

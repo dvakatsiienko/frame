@@ -20,7 +20,9 @@ type Fail struct {
 	Next    string
 	IsUsage bool
 	Refused bool
-	Log     []string
+	// a wait that passed its deadline: neither yes nor no
+	IsLate bool
+	Log    []string
 	// what the verb read before it refused, for an agent to act on
 	Data any
 }

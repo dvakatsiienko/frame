@@ -86,10 +86,20 @@ func askPush(plan any) string {
 	return fmt.Sprintf("push %s to origin/%s?", short(t.Sha), t.Branch)
 }
 
-func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
+func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	t := plan.(pushTarget)
 	name, sha, from := t.Branch, t.Sha, t.From
+	waits := flags["wait-ci"] == true
+	// asked again after a peer's push, the remote is past the sha: nothing to push, and its run still answers
+	holds := func(remote string) bool {
+		return remote == sha || waits && remote != "" && holdsCommit(from, name, remote, sha)
+	}
 	if err := r.Step("push", "git push", func() (_ string, err error) {
+		if waits {
+			if remote, _ := remoteBranch(".", name); holds(remote) {
+				return "origin/" + name + " holds it already", nil
+			}
+		}
 		done, err := checkoutGates(from)
 		if err != nil {
 			return "", err
@@ -118,15 +128,31 @@ func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
 		if remote, err = remoteBranch(".", name); err != nil {
 			return "", err
 		}
-		if remote != sha {
+		if !holds(remote) {
 			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", cmp.Or(remote, "empty"), sha), Next: "x lane push --apply"}
 		}
 		return "the remote holds " + short(remote), nil
 	}); err != nil {
 		return nil, err
 	}
-	r.Done(fmt.Sprintf("%s on origin/%s", short(sha), name), "x lane pr-open <title> <body-file>")
-	return ordered{{"branch", name}, {"from", from}, {"remote", remote}, {"sha", sha}}, nil
+	pushed := ordered{{"branch", name}, {"from", from}, {"remote", remote}, {"sha", sha}}
+	if !waits {
+		r.Done(fmt.Sprintf("%s on origin/%s", short(sha), name), "x lane pr-open <title> <body-file>")
+		return pushed, nil
+	}
+	if err := r.Step("ci", "waiting for github", func() (string, error) {
+		said, answered, err := waitForCI(from, name, sha)
+		if err != nil {
+			return "", err
+		}
+		cleared := clearOwed(from, answered.HeadSha)
+		pushed = append(pushed, kv{"ci", ordered{{"cleared", cleared}, {"conclusion", answered.Conclusion}, {"head", answered.HeadSha}, {"url", answered.URL}}})
+		return said, nil
+	}); err != nil {
+		return nil, err
+	}
+	r.Done(short(sha)+" is green on github", "")
+	return pushed, nil
 }
 
 // checkoutGates runs the pre-push gates that read the live checkout, each under that checkout's turn, before the push takes the gate turn:
