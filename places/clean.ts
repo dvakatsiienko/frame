@@ -18,8 +18,8 @@ import { LAST_CLEAN, PLACES, SHELF } from './table.ts';
 
 const DAY_MS = 86_400_000;
 const TICKET = /\b(?:FRM|BYT)-\d+\b/gi;
-// a lane's folder as any text names it
-const FOLDER = /(?:\.scratch|state\/x\/lanes)\/((?:_archive\/)?[\w.-]+)/g;
+// a lane's folder as any text names it, the full stop of its sentence left out
+const FOLDER = /(?:\.scratch|state\/x\/lanes)\/((?:_archive\/)?[\w.-]*[\w-])/g;
 const SPEC = /(?:~\/frame\/)?\.scratch\/[\w./-]+?\.md/g;
 
 // one locale for every program: lsof writes a name it can't spell in the caller's as escapes
@@ -120,14 +120,17 @@ function unsavedWhy(dir: string): string | null {
   const objects = at('objects');
   if ([ ...at('HEAD') ].some((path) => objects.has(path)))
     return 'a git repo is in it';
-  const patch = entries.find((e) => /\.(patch|diff|bundle)$/.test(e.name));
+  const patch = entries.find((e) =>
+    /\.(patch|diff|bundle)(\.\w+)?$/i.test(e.name),
+  );
 
   return patch ? `${ patch.name } may hold work saved nowhere else` : null;
 }
 
-const proseOf = (dir: string) =>
-  filesIn(dir)
-    .filter((path) => path.endsWith('.md'))
+const proseOf = (path: string) =>
+  (lstatSync(path).isDirectory() ? filesIn(path) : [ path ])
+    // a link to nothing has nothing to say
+    .filter((path) => path.endsWith('.md') && existsSync(path))
     .map(textOf);
 
 const idsIn = (texts: readonly string[]) => [
@@ -340,9 +343,7 @@ export function plan(now = Date.now()) {
         if (!named.has(name)) named.set(name, dir.replace(onDisk('~'), '~'));
   };
 
-  for (const e of stays)
-    if (lanePaths.has(e.path) && lstatSync(e.path).isDirectory())
-      follow(e.path);
+  for (const e of stays) if (lanePaths.has(e.path)) follow(e.path);
 
   for (let i = 0; i < goes.length; i += 1) {
     const e = goes[ i ];

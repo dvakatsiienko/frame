@@ -143,13 +143,20 @@ beforeEach(() => {
   lane('open-in-issue', 'FRM-1');
   put('.local/state/x/lanes/open-in-issue/issues/02.md', 'FRM-2', 15);
   lane('with-patch', 'FRM-1');
-  put('.local/state/x/lanes/with-patch/dima-wip.patch', 'x', 15);
+  put('.local/state/x/lanes/with-patch/WIP.PATCH.gz', 'x', 15);
   lane('named-by-running', 'FRM-1');
   put(
     '.local/state/x/lanes/running/notes.md',
-    'builds on ~/.local/state/x/lanes/named-by-running/spec.md',
+    'the measures sit in ~/.local/state/x/lanes/named-by-running.',
     15,
   );
+  lane('named-by-loose', 'FRM-1');
+  put(
+    'frame/.scratch/look-card.md',
+    'see ~/.local/state/x/lanes/named-by-loose/a.tsv',
+    15,
+  );
+  symlinkSync('/nowhere.md', at('frame/.scratch/dangling.md'));
   lane('named-in-git', 'FRM-1');
   put('frame/x/AGENTS.md', 'see ~/.local/state/x/lanes/named-in-git/notes.md');
   put(
@@ -198,8 +205,9 @@ test('with its flag only those two are in the Trash; each thing kept is named wi
     [ 'touched', /touched 3 days ago/ ],
     [ 'lower-case', /FRM-2 is open/ ],
     [ 'open-in-issue', /FRM-2 is open/ ],
-    [ 'with-patch', /dima-wip\.patch may hold work/ ],
+    [ 'with-patch', /WIP\.PATCH\.gz may hold work/ ],
     [ 'named-by-running', /lanes\/running points at it/ ],
+    [ 'named-by-loose', /look-card\.md points at it/ ],
     [ 'named-in-git', /x\/AGENTS\.md points at it/ ],
     [ 'with-tree', /a checkout is in it/ ],
     [ 'with-bare', /a git repo is in it/ ],
