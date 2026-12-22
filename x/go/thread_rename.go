@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -120,7 +121,7 @@ func renameTab(terminal, name string) ordered {
 // asked once to end its turn at its next step, and told to resume once renamed — never an Esc or a forced stop
 // display is read again before each try, so a later rename of the record wins over an earlier one still waiting
 func renameThread(sid string, display func() string, wait, nudgeAfter, poll time.Duration) ordered {
-	start, last := time.Now(), ""
+	start := time.Now()
 	isNudged, isTold := false, false
 	// a thread that was asked to end its turn is told to resume however the rename ended: landed, failed or timed out
 	finish := func(row ordered) ordered {
@@ -134,13 +135,7 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, poll time
 		return row
 	}
 	for {
-		// a name that came while an earlier one waited gets the whole wait
-		name := display()
-		if name != last && last != "" {
-			start = time.Now()
-		}
-		last = name
-		row, blocked := renameOnce(sid, name)
+		row, blocked := renameOnce(sid, display())
 		if blocked == "" || wait <= 0 {
 			return finish(row)
 		}
@@ -149,23 +144,27 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, poll time
 		}
 		if !isTold {
 			isTold = true
-			ask := ""
-			if nudgeAfter < wait {
-				ask = fmt.Sprintf(", asked to end its turn after %s", nudgeAfter)
+			limit := " as long as it lives"
+			if wait != asLongAsItLives {
+				limit = fmt.Sprintf(" up to %s, asked to end its turn after %s", wait, nudgeAfter)
 			}
-			fmt.Fprintf(os.Stderr, "x: %s has a %s, so its name waits for it up to %s%s\n", sid, map[string]string{"busy": "turn running", "draft": "draft in its box"}[blocked], wait, ask)
+			fmt.Fprintf(os.Stderr, "x: %s has a %s, so its name waits for it%s\n", sid, map[string]string{"busy": "turn running", "draft": "draft in its box"}[blocked], limit)
 		}
 		if blocked == "busy" && !isNudged && time.Since(start) >= nudgeAfter {
 			isNudged, _ = tellThread(sid, "end your turn at your next step")
 		}
 		time.Sleep(poll)
+		// cc's own file says a turn still runs: one read each tick, where a try starts herdr's cli several times
+		for wait == asLongAsItLives && registeredSession(sid).Status == "busy" {
+			time.Sleep(renamePoll())
+		}
 	}
 }
 
 // a plain message to a thread's herdr terminal, as one member writes to another: whether it was sent, and the exact
 // command that sends it. a message waits for an empty input box, or it would join dima's draft and send it
 func tellThread(sid, text string) (bool, string) {
-	terminal, _ := herdrTerminalOf(sessionPid(sid))
+	terminal, _ := herdrTerminalOf(registeredSession(sid))
 	if terminal == "" {
 		return false, ""
 	}
@@ -202,7 +201,7 @@ func renamePoll() time.Duration {
 // typed from inside a herdr thread arrives wrapped in an <hc from> tag and never runs, so the send drops HC_TERMINAL_ID
 func renameOnce(sid, display string) (ordered, string) {
 	row := ordered{{"session", sid}, {"display", display}}
-	terminal, idle := herdrTerminalOf(sessionPid(sid))
+	terminal, idle := herdrTerminalOf(registeredSession(sid))
 	if terminal == "" {
 		return append(row, kv{"renamed", false}, kv{"command", "/rename " + display + " in the thread's own chat: no herdr terminal holds it"}, kv{"noTerminal", true}), ""
 	}
@@ -224,7 +223,7 @@ func renameOnce(sid, display string) (ordered, string) {
 
 // every live place a thread's name sits in besides its record, after the record took it: the herdr tab and cc's name
 func renamePlaces(sid, name string, wait, nudgeAfter time.Duration) []ordered {
-	terminal, _ := herdrTerminalOf(sessionPid(sid))
+	terminal, _ := herdrTerminalOf(registeredSession(sid))
 	return []ordered{{{"place", "record"}, {"renamed", true}}, renameTab(terminal, name), renameThread(sid, func() string { return name }, wait, nudgeAfter, renamePoll())}
 }
 
@@ -330,14 +329,14 @@ func threadSyncRun(r *Run, args []string, _ Flags) (any, error) {
 	if !held {
 		return ordered{{"session", sid}, {"display", display}, {"following", "another sync holds it"}}, nil
 	}
-	terminal, _ := herdrTerminalOf(sessionPid(sid))
+	terminal, _ := herdrTerminalOf(registeredSession(sid))
 	wait := syncWait()
 	// a record gone mid-wait keeps its last name: a rename to "" would draw nothing
 	current := func() string { return cmp.Or(recordDisplay(sid), display) }
 	places := []ordered{renameTab(terminal, display)}
-	if !sameName(sessionName(sid), display) {
-		// a slow poll: a half-hour wait on 1 s ticks would spawn hc thousands of times
-		places = append(places, renameThread(sid, current, wait, 2*wait, 5*renamePoll()))
+	if !sameName(registeredSession(sid).Name, display) {
+		// a slow poll: each try spawns hc several times. it never asks the thread to end its turn: that is due only at the wait's end
+		places = append(places, renameThread(sid, current, wait, wait, 5*renamePoll()))
 	}
 	r.Done(sid+" is "+current(), "")
 	for _, place := range places {
@@ -348,30 +347,36 @@ func threadSyncRun(r *Run, args []string, _ Flags) (any, error) {
 	return ordered{{"session", sid}, {"display", current()}, {"places", places}}, nil
 }
 
-// how long a background sync waits for its thread to idle: a working codie can hold a turn for half an hour;
-// X_SYNC_WAIT (seconds) shortens it under X_TEST only
+// a turn may run for hours, so a background sync ends with its thread, never on a clock
+const asLongAsItLives = time.Duration(math.MaxInt64)
+
+// X_SYNC_WAIT (seconds) bounds a sync under X_TEST only
 func syncWait() time.Duration {
 	if os.Getenv("X_TEST") != "" {
 		if seconds, err := strconv.ParseFloat(os.Getenv("X_SYNC_WAIT"), 64); err == nil {
 			return time.Duration(seconds * float64(time.Second))
 		}
 	}
-	return 30 * time.Minute
+	return asLongAsItLives
 }
 
-// cc's own name for a live session, from its registry file; "" when none reads
-func sessionName(sid string) string {
+type sessionEntry struct {
+	SessionID string `json:"sessionId"`
+	Name      string `json:"name"`
+	Pid       int    `json:"pid"`
+	Status    string `json:"status"`
+}
+
+// a live session as cc's own registry holds it; empty when none reads
+func registeredSession(sid string) sessionEntry {
 	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
 	for _, file := range files {
-		var entry struct {
-			SessionID string `json:"sessionId"`
-			Name      string `json:"name"`
-		}
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID == sid {
-			return entry.Name
+		var entry sessionEntry
+		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID == sid && pidAlive(entry.Pid) {
+			return entry
 		}
 	}
-	return ""
+	return sessionEntry{}
 }
 
 // clearThreadTicket takes a landed ticket off each thread record that names it, so its display drops the unit; a title that
@@ -571,21 +576,6 @@ func threadRenameRun(r *Run, args []string, flags Flags) (any, error) {
 	return ordered{{"session", sid}, {"display", title}, {"places", places}, {"card", ordered{{"say", card}, {"name", title}}}}, nil
 }
 
-// the pid the session registry holds for a live session id; 0 when none
-func sessionPid(sid string) int {
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
-	for _, file := range files {
-		var entry struct {
-			SessionID string `json:"sessionId"`
-			Pid       int    `json:"pid"`
-		}
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID == sid && pidAlive(entry.Pid) {
-			return entry.Pid
-		}
-	}
-	return 0
-}
-
 // cc's input box on a terminal's screen: the lines between its last two rules, the first led by ❯; true only when that
 // box reads and holds nothing past the ❯
 func isInputBoxEmpty(terminal string) bool {
@@ -608,25 +598,11 @@ func isInputBoxEmpty(terminal string) bool {
 	return isPrompt && strings.TrimSpace(first) == ""
 }
 
-// whether a session's turn is over with background shells still running: herdr reads it as working, cc's registry says shell
-func isOnShellsAlone(pid int) bool {
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
-	for _, file := range files {
-		var entry struct {
-			Pid    int    `json:"pid"`
-			Status string `json:"status"`
-		}
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.Pid == pid {
-			return entry.Status == "shell"
-		}
-	}
-	return false
-}
-
-// the herdr terminal whose program is that pid, and whether its claude is between turns; "" when herdr holds none
-func herdrTerminalOf(pid int) (string, bool) {
+// the herdr terminal a session runs in, and whether its claude is between turns; "" when herdr holds none. a turn that ended
+// with background shells running reads as working in herdr, as shell in cc's registry
+func herdrTerminalOf(session sessionEntry) (string, bool) {
 	bin := hcBin()
-	if pid == 0 || bin == "" {
+	if session.Pid == 0 || bin == "" {
 		return "", false
 	}
 	listed, err := exec.Command(bin, "ls", "--json").Output()
@@ -650,8 +626,8 @@ func herdrTerminalOf(pid int) (string, bool) {
 				State string `json:"state"`
 			} `json:"status"`
 		}
-		if err == nil && json.Unmarshal(got, &one) == nil && one.Pid == pid {
-			return t.Address, one.Status.State == "done" || one.Status.State == "idle" || one.Status.State == "working" && isOnShellsAlone(pid)
+		if err == nil && json.Unmarshal(got, &one) == nil && one.Pid == session.Pid {
+			return t.Address, one.Status.State == "done" || one.Status.State == "idle" || one.Status.State == "working" && session.Status == "shell"
 		}
 	}
 	return "", false

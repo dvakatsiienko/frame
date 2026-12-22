@@ -212,24 +212,42 @@ func TestARenameWaitReadsTheNameAgainBeforeEachTry(t *testing.T) {
 	}
 }
 
-func TestANameThatComesLateInARenameWaitGetsTheWholeWait(t *testing.T) {
-	// serial: renameThread reads its clis from the env
-	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 100000)
-	setEnvs(t, append(w.env, "X_TEST=1"))
-	start, changed := time.Now(), time.Time{}
+// FRM-783: a turn may run for hours, so a sync has no deadline; while cc's file says busy it reads that file alone, and
+// it ends with the thread
+func TestThreadSyncWaitsOutATurnOnCcsOwnFile(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, then, wantSent string }{
+		{"the turn ends", `{"sessionId":"s1","pid":%d,"status":"idle"}`, "send t9 /rename ⚡ ⭐ starry | chores\n"},
+		{"the thread ends", `{"sessionId":"gone","pid":%d}`, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 2)
+			sessions := t.TempDir()
+			file := filepath.Join(sessions, "s1.json")
+			write(t, file, fmt.Sprintf(`{"sessionId":"s1","pid":%d,"status":"busy"}`, os.Getpid()))
+			gets := filepath.Join(filepath.Dir(w.hcLog), "gets")
+			asked := func() string { raw, _ := os.ReadFile(gets); return strings.TrimSpace(string(raw)) }
+			tries := make(chan string, 1)
+			go func() {
+				for asked() != "2" {
+					time.Sleep(5 * time.Millisecond)
+				}
+				time.Sleep(15 * 20 * time.Millisecond) // three slow polls of a sync under X_TEST
+				tries <- asked()
+				_ = os.WriteFile(file+".new", fmt.Appendf(nil, c.then, os.Getpid()), 0o644)
+				_ = os.Rename(file+".new", file)
+			}()
 
-	renameThread("s1", func() string {
-		if time.Since(start) < 300*time.Millisecond {
-			return "⚡ ⭐ starry | FRM-1"
-		}
-		if changed.IsZero() {
-			changed = time.Now()
-		}
-		return "⚡ ⭐ starry | FRM-2"
-	}, 400*time.Millisecond, time.Minute, renamePoll())
+			xIn(t, t.TempDir(), append(asCaller(t, w.env, "codie"), "X_SESSIONS="+sessions), "thread", "sync", "s1")
 
-	if waited := time.Since(changed); changed.IsZero() || waited < 400*time.Millisecond {
-		t.Errorf("the second name was waited for %s, want the whole 400ms", waited)
+			if sent, _ := os.ReadFile(w.hcLog); string(sent) != c.wantSent {
+				t.Errorf("hc was told %q, want %q", sent, c.wantSent)
+			}
+			if n := <-tries; n != "2" {
+				t.Errorf("herdr was asked %s times while the turn ran, want 2: the tab's lookup and the one try", n)
+			}
+		})
 	}
 }
 
