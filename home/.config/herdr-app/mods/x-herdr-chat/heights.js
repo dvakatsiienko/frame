@@ -67,6 +67,8 @@ export function createHeights() {
             measured.clear();
             last.clear();
         },
+        /** a row's height as last measured, 0 for one never measured @param {Measured} row */
+        known: (row) => measured.get(keyOf(row)) ?? last.get(row.id) ?? 0,
         /**
          * @param {Measured} row
          * @param {number} height as measured

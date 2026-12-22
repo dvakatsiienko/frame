@@ -4,6 +4,9 @@ import { div } from 'gpui-kit';
 
 import { drawnSize } from './drawn-size.js';
 
+// a row drawn anew lays its text out short for a few frames: a height under the known one is believed after this
+export const SHORT_MS = 250;
+
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
 
@@ -18,6 +21,21 @@ import { drawnSize } from './drawn-size.js';
 
 /** @param {MessageListMeasurerDeps} deps */
 export function createMessageListMeasurer(deps) {
+    /** the drawn rows that told a height since they were mounted, by element id @type {Set<string>} */
+    const told = new Set();
+    /** a first height under the known one, waiting to be believed @type {Map<string, { cancel: () => void }>} */
+    const waiting = new Map();
+
+    /** a row no longer drawn starts over, and its short height is never believed @param {Set<string>} ids */
+    function keepMounted(ids) {
+        for (const id of told) if (!ids.has(id)) told.delete(id);
+        for (const [id, wait] of waiting)
+            if (!ids.has(id)) {
+                wait.cancel();
+                waiting.delete(id);
+            }
+    }
+
     /**
      * @param {readonly (Row & { look?: string })[]} rows
      * @param {Theme} t
@@ -25,6 +43,17 @@ export function createMessageListMeasurer(deps) {
      * @param {import('./follow.js').Range | null} range the rows to measure around
      */
     function view(rows, t, pre, range) {
+        /** @param {Row & { look?: string }} row */
+        const idOf = (row) => `${pre}${row.id}@${row.version}${row.look ?? ''}`;
+        const measuring = deps.heights.toMeasure(rows, range);
+        keepMounted(new Set(measuring.map(idOf)));
+        /** @param {Row & { look?: string }} row @param {number} height @param {import('./chat-types.js').Context} cx */
+        const believe = (row, height, cx) => {
+            deps.readPlace();
+            if (!deps.heights.record(row, height)) return;
+            deps.measured(rows, rows.indexOf(row));
+            cx.notify();
+        };
         return div()
             .absolute()
             .top(0)
@@ -37,24 +66,30 @@ export function createMessageListMeasurer(deps) {
                 v_flex()
                     .w_full()
                     .children(
-                        deps.heights.toMeasure(rows, range).map((row) =>
+                        measuring.map((row) =>
                             div()
-                                .id(
-                                    `${pre}${row.id}@${row.version}${row.look ?? ''}`,
-                                )
+                                .id(idOf(row))
                                 .flex_none()
                                 .w_full()
                                 .on_size_change((size, cx) => {
-                                    deps.readPlace();
+                                    const id = idOf(row);
+                                    const height = drawnSize(size.height);
+                                    const isFirst = !told.has(id);
+                                    told.add(id);
+                                    waiting.get(id)?.cancel();
+                                    waiting.delete(id);
                                     if (
-                                        !deps.heights.record(
-                                            row,
-                                            drawnSize(size.height),
-                                        )
+                                        !isFirst ||
+                                        height >= deps.heights.known(row)
                                     )
-                                        return;
-                                    deps.measured(rows, rows.indexOf(row));
-                                    cx.notify();
+                                        return believe(row, height, cx);
+                                    waiting.set(
+                                        id,
+                                        cx.timer.after(SHORT_MS, (later) => {
+                                            waiting.delete(id);
+                                            believe(row, height, later);
+                                        }),
+                                    );
                                 })
                                 .child(deps.rows.row(row, t, pre, false)),
                         ),

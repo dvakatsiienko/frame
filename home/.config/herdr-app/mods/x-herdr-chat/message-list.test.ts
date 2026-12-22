@@ -813,3 +813,46 @@ test('a press on a note’s row opens it where he pressed', () => {
     w.itemClick('r4');
     expect(w.annotated).toEqual([['n1', { x: 147, y: 118 }]]);
 });
+
+// dima, 22 Dec 13:21: past the end of his long message the list jumped to the thread's end. a row back in the measured
+// range lays its text out short first, and the list, which keeps its px, slid by the whole message
+test.each([
+    ['its text a frame late', 1],
+    ['its text three frames late', 3],
+])(
+    'he scrolls past a tall message and back up: the rows stand still, %s',
+    (_how, short) => {
+        const rows = [300, 300, 1557, 40, 48, 40, 1038, 52, 137, 900, 900];
+        const w = createWindow([...rows], () => 61, short);
+        w.run(1_000);
+        w.land('r2', 900);
+        w.run(1_500);
+        const seen = [];
+        const wanted = [];
+        for (const step of [800, 600, -500, -300, 700, -700]) {
+            const before = w.above(0);
+            w.scroll(step);
+            w.cx.notify();
+            w.run(1_500);
+            seen.push(w.above(0));
+            wanted.push(before + step);
+        }
+        expect(seen).toEqual(wanted);
+    },
+);
+
+test('a message that did get shorter while off the screen takes its new height', () => {
+    const real = [300, 300, 1557, 40, 48, 40, 1038, 52, 137, 900, 900];
+    const w = createWindow(real, (px) => px);
+    w.run(1_000);
+    w.land('r2', 0);
+    w.run(1_500);
+    w.scroll(3_000);
+    w.cx.notify();
+    w.run(1_500);
+    real[2] = 400;
+    w.scroll(-1_500);
+    w.cx.notify();
+    w.run(1_500);
+    expect(gpui.seen.list?.sizes[2]).toBe(400);
+});

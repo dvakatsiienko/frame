@@ -48,6 +48,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a thread opened before cc made its transcript folder reads in once the folder appears, never a blank chat with a watch error (his wisp of 3 Dec)
   - and after a reload of the mod the message he was reading is on screen again, read in from above when it must be; a row under it (its pictures, a file, a tool call, a note) is found through it, and a message still in the queue opens the thread at the newest
   - and a thread reopened mid-thread comes to rest at his place, its list shown once the place stands, never before and at most half a second later, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
+  - and he scrolls past a tall message and back, then nothing jumps: a message drawn anew out of sight tells a short height first, which waits 250 ms to be believed (dima, 22 Dec 13:21)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view
   - and while it finds the thread it says «Opening the thread…», then «Reading the thread…»; a transcript it cannot read shows why
   - and a tab with no Claude says «No thread is shown here yet», a Claude with no session file «This thread has no session file yet», a thread with no message «Nothing to show in this thread yet», each one dim line in the middle; a read that fails over messages already drawn is a thin strip above them
