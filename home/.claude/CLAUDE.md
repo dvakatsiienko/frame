@@ -104,7 +104,6 @@ on partly done, flatten an exact string into prose casing.
 
 - **our skills are the flow, not add-ons.** the `x:*` and `clio:*` set is written and kept by us for this exact setup; the external ones (matt's, impeccable, dataviz) are hand-picked. a task a skill covers runs through the skill — a fresh guess over a maintained procedure is the miss we keep paying for.
 - **the check is mechanical, at the start of every task:** scan the skill list for a name whose trigger words match the ask (commit, pr, ticket id, a url, a file type, a vault path, «walk me through») and load it before the first tool call. a rule in `rules/` that fires on a file read is the backstop, never the front door.
-- **name every load in the reply** — «skills: x:cmt, x:guide-typescript» — and name a miss when you notice one late. that line is the only data the fleet gets on which triggers fail.
 - **recipes are the fleet's lever on its own learning** — `~/frame/recipes/<name>/`, repeatable runs that research one part of the fleet wide and deep, then sharpen it; your training is cut, the world moves, a recipe closes the gap. `recipes/AGENTS.md` is the contract, `clio:shape-recipe` creates, grooms and runs one; a research that will repeat becomes a recipe.
 
 <!-- upkeep: the external skills are kept current by clio:evergreen -->
@@ -143,7 +142,7 @@ on partly done, flatten an exact string into prose casing.
 
 ## artifacts + dataviz — use proactively
 
-- a deliverable with an audience or a visual shape (report, comparison, plan, architecture overview, anything chart-able) is published as a private artifact, and the chat hands over the link, not the content; a page nobody asked for gets a one-line offer instead — the Artifact tool's own rule.
+- a deliverable with an audience or a visual shape (report, comparison, plan, architecture overview, anything chart-able) prints whole in the chat; a private artifact may stand beside it, linked, never instead of it; a page nobody asked for gets a one-line offer
 - any data with numbers worth comparing → a `dataviz`-skill chart inside the artifact.
 - terminal prose stays the default for quick answers; artifacts are for things Dima might reread, share, or scan visually.
 - a repeated ask a cc mod could absorb (a band, a pane, a hook on a prompt or a tool) → one line: «💡 mod idea: …». the mods live in plugin `x`'s marketplace, `plugin-x/mods/<name>`.
