@@ -17,7 +17,7 @@ var (
 	ansiColor    = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 	hookRedGate  = regexp.MustCompile(`(?m)^\s*🥊 (\S+) \(`)
 	hookRedRow   = regexp.MustCompile(`(?m)^\s*(\(fail\) |FAIL )`)
-	hookTimedOut = regexp.MustCompile(`(?m)^\s*(?:Error|TestTimeoutError): (timed out after \d+ ms|Test timed out in \d+ms)`)
+	hookTimedOut = regexp.MustCompile(`(?m)^\s*(?:Error|TestTimeoutError): (timed out after \d+ ms|Test timed out in \d+ms)|^  \^ (?:this test timed out after \d+ms|a \S+ hook timed out for this test)\.`)
 )
 
 // a load flake, never a real red: only the test gates failed, and every row they failed carries the runner's timeout
@@ -33,6 +33,9 @@ func timeoutOnly(log string) bool {
 	rows, open := 0, false
 	for line := range strings.SplitSeq(log, "\n") {
 		switch {
+		// bun words each timeout under its own row, and a file that did not load has no row at all
+		case open && strings.HasPrefix(line, "(fail) "), strings.HasPrefix(line, "# Unhandled error between tests"):
+			return false
 		case hookRedRow.MatchString(line):
 			rows++
 			open = true

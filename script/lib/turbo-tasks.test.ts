@@ -28,6 +28,7 @@ test('every test file runs in one push task at most, and each file a task names 
   const twice = [ ...owners ]
     .filter(([ , tasks ]) => tasks.length > 1)
     .map(([ file, tasks ]) => `${ file }: ${ tasks.join(', ') }`);
+  expect(owners.size).toBeGreaterThan(0);
   const unrun = [ ...owners.keys() ].filter((file) => !found.has(file));
   expect({ twice, unrun }).toEqual({ twice: [], unrun: [] });
 });

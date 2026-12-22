@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// the output blocks are real runs: vitest 5.0.5, claude plugin test, go test
+// the output blocks are real runs: vitest 5.0.5, claude plugin test, go test, bun test 1.5.0
 const (
 	wordsVitestRed = ` ❯ a.test.ts (3 tests | 2 failed) 4ms
    ❯ group (3)
@@ -57,6 +57,101 @@ Ran 27 tests across 3 files. [5.55s]
 (fail) the file did not load
   Export named 'lackedNamed' not found in module 'hooks/zzlib.ts'.
 `
+	wordsBunRed = `bun test v1.5.0 (9749a871a) 14x PARALLEL
+
+red.test.ts:
+5 |   test('asserts', () => { expect(lib.limit).toBe(2); });
+                                                ^
+error: expect(received).toBe(expected)
+
+Expected: 2
+Received: 3
+
+      at <anonymous> (/w/red.test.ts:5:79)
+(fail) group > asserts [0.17ms]
+5 |   // a SyntaxError: Cannot find module, in the source above
+6 |   test('calls a lacked export', () => { lib.lacked(); });
+                                                ^
+TypeError: lib.lacked is not a function. (In 'lib.lacked()', 'lib.lacked' is undefined)
+      at <anonymous> (/w/red.test.ts:6:54)
+(fail) group > calls a lacked export [0.06ms]
+8 |   test('says a message', () => { expect(1, 'the words').toBe(2); });
+                                                            ^
+error: the words
+
+Expected: 2
+Received: 1
+
+      at <anonymous> (/w/red.test.ts:8:57)
+(fail) group > says a message [0.04ms]
+(fail) group > hangs [101.21ms]
+  ^ this test timed out after 100ms.
+AssertionError: expected 1 assertion, but test ended with 0 assertions
+(fail) group > counts
+15 |   test('throws text', () => { throw new Error('expect(received) is my text'); });
+                                                                                ^
+error: expect(received) is my text
+      at <anonymous> (/w/red.test.ts:15:76)
+(fail) group > throws text [0.03ms]
+(fail) group > waits on its hook [50.14ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 1 pass
+ 1 skip
+ 7 fail
+ 4 expect() calls
+Ran 9 tests across 1 file. [115.00ms]
+`
+	wordsBunLoad = `bun test v1.5.0 (9749a871a) 14x PARALLEL
+
+load.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+1 | import { gone } from './gone.ts';
+error: Cannot find module './gone.ts' from '/w/load.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [6.00ms]
+`
+	// many files at once: the rows come after the words of the next tests, and another file's cut in
+	wordsBunLate = `bun test v1.5.0 (9749a871a) 14x PARALLEL
+
+red.test.ts:
+TypeError: lib.lacked is not a function. (In 'lib.lacked()', 'lib.lacked' is undefined)
+      at <anonymous> (/w/red.test.ts:6:54)
+
+msg.test.ts:
+error: expect(received).toBe(expected)
+
+Expected: 2
+Received: 1
+
+(fail) elsewhere [51.22ms]
+
+red.test.ts:
+error: the words
+
+Expected: 2
+Received: 1
+
+(fail) group > calls a lacked export [0.04ms]
+(fail) group > says a message [0.03ms]
+(fail) group > hangs [101.17ms]
+  ^ this test timed out after 100ms.
+
+ 0 pass
+ 4 fail
+Ran 4 tests across 2 files. [115.00ms]
+`
+	wordsBunNoMatch = `bun test v1.5.0 (9749a871a) 14x PARALLEL
+
+error: regex "no such" matched 0 tests. Searched 1 file (skipping 1 test) [5.00ms]
+`
 	wordsGoRed = `--- FAIL: TestNew (0.00s)
     --- FAIL: TestNew/a_case (0.00s)
         x_test.go:9: got 1
@@ -84,6 +179,13 @@ func TestJudgeRunReadsEachRunnersWords(t *testing.T) {
 		{"vitest: a missing module", wordsVitestLoad, false, []string{"never"}, verdictBroken, map[string]string{"never": verdictBroken}},
 		{"vitest: a suite that threw reads no test as red, with no new name to hold it", wordsVitestSuiteThrow, false, nil, verdictBroken, nil},
 		{"vitest: no test file", wordsVitestNone, false, []string{"never"}, verdictBroken, map[string]string{"never": verdictBroken}},
+		{"bun: a row takes the words above it, a timeout the line below", wordsBunRed, false,
+			[]string{"asserts", "calls a lacked export", "says a message", "hangs", "counts", "throws text", "waits on its hook"}, verdictBroken,
+			map[string]string{"asserts": verdictRed, "calls a lacked export": verdictBroken, "says a message": verdictRed, "hangs": verdictBroken, "counts": verdictRed, "throws text": verdictBroken, "waits on its hook": verdictBroken}},
+		{"bun: a missing module", wordsBunLoad, false, []string{"never"}, verdictBroken, map[string]string{"never": verdictBroken}},
+		{"bun: rows that lag behind their words pair by order in their own file", wordsBunLate, false, []string{"calls a lacked export", "says a message", "hangs", "elsewhere"}, verdictBroken,
+			map[string]string{"calls a lacked export": verdictBroken, "says a message": verdictRed, "hangs": verdictBroken, "elsewhere": verdictRed}},
+		{"bun: a name that matched no test", wordsBunNoMatch, false, []string{"never"}, verdictBroken, map[string]string{"never": verdictBroken}},
 		{"plugin test: a dotted name and a variable", wordsPluginRed, false, []string{"zz asserts", "zz calls a lacked export", "zz reads a lacked variable"}, verdictBroken,
 			map[string]string{"zz asserts": verdictRed, "zz calls a lacked export": verdictBroken, "zz reads a lacked variable": verdictBroken}},
 		{"plugin test: a file that did not load", wordsPluginLoad, false, []string{"zy"}, verdictBroken, map[string]string{"zy": verdictBroken}},
@@ -368,6 +470,7 @@ func TestJudgeRunReadsTheHeadRun(t *testing.T) {
 		{"vitest's verbose skip on head", " ↓ a.test.ts > one\n ✓ a.test.ts > two 1ms\n      Tests  1 passed | 1 skipped (2)\n", []newTest{{Name: "one"}}, verdictBroken, map[string]string{"one": verdictUnread}},
 		{"vitest's todo on head", " □ a.test.ts > one\n      Tests  1 todo (1)\n", []newTest{{Name: "one"}}, verdictBroken, map[string]string{"one": verdictUnread}},
 		{"vitest's tally counts a skip it does not name", " ✓ a.test.ts (2 tests | 1 skipped) 1ms\n      Tests  1 passed | 1 skipped (2)\n", []newTest{{Name: "one"}}, verdictBroken, map[string]string{"one": verdictUnread}},
+		{"bun's tally counts a skip it does not name", "bun test v1.5.0 (9749a871a)\n\n 1 pass\n 1 skip\n 0 fail\nRan 2 tests across 1 file. [5.00ms]\n", []newTest{{Name: "one"}}, verdictBroken, map[string]string{"one": verdictUnread}},
 		{"a skip's tally beside this test's own pass line", " ✓ a.test.ts > one 1ms\n ↓ a.test.ts > other\n      Tests  1 passed | 1 skipped (2)\n", []newTest{{Name: "one"}}, verdictRed, map[string]string{"one": verdictRed}},
 		{"a skip of another test says nothing of this one", " ↓ a.test.ts > other\nok  \tp\t0.1s\n", []newTest{{Name: "one"}}, verdictRed, map[string]string{"one": verdictRed}},
 		{"an expanded row skipped on head", " ↓ a.test.ts > one\nRan 1 test across 1 file.\n", []newTest{{Name: "o${x}"}}, verdictBroken, map[string]string{"a.test.ts > one": verdictUnread}},
