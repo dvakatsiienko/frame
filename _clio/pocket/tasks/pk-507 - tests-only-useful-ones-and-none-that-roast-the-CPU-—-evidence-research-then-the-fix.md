@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T12:50:25Z'
+updated_date: '2026-12-22T13:04:17Z'
 field_updated_at:
-  content: '2026-12-22T12:50:25.887Z'
+  content: '2026-12-22T13:04:17.109Z'
 labels:
   - s
 dependencies: []
@@ -62,4 +62,9 @@ PK-507:W26 (2026-12-22 14:48, dima): for example, if we have more trouble with t
 PK-507:W27 (2026-12-22 14:48, dima, o7 steer): well, let's try. But can you measure how much time the tests take on GitHub compared to a test on my machine? My assumption is that GitHub is actually slow to run tests, but I'm just curious.
 PK-507:W28 (2026-12-22 14:48, dima, o7 steer): at least for now we keep tests on GitHub, because GitHub is a kind of free parallelization for tests, and my Mac is being roasted, so we definitely have to move it.
 PK-507:W29 (2026-12-22 14:48, dima, o7 steer): the catch: private mode will cut the CI minutes a lot, to about 2,000 in my memory. That's a big drop, but it's not to be solved now. Let's set this as decided and solve the private repo mode later, because we have too much stuff to solve at once.
+
+PK-507:W30 (2026-12-22 15:02, dima): let's also test drive this attempt to fix tests, once the solution is fully delivered and we have the new test running mode. Start the test drive when the ticket about tests is implemented and done, not now.
+PK-507:W31 (2026-12-22 15:02, dima): a test drive with a 1-week and a 2-week measure: we first measure for 1 week and log the results, then measure the second week.
+PK-507:W32 (2026-12-22 15:02, dima): what to measure: the difference of all the numbers before and after the fix. You can do the measures now and log them for easier comparison afterwards, or fold the numbers you already have, like the time to commit, the push and the CPU roasting numbers.
+PK-507:W33 (2026-12-22 15:02, dima): after 1 week we can already see from the numbers whether it worked with positive gains or not really. GitHub is nearly twice as slow as my Mac, a tricky trade-off that does not necessarily speed stuff up. It will likely reduce the CPU roasting, which is preferable, but the actual time will most likely be the same, maybe even slower somehow. Let's see.
 <!-- SECTION:NOTES:END -->

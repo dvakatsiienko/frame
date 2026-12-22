@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T11:34:22Z'
+updated_date: '2026-12-22T13:04:16Z'
 field_updated_at:
-  content: '2026-12-22T11:34:22.903Z'
+  content: '2026-12-22T13:04:16.828Z'
 labels:
   - s
   - clio-main
@@ -175,4 +175,8 @@ PK-349:W3261 (2026-12-22 13:29, dima): ❓ are you sure you found all the parked
 PK-349:W3262 (2026-12-22 13:33, dima): so my ask to prevent this issue in the future doesn't really work, if it started to creep in again. How do we make it go away entirely and not appear again? ❓
 PK-349:W3263 (2026-12-22 13:33, dima): maybe something is off in our fleet memories: I remember my global memories encourage writing tests, «tests are good, write tests», with no steer on how. I suppose codies blindly cover everything with tests, and not all of them are useful.
 PK-349:W3264 (2026-12-22 13:33, dima): this is not wanted. I want only useful, meaningful tests present. Any useless tests should go away, and not be created in the first place. How to solve? ❓
+
+PK-349:W3265 (2026-12-22 15:02, dima): I think I won't do design today: it's too late, and I'm already tired for design.
+PK-349:W3266 (2026-12-22 15:02, dima): tell me what's on your side about tests and vellum: is vellum prepped? Are the tests planned out? How much is left for the speak lane? Remind me what the speak lane does after its speak part and the bytes part: leftovers, the Apollo and GraphQL upgrade as well, right? Then speak moves to vellum afterwards. ❓
+PK-349:W3267 (2026-12-22 15:02, dima): this plan stays then, and I think I will leave you overnight today. Instead of design, let's take care of all of your current chores, and when you are fully free, chore-free, let's discuss your autopilot.
 <!-- SECTION:NOTES:END -->
