@@ -26,7 +26,8 @@ vi.mock('gpui-base', () => ({
 }));
 
 const { createFind } = await import('./find.js');
-const { createMessageRows, RELAY_FOLD } = await import('./message-row.js');
+const { createMessageRows } = await import('./message-row.js');
+const { RELAY_FOLD } = await import('./message-row-relay.js');
 const { createRowModel } = await import('./row-model.js');
 const { clockOf } = await import('./relay.js');
 

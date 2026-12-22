@@ -4,7 +4,9 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## main.js — the view herdr loads
 
-- `main.js` — the class herdr loads: builds each module below with its deps, starts them in `init`, composes them in `render`, and keeps only what no single view owns: his look, the note under the quill, the settings rows, the ⌘K ⌘F ⌘⇧E Esc asks, `clearShown()` on a thread switch
+- `main.js` — the class herdr loads: builds each module below with its deps, starts them in `init`, composes them in `render`, and keeps only what no single view owns: his look, the note under the quill, the settings rows, `clearShown()` on a thread switch
+- `heard-asks.js` — what other mods ask of the chat, each heard once (⌘K, ⌘F, ⌘⇧E, Esc, F6, a picture, a dropped file), and where the keyboard goes as a thread opens
+- `chat-frame.js` — the frame's plain parts: its head as a popup, the lines that say why nothing shows, the note over the quill, the layer that takes a drop
 
 ## views — each owns its state and binds its own keys in `start`
 
@@ -17,7 +19,9 @@ read this before a change: find the one module that owns the state you touch, an
 - `quill-mini-grade.js` — that box's grade row: 👍🏼 👎🏼 and «whole message», and the box's own Tab order
 - `mini-motion.js` — how that box comes and goes: its fade and slide, the shut box drawn as it goes
 - `note-links.js` — a note's words drawn as a link that opens it, and every offset moved between the markdown as written and as drawn
-- `message-row.js` — each row as drawn (his bubble, a reply and its fold, tool calls, relays, notes), the rows shown of the model's, which replies and tool calls he opened
+- `message-row.js` — each row as drawn (his bubble, a reply and its fold; the parts below for the rest), the rows shown of the model's, which replies and tool calls he opened
+- `message-row-texts.js` — a message's text views and code blocks, with his notes' words as links and find's matches painted
+- `message-row-relay.js`, `message-row-note.js`, `message-row-tool.js` — a message between threads, a note's card, tool calls, each drawn from what it is handed
 - `message-row-files.js` — a message's pictures and files as rows draw them, a file row, and the dim line under a bubble
 - `opening-view.js` — the opening screen while no thread shows (T10): the salmon run, the start card in the quill's place, «+ new thread» and «start 🦉 clio», its Enter
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
@@ -31,7 +35,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `picture-viewer.js` — the full-window picture viewer
 - `find-bar.js` — the ⌘F bar
 - `blocked-panel.js` — a blocked thread's ask, one button per answer; `blocked-state.js` holds what was read and his one press
-- `settings-window.js` — x-herdr-settings, which the band's 🎛️ and ⌘⇧, open; `settings-page.js` keeps its page through the reload a Keys save starts; `settings-tab.js` is its keyboard: Tab by row, Space and the arrows on a row
+- `settings-window.js` — x-herdr-settings, which the band's 🎛️ and ⌘⇧, open; `settings-page.js` keeps its page through the reload a Keys save starts; `settings-tab.js` is its keyboard: Tab by row, Space and the arrows on a row; it is drawn by `settings-window-view.js` (the card, its pages, a row), `settings-window-control.js` (a row's control, a note's box), `settings-window-keys.js` (the Keys page) and `settings-window-look.js` (their sizes and ink)
 
 ## rules — pure steps, each with its test, no herdr
 

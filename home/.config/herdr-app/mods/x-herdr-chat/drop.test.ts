@@ -98,7 +98,7 @@ vi.stubGlobal('localStorage', {
     setItem: () => {},
 });
 
-const { createAsks } = await import('./key-asks.js');
+const { createHeardAsks } = await import('./heard-asks.js');
 const { default: Chat } = await import('./main.js');
 const { NAMES_KEY } = await import('./thread-keys.js');
 const { default: ChatHeader } = await import('../x-herdr-chat-header/main.js');
@@ -116,7 +116,6 @@ const addFiles = vi.fn();
 const loaded = () => {
     const view = new Chat() as never as {
         chatKeys: unknown;
-        asks: unknown;
         findBar: unknown;
         pickers: { start: Handler };
         pictures: unknown;
@@ -135,7 +134,6 @@ const loaded = () => {
 /** the chat as it draws a thread, its parts quiet but the quill */
 const chat = (over: Record<string, unknown> = {}) => {
     const view = Object.assign(Object.create(Chat.prototype), {
-        asks: createAsks(),
         band: quiet(),
         blocked: quiet({ holdsKeys: () => false }),
         chatKeys: null,
@@ -166,7 +164,23 @@ const chat = (over: Record<string, unknown> = {}) => {
         tab: quiet({ draw: () => null }),
         ...over,
     });
+    view.heard = createHeardAsks({
+        ...view,
+        chatKeys: () => view.chatKeys,
+        closeTop: (c: unknown) => view.closeTop(c),
+        status: () => view.statusNow(),
+    });
     return view as { render: (c: unknown) => unknown };
+};
+/** one draw with the Terminal view over the chat */
+const drawnUnder = (view: { render: (c: unknown) => unknown }) => {
+    const { layout, props } = at;
+    at.props = { self: 'chat', stack: 'main' };
+    at.layout = {
+        children: [{ active: 'terminal', children: [], id: 'main' }],
+    };
+    view.render(cx);
+    Object.assign(at, { layout, props });
 };
 /** every element drawn that takes a drop */
 const takers = (draw: () => unknown) => {
@@ -233,10 +247,10 @@ describe('a file dropped on the chat’s header', () => {
     };
 
     test('reaches the quill of the thread it was dropped over, once', () => {
+        const view = chat();
         const [row] = header('chat');
         row?.handler('on_drop')?.({ paths: ['/a.png'] }, cx);
         at.props = {};
-        const view = chat();
         for (const _draw of [1, 2]) view.render(cx);
         for (const run of at.timers) run();
         expect(addFiles.mock.calls).toEqual([[['/a.png'], cx]]);
@@ -246,7 +260,7 @@ describe('a file dropped on the chat’s header', () => {
         const [row] = header('chat');
         row?.handler('on_drop')?.({ paths: ['/a.png'] }, cx);
         at.props = {};
-        chat({ asks: loaded().asks }).render(cx);
+        chat().render(cx);
         for (const run of at.timers) run();
         expect(addFiles).not.toHaveBeenCalled();
     });
@@ -390,7 +404,7 @@ describe('the quill-mini', () => {
                 openNote: (id: unknown, at: unknown) => opened.push(id, at),
             }),
         }) as never as {
-            noteAsk: { at: unknown; id: string } | null;
+            heard: { noteClicked: (id: string, at: unknown) => void };
             render: (c: unknown) => void;
         };
         const draw = () => {
@@ -398,8 +412,7 @@ describe('the quill-mini', () => {
             for (const run of at.timers.splice(0)) run();
         };
         draw();
-        view.noteAsk = { at: { x: 100, y: 100 }, id: 'n1' };
-        at.shared.set('chat.note-click', Date.now());
+        view.heard.noteClicked('n1', { x: 100, y: 100 });
         draw();
         draw();
         expect(opened).toEqual(['n1', { x: 100, y: 100 }]);
@@ -580,9 +593,6 @@ describe('a thread he switches to', () => {
                 isStart: () => false,
                 shownAddress: () => 't1',
             }),
-            isLoaded: over.isLoaded ?? true,
-            keys: 'none',
-            openedCount: 0,
             pickers: quiet({
                 close: () => {
                     state.isPickerOpen = false;
@@ -601,15 +611,30 @@ describe('a thread he switches to', () => {
                 focus: () => focused.push('quill'),
                 isFocused: () => false,
             }),
-            wasShown: over.isLoaded ?? true,
         });
         const timers = () => {
             for (const run of at.timers.splice(0)) run();
         };
+        // a chat that has stood on its thread since it loaded
+        if (over.isLoaded ?? true) {
+            const was = { ...state };
+            Object.assign(state, {
+                file: '/before.jsonl',
+                isFresh: false,
+                isOpening: false,
+                isPickerOpen: false,
+                isViewerOpen: false,
+            });
+            view.render(cx);
+            timers();
+            Object.assign(state, was);
+            focused.length = 0;
+        }
         return {
             /** Terminal view was shown since */
             comeBack() {
-                Object.assign(view, { wasShown: false });
+                drawnUnder(view);
+                timers();
             },
             draw() {
                 view.render(cx);

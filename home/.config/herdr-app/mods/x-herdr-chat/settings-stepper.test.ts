@@ -33,7 +33,7 @@ vi.mock(
         ),
 );
 
-const { control } = await import('./settings-window.js');
+const { control } = await import('./settings-window-control.js');
 const { settingRows } = await import('./settings-model.js');
 
 const t = new Proxy({}, { get: (_t, name) => `#${String(name)}` }) as never;

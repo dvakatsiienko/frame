@@ -9,7 +9,14 @@ import { createPlace } from './place.js';
 import type { Row } from './row-model.js';
 
 // every module that draws a list row: the rows and the file rows split out of them
-const rows = ['./message-row.js', './message-row-files.js']
+const rows = [
+    './message-row.js',
+    './message-row-files.js',
+    './message-row-note.js',
+    './message-row-relay.js',
+    './message-row-texts.js',
+    './message-row-tool.js',
+]
     .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
     .join('\n');
 
