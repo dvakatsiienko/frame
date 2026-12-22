@@ -62,7 +62,7 @@ their head.
   `x verify red <file> <anchor> <replacement> <test>` runs the test on the file as it is, then on the swap, off the
   real tree; exit 0 only on green, then red. `--pairs` for many lines, `-- <command>` for another runner.
 - **A red proof covers each allow, exemption and parse branch**, not only the refusal branch — a parser or
-  lint gets ten hostile inputs (`--flag=true`, a spread, a quote, a variable path) before its first green.
+  lint tries ten hostile inputs (`--flag=true`, a spread, a quote) before its first green, few kept.
 - **A rule that must hold starts as an allow-list** — the short list of what may pass; a list of what may not leaks a hole per round.
 
 ## Tests stay cheap

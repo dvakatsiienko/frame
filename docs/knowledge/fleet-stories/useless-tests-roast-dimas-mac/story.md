@@ -1,12 +1,12 @@
 ---
 status: open
 dates: 2026-10-23 → 2026-12-22
-tickets: [PK-507, FRM-779, FRM-760, FRM-740, FRM-678, FRM-525]
+tickets: [PK-507, FRM-780, FRM-781, FRM-779, FRM-760, FRM-740, FRM-678, FRM-525]
 tags: [tests, cpu, ci, commit, push, reviewer, exit lines, memory]
 fed-by: incidents
 ---
 
-# useless tests roast dima's mac: two months of making tests cheaper, none of asking which deserve to exist
+# useless tests roast dima's mac: two months of making tests cheaper before anyone asked which deserve to exist
 
 ## the short version
 
@@ -30,14 +30,14 @@ fed-by: incidents
 
 - herdr's mods: 1,168 → 2,405 tests in a month. the main cc mod: 2,105
 - a sample of 154 tests in the main cc mod, one reader: 73 % useful, 24 % doubtful, 3 % dead. the waste is repeats at an expensive level, not junk
-- a whole run of that mod: 163 to 243 processor-seconds the same day, about 12 seconds of the whole Mac. its limit had been raised from 187 to 245, each time on a fair ask of his for new features
+- a whole run of that mod: 163 to 243 processor-seconds the same day, about 12 seconds of the whole Mac. its limit had been raised from 187 to 245, each time with his yes: the first for 14 tests the reviewer asked for, the last because the suite outgrew it. he holds the raises were fair, since new features need tests
 - the Mac is overloaded far less than in November: 49 % of checks started on a full Mac on 20 Nov, 9 % on 22 Dec (load 20 or more)
 - 8 of 8 sampled commits got their tests from a spec line; 28 instruction lines push for more tests, none asked «is it worth having» with a check behind it
 - **commit**, 15 to 22 Dec: 398 runs of related tests, 4 s on average, 27 s at worst, 1 in 8 over 10 s; on a full Mac 7.5 s (21 runs)
 - **push**: about 29 minutes of test work a day, a third of it one group that reran on any changed file
 - **GitHub against the Mac**, the same tests: the TypeScript suites 125 s against about 80 s, Go 176 s against 67 s. GitHub runs both side by side, so an answer comes about 3.5 minutes after a push. GitHub: the last 10 green runs; the Mac: medians of real runs since 14 Dec, the TypeScript groups added up, Go in its virtual machine
 - main's CI: 43 of the last 100 runs were cancelled by the next push
-- the December mystery: every mod's tests halved between 4 and 8 Dec because Claude Code (2.1.336 → 2.1.339) changed how it runs a mod's code. a strong guess from its release notes, no old version was rerun
+- the December mystery: every mod's tests halved between 4 and 8 Dec because Claude Code (2.1.336 → 2.1.339) changed how it runs a mod's code. a strong guess from its release notes, no old version was rerun. the climb after it is our own: the main mod went from about 114 to about 165, and the drop had hidden it
 
 ## what the research said
 
@@ -53,14 +53,14 @@ four readers; the question and the full answers are in `research/what-others-do/
 ## the decision, 22 Dec 14:48
 
 1. **proof first** · every change shows proof; a new test is kept only when it catches a break dima would notice, or one that silently loses or exposes something of his, and nothing else does; the reviewer hunts surplus tests too. tried on the next ten tickets
-2. **when they run** · commit: related tests, 10 s at most, the rest is owed to the piece's end · the end of a piece: the touched suites once, one lane at a time · push: none · GitHub: everything
-3. **one cleanup** · herdr's costliest tests, each delete naming the test that still catches the break, about 20 old bugs replayed first
+2. **when they run**, FRM-780 · commit: related tests, 10 s at most, the rest is owed to the piece's end · the end of a piece: the touched suites once, one lane at a time · push: none · GitHub: everything
+3. **one cleanup**, FRM-781, after the mods tests get cheaper (FRM-779) · herdr's costliest tests, each delete naming the test that still catches the break, about 20 old bugs replayed first
 - dima on GitHub: it stays for now, as free help for a Mac that is being roasted; the smaller minutes of a private repo are solved later (FRM-760)
 - dima on the setup: one personal Mac, no Mac mini and no date for one, so the answer fits this machine
 
 ## what we got wrong
 
-- **clio read «useless» as «slow» for two months**, and answered at least seven asks about usefulness with a cheaper way to run. it cost dima the same talk again and again
+- **clio read «useless» as «slow»** from 13 Nov: he named useless tests or their number on at least seven dates, and most answers were about cost. it cost dima the same talk again and again
 - **clio's own specs asked for the tests**, while the reports blamed how they ran
 - on 22 Dec clio told him herdr's mods grew from 10 to 400 tests; the count was wrong (1,168 → 2,405) and was corrected the same day
 - «useless» was never the whole cost: heavy tests and whole runs repeated too often cost more than the dead ones

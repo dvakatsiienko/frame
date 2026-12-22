@@ -13,7 +13,7 @@ the mistakes a whole-codebase review found in code written fast, live, by agents
 
 - **settle on an answer, never on a timeout.** a mark that clears after N seconds reads to the user as a flip-back or a stuck state; it clears when the system answers, and a timeout, if kept, shows itself as one
 - **no timer to reorder events.** a 1 ms wait so one event «has landed» guesses at an order the platform never promised; read the order the platform gives, or carry both events in one record
-- **a timing window has a fake-clock test.** each threshold (a tap vs a hold, a repeat burst) gets a test row per hostile order, written red first; a window with no row is the next live patch
+- **a timing window has a fake-clock test.** each threshold (a tap vs a hold, a repeat burst) is proven per hostile order, red first; one table, only the rows `rules/code.md` § tests keeps
 - **a threshold sits below the slowest real input.** a hold that starts at 100 ms turned a normal 130 ms Enter into nothing; measure the human input before picking the number
 - **one gesture, one detector.** two hand-rolled «tap or held» detectors for the same keys drift apart; one pure `keyPress(state, event, now)` serves both
 
