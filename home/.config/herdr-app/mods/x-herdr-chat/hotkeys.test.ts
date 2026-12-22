@@ -213,6 +213,17 @@ describe('rebind', () => {
         );
     });
 
+    test('one of ours on two chords: the one he pressed moves', () => {
+        const action = 'x-herdr-status.quill';
+        const keys = { global: { 'cmd-j': action, 'cmd-k': action } };
+        expect(
+            Object.keys(
+                keysOf(rebind(keys, { action, key: 'cmd-k' }, 'cmd-l'))
+                    ?.global ?? {},
+            ),
+        ).toEqual(['cmd-j', 'cmd-l']);
+    });
+
     test('a key already held is refused by the name of what holds it', () => {
         expect(rebind(his, DECK, 'cmd-t')).toEqual({ refused: 'tab.new' });
     });

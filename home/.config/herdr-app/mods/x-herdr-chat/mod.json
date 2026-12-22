@@ -20,6 +20,7 @@
         "joined.js",
         "kept-store.js",
         "keypress.js",
+        "markdown-rules.js",
         "midturn-strip.js",
         "open-path.js",
         "orbit-cards.js",

@@ -379,9 +379,17 @@ const isWaiting = (p, now) => now - p.at < PENDING_MS;
  * @param {BandButton[]} read the buttons as the state alone reads them
  * @param {number} now
  * @param {number} [taken] when the newest press the stash read for this thread was made
+ * @param {Partial<Record<PressKey, number>>} [answered] the same for a button answered in a file of its own
  * @returns {Pending}
  */
-export function pressesWaiting(own, fromFile, read, now, taken = 0) {
+export function pressesWaiting(
+    own,
+    fromFile,
+    read,
+    now,
+    taken = 0,
+    answered = {},
+) {
     /** @type {Pending} */
     const merged = {};
     for (const [key, p] of [fromFile, own].flatMap(Object.entries)) {
@@ -392,10 +400,10 @@ export function pressesWaiting(own, fromFile, read, now, taken = 0) {
     const left = {};
     for (const [key, p] of Object.entries(merged)) {
         const b = read.find((x) => x.key === key);
-        // wind and hot are in the state file that says the press was taken; the others are read from files of their own
-        const isTaken = (key === 'wind' || key === 'hot') && p.at <= taken;
-        if (b && b.isOn !== p.on && !isTaken && isWaiting(p, now))
-            left[/** @type {PressKey} */ (key)] = p;
+        const k = /** @type {PressKey} */ (key);
+        // a press the stash took is over whatever it made of it: a newer one from the cc band may have won
+        const isTaken = p.at <= (answered[k] ?? (isThreadPress(k) ? taken : 0));
+        if (b && b.isOn !== p.on && !isTaken && isWaiting(p, now)) left[k] = p;
     }
     return left;
 }

@@ -73,14 +73,16 @@ import {
  * @param {{
  *   shownAddress: () => string | null,
  *   pid: () => number | null,
+ *   turnBy: () => string | null,
  *   turnStart: () => number | null,
  *   column: () => number,
  *   isReduced: () => boolean,
- * }} deps the shown thread's terminal and Claude, when its turn started, the chat's column width, reduce motion on in macOS
+ * }} deps the shown thread's terminal and Claude, the message that started its turn and when, the chat's column width, reduce motion on in macOS
  */
 export function createBand({
     shownAddress,
     pid,
+    turnBy,
     turnStart,
     column,
     isReduced,
@@ -131,10 +133,12 @@ export function createBand({
     /** the shelf usage file x-mod-stash writes at each turn, read at each of its writes @type {unknown} */
     let usage = null;
     let isUsageWatched = false;
-    /** his last press of Stop, and the turn it was for; stuck: that turn still ran 3 s later @type {{ turn: number | null, isStuck: boolean } | null} */
+    /** his last press of Stop, and the turn it was for; stuck: that turn still ran 3 s later @type {{ turn: string | null, isStuck: boolean } | null} */
     let stopped = null;
     /** what the stash applies now, its switches and each thread's 🍃 @type {Record<string, unknown>} */
     let applied = {};
+    /** when the newest press `applied` already holds was made */
+    let appliedTaken = 0;
 
     /** the band and the bottom bar as they draw now @param {number} now */
     function drawnNow(now) {
@@ -160,7 +164,7 @@ export function createBand({
         const status = statusNow(now);
         const isWorking = status === 'working';
         const turnAt = turnStart();
-        const isStuck = stopped?.isStuck === true && stopped.turn === turnAt;
+        const isStuck = stopped?.isStuck === true && stopped.turn === turnBy();
         const parts = stateParts({
             hasTurnAt: turnAt !== null,
             isStuck,
@@ -201,6 +205,9 @@ export function createBand({
         windNotice: wind.notice,
     });
 
+    /** the presses answered by a file read apart from the thread's state: 🍃's comes a read later, 💨's holds its own time */
+    const answeredAt = () => ({ afk: fleet?.afk?.at ?? 0, auto: appliedTaken });
+
     /**
      * the band as it draws now: its buttons, the thread's meters, and whether the deck still reads the thread
      * @param {number} now
@@ -213,6 +220,7 @@ export function createBand({
             bandButtons(state),
             now,
             bandThread?.taken,
+            answeredAt(),
         );
         return {
             buttons: bandButtons({ ...state, pending }),
@@ -243,6 +251,7 @@ export function createBand({
             bandButtons(stateNow()),
             Date.now(),
             bandThread?.taken,
+            answeredAt(),
         );
         cx.spawn(async (cx) => {
             const text = await readTextFile(
@@ -260,13 +269,16 @@ export function createBand({
 
     /** what the stash applies, read now: a thread newly shown, or one that took his press, draws its 🍃 at once @param {Context} cx */
     async function readApplied(cx) {
+        const taken = bandThread?.taken ?? 0;
+        const sid = bandThread?.sid;
         const text = await readTextFile(`${home()}/${WIND_STORE}`).catch(
             () => null,
         );
-        const was = JSON.stringify([applied, wind]);
+        const was = JSON.stringify([applied, appliedTaken, wind]);
         applied = appliedOf(text);
         wind = windOf(text);
-        if (JSON.stringify([applied, wind]) !== was) cx.notify();
+        if (sid === bandThread?.sid) appliedTaken = taken;
+        if (JSON.stringify([applied, appliedTaken, wind]) !== was) cx.notify();
     }
 
     /** a press on the deck or another band shows here at once; a folder not made yet is watched from the next tick @param {Context} cx */
@@ -586,14 +598,14 @@ export function createBand({
     function stop(cx) {
         const address = shownAddress();
         if (!address) return;
-        const press = { isStuck: false, turn: turnStart() };
+        const press = { isStuck: false, turn: turnBy() };
         stopped = press;
         cx.spawn(async () => {
             await hc(['keys', address, 'esc']);
         });
         cx.timer.after(3000, (later) => {
             // a later press, another thread or a new turn: this one has nothing left to say
-            if (stopped !== press || turnStart() !== press.turn) return;
+            if (stopped !== press || turnBy() !== press.turn) return;
             if (statusNow(Date.now()) !== 'working') return;
             press.isStuck = true;
             later.notify();
@@ -660,6 +672,7 @@ export function createBand({
         clear() {
             bandThread = null;
             pressed = {};
+            appliedTaken = 0;
             stopped = null;
         },
         /** the band and the bar as they draw now, kept so a tick that finds them changed draws again @param {number} now */

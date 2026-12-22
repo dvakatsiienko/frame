@@ -1,5 +1,7 @@
 // the files a text names, by path: the chat's reply rows (FRM-587) and orbit's cards (FRM-676) find them here
 
+import { withoutFences } from './markdown-rules.js';
+
 // a path a text names starts at his home or a system root, never a relative one
 const ROOT = String.raw`(?:~|\/(?:Users|private|tmp|Volumes|opt))\/`;
 // a bare path ends at a space, a quote or a bracket; a backslash-escaped space is part of it
@@ -31,7 +33,7 @@ export function filePath(url) {
  * @returns {{ label: string, path: string }[]}
  */
 export function fileLinks(text, home) {
-    const unfenced = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '');
+    const unfenced = withoutFences(text);
     const prose = unfenced.replace(/`[^`\n]*`/g, '');
     /** @type {Map<string, string>} */
     const found = new Map();

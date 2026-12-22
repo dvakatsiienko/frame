@@ -12,7 +12,7 @@ const ROOT = String.raw`(?:~|\/(?:Users|private|tmp|opt))\/`;
 // never linked again. a bare path that stops at a sign no path holds («<slug>», «(a)») names nothing on disk
 const TOKEN = new RegExp(
     [
-        String.raw`(?<fence>^[ \t>]*(?<mark>${FENCE_MARKS})(?:[\s\S]*?^[ \t>]*\k<mark>[\`~]*[ \t]*$|[\s\S]*))`,
+        String.raw`(?<fence>^[ \t>]*(?:${LIST_MARKER}[ \t]+)*(?<mark>${FENCE_MARKS})(?:[\s\S]*?^[ \t>]*\k<mark>[\`~]*[ \t]*$|[\s\S]*))`,
         String.raw`(?<indented>^(?: {4,}|\t)(?![ \t]*${LIST_MARKER}\s)[^\n]*)`,
         String.raw`(?<definition>^ {0,3}\[[^\]\n]+\]:[^\n]*)`,
         String.raw`(?<link>!?\[(?<label>(?:\`[^\`\n]*\`|[^[\]\n\`])*)\]\(<?(?<url>[^\s)>]+)>?(?:\s+"[^"]*")?\))`,

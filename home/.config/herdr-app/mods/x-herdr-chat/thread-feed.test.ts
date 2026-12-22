@@ -8,6 +8,8 @@ const at = vi.hoisted(() => ({
     isWaitOver: false,
     joined: null as string | null,
     joinedText: '',
+    /** what the storage keeps past a reload, his place aside */
+    kept: new Map<string, string>(),
     /** the lost reads' answers, given late by a test */
     late: [] as ((answer: object) => void)[],
     lines: [] as { id: string; isWaiting?: boolean; text: string }[],
@@ -51,7 +53,7 @@ vi.mock('herdr', () => ({
         code: 0,
         stdout: at.isPsDown
             ? ''
-            : '11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
+            : ' 1 09:00 /sbin/launchd\n11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
     }),
     home: () => '/h',
     readTextFile: async (path: string) => {
@@ -82,7 +84,10 @@ vi.mock('herdr', () => ({
             { cancel: () => {} },
         ),
 }));
-vi.stubGlobal('localStorage', { getItem: () => at.saved });
+vi.stubGlobal('localStorage', {
+    getItem: (key: string) => at.kept.get(key) ?? at.saved,
+    setItem: (key: string, text: string) => at.kept.set(key, text),
+});
 vi.mock('./reader.js', () => ({
     createReader: () => ({
         made: ++at.readers,
@@ -247,6 +252,7 @@ beforeEach(() => {
     at.touch.clear();
     at.sids.clear();
     at.isPsDown = false;
+    at.kept.clear();
     at.missing.clear();
     at.reported.clear();
     at.reactions = null;
@@ -632,6 +638,31 @@ describe('the conversation changes under the same Claude', () => {
         expect(w.feed.fileNow(first)).toBe(w.feed.file());
     });
 
+    test('a /clear while the chat reloads: his words go along, and a send cut off finds the new one', async () => {
+        const w = world();
+        await open(w, 't1');
+        const first = w.feed.file() ?? '';
+        at.sids.set('11', 's-new');
+        const next = world();
+        await open(next, 't1');
+        expect(next.said.followed).toEqual([['s-11', 's-new']]);
+        expect(next.feed.fileNow(first)).toBe(next.feed.file());
+    });
+
+    test('another tab resumed what this one left by a /clear: its words stay there', async () => {
+        const w = world();
+        await open(w, 't1');
+        await open(w, 't2');
+        at.sids.set('11', 's-new');
+        at.sids.set('22', 's-11');
+        await look();
+        const resumed = w.feed.file() ?? '';
+        const before = w.said.followed.length;
+        await open(w, 't1');
+        expect(w.said.followed.slice(before)).toEqual([]);
+        expect(w.feed.fileNow(resumed)).toBe(resumed);
+    });
+
     test('another thread is no such move: each keeps its own quill', async () => {
         const w = world();
         await open(w, 't1');
@@ -672,10 +703,10 @@ describe('the conversation changes under the same Claude', () => {
 // the hunt's bugs-herdr 50
 test('a thread found stays writable, though a later ps answers nothing', async () => {
     const w = world();
-    w.feed.follow('t1', cx as never);
-    // the look that finds it answers, any after it does not
-    await vi.waitFor(() => expect(w.feed.pid()).toBe(11));
+    await open(w, 't1');
+    const file = w.feed.file();
     at.isPsDown = true;
+    lookAgain();
     await tick();
-    expect(w.feed.address()).toBe('t1');
+    expect([w.feed.address(), w.feed.file()]).toEqual(['t1', file]);
 });

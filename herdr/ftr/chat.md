@@ -58,7 +58,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ the chat shows the Claude of the focused tab
   - given a tab with more than one Claude, then it is the focused pane's, else the one shown before, else the tab's first
   - when he switches tab, then the chat switches by itself; the old thread's viewer, find, note box and picker close, its opened replies, tool calls and side notes fold again
-  - and a Claude started later in the tab, or a `/clear` or a `/resume` in the same pane, shows by itself within a few seconds; the words and files he had not sent go along to a quill that is empty, a 🍕 mark keeping its own (FRM-768)
+  - and a Claude started later in the tab, or a `/clear` or a `/resume` in the same pane, shows by itself within a few seconds; the words and files he had not sent go along to a quill that is empty, a 🍕 mark keeping its own, after a reload of the chat too; a conversation another tab resumed since keeps its words there (FRM-768)
 - ✅ older history loads as he scrolls up (FRM-638 slice 6b)
   - given a thread longer than its first 4 MiB
   - then it opens with about three screens of messages or more, however much of its file is pictures and Claude Code's own records (FRM-723:W37: 4 MiB of those once opened a thread on one message, or none)
@@ -92,7 +92,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ and a call looks the same while it runs, once it is done and when it failed
 - ⬜ a reply's code block reads as the «code» board draws it (FRM-591 F)
   - given a reply with a fenced block, then it sits in a 10 px round edge under a 34 px head on the band's ground: its language as a small pill, «📋 copy» at the right, which copies the block whole, the lines a folded reply leaves out too
-  - and words after the language, a longer fence and tildes open a block as well, the same for find, a path's link and a note
+  - and words after the language, a longer fence, tildes and a list marker's own line («- ```js») open a block as well, the same for find, a path's link and a note
   - and its lines are herdr's own read-only editor at 13 px, selectable, in four colours at most: keywords, strings, functions, comments in the dim ink, every other word in the ink; the board's line numbers sit beside them, 18 px wide in the dim ink, the words 14 px after
   - and a shell block that opens on «$ » is the board's command block instead: a faint ground, «$ » dim, the command in the ink, what it printed muted, its copy taking the command alone
   - and a block find or his notes mark draws its lines as one-colour rows in the same frame, height and column, the marks painted behind their words; a long line is cut at the box, never wrapped
@@ -305,7 +305,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then each file but a picture gets one row under the reply, «📂 <name>», nothing on hover, and a click opens it in its app, a folder in Finder; one gone by then says so in the line over the meters
   - and only what he reads, looks at or hears opens (text, code, pictures, audio, video, pdf and documents, a folder with no suffix); anything else is shown in Finder, judged by what the path resolves to, a symlink, «..» or a closing slash included (clio, 25 Nov)
   - ✅ and a click on an audio file (mp3, m4a, wav, flac, …) opens it in the app «open audio in» names in x-herdr-settings › general: IINA by default, QuickTime, VLC or the macOS default (dima, 19 Nov 17:53: «they open in apple music»)
-  - and a path inside a fenced block gets no row, a sentence's period or comma is not part of the path, and the same file twice is one row
+  - and a path inside a fenced block, an indented, quoted or unclosed one too, gets no row, a sentence's period or comma is not part of the path, and the same file twice is one row
   - and a reply's pictures draw together as squares under it, the way his own do, and a click opens them in the viewer, the one he pressed first (FRM-638 slice 5, dima 16:59)
   - decision: each file is its own row in the list, opened through the list's item click: a handler inside a row blanked the whole list ([herdr-app#894](https://github.com/herdrdev/herdr-app/issues/894))
 - ⬜ a path a reply names opens in one click, in its words (FRM-620, his o6 24 Nov)
@@ -425,7 +425,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
   - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone and back every 4.5 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758)
   - ✅ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
-  - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal; his next message's turn, a second press or another thread ends that line (FRM-768)
+  - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal; the turn his next message or another thread's starts, a second press or another thread ends that line (FRM-768)
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill, as T8 draws them (FRM-565, FRM-591 D)
   - then the ⛽ 5h window, 🧠 context and 🫙 week sit over the quill as soft pearl bars, in that order; the 5h from the shelf's usage file at each write, the other two from orbit's shared `x-herdr-orbit.threads`, their numbers dimmed when older than 2 min 15 s (FRM-736)

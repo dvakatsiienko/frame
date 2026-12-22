@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const { element } = await vi.hoisted(
     () => import('../_shared/element-recorder.ts'),
 );
-const at = vi.hoisted(() => ({ status: 'working', turn: 1 as number | null }));
+const at = vi.hoisted(() => ({ status: 'working', turn: 'his' }));
 vi.mock('herdr', () => ({
     agents: () => [{ address: 't1', status: at.status }],
     appHome: () => '/nowhere',
@@ -48,6 +48,7 @@ function ledge(now: typeof WORKING | typeof IDLE, isReduced = false) {
         isReduced: () => isReduced,
         pid: () => null,
         shownAddress: () => 't1',
+        turnBy: () => null,
         turnStart: () => null,
     });
     const draw = () => band.bar(now as never, [], theme);
@@ -106,7 +107,8 @@ describe('Stop says «still working» only of the turn it was pressed in', () =>
             isReduced: () => true,
             pid: () => null,
             shownAddress: () => 't1',
-            turnStart: () => at.turn,
+            turnBy: () => at.turn,
+            turnStart: () => 1,
         });
         const live = {
             notify: () => {},
@@ -132,7 +134,7 @@ describe('Stop says «still working» only of the turn it was pressed in', () =>
     }
     beforeEach(() => {
         at.status = 'working';
-        at.turn = 1;
+        at.turn = 'his';
         vi.useFakeTimers({ now: 0 });
     });
     afterEach(() => {
@@ -148,9 +150,9 @@ describe('Stop says «still working» only of the turn it was pressed in', () =>
 
     test.each<[string, Parameters<typeof lineAfter>[0]]>([
         [
-            'his next message started a turn',
+            'a message started a turn, his or another thread’s',
             () => {
-                at.turn = 2;
+                at.turn = 'next';
             },
         ],
         [
@@ -170,7 +172,7 @@ describe('Stop says «still working» only of the turn it was pressed in', () =>
         expect(after.isStuck()).toBe(false);
         vi.advanceTimersByTime(3000);
         expect(after.isStuck()).toBe(true);
-        at.turn = 2;
+        at.turn = 'next';
         expect(after.isStuck()).toBe(false);
     });
 });

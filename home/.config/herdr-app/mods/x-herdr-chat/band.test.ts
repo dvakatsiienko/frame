@@ -558,6 +558,29 @@ describe('a press waits until the state reads it', () => {
         ).toEqual([['hot', 'wind'], ['wind'], []]);
     });
 
+    test('a 🍃 or 💨 press answered in a file of its own waits no more once that file is read', () => {
+        const own = {
+            afk: { at: now - 2000, on: false },
+            auto: { at: now - 1000, on: false },
+        };
+        const drawn = bandButtons({
+            autoWind: true,
+            fleet: { afk: { at: null, on: true } },
+            isDeckShown: true,
+            override: { isOn: false },
+            thread: null,
+        } as never);
+        const waiting = (answered: { afk?: number; auto?: number }) =>
+            Object.keys(
+                pressesWaiting(own, {}, drawn, now, now, answered),
+            ).sort();
+        expect([
+            waiting({ auto: 0 }),
+            waiting({}),
+            waiting({ afk: now - 2000, auto: now }),
+        ]).toEqual([['afk', 'auto'], ['afk'], []]);
+    });
+
     test('a press the stash never answered waits no more after its wait', () => {
         expect(
             pressesWaiting(

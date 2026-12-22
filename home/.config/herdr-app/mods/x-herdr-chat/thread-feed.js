@@ -10,6 +10,7 @@ import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
 import { JOINS_DIR } from './joins.js';
+import { keep, kept } from './kept-store.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { REACTIONS_DIR, reactionsOf } from './reactions.js';
@@ -29,6 +30,9 @@ const PLACE_PAGES = 16;
 // one ask for older history reads on until this many screens of it show: a page can be all pictures and records a thread
 // keeps for itself, and draw nothing (FRM-723:W37)
 const SCREENS_READ = 3;
+// the Claude each transcript was last shown for, kept past a reload: a /clear made meanwhile still finds his words
+const HOLDERS_KEY = 'feed:holders';
+const HOLDERS_KEPT = 200;
 // how often the shown thread's session is looked up again, as the old chat's tick did
 const SHOWN_LOOK_MS = 2000;
 /** @type {Row} over a thread read back to its first line: no older page is left to ask for */
@@ -174,6 +178,7 @@ const doorTo = (file) => ({
 /**
  * the thread shown, as its Claude's session file tells it
  * @typedef {object} ShownThread
+ * @property {string} claude its run: a pid is used again after it ends, never with the same start
  * @property {number} pid
  * @property {string | null} sid the conversation, which a `/clear` or a `/resume` changes under the same pid
  * @property {string | null} cwd
@@ -190,11 +195,21 @@ function threadIn(pid, text) {
     }
     const file = transcriptPath(session, home());
     return {
+        claude: `${pid}@${session?.startedAt ?? ''}`,
         cwd: typeof session?.cwd === 'string' ? session.cwd : null,
         file,
         pid,
         sid: file && sidOf(file),
     };
+}
+
+/** the holders a build before a reload left; none on a first run or a broken value @returns {Map<string, string>} */
+function heldBefore() {
+    try {
+        return new Map(JSON.parse(kept(localStorage, HOLDERS_KEY) ?? '[]'));
+    } catch {
+        return new Map();
+    }
 }
 
 /** @param {ThreadFeedDeps} deps */
@@ -273,8 +288,10 @@ export function createThreadFeed(deps) {
                         '-o',
                         'pid=,etime=,command=',
                         '-p',
-                        sessions.join(','),
+                        ['1', ...sessions].join(','),
                     ]);
+                    // macOS's first process is always up: a print without it is no answer
+                    if (!/^\s*1\s/m.test(ps.stdout)) return;
                     const pid = pidFor(address, ps.stdout, sessions);
                     if (pid !== null)
                         thread = threadIn(
@@ -308,10 +325,19 @@ export function createThreadFeed(deps) {
         cx.notify();
     }
 
-    /** the transcript each Claude was last shown on, by pid @type {Map<number, string>} */
-    const fileOfPid = new Map();
-    /** the Claude each transcript was last shown for @type {Map<string, number>} */
-    const pidOfFile = new Map();
+    /** the Claude that holds each transcript's quill, the newest shown last @type {Map<string, string>} */
+    const holders = heldBefore();
+    /** the transcript a Claude's quill is on @param {string} claude */
+    const fileOf = (claude) =>
+        [...holders].filter(([, holder]) => holder === claude).at(-1)?.[0];
+    /** @param {string} file @param {string} claude */
+    function hold(file, claude) {
+        holders.delete(file);
+        holders.set(file, claude);
+        for (const old of [...holders.keys()].slice(0, -HOLDERS_KEPT))
+            holders.delete(old);
+        keep(localStorage, HOLDERS_KEY, JSON.stringify([...holders]));
+    }
 
     /**
      * shows a thread: its transcript from the tail, then every line added to it
@@ -321,12 +347,12 @@ export function createThreadFeed(deps) {
     async function open(thread, cx) {
         const address = feed.threadAddress;
         const file = thread?.file ?? null;
-        // the same Claude on another conversation, another tab shown in between or not: what he was writing to it goes along
-        const from = thread && fileOfPid.get(thread.pid);
-        if (from && file && from !== file) deps.quill.follow(from, file);
         if (thread && file) {
-            fileOfPid.set(thread.pid, file);
-            pidOfFile.set(file, thread.pid);
+            // the same Claude on another conversation, another tab or a reload in between or not: what he was writing to it
+            // goes along, unless another Claude took that conversation over since
+            const from = fileOf(thread.claude);
+            if (from && from !== file) deps.quill.follow(from, file);
+            if (from !== file) hold(file, thread.claude);
         }
         feed.watch?.cancel();
         feed.watch = null;
@@ -753,7 +779,7 @@ export function createThreadFeed(deps) {
         error: () => feed.error,
         file: () => feed.file,
         /** the transcript that holds a conversation's quill now: its Claude may have moved on by a /clear since @param {string} file */
-        fileNow: (file) => fileOfPid.get(pidOfFile.get(file) ?? -1) ?? file,
+        fileNow: (file) => fileOf(holders.get(file) ?? '') ?? file,
         /**
          * the thread of the focused tab, read each draw; a switch looks its Claude up after the draw
          * @param {string | null} address @param {Context} cx @returns {boolean} whether the tab switched

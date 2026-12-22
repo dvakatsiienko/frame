@@ -315,7 +315,10 @@ export function createSendPath({
     function giveBack(file, texts) {
         const words = texts.filter((t) => !file || !notePulled(file, t));
         if (words.length)
-            quills.apply(file, { said: words.join('\n\n'), type: 'returned' });
+            quills.apply(file && fileNow(file), {
+                said: words.join('\n\n'),
+                type: 'returned',
+            });
         return { notes: texts.length - words.length, words: words.length };
     }
 
@@ -341,9 +344,10 @@ export function createSendPath({
                 // in one go, so they stand in his order wherever the quill puts them
                 giveBack(file, lost.map(({ said }) => said).filter(Boolean));
                 const files = lost.flatMap((send) => send.files);
-                if (file && files.length) attachments.add(file, files);
+                if (file && files.length) attachments.add(fileNow(file), files);
                 for (const { id } of mine) keptSends.done(id);
-                if (lost.length && shownFile() === file) say(RELOADED, cx);
+                if (lost.length && file && shownFile() === fileNow(file))
+                    say(RELOADED, cx);
                 cx.notify();
             });
     }

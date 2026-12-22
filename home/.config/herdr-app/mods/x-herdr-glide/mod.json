@@ -9,6 +9,7 @@
         "joined.js",
         "legacy.js",
         "look.js",
+        "markdown-rules.js",
         "open-path.js",
         "orbit-order.js",
         "parts.js",

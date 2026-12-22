@@ -103,6 +103,7 @@ describe("a message between threads is one relay row, read from Claude Code's ow
                     address: 'uds:/tmp/cc-socks/22604.sock',
                     dir: 'in',
                     from: '🦉 clio',
+                    isTurnStart: false,
                     key: 'd43b2ed4-a770-4465-ba84-f1334e3b973a',
                 },
                 '[greenlight] ',
@@ -113,6 +114,7 @@ describe("a message between threads is one relay row, read from Claude Code's ow
                     address: 'uds:/tmp/cc-socks/22604.sock',
                     dir: 'in',
                     from: '🦉 clio',
+                    isTurnStart: true,
                     key: 'c2f05dd2-7b3a-4196-966e-dbcfb8941324',
                 },
                 '[steer] two t',
@@ -131,6 +133,15 @@ describe("a message between threads is one relay row, read from Claude Code's ow
             to: '🦉 clio',
         });
         expect(out?.text.startsWith('[ask] FRM-654 A')).toBe(true);
+    });
+
+    test('another thread’s message starts a turn, one a running turn took in starts none', () => {
+        const model = createRowModel();
+        expect(model.turnBy()).toBeNull();
+        model.add([IN_AT_START]);
+        const by = model.turnBy();
+        model.add([IN_QUEUED, OUT_CALL]);
+        expect([by, model.turnBy()]).toEqual([model.rows[0]?.id, by]);
     });
 
     test('a reply naming the address it answers reads the sender it came from', () => {

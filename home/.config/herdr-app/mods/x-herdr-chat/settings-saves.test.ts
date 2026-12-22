@@ -4,13 +4,15 @@ import { byId } from '../_shared/element-recorder.ts';
 
 const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 const KEYS = '/app/keys.json';
-const { boxes, files, said } = vi.hoisted(() => ({
+const { boxes, files, hud, said } = vi.hoisted(() => ({
     boxes: [] as {
         fire: (event: string) => void;
         placeholder: string;
         text: string;
     }[],
     files: new Map<string, string>(),
+    /** Metal HUD's writes as they landed, and the ones held on their way */
+    hud: { landed: [] as string[], waits: [] as (() => void)[] },
     said: [] as string[],
 }));
 vi.mock('gpui-base', async () => {
@@ -57,7 +59,13 @@ vi.mock('gpui-kit', async () => {
 vi.mock('herdr', () => ({
     appHome: () => '/app',
     closeOverlay: () => {},
-    exec: async () => ({ code: 0, stderr: '', stdout: '' }),
+    exec: async (_command: string, args: string[]) => {
+        if (args[0] === 'write') {
+            await new Promise<void>((done) => hud.waits.push(done));
+            hud.landed.push(String(args.at(-1)));
+        }
+        return { code: 0, stderr: '', stdout: '' };
+    },
     home: () => '/Users/me',
     keys: () => [],
     notify: ({ title }: { title: string }) => said.push(title),
@@ -177,4 +185,22 @@ test('a word changed back while its save is still on its way ends as he left it'
         row.default,
     );
     expect(said).toEqual([]);
+});
+
+test('two quick Metal HUD presses save in his order, however long the first takes', async () => {
+    const w = await open('general');
+    for (const _press of [1, 2])
+        byId(w.render(), 'chat-settings-chatter.metalHud').handler(
+            'on_click',
+        )?.({}, cx);
+    await settled();
+    // the newest write on its way lands first, as a process may
+    while (hud.waits.length) {
+        hud.waits.pop()?.();
+        await settled();
+    }
+    expect(hud.landed).toEqual(['YES', 'NO']);
+    expect(
+        JSON.parse(files.get(SETTINGS) ?? '{}').rows['chatter.metalHud'],
+    ).toBe(false);
 });

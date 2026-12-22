@@ -112,8 +112,9 @@ export function rebind(herdrKeys, { action, key }, to) {
     const global = herdrKeys.global ?? {};
     const our = OUR_KEYS.find((k) => k.action === action);
     if (our?.isLocal) return { refused: null };
-    const from = Object.keys(global).find(
-        (k) => actionText(global[k]) === action && (our || k === key),
+    // the chord he pressed first; one of ours drawn on a chord it does not hold moves from wherever it sits
+    const from = [key, ...(our ? Object.keys(global) : [])].find(
+        (k) => actionText(global[k]) === action,
     );
     if (!from && !our) return { refused: null };
     if (from === to) return { keys: herdrKeys };

@@ -50,6 +50,7 @@ import {
     withoutLostRows,
 } from './settings-store.js';
 import { createSettingsTab } from './settings-tab.js';
+import { createTurns } from './ticks-file.js';
 import { isDark, tint } from './tint.js';
 import { SIZE } from './ui-type.js';
 
@@ -251,6 +252,8 @@ export function createSettingsWindow(at, cx) {
 
     /** the row of each write on its way, one entry a press @type {string[]} */
     const writing = [];
+    /** Metal HUD's writes, one at a time in his order: each is a process of its own */
+    const hudTurn = createTurns();
     const close = () => closeOverlay(at.overlay);
 
     /** @param {string} key @param {unknown} value @param {any} cx */
@@ -264,10 +267,12 @@ export function createSettingsWindow(at, cx) {
         if (!write) return;
         writing.push(key);
         (key === 'chatter.metalHud'
-            ? setMetalHud(value === true)
-            : Promise.resolve()
+            ? hudTurn(async () => {
+                  await setMetalHud(value === true);
+                  return writeSettings(write);
+              })
+            : writeSettings(write)
         )
-            .then(() => writeSettings(write))
             .finally(() => writing.splice(writing.indexOf(key), 1))
             .catch((e) => {
                 // a write that failed is no longer waiting: the row shows the stored value again

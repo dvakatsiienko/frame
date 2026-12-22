@@ -57,8 +57,8 @@ import { waitingRowId } from './row-id.js';
 /**
  * a message between threads: in, another thread's to this one; out, this thread's `SendMessage`. one row a message, by
  * its `key`: the peer's `msg_id`, or the call's id. an out one is «sending» until its tool result says
- * @typedef {{ dir: 'in', from: string, key: string, address: string | null } | { dir: 'out', to: string, key: string, state: 'sending' | 'sent' | 'failed', address: string }} Relay
- *   `address`: where an in one came from, and what an out one named as its receiver: a reply names the address it
+ * @typedef {{ dir: 'in', from: string, isTurnStart: boolean, key: string, address: string | null } | { dir: 'out', to: string, key: string, state: 'sending' | 'sent' | 'failed', address: string }} Relay
+ *   `isTurnStart`: it started a turn, never one a running turn took in; `address`: where an in one came from, and what an out one named as its receiver: a reply names the address it
  *   answers, read back as the sender's name
  */
 
@@ -262,6 +262,7 @@ function rowsOf(line, settled) {
                     address: peerAddress(entry),
                     dir: 'in',
                     from: inbound.from,
+                    isTurnStart: entry.type === 'user',
                     key: inbound.msgId ?? id,
                 },
                 replyId: null,
@@ -746,5 +747,14 @@ export function createRowModel() {
             }
             return null;
         },
+        /** the message that started the newest turn, his or another thread's, by its row's id; null with none loaded */
+        turnBy: () =>
+            rows
+                .filter(
+                    (r) =>
+                        r.isTurnStart ||
+                        (r.relay?.dir === 'in' && r.relay.isTurnStart),
+                )
+                .at(-1)?.id ?? null,
     };
 }

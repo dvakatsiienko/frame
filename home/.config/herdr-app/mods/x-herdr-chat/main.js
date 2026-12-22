@@ -246,6 +246,7 @@ export default class Chat extends View {
         isReduced: () => this.quillMini.isReduced(),
         pid: () => this.feed.pid(),
         shownAddress: () => this.feed.address(),
+        turnBy: () => this.model.turnBy(),
         turnStart: () => this.model.turnAt(),
     });
     /** Claude's settings.json: the model and effort a session starts on @type {import('./picker.js').ClaudeSettings} */

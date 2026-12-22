@@ -64,7 +64,7 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             removeItem: (key: string) => kept.delete(key),
             setItem: (key: string, text: string) => kept.set(key, text),
         };
-        const at = { address: 't1', file: A };
+        const at = { address: 't1', file: A, moved: new Map<string, string>() };
         const said: (string | null)[] = [];
         const files = new Map<string, string[]>();
         const typers = new Map<string, 'chat' | 'chatSends' | 'orbit'>();
@@ -87,7 +87,7 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
                     },
                 } as never,
                 editorMode: () => null,
-                fileNow: (file) => file,
+                fileNow: (file) => at.moved.get(file) ?? file,
                 notePulled: () => false,
                 pushed: () => {},
                 quillBox: () => null,
@@ -345,6 +345,21 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             again.path.restore(w.cx as never);
             await settled();
             expect(again.text(A)).toBe('on its way');
+        });
+
+        test('it did not, and a /clear moved the thread meanwhile: they are back in the quill he sees', async () => {
+            const w = await reloaded();
+            w.at.file = B;
+            w.at.moved.set(A, B);
+            w.next.path.restore(w.cx as never);
+            await vi.waitFor(() => expect(w.next.text(B)).toBe('on its way'), {
+                timeout: 1500,
+            });
+            expect([w.next.text(A), w.files.get(B), w.said.at(-1)]).toEqual([
+                '',
+                ['/a.png'],
+                'the chat reloaded as it went: look before you send it again',
+            ]);
         });
 
         test('it still waited its turn: the words are back, and the old build never sends them', async () => {

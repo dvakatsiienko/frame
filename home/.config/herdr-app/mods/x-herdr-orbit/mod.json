@@ -18,6 +18,7 @@
         "left-keys.js",
         "legacy.js",
         "look.js",
+        "markdown-rules.js",
         "midturn-strip.js",
         "open-path.js",
         "orbit-cards.js",
