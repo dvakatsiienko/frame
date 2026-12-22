@@ -48,6 +48,20 @@ test('a file that changes under both tries is told, never written over', async (
     expect(at.file).toBe(theirs(2));
 });
 
+test('three presses in one step all land, in his order', async () => {
+    const lines = [5, 6, 7].map((at) => ({ ...LINE, at }));
+    await Promise.all(lines.map((line) => appendPress('/dir', line)));
+    expect(at.file).toBe(lines.map((l) => `${JSON.stringify(l)}\n`).join(''));
+});
+
+test('a press that failed never stops the next one', async () => {
+    at.mkdir = { code: 1, stderr: 'mkdir: Permission denied\n' };
+    await expect(appendPress('/dir', LINE)).rejects.toThrow('Permission');
+    at.mkdir = { code: 0, stderr: '' };
+    await appendPress('/dir', LINE);
+    expect(at.file).toBe(mine);
+});
+
 test('a folder that cannot be made is told, in its own words', async () => {
     at.mkdir = { code: 1, stderr: 'mkdir: Permission denied\n' };
     await expect(appendPress('/dir', LINE)).rejects.toThrow(

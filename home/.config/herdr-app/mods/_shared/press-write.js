@@ -4,12 +4,22 @@ import { exec, readTextFile, writeTextFile } from 'herdr';
 
 import { withBandPress } from './band-press.js';
 
+/** the last press asked for, written or failed @type {Promise<unknown>} */
+let lastPress = Promise.resolve();
+
 /**
- * one press appended to `<dir>/band.jsonl` with herdr's compare-and-swap write: a file changed since the read is read
- * again, so no other press is lost
+ * one press appended to `<dir>/band.jsonl` after every one this mod asked for before it, in his order, with herdr's
+ * compare-and-swap write: a file another mod changed since the read is read again, so no other press is lost
  * @param {string} dir the press folder, whole @param {import('./band-press.js').PressLine} line
  */
-export async function appendPress(dir, line) {
+export function appendPress(dir, line) {
+    const written = lastPress.then(() => append(dir, line));
+    lastPress = written.catch(() => {});
+    return written;
+}
+
+/** @param {string} dir @param {import('./band-press.js').PressLine} line */
+async function append(dir, line) {
     const made = await exec('mkdir', ['-p', dir]);
     if (made.code !== 0) throw new Error(made.stderr.trim() || 'mkdir failed');
     const path = `${dir}/band.jsonl`;
