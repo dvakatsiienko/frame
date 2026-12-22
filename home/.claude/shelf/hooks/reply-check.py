@@ -4,6 +4,7 @@
 # as one reminder line on the next prompt (`--prompt`, a UserPromptSubmit hook). `bun reply-check:report` reads the log.
 # the exceptions, each refusing the turn end once: a round left out of the closing message (dima, 2026-11-09, o95; FRM-495),
 # and a codie's promise of more work with no wait named (FRM-745).
+import functools
 import json
 import os
 import re
@@ -42,6 +43,31 @@ GLOSS_AFTER = re.compile(r"^\s*(?:\(|:\s|[—–-]\s|=\s|,\s+(?:the|your|my|our|
 MD_LINK_LABEL = re.compile(r"\[[^\]]*\]\([^)]*\)")
 # a can't with no command beside it is an inference dressed as a fact (two unproven can'ts on 10-13: PK-98, the hook claim)
 CANT = re.compile(r"\b(?:can't|cannot|can not|impossible)\b", re.I)
+
+
+UNPARSABLE = object()
+
+
+@functools.lru_cache(maxsize=None)
+def transcript_lines(path: str) -> list[str]:
+    with open(path) as transcript:
+        return transcript.readlines()
+
+
+@functools.lru_cache(maxsize=None)
+def parsed(raw: str):
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return UNPARSABLE
+
+
+def newest_entries(path: str):
+    # one read a run, and a line is parsed when a walk first reaches it; the entries are shared, so no caller changes one
+    for raw in reversed(transcript_lines(path)):
+        entry = parsed(raw)
+        if entry is not UNPARSABLE:
+            yield entry
 
 
 def dead_links(prose: str, roots: list[str]) -> list[str]:
@@ -334,14 +360,8 @@ PROMPT_NOW = re.compile(r"hook additional context: now (\d{1,2}):(\d{2})")
 
 
 def prompt_now(path: str) -> int | None:
-    with open(path) as transcript:
-        lines = transcript.readlines()
     # only the hook's own attachment counts: a tool result quoting «now 10:39» once matched first
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         if entry.get("type") != "attachment" or (entry.get("attachment") or {}).get("hookEvent") != "UserPromptSubmit":
             continue
         m = PROMPT_NOW.search(json.dumps(entry.get("rendered"), ensure_ascii=False))
@@ -352,13 +372,7 @@ def prompt_now(path: str) -> int | None:
 
 def is_rewind(path: str) -> bool:
     # a `rewind` reprints an old report with its true time, so its 📄 line is meant to be behind the clock
-    with open(path) as transcript:
-        lines = transcript.readlines()
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         if entry.get("type") != "user":
             continue
         content = (entry.get("message") or {}).get("content")
@@ -382,13 +396,7 @@ def stale_stamps(prose: str, prompted: int) -> list[str]:
 
 def last_reply(path: str) -> str:
     texts: list[str] = []
-    with open(path) as transcript:
-        lines = transcript.readlines()
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         message = entry.get("message") or {}
         content = message.get("content")
         if entry.get("type") == "user":
@@ -410,14 +418,8 @@ BOOKKEEPING = ("mcp__x-mod-stash__", "mcp__ccd_turn__")
 
 def lone_wishkeeper(path: str) -> bool:
     # a siesta's freebie starts beside the wishkeeper spawn: a turn whose last real tool call is the spawn skipped it
-    with open(path) as transcript:
-        lines = transcript.readlines()
     calls: list[tuple[str, str, str]] = []  # (message id, tool name, subagent card)
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         message = entry.get("message") or {}
         content = message.get("content")
         if entry.get("type") == "user":
@@ -450,14 +452,8 @@ NOW_REDS = re.compile(r"\bnow reds\b", re.I)
 
 def turn_calls(path: str) -> list[tuple[str, dict]]:
     # the tool calls of the turn that just ended, as (name, input)
-    with open(path) as transcript:
-        lines = transcript.readlines()
     calls: list[tuple[str, dict]] = []
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         message = entry.get("message") or {}
         content = message.get("content")
         if entry.get("type") == "user":
@@ -495,14 +491,8 @@ def closes_earlier_reply(entry: dict, has_later_tool: bool) -> bool:
 def unreached(path: str, reply: str) -> list[str]:
     # a long text block printed before a tool call may never reach dima; its lines must live on in the last message
     # (the sweep's comms read, 10-16: 8 «where is it» turns; the step list and the top-seven names were lost this way)
-    with open(path) as transcript:
-        lines = transcript.readlines()
     turn: list[tuple[str, str]] = []  # (kind, text) in order: «text» or «tool»
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         message = entry.get("message") or {}
         content = message.get("content")
         if entry.get("type") == "user":
@@ -538,14 +528,8 @@ TOP_ASK = re.compile(r"\btop[ -]?(?:7|seven)\b", re.I)
 def lost_round(path: str, reply: str) -> list[str]:
     # a round shown mid-turn or sent to orbit must sit whole in the closing message: text between tool calls and the
     # board may never reach dima (FRM-495:W1622; seven rounds lost this way on 2026-11-09)
-    with open(path) as transcript:
-        lines = transcript.readlines()
     turn: list[tuple[str, object]] = []
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         content = (entry.get("message") or {}).get("content")
         if entry.get("type") == "user":
             if not (isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content)):
@@ -582,14 +566,8 @@ NOTE_MIN, SHORT_REPLY = 300, 600
 
 def turn_opener(path: str) -> tuple[str, list[dict]]:
     # the text that started this turn, and the orbit asks the turn added
-    with open(path) as transcript:
-        lines = transcript.readlines()
     asks: list[dict] = []
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         content = (entry.get("message") or {}).get("content")
         if entry.get("type") == "user":
             if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
@@ -683,14 +661,8 @@ def chores_as_news(prose: str) -> list[str]:
 
 def woken_pile(path: str, reply: str) -> bool:
     # a second woken-turn reply before he answered: 4.7 replies between two of his prompts (FRM-721 P4, c1 c3, his o4)
-    with open(path) as transcript:
-        lines = transcript.readlines()
     woken = 0
-    for raw in reversed(lines):
-        try:
-            entry = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
+    for entry in newest_entries(path):
         if entry.get("type") != "user" or entry.get("isMeta"):
             continue
         content = (entry.get("message") or {}).get("content")
