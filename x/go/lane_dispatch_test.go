@@ -600,6 +600,7 @@ func TestDispatchMovesTheWholeLaneIntoItsNextTicket(t *testing.T) {
 		{"two verifiers, the newest is the lane's", codie + "," + verifier + `,"dispatchedAt":9},{"sessionId":"s3","role":"sixth-sense","lane":"speak-9","dispatchedAt":5}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1", "s3": ""}},
 		{"its codie's record holds no lane, its ticket finds the verifier", `{"sessionId":"s1","role":"codie","ticket":"FRM-7"},` + verifier + "}", 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1"}},
 		{"nothing says whose the verifier is, so it is named", `{"sessionId":"s1","role":"codie"},` + verifier + "}", 1, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": ""}},
+		{"the starry has no verifier, so another lane's is not named", `{"sessionId":"s1","role":"codie","area":"starry"},` + verifier + "}", 0, map[string]string{"s1": "⚡ ⭐ starry | chores", "s2": ""}},
 		{"another codie holds the new lane, so each keeps its own verifier", codie + "," + verifier + `},{"sessionId":"s4","role":"codie","lane":"vellum"},{"sessionId":"s5","role":"sixth-sense","lane":"vellum","dispatchedAt":9}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1", "s4": "", "s5": ""}},
 		{"another codie stayed on the old lane, so its verifier does", codie + "," + verifier + `},{"sessionId":"s4","role":"codie","lane":"speak-9"}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "", "s4": ""}},
 	} {

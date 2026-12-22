@@ -256,24 +256,28 @@ function staleLaneLines() {
         c.plan?.endsWith(`/lanes/${ coder.lane }/lane-plan.md`),
       ) ??
       cards.findLast((c) => !c.plan && c.linkedIds?.codie === coder.sessionId);
-    // a title given by hand since the dispatch is hers and stands, a hand-made card's own first title too
-    const isHers = card?.history?.some((move) => {
-      return (
-        (move.act === 'edit' || (move.act === 'create' && !card.plan)) &&
-        move.at >= at
-      );
-    });
-    if (!card || !coder.ticket || isHers || Date.now() - at <= STALE_GLIDE_MS) {
+    if (!card || !coder.ticket || Date.now() - at <= STALE_GLIDE_MS) {
       return lines;
     }
-    const area = areaMissed(card.title, coder, scopes);
+    // a title that names the ticket is held to its area whoever wrote it: the follower's own retitle is an `edit` too
     if (card.title.split(/[^\w-]+/).includes(coder.ticket)) {
+      const area = areaMissed(card.title, coder, scopes);
       if (area) {
         lines.push(
           `🔴 lane ${ coder.lane }: its glide «${ card.title }» is in the wrong area, ${ coder.ticket } is ${ area }'s; rename it: ${ rename(coder.ticket) }`,
         );
       }
-    } else {
+
+      return lines;
+    }
+    // any other title given by hand since the dispatch is hers and stands, a hand-made card's own first title too
+    const isHers = card.history?.some((move) => {
+      return (
+        (move.act === 'edit' || (move.act === 'create' && !card.plan)) &&
+        move.at >= at
+      );
+    });
+    if (!isHers) {
       lines.push(
         `🔴 lane ${ coder.lane }: its glide still reads «${ card.title }», dispatched on ${ coder.ticket }; rename it: ${ rename(coder.ticket) }`,
       );

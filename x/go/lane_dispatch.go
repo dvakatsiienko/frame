@@ -766,7 +766,9 @@ func dispatchLeftBehind(flags Flags, tickets []dispatchTicket) []string {
 			}
 		}
 	}
-	if len(named) > 1 || len(left) > 0 || recordOf(session).Lane != "" {
+	// a standing thread (starry) never holds a lane, and has no verifier to look for
+	isStanding := scopeOf(cmp.Or(flagString(flags, "area"), recordOf(session).Area)).Unit != ""
+	if len(named) > 1 || len(left) > 0 || recordOf(session).Lane != "" || isStanding {
 		return left
 	}
 	store, _ := readThreadStore(threadStorePath())

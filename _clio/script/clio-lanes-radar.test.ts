@@ -501,6 +501,19 @@ describe('clio-lanes-radar', () => {
       if (count) expect(lines[ 0 ]).toContain('is in the wrong area');
     });
 
+    // l188 on 22 Dec: dispatched on speak, then retitled twice by the glide's own follower, each an `edit`
+    test('a glide area wrong since the follower retitled the card reds too', () => {
+      const w = lane({
+        history: [
+          { act: 'create', at: dispatchedAt - 1 },
+          { act: 'edit', at: dispatchedAt + 1 },
+          { act: 'edit', at: dispatchedAt + 2 },
+        ],
+        title: 'cli — FRM-8 vellum (blueprint v2): our canvas app',
+      });
+      expect(red(w)[ 0 ]).toContain("FRM-8 is vellum's");
+    });
+
     test("a quick lane's command carries --quick", () => {
       const w = lane({ title: 'cli — FRM-80 before' }, { laneKind: 'quick' });
       expect(red(w)[ 0 ]).toMatch(/--lane cli-9 --quick --apply$/);
