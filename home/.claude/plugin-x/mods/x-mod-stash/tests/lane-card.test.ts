@@ -4,6 +4,7 @@ import {
   CODIE_NAME,
   codieAt,
   create,
+  dispatched,
   FILE,
   kept,
   type KeptLane,
@@ -18,42 +19,13 @@ import {
   SID,
   start,
   type Step,
+  titled,
   world,
 } from './lane-world.ts';
 import { expect, test } from './shared-boot.ts';
 import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
 
 /* FRM-602: a dispatch opens its lane's card — x's thread record names the lane, the stash draws the card */
-const DISPATCHED = '/home/.local/state/x/lanes/mods-lane-9/lane-plan.md';
-const dispatched = (
-  codies: {
-    sessionId:     string;
-    pid:           number;
-    lane?:         string;
-    coordinator?:  string;
-    dispatchedBy?: string;
-    at?:           number;
-    dispatchedAt?: number;
-    ticket?:       string;
-  }[],
-  self = recordOf(CLIO),
-) => ({
-  files: {
-    [ THREADS_FILE ]: threadsFile([
-      { pid: PID, sessionId: SID, ...self },
-      ...codies.map((c) => ({
-        dispatchedBy: 'clio-main',
-        ...c,
-        role:         'codie',
-      })),
-    ]),
-  },
-  peers: codies.map((c) => codieAt(c.sessionId, { pid: c.pid })),
-});
-const titled = (w: ReturnType<typeof world>, steps: Step[]) => {
-  plant(w, steps, DISPATCHED);
-  w.files[ DISPATCHED ] = `# mods lane 9 — lane plan\n\n${ w.files[ DISPATCHED ] }`;
-};
 
 test('a live codie dispatched into a lane with a plan opens its card on the next poll, codie linked', async ($, on) => {
   const w = world(
@@ -387,7 +359,7 @@ for (const [ name, over, want ] of [
     ],
   ],
   [
-    "that follows another lane's plan is left",
+    "that follows another lane's plan keeps it",
     [{ id: 'l1', movedByHand: 100, plan: 'speak-hunt' }],
     [
       [ 'l1', 'speak-hunt', 'speak — by hand' ],

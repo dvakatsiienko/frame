@@ -6,12 +6,16 @@ import {
   codieAt,
   create,
   denied,
+  dispatched,
   endTurn,
   ITEMS,
   kept,
   keptLane,
   lane,
   linked,
+  marked,
+  plant,
+  poll,
   published,
   say,
   shelf,
@@ -20,6 +24,7 @@ import {
   step,
   subText,
   take,
+  titled,
   TOOL,
   world,
 } from './lane-world.ts';
@@ -340,6 +345,75 @@ const threeQueued = () =>
       { isDone: false, text: 'c' },
       { isDone: false, text: 'd' },
     ],
+  });
+
+// FRM-783:W3: a coder holds one open card, a lane another live codie runs or a card made since the dispatch apart
+for (const [ name, linked, other, madeAt, isReplaced ] of [
+  [ "takes the old card's place", CODIE, undefined, 100, true ],
+  [ 'linked before a /clear too', 'e0e0e0e0-cleared', undefined, 100, true ],
+  [
+    'leaves the old lane to its other codie',
+    CODIE,
+    'd0d0d0d0-older',
+    100,
+    false,
+  ],
+  [ 'leaves a card made since', CODIE, undefined, 300, false ],
+] as const)
+  test(`a coder dispatched on another lane: ${ name }`, async ($, on) => {
+    const d = dispatched([
+      { dispatchedAt: 200, lane: 'mods-lane-9', pid: 5001, sessionId: CODIE },
+      ...(other
+        ? [{ dispatchedAt: 50, lane: 'old-lane', pid: 5002, sessionId: other }]
+        : []),
+    ]);
+    const w = world(on, {
+      ...d,
+      files: {
+        ...d.files,
+        ...shelf(
+          keptLane({
+            history:   [{ act: 'create', at: madeAt, current: 0, done: 0 }],
+            linkedIds: { codie: linked },
+            plan:      '~/.local/state/x/lanes/old-lane/lane-plan.md',
+            title:     'herdr — the old one',
+          }),
+          keptLane({ id: 'l2', title: 'speak — a peer' }),
+        ),
+      },
+    });
+    w.store.set('succ:e0e0e0e0-cleared', { at: w.clock.now(), sid: CODIE });
+    w.store.set('lane-steer:l1', { steer: 'cut it' });
+    // the old lane's file is as its card holds it
+    plant(
+      w,
+      [
+        [ ' ', 'FRM-1', 'a' ],
+        [ ' ', 'FRM-1', 'b' ],
+      ],
+      '/home/.local/state/x/lanes/old-lane/lane-plan.md',
+    );
+    titled(w, marked('x  '));
+    await start($);
+    await poll(w);
+    const open = kept(w).filter((l) => !l.endedAt);
+    expect(open.map((l) => l.id).sort()).toEqual(
+      isReplaced ? [ 'l2', 'l3' ] : [ 'l1', 'l2', 'l3' ],
+    );
+    // in the old one's place, before the peer's
+    if (isReplaced) expect(open[ 0 ]?.id).toBe('l3');
+    await say($, 'go');
+    expect(
+      w.contexts.flat().filter((c) => c.includes('gave its place to l3')),
+    ).toEqual(
+      isReplaced
+        ? [
+            expect.stringMatching(
+              /2 open: a \/ b; its plan stays in ~\/.*old-lane.*dima's steer on it: «cut it»/s,
+            ),
+          ]
+        : [],
+    );
   });
 
 /* o138: the glide card reads as a status — no reorder arrows on any step */

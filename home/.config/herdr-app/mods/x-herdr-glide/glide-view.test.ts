@@ -237,6 +237,13 @@ describe('he drags a card to change the order', () => {
       },
     ];
     expect(order((await started(store)).glide)).toEqual([ 'l7', 'l1', 'l2' ]);
+    // sent on to another area's ticket
+    at.lanes = [
+      lane('l1'),
+      lane('l2'),
+      { ...lane('l8'), ...codie, title: 'cli — l8' },
+    ];
+    expect(order((await started(store)).glide)).toEqual([ 'l8', 'l1', 'l2' ]);
   });
 
   test('a new card of a plan whose own card still shows lands last, never in that card’s place', async () => {

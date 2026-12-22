@@ -4,9 +4,16 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
-import { isSeatLive, laneSeat, lanesRun, newestCodie } from './lanes-owner.ts';
+import {
+  isSeatLive,
+  laneOfPlan,
+  laneSeat,
+  lanesRun,
+  newestCodie,
+} from './lanes-owner.ts';
 import { laneShown, PLAN_RETRY_MS, readPlanSteps } from './lanes-reads.ts';
 import {
+  cardsReplaced,
   handMovedAt,
   type LaneChange,
   type PlanRead,
@@ -16,6 +23,7 @@ import {
 import {
   changeLanes,
   LANE_STEP,
+  laneSteers,
   laneStore,
   readLanes,
   takeHeldLaneMoves,
@@ -141,6 +149,38 @@ async function runnerKept(
   }));
 }
 
+// a coder holds one open card (FRM-783:W3): its lane's card takes the place of each older one its dispatch left, a lane
+// another live codie runs apart
+async function olderCardsReplaced(
+  $: EngineInterface,
+  cardId: string,
+  codie: ThreadRecord,
+  fleet: { records: ThreadRecord[]; rows: Registered[] },
+) {
+  const older: string[] = [];
+
+  for (const l of await readLanes($)) {
+    const linked = l.linkedIds?.codie;
+    const lane = laneOfPlan(l.plan);
+    const movedAt = l.plan ? (l.history[ 0 ]?.at ?? 0) : handMovedAt(l);
+    if (
+      l.id !== cardId &&
+      !l.endedAt &&
+      linked &&
+      movedAt < (codie.dispatchedAt ?? 0) &&
+      !(lane && newestCodie(lane, fleet)) &&
+      (await successorOf($, linked)) === codie.sessionId
+    )
+      older.push(l.id);
+  }
+  if (!older.length) return;
+  const now = await $.clock.now();
+  const steers = await laneSteers($);
+  await changeLanes($, (fresh) =>
+    cardsReplaced(fresh, cardId, older, steers, now),
+  );
+}
+
 // a card op the follower makes; a refused one is said at the poll's end, never lost
 async function followerCall(
   $: EngineInterface,
@@ -246,6 +286,7 @@ export async function openDispatchedLanes($: EngineInterface) {
           role:    'codie',
           session: codie.sessionId,
         });
+      await olderCardsReplaced($, open.id, codie, fleet);
       continue;
     }
     // a card ended before this dispatch frees the plan for a new one; one ended after it closed the lane for good.
@@ -313,13 +354,15 @@ export async function openDispatchedLanes($: EngineInterface) {
     const card = (await readLanes($)).find(
       (l) => !l.endedAt && l.plan === plan,
     );
-    if (card)
+    if (card) {
       await followerCall($, refused, {
         act:     'link',
         id:      card.id,
         role:    'codie',
         session: codie.sessionId,
       });
+      await olderCardsReplaced($, card.id, codie, fleet);
+    }
   }
   // the poll logs a step's error once, until it passes
   if (refused.length) throw new Error(refused.join('; '));

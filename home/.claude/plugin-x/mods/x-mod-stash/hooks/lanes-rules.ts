@@ -279,6 +279,47 @@ export const handMovedAt = (lane: StashLane) =>
       .map((h) => h.at),
   );
 
+// a card takes the place of its coder's older ones, which end; their open steps are told, since no card draws them now
+export function cardsReplaced(
+  lanes: StashLane[],
+  cardId: string,
+  olderIds: string[],
+  steers: Record<string, { steer?: string }>,
+  now: number,
+): LaneChange | undefined {
+  const card = lanes.find((l) => l.id === cardId && !l.endedAt);
+  const older = lanes.filter((l) => olderIds.includes(l.id) && !l.endedAt);
+  if (!card || !older.length) return undefined;
+  const moves = older.flatMap((l) => {
+    const left = l.items.filter((x) => !x.isDone).map((x) => x.text);
+    const steer = steers[ l.id ]?.steer;
+    if (!left.length && !steer) return [];
+
+    return [
+      `lane ${ l.id } «${ l.title }» gave its place to ${ card.id }: its coder was dispatched on${ left.length ? `; ${ left.length } open: ${ left.join(' / ') }` : '' }${ l.plan ? `; its plan stays in ${ l.plan }` : '' }${ steer ? `; dima's steer on it: «${ steer }»` : '' }`,
+    ];
+  });
+
+  return {
+    lanes: lanes.flatMap((l) => {
+      if (l === card) return [];
+      if (!older.includes(l)) return [ l ];
+      const done = l.items.filter((x) => x.isDone).length;
+      const ended = {
+        ...l,
+        endedAt: now,
+        history: [
+          ...l.history,
+          { act: 'end', at: now, current: l.current, done },
+        ],
+      };
+
+      return l === older[ 0 ] ? [ ended, card ] : [ ended ];
+    }),
+    moves,
+  };
+}
+
 // each card linked to a plan read this poll takes its steps; a card the poll did not read stays as it is
 export function plansFollowed(
   lanes: StashLane[],

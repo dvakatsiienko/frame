@@ -21,9 +21,12 @@ export const placeOf = (l) => ({
   plan: l.plan ? l.plan.replace(/^(?:~|\/Users\/[^/]+)\//, '~/') : null,
 });
 
+/** @param {Place} p */
+const coderOf = (p) => p.lane.split(' ')[ 0 ];
+
 /**
  * the shown cards in his order: each place takes its own card, else a new card of its plan, else of its lane (a renamed,
- * re-linked or re-dispatched lane keeps its place); every card no place took follows in today's order
+ * re-linked or re-dispatched lane keeps its place), else of its coder (sent on to another area's ticket); every card no place took follows in today's order
  * @param {Lane[]} lanes @param {Place[]} order
  */
 export function inHisOrder(lanes, order) {
@@ -42,6 +45,7 @@ export function inHisOrder(lanes, order) {
   claim((p, c) => p.id === c.id);
   claim((p, c) => p.plan !== null && p.plan === c.plan);
   claim((p, c) => p.lane === c.lane);
+  claim((p, c) => coderOf(p) === coderOf(c));
   const placed = lanes
     .map((l, k) => ({ l, r: rank[ k ] }))
     .filter((x) => x.r !== undefined)

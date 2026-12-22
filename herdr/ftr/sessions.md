@@ -73,7 +73,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given three cards
   - when he drags the third above the first
   - then it lifts, a ghost follows his pointer, the cards between slide a slot, and on the drop the order holds through a glide reload and a herdr restart; a new card lands last
-  - and a lane that ends leaves, the others keep their places; a new card of the same lane plan, a renamed or a re-linked one keeps its place
+  - and a lane that ends leaves, the others keep their places; a new card of the same lane plan, a renamed or a re-linked one, or its coder's next card on another area's ticket (FRM-783:W3) keeps its place
   - and a click opens a card to every step and folds it, a drag never does; a press on the ticket pill lifts no card and its click opens the ticket
   - and a drag past glide's edge, or Escape, springs it home and moves nothing
   - decision: the order is his hand's, kept in herdr's storage, never in `lanes.json` (clio and the stash write that); the drag is antenna's, `_shared/drag-view.js`, no new one; no settings row (his 18:40 tick, 25 Nov)

@@ -206,6 +206,39 @@ export const keptLane = (over: Partial<KeptLane> = {}): KeptLane => ({
 /* exit 3 — the members' asks on the card */
 
 export const CODIE = 'c0c0c0c0-codie';
+/* a dispatch as x's thread record names it, and its lane's plan file */
+
+export const DISPATCHED = '/home/.local/state/x/lanes/mods-lane-9/lane-plan.md';
+export const dispatched = (
+  codies: {
+    sessionId:     string;
+    pid:           number;
+    lane?:         string;
+    coordinator?:  string;
+    dispatchedBy?: string;
+    at?:           number;
+    dispatchedAt?: number;
+    ticket?:       string;
+  }[],
+  self = recordOf(CLIO),
+) => ({
+  files: {
+    [ THREADS_FILE ]: threadsFile([
+      { pid: PID, sessionId: SID, ...self },
+      ...codies.map((c) => ({
+        dispatchedBy: 'clio-main',
+        ...c,
+        role:         'codie',
+      })),
+    ]),
+  },
+  peers: codies.map((c) => codieAt(c.sessionId, { pid: c.pid })),
+});
+export const titled = (w: ReturnType<typeof world>, steps: Step[]) => {
+  plant(w, steps, DISPATCHED);
+  w.files[ DISPATCHED ] = `# mods lane 9 — lane plan\n\n${ w.files[ DISPATCHED ] }`;
+};
+
 /* Types */
 
 export interface KeptLane {

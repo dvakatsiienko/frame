@@ -41,7 +41,7 @@ export const newestCodie = (lane: string, { records, rows }: Fleet) =>
         : newest,
     undefined,
   );
-const laneOfPlan = (plan: string | undefined) =>
+export const laneOfPlan = (plan: string | undefined) =>
   plan?.match(/\/lanes\/([\w.-]+)\/lane-plan\.md$/)?.[ 1 ];
 
 // whether this session runs a card, asked card by card; undefined when it is no clio and no tilde. a card whose codie has
