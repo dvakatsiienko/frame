@@ -49,6 +49,7 @@ One row per lane count, from `scripts/lane-count-read.mjs`. A lane here is a cod
 - 2 lanes, FRM-528 + BYT-106, 18:06 to 18:14, 29 samples: 13.8 cores, load p50 62 p90 109, kernel 52 %, 93 % at 95 %+, git start 11.3 ms (n=8), go suite run p50 71 s (n=5): my own slim git suites ran beside them, so not a lane number
 - 1 lane, FRM-528, 18:14 to 18:29, 73 samples: 9.4 cores, load p50 20 p90 66, kernel 44 %, 49 % at 95 %+, git start 8.2 ms (n=14), a slim git rebuild beside it
 - 2 lanes, FRM-528 + FRM-531, 18:29 to 18:35, 32 samples: 8.0 cores, load p50 15 p90 22, kernel 36 %, 28 % at 95 %+, git start 6.4 ms (n=6), no go suite: too thin
+- 2 lanes, 22 Dec, herdr's + speak's then vellum's, both pairs with a sixth sense, 13:42 to 18:03, 725 samples at 20 s: 4.5 cores at the median, 10.3 at p90, load p50 8 p90 18, kernel 37 %, 3 % of samples at 95 %+; a coder's own tree takes 0.5 cores on average and 10 at its worst minute, so a test run is the cost, not the thread
 
 ## the go suite after FRM-528's fixture cut, 2026-11-07
 
