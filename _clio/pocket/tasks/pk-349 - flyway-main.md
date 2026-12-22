@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T10:59:51Z'
+updated_date: '2026-12-22T11:34:22Z'
 field_updated_at:
-  content: '2026-12-22T10:59:51.765Z'
+  content: '2026-12-22T11:34:22.903Z'
 labels:
   - s
   - clio-main
@@ -170,4 +170,9 @@ PK-349:W3258 (2026-12-22 13:24, dima): The backup, when nothing is found to plan
 PK-349:W3259 (2026-12-22 13:28, dima): I'm certain the weekly reset will not change the Monday renewal, so treat the reset as not moving Monday.
 
 PK-349:W3260 (2026-12-22 13:28, dima): You're responsible for this optimization (FRM-779). When is it best to take care of it? My take: right before anything else on the cc mods side. When the herdr codie is fully finished with iTrout, he goes to the frame Oxc part, then the Bun 1.5.1 part in frame, and then to the cc mods, right? Before that he can fix the tests, so his work on the cc mods has an already optimized surface. How do you think? ❓
+
+PK-349:W3261 (2026-12-22 13:29, dima): ❓ are you sure you found all the parked optimization tickets? I remember at least one about optimization ideas, prepped for exactly our case: to be unfolded when we have spare usage, like now. Is it still there?
+PK-349:W3262 (2026-12-22 13:33, dima): so my ask to prevent this issue in the future doesn't really work, if it started to creep in again. How do we make it go away entirely and not appear again? ❓
+PK-349:W3263 (2026-12-22 13:33, dima): maybe something is off in our fleet memories: I remember my global memories encourage writing tests, «tests are good, write tests», with no steer on how. I suppose codies blindly cover everything with tests, and not all of them are useful.
+PK-349:W3264 (2026-12-22 13:33, dima): this is not wanted. I want only useful, meaningful tests present. Any useless tests should go away, and not be created in the first place. How to solve? ❓
 <!-- SECTION:NOTES:END -->
