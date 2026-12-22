@@ -2,16 +2,13 @@
 // reverses his 26 Nov «i do not need this» for a note still his): the list's item click opens the note (a press handler
 // in a list row blanks the list, herdr-app#894)
 
-import { isEmpty, stateWord, toneOf } from './note-states.js';
+import { isEmpty, toneOf } from './note-states.js';
 import { NO_WHY, THUMBS } from './note-text.js';
+import { pitchOf } from './pitcher.js';
 import { noteRowId } from './row-id.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./row-model.js').Row} Row */
-
-// T7's cards say where a note stands in the bell's words: a draft is ready, a waiting one a pitch, a taken one a catch
-/** @type {Record<string, string>} */
-const CARD_WORDS = { draft: 'ready', joined: 'catch', waiting: 'pitch' };
 
 /**
  * the cards of a message's notes, in the order he made them; the last one knows it, so the reply's strip ends on it
@@ -38,8 +35,9 @@ export const noteRows = (row, notes) =>
                 mark: note.grade ? THUMBS[note.grade] : null,
                 // T7 numbers a message's notes in the order he made them, the same number its words carry
                 number: i + 1,
+                // T7's cards say where a note stands in the bell's words
+                pitch: pitchOf(note.state),
                 tone: toneOf(note),
-                word: CARD_WORDS[stateWord(note)] ?? stateWord(note),
             },
             pictures: [],
             replyId: null,

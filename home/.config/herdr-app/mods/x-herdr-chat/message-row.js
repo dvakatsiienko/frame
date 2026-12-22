@@ -784,6 +784,7 @@ export function createMessageRows(deps) {
      */
     const noteRow = (row, t) => {
         const tone = row.note?.tone ?? 'catch';
+        const { emoji, word } = PITCH[row.note?.pitch ?? 'catch'];
         const ink = /** @type {import('gpui-kit').Color} */ (
             `${t.foreground}0b`
         );
@@ -843,8 +844,8 @@ export function createMessageRows(deps) {
                             .whitespace_nowrap()
                             .font_semibold()
                             .text_color(t.foreground)
-                            .child(div().text_size(10).child(PITCH[tone].emoji))
-                            .child(row.note?.word ?? ''),
+                            .child(div().text_size(10).child(emoji))
+                            .child(word),
                     ),
             );
         if (!isUnderStrip) return card;

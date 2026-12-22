@@ -210,11 +210,11 @@ describe('a message has a quiet row for each note on it (FRM-585 B2)', () => {
         expect(
             drawn()
                 .filter((r) => r.kind === 'note')
-                .map((r) => [r.text, r.note?.word]),
+                .map((r) => [r.text, r.note?.pitch]),
         ).toEqual([
             ['one line', 'catch'],
-            ['two', 'sent'],
-            ['four', 'sending'],
+            ['two', 'catch'],
+            ['four', 'push'],
             ['five', 'ready'],
             ['six', 'pitch'],
             ['seven', 'catch'],

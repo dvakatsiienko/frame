@@ -45,6 +45,36 @@ export const PITCH = {
     },
 };
 
+/**
+ * what each of the four callers calls a message's state, in the pitcher's words: the quill's mark, a note, a press
+ * @type {Record<string, PitchState>}
+ */
+const PITCH_OF = {
+    catch: 'catch',
+    draft: 'ready',
+    joined: 'catch',
+    pending: 'pitch',
+    pitch: 'pitch',
+    push: 'push',
+    ready: 'ready',
+    sending: 'push',
+    sent: 'catch',
+    taken: 'catch',
+    waiting: 'pitch',
+};
+
+/**
+ * where a message stands, the one answer behind every send button and note card (FRM-768:W7): on its way whatever its own
+ * state still says, and one nobody sent says whether its thread is in a turn
+ * @param {string | null | undefined} state the caller's own word, none for nothing written yet
+ * @param {{ isMidturn?: boolean, isSending?: boolean }} [at] @returns {PitchState}
+ */
+export function pitchOf(state, { isMidturn = false, isSending = false } = {}) {
+    if (isSending) return 'push';
+    const pitch = PITCH_OF[state ?? 'ready'] ?? 'ready';
+    return pitch === 'ready' && isMidturn ? 'midturn' : pitch;
+}
+
 // a hold on send, Enter or cmd-enter this long pushes instead of joining, its disc filling after a short delay so a
 // tap never flashes it (dima, 20:03; 100 ms at 20:14); both are settings rows, these their defaults
 export const HOLD_DELAY_MS = 100;

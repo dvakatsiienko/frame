@@ -3,7 +3,7 @@
 // that fails is failed with its reason until his next press, and a press the session never answers is given up. the
 // board draws from the record alone
 
-import { PITCH } from './pitcher.js';
+import { PITCH, pitchOf } from './pitcher.js';
 
 /** @typedef {'tick' | 'replay' | 'untick'} Verdict */
 /** @typedef {'local' | 'written' | 'read' | 'catch' | 'failed' | 'given-up'} PressPhase */
@@ -177,23 +177,14 @@ export const canTakeBack = (state) => state === 'pitch';
  */
 export function pressLabel(press, { isMidturn = false, mark = null } = {}) {
     const state = pressState(press);
-    const isCaught = state === 'catch';
     const caught = mark === 'accepted' ? 'tick' : 'replay';
-    /** @param {'tick' | 'replay'} verdict @param {string} rest */
-    const label = (verdict, rest) =>
-        isCaught
-            ? caught === verdict
-                ? PITCH.catch.emoji
-                : rest
-            : state !== 'ready' && press?.verdict === verdict
-              ? PITCH[state].emoji
-              : rest;
+    const pressed = state === 'catch' ? caught : press?.verdict;
+    // beside a pressed 🔁 the tick rests as 🛎️, a turn running or not
+    const tick = pitchOf(pressed === 'tick' ? state : null, {
+        isMidturn: isMidturn && state === 'ready',
+    });
     return {
-        replay: label('replay', '🔁'),
-        tick: label(
-            'tick',
-            (isMidturn && state === 'ready' ? PITCH.midturn : PITCH.ready)
-                .emoji,
-        ),
+        replay: pressed === 'replay' ? PITCH[pitchOf(state)].emoji : '🔁',
+        tick: PITCH[tick].emoji,
     };
 }

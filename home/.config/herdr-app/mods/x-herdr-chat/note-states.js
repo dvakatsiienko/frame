@@ -5,6 +5,7 @@
 
 import { gradeLine, noteLine, sentenceOf } from './note-text.js';
 import { withoutPathLinks } from './path-links.js';
+import { pitchOf } from './pitcher.js';
 
 /**
  * one text view's share of the words he selected
@@ -110,12 +111,10 @@ export const isUnsent = (note) => !isLocked(note);
  * where it stands in the pitcher's words, the colour its words and its row carry: typed and left is ready, waiting for a
  * turn is a pitch, the thread has it or is getting it is a catch (FRM-725:W3, W4; FRM-758:W18) @param {Note} note @returns {NoteTone}
  */
-export const toneOf = (note) =>
-    note.state === 'draft'
-        ? 'ready'
-        : note.state === 'waiting'
-          ? 'pitch'
-          : 'catch';
+export function toneOf(note) {
+    const pitch = pitchOf(note.state);
+    return pitch === 'ready' || pitch === 'pitch' ? pitch : 'catch';
+}
 
 /** where it stands, in his words: a turn took it, so the thread has it @param {Note} note */
 export const stateWord = (note) =>

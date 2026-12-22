@@ -31,7 +31,7 @@ import { waitingRowId } from './row-id.js';
  *   `start`: the quiet row over a thread read back to its first line; `output`: what a slash command printed, a quiet row
  *   under the command (`/reload-plugins`: «Reloaded: 10 plugins · 68 skills …»)
  * @property {string} [path] a file row's file
- * @property {{ isFirst: boolean, isLast: boolean, isMine: boolean, mark: string | null, number: number, tone: import('./note-states.js').NoteTone, word: string }} [note] a note row's: whether it is on a message of his, a grade's
+ * @property {{ isFirst: boolean, isLast: boolean, isMine: boolean, mark: string | null, number: number, pitch: import('./pitcher.js').PitchState, tone: import('./note-states.js').NoteTone }} [note] a note row's: whether it is on a message of his, a grade's
  *   thumb, its state's colour, and where it stands
  * @property {string} text his words, the reply's markdown, or the line naming a run of tool calls
  * @property {string | null} at when its line was written, as the transcript stamps it

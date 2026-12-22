@@ -14,7 +14,7 @@ import { MINI_MOTION_MS, createMiniMotion } from './mini-motion.js';
 import { isEmpty, isHotWake, isLocked, stateWord } from './note-states.js';
 import { quoteOf } from './note-text.js';
 import { keyCaps } from './parts.js';
-import { PITCH, createHold } from './pitcher.js';
+import { PITCH, createHold, pitchOf } from './pitcher.js';
 import { pressButton } from './press-button.js';
 import {
     PARTS,
@@ -171,14 +171,6 @@ export function createQuillMini(deps) {
                   .child(keyCaps(t, ['⌘', '⏎']))
                   .child(after);
     };
-
-    /** where the note stands, as orbit's tick says it; a draft's tells its thread's turn, as the quill's (FRM-758:W23) @param {Note} note @returns {import('./pitcher.js').PitchState} */
-    function pitchOf(note) {
-        if (sending.has(note.id) || note.state === 'sending') return 'push';
-        if (note.state === 'waiting') return 'pitch';
-        if (note.state === 'draft') return deps.isIdle() ? 'ready' : 'midturn';
-        return 'catch';
-    }
 
     /** the thread has it, or herdr may be handing it over now @param {Note} note */
     const isClosed = (note) => isLocked(note) || sending.has(note.id);
@@ -721,7 +713,12 @@ export function createQuillMini(deps) {
                                     id: 'chat-mini-join',
                                     isFocused: isPartFocused('join'),
                                     isLocked: !live || isClosed(note),
-                                    label: PITCH[pitchOf(note)].emoji,
+                                    label: PITCH[
+                                        pitchOf(note.state, {
+                                            isMidturn: !deps.isIdle(),
+                                            isSending: sending.has(note.id),
+                                        })
+                                    ].emoji,
                                     midturn: deps.isIdle()
                                         ? null
                                         : { isStill: isReduced },

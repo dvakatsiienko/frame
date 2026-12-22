@@ -1056,7 +1056,7 @@ describe('a note shows where it stands: ready red, a pitch blue, a catch green (
             w.notes.of(THREAD),
             () => false,
         ).find((r) => noteIdOf(r.id) === ready);
-        expect(row?.note).toMatchObject({ tone: 'catch', word: 'catch' });
+        expect(row?.note).toMatchObject({ pitch: 'catch', tone: 'catch' });
     });
 
     test('marked ready and back: blue, then red, the joined one never moves', async () => {

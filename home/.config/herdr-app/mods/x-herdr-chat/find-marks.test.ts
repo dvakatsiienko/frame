@@ -354,36 +354,40 @@ test('the list draws a note’s row under its message', () => {
 
 // FRM-591 E: a note's card says where it stands as T7 does: its state's emoji and word in ink (the strip takes the hue)
 test.each([
-    ['joined', 'catch', '#336699'],
-    ['sending', 'sending', '#336699'],
-])('a %s note’s card says 😋 and «%s» in ink', (state, word, hue) => {
-    const { notes, view } = createRows();
-    notes.set('new', [
-        { id: 'n1', passage: { parts: [] }, state, text: 'why?' },
-    ]);
-    const note = view
-        .shown(rows, { tools: 'show' } as never)
-        .find((r) => r.id === 'new#note-n1');
-    const hues = new Proxy(
-        {},
-        {
-            get: (_t, k) =>
-                k === 'ansi2'
-                    ? '#22aa55'
-                    : k === 'ansi4'
-                      ? '#cc8800'
-                      : '#336699',
-        },
-    ) as never;
-    gpui.colored.length = 0;
-    view.row(note as never, hues, 'p');
-    // the emoji its own node at T7's glyph size, the word beside it in ink
-    expect(gpui.colored.some((w) => w.text === '😋')).toBe(true);
-    expect(gpui.colored.find((w) => w.text === word)).toEqual({
-        color: hue,
-        text: word,
-    });
-});
+    ['joined', '😋', 'catch', '#336699'],
+    ['sending', '💥', 'push', '#336699'],
+    ['sent', '😋', 'catch', '#336699'],
+])(
+    'a %s note’s card says %s and «%s» in ink, as its button does',
+    (state, emoji, word, hue) => {
+        const { notes, view } = createRows();
+        notes.set('new', [
+            { id: 'n1', passage: { parts: [] }, state, text: 'why?' },
+        ]);
+        const note = view
+            .shown(rows, { tools: 'show' } as never)
+            .find((r) => r.id === 'new#note-n1');
+        const hues = new Proxy(
+            {},
+            {
+                get: (_t, k) =>
+                    k === 'ansi2'
+                        ? '#22aa55'
+                        : k === 'ansi4'
+                          ? '#cc8800'
+                          : '#336699',
+            },
+        ) as never;
+        gpui.colored.length = 0;
+        view.row(note as never, hues, 'p');
+        // the emoji its own node at T7's glyph size, the word beside it in ink
+        expect(gpui.colored.some((w) => w.text === emoji)).toBe(true);
+        expect(gpui.colored.find((w) => w.text === word)).toEqual({
+            color: hue,
+            text: word,
+        });
+    },
+);
 
 // the hunt's architect-reading 23: T7's card dropped the thumb, and a 👎🏼 with no words read like a 👍🏼
 test.each([

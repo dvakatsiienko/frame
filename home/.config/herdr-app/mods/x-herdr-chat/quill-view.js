@@ -17,7 +17,7 @@ import { ICONS } from './icons.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
 import { keyCaps } from './parts.js';
-import { PITCH, enterHoldStep } from './pitcher.js';
+import { PITCH, enterHoldStep, pitchOf } from './pitcher.js';
 import { pressButton } from './press-button.js';
 import { createQuills } from './quill.js';
 import { submitted } from './send.js';
@@ -478,16 +478,11 @@ export function createQuill({
      */
     function sendButton(box, t) {
         const mark = sendPath().magic.markOf(shownFile());
-        const isTurn = !mark && isTurnRunning();
-        const state = sendPath().isPushing()
-            ? 'push'
-            : mark
-              ? mark.state === 'joined'
-                  ? 'catch'
-                  : 'pitch'
-              : isTurn
-                ? 'midturn'
-                : 'ready';
+        const isMidturn = isTurnRunning();
+        const pitch = pitchOf(mark?.state, {
+            isMidturn,
+            isSending: sendPath().isPushing(),
+        });
         const { hold, press } = sendPath();
         const bell = pressButton(t, {
             hold: {
@@ -498,9 +493,9 @@ export function createQuill({
                 step: hold.step,
             },
             id: 'chat-send',
-            label: PITCH[state].emoji,
+            label: PITCH[pitch].emoji,
             // 🍕 and 😋 wear it too while the turn runs (dima, 15 Dec 14:30)
-            midturn: isTurnRunning() ? { isStill: isReduced() } : null,
+            midturn: isMidturn ? { isStill: isReduced() } : null,
             name: 'send',
             size: 'ask',
             variant: 'primary',
@@ -509,12 +504,12 @@ export function createQuill({
             t,
             'chat-send-hint',
             bell,
-            state === 'push'
+            pitch === 'push'
                 ? ['your words are on their way']
                 : mark?.state === 'pending'
                   ? ['take it back', ['⏎'], '· hold to send now']
                   : [
-                        isTurn
+                        !mark && isMidturn
                             ? 'your words join the running turn'
                             : 'join the turn',
                         ['⏎'],

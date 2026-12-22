@@ -9,6 +9,7 @@ import {
     createHold,
     enterHoldStep,
     holdSend,
+    pitchOf,
 } from './pitcher.js';
 import './emoji-fixture.ts';
 
@@ -24,6 +25,28 @@ test('a message has five states, each its emoji and its word (FRM-758:W18, W22)'
         push: ['💥', 'push'],
         ready: ['🛎️', 'ready'],
     });
+});
+
+// one table for the quill's mark, a note and a press: their own rows prove only that they ask it
+test.each([
+    ['nothing written', undefined, 'ready', 'midturn'],
+    ['a press none stands on', 'ready', 'ready', 'midturn'],
+    ['a note left as a draft', 'draft', 'ready', 'midturn'],
+    ['the quill’s words marked', 'pending', 'pitch', 'pitch'],
+    ['a note waiting', 'waiting', 'pitch', 'pitch'],
+    ['a press waiting', 'pitch', 'pitch', 'pitch'],
+    ['a note going at once', 'sending', 'push', 'push'],
+    ['a press going at once', 'push', 'push', 'push'],
+    ['a note a turn took', 'taken', 'catch', 'catch'],
+    ['words or a note that joined', 'joined', 'catch', 'catch'],
+    ['a note sent', 'sent', 'catch', 'catch'],
+    ['a press taken', 'catch', 'catch', 'catch'],
+])('%s: the same answer for each caller', (_what, state, idle, midturn) => {
+    expect([
+        pitchOf(state),
+        pitchOf(state, { isMidturn: true }),
+        pitchOf(state, { isMidturn: true, isSending: true }),
+    ]).toEqual([idle, midturn, 'push']);
 });
 
 describe('one hold run to its end, the pointer’s and Enter’s alike', () => {
