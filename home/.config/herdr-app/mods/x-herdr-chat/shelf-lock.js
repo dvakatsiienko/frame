@@ -16,12 +16,12 @@ export const BREAK_LOCK = `exec 9<"\${1%/*}" && /usr/bin/lockf -s -t 0 9 && at=$
 
 /** @param {string} lock @param {number} now @returns {string[]} the arguments of `sh` */
 export const breakLockArgs = (lock, now) => [
-    '-c',
-    BREAK_LOCK,
-    'sh',
-    lock,
-    String(Math.floor(now / 1000)),
-    String(LOCK_STALE_MS / 1000),
+  '-c',
+  BREAK_LOCK,
+  'sh',
+  lock,
+  String(Math.floor(now / 1000)),
+  String(LOCK_STALE_MS / 1000),
 ];
 
 /**
@@ -34,8 +34,9 @@ export const breakLockArgs = (lock, now) => [
 
 /** @param {LockIo} io @param {string} lock */
 async function takeStaleLock(io, lock) {
-    const age = await io.lockAge(lock);
-    return age !== null && age >= LOCK_STALE_MS && (await io.breakLock(lock));
+  const age = await io.lockAge(lock);
+
+  return age !== null && age >= LOCK_STALE_MS && (await io.breakLock(lock));
 }
 
 /**
@@ -45,22 +46,24 @@ async function takeStaleLock(io, lock) {
  * @returns {Promise<'written' | 'none' | 'held'>}
  */
 export async function editLocked(io, path, edit) {
-    const lock = `${path}.lock`;
-    const until = io.now() + LOCK_WAIT_MS;
-    while (!(await io.lock(lock)) && !(await takeStaleLock(io, lock))) {
-        if (io.now() >= until) return 'held';
-        await io.sleep(LOCK_RETRY_MS);
-    }
-    try {
-        // herdr writes only over the text it read, null for a new file
-        const was = await io.read(path);
-        const next = edit(was);
-        if (next === null) return 'none';
-        await io.write(path, next, was);
-        return 'written';
-    } catch {
-        return 'held';
-    } finally {
-        await io.unlock(lock).catch(() => {});
-    }
+  const lock = `${ path }.lock`;
+  const until = io.now() + LOCK_WAIT_MS;
+
+  while (!(await io.lock(lock)) && !(await takeStaleLock(io, lock))) {
+    if (io.now() >= until) return 'held';
+    await io.sleep(LOCK_RETRY_MS);
+  }
+  try {
+    // herdr writes only over the text it read, null for a new file
+    const was = await io.read(path);
+    const next = edit(was);
+    if (next === null) return 'none';
+    await io.write(path, next, was);
+
+    return 'written';
+  } catch {
+    return 'held';
+  } finally {
+    await io.unlock(lock).catch(() => {});
+  }
 }

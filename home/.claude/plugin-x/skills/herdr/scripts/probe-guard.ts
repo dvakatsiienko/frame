@@ -7,12 +7,12 @@
  * about, inputAt when the kit last sent a key or click (epoch ms), layouts the names of the layouts the launch planted
  */
 export type ProbeRun = {
-    dialogFor: string | null;
-    inputAt?: number;
-    layouts?: string[];
-    made: string[];
-    /** the terminals this run's tabs run in, each with its tab */
-    terminals?: { tab: string; terminal: string }[];
+  dialogFor:  string | null;
+  inputAt?:   number;
+  layouts?:   string[];
+  made:       string[];
+  /** the terminals this run's tabs run in, each with its tab */
+  terminals?: { tab: string; terminal: string }[];
 };
 
 /** how long his hands must have been still before the kit sends a key or click */
@@ -24,9 +24,10 @@ export const AWAY_SECONDS = 30;
  * @param hid seconds since the last HID input @param sinceKit seconds since the kit's last key or click, null for none
  */
 export function awayRefusal(o: { hid: number; sinceKit: number | null }) {
-    if (o.hid >= AWAY_SECONDS) return null;
-    if (o.sinceKit !== null && o.sinceKit - o.hid <= 1.5) return null;
-    return `his hands moved ${o.hid.toFixed(1)} s ago: no key or click until he is away`;
+  if (o.hid >= AWAY_SECONDS) return null;
+  if (o.sinceKit !== null && o.sinceKit - o.hid <= 1.5) return null;
+
+  return `his hands moved ${ o.hid.toFixed(1) } s ago: no key or click until he is away`;
 }
 
 /**
@@ -35,34 +36,36 @@ export function awayRefusal(o: { hid: number; sinceKit: number | null }) {
  * @param hid seconds since the last HID input @param sinceMove seconds since the kit's move ended
  */
 export const restRefusal = (o: { hid: number; sinceMove: number }) =>
-    o.hid < o.sinceMove - 0.3
-        ? `his hands moved ${o.hid.toFixed(1)} s ago, while the pointer rested: his pointer is left where it is`
-        : null;
+  o.hid < o.sinceMove - 0.3
+    ? `his hands moved ${ o.hid.toFixed(1) } s ago, while the pointer rested: his pointer is left where it is`
+    : null;
 
 /** the blocks a drag may move things in: any other may hold a tab or a thread, and the probe's core is his */
 const DRAG_MODS = /^(x-herdr-playground|probe-[a-z-]+)$/;
 
 /** why a drag is refused on the shown layout, or null @param layout the planted layout's parsed file, null for none */
 export function dragRefusal(layout: unknown) {
-    const mods: string[] = [];
-    const walk = (node: unknown) => {
-        if (!node || typeof node !== 'object') return;
-        if ('type' in node && node.type === 'block') {
-            const content = 'content' in node ? node.content : null;
-            const mod =
-                content && typeof content === 'object' && 'mod' in content
-                    ? content.mod
-                    : null;
-            mods.push(typeof mod === 'string' ? mod : 'a block with no mod');
-        }
-        for (const child of Object.values(node)) walk(child);
-    };
-    walk(layout);
-    const other = mods.find((mod) => !DRAG_MODS.test(mod));
-    if (!mods.length) return 'the shown layout is not one this run planted';
-    return other
-        ? `the shown layout holds ${other}: a drag there can move his own tabs`
-        : null;
+  const mods: string[] = [];
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    if ('type' in node && node.type === 'block') {
+      const content = 'content' in node ? node.content : null;
+      const mod =
+        content && typeof content === 'object' && 'mod' in content
+          ? content.mod
+          : null;
+      mods.push(typeof mod === 'string' ? mod : 'a block with no mod');
+    }
+
+    for (const child of Object.values(node)) walk(child);
+  };
+  walk(layout);
+  const other = mods.find((mod) => !DRAG_MODS.test(mod));
+  if (!mods.length) return 'the shown layout is not one this run planted';
+
+  return other
+    ? `the shown layout holds ${ other }: a drag there can move his own tabs`
+    : null;
 }
 
 /**
@@ -72,7 +75,7 @@ export function dragRefusal(layout: unknown) {
  * ~/.claude/shelf, which the probe shares, and a tick there writes his press file
  */
 const CLICK_MODS =
-    /^(pane|x-herdr-chat|x-herdr-chat-header|x-herdr-chat-settings|x-herdr-terminal-header|x-herdr-terminal-menu|x-herdr-playground|probe-[a-z-]+|repro-[a-z-]+)$/;
+  /^(pane|x-herdr-chat|x-herdr-chat-header|x-herdr-chat-settings|x-herdr-terminal-header|x-herdr-terminal-menu|x-herdr-playground|probe-[a-z-]+|repro-[a-z-]+)$/;
 
 /**
  * why a click at a point is refused for the block under it, or null
@@ -80,19 +83,20 @@ const CLICK_MODS =
  * @param tabs the tabs herdr lists now, `herdr-app ls`'s spaces' tabs, his among them
  */
 export function targetRefusal(o: {
-    at: { x: number; y: number };
-    block: { id: string; mod: string | null } | null;
-    run: ProbeRun;
-    tabs: { id: string; name: string }[];
+  at:    { x: number; y: number };
+  block: { id: string; mod: string | null } | null;
+  run:   ProbeRun;
+  tabs:  { id: string; name: string }[];
 }) {
-    if (o.block?.mod && CLICK_MODS.test(o.block.mod)) return null;
-    const his = o.tabs
-        .filter((tab) => !o.run.made.includes(tab.id))
-        .map((tab) => `«${tab.name}»`);
-    const where = o.block
-        ? `block «${o.block.id}» (${o.block.mod ?? 'no mod'})`
-        : 'no block of the shown layout';
-    return `(${o.at.x}, ${o.at.y}) lands on ${where}, outside the tabs this run made: it may reach his ${his.join(', ') || 'tabs'}: no click`;
+  if (o.block?.mod && CLICK_MODS.test(o.block.mod)) return null;
+  const his = o.tabs
+    .filter((tab) => !o.run.made.includes(tab.id))
+    .map((tab) => `«${ tab.name }»`);
+  const where = o.block
+    ? `block «${ o.block.id }» (${ o.block.mod ?? 'no mod' })`
+    : 'no block of the shown layout';
+
+  return `(${ o.at.x }, ${ o.at.y }) lands on ${ where }, outside the tabs this run made: it may reach his ${ his.join(', ') || 'tabs' }: no click`;
 }
 
 /**
@@ -101,70 +105,72 @@ export function targetRefusal(o: {
  * its tab. anything unlisted (a rename, settle, move, resize, a layout or app command) is refused
  */
 const ALLOWED = {
-    'layout.switch': { acts: 'layout', args: ['name'] },
-    'overlay.close': { acts: 'focus', args: [] },
-    'pane.split': { acts: 'focus', args: ['argv', 'direction'] },
-    'tab.close': { acts: 'id', args: ['id'] },
-    'tab.new': { acts: 'none', args: ['argv', 'focus', 'name'] },
-    'tab.select': { acts: 'id', args: ['id'] },
-    'x-herdr-tab-pills.close': { acts: 'focus', args: [] },
-    'x-herdr-tab-pills.closepane': { acts: 'focus', args: [] },
+  'layout.switch':               { acts: 'layout', args: [ 'name' ] },
+  'overlay.close':               { acts: 'focus', args: [] },
+  'pane.split':                  { acts: 'focus', args: [ 'argv', 'direction' ] },
+  'tab.close':                   { acts: 'id', args: [ 'id' ] },
+  'tab.new':                     { acts: 'none', args: [ 'argv', 'focus', 'name' ] },
+  'tab.select':                  { acts: 'id', args: [ 'id' ] },
+  'x-herdr-tab-pills.close':     { acts: 'focus', args: [] },
+  'x-herdr-tab-pills.closepane': { acts: 'focus', args: [] },
 } as const satisfies Record<
-    string,
-    { acts: 'focus' | 'id' | 'layout' | 'none'; args: readonly string[] }
+  string,
+  { acts: 'focus' | 'id' | 'layout' | 'none'; args: readonly string[] }
 >;
 
 const isMade = (run: ProbeRun, tab: string | null | undefined) =>
-    Boolean(tab) && run.made.includes(tab as string);
+  Boolean(tab) && run.made.includes(tab as string);
 
 /** why a `herdr-app do` in the probe is refused, or null @param focusedTab the probe's focused tab, as herdr reports it now */
 export function doRefusal(o: {
-    command: string;
-    args: Record<string, unknown>;
-    expect: string | null;
-    focusedTab: string | null;
-    run: ProbeRun;
+  command:    string;
+  args:       Record<string, unknown>;
+  expect:     string | null;
+  focusedTab: string | null;
+  run:        ProbeRun;
 }) {
-    if (!Object.hasOwn(ALLOWED, o.command))
-        return `${o.command} is not one the probe kit passes: its core is his`;
-    const { acts, args } = ALLOWED[o.command as keyof typeof ALLOWED];
-    const stray = Object.keys(o.args).filter(
-        (name) => !(args as readonly string[]).includes(name),
-    );
-    if (stray.length > 0)
-        return `${o.command} takes no ${stray.join(', ')} in the probe: it could aim past the tab`;
-    if (acts === 'none') return null;
-    if (acts === 'layout')
-        return o.run.layouts?.includes(String(o.args.name))
-            ? null
-            : `layout.switch goes only between the layouts this launch planted (${o.run.layouts?.join(', ') ?? 'none'}), not «${o.args.name ?? 'the next one'}»`;
-    if (!isMade(o.run, o.expect))
-        return `${o.command} needs --expect <a tab this run made>; «${o.expect ?? ''}» is not one (an empty lookup stops the run)`;
-    const target =
-        acts === 'id'
-            ? typeof o.args.id === 'string'
-                ? o.args.id
-                : null
-            : o.focusedTab;
-    return target === o.expect
-        ? null
-        : `${o.command} would act on tab «${target ?? 'none'}», not the expected «${o.expect}»`;
+  if (!Object.hasOwn(ALLOWED, o.command))
+    return `${ o.command } is not one the probe kit passes: its core is his`;
+  const { acts, args } = ALLOWED[ o.command as keyof typeof ALLOWED ];
+  const stray = Object.keys(o.args).filter(
+    (name) => !(args as readonly string[]).includes(name),
+  );
+  if (stray.length > 0)
+    return `${ o.command } takes no ${ stray.join(', ') } in the probe: it could aim past the tab`;
+  if (acts === 'none') return null;
+  if (acts === 'layout')
+    return o.run.layouts?.includes(String(o.args.name))
+      ? null
+      : `layout.switch goes only between the layouts this launch planted (${ o.run.layouts?.join(', ') ?? 'none' }), not «${ o.args.name ?? 'the next one' }»`;
+  if (!isMade(o.run, o.expect))
+    return `${ o.command } needs --expect <a tab this run made>; «${ o.expect ?? '' }» is not one (an empty lookup stops the run)`;
+  const target =
+    acts === 'id'
+      ? typeof o.args.id === 'string'
+        ? o.args.id
+        : null
+      : o.focusedTab;
+
+  return target === o.expect
+    ? null
+    : `${ o.command } would act on tab «${ target ?? 'none' }», not the expected «${ o.expect }»`;
 }
 
 /** why a real key is refused, or null: the probe must be in front and its focused tab the expected probe-made one */
 export function keyRefusal(o: {
-    isFront: boolean;
-    focusedTab: string | null;
-    expect: string | null;
-    run: ProbeRun;
+  isFront:    boolean;
+  focusedTab: string | null;
+  expect:     string | null;
+  run:        ProbeRun;
 }) {
-    if (!o.isFront)
-        return 'the probe is not in front: the key would reach another window';
-    if (!isMade(o.run, o.expect))
-        return `a key needs --expect <a tab this run made>; «${o.expect ?? ''}» is not one`;
-    return o.focusedTab === o.expect
-        ? null
-        : `the probe's focused tab is «${o.focusedTab ?? 'none'}», not the expected «${o.expect}»`;
+  if (!o.isFront)
+    return 'the probe is not in front: the key would reach another window';
+  if (!isMade(o.run, o.expect))
+    return `a key needs --expect <a tab this run made>; «${ o.expect ?? '' }» is not one`;
+
+  return o.focusedTab === o.expect
+    ? null
+    : `the probe's focused tab is «${ o.focusedTab ?? 'none' }», not the expected «${ o.expect }»`;
 }
 
 /**
@@ -173,18 +179,20 @@ export function keyRefusal(o: {
  * only while the focused tab is probe-made
  */
 export function clickRefusal(o: {
-    overlayCount: number;
-    focusedTab: string | null;
-    run: ProbeRun;
+  overlayCount: number;
+  focusedTab:   string | null;
+  run:          ProbeRun;
 }) {
-    if (o.overlayCount > 0) {
-        if (!isMade(o.run, o.run.dialogFor))
-            return 'a dialog is open that no guarded close opened for a tab this run made: no click';
-        return o.focusedTab === o.run.dialogFor
-            ? null
-            : `the focus moved to «${o.focusedTab ?? 'none'}» since the close asked about «${o.run.dialogFor}»: no click`;
-    }
-    return isMade(o.run, o.focusedTab)
-        ? null
-        : `the probe's focused tab «${o.focusedTab ?? 'none'}» is not one this run made: no click`;
+  if (o.overlayCount > 0) {
+    if (!isMade(o.run, o.run.dialogFor))
+      return 'a dialog is open that no guarded close opened for a tab this run made: no click';
+
+    return o.focusedTab === o.run.dialogFor
+      ? null
+      : `the focus moved to «${ o.focusedTab ?? 'none' }» since the close asked about «${ o.run.dialogFor }»: no click`;
+  }
+
+  return isMade(o.run, o.focusedTab)
+    ? null
+    : `the probe's focused tab «${ o.focusedTab ?? 'none' }» is not one this run made: no click`;
 }

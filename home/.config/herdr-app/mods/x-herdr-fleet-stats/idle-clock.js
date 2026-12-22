@@ -22,40 +22,43 @@ export const DEVICE_EVENTS = String.raw`
 key == "EventLog" && /<string>[0-9][0-9][0-9][0-9]-/ { v = $0; gsub(/.*<string>|<\/string>.*/, "", v); if (v > at) at = v; next }
 /^\t\t\t<integer>/ { v = $0; gsub(/[^0-9]/, "", v); if (key == "PrimaryUsage") use = v; if (key == "PrimaryUsagePage" && at != "") print v, use, at }`;
 export const TOUCH_READ = [
-    '-c',
-    `/usr/bin/hidutil dump services | /usr/bin/awk '${DEVICE_EVENTS}'`,
+  '-c',
+  `/usr/bin/hidutil dump services | /usr/bin/awk '${ DEVICE_EVENTS }'`,
 ];
 // a mouse, a keyboard, a trackpad; never the light sensor, a headset's button or a lid
 const HANDS = /^(?:1 2|1 6|13 12) (\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d{3})/;
 /** when his hands last touched the Mac @param {{ code: number | null, stdout: string, stderr: string }} out */
 export function touchedAtOf(out) {
-    const times = out.stdout.split('\n').flatMap((line) => {
-        const [y, mo, d, h, mi, s, ms] = (HANDS.exec(line) ?? [])
-            .slice(1)
-            .map(Number);
-        return y && mo ? [new Date(y, mo - 1, d, h, mi, s, ms).getTime()] : [];
-    });
-    if (!times.length)
-        throw new Error(
-            `last touch unread: ${out.stderr.trim() || 'no device named one'}`,
-        );
-    return Math.max(...times);
+  const times = out.stdout.split('\n').flatMap((line) => {
+    const [ y, mo, d, h, mi, s, ms ] = (HANDS.exec(line) ?? [])
+      .slice(1)
+      .map(Number);
+
+    return y && mo ? [ new Date(y, mo - 1, d, h, mi, s, ms).getTime() ] : [];
+  });
+  if (!times.length)
+    throw new Error(
+      `last touch unread: ${ out.stderr.trim() || 'no device named one' }`,
+    );
+
+  return Math.max(...times);
 }
 
 /** his three rows; null when the file did not read, since a row he turned off must never read as on
  * @param {{ rows?: Record<string, unknown> } | null} file @returns {Rows | null} */
 export function clockRows(file) {
-    if (!file) return null;
-    const { rows } = file;
-    return {
-        minutes:
-            Number.isInteger(rows?.['stash.afk.clock.minutes']) &&
-            Number(rows?.['stash.afk.clock.minutes']) >= 1
-                ? Number(rows?.['stash.afk.clock.minutes'])
-                : 10,
-        turnsOff: rows?.['stash.afk.clock.off'] !== false,
-        turnsOn: rows?.['stash.afk.clock.on'] === true,
-    };
+  if (!file) return null;
+  const { rows } = file;
+
+  return {
+    minutes:
+      Number.isInteger(rows?.[ 'stash.afk.clock.minutes' ]) &&
+      Number(rows?.[ 'stash.afk.clock.minutes' ]) >= 1
+        ? Number(rows?.[ 'stash.afk.clock.minutes' ])
+        : 10,
+    turnsOff: rows?.[ 'stash.afk.clock.off' ] !== false,
+    turnsOn:  rows?.[ 'stash.afk.clock.on' ] === true,
+  };
 }
 
 /**
@@ -63,12 +66,13 @@ export function clockRows(file) {
  * @param {Afk} afk @param {Rows} rows @param {Read | null} last @param {number} now
  */
 export function isReadDue(afk, rows, last, now) {
-    if (afk.on)
-        return rows.turnsOff && typeof afk.from === 'number' && now >= afk.from;
-    if (!rows.turnsOn) return false;
-    if (!last) return true;
-    const from = last.isSpent ? last.at : last.touchedAt;
-    return now >= from + rows.minutes * MINUTE_MS;
+  if (afk.on)
+    return rows.turnsOff && typeof afk.from === 'number' && now >= afk.from;
+  if (!rows.turnsOn) return false;
+  if (!last) return true;
+  const from = last.isSpent ? last.at : last.touchedAt;
+
+  return now >= from + rows.minutes * MINUTE_MS;
 }
 
 /**
@@ -78,12 +82,13 @@ export function isReadDue(afk, rows, last, now) {
  * @param {Afk} afk @param {Rows} rows @param {number} touchedAt @param {number} now @returns {boolean | null}
  */
 export function pressDue(afk, rows, touchedAt, now) {
-    if (afk.on) return touchedAt >= Number(afk.from) ? false : null;
-    const isNewStretch =
-        afk.by === 'clock' || touchedAt > (afk.at ?? 0) - OFF_BY_TOUCH_MS;
-    return isNewStretch && now - touchedAt >= rows.minutes * MINUTE_MS
-        ? true
-        : null;
+  if (afk.on) return touchedAt >= Number(afk.from) ? false : null;
+  const isNewStretch =
+    afk.by === 'clock' || touchedAt > (afk.at ?? 0) - OFF_BY_TOUCH_MS;
+
+  return isNewStretch && now - touchedAt >= rows.minutes * MINUTE_MS
+    ? true
+    : null;
 }
 
 /**
@@ -92,56 +97,57 @@ export function pressDue(afk, rows, touchedAt, now) {
  *   log: (reason: string) => void }} deps
  */
 export function createIdleClock({
-    after,
-    afk,
-    log,
-    now,
-    press,
-    rows,
-    touchedAt: readTouch,
+  after,
+  afk,
+  log,
+  now,
+  press,
+  rows,
+  touchedAt: readTouch,
 }) {
-    /** @type {Read | null} */
-    let last = null;
-    /** @type {Pressed | null} */
-    let pressed = null;
-    let hasLogged = false;
+  /** @type {Read | null} */
+  let last = null;
+  /** @type {Pressed | null} */
+  let pressed = null;
+  let hasLogged = false;
 
-    async function look() {
-        const [is, set] = await Promise.all([afk(), rows()]);
-        if (!is || !set) return;
-        if (!isReadDue(is, set, last, now())) return;
-        const at = now();
-        const touchedAt = await readTouch();
-        const on = pressDue(is, set, touchedAt, at);
-        const isAsking = on !== null && !isAsked(is, on, touchedAt, at);
-        last = {
-            at,
-            isSpent: !isAsking && at - touchedAt >= set.minutes * MINUTE_MS,
-            touchedAt,
-        };
-        if (on === null || !isAsking) return;
-        await press(on, at);
-        pressed = { afkAt: is.at, at, on, touchedAt };
-    }
-    /** one press a stretch away, and one 💨's off again only once the first had its time @param {Afk} is @param {boolean} on @param {number} touchedAt @param {number} at */
-    const isAsked = (is, on, touchedAt, at) =>
-        pressed?.on === on &&
-        (on
-            ? touchedAt <= pressed.touchedAt
-            : pressed.afkAt === is.at && at - pressed.at < RETRY_MS);
+  async function look() {
+    const [ is, set ] = await Promise.all([ afk(), rows() ]);
+    if (!is || !set) return;
+    if (!isReadDue(is, set, last, now())) return;
+    const at = now();
+    const touchedAt = await readTouch();
+    const on = pressDue(is, set, touchedAt, at);
+    const isAsking = on !== null && !isAsked(is, on, touchedAt, at);
+    last = {
+      at,
+      isSpent: !isAsking && at - touchedAt >= set.minutes * MINUTE_MS,
+      touchedAt,
+    };
+    if (on === null || !isAsking) return;
+    await press(on, at);
+    pressed = { afkAt: is.at, at, on, touchedAt };
+  }
+  /** one press a stretch away, and one 💨's off again only once the first had its time @param {Afk} is @param {boolean} on @param {number} touchedAt @param {number} at */
+  const isAsked = (is, on, touchedAt, at) =>
+    pressed?.on === on &&
+    (on
+      ? touchedAt <= pressed.touchedAt
+      : pressed.afkAt === is.at && at - pressed.at < RETRY_MS);
 
-    function tick() {
-        look()
-            .then(
-                () => {
-                    hasLogged = false;
-                },
-                (error) => {
-                    if (!hasLogged) log(String(error?.message ?? error));
-                    hasLogged = true;
-                },
-            )
-            .finally(() => after(TICK_MS, tick));
-    }
-    return { start: tick };
+  function tick() {
+    look()
+      .then(
+        () => {
+          hasLogged = false;
+        },
+        (error) => {
+          if (!hasLogged) log(String(error?.message ?? error));
+          hasLogged = true;
+        },
+      )
+      .finally(() => after(TICK_MS, tick));
+  }
+
+  return { start: tick };
 }

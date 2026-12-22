@@ -1,127 +1,127 @@
 {
-    "guide-load-before-edit-code": {
-        "command": [],
-        "file_path": ["\\.(?:py|sh|tsx?|go)$"],
-        "input": [],
-        "project": [],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        },
-        "skill": "x:guide-code"
+  "guide-load-before-edit-code": {
+    "command": [],
+    "file_path": ["\\.(?:py|sh|tsx?|go)$"],
+    "input": [],
+    "project": [],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
     },
-    "guide-load-before-edit-go": {
-        "command": [],
-        "file_path": ["\\.go$"],
-        "input": [],
-        "project": [],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        },
-        "skill": "x:guide-go"
+    "skill": "x:guide-code"
+  },
+  "guide-load-before-edit-go": {
+    "command": [],
+    "file_path": ["\\.go$"],
+    "input": [],
+    "project": [],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
     },
-    "guide-load-before-edit-react": {
-        "command": [],
-        "file_path": ["\\.tsx$"],
-        "input": [],
-        "project": [],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        },
-        "skill": "x:guide-react"
+    "skill": "x:guide-go"
+  },
+  "guide-load-before-edit-react": {
+    "command": [],
+    "file_path": ["\\.tsx$"],
+    "input": [],
+    "project": [],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
     },
-    "guide-load-before-edit-typescript": {
-        "command": [],
-        "file_path": ["\\.tsx?$"],
-        "input": [],
-        "project": [],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        },
-        "skill": "x:guide-typescript"
+    "skill": "x:guide-react"
+  },
+  "guide-load-before-edit-typescript": {
+    "command": [],
+    "file_path": ["\\.tsx?$"],
+    "input": [],
+    "project": [],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
     },
-    "linear-flow": {
-        "command": [
-            "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?linear(?:-as)?\\s",
-            "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?pnpm\\s+(?:-C\\s+\\S+\\s+)?linear:",
-            "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?(?:gh|github-token-wrap)(?:\\s+-\\S+(?:\\s+[^-\\s]\\S*)?)*\\s+pr\\s+create\\b",
-            "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?x\\s+lane\\s+pr-open\\b"
-        ],
-        "input": ["(?m)^\\s*- ticket:"],
-        "project": ["/(cclio|_clio)$"],
-        "prompt": ["\\b(?:FRM|BYT|DOT)-\\d+\\b", "linear\\.app/"],
-        "signal": {
-            "reply": [
-                "\\b(?:FRM|BYT|DOT)-\\d+\\b",
-                "linear\\.app/",
-                "(?m)^\\s*- ticket:"
-            ],
-            "tool": [
-                "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?linear(?:-as)?\\s",
-                "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?pnpm\\s+(?:-C\\s+\\S+\\s+)?linear:",
-                "(?m)^\\s*- ticket:"
-            ]
-        }
-    },
-    "model-cards-load-on-cost-question": {
-        "command": [],
-        "input": [],
-        "project": [],
-        "prompt": [
-            "(?i)\\bhow (?:much|many|long)\\b[^.?!\\n]{0,60}\\b(?:tokens?|costs?|pric(?:e|es|ing)|cache)\\b",
-            "(?im)(?:^|[.!?]\\s+)(?:what|which|why(?!:)|is|are|does|do|did)\\b[^.?!\\n]{0,60}\\b(?:tokens?|costs?|pric(?:e|es|ing)|cache)\\b"
-        ],
-        "signal": {
-            "reply": [],
-            "tool": []
-        }
-    },
-    "shelf-load-macos-apps": {
-        "command": [
-            "(?:^|[;&|(\\n]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+)\\s+)*(?:\\S*/)?brew\\s+(?:install|reinstall|uninstall|remove|rm|upgrade)\\b[^;&|\\n]*--cask\\b",
-            "(?:^|[;&|(\\n]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+)\\s+)*(?:\\S*/)?mo\\s+uninstall\\b"
-        ],
-        "input": [],
-        "project": [],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        }
-    },
-    "surface-claude-desktop": {
-        "command": [],
-        "env": ["claude-desktop"],
-        "file": "~/frame/_clio/memory/surface-claude-desktop.md",
-        "input": [],
-        "project": [
-            "/frame(?:/_clio|/\\.claude/worktrees/clio-wing-\\d+(?:/_clio)?)$"
-        ],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        }
-    },
-    "surface-herdr-desktop": {
-        "command": [],
-        "env": ["herdr"],
-        "file": "~/frame/_clio/memory/surface-herdr-desktop.md",
-        "input": [],
-        "project": [
-            "/frame(?:/_clio|/\\.claude/worktrees/clio-wing-\\d+(?:/_clio)?)$"
-        ],
-        "prompt": [],
-        "signal": {
-            "reply": [],
-            "tool": []
-        }
+    "skill": "x:guide-typescript"
+  },
+  "linear-flow": {
+    "command": [
+      "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?linear(?:-as)?\\s",
+      "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?pnpm\\s+(?:-C\\s+\\S+\\s+)?linear:",
+      "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?(?:gh|github-token-wrap)(?:\\s+-\\S+(?:\\s+[^-\\s]\\S*)?)*\\s+pr\\s+create\\b",
+      "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?x\\s+lane\\s+pr-open\\b"
+    ],
+    "input": ["(?m)^\\s*- ticket:"],
+    "project": ["/(cclio|_clio)$"],
+    "prompt": ["\\b(?:FRM|BYT|DOT)-\\d+\\b", "linear\\.app/"],
+    "signal": {
+      "reply": [
+        "\\b(?:FRM|BYT|DOT)-\\d+\\b",
+        "linear\\.app/",
+        "(?m)^\\s*- ticket:"
+      ],
+      "tool": [
+        "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?linear(?:-as)?\\s",
+        "(?:^|[;&|(\\n'\"]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+|\\S*op-run\\.sh|op\\s+run\\b[^;&|\\n]*?\\s--)\\s+)*(?:\\S*/)?pnpm\\s+(?:-C\\s+\\S+\\s+)?linear:",
+        "(?m)^\\s*- ticket:"
+      ]
     }
+  },
+  "model-cards-load-on-cost-question": {
+    "command": [],
+    "input": [],
+    "project": [],
+    "prompt": [
+      "(?i)\\bhow (?:much|many|long)\\b[^.?!\\n]{0,60}\\b(?:tokens?|costs?|pric(?:e|es|ing)|cache)\\b",
+      "(?im)(?:^|[.!?]\\s+)(?:what|which|why(?!:)|is|are|does|do|did)\\b[^.?!\\n]{0,60}\\b(?:tokens?|costs?|pric(?:e|es|ing)|cache)\\b"
+    ],
+    "signal": {
+      "reply": [],
+      "tool": []
+    }
+  },
+  "shelf-load-macos-apps": {
+    "command": [
+      "(?:^|[;&|(\\n]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+)\\s+)*(?:\\S*/)?brew\\s+(?:install|reinstall|uninstall|remove|rm|upgrade)\\b[^;&|\\n]*--cask\\b",
+      "(?:^|[;&|(\\n]|\\$\\()\\s*(?:(?:\\w+=\\S*|env|command|exec|nohup|timeout\\s+\\S+)\\s+)*(?:\\S*/)?mo\\s+uninstall\\b"
+    ],
+    "input": [],
+    "project": [],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
+    }
+  },
+  "surface-claude-desktop": {
+    "command": [],
+    "env": ["claude-desktop"],
+    "file": "~/frame/_clio/memory/surface-claude-desktop.md",
+    "input": [],
+    "project": [
+      "/frame(?:/_clio|/\\.claude/worktrees/clio-wing-\\d+(?:/_clio)?)$"
+    ],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
+    }
+  },
+  "surface-herdr-desktop": {
+    "command": [],
+    "env": ["herdr"],
+    "file": "~/frame/_clio/memory/surface-herdr-desktop.md",
+    "input": [],
+    "project": [
+      "/frame(?:/_clio|/\\.claude/worktrees/clio-wing-\\d+(?:/_clio)?)$"
+    ],
+    "prompt": [],
+    "signal": {
+      "reply": [],
+      "tool": []
+    }
+  }
 }

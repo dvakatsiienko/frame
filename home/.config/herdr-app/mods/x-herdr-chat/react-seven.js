@@ -7,10 +7,10 @@ import { div } from 'gpui-kit';
 import { closeOverlay, setShared } from 'herdr';
 
 import {
-    SEVEN_CELL as CELL,
-    SEVEN_PAD as PAD,
-    SEVEN_H,
-    SEVEN_W,
+  SEVEN_CELL as CELL,
+  SEVEN_PAD as PAD,
+  SEVEN_H,
+  SEVEN_W,
 } from './react-picks.js';
 
 /**
@@ -24,46 +24,47 @@ import {
 
 /** his pick, as `chat-react` sends it @param {SevenProps} p @param {string} emoji @param {string} overlay */
 export function pickSeven(p, emoji, overlay) {
-    setShared('chat.reactreq', {
-        at: Date.now(),
-        emoji,
-        pane: p.pane,
-        target: p.target,
-        text: p.text,
-    });
-    closeOverlay(overlay);
+  setShared('chat.reactreq', {
+    at:     Date.now(),
+    emoji,
+    pane:   p.pane,
+    target: p.target,
+    text:   p.text,
+  });
+  closeOverlay(overlay);
 }
 
 /** @param {import("./chat-types.js").Theme} t @param {SevenProps} p @param {string} overlay */
 export function sevenView(t, p, overlay) {
-    const mine = new Set(p.mine);
-    return h_flex()
-        .id('react-seven')
-        .w(SEVEN_W)
-        .h(SEVEN_H)
-        .p(PAD)
-        .bg(t.popover)
-        .children(
-            p.words.map(([emoji, word]) =>
-                div()
-                    .id(`react-seven-${emoji}`)
-                    .size(CELL)
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .rounded(7)
-                    .text_size(21)
-                    .cursor_pointer()
-                    .when(mine.has(emoji), (el) => el.bg(t.selected))
-                    .hover((s) => s.bg(t.hover))
-                    .tooltip(word)
-                    .accessibility_label(word)
-                    .on_click((_e, cx) => {
-                        cx.stop_propagation();
-                        pickSeven(p, emoji, overlay);
-                    })
-                    .child(emoji),
-            ),
-        );
+  const mine = new Set(p.mine);
+
+  return h_flex()
+    .id('react-seven')
+    .w(SEVEN_W)
+    .h(SEVEN_H)
+    .p(PAD)
+    .bg(t.popover)
+    .children(
+      p.words.map(([ emoji, word ]) =>
+        div()
+          .id(`react-seven-${ emoji }`)
+          .size(CELL)
+          .flex_none()
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(7)
+          .text_size(21)
+          .cursor_pointer()
+          .when(mine.has(emoji), (el) => el.bg(t.selected))
+          .hover((s) => s.bg(t.hover))
+          .tooltip(word)
+          .accessibility_label(word)
+          .on_click((_e, cx) => {
+            cx.stop_propagation();
+            pickSeven(p, emoji, overlay);
+          })
+          .child(emoji),
+      ),
+    );
 }

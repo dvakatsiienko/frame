@@ -14,42 +14,43 @@
 const isSame = (a, b) => a.x === b.x && a.y === b.y;
 
 export function createMessageMenu() {
-    /** @type {Menu | null} */
-    let menu = null;
-    /** @type {(Pressed & { at: Point }) | null} */
-    let hit = null;
-    // the open menu still waits for its item's half: a press on it once whole is a new right click, whose half waits
-    let isAwaitingItem = false;
-    return {
-        close() {
-            menu = null;
-            hit = null;
-            isAwaitingItem = false;
-        },
-        /** the item's half @param {Point} at @param {Pressed} pressed */
-        hit(at, pressed) {
-            if (menu && isAwaitingItem && isSame(menu.at, at)) {
-                menu = { ...menu, ...pressed };
-                isAwaitingItem = false;
-            } else hit = { at, ...pressed };
-        },
-        /** the list's half: where the press was @param {Point} at @param {Point} local */
-        open(at, local) {
-            const pressed = hit && isSame(hit.at, at) ? hit : null;
-            hit = null;
-            isAwaitingItem = !pressed;
-            menu = {
-                at,
-                copied: pressed?.copied ?? null,
-                selected: pressed?.selected ?? null,
-                x: local.x,
-                y: local.y,
-            };
-        },
-        get state() {
-            return menu;
-        },
-    };
+  /** @type {Menu | null} */
+  let menu = null;
+  /** @type {(Pressed & { at: Point }) | null} */
+  let hit = null;
+  // the open menu still waits for its item's half: a press on it once whole is a new right click, whose half waits
+  let isAwaitingItem = false;
+
+  return {
+    close() {
+      menu = null;
+      hit = null;
+      isAwaitingItem = false;
+    },
+    /** the item's half @param {Point} at @param {Pressed} pressed */
+    hit(at, pressed) {
+      if (menu && isAwaitingItem && isSame(menu.at, at)) {
+        menu = { ...menu, ...pressed };
+        isAwaitingItem = false;
+      } else hit = { at, ...pressed };
+    },
+    /** the list's half: where the press was @param {Point} at @param {Point} local */
+    open(at, local) {
+      const pressed = hit && isSame(hit.at, at) ? hit : null;
+      hit = null;
+      isAwaitingItem = !pressed;
+      menu = {
+        at,
+        copied:   pressed?.copied ?? null,
+        selected: pressed?.selected ?? null,
+        x:        local.x,
+        y:        local.y,
+      };
+    },
+    get state() {
+      return menu;
+    },
+  };
 }
 
 /**
@@ -58,12 +59,13 @@ export function createMessageMenu() {
  * @param {Row | undefined} row @param {string | null} selected @returns {Copied | null}
  */
 export function copiedFrom(row, selected) {
-    if (row?.kind !== 'mine' && row?.kind !== 'reply') return null;
-    if (selected) return { isSelection: true, text: selected };
-    if (!row.text.trim()) return null;
-    // a note copies as its bubble draws it: the words it is on, then his
-    const text = row.quote ? `on "${row.quote}"\n${row.text}` : row.text;
-    return { isSelection: false, text };
+  if (row?.kind !== 'mine' && row?.kind !== 'reply') return null;
+  if (selected) return { isSelection: true, text: selected };
+  if (!row.text.trim()) return null;
+  // a note copies as its bubble draws it: the words it is on, then his
+  const text = row.quote ? `on "${ row.quote }"\n${ row.text }` : row.text;
+
+  return { isSelection: false, text };
 }
 
 /**
@@ -71,6 +73,6 @@ export function copiedFrom(row, selected) {
  * @param {Point} press @param {{ w: number, h: number }} view @param {{ w: number, h: number }} size
  */
 export const menuPlace = (press, view, size) => ({
-    x: Math.max(0, Math.min(press.x, view.w - size.w)),
-    y: press.y + size.h > view.h ? Math.max(0, press.y - size.h) : press.y,
+  x: Math.max(0, Math.min(press.x, view.w - size.w)),
+  y: press.y + size.h > view.h ? Math.max(0, press.y - size.h) : press.y,
 });

@@ -1,109 +1,109 @@
 {
-    "// why": [
-        "the one place a number, its label, its unit, its group or the window changes (FRM-705, dima: «make it easy to change»).",
-        "a row: `field` a path into `x fleet stats --json`'s data, or `fields` several summed; `unit` count (a number), length (a list's size) or duration (seconds, drawn h and m); `emoji` the emoji before the value by its name in the fleet's store (emoji.json), `lead` one the store does not hold, `label` words after it. `gapSeconds` is the least time between two runs of x.",
-        "each group draws as one pill, in the groups' order: each number its emoji then its value, a little apart, the numbers further apart, a dim • between them where the group's `join` is one; a group's `lead` is the first number's emoji. a group's `tip` heads its hover, each row's `tip` a line under it, opened by the row's own emoji, `{v}` its value, all lowercase (dima, 8 Dec 16:55 and 17:01)"
-    ],
-    "gapSeconds": 20,
-    "groups": [
-        {
-            "id": "winds",
-            "join": " ",
-            "tip": "second winds"
-        },
-        {
-            "id": "messages",
-            "join": " ",
-            "tip": "messages"
-        },
-        {
-            "id": "parked",
-            "join": " • ",
-            "lead": "🅿️",
-            "tip": "parking"
-        },
-        {
-            "id": "wakes",
-            "join": " ",
-            "lead": "🫥",
-            "tip": "empty wakes"
-        }
-    ],
-    "hours": 24,
-    "rows": [
-        {
-            "emoji": "wind-by-mod",
-            "field": "fleet.winds.byMod",
-            "group": "winds",
-            "tip": "{v} auto",
-            "unit": "length"
-        },
-        {
-            "emoji": "second-wind",
-            "field": "fleet.winds.byDima",
-            "group": "winds",
-            "tip": "{v} by hand",
-            "unit": "length"
-        },
-        {
-            "emoji": "wind-by-thread",
-            "field": "fleet.winds.bySelf",
-            "group": "winds",
-            "tip": "{v} taken by the thread",
-            "unit": "length"
-        },
-        {
-            "field": "fleet.winds.byProposal",
-            "group": "winds",
-            "lead": "💫",
-            "tip": "{v} on a coordinator's proposal",
-            "unit": "length"
-        },
-        {
-            "emoji": "pitcher-pitch",
-            "field": "fleet.slipstreams",
-            "group": "messages",
-            "tip": "{v} slipstreamed",
-            "unit": "count"
-        },
-        {
-            "field": "fleet.pushed",
-            "group": "messages",
-            "lead": "📣",
-            "tip": "{v} pushed",
-            "unit": "count"
-        },
-        {
-            "field": "fleet.asksOpened",
-            "group": "messages",
-            "lead": "🪐",
-            "tip": "{v} orbit asks",
-            "unit": "count"
-        },
-        {
-            "field": "fleet.reactions",
-            "group": "messages",
-            "lead": "🫟",
-            "tip": "{v} reactions",
-            "unit": "count"
-        },
-        {
-            "field": "fleet.parkedS",
-            "group": "parked",
-            "tip": "🅿️ total: {v}",
-            "unit": "duration"
-        },
-        {
-            "field": "fleet.parkedNowS",
-            "group": "parked",
-            "tip": "🅿️ now: {v}",
-            "unit": "duration"
-        },
-        {
-            "field": "fleet.emptyWakes",
-            "group": "wakes",
-            "tip": "🫥 {v} turns",
-            "unit": "count"
-        }
-    ]
+  "// why": [
+    "the one place a number, its label, its unit, its group or the window changes (FRM-705, dima: «make it easy to change»).",
+    "a row: `field` a path into `x fleet stats --json`'s data, or `fields` several summed; `unit` count (a number), length (a list's size) or duration (seconds, drawn h and m); `emoji` the emoji before the value by its name in the fleet's store (emoji.json), `lead` one the store does not hold, `label` words after it. `gapSeconds` is the least time between two runs of x.",
+    "each group draws as one pill, in the groups' order: each number its emoji then its value, a little apart, the numbers further apart, a dim • between them where the group's `join` is one; a group's `lead` is the first number's emoji. a group's `tip` heads its hover, each row's `tip` a line under it, opened by the row's own emoji, `{v}` its value, all lowercase (dima, 8 Dec 16:55 and 17:01)"
+  ],
+  "gapSeconds": 20,
+  "groups": [
+    {
+      "id": "winds",
+      "join": " ",
+      "tip": "second winds"
+    },
+    {
+      "id": "messages",
+      "join": " ",
+      "tip": "messages"
+    },
+    {
+      "id": "parked",
+      "join": " • ",
+      "lead": "🅿️",
+      "tip": "parking"
+    },
+    {
+      "id": "wakes",
+      "join": " ",
+      "lead": "🫥",
+      "tip": "empty wakes"
+    }
+  ],
+  "hours": 24,
+  "rows": [
+    {
+      "emoji": "wind-by-mod",
+      "field": "fleet.winds.byMod",
+      "group": "winds",
+      "tip": "{v} auto",
+      "unit": "length"
+    },
+    {
+      "emoji": "second-wind",
+      "field": "fleet.winds.byDima",
+      "group": "winds",
+      "tip": "{v} by hand",
+      "unit": "length"
+    },
+    {
+      "emoji": "wind-by-thread",
+      "field": "fleet.winds.bySelf",
+      "group": "winds",
+      "tip": "{v} taken by the thread",
+      "unit": "length"
+    },
+    {
+      "field": "fleet.winds.byProposal",
+      "group": "winds",
+      "lead": "💫",
+      "tip": "{v} on a coordinator's proposal",
+      "unit": "length"
+    },
+    {
+      "emoji": "pitcher-pitch",
+      "field": "fleet.slipstreams",
+      "group": "messages",
+      "tip": "{v} slipstreamed",
+      "unit": "count"
+    },
+    {
+      "field": "fleet.pushed",
+      "group": "messages",
+      "lead": "📣",
+      "tip": "{v} pushed",
+      "unit": "count"
+    },
+    {
+      "field": "fleet.asksOpened",
+      "group": "messages",
+      "lead": "🪐",
+      "tip": "{v} orbit asks",
+      "unit": "count"
+    },
+    {
+      "field": "fleet.reactions",
+      "group": "messages",
+      "lead": "🫟",
+      "tip": "{v} reactions",
+      "unit": "count"
+    },
+    {
+      "field": "fleet.parkedS",
+      "group": "parked",
+      "tip": "🅿️ total: {v}",
+      "unit": "duration"
+    },
+    {
+      "field": "fleet.parkedNowS",
+      "group": "parked",
+      "tip": "🅿️ now: {v}",
+      "unit": "duration"
+    },
+    {
+      "field": "fleet.emptyWakes",
+      "group": "wakes",
+      "tip": "🫥 {v} turns",
+      "unit": "count"
+    }
+  ]
 }

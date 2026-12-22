@@ -202,18 +202,18 @@ func TestCommitRefusesARepoItMustNotTouch(t *testing.T) {
 	}
 }
 
-func TestCommitFormatsTheNamedPathsWithTheRepoBiome(t *testing.T) {
+func TestCommitFormatsTheNamedPathsWithTheRepoFormatter(t *testing.T) {
 	t.Parallel()
-	biome, _ := filepath.Abs("../../node_modules/.bin/biome")
-	if _, err := os.Stat(biome); err != nil {
-		t.Skip("no biome in this tree: pnpm install")
+	polish, _ := filepath.Abs("../../node_modules/.bin/oxc-polish")
+	if _, err := os.Stat(polish); err != nil {
+		t.Skip("no oxc-polish in this tree: bun install")
 	}
 	dir := repo(t)
-	write(t, filepath.Join(dir, "biome.json"), "{}\n")
+	write(t, filepath.Join(dir, "oxfmt.config.ts"), "export default { sortImports: {} };\n")
 	if err := os.MkdirAll(filepath.Join(dir, "node_modules/.bin"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(biome, filepath.Join(dir, "node_modules/.bin/biome")); err != nil {
+	if err := os.Symlink(polish, filepath.Join(dir, "node_modules/.bin/oxc-polish")); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(dir, "a.ts"), "const  a = {b:1}\n")
@@ -228,16 +228,16 @@ func TestCommitFormatsTheNamedPathsWithTheRepoBiome(t *testing.T) {
 // the hook lints what the format step used to leave: a sorted import cost a whole red chain each time
 func TestCommitSortsAnImportBeforeTheHookReadsIt(t *testing.T) {
 	t.Parallel()
-	biome, _ := filepath.Abs("../../node_modules/.bin/biome")
-	if _, err := os.Stat(biome); err != nil {
-		t.Skip("no biome in this tree: pnpm install")
+	polish, _ := filepath.Abs("../../node_modules/.bin/oxc-polish")
+	if _, err := os.Stat(polish); err != nil {
+		t.Skip("no oxc-polish in this tree: bun install")
 	}
 	dir := repo(t)
-	write(t, filepath.Join(dir, "biome.json"), "{}\n")
+	write(t, filepath.Join(dir, "oxfmt.config.ts"), "export default { sortImports: {} };\n")
 	if err := os.MkdirAll(filepath.Join(dir, "node_modules/.bin"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(biome, filepath.Join(dir, "node_modules/.bin/biome")); err != nil {
+	if err := os.Symlink(polish, filepath.Join(dir, "node_modules/.bin/oxc-polish")); err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(dir, "a.ts"), "import { z } from './z';\nimport { a } from './a';\n\nexport { a, z };\n")
@@ -413,7 +413,7 @@ func TestCommitOnMainLeavesToThePreCommitTheJobsItRuns(t *testing.T) {
 	const (
 		both    = "pre-commit:\n  commands:\n    typecheck:\n      run: script/index-run.sh pnpm typecheck\n    test:\n      run: script/index-run.sh pnpm test\npre-push:\n  commands:\n    t:\n      run: pnpm test\n"
 		turbo   = "pre-commit:\n  jobs:\n    - name: typecheck-changed\n      run: pnpm turbo typecheck --filter='...[origin/main]'\n"
-		neither = "pre-commit:\n  commands:\n    # pnpm typecheck and pnpm test moved to pre-push\n    format:\n      run: pnpm exec biome check {staged_files}\n    mods:\n      run: pnpm mods:test\npre-push:\n  commands:\n    t:\n      run: pnpm typecheck && pnpm test\n"
+		neither = "pre-commit:\n  commands:\n    # pnpm typecheck and pnpm test moved to pre-push\n    format:\n      run: pnpm exec oxc-polish --check {staged_files}\n    mods:\n      run: pnpm mods:test\npre-push:\n  commands:\n    t:\n      run: pnpm typecheck && pnpm test\n"
 		wired   = "#!/bin/sh\ncall_lefthook() { :; }\ncall_lefthook run \"pre-commit\" \"$@\"\n"
 		other   = "#!/bin/sh\nexit 0\n"
 		mention = "#!/bin/sh\n# a lefthook shim, once\nexit 0\n"

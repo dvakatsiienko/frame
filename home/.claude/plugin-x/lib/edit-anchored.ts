@@ -11,47 +11,44 @@
  */
 
 export type AnchoredEdit =
-    | { error: null; line: number; text: string }
-    | { error: string; line: null; text: null };
+  | { error: null; line: number; text: string }
+  | { error: string; line: null; text: null };
 
 export const editAnchored = (
-    source: string,
-    anchor: string,
-    replacement: string,
+  source: string,
+  anchor: string,
+  replacement: string,
 ): AnchoredEdit => {
-    if (anchor === '') return err('the anchor is empty');
-    // A no-op write is the failure this tool exists to catch, not a thing it should perform.
-    if (anchor === replacement) return err('the replacement changes nothing');
+  if (anchor === '') return err('the anchor is empty');
+  // A no-op write is the failure this tool exists to catch, not a thing it should perform.
+  if (anchor === replacement) return err('the replacement changes nothing');
 
-    const at = source.indexOf(anchor);
-    const count = countOf(source, anchor);
+  const at = source.indexOf(anchor);
+  const count = countOf(source, anchor);
 
-    if (count !== 1) return err(`the anchor matches ${count} times, not once`);
+  if (count !== 1) return err(`the anchor matches ${ count } times, not once`);
 
-    return {
-        error: null,
-        line: source.slice(0, at).split('\n').length,
-        text:
-            source.slice(0, at) +
-            replacement +
-            source.slice(at + anchor.length),
-    };
+  return {
+    error: null,
+    line:  source.slice(0, at).split('\n').length,
+    text:  source.slice(0, at) + replacement + source.slice(at + anchor.length),
+  };
 };
 
 /* Helpers */
 const countOf = (source: string, anchor: string) => {
-    let count = 0;
+  let count = 0;
 
-    for (let at = source.indexOf(anchor); at !== -1; ) {
-        count += 1;
-        at = source.indexOf(anchor, at + anchor.length);
-    }
+  for (let at = source.indexOf(anchor); at !== -1;) {
+    count += 1;
+    at = source.indexOf(anchor, at + anchor.length);
+  }
 
-    return count;
+  return count;
 };
 
 const err = (message: string): AnchoredEdit => ({
-    error: message,
-    line: null,
-    text: null,
+  error: message,
+  line:  null,
+  text:  null,
 });

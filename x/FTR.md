@@ -868,7 +868,7 @@
   - given a red test, then the gates still run, so one run names every red a commit would meet
   - given a peer's edit elsewhere in the mod, then no gate reads it: the gates read HEAD plus the overlay's own paths
   - given a clock read in a mod's hooks, then `mods-test` reads red here, not only at the commit
-  - given an import order biome fixes, then the format gate reads the bytes `x lane commit`'s format would leave, and stays green
+  - given an import order the formatter fixes, then the format gate reads the bytes `x lane commit`'s format would leave, and stays green
 - ✅ `x schema mods` lists the verbs
 
 ## fleet — the fleet measuring itself

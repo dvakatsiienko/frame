@@ -1,7 +1,7 @@
 // the raw line of each reply-grade (FRM-630): one a graded note, written once the thread has it, for clio to fold into
 // the comms log. it holds the words he graded, so it lives outside the shelf: frame is public
 
-import { withRowAdded, withoutRow } from './jsonl.js';
+import { withoutRow, withRowAdded } from './jsonl.js';
 import { sidOf } from './thread.js';
 
 export const GRADES_DIR = '.local/state/x/herdr-notes';
@@ -22,27 +22,28 @@ export const GRADES_FILE = 'grades.jsonl';
 
 /** a graded note's line; null for a plain one @param {import('./note-states.js').Note} note @param {string} thread @param {string} at @returns {GradeLine | null} */
 export const gradeOf = (note, thread, at) =>
-    note.grade
-        ? {
-              at,
-              grade: note.grade,
-              id: note.id,
-              // a note holds no level at halt (note-states.js withLevel)
-              ...(note.level ? { level: note.level } : {}),
-              messageId: note.passage.row.id,
-              passage: note.passage.parts.map((p) => p.words).join(' … '),
-              sid: sidOf(thread),
-              whole: Boolean(note.isWhole),
-              why: note.text.trim(),
-          }
-        : null;
+  note.grade
+    ? {
+        at,
+        grade:     note.grade,
+        id:        note.id,
+        // a note holds no level at halt (note-states.js withLevel)
+        ...(note.level ? { level: note.level } : {}),
+        messageId: note.passage.row.id,
+        passage:   note.passage.parts.map((p) => p.words).join(' … '),
+        sid:       sidOf(thread),
+        whole:     Boolean(note.isWhole),
+        why:       note.text.trim(),
+      }
+    : null;
 
 /**
  * the file with the line in, over any of its id: a grade is in it once; null takes its line out, a grade the thread got
  * plain after all @param {string | null} was @param {string} id @param {GradeLine | null} line
  */
 export function withGrade(was, id, line) {
-    const rest = withoutRow(was, id);
-    const kept = rest.trim() ? rest : '';
-    return line ? withRowAdded(kept, line) : kept;
+  const rest = withoutRow(was, id);
+  const kept = rest.trim() ? rest : '';
+
+  return line ? withRowAdded(kept, line) : kept;
 }

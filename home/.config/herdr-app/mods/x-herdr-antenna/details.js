@@ -6,11 +6,12 @@ import { stateOf } from './thread-facts.js';
 
 /** @param {number} ms */
 export function duration(ms) {
-    const m = Math.floor(ms / 60000);
-    if (m < 1) return '<1m';
-    if (m < 60) return `${m}m`;
-    const h = Math.floor(m / 60);
-    return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+  const m = Math.floor(ms / 60000);
+  if (m < 1) return '<1m';
+  if (m < 60) return `${ m }m`;
+  const h = Math.floor(m / 60);
+
+  return h < 24 ? `${ h }h` : `${ Math.floor(h / 24) }d`;
 }
 
 /** @typedef {{ state: 'working' | 'waiting' | 'idle', since: number }} Activity */
@@ -24,14 +25,15 @@ export function duration(ms) {
  * @returns {{ dot: 'working' | 'waiting' | 'idle' | 'blocked', time: string | null }}
  */
 export function activityShown(status, activity, now) {
-    const dot = stateOf(activity, status);
-    return {
-        dot,
-        time:
-            activity && (dot === 'waiting' || dot === 'idle')
-                ? `${dot} ${duration(now - activity.since)}`
-                : null,
-    };
+  const dot = stateOf(activity, status);
+
+  return {
+    dot,
+    time:
+      activity && (dot === 'waiting' || dot === 'idle')
+        ? `${ dot } ${ duration(now - activity.since) }`
+        : null,
+  };
 }
 
 /** @typedef {{ activity: Activity | null, bandTaken: number, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
@@ -43,37 +45,38 @@ export function activityShown(status, activity, now) {
  * @returns {Facts | null}
  */
 export function rowFacts(published, isFresh = true) {
-    if (!published) return null;
-    const {
-        bandTaken,
-        context,
-        effort,
-        hotHours,
-        isHot,
-        isHotOwn,
-        model,
-        sid,
-        since,
-        state,
-        wait,
-    } = published;
-    return {
-        activity:
-            isFresh &&
-            ['working', 'waiting', 'idle'].includes(state) &&
-            typeof since === 'number'
-                ? { since, state }
-                : null,
-        bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
-        context: typeof context === 'number' ? context : null,
-        effort: typeof effort === 'string' ? effort : null,
-        hotHours: typeof hotHours === 'number' ? hotHours : null,
-        isHot: isHot === true,
-        isHotOwn: isHotOwn === true,
-        model: typeof model === 'string' ? model : null,
-        sid: typeof sid === 'string' ? sid : null,
-        wait: isFresh && typeof wait === 'string' ? wait : null,
-    };
+  if (!published) return null;
+  const {
+    bandTaken,
+    context,
+    effort,
+    hotHours,
+    isHot,
+    isHotOwn,
+    model,
+    sid,
+    since,
+    state,
+    wait,
+  } = published;
+
+  return {
+    activity:
+      isFresh &&
+      [ 'working', 'waiting', 'idle' ].includes(state) &&
+      typeof since === 'number'
+        ? { since, state }
+        : null,
+    bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
+    context:   typeof context === 'number' ? context : null,
+    effort:    typeof effort === 'string' ? effort : null,
+    hotHours:  typeof hotHours === 'number' ? hotHours : null,
+    isHot:     isHot === true,
+    isHotOwn:  isHotOwn === true,
+    model:     typeof model === 'string' ? model : null,
+    sid:       typeof sid === 'string' ? sid : null,
+    wait:      isFresh && typeof wait === 'string' ? wait : null,
+  };
 }
 
 // a press shows at once and holds until the thread's stash read it, at most as long as orbit waits on it and a redraw more
@@ -85,9 +88,9 @@ const HOT_PENDING_MS = PENDING_MS + 1000;
  * @param {number} now
  */
 export const isHotDrawn = (pressed, { bandTaken, isHot }, now) =>
-    pressed && pressed.at > bandTaken && now - pressed.at < HOT_PENDING_MS
-        ? pressed.on
-        : isHot;
+  pressed && pressed.at > bandTaken && now - pressed.at < HOT_PENDING_MS
+    ? pressed.on
+    : isHot;
 
 /**
  * @param {Record<string, unknown>} settings antenna's knobs
@@ -96,13 +99,12 @@ export const isHotDrawn = (pressed, { bandTaken, isHot }, now) =>
  * @returns {{ idle: string | null, wait: string | null }}
  */
 export function rowDetails(settings, facts, time) {
-    const wait = facts?.wait ?? null;
-    return {
-        idle: (settings['antenna.details.idle'] && time) || null,
-        wait:
-            (settings['antenna.details.wait'] && wait && waitShown(wait)) ||
-            null,
-    };
+  const wait = facts?.wait ?? null;
+
+  return {
+    idle: (settings[ 'antenna.details.idle' ] && time) || null,
+    wait: (settings[ 'antenna.details.wait' ] && wait && waitShown(wait)) || null,
+  };
 }
 
 /**
@@ -110,11 +112,11 @@ export function rowDetails(settings, facts, time) {
  * @param {string} wait @returns {{ isBold: boolean, text: string }[]}
  */
 export function waitRuns(wait) {
-    // a wait leads with 🔭, as idle leads with 🌘 (dima, 15 Dec)
-    return (wait.startsWith('🔭') ? wait : `🔭 ${wait}`)
-        .split(/\*\*(.+?)\*\*/)
-        .map((text, i) => ({ isBold: i % 2 === 1, text }))
-        .filter((run) => run.text);
+  // a wait leads with 🔭, as idle leads with 🌘 (dima, 15 Dec)
+  return (wait.startsWith('🔭') ? wait : `🔭 ${ wait }`)
+    .split(/\*\*(.+?)\*\*/)
+    .map((text, i) => ({ isBold: i % 2 === 1, text }))
+    .filter((run) => run.text);
 }
 
 /**
@@ -123,10 +125,11 @@ export function waitRuns(wait) {
  * @param {string} wait @returns {string}
  */
 export function waitShown(wait) {
-    // a path starts at a line's start, after a space or after `~`, so «2/3» and «CI/CD» stay words
-    const cut = wait.search(/=|(?<=^|\s|~)\//);
-    if (wait.includes('**') || cut < 0) return wait;
-    const kept = wait.slice(0, cut).trimEnd();
-    const words = kept.replace(/^waiting on\s*/i, '');
-    return words.length < 3 ? 'waiting on a background task' : kept;
+  // a path starts at a line's start, after a space or after `~`, so «2/3» and «CI/CD» stay words
+  const cut = wait.search(/=|(?<=^|\s|~)\//);
+  if (wait.includes('**') || cut < 0) return wait;
+  const kept = wait.slice(0, cut).trimEnd();
+  const words = kept.replace(/^waiting on\s*/i, '');
+
+  return words.length < 3 ? 'waiting on a background task' : kept;
 }

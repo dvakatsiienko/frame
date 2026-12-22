@@ -13,8 +13,9 @@ const SEAM_PX = 1;
  * @returns {number | null}
  */
 export function phasesResize({ isEmpty, contentPx, blockPx }) {
-    const want = isEmpty
-        ? SEAM_PX
-        : Math.min(Math.ceil(contentPx), PHASES_MAX_PX);
-    return Math.abs(want - blockPx) < 1 ? null : want;
+  const want = isEmpty
+    ? SEAM_PX
+    : Math.min(Math.ceil(contentPx), PHASES_MAX_PX);
+
+  return Math.abs(want - blockPx) < 1 ? null : want;
 }

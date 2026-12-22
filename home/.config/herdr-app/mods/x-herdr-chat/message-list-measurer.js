@@ -25,95 +25,96 @@ const ONE_LINE_PX = 61;
 
 /** @param {MessageListMeasurerDeps} deps */
 export function createMessageListMeasurer(deps) {
-    /** the drawn rows, by element id: since when, and the height each told last @type {Map<string, { at: number, height: number }>} */
-    const told = new Map();
-    /** a height too low for its row, waiting to be believed @type {Map<string, { cancel: () => void }>} */
-    const waiting = new Map();
+  /** the drawn rows, by element id: since when, and the height each told last @type {Map<string, { at: number, height: number }>} */
+  const told = new Map();
+  /** a height too low for its row, waiting to be believed @type {Map<string, { cancel: () => void }>} */
+  const waiting = new Map();
 
-    /** a row no longer drawn starts over, and its short height is never believed @param {Set<string>} ids */
-    function keepMounted(ids) {
-        for (const id of told.keys()) if (!ids.has(id)) told.delete(id);
-        for (const [id, wait] of waiting)
-            if (!ids.has(id)) {
-                wait.cancel();
-                waiting.delete(id);
-            }
-    }
+  /** a row no longer drawn starts over, and its short height is never believed @param {Set<string>} ids */
+  function keepMounted(ids) {
+    for (const id of told.keys()) if (!ids.has(id)) told.delete(id);
 
-    /**
-     * @param {readonly (Row & { look?: string })[]} rows
-     * @param {Theme} t
-     * @param {string} pre
-     * @param {import('./follow.js').Range | null} range the rows to measure around
-     */
-    function view(rows, t, pre, range) {
-        /** @param {Row & { look?: string }} row */
-        const idOf = (row) => `${pre}${row.id}@${row.version}${row.look ?? ''}`;
-        /** the least a row is believed to take at once @param {Row & { look?: string }} row */
-        const least = (row) => {
-            const known = deps.heights.known(row);
-            if (known !== null) return known;
-            const half = guessHeight(row, deps.width()) / 2;
-            return half > ONE_LINE_PX ? half : 0;
-        };
-        const measuring = deps.heights.toMeasure(rows, range);
-        keepMounted(new Set(measuring.map(idOf)));
-        /** @param {Row & { look?: string }} row @param {number} height @param {import('./chat-types.js').Context} cx */
-        const believe = (row, height, cx) => {
-            deps.readPlace();
-            if (!deps.heights.record(row, height)) return;
-            deps.measured(rows, rows.indexOf(row));
-            cx.notify();
-        };
-        return div()
-            .absolute()
-            .top(0)
-            .left(0)
-            .w(deps.width())
-            .h(0)
-            .overflow_hidden()
-            .opacity(0)
-            .child(
-                v_flex()
-                    .w_full()
-                    .children(
-                        measuring.map((row) =>
-                            div()
-                                .id(idOf(row))
-                                .flex_none()
-                                .w_full()
-                                .on_size_change((size, cx) => {
-                                    const id = idOf(row);
-                                    const height = drawnSize(size.height);
-                                    const { at, height: before } = told.get(
-                                        id,
-                                    ) ?? { at: Date.now(), height: 0 };
-                                    told.set(id, { at, height });
-                                    const left = at + SHORT_MS - Date.now();
-                                    waiting.get(id)?.cancel();
-                                    waiting.delete(id);
-                                    if (height < before || height >= least(row))
-                                        return believe(row, height, cx);
-                                    waiting.set(
-                                        id,
-                                        cx.timer.after(
-                                            Math.max(0, left),
-                                            (later) => {
-                                                waiting.delete(id);
-                                                believe(row, height, later);
-                                            },
-                                        ),
-                                    );
-                                })
-                                .child(deps.rows.row(row, t, pre, false)),
-                        ),
-                    ),
-            );
-    }
+    for (const [ id, wait ] of waiting)
+      if (!ids.has(id)) {
+        wait.cancel();
+        waiting.delete(id);
+      }
+  }
 
-    return {
-        /** the list left the screen and is back: every row is drawn anew */
-        remounted: () => keepMounted(new Set()),
-        view,
+  /**
+   * @param {readonly (Row & { look?: string })[]} rows
+   * @param {Theme} t
+   * @param {string} pre
+   * @param {import('./follow.js').Range | null} range the rows to measure around
+   */
+  function view(rows, t, pre, range) {
+    /** @param {Row & { look?: string }} row */
+    const idOf = (row) => `${ pre }${ row.id }@${ row.version }${ row.look ?? '' }`;
+    /** the least a row is believed to take at once @param {Row & { look?: string }} row */
+    const least = (row) => {
+      const known = deps.heights.known(row);
+      if (known !== null) return known;
+      const half = guessHeight(row, deps.width()) / 2;
+
+      return half > ONE_LINE_PX ? half : 0;
     };
+    const measuring = deps.heights.toMeasure(rows, range);
+    keepMounted(new Set(measuring.map(idOf)));
+    /** @param {Row & { look?: string }} row @param {number} height @param {import('./chat-types.js').Context} cx */
+    const believe = (row, height, cx) => {
+      deps.readPlace();
+      if (!deps.heights.record(row, height)) return;
+      deps.measured(rows, rows.indexOf(row));
+      cx.notify();
+    };
+
+    return div()
+      .absolute()
+      .top(0)
+      .left(0)
+      .w(deps.width())
+      .h(0)
+      .overflow_hidden()
+      .opacity(0)
+      .child(
+        v_flex()
+          .w_full()
+          .children(
+            measuring.map((row) =>
+              div()
+                .id(idOf(row))
+                .flex_none()
+                .w_full()
+                .on_size_change((size, cx) => {
+                  const id = idOf(row);
+                  const height = drawnSize(size.height);
+                  const { at, height: before } = told.get(id) ?? {
+                    at:     Date.now(),
+                    height: 0,
+                  };
+                  told.set(id, { at, height });
+                  const left = at + SHORT_MS - Date.now();
+                  waiting.get(id)?.cancel();
+                  waiting.delete(id);
+                  if (height < before || height >= least(row))
+                    return believe(row, height, cx);
+                  waiting.set(
+                    id,
+                    cx.timer.after(Math.max(0, left), (later) => {
+                      waiting.delete(id);
+                      believe(row, height, later);
+                    }),
+                  );
+                })
+                .child(deps.rows.row(row, t, pre, false)),
+            ),
+          ),
+      );
+  }
+
+  return {
+    /** the list left the screen and is back: every row is drawn anew */
+    remounted: () => keepMounted(new Set()),
+    view,
+  };
 }

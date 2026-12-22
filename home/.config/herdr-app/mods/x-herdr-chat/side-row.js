@@ -19,44 +19,43 @@ export const SIDE_FOLD = 'side-fold';
  * @param {(head: Element) => Element} pressed the head as he presses it
  */
 export function sideFace(row, t, words, pressed) {
-    const hue = t.working;
-    const head = h_flex()
-        .w_full()
-        .min_w(0)
-        .gap(6)
-        .items_center()
-        .cursor_pointer()
-        // no board draws it: T7's tool fold gives the line, 13 px words and a 13 px chevron
-        .text_size(SIZE.secondary)
-        .text_color(t.muted)
-        .child(
-            div()
-                .flex_none()
-                .text_size(13 / 1.2)
-                .child('💡'),
-        )
-        .child(
-            div()
-                .flex_none()
-                .text_color(hue)
-                .child(row.side?.tag ?? 'heads up'),
-        );
-    if (!words)
-        return pressed(
-            head.child(div().min_w(0).truncate().child(`· ${row.text}`)),
-        );
-    return v_flex()
-        .w_full()
-        .min_w(0)
-        .gap(6)
-        .child(
-            pressed(
-                head.child(
-                    svg(ICONS.fold).flex_none().size(13).text_color(t.dim),
-                ),
-            ),
-        )
-        .child(words);
+  const hue = t.working;
+  const head = h_flex()
+    .w_full()
+    .min_w(0)
+    .gap(6)
+    .items_center()
+    .cursor_pointer()
+    // no board draws it: T7's tool fold gives the line, 13 px words and a 13 px chevron
+    .text_size(SIZE.secondary)
+    .text_color(t.muted)
+    .child(
+      div()
+        .flex_none()
+        .text_size(13 / 1.2)
+        .child('💡'),
+    )
+    .child(
+      div()
+        .flex_none()
+        .text_color(hue)
+        .child(row.side?.tag ?? 'heads up'),
+    );
+  if (!words)
+    return pressed(
+      head.child(div().min_w(0).truncate().child(`· ${ row.text }`)),
+    );
+
+  return v_flex()
+    .w_full()
+    .min_w(0)
+    .gap(6)
+    .child(
+      pressed(
+        head.child(svg(ICONS.fold).flex_none().size(13).text_color(t.dim)),
+      ),
+    )
+    .child(words);
 }
 
 /**
@@ -65,24 +64,25 @@ export function sideFace(row, t, words, pressed) {
  * @param {Element | import('gpui-kit').Entity} inside
  */
 export function sideFrame(row, t, most, inside) {
-    const hue = t.working;
-    const isOpen = row.look !== 'fold';
-    return (
-        (isOpen ? v_flex() : h_flex())
-            .max_w(most)
-            .min_w(0)
-            .rounded(8)
-            .bg(tint(hue, '14'))
-            .border_l_3()
-            .border_color(tint(hue, 'b3'))
-            // open, a set width: sized by its words alone, the bubble took their one-line width and clipped them (W10)
-            .when(isOpen, (el) => el.w_full().px(10).py(6))
-            .when(!isOpen, (el) =>
-                el
-                    .px(8)
-                    .py(1)
-                    .hover((st) => st.bg(tint(hue, '24'))),
-            )
-            .child(inside)
-    );
+  const hue = t.working;
+  const isOpen = row.look !== 'fold';
+
+  return (
+    (isOpen ? v_flex() : h_flex())
+      .max_w(most)
+      .min_w(0)
+      .rounded(8)
+      .bg(tint(hue, '14'))
+      .border_l_3()
+      .border_color(tint(hue, 'b3'))
+      // open, a set width: sized by its words alone, the bubble took their one-line width and clipped them (W10)
+      .when(isOpen, (el) => el.w_full().px(10).py(6))
+      .when(!isOpen, (el) =>
+        el
+          .px(8)
+          .py(1)
+          .hover((st) => st.bg(tint(hue, '24'))),
+      )
+      .child(inside)
+  );
 }

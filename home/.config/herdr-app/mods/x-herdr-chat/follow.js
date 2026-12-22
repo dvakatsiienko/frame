@@ -7,7 +7,7 @@
 // the items the list is handed after the last row, a px each: `scroll_to_bottom` puts the last item on screen, so
 // after a reply taller than the view only an item past it brings its last line in (inferred from gpui-kit's doc, not
 // probed)
-export const END_MARKS = [1, 1];
+export const END_MARKS = [ 1, 1 ];
 
 /**
  * where the message he was reading sits now, -1 when it is not among the rows
@@ -15,7 +15,7 @@ export const END_MARKS = [1, 1];
  * @param {string | null | undefined} placeId the id of the first message on screen when he stopped
  */
 export function placeIndex(rows, placeId) {
-    return placeId ? rows.findIndex((row) => row.id === placeId) : -1;
+  return placeId ? rows.findIndex((row) => row.id === placeId) : -1;
 }
 
 /**
@@ -24,9 +24,11 @@ export function placeIndex(rows, placeId) {
  * @param {number} index
  */
 export function topOf(sizes, index) {
-    let top = 0;
-    for (let i = 0; i < index && i < sizes.length; i++) top += sizes[i] ?? 0;
-    return top;
+  let top = 0;
+
+  for (let i = 0; i < index && i < sizes.length; i++) top += sizes[ i ] ?? 0;
+
+  return top;
 }
 
 /**
@@ -37,10 +39,12 @@ export function topOf(sizes, index) {
  * @returns {Range}
  */
 export function viewRange(sizes, start, bottom) {
-    let end = start;
-    for (let top = topOf(sizes, start); end < sizes.length && top < bottom; )
-        top += sizes[end++] ?? 0;
-    return { end, start };
+  let end = start;
+
+  for (let top = topOf(sizes, start); end < sizes.length && top < bottom;)
+    top += sizes[ end++ ] ?? 0;
+
+  return { end, start };
 }
 
 /**
@@ -53,12 +57,13 @@ export function viewRange(sizes, start, bottom) {
  * @returns {{ top: number, offset: number }} the position, and the px of the first row above the view
  */
 export function pinToRow(top, start, sizes) {
-    const rowTop = topOf(sizes, start);
-    const offset = Math.min(
-        Math.max(0, (sizes[start] ?? 1) - 1),
-        Math.max(0, top - rowTop),
-    );
-    return { offset, top: rowTop + offset };
+  const rowTop = topOf(sizes, start);
+  const offset = Math.min(
+    Math.max(0, (sizes[ start ] ?? 1) - 1),
+    Math.max(0, top - rowTop),
+  );
+
+  return { offset, top: rowTop + offset };
 }
 
 /**
@@ -69,7 +74,7 @@ export function pinToRow(top, start, sizes) {
  * @param {number} row the row to bring to the top
  */
 export function needsLift(range, row) {
-    return !range || row >= range.start;
+  return !range || row >= range.start;
 }
 
 /**
@@ -82,21 +87,22 @@ export function needsLift(range, row) {
  *   list, the item to bring to the top, and the row that was cut
  */
 export function splitAtPlace(rows, sizes, place) {
-    const at = placeIndex(rows, place.id);
-    const height = sizes[at] ?? 0;
-    const offset = Math.round(place.offset);
-    if (at < 0 || offset <= 0 || offset >= height)
-        return { cut: null, seekAt: at, sizes };
-    return {
-        cut: { at, offset },
-        seekAt: at + 1,
-        sizes: [
-            ...sizes.slice(0, at),
-            offset,
-            height - offset,
-            ...sizes.slice(at + 1),
-        ],
-    };
+  const at = placeIndex(rows, place.id);
+  const height = sizes[ at ] ?? 0;
+  const offset = Math.round(place.offset);
+  if (at < 0 || offset <= 0 || offset >= height)
+    return { cut: null, seekAt: at, sizes };
+
+  return {
+    cut:    { at, offset },
+    seekAt: at + 1,
+    sizes:  [
+      ...sizes.slice(0, at),
+      offset,
+      height - offset,
+      ...sizes.slice(at + 1),
+    ],
+  };
 }
 
 /**
@@ -111,30 +117,32 @@ export function splitAtPlace(rows, sizes, place) {
  * @returns {{ sizes: number[], seekAt: number, cut: { at: number, offset: number } | null, top: number } | null}
  */
 export function edgeSplit(rows, sizes, place, viewH, viewTop) {
-    const at = placeIndex(rows, place.id);
-    if (at < 0) return null;
-    const top = topOf(sizes, at) + Math.round(place.offset);
-    const mark = top + viewH;
-    let row = 0;
-    let rowTop = 0;
-    while (row < sizes.length && rowTop + (sizes[row] ?? 0) <= mark)
-        rowTop += sizes[row++] ?? 0;
-    if (row >= sizes.length) return null;
-    const offset = mark - rowTop;
-    const upper = offset > 0 ? row : row - 1;
-    if (topOf(sizes, upper) < viewTop + viewH) return null;
-    if (offset <= 0) return { cut: null, seekAt: upper, sizes, top };
-    return {
-        cut: { at: row, offset },
-        seekAt: row,
-        sizes: [
-            ...sizes.slice(0, row),
-            offset,
-            (sizes[row] ?? 0) - offset,
-            ...sizes.slice(row + 1),
-        ],
-        top,
-    };
+  const at = placeIndex(rows, place.id);
+  if (at < 0) return null;
+  const top = topOf(sizes, at) + Math.round(place.offset);
+  const mark = top + viewH;
+  let row = 0;
+  let rowTop = 0;
+
+  while (row < sizes.length && rowTop + (sizes[ row ] ?? 0) <= mark)
+    rowTop += sizes[ row++ ] ?? 0;
+  if (row >= sizes.length) return null;
+  const offset = mark - rowTop;
+  const upper = offset > 0 ? row : row - 1;
+  if (topOf(sizes, upper) < viewTop + viewH) return null;
+  if (offset <= 0) return { cut: null, seekAt: upper, sizes, top };
+
+  return {
+    cut:    { at: row, offset },
+    seekAt: row,
+    sizes:  [
+      ...sizes.slice(0, row),
+      offset,
+      (sizes[ row ] ?? 0) - offset,
+      ...sizes.slice(row + 1),
+    ],
+    top,
+  };
 }
 
 /**
@@ -143,13 +151,14 @@ export function edgeSplit(rows, sizes, place, viewH, viewTop) {
  * @returns {{ id: string, offset: number } | null}
  */
 export function placeOf(text) {
-    if (!text) return null;
-    if (!text.startsWith('{')) return { id: text, offset: 0 };
-    try {
-        const { id, offset } = JSON.parse(text);
-        if (typeof id !== 'string' || !id) return null;
-        return { id, offset: typeof offset === 'number' ? offset : 0 };
-    } catch {
-        return null;
-    }
+  if (!text) return null;
+  if (!text.startsWith('{')) return { id: text, offset: 0 };
+  try {
+    const { id, offset } = JSON.parse(text);
+    if (typeof id !== 'string' || !id) return null;
+
+    return { id, offset: typeof offset === 'number' ? offset : 0 };
+  } catch {
+    return null;
+  }
 }

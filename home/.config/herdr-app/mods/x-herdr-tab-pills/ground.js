@@ -13,18 +13,19 @@ const NIGHT = 'backgrounds/ground-night.svg';
  * @param {string} text @param {boolean} isDark
  */
 export function groundTurned(text, isDark) {
-    const [from, to] = isDark ? [DAY, NIGHT] : [NIGHT, DAY];
-    const line = new RegExp(`("image":\\s*)"${from}"`);
-    return line.test(text) ? text.replace(line, `$1"${to}"`) : null;
+  const [ from, to ] = isDark ? [ DAY, NIGHT ] : [ NIGHT, DAY ];
+  const line = new RegExp(`("image":\\s*)"${ from }"`);
+
+  return line.test(text) ? text.replace(line, `$1"${ to }"`) : null;
 }
 
 /** @param {boolean} isDark */
 export async function groundFollow(isDark) {
-    const name = shared('layout');
-    if (typeof name !== 'string') return;
-    const path = `${appHome()}/layouts/${name}.json`;
-    const text = await readTextFile(path);
-    const turned = text && groundTurned(text, isDark);
-    // a write that lost a race with another edit is dropped: the next flip turns it again
-    if (turned) await writeTextFile(path, turned, text).catch(() => null);
+  const name = shared('layout');
+  if (typeof name !== 'string') return;
+  const path = `${ appHome() }/layouts/${ name }.json`;
+  const text = await readTextFile(path);
+  const turned = text && groundTurned(text, isDark);
+  // a write that lost a race with another edit is dropped: the next flip turns it again
+  if (turned) await writeTextFile(path, turned, text).catch(() => null);
 }

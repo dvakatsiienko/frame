@@ -10,18 +10,17 @@ import { threadState } from './thread-facts.js';
  * @param {P[]} all @param {string} tabId @returns {P | undefined}
  */
 export function leadPane(all, tabId) {
-    const mine = all.filter((p) => p.tab === tabId);
-    return (
-        mine.find((p) => p.focused) ??
-        mine.find((p) => p.program?.agent) ??
-        mine[0]
-    );
+  const mine = all.filter((p) => p.tab === tabId);
+
+  return (
+    mine.find((p) => p.focused) ?? mine.find((p) => p.program?.agent) ?? mine[ 0 ]
+  );
 }
 
 // antenna's address → pid map
 
 /** the loudest first: what a tab of several threads shows */
-const LOUDEST = ['blocked', 'working', 'waiting', 'done', 'idle'];
+const LOUDEST = [ 'blocked', 'working', 'waiting', 'done', 'idle' ];
 
 /**
  * what a tab's strip says: its thread's state, the same as antenna's row; `done`: herdr saw it finish while he looked
@@ -33,12 +32,14 @@ const LOUDEST = ['blocked', 'working', 'waiting', 'done', 'idle'];
  * @returns {string} `idle` for a tab with no thread
  */
 export function tabState(threads, published, pids, now) {
-    const states = threads.map(({ address, status }) => {
-        const pid = address ? pids?.[address] : null;
-        const state = threadState(published, pid, status, now);
-        return state === 'idle' && status === 'done' ? 'done' : state;
-    });
-    return LOUDEST.find((state) => states.includes(state)) ?? 'idle';
+  const states = threads.map(({ address, status }) => {
+    const pid = address ? pids?.[ address ] : null;
+    const state = threadState(published, pid, status, now);
+
+    return state === 'idle' && status === 'done' ? 'done' : state;
+  });
+
+  return LOUDEST.find((state) => states.includes(state)) ?? 'idle';
 }
 
 /**
@@ -47,12 +48,11 @@ export function tabState(threads, published, pids, now) {
  * @param {string} name
  */
 export function pillLabel(name) {
-    const parts = /^([^\p{L}\p{N}]*[^\s\p{L}\p{N}]\s*)[^:]+:\s*(.+)$/u.exec(
-        name,
-    );
-    const label = parts ? `${parts[1]}${parts[2]}` : name;
-    // the lane's mode (⚡ quick, 🌗 side, 🌘 shift) leaves the pill: its role emoji says enough there
-    return label.replace(/^(?:⚡|🌗|🌘)\s+(?=\S)/u, '');
+  const parts = /^([^\p{L}\p{N}]*[^\s\p{L}\p{N}]\s*)[^:]+:\s*(.+)$/u.exec(name);
+  const label = parts ? `${ parts[ 1 ] }${ parts[ 2 ] }` : name;
+
+  // the lane's mode (⚡ quick, 🌗 side, 🌘 shift) leaves the pill: its role emoji says enough there
+  return label.replace(/^(?:⚡|🌗|🌘)\s+(?=\S)/u, '');
 }
 
 /**
@@ -64,11 +64,12 @@ export function pillLabel(name) {
  * @returns {{ label: string, full: string, isThread: boolean }}
  */
 export function pillName(tab, terminals, names) {
-    const address = terminals.find((a) => a && names?.[a]);
-    const session = address ? names?.[address] : undefined;
-    return session
-        ? { full: session, isThread: true, label: pillLabel(session) }
-        : { full: tab.name, isThread: false, label: tab.name };
+  const address = terminals.find((a) => a && names?.[ a ]);
+  const session = address ? names?.[ address ] : undefined;
+
+  return session
+    ? { full: session, isThread: true, label: pillLabel(session) }
+    : { full: tab.name, isThread: false, label: tab.name };
 }
 
 /** @typedef {{ code?: number, stdout?: string } | null | undefined} HcReply what `hc get <t> --json` resolved with */
@@ -82,22 +83,23 @@ export function pillName(tab, terminals, names) {
  * @param {HcReply} got
  */
 export function closeAsks(program, terminal, got) {
-    if (!terminal) return false;
-    if (program?.agent || got?.code !== 0) return true;
-    /** @type {{ state?: unknown, pid?: unknown, foreground?: { pid?: unknown } | null }} */
-    let facts;
-    try {
-        facts = JSON.parse(got.stdout ?? '');
-    } catch {
-        return true;
-    }
-    if (facts?.state === 'finished') return false;
-    const isIdleShell =
-        facts?.state === 'live' &&
-        program?.shell === true &&
-        typeof facts.pid === 'number' &&
-        facts.foreground?.pid === facts.pid;
-    return !isIdleShell;
+  if (!terminal) return false;
+  if (program?.agent || got?.code !== 0) return true;
+  /** @type {{ state?: unknown, pid?: unknown, foreground?: { pid?: unknown } | null }} */
+  let facts;
+  try {
+    facts = JSON.parse(got.stdout ?? '');
+  } catch {
+    return true;
+  }
+  if (facts?.state === 'finished') return false;
+  const isIdleShell =
+    facts?.state === 'live' &&
+    program?.shell === true &&
+    typeof facts.pid === 'number' &&
+    facts.foreground?.pid === facts.pid;
+
+  return !isIdleShell;
 }
 
 // module code is shared by every copy of the mod, so this is the one close ask across the pills and their dialog: a second
@@ -106,14 +108,15 @@ let isAsking = false;
 
 /** takes the one ask; false while another is checked or shown */
 export function askBegin() {
-    if (isAsking) return false;
-    isAsking = true;
-    return true;
+  if (isAsking) return false;
+  isAsking = true;
+
+  return true;
 }
 
 /** gives the ask back: the check closed at once, or the dialog went */
 export function askEnd() {
-    isAsking = false;
+  isAsking = false;
 }
 
 /**
@@ -127,35 +130,38 @@ export function askEnd() {
  * @returns {Promise<'gone' | 'closed' | 'asked'>}
  */
 export async function closeOrAsk({
-    panes,
-    read,
-    isGone,
-    ask,
-    close,
-    isLastTab = false,
+  panes,
+  read,
+  isGone,
+  ask,
+  close,
+  isLastTab = false,
 }) {
-    let isAsked = false;
-    for (const p of panes) {
-        if (isAsked) break;
-        const got =
-            p.terminal && !p.program?.agent
-                ? await read(p.terminal).catch(() => null)
-                : null;
-        isAsked = closeAsks(p.program, p.terminal, got);
-    }
-    if (isGone()) return 'gone';
-    if (!isAsked && !isLastTab) {
-        askEnd();
-        close();
-        return 'closed';
-    }
-    try {
-        ask(isAsked);
-    } catch (err) {
-        askEnd();
-        throw err;
-    }
-    return 'asked';
+  let isAsked = false;
+
+  for (const p of panes) {
+    if (isAsked) break;
+    const got =
+      p.terminal && !p.program?.agent
+        ? await read(p.terminal).catch(() => null)
+        : null;
+    isAsked = closeAsks(p.program, p.terminal, got);
+  }
+  if (isGone()) return 'gone';
+  if (!isAsked && !isLastTab) {
+    askEnd();
+    close();
+
+    return 'closed';
+  }
+  try {
+    ask(isAsked);
+  } catch (err) {
+    askEnd();
+    throw err;
+  }
+
+  return 'asked';
 }
 
 /**
@@ -163,10 +169,10 @@ export async function closeOrAsk({
  * @param {import('./close-press.js').CloseTarget} target @returns {[string, Record<string, string>]}
  */
 export const closeCommand = (target) =>
-    'pane' in target
-        ? ['pane.close', { pane: target.pane }]
-        : // our question already asked: herdr's own for a space's last tab never follows it (FRM-591, exit line 5)
-          ['tab.close', { confirmed: true, id: target.tab }];
+  'pane' in target
+    ? [ 'pane.close', { pane: target.pane }]
+    : // our question already asked: herdr's own for a space's last tab never follows it (FRM-591, exit line 5)
+      [ 'tab.close', { confirmed: true, id: target.tab }];
 
 /**
  * the dialog's two choices: Close ends the tab or pane captured at the press, never the one focused now (focus may have moved
@@ -176,20 +182,21 @@ export const closeCommand = (target) =>
  * @param {{ closeOverlay: (overlay: any) => unknown, closeTarget: (target: import('./close-press.js').CloseTarget) => unknown }} doors
  */
 export function dialogActs(ask, overlay, { closeOverlay, closeTarget }) {
-    let isAnswered = false;
-    /** @param {() => void} answer */
-    const once = (answer) => () => {
-        if (isAnswered) return;
-        isAnswered = true;
-        answer();
-    };
-    return {
-        close: once(() => {
-            closeOverlay(overlay);
-            closeTarget(ask);
-        }),
-        keep: once(() => closeOverlay(overlay)),
-    };
+  let isAnswered = false;
+  /** @param {() => void} answer */
+  const once = (answer) => () => {
+    if (isAnswered) return;
+    isAnswered = true;
+    answer();
+  };
+
+  return {
+    close: once(() => {
+      closeOverlay(overlay);
+      closeTarget(ask);
+    }),
+    keep: once(() => closeOverlay(overlay)),
+  };
 }
 
 /** @typedef {'keep' | 'close'} AskButton the dialog's two buttons */
@@ -199,12 +206,12 @@ export const askFocusFirst = () => 'keep';
 
 // the close dialog's keys, each bound exactly in its own key context: a chord (cmd-enter, shift-enter) binds nothing
 // here and never presses a button, and gpui's own Tab traversal never takes Tab first
-export const ASK_KEYS = ['tab', 'shift-tab', 'enter', 'space', 'escape'];
+export const ASK_KEYS = [ 'tab', 'shift-tab', 'enter', 'space', 'escape' ];
 export const ASK_CONTEXT = 'XCloseAsk';
 
 /** the action a dialog key fires @param {string} key */
 export const askAction = (key) =>
-    `x_herdr_tab_pills_ask_${key.replace('-', '_')}`;
+  `x_herdr_tab_pills_ask_${ key.replace('-', '_') }`;
 
 /**
  * a key in the close dialog (FRM-711:W5–W7, his thread killed by a wrong button): Tab and Shift-Tab move the focus
@@ -214,11 +221,12 @@ export const askAction = (key) =>
  * @returns {{ focus: AskButton, press: AskButton | null } | null}
  */
 export function askKeyStep(focus, key) {
-    if (key === 'escape') return { focus, press: 'keep' };
-    if (key === 'enter' || key === 'space') return { focus, press: focus };
-    if (key === 'tab' || key === 'shift-tab')
-        return { focus: focus === 'keep' ? 'close' : 'keep', press: null };
-    return null;
+  if (key === 'escape') return { focus, press: 'keep' };
+  if (key === 'enter' || key === 'space') return { focus, press: focus };
+  if (key === 'tab' || key === 'shift-tab')
+    return { focus: focus === 'keep' ? 'close' : 'keep', press: null };
+
+  return null;
 }
 
 // a control in the draggable bar keeps its own press, and the bar swallows a wheel: neither reaches the window or
@@ -233,26 +241,27 @@ export const swallow = (_e, cx) => cx.stop_propagation();
  * @param {boolean} [isRunning] something in the tab asked on its own
  */
 export const closeWords = (
-    name,
-    agentCount,
-    what = 'tab',
-    isLastTab = false,
-    isRunning = true,
+  name,
+  agentCount,
+  what = 'tab',
+  isLastTab = false,
+  isRunning = true,
 ) => {
-    // T15: a last tab with nothing running reads «it is the last tab, so the space closes too.»
-    if (isLastTab && !isRunning)
-        return {
-            detail: 'it is the last tab, so the space closes too.',
-            title: `close ${name}?`,
-        };
-    const ends =
-        agentCount > 1
-            ? `${agentCount} agents`
-            : agentCount === 1
-              ? 'its agent'
-              : 'the program running in it';
+  // T15: a last tab with nothing running reads «it is the last tab, so the space closes too.»
+  if (isLastTab && !isRunning)
     return {
-        detail: `closing the ${what} ends ${ends}${isLastTab ? ', and the space closes too' : ''}.`,
-        title: `close ${name}?`,
+      detail: 'it is the last tab, so the space closes too.',
+      title:  `close ${ name }?`,
     };
+  const ends =
+    agentCount > 1
+      ? `${ agentCount } agents`
+      : agentCount === 1
+        ? 'its agent'
+        : 'the program running in it';
+
+  return {
+    detail: `closing the ${ what } ends ${ ends }${ isLastTab ? ', and the space closes too' : '' }.`,
+    title:  `close ${ name }?`,
+  };
 };

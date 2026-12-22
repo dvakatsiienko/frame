@@ -11,11 +11,12 @@ import { orbitSections } from './orbit-order.js';
  * @returns {string | null}
  */
 export function tickAsker(rows, { hovered, isShown, openPid }) {
-    if (!isShown) return null;
-    const asker = rows.find((r) =>
-        hovered ? r.sid === hovered : r.pid === openPid,
-    );
-    return asker && asker.takes > 0 ? asker.sid : null;
+  if (!isShown) return null;
+  const asker = rows.find((r) =>
+    hovered ? r.sid === hovered : r.pid === openPid,
+  );
+
+  return asker && asker.takes > 0 ? asker.sid : null;
 }
 
 /**
@@ -25,8 +26,9 @@ export function tickAsker(rows, { hovered, isShown, openPid }) {
  * @param {{ address: string | null, chatAddress: string | null, isChatShown: boolean, pids: Record<string, number> | null }} at
  */
 export function openThreadPid({ address, chatAddress, isChatShown, pids }) {
-    const open = address ?? (isChatShown ? chatAddress : null);
-    return open ? (pids?.[open] ?? null) : null;
+  const open = address ?? (isChatShown ? chatAddress : null);
+
+  return open ? (pids?.[ open ] ?? null) : null;
 }
 
 /**
@@ -36,12 +38,13 @@ export function openThreadPid({ address, chatAddress, isChatShown, pids }) {
  * @param {{ at: number, sid: string } | null} hover @param {unknown} toggledAt
  */
 export function hoverKept(rows, hover, toggledAt) {
-    if (!hover || (typeof toggledAt === 'number' && hover.at <= toggledAt))
-        return null;
-    const isDrawn = orbitSections(rows, null, 'top').some(
-        (s) => s.kind === 'thread' && s.row.sid === hover.sid,
-    );
-    return isDrawn ? hover : null;
+  if (!hover || (typeof toggledAt === 'number' && hover.at <= toggledAt))
+    return null;
+  const isDrawn = orbitSections(rows, null, 'top').some(
+    (s) => s.kind === 'thread' && s.row.sid === hover.sid,
+  );
+
+  return isDrawn ? hover : null;
 }
 
 /**
@@ -49,25 +52,27 @@ export function hoverKept(rows, hover, toggledAt) {
  * @param {any} root herdr's `layout()` @param {(content: any) => boolean} isMine
  */
 export function isBlockShown(root, isMine) {
-    /** @param {any} node @returns {boolean} */
-    const walk = (node) => {
-        if (!node || typeof node !== 'object' || node.hidden) return false;
-        if (node.content && isMine(node.content)) return true;
-        const children = /** @type {any[]} */ (node.children ?? []);
-        if (node.type !== 'stack') return children.some(walk);
-        const live = children.filter((c) => !c?.hidden);
-        return walk(live.find((c) => c.id === node.active) ?? live[0]);
-    };
-    return walk(root?.root ?? root);
+  /** @param {any} node @returns {boolean} */
+  const walk = (node) => {
+    if (!node || typeof node !== 'object' || node.hidden) return false;
+    if (node.content && isMine(node.content)) return true;
+    const children = /** @type {any[]} */ (node.children ?? []);
+    if (node.type !== 'stack') return children.some(walk);
+    const live = children.filter((c) => !c?.hidden);
+
+    return walk(live.find((c) => c.id === node.active) ?? live[ 0 ]);
+  };
+
+  return walk(root?.root ?? root);
 }
 
 /** the deck's own block (the copy with no `view`); ⌘E hides it @param {any} root herdr's `layout()` */
 export const isDeckShown = (root) =>
-    isBlockShown(root, (c) => c.mod === 'x-herdr-orbit' && !c.props?.view);
+  isBlockShown(root, (c) => c.mod === 'x-herdr-orbit' && !c.props?.view);
 
 /** the chat, whose stack's other child is Terminal view @param {any} root herdr's `layout()` */
 export const isChatShown = (root) =>
-    isBlockShown(root, (c) => c.mod === 'x-herdr-chat');
+  isBlockShown(root, (c) => c.mod === 'x-herdr-chat');
 
 /**
  * every key command for the copy's life, each to its one handler
@@ -75,8 +80,8 @@ export const isChatShown = (root) =>
  * @param {Record<string, () => void>} handlers
  */
 export async function takeCommands(next, handlers) {
-    for (;;) {
-        const command = await next();
-        handlers[command]?.();
-    }
+  for (;;) {
+    const command = await next();
+    handlers[ command ]?.();
+  }
 }

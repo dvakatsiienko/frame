@@ -1,8 +1,8 @@
 {
-    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["github>dvakatsiienko/frame//renovate/default"],
-    "gomod": {
-        "enabled": true
-    },
-    "postUpdateOptions": ["gomodTidy"]
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>dvakatsiienko/frame//renovate/default"],
+  "gomod": {
+    "enabled": true
+  },
+  "postUpdateOptions": ["gomodTidy"]
 }

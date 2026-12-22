@@ -29,13 +29,14 @@ function run(argv) {
 
 /** what the script printed: an image saved at `rel`, files by their paths, or nothing to attach @returns {ClipboardRead} */
 export function clipboardRead(
-    /** @type {string} */ stdout,
-    /** @type {string} */ rel,
+  /** @type {string} */ stdout,
+  /** @type {string} */ rel,
 ) {
-    const [head, ...rest] = stdout.split('\n').filter(Boolean);
-    if (head === 'image') return { rel };
-    if (head === 'files' && rest.length) return { paths: rest };
-    return null;
+  const [ head, ...rest ] = stdout.split('\n').filter(Boolean);
+  if (head === 'image') return { rel };
+  if (head === 'files' && rest.length) return { paths: rest };
+
+  return null;
 }
 
 /**
@@ -44,21 +45,22 @@ export function clipboardRead(
  * @param {string} dir @param {string} [board] a private pasteboard's name, for a probe @returns {Promise<ClipboardRead>}
  */
 export async function readClipboard(dir, board) {
-    const rel = `${dir}/shot-${Date.now()}.png`;
-    await mkdir(`${appHome()}/${dir}`, { recursive: true });
-    const r = await exec('osascript', [
-        '-l',
-        'JavaScript',
-        '-e',
-        MAC_CLIPBOARD_IMAGE,
-        `${appHome()}/${rel}`,
-        ...(board ? [board] : []),
-    ]).catch(() => null);
-    return r?.code === 0 ? clipboardRead(r.stdout, rel) : null;
+  const rel = `${ dir }/shot-${ Date.now() }.png`;
+  await mkdir(`${ appHome() }/${ dir }`, { recursive: true });
+  const r = await exec('osascript', [
+    '-l',
+    'JavaScript',
+    '-e',
+    MAC_CLIPBOARD_IMAGE,
+    `${ appHome() }/${ rel }`,
+    ...(board ? [ board ] : []),
+  ]).catch(() => null);
+
+  return r?.code === 0 ? clipboardRead(r.stdout, rel) : null;
 }
 
 /** a list with new paths added once each, in the order he gave them @param {string[]} list @param {string[]} added */
 export const withFiles = (list, added) => [
-    ...list,
-    ...added.filter((p, i) => !list.includes(p) && added.indexOf(p) === i),
+  ...list,
+  ...added.filter((p, i) => !list.includes(p) && added.indexOf(p) === i),
 ];

@@ -12,154 +12,159 @@ const shiftHook = join(frame, '_clio/.claude/hooks/shift-recompact.sh');
 type Check = { name: string; why: string; run: () => string | true };
 
 const hookOut = (
-    hook: string,
-    stdin: string,
-    env: Record<string, string> = {},
+  hook: string,
+  stdin: string,
+  env: Record<string, string> = {},
 ) =>
-    Bun.spawnSync(['bash', hook], {
-        env: { ...process.env, ...env },
-        stdin: Buffer.from(stdin),
-    }).stdout.toString();
+  Bun.spawnSync([ 'bash', hook ], {
+    env:   { ...process.env, ...env },
+    stdin: Buffer.from(stdin),
+  }).stdout.toString();
 
 const wired = (settingsPath: string, hook: string) => {
-    const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
-    const entries: { matcher?: string; hooks: { command: string }[] }[] =
-        settings.hooks?.SessionStart ?? [];
-    return entries.some(
-        (e) =>
-            e.matcher === 'compact' &&
-            e.hooks.some((h) =>
-                h.command.includes(hook.split('/').pop() ?? ''),
-            ),
-    );
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+  const entries: { matcher?: string; hooks: { command: string }[] }[] =
+    settings.hooks?.SessionStart ?? [];
+
+  return entries.some(
+    (e) =>
+      e.matcher === 'compact' &&
+      e.hooks.some((h) => h.command.includes(hook.split('/').pop() ?? '')),
+  );
 };
 
 // as execFileSync did: ps's stderr on the terminal, a non-zero exit throws
 const psRead = (columns: string) => {
-    const ps = Bun.spawnSync(['ps', '-axo', columns], { stderr: 'inherit' });
-    if (!ps.success) throw new Error(`Command failed: ps -axo ${columns}`);
-    return ps.stdout.toString();
+  const ps = Bun.spawnSync([ 'ps', '-axo', columns ], { stderr: 'inherit' });
+  if (!ps.success) throw new Error(`Command failed: ps -axo ${ columns }`);
+
+  return ps.stdout.toString();
 };
 
 const scratch = mkdtempSync(join(tmpdir(), 'shift-checkup-'));
 
 const checks: Check[] = [
-    {
-        name: 'crew recompact',
-        run: () => {
-            if (!wired(join(home, '.claude/settings.json'), crewHook))
-                return 'not wired as SessionStart:compact in ~/.claude/settings.json';
-            const transcript = (cmd: string) => {
-                const p = join(scratch, `t-${cmd.replace(/\W/g, '')}.jsonl`);
-                writeFileSync(
-                    p,
-                    `${JSON.stringify({ message: `<command-name>${cmd}</command-name>`, type: 'user' })}\n`,
-                );
-                return JSON.stringify({ transcript_path: p });
-            };
-            if (
-                !hookOut(crewHook, transcript('/x:crew-codie')).includes('STOP')
-            )
-                return 'silent for codie (green case)';
-            if (hookOut(crewHook, transcript('/clio:boot')).trim())
-                return 'fires for a non-crew session (red case)';
-            return true;
-        },
-        why: 'a compaction re-attaches skills cut at ~20k chars, none on a resumed process — codie, sixth sense or a designer would lose its contract mid-shift',
+  {
+    name: 'crew recompact',
+    run:  () => {
+      if (!wired(join(home, '.claude/settings.json'), crewHook))
+        return 'not wired as SessionStart:compact in ~/.claude/settings.json';
+      const transcript = (cmd: string) => {
+        const p = join(scratch, `t-${ cmd.replace(/\W/g, '') }.jsonl`);
+        writeFileSync(
+          p,
+          `${ JSON.stringify({ message: `<command-name>${ cmd }</command-name>`, type: 'user' }) }\n`,
+        );
+
+        return JSON.stringify({ transcript_path: p });
+      };
+      if (!hookOut(crewHook, transcript('/x:crew-codie')).includes('STOP'))
+        return 'silent for codie (green case)';
+      if (hookOut(crewHook, transcript('/clio:boot')).trim())
+        return 'fires for a non-crew session (red case)';
+
+      return true;
     },
-    {
-        name: 'shift recompact',
-        run: () => {
-            if (!wired(join(frame, '_clio/.claude/settings.json'), shiftHook))
-                return 'not wired as SessionStart:compact in _clio/.claude/settings.json';
-            const plan = (status: string) => {
-                const dir = mkdtempSync(join(scratch, 'plan-'));
-                writeFileSync(
-                    join(dir, 'p.md'),
-                    `# probe\n\nstatus: ${status}\n\n## log\n\n- 10:00 · clio · step 1\n`,
-                );
-                return dir;
-            };
-            if (
-                !hookOut(shiftHook, '{}', {
-                    SHIFTS_DIR: plan('running'),
-                }).includes('step 1')
-            )
-                return 'silent on a running plan (green case)';
-            if (hookOut(shiftHook, '{}', { SHIFTS_DIR: plan('done') }).trim())
-                return 'fires on a finished plan (red case)';
-            return true;
-        },
-        why: 'nobody types /compact during a shift — autocompact fires instead, and without this clio forgets the plan, the step and the decisions',
+    why: 'a compaction re-attaches skills cut at ~20k chars, none on a resumed process — codie, sixth sense or a designer would lose its contract mid-shift',
+  },
+  {
+    name: 'shift recompact',
+    run:  () => {
+      if (!wired(join(frame, '_clio/.claude/settings.json'), shiftHook))
+        return 'not wired as SessionStart:compact in _clio/.claude/settings.json';
+      const plan = (status: string) => {
+        const dir = mkdtempSync(join(scratch, 'plan-'));
+        writeFileSync(
+          join(dir, 'p.md'),
+          `# probe\n\nstatus: ${ status }\n\n## log\n\n- 10:00 · clio · step 1\n`,
+        );
+
+        return dir;
+      };
+      if (
+        !hookOut(shiftHook, '{}', {
+          SHIFTS_DIR: plan('running'),
+        }).includes('step 1')
+      )
+        return 'silent on a running plan (green case)';
+      if (hookOut(shiftHook, '{}', { SHIFTS_DIR: plan('done') }).trim())
+        return 'fires on a finished plan (red case)';
+
+      return true;
     },
-    {
-        name: 'one running plan at most',
-        run: () => {
-            const out = Bun.spawnSync([
-                'grep',
-                '-l',
-                '^status: running',
-                '-r',
-                join(frame, '_clio/shifts'),
-            ])
-                .stdout.toString()
-                .trim();
-            const running = out ? out.split('\n') : [];
-            return (
-                running.length <= 1 ||
-                `${running.length} plans say running: ${running.join(', ')}`
-            );
-        },
-        why: 'a plan left at status: running sends a compacted clio back into a dead shift',
+    why: 'nobody types /compact during a shift — autocompact fires instead, and without this clio forgets the plan, the step and the decisions',
+  },
+  {
+    name: 'one running plan at most',
+    run:  () => {
+      const out = Bun.spawnSync([
+        'grep',
+        '-l',
+        '^status: running',
+        '-r',
+        join(frame, '_clio/shifts'),
+      ])
+        .stdout.toString()
+        .trim();
+      const running = out ? out.split('\n') : [];
+
+      return (
+        running.length <= 1 ||
+        `${ running.length } plans say running: ${ running.join(', ') }`
+      );
     },
-    {
-        name: 'bg-spare age',
-        run: () => {
-            const ps = psRead('etime=,command=');
-            const old = ps
-                .split('\n')
-                .filter(
-                    (l) =>
-                        l.includes('bg-spare') &&
-                        l.trim().split(/\s+/)[0]?.includes('-'),
-                );
-            return (
-                old.length === 0 ||
-                `${old.length} spare(s) older than a day — claude daemon stop --keep-workers`
-            );
-        },
-        why: 'a day-old pre-warmed spare booted codie without the repo root AGENTS.md (#95589)',
+    why: 'a plan left at status: running sends a compacted clio back into a dead shift',
+  },
+  {
+    name: 'bg-spare age',
+    run:  () => {
+      const ps = psRead('etime=,command=');
+      const old = ps
+        .split('\n')
+        .filter(
+          (l) =>
+            l.includes('bg-spare') && l.trim().split(/\s+/)[ 0 ]?.includes('-'),
+        );
+
+      return (
+        old.length === 0 ||
+        `${ old.length } spare(s) older than a day — claude daemon stop --keep-workers`
+      );
     },
-    {
-        name: '📡 watch-pr live',
-        run: () => {
-            const ps = psRead('command=');
-            return (
-                ps.split('\n').some((l) => l.includes('watch-pr.sh --watch')) ||
-                'no watch-pr.sh --watch process — start it from the clio plugin monitor'
-            );
-        },
-        why: 'a member pings only when done or blocked — the watch is what wakes clio on a new commit or a green pr',
+    why: 'a day-old pre-warmed spare booted codie without the repo root AGENTS.md (#95589)',
+  },
+  {
+    name: '📡 watch-pr live',
+    run:  () => {
+      const ps = psRead('command=');
+
+      return (
+        ps.split('\n').some((l) => l.includes('watch-pr.sh --watch')) ||
+        'no watch-pr.sh --watch process — start it from the clio plugin monitor'
+      );
     },
+    why: 'a member pings only when done or blocked — the watch is what wakes clio on a new commit or a green pr',
+  },
 ];
 
 let red = 0;
+
 for (const c of checks) {
-    let verdict: string | true;
-    try {
-        verdict = c.run();
-    } catch (err) {
-        verdict = `could not run: ${(err as Error).message.split('\n')[0]}`;
-    }
-    if (verdict !== true) red++;
-    console.log(
-        `${verdict === true ? '🟢' : '🔴'} ${c.name}${verdict === true ? '' : ` — ${verdict}`}\n   why: ${c.why}`,
-    );
+  let verdict: string | true;
+  try {
+    verdict = c.run();
+  } catch (err) {
+    verdict = `could not run: ${ (err as Error).message.split('\n')[ 0 ] }`;
+  }
+  if (verdict !== true) red++;
+  console.log(
+    `${ verdict === true ? '🟢' : '🔴' } ${ c.name }${ verdict === true ? '' : ` — ${ verdict }` }\n   why: ${ c.why }`,
+  );
 }
-Bun.spawnSync(['trash', scratch]);
+Bun.spawnSync([ 'trash', scratch ]);
 console.log(
-    red
-        ? `\n🔴 ${red} red — no shift`
-        : '\n🟢 all guards green — the shift may start',
+  red
+    ? `\n🔴 ${ red } red — no shift`
+    : '\n🟢 all guards green — the shift may start',
 );
 process.exit(red ? 1 : 0);

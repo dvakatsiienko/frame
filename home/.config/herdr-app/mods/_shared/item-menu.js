@@ -19,9 +19,9 @@ const RULE = 7;
 
 /** how tall a menu of these rows draws @param {Pick<MenuItem, 'isApart'>[]} items */
 export const menuHeight = (items) =>
-    items.length * ROW +
-    items.filter((item) => item.isApart).length * RULE +
-    2 * PAD;
+  items.length * ROW +
+  items.filter((item) => item.isApart).length * RULE +
+  2 * PAD;
 
 /**
  * @param {Record<string, any>} t
@@ -31,74 +31,67 @@ export const menuHeight = (items) =>
  * @param {{ get(): number, set(at: number): void }} lit the lit row, read at each key
  */
 export function itemMenu(t, items, handle, leave, lit) {
-    return v_flex()
-        .id('item-menu')
-        .track_focus(handle)
-        .w_full()
-        .p(PAD)
-        .bg(t.popover)
-        .text_size(SIZE.secondary)
-        .on_key_down((e, cx) => {
-            const step = { down: 1, up: items.length - 1 }[e.key];
-            if (step) lit.set((lit.get() + step) % items.length);
-            else if (e.key === 'enter') items[lit.get()]?.pick();
-            else if (e.key === 'escape') leave();
-            else return;
-            cx.stop_propagation();
-            cx.notify();
-        })
-        .children(
-            items.map((item, i) =>
-                v_flex()
-                    .when(item.isApart === true, (el) =>
-                        el.child(
-                            div()
-                                .mx(6)
-                                .mt(4)
-                                .mb(2)
-                                .h(1)
-                                .bg(
-                                    /** @type {import('gpui-kit').Color} */ (
-                                        `${t.foreground}1f`
-                                    ),
-                                ),
-                        ),
-                    )
-                    .child(
-                        h_flex()
-                            .id(`item-menu-${i}`)
-                            .h(ROW)
-                            .px(10)
-                            .gap(9)
-                            .rounded(6)
-                            .items_center()
-                            .cursor_pointer()
-                            .text_color(t.muted)
-                            .when(i === lit.get(), (el) =>
-                                el
-                                    .bg(t.hover)
-                                    .text_color(t.foreground)
-                                    .font_semibold(),
-                            )
-                            .on_hover((isHovered, cx) => {
-                                if (!isHovered) return;
-                                lit.set(i);
-                                cx.notify();
-                            })
-                            .on_click(() => item.pick())
-                            .child(
-                                svg(`mods/workspace-chrome/${item.icon}.svg`)
-                                    .size(14)
-                                    .flex_none()
-                                    .text_color(t.muted),
-                            )
-                            .child(div().flex_1().child(item.label))
-                            .when(keyHint(item.key).length > 0, (el) =>
-                                el.child(
-                                    keyCaps(t, [keyHint(item.key).join('')]),
-                                ),
-                            ),
-                    ),
+  return v_flex()
+    .id('item-menu')
+    .track_focus(handle)
+    .w_full()
+    .p(PAD)
+    .bg(t.popover)
+    .text_size(SIZE.secondary)
+    .on_key_down((e, cx) => {
+      const step = { down: 1, up: items.length - 1 }[ e.key ];
+      if (step) lit.set((lit.get() + step) % items.length);
+      else if (e.key === 'enter') items[ lit.get() ]?.pick();
+      else if (e.key === 'escape') leave();
+      else return;
+      cx.stop_propagation();
+      cx.notify();
+    })
+    .children(
+      items.map((item, i) =>
+        v_flex()
+          .when(item.isApart === true, (el) =>
+            el.child(
+              div()
+                .mx(6)
+                .mt(4)
+                .mb(2)
+                .h(1)
+                .bg(
+                  /** @type {import('gpui-kit').Color} */ (`${ t.foreground }1f`),
+                ),
             ),
-        );
+          )
+          .child(
+            h_flex()
+              .id(`item-menu-${ i }`)
+              .h(ROW)
+              .px(10)
+              .gap(9)
+              .rounded(6)
+              .items_center()
+              .cursor_pointer()
+              .text_color(t.muted)
+              .when(i === lit.get(), (el) =>
+                el.bg(t.hover).text_color(t.foreground).font_semibold(),
+              )
+              .on_hover((isHovered, cx) => {
+                if (!isHovered) return;
+                lit.set(i);
+                cx.notify();
+              })
+              .on_click(() => item.pick())
+              .child(
+                svg(`mods/workspace-chrome/${ item.icon }.svg`)
+                  .size(14)
+                  .flex_none()
+                  .text_color(t.muted),
+              )
+              .child(div().flex_1().child(item.label))
+              .when(keyHint(item.key).length > 0, (el) =>
+                el.child(keyCaps(t, [ keyHint(item.key).join('') ])),
+              ),
+          ),
+      ),
+    );
 }

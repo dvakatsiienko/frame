@@ -9,10 +9,10 @@
  */
 
 import {
-    createCipheriv,
-    createDecipheriv,
-    randomBytes,
-    scryptSync,
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  scryptSync,
 } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
@@ -32,41 +32,37 @@ const KEY_BYTES = 32;
 const SCRYPT = { N: 16384, p: 1, r: 8 } as const;
 
 const keyFor = (password: string, salt: Buffer) =>
-    scryptSync(password, salt, KEY_BYTES, { ...SCRYPT });
+  scryptSync(password, salt, KEY_BYTES, { ...SCRYPT });
 
 export const decryptExport = (raw: Buffer, password: string) => {
-    if (raw.subarray(0, MAGIC.length).toString() !== MAGIC)
-        throw new Error(
-            'not a schema-3 export — it does not open with RAYCFG3.',
-        );
+  if (raw.subarray(0, MAGIC.length).toString() !== MAGIC)
+    throw new Error('not a schema-3 export — it does not open with RAYCFG3.');
 
-    const headerLength = raw.readUInt32LE(MAGIC.length);
-    const header = JSON.parse(
-        gunzipSync(
-            raw.subarray(HEADER_AT, HEADER_AT + headerLength),
-        ).toString(),
-    ) as RayHeader;
-    const decipher = createDecipheriv(
-        'aes-256-gcm',
-        keyFor(password, Buffer.from(header.encryption.salt, 'hex')),
-        Buffer.from(header.encryption.iv, 'hex'),
-    );
+  const headerLength = raw.readUInt32LE(MAGIC.length);
+  const header = JSON.parse(
+    gunzipSync(raw.subarray(HEADER_AT, HEADER_AT + headerLength)).toString(),
+  ) as RayHeader;
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    keyFor(password, Buffer.from(header.encryption.salt, 'hex')),
+    Buffer.from(header.encryption.iv, 'hex'),
+  );
 
-    // The tag is the last 16 bytes, so a wrong passphrase fails in `final()` rather than
-    // handing back plausible garbage. Reading the body to EOF instead is what made the first
-    // attempt at this format fail identically for every parameter combination it tried.
-    decipher.setAuthTag(raw.subarray(raw.length - TAG_BYTES));
+  // The tag is the last 16 bytes, so a wrong passphrase fails in `final()` rather than
+  // handing back plausible garbage. Reading the body to EOF instead is what made the first
+  // attempt at this format fail identically for every parameter combination it tried.
+  decipher.setAuthTag(raw.subarray(raw.length - TAG_BYTES));
 
-    const payload = gunzipSync(
-        Buffer.concat([
-            decipher.update(
-                raw.subarray(HEADER_AT + headerLength, raw.length - TAG_BYTES),
-            ),
-            decipher.final(),
-        ]),
-    ).toString();
+  const payload = gunzipSync(
+    Buffer.concat([
+      decipher.update(
+        raw.subarray(HEADER_AT + headerLength, raw.length - TAG_BYTES),
+      ),
+      decipher.final(),
+    ]),
+  ).toString();
 
-    return { header, payload };
+  return { header, payload };
 };
 
 /**
@@ -77,36 +73,36 @@ export const decryptExport = (raw: Buffer, password: string) => {
  * ? has to.
  */
 export const encryptExport = (options: {
-    header: RayHeader;
-    password: string;
-    payload: string;
+  header:   RayHeader;
+  password: string;
+  payload:  string;
 }) => {
-    const iv = randomBytes(IV_BYTES);
-    const salt = randomBytes(SALT_BYTES);
-    const header: RayHeader = {
-        ...options.header,
-        encryption: { iv: iv.toString('hex'), salt: salt.toString('hex') },
-    };
-    const headerBytes = gzipSync(Buffer.from(JSON.stringify(header)));
-    const cipher = createCipheriv(
-        'aes-256-gcm',
-        keyFor(options.password, salt),
-        iv,
-    );
-    const body = Buffer.concat([
-        cipher.update(gzipSync(Buffer.from(options.payload))),
-        cipher.final(),
-    ]);
-    const headerLength = Buffer.alloc(4);
-    headerLength.writeUInt32LE(headerBytes.length);
+  const iv = randomBytes(IV_BYTES);
+  const salt = randomBytes(SALT_BYTES);
+  const header: RayHeader = {
+    ...options.header,
+    encryption: { iv: iv.toString('hex'), salt: salt.toString('hex') },
+  };
+  const headerBytes = gzipSync(Buffer.from(JSON.stringify(header)));
+  const cipher = createCipheriv(
+    'aes-256-gcm',
+    keyFor(options.password, salt),
+    iv,
+  );
+  const body = Buffer.concat([
+    cipher.update(gzipSync(Buffer.from(options.payload))),
+    cipher.final(),
+  ]);
+  const headerLength = Buffer.alloc(4);
+  headerLength.writeUInt32LE(headerBytes.length);
 
-    return Buffer.concat([
-        Buffer.from(MAGIC),
-        headerLength,
-        headerBytes,
-        body,
-        cipher.getAuthTag(),
-    ]);
+  return Buffer.concat([
+    Buffer.from(MAGIC),
+    headerLength,
+    headerBytes,
+    body,
+    cipher.getAuthTag(),
+  ]);
 };
 
 /**
@@ -116,38 +112,38 @@ export const encryptExport = (options: {
  * ? invisible in raycast either way — it is only its hotkey that collides with a live command.
  */
 export const dropHotkey = (payload: string, commandName: string) => {
-    const data = JSON.parse(payload) as RayPayload;
-    const removed: string[] = [];
+  const data = JSON.parse(payload) as RayPayload;
+  const removed: string[] = [];
 
-    for (const command of data.settings?.commands ?? []) {
-        if (commandNameOf(command.id) !== commandName) continue;
-        if (command.macosHotkey === undefined) continue;
+  for (const command of data.settings?.commands ?? []) {
+    if (commandNameOf(command.id) !== commandName) continue;
+    if (command.macosHotkey === undefined) continue;
 
-        command.macosHotkey = undefined;
-        removed.push(command.id);
-    }
+    command.macosHotkey = undefined;
+    removed.push(command.id);
+  }
 
-    if (removed.length === 0)
-        throw new Error(
-            `nothing named "${commandName}" carries a hotkey in this export.`,
-        );
+  if (removed.length === 0)
+    throw new Error(
+      `nothing named "${ commandName }" carries a hotkey in this export.`,
+    );
 
-    return { payload: JSON.stringify(data), removed };
+  return { payload: JSON.stringify(data), removed };
 };
 
 // A command id is a tagged path and only its tail is readable: `::=::` fronts the target an
 // app, quicklink or script row points at, `::-::` fronts the command name of an extension row.
 // A target that is a file is worth only its basename — the rest is where it happens to live.
 export const commandNameOf = (id: string) => {
-    const tail = id.split('::=::').pop() ?? id;
-    const name = tail.split('::-::').pop() ?? tail;
+  const tail = id.split('::=::').pop() ?? id;
+  const name = tail.split('::-::').pop() ?? tail;
 
-    return name.includes('/') ? (name.split('/').pop() ?? name) : name;
+  return name.includes('/') ? (name.split('/').pop() ?? name) : name;
 };
 
 export interface ChordRow {
-    action: string;
-    chord: string;
+  action: string;
+  chord:  string;
 }
 
 /**
@@ -164,18 +160,18 @@ export interface ChordRow {
  * ? lowercases; anything it still cannot name returns null rather than printing `keyundefined`.
  */
 export const toChord = (shortcut: RayShortcut) => {
-    const key = nameOfKey(shortcut.key);
-    if (key === null) return null;
+  const key = nameOfKey(shortcut.key);
+  if (key === null) return null;
 
-    const mods = shortcut.modifiers.map(
-        (one) => MOD_NAME[one.modifier] ?? one.modifier.toLowerCase(),
-    );
-    const isHyper = HYPER.every((mod) => mods.includes(mod));
+  const mods = shortcut.modifiers.map(
+    (one) => MOD_NAME[ one.modifier ] ?? one.modifier.toLowerCase(),
+  );
+  const isHyper = HYPER.every((mod) => mods.includes(mod));
 
-    return chordOf({
-        key,
-        mods: (isHyper ? ['hyper', ...mods.filter(notHyper)] : mods).join('+'),
-    });
+  return chordOf({
+    key,
+    mods: (isHyper ? [ 'hyper', ...mods.filter(notHyper) ] : mods).join('+'),
+  });
 };
 
 /**
@@ -186,18 +182,18 @@ export const toChord = (shortcut: RayShortcut) => {
  * ? marker — so the collision is the only thing in the file that says a row is stale.
  */
 export const boundTwice = (rows: readonly ChordRow[]) => {
-    const owners = new Map<string, string[]>();
+  const owners = new Map<string, string[]>();
 
-    for (const row of rows) {
-        const existing = owners.get(row.chord);
-        if (existing) existing.push(row.action);
-        else owners.set(row.chord, [row.action]);
-    }
+  for (const row of rows) {
+    const existing = owners.get(row.chord);
+    if (existing) existing.push(row.action);
+    else owners.set(row.chord, [ row.action ]);
+  }
 
-    return [...owners]
-        .filter(([, actions]) => actions.length > 1)
-        .map(([chord, actions]) => ({ actions, chord }))
-        .sort((a, z) => a.chord.localeCompare(z.chord));
+  return [ ...owners ]
+    .filter(([ , actions ]) => actions.length > 1)
+    .map(([ chord, actions ]) => ({ actions, chord }))
+    .sort((a, z) => a.chord.localeCompare(z.chord));
 };
 
 /**
@@ -208,65 +204,64 @@ export const boundTwice = (rows: readonly ChordRow[]) => {
  * ? row survives the import. Until raycast prunes it, naming it here is what stops one dead row
  * ? from being reported as a real clash and a real binding on every run.
  */
-export const GHOSTS = ['linear-query-wide'];
+export const GHOSTS = [ 'linear-query-wide' ];
 
 export const splitGhosts = (rows: readonly ChordRow[]) => ({
-    ghosts: rows.filter((row) => GHOSTS.includes(row.action)),
-    live: rows.filter((row) => !GHOSTS.includes(row.action)),
+  ghosts: rows.filter((row) => GHOSTS.includes(row.action)),
+  live:   rows.filter((row) => !GHOSTS.includes(row.action)),
 });
 
 export const diffAgainstMap = (
-    exported: readonly ChordRow[],
-    mapped: readonly ChordRow[],
+  exported: readonly ChordRow[],
+  mapped: readonly ChordRow[],
 ) => {
-    const exportedChords = new Set(exported.map((row) => row.chord));
-    const mappedChords = new Set(mapped.map((row) => row.chord));
+  const exportedChords = new Set(exported.map((row) => row.chord));
+  const mappedChords = new Set(mapped.map((row) => row.chord));
 
-    return {
-        onlyInExport: byChord(
-            exported.filter((row) => !mappedChords.has(row.chord)),
-        ),
-        onlyInMap: byChord(
-            mapped.filter((row) => !exportedChords.has(row.chord)),
-        ),
-    };
+  return {
+    onlyInExport: byChord(
+      exported.filter((row) => !mappedChords.has(row.chord)),
+    ),
+    onlyInMap: byChord(mapped.filter((row) => !exportedChords.has(row.chord))),
+  };
 };
 
 /* Helpers */
 const byChord = (rows: readonly ChordRow[]) =>
-    [...rows].sort((a, z) => a.chord.localeCompare(z.chord));
+  [ ...rows ].sort((a, z) => a.chord.localeCompare(z.chord));
 
 const MOD_NAME: Record<string, string> = {
-    Alt: 'opt',
-    Ctrl: 'ctrl',
-    Meta: 'cmd',
-    Shift: 'shift',
+  Alt:   'opt',
+  Ctrl:  'ctrl',
+  Meta:  'cmd',
+  Shift: 'shift',
 };
-const HYPER = ['ctrl', 'opt', 'shift', 'cmd'];
+const HYPER = [ 'ctrl', 'opt', 'shift', 'cmd' ];
 const notHyper = (mod: string) => !HYPER.includes(mod);
 
-const nameOfKey = (key: RayShortcut['key']) => {
-    if (key.code !== undefined) return keyCap[key.code] ?? `key${key.code}`;
-    if (key.keyType?.key === undefined) return null;
+const nameOfKey = (key: RayShortcut[ 'key' ]) => {
+  if (key.code !== undefined) return keyCap[ key.code ] ?? `key${ key.code }`;
+  if (key.keyType?.key === undefined) return null;
 
-    return key.keyType.key.replace(/^Arrow/, '').toLowerCase();
+  return key.keyType.key.replace(/^Arrow/, '').toLowerCase();
 };
 
 /* Types */
 export interface RayShortcut {
-    key: {
-        code?: number;
-        keyType?: { key?: string; type?: string };
-        type?: string;
-    };
-    modifiers: readonly { modifier: string }[];
+  key: {
+    code?:    number;
+    keyType?: { key?: string; type?: string };
+    type?:    string;
+  };
+  modifiers: readonly { modifier: string }[];
 }
 
 export interface RayHeader {
-    encryption: { iv: string; salt: string };
-    schemaVersion: number;
-    [field: string]: unknown;
+  encryption:      { iv: string; salt: string };
+  schemaVersion:   number;
+  [field: string]: unknown;
 }
+
 interface RayPayload {
-    settings?: { commands?: { id: string; macosHotkey?: unknown }[] };
+  settings?: { commands?: { id: string; macosHotkey?: unknown }[] };
 }

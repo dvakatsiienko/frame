@@ -10,61 +10,63 @@
  *   `gapMs` read at each poke, so the list file's value holds once it is read
  */
 export function createStatsRunner({
-    after,
-    gapMs = () => 30_000,
-    isShown,
-    log,
-    now,
-    onData,
-    read,
+  after,
+  gapMs = () => 30_000,
+  isShown,
+  log,
+  now,
+  onData,
+  read,
 }) {
-    let lastAt = Number.NEGATIVE_INFINITY;
-    let isWaiting = false;
-    let hasLogged = false;
-    let isMissed = false;
-    // a read slower than the gap: the poke it meets waits for it, so an older answer never lands after a newer one
-    let isReading = false;
-    let isPending = false;
+  let lastAt = Number.NEGATIVE_INFINITY;
+  let isWaiting = false;
+  let hasLogged = false;
+  let isMissed = false;
+  // a read slower than the gap: the poke it meets waits for it, so an older answer never lands after a newer one
+  let isReading = false;
+  let isPending = false;
 
-    async function fire() {
-        isWaiting = false;
-        if (!isShown()) {
-            isMissed = true;
-            return;
-        }
-        lastAt = now();
-        isReading = true;
-        const got = await read();
-        isReading = false;
-        if (isPending) {
-            isPending = false;
-            poke();
-        }
-        if (got.ok) {
-            hasLogged = false;
-            onData(got.data);
-        } else if (!hasLogged) {
-            hasLogged = true;
-            log(got.reason);
-        }
+  async function fire() {
+    isWaiting = false;
+    if (!isShown()) {
+      isMissed = true;
+
+      return;
     }
-
-    function poke() {
-        if (isReading) {
-            isPending = true;
-            return;
-        }
-        if (isWaiting) return;
-        isWaiting = true;
-        after(Math.max(0, lastAt + gapMs() - now()), () => void fire());
+    lastAt = now();
+    isReading = true;
+    const got = await read();
+    isReading = false;
+    if (isPending) {
+      isPending = false;
+      poke();
     }
-
-    /** the block drew: a run it missed while hidden goes now, so a covered window's change shows once it is back */
-    function shown() {
-        if (!isMissed) return;
-        isMissed = false;
-        poke();
+    if (got.ok) {
+      hasLogged = false;
+      onData(got.data);
+    } else if (!hasLogged) {
+      hasLogged = true;
+      log(got.reason);
     }
+  }
 
-    return { poke, shown };
+  function poke() {
+    if (isReading) {
+      isPending = true;
+
+      return;
+    }
+    if (isWaiting) return;
+    isWaiting = true;
+    after(Math.max(0, lastAt + gapMs() - now()), () => void fire());
+  }
+
+  /** the block drew: a run it missed while hidden goes now, so a covered window's change shows once it is back */
+  function shown() {
+    if (!isMissed) return;
+    isMissed = false;
+    poke();
+  }
+
+  return { poke, shown };
 }

@@ -1,32 +1,32 @@
 {
-    "children": [
-        {
-            "content": {
-                "mod": "probe-settings"
-            },
-            "id": "probe-settings",
-            "size": {
-                "weight": 1
-            },
-            "type": "block"
-        },
-        {
-            "content": {
-                "mod": "x-herdr-chat"
-            },
-            "id": "chat",
-            "size": {
-                "px": 1
-            },
-            "type": "block"
-        }
-    ],
-    "font_size": 15,
-    "id": "root",
-    "theme": {
-        "dark": "itrout-dark",
-        "light": "itrout-light"
+  "children": [
+    {
+      "content": {
+        "mod": "probe-settings"
+      },
+      "id": "probe-settings",
+      "size": {
+        "weight": 1
+      },
+      "type": "block"
     },
-    "type": "column",
-    "ui_font": "Barlow"
+    {
+      "content": {
+        "mod": "x-herdr-chat"
+      },
+      "id": "chat",
+      "size": {
+        "px": 1
+      },
+      "type": "block"
+    }
+  ],
+  "font_size": 15,
+  "id": "root",
+  "theme": {
+    "dark": "itrout-dark",
+    "light": "itrout-light"
+  },
+  "type": "column",
+  "ui_font": "Barlow"
 }

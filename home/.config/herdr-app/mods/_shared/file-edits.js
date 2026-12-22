@@ -20,97 +20,104 @@ const GOES_ALONG_MS = 10_000;
  * @param {Asked} one @param {string | null} text @returns {'in' | 'out' | 'unsure'}
  */
 function whereIs({ sent }, text) {
-    if ([...sent].some(({ next }) => next === text)) return 'in';
-    return [...sent].every(({ over }) => over === text) ? 'out' : 'unsure';
+  if ([ ...sent ].some(({ next }) => next === text)) return 'in';
+
+  return [ ...sent ].every(({ over }) => over === text) ? 'out' : 'unsure';
 }
 
 /** the one keeper of a file's edits; one a dropped copy left goes with the next */
 export function createFileEdits() {
-    /** in the order he asked: those not in the file yet, and the landed ones an earlier one may still go under @type {Set<Asked>} */
-    const asked = new Set();
-    /** when the newest edit so far was asked for: the idle clock dates its press back */
-    let newestAt = Number.NEGATIVE_INFINITY;
-    /** @param {Asked} one */
-    const isFresh = (one) => newestAt - one.at <= GOES_ALONG_MS;
+  /** in the order he asked: those not in the file yet, and the landed ones an earlier one may still go under @type {Set<Asked>} */
+  const asked = new Set();
+  /** when the newest edit so far was asked for: the idle clock dates its press back */
+  let newestAt = Number.NEGATIVE_INFINITY;
+  /** @param {Asked} one */
+  const isFresh = (one) => newestAt - one.at <= GOES_ALONG_MS;
 
-    /** a landed one goes once no earlier one waits, or none fresh enough to matter */
-    function forgetLanded() {
-        let isEarlierWaiting = false;
-        for (const one of asked) {
-            if (one.landed === null) isEarlierWaiting = true;
-            else if (!isEarlierWaiting || !isFresh(one)) asked.delete(one);
+  /** a landed one goes once no earlier one waits, or none fresh enough to matter */
+  function forgetLanded() {
+    let isEarlierWaiting = false;
+
+    for (const one of asked) {
+      if (one.landed === null) isEarlierWaiting = true;
+      else if (!isEarlierWaiting || !isFresh(one)) asked.delete(one);
+    }
+  }
+
+  /**
+   * what one write runs, in his order: `own`, the fresh ones out of the file, and each fresh one asked for after the
+   * first of those, in the file or not, so an earlier value never ends on top of a later one
+   * @param {Asked} own @param {string | null} text
+   */
+  function goingWith(own, text) {
+    let isUnder = false;
+
+    return [ ...asked ].filter((one) => {
+      const isOut = one.landed === null && whereIs(one, text) === 'out';
+      const isGoing = one === own || (isFresh(one) && (isOut || isUnder));
+      isUnder ||= isGoing;
+
+      return isGoing;
+    });
+  }
+
+  /**
+   * @param {FileDoor} file @param {Edit} edit @param {number} [at] when he asked for it
+   * @returns {Promise<string>} the file's text with the edit in it
+   */
+  return async (file, edit, at = Date.now()) => {
+    /** @type {Asked} */
+    const own = { at, edit, landed: null, sent: new Set() };
+    asked.add(own);
+    newestAt = Math.max(newestAt, at);
+    let looks = LOOKS;
+    let tries = TRIES;
+    try {
+      for (;;) {
+        const text = await file.read();
+        // a write beside this one took it along
+        if (own.landed !== null) return own.landed;
+        if (text !== null && whereIs(own, text) === 'in') {
+          own.landed = text;
+
+          return text;
         }
-    }
-
-    /**
-     * what one write runs, in his order: `own`, the fresh ones out of the file, and each fresh one asked for after the
-     * first of those, in the file or not, so an earlier value never ends on top of a later one
-     * @param {Asked} own @param {string | null} text
-     */
-    function goingWith(own, text) {
-        let isUnder = false;
-        return [...asked].filter((one) => {
-            const isOut = one.landed === null && whereIs(one, text) === 'out';
-            const isGoing = one === own || (isFresh(one) && (isOut || isUnder));
-            isUnder ||= isGoing;
-            return isGoing;
-        });
-    }
-
-    /**
-     * @param {FileDoor} file @param {Edit} edit @param {number} [at] when he asked for it
-     * @returns {Promise<string>} the file's text with the edit in it
-     */
-    return async (file, edit, at = Date.now()) => {
-        /** @type {Asked} */
-        const own = { at, edit, landed: null, sent: new Set() };
-        asked.add(own);
-        newestAt = Math.max(newestAt, at);
-        let looks = LOOKS;
-        let tries = TRIES;
+        const isUnsure = [ ...asked ].some(
+          (one) =>
+            one.landed === null &&
+            (one === own || isFresh(one)) &&
+            whereIs(one, text) === 'unsure',
+        );
+        if (looks > 0 && isUnsure) {
+          looks -= 1;
+          continue;
+        }
+        const going = goingWith(own, text);
+        const next =
+          going.reduce(
+            (now, one) => one.edit(now),
+            /** @type {string | null} */ (text),
+          ) ?? '';
+        const sent = { next, over: text };
         try {
-            for (;;) {
-                const text = await file.read();
-                // a write beside this one took it along
-                if (own.landed !== null) return own.landed;
-                if (text !== null && whereIs(own, text) === 'in') {
-                    own.landed = text;
-                    return text;
-                }
-                const isUnsure = [...asked].some(
-                    (one) =>
-                        one.landed === null &&
-                        (one === own || isFresh(one)) &&
-                        whereIs(one, text) === 'unsure',
-                );
-                if (looks > 0 && isUnsure) {
-                    looks -= 1;
-                    continue;
-                }
-                const going = goingWith(own, text);
-                const next =
-                    going.reduce(
-                        (now, one) => one.edit(now),
-                        /** @type {string | null} */ (text),
-                    ) ?? '';
-                const sent = { next, over: text };
-                try {
-                    if (next !== text) {
-                        for (const one of going) one.sent.add(sent);
-                        await file.write(next, text);
-                    }
-                    for (const one of going) one.landed = next;
-                    return next;
-                } catch (error) {
-                    for (const one of going) one.sent.delete(sent);
-                    if (own.landed !== null) return own.landed;
-                    tries -= 1;
-                    if (tries < 1) throw error;
-                }
-            }
-        } finally {
-            if (own.landed === null) asked.delete(own);
-            forgetLanded();
+          if (next !== text) {
+            for (const one of going) one.sent.add(sent);
+            await file.write(next, text);
+          }
+
+          for (const one of going) one.landed = next;
+
+          return next;
+        } catch (error) {
+          for (const one of going) one.sent.delete(sent);
+          if (own.landed !== null) return own.landed;
+          tries -= 1;
+          if (tries < 1) throw error;
         }
-    };
+      }
+    } finally {
+      if (own.landed === null) asked.delete(own);
+      forgetLanded();
+    }
+  };
 }

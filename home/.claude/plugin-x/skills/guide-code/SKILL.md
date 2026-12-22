@@ -58,7 +58,7 @@ their head.
 - **Smallest proof.** A commit runs the typecheck and the tests its change reaches. A whole suite runs once, on the
   finished work, through the test queue, or in CI; never per commit, never unasked.
 - **A red proof edits the existing line.** Prove a test by mutating the line it reads, never by adding a sibling
-  key — biome sorts keys on save and the original silently wins, so the test reads «hollow» when it is not.
+  key — the last of two keys wins, so the test reads «hollow» when it is not.
   `x verify red <file> <anchor> <replacement> <test>` runs the test on the file as it is, then on the swap, off the
   real tree; exit 0 only on green, then red. `--pairs` for many lines, `-- <command>` for another runner.
 - **A red proof covers each allow, exemption and parse branch**, not only the refusal branch — a parser or
@@ -86,7 +86,7 @@ code that holds state reads [state.md](references/state.md) first: one owner per
 
 ## a trap that costs hours
 
-- **a UI order lives in an array, never in object keys.** a formatter's key sort (biome) reorders an
+- **a UI order lives in an array, never in object keys.** a formatter's key sort reorders an
   object silently, and the columns move with it.
 
 **Completion criterion:** the diff was walked against the ladder — what got deleted, derived,

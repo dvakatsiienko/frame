@@ -13,53 +13,45 @@ import { pinRank } from './orbit-order.js';
  * @returns {Ask[]}
  */
 export function asksOf(state) {
-    /** @param {any} w @returns {AskWords | null} */
-    const wordsOf = (w) =>
-        typeof w?.text === 'string'
-            ? {
-                  body: typeof w.body === 'string' ? w.body : null,
-                  pick: typeof w.pick === 'string' ? w.pick : null,
-                  text: w.text,
-                  title: typeof w.title === 'string' ? w.title : null,
-              }
-            : null;
-    return (Array.isArray(state?.asks) ? state.asks : [])
-        .filter(
-            (/** @type {any} */ a) =>
-                typeof a?.id === 'string' && typeof a.text === 'string',
-        )
-        .map(
-            (/** @type {any} */ a) =>
-                /** @type {Ask} */ ({
-                    area: typeof a.area === 'string' ? a.area : null,
-                    areaEmoji:
-                        typeof a.areaEmoji === 'string' ? a.areaEmoji : null,
-                    asked: typeof a.asked === 'string' ? a.asked : null,
-                    before: wordsOf(a.before),
-                    body: typeof a.body === 'string' ? a.body : null,
-                    id: a.id,
-                    isLocked: a.isLocked === true,
-                    kind:
-                        a.kind === 'look' || a.kind === 'test' ? a.kind : null,
-                    link: typeof a.link === 'string' ? a.link : null,
-                    mark: a.mark ?? null,
-                    origin: originOf(a.from),
-                    pick: a.pick ?? null,
-                    round:
-                        Number.isInteger(a.round) && a.round > 1
-                            ? a.round
-                            : null,
-                    text: a.text,
-                    title:
-                        typeof a.title === 'string' && a.title.trim()
-                            ? a.title
-                            : null,
-                }),
-        )
-        .sort(
-            (/** @type {Ask} */ a, /** @type {Ask} */ b) =>
-                pinRank(a) - pinRank(b),
-        );
+  /** @param {any} w @returns {AskWords | null} */
+  const wordsOf = (w) =>
+    typeof w?.text === 'string'
+      ? {
+          body:  typeof w.body === 'string' ? w.body : null,
+          pick:  typeof w.pick === 'string' ? w.pick : null,
+          text:  w.text,
+          title: typeof w.title === 'string' ? w.title : null,
+        }
+      : null;
+
+  return (Array.isArray(state?.asks) ? state.asks : [])
+    .filter(
+      (/** @type {any} */ a) =>
+        typeof a?.id === 'string' && typeof a.text === 'string',
+    )
+    .map(
+      (/** @type {any} */ a) =>
+        /** @type {Ask} */ ({
+          area:      typeof a.area === 'string' ? a.area : null,
+          areaEmoji: typeof a.areaEmoji === 'string' ? a.areaEmoji : null,
+          asked:     typeof a.asked === 'string' ? a.asked : null,
+          before:    wordsOf(a.before),
+          body:      typeof a.body === 'string' ? a.body : null,
+          id:        a.id,
+          isLocked:  a.isLocked === true,
+          kind:      a.kind === 'look' || a.kind === 'test' ? a.kind : null,
+          link:      typeof a.link === 'string' ? a.link : null,
+          mark:      a.mark ?? null,
+          origin:    originOf(a.from),
+          pick:      a.pick ?? null,
+          round:     Number.isInteger(a.round) && a.round > 1 ? a.round : null,
+          text:      a.text,
+          title:     typeof a.title === 'string' && a.title.trim() ? a.title : null,
+        }),
+    )
+    .sort(
+      (/** @type {Ask} */ a, /** @type {Ask} */ b) => pinRank(a) - pinRank(b),
+    );
 }
 
 /**
@@ -70,9 +62,10 @@ export function asksOf(state) {
  * @returns {string | null}
  */
 export function originOf(from) {
-    const who =
-        from && typeof from === 'object' && 'line' in from ? from.line : null;
-    return typeof who === 'string' && who.trim() ? who.trim() : null;
+  const who =
+    from && typeof from === 'object' && 'line' in from ? from.line : null;
+
+  return typeof who === 'string' && who.trim() ? who.trim() : null;
 }
 
 /**
@@ -82,11 +75,12 @@ export function originOf(from) {
  * @param {number} pid
  */
 export function stateOfPid(states, pid) {
-    let found = null;
-    for (const state of states)
-        if (state?.pid === pid && (!found || state.at > found.at))
-            found = state;
-    return found;
+  let found = null;
+
+  for (const state of states)
+    if (state?.pid === pid && (!found || state.at > found.at)) found = state;
+
+  return found;
 }
 
 /**
@@ -95,11 +89,11 @@ export function stateOfPid(states, pid) {
  * @returns {string[]}
  */
 export const hiddenAsksOf = (state) =>
-    Array.isArray(state?.hiddenAsks)
-        ? state.hiddenAsks.filter(
-              (/** @type {unknown} */ id) => typeof id === 'string',
-          )
-        : [];
+  Array.isArray(state?.hiddenAsks)
+    ? state.hiddenAsks.filter(
+        (/** @type {unknown} */ id) => typeof id === 'string',
+      )
+    : [];
 
 /**
  * whether an ask, or a plan by the id `plan`, has really left, the one rule every cleanup of what he typed asks: only a
@@ -109,19 +103,20 @@ export const hiddenAsksOf = (state) =>
  * @param {string} key `<sid>:<id>`
  */
 export function hasLeft(rows, key) {
-    const [sid, id] = key.split(':');
-    const own = rows.filter((r) => r.sid === sid);
-    return (
-        own.length > 0 &&
-        own.every(
-            (r) =>
-                r.isKnown &&
-                (id === 'plan'
-                    ? !r.phases.length
-                    : !r.asks.some((a) => a.id === id) &&
-                      !r.hiddenAsks.includes(id ?? '')),
-        )
-    );
+  const [ sid, id ] = key.split(':');
+  const own = rows.filter((r) => r.sid === sid);
+
+  return (
+    own.length > 0 &&
+    own.every(
+      (r) =>
+        r.isKnown &&
+        (id === 'plan'
+          ? !r.phases.length
+          : !r.asks.some((a) => a.id === id) &&
+            !r.hiddenAsks.includes(id ?? '')),
+    )
+  );
 }
 
 /**
@@ -129,13 +124,13 @@ export function hasLeft(rows, key) {
  * @param {number[]} pids
  */
 export const psStartArgs = (pids) => [
-    'LC_ALL=C',
-    'TZ=UTC',
-    'ps',
-    '-o',
-    'pid=,lstart=',
-    '-p',
-    pids.join(','),
+  'LC_ALL=C',
+  'TZ=UTC',
+  'ps',
+  '-o',
+  'pid=,lstart=',
+  '-p',
+  pids.join(','),
 ];
 
 /**
@@ -149,18 +144,20 @@ export const psStartArgs = (pids) => [
  * @returns {T[] | null}
  */
 export function runningThreads(threads, psOut) {
-    if (psOut === null) return null;
-    const fold = (/** @type {string} */ text) =>
-        text.trim().split(/\s+/).join(' ');
-    /** @type {Map<number, string>} */
-    const started = new Map();
-    for (const line of psOut.split('\n')) {
-        const [pid, ...start] = line.trim().split(/\s+/);
-        if (Number(pid) > 0) started.set(Number(pid), start.join(' '));
-    }
-    return threads.filter(
-        (t) =>
-            started.has(t.pid) &&
-            (!t.procStart || fold(t.procStart) === started.get(t.pid)),
-    );
+  if (psOut === null) return null;
+  const fold = (/** @type {string} */ text) =>
+    text.trim().split(/\s+/).join(' ');
+  /** @type {Map<number, string>} */
+  const started = new Map();
+
+  for (const line of psOut.split('\n')) {
+    const [ pid, ...start ] = line.trim().split(/\s+/);
+    if (Number(pid) > 0) started.set(Number(pid), start.join(' '));
+  }
+
+  return threads.filter(
+    (t) =>
+      started.has(t.pid) &&
+      (!t.procStart || fold(t.procStart) === started.get(t.pid)),
+  );
 }

@@ -12,9 +12,9 @@ export const TAB_STATUS_ROW = 'tabs.status';
  * @param {string | null} text @returns {TabStatus}
  */
 export function tabStatusIn(text) {
-    return settingRowsIn(text)?.[TAB_STATUS_ROW] === 'hidden'
-        ? 'hidden'
-        : 'visible';
+  return settingRowsIn(text)?.[ TAB_STATUS_ROW ] === 'hidden'
+    ? 'hidden'
+    : 'visible';
 }
 
 export const TAB_LOOK_ROW = 'tabs.look';
@@ -26,7 +26,7 @@ export const TAB_LOOK_ROW = 'tabs.look';
  * @param {string | null} text @returns {TabLook}
  */
 export function tabLookIn(text) {
-    return settingRowsIn(text)?.[TAB_LOOK_ROW] === 'pills' ? 'pills' : 'cards';
+  return settingRowsIn(text)?.[ TAB_LOOK_ROW ] === 'pills' ? 'pills' : 'cards';
 }
 
 export const TAB_EMOJI_ROW = 'tabs.emoji';
@@ -39,9 +39,7 @@ export const TAB_EMOJI_ROW = 'tabs.emoji';
  * @param {string | null} text @returns {TabEmoji}
  */
 export function tabEmojiIn(text) {
-    return settingRowsIn(text)?.[TAB_EMOJI_ROW] === 'larger'
-        ? 'larger'
-        : 'drawn';
+  return settingRowsIn(text)?.[ TAB_EMOJI_ROW ] === 'larger' ? 'larger' : 'drawn';
 }
 
 export const TAB_SIZE_ROW = 'tabs.size';
@@ -53,9 +51,9 @@ export const TAB_SIZE_ROW = 'tabs.size';
  * the whole strip, all shrinking alike when threads outgrow it (his o3 pick, 17 Dec)
  */
 export const CARD_WIDTHS = /** @type {const} */ ({
-    fill: { max: /** @type {number | null} */ (null), min: 0 },
-    hug: { max: 260, min: 0 },
-    wide: { max: 260, min: 180 },
+  fill: { max: /** @type {number | null} */ (null), min: 0 },
+  hug:  { max: 260, min: 0 },
+  wide: { max: 260, min: 180 },
 });
 
 /**
@@ -63,6 +61,7 @@ export const CARD_WIDTHS = /** @type {const} */ ({
  * @param {string | null} text @returns {TabSize}
  */
 export function tabSizeIn(text) {
-    const size = settingRowsIn(text)?.[TAB_SIZE_ROW];
-    return size === 'wide' || size === 'fill' ? size : 'hug';
+  const size = settingRowsIn(text)?.[ TAB_SIZE_ROW ];
+
+  return size === 'wide' || size === 'fill' ? size : 'hug';
 }

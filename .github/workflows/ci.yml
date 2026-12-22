@@ -17,7 +17,7 @@ env:
 
 jobs:
   check:
-    name: check + typecheck + test
+    name: lint + typecheck + test
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -58,11 +58,8 @@ jobs:
           npx --yes --package renovate@latest -- renovate-config-validator --strict
           npx --yes --package renovate@latest -- renovate-config-validator --strict --no-global renovate/default.json
 
-      # `biome ci`, not the repo's own `check` script: that one is
-      # `biome check --write`, which rewrites files rather than failing on them,
-      # so it can never report a problem from CI.
-      - name: Check
-        run: bun x --no-install biome ci .
+      - name: Lint
+        run: bun run lint
 
       - name: Typecheck
         run: bun run typecheck

@@ -21,33 +21,33 @@ const cache = new Map<string, string>();
 const plain = /^[A-Za-z0-9._-]+$/;
 
 export const appName = (id: string) => {
-    if (id === NO_FRONTMOST) return NO_FRONTMOST_LABEL;
+  if (id === NO_FRONTMOST) return NO_FRONTMOST_LABEL;
 
-    const hit = cache.get(id);
+  const hit = cache.get(id);
 
-    if (hit !== undefined) return hit;
+  if (hit !== undefined) return hit;
 
-    let name = id;
+  let name = id;
 
-    if (plain.test(id)) {
-        try {
-            const found = Bun.spawnSync(
-                ['mdfind', `kMDItemCFBundleIdentifier == '${id}'`],
-                { stderr: 'ignore' },
-            )
-                .stdout.toString()
-                .split('\n')[0]
-                ?.trim();
+  if (plain.test(id)) {
+    try {
+      const found = Bun.spawnSync(
+        [ 'mdfind', `kMDItemCFBundleIdentifier == '${ id }'` ],
+        { stderr: 'ignore' },
+      )
+        .stdout.toString()
+        .split('\n')[ 0 ]
+        ?.trim();
 
-            if (found) name = basename(found, '.app');
-        } catch {
-            // Spotlight off or the app is gone — the id is still a usable label.
-        }
+      if (found) name = basename(found, '.app');
+    } catch {
+      // Spotlight off or the app is gone — the id is still a usable label.
     }
+  }
 
-    cache.set(id, name);
+  cache.set(id, name);
 
-    return name;
+  return name;
 };
 
 // The read a request takes: whatever the warm-up has resolved, and the bundle id until it has.
@@ -55,15 +55,15 @@ export const appName = (id: string) => {
 // — 2.5 s against 0.21 s warm. An always-on server may not block on Spotlight, so the cold
 // answer carries ids and the next request carries names.
 export const cachedAppName = (id: string) =>
-    id === NO_FRONTMOST ? NO_FRONTMOST_LABEL : (cache.get(id) ?? id);
+  id === NO_FRONTMOST ? NO_FRONTMOST_LABEL : (cache.get(id) ?? id);
 
 // A cold cache costs about five seconds across the ~185 ids a month of log holds, and every
 // one of those is a synchronous mdfind. In an always-on daemon that belongs at boot rather
 // than inside the first request — and it yields between ids so the server keeps answering
 // while it runs.
 export const warmAppNames = async (ids: Iterable<string>) => {
-    for (const id of new Set(ids)) {
-        await new Promise((next) => setImmediate(next));
-        appName(id);
-    }
+  for (const id of new Set(ids)) {
+    await new Promise((next) => setImmediate(next));
+    appName(id);
+  }
 };

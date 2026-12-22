@@ -2,136 +2,137 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // FRM-585 A2: a note of the thread shown hears of its thread's state and of its line landing, and of no other thread's
 const at = vi.hoisted(() => ({
-    /** a `ps` that answers nothing */
-    isPsDown: false,
-    /** the next read of a thread's state never answers */
-    isStateLost: false,
-    /** a wait for the read's answer runs out at once; otherwise it never does */
-    isWaitOver: false,
-    joined: null as string | null,
-    joinedText: '',
-    /** what the storage keeps past a reload, his place aside */
-    kept: new Map<string, string>(),
-    /** the lost reads' answers, given late by a test */
-    late: [] as ((answer: object) => void)[],
-    /** gives the lost state read its answer, late */
-    lateState: (_text: string) => {},
-    lines: [] as { id: string; isWaiting?: boolean; text: string }[],
-    /** transcript reads herdr drops: each never answers (FRM-717, a burst of mod reloads) */
-    lost: 0,
-    /** folders not made yet: herdr's watch of one rejects */
-    missing: new Set<string>(),
-    /** the older pages left, next first: the rows each draws above */
-    pages: [] as { id: string; kind: string; text: string }[][],
-    place: null as { id: string; offset: number } | null,
-    /** the stash's reactions record of the open thread, null with none */
-    reactions: null as string | null,
-    /** the text of the row he reads before an older page joins it, and after */
-    readText: '',
-    /** readers made so far */
-    readers: 0,
-    /** the paths a folder's watch names at its change, by folder; the folder itself when none is set */
-    reported: new Map<string, string[]>(),
-    /** his saved reading place, as the storage holds it */
-    saved: null as string | null,
-    /** the stash's «You should know» record of the open thread, null with none */
-    sideNotes: null as string | null,
-    /** the conversation each Claude is on, by pid, once a /clear moved it */
-    sids: new Map<string, string | null>(),
-    state: null as object | string | null,
-    /** resolves the pending wait for a change of each folder */
-    touch: new Map<string, () => void>(),
+  /** a `ps` that answers nothing */
+  isPsDown:    false,
+  /** the next read of a thread's state never answers */
+  isStateLost: false,
+  /** a wait for the read's answer runs out at once; otherwise it never does */
+  isWaitOver:  false,
+  joined:      null as string | null,
+  joinedText:  '',
+  /** what the storage keeps past a reload, his place aside */
+  kept:        new Map<string, string>(),
+  /** the lost reads' answers, given late by a test */
+  late:        [] as ((answer: object) => void)[],
+  /** gives the lost state read its answer, late */
+  lateState:   (_text: string) => {},
+  lines:       [] as { id: string; isWaiting?: boolean; text: string }[],
+  /** transcript reads herdr drops: each never answers (FRM-717, a burst of mod reloads) */
+  lost:        0,
+  /** folders not made yet: herdr's watch of one rejects */
+  missing:     new Set<string>(),
+  /** the older pages left, next first: the rows each draws above */
+  pages:       [] as { id: string; kind: string; text: string }[][],
+  place:       null as { id: string; offset: number } | null,
+  /** the stash's reactions record of the open thread, null with none */
+  reactions:   null as string | null,
+  /** the text of the row he reads before an older page joins it, and after */
+  readText:    '',
+  /** readers made so far */
+  readers:     0,
+  /** the paths a folder's watch names at its change, by folder; the folder itself when none is set */
+  reported:    new Map<string, string[]>(),
+  /** his saved reading place, as the storage holds it */
+  saved:       null as string | null,
+  /** the stash's «You should know» record of the open thread, null with none */
+  sideNotes:   null as string | null,
+  /** the conversation each Claude is on, by pid, once a /clear moved it */
+  sids:        new Map<string, string | null>(),
+  state:       null as object | string | null,
+  /** resolves the pending wait for a change of each folder */
+  touch:       new Map<string, () => void>(),
 }));
 const STATES = vi.hoisted(() => '/h/.claude/shelf/herdr-state');
 vi.mock('gpui-kit', () => ({ View: class {}, div: () => null }));
 vi.mock('gpui-base', () => ({
-    Textarea: {},
-    TextareaState: {},
-    VirtualListScrollHandle: {},
-    h_flex: () => null,
-    v_flex: () => null,
+  Textarea:                {},
+  TextareaState:           {},
+  VirtualListScrollHandle: {},
+  h_flex:                  () => null,
+  v_flex:                  () => null,
 }));
-vi.mock('fs/promises', () => ({ readdir: async () => ['11.json', '22.json'] }));
+vi.mock('fs/promises', () => ({ readdir: async () => [ '11.json', '22.json' ] }));
 vi.mock('herdr', () => ({
-    appHome: () => '/app',
-    exec: async () => ({
-        code: 0,
-        stdout: at.isPsDown
-            ? ''
-            : ' 1 09:00 /sbin/launchd\n11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
-    }),
-    home: () => '/h',
-    readTextFile: async (path: string) => {
-        const pid = /sessions\/(\d+)\.json$/.exec(path)?.[1];
-        if (pid && at.sids.get(pid) === null) return '{"cwd":';
-        if (pid)
-            return JSON.stringify({
-                cwd: '/w',
-                sessionId: at.sids.get(pid) ?? `s-${pid}`,
-            });
-        if (path.endsWith('fleet.json')) return null;
-        if (path.includes('/shelf/reactions/')) return at.reactions;
-        if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
-        if (at.isStateLost && path.startsWith(STATES)) {
-            at.isStateLost = false;
-            return new Promise<string>((done) => {
-                at.lateState = done;
-            });
-        }
-        if (at.state instanceof Error) throw at.state;
-        return typeof at.state === 'string'
-            ? at.state
-            : JSON.stringify(at.state);
-    },
-    watchFolder: (dir: string) =>
-        Object.assign(
-            at.missing.has(dir)
-                ? Promise.reject(new Error(`herdr.watchFolder: ${dir}`))
-                : new Promise((done) =>
-                      at.touch.set(dir, () =>
-                          done(at.reported.get(dir) ?? [dir]),
-                      ),
-                  ),
-            { cancel: () => {} },
-        ),
+  appHome: () => '/app',
+  exec:    async () => ({
+    code:   0,
+    stdout: at.isPsDown
+      ? ''
+      : ' 1 09:00 /sbin/launchd\n11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
+  }),
+  home:         () => '/h',
+  readTextFile: async (path: string) => {
+    const pid = /sessions\/(\d+)\.json$/.exec(path)?.[ 1 ];
+    if (pid && at.sids.get(pid) === null) return '{"cwd":';
+    if (pid)
+      return JSON.stringify({
+        cwd:       '/w',
+        sessionId: at.sids.get(pid) ?? `s-${ pid }`,
+      });
+    if (path.endsWith('fleet.json')) return null;
+    if (path.includes('/shelf/reactions/')) return at.reactions;
+    if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
+    if (at.isStateLost && path.startsWith(STATES)) {
+      at.isStateLost = false;
+
+      return new Promise<string>((done) => {
+        at.lateState = done;
+      });
+    }
+    if (at.state instanceof Error) throw at.state;
+
+    return typeof at.state === 'string' ? at.state : JSON.stringify(at.state);
+  },
+  watchFolder: (dir: string) =>
+    Object.assign(
+      at.missing.has(dir)
+        ? Promise.reject(new Error(`herdr.watchFolder: ${ dir }`))
+        : new Promise((done) =>
+            at.touch.set(dir, () => done(at.reported.get(dir) ?? [ dir ])),
+          ),
+      { cancel: () => {} },
+    ),
 }));
 vi.stubGlobal('localStorage', {
-    getItem: (key: string) => at.kept.get(key) ?? at.saved,
-    setItem: (key: string, text: string) => at.kept.set(key, text),
+  getItem: (key: string) => at.kept.get(key) ?? at.saved,
+  setItem: (key: string, text: string) => at.kept.set(key, text),
 });
 vi.mock('./reader.js', () => ({
-    createReader: () => ({
-        made: ++at.readers,
-        readNew: () => {
-            if (at.lost > 0) {
-                at.lost -= 1;
-                // held, so a test can answer it late
-                return new Promise((done) => at.late.push(done));
-            }
-            return Promise.resolve({
-                isRestart: false,
-                lines: at.lines.splice(0),
-            });
-        },
-    }),
+  createReader: () => ({
+    made:    ++at.readers,
+    readNew: () => {
+      if (at.lost > 0) {
+        at.lost -= 1;
+
+        // held, so a test can answer it late
+        return new Promise((done) => at.late.push(done));
+      }
+
+      return Promise.resolve({
+        isRestart: false,
+        lines:     at.lines.splice(0),
+      });
+    },
+  }),
 }));
 vi.mock('./pages.js', () => ({
-    createPages: () => ({
-        close: () => {},
-        isStart: () => at.pages.length === 0,
-        next: () => {
-            const page = at.pages.shift();
-            return page ? Promise.resolve(page) : null;
-        },
-    }),
+  createPages: () => ({
+    close:   () => {},
+    isStart: () => at.pages.length === 0,
+    next:    () => {
+      const page = at.pages.shift();
+
+      return page ? Promise.resolve(page) : null;
+    },
+  }),
 }));
 const { createThreadFeed } = await import('./thread-feed.js');
 const { sidOf } = await import('../_shared/thread.js');
 
 const quiet = (): unknown =>
-    new Proxy(() => undefined, { apply: () => quiet(), get: () => quiet() });
+  new Proxy(() => undefined, { apply: () => quiet(), get: () => quiet() });
 const tick = async () => {
-    for (let i = 0; i < 80; i++) await Promise.resolve();
+  for (let i = 0; i < 80; i++) await Promise.resolve();
 };
 /** folder-change.js's pause before it watches again, each ended by a test */
 const WATCH_RETRY_MS = 5000;
@@ -139,20 +140,20 @@ const pauses: (() => void)[] = [];
 /** the 2 s look at the shown thread */
 let lookAgain = () => {};
 const cx = {
-    notify: () => {},
-    // the wait runs out a macrotask later, past every read that answers
-    sleep: () =>
-        new Promise((done) => {
-            if (at.isWaitOver) setTimeout(done, 0);
-        }),
-    spawn: (job: (c: unknown) => unknown) => job(cx),
-    timer: {
-        after: (ms: number, run: (c: unknown) => void) =>
-            ms === WATCH_RETRY_MS ? pauses.push(() => run(cx)) : run(cx),
-        every: (_ms: number, run: (c: unknown) => void) => {
-            lookAgain = () => run(cx);
-        },
+  notify: () => {},
+  // the wait runs out a macrotask later, past every read that answers
+  sleep:  () =>
+    new Promise((done) => {
+      if (at.isWaitOver) setTimeout(done, 0);
+    }),
+  spawn: (job: (c: unknown) => unknown) => job(cx),
+  timer: {
+    after: (ms: number, run: (c: unknown) => void) =>
+      ms === WATCH_RETRY_MS ? pauses.push(() => run(cx)) : run(cx),
+    every: (_ms: number, run: (c: unknown) => void) => {
+      lookAgain = () => run(cx);
     },
+  },
 };
 const STATE_DIR = STATES;
 
@@ -160,472 +161,470 @@ const STATE_DIR = STATES;
 const JOINING = [{ id: 'page', kind: 'reply', text: '' }];
 
 function world() {
-    const said = {
-        arrived: [] as [string, readonly { text: string }[]][],
-        changed: 0,
-        /** the transcript named as the views let go of the old thread: the draft they show is that one's */
-        cleared: [] as (string | null)[],
-        followed: [] as string[][],
-        landed: [] as unknown[][],
-        restored: [] as unknown[][],
-        settled: [] as [string, unknown][],
-    };
-    const answer = { arrived: true, settle: async () => true };
-    let joins: unknown = null;
-    const rows: object[] = [];
-    const feed: ReturnType<typeof createThreadFeed> = createThreadFeed({
-        ...(Object.fromEntries(
-            ['band', 'findBar', 'heights', 'links', 'pickers', 'sent'].map(
-                (k) => [k, quiet()],
-            ),
-        ) as object),
-        clearShown: () => {
-            said.cleared.push(feed.file());
-            joins = null;
-        },
-        list: {
-            land: (...to: unknown[]) => said.landed.push(to),
-            placeNow: () => ({ height: 300, place: at.place }),
-            reset: () => {},
-            restore: (...to: unknown[]) => said.restored.push(to),
-            room: () => 900,
-            size: () => ({ height: 100, width: 900 }),
-        },
-        look: () => undefined,
-        model: {
-            add: (lines: object[]) => {
-                for (const line of lines) rows.push({ kind: 'mine', ...line });
-                return {
-                    changed: (lines as { id: string }[]).map((l) => l.id),
-                    removed: 0,
-                };
-            },
-            addEarlier: (page: object[]) => {
-                // the page's last reply takes the first row in
-                if (page === JOINING) at.joined = 'page';
-                else rows.unshift(...page);
-            },
-            indexOf: (id: string) => (id === 'l2' ? 0 : -1),
-            get rows() {
-                if (at.joined) return [{ id: at.joined, text: at.joinedText }];
-                return at.readText ? [{ id: 'l2', text: at.readText }] : rows;
-            },
-        },
-        notes: {
-            arrived: (file: string, rows: readonly { text: string }[]) => {
-                said.arrived.push([file, rows]);
-                return answer.arrived;
-            },
-            settle: (file: string) => {
-                said.settled.push([file, feed.joinsOf(file)]);
-                return answer.settle();
-            },
-        },
-        notesChanged: () => {
-            said.changed += 1;
-        },
-        quill: {
-            follow: (...files: string[]) =>
-                said.followed.push(files.map((f) => sidOf(f))),
-            learnSkills: () => {},
-            setDiskSkills: () => {},
-        },
-        rows: {
-            booked: (shown: object[]) => shown,
-            clearFiles: () => {},
-            shown: (all: { kind: string }[]) =>
-                all.filter((row) => row.kind !== 'tool'),
-        },
-        sendPath: {
-            joins: () => joins,
-            magic: { arrived: () => null },
-            settle: () => {},
-            showSettled: () => {},
-            takeJoins: (next: unknown) => {
-                joins = next;
-            },
-        },
-    } as never);
-    feed.start(cx as never);
-    return { answer, feed, said };
+  const said = {
+    arrived:  [] as [string, readonly { text: string }[]][],
+    changed:  0,
+    /** the transcript named as the views let go of the old thread: the draft they show is that one's */
+    cleared:  [] as (string | null)[],
+    followed: [] as string[][],
+    landed:   [] as unknown[][],
+    restored: [] as unknown[][],
+    settled:  [] as [string, unknown][],
+  };
+  const answer = { arrived: true, settle: async () => true };
+  let joins: unknown = null;
+  const rows: object[] = [];
+  const feed: ReturnType<typeof createThreadFeed> = createThreadFeed({
+    ...(Object.fromEntries(
+      [ 'band', 'findBar', 'heights', 'links', 'pickers', 'sent' ].map((k) => [
+        k,
+        quiet(),
+      ]),
+    ) as object),
+    clearShown: () => {
+      said.cleared.push(feed.file());
+      joins = null;
+    },
+    list: {
+      land:     (...to: unknown[]) => said.landed.push(to),
+      placeNow: () => ({ height: 300, place: at.place }),
+      reset:    () => {},
+      restore:  (...to: unknown[]) => said.restored.push(to),
+      room:     () => 900,
+      size:     () => ({ height: 100, width: 900 }),
+    },
+    look:  () => undefined,
+    model: {
+      add: (lines: object[]) => {
+        for (const line of lines) rows.push({ kind: 'mine', ...line });
+
+        return {
+          changed: (lines as { id: string }[]).map((l) => l.id),
+          removed: 0,
+        };
+      },
+      addEarlier: (page: object[]) => {
+        // the page's last reply takes the first row in
+        if (page === JOINING) at.joined = 'page';
+        else rows.unshift(...page);
+      },
+      indexOf: (id: string) => (id === 'l2' ? 0 : -1),
+      get rows() {
+        if (at.joined) return [{ id: at.joined, text: at.joinedText }];
+
+        return at.readText ? [{ id: 'l2', text: at.readText }] : rows;
+      },
+    },
+    notes: {
+      arrived: (file: string, rows: readonly { text: string }[]) => {
+        said.arrived.push([ file, rows ]);
+
+        return answer.arrived;
+      },
+      settle: (file: string) => {
+        said.settled.push([ file, feed.joinsOf(file) ]);
+
+        return answer.settle();
+      },
+    },
+    notesChanged: () => {
+      said.changed += 1;
+    },
+    quill: {
+      follow: (...files: string[]) =>
+        said.followed.push(files.map((f) => sidOf(f))),
+      learnSkills:   () => {},
+      setDiskSkills: () => {},
+    },
+    rows: {
+      booked:     (shown: object[]) => shown,
+      clearFiles: () => {},
+      shown:      (all: { kind: string }[]) =>
+        all.filter((row) => row.kind !== 'tool'),
+    },
+    sendPath: {
+      joins:       () => joins,
+      magic:       { arrived: () => null },
+      settle:      () => {},
+      showSettled: () => {},
+      takeJoins:   (next: unknown) => {
+        joins = next;
+      },
+    },
+  } as never);
+  feed.start(cx as never);
+
+  return { answer, feed, said };
 }
 const open = async (w: ReturnType<typeof world>, address: string) => {
-    w.feed.follow(address, cx as never);
-    await tick();
+  w.feed.follow(address, cx as never);
+  await tick();
 };
 
 beforeEach(() => {
-    pauses.length = 0;
-    at.isStateLost = false;
-    at.lost = 0;
-    at.late = [];
-    at.readers = 0;
-    at.isWaitOver = false;
-    at.joined = null;
-    at.lines = [];
-    at.pages = [];
-    at.place = null;
-    at.state = { joins: { joined: [], taken: ['j1'] } };
-    at.touch.clear();
-    at.sids.clear();
-    at.isPsDown = false;
-    at.kept.clear();
-    at.missing.clear();
-    at.reported.clear();
-    at.reactions = null;
-    at.saved = null;
-    at.sideNotes = null;
+  pauses.length = 0;
+  at.isStateLost = false;
+  at.lost = 0;
+  at.late = [];
+  at.readers = 0;
+  at.isWaitOver = false;
+  at.joined = null;
+  at.lines = [];
+  at.pages = [];
+  at.place = null;
+  at.state = { joins: { joined: [], taken: [ 'j1' ] } };
+  at.touch.clear();
+  at.sids.clear();
+  at.isPsDown = false;
+  at.kept.clear();
+  at.missing.clear();
+  at.reported.clear();
+  at.reactions = null;
+  at.saved = null;
+  at.sideNotes = null;
 });
 
 // FRM-582 A: what the stash's own writer puts in the record is what the chat draws, a change redrawing by itself
-const { myReactionsText } = await import(
-    '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/reactions.ts'
-);
+const { myReactionsText } =
+  await import('../../../../.claude/plugin-x/mods/x-mod-stash/hooks/reactions.ts');
 const REACTIONS = '/h/.claude/shelf/reactions';
 const JOINS = '/h/.claude/shelf/herdr-joins';
 const SIDE_NOTES = '/h/.claude/shelf/you-should-know';
 
 test.each([
-    [
-        'an agent’s ✅ on his message shows',
-        [{ at: 2, emoji: '✅', messageId: 'm1' }],
-        [{ at: 2, emoji: '✅', messageId: 'm1' }],
-    ],
-    [
-        'a 👀 swapped for ✅ shows only ✅',
-        [{ at: 3, emoji: '✅', messageId: 'm1' }],
-        [{ at: 3, emoji: '✅', messageId: 'm1' }],
-    ],
-    ['an unreact, its line gone, shows nothing', [], []],
+  [
+    'an agent’s ✅ on his message shows',
+    [{ at: 2, emoji: '✅', messageId: 'm1' }],
+    [{ at: 2, emoji: '✅', messageId: 'm1' }],
+  ],
+  [
+    'a 👀 swapped for ✅ shows only ✅',
+    [{ at: 3, emoji: '✅', messageId: 'm1' }],
+    [{ at: 3, emoji: '✅', messageId: 'm1' }],
+  ],
+  [ 'an unreact, its line gone, shows nothing', [], []],
 ])('%s, with no new message to cause it', async (_case, mine, shown) => {
-    at.reactions = myReactionsText([{ at: 1, emoji: '👀', messageId: 'm1' }]);
-    const w = world();
-    await open(w, 't1');
-    expect(w.feed.reactions()).toEqual([
-        { at: 1, emoji: '👀', messageId: 'm1' },
-    ]);
-    const changed = w.said.changed;
-    at.reactions = myReactionsText(mine);
-    at.touch.get(REACTIONS)?.();
-    await tick();
-    expect(w.feed.reactions()).toEqual(shown);
-    // no transcript line landed: the notes saw nothing
-    expect(w.said.changed).toBe(changed);
+  at.reactions = myReactionsText([{ at: 1, emoji: '👀', messageId: 'm1' }]);
+  const w = world();
+  await open(w, 't1');
+  expect(w.feed.reactions()).toEqual([{ at: 1, emoji: '👀', messageId: 'm1' }]);
+  const changed = w.said.changed;
+  at.reactions = myReactionsText(mine);
+  at.touch.get(REACTIONS)?.();
+  await tick();
+  expect(w.feed.reactions()).toEqual(shown);
+  // no transcript line landed: the notes saw nothing
+  expect(w.said.changed).toBe(changed);
 });
 
 // FRM-717: after a burst of mod reloads herdr may drop a read's answer, and the chat sat on «Reading the thread…»
 test('a first read herdr never answers is read again, and the thread opens', async () => {
-    at.lost = 1;
-    at.isWaitOver = true;
-    const w = world();
-    await open(w, 't1');
-    // each wait runs out a macrotask later: wait on the outcome, never a fixed sleep a busy runner outruns
-    await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
-    expect([w.feed.error(), w.feed.isRead()]).toEqual([null, true]);
+  at.lost = 1;
+  at.isWaitOver = true;
+  const w = world();
+  await open(w, 't1');
+  // each wait runs out a macrotask later: wait on the outcome, never a fixed sleep a busy runner outruns
+  await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
+  expect([ w.feed.error(), w.feed.isRead() ]).toEqual([ null, true ]);
 });
 
 test('a read lost twice says so, never a frozen «Reading»', async () => {
-    at.lost = 2;
-    at.isWaitOver = true;
-    const w = world();
-    await open(w, 't1');
-    await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
+  at.lost = 2;
+  at.isWaitOver = true;
+  const w = world();
+  await open(w, 't1');
+  await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
 });
 
 test('an answer that comes after the second wait ran out draws nothing', async () => {
-    at.lost = 2;
-    at.isWaitOver = true;
-    const w = world();
-    await open(w, 't1');
-    await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
-    at.late[1]?.({ isRestart: false, lines: [{ id: 'z', text: 'late' }] });
-    await tick();
-    expect([w.feed.error(), w.feed.isRead(), w.said.arrived]).toEqual([
-        expect.stringMatching(/no answer/),
-        false,
-        [],
-    ]);
+  at.lost = 2;
+  at.isWaitOver = true;
+  const w = world();
+  await open(w, 't1');
+  await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
+  at.late[ 1 ]?.({ isRestart: false, lines: [{ id: 'z', text: 'late' }] });
+  await tick();
+  expect([ w.feed.error(), w.feed.isRead(), w.said.arrived ]).toEqual([
+    expect.stringMatching(/no answer/),
+    false,
+    [],
+  ]);
 });
 
 test('a thread shown while the first read waits keeps its own reader', async () => {
-    at.lost = 1;
-    at.isWaitOver = true;
-    const w = world();
-    await open(w, 't1');
-    expect(at.late).toHaveLength(1);
-    w.feed.follow('t2', cx as never);
-    await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
-    await new Promise((done) => setTimeout(done, 5));
-    await tick();
-    // t1's stalled read makes no retry reader once t2 is shown: one reader each
-    expect([w.feed.file(), w.feed.isRead(), at.readers]).toEqual([
-        expect.stringContaining('s-22'),
-        true,
-        2,
-    ]);
+  at.lost = 1;
+  at.isWaitOver = true;
+  const w = world();
+  await open(w, 't1');
+  expect(at.late).toHaveLength(1);
+  w.feed.follow('t2', cx as never);
+  await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
+  await new Promise((done) => setTimeout(done, 5));
+  await tick();
+  // t1's stalled read makes no retry reader once t2 is shown: one reader each
+  expect([ w.feed.file(), w.feed.isRead(), at.readers ]).toEqual([
+    expect.stringContaining('s-22'),
+    true,
+    2,
+  ]);
 });
 
 // a thread opened in the second before cc made its transcript folder, his wisp of 3 Dec
 test('a thread whose transcript folder is not made yet reads it once it is', async () => {
-    const dir = '/h/.claude/projects/-w';
-    at.missing.add(dir);
-    const w = world();
-    await open(w, 't1');
-    at.missing.delete(dir);
-    at.lines = [{ id: 'a', text: 'a line' }];
-    at.touch.get('/h/.claude/projects')?.();
-    await tick();
-    expect(w.feed.error()).toBeNull();
-    expect(w.said.arrived).toEqual([
-        [w.feed.file(), [expect.objectContaining({ text: 'a line' })]],
-    ]);
+  const dir = '/h/.claude/projects/-w';
+  at.missing.add(dir);
+  const w = world();
+  await open(w, 't1');
+  at.missing.delete(dir);
+  at.lines = [{ id: 'a', text: 'a line' }];
+  at.touch.get('/h/.claude/projects')?.();
+  await tick();
+  expect(w.feed.error()).toBeNull();
+  expect(w.said.arrived).toEqual([
+    [ w.feed.file(), [ expect.objectContaining({ text: 'a line' }) ]],
+  ]);
 });
 
 // FRM-717: the shelf is a link into frame, so a watch on it names a folder made under it by its real path
 test('a record folder made after the thread opened is read, its watch naming it by its real path', async () => {
-    at.missing.add(SIDE_NOTES);
-    const w = world();
-    await open(w, 't1');
-    at.missing.delete(SIDE_NOTES);
-    at.sideNotes = JSON.stringify({
-        explanation: '',
-        line: 'a note',
-        shownAt: 1,
-        tag: 'Heads up',
-    });
-    at.reported.set('/h/.claude/shelf', [
-        '/real/frame/home/.claude/shelf/you-should-know/s-11.jsonl',
-    ]);
-    at.touch.get('/h/.claude/shelf')?.();
-    await tick();
-    at.touch.get(SIDE_NOTES)?.();
-    await tick();
-    expect(w.feed.sideNotes().map((n) => n.line)).toEqual(['a note']);
+  at.missing.add(SIDE_NOTES);
+  const w = world();
+  await open(w, 't1');
+  at.missing.delete(SIDE_NOTES);
+  at.sideNotes = JSON.stringify({
+    explanation: '',
+    line:        'a note',
+    shownAt:     1,
+    tag:         'Heads up',
+  });
+  at.reported.set('/h/.claude/shelf', [
+    '/real/frame/home/.claude/shelf/you-should-know/s-11.jsonl',
+  ]);
+  at.touch.get('/h/.claude/shelf')?.();
+  await tick();
+  at.touch.get(SIDE_NOTES)?.();
+  await tick();
+  expect(w.feed.sideNotes().map((n) => n.line)).toEqual([ 'a note' ]);
 });
 
 test("the thread's notes settle by its state, at its opening and at each change of it", async () => {
-    const w = world();
-    await open(w, 't1');
-    const file = w.feed.file();
-    expect(file).toContain('s-11');
-    expect(w.said.settled).toEqual([[file, { joined: [], taken: ['j1'] }]]);
-    at.state = { joins: { joined: ['j1'], taken: [] } };
-    at.touch.get(STATE_DIR)?.();
-    await tick();
-    expect(w.said.settled.at(-1)).toEqual([
-        file,
-        { joined: ['j1'], taken: [] },
-    ]);
-    expect(w.said.changed).toBe(2);
+  const w = world();
+  await open(w, 't1');
+  const file = w.feed.file();
+  expect(file).toContain('s-11');
+  expect(w.said.settled).toEqual([[ file, { joined: [], taken: [ 'j1' ] }]]);
+  at.state = { joins: { joined: [ 'j1' ], taken: [] } };
+  at.touch.get(STATE_DIR)?.();
+  await tick();
+  expect(w.said.settled.at(-1)).toEqual([ file, { joined: [ 'j1' ], taken: [] }]);
+  expect(w.said.changed).toBe(2);
 });
 
 test('a state read herdr never answers is given up: the next change is read', async () => {
-    const w = world();
-    await open(w, 't1');
-    const file = w.feed.file() ?? '';
-    at.isWaitOver = true;
-    at.isStateLost = true;
-    at.touch.get(STATE_DIR)?.();
-    await vi.waitFor(() => expect(at.isStateLost).toBe(false));
-    at.state = { joins: { joined: ['j1'], taken: [] } };
-    at.touch.get(STATE_DIR)?.();
-    await vi.waitFor(() =>
-        expect(w.feed.joinsOf(file)).toEqual({ joined: ['j1'], taken: [] }),
-    );
+  const w = world();
+  await open(w, 't1');
+  const file = w.feed.file() ?? '';
+  at.isWaitOver = true;
+  at.isStateLost = true;
+  at.touch.get(STATE_DIR)?.();
+  await vi.waitFor(() => expect(at.isStateLost).toBe(false));
+  at.state = { joins: { joined: [ 'j1' ], taken: [] } };
+  at.touch.get(STATE_DIR)?.();
+  await vi.waitFor(() =>
+    expect(w.feed.joinsOf(file)).toEqual({ joined: [ 'j1' ], taken: [] }),
+  );
 });
 
 test('a state read given up that answers after a newer one changes nothing', async () => {
-    const w = world();
-    await open(w, 't1');
-    const file = w.feed.file() ?? '';
-    at.isWaitOver = true;
-    at.isStateLost = true;
-    at.touch.get(STATE_DIR)?.();
-    await vi.waitFor(() => expect(at.isStateLost).toBe(false));
-    const newer = { joined: ['j2'], taken: [] };
-    at.state = { joins: newer };
-    at.touch.get(STATE_DIR)?.();
-    await vi.waitFor(() => expect(w.feed.joinsOf(file)).toEqual(newer));
-    at.lateState('{"joins":{"joined":["j1"],"taken":[]}}');
-    await tick();
-    expect(w.feed.joinsOf(file)).toEqual(newer);
+  const w = world();
+  await open(w, 't1');
+  const file = w.feed.file() ?? '';
+  at.isWaitOver = true;
+  at.isStateLost = true;
+  at.touch.get(STATE_DIR)?.();
+  await vi.waitFor(() => expect(at.isStateLost).toBe(false));
+  const newer = { joined: [ 'j2' ], taken: [] };
+  at.state = { joins: newer };
+  at.touch.get(STATE_DIR)?.();
+  await vi.waitFor(() => expect(w.feed.joinsOf(file)).toEqual(newer));
+  at.lateState('{"joins":{"joined":["j1"],"taken":[]}}');
+  await tick();
+  expect(w.feed.joinsOf(file)).toEqual(newer);
 });
 
 test('herdr refuses the watch of the state folder: it is read again after a pause, never left alone', async () => {
-    at.missing.add(STATE_DIR);
+  at.missing.add(STATE_DIR);
+  const w = world();
+  await open(w, 't1');
+  const file = w.feed.file() ?? '';
+  expect(pauses).toHaveLength(1);
+  at.missing.clear();
+  at.state = { joins: { joined: [ 'j1' ], taken: [] } };
+  pauses.shift()?.();
+  await tick();
+  expect(w.feed.joinsOf(file)).toEqual({ joined: [ 'j1' ], taken: [] });
+});
+
+test.each([
+  [ 'cannot be read', new Error('busy') ],
+  [ 'is half written', '{"joins":' ],
+])(
+  'a state that %s says nothing: what it listed stands',
+  async (_how, broken) => {
     const w = world();
     await open(w, 't1');
     const file = w.feed.file() ?? '';
-    expect(pauses).toHaveLength(1);
-    at.missing.clear();
-    at.state = { joins: { joined: ['j1'], taken: [] } };
-    pauses.shift()?.();
+    at.state = broken;
+    at.touch.get(STATE_DIR)?.();
     await tick();
-    expect(w.feed.joinsOf(file)).toEqual({ joined: ['j1'], taken: [] });
-});
-
-test.each([
-    ['cannot be read', new Error('busy')],
-    ['is half written', '{"joins":'],
-])(
-    'a state that %s says nothing: what it listed stands',
-    async (_how, broken) => {
-        const w = world();
-        await open(w, 't1');
-        const file = w.feed.file() ?? '';
-        at.state = broken;
-        at.touch.get(STATE_DIR)?.();
-        await tick();
-        expect([w.said.settled.length, w.feed.joinsOf(file)]).toEqual([
-            1,
-            { joined: [], taken: ['j1'] },
-        ]);
-        at.state = { joins: { joined: ['j1'], taken: [] } };
-        at.touch.get(STATE_DIR)?.();
-        await tick();
-        expect(w.said.settled).toHaveLength(2);
-    },
+    expect([ w.said.settled.length, w.feed.joinsOf(file) ]).toEqual([
+      1,
+      { joined: [], taken: [ 'j1' ] },
+    ]);
+    at.state = { joins: { joined: [ 'j1' ], taken: [] } };
+    at.touch.get(STATE_DIR)?.();
+    await tick();
+    expect(w.said.settled).toHaveLength(2);
+  },
 );
 
 test('a thread with no state file takes no joins', async () => {
-    const w = world();
-    at.state = null;
-    await open(w, 't1');
-    expect(w.feed.joinsOf(w.feed.file() ?? '')).toBeNull();
+  const w = world();
+  at.state = null;
+  await open(w, 't1');
+  expect(w.feed.joinsOf(w.feed.file() ?? '')).toBeNull();
 });
 
 test('a state that moved no note says nothing', async () => {
-    const w = world();
-    w.answer.settle = async () => false;
-    await open(w, 't1');
-    expect([w.said.settled.length, w.said.changed]).toEqual([1, 0]);
+  const w = world();
+  w.answer.settle = async () => false;
+  await open(w, 't1');
+  expect([ w.said.settled.length, w.said.changed ]).toEqual([ 1, 0 ]);
 });
 
 test('what its state lists of its joins is unknown until it is read, and of another thread’s always', async () => {
-    const w = world();
-    await open(w, 't1');
-    const first = w.feed.file() ?? '';
-    expect(w.feed.joinsOf(first)).toEqual({ joined: [], taken: ['j1'] });
-    w.feed.follow('t2', cx as never);
-    while (!w.feed.file()?.includes('s-22')) await Promise.resolve();
-    const second = w.feed.file() ?? '';
-    expect(w.feed.joinsOf(second)).toBeUndefined();
-    await tick();
-    expect(w.feed.joinsOf(second)).toEqual({ joined: [], taken: ['j1'] });
-    expect(w.feed.joinsOf(first)).toBeUndefined();
+  const w = world();
+  await open(w, 't1');
+  const first = w.feed.file() ?? '';
+  expect(w.feed.joinsOf(first)).toEqual({ joined: [], taken: [ 'j1' ] });
+  w.feed.follow('t2', cx as never);
+
+  while (!w.feed.file()?.includes('s-22')) await Promise.resolve();
+  const second = w.feed.file() ?? '';
+  expect(w.feed.joinsOf(second)).toBeUndefined();
+  await tick();
+  expect(w.feed.joinsOf(second)).toEqual({ joined: [], taken: [ 'j1' ] });
+  expect(w.feed.joinsOf(first)).toBeUndefined();
 });
 
 test('an answer that comes after he left the thread says nothing in the next one', async () => {
-    const w = world();
-    let done = (_is: boolean) => {};
-    w.answer.settle = () =>
-        new Promise((resolve) => {
-            done = resolve;
-        });
-    await open(w, 't1');
-    w.answer.settle = async () => false;
-    await open(w, 't2');
-    done(true);
-    await tick();
-    expect(w.said.changed).toBe(0);
+  const w = world();
+  let done = (_is: boolean) => {};
+  w.answer.settle = () =>
+    new Promise((resolve) => {
+      done = resolve;
+    });
+  await open(w, 't1');
+  w.answer.settle = async () => false;
+  await open(w, 't2');
+  done(true);
+  await tick();
+  expect(w.said.changed).toBe(0);
 });
 
 test('his messages as they land, words that joined marked, never one still in the queue', async () => {
-    const w = world();
-    await open(w, 't1');
-    const dir =
-        [...at.touch.keys()].find(
-            (d) =>
-                d !== STATE_DIR &&
-                d !== REACTIONS &&
-                d !== JOINS &&
-                d !== SIDE_NOTES,
-        ) ?? '';
-    const changed = w.said.changed;
-    at.lines = [
-        { id: 'a', isJoin: true, text: 'a line' },
-        { id: 'b', isWaiting: true, text: 'queued' },
-    ];
-    at.touch.get(dir)?.();
-    await tick();
-    expect(w.said.arrived).toEqual([
-        [
-            w.feed.file(),
-            [expect.objectContaining({ isJoin: true, text: 'a line' })],
-        ],
-    ]);
-    expect(w.said.changed).toBe(changed + 1);
-    w.answer.arrived = false;
-    at.lines = [{ id: 'c', text: 'another' }];
-    at.touch.get(dir)?.();
-    await tick();
-    expect([w.said.arrived.length, w.said.changed]).toEqual([2, changed + 1]);
+  const w = world();
+  await open(w, 't1');
+  const dir =
+    [ ...at.touch.keys() ].find(
+      (d) =>
+        d !== STATE_DIR && d !== REACTIONS && d !== JOINS && d !== SIDE_NOTES,
+    ) ?? '';
+  const changed = w.said.changed;
+  at.lines = [
+    { id: 'a', isJoin: true, text: 'a line' },
+    { id: 'b', isWaiting: true, text: 'queued' },
+  ];
+  at.touch.get(dir)?.();
+  await tick();
+  expect(w.said.arrived).toEqual([
+    [
+      w.feed.file(),
+      [ expect.objectContaining({ isJoin: true, text: 'a line' }) ],
+    ],
+  ]);
+  expect(w.said.changed).toBe(changed + 1);
+  w.answer.arrived = false;
+  at.lines = [{ id: 'c', text: 'another' }];
+  at.touch.get(dir)?.();
+  await tick();
+  expect([ w.said.arrived.length, w.said.changed ]).toEqual([ 2, changed + 1 ]);
 });
 
 test.each([
-    ['a reply', 'l2', ['page', 0, 260]],
-    ['a note under it', 'l2#note-n1', ['page#note-n1', 40]],
-    ['a file under it', 'l2#file-0', ['page#file-0', 40]],
-    ['its pictures', 'l2#pictures', ['page#pictures', 40]],
-    ['a side note under it', 'l2#side-17', ['page#side-17', 40]],
-    [
-        'an open call’s card',
-        'l2#call-toolu_1#card',
-        ['page#call-toolu_1#card', 40],
-    ],
-    ['a row the page left alone', 'l9', ['l9', 40]],
+  [ 'a reply', 'l2', [ 'page', 0, 260 ]],
+  [ 'a note under it', 'l2#note-n1', [ 'page#note-n1', 40 ]],
+  [ 'a file under it', 'l2#file-0', [ 'page#file-0', 40 ]],
+  [ 'its pictures', 'l2#pictures', [ 'page#pictures', 40 ]],
+  [ 'a side note under it', 'l2#side-17', [ 'page#side-17', 40 ]],
+  [
+    'an open call’s card',
+    'l2#call-toolu_1#card',
+    [ 'page#call-toolu_1#card', 40 ],
+  ],
+  [ 'a row the page left alone', 'l9', [ 'l9', 40 ]],
 ])(
-    'an older page that joins the row he reads keeps his place on %s',
-    async (_what, id, to) => {
-        const w = world();
-        await open(w, 't1');
-        at.place = { id, offset: 40 };
-        at.pages = [JOINING];
-        w.feed.loadEarlier(cx as never);
-        await tick();
-        expect(w.said.restored).toEqual([to]);
-    },
+  'an older page that joins the row he reads keeps his place on %s',
+  async (_what, id, to) => {
+    const w = world();
+    await open(w, 't1');
+    at.place = { id, offset: 40 };
+    at.pages = [ JOINING ];
+    w.feed.loadEarlier(cx as never);
+    await tick();
+    expect(w.said.restored).toEqual([ to ]);
+  },
 );
 
 // the hunt's architect-reading 15: five kinds of row were looked for through 16 pages, then the place was lost
 test.each([
-    ['its pictures', 'l2#pictures', 1],
-    ['its × in the queue', 'waiting-1#unsend', 0],
-    ['a message in the queue', 'waiting-1', 0],
+  [ 'its pictures', 'l2#pictures', 1 ],
+  [ 'its × in the queue', 'waiting-1#unsend', 0 ],
+  [ 'a message in the queue', 'waiting-1', 0 ],
 ])(
-    'a reload with %s first on screen reads no older page',
-    async (_what, id, landed) => {
-        const w = world();
-        at.readText = 'a line';
-        at.saved = JSON.stringify({ id, offset: 4 });
-        // enough to fill the screen, and the pages it must leave alone
-        at.pages = Array.from({ length: 12 }, () => [message('m')]);
-        const left = () => at.pages.length;
-        await open(w, 't1');
-        const base = left();
-        expect(w.said.landed).toHaveLength(landed);
-        at.saved = null;
-        at.pages = Array.from({ length: 12 }, () => [message('m')]);
-        const plain = world();
-        await open(plain, 't1');
-        expect(base).toBe(left());
-        at.readText = '';
-    },
+  'a reload with %s first on screen reads no older page',
+  async (_what, id, landed) => {
+    const w = world();
+    at.readText = 'a line';
+    at.saved = JSON.stringify({ id, offset: 4 });
+    // enough to fill the screen, and the pages it must leave alone
+    at.pages = Array.from({ length: 12 }, () => [ message('m') ]);
+    const left = () => at.pages.length;
+    await open(w, 't1');
+    const base = left();
+    expect(w.said.landed).toHaveLength(landed);
+    at.saved = null;
+    at.pages = Array.from({ length: 12 }, () => [ message('m') ]);
+    const plain = world();
+    await open(plain, 't1');
+    expect(base).toBe(left());
+    at.readText = '';
+  },
 );
 
 // the 🔎's round 1 on slice B: the page's own files come first in the joined row
 test('an older page that brings a file above the row he reads keeps his place on the same file', async () => {
-    const w = world();
-    await open(w, 't1');
-    at.readText = 'see [a](file:///tmp/a.md)';
-    at.joinedText = `see [b](file:///tmp/b.md)\n\n${at.readText}`;
-    at.place = { id: 'l2#file-0', offset: 40 };
-    at.pages = [JOINING];
-    w.feed.loadEarlier(cx as never);
-    await tick();
-    expect(w.said.restored).toEqual([['page#file-1', 40]]);
-    at.readText = '';
-    at.joinedText = '';
+  const w = world();
+  await open(w, 't1');
+  at.readText = 'see [a](file:///tmp/a.md)';
+  at.joinedText = `see [b](file:///tmp/b.md)\n\n${ at.readText }`;
+  at.place = { id: 'l2#file-0', offset: 40 };
+  at.pages = [ JOINING ];
+  w.feed.loadEarlier(cx as never);
+  await tick();
+  expect(w.said.restored).toEqual([[ 'page#file-1', 40 ]]);
+  at.readText = '';
+  at.joinedText = '';
 });
 
 // FRM-723:W37: a 4 MiB page can be all pictures and Claude Code's own records, so a thread opened on one message or none
@@ -633,142 +632,144 @@ const message = (id: string) => ({ id, kind: 'mine', text: 'a line' });
 const call = (id: string) => ({ id, kind: 'tool', text: 'Read' });
 
 test('a thread whose newest page shows nothing opens on the messages above it', async () => {
-    at.lines = [{ id: 'call', kind: 'tool', text: 'Read' } as never];
-    at.pages = [
-        [],
-        [call('c1')],
-        [],
-        ...'abcdefgh'.split('').map((id) => [message(id)]),
-    ];
-    const w = world();
-    await open(w, 't1');
-    // three screens of 100 px, a one-line message 69 px: five messages, the rest left for his scroll
-    expect(at.pages).toHaveLength(3);
-    expect(w.feed.isRead()).toBe(true);
+  at.lines = [ { id: 'call', kind: 'tool', text: 'Read' } as never ];
+  at.pages = [
+    [],
+    [ call('c1') ],
+    [],
+    ...'abcdefgh'.split('').map((id) => [ message(id) ]),
+  ];
+  const w = world();
+  await open(w, 't1');
+  // three screens of 100 px, a one-line message 69 px: five messages, the rest left for his scroll
+  expect(at.pages).toHaveLength(3);
+  expect(w.feed.isRead()).toBe(true);
 });
 
 test('one ask near the top reads past the pages that show nothing, and stops at the start', async () => {
-    const w = world();
-    await open(w, 't1');
-    at.place = { id: 'x', offset: 4 };
-    at.pages = [[], [], [message('a')]];
-    w.feed.loadEarlier(cx as never);
-    await tick();
-    expect(at.pages).toEqual([]);
-    // the two blank pages leave his scroll alone
-    expect(w.said.restored).toEqual([['x', 4]]);
+  const w = world();
+  await open(w, 't1');
+  at.place = { id: 'x', offset: 4 };
+  at.pages = [[], [], [ message('a') ]];
+  w.feed.loadEarlier(cx as never);
+  await tick();
+  expect(at.pages).toEqual([]);
+  // the two blank pages leave his scroll alone
+  expect(w.said.restored).toEqual([[ 'x', 4 ]]);
 });
 
 describe('the conversation changes under the same Claude', () => {
-    const look = async () => {
-        lookAgain();
-        await tick();
-    };
+  const look = async () => {
+    lookAgain();
+    await tick();
+  };
 
-    test('a /clear shows the new one, and the /resume back the old', async () => {
-        const w = world();
-        await open(w, 't1');
-        const files = [w.feed.file()];
-        for (const sid of ['s-new', 's-11']) {
-            at.sids.set('11', sid);
-            await look();
-            files.push(w.feed.file());
-        }
-        expect(files.map((f) => f?.split('/').at(-1))).toEqual([
-            's-11.jsonl',
-            's-new.jsonl',
-            's-11.jsonl',
-        ]);
-        expect(w.feed.address()).toBe('t1');
-        // his unsent words go along each time, and the quill is never shown as no thread's between
-        expect(w.said.followed).toEqual([
-            ['s-11', 's-new'],
-            ['s-new', 's-11'],
-        ]);
-        expect(w.said.cleared).toEqual([null, ...files]);
-    });
+  test('a /clear shows the new one, and the /resume back the old', async () => {
+    const w = world();
+    await open(w, 't1');
+    const files = [ w.feed.file() ];
 
-    test('a /clear while he looks at another tab: his words go along once he is back', async () => {
-        const w = world();
-        await open(w, 't1');
-        const first = w.feed.file() ?? '';
-        await open(w, 't2');
-        at.sids.set('11', 's-new');
-        await open(w, 't1');
-        expect(w.said.followed).toEqual([['s-11', 's-new']]);
-        // a send of the old conversation still on its way finds the quill he sees
-        expect(w.feed.fileNow(first)).toBe(w.feed.file());
-    });
+    for (const sid of [ 's-new', 's-11' ]) {
+      at.sids.set('11', sid);
+      await look();
+      files.push(w.feed.file());
+    }
+    expect(files.map((f) => f?.split('/').at(-1))).toEqual([
+      's-11.jsonl',
+      's-new.jsonl',
+      's-11.jsonl',
+    ]);
+    expect(w.feed.address()).toBe('t1');
+    // his unsent words go along each time, and the quill is never shown as no thread's between
+    expect(w.said.followed).toEqual([
+      [ 's-11', 's-new' ],
+      [ 's-new', 's-11' ],
+    ]);
+    expect(w.said.cleared).toEqual([ null, ...files ]);
+  });
 
-    test('a /clear while the chat reloads: his words go along, and a send cut off finds the new one', async () => {
-        const w = world();
-        await open(w, 't1');
-        const first = w.feed.file() ?? '';
-        at.sids.set('11', 's-new');
-        const next = world();
-        await open(next, 't1');
-        expect(next.said.followed).toEqual([['s-11', 's-new']]);
-        expect(next.feed.fileNow(first)).toBe(next.feed.file());
-    });
+  test('a /clear while he looks at another tab: his words go along once he is back', async () => {
+    const w = world();
+    await open(w, 't1');
+    const first = w.feed.file() ?? '';
+    await open(w, 't2');
+    at.sids.set('11', 's-new');
+    await open(w, 't1');
+    expect(w.said.followed).toEqual([[ 's-11', 's-new' ]]);
+    // a send of the old conversation still on its way finds the quill he sees
+    expect(w.feed.fileNow(first)).toBe(w.feed.file());
+  });
 
-    test('another tab resumed what this one left by a /clear: its words stay there', async () => {
-        const w = world();
-        await open(w, 't1');
-        await open(w, 't2');
-        at.sids.set('11', 's-new');
-        at.sids.set('22', 's-11');
-        await look();
-        const resumed = w.feed.file() ?? '';
-        const before = w.said.followed.length;
-        await open(w, 't1');
-        expect(w.said.followed.slice(before)).toEqual([]);
-        expect(w.feed.fileNow(resumed)).toBe(resumed);
-    });
+  test('a /clear while the chat reloads: his words go along, and a send cut off finds the new one', async () => {
+    const w = world();
+    await open(w, 't1');
+    const first = w.feed.file() ?? '';
+    at.sids.set('11', 's-new');
+    const next = world();
+    await open(next, 't1');
+    expect(next.said.followed).toEqual([[ 's-11', 's-new' ]]);
+    expect(next.feed.fileNow(first)).toBe(next.feed.file());
+  });
 
-    test('another thread is no such move: each keeps its own quill', async () => {
-        const w = world();
-        await open(w, 't1');
-        await open(w, 't2');
-        await open(w, 't1');
-        expect(w.said.followed).toEqual([]);
-    });
+  test('another tab resumed what this one left by a /clear: its words stay there', async () => {
+    const w = world();
+    await open(w, 't1');
+    await open(w, 't2');
+    at.sids.set('11', 's-new');
+    at.sids.set('22', 's-11');
+    await look();
+    const resumed = w.feed.file() ?? '';
+    const before = w.said.followed.length;
+    await open(w, 't1');
+    expect(w.said.followed.slice(before)).toEqual([]);
+    expect(w.feed.fileNow(resumed)).toBe(resumed);
+  });
 
-    test('a thread first seen with its file half-written opens at the next look', async () => {
-        at.sids.set('11', null);
-        const w = world();
-        await open(w, 't1');
-        expect([w.feed.file(), w.feed.error()]).toEqual([
-            null,
-            'this thread has no session file yet',
-        ]);
-        at.sids.clear();
-        await look();
-        expect([w.feed.file()?.endsWith('s-11.jsonl'), w.feed.error()]).toEqual(
-            [true, null],
-        );
-    });
+  test('another thread is no such move: each keeps its own quill', async () => {
+    const w = world();
+    await open(w, 't1');
+    await open(w, 't2');
+    await open(w, 't1');
+    expect(w.said.followed).toEqual([]);
+  });
 
-    test('a look that finds the same one, or its file half-written, opens nothing', async () => {
-        const w = world();
-        await open(w, 't1');
-        const made = at.readers;
-        await look();
-        at.sids.set('11', null);
-        await look();
-        expect([at.readers, w.feed.file()?.endsWith('s-11.jsonl')]).toEqual([
-            made,
-            true,
-        ]);
-    });
+  test('a thread first seen with its file half-written opens at the next look', async () => {
+    at.sids.set('11', null);
+    const w = world();
+    await open(w, 't1');
+    expect([ w.feed.file(), w.feed.error() ]).toEqual([
+      null,
+      'this thread has no session file yet',
+    ]);
+    at.sids.clear();
+    await look();
+    expect([ w.feed.file()?.endsWith('s-11.jsonl'), w.feed.error() ]).toEqual([
+      true,
+      null,
+    ]);
+  });
+
+  test('a look that finds the same one, or its file half-written, opens nothing', async () => {
+    const w = world();
+    await open(w, 't1');
+    const made = at.readers;
+    await look();
+    at.sids.set('11', null);
+    await look();
+    expect([ at.readers, w.feed.file()?.endsWith('s-11.jsonl') ]).toEqual([
+      made,
+      true,
+    ]);
+  });
 });
 
 // the hunt's bugs-herdr 50
 test('a thread found stays writable, though a later ps answers nothing', async () => {
-    const w = world();
-    await open(w, 't1');
-    const file = w.feed.file();
-    at.isPsDown = true;
-    lookAgain();
-    await tick();
-    expect([w.feed.address(), w.feed.file()]).toEqual(['t1', file]);
+  const w = world();
+  await open(w, 't1');
+  const file = w.feed.file();
+  at.isPsDown = true;
+  lookAgain();
+  await tick();
+  expect([ w.feed.address(), w.feed.file() ]).toEqual([ 't1', file ]);
 });

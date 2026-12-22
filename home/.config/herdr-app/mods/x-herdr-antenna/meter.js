@@ -6,7 +6,7 @@ import { div } from 'gpui-kit';
 
 import { meterFill } from './meter-fill.js';
 import { SIZE } from './ui-type.js';
-import { WIND, meterLevel } from './wind-lines.js';
+import { meterLevel, WIND } from './wind-lines.js';
 
 /** @typedef {Record<string, import('gpui-kit').Color>} Theme */
 
@@ -18,101 +18,88 @@ import { WIND, meterLevel } from './wind-lines.js';
  * @param {Theme} t @param {number | null} percent @param {Wind} [wind]
  */
 export function contextBar(t, percent, wind = WIND) {
-    const share = Math.max(0, Math.min(percent ?? 0, 100));
-    const isHot = percent !== null && meterLevel(percent, wind) === 'hot';
-    // a later segment's edge reaches 1 px back over the one before, so the two share one line at the seam, and each end's
-    // line falls on its notch; the first one's left end is a half circle, as the track's 6 px round end cuts T7's fill
-    const part = (
-        /** @type {number} */ from,
-        /** @type {number} */ to,
-        /** @type {string} */ hue,
-    ) =>
-        meterFill(t, {
-            color: t[`meter_${hue}`] ?? t.dim,
-            from,
-            roundLeft: from > 0 ? 0 : 3,
-            seam: from > 0 ? 1 : 0,
-            soft: t[`meter_${hue}_soft`],
-            to,
-        });
-    // the notch lies on the seam where the next colour starts, the 1 px line two segments share, 1 px left of its
-    // share (T7 drew it 1 px past the seam, a design wisp)
-    const notch = (/** @type {number} */ at) =>
-        div()
+  const share = Math.max(0, Math.min(percent ?? 0, 100));
+  const isHot = percent !== null && meterLevel(percent, wind) === 'hot';
+  // a later segment's edge reaches 1 px back over the one before, so the two share one line at the seam, and each end's
+  // line falls on its notch; the first one's left end is a half circle, as the track's 6 px round end cuts T7's fill
+  const part = (
+    /** @type {number} */ from,
+    /** @type {number} */ to,
+    /** @type {string} */ hue,
+  ) =>
+    meterFill(t, {
+      color:     t[ `meter_${ hue }` ] ?? t.dim,
+      from,
+      roundLeft: from > 0 ? 0 : 3,
+      seam:      from > 0 ? 1 : 0,
+      soft:      t[ `meter_${ hue }_soft` ],
+      to,
+    });
+  // the notch lies on the seam where the next colour starts, the 1 px line two segments share, 1 px left of its
+  // share (T7 drew it 1 px past the seam, a design wisp)
+  const notch = (/** @type {number} */ at) =>
+    div()
+      .absolute()
+      .top('0px')
+      .left(`${ at }%`)
+      .ml(-1)
+      .w('1px')
+      .h_full()
+      .bg(/** @type {import('gpui-kit').Color} */ (`${ t.foreground }9e`));
+
+  return h_flex()
+    .h(14)
+    .gap(8)
+    .items_center()
+    .child(
+      div()
+        .relative()
+        .flex_1()
+        .min_w(0)
+        .h(6)
+        .child(
+          div()
             .absolute()
+            .left('0px')
             .top('0px')
-            .left(`${at}%`)
-            .ml(-1)
-            .w('1px')
-            .h_full()
-            .bg(/** @type {import('gpui-kit').Color} */ (`${t.foreground}9e`));
-    return h_flex()
-        .h(14)
-        .gap(8)
-        .items_center()
-        .child(
-            div()
-                .relative()
-                .flex_1()
-                .min_w(0)
-                .h(6)
-                .child(
-                    div()
-                        .absolute()
-                        .left('0px')
-                        .top('0px')
-                        .size_full()
-                        .rounded(6)
-                        .overflow_hidden()
-                        .bg(
-                            /** @type {import('gpui-kit').Color} */ (
-                                `${t.foreground}12`
-                            ),
-                        )
-                        // the track's 13 % edge lies under the fill, as T7's inset edge does: a border on this box would
-                        // clip the fill 1 px inside it
-                        .child(
-                            div()
-                                .absolute()
-                                .top(0)
-                                .left(0)
-                                .size_full()
-                                .rounded(6)
-                                .border_1()
-                                .border_color(
-                                    /** @type {import('gpui-kit').Color} */ (
-                                        `${t.foreground}21`
-                                    ),
-                                ),
-                        )
-                        .child(part(0, Math.min(share, wind.notice), 'lilac'))
-                        .when(share > wind.notice, (el) =>
-                            el.child(
-                                part(
-                                    wind.notice,
-                                    Math.min(share, wind.must),
-                                    'amber',
-                                ),
-                            ),
-                        )
-                        .when(share > wind.must, (el) =>
-                            el.child(part(wind.must, share, 'coral')),
-                        ),
-                )
-                .when(percent !== null, (el) =>
-                    el.child(notch(wind.notice)).child(notch(wind.must)),
+            .size_full()
+            .rounded(6)
+            .overflow_hidden()
+            .bg(/** @type {import('gpui-kit').Color} */ (`${ t.foreground }12`))
+            // the track's 13 % edge lies under the fill, as T7's inset edge does: a border on this box would
+            // clip the fill 1 px inside it
+            .child(
+              div()
+                .absolute()
+                .top(0)
+                .left(0)
+                .size_full()
+                .rounded(6)
+                .border_1()
+                .border_color(
+                  /** @type {import('gpui-kit').Color} */ (`${ t.foreground }21`),
                 ),
+            )
+            .child(part(0, Math.min(share, wind.notice), 'lilac'))
+            .when(share > wind.notice, (el) =>
+              el.child(part(wind.notice, Math.min(share, wind.must), 'amber')),
+            )
+            .when(share > wind.must, (el) =>
+              el.child(part(wind.must, share, 'coral')),
+            ),
         )
-        .child(
-            div()
-                .flex_none()
-                .min_w(30)
-                .text_right()
-                .text_size(SIZE.small)
-                .when(percent !== null, (el) => el.font_semibold())
-                .text_color(
-                    percent === null ? t.dim : isHot ? t.ansi1 : t.muted,
-                )
-                .child(percent === null ? '—' : `${percent}%`),
-        );
+        .when(percent !== null, (el) =>
+          el.child(notch(wind.notice)).child(notch(wind.must)),
+        ),
+    )
+    .child(
+      div()
+        .flex_none()
+        .min_w(30)
+        .text_right()
+        .text_size(SIZE.small)
+        .when(percent !== null, (el) => el.font_semibold())
+        .text_color(percent === null ? t.dim : isHot ? t.ansi1 : t.muted)
+        .child(percent === null ? '—' : `${ percent }%`),
+    );
 }

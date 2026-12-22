@@ -5,31 +5,33 @@ import { createFileEdits } from './file-edits.js';
 import { SETTINGS_DIR, SETTINGS_FILE } from './shelf-paths.js';
 
 /** what he is told of a file `isSettingsBroken` names */
-export const SETTINGS_BROKEN = `your settings file is broken, so nothing was written over it: fix ~/${SETTINGS_FILE}`;
+export const SETTINGS_BROKEN = `your settings file is broken, so nothing was written over it: fix ~/${ SETTINGS_FILE }`;
 
 /** @param {unknown} value */
 const isObject = (value) =>
-    Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** his rows from the file's text; null: none stored, or unreadable @param {string | null} text @returns {Record<string, unknown> | null} */
 export function settingRowsIn(text) {
-    try {
-        const rows = JSON.parse(text ?? '')?.rows;
-        return isObject(rows) ? rows : null;
-    } catch {
-        return null;
-    }
+  try {
+    const rows = JSON.parse(text ?? '')?.rows;
+
+    return isObject(rows) ? rows : null;
+  } catch {
+    return null;
+  }
 }
 
 /** the file holds words no reader can take rows from, his by hand or cut short; a missing or blank one holds nothing @param {string | null} text */
 export function isSettingsBroken(text) {
-    if (!text?.trim()) return false;
-    try {
-        const file = JSON.parse(text);
-        return !isObject(file) || ('rows' in file && !isObject(file.rows));
-    } catch {
-        return true;
-    }
+  if (!text?.trim()) return false;
+  try {
+    const file = JSON.parse(text);
+
+    return !isObject(file) || ('rows' in file && !isObject(file.rows));
+  } catch {
+    return true;
+  }
 }
 
 const inFile = createFileEdits();
@@ -42,23 +44,24 @@ const inFile = createFileEdits();
  * @returns {Promise<string>} the file's text after the write
  */
 export function saveSettingsFile(herdr, edit) {
-    const path = `${herdr.home()}/${SETTINGS_FILE}`;
-    return inFile(
-        {
-            async read() {
-                const made = await herdr.exec('mkdir', [
-                    '-p',
-                    `${herdr.home()}/${SETTINGS_DIR}`,
-                ]);
-                if (made.code !== 0)
-                    throw new Error(made.stderr.trim() || 'mkdir failed');
-                const text = await herdr.readTextFile(path);
-                if (isSettingsBroken(text)) throw new Error(SETTINGS_BROKEN);
-                return text;
-            },
-            write: (text, expected) =>
-                herdr.writeTextFile(path, text, expected),
-        },
-        edit,
-    );
+  const path = `${ herdr.home() }/${ SETTINGS_FILE }`;
+
+  return inFile(
+    {
+      async read() {
+        const made = await herdr.exec('mkdir', [
+          '-p',
+          `${ herdr.home() }/${ SETTINGS_DIR }`,
+        ]);
+        if (made.code !== 0)
+          throw new Error(made.stderr.trim() || 'mkdir failed');
+        const text = await herdr.readTextFile(path);
+        if (isSettingsBroken(text)) throw new Error(SETTINGS_BROKEN);
+
+        return text;
+      },
+      write: (text, expected) => herdr.writeTextFile(path, text, expected),
+    },
+    edit,
+  );
 }

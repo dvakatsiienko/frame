@@ -8,21 +8,23 @@ import { callRowId, cardRowId, isCardRow } from './row-id.js';
 
 /** @param {(id: string) => string} [idNow] the id of the row that holds a tool call's line now */
 export function createToolFolds(idNow = (id) => id) {
-    const open = createOpenRows(idNow);
-    return {
-        clear: open.clear,
-        /** @param {string} id a tool row's or a call row's */
-        isOpen: open.has,
-        /**
-         * a click on a fold or a call: it opens, or closes, alone; a click in a card changes nothing (FRM-659:W4)
-         * @param {string} id @returns {boolean} whether a fold moved
-         */
-        toggle(id) {
-            if (isCardRow(id)) return false;
-            if (!open.close(id)) open.open(id);
-            return true;
-        },
-    };
+  const open = createOpenRows(idNow);
+
+  return {
+    clear:  open.clear,
+    /** @param {string} id a tool row's or a call row's */
+    isOpen: open.has,
+    /**
+     * a click on a fold or a call: it opens, or closes, alone; a click in a card changes nothing (FRM-659:W4)
+     * @param {string} id @returns {boolean} whether a fold moved
+     */
+    toggle(id) {
+      if (isCardRow(id)) return false;
+      if (!open.close(id)) open.open(id);
+
+      return true;
+    },
+  };
 }
 
 /**
@@ -31,33 +33,35 @@ export function createToolFolds(idNow = (id) => id) {
  * @param {readonly Row[]} rows @param {ReturnType<typeof createToolFolds>} folds @returns {Row[]}
  */
 export function withCallRows(rows, folds) {
-    return rows.flatMap((row) => {
-        if (row.kind !== 'tool' || !folds.isOpen(row.id)) return [row];
-        const calls = (row.calls ?? []).flatMap((call, i) => {
-            const id = callRowId(row.id, call.id || String(i));
-            const isOpen = folds.isOpen(id);
-            const callRow = {
-                ...row,
-                calls: [call],
-                id,
-                text: call.arg ? `${call.name} ${call.arg}` : call.name,
-                tools: [call.name],
-                version: isOpen ? 2 : 1,
-            };
-            return isOpen
-                ? [
-                      callRow,
-                      // its text is the json it shows, so find counts and steps to what the card holds
-                      {
-                          ...callRow,
-                          id: cardRowId(id),
-                          text: call.input ?? '',
-                          version: 1,
-                      },
-                  ]
-                : [callRow];
-        });
-        // an open fold draws ▾, so it is drawn again: a half step no closed version reaches
-        return [{ ...row, version: row.version + 0.5 }, ...calls];
+  return rows.flatMap((row) => {
+    if (row.kind !== 'tool' || !folds.isOpen(row.id)) return [ row ];
+    const calls = (row.calls ?? []).flatMap((call, i) => {
+      const id = callRowId(row.id, call.id || String(i));
+      const isOpen = folds.isOpen(id);
+      const callRow = {
+        ...row,
+        calls:   [ call ],
+        id,
+        text:    call.arg ? `${ call.name } ${ call.arg }` : call.name,
+        tools:   [ call.name ],
+        version: isOpen ? 2 : 1,
+      };
+
+      return isOpen
+        ? [
+            callRow,
+            // its text is the json it shows, so find counts and steps to what the card holds
+            {
+              ...callRow,
+              id:      cardRowId(id),
+              text:    call.input ?? '',
+              version: 1,
+            },
+          ]
+        : [ callRow ];
     });
+
+    // an open fold draws ▾, so it is drawn again: a half step no closed version reaches
+    return [{ ...row, version: row.version + 0.5 }, ...calls ];
+  });
 }

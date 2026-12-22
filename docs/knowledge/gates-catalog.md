@@ -20,7 +20,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 ## frame — when you commit, the files
 
-- **format**: the staged code is tidy (biome), 2 s
+- **format**: the staged code is tidy (`oxc-polish`), 2 s; **lint**: it breaks no code rule (`oxlint`), 1 s
 - **typecheck**: the code's types fit together, 2 s
 - **test**: the tests for what changed still pass; none for a pocket-only commit, 28 s
 - **cited-docs**: a doc a memory or skill file newly cites is one the review tiers read as memory; no added cite, no run, else about 4 s

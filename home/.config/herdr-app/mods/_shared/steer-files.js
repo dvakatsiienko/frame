@@ -14,74 +14,77 @@ const PREFIX = 'steer-files:';
  * @param {(paths: string[]) => void} [forget] the files a steer let go before any send, × or cleared: a pasted copy dies with them
  */
 export function createSteerFiles(store, forget = () => {}) {
-    /** @param {string} key */
-    const storeKey = (key) => `${PREFIX}${key}`;
-    /** @param {string} key */
-    const sentKey = (key) => `steer-sent:${key}`;
-    // a file that rode a send stays on disk: the thread may read its path later (his «nothing lost», FRM-645 W43)
-    /** @param {string} key @param {string[]} paths */
-    const forgetUnsent = (key, paths) => {
-        /** @type {unknown} */
-        let sent = [];
-        try {
-            sent = JSON.parse(kept(store, sentKey(key)) ?? '[]');
-        } catch {}
-        const sentPaths = Array.isArray(sent) ? sent : [];
-        const unsent = paths.filter((p) => !sentPaths.includes(p));
-        if (unsent.length) forget(unsent);
-    };
+  /** @param {string} key */
+  const storeKey = (key) => `${ PREFIX }${ key }`;
+  /** @param {string} key */
+  const sentKey = (key) => `steer-sent:${ key }`;
+  // a file that rode a send stays on disk: the thread may read its path later (his «nothing lost», FRM-645 W43)
+  /** @param {string} key @param {string[]} paths */
+  const forgetUnsent = (key, paths) => {
+    /** @type {unknown} */
+    let sent = [];
+    try {
+      sent = JSON.parse(kept(store, sentKey(key)) ?? '[]');
+    } catch {}
+    const sentPaths = Array.isArray(sent) ? sent : [];
+    const unsent = paths.filter((p) => !sentPaths.includes(p));
+    if (unsent.length) forget(unsent);
+  };
 
-    // the store is the one owner, read each time: a copy kept here once read empty for good (his 19:15 shot), made under
-    // another mod's store as kept.test.ts shows
-    /** @param {string} key @returns {string[]} */
-    function of(key) {
-        try {
-            const parsed = JSON.parse(kept(store, storeKey(key)) ?? '[]');
-            return Array.isArray(parsed)
-                ? parsed.filter((p) => typeof p === 'string')
-                : [];
-        } catch {
-            return [];
-        }
+  // the store is the one owner, read each time: a copy kept here once read empty for good (his 19:15 shot), made under
+  // another mod's store as kept.test.ts shows
+  /** @param {string} key @returns {string[]} */
+  function of(key) {
+    try {
+      const parsed = JSON.parse(kept(store, storeKey(key)) ?? '[]');
+
+      return Array.isArray(parsed)
+        ? parsed.filter((p) => typeof p === 'string')
+        : [];
+    } catch {
+      return [];
     }
+  }
 
-    /** @param {string} key @param {string[]} next */
-    function set(key, next) {
-        keep(store, storeKey(key), next.length ? JSON.stringify(next) : '');
-    }
+  /** @param {string} key @param {string[]} next */
+  function set(key, next) {
+    keep(store, storeKey(key), next.length ? JSON.stringify(next) : '');
+  }
 
-    return {
-        /** dropped or pasted files, each once: whether any was new @param {string} key @param {string[]} paths */
-        add(key, paths) {
-            const had = of(key);
-            const next = withFiles(had, paths);
-            if (next.length === had.length) return false;
-            set(key, next);
-            return true;
-        },
-        /** a sent or cleared steer takes its files with it @param {string} key */
-        clear(key) {
-            const gone = of(key);
-            if (gone.length) {
-                set(key, []);
-                forgetUnsent(key, gone);
-            }
-            keep(store, sentKey(key), '');
-        },
-        /** the steer as it leaves: the words, then each file's path on its own line @param {string} key @param {string} text */
-        joined(key, text) {
-            const files = of(key);
-            if (files.length) keep(store, sentKey(key), JSON.stringify(files));
-            return [text.trim(), ...files].filter(Boolean).join('\n');
-        },
-        of,
-        /** × on one file @param {string} key @param {string} path */
-        remove(key, path) {
-            set(
-                key,
-                of(key).filter((p) => p !== path),
-            );
-            forgetUnsent(key, [path]);
-        },
-    };
+  return {
+    /** dropped or pasted files, each once: whether any was new @param {string} key @param {string[]} paths */
+    add(key, paths) {
+      const had = of(key);
+      const next = withFiles(had, paths);
+      if (next.length === had.length) return false;
+      set(key, next);
+
+      return true;
+    },
+    /** a sent or cleared steer takes its files with it @param {string} key */
+    clear(key) {
+      const gone = of(key);
+      if (gone.length) {
+        set(key, []);
+        forgetUnsent(key, gone);
+      }
+      keep(store, sentKey(key), '');
+    },
+    /** the steer as it leaves: the words, then each file's path on its own line @param {string} key @param {string} text */
+    joined(key, text) {
+      const files = of(key);
+      if (files.length) keep(store, sentKey(key), JSON.stringify(files));
+
+      return [ text.trim(), ...files ].filter(Boolean).join('\n');
+    },
+    of,
+    /** × on one file @param {string} key @param {string} path */
+    remove(key, path) {
+      set(
+        key,
+        of(key).filter((p) => p !== path),
+      );
+      forgetUnsent(key, [ path ]);
+    },
+  };
 }

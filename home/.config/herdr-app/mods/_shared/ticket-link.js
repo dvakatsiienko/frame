@@ -9,17 +9,18 @@ import { isWebLink, linkPath } from './open-path.js';
  * @returns {{ kind: 'web' | 'file', label: string } | null}
  */
 export function linkOf(link) {
-    const text = link?.trim() ?? '';
-    const path = linkPath(text, '~');
-    if (path)
-        return { kind: 'file', label: path.slice(path.lastIndexOf('/') + 1) };
-    const url = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)/i.exec(text);
-    if (!url || !isWebLink(text)) return null;
-    const scheme = (url[1] ?? '').toLowerCase();
-    return {
-        kind: 'web',
-        label: /^https?$/.test(scheme) && url[2] ? url[2] : scheme,
-    };
+  const text = link?.trim() ?? '';
+  const path = linkPath(text, '~');
+  if (path)
+    return { kind: 'file', label: path.slice(path.lastIndexOf('/') + 1) };
+  const url = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)/i.exec(text);
+  if (!url || !isWebLink(text)) return null;
+  const scheme = (url[ 1 ] ?? '').toLowerCase();
+
+  return {
+    kind:  'web',
+    label: /^https?$/.test(scheme) && url[ 2 ] ? url[ 2 ] : scheme,
+  };
 }
 
 /**
@@ -28,7 +29,7 @@ export function linkOf(link) {
  * @returns {string | null}
  */
 export function ticketUrl(ticket) {
-    return typeof ticket === 'string' && /^[A-Z]+-\d+$/.test(ticket)
-        ? `https://linear.app/x-com/issue/${ticket}`
-        : null;
+  return typeof ticket === 'string' && /^[A-Z]+-\d+$/.test(ticket)
+    ? `https://linear.app/x-com/issue/${ ticket }`
+    : null;
 }

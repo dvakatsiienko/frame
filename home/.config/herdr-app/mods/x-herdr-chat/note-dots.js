@@ -17,16 +17,16 @@ const DOT_PRESS = 'note-dot:';
 
 /** the note a dot's press names, null for any other press @param {string | null} pressed */
 export const dotNoteOf = (pressed) =>
-    pressed?.startsWith(DOT_PRESS) ? pressed.slice(DOT_PRESS.length) : null;
+  pressed?.startsWith(DOT_PRESS) ? pressed.slice(DOT_PRESS.length) : null;
 
 /**
  * his live notes, each with the number its words carry: the order he made them, the emptied ones keeping their place
  * @param {readonly Note[]} notes @returns {{ note: Note, number: number }[]}
  */
 export const numberedNotes = (notes) =>
-    notes
-        .map((note, i) => ({ note, number: i + 1 }))
-        .filter(({ note }) => !isEmpty(note));
+  notes
+    .map((note, i) => ({ note, number: i + 1 }))
+    .filter(({ note }) => !isEmpty(note));
 
 /**
  * the dots, none for a message with no live note; with no press door (the measured copy) they keep their room
@@ -34,26 +34,28 @@ export const numberedNotes = (notes) =>
  * @returns {import('gpui-kit').Element[]}
  */
 export function noteDots(t, rowId, notes, pressing) {
-    const live = numberedNotes(notes);
-    if (!live.length) return [];
-    const dots = live.map(({ note, number }) => {
-        const dot = div()
-            .id(`note-dot-${rowId}-${note.id}`)
-            .size(16)
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .rounded(8)
-            // the ground his note's words are marked with, so a dot and its words read as one (dima, 17 Dec)
-            .bg(markColor(toneOf(note), t))
-            .text_size(10)
-            .font_medium()
-            .text_color(t.foreground)
-            .cursor_pointer()
-            .hover((st) => st.opacity(0.8))
-            .child(String(number));
-        return pressing ? pressing(dot, `${DOT_PRESS}${note.id}`) : dot;
-    });
-    return [h_flex().gap(3).items_center().children(dots)];
+  const live = numberedNotes(notes);
+  if (!live.length) return [];
+  const dots = live.map(({ note, number }) => {
+    const dot = div()
+      .id(`note-dot-${ rowId }-${ note.id }`)
+      .size(16)
+      .flex()
+      .flex_none()
+      .items_center()
+      .justify_center()
+      .rounded(8)
+      // the ground his note's words are marked with, so a dot and its words read as one (dima, 17 Dec)
+      .bg(markColor(toneOf(note), t))
+      .text_size(10)
+      .font_medium()
+      .text_color(t.foreground)
+      .cursor_pointer()
+      .hover((st) => st.opacity(0.8))
+      .child(String(number));
+
+    return pressing ? pressing(dot, `${ DOT_PRESS }${ note.id }`) : dot;
+  });
+
+  return [ h_flex().gap(3).items_center().children(dots) ];
 }

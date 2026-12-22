@@ -42,7 +42,7 @@ export const EMPTY = Object.freeze({ mark: null, text: '' });
 const MARKS = 'joins:marks';
 
 /** @param {string} thread */
-const draftKey = (thread) => `draft:${thread}`;
+const draftKey = (thread) => `draft:${ thread }`;
 
 /** a new event type turns this call red at typecheck @param {never} event @returns {never} */
 const unhandled = (event) => event;
@@ -53,57 +53,53 @@ const unhandled = (event) => event;
  * @returns {Quill}
  */
 export function next(quill, event) {
-    const { mark } = quill;
-    switch (event.type) {
-        case 'typed':
-            return event.text === quill.text
-                ? quill
-                : { ...quill, text: event.text };
-        case 'marked':
-            return { ...quill, mark: event.mark };
-        case 'retexted':
-            return mark?.id === event.id && mark.state === 'pending'
-                ? {
-                      ...quill,
-                      mark: {
-                          ...mark,
-                          files: event.files ?? mark.files,
-                          said: event.said,
-                      },
-                  }
-                : quill;
-        case 'shown':
-            return mark?.id === event.id && mark.state === 'pending'
-                ? {
-                      mark: { ...mark, state: 'joined' },
-                      text:
-                          wordsAfter(quill.text, event.said ?? mark.said) ??
-                          quill.text,
-                  }
-                : quill;
-        case 'unmarked':
-            return mark?.id === event.id ? { ...quill, mark: null } : quill;
-        case 'sent':
-            return {
-                ...quill,
-                text: wordsAfter(quill.text, event.said) ?? quill.text.trim(),
-            };
-        case 'returned':
-            // a send of files alone gives back no words: what he typed since stays as it is
-            if (!event.said) return quill;
-            // words marked to join stay first: the turn takes them off the front, and any before them would stay behind
-            // with the taken ones, to be sent twice
-            if (mark?.state === 'pending' && quill.text)
-                return { ...quill, text: `${quill.text}\n\n${event.said}` };
-            return {
-                ...quill,
-                text: quill.text
-                    ? `${event.said}\n\n${quill.text}`
-                    : event.said,
-            };
-        default:
-            return unhandled(event);
-    }
+  const { mark } = quill;
+
+  switch (event.type) {
+    case 'typed':
+      return event.text === quill.text ? quill : { ...quill, text: event.text };
+    case 'marked':
+      return { ...quill, mark: event.mark };
+    case 'retexted':
+      return mark?.id === event.id && mark.state === 'pending'
+        ? {
+            ...quill,
+            mark: {
+              ...mark,
+              files: event.files ?? mark.files,
+              said:  event.said,
+            },
+          }
+        : quill;
+    case 'shown':
+      return mark?.id === event.id && mark.state === 'pending'
+        ? {
+            mark: { ...mark, state: 'joined' },
+            text: wordsAfter(quill.text, event.said ?? mark.said) ?? quill.text,
+          }
+        : quill;
+    case 'unmarked':
+      return mark?.id === event.id ? { ...quill, mark: null } : quill;
+    case 'sent':
+      return {
+        ...quill,
+        text: wordsAfter(quill.text, event.said) ?? quill.text.trim(),
+      };
+    case 'returned':
+      // a send of files alone gives back no words: what he typed since stays as it is
+      if (!event.said) return quill;
+      // words marked to join stay first: the turn takes them off the front, and any before them would stay behind
+      // with the taken ones, to be sent twice
+      if (mark?.state === 'pending' && quill.text)
+        return { ...quill, text: `${ quill.text }\n\n${ event.said }` };
+
+      return {
+        ...quill,
+        text: quill.text ? `${ event.said }\n\n${ quill.text }` : event.said,
+      };
+    default:
+      return unhandled(event);
+  }
 }
 
 /**
@@ -112,107 +108,111 @@ export function next(quill, event) {
  * @param {(text: string) => void} [onWrite] told each text written to the screen from code: a box tells no change for it
  */
 export function createQuills(store, onWrite = () => {}) {
-    /** a thread's quill; the null key is the quill shown with no thread, never kept @type {Map<string | null, Quill>} */
-    const quills = new Map();
-    /** @type {{ thread: string | null, box: Box } | null} */
-    let shown = null;
+  /** a thread's quill; the null key is the quill shown with no thread, never kept @type {Map<string | null, Quill>} */
+  const quills = new Map();
+  /** @type {{ thread: string | null, box: Box } | null} */
+  let shown = null;
 
+  try {
+    const kept = JSON.parse(store.getItem(MARKS) ?? '[]');
+
+    for (const mark of Array.isArray(kept) ? kept : [])
+      if (typeof mark?.id === 'string' && typeof mark.thread === 'string')
+        quills.set(mark.thread, {
+          mark: { ...mark, state: 'pending' },
+          text: readDraft(mark.thread),
+        });
+  } catch {
+    // marks that cannot be read are marks lost: their rows are taken or time out on their own
+  }
+
+  /** @param {string} thread */
+  function readDraft(thread) {
     try {
-        const kept = JSON.parse(store.getItem(MARKS) ?? '[]');
-        for (const mark of Array.isArray(kept) ? kept : [])
-            if (typeof mark?.id === 'string' && typeof mark.thread === 'string')
-                quills.set(mark.thread, {
-                    mark: { ...mark, state: 'pending' },
-                    text: readDraft(mark.thread),
-                });
+      return store.getItem(draftKey(thread)) ?? '';
     } catch {
-        // marks that cannot be read are marks lost: their rows are taken or time out on their own
+      return '';
     }
+  }
 
-    /** @param {string} thread */
-    function readDraft(thread) {
-        try {
-            return store.getItem(draftKey(thread)) ?? '';
-        } catch {
-            return '';
-        }
+  /** @param {string} thread @param {string} text */
+  function keepDraft(thread, text) {
+    try {
+      if (text) store.setItem(draftKey(thread), text);
+      else store.removeItem(draftKey(thread));
+    } catch {
+      // a store that refuses loses the draft, never his typing
     }
+  }
 
-    /** @param {string} thread @param {string} text */
-    function keepDraft(thread, text) {
-        try {
-            if (text) store.setItem(draftKey(thread), text);
-            else store.removeItem(draftKey(thread));
-        } catch {
-            // a store that refuses loses the draft, never his typing
-        }
+  function keepMarks() {
+    const pending = [ ...quills.values() ]
+      .map((quill) => quill.mark)
+      .filter((mark) => mark?.state === 'pending');
+    try {
+      if (pending.length) store.setItem(MARKS, JSON.stringify(pending));
+      else store.removeItem(MARKS);
+    } catch {
+      // a store that refuses loses the mark across a reload, never now
     }
+  }
 
-    function keepMarks() {
-        const pending = [...quills.values()]
-            .map((quill) => quill.mark)
-            .filter((mark) => mark?.state === 'pending');
-        try {
-            if (pending.length) store.setItem(MARKS, JSON.stringify(pending));
-            else store.removeItem(MARKS);
-        } catch {
-            // a store that refuses loses the mark across a reload, never now
-        }
-    }
+  /** @param {string} text */
+  function write(text) {
+    if (!shown || shown.box.value() === text) return;
+    // told first: the box's change for this write must read as ours, never as a paste of his
+    onWrite(text);
+    shown.box.set_value(text);
+  }
 
-    /** @param {string} text */
-    function write(text) {
-        if (!shown || shown.box.value() === text) return;
-        // told first: the box's change for this write must read as ours, never as a paste of his
-        onWrite(text);
-        shown.box.set_value(text);
-    }
+  /** @param {string | null} thread @returns {Quill} */
+  function get(thread) {
+    const had = quills.get(thread);
+    if (had) return had;
+    if (thread === null) return EMPTY;
+    const quill = { mark: null, text: readDraft(thread) };
+    quills.set(thread, quill);
 
-    /** @param {string | null} thread @returns {Quill} */
-    function get(thread) {
-        const had = quills.get(thread);
-        if (had) return had;
-        if (thread === null) return EMPTY;
-        const quill = { mark: null, text: readDraft(thread) };
-        quills.set(thread, quill);
-        return quill;
-    }
+    return quill;
+  }
 
-    return {
-        /**
-         * one event on a thread's quill; the draft, the kept marks and the screen follow
-         * @param {string | null} thread the thread's transcript file; null: the quill shown with no thread
-         * @param {QuillEvent} event
-         * @returns {Quill}
-         */
-        apply(thread, event) {
-            const before = get(thread);
-            const now = next(before, event);
-            if (now !== before) {
-                quills.set(thread, now);
-                if (thread !== null && now.text !== before.text)
-                    keepDraft(thread, now.text);
-                if (thread !== null && now.mark !== before.mark) keepMarks();
-            }
-            // against the box itself, never the quill before: a submit can beat the change of Enter's line break
-            if (shown?.thread === thread) write(now.text);
-            return now;
-        },
-        get,
-        /** @param {string | null} thread @returns {Mark | null} */
-        markOf: (thread) => (thread === null ? null : get(thread).mark),
-        /**
-         * the box shows this thread's quill from now on; no thread starts an empty one
-         * @param {string | null} thread @param {Box} box
-         * @returns {string} the text it shows
-         */
-        show(thread, box) {
-            if (thread === null) quills.delete(null);
-            shown = { box, thread };
-            const { text } = get(thread);
-            onWrite(text);
-            if (box.value() !== text) box.set_value(text);
-            return text;
-        },
-    };
+  return {
+    /**
+     * one event on a thread's quill; the draft, the kept marks and the screen follow
+     * @param {string | null} thread the thread's transcript file; null: the quill shown with no thread
+     * @param {QuillEvent} event
+     * @returns {Quill}
+     */
+    apply(thread, event) {
+      const before = get(thread);
+      const now = next(before, event);
+      if (now !== before) {
+        quills.set(thread, now);
+        if (thread !== null && now.text !== before.text)
+          keepDraft(thread, now.text);
+        if (thread !== null && now.mark !== before.mark) keepMarks();
+      }
+      // against the box itself, never the quill before: a submit can beat the change of Enter's line break
+      if (shown?.thread === thread) write(now.text);
+
+      return now;
+    },
+    get,
+    /** @param {string | null} thread @returns {Mark | null} */
+    markOf: (thread) => (thread === null ? null : get(thread).mark),
+    /**
+     * the box shows this thread's quill from now on; no thread starts an empty one
+     * @param {string | null} thread @param {Box} box
+     * @returns {string} the text it shows
+     */
+    show(thread, box) {
+      if (thread === null) quills.delete(null);
+      shown = { box, thread };
+      const { text } = get(thread);
+      onWrite(text);
+      if (box.value() !== text) box.set_value(text);
+
+      return text;
+    },
+  };
 }

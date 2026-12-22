@@ -4,7 +4,7 @@
 // round it is not drawn again
 
 import { h_flex } from 'gpui-base';
-import { Background, PathBuilder, View, div } from 'gpui-kit';
+import { Background, div, PathBuilder, View } from 'gpui-kit';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** the words it crosses: their width in px, the ledge's colour `#rrggbb`, and whether it moves now @typedef {{ width: number, ground: string, isMoving: boolean }} Words */
@@ -16,73 +16,71 @@ export const PASS_MS = 2250;
 export const REST_MS = 350;
 
 const whole = () =>
-    PathBuilder.fill()
-        .move_to('0%', '0%')
-        .line_to('100%', '0%')
-        .line_to('100%', '100%')
-        .line_to('0%', '100%')
-        .close()
-        .build();
+  PathBuilder.fill()
+    .move_to('0%', '0%')
+    .line_to('100%', '0%')
+    .line_to('100%', '100%')
+    .line_to('0%', '100%')
+    .close()
+    .build();
 
 export class StepShimmer extends View {
-    /** @type {Words} */
-    words = { ground: '#000000', isMoving: false, width: 0 };
-    /** each pass is an element of its own, so the patch is back at the left with no way back drawn */
-    pass = 0;
-    isCrossing = false;
+  isCrossing = false;
+  /** each pass is an element of its own, so the patch is back at the left with no way back drawn */
+  pass = 0;
+  /** @type {Words} */
+  words = { ground: '#000000', isMoving: false, width: 0 };
 
-    /** @param {{ words: Words }} props the band's own record, written at each draw @param {import('gpui-kit').Context} cx */
-    init(props, cx) {
-        this.words = props.words;
-        this.rest(cx);
-    }
+  /** @param {{ words: Words }} props the band's own record, written at each draw @param {import('gpui-kit').Context} cx */
+  init(props, cx) {
+    this.words = props.words;
+    this.rest(cx);
+  }
 
-    /** @param {Pick<import('gpui-kit').Context, 'timer'>} cx */
-    rest(cx) {
-        cx.timer.after(REST_MS, (later) => {
-            // a still line asks for no draw
-            if (!this.words.isMoving) return this.rest(later);
-            this.isCrossing = true;
-            later.notify();
-            later.timer.after(PASS_MS, (done) => {
-                this.isCrossing = false;
-                this.pass += 1;
-                done.notify();
-                this.rest(done);
-            });
-        });
-    }
-
-    render() {
-        const { ground, width } = this.words;
-        const clear = /** @type {Color} */ (`${ground}00`);
-        const veil = /** @type {Color} */ (`${ground}b8`);
-        /** @param {Color} from @param {Color} to */
-        const half = (from, to) =>
-            div()
-                .relative()
-                .flex_1()
-                .h_full()
-                .child(
-                    globalThis.window
-                        .paint_path(
-                            whole(),
-                            Background.linear_gradient(90, from, to),
-                        )
-                        .absolute()
-                        .top(0)
-                        .left(0)
-                        .size_full(),
-                );
-        return h_flex()
-            .id(`chat-bar-shimmer-${this.pass}`)
+  render() {
+    const { ground, width } = this.words;
+    const clear = /** @type {Color} */ (`${ ground }00`);
+    const veil = /** @type {Color} */ (`${ ground }b8`);
+    /** @param {Color} from @param {Color} to */
+    const half = (from, to) =>
+      div()
+        .relative()
+        .flex_1()
+        .h_full()
+        .child(
+          globalThis.window
+            .paint_path(whole(), Background.linear_gradient(90, from, to))
             .absolute()
             .top(0)
-            .h_full()
-            .w(PATCH)
-            .left(this.isCrossing ? width : -PATCH)
-            .transition('left', { duration: PASS_MS, easing: 'linear' })
-            .child(half(clear, veil))
-            .child(half(veil, clear));
-    }
+            .left(0)
+            .size_full(),
+        );
+
+    return h_flex()
+      .id(`chat-bar-shimmer-${ this.pass }`)
+      .absolute()
+      .top(0)
+      .h_full()
+      .w(PATCH)
+      .left(this.isCrossing ? width : -PATCH)
+      .transition('left', { duration: PASS_MS, easing: 'linear' })
+      .child(half(clear, veil))
+      .child(half(veil, clear));
+  }
+
+  /** @param {Pick<import('gpui-kit').Context, 'timer'>} cx */
+  rest(cx) {
+    cx.timer.after(REST_MS, (later) => {
+      // a still line asks for no draw
+      if (!this.words.isMoving) return this.rest(later);
+      this.isCrossing = true;
+      later.notify();
+      later.timer.after(PASS_MS, (done) => {
+        this.isCrossing = false;
+        this.pass += 1;
+        done.notify();
+        this.rest(done);
+      });
+    });
+  }
 }

@@ -8,27 +8,30 @@ import { DECK_TOGGLED } from './chat-asks.js';
  * @param {LayoutNode} node @param {(content: any) => unknown} test @param {LayoutNode | null} [parent]
  * @returns {{ block: LayoutNode, parent: LayoutNode | null } | null} */
 function findBlock(node, test, parent = null) {
-    if (!node || typeof node !== 'object') return null;
-    if (test(node.content)) return { block: node, parent };
-    for (const child of node.children ?? []) {
-        const found = findBlock(child, test, node);
-        if (found) return found;
-    }
-    return null;
+  if (!node || typeof node !== 'object') return null;
+  if (test(node.content)) return { block: node, parent };
+
+  for (const child of node.children ?? []) {
+    const found = findBlock(child, test, node);
+    if (found) return found;
+  }
+
+  return null;
 }
 
 /** what shows and hides as the deck: its own column when it sits in one, so the parts moved above orbit go with it
  * @param {any} tree herdr's `layout()` @returns {LayoutNode | null} */
 export function deckNode(tree) {
-    const root = tree?.root ?? tree;
-    const found = findBlock(
-        root,
-        (c) => c?.mod === 'x-herdr-orbit' && !c.props?.view,
-    );
-    if (!found) return null;
-    return found.parent?.type === 'column' && found.parent.id !== root.id
-        ? found.parent
-        : found.block;
+  const root = tree?.root ?? tree;
+  const found = findBlock(
+    root,
+    (c) => c?.mod === 'x-herdr-orbit' && !c.props?.view,
+  );
+  if (!found) return null;
+
+  return found.parent?.type === 'column' && found.parent.id !== root.id
+    ? found.parent
+    : found.block;
 }
 
 /**
@@ -36,8 +39,8 @@ export function deckNode(tree) {
  * @param {{ layout: () => unknown, run: (command: string, args: any) => unknown, setShared: (key: string, value: any) => unknown }} herdr
  */
 export function toggleDeck({ layout, run, setShared }) {
-    const id = deckNode(layout())?.id;
-    if (!id) return;
-    setShared(DECK_TOGGLED, Date.now());
-    run('layout.toggle', { id });
+  const id = deckNode(layout())?.id;
+  if (!id) return;
+  setShared(DECK_TOGGLED, Date.now());
+  run('layout.toggle', { id });
 }

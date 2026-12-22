@@ -2,11 +2,11 @@
 // a fresh one; the chat writes back which thread it shows under `chat.shown`
 
 export const CHAT_ASK = /** @type {const} */ ({
-    annotate: 'chat.annotate',
-    effort: 'chat.effort',
-    escape: 'chat.escape',
-    find: 'chat.find',
-    quill: 'chat.quill',
+  annotate: 'chat.annotate',
+  effort:   'chat.effort',
+  escape:   'chat.escape',
+  find:     'chat.find',
+  quill:    'chat.quill',
 });
 
 export const CHAT_SHOWN = 'chat.shown';
@@ -21,15 +21,16 @@ export const CHAT_VIEW = 'chat.view';
 
 /** a viewer ask, read safely from herdr's shared value: null when it names no picture to open @returns {ChatView | null} */
 export function chatViewOf(/** @type {unknown} */ value) {
-    const v = /** @type {Partial<ChatView> | null} */ (
-        value && typeof value === 'object' ? value : null
-    );
-    const files = Array.isArray(v?.files)
-        ? v.files.filter((f) => typeof f === 'string')
-        : [];
-    const at = typeof v?.at === 'number' ? v.at : -1;
-    if (!files[at] || typeof v?.time !== 'number') return null;
-    return { at, files, isDesktop: v.isDesktop === true, time: v.time };
+  const v = /** @type {Partial<ChatView> | null} */ (
+    value && typeof value === 'object' ? value : null
+  );
+  const files = Array.isArray(v?.files)
+    ? v.files.filter((f) => typeof f === 'string')
+    : [];
+  const at = typeof v?.at === 'number' ? v.at : -1;
+  if (!files[ at ] || typeof v?.time !== 'number') return null;
+
+  return { at, files, isDesktop: v.isDesktop === true, time: v.time };
 }
 
 // files dropped on the chat's header, for the quill of the thread it names: a `ChatDrop`, its time the drop's
@@ -39,15 +40,16 @@ export const CHAT_DROP = 'chat.drop';
 
 /** a drop on the header, read safely from herdr's shared value: null when it names no file or thread @returns {ChatDrop | null} */
 export function chatDropOf(/** @type {unknown} */ value) {
-    const v = /** @type {Partial<ChatDrop> | null} */ (
-        value && typeof value === 'object' ? value : null
-    );
-    const paths = Array.isArray(v?.paths)
-        ? v.paths.filter((p) => typeof p === 'string')
-        : [];
-    if (!paths.length || typeof v?.time !== 'number') return null;
-    if (typeof v.address !== 'string') return null;
-    return { address: v.address, paths, time: v.time };
+  const v = /** @type {Partial<ChatDrop> | null} */ (
+    value && typeof value === 'object' ? value : null
+  );
+  const paths = Array.isArray(v?.paths)
+    ? v.paths.filter((p) => typeof p === 'string')
+    : [];
+  if (!paths.length || typeof v?.time !== 'number') return null;
+  if (typeof v.address !== 'string') return null;
+
+  return { address: v.address, paths, time: v.time };
 }
 
 /**
@@ -56,32 +58,35 @@ export function chatDropOf(/** @type {unknown} */ value) {
  * @returns {{ child: string, stack: string } | null}
  */
 export function chatSelectArgs(tree) {
-    /** @param {any} node @returns {{ child: string, stack: string } | null} */
-    const find = (node) => {
-        if (!node || typeof node !== 'object') return null;
-        const props =
-            node.content?.mod === 'x-herdr-chat' && node.content.props;
-        if (props?.stack) return { child: props.self, stack: props.stack };
-        for (const child of node.children ?? []) {
-            const found = find(child);
-            if (found) return found;
-        }
-        return null;
-    };
-    return find(tree?.root ?? tree);
+  /** @param {any} node @returns {{ child: string, stack: string } | null} */
+  const find = (node) => {
+    if (!node || typeof node !== 'object') return null;
+    const props = node.content?.mod === 'x-herdr-chat' && node.content.props;
+    if (props?.stack) return { child: props.self, stack: props.stack };
+
+    for (const child of node.children ?? []) {
+      const found = find(child);
+      if (found) return found;
+    }
+
+    return null;
+  };
+
+  return find(tree?.root ?? tree);
 }
 
 /** @typedef {{ address: string | null, isFindOpen: boolean }} ChatShown */
 
 /** what the chat says it shows, read safely from herdr's shared value @param {unknown} value @returns {ChatShown} */
 export function chatShownOf(value) {
-    const v = /** @type {Partial<ChatShown> | null} */ (
-        value && typeof value === 'object' ? value : null
-    );
-    return {
-        address: typeof v?.address === 'string' ? v.address : null,
-        isFindOpen: v?.isFindOpen === true,
-    };
+  const v = /** @type {Partial<ChatShown> | null} */ (
+    value && typeof value === 'object' ? value : null
+  );
+
+  return {
+    address:    typeof v?.address === 'string' ? v.address : null,
+    isFindOpen: v?.isFindOpen === true,
+  };
 }
 
 /**
@@ -90,11 +95,11 @@ export function chatShownOf(value) {
  * @param {string} page
  */
 export const settingsOverlay = (page) => ({
-    frame: /** @type {const} */ ('none'),
-    height: 0.92,
-    key: 'x-herdr-settings',
-    kind: /** @type {const} */ ('window'),
-    mod: 'x-herdr-chat',
-    props: { settingsWindow: page },
-    width: 980,
+  frame:  /** @type {const} */ ('none'),
+  height: 0.92,
+  key:    'x-herdr-settings',
+  kind:   /** @type {const} */ ('window'),
+  mod:    'x-herdr-chat',
+  props:  { settingsWindow: page },
+  width:  980,
 });

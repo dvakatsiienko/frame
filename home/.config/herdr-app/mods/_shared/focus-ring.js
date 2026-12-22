@@ -8,4 +8,4 @@
  * @returns {`#${string}`}
  */
 export const focusBorder = (isFocused, t, rest) =>
-    isFocused ? (t.start_edge ?? t.accent) : rest;
+  isFocused ? (t.start_edge ?? t.accent) : rest;

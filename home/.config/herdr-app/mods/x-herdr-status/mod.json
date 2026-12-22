@@ -1,24 +1,24 @@
 {
-    "cloned_from": {
-        "name": "workspace-status",
-        "version": "0.1.10"
-    },
-    "place": "none",
-    "shared": [
-        "chat-asks.js",
-        "deck-block.js",
-        "five-hour.js",
-        "folder-change.js",
-        "joined.js",
-        "jsonl.js",
-        "orbit-order.js",
-        "phase-rules.js",
-        "session-state.js",
-        "shelf-paths.js",
-        "shelf.js",
-        "thread-facts.js",
-        "ticks-file.js",
-        "ui-type.js"
-    ],
-    "title": "x-herdr status"
+  "cloned_from": {
+    "name": "workspace-status",
+    "version": "0.1.10"
+  },
+  "place": "none",
+  "shared": [
+    "chat-asks.js",
+    "deck-block.js",
+    "five-hour.js",
+    "folder-change.js",
+    "joined.js",
+    "jsonl.js",
+    "orbit-order.js",
+    "phase-rules.js",
+    "session-state.js",
+    "shelf-paths.js",
+    "shelf.js",
+    "thread-facts.js",
+    "ticks-file.js",
+    "ui-type.js"
+  ],
+  "title": "x-herdr status"
 }

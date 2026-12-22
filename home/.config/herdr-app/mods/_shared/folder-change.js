@@ -12,31 +12,32 @@ const WATCH_RETRY_MS = 5000;
  * @param {(cx: import('gpui-kit').AsyncContext, changed: string[]) => unknown} act a promise it returns ends before the next run
  */
 export function onFolderChange(cx, dir, act) {
-    cx.spawn(async (cx) => {
-        const arm = async () => {
-            try {
-                return await watchFolder(dir);
-            } catch {
-                return /** @type {string[]} */ ([]);
-            }
-        };
-        /** @type {string[]} */
-        let changed = [];
-        for (;;) {
-            // a reloaded mod's old build ends here: its next `cx` use throws, and nothing below may catch that
-            cx.timer.after(0, () => {});
-            const watch = arm();
-            try {
-                await act(cx, changed);
-            } catch (err) {
-                console.error(`a read of ${dir} failed: ${err}`);
-            }
-            changed = await watch;
-            // a watch let go or refused: a pause, so two that push each other out never spin
-            if (changed.length === 0)
-                await new Promise((done) =>
-                    cx.timer.after(WATCH_RETRY_MS, () => done(null)),
-                );
-        }
-    });
+  cx.spawn(async (cx) => {
+    const arm = async () => {
+      try {
+        return await watchFolder(dir);
+      } catch {
+        return /** @type {string[]} */ ([]);
+      }
+    };
+    /** @type {string[]} */
+    let changed = [];
+
+    for (;;) {
+      // a reloaded mod's old build ends here: its next `cx` use throws, and nothing below may catch that
+      cx.timer.after(0, () => {});
+      const watch = arm();
+      try {
+        await act(cx, changed);
+      } catch (err) {
+        console.error(`a read of ${ dir } failed: ${ err }`);
+      }
+      changed = await watch;
+      // a watch let go or refused: a pause, so two that push each other out never spin
+      if (changed.length === 0)
+        await new Promise((done) =>
+          cx.timer.after(WATCH_RETRY_MS, () => done(null)),
+        );
+    }
+  });
 }

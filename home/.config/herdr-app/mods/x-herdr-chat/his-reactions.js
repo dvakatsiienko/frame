@@ -8,7 +8,7 @@ import { rowsIn } from './jsonl.js';
 export const REACT_PRESS = 'react:icon';
 
 /** his pinned seven, first in the picker, in his order */
-export const REACT_SEVEN = ['🚄', '👍', '👎', '✅', '👀', '🤔', '🎉'];
+export const REACT_SEVEN = [ '🚄', '👍', '👎', '✅', '👀', '🤔', '🎉' ];
 
 /** @typedef {{ id: string, op: 'add' | 'remove', emoji: string, messageId: string, firstWords: string, at: number, isLatest?: boolean }} ReactionRow */
 
@@ -17,15 +17,15 @@ export const REACT_SEVEN = ['🚄', '👍', '👎', '✅', '👀', '🤔', '🎉
  * @param {Omit<ReactionRow, 'id'>} it @param {string} id
  */
 export const reactionRow = (it, id) => ({
-    at: it.at,
-    emoji: it.emoji,
-    firstWords: it.firstWords,
-    id,
-    // the bubble was the thread's newest reply at his press: a yes on an older one asks back (FRM-729 wisp, 8 Dec)
-    ...(it.isLatest === undefined ? {} : { isLatest: it.isLatest }),
-    kind: 'reaction',
-    messageId: it.messageId,
-    op: it.op,
+  at:         it.at,
+  emoji:      it.emoji,
+  firstWords: it.firstWords,
+  id,
+  // the bubble was the thread's newest reply at his press: a yes on an older one asks back (FRM-729 wisp, 8 Dec)
+  ...(it.isLatest === undefined ? {} : { isLatest: it.isLatest }),
+  kind:       'reaction',
+  messageId:  it.messageId,
+  op:         it.op,
 });
 
 /**
@@ -34,23 +34,23 @@ export const reactionRow = (it, id) => ({
  * @returns {ReactionRow[]}
  */
 export const reactionRowsOf = (text) =>
-    rowsIn(text)
-        .filter(
-            (r) =>
-                r.kind === 'reaction' &&
-                typeof r.id === 'string' &&
-                (r.op === 'add' || r.op === 'remove') &&
-                typeof r.emoji === 'string' &&
-                typeof r.messageId === 'string',
-        )
-        .map((r) => ({
-            at: typeof r.at === 'number' ? r.at : 0,
-            emoji: r.emoji,
-            firstWords: typeof r.firstWords === 'string' ? r.firstWords : '',
-            id: r.id,
-            messageId: r.messageId,
-            op: r.op,
-        }));
+  rowsIn(text)
+    .filter(
+      (r) =>
+        r.kind === 'reaction' &&
+        typeof r.id === 'string' &&
+        (r.op === 'add' || r.op === 'remove') &&
+        typeof r.emoji === 'string' &&
+        typeof r.messageId === 'string',
+    )
+    .map((r) => ({
+      at:         typeof r.at === 'number' ? r.at : 0,
+      emoji:      r.emoji,
+      firstWords: typeof r.firstWords === 'string' ? r.firstWords : '',
+      id:         r.id,
+      messageId:  r.messageId,
+      op:         r.op,
+    }));
 
 /** an emoji as x-mod-stash keys it (its reactions.ts `emojiKey`): its skin tone and variation mark left out @param {string} emoji */
 const emojiKey = (emoji) => emoji.replace(/\uFE0F|[\u{1F3FB}-\u{1F3FF}]/gu, '');
@@ -60,11 +60,13 @@ const emojiKey = (emoji) => emoji.replace(/\uFE0F|[\u{1F3FB}-\u{1F3FF}]/gu, '');
  * @param {readonly ReactionRow[]} rows @param {string} messageId
  */
 function lastOf(rows, messageId) {
-    /** @type {Map<string, ReactionRow>} */
-    const last = new Map();
-    for (const r of rows)
-        if (r.messageId === messageId) last.set(emojiKey(r.emoji), r);
-    return last;
+  /** @type {Map<string, ReactionRow>} */
+  const last = new Map();
+
+  for (const r of rows)
+    if (r.messageId === messageId) last.set(emojiKey(r.emoji), r);
+
+  return last;
 }
 
 /**
@@ -72,9 +74,9 @@ function lastOf(rows, messageId) {
  * @param {readonly ReactionRow[]} rows @param {string} messageId
  */
 export const hisOn = (rows, messageId) =>
-    [...lastOf(rows, messageId).values()]
-        .filter((r) => r.op === 'add')
-        .map((r) => r.emoji);
+  [ ...lastOf(rows, messageId).values() ]
+    .filter((r) => r.op === 'add')
+    .map((r) => r.emoji);
 
 /**
  * what his pick of an emoji on an agent's message writes: an add, a remove of one no turn took yet, or nothing once a
@@ -85,9 +87,10 @@ export const hisOn = (rows, messageId) =>
  * @returns {'add' | 'remove' | null}
  */
 export function pickOp(rows, joined, messageId, emoji) {
-    const last = lastOf(rows, messageId).get(emojiKey(emoji));
-    if (!last || last.op === 'remove') return 'add';
-    return joined.includes(last.id) ? null : 'remove';
+  const last = lastOf(rows, messageId).get(emojiKey(emoji));
+  if (!last || last.op === 'remove') return 'add';
+
+  return joined.includes(last.id) ? null : 'remove';
 }
 
 /** @typedef {{ messageId: string, emoji: string }} OwnReaction */
@@ -98,18 +101,18 @@ export function pickOp(rows, joined, messageId, emoji) {
  * @returns {OwnReaction[]}
  */
 export function ownReactionsOf(text) {
-    try {
-        const list = JSON.parse(text ?? '[]');
-        return Array.isArray(list)
-            ? list.filter(
-                  (r) =>
-                      typeof r?.messageId === 'string' &&
-                      typeof r.emoji === 'string',
-              )
-            : [];
-    } catch {
-        return [];
-    }
+  try {
+    const list = JSON.parse(text ?? '[]');
+
+    return Array.isArray(list)
+      ? list.filter(
+          (r) =>
+            typeof r?.messageId === 'string' && typeof r.emoji === 'string',
+        )
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -117,12 +120,11 @@ export function ownReactionsOf(text) {
  * @param {readonly OwnReaction[]} own @param {string} messageId @param {string} emoji
  */
 export function toggleOwn(own, messageId, emoji) {
-    const isOn = own.some(
-        (r) => r.messageId === messageId && r.emoji === emoji,
-    );
-    return isOn
-        ? own.filter((r) => !(r.messageId === messageId && r.emoji === emoji))
-        : [...own, { emoji, messageId }];
+  const isOn = own.some((r) => r.messageId === messageId && r.emoji === emoji);
+
+  return isOn
+    ? own.filter((r) => !(r.messageId === messageId && r.emoji === emoji))
+    : [ ...own, { emoji, messageId }];
 }
 
 /**
@@ -130,9 +132,9 @@ export function toggleOwn(own, messageId, emoji) {
  * @param {Record<string, number>} uses how often he picked each
  */
 export const frequentOf = (uses) => [
-    ...REACT_SEVEN,
-    ...Object.entries(uses)
-        .filter(([e]) => !REACT_SEVEN.includes(e))
-        .sort((a, b) => b[1] - a[1])
-        .map(([e]) => e),
+  ...REACT_SEVEN,
+  ...Object.entries(uses)
+    .filter(([ e ]) => !REACT_SEVEN.includes(e))
+    .sort((a, b) => b[ 1 ] - a[ 1 ])
+    .map(([ e ]) => e),
 ];

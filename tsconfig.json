@@ -1,39 +1,39 @@
 {
-    "compilerOptions": {
-        "lib": ["ESNext"],
-        "module": "nodenext",
-        "moduleResolution": "nodenext",
-        "target": "esnext",
-        "types": ["node", "bun"],
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "esnext",
+    "types": ["node", "bun"],
 
-        "strict": true,
-        "noUncheckedIndexedAccess": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
 
-        // Node runs these files by stripping types, never compiling them — so any
-        // syntax that would need emitted code is banned outright.
-        "allowImportingTsExtensions": true,
-        "erasableSyntaxOnly": true,
-        "verbatimModuleSyntax": true,
+    // Node runs these files by stripping types, never compiling them — so any
+    // syntax that would need emitted code is banned outright.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
 
-        "noEmit": true,
-        "resolveJsonModule": true,
-        "skipLibCheck": true
-    },
-    // `hotkeys/*.ts` is the node side of that feature and belongs here: same runtime, same
-    // erasable-syntax rule. Until this line existed nothing typechecked those
-    // files at all, and a field deleted from an interface stayed green through the whole gate.
-    "include": [
-        "script/**/*.ts",
-        "hotkeys/*.ts",
-        "schedule/*.ts",
-        "schedule/jobs/*/*.ts",
-        "design/**/*.ts",
-        "herdr/design/*.ts",
-        "brand/profile/*.ts",
-        "_clio/script/*.ts",
-        "recipes/*/scripts/*.ts",
-        "home/.claude/plugin-x/lib/*.ts",
-        "home/.claude/plugin-x/skills/*/scripts/*.ts",
-        "home/.claude/plugin-x/mods/*.ts"
-    ]
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  },
+  // `hotkeys/*.ts` is the node side of that feature and belongs here: same runtime, same
+  // erasable-syntax rule. Until this line existed nothing typechecked those
+  // files at all, and a field deleted from an interface stayed green through the whole gate.
+  "include": [
+    "script/**/*.ts",
+    "hotkeys/*.ts",
+    "schedule/*.ts",
+    "schedule/jobs/*/*.ts",
+    "design/**/*.ts",
+    "herdr/design/*.ts",
+    "brand/profile/*.ts",
+    "_clio/script/*.ts",
+    "recipes/*/scripts/*.ts",
+    "home/.claude/plugin-x/lib/*.ts",
+    "home/.claude/plugin-x/skills/*/scripts/*.ts",
+    "home/.claude/plugin-x/mods/*.ts"
+  ]
 }

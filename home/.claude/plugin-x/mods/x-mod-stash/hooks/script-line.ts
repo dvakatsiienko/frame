@@ -13,33 +13,36 @@ const DEVICE_EVENTS = String.raw`
 /^\t\t\t<key>/ { key = $0; gsub(/^\t\t\t<key>|<\/key>$/, "", key); if (key == "Built-In") { at = ""; use = "" } next }
 key == "EventLog" && /<string>[0-9][0-9][0-9][0-9]-/ { v = $0; gsub(/.*<string>|<\/string>.*/, "", v); if (v > at) at = v; next }
 /^\t\t\t<integer>/ { v = $0; gsub(/[^0-9]/, "", v); if (key == "PrimaryUsage") use = v; if (key == "PrimaryUsagePage" && at != "") print v, use, at }`;
-export const TOUCH_READ = `/usr/bin/hidutil dump services | /usr/bin/awk '${DEVICE_EVENTS}'`;
+export const TOUCH_READ = `/usr/bin/hidutil dump services | /usr/bin/awk '${ DEVICE_EVENTS }'`;
 // a mouse, a keyboard, a trackpad; never the light sensor, a headset's button or a lid
 const HANDS = /^(?:1 2|1 6|13 12) (\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d{3})/;
 function lastTouchOf(stdout: string) {
-    const times = stdout.split('\n').flatMap((line) => {
-        const [y, mo, d, h, mi, s, ms] = (HANDS.exec(line) ?? [])
-            .slice(1)
-            .map(Number);
-        return y && mo ? [new Date(y, mo - 1, d, h, mi, s, ms).getTime()] : [];
-    });
-    return times.length ? Math.max(...times) : undefined;
+  const times = stdout.split('\n').flatMap((line) => {
+    const [ y, mo, d, h, mi, s, ms ] = (HANDS.exec(line) ?? [])
+      .slice(1)
+      .map(Number);
+
+    return y && mo ? [ new Date(y, mo - 1, d, h, mi, s, ms).getTime() ] : [];
+  });
+
+  return times.length ? Math.max(...times) : undefined;
 }
 
 // his Enter is the touch that sends a line, so one this old sent nothing
 const TOUCH_MS = 10_000;
 // a line from his phone never comes as `composer`; a read that names no device says nothing, and the line stays his
 export async function isScriptLine(
-    $: EngineInterface,
-    text: string,
-    origin: string | undefined,
+  $: EngineInterface,
+  text: string,
+  origin: string | undefined,
 ) {
-    if (origin !== 'composer') return false;
-    if (isHcLine(text)) return true;
-    const now = await $.clock.now();
-    const out = await $.process
-        .run(['sh', '-c', TOUCH_READ])
-        .catch(() => undefined);
-    const at = lastTouchOf(out?.stdout ?? '');
-    return at !== undefined && now - at > TOUCH_MS;
+  if (origin !== 'composer') return false;
+  if (isHcLine(text)) return true;
+  const now = await $.clock.now();
+  const out = await $.process
+    .run([ 'sh', '-c', TOUCH_READ ])
+    .catch(() => undefined);
+  const at = lastTouchOf(out?.stdout ?? '');
+
+  return at !== undefined && now - at > TOUCH_MS;
 }

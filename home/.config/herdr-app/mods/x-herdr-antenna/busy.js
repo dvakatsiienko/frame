@@ -14,12 +14,12 @@ import { activityShown } from './details.js';
  * @returns {Map<string, Shown>}
  */
 export const dotsOf = (threads, activityOf, now) =>
-    new Map(
-        threads.map((t) => [
-            t.address,
-            activityShown(t.status, activityOf(t.address), now),
-        ]),
-    );
+  new Map(
+    threads.map((t) => [
+      t.address,
+      activityShown(t.status, activityOf(t.address), now),
+    ]),
+  );
 
 /**
  * @param {Thread[]} threads @param {Map<string, Shown>} dots
@@ -27,23 +27,25 @@ export const dotsOf = (threads, activityOf, now) =>
  *     its own space
  */
 export function busyCounts(threads, dots) {
-    /** @param {Thread[]} of */
-    const count = (of) =>
-        `${of.filter((t) => dots.get(t.address)?.dot === 'working').length}/${of.length}`;
-    const spaces = [...new Set(threads.map((t) => t.space))];
-    return {
-        all: threads.length ? count(threads) : null,
-        spaces: new Map(
-            spaces.map((space) => [
-                space,
-                count(threads.filter((t) => t.space === space)),
-            ]),
-        ),
-    };
+  /** @param {Thread[]} of */
+  const count = (of) =>
+    `${ of.filter((t) => dots.get(t.address)?.dot === 'working').length }/${ of.length }`;
+  const spaces = [ ...new Set(threads.map((t) => t.space)) ];
+
+  return {
+    all:    threads.length ? count(threads) : null,
+    spaces: new Map(
+      spaces.map((space) => [
+        space,
+        count(threads.filter((t) => t.space === space)),
+      ]),
+    ),
+  };
 }
 
 /** @param {string} count «4/10» */
 export function busyHint(count) {
-    const [busy, all] = count.split('/');
-    return `${busy} working of ${all} ${all === '1' ? 'thread' : 'threads'}`;
+  const [ busy, all ] = count.split('/');
+
+  return `${ busy } working of ${ all } ${ all === '1' ? 'thread' : 'threads' }`;
 }

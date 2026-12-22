@@ -2,7 +2,7 @@
 export type RedactVault = Record<string, string>;
 
 declare module 'claude-code' {
-    interface PluginState {
-        'x-mod-redact': { vault: RedactVault };
-    }
+  interface PluginState {
+    'x-mod-redact': { vault: RedactVault };
+  }
 }

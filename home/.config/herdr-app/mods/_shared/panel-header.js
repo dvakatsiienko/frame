@@ -16,35 +16,35 @@ import { HEADER_HEIGHT, SIZE } from './ui-type.js';
  *   trailing?: import('gpui-kit').Element[] }} head
  */
 export const panelHeader = (
-    t,
-    { height = HEADER_HEIGHT, icon, isColumnTop = false, name, trailing = [] },
+  t,
+  { height = HEADER_HEIGHT, icon, isColumnTop = false, name, trailing = [] },
 ) =>
-    h_flex()
-        .h(height)
+  h_flex()
+    .h(height)
+    .flex_none()
+    .items_center()
+    .gap(8)
+    .when(isColumnTop, (el) =>
+      el
+        .px(12)
+        .border_b_1()
+        .border_color(/** @type {Color} */ (`${ t.foreground }1f`)),
+    )
+    .child(
+      div()
         .flex_none()
-        .items_center()
-        .gap(8)
-        .when(isColumnTop, (el) =>
-            el
-                .px(12)
-                .border_b_1()
-                .border_color(/** @type {Color} */ (`${t.foreground}1f`)),
-        )
-        .child(
-            div()
-                .flex_none()
-                .text_size(SIZE.heading)
-                .when(isColumnTop, (el) => el.line_height(`${SIZE.heading}px`))
-                .child(icon),
-        )
-        .child(
-            div()
-                .flex_1()
-                .min_w(0)
-                .truncate()
-                .text_size(SIZE.heading - 1)
-                .font_semibold()
-                .text_color(t.foreground)
-                .child(name),
-        )
-        .children(trailing);
+        .text_size(SIZE.heading)
+        .when(isColumnTop, (el) => el.line_height(`${ SIZE.heading }px`))
+        .child(icon),
+    )
+    .child(
+      div()
+        .flex_1()
+        .min_w(0)
+        .truncate()
+        .text_size(SIZE.heading - 1)
+        .font_semibold()
+        .text_color(t.foreground)
+        .child(name),
+    )
+    .children(trailing);

@@ -3,51 +3,51 @@ import { parse } from '../shell.ts';
 
 // a refusal names its door; an escape marker must name every one of its targets
 export type Refusal = {
-    rule: string;
-    why: string;
-    door: string;
-    targets: string[];
-    // the guard cannot read what it ends, so operator-override never opens it; only his tick does (FRM-729 E)
-    isUnreadable?: true;
+  rule:          string;
+  why:           string;
+  door:          string;
+  targets:       string[];
+  // the guard cannot read what it ends, so operator-override never opens it; only his tick does (FRM-729 E)
+  isUnreadable?: true;
 };
 // what the rules read off the machine: the job's own dir, home, and the facts the hook looked up before the call
 export type Context = {
-    jobDir?: string;
-    home?: string;
-    // the session is clio's: it cleans its fleet's scratch trees and branches on its own
-    isClio?: boolean;
-    // the session is a lane member's (a codie, a sixth sense, a starry, a probe): it never writes dima's clipboard
-    isMember?: boolean;
-    // the call holds this session until it ends: no run_in_background
-    isForeground?: boolean;
-    // the trees looked up and found safe to drop: no `.scratch/`, no commit only their HEAD reaches
-    cleanTrees?: Set<string>;
-    // the job-tmp dirs where a symlink or a repo whose git dir sits outside the job tmp (a worktree of frame) reaches out
-    unsafeTmp?: Set<string>;
-    // the frame and clio scripts a `--help` run names whose source parses no help flag, so `--help` runs them
-    helpless?: Set<string>;
-    // the clis whose bare `--help` already ran this session
-    helped?: Set<string>;
-    // the herdr closes (herdr-close.ts's herdrCloseKey) whose terminals herdr named, none of them a live seat
-    herdrSafe?: Set<string>;
-    // the branches (rules.ts's branchKey) looked up and found on main by content: `git cherry main <branch>` exits 0, no `+` line
-    mergedBranches?: Set<string>;
-    // the checkouts (rules.ts's checkoutKey) whose paths git found clean: `git status --porcelain` printed nothing
-    cleanCheckouts?: Set<string>;
-    // the dirs a `git stash` sets work aside in whose checkout another live session works, read from its registry `cwd`
-    sharedCheckouts?: Set<string>;
+  jobDir?:          string;
+  home?:            string;
+  // the session is clio's: it cleans its fleet's scratch trees and branches on its own
+  isClio?:          boolean;
+  // the session is a lane member's (a codie, a sixth sense, a starry, a probe): it never writes dima's clipboard
+  isMember?:        boolean;
+  // the call holds this session until it ends: no run_in_background
+  isForeground?:    boolean;
+  // the trees looked up and found safe to drop: no `.scratch/`, no commit only their HEAD reaches
+  cleanTrees?:      Set<string>;
+  // the job-tmp dirs where a symlink or a repo whose git dir sits outside the job tmp (a worktree of frame) reaches out
+  unsafeTmp?:       Set<string>;
+  // the frame and clio scripts a `--help` run names whose source parses no help flag, so `--help` runs them
+  helpless?:        Set<string>;
+  // the clis whose bare `--help` already ran this session
+  helped?:          Set<string>;
+  // the herdr closes (herdr-close.ts's herdrCloseKey) whose terminals herdr named, none of them a live seat
+  herdrSafe?:       Set<string>;
+  // the branches (rules.ts's branchKey) looked up and found on main by content: `git cherry main <branch>` exits 0, no `+` line
+  mergedBranches?:  Set<string>;
+  // the checkouts (rules.ts's checkoutKey) whose paths git found clean: `git status --porcelain` printed nothing
+  cleanCheckouts?:  Set<string>;
+  // the dirs a `git stash` sets work aside in whose checkout another live session works, read from its registry `cwd`
+  sharedCheckouts?: Set<string>;
 };
 // wrappers: the peeled heads (`sudo`, `env`); writes: the targets of its `>` redirects; bodies: its heredocs
 type Peeled = {
-    name: string;
-    args: Word[];
-    bodies: string[];
-    assigns: string[];
-    wrappers: string[];
-    writes: string[];
-    appends: string[];
-    // where its stdout lands when redirected: `>`, `1>`, `&>` and their `>>`, `/dev/null` included
-    stdouts: string[];
+  name:     string;
+  args:     Word[];
+  bodies:   string[];
+  assigns:  string[];
+  wrappers: string[];
+  writes:   string[];
+  appends:  string[];
+  // where its stdout lands when redirected: `>`, `1>`, `&>` and their `>>`, `/dev/null` included
+  stdouts:  string[];
 };
 // feeders: the commands whose output reaches this one, through `$( … )` or a pipe
 export type Command = Peeled & { sep: Sep; dir: string; feeders: Peeled[] };
@@ -55,589 +55,602 @@ export type Command = Peeled & { sep: Sep; dir: string; feeders: Peeled[] };
 export const PIPE_READ = /\bpipefail\b|\bpipestatus\b/i;
 // each wrapper, and its options that take the next word as their value
 const WRAPPERS = new Map<string, string[]>([
-    ['builtin', []],
-    ['command', []],
-    ['doas', ['-u']],
-    ['arch', []],
-    ['caffeinate', ['-t', '-w']],
-    ['env', ['-u', '-C', '-S', '-P', '-L', '-U', '--unset', '--chdir']],
-    ['exec', ['-a']],
-    ['nice', ['-n']],
-    ['nohup', []],
-    ['npx', ['-p', '--package']],
-    ['gtimeout', ['-s', '-k', '--signal', '--kill-after']],
-    ['flock', ['-w', '-E', '--timeout', '--conflict-exit-code']],
-    ['watch', ['-n', '--interval']],
-    ['chronic', []],
-    ['unbuffer', []],
-    ['bunx', ['-p', '--package']],
-    ['pnpx', []],
-    ['parallel', ['-j', '-S', '--jobs']],
-    ['script', ['-F', '-t', '-T']],
-    ['stdbuf', ['-i', '-o', '-e']],
-    ['sudo', ['-u', '-g', '-U', '-C', '-h', '-p', '-r', '-t', '-D']],
-    ['time', []],
-    ['timeout', ['-s', '-k', '--signal', '--kill-after']],
+  [ 'builtin', []],
+  [ 'command', []],
+  [ 'doas', [ '-u' ]],
+  [ 'arch', []],
+  [ 'caffeinate', [ '-t', '-w' ]],
+  [ 'env', [ '-u', '-C', '-S', '-P', '-L', '-U', '--unset', '--chdir' ]],
+  [ 'exec', [ '-a' ]],
+  [ 'nice', [ '-n' ]],
+  [ 'nohup', []],
+  [ 'npx', [ '-p', '--package' ]],
+  [ 'gtimeout', [ '-s', '-k', '--signal', '--kill-after' ]],
+  [ 'flock', [ '-w', '-E', '--timeout', '--conflict-exit-code' ]],
+  [ 'watch', [ '-n', '--interval' ]],
+  [ 'chronic', []],
+  [ 'unbuffer', []],
+  [ 'bunx', [ '-p', '--package' ]],
+  [ 'pnpx', []],
+  [ 'parallel', [ '-j', '-S', '--jobs' ]],
+  [ 'script', [ '-F', '-t', '-T' ]],
+  [ 'stdbuf', [ '-i', '-o', '-e' ]],
+  [ 'sudo', [ '-u', '-g', '-U', '-C', '-h', '-p', '-r', '-t', '-D' ]],
+  [ 'time', []],
+  [ 'timeout', [ '-s', '-k', '--signal', '--kill-after' ]],
+  [
+    'xargs',
     [
-        'xargs',
-        [
-            '-I',
-            '-n',
-            '-P',
-            '-L',
-            '-s',
-            '-d',
-            '-E',
-            '-J',
-            '-R',
-            '-S',
-            '-a',
-            '--max-args',
-            '--max-lines',
-            '--max-procs',
-            '--max-chars',
-            '--arg-file',
-            '--delimiter',
-            '--eof',
-            '--replace',
-        ],
+      '-I',
+      '-n',
+      '-P',
+      '-L',
+      '-s',
+      '-d',
+      '-E',
+      '-J',
+      '-R',
+      '-S',
+      '-a',
+      '--max-args',
+      '--max-lines',
+      '--max-procs',
+      '--max-chars',
+      '--arg-file',
+      '--delimiter',
+      '--eof',
+      '--replace',
     ],
+  ],
 ]);
 // the wrapper `x as <member>` leaves on the command it runs, the member after it
 const X_AS = 'x as ';
 export const asMember = (c: { wrappers: string[] }) =>
-    c.wrappers.find((w) => w.startsWith(X_AS))?.slice(X_AS.length);
+  c.wrappers.find((w) => w.startsWith(X_AS))?.slice(X_AS.length);
 // a runner whose verb runs the next word as a command: `pnpm exec rm`, `npm exec`, `pnpm dlx`; the verb may sit past the
 // runner's own flags (`pnpm -C app exec`), the values of those listed skipped with them
 const RUNNERS = new Map([
-    [
-        'pnpm',
-        {
-            values: [
-                '-C',
-                '--dir',
-                '-F',
-                '--filter',
-                '--filter-prod',
-                '--loglevel',
-                '--reporter',
-                '--workspace-concurrency',
-            ],
-            verbs: ['exec', 'dlx'],
-        },
-    ],
-    [
-        'npm',
-        {
-            values: ['-w', '--workspace', '--prefix', '--loglevel'],
-            verbs: ['exec', 'x'],
-        },
-    ],
-    ['bun', { values: ['--cwd'], verbs: ['x'] }],
+  [
+    'pnpm',
+    {
+      values: [
+        '-C',
+        '--dir',
+        '-F',
+        '--filter',
+        '--filter-prod',
+        '--loglevel',
+        '--reporter',
+        '--workspace-concurrency',
+      ],
+      verbs: [ 'exec', 'dlx' ],
+    },
+  ],
+  [
+    'npm',
+    {
+      values: [ '-w', '--workspace', '--prefix', '--loglevel' ],
+      verbs:  [ 'exec', 'x' ],
+    },
+  ],
+  [ 'bun', { values: [ '--cwd' ], verbs: [ 'x' ] }],
 ]);
 const KEYWORDS = new Set([
-    'if',
-    'then',
-    'else',
-    'elif',
-    'do',
-    'while',
-    'until',
-    '!',
-    '{',
-    '}',
-    'coproc',
-    'function',
+  'if',
+  'then',
+  'else',
+  'elif',
+  'do',
+  'while',
+  'until',
+  '!',
+  '{',
+  '}',
+  'coproc',
+  'function',
 ]);
 // a `[[ … ]]` test opens on an unquoted `[[` where a command name stands and closes on an unquoted `]]`; the parser splits
 // it at its `&&`, so the state runs across segments: the state after this segment's words
 export function testSpan(words: Word[], isOpen: boolean) {
-    const head = words.find(
-        (w) =>
-            !KEYWORDS.has(w.text) &&
-            !/^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(w.text),
-    );
-    let open = isOpen;
-    for (const w of words) {
-        if (w.hasQuote) continue;
-        if (w.text === '[[' && w === head) open = true;
-        else if (w.text === ']]') open = false;
-    }
-    return open;
+  const head = words.find(
+    (w) => !KEYWORDS.has(w.text) && !/^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(w.text),
+  );
+  let open = isOpen;
+
+  for (const w of words) {
+    if (w.hasQuote) continue;
+    if (w.text === '[[' && w === head) open = true;
+    else if (w.text === ']]') open = false;
+  }
+
+  return open;
 }
-export const SD_VALUE = new Set(['-n', '--max-replacements', '-f', '--flags']);
+export const SD_VALUE = new Set([ '-n', '--max-replacements', '-f', '--flags' ]);
 const REDIRECT = /^\d*(>>?|<>?|&>>?|>[|!])&?$/;
 const REDIRECT_JOINED = /^\d*(>>?|<(?!<)|&>>?|>[|!])&?\S/;
 export const basename = (p: string) => p.split('/').filter(Boolean).pop() ?? p;
 export const isFlag = (w: string) => w.startsWith('-') && w !== '-';
 // dima's o101: every refusal his tick can open says so
 export const TICK_DOOR =
-    'his tick on an orbit ask whose pick quotes this whole command in one backtick span, any length, runs it once (your coordinator brings the ask to him)';
+  'his tick on an orbit ask whose pick quotes this whole command in one backtick span, any length, runs it once (your coordinator brings the ask to him)';
 // `-rf` holds f; a long flag is matched whole
 export function hasFlag(args: Word[], long: string[], short = '') {
-    return args.some(
-        ({ text: t }) =>
-            long.includes(t) ||
-            long.some((l) => t.startsWith(`${l}=`)) ||
-            (!!short &&
-                /^-[A-Za-z]+$/.test(t) &&
-                [...short].some((c) => t.includes(c))),
-    );
+  return args.some(
+    ({ text: t }) =>
+      long.includes(t) ||
+      long.some((l) => t.startsWith(`${ l }=`)) ||
+      (!!short &&
+        /^-[A-Za-z]+$/.test(t) &&
+        [ ...short ].some((c) => t.includes(c))),
+  );
 }
 export function operands(args: Word[]) {
-    const out: string[] = [];
-    let isRest = false;
-    for (const { text } of args) {
-        if (isRest) out.push(text);
-        else if (text === '--') isRest = true;
-        else if (!isFlag(text)) out.push(text);
-    }
-    return out;
+  const out: string[] = [];
+  let isRest = false;
+
+  for (const { text } of args) {
+    if (isRest) out.push(text);
+    else if (text === '--') isRest = true;
+    else if (!isFlag(text)) out.push(text);
+  }
+
+  return out;
 }
 // a `>` that truncates its target, or a `<>` that writes over it in place; `>>` appends and `>&` names a descriptor
 const TRUNCATE = /^\d*(?:&?>[|!]?|<>)$/;
 const TRUNCATE_JOINED = /^\d*(?:&?>[|!]?|<>)([^>&|!].*)$/;
 // the device files a write onto loses nothing
 const HARMLESS_DEV =
-    /^\/dev\/(?:null|zero|u?random|tty|std(?:in|out|err)|fd\/)/;
+  /^\/dev\/(?:null|zero|u?random|tty|std(?:in|out|err)|fd\/)/;
 // the paths a redirect names, apart (`> f`) or joined (`>f`)
 function redirected(words: Word[], apart: RegExp, joined: RegExp) {
-    return words.flatMap((w, i) => {
-        const path = apart.test(w.text)
-            ? words[i + 1]?.text
-            : w.text.match(joined)?.[1];
-        return path ? [path] : [];
-    });
+  return words.flatMap((w, i) => {
+    const path = apart.test(w.text)
+      ? words[ i + 1 ]?.text
+      : w.text.match(joined)?.[ 1 ];
+
+    return path ? [ path ] : [];
+  });
 }
 // `>& f` truncates f as `&> f` does; only a number or `-` after it names a descriptor
 const TO_FILE = /^\d*>&$/;
 const TO_FILE_JOINED = /^\d*>&(.+)$/;
 const writes = (words: Word[]) =>
-    [
-        ...redirected(words, TRUNCATE, TRUNCATE_JOINED),
-        ...redirected(words, TO_FILE, TO_FILE_JOINED).filter(
-            (to) => !/^(\d+-?|-)$/.test(to),
-        ),
-    ].filter((to) => !HARMLESS_DEV.test(to));
+  [
+    ...redirected(words, TRUNCATE, TRUNCATE_JOINED),
+    ...redirected(words, TO_FILE, TO_FILE_JOINED).filter(
+      (to) => !/^(\d+-?|-)$/.test(to),
+    ),
+  ].filter((to) => !HARMLESS_DEV.test(to));
 const STDOUT = /^[1&]?>>?$/;
 const STDOUT_JOINED = /^[1&]?>>?([^>&].*)$/;
 const stdouts = (words: Word[]) => redirected(words, STDOUT, STDOUT_JOINED);
 function dropRedirects(words: Word[]) {
-    const out: Word[] = [];
-    for (let i = 0; i < words.length; i++) {
-        const t = words[i]?.text ?? '';
-        if (REDIRECT.test(t)) i++;
-        else if (!REDIRECT_JOINED.test(t)) out.push(words[i] as Word);
-    }
-    return out;
+  const out: Word[] = [];
+
+  for (let i = 0; i < words.length; i++) {
+    const t = words[ i ]?.text ?? '';
+    if (REDIRECT.test(t)) i++;
+    else if (!REDIRECT_JOINED.test(t)) out.push(words[ i ] as Word);
+  }
+
+  return out;
 }
 // a command with its assignments, shell keywords and wrappers peeled off
 export function peel(raw: Word[], bodies: string[] = []): Peeled {
-    let words = dropRedirects(raw);
-    const assigns: string[] = [];
-    const wrappers: string[] = [];
-    // `sudo -s` or `-i` with no command left runs root's shell, reading stdin
-    let isRootShell = false;
-    for (;;) {
-        const head = words[0]?.text ?? '';
-        if (KEYWORDS.has(head)) {
-            words = words.slice(1);
-            continue;
-        }
-        if (/^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(head)) {
-            assigns.push(head);
-            words = words.slice(1);
-            continue;
-        }
-        // `x as <member> [--] <command…>` runs its command as that member: a wrapper, its member kept on it
-        const asAt =
-            basename(head) === 'x'
-                ? xAsCommand(words.slice(1).map((w) => w.text))
-                : -1;
-        if (asAt >= 0 && asAt + 1 < words.length) {
-            const rest = words.slice(1, asAt + 1).map((w) => w.text);
-            const member = rest
-                .slice(rest.indexOf('as') + 1)
-                .find((t) => !isFlag(t));
-            wrappers.push(`${X_AS}${member ?? ''}`);
-            words = words.slice(asAt + 1);
-            continue;
-        }
-        // `x gate run [--] <command…>` runs its command in the queue: a wrapper, the command behind it read as itself
-        const gateAt =
-            basename(head) === 'x'
-                ? xGateRunCommand(words.slice(1).map((w) => w.text))
-                : -1;
-        if (gateAt >= 0 && gateAt + 1 < words.length) {
-            wrappers.push('x gate run');
-            words = words.slice(gateAt + 1);
-            continue;
-        }
-        const runner = RUNNERS.get(basename(head));
-        let verbAt = 1;
-        while (runner && isFlag(words[verbAt]?.text ?? ''))
-            verbAt += runner.values.includes(words[verbAt]?.text ?? '') ? 2 : 1;
-        const verb = words[verbAt]?.text ?? '';
-        if (runner?.verbs.includes(verb)) {
-            wrappers.push(`${basename(head)} ${verb}`);
-            words = words.slice(verbAt + 1);
-            while (isFlag(words[0]?.text ?? '')) words = words.slice(1);
-            continue;
-        }
-        const values = WRAPPERS.get(basename(head));
-        if (!values) break;
-        // `command -v x` / `-V` names x, never runs it
-        if (head === 'command' && /^-[a-zA-Z]*[vV]/.test(words[1]?.text ?? ''))
-            break;
-        const wrapper = basename(head);
-        wrappers.push(wrapper);
-        words = words.slice(1);
-        // env's `-` is its -i
-        while (
-            isFlag(words[0]?.text ?? '') ||
-            (wrapper === 'env' && words[0]?.text === '-')
-        ) {
-            const flag = words[0]?.text ?? '';
-            const long = flag.split('=')[0] ?? flag;
-            if (
-                wrapper === 'sudo' &&
-                (/^-[A-Za-z]*[si]/.test(flag) ||
-                    long === '--shell' ||
-                    long === '--login')
-            )
-                isRootShell = true;
-            words = words.slice(takesNext(flag, values) ? 2 : 1);
-        }
-        // timeout's duration, script's log file, flock's lock file
-        if (['timeout', 'gtimeout', 'script', 'flock'].includes(wrapper))
-            words = words.slice(1);
+  let words = dropRedirects(raw);
+  const assigns: string[] = [];
+  const wrappers: string[] = [];
+  // `sudo -s` or `-i` with no command left runs root's shell, reading stdin
+  let isRootShell = false;
+
+  for (;;) {
+    const head = words[ 0 ]?.text ?? '';
+    if (KEYWORDS.has(head)) {
+      words = words.slice(1);
+      continue;
     }
-    const [first, ...args] = words;
-    return {
-        appends: redirected(raw, APPEND, APPEND_JOINED),
-        args,
-        assigns,
-        bodies,
-        name: first ? basename(first.text) : isRootShell ? 'sh' : '',
-        stdouts: stdouts(raw),
-        wrappers,
-        writes: writes(raw),
-    };
+    if (/^[A-Za-z_][A-Za-z0-9_]*\+?=/.test(head)) {
+      assigns.push(head);
+      words = words.slice(1);
+      continue;
+    }
+    // `x as <member> [--] <command…>` runs its command as that member: a wrapper, its member kept on it
+    const asAt =
+      basename(head) === 'x'
+        ? xAsCommand(words.slice(1).map((w) => w.text))
+        : -1;
+    if (asAt >= 0 && asAt + 1 < words.length) {
+      const rest = words.slice(1, asAt + 1).map((w) => w.text);
+      const member = rest.slice(rest.indexOf('as') + 1).find((t) => !isFlag(t));
+      wrappers.push(`${ X_AS }${ member ?? '' }`);
+      words = words.slice(asAt + 1);
+      continue;
+    }
+    // `x gate run [--] <command…>` runs its command in the queue: a wrapper, the command behind it read as itself
+    const gateAt =
+      basename(head) === 'x'
+        ? xGateRunCommand(words.slice(1).map((w) => w.text))
+        : -1;
+    if (gateAt >= 0 && gateAt + 1 < words.length) {
+      wrappers.push('x gate run');
+      words = words.slice(gateAt + 1);
+      continue;
+    }
+    const runner = RUNNERS.get(basename(head));
+    let verbAt = 1;
+
+    while (runner && isFlag(words[ verbAt ]?.text ?? ''))
+      verbAt += runner.values.includes(words[ verbAt ]?.text ?? '') ? 2 : 1;
+    const verb = words[ verbAt ]?.text ?? '';
+    if (runner?.verbs.includes(verb)) {
+      wrappers.push(`${ basename(head) } ${ verb }`);
+      words = words.slice(verbAt + 1);
+
+      while (isFlag(words[ 0 ]?.text ?? '')) words = words.slice(1);
+      continue;
+    }
+    const values = WRAPPERS.get(basename(head));
+    if (!values) break;
+    // `command -v x` / `-V` names x, never runs it
+    if (head === 'command' && /^-[a-zA-Z]*[vV]/.test(words[ 1 ]?.text ?? ''))
+      break;
+    const wrapper = basename(head);
+    wrappers.push(wrapper);
+    words = words.slice(1);
+
+    // env's `-` is its -i
+    while (
+      isFlag(words[ 0 ]?.text ?? '') ||
+      (wrapper === 'env' && words[ 0 ]?.text === '-')
+    ) {
+      const flag = words[ 0 ]?.text ?? '';
+      const long = flag.split('=')[ 0 ] ?? flag;
+      if (
+        wrapper === 'sudo' &&
+        (/^-[A-Za-z]*[si]/.test(flag) ||
+          long === '--shell' ||
+          long === '--login')
+      )
+        isRootShell = true;
+      words = words.slice(takesNext(flag, values) ? 2 : 1);
+    }
+    // timeout's duration, script's log file, flock's lock file
+    if ([ 'timeout', 'gtimeout', 'script', 'flock' ].includes(wrapper))
+      words = words.slice(1);
+  }
+  const [ first, ...args ] = words;
+
+  return {
+    appends: redirected(raw, APPEND, APPEND_JOINED),
+    args,
+    assigns,
+    bodies,
+    name:    first ? basename(first.text) : isRootShell ? 'sh' : '',
+    stdouts: stdouts(raw),
+    wrappers,
+    writes:  writes(raw),
+  };
 }
 // a flag that takes the next word, as getopt reads a cluster: its first valued letter takes the rest, or the next word
 // when it is last (`sudo -Eu root`, `xargs -rI {}`), a slip a mistake makes, never a hiding line
 function takesNext(flag: string, values: readonly string[]) {
-    if (values.includes(flag)) return true;
-    if (!/^-[A-Za-z0-9]{2,}$/.test(flag)) return false;
-    // oxlint-disable-next-line unicorn/no-useless-spread -- a list of letters, a string has no `findIndex`
-    const letters = [...flag.slice(1)];
-    return (
-        letters.findIndex((l) => values.includes(`-${l}`)) ===
-        letters.length - 1
-    );
+  if (values.includes(flag)) return true;
+  if (!/^-[A-Za-z0-9]{2,}$/.test(flag)) return false;
+  // oxlint-disable-next-line unicorn/no-useless-spread -- a list of letters, a string has no `findIndex`
+  const letters = [ ...flag.slice(1) ];
+
+  return (
+    letters.findIndex((l) => values.includes(`-${ l }`)) === letters.length - 1
+  );
 }
 // the path a `NAME=` assignment holds: a literal path, or the template of an `$(mktemp -d <template>)`; a value of any
 // other shape is unknown
-function pathAssigned(value: string, subst: Parsed['segments'][number][]) {
-    if (/^(\/|~|\$\{?CLAUDE_JOB_DIR\}?\/)/.test(value)) return value;
-    // only a substitution that is exactly one mktemp: `$(echo ~/frame || mktemp -d …)` prints something else
-    const [only] = subst;
-    if (value !== '$(…)' || subst.length !== 1 || !only) return undefined;
-    const m = peel(only.words);
-    const ops = operands(m.args);
-    return m.name === 'mktemp' && hasFlag(m.args, ['--directory'], 'd')
-        ? ops[0]
-        : undefined;
+function pathAssigned(value: string, subst: Parsed[ 'segments' ][ number ][]) {
+  if (/^(\/|~|\$\{?CLAUDE_JOB_DIR\}?\/)/.test(value)) return value;
+  // only a substitution that is exactly one mktemp: `$(echo ~/frame || mktemp -d …)` prints something else
+  const [ only ] = subst;
+  if (value !== '$(…)' || subst.length !== 1 || !only) return undefined;
+  const m = peel(only.words);
+  const ops = operands(m.args);
+
+  return m.name === 'mktemp' && hasFlag(m.args, [ '--directory' ], 'd')
+    ? ops[ 0 ]
+    : undefined;
 }
 const REBINDERS = new Set([
-    'declare',
-    'export',
-    'for',
-    'local',
-    'mapfile',
-    'printf',
-    'read',
-    'readarray',
-    'readonly',
-    'select',
-    'typeset',
-    'unset',
+  'declare',
+  'export',
+  'for',
+  'local',
+  'mapfile',
+  'printf',
+  'read',
+  'readarray',
+  'readonly',
+  'select',
+  'typeset',
+  'unset',
 ]);
 // each segment as the command it runs, `cd` followed; a `cd $R` or `git -C $R` follows a `R=<path>` set earlier in the command
 export function commands(parsed: Parsed, cwd: string): Command[] {
-    const out: Command[] = [];
-    let dir = cwd;
-    const vars = new Map<string, string>();
-    // GIT_DIR or GIT_WORK_TREE set by an earlier segment points every later git elsewhere
-    const sticky: string[] = [];
-    const expand = (t: string) =>
-        t.replace(
-            /^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?(?=\/|$)/,
-            (m, name: string) => vars.get(name) ?? m,
+  const out: Command[] = [];
+  let dir = cwd;
+  const vars = new Map<string, string>();
+  // GIT_DIR or GIT_WORK_TREE set by an earlier segment points every later git elsewhere
+  const sticky: string[] = [];
+  const expand = (t: string) =>
+    t.replace(
+      /^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?(?=\/|$)/,
+      (m, name: string) => vars.get(name) ?? m,
+    );
+  // a `NAME=$( … )` hands its substitutions to every later word naming $NAME: `P=$(pgrep x); kill $P` is fed by pgrep
+  const fed = new Map<string, Peeled[]>();
+  // a `[[ … ]]` split at its `&&` leaves test operands as segments; they run nothing
+  let isInTest = false;
+  const peeled = parsed.segments.map((s) => {
+    const isTest = isInTest;
+    isInTest = testSpan(s.words, isInTest);
+    const inherited = [ ...fed ].flatMap(([ name, by ]) =>
+      s.words.some((w) =>
+        new RegExp(`\\$\\{?${ name }(?![A-Za-z0-9_])`).test(w.text),
+      )
+        ? by
+        : [],
+    );
+
+    for (const w of s.words) {
+      const m = w.text.match(/^([A-Za-z_][A-Za-z0-9_]*)\+?=(.*)$/s);
+      if (m?.[ 1 ] === undefined) continue;
+      fed.delete(m[ 1 ]);
+      if ((m[ 2 ] ?? '').includes('$(…)') && s.subst.length)
+        fed.set(
+          m[ 1 ],
+          s.subst.map((x) => peel(x.words)),
         );
-    // a `NAME=$( … )` hands its substitutions to every later word naming $NAME: `P=$(pgrep x); kill $P` is fed by pgrep
-    const fed = new Map<string, Peeled[]>();
-    // a `[[ … ]]` split at its `&&` leaves test operands as segments; they run nothing
-    let isInTest = false;
-    const peeled = parsed.segments.map((s) => {
-        const isTest = isInTest;
-        isInTest = testSpan(s.words, isInTest);
-        const inherited = [...fed].flatMap(([name, by]) =>
-            s.words.some((w) =>
-                new RegExp(`\\$\\{?${name}(?![A-Za-z0-9_])`).test(w.text),
-            )
-                ? by
-                : [],
-        );
-        for (const w of s.words) {
-            const m = w.text.match(/^([A-Za-z_][A-Za-z0-9_]*)\+?=(.*)$/s);
-            if (m?.[1] === undefined) continue;
-            fed.delete(m[1]);
-            if ((m[2] ?? '').includes('$(…)') && s.subst.length)
-                fed.set(
-                    m[1],
-                    s.subst.map((x) => peel(x.words)),
-                );
-        }
-        return {
-            ...peel(
-                s.words,
-                s.bodies.map((b) => b.text),
-            ),
-            s: { ...s, inherited, isTest },
-        };
-    });
-    for (const [k, { s, ...c }] of peeled.entries()) {
-        // a prefix assignment binds for its own command only
-        for (const a of c.name ? [] : c.assigns) {
-            const at = a.indexOf('=');
-            const name = a.slice(0, at);
-            const path = pathAssigned(a.slice(at + 1), s.subst);
-            if (name.endsWith('+')) vars.delete(name.slice(0, -1));
-            else if (path) vars.set(name, path);
-            else vars.delete(name);
-        }
-        const appended = s.words[0]?.text.match(/^([A-Za-z_][A-Za-z0-9_]*)\+=/);
-        if (appended?.[1]) vars.delete(appended[1]);
-        // a command that rebinds a variable other than by `NAME=` (read, for, unset, declare, export R=…) forgets it
-        if (REBINDERS.has(c.name))
-            for (const w of c.args) vars.delete(w.text.replace(/\+?=.*$/, ''));
-        sticky.push(
-            ...[
-                ...c.assigns,
-                ...(c.name === 'export' ? c.args.map((w) => w.text) : []),
-            ].filter((a) => /^GIT_(?:DIR|WORK_TREE)=/.test(a)),
-        );
-        if (s.isTest) continue;
-        // a bare redirect (`> f`, `exec > f`, `{ …; } > f`) writes with no command
-        if (
-            !c.name &&
-            !c.writes.length &&
-            !c.appends.length &&
-            !c.assigns.length
-        )
-            continue;
-        // a path held in a variable set earlier on the line is read as that path in every argument (`d=/repo; touch $d/y`);
-        // the head stays as typed, a name held in a variable being no shape this reads
-        c.args = c.args.map((w) => ({ ...w, text: expand(w.text) }));
-        const piped: Peeled[] = [];
-        for (let j = k - 1; j >= 0 && peeled[j]?.s.sep === '|'; j--)
-            piped.push(peeled[j] as Peeled);
-        const feeders = [
-            ...s.subst.map((x) => peel(x.words)),
-            ...piped,
-            ...s.inherited,
-        ];
-        if (c.name === 'cd' || c.name === 'pushd' || c.name === 'popd') {
-            const target = operands(c.args)[0];
-            // `cd -`, `popd` and a bare `pushd` land where the line cannot say: left as a `$` the rules never trust
-            const to =
-                target === undefined && c.name !== 'cd'
-                    ? '$OLDPWD'
-                    : expand(target === '-' ? '$OLDPWD' : (target ?? '~'));
-            dir = /^[/~$]/.test(to) ? to : `${dir}/${to}`;
-        }
-        out.push({
-            ...c,
-            assigns: [...c.assigns, ...sticky],
-            dir,
-            feeders,
-            sep: s.sep,
-        });
     }
-    return out;
+
+    return {
+      ...peel(
+        s.words,
+        s.bodies.map((b) => b.text),
+      ),
+      s: { ...s, inherited, isTest },
+    };
+  });
+
+  for (const [ k, { s, ...c }] of peeled.entries()) {
+    // a prefix assignment binds for its own command only
+    for (const a of c.name ? [] : c.assigns) {
+      const at = a.indexOf('=');
+      const name = a.slice(0, at);
+      const path = pathAssigned(a.slice(at + 1), s.subst);
+      if (name.endsWith('+')) vars.delete(name.slice(0, -1));
+      else if (path) vars.set(name, path);
+      else vars.delete(name);
+    }
+    const appended = s.words[ 0 ]?.text.match(/^([A-Za-z_][A-Za-z0-9_]*)\+=/);
+    if (appended?.[ 1 ]) vars.delete(appended[ 1 ]);
+    // a command that rebinds a variable other than by `NAME=` (read, for, unset, declare, export R=…) forgets it
+    if (REBINDERS.has(c.name))
+      for (const w of c.args) vars.delete(w.text.replace(/\+?=.*$/, ''));
+    sticky.push(
+      ...[
+        ...c.assigns,
+        ...(c.name === 'export' ? c.args.map((w) => w.text) : []),
+      ].filter((a) => /^GIT_(?:DIR|WORK_TREE)=/.test(a)),
+    );
+    if (s.isTest) continue;
+    // a bare redirect (`> f`, `exec > f`, `{ …; } > f`) writes with no command
+    if (!c.name && !c.writes.length && !c.appends.length && !c.assigns.length)
+      continue;
+    // a path held in a variable set earlier on the line is read as that path in every argument (`d=/repo; touch $d/y`);
+    // the head stays as typed, a name held in a variable being no shape this reads
+    c.args = c.args.map((w) => ({ ...w, text: expand(w.text) }));
+    const piped: Peeled[] = [];
+
+    for (let j = k - 1; j >= 0 && peeled[ j ]?.s.sep === '|'; j--)
+      piped.push(peeled[ j ] as Peeled);
+    const feeders = [
+      ...s.subst.map((x) => peel(x.words)),
+      ...piped,
+      ...s.inherited,
+    ];
+    if (c.name === 'cd' || c.name === 'pushd' || c.name === 'popd') {
+      const target = operands(c.args)[ 0 ];
+      // `cd -`, `popd` and a bare `pushd` land where the line cannot say: left as a `$` the rules never trust
+      const to =
+        target === undefined && c.name !== 'cd'
+          ? '$OLDPWD'
+          : expand(target === '-' ? '$OLDPWD' : (target ?? '~'));
+      dir = /^[/~$]/.test(to) ? to : `${ dir }/${ to }`;
+    }
+    out.push({
+      ...c,
+      assigns: [ ...c.assigns, ...sticky ],
+      dir,
+      feeders,
+      sep:     s.sep,
+    });
+  }
+
+  return out;
 }
 // what a feeder writes to a shell's stdin: echo's words past its flags, a heredoc body, a `<<<` string
 export function printed(f: Peeled): string[] {
-    const texts = f.args.map((a) => a.text);
-    if (f.name === 'echo') {
-        const at = texts.findIndex((t) => !/^-[neE]+$/.test(t));
-        return [texts.slice(at < 0 ? texts.length : at).join(' ')];
-    }
-    return [...f.bodies, ...herestrings(texts)];
+  const texts = f.args.map((a) => a.text);
+  if (f.name === 'echo') {
+    const at = texts.findIndex((t) => !/^-[neE]+$/.test(t));
+
+    return [ texts.slice(at < 0 ? texts.length : at).join(' ') ];
+  }
+
+  return [ ...f.bodies, ...herestrings(texts) ];
 }
 // the strings a command's `<<<` hands its stdin, joined or a word apart
 export const herestrings = (texts: string[]) =>
-    texts.flatMap((t, i) =>
-        t === '<<<'
-            ? [texts[i + 1] ?? '']
-            : t.startsWith('<<<')
-              ? [t.slice(3)]
-              : [],
-    );
+  texts.flatMap((t, i) =>
+    t === '<<<'
+      ? [ texts[ i + 1 ] ?? '' ]
+      : t.startsWith('<<<')
+        ? [ t.slice(3) ]
+        : [],
+  );
 // git's own options that take the next word as their value
 const GIT_VALUED = new Set([
-    '--git-dir',
-    '--work-tree',
-    '--namespace',
-    '--attr-source',
-    '--super-prefix',
-    '--list-cmds',
+  '--git-dir',
+  '--work-tree',
+  '--namespace',
+  '--attr-source',
+  '--super-prefix',
+  '--list-cmds',
 ]);
 // git's own options before the subcommand; `-c` values kept, since two of them are floor
 export function gitParts(args: Word[]) {
-    const configs: string[] = [];
-    let at: string | undefined;
-    let i = 0;
-    for (; i < args.length; i++) {
-        const t = args[i]?.text ?? '';
-        if (t === '-c') configs.push(args[++i]?.text ?? '');
-        else if (t === '-C') at = args[++i]?.text;
-        else if (t === '--config-env') configs.push(args[++i]?.text ?? '');
-        else if (t.startsWith('--config-env='))
-            configs.push(t.slice('--config-env='.length));
-        else if (GIT_VALUED.has(t)) i++;
-        else if (!isFlag(t)) break;
-    }
-    return {
-        at,
-        configs,
-        sub: args[i]?.text ?? '',
-        subArgs: args.slice(i + 1),
-    };
+  const configs: string[] = [];
+  let at: string | undefined;
+  let i = 0;
+
+  for (; i < args.length; i++) {
+    const t = args[ i ]?.text ?? '';
+    if (t === '-c') configs.push(args[ ++i ]?.text ?? '');
+    else if (t === '-C') at = args[ ++i ]?.text;
+    else if (t === '--config-env') configs.push(args[ ++i ]?.text ?? '');
+    else if (t.startsWith('--config-env='))
+      configs.push(t.slice('--config-env='.length));
+    else if (GIT_VALUED.has(t)) i++;
+    else if (!isFlag(t)) break;
+  }
+
+  return {
+    at,
+    configs,
+    sub:     args[ i ]?.text ?? '',
+    subArgs: args.slice(i + 1),
+  };
 }
 export const or = (list: string[], fallback: string) =>
-    list.length ? list : [fallback];
+  list.length ? list : [ fallback ];
 export const TRASH = 'trash <path> — recoverable from the macos trash';
 export const STASH =
-    'git stash push -u -- <your paths> — it sets only your work aside, untracked files included, recoverable';
+  'git stash push -u -- <your paths> — it sets only your work aside, untracked files included, recoverable';
 // the one door that is a person: nothing safe does the job
 export const ASK = 'no safe door here — ask clio, naming the target';
 export const NEVER =
-    'fix what the hook or the signer refused, then run it without the flag';
+  'fix what the hook or the signer refused, then run it without the flag';
 // a path as the shell would land it: the job dir and ~ filled in, `.` and `..` walked; a path still holding a `$` stays unresolved
 export function resolve(path: string, dir: string, ctx: Context) {
-    const filled = path
-        .replace(
-            /^\$\{?CLAUDE_JOB_DIR\}?(?=\/|$)/,
-            ctx.jobDir ?? '$CLAUDE_JOB_DIR',
-        )
-        .replace(/^(~|\$\{?HOME\}?)(?=\/|$)/, ctx.home ?? '~');
-    const whole = filled.startsWith('/') ? filled : `${dir}/${filled}`;
-    const out: string[] = [];
-    for (const part of whole.split('/')) {
-        if (!part || part === '.') continue;
-        if (part === '..') out.pop();
-        else out.push(part);
-    }
-    return `/${out.join('/')}`;
+  const filled = path
+    .replace(/^\$\{?CLAUDE_JOB_DIR\}?(?=\/|$)/, ctx.jobDir ?? '$CLAUDE_JOB_DIR')
+    .replace(/^(~|\$\{?HOME\}?)(?=\/|$)/, ctx.home ?? '~');
+  const whole = filled.startsWith('/') ? filled : `${ dir }/${ filled }`;
+  const out: string[] = [];
+
+  for (const part of whole.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') out.pop();
+    else out.push(part);
+  }
+
+  return `/${ out.join('/') }`;
 }
 // the dir a git command works in: its `-C`, else the dir its `cd`s left
 export function gitDir(c: Command, ctx: Context) {
-    const dir = resolve(c.dir, '/', ctx);
-    const { at } = gitParts(c.args);
-    return at === undefined ? dir : resolve(at, dir, ctx);
+  const dir = resolve(c.dir, '/', ctx);
+  const { at } = gitParts(c.args);
+
+  return at === undefined ? dir : resolve(at, dir, ctx);
 }
 // a resolved path under the session's own `$CLAUDE_JOB_DIR/tmp`
 export function isJobTmp(path: string, ctx: Context) {
-    return (
-        !!ctx.jobDir &&
-        path.startsWith(`${resolve(`${ctx.jobDir}/tmp`, '/', ctx)}/`)
-    );
+  return (
+    !!ctx.jobDir &&
+    path.startsWith(`${ resolve(`${ ctx.jobDir }/tmp`, '/', ctx) }/`)
+  );
 }
 // where a command acts: git's own dir, else its cwd; undefined when an env or a flag points git at another repo
 const GIT_REDIRECT_FLAG = /^--(?:git-dir|work-tree)(?:=|$)/;
 export function actsIn(c: Command, ctx: Context) {
-    const isRedirected =
-        c.assigns.some((a) => /^GIT_(?:DIR|WORK_TREE)=/.test(a)) ||
-        c.args.some((w) => GIT_REDIRECT_FLAG.test(w.text)) ||
-        gitParts(c.args).configs.some((k) =>
-            /^core\.(?:worktree|gitdir)=/i.test(k),
-        );
-    if (isRedirected) return undefined;
-    return c.name === 'git' ? gitDir(c, ctx) : resolve(c.dir, '/', ctx);
+  const isRedirected =
+    c.assigns.some((a) => /^GIT_(?:DIR|WORK_TREE)=/.test(a)) ||
+    c.args.some((w) => GIT_REDIRECT_FLAG.test(w.text)) ||
+    gitParts(c.args).configs.some((k) =>
+      /^core\.(?:worktree|gitdir)=/i.test(k),
+    );
+  if (isRedirected) return undefined;
+
+  return c.name === 'git' ? gitDir(c, ctx) : resolve(c.dir, '/', ctx);
 }
 // a command that acts inside the job's own tmp and stays there: its repo is a throwaway one, the git it runs is local
 export function isThrowaway(c: Command, ctx: Context) {
-    const dir = actsIn(c, ctx);
-    return (
-        dir !== undefined &&
-        !dir.includes('$') &&
-        isJobTmp(dir, ctx) &&
-        !ctx.unsafeTmp?.has(dir)
-    );
+  const dir = actsIn(c, ctx);
+
+  return (
+    dir !== undefined &&
+    !dir.includes('$') &&
+    isJobTmp(dir, ctx) &&
+    !ctx.unsafeTmp?.has(dir)
+  );
 }
 const APPEND = /^\d*&?>>$/;
 const APPEND_JOINED = /^\d*&?>>([^&].*)$/;
 // where the command of `x gate run [--] <command…>` starts among x's words, -1 for any other x call
 function xGateRunCommand(words: string[]) {
-    // a word behind a flag may be that flag's value, so the family is the first `gate` with only such words ahead of it
-    const family = words.findIndex(
-        (w, i) =>
-            w === 'gate' &&
-            words
-                .slice(0, i)
-                .every(
-                    (v, j) =>
-                        v.startsWith('-') || words[j - 1]?.startsWith('-'),
-                ),
-    );
-    const verb = words.findIndex((w, i) => i > family && !w.startsWith('-'));
-    if (family < 0 || words[verb] !== 'run') return -1;
-    for (let i = verb + 1; i < words.length; i++) {
-        if (words[i] === '--') return i + 1;
-        if (!words[i]?.startsWith('-')) return i;
-    }
-    return -1;
+  // a word behind a flag may be that flag's value, so the family is the first `gate` with only such words ahead of it
+  const family = words.findIndex(
+    (w, i) =>
+      w === 'gate' &&
+      words
+        .slice(0, i)
+        .every((v, j) => v.startsWith('-') || words[ j - 1 ]?.startsWith('-')),
+  );
+  const verb = words.findIndex((w, i) => i > family && !w.startsWith('-'));
+  if (family < 0 || words[ verb ] !== 'run') return -1;
+
+  for (let i = verb + 1; i < words.length; i++) {
+    if (words[ i ] === '--') return i + 1;
+    if (!words[ i ]?.startsWith('-')) return i;
+  }
+
+  return -1;
 }
 // where `x [flags] as <member> [flags] [--]` hands over its command, or -1: x takes flags before its family, and the
 // member's own flags sit before or after it
 function xAsCommand(words: string[]) {
-    const family = words.findIndex(
-        (w, i) =>
-            (w === 'linear' || w === 'as') &&
-            words
-                .slice(0, i)
-                .every(
-                    (v, j) =>
-                        v.startsWith('-') || words[j - 1]?.startsWith('-'),
-                ),
-    );
-    if (words[family] !== 'as') return -1;
-    let isMemberRead = false;
-    for (let i = family + 1; i < words.length; i++) {
-        const w = words[i] ?? '';
-        if (w === '--') return i + 1;
-        if (w.startsWith('-')) continue;
-        if (isMemberRead) return i;
-        isMemberRead = true;
-    }
-    return -1;
+  const family = words.findIndex(
+    (w, i) =>
+      (w === 'linear' || w === 'as') &&
+      words
+        .slice(0, i)
+        .every((v, j) => v.startsWith('-') || words[ j - 1 ]?.startsWith('-')),
+  );
+  if (words[ family ] !== 'as') return -1;
+  let isMemberRead = false;
+
+  for (let i = family + 1; i < words.length; i++) {
+    const w = words[ i ] ?? '';
+    if (w === '--') return i + 1;
+    if (w.startsWith('-')) continue;
+    if (isMemberRead) return i;
+    isMemberRead = true;
+  }
+
+  return -1;
 }
 
 // a redirect that only moves a stream to another fd or to /dev/null: it changes what a ticked command prints, never what it does
 const FD_ONLY = /^(\d?>&\d|&>>?\/dev\/null|\d?>>?\/dev\/null)$/;
 // what a ticked command may pipe into: readers that print, never one that runs or writes what it reads
 const PIPE_READERS = new Set([
-    'cat',
-    'column',
-    'cut',
-    'head',
-    'sort',
-    'tail',
-    'tr',
-    'uniq',
-    'wc',
+  'cat',
+  'column',
+  'cut',
+  'head',
+  'sort',
+  'tail',
+  'tr',
+  'uniq',
+  'wc',
 ]);
 // the line with one ticked command spelled whole in it swapped for `true`, so the rest is judged by every rule
 // (FRM-574 decided 2): the ticked command fed by no pipe or heredoc, and last on the line or piped on into readers only, so
@@ -645,41 +658,42 @@ const PIPE_READERS = new Set([
 // included, can run it twice. undefined when the quote is not one whole command
 // of the line, its own fd redirects aside
 export function tickedRest(command: string, quoted: string) {
-    const q = parse(quoted).segments;
-    const want = q[0]?.words.map((w) => w.text);
-    if (q.length !== 1 || !want?.length || q[0]?.subst.length) return undefined;
-    const segs = parse(command).segments;
-    for (
-        let at = command.indexOf(quoted);
-        at >= 0;
-        at = command.indexOf(quoted, at + 1)
-    ) {
-        const rest = `${command.slice(0, at)}true${command.slice(at + quoted.length)}`;
-        const swapped = parse(rest).segments;
-        if (swapped.length !== segs.length) continue;
-        const i = swapped.findIndex(
-            (s, j) =>
-                s.words[0]?.text === 'true' &&
-                s.words.slice(1).every((w) => FD_ONLY.test(w.text)) &&
-                !s.subst.length &&
-                segs[j]?.words.map((w) => w.text).join('\u0000') ===
-                    [...want, ...s.words.slice(1).map((w) => w.text)].join(
-                        '\u0000',
-                    ),
-        );
-        if (i < 0) continue;
-        const after = swapped.slice(i + 1);
-        const isPiped = swapped[i]?.sep === '|';
-        const isLast = isPiped
-            ? after.every(
-                  (s, k) =>
-                      PIPE_READERS.has(s.words[0]?.text ?? '') &&
-                      (k === after.length - 1 || s.sep === '|'),
-              )
-            : !after.length;
-        if (!isLast || swapped[i - 1]?.sep === '|' || swapped[i]?.bodies.length)
-            continue;
-        return { isPiped, rest };
-    }
-    return undefined;
+  const q = parse(quoted).segments;
+  const want = q[ 0 ]?.words.map((w) => w.text);
+  if (q.length !== 1 || !want?.length || q[ 0 ]?.subst.length) return undefined;
+  const segs = parse(command).segments;
+
+  for (
+    let at = command.indexOf(quoted);
+    at >= 0;
+    at = command.indexOf(quoted, at + 1)
+  ) {
+    const rest = `${ command.slice(0, at) }true${ command.slice(at + quoted.length) }`;
+    const swapped = parse(rest).segments;
+    if (swapped.length !== segs.length) continue;
+    const i = swapped.findIndex(
+      (s, j) =>
+        s.words[ 0 ]?.text === 'true' &&
+        s.words.slice(1).every((w) => FD_ONLY.test(w.text)) &&
+        !s.subst.length &&
+        segs[ j ]?.words.map((w) => w.text).join('\u0000') ===
+          [ ...want, ...s.words.slice(1).map((w) => w.text) ].join('\u0000'),
+    );
+    if (i < 0) continue;
+    const after = swapped.slice(i + 1);
+    const isPiped = swapped[ i ]?.sep === '|';
+    const isLast = isPiped
+      ? after.every(
+          (s, k) =>
+            PIPE_READERS.has(s.words[ 0 ]?.text ?? '') &&
+            (k === after.length - 1 || s.sep === '|'),
+        )
+      : !after.length;
+    if (!isLast || swapped[ i - 1 ]?.sep === '|' || swapped[ i ]?.bodies.length)
+      continue;
+
+    return { isPiped, rest };
+  }
+
+  return undefined;
 }

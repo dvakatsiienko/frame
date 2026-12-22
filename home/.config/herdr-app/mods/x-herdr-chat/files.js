@@ -2,13 +2,13 @@
 
 import { fileLinks, isPicture } from './file-links.js';
 import {
-    fileRowId,
-    isSentRow,
-    itemRow,
-    ownerOf,
-    picturesRowId,
-    sentRowId,
-    unsendRowId,
+  fileRowId,
+  isSentRow,
+  itemRow,
+  ownerOf,
+  picturesRowId,
+  sentRowId,
+  unsendRowId,
 } from './row-id.js';
 import { blankRow } from './row-model.js';
 
@@ -23,40 +23,42 @@ export const lineOwnerId = (id) => (isSentRow(id) ? ownerOf(id) : id);
  * @param {Row} row @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row}
  */
 function sentRow(row, cache) {
-    const id = sentRowId(row.id);
-    const had = cache.get(id);
-    const [kept] = had?.version === row.version ? had.files : [];
-    if (kept) return kept;
-    /** @type {Row} */
-    const made = {
-        ...row,
-        id,
-        kind: 'file',
-        text: '',
-        tools: [],
-    };
-    cache.set(id, { files: [made], version: row.version });
-    return made;
+  const id = sentRowId(row.id);
+  const had = cache.get(id);
+  const [ kept ] = had?.version === row.version ? had.files : [];
+  if (kept) return kept;
+  /** @type {Row} */
+  const made = {
+    ...row,
+    id,
+    kind:  'file',
+    text:  '',
+    tools: [],
+  };
+  cache.set(id, { files: [ made ], version: row.version });
+
+  return made;
 }
 
 /** a waiting message's × row, its own so the list's item click takes it back, kept while its row's version holds @param {Row} row @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row} */
 function unsendRow(row, cache) {
-    const id = unsendRowId(row.id);
-    const had = cache.get(id);
-    const [kept] = had?.version === row.version ? had.files : [];
-    if (kept) return kept;
-    /** @type {Row} */
-    const made = {
-        ...row,
-        files: [],
-        id,
-        kind: 'file',
-        pictures: [],
-        text: '',
-        tools: [],
-    };
-    cache.set(id, { files: [made], version: row.version });
-    return made;
+  const id = unsendRowId(row.id);
+  const had = cache.get(id);
+  const [ kept ] = had?.version === row.version ? had.files : [];
+  if (kept) return kept;
+  /** @type {Row} */
+  const made = {
+    ...row,
+    files:    [],
+    id,
+    kind:     'file',
+    pictures: [],
+    text:     '',
+    tools:    [],
+  };
+  cache.set(id, { files: [ made ], version: row.version });
+
+  return made;
 }
 
 /**
@@ -71,69 +73,70 @@ function unsendRow(row, cache) {
  * @returns {Row[]}
  */
 export function withFileRows(rows, home, cache, under = () => []) {
-    return rows.flatMap((row) =>
-        row.kind === 'reply'
-            ? [row, ...under(row), ...filesOf(row, home, cache)]
-            : [row, ...filesOf(row, home, cache), ...under(row)],
-    );
+  return rows.flatMap((row) =>
+    row.kind === 'reply'
+      ? [ row, ...under(row), ...filesOf(row, home, cache) ]
+      : [ row, ...filesOf(row, home, cache), ...under(row) ],
+  );
 }
 
 /** @param {Row} row @param {string} home @param {Map<string, { version: number, files: Row[] }>} cache @returns {Row[]} */
 function filesOf(row, home, cache) {
-    /** @type {Row[]} */
-    const out = [];
-    if (row.kind === 'mine') {
-        if (row.pictures.length || row.files.length)
-            out.push(sentRow(row, cache));
-        if (row.isWaiting) out.push(unsendRow(row, cache));
-        return out;
-    }
-    if (row.kind !== 'reply') return out;
-    let had = cache.get(row.id);
-    if (had?.version !== row.version) {
-        const links = fileLinks(row.text, home).map((file, i) => ({
-            ...file,
-            id: fileRowId(row.id, i),
-        }));
-        const pictures = links.filter((f) => isPicture(f.path));
-        /** @param {string} id @param {string} text @param {string | null} path @returns {Row} */
-        const fileRow = (id, text, path) =>
-            blankRow(id, 'file', {
-                at: row.at,
-                ...(path
-                    ? { path }
-                    : {
-                          pictures: pictures.map((f) => ({
-                              data: null,
-                              id: f.id,
-                              media: null,
-                              path: f.path,
-                          })),
-                      }),
-                text,
-                version: row.version,
-            });
-        // a reply's pictures draw together as squares under it, the way his own do; any other file is its own row
-        had = {
-            files: [
-                ...(pictures.length
-                    ? [
-                          fileRow(
-                              picturesRowId(row.id),
-                              pictures.map((f) => f.label).join(', '),
-                              null,
-                          ),
-                      ]
-                    : []),
-                ...links
-                    .filter((f) => !isPicture(f.path))
-                    .map((f) => fileRow(f.id, f.label, f.path)),
-            ],
-            version: row.version,
-        };
-        cache.set(row.id, had);
-    }
-    return had.files;
+  /** @type {Row[]} */
+  const out = [];
+  if (row.kind === 'mine') {
+    if (row.pictures.length || row.files.length) out.push(sentRow(row, cache));
+    if (row.isWaiting) out.push(unsendRow(row, cache));
+
+    return out;
+  }
+  if (row.kind !== 'reply') return out;
+  let had = cache.get(row.id);
+  if (had?.version !== row.version) {
+    const links = fileLinks(row.text, home).map((file, i) => ({
+      ...file,
+      id: fileRowId(row.id, i),
+    }));
+    const pictures = links.filter((f) => isPicture(f.path));
+    /** @param {string} id @param {string} text @param {string | null} path @returns {Row} */
+    const fileRow = (id, text, path) =>
+      blankRow(id, 'file', {
+        at: row.at,
+        ...(path
+          ? { path }
+          : {
+              pictures: pictures.map((f) => ({
+                data:  null,
+                id:    f.id,
+                media: null,
+                path:  f.path,
+              })),
+            }),
+        text,
+        version: row.version,
+      });
+    // a reply's pictures draw together as squares under it, the way his own do; any other file is its own row
+    had = {
+      files: [
+        ...(pictures.length
+          ? [
+              fileRow(
+                picturesRowId(row.id),
+                pictures.map((f) => f.label).join(', '),
+                null,
+              ),
+            ]
+          : []),
+        ...links
+          .filter((f) => !isPicture(f.path))
+          .map((f) => fileRow(f.id, f.label, f.path)),
+      ],
+      version: row.version,
+    };
+    cache.set(row.id, had);
+  }
+
+  return had.files;
 }
 
 /**
@@ -142,7 +145,8 @@ function filesOf(row, home, cache) {
  * @returns {string | null}
  */
 export function fileAt(rows, key) {
-    const id = itemRow(key);
-    const row = rows.find((r) => r.id === id);
-    return row?.kind === 'file' ? (row.path ?? null) : null;
+  const id = itemRow(key);
+  const row = rows.find((r) => r.id === id);
+
+  return row?.kind === 'file' ? (row.path ?? null) : null;
 }

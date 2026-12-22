@@ -12,9 +12,10 @@ export const isPinnedCard = (ask) => Boolean(ask.kind);
  * (FRM-620:W12, W16, W18) @param {Ask} ask
  */
 export const pinRank = (ask) => {
-    if (isPinnedCard(ask)) return 0;
-    // the bare ⚠ prefix matches ⚠️ too, the stash itself writes it bare
-    return ask.text.trimStart().startsWith('⚠') ? 1 : 2;
+  if (isPinnedCard(ask)) return 0;
+
+  // the bare ⚠ prefix matches ⚠️ too, the stash itself writes it bare
+  return ask.text.trimStart().startsWith('⚠') ? 1 : 2;
 };
 
 /** an ask's text past a 👀 or 🧪 a thread led it with, so its emoji is drawn once @param {string} text */
@@ -32,23 +33,26 @@ export const wordsOf = (text) => text.trimStart().replace(/^(👀|🧪)\s*/u, ''
  * @returns {OrbitSection<T>[]}
  */
 export function orbitSections(rows, pids, pin) {
-    const ordered = inListOrder(
-        [...rows].sort((a, b) => byName(a.name, b.name)),
-        pids,
-    );
-    const groups = ordered.flatMap((row) => {
-        const asks = row.asks.filter((a) => isPinnedCard(a));
-        return asks.length > 0 ? [{ asks, row }] : [];
-    });
-    /** @type {OrbitSection<T>[]} */
-    const threads = ordered.flatMap((row) => {
-        const asks = row.asks.filter((a) => !isPinnedCard(a));
-        return asks.length > 0 ? [{ asks, kind: 'thread', row }] : [];
-    });
-    if (groups.length === 0) return threads;
-    /** @type {OrbitSection<T>} */
-    const pinned = { groups, kind: 'pinned' };
-    return pin === 'bottom' ? [...threads, pinned] : [pinned, ...threads];
+  const ordered = inListOrder(
+    [ ...rows ].sort((a, b) => byName(a.name, b.name)),
+    pids,
+  );
+  const groups = ordered.flatMap((row) => {
+    const asks = row.asks.filter((a) => isPinnedCard(a));
+
+    return asks.length > 0 ? [{ asks, row }] : [];
+  });
+  /** @type {OrbitSection<T>[]} */
+  const threads = ordered.flatMap((row) => {
+    const asks = row.asks.filter((a) => !isPinnedCard(a));
+
+    return asks.length > 0 ? [{ asks, kind: 'thread', row }] : [];
+  });
+  if (groups.length === 0) return threads;
+  /** @type {OrbitSection<T>} */
+  const pinned = { groups, kind: 'pinned' };
+
+  return pin === 'bottom' ? [ ...threads, pinned ] : [ pinned, ...threads ];
 }
 
 /**
@@ -59,14 +63,14 @@ export function orbitSections(rows, pids, pin) {
  * @param {(row: T, ask: Ask) => boolean} [isBox] whether the ask's steer box is drawn as a box
  */
 export function orbitTabOrder(sections, isBox = () => true) {
-    return sections
-        .flatMap((s) =>
-            (s.kind === 'pinned' ? s.groups : [s]).flatMap(({ asks, row }) =>
-                asks.map((ask) => ({ ask, row })),
-            ),
-        )
-        .filter(({ ask, row }) => ask.id && isBox(row, ask))
-        .map(({ ask, row }) => `steer-${row.sid}:${ask.id}`);
+  return sections
+    .flatMap((s) =>
+      (s.kind === 'pinned' ? s.groups : [ s ]).flatMap(({ asks, row }) =>
+        asks.map((ask) => ({ ask, row })),
+      ),
+    )
+    .filter(({ ask, row }) => ask.id && isBox(row, ask))
+    .map(({ ask, row }) => `steer-${ row.sid }:${ ask.id }`);
 }
 
 /**
@@ -75,9 +79,10 @@ export function orbitTabOrder(sections, isBox = () => true) {
  * @param {string} b
  */
 export const byName = (a, b) => {
-    /** @param {string} name */
-    const words = (name) => name.replace(/^[^\p{L}\p{N}]+/u, '');
-    return words(a).localeCompare(words(b));
+  /** @param {string} name */
+  const words = (name) => name.replace(/^[^\p{L}\p{N}]+/u, '');
+
+  return words(a).localeCompare(words(b));
 };
 
 /**
@@ -85,20 +90,21 @@ export const byName = (a, b) => {
  * @param {{ address: string, focused?: boolean }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`
  */
 export function focusedOf(agents, pids) {
-    const map = /** @type {Record<string, number> | null} */ (pids);
-    const address = agents.find((a) => a.focused)?.address ?? null;
-    return {
-        address,
-        pid: address ? (map?.[address] ?? null) : null,
-        pids: map,
-    };
+  const map = /** @type {Record<string, number> | null} */ (pids);
+  const address = agents.find((a) => a.focused)?.address ?? null;
+
+  return {
+    address,
+    pid:  address ? (map?.[ address ] ?? null) : null,
+    pids: map,
+  };
 }
 
 /** the terminal a thread runs in, by antenna's map; none: it runs outside herdr, or it is gone @param {unknown} pids `shared(PIDS_KEY)` @param {number} pid */
 export const addressOf = (pids, pid) =>
-    Object.entries(
-        /** @type {Record<string, number> | null} */ (pids) ?? {},
-    ).find(([, p]) => p === pid)?.[0] ?? null;
+  Object.entries(
+    /** @type {Record<string, number> | null} */ (pids) ?? {},
+  ).find(([ , p ]) => p === pid)?.[ 0 ] ?? null;
 
 /**
  * whether a turn runs in a row's thread, by the one rule of `stateOf`
@@ -106,9 +112,10 @@ export const addressOf = (pids, pid) =>
  * @param {{ address: string, status?: string }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`
  */
 export function isRowMidturn(row, agents, pids) {
-    const address = addressOf(pids, row.pid);
-    const status = agents.find((a) => a.address === address)?.status;
-    return isMidturn(stateOf(row.activity, status));
+  const address = addressOf(pids, row.pid);
+  const status = agents.find((a) => a.address === address)?.status;
+
+  return isMidturn(stateOf(row.activity, status));
 }
 
 /** cc's status words ranked: blocked threads first, then working, then the rest @type {Record<string, number>} */
@@ -119,11 +126,10 @@ const RANK = { blocked: 0, busy: 1, working: 1 };
  * @template {{ name: string, status: string }} T @param {T[]} rows @returns {T[]}
  */
 export const inReadOrder = (rows) =>
-    [...rows].sort(
-        (a, b) =>
-            (RANK[a.status] ?? 2) - (RANK[b.status] ?? 2) ||
-            byName(a.name, b.name),
-    );
+  [ ...rows ].sort(
+    (a, b) =>
+      (RANK[ a.status ] ?? 2) - (RANK[ b.status ] ?? 2) || byName(a.name, b.name),
+  );
 
 /**
  * @template {{ pid: number }} T
@@ -132,10 +138,10 @@ export const inReadOrder = (rows) =>
  * @returns {T[]}
  */
 export function inListOrder(rows, pids) {
-    if (!Array.isArray(pids)) return rows;
-    const at = new Map(pids.map((pid, i) => [pid, i]));
-    return [...rows].sort(
-        (a, b) =>
-            (at.get(a.pid) ?? pids.length) - (at.get(b.pid) ?? pids.length),
-    );
+  if (!Array.isArray(pids)) return rows;
+  const at = new Map(pids.map((pid, i) => [ pid, i ]));
+
+  return [ ...rows ].sort(
+    (a, b) => (at.get(a.pid) ?? pids.length) - (at.get(b.pid) ?? pids.length),
+  );
 }

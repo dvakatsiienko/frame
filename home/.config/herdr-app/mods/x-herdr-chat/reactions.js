@@ -13,14 +13,14 @@ import { rowsIn } from './jsonl.js';
  * @returns {Reaction[]}
  */
 export const reactionsOf = (text) =>
-    rowsIn(text)
-        .filter(
-            (r) =>
-                typeof r.messageId === 'string' &&
-                typeof r.emoji === 'string' &&
-                typeof r.at === 'number',
-        )
-        .map(({ at, emoji, messageId }) => ({ at, emoji, messageId }));
+  rowsIn(text)
+    .filter(
+      (r) =>
+        typeof r.messageId === 'string' &&
+        typeof r.emoji === 'string' &&
+        typeof r.at === 'number',
+    )
+    .map(({ at, emoji, messageId }) => ({ at, emoji, messageId }));
 
 /**
  * the emojis a bubble shows, oldest first and each once: a reaction names any transcript line of the message, so the
@@ -29,13 +29,14 @@ export const reactionsOf = (text) =>
  * @param {(messageId: string) => string | undefined} rowIdOf
  */
 export function emojisOn(reactions, rowId, rowIdOf) {
-    const id = lineOwnerId(rowId);
-    return [
-        ...new Set(
-            reactions
-                .filter((r) => rowIdOf(r.messageId) === id)
-                .sort((a, b) => a.at - b.at)
-                .map((r) => r.emoji),
-        ),
-    ];
+  const id = lineOwnerId(rowId);
+
+  return [
+    ...new Set(
+      reactions
+        .filter((r) => rowIdOf(r.messageId) === id)
+        .sort((a, b) => a.at - b.at)
+        .map((r) => r.emoji),
+    ),
+  ];
 }

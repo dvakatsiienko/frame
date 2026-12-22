@@ -17,37 +17,40 @@ const AWAY_KEPT_HOURS = 7 * 24;
  * @returns {string[]}
  */
 export function leftKeys(store, rows, now, more = []) {
-    const keys = new Set(more);
-    for (let i = 0; i < store.length; i++) {
-        const k = store.key(i) ?? '';
-        const own = /^steer(?:-files|-sent)?:(.+)$/.exec(k)?.[1];
-        const planOf = /^plan-sent:(.+)$/.exec(k)?.[1];
-        if (own) keys.add(own);
-        else if (planOf) keys.add(`${planOf}:plan`);
+  const keys = new Set(more);
+
+  for (let i = 0; i < store.length; i++) {
+    const k = store.key(i) ?? '';
+    const own = /^steer(?:-files|-sent)?:(.+)$/.exec(k)?.[ 1 ];
+    const planOf = /^plan-sent:(.+)$/.exec(k)?.[ 1 ];
+    if (own) keys.add(own);
+    else if (planOf) keys.add(`${ planOf }:plan`);
+  }
+  const here = new Set(rows.map((r) => r.sid));
+  const was = kept(store, AWAY);
+  const { at, hours } = awayIn(was, now);
+  const isHour = now - at >= HOUR_MS;
+  /** @type {Record<string, number>} */
+  const away = {};
+  /** @type {string[]} */
+  const left = [];
+
+  for (const key of [ ...keys ].sort()) {
+    const [ sid = '' ] = key.split(':');
+    if (here.has(sid)) {
+      if (hasLeft(rows, key)) left.push(key);
+      continue;
     }
-    const here = new Set(rows.map((r) => r.sid));
-    const was = kept(store, AWAY);
-    const { at, hours } = awayIn(was, now);
-    const isHour = now - at >= HOUR_MS;
-    /** @type {Record<string, number>} */
-    const away = {};
-    /** @type {string[]} */
-    const left = [];
-    for (const key of [...keys].sort()) {
-        const [sid = ''] = key.split(':');
-        if (here.has(sid)) {
-            if (hasLeft(rows, key)) left.push(key);
-            continue;
-        }
-        const missed = (hours[sid] ?? 0) + (isHour ? 1 : 0);
-        if (missed >= AWAY_KEPT_HOURS) left.push(key);
-        else away[sid] = missed;
-    }
-    const next = Object.keys(away).length
-        ? JSON.stringify({ at: isHour ? now : at, hours: away })
-        : '';
-    if (next !== (was ?? '')) keep(store, AWAY, next);
-    return left;
+    const missed = (hours[ sid ] ?? 0) + (isHour ? 1 : 0);
+    if (missed >= AWAY_KEPT_HOURS) left.push(key);
+    else away[ sid ] = missed;
+  }
+  const next = Object.keys(away).length
+    ? JSON.stringify({ at: isHour ? now : at, hours: away })
+    : '';
+  if (next !== (was ?? '')) keep(store, AWAY, next);
+
+  return left;
 }
 
 /**
@@ -56,10 +59,11 @@ export function leftKeys(store, rows, now, more = []) {
  * @returns {{ at: number, hours: Record<string, number> }}
  */
 function awayIn(text, now) {
-    try {
-        const { at, hours } = JSON.parse(text ?? '');
-        if (typeof at === 'number' && hours && typeof hours === 'object')
-            return { at: Math.min(at, now), hours };
-    } catch {}
-    return { at: now, hours: {} };
+  try {
+    const { at, hours } = JSON.parse(text ?? '');
+    if (typeof at === 'number' && hours && typeof hours === 'object')
+      return { at: Math.min(at, now), hours };
+  } catch {}
+
+  return { at: now, hours: {} };
 }

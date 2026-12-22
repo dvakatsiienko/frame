@@ -16,22 +16,24 @@ const cut = new WeakMap();
 
 /** a reply's blocks, unfolded @param {Row} row */
 export function replyBlocks(row) {
-    const had = cut.get(row);
-    if (had?.text === row.text && had.links === row.links) return had.blocks;
-    const blocks = splitBlocks(row.text).map((block) =>
-        block.kind === 'text'
-            ? { ...block, text: linkPaths(block.text, row.links ?? []) }
-            : block,
-    );
-    cut.set(row, { blocks, links: row.links, text: row.text });
-    return blocks;
+  const had = cut.get(row);
+  if (had?.text === row.text && had.links === row.links) return had.blocks;
+  const blocks = splitBlocks(row.text).map((block) =>
+    block.kind === 'text'
+      ? { ...block, text: linkPaths(block.text, row.links ?? []) }
+      : block,
+  );
+  cut.set(row, { blocks, links: row.links, text: row.text });
+
+  return blocks;
 }
 
 /** a block as one text view's markdown: code goes back into its fence @param {Block} block */
 export function blockSource(block) {
-    if (block.kind === 'text') return keptBreaks(block.text);
-    const marks = fenceAround(block.text);
-    return `${marks}${block.lang}\n${block.text}\n${marks}`;
+  if (block.kind === 'text') return keptBreaks(block.text);
+  const marks = fenceAround(block.text);
+
+  return `${ marks }${ block.lang }\n${ block.text }\n${ marks }`;
 }
 
 // a single line break inside a paragraph stays a break, as the desktop app draws it: strict markdown joined the lines
@@ -40,13 +42,14 @@ const keptBreaks = (text) => text.replace(/([^\n])\n(?=[^\n])/g, '$1  \n');
 
 /** an open tool call's input as it draws @param {Row} row */
 const cardSource = (row) =>
-    `\`\`\`json\n${row.calls?.[0]?.input ?? ''}\n\`\`\``;
+  `\`\`\`json\n${ row.calls?.[ 0 ]?.input ?? '' }\n\`\`\``;
 
 /** every text view of a row, unfolded: none for a row drawn as plain labels (a tool line, a file) @param {Row} row @returns {string[]} */
 export function drawnBlocks(row) {
-    if (row.kind === 'mine') return [typedMarkdown(row.text)];
-    if (row.kind === 'reply') return replyBlocks(row).map(blockSource);
-    if (row.kind === 'side' || row.kind === 'relay')
-        return row.look === 'fold' ? [] : [row.text];
-    return row.kind === 'tool' && isCardRow(row.id) ? [cardSource(row)] : [];
+  if (row.kind === 'mine') return [ typedMarkdown(row.text) ];
+  if (row.kind === 'reply') return replyBlocks(row).map(blockSource);
+  if (row.kind === 'side' || row.kind === 'relay')
+    return row.look === 'fold' ? [] : [ row.text ];
+
+  return row.kind === 'tool' && isCardRow(row.id) ? [ cardSource(row) ] : [];
 }

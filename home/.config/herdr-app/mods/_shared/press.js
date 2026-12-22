@@ -26,14 +26,15 @@ export const SENT_MS = 2 * 60 * 1000;
 
 /** where his press stands in the pitcher's words; which button he pressed is its verdict @param {Pressed} press @returns {'ready' | 'pitch' | 'push' | 'catch'} */
 export function pressState(press) {
-    if (press?.phase === 'catch') return 'catch';
-    if (!answerOf(press?.verdict)) return 'ready';
-    return press?.isPush ? 'push' : 'pitch';
+  if (press?.phase === 'catch') return 'catch';
+  if (!answerOf(press?.verdict)) return 'ready';
+
+  return press?.isPush ? 'push' : 'pitch';
 }
 
 /** a press that answers its ask, null for none and a take-back @param {Verdict | null | undefined} verdict */
 const answerOf = (verdict) =>
-    verdict === 'tick' || verdict === 'replay' ? verdict : null;
+  verdict === 'tick' || verdict === 'replay' ? verdict : null;
 
 /**
  * what a card says of a push from the moment it reached its thread until a turn takes it, null at any other time: a
@@ -41,12 +42,13 @@ const answerOf = (verdict) =>
  * @param {PressRecord | null | undefined} record
  */
 export function pushedWords(record) {
-    if (!record || pressState(record) !== 'push' || record.sentAt === undefined)
-        return null;
-    const said = record.verdict === 'replay' ? 'replay' : 'tick';
-    return record.wasMidturn
-        ? `pushed: it reads your ${said} at its next step`
-        : `pushed: its turn starts with your ${said}`;
+  if (!record || pressState(record) !== 'push' || record.sentAt === undefined)
+    return null;
+  const said = record.verdict === 'replay' ? 'replay' : 'tick';
+
+  return record.wasMidturn
+    ? `pushed: it reads your ${ said } at its next step`
+    : `pushed: its turn starts with your ${ said }`;
 }
 
 /**
@@ -56,11 +58,12 @@ export function pushedWords(record) {
  * @returns {{ verdict: Verdict, isPush: boolean } | null}
  */
 export function pressAct(press, { isPush, verdict }) {
-    const state = pressState(press);
-    if (state === 'catch') return null;
-    if (press?.verdict !== verdict) return { isPush, verdict };
-    if (state === 'push') return null;
-    return isPush ? { isPush, verdict } : { isPush: false, verdict: 'untick' };
+  const state = pressState(press);
+  if (state === 'catch') return null;
+  if (press?.verdict !== verdict) return { isPush, verdict };
+  if (state === 'push') return null;
+
+  return isPush ? { isPush, verdict } : { isPush: false, verdict: 'untick' };
 }
 
 /**
@@ -68,11 +71,11 @@ export function pressAct(press, { isPush, verdict }) {
  * @param {Verdict | null | undefined} pending @param {string | null | undefined} mark @returns {Verdict | null}
  */
 const shelfVerdict = (pending, mark) =>
-    pending ?? (mark === 'accepted' ? 'tick' : mark ? 'replay' : null);
+  pending ?? (mark === 'accepted' ? 'tick' : mark ? 'replay' : null);
 
 /** @param {PressRecord} record */
 const isInFlight = (record) =>
-    record.phase === 'local' || record.phase === 'written';
+  record.phase === 'local' || record.phase === 'written';
 
 /**
  * @param {PressRecord | null} record
@@ -80,81 +83,82 @@ const isInFlight = (record) =>
  * @returns {PressRecord | null} null: the ask left
  */
 export function next(record, event) {
-    if (event.type === 'shelfRead') {
-        if (event.isGone) return null;
-        const shelf = shelfVerdict(event.pending, event.mark);
-        if (event.isLocked)
-            return {
-                at: record?.at ?? 0,
-                phase: 'catch',
-                shelf,
-                verdict: shelf,
-            };
-        if (!record) return { at: 0, phase: 'read', shelf, verdict: shelf };
-        if (record.phase === 'local') return { ...record, shelf };
-        // a failure stays drawn until his next press, its press drawn as the shelf has it
-        if (record.phase === 'failed')
-            return { ...record, shelf, verdict: shelf };
-        // the verdict, not the state: a replay over a tick is a pitch over a pitch (FRM-628)
-        const isShown = answerOf(record.verdict) === answerOf(shelf);
-        if (record.phase === 'written' && !isShown) return { ...record, shelf };
-        // a push and the reason it did not go live with the press they are of
-        return isShown
-            ? { ...record, phase: 'read', shelf, verdict: shelf }
-            : { at: record.at, phase: 'read', shelf, verdict: shelf };
-    }
-    if (event.type === 'pressed') {
-        if (record?.phase === 'catch') return record;
-        return {
-            at: event.at,
-            phase: 'local',
-            shelf: record?.shelf ?? null,
-            verdict: event.verdict,
-            ...(event.isPush ? { isPush: true } : {}),
-        };
-    }
-    if (event.type === 'pushSent')
-        return record?.isPush && record.at === event.at
-            ? {
-                  ...record,
-                  sentAt: event.sentAt,
-                  wasMidturn: event.wasMidturn,
-              }
-            : record;
-    // the press is written and waits as a pitch does: only the wake did not come, its send refused or lost
-    if (event.type === 'pushFailed') {
-        if (!record?.verdict || !record.isPush || record.at !== event.at)
-            return record;
-        return {
-            ...record,
-            isPush: false,
-            reason: event.reason,
-            tried: { isPush: true, verdict: record.verdict },
-        };
-    }
-    // a write's answer or a timer moves only the press made at its `at`, never a newer one
-    if (!record || !isInFlight(record) || record.at !== event.at) return record;
-    if (event.type === 'writeOk')
-        return record.phase === 'local'
-            ? { ...record, phase: 'written' }
-            : record;
-    if (event.type === 'timedOut')
-        return { ...record, phase: 'given-up', verdict: record.shelf };
+  if (event.type === 'shelfRead') {
+    if (event.isGone) return null;
+    const shelf = shelfVerdict(event.pending, event.mark);
+    if (event.isLocked)
+      return {
+        at:      record?.at ?? 0,
+        phase:   'catch',
+        shelf,
+        verdict: shelf,
+      };
+    if (!record) return { at: 0, phase: 'read', shelf, verdict: shelf };
+    if (record.phase === 'local') return { ...record, shelf };
+    // a failure stays drawn until his next press, its press drawn as the shelf has it
+    if (record.phase === 'failed') return { ...record, shelf, verdict: shelf };
+    // the verdict, not the state: a replay over a tick is a pitch over a pitch (FRM-628)
+    const isShown = answerOf(record.verdict) === answerOf(shelf);
+    if (record.phase === 'written' && !isShown) return { ...record, shelf };
+
+    // a push and the reason it did not go live with the press they are of
+    return isShown
+      ? { ...record, phase: 'read', shelf, verdict: shelf }
+      : { at: record.at, phase: 'read', shelf, verdict: shelf };
+  }
+  if (event.type === 'pressed') {
+    if (record?.phase === 'catch') return record;
+
     return {
-        ...record,
-        phase: 'failed',
-        reason: event.reason,
-        ...(record.verdict
-            ? {
-                  tried: {
-                      isPush: Boolean(record.isPush),
-                      verdict: record.verdict,
-                  },
-              }
-            : {}),
-        isPush: false,
-        verdict: record.shelf,
+      at:      event.at,
+      phase:   'local',
+      shelf:   record?.shelf ?? null,
+      verdict: event.verdict,
+      ...(event.isPush ? { isPush: true } : {}),
     };
+  }
+  if (event.type === 'pushSent')
+    return record?.isPush && record.at === event.at
+      ? {
+          ...record,
+          sentAt:     event.sentAt,
+          wasMidturn: event.wasMidturn,
+        }
+      : record;
+  // the press is written and waits as a pitch does: only the wake did not come, its send refused or lost
+  if (event.type === 'pushFailed') {
+    if (!record?.verdict || !record.isPush || record.at !== event.at)
+      return record;
+
+    return {
+      ...record,
+      isPush: false,
+      reason: event.reason,
+      tried:  { isPush: true, verdict: record.verdict },
+    };
+  }
+  // a write's answer or a timer moves only the press made at its `at`, never a newer one
+  if (!record || !isInFlight(record) || record.at !== event.at) return record;
+  if (event.type === 'writeOk')
+    return record.phase === 'local' ? { ...record, phase: 'written' } : record;
+  if (event.type === 'timedOut')
+    return { ...record, phase: 'given-up', verdict: record.shelf };
+
+  return {
+    ...record,
+    phase:  'failed',
+    reason: event.reason,
+    ...(record.verdict
+      ? {
+          tried: {
+            isPush:  Boolean(record.isPush),
+            verdict: record.verdict,
+          },
+        }
+      : {}),
+    isPush:  false,
+    verdict: record.shelf,
+  };
 }
 
 /** @typedef {ReturnType<typeof pressState>} PressState */
@@ -166,15 +170,16 @@ export function next(record, event) {
  * @param {Pressed} press @param {{ mark?: string | null, isMidturn?: boolean }} [at]
  */
 export function pressLabel(press, { isMidturn = false, mark = null } = {}) {
-    const state = pressState(press);
-    const caught = mark === 'accepted' ? 'tick' : 'replay';
-    const pressed = state === 'catch' ? caught : press?.verdict;
-    // beside a pressed 🔁 the tick rests as 🛎️, a turn running or not
-    const tick = pitchOf(pressed === 'tick' ? state : null, {
-        isMidturn: isMidturn && state === 'ready',
-    });
-    return {
-        replay: pressed === 'replay' ? PITCH[pitchOf(state)].emoji : '🔁',
-        tick: PITCH[tick].emoji,
-    };
+  const state = pressState(press);
+  const caught = mark === 'accepted' ? 'tick' : 'replay';
+  const pressed = state === 'catch' ? caught : press?.verdict;
+  // beside a pressed 🔁 the tick rests as 🛎️, a turn running or not
+  const tick = pitchOf(pressed === 'tick' ? state : null, {
+    isMidturn: isMidturn && state === 'ready',
+  });
+
+  return {
+    replay: pressed === 'replay' ? PITCH[ pitchOf(state) ].emoji : '🔁',
+    tick:   PITCH[ tick ].emoji,
+  };
 }

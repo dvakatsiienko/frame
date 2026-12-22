@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { NOTES_PATH, STATE_DIR, VERDICTS_PATH, clioThreadOf } from './lib.ts';
+import { clioThreadOf, NOTES_PATH, STATE_DIR, VERDICTS_PATH } from './lib.ts';
 import { unvettedIds } from './unvetted-ids.ts';
 
 // clio's Stop hook: a note crow sent, or a plan critique's located finding, with no verdict blocks the
@@ -9,46 +9,47 @@ import { unvettedIds } from './unvetted-ids.ts';
 const FLAGGED_PATH = join(STATE_DIR, 'unvetted-flagged.txt');
 // a note waits on the thread it was sent to, so no clio answers for another's
 const hook: { transcript_path?: string } = JSON.parse(
-    readFileSync(0, 'utf8') || '{}',
+  readFileSync(0, 'utf8') || '{}',
 );
 const thread = hook.transcript_path
-    ? clioThreadOf(hook.transcript_path)
-    : undefined;
+  ? clioThreadOf(hook.transcript_path)
+  : undefined;
 if (!thread) process.exit(0);
 
 function jsonl(path: string): Array<Record<string, unknown>> {
-    if (!existsSync(path)) return [];
-    return readFileSync(path, 'utf8')
-        .split('\n')
-        .flatMap((line) => {
-            try {
-                return [JSON.parse(line)];
-            } catch {
-                return [];
-            }
-        });
+  if (!existsSync(path)) return [];
+
+  return readFileSync(path, 'utf8')
+    .split('\n')
+    .flatMap((line) => {
+      try {
+        return [ JSON.parse(line) ];
+      } catch {
+        return [];
+      }
+    });
 }
 
 const vetted = new Set(jsonl(VERDICTS_PATH).map((v) => v.id));
 const flagged = new Set(
-    existsSync(FLAGGED_PATH)
-        ? readFileSync(FLAGGED_PATH, 'utf8').split('\n').filter(Boolean)
-        : [],
+  existsSync(FLAGGED_PATH)
+    ? readFileSync(FLAGGED_PATH, 'utf8').split('\n').filter(Boolean)
+    : [],
 );
 const open = unvettedIds(
-    jsonl(NOTES_PATH),
-    new Set([...vetted, ...flagged]),
-    thread.id,
+  jsonl(NOTES_PATH),
+  new Set([ ...vetted, ...flagged ]),
+  thread.id,
 );
 
 if (open.length > 0) {
-    writeFileSync(FLAGGED_PATH, `${[...flagged, ...open].join('\n')}\n`);
-    console.log(
-        JSON.stringify({
-            hookSpecificOutput: {
-                additionalContext: `${open.length === 1 ? 'a crow note' : 'crow notes'} (a sent note or a plan finding) with no verdict: ${open.join(', ')}. vet each with \`bun run --cwd ~/frame crow:note-vet ok|miss <id> <why> --changed file|reply|ask|ticket|none --ref <path|id>\` — every one is counted, in your next turn.`,
-                hookEventName: 'Stop',
-            },
-        }),
-    );
+  writeFileSync(FLAGGED_PATH, `${ [ ...flagged, ...open ].join('\n') }\n`);
+  console.log(
+    JSON.stringify({
+      hookSpecificOutput: {
+        additionalContext: `${ open.length === 1 ? 'a crow note' : 'crow notes' } (a sent note or a plan finding) with no verdict: ${ open.join(', ') }. vet each with \`bun run --cwd ~/frame crow:note-vet ok|miss <id> <why> --changed file|reply|ask|ticket|none --ref <path|id>\` — every one is counted, in your next turn.`,
+        hookEventName:     'Stop',
+      },
+    }),
+  );
 }

@@ -64,7 +64,7 @@ it in that home; `script/`, `docs/` and `lib/` are not homes, they are where sca
 
 <!-- the notes on scripts, the toolchain and the hooks moved to .claude/rules/scripts.md (2026-10-11 sweep), a paths: rule that loads with those files; this one line stays, because running a command touches no file -->
 
-- 📌 `bun check` itself WRITES repo-wide — run biome on your own paths only; `x lane commit` formats the paths it commits.
+- `bun run lint` checks the repo and writes nothing; `bun run format` rewrites the whole repo, so format your own paths alone: `node_modules/.bin/oxc-polish <paths>`; `x lane commit` formats the paths it commits.
 
 ## what lives in `home/.claude/` that `ls` does not explain
 
@@ -131,7 +131,7 @@ see `docs/agents/domain.md`.
 - a frame worktree pushes only through `x lane push` (it pushes from the main checkout; a plain `git push` there dies on the `mirror` gate, which reads `~` symlinks that point at the main checkout), and runs `bun` only as `CI=1 bun install`: a plain install moves the shared hook shims into the worktree, and only `x lane seed` puts them back
 - **the encrypted set is `.gitattributes`** (the `filter=git-crypt` lines) — read it before calling a task git-crypt-blocked; every other file works in a fresh clone or a cloud session with no key. a commit that moves a file out of the set is refused by the `git-crypt-rename` pre-commit check — the new path needs its own filter line
 - a git-crypt repo keeps its key in the main `.git`, so a fresh worktree holds ciphertext and even a pathspec `git add` dies on the clean filter: `x lane seed <path>` unlocks a hand-made tree (`EnterWorktree` trees unlock through `shelf/hooks/worktree-seed.sh`); the by-hand recipe lives in `x/AGENTS.md` § lane
-- **biome lints `.svg` in frame** (`useSortedAttributes`) — art shipped outside `assets/` and `brand/` gets its `!path` exclusion in `biome.jsonc` in the same commit, or the commit is refused
+- **a file no formatter may touch** (vendored code, an app's own config, a store a tool writes) gets its line in `oxfmt.config.ts` `ignorePatterns`, and in `oxlint.config.ts` when it is code, in the commit that adds it
 - **launchd + tcc hazards live in `schedule/AGENTS.md`** (signing, tcc grants, plist edits) — read it before touching `schedule/` or a daemon under `hotkeys/`
 
 <!-- failure: pnpm check reformatted hotkeys/map.html under a coder (2026-09-15) · a «frame is git-crypt, so no cloud» call was wrong, the set was one file (2026-09-28) · speak's favicon refused at commit by the svg lint (2026-09-29) -->

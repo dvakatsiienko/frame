@@ -12,7 +12,8 @@ const SEAM_PX = 1;
  * @returns {number | null}
  */
 export function glideResize({ lanes, contentPx, blockPx }) {
-    const want =
-        lanes === 0 ? SEAM_PX : Math.min(Math.ceil(contentPx), GLIDE_MAX_PX);
-    return Math.abs(want - blockPx) < 1 ? null : want;
+  const want =
+    lanes === 0 ? SEAM_PX : Math.min(Math.ceil(contentPx), GLIDE_MAX_PX);
+
+  return Math.abs(want - blockPx) < 1 ? null : want;
 }

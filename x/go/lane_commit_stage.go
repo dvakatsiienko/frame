@@ -24,7 +24,7 @@ func peerHoldsStep(r *Run, tree string, paths, typed []string, retryHead string)
 
 // the named paths formatted, a mod among them validated, then staged
 func stageCommit(r *Run, tree string, present, paths []string) (waited time.Duration, err error) {
-	if err := r.Step("format", "biome on the named paths", func() (string, error) {
+	if err := r.Step("format", "oxc-polish on the named paths", func() (string, error) {
 		return format(tree, onDisk(present)), nil
 	}); err != nil {
 		return 0, err

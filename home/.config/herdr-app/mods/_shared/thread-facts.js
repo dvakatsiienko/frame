@@ -9,10 +9,10 @@
  * @returns {Activity | null}
  */
 export function activityIn(state) {
-    return ['working', 'waiting', 'idle'].includes(state?.state) &&
-        typeof state?.since === 'number'
-        ? { since: state.since, state: state.state }
-        : null;
+  return [ 'working', 'waiting', 'idle' ].includes(state?.state) &&
+    typeof state?.since === 'number'
+    ? { since: state.since, state: state.state }
+    : null;
 }
 
 /** @typedef {{ bandTaken: number, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
@@ -34,13 +34,14 @@ export const THREADS_STALE_MS = 2 * THREADS_BEAT_MS + 15 * 1000;
  * @returns {Record<string, any> | null}
  */
 export function freshThreads(published, now) {
-    const deck =
-        /** @type {{ at?: unknown, threads?: Record<string, any> } | null | undefined} */ (
-            published
-        );
-    return typeof deck?.at === 'number' && now - deck.at <= THREADS_STALE_MS
-        ? (deck.threads ?? null)
-        : null;
+  const deck =
+    /** @type {{ at?: unknown, threads?: Record<string, any> } | null | undefined} */ (
+      published
+    );
+
+  return typeof deck?.at === 'number' && now - deck.at <= THREADS_STALE_MS
+    ? (deck.threads ?? null)
+    : null;
 }
 
 /** @typedef {'blocked' | 'working' | 'waiting' | 'idle'} ThreadState */
@@ -53,11 +54,12 @@ export function freshThreads(published, now) {
  * @returns {ThreadState}
  */
 export function stateOf(facts, herdrStatus) {
-    if (herdrStatus === 'blocked') return 'blocked';
-    const state = facts?.state;
-    if (state === 'working' || state === 'waiting' || state === 'idle')
-        return state;
-    return herdrStatus === 'working' ? 'working' : 'idle';
+  if (herdrStatus === 'blocked') return 'blocked';
+  const state = facts?.state;
+  if (state === 'working' || state === 'waiting' || state === 'idle')
+    return state;
+
+  return herdrStatus === 'working' ? 'working' : 'idle';
 }
 
 /**
@@ -66,10 +68,10 @@ export function stateOf(facts, herdrStatus) {
  * @param {string | null | undefined} herdrStatus @param {number} now
  */
 export const threadState = (published, pid, herdrStatus, now) =>
-    stateOf(
-        pid == null ? null : freshThreads(published, now)?.[String(pid)],
-        herdrStatus,
-    );
+  stateOf(
+    pid == null ? null : freshThreads(published, now)?.[ String(pid) ],
+    herdrStatus,
+  );
 
 /** a turn runs, so a send joins it and wakes nothing; a permission block holds one open @param {ThreadState} state */
 export const isMidturn = (state) => state === 'working' || state === 'blocked';
@@ -82,32 +84,33 @@ export const isMidturn = (state) => state === 'working' || state === 'blocked';
  * @returns {Record<string, ThreadFacts>}
  */
 export function threadFacts(rows, week) {
-    /** @type {Record<string, ThreadFacts>} */
-    const facts = {};
-    for (const row of [...rows].sort((a, b) => a.pid - b.pid)) {
-        // the state file's label, «opus 5.6 · medium»: a session that named no effort carries the model alone
-        const [model, effort] = row.model?.split(' · ') ?? [];
-        facts[String(row.pid)] = {
-            // the newest band press its stash read: antenna's 🔥 waits on that, never on a clock
-            bandTaken: row.bandTaken ?? 0,
-            context: typeof row.context === 'number' ? row.context : null,
-            effort: effort ?? null,
-            // the hours of pings only it stays warm for, as its stash counts them; own: set from its menu
-            hotHours: row.hotHours ?? null,
-            isHot: Boolean(row.hot),
-            isHotOwn:
-                typeof (
-                    /** @type {{ hours?: unknown } | null} */ (row.hot)?.hours
-                ) === 'number',
-            model: model ?? null,
-            sid: row.sid,
-            since: row.activity?.since ?? null,
-            state: row.activity?.state ?? null,
-            wait: row.wait ?? null,
-            week,
-        };
-    }
-    return facts;
+  /** @type {Record<string, ThreadFacts>} */
+  const facts = {};
+
+  for (const row of [ ...rows ].sort((a, b) => a.pid - b.pid)) {
+    // the state file's label, «opus 5.6 · medium»: a session that named no effort carries the model alone
+    const [ model, effort ] = row.model?.split(' · ') ?? [];
+    facts[ String(row.pid) ] = {
+      // the newest band press its stash read: antenna's 🔥 waits on that, never on a clock
+      bandTaken: row.bandTaken ?? 0,
+      context:   typeof row.context === 'number' ? row.context : null,
+      effort:    effort ?? null,
+      // the hours of pings only it stays warm for, as its stash counts them; own: set from its menu
+      hotHours:  row.hotHours ?? null,
+      isHot:     Boolean(row.hot),
+      isHotOwn:
+        typeof (/** @type {{ hours?: unknown } | null} */ (row.hot)?.hours) ===
+        'number',
+      model: model ?? null,
+      sid:   row.sid,
+      since: row.activity?.since ?? null,
+      state: row.activity?.state ?? null,
+      wait:  row.wait ?? null,
+      week,
+    };
+  }
+
+  return facts;
 }
 
 /**
@@ -117,7 +120,7 @@ export function threadFacts(rows, week) {
  * @param {string | null | undefined} wait
  */
 export const waitOf = (state, wait) =>
-    state === 'waiting' ? (wait ?? null) : null;
+  state === 'waiting' ? (wait ?? null) : null;
 
 /**
  * the value to publish, or null when the facts are the ones already out and the last beat is recent: setShared
@@ -128,9 +131,9 @@ export const waitOf = (state, wait) =>
  * @returns {DeckThreads | null}
  */
 export function nextThreads(prev, threads, now) {
-    const same =
-        prev != null &&
-        JSON.stringify(prev.threads) === JSON.stringify(threads);
-    if (same && now - prev.at < THREADS_BEAT_MS) return null;
-    return { at: now, threads };
+  const same =
+    prev != null && JSON.stringify(prev.threads) === JSON.stringify(threads);
+  if (same && now - prev.at < THREADS_BEAT_MS) return null;
+
+  return { at: now, threads };
 }

@@ -9,8 +9,8 @@ const logged = new Set();
 /** what emoji.js read; `null` is a read that failed: it keeps the last, and a store never read draws «?», so a broken
  * path shows instead of a blank @param {Record<string, string> | null} read */
 export function holdEmoji(read) {
-    store = read ?? store ?? {};
-    isRead ||= read !== null;
+  store = read ?? store ?? {};
+  isRead ||= read !== null;
 }
 
 export const isEmojiRead = () => isRead;
@@ -18,12 +18,13 @@ export const isEmojiRead = () => isRead;
 /** the emoji the store holds for a name; one it lacks draws «?» and logs once, one asked before the first read nothing
  * yet @param {string} name */
 export function emoji(name) {
-    if (!store) return '';
-    const found = store[name];
-    if (typeof found === 'string') return found;
-    if (!logged.has(name)) {
-        logged.add(name);
-        console.log(`emoji: «${name}» is not in the store`);
-    }
-    return '?';
+  if (!store) return '';
+  const found = store[ name ];
+  if (typeof found === 'string') return found;
+  if (!logged.has(name)) {
+    logged.add(name);
+    console.log(`emoji: «${ name }» is not in the store`);
+  }
+
+  return '?';
 }

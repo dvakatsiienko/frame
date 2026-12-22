@@ -4,38 +4,38 @@
 
 import { mkdir, readdir, writeFile } from 'fs/promises';
 import { v_flex } from 'gpui-base';
-import { View, div } from 'gpui-kit';
+import { div, View } from 'gpui-kit';
 import {
-    agents,
-    appHome,
-    checking,
-    focused,
-    home,
-    layout,
-    notify,
-    props,
-    readTextFile,
-    setShared,
-    shared,
-    theme,
+  agents,
+  appHome,
+  checking,
+  focused,
+  home,
+  layout,
+  notify,
+  props,
+  readTextFile,
+  setShared,
+  shared,
+  theme,
 } from 'herdr';
 
 import { createBand } from './band-view.js';
 import { createBlockedPanel } from './blocked-panel.js';
 import {
-    dropLayer,
-    emptyView,
-    errorLine,
-    noteLine,
-    overlayHead,
+  dropLayer,
+  emptyView,
+  errorLine,
+  noteLine,
+  overlayHead,
 } from './chat-frame.js';
 import { LOOK_KEY, lookOf } from './chat-look.js';
 import { createCodeBlocks } from './code-block.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
 import { loadEmoji } from './emoji.js';
-import { hitOffset } from './find.js';
 import { createFindBar } from './find-bar.js';
+import { hitOffset } from './find.js';
 import { onFolderChange } from './folder-change.js';
 import { createHeardAsks } from './heard-asks.js';
 import { createHeights } from './heights.js';
@@ -54,22 +54,22 @@ import { createPictureViewer } from './picture-viewer.js';
 import { popupClosed } from './popup-toggle.js';
 import { createQuillMini } from './quill-mini.js';
 import { createQuill } from './quill-view.js';
-import { SEVEN_CLOSED_AT, createReactPicks } from './react-picks.js';
+import { createReactPicks, SEVEN_CLOSED_AT } from './react-picks.js';
 import { sevenView } from './react-seven.js';
 import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
-import { SENT_DIR, createSentPictures } from './sent-pictures.js';
+import { createSentPictures, SENT_DIR } from './sent-pictures.js';
 import { createAppliedSync, readSettings, settingsDir } from './settings-io.js';
 import { createSettingsWindow } from './settings-window.js';
 import { JOINS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import { isShownIn, shownThread } from './shown.js';
 import { createTabMember } from './tab-loop.js';
-import { START_ROW, createThreadFeed } from './thread-feed.js';
+import { createThreadFeed, START_ROW } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
 import { createTypingInto, typerOf } from './typing-into.js';
-import { UI_FONT, mono, sans } from './ui-type.js';
+import { mono, sans, UI_FONT } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -92,599 +92,585 @@ const CODE_PREPARE_MS = 50;
 const APPLIED_SYNC_MS = 5000;
 /** @type {import('./sent-pictures.js').SentIo} */
 const SENT_IO = {
-    get home() {
-        return appHome();
-    },
-    list: () => readdir(`${appHome()}/${SENT_DIR}`).catch(() => []),
-    thumb: saveSquareThumb,
-    write: async (rel, bytes) => {
-        try {
-            await mkdir(`${appHome()}/${SENT_DIR}`, { recursive: true });
-            await writeFile(`${appHome()}/${rel}`, bytes);
-            return true;
-        } catch {
-            return false;
-        }
-    },
+  get home() {
+    return appHome();
+  },
+  list:  () => readdir(`${ appHome() }/${ SENT_DIR }`).catch(() => []),
+  thumb: saveSquareThumb,
+  write: async (rel, bytes) => {
+    try {
+      await mkdir(`${ appHome() }/${ SENT_DIR }`, { recursive: true });
+      await writeFile(`${ appHome() }/${ rel }`, bytes);
+
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };
 
 export default class Chat extends View {
-    // the seven reactions' popup says when it goes, so its bubble's next press opens it again
-    async close() {
-        if (props()?.reactSeven) popupClosed(SEVEN_CLOSED_AT);
-    }
+  /** the app a file row's audio opens in (`chatter.audio.app`); null: the system's choice @type {string | null} */
+  audioApp = audioAppOf(null);
 
-    model = createRowModel();
-    heights = createHeights();
-    /** his chat look (chat-look.js), read each render */
-    look = lookOf(null);
-    /** the chat's own keyboard focus, where Esc or a press outside the quill leaves it @type {import('gpui-kit').FocusHandle | null} */
-    chatKeys = null;
-    /** the chat's seat in the Tab loop: the quill, while the chat shows */
-    tab = createTabMember('x-herdr-chat', { layout, setShared, shared });
-    /** the quill, its drafts, the files waiting over it and its / menu */
-    quill = createQuill({
-        column: () => this.list.column(),
-        flash: (note, ms, cx) => this.flashNote(note, cx, ms),
-        isReduced: () => this.quillMini.isReduced(),
-        isTurnRunning: () => !this.band.isIdle(),
-        leave: (cx) => this.leaveQuill(cx),
-        messages: () =>
-            this.model.rows
-                .filter((r) => r.kind === 'mine' || r.kind === 'reply')
-                .map((r) => r.text),
-        pickersView: (t) => this.pickers.view(t),
-        pressEscape: (cx) => {
-            if (!this.closeTop(cx)) this.chatKeys?.focus();
+  /** the band over the quill and the bar under it */
+  band = createBand({
+    column:       () => this.list.column(),
+    isReduced:    () => this.quillMini.isReduced(),
+    pid:          () => this.feed.pid(),
+    shownAddress: () => this.feed.address(),
+    turnBy:       () => this.model.turnBy(),
+    turnStart:    () => this.model.turnAt(),
+  });
+  /** the chat's seat in the Tab loop: the quill, while the chat shows */
+  tab = createTabMember('x-herdr-chat', { layout, setShared, shared });
+  /** a blocked thread's ask with the keys that answer it, over the quill */
+  blocked = createBlockedPanel({
+    address:   () => this.feed.address(),
+    isBlocked: () => this.statusNow() === 'blocked',
+    tab:       this.tab,
+  });
+  /** the chat's own keyboard focus, where Esc or a press outside the quill leaves it @type {import('gpui-kit').FocusHandle | null} */
+  chatKeys = null;
+  /** Claude's settings.json: the model and effort a session starts on @type {import('./picker.js').ClaudeSettings} */
+  claudeSettings = null;
+  /** each row as drawn, and the rows the list shows of the model's */
+  /** a reply's code blocks: herdr's editor under each, its state made outside a render */
+  codeBlocks = createCodeBlocks();
+  /** find in the chat (slice 6): the bar and the search the rows mark */
+  findBar = createFindBar({
+    focusQuill:  () => this.quill.focus(),
+    isAllLoaded: () => this.feed.isStart() ?? false,
+    rows:        () => this.list.shown(),
+    show:        (id, share) => {
+      const h = this.list.heightsOf(id);
+      this.list.restore(id, hitOffset(share, h.row, h.view));
+    },
+  });
+  heights = createHeights();
+  /** the paths a reply names that are on disk */
+  links = createPathLinks({ home, onDisk });
+  /** the picture viewer over the chat (W33/W35) */
+  pictures = createPictureViewer({
+    file:        () => this.feed.file(),
+    focusQuill:  () => this.quill.focus(),
+    isCleanShot: () => this.isCleanShot,
+    isCmdHeld:   () => this.isCmdHeld,
+    room:        () => this.list.size(),
+    say:         (note, cx) => this.say(note, cx),
+  });
+  sent = createSentPictures(SENT_IO);
+  rows = createMessageRows({
+    code:           this.codeBlocks,
+    column:         () => this.list.column(),
+    find:           () => this.findBar.find,
+    heldIn:         (id) => this.list.heldIn(id),
+    hisReactionsOn: (row) => this.picks.hisOn(row),
+    idNow:          (id) => this.model.idNow(id),
+    isShowMore:     () => this.isShowMore,
+    look:           () => this.look,
+    noteOf:         (row) => {
+      const file = this.feed.file();
+
+      return file ? this.notes.noteOf(file, row.text) : null;
+    },
+    notesOn:     (row) => this.notesOn(row),
+    // a reaction names any transcript line of the message: the bubble whose lines hold it shows it
+    reactionsOn: (row) =>
+      emojisOn(this.feed.reactions(), row.id, (id) => this.model.idNow(id)),
+    room:         () => this.list.room(),
+    sent:         this.sent,
+    sideNotes:    () => this.feed.sideNotes(),
+    withoutNotes: (row) => {
+      const file = this.feed.file();
+
+      return file ? this.notes.withoutNotes(file, row.text) : row.text;
+    },
+  });
+  /** the list on screen and his reading place in it */
+  list = createMessageList({
+    annotate:    (selected, cx) => this.annotate(selected, cx),
+    audioApp:    () => this.audioApp,
+    file:        () => this.feed.file(),
+    heights:     this.heights,
+    loadEarlier: (cx) => this.feed.loadEarlier(cx),
+    noteClicked: (id, at) => this.heard.noteClicked(id, at),
+    noteShutBy:  (at) => this.quillMini.shutBy(at),
+    openNote:    (id, at, cx) => this.quillMini.openNote(id, at, cx),
+    pictures:    this.pictures,
+    quillMini:   (t) => this.quillMini.view(t),
+    react:       (row, press) => this.picks.open(row, press),
+    reader:      () => this.feed.reader(),
+    rows:        this.rows,
+    say:         (note, cx) => this.say(note, cx),
+    threadName:  () => this.threadName(),
+    unsend:      (queued, cx, done) => this.sendPath.unsend(queued, cx, done),
+  });
+  model = createRowModel();
+  /** the notes he writes on words he selected (FRM-585) */
+  notes = createNotes({
+    dir:     `${ home() }/${ JOINS_DIR }`,
+    io:      joinIo,
+    joinsOf: (thread) => this.feed.joinsOf(thread),
+    keepGrade,
+    linesWith,
+    logTrial,
+    movedOn: (thread, id, next, cut) =>
+      this.quillMini.movedOn(thread, id, next, cut),
+    newId,
+    store: localStorage,
+  });
+  /** the model, effort and permission pickers under the quill */
+  pickers = createPickers({
+    addFiles:       (paths, cx) => this.quill.addFiles(paths, cx),
+    claudeSettings: () => this.claudeSettings,
+    column:         () => this.list.column(),
+    hasRows:        () => this.model.rows.length > 0,
+    isMidturn:      () => !this.band.isIdle(),
+    quillBox:       () => this.quill.box(),
+    shownAddress:   () => this.feed.address(),
+    status:         () => this.statusNow(),
+    typerOf:        (address) => typerOf(shared, address),
+    typingInto,
+  });
+  /** the quill, its drafts, the files waiting over it and its / menu */
+  quill = createQuill({
+    column:        () => this.list.column(),
+    flash:         (note, ms, cx) => this.flashNote(note, cx, ms),
+    isReduced:     () => this.quillMini.isReduced(),
+    isTurnRunning: () => !this.band.isIdle(),
+    leave:         (cx) => this.leaveQuill(cx),
+    messages:      () =>
+      this.model.rows
+        .filter((r) => r.kind === 'mine' || r.kind === 'reply')
+        .map((r) => r.text),
+    pickersView: (t) => this.pickers.view(t),
+    pressEscape: (cx) => {
+      if (!this.closeTop(cx)) this.chatKeys?.focus();
+    },
+    say:          (note, cx) => this.say(note, cx),
+    sendPath:     () => this.sendPath,
+    showPictures: (files, at, cx) => this.pictures.show(files, at, cx),
+    shownFile:    () => this.feed.file(),
+    tab:          this.tab,
+    threadName:   () => this.threadName(),
+  });
+  /** the send path: the magic send's marks, the hold, a send that did not go coming back */
+  sendPath = createSendPath({
+    attachments:  this.quill.attachments,
+    editorMode:   () => this.claudeSettings?.editorMode,
+    fileNow:      (file) => this.feed.fileNow(file),
+    notePulled:   (file, words) => this.notes.pulled(file, words),
+    pushed:       (text, at) => this.model.pushed(text, at),
+    quillBox:     () => this.quill.box(),
+    quills:       this.quill.quills,
+    say:          (note, cx) => this.say(note, cx),
+    sending:      (cx) => this.list.resumeFollow(cx),
+    sendingInto,
+    shownAddress: () => this.feed.address(),
+    shownFile:    () => this.feed.file(),
+    store:        localStorage,
+    typerOf:      (address) => typerOf(shared, address),
+    typingInto,
+  });
+  /** the thread shown: its Claude, its transcript read and watched, its earlier pages */
+  feed = createThreadFeed({
+    band:         this.band,
+    clearShown:   (cx) => this.clearShown(cx),
+    findBar:      this.findBar,
+    heights:      this.heights,
+    links:        this.links,
+    list:         this.list,
+    look:         () => this.look,
+    model:        this.model,
+    notes:        this.notes,
+    notesChanged: (cx) => {
+      this.quillMini.noteChanged(cx);
+      // a message of his that turned into a note draws other words: find counts them anew
+      if (this.findBar.find.state.isOpen)
+        this.findBar.find.recount(this.rows.shown(this.model.rows, this.look));
+    },
+    pickers:  this.pickers,
+    quill:    this.quill,
+    rows:     this.rows,
+    sendPath: this.sendPath,
+    sent:     this.sent,
+  });
+  /** his reactions: the picker on a bubble, and where his pick is kept (FRM-582 B) */
+  picks = createReactPicks({
+    file:        () => this.feed.file(),
+    joinRows:    () => this.feed.hisReactions(),
+    joined:      () => takenIds(this.sendPath.joins()),
+    latestReply: () =>
+      [ ...this.model.rows ].reverse().find((r) => r.kind === 'reply')?.id ??
+      null,
+  });
+  /** the box a note is written in, over the list */
+  quillMini = createQuillMini({
+    back:        (id) => this.repliesUnder(id),
+    focusQuill:  (isSending) => this.quill.focus(isSending),
+    isIdle:      () => this.band.isIdle(),
+    notes:       this.notes,
+    pressEscape: (cx) => this.closeTop(cx),
+    room:        () => this.list.size(),
+    rowOf:       (id) => this.rowOf(id),
+    say:         (note, cx) => this.say(note, cx),
+    sendNote:    (id, back, cx) =>
+      this.sendPath.sendNote(this.notes, id, back, cx),
+    settle:     (cx) => this.feed.settleNotes(cx),
+    tab:        this.tab,
+    thread:     () => this.feed.file(),
+    threadName: () => this.threadName(),
+  });
+  /** what other mods ask of the chat, and where the keyboard goes as a thread opens */
+  heard = createHeardAsks({
+    blocked:   this.blocked,
+    chatKeys:  () => this.chatKeys,
+    closeTop:  (cx) => this.closeTop(cx),
+    feed:      this.feed,
+    findBar:   this.findBar,
+    list:      this.list,
+    pickers:   this.pickers,
+    picks:     this.picks,
+    pictures:  this.pictures,
+    quill:     this.quill,
+    quillMini: this.quillMini,
+    status:    () => this.statusNow(),
+    tab:       this.tab,
+  });
+  /** a picture's open button starts CleanShot's annotate, else Preview (`chatter.pictures.cleanshot`) */
+  isCleanShot = true;
+  isCmdHeld = false;
+
+  /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
+  isShowMore = true;
+  /** his chat look (chat-look.js), read each render */
+  look = lookOf(null);
+  /** what the quill says about his last send: why it did not go, or why it went as a push @type {string | null} */
+  note = null;
+  noteSerial = 0;
+  notesUnder = createNotesByRow((id) => this.rowOf(id));
+  /** the opening screen while no thread shows: the salmon run and the start card */
+  opening = createOpening();
+  /** x-herdr-settings, when this copy draws it @type {{ render: () => any } | null} */
+  settingsWindow = null;
+  /**
+   * the facts that age with no event, every BAND_AGE_MS: the band's, and Claude's own settings, the model and effort
+   * a session starts on, which a pick in flight may be waiting to see
+   * @param {Context} cx
+   */
+  ageFacts(cx) {
+    this.band.age(cx);
+    cx.spawn(async (cx) => {
+      const claude = await readTextFile(
+        `${ home() }/.claude/settings.json`,
+      ).catch(() => null);
+      let isChanged = false;
+      try {
+        const next = JSON.parse(claude ?? 'null');
+        isChanged =
+          JSON.stringify(next) !== JSON.stringify(this.claudeSettings);
+        this.claudeSettings = next;
+      } catch {}
+      if (this.pickers.settle() || isChanged) cx.notify();
+    });
+  }
+
+  /** the quill-mini on words he selected @param {import('./selection.js').SelectedAt} selected @param {Context} cx */
+  annotate(selected, cx) {
+    this.quillMini.show(selected, cx);
+  }
+
+  /** his settings rows as the chat uses them @param {Record<string, unknown>} values */
+  applySettings(values) {
+    this.sendPath.applySettings(values);
+    this.quillMini.applySettings(values);
+    this.isCleanShot = values[ 'chatter.pictures.cleanshot' ] === true;
+    this.audioApp = audioAppOf(values);
+    this.band.applySettings(values);
+    this.isShowMore = values[ 'chatter.showMore' ] === true;
+    this.picks.applySettings(values);
+    if (shared(UI_FONT) !== values[ UI_FONT ])
+      setShared(UI_FONT, values[ UI_FONT ]);
+  }
+
+  /** every view lets go of the thread it showed: nothing of the old one may act on the next @param {Context} cx */
+  clearShown(cx) {
+    this.model.clear();
+    this.blocked.clear();
+    this.rows.clearThread();
+    this.heights.clear();
+    this.quill.clearThread();
+    this.note = null;
+    // the viewer and find belong to the thread they opened on
+    this.pictures.close();
+    this.findBar.reset();
+    this.quillMini.reset();
+    this.sendPath.leave(cx);
+    this.sendPath.takeJoins(null);
+    // no button shows or presses a thread no longer on screen; the fleet's facts stay
+    this.band.clear();
+    this.pickers.clear();
+    this.sendPath.hold.cancel();
+    this.quill.showDraft();
+    this.list.reset();
+  }
+
+  // the seven reactions' popup says when it goes, so its bubble's next press opens it again
+  async close() {
+    if (props()?.reactSeven) popupClosed(SEVEN_CLOSED_AT);
+  }
+
+  /** Esc over the chat: the viewer closes, else the quill-mini, else find (dima, 18:18) @param {Context} cx @returns {boolean} whether one did */
+  closeTop(cx) {
+    const isFind = this.findBar.find.state.isOpen;
+    if (this.pictures.isOpen()) this.pictures.step('close', cx);
+    else if (this.quillMini.isOpen()) this.quillMini.close(cx);
+    else if (isFind) this.findBar.close(cx);
+    else return false;
+
+    return true;
+  }
+
+  /** what the view says while it has no row to draw */
+  emptyLine() {
+    if (!this.feed.file()) return 'opening the thread…';
+
+    return this.feed.isRead()
+      ? 'nothing to show in this thread yet'
+      : 'reading the thread…';
+  }
+
+  /** a line under the quill that leaves on its own @param {string} note @param {Context} cx @param {number} ms */
+  flashNote(note, cx, ms) {
+    this.note = note;
+    const shown = ++this.noteSerial;
+    cx.timer.after(ms, (cx) => {
+      if (this.note === note && this.noteSerial === shown) this.note = null;
+      cx.notify();
+    });
+    cx.notify();
+  }
+
+  /**
+   * @param {unknown} _props
+   * @param {import('gpui-kit').AsyncContext} cx
+   */
+  init(_props, cx) {
+    // the smiley's popup is drawn from its props alone
+    if (props()?.reactSeven) return;
+    // before the settings window's return: its headings ask the store too, and no chat may have read it yet
+    cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
+    if (props()?.settingsWindow) {
+      this.settingsWindow = createSettingsWindow(
+        {
+          overlay: props().overlay,
+          page:    String(props().settingsWindow),
         },
-        say: (note, cx) => this.say(note, cx),
-        sendPath: () => this.sendPath,
-        showPictures: (files, at, cx) => this.pictures.show(files, at, cx),
-        shownFile: () => this.feed.file(),
-        tab: this.tab,
-        threadName: () => this.threadName(),
+        cx,
+      );
+
+      return;
+    }
+    // what the chat before a reload typed into is over
+    cx.timer.after(0, (cx) => {
+      typingInto.publish();
+      sendingInto.publish();
+      this.sendPath.restore(cx);
     });
-    sent = createSentPictures(SENT_IO);
-    /** the paths a reply names that are on disk */
-    links = createPathLinks({ home, onDisk });
-    /** what the quill says about his last send: why it did not go, or why it went as a push @type {string | null} */
-    note = null;
-    /** the send path: the magic send's marks, the hold, a send that did not go coming back */
-    sendPath = createSendPath({
-        attachments: this.quill.attachments,
-        editorMode: () => this.claudeSettings?.editorMode,
-        fileNow: (file) => this.feed.fileNow(file),
-        notePulled: (file, words) => this.notes.pulled(file, words),
-        pushed: (text, at) => this.model.pushed(text, at),
-        quillBox: () => this.quill.box(),
-        quills: this.quill.quills,
-        say: (note, cx) => this.say(note, cx),
-        sending: (cx) => this.list.resumeFollow(cx),
-        sendingInto,
-        shownAddress: () => this.feed.address(),
-        shownFile: () => this.feed.file(),
-        store: localStorage,
-        typerOf: (address) => typerOf(shared, address),
-        typingInto,
+    // his settings rows, read at start and at every change of their folder, so a change applies at once
+    onFolderChange(cx, settingsDir(), async (cx) => {
+      this.applySettings(await readSettings());
+      cx.notify();
     });
-    /** the notes he writes on words he selected (FRM-585) */
-    notes = createNotes({
-        dir: `${home()}/${JOINS_DIR}`,
-        io: joinIo,
-        joinsOf: (thread) => this.feed.joinsOf(thread),
-        keepGrade,
-        linesWith,
-        logTrial,
-        movedOn: (thread, id, next, cut) =>
-            this.quillMini.movedOn(thread, id, next, cut),
-        newId,
-        store: localStorage,
+    this.chatKeys = cx.focus_handle();
+    this.quill.start(cx);
+    this.quillMini.start(cx);
+    this.pickers.start(cx);
+    this.pictures.start(cx);
+    this.findBar.start(cx);
+    this.blocked.start(cx);
+    this.opening.start(cx);
+    // the editors a render asked for are made here, between frames: herdr refuses one made inside a render
+    cx.timer.every(CODE_PREPARE_MS, (later) => this.codeBlocks.prepare(later));
+    // a check draws one frame and must read no thread
+    if (checking()) return;
+    cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
+    const syncApplied = createAppliedSync((body) =>
+      notify({
+        body,
+        level: 'error',
+        title: 'settings not synced with Claude Code',
+      }),
+    );
+    cx.timer.every(APPLIED_SYNC_MS, () => {
+      syncApplied(agents().some((a) => a.app === 'claude-code')).catch((e) =>
+        console.log(`applied rows: ${ e?.message ?? e }`),
+      );
     });
-    notesUnder = createNotesByRow((id) => this.rowOf(id));
-    /** the box a note is written in, over the list */
-    quillMini = createQuillMini({
-        back: (id) => this.repliesUnder(id),
-        focusQuill: (isSending) => this.quill.focus(isSending),
-        isIdle: () => this.band.isIdle(),
-        notes: this.notes,
-        pressEscape: (cx) => this.closeTop(cx),
-        room: () => this.list.size(),
-        rowOf: (id) => this.rowOf(id),
-        say: (note, cx) => this.say(note, cx),
-        sendNote: (id, back, cx) =>
-            this.sendPath.sendNote(this.notes, id, back, cx),
-        settle: (cx) => this.feed.settleNotes(cx),
-        tab: this.tab,
-        thread: () => this.feed.file(),
-        threadName: () => this.threadName(),
-    });
-    /** the band over the quill and the bar under it */
-    band = createBand({
-        column: () => this.list.column(),
-        isReduced: () => this.quillMini.isReduced(),
-        pid: () => this.feed.pid(),
-        shownAddress: () => this.feed.address(),
-        turnBy: () => this.model.turnBy(),
-        turnStart: () => this.model.turnAt(),
-    });
-    /** Claude's settings.json: the model and effort a session starts on @type {import('./picker.js').ClaudeSettings} */
-    claudeSettings = null;
-    /** a picture's open button starts CleanShot's annotate, else Preview (`chatter.pictures.cleanshot`) */
-    isCleanShot = true;
-    /** the app a file row's audio opens in (`chatter.audio.app`); null: the system's choice @type {string | null} */
-    audioApp = audioAppOf(null);
-    /** x-herdr-settings, when this copy draws it @type {{ render: () => any } | null} */
-    settingsWindow = null;
-    isCmdHeld = false;
-    noteSerial = 0;
-    /** the model, effort and permission pickers under the quill */
-    pickers = createPickers({
-        addFiles: (paths, cx) => this.quill.addFiles(paths, cx),
-        claudeSettings: () => this.claudeSettings,
-        column: () => this.list.column(),
-        hasRows: () => this.model.rows.length > 0,
-        isMidturn: () => !this.band.isIdle(),
-        quillBox: () => this.quill.box(),
-        shownAddress: () => this.feed.address(),
-        status: () => this.statusNow(),
-        typerOf: (address) => typerOf(shared, address),
-        typingInto,
-    });
-    /** the picture viewer over the chat (W33/W35) */
-    pictures = createPictureViewer({
-        file: () => this.feed.file(),
-        focusQuill: () => this.quill.focus(),
-        isCleanShot: () => this.isCleanShot,
-        isCmdHeld: () => this.isCmdHeld,
-        room: () => this.list.size(),
-        say: (note, cx) => this.say(note, cx),
-    });
-    /** find in the chat (slice 6): the bar and the search the rows mark */
-    findBar = createFindBar({
-        focusQuill: () => this.quill.focus(),
-        isAllLoaded: () => this.feed.isStart() ?? false,
-        rows: () => this.list.shown(),
-        show: (id, share) => {
-            const h = this.list.heightsOf(id);
-            this.list.restore(id, hitOffset(share, h.row, h.view));
-        },
-    });
-    /** the opening screen while no thread shows: the salmon run and the start card */
-    opening = createOpening();
+    this.ageFacts(cx);
+    cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
+    this.feed.start(cx);
+    cx.timer.after(0, (later) => this.picks.load(later));
+  }
 
-    /** a blocked thread's ask with the keys that answer it, over the quill */
-    blocked = createBlockedPanel({
-        address: () => this.feed.address(),
-        isBlocked: () => this.statusNow() === 'blocked',
-        tab: this.tab,
-    });
-    /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
-    isShowMore = true;
-    /** his reactions: the picker on a bubble, and where his pick is kept (FRM-582 B) */
-    picks = createReactPicks({
-        file: () => this.feed.file(),
-        joinRows: () => this.feed.hisReactions(),
-        joined: () => takenIds(this.sendPath.joins()),
-        latestReply: () =>
-            [...this.model.rows].reverse().find((r) => r.kind === 'reply')
-                ?.id ?? null,
-    });
-    /** each row as drawn, and the rows the list shows of the model's */
-    /** a reply's code blocks: herdr's editor under each, its state made outside a render */
-    codeBlocks = createCodeBlocks();
-    rows = createMessageRows({
-        code: this.codeBlocks,
-        column: () => this.list.column(),
-        find: () => this.findBar.find,
-        heldIn: (id) => this.list.heldIn(id),
-        hisReactionsOn: (row) => this.picks.hisOn(row),
-        idNow: (id) => this.model.idNow(id),
-        isShowMore: () => this.isShowMore,
-        look: () => this.look,
-        noteOf: (row) => {
-            const file = this.feed.file();
-            return file ? this.notes.noteOf(file, row.text) : null;
-        },
-        notesOn: (row) => this.notesOn(row),
-        // a reaction names any transcript line of the message: the bubble whose lines hold it shows it
-        reactionsOn: (row) =>
-            emojisOn(this.feed.reactions(), row.id, (id) =>
-                this.model.idNow(id),
-            ),
-        room: () => this.list.room(),
-        sent: this.sent,
-        sideNotes: () => this.feed.sideNotes(),
-        withoutNotes: (row) => {
-            const file = this.feed.file();
-            return file ? this.notes.withoutNotes(file, row.text) : row.text;
-        },
-    });
-    /** the list on screen and his reading place in it */
-    list = createMessageList({
-        annotate: (selected, cx) => this.annotate(selected, cx),
-        audioApp: () => this.audioApp,
-        file: () => this.feed.file(),
-        heights: this.heights,
-        loadEarlier: (cx) => this.feed.loadEarlier(cx),
-        noteClicked: (id, at) => this.heard.noteClicked(id, at),
-        noteShutBy: (at) => this.quillMini.shutBy(at),
-        openNote: (id, at, cx) => this.quillMini.openNote(id, at, cx),
-        pictures: this.pictures,
-        quillMini: (t) => this.quillMini.view(t),
-        react: (row, press) => this.picks.open(row, press),
-        reader: () => this.feed.reader(),
-        rows: this.rows,
-        say: (note, cx) => this.say(note, cx),
-        threadName: () => this.threadName(),
-        unsend: (queued, cx, done) => this.sendPath.unsend(queued, cx, done),
-    });
-    /** the thread shown: its Claude, its transcript read and watched, its earlier pages */
-    feed = createThreadFeed({
-        band: this.band,
-        clearShown: (cx) => this.clearShown(cx),
-        findBar: this.findBar,
-        heights: this.heights,
-        links: this.links,
-        list: this.list,
-        look: () => this.look,
-        model: this.model,
-        notes: this.notes,
-        notesChanged: (cx) => {
-            this.quillMini.noteChanged(cx);
-            // a message of his that turned into a note draws other words: find counts them anew
-            if (this.findBar.find.state.isOpen)
-                this.findBar.find.recount(
-                    this.rows.shown(this.model.rows, this.look),
-                );
-        },
-        pickers: this.pickers,
-        quill: this.quill,
-        rows: this.rows,
-        sendPath: this.sendPath,
-        sent: this.sent,
-    });
-    /** what other mods ask of the chat, and where the keyboard goes as a thread opens */
-    heard = createHeardAsks({
-        blocked: this.blocked,
-        chatKeys: () => this.chatKeys,
-        closeTop: (cx) => this.closeTop(cx),
-        feed: this.feed,
-        findBar: this.findBar,
-        list: this.list,
-        pickers: this.pickers,
-        picks: this.picks,
-        pictures: this.pictures,
-        quill: this.quill,
-        quillMini: this.quillMini,
-        status: () => this.statusNow(),
-        tab: this.tab,
-    });
+  /** a press outside the quill: find closes, else the chat takes the keyboard, unless the quill-mini has it @param {Context} cx */
+  leaveQuill(cx) {
+    if (this.findBar.find.state.isOpen) this.findBar.close(cx);
+    else if (!this.quillMini.isOpen()) this.chatKeys?.focus();
+  }
 
-    /** the row that holds a message's line now: an older page may join it under its own id @param {string} id */
-    rowOf(id) {
-        return this.model.idNow(id);
-    }
+  /** his notes on a row of the thread shown @param {Row} row */
+  notesOn(row) {
+    const file = this.feed.file();
 
-    /** how many replies stand below a message's line @param {string} id */
-    repliesUnder(id) {
-        return repliesBelow(this.model.rows, this.rowOf(id));
-    }
+    return withSending(
+      this.notesUnder(row.id, file ? this.notes.of(file) : [], this.model.rows),
+      (id) => this.quillMini.isSending(id),
+    );
+  }
 
-    /** his notes on a row of the thread shown @param {Row} row */
-    notesOn(row) {
-        const file = this.feed.file();
-        return withSending(
-            this.notesUnder(
-                row.id,
-                file ? this.notes.of(file) : [],
-                this.model.rows,
-            ),
-            (id) => this.quillMini.isSending(id),
-        );
-    }
+  /** @param {Context} _cx */
+  render(_cx) {
+    if (this.settingsWindow)
+      return this.settingsWindow.render().font_family(sans());
+    if (props()?.reactSeven)
+      return sevenView(
+        /** @type {Theme} */ (readableTheme(theme())),
+        props().reactSeven,
+        props().overlay,
+      ).font_family(sans());
+    // a theme that paints the terminal in its text colour (win98) gives the chat a background he can read on
+    const t = /** @type {Theme} */ (readableTheme(theme()));
+    // the chat finds its own thread, as the old chat did; on screen it names it for the deck's ⌘⇧K, hidden it names none
+    const { stack, self } = props() ?? {};
+    const isShown = isShownIn(layout(), stack, self);
+    const address = shownThread(agents(), focused(), this.feed.shownAddress());
+    const isSwitched = this.feed.follow(address, _cx);
+    this.heard.hear(_cx, { address, isShown, isSwitched });
+    const look = lookOf(shared(LOOK_KEY));
+    const shown = this.rows.shown(this.model.rows, look);
+    const rows =
+      this.feed.isRead() && shown.length && this.feed.isStart()
+        ? [ START_ROW, ...shown ]
+        : shown;
+    this.list.take(rows, look);
+    this.look = look;
+    const root = v_flex()
+      .size_full()
+      .min_h(0)
+      .key_context('XChat')
+      .when(Boolean(this.chatKeys), (el) =>
+        el.track_focus(
+          /** @type {import('gpui-kit').FocusHandle} */ (this.chatKeys),
+        ),
+      )
+      .on_action('x_herdr_chat_find', (_e, cx) => {
+        if (!this.pictures.isOpen()) this.findBar.open(cx);
+      })
+      // claimed with nothing to close too: herdr answers a mod's key no handler claims with an error
+      .on_action('x_herdr_chat_find_close', (_e, cx) => this.closeTop(cx))
+      // ⌘ held at a click on a picture opens it in his desktop app, not the viewer
+      .on_modifiers_changed((e) => {
+        this.isCmdHeld = Boolean(e.modifiers.platform);
+      })
+      // a ⌘ let go in another app never reaches the handler above: each move over the chat reads it again
+      .on_mouse_move((e) => {
+        this.isCmdHeld = Boolean(e.modifiers.platform);
+      })
+      // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
+      .rounded_b(11)
+      // T7: the chat column is glass, white at 78 %
+      .bg(/** @type {Record<string, any>} */ (t).chat_glass ?? t.background)
+      .text_color(t.foreground)
+      .text_size(look.size)
+      .font_family(look.font === 'mono' ? mono() : sans());
+    const overlay = props()?.overlay;
+    if (overlay) root.child(overlayHead(t, overlay));
+    const error = this.feed.error();
+    if (rows.length) {
+      if (error) root.child(errorLine(t, error));
+      root.child(this.list.view(rows, t, _cx));
+    } else if (this.feed.pid() === null) {
+      const now = Date.now();
 
-    /** every view lets go of the thread it showed: nothing of the old one may act on the next @param {Context} cx */
-    clearShown(cx) {
-        this.model.clear();
-        this.blocked.clear();
-        this.rows.clearThread();
-        this.heights.clear();
-        this.quill.clearThread();
-        this.note = null;
-        // the viewer and find belong to the thread they opened on
-        this.pictures.close();
-        this.findBar.reset();
-        this.quillMini.reset();
-        this.sendPath.leave(cx);
-        this.sendPath.takeJoins(null);
-        // no button shows or presses a thread no longer on screen; the fleet's facts stay
-        this.band.clear();
-        this.pickers.clear();
-        this.sendPath.hold.cancel();
-        this.quill.showDraft();
-        this.list.reset();
-    }
+      return root.child(
+        this.opening.view(
+          t,
+          this.band.view(this.band.drawn(now).band, t, {
+            week: this.band.week(now),
+          }),
+          _cx,
+        ),
+      );
+    } else root.child(emptyView(t, error ?? this.emptyLine()));
+    this.opening.hide();
+    if (!this.feed.file() || !this.quill.box()) return root;
+    const column = this.list.column();
+    if (this.note) root.child(noteLine(this.note, t.muted, column));
+    const pickNote = this.pickers.note();
+    if (pickNote) root.child(noteLine(pickNote, t.accent, column));
+    const confirm = this.pickers.confirmView(t);
+    if (confirm) root.child(confirm);
+    const drawn = this.band.drawn(Date.now());
 
-    /**
-     * @param {unknown} _props
-     * @param {import('gpui-kit').AsyncContext} cx
-     */
-    init(_props, cx) {
-        // the smiley's popup is drawn from its props alone
-        if (props()?.reactSeven) return;
-        // before the settings window's return: its headings ask the store too, and no chat may have read it yet
-        cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
-        if (props()?.settingsWindow) {
-            this.settingsWindow = createSettingsWindow(
-                {
-                    overlay: props().overlay,
-                    page: String(props().settingsWindow),
-                },
-                cx,
-            );
-            return;
-        }
-        // what the chat before a reload typed into is over
-        cx.timer.after(0, (cx) => {
-            typingInto.publish();
-            sendingInto.publish();
-            this.sendPath.restore(cx);
-        });
-        // his settings rows, read at start and at every change of their folder, so a change applies at once
-        onFolderChange(cx, settingsDir(), async (cx) => {
-            this.applySettings(await readSettings());
-            cx.notify();
-        });
-        this.chatKeys = cx.focus_handle();
-        this.quill.start(cx);
-        this.quillMini.start(cx);
-        this.pickers.start(cx);
-        this.pictures.start(cx);
-        this.findBar.start(cx);
-        this.blocked.start(cx);
-        this.opening.start(cx);
-        // the editors a render asked for are made here, between frames: herdr refuses one made inside a render
-        cx.timer.every(CODE_PREPARE_MS, (later) =>
-            this.codeBlocks.prepare(later),
-        );
-        // a check draws one frame and must read no thread
-        if (checking()) return;
-        cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
-        const syncApplied = createAppliedSync((body) =>
-            notify({
-                body,
-                level: 'error',
-                title: 'settings not synced with Claude Code',
-            }),
-        );
-        cx.timer.every(APPLIED_SYNC_MS, () => {
-            syncApplied(agents().some((a) => a.app === 'claude-code')).catch(
-                (e) => console.log(`applied rows: ${e?.message ?? e}`),
-            );
-        });
-        this.ageFacts(cx);
-        cx.timer.every(BAND_AGE_MS, (later) => this.ageFacts(later));
-        this.feed.start(cx);
-        cx.timer.after(0, (later) => this.picks.load(later));
-    }
+    return (
+      root
+        .relative()
+        .map((el) => {
+          if (this.statusNow() === 'blocked')
+            return el.child(this.blocked.view(t));
+          const answered = this.blocked.answeredView(t);
 
-    /** @param {Context} _cx */
-    render(_cx) {
-        if (this.settingsWindow)
-            return this.settingsWindow.render().font_family(sans());
-        if (props()?.reactSeven)
-            return sevenView(
-                /** @type {Theme} */ (readableTheme(theme())),
-                props().reactSeven,
-                props().overlay,
-            ).font_family(sans());
-        // a theme that paints the terminal in its text colour (win98) gives the chat a background he can read on
-        const t = /** @type {Theme} */ (readableTheme(theme()));
-        // the chat finds its own thread, as the old chat did; on screen it names it for the deck's ⌘⇧K, hidden it names none
-        const { stack, self } = props() ?? {};
-        const isShown = isShownIn(layout(), stack, self);
-        const address = shownThread(
-            agents(),
-            focused(),
-            this.feed.shownAddress(),
-        );
-        const isSwitched = this.feed.follow(address, _cx);
-        this.heard.hear(_cx, { address, isShown, isSwitched });
-        const look = lookOf(shared(LOOK_KEY));
-        const shown = this.rows.shown(this.model.rows, look);
-        const rows =
-            this.feed.isRead() && shown.length && this.feed.isStart()
-                ? [START_ROW, ...shown]
-                : shown;
-        this.list.take(rows, look);
-        this.look = look;
-        const root = v_flex()
-            .size_full()
-            .min_h(0)
-            .key_context('XChat')
-            .when(Boolean(this.chatKeys), (el) =>
-                el.track_focus(
-                    /** @type {import('gpui-kit').FocusHandle} */ (
-                        this.chatKeys
-                    ),
-                ),
-            )
-            .on_action('x_herdr_chat_find', (_e, cx) => {
-                if (!this.pictures.isOpen()) this.findBar.open(cx);
-            })
-            // claimed with nothing to close too: herdr answers a mod's key no handler claims with an error
-            .on_action('x_herdr_chat_find_close', (_e, cx) => this.closeTop(cx))
-            // ⌘ held at a click on a picture opens it in his desktop app, not the viewer
-            .on_modifiers_changed((e) => {
-                this.isCmdHeld = Boolean(e.modifiers.platform);
-            })
-            // a ⌘ let go in another app never reaches the handler above: each move over the chat reads it again
-            .on_mouse_move((e) => {
-                this.isCmdHeld = Boolean(e.modifiers.platform);
-            })
-            // inside the column's 1 px white edge and 12 px corner (T7): a square ground would poke past the curve
-            .rounded_b(11)
-            // T7: the chat column is glass, white at 78 %
-            .bg(
-                /** @type {Record<string, any>} */ (t).chat_glass ??
-                    t.background,
-            )
-            .text_color(t.foreground)
-            .text_size(look.size)
-            .font_family(look.font === 'mono' ? mono() : sans());
-        const overlay = props()?.overlay;
-        if (overlay) root.child(overlayHead(t, overlay));
-        const error = this.feed.error();
-        if (rows.length) {
-            if (error) root.child(errorLine(t, error));
-            root.child(this.list.view(rows, t, _cx));
-        } else if (this.feed.pid() === null) {
-            const now = Date.now();
-            return root.child(
-                this.opening.view(
-                    t,
-                    this.band.view(this.band.drawn(now).band, t, {
-                        week: this.band.week(now),
-                    }),
-                    _cx,
-                ),
-            );
-        } else root.child(emptyView(t, error ?? this.emptyLine()));
-        this.opening.hide();
-        if (!this.feed.file() || !this.quill.box()) return root;
-        const column = this.list.column();
-        if (this.note) root.child(noteLine(this.note, t.muted, column));
-        const pickNote = this.pickers.note();
-        if (pickNote) root.child(noteLine(pickNote, t.accent, column));
-        const confirm = this.pickers.confirmView(t);
-        if (confirm) root.child(confirm);
-        const drawn = this.band.drawn(Date.now());
-        return (
-            root
-                .relative()
-                .map((el) => {
-                    if (this.statusNow() === 'blocked')
-                        return el.child(this.blocked.view(t));
-                    const answered = this.blocked.answeredView(t);
-                    return answered ? el.child(answered) : el;
-                })
-                .child(this.band.view(drawn.band, t))
-                .child(
-                    this.quill.view(
-                        t,
-                        this.band.bar(drawn.bar, drawn.band.buttons, t),
-                    ) ?? div(),
-                )
-                // find floats over the list, so opening it moves no message (dima, 18:39)
-                .when(this.findBar.find.state.isOpen, (el) =>
-                    el.child(this.findBar.view(t)),
-                )
-                .when(this.pictures.isOpen(), (el) =>
-                    el.child(this.pictures.view(t)),
-                )
-                .child(dropLayer((paths, cx) => this.quill.addFiles(paths, cx)))
-        );
-    }
+          return answered ? el.child(answered) : el;
+        })
+        .child(this.band.view(drawn.band, t))
+        .child(
+          this.quill.view(t, this.band.bar(drawn.bar, drawn.band.buttons, t)) ??
+            div(),
+        )
+        // find floats over the list, so opening it moves no message (dima, 18:39)
+        .when(this.findBar.find.state.isOpen, (el) =>
+          el.child(this.findBar.view(t)),
+        )
+        .when(this.pictures.isOpen(), (el) => el.child(this.pictures.view(t)))
+        .child(dropLayer((paths, cx) => this.quill.addFiles(paths, cx)))
+    );
+  }
 
-    /**
-     * the facts that age with no event, every BAND_AGE_MS: the band's, and Claude's own settings, the model and effort
-     * a session starts on, which a pick in flight may be waiting to see
-     * @param {Context} cx
-     */
-    ageFacts(cx) {
-        this.band.age(cx);
-        cx.spawn(async (cx) => {
-            const claude = await readTextFile(
-                `${home()}/.claude/settings.json`,
-            ).catch(() => null);
-            let isChanged = false;
-            try {
-                const next = JSON.parse(claude ?? 'null');
-                isChanged =
-                    JSON.stringify(next) !==
-                    JSON.stringify(this.claudeSettings);
-                this.claudeSettings = next;
-            } catch {}
-            if (this.pickers.settle() || isChanged) cx.notify();
-        });
-    }
+  /** how many replies stand below a message's line @param {string} id */
+  repliesUnder(id) {
+    return repliesBelow(this.model.rows, this.rowOf(id));
+  }
 
-    /** the shown thread's status, as herdr reads it */
-    statusNow() {
-        return agents().find((agent) => agent.address === this.feed.address())
-            ?.status;
-    }
+  /** the row that holds a message's line now: an older page may join it under its own id @param {string} id */
+  rowOf(id) {
+    return this.model.idNow(id);
+  }
 
-    /** what the view says while it has no row to draw */
-    emptyLine() {
-        if (!this.feed.file()) return 'opening the thread…';
-        return this.feed.isRead()
-            ? 'nothing to show in this thread yet'
-            : 'reading the thread…';
-    }
+  /** @param {string | null} note @param {Context} cx */
+  say(note, cx) {
+    this.note = note;
+    cx.notify();
+  }
 
-    /** a line under the quill that leaves on its own @param {string} note @param {Context} cx @param {number} ms */
-    flashNote(note, cx, ms) {
-        this.note = note;
-        const shown = ++this.noteSerial;
-        cx.timer.after(ms, (cx) => {
-            if (this.note === note && this.noteSerial === shown)
-                this.note = null;
-            cx.notify();
-        });
-        cx.notify();
-    }
+  /** the shown thread's status, as herdr reads it */
+  statusNow() {
+    return agents().find((agent) => agent.address === this.feed.address())
+      ?.status;
+  }
 
-    /** a press outside the quill: find closes, else the chat takes the keyboard, unless the quill-mini has it @param {Context} cx */
-    leaveQuill(cx) {
-        if (this.findBar.find.state.isOpen) this.findBar.close(cx);
-        else if (!this.quillMini.isOpen()) this.chatKeys?.focus();
-    }
+  /** the shown thread as antenna names it */
+  threadName() {
+    const address = this.feed.address();
+    const names = /** @type {Record<string, string> | null} */ (
+      shared(NAMES_KEY)
+    );
 
-    /** Esc over the chat: the viewer closes, else the quill-mini, else find (dima, 18:18) @param {Context} cx @returns {boolean} whether one did */
-    closeTop(cx) {
-        const isFind = this.findBar.find.state.isOpen;
-        if (this.pictures.isOpen()) this.pictures.step('close', cx);
-        else if (this.quillMini.isOpen()) this.quillMini.close(cx);
-        else if (isFind) this.findBar.close(cx);
-        else return false;
-        return true;
-    }
-
-    /** the shown thread as antenna names it */
-    threadName() {
-        const address = this.feed.address();
-        const names = /** @type {Record<string, string> | null} */ (
-            shared(NAMES_KEY)
-        );
-        return (
-            (address && names?.[address]) ??
-            agents().find((agent) => agent.address === address)?.title ??
-            ''
-        );
-    }
-
-    /** his settings rows as the chat uses them @param {Record<string, unknown>} values */
-    applySettings(values) {
-        this.sendPath.applySettings(values);
-        this.quillMini.applySettings(values);
-        this.isCleanShot = values['chatter.pictures.cleanshot'] === true;
-        this.audioApp = audioAppOf(values);
-        this.band.applySettings(values);
-        this.isShowMore = values['chatter.showMore'] === true;
-        this.picks.applySettings(values);
-        if (shared(UI_FONT) !== values[UI_FONT])
-            setShared(UI_FONT, values[UI_FONT]);
-    }
-
-    /** the quill-mini on words he selected @param {import('./selection.js').SelectedAt} selected @param {Context} cx */
-    annotate(selected, cx) {
-        this.quillMini.show(selected, cx);
-    }
-
-    /** @param {string | null} note @param {Context} cx */
-    say(note, cx) {
-        this.note = note;
-        cx.notify();
-    }
+    return (
+      (address && names?.[ address ]) ??
+      agents().find((agent) => agent.address === address)?.title ??
+      ''
+    );
+  }
 }

@@ -17,21 +17,21 @@ import { div } from 'gpui-kit';
  * @returns {E}
  */
 export function holdable(button, { color, fill, press, step }) {
-    return button
-        .on_mouse_down('left', (_event, cx) => press(cx))
-        .on_mouse_up('left', (_event, cx) => step('release', cx))
-        .on_hover((isOver, cx) => {
-            if (!isOver) step('cancel', cx);
-        })
-        .when(fill > 0, (el) =>
-            el.child(
-                div()
-                    .absolute()
-                    .left(0)
-                    .top(0)
-                    .h_full()
-                    .w(`${Math.round(fill * 100)}%`)
-                    .bg(color),
-            ),
-        );
+  return button
+    .on_mouse_down('left', (_event, cx) => press(cx))
+    .on_mouse_up('left', (_event, cx) => step('release', cx))
+    .on_hover((isOver, cx) => {
+      if (!isOver) step('cancel', cx);
+    })
+    .when(fill > 0, (el) =>
+      el.child(
+        div()
+          .absolute()
+          .left(0)
+          .top(0)
+          .h_full()
+          .w(`${ Math.round(fill * 100) }%`)
+          .bg(color),
+      ),
+    );
 }

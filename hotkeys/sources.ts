@@ -6,11 +6,11 @@ import { join } from 'node:path';
 
 const home = homedir();
 const preference = (bundle: string) =>
-    join(home, 'Library/Preferences', `${bundle}.plist`);
+  join(home, 'Library/Preferences', `${ bundle }.plist`);
 
 export const wisprConfig = join(
-    home,
-    'Library/Application Support/Wispr Flow/config.json',
+  home,
+  'Library/Application Support/Wispr Flow/config.json',
 );
 export const macosPreference = preference('com.apple.symbolichotkeys');
 
@@ -18,4 +18,4 @@ export const macosPreference = preference('com.apple.symbolichotkeys');
 // Editing that file is a binding change like any other, and the map should follow it.
 export const manualList = join(import.meta.dirname, 'manual.ts');
 
-export const sourceList = [wisprConfig, macosPreference, manualList] as const;
+export const sourceList = [ wisprConfig, macosPreference, manualList ] as const;

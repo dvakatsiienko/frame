@@ -1,35 +1,35 @@
 {
-    "cloned_from": {
-        "name": "terminals-bar",
-        "version": "0.1.16"
-    },
-    "overlay": {
-        "at": "top",
-        "height": 0.8,
-        "kind": "popup",
-        "offset": 40,
-        "width": 640
-    },
-    "place": "none",
-    "shared": [
-        "close-press.js",
-        "drag-view.js",
-        "drag.js",
-        "drawn-size.js",
-        "file-edits.js",
-        "folder-change.js",
-        "hint.js",
-        "item-menu.js",
-        "lead-emoji.js",
-        "parts.js",
-        "settings-file.js",
-        "shelf-paths.js",
-        "tab-drops.js",
-        "tab-status.js",
-        "thread-facts.js",
-        "thread-keys.js",
-        "tint.js",
-        "ui-type.js"
-    ],
-    "title": "tab pills"
+  "cloned_from": {
+    "name": "terminals-bar",
+    "version": "0.1.16"
+  },
+  "overlay": {
+    "at": "top",
+    "height": 0.8,
+    "kind": "popup",
+    "offset": 40,
+    "width": 640
+  },
+  "place": "none",
+  "shared": [
+    "close-press.js",
+    "drag-view.js",
+    "drag.js",
+    "drawn-size.js",
+    "file-edits.js",
+    "folder-change.js",
+    "hint.js",
+    "item-menu.js",
+    "lead-emoji.js",
+    "parts.js",
+    "settings-file.js",
+    "shelf-paths.js",
+    "tab-drops.js",
+    "tab-status.js",
+    "thread-facts.js",
+    "thread-keys.js",
+    "tint.js",
+    "ui-type.js"
+  ],
+  "title": "tab pills"
 }

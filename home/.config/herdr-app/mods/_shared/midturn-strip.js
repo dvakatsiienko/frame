@@ -13,13 +13,13 @@ const BREATH = { from: 0.3, period: 1800 };
  * @param {{ height: number, radius: number, isStill: boolean }} button its outer height and corner, its edge 1 px
  */
 export const midturnStrip = (t, { height, isStill, radius }) =>
-    div()
-        .absolute()
-        .left(0)
-        .top(0)
-        .child(
-            cornerStrip(t, 'working', height - 2, radius - 1, {
-                breath: isStill ? null : BREATH,
-                width: WIDTH,
-            }),
-        );
+  div()
+    .absolute()
+    .left(0)
+    .top(0)
+    .child(
+      cornerStrip(t, 'working', height - 2, radius - 1, {
+        breath: isStill ? null : BREATH,
+        width:  WIDTH,
+      }),
+    );

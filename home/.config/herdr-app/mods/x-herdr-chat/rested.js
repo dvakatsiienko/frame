@@ -4,28 +4,29 @@
 /** @typedef {import('./chat-types.js').Context} Context */
 
 export function createRested() {
-    /** @type {Map<string, (cx: Context) => void>} */
-    const waiting = new Map();
-    /** @param {string} key @param {Context} cx */
-    function now(key, cx) {
-        const run = waiting.get(key);
-        waiting.delete(key);
-        run?.(cx);
-    }
-    return {
-        /** the edit is written another way, or is no longer wanted @param {string} key */
-        drop: (key) => waiting.delete(key),
-        /** every edit still resting, written now @param {Context} cx */
-        leave(cx) {
-            // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a run may rest its key again
-            for (const key of [...waiting.keys()]) now(key, cx);
-        },
-        /** @param {string} key @param {number} ms @param {(cx: Context) => void} run @param {Context} cx */
-        rest(key, ms, run, cx) {
-            waiting.set(key, run);
-            cx.timer.after(ms, (later) => {
-                if (waiting.get(key) === run) now(key, later);
-            });
-        },
-    };
+  /** @type {Map<string, (cx: Context) => void>} */
+  const waiting = new Map();
+  /** @param {string} key @param {Context} cx */
+  function now(key, cx) {
+    const run = waiting.get(key);
+    waiting.delete(key);
+    run?.(cx);
+  }
+
+  return {
+    /** the edit is written another way, or is no longer wanted @param {string} key */
+    drop: (key) => waiting.delete(key),
+    /** every edit still resting, written now @param {Context} cx */
+    leave(cx) {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a run may rest its key again
+      for (const key of [ ...waiting.keys() ]) now(key, cx);
+    },
+    /** @param {string} key @param {number} ms @param {(cx: Context) => void} run @param {Context} cx */
+    rest(key, ms, run, cx) {
+      waiting.set(key, run);
+      cx.timer.after(ms, (later) => {
+        if (waiting.get(key) === run) now(key, later);
+      });
+    },
+  };
 }

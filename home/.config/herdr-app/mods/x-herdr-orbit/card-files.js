@@ -16,16 +16,16 @@ import { hinted } from './hint.js';
 import { SIZE } from './look.js';
 import { openPath } from './open-path.js';
 import {
-    copyName,
-    cutToFill,
-    pictureSize,
-    scaleToFit,
+  copyName,
+  cutToFill,
+  pictureSize,
+  scaleToFit,
 } from './picture-copy.js';
 import {
-    attachmentsOf,
-    cardFiles,
-    pressPicture,
-    spanFiles,
+  attachmentsOf,
+  cardFiles,
+  pressPicture,
+  spanFiles,
 } from './pictures.js';
 import { filesListed, repoFilesArgs } from './span-files.js';
 import { tint } from './tint.js';
@@ -44,33 +44,36 @@ const FOLD_AT = 2;
  * @param {string} path @param {string} time
  */
 async function previewCopy(path, time) {
-    const name = copyName(path, time);
-    const rel = `${PREVIEW_DIR}/${name}`;
-    const thumb = `${PREVIEW_DIR}/thumb-${name}`;
-    const out = `${appHome()}/${rel}`;
-    await mkdir(`${appHome()}/${PREVIEW_DIR}`, { recursive: true });
-    if (!(await scaleToFit(path, out, COPY_PX))) return true;
-    const size = await pictureSize(out);
-    if (!size) return true;
-    const box = { h: THUMB.h * THUMB_PX, w: THUMB.w * THUMB_PX };
-    const isCut = await cutToFill(out, `${appHome()}/${thumb}`, box, size);
-    return { rel, thumb: isCut ? thumb : rel };
+  const name = copyName(path, time);
+  const rel = `${ PREVIEW_DIR }/${ name }`;
+  const thumb = `${ PREVIEW_DIR }/thumb-${ name }`;
+  const out = `${ appHome() }/${ rel }`;
+  await mkdir(`${ appHome() }/${ PREVIEW_DIR }`, { recursive: true });
+  if (!(await scaleToFit(path, out, COPY_PX))) return true;
+  const size = await pictureSize(out);
+  if (!size) return true;
+  const box = { h: THUMB.h * THUMB_PX, w: THUMB.w * THUMB_PX };
+  const isCut = await cutToFill(out, `${ appHome() }/${ thumb }`, box, size);
+
+  return { rel, thumb: isCut ? thumb : rel };
 }
 
 /** removes the copies this deck made, never anything outside its own folder @param {unknown} got */
 async function dropCopy(got) {
-    const { rel, thumb } = /** @type {{ rel?: unknown, thumb?: unknown }} */ (
-        got ?? {}
-    );
-    for (const copy of new Set([rel, thumb]))
-        if (typeof copy === 'string' && copy.startsWith(`${PREVIEW_DIR}/`))
-            await unlink(`${appHome()}/${copy}`).catch(() => {});
+  const { rel, thumb } = /** @type {{ rel?: unknown, thumb?: unknown }} */ (
+    got ?? {}
+  );
+
+  for (const copy of new Set([ rel, thumb ]))
+    if (typeof copy === 'string' && copy.startsWith(`${ PREVIEW_DIR }/`))
+      await unlink(`${ appHome() }/${ copy }`).catch(() => {});
 }
 
 /** what git answers, null when it refuses @param {string[]} args */
 const git = async (args) => {
-    const r = await exec('git', args).catch(/** @returns {null} */ () => null);
-    return r?.code === 0 ? r.stdout : null;
+  const r = await exec('git', args).catch(/** @returns {null} */ () => null);
+
+  return r?.code === 0 ? r.stdout : null;
 };
 
 /**
@@ -78,344 +81,343 @@ const git = async (args) => {
  * @param {string[]} paths @returns {Promise<Map<string, { time: string, isFolder: boolean }>>}
  */
 async function changeTimes(paths) {
-    const r = await exec('stat', ['-L', '-f', '%m\t%HT\t%N', ...paths]).catch(
-        /** @returns {null} */ () => null,
-    );
-    const times = new Map();
-    for (const line of (r?.stdout ?? '').split('\n')) {
-        const [, time, kind, path] = /^(\d+)\t([^\t]+)\t(.+)$/.exec(line) ?? [];
-        // -L reads a link's target; a link to none it reads as the link itself
-        if (time && path && kind !== 'Symbolic Link')
-            times.set(path, { isFolder: kind === 'Directory', time });
-    }
-    return times;
+  const r = await exec('stat', [ '-L', '-f', '%m\t%HT\t%N', ...paths ]).catch(
+    /** @returns {null} */ () => null,
+  );
+  const times = new Map();
+
+  for (const line of (r?.stdout ?? '').split('\n')) {
+    const [ , time, kind, path ] = /^(\d+)\t([^\t]+)\t(.+)$/.exec(line) ?? [];
+    // -L reads a link's target; a link to none it reads as the link itself
+    if (time && path && kind !== 'Symbolic Link')
+      times.set(path, { isFolder: kind === 'Directory', time });
+  }
+
+  return times;
 }
 
 /** a theme colour by its name, our own `ask_*` ones included @param {import('./deck-types.js').Theme} t @param {string} name */
 const paintOf = (t, name) =>
-    /** @type {Record<string, import('gpui-kit').Color>} */ (t)[name] ??
-    t.border;
+  /** @type {Record<string, import('gpui-kit').Color>} */ (t)[ name ] ?? t.border;
 
 const chatDoors = {
-    askView: (/** @type {unknown} */ ask) => setShared(CHAT_VIEW, ask),
-    selectChat: () => {
-        const chat = chatSelectArgs(layout());
-        if (chat) run('layout.select', chat);
-    },
+  askView:    (/** @type {unknown} */ ask) => setShared(CHAT_VIEW, ask),
+  selectChat: () => {
+    const chat = chatSelectArgs(layout());
+    if (chat) run('layout.select', chat);
+  },
 };
 
 /** @param {{ audioApp: () => string | null }} deps `audioApp`: the app his settings open audio in, null: the system's choice */
 export function createCardFiles(deps) {
-    /** what each path was found as: a tile copy, true for a file, false for none @type {Map<string, unknown>} */
-    const found = new Map();
-    /** each path's change time when it was looked at @type {Map<string, string>} */
-    const seen = new Map();
-    /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for several: asked of git at each look, so a new file or a moved one counts @type {Map<string, string | null>} */
-    const inRepo = new Map();
-    /** the cards whose pictures he opened past the fold, by card key @type {Set<string>} */
-    const unfolded = new Set();
-    /** a look runs alone: one asked meanwhile runs after it, with the newest rows */
-    let isLooking = false;
-    /** @type {[Rows, string[]] | null} */
-    let queued = null;
+  /** what each path was found as: a tile copy, true for a file, false for none @type {Map<string, unknown>} */
+  const found = new Map();
+  /** each path's change time when it was looked at @type {Map<string, string>} */
+  const seen = new Map();
+  /** the one file of a name in a thread's repo, by `<cwd>\0<name>`, null for several: asked of git at each look, so a new file or a moved one counts @type {Map<string, string | null>} */
+  const inRepo = new Map();
+  /** the cards whose pictures he opened past the fold, by card key @type {Set<string>} */
+  const unfolded = new Set();
+  /** a look runs alone: one asked meanwhile runs after it, with the newest rows */
+  let isLooking = false;
+  /** @type {[Rows, string[]] | null} */
+  let queued = null;
 
-    /** where an ask's paths are read from @param {string | null | undefined} cwd its thread's folder */
-    const where = (cwd) => ({
-        cwd: cwd ?? null,
-        home: home(),
-        inRepo: (/** @type {string} */ cwd, /** @type {string} */ name) =>
-            inRepo.get(`${cwd}\0${name}`) ?? null,
-    });
+  /** where an ask's paths are read from @param {string | null | undefined} cwd its thread's folder */
+  const where = (cwd) => ({
+    cwd:    cwd ?? null,
+    home:   home(),
+    inRepo: (/** @type {string} */ cwd, /** @type {string} */ name) =>
+      inRepo.get(`${ cwd }\0${ name }`) ?? null,
+  });
 
-    /**
-     * each bare file name a code span holds, looked for in its thread's repo; one no repo has may stand in the thread's
-     * own folder
-     * @param {Rows} rows @returns {Promise<boolean>} whether any name's file changed
-     */
-    async function lookInRepos(rows) {
-        /** @type {Map<string, { cwd: string, bare: string, own: string }>} */
-        const names = new Map();
-        for (const { asks, cwd } of rows) {
-            if (!cwd) continue;
-            const here = {
-                ...where(cwd),
-                inRepo: (/** @type {string} */ dir, /** @type {string} */ n) =>
-                    `${dir}/${n}`,
-            };
-            for (const { bare, path } of asks.flatMap((a) =>
-                spanFiles(a, here),
-            ))
-                if (bare)
-                    names.set(`${cwd}\0${bare}`, { bare, cwd, own: path });
-        }
-        let isChanged = false;
-        for (const [key, { bare, cwd, own }] of names) {
-            const top = await git(['-C', cwd, 'rev-parse', '--show-toplevel']);
-            const listed = top && (await git(repoFilesArgs(cwd, bare)));
-            const files = filesListed(listed || '');
-            const file =
-                files.length > 1
-                    ? null
-                    : top && files[0]
-                      ? `${top.trim()}/${files[0]}`
-                      : own;
-            if (inRepo.get(key) === file) continue;
-            inRepo.set(key, file);
-            isChanged = true;
-        }
-        return isChanged;
+  /**
+   * each bare file name a code span holds, looked for in its thread's repo; one no repo has may stand in the thread's
+   * own folder
+   * @param {Rows} rows @returns {Promise<boolean>} whether any name's file changed
+   */
+  async function lookInRepos(rows) {
+    /** @type {Map<string, { cwd: string, bare: string, own: string }>} */
+    const names = new Map();
+
+    for (const { asks, cwd } of rows) {
+      if (!cwd) continue;
+      const here = {
+        ...where(cwd),
+        inRepo: (/** @type {string} */ dir, /** @type {string} */ n) =>
+          `${ dir }/${ n }`,
+      };
+
+      for (const { bare, path } of asks.flatMap((a) => spanFiles(a, here)))
+        if (bare) names.set(`${ cwd }\0${ bare }`, { bare, cwd, own: path });
+    }
+    let isChanged = false;
+
+    for (const [ key, { bare, cwd, own }] of names) {
+      const top = await git([ '-C', cwd, 'rev-parse', '--show-toplevel' ]);
+      const listed = top && (await git(repoFilesArgs(cwd, bare)));
+      const files = filesListed(listed || '');
+      const file =
+        files.length > 1
+          ? null
+          : top && files[ 0 ]
+            ? `${ top.trim() }/${ files[ 0 ] }`
+            : own;
+      if (inRepo.get(key) === file) continue;
+      inRepo.set(key, file);
+      isChanged = true;
     }
 
-    /** @param {Rows} rows @param {string[]} steered the files waiting in steer boxes, a picture's thumb drawn from its copy */
-    async function lookOnce(rows, steered) {
-        let isChanged = await lookInRepos(rows);
-        /** @type {Map<string, boolean>} each path, and whether it is a picture */
-        const named = new Map([
-            ...rows
-                .flatMap((r) =>
-                    r.asks.flatMap((a) => attachmentsOf(a, where(r.cwd))),
-                )
-                .map(
-                    (f) =>
-                        /** @type {[string, boolean]} */ ([
-                            f.path,
-                            f.isPicture,
-                        ]),
-                ),
-            ...steered.map(
-                (p) => /** @type {[string, boolean]} */ ([p, isImagePath(p)]),
-            ),
-        ]);
-        if (!named.size) return isChanged;
-        const times = await changeTimes([...named.keys()]);
-        for (const [path, isPicture] of named) {
-            const { isFolder = false, time } = times.get(path) ?? {};
-            if (found.has(path) && seen.get(path) === time) continue;
-            // a file seen once and gone since keeps its pill, struck; one never there draws nothing
-            const got = !time
-                ? found.get(path)
-                    ? 'gone'
-                    : false
-                : isFolder
-                  ? 'folder'
-                  : isPicture
-                    ? await previewCopy(path, time)
-                    : true;
-            await dropCopy(found.get(path));
-            found.set(path, got);
-            if (time) seen.set(path, time);
-            else seen.delete(path);
-            isChanged = true;
-        }
-        return isChanged;
+    return isChanged;
+  }
+
+  /** @param {Rows} rows @param {string[]} steered the files waiting in steer boxes, a picture's thumb drawn from its copy */
+  async function lookOnce(rows, steered) {
+    let isChanged = await lookInRepos(rows);
+    /** @type {Map<string, boolean>} each path, and whether it is a picture */
+    const named = new Map([
+      ...rows
+        .flatMap((r) => r.asks.flatMap((a) => attachmentsOf(a, where(r.cwd))))
+        .map((f) => /** @type {[string, boolean]} */ ([ f.path, f.isPicture ])),
+      ...steered.map(
+        (p) => /** @type {[string, boolean]} */ ([ p, isImagePath(p) ]),
+      ),
+    ]);
+    if (!named.size) return isChanged;
+    const times = await changeTimes([ ...named.keys() ]);
+
+    for (const [ path, isPicture ] of named) {
+      const { isFolder = false, time } = times.get(path) ?? {};
+      if (found.has(path) && seen.get(path) === time) continue;
+      // a file seen once and gone since keeps its pill, struck; one never there draws nothing
+      const got = !time
+        ? found.get(path)
+          ? 'gone'
+          : false
+        : isFolder
+          ? 'folder'
+          : isPicture
+            ? await previewCopy(path, time)
+            : true;
+      await dropCopy(found.get(path));
+      found.set(path, got);
+      if (time) seen.set(path, time);
+      else seen.delete(path);
+      isChanged = true;
     }
 
-    /**
-     * looks again at the files the asks name and the steer boxes hold, a copy redone when its file changed: whether
-     * any changed
-     * @param {Rows} rows @param {string[]} [steered]
-     */
-    async function look(rows, steered = []) {
-        if (isLooking) {
-            queued = [rows, steered];
-            return false;
-        }
-        isLooking = true;
-        try {
-            let isChanged = await lookOnce(rows, steered);
-            while (queued) {
-                const next = queued;
-                queued = null;
-                isChanged = (await lookOnce(...next)) || isChanged;
-            }
-            return isChanged;
-        } finally {
-            isLooking = false;
-        }
-    }
+    return isChanged;
+  }
 
-    /**
-     * the card's attachments as T20 draws them: its pictures on one row, its files and its link on the next; none
-     * when it has neither
-     * @param {import('./deck-types.js').Theme} t @param {Asked} ask @param {string} key
-     * @param {string | null} [cwd] its thread's folder
-     * @param {ReturnType<typeof h_flex>[]} [links] the ask's link, on the files' row
-     */
-    function view(t, ask, key, cwd, links = []) {
-        const shown = cardFiles(attachmentsOf(ask, where(cwd)), found);
-        if (!shown.length && !links.length) return [];
-        const pictures = shown.filter(
-            (f) =>
-                f.kind === 'picture' ||
-                (f.kind === 'reading' && isImagePath(f.name)),
-        );
-        const rest = shown.filter((f) => !pictures.includes(f));
-        const isOpen = unfolded.has(key);
-        const folded = pictures.length - FOLD_AT;
-        const drawn =
-            folded > 0 && !isOpen ? pictures.slice(0, FOLD_AT) : pictures;
-        /** @param {import('./pictures.js').CardFile} f @param {number} i */
-        const tile = (f, i) => {
-            // T20's ring is a 1 px shadow outside the picture: here a 1 px edge around it, so the box is 2 px wider
-            const frame = div()
-                .id(`tile-${key}-${i}`)
-                .tab_stop(false)
-                .w(THUMB.w + 2)
-                .h(THUMB.h + 2)
-                .flex_none()
-                .rounded(9)
-                .overflow_hidden()
-                .border_1()
-                // ink 14 % over the card's own ground, as T20's ring; a picture still being read gets the ground's fill
-                .border_color(tint(t.foreground, '24'));
-            if (f.kind !== 'picture') return frame.bg(t.background);
-            const tile = frame
-                .cursor_pointer()
-                .hover((st) => st.border_color(t.accent))
-                .on_click((e, _cx) =>
-                    pressPicture(
-                        shown,
-                        f.path,
-                        Boolean(e.modifiers.platform),
-                        Date.now(),
-                        chatDoors,
-                    ),
-                )
-                .child(image(f.rel).size_full());
-            return hinted(t, `tile-${key}-${i}-hint`, tile, [
-                `view ${f.name} ·`,
-                ['⌘'],
-                'click opens your app',
-            ]);
-        };
-        const fold = div()
-            .id(`fold-${key}`)
-            .tab_stop(false)
-            .w(44)
-            .h(THUMB.h)
-            // the pictures' edges sit 1 px out: the press lines up with the pictures themselves
-            .mt(1)
-            .ml(1)
-            .flex_none()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(8)
-            .bg(tint(t.foreground, '0f'))
-            .text_size(SIZE.secondary)
-            .text_color(t.muted)
-            .cursor_pointer()
-            .hover((st) => st.text_color(t.foreground))
-            .tooltip(
-                isOpen
-                    ? 'show fewer pictures'
-                    : `show ${folded} more picture${folded === 1 ? '' : 's'}`,
-            )
-            .on_click((_e, cx) => {
-                if (isOpen) unfolded.delete(key);
-                else unfolded.add(key);
-                cx.notify();
-            })
-            .child(isOpen ? 'less' : `+${folded}`);
-        /** T20's file pill: 20 px tall, 6 px in, 5 px round @param {string} id */
-        const pill = (id) =>
+  /**
+   * looks again at the files the asks name and the steer boxes hold, a copy redone when its file changed: whether
+   * any changed
+   * @param {Rows} rows @param {string[]} [steered]
+   */
+  async function look(rows, steered = []) {
+    if (isLooking) {
+      queued = [ rows, steered ];
+
+      return false;
+    }
+    isLooking = true;
+    try {
+      let isChanged = await lookOnce(rows, steered);
+
+      while (queued) {
+        const next = queued;
+        queued = null;
+        isChanged = (await lookOnce(...next)) || isChanged;
+      }
+
+      return isChanged;
+    } finally {
+      isLooking = false;
+    }
+  }
+
+  /**
+   * the card's attachments as T20 draws them: its pictures on one row, its files and its link on the next; none
+   * when it has neither
+   * @param {import('./deck-types.js').Theme} t @param {Asked} ask @param {string} key
+   * @param {string | null} [cwd] its thread's folder
+   * @param {ReturnType<typeof h_flex>[]} [links] the ask's link, on the files' row
+   */
+  function view(t, ask, key, cwd, links = []) {
+    const shown = cardFiles(attachmentsOf(ask, where(cwd)), found);
+    if (!shown.length && !links.length) return [];
+    const pictures = shown.filter(
+      (f) =>
+        f.kind === 'picture' || (f.kind === 'reading' && isImagePath(f.name)),
+    );
+    const rest = shown.filter((f) => !pictures.includes(f));
+    const isOpen = unfolded.has(key);
+    const folded = pictures.length - FOLD_AT;
+    const drawn = folded > 0 && !isOpen ? pictures.slice(0, FOLD_AT) : pictures;
+    /** @param {import('./pictures.js').CardFile} f @param {number} i */
+    const tile = (f, i) => {
+      // T20's ring is a 1 px shadow outside the picture: here a 1 px edge around it, so the box is 2 px wider
+      const frame = div()
+        .id(`tile-${ key }-${ i }`)
+        .tab_stop(false)
+        .w(THUMB.w + 2)
+        .h(THUMB.h + 2)
+        .flex_none()
+        .rounded(9)
+        .overflow_hidden()
+        .border_1()
+        // ink 14 % over the card's own ground, as T20's ring; a picture still being read gets the ground's fill
+        .border_color(tint(t.foreground, '24'));
+      if (f.kind !== 'picture') return frame.bg(t.background);
+      const tile = frame
+        .cursor_pointer()
+        .hover((st) => st.border_color(t.accent))
+        .on_click((e, _cx) =>
+          pressPicture(
+            shown,
+            f.path,
+            Boolean(e.modifiers.platform),
+            Date.now(),
+            chatDoors,
+          ),
+        )
+        .child(image(f.rel).size_full());
+
+      return hinted(t, `tile-${ key }-${ i }-hint`, tile, [
+        `view ${ f.name } ·`,
+        [ '⌘' ],
+        'click opens your app',
+      ]);
+    };
+    const fold = div()
+      .id(`fold-${ key }`)
+      .tab_stop(false)
+      .w(44)
+      .h(THUMB.h)
+      // the pictures' edges sit 1 px out: the press lines up with the pictures themselves
+      .mt(1)
+      .ml(1)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(8)
+      .bg(tint(t.foreground, '0f'))
+      .text_size(SIZE.secondary)
+      .text_color(t.muted)
+      .cursor_pointer()
+      .hover((st) => st.text_color(t.foreground))
+      .tooltip(
+        isOpen
+          ? 'show fewer pictures'
+          : `show ${ folded } more picture${ folded === 1 ? '' : 's' }`,
+      )
+      .on_click((_e, cx) => {
+        if (isOpen) unfolded.delete(key);
+        else unfolded.add(key);
+        cx.notify();
+      })
+      .child(isOpen ? 'less' : `+${ folded }`);
+    /** T20's file pill: 20 px tall, 6 px in, 5 px round @param {string} id */
+    const pill = (id) =>
+      h_flex()
+        .id(id)
+        .tab_stop(false)
+        .flex_none()
+        .h(20)
+        .px(6)
+        .gap(4)
+        .items_center()
+        .rounded(5)
+        .border_1()
+        .whitespace_nowrap()
+        .text_size(SIZE.small);
+    /** @param {import('./pictures.js').CardFile} f @param {number} i */
+    const chip = (f, i) => {
+      const id = `chip-${ key }-${ i }`;
+      if (f.kind === 'file' || f.kind === 'folder')
+        return pill(id)
+          .border_color(paintOf(t, 'ask_pill_edge'))
+          .bg(paintOf(t, 'ask_pill'))
+          .text_color(t.muted)
+          .cursor_pointer()
+          .hover((st) => st.border_color(t.accent))
+          .tooltip(`open ${ f.name }`)
+          .on_click((_e, cx) => openFile(f.path, cx))
+          .child(
+            div()
+              .text_size(PILL.emoji)
+              .child(f.kind === 'folder' ? '📁' : '📄'),
+          )
+          .child(f.name);
+      const isMissing = f.kind === 'missing';
+
+      return pill(id)
+        .border_color(t.input ?? t.border)
+        .when(isMissing, (el) => el.border_dashed().line_through())
+        .text_color(t.dim)
+        .when(isMissing, (el) => el.tooltip('not found'))
+        .child(isMissing ? f.name : `reading ${ f.name }…`);
+    };
+
+    return [
+      v_flex()
+        .gap(8)
+        .w_full()
+        .when(pictures.length > 0, (el) =>
+          el.child(
             h_flex()
-                .id(id)
-                .tab_stop(false)
-                .flex_none()
-                .h(20)
-                .px(6)
-                .gap(4)
-                .items_center()
-                .rounded(5)
-                .border_1()
-                .whitespace_nowrap()
-                .text_size(SIZE.small);
-        /** @param {import('./pictures.js').CardFile} f @param {number} i */
-        const chip = (f, i) => {
-            const id = `chip-${key}-${i}`;
-            if (f.kind === 'file' || f.kind === 'folder')
-                return pill(id)
-                    .border_color(paintOf(t, 'ask_pill_edge'))
-                    .bg(paintOf(t, 'ask_pill'))
-                    .text_color(t.muted)
-                    .cursor_pointer()
-                    .hover((st) => st.border_color(t.accent))
-                    .tooltip(`open ${f.name}`)
-                    .on_click((_e, cx) => openFile(f.path, cx))
-                    .child(
-                        div()
-                            .text_size(PILL.emoji)
-                            .child(f.kind === 'folder' ? '📁' : '📄'),
-                    )
-                    .child(f.name);
-            const isMissing = f.kind === 'missing';
-            return pill(id)
-                .border_color(t.input ?? t.border)
-                .when(isMissing, (el) => el.border_dashed().line_through())
-                .text_color(t.dim)
-                .when(isMissing, (el) => el.tooltip('not found'))
-                .child(isMissing ? f.name : `reading ${f.name}…`);
-        };
-        return [
-            v_flex()
-                .gap(8)
-                .w_full()
-                .when(pictures.length > 0, (el) =>
-                    el.child(
-                        h_flex()
-                            .flex_wrap()
-                            .gap(6)
-                            .ml(-1)
-                            .mt(-1)
-                            .items_start()
-                            .children(drawn.map(tile))
-                            .when(folded > 0, (row) => row.child(fold)),
-                    ),
-                )
-                .when(rest.length + links.length > 0, (el) =>
-                    el.child(
-                        h_flex()
-                            .flex_wrap()
-                            .gap(8)
-                            .items_center()
-                            .children(rest.map(chip))
-                            .children(links),
-                    ),
-                ),
-        ];
-    }
+              .flex_wrap()
+              .gap(6)
+              .ml(-1)
+              .mt(-1)
+              .items_start()
+              .children(drawn.map(tile))
+              .when(folded > 0, (row) => row.child(fold)),
+          ),
+        )
+        .when(rest.length + links.length > 0, (el) =>
+          el.child(
+            h_flex()
+              .flex_wrap()
+              .gap(8)
+              .items_center()
+              .children(rest.map(chip))
+              .children(links),
+          ),
+        ),
+    ];
+  }
 
-    /** a file or folder he clicked; one gone since reads «not found» @param {string} path @param {import('./deck-types.js').Context} cx */
-    function openFile(path, cx) {
-        cx.spawn(async (cx) => {
-            if (await openPath(path, deps.audioApp(), exec)) return;
-            found.set(path, 'gone');
-            seen.delete(path);
-            cx.notify();
-        });
-    }
+  /** a file or folder he clicked; one gone since reads «not found» @param {string} path @param {import('./deck-types.js').Context} cx */
+  function openFile(path, cx) {
+    cx.spawn(async (cx) => {
+      if (await openPath(path, deps.audioApp(), exec)) return;
+      found.set(path, 'gone');
+      seen.delete(path);
+      cx.notify();
+    });
+  }
 
-    /** a picture's preview copy under the app dir, once looked at @param {string} path @returns {string | null} */
-    function previewOf(path) {
-        const got = /** @type {{ rel?: unknown } | undefined} */ (
-            found.get(path)
-        );
-        return typeof got?.rel === 'string' ? got.rel : null;
-    }
+  /** a picture's preview copy under the app dir, once looked at @param {string} path @returns {string | null} */
+  function previewOf(path) {
+    const got = /** @type {{ rel?: unknown } | undefined} */ (found.get(path));
 
-    /** a steer box's picture opens in the chat's viewer, the box's other pictures a step away @param {string[]} pictures @param {string} path */
-    function openPicture(pictures, path) {
-        chatDoors.selectChat();
-        chatDoors.askView({
-            at: Math.max(0, pictures.indexOf(path)),
-            files: pictures,
-            isDesktop: false,
-            time: Date.now(),
-        });
-    }
+    return typeof got?.rel === 'string' ? got.rel : null;
+  }
 
-    return { look, openPicture, previewOf, view };
+  /** a steer box's picture opens in the chat's viewer, the box's other pictures a step away @param {string[]} pictures @param {string} path */
+  function openPicture(pictures, path) {
+    chatDoors.selectChat();
+    chatDoors.askView({
+      at:        Math.max(0, pictures.indexOf(path)),
+      files:     pictures,
+      isDesktop: false,
+      time:      Date.now(),
+    });
+  }
+
+  return { look, openPicture, previewOf, view };
 }
 
 /* Types */

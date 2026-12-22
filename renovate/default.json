@@ -1,85 +1,79 @@
 {
-    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "abandonmentThreshold": "1 year",
-    "commitMessagePrefix": "🌲 evergreen:",
-    "description": "the shared preset frame and bytes extend (`github>dvakatsiienko/frame//renovate/default`); a repo's own renovate.json keeps only its holds and its own managers",
-    "extends": ["config:recommended"],
-    "gitIgnoredAuthors": ["29139614+renovate[bot]@users.noreply.github.com"],
-    "internalChecksFilter": "strict",
-    "minimumReleaseAge": "3 days",
-    "osvVulnerabilityAlerts": true,
-    "packageRules": [
-        {
-            "description": "toolchain pins are owned by `bun run toolchain:sync` (installed node + bun are the truth): .node-version, packageManager and engines never move here — #41 re-pinned node to a patch fnm did not have",
-            "enabled": false,
-            "matchManagers": ["nodenv", "nvm"]
-        },
-        {
-            "description": "same contract for the manifest fields",
-            "enabled": false,
-            "matchDepTypes": [
-                "packageManager",
-                "engines",
-                "devEngines.runtime",
-                "devEngines.packageManager"
-            ]
-        },
-        {
-            "automerge": true,
-            "automergeType": "pr",
-            "description": "patches: one grouped pr overnight, automerged once ci is green; a repo whose merge deploys prod narrows the merge with its own automergeSchedule",
-            "groupName": "patches",
-            "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
-            "schedule": ["* 0-5 * * *"]
-        },
-        {
-            "description": "minors: one grouped pr on wednesday from 07:00, merged by hand. the window runs to midnight because github delivers about 4 of the 24 hourly crons a day: 07:00–11:59 expects 0.7 wakes a week, 07:00–23:59 expects 2.5 (14 days of runs, 2026-11-11)",
-            "groupName": "minors",
-            "matchUpdateTypes": ["minor"],
-            "schedule": ["* 7-23 * * 3"]
-        },
-        {
-            "dependencyDashboardApproval": true,
-            "description": "majors open no pr: they wait on the dependency dashboard for the major round, which clio runs on dima's word",
-            "matchUpdateTypes": ["major"]
-        },
-        {
-            "automerge": false,
-            "description": "0.x never automerges: semver lets a 0.x package break in a patch, so these ride the wednesday pr for a human to read. after the patch tier on purpose — later rules win, so this overrides it. matchCurrentVersion prefers the locked version, so it catches a 0.x behind a range too. a 0.x → 1.0 is a major and stays on the dashboard.",
-            "groupName": "minors",
-            "matchCurrentVersion": "/^0\\./",
-            "matchUpdateTypes": [
-                "minor",
-                "patch",
-                "pin",
-                "pinDigest",
-                "digest"
-            ],
-            "schedule": ["* 7-23 * * 3"]
-        },
-        {
-            "automerge": false,
-            "description": "a bumped action runs with the repo's secrets, so these never automerge and never ride another group: a pr of its own on wednesday, which x lane merge-auto holds for a clean (frame#135 automerged one inside patches). after the tiers on purpose, later rules win; a major still waits on the dashboard",
-            "groupName": "github-actions",
-            "matchManagers": ["github-actions"],
-            "schedule": ["* 7-23 * * 3"]
-        },
-        {
-            "allowedVersions": "<8",
-            "description": "prisma held on 7: wait for the stable 8.0, npm's latest is an 8.0 rc (dima, 2026-10-28)",
-            "matchPackageNames": [
-                "prisma",
-                "@prisma/client",
-                "@prisma/adapter-better-sqlite3",
-                "@prisma/adapter-pg"
-            ]
-        }
-    ],
-    "prCreation": "immediate",
-    "prHourlyLimit": 0,
-    "rangeStrategy": "bump",
-    "semanticCommits": "disabled",
-    "separateMajorMinor": true,
-    "separateMinorPatch": true,
-    "timezone": "Europe/Kyiv"
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "abandonmentThreshold": "1 year",
+  "commitMessagePrefix": "🌲 evergreen:",
+  "description": "the shared preset frame and bytes extend (`github>dvakatsiienko/frame//renovate/default`); a repo's own renovate.json keeps only its holds and its own managers",
+  "extends": ["config:recommended"],
+  "gitIgnoredAuthors": ["29139614+renovate[bot]@users.noreply.github.com"],
+  "internalChecksFilter": "strict",
+  "minimumReleaseAge": "3 days",
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "toolchain pins are owned by `bun run toolchain:sync` (installed node + bun are the truth): .node-version, packageManager and engines never move here — #41 re-pinned node to a patch fnm did not have",
+      "enabled": false,
+      "matchManagers": ["nodenv", "nvm"]
+    },
+    {
+      "description": "same contract for the manifest fields",
+      "enabled": false,
+      "matchDepTypes": [
+        "packageManager",
+        "engines",
+        "devEngines.runtime",
+        "devEngines.packageManager"
+      ]
+    },
+    {
+      "automerge": true,
+      "automergeType": "pr",
+      "description": "patches: one grouped pr overnight, automerged once ci is green; a repo whose merge deploys prod narrows the merge with its own automergeSchedule",
+      "groupName": "patches",
+      "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
+      "schedule": ["* 0-5 * * *"]
+    },
+    {
+      "description": "minors: one grouped pr on wednesday from 07:00, merged by hand. the window runs to midnight because github delivers about 4 of the 24 hourly crons a day: 07:00–11:59 expects 0.7 wakes a week, 07:00–23:59 expects 2.5 (14 days of runs, 2026-11-11)",
+      "groupName": "minors",
+      "matchUpdateTypes": ["minor"],
+      "schedule": ["* 7-23 * * 3"]
+    },
+    {
+      "dependencyDashboardApproval": true,
+      "description": "majors open no pr: they wait on the dependency dashboard for the major round, which clio runs on dima's word",
+      "matchUpdateTypes": ["major"]
+    },
+    {
+      "automerge": false,
+      "description": "0.x never automerges: semver lets a 0.x package break in a patch, so these ride the wednesday pr for a human to read. after the patch tier on purpose — later rules win, so this overrides it. matchCurrentVersion prefers the locked version, so it catches a 0.x behind a range too. a 0.x → 1.0 is a major and stays on the dashboard.",
+      "groupName": "minors",
+      "matchCurrentVersion": "/^0\\./",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "schedule": ["* 7-23 * * 3"]
+    },
+    {
+      "automerge": false,
+      "description": "a bumped action runs with the repo's secrets, so these never automerge and never ride another group: a pr of its own on wednesday, which x lane merge-auto holds for a clean (frame#135 automerged one inside patches). after the tiers on purpose, later rules win; a major still waits on the dashboard",
+      "groupName": "github-actions",
+      "matchManagers": ["github-actions"],
+      "schedule": ["* 7-23 * * 3"]
+    },
+    {
+      "allowedVersions": "<8",
+      "description": "prisma held on 7: wait for the stable 8.0, npm's latest is an 8.0 rc (dima, 2026-10-28)",
+      "matchPackageNames": [
+        "prisma",
+        "@prisma/client",
+        "@prisma/adapter-better-sqlite3",
+        "@prisma/adapter-pg"
+      ]
+    }
+  ],
+  "prCreation": "immediate",
+  "prHourlyLimit": 0,
+  "rangeStrategy": "bump",
+  "semanticCommits": "disabled",
+  "separateMajorMinor": true,
+  "separateMinorPatch": true,
+  "timezone": "Europe/Kyiv"
 }

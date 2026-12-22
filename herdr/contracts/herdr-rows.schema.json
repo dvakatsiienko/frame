@@ -1,123 +1,123 @@
 {
-    "$defs": {
-        "bandPress": {
-            "description": "~/.claude/shelf/band-presses/band.jsonl: a switch he pressed on herdr's band or in antenna; `on` is the state it sets, never a flip",
-            "properties": {
-                "at": {
-                    "type": "number"
-                },
-                "button": {
-                    "enum": ["afk", "auto", "hot", "override", "wind"]
-                },
-                "by": {
-                    "description": "afk alone: his hand or the Mac's idle clock",
-                    "enum": ["clock", "hand"]
-                },
-                "hours": {
-                    "description": "hot alone: the thread's own cool-off, null back to its seat's default",
-                    "type": ["number", "null"]
-                },
-                "on": {
-                    "type": "boolean"
-                },
-                "sid": {
-                    "description": "wind, auto and hot: the thread it acts on",
-                    "type": "string"
-                }
-            },
-            "required": ["at", "button", "on"],
-            "type": "object"
+  "$defs": {
+    "bandPress": {
+      "description": "~/.claude/shelf/band-presses/band.jsonl: a switch he pressed on herdr's band or in antenna; `on` is the state it sets, never a flip",
+      "properties": {
+        "at": {
+          "type": "number"
         },
-        "join": {
-            "description": "~/.claude/shelf/herdr-joins/<sid>.jsonl: words of his for the running turn; no kind: typed, a note or a slash command, told by its text",
-            "properties": {
-                "id": {
-                    "type": "string"
-                },
-                "kind": {
-                    "enum": ["grade"]
-                },
-                "level": {
-                    "description": "a grade past halt",
-                    "enum": ["hot", "siesta"]
-                },
-                "text": {
-                    "type": "string"
-                }
-            },
-            "required": ["id", "text"],
-            "type": "object"
+        "button": {
+          "enum": ["afk", "auto", "hot", "override", "wind"]
         },
-        "reaction": {
-            "description": "in the same file: an emoji he put on a reply or took off",
-            "properties": {
-                "at": {
-                    "type": "number"
-                },
-                "emoji": {
-                    "type": "string"
-                },
-                "firstWords": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "isLatest": {
-                    "description": "the reply was the thread's newest at his press",
-                    "type": "boolean"
-                },
-                "kind": {
-                    "enum": ["reaction"]
-                },
-                "messageId": {
-                    "type": "string"
-                },
-                "op": {
-                    "enum": ["add", "remove"]
-                }
-            },
-            "required": [
-                "at",
-                "emoji",
-                "firstWords",
-                "id",
-                "kind",
-                "messageId",
-                "op"
-            ],
-            "type": "object"
+        "by": {
+          "description": "afk alone: his hand or the Mac's idle clock",
+          "enum": ["clock", "hand"]
         },
-        "tick": {
-            "description": "~/.claude/shelf/orbit-ticks/<sid>.jsonl: a press on an ask, or on the whole plan by the id «plan», each `at` above the line before",
-            "properties": {
-                "at": {
-                    "type": "number"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "pick": {
-                    "type": "string"
-                },
-                "steer": {
-                    "description": "empty: he cleared it",
-                    "type": "string"
-                },
-                "text": {
-                    "description": "the words he pressed on",
-                    "type": "string"
-                },
-                "verdict": {
-                    "enum": ["replay", "tick", "untick"]
-                }
-            },
-            "required": ["at", "id", "verdict"],
-            "type": "object"
+        "hours": {
+          "description": "hot alone: the thread's own cool-off, null back to its seat's default",
+          "type": ["number", "null"]
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "sid": {
+          "description": "wind, auto and hot: the thread it acts on",
+          "type": "string"
         }
+      },
+      "required": ["at", "button", "on"],
+      "type": "object"
     },
-    "$id": "herdr-rows.schema.json",
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "description": "the rows herdr writes for x-mod-stash, one json a line",
-    "title": "herdr's rows on the shelf"
+    "join": {
+      "description": "~/.claude/shelf/herdr-joins/<sid>.jsonl: words of his for the running turn; no kind: typed, a note or a slash command, told by its text",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": ["grade"]
+        },
+        "level": {
+          "description": "a grade past halt",
+          "enum": ["hot", "siesta"]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "text"],
+      "type": "object"
+    },
+    "reaction": {
+      "description": "in the same file: an emoji he put on a reply or took off",
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "emoji": {
+          "type": "string"
+        },
+        "firstWords": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "isLatest": {
+          "description": "the reply was the thread's newest at his press",
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": ["reaction"]
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "op": {
+          "enum": ["add", "remove"]
+        }
+      },
+      "required": [
+        "at",
+        "emoji",
+        "firstWords",
+        "id",
+        "kind",
+        "messageId",
+        "op"
+      ],
+      "type": "object"
+    },
+    "tick": {
+      "description": "~/.claude/shelf/orbit-ticks/<sid>.jsonl: a press on an ask, or on the whole plan by the id «plan», each `at` above the line before",
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "pick": {
+          "type": "string"
+        },
+        "steer": {
+          "description": "empty: he cleared it",
+          "type": "string"
+        },
+        "text": {
+          "description": "the words he pressed on",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": ["replay", "tick", "untick"]
+        }
+      },
+      "required": ["at", "id", "verdict"],
+      "type": "object"
+    }
+  },
+  "$id": "herdr-rows.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "the rows herdr writes for x-mod-stash, one json a line",
+  "title": "herdr's rows on the shelf"
 }

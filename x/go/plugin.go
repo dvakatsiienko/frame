@@ -313,7 +313,7 @@ func nextPatch(version string) (string, error) {
 	return "", &Fail{Refused: true, Msg: fmt.Sprintf("version %q is not a.b.c", version), Next: "set a semver version in its plugin.json by hand"}
 }
 
-// a line edit, never a re-serialize: the manifests sit outside biome, and a rewrite reformats them whole
+// a line edit, never a re-serialize: the manifests sit outside the formatter, and a rewrite reformats them whole
 func writeVersion(manifest, from, to string) error {
 	raw, err := os.ReadFile(manifest)
 	if err != nil {

@@ -3,7 +3,7 @@
 // (`<sid>.jsonl.lock`, a mkdir); the stash hands the rows into the turn and lists each id in the thread's herdr state as
 // `joins: {joined, taken, waiting}`, `joined` only once the turn that took it completed (FRM-584's contract)
 
-import { withRowAdded, withRowReplaced, withoutRow } from './jsonl.js';
+import { withoutRow, withRowAdded, withRowReplaced } from './jsonl.js';
 import { GRADE_LEAD } from './note-text.js';
 import { editLocked } from './shelf-lock.js';
 
@@ -19,8 +19,8 @@ export const JOINED_FIRST = 'it joined the turn first';
 
 /** the join ids a turn has: the ones a running turn is taking, and the ones a finished turn joined @param {Joins | null | undefined} joins */
 export const takenIds = (joins) => [
-    ...(joins?.taken ?? []),
-    ...(joins?.joined ?? []),
+  ...(joins?.taken ?? []),
+  ...(joins?.joined ?? []),
 ];
 
 /** @param {Joins | null | undefined} joins @param {string} id */
@@ -38,38 +38,39 @@ const rowOf = (id, text, kind) => (kind ? { id, ...kind, text } : { id, text });
 
 /** the join kind a note's row carries @param {{ grade?: unknown, level?: string | null }} note @returns {JoinKind} */
 export const joinKindOf = (note) =>
-    note.grade
-        ? note.level === 'siesta' || note.level === 'hot'
-            ? { kind: 'grade', level: note.level }
-            : { kind: 'grade' }
-        : null;
+  note.grade
+    ? note.level === 'siesta' || note.level === 'hot'
+      ? { kind: 'grade', level: note.level }
+      : { kind: 'grade' }
+    : null;
 
 /** any row appended whole, a reaction's included (FRM-582) @param {JoinIo} io @param {string} path @param {object} row */
 export const appendRow = async (io, path, row) =>
-    (await editLocked(io, path, (was) => withRowAdded(was, row))) === 'written';
+  (await editLocked(io, path, (was) => withRowAdded(was, row))) === 'written';
 
 /** one join row appended @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind] */
 export const appendJoin = (io, path, id, text, kind = null) =>
-    appendRow(io, path, rowOf(id, text, kind));
+  appendRow(io, path, rowOf(id, text, kind));
 
 /**
  * a waiting join's words replaced, its id and place kept; false when its row is gone (a turn took it) or not written
  * yet, the file as it was @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind]
  */
 export const retextJoin = async (io, path, id, text, kind = null) =>
-    (await editLocked(io, path, (was) =>
-        withRowReplaced(was, id, rowOf(id, text, kind)),
-    )) === 'written';
+  (await editLocked(io, path, (was) =>
+    withRowReplaced(was, id, rowOf(id, text, kind)),
+  )) === 'written';
 
 /**
  * a waiting join's row leaves the file: «none» when no row holds it (a turn took it, or the write that adds it has not
  * landed) @param {JoinIo} io @param {string} path @param {string} id
  */
 export const takeOutJoin = (io, path, id) =>
-    editLocked(io, path, (was) => {
-        const next = withoutRow(was, id);
-        return next === (was ?? '') ? null : next;
-    });
+  editLocked(io, path, (was) => {
+    const next = withoutRow(was, id);
+
+    return next === (was ?? '') ? null : next;
+  });
 
 /**
  * where a join stands: «joined», «taken» by a turn that still runs, still «waiting» on the thread, «pending» until its state lists it, or «not taken» once
@@ -78,10 +79,11 @@ export const takeOutJoin = (io, path, id) =>
  * @returns {'joined' | 'taken' | 'waiting' | 'pending' | 'not taken'}
  */
 export function joinStatus(joins, id, writtenAt, now) {
-    if (joins?.joined?.includes(id)) return 'joined';
-    if (hasTurn(joins, id)) return 'taken';
-    if (joins?.waiting?.includes(id)) return 'waiting';
-    return now - writtenAt >= JOIN_TAKE_MS ? 'not taken' : 'pending';
+  if (joins?.joined?.includes(id)) return 'joined';
+  if (hasTurn(joins, id)) return 'taken';
+  if (joins?.waiting?.includes(id)) return 'waiting';
+
+  return now - writtenAt >= JOIN_TAKE_MS ? 'not taken' : 'pending';
 }
 
 /**
@@ -89,21 +91,22 @@ export function joinStatus(joins, id, writtenAt, now) {
  * @param {Joins | null | undefined} joins
  */
 export function pushReason(joins) {
-    if (!joins) return 'sent: joins are off for this thread';
-    return null;
+  if (!joins) return 'sent: joins are off for this thread';
+
+  return null;
 }
 
 // x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`), headed by the
 // pitch emoji of its day: any emoji may open it, so a swap in the store hides no line already written, and so does the
 // «?» of a store that did not read; the set is quiet.ts's `EMOJI`
 const JOINED_HEAD =
-    /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D|\uFE0F|[0-9#*]\uFE0F?\u20E3|\?)+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/u;
+  /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[\u{E0020}-\u{E007F}]|\u200D|\uFE0F|[0-9#*]\uFE0F?\u20E3|\?)+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n/u;
 
 // a waiting message the stash handed into the turn as his own prompt (FRM-764); any other plugin's prompt is not his
 const HIS_SENDER = 'x-mod-stash';
 /** @param {any} origin a record's own, the sender Claude Code names */
 export const isSentAsHis = (origin) =>
-    origin?.name === HIS_SENDER && origin.asUser === true;
+  origin?.name === HIS_SENDER && origin.asUser === true;
 // it sends his «/name args» as «run /name args», since Claude Code refuses a prompt that opens with a slash
 export const SENT_AS_RUN = /^run (\/)/;
 
@@ -112,29 +115,31 @@ export const SENT_AS_RUN = /^run (\/)/;
  * @param {any} entry @returns {string[]}
  */
 export function joinedTexts(entry) {
-    const sent = entry?.type === 'attachment' ? entry.attachment : null;
-    if (sent?.type === 'queued_command')
-        return isSentAsHis(sent.origin) &&
-            typeof sent.prompt === 'string' &&
-            sent.prompt
-            ? [sent.prompt.replace(SENT_AS_RUN, '$1')]
-            : [];
-    if (
-        entry?.type !== 'attachment' ||
-        entry.attachment?.type !== 'hook_additional_context'
-    )
-        return [];
-    return (entry.attachment.content ?? []).flatMap(
-        (/** @type {unknown} */ line) => {
-            if (typeof line !== 'string') return [];
-            // a grade's row comes as its own line, whole (the stash's grade rows)
-            if (line.startsWith(GRADE_LEAD)) return [line];
-            if (!JOINED_HEAD.test(line)) return [];
-            return line
-                .replace(JOINED_HEAD, '')
-                .replace(/^«/, '')
-                .replace(/»$/, '')
-                .split('»\n«');
-        },
-    );
+  const sent = entry?.type === 'attachment' ? entry.attachment : null;
+  if (sent?.type === 'queued_command')
+    return isSentAsHis(sent.origin) &&
+      typeof sent.prompt === 'string' &&
+      sent.prompt
+      ? [ sent.prompt.replace(SENT_AS_RUN, '$1') ]
+      : [];
+  if (
+    entry?.type !== 'attachment' ||
+    entry.attachment?.type !== 'hook_additional_context'
+  )
+    return [];
+
+  return (entry.attachment.content ?? []).flatMap(
+    (/** @type {unknown} */ line) => {
+      if (typeof line !== 'string') return [];
+      // a grade's row comes as its own line, whole (the stash's grade rows)
+      if (line.startsWith(GRADE_LEAD)) return [ line ];
+      if (!JOINED_HEAD.test(line)) return [];
+
+      return line
+        .replace(JOINED_HEAD, '')
+        .replace(/^«/, '')
+        .replace(/»$/, '')
+        .split('»\n«');
+    },
+  );
 }

@@ -1,298 +1,294 @@
 import {
-    MESSAGE_KINDS,
-    isGreenEnd,
-    isOwnJob,
-    messageKind,
-    peerPing,
-    quietLogged,
-    quietPush,
-    quietSenderLine,
-    quietTag,
-    rideWaitMs,
+  isGreenEnd,
+  isOwnJob,
+  MESSAGE_KINDS,
+  messageKind,
+  peerPing,
+  quietLogged,
+  quietPush,
+  quietSenderLine,
+  quietTag,
+  rideWaitMs,
 } from '../hooks/quiet.ts';
 import { MEMBER_KINDS } from './fixtures/member-kinds.ts';
 import { MESSAGE_ROWS, PUSHED_BEFORE } from './message-rows.ts';
 import {
-    EVENT,
-    FORGED,
-    IDLE,
-    LINKED,
-    MEMBER,
-    NOTE,
-    fromAppText,
-    gluedPrompt,
-    linesFor,
-    message,
-    start,
-    world,
+  EVENT,
+  FORGED,
+  fromAppText,
+  gluedPrompt,
+  IDLE,
+  linesFor,
+  LINKED,
+  MEMBER,
+  message,
+  NOTE,
+  start,
+  world,
 } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
 
 // a job's end notice, its shape copied from a real one (FRM-729): only the summary's own end says green
 const jobEnd = (description: string, end: string) =>
-    `<task-notification>\n<task-id>bynqhjocj</task-id>\n<status>completed</status>\n<summary>Background command "${description}" ${end}</summary>\n</task-notification>`;
+  `<task-notification>\n<task-id>bynqhjocj</task-id>\n<status>completed</status>\n<summary>Background command "${ description }" ${ end }</summary>\n</task-notification>`;
 test('a green end is read from the summary, never from the job description', () => {
-    expect([
-        isGreenEnd(jobEnd('Commit the fix', 'completed (exit code 0)')),
-        isGreenEnd(
-            jobEnd('retry push (exit code 0)', 'completed (exit code 128)'),
-        ),
-    ]).toEqual([true, false]);
+  expect([
+    isGreenEnd(jobEnd('Commit the fix', 'completed (exit code 0)')),
+    isGreenEnd(jobEnd('retry push (exit code 0)', 'completed (exit code 128)')),
+  ]).toEqual([ true, false ]);
 });
 
 test('a desktop envelope names its sender with name=', () => {
-    expect(
-        peerPing(
-            '<cross-session-message from="local_a1" name="🦉 clio">\n[ask] a or b?\n</cross-session-message>',
-        ),
-    ).toEqual({ body: '[ask] a or b?', from: '🦉 clio', tag: 'ask' });
+  expect(
+    peerPing(
+      '<cross-session-message from="local_a1" name="🦉 clio">\n[ask] a or b?\n</cross-session-message>',
+    ),
+  ).toEqual({ body: '[ask] a or b?', from: '🦉 clio', tag: 'ask' });
 });
 
 /* the contract is one table (FRM-686:W8) */
 
 test('a row added to the table shows in the sender line, a row with no tag does not', () => {
-    const row = {
-        does: 'a wish heard',
-        example: '[wish] a blue one',
-        kind: 'wish',
-        lands: 'pushes',
-        reads: 'opens with [wish]',
-        who: 'any member',
-    } as const;
-    const line = quietSenderLine('held', [
-        ...MESSAGE_KINDS,
-        { ...row, isTag: true },
-        { ...row, does: 'no tag of its own', kind: 'plain' },
-    ]);
-    expect([
-        line.includes('[wish] (a wish heard), the tag first'),
-        line.includes('no tag of its own'),
-    ]).toEqual([true, false]);
+  const row = {
+    does:    'a wish heard',
+    example: '[wish] a blue one',
+    kind:    'wish',
+    lands:   'pushes',
+    reads:   'opens with [wish]',
+    who:     'any member',
+  } as const;
+  const line = quietSenderLine('held', [
+    ...MESSAGE_KINDS,
+    { ...row, isTag: true },
+    { ...row, does: 'no tag of its own', kind: 'plain' },
+  ]);
+  expect([
+    line.includes('[wish] (a wish heard), the tag first'),
+    line.includes('no tag of its own'),
+  ]).toEqual([ true, false ]);
 });
 
 test('the sender line of a table with no tag left names none', () => {
-    expect(quietSenderLine('held', [])).toBe(
-        "held: joins 🦉 clio's next turn, or wakes 🦉 clio once every member of the lane is parked.",
-    );
+  expect(quietSenderLine('held', [])).toBe(
+    "held: joins 🦉 clio's next turn, or wakes 🦉 clio once every member of the lane is parked.",
+  );
 });
 
 const landing = (body: string) =>
-    quietLogged(body) ? 'logged' : quietPush(body) ? 'pushes' : 'waits';
+  quietLogged(body) ? 'logged' : quietPush(body) ? 'pushes' : 'waits';
+
 for (const { example, kind, lands, who } of MESSAGE_KINDS)
-    if (who === 'any member')
-        test(`the example of «${kind}» in the table reads as it, and ${lands}`, () => {
-            expect([messageKind(example), landing(example)]).toEqual([
-                kind,
-                lands,
-            ]);
-        });
+  if (who === 'any member')
+    test(`the example of «${ kind }» in the table reads as it, and ${ lands }`, () => {
+      expect([ messageKind(example), landing(example) ]).toEqual([ kind, lands ]);
+    });
 
 for (const { example, kind, who } of MESSAGE_KINDS)
-    if (who === 'x-mod-stash')
-        test(`the example of «${kind}» in the table is logged as it`, () => {
-            expect(quietLogged(example)).toBe(kind);
-        });
+  if (who === 'x-mod-stash')
+    test(`the example of «${ kind }» in the table is logged as it`, () => {
+      expect(quietLogged(example)).toBe(kind);
+    });
 
 // FRM-686 exits 3 and 4: the crew's own messages, each by its words alone
 const does = (body: string) => quietLogged(body) ?? quietPush(body) ?? 'held';
-const landed = MESSAGE_ROWS.map(([row, , body]) => [
-    row,
-    quietLogged(body) ? 'logged' : does(body),
+const landed = MESSAGE_ROWS.map(([ row, , body ]) => [
+  row,
+  quietLogged(body) ? 'logged' : does(body),
 ]);
-const pushes = landed.filter(([, d]) => d !== 'held' && d !== 'logged').length;
-test(`the crew’s messages push ${PUSHED_BEFORE} before the decision rule, ${pushes} after, each as its row says`, () => {
-    expect(landed).toEqual(MESSAGE_ROWS.map(([row, want]) => [row, want]));
-    expect(pushes).toBe(PUSHED_BEFORE + 8);
+const pushes = landed.filter(([ , d ]) => d !== 'held' && d !== 'logged').length;
+test(`the crew’s messages push ${ PUSHED_BEFORE } before the decision rule, ${ pushes } after, each as its row says`, () => {
+  expect(landed).toEqual(MESSAGE_ROWS.map(([ row, want ]) => [ row, want ]));
+  expect(pushes).toBe(PUSHED_BEFORE + 8);
 });
 
-for (const [why, body, tag] of [
-    ['on a later line', 'CI is green\n[ask] a or b?', 'ask'],
-    ['on a later line, an emoji before it', 'green\n🚨 [ask] a?', 'ask'],
-    ['in a list item', 'step done\n- [ask] a or b?', 'ask'],
-    ['in a numbered item', 'step done\n1. 🚨 [ask] a or b?', 'ask'],
-    ['in a lettered item', 'step done\nb) [ask] a or b?', 'ask'],
-    ['in a checked item', 'step done\n- 🚨 **[ask]** a or b?', 'ask'],
-    ['in bold', 'step done\n**[ask]** a or b?', 'ask'],
-    ['mid-line', 'green, then [ask] a or b?', 'none'],
-    ['in a fence', 'the form:\n```\n[ask] a or b?\n```\nlanded', 'none'],
-    ['in a fence of four', '````\n```\n[ask] a?\n```\n````', 'none'],
-    ['in a fence of tildes', '~~~\n[ask] a?\n~~~', 'none'],
-    ['after a one-line span', '```x``` is broken\n[ask] keep it?', 'ask'],
-    ['in a quote', 'you said\n> [ask] a or b?', 'none'],
-    ['in a note of crow’s', '🐦‍⬛ crow: a\n[ask] a or b?', 'none'],
-    ['as another tag on a later line', 'green\n[done] a', 'none'],
+for (const [ why, body, tag ] of [
+  [ 'on a later line', 'CI is green\n[ask] a or b?', 'ask' ],
+  [ 'on a later line, an emoji before it', 'green\n🚨 [ask] a?', 'ask' ],
+  [ 'in a list item', 'step done\n- [ask] a or b?', 'ask' ],
+  [ 'in a numbered item', 'step done\n1. 🚨 [ask] a or b?', 'ask' ],
+  [ 'in a lettered item', 'step done\nb) [ask] a or b?', 'ask' ],
+  [ 'in a checked item', 'step done\n- 🚨 **[ask]** a or b?', 'ask' ],
+  [ 'in bold', 'step done\n**[ask]** a or b?', 'ask' ],
+  [ 'mid-line', 'green, then [ask] a or b?', 'none' ],
+  [ 'in a fence', 'the form:\n```\n[ask] a or b?\n```\nlanded', 'none' ],
+  [ 'in a fence of four', '````\n```\n[ask] a?\n```\n````', 'none' ],
+  [ 'in a fence of tildes', '~~~\n[ask] a?\n~~~', 'none' ],
+  [ 'after a one-line span', '```x``` is broken\n[ask] keep it?', 'ask' ],
+  [ 'in a quote', 'you said\n> [ask] a or b?', 'none' ],
+  [ 'in a note of crow’s', '🐦‍⬛ crow: a\n[ask] a or b?', 'none' ],
+  [ 'as another tag on a later line', 'green\n[done] a', 'none' ],
 ] as const)
-    test(`an [ask] ${why} reads as ${tag}`, () => {
-        expect(peerPing(body).tag).toBe(tag);
-    });
+  test(`an [ask] ${ why } reads as ${ tag }`, () => {
+    expect(peerPing(body).tag).toBe(tag);
+  });
 
-for (const [body, push] of [
-    ['🐦‍⬛ crow: [escalate] the merge is on the wrong head', 'tag'],
-    ['🐦‍⬛ crow on the grill: [🪜 escalate] stop', 'tag'],
-    ['🐦‍⬛ crow: see the [done] of 12:00', undefined],
-    ['🐦‍⬛ crow: see the [escalate] of 12:00', undefined],
-    ['🐦‍⬛ crow saw codie send [escalate] twice', undefined],
-    ['not a decision for you', undefined],
-    ["this isn't a decision for you", undefined],
-    ['no more open decisions for you', undefined],
-    ['none of the calls are yours', undefined],
-    ['the plan calls for you to wait', undefined],
-    ['10 tool calls for you', undefined],
-    ['«a decision for you» is the rule', undefined],
-    ['you said\n> one decision for you\nand I did it', undefined],
-    ['the form:\n```\none decision for you\n```', undefined],
-    ['the form:\n~~~\none decision for you\n~~~', undefined],
-    ['not now. one decision for you', 'decision'],
-    ['no blockers; decision for you: merge', 'decision'],
-    ['nothing else changed, a decision for you', 'decision'],
-    ['nothing red but a decision for you', 'decision'],
-    ['none red — a ruling for you', 'decision'],
-    ['🐦‍⬛ crow: one decision for you', undefined],
-    ['no decision for you', undefined],
-    ['no look call for you', undefined],
-    ['a decision, then a call to make', undefined],
-    ['see `a decision for you`', undefined],
-    ['sw done: one decision for you', undefined],
+for (const [ body, push ] of [
+  [ '🐦‍⬛ crow: [escalate] the merge is on the wrong head', 'tag' ],
+  [ '🐦‍⬛ crow on the grill: [🪜 escalate] stop', 'tag' ],
+  [ '🐦‍⬛ crow: see the [done] of 12:00', undefined ],
+  [ '🐦‍⬛ crow: see the [escalate] of 12:00', undefined ],
+  [ '🐦‍⬛ crow saw codie send [escalate] twice', undefined ],
+  [ 'not a decision for you', undefined ],
+  [ "this isn't a decision for you", undefined ],
+  [ 'no more open decisions for you', undefined ],
+  [ 'none of the calls are yours', undefined ],
+  [ 'the plan calls for you to wait', undefined ],
+  [ '10 tool calls for you', undefined ],
+  [ '«a decision for you» is the rule', undefined ],
+  [ 'you said\n> one decision for you\nand I did it', undefined ],
+  [ 'the form:\n```\none decision for you\n```', undefined ],
+  [ 'the form:\n~~~\none decision for you\n~~~', undefined ],
+  [ 'not now. one decision for you', 'decision' ],
+  [ 'no blockers; decision for you: merge', 'decision' ],
+  [ 'nothing else changed, a decision for you', 'decision' ],
+  [ 'nothing red but a decision for you', 'decision' ],
+  [ 'none red — a ruling for you', 'decision' ],
+  [ '🐦‍⬛ crow: one decision for you', undefined ],
+  [ 'no decision for you', undefined ],
+  [ 'no look call for you', undefined ],
+  [ 'a decision, then a call to make', undefined ],
+  [ 'see `a decision for you`', undefined ],
+  [ 'sw done: one decision for you', undefined ],
 ] as const)
-    test(`by its words, ${push ?? 'no'} push: ${body}`, () => {
-        expect(quietPush(body)).toBe(push);
-    });
+  test(`by its words, ${ push ?? 'no' } push: ${ body }`, () => {
+    expect(quietPush(body)).toBe(push);
+  });
 
 for (const body of [
-    'sw done: one decision for you',
-    'sw done: shall I start?',
-    'sw done: handoff ingested; decisions, yours',
-    'sw done: [escalate] the gate refuses every push',
-    'sw done. [done] slice D is in',
-    'sw done: blocked, the gate holds every push',
-    'sw done, the handoff did not ingest',
-    'sw done; two asks open',
-    'sw done, dima must sign the cut',
-    'sw done: step 3 next\n- the second line',
-    'sw done: needs dima’s tick',
-    'sw done: main is down',
-    'sw done: a secret was pushed',
-    'sw done: i deleted the worktree',
-    'sw done: your merge reverted my commit',
-    'sw done: which step next',
-    'sw done: store empty, starting step 3',
-    'sw done: not sure about exit 4',
-    'sw done: parked on your review',
-    'sw done: handoff ingested\nstep 3 next',
-    'held: 🎀 helga is compacting; your message joins its next turn, I hope',
+  'sw done: one decision for you',
+  'sw done: shall I start?',
+  'sw done: handoff ingested; decisions, yours',
+  'sw done: [escalate] the gate refuses every push',
+  'sw done. [done] slice D is in',
+  'sw done: blocked, the gate holds every push',
+  'sw done, the handoff did not ingest',
+  'sw done; two asks open',
+  'sw done, dima must sign the cut',
+  'sw done: step 3 next\n- the second line',
+  'sw done: needs dima’s tick',
+  'sw done: main is down',
+  'sw done: a secret was pushed',
+  'sw done: i deleted the worktree',
+  'sw done: your merge reverted my commit',
+  'sw done: which step next',
+  'sw done: store empty, starting step 3',
+  'sw done: not sure about exit 4',
+  'sw done: parked on your review',
+  'sw done: handoff ingested\nstep 3 next',
+  'held: 🎀 helga is compacting; your message joins its next turn, I hope',
 ])
-    test(`no logged line: ${body}`, () => {
-        expect(quietLogged(body)).toBe(undefined);
-    });
+  test(`no logged line: ${ body }`, () => {
+    expect(quietLogged(body)).toBe(undefined);
+  });
 
 for (const body of [
-    'sw done',
-    '🐦‍🔥 sw done — herdr-lane-3-12 ingested (store empty for it); parked, step 3 next.',
+  'sw done',
+  '🐦‍🔥 sw done — herdr-lane-3-12 ingested (store empty for it); parked, step 3 next.',
 ])
-    test(`a logged line: ${body}`, () => {
-        expect(quietLogged(body)).toBe('sw-done');
-    });
+  test(`a logged line: ${ body }`, () => {
+    expect(quietLogged(body)).toBe('sw-done');
+  });
 
 // FRM-727 B: an answer, a status and a middle [done] ride, each named by its kind; only a line that needs clio pushes,
 // past 2 min; a [progress] no longer pushes at 30 min, nor a middle [done] at the quiet wait
 test('[answer], [progress] and a middle [done] ride, and push only when they need clio', () => {
-    expect(
-        [
-            '[answer] per chunk',
-            '[answer] per chunk, or per slice?',
-            '[progress] step 2 landed',
-            '[progress] crow: his 14:58 question still has no answer',
-            '[done] FRM-1 landed',
-            '[done] FRM-1 landed, parked on your review',
-        ].map((text) => [
-            messageKind(text),
-            quietPush(text),
-            rideWaitMs({ tag: quietTag(text), text }, []),
-        ]),
-    ).toEqual([
-        ['answer', undefined, undefined],
-        ['answer', undefined, 2 * 60_000],
-        ['progress', undefined, undefined],
-        ['progress', undefined, 2 * 60_000],
-        ['done', undefined, undefined],
-        ['done', undefined, undefined],
-    ]);
+  expect(
+    [
+      '[answer] per chunk',
+      '[answer] per chunk, or per slice?',
+      '[progress] step 2 landed',
+      '[progress] crow: his 14:58 question still has no answer',
+      '[done] FRM-1 landed',
+      '[done] FRM-1 landed, parked on your review',
+    ].map((text) => [
+      messageKind(text),
+      quietPush(text),
+      rideWaitMs({ tag: quietTag(text), text }, []),
+    ]),
+  ).toEqual([
+    [ 'answer', undefined, undefined ],
+    [ 'answer', undefined, 2 * 60_000 ],
+    [ 'progress', undefined, undefined ],
+    [ 'progress', undefined, 2 * 60_000 ],
+    [ 'done', undefined, undefined ],
+    [ 'done', undefined, undefined ],
+  ]);
 });
 
 // FRM-748: the lines a late flush still pushes for, each past the short wait; crow's by its name too, and an untagged one
-for (const [text, from] of [
-    ['which slice goes first?', 'codie'],
-    ['the board is redrawn', '🐦‍⬛ crow'],
-    ['the board is redrawn', '🐦 ⬛ crow'],
-    ['I have hit the weekly cap, parked till Monday', 'codie'],
-    [
-        'designer, herdr: pace stop at 18:13 with 12 % of the window used',
-        'designer',
-    ],
-    ['I stop here: the 5h limit, back at 21:00', 'codie'],
-    ['✨ wisp, dima asked me to tell you: five auto-compacts', 'designer'],
-    ["dima's ask to tell clio: the dock moved", 'codie'],
-    ['[progress] stopping for the 5h cap, resume at 21:10', 'codie'],
-    ['[progress] dima wants you to know the vm is down', 'codie'],
-    ['[progress] pausing until the vm is back', 'codie'],
-    ['[progress] taking a break till 22:00, the 5h window is spent', 'codie'],
-    ['[progress] out of usage, back at 21:10', 'codie'],
-    ['[progress] halting here: the weekly cap is hit', 'codie'],
-    ["[progress] I'm on hold until the 5h reset at 23:00", 'codie'],
-    ['[progress] dima says to tell you the vm is down', 'codie'],
-    ['[progress] from dima: drop slice C', 'codie'],
+for (const [ text, from ] of [
+  [ 'which slice goes first?', 'codie' ],
+  [ 'the board is redrawn', '🐦‍⬛ crow' ],
+  [ 'the board is redrawn', '🐦 ⬛ crow' ],
+  [ 'I have hit the weekly cap, parked till Monday', 'codie' ],
+  [
+    'designer, herdr: pace stop at 18:13 with 12 % of the window used',
+    'designer',
+  ],
+  [ 'I stop here: the 5h limit, back at 21:00', 'codie' ],
+  [ '✨ wisp, dima asked me to tell you: five auto-compacts', 'designer' ],
+  [ "dima's ask to tell clio: the dock moved", 'codie' ],
+  [ '[progress] stopping for the 5h cap, resume at 21:10', 'codie' ],
+  [ '[progress] dima wants you to know the vm is down', 'codie' ],
+  [ '[progress] pausing until the vm is back', 'codie' ],
+  [ '[progress] taking a break till 22:00, the 5h window is spent', 'codie' ],
+  [ '[progress] out of usage, back at 21:10', 'codie' ],
+  [ '[progress] halting here: the weekly cap is hit', 'codie' ],
+  [ "[progress] I'm on hold until the 5h reset at 23:00", 'codie' ],
+  [ '[progress] dima says to tell you the vm is down', 'codie' ],
+  [ '[progress] from dima: drop slice C', 'codie' ],
 ] as const)
-    test(`a line that needs clio rides 2 min whatever its tag: «${text}»`, () => {
-        expect(rideWaitMs({ from, text }, [])).toBe(2 * 60_000);
-    });
+  test(`a line that needs clio rides 2 min whatever its tag: «${ text }»`, () => {
+    expect(rideWaitMs({ from, text }, [])).toBe(2 * 60_000);
+  });
 
 for (const text of [
-    'step 2 landed',
-    '[progress] slice B landed, 40 % of the 5h limit used',
-    'the `pace stop` banner now reads the transcript',
-    'he wants to let it run',
-    'stop words in a quote: «pace stop» and «dima asked me to tell you?»',
-    '`x lane push?` is mine',
-    'see https://github.com/x/y/pull/3?tab=files',
+  'step 2 landed',
+  '[progress] slice B landed, 40 % of the 5h limit used',
+  'the `pace stop` banner now reads the transcript',
+  'he wants to let it run',
+  'stop words in a quote: «pace stop» and «dima asked me to tell you?»',
+  '`x lane push?` is mine',
+  'see https://github.com/x/y/pull/3?tab=files',
 ])
-    test(`an untagged line that needs nobody never pushes: «${text}»`, () => {
-        expect(rideWaitMs({ text }, [])).toBe(undefined);
-    });
+  test(`an untagged line that needs nobody never pushes: «${ text }»`, () => {
+    expect(rideWaitMs({ text }, [])).toBe(undefined);
+  });
 
 test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
-    const line = quietSenderLine('held');
-    expect([
-        line.includes('[answer] (an answer to her question)'),
-        line.includes('[progress] (a status line: where the work stands)'),
-        line.includes('resend it opening [ask]'),
-        quietSenderLine('held', MESSAGE_KINDS, 'answer').includes(
-            'resend it opening [ask]',
-        ),
-    ]).toEqual([true, true, true, false]);
+  const line = quietSenderLine('held');
+  expect([
+    line.includes('[answer] (an answer to her question)'),
+    line.includes('[progress] (a status line: where the work stands)'),
+    line.includes('resend it opening [ask]'),
+    quietSenderLine('held', MESSAGE_KINDS, 'answer').includes(
+      'resend it opening [ask]',
+    ),
+  ]).toEqual([ true, true, true, false ]);
 });
 
 test('a riding head with an [ask] on a later line is an ask, and pushes', () => {
-    expect(
-        [
-            '[progress] slice B landed\n[ask] greenlight C?',
-            '[done] chunk 1\n- [ask] land it now?',
-            '[answer] per chunk\n[ask] cap at 4?',
-        ].map((body) => [quietTag(body), quietPush(body)]),
-    ).toEqual([
-        ['ask', 'tag'],
-        ['ask', 'tag'],
-        ['ask', 'tag'],
-    ]);
+  expect(
+    [
+      '[progress] slice B landed\n[ask] greenlight C?',
+      '[done] chunk 1\n- [ask] land it now?',
+      '[answer] per chunk\n[ask] cap at 4?',
+    ].map((body) => [ quietTag(body), quietPush(body) ]),
+  ).toEqual([
+    [ 'ask', 'tag' ],
+    [ 'ask', 'tag' ],
+    [ 'ask', 'tag' ],
+  ]);
 });
 
 test('a [done] that says not final, or a path with final in it, rides', () => {
-    expect(
-        [
-            '[done] slice 2 landed, not final yet',
-            '[done] wrote docs/final-notes.md',
-            '[done] slice 4 landed. final.',
-        ].map((body) => quietPush(body)),
-    ).toEqual([undefined, undefined, 'tag']);
+  expect(
+    [
+      '[done] slice 2 landed, not final yet',
+      '[done] wrote docs/final-notes.md',
+      '[done] slice 4 landed. final.',
+    ].map((body) => quietPush(body)),
+  ).toEqual([ undefined, undefined, 'tag' ]);
 });
 
 /* the safety net (brief 6) */
@@ -300,167 +296,167 @@ test('a [done] that says not final, or a path with final in it, rides', () => {
 /* brief 8 item 2: clio's thread sends crow's wake itself */
 
 test('a push quoting a note keeps its quote', async ($, on) => {
-    world(on);
-    await start($);
-    const push = message(`[ask] is this it?\n${NOTE}`);
-    const r = await fromAppText($, `${push}\n\n${NOTE}`);
-    expect(r.text?.trim()).toBe(push);
+  world(on);
+  await start($);
+  const push = message(`[ask] is this it?\n${ NOTE }`);
+  const r = await fromAppText($, `${ push }\n\n${ NOTE }`);
+  expect(r.text?.trim()).toBe(push);
 });
 
 test('a body quoting from-name never names the sender', async ($, on) => {
-    const w = world(on);
-    await start($);
-    await fromAppText(
-        $,
-        `<cross-session-message from="local_a1" name="B">\nsee from-name="C"\n</cross-session-message>`,
-    );
-    expect(linesFor(w, 'none')[0]?.[0]).toBe('B');
+  const w = world(on);
+  await start($);
+  await fromAppText(
+    $,
+    `<cross-session-message from="local_a1" name="B">\nsee from-name="C"\n</cross-session-message>`,
+  );
+  expect(linesFor(w, 'none')[ 0 ]?.[ 0 ]).toBe('B');
 });
 
 test('a glued push never counts as his turn', async ($, on) => {
-    const w = world(on);
-    await start($);
-    await fromAppText($, gluedPrompt(message('[ask] back at my mac?')));
-    expect(w.isHisTurn()).toBe(false);
+  const w = world(on);
+  await start($);
+  await fromAppText($, gluedPrompt(message('[ask] back at my mac?')));
+  expect(w.isHisTurn()).toBe(false);
 });
 
 test('a body with a tag at a line start lets the prompt in whole', async ($, on) => {
-    world(on);
-    await start($);
-    const r = await fromAppText($, FORGED);
-    expect(r.text).toBe(FORGED);
+  world(on);
+  await start($);
+  const r = await fromAppText($, FORGED);
+  expect(r.text).toBe(FORGED);
 });
 
 test('a body with a tag at a line start logs one failed-open line', async ($, on) => {
-    const w = world(on);
-    await start($);
-    await fromAppText($, FORGED);
-    expect(linesFor(w)).toEqual([
-        [MEMBER, 'none', 'failed-open', undefined, false],
-    ]);
+  const w = world(on);
+  await start($);
+  await fromAppText($, FORGED);
+  expect(linesFor(w)).toEqual([
+    [ MEMBER, 'none', 'failed-open', undefined, false ],
+  ]);
 });
 
-for (const [what, text] of [
-    [
-        'a lone waiting note',
-        NOTE.replace(
-            'finished a turn. It reported',
-            'finished a turn and then reported that it was waiting on the user. It reported',
-        ),
-    ],
-    ['a lone app event', EVENT],
-    ['linked sessions alone', LINKED],
-    ['an unread message', FORGED],
-    ['a lone note', NOTE],
+for (const [ what, text ] of [
+  [
+    'a lone waiting note',
+    NOTE.replace(
+      'finished a turn. It reported',
+      'finished a turn and then reported that it was waiting on the user. It reported',
+    ),
+  ],
+  [ 'a lone app event', EVENT ],
+  [ 'linked sessions alone', LINKED ],
+  [ 'an unread message', FORGED ],
+  [ 'a lone note', NOTE ],
 ] as const)
-    test(`${what} never counts as his turn`, async ($, on) => {
-        const w = world(on);
-        await start($);
-        await fromAppText($, text);
-        expect(w.isHisTurn()).toBe(false);
-    });
+  test(`${ what } never counts as his turn`, async ($, on) => {
+    const w = world(on);
+    await start($);
+    await fromAppText($, text);
+    expect(w.isHisTurn()).toBe(false);
+  });
 
 test('a fail-open never counts as his turn', async ($, on) => {
-    const w = world(on);
-    let isBroken = false;
-    on('state.get', (_$, e, next) =>
-        isBroken && e.key === 'mobile' ? { deny: 'boom' } : next(e),
-    );
-    await start($);
-    isBroken = true;
-    await fromAppText($, gluedPrompt(message('step 2 landed')));
-    expect(w.isHisTurn()).toBe(false);
+  const w = world(on);
+  let isBroken = false;
+  on('state.get', (_$, e, next) =>
+    isBroken && e.key === 'mobile' ? { deny: 'boom' } : next(e),
+  );
+  await start($);
+  isBroken = true;
+  await fromAppText($, gluedPrompt(message('step 2 landed')));
+  expect(w.isHisTurn()).toBe(false);
 });
 
 test('his words on the sdk origin count as his turn', async ($, on) => {
-    const w = world(on);
-    await start($);
-    await fromAppText($, `${message('step 2 landed')}\n\nand fix the band`);
-    expect(w.isHisTurn()).toBe(true);
+  const w = world(on);
+  await start($);
+  await fromAppText($, `${ message('step 2 landed') }\n\nand fix the band`);
+  expect(w.isHisTurn()).toBe(true);
 });
 
 test('a meta idle notice let in never counts as his turn', async ($, on) => {
-    const w = world(on);
-    await start($);
-    w.store.set('quiet-comms', false);
-    await $.prompt.submit({
-        isMeta: true,
-        origin: { kind: 'sdk' },
-        text: IDLE,
-        wait: false,
-    } as never);
-    expect(w.isHisTurn()).toBe(false);
+  const w = world(on);
+  await start($);
+  w.store.set('quiet-comms', false);
+  await $.prompt.submit({
+    isMeta: true,
+    origin: { kind: 'sdk' },
+    text:   IDLE,
+    wait:   false,
+  } as never);
+  expect(w.isHisTurn()).toBe(false);
 });
 
 // FRM-712 exit 6, the members' half: dima's kinds join the table and no member's row moves
 test("the members' rows read as main held them before dima's kinds joined", () => {
-    expect(
-        MESSAGE_KINDS.filter((r) => r.who !== 'dima' && r.who !== 'cc'),
-    ).toEqual(MEMBER_KINDS);
+  expect(
+    MESSAGE_KINDS.filter((r) => r.who !== 'dima' && r.who !== 'cc'),
+  ).toEqual(MEMBER_KINDS);
 });
 
 // FRM-729: a clio's own job is a commit or a push whose exit code is the commit's; the shapes are her transcripts'
-for (const [command, isOwn] of [
-    [
-        'cd ~/frame && timeout 900 x lane commit /tmp/sh.txt -- _clio/memory/a.md > /tmp/out.txt',
-        true,
-    ],
-    [
-        'timeout 400 x lane commit .scratch/w/MSG -- a.ts b.ts > .scratch/w/c.log 2>&1',
-        true,
-    ],
-    ['x lane commit /tmp/m.txt -- a.md && x lane push', true],
-    ['git -C ~/frame add a.md && git -C ~/frame commit -F /tmp/m.txt', true],
-    ['timeout 600 x lane push --apply; echo "exit $?"', false],
-    ['timeout 600 x lane push --apply >> push.log 2>&1; echo "done"', false],
-    ['x lane commit /tmp/m.txt -- a.md 2>&1 | tail -2', false],
-    ['git push && gh run watch 1 --exit-status', false],
-    ['git commit -m x && gh pr merge --auto', false],
-    ["rg 'git push' docs", false],
-    ['x lane merge-auto 12 --apply', false],
-    ['x lane commit "$(cat m.txt)" -- a.md', false],
-    ['x lane push &', false],
-    ['cd ~/frame', false],
-    [undefined, false],
+for (const [ command, isOwn ] of [
+  [
+    'cd ~/frame && timeout 900 x lane commit /tmp/sh.txt -- _clio/memory/a.md > /tmp/out.txt',
+    true,
+  ],
+  [
+    'timeout 400 x lane commit .scratch/w/MSG -- a.ts b.ts > .scratch/w/c.log 2>&1',
+    true,
+  ],
+  [ 'x lane commit /tmp/m.txt -- a.md && x lane push', true ],
+  [ 'git -C ~/frame add a.md && git -C ~/frame commit -F /tmp/m.txt', true ],
+  [ 'timeout 600 x lane push --apply; echo "exit $?"', false ],
+  [ 'timeout 600 x lane push --apply >> push.log 2>&1; echo "done"', false ],
+  [ 'x lane commit /tmp/m.txt -- a.md 2>&1 | tail -2', false ],
+  [ 'git push && gh run watch 1 --exit-status', false ],
+  [ 'git commit -m x && gh pr merge --auto', false ],
+  [ "rg 'git push' docs", false ],
+  [ 'x lane merge-auto 12 --apply', false ],
+  [ 'x lane commit "$(cat m.txt)" -- a.md', false ],
+  [ 'x lane push &', false ],
+  [ 'cd ~/frame', false ],
+  [ undefined, false ],
 ] as const)
-    test(`${isOwn ? 'an own job' : 'no own job'}: ${command}`, () => {
-        expect(isOwnJob(command)).toBe(isOwn);
-    });
+  test(`${ isOwn ? 'an own job' : 'no own job' }: ${ command }`, () => {
+    expect(isOwnJob(command)).toBe(isOwn);
+  });
 
 // FRM-748, crow: an [ask] that goes on unless stopped asks for no decision, so it rides like a [progress]; the comms run's
 // #9, #59 and #101, then asks that still push
-for (const [body, why] of [
-    [
-        "[ask] lane-plan ready to greenlight: FRM-736 B is steps 229–231; I'm building it now, reversible, stop me if the order is wrong",
-        undefined,
-    ],
-    [
-        '[ask] dima steers me here at 10:37, so I work on his ask now; object if you want it otherwise, my pick is to go on',
-        undefined,
-    ],
-    [
-        "[ask] the plugin-bump stamp has waited 12 min in the gate queue. I keep building; tell me if you'd rather I stop",
-        undefined,
-    ],
-    // clio's call on sixth sense round 1: a member that keeps waiting is blocked, so its ask pushes
-    [
-        '[ask] the lane plan is ready for your greenlight. I keep waiting for it',
-        'tag',
-    ],
-    ['[ask] I go on with slice C unless you stop me', undefined],
-    ['[ask] land it now, or after the siesta?', 'tag'],
-    ['[ask] greenlight C? «unless you stop me» was his word', 'tag'],
-    ['[ask] B or C first; tell me if you would rather pick', 'tag'],
+for (const [ body, why ] of [
+  [
+    "[ask] lane-plan ready to greenlight: FRM-736 B is steps 229–231; I'm building it now, reversible, stop me if the order is wrong",
+    undefined,
+  ],
+  [
+    '[ask] dima steers me here at 10:37, so I work on his ask now; object if you want it otherwise, my pick is to go on',
+    undefined,
+  ],
+  [
+    "[ask] the plugin-bump stamp has waited 12 min in the gate queue. I keep building; tell me if you'd rather I stop",
+    undefined,
+  ],
+  // clio's call on sixth sense round 1: a member that keeps waiting is blocked, so its ask pushes
+  [
+    '[ask] the lane plan is ready for your greenlight. I keep waiting for it',
+    'tag',
+  ],
+  [ '[ask] I go on with slice C unless you stop me', undefined ],
+  [ '[ask] land it now, or after the siesta?', 'tag' ],
+  [ '[ask] greenlight C? «unless you stop me» was his word', 'tag' ],
+  [ '[ask] B or C first; tell me if you would rather pick', 'tag' ],
 ] as const)
-    test(`a default-holds ask rides, any other pushes: «${body.slice(0, 48)}»`, () => {
-        expect([
-            quietPush(body),
-            messageKind(body),
-            rideWaitMs({ tag: 'ask', text: body }, []),
-        ]).toEqual([
-            why,
-            'ask',
-            // a held ask pushes only with a question in it; an ask that never held never waits
-            body.includes('?') ? 2 * 60_000 : undefined,
-        ]);
-    });
+  test(`a default-holds ask rides, any other pushes: «${ body.slice(0, 48) }»`, () => {
+    expect([
+      quietPush(body),
+      messageKind(body),
+      rideWaitMs({ tag: 'ask', text: body }, []),
+    ]).toEqual([
+      why,
+      'ask',
+      // a held ask pushes only with a question in it; an ask that never held never waits
+      body.includes('?') ? 2 * 60_000 : undefined,
+    ]);
+  });

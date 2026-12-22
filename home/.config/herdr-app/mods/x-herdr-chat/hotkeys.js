@@ -11,84 +11,86 @@
 // takes it; herdr calls a command of a mod that is not drawn «unknown», so a key goes to a mod that is always placed
 /** @type {OurKey[]} */
 export const OUR_KEYS = [
-    {
-        action: 'x-herdr-status.quill',
-        key: 'cmd-k',
-        title: 'write in the quill',
-    },
-    {
-        action: 'x-herdr-status.deck',
-        key: 'cmd-e',
-        title: 'show or hide the deck',
-    },
-    {
-        action: 'x-herdr-status.effort',
-        key: 'cmd-shift-e',
-        title: 'pick the effort',
-    },
-    {
-        action: 'x-herdr-status.find',
-        key: 'cmd-f',
-        title: 'find in the chat',
-    },
-    {
-        action: 'x-herdr-status.annotate',
-        key: 'f6',
-        title: 'write a note on the selected words',
-    },
-    {
-        action: 'x-herdr-status.settings',
-        key: 'cmd-shift-,',
-        title: 'open the settings',
-    },
-    {
-        action: 'x-herdr-orbit.tickall',
-        key: 'cmd-shift-k',
-        title: "tick all of the shown thread's asks",
-    },
-    {
-        action: 'x-herdr-chat.send',
-        isLocal: true,
-        key: 'cmd-enter',
-        title: 'send now: a turn starts',
-    },
+  {
+    action: 'x-herdr-status.quill',
+    key:    'cmd-k',
+    title:  'write in the quill',
+  },
+  {
+    action: 'x-herdr-status.deck',
+    key:    'cmd-e',
+    title:  'show or hide the deck',
+  },
+  {
+    action: 'x-herdr-status.effort',
+    key:    'cmd-shift-e',
+    title:  'pick the effort',
+  },
+  {
+    action: 'x-herdr-status.find',
+    key:    'cmd-f',
+    title:  'find in the chat',
+  },
+  {
+    action: 'x-herdr-status.annotate',
+    key:    'f6',
+    title:  'write a note on the selected words',
+  },
+  {
+    action: 'x-herdr-status.settings',
+    key:    'cmd-shift-,',
+    title:  'open the settings',
+  },
+  {
+    action: 'x-herdr-orbit.tickall',
+    key:    'cmd-shift-k',
+    title:  "tick all of the shown thread's asks",
+  },
+  {
+    action:  'x-herdr-chat.send',
+    isLocal: true,
+    key:     'cmd-enter',
+    title:   'send now: a turn starts',
+  },
 ];
 /** @typedef {OurKey & { takenBy: string }} Refused */
 
 const isOurs = (/** @type {unknown} */ action) =>
-    typeof action === 'string' && action.startsWith('x-herdr-');
+  typeof action === 'string' && action.startsWith('x-herdr-');
 
 /**
  * @param {Record<string, Record<string, unknown>>} herdrKeys his keys.json as read
  * @param {OurKey[]} ours every x-herdr key, in the order the mods registered them
  */
 export function keysWithOurs(herdrKeys, ours) {
-    const actions = new Set(ours.map((k) => k.action));
-    // a registered action of ours stays on the key it holds, a rebind kept; an unregistered one leaves
-    const global = Object.fromEntries(
-        Object.entries(herdrKeys.global ?? {}).filter(
-            ([, a]) => !isOurs(a) || actions.has(/** @type {string} */ (a)),
-        ),
-    );
-    const placed = new Set(Object.values(global));
-    /** @type {Refused[]} */
-    const refused = [];
-    for (const k of ours) {
-        if (placed.has(k.action)) continue;
-        const taken = global[k.key];
-        if (taken !== undefined) {
-            refused.push({
-                ...k,
-                takenBy: actionText(taken),
-            });
-            continue;
-        }
-        if (k.isLocal) continue;
-        global[k.key] = k.action;
-        placed.add(k.action);
+  const actions = new Set(ours.map((k) => k.action));
+  // a registered action of ours stays on the key it holds, a rebind kept; an unregistered one leaves
+  const global = Object.fromEntries(
+    Object.entries(herdrKeys.global ?? {}).filter(
+      ([ , a ]) => !isOurs(a) || actions.has(/** @type {string} */ (a)),
+    ),
+  );
+  const placed = new Set(Object.values(global));
+  /** @type {Refused[]} */
+  const refused = [];
+
+  for (const k of ours) {
+    if (placed.has(k.action)) continue;
+    const taken = global[ k.key ];
+    if (taken !== undefined) {
+      refused.push({
+        ...k,
+        takenBy: actionText(taken),
+      });
+      continue;
     }
-    // his keys keep their order, ours follow: a load that changes nothing writes the same file back
-    return { keys: { ...herdrKeys, global }, refused };
+    if (k.isLocal) continue;
+    global[ k.key ] = k.action;
+    placed.add(k.action);
+  }
+
+  // his keys keep their order, ours follow: a load that changes nothing writes the same file back
+  return { keys: { ...herdrKeys, global }, refused };
 }
 
 // keys herdr hands the program, never a binding: a plain key types, a bare ctrl-letter is the shell's (herdr's guide
@@ -97,7 +99,7 @@ const TYPES = /^(shift-)?[^-]$|^ctrl-[a-z[]$/;
 
 /** what a key does, as one string: a layout command is an object in his file @param {unknown} action */
 export const actionText = (action) =>
-    typeof action === 'string' ? action : JSON.stringify(action);
+  typeof action === 'string' ? action : JSON.stringify(action);
 
 /** one row of the Keys page: herdr may hold one action on two chords, so a row is its action and its chord @typedef {{ action: string, key: string }} KeyRow */
 
@@ -109,21 +111,22 @@ export const actionText = (action) =>
  * @returns {{ keys: Record<string, Record<string, unknown>> } | { refused: string | null }}
  */
 export function rebind(herdrKeys, { action, key }, to) {
-    const global = herdrKeys.global ?? {};
-    const our = OUR_KEYS.find((k) => k.action === action);
-    if (our?.isLocal) return { refused: null };
-    // the chord he pressed first; one of ours drawn on a chord it does not hold moves from wherever it sits
-    const from = [key, ...(our ? Object.keys(global) : [])].find(
-        (k) => actionText(global[k]) === action,
-    );
-    if (!from && !our) return { refused: null };
-    if (from === to) return { keys: herdrKeys };
-    if (TYPES.test(to)) return { refused: 'typing' };
-    if (global[to] !== undefined) return { refused: actionText(global[to]) };
-    const moved = from
-        ? Object.fromEntries(
-              Object.entries(global).map(([k, a]) => [k === from ? to : k, a]),
-          )
-        : { ...global, [to]: action };
-    return { keys: { ...herdrKeys, global: moved } };
+  const global = herdrKeys.global ?? {};
+  const our = OUR_KEYS.find((k) => k.action === action);
+  if (our?.isLocal) return { refused: null };
+  // the chord he pressed first; one of ours drawn on a chord it does not hold moves from wherever it sits
+  const from = [ key, ...(our ? Object.keys(global) : []) ].find(
+    (k) => actionText(global[ k ]) === action,
+  );
+  if (!from && !our) return { refused: null };
+  if (from === to) return { keys: herdrKeys };
+  if (TYPES.test(to)) return { refused: 'typing' };
+  if (global[ to ] !== undefined) return { refused: actionText(global[ to ]) };
+  const moved = from
+    ? Object.fromEntries(
+        Object.entries(global).map(([ k, a ]) => [ k === from ? to : k, a ]),
+      )
+    : { ...global, [ to ]: action };
+
+  return { keys: { ...herdrKeys, global: moved } };
 }

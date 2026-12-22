@@ -11,18 +11,22 @@ import (
 	"strings"
 )
 
+const (
+	polishBin    = "node_modules/.bin/oxc-polish"
+	polishConfig = "oxfmt.config.ts"
+)
+
 var modDir = regexp.MustCompile(`^home/\.claude/plugin-x/mods/[^/]+/`)
 
 // the commit hook only reports (lefthook must never rewrite files it holds aside), so the
 // format runs here, before staging, on the named paths alone; a failure is left for the hook to name
 func format(tree string, paths []string) string {
-	biome := filepath.Join(tree, "node_modules/.bin/biome")
-	hasConfig := exists(filepath.Join(tree, "biome.json")) || exists(filepath.Join(tree, "biome.jsonc"))
-	if len(paths) == 0 || !hasConfig || !exists(biome) {
-		return "no biome here, skipped"
+	polish := filepath.Join(tree, polishBin)
+	if len(paths) == 0 || !exists(filepath.Join(tree, polishConfig)) || !exists(polish) {
+		return "no oxc-polish here, skipped"
 	}
-	_, _ = run(tree, nil, "", biome, append([]string{"check", "--write", "--no-errors-on-unmatched", "--files-ignore-unknown=true"}, paths...)...)
-	return "biome on " + plural(len(paths), "path")
+	_, _ = run(tree, nil, "", polish, paths...)
+	return "oxc-polish on " + plural(len(paths), "path")
 }
 
 // a mod a named path sits in must pass the engine's own validator, checked before anything is staged:

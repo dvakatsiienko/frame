@@ -16,16 +16,17 @@ export const closePressedAt = () => last()?.at ?? 0;
 
 /** the popup pressed in goes first, so the question that follows keeps the keyboard @param {CloseTarget} target @param {string} [overlay] */
 export function pressClose(target, overlay) {
-    if (overlay) closeOverlay(overlay);
-    setShared(CLOSE_PRESS, { at: Date.now(), ...target });
+  if (overlay) closeOverlay(overlay);
+  setShared(CLOSE_PRESS, { at: Date.now(), ...target });
 }
 
 /** his «close» in the bar's question: the bar ends it, since a closed dialog runs nothing more @param {CloseTarget} target */
 export const confirmClose = (target) =>
-    setShared(CLOSE_PRESS, { at: Date.now(), isConfirmed: true, ...target });
+  setShared(CLOSE_PRESS, { at: Date.now(), isConfirmed: true, ...target });
 
 /** the press made after `seen`, or null @param {number} seen @returns {ClosePress | null} */
 export function closePressAfter(seen) {
-    const press = last();
-    return press && press.at > seen ? press : null;
+  const press = last();
+
+  return press && press.at > seen ? press : null;
 }

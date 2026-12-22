@@ -5,28 +5,29 @@
 
 /** @param {PageDoor} reader the thread's reader: what lies above the lines it handed on */
 export function createPages(reader) {
-    /** @type {Promise<string[]> | null} */
-    let reading = null;
-    let isClosed = false;
+  /** @type {Promise<string[]> | null} */
+  let reading = null;
+  let isClosed = false;
 
-    return {
-        /** the thread is left: a page still read lands as nothing, and none is asked again */
-        close() {
-            isClosed = true;
-        },
-        /** whether the thread's first line is read: no page lies above */
-        isStart: () => !reader.hasEarlier(),
-        /** the next older page, or null while one is read or at the start @returns {Promise<string[]> | null} */
-        next() {
-            if (isClosed || reading || !reader.hasEarlier()) return null;
-            const read = reader
-                .readEarlier()
-                .then((lines) => (isClosed ? [] : lines))
-                .finally(() => {
-                    reading = null;
-                });
-            reading = read;
-            return read;
-        },
-    };
+  return {
+    /** the thread is left: a page still read lands as nothing, and none is asked again */
+    close() {
+      isClosed = true;
+    },
+    /** whether the thread's first line is read: no page lies above */
+    isStart: () => !reader.hasEarlier(),
+    /** the next older page, or null while one is read or at the start @returns {Promise<string[]> | null} */
+    next() {
+      if (isClosed || reading || !reader.hasEarlier()) return null;
+      const read = reader
+        .readEarlier()
+        .then((lines) => (isClosed ? [] : lines))
+        .finally(() => {
+          reading = null;
+        });
+      reading = read;
+
+      return read;
+    },
+  };
 }

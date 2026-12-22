@@ -11,16 +11,17 @@ const FIRST_WORDS = 72;
  * @returns {{ kind: 'relay', dir: 'in', from: string, text: string, at: string | null, msgId: string | null } | null}
  */
 export function relayIn(entry) {
-    const origin = peerOf(entry);
-    if (!origin) return null;
-    return {
-        at: entry.timestamp ?? null,
-        dir: 'in',
-        from: rejoin(origin.name || 'another thread'),
-        kind: 'relay',
-        msgId: origin.msg_id ?? null,
-        text: origin.body.trim(),
-    };
+  const origin = peerOf(entry);
+  if (!origin) return null;
+
+  return {
+    at:    entry.timestamp ?? null,
+    dir:   'in',
+    from:  rejoin(origin.name || 'another thread'),
+    kind:  'relay',
+    msgId: origin.msg_id ?? null,
+    text:  origin.body.trim(),
+  };
 }
 
 /**
@@ -29,16 +30,16 @@ export function relayIn(entry) {
  * @returns {{ body: string, name?: string, from?: string, msg_id?: string } | null}
  */
 function peerOf(entry) {
-    const origin =
-        entry?.type === 'attachment' &&
-        entry.attachment?.type === 'queued_command'
-            ? entry.attachment.origin
-            : entry?.type === 'user'
-              ? entry.origin
-              : null;
-    return origin?.kind === 'peer' && typeof origin.body === 'string'
-        ? origin
+  const origin =
+    entry?.type === 'attachment' && entry.attachment?.type === 'queued_command'
+      ? entry.attachment.origin
+      : entry?.type === 'user'
+        ? entry.origin
         : null;
+
+  return origin?.kind === 'peer' && typeof origin.body === 'string'
+    ? origin
+    : null;
 }
 
 /**
@@ -46,8 +47,9 @@ function peerOf(entry) {
  * @param {any} entry
  */
 export const peerAddress = (entry) => {
-    const from = peerOf(entry)?.from;
-    return typeof from === 'string' && from ? from : null;
+  const from = peerOf(entry)?.from;
+
+  return typeof from === 'string' && from ? from : null;
 };
 
 /**
@@ -57,9 +59,10 @@ export const peerAddress = (entry) => {
  * @param {ReadonlyMap<string, readonly { at: number, from: string }[]>} heard each address's messages, oldest first
  */
 export function receiverName(to, at, heard) {
-    if (!to.startsWith('uds:')) return to;
-    const before = (heard.get(to) ?? []).filter((m) => m.at <= at).at(-1);
-    return before?.from ?? 'another thread';
+  if (!to.startsWith('uds:')) return to;
+  const before = (heard.get(to) ?? []).filter((m) => m.at <= at).at(-1);
+
+  return before?.from ?? 'another thread';
 }
 
 /**
@@ -69,22 +72,23 @@ export function receiverName(to, at, heard) {
  * @returns {{ to: string, text: string, callId: string } | null}
  */
 export function relayOut(block) {
-    const input = block?.input;
-    // a message to one of the thread's own subagents stays a tool call: a relay goes between threads
-    if (
-        block?.type !== 'tool_use' ||
-        block.name !== 'SendMessage' ||
-        input?.recipient_kind === 'agent' ||
-        typeof block.id !== 'string' ||
-        typeof input?.message !== 'string' ||
-        !input.message.trim()
-    )
-        return null;
-    return {
-        callId: block.id,
-        text: input.message.trim(),
-        to: rejoin(typeof input.to === 'string' && input.to ? input.to : '?'),
-    };
+  const input = block?.input;
+  // a message to one of the thread's own subagents stays a tool call: a relay goes between threads
+  if (
+    block?.type !== 'tool_use' ||
+    block.name !== 'SendMessage' ||
+    input?.recipient_kind === 'agent' ||
+    typeof block.id !== 'string' ||
+    typeof input?.message !== 'string' ||
+    !input.message.trim()
+  )
+    return null;
+
+  return {
+    callId: block.id,
+    text:   input.message.trim(),
+    to:     rejoin(typeof input.to === 'string' && input.to ? input.to : '?'),
+  };
 }
 
 /**
@@ -95,11 +99,12 @@ export function relayOut(block) {
  * @returns {'sent' | 'failed'}
  */
 export function relaySent(result, record) {
-    if (result?.is_error === true || record?.success === false) return 'failed';
-    const said = Array.isArray(result?.content)
-        ? result.content.map((/** @type {any} */ b) => b?.text ?? '').join('')
-        : String(result?.content ?? '');
-    return /"success"\s*:\s*false/.test(said) ? 'failed' : 'sent';
+  if (result?.is_error === true || record?.success === false) return 'failed';
+  const said = Array.isArray(result?.content)
+    ? result.content.map((/** @type {any} */ b) => b?.text ?? '').join('')
+    : String(result?.content ?? '');
+
+  return /"success"\s*:\s*false/.test(said) ? 'failed' : 'sent';
 }
 
 /**
@@ -107,10 +112,11 @@ export function relaySent(result, record) {
  * @param {string} text
  */
 export function firstWords(text) {
-    const first = (text.split('\n').find((l) => l.trim()) ?? '').trim();
-    return first.length > FIRST_WORDS
-        ? `${first.slice(0, FIRST_WORDS).replace(/\s+\S*$/, '')}…`
-        : first;
+  const first = (text.split('\n').find((l) => l.trim()) ?? '').trim();
+
+  return first.length > FIRST_WORDS
+    ? `${ first.slice(0, FIRST_WORDS).replace(/\s+\S*$/, '') }…`
+    : first;
 }
 
 /**
@@ -118,7 +124,8 @@ export function firstWords(text) {
  * @param {string | null} at
  */
 export function clockOf(at) {
-    const d = at ? new Date(at) : null;
-    if (!d || Number.isNaN(d.getTime())) return '';
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const d = at ? new Date(at) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+
+  return `${ String(d.getHours()).padStart(2, '0') }:${ String(d.getMinutes()).padStart(2, '0') }`;
 }

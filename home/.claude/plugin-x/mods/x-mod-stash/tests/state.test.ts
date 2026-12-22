@@ -12,124 +12,130 @@ const SID = 's7a7e000-aaaa';
 // the test poll every row steps by: a row stepping 4 s on it would cross no tick (FRM-555 review)
 const POLL = 60_000;
 async function reloaded(
-    $: Engine,
-    on: On,
-    state: Record<string, unknown>,
-    store: Record<string, unknown> = {},
-    isBoardOpen = false,
+  $: Engine,
+  on: On,
+  state: Record<string, unknown>,
+  store: Record<string, unknown> = {},
+  isBoardOpen = false,
 ) {
-    const clock = mock.clock(on, { now: NOW });
-    const calls = { io: 0 };
-    hostStore(on, store);
-    on('state.get', (_$, e) => ({
-        value: { value: state[e.key], version: e.key in state ? 1 : 0 },
-    }));
-    on('state.set', (_$, e) => {
-        state[e.key] = e.value;
-        return { value: { isSet: true, version: 2 } };
-    });
-    // a minute's poll, read once (X_STASH_POLL_MS): its hour-long rows cross 60 ticks, not 900 (FRM-555 fix 3)
-    on('env.get', (_$, e) => ({
-        value: e.name === 'X_STASH_POLL_MS' ? String(POLL) : '/home',
-    }));
-    on('fs.list', () => {
-        calls.io++;
-        return { value: [] };
-    });
-    on('fs.read', () => {
-        calls.io++;
-        return { deny: 'no such file' };
-    });
-    on('process.run', () => {
-        calls.io++;
-        return processAnswer('', 1);
-    });
-    on('ui.panes', () => ({
-        value: isBoardOpen
-            ? [
-                  {
-                      id: 'x-cc-deck',
-                      isFocused: false,
-                      isPlaced: true,
-                      isShown: true,
-                      plugin: 'x-mod-stash',
-                      title: 'fleet board',
-                  },
-              ]
-            : [],
-    }));
-    const pings: string[] = [];
-    on('session.id', () => ({ value: SID }));
-    on('session.repo', () => ({
-        value: { internal: false, name: null, remote: null, root: '/tmp' },
-    }));
-    on('session.start', (_$, e) => ({ cwd: e.cwd }));
-    on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
-    on('ui.log', () => ({ value: undefined }));
-    on('prompt.submit', (_$, e) => {
-        if (e.origin?.kind === 'plugin') pings.push(e.text);
-        return { text: e.text };
-    });
-    await $.session.start({
-        cwd: '/tmp',
-        isInteractive: true,
-        surface: 'desktop',
-    });
-    return { calls, clock, pings };
+  const clock = mock.clock(on, { now: NOW });
+  const calls = { io: 0 };
+  hostStore(on, store);
+  on('state.get', (_$, e) => ({
+    value: { value: state[ e.key ], version: e.key in state ? 1 : 0 },
+  }));
+  on('state.set', (_$, e) => {
+    state[ e.key ] = e.value;
+
+    return { value: { isSet: true, version: 2 } };
+  });
+  // a minute's poll, read once (X_STASH_POLL_MS): its hour-long rows cross 60 ticks, not 900 (FRM-555 fix 3)
+  on('env.get', (_$, e) => ({
+    value: e.name === 'X_STASH_POLL_MS' ? String(POLL) : '/home',
+  }));
+  on('fs.list', () => {
+    calls.io++;
+
+    return { value: [] };
+  });
+  on('fs.read', () => {
+    calls.io++;
+
+    return { deny: 'no such file' };
+  });
+  on('process.run', () => {
+    calls.io++;
+
+    return processAnswer('', 1);
+  });
+  on('ui.panes', () => ({
+    value: isBoardOpen
+      ? [
+          {
+            id:        'x-cc-deck',
+            isFocused: false,
+            isPlaced:  true,
+            isShown:   true,
+            plugin:    'x-mod-stash',
+            title:     'fleet board',
+          },
+        ]
+      : [],
+  }));
+  const pings: string[] = [];
+  on('session.id', () => ({ value: SID }));
+  on('session.repo', () => ({
+    value: { internal: false, name: null, remote: null, root: '/tmp' },
+  }));
+  on('session.start', (_$, e) => ({ cwd: e.cwd }));
+  on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
+  on('ui.log', () => ({ value: undefined }));
+  on('prompt.submit', (_$, e) => {
+    if (e.origin?.kind === 'plugin') pings.push(e.text);
+
+    return { text: e.text };
+  });
+  await $.session.start({
+    cwd:           '/tmp',
+    isInteractive: true,
+    surface:       'desktop',
+  });
+
+  return { calls, clock, pings };
 }
 
 // the kit refuses node:os, so no bound here can read the load: this one holds at load 26, where 5 s timed out (FRM-470)
 test(
-    'a reload in a running turn never pings it with keep-hot',
-    { timeoutMs: 10_000 },
-    async ($, on) => {
-        const s = await reloaded(
-            $,
-            on,
-            { turn: { isBusy: true, isPinged: false, isUserTurn: true } },
-            { [`hot:${SID}`]: { since: NOW - 60 * MIN } },
-        );
-        await s.clock.advance(60 * MIN);
-        expect(s.pings).toEqual([]);
-    },
+  'a reload in a running turn never pings it with keep-hot',
+  { timeoutMs: 10_000 },
+  async ($, on) => {
+    const s = await reloaded(
+      $,
+      on,
+      { turn: { isBusy: true, isPinged: false, isUserTurn: true } },
+      { [ `hot:${ SID }` ]: { since: NOW - 60 * MIN } },
+    );
+    await s.clock.advance(60 * MIN);
+    expect(s.pings).toEqual([]);
+  },
 );
 
 test('the board draws with no file or process read', async ($, on) => {
-    const s = await reloaded($, on, {}, {}, true);
+  const s = await reloaded($, on, {}, {}, true);
 
-    await s.clock.advance(POLL);
-    const before = s.calls.io;
-    await $.ui.mount({
-        component: 'Pane',
-        plugin: 'x-mod-stash',
-        props: {
-            bodyColumns: 100,
-            isFocused: true,
-            placement: 'dock',
-            scroll: { bodyRows: 40, offset: 0 },
-            title: 'fleet board',
-            view: {},
-        },
-        requestId: 'x-cc-deck',
-        surface: 'desktop',
-    });
-    expect(s.calls.io - before).toBe(0);
+  await s.clock.advance(POLL);
+  const before = s.calls.io;
+  await $.ui.mount({
+    component: 'Pane',
+    plugin:    'x-mod-stash',
+    props:     {
+      bodyColumns: 100,
+      isFocused:   true,
+      placement:   'dock',
+      scroll:      { bodyRows: 40, offset: 0 },
+      title:       'fleet board',
+      view:        {},
+    },
+    requestId: 'x-cc-deck',
+    surface:   'desktop',
+  });
+  expect(s.calls.io - before).toBe(0);
 });
 
 test("an open board's tick leaves the band's view unwritten", async ($, on) => {
-    const state: Record<string, unknown> = {};
-    const s = await reloaded($, on, state, {}, true);
-    await s.clock.advance(POLL);
-    const settled = JSON.stringify(state.view);
-    await s.clock.advance(3 * POLL);
-    expect(JSON.stringify(state.view)).toBe(settled);
+  const state: Record<string, unknown> = {};
+  const s = await reloaded($, on, state, {}, true);
+  await s.clock.advance(POLL);
+  const settled = JSON.stringify(state.view);
+  await s.clock.advance(3 * POLL);
+  expect(JSON.stringify(state.view)).toBe(settled);
 });
 
 test("an open board's ticks leave the board unwritten while nothing it shows changes", async ($, on) => {
-    const state: Record<string, unknown> = {};
-    const s = await reloaded($, on, state, {}, true);
-    await s.clock.advance(POLL);
-    const settled = JSON.stringify(state.board);
-    await s.clock.advance(3 * POLL);
-    expect(JSON.stringify(state.board)).toBe(settled);
+  const state: Record<string, unknown> = {};
+  const s = await reloaded($, on, state, {}, true);
+  await s.clock.advance(POLL);
+  const settled = JSON.stringify(state.board);
+  await s.clock.advance(3 * POLL);
+  expect(JSON.stringify(state.board)).toBe(settled);
 });

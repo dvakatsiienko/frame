@@ -15,34 +15,35 @@ const START_SESSION_TOOL = 'mcp__ccd_session__start_session';
 const BOOT_NOTE = 'the boot continues; the board ends the turn';
 // a clio boot whose board has not printed: the skill loaded in the last hours, no board-length reply since
 async function isBootOpen($: EngineInterface) {
-    if (!(await isLaneOwner($))) return false;
-    const at = await $.store.get(BOOT + (await $.session.id()));
-    return typeof at === 'number' && (await $.clock.now()) - at < BOOT_MS;
+  if (!(await isLaneOwner($))) return false;
+  const at = await $.store.get(BOOT + (await $.session.id()));
+
+  return typeof at === 'number' && (await $.clock.now()) - at < BOOT_MS;
 }
 export async function openBoot($: EngineInterface, skill: string) {
-    if (BOOT_SKILL.test(skill) && (await isLaneOwner($)))
-        await $.store
-            .set(BOOT + (await $.session.id()), await $.clock.now())
-            .catch(() => undefined);
+  if (BOOT_SKILL.test(skill) && (await isLaneOwner($)))
+    await $.store
+      .set(BOOT + (await $.session.id()), await $.clock.now())
+      .catch(() => undefined);
 }
 // a reply as long as the board closes the boot
 export async function closeBoot(
-    $: EngineInterface,
-    sid: string,
-    reply: string,
+  $: EngineInterface,
+  sid: string,
+  reply: string,
 ) {
-    if (reply.length >= BOARD_MIN)
-        await $.store.delete(BOOT + sid).catch(() => undefined);
+  if (reply.length >= BOARD_MIN)
+    await $.store.delete(BOOT + sid).catch(() => undefined);
 }
 // start_session's «then end your turn» hint, answered while the boot is open
 export async function bootNote(
-    $: EngineInterface,
-    tool: string,
-    isOn: IsPartOn,
+  $: EngineInterface,
+  tool: string,
+  isOn: IsPartOn,
 ) {
-    return tool === START_SESSION_TOOL &&
-        isOn('stash.boot') &&
-        (await isBootOpen($))
-        ? BOOT_NOTE
-        : undefined;
+  return tool === START_SESSION_TOOL &&
+    isOn('stash.boot') &&
+    (await isBootOpen($))
+    ? BOOT_NOTE
+    : undefined;
 }

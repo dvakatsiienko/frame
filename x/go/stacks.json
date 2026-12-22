@@ -1,49 +1,47 @@
 {
-    "flags": {
-        "lane pr-open": {
-            "base": {
-                "description": "open onto that pushed branch instead of main: the layer below in a stack, linked after with x lane stack link",
-                "type": "string",
-                "value": "branch"
-            }
-        },
-        "lane verify-tree": {
-            "stack": {
-                "description": "the head is a stack's top pr: seed its tree, and list every layer under it bottom-up with its pr, head and base",
-                "type": "boolean"
-            }
-        }
+  "flags": {
+    "lane pr-open": {
+      "base": {
+        "description": "open onto that pushed branch instead of main: the layer below in a stack, linked after with x lane stack link",
+        "type": "string",
+        "value": "branch"
+      }
     },
-    "verbs": [
-        {
-            "hidden": true,
-            "name": "lane restack",
-            "needsApply": true,
-            "purpose": "merge each lower layer of this branch's stack up into the next and push each moved one; hidden, plain is the default",
-            "steps": ["layers", "merge", "push", "verify"],
-            "touches": [
-                "origin — the stack's layer branches, pushed from the push home lane push uses"
-            ]
-        },
-        {
-            "hidden": true,
-            "name": "lane stack link",
-            "needsApply": true,
-            "purpose": "link this branch's layers (<branch>, -2, -3 on origin) into a github stack, bottom-up; hidden, plain is the default",
-            "steps": ["layers", "link"],
-            "touches": [
-                "github — a stack of the layers' prs, as the x-codie-cc app"
-            ]
-        },
-        {
-            "hidden": true,
-            "name": "lane stack view",
-            "needsApply": false,
-            "purpose": "print the github stack this branch's pr sits in, bottom-up, with each pr and state; hidden, plain is the default",
-            "steps": ["pr", "view"],
-            "touches": [
-                "github — the stacks api and the open prs, read as the x-codie-cc app"
-            ]
-        }
-    ]
+    "lane verify-tree": {
+      "stack": {
+        "description": "the head is a stack's top pr: seed its tree, and list every layer under it bottom-up with its pr, head and base",
+        "type": "boolean"
+      }
+    }
+  },
+  "verbs": [
+    {
+      "hidden": true,
+      "name": "lane restack",
+      "needsApply": true,
+      "purpose": "merge each lower layer of this branch's stack up into the next and push each moved one; hidden, plain is the default",
+      "steps": ["layers", "merge", "push", "verify"],
+      "touches": [
+        "origin — the stack's layer branches, pushed from the push home lane push uses"
+      ]
+    },
+    {
+      "hidden": true,
+      "name": "lane stack link",
+      "needsApply": true,
+      "purpose": "link this branch's layers (<branch>, -2, -3 on origin) into a github stack, bottom-up; hidden, plain is the default",
+      "steps": ["layers", "link"],
+      "touches": ["github — a stack of the layers' prs, as the x-codie-cc app"]
+    },
+    {
+      "hidden": true,
+      "name": "lane stack view",
+      "needsApply": false,
+      "purpose": "print the github stack this branch's pr sits in, bottom-up, with each pr and state; hidden, plain is the default",
+      "steps": ["pr", "view"],
+      "touches": [
+        "github — the stacks api and the open prs, read as the x-codie-cc app"
+      ]
+    }
+  ]
 }

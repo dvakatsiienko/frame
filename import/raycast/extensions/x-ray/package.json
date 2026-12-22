@@ -1,168 +1,175 @@
 {
-    "$schema": "https://www.raycast.com/schemas/extension.json",
-    "name": "x-ray",
-    "title": "x-ray",
-    "description": "x-com on raycast — full-text linear search, the handoff shelf, and monobank rates.",
-    "icon": "icon.png",
-    "author": "dvakatsiienko",
-    "categories": ["Productivity"],
-    "license": "MIT",
-    "commands": [
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "x-ray",
+  "title": "x-ray",
+  "description": "x-com on raycast — full-text linear search, the handoff shelf, and monobank rates.",
+  "icon": "icon.png",
+  "author": "dvakatsiienko",
+  "categories": [
+    "Productivity"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "linear-query-tickets",
+      "title": "linear: query tickets",
+      "subtitle": "x-ray",
+      "description": "Search linear issues across titles, descriptions and comments, then open the hit in the linear app.",
+      "keywords": [
+        "linear",
+        "issue",
+        "ticket",
+        "search",
+        "fulltext",
+        "dot",
+        "byt"
+      ],
+      "icon": "linear.png",
+      "mode": "view",
+      "arguments": [
         {
-            "name": "linear-query-tickets",
-            "title": "linear: query tickets",
-            "subtitle": "x-ray",
-            "description": "Search linear issues across titles, descriptions and comments, then open the hit in the linear app.",
-            "keywords": [
-                "linear",
-                "issue",
-                "ticket",
-                "search",
-                "fulltext",
-                "dot",
-                "byt"
-            ],
-            "icon": "linear.png",
-            "mode": "view",
-            "arguments": [
-                {
-                    "name": "query",
-                    "type": "text",
-                    "placeholder": "query",
-                    "required": false
-                }
-            ]
-        },
-        {
-            "name": "handoff",
-            "title": "handoff",
-            "subtitle": "x-ray",
-            "description": "Read the handoff shelf, paste an ingest command, or open a transcript in Grok Build.",
-            "keywords": [
-                "handoff",
-                "cst",
-                "shelf",
-                "claude",
-                "ingest",
-                "session",
-                "transcript",
-                "x-com"
-            ],
-            "icon": "handoff.png",
-            "mode": "view"
-        },
-        {
-            "name": "linear-query-projects",
-            "title": "linear: query projects",
-            "subtitle": "x-ray",
-            "description": "Every linear project with its progress, team, priority and lead — open one to read its issues.",
-            "keywords": [
-                "project",
-                "projects",
-                "linear",
-                "roadmap",
-                "milestone",
-                "initiative"
-            ],
-            "icon": "linear.png",
-            "mode": "view"
-        },
-        {
-            "name": "schedule",
-            "title": "schedule",
-            "subtitle": "x-ray",
-            "description": "What our launch agents do, when they next fire, and how the last run ended.",
-            "keywords": [
-                "schedule",
-                "launchd",
-                "launchagent",
-                "agent",
-                "cron",
-                "daemon",
-                "job",
-                "timer"
-            ],
-            "icon": "schedule.png",
-            "mode": "view"
-        },
-        {
-            "name": "currency",
-            "title": "currency",
-            "subtitle": "x-ray",
-            "description": "monobank buy and sell rates for the hryvnia — type an amount to convert it at the sell rate.",
-            "keywords": [
-                "currency",
-                "rate",
-                "exchange",
-                "convert",
-                "uah",
-                "usd",
-                "eur",
-                "monobank",
-                "hryvnia"
-            ],
-            "icon": "currency.png",
-            "mode": "view"
-        },
-        {
-            "name": "gmail-block-sender",
-            "title": "gmail: block sender",
-            "subtitle": "x-ray",
-            "description": "Add a sender, a domain or a display name to the gmail blocklist and apply the delete-on-arrival filter through gmailctl.",
-            "keywords": [
-                "gmail",
-                "block",
-                "spam",
-                "sender",
-                "filter",
-                "blocklist"
-            ],
-            "icon": "gmail-block-sender.png",
-            "mode": "view"
-        },
-        {
-            "name": "nms-wiki",
-            "title": "nms wiki",
-            "subtitle": "x-ray",
-            "description": "open a no man's sky wiki page — the selected text at once on the hotkey, or a typed name.",
-            "keywords": ["nms", "no mans sky", "wiki", "miraheze"],
-            "icon": "🪐",
-            "mode": "view"
-        },
-        {
-            "name": "nms-recipes",
-            "title": "nms recipes",
-            "subtitle": "x-ray",
-            "description": "open a no man's sky recipes page — refining, cooking and crafting for the selected text at once on the hotkey, or a typed name.",
-            "keywords": [
-                "nms",
-                "no mans sky",
-                "recipes",
-                "refiner",
-                "cooking",
-                "crafting"
-            ],
-            "icon": "🍳",
-            "mode": "view"
+          "name": "query",
+          "type": "text",
+          "placeholder": "query",
+          "required": false
         }
-    ],
-    "preferences": [
-        {
-            "name": "linearApiKey",
-            "title": "Linear API Key",
-            "description": "Personal API key: linear.app → Settings → Security & access → Personal API keys.",
-            "type": "password",
-            "required": true
-        }
-    ],
-    "scripts": {
-        "dev": "ray develop",
-        "build": "ray build",
-        "typecheck": "bun check --no-script"
+      ]
     },
-    "dependencies": {
-        "@raycast/api": "2.17.1",
-        "@raycast/utils": "2.3.3",
-        "node-emoji": "2.2.0"
+    {
+      "name": "handoff",
+      "title": "handoff",
+      "subtitle": "x-ray",
+      "description": "Read the handoff shelf, paste an ingest command, or open a transcript in Grok Build.",
+      "keywords": [
+        "handoff",
+        "cst",
+        "shelf",
+        "claude",
+        "ingest",
+        "session",
+        "transcript",
+        "x-com"
+      ],
+      "icon": "handoff.png",
+      "mode": "view"
+    },
+    {
+      "name": "linear-query-projects",
+      "title": "linear: query projects",
+      "subtitle": "x-ray",
+      "description": "Every linear project with its progress, team, priority and lead — open one to read its issues.",
+      "keywords": [
+        "project",
+        "projects",
+        "linear",
+        "roadmap",
+        "milestone",
+        "initiative"
+      ],
+      "icon": "linear.png",
+      "mode": "view"
+    },
+    {
+      "name": "schedule",
+      "title": "schedule",
+      "subtitle": "x-ray",
+      "description": "What our launch agents do, when they next fire, and how the last run ended.",
+      "keywords": [
+        "schedule",
+        "launchd",
+        "launchagent",
+        "agent",
+        "cron",
+        "daemon",
+        "job",
+        "timer"
+      ],
+      "icon": "schedule.png",
+      "mode": "view"
+    },
+    {
+      "name": "currency",
+      "title": "currency",
+      "subtitle": "x-ray",
+      "description": "monobank buy and sell rates for the hryvnia — type an amount to convert it at the sell rate.",
+      "keywords": [
+        "currency",
+        "rate",
+        "exchange",
+        "convert",
+        "uah",
+        "usd",
+        "eur",
+        "monobank",
+        "hryvnia"
+      ],
+      "icon": "currency.png",
+      "mode": "view"
+    },
+    {
+      "name": "gmail-block-sender",
+      "title": "gmail: block sender",
+      "subtitle": "x-ray",
+      "description": "Add a sender, a domain or a display name to the gmail blocklist and apply the delete-on-arrival filter through gmailctl.",
+      "keywords": [
+        "gmail",
+        "block",
+        "spam",
+        "sender",
+        "filter",
+        "blocklist"
+      ],
+      "icon": "gmail-block-sender.png",
+      "mode": "view"
+    },
+    {
+      "name": "nms-wiki",
+      "title": "nms wiki",
+      "subtitle": "x-ray",
+      "description": "open a no man's sky wiki page — the selected text at once on the hotkey, or a typed name.",
+      "keywords": [
+        "nms",
+        "no mans sky",
+        "wiki",
+        "miraheze"
+      ],
+      "icon": "🪐",
+      "mode": "view"
+    },
+    {
+      "name": "nms-recipes",
+      "title": "nms recipes",
+      "subtitle": "x-ray",
+      "description": "open a no man's sky recipes page — refining, cooking and crafting for the selected text at once on the hotkey, or a typed name.",
+      "keywords": [
+        "nms",
+        "no mans sky",
+        "recipes",
+        "refiner",
+        "cooking",
+        "crafting"
+      ],
+      "icon": "🍳",
+      "mode": "view"
     }
+  ],
+  "preferences": [
+    {
+      "name": "linearApiKey",
+      "title": "Linear API Key",
+      "description": "Personal API key: linear.app → Settings → Security & access → Personal API keys.",
+      "type": "password",
+      "required": true
+    }
+  ],
+  "scripts": {
+    "dev": "ray develop",
+    "build": "ray build",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@raycast/api": "2.17.1",
+    "@raycast/utils": "2.3.3",
+    "node-emoji": "2.2.0"
+  }
 }

@@ -8,31 +8,32 @@ const RUNNER = 'bun script/turbo-vitest.ts ';
 
 // each vitest task but the rest, to the globs its script names
 export function vitestTasks(root: string) {
-    const { scripts } = JSON.parse(
-        readFileSync(join(root, 'package.json'), 'utf8'),
-    ) as {
-        scripts: Record<string, string>;
-    };
-    const tasks = new Map<string, string[]>();
-    for (const [name, line] of Object.entries(scripts)) {
-        if (!line.startsWith(RUNNER) || name === REST) continue;
-        const [, ...globs] = line.slice(RUNNER.length).split(' ');
-        tasks.set(
-            name,
-            globs.map((glob) => glob.replace(/^'|'$/g, '')),
-        );
-    }
-    return tasks;
+  const { scripts } = JSON.parse(
+    readFileSync(join(root, 'package.json'), 'utf8'),
+  ) as {
+    scripts: Record<string, string>;
+  };
+  const tasks = new Map<string, string[]>();
+
+  for (const [ name, line ] of Object.entries(scripts)) {
+    if (!line.startsWith(RUNNER) || name === REST) continue;
+    const [ , ...globs ] = line.slice(RUNNER.length).split(' ');
+    tasks.set(
+      name,
+      globs.map((glob) => glob.replace(/^'|'$/g, '')),
+    );
+  }
+
+  return tasks;
 }
 
 // the tracked-or-not files under root a task's globs match, node_modules and worktrees aside
 export function filesOf(globs: readonly string[], root: string) {
-    const files = globs.flatMap((glob) => [
-        ...new Bun.Glob(glob).scanSync({ cwd: root, dot: true }),
-    ]);
-    return [...new Set(files)]
-        .filter(
-            (path) => !/(^|\/)node_modules\/|^\.claude\/worktrees\//.test(path),
-        )
-        .sort();
+  const files = globs.flatMap((glob) => [
+    ...new Bun.Glob(glob).scanSync({ cwd: root, dot: true }),
+  ]);
+
+  return [ ...new Set(files) ]
+    .filter((path) => !/(^|\/)node_modules\/|^\.claude\/worktrees\//.test(path))
+    .sort();
 }

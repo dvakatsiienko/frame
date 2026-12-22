@@ -8,11 +8,11 @@ const DIR = 'mods/x-herdr-tab-pills';
 
 /** the banner, 330 × 48, as the bar's first part @param {Record<string, string>} t */
 export function banner(t) {
-    return image(`${DIR}/banner-${isDark(t) ? 'night' : 'day'}.svg`)
-        .w('330px')
-        .h('48px')
-        .rounded_l(12)
-        .flex_none();
+  return image(`${ DIR }/banner-${ isDark(t) ? 'night' : 'day' }.svg`)
+    .w('330px')
+    .h('48px')
+    .rounded_l(12)
+    .flex_none();
 }
 
 /**
@@ -21,17 +21,17 @@ export function banner(t) {
  * @param {Record<string, string>} t
  */
 export function lineTrout(t) {
-    return div()
-        .absolute()
-        .top('3px')
-        .right('27px')
+  return div()
+    .absolute()
+    .top('3px')
+    .right('27px')
+    .w('62px')
+    .h('44px')
+    .child(
+      svg(`${ DIR }/line-trout.svg`)
         .w('62px')
         .h('44px')
-        .child(
-            svg(`${DIR}/line-trout.svg`)
-                .w('62px')
-                .h('44px')
-                .text_color(t.foreground)
-                .opacity(0.28),
-        );
+        .text_color(t.foreground)
+        .opacity(0.28),
+    );
 }

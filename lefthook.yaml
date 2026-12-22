@@ -17,12 +17,13 @@ pre-commit:
   parallel: true
   commands:
     format:
-      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,html,css,svg}"
-      # --max-diagnostics keeps a failure READABLE. Without it biome prints
-      # dozens of diagnostics, then "the number exceeds the limit", and the
-      # actual cause scrolls off above lefthook's summary — the commit looks
-      # like it just did not happen. That has cost two sessions.
-      run: bun x --no-install biome check --no-errors-on-unmatched --max-diagnostics=5 {staged_files}
+      # the formatter and the look: --check names each file that would move. exit 2 is «every one of these is ignored», no red
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css}"
+      run: bun x --no-install oxc-polish --check {staged_files} || [ $? -eq 2 ]
+    lint:
+      # the code rules: a warning passes, an error stops the commit
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      run: bun x --no-install oxlint --quiet --no-error-on-unmatched-pattern {staged_files}
     # typecheck, test and mods read a temp copy of the index (script/index-run.sh): a peer session's half-done
     # edit in the shared checkout never blocks another session's commit (FRM-367)
     # typecheck and test go through turbo (FRM-740): a tree an earlier green already read replays, a --dry then its commit, a retry

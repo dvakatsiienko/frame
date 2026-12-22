@@ -6,7 +6,7 @@ export const UI_FONT = 'ui.font';
 // the one font of every panel of ours: his pick, else the layout's. a font's bold is real only with its own files: Geist's
 // sit in herdr's fonts folder, since herdr's bundled one has a single face and drew **bold** flat
 export const sans = () =>
-    String(shared(UI_FONT) ?? settings().ui_font_family ?? 'Geist');
+  String(shared(UI_FONT) ?? settings().ui_font_family ?? 'Geist');
 
 // the terminal's font, the boards' mono: commands, code and the / list's names
 export const mono = () => String(settings().font_family ?? 'JetBrains Mono');
@@ -17,9 +17,9 @@ export const HEADER_HEIGHT = 41;
 
 // the one type scale: a block's heading, a name or title, secondary lines, times and counts, caps labels; no size between them
 export const SIZE = {
-    heading: 17,
-    label: 11,
-    main: 15,
-    secondary: 13,
-    small: 12,
+  heading:   17,
+  label:     11,
+  main:      15,
+  secondary: 13,
+  small:     12,
 };

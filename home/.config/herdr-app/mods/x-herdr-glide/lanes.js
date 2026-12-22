@@ -8,13 +8,13 @@ import { freshThreads } from './thread-facts.js';
 
 /** a card's lane: its codie and its title's first word («mods», «speak»); a card linked to none is a lane of its own @param {Lane} l */
 export const laneOf = (l) =>
-    l.linkedIds?.codie
-        ? `${l.linkedIds.codie} ${/[a-z0-9]+/i.exec(l.title)?.[0]?.toLowerCase()}`
-        : (l.id ?? l.title);
+  l.linkedIds?.codie
+    ? `${ l.linkedIds.codie } ${ /[a-z0-9]+/i.exec(l.title)?.[ 0 ]?.toLowerCase() }`
+    : (l.id ?? l.title);
 
 /** @param {Lane} l */
 const isFinished = (l) =>
-    Boolean(l.items?.length && l.items.every((item) => item.isDone));
+  Boolean(l.items?.length && l.items.every((item) => item.isDone));
 
 /**
  * the lanes a board shows: every one the file holds that has not ended, one card each. of two live cards of one lane the
@@ -23,21 +23,23 @@ const isFinished = (l) =>
  * @returns {Lane[]}
  */
 export function lanesShown(body) {
-    /** @type {Lane[]} */
-    const all = Array.isArray(body?.lanes) ? body.lanes : [];
-    const live = all.filter((l) => !l.endedAt);
-    /** @type {Map<string, Lane>} */
-    const shown = new Map();
-    for (const l of live) {
-        const had = shown.get(laneOf(l));
-        const isBetter =
-            !had ||
-            (isFinished(had) !== isFinished(l)
-                ? isFinished(had)
-                : Boolean(l.plan) || !had.plan);
-        if (isBetter) shown.set(laneOf(l), l);
-    }
-    return live.filter((l) => shown.get(laneOf(l)) === l);
+  /** @type {Lane[]} */
+  const all = Array.isArray(body?.lanes) ? body.lanes : [];
+  const live = all.filter((l) => !l.endedAt);
+  /** @type {Map<string, Lane>} */
+  const shown = new Map();
+
+  for (const l of live) {
+    const had = shown.get(laneOf(l));
+    const isBetter =
+      !had ||
+      (isFinished(had) !== isFinished(l)
+        ? isFinished(had)
+        : Boolean(l.plan) || !had.plan);
+    if (isBetter) shown.set(laneOf(l), l);
+  }
+
+  return live.filter((l) => shown.get(laneOf(l)) === l);
 }
 
 /**
@@ -47,13 +49,14 @@ export function lanesShown(body) {
  * @returns {string | undefined}
  */
 export function laneTicket(lane) {
-    const items = lane.items ?? [];
-    const upTo = items.slice(0, (lane.current ?? 0) + 1);
-    return (
-        lane.ticket ??
-        upTo.reverse().find((item) => item.ticket)?.ticket ??
-        items.find((item) => item.ticket)?.ticket
-    );
+  const items = lane.items ?? [];
+  const upTo = items.slice(0, (lane.current ?? 0) + 1);
+
+  return (
+    lane.ticket ??
+    upTo.reverse().find((item) => item.ticket)?.ticket ??
+    items.find((item) => item.ticket)?.ticket
+  );
 }
 
 /**
@@ -63,7 +66,7 @@ export function laneTicket(lane) {
  * @returns {'✓' | '▸' | '·'}
  */
 export const stepMark = (item, i, current) =>
-    item.isDone ? '✓' : i === current ? '▸' : '·';
+  item.isDone ? '✓' : i === current ? '▸' : '·';
 
 /**
  * T11's wait line of a lane whose linked codie waits on someone: who in bold, since when by the clock; null for a lane
@@ -73,19 +76,19 @@ export const stepMark = (item, i, current) =>
  * @returns {string | null}
  */
 export function waitLine(published, sid, now) {
-    if (!sid) return null;
-    const facts = Object.values(freshThreads(published, now) ?? {}).find(
-        (f) => f?.sid === sid,
-    );
-    if (facts?.state !== 'waiting' || typeof facts.wait !== 'string')
-        return null;
-    // the state file writes it as markdown already, «waiting on **🦉 clio**»
-    const who = facts.wait
-        .replace(/^waiting on\s*/i, '')
-        .replaceAll('**', '')
-        .trim();
-    if (!who) return null;
-    const at = new Date(facts.since);
-    const clock = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-    return `waiting on **${who}** since ${clock}`;
+  if (!sid) return null;
+  const facts = Object.values(freshThreads(published, now) ?? {}).find(
+    (f) => f?.sid === sid,
+  );
+  if (facts?.state !== 'waiting' || typeof facts.wait !== 'string') return null;
+  // the state file writes it as markdown already, «waiting on **🦉 clio**»
+  const who = facts.wait
+    .replace(/^waiting on\s*/i, '')
+    .replaceAll('**', '')
+    .trim();
+  if (!who) return null;
+  const at = new Date(facts.since);
+  const clock = `${ String(at.getHours()).padStart(2, '0') }:${ String(at.getMinutes()).padStart(2, '0') }`;
+
+  return `waiting on **${ who }** since ${ clock }`;
 }

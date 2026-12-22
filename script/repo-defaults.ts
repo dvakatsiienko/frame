@@ -4,46 +4,48 @@
 const owner = 'dvakatsiienko';
 // execFileSync's contract: stdout as text, gh's stderr on the terminal, a non-zero exit throws
 const gh = (args: string[]) => {
-    const done = Bun.spawnSync(['gh', ...args], { stderr: 'inherit' });
-    if (!done.success) throw new Error(`gh exit ${done.exitCode}`);
-    return done.stdout.toString();
+  const done = Bun.spawnSync([ 'gh', ...args ], { stderr: 'inherit' });
+  if (!done.success) throw new Error(`gh exit ${ done.exitCode }`);
+
+  return done.stdout.toString();
 };
 
 // squash + rebase keep history linear; a merge commit forks it
 const settings = {
-    allow_merge_commit: false,
-    allow_rebase_merge: true,
-    allow_squash_merge: true,
-    allow_update_branch: true,
-    delete_branch_on_merge: true,
+  allow_merge_commit:     false,
+  allow_rebase_merge:     true,
+  allow_squash_merge:     true,
+  allow_update_branch:    true,
+  delete_branch_on_merge: true,
 };
 
 type Repo = { name: string; isArchived: boolean; isFork: boolean };
 
 const named = process.argv.slice(2);
 const repos = named.length
-    ? named
-    : (
-          JSON.parse(
-              gh([
-                  'repo',
-                  'list',
-                  owner,
-                  '--limit',
-                  '200',
-                  '--json',
-                  'name,isArchived,isFork',
-              ]),
-          ) as Repo[]
-      )
-          .filter((r) => !(r.isArchived || r.isFork))
-          .map((r) => r.name);
+  ? named
+  : (
+      JSON.parse(
+        gh([
+          'repo',
+          'list',
+          owner,
+          '--limit',
+          '200',
+          '--json',
+          'name,isArchived,isFork',
+        ]),
+      ) as Repo[]
+    )
+      .filter((r) => !(r.isArchived || r.isFork))
+      .map((r) => r.name);
 
-const fields = Object.entries(settings).flatMap(([k, v]) => [
-    '-F',
-    `${k}=${v}`,
+const fields = Object.entries(settings).flatMap(([ k, v ]) => [
+  '-F',
+  `${ k }=${ v }`,
 ]);
+
 for (const repo of repos) {
-    gh(['api', '-X', 'PATCH', `repos/${owner}/${repo}`, ...fields, '--silent']);
-    console.log(`✓ ${repo}`);
+  gh([ 'api', '-X', 'PATCH', `repos/${ owner }/${ repo }`, ...fields, '--silent' ]);
+  console.log(`✓ ${ repo }`);
 }

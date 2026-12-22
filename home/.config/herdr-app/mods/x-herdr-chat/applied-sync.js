@@ -19,17 +19,18 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * @returns {{ seen: Seen, write: Rows | null }}
  */
 export function appliedSync(seen, { inForce, isStashUp, now, rows }) {
-    const next = {
-        inForce,
-        inForceAt: seen && isSame(seen.inForce, inForce) ? seen.inForceAt : now,
-        rows,
-        rowsAt: seen && isSame(seen.rows, rows) ? seen.rowsAt : now,
-    };
-    // time with no thread running is no time his press had
-    if (!isStashUp) return { seen: { ...next, rowsAt: now }, write: null };
-    const isStill = now - Math.max(next.inForceAt, next.rowsAt) >= STILL_MS;
-    return {
-        seen: next,
-        write: isStill && !isSame(inForce, rows) ? inForce : null,
-    };
+  const next = {
+    inForce,
+    inForceAt: seen && isSame(seen.inForce, inForce) ? seen.inForceAt : now,
+    rows,
+    rowsAt:    seen && isSame(seen.rows, rows) ? seen.rowsAt : now,
+  };
+  // time with no thread running is no time his press had
+  if (!isStashUp) return { seen: { ...next, rowsAt: now }, write: null };
+  const isStill = now - Math.max(next.inForceAt, next.rowsAt) >= STILL_MS;
+
+  return {
+    seen:  next,
+    write: isStill && !isSame(inForce, rows) ? inForce : null,
+  };
 }

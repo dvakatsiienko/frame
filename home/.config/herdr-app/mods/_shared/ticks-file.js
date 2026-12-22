@@ -11,12 +11,12 @@ import { rowsIn, textOfRows } from './jsonl.js';
  * @returns {Press}
  */
 export const pressOf = (ask, verdict, at, steer) => ({
-    at,
-    id: ask.id,
-    text: ask.text,
-    verdict,
-    ...(ask.pick ? { pick: ask.pick } : {}),
-    ...(steer === undefined ? {} : { steer }),
+  at,
+  id:   ask.id,
+  text: ask.text,
+  verdict,
+  ...(ask.pick ? { pick: ask.pick } : {}),
+  ...(steer === undefined ? {} : { steer }),
 });
 
 /**
@@ -24,11 +24,11 @@ export const pressOf = (ask, verdict, at, steer) => ({
  * @param {string[]} phases @param {'tick' | 'untick'} verdict @param {number} at @param {string} [steer]
  */
 export const planPress = (phases, verdict, at, steer) => ({
-    at,
-    id: 'plan',
-    text: phases.join('\n'),
-    verdict,
-    ...(verdict === 'tick' && steer ? { steer } : {}),
+  at,
+  id:   'plan',
+  text: phases.join('\n'),
+  verdict,
+  ...(verdict === 'tick' && steer ? { steer } : {}),
 });
 
 /**
@@ -40,11 +40,12 @@ export const planPress = (phases, verdict, at, steer) => ({
  * @param {number} taken
  */
 export function withPress(text, press, taken) {
-    const rows = rowsIn(text).filter((row) => typeof row.at === 'number');
-    const last = Math.max(0, ...rows.map((row) => row.at));
-    const kept = rows.filter((row) => row.at > taken && row.id);
-    const stamped = { ...press, at: Math.max(press.at, last + 1) };
-    return textOfRows([...kept, stamped]);
+  const rows = rowsIn(text).filter((row) => typeof row.at === 'number');
+  const last = Math.max(0, ...rows.map((row) => row.at));
+  const kept = rows.filter((row) => row.at > taken && row.id);
+  const stamped = { ...press, at: Math.max(press.at, last + 1) };
+
+  return textOfRows([ ...kept, stamped ]);
 }
 
 /**
@@ -55,12 +56,13 @@ export function withPress(text, press, taken) {
  * @returns {Map<string, Press['verdict']>}
  */
 export function pendingPresses(text, taken) {
-    /** @type {Map<string, Press['verdict']>} */
-    const pending = new Map();
-    for (const { at, id, verdict } of rowsIn(text))
-        if (typeof at === 'number' && at > taken && id)
-            pending.set(id, verdict);
-    return pending;
+  /** @type {Map<string, Press['verdict']>} */
+  const pending = new Map();
+
+  for (const { at, id, verdict } of rowsIn(text))
+    if (typeof at === 'number' && at > taken && id) pending.set(id, verdict);
+
+  return pending;
 }
 
 /**
@@ -73,21 +75,20 @@ export function pendingPresses(text, taken) {
  * @returns {Promise<R[]>}
  */
 export async function withPending(rows, readTicks) {
-    /** @type {R[]} */
-    const read = [];
-    for (const row of rows)
-        read.push(
-            row.asks.length || row.phases.length
-                ? {
-                      ...row,
-                      pending: pendingPresses(
-                          await readTicks(row.sid),
-                          row.taken,
-                      ),
-                  }
-                : row,
-        );
-    return read;
+  /** @type {R[]} */
+  const read = [];
+
+  for (const row of rows)
+    read.push(
+      row.asks.length || row.phases.length
+        ? {
+            ...row,
+            pending: pendingPresses(await readTicks(row.sid), row.taken),
+          }
+        : row,
+    );
+
+  return read;
 }
 
 /** @typedef {{ read: (path: string) => Promise<string | null>, write: (path: string, text: string, expected: string | null) => Promise<unknown> }} TicksIo */
@@ -100,19 +101,19 @@ export async function withPending(rows, readTicks) {
  * @param {(text: string | null) => string} edit
  */
 export async function rewrite(io, path, edit) {
-    for (let tries = 2; ; tries--) {
-        const text = await io.read(path);
-        try {
-            return await io.write(path, edit(text), text);
-        } catch (err) {
-            if (tries <= 1) throw err;
-        }
+  for (let tries = 2; ; tries--) {
+    const text = await io.read(path);
+    try {
+      return await io.write(path, edit(text), text);
+    } catch (err) {
+      if (tries <= 1) throw err;
     }
+  }
 }
 
 /** @param {TicksIo} io @param {string} path @param {Press} press @param {number} taken */
 export const savePress = (io, path, press, taken) =>
-    rewrite(io, path, (text) => withPress(text, press, taken));
+  rewrite(io, path, (text) => withPress(text, press, taken));
 
 /**
  * the ticks files are written one at a time: two presses in flight would each read the file before the other's write,
@@ -120,14 +121,16 @@ export const savePress = (io, path, press, taken) =>
  * write the stash slipped in between; a failed write never stops the next
  */
 export function createTurns() {
-    /** @type {Promise<unknown>} */
-    let writing = Promise.resolve();
-    /** @template T @param {() => Promise<T>} write @returns {Promise<T>} */
-    return (write) => {
-        const run = writing
-            .catch(() => {})
-            .then(() => write().catch(() => write()));
-        writing = run;
-        return run;
-    };
+  /** @type {Promise<unknown>} */
+  let writing = Promise.resolve();
+
+  /** @template T @param {() => Promise<T>} write @returns {Promise<T>} */
+  return (write) => {
+    const run = writing
+      .catch(() => {})
+      .then(() => write().catch(() => write()));
+    writing = run;
+
+    return run;
+  };
 }

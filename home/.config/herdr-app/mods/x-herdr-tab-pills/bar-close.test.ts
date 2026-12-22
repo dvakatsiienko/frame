@@ -3,261 +3,261 @@ import { beforeEach, expect, test, vi } from 'vitest';
 // the bar takes up a close pressed in one of this mod's popups: it asks about the tab pressed, never the one focused
 // now, once, and after its draw (FRM-723)
 const at = vi.hoisted(() => ({
-    active: false,
-    commands: [] as ((command: string) => void)[],
-    focused: { pane: 'p-tbB' as string | null, tab: 'tbB' },
-    /** what herdr tells of any terminal */
-    hc: null as { code: number; stdout: string } | null,
-    opened: [] as { props: { closeAsk: Record<string, string> } }[],
-    /** the tabs drawn, by their pill's id, in order */
-    pills: [] as string[],
-    ran: [] as unknown[][],
-    shared: new Map<string, unknown>(),
-    waiting: [] as ((cx: unknown) => void)[],
+  active:   false,
+  commands: [] as ((command: string) => void)[],
+  focused:  { pane: 'p-tbB' as string | null, tab: 'tbB' },
+  /** what herdr tells of any terminal */
+  hc:       null as { code: number; stdout: string } | null,
+  opened:   [] as { props: { closeAsk: Record<string, string> } }[],
+  /** the tabs drawn, by their pill's id, in order */
+  pills:    [] as string[],
+  ran:      [] as unknown[][],
+  shared:   new Map<string, unknown>(),
+  waiting:  [] as ((cx: unknown) => void)[],
 }));
 const { element } = await vi.hoisted(async () => {
-    const { elements } = await import('../_shared/herdr-fakes.ts');
-    return {
-        element: elements((name, args) => {
-            const id =
-                typeof args[0] === 'string' &&
-                /^pill-(tb.*)/.exec(args[0])?.[1];
-            if (name === 'id' && id) at.pills.push(id);
-        }),
-    };
+  const { elements } = await import('../_shared/herdr-fakes.ts');
+
+  return {
+    element: elements((name, args) => {
+      const id =
+        typeof args[ 0 ] === 'string' && /^pill-(tb.*)/.exec(args[ 0 ])?.[ 1 ];
+      if (name === 'id' && id) at.pills.push(id);
+    }),
+  };
 });
 vi.mock('gpui-kit', () => ({
-    PathBuilder: { fill: element },
-    View: class {},
-    div: element,
-    image: element,
-    svg: element,
+  PathBuilder: { fill: element },
+  View:        class {},
+  div:         element,
+  image:       element,
+  svg:         element,
 }));
 vi.mock('gpui-base', () => ({
-    HoverCard: { new: element },
-    TextView: { markdown: element },
-    h_flex: element,
-    v_flex: element,
+  HoverCard: { new: element },
+  TextView:  { markdown: element },
+  h_flex:    element,
+  v_flex:    element,
 }));
 vi.stubGlobal('window', { paint_path: element });
 vi.mock('herdr', () => ({
-    closeOverlay: vi.fn(),
-    focused: () => at.focused,
-    hc: async () => at.hc,
-    home: () => '/Users/me',
-    nextCommand: () => new Promise((take) => at.commands.push(take)),
-    notify: vi.fn(),
-    openOverlay: (spec: (typeof at.opened)[number]) => at.opened.push(spec),
-    // clio alone in her tab, codie beside a second agent in a split
-    panes: () =>
-        [
-            ['p-tbA', 'tbA'],
-            ['p-tbB', 'tbB'],
-            ['p-split', 'tbB'],
-        ].map(([pane, tab]) => ({
-            focused: pane === 'p-tbB',
-            name: null,
-            pane,
-            program: { agent: true, name: 'Claude Code' },
-            tab,
-            terminal: `t-${pane}`,
-        })),
-    props: () => null,
-    readTextFile: async () => null,
-    run: (...args: unknown[]) => at.ran.push(args),
-    setShared: (key: string, value: unknown) => at.shared.set(key, value),
-    settings: () => ({}),
-    shared: (key: string) => at.shared.get(key) ?? null,
-    // no shown space: the bar draws nothing, only its take-up runs
-    spaces: () => [
-        {
-            active: at.active,
-            id: 'sp1',
-            tabs: [
-                { id: 'tbA', name: 'clio' },
-                { id: 'tbB', name: 'codie' },
-            ],
-        },
-    ],
-    theme: () => ({}),
-    watchFolder: () => new Promise(() => {}),
+  closeOverlay: vi.fn(),
+  focused:      () => at.focused,
+  hc:           async () => at.hc,
+  home:         () => '/Users/me',
+  nextCommand:  () => new Promise((take) => at.commands.push(take)),
+  notify:       vi.fn(),
+  openOverlay:  (spec: (typeof at.opened)[ number ]) => at.opened.push(spec),
+  // clio alone in her tab, codie beside a second agent in a split
+  panes:        () =>
+    [
+      [ 'p-tbA', 'tbA' ],
+      [ 'p-tbB', 'tbB' ],
+      [ 'p-split', 'tbB' ],
+    ].map(([ pane, tab ]) => ({
+      focused:  pane === 'p-tbB',
+      name:     null,
+      pane,
+      program:  { agent: true, name: 'Claude Code' },
+      tab,
+      terminal: `t-${ pane }`,
+    })),
+  props:        () => null,
+  readTextFile: async () => null,
+  run:          (...args: unknown[]) => at.ran.push(args),
+  setShared:    (key: string, value: unknown) => at.shared.set(key, value),
+  settings:     () => ({}),
+  shared:       (key: string) => at.shared.get(key) ?? null,
+  // no shown space: the bar draws nothing, only its take-up runs
+  spaces:       () => [
+    {
+      active: at.active,
+      id:     'sp1',
+      tabs:   [
+        { id: 'tbA', name: 'clio' },
+        { id: 'tbB', name: 'codie' },
+      ],
+    },
+  ],
+  theme:       () => ({}),
+  watchFolder: () => new Promise(() => {}),
 }));
 const { default: TabPills } = await import('./main.js');
 const { CLOSE_PRESS } = await import('./close-press.js');
 const { askEnd } = await import('./pills.js');
 
 const cx = {
-    bind_keys: vi.fn(),
-    focus_handle: () => ({ focus: vi.fn() }),
-    notify: vi.fn(),
-    spawn: (body: (cx: unknown) => unknown) => body(cx),
-    timer: {
-        after: (_ms: number, then: (cx: unknown) => void) =>
-            at.waiting.push(then),
-    },
+  bind_keys:    vi.fn(),
+  focus_handle: () => ({ focus: vi.fn() }),
+  notify:       vi.fn(),
+  spawn:        (body: (cx: unknown) => unknown) => body(cx),
+  timer:        {
+    after: (_ms: number, then: (cx: unknown) => void) => at.waiting.push(then),
+  },
 };
 
 function bar() {
-    const view = new TabPills();
-    view.init(null, cx as never);
-    at.waiting.length = 0;
-    return view;
+  const view = new TabPills();
+  view.init(null, cx as never);
+  at.waiting.length = 0;
+
+  return view;
 }
 const settle = () => {
-    for (const then of at.waiting.splice(0)) then(cx);
+  for (const then of at.waiting.splice(0)) then(cx);
 };
 
 beforeEach(() => {
-    at.active = false;
-    at.hc = null;
-    at.opened.length = 0;
-    at.ran.length = 0;
-    at.commands.length = 0;
-    at.focused = { pane: 'p-tbB', tab: 'tbB' };
-    at.shared.clear();
-    askEnd();
+  at.active = false;
+  at.hc = null;
+  at.opened.length = 0;
+  at.ran.length = 0;
+  at.commands.length = 0;
+  at.focused = { pane: 'p-tbB', tab: 'tbB' };
+  at.shared.clear();
+  askEnd();
 });
 
 test('a popup’s close asks about the tab pressed, not the focused one, and only once', () => {
-    const view = bar();
-    at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
-    view.render(cx as never);
-    // nothing opens inside the draw
-    expect(at.opened).toEqual([]);
-    settle();
-    expect(at.opened.map((o) => o.props.closeAsk.tab)).toEqual(['tbA']);
-    expect(at.opened[0]?.props.closeAsk.title).toBe('close clio?');
-    // the ask answered, a later draw does not ask again
-    askEnd();
-    view.render(cx as never);
-    settle();
-    expect(at.opened).toHaveLength(1);
-    expect(at.ran).toEqual([]);
+  const view = bar();
+  at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
+  view.render(cx as never);
+  // nothing opens inside the draw
+  expect(at.opened).toEqual([]);
+  settle();
+  expect(at.opened.map((o) => o.props.closeAsk.tab)).toEqual([ 'tbA' ]);
+  expect(at.opened[ 0 ]?.props.closeAsk.title).toBe('close clio?');
+  // the ask answered, a later draw does not ask again
+  askEnd();
+  view.render(cx as never);
+  settle();
+  expect(at.opened).toHaveLength(1);
+  expect(at.ran).toEqual([]);
 });
 
 test('his «close» in the question ends the tab asked about, with no second question', async () => {
-    const view = bar();
-    at.shared.set(CLOSE_PRESS, { at: 10, isConfirmed: true, tab: 'tbA' });
-    view.render(cx as never);
-    settle();
-    await vi.waitFor(() =>
-        expect(at.ran).toEqual([['tab.close', { confirmed: true, id: 'tbA' }]]),
-    );
-    expect(at.opened).toEqual([]);
+  const view = bar();
+  at.shared.set(CLOSE_PRESS, { at: 10, isConfirmed: true, tab: 'tbA' });
+  view.render(cx as never);
+  settle();
+  await vi.waitFor(() =>
+    expect(at.ran).toEqual([[ 'tab.close', { confirmed: true, id: 'tbA' }]]),
+  );
+  expect(at.opened).toEqual([]);
 });
 
 test('with the other tab still closing, the one left is the last and asks for the space too', () => {
-    const view = bar();
-    at.shared.set('x-herdr-tab-pills.closing', [
-        { at: 0, pids: [], tab: 'tbB', terminals: [], threads: [] },
-    ]);
-    at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
-    view.render(cx as never);
-    settle();
-    expect(at.opened.map((o) => o.props.closeAsk.detail)).toEqual([
-        'closing the tab ends its agent, and the space closes too.',
-    ]);
+  const view = bar();
+  at.shared.set('x-herdr-tab-pills.closing', [
+    { at: 0, pids: [], tab: 'tbB', terminals: [], threads: [] },
+  ]);
+  at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
+  view.render(cx as never);
+  settle();
+  expect(at.opened.map((o) => o.props.closeAsk.detail)).toEqual([
+    'closing the tab ends its agent, and the space closes too.',
+  ]);
 });
 
 test('a close pressed again on a tab still closing asks nothing', () => {
-    const view = bar();
-    at.shared.set('x-herdr-tab-pills.closing', [
-        { at: 0, pids: [], tab: 'tbA', terminals: [], threads: [] },
-    ]);
-    at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
-    view.render(cx as never);
-    settle();
-    expect(at.opened).toEqual([]);
+  const view = bar();
+  at.shared.set('x-herdr-tab-pills.closing', [
+    { at: 0, pids: [], tab: 'tbA', terminals: [], threads: [] },
+  ]);
+  at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
+  view.render(cx as never);
+  settle();
+  expect(at.opened).toEqual([]);
 });
 
 test.each([
-    ['the pane itself', { pane: 'p-split' }],
-    ['its tab', { tab: 'tbB' }],
+  [ 'the pane itself', { pane: 'p-split' }],
+  [ 'its tab', { tab: 'tbB' }],
 ])('⇧⌘W on a pane asks nothing while %s still closes', (_what, target) => {
-    const view = bar();
-    at.shared.set('x-herdr-tab-pills.closing', [
-        { ...target, at: 0, pids: [], terminals: [], threads: [] },
-    ]);
-    at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
-    view.render(cx as never);
-    settle();
-    expect(at.opened).toEqual([]);
+  const view = bar();
+  at.shared.set('x-herdr-tab-pills.closing', [
+    { ...target, at: 0, pids: [], terminals: [], threads: [] },
+  ]);
+  at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
+  view.render(cx as never);
+  settle();
+  expect(at.opened).toEqual([]);
 });
 
 test('a bar that starts finishes the close an earlier one left', async () => {
-    at.hc = { code: 0, stdout: '{"pid":5}' };
-    at.shared.set('x-herdr-tab-pills.closing', [
-        {
-            at: Date.now(),
-            pids: [5],
-            tab: 'tbA',
-            terminals: ['t-p-tbA'],
-            threads: [],
-        },
-    ]);
-    new TabPills().init(null, cx as never);
-    settle();
-    await vi.waitFor(() =>
-        expect(at.ran).toEqual([['tab.close', { confirmed: true, id: 'tbA' }]]),
-    );
+  at.hc = { code: 0, stdout: '{"pid":5}' };
+  at.shared.set('x-herdr-tab-pills.closing', [
+    {
+      at:        Date.now(),
+      pids:      [ 5 ],
+      tab:       'tbA',
+      terminals: [ 't-p-tbA' ],
+      threads:   [],
+    },
+  ]);
+  new TabPills().init(null, cx as never);
+  settle();
+  await vi.waitFor(() =>
+    expect(at.ran).toEqual([[ 'tab.close', { confirmed: true, id: 'tbA' }]]),
+  );
 });
 
 test('a tab still closing is out of the strip', () => {
-    at.active = true;
-    const view = bar();
-    at.pills.length = 0;
-    view.render(cx as never);
-    expect(at.pills).toEqual(['tbA', 'tbB']);
-    at.shared.set('x-herdr-tab-pills.closing', [
-        { at: 0, pids: [], tab: 'tbA', terminals: [], threads: [] },
-    ]);
-    at.pills.length = 0;
-    view.render(cx as never);
-    expect(at.pills).toEqual(['tbB']);
+  at.active = true;
+  const view = bar();
+  at.pills.length = 0;
+  view.render(cx as never);
+  expect(at.pills).toEqual([ 'tbA', 'tbB' ]);
+  at.shared.set('x-herdr-tab-pills.closing', [
+    { at: 0, pids: [], tab: 'tbA', terminals: [], threads: [] },
+  ]);
+  at.pills.length = 0;
+  view.render(cx as never);
+  expect(at.pills).toEqual([ 'tbB' ]);
 });
 
 test('a press from before the bar started asks nothing', () => {
-    at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
-    const view = bar();
-    view.render(cx as never);
-    settle();
-    expect(at.opened).toEqual([]);
+  at.shared.set(CLOSE_PRESS, { at: 10, tab: 'tbA' });
+  const view = bar();
+  view.render(cx as never);
+  settle();
+  expect(at.opened).toEqual([]);
 });
 
 test('one pane of a split asks about that pane alone', () => {
-    const view = bar();
-    at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
-    view.render(cx as never);
-    settle();
-    expect(at.opened.map((o) => o.props.closeAsk)).toEqual([
-        {
-            detail: 'closing the pane ends its agent.',
-            pane: 'p-split',
-            title: 'close Claude Code?',
-        },
-    ]);
-    expect(at.ran).toEqual([]);
+  const view = bar();
+  at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-split' });
+  view.render(cx as never);
+  settle();
+  expect(at.opened.map((o) => o.props.closeAsk)).toEqual([
+    {
+      detail: 'closing the pane ends its agent.',
+      pane:   'p-split',
+      title:  'close Claude Code?',
+    },
+  ]);
+  expect(at.ran).toEqual([]);
 });
 
 test("a tab's only pane asks about the tab", () => {
-    const view = bar();
-    at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-tbA' });
-    view.render(cx as never);
-    settle();
-    expect(at.opened.map((o) => o.props.closeAsk.tab)).toEqual(['tbA']);
+  const view = bar();
+  at.shared.set(CLOSE_PRESS, { at: 10, pane: 'p-tbA' });
+  view.render(cx as never);
+  settle();
+  expect(at.opened.map((o) => o.props.closeAsk.tab)).toEqual([ 'tbA' ]);
 });
 
 test('⇧⌘W asks about the focused pane, and does nothing while the tray holds the keyboard', async () => {
-    bar();
-    at.commands[0]?.('closepane');
-    await Promise.resolve();
-    expect(at.opened.map((o) => o.props.closeAsk.pane)).toEqual(['p-tbB']);
-    askEnd();
-    at.focused = { pane: null, tab: 'tbB' };
-    await Promise.resolve();
-    at.commands[1]?.('closepane');
-    await Promise.resolve();
-    expect(at.commands.length).toBeGreaterThan(1);
-    expect(at.opened).toHaveLength(1);
-    expect(at.ran).toEqual([]);
+  bar();
+  at.commands[ 0 ]?.('closepane');
+  await Promise.resolve();
+  expect(at.opened.map((o) => o.props.closeAsk.pane)).toEqual([ 'p-tbB' ]);
+  askEnd();
+  at.focused = { pane: null, tab: 'tbB' };
+  await Promise.resolve();
+  at.commands[ 1 ]?.('closepane');
+  await Promise.resolve();
+  expect(at.commands.length).toBeGreaterThan(1);
+  expect(at.opened).toHaveLength(1);
+  expect(at.ran).toEqual([]);
 });

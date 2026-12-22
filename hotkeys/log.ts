@@ -11,20 +11,20 @@
 //
 // An absent log and an empty one mean the same thing to every caller: nothing has been pressed
 // yet. Neither is a failure, so neither throws.
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { type LogEvent, parseEvents } from './stats.ts';
 
 export const logFiles = (dataDir: string): string[] => {
-    try {
-        return readdirSync(dataDir).filter((name) => name.endsWith('.jsonl'));
-    } catch {
-        return [];
-    }
+  try {
+    return readdirSync(dataDir).filter((name) => name.endsWith('.jsonl'));
+  } catch {
+    return [];
+  }
 };
 
 export const readLog = (dataDir: string): LogEvent[] =>
-    logFiles(dataDir).flatMap((name) =>
-        parseEvents(readFileSync(join(dataDir, name), 'utf8')),
-    );
+  logFiles(dataDir).flatMap((name) =>
+    parseEvents(readFileSync(join(dataDir, name), 'utf8')),
+  );

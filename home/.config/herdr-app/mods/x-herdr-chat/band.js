@@ -1,7 +1,7 @@
 // the thread's band in the quill, as pure steps: the facts orbit publishes to herdr's shared state, one thread's
 // share of them, and whether they are too old to show as live
 
-import { PENDING_MS, isThreadPress } from './band-press.js';
+import { isThreadPress, PENDING_MS } from './band-press.js';
 import { emoji } from './emoji-names.js';
 import { fivePace } from './five-hour.js';
 import { rowsIn } from './jsonl.js';
@@ -16,63 +16,63 @@ import { THREADS_STALE_MS } from './thread-facts.js';
  * @returns {Band}
  */
 export function bandOf(value, pid, now) {
-    const deck =
-        /** @type {{ at?: unknown, threads?: Record<string, any> } | null} */ (
-            value
-        );
-    const thread = pid == null ? null : deck?.threads?.[String(pid)];
-    if (!thread || typeof deck?.at !== 'number')
-        return { context: null, isStale: false, wait: null, week: null };
-    const num = (/** @type {unknown} */ n) =>
-        typeof n === 'number' ? n : null;
-    return {
-        context: num(thread.context),
-        isStale: now - deck.at > THREADS_STALE_MS,
-        wait:
-            typeof thread.wait === 'string' && thread.wait ? thread.wait : null,
-        week: num(thread.week),
-    };
+  const deck =
+    /** @type {{ at?: unknown, threads?: Record<string, any> } | null} */ (
+      value
+    );
+  const thread = pid == null ? null : deck?.threads?.[ String(pid) ];
+  if (!thread || typeof deck?.at !== 'number')
+    return { context: null, isStale: false, wait: null, week: null };
+  const num = (/** @type {unknown} */ n) => (typeof n === 'number' ? n : null);
+
+  return {
+    context: num(thread.context),
+    isStale: now - deck.at > THREADS_STALE_MS,
+    wait:    typeof thread.wait === 'string' && thread.wait ? thread.wait : null,
+    week:    num(thread.week),
+  };
 }
 
 // the state card's line over the quill (PK-384): what the turn does, or, idle, the wait row it replaced
 /** @param {{ isWorking: boolean, isBlocked?: boolean, isStuck?: boolean, msg?: string | null, wait?: string | null }} at @returns {string} */
 export function stateLine({ isWorking, isBlocked, isStuck, msg, wait }) {
-    if (isBlocked) return 'waiting on you';
-    if (isStuck)
-        return "still working: esc only stops Claude's own turn, not a background task (like /code-review). stop that in the terminal.";
-    if (isWorking) return msg || 'working…';
-    // a wait leads with 🔭, as every wait line does (dima, 15 Dec)
-    if (!wait) return 'idle';
-    return wait.startsWith('🔭') ? wait : `🔭 ${wait}`;
+  if (isBlocked) return 'waiting on you';
+  if (isStuck)
+    return "still working: esc only stops Claude's own turn, not a background task (like /code-review). stop that in the terminal.";
+  if (isWorking) return msg || 'working…';
+  // a wait leads with 🔭, as every wait line does (dima, 15 Dec)
+  if (!wait) return 'idle';
+
+  return wait.startsWith('🔭') ? wait : `🔭 ${ wait }`;
 }
 
 // what the status in the text box's bottom bar draws beside its line (FRM-610): a spinner or an idle ring, the turn
 // clock, and Stop, which a stuck turn hides since Esc cannot stop a background task
 /** @param {{ status: string, isStuck: boolean, hasTurnAt: boolean }} at */
 export function stateParts({ status, isStuck, hasTurnAt }) {
-    const isWorking = status === 'working';
-    return {
-        hasClock: isWorking && hasTurnAt,
-        hasStop: isWorking && !isStuck,
-        mark: isWorking ? 'spinner' : 'ring',
-    };
+  const isWorking = status === 'working';
+
+  return {
+    hasClock: isWorking && hasTurnAt,
+    hasStop:  isWorking && !isStuck,
+    mark:     isWorking ? 'spinner' : 'ring',
+  };
 }
 
 /** a running turn's length in whole minutes: «<1 min», «4 min», «1 h 05 min» @param {number} ms */
 export const turnClock = (ms) => {
-    const m = Math.max(0, Math.floor(ms / 60000));
-    if (m < 1) return '<1 min';
-    return m < 60
-        ? `${m} min`
-        : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
+  const m = Math.max(0, Math.floor(ms / 60000));
+  if (m < 1) return '<1 min';
+
+  return m < 60
+    ? `${ m } min`
+    : `${ Math.floor(m / 60) } h ${ String(m % 60).padStart(2, '0') } min`;
 };
 
 // the number beside a meter: the week rounds up as the desktop app's usage page does (FRM-720), the context to nearest
 /** @param {string} name @param {number | null} pct */
 export const meterNumber = (name, pct) =>
-    pct == null
-        ? '—'
-        : `${name === 'week' ? Math.ceil(pct) : Math.round(pct)}%`;
+  pct == null ? '—' : `${ name === 'week' ? Math.ceil(pct) : Math.round(pct) }%`;
 
 /** @typedef {{ name: string, pct: number | null, isOver?: boolean, pace?: number | null }} MeterRow `pace`: ⛽'s share of the window gone */
 
@@ -83,18 +83,19 @@ export const meterNumber = (name, pct) =>
  * @returns {MeterRow[]}
  */
 export function meterRows(meters, five) {
-    /** @type {MeterRow[]} */
-    const rows = [];
-    if (five)
-        rows.push({
-            isOver: fivePace(five).isOver,
-            name: '5h',
-            pace: five.pace,
-            pct: five.pct,
-        });
-    rows.push({ name: 'ctx', pct: meters.context });
-    rows.push({ name: 'week', pct: meters.week });
-    return rows;
+  /** @type {MeterRow[]} */
+  const rows = [];
+  if (five)
+    rows.push({
+      isOver: fivePace(five).isOver,
+      name:   '5h',
+      pace:   five.pace,
+      pct:    five.pct,
+    });
+  rows.push({ name: 'ctx', pct: meters.context });
+  rows.push({ name: 'week', pct: meters.week });
+
+  return rows;
 }
 
 /**
@@ -103,11 +104,12 @@ export function meterRows(meters, five) {
  * @param {any} file the parsed usage file @param {number} now
  */
 export function weekOf(file, now) {
-    const week = file?.rate_limits?.seven_day;
-    if (typeof week?.used_percentage !== 'number') return null;
-    return typeof week.resets_at === 'number' && week.resets_at * 1000 <= now
-        ? 0
-        : week.used_percentage;
+  const week = file?.rate_limits?.seven_day;
+  if (typeof week?.used_percentage !== 'number') return null;
+
+  return typeof week.resets_at === 'number' && week.resets_at * 1000 <= now
+    ? 0
+    : week.used_percentage;
 }
 
 /** @typedef {{ from: number, to: number, hue: 'mint' | 'lilac' | 'amber' | 'coral' | 'sea' }} MeterPart a stretch of a meter's fill, in % */
@@ -118,22 +120,23 @@ export function weekOf(file, now) {
  * @param {MeterRow} row @param {import('./wind-lines.js').Wind} wind @returns {MeterPart[]}
  */
 export function meterParts(row, wind) {
-    const share = Math.max(0, Math.min(row.pct ?? 0, 100));
-    if (share === 0) return [];
-    if (row.name === '5h')
-        return [{ from: 0, hue: row.isOver ? 'coral' : 'mint', to: share }];
-    if (row.name !== 'ctx') return [{ from: 0, hue: 'sea', to: share }];
-    /** @type {MeterPart[]} */
-    const parts = [{ from: 0, hue: 'lilac', to: Math.min(share, wind.notice) }];
-    if (share > wind.notice)
-        parts.push({
-            from: wind.notice,
-            hue: 'amber',
-            to: Math.min(share, wind.must),
-        });
-    if (share > wind.must)
-        parts.push({ from: wind.must, hue: 'coral', to: share });
-    return parts;
+  const share = Math.max(0, Math.min(row.pct ?? 0, 100));
+  if (share === 0) return [];
+  if (row.name === '5h')
+    return [{ from: 0, hue: row.isOver ? 'coral' : 'mint', to: share }];
+  if (row.name !== 'ctx') return [{ from: 0, hue: 'sea', to: share }];
+  /** @type {MeterPart[]} */
+  const parts = [{ from: 0, hue: 'lilac', to: Math.min(share, wind.notice) }];
+  if (share > wind.notice)
+    parts.push({
+      from: wind.notice,
+      hue:  'amber',
+      to:   Math.min(share, wind.must),
+    });
+  if (share > wind.must)
+    parts.push({ from: wind.must, hue: 'coral', to: share });
+
+  return parts;
 }
 
 /** @typedef {{ at: number, shift: number, ink: string }} MeterMark a mark at `at` %, moved `shift` px, its ink's alpha as two hex digits */
@@ -144,13 +147,14 @@ export function meterParts(row, wind) {
  * @param {MeterRow} row @param {import('./wind-lines.js').Wind} wind @returns {MeterMark[]}
  */
 export function meterMarks(row, wind) {
-    if (row.name === '5h')
-        return [20, 40, 60, 80].map((at) => ({ at, ink: '6b', shift: 0 }));
-    if (row.name !== 'ctx' || row.pct == null) return [];
-    return [
-        { at: wind.notice, ink: '9e', shift: -1 },
-        { at: wind.must, ink: '9e', shift: -2 },
-    ];
+  if (row.name === '5h')
+    return [ 20, 40, 60, 80 ].map((at) => ({ at, ink: '6b', shift: 0 }));
+  if (row.name !== 'ctx' || row.pct == null) return [];
+
+  return [
+    { at: wind.notice, ink: '9e', shift: -1 },
+    { at: wind.must, ink: '9e', shift: -2 },
+  ];
 }
 
 /**
@@ -158,23 +162,24 @@ export function meterMarks(row, wind) {
  * @param {MeterRow} row @param {import('./wind-lines.js').Wind} wind @param {number} weekWarn
  */
 export function isMeterOver(row, wind, weekWarn) {
-    if (row.pct == null) return false;
-    if (row.name === '5h') return row.isOver === true;
-    return row.name === 'ctx' ? row.pct >= wind.must : row.pct >= weekWarn;
+  if (row.pct == null) return false;
+  if (row.name === '5h') return row.isOver === true;
+
+  return row.name === 'ctx' ? row.pct >= wind.must : row.pct >= weekWarn;
 }
 
 // the row shows the number; the tooltip names what the bar measures (his 17:18 shot: «remove % in tool tip»)
 /** @type {Record<string, string>} */
 const METER_WHAT = {
-    '5h': 'usage: 5-hour window',
-    ctx: 'thread context',
-    week: 'usage: weekly',
+  '5h': 'usage: 5-hour window',
+  ctx:  'thread context',
+  week: 'usage: weekly',
 };
 /** @param {string} name @param {number | null} pct */
 export const meterTip = (name, pct) =>
-    pct == null
-        ? `${METER_WHAT[name] ?? name}: not read yet`
-        : (METER_WHAT[name] ?? name);
+  pct == null
+    ? `${ METER_WHAT[ name ] ?? name }: not read yet`
+    : (METER_WHAT[ name ] ?? name);
 
 // T11's ledge under the quill: 48 px tall, its top 10 px under the quill, 12 px in from each side of it
 export const LEDGE = { height: 48, inset: 12, under: 10 };
@@ -195,10 +200,11 @@ export const OVERRIDE_STORE = '.local/state/x/operator-override.json';
  * @returns {Override}
  */
 export function overrideOf(store, now) {
-    const prs = /** @type {any} */ (store)?.prs;
-    if (!prs || typeof prs.by !== 'string' || !prs.by) return { isOn: false };
-    if (prs.until && !(Date.parse(prs.until) > now)) return { isOn: false };
-    return { isOn: true, since: prs.at };
+  const prs = /** @type {any} */ (store)?.prs;
+  if (!prs || typeof prs.by !== 'string' || !prs.by) return { isOn: false };
+  if (prs.until && !(Date.parse(prs.until) > now)) return { isOn: false };
+
+  return { isOn: true, since: prs.at };
 }
 
 // x-mod-stash writes each thread's drawn state to `<STATES_DIR>/<sid>.json` and the fleet-wide afk to
@@ -213,31 +219,31 @@ export function overrideOf(store, now) {
 
 /** @param {number | null | undefined} ms */
 const clock = (ms) =>
-    typeof ms === 'number' ? new Date(ms).toTimeString().slice(0, 5) : null;
+  typeof ms === 'number' ? new Date(ms).toTimeString().slice(0, 5) : null;
 
 // the cc band's emoji per wind state (x-mod-stash `WIND_EMOJI`, wind-run.ts), so both bands draw one lifecycle; no
 // wind draws the bird
 /** @type {Record<string, string>} */
 const WIND_EMOJI = {
-    asked: '🥚',
-    cancelled: '↩️',
-    refreshing: '🌀',
-    refused: '🛑',
-    stopped: '⚠️',
-    writing: '✍️',
+  asked:      '🥚',
+  cancelled:  '↩️',
+  refreshing: '🌀',
+  refused:    '🛑',
+  stopped:    '⚠️',
+  writing:    '✍️',
 };
 /** @type {Record<string, string>} */
 const WIND_SAY = {
-    asked: 'asked',
-    cancelled: 'cancelled',
-    refreshing: 'compacting',
-    refused: 'refused',
-    stopped: 'stopped',
-    writing: 'writing its handoff',
+  asked:      'asked',
+  cancelled:  'cancelled',
+  refreshing: 'compacting',
+  refused:    'refused',
+  stopped:    'stopped',
+  writing:    'writing its handoff',
 };
 
 // a wind on its way: its own emoji shows it, so no glow
-const WIND_RUNNING = new Set(['asked', 'writing', 'refreshing']);
+const WIND_RUNNING = new Set([ 'asked', 'writing', 'refreshing' ]);
 
 /**
  * the row right of «wait», in his order (his crop, 20:59; board last, 21:02): only a button whose press herdr can prove
@@ -249,113 +255,113 @@ const WIND_RUNNING = new Set(['asked', 'writing', 'refreshing']);
  * @returns {BandButton[]}
  */
 export function bandButtons({
-    isDeckShown,
-    override,
-    thread = null,
-    fleet = null,
-    pending = {},
-    autoWind = null,
-    hasAutoWind = true,
-    windNotice = null,
+  isDeckShown,
+  override,
+  thread = null,
+  fleet = null,
+  pending = {},
+  autoWind = null,
+  hasAutoWind = true,
+  windNotice = null,
 }) {
-    const asked = pending.wind;
-    const wind = asked ? (asked.on ? 'asked' : null) : (thread?.wind ?? null);
-    const context = thread?.context;
-    const isNear =
-        hasAutoWind &&
-        (pending.auto?.on ?? autoWind === true) &&
-        typeof context === 'number' &&
-        typeof windNotice === 'number' &&
-        context >= windNotice &&
-        !WIND_RUNNING.has(wind ?? '');
-    const hotSince = clock(thread?.hot?.since);
-    /** @type {Record<PressKey, { isLive: boolean, isOn: boolean, tip: string }>} */
-    const pressed = {
-        afk: {
-            isLive: Boolean(fleet),
-            isOn: fleet?.afk?.on === true,
-            tip: 'afk',
-        },
-        auto: {
-            isLive: Boolean(thread) && autoWind !== null,
-            isOn: autoWind === true,
-            tip: 'second wind auto',
-        },
-        hot: {
-            isLive: Boolean(thread),
-            isOn: Boolean(thread?.hot),
-            tip:
-                thread?.hot && hotSince
-                    ? `keep hot: on since ${hotSince}`
-                    : 'keep hot',
-        },
-        // his operator override for prs: the store x-mod-guard writes, flipped by his press through the stash (o95)
-        override: {
-            isLive: true,
-            isOn: override.isOn,
-            tip: 'operator override',
-        },
-        wind: {
-            isLive: Boolean(thread),
-            isOn: wind === 'asked' || wind === 'writing',
-            tip:
-                wind && WIND_SAY[wind]
-                    ? `second wind: ${WIND_SAY[wind]}`
-                    : 'second wind',
-        },
+  const asked = pending.wind;
+  const wind = asked ? (asked.on ? 'asked' : null) : (thread?.wind ?? null);
+  const context = thread?.context;
+  const isNear =
+    hasAutoWind &&
+    (pending.auto?.on ?? autoWind === true) &&
+    typeof context === 'number' &&
+    typeof windNotice === 'number' &&
+    context >= windNotice &&
+    !WIND_RUNNING.has(wind ?? '');
+  const hotSince = clock(thread?.hot?.since);
+  /** @type {Record<PressKey, { isLive: boolean, isOn: boolean, tip: string }>} */
+  const pressed = {
+    afk: {
+      isLive: Boolean(fleet),
+      isOn:   fleet?.afk?.on === true,
+      tip:    'afk',
+    },
+    auto: {
+      isLive: Boolean(thread) && autoWind !== null,
+      isOn:   autoWind === true,
+      tip:    'second wind auto',
+    },
+    hot: {
+      isLive: Boolean(thread),
+      isOn:   Boolean(thread?.hot),
+      tip:
+        thread?.hot && hotSince ? `keep hot: on since ${ hotSince }` : 'keep hot',
+    },
+    // his operator override for prs: the store x-mod-guard writes, flipped by his press through the stash (o95)
+    override: {
+      isLive: true,
+      isOn:   override.isOn,
+      tip:    'operator override',
+    },
+    wind: {
+      isLive: Boolean(thread),
+      isOn:   wind === 'asked' || wind === 'writing',
+      tip:
+        wind && WIND_SAY[ wind ]
+          ? `second wind: ${ WIND_SAY[ wind ] }`
+          : 'second wind',
+    },
+  };
+  /** @param {PressKey} key @param {string} emoji @param {string} word */
+  const pressable = (key, emoji, word) => {
+    const b = pressed[ key ];
+    const press = pending[ key ];
+
+    return {
+      emoji,
+      isLive:    b.isLive,
+      isOn:      press ? press.on : b.isOn,
+      isPending: Boolean(press),
+      key,
+      tip:       press && key === 'hot' ? 'keep hot' : b.tip,
+      word,
     };
-    /** @param {PressKey} key @param {string} emoji @param {string} word */
-    const pressable = (key, emoji, word) => {
-        const b = pressed[key];
-        const press = pending[key];
-        return {
-            emoji,
-            isLive: b.isLive,
-            isOn: press ? press.on : b.isOn,
-            isPending: Boolean(press),
-            key,
-            tip: press && key === 'hot' ? 'keep hot' : b.tip,
-            word,
-        };
-    };
-    return (
-        [
-            {
-                ...pressable(
-                    'wind',
-                    (wind && WIND_EMOJI[wind]) ?? emoji('second-wind'),
-                    'wind',
-                ),
-                isNear,
-            },
-            pressable('auto', '🍃', 'second wind auto'),
-            pressable('hot', emoji('keep-hot'), 'hot'),
-            pressable('afk', emoji('afk'), 'AFK'),
-            pressable('override', '🔓', 'override'),
-            {
-                emoji: '🎛️',
-                isLive: true,
-                key: 'settings',
-                tip: 'settings',
-                word: 'settings',
-            },
-            {
-                emoji: '🚦',
-                isLive: true,
-                isOn: isDeckShown,
-                key: 'board',
-                tip: 'deck',
-                word: 'deck',
-            },
-        ]
-            // with auto second wind off for the fleet no thread's 🍃 does anything, so it leaves the band, as on the cc band
-            .filter((b) => hasAutoWind || b.key !== 'auto')
-            .map((b) => ({
-                isOn: false,
-                isPending: false,
-                ...b,
-            }))
-    );
+  };
+
+  return (
+    [
+      {
+        ...pressable(
+          'wind',
+          (wind && WIND_EMOJI[ wind ]) ?? emoji('second-wind'),
+          'wind',
+        ),
+        isNear,
+      },
+      pressable('auto', '🍃', 'second wind auto'),
+      pressable('hot', emoji('keep-hot'), 'hot'),
+      pressable('afk', emoji('afk'), 'AFK'),
+      pressable('override', '🔓', 'override'),
+      {
+        emoji:  '🎛️',
+        isLive: true,
+        key:    'settings',
+        tip:    'settings',
+        word:   'settings',
+      },
+      {
+        emoji:  '🚦',
+        isLive: true,
+        isOn:   isDeckShown,
+        key:    'board',
+        tip:    'deck',
+        word:   'deck',
+      },
+    ]
+      // with auto second wind off for the fleet no thread's 🍃 does anything, so it leaves the band, as on the cc band
+      .filter((b) => hasAutoWind || b.key !== 'auto')
+      .map((b) => ({
+        isOn:      false,
+        isPending: false,
+        ...b,
+      }))
+  );
 }
 
 /** @param {Press} p @param {number} now */
@@ -372,29 +378,32 @@ const isWaiting = (p, now) => now - p.at < PENDING_MS;
  * @returns {Pending}
  */
 export function pressesWaiting(
-    own,
-    fromFile,
-    read,
-    now,
-    taken = 0,
-    answered = {},
+  own,
+  fromFile,
+  read,
+  now,
+  taken = 0,
+  answered = {},
 ) {
-    /** @type {Pending} */
-    const merged = {};
-    for (const [key, p] of [fromFile, own].flatMap(Object.entries)) {
-        const k = /** @type {PressKey} */ (key);
-        if (!merged[k] || p.at > merged[k].at) merged[k] = p;
-    }
-    /** @type {Pending} */
-    const left = {};
-    for (const [key, p] of Object.entries(merged)) {
-        const b = read.find((x) => x.key === key);
-        const k = /** @type {PressKey} */ (key);
-        // a press the stash took is over whatever it made of it: a newer one from the cc band may have won
-        const isTaken = p.at <= (answered[k] ?? (isThreadPress(k) ? taken : 0));
-        if (b && b.isOn !== p.on && !isTaken && isWaiting(p, now)) left[k] = p;
-    }
-    return left;
+  /** @type {Pending} */
+  const merged = {};
+
+  for (const [ key, p ] of [ fromFile, own ].flatMap(Object.entries)) {
+    const k = /** @type {PressKey} */ (key);
+    if (!merged[ k ] || p.at > merged[ k ].at) merged[ k ] = p;
+  }
+  /** @type {Pending} */
+  const left = {};
+
+  for (const [ key, p ] of Object.entries(merged)) {
+    const b = read.find((x) => x.key === key);
+    const k = /** @type {PressKey} */ (key);
+    // a press the stash took is over whatever it made of it: a newer one from the cc band may have won
+    const isTaken = p.at <= (answered[ k ] ?? (isThreadPress(k) ? taken : 0));
+    if (b && b.isOn !== p.on && !isTaken && isWaiting(p, now)) left[ k ] = p;
+  }
+
+  return left;
 }
 
 /**
@@ -406,16 +415,18 @@ export function pressesWaiting(
  * @returns {Pending}
  */
 export function pendingOf(text, sid, now) {
-    /** @type {Pending} */
-    const pending = {};
-    for (const p of rowsIn(text)) {
-        const key = /** @type {PressKey} */ (p.button);
-        if (!['wind', 'auto', 'hot', 'afk', 'override'].includes(key)) continue;
-        if (isThreadPress(key) && p.sid !== sid) continue;
-        if (typeof p.at !== 'number') continue;
-        const press = { at: p.at, on: p.on === true };
-        if (!isWaiting(press, now)) continue;
-        if (!pending[key] || p.at > pending[key].at) pending[key] = press;
-    }
-    return pending;
+  /** @type {Pending} */
+  const pending = {};
+
+  for (const p of rowsIn(text)) {
+    const key = /** @type {PressKey} */ (p.button);
+    if (![ 'wind', 'auto', 'hot', 'afk', 'override' ].includes(key)) continue;
+    if (isThreadPress(key) && p.sid !== sid) continue;
+    if (typeof p.at !== 'number') continue;
+    const press = { at: p.at, on: p.on === true };
+    if (!isWaiting(press, now)) continue;
+    if (!pending[ key ] || p.at > pending[ key ].at) pending[ key ] = press;
+  }
+
+  return pending;
 }

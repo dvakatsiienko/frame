@@ -11,8 +11,9 @@ import { inListOrder } from './orbit-order.js';
  * @returns {PhaseGroup[]}
  */
 export function phasesShown(rows, { focusedPid = null, order }) {
-    const focused = rows.find((r) => r.pid === focusedPid);
-    return inListOrder(focused ? [focused] : rows, order)
-        .filter((r) => r.phases.length > 0)
-        .map(({ name, phases, sid }) => ({ name, phases, sid }));
+  const focused = rows.find((r) => r.pid === focusedPid);
+
+  return inListOrder(focused ? [ focused ] : rows, order)
+    .filter((r) => r.phases.length > 0)
+    .map(({ name, phases, sid }) => ({ name, phases, sid }));
 }

@@ -11,26 +11,26 @@ import { keyCap } from './chord.ts';
 // this is what makes the generation non-optional: it reads the committed file rather than the
 // generator, so reformatting the emitter is free and falling out of step is not.
 const swiftPath = join(
-    import.meta.dirname,
-    '../schedule/jobs/x-monitor-hotkey-stats/keycodes.swift',
+  import.meta.dirname,
+  '../schedule/jobs/x-monitor-hotkey-stats/keycodes.swift',
 );
 
 const swiftKeyCap = () => {
-    const source = readFileSync(swiftPath, 'utf8');
-    const rows = source.matchAll(/^ {4}(\d+): "((?:[^"\\]|\\.)*)",$/gm);
-    const table: Record<number, string> = {};
+  const source = readFileSync(swiftPath, 'utf8');
+  const rows = source.matchAll(/^ {4}(\d+): "((?:[^"\\]|\\.)*)",$/gm);
+  const table: Record<number, string> = {};
 
-    for (const [, code, literal] of rows) {
-        table[Number(code)] = String(literal).replace(/\\(.)/g, '$1');
-    }
+  for (const [ , code, literal ] of rows) {
+    table[ Number(code) ] = String(literal).replace(/\\(.)/g, '$1');
+  }
 
-    return table;
+  return table;
 };
 
 describe('the carbon keycode table', () => {
-    it('reads the same in swift as it does in typescript', () => {
-        expect(swiftKeyCap()).toEqual(keyCap);
-    });
+  it('reads the same in swift as it does in typescript', () => {
+    expect(swiftKeyCap()).toEqual(keyCap);
+  });
 });
 
 // The board drew `pgup` while every source said `pageup`, so a binding there showed on no cap
@@ -40,22 +40,20 @@ const hasBoard = existsSync(boardPath);
 
 // vitest's agent reporter drops console output, so the line goes to stderr itself
 if (!hasBoard) {
-    writeSync(2, `SKIPPED: the board's caps are unchecked, no ${boardPath}\n`);
+  writeSync(2, `SKIPPED: the board's caps are unchecked, no ${ boardPath }\n`);
 }
 
 describe.skipIf(!hasBoard)('the board', () => {
-    it('names every cap the way the daemon names its key', async () => {
-        const { layout }: BoardModule = await import(
-            /* @vite-ignore */ boardPath
-        );
-        const named = new Set([...Object.values(keyCap), 'caps', 'snip']);
-        const caps = layout.flat().flatMap(([label]) => (label ? [label] : []));
+  it('names every cap the way the daemon names its key', async () => {
+    const { layout }: BoardModule = await import(/* @vite-ignore */ boardPath);
+    const named = new Set([ ...Object.values(keyCap), 'caps', 'snip' ]);
+    const caps = layout.flat().flatMap(([ label ]) => (label ? [ label ] : []));
 
-        expect(caps.filter((label) => !named.has(label))).toEqual([]);
-    });
+    expect(caps.filter((label) => !named.has(label))).toEqual([]);
+  });
 });
 
 /* Types */
 interface BoardModule {
-    layout: readonly (readonly (readonly [string, number])[])[];
+  layout: readonly (readonly (readonly [string, number])[])[];
 }

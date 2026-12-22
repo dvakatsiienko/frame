@@ -17,19 +17,22 @@ const drawn = (text) => plainText(text).trim();
  * @returns {Map<string, string>}
  */
 export function listLines(markdowns) {
-    /** @type {Map<string, string>} */
-    const lines = new Map();
-    for (const md of markdowns) {
-        let isFenced = false;
-        for (const line of md.split('\n')) {
-            if (FENCE.test(line)) isFenced = !isFenced;
-            const m = isFenced ? null : ITEM.exec(line);
-            if (!m) continue;
-            const [, indent = '', marker = '', item = ''] = m;
-            lines.set(drawn(item), `${indent}${marker} ${drawn(item)}`);
-        }
+  /** @type {Map<string, string>} */
+  const lines = new Map();
+
+  for (const md of markdowns) {
+    let isFenced = false;
+
+    for (const line of md.split('\n')) {
+      if (FENCE.test(line)) isFenced = !isFenced;
+      const m = isFenced ? null : ITEM.exec(line);
+      if (!m) continue;
+      const [ , indent = '', marker = '', item = '' ] = m;
+      lines.set(drawn(item), `${ indent }${ marker } ${ drawn(item) }`);
     }
-    return lines;
+  }
+
+  return lines;
 }
 
 /**
@@ -40,27 +43,26 @@ export function listLines(markdowns) {
  * @param {Map<string, string>} lines
  */
 export function withMarkers(was, now, lines) {
-    let start = 0;
-    while (
-        start < was.length &&
-        start < now.length &&
-        was[start] === now[start]
-    )
-        start++;
-    let end = 0;
-    while (
-        end < was.length - start &&
-        end < now.length - start &&
-        was[was.length - 1 - end] === now[now.length - 1 - end]
-    )
-        end++;
-    const pasted = now.slice(start, now.length - end);
-    if (!pasted.includes('\n') || !lines.size) return now;
-    const fixed = pasted
-        .split('\n')
-        .map((piece) => lines.get(piece.trim()) ?? piece)
-        .join('\n');
-    return now.slice(0, start) + fixed + now.slice(now.length - end);
+  let start = 0;
+
+  while (start < was.length && start < now.length && was[ start ] === now[ start ])
+    start++;
+  let end = 0;
+
+  while (
+    end < was.length - start &&
+    end < now.length - start &&
+    was[ was.length - 1 - end ] === now[ now.length - 1 - end ]
+  )
+    end++;
+  const pasted = now.slice(start, now.length - end);
+  if (!pasted.includes('\n') || !lines.size) return now;
+  const fixed = pasted
+    .split('\n')
+    .map((piece) => lines.get(piece.trim()) ?? piece)
+    .join('\n');
+
+  return now.slice(0, start) + fixed + now.slice(now.length - end);
 }
 
 /**
@@ -73,6 +75,7 @@ export function withMarkers(was, now, lines) {
  * @param {() => string[]} markdowns the shown thread's messages, as written, read only for a paste
  */
 export function pastedText(was, now, clipboard, markdowns) {
-    if (!clipboard || insertOf(was, now).text !== clipboard) return now;
-    return withMarkers(was, withPlainPaste(was, now), listLines(markdowns()));
+  if (!clipboard || insertOf(was, now).text !== clipboard) return now;
+
+  return withMarkers(was, withPlainPaste(was, now), listLines(markdowns()));
 }

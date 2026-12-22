@@ -5,7 +5,7 @@
 // words across bold, code marks or a line break are linked run by run; where no link can be at all (a code block, a code
 // span, a link, a table row) the mark stays and the note's row is its door
 
-import { LIST_MARKER, fenceOpened } from './markdown-rules.js';
+import { fenceOpened, LIST_MARKER } from './markdown-rules.js';
 
 /** @typedef {{ start: number, end: number }} Range */
 /** @typedef {{ start: number, end: number, id: string, number?: number }} NoteSpan one note's words in one text view's markdown, its number drawn after them */
@@ -13,17 +13,17 @@ import { LIST_MARKER, fenceOpened } from './markdown-rules.js';
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 /** a note's number as T7's small raised digits: herdr draws no `<sup>`, the font's own superscripts it does @param {number} n */
 const raised = (n) =>
-    [...String(n)].map((d) => SUPERSCRIPT[Number(d)]).join('');
+  [ ...String(n) ].map((d) => SUPERSCRIPT[ Number(d) ]).join('');
 
 const NOTE_LINK = /^note:(.+)$/;
 // a code span, a link (its url may hold one pair of brackets), a reference link or an autolink: no link goes inside
 // or across one
 const HELD =
-    /`[^`\n]*`|!?\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]|<[^>\s]+>/g;
+  /`[^`\n]*`|!?\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]|<[^>\s]+>/g;
 // a character no link may hold: a line break, a table's edge, brackets, a backslash, emphasis and code marks
 const PIECE_BREAK = /[\n|[\]`\\*~]/;
 // a block's own start: a heading, a list item, a quote
-const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${LIST_MARKER}\\s|>)`);
+const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${ LIST_MARKER }\\s|>)`);
 
 /**
  * a note's words as the runs a link can sit on: cut at markup, a line break or a table's edge, each run trimmed, a block
@@ -31,40 +31,41 @@ const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${LIST_MARKER}\\s|>)`);
  * @param {string} source @param {NoteSpan} span @returns {NoteSpan[]}
  */
 function piecesOf(source, span) {
-    /** @type {NoteSpan[]} */
-    const pieces = [];
-    let start = span.start;
-    const close = (/** @type {number} */ end) => {
-        let from = start;
-        const lineStart = source.lastIndexOf('\n', from - 1) + 1;
-        if (source.slice(lineStart, from).trim() === '') {
-            const marker = BLOCK_START.exec(source.slice(from, end));
-            if (marker) from += marker[0].length;
-        }
-        while (from < end && /\s/.test(source[from] ?? '')) from += 1;
-        let to = end;
-        while (to > from && /\s/.test(source[to - 1] ?? '')) to -= 1;
-        if (to > from) pieces.push({ end: to, id: span.id, start: from });
-    };
-    for (let i = span.start; i < span.end; i += 1)
-        if (
-            PIECE_BREAK.test(source[i] ?? '') ||
-            // an underscore inside a word is the word's own
-            (source[i] === '_' &&
-                !(
-                    /\w/.test(source[i - 1] ?? '') &&
-                    /\w/.test(source[i + 1] ?? '')
-                ))
-        ) {
-            close(i);
-            start = i + 1;
-        }
-    close(span.end);
-    return pieces;
+  /** @type {NoteSpan[]} */
+  const pieces = [];
+  let start = span.start;
+  const close = (/** @type {number} */ end) => {
+    let from = start;
+    const lineStart = source.lastIndexOf('\n', from - 1) + 1;
+    if (source.slice(lineStart, from).trim() === '') {
+      const marker = BLOCK_START.exec(source.slice(from, end));
+      if (marker) from += marker[ 0 ].length;
+    }
+
+    while (from < end && /\s/.test(source[ from ] ?? '')) from += 1;
+    let to = end;
+
+    while (to > from && /\s/.test(source[ to - 1 ] ?? '')) to -= 1;
+    if (to > from) pieces.push({ end: to, id: span.id, start: from });
+  };
+
+  for (let i = span.start; i < span.end; i += 1)
+    if (
+      PIECE_BREAK.test(source[ i ] ?? '') ||
+      // an underscore inside a word is the word's own
+      (source[ i ] === '_' &&
+        !(/\w/.test(source[ i - 1 ] ?? '') && /\w/.test(source[ i + 1 ] ?? '')))
+    ) {
+      close(i);
+      start = i + 1;
+    }
+  close(span.end);
+
+  return pieces;
 }
 
 /** the note a link of `linkNotes` opens, null for any other url @param {string} url */
-export const noteOfUrl = (url) => NOTE_LINK.exec(url)?.[1] ?? null;
+export const noteOfUrl = (url) => NOTE_LINK.exec(url)?.[ 1 ] ?? null;
 
 /**
  * a text view's markdown with each note's words a link; of two that overlap, the later in `spans` wins
@@ -72,79 +73,85 @@ export const noteOfUrl = (url) => NOTE_LINK.exec(url)?.[1] ?? null;
  * @returns {{ source: string, at: (offset: number) => number, back: (range: Range) => Range }}
  */
 export function linkNotes(source, spans) {
-    const held = [...source.matchAll(HELD)].map((m) => ({
-        end: m.index + m[0].length,
-        start: m.index,
-    }));
-    const isCode = fenceOpened(source.split('\n', 1)[0] ?? '') !== null;
-    /** @type {NoteSpan[]} */
-    const kept = [];
-    for (const span of [...spans].reverse())
-        for (const piece of piecesOf(source, span)) {
-            const line = source.slice(
-                source.lastIndexOf('\n', piece.start - 1) + 1,
-                piece.start,
-            );
-            const isFree =
-                !isCode &&
-                !line.trimStart().startsWith('|') &&
-                !held.some((h) => h.start < piece.end && piece.start < h.end) &&
-                !kept.some((k) => k.start < piece.end && piece.start < k.end);
-            if (isFree) kept.push(piece);
-        }
-    kept.sort((a, b) => a.start - b.start);
-    // the number stands once, after the note's last linked run
-    const last = new Map(kept.map((span) => [span.id, span]));
-    /** a link's close, and the note's number after its last run @param {NoteSpan} span */
-    const closeOf = (span) => {
-        const number = spans.find((s) => s.id === span.id)?.number;
-        return `](note:${span.id})${number && last.get(span.id) === span ? raised(number) : ''}`;
-    };
-    /** what each link adds: its `[` before the words, its close after @type {{ at: number, size: number }[]} */
-    const adds = kept.flatMap((span) => [
-        { at: span.start, size: 1 },
-        { at: span.end, size: closeOf(span).length },
-    ]);
-    let linked = '';
-    let from = 0;
-    for (const span of kept) {
-        linked += `${source.slice(from, span.start)}[${source.slice(span.start, span.end)}${closeOf(span)}`;
-        from = span.end;
+  const held = [ ...source.matchAll(HELD) ].map((m) => ({
+    end:   m.index + m[ 0 ].length,
+    start: m.index,
+  }));
+  const isCode = fenceOpened(source.split('\n', 1)[ 0 ] ?? '') !== null;
+  /** @type {NoteSpan[]} */
+  const kept = [];
+
+  for (const span of [ ...spans ].reverse())
+    for (const piece of piecesOf(source, span)) {
+      const line = source.slice(
+        source.lastIndexOf('\n', piece.start - 1) + 1,
+        piece.start,
+      );
+      const isFree =
+        !isCode &&
+        !line.trimStart().startsWith('|') &&
+        !held.some((h) => h.start < piece.end && piece.start < h.end) &&
+        !kept.some((k) => k.start < piece.end && piece.start < k.end);
+      if (isFree) kept.push(piece);
     }
-    linked += source.slice(from);
-    /** a written offset in the linked markdown: one at a link's start stands on its words @param {number} offset */
-    const at = (offset) =>
-        adds.reduce(
-            (to, add, i) =>
-                // a `[` counts for the words after it, a `](…)` for the words before it ends
-                to +
-                (i % 2 === 0
-                    ? add.at <= offset
-                        ? add.size
-                        : 0
-                    : add.at < offset
-                      ? add.size
-                      : 0),
-            offset,
-        );
-    /** a linked offset in the markdown as written @param {number} offset */
-    const written = (offset) => {
-        let to = offset;
-        let shift = 0;
-        for (const add of adds) {
-            const start = add.at + shift;
-            if (offset <= start) break;
-            to -= Math.min(offset - start, add.size);
-            shift += add.size;
-        }
-        return to;
-    };
-    return {
-        at,
-        back: (range) => ({
-            end: written(range.end),
-            start: written(range.start),
-        }),
-        source: linked,
-    };
+  kept.sort((a, b) => a.start - b.start);
+  // the number stands once, after the note's last linked run
+  const last = new Map(kept.map((span) => [ span.id, span ]));
+  /** a link's close, and the note's number after its last run @param {NoteSpan} span */
+  const closeOf = (span) => {
+    const number = spans.find((s) => s.id === span.id)?.number;
+
+    return `](note:${ span.id })${ number && last.get(span.id) === span ? raised(number) : '' }`;
+  };
+  /** what each link adds: its `[` before the words, its close after @type {{ at: number, size: number }[]} */
+  const adds = kept.flatMap((span) => [
+    { at: span.start, size: 1 },
+    { at: span.end, size: closeOf(span).length },
+  ]);
+  let linked = '';
+  let from = 0;
+
+  for (const span of kept) {
+    linked += `${ source.slice(from, span.start) }[${ source.slice(span.start, span.end) }${ closeOf(span) }`;
+    from = span.end;
+  }
+  linked += source.slice(from);
+  /** a written offset in the linked markdown: one at a link's start stands on its words @param {number} offset */
+  const at = (offset) =>
+    adds.reduce(
+      (to, add, i) =>
+        // a `[` counts for the words after it, a `](…)` for the words before it ends
+        to +
+        (i % 2 === 0
+          ? add.at <= offset
+            ? add.size
+            : 0
+          : add.at < offset
+            ? add.size
+            : 0),
+      offset,
+    );
+  /** a linked offset in the markdown as written @param {number} offset */
+  const written = (offset) => {
+    let to = offset;
+    let shift = 0;
+
+    for (const add of adds) {
+      const start = add.at + shift;
+      if (offset <= start) break;
+      to -= Math.min(offset - start, add.size);
+      shift += add.size;
+    }
+
+    return to;
+  };
+
+  return {
+    at,
+    back: (range) => ({
+      end:   written(range.end),
+      start: written(range.start),
+    }),
+    source: linked,
+  };
 }

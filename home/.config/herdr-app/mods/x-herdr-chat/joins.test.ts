@@ -2,240 +2,235 @@ import { describe, expect, test } from 'vitest';
 
 import { joinFiles } from './join-file-world.ts';
 import {
-    JOIN_TAKE_MS,
-    appendJoin,
-    joinStatus,
-    joinedTexts,
-    pushReason,
-    retextJoin,
-    takeOutJoin,
+  appendJoin,
+  JOIN_TAKE_MS,
+  joinedTexts,
+  joinStatus,
+  pushReason,
+  retextJoin,
+  takeOutJoin,
 } from './joins.js';
 import { LOCK_STALE_MS } from './shelf-lock.js';
 
 const LOCK = '/j/s1.jsonl.lock';
 function fakeIo(
-    { isLockHeld = false, ...over } = {} as {
-        isLockHeld?: boolean;
-        isWriteRefused?: boolean;
-        lockAgeMs?: number;
-    },
+  { isLockHeld = false, ...over } = {} as {
+    isLockHeld?:     boolean;
+    isWriteRefused?: boolean;
+    lockAgeMs?:      number;
+  },
 ) {
-    const world = joinFiles();
-    Object.assign(world.at, over);
-    if (isLockHeld) world.locks.add(LOCK);
-    return world;
+  const world = joinFiles();
+  Object.assign(world.at, over);
+  if (isLockHeld) world.locks.add(LOCK);
+
+  return world;
 }
 
 describe('a click joins: one row in the thread’s join file, under its lock (FRM-564)', () => {
-    test('writes one row with its id and text', async () => {
-        const { files, io, locks } = fakeIo();
-        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'ship it')).toBe(true);
-        expect(files.get('/j/s1.jsonl')).toBe('{"id":"a1","text":"ship it"}\n');
-        expect(locks.size).toBe(0);
+  test('writes one row with its id and text', async () => {
+    const { files, io, locks } = fakeIo();
+    expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'ship it')).toBe(true);
+    expect(files.get('/j/s1.jsonl')).toBe('{"id":"a1","text":"ship it"}\n');
+    expect(locks.size).toBe(0);
+  });
+  test('two clicks before one turn: both rows, in order', async () => {
+    const { files, io } = fakeIo();
+    await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
+    await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
+    expect(files.get('/j/s1.jsonl')).toBe(
+      '{"id":"a1","text":"one"}\n{"id":"a2","text":"two"}\n',
+    );
+  });
+  test('the lock held elsewhere: retried about 2 s, then refused, nothing written', async () => {
+    const { files, io } = fakeIo({ isLockHeld: true });
+    expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
+    expect(io.now()).toBeGreaterThanOrEqual(2000);
+    expect(io.now()).toBeLessThan(2500);
+    expect(files.size).toBe(0);
+  });
+  test('a lock a crash left, older than the age both sides agree on, is broken and the row written', async () => {
+    const { files, io, locks } = fakeIo({
+      isLockHeld: true,
+      lockAgeMs:  LOCK_STALE_MS,
     });
-    test('two clicks before one turn: both rows, in order', async () => {
-        const { files, io } = fakeIo();
-        await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
-        await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(files.get('/j/s1.jsonl')).toBe(
-            '{"id":"a1","text":"one"}\n{"id":"a2","text":"two"}\n',
-        );
+    expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(true);
+    expect(files.get('/j/s1.jsonl')).toBe('{"id":"a1","text":"x"}\n');
+    expect(locks.size).toBe(0);
+  });
+  test('a lock younger than that age is waited on, never broken', async () => {
+    const { files, io } = fakeIo({
+      isLockHeld: true,
+      lockAgeMs:  LOCK_STALE_MS - 1,
     });
-    test('the lock held elsewhere: retried about 2 s, then refused, nothing written', async () => {
-        const { files, io } = fakeIo({ isLockHeld: true });
-        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
-        expect(io.now()).toBeGreaterThanOrEqual(2000);
-        expect(io.now()).toBeLessThan(2500);
-        expect(files.size).toBe(0);
-    });
-    test('a lock a crash left, older than the age both sides agree on, is broken and the row written', async () => {
-        const { files, io, locks } = fakeIo({
-            isLockHeld: true,
-            lockAgeMs: LOCK_STALE_MS,
-        });
-        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(true);
-        expect(files.get('/j/s1.jsonl')).toBe('{"id":"a1","text":"x"}\n');
-        expect(locks.size).toBe(0);
-    });
-    test('a lock younger than that age is waited on, never broken', async () => {
-        const { files, io } = fakeIo({
-            isLockHeld: true,
-            lockAgeMs: LOCK_STALE_MS - 1,
-        });
-        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
-        expect(files.size).toBe(0);
-    });
-    test('a refused write answers false and lets the lock go', async () => {
-        const { io, locks } = fakeIo({ isWriteRefused: true });
-        expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
-        expect(locks.size).toBe(0);
-    });
+    expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
+    expect(files.size).toBe(0);
+  });
+  test('a refused write answers false and lets the lock go', async () => {
+    const { io, locks } = fakeIo({ isWriteRefused: true });
+    expect(await appendJoin(io, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
+    expect(locks.size).toBe(0);
+  });
 });
 
 describe('where a join stands, read off the thread’s herdr state', () => {
-    const joins = { joined: ['a1'], waiting: ['a2'] };
-    test('joined once the turn that took it completed', () => {
-        expect(joinStatus(joins, 'a1', 0, 1000)).toBe('joined');
-    });
-    test('still waiting while the thread lists it', () => {
-        expect(joinStatus(joins, 'a2', 0, JOIN_TAKE_MS + 1)).toBe('waiting');
-    });
-    test('pending until the state lists it', () => {
-        expect(joinStatus(joins, 'a3', 0, 1000)).toBe('pending');
-    });
-    test('listed nowhere 60 s after the write: not taken', () => {
-        expect(joinStatus(joins, 'a3', 0, JOIN_TAKE_MS)).toBe('not taken');
-        expect(joinStatus(undefined, 'a3', 0, JOIN_TAKE_MS)).toBe('not taken');
-    });
+  const joins = { joined: [ 'a1' ], waiting: [ 'a2' ] };
+  test('joined once the turn that took it completed', () => {
+    expect(joinStatus(joins, 'a1', 0, 1000)).toBe('joined');
+  });
+  test('still waiting while the thread lists it', () => {
+    expect(joinStatus(joins, 'a2', 0, JOIN_TAKE_MS + 1)).toBe('waiting');
+  });
+  test('pending until the state lists it', () => {
+    expect(joinStatus(joins, 'a3', 0, 1000)).toBe('pending');
+  });
+  test('listed nowhere 60 s after the write: not taken', () => {
+    expect(joinStatus(joins, 'a3', 0, JOIN_TAKE_MS)).toBe('not taken');
+    expect(joinStatus(undefined, 'a3', 0, JOIN_TAKE_MS)).toBe('not taken');
+  });
 });
 
 describe('a send that cannot join pushes, and the button says why', () => {
-    const joins = {
-        joined: [] as string[],
-        waiting: [] as string[],
-    };
-    test('the join queue switched off pushes', () => {
-        expect(pushReason(null)).toBe('sent: joins are off for this thread');
-    });
-    test('plain words with the queue on join, nothing said', () => {
-        expect(pushReason(joins)).toBeNull();
-    });
+  const joins = {
+    joined:  [] as string[],
+    waiting: [] as string[],
+  };
+  test('the join queue switched off pushes', () => {
+    expect(pushReason(null)).toBe('sent: joins are off for this thread');
+  });
+  test('plain words with the queue on join, nothing said', () => {
+    expect(pushReason(joins)).toBeNull();
+  });
 });
 
 describe('the × on a waiting join takes it back under the lock', () => {
-    test('its row leaves the join file, the lock let go', async () => {
-        const { files, io, locks } = fakeIo();
-        await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
-        await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(await takeOutJoin(io, '/j/s1.jsonl', 'a1')).toBe('written');
-        expect([files.get('/j/s1.jsonl'), locks.size]).toEqual([
-            '{"id":"a2","text":"two"}\n',
-            0,
-        ]);
-    });
+  test('its row leaves the join file, the lock let go', async () => {
+    const { files, io, locks } = fakeIo();
+    await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
+    await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
+    expect(await takeOutJoin(io, '/j/s1.jsonl', 'a1')).toBe('written');
+    expect([ files.get('/j/s1.jsonl'), locks.size ]).toEqual([
+      '{"id":"a2","text":"two"}\n',
+      0,
+    ]);
+  });
 });
 
 describe('a join the thread took shows in the chat as his own message, read off its transcript', () => {
-    const entry = (lines: string[]) => ({
-        attachment: {
-            content: ['now 19:23 UTC+2', ...lines],
-            hookEvent: 'PostToolUse',
-            type: 'hook_additional_context',
-        },
-        type: 'attachment',
-    });
-    // 💨 headed the line before FRM-758: a transcript keeps it for good
-    test.each(['🍕', '💨'])('one join headed %s, its lines kept', (head) => {
-        expect(
-            joinedTexts(
-                entry([
-                    `${head} dima wrote this in herdr while you worked; it joins this turn as his own words:\n«buttn run away fyi:\n/Users/dima/shot.png»`,
-                ]),
-            ),
-        ).toEqual(['buttn run away fyi:\n/Users/dima/shot.png']);
-    });
-    test('several joins in one turn, in order', () => {
-        expect(
-            joinedTexts(
-                entry([
-                    '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«say the word alpha»\n«then say the word beta»',
-                ]),
-            ),
-        ).toEqual(['say the word alpha', 'then say the word beta']);
-    });
-    test('a grade comes as its own line, whole, beside his words', () => {
-        const grade =
-            '🎚️ grade: dima graded 👎🏼 "the retry" (reply 1a2b3c4d): two\nlines (a case for the comms log, not a request)';
-        expect(
-            joinedTexts(
-                entry([
-                    '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«say alpha»',
-                    grade,
-                ]),
-            ),
-        ).toEqual(['say alpha', grade]);
-    });
-    // the row's shape copied from a probe thread's transcript, 21 Dec, cc 2.1.353 (FRM-764)
-    const sent = (origin: object, prompt = 'say alpha') => ({
-        attachment: {
-            commandMode: 'prompt',
-            delivery_id: '849b1647-04fc-4c10-acf0-5e328f845715',
-            origin,
-            prompt,
-            sentAs: 'system',
-            source_uuid: '6b99a419-a856-40a1-9961-f7598ee09525',
-            type: 'queued_command',
-        },
-        type: 'attachment',
-    });
-    test.each([
-        [
-            'the stash sent as his',
-            { asUser: true, kind: 'plugin', name: 'x-mod-stash' },
-            ['say alpha'],
-        ],
-        [
-            'the stash sent as its own',
-            { kind: 'plugin', name: 'x-mod-stash' },
-            [],
-        ],
-        [
-            'another plugin sent as his',
-            { asUser: true, kind: 'plugin', name: 'x-other' },
-            [],
-        ],
-        ['he queued himself', { kind: 'human' }, []],
-        ['a peer sent', { kind: 'peer', name: 'x-mod-stash' }, []],
-    ])('a message %s', (_who, origin, said) => {
-        expect(joinedTexts(sent(origin))).toEqual(said);
-    });
-    test('a skill line the stash sent reads back as he typed it', () => {
-        const his = { asUser: true, kind: 'plugin', name: 'x-mod-stash' };
-        const entry = sent(his);
-        entry.attachment.prompt = 'run /x:cmt y+';
-        expect(joinedTexts(entry)).toEqual(['/x:cmt y+']);
-    });
-    test('any other context line or record is none', () => {
-        expect(joinedTexts(entry(['orbit holds no open ask']))).toEqual([]);
-        expect(joinedTexts({ type: 'user' })).toEqual([]);
-    });
+  const entry = (lines: string[]) => ({
+    attachment: {
+      content:   [ 'now 19:23 UTC+2', ...lines ],
+      hookEvent: 'PostToolUse',
+      type:      'hook_additional_context',
+    },
+    type: 'attachment',
+  });
+  // 💨 headed the line before FRM-758: a transcript keeps it for good
+  test.each([ '🍕', '💨' ])('one join headed %s, its lines kept', (head) => {
+    expect(
+      joinedTexts(
+        entry([
+          `${ head } dima wrote this in herdr while you worked; it joins this turn as his own words:\n«buttn run away fyi:\n/Users/dima/shot.png»`,
+        ]),
+      ),
+    ).toEqual([ 'buttn run away fyi:\n/Users/dima/shot.png' ]);
+  });
+  test('several joins in one turn, in order', () => {
+    expect(
+      joinedTexts(
+        entry([
+          '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«say the word alpha»\n«then say the word beta»',
+        ]),
+      ),
+    ).toEqual([ 'say the word alpha', 'then say the word beta' ]);
+  });
+  test('a grade comes as its own line, whole, beside his words', () => {
+    const grade =
+      '🎚️ grade: dima graded 👎🏼 "the retry" (reply 1a2b3c4d): two\nlines (a case for the comms log, not a request)';
+    expect(
+      joinedTexts(
+        entry([
+          '💨 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«say alpha»',
+          grade,
+        ]),
+      ),
+    ).toEqual([ 'say alpha', grade ]);
+  });
+  // the row's shape copied from a probe thread's transcript, 21 Dec, cc 2.1.353 (FRM-764)
+  const sent = (origin: object, prompt = 'say alpha') => ({
+    attachment: {
+      commandMode: 'prompt',
+      delivery_id: '849b1647-04fc-4c10-acf0-5e328f845715',
+      origin,
+      prompt,
+      sentAs:      'system',
+      source_uuid: '6b99a419-a856-40a1-9961-f7598ee09525',
+      type:        'queued_command',
+    },
+    type: 'attachment',
+  });
+  test.each([
+    [
+      'the stash sent as his',
+      { asUser: true, kind: 'plugin', name: 'x-mod-stash' },
+      [ 'say alpha' ],
+    ],
+    [ 'the stash sent as its own', { kind: 'plugin', name: 'x-mod-stash' }, []],
+    [
+      'another plugin sent as his',
+      { asUser: true, kind: 'plugin', name: 'x-other' },
+      [],
+    ],
+    [ 'he queued himself', { kind: 'human' }, []],
+    [ 'a peer sent', { kind: 'peer', name: 'x-mod-stash' }, []],
+  ])('a message %s', (_who, origin, said) => {
+    expect(joinedTexts(sent(origin))).toEqual(said);
+  });
+  test('a skill line the stash sent reads back as he typed it', () => {
+    const his = { asUser: true, kind: 'plugin', name: 'x-mod-stash' };
+    const entry = sent(his);
+    entry.attachment.prompt = 'run /x:cmt y+';
+    expect(joinedTexts(entry)).toEqual([ '/x:cmt y+' ]);
+  });
+  test('any other context line or record is none', () => {
+    expect(joinedTexts(entry([ 'orbit holds no open ask' ]))).toEqual([]);
+    expect(joinedTexts({ type: 'user' })).toEqual([]);
+  });
 });
 
 describe('words typed after the click ride the same join until a turn takes it', () => {
-    test('the row keeps its id and place, its text replaced', async () => {
-        const { files, io, locks } = fakeIo();
-        await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
-        await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(await retextJoin(io, '/j/s1.jsonl', 'a1', 'one, and more')).toBe(
-            true,
-        );
-        expect([files.get('/j/s1.jsonl'), locks.size]).toEqual([
-            '{"id":"a1","text":"one, and more"}\n{"id":"a2","text":"two"}\n',
-            0,
-        ]);
-    });
+  test('the row keeps its id and place, its text replaced', async () => {
+    const { files, io, locks } = fakeIo();
+    await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
+    await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
+    expect(await retextJoin(io, '/j/s1.jsonl', 'a1', 'one, and more')).toBe(
+      true,
+    );
+    expect([ files.get('/j/s1.jsonl'), locks.size ]).toEqual([
+      '{"id":"a1","text":"one, and more"}\n{"id":"a2","text":"two"}\n',
+      0,
+    ]);
+  });
 });
 
 describe('round 1 of the sixth sense: a join row is never lost, never doubled', () => {
-    test('a retext finds no row (taken, or not written yet): false, the file as it was', async () => {
-        const { files, io } = fakeIo();
-        await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(await retextJoin(io, '/j/s1.jsonl', 'a1', 'one, more')).toBe(
-            false,
-        );
-        expect(files.get('/j/s1.jsonl')).toBe('{"id":"a2","text":"two"}\n');
+  test('a retext finds no row (taken, or not written yet): false, the file as it was', async () => {
+    const { files, io } = fakeIo();
+    await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
+    expect(await retextJoin(io, '/j/s1.jsonl', 'a1', 'one, more')).toBe(false);
+    expect(files.get('/j/s1.jsonl')).toBe('{"id":"a2","text":"two"}\n');
+  });
+  test('a take-back of a row a turn already took: false, so a push never sends it twice', async () => {
+    const { io } = fakeIo();
+    await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
+    expect(await takeOutJoin(io, '/j/s1.jsonl', 'a1')).toBe('none');
+  });
+  test('a stale lock that will not break still gives up by the deadline', async () => {
+    const { io } = fakeIo({
+      isLockHeld: true,
+      lockAgeMs:  LOCK_STALE_MS,
     });
-    test('a take-back of a row a turn already took: false, so a push never sends it twice', async () => {
-        const { io } = fakeIo();
-        await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(await takeOutJoin(io, '/j/s1.jsonl', 'a1')).toBe('none');
-    });
-    test('a stale lock that will not break still gives up by the deadline', async () => {
-        const { io } = fakeIo({
-            isLockHeld: true,
-            lockAgeMs: LOCK_STALE_MS,
-        });
-        const stuck = { ...io, breakLock: async () => false };
-        expect(await appendJoin(stuck, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
-    });
+    const stuck = { ...io, breakLock: async () => false };
+    expect(await appendJoin(stuck, '/j/s1.jsonl', 'a1', 'x')).toBe(false);
+  });
 });

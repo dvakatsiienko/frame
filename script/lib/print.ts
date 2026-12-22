@@ -22,41 +22,41 @@ const WIDTH = 64;
 
 /** Top-of-script banner. */
 export function title(text: string, subtitle?: string) {
-    newLine();
-    zx.echo(`${bold(gb(text))}${subtitle ? dim(`  ${subtitle}`) : ''}`);
-    zx.echo(dim(RULE.repeat(WIDTH)));
+  newLine();
+  zx.echo(`${ bold(gb(text)) }${ subtitle ? dim(`  ${ subtitle }`) : '' }`);
+  zx.echo(dim(RULE.repeat(WIDTH)));
 }
 
 /** A named phase. Everything after it is indented under it. */
 export function step(text: string) {
-    newLine();
-    zx.echo(`${bb('▸')} ${bold(text)}`);
+  newLine();
+  zx.echo(`${ bb('▸') } ${ bold(text) }`);
 }
 
 /** A group heading inside a listing — quieter than a step. */
 export function group(text: string) {
-    newLine();
-    zx.echo(dim(`  ${text}`));
+  newLine();
+  zx.echo(dim(`  ${ text }`));
 }
 
 export const ok = (text: string, detail?: string) =>
-    zx.echo(`  ${gb('✓')} ${text}${detail ? dim(`  ${detail}`) : ''}`);
+  zx.echo(`  ${ gb('✓') } ${ text }${ detail ? dim(`  ${ detail }`) : '' }`);
 
 export const skip = (text: string, detail?: string) =>
-    zx.echo(`  ${dim('·')} ${dim(text)}${detail ? dim(`  ${detail}`) : ''}`);
+  zx.echo(`  ${ dim('·') } ${ dim(text) }${ detail ? dim(`  ${ detail }`) : '' }`);
 
 export const warn = (text: string, detail?: string) =>
-    zx.echo(`  ${yb('!')} ${text}${detail ? dim(`  ${detail}`) : ''}`);
+  zx.echo(`  ${ yb('!') } ${ text }${ detail ? dim(`  ${ detail }`) : '' }`);
 
 export const fail = (text: string, detail?: string) =>
-    zx.echo(`  ${rb('✗')} ${text}${detail ? dim(`  ${detail}`) : ''}`);
+  zx.echo(`  ${ rb('✗') } ${ text }${ detail ? dim(`  ${ detail }`) : '' }`);
 
-export const note = (text: string) => zx.echo(`    ${dim(text)}`);
+export const note = (text: string) => zx.echo(`    ${ dim(text) }`);
 
 /** Closing line. Green when clean, yellow when something needs a human. */
 export function done(text: string, { clean = true }: { clean?: boolean } = {}) {
-    newLine();
-    zx.echo(dim(RULE.repeat(WIDTH)));
-    zx.echo(clean ? gb(`✓ ${text}`) : yb(`! ${text}`));
-    newLine();
+  newLine();
+  zx.echo(dim(RULE.repeat(WIDTH)));
+  zx.echo(clean ? gb(`✓ ${ text }`) : yb(`! ${ text }`));
+  newLine();
 }

@@ -6,7 +6,7 @@
 
 import { withPaths } from './attach.js';
 import { createJoinRows } from './join-rows.js';
-import { JOINED_FIRST, hasTurn, joinStatus, pushReason } from './joins.js';
+import { hasTurn, JOINED_FIRST, joinStatus, pushReason } from './joins.js';
 
 /** @typedef {import('./joins.js').JoinIo} JoinIo */
 /** @typedef {import('./joins.js').Joins} Joins what the thread's state lists of its joins */
@@ -20,9 +20,9 @@ import { JOINED_FIRST, hasTurn, joinStatus, pushReason } from './joins.js';
  * @param {string} said @param {string} text
  */
 const tookOf = (said, text) =>
-    text !== '' &&
-    (said === text ||
-        (said.startsWith(text) && /^\s/.test(said.slice(text.length))));
+  text !== '' &&
+  (said === text ||
+    (said.startsWith(text) && /^\s/.test(said.slice(text.length))));
 
 /** words typed under a mark reach its join row once his keys rest this long */
 export const RETEXT_MS = 400;
@@ -38,157 +38,164 @@ export const retextWait = (text) => (text.trim() ? RETEXT_MS : 0);
  * @param {() => string} doors.newId
  */
 export function createMagic({ io, dir, quills, newId }) {
-    const rows = createJoinRows({ dir, io });
+  const rows = createJoinRows({ dir, io });
 
-    /** @param {Mark} mark */
-    const set = (mark) => quills.apply(mark.thread, { mark, type: 'marked' });
+  /** @param {Mark} mark */
+  const set = (mark) => quills.apply(mark.thread, { mark, type: 'marked' });
 
-    /** by id: a late answer never drops the mark that replaced it @param {Mark} mark */
-    const drop = (mark) =>
-        quills.apply(mark.thread, { id: mark.id, type: 'unmarked' });
+  /** by id: a late answer never drops the mark that replaced it @param {Mark} mark */
+  const drop = (mark) =>
+    quills.apply(mark.thread, { id: mark.id, type: 'unmarked' });
 
-    /** @param {Mark} mark @param {Joins | null | undefined} joins @returns {Promise<Clicked>} */
-    async function unmark(mark, joins) {
-        if (hasTurn(joins, mark.id)) return { act: 'none', note: JOINED_FIRST };
-        drop(mark);
-        if ((await rows.takeBack(mark.sid, mark.id, () => joins)) === 'out')
-            return { act: 'unmarked', note: null };
-        if (!quills.markOf(mark.thread)) set(mark);
-        return { act: 'none', note: 'still joining, try again' };
-    }
+  /** @param {Mark} mark @param {Joins | null | undefined} joins @returns {Promise<Clicked>} */
+  async function unmark(mark, joins) {
+    if (hasTurn(joins, mark.id)) return { act: 'none', note: JOINED_FIRST };
+    drop(mark);
+    if ((await rows.takeBack(mark.sid, mark.id, () => joins)) === 'out')
+      return { act: 'unmarked', note: null };
+    if (!quills.markOf(mark.thread)) set(mark);
 
+    return { act: 'none', note: 'still joining, try again' };
+  }
+
+  /**
+   * a turn took the mark: it shows as taken, the quill keeps only what he typed after the words that went
+   * @param {Mark} mark @param {string} [said] the words the turn took, when the chat showed them @returns {Settled}
+   */
+  function taken(mark, said) {
+    quills.apply(mark.thread, { id: mark.id, said, type: 'shown' });
+
+    return { files: mark.files ?? [], id: mark.id, note: null };
+  }
+
+  return {
     /**
-     * a turn took the mark: it shows as taken, the quill keeps only what he typed after the words that went
-     * @param {Mark} mark @param {string} [said] the words the turn took, when the chat showed them @returns {Settled}
+     * his marked words just arrived in the chat as his message: the mark settles in that same draw, so the words
+     * leave the quill the moment they show above it, never on the stash's later state write (dima, 12:20)
+     * @param {string} thread
+     * @param {{ at: string | null, text: string }[]} arrived his messages the transcript just added, with their times:
+     *   only one written after the mark counts, so an older message with the same words (a re-read after a thread
+     *   switch brings them all back) never settles it
+     * @returns {Settled | null}
      */
-    function taken(mark, said) {
-        quills.apply(mark.thread, { id: mark.id, said, type: 'shown' });
-        return { files: mark.files ?? [], id: mark.id, note: null };
-    }
+    arrived(thread, arrived) {
+      const mark = quills.markOf(thread);
+      if (mark?.state !== 'pending') return null;
+      const his = arrived.find(
+        (row) =>
+          tookOf(mark.said, row.text.trim()) &&
+          row.at !== null &&
+          Date.parse(row.at) >= mark.at,
+      );
 
-    return {
-        /**
-         * his marked words just arrived in the chat as his message: the mark settles in that same draw, so the words
-         * leave the quill the moment they show above it, never on the stash's later state write (dima, 12:20)
-         * @param {string} thread
-         * @param {{ at: string | null, text: string }[]} arrived his messages the transcript just added, with their times:
-         *   only one written after the mark counts, so an older message with the same words (a re-read after a thread
-         *   switch brings them all back) never settles it
-         * @returns {Settled | null}
-         */
-        arrived(thread, arrived) {
-            const mark = quills.markOf(thread);
-            if (mark?.state !== 'pending') return null;
-            const his = arrived.find(
-                (row) =>
-                    tookOf(mark.said, row.text.trim()) &&
-                    row.at !== null &&
-                    Date.parse(row.at) >= mark.at,
-            );
-            return his ? taken(mark, his.text.trim()) : null;
-        },
-        /**
-         * a click on send. the mark is set, or taken off, before the first wait: draw at once, then await the answer
-         * @param {string} thread the thread's transcript file
-         * @param {string | null} sid its session
-         * @param {string} text the quill's words
-         * @param {Joins | null | undefined} joins what the thread's state lists
-         * @param {string[]} [files] the files waiting, their paths after the words in the row (FRM-638 slice 5)
-         * @returns {Promise<Clicked>} `push`: nothing was marked, the words go as a plain send, `note` says why
-         */
-        async click(thread, sid, text, joins, files = []) {
-            const had = quills.markOf(thread);
-            if (had?.state === 'pending') return unmark(had, joins);
-            const why = pushReason(sid ? joins : null);
-            if (why || !sid) return { act: 'push', note: why };
-            /** @type {Mark} */
-            const mark = {
-                at: io.now(),
-                files,
-                id: newId(),
-                said: text,
-                sid,
-                state: 'pending',
-                thread,
-            };
-            set(mark);
-            if (await rows.add(sid, mark.id, withPaths(text, files)))
-                return { act: 'marked', note: null };
-            drop(mark);
-            return { act: 'none', note: 'not joined, still in the box' };
-        },
-        /** the «joined» mark has been shown long enough @param {string} thread @param {string} id */
-        forget(thread, id) {
-            quills.apply(thread, { id, type: 'unmarked' });
-        },
-        markOf: quills.markOf,
-        /**
-         * before a push: words still marked to join leave the join file first, so they never go twice
-         * @param {string} thread
-         * @param {Joins | null | undefined} joins what the thread's state lists
-         * @returns {Promise<string | null>} null: push; else why not
-         */
-        async release(thread, joins) {
-            const mark = quills.markOf(thread);
-            if (mark?.state !== 'pending') return null;
-            // a row a turn took stays in the join file while the thread lives: only the state says it was taken
-            if ((await rows.takeBack(mark.sid, mark.id, () => joins)) !== 'out')
-                return JOINED_FIRST;
-            drop(mark);
-            return null;
-        },
-        /**
-         * where the thread's mark stands, from its state: a turn took it, or none did in a minute
-         * @param {string} thread
-         * @param {Joins | null | undefined} joins
-         * @returns {Settled | null} null: nothing changed
-         */
-        settle(thread, joins) {
-            const mark = quills.markOf(thread);
-            if (mark?.state !== 'pending') return null;
-            const state = joinStatus(joins, mark.id, mark.at, io.now());
-            if (state === 'joined' || state === 'taken') return taken(mark);
-            if (state !== 'not taken') return null;
-            drop(mark);
-            // its row leaves the file too, so a stash that comes back never hands it in late
-            rows.takeBack(mark.sid, mark.id, () => joins).catch(() => {});
-            return { id: mark.id, note: 'not taken, still in the box' };
-        },
-        /**
-         * he typed on, or a file came or went, under a mark: the same row carries the quill's words and files now; an
-         * emptied quill takes the mark off
-         * @param {string} thread
-         * @param {string} text the quill's words
-         * @param {Joins | null | undefined} joins
-         * @param {string[]} [files] the files waiting
-         * @returns {Promise<boolean>} whether the mark changed
-         */
-        async typed(thread, text, joins, files = []) {
-            // bound to the mark it was typed under: a queued edit never lands on a mark set after it
-            const mark = quills.markOf(thread);
-            if (mark?.state !== 'pending' || hasTurn(joins, mark.id))
-                return false;
-            // at once, whatever is still being written: the emptied quill drops its mark in this same draw
-            if (!text && !files.length)
-                return (await unmark(mark, joins)).act === 'unmarked';
-            const { id } = mark;
-            const body = withPaths(text, files);
-            const isWritten = await rows.reword(mark.sid, id, () => {
-                const now = quills.markOf(thread);
-                return now?.id === id &&
-                    now.state === 'pending' &&
-                    withPaths(now.said, now.files ?? []) !== body
-                    ? { text: body }
-                    : null;
-            });
-            if (!isWritten) return false;
-            const now = quills.apply(thread, {
-                files,
-                id,
-                said: text,
-                type: 'retexted',
-            }).mark;
-            return withPaths(now?.said ?? '', now?.files ?? []) === body;
-        },
-    };
+      return his ? taken(mark, his.text.trim()) : null;
+    },
+    /**
+     * a click on send. the mark is set, or taken off, before the first wait: draw at once, then await the answer
+     * @param {string} thread the thread's transcript file
+     * @param {string | null} sid its session
+     * @param {string} text the quill's words
+     * @param {Joins | null | undefined} joins what the thread's state lists
+     * @param {string[]} [files] the files waiting, their paths after the words in the row (FRM-638 slice 5)
+     * @returns {Promise<Clicked>} `push`: nothing was marked, the words go as a plain send, `note` says why
+     */
+    async click(thread, sid, text, joins, files = []) {
+      const had = quills.markOf(thread);
+      if (had?.state === 'pending') return unmark(had, joins);
+      const why = pushReason(sid ? joins : null);
+      if (why || !sid) return { act: 'push', note: why };
+      /** @type {Mark} */
+      const mark = {
+        at:    io.now(),
+        files,
+        id:    newId(),
+        said:  text,
+        sid,
+        state: 'pending',
+        thread,
+      };
+      set(mark);
+      if (await rows.add(sid, mark.id, withPaths(text, files)))
+        return { act: 'marked', note: null };
+      drop(mark);
+
+      return { act: 'none', note: 'not joined, still in the box' };
+    },
+    /** the «joined» mark has been shown long enough @param {string} thread @param {string} id */
+    forget(thread, id) {
+      quills.apply(thread, { id, type: 'unmarked' });
+    },
+    markOf: quills.markOf,
+    /**
+     * before a push: words still marked to join leave the join file first, so they never go twice
+     * @param {string} thread
+     * @param {Joins | null | undefined} joins what the thread's state lists
+     * @returns {Promise<string | null>} null: push; else why not
+     */
+    async release(thread, joins) {
+      const mark = quills.markOf(thread);
+      if (mark?.state !== 'pending') return null;
+      // a row a turn took stays in the join file while the thread lives: only the state says it was taken
+      if ((await rows.takeBack(mark.sid, mark.id, () => joins)) !== 'out')
+        return JOINED_FIRST;
+      drop(mark);
+
+      return null;
+    },
+    /**
+     * where the thread's mark stands, from its state: a turn took it, or none did in a minute
+     * @param {string} thread
+     * @param {Joins | null | undefined} joins
+     * @returns {Settled | null} null: nothing changed
+     */
+    settle(thread, joins) {
+      const mark = quills.markOf(thread);
+      if (mark?.state !== 'pending') return null;
+      const state = joinStatus(joins, mark.id, mark.at, io.now());
+      if (state === 'joined' || state === 'taken') return taken(mark);
+      if (state !== 'not taken') return null;
+      drop(mark);
+      // its row leaves the file too, so a stash that comes back never hands it in late
+      rows.takeBack(mark.sid, mark.id, () => joins).catch(() => {});
+
+      return { id: mark.id, note: 'not taken, still in the box' };
+    },
+    /**
+     * he typed on, or a file came or went, under a mark: the same row carries the quill's words and files now; an
+     * emptied quill takes the mark off
+     * @param {string} thread
+     * @param {string} text the quill's words
+     * @param {Joins | null | undefined} joins
+     * @param {string[]} [files] the files waiting
+     * @returns {Promise<boolean>} whether the mark changed
+     */
+    async typed(thread, text, joins, files = []) {
+      // bound to the mark it was typed under: a queued edit never lands on a mark set after it
+      const mark = quills.markOf(thread);
+      if (mark?.state !== 'pending' || hasTurn(joins, mark.id)) return false;
+      // at once, whatever is still being written: the emptied quill drops its mark in this same draw
+      if (!text && !files.length)
+        return (await unmark(mark, joins)).act === 'unmarked';
+      const { id } = mark;
+      const body = withPaths(text, files);
+      const isWritten = await rows.reword(mark.sid, id, () => {
+        const now = quills.markOf(thread);
+
+        return now?.id === id &&
+          now.state === 'pending' &&
+          withPaths(now.said, now.files ?? []) !== body
+          ? { text: body }
+          : null;
+      });
+      if (!isWritten) return false;
+      const now = quills.apply(thread, {
+        files,
+        id,
+        said: text,
+        type: 'retexted',
+      }).mark;
+
+      return withPaths(now?.said ?? '', now?.files ?? []) === body;
+    },
+  };
 }

@@ -555,7 +555,7 @@ func suiteSaid(t *testing.T, env []string) string {
 	return readFile(t, envValue(env, "CLAUDE_CALLS")+".out")
 }
 
-// the chain behind real lefthook hooks and the real biome, whose rewrite the commit's format step makes
+// the chain behind real lefthook hooks and the real formatter, whose rewrite the commit's format step makes
 func modsChainFormatted(t *testing.T) (string, []string, func() int) {
 	t.Helper()
 	dir, env, tests := modsChain(t)
@@ -563,16 +563,16 @@ func modsChainFormatted(t *testing.T) (string, []string, func() int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	biome, err := filepath.Abs("../../node_modules/.bin/biome")
+	polish, err := filepath.Abs("../../node_modules/.bin/oxc-polish")
 	if err != nil {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(dir, "lefthook.yaml"), "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh sh -c 'node "+modsDir+"test.ts --skip-tested >> \"$CLAUDE_CALLS.out\"'\n")
 	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec "+lefthook+" run pre-commit --no-auto-install \"$@\"\n")
-	write(t, filepath.Join(dir, "biome.json"), "{}\n")
+	write(t, filepath.Join(dir, "oxfmt.config.ts"), "export default { sortImports: {} };\n")
 	write(t, filepath.Join(dir, ".gitignore"), "node_modules\n")
-	write(t, filepath.Join(dir, "node_modules/.bin/biome"), "#!/bin/sh\nexec "+biome+" \"$@\"\n")
-	gitT(t, dir, "add", "lefthook.yaml", "biome.json", ".gitignore")
+	write(t, filepath.Join(dir, "node_modules/.bin/oxc-polish"), "#!/bin/sh\nexec "+polish+" \"$@\"\n")
+	gitT(t, dir, "add", "lefthook.yaml", "oxfmt.config.ts", ".gitignore")
 	gitT(t, dir, "commit", "-q", "-m", "real hooks")
 	return dir, env, tests
 }
@@ -647,10 +647,6 @@ func TestModsEditPushKeepsBytesTheFormatStepLeavesAlone(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			dir, env, _ := modsChainFormatted(t)
-			// as biome-config-polished: biome's defaults reformat .md and .yaml too, on stdin and on a file alike
-			write(t, filepath.Join(dir, "biome.json"), `{"yaml":{"formatter":{"enabled":false}},"markdown":{"formatter":{"enabled":false}}}`+"\n")
-			gitT(t, dir, "add", "biome.json")
-			gitT(t, dir, "commit", "-q", "-m", "as frame")
 			edited(t, dir, env, c.path, c.body)
 			pushOverlay(t, dir, env)
 			if got := readFile(t, filepath.Join(dir, c.path)); got != c.body {
@@ -669,14 +665,14 @@ func TestModsEditPushKeepsBytesTheFormatStepLeavesAlone(t *testing.T) {
 func TestModsEditFormatsEachCopyOnceARun(t *testing.T) {
 	t.Parallel()
 	dir, env, _ := modsChainFormatted(t)
-	stub := filepath.Join(dir, "node_modules/.bin/biome")
-	calls := filepath.Join(t.TempDir(), "biome")
+	stub := filepath.Join(dir, "node_modules/.bin/oxc-polish")
+	calls := filepath.Join(t.TempDir(), "polish")
 	write(t, stub, "#!/bin/sh\necho \"$*\" >> "+calls+"\n"+strings.SplitN(readFile(t, stub), "\n", 2)[1])
 	edited(t, dir, env, modHooks, "export const register = () => 1;\n")
 	testOverlay(t, dir, env)
 	n := 0
 	for _, call := range nonBlank(readFile(t, calls)) {
-		if strings.Contains(call, "--stdin-file-path="+modHooks) {
+		if strings.Contains(call, modHooks) {
 			n++
 		}
 	}
@@ -893,16 +889,16 @@ func TestModsEditTestRunsTheGatesBesideARedTest(t *testing.T) {
 // a commit's own format step fixes an import order, so the overlay's format gate reads what that step would leave
 func TestModsEditTestFormatGateReadsWhatTheCommitsFormatLeaves(t *testing.T) {
 	t.Parallel()
-	biome, err := filepath.Abs("../../node_modules/.bin/biome")
+	polish, err := filepath.Abs("../../node_modules/.bin/oxc-polish")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir, env := gateFixture(t, "pre-commit:\n  commands:\n    format:\n      glob: \"*.ts\"\n      run: "+biome+" check --no-errors-on-unmatched {staged_files}\n")
-	write(t, filepath.Join(dir, "biome.json"), "{}\n")
+	dir, env := gateFixture(t, "pre-commit:\n  commands:\n    format:\n      glob: \"*.ts\"\n      run: "+polish+" --check {staged_files}\n")
+	write(t, filepath.Join(dir, "oxfmt.config.ts"), "export default { sortImports: {} };\n")
 	write(t, filepath.Join(dir, ".gitignore"), "node_modules\n")
-	write(t, filepath.Join(dir, "node_modules/.bin/biome"), "#!/bin/sh\nexec "+biome+" \"$@\"\n")
-	gitT(t, dir, "add", "biome.json", ".gitignore")
-	gitT(t, dir, "commit", "-q", "-m", "biome")
+	write(t, filepath.Join(dir, "node_modules/.bin/oxc-polish"), "#!/bin/sh\nexec "+polish+" \"$@\"\n")
+	gitT(t, dir, "add", "oxfmt.config.ts", ".gitignore")
+	gitT(t, dir, "commit", "-q", "-m", "formatter")
 	edited(t, dir, env, modHooks, "import { b } from './b.ts';\nimport { a } from './a.ts';\n\nexport const register = () => [a, b];\n")
 	got := xIn(t, dir, env, "mods", "edit", "test", "--whole")
 	if got.code != 0 || verdictsOf(got)["format"] != gateGreen {

@@ -2,11 +2,11 @@ import { exec, hc } from 'herdr';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('herdr', () => ({
-    exec: vi.fn(async () => ({ code: 0, stderr: '', stdout: '' })),
-    hc: vi.fn(async () => ({ code: 0, stderr: '', stdout: '' })),
-    home: () => '/h',
-    readTextFile: vi.fn(async () => null),
-    writeTextFile: vi.fn(async () => null),
+  exec:          vi.fn(async () => ({ code: 0, stderr: '', stdout: '' })),
+  hc:            vi.fn(async () => ({ code: 0, stderr: '', stdout: '' })),
+  home:          () => '/h',
+  readTextFile:  vi.fn(async () => null),
+  writeTextFile: vi.fn(async () => null),
 }));
 
 import { joinFiles } from './join-file-world.ts';
@@ -20,44 +20,45 @@ import { createSendPath } from './send-path.js';
 let sendings = 0;
 
 function sent(message: string) {
-    const said: (string | null)[] = [];
-    const kept: Record<string, string> = {};
-    const store = {
-        getItem: (key: string) => kept[key] ?? null,
-        removeItem: (key: string) => {
-            delete kept[key];
-        },
-        setItem: (key: string, value: string) => {
-            kept[key] = value;
-        },
-    };
-    const path = createSendPath({
-        attachments: { of: () => [], take: () => [] } as never,
-        fileNow: (file) => file,
-        pushed: () => {},
-        quillBox: () => null,
-        quills: createQuills(store),
-        say: (note) => {
-            said.push(note);
-        },
-        sending: () => {
-            sendings += 1;
-        },
-        sendingInto: new Set(),
-        shownAddress: () => 't1',
-        shownFile: () => '/t/a.jsonl',
-        store,
-        typerOf: () => null,
-        typingInto: new Set(),
-    });
-    const cx = {
-        notify: () => {},
-        spawn: (run: (cx: unknown) => unknown) => run(cx),
-        timer: { after: () => {} },
-    };
-    path.push({ value: () => message } as never, cx as never);
-    shownPath = path;
-    return said;
+  const said: (string | null)[] = [];
+  const kept: Record<string, string> = {};
+  const store = {
+    getItem:    (key: string) => kept[ key ] ?? null,
+    removeItem: (key: string) => {
+      delete kept[ key ];
+    },
+    setItem: (key: string, value: string) => {
+      kept[ key ] = value;
+    },
+  };
+  const path = createSendPath({
+    attachments: { of: () => [], take: () => [] } as never,
+    fileNow:     (file) => file,
+    pushed:      () => {},
+    quillBox:    () => null,
+    quills:      createQuills(store),
+    say:         (note) => {
+      said.push(note);
+    },
+    sending: () => {
+      sendings += 1;
+    },
+    sendingInto:  new Set(),
+    shownAddress: () => 't1',
+    shownFile:    () => '/t/a.jsonl',
+    store,
+    typerOf:      () => null,
+    typingInto:   new Set(),
+  });
+  const cx = {
+    notify: () => {},
+    spawn:  (run: (cx: unknown) => unknown) => run(cx),
+    timer:  { after: () => {} },
+  };
+  path.push({ value: () => message } as never, cx as never);
+  shownPath = path;
+
+  return said;
 }
 /** what the thread's transcript gained since the press, as `tail` prints it */
 let written: string[] = [];
@@ -65,702 +66,700 @@ let shownPath: ReturnType<typeof createSendPath>;
 
 /** `tail -c`'s answer: `+N` from byte N on, `N` the last N bytes @param {string} file @param {string} count */
 const tailOf = (file: string, count: string) =>
-    count.startsWith('+')
-        ? file.slice(Number(count.slice(1)) - 1)
-        : file.slice(-Number(count));
+  count.startsWith('+')
+    ? file.slice(Number(count.slice(1)) - 1)
+    : file.slice(-Number(count));
 
 /**
  * a thread whose first send herdr stops at 30 s: the stopped call shows in `ps` for `psRuns` reads, then its screen,
  * its transcript lines, the Enter's and the retry's answers
  */
 function stoppedThread({
-    earlier = [],
-    enter = 0,
-    isStatRefused = false,
-    psRuns = 0,
-    retry = 0,
-    screen,
-    transcript = [],
+  earlier = [],
+  enter = 0,
+  isStatRefused = false,
+  psRuns = 0,
+  retry = 0,
+  screen,
+  transcript = [],
 }: {
-    earlier?: string[];
-    enter?: number;
-    isStatRefused?: boolean;
-    psRuns?: number;
-    retry?: number;
-    screen: string;
-    transcript?: string[];
+  earlier?:       string[];
+  enter?:         number;
+  isStatRefused?: boolean;
+  psRuns?:        number;
+  retry?:         number;
+  screen:         string;
+  transcript?:    string[];
 }) {
-    let sends = 0;
-    let ps = 0;
-    const keys: string[][] = [];
-    const order: string[] = [];
-    vi.mocked(hc).mockImplementation(async (args) => {
-        order.push(args[0] ?? '');
-        if (args[0] === 'send' && ++sends === 1)
-            throw new Error(
-                '`herdr.hc`: hc took longer than 30 s and was stopped',
-            );
-        if (args[0] === 'keys') keys.push(args.slice(2));
-        const code =
-            args[0] === 'send' ? retry : args[0] === 'keys' ? enter : 0;
-        return {
-            code,
-            stderr: code ? 'refused' : '',
-            stdout: args[0] === 'read' ? screen : '',
-        } as never;
-    });
-    /** the transcript's bytes at the send; what was written since follows them */
-    const before = `${[...earlier, 'x'.repeat(4096)].join('\n')}\n`;
-    vi.mocked(exec).mockImplementation(async (command, args) => {
-        if (command === 'ps')
-            order.push(++ps <= psRuns ? 'ps running' : 'ps gone');
-        if (command === 'tail') order.push('tail');
-        const file = `${before}${transcript.join('\n')}`;
-        const stdout =
-            command === 'ps' && ps <= psRuns
-                ? '/opt/homebrew/bin/hc send t1 -- hello there'
-                : command === 'stat'
-                  ? `${before.length}\n`
-                  : command === 'tail'
-                    ? tailOf(file, String(args?.[1]))
-                    : '';
-        return {
-            code: command === 'stat' && isStatRefused ? 1 : 0,
-            stderr: '',
-            stdout,
-        } as never;
-    });
-    return { keys, order, sends: () => sends };
+  let sends = 0;
+  let ps = 0;
+  const keys: string[][] = [];
+  const order: string[] = [];
+  vi.mocked(hc).mockImplementation(async (args) => {
+    order.push(args[ 0 ] ?? '');
+    if (args[ 0 ] === 'send' && ++sends === 1)
+      throw new Error('`herdr.hc`: hc took longer than 30 s and was stopped');
+    if (args[ 0 ] === 'keys') keys.push(args.slice(2));
+    const code = args[ 0 ] === 'send' ? retry : args[ 0 ] === 'keys' ? enter : 0;
+
+    return {
+      code,
+      stderr: code ? 'refused' : '',
+      stdout: args[ 0 ] === 'read' ? screen : '',
+    } as never;
+  });
+  /** the transcript's bytes at the send; what was written since follows them */
+  const before = `${ [ ...earlier, 'x'.repeat(4096) ].join('\n') }\n`;
+  vi.mocked(exec).mockImplementation(async (command, args) => {
+    if (command === 'ps') order.push(++ps <= psRuns ? 'ps running' : 'ps gone');
+    if (command === 'tail') order.push('tail');
+    const file = `${ before }${ transcript.join('\n') }`;
+    const stdout =
+      command === 'ps' && ps <= psRuns
+        ? '/opt/homebrew/bin/hc send t1 -- hello there'
+        : command === 'stat'
+          ? `${ before.length }\n`
+          : command === 'tail'
+            ? tailOf(file, String(args?.[ 1 ]))
+            : '';
+
+    return {
+      code:   command === 'stat' && isStatRefused ? 1 : 0,
+      stderr: '',
+      stdout,
+    } as never;
+  });
+
+  return { keys, order, sends: () => sends };
 }
 
 test('a pushed / command leaves no note under the quill', async () => {
-    const said = sent('/clio:halt wire+');
-    await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));
-    expect(said).toEqual([null]);
+  const said = sent('/clio:halt wire+');
+  await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));
+  expect(said).toEqual([ null ]);
 });
 
 // FRM-723: a hold off the newest over his press lets go when he sends
 test('his send tells the list as it starts', async () => {
-    const before = sendings;
-    const said = sent('words for the thread');
-    await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));
-    expect(sendings).toBe(before + 1);
+  const before = sendings;
+  const said = sent('words for the thread');
+  await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));
+  expect(sendings).toBe(before + 1);
 });
 
 // FRM-585 A3: words and a picture wait in the quill, one note waits to join
 describe('a note sent now', () => {
-    const FILE = '/h/.claude/shelf/herdr-joins/a.jsonl';
-    const THREAD = '/t/a.jsonl';
-    const CX = {
-        notify: () => {},
-        spawn: (run: (cx: unknown) => unknown) => run(CX),
-        timer: { after: () => {} },
-    } as never;
-    async function waiting(address: string | null = 't1') {
-        const { files, io } = joinFiles({ now: 1_000 });
-        const on = { joined: [], taken: [], waiting: [] };
-        const kept = new Map<string, string>();
-        const store = {
-            getItem: (key: string) => kept.get(key) ?? null,
-            removeItem: (key: string) => kept.delete(key),
-            setItem: (key: string, text: string) => kept.set(key, text),
-        };
-        const notes = createNotes({
-            dir: '/h/.claude/shelf/herdr-joins',
-            io,
-            joinsOf: () => on,
-            linesWith: async () => [],
-            logTrial: () => {},
-            movedOn: () => {},
-            newId: () => 'id-1',
-            store,
-        });
-        const quills = createQuills(store);
-        quills.apply(THREAD, { text: 'in the quill', type: 'typed' });
-        const take = vi.fn(() => ['/a.png']);
-        const attached = vi.fn();
-        const typingInto = new Set<string>();
-        const sendingInto = new Set<string>();
-        const pushedInto = new Set<string>();
-        const said: (string | null)[] = [];
-        const told = { sendings: 0 };
-        /** what he looks at */
-        const at = { address, file: THREAD };
-        const path = createSendPath({
-            attachments: { add: attached, of: () => [], take } as never,
-            editorMode: () => null,
-            fileNow: (file) => (file === THREAD ? at.file : file),
-            notePulled: (file, words) => notes.pulled(file, words),
-            pushed: () => {},
-            quillBox: () => null,
-            quills,
-            say: (note, cx) => {
-                said.push(note);
-                cx.notify();
-            },
-            sending: () => {
-                told.sendings += 1;
-            },
-            sendingInto,
-            shownAddress: () => at.address,
-            shownFile: () => at.file,
-            store,
-            typerOf: (a) =>
-                typingInto.has(a)
-                    ? 'chat'
-                    : sendingInto.has(a)
-                      ? 'chatSends'
-                      : pushedInto.has(a)
-                        ? 'orbit'
-                        : null,
-            typingInto,
-        });
-        path.takeJoins(on);
-        const { id } = notes.open(THREAD, {
-            parts: [{ block: 0, range: null, source: 'w', words: 'the retry' }],
-            row: { at: null, id: '1a2b3c4d-0', kind: 'reply' },
-        });
-        notes.typed(THREAD, id, 'why?');
-        await notes.join(THREAD, id, 3);
-        const note = () => notes.of(THREAD).find((n) => n.id === id);
-        return {
-            at,
-            attached,
-            files,
-            id,
-            note,
-            notes,
-            path,
-            pushedInto,
-            quills,
-            said,
-            sendingInto,
-            store,
-            take,
-            told,
-            typingInto,
-        };
-    }
-    beforeEach(() => {
-        written = [];
-        vi.mocked(exec).mockImplementation(
-            async (command) =>
-                ({
-                    code: 0,
-                    stderr: '',
-                    stdout:
-                        command === 'stat'
-                            ? '100\n'
-                            : command === 'tail'
-                              ? written.join('\n')
-                              : '',
-                }) as never,
-        );
-        vi.mocked(hc).mockReset();
-        vi.mocked(hc).mockResolvedValue({
-            code: 0,
+  const FILE = '/h/.claude/shelf/herdr-joins/a.jsonl';
+  const THREAD = '/t/a.jsonl';
+  const CX = {
+    notify: () => {},
+    spawn:  (run: (cx: unknown) => unknown) => run(CX),
+    timer:  { after: () => {} },
+  } as never;
+  async function waiting(address: string | null = 't1') {
+    const { files, io } = joinFiles({ now: 1_000 });
+    const on = { joined: [], taken: [], waiting: [] };
+    const kept = new Map<string, string>();
+    const store = {
+      getItem:    (key: string) => kept.get(key) ?? null,
+      removeItem: (key: string) => kept.delete(key),
+      setItem:    (key: string, text: string) => kept.set(key, text),
+    };
+    const notes = createNotes({
+      dir:       '/h/.claude/shelf/herdr-joins',
+      io,
+      joinsOf:   () => on,
+      linesWith: async () => [],
+      logTrial:  () => {},
+      movedOn:   () => {},
+      newId:     () => 'id-1',
+      store,
+    });
+    const quills = createQuills(store);
+    quills.apply(THREAD, { text: 'in the quill', type: 'typed' });
+    const take = vi.fn(() => [ '/a.png' ]);
+    const attached = vi.fn();
+    const typingInto = new Set<string>();
+    const sendingInto = new Set<string>();
+    const pushedInto = new Set<string>();
+    const said: (string | null)[] = [];
+    const told = { sendings: 0 };
+    /** what he looks at */
+    const at = { address, file: THREAD };
+    const path = createSendPath({
+      attachments: { add: attached, of: () => [], take } as never,
+      editorMode:  () => null,
+      fileNow:     (file) => (file === THREAD ? at.file : file),
+      notePulled:  (file, words) => notes.pulled(file, words),
+      pushed:      () => {},
+      quillBox:    () => null,
+      quills,
+      say:         (note, cx) => {
+        said.push(note);
+        cx.notify();
+      },
+      sending: () => {
+        told.sendings += 1;
+      },
+      sendingInto,
+      shownAddress: () => at.address,
+      shownFile:    () => at.file,
+      store,
+      typerOf:      (a) =>
+        typingInto.has(a)
+          ? 'chat'
+          : sendingInto.has(a)
+            ? 'chatSends'
+            : pushedInto.has(a)
+              ? 'orbit'
+              : null,
+      typingInto,
+    });
+    path.takeJoins(on);
+    const { id } = notes.open(THREAD, {
+      parts: [{ block: 0, range: null, source: 'w', words: 'the retry' }],
+      row:   { at: null, id: '1a2b3c4d-0', kind: 'reply' },
+    });
+    notes.typed(THREAD, id, 'why?');
+    await notes.join(THREAD, id, 3);
+    const note = () => notes.of(THREAD).find((n) => n.id === id);
+
+    return {
+      at,
+      attached,
+      files,
+      id,
+      note,
+      notes,
+      path,
+      pushedInto,
+      quills,
+      said,
+      sendingInto,
+      store,
+      take,
+      told,
+      typingInto,
+    };
+  }
+  beforeEach(() => {
+    written = [];
+    vi.mocked(exec).mockImplementation(
+      async (command) =>
+        ({
+          code:   0,
+          stderr: '',
+          stdout:
+            command === 'stat'
+              ? '100\n'
+              : command === 'tail'
+                ? written.join('\n')
+                : '',
+        }) as never,
+    );
+    vi.mocked(hc).mockReset();
+    vi.mocked(hc).mockResolvedValue({
+      code:   0,
+      stderr: '',
+      stdout: '',
+    } as never);
+  });
+
+  // FRM-723: a hold off the newest over his words lets go when they leave
+  test('tells the list as it starts', async () => {
+    const w = await waiting();
+    await w.path.sendNote(w.notes, w.id, 2, CX);
+    expect(w.told.sendings).toBe(1);
+  });
+
+  test('words he marks to join tell the list', async () => {
+    const w = await waiting();
+    w.path.click({ value: () => 'and this' } as never, CX);
+    await vi.waitFor(() => expect(w.told.sendings).toBe(1));
+  });
+
+  // slice B's review: the chat follows a /clear, so the words of the send behind it follow too
+  test('a send refused after his /clear moved the thread: its words and files are in the quill he sees, and it says why', async () => {
+    const w = await waiting();
+    vi.mocked(hc).mockImplementation(async (args) => {
+      if (args[ 0 ] !== 'send') return { code: 0, stdout: '' } as never;
+      w.at.file = '/t/after-clear.jsonl';
+
+      return { code: 1, stderr: 'refused', stdout: '' } as never;
+    });
+    const cx = {
+      ...(CX as object),
+      spawn: (run: (c: unknown) => unknown) => run(cx),
+    };
+    w.path.push({ value: () => 'and then this' } as never, cx as never);
+    await vi.waitFor(() => expect(w.said.at(-1)).toContain('refused'));
+    expect([
+      w.quills.get('/t/after-clear.jsonl').text,
+      w.quills.get(THREAD).text,
+      w.attached.mock.calls[ 0 ],
+    ]).toEqual([
+      'and then this',
+      'in the quill',
+      [ '/t/after-clear.jsonl', [ '/a.png' ]],
+    ]);
+  });
+
+  test('goes alone, its row out first; the quill’s words and picture stay', async () => {
+    const w = await waiting();
+    expect(w.files.get(FILE)).toContain('why?');
+    const rowAtSend: (string | undefined)[] = [];
+    vi.mocked(hc).mockImplementationOnce(async () => {
+      rowAtSend.push(w.files.get(FILE));
+
+      return { code: 0, stderr: '', stdout: '' } as never;
+    });
+    expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBeNull();
+    expect(rowAtSend).toEqual([ '' ]);
+    expect(vi.mocked(hc).mock.calls).toHaveLength(1);
+    expect(vi.mocked(hc).mock.calls[ 0 ]?.[ 0 ]).toEqual(
+      sendArgs('t1', 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?'),
+    );
+    expect(w.take).not.toHaveBeenCalled();
+    expect(
+      w.quills.show(THREAD, { set_value() {}, value: () => '' } as never),
+    ).toBe('in the quill');
+    expect(w.note()?.state).toBe('sent');
+  });
+
+  test('refused, it is a draft with its words and why', async () => {
+    const w = await waiting();
+    vi.mocked(hc).mockResolvedValueOnce({
+      code:   1,
+      stderr: 'no thread',
+      stdout: '',
+    } as never);
+    expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBe(
+      'Not sent: no thread',
+    );
+    expect(w.note()).toMatchObject({
+      reason: 'Not sent: no thread',
+      state:  'draft',
+      text:   'why?',
+    });
+  });
+
+  // two hc sends into one prompt type into each other (sixth sense round 1)
+  test('waits for a push of orbit’s to be out, and orbit reads it on its way', async () => {
+    const w = await waiting();
+    w.pushedInto.add('t1');
+    const onItsWay: boolean[] = [];
+    vi.mocked(hc).mockImplementationOnce(async () => {
+      onItsWay.push(w.sendingInto.has('t1'));
+
+      return { code: 0, stderr: '', stdout: '' } as never;
+    });
+    const sent = w.path.sendNote(w.notes, w.id, 2, CX);
+
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(vi.mocked(hc)).not.toHaveBeenCalled();
+    w.pushedInto.delete('t1');
+    expect(await sent).toBeNull();
+    expect([ ...onItsWay, w.sendingInto.has('t1') ]).toEqual([ true, false ]);
+  });
+
+  test('two sends held by one push go one after the other, in his order', async () => {
+    const w = await waiting();
+    w.pushedInto.add('t1');
+    const log: string[] = [];
+    vi.mocked(hc).mockImplementation(async (args) => {
+      const said = args.at(-1) ?? '';
+      log.push(`in ${ said }`);
+      await settled();
+      log.push(`out ${ said }`);
+
+      return { code: 0, stderr: '', stdout: '' } as never;
+    });
+    w.path.push({ value: () => 'first' } as never, CX);
+
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    const note = w.path.sendNote(w.notes, w.id, 2, CX);
+
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    w.pushedInto.delete('t1');
+    await note;
+    expect(
+      log.map((l) => l.replace(/dima on.*/, 'note').split('\n')[ 0 ]),
+    ).toEqual([ 'in first', 'out first', 'in note', 'out note' ]);
+  });
+
+  test('a push of orbit’s that never ends: not sent, a draft with why', async () => {
+    const w = await waiting();
+    w.pushedInto.add('t1');
+    expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toContain(
+      'a push from orbit is still typing',
+    );
+    expect(vi.mocked(hc)).not.toHaveBeenCalled();
+    expect(w.note()).toMatchObject({ state: 'draft', text: 'why?' });
+  });
+
+  test('while a pick types into the thread it waits where it is', async () => {
+    const w = await waiting();
+    w.typingInto.add('t1');
+    expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBeTruthy();
+    expect(vi.mocked(hc)).not.toHaveBeenCalled();
+    expect(w.note()?.state).toBe('waiting');
+  });
+
+  test.each([
+    [ 'it', 'sent', 'draft', 'in the quill', 'back in its note' ],
+    [ 'another message', 'else', 'sent', 'else\n\nin the quill', null ],
+  ])(
+    'its × pulls %s out of the queue',
+    async (_what, crossed, state, quill, note) => {
+      const w = await waiting();
+      await w.path.sendNote(w.notes, w.id, 2, CX);
+      const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
+      const queued = crossed === 'sent' ? line : crossed;
+      vi.mocked(hc).mockImplementation(
+        async (args) =>
+          ({
+            code:   0,
             stderr: '',
-            stdout: '',
-        } as never);
-    });
+            stdout:
+              args[ 0 ] === 'read'
+                ? 'Press up to edit queued messages\n───\n❯ \n───'
+                : '',
+          }) as never,
+      );
+      written.push(...popAll(queued));
+      pressCx((cx) => w.path.unsend(queued, cx, () => {}));
+      await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
+      expect([ w.note()?.state, w.note()?.text, w.said ]).toEqual([
+        state,
+        'why?',
+        [ note ],
+      ]);
+      expect(
+        w.quills.show(THREAD, {
+          set_value() {},
+          value: () => '',
+        } as never),
+      ).toBe(quill);
+    },
+  );
 
-    // FRM-723: a hold off the newest over his words lets go when they leave
-    test('tells the list as it starts', async () => {
-        const w = await waiting();
-        await w.path.sendNote(w.notes, w.id, 2, CX);
-        expect(w.told.sendings).toBe(1);
-    });
+  test.each([
+    [
+      'Claude’s box kept some of it',
+      '❯ left over',
+      0,
+      'else\n\nin the quill',
+      "Claude's box kept «left over»: 1 in your quill, 1 back in its note",
+    ],
+    [
+      'it could not go again',
+      '❯ ',
+      1,
+      'in the quill',
+      'not sent again: 1 back in its note',
+    ],
+  ])(
+    'another’s × pulled it too, and %s: its words are its note’s',
+    async (_what, left, code, quill, note) => {
+      const w = await waiting();
+      await w.path.sendNote(w.notes, w.id, 2, CX);
+      const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
+      let isPulled = false;
+      vi.mocked(hc).mockImplementation(async (args) => {
+        const isRead = args[ 0 ] === 'read';
+        if (args[ 0 ] === 'keys') isPulled = true;
 
-    test('words he marks to join tell the list', async () => {
-        const w = await waiting();
-        w.path.click({ value: () => 'and this' } as never, CX);
-        await vi.waitFor(() => expect(w.told.sendings).toBe(1));
-    });
-
-    // slice B's review: the chat follows a /clear, so the words of the send behind it follow too
-    test('a send refused after his /clear moved the thread: its words and files are in the quill he sees, and it says why', async () => {
-        const w = await waiting();
-        vi.mocked(hc).mockImplementation(async (args) => {
-            if (args[0] !== 'send') return { code: 0, stdout: '' } as never;
-            w.at.file = '/t/after-clear.jsonl';
-            return { code: 1, stderr: 'refused', stdout: '' } as never;
-        });
-        const cx = {
-            ...(CX as object),
-            spawn: (run: (c: unknown) => unknown) => run(cx),
-        };
-        w.path.push({ value: () => 'and then this' } as never, cx as never);
-        await vi.waitFor(() => expect(w.said.at(-1)).toContain('refused'));
-        expect([
-            w.quills.get('/t/after-clear.jsonl').text,
-            w.quills.get(THREAD).text,
-            w.attached.mock.calls[0],
-        ]).toEqual([
-            'and then this',
-            'in the quill',
-            ['/t/after-clear.jsonl', ['/a.png']],
-        ]);
-    });
-
-    test('goes alone, its row out first; the quill’s words and picture stay', async () => {
-        const w = await waiting();
-        expect(w.files.get(FILE)).toContain('why?');
-        const rowAtSend: (string | undefined)[] = [];
-        vi.mocked(hc).mockImplementationOnce(async () => {
-            rowAtSend.push(w.files.get(FILE));
-            return { code: 0, stderr: '', stdout: '' } as never;
-        });
-        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBeNull();
-        expect(rowAtSend).toEqual(['']);
-        expect(vi.mocked(hc).mock.calls).toHaveLength(1);
-        expect(vi.mocked(hc).mock.calls[0]?.[0]).toEqual(
-            sendArgs(
-                't1',
-                'dima on "the retry" (reply 1a2b3c4d, 2 back): why?',
-            ),
-        );
-        expect(w.take).not.toHaveBeenCalled();
-        expect(
-            w.quills.show(THREAD, { set_value() {}, value: () => '' } as never),
-        ).toBe('in the quill');
-        expect(w.note()?.state).toBe('sent');
-    });
-
-    test('refused, it is a draft with its words and why', async () => {
-        const w = await waiting();
-        vi.mocked(hc).mockResolvedValueOnce({
-            code: 1,
-            stderr: 'no thread',
-            stdout: '',
-        } as never);
-        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBe(
-            'Not sent: no thread',
-        );
-        expect(w.note()).toMatchObject({
-            reason: 'Not sent: no thread',
-            state: 'draft',
-            text: 'why?',
-        });
-    });
-
-    // two hc sends into one prompt type into each other (sixth sense round 1)
-    test('waits for a push of orbit’s to be out, and orbit reads it on its way', async () => {
-        const w = await waiting();
-        w.pushedInto.add('t1');
-        const onItsWay: boolean[] = [];
-        vi.mocked(hc).mockImplementationOnce(async () => {
-            onItsWay.push(w.sendingInto.has('t1'));
-            return { code: 0, stderr: '', stdout: '' } as never;
-        });
-        const sent = w.path.sendNote(w.notes, w.id, 2, CX);
-        for (let i = 0; i < 10; i++) await Promise.resolve();
-        expect(vi.mocked(hc)).not.toHaveBeenCalled();
-        w.pushedInto.delete('t1');
-        expect(await sent).toBeNull();
-        expect([...onItsWay, w.sendingInto.has('t1')]).toEqual([true, false]);
-    });
-
-    test('two sends held by one push go one after the other, in his order', async () => {
-        const w = await waiting();
-        w.pushedInto.add('t1');
-        const log: string[] = [];
-        vi.mocked(hc).mockImplementation(async (args) => {
-            const said = args.at(-1) ?? '';
-            log.push(`in ${said}`);
-            await settled();
-            log.push(`out ${said}`);
-            return { code: 0, stderr: '', stdout: '' } as never;
-        });
-        w.path.push({ value: () => 'first' } as never, CX);
-        for (let i = 0; i < 10; i++) await Promise.resolve();
-        const note = w.path.sendNote(w.notes, w.id, 2, CX);
-        for (let i = 0; i < 5; i++) await Promise.resolve();
-        w.pushedInto.delete('t1');
-        await note;
-        expect(
-            log.map((l) => l.replace(/dima on.*/, 'note').split('\n')[0]),
-        ).toEqual(['in first', 'out first', 'in note', 'out note']);
-    });
-
-    test('a push of orbit’s that never ends: not sent, a draft with why', async () => {
-        const w = await waiting();
-        w.pushedInto.add('t1');
-        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toContain(
-            'a push from orbit is still typing',
-        );
-        expect(vi.mocked(hc)).not.toHaveBeenCalled();
-        expect(w.note()).toMatchObject({ state: 'draft', text: 'why?' });
-    });
-
-    test('while a pick types into the thread it waits where it is', async () => {
-        const w = await waiting();
-        w.typingInto.add('t1');
-        expect(await w.path.sendNote(w.notes, w.id, 2, CX)).toBeTruthy();
-        expect(vi.mocked(hc)).not.toHaveBeenCalled();
-        expect(w.note()?.state).toBe('waiting');
-    });
-
-    test.each([
-        ['it', 'sent', 'draft', 'in the quill', 'back in its note'],
-        ['another message', 'else', 'sent', 'else\n\nin the quill', null],
-    ])(
-        'its × pulls %s out of the queue',
-        async (_what, crossed, state, quill, note) => {
-            const w = await waiting();
-            await w.path.sendNote(w.notes, w.id, 2, CX);
-            const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
-            const queued = crossed === 'sent' ? line : crossed;
-            vi.mocked(hc).mockImplementation(
-                async (args) =>
-                    ({
-                        code: 0,
-                        stderr: '',
-                        stdout:
-                            args[0] === 'read'
-                                ? 'Press up to edit queued messages\n───\n❯ \n───'
-                                : '',
-                    }) as never,
-            );
-            written.push(...popAll(queued));
-            pressCx((cx) => w.path.unsend(queued, cx, () => {}));
-            await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
-            expect([w.note()?.state, w.note()?.text, w.said]).toEqual([
-                state,
-                'why?',
-                [note],
-            ]);
-            expect(
-                w.quills.show(THREAD, {
-                    set_value() {},
-                    value: () => '',
-                } as never),
-            ).toBe(quill);
-        },
+        return {
+          code:   isRead || args[ 0 ] === 'keys' ? 0 : code,
+          stderr: '',
+          stdout: isRead
+            ? `Press up to edit queued messages\n───\n${ isPulled ? left : '❯ ' }\n───`
+            : '',
+        } as never;
+      });
+      written.push(...popAll('else', line));
+      pressCx((cx) => w.path.unsend('else', cx, () => {}));
+      await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
+      expect([ w.note()?.state, w.note()?.text, w.said ]).toEqual([
+        'draft',
+        'why?',
+        [ note ],
+      ]);
+      expect(
+        w.quills.show(THREAD, {
+          set_value() {},
+          value: () => '',
+        } as never),
+      ).toBe(code ? `else\n\n${ quill }` : quill);
+    },
+  );
+  test.each([
+    [ 'a pull that breaks', true ],
+    [ 'a press while the chat types into the thread', false ],
+  ])('%s ends with the message shown again', async (_what, isBroken) => {
+    const w = await waiting();
+    let fail = () => {};
+    vi.mocked(hc).mockImplementation(
+      () =>
+        new Promise((_done, no) => {
+          fail = () => no(new Error('gone'));
+        }),
     );
-
-    test.each([
-        [
-            'Claude’s box kept some of it',
-            '❯ left over',
-            0,
-            'else\n\nin the quill',
-            "Claude's box kept «left over»: 1 in your quill, 1 back in its note",
-        ],
-        [
-            'it could not go again',
-            '❯ ',
-            1,
-            'in the quill',
-            'not sent again: 1 back in its note',
-        ],
-    ])(
-        'another’s × pulled it too, and %s: its words are its note’s',
-        async (_what, left, code, quill, note) => {
-            const w = await waiting();
-            await w.path.sendNote(w.notes, w.id, 2, CX);
-            const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
-            let isPulled = false;
-            vi.mocked(hc).mockImplementation(async (args) => {
-                const isRead = args[0] === 'read';
-                if (args[0] === 'keys') isPulled = true;
-                return {
-                    code: isRead || args[0] === 'keys' ? 0 : code,
-                    stderr: '',
-                    stdout: isRead
-                        ? `Press up to edit queued messages\n───\n${isPulled ? left : '❯ '}\n───`
-                        : '',
-                } as never;
-            });
-            written.push(...popAll('else', line));
-            pressCx((cx) => w.path.unsend('else', cx, () => {}));
-            await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
-            expect([w.note()?.state, w.note()?.text, w.said]).toEqual([
-                'draft',
-                'why?',
-                [note],
-            ]);
-            expect(
-                w.quills.show(THREAD, {
-                    set_value() {},
-                    value: () => '',
-                } as never),
-            ).toBe(code ? `else\n\n${quill}` : quill);
-        },
-    );
-    test.each([
-        ['a pull that breaks', true],
-        ['a press while the chat types into the thread', false],
-    ])('%s ends with the message shown again', async (_what, isBroken) => {
-        const w = await waiting();
-        let fail = () => {};
-        vi.mocked(hc).mockImplementation(
-            () =>
-                new Promise((_done, no) => {
-                    fail = () => no(new Error('gone'));
-                }),
-        );
-        const press = (done: () => void) =>
-            pressCx((cx) => w.path.unsend('else', cx, done));
-        const first = vi.fn();
-        const second = vi.fn();
-        press(first);
-        expect(first).not.toHaveBeenCalled();
-        press(second);
-        expect(second).toHaveBeenCalledTimes(1);
-        if (!isBroken) return;
-        w.said.length = 0;
-        const logged = vi.spyOn(console, 'error').mockReturnValue();
-        await vi.waitFor(() => expect(hc).toHaveBeenCalled());
-        fail();
-        await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(1));
-        // his words for it, the error itself in the log alone
-        expect(w.said).toEqual(['not taken back, press × again']);
-        expect(logged).toHaveBeenCalledTimes(1);
-        logged.mockRestore();
+    const press = (done: () => void) =>
+      pressCx((cx) => w.path.unsend('else', cx, done));
+    const first = vi.fn();
+    const second = vi.fn();
+    press(first);
+    expect(first).not.toHaveBeenCalled();
+    press(second);
+    expect(second).toHaveBeenCalledTimes(1);
+    if (!isBroken) return;
+    w.said.length = 0;
+    const logged = vi.spyOn(console, 'error').mockReturnValue();
+    await vi.waitFor(() => expect(hc).toHaveBeenCalled());
+    fail();
+    await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(1));
+    // his words for it, the error itself in the log alone
+    expect(w.said).toEqual([ 'not taken back, press × again' ]);
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+  test('a ↩️ in a thread outside herdr says so', async () => {
+    const w = await waiting(null);
+    const done = vi.fn();
+    pressCx((cx) => w.path.unsend('else', cx, done));
+    expect([ done.mock.calls.length, w.said ]).toEqual([
+      1,
+      [ 'not taken back: this thread does not run in herdr' ],
+    ]);
+  });
+  test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {
+    const w = await waiting();
+    await w.path.sendNote(w.notes, w.id, 2, CX);
+    const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
+    const t = stoppedThread({
+      screen:     'Press up to edit queued messages\n───\n❯ \n───',
+      transcript: popAll('else', line),
     });
-    test('a ↩️ in a thread outside herdr says so', async () => {
-        const w = await waiting(null);
-        const done = vi.fn();
-        pressCx((cx) => w.path.unsend('else', cx, done));
-        expect([done.mock.calls.length, w.said]).toEqual([
-            1,
-            ['not taken back: this thread does not run in herdr'],
-        ]);
+    pressCx((cx) => w.path.unsend('else', cx, () => {}));
+    await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
+    expect([ t.sends(), w.said ]).toEqual([ 2, [ null ]]);
+  });
+  test('after a stopped re-send the rest come to the quill, never re-sent', async () => {
+    const w = await waiting();
+    const t = stoppedThread({
+      screen:     'Press up to edit queued messages\n───\n❯ \n───',
+      transcript: popAll('else', 'first', 'second'),
     });
-    test('another’s × re-sent and stopped at 30 s goes once more, never «Not sent again»', async () => {
-        const w = await waiting();
-        await w.path.sendNote(w.notes, w.id, 2, CX);
-        const line = 'dima on "the retry" (reply 1a2b3c4d, 2 back): why?';
-        const t = stoppedThread({
-            screen: 'Press up to edit queued messages\n───\n❯ \n───',
-            transcript: popAll('else', line),
-        });
-        pressCx((cx) => w.path.unsend('else', cx, () => {}));
-        await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
-        expect([t.sends(), w.said]).toEqual([2, [null]]);
-    });
-    test('after a stopped re-send the rest come to the quill, never re-sent', async () => {
-        const w = await waiting();
-        const t = stoppedThread({
-            screen: 'Press up to edit queued messages\n───\n❯ \n───',
-            transcript: popAll('else', 'first', 'second'),
-        });
-        pressCx((cx) => w.path.unsend('else', cx, () => {}));
-        await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
-        expect([
-            t.sends(),
-            w.said,
-            w.quills.show(THREAD, {
-                set_value() {},
-                value: () => '',
-            } as never),
-        ]).toEqual([
-            2,
-            ['A dialog held the thread: 1 in your quill'],
-            'second\n\nelse\n\nin the quill',
-        ]);
-    });
+    pressCx((cx) => w.path.unsend('else', cx, () => {}));
+    await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
+    expect([
+      t.sends(),
+      w.said,
+      w.quills.show(THREAD, {
+        set_value() {},
+        value: () => '',
+      } as never),
+    ]).toEqual([
+      2,
+      [ 'A dialog held the thread: 1 in your quill' ],
+      'second\n\nelse\n\nin the quill',
+    ]);
+  });
 });
 
 // FRM-713:W3: a /plugin dialog held the thread past herdr's 30 s, and «Not sent» came though his words may have landed
 describe('a send herdr stopped at 30 s', () => {
-    const box = (left: string) => `───\n❯ ${left}\n───`;
-    /** a transcript line of his prompt, `ago` ms before now */
-    const prompt = (text: string, ago: number) =>
-        JSON.stringify({
-            message: { content: text, role: 'user' },
-            timestamp: new Date(Date.now() - ago).toISOString(),
-            type: 'user',
-        });
-
-    beforeEach(() => {
-        vi.mocked(hc).mockReset();
-        vi.mocked(exec).mockReset();
+  const box = (left: string) => `───\n❯ ${ left }\n───`;
+  /** a transcript line of his prompt, `ago` ms before now */
+  const prompt = (text: string, ago: number) =>
+    JSON.stringify({
+      message:   { content: text, role: 'user' },
+      timestamp: new Date(Date.now() - ago).toISOString(),
+      type:      'user',
     });
 
-    test('his words in neither the box nor the thread go once more, after the stopped call is gone, and no «Not sent» shows', async () => {
-        const t = stoppedThread({ psRuns: 2, screen: box('') });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(t.sends()).toBe(2));
-        expect([
-            said,
-            t.order.filter((o) => o !== 'read' && o !== 'tail'),
-        ]).toEqual([
-            [null],
-            ['send', 'ps running', 'ps running', 'ps gone', 'send'],
-        ]);
-    });
+  beforeEach(() => {
+    vi.mocked(hc).mockReset();
+    vi.mocked(exec).mockReset();
+  });
 
-    test('his words read as on their way from the push until they landed', async () => {
-        let land = (_sent: never) => {};
-        vi.mocked(exec).mockResolvedValue({ code: 1 } as never);
-        vi.mocked(hc).mockReturnValue(
-            new Promise((done) => {
-                land = done;
-            }),
-        );
-        sent('hello there');
-        await vi.waitFor(() => expect(shownPath.isPushing()).toBe(true));
-        await vi.waitFor(() => expect(hc).toHaveBeenCalled());
-        land({ code: 0, stderr: '' } as never);
-        await vi.waitFor(() => expect(shownPath.isPushing()).toBe(false));
-    });
-
-    test('his words waiting typed in the box are sent with Enter, never typed twice', async () => {
-        const t = stoppedThread({ screen: box('hello there') });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(t.keys).toEqual([['enter']]));
-        expect([t.sends(), said]).toEqual([1, [null]]);
-    });
-
-    test('an Enter that fails on his typed words says «Not sent»', async () => {
-        const t = stoppedThread({ enter: 1, screen: box('hello there') });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(said.length).toBe(2));
-        expect(t.sends()).toBe(1);
-        expect(said[1]).toMatch(/^Not sent/);
-    });
-
-    test('a stopped send that landed late in the thread goes no second time', async () => {
-        const t = stoppedThread({
-            screen: box(''),
-            transcript: [prompt('hello  there', -500)],
-        });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(t.order).toContain('tail'));
-        await settled();
-        await vi.waitFor(() => expect(said).toEqual([null]));
-        expect([t.sends(), t.keys]).toEqual([1, []]);
-    });
-
-    test.each([
-        ['his «ok», a word too short to search', 'ok', prompt('ok', -60_000)],
-        [
-            'Claude Code’s queue taking it while the thread works',
-            'fix the "scroll"',
-            JSON.stringify({
-                content: 'fix the "scroll"',
-                operation: 'enqueue',
-                timestamp: new Date(Date.now() + 60_000).toISOString(),
-                type: 'queue-operation',
-            }),
-        ],
-    ])(
-        'a late landing read as %s goes no second time',
-        async (_what, words, line) => {
-            const t = stoppedThread({
-                screen: box(''),
-                transcript: [line],
-            });
-            const said = sent(words);
-            await vi.waitFor(() => expect(t.order).toContain('tail'));
-            await settled();
-            await settled();
-            await vi.waitFor(() => expect(said).toEqual([null]));
-            expect(t.sends()).toBe(1);
-        },
+  test('his words in neither the box nor the thread go once more, after the stopped call is gone, and no «Not sent» shows', async () => {
+    const t = stoppedThread({ psRuns: 2, screen: box('') });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(t.sends()).toBe(2));
+    expect([ said, t.order.filter((o) => o !== 'read' && o !== 'tail') ]).toEqual(
+      [[ null ], [ 'send', 'ps running', 'ps running', 'ps gone', 'send' ]],
     );
+  });
 
-    test('a landing followed by a megabyte of the thread’s own lines goes no second time', async () => {
-        const hook = JSON.stringify({
-            text: 'h'.repeat(4096),
-            type: 'attachment',
-        });
-        const t = stoppedThread({
-            screen: box(''),
-            transcript: [
-                prompt('hello there', -60_000),
-                ...Array(256).fill(hook),
-            ],
-        });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(t.order).toContain('tail'));
-        await settled();
-        expect([t.sends(), said]).toEqual([1, [null]]);
-    });
-
-    test.each([
-        [
-            'a slash command, as Claude Code writes its tags',
-            '/clio:halt wire+',
-            '<command-message>clio:halt</command-message>\n<command-name>/clio:halt</command-name>\n<command-args>wire+</command-args>',
-        ],
-        [
-            'a paste, in its wrapper',
-            'see this:\nline one',
-            'see this:\n<pasted_content>\nline one\n</pasted_content>',
-        ],
-    ])(
-        '%s that landed late goes no second time',
-        async (_what, words, written) => {
-            const t = stoppedThread({
-                screen: box(''),
-                transcript: [prompt(written, 0)],
-            });
-            const said = sent(words);
-            await vi.waitFor(() => expect(t.order).toContain('tail'));
-            await settled();
-            expect([t.sends(), said]).toEqual([1, [null]]);
-        },
+  test('his words read as on their way from the push until they landed', async () => {
+    let land = (_sent: never) => {};
+    vi.mocked(exec).mockResolvedValue({ code: 1 } as never);
+    vi.mocked(hc).mockReturnValue(
+      new Promise((done) => {
+        land = done;
+      }),
     );
+    sent('hello there');
+    await vi.waitFor(() => expect(shownPath.isPushing()).toBe(true));
+    await vi.waitFor(() => expect(hc).toHaveBeenCalled());
+    land({ code: 0, stderr: '' } as never);
+    await vi.waitFor(() => expect(shownPath.isPushing()).toBe(false));
+  });
 
-    test('words with a picture that landed late as Claude Code’s [Image #1] go no second time', async () => {
-        const t = stoppedThread({
-            screen: box(''),
-            transcript: [prompt('[Image #1] look at this', 0)],
-        });
-        const said = sent('look at this\n/Users/me/shot.png');
-        await vi.waitFor(() => expect(t.order).toContain('tail'));
-        await settled();
-        expect([t.sends(), said]).toEqual([1, [null]]);
-    });
+  test('his words waiting typed in the box are sent with Enter, never typed twice', async () => {
+    const t = stoppedThread({ screen: box('hello there') });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(t.keys).toEqual([[ 'enter' ]]));
+    expect([ t.sends(), said ]).toEqual([ 1, [ null ]]);
+  });
 
-    test('a message of paths alone has no words to find: «Not sent», never a second copy', async () => {
-        const t = stoppedThread({ screen: box('') });
-        const said = sent('/Users/me/shot.png');
-        await vi.waitFor(() => expect(said.length).toBe(2));
-        expect(t.sends()).toBe(1);
-        expect(said[1]).toMatch(/^Not sent/);
-    });
+  test('an Enter that fails on his typed words says «Not sent»', async () => {
+    const t = stoppedThread({ enter: 1, screen: box('hello there') });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(said.length).toBe(2));
+    expect(t.sends()).toBe(1);
+    expect(said[ 1 ]).toMatch(/^Not sent/);
+  });
 
-    test('his own longer words in the box are no typed copy: never Enter, never typed over', async () => {
-        const t = stoppedThread({ screen: box('yes, but wait') });
-        const said = sent('yes');
-        await vi.waitFor(() => expect(said.length).toBe(2));
-        expect([t.sends(), t.keys]).toEqual([1, []]);
+  test('a stopped send that landed late in the thread goes no second time', async () => {
+    const t = stoppedThread({
+      screen:     box(''),
+      transcript: [ prompt('hello  there', -500) ],
     });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(t.order).toContain('tail'));
+    await settled();
+    await vi.waitFor(() => expect(said).toEqual([ null ]));
+    expect([ t.sends(), t.keys ]).toEqual([ 1, []]);
+  });
 
-    test('a box holding other words is never typed over: «Not sent», his draft kept', async () => {
-        const t = stoppedThread({ screen: box('[Pasted text #1 +40 lines]') });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(said.length).toBe(2));
-        expect(t.sends()).toBe(1);
-        expect(said[1]).toMatch(/^Not sent/);
-    });
+  test.each([
+    [ 'his «ok», a word too short to search', 'ok', prompt('ok', -60_000) ],
+    [
+      'Claude Code’s queue taking it while the thread works',
+      'fix the "scroll"',
+      JSON.stringify({
+        content:   'fix the "scroll"',
+        operation: 'enqueue',
+        timestamp: new Date(Date.now() + 60_000).toISOString(),
+        type:      'queue-operation',
+      }),
+    ],
+  ])(
+    'a late landing read as %s goes no second time',
+    async (_what, words, line) => {
+      const t = stoppedThread({
+        screen:     box(''),
+        transcript: [ line ],
+      });
+      const said = sent(words);
+      await vi.waitFor(() => expect(t.order).toContain('tail'));
+      await settled();
+      await settled();
+      await vi.waitFor(() => expect(said).toEqual([ null ]));
+      expect(t.sends()).toBe(1);
+    },
+  );
 
-    test('a transcript it cannot read says «Not sent» and sends nothing twice', async () => {
-        const t = stoppedThread({ isStatRefused: true, screen: box('') });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(said.length).toBe(2));
-        expect(t.sends()).toBe(1);
-        expect(said[1]).toMatch(/^Not sent/);
+  test('a landing followed by a megabyte of the thread’s own lines goes no second time', async () => {
+    const hook = JSON.stringify({
+      text: 'h'.repeat(4096),
+      type: 'attachment',
     });
+    const t = stoppedThread({
+      screen:     box(''),
+      transcript: [ prompt('hello there', -60_000), ...Array(256).fill(hook) ],
+    });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(t.order).toContain('tail'));
+    await settled();
+    expect([ t.sends(), said ]).toEqual([ 1, [ null ]]);
+  });
 
-    test('an older prompt of the same words is no landing: it goes once more', async () => {
-        const t = stoppedThread({
-            earlier: [prompt('yes', 60_000)],
-            screen: box(''),
-        });
-        sent('yes');
-        await vi.waitFor(() => expect(t.sends()).toBe(2));
-    });
+  test.each([
+    [
+      'a slash command, as Claude Code writes its tags',
+      '/clio:halt wire+',
+      '<command-message>clio:halt</command-message>\n<command-name>/clio:halt</command-name>\n<command-args>wire+</command-args>',
+    ],
+    [
+      'a paste, in its wrapper',
+      'see this:\nline one',
+      'see this:\n<pasted_content>\nline one\n</pasted_content>',
+    ],
+  ])(
+    '%s that landed late goes no second time',
+    async (_what, words, written) => {
+      const t = stoppedThread({
+        screen:     box(''),
+        transcript: [ prompt(written, 0) ],
+      });
+      const said = sent(words);
+      await vi.waitFor(() => expect(t.order).toContain('tail'));
+      await settled();
+      expect([ t.sends(), said ]).toEqual([ 1, [ null ]]);
+    },
+  );
 
-    test('a retry that fails too says «Not sent» and his words come back', async () => {
-        const t = stoppedThread({ retry: 1, screen: box('') });
-        const said = sent('hello there');
-        await vi.waitFor(() => expect(said.length).toBe(2));
-        expect([t.sends(), said[1]]).toEqual([2, 'Not sent: refused']);
+  test('words with a picture that landed late as Claude Code’s [Image #1] go no second time', async () => {
+    const t = stoppedThread({
+      screen:     box(''),
+      transcript: [ prompt('[Image #1] look at this', 0) ],
     });
+    const said = sent('look at this\n/Users/me/shot.png');
+    await vi.waitFor(() => expect(t.order).toContain('tail'));
+    await settled();
+    expect([ t.sends(), said ]).toEqual([ 1, [ null ]]);
+  });
+
+  test('a message of paths alone has no words to find: «Not sent», never a second copy', async () => {
+    const t = stoppedThread({ screen: box('') });
+    const said = sent('/Users/me/shot.png');
+    await vi.waitFor(() => expect(said.length).toBe(2));
+    expect(t.sends()).toBe(1);
+    expect(said[ 1 ]).toMatch(/^Not sent/);
+  });
+
+  test('his own longer words in the box are no typed copy: never Enter, never typed over', async () => {
+    const t = stoppedThread({ screen: box('yes, but wait') });
+    const said = sent('yes');
+    await vi.waitFor(() => expect(said.length).toBe(2));
+    expect([ t.sends(), t.keys ]).toEqual([ 1, []]);
+  });
+
+  test('a box holding other words is never typed over: «Not sent», his draft kept', async () => {
+    const t = stoppedThread({ screen: box('[Pasted text #1 +40 lines]') });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(said.length).toBe(2));
+    expect(t.sends()).toBe(1);
+    expect(said[ 1 ]).toMatch(/^Not sent/);
+  });
+
+  test('a transcript it cannot read says «Not sent» and sends nothing twice', async () => {
+    const t = stoppedThread({ isStatRefused: true, screen: box('') });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(said.length).toBe(2));
+    expect(t.sends()).toBe(1);
+    expect(said[ 1 ]).toMatch(/^Not sent/);
+  });
+
+  test('an older prompt of the same words is no landing: it goes once more', async () => {
+    const t = stoppedThread({
+      earlier: [ prompt('yes', 60_000) ],
+      screen:  box(''),
+    });
+    sent('yes');
+    await vi.waitFor(() => expect(t.sends()).toBe(2));
+  });
+
+  test('a retry that fails too says «Not sent» and his words come back', async () => {
+    const t = stoppedThread({ retry: 1, screen: box('') });
+    const said = sent('hello there');
+    await vi.waitFor(() => expect(said.length).toBe(2));
+    expect([ t.sends(), said[ 1 ] ]).toEqual([ 2, 'Not sent: refused' ]);
+  });
 });
 
 // FRM-768 slice A: his words arrive once or stand in the quill of the thread they were for

@@ -39,7 +39,7 @@ const searchQuery = `
         ]
       }
     ) {
-      nodes { ${issueFields} }
+      nodes { ${ issueFields } }
     }
   }
 `;
@@ -47,7 +47,7 @@ const searchQuery = `
 const recentQuery = `
   query RecentIssues($first: Int!) {
     issues(first: $first, orderBy: updatedAt) {
-      nodes { ${issueFields} }
+      nodes { ${ issueFields } }
     }
   }
 `;
@@ -59,7 +59,7 @@ const projectIssueQuery = `
       orderBy: updatedAt
       filter: { project: { id: { eq: $projectId } } }
     ) {
-      nodes { ${issueFields} }
+      nodes { ${ issueFields } }
     }
   }
 `;
@@ -85,90 +85,87 @@ const projectQuery = `
 `;
 
 export const searchIssues = async (term: string) => {
-    const data = await request<IssueListPayload>(searchQuery, {
-        first: searchLimit,
-        term,
-    });
+  const data = await request<IssueListPayload>(searchQuery, {
+    first: searchLimit,
+    term,
+  });
 
-    return data.issues.nodes;
+  return data.issues.nodes;
 };
 
 export const readRecentIssueList = async () => {
-    const data = await request<IssueListPayload>(recentQuery, {
-        first: recentLimit,
-    });
+  const data = await request<IssueListPayload>(recentQuery, {
+    first: recentLimit,
+  });
 
-    return data.issues.nodes;
+  return data.issues.nodes;
 };
 
 export const readProjectIssueList = async (projectId: string) => {
-    const data = await request<IssueListPayload>(projectIssueQuery, {
-        first: projectIssueLimit,
-        projectId,
-    });
+  const data = await request<IssueListPayload>(projectIssueQuery, {
+    first: projectIssueLimit,
+    projectId,
+  });
 
-    return data.issues.nodes;
+  return data.issues.nodes;
 };
 
 export const readProjectList = async () => {
-    const data = await request<{ projects: { nodes: LinearProject[] } }>(
-        projectQuery,
-        { first: projectLimit },
-    );
+  const data = await request<{ projects: { nodes: LinearProject[] } }>(
+    projectQuery,
+    { first: projectLimit },
+  );
 
-    return data.projects.nodes;
+  return data.projects.nodes;
 };
 
 // The hotkey's desktop-app door, the fleet's only linear:// — every other ticket link is https.
 // The shortcut lane never sees an api url, so this is the one place the workspace slug is spelled out.
 export const toIssueAppUrl = (identifier: string) =>
-    `linear://linear.app/x-com/issue/${identifier}`;
+  `linear://linear.app/x-com/issue/${ identifier }`;
 
 /* Helpers */
 const request = async <T>(
-    query: string,
-    variables: Record<string, unknown>,
+  query: string,
+  variables: Record<string, unknown>,
 ): Promise<T> => {
-    // A missing key and a rejected key both come back as 401, and "401 Unauthorized" sends
-    // you looking at linear when the answer is an empty field in raycast. Checked here so
-    // the two say different things.
-    const apiKey =
-        getPreferenceValues<LinearPreferences>().linearApiKey?.trim();
+  // A missing key and a rejected key both come back as 401, and "401 Unauthorized" sends
+  // you looking at linear when the answer is an empty field in raycast. Checked here so
+  // the two say different things.
+  const apiKey = getPreferenceValues<LinearPreferences>().linearApiKey?.trim();
 
-    if (!apiKey) {
-        throw new Error(
-            'no linear api key — set it in raycast settings → extensions → x-ray',
-        );
-    }
+  if (!apiKey) {
+    throw new Error(
+      'no linear api key — set it in raycast settings → extensions → x-ray',
+    );
+  }
 
-    const response = await fetch(linearApi, {
-        body: JSON.stringify({ query, variables }),
-        headers: {
-            Authorization: apiKey,
-            'Content-Type': 'application/json',
-        },
-        method: 'POST',
-    });
+  const response = await fetch(linearApi, {
+    body:    JSON.stringify({ query, variables }),
+    headers: {
+      Authorization:  apiKey,
+      'Content-Type': 'application/json',
+    },
+    method: 'POST',
+  });
 
-    if (response.status === 401) {
-        throw new Error(
-            'linear rejected the api key — check it in raycast settings → extensions → x-ray',
-        );
-    }
+  if (response.status === 401) {
+    throw new Error(
+      'linear rejected the api key — check it in raycast settings → extensions → x-ray',
+    );
+  }
 
-    if (!response.ok) {
-        throw new Error(
-            `Linear replied ${response.status} ${response.statusText}`,
-        );
-    }
+  if (!response.ok) {
+    throw new Error(`Linear replied ${ response.status } ${ response.statusText }`);
+  }
 
-    const payload = (await response.json()) as Payload<T>;
-    const firstError = payload.errors?.[0];
+  const payload = (await response.json()) as Payload<T>;
+  const firstError = payload.errors?.[ 0 ];
 
-    if (firstError) throw new Error(firstError.message);
-    if (!payload.data) throw new Error('Linear returned no data');
+  if (firstError) throw new Error(firstError.message);
+  if (!payload.data) throw new Error('Linear returned no data');
 
-    return payload.data;
+  return payload.data;
 };
 
 /* Types */
@@ -176,83 +173,83 @@ const request = async <T>(
 // raycast-env.d.ts is gitignored, so that namespace does not exist on a fresh checkout
 // and ci would typecheck red. Mirrors the command preference in package.json.
 interface LinearPreferences {
-    linearApiKey: string;
+  linearApiKey: string;
 }
 
 export interface LinearIssue {
-    assignee: LinearUser | null;
-    attachments: { nodes: { id: string }[] };
-    cycle: LinearCycle | null;
-    description: string | null;
-    estimate: number | null;
-    id: string;
-    identifier: string;
-    labels: { nodes: LinearLabel[] };
-    priority: number;
-    priorityLabel: string;
-    project: LinearIssueProject | null;
-    state: LinearState;
-    team: LinearTeam;
-    title: string;
-    updatedAt: string;
-    url: string;
+  assignee:      LinearUser | null;
+  attachments:   { nodes: { id: string }[] };
+  cycle:         LinearCycle | null;
+  description:   string | null;
+  estimate:      number | null;
+  id:            string;
+  identifier:    string;
+  labels:        { nodes: LinearLabel[] };
+  priority:      number;
+  priorityLabel: string;
+  project:       LinearIssueProject | null;
+  state:         LinearState;
+  team:          LinearTeam;
+  title:         string;
+  updatedAt:     string;
+  url:           string;
 }
 
 export interface LinearProject {
-    color: string | null;
-    description: string | null;
-    icon: string | null;
-    id: string;
-    lead: LinearUser | null;
-    name: string;
-    priority: number;
-    progress: number;
-    status: LinearState;
-    teams: { nodes: { key: string }[] };
-    url: string;
+  color:       string | null;
+  description: string | null;
+  icon:        string | null;
+  id:          string;
+  lead:        LinearUser | null;
+  name:        string;
+  priority:    number;
+  progress:    number;
+  status:      LinearState;
+  teams:       { nodes: { key: string }[] };
+  url:         string;
 }
 
 export interface LinearLabel {
-    color: string;
-    id: string;
-    name: string;
+  color: string;
+  id:    string;
+  name:  string;
 }
 
 export interface LinearState {
-    color: string;
-    name: string;
-    // Linear's workflow-state category — triage, backlog, unstarted, started, completed,
-    // canceled. Left as a string because it arrives over the wire: a category added later
-    // must fall back to a plain circle, not crash the row.
-    type: string;
+  color: string;
+  name:  string;
+  // Linear's workflow-state category — triage, backlog, unstarted, started, completed,
+  // canceled. Left as a string because it arrives over the wire: a category added later
+  // must fall back to a plain circle, not crash the row.
+  type:  string;
 }
 
 export interface LinearTeam {
-    key: string;
-    name: string;
+  key:  string;
+  name: string;
 }
 
 export interface LinearUser {
-    avatarUrl: string | null;
-    displayName: string;
+  avatarUrl:   string | null;
+  displayName: string;
 }
 
 interface LinearCycle {
-    name: string | null;
-    number: number;
+  name:   string | null;
+  number: number;
 }
 
 interface LinearIssueProject {
-    color: string | null;
-    icon: string | null;
-    name: string;
+  color: string | null;
+  icon:  string | null;
+  name:  string;
 }
 
 interface IssueListPayload {
-    issues: { nodes: LinearIssue[] };
+  issues: { nodes: LinearIssue[] };
 }
 
 interface Payload<T> {
-    data?: T;
-    errors?: { message: string }[];
+  data?:   T;
+  errors?: { message: string }[];
 }

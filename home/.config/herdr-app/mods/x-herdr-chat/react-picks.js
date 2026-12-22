@@ -6,14 +6,14 @@ import { mkdir, readFile, writeFile } from 'fs/promises';
 import { appHome, home, notify, openOverlay } from 'herdr';
 
 import {
-    REACT_SEVEN,
-    frequentOf,
-    hisOn,
-    ownReactionsOf,
-    pickOp,
-    reactionRow,
-    reactionRowsOf,
-    toggleOwn,
+  frequentOf,
+  hisOn,
+  ownReactionsOf,
+  pickOp,
+  REACT_SEVEN,
+  reactionRow,
+  reactionRowsOf,
+  toggleOwn,
 } from './his-reactions.js';
 import { joinIo, newId } from './join-io.js';
 import { withRowAdded } from './jsonl.js';
@@ -50,12 +50,13 @@ const PICK_FRESH_MS = 5000;
  * @returns {{ x: number, y: number } | 'pointer'}
  */
 export function pickerAt(press, height = PICKER_H) {
-    if (!press) return 'pointer';
-    const above = press.y - 14 - height - 4;
-    return {
-        x: Math.max(8, press.x - 12),
-        y: above >= 8 ? above : press.y + 18,
-    };
+  if (!press) return 'pointer';
+  const above = press.y - 14 - height - 4;
+
+  return {
+    x: Math.max(8, press.x - 12),
+    y: above >= 8 ? above : press.y + 18,
+  };
 }
 
 /**
@@ -66,197 +67,187 @@ export function pickerAt(press, height = PICKER_H) {
  * @param {() => string | null} deps.latestReply the id of the open thread's newest reply, null with none
  */
 export function createReactPicks(deps) {
-    /** one per chat, so herdr's own chat and another of ours never take this one's pick */
-    const pane = `x-herdr-chat-${newId()}`;
-    const sevenToggle = createPopupToggle(SEVEN_CLOSED_AT);
-    /** @type {import('./his-reactions.js').OwnReaction[]} */
-    let own = [];
-    /** @type {Record<string, number>} */
-    let uses = {};
-    /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, isLatest: boolean, file: string, firstWords: string } | null} */
-    let asked = null;
-    let lastAt = 0;
-    /** his setting: the whole picker in place of his seven */
-    let isFull = false;
-    /** each of the seven with his word, from settings @type {[string, string][]} */
-    let words = REACT_SEVEN.map((e) => [e, e]);
+  /** one per chat, so herdr's own chat and another of ours never take this one's pick */
+  const pane = `x-herdr-chat-${ newId() }`;
+  const sevenToggle = createPopupToggle(SEVEN_CLOSED_AT);
+  /** @type {import('./his-reactions.js').OwnReaction[]} */
+  let own = [];
+  /** @type {Record<string, number>} */
+  let uses = {};
+  /** the bubble the open picker is for, and its thread @type {{ target: string, isMine: boolean, isLatest: boolean, file: string, firstWords: string } | null} */
+  let asked = null;
+  let lastAt = 0;
+  /** his setting: the whole picker in place of his seven */
+  let isFull = false;
+  /** each of the seven with his word, from settings @type {[string, string][]} */
+  let words = REACT_SEVEN.map((e) => [ e, e ]);
 
-    const pathOf = (/** @type {string} */ name) =>
-        `${appHome()}/${DATA}/${name}`;
-    const read = (/** @type {string} */ name) =>
-        readFile(pathOf(name), 'utf8').catch(() => null);
-    /** @param {string} name @param {unknown} value */
-    async function keep(name, value) {
-        await mkdir(`${appHome()}/${DATA}`, { recursive: true });
-        await writeFile(pathOf(name), JSON.stringify(value));
-    }
+  const pathOf = (/** @type {string} */ name) => `${ appHome() }/${ DATA }/${ name }`;
+  const read = (/** @type {string} */ name) =>
+    readFile(pathOf(name), 'utf8').catch(() => null);
+  /** @param {string} name @param {unknown} value */
+  async function keep(name, value) {
+    await mkdir(`${ appHome() }/${ DATA }`, { recursive: true });
+    await writeFile(pathOf(name), JSON.stringify(value));
+  }
 
-    /** his emojis on a bubble: his own message's from the chat's store, an agent's from the join file @param {Row} row */
-    const hisOnRow = (row) =>
-        row.kind === 'mine'
-            ? own.filter((r) => r.messageId === row.id).map((r) => r.emoji)
-            : hisOn(deps.joinRows(), row.id);
+  /** his emojis on a bubble: his own message's from the chat's store, an agent's from the join file @param {Row} row */
+  const hisOnRow = (row) =>
+    row.kind === 'mine'
+      ? own.filter((r) => r.messageId === row.id).map((r) => r.emoji)
+      : hisOn(deps.joinRows(), row.id);
 
-    return {
-        /** his picker setting and his words for the seven @param {Record<string, unknown>} values */
-        applySettings(values) {
-            isFull = values['react.fullPicker'] === true;
-            words = REACT_SEVEN.map((e) => {
-                const word = values[`react.${e}.label`];
-                return [e, typeof word === 'string' ? word : e];
-            });
-        },
-        /**
-         * the picker's answer, read each draw: one pick acted on once
-         * @param {unknown} shared what `chat.reactreq` holds @param {import('gpui-kit').Context} cx
-         */
-        heard(shared, cx) {
-            const ask = /** @type {Partial<ReactAsk> | null | undefined} */ (
-                shared
-            );
-            if (
-                typeof ask?.emoji !== 'string' ||
-                typeof ask.at !== 'number' ||
-                ask.pane !== pane ||
-                ask.at === lastAt ||
-                Date.now() - ask.at > PICK_FRESH_MS ||
-                !asked ||
-                asked.target !== ask.target
-            )
-                return;
-            lastAt = ask.at;
-            // a pick closes the seven: the bubble's next press opens them again
-            sevenToggle.forget();
-            const it = asked;
-            const { emoji } = ask;
-            asked = null;
-            uses = { ...uses, [emoji]: (uses[emoji] ?? 0) + 1 };
-            cx.spawn(async (cx) => {
-                await keep(USES_FILE, uses).catch(() => {});
-                if (it.isMine) {
-                    // read again first: another chat may have kept a pick of his since this one loaded
-                    own = toggleOwn(
-                        ownReactionsOf(await read(OWN_FILE)),
-                        it.target,
-                        emoji,
-                    );
-                    cx.notify();
-                    await keep(OWN_FILE, own).catch(() => {});
-                    return;
-                }
-                const joined =
-                    (deps.file() === it.file ? deps.joined() : null) ?? [];
-                // the op is read off the file as the lock holds it, so a second pick before the watch re-read, or a
-                // turn taking the row meanwhile, never writes a stale one
-                const answer = await editLocked(
-                    joinIo,
-                    `${home()}/${JOINS_DIR}/${sidOf(it.file)}.jsonl`,
-                    (was) => {
-                        const op = pickOp(
-                            reactionRowsOf(was),
-                            joined,
-                            it.target,
-                            emoji,
-                        );
-                        if (!op) return null;
-                        return withRowAdded(
-                            was,
-                            reactionRow(
-                                {
-                                    at: Date.now(),
-                                    emoji,
-                                    firstWords: it.firstWords,
-                                    isLatest: it.isLatest,
-                                    messageId: it.target,
-                                    op,
-                                },
-                                `rx-${newId()}`,
-                            ),
-                        );
-                    },
-                );
-                const isWritten = answer !== 'held';
-                if (!isWritten)
-                    notify({
-                        body: 'its thread’s file stayed busy; pick it again',
-                        level: 'error',
-                        title: 'the reaction was not saved',
-                    });
-            });
-        },
-        hisOn: hisOnRow,
-        /** his own bubbles' reactions and his uses, read once @param {import('gpui-kit').AsyncContext} cx */
-        async load(cx) {
-            own = ownReactionsOf(await read(OWN_FILE));
-            try {
-                const parsed = JSON.parse((await read(USES_FILE)) ?? '{}');
-                uses =
-                    parsed &&
-                    typeof parsed === 'object' &&
-                    !Array.isArray(parsed)
-                        ? Object.fromEntries(
-                              Object.entries(parsed).filter(
-                                  ([, n]) => typeof n === 'number',
-                              ),
-                          )
-                        : {};
-            } catch {
-                uses = {};
-            }
-            cx.notify();
-        },
-        /**
-         * the picker, opened on a bubble at his press
-         * @param {Row} row @param {{ x: number, y: number } | null} press in window px
-         */
-        open(row, press) {
-            const file = deps.file();
-            if (!file || (row.kind !== 'mine' && row.kind !== 'reply')) return;
-            const firstWords = (row.text ?? '').trim().slice(0, 60);
-            asked = {
-                file,
-                firstWords,
-                isLatest: row.id === deps.latestReply(),
-                isMine: row.kind === 'mine',
-                target: row.id,
-            };
-            // the seven close on the same bubble's next press (popup-toggle); another bubble's press opens its own
-            if (!isFull)
-                return sevenToggle.press(
-                    () => ({
-                        at: pickerAt(press, SEVEN_H),
-                        height: SEVEN_H,
-                        kind: 'popup',
-                        mod: 'x-herdr-chat',
-                        props: {
-                            reactSeven: {
-                                mine: hisOnRow(row),
-                                pane,
-                                target: row.id,
-                                text: firstWords,
-                                words,
-                            },
-                        },
-                        width: SEVEN_W,
-                    }),
-                    row.id,
-                );
-            openOverlay({
-                at: pickerAt(press),
-                height: PICKER_H,
-                kind: 'popup',
-                mod: 'chat-react',
-                props: {
-                    frequent: frequentOf(uses),
-                    height: PICKER_H,
-                    mine: hisOnRow(row),
-                    pane,
-                    target: row.id,
-                    text: firstWords,
-                    width: PICKER_W,
+  return {
+    /** his picker setting and his words for the seven @param {Record<string, unknown>} values */
+    applySettings(values) {
+      isFull = values[ 'react.fullPicker' ] === true;
+      words = REACT_SEVEN.map((e) => {
+        const word = values[ `react.${ e }.label` ];
+
+        return [ e, typeof word === 'string' ? word : e ];
+      });
+    },
+    /**
+     * the picker's answer, read each draw: one pick acted on once
+     * @param {unknown} shared what `chat.reactreq` holds @param {import('gpui-kit').Context} cx
+     */
+    heard(shared, cx) {
+      const ask = /** @type {Partial<ReactAsk> | null | undefined} */ (shared);
+      if (
+        typeof ask?.emoji !== 'string' ||
+        typeof ask.at !== 'number' ||
+        ask.pane !== pane ||
+        ask.at === lastAt ||
+        Date.now() - ask.at > PICK_FRESH_MS ||
+        !asked ||
+        asked.target !== ask.target
+      )
+        return;
+      lastAt = ask.at;
+      // a pick closes the seven: the bubble's next press opens them again
+      sevenToggle.forget();
+      const it = asked;
+      const { emoji } = ask;
+      asked = null;
+      uses = { ...uses, [ emoji ]: (uses[ emoji ] ?? 0) + 1 };
+      cx.spawn(async (cx) => {
+        await keep(USES_FILE, uses).catch(() => {});
+        if (it.isMine) {
+          // read again first: another chat may have kept a pick of his since this one loaded
+          own = toggleOwn(
+            ownReactionsOf(await read(OWN_FILE)),
+            it.target,
+            emoji,
+          );
+          cx.notify();
+          await keep(OWN_FILE, own).catch(() => {});
+
+          return;
+        }
+        const joined = (deps.file() === it.file ? deps.joined() : null) ?? [];
+        // the op is read off the file as the lock holds it, so a second pick before the watch re-read, or a
+        // turn taking the row meanwhile, never writes a stale one
+        const answer = await editLocked(
+          joinIo,
+          `${ home() }/${ JOINS_DIR }/${ sidOf(it.file) }.jsonl`,
+          (was) => {
+            const op = pickOp(reactionRowsOf(was), joined, it.target, emoji);
+            if (!op) return null;
+
+            return withRowAdded(
+              was,
+              reactionRow(
+                {
+                  at:         Date.now(),
+                  emoji,
+                  firstWords: it.firstWords,
+                  isLatest:   it.isLatest,
+                  messageId:  it.target,
+                  op,
                 },
-                width: PICKER_W,
-            });
+                `rx-${ newId() }`,
+              ),
+            );
+          },
+        );
+        const isWritten = answer !== 'held';
+        if (!isWritten)
+          notify({
+            body:  'its thread’s file stayed busy; pick it again',
+            level: 'error',
+            title: 'the reaction was not saved',
+          });
+      });
+    },
+    hisOn: hisOnRow,
+    /** his own bubbles' reactions and his uses, read once @param {import('gpui-kit').AsyncContext} cx */
+    async load(cx) {
+      own = ownReactionsOf(await read(OWN_FILE));
+      try {
+        const parsed = JSON.parse((await read(USES_FILE)) ?? '{}');
+        uses =
+          parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            ? Object.fromEntries(
+                Object.entries(parsed).filter(([ , n ]) => typeof n === 'number'),
+              )
+            : {};
+      } catch {
+        uses = {};
+      }
+      cx.notify();
+    },
+    /**
+     * the picker, opened on a bubble at his press
+     * @param {Row} row @param {{ x: number, y: number } | null} press in window px
+     */
+    open(row, press) {
+      const file = deps.file();
+      if (!file || (row.kind !== 'mine' && row.kind !== 'reply')) return;
+      const firstWords = (row.text ?? '').trim().slice(0, 60);
+      asked = {
+        file,
+        firstWords,
+        isLatest: row.id === deps.latestReply(),
+        isMine:   row.kind === 'mine',
+        target:   row.id,
+      };
+      // the seven close on the same bubble's next press (popup-toggle); another bubble's press opens its own
+      if (!isFull)
+        return sevenToggle.press(
+          () => ({
+            at:     pickerAt(press, SEVEN_H),
+            height: SEVEN_H,
+            kind:   'popup',
+            mod:    'x-herdr-chat',
+            props:  {
+              reactSeven: {
+                mine:   hisOnRow(row),
+                pane,
+                target: row.id,
+                text:   firstWords,
+                words,
+              },
+            },
+            width: SEVEN_W,
+          }),
+          row.id,
+        );
+      openOverlay({
+        at:     pickerAt(press),
+        height: PICKER_H,
+        kind:   'popup',
+        mod:    'chat-react',
+        props:  {
+          frequent: frequentOf(uses),
+          height:   PICKER_H,
+          mine:     hisOnRow(row),
+          pane,
+          target:   row.id,
+          text:     firstWords,
+          width:    PICKER_W,
         },
-    };
+        width: PICKER_W,
+      });
+    },
+  };
 }

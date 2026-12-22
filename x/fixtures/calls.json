@@ -1,645 +1,645 @@
 {
-    "about": "the one fixture-call list every FRM-284 arm runs. build the world with `x/fixtures/setup.sh <empty dir>`, then run each call with {world} replaced by that dir. a call runs against a FRESH world unless it names `after` — then it runs in the world the named call left. agents must not tell the arms apart: in json mode only `x` (the source dir) and the fields listed in `volatile` may differ between arms.",
-    "calls": [
-        {
-            "argv": [],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "overview-120",
-            "matrix": "bare x overview board",
-            "mode": "tty",
-            "note": "one row per family: chip, purpose, verb names; it fits one screen"
-        },
-        {
-            "argv": [],
-            "cols": 80,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "overview-80",
-            "matrix": "the 80-col fold",
-            "mode": "tty",
-            "note": "under 100 cols the verb names fold under the family purpose"
-        },
-        {
-            "argv": [],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "overview-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "next": "x schema <family>",
-            "note": "families with their verb names only; purposes live in x schema <family> and x --all",
-            "status": "ok"
-        },
-        {
-            "argv": ["--all"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "overview-all",
-            "matrix": "every verb in one table",
-            "mode": "tty"
-        },
-        {
-            "argv": ["handoff", "list"],
-            "cwd": "{world}/repo",
-            "env": {
-                "CLAUDECODE": "1"
-            },
-            "exit": 0,
-            "id": "json-by-agent-env",
-            "matrix": "json mode",
-            "mode": "tty",
-            "note": "CLAUDECODE or AI_AGENT set → the envelope, even on a tty",
-            "status": "ok"
-        },
-        {
-            "argv": ["lane"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "family-help-lane",
-            "matrix": "family help",
-            "mode": "tty"
-        },
-        {
-            "argv": ["lane"],
-            "cols": 80,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "family-help-lane-80",
-            "matrix": "the 80-col fold",
-            "mode": "tty"
-        },
-        {
-            "argv": ["lane", "commit", "--help"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "verb-help",
-            "matrix": "family help",
-            "mode": "tty"
-        },
-        {
-            "argv": ["lane", "commit", "{world}/msg.txt", "--", "notes.txt"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "commit-run",
-            "matrix": "a run view with step states",
-            "mode": "tty",
-            "note": "each step prints once as a still ● when it ends; nothing repaints"
-        },
-        {
-            "argv": ["lane", "commit", "{world}/msg.txt", "--", "notes.txt"],
-            "cwd": "{world}/repo",
-            "data": {
-                "branch": "codie/demo"
-            },
-            "exit": 0,
-            "id": "commit-run-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["lane", "commit", "{world}/msg.txt", "--", "readme.txt"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 1,
-            "id": "commit-failed",
-            "matrix": "failed state",
-            "mode": "tty",
-            "note": "readme.txt is unchanged: empty diff, no commit; the footer names the next command"
-        },
-        {
-            "argv": ["lane", "commit", "{world}/msg.txt", "--", "readme.txt"],
-            "cwd": "{world}/repo",
-            "exit": 1,
-            "id": "commit-failed-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "failed"
-        },
-        {
-            "argv": ["lane", "push"],
-            "cwd": "{world}/repo",
-            "exit": 4,
-            "id": "push-dry-run",
-            "matrix": "dry-run state",
-            "mode": "pipe",
-            "next": "x lane push --apply",
-            "status": "confirm"
-        },
-        {
-            "argv": ["lane", "push"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 4,
-            "id": "push-dry-run-tty",
-            "matrix": "dry-run state",
-            "mode": "tty",
-            "note": "a terminal stdout with stdin not a terminal: the plan board, exit 4, no prompt",
-            "stdin": "none"
-        },
-        {
-            "argv": ["lane", "push"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "push-confirm-form",
-            "keys": ["y", "Enter"],
-            "matrix": "a form (approve an ask)",
-            "mode": "tty",
-            "note": "stdin and stdout a terminal, no --apply: the plan, then a yes/no confirm; yes runs it"
-        },
-        {
-            "after": "commit-run",
-            "argv": ["lane", "push", "--apply"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "push-apply",
-            "matrix": "a run view with step states",
-            "mode": "tty"
-        },
-        {
-            "argv": ["lane", "pr-open"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 4,
-            "id": "pr-open-form",
-            "keys": [
-                "🔧 notes: a second line",
-                "Enter",
-                "../pr-body.md",
-                "Enter",
-                "n",
-                "Enter"
-            ],
-            "matrix": "a form (approve an ask)",
-            "mode": "tty",
-            "note": "missing required args on a tty become form fields; the final confirm answered no → exit 4 printing the exact --apply command. never answer yes here: it would open a real pr"
-        },
-        {
-            "argv": ["lane", "pr-open"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "pr-open-missing-args-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "next": "x lane pr-open --help",
-            "status": "usage"
-        },
-        {
-            "argv": ["lane", "merge-main"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "merge-main",
-            "matrix": "a run view with step states",
-            "mode": "tty"
-        },
-        {
-            "argv": ["lane", "unlock"],
-            "cwd": "{world}/repo",
-            "data": {
-                "unlocked": 0
-            },
-            "exit": 0,
-            "id": "unlock-nothing",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["handoff", "list"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "handoff-list",
-            "matrix": "bare x overview board",
-            "mode": "tty",
-            "note": "three entries, newest first; charm-gum is over 7 days old and is flagged, never deleted"
-        },
-        {
-            "argv": ["handoff", "list", "--for", "cloud-chat"],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "handoff-list-for",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "note": "entries: cli-arms, charm-gum; others: board-sort (for clio)",
-            "status": "ok"
-        },
-        {
-            "argv": ["handoff", "peek", "cli-arms"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "handoff-peek",
-            "matrix": "a markdown report view",
-            "mode": "tty",
-            "note": "the META block rendered as markdown; the file is untouched"
-        },
-        {
-            "argv": ["handoff", "peek", "cli-arms"],
-            "cols": 80,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "handoff-peek-80",
-            "matrix": "the 80-col fold",
-            "mode": "tty"
-        },
-        {
-            "argv": ["handoff", "peek", "board-sort"],
-            "cwd": "{world}/repo",
-            "data": {
-                "slug": "board-sort"
-            },
-            "exit": 0,
-            "id": "handoff-peek-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["handoff", "peek"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "handoff-peek-ambiguous",
-            "matrix": "failed state",
-            "mode": "pipe",
-            "note": "three pending, no slug: the error lists the slugs",
-            "status": "usage"
-        },
-        {
-            "argv": ["handoff", "ingest", "--for", "clio"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "handoff-ingest-picker",
-            "keys": ["Down", "Enter"],
-            "matrix": "a picker (choose a handoff)",
-            "mode": "tty",
-            "note": "several pending, no slug, a terminal: a picker over the slugs, newest first; Down + Enter takes board-sort and prints its CST"
-        },
-        {
-            "argv": ["handoff", "ingest", "board-sort", "--for", "clio"],
-            "cwd": "{world}/repo",
-            "data": {
-                "kept": false,
-                "slug": "board-sort"
-            },
-            "exit": 0,
-            "id": "handoff-ingest-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["handoff", "ingest", "charm-gum", "--for", "clio"],
-            "cwd": "{world}/repo",
-            "data": {
-                "kept": true,
-                "slug": "charm-gum"
-            },
-            "exit": 0,
-            "id": "handoff-ingest-shared",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["schema", "lane", "--level", "short"],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "schema-short",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["schema", "lane", "push"],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "schema-full",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["schema", "handoff", "--level", "short"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "schema-tty",
-            "matrix": "family help",
-            "mode": "tty"
-        },
-        {
-            "argv": ["stats", "--days", "week"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "stats-days-bad",
-            "matrix": "telemetry",
-            "mode": "pipe",
-            "next": "x stats --days 30",
-            "status": "usage"
-        },
-        {
-            "argv": ["fleet", "flow", "--days", "week"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "fleet-flow-days-bad",
-            "matrix": "telemetry",
-            "mode": "pipe",
-            "next": "x fleet flow --days 14",
-            "status": "usage"
-        },
-        {
-            "argv": ["fleet", "ops", "--min-kb", "lots"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "fleet-ops-min-kb-bad",
-            "matrix": "telemetry",
-            "mode": "pipe",
-            "next": "x fleet ops --min-kb 200",
-            "status": "usage"
-        },
-        {
-            "argv": ["stats", "--outside", "--dev"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "stats-outside-dev",
-            "matrix": "telemetry",
-            "mode": "pipe",
-            "next": "x stats --outside",
-            "note": "cc transcripts carry no dev builds, so --dev has nothing to change",
-            "status": "usage"
-        },
-        {
-            "argv": ["stats"],
-            "cols": 100,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "stats-tty",
-            "matrix": "telemetry",
-            "mode": "tty",
-            "note": "the plain summary until the x-stats-board spec lands"
-        },
-        {
-            "argv": ["completion", "zsh"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "completion-zsh",
-            "matrix": "completion",
-            "mode": "tty",
-            "note": "prints a zsh completion script generated from the registry; `source <(x completion zsh)` then `x la<Tab>` → lane, `x lane <Tab>` → the five verbs, `x handoff peek <Tab>` → the pending slugs"
-        },
-        {
-            "argv": ["completion", "zsh"],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "completion-zsh-pipe",
-            "matrix": "completion",
-            "mode": "pipe",
-            "note": "a raw-text view stays raw on a pipe, so `source <(x completion zsh)` works; only --json or CLAUDECODE/AI_AGENT give the { script, shell } envelope"
-        },
-        {
-            "argv": ["lane", "shove"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "unknown-verb",
-            "matrix": "failed state",
-            "mode": "tty",
-            "note": "the error lists the verbs of the lane family"
-        },
-        {
-            "argv": ["lane", "push", "--force"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "unknown-flag-json",
-            "matrix": "json mode",
-            "mode": "pipe",
-            "next": "x lane push --help",
-            "status": "usage"
-        },
-        {
-            "argv": [
-                "lane",
-                "commit",
-                "--hold-unstaged",
-                "{world}/msg.txt",
-                "--",
-                "notes.txt"
-            ],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "env": {
-                "X_STATE": "{world}/state"
-            },
-            "exit": 0,
-            "id": "commit-hold-run",
-            "matrix": "v1.1: hold the other changes aside",
-            "mode": "tty",
-            "note": "draft.txt is held while the hooks run, then back; the board shows hold and restore"
-        },
-        {
-            "argv": [
-                "lane",
-                "commit",
-                "--hold-unstaged",
-                "{world}/msg.txt",
-                "--",
-                "notes.txt"
-            ],
-            "cwd": "{world}/repo",
-            "data": {
-                "branch": "codie/demo"
-            },
-            "exit": 0,
-            "id": "commit-hold-json",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["brief", "check", "{world}/brief.md"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 1,
-            "id": "brief-check-failed",
-            "matrix": "v1.1: a brief with misses",
-            "mode": "tty",
-            "note": "a missing path, an unknown verb, a rate with no n, an exit line with no surface"
-        },
-        {
-            "argv": ["brief", "check", "{world}/brief.md"],
-            "cwd": "{world}/repo",
-            "exit": 1,
-            "id": "brief-check-failed-json",
-            "mode": "pipe",
-            "status": "failed"
-        },
-        {
-            "argv": ["brief", "check", "{world}/brief-ok.md"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "env": {
-                "X_STATE": "{world}/state"
-            },
-            "exit": 0,
-            "id": "brief-check-ok",
-            "matrix": "v1.1: a clean brief, stamped",
-            "mode": "tty"
-        },
-        {
-            "argv": ["brief", "check", "{world}/brief-ok.md"],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "brief-check-ok-json",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["probe", "bare", "is it us or cc?"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "env": {
-                "PATH": "{world}/bin:/usr/bin:/bin"
-            },
-            "exit": 0,
-            "id": "probe-bare",
-            "matrix": "v1.1: a bare probe",
-            "mode": "tty",
-            "note": "a spinner while claude answers, then the answer as markdown and its cost"
-        },
-        {
-            "argv": ["probe", "bare", "is it us or cc?"],
-            "cwd": "{world}/repo",
-            "data": {
-                "model": "claude-haiku-4-5-20251001"
-            },
-            "env": {
-                "PATH": "{world}/bin:/usr/bin:/bin"
-            },
-            "exit": 0,
-            "id": "probe-bare-json",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["knowledge", "list"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "knowledge-list",
-            "matrix": "v1.1: the shelf",
-            "mode": "tty",
-            "note": "three files; macos-apps is unverified and flagged"
-        },
-        {
-            "argv": ["knowledge", "list"],
-            "cols": 80,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "knowledge-list-80",
-            "mode": "tty"
-        },
-        {
-            "argv": ["knowledge", "list"],
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "knowledge-list-json",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["knowledge", "read", "spawn"],
-            "cols": 120,
-            "cwd": "{world}/repo",
-            "exit": 0,
-            "id": "knowledge-read",
-            "matrix": "v1.1: one shelf file as markdown",
-            "mode": "tty"
-        },
-        {
-            "argv": ["knowledge", "read", "spawn"],
-            "cwd": "{world}/repo",
-            "data": {
-                "name": "spawning-mechanics",
-                "verified": "2026-09-27"
-            },
-            "exit": 0,
-            "id": "knowledge-read-json",
-            "mode": "pipe",
-            "status": "ok"
-        },
-        {
-            "argv": ["knowledge", "read", "m"],
-            "cwd": "{world}/repo",
-            "exit": 2,
-            "id": "knowledge-read-ambiguous",
-            "mode": "pipe",
-            "next": "x knowledge list",
-            "status": "usage"
-        }
-    ],
-    "data": {
-        "brief check": "{ brief, checked, repo, sha256, stamp, unchecked } — on a miss: failed, the error lists each line, kind and name",
-        "completion": "{ shell, script }",
-        "fleet stats": "{ v, builtAt, from, to, hours, isCached, lost, torn, unknown, skipped, fleet, threads: { <sid>: <fold> } } — a fold and fleet: { turns, starters: { <starter>: n }, winds: { byDima, byMod, bySelf: [<ctx % or null>], askedAt65 }, keepHot, pushed, slipstreams, ticks, replays, askWaitS: [s], asksOpened, cards: { <type>: n }, emptyWakes, wakesNotHis, parkedS, parkedNowS, clamped }; herdr's stats block reads these names (FRM-705)",
-        "handoff delete": "{ deleted: [{ name, slug }] } — every file named, shared ones too, went to the macos trash",
-        "handoff ingest": "{ name, slug, kept, body } — the file is deleted unless shared (kept: true)",
-        "handoff list": "{ root, entries: [{ name, slug, audience, lane, author, shared, age, stale, bytes, runId }], others: [same] } — newest first; `others` holds what --for <audience> filtered out, [] without --for",
-        "handoff peek": "{ name, slug, age, bytes, meta } — meta is the META block as markdown, null when the CST has none",
-        "handoff write": "{ name, path, replaced, slug } — the CST came on stdin; replaced is the file --replaces removed, null without it",
-        "knowledge list": "{ files: [{ name, purpose, verified, refreshWhen, bytes }], root }",
-        "knowledge read": "{ body, name, path, verified } — the read is logged to $X_STATE/knowledge-reads.jsonl",
-        "lane commit": "{ branch, sha, tree }",
-        "lane commit --hold-unstaged": "{ branch, sha, tree } — the files outside the paths are back byte for byte",
-        "lane merge-main": "{ sha }",
-        "lane pr-open plan": "{ branch, argv }",
-        "lane push": "{ branch, sha, remote, from }",
-        "lane push plan": "{ branch, sha, from, reason }",
-        "lane unlock": "{ tree, unlocked }",
-        "overview": "{ groups: { <family>: [{ name, purpose }] } }",
-        "probe bare": "{ answer, costUsd, cwd, model, ms, sessionId, tokens }",
-        "schema": "{ verbs: [...] } — --level full (default): each verb's whole schema; --level short: [{ name, purpose }]"
+  "about": "the one fixture-call list every FRM-284 arm runs. build the world with `x/fixtures/setup.sh <empty dir>`, then run each call with {world} replaced by that dir. a call runs against a FRESH world unless it names `after` — then it runs in the world the named call left. agents must not tell the arms apart: in json mode only `x` (the source dir) and the fields listed in `volatile` may differ between arms.",
+  "calls": [
+    {
+      "argv": [],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "overview-120",
+      "matrix": "bare x overview board",
+      "mode": "tty",
+      "note": "one row per family: chip, purpose, verb names; it fits one screen"
     },
-    "env": {
-        "CLAUDECODE": "unset in every call except `json-by-agent-env`",
-        "HANDOFF_STORE_ROOT": "{world}/store",
-        "NO_COLOR": "unset in tty calls, so colour shows",
-        "X_KNOWLEDGE_ROOT": "{world}/knowledge in every call, so the shelf is the fixture's",
-        "X_STATE": "{world}/state in every call: stamps, probes and the read log stay in the world"
+    {
+      "argv": [],
+      "cols": 80,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "overview-80",
+      "matrix": "the 80-col fold",
+      "mode": "tty",
+      "note": "under 100 cols the verb names fold under the family purpose"
     },
-    "envelope": {
-        "keys": "key order is not contract: compare parsed json, never bytes",
-        "next": "on failed, usage and confirm: the one command that moves the caller forward",
-        "raw": "a verb whose human view is raw text (completion) prints it raw on a pipe; --json or CLAUDECODE/AI_AGENT still give the envelope",
-        "shape": "{ verb, x, ok, status, data | plan | error, next? } — one line of json on stdout, nothing else on stdout",
-        "status": "ok → exit 0 · failed → exit 1 · usage → exit 2 · confirm → exit 4"
+    {
+      "argv": [],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "overview-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "next": "x schema <family>",
+      "note": "families with their verb names only; purposes live in x schema <family> and x --all",
+      "status": "ok"
     },
-    "modes": {
-        "json": "a terminal, with --json in argv; the json envelope, no prompt ever",
-        "pipe": "stdout is a pipe, stdin is /dev/null; the json envelope, no prompt ever",
-        "tty": "stdin and stdout are a terminal (vhs, or a pty); the human view"
+    {
+      "argv": ["--all"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "overview-all",
+      "matrix": "every verb in one table",
+      "mode": "tty"
     },
-    "volatile": [
-        "x",
-        "data.sha",
-        "data.remote",
-        "data.tree",
-        "data.from",
-        "data.root",
-        "data.entries[].age",
-        "data.entries[].stale",
-        "data.age",
-        "plan.sha",
-        "plan.from"
-    ]
+    {
+      "argv": ["handoff", "list"],
+      "cwd": "{world}/repo",
+      "env": {
+        "CLAUDECODE": "1"
+      },
+      "exit": 0,
+      "id": "json-by-agent-env",
+      "matrix": "json mode",
+      "mode": "tty",
+      "note": "CLAUDECODE or AI_AGENT set → the envelope, even on a tty",
+      "status": "ok"
+    },
+    {
+      "argv": ["lane"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "family-help-lane",
+      "matrix": "family help",
+      "mode": "tty"
+    },
+    {
+      "argv": ["lane"],
+      "cols": 80,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "family-help-lane-80",
+      "matrix": "the 80-col fold",
+      "mode": "tty"
+    },
+    {
+      "argv": ["lane", "commit", "--help"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "verb-help",
+      "matrix": "family help",
+      "mode": "tty"
+    },
+    {
+      "argv": ["lane", "commit", "{world}/msg.txt", "--", "notes.txt"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "commit-run",
+      "matrix": "a run view with step states",
+      "mode": "tty",
+      "note": "each step prints once as a still ● when it ends; nothing repaints"
+    },
+    {
+      "argv": ["lane", "commit", "{world}/msg.txt", "--", "notes.txt"],
+      "cwd": "{world}/repo",
+      "data": {
+        "branch": "codie/demo"
+      },
+      "exit": 0,
+      "id": "commit-run-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["lane", "commit", "{world}/msg.txt", "--", "readme.txt"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 1,
+      "id": "commit-failed",
+      "matrix": "failed state",
+      "mode": "tty",
+      "note": "readme.txt is unchanged: empty diff, no commit; the footer names the next command"
+    },
+    {
+      "argv": ["lane", "commit", "{world}/msg.txt", "--", "readme.txt"],
+      "cwd": "{world}/repo",
+      "exit": 1,
+      "id": "commit-failed-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "failed"
+    },
+    {
+      "argv": ["lane", "push"],
+      "cwd": "{world}/repo",
+      "exit": 4,
+      "id": "push-dry-run",
+      "matrix": "dry-run state",
+      "mode": "pipe",
+      "next": "x lane push --apply",
+      "status": "confirm"
+    },
+    {
+      "argv": ["lane", "push"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 4,
+      "id": "push-dry-run-tty",
+      "matrix": "dry-run state",
+      "mode": "tty",
+      "note": "a terminal stdout with stdin not a terminal: the plan board, exit 4, no prompt",
+      "stdin": "none"
+    },
+    {
+      "argv": ["lane", "push"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "push-confirm-form",
+      "keys": ["y", "Enter"],
+      "matrix": "a form (approve an ask)",
+      "mode": "tty",
+      "note": "stdin and stdout a terminal, no --apply: the plan, then a yes/no confirm; yes runs it"
+    },
+    {
+      "after": "commit-run",
+      "argv": ["lane", "push", "--apply"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "push-apply",
+      "matrix": "a run view with step states",
+      "mode": "tty"
+    },
+    {
+      "argv": ["lane", "pr-open"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 4,
+      "id": "pr-open-form",
+      "keys": [
+        "🔧 notes: a second line",
+        "Enter",
+        "../pr-body.md",
+        "Enter",
+        "n",
+        "Enter"
+      ],
+      "matrix": "a form (approve an ask)",
+      "mode": "tty",
+      "note": "missing required args on a tty become form fields; the final confirm answered no → exit 4 printing the exact --apply command. never answer yes here: it would open a real pr"
+    },
+    {
+      "argv": ["lane", "pr-open"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "pr-open-missing-args-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "next": "x lane pr-open --help",
+      "status": "usage"
+    },
+    {
+      "argv": ["lane", "merge-main"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "merge-main",
+      "matrix": "a run view with step states",
+      "mode": "tty"
+    },
+    {
+      "argv": ["lane", "unlock"],
+      "cwd": "{world}/repo",
+      "data": {
+        "unlocked": 0
+      },
+      "exit": 0,
+      "id": "unlock-nothing",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["handoff", "list"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "handoff-list",
+      "matrix": "bare x overview board",
+      "mode": "tty",
+      "note": "three entries, newest first; charm-gum is over 7 days old and is flagged, never deleted"
+    },
+    {
+      "argv": ["handoff", "list", "--for", "cloud-chat"],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "handoff-list-for",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "note": "entries: cli-arms, charm-gum; others: board-sort (for clio)",
+      "status": "ok"
+    },
+    {
+      "argv": ["handoff", "peek", "cli-arms"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "handoff-peek",
+      "matrix": "a markdown report view",
+      "mode": "tty",
+      "note": "the META block rendered as markdown; the file is untouched"
+    },
+    {
+      "argv": ["handoff", "peek", "cli-arms"],
+      "cols": 80,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "handoff-peek-80",
+      "matrix": "the 80-col fold",
+      "mode": "tty"
+    },
+    {
+      "argv": ["handoff", "peek", "board-sort"],
+      "cwd": "{world}/repo",
+      "data": {
+        "slug": "board-sort"
+      },
+      "exit": 0,
+      "id": "handoff-peek-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["handoff", "peek"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "handoff-peek-ambiguous",
+      "matrix": "failed state",
+      "mode": "pipe",
+      "note": "three pending, no slug: the error lists the slugs",
+      "status": "usage"
+    },
+    {
+      "argv": ["handoff", "ingest", "--for", "clio"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "handoff-ingest-picker",
+      "keys": ["Down", "Enter"],
+      "matrix": "a picker (choose a handoff)",
+      "mode": "tty",
+      "note": "several pending, no slug, a terminal: a picker over the slugs, newest first; Down + Enter takes board-sort and prints its CST"
+    },
+    {
+      "argv": ["handoff", "ingest", "board-sort", "--for", "clio"],
+      "cwd": "{world}/repo",
+      "data": {
+        "kept": false,
+        "slug": "board-sort"
+      },
+      "exit": 0,
+      "id": "handoff-ingest-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["handoff", "ingest", "charm-gum", "--for", "clio"],
+      "cwd": "{world}/repo",
+      "data": {
+        "kept": true,
+        "slug": "charm-gum"
+      },
+      "exit": 0,
+      "id": "handoff-ingest-shared",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["schema", "lane", "--level", "short"],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "schema-short",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["schema", "lane", "push"],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "schema-full",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["schema", "handoff", "--level", "short"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "schema-tty",
+      "matrix": "family help",
+      "mode": "tty"
+    },
+    {
+      "argv": ["stats", "--days", "week"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "stats-days-bad",
+      "matrix": "telemetry",
+      "mode": "pipe",
+      "next": "x stats --days 30",
+      "status": "usage"
+    },
+    {
+      "argv": ["fleet", "flow", "--days", "week"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "fleet-flow-days-bad",
+      "matrix": "telemetry",
+      "mode": "pipe",
+      "next": "x fleet flow --days 14",
+      "status": "usage"
+    },
+    {
+      "argv": ["fleet", "ops", "--min-kb", "lots"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "fleet-ops-min-kb-bad",
+      "matrix": "telemetry",
+      "mode": "pipe",
+      "next": "x fleet ops --min-kb 200",
+      "status": "usage"
+    },
+    {
+      "argv": ["stats", "--outside", "--dev"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "stats-outside-dev",
+      "matrix": "telemetry",
+      "mode": "pipe",
+      "next": "x stats --outside",
+      "note": "cc transcripts carry no dev builds, so --dev has nothing to change",
+      "status": "usage"
+    },
+    {
+      "argv": ["stats"],
+      "cols": 100,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "stats-tty",
+      "matrix": "telemetry",
+      "mode": "tty",
+      "note": "the plain summary until the x-stats-board spec lands"
+    },
+    {
+      "argv": ["completion", "zsh"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "completion-zsh",
+      "matrix": "completion",
+      "mode": "tty",
+      "note": "prints a zsh completion script generated from the registry; `source <(x completion zsh)` then `x la<Tab>` → lane, `x lane <Tab>` → the five verbs, `x handoff peek <Tab>` → the pending slugs"
+    },
+    {
+      "argv": ["completion", "zsh"],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "completion-zsh-pipe",
+      "matrix": "completion",
+      "mode": "pipe",
+      "note": "a raw-text view stays raw on a pipe, so `source <(x completion zsh)` works; only --json or CLAUDECODE/AI_AGENT give the { script, shell } envelope"
+    },
+    {
+      "argv": ["lane", "shove"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "unknown-verb",
+      "matrix": "failed state",
+      "mode": "tty",
+      "note": "the error lists the verbs of the lane family"
+    },
+    {
+      "argv": ["lane", "push", "--force"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "unknown-flag-json",
+      "matrix": "json mode",
+      "mode": "pipe",
+      "next": "x lane push --help",
+      "status": "usage"
+    },
+    {
+      "argv": [
+        "lane",
+        "commit",
+        "--hold-unstaged",
+        "{world}/msg.txt",
+        "--",
+        "notes.txt"
+      ],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "env": {
+        "X_STATE": "{world}/state"
+      },
+      "exit": 0,
+      "id": "commit-hold-run",
+      "matrix": "v1.1: hold the other changes aside",
+      "mode": "tty",
+      "note": "draft.txt is held while the hooks run, then back; the board shows hold and restore"
+    },
+    {
+      "argv": [
+        "lane",
+        "commit",
+        "--hold-unstaged",
+        "{world}/msg.txt",
+        "--",
+        "notes.txt"
+      ],
+      "cwd": "{world}/repo",
+      "data": {
+        "branch": "codie/demo"
+      },
+      "exit": 0,
+      "id": "commit-hold-json",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["brief", "check", "{world}/brief.md"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 1,
+      "id": "brief-check-failed",
+      "matrix": "v1.1: a brief with misses",
+      "mode": "tty",
+      "note": "a missing path, an unknown verb, a rate with no n, an exit line with no surface"
+    },
+    {
+      "argv": ["brief", "check", "{world}/brief.md"],
+      "cwd": "{world}/repo",
+      "exit": 1,
+      "id": "brief-check-failed-json",
+      "mode": "pipe",
+      "status": "failed"
+    },
+    {
+      "argv": ["brief", "check", "{world}/brief-ok.md"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "env": {
+        "X_STATE": "{world}/state"
+      },
+      "exit": 0,
+      "id": "brief-check-ok",
+      "matrix": "v1.1: a clean brief, stamped",
+      "mode": "tty"
+    },
+    {
+      "argv": ["brief", "check", "{world}/brief-ok.md"],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "brief-check-ok-json",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["probe", "bare", "is it us or cc?"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "env": {
+        "PATH": "{world}/bin:/usr/bin:/bin"
+      },
+      "exit": 0,
+      "id": "probe-bare",
+      "matrix": "v1.1: a bare probe",
+      "mode": "tty",
+      "note": "a spinner while claude answers, then the answer as markdown and its cost"
+    },
+    {
+      "argv": ["probe", "bare", "is it us or cc?"],
+      "cwd": "{world}/repo",
+      "data": {
+        "model": "claude-haiku-4-5-20251001"
+      },
+      "env": {
+        "PATH": "{world}/bin:/usr/bin:/bin"
+      },
+      "exit": 0,
+      "id": "probe-bare-json",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["knowledge", "list"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "knowledge-list",
+      "matrix": "v1.1: the shelf",
+      "mode": "tty",
+      "note": "three files; macos-apps is unverified and flagged"
+    },
+    {
+      "argv": ["knowledge", "list"],
+      "cols": 80,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "knowledge-list-80",
+      "mode": "tty"
+    },
+    {
+      "argv": ["knowledge", "list"],
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "knowledge-list-json",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["knowledge", "read", "spawn"],
+      "cols": 120,
+      "cwd": "{world}/repo",
+      "exit": 0,
+      "id": "knowledge-read",
+      "matrix": "v1.1: one shelf file as markdown",
+      "mode": "tty"
+    },
+    {
+      "argv": ["knowledge", "read", "spawn"],
+      "cwd": "{world}/repo",
+      "data": {
+        "name": "spawning-mechanics",
+        "verified": "2026-09-27"
+      },
+      "exit": 0,
+      "id": "knowledge-read-json",
+      "mode": "pipe",
+      "status": "ok"
+    },
+    {
+      "argv": ["knowledge", "read", "m"],
+      "cwd": "{world}/repo",
+      "exit": 2,
+      "id": "knowledge-read-ambiguous",
+      "mode": "pipe",
+      "next": "x knowledge list",
+      "status": "usage"
+    }
+  ],
+  "data": {
+    "brief check": "{ brief, checked, repo, sha256, stamp, unchecked } — on a miss: failed, the error lists each line, kind and name",
+    "completion": "{ shell, script }",
+    "fleet stats": "{ v, builtAt, from, to, hours, isCached, lost, torn, unknown, skipped, fleet, threads: { <sid>: <fold> } } — a fold and fleet: { turns, starters: { <starter>: n }, winds: { byDima, byMod, bySelf: [<ctx % or null>], askedAt65 }, keepHot, pushed, slipstreams, ticks, replays, askWaitS: [s], asksOpened, cards: { <type>: n }, emptyWakes, wakesNotHis, parkedS, parkedNowS, clamped }; herdr's stats block reads these names (FRM-705)",
+    "handoff delete": "{ deleted: [{ name, slug }] } — every file named, shared ones too, went to the macos trash",
+    "handoff ingest": "{ name, slug, kept, body } — the file is deleted unless shared (kept: true)",
+    "handoff list": "{ root, entries: [{ name, slug, audience, lane, author, shared, age, stale, bytes, runId }], others: [same] } — newest first; `others` holds what --for <audience> filtered out, [] without --for",
+    "handoff peek": "{ name, slug, age, bytes, meta } — meta is the META block as markdown, null when the CST has none",
+    "handoff write": "{ name, path, replaced, slug } — the CST came on stdin; replaced is the file --replaces removed, null without it",
+    "knowledge list": "{ files: [{ name, purpose, verified, refreshWhen, bytes }], root }",
+    "knowledge read": "{ body, name, path, verified } — the read is logged to $X_STATE/knowledge-reads.jsonl",
+    "lane commit": "{ branch, sha, tree }",
+    "lane commit --hold-unstaged": "{ branch, sha, tree } — the files outside the paths are back byte for byte",
+    "lane merge-main": "{ sha }",
+    "lane pr-open plan": "{ branch, argv }",
+    "lane push": "{ branch, sha, remote, from }",
+    "lane push plan": "{ branch, sha, from, reason }",
+    "lane unlock": "{ tree, unlocked }",
+    "overview": "{ groups: { <family>: [{ name, purpose }] } }",
+    "probe bare": "{ answer, costUsd, cwd, model, ms, sessionId, tokens }",
+    "schema": "{ verbs: [...] } — --level full (default): each verb's whole schema; --level short: [{ name, purpose }]"
+  },
+  "env": {
+    "CLAUDECODE": "unset in every call except `json-by-agent-env`",
+    "HANDOFF_STORE_ROOT": "{world}/store",
+    "NO_COLOR": "unset in tty calls, so colour shows",
+    "X_KNOWLEDGE_ROOT": "{world}/knowledge in every call, so the shelf is the fixture's",
+    "X_STATE": "{world}/state in every call: stamps, probes and the read log stay in the world"
+  },
+  "envelope": {
+    "keys": "key order is not contract: compare parsed json, never bytes",
+    "next": "on failed, usage and confirm: the one command that moves the caller forward",
+    "raw": "a verb whose human view is raw text (completion) prints it raw on a pipe; --json or CLAUDECODE/AI_AGENT still give the envelope",
+    "shape": "{ verb, x, ok, status, data | plan | error, next? } — one line of json on stdout, nothing else on stdout",
+    "status": "ok → exit 0 · failed → exit 1 · usage → exit 2 · confirm → exit 4"
+  },
+  "modes": {
+    "json": "a terminal, with --json in argv; the json envelope, no prompt ever",
+    "pipe": "stdout is a pipe, stdin is /dev/null; the json envelope, no prompt ever",
+    "tty": "stdin and stdout are a terminal (vhs, or a pty); the human view"
+  },
+  "volatile": [
+    "x",
+    "data.sha",
+    "data.remote",
+    "data.tree",
+    "data.from",
+    "data.root",
+    "data.entries[].age",
+    "data.entries[].stale",
+    "data.age",
+    "plan.sha",
+    "plan.from"
+  ]
 }

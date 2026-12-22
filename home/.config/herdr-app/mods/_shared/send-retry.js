@@ -6,13 +6,13 @@ import { promptLeft } from './queued.js';
 
 /** herdr's words for a call it stopped @param {string} stderr */
 export const isStopped = (stderr) =>
-    /took longer than .* and was stopped/.test(stderr);
+  /took longer than .* and was stopped/.test(stderr);
 
 /** a `ps -axwwo command=` print still holding the stopped send to this thread @param {string} ps @param {string} address */
 export const isSendRunning = (ps, address) =>
-    ps
-        .split('\n')
-        .some((l) => /(^|\/)hc send /.test(l) && l.includes(` ${address} -- `));
+  ps
+    .split('\n')
+    .some((l) => /(^|\/)hc send /.test(l) && l.includes(` ${ address } -- `));
 
 /** @param {string} text */
 const flat = (text) => text.replace(/\s+/g, ' ').trim();
@@ -25,12 +25,13 @@ const flat = (text) => text.replace(/\s+/g, ' ').trim();
  * @returns {'landed' | 'typed' | 'lost' | 'unknown'}
  */
 export function afterStop(message, screen, isLanded) {
-    if (isLanded) return 'landed';
-    const box = screen === null ? null : promptLeft(screen);
-    if (box === null) return 'unknown';
-    if (box && flat(box) === flat(message)) return 'typed';
-    // a box holding other words may be his message shown another way (a long paste reads «[Pasted text #1]»): never
-    // typed over, only an empty box takes it again
-    if (box) return 'unknown';
-    return isLanded === null ? 'unknown' : 'lost';
+  if (isLanded) return 'landed';
+  const box = screen === null ? null : promptLeft(screen);
+  if (box === null) return 'unknown';
+  if (box && flat(box) === flat(message)) return 'typed';
+  // a box holding other words may be his message shown another way (a long paste reads «[Pasted text #1]»): never
+  // typed over, only an empty box takes it again
+  if (box) return 'unknown';
+
+  return isLanded === null ? 'unknown' : 'lost';
 }

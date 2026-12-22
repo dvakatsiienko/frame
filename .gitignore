@@ -84,7 +84,7 @@ home/.claude/shelf/barrel-probe.log
 schedule/state/
 
 # The scan snapshot the daemon hands the chords app, rewritten by `bun run hotkeys:scan`. A
-# picture of this mac's app preferences, not source — and biome reformats it while the
+# picture of this mac's app preferences, not source — and a formatter rewrites it while the
 # generator re-emits raw json, so committing it means a tree that is dirty after every scan.
 # The page says which command is missing when it is absent.
 hotkeys/hotkeys.json

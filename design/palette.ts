@@ -13,75 +13,75 @@ const usage = `design:palette <seed> --ratios 3,4.5,7 [--bg #ffffff] [--name bra
   color.<name>.100, .200, … one step per ratio, in the order given.`;
 
 const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    options: {
-        bg: { default: '#ffffff', type: 'string' },
-        help: { short: 'h', type: 'boolean' },
-        name: { default: 'brand', type: 'string' },
-        ratios: { type: 'string' },
-    },
+  allowPositionals: true,
+  options:          {
+    bg:     { default: '#ffffff', type: 'string' },
+    help:   { short: 'h', type: 'boolean' },
+    name:   { default: 'brand', type: 'string' },
+    ratios: { type: 'string' },
+  },
 });
-const [seed] = positionals;
+const [ seed ] = positionals;
 const ratios = values.ratios?.split(',').map(Number) ?? [];
 if (
-    values.help ||
-    !seed ||
-    ratios.length === 0 ||
-    ratios.some((ratio) => !(ratio >= 1 && ratio <= 21))
+  values.help ||
+  !seed ||
+  ratios.length === 0 ||
+  ratios.some((ratio) => !(ratio >= 1 && ratio <= 21))
 ) {
-    console.log(usage);
-    process.exit(values.help ? 0 : 2);
+  console.log(usage);
+  process.exit(values.help ? 0 : 2);
 }
 
 const lightness = converter('lab65')(values.bg)?.l;
 const problem =
-    (!parse(seed) && `cannot parse seed colour ${seed}`) ||
-    (lightness === undefined && `--bg: cannot parse colour ${values.bg}`) ||
-    (roleGroups.some((group) => group === values.name) &&
-        `--name ${values.name} is a role group, pick another`);
+  (!parse(seed) && `cannot parse seed colour ${ seed }`) ||
+  (lightness === undefined && `--bg: cannot parse colour ${ values.bg }`) ||
+  (roleGroups.some((group) => group === values.name) &&
+    `--name ${ values.name } is a role group, pick another`);
 if (problem || lightness === undefined) {
-    console.error(problem);
-    process.exit(2);
+  console.error(problem);
+  process.exit(2);
 }
 
 const theme = new Theme({
-    backgroundColor: new BackgroundColor({
-        colorKeys: [values.bg as CssColor],
-        name: 'bg',
-        ratios: [],
+  backgroundColor: new BackgroundColor({
+    colorKeys: [ values.bg as CssColor ],
+    name:      'bg',
+    ratios:    [],
+  }),
+  colors: [
+    new Color({
+      colorKeys:  [ seed as CssColor ],
+      colorSpace: 'OKLCH',
+      name:       values.name,
+      ratios,
     }),
-    colors: [
-        new Color({
-            colorKeys: [seed as CssColor],
-            colorSpace: 'OKLCH',
-            name: values.name,
-            ratios,
-        }),
-    ],
-    lightness: Math.round(lightness),
-    output: 'HEX',
+  ],
+  lightness: Math.round(lightness),
+  output:    'HEX',
 });
-const [background, ramp] = theme.contrastColors;
+const [ background, ramp ] = theme.contrastColors;
 if (
-    !background ||
-    !('background' in background) ||
-    !ramp ||
-    !('values' in ramp)
+  !background ||
+  !('background' in background) ||
+  !ramp ||
+  !('values' in ramp)
 ) {
-    throw new Error('leonardo returned no ramp');
+  throw new Error('leonardo returned no ramp');
 }
 
 const steps = Object.fromEntries(
-    ramp.values.map((step, index) => [
-        String((index + 1) * 100),
-        { $description: `${step.contrast}:1 on bg.base`, $value: step.value },
-    ]),
+  ramp.values.map((step, index) => [
+    String((index + 1) * 100),
+    { $description: `${ step.contrast }:1 on bg.base`, $value: step.value },
+  ]),
 );
 const tokens = {
-    color: {
-        $type: 'color',
-        bg: { base: { $value: background.background } },
-        [values.name]: steps,
-    },
+  color: {
+    $type:           'color',
+    bg:              { base: { $value: background.background } },
+    [ values.name ]: steps,
+  },
 };
 console.log(JSON.stringify(tokens, null, 4));

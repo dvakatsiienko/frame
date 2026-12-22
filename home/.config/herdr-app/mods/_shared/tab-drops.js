@@ -6,8 +6,8 @@ import { run } from 'herdr';
 /** @typedef {{ id: string }} DraggedTab */
 
 export const tabDrops = {
-    /** @param {DraggedTab} tab */
-    onClick: (tab) => run('tab.select', { id: tab.id }),
-    /** @param {DraggedTab} tab @param {number} _from @param {number} to its index among the space's tabs */
-    onMove: (tab, _from, to) => run('tab.move', { id: tab.id, index: to + 1 }),
+  /** @param {DraggedTab} tab */
+  onClick: (tab) => run('tab.select', { id: tab.id }),
+  /** @param {DraggedTab} tab @param {number} _from @param {number} to its index among the space's tabs */
+  onMove:  (tab, _from, to) => run('tab.move', { id: tab.id, index: to + 1 }),
 };

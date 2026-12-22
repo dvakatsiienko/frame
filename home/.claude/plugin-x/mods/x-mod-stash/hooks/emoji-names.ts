@@ -9,41 +9,43 @@ const logged = new Set<string>();
 
 /** what emoji.ts read, and the debug log a missing name goes to; `null` is a read that failed: it keeps the last */
 export function holdEmoji(
-    read: Readonly<Record<string, string>> | null,
-    logTo: (line: string) => void,
+  read: Readonly<Record<string, string>> | null,
+  logTo: (line: string) => void,
 ) {
-    log = logTo;
-    if (read) {
-        store = read;
-        isRead = true;
-    } else store ??= {};
+  log = logTo;
+  if (read) {
+    store = read;
+    isRead = true;
+  } else store ??= {};
 }
 
 export const isEmojiRead = () => isRead;
 
 /** the emoji the store holds for a name; nothing before the first read */
 export function emoji(name: string) {
-    if (!store) return '';
-    const found = store[name];
-    if (typeof found === 'string') return found;
-    if (isRead && !logged.has(name)) {
-        logged.add(name);
-        log?.(`emoji: «${name}» is not in the store`);
-    }
-    return '?';
+  if (!store) return '';
+  const found = store[ name ];
+  if (typeof found === 'string') return found;
+  if (isRead && !logged.has(name)) {
+    logged.add(name);
+    log?.(`emoji: «${ name }» is not in the store`);
+  }
+
+  return '?';
 }
 
 /** a fleet member's badge, `badge-<name>` in the store (FRM-753 exit 8); nothing before the first read, «?» for a
  * name the read store lacks */
 export function badge(name: string) {
-    if (!store) return '';
-    const found = store[`badge-${name.replaceAll(' ', '-')}`];
-    return typeof found === 'string' ? found : isRead ? '?' : '';
+  if (!store) return '';
+  const found = store[ `badge-${ name.replaceAll(' ', '-') }` ];
+
+  return typeof found === 'string' ? found : isRead ? '?' : '';
 }
 
 export function resetEmoji() {
-    store = null;
-    isRead = false;
-    log = null;
-    logged.clear();
+  store = null;
+  isRead = false;
+  log = null;
+  logged.clear();
 }

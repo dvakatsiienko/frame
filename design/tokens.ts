@@ -11,38 +11,38 @@ const usage = `design:tokens <dtcg.json> — DTCG tokens → a tailwind v4 @them
   lands in that namespace and its utilities (text-fg-text, bg-bg-base) exist for free.
   a {color.fg.text} alias stays a var() reference.
 
-${tokensShape}`;
+${ tokensShape }`;
 
 const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    options: { help: { short: 'h', type: 'boolean' } },
+  allowPositionals: true,
+  options:          { help: { short: 'h', type: 'boolean' } },
 });
-const [file] = positionals;
+const [ file ] = positionals;
 if (values.help || !file) {
-    console.log(usage);
-    process.exit(values.help ? 0 : 2);
+  console.log(usage);
+  process.exit(values.help ? 0 : 2);
 }
 
 const dictionary = new StyleDictionary({
-    log: { verbosity: 'silent' },
-    platforms: {
-        css: {
-            files: [
-                {
-                    destination: 'theme.css',
-                    format: 'css/variables',
-                    options: {
-                        outputReferences: true,
-                        selector: '@theme',
-                        showFileHeader: false,
-                    },
-                },
-            ],
-            transformGroup: 'css',
+  log:       { verbosity: 'silent' },
+  platforms: {
+    css: {
+      files: [
+        {
+          destination: 'theme.css',
+          format:      'css/variables',
+          options:     {
+            outputReferences: true,
+            selector:         '@theme',
+            showFileHeader:   false,
+          },
         },
+      ],
+      transformGroup: 'css',
     },
-    tokens: JSON.parse(readFileSync(file, 'utf8')),
+  },
+  tokens: JSON.parse(readFileSync(file, 'utf8')),
 });
 
-const [output] = await dictionary.formatPlatform('css');
+const [ output ] = await dictionary.formatPlatform('css');
 console.log(String(output?.output ?? '').trim());

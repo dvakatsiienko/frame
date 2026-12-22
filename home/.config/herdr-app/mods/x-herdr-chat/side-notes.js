@@ -16,27 +16,29 @@ import { blankRow } from './row-model.js';
  * @returns {SideNote[]}
  */
 export function sideNotesOf(text) {
-    /** @type {Map<number, SideNote>} */
-    const byTime = new Map();
-    for (const n of rowsIn(text)) {
-        if (typeof n.line !== 'string' || !n.line.trim()) continue;
-        // a null time would read as 1970: a time is a number or a date string, or the line goes
-        if (typeof n.shownAt !== 'number' && typeof n.shownAt !== 'string')
-            continue;
-        const shownAt = new Date(n.shownAt).getTime();
-        if (Number.isNaN(shownAt)) continue;
-        byTime.set(shownAt, {
-            explanation: typeof n.explanation === 'string' ? n.explanation : '',
-            line: n.line.trim(),
-            shownAt,
-            // every word herdr shows is lowercase (W36), the tag a thread wrote included
-            tag: (typeof n.tag === 'string' && n.tag
-                ? n.tag
-                : 'heads up'
-            ).toLowerCase(),
-        });
-    }
-    return [...byTime.values()].sort((a, b) => a.shownAt - b.shownAt);
+  /** @type {Map<number, SideNote>} */
+  const byTime = new Map();
+
+  for (const n of rowsIn(text)) {
+    if (typeof n.line !== 'string' || !n.line.trim()) continue;
+    // a null time would read as 1970: a time is a number or a date string, or the line goes
+    if (typeof n.shownAt !== 'number' && typeof n.shownAt !== 'string')
+      continue;
+    const shownAt = new Date(n.shownAt).getTime();
+    if (Number.isNaN(shownAt)) continue;
+    byTime.set(shownAt, {
+      explanation: typeof n.explanation === 'string' ? n.explanation : '',
+      line:        n.line.trim(),
+      shownAt,
+      // every word herdr shows is lowercase (W36), the tag a thread wrote included
+      tag:         (typeof n.tag === 'string' && n.tag
+        ? n.tag
+        : 'heads up'
+      ).toLowerCase(),
+    });
+  }
+
+  return [ ...byTime.values() ].sort((a, b) => a.shownAt - b.shownAt);
 }
 
 // a note is asked at a step of a turn and shows after its own model call, 7.2 s in the probe; the store keeps no ask time
@@ -51,28 +53,32 @@ const ASK_MS = 5_000;
  * @returns {Map<string, SideNote[]>}
  */
 export function sideNotesByRow(rows, notes) {
-    /** @type {Map<string, SideNote[]>} */
-    const under = new Map();
-    if (!notes.length) return under;
-    const timed = rows.flatMap((row) => {
-        const at = row.at ? Date.parse(row.at) : NaN;
-        return Number.isNaN(at) ? [] : [{ at, row }];
-    });
-    for (const note of notes) {
-        const started = timed.find(
-            ({ at, row }) =>
-                row.kind === 'mine' &&
-                row.isTurnStart &&
-                at > note.shownAt - ASK_MS &&
-                at <= note.shownAt,
-        );
-        const until = started ? started.at : note.shownAt;
-        let reply = null;
-        for (const { at, row } of timed)
-            if (row.kind === 'reply' && at <= until) reply = row;
-        if (reply) under.set(reply.id, [...(under.get(reply.id) ?? []), note]);
-    }
-    return under;
+  /** @type {Map<string, SideNote[]>} */
+  const under = new Map();
+  if (!notes.length) return under;
+  const timed = rows.flatMap((row) => {
+    const at = row.at ? Date.parse(row.at) : NaN;
+
+    return Number.isNaN(at) ? [] : [{ at, row }];
+  });
+
+  for (const note of notes) {
+    const started = timed.find(
+      ({ at, row }) =>
+        row.kind === 'mine' &&
+        row.isTurnStart &&
+        at > note.shownAt - ASK_MS &&
+        at <= note.shownAt,
+    );
+    const until = started ? started.at : note.shownAt;
+    let reply = null;
+
+    for (const { at, row } of timed)
+      if (row.kind === 'reply' && at <= until) reply = row;
+    if (reply) under.set(reply.id, [ ...(under.get(reply.id) ?? []), note ]);
+  }
+
+  return under;
 }
 
 /**
@@ -81,12 +87,12 @@ export function sideNotesByRow(rows, notes) {
  * @returns {Row}
  */
 export const sideNoteRow = (reply, note, isOpen) =>
-    blankRow(sideRowId(reply.id, note.shownAt), 'side', {
-        at: new Date(note.shownAt).toISOString(),
-        look: isOpen ? undefined : 'fold',
-        side: { tag: note.tag },
-        text: isOpen
-            ? [note.line, note.explanation].filter(Boolean).join('\n\n')
-            : note.line,
-        version: isOpen ? 2 : 1,
-    });
+  blankRow(sideRowId(reply.id, note.shownAt), 'side', {
+    at:   new Date(note.shownAt).toISOString(),
+    look: isOpen ? undefined : 'fold',
+    side: { tag: note.tag },
+    text: isOpen
+      ? [ note.line, note.explanation ].filter(Boolean).join('\n\n')
+      : note.line,
+    version: isOpen ? 2 : 1,
+  });

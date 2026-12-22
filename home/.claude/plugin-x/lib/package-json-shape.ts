@@ -14,85 +14,85 @@
  */
 
 /* Core */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // ? One flat order rather than named sections with an order of their own: the
 // ? section boundaries stay visible as the blank-line groups below, and a single
 // ? list makes the failure message a plain "here is the order we expected".
 export const rootKeyOrder = [
-    'name',
-    'version',
-    'description',
-    'keywords',
-    'homepage',
-    'bugs',
-    'repository',
-    'license',
-    'author',
-    'private',
-    'type',
-    'main',
-    'types',
-    'bin',
-    'exports',
-    'files',
+  'name',
+  'version',
+  'description',
+  'keywords',
+  'homepage',
+  'bugs',
+  'repository',
+  'license',
+  'author',
+  'private',
+  'type',
+  'main',
+  'types',
+  'bin',
+  'exports',
+  'files',
 
-    'scripts',
+  'scripts',
 
-    'dependencies',
-    'devDependencies',
-    'peerDependencies',
-    'peerDependenciesMeta',
-    'optionalDependencies',
+  'dependencies',
+  'devDependencies',
+  'peerDependencies',
+  'peerDependenciesMeta',
+  'optionalDependencies',
 
-    'engines',
-    'devEngines',
-    'packageManager',
-    'pnpm',
-    'browserslist',
-    'publishConfig',
+  'engines',
+  'devEngines',
+  'packageManager',
+  'pnpm',
+  'browserslist',
+  'publishConfig',
 ] as const;
 
 export const scriptSectionList = [
-    'dev',
-    'build',
-    'domain',
-    'lifecycle',
-    'service',
+  'dev',
+  'build',
+  'domain',
+  'lifecycle',
+  'service',
 ] as const;
 
 // ? Families, not names: `dev:convex` and `build:api` classify off the part
 // ? before the colon, so a new variant never needs an entry here.
-const devFamilySet = new Set(['dev']);
-const buildFamilySet = new Set(['build', 'preview', 'serve', 'start']);
+const devFamilySet = new Set([ 'dev' ]);
+const buildFamilySet = new Set([ 'build', 'preview', 'serve', 'start' ]);
 const serviceFamilySet = new Set([
-    'check',
-    'format',
-    'lint',
-    'test',
-    'typecheck',
+  'check',
+  'format',
+  'lint',
+  'test',
+  'typecheck',
 ]);
 const lifecycleNameSet = new Set([
-    'postinstall',
-    'preinstall',
-    'prepare',
-    'prepublishOnly',
-    'postpublish',
+  'postinstall',
+  'preinstall',
+  'prepare',
+  'prepublishOnly',
+  'postpublish',
 ]);
 
 // ? Anything unclassifiable lands in `domain` — the zone the convention calls
 // ? "prod infra + helpers". That default is deliberate: an unknown script sits in
 // ? the middle, never silently at either end of the block.
 export const scriptSection = (name: string): ScriptSection => {
-    if (lifecycleNameSet.has(name)) return 'lifecycle';
+  if (lifecycleNameSet.has(name)) return 'lifecycle';
 
-    const family = familyOf(name);
-    if (devFamilySet.has(family)) return 'dev';
-    if (buildFamilySet.has(family)) return 'build';
-    if (serviceFamilySet.has(family)) return 'service';
+  const family = familyOf(name);
+  if (devFamilySet.has(family)) return 'dev';
+  if (buildFamilySet.has(family)) return 'build';
+  if (serviceFamilySet.has(family)) return 'service';
 
-    return 'domain';
+  return 'domain';
 };
 
 // ? Section, then family alphabetically, then the bare name ahead of its own
@@ -103,50 +103,49 @@ export const scriptSection = (name: string): ScriptSection => {
 // ? The service tail is the one section with a fixed order, the convention's
 // ? `lint, typecheck, test, check, format` — the loop's own sequence, not the
 // ? alphabet (the hook once rejected a manifest sorted by the convention).
-const serviceOrder = ['lint', 'typecheck', 'test', 'check', 'format'] as const;
+const serviceOrder = [ 'lint', 'typecheck', 'test', 'check', 'format' ] as const;
 
 export const scriptSortKey = (name: string) => {
-    const sectionName = scriptSection(name);
-    const section = scriptSectionList.indexOf(sectionName);
-    const isVariant = name.includes(':') ? '1' : '0';
-    const family =
-        sectionName === 'service'
-            ? String(
-                  serviceOrder.indexOf(
-                      familyOf(name) as (typeof serviceOrder)[number],
-                  ),
-              )
-            : familyOf(name);
+  const sectionName = scriptSection(name);
+  const section = scriptSectionList.indexOf(sectionName);
+  const isVariant = name.includes(':') ? '1' : '0';
+  const family =
+    sectionName === 'service'
+      ? String(
+          serviceOrder.indexOf(familyOf(name) as (typeof serviceOrder)[ number ]),
+        )
+      : familyOf(name);
 
-    return `${section} ${family} ${isVariant} ${name}`;
+  return `${ section } ${ family } ${ isVariant } ${ name }`;
 };
 
 export const sortScriptNames = (names: readonly string[]) => {
-    return [...names].sort((left, right) =>
-        scriptSortKey(left) < scriptSortKey(right) ? -1 : 1,
-    );
+  return [ ...names ].sort((left, right) =>
+    scriptSortKey(left) < scriptSortKey(right) ? -1 : 1,
+  );
 };
 
 export const sortRootKeys = (keys: readonly string[]) => {
-    return [...keys].sort(
-        (left, right) => rootKeyRank(left) - rootKeyRank(right),
-    );
+  return [ ...keys ].sort(
+    (left, right) => rootKeyRank(left) - rootKeyRank(right),
+  );
 };
 
 // ? An unrecognised key is not an error — it goes last, in the tech zone, and
 // ? keeps its relative order among the other unknowns (Array#sort is stable).
 export const rootKeyRank = (key: string) => {
-    const index = rootKeyOrder.indexOf(key as RootKey);
-    return index === -1 ? rootKeyOrder.length : index;
+  const index = rootKeyOrder.indexOf(key as RootKey);
+
+  return index === -1 ? rootKeyOrder.length : index;
 };
 
 // ? `workspace:*`, `catalog:` and friends are pnpm protocols, not versions.
 const protocolPattern = /^(workspace|catalog|link|file|npm|jsr|git|github):/;
 const exactVersionPattern =
-    /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+  /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 
 export const isExactVersion = (spec: string) => {
-    return protocolPattern.test(spec) || exactVersionPattern.test(spec);
+  return protocolPattern.test(spec) || exactVersionPattern.test(spec);
 };
 
 // ? The character set `family:name` implies: lowercase, `:` between families, and
@@ -154,43 +153,39 @@ export const isExactVersion = (spec: string) => {
 const scriptNamePattern = /^[a-z0-9@][a-z0-9@/.-]*(:[a-z0-9@][a-z0-9@/.-]*)*$/;
 
 export const checkManifest = (manifest: Manifest) => {
-    const problems: string[] = [];
+  const problems: string[] = [];
 
-    const keys = Object.keys(manifest);
-    const sortedKeys = sortRootKeys(keys);
-    if (keys.join() !== sortedKeys.join()) {
-        problems.push(
-            `root keys out of order — expected ${sortedKeys.join(', ')}`,
-        );
+  const keys = Object.keys(manifest);
+  const sortedKeys = sortRootKeys(keys);
+  if (keys.join() !== sortedKeys.join()) {
+    problems.push(`root keys out of order — expected ${ sortedKeys.join(', ') }`);
+  }
+
+  const scriptNames = Object.keys(manifest.scripts ?? {});
+  const sortedScriptNames = sortScriptNames(scriptNames);
+  if (scriptNames.join() !== sortedScriptNames.join()) {
+    problems.push(
+      `scripts out of order — expected ${ sortedScriptNames.join(', ') }`,
+    );
+  }
+
+  for (const name of scriptNames) {
+    if (!scriptNamePattern.test(name)) {
+      problems.push(`script "${ name }" is not a lowercase family:name key`);
     }
+  }
 
-    const scriptNames = Object.keys(manifest.scripts ?? {});
-    const sortedScriptNames = sortScriptNames(scriptNames);
-    if (scriptNames.join() !== sortedScriptNames.join()) {
-        problems.push(
-            `scripts out of order — expected ${sortedScriptNames.join(', ')}`,
-        );
+  // ? peerDependencies are exempt on purpose: a published config package
+  // ? declaring an exact peer would break every consumer that pins its own.
+  for (const field of [ 'dependencies', 'devDependencies' ] as const) {
+    for (const [ pkg, spec ] of Object.entries(manifest[ field ] ?? {})) {
+      if (!isExactVersion(spec)) {
+        problems.push(`${ field }.${ pkg } is "${ spec }" — pins are exact`);
+      }
     }
+  }
 
-    for (const name of scriptNames) {
-        if (!scriptNamePattern.test(name)) {
-            problems.push(
-                `script "${name}" is not a lowercase family:name key`,
-            );
-        }
-    }
-
-    // ? peerDependencies are exempt on purpose: a published config package
-    // ? declaring an exact peer would break every consumer that pins its own.
-    for (const field of ['dependencies', 'devDependencies'] as const) {
-        for (const [pkg, spec] of Object.entries(manifest[field] ?? {})) {
-            if (!isExactVersion(spec)) {
-                problems.push(`${field}.${pkg} is "${spec}" — pins are exact`);
-            }
-        }
-    }
-
-    return problems;
+  return problems;
 };
 
 /**
@@ -210,47 +205,46 @@ export const checkManifest = (manifest: Manifest) => {
  * ? because half the set cannot show a disagreement.
  */
 export const checkVersionAgreement = (
-    entries: readonly ManifestEntry[],
-    touching?: readonly string[],
+  entries: readonly ManifestEntry[],
+  touching?: readonly string[],
 ) => {
-    const pins = new Map<string, Map<string, string[]>>();
+  const pins = new Map<string, Map<string, string[]>>();
 
-    for (const { path, manifest } of entries) {
-        for (const field of ['dependencies', 'devDependencies'] as const) {
-            for (const [pkg, spec] of Object.entries(manifest[field] ?? {})) {
-                // ? A protocol is not a version: `workspace:*` beside a pin is
-                // ? the normal shape for a package consumed both ways.
-                if (protocolPattern.test(spec)) continue;
+  for (const { path, manifest } of entries) {
+    for (const field of [ 'dependencies', 'devDependencies' ] as const) {
+      for (const [ pkg, spec ] of Object.entries(manifest[ field ] ?? {})) {
+        // ? A protocol is not a version: `workspace:*` beside a pin is
+        // ? the normal shape for a package consumed both ways.
+        if (protocolPattern.test(spec)) continue;
 
-                const versions = pins.get(pkg) ?? new Map<string, string[]>();
-                versions.set(spec, [...(versions.get(spec) ?? []), path]);
-                pins.set(pkg, versions);
-            }
-        }
+        const versions = pins.get(pkg) ?? new Map<string, string[]>();
+        versions.set(spec, [ ...(versions.get(spec) ?? []), path ]);
+        pins.set(pkg, versions);
+      }
     }
+  }
 
-    const problems: string[] = [];
+  const problems: string[] = [];
 
-    for (const [pkg, versions] of [...pins].sort(([left], [right]) =>
-        left < right ? -1 : 1,
-    )) {
-        if (versions.size < 2) continue;
+  for (const [ pkg, versions ] of [ ...pins ].sort(([ left ], [ right ]) =>
+    left < right ? -1 : 1,
+  )) {
+    if (versions.size < 2) continue;
 
-        const paths = [...versions.values()].flat();
-        if (touching && !paths.some((path) => touching.includes(path)))
-            continue;
+    const paths = [ ...versions.values() ].flat();
+    if (touching && !paths.some((path) => touching.includes(path))) continue;
 
-        const detail = [...versions]
-            .sort(([left], [right]) => (left < right ? -1 : 1))
-            .map(([spec, where]) => `      ${spec} in ${where.join(', ')}`)
-            .join('\n');
+    const detail = [ ...versions ]
+      .sort(([ left ], [ right ]) => (left < right ? -1 : 1))
+      .map(([ spec, where ]) => `      ${ spec } in ${ where.join(', ') }`)
+      .join('\n');
 
-        problems.push(
-            `${pkg} is pinned to ${versions.size} versions — one version per name\n${detail}`,
-        );
-    }
+    problems.push(
+      `${ pkg } is pinned to ${ versions.size } versions — one version per name\n${ detail }`,
+    );
+  }
 
-    return problems;
+  return problems;
 };
 
 /**
@@ -263,34 +257,32 @@ export const checkVersionAgreement = (
  * ? belong to `packages:` until a line returns to column zero.
  */
 export const readWorkspaceGlobs = (repoRoot: string): string[] => {
-    const root = join(repoRoot, 'package.json');
-    const workspaces = existsSync(root)
-        ? readManifest(repoRoot, 'package.json').workspaces
-        : undefined;
-    const listed = Array.isArray(workspaces)
-        ? workspaces
-        : workspaces?.packages;
-    if (listed) return listed.filter((glob) => !glob.startsWith('!'));
+  const root = join(repoRoot, 'package.json');
+  const workspaces = existsSync(root)
+    ? readManifest(repoRoot, 'package.json').workspaces
+    : undefined;
+  const listed = Array.isArray(workspaces) ? workspaces : workspaces?.packages;
+  if (listed) return listed.filter((glob) => !glob.startsWith('!'));
 
-    const path = join(repoRoot, 'pnpm-workspace.yaml');
-    if (!existsSync(path)) return [];
+  const path = join(repoRoot, 'pnpm-workspace.yaml');
+  if (!existsSync(path)) return [];
 
-    const globs: string[] = [];
-    let inPackages = false;
+  const globs: string[] = [];
+  let inPackages = false;
 
-    for (const line of readFileSync(path, 'utf8').split('\n')) {
-        if (/^\S/.test(line)) {
-            inPackages = line.startsWith('packages:');
-            continue;
-        }
-        if (!inPackages) continue;
-
-        const item = /^\s+-\s*['"]?([^'"#]+?)['"]?\s*$/.exec(line);
-        // ? A negation excludes; it never adds a manifest to check.
-        if (item?.[1] && !item[1].startsWith('!')) globs.push(item[1]);
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    if (/^\S/.test(line)) {
+      inPackages = line.startsWith('packages:');
+      continue;
     }
+    if (!inPackages) continue;
 
-    return globs;
+    const item = /^\s+-\s*['"]?([^'"#]+?)['"]?\s*$/.exec(line);
+    // ? A negation excludes; it never adds a manifest to check.
+    if (item?.[ 1 ] && !item[ 1 ].startsWith('!')) globs.push(item[ 1 ]);
+  }
+
+  return globs;
 };
 
 /**
@@ -301,52 +293,52 @@ export const readWorkspaceGlobs = (repoRoot: string): string[] => {
  * ? and its root manifest is the whole list.
  */
 export const findManifestPaths = (repoRoot: string) => {
-    const paths = new Set<string>();
-    if (existsSync(join(repoRoot, 'package.json'))) paths.add('package.json');
+  const paths = new Set<string>();
+  if (existsSync(join(repoRoot, 'package.json'))) paths.add('package.json');
 
-    for (const glob of readWorkspaceGlobs(repoRoot)) {
-        // ? Two shapes carry every workspace we have: `dir/*` fans out one level,
-        // ? anything else names a package directly (frame uses the second).
-        const dirs = glob.endsWith('/*')
-            ? childDirs(repoRoot, glob.slice(0, -2))
-            : [glob];
+  for (const glob of readWorkspaceGlobs(repoRoot)) {
+    // ? Two shapes carry every workspace we have: `dir/*` fans out one level,
+    // ? anything else names a package directly (frame uses the second).
+    const dirs = glob.endsWith('/*')
+      ? childDirs(repoRoot, glob.slice(0, -2))
+      : [ glob ];
 
-        for (const dir of dirs) {
-            const rel = `${dir}/package.json`;
-            if (existsSync(join(repoRoot, rel))) paths.add(rel);
-        }
+    for (const dir of dirs) {
+      const rel = `${ dir }/package.json`;
+      if (existsSync(join(repoRoot, rel))) paths.add(rel);
     }
+  }
 
-    return [...paths].sort();
+  return [ ...paths ].sort();
 };
 
 export const readManifest = (repoRoot: string, rel: string): Manifest => {
-    return JSON.parse(readFileSync(join(repoRoot, rel), 'utf8'));
+  return JSON.parse(readFileSync(join(repoRoot, rel), 'utf8'));
 };
 
 /* Helpers */
-const familyOf = (name: string) => name.split(':')[0] ?? name;
+const familyOf = (name: string) => name.split(':')[ 0 ] ?? name;
 
 const childDirs = (repoRoot: string, dir: string) => {
-    const absolute = join(repoRoot, dir);
-    if (!existsSync(absolute)) return [];
+  const absolute = join(repoRoot, dir);
+  if (!existsSync(absolute)) return [];
 
-    return readdirSync(absolute, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => `${dir}/${entry.name}`);
+  return readdirSync(absolute, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `${ dir }/${ entry.name }`);
 };
 
 /* Types */
-export type RootKey = (typeof rootKeyOrder)[number];
-export type ScriptSection = (typeof scriptSectionList)[number];
+export type RootKey = (typeof rootKeyOrder)[ number ];
+export type ScriptSection = (typeof scriptSectionList)[ number ];
 export interface Manifest {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    peerDependencies?: Record<string, string>;
-    scripts?: Record<string, string>;
-    workspaces?: string[] | { packages?: string[] };
+  dependencies?:     Record<string, string>;
+  devDependencies?:  Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  scripts?:          Record<string, string>;
+  workspaces?:       string[] | { packages?: string[] };
 }
 export interface ManifestEntry {
-    manifest: Manifest;
-    path: string;
+  manifest: Manifest;
+  path:     string;
 }

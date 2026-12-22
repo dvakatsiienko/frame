@@ -10,11 +10,11 @@ export const KEPT_PAGE_MS = 10 * 1000;
 export const escapeAct = (recording) => (recording ? 'cancel' : 'close');
 
 /** @param {string} overlay */
-const pageKey = (overlay) => `x-herdr-settings.page:${overlay}`;
+const pageKey = (overlay) => `x-herdr-settings.page:${ overlay }`;
 
 /** @param {PageStore} store @param {string} overlay @param {string} page @param {number} now */
 export function keepPage(store, overlay, page, now) {
-    store.setItem(pageKey(overlay), JSON.stringify({ at: now, page }));
+  store.setItem(pageKey(overlay), JSON.stringify({ at: now, page }));
 }
 
 /**
@@ -22,12 +22,13 @@ export function keepPage(store, overlay, page, now) {
  * @param {number} now
  */
 export function pageOnOpen(store, overlay, asked, now) {
-    try {
-        const kept = JSON.parse(store.getItem(pageKey(overlay)) ?? 'null');
-        return typeof kept?.page === 'string' && now - kept.at <= KEPT_PAGE_MS
-            ? kept.page
-            : asked;
-    } catch {
-        return asked;
-    }
+  try {
+    const kept = JSON.parse(store.getItem(pageKey(overlay)) ?? 'null');
+
+    return typeof kept?.page === 'string' && now - kept.at <= KEPT_PAGE_MS
+      ? kept.page
+      : asked;
+  } catch {
+    return asked;
+  }
 }

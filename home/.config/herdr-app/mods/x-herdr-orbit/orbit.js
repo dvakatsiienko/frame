@@ -29,24 +29,23 @@ import { pressOf, rewrite, withPress } from './ticks-file.js';
  * @returns {{ ground: string, edge: string, strip: string, isFaded: boolean }}
  */
 export function cardPaint({ kind, state, round, isHazard, picked = null }) {
-    const job = round ? 'round' : (kind ?? (isHazard ? 'hazard' : null));
-    const isTaken = state === 'catch';
-    const isWaiting = state === 'pitch' || state === 'push';
-    const own = round ? 'working' : kind ? (picked ?? `ask_${kind}`) : null;
-    return {
-        edge: job ? `ask_${job}_edge` : 'panel_edge',
-        ground: job ? `ask_${job}_ground` : 'ask_ground',
-        isFaded: isTaken,
-        strip: isTaken
-            ? 'idle'
-            : (own ?? (isWaiting ? 'note_waits' : 'blocked')),
-    };
+  const job = round ? 'round' : (kind ?? (isHazard ? 'hazard' : null));
+  const isTaken = state === 'catch';
+  const isWaiting = state === 'pitch' || state === 'push';
+  const own = round ? 'working' : kind ? (picked ?? `ask_${ kind }`) : null;
+
+  return {
+    edge:    job ? `ask_${ job }_edge` : 'panel_edge',
+    ground:  job ? `ask_${ job }_ground` : 'ask_ground',
+    isFaded: isTaken,
+    strip:   isTaken ? 'idle' : (own ?? (isWaiting ? 'note_waits' : 'blocked')),
+  };
 }
 
 /** a card's text as drawn: a look card opens with its emoji, 👀 by default, a test card with 🧪, once (FRM-620:W25)
  * @param {Pick<Ask, 'text'> & { kind?: Ask['kind'] }} ask @param {CardLooks} [looks] */
 export const cardText = ({ kind, text }, looks = CARD_DEFAULTS) =>
-    kind ? `${looks[kind].emoji} ${wordsOf(text)}` : text;
+  kind ? `${ looks[ kind ].emoji } ${ wordsOf(text) }` : text;
 
 // his «orbit › pinned cards» row in x-herdr-settings (x-herdr-chat settings-model.js)
 export const ORBIT_PIN_ROW = 'orbit.pin';
@@ -56,7 +55,7 @@ export const ORBIT_PIN_ROW = 'orbit.pin';
  * @param {string | null} text @returns {OrbitPin}
  */
 export const orbitPinIn = (text) =>
-    settingRowsIn(text)?.[ORBIT_PIN_ROW] === 'bottom' ? 'bottom' : 'top';
+  settingRowsIn(text)?.[ ORBIT_PIN_ROW ] === 'bottom' ? 'bottom' : 'top';
 
 /** a read still running after this long has stalled: the chain lets it go and the next read starts */
 export const READ_STALL_MS = 30 * 1000;
@@ -75,18 +74,19 @@ export const READ_STALL_MS = 30 * 1000;
  * @param {ChainState} chain @param {ChainEvent} event @returns {ChainState}
  */
 export function nextChain(chain, event) {
-    if (event.type === 'started')
-        return {
-            id: event.id,
-            phase: 'running',
-            settledAt: chain.settledAt,
-            startedAt: event.at,
-        };
-    if (chain.phase !== 'running' || chain.id !== event.id) return chain;
-    if (event.type === 'settled') return { phase: 'idle', settledAt: event.at };
-    if (event.type === 'failed')
-        return { phase: 'idle', settledAt: chain.settledAt };
-    return { phase: 'stalled', settledAt: chain.settledAt };
+  if (event.type === 'started')
+    return {
+      id:        event.id,
+      phase:     'running',
+      settledAt: chain.settledAt,
+      startedAt: event.at,
+    };
+  if (chain.phase !== 'running' || chain.id !== event.id) return chain;
+  if (event.type === 'settled') return { phase: 'idle', settledAt: event.at };
+  if (event.type === 'failed')
+    return { phase: 'idle', settledAt: chain.settledAt };
+
+  return { phase: 'stalled', settledAt: chain.settledAt };
 }
 
 /**
@@ -99,64 +99,64 @@ export function nextChain(chain, event) {
  * @param {() => number} now
  */
 export function createSerial(now) {
-    let tail = Promise.resolve();
-    let newest = 0;
-    /** @type {ChainState} */
-    let chain = { phase: 'idle', settledAt: null };
-    /** lets the running run go as stalled */
-    let letGo = () => {};
-    /**
-     * @param {(isCurrent: () => boolean) => Promise<void>} run
-     * @param {(ms: number, fire: () => void) => { cancel: () => unknown }} after the run's own timer, `cx.timer.after`
-     */
-    const serial = (run, after) => {
-        const id = ++newest;
-        if (
-            chain.phase === 'running' &&
-            now() - chain.startedAt >= READ_STALL_MS
-        )
-            letGo();
-        const next = tail.then(() => {
-            if (id !== newest) return;
-            chain = nextChain(chain, { at: now(), id, type: 'started' });
-            return new Promise((resolve, reject) => {
-                // this run's own stall: its timer, firing after a later run started, never stalls that one
-                const stall = () => {
-                    chain = nextChain(chain, {
-                        at: now(),
-                        id,
-                        type: 'stallTimedOut',
-                    });
-                    resolve(undefined);
-                };
-                letGo = stall;
-                const timer = after(READ_STALL_MS, stall);
-                run(() => chain.phase === 'running' && chain.id === id).then(
-                    () => {
-                        timer.cancel();
-                        chain = nextChain(chain, {
-                            at: now(),
-                            id,
-                            type: 'settled',
-                        });
-                        resolve(undefined);
-                    },
-                    (err) => {
-                        timer.cancel();
-                        chain = nextChain(chain, {
-                            at: now(),
-                            id,
-                            type: 'failed',
-                        });
-                        reject(err);
-                    },
-                );
+  let tail = Promise.resolve();
+  let newest = 0;
+  /** @type {ChainState} */
+  let chain = { phase: 'idle', settledAt: null };
+  /** lets the running run go as stalled */
+  let letGo = () => {};
+  /**
+   * @param {(isCurrent: () => boolean) => Promise<void>} run
+   * @param {(ms: number, fire: () => void) => { cancel: () => unknown }} after the run's own timer, `cx.timer.after`
+   */
+  const serial = (run, after) => {
+    const id = ++newest;
+    if (chain.phase === 'running' && now() - chain.startedAt >= READ_STALL_MS)
+      letGo();
+    const next = tail.then(() => {
+      if (id !== newest) return;
+      chain = nextChain(chain, { at: now(), id, type: 'started' });
+
+      return new Promise((resolve, reject) => {
+        // this run's own stall: its timer, firing after a later run started, never stalls that one
+        const stall = () => {
+          chain = nextChain(chain, {
+            at:   now(),
+            id,
+            type: 'stallTimedOut',
+          });
+          resolve(undefined);
+        };
+        letGo = stall;
+        const timer = after(READ_STALL_MS, stall);
+        run(() => chain.phase === 'running' && chain.id === id).then(
+          () => {
+            timer.cancel();
+            chain = nextChain(chain, {
+              at:   now(),
+              id,
+              type: 'settled',
             });
-        });
-        tail = next.catch(() => {});
-        return next;
-    };
-    return Object.assign(serial, { state: () => chain });
+            resolve(undefined);
+          },
+          (err) => {
+            timer.cancel();
+            chain = nextChain(chain, {
+              at:   now(),
+              id,
+              type: 'failed',
+            });
+            reject(err);
+          },
+        );
+      });
+    });
+    tail = next.catch(() => {});
+
+    return next;
+  };
+
+  return Object.assign(serial, { state: () => chain });
 }
 
 /**
@@ -165,9 +165,9 @@ export function createSerial(now) {
  * @param {(id: string) => PressState} stateOf
  */
 export const tickAllTakes = (asks, stateOf) =>
-    asks.filter(
-        (a) => a.id !== null && !isPinnedCard(a) && stateOf(a.id) === 'ready',
-    );
+  asks.filter(
+    (a) => a.id !== null && !isPinnedCard(a) && stateOf(a.id) === 'ready',
+  );
 
 /**
  * «tick all» on the one thread `sid` names: a tick line per ask it takes, the single tick's shape, in that thread's
@@ -182,22 +182,19 @@ export const tickAllTakes = (asks, stateOf) =>
  * @returns {Promise<Ask[]>} the asks it ticked
  */
 export async function tickAll(io, dir, rows, sid, stateOf, steerOf, at) {
-    const row = rows.find((r) => r.sid === sid);
-    const takes = row ? tickAllTakes(row.asks, stateOf) : [];
-    if (!row || takes.length === 0) return [];
-    await rewrite(io, `${dir}/${sid}.jsonl`, (text) =>
-        takes.reduce((was, a) => {
-            const id = /** @type {string} */ (a.id);
-            const press = pressOf(
-                { ...a, id },
-                'tick',
-                at,
-                steerOf(id)?.trim(),
-            );
-            return withPress(was, press, row.taken);
-        }, text ?? ''),
-    );
-    return takes;
+  const row = rows.find((r) => r.sid === sid);
+  const takes = row ? tickAllTakes(row.asks, stateOf) : [];
+  if (!row || takes.length === 0) return [];
+  await rewrite(io, `${ dir }/${ sid }.jsonl`, (text) =>
+    takes.reduce((was, a) => {
+      const id = /** @type {string} */ (a.id);
+      const press = pressOf({ ...a, id }, 'tick', at, steerOf(id)?.trim());
+
+      return withPress(was, press, row.taken);
+    }, text ?? ''),
+  );
+
+  return takes;
 }
 
 /**
@@ -208,17 +205,19 @@ export async function tickAll(io, dir, rows, sid, stateOf, steerOf, at) {
  * @returns {{ seen: Record<string, string>, updated: string[] }}
  */
 export function askRounds(seen, rows) {
-    /** @type {Record<string, string>} */
-    const next = {};
-    const updated = [];
-    for (const s of rows)
-        for (const ask of s.asks) {
-            if (!ask.id) continue;
-            const key = `${s.sid}:${ask.id}`;
-            next[key] = `${ask.text}\n${ask.pick ?? ''}`;
-            if (key in seen && seen[key] !== next[key]) updated.push(key);
-        }
-    return { seen: next, updated };
+  /** @type {Record<string, string>} */
+  const next = {};
+  const updated = [];
+
+  for (const s of rows)
+    for (const ask of s.asks) {
+      if (!ask.id) continue;
+      const key = `${ s.sid }:${ ask.id }`;
+      next[ key ] = `${ ask.text }\n${ ask.pick ?? '' }`;
+      if (key in seen && seen[ key ] !== next[ key ]) updated.push(key);
+    }
+
+  return { seen: next, updated };
 }
 
 /**
@@ -230,12 +229,14 @@ export function askRounds(seen, rows) {
  * @returns {{ s: R, ask: Ask, act: ReturnType<typeof pressAct> } | null} null: its ask left
  */
 export function steerKeyAct(rows, key, chord, pressOf) {
-    for (const s of rows)
-        for (const ask of s.asks) {
-            if (`${s.sid}:${ask.id}` !== key) continue;
-            return { act: pressAct(pressOf(s, ask.id), chord), ask, s };
-        }
-    return null;
+  for (const s of rows)
+    for (const ask of s.asks) {
+      if (`${ s.sid }:${ ask.id }` !== key) continue;
+
+      return { act: pressAct(pressOf(s, ask.id), chord), ask, s };
+    }
+
+  return null;
 }
 
 /**
@@ -244,9 +245,10 @@ export function steerKeyAct(rows, key, chord, pressOf) {
  * @param {string} key
  */
 export function isOrbitKey(key) {
-    if (key === 'seen' || key === 'updated') return true;
-    const ask = /^steer(-files|-sent)?:(.+)$/.exec(key)?.[2];
-    return !!ask && !ask.endsWith(':plan');
+  if (key === 'seen' || key === 'updated') return true;
+  const ask = /^steer(-files|-sent)?:(.+)$/.exec(key)?.[ 2 ];
+
+  return !!ask && !ask.endsWith(':plan');
 }
 
 /**
@@ -257,27 +259,27 @@ export function isOrbitKey(key) {
  * @param {Parameters<typeof hasLeft>[0] & Parameters<typeof askRounds>[1]} rows
  */
 export function roundsKept(store, updated, rows) {
-    const was = updated ?? new Set(JSON.parse(kept(store, 'updated') ?? '[]'));
-    const before = JSON.parse(kept(store, 'seen') ?? '{}');
-    const { seen: drawn, updated: cleared } = askRounds(before, rows);
-    // an ask not drawn and not gone keeps what was seen of it, so a round that changed it meanwhile still clears its
-    // steer; one of a thread no read finds only while he left something on it, or the list would grow for good
-    const hasHis = (/** @type {string} */ key) =>
-        was.has(key) ||
-        Boolean(
-            kept(store, `steer:${key}`) || kept(store, `steer-files:${key}`),
-        );
-    const undrawn = Object.entries(before).filter(
-        ([key]) =>
-            !hasLeft(rows, key) &&
-            (rows.some((r) => r.sid === key.split(':')[0]) || hasHis(key)),
-    );
-    const seen = { ...Object.fromEntries(undrawn), ...drawn };
-    for (const key of cleared) keep(store, `steer:${key}`, '');
-    const now = new Set([...was, ...cleared].filter((key) => key in seen));
-    keep(store, 'seen', JSON.stringify(seen));
-    keep(store, 'updated', JSON.stringify([...now]));
-    return { cleared, updated: now };
+  const was = updated ?? new Set(JSON.parse(kept(store, 'updated') ?? '[]'));
+  const before = JSON.parse(kept(store, 'seen') ?? '{}');
+  const { seen: drawn, updated: cleared } = askRounds(before, rows);
+  // an ask not drawn and not gone keeps what was seen of it, so a round that changed it meanwhile still clears its
+  // steer; one of a thread no read finds only while he left something on it, or the list would grow for good
+  const hasHis = (/** @type {string} */ key) =>
+    was.has(key) ||
+    Boolean(kept(store, `steer:${ key }`) || kept(store, `steer-files:${ key }`));
+  const undrawn = Object.entries(before).filter(
+    ([ key ]) =>
+      !hasLeft(rows, key) &&
+      (rows.some((r) => r.sid === key.split(':')[ 0 ]) || hasHis(key)),
+  );
+  const seen = { ...Object.fromEntries(undrawn), ...drawn };
+
+  for (const key of cleared) keep(store, `steer:${ key }`, '');
+  const now = new Set([ ...was, ...cleared ].filter((key) => key in seen));
+  keep(store, 'seen', JSON.stringify(seen));
+  keep(store, 'updated', JSON.stringify([ ...now ]));
+
+  return { cleared, updated: now };
 }
 
 /**
@@ -286,19 +288,20 @@ export function roundsKept(store, updated, rows) {
  * @returns {{ at: number, on: boolean, sid: string, hours?: number | null } | null}
  */
 export function freshHotAsk(ask, seen) {
-    const a =
-        /** @type {{ at?: unknown, on?: unknown, sid?: unknown, hours?: unknown } | null} */ (
-            ask
-        );
-    if (
-        typeof a?.at !== 'number' ||
-        a.at <= seen ||
-        typeof a.on !== 'boolean' ||
-        typeof a.sid !== 'string'
-    )
-        return null;
-    const { at, on, sid } = a;
-    return a.hours === null || typeof a.hours === 'number'
-        ? { at, hours: a.hours, on, sid }
-        : { at, on, sid };
+  const a =
+    /** @type {{ at?: unknown, on?: unknown, sid?: unknown, hours?: unknown } | null} */ (
+      ask
+    );
+  if (
+    typeof a?.at !== 'number' ||
+    a.at <= seen ||
+    typeof a.on !== 'boolean' ||
+    typeof a.sid !== 'string'
+  )
+    return null;
+  const { at, on, sid } = a;
+
+  return a.hours === null || typeof a.hours === 'number'
+    ? { at, hours: a.hours, on, sid }
+    : { at, on, sid };
 }

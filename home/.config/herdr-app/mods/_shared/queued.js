@@ -8,13 +8,13 @@
 // as he typed it, `/x …`, or its queued card never clears (his 18:37 wisp)
 /** @param {string} text */
 export const asTyped = (text) => {
-    // only a line Claude Code wrote for a command opens with its tags; his words that quote one stay his
-    if (!/^<command-(?:message|name)>/.test(text)) return text;
-    const name = /<command-name>([^<]*)<\/command-name>/.exec(text)?.[1];
-    if (!name) return text;
-    const args =
-        /<command-args>([\s\S]*?)<\/command-args>/.exec(text)?.[1] ?? '';
-    return `${name} ${args}`.trim();
+  // only a line Claude Code wrote for a command opens with its tags; his words that quote one stay his
+  if (!/^<command-(?:message|name)>/.test(text)) return text;
+  const name = /<command-name>([^<]*)<\/command-name>/.exec(text)?.[ 1 ];
+  if (!name) return text;
+  const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text)?.[ 1 ] ?? '';
+
+  return `${ name } ${ args }`.trim();
 };
 
 // Claude Code writes its queue into the transcript as `queue-operation` records: `enqueue` at a send, `remove` when a
@@ -24,8 +24,8 @@ export const asTyped = (text) => {
 
 /** a queued message of his, never a task notice or another thread's message @param {string} text */
 export const isHisQueued = (text) =>
-    Boolean(text) &&
-    (!text.startsWith('<') || /^<(pasted_content|bash-input)\b/.test(text));
+  Boolean(text) &&
+  (!text.startsWith('<') || /^<(pasted_content|bash-input)\b/.test(text));
 
 /**
  * Claude Code's queue after one of its transcript records
@@ -34,34 +34,37 @@ export const isHisQueued = (text) =>
  * @returns {Queued[]}
  */
 export function claudeQueueAfter(queue, op) {
-    const text = typeof op.content === 'string' ? op.content : '';
-    if (op.operation === 'enqueue')
-        return [...queue, { at: Date.parse(op.timestamp ?? '') || 0, text }];
-    const i = leavingAt(queue, op);
-    return i < 0 ? queue : queue.filter((_, n) => n !== i);
+  const text = typeof op.content === 'string' ? op.content : '';
+  if (op.operation === 'enqueue')
+    return [ ...queue, { at: Date.parse(op.timestamp ?? '') || 0, text }];
+  const i = leavingAt(queue, op);
+
+  return i < 0 ? queue : queue.filter((_, n) => n !== i);
 }
 
 /** where in the queue a record takes a message out, -1 for none @param {Queued[]} queue @param {any} op */
 function leavingAt(queue, op) {
-    const text = typeof op.content === 'string' ? op.content : '';
-    switch (op.operation) {
-        case 'remove':
-        case 'popAll':
-            return queue.findIndex((q) => q.text === text);
-        case 'dequeue': {
-            if (!queue.length) return -1;
-            const his = queue.findIndex((q) => isHisQueued(q.text));
-            return his < 0 ? 0 : his;
-        }
-        default:
-            return -1;
+  const text = typeof op.content === 'string' ? op.content : '';
+
+  switch (op.operation) {
+    case 'remove':
+    case 'popAll':
+      return queue.findIndex((q) => q.text === text);
+    case 'dequeue': {
+      if (!queue.length) return -1;
+      const his = queue.findIndex((q) => isHisQueued(q.text));
+
+      return his < 0 ? 0 : his;
     }
+    default:
+      return -1;
+  }
 }
 
 // the tags Claude Code puts around a paste: an opening tag that starts a line, a closing tag that ends one, an id on
 // the opening and, in a user line, the same id on the closing
 const PASTE_TAG =
-    /(^|\n)<pasted_content(?: id="([^"]*)")?>\n?|\n?<\/pasted_content(?: id="([^"]*)")?>(?=\n|$)/g;
+  /(^|\n)<pasted_content(?: id="([^"]*)")?>\n?|\n?<\/pasted_content(?: id="([^"]*)")?>(?=\n|$)/g;
 
 /**
  * what he typed, out of the wrappers around his pastes: tags pair up like brackets, a closing id naming its opening, and
@@ -69,52 +72,55 @@ const PASTE_TAG =
  * @param {string} text
  */
 export function unwrapPastes(text) {
-    /** @type {{ index: number, end: number, lead: string, id: string | undefined }[]} */
-    const open = [];
-    /** @type {{ index: number, end: number, keep: string }[]} */
-    const cuts = [];
-    for (const tag of text.matchAll(PASTE_TAG)) {
-        const index = tag.index ?? 0;
-        const end = index + tag[0].length;
-        if (tag[0].includes('</')) {
-            const top = open.at(-1);
-            if (!top || (tag[3] !== undefined && tag[3] !== top.id)) continue;
-            open.pop();
-            if (open.length) continue;
-            cuts.push({ end: top.end, index: top.index, keep: top.lead });
-            cuts.push({ end, index, keep: '' });
-        } else open.push({ end, id: tag[2], index, lead: tag[1] ?? '' });
-    }
-    let out = '';
-    let at = 0;
-    for (const cut of cuts.sort((a, b) => a.index - b.index)) {
-        out += text.slice(at, cut.index) + cut.keep;
-        at = cut.end;
-    }
-    return (out + text.slice(at)).trim();
+  /** @type {{ index: number, end: number, lead: string, id: string | undefined }[]} */
+  const open = [];
+  /** @type {{ index: number, end: number, keep: string }[]} */
+  const cuts = [];
+
+  for (const tag of text.matchAll(PASTE_TAG)) {
+    const index = tag.index ?? 0;
+    const end = index + tag[ 0 ].length;
+    if (tag[ 0 ].includes('</')) {
+      const top = open.at(-1);
+      if (!top || (tag[ 3 ] !== undefined && tag[ 3 ] !== top.id)) continue;
+      open.pop();
+      if (open.length) continue;
+      cuts.push({ end: top.end, index: top.index, keep: top.lead });
+      cuts.push({ end, index, keep: '' });
+    } else open.push({ end, id: tag[ 2 ], index, lead: tag[ 1 ] ?? '' });
+  }
+  let out = '';
+  let at = 0;
+
+  for (const cut of cuts.sort((a, b) => a.index - b.index)) {
+    out += text.slice(at, cut.index) + cut.keep;
+    at = cut.end;
+  }
+
+  return (out + text.slice(at)).trim();
 }
 
 // hc reads a text that opens with `-` as its own flag and refuses the send (exit 2, a «- item» lost 2026-11-12): `--` ends its flags
 /** @param {string} address @param {string} text @param {string[]} [flags] */
 export const sendArgs = (address, text, flags = []) => [
-    'send',
-    ...flags,
-    address,
-    '--',
-    text,
+  'send',
+  ...flags,
+  address,
+  '--',
+  text,
 ];
 
 // vim's insert mode names itself at the foot of Claude Code's screen; its normal mode shows nothing, the same as vim off
 /** @param {string} screen @param {unknown} editorMode Claude's `editorMode` setting */
 export const isVimNormal = (screen, editorMode) =>
-    editorMode === 'vim' && !screen.includes('-- INSERT --');
+  editorMode === 'vim' && !screen.includes('-- INSERT --');
 
 // a command typed into Claude Code's prompt: vim's normal mode takes the keys as motions and Enter there opens nothing,
 // so `i` goes first (dima's effort pick, 21:37, proven on a throwaway thread)
 /** @param {string} command @param {boolean} isNormal */
 export const commandKeys = (command, isNormal) => [
-    ...(isNormal ? ['i'] : []),
-    ...command.split(''),
+  ...(isNormal ? [ 'i' ] : []),
+  ...command.split(''),
 ];
 
 // keys that empty Claude Code's prompt holding `texts`: ctrl+u twice a line, a key that neither exits nor stops Claude.
@@ -122,15 +128,14 @@ export const commandKeys = (command, isNormal) => [
 // (probed 2026-11-12: «plum» pulled and re-sent was queued as «plumm»): there the whole text goes, then back to insert
 /** @param {string[]} texts @param {boolean} isNormal @returns {string[]} */
 export const clearKeys = (texts, isNormal) =>
-    isNormal
-        ? ['g', 'g', 'd', 'shift+g', 'i']
-        : Array(
-              texts.reduce(
-                  (n, q) =>
-                      n + q.split('\n').length + Math.ceil(q.length / 40) + 2,
-                  0,
-              ) * 2,
-          ).fill('ctrl+u');
+  isNormal
+    ? [ 'g', 'g', 'd', 'shift+g', 'i' ]
+    : Array(
+        texts.reduce(
+          (n, q) => n + q.split('\n').length + Math.ceil(q.length / 40) + 2,
+          0,
+        ) * 2,
+      ).fill('ctrl+u');
 
 /**
  * what Claude Code's own prompt still holds after a clear, read off its screen: the last `❯` line right under a rule,
@@ -138,21 +143,24 @@ export const clearKeys = (texts, isNormal) =>
  * @param {string} screen @returns {string | null}
  */
 export function promptLeft(screen) {
-    const lines = screen.replace(/\r/g, '').split('\n');
-    let open = lines.length - 1;
-    while (
-        open > 0 &&
-        !(lines[open]?.startsWith('❯') && lines[open - 1]?.startsWith('─'))
-    )
-        open--;
-    if (open <= 0) return null;
-    const box = [lines[open]?.slice(1) ?? ''];
-    for (const l of lines.slice(open + 1)) {
-        if (l.startsWith('─')) break;
-        box.push(l);
-    }
-    const left = box.join(' ').replace(/\s+/g, ' ').trim();
-    return left.startsWith('Try "') ? '' : left;
+  const lines = screen.replace(/\r/g, '').split('\n');
+  let open = lines.length - 1;
+
+  while (
+    open > 0 &&
+    !(lines[ open ]?.startsWith('❯') && lines[ open - 1 ]?.startsWith('─'))
+  )
+    open--;
+  if (open <= 0) return null;
+  const box = [ lines[ open ]?.slice(1) ?? '' ];
+
+  for (const l of lines.slice(open + 1)) {
+    if (l.startsWith('─')) break;
+    box.push(l);
+  }
+  const left = box.join(' ').replace(/\s+/g, ' ').trim();
+
+  return left.startsWith('Try "') ? '' : left;
 }
 
 /**
@@ -160,15 +168,16 @@ export function promptLeft(screen) {
  * @param {readonly string[]} lines transcript lines written since the ↑ @returns {string[]}
  */
 export const poppedIn = (lines) =>
-    lines.flatMap((line) => {
-        try {
-            const op = JSON.parse(line);
-            return op?.type === 'queue-operation' &&
-                op.operation === 'popAll' &&
-                typeof op.content === 'string'
-                ? [op.content]
-                : [];
-        } catch {
-            return [];
-        }
-    });
+  lines.flatMap((line) => {
+    try {
+      const op = JSON.parse(line);
+
+      return op?.type === 'queue-operation' &&
+        op.operation === 'popAll' &&
+        typeof op.content === 'string'
+        ? [ op.content ]
+        : [];
+    } catch {
+      return [];
+    }
+  });

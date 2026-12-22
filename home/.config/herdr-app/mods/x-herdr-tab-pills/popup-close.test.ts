@@ -4,126 +4,127 @@ import { beforeEach, expect, test, vi } from 'vitest';
 // question, and neither ever ends a tab itself (FRM-723)
 type KeyDown = (e: unknown, cx: unknown) => void;
 const { drawnOf, element } = await vi.hoisted(
-    () => import('../_shared/herdr-fakes.ts'),
+  () => import('../_shared/herdr-fakes.ts'),
 );
 const { did, herdr, store } = vi.hoisted(() => {
-    const did: unknown[][] = [];
-    const store = new Map<string, unknown>();
-    const tabs = [
-        { active: false, id: 'tbA', name: 'clio' },
-        { active: true, id: 'tbB', name: 'codie' },
-    ];
-    const herdr = {
-        agents: () => [],
-        closeOverlay: (id: string) => did.push(['closeOverlay', id]),
-        hc: async () => ({ code: 1, stdout: '' }),
-        keys: () => [
-            { action: 'tab.rename', keys: 'f2', section: 'global' },
-            {
-                action: 'pane.zoom',
-                keys: 'cmd-shift-enter',
-                section: 'global',
-            },
-            {
-                action: 'x-herdr-tab-pills.close',
-                keys: 'cmd-w',
-                section: 'global',
-            },
-        ],
-        props: () => ({ overlay: 'ov1' }),
-        run: (...args: unknown[]) => did.push(['run', ...args]),
-        setShared: (key: string, value: unknown) => {
-            did.push(['setShared', key]);
-            store.set(key, value);
-        },
-        settings: () => ({ zoom: 1 }),
-        shared: (key: string) => store.get(key) ?? null,
-        spaces: () => [
-            { active: true, id: 'sp1', name: '~', status: 'working', tabs },
-        ],
-        terminals: () => [],
-        theme: () => ({}),
-    };
-    return { did, herdr, store };
+  const did: unknown[][] = [];
+  const store = new Map<string, unknown>();
+  const tabs = [
+    { active: false, id: 'tbA', name: 'clio' },
+    { active: true, id: 'tbB', name: 'codie' },
+  ];
+  const herdr = {
+    agents:       () => [],
+    closeOverlay: (id: string) => did.push([ 'closeOverlay', id ]),
+    hc:           async () => ({ code: 1, stdout: '' }),
+    keys:         () => [
+      { action: 'tab.rename', keys: 'f2', section: 'global' },
+      {
+        action:  'pane.zoom',
+        keys:    'cmd-shift-enter',
+        section: 'global',
+      },
+      {
+        action:  'x-herdr-tab-pills.close',
+        keys:    'cmd-w',
+        section: 'global',
+      },
+    ],
+    props:     () => ({ overlay: 'ov1' }),
+    run:       (...args: unknown[]) => did.push([ 'run', ...args ]),
+    setShared: (key: string, value: unknown) => {
+      did.push([ 'setShared', key ]);
+      store.set(key, value);
+    },
+    settings: () => ({ zoom: 1 }),
+    shared:   (key: string) => store.get(key) ?? null,
+    spaces:   () => [
+      { active: true, id: 'sp1', name: '~', status: 'working', tabs },
+    ],
+    terminals: () => [],
+    theme:     () => ({}),
+  };
+
+  return { did, herdr, store };
 });
 vi.mock('herdr', () => herdr);
 vi.mock('gpui-kit', () => ({ div: element, svg: element }));
 vi.mock('gpui-base', () => ({
-    Input: { new: element },
-    InputState: { new: () => ({ focus: () => {}, on: () => {} }) },
-    h_flex: element,
-    v_flex: element,
+  Input:      { new: element },
+  InputState: { new: () => ({ focus: () => {}, on: () => {} }) },
+  h_flex:     element,
+  v_flex:     element,
 }));
 
-const { CLOSE_PRESS, closePressAfter, closePressedAt } = await import(
-    './close-press.js'
-);
+const { CLOSE_PRESS, closePressAfter, closePressedAt } =
+  await import('./close-press.js');
 const { Picker } = await import('./picker.js');
 const { itemMenu } = await import('./item-menu.js');
 const { keyHint } = await import('./parts.js');
 const { tabItems } = await import('./tab-menu.js');
 
 const cx = {
-    focus_handle: () => ({}),
-    notify: () => {},
-    spawn: () => {},
-    stop_propagation: () => {},
-    timer: { after: () => {} },
+  focus_handle:     () => ({}),
+  notify:           () => {},
+  spawn:            () => {},
+  stop_propagation: () => {},
+  timer:            { after: () => {} },
 };
 const keysOf = (view: unknown) =>
-    drawnOf(view)?.handler('on_key_down') as KeyDown;
+  drawnOf(view)?.handler('on_key_down') as KeyDown;
 const asked = [
-    ['closeOverlay', 'ov1'],
-    ['setShared', CLOSE_PRESS],
+  [ 'closeOverlay', 'ov1' ],
+  [ 'setShared', CLOSE_PRESS ],
 ];
 
 beforeEach(() => {
-    did.length = 0;
-    store.clear();
+  did.length = 0;
+  store.clear();
 });
 
 test("the menu's third row, reached by ↓ ↓ Enter, leaves its tab for the question and ends nothing", () => {
-    let at = 0;
-    const press = keysOf(
-        itemMenu(
-            {},
-            tabItems({ id: 'tbA', space: 'sp1' }, 'ov1'),
-            {} as never,
-            () => {},
-            {
-                get: () => at,
-                set: (next) => {
-                    at = next;
-                },
-            },
-        ),
-    );
-    for (const key of ['down', 'down', 'enter']) press({ key }, cx);
-    expect(did).toEqual(asked);
-    expect(closePressAfter(0)).toMatchObject({ tab: 'tbA' });
+  let at = 0;
+  const press = keysOf(
+    itemMenu(
+      {},
+      tabItems({ id: 'tbA', space: 'sp1' }, 'ov1'),
+      {} as never,
+      () => {},
+      {
+        get: () => at,
+        set: (next) => {
+          at = next;
+        },
+      },
+    ),
+  );
+
+  for (const key of [ 'down', 'down', 'enter' ]) press({ key }, cx);
+  expect(did).toEqual(asked);
+  expect(closePressAfter(0)).toMatchObject({ tab: 'tbA' });
 });
 
 test('⌃D in the picker leaves the chosen tab for the question and ends nothing', () => {
-    const picker = new Picker();
-    picker.init(null, cx);
-    // it opens on the shown tab; ↑ chooses the one before it
-    keysOf(picker.render())({ key: 'up' }, cx);
-    keysOf(picker.render())({ key: 'd', modifiers: { control: true } }, cx);
-    expect(did.filter(([what]) => what !== 'run')).toEqual(asked);
-    expect(did.filter(([what]) => what === 'run')).toEqual([]);
-    expect(closePressAfter(0)).toMatchObject({ tab: 'tbA' });
+  const picker = new Picker();
+  picker.init(null, cx);
+  // it opens on the shown tab; ↑ chooses the one before it
+  keysOf(picker.render())({ key: 'up' }, cx);
+  keysOf(picker.render())({ key: 'd', modifiers: { control: true } }, cx);
+  expect(did.filter(([ what ]) => what !== 'run')).toEqual(asked);
+  expect(did.filter(([ what ]) => what === 'run')).toEqual([]);
+  expect(closePressAfter(0)).toMatchObject({ tab: 'tbA' });
 });
 
 test('a press is taken up once, and one from before a reload never', () => {
-    store.set(CLOSE_PRESS, { at: 50, tab: 'tbA' });
-    expect(closePressAfter(49)).toEqual({ at: 50, tab: 'tbA' });
-    expect(closePressAfter(50)).toBeNull();
-    expect(closePressedAt()).toBe(50);
+  store.set(CLOSE_PRESS, { at: 50, tab: 'tbA' });
+  expect(closePressAfter(49)).toEqual({ at: 50, tab: 'tbA' });
+  expect(closePressAfter(50)).toBeNull();
+  expect(closePressedAt()).toBe(50);
 });
 
 test('a row shows the key its command is on, or none', () => {
-    expect(keyHint('x-herdr-tab-pills.close')).toEqual(['⌘', 'W']);
-    expect(keyHint('tab.rename')).toEqual(['F2']);
-    expect(keyHint('pane.zoom')).toEqual(['⌘', '⇧', '⏎']);
-    expect(keyHint('tab.new')).toEqual([]);
+  expect(keyHint('x-herdr-tab-pills.close')).toEqual([ '⌘', 'W' ]);
+  expect(keyHint('tab.rename')).toEqual([ 'F2' ]);
+  expect(keyHint('pane.zoom')).toEqual([ '⌘', '⇧', '⏎' ]);
+  expect(keyHint('tab.new')).toEqual([]);
 });

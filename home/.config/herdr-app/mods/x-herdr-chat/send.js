@@ -7,11 +7,10 @@
  * @returns {string | null}
  */
 export function addressIn(processLine) {
-    return (
-        [...processLine.matchAll(/(?:^|\s)HC_TERMINAL_ID=(\S+)/g)].at(
-            -1,
-        )?.[1] ?? null
-    );
+  return (
+    [ ...processLine.matchAll(/(?:^|\s)HC_TERMINAL_ID=(\S+)/g) ].at(-1)?.[ 1 ] ??
+    null
+  );
 }
 
 /**
@@ -26,21 +25,22 @@ export function addressIn(processLine) {
  *   sends, null to leave it as typed; `caret`: where his caret was in it
  */
 export function submitted(value, befores, keys, hasFiles = false) {
-    if (keys.shift) return { act: null, caret: 0, text: null };
-    // Enter with the caret inside the text breaks it there: the words as they were are the message
-    const before = befores.find((text) => oneBreakMoreAt(value, text) >= 0);
-    const breakAt = before === undefined ? -1 : oneBreakMoreAt(value, before);
-    const typed = before ?? value;
-    const text = typed.trim();
-    const lead = typed.length - typed.trimStart().length;
-    return {
-        act: text || hasFiles ? (keys.secondary ? 'push' : 'click') : null,
-        caret:
-            breakAt < 0
-                ? text.length
-                : Math.min(text.length, Math.max(0, breakAt - lead)),
-        text,
-    };
+  if (keys.shift) return { act: null, caret: 0, text: null };
+  // Enter with the caret inside the text breaks it there: the words as they were are the message
+  const before = befores.find((text) => oneBreakMoreAt(value, text) >= 0);
+  const breakAt = before === undefined ? -1 : oneBreakMoreAt(value, before);
+  const typed = before ?? value;
+  const text = typed.trim();
+  const lead = typed.length - typed.trimStart().length;
+
+  return {
+    act: text || hasFiles ? (keys.secondary ? 'push' : 'click') : null,
+    caret:
+      breakAt < 0
+        ? text.length
+        : Math.min(text.length, Math.max(0, breakAt - lead)),
+    text,
+  };
 }
 
 /**
@@ -49,12 +49,14 @@ export function submitted(value, befores, keys, hasFiles = false) {
  * @param {string} before
  */
 function oneBreakMoreAt(value, before) {
-    if (value.length !== before.length + 1) return -1;
-    let at = 0;
-    while (at < before.length && value[at] === before[at]) at++;
-    return value[at] === '\n' && value.slice(at + 1) === before.slice(at)
-        ? at
-        : -1;
+  if (value.length !== before.length + 1) return -1;
+  let at = 0;
+
+  while (at < before.length && value[ at ] === before[ at ]) at++;
+
+  return value[ at ] === '\n' && value.slice(at + 1) === before.slice(at)
+    ? at
+    : -1;
 }
 
 /**
@@ -63,6 +65,6 @@ function oneBreakMoreAt(value, before) {
  * @returns {string | null}
  */
 export const sendBlocked = (typer) =>
-    typer === 'chat'
-        ? 'A switch is typing into this thread: send again in a moment'
-        : null;
+  typer === 'chat'
+    ? 'A switch is typing into this thread: send again in a moment'
+    : null;

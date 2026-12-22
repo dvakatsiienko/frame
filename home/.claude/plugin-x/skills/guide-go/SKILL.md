@@ -10,7 +10,7 @@ description: Load EVERY time you write, edit, or review Go in any repo — a .go
 
 ## The gate — run it, the hooks never do
 
-frame's commit hooks run biome, tsc and vitest; none of them reads Go. Before every commit, in the
+frame's commit hooks run oxlint, oxc-polish, tsc and vitest; none of them reads Go. Before every commit, in the
 module dir:
 
 ```bash

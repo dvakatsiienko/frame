@@ -10,18 +10,19 @@ import { addressIn } from './send.js';
  * @returns {string | null}
  */
 export function shownThread(agents, focus, shown) {
-    if (!focus) return null;
-    const mine = agents.filter(
-        (a) => a.app === 'claude-code' && a.tab === focus.tab,
-    );
-    const at = focus.agent ?? focus.terminal;
-    return (
-        (
-            mine.find((a) => a.address === at) ??
-            mine.find((a) => a.address === shown) ??
-            mine[0]
-        )?.address ?? null
-    );
+  if (!focus) return null;
+  const mine = agents.filter(
+    (a) => a.app === 'claude-code' && a.tab === focus.tab,
+  );
+  const at = focus.agent ?? focus.terminal;
+
+  return (
+    (
+      mine.find((a) => a.address === at) ??
+      mine.find((a) => a.address === shown) ??
+      mine[ 0 ]
+    )?.address ?? null
+  );
 }
 
 /**
@@ -33,21 +34,23 @@ export function shownThread(agents, focus, shown) {
  * @returns {number | null}
  */
 export function pidFor(address, ps, sessions) {
-    let found = null;
-    let longest = -1;
-    for (const line of ps.split('\n')) {
-        const [, pid, etime] = /^\s*(\d+)\s+(\S+)\s/.exec(line) ?? [];
-        const up = secondsUp(etime ?? '');
-        if (
-            sessions.includes(Number(pid)) &&
-            addressIn(line) === address &&
-            up > longest
-        ) {
-            found = Number(pid);
-            longest = up;
-        }
+  let found = null;
+  let longest = -1;
+
+  for (const line of ps.split('\n')) {
+    const [ , pid, etime ] = /^\s*(\d+)\s+(\S+)\s/.exec(line) ?? [];
+    const up = secondsUp(etime ?? '');
+    if (
+      sessions.includes(Number(pid)) &&
+      addressIn(line) === address &&
+      up > longest
+    ) {
+      found = Number(pid);
+      longest = up;
     }
-    return found;
+  }
+
+  return found;
 }
 
 /**
@@ -57,21 +60,19 @@ export function pidFor(address, ps, sessions) {
  * @param {string | null} text
  */
 export function isThreadSession(text) {
-    try {
-        return !String(JSON.parse(text ?? '')?.entrypoint).startsWith('sdk');
-    } catch {
-        return true;
-    }
+  try {
+    return !String(JSON.parse(text ?? '')?.entrypoint).startsWith('sdk');
+  } catch {
+    return true;
+  }
 }
 
 /** ps's `etime`, `[[dd-]hh:]mm:ss`, in seconds @param {string} etime */
 function secondsUp(etime) {
-    const [days, clock] = etime.includes('-') ? etime.split('-') : ['0', etime];
-    const [s = 0, m = 0, h = 0] = (clock ?? '')
-        .split(':')
-        .reverse()
-        .map(Number);
-    return ((Number(days) * 24 + h) * 60 + m) * 60 + s;
+  const [ days, clock ] = etime.includes('-') ? etime.split('-') : [ '0', etime ];
+  const [ s = 0, m = 0, h = 0 ] = (clock ?? '').split(':').reverse().map(Number);
+
+  return ((Number(days) * 24 + h) * 60 + m) * 60 + s;
 }
 
 /**
@@ -80,9 +81,10 @@ function secondsUp(etime) {
  * @param {unknown} tree the shown layout @param {string | undefined} stack @param {string | undefined} self
  */
 export function isShownIn(tree, stack, self) {
-    if (!stack) return true;
-    const node = layoutNode(tree, stack);
-    return (node?.active ?? node?.children?.[0]?.id) === self;
+  if (!stack) return true;
+  const node = layoutNode(tree, stack);
+
+  return (node?.active ?? node?.children?.[ 0 ]?.id) === self;
 }
 
 /**
@@ -91,7 +93,7 @@ export function isShownIn(tree, stack, self) {
  *   `isKept`: the mod just loaded, while another mod's box holds the keyboard
  */
 export const isThreadOpened = ({ isKept, isShown, isSwitched, wasShown }) =>
-    isShown && !isKept && (!wasShown || isSwitched);
+  isShown && !isKept && (!wasShown || isSwitched);
 
 /**
  * where the keyboard is on its way to a thread he opened: `none`; `due`: herdr's own focus lands first; `held`: the chat
@@ -109,14 +111,16 @@ export const isThreadOpened = ({ isKept, isShown, isSwitched, wasShown }) =>
  * @returns {{ keys: OpeningKeys, focus: 'quill' | 'chat' | null }}
  */
 export function openingKeys(keys, event) {
-    if (event.type === 'opened') return { focus: null, keys: 'due' };
-    if (event.type === 'left') return { focus: null, keys: 'none' };
-    if (event.type === 'landed') {
-        if (keys !== 'due') return { focus: null, keys };
-        return event.isOpening
-            ? { focus: 'chat', keys: 'held' }
-            : { focus: 'quill', keys: 'none' };
-    }
-    if (keys !== 'held' || event.isOpening) return { focus: null, keys };
-    return { focus: event.isHere ? 'quill' : null, keys: 'none' };
+  if (event.type === 'opened') return { focus: null, keys: 'due' };
+  if (event.type === 'left') return { focus: null, keys: 'none' };
+  if (event.type === 'landed') {
+    if (keys !== 'due') return { focus: null, keys };
+
+    return event.isOpening
+      ? { focus: 'chat', keys: 'held' }
+      : { focus: 'quill', keys: 'none' };
+  }
+  if (keys !== 'held' || event.isOpening) return { focus: null, keys };
+
+  return { focus: event.isHere ? 'quill' : null, keys: 'none' };
 }

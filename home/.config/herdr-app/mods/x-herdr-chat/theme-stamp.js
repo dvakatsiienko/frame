@@ -7,9 +7,10 @@ const stamps = new WeakMap();
 
 /** @param {Theme} t */
 export function themeStamp(t) {
-    const had = stamps.get(t);
-    if (had !== undefined) return had;
-    const stamp = JSON.stringify(t);
-    stamps.set(t, stamp);
-    return stamp;
+  const had = stamps.get(t);
+  if (had !== undefined) return had;
+  const stamp = JSON.stringify(t);
+  stamps.set(t, stamp);
+
+  return stamp;
 }

@@ -12,10 +12,11 @@ import { freshThreads } from './thread-facts.js';
  * @returns {{ name: string, wait: string | null } | null}
  */
 export function focusedLine(address, names, pids, deck, now) {
-    const name = address ? names?.[address] : null;
-    if (!name) return null;
-    const pid = pids?.[address];
-    const wait =
-        pid == null ? null : freshThreads(deck, now)?.[String(pid)]?.wait;
-    return { name, wait: typeof wait === 'string' && wait ? wait : null };
+  const name = address ? names?.[ address ] : null;
+  if (!name) return null;
+  const pid = pids?.[ address ];
+  const wait =
+    pid == null ? null : freshThreads(deck, now)?.[ String(pid) ]?.wait;
+
+  return { name, wait: typeof wait === 'string' && wait ? wait : null };
 }

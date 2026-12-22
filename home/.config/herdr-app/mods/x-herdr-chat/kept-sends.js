@@ -19,51 +19,54 @@ const KEY = 'sends:going';
 
 /** @param {import('./kept-store.js').KeptStore} store @param {() => string} newId */
 export function createKeptSends(store, newId) {
-    /** @returns {KeptSend[]} */
-    function all() {
-        try {
-            const sends = JSON.parse(kept(store, KEY) ?? '[]');
-            return Array.isArray(sends)
-                ? sends.filter((s) => typeof s?.message === 'string')
-                : [];
-        } catch {
-            return [];
-        }
-    }
-    /** @param {KeptSend[]} sends */
-    const write = (sends) =>
-        keep(store, KEY, sends.length ? JSON.stringify(sends) : '');
-    /** sends a refusing store never took: theirs to finish, no reload can see them @type {Set<string>} */
-    const unkept = new Set();
-    /** @param {string} id */
-    const isKept = (id) => all().some((s) => s.id === id);
+  /** @returns {KeptSend[]} */
+  function all() {
+    try {
+      const sends = JSON.parse(kept(store, KEY) ?? '[]');
 
-    return {
-        /** @param {Omit<KeptSend, 'id' | 'start'>} send @returns {string} its id */
-        add(send) {
-            const id = newId();
-            write([...all(), { ...send, id }]);
-            if (!isKept(id)) unkept.add(id);
-            return id;
-        },
-        /**
-         * every send the build before a reload left, under new ids: that build's code may still run, and by its old ids
-         * it owns none of them any more
-         */
-        claim() {
-            const claimed = all().map((s) => ({ ...s, id: newId() }));
-            write(claimed);
-            return claimed;
-        },
-        /** it arrived, or its words are back with him @param {string} id */
-        done(id) {
-            unkept.delete(id);
-            write(all().filter((s) => s.id !== id));
-        },
-        /** false once a reload claimed it: its words are the new build's to send or give back @param {string} id */
-        isOwn: (id) => unkept.has(id) || isKept(id),
-        /** @param {string} id @param {number | null} start */
-        started: (id, start) =>
-            write(all().map((s) => (s.id === id ? { ...s, start } : s))),
-    };
+      return Array.isArray(sends)
+        ? sends.filter((s) => typeof s?.message === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  /** @param {KeptSend[]} sends */
+  const write = (sends) =>
+    keep(store, KEY, sends.length ? JSON.stringify(sends) : '');
+  /** sends a refusing store never took: theirs to finish, no reload can see them @type {Set<string>} */
+  const unkept = new Set();
+  /** @param {string} id */
+  const isKept = (id) => all().some((s) => s.id === id);
+
+  return {
+    /** @param {Omit<KeptSend, 'id' | 'start'>} send @returns {string} its id */
+    add(send) {
+      const id = newId();
+      write([ ...all(), { ...send, id }]);
+      if (!isKept(id)) unkept.add(id);
+
+      return id;
+    },
+    /**
+     * every send the build before a reload left, under new ids: that build's code may still run, and by its old ids
+     * it owns none of them any more
+     */
+    claim() {
+      const claimed = all().map((s) => ({ ...s, id: newId() }));
+      write(claimed);
+
+      return claimed;
+    },
+    /** it arrived, or its words are back with him @param {string} id */
+    done(id) {
+      unkept.delete(id);
+      write(all().filter((s) => s.id !== id));
+    },
+    /** false once a reload claimed it: its words are the new build's to send or give back @param {string} id */
+    isOwn:   (id) => unkept.has(id) || isKept(id),
+    /** @param {string} id @param {number | null} start */
+    started: (id, start) =>
+      write(all().map((s) => (s.id === id ? { ...s, start } : s))),
+  };
 }

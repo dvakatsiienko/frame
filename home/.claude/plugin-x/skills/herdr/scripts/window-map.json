@@ -1,103 +1,103 @@
 {
-    "// why": "the parts of dima's herdr window: each names a node of the shown layout (herdr-app status names it, layouts/<name>.json holds it), its box computed from that tree at the shot's size; a part whose node reads hidden is listed, not drawn. top and height cut a strip off the node's top, in the layout's own points. a new part means a node id here.",
-    "kindLabels": {
-        "herdr": "shipped (herdr's own)",
-        "ours": "ours"
+  "// why": "the parts of dima's herdr window: each names a node of the shown layout (herdr-app status names it, layouts/<name>.json holds it), its box computed from that tree at the shot's size; a part whose node reads hidden is listed, not drawn. top and height cut a strip off the node's top, in the layout's own points. a new part means a node id here.",
+  "kindLabels": {
+    "herdr": "shipped (herdr's own)",
+    "ours": "ours"
+  },
+  "kinds": {
+    "herdr": [37, 99, 235],
+    "ours": [22, 163, 74]
+  },
+  "notShown": [
+    {
+      "kind": "herdr",
+      "name": "pops up",
+      "today": "confirm, menu, picker, pane",
+      "what": "dialogs and menus your parts open"
     },
-    "kinds": {
-        "herdr": [37, 99, 235],
-        "ours": [22, 163, 74]
+    {
+      "kind": "ours",
+      "name": "layout file",
+      "today": "itrout.json",
+      "what": "what sits where, and the look"
+    }
+  ],
+  "parts": [
+    {
+      "kind": "ours",
+      "n": 1,
+      "name": "box 1 agents",
+      "node": "sidebar",
+      "today": "x-herdr-antenna",
+      "what": "every thread, in your own order"
     },
-    "notShown": [
-        {
-            "kind": "herdr",
-            "name": "pops up",
-            "today": "confirm, menu, picker, pane",
-            "what": "dialogs and menus your parts open"
-        },
-        {
-            "kind": "ours",
-            "name": "layout file",
-            "today": "itrout.json",
-            "what": "what sits where, and the look"
-        }
-    ],
-    "parts": [
-        {
-            "kind": "ours",
-            "n": 1,
-            "name": "box 1 agents",
-            "node": "sidebar",
-            "today": "x-herdr-antenna",
-            "what": "every thread, in your own order"
-        },
-        {
-            "kind": "ours",
-            "n": 2,
-            "name": "box 2 tabs",
-            "node": "tabs",
-            "today": "x-herdr-tab-pills",
-            "what": "tab bar, a pill per tab"
-        },
-        {
-            "height": 36,
-            "kind": "ours",
-            "n": 3,
-            "name": "box 3 thread header",
-            "node": "views",
-            "today": "x-herdr-chat-header",
-            "top": 0,
-            "what": "thread's top row, Chat | Terminal switch"
-        },
-        {
-            "kind": "ours",
-            "n": 4,
-            "name": "box 4 chat",
-            "node": "views",
-            "today": "x-herdr-chat",
-            "top": 36,
-            "what": "the Chat view: read and write"
-        },
-        {
-            "kind": "herdr",
-            "n": 5,
-            "name": "box 5 side panel",
-            "node": "panel",
-            "today": "files, changes",
-            "what": "Files and Changes panel"
-        },
-        {
-            "kind": "ours",
-            "n": 6,
-            "name": "box 6 tray header",
-            "node": "tray-head",
-            "today": "x-herdr-terminal-header",
-            "what": "quick terminal's head row (ctrl-j)"
-        },
-        {
-            "kind": "herdr",
-            "n": 7,
-            "name": "box 7 tray terminal",
-            "node": "tray-terms",
-            "today": "(herdr terminal, no mod)",
-            "what": "the quick terminal itself"
-        },
-        {
-            "kind": "ours",
-            "n": 8,
-            "name": "box 8 status bar",
-            "node": "status",
-            "today": "x-herdr-status",
-            "what": "status bar: branch, Folder, VS Code"
-        },
-        {
-            "kind": "ours",
-            "n": 9,
-            "name": "box 9 deck",
-            "node": "deck",
-            "today": "x-herdr-orbit",
-            "what": "right column: orbit, phases under it"
-        }
-    ],
-    "title": "herdr window map: each part, its name"
+    {
+      "kind": "ours",
+      "n": 2,
+      "name": "box 2 tabs",
+      "node": "tabs",
+      "today": "x-herdr-tab-pills",
+      "what": "tab bar, a pill per tab"
+    },
+    {
+      "height": 36,
+      "kind": "ours",
+      "n": 3,
+      "name": "box 3 thread header",
+      "node": "views",
+      "today": "x-herdr-chat-header",
+      "top": 0,
+      "what": "thread's top row, Chat | Terminal switch"
+    },
+    {
+      "kind": "ours",
+      "n": 4,
+      "name": "box 4 chat",
+      "node": "views",
+      "today": "x-herdr-chat",
+      "top": 36,
+      "what": "the Chat view: read and write"
+    },
+    {
+      "kind": "herdr",
+      "n": 5,
+      "name": "box 5 side panel",
+      "node": "panel",
+      "today": "files, changes",
+      "what": "Files and Changes panel"
+    },
+    {
+      "kind": "ours",
+      "n": 6,
+      "name": "box 6 tray header",
+      "node": "tray-head",
+      "today": "x-herdr-terminal-header",
+      "what": "quick terminal's head row (ctrl-j)"
+    },
+    {
+      "kind": "herdr",
+      "n": 7,
+      "name": "box 7 tray terminal",
+      "node": "tray-terms",
+      "today": "(herdr terminal, no mod)",
+      "what": "the quick terminal itself"
+    },
+    {
+      "kind": "ours",
+      "n": 8,
+      "name": "box 8 status bar",
+      "node": "status",
+      "today": "x-herdr-status",
+      "what": "status bar: branch, Folder, VS Code"
+    },
+    {
+      "kind": "ours",
+      "n": 9,
+      "name": "box 9 deck",
+      "node": "deck",
+      "today": "x-herdr-orbit",
+      "what": "right column: orbit, phases under it"
+    }
+  ],
+  "title": "herdr window map: each part, its name"
 }

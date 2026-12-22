@@ -1,125 +1,108 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-    type Registry,
-    spotCheckDue,
-    statusLines,
-    verdictApply,
-    verdictLine,
+  type Registry,
+  spotCheckDue,
+  statusLines,
+  verdictApply,
+  verdictLine,
 } from './jev-vet.ts';
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: the escape byte is the point
+// oxlint-disable-next-line no-control-regex -- the escape byte is the point
 const ANSI = /\x1b\[[0-9;]*m/g;
 
 const registry: Registry = {
-    flows: {
-        'inbox-lanes': {
-            misses: 0,
-            since: '2026-09-01',
-            state: 'vetting',
-            verdicts: 3,
-            what: 'lanes',
-        },
+  flows: {
+    'inbox-lanes': {
+      misses:   0,
+      since:    '2026-09-01',
+      state:    'vetting',
+      verdicts: 3,
+      what:     'lanes',
     },
-    windowDays: 14,
+  },
+  windowDays: 14,
 };
 
 describe('verdictApply', () => {
-    test('a miss restarts the window from that day', () => {
-        const next = verdictApply(
-            registry,
-            'inbox-lanes',
-            'miss',
-            '2026-09-10',
-        );
-        expect(next.flows['inbox-lanes']).toMatchObject({
-            misses: 1,
-            since: '2026-09-10',
-            state: 'vetting',
-        });
+  test('a miss restarts the window from that day', () => {
+    const next = verdictApply(registry, 'inbox-lanes', 'miss', '2026-09-10');
+    expect(next.flows[ 'inbox-lanes' ]).toMatchObject({
+      misses: 1,
+      since:  '2026-09-10',
+      state:  'vetting',
     });
+  });
 
-    test('an ok after the window promotes the flow to green', () => {
-        const next = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-15');
-        expect(next.flows['inbox-lanes']?.state).toBe('green');
-    });
+  test('an ok after the window promotes the flow to green', () => {
+    const next = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-15');
+    expect(next.flows[ 'inbox-lanes' ]?.state).toBe('green');
+  });
 
-    test('an ok inside the window keeps it vetting', () => {
-        const next = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-10');
-        expect(next.flows['inbox-lanes']?.state).toBe('vetting');
-    });
+  test('an ok inside the window keeps it vetting', () => {
+    const next = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-10');
+    expect(next.flows[ 'inbox-lanes' ]?.state).toBe('vetting');
+  });
 
-    test('a green flow that misses drops back to vetting', () => {
-        const green = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-15');
-        const next = verdictApply(green, 'inbox-lanes', 'miss', '2026-09-16');
-        expect(next.flows['inbox-lanes']?.state).toBe('vetting');
-    });
+  test('a green flow that misses drops back to vetting', () => {
+    const green = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-15');
+    const next = verdictApply(green, 'inbox-lanes', 'miss', '2026-09-16');
+    expect(next.flows[ 'inbox-lanes' ]?.state).toBe('vetting');
+  });
 });
 
 describe('lanes and spot-checks', () => {
-    test('a verdict naming a lane tallies that lane', () => {
-        const a = verdictApply(
-            registry,
-            'inbox-lanes',
-            'ok',
-            '2026-09-02',
-            'ticket',
-        );
-        const b = verdictApply(
-            a,
-            'inbox-lanes',
-            'miss',
-            '2026-09-03',
-            'ticket',
-        );
-        expect(b.flows['inbox-lanes']?.lanes).toEqual({
-            ticket: { hit: 1, total: 2 },
-        });
+  test('a verdict naming a lane tallies that lane', () => {
+    const a = verdictApply(
+      registry,
+      'inbox-lanes',
+      'ok',
+      '2026-09-02',
+      'ticket',
+    );
+    const b = verdictApply(a, 'inbox-lanes', 'miss', '2026-09-03', 'ticket');
+    expect(b.flows[ 'inbox-lanes' ]?.lanes).toEqual({
+      ticket: { hit: 1, total: 2 },
     });
+  });
 
-    test('a green flow is due a spot-check after seven days', () => {
-        const green = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-15');
-        const flow = green.flows['inbox-lanes'];
-        if (!flow) throw new Error('flow missing');
-        expect(spotCheckDue(flow, '2026-09-16')).toBe(true);
-        expect(
-            spotCheckDue(
-                { ...flow, spotCheckedAt: '2026-09-14' },
-                '2026-09-16',
-            ),
-        ).toBe(false);
-        expect(
-            spotCheckDue(
-                { ...flow, spotCheckedAt: '2026-09-08' },
-                '2026-09-16',
-            ),
-        ).toBe(true);
-    });
+  test('a green flow is due a spot-check after seven days', () => {
+    const green = verdictApply(registry, 'inbox-lanes', 'ok', '2026-09-15');
+    const flow = green.flows[ 'inbox-lanes' ];
+    if (!flow) throw new Error('flow missing');
+    expect(spotCheckDue(flow, '2026-09-16')).toBe(true);
+    expect(
+      spotCheckDue({ ...flow, spotCheckedAt: '2026-09-14' }, '2026-09-16'),
+    ).toBe(false);
+    expect(
+      spotCheckDue({ ...flow, spotCheckedAt: '2026-09-08' }, '2026-09-16'),
+    ).toBe(true);
+  });
 });
 
 describe('statusLines', () => {
-    test('prints the clean streak against the window', () => {
-        const plain = statusLines(registry, '2026-09-10').map((l) =>
-            l.replace(ANSI, ''),
-        );
-        expect(plain).toEqual([
-            '🟡 inbox-lanes — vetting 9/14 d clean · 3 verdicts, 0 misses',
-        ]);
-    });
+  test('prints the clean streak against the window', () => {
+    const plain = statusLines(registry, '2026-09-10').map((l) =>
+      l.replace(ANSI, ''),
+    );
+    expect(plain).toEqual([
+      '🟡 inbox-lanes — vetting 9/14 d clean · 3 verdicts, 0 misses',
+    ]);
+  });
 });
 
 describe('the verdict record', () => {
-    const at = new Date('2026-09-22T10:00:00.000Z');
+  const at = new Date('2026-09-22T10:00:00.000Z');
 
-    test('a verdict is three columns', () => {
-        expect(verdictLine('ok', 'all four lanes matched', at)).toBe(
-            '2026-09-22T10:00:00.000Z\tok\tall four lanes matched\n',
-        );
-    });
+  test('a verdict is three columns', () => {
+    expect(verdictLine('ok', 'all four lanes matched', at)).toBe(
+      '2026-09-22T10:00:00.000Z\tok\tall four lanes matched\n',
+    );
+  });
 
-    test('a newline or a tab in the note collapses, so one verdict stays one line', () => {
-        const line = verdictLine('miss', 'read BYT-41\nand\tfold it', at);
-        expect(line.split('\t')).toHaveLength(3);
-        expect(line).toContain('read BYT-41 and fold it');
-    });
+  test('a newline or a tab in the note collapses, so one verdict stays one line', () => {
+    const line = verdictLine('miss', 'read BYT-41\nand\tfold it', at);
+    expect(line.split('\t')).toHaveLength(3);
+    expect(line).toContain('read BYT-41 and fold it');
+  });
 });

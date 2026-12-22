@@ -8,41 +8,41 @@ import { emoji } from './emoji-names.js';
 
 /** each state's emoji, read from the store at each draw, and the word for it (FRM-758:W18, W22) @type {Record<PitchState, { emoji: string, word: string }>} */
 export const PITCH = {
-    /** a turn took it */
-    catch: {
-        get emoji() {
-            return emoji('pitcher-catch');
-        },
-        word: 'catch',
+  /** a turn took it */
+  catch: {
+    get emoji() {
+      return emoji('pitcher-catch');
     },
-    /** nothing pitched, its thread in a turn */
-    midturn: {
-        get emoji() {
-            return emoji('pitcher-midturn');
-        },
-        word: 'midturn',
+    word: 'catch',
+  },
+  /** nothing pitched, its thread in a turn */
+  midturn: {
+    get emoji() {
+      return emoji('pitcher-midturn');
     },
-    /** it waits for a turn, waking nobody */
-    pitch: {
-        get emoji() {
-            return emoji('pitcher-pitch');
-        },
-        word: 'pitch',
+    word: 'midturn',
+  },
+  /** it waits for a turn, waking nobody */
+  pitch: {
+    get emoji() {
+      return emoji('pitcher-pitch');
     },
-    /** it wakes the thread now */
-    push: {
-        get emoji() {
-            return emoji('pitcher-push');
-        },
-        word: 'push',
+    word: 'pitch',
+  },
+  /** it wakes the thread now */
+  push: {
+    get emoji() {
+      return emoji('pitcher-push');
     },
-    /** nothing pitched, nothing pushed */
-    ready: {
-        get emoji() {
-            return emoji('pitcher-ready');
-        },
-        word: 'ready',
+    word: 'push',
+  },
+  /** nothing pitched, nothing pushed */
+  ready: {
+    get emoji() {
+      return emoji('pitcher-ready');
     },
+    word: 'ready',
+  },
 };
 
 /**
@@ -50,17 +50,17 @@ export const PITCH = {
  * @type {Record<string, PitchState>}
  */
 const PITCH_OF = {
-    catch: 'catch',
-    draft: 'ready',
-    joined: 'catch',
-    pending: 'pitch',
-    pitch: 'pitch',
-    push: 'push',
-    ready: 'ready',
-    sending: 'push',
-    sent: 'catch',
-    taken: 'catch',
-    waiting: 'pitch',
+  catch:   'catch',
+  draft:   'ready',
+  joined:  'catch',
+  pending: 'pitch',
+  pitch:   'pitch',
+  push:    'push',
+  ready:   'ready',
+  sending: 'push',
+  sent:    'catch',
+  taken:   'catch',
+  waiting: 'pitch',
 };
 
 /**
@@ -70,9 +70,10 @@ const PITCH_OF = {
  * @param {{ isMidturn?: boolean, isSending?: boolean }} [at] @returns {PitchState}
  */
 export function pitchOf(state, { isMidturn = false, isSending = false } = {}) {
-    if (isSending) return 'push';
-    const pitch = PITCH_OF[state ?? 'ready'] ?? 'ready';
-    return pitch === 'ready' && isMidturn ? 'midturn' : pitch;
+  if (isSending) return 'push';
+  const pitch = PITCH_OF[ state ?? 'ready' ] ?? 'ready';
+
+  return pitch === 'ready' && isMidturn ? 'midturn' : pitch;
 }
 
 // a hold on send, Enter or cmd-enter this long pushes instead of joining, its disc filling after a short delay so a
@@ -94,8 +95,9 @@ export const HOLD_DELAY_MIN_MS = 50;
  * @param {Hold | null} hold @param {'keyUp' | 'blur'} input @returns {'release' | 'cancel' | null}
  */
 export function enterHoldStep(hold, input) {
-    if (hold?.by !== 'enter') return null;
-    return input === 'keyUp' ? 'release' : 'cancel';
+  if (hold?.by !== 'enter') return null;
+
+  return input === 'keyUp' ? 'release' : 'cancel';
 }
 
 /**
@@ -108,41 +110,43 @@ export function enterHoldStep(hold, input) {
  * @returns {{ hold: Hold | null, act: 'join' | 'push' | null, fill: number }}
  */
 export function holdSend(
-    hold,
-    event,
-    now,
-    { delay, push } = { delay: HOLD_DELAY_MS, push: HOLD_PUSH_MS },
-    by = 'pointer',
+  hold,
+  event,
+  now,
+  { delay, push } = { delay: HOLD_DELAY_MS, push: HOLD_PUSH_MS },
+  by = 'pointer',
 ) {
-    // a setting at 0 or not a number never kills a tap or pushes on the first tick
-    const timing = {
-        delay: Math.max(
-            HOLD_DELAY_MIN_MS,
-            Number.isFinite(delay) ? delay : HOLD_DELAY_MS,
-        ),
-        push: Math.max(1, Number.isFinite(push) ? push : HOLD_PUSH_MS),
-    };
-    if (event === 'press') return { act: null, fill: 0, hold: { at: now, by } };
-    if (!hold || event === 'cancel') return { act: null, fill: 0, hold: null };
-    // a tap joins; a hold he lets go once he saw its disc is changed mind, nothing sent or marked (dima's o127, 21:23);
-    // one let go after the disc filled pushes, though no tick saw it full yet
-    if (event === 'release') {
-        const held = now - hold.at;
-        const act =
-            held >= timing.delay + timing.push
-                ? 'push'
-                : (held - timing.delay) / timing.push > DISC_SEEN_FILL
-                  ? null
-                  : 'join';
-        return { act, fill: 0, hold: null };
-    }
-    const fill = Math.min(
-        1,
-        Math.max(0, now - hold.at - timing.delay) / timing.push,
-    );
-    return fill < 1
-        ? { act: null, fill, hold }
-        : { act: 'push', fill: 1, hold: null };
+  // a setting at 0 or not a number never kills a tap or pushes on the first tick
+  const timing = {
+    delay: Math.max(
+      HOLD_DELAY_MIN_MS,
+      Number.isFinite(delay) ? delay : HOLD_DELAY_MS,
+    ),
+    push: Math.max(1, Number.isFinite(push) ? push : HOLD_PUSH_MS),
+  };
+  if (event === 'press') return { act: null, fill: 0, hold: { at: now, by } };
+  if (!hold || event === 'cancel') return { act: null, fill: 0, hold: null };
+  // a tap joins; a hold he lets go once he saw its disc is changed mind, nothing sent or marked (dima's o127, 21:23);
+  // one let go after the disc filled pushes, though no tick saw it full yet
+  if (event === 'release') {
+    const held = now - hold.at;
+    const act =
+      held >= timing.delay + timing.push
+        ? 'push'
+        : (held - timing.delay) / timing.push > DISC_SEEN_FILL
+          ? null
+          : 'join';
+
+    return { act, fill: 0, hold: null };
+  }
+  const fill = Math.min(
+    1,
+    Math.max(0, now - hold.at - timing.delay) / timing.push,
+  );
+
+  return fill < 1
+    ? { act: null, fill, hold }
+    : { act: 'push', fill: 1, hold: null };
 }
 
 // how often a hold under way moves its fill
@@ -150,11 +154,11 @@ const HOLD_TICK_MS = 33;
 
 /** herdr's window answers only inside a call it made; a timer tick may get a throw, read as «still active» */
 function isWindowActive() {
-    try {
-        return window.is_window_active() !== false;
-    } catch {
-        return true;
-    }
+  try {
+    return window.is_window_active() !== false;
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -162,60 +166,60 @@ function isWindowActive() {
  * @typedef {{ join: (cx: Context) => void, push: (cx: Context) => void }} HoldActs
  */
 export function createHold() {
-    /** @type {Hold | null} */
-    let hold = null;
-    let fill = 0;
-    /** @type {{ cancel: () => void } | null} */
-    let task = null;
-    /** @type {HoldActs | null} */
-    let acts = null;
-    /** how long a hold takes to push: his two settings rows */
-    let timing = { delay: HOLD_DELAY_MS, push: HOLD_PUSH_MS };
+  /** @type {Hold | null} */
+  let hold = null;
+  let fill = 0;
+  /** @type {{ cancel: () => void } | null} */
+  let task = null;
+  /** @type {HoldActs | null} */
+  let acts = null;
+  /** how long a hold takes to push: his two settings rows */
+  let timing = { delay: HOLD_DELAY_MS, push: HOLD_PUSH_MS };
 
-    function cancel() {
-        task?.cancel();
-        task = null;
-        hold = null;
-        acts = null;
-        fill = 0;
-    }
+  function cancel() {
+    task?.cancel();
+    task = null;
+    hold = null;
+    acts = null;
+    fill = 0;
+  }
 
-    /** @param {'tick' | 'release' | 'cancel'} event @param {Context} cx */
-    function step(event, cx) {
-        if (!hold) return;
-        const on = acts;
-        // a window that lost focus cuts the hold, as a pointer that left the button does
-        const next = holdSend(
-            hold,
-            event === 'tick' && !isWindowActive() ? 'cancel' : event,
-            Date.now(),
-            timing,
-        );
-        hold = next.hold;
-        fill = next.hold ? next.fill : 0;
-        if (!next.hold) cancel();
-        if (next.act) on?.[next.act](cx);
-        cx.notify();
-    }
+  /** @param {'tick' | 'release' | 'cancel'} event @param {Context} cx */
+  function step(event, cx) {
+    if (!hold) return;
+    const on = acts;
+    // a window that lost focus cuts the hold, as a pointer that left the button does
+    const next = holdSend(
+      hold,
+      event === 'tick' && !isWindowActive() ? 'cancel' : event,
+      Date.now(),
+      timing,
+    );
+    hold = next.hold;
+    fill = next.hold ? next.fill : 0;
+    if (!next.hold) cancel();
+    if (next.act) on?.[ next.act ](cx);
+    cx.notify();
+  }
 
-    return {
-        /** his settings' two hold rows: one hold everywhere @param {Record<string, unknown>} values */
-        applySettings(values) {
-            timing = {
-                delay: Number(values['chatter.send.holdDelay']),
-                push: Number(values['chatter.send.holdPush']),
-            };
-        },
-        cancel,
-        fill: () => fill,
-        hold: () => hold,
-        /** a release before its delay is a tap, a hold to its end pushes @param {HoldActs} on @param {Context} cx @param {Hold['by']} [by] */
-        press(on, cx, by = 'pointer') {
-            cancel();
-            acts = on;
-            hold = holdSend(null, 'press', Date.now(), timing, by).hold;
-            task = cx.timer.every(HOLD_TICK_MS, (later) => step('tick', later));
-        },
-        step,
-    };
+  return {
+    /** his settings' two hold rows: one hold everywhere @param {Record<string, unknown>} values */
+    applySettings(values) {
+      timing = {
+        delay: Number(values[ 'chatter.send.holdDelay' ]),
+        push:  Number(values[ 'chatter.send.holdPush' ]),
+      };
+    },
+    cancel,
+    fill: () => fill,
+    hold: () => hold,
+    /** a release before its delay is a tap, a hold to its end pushes @param {HoldActs} on @param {Context} cx @param {Hold['by']} [by] */
+    press(on, cx, by = 'pointer') {
+      cancel();
+      acts = on;
+      hold = holdSend(null, 'press', Date.now(), timing, by).hold;
+      task = cx.timer.every(HOLD_TICK_MS, (later) => step('tick', later));
+    },
+    step,
+  };
 }

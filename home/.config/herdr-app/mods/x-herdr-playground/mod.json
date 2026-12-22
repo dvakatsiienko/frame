@@ -1,13 +1,13 @@
 {
-    "place": "none",
-    "shared": [
-        "deck-types.js",
-        "emoji-names.js",
-        "emoji.js",
-        "look.js",
-        "meter-fill.js",
-        "tint.js",
-        "ui-type.js"
-    ],
-    "title": "x-herdr playground"
+  "place": "none",
+  "shared": [
+    "deck-types.js",
+    "emoji-names.js",
+    "emoji.js",
+    "look.js",
+    "meter-fill.js",
+    "tint.js",
+    "ui-type.js"
+  ],
+  "title": "x-herdr playground"
 }

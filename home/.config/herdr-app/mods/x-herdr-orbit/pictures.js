@@ -2,7 +2,7 @@
 // previews in the card and opens the chat's viewer, any other file is a row, a missing one says «not found». a file a
 // code span names has its row; a span that names none has no row
 
-import { SPAN, copyTexts } from './ask-card.js';
+import { copyTexts, SPAN } from './ask-card.js';
 import { fileLinks, isImagePath } from './file-links.js';
 import { linkPath } from './open-path.js';
 import { spanPlace } from './span-files.js';
@@ -16,13 +16,13 @@ const nameOf = (path) => path.split('/').filter(Boolean).pop() ?? path;
  * @returns {{ span: string, path: string, bare: string | null }[]}
  */
 export const spanFiles = (ask, { cwd, home, inRepo }) =>
-    [ask.text, ask.pick ?? ''].flatMap(copyTexts).flatMap((copy) => {
-        const place =
-            copy.kind === 'span' ? spanPlace(copy.text, home, cwd) : null;
-        if (!place) return [];
-        const path = place.bare && cwd ? inRepo(cwd, place.bare) : place.path;
-        return path ? [{ ...place, path, span: copy.text }] : [];
-    });
+  [ ask.text, ask.pick ?? '' ].flatMap(copyTexts).flatMap((copy) => {
+    const place = copy.kind === 'span' ? spanPlace(copy.text, home, cwd) : null;
+    if (!place) return [];
+    const path = place.bare && cwd ? inRepo(cwd, place.bare) : place.path;
+
+    return path ? [{ ...place, path, span: copy.text }] : [];
+  });
 
 /**
  * an ask's files, each once: the link first, then the paths its words name, then the ones its code spans may
@@ -30,23 +30,23 @@ export const spanFiles = (ask, { cwd, home, inRepo }) =>
  * @returns {Attachment[]}
  */
 export function attachmentsOf(ask, where) {
-    const link = linkPath(ask.link ?? '', where.home);
-    const linked = link ? [link] : [];
-    const worded = [ask.text, ask.pick ?? ''].flatMap((text) =>
-        fileLinks(text.replace(SPAN, ' '), where.home).map((f) => f.path),
-    );
-    const named = [...linked, ...worded];
-    const paths = [
-        ...named,
-        ...spanFiles(ask, where).map((f) => f.path),
-    ].filter((p, i, all) => all.indexOf(p) === i);
-    return paths.map((path) => ({
-        isLink: linked.includes(path),
-        isPicture: isImagePath(path),
-        isSpan: !named.includes(path),
-        name: nameOf(path),
-        path,
-    }));
+  const link = linkPath(ask.link ?? '', where.home);
+  const linked = link ? [ link ] : [];
+  const worded = [ ask.text, ask.pick ?? '' ].flatMap((text) =>
+    fileLinks(text.replace(SPAN, ' '), where.home).map((f) => f.path),
+  );
+  const named = [ ...linked, ...worded ];
+  const paths = [ ...named, ...spanFiles(ask, where).map((f) => f.path) ].filter(
+    (p, i, all) => all.indexOf(p) === i,
+  );
+
+  return paths.map((path) => ({
+    isLink:    linked.includes(path),
+    isPicture: isImagePath(path),
+    isSpan:    !named.includes(path),
+    name:      nameOf(path),
+    path,
+  }));
 }
 
 /**
@@ -54,16 +54,19 @@ export function attachmentsOf(ask, where) {
  * @param {string} text @param {string} home his home, for a `~` path
  */
 export function askText(text, home) {
-    let out = text;
-    for (const { path } of fileLinks(text, home)) {
-        const name = nameOf(path);
-        const tilde = path.startsWith(`${home}/`)
-            ? `~${path.slice(home.length)}`
-            : null;
-        for (const raw of [path, tilde, path.replace(/ /g, '\\ ')])
-            if (raw) out = out.split(raw).join(name);
-    }
-    return out;
+  let out = text;
+
+  for (const { path } of fileLinks(text, home)) {
+    const name = nameOf(path);
+    const tilde = path.startsWith(`${ home }/`)
+      ? `~${ path.slice(home.length) }`
+      : null;
+
+    for (const raw of [ path, tilde, path.replace(/ /g, '\\ ') ])
+      if (raw) out = out.split(raw).join(name);
+  }
+
+  return out;
 }
 
 /**
@@ -74,19 +77,21 @@ export function askText(text, home) {
  * @returns {CardFile[]}
  */
 export function cardFiles(files, found) {
-    const drawn = files.filter((f) =>
-        f.isSpan ? found.get(f.path) : found.get(f.path) !== false,
-    );
-    return drawn.map(({ isLink, isPicture, name, path }) => {
-        const got = found.get(path);
-        if (got === undefined) return { isLink, kind: 'reading', name, path };
-        if (got === 'gone') return { isLink, kind: 'missing', name, path };
-        if (got === 'folder') return { isLink, kind: 'folder', name, path };
-        const copy = /** @type {{ thumb?: unknown }} */ (got);
-        if (isPicture && typeof copy.thumb === 'string')
-            return { isLink, kind: 'picture', name, path, rel: copy.thumb };
-        return { isLink, kind: 'file', name, path };
-    });
+  const drawn = files.filter((f) =>
+    f.isSpan ? found.get(f.path) : found.get(f.path) !== false,
+  );
+
+  return drawn.map(({ isLink, isPicture, name, path }) => {
+    const got = found.get(path);
+    if (got === undefined) return { isLink, kind: 'reading', name, path };
+    if (got === 'gone') return { isLink, kind: 'missing', name, path };
+    if (got === 'folder') return { isLink, kind: 'folder', name, path };
+    const copy = /** @type {{ thumb?: unknown }} */ (got);
+    if (isPicture && typeof copy.thumb === 'string')
+      return { isLink, kind: 'picture', name, path, rel: copy.thumb };
+
+    return { isLink, kind: 'file', name, path };
+  });
 }
 
 /**
@@ -96,8 +101,9 @@ export function cardFiles(files, found) {
  * @returns {ViewerAsk}
  */
 export function viewerOf(shown, path, isDesktop) {
-    const files = shown.flatMap((f) => (f.kind === 'picture' ? [f.path] : []));
-    return { at: Math.max(0, files.indexOf(path)), files, isDesktop };
+  const files = shown.flatMap((f) => (f.kind === 'picture' ? [ f.path ] : []));
+
+  return { at: Math.max(0, files.indexOf(path)), files, isDesktop };
 }
 
 /**
@@ -106,8 +112,8 @@ export function viewerOf(shown, path, isDesktop) {
  * @param {{ selectChat: () => void, askView: (ask: ViewerAsk & { time: number }) => void }} doors
  */
 export function pressPicture(shown, path, isCmd, now, doors) {
-    doors.selectChat();
-    doors.askView({ ...viewerOf(shown, path, isCmd), time: now });
+  doors.selectChat();
+  doors.askView({ ...viewerOf(shown, path, isCmd), time: now });
 }
 
 /* Types */

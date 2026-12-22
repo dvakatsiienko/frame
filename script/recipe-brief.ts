@@ -14,47 +14,46 @@ const GLOSSARY = `## the setup, in words a reader needs
 - wishkeeper: clio's auditor, a subagent run at each pause
 - starry: clio's chore codie, it takes the small no-judgment tails she finds`;
 const recipesDir = path.resolve(import.meta.dirname, '../recipes');
-const name = process.argv[2] ?? '';
+const name = process.argv[ 2 ] ?? '';
 const recipe = path.join(recipesDir, name, 'recipe.md');
 
 if (!/^[\w-]+$/.test(name) || !existsSync(recipe))
-    fail(
-        `no recipe «${name}» — usage: bun run recipe:brief <name>, one of recipes/*/`,
-    );
+  fail(
+    `no recipe «${ name }» — usage: bun run recipe:brief <name>, one of recipes/*/`,
+  );
 
 const own = readFileSync(recipe, 'utf8');
 const want = section(own, '## the want', recipe);
 const vectors = section(own, '## vectors', recipe);
 const agents = path.join(recipesDir, 'AGENTS.md');
 const shared = section(
-    readFileSync(agents, 'utf8'),
-    '## the shared vectors',
-    agents,
+  readFileSync(agents, 'utf8'),
+  '## the shared vectors',
+  agents,
 );
 const sha = createHash('sha256').update(shared).digest('hex');
 const out = path.join(recipesDir, name, 'last', 'brief.md');
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(
-    out,
-    `<!-- shared-vectors: ${sha} -->\n# ${name} — research brief\n\nanswer in english.\n\n${GLOSSARY}\n\n${want}\n\n${vectors}\n\n${shared}\n`,
+  out,
+  `<!-- shared-vectors: ${ sha } -->\n# ${ name } — research brief\n\nanswer in english.\n\n${ GLOSSARY }\n\n${ want }\n\n${ vectors }\n\n${ shared }\n`,
 );
-console.log(`recipe:brief: ${path.relative(process.cwd(), out)}`);
+console.log(`recipe:brief: ${ path.relative(process.cwd(), out) }`);
 
 // the lines from a `## ` heading that starts with `heading` up to the next `## ` heading, trailing blank lines dropped
 function section(text: string, heading: string, file: string) {
-    const lines = text.split('\n');
-    const start = lines.findIndex((line) => line.startsWith(heading));
-    if (start === -1) fail(`${file} has no «${heading}» section`);
-    const end = lines.findIndex(
-        (line, i) => i > start && line.startsWith('## '),
-    );
-    return lines
-        .slice(start, end === -1 ? undefined : end)
-        .join('\n')
-        .trimEnd();
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(heading));
+  if (start === -1) fail(`${ file } has no «${ heading }» section`);
+  const end = lines.findIndex((line, i) => i > start && line.startsWith('## '));
+
+  return lines
+    .slice(start, end === -1 ? undefined : end)
+    .join('\n')
+    .trimEnd();
 }
 
 function fail(line: string): never {
-    console.error(`recipe:brief: ${line}`);
-    process.exit(2);
+  console.error(`recipe:brief: ${ line }`);
+  process.exit(2);
 }

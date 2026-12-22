@@ -1,14 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -466,31 +464,30 @@ func newFormattedCopies(repo, scratch string) (*formattedCopies, error) {
 	if err != nil {
 		return nil, err
 	}
+	// the formatter takes a file's rules from the nearest config above it, so the copies stand under the repo's own
+	for _, name := range []string{polishConfig, "node_modules"} {
+		if exists(filepath.Join(repo, name)) {
+			if err := os.Symlink(filepath.Join(repo, name), filepath.Join(dir, name)); err != nil {
+				return nil, err
+			}
+		}
+	}
 	return &formattedCopies{repo: repo, scratch: scratch, dir: dir, out: map[string]string{}, raw: map[string][]byte{}}, nil
 }
 
 func (c *formattedCopies) done() { _ = os.RemoveAll(c.dir) }
 
-// the commit's format step run on stdin, since biome panics on a path outside the repo: a file biome cannot fix stays as it
-// is, for the gate to red
+// the commit's format step on a copy: a file the formatter cannot fix stays as it is, for the gate to red
 func (c *formattedCopies) path(path string) string {
 	if out, ok := c.out[path]; ok {
 		return out
 	}
-	biome := filepath.Join(c.repo, "node_modules/.bin/biome")
 	body, err := os.ReadFile(filepath.Join(c.scratch, path))
 	out := filepath.Join(c.dir, path)
-	fixed := body
-	if err == nil && exists(biome) {
-		// its stdout whole: a file biome leaves alone keeps its first indent and its last newlines, as the commit's step keeps them
-		format := exec.Command(biome, "check", "--write", "--stdin-file-path="+path)
-		format.Dir, format.Stdin = c.repo, bytes.NewReader(body)
-		if got, err := format.Output(); err == nil && len(got) > 0 {
-			fixed = got
-		}
-	}
-	if err != nil || os.MkdirAll(filepath.Dir(out), 0o755) != nil || os.WriteFile(out, fixed, 0o644) != nil {
+	if err != nil || os.MkdirAll(filepath.Dir(out), 0o755) != nil || os.WriteFile(out, body, 0o644) != nil {
 		out = filepath.Join(c.scratch, path)
+	} else {
+		format(c.dir, []string{path})
 	}
 	c.out[path], c.raw[path] = out, body
 	return out

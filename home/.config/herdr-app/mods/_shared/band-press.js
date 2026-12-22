@@ -12,7 +12,7 @@ export const PENDING_MS = 60 * 1000;
 
 /** the buttons that act on one thread, their press naming it @param {unknown} button */
 export const isThreadPress = (button) =>
-    button === 'wind' || button === 'auto' || button === 'hot';
+  button === 'wind' || button === 'auto' || button === 'hot';
 /** `by`: who pressed AFK, his hand or the Mac's idle clock (FRM-767) @typedef {{ at: number, button: PressKey, on: boolean, by?: 'clock' | 'hand', sid?: string, hours?: number | null }} PressLine */
 
 /**
@@ -26,18 +26,19 @@ export const isThreadPress = (button) =>
  * @returns {PressLine}
  */
 export function pressLine(button, on, sid, now, hours) {
-    if (button === 'afk') return { at: now, button, by: 'hand', on };
-    if (!isThreadPress(button)) return { at: now, button, on };
-    const line = { at: now, button, on, sid: /** @type {string} */ (sid) };
-    return button === 'hot' && hours !== undefined ? { ...line, hours } : line;
+  if (button === 'afk') return { at: now, button, by: 'hand', on };
+  if (!isThreadPress(button)) return { at: now, button, on };
+  const line = { at: now, button, on, sid: /** @type {string} */ (sid) };
+
+  return button === 'hot' && hours !== undefined ? { ...line, hours } : line;
 }
 
 /** AFK turned by the Mac's idle clock, never by his hand (FRM-767) @param {boolean} on @param {number} now @returns {PressLine} */
 export const clockPressLine = (on, now) => ({
-    at: now,
-    button: 'afk',
-    by: 'clock',
-    on,
+  at:     now,
+  button: 'afk',
+  by:     'clock',
+  on,
 });
 
 /**
@@ -47,6 +48,7 @@ export const clockPressLine = (on, now) => ({
  * @param {number} now
  */
 export function withBandPress(text, line, now) {
-    const kept = rowsIn(text).filter((row) => row.at > now - DAY_MS);
-    return textOfRows([...kept, line]);
+  const kept = rowsIn(text).filter((row) => row.at > now - DAY_MS);
+
+  return textOfRows([ ...kept, line ]);
 }

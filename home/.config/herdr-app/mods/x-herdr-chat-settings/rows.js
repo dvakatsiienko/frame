@@ -18,67 +18,67 @@
 
 /** @type {[string, string][]} */
 const TEXTS = [
-    ['theme', "theme's"],
-    ['#e6edf3', 'soft white'],
-    ['#c9d1d9', 'gray'],
-    ['#f0dfbf', 'cream'],
-    ['#24292f', 'ink'],
-    ['#000000', 'black'],
+  [ 'theme', "theme's" ],
+  [ '#e6edf3', 'soft white' ],
+  [ '#c9d1d9', 'gray' ],
+  [ '#f0dfbf', 'cream' ],
+  [ '#24292f', 'ink' ],
+  [ '#000000', 'black' ],
 ];
 
 /** @type {Row[]} */
 export const ROWS = [
-    { key: 'size', kind: 'step', label: 'text size' },
-    {
-        choices: [
-            ['ui', 'sans'],
-            ['mono', 'mono'],
-        ],
-        key: 'font',
-        kind: 'pills',
-        label: 'font',
-    },
-    {
-        choices: [
-            ['full', 'full'],
-            ['narrow', 'narrow'],
-        ],
-        key: 'width',
-        kind: 'pills',
-        label: 'width',
-    },
-    {
-        choices: [
-            ['strip', 'strip'],
-            ['bubble', 'bubble'],
-        ],
-        key: 'replyLook',
-        kind: 'pills',
-        label: 'replies',
-    },
-    {
-        choices: [
-            ['show', 'show'],
-            ['hide', 'hide'],
-        ],
-        key: 'tools',
-        kind: 'pills',
-        label: 'tool calls',
-    },
-    {
-        choices: TEXTS,
-        key: 'fg',
-        kind: 'colors',
-        label: 'text (all of herdr)',
-    },
-    {
-        choices: [
-            ['tight', 'tight'],
-            ['normal', 'normal'],
-            ['roomy', 'roomy'],
-        ],
-        key: 'space',
-        kind: 'pills',
-        label: 'spacing',
-    },
+  { key: 'size', kind: 'step', label: 'text size' },
+  {
+    choices: [
+      [ 'ui', 'sans' ],
+      [ 'mono', 'mono' ],
+    ],
+    key:   'font',
+    kind:  'pills',
+    label: 'font',
+  },
+  {
+    choices: [
+      [ 'full', 'full' ],
+      [ 'narrow', 'narrow' ],
+    ],
+    key:   'width',
+    kind:  'pills',
+    label: 'width',
+  },
+  {
+    choices: [
+      [ 'strip', 'strip' ],
+      [ 'bubble', 'bubble' ],
+    ],
+    key:   'replyLook',
+    kind:  'pills',
+    label: 'replies',
+  },
+  {
+    choices: [
+      [ 'show', 'show' ],
+      [ 'hide', 'hide' ],
+    ],
+    key:   'tools',
+    kind:  'pills',
+    label: 'tool calls',
+  },
+  {
+    choices: TEXTS,
+    key:     'fg',
+    kind:    'colors',
+    label:   'text (all of herdr)',
+  },
+  {
+    choices: [
+      [ 'tight', 'tight' ],
+      [ 'normal', 'normal' ],
+      [ 'roomy', 'roomy' ],
+    ],
+    key:   'space',
+    kind:  'pills',
+    label: 'spacing',
+  },
 ];

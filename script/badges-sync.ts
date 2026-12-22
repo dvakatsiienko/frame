@@ -3,24 +3,25 @@
 // ci.svg — the ci workflow calls it after every main run and pushes it to the `badges` branch,
 // which is how a badge in our own style still turns red live.
 import {
-    existsSync,
-    globSync,
-    mkdirSync,
-    readFileSync,
-    writeFileSync,
+  existsSync,
+  globSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
 } from 'node:fs';
 
 const root = new URL('../', import.meta.url).pathname;
-const out = `${root}assets/badges`;
+const out = `${ root }assets/badges`;
 
 // execFileSync's contract: stdout as text, the tool's stderr on the terminal, a non-zero exit throws
 const run = (cmd: string, args: string[]) => {
-    const done = Bun.spawnSync([cmd, ...args], {
-        cwd: root,
-        stderr: 'inherit',
-    });
-    if (!done.success) throw new Error(`${cmd} exit ${done.exitCode}`);
-    return done.stdout.toString();
+  const done = Bun.spawnSync([ cmd, ...args ], {
+    cwd:    root,
+    stderr: 'inherit',
+  });
+  if (!done.success) throw new Error(`${ cmd } exit ${ done.exitCode }`);
+
+  return done.stdout.toString();
 };
 
 const fontSize = 13;
@@ -29,23 +30,24 @@ const padX = 8;
 const height = 24;
 
 function badge(label: string, value: string, color: string): string {
-    const left = Math.round(label.length * charWidth + padX * 2);
-    const right = Math.round(value.length * charWidth + padX * 2);
-    const width = left + right;
-    const y = 16.5;
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}: ${value}">
+  const left = Math.round(label.length * charWidth + padX * 2);
+  const right = Math.round(value.length * charWidth + padX * 2);
+  const width = left + right;
+  const y = 16.5;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ width }" height="${ height }" viewBox="0 0 ${ width } ${ height }" role="img" aria-label="${ label }: ${ value }">
 <defs>
-<clipPath id="r"><rect width="${width}" height="${height}" rx="4"/></clipPath>
+<clipPath id="r"><rect width="${ width }" height="${ height }" rx="4"/></clipPath>
 <pattern id="scan" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="1" fill="#000" opacity=".06"/></pattern>
 </defs>
 <g clip-path="url(#r)">
-<rect width="${left}" height="${height}" fill="#1d2021"/>
-<rect x="${left}" width="${right}" height="${height}" fill="${color}"/>
-<rect width="${width}" height="${height}" fill="url(#scan)"/>
+<rect width="${ left }" height="${ height }" fill="#1d2021"/>
+<rect x="${ left }" width="${ right }" height="${ height }" fill="${ color }"/>
+<rect width="${ width }" height="${ height }" fill="url(#scan)"/>
 </g>
-<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="${fontSize}" text-anchor="middle">
-<text x="${left / 2}" y="${y}" fill="#ebdbb2">${label}</text>
-<text x="${left + right / 2}" y="${y}" fill="#1d2021" font-weight="700">${value}</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="${ fontSize }" text-anchor="middle">
+<text x="${ left / 2 }" y="${ y }" fill="#ebdbb2">${ label }</text>
+<text x="${ left + right / 2 }" y="${ y }" fill="#1d2021" font-weight="700">${ value }</text>
 </g>
 </svg>
 `;
@@ -53,81 +55,82 @@ function badge(label: string, value: string, color: string): string {
 
 const ciAt = process.argv.indexOf('--ci');
 if (ciAt >= 0) {
-    const passing = process.argv[ciAt + 1] === 'success';
-    const dir = process.argv[ciAt + 2] ?? '.';
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(
-        `${dir}/ci.svg`,
-        badge(
-            'ci',
-            passing ? 'passing' : 'failing',
-            passing ? '#b8bb26' : '#fb4934',
-        ),
-    );
-    process.exit(0);
+  const passing = process.argv[ ciAt + 1 ] === 'success';
+  const dir = process.argv[ ciAt + 2 ] ?? '.';
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    `${ dir }/ci.svg`,
+    badge(
+      'ci',
+      passing ? 'passing' : 'failing',
+      passing ? '#b8bb26' : '#fb4934',
+    ),
+  );
+  process.exit(0);
 }
 
 const skills = globSync(
-    [
-        'home/.claude/plugin-x/skills/*/SKILL.md',
-        '_clio/plugin-clio/skills/*/SKILL.md',
-    ],
-    {
-        cwd: root,
-    },
+  [
+    'home/.claude/plugin-x/skills/*/SKILL.md',
+    '_clio/plugin-clio/skills/*/SKILL.md',
+  ],
+  {
+    cwd: root,
+  },
 ).length;
 
 const mirrored = Number(
-    run('bun', ['script/frame-link.ts']).match(/(\d+) entries mirrored/)?.[1],
+  run('bun', [ 'script/frame-link.ts' ]).match(/(\d+) entries mirrored/)?.[ 1 ],
 );
 
 const vitestOut = '/tmp/frame-badges-vitest.json';
 run('bun', [
-    '--bun',
-    'x',
-    '--no-install',
-    'vitest',
-    'run',
-    '--reporter=json',
-    `--outputFile=${vitestOut}`,
+  '--bun',
+  'x',
+  '--no-install',
+  'vitest',
+  'run',
+  '--reporter=json',
+  `--outputFile=${ vitestOut }`,
 ]);
 const tests: { numPassedTests: number } = JSON.parse(
-    readFileSync(vitestOut, 'utf8'),
+  readFileSync(vitestOut, 'utf8'),
 );
 
 const bun: string = JSON.parse(
-    readFileSync(`${root}package.json`, 'utf8'),
+  readFileSync(`${ root }package.json`, 'utf8'),
 ).packageManager.replace('bun@', '');
 
-const node = readFileSync(`${root}.node-version`, 'utf8').trim();
+const node = readFileSync(`${ root }.node-version`, 'utf8').trim();
 
-const renovate = existsSync(`${root}renovate.json`) ? 'enabled' : 'off';
+const renovate = existsSync(`${ root }renovate.json`) ? 'enabled' : 'off';
 
 const badges = [
-    { color: '#8ec07c', label: 'node', name: 'node', value: node },
-    {
-        color: '#fe8019',
-        label: 'skills',
-        name: 'skills',
-        value: String(skills),
-    },
-    {
-        color: '#83a598',
-        label: 'mirrored',
-        name: 'mirrored',
-        value: String(mirrored),
-    },
-    {
-        color: '#b8bb26',
-        label: 'tests',
-        name: 'tests',
-        value: String(tests.numPassedTests),
-    },
-    { color: '#fabd2f', label: 'bun', name: 'bun', value: bun },
-    { color: '#689d6a', label: 'renovate', name: 'renovate', value: renovate },
+  { color: '#8ec07c', label: 'node', name: 'node', value: node },
+  {
+    color: '#fe8019',
+    label: 'skills',
+    name:  'skills',
+    value: String(skills),
+  },
+  {
+    color: '#83a598',
+    label: 'mirrored',
+    name:  'mirrored',
+    value: String(mirrored),
+  },
+  {
+    color: '#b8bb26',
+    label: 'tests',
+    name:  'tests',
+    value: String(tests.numPassedTests),
+  },
+  { color: '#fabd2f', label: 'bun', name: 'bun', value: bun },
+  { color: '#689d6a', label: 'renovate', name: 'renovate', value: renovate },
 ];
 
 mkdirSync(out, { recursive: true });
+
 for (const b of badges)
-    writeFileSync(`${out}/${b.name}.svg`, badge(b.label, b.value, b.color));
-console.log(badges.map((b) => `${b.label} ${b.value}`).join(' · '));
+  writeFileSync(`${ out }/${ b.name }.svg`, badge(b.label, b.value, b.color));
+console.log(badges.map((b) => `${ b.label } ${ b.value }`).join(' · '));
