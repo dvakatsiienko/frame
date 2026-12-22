@@ -142,7 +142,7 @@ export function run(
   env: Record<string, string> = {},
 ) {
   return spawnSync(
-    'node',
+    'bun',
     [ join(import.meta.dirname, 'siesta-gate.ts'), ...args ],
     {
       encoding: 'utf8',

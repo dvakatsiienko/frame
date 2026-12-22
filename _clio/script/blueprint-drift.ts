@@ -1,5 +1,5 @@
 // which mapped boards a day's commits touched: a board's sources (_clio/blueprints/AGENTS.md § the mapped areas) against git
-// usage: node blueprint-drift.ts [--since <git date, default: each board file's last commit, a url board's `drawn:` date>]
+// usage: bun blueprint-drift.ts [--since <git date, default: each board file's last commit, a url board's `drawn:` date>]
 // exits 1 when any board is stale
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

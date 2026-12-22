@@ -1,13 +1,13 @@
 // FRM-418: a prompt of dima's is groomed before it is folded, and a fold with no groom reds
-// usage: node prompt-groom.ts <HH:MM|oN> [--date YYYY-MM-DD] [--transcript <jsonl>] [--by-hand]   cut the raw prompt (or orbit steer oN, FRM-451), print the chore brief; --by-hand changes nothing
-//        node prompt-groom.ts --next <PK-N|FRM-N|BYT-N>      print the home's next full wish id, <home>:W1 for an empty home (PK-312, PK-338)
-//        node prompt-groom.ts --move <PK-N> <FRM-N|BYT-N> <W-id…>   print the wishes renumbered into the ticket's series and the pocket's «moved:» line (o98); writes nothing
-//        node prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'     write today's no-wish line for a prompt minute or an orbit steer, one call (dima's o76)
-//        node prompt-groom.ts --standing [YYYY-MM-DD]       print the day's open ` #standing` W-lines, one a line (FRM-482; a new day starts empty)
-//        node prompt-groom.ts --tag <W-id>                 clio's hand: end today's W-line with ` #standing`
-//        node prompt-groom.ts --lift <W-id|all>            turn today's ` #standing` W-line(s) ` #lifted`; exit 1 when none matched
-//        node prompt-groom.ts --check <file…>              red each W-line stamped from the rules start through today with no groom (the halt: linear bodies updated in the last 2 days)
-//        node prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day's now is its 23:59) older than 10 minutes with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
+// usage: bun prompt-groom.ts <HH:MM|oN> [--date YYYY-MM-DD] [--transcript <jsonl>] [--by-hand]   cut the raw prompt (or orbit steer oN, FRM-451), print the chore brief; --by-hand changes nothing
+//        bun prompt-groom.ts --next <PK-N|FRM-N|BYT-N>      print the home's next full wish id, <home>:W1 for an empty home (PK-312, PK-338)
+//        bun prompt-groom.ts --move <PK-N> <FRM-N|BYT-N> <W-id…>   print the wishes renumbered into the ticket's series and the pocket's «moved:» line (o98); writes nothing
+//        bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'     write today's no-wish line for a prompt minute or an orbit steer, one call (dima's o76)
+//        bun prompt-groom.ts --standing [YYYY-MM-DD]       print the day's open ` #standing` W-lines, one a line (FRM-482; a new day starts empty)
+//        bun prompt-groom.ts --tag <W-id>                 clio's hand: end today's W-line with ` #standing`
+//        bun prompt-groom.ts --lift <W-id|all>            turn today's ` #standing` W-line(s) ` #lifted`; exit 1 when none matched
+//        bun prompt-groom.ts --check <file…>              red each W-line stamped from the rules start through today with no groom (the halt: linear bodies updated in the last 2 days)
+//        bun prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day's now is its 23:59) older than 10 minutes with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
 import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -185,7 +185,7 @@ export const groomedOrUnloggedAnywhere: Groomed = (day, key, item) => {
 export const groomStep = (hhmm: string) =>
   hhmm.startsWith('inbox')
     ? "copy that day's checked inbox-groomed.md byte for byte to grooms/<day>-inbox.groomed.md (boot step 3) and fix the pocket note to one quote line per note, never the groomed file, or re-prep it (starry or by hand, boot step 3)"
-    : `run \`node script/prompt-groom.ts ${ hhmm }\``;
+    : `run \`bun script/prompt-groom.ts ${ hhmm }\``;
 
 export function ungroomedStamps(
   text: string,
@@ -382,6 +382,7 @@ export function homelessWishes(
   };
 
   return readdirSync(groomDir)
+    .sort()
     .filter(
       (name) => name.startsWith(`${ day }-`) && name.endsWith('.groomed.md'),
     )
@@ -507,6 +508,7 @@ export function liftStanding(day: string, dir: string, id: string) {
 
 export function unnumberedAsks(day: string, dir: string) {
   return readdirSync(dir)
+    .sort()
     .filter(
       (name) =>
         name.startsWith(`${ day }-`) &&
@@ -710,7 +712,7 @@ if (import.meta.main) {
     const [ , key = '', why = '' ] = args;
     if (!/^(\d{2}:\d{2}(?: ×\d+)?|o\d+)$/.test(key) || !why.trim()) {
       console.error(
-        "usage: node prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'",
+        "usage: bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'",
       );
       process.exit(2);
     }

@@ -55,7 +55,7 @@ function builtSteps(): Map<string, string> {
   const steps = new Map<string, { all: number; ticked: number }>();
   const lanes = join(process.env.HOME ?? '', '.local/state/x/lanes');
 
-  for (const lane of existsSync(lanes) ? readdirSync(lanes) : []) {
+  for (const lane of existsSync(lanes) ? readdirSync(lanes).sort() : []) {
     const plan = join(lanes, lane, 'lane-plan.md');
     if (!existsSync(plan)) continue;
 

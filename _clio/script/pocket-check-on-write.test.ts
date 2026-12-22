@@ -334,8 +334,8 @@ describe('the pocket hook commits every pocket write', () => {
   });
 
   test.each([
-    'node script/pocket-add.ts "a wish" -d x --size s',
-    'node script/pocket-move.ts PK-7 now',
+    'bun script/pocket-add.ts "a wish" -d x --size s',
+    'bun script/pocket-move.ts PK-7 now',
   ])('the pocket door «%s» calls the commit', (command) => {
     writeFileSync(join(frame, task), 'x');
     run(bash(command), 'true');

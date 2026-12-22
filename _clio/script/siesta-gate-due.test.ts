@@ -58,7 +58,7 @@ describe('the siesta comes due', () => {
   test.each([
     'x linear set FRM-9 --state Done',
     "x linear set FRM-9 --state 'Canceled'",
-    "node script/ticket-sign.ts FRM-9 re-signed 'why'",
+    "bun script/ticket-sign.ts FRM-9 re-signed 'why'",
     'x lane landed FRM-9 --pr 161 --apply',
   ])('clio’s «%s» since the stamp makes it due', (command) => {
     const home = fixtureHome();
@@ -72,7 +72,7 @@ describe('the siesta comes due', () => {
 
   test.each([
     'x linear set FRM-9 --state Todo',
-    "node script/ticket-sign.ts FRM-9 changed 'tiny'",
+    "bun script/ticket-sign.ts FRM-9 changed 'tiny'",
     'x lane landed FRM-9 --pr 161',
   ])('clio’s «%s» makes none due', (command) => {
     const home = fixtureHome();

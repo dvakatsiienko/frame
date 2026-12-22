@@ -13,7 +13,7 @@ dima, PK-387 (2026-11-12): «when i ask for a checkup i want an easy-to-read, cl
 
 ## the reads, live, in parallel
 
-1. the lanes: his words name them (`cli`, `mods`, `herdr`, an app); none named → every lane `node ~/frame/_clio/script/clio-lanes-radar.ts` shows
+1. the lanes: his words name them (`cli`, `mods`, `herdr`, an app); none named → every lane `bun ~/frame/_clio/script/clio-lanes-radar.ts` shows
 2. each lane's chunks: its area's milestones in linear, in their `blocks` order, through the filter of `shapes.md`
 3. per chunk: state, size, the `## signed` lines (`x linear read <ids…>`); the running one's lane plan, `~/.local/state/x/lanes/<lane>/lane-plan.md`, for its ticks
 4. a read that cannot run prints `not read: <why>` on its line
@@ -21,7 +21,7 @@ dima, PK-387 (2026-11-12): «when i ask for a checkup i want an easy-to-read, cl
 
 ## solve, then print — every peek
 
-the reply goes out with my moves already done (dima, 2026-11-24 19:33: «whenever you're printing me the peak lanes, you should automatically solve this before listing me an answer»): every chunk listed, not only the first two slots. «ready» is the same run. `node ~/frame/_clio/script/sealed-ahead.ts --lanes <names> --json` gives each lane one verdict and its owed moves.
+the reply goes out with my moves already done (dima, 2026-11-24 19:33: «whenever you're printing me the peak lanes, you should automatically solve this before listing me an answer»): every chunk listed, not only the first two slots. «ready» is the same run. `bun ~/frame/_clio/script/sealed-ahead.ts --lanes <names> --json` gives each lane one verdict and its owed moves.
 
 1. hold the reply until this list is empty; a draft or a critic still running is waited for, up to ~15 min, then printed as such
 2. a chunk whose scope only his grill can settle joins an open or parked wing's flyway that turn, at its place in the order

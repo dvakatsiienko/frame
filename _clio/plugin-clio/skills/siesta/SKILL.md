@@ -21,9 +21,9 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 
 ## the flow, in one turn
 
-0. `node ~/frame/_clio/script/siesta-gate.ts open` prints `<last siesta>` for 1, 2.5, 2.6, 3.5 and any high left open by the last card, which joins this one; it stamps and opens
+0. `bun ~/frame/_clio/script/siesta-gate.ts open` prints `<last siesta>` for 1, 2.5, 2.6, 3.5 and any high left open by the last card, which joins this one; it stamps and opens
 
-1. **the cheap pass, then wishkeeper on a hit** (FRM-680): `node ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` is the cheap pass, never skipped at any usage. wishkeeper runs only on a hit: a red section of the checks, a claim trigger, a close or merge of a ticket carrying his words, or dima's ask; else `siesta-gate.ts skip 'cheap pass clean'`. a high an earlier card holds is passed as known, never re-read. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default, with:
+1. **the cheap pass, then wishkeeper on a hit** (FRM-680): `bun ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` is the cheap pass, never skipped at any usage. wishkeeper runs only on a hit: a red section of the checks, a claim trigger, a close or merge of a ticket carrying his words, or dima's ask; else `siesta-gate.ts skip 'cheap pass clean'`. a high an earlier card holds is passed as known, never re-read. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default, with:
    - the `<last siesta>` stamp, local with its UTC offset, and clio's transcript path (it finds the claims to dima there itself)
    - the open findings: the open highs step 0 printed, each answered `fixed` or `still open`
    - the checks' output, the commit range since the last siesta, the ticket ids and pocket items touched
@@ -38,11 +38,11 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 2.7 ⏭️ **the retros, paused** (dima, 2026-11-07): a filed one waits for `clio:boot`'s weekly card
 3. **5h window**, unless paused (`habit-ctx-load-balancing`); back on pace, each spec holding a pace-park line resumes: its codie gets one «resume» message, the line gets `resumed <HH:MM>`
 3.2 **ci reds**: the unseen rows of n8n's 🔴 ci watch, the same read as the boot digest's n8n section; a red gets one card line and a fix or an ask
-3.3 **the groom check**: `node ~/frame/_clio/script/prompt-groom.ts --day`; each red prompt groomed or given `prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`, each homeless W-line its home; the card closes on green
+3.3 **the groom check**: `bun ~/frame/_clio/script/prompt-groom.ts --day`; each red prompt groomed or given `prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`, each homeless W-line its home; the card closes on green
 3.4 **tilde's lanes** (dima's o6, 2026-12-15): each `~/.local/state/x/lanes/*/lane.md` tilde writes, its open asks and held pings; one card line, a ping held past an hour taken up that turn
 3.5 **the helper count**: step 1's helper count section: `helper` and `helper-lite` spawns per live session; a member with real work and zero is nudged the same turn, and the count joins the card
 4. **check before acting** — wishkeeper owns the files, the tracker and whether a claim to dima holds at HEAD; crow owns intent, process and a claim with no receipt as it is made; every high finding from either, and any finding that would change a rule or a claim made to dima, is opened at its cited spot first; one not checked is printed as `unchecked`; a high's fix names its cause, «fixed» or «ticketed FRM-N», before its commit
-5. **the card is a file, never a reply** (dima, 2026-11-23, comms case c7: «print only actionable items»): in `~/.local/state/clio/siesta/<stamp>.md` when wishkeeper is back; the reply carries only lines that need his action (a wrong claim made to him, a decision that is his), one line each; none → no siesta line. the file holds, after `node ~/frame/_clio/script/siesta-gate.ts card '<high 1>' …` (one quoted arg each; a high settled later: `… high <n> fixed|parked <why>`):
+5. **the card is a file, never a reply** (dima, 2026-11-23, comms case c7: «print only actionable items»): in `~/.local/state/clio/siesta/<stamp>.md` when wishkeeper is back; the reply carries only lines that need his action (a wrong claim made to him, a decision that is his), one line each; none → no siesta line. the file holds, after `bun ~/frame/_clio/script/siesta-gate.ts card '<high 1>' …` (one quoted arg each; a high settled later: `… high <n> fixed|parked <why>`):
    - 🐬 **wishkeeper**: its top 5 and the count of the rest, or the skip's why; one `## rounds` row of `docs/test-drive/pre-merge-siesta.md` per run: tokens, findings by severity, highs real y/n, acted or dropped (FRM-491's remeasure reads them); main commits her row the turn she writes it, a wing writes its row in its own tree (dima o10: an uncommitted row blocks a wing's land)
    - 🎀 **chores**: the lines of `… card-lines <transcript>`
    - 🍀 **freebie**: what step 2.2 got done; a duplication finding offers `/simplify` here

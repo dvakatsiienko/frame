@@ -24,7 +24,7 @@ const OPEN_GRACE_MS = 30 * 60_000;
 const QUEUE_RUN_TTL_MS = 12 * 60 * 60_000;
 // a run of a pocket door, at the start of a command, after `&&`, `;` or `|`, or a loop's `do`; a read of the script (sed, rg) never counts
 const POCKET_WRITE =
-  /(^|[;&|]\s*|\b(do|then|else)\s+)(node\s+\S*pocket-(add|move)\.ts|(BACKLOG_CWD=\S+\s+)?backlog task (create|edit|archive)\b)/m;
+  /(^|[;&|]\s*|\b(do|then|else)\s+)((?:bun|node)\s+\S*pocket-(add|move)\.ts|(BACKLOG_CWD=\S+\s+)?backlog task (create|edit|archive)\b)/m;
 // a turn whose prompt opens with one of these is the fleet's, never his; the app prepends reminders to his own prompts
 const NOT_DIMA = [
   '<cross-session-message',

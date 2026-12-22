@@ -51,7 +51,7 @@ export function groomNudge(
   ];
 
   return late.length > 0
-    ? `🔴 ${ late.length } prompt(s) or steer(s) ungroomed: ${ late.join(' ') } — node script/prompt-groom.ts <HH:MM|oN>, or a no-wish line`
+    ? `🔴 ${ late.length } prompt(s) or steer(s) ungroomed: ${ late.join(' ') } — bun script/prompt-groom.ts <HH:MM|oN>, or a no-wish line`
     : undefined;
 }
 
@@ -80,7 +80,7 @@ export function flywayNudge(check: () => string): string[] {
 // a red shows one prompt late, and no prompt waits for it
 // one run at a time, 20 s at most: a hung check is told, never read as green, and never piles up
 const LEAVE_A_RUN =
-  'find "$2.lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null; mkdir "$2.lock" 2>/dev/null || exit 0; timeout 20 node "$1" --flyway > "$2.$$" 2>/dev/null || echo "🔴 $3 not checked: the last background run failed" >> "$2.$$"; mv "$2.$$" "$2"; rmdir "$2.lock"';
+  'find "$2.lock" -maxdepth 0 -mmin +1 -exec rmdir {} + 2>/dev/null; mkdir "$2.lock" 2>/dev/null || exit 0; timeout 20 bun "$1" --flyway > "$2.$$" 2>/dev/null || echo "🔴 $3 not checked: the last background run failed" >> "$2.$$"; mv "$2.$$" "$2"; rmdir "$2.lock"';
 export function lastFlywayCheck(
   file: string,
   own: string,
@@ -286,7 +286,7 @@ export function groomBlock(
   ];
 
   return late.length >= GROOM_BLOCK_AT
-    ? `🔴 ${ late.length } prompt(s) or steer(s) wait past 10 min for a groom: ${ late.join(' ') }. groom them before the turn ends: node script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
+    ? `🔴 ${ late.length } prompt(s) or steer(s) wait past 10 min for a groom: ${ late.join(' ') }. groom them before the turn ends: bun script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
     : undefined;
 }
 

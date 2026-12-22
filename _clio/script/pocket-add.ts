@@ -80,7 +80,7 @@ if (import.meta.main) {
     (values.wing !== undefined && !isWingNumber(values.wing))
   ) {
     console.error(
-      'usage: node pocket-add.ts "<title>" [-d <desc>] [--size xs|s|m] [--priority now|next|later] [--top] [--wing <N>] [--type task] [--due YYYY-MM-DD]',
+      'usage: bun pocket-add.ts "<title>" [-d <desc>] [--size xs|s|m] [--priority now|next|later] [--top] [--wing <N>] [--type task] [--due YYYY-MM-DD]',
     );
     process.exit(2);
   }
@@ -141,7 +141,7 @@ if (import.meta.main) {
     }).split('\n')[ 0 ],
   );
   try {
-    execFileSync('node', [ path.join(pocket, 'script/pocket-check.ts') ], {
+    execFileSync('bun', [ path.join(pocket, 'script/pocket-check.ts') ], {
       stdio: 'inherit',
     });
   } catch {

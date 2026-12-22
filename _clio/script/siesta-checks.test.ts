@@ -103,7 +103,7 @@ function asks(home: string, texts: string[]) {
 
 function run(home: string, since = '00:00', env: Record<string, string> = {}) {
   return spawnSync(
-    'node',
+    'bun',
     [ join(import.meta.dirname, 'siesta-checks.ts'), '--since', since ],
     {
       encoding: 'utf8',

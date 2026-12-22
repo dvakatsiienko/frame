@@ -52,7 +52,7 @@ function check(
     );
   }
 
-  return spawnSync('node', [ script ], {
+  return spawnSync('bun', [ script ], {
     cwd:      root,
     encoding: 'utf8',
     env:      gitEnv(),

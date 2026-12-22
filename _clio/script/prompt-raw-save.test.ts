@@ -133,7 +133,7 @@ describe('wingNudge', () => {
   test('the hook prints the side line for his prompt', () => {
     const home = fixture(process.ppid);
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'prompt-raw-save.ts') ],
       {
         encoding: 'utf8',
@@ -290,7 +290,7 @@ describe('the hook saves herdr-typed joins', () => {
     );
     const run = () =>
       spawnSync(
-        'node',
+        'bun',
         [ join(import.meta.dirname, 'prompt-raw-save.ts'), '--stop' ],
         {
           encoding: 'utf8',
@@ -400,7 +400,7 @@ describe('the hook in a wing', () => {
   test('a wing prompt lands in the wing folder, never in main log', () => {
     const home = mkdtempSync(join(tmpdir(), 'thread-hook-'));
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'prompt-raw-save.ts') ],
       {
         encoding: 'utf8',

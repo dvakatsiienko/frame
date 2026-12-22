@@ -44,7 +44,7 @@ function run(
   );
   chmodSync(join(dir, 'x'), 0o755);
 
-  return spawnSync('node', [ join(import.meta.dirname, 'close-net.ts') ], {
+  return spawnSync('bun', [ join(import.meta.dirname, 'close-net.ts') ], {
     encoding: 'utf8',
     env:      { ...process.env, HOME: home, PATH: `${ dir }:${ process.env.PATH }` },
     timeout:  10_000,

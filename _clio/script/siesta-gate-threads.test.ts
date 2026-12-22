@@ -78,7 +78,7 @@ describe('every clio on its own stamp', () => {
     stop(home, asWing(home));
     expect(before(home)).toEqual(main);
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'siesta-gate.ts'), 'open' ],
       {
         encoding: 'utf8',
@@ -109,7 +109,7 @@ describe('every clio on its own stamp', () => {
     expect(stop(home, stranger)).toBeUndefined();
     expect(said(stop(home, stopInput(home)))).toContain('siesta due');
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'siesta-gate.ts'), 'open' ],
       {
         encoding: 'utf8',

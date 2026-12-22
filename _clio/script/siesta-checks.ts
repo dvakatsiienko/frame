@@ -1,6 +1,6 @@
 // the siesta's mechanical checks in one run before the wishkeeper spawn (FRM-496): its output joins the brief, so
 // wishkeeper spends its read on judgment, never on re-running a script
-// usage: node siesta-checks.ts --since <siesta-last stamp, or HH:MM today> — exits 0 when every section passes
+// usage: bun siesta-checks.ts --since <siesta-last stamp, or HH:MM today> — exits 0 when every section passes
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -63,7 +63,7 @@ function main(home: string, since: string) {
 }
 
 function script(dir: string, name: string, file: string, args: string[]) {
-  const out = spawnSync('node', [ path.join(dir, `${ file }.ts`), ...args ], {
+  const out = spawnSync('bun', [ path.join(dir, `${ file }.ts`), ...args ], {
     cwd:      dir,
     encoding: 'utf8',
     timeout:  RUN_TIMEOUT_MS,
@@ -646,7 +646,7 @@ if (import.meta.main) {
   const since = at > 0 ? process.argv[ at + 1 ] : undefined;
   if (!since || !/^(\d{4}-\d\d-\d\dT)?\d{1,2}:\d{2}(:\d{2})?$/.test(since)) {
     console.error(
-      'usage: node siesta-checks.ts --since <siesta-last stamp, or HH:MM today>',
+      'usage: bun siesta-checks.ts --since <siesta-last stamp, or HH:MM today>',
     );
     process.exit(2);
   }

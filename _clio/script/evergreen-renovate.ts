@@ -1,4 +1,4 @@
-// usage: node script/evergreen-renovate.ts [--json] — one line per open renovate pr in frame and bytes: tier, age in days, ci, the package moves; a major adds the peer-range verdict of its dependants and the previous major's release date
+// usage: bun script/evergreen-renovate.ts [--json] — one line per open renovate pr in frame and bytes: tier, age in days, ci, the package moves; a major adds the peer-range verdict of its dependants and the previous major's release date
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
