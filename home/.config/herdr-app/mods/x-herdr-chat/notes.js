@@ -66,13 +66,15 @@ function withoutFolded(text, line) {
 
 /**
  * whether a message may be the note's: written since its line was; a prompt no later than the one it was found to be, so
- * the same words typed again stay his. a join has no such end: an Esc hands the same row to the next turn too
- * @param {Note} note @param {{ at: string | null, isJoin?: boolean }} row
+ * the same words typed again stay his. a join has no such end: an Esc hands the same row to the next turn too; nor has
+ * a queued prompt: Claude Code stamps its place in the queue later than the message the turn took it as
+ * @param {Note} note @param {{ at: string | null, isJoin?: boolean, isWaiting?: boolean }} row
  */
-const isWithin = (note, { at, isJoin }) =>
+const isWithin = (note, { at, isJoin, isWaiting }) =>
   at !== null &&
   Date.parse(at) >= note.writtenAt &&
   (isJoin ||
+    isWaiting ||
     note.state === 'joined' ||
     Date.parse(at) <= (note.loggedAt ?? Infinity));
 
@@ -414,7 +416,7 @@ export function createNotes({
     /**
      * whether a message of his is a note, by the lines written for it: its card under the message it is on is the one
      * place it shows, from his press on (FRM-768:W11); a message that only reads like one is his words as typed
-     * @param {string} thread @param {{ at: string | null, text: string, isJoin?: boolean }} row
+     * @param {string} thread @param {{ at: string | null, text: string, isJoin?: boolean, isWaiting?: boolean }} row
      */
     isNote: (thread, row) =>
       // asked for each message at every draw

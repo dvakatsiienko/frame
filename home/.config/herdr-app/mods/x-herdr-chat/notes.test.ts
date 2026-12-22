@@ -575,6 +575,10 @@ describe('what the chat draws of a message, the moment its line is read', () => 
     expect(w.note(id).state).toBe('sending');
     expect(w.notes.isNote(THREAD, { at: w.stamp(), text })).toBe(true);
     expect(draws(w, { text })).toEqual([ null ]);
+    w.pass(200);
+    // its queue row leaves a line after the message lands, and is stamped later than it (a live run, 22 Dec 16:12)
+    const queued = { at: w.stamp(), isWaiting: true, text };
+    expect(w.notes.isNote(THREAD, queued)).toBe(true);
     w.pass(5000);
     expect(draws(w, { text })).toEqual([ text ]);
   });
