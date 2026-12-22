@@ -44,7 +44,7 @@ async function herdrPresses($: EngineInterface) {
 }
 type Recorded = Tick & { pressedAt?: number };
 type Presses = Awaited<ReturnType<typeof herdrPresses>>;
-function herdrTicks({ asks, text }: Presses): Tick[] {
+function herdrTicks({ asks, text }: Presses): Recorded[] {
     // a press counts only while this session's own orbit, x-mod-stash's owner-written `$.state`, holds that ask with its
     // text and his accepted mark: his take-back on the seat board ends it, and a press a forged store aimed here
     // matches no ask of this seat's that he accepted (wisphunter on 15a31816)
@@ -147,15 +147,14 @@ async function takeTick(
             ? []
             : [`herdr:${t.id}@${t.pressedAt}:${scope(t)}`]),
     ];
-    const tick = [...ticks]
-        .reverse()
-        .find(
-            (t) =>
-                now - t.at <= TICK_MS &&
-                t.at <= now &&
-                covers(t) &&
-                !keys(t).some((k) => spent.includes(k)),
-        );
+    const tick = [...ticks].reverse().find(
+        (t) =>
+            // from his press, never from its record: its spent key goes at 2 h, and the record must be shut by then
+            now - (t.pressedAt ?? t.at) <= TICK_MS &&
+            t.at <= now &&
+            covers(t) &&
+            !keys(t).some((k) => spent.includes(k)),
+    );
     if (!tick) return undefined;
     // x-mod-stash records a herdr press it absorbed as a tick of its own, and he may tick a ticked ask again: whatever
     // stands for one ask now is one word of his, spent together

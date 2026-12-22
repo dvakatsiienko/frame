@@ -162,9 +162,23 @@ test('a tick never opens plain rm', async ($, on) => {
     expect(ran).toEqual([]);
 });
 
+const TWO_HOURS = 2 * 60 * 60 * 1000;
+// the record's spent key is his press's, gone at 2 h from it: a record read as younger would run the command again
+test('a record 20 s younger than his press opens nothing once the press is 2 h old', async ($, on) => {
+    const { ran } = world(on, [
+        {
+            ...tickOn(DROP),
+            at: NOW - TWO_HOURS + 15_000,
+            pressedAt: NOW - TWO_HOURS - 5_000,
+        },
+    ]);
+    expect((await bash($, DROP)).deny).toBeDefined();
+    expect(ran).toEqual([]);
+});
+
 test('a tick older than 2 h opens nothing', async ($, on) => {
     const { ran } = world(on, [
-        { ...tickOn('git branch -D foo'), at: NOW - 2 * 60 * 60 * 1000 - 1 },
+        { ...tickOn('git branch -D foo'), at: NOW - TWO_HOURS - 1 },
     ]);
     expect((await bash($, 'git branch -D foo')).deny).toBeDefined();
     expect(ran).toEqual([]);
