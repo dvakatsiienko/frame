@@ -113,6 +113,12 @@ const TERMINALS: Record<string, object> = {
         status: { app: 'claude-code' },
     },
 };
+// the programs Claude Code keeps a session file for, by the terminal each runs in
+const PIDS: Record<string, number> = { t2p: 22, t30: 30, t31: 31, t47: 47 };
+const sessionFile = (path: string) =>
+    Object.values(PIDS).find(
+        (pid) => path === `/home/.claude/sessions/${pid}.json`,
+    );
 const WINDOW = {
     spaces: [
         {
@@ -145,6 +151,7 @@ function world(
     ticks: Tick[] = [],
     self = 't9',
     overlays: unknown[] = ['palette', { id: 'x-probe-setvalue' }],
+    isMarkBroken = false,
 ) {
     mock.clock(on, { now: NOW });
     const store = liveStore(on);
@@ -186,14 +193,35 @@ function world(
                       sessionId: 'h1h1h1h1-0000',
                   }),
               }
-            : next(e),
+            : sessionFile(e.path)
+              ? {
+                    value: JSON.stringify({
+                        sessionId: `s-${sessionFile(e.path)}`,
+                    }),
+                }
+              : next(e),
     );
+    const marks: string[] = [];
     on('ui.log', () => ({ value: undefined }));
     on('process.run', (_$, e) => {
-        const terminal =
-            e.argv[0] === 'hc' && e.argv[1] === 'get'
-                ? TERMINALS[e.argv[2] ?? '']
-                : undefined;
+        const isGet = e.argv[0] === 'hc' && e.argv[1] === 'get';
+        const kept = isGet ? TERMINALS[e.argv[2] ?? ''] : undefined;
+        const terminal = kept && { ...kept, pid: PIDS[e.argv[2] ?? ''] };
+        if (e.argv.includes('thread:stop')) {
+            marks.push(
+                `${ran.length} run: ${e.argv.slice(e.argv.indexOf('--leaving') + 1).join(' ')}`,
+            );
+            if (isMarkBroken)
+                return {
+                    value: {
+                        exitCode: 1,
+                        isStderrTruncated: false,
+                        isStdoutTruncated: false,
+                        stderr: '',
+                        stdout: '',
+                    },
+                };
+        }
         const isWindow = e.argv[0] === 'herdr-app' && e.argv[1] === 'ls';
         const isStatus = e.argv[0] === 'herdr-app' && e.argv[1] === 'status';
         return {
@@ -229,7 +257,7 @@ function world(
               }
             : { result: {}, text: 'ran' };
     });
-    return { fail, ran, store };
+    return { fail, marks, ran, store };
 }
 const bash = ($: Engine, command: string) =>
     $.tool.call({ command, tool: 'Bash' });
@@ -354,6 +382,41 @@ test('a lead ends the seat it labelled with its own registry name', async ($, on
     const { ran } = world(on);
     const r = await bash($, 'hc kill t47');
     expect([r.deny, ran]).toEqual([undefined, ['hc kill t47']]);
+});
+
+// hc kills a thread in about a second and writes no mark, so it stayed listed in the Claude apps (PK-506)
+for (const [line, self, marked] of [
+    ['hc kill t47', 't9', ['1 run: 47:s-47']],
+    ['hc rm t30', 't9', ['1 run: 30:s-30']],
+    ['hc kill t30 && hc kill t47', 't9', ['1 run: 30:s-30 47:s-47']],
+    ['hc kill t30; hc kill t30', 't9', ['1 run: 30:s-30']],
+    ['herdr-app do tab.close --id tb2', 't40', ['1 run: 22:s-22']],
+    // a plain shell, a thread that finished before, a line that ends nothing, one the guard refused
+    ['hc kill t27', 't9', []],
+    ['hc kill t31', 't9', []],
+    ['hc ls', 't9', []],
+    ['hc kill t20', 't9', []],
+] as const)
+    test(`a thread a close ended is archived once its line ran: ${line}`, async ($, on) => {
+        const { marks } = world(on, [], self);
+        await bash($, line);
+        expect(marks).toEqual([...marked]);
+    });
+
+test('a close that failed archives nothing', async ($, on) => {
+    const { fail, marks } = world(on);
+    fail.add('hc kill');
+    await bash($, 'hc kill t47');
+    expect(marks).toEqual([]);
+});
+
+test('a thread left with no archive mark is named in the answer', async ($, on) => {
+    world(on, [], 't9', [], true);
+    const r = await bash($, 'hc kill t47');
+    expect([r.deny, r.context?.join('\n')]).toEqual([
+        undefined,
+        expect.stringContaining('t47'),
+    ]);
 });
 
 test('a clio seat spawns a wing with its clio label', async ($, on) => {

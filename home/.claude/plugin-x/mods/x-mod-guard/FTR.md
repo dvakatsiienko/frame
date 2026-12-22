@@ -151,6 +151,11 @@
   - 📌 `hc label <t> lead=<self>` on a terminal it did not start still claims it: the lead door's limit since FRM-574
   - and a clio seat (`seat=clio` or `seat=clio-wing-<n>`) ends any seat but a clio's, and a lead the seat it labelled `lead=<its own HC_TERMINAL_ID>`
   - proof: tests/herdr-close.test.ts
+- ✅ a thread a herdr close ended leaves the Claude apps' list (PK-506)
+  - given a line whose `hc kill`, `hc rm` or `herdr-app do` close of a terminal, pane, tab or space ran clean and ended a live Claude Code thread on this Mac
+  - then `thread:stop --leaving` waits for its program to be gone and writes `archived.json` beside its transcript; one left unmarked is named to the model
+  - 📌 a kill inside a script, or one dima types in his own terminal, never passes here and stays listed: `thread:stop` is the door that marks those
+  - proof: tests/herdr-close.test.ts::a thread a close ended is archived once its line ran: …; a close that failed archives nothing; a thread left with no archive mark is named in the answer
 - ⬜ a guard that crashes runs the command with a loud line (FRM-703 H2)
   - given x-mod-guard's own check throws before its verdict, then the command runs and one line names it, in the transcript and to the model: «x-mod-guard: its own check … so this ran unchecked; tell clio»
   - and a delete (`rm`, `unlink`, `find -delete`), a raw merge and a brake release stay refused by their words alone on every crash, switch on or off, the refusal reading «… stays refused when the guard crashes»; nothing else is

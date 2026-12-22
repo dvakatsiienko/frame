@@ -1,7 +1,7 @@
 import type { EngineInterface, Register, ToolCallResult } from 'claude-code';
 
 import { record, registryEntry, sessionName } from './events.ts';
-import { keepTabsMade } from './herdr-close.ts';
+import { archiveClosed, keepTabsMade, threadsClosedBy } from './herdr-close.ts';
 import { bashHints, isSilent, newTurn, registerHints } from './hints.ts';
 import { lookUp } from './lookups.ts';
 import {
@@ -391,6 +391,8 @@ export const register: Register = (on) => {
                         `x-mod-guard: ran on dima's tick ${tick?.id}: ${targets}`,
                     );
             }
+            // read before the run: a killed terminal's program can no longer be told
+            const closed = await threadsClosedBy($, typed, cwd).catch(() => []);
             isRun = true;
             const result = await next(
                 run !== typed ? { ...e, command: run } : e,
@@ -409,6 +411,9 @@ export const register: Register = (on) => {
                 await keepTabsMade($, typed, cwd, result.text).catch(
                     () => undefined,
                 );
+            const unmarked = result.isError
+                ? undefined
+                : await archiveClosed($, closed).catch(() => undefined);
             const isQuiet = await isSilent($);
             return withContext(result, [
                 ...(notes.length && !isQuiet
@@ -417,6 +422,7 @@ export const register: Register = (on) => {
                       ]
                     : []),
                 ...warns,
+                ...(unmarked ? [unmarked] : []),
                 ...(drift && result.isError ? [drift] : []),
                 ...(await bashHints(
                     $,

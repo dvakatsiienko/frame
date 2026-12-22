@@ -98,6 +98,67 @@ async function isClioCaller($: EngineInterface, self: string | undefined) {
     const got = await herdrJson($, ['hc', 'get', self, '--json']);
     return got?.state === 'live' && isClioSeat(got.labels?.seat);
 }
+// the Claude Code threads the closes on the line end, by terminal: Claude Code keeps a file per live thread by its pid, so
+// a shell has none; a terminal on another machine (`machine/t7`) is not this one's to mark
+type EndedThread = { pid: number; sid: string; terminal: string };
+export async function threadsClosedBy(
+    $: EngineInterface,
+    command: string,
+    cwd: string,
+): Promise<EndedThread[]> {
+    const closes = commandsDeep(command, cwd)
+        .flatMap((c) => herdrCloseOf(c) ?? [])
+        .filter((c) => c.scope !== 'overlay' && c.scope !== 'whole');
+    if (!closes.length) return [];
+    const window = closes.some((c) => c.scope !== 'terminal')
+        ? await herdrJson($, ['herdr-app', 'ls'])
+        : undefined;
+    const terminals = new Set(
+        closes.flatMap((c) => terminalsOf(c, window) ?? []),
+    );
+    const home = await $.env.get('HOME');
+    const threads: EndedThread[] = [];
+    for (const terminal of terminals) {
+        if (terminal.includes('/')) continue;
+        const got = await herdrJson($, ['hc', 'get', terminal, '--json']);
+        if (got?.state !== 'live') continue;
+        for (const pid of new Set([got.foreground?.pid, got.pid])) {
+            if (typeof pid !== 'number') continue;
+            const file = `${home}/.claude/sessions/${pid}.json`;
+            const { sessionId } = await $.fs
+                .read(file)
+                .then((text) => JSON.parse(text) as { sessionId?: unknown })
+                .catch(() => ({ sessionId: undefined }));
+            if (typeof sessionId === 'string')
+                threads.push({ pid, sid: sessionId, terminal });
+        }
+    }
+    return threads;
+}
+// herdr's kill leaves no archive mark, so the thread stays listed in the Claude apps (PK-506): thread:stop waits for each to
+// be gone, then marks it; the line for the model when one is left unmarked
+const LEAVE_MS = 30_000;
+export async function archiveClosed(
+    $: EngineInterface,
+    threads: EndedThread[],
+) {
+    if (!threads.length) return undefined;
+    const run = await $.process
+        .run(
+            [
+                'bun',
+                '--cwd',
+                `${await $.env.get('HOME')}/frame`,
+                'thread:stop',
+                '--leaving',
+                ...threads.map((t) => `${t.pid}:${t.sid}`),
+            ],
+            { timeoutMs: LEAVE_MS },
+        )
+        .catch(() => undefined);
+    if (run?.exitCode === 0) return undefined;
+    return `x-mod-guard: the close ran, but ${threads.map((t) => t.terminal).join(', ')} may stay listed in the Claude apps: no archive mark was written`;
+}
 // the tabs this seat's own tab.new printed (r1, sixth sense's spec read: a mod-only tab closes on its owner's command
 // only, so one of dima's mod panels in a tab of its own stays his); a line that echoes a tab id beside a tab.new can
 // still claim one, a local guard's limit
