@@ -441,6 +441,41 @@ test('a new line shows though the watch never told of it', async () => {
   await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
 });
 
+test("the look comes on time while the thread's own subagents write beside it", async () => {
+  const w = world();
+  await open(w, 't1');
+  const first = looks.splice(0);
+  at.lines = [{ id: 'a', text: 'line a' }];
+  at.reported.set(PROJECT, [ `${ PROJECT }/s-11/subagents/agent-1.jsonl` ]);
+
+  for (let i = 0; i < 3; i++) {
+    at.touch.get(PROJECT)?.();
+    await tick();
+  }
+  expect(drawn(w)).toEqual([]);
+
+  for (const look of first) look();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
+});
+
+test('a watch herdr let go reads again at the look, never at once', async () => {
+  const w = world();
+  await open(w, 't1');
+  at.lines = [{ id: 'a', text: 'line a' }];
+  at.reported.set(PROJECT, []);
+  at.touch.get(PROJECT)?.();
+  await tick();
+  expect(drawn(w)).toEqual([]);
+  at.reported.delete(PROJECT);
+
+  for (const look of looks.splice(0)) look();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
+  // the watch armed after it tells of the next line
+  at.lines = [{ id: 'b', text: 'line b' }];
+  at.touch.get(PROJECT)?.();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a', 'line b' ]));
+});
+
 test('a place whose page never comes holds no new line', async () => {
   at.isWaitOver = false;
   at.saved = JSON.stringify({ id: 'gone', offset: 4 });

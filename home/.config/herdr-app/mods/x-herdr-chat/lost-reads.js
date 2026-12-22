@@ -24,12 +24,11 @@ export function isAnswered(cx, read) {
 }
 
 /**
- * a folder's next change, or null once it is time to look anyway: a watch can be lost too, or have named another file
- * while the last read ran
- * @param {AsyncContext} cx @param {Promise<string[]>} watch
+ * null once it is time to look with no change told: a watch can be lost too, or have named another file while the last
+ * read ran
+ * @param {AsyncContext} cx
  */
-export const changeOrLook = (cx, watch) =>
-  Promise.race([ watch, cx.sleep(LOOK_AGAIN_MS).then(() => null) ]);
+export const lookAgain = (cx) => cx.sleep(LOOK_AGAIN_MS).then(() => null);
 
 /** @param {'an older page' | 'a record' | 'new lines'} what @param {string} file */
 export function logLostRead(what, file) {

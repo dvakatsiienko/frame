@@ -10,12 +10,7 @@ import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
 import { keep, kept } from './kept-store.js';
-import {
-  askTwice,
-  changeOrLook,
-  isAnswered,
-  logLostRead,
-} from './lost-reads.js';
+import { askTwice, isAnswered, logLostRead, lookAgain } from './lost-reads.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { reactionsOf } from './reactions.js';
@@ -433,13 +428,21 @@ export function createThreadFeed(deps) {
           });
         }
 
+        // one look for the whole wait: the thread's own subagents write beside it, and each of their lines would start it over
+        const look = lookAgain(cx);
+
         for (let isNamed = false; !isNamed;) {
-          const changed = await changeOrLook(cx, watch);
+          const changed = await Promise.race([ watch, look ]);
           if (feed.stateTurn !== turn) return;
           if (!changed) break;
+          // herdr let the watch go, so anything may have changed; the look is the pause, or two that push each other out spin
+          if (changed.length === 0) await look;
+          if (feed.stateTurn !== turn) return;
           watch = watchMade(dir);
           feed.watch = watch;
-          isNamed = changed.some((path) => path === dir || path.endsWith(name));
+          isNamed =
+            changed.length === 0 ||
+            changed.some((path) => path === dir || path.endsWith(name));
         }
       }
     } catch (error) {
@@ -661,7 +664,7 @@ export function createThreadFeed(deps) {
         take(text, watch);
         cx.notify();
       }
-      if (!(await changeOrLook(cx, watch))) continue;
+      if (!(await Promise.race([ watch, lookAgain(cx) ]))) continue;
       if (feed.stateTurn !== turn) return;
       watch = watchMade(dir);
       take(undefined, watch);
