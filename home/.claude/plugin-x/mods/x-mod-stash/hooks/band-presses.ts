@@ -42,7 +42,7 @@ export async function pressBandSwitch(
     view: ViewDoors,
 ) {
     if (p.button === 'wind') return void (await setWind($, sid, p.on));
-    if (p.button === 'auto') return void (await setAutoWind($, p.on));
+    if (p.button === 'auto') return void (await setAutoWind($, p.on, p.at));
     if (p.button === 'hot') {
         await setHot($, p.on, p.hours);
         await armHot($, view);

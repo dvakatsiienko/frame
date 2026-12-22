@@ -331,7 +331,7 @@ async function holdForCompact(
     };
 }
 // a wind still ahead of the session: an asked one, one it is writing or compacting, one refused that it will call again
-const isWindAhead = (state: StashWind['state'] | undefined) =>
+export const isWindAhead = (state: StashWind['state'] | undefined) =>
     state === 'asked' ||
     state === 'writing' ||
     state === 'refreshing' ||

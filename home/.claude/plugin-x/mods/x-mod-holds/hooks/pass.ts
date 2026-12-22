@@ -21,6 +21,23 @@ const TICK_MS = 2 * 60 * 60 * 1000;
 // dima's ticks, x-mod-stash's record that only his press writes
 const STASH_TICKS = { key: 'ticks', plugin: 'x-mod-stash' } as const;
 
+// an untick or a 🔁 in herdr since a tick's own press, before x-mod-stash read it: x-mod-guard's `isTakenBack`, as a twin
+function isTakenBack(presses: string, id: string, at: number) {
+    return presses.split('\n').some((line) => {
+        try {
+            const p = JSON.parse(line) as Record<string, unknown>;
+            return (
+                p.id === id &&
+                typeof p.at === 'number' &&
+                p.at >= at &&
+                (p.verdict === 'untick' || p.verdict === 'replay')
+            );
+        } catch {
+            return false;
+        }
+    });
+}
+
 // dima's tick on an ask quoting this file in one backtick span, live 2 h and not yet spent here, opens a pass: this
 // session writes the file past the hold until its next commit or its turn's end, and the holder hears of it once
 export async function passOn(
@@ -41,7 +58,11 @@ export async function passOn(
             .filter((s) => s.startsWith(`${sid}:`))
             .map((s) => s.slice(sid.length + 1));
         const home = await $.env.get('HOME').catch(() => undefined);
+        const presses = await $.fs
+            .read(`${home}/.claude/shelf/orbit-ticks/${sid}.jsonl`)
+            .catch(() => '');
         for (const t of [...ticks].reverse()) {
+            if (isTakenBack(presses, t.id, t.pressedAt ?? t.at)) continue;
             const use = `${t.id}@${t.at}:${path}`;
             if (now - t.at > TICK_MS || t.at > now || spent.includes(use))
                 continue;

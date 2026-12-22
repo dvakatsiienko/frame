@@ -194,11 +194,18 @@ export const WIND_LINES = {
         `${emoji('second-wind')} second wind stopped for ${who}: ${why}; its handoff ${slug} is still in the store`,
 } as const;
 // a band press: the session's own key, and an off takes back the mod's pending ask, never one dima pressed
-export async function setAutoWind($: EngineInterface, isOn: boolean) {
+// `at`: when he pressed it in herdr, read here seconds later; a newer press on the cc band stands
+export async function setAutoWind(
+    $: EngineInterface,
+    isOn: boolean,
+    at?: number,
+) {
     const sid = await currentId($);
     if (!sid) return;
+    const was = (await $.store.get(AUTO_WIND + sid)) as AutoWind | undefined;
+    if (at !== undefined && was && was.at >= at) return;
     await $.store.set(AUTO_WIND + sid, {
-        at: await $.clock.now(),
+        at: at ?? (await $.clock.now()),
         on: isOn,
     } satisfies AutoWind);
     if (!isOn) await applyWind($, sid, { type: 'autoOff' });
@@ -389,7 +396,7 @@ export async function windReady(
         slug: name,
         type: 'named',
     });
-    if (!named) return { deny: WIND_LINES.cancelled() };
+    if (named?.state === 'cancelled') return { deny: WIND_LINES.cancelled() };
     return {
         result: `second wind: at this turn's end the mod compacts, then ingests ${name}. end your turn now, with no «waiting on» line: the refresh runs on its own.`,
     };
@@ -445,15 +452,21 @@ export async function windAfterTurn($: EngineInterface, view: ViewDoors) {
 }
 // the run waits a beat past the turn end; a hot reload in that beat ends the timer with the old copy, so a start runs
 // windAfterTurn again, and the run reads the store once more, so two timers never run one wind twice
+// one timer waits at a time, the last one armed
+let armedWind = 0;
 function armWind(
     $: EngineInterface,
     sid: string,
     slug: string,
     view: ViewDoors,
 ) {
+    armedWind += 1;
+    const own = armedWind;
     $.clock.after(WIND_DELAY_MS, async () => {
-        // a prompt queued behind the winding turn runs: that turn's end arms the wind again
-        if (turn.isBusy) return;
+        if (own !== armedWind) return;
+        // a prompt queued behind the winding turn runs, or one is being put together and may be dropped with no turn end
+        // to follow: look again
+        if (turn.isBusy) return armWind($, sid, slug, view);
         const now = await windOf($, sid);
         if (windPhase(now) !== 'named' || now?.slug !== slug) return;
         if (now.blocked)
@@ -746,6 +759,7 @@ export async function forgetFill($: EngineInterface, sid: string) {
 }
 
 export function resetWindRun() {
+    armedWind = 0;
     overCapLogged.clear();
     stoppedTasks.clear();
     turnNo = 0;

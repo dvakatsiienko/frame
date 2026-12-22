@@ -486,8 +486,54 @@ test('a second wind he cancelled stays cancelled when the call lands after his p
     expect([
         r.deny?.includes('second wind cancelled'),
         w.commands,
-        w.store.has(`wind:${SID}`),
-    ]).toEqual([true, [], false]);
+        (w.store.get(`wind:${SID}`) as { state?: string } | undefined)?.state,
+    ]).toEqual([true, [], 'cancelled']);
+});
+
+test('a wind he takes back while the thread sits idle hands over what it held, with no prompt of his', async ($, on) => {
+    const w = receiveWorld(on);
+    w.store.set(`context:${SID}`, 62);
+    await start($);
+    await fromPeer($, 'next: r6');
+    await say($, 'the wind note', 'peer');
+    await endTurn($);
+    await w.clock.advance(120_000);
+    const before = w.prompts.filter((p) => p.includes('next: r6')).length;
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'cancelled' });
+    await w.clock.advance(120_000);
+    expect([
+        before,
+        w.prompts.filter((p) => p.includes('next: r6')).length,
+        w.store.has(STORE),
+    ]).toEqual([0, 1, false]);
+});
+
+test('a named wind runs though the prompt that made the session busy was dropped', async ($, on) => {
+    let drop = () => {};
+    const held = new Promise<void>((done) => {
+        drop = done;
+    });
+    on('prompt.submit', async (_$, e, next) => {
+        if (e.text !== 'dropped') return next(e);
+        await held;
+        return { drop: 'another hook refused it' };
+    });
+    const w = world(on);
+    await start($);
+    await say($, 'wind now');
+    await ready($, SLUG);
+    await endTurn($);
+    const typed = $.prompt.submit({
+        origin: { kind: 'composer' },
+        text: 'dropped',
+        wait: false,
+    });
+    await w.clock.advance(3_000);
+    const during = [...w.commands];
+    drop();
+    await typed;
+    await w.clock.advance(3_000);
+    expect([during, w.commands.length]).toEqual([[], 2]);
 });
 
 test('a wind waits out a prompt queued behind its turn, and runs at that turn’s end', async ($, on) => {

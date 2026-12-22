@@ -12,6 +12,7 @@ declare module 'claude-code' {
                 text: string;
                 targets: string[];
                 at: number;
+                pressedAt?: number;
             }[];
         };
     }

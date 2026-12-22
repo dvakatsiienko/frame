@@ -378,7 +378,34 @@ test('🍃 flipped off takes back the ask the mod wrote, after its note went out
         ?.state;
     const ui = await band($);
     await ui.press({ key: 'auto-wind' });
-    expect([was, w.store.has(`wind:${SID}`)]).toEqual(['writing', false]);
+    // the session still writes its handoff: its call, and a second one, land on nothing
+    const calls = [await ready($, SLUG), await ready($, SLUG)];
+    await endTurn($);
+    await w.clock.advance(2_000);
+    await say($);
+    expect([
+        was,
+        calls.map((r) => r.deny?.includes('second wind cancelled')),
+        w.commands,
+        w.lines.some((l) => l.includes('second wind cancelled')),
+        w.store.has(`wind:${SID}`),
+    ]).toEqual(['writing', [true, true], [], true, false]);
+});
+
+test('a 🍃 press from herdr older than his press on the cc band changes nothing', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await w.clock.advance(180_000);
+    const at = w.clock.now();
+    w.store.set(AUTO, { at: at + 1, on: true });
+    w.files['/home/.claude/shelf/band-presses/band.jsonl'] = JSON.stringify({
+        at,
+        button: 'auto',
+        on: false,
+        sid: SID,
+    });
+    await w.clock.advance(60_000);
+    expect(w.store.get(AUTO)).toEqual({ at: at + 1, on: true });
 });
 
 test('the overrun line follows the wind knob', async ($, on) => {

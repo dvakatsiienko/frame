@@ -346,6 +346,7 @@ export async function followPlans($: EngineInterface) {
 
 // a lane owner's every step: a codie's step first, then the moves held for her turn
 export async function takeLaneMoves($: EngineInterface) {
-    await followCodies($);
+    // the marks this turn took are in hand: a pid read that fails here costs a step's news, which the poll reads again
+    await followCodies($).catch(() => undefined);
     return takeHeldLaneMoves($);
 }

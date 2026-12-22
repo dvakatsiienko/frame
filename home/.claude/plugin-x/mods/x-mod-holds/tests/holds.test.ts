@@ -604,6 +604,24 @@ test('a tick quoting the held file lets the asking session write it', async ($, 
     expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
 });
 
+// x-mod-stash reads herdr's file at its next poll: until then the tick's record still stands
+for (const [verdict, isOpen] of [
+    ['untick', false],
+    ['replay', false],
+    ['tick', true],
+] as const)
+    test(`a ${verdict} in herdr after the tick, not read by the stash yet: the pass ${isOpen ? 'opens' : 'stays shut'}`, async ($, on) => {
+        const at = 1_000_000 + MIN;
+        const { w } = await passWorld($, on, passTick);
+        w.disk.set(
+            `${HOME}/.claude/shelf/orbit-ticks/${B}.jsonl`,
+            JSON.stringify({ at, id: 'o7', verdict }),
+        );
+        expect((await edit($, w, '/repo/x.ts')).deny === undefined).toBe(
+            isOpen,
+        );
+    });
+
 // the hunt's A5-4: a pass and its spend are the asking session's own; only the holder's note crosses sessions
 test('a pass keeps only the holder’s note in the shared store', async ($, on) => {
     const { store, w } = await passWorld($, on, passTick);

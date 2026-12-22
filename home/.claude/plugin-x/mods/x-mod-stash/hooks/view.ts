@@ -13,6 +13,7 @@ import {
 } from './fields.ts';
 import { isTypingAt } from './fields-rules.ts';
 import { watcherDownMin } from './hang-heal.ts';
+import { armRelease, isWindAhead } from './held.ts';
 import {
     AFK_KEY,
     type Afk,
@@ -80,9 +81,16 @@ export async function load($: EngineInterface) {
     shown.isWatched = isWatchOn(
         await $.store.get(WAKER + (identity.selfId ?? '')),
     );
+    const wasWind = shown.selfWind;
     shown.selfWind = identity.selfId
         ? (await windOf($, identity.selfId))?.state
         : undefined;
+    // a wind he took back, from any band or board: what it held goes in now, with no turn end ahead to carry it
+    if (
+        (wasWind === 'asked' || wasWind === 'writing') &&
+        !isWindAhead(shown.selfWind)
+    )
+        armRelease($, viewDoors($), 0);
     shown.isAutoWindOn = await isAutoWind($).catch(() => shown.isAutoWindOn);
     const cleared = clearedNow();
     if (cleared) {

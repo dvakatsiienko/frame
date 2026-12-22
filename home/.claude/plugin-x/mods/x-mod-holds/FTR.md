@@ -31,7 +31,7 @@ two sessions, A and B, in one checkout.
   - when dima ticks it, in orbit or on x-herdr-orbit, within 2 h
   - then B's edits of `x.ts` go through until B's next commit through Bash or its turn's end, and B takes no hold of its own
   - then A's next prompt carries one line naming B and the file; the hold stays A's for every other session
-  - then the tick is spent: after the pass ends, B is refused again until a new tick; a tick quoting another file, or only prose, older than 2 h or stamped ahead of now opens nothing
+  - then the tick is spent: after the pass ends, B is refused again until a new tick; a tick quoting another file, or only prose, older than 2 h or stamped ahead of now opens nothing, nor does one he took back in herdr (↩️ or 🔁) before x-mod-stash read that press
   - decision: a pass, never a hand-over — the file stays A's, so A's commit still releases it and C still meets A's name
   - proof: tests/holds.test.ts::a tick quoting the held file lets the asking session write it; a pass keeps only the holder’s note in the shared store; a pass takes no hold: the file stays the holder’s for every other session; the holder hears of the pass once, at its next prompt; the pass ends with the asking session’s turn, and the spent tick opens no new one; the pass ends at the asking session’s commit through Bash; the hold refuses the asking session on …; a tick quoting the file through a linked folder passes it; a tick quoting the file from ~ passes it
 - ✅ an edit refused beneath the holds, or one the tool errored on, leaves no hold (FRM-428, PK-264; FRM-472 07c)

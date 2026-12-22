@@ -4,6 +4,7 @@ import {
     type KeptLane,
     LIVE_FIX,
     PLAN,
+    SID,
     type Step,
     board,
     create,
@@ -99,6 +100,37 @@ test('a card ended while a codie step is read stays ended', async ($, on) => {
     await start($);
     await w.clock.advance(5_000);
     expect(kept(w)[0]?.endedAt).toBe(NOW);
+});
+
+// slice B's review: the marks a prompt took were lost with it
+test('a pid read that fails under a codie step leaves the prompt its tick', async ($, on) => {
+    const w = world(on, { files: shelf(codieLane()) });
+    await start($);
+    await $.tool.call({
+        asks: [
+            {
+                area: 'mods',
+                body: 'the green one',
+                pick: 'ship it',
+                title: '🔧 ship',
+                why: 'it is green',
+            },
+        ],
+        op: 'add',
+        tool: 'mcp__x-mod-stash__orbit',
+    } as never);
+    w.store.set(stepKey(CODIE_NAME), { at: NOW + 1, step: 3 });
+    const entry = [...w.store].find(([k]) => k.startsWith('asks:'))?.[1];
+    const ask = (entry as { items: { id: string; text: string }[] }).items[0];
+    w.files[`/home/.claude/shelf/orbit-ticks/${SID}.jsonl`] = JSON.stringify({
+        at: NOW + 1,
+        id: ask?.id,
+        text: ask?.text,
+        verdict: 'tick',
+    });
+    w.pidReads.exits = 50;
+    await say($, 'hi');
+    expect(w.contexts.at(-1)?.some((c) => c.includes('ship it'))).toBe(true);
 });
 
 test("a move reaches clio's running turn at her next tool call", async ($, on) => {

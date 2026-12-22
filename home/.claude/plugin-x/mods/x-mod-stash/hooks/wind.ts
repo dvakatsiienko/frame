@@ -83,10 +83,10 @@ export function windNext(
         case 'modAsked':
             return row ?? { at: now, by: 'mod', state: 'asked' };
         case 'autoOff':
-            return row?.by === 'mod' &&
-                (phase === 'asked' || phase === 'writing')
-                ? undefined
-                : row;
+            if (row?.by !== 'mod') return row;
+            // its note went out: the session hears of the take-back, and its late call is refused
+            if (phase === 'writing') return { at: now, state: 'cancelled' };
+            return phase === 'asked' ? undefined : row;
         case 'steerHeld':
             return { at: now, state: 'writing' };
         case 'turnTook':
@@ -107,8 +107,8 @@ export function windNext(
             return isUntouched ? event.was : row;
         }
         case 'named':
-            // he took the wind back while the session wrote its handoff: the call lands on nothing
-            if (phase === 'cancelled') return undefined;
+            // he took the wind back while the session wrote its handoff: every call lands on nothing until a turn tells it
+            if (phase === 'cancelled') return row;
             return {
                 at: now,
                 ...(row ? byOf(row) : event.by ? { by: event.by } : {}),
