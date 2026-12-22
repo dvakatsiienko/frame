@@ -166,4 +166,8 @@ PK-349:W3256 (2026-12-22 13:24, dima): Yes, two lanes always moving on planned w
 PK-349:W3257 (2026-12-22 13:24, dima): After that I don't have many plans for the second lane; maybe we should then find out what it can do. If we finish the design today, which is my part, then my CV website can go after vellum.
 
 PK-349:W3258 (2026-12-22 13:24, dima): The backup, when nothing is found to plan for the second lane, is trophy-sys: it has a bunch of small issues, so if the lane suddenly parks without anything to do, it can go fix all the wisps in the trophy-sys app.
+
+PK-349:W3259 (2026-12-22 13:28, dima): I'm certain the weekly reset will not change the Monday renewal, so treat the reset as not moving Monday.
+
+PK-349:W3260 (2026-12-22 13:28, dima): You're responsible for this optimization (FRM-779). When is it best to take care of it? My take: right before anything else on the cc mods side. When the herdr codie is fully finished with iTrout, he goes to the frame Oxc part, then the Bun 1.5.1 part in frame, and then to the cc mods, right? Before that he can fix the tests, so his work on the cc mods has an already optimized surface. How do you think? ❓
 <!-- SECTION:NOTES:END -->
