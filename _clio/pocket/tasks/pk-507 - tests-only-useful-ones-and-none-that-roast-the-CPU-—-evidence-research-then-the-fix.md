@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T12:20:07Z'
+updated_date: '2026-12-22T12:23:23Z'
 field_updated_at:
-  content: '2026-12-22T12:20:07.239Z'
+  content: '2026-12-22T12:23:23.390Z'
 labels:
   - s
 dependencies: []
@@ -46,4 +46,8 @@ PK-507:W13 (2026-12-22 14:19, dima): my concern is our tests running on commit. 
 PK-507:W14 (2026-12-22 14:19, dima): think of it scaled to 20 lanes, for example. In an earlier month I had about 5 lanes in parallel, and we had very bad bottlenecks: everyone was committing and the tests ran on commits.
 PK-507:W15 (2026-12-22 14:19, dima): ask the researchers for the current best practices: does it actually make sense to run tests on commits, and if not, when is it best to run them? I want a reliable testing tactic that works but doesn't overload the system. ❓
 PK-507:W16 (2026-12-22 14:19, dima): in my case there is no separate Mac Mini for tests: one personal Mac that I use for my own purposes and that runs my fleet as well. How do we run tests properly there, at which moment: on commit, on push, or in CI only? ❓
+
+PK-507:W17 (2026-12-22 14:23, dima): what number is good then for my Mac? Is 170 a good number, or not very good? ❓
+PK-507:W18 (2026-12-22 14:23, dima): raising the cost limit is not necessarily bad: I remember the raise requests, and I approved them. In my mind we recently built many more meaningful features than before. New features need new tests, and without a budget raise no new tests appear, so it's kind of natural.
+PK-507:W19 (2026-12-22 14:23, dima): but all my previous asks still hold: I still want only good tests. Eventually the number of tests will still rise, so I still worry about scalability.
 <!-- SECTION:NOTES:END -->
