@@ -66,6 +66,7 @@ import { isPictureName } from './pictures.js';
 import { createDeliver } from './pitcher-send.js';
 import { createPresses, hasPushLanded } from './presses.js';
 import { readReducedMotion } from './reduced-motion.js';
+import { hasLeft } from './session-state.js';
 import {
     SESSIONS,
     SETTINGS,
@@ -577,24 +578,12 @@ export default class Deck extends View {
             Date.now(),
         );
         if (next) setShared(THREADS_KEY, next);
-        /** @param {string} key */
-        const askOf = (key) => {
-            const [sid, id] = key.split(':');
-            return this.rows
-                .find((s) => s.sid === sid)
-                ?.asks.find((a) => a.id === id);
-        };
-        // a thread whose state file was not read has no ask known to have left: what is kept for one stays
-        const isUnread = (/** @type {string} */ key) =>
-            shelf?.unread.has(key.split(':')[0] ?? '') ?? true;
-        this.presses.shelfRead(this.rows, isUnread);
+        this.presses.shelfRead(this.rows);
         // a read that failed knows of no ask that left: what is kept for one stays
         if (!listed) return;
         for (const key of this.steers.keys()) {
-            if (isUnread(key)) continue;
-            const s = this.rows.find((r) => r.sid === key.split(':')[0]);
             // his steer stays, stored and shown, until the ask leaves (dima, 21:03)
-            if (!s || !askOf(key)) {
+            if (hasLeft(this.rows, key)) {
                 this.steers.delete(key);
                 this.steerFiles.clear(key);
                 keep(localStorage, `steer:${key}`, '');
@@ -604,7 +593,6 @@ export default class Deck extends View {
             localStorage,
             this.updated ?? null,
             this.rows,
-            isUnread,
         );
         this.updated = rounds.updated;
         for (const key of rounds.cleared) {
@@ -620,14 +608,7 @@ export default class Deck extends View {
                     this.makeSteerBox(key);
             }
         }
-        this.steerFiles.sweep(
-            new Set(
-                this.rows.flatMap((r) => r.asks.map((a) => `${r.sid}:${a.id}`)),
-            ),
-            new Set(
-                this.rows.map((r) => r.sid).filter((sid) => !isUnread(sid)),
-            ),
-        );
+        this.steerFiles.sweep((key) => hasLeft(this.rows, key));
     }
 
     /** the footer, from the reload chain's one state: only a read that stalled says so; a fresh one says nothing (his

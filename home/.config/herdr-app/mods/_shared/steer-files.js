@@ -83,26 +83,18 @@ export function createSteerFiles(store, forget = () => {}) {
             forgetUnsent(key, [path]);
         },
         /**
-         * the files of a live thread's ask that left while no deck ran, cleared; a thread this read did not find keeps
-         * its own, since a read can miss a live one
-         * @param {Set<string>} liveAsks `<sid>:<id>` @param {Set<string>} liveThreads sids
+         * the files of an ask that left while no deck ran, cleared
+         * @param {(key: string) => boolean} hasLeft of `<sid>:<id>`
          */
-        sweep(liveAsks, liveThreads) {
+        sweep(hasLeft) {
             /** @type {string[]} */
             const keys = [];
             for (let i = 0; i < (store.length ?? 0); i++) {
                 const k = store.key?.(i);
                 if (k?.startsWith(PREFIX)) keys.push(k.slice(PREFIX.length));
             }
-            for (const key of keys) {
-                const sid = key.split(':')[0] ?? '';
-                if (
-                    !key.endsWith(':plan') &&
-                    liveThreads.has(sid) &&
-                    !liveAsks.has(key)
-                )
-                    this.clear(key);
-            }
+            for (const key of keys)
+                if (!key.endsWith(':plan') && hasLeft(key)) this.clear(key);
         },
     };
 }

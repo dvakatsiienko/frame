@@ -325,6 +325,7 @@ describe('a reload lands whole and alone: a ticked ask never flips back (FRM-628
     const row = (sid: string, asks: Ask[]) => ({
         asks,
         pending: new Map(),
+        phases: [] as string[],
         sid,
         taken: 0,
     });
@@ -345,7 +346,7 @@ describe('a reload lands whole and alone: a ticked ask never flips back (FRM-628
         expect(kept.pending).toBe(was);
     });
 
-    test('a row with no asks reads no ticks file', async () => {
+    test('a row with no asks and no plan reads no ticks file', async () => {
         const read: string[] = [];
         await withPending([row(SID, [])], async (sid) => {
             read.push(sid);

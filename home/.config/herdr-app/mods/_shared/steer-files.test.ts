@@ -133,16 +133,9 @@ describe('files leave with their steer, a pasted copy with them (the sixth sense
         const files = createSteerFiles(store);
         files.add('s1:o3', ['/d/a.png']);
         files.add('s1:o9', ['/d/b.png']);
-        files.sweep(new Set(['s1:o9']), new Set(['s1']));
+        files.sweep((key) => key === 's1:o3');
         expect(files.of('s1:o3')).toEqual([]);
         expect(files.of('s1:o9')).toEqual(['/d/b.png']);
-    });
-
-    test('a thread missing from this read keeps its files: a read can miss a live one', () => {
-        const files = createSteerFiles(storeOf());
-        files.add('s2:o1', ['/d/a.png']);
-        files.sweep(new Set(), new Set(['s1']));
-        expect(files.of('s2:o1')).toEqual(['/d/a.png']);
     });
 
     test('a steer that was sent keeps its pasted copy when it clears: the thread may read it later', () => {

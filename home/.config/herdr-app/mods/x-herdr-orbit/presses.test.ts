@@ -101,6 +101,11 @@ function world() {
     return {
         at,
         isPushedInto: () => typerOf((k) => store.get(k), 't7') === 'orbit',
+        /** a read of the shelf with the ask gone from its thread */
+        left: () =>
+            presses.shelfRead([
+                { ...row, asks: [], hiddenAsks: [], isKnown: true },
+            ] as never),
         lines: () =>
             (at.file ?? '')
                 .split('\n')
@@ -119,19 +124,16 @@ function world() {
             over: { isLocked?: boolean; mark?: string; pending?: string },
             state = 'working',
         ) {
-            presses.shelfRead(
-                [
-                    {
-                        ...row,
-                        activity: { state },
-                        asks: [{ ...ask, ...over }],
-                        pending: new Map(
-                            over.pending ? [['o3', over.pending]] : [],
-                        ),
-                    },
-                ] as never,
-                () => false,
-            );
+            presses.shelfRead([
+                {
+                    ...row,
+                    activity: { state },
+                    asks: [{ ...ask, ...over }],
+                    pending: new Map(
+                        over.pending ? [['o3', over.pending]] : [],
+                    ),
+                },
+            ] as never);
         },
         record,
         sendingInto,
@@ -286,7 +288,7 @@ describe('a push that cannot reach its thread', () => {
     test.each([
         ['his next press replaced it', () => w.press(PUSH_REPLAY)],
         ['a turn took it', async () => w.read({ isLocked: true })],
-        ['its ask left', async () => w.presses.shelfRead([], () => false)],
+        ['its ask left', async () => w.left()],
     ])('goes no second time once %s', async (_what, meanwhile) => {
         await w.press(PUSH);
         const { isWanted } = w.at;

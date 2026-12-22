@@ -11,6 +11,7 @@ const at = vi.hoisted(() => ({
     inFlight: 0,
     isDeckDown: false,
     isFolderDown: false,
+    isTicksLocked: false,
     scope: 'phases',
     stores: { other: {}, phases: {} } as Record<string, Record<string, string>>,
 }));
@@ -52,7 +53,11 @@ vi.mock('herdr', () => ({
     shared: () => null,
     theme: () => ({}),
     watchFolder: () => new Promise(() => {}),
-    writeTextFile: vi.fn(),
+    writeTextFile: (path: string, text: string) =>
+        native(() => {
+            if (at.isTicksLocked) throw new Error('permission denied');
+            at.files.set(path, text);
+        }),
 }));
 vi.mock('fs/promises', () => ({
     readdir: (dir: string) =>
@@ -132,10 +137,14 @@ const STATE = `${SHELF}/herdr-state/a.json`;
 
 type Landed = {
     init: (props: unknown, cx: unknown) => void;
-    planSent: Map<string, number>;
+    view: { pressPlan: (cx: unknown, key: string) => Promise<void> };
+    planPresses: { recordOf: (s: unknown) => { verdict: string } | null };
     reload: (c: unknown) => void;
     rows: { phases: string[] }[];
-    steers: Map<string, { value: () => string }>;
+    steers: Map<
+        string,
+        { set_value: (text: string) => void; value: () => string }
+    >;
 };
 
 /** phases landed over what it kept, or, with `deck`, over what the deck kept before the split */
@@ -223,7 +232,7 @@ describe.each([
 test('a thread back under a new pid, its state file half-written, loses no box and no press on its way', async () => {
     const phases = landed(['step one']);
     await settled();
-    phases.planSent.set('a', Date.now());
+    await phases.view.pressPlan(cx, 'a:plan');
     at.files.set(STATE, '{"asks":[{"id":');
     at.files.set(
         `${SHELF}/threads.json`,
@@ -231,7 +240,7 @@ test('a thread back under a new pid, its state file half-written, loses no box a
     );
     await readAgain(phases);
     expect(phases.steers.get('a:plan')?.value()).toBe('my phases words');
-    expect(phases.planSent.has('a')).toBe(true);
+    expect(at.stores.phases).toHaveProperty('plan-sent:a');
 });
 
 test('a plan that left takes its steer with it', async () => {
@@ -317,5 +326,174 @@ describe('the plan drafts the deck kept', () => {
         });
         await settled();
         expect(phases.steers.get('a:plan')?.value()).toBe('my newer words');
+    });
+});
+
+// the hunt's bugs-herdr 30 and 46
+describe('a tick on the plan', () => {
+    const TICKS = `${SHELF}/orbit-ticks/a.jsonl`;
+    const state = (over = {}) =>
+        at.files.set(
+            STATE,
+            JSON.stringify({
+                asks: [],
+                at: 2,
+                pid: 7,
+                plan: { lines: ['step one'] },
+                sid: 'a',
+                ...over,
+            }),
+        );
+    const lines = () =>
+        (at.files.get(TICKS) ?? '')
+            .split('\n')
+            .filter(Boolean)
+            .map((l) => JSON.parse(l));
+    const box = (phases: Landed) => phases.steers.get('a:plan');
+    const press = (phases: Landed) => phases.view.pressPlan(cx, 'a:plan');
+    const isTicked = (phases: Landed) =>
+        phases.planPresses.recordOf(phases.rows[0])?.verdict === 'tick';
+    const reloaded = async () => {
+        const again = new Phases() as unknown as Landed;
+        again.init({}, cx);
+        await settled();
+        return again;
+    };
+    const taken = async (phases: Landed) => {
+        state({ taken: lines().at(-1)?.at });
+        await readAgain(phases);
+    };
+    const ticked = async (words: string) => {
+        at.isTicksLocked = false;
+        const phases = landed(['step one'], {
+            kept: { 'steer:a:plan': words },
+        });
+        await settled();
+        await press(phases);
+        return phases;
+    };
+
+    test.each([
+        ['nothing typed since', 'go on', 'go on', ''],
+        ['more typed since', 'go on', 'go on, then rest', ', then rest'],
+        ['the same words twice', 'go on', 'go on go on', 'go on'],
+        ['a longer word', 'ok', 'okay then', 'okay then'],
+        ['words before them', 'go on', 'first go on', 'first go on'],
+        ['his words changed', 'go on', 'go home', 'go home'],
+        ['a tick with no words', '', 'later words', 'later words'],
+    ])(
+        'read by its thread takes only the words it carried: %s',
+        async (_what, said, now, left) => {
+            const phases = await ticked(said);
+            box(phases)?.set_value(now);
+            // as the box's own change keeps it
+            if (at.stores.phases) at.stores.phases['steer:a:plan'] = now;
+            await readAgain(phases);
+            expect(box(phases)?.value()).toBe(now);
+            await taken(phases);
+            expect(box(phases)?.value()).toBe(left);
+            expect(isTicked(phases)).toBe(false);
+            expect(at.stores.phases?.['steer:a:plan'] ?? '').toBe(left);
+        },
+    );
+
+    test('waits through a read that misses its thread, his words with it', async () => {
+        const phases = await ticked('go on');
+        const threads = at.files.get(`${SHELF}/threads.json`) ?? '';
+        at.files.set(`${SHELF}/threads.json`, '{"threads":[]}');
+        await readAgain(phases);
+        expect(box(phases)?.value()).toBe('go on');
+        at.files.set(`${SHELF}/threads.json`, threads);
+        await readAgain(phases);
+        expect(isTicked(phases)).toBe(true);
+    });
+
+    test('still waits after a reload, a second press takes it back', async () => {
+        await ticked('go on');
+        const again = await reloaded();
+        expect(isTicked(again)).toBe(true);
+        await press(again);
+        expect(lines().at(-1)).toMatchObject({ id: 'plan', verdict: 'untick' });
+        await taken(again);
+        expect(box(again)?.value()).toBe('go on');
+    });
+
+    test('read while phases reloaded takes its words, so the next tick carries none of them', async () => {
+        await ticked('go on');
+        state({ taken: lines().at(-1)?.at });
+        const again = await reloaded();
+        expect([box(again)?.value(), isTicked(again)]).toEqual(['', false]);
+        await press(again);
+        expect(lines().at(-1)).not.toHaveProperty('steer');
+    });
+
+    test('reads open once its thread changes the plan', async () => {
+        const phases = await ticked('go on');
+        state({ plan: { lines: ['step two'] } });
+        await readAgain(phases);
+        expect(isTicked(phases)).toBe(false);
+        await press(phases);
+        expect(lines().at(-1)).toMatchObject({
+            text: 'step two',
+            verdict: 'tick',
+        });
+    });
+
+    test('on a changed plan that could not be written leaves the first tick’s words to go when it is read', async () => {
+        const phases = await ticked('go on');
+        state({ plan: { lines: ['step two'] } });
+        await readAgain(phases);
+        box(phases)?.set_value('go on, then rest');
+        at.isTicksLocked = true;
+        await press(phases);
+        at.isTicksLocked = false;
+        state({ plan: { lines: ['step two'] }, taken: lines().at(-1)?.at });
+        await readAgain(phases);
+        expect(box(phases)?.value()).toBe(', then rest');
+    });
+
+    test('written after a press the thread is only now reading still waits', async () => {
+        const phases = landed(['step one'], {
+            kept: { 'steer:a:plan': 'go on' },
+        });
+        await settled();
+        const later = Date.now() + 10_000;
+        at.files.set(
+            TICKS,
+            `${JSON.stringify({ at: later, id: 'o1', verdict: 'tick' })}\n`,
+        );
+        await press(phases);
+        state({ taken: later });
+        await readAgain(phases);
+        expect([isTicked(phases), box(phases)?.value()]).toEqual([
+            true,
+            'go on',
+        ]);
+    });
+
+    test('two presses at once are a tick taken back', async () => {
+        const phases = landed(['step one']);
+        await settled();
+        await Promise.all([press(phases), press(phases)]);
+        await readAgain(phases);
+        expect(lines().map((l) => l.verdict)).toEqual(['tick', 'untick']);
+        expect(isTicked(phases)).toBe(false);
+        expect(at.stores.phases).not.toHaveProperty('plan-sent:a');
+    });
+
+    test('that could not be written draws open and keeps his words', async () => {
+        const phases = landed(['step one'], {
+            kept: { 'steer:a:plan': 'go on' },
+        });
+        await settled();
+        at.isTicksLocked = true;
+        await press(phases);
+        at.isTicksLocked = false;
+        await readAgain(phases);
+        expect([isTicked(phases), box(phases)?.value()]).toEqual([
+            false,
+            'go on',
+        ]);
+        expect(at.stores.phases).not.toHaveProperty('plan-sent:a');
     });
 });

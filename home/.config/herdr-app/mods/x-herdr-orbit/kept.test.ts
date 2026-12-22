@@ -302,6 +302,105 @@ test('a thread back under a new pid, its state file half-written, loses no box a
     expect(deck.presses.records().has('a:o1')).toBe(true);
 });
 
+// the hunt's bugs-herdr 14 and 18
+describe('what he typed and pasted on an ask outlives', () => {
+    const shelf = '/Users/me/.claude/shelf';
+    const STATE = `${shelf}/herdr-state/a.json`;
+    const threads = (...pids: number[]) =>
+        at.files.set(
+            `${shelf}/threads.json`,
+            JSON.stringify({
+                threads: pids.map((pid) => ({
+                    name: 'clio',
+                    pid,
+                    sessionId: 'a',
+                })),
+            }),
+        );
+    const state = (pid: number, text = 'look: the card', over = {}) =>
+        at.files.set(
+            STATE,
+            JSON.stringify({
+                asks: [{ id: 'o1', pick: 'yes', text }],
+                at: 2,
+                pid,
+                sid: 'a',
+                ...over,
+            }),
+        );
+    const read = async (deck: unknown) => {
+        (deck as { reload: (c: unknown) => void }).reload(cx);
+        await settled();
+    };
+    const world = async () => {
+        at.scope = 'deck';
+        at.unlinked = [];
+        const shot = '/app/data/x-herdr-orbit/pasted/shot-1.png';
+        const deck = landed([], {
+            ...KEPT,
+            'steer-files:a:o1': JSON.stringify([shot]),
+        });
+        await settled();
+        return { deck, shot };
+    };
+    const HIDDEN = { asks: [], hiddenAsks: ['o1'] };
+
+    test.each([
+        ['its thread stopped, then back under a new pid', () => threads()],
+        [
+            'its thread back before its state file is',
+            () => {
+                threads(8);
+                at.files.set(
+                    STATE,
+                    JSON.stringify({ asks: [], at: 1, pid: 7 }),
+                );
+            },
+        ],
+        ['its card hidden while it is fixed', () => state(7, '', HIDDEN)],
+    ])('%s', async (_what, goAway) => {
+        const { deck, shot } = await world();
+        goAway();
+        await read(deck);
+        await read(deck);
+        threads(8);
+        state(8);
+        await read(deck);
+        expect(deck.steerSent('a:o1')).toBe(`my unsent words\n${shot}`);
+        expect(at.unlinked).toEqual([]);
+        expect([...(deck.updated ?? [])]).toEqual(['a:o1']);
+    });
+
+    // dima, FRM-768:W5: a changed ask is a new round, and his steer belongs to the one before
+    test.each([
+        ['at once', () => {}],
+        ['while its thread was away', () => threads()],
+        ['while its card was hidden', () => state(7, '', HIDDEN)],
+    ])(
+        'no round: an ask changed %s has an empty box and shows 🆕',
+        async (_what, goAway) => {
+            const { deck } = await world();
+            deck.updated?.clear();
+            goAway();
+            await read(deck);
+            threads(7);
+            state(7, 'look: the card, bigger');
+            await read(deck);
+            expect(deck.steerSent('a:o1')).toBe('');
+            expect([...(deck.updated ?? [])]).toEqual(['a:o1']);
+        },
+    );
+
+    test('a thread gone for good leaves nothing to read again, unless he left words on it', async () => {
+        at.scope = 'deck';
+        const deck = landed([], { seen: KEPT.seen });
+        await settled();
+        threads();
+        await read(deck);
+        expect(at.stores.deck?.seen).toBe('{}');
+    });
+});
+
 test('an ask that left for real takes its steer, its files and its 🆕 with it', async () => {
     at.scope = 'deck';
     const deck = landed([]);

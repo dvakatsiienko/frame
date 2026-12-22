@@ -5,6 +5,7 @@
 import { emoji } from './emoji-names.js';
 import { tickAll, tickAllTakes } from './orbit.js';
 import { SENT_MS, next, pressState, untickDoor } from './press.js';
+import { hasLeft } from './session-state.js';
 import { createTurns, dropPress, pressOf, savePress } from './ticks-file.js';
 import { takeTurn } from './typing-into.js';
 
@@ -356,8 +357,8 @@ export function createPresses(deps) {
         },
         recordOf,
         records: () => records,
-        /** every ask's record hears a read of the shelf; one whose ask left goes, unless its thread was not read @param {Row[]} rows @param {(key: string) => boolean} isUnread */
-        shelfRead(rows, isUnread) {
+        /** every ask's record hears a read of the shelf; one whose ask left goes @param {Row[]} rows */
+        shelfRead(rows) {
             const seen = new Set();
             for (const s of rows)
                 for (const ask of s.asks) {
@@ -392,7 +393,7 @@ export function createPresses(deps) {
                         });
                 }
             for (const key of [...records.keys()])
-                if (!seen.has(key) && !isUnread(key)) {
+                if (!seen.has(key) && hasLeft(rows, key)) {
                     steered.drop(key);
                     step(key, {
                         isGone: true,

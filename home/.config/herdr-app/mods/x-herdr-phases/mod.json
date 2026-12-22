@@ -28,7 +28,8 @@
         "thread-keys.js",
         "ticks-file.js",
         "tint.js",
-        "ui-type.js"
+        "ui-type.js",
+        "words-after.js"
     ],
     "title": "x-herdr phases"
 }

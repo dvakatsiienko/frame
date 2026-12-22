@@ -8,6 +8,7 @@ import { View, div } from 'gpui-kit';
 import {
     agents,
     appHome,
+    exec,
     layout,
     props,
     readTextFile,
@@ -16,6 +17,7 @@ import {
     shared,
     theme,
     watchFolder,
+    writeTextFile,
 } from 'herdr';
 
 import { loadEmoji } from './emoji.js';
@@ -27,8 +29,10 @@ import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
 import { phasesShown } from './phases-shown.js';
 import { phasesResize } from './phases-size.js';
 import { createPhasesView } from './phases-view.js';
+import { createPlanPresses } from './plan-press.js';
 import { readReducedMotion } from './reduced-motion.js';
-import { SESSIONS, STATES, sessions, states } from './shelf.js';
+import { hasLeft } from './session-state.js';
+import { SESSIONS, STATES, TICKS, sessions, states } from './shelf.js';
 import {
     STEER_BACK,
     STEER_CMD_ENTER,
@@ -39,7 +43,7 @@ import {
 import { createTabMember } from './tab-loop.js';
 import { THREADS_BEAT_MS } from './thread-facts.js';
 import { ORDER_KEY } from './thread-keys.js';
-import { createTurns } from './ticks-file.js';
+import { withPending } from './ticks-file.js';
 import { sans } from './ui-type.js';
 
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -60,18 +64,28 @@ export default class Phases extends View {
     rows = [];
     /** a steer box per thread with phases, made when a read finds its plan @type {Map<string, InputState>} */
     steers = new Map();
-    /** each thread's plan ticked here, by sid, the plan's text as ticked, until slice E wires the stash's read @type {Map<string, string>} */
-    planTicked = new Map();
-    /** each thread's plan tick written and not read yet, by sid, the press's time @type {Map<string, number>} */
-    planSent = new Map();
     /** @type {string | null} */
     pressError = null;
     /** @type {string | null} */
     steerFocus = null;
     /** the steer box's Tab place @type {Map<string, number>} */
     tabAt = new Map();
-    // the ticks files, one write at a time
-    turns = createTurns();
+    planPresses = createPlanPresses({
+        boxOf: (sid) => this.steers.get(`${sid}:plan`),
+        dir: TICKS,
+        io: { read: readTextFile, write: writeTextFile },
+        makeDir: async () => {
+            const made = await exec('mkdir', ['-p', TICKS]);
+            if (made.code !== 0)
+                throw new Error(
+                    made.stderr.trim() || `mkdir exited ${made.code}`,
+                );
+        },
+        setError: (error) => {
+            this.pressError = error;
+        },
+        store: localStorage,
+    });
     // Enter in the steer box, one press at a time: a held key's repeats act once
     steerKeys = createKeyPress();
     /** phases' seat in the Tab loop: the layout places it, right after orbit's in `itrout` */
@@ -89,18 +103,13 @@ export default class Phases extends View {
     isReduced = true;
     view = createPhasesView({
         isReduced: () => this.isReduced,
-        planSent: () => this.planSent,
-        planTicked: () => this.planTicked,
+        press: (cx, s) => this.planPresses.press(cx, s),
+        recordOf: (s) => this.planPresses.recordOf(s),
         rows: () => this.rows,
-        setPressError: (error) => {
-            this.pressError = error;
-        },
         steerOf: (t, key, tabIndex, isLocked) =>
             this.steerOf(t, key, tabIndex, isLocked),
-        steerSent: (key) => this.steers.get(key)?.value().trim() ?? '',
         steers: () => this.steers,
         tabAt: () => this.tabAt,
-        turns: (write) => this.turns(write),
     });
 
     /** @param {unknown} _props @param {Context} cx */
@@ -184,32 +193,25 @@ export default class Phases extends View {
     async read(isCurrent) {
         const shelf = await states();
         const listed = await sessions(shelf, this.rows);
-        if (!isCurrent() || !listed) return;
-        this.rows = inReadOrder(listed);
-        // a thread whose state file was not read has no plan known to have left
-        const isUnread = (/** @type {string} */ sid) =>
-            shelf?.unread.has(sid) ?? true;
-        for (const key of this.steers.keys()) {
-            const sid = key.slice(0, -':plan'.length);
-            if (isUnread(sid)) continue;
-            // the box lives while its thread has phases; his steer stays, stored and shown, until then
-            if (!this.rows.find((r) => r.sid === sid)?.phases.length) {
+        if (!listed) return;
+        const rows = await withPending(listed, (sid) =>
+            readTextFile(`${TICKS}/${sid}.jsonl`).catch(
+                () => /** @type {string | null} */ (null),
+            ),
+        );
+        if (!isCurrent()) return;
+        this.rows = inReadOrder(rows);
+        // the box lives while its thread has phases; his steer stays, stored and shown, until then
+        for (const key of this.steers.keys())
+            if (hasLeft(this.rows, key)) {
                 this.steers.delete(key);
                 keep(localStorage, `steer:${key}`, '');
+                this.planPresses.left(key.slice(0, -':plan'.length));
             }
-        }
-        // a plan press the thread has read reached it: the box empties and «tick» comes back, as an ask's does (19:19)
-        for (const [sid, at] of this.planSent) {
-            const s = this.rows.find((r) => r.sid === sid);
-            if (s && s.taken < at) continue;
-            this.planSent.delete(sid);
-            this.planTicked.delete(sid);
-            this.steers.get(`${sid}:plan`)?.set_value('');
-            keep(localStorage, `steer:${sid}:plan`, '');
-        }
         for (const s of this.rows)
             if (s.phases.length && !this.steers.has(`${s.sid}:plan`))
                 this.makeSteerBox(`${s.sid}:plan`);
+        this.planPresses.shelfRead(this.rows);
     }
 
     /** @param {string} key */

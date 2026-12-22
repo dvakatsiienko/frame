@@ -88,6 +88,41 @@ export function stateOfPid(states, pid) {
 }
 
 /**
+ * the ids the thread still asks though no surface shows them: a look or test card its thread is fixing
+ * @param {any} state
+ * @returns {string[]}
+ */
+export const hiddenAsksOf = (state) =>
+    Array.isArray(state?.hiddenAsks)
+        ? state.hiddenAsks.filter(
+              (/** @type {unknown} */ id) => typeof id === 'string',
+          )
+        : [];
+
+/**
+ * whether an ask, or a plan by the id `plan`, has really left, the one rule every cleanup of what he typed asks: only a
+ * thread in this read, its state file found by its pid, can say so. one that stopped, or came back with no file yet,
+ * says nothing, and an ask hidden while it is fixed is still asked
+ * @param {{ sid: string, isKnown: boolean, asks: { id: string | null }[], hiddenAsks: string[], phases: string[] }[]} rows
+ * @param {string} key `<sid>:<id>`
+ */
+export function hasLeft(rows, key) {
+    const [sid, id] = key.split(':');
+    const own = rows.filter((r) => r.sid === sid);
+    return (
+        own.length > 0 &&
+        own.every(
+            (r) =>
+                r.isKnown &&
+                (id === 'plan'
+                    ? !r.phases.length
+                    : !r.asks.some((a) => a.id === id) &&
+                      !r.hiddenAsks.includes(id ?? '')),
+        )
+    );
+}
+
+/**
  * the `env … ps` call `runningThreads` reads: its start times in utc and the c locale, the form x writes `procStart` in
  * @param {number[]} pids
  */

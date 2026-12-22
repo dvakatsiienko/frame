@@ -201,7 +201,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given an open ask, its box reading «steer, or drop a file…» while empty
   - when he drops files from Finder on its card, or pastes a screenshot or files copied in Finder into its box
   - then they sit in a row over the buttons, each once: a picture as a 56 px square, a click opening it in the chat's viewer with the box's other pictures a step away; any other file as «📎 name», its whole path on hover, no click
-  - and an × on each, always in sight, takes it off; the files stay over a restart and go when the ask leaves or its thread changes it
+  - and an × on each, always in sight, takes it off; the files stay over a restart and go when the ask leaves or its thread changes it; a thread that stops and comes back, and a card hidden while its thread fixes it, keep his words and files (FRM-768)
   - and a paste with no picture or file says «no picture or file on the clipboard» under the box for 3 s; a file added to a ticked or replayed ask is refused with «already sent: take the tick back to add a file»
   - and once a turn took the press the row fades, with no ×; nothing lights up while a file is held over the card
 - ⬜ with no ask waiting, orbit shows a siesta picture

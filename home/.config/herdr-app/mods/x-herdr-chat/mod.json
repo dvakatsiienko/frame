@@ -45,7 +45,8 @@
         "tint.js",
         "typing-into.js",
         "ui-type.js",
-        "wind-lines.js"
+        "wind-lines.js",
+        "words-after.js"
     ],
     "title": "chat"
 }

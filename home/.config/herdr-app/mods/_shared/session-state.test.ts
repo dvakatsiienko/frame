@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 
 import {
     asksOf,
+    hasLeft,
+    hiddenAsksOf,
     originOf,
     psStartArgs,
     runningThreads,
@@ -196,5 +198,54 @@ describe('an ask’s origin line', () => {
         expect(
             ['🐬 wishkeeper', '🐦‍⬛ crow'].map((line) => originOf({ line })),
         ).toEqual(['🐬 wishkeeper', '🐦‍⬛ crow']);
+    });
+});
+
+// the hunt's bugs-herdr 14 and 18: a thread missing from one read, or an ask hidden while it is fixed, read as gone, and
+// his steer and his pasted pictures went with it
+describe('an ask has really left', () => {
+    const row = (over = {}) => ({
+        asks: [{ id: 'o10' }],
+        hiddenAsks: ['o3'],
+        isKnown: true,
+        phases: ['step one'],
+        sid: 's1',
+        ...over,
+    });
+    test.each([
+        ['its thread is in the read without it', [row()], 's1:o2', true],
+        ['an ask open', [row()], 's1:o10', false],
+        ['o1 beside o10', [row()], 's1:o1', true],
+        ['o10 beside o1', [row({ asks: [{ id: 'o1' }] })], 's1:o10', true],
+        ['hidden while its thread fixes it', [row()], 's1:o3', false],
+        ['its thread absent from this read', [], 's1:o2', false],
+        ['only another thread read', [row({ sid: 's10' })], 's1:o2', false],
+        [
+            'its thread back under a new pid, no state file yet',
+            [row({ asks: [], hiddenAsks: [], isKnown: false, phases: [] })],
+            's1:o10',
+            false,
+        ],
+        [
+            'one conversation open twice, one holding it',
+            [row({ asks: [] }), row()],
+            's1:o10',
+            false,
+        ],
+        ['a plan standing', [row()], 's1:plan', false],
+        ['a plan gone', [row({ phases: [] })], 's1:plan', true],
+        [
+            'a plan of a thread not known',
+            [row({ isKnown: false, phases: [] })],
+            's1:plan',
+            false,
+        ],
+    ])('%s', (_what, rows, key, expected) => {
+        expect(hasLeft(rows, key)).toBe(expected);
+    });
+
+    test('the hidden asks are read as ids alone, none from an older state file', () => {
+        expect(hiddenAsksOf({ hiddenAsks: ['o1', null, 3] })).toEqual(['o1']);
+        expect([hiddenAsksOf({}), hiddenAsksOf(null)]).toEqual([[], []]);
     });
 });

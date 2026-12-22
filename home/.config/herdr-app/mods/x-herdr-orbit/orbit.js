@@ -7,6 +7,7 @@ import { keep, kept } from './kept-store.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
 import { pressAct } from './press.js';
+import { hasLeft } from './session-state.js';
 import { pressOf, rewrite, withPress } from './ticks-file.js';
 
 /** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
@@ -321,15 +322,25 @@ export function isOrbitKey(key) {
  * kept steer cleared here). null: the copy just started, so the stored set comes back
  * @param {KeptStore} store
  * @param {Set<string> | null} updated
- * @param {Parameters<typeof askRounds>[1]} rows
- * @param {(key: string) => boolean} [isUnread] an ask whose thread this read does not know: what was seen of it stays
+ * @param {Parameters<typeof hasLeft>[0] & Parameters<typeof askRounds>[1]} rows
  */
-export function roundsKept(store, updated, rows, isUnread = () => false) {
+export function roundsKept(store, updated, rows) {
     const was = updated ?? new Set(JSON.parse(kept(store, 'updated') ?? '[]'));
     const before = JSON.parse(kept(store, 'seen') ?? '{}');
     const { seen: drawn, updated: cleared } = askRounds(before, rows);
-    const unread = Object.entries(before).filter(([key]) => isUnread(key));
-    const seen = { ...Object.fromEntries(unread), ...drawn };
+    // an ask not drawn and not gone keeps what was seen of it, so a round that changed it meanwhile still clears its
+    // steer; one of a thread no read finds only while he left something on it, or the list would grow for good
+    const hasHis = (/** @type {string} */ key) =>
+        was.has(key) ||
+        Boolean(
+            kept(store, `steer:${key}`) || kept(store, `steer-files:${key}`),
+        );
+    const undrawn = Object.entries(before).filter(
+        ([key]) =>
+            !hasLeft(rows, key) &&
+            (rows.some((r) => r.sid === key.split(':')[0]) || hasHis(key)),
+    );
+    const seen = { ...Object.fromEntries(undrawn), ...drawn };
     for (const key of cleared) keep(store, `steer:${key}`, '');
     const now = new Set([...was, ...cleared].filter((key) => key in seen));
     keep(store, 'seen', JSON.stringify(seen));

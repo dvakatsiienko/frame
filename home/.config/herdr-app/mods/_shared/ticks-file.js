@@ -78,7 +78,7 @@ export function pendingPresses(text, taken) {
  * the rows with their presses from the ticks files, read before any of them draws: a row drawn before its file was read
  * showed a ticked ask open, and a key on it ticked again (FRM-628); new rows, never a write into the ones it is handed,
  * which may be the rows the deck draws
- * @template {{ sid: string, asks: unknown[], taken: number, pending: Map<string, Press['verdict']> }} R
+ * @template {{ sid: string, asks: unknown[], phases: unknown[], taken: number, pending: Map<string, Press['verdict']> }} R
  * @param {R[]} rows
  * @param {(sid: string) => Promise<string | null>} readTicks
  * @returns {Promise<R[]>}
@@ -88,7 +88,7 @@ export async function withPending(rows, readTicks) {
     const read = [];
     for (const row of rows)
         read.push(
-            row.asks.length
+            row.asks.length || row.phases.length
                 ? {
                       ...row,
                       pending: pendingPresses(

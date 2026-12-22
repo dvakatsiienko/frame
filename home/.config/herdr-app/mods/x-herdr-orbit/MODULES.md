@@ -25,7 +25,7 @@ read this before a change: find the one module that owns the state you touch, an
 
 what orbit, x-herdr-phases and x-herdr-glide each read since the split into three mods (FRM-709):
 
-- `session-state.js` — a session's asks and their origin, its state file by pid, the running threads
+- `session-state.js` — a session's asks and their origin, whether an ask has really left, its state file by pid, the running threads
 - `thread-facts.js` — the facts each thread publishes and the one key antenna, tab-pills and the chat read them by (`THREADS_KEY`), the 🔥 ask key (`HOT_ASK`), its activity, its waiting-on line
 - `legacy.js` — the one file that spells the deck's old name: its saved store and its pasted folder
 - `ticks-file.js` — the ticks file's lines: an ask's and the plan's press, pending, saved, dropped, written one at a time
