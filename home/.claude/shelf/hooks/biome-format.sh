@@ -54,7 +54,10 @@ if [ -n "$polished" ]; then
 fi
 [ -n "$root" ] || exit 0
 
-biome="$root/node_modules/.bin/biome"
+# biome's own binary, from the package beside its real folder: the .bin shim starts node first
+case $(uname -m) in arm64 | aarch64) cpu=arm64 ;; *) cpu=x64 ;; esac
+package=$(cd "$root/node_modules/@biomejs/biome" 2>/dev/null && pwd -P) || exit 0
+biome="$package/../cli-$(uname -s | tr '[:upper:]' '[:lower:]')-$cpu/biome"
 [ -x "$biome" ] || exit 0
 
 # biome reads its config from the cwd, never from the file's location — run anywhere else and

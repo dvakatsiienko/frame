@@ -55,6 +55,7 @@ jobs:
       # matches nothing stays green here.
       # the shared preset bytes extends is read only by renovate too; `--no-global` validates it as repo config
       # @latest on purpose: renovate's engines say ^24, and under node 26 a bare name resolves to an old release
+      # npx, not bunx: re2, a native module renovate loads, crashes bun 1.5.0
       - name: Validate renovate config
         run: |
           npx --yes --package renovate@latest -- renovate-config-validator --strict

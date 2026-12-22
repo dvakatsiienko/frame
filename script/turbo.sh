@@ -20,4 +20,7 @@ X_TURBO_STAGED=$({ git diff --cached --name-status -M 2>/dev/null || true; } | g
 export X_TURBO_HERDR X_TURBO_STAGED
 # --keys prints the versions alone, for the proof (script/turbo-proof.ts)
 [ "${1:-}" != --keys ] || { env | grep '^X_TURBO_'; exit 0; }
-exec "$(dirname "$0")/../node_modules/.bin/turbo" "$@"
+# turbo's own binary, from the package beside its real folder: the .bin shim starts node first, 70 ms a call against 11
+case $(uname -m) in arm64 | aarch64) cpu=arm64 ;; *) cpu=64 ;; esac
+package=$(cd "$(dirname "$0")/../node_modules/turbo" && pwd -P)
+exec "$package/../@turbo/$(uname -s | tr '[:upper:]' '[:lower:]')-$cpu/bin/turbo" "$@"
