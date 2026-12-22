@@ -46,9 +46,9 @@ const fake = (name: string, body: string) => {
 };
 const env = () => ({
   ...gitEnv(),
-  PATH:         `${ base }/bin:${ process.env.PATH }`,
-  PLACES_FRAME: at('frame'),
-  PLACES_HOME:  home,
+  PATH:               `${ base }/bin:${ process.env.PATH }`,
+  SHELF_LEDGER_FRAME: at('frame'),
+  SHELF_LEDGER_HOME:  home,
 });
 const clean = (...args: string[]) => {
   const run = spawnSync('bun', [ CLEAN, ...args ], {
@@ -70,7 +70,7 @@ const LOOKS = '.local/state/looks';
 
 beforeEach(() => {
   // lsof names real paths, and this mac's temp folder is behind a link
-  base = realpathSync(mkdtempSync(join(tmpdir(), 'places-clean.')));
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'shelf-ledger-clean.')));
   home = join(base, 'home');
   mkdirSync(at(SHELF), { recursive: true });
   mkdirSync(at('.claude'), { recursive: true });

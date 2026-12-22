@@ -36,7 +36,7 @@ apps live in their own repo, `bytes`. here, a folder a line:
 - `herdr/` — what herdr, the terminal app the fleet works in, should be: its spec, its looks, and the script that installs our mods
 - `hotkeys/` — every keyboard chord on this mac, and who owns it
 - `schedule/` — the background jobs, a folder each
-- `places/` — what may collect on this mac, and what cleans it
+- `shelf-ledger/` — what may collect on this mac, and what cleans it
 - `gmail/` — the mail filters and the blocklist
 - `recipes/` — research runs that refresh what our skills know
 - `design/` — checks a design is measured with: contrast, palette, scale

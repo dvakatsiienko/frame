@@ -73,11 +73,11 @@ pre-commit:
       # raises its row in recipes/nurture-memory/scripts/memory-budgets.tsv with a reason, in the same commit),
       # merged bullets, a new memory file with no row, a row whose file is gone. no glob: the memory set lives in the script
       run: bun recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
-    places:
-      # a new loose file on the shelf, frame's root or docs/, and a row of places/table.ts whose reader this commit takes away.
+    shelf-ledger:
+      # a new loose file on the shelf, frame's root or docs/, and a row of shelf-ledger/table.ts whose reader this commit takes away.
       # it judges only what the commit changes; what a live program dropped is clio's boot's red. it reads git alone, so the commit's
       # own table and check, taken out of the index, are enough: 0.05 s where a whole copy of the commit took 0.8
-      run: t=$(mktemp -d "${TMPDIR:-/tmp}/places.XXXXXX") && trap 'rm -rf "$t"' EXIT && git checkout-index --prefix="$t/" places/check.ts places/table.ts && PLACES_FRAME=$PWD bun "$t/places/check.ts" --staged
+      run: t=$(mktemp -d "${TMPDIR:-/tmp}/shelf-ledger.XXXXXX") && trap 'rm -rf "$t"' EXIT && git checkout-index --prefix="$t/" shelf-ledger/check.ts shelf-ledger/table.ts && SHELF_LEDGER_FRAME=$PWD bun "$t/shelf-ledger/check.ts" --staged
     code-size:
       # each code file's line cap (x:guide-code § file size): no import ties a file to its size test, so the related
       # test run never picks it; on a month's test drive, docs/test-drive/size-cap.md. no glob: lefthook's staged list
