@@ -263,9 +263,12 @@ export type OrbitAsk = AskOrigin & {
     isResolved?: boolean;
     // when a mark came in from herdr, for x-mod-guard alone, until a turn takes it
     markedAt?: number;
-    // when the ask went up, and when his press marked it on either board: the one press time, gone with its mark
+    // when the ask went up, and when he last pressed it on either board, a press that took his mark back too: gone with a
+    // new round or the turn that answered it
     openedAt?: number;
     pressedAt?: number;
+    // when he changed the steer of a marked ask on this board: a queued prompt that carried the old one is not its answer
+    steeredAt?: number;
     // the mark came from herdr's ticks file, which any agent can write: its turn reads it labelled, to weigh (FRM-552)
     isHerdrMark?: boolean;
     // the closing word a resolve gave it («landed», «dropped: superseded by o58»)

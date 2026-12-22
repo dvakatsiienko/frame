@@ -335,6 +335,8 @@ export async function absorbMarks(
                 const h = herdr.marks[a.id];
                 const m = isPressOn(h, a) ? h : undefined;
                 if (!m || a.isLocked || a.isResolved) return a;
+                // his later press on this board stands, whatever order the two are read in
+                if (m.at !== undefined && m.at < (a.pressedAt ?? 0)) return a;
                 // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: the deck's tick is a
                 // toggle, and the record would still stand for its 2 h
                 if (m.mark !== 'accepted') retracted.push(a);
@@ -349,7 +351,7 @@ export async function absorbMarks(
                     isHerdrMark: true,
                     mark: m.mark,
                     markedAt: m.mark ? m.at : undefined,
-                    pressedAt: m.mark ? m.at : undefined,
+                    pressedAt: m.at,
                     steer: isTyped(a.id)
                         ? a.steer
                         : m.isSteerEdit

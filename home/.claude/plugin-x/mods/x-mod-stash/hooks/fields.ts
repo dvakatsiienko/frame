@@ -399,9 +399,15 @@ export async function writeSteer(
             // a locked or resolved ask takes no steer: markAsks skips it without a word
             const ask = o.asks.find((a) => a.id === target.id);
             if (!ask || ask.isLocked || ask.isResolved) return 'gone';
+            const now = await $.clock.now();
             await markAsks(
                 $,
-                (x) => (x.id === target.id ? { ...x, steer } : x),
+                (x) =>
+                    x.id !== target.id
+                        ? x
+                        : x.mark && !sameSteer(x.steer, steer)
+                          ? { ...x, steer, steeredAt: now }
+                          : { ...x, steer },
                 false,
                 typedId,
             );

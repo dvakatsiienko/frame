@@ -1,4 +1,10 @@
-import { HERDR_FILE, press, tickLog } from './orbit-helpers.ts';
+import {
+    HERDR_FILE,
+    askOf,
+    press,
+    pressRace,
+    tickLog,
+} from './orbit-helpers.ts';
 import {
     add,
     board,
@@ -662,4 +668,57 @@ test('a prompt queued after two that say the same carries nothing they hold', as
     await filed($, 'queue', PUSHED);
     await say($, 'and one more thing');
     expect(kiwis(w.contexts.flat())).toBe(1);
+});
+
+// the hunt's slice A review: his last word on the board lost to a herdr press he had made before it
+for (const [how, first, verdict, stands] of [
+    ['an untick after a tick', [], 'tick', undefined],
+    ['a tick after an untick', ['x'], 'untick', 'accepted'],
+] as const)
+    test(`a herdr press read after his later one on the board changes nothing: ${how}`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        const race = pressRace(on);
+        await start($);
+        const ui = await board($);
+        await add($, ['push `origin`', 'yes']);
+        await say($, 'run the long job');
+        // an untick later on the board needs a tick to take back first
+        if (!first.length) await ui.press({ key: 'orbit:accepted:o1' });
+        await w.clock.advance(1_000);
+        files[HERDR_FILE] = press({ at: w.clock.now(), id: 'o1', verdict });
+        await w.clock.advance(1_000);
+        await ui.press({ key: 'orbit:accepted:o1' });
+        await w.clock.advance(1_000);
+        await $.tool.call({ command: 'ls', tool: 'Bash' });
+        expect([askOf(race, 'o1')?.mark, race.ticks.map((t) => t.id)]).toEqual([
+            stands,
+            stands ? ['o1'] : [],
+        ]);
+    });
+
+test("a steer changed in the board's own box over a queued prompt is heard", async ($, on) => {
+    const w = world(on, {});
+    on('turn.start', (_$, e) => ({ turnId: e.turnId }));
+    await start($);
+    const ui = await board($);
+    await add($, ['push FRM-1', 'yes']);
+    await say($, 'write a story');
+    await ui.input({ key: 'orbit:steer:o1', text: 'kiwi first' });
+    await ui.press({ key: 'orbit:accepted:o1' });
+    await w.clock.advance(1_000);
+    await say($, 'and one more');
+    await w.clock.advance(1_000);
+    await ui.input({ key: 'orbit:steer:o1', text: 'mango second' });
+    await w.clock.advance(10_000);
+    const steps = [...(await step($))];
+    await delivered($, 'and one more');
+    steps.push(...(await step($)));
+    await endTurn($);
+    await say($, 'next');
+    await endTurn($);
+    await say($, 'next again');
+    expect(
+        [...w.contexts.flat(), ...steps].join('\n').match(/mango second/g),
+    ).toHaveLength(1);
 });

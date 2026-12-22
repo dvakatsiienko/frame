@@ -29,6 +29,8 @@ export const fake = {
     isHeldRefused: false,
     // a prompt's turn runs, until `endTurn`
     isTurnOpen: false,
+    // the store refuses the wind's own row
+    isWindRefused: false,
     // the id the session answers; a /clear row moves it
     sidNow: SID,
     // the engine answers the mod's own prompt as dropped, a value and no throw
@@ -77,6 +79,7 @@ export function world(
     fake.submitDrop = undefined;
     fake.typedDrop = undefined;
     fake.isHeldRefused = false;
+    fake.isWindRefused = false;
     fake.isTurnOpen = false;
     fake.sidNow = SID;
     fake.fillNow = undefined;
@@ -90,7 +93,10 @@ export function world(
     const store = new Map<string, unknown>();
     on('store.get', (_$, e) => ({ value: store.get(e.key) }));
     on('store.set', (_$, e) => {
-        if (fake.isHeldRefused && e.key.startsWith('held:'))
+        if (
+            (fake.isHeldRefused && e.key.startsWith('held:')) ||
+            (fake.isWindRefused && e.key.startsWith('wind:'))
+        )
             return { deny: 'disk full' };
         store.set(e.key, e.value);
         return { value: undefined };

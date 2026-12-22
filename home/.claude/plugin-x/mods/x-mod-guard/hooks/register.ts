@@ -473,7 +473,15 @@ export const register: Register = (on) => {
                 await overrideLogPass($, opener, `let through: ${typed}`).catch(
                     () => undefined,
                 );
-            return next(e);
+            let result: Awaited<ReturnType<typeof next>> | undefined;
+            try {
+                result = await next(e);
+                return result;
+            } finally {
+                // a hook below that blocked it, or broke, ran nothing: his tick stands
+                if (!result || result.block !== undefined)
+                    await unspend($, spends).catch(() => undefined);
+            }
         }
         await record($, {
             command: typed,

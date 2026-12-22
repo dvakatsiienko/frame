@@ -433,3 +433,18 @@ test('a refused wind keeps the message held until the compact', async ($, on) =>
         ],
     ]);
 });
+
+test('a message whose wind could not be written goes on as sent, once', async ($, on) => {
+    const w = receiveWorld(on);
+    w.store.set(`context:${SID}`, 62);
+    fake.isWindRefused = true;
+    await start($);
+    const r = await fromPeer($, 'next: r6');
+    await say($, 'the ping', 'peer');
+    await endTurn($);
+    await say($, 'later');
+    expect([r.text?.includes('next: r6') ?? true, delivered(w.lines)]).toEqual([
+        true,
+        [],
+    ]);
+});

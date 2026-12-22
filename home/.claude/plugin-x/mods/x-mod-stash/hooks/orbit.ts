@@ -279,7 +279,7 @@ export const isFresh = (a: OrbitAsk) =>
 // a prompt of his queued behind a running turn carries his marks in its own context, wherever it lands: they ride it,
 // kept from every other step, and lock to the turn that gets it (FRM-757). the orbit keeps the queue as Claude Code does,
 // every prompt of his in order: a landing names its prompt by its words alone, and two may say the same
-const pressTime = (a: OrbitAsk) => a.pressedAt ?? 0;
+const pressTime = (a: OrbitAsk) => Math.max(a.pressedAt ?? 0, a.steeredAt ?? 0);
 export const isRiding = (a: OrbitAsk) =>
     Boolean(a.rides?.length && a.mark) && !a.isResolved;
 // what a prompt queued now carries: every press no prompt before it holds
@@ -465,6 +465,7 @@ export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
                             isLocked: false,
                             mark: undefined,
                             pressedAt: undefined,
+                            steeredAt: undefined,
                         }
                       : { ...a, isLocked: undefined },
             ),
@@ -682,6 +683,7 @@ export function orbitOp(
                                   pressedAt: undefined,
                                   // his steer answered the old question
                                   steer: undefined,
+                                  steeredAt: undefined,
                                   title: undefined,
                                   ...said.fields,
                                   word: undefined,

@@ -211,7 +211,7 @@ async function pressMarkNow(
     const next = ask.mark === mark ? undefined : mark;
     const isTicked = next === 'accepted';
     if (isTicked) await recordTicks($, [ask], true);
-    const pressedAt = next ? await $.clock.now() : undefined;
+    const pressedAt = await $.clock.now();
     const isKept = await markAsksNow(
         $,
         (a) =>

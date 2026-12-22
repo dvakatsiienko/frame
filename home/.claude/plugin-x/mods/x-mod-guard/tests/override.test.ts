@@ -294,6 +294,31 @@ test("on, his tick quoting the close opens it in a skill's load", async ($, on) 
     expect((await skillRuns($, command)).block).toBeUndefined();
 });
 
+test("his tick on a skill's load command that a hook below blocks stands for the next one", async ($, on) => {
+    const command = 'herdr-app do tab.close';
+    world(on, {
+        files: { [REAL]: ALL_ON },
+        ticks: [
+            {
+                at: NOW - 1,
+                id: 'o4',
+                targets: [command],
+                text: `\`${command}\``,
+            },
+        ],
+    });
+    const below = ['blocked below', undefined, undefined];
+    on('classic.PreSkillShellCommand', () => ({ block: below.shift() }));
+    const blocks = [];
+    for (let i = 0; i < 3; i++)
+        blocks.push((await skillRuns($, command)).block);
+    expect([blocks[0], blocks[1], blocks[2]?.includes('orbit ask')]).toEqual([
+        'blocked below',
+        undefined,
+        true,
+    ]);
+});
+
 test('on, a readable herdr close runs with a warn as before', async ($, on) => {
     const { ran } = world(on, { files: { [REAL]: ALL_ON } });
     const r = await bash($, 'hc kill t5');

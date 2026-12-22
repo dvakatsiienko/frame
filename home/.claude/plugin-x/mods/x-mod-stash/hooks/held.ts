@@ -206,7 +206,13 @@ function holdMessage(
         });
         // x's merge check reads the ledger alone, so a hold it has no line for reads as nothing waiting
         if (isSaved) {
-            await onHeld();
+            try {
+                await onHeld();
+            } catch (err) {
+                // its sender's copy goes on as sent: a hold beside it would hand it over twice
+                await saveHeld($, keys, kept);
+                throw err;
+            }
             const { at, from } = message;
             const fromSid = memberOf(await registry($).catch(() => []), from)
                 ?.base.sid;
