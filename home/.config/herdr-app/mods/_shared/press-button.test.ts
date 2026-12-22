@@ -1,7 +1,9 @@
 import { expect, test, vi } from 'vitest';
 
 const { element } = await vi.hoisted(() => import('./element-recorder.ts'));
-vi.mock('gpui-base', () => ({ Button: { new: () => element() } }));
+vi.mock('gpui-base', () => ({
+    Button: { new: () => (element() as { native: () => unknown }).native() },
+}));
 vi.mock('gpui-kit', () => ({ div: element }));
 vi.mock('./midturn-strip.js', () => ({
     midturnStrip: (_t: unknown, at: object) =>
@@ -80,4 +82,37 @@ test('while its thread is in a turn it wears the strip, none under a hold’s fi
         strips({ hold: door(), midturn }),
         strips({ hold: rest }),
     ]).toEqual([[{ height: 28, isStill: false, radius: 8 }], 1, [], []]);
+});
+
+test('it holds an icon and key caps in its label’s place', () => {
+    const part = (name: string) =>
+        (element() as { id: (name: string) => unknown }).id(name);
+    const { button } = drawn({
+        children: [part('icon'), 'stop', part('caps')],
+        label: 'stop',
+    });
+    expect(button.children.map((c) => c.id)).toEqual(['icon', 'caps']);
+    expect((button.value('children') as unknown[])[1]).toBe('stop');
+});
+
+test('one beside a box he types in is a plain element: a press moves no keyboard', () => {
+    const { button, onClick } = drawn({ leavesFocus: true });
+    button.handler('on_click')?.({}, 'cx');
+    expect([button.id, button.has('native'), onClick.mock.calls]).toEqual([
+        'b',
+        false,
+        [['cx']],
+    ]);
+    expect(drawn({}).button.has('native')).toBe(true);
+});
+
+test('an answer already given fades, the one he pressed does not', () => {
+    const faded = (more: object) =>
+        drawn({ isLocked: true, size: 'answer', ...more }).button.value(
+            'opacity',
+        );
+    expect([faded({}), faded({ fadesLocked: false })]).toEqual([
+        0.4,
+        undefined,
+    ]);
 });

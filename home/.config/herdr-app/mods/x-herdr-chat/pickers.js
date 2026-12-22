@@ -28,6 +28,7 @@ import {
     pickWaits,
     runsAtAfter,
 } from './picker.js';
+import { pressButton } from './press-button.js';
 import { tint } from './tint.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -590,20 +591,18 @@ export function createPickers({
     function modelConfirm(value, t) {
         /** @param {string} id @param {string} word @param {boolean} isMain @param {(cx: Context) => void} act */
         const choice = (id, word, isMain, act) =>
-            div()
-                .id(id)
-                .px(10)
-                .py(3)
-                .rounded(6)
-                .bg(isMain ? t.solid : t.raised)
-                .text_color(isMain ? t.solid_foreground : t.foreground)
-                .cursor_pointer()
-                .child(word)
-                .on_click((_event, cx) => {
+            pressButton(t, {
+                id,
+                label: word,
+                leavesFocus: true,
+                onClick: (cx) => {
                     askModel = null;
                     act(cx);
                     cx.notify();
-                });
+                },
+                size: 'choice',
+                variant: isMain ? 'primary' : 'outline',
+            });
         return h_flex()
             .w_full()
             .flex_none()

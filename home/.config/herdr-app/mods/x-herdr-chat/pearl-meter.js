@@ -1,22 +1,14 @@
 // a band meter as T8 draws it (FRM-591 D): a fat 10 px pill, pale track, its fill in soft pearl stretches with marks
 // over them, and ⛽'s jellyfish where the pace stands
 
-import { Background, PathBuilder, div, image } from 'gpui-kit';
+import { PathBuilder, div, image } from 'gpui-kit';
+
+import { meterFill } from './meter-fill.js';
 
 const HEIGHT = 10;
 const RADIUS = HEIGHT / 2;
 // T8's jellyfish, 17 × 24 with a row more for its stalk's round cap, its middle thread on the pace
 const JELLYFISH = 'mods/x-herdr-chat/jellyfish.svg';
-
-// herdr fills a box with one plain colour only: a gradient is painted as a path over the whole box
-const WHOLE = () =>
-    PathBuilder.fill()
-        .move_to('0%', '0%')
-        .line_to('100%', '0%')
-        .line_to('100%', '100%')
-        .line_to('0%', '100%')
-        .close()
-        .build();
 
 // herdr clips a box square, where T8's track clips its fill round: the corners outside the pill's ends are painted
 // over in the card's ground, so the fill, its edge and its light end on the curve as T8's do
@@ -52,59 +44,17 @@ const CORNERS_RIGHT = () =>
 export function pearlMeter(t, { parts, marks, pace = null, ground }) {
     const ink = (/** @type {string} */ alpha) =>
         /** @type {Color} */ (`${t.foreground}${alpha}`);
-    // a stretch as T8 draws it: a left-to-right gradient from its soft tone, a 1 px ink edge at 30 %, a 1.5 px white
-    // light along its top at 38 %; each later one lies a pixel over the one before
+    // each later stretch lies a pixel over the one before
     const stretch = (
         /** @type {import('./band.js').MeterPart} */ { from, to, hue },
         /** @type {number} */ i,
-    ) => {
-        const main = t[`meter_${hue}`] ?? t.dim;
-        return div()
-            .absolute()
-            .top(0)
-            .h_full()
-            .left(`${from}%`)
-            .ml(-i)
-            .w(`${Math.max(0, to - from)}%`)
-            .child(
-                window
-                    .paint_path(
-                        WHOLE(),
-                        Background.linear_gradient(
-                            90,
-                            t[`meter_${hue}_soft`] ?? main,
-                            main,
-                        ),
-                    )
-                    .absolute()
-                    .top(0)
-                    .left(0)
-                    .size_full(),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .top(0)
-                    .left(0)
-                    .right(0)
-                    .h(1.5)
-                    .bg(
-                        t.bar_top_light ??
-                            /** @type {import('gpui-kit').Color} */ (
-                                '#ffffff61'
-                            ),
-                    ),
-            )
-            .child(
-                div()
-                    .absolute()
-                    .top(0)
-                    .left(0)
-                    .size_full()
-                    .border_1()
-                    .border_color(ink('4d')),
-            );
-    };
+    ) =>
+        meterFill(t, {
+            color: t[`meter_${hue}`] ?? t.dim,
+            from,
+            soft: t[`meter_${hue}_soft`],
+            to,
+        }).ml(-i);
     const corners = (/** @type {'left' | 'right'} */ side) =>
         window
             .paint_path(

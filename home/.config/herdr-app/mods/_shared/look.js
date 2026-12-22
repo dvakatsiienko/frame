@@ -1,13 +1,14 @@
 // orbit's, phases' and glide's drawing primitives: the font, the type scale, a meter bar, a one-line row, selectable prose
 
 import { TextView } from 'gpui-base';
-import { Background, PathBuilder, div } from 'gpui-kit';
+import { div } from 'gpui-kit';
 import { settings } from 'herdr';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('./deck-types.js').Theme} Theme */
 
-import { HEADER_HEIGHT, SIZE } from './ui-type.js';
+import { meterFill } from './meter-fill.js';
+import { SIZE } from './ui-type.js';
 
 export { SIZE };
 
@@ -19,9 +20,7 @@ export { SIZE };
  */
 export function bar(t, pct, width, color, soft = color) {
     const fill = Math.max(0, Math.min(100, Math.round(pct)));
-    // T7's glide bar: a 5 px track in ink 7 % with a 13 % edge under the fill; the fill a gradient from its soft tone,
-    // a 30 % ink edge, a 1.5 px white light on top, its left end round; herdr fills a box with one plain colour, so the
-    // gradient is painted as a path
+    // T7's glide bar: a 5 px track in ink 7 % with a 13 % edge under the fill, whose left end is round
     const edge = (/** @type {string} */ alpha) =>
         /** @type {import('gpui-kit').Color} */ (`${t.foreground}${alpha}`);
     return div()
@@ -43,56 +42,7 @@ export function bar(t, pct, width, color, soft = color) {
                 .border_color(edge('21')),
         )
         .when(fill > 0, (el) =>
-            el.child(
-                div()
-                    .absolute()
-                    .top(0)
-                    .left(0)
-                    .h_full()
-                    .w(`${fill}%`)
-                    .child(
-                        globalThis.window
-                            .paint_path(
-                                PathBuilder.fill()
-                                    .move_to(2.5, '0%')
-                                    .line_to('100%', '0%')
-                                    .line_to('100%', '100%')
-                                    .line_to(2.5, '100%')
-                                    .arc_to(2.5, 2.5, 0, false, true, 2.5, '0%')
-                                    .close()
-                                    .build(),
-                                Background.linear_gradient(90, soft, color),
-                            )
-                            .absolute()
-                            .top(0)
-                            .left(0)
-                            .size_full(),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .top(0)
-                            .left(2.5)
-                            .right(0)
-                            .h(1.5)
-                            .bg(
-                                t.bar_top_light ??
-                                    /** @type {import('gpui-kit').Color} */ (
-                                        '#ffffff61'
-                                    ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .top(0)
-                            .left(0)
-                            .size_full()
-                            .rounded_l(2.5)
-                            .border_1()
-                            .border_color(edge('4d')),
-                    ),
-            ),
+            el.child(meterFill(t, { color, roundLeft: 2.5, soft, to: fill })),
         );
 }
 
@@ -106,36 +56,6 @@ export const line = (color, size) =>
         .text_ellipsis()
         .text_size(size)
         .text_color(color);
-
-/** a column's first head: its emoji and name as T7 draws them (17 px icon, 8 px gap, 16 px semibold name), a hairline
- * under it at the height every column shares @param {Theme} t @param {string} icon @param {string} name */
-export const panelHeader = (t, icon, name) =>
-    div()
-        .h(HEADER_HEIGHT)
-        .flex_none()
-        .flex()
-        .items_center()
-        .gap(8)
-        .px(12)
-        .border_b_1()
-        // T7: a head's line is ink at 12 % over the glass
-        .border_color(
-            /** @type {import('gpui-kit').Color} */ (`${t.foreground}1f`),
-        )
-        .child(
-            div()
-                .flex_none()
-                .text_size(SIZE.heading)
-                .line_height(`${SIZE.heading}px`)
-                .child(icon),
-        )
-        .child(
-            div()
-                .text_size(SIZE.heading - 1)
-                .font_semibold()
-                .text_color(t.foreground)
-                .child(name),
-        );
 
 // blank room at a line's start, `width` px wide at `size` px text: em spaces, then sixth-of-an-em spaces for the rest;
 // both are unicode spaces markdown keeps, where it drops leading ascii ones

@@ -20,6 +20,7 @@ import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
 import { ICONS } from './icons.js';
 import { chordCaps, stepper } from './parts.js';
+import { pressButton } from './press-button.js';
 import {
     keysView,
     metalHudNow,
@@ -914,40 +915,18 @@ function noteBox(t, w, r, needs) {
     const hint = noteHint(text, needs);
     /** @param {string} id @param {string} label @param {boolean} isLive @param {boolean} isReset @param {boolean} isPrimary */
     const act = (id, label, isLive, isReset, isPrimary) =>
-        h_flex()
-            .id(`chat-settings-${r.key}-${id}`)
-            .h(24)
-            .px(8)
-            .flex_none()
-            .items_center()
-            .rounded(6)
-            .text_size(TEXT.label)
-            .font_medium()
-            .when(isPrimary, (/** @type {any} */ el) =>
-                el.bg(t.solid).text_color(t.solid_foreground),
-            )
-            .when(!isPrimary, (/** @type {any} */ el) =>
-                el
-                    .border_1()
-                    .border_color(t.input)
-                    .bg(t.background)
-                    .text_color(t.foreground),
-            )
-            .when(!isLive, (/** @type {any} */ el) => el.opacity(0.5))
-            .when(isLive, (/** @type {any} */ el) =>
-                el
-                    .cursor_pointer()
-                    .hover((/** @type {any} */ x) =>
-                        isPrimary ? x.opacity(0.88) : x.bg(t.hover),
-                    )
-                    .on_click(
-                        (/** @type {any} */ _e, /** @type {any} */ cx) => {
-                            cx.stop_propagation();
-                            w.saveNote(r.key, isReset, cx);
-                        },
-                    ),
-            )
-            .child(label);
+        pressButton(t, {
+            id: `chat-settings-${r.key}-${id}`,
+            isLocked: !isLive,
+            label,
+            leavesFocus: true,
+            onClick: (cx) => {
+                cx.stop_propagation();
+                w.saveNote(r.key, isReset, cx);
+            },
+            size: 'note',
+            variant: isPrimary ? 'primary' : 'outline',
+        });
     return v_flex()
         .gap(8)
         .child(

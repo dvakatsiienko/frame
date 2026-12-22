@@ -5,6 +5,7 @@
         "emoji-names.js",
         "emoji.js",
         "look.js",
+        "meter-fill.js",
         "tint.js",
         "ui-type.js"
     ],

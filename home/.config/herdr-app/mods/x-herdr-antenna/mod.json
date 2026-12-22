@@ -17,6 +17,8 @@
         "joined.js",
         "jsonl.js",
         "layout-node.js",
+        "meter-fill.js",
+        "panel-header.js",
         "parts.js",
         "popup-toggle.js",
         "settings-file.js",

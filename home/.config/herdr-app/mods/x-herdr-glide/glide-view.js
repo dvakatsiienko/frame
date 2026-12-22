@@ -17,6 +17,7 @@ import {
 import { glideResize } from './glide-size.js';
 import { laneTicket, lanesShown, stepMark, waitLine } from './lanes.js';
 import { SIZE, bar, line } from './look.js';
+import { panelHeader } from './panel-header.js';
 import { stretchedCornerStrip } from './parts.js';
 import { LANES, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
@@ -381,23 +382,12 @@ export function createGlide(block, store = localStorage) {
                       .text_color(t.foreground)
                       .child(`🛼 ${lanes.length}`)
                 : // T7's head: the 🛼 at its 17 px (herdr draws an emoji a fifth larger) and «glide» at 16
-                  h_flex()
-                      .h(32)
-                      .px(2)
-                      .gap(8)
-                      .items_center()
-                      .child(
-                          div()
-                              .text_size(17 / 1.2)
-                              .child('🛼'),
-                      )
-                      .child(
-                          div()
-                              .text_size(16)
-                              .font_semibold()
-                              .text_color(t.foreground)
-                              .child('glide'),
-                      );
+                  panelHeader(t, {
+                      height: 32,
+                      icon: '🛼',
+                      iconSize: SIZE.heading / 1.2,
+                      name: 'glide',
+                  }).px(2);
             return (
                 v_flex()
                     .id('x-herdr-glide')

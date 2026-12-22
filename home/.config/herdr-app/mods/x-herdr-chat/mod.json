@@ -25,6 +25,7 @@
         "keypress.js",
         "layout-node.js",
         "markdown-rules.js",
+        "meter-fill.js",
         "midturn-strip.js",
         "open-path.js",
         "orbit-cards.js",

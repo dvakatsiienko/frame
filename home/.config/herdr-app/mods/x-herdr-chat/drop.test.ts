@@ -105,6 +105,7 @@ vi.stubGlobal('localStorage', {
     setItem: () => {},
 });
 
+const { createAsks } = await import('./key-asks.js');
 const { default: Chat } = await import('./main.js');
 const { NAMES_KEY } = await import('./thread-keys.js');
 const { default: ChatHeader } = await import('../x-herdr-chat-header/main.js');
@@ -122,7 +123,7 @@ const addFiles = vi.fn();
 const loaded = () => {
     const view = new Chat() as never as {
         chatKeys: unknown;
-        dropAsk: number | null;
+        asks: unknown;
         findBar: unknown;
         pickers: { start: Handler };
         pictures: unknown;
@@ -141,12 +142,10 @@ const loaded = () => {
 /** the chat as it draws a thread, its parts quiet but the quill */
 const chat = (over: Record<string, unknown> = {}) => {
     const view = Object.assign(Object.create(Chat.prototype), {
-        annotateAsk: null,
+        asks: createAsks(),
         band: quiet(),
         blocked: quiet({ holdsKeys: () => false }),
         chatKeys: null,
-        dropAsk: null,
-        effortAsk: null,
         feed: quiet({
             address: () => 't1',
             error: () => null,
@@ -172,7 +171,6 @@ const chat = (over: Record<string, unknown> = {}) => {
         rows: quiet({ shown: () => [] }),
         settingsWindow: null,
         tab: quiet({ draw: () => null }),
-        viewAsk: null,
         ...over,
     });
     return view as {
@@ -259,7 +257,7 @@ describe('a file dropped on the chat’s header', () => {
         const [row] = header('chat');
         row?.handlers.get('on_drop')?.({ paths: ['/a.png'] }, cx);
         at.props = {};
-        chat({ dropAsk: loaded().dropAsk }).render(cx);
+        chat({ asks: loaded().asks }).render(cx);
         for (const run of at.timers) run();
         expect(addFiles).not.toHaveBeenCalled();
     });

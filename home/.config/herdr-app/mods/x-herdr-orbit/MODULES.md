@@ -39,6 +39,8 @@ what orbit, x-herdr-phases and x-herdr-glide each read since the split into thre
 - `kept-store.js` — a value kept in herdr's localStorage across a reload, read and written without a throw
 - `steer-kit.js`, `steer-files.js` — the steer boxes orbit and phases draw, with their drafts, focus and keys, and the files a box carries
 - `look.js` — the font, the type scale, a meter bar, a one-line row, selectable prose
+- `meter-fill.js` — the gloss every meter paints on its track
+- `panel-header.js` — a panel's head: its emoji, name and what stands at its right end
 - `shelf-paths.js` — where each shelf file lies
 - `folder-change.js` — the one watch loop: a folder's change, read again
 - `picture-copy.js` — a picture's copies: their names, sizes and cuts

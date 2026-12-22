@@ -8,6 +8,7 @@ import { agents, exec, hc, home, run as runCommand, spaces } from 'herdr';
 import { emoji } from './emoji-names.js';
 import { ICONS } from './icons.js';
 import { keyCaps, keyHint } from './parts.js';
+import { pressButton } from './press-button.js';
 import { isDark, tint } from './tint.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -223,53 +224,37 @@ export function createOpening() {
 
     /** T10's outline button: «+ new thread», ⌘ T, a new tab beside the one shown @param {Theme} t */
     function newThread(t) {
-        return h_flex()
-            .id('chat-opening-new')
-            .flex_none()
-            .h(28)
-            .px(10)
-            .gap(6)
-            .items_center()
-            .rounded(8)
-            .border_1()
-            .border_color(t.input)
-            .bg(t.raised)
-            .text_size(13)
-            .text_color(t.foreground)
-            .cursor_pointer()
-            .hover((s) => s.bg(t.hover))
-            .tooltip('a new tab in this space')
-            .on_click(() => runCommand('tab.new'))
-            .child(svg(ICONS.attach).size(12).flex_none())
-            .child('new thread')
-            .child(keyCaps(t, keyHint('tab.new')));
+        return pressButton(t, {
+            children: [
+                svg(ICONS.attach).size(12).flex_none(),
+                'new thread',
+                keyCaps(t, keyHint('tab.new')),
+            ],
+            id: 'chat-opening-new',
+            label: 'new thread',
+            leavesFocus: true,
+            onClick: () => runCommand('tab.new'),
+            size: 'open',
+            tip: 'a new tab in this space',
+        });
     }
 
     /** T10's ink button: «start 🦉 clio» ⏎ @param {Theme} t */
     function startButton(t) {
         const isStarting = state.kind === 'starting';
-        return h_flex()
-            .id('chat-opening-start')
-            .flex_none()
-            .h(32)
-            .px(14)
-            .gap(8)
-            .items_center()
-            .rounded(8)
-            .bg(t.solid)
-            .text_color(t.solid_foreground)
-            .text_size(14)
-            .font_semibold()
-            .cursor_pointer()
-            .hover((s) => s.bg(t.solid_hover ?? t.solid))
-            .tooltip(
-                mainClioOf(agents())
-                    ? 'clio is open: go to her tab'
-                    : 'start clio in her own tab',
-            )
-            .on_click((_e, cx) => startClio(cx))
-            .child(startWords(isStarting))
-            .child(keyCaps(t, ['⏎'], { isOnInk: true }));
+        const words = startWords(isStarting);
+        return pressButton(t, {
+            children: [words, keyCaps(t, ['⏎'], { isOnInk: true })],
+            id: 'chat-opening-start',
+            label: words,
+            leavesFocus: true,
+            onClick: startClio,
+            size: 'start',
+            tip: mainClioOf(agents())
+                ? 'clio is open: go to her tab'
+                : 'start clio in her own tab',
+            variant: 'primary',
+        });
     }
 
     /** the words over the buttons: what the screen is, or what the start is doing @param {Theme} t */

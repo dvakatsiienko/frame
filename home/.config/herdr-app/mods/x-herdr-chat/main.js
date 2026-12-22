@@ -42,6 +42,7 @@ import { onFolderChange } from './folder-change.js';
 import { createHeights } from './heights.js';
 import { joinIo, keepGrade, linesWith, logTrial, newId } from './join-io.js';
 import { takenIds } from './joins.js';
+import { createAsks } from './key-asks.js';
 import { createMessageList } from './message-list.js';
 import { createMessageRows } from './message-row.js';
 import { createNotesByRow } from './note-rows.js';
@@ -66,10 +67,8 @@ import { createSettingsWindow } from './settings-window.js';
 import { JOINS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import {
-    asksActedOn,
-    isDropAsked,
     isShownIn,
-    isViewAsked,
+    isThreadOpened,
     openingKeys,
     shownThread,
 } from './shown.js';
@@ -128,20 +127,11 @@ export default class Chat extends View {
 
     model = createRowModel();
     heights = createHeights();
-    /** ⌘K's last ask (the status bar takes the key and writes the time) @type {unknown} */
-    quillAsk = null;
-    /** F6's last ask: the time he pressed it (the status bar takes the key and writes it) @type {unknown} */
-    annotateAsk = null;
-    /** ⌘F's last ask, pressed anywhere in the window (the status bar takes the key and writes the time) @type {unknown} */
-    findAsk = null;
-    /** Esc's last ask from outside the chat (the status bar takes the key and writes the time) @type {unknown} */
-    escapeAsk = null;
-    /** the time of the last viewer ask opened: one made before this load never opens again @type {number | null} */
-    viewAsk = chatViewOf(shared(CHAT_VIEW))?.time ?? null;
-    /** the header's drop taken last @type {number | null} */
-    dropAsk = chatDropOf(shared(CHAT_DROP))?.time ?? null;
-    /** ⌘⇧E's last ask @type {unknown} */
-    effortAsk = null;
+    /** the presses other mods heard for the chat, each acted on once; an open viewer or a drop from before this load never comes again */
+    asks = createAsks({
+        drop: chatDropOf(shared(CHAT_DROP))?.time,
+        view: chatViewOf(shared(CHAT_VIEW))?.time,
+    });
     /** what this chat last wrote in `chat.shown`, as json: its thread on screen and whether find is open @type {string} */
     namedShown = '';
     /** the chat has drawn since this load */
@@ -234,8 +224,6 @@ export default class Chat extends View {
         thread: () => this.feed.file(),
         threadName: () => this.threadName(),
     });
-    /** the last click on a note's words, as the chat saw it @type {unknown} */
-    noteClickAsk = null;
     /** the note whose words he clicked and where, until the chat opens it @type {{ id: string, at: { x: number, y: number } | null } | null} */
     noteAsk = null;
     /** the band over the quill and the bar under it */
@@ -528,46 +516,49 @@ export default class Chat extends View {
         // the keyboard comes to the quill when the chat comes on screen, on a thread switch and on ⌘K: a click on a tab
         // gives it to that tab's hidden terminal. ⌘⇧E opens the picker on the effort, a second press applies it. a press
         // the chat slept through is dropped, never acted on late
-        const quillAsk = shared('chat.quill') ?? null;
-        const annotateAsk = shared('chat.annotate') ?? null;
-        const effortAsk = shared('chat.effort') ?? null;
-        const findAsk = shared('chat.find') ?? null;
-        const escapeAsk = shared('chat.escape') ?? null;
+        const press = { isHere: isShown, now: Date.now() };
+        const isQuillAsked = this.asks.heard(
+            'quill',
+            shared('chat.quill'),
+            press,
+        );
+        const isEffortAsked = this.asks.heard(
+            'effort',
+            shared('chat.effort'),
+            press,
+        );
+        const isFindAsked = this.asks.heard('find', shared('chat.find'), press);
+        const isEscapeAsked = this.asks.heard(
+            'escape',
+            shared('chat.escape'),
+            press,
+        );
+        // F6 is for the words he sees: one under Terminal view is over
+        const annotateAsk = shared('chat.annotate');
+        const isAnnotateAsked = this.asks.heard('annotate', annotateAsk, {
+            isHere: isShown && this.wasShown,
+            isOverElsewhere: true,
+            now: press.now,
+        });
         const heldStop = shared(TAB_HELD);
         const isHeldElsewhere =
             typeof heldStop === 'string' &&
             heldStop !== 'quill' &&
             heldStop !== MINI_STOP &&
             loopOf(shared, layout()).includes(heldStop);
-        const acts = asksActedOn({
-            annotateAsk,
-            effortAsk,
-            escapeAsk,
-            findAsk,
+        const isOpened = isThreadOpened({
             // a reload of the chat opens no thread: a steer box he types in keeps the keyboard
             isKept: !this.isLoaded && isHeldElsewhere,
             isShown,
             isSwitched,
-            lastAnnotate: this.annotateAsk,
-            lastEffort: this.effortAsk,
-            lastEscape: this.escapeAsk,
-            lastFind: this.findAsk,
-            lastQuill: this.quillAsk,
-            now: Date.now(),
-            quillAsk,
             wasShown: this.wasShown,
         });
-        this.quillAsk = acts.lastQuill;
-        this.annotateAsk = acts.lastAnnotate;
-        this.effortAsk = acts.lastEffort;
-        this.findAsk = acts.lastFind;
-        this.escapeAsk = acts.lastEscape;
         this.wasShown = isShown;
         this.isLoaded = true;
         // Esc pressed anywhere in the window closes what is on top (dima, 18:18)
-        if (acts.isEscape) _cx.timer.after(0, (later) => this.closeTop(later));
+        if (isEscapeAsked) _cx.timer.after(0, (later) => this.closeTop(later));
         // F6: the words that stood selected at its press, since a press in between lets them go
-        if (acts.isAnnotate && !this.pictures.isOpen())
+        if (isAnnotateAsked && !this.pictures.isOpen())
             _cx.timer.after(0, (later) =>
                 this.quillMini.toggle(
                     () => this.list.selectedAt(Number(annotateAsk)),
@@ -578,22 +569,17 @@ export default class Chat extends View {
         // his pick in the reaction picker, acted on once
         this.picks.heard(shared('chat.reactreq'), _cx);
         // a click on a note's words: the box on that note, in a draw of the chat's own
-        const noteClickAsk = shared(NOTE_CLICK) ?? null;
-        if (noteClickAsk !== this.noteClickAsk) {
-            this.noteClickAsk = noteClickAsk;
-            _cx.timer.after(0, (later) => {
-                const note = this.noteAsk;
-                this.noteAsk = null;
-                if (note) this.quillMini.openNote(note.id, note.at, later);
-            });
+        shared(NOTE_CLICK);
+        const note = this.noteAsk;
+        if (note) {
+            this.noteAsk = null;
+            _cx.timer.after(0, (later) =>
+                this.quillMini.openNote(note.id, note.at, later),
+            );
         }
         // a click on an orbit preview brings the chat into view and asks its viewer here (FRM-676)
         const viewAsk = chatViewOf(shared(CHAT_VIEW));
-        if (
-            isViewAsked(viewAsk, this.viewAsk, isShown, Date.now()) &&
-            viewAsk
-        ) {
-            this.viewAsk = viewAsk.time;
+        if (viewAsk && this.asks.heard('view', viewAsk.time, press)) {
             _cx.timer.after(0, (later) =>
                 this.pictures.show(
                     viewAsk.files,
@@ -605,19 +591,17 @@ export default class Chat extends View {
         }
         const dropAsk = chatDropOf(shared(CHAT_DROP));
         if (
-            isDropAsked(dropAsk, this.dropAsk, {
-                address: this.feed.address(),
-                isShown,
-                now: Date.now(),
-            }) &&
-            dropAsk
+            dropAsk &&
+            this.asks.heard('drop', dropAsk.time, {
+                isHere: isShown && dropAsk.address === this.feed.address(),
+                now: press.now,
+            })
         ) {
-            this.dropAsk = dropAsk.time;
             _cx.timer.after(0, (later) =>
                 this.quill.addFiles(dropAsk.paths, later),
             );
         }
-        if (acts.isFind && !this.pictures.isOpen())
+        if (isFindAsked && !this.pictures.isOpen())
             _cx.timer.after(0, (later) => this.findBar.open(later));
         // the quill is the chat's Tab stop while the chat shows, the quill-mini one more while open; the loop asks for one, or
         // a reload hands it back. a «you should know» note is no stop: a click folds it (dima, 8 Dec 14:54)
@@ -640,14 +624,14 @@ export default class Chat extends View {
             _cx.timer.after(0, () => this.blocked.focus(_cx));
         if (tabbed === MINI_STOP)
             _cx.timer.after(0, () => this.quillMini.focus(this.tab.cameBack()));
-        const isAsked = isTabbed || (acts.isFocus && !this.pictures.isOpen());
+        const isAsked = isTabbed || (isQuillAsked && !this.pictures.isOpen());
         // a quill the next opening takes off the screen is no place for the keyboard
         if (isAsked && !this.isOpening())
             _cx.timer.after(isTabbed ? 0 : 50, () => {
                 if (isTabbed || !this.pickers.isOpen()) this.quill.focus();
             });
         if (!isShown || !address) this.tellKeys({ type: 'left' });
-        else if (acts.isOpened || (isAsked && this.isOpening())) {
+        else if (isOpened || (isAsked && this.isOpening())) {
             this.tellKeys({ type: 'opened' });
             this.openedCount += 1;
             const opened = this.openedCount;
@@ -680,7 +664,7 @@ export default class Chat extends View {
             inQuill: this.quill.isFocused(),
             onList: Boolean(this.chatKeys?.is_focused()),
         });
-        if (acts.isEffort)
+        if (isEffortAsked)
             _cx.timer.after(0, (later) => {
                 const isOpening = !this.pickers.isOpen();
                 this.pickers.applyEffort(later);

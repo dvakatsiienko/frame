@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-    asksActedOn,
-    isDropAsked,
-    isFreshAsk,
     isShownIn,
+    isThreadOpened,
     isThreadSession,
-    isViewAsked,
     openingKeys,
     pidFor,
     shownThread,
@@ -176,55 +173,13 @@ describe('whether the chat is on screen: its child is the stack’s shown one', 
     });
 });
 
-describe('a ⌘K or ⌘⇧E press is acted on only while fresh', () => {
-    test('a press from the last two seconds is acted on', () => {
-        expect(isFreshAsk(9_000, 10_000)).toBe(true);
-    });
-
-    test('a press the chat slept through is dropped', () => {
-        expect(isFreshAsk(7_000, 10_000)).toBe(false);
-    });
-
-    test('no press at all is nothing', () => {
-        expect(isFreshAsk(null, 10_000)).toBe(false);
-    });
-});
-
-describe('what ⌘K and ⌘⇧E do, and when the quill takes the keyboard', () => {
+describe('a thread opens in the chat on screen', () => {
     const at = {
-        annotateAsk: null,
-        effortAsk: null,
-        escapeAsk: null,
-        findAsk: null,
         isKept: false,
         isShown: true,
         isSwitched: false,
-        lastAnnotate: null,
-        lastEffort: null,
-        lastEscape: null,
-        lastFind: null,
-        lastQuill: null,
-        now: 10_000,
-        quillAsk: null,
         wasShown: true,
     };
-
-    test('a hidden chat answers no ⌘⇧E: the chat on screen opens its own picker', () => {
-        expect(
-            asksActedOn({ ...at, effortAsk: 9_500, isShown: false }).isEffort,
-        ).toBe(false);
-    });
-
-    test('a chat on screen opens its picker on a fresh ⌘⇧E', () => {
-        expect(asksActedOn({ ...at, effortAsk: 9_500 }).isEffort).toBe(true);
-    });
-
-    test('the same ⌘⇧E is acted on once', () => {
-        expect(
-            asksActedOn({ ...at, effortAsk: 9_500, lastEffort: 9_500 })
-                .isEffort,
-        ).toBe(false);
-    });
 
     test.each([
         ['the chat coming on screen', { wasShown: false }, true],
@@ -240,176 +195,8 @@ describe('what ⌘K and ⌘⇧E do, and when the quill takes the keyboard', () =
             { isKept: true, isSwitched: true, wasShown: false },
             false,
         ],
-    ])('a thread opens by %s', (_how, over, isOpened) => {
-        expect(asksActedOn({ ...at, ...over }).isOpened).toBe(isOpened);
-    });
-
-    test('a fresh ⌘K brings the keyboard to the quill', () => {
-        expect(asksActedOn({ ...at, quillAsk: 9_500 }).isFocus).toBe(true);
-    });
-
-    test('a hidden chat never takes the keyboard, ⌘K or not', () => {
-        expect(
-            asksActedOn({ ...at, isShown: false, quillAsk: 9_500 }).isFocus,
-        ).toBe(false);
-    });
-
-    test('a ⌘⇧E seen first by a hidden draw still opens the picker once the chat is on screen', () => {
-        const hidden = asksActedOn({ ...at, effortAsk: 9_500, isShown: false });
-        const shown = asksActedOn({
-            ...at,
-            effortAsk: 9_500,
-            lastEffort: hidden.lastEffort,
-            wasShown: false,
-        });
-        expect(shown.isEffort).toBe(true);
-    });
-
-    test('two draws on screen see the same ⌘⇧E: the picker opens once', () => {
-        const first = asksActedOn({ ...at, effortAsk: 9_500 });
-        const second = asksActedOn({
-            ...at,
-            effortAsk: 9_500,
-            lastEffort: first.lastEffort,
-        });
-        expect([first.isEffort, second.isEffort]).toEqual([true, false]);
-    });
-
-    test.each([
-        ['a fresh F6 on the chat on screen', {}, true],
-        ['one acted on', { lastAnnotate: 9_500 }, false],
-        ['one 3 s old', { annotateAsk: 7_000 }, false],
-        ['one under Terminal view', { isShown: false }, false],
-        ['one as the chat comes back on screen', { wasShown: false }, false],
-    ])('%s', (_what, over, isAnnotate) => {
-        expect(
-            asksActedOn({ ...at, annotateAsk: 9_500, ...over }).isAnnotate,
-        ).toBe(isAnnotate);
-    });
-
-    test('a F6 under Terminal view is over', () => {
-        const hidden = { ...at, annotateAsk: 9_500, isShown: false };
-        expect(asksActedOn(hidden).lastAnnotate).toBe(9_500);
-    });
-
-    test('a quiet draw takes nothing', () => {
-        expect(asksActedOn(at)).toEqual({
-            isAnnotate: false,
-            isEffort: false,
-            isEscape: false,
-            isFind: false,
-            isFocus: false,
-            isOpened: false,
-            lastAnnotate: null,
-            lastEffort: null,
-            lastEscape: null,
-            lastFind: null,
-            lastQuill: null,
-        });
-    });
-});
-
-describe('⌘F from anywhere in the window opens the chat on screen’s find (dima, 17:58)', () => {
-    const at = {
-        annotateAsk: null,
-        effortAsk: null,
-        escapeAsk: null,
-        findAsk: 9_500,
-        isKept: false,
-        isShown: true,
-        isSwitched: false,
-        lastAnnotate: null,
-        lastEffort: null,
-        lastEscape: null,
-        lastFind: null,
-        lastQuill: null,
-        now: 10_000,
-        quillAsk: null,
-        wasShown: true,
-    };
-
-    test('a fresh ⌘F opens find, and the quill keeps no claim on the keyboard', () => {
-        expect(asksActedOn(at)).toMatchObject({ isFind: true, isFocus: false });
-    });
-
-    test('a hidden chat opens no find', () => {
-        expect(asksActedOn({ ...at, isShown: false }).isFind).toBe(false);
-    });
-
-    test('the same ⌘F is acted on once', () => {
-        expect(asksActedOn({ ...at, lastFind: 9_500 }).isFind).toBe(false);
-    });
-
-    test('a ⌘F the chat slept through is dropped', () => {
-        expect(asksActedOn({ ...at, now: 20_000 }).isFind).toBe(false);
-    });
-});
-
-describe('Esc from anywhere in the window closes the chat’s viewer or find (dima, 18:18)', () => {
-    const at = {
-        annotateAsk: null,
-        effortAsk: null,
-        escapeAsk: 9_500,
-        findAsk: null,
-        isKept: false,
-        isShown: true,
-        isSwitched: false,
-        lastAnnotate: null,
-        lastEffort: null,
-        lastEscape: null,
-        lastFind: null,
-        lastQuill: null,
-        now: 10_000,
-        quillAsk: null,
-        wasShown: true,
-    };
-
-    test('a fresh Esc is acted on by the chat on screen', () => {
-        expect(asksActedOn(at).isEscape).toBe(true);
-    });
-
-    test('a hidden chat closes nothing', () => {
-        expect(asksActedOn({ ...at, isShown: false }).isEscape).toBe(false);
-    });
-
-    test('the same Esc is acted on once', () => {
-        expect(asksActedOn({ ...at, lastEscape: 9_500 }).isEscape).toBe(false);
-    });
-});
-
-describe("orbit's preview opens the viewer once, on the chat in view (FRM-676)", () => {
-    const ask = { at: 0, files: ['/a.png'], isDesktop: false, time: 9_000 };
-
-    test('a fresh ask the chat on screen has not opened yet is opened', () => {
-        expect(isViewAsked(ask, null, true, 10_000)).toBe(true);
-    });
-
-    test('the same ask again is not opened twice', () => {
-        expect(isViewAsked(ask, 9_000, true, 10_000)).toBe(false);
-    });
-
-    test('a hidden chat, or a stale ask, opens nothing', () => {
-        expect(isViewAsked(ask, null, false, 10_000)).toBe(false);
-        expect(isViewAsked(ask, null, true, 20_000)).toBe(false);
-    });
-});
-
-describe('a drop on the header joins the quill once (FRM-620:W79)', () => {
-    const ask = { address: 't1', paths: ['/a.png'], time: 9_000 };
-    const here = { address: 't1', isShown: true, now: 10_000 };
-
-    test('a fresh drop over the thread on screen is taken', () => {
-        expect(isDropAsked(ask, null, here)).toBe(true);
-    });
-
-    test('the same drop again is not', () => {
-        expect(isDropAsked(ask, 9_000, here)).toBe(false);
-    });
-
-    test('a hidden chat, another thread or a stale drop takes none', () => {
-        expect(isDropAsked(ask, null, { ...here, isShown: false })).toBe(false);
-        expect(isDropAsked(ask, null, { ...here, address: 't2' })).toBe(false);
-        expect(isDropAsked(ask, null, { ...here, now: 20_000 })).toBe(false);
+    ])('by %s', (_how, over, isOpened) => {
+        expect(isThreadOpened({ ...at, ...over })).toBe(isOpened);
     });
 });
 

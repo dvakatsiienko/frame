@@ -46,6 +46,7 @@ import {
     tabsFirst,
     toggledPin,
 } from './order.js';
+import { panelHeader } from './panel-header.js';
 import { keyCaps, keyHint, stateStrip } from './parts.js';
 import { createPopupToggle, popupClosed } from './popup-toggle.js';
 import {
@@ -74,7 +75,7 @@ import {
     readNames,
     sessionName,
 } from './thread-names.js';
-import { HEADER_HEIGHT, SIZE, sans } from './ui-type.js';
+import { SIZE, sans } from './ui-type.js';
 import { WIND, windOf } from './wind-lines.js';
 
 /** @typedef {Record<string, import('gpui-kit').Color> & import('./drag-view.js').DragTheme} Theme */
@@ -922,60 +923,30 @@ export default class Antenna extends View {
                 .text_size(SIZE.secondary)
                 .when(!isNarrow, (el) =>
                     el.child(
-                        h_flex()
-                            .px(12)
-                            .h(HEADER_HEIGHT)
-                            // T7: the list opens 8 px under the head's line
-                            .mb(8)
-                            .border_b_1()
-                            // T7: ink at 12 % over the glass
-                            .border_color(
-                                /** @type {import('gpui-kit').Color} */ (
-                                    `${t.foreground}1f`
-                                ),
-                            )
-                            .flex_none()
-                            .items_center()
-                            .gap(8)
-                            // T7: the 17 px emoji, 8 px, then the 16 px semibold word
-                            .child(
-                                div()
-                                    .flex_none()
-                                    .text_size(17)
-                                    .line_height('17px')
-                                    .child('📡'),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w(0)
-                                    .truncate()
-                                    .text_size(SIZE.heading - 1)
-                                    .font_family(sans())
-                                    .font_semibold()
-                                    .text_color(t.foreground)
-                                    .child('antenna'),
-                            )
-                            .when(busy.all !== null, (head) =>
-                                head.child(
-                                    div()
-                                        .id('an-busy')
-                                        .flex_none()
-                                        .px(7)
-                                        .h(20)
-                                        .flex()
-                                        .items_center()
-                                        .rounded(4)
-                                        .bg(t.foreground)
-                                        .font_semibold()
-                                        .text_size(SIZE.small)
-                                        .whitespace_nowrap()
-                                        .text_color(t.solid_foreground)
-                                        .tooltip(busyHint(busy.all ?? ''))
-                                        .child(busy.all ?? ''),
-                                ),
-                            )
-                            .child(
+                        panelHeader(t, {
+                            icon: '📡',
+                            isColumnTop: true,
+                            name: 'antenna',
+                            trailing: [
+                                ...(busy.all === null
+                                    ? []
+                                    : [
+                                          div()
+                                              .id('an-busy')
+                                              .flex_none()
+                                              .px(7)
+                                              .h(20)
+                                              .flex()
+                                              .items_center()
+                                              .rounded(4)
+                                              .bg(t.foreground)
+                                              .font_semibold()
+                                              .text_size(SIZE.small)
+                                              .whitespace_nowrap()
+                                              .text_color(t.solid_foreground)
+                                              .tooltip(busyHint(busy.all ?? ''))
+                                              .child(busy.all ?? ''),
+                                      ]),
                                 div()
                                     .id('an-settings')
                                     // T20's bare icon: a 26 px square, its 15 px icon muted, tinted 6 % under the pointer, 12 % pressed
@@ -1008,7 +979,10 @@ export default class Antenna extends View {
                                             'mods/x-herdr-antenna/sliders.svg',
                                         ).size(15),
                                     ),
-                            ),
+                            ],
+                        })
+                            // T7: the list opens 8 px under the head's line
+                            .mb(8),
                     ),
                 )
                 .when(list.length === 0 && !isNarrow, (el) =>

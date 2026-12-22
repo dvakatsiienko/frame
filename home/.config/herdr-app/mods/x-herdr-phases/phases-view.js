@@ -6,6 +6,7 @@ import { div } from 'gpui-kit';
 
 import { createCutLines } from './cut-line.js';
 import { SIZE, line, prose } from './look.js';
+import { panelHeader } from './panel-header.js';
 import { phaseParts } from './phase-rules.js';
 import { pressLabel, pressState } from './press.js';
 import { pressButton } from './press-button.js';
@@ -97,23 +98,12 @@ export function createPhasesView(deps) {
         // one thread's plan carries no name: antenna and the tabs already say which (dima, 19:26); several keep a name each
         const isOne = groups.length === 1;
         // T7's head: a 38 px row, the 🌗 at its 17 px (herdr draws an emoji a fifth larger) and «phases» at 16
-        const head = h_flex()
-            .h(38)
-            .gap(8)
-            .items_center()
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(17 / 1.2)
-                    .child('🌗'),
-            )
-            .child(
-                div()
-                    .text_size(16)
-                    .font_semibold()
-                    .text_color(t.foreground)
-                    .child('phases'),
-            );
+        const head = panelHeader(t, {
+            height: 38,
+            icon: '🌗',
+            iconSize: SIZE.heading / 1.2,
+            name: 'phases',
+        });
         return (
             v_flex()
                 .id('x-herdr-phases-list')

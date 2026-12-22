@@ -9,6 +9,7 @@ import { answeredLine, asWritten, toolFields } from './blocked-look.js';
 import { createBlockedState } from './blocked-state.js';
 import { ICONS } from './icons.js';
 import { needsYouPill } from './parts.js';
+import { pressButton } from './press-button.js';
 import { tint } from './tint.js';
 import { SIZE, mono } from './ui-type.js';
 
@@ -412,7 +413,16 @@ function toTerminal(address) {
 /** an underlined word beside the answers; the strong button where the terminal is the only way to answer
  * @param {Theme} t @param {boolean} isStrong @param {() => void} open */
 function terminalButton(t, isStrong, open) {
-    const button = div()
+    if (isStrong)
+        return pressButton(t, {
+            id: 'chat-to-terminal',
+            label: 'open terminal',
+            leavesFocus: true,
+            onClick: open,
+            size: 'terminal',
+            variant: 'primary',
+        });
+    return div()
         .id('chat-to-terminal')
         .h(30)
         .flex()
@@ -420,21 +430,12 @@ function terminalButton(t, isStrong, open) {
         .text_size(SIZE.secondary)
         .cursor_pointer()
         .on_click(open)
-        .child('open terminal');
-    return isStrong
-        ? button
-              .px(14)
-              .rounded(8)
-              .bg(t.solid)
-              .font_semibold()
-              .text_color(t.solid_foreground)
-              .hover((s) => s.opacity(0.85))
-        : button
-              .ml_auto()
-              .px(4)
-              .underline()
-              .text_color(t.muted)
-              .hover((s) => s.text_color(t.foreground));
+        .child('open terminal')
+        .ml_auto()
+        .px(4)
+        .underline()
+        .text_color(t.muted)
+        .hover((s) => s.text_color(t.foreground));
 }
 
 /**
@@ -447,9 +448,10 @@ function answerButton(
     t,
     { isPressed, isStrong, isTaken, press },
 ) {
+    // the board's cap stands 6 px off the edge and 2 more, inside the button's 12
     const cap = div()
         .flex_none()
-        .ml(2)
+        .ml(-4)
         .min_w(18)
         .h(18)
         .px(4)
@@ -470,33 +472,15 @@ function answerButton(
                       .text_color(t.muted),
         )
         .child(key);
-    return (
-        h_flex()
-            .id(`chat-answer-${key}`)
-            .max_w('100%')
-            // the board's 30 px: a 20 px line inside 4 px and the edge, the cap 6 px down
-            .min_h(30)
-            .pl(6)
-            .pr(12)
-            .py(4)
-            .line_height('20px')
-            .gap(8)
-            .items_center()
-            .rounded(8)
-            .border(1)
-            .border_color(isStrong ? t.solid : t.input)
-            .bg(isStrong ? t.solid : t.raised)
-            .text_size(SIZE.secondary)
-            .text_color(isStrong ? t.solid_foreground : t.foreground)
-            .when(isStrong, (el) => el.font_semibold())
-            .when(isTaken && !isPressed, (el) => el.opacity(0.4))
-            .when(!isTaken, (el) =>
-                el
-                    .cursor_pointer()
-                    .hover((s) => (isStrong ? s.opacity(0.85) : s.bg(t.hover)))
-                    .on_click((_e, cx) => press(cx)),
-            )
-            .child(cap)
-            .child(div().min_w(0).whitespace_normal().child(text))
-    );
+    return pressButton(t, {
+        children: [cap, div().min_w(0).whitespace_normal().child(text)],
+        fadesLocked: !isPressed,
+        id: `chat-answer-${key}`,
+        isLocked: isTaken,
+        label: text,
+        leavesFocus: true,
+        onClick: press,
+        size: 'answer',
+        variant: isStrong ? 'primary' : 'outline',
+    });
 }

@@ -85,32 +85,13 @@ export function isShownIn(tree, stack, self) {
     return (node?.active ?? node?.children?.[0]?.id) === self;
 }
 
-// a ⌘K or ⌘⇧E press the status bar wrote this long ago is still acted on: one the chat slept through is dropped
-const ASK_FRESH_MS = 2000;
-
-/** @param {unknown} ask the press's time, as the status bar wrote it @param {number} now */
-export const isFreshAsk = (ask, now) =>
-    typeof ask === 'number' && now - ask < ASK_FRESH_MS;
-
 /**
- * a viewer ask from another mod (orbit's previews) opens once, on the chat on screen, while fresh
- * @param {import('./chat-asks.js').ChatView | null} ask @param {number | null} last the time of the ask opened last
- * @param {boolean} isShown @param {number} now
+ * whether this draw opens a thread, which gives its quill the keyboard: the chat comes on screen, or shows another thread
+ * @param {{ isShown: boolean, wasShown: boolean, isSwitched: boolean, isKept: boolean }} at
+ *   `isKept`: the mod just loaded, while another mod's box holds the keyboard
  */
-export const isViewAsked = (ask, last, isShown, now) =>
-    isShown && ask !== null && ask.time !== last && isFreshAsk(ask.time, now);
-
-/**
- * a drop on the header joins the quill once, in the chat on screen, for the thread it was dropped over
- * @param {import('./chat-asks.js').ChatDrop | null} ask @param {number | null} last the time of the drop taken last
- * @param {{ address: string | null, isShown: boolean, now: number }} at
- */
-export const isDropAsked = (ask, last, { address, isShown, now }) =>
-    isShown &&
-    ask !== null &&
-    ask.address === address &&
-    ask.time !== last &&
-    isFreshAsk(ask.time, now);
+export const isThreadOpened = ({ isKept, isShown, isSwitched, wasShown }) =>
+    isShown && !isKept && (!wasShown || isSwitched);
 
 /**
  * where the keyboard is on its way to a thread he opened: `none`; `due`: herdr's own focus lands first; `held`: the chat
@@ -138,39 +119,4 @@ export function openingKeys(keys, event) {
     }
     if (keys !== 'held' || event.isOpening) return { focus: null, keys };
     return { focus: event.isHere ? 'quill' : null, keys: 'none' };
-}
-
-/**
- * what a draw does about the keyboard and the picker: only the chat on screen acts, so a hidden one never opens a
- * second picker on the same thread. a thread he opens, or the chat on screen again, gives its quill the keyboard
- * (`openingKeys`); a fresh ⌘K does at once; a fresh ⌘⇧E not acted on yet opens the picker on the effort, or applies it
- * a fresh ⌘F opens the find bar, which takes the keyboard itself, a fresh F6 the quill-mini, and a fresh Esc closes what is
- * on top
- * @param {{ isShown: boolean, wasShown: boolean, isSwitched: boolean, isKept: boolean, quillAsk: unknown, lastQuill: unknown,
- *   annotateAsk: unknown, lastAnnotate: unknown, effortAsk: unknown, lastEffort: unknown, findAsk: unknown, lastFind: unknown, escapeAsk: unknown,
- *   lastEscape: unknown, now: number }} at
- *   `isKept`: the mod just loaded, while another mod's box holds the keyboard
- */
-export function asksActedOn(at) {
-    const isQuillAsked =
-        at.quillAsk !== at.lastQuill && isFreshAsk(at.quillAsk, at.now);
-    /** @param {unknown} ask @param {unknown} last */
-    const isNew = (ask, last) =>
-        at.isShown && ask !== last && isFreshAsk(ask, at.now);
-    return {
-        isAnnotate: at.wasShown && isNew(at.annotateAsk, at.lastAnnotate),
-        isEffort: isNew(at.effortAsk, at.lastEffort),
-        isEscape: isNew(at.escapeAsk, at.lastEscape),
-        isFind: isNew(at.findAsk, at.lastFind),
-        isFocus: at.isShown && isQuillAsked,
-        isOpened: at.isShown && !at.isKept && (!at.wasShown || at.isSwitched),
-        // F6 is for the words he sees: one under Terminal view is over
-        lastAnnotate: at.annotateAsk,
-        // any other press counts as seen only on screen: the status bar shows the chat and writes the press in one tick, so a
-        // draw can see the press while the chat is still hidden
-        lastEffort: at.isShown ? at.effortAsk : at.lastEffort,
-        lastEscape: at.isShown ? at.escapeAsk : at.lastEscape,
-        lastFind: at.isShown ? at.findAsk : at.lastFind,
-        lastQuill: at.isShown ? at.quillAsk : at.lastQuill,
-    };
 }

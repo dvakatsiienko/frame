@@ -42,7 +42,7 @@ import {
     LEGACY_PASTED_DIR,
     carryDeckValues,
 } from './legacy.js';
-import { SIZE, clockOf, panelHeader } from './look.js';
+import { SIZE, clockOf } from './look.js';
 import { audioAppOf } from './open-path.js';
 import {
     createSerial,
@@ -61,6 +61,7 @@ import {
     isRowMidturn,
 } from './orbit-order.js';
 import { createOrbitView } from './orbit-view.js';
+import { panelHeader } from './panel-header.js';
 import { createDeliver } from './pitcher-send.js';
 import { appendPress } from './press-write.js';
 import { createPresses, hasPushLanded } from './presses.js';
@@ -685,7 +686,13 @@ export default class Deck extends View {
                         .child(`⚠️ ${this.pressError}`),
                 ),
             )
-            .child(panelHeader(t, '🪐', 'orbit'))
+            .child(
+                panelHeader(t, {
+                    icon: '🪐',
+                    isColumnTop: true,
+                    name: 'orbit',
+                }),
+            )
             .children(orbitRows)
             .child(div().flex_1().min_h(0))
             .when(Boolean(this.pressNote), (el) =>
