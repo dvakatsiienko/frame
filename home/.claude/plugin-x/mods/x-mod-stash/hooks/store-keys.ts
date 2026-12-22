@@ -22,6 +22,9 @@ export type Reply = {
 };
 // how far this session read herdr's ticks file for it: the `at` of the newest press taken, one key per session id
 export const HERDR_READ = 'herdr-read:';
+// how far this session read the band's presses: the `at` of the newest line taken, from its start on; written by
+// band-presses.ts, published by session-record.ts below it
+export const BAND_READ = 'band-read:';
 export const REPLY = 'reply:';
 // the model and effort of a session's main loop, as its last model request named them
 export const MODEL = 'model:';

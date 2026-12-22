@@ -3,7 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { BAND_READ, BAND_REFUSED, forgetBandReads } from './band-presses.ts';
+import { BAND_REFUSED, forgetBandReads } from './band-presses.ts';
 import { BOOT } from './boot.ts';
 import { DIALOG } from './dialog-wake.ts';
 import { HELD, QUIET_HELD } from './held.ts';
@@ -44,7 +44,7 @@ import {
     refreshThreads,
 } from './session-identity.ts';
 import { dropState, forgetModel } from './session-record.ts';
-import { MODEL, REPLY } from './store-keys.ts';
+import { BAND_READ, MODEL, REPLY } from './store-keys.ts';
 import { setPrimed } from './turn.ts';
 import { forgetTold } from './turn-notes.ts';
 import { CONTEXT, forgetContext } from './usage.ts';

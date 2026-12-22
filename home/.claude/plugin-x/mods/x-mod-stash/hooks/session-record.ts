@@ -27,7 +27,13 @@ import {
     sessionName,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
-import { HERDR_READ, MODEL, REPLY, type Reply } from './store-keys.ts';
+import {
+    BAND_READ,
+    HERDR_READ,
+    MODEL,
+    REPLY,
+    type Reply,
+} from './store-keys.ts';
 import { isTurnBusy, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
 import { errorText, writeWhole } from './util.ts';
@@ -85,6 +91,7 @@ async function writeState($: EngineInterface) {
     const entry = (await get(PREFIX + sid)) as StashEntry | undefined;
     const reply = (await get(REPLY + sid)) as Reply | undefined;
     const taken = await get(HERDR_READ + sid);
+    const bandTaken = await get(BAND_READ + sid);
     const ctx = await get(CONTEXT + sid);
     const model = await get(MODEL + sid);
     const o = await currentOrbit($);
@@ -105,6 +112,8 @@ async function writeState($: EngineInterface) {
         await $.state.set(ACTIVITY, activity).catch(() => undefined);
     const state = {
         asks: entry?.items ?? [],
+        // the newest band press this thread read, so herdr's button ends its wait on the answer, never on a clock
+        bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
         ctx: typeof ctx === 'number' ? ctx : null,
         // open but hidden while it is fixed: herdr keeps the steer he types on one, which an ask gone from `asks` loses
         hiddenAsks: o.asks

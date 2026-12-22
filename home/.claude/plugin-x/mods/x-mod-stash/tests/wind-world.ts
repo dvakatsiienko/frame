@@ -371,8 +371,14 @@ export type Held = {
     isCompacted?: true;
     messages: { id: string; text: string }[];
 };
-export const receiveWorld = (on: On, name?: string, role = 'codie') => {
-    const w = world(on, name, undefined, undefined, role);
+export const receiveWorld = (
+    on: On,
+    name?: string,
+    role = 'codie',
+    handoffs?: string[],
+    during?: () => Promise<unknown>,
+) => {
+    const w = world(on, name, handoffs, during, role);
     const queued: string[] = [];
     on('session.receive', (_$, e) => {
         queued.push(e.text);

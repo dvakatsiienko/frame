@@ -107,6 +107,8 @@ export function windNext(
             return isUntouched ? event.was : row;
         }
         case 'named':
+            // he took the wind back while the session wrote its handoff: the call lands on nothing
+            if (phase === 'cancelled') return undefined;
             return {
                 at: now,
                 ...(row ? byOf(row) : event.by ? { by: event.by } : {}),

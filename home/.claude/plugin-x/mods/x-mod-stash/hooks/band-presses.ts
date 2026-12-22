@@ -16,11 +16,11 @@ import { PRESS_DIR, bandPressLines } from './orbit.ts';
 import { takeOverridePress } from './override.ts';
 import { registry } from './roster.ts';
 import { currentId, homeDir } from './session-identity.ts';
+import { BAND_READ } from './store-keys.ts';
 import { markActive } from './turn.ts';
 import { isWindWanted, setWind, windOf } from './wind.ts';
+import { setAutoWind } from './wind-run.ts';
 
-// how far this thread read the band presses: the `at` of the newest line taken, from the thread's start on
-export const BAND_READ = 'band-read:';
 // `band-refused:<sid>`: the times of lines this thread saw dated ahead of now
 export const BAND_REFUSED = 'band-refused:';
 const BAND_REFUSED_MS = 24 * 60 * 60 * 1000;
@@ -28,7 +28,7 @@ const BAND_REFUSED_MS = 24 * 60 * 60 * 1000;
 // press with its time loses to a newer state, so the latest press wins whichever band it came from; 💨 gives back what
 // it found, for the cc band's undo
 export type SwitchPress = {
-    button: 'afk' | 'wind' | 'hot';
+    button: 'afk' | 'auto' | 'wind' | 'hot';
     on: boolean;
     at?: number;
     // 💨 alone: who pressed it
@@ -42,6 +42,7 @@ export async function pressBandSwitch(
     view: ViewDoors,
 ) {
     if (p.button === 'wind') return void (await setWind($, sid, p.on));
+    if (p.button === 'auto') return void (await setAutoWind($, p.on));
     if (p.button === 'hot') {
         await setHot($, p.on, p.hours);
         await armHot($, view);
@@ -65,12 +66,13 @@ export async function flippedOn(
     if (button === 'wind') return isWindWanted((await windOf($, sid))?.state);
     return !((await $.store.get(AFK_KEY)) as { on?: boolean } | undefined)?.on;
 }
-// herdr's band presses reach this thread as its own band's would: wind and hot only for their sid, 💨 only when
+// answers whether it took a press, so the poll tells herdr at once.
+// herdr's band presses reach this thread as its own band's would: wind, 🍃 and hot only for their sid, 💨 only when
 // newer than the state it set, so the latest press wins whichever band it came from (FRM-568 slice 5)
 export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     const sid = await currentId($);
     const home = await homeDir($).catch(() => undefined);
-    if (!sid || !home) return;
+    if (!sid || !home) return false;
     const now = await $.clock.now();
     const read = await $.store.get(BAND_READ + sid).catch(() => undefined);
     const after =
@@ -100,7 +102,7 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     // his press from herdr is an event: the bookkeeping jobs tick at 4 s again; the clock's is none, he is away
     if (presses.some((p) => p.by !== 'clock')) await markActive($);
     for (const p of presses) {
-        const isOwn = p.button === 'wind' || p.button === 'hot';
+        const isOwn = p.button !== 'afk' && p.button !== 'override';
         if (p.button === 'override' || (isOwn && p.sid !== sid)) continue;
         await pressBandSwitch($, sid, { ...p, button: p.button }, view);
     }
@@ -109,6 +111,7 @@ export async function takeBandPresses($: EngineInterface, view: ViewDoors) {
     const last = Math.max(after, ...presses.map((p) => p.at));
     if (last !== read) await $.store.set(BAND_READ + sid, last);
     if (presses.length) await view.load();
+    return presses.length > 0;
 }
 
 export async function forgetBandReads($: EngineInterface, sid: string) {

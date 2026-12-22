@@ -23,6 +23,9 @@ export type WindApplied = {
     'second-wind-auto': boolean;
     'wind-at': number;
     'wind-notice': number;
+    // the numbers herdr's settings hold a row for too
+    'afk-grace': number;
+    'hot-hours': number;
 };
 type WindSession = { auto: boolean; pid: number };
 type WindFile = {

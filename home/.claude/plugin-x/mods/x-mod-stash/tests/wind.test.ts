@@ -355,6 +355,8 @@ test('a start writes the store: five rows with their defaults, the applied value
             'stash.wind.text.propose',
         ].map((row) => [row, '🐦', '']),
         {
+            'afk-grace': 30,
+            'hot-hours': 5,
             'second-wind': true,
             'second-wind-auto': true,
             sessions: { [SID]: { auto: true, pid: PID } },
@@ -800,4 +802,36 @@ test('the ask past the wind line carries an orbit example its own op accepts', a
         undefined,
         expect.stringContaining('ingests mods-lane-9-4'),
     ]);
+});
+
+// herdr's band presses 🍃 through the press file, and its button waits for the answer, never for a clock
+test('a 🍃 press from herdr flips this thread alone, and the next poll says it was read', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await w.clock.advance(3 * POLL_MS);
+    const at = w.clock.now();
+    w.files['/home/.claude/shelf/band-presses/band.jsonl'] = [
+        { at, button: 'auto', on: false, sid: SID },
+        { at: at + 1, button: 'auto', on: true, sid: 'another' },
+    ]
+        .map((l) => JSON.stringify(l))
+        .join('\n');
+    await w.clock.advance(POLL_MS);
+    const state = JSON.parse(
+        w.files[`/home/.claude/shelf/herdr-state/${SID}.json`] ?? '{}',
+    ) as { bandTaken?: number };
+    expect([
+        storeFile(w).applied.sessions[SID],
+        (state.bandTaken ?? 0) >= at,
+    ]).toEqual([{ auto: false, pid: PID }, true]);
+});
+
+test("every number herdr's settings hold is in the store as it is applied", async ($, on) => {
+    const w = world(on);
+    await start($);
+    w.store.set('hot-hours', 12);
+    w.store.set('afk-grace', 90);
+    await w.clock.advance(POLL_MS);
+    const { applied } = storeFile(w);
+    expect([applied['hot-hours'], applied['afk-grace']]).toEqual([12, 90]);
 });

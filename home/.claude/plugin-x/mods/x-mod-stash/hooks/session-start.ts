@@ -48,7 +48,7 @@ import { showClioAsks } from './rows.ts';
 import { seeSeat } from './seat.ts';
 import { pruneEnded } from './session-end.ts';
 import { identity, refreshThreads, startIdentity } from './session-identity.ts';
-import { pollShelf, writeFleet } from './session-record.ts';
+import { keepShelf, pollShelf, writeFleet } from './session-record.ts';
 import { mirrorGuardSilent } from './settings-store.ts';
 import { refreshSpeaking } from './speak.ts';
 import { tickBegin, tickEnd } from './tick-reads.ts';
@@ -217,7 +217,9 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
     if (isBookkept) await step('week', () => readWeek($));
     await step('marks', () => absorbMarks($, isTypedHere));
     if (isBookkept) await step('stranded', () => tellStranded($, view));
-    await step('band presses', () => takeBandPresses($, view));
+    await step('band presses', async () => {
+        if (await takeBandPresses($, view)) await keepShelf($);
+    });
     await step('hang-heal', () => takeHangEvents($, view));
     // pollShelf paces itself every third tick; a gate here would slow it twice over
     await step('shelf', () => pollShelf($));

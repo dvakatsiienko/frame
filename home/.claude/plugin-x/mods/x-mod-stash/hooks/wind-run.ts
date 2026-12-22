@@ -31,6 +31,7 @@ import {
 } from './session-identity.ts';
 import { partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
+import { turn } from './turn.ts';
 import {
     dropSelfSubmit,
     noteCompact,
@@ -386,7 +387,7 @@ export async function windReady(
     // coordinator proposed with 🍃 off is the proposal's own, never dima's by-hand count (FRM-729 G); a compact drops the
     // mark, so one notice or proposal counts one wind
     const mark = (await $.store.get(FILL + sid)) as FillMark | undefined;
-    await applyWind($, sid, {
+    const named = await applyWind($, sid, {
         ...(mark?.noticed !== undefined
             ? { by: 'mod' as const }
             : mark?.proposed !== undefined
@@ -395,6 +396,7 @@ export async function windReady(
         slug: name,
         type: 'named',
     });
+    if (!named) return { deny: WIND_LINES.cancelled() };
     return {
         result: `second wind: at this turn's end the mod compacts, then ingests ${name}. end your turn now, with no «waiting on» line: the refresh runs on its own.`,
     };
@@ -457,9 +459,16 @@ function armWind(
     view: ViewDoors,
 ) {
     $.clock.after(WIND_DELAY_MS, async () => {
+        // a prompt queued behind the winding turn runs: that turn's end arms the wind again
+        if (turn.isBusy) return;
         const now = await windOf($, sid);
-        if (windPhase(now) === 'named' && now?.slug === slug)
-            await runWind($, sid, slug, view);
+        if (windPhase(now) !== 'named' || now?.slug !== slug) return;
+        if (now.blocked)
+            return void (await applyWind($, sid, {
+                blocked: now.blocked,
+                type: 'turnEnded',
+            }));
+        await runWind($, sid, slug, view);
     });
 }
 // a turn's Stop is the one door to the live tasks: at a call inside the next turn, a watch stopped since is dropped by its
@@ -549,7 +558,6 @@ async function runWind(
         ]);
         if (ingested.status === 'rejected') throw ingested.reason;
         await applyWind($, sid, { type: 'ran' });
-        await releaseHeldSteers($, view).catch(() => undefined);
         // the ingest still ran: the handoff left the store, only the context stayed full
         if (compacted.status === 'rejected')
             await compactFailedFor($, sid, slug, errorText(compacted.reason));
@@ -557,6 +565,9 @@ async function runWind(
         await windStoppedFor($, sid, slug, errorText(err)).catch(
             () => undefined,
         );
+    } finally {
+        // a wind that stopped hands them over too: an idle session has no next prompt to carry them
+        await releaseHeldSteers($, view).catch(() => undefined);
     }
 }
 async function compactFailedFor(
@@ -634,6 +645,8 @@ export async function syncWindStore($: EngineInterface) {
             : undefined;
     const change = {
         applied: {
+            'afk-grace': await readNumber($, 'afk-grace'),
+            'hot-hours': await readNumber($, 'hot-hours'),
             'second-wind': isOn('stash.second-wind'),
             'second-wind-auto': isOn('stash.second-wind-auto'),
             'wind-at': await readNumber($, 'wind-at'),

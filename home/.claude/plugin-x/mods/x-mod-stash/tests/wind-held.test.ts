@@ -5,15 +5,18 @@ import {
     NOW,
     PID,
     SID,
+    SLUG,
     STORE,
     compact,
     delivered,
     endTurn,
     fake,
     fromPeer,
+    ready,
     receiveWorld,
     say,
     start,
+    world,
 } from './wind-world.ts';
 
 // FRM-579 exit 6, sixth sense round 3: a record-less fork that signs as «🦉 clio» holds no wind note, its socket names it
@@ -447,4 +450,56 @@ test('a message whose wind could not be written goes on as sent, once', async ($
         true,
         [],
     ]);
+});
+
+test('a wind whose ingest is refused after its compact hands its held message to the idle session', async ($, on) => {
+    // a real compact runs for minutes, past every timer the turn's end armed
+    let compacted = () => {};
+    const running = new Promise<void>((resolve) => {
+        compacted = resolve;
+    });
+    const w = receiveWorld(on, undefined, 'codie', undefined, () => running);
+    w.store.set(`context:${SID}`, 62);
+    fake.ingestRefusal = 'no ingest here';
+    await start($);
+    await fromPeer($, 'next: r6');
+    await say($, 'the ping', 'peer');
+    await ready($, SLUG);
+    await endTurn($);
+    await w.clock.advance(12_000);
+    const before = w.prompts.length;
+    compacted();
+    await w.clock.advance(12_000);
+    expect([
+        before,
+        w.prompts.filter((p) => p.includes('next: r6')).length,
+    ]).toEqual([0, 1]);
+});
+
+test('a second wind he cancelled stays cancelled when the call lands after his press', async ($, on) => {
+    const w = world(on);
+    w.store.set(`wind:${SID}`, { at: NOW, state: 'cancelled' });
+    await start($);
+    const r = await ready($, SLUG);
+    await endTurn($);
+    await w.clock.advance(2_000);
+    expect([
+        r.deny?.includes('second wind cancelled'),
+        w.commands,
+        w.store.has(`wind:${SID}`),
+    ]).toEqual([true, [], false]);
+});
+
+test('a wind waits out a prompt queued behind its turn, and runs at that turn’s end', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await say($, 'wind now');
+    await ready($, SLUG);
+    await endTurn($);
+    await say($, 'one more thing');
+    await w.clock.advance(5_000);
+    const during = [...w.commands];
+    await endTurn($);
+    await w.clock.advance(2_000);
+    expect([during, w.commands.length]).toEqual([[], 2]);
 });
