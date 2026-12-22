@@ -462,11 +462,11 @@ export function createSendPath({
                 .filter(Boolean)
                 .join(', ');
         };
-        /** @param {string | null} note */
-        const tell = (note) => {
-            if (shownFile() === file) say(note, cx);
-        };
         cx.spawn(async (cx) => {
+            // by the task's own cx: the press's is dead past its handler
+            const tell = (/** @type {string | null} */ note) => {
+                if (shownFile() === file) say(note, cx);
+            };
             try {
                 const screen = (await hc(['read', address, '--lines', '40']))
                     .stdout;
@@ -541,8 +541,9 @@ export function createSendPath({
                           : null,
                 );
             } catch (error) {
+                console.error('x-herdr-chat: a message not taken back', error);
                 const back = held.length ? `: ${handBack(held)}` : '';
-                tell(`not taken back: ${String(error)}${back}`);
+                tell(`not taken back, press × again${back}`);
             } finally {
                 // cut by a reload, the record stays: the new build ends the pull
                 if (pull && isLive(cx)) keptSends.done(pull);

@@ -23,6 +23,7 @@ import {
     watchFolder,
 } from 'herdr';
 
+import { DOCK_INSET, LEDGE } from './band.js';
 import { createBand } from './band-view.js';
 import { createBlockedPanel } from './blocked-panel.js';
 import {
@@ -450,7 +451,7 @@ export default class Chat extends View {
             return;
         }
         // what the chat before a reload typed into is over
-        cx.timer.after(0, () => {
+        cx.timer.after(0, (cx) => {
             typingInto.publish();
             sendingInto.publish();
             this.sendPath.restore(cx);
@@ -801,25 +802,29 @@ export default class Chat extends View {
             );
         this.opening.hide();
         if (!this.feed.file() || !this.quill.box()) return root;
-        if (this.note)
-            root.child(
-                div()
-                    .px(32)
-                    .pb(6)
-                    .text_size(12)
-                    .text_color(t.muted)
-                    .child(this.note),
-            );
+        // in the quill's column, over the card's own words, however wide the chat is
+        const noteLine = (
+            /** @type {string} */ note,
+            /** @type {import('gpui-kit').Color} */ color,
+        ) =>
+            h_flex()
+                .w_full()
+                .flex_none()
+                .justify_center()
+                .px(18)
+                .pb(6)
+                .child(
+                    div()
+                        .w_full()
+                        .max_w(this.list.column())
+                        .px(DOCK_INSET + LEDGE.inset)
+                        .text_size(12)
+                        .text_color(color)
+                        .child(note),
+                );
+        if (this.note) root.child(noteLine(this.note, t.muted));
         const pickNote = this.pickers.note();
-        if (pickNote)
-            root.child(
-                div()
-                    .px(32)
-                    .pb(6)
-                    .text_size(12)
-                    .text_color(t.accent)
-                    .child(pickNote),
-            );
+        if (pickNote) root.child(noteLine(pickNote, t.accent));
         const confirm = this.pickers.confirmView(t);
         if (confirm) root.child(confirm);
         const drawn = this.band.drawn(Date.now());

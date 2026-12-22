@@ -266,25 +266,31 @@ export function createSettingsWindow(at, cx) {
         const write = judged.write;
         if (!write) return;
         writing.push(key);
-        (key === 'chatter.metalHud'
-            ? hudTurn(async () => {
-                  await setMetalHud(value === true);
-                  return writeSettings(write);
-              })
-            : writeSettings(write)
-        )
-            .finally(() => writing.splice(writing.indexOf(key), 1))
-            .catch((e) => {
+        const written =
+            key === 'chatter.metalHud'
+                ? hudTurn(async () => {
+                      await setMetalHud(value === true);
+                      return writeSettings(write);
+                  })
+                : writeSettings(write);
+        // the row is drawn again by the task's own cx: the press's is dead by then
+        cx.spawn(async (/** @type {any} */ cx) => {
+            try {
+                await written.finally(() =>
+                    writing.splice(writing.indexOf(key), 1),
+                );
+            } catch (e) {
                 // a write that failed is no longer waiting: the row shows the stored value again
                 const { [key]: _failed, ...rest } = s.pending;
                 s.pending = rest;
                 notify({
-                    body: String(e?.message ?? e),
+                    body: String(e instanceof Error ? e.message : e),
                     level: 'error',
                     title: 'the setting was not saved',
                 });
                 cx.notify();
-            });
+            }
+        });
     }
 
     // a note box saves on its button, never per key

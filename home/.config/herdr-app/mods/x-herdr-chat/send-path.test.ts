@@ -12,7 +12,7 @@ vi.mock('herdr', () => ({
 import { createNotes } from './notes.js';
 import { sendArgs } from './queued.js';
 import { createQuills } from './quill.js';
-import { popAll, settled } from './send-kit.ts';
+import { popAll, pressCx, settled } from './send-kit.ts';
 import { createSendPath } from './send-path.js';
 
 // a / command pushed (⌘ held) says nothing of its own under the quill (dima, 19 Nov 17:28)
@@ -204,8 +204,9 @@ describe('a note sent now', () => {
             pushed: () => {},
             quillBox: () => null,
             quills,
-            say: (note) => {
+            say: (note, cx) => {
                 said.push(note);
+                cx.notify();
             },
             sending: () => {
                 told.sendings += 1;
@@ -431,16 +432,7 @@ describe('a note sent now', () => {
                     }) as never,
             );
             written.push(...popAll(queued));
-            w.path.unsend(
-                queued,
-                {
-                    notify: () => {},
-                    sleep: async () => {},
-                    spawn: (run: (cx: unknown) => unknown) =>
-                        run({ notify: () => {}, sleep: async () => {} }),
-                } as never,
-                () => {},
-            );
+            pressCx((cx) => w.path.unsend(queued, cx, () => {}));
             await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
             expect([w.note()?.state, w.note()?.text, w.said]).toEqual([
                 state,
@@ -490,16 +482,7 @@ describe('a note sent now', () => {
                 } as never;
             });
             written.push(...popAll('else', line));
-            w.path.unsend(
-                'else',
-                {
-                    notify: () => {},
-                    sleep: async () => {},
-                    spawn: (run: (cx: unknown) => unknown) =>
-                        run({ notify: () => {}, sleep: async () => {} }),
-                } as never,
-                () => {},
-            );
+            pressCx((cx) => w.path.unsend('else', cx, () => {}));
             await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
             expect([w.note()?.state, w.note()?.text, w.said]).toEqual([
                 'draft',
@@ -526,16 +509,8 @@ describe('a note sent now', () => {
                     fail = () => no(new Error('gone'));
                 }),
         );
-        const run = { notify: () => {}, sleep: async () => {} };
         const press = (done: () => void) =>
-            w.path.unsend(
-                'else',
-                {
-                    ...run,
-                    spawn: (job: (cx: unknown) => unknown) => job(run),
-                } as never,
-                done,
-            );
+            pressCx((cx) => w.path.unsend('else', cx, done));
         const first = vi.fn();
         const second = vi.fn();
         press(first);
@@ -543,13 +518,20 @@ describe('a note sent now', () => {
         press(second);
         expect(second).toHaveBeenCalledTimes(1);
         if (!isBroken) return;
+        w.said.length = 0;
+        const logged = vi.spyOn(console, 'error').mockReturnValue();
+        await vi.waitFor(() => expect(hc).toHaveBeenCalled());
         fail();
         await vi.waitFor(() => expect(first).toHaveBeenCalledTimes(1));
+        // his words for it, the error itself in the log alone
+        expect(w.said).toEqual(['not taken back, press × again']);
+        expect(logged).toHaveBeenCalledTimes(1);
+        logged.mockRestore();
     });
     test('a ↩️ in a thread outside herdr says so', async () => {
         const w = await waiting(null);
         const done = vi.fn();
-        w.path.unsend('else', {} as never, done);
+        pressCx((cx) => w.path.unsend('else', cx, done));
         expect([done.mock.calls.length, w.said]).toEqual([
             1,
             ['not taken back: this thread does not run in herdr'],
@@ -563,16 +545,7 @@ describe('a note sent now', () => {
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
             transcript: popAll('else', line),
         });
-        w.path.unsend(
-            'else',
-            {
-                notify: () => {},
-                sleep: async () => {},
-                spawn: (run: (cx: unknown) => unknown) =>
-                    run({ notify: () => {}, sleep: async () => {} }),
-            } as never,
-            () => {},
-        );
+        pressCx((cx) => w.path.unsend('else', cx, () => {}));
         await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
         expect([t.sends(), w.said]).toEqual([2, [null]]);
     });
@@ -582,16 +555,7 @@ describe('a note sent now', () => {
             screen: 'Press up to edit queued messages\n───\n❯ \n───',
             transcript: popAll('else', 'first', 'second'),
         });
-        w.path.unsend(
-            'else',
-            {
-                notify: () => {},
-                sleep: async () => {},
-                spawn: (run: (cx: unknown) => unknown) =>
-                    run({ notify: () => {}, sleep: async () => {} }),
-            } as never,
-            () => {},
-        );
+        pressCx((cx) => w.path.unsend('else', cx, () => {}));
         await vi.waitFor(() => expect(w.said.length).toBeGreaterThan(0));
         expect([
             t.sends(),

@@ -4,7 +4,7 @@ import { byId } from '../_shared/element-recorder.ts';
 
 const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 const KEYS = '/app/keys.json';
-const { boxes, files, hud, said } = vi.hoisted(() => ({
+const { boxes, files, hud, said, refusal } = vi.hoisted(() => ({
     boxes: [] as {
         fire: (event: string) => void;
         placeholder: string;
@@ -13,6 +13,7 @@ const { boxes, files, hud, said } = vi.hoisted(() => ({
     files: new Map<string, string>(),
     /** Metal HUD's writes as they landed, and the ones held on their way */
     hud: { landed: [] as string[], waits: [] as (() => void)[] },
+    refusal: { now: '' },
     said: [] as string[],
 }));
 vi.mock('gpui-base', async () => {
@@ -75,11 +76,13 @@ vi.mock('herdr', () => ({
     theme: () => new Proxy({}, { get: (_t, name) => `#${String(name)}` }),
     watchFolder: () => new Promise(() => {}),
     writeTextFile: async (path: string, next: string) => {
+        if (refusal.now) throw new Error(refusal.now);
         files.set(path, next);
     },
 }));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 
+const { pressCx } = await import('./send-kit.ts');
 const { createSettingsWindow } = await import('./settings-window.js');
 const { settingRows } = await import('./settings-model.js');
 
@@ -104,6 +107,7 @@ beforeEach(() => {
     boxes.length = 0;
     files.clear();
     said.length = 0;
+    refusal.now = '';
 });
 afterEach(() => vi.clearAllMocks());
 
@@ -203,4 +207,23 @@ test('two quick Metal HUD presses save in his order, however long the first take
     expect(
         JSON.parse(files.get(SETTINGS) ?? '{}').rows['chatter.metalHud'],
     ).toBe(false);
+});
+
+// the press's cx is dead by the time a write fails: the row stayed on what he pressed, and nothing told herdr to draw
+test('a setting that could not be saved shows the stored value again', async () => {
+    const w = await open('chatter');
+    const row = () => byId(w.render(), 'chat-settings-chatter.showMore');
+    const before = JSON.stringify(row().calls);
+    refusal.now = 'read-only';
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    pressCx((press) => row().handler('on_click')?.({}, press));
+    expect(JSON.stringify(row().calls)).not.toBe(before);
+    await new Promise((done) => setTimeout(done, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(JSON.stringify(row().calls)).toBe(before);
+    expect([said, unhandled.mock.calls]).toEqual([
+        ['the setting was not saved'],
+        [],
+    ]);
 });

@@ -10,7 +10,7 @@ vi.mock('herdr', () => ({
 }));
 
 import { createQuills } from './quill.js';
-import { popAll, settled } from './send-kit.ts';
+import { popAll, pressCx, settled } from './send-kit.ts';
 import { createSendPath } from './send-path.js';
 
 /** what the thread's transcript gained since the press, as `tail` prints it */
@@ -92,8 +92,9 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
                 pushed: () => {},
                 quillBox: () => null,
                 quills,
-                say: (note) => {
+                say: (note, cx) => {
                     said.push(note);
+                    cx.notify();
                 },
                 sending: () => {},
                 sendingInto: list('chatSends'),
@@ -114,7 +115,7 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
         };
         const unsend = (chat: ReturnType<typeof load>, queued: string) =>
             new Promise<void>((done) => {
-                chat.path.unsend(queued, cx as never, done);
+                pressCx((cx) => chat.path.unsend(queued, cx, done));
             });
         const toB = () => {
             at.address = 't2';
