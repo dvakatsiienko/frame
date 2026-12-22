@@ -23,7 +23,8 @@ const planOf = (s) => s.phases.join('\n');
  * @param {import('./ticks-file.js').TicksIo} deps.io
  * @param {() => Promise<unknown>} deps.makeDir throws when the folder could not be made
  * @param {import('./kept-store.js').KeptStore} deps.store the mod's own, kept over a reload
- * @param {(sid: string) => { set_value: (text: string) => unknown, value: () => string } | undefined} deps.boxOf the plan's steer box
+ * @param {(sid: string) => { value: () => string } | undefined} deps.boxOf the plan's steer box
+ * @param {(sid: string, text: string) => void} deps.setSteer its words and draft replaced
  * @param {(error: string | null) => void} deps.setError
  */
 export function createPlanPresses(deps) {
@@ -126,10 +127,7 @@ export function createPlanPresses(deps) {
                         box && ticked.steer
                             ? wordsAfter(box.value(), ticked.steer)
                             : null;
-                    if (rest !== null) {
-                        box?.set_value(rest);
-                        keep(deps.store, `steer:${sid}:plan`, rest);
-                    }
+                    if (rest !== null) deps.setSteer(sid, rest);
                     records.delete(sid);
                     forget(sid);
                 }

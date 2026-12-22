@@ -51,6 +51,7 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./session-state.js').Ask} Ask */
 /** @typedef {import('./shelf.js').Row} Row */
+/** @typedef {ReturnType<typeof import('./steer-kit.js').createSteerBoxes>} SteerBoxes */
 
 /**
  * @typedef {object} OrbitViewDeps
@@ -70,8 +71,8 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
  * @property {(sid: string | null) => void} setHoverSid
  * @property {(stops: string[]) => void} setOrbitStops
  * @property {(tabAt: Map<string, number>) => void} setTabAt
- * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<typeof import('./steer-kit.js').steerBox>} steerOf
- * @property {() => Map<string, import('gpui-base').InputState>} steers
+ * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<SteerBoxes['draw']>} steerOf
+ * @property {() => Pick<SteerBoxes, 'get' | 'has'>} steers
  * @property {() => Map<string, number>} tabAt
  * @property {() => Set<string> | null | undefined} updated
  */

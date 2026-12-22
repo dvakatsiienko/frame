@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
+vi.mock('herdr', () => ({ exec: vi.fn(), hc: vi.fn() }));
+
 import { fixture } from '../_shared/emoji-fixture.ts';
 import { holdEmoji } from '../_shared/emoji-names.js';
 import { addressOf } from '../_shared/orbit-order.js';
@@ -49,7 +51,7 @@ function world() {
     const sendingInto = typer('chatSends');
     const presses = createPresses({
         addressOf: (s) => addressOf(at.pids, s.pid),
-        deliver: async (address, message, _s, isWanted) => {
+        deliver: async (address, message, _s, { isWanted = () => true }) => {
             at.log.push(`send ${address} ${message}`);
             at.isWanted = isWanted;
             at.isTypingShown =

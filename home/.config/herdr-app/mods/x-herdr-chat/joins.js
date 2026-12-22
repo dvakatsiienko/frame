@@ -17,7 +17,20 @@ export const JOIN_TAKE_MS = 60 * 1000;
 // how long the button reads «joined»
 export const JOINED_SHOWN_MS = 3000;
 
-/** @typedef {{ joined?: string[], waiting?: string[], push?: string[] }} Joins */
+// what he reads when a turn was quicker than his edit, his × or his take-back
+export const JOINED_FIRST = 'it joined the turn first';
+
+/** what a thread's state lists of its joins; `taken`: a running turn is taking them @typedef {{ joined?: readonly string[], taken?: readonly string[], waiting?: readonly string[], push?: readonly string[] }} Joins */
+
+/** the join ids a turn has: the ones a running turn is taking, and the ones a finished turn joined @param {Joins | null | undefined} joins */
+export const takenIds = (joins) => [
+    ...(joins?.taken ?? []),
+    ...(joins?.joined ?? []),
+];
+
+/** @param {Joins | null | undefined} joins @param {string} id */
+export const hasTurn = (joins, id) => takenIds(joins).includes(id);
+
 /**
  * @typedef {{ lock: (path: string) => Promise<boolean>, unlock: (path: string) => Promise<void>,
  *   lockAge: (path: string) => Promise<number | null>, move: (from: string, to: string) => Promise<boolean>,
@@ -141,10 +154,6 @@ export const takeOutJoin = (io, path, id) =>
         return next === (was ?? '') ? null : next;
     });
 
-/** a waiting join taken back, false with nothing written @param {JoinIo} io @param {string} path @param {string} id */
-export const takeBackJoin = async (io, path, id) =>
-    (await takeOutJoin(io, path, id)) === 'written';
-
 /**
  * the rows an ended thread handed back that the quill has not taken yet, in send order; an id's first row wins
  * @param {string} file the `back/<sid>.jsonl` file @param {string[]} taken ids already brought back
@@ -169,13 +178,14 @@ export function backTexts(file, taken) {
 }
 
 /**
- * where a join stands: «joined», still «waiting» on the thread, «pending» until its state lists it, or «not taken» once
+ * where a join stands: «joined», «taken» by a turn that still runs, still «waiting» on the thread, «pending» until its state lists it, or «not taken» once
  * it is listed nowhere a minute after the write
  * @param {Joins | null | undefined} joins @param {string} id @param {number} writtenAt @param {number} now
- * @returns {'joined' | 'waiting' | 'pending' | 'not taken'}
+ * @returns {'joined' | 'taken' | 'waiting' | 'pending' | 'not taken'}
  */
 export function joinStatus(joins, id, writtenAt, now) {
     if (joins?.joined?.includes(id)) return 'joined';
+    if (hasTurn(joins, id)) return 'taken';
     if (joins?.waiting?.includes(id) || joins?.push?.includes(id))
         return 'waiting';
     return now - writtenAt >= JOIN_TAKE_MS ? 'not taken' : 'pending';

@@ -3,13 +3,13 @@
 // tells it what the thread's state and transcript say
 
 import { gradeOf } from './grades.js';
+import { createJoinRows, createKeyedTurns } from './join-rows.js';
 import {
-    appendJoin,
+    JOINED_FIRST,
+    hasTurn,
     joinKindOf,
     joinStatus,
     joinedTexts,
-    retextJoin,
-    takeOutJoin,
 } from './joins.js';
 import {
     contentOf,
@@ -31,13 +31,12 @@ import { sidOf } from './thread.js';
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./note-states.js').NoteEvent} NoteEvent */
 /** @typedef {import('./note-states.js').Passage} Passage */
-/** @typedef {import('./magic.js').Joins} Joins what the thread's state lists of its joins */
+/** @typedef {import('./joins.js').Joins} Joins what the thread's state lists of its joins */
 
 export const NOTES = 'notes:';
 export const JOINS_OFF = 'joins are off for this thread: ⌘ + ⏎ sends it now';
 /** why a draft he did not open is there: a turn took the note he was typing in */
 export const NEW_NOTE = 'it joined first, this is a new note';
-const JOINED_FIRST = 'it joined the turn first';
 const HELD = 'its file was held, try again';
 // his keys are down until they rest this long: the box writes the row itself then, a settle never under them
 const TYPING_MS = 1000;
@@ -73,8 +72,9 @@ export function createNotes({
 }) {
     /** @type {Map<string, Note[]>} */
     const threads = new Map();
-    /** each note's file work under way: the next waits for it, so a take back never runs before its append @type {Map<string, Promise<unknown>>} */
-    const work = new Map();
+    const rows = createJoinRows({ dir, io });
+    /** each note's work, its row's and its grade's, one after the other */
+    const work = createKeyedTurns();
     /** notes looked for in their transcript now @type {Set<string>} */
     const searched = new Set();
     /** grades on their way to the grades file @type {Set<string>} */
@@ -161,20 +161,6 @@ export function createNotes({
         return true;
     }
 
-    /** @param {string} thread */
-    const fileOf = (thread) => `${dir}/${sidOf(thread)}.jsonl`;
-
-    /** a note's file work, after what it has under way @template T @param {string} id @param {() => Promise<T>} run @returns {Promise<T>} */
-    function after(id, run) {
-        const next = (work.get(id) ?? Promise.resolve()).then(run, run);
-        const held = next.catch(() => {});
-        work.set(id, held);
-        held.then(() => {
-            if (work.get(id) === held) work.delete(id);
-        });
-        return next;
-    }
-
     /**
      * its trial line, and a grade's raw line, once the thread has it, once; `at` is when the transcript shows it joined,
      * now when only the join file's state says so @param {string} thread @param {string} id @param {number | null} [at]
@@ -217,7 +203,7 @@ export function createNotes({
         // a plain note never written leaves the file alone; one the thread got plain after all takes its line out
         if ((note.keptGrade ?? null) === as) return;
         keeping.add(id);
-        after(id, async () => {
+        work.run(id, async () => {
             if (await keepGrade(id, grade))
                 tell(thread, id, { as, type: 'gradeKept' });
             else unkept.add(thread);
@@ -226,32 +212,25 @@ export function createNotes({
             .finally(() => keeping.delete(id));
     }
 
-    /** @param {string} thread @param {Note} note */
-    function isTaken(thread, note) {
-        const joins = joinsOf(thread);
-        return Boolean(
-            note.joinId &&
-                (joins?.taken?.includes(note.joinId) ||
-                    joins?.joined?.includes(note.joinId)),
-        );
-    }
-
     /**
      * a waiting note's row out of the join file; not once a turn took it, before or while the file was written
      * @param {string} thread @param {Note} note @returns {Promise<string | null>} why it stays, null when it is out
      */
     async function takeRowBack(thread, note) {
-        if (!note.joinId || isTaken(thread, note)) return JOINED_FIRST;
-        const answer = await takeOutJoin(io, fileOf(thread), note.joinId);
+        if (!note.joinId) return JOINED_FIRST;
+        const answer = await rowOut(thread, note.joinId);
         if (answer === 'held') return HELD;
         const now = find(thread, note.id);
-        const isOut =
-            answer === 'written' &&
+        return answer === 'out' &&
             now?.state === 'waiting' &&
-            now.joinId === note.joinId &&
-            !isTaken(thread, note);
-        return isOut ? null : JOINED_FIRST;
+            now.joinId === note.joinId
+            ? null
+            : JOINED_FIRST;
     }
+
+    /** @param {string} thread @param {string} joinId */
+    const rowOut = (thread, joinId) =>
+        rows.takeBack(sidOf(thread), joinId, () => joinsOf(thread));
 
     /** it went as the send a reload cut short: its row leaves the file @param {string} thread @param {string} id */
     function sentFirst(thread, id) {
@@ -263,10 +242,10 @@ export function createNotes({
 
     /** a sent note's row out of the join file; a held file keeps its id for the next settle @param {string} thread @param {string} id */
     function takeSentRow(thread, id) {
-        after(id, async () => {
+        work.run(id, async () => {
             const note = find(thread, id);
             if (note?.state !== 'sent' || !note.joinId) return;
-            const answer = await takeOutJoin(io, fileOf(thread), note.joinId);
+            const answer = await rowOut(thread, note.joinId);
             if (answer !== 'held') tell(thread, id, { type: 'rowOut' });
         }).catch(() => {});
     }
@@ -279,7 +258,6 @@ export function createNotes({
         if (joins === undefined || !now?.joinId) return false;
         return (
             isInFile(now) &&
-            !isTaken(thread, now) &&
             joinStatus(joins, now.joinId, now.writtenAt, io.now()) ===
                 'not taken'
         );
@@ -370,11 +348,10 @@ export function createNotes({
             const joinId = newId();
             tell(thread, id, { at: io.now(), back, joinId, type: 'queued' });
             const line = lineOf(/** @type {Note} */ (find(thread, id)));
-            return after(id, async () => {
+            return work.run(id, async () => {
                 if (
-                    await appendJoin(
-                        io,
-                        fileOf(thread),
+                    await rows.add(
+                        sidOf(thread),
                         joinId,
                         line,
                         joinKindOf(note),
@@ -441,7 +418,7 @@ export function createNotes({
          * @returns {Promise<{ line: string } | { reason: string | null }>}
          */
         release(thread, id, back) {
-            return after(id, async () => {
+            return work.run(id, async () => {
                 const note = find(thread, id);
                 if (!note || isEmpty(note)) return { reason: null };
                 if (isLocked(note)) {
@@ -501,7 +478,7 @@ export function createNotes({
                     isChanged =
                         tell(thread, id, { type: 'arrived' }) || isChanged;
                     log(thread, id);
-                } else if (joins?.taken?.includes(note.joinId))
+                } else if (state === 'taken')
                     isChanged =
                         tell(thread, id, { type: 'turnTook' }) || isChanged;
                 else if (state === 'not taken' && !searched.has(id)) {
@@ -518,7 +495,7 @@ export function createNotes({
         },
         /** Enter on a waiting note takes it back @param {string} thread @param {string} id @returns {Promise<string | null>} why it stays, null when it came back */
         takeBack(thread, id) {
-            return after(id, async () => {
+            return work.run(id, async () => {
                 const note = find(thread, id);
                 if (note?.state !== 'waiting') return null;
                 const reason = await takeRowBack(thread, note);
@@ -560,34 +537,36 @@ export function createNotes({
      * @param {string} thread @param {string} id @returns {Promise<boolean>} whether the row has them
      */
     function write(thread, id) {
-        return after(id, async () => {
-            const note = find(thread, id);
-            if (note?.state !== 'waiting' || !note.joinId)
-                return note?.state === 'draft';
-            refused.delete(id);
-            if (!isBehind(note)) return true;
-            if (isEmpty(note)) {
-                const reason = await takeRowBack(thread, note);
-                if (reason) refused.add(id);
-                return !reason && tell(thread, id, { type: 'takenBack' });
-            }
-            const content = contentOf(note);
-            const isWritten =
-                !isTaken(thread, note) &&
-                (await retextJoin(
-                    io,
-                    fileOf(thread),
+        return work
+            .run(id, async () => {
+                const note = find(thread, id);
+                if (note?.state !== 'waiting' || !note.joinId)
+                    return note?.state === 'draft';
+                refused.delete(id);
+                if (!isBehind(note)) return true;
+                if (isEmpty(note)) {
+                    const reason = await takeRowBack(thread, note);
+                    if (reason) refused.add(id);
+                    return !reason && tell(thread, id, { type: 'takenBack' });
+                }
+                const content = contentOf(note);
+                const isWritten = await rows.reword(
+                    sidOf(thread),
                     note.joinId,
-                    lineOf(note),
-                    joinKindOf(note),
-                ));
-            if (isWritten) tell(thread, id, { ...content, type: 'rewritten' });
-            else refused.add(id);
-            return isWritten;
-        }).catch(() => {
-            refused.add(id);
-            return false;
-        });
+                    () =>
+                        hasTurn(joinsOf(thread), note.joinId ?? '')
+                            ? null
+                            : { kind: joinKindOf(note), text: lineOf(note) },
+                );
+                if (isWritten)
+                    tell(thread, id, { ...content, type: 'rewritten' });
+                else refused.add(id);
+                return isWritten;
+            })
+            .catch(() => {
+                refused.add(id);
+                return false;
+            });
     }
 
     /** a note the state lists nowhere, looked for in its transcript @param {string} thread @param {Note} note */
@@ -623,9 +602,9 @@ export function createNotes({
             return isNew;
         }
         // its row leaves the file before his words are his again, so a stash that comes back never hands it in late
-        return after(note.id, async () => {
+        return work.run(note.id, async () => {
             if (!note.joinId || !isLost(thread, note)) return false;
-            const answer = await takeOutJoin(io, fileOf(thread), note.joinId);
+            const answer = await rowOut(thread, note.joinId);
             return (
                 answer !== 'held' &&
                 isLost(thread, note) &&

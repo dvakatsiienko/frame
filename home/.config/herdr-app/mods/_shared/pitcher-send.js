@@ -4,6 +4,17 @@ import { exec, hc } from 'herdr';
 
 import { sendArgs } from './queued.js';
 import { afterStop, isSendRunning, isStopped } from './send-retry.js';
+import { createTurns } from './ticks-file.js';
+import { takeTurn } from './typing-into.js';
+
+/** @typedef {import('./typing-into.js').Typer} Typer */
+/**
+ * @typedef {object} SendOn
+ * @property {(start: number | null) => void} [started] told right before it goes, with where the transcript ends
+ * @property {() => void} [stopped] herdr stopped the first call, whatever came of it
+ * @property {() => boolean} [isWanted] false once a newer press of his or a reload replaced it: asked right before each
+ *   call, which then never goes
+ */
 
 /** @param {string} address @param {string} message */
 const sendOnce = (address, message) =>
@@ -84,11 +95,7 @@ export function createDeliver({ hasLanded, sleep }) {
      * a message to a thread, as its Claude's next prompt; one herdr stopped at 30 s goes again once, only when the thread
      * neither has it nor holds it typed
      * @param {string} address @param {string} message @param {string | null} file the thread it went to
-     * @param {object} [on]
-     * @param {(start: number | null) => void} [on.started] told right before it goes, with where the transcript ends
-     * @param {() => void} [on.stopped] herdr stopped the first call, whatever came of it
-     * @param {() => boolean} [on.isWanted] false once a newer press of his or a reload replaced it: asked right before each
-     *   call, which then never goes
+     * @param {SendOn} [on]
      * @returns {Promise<string | null>} why it did not go
      */
     async function deliver(
@@ -113,4 +120,51 @@ export function createDeliver({ hasLanded, sleep }) {
     }
 
     return { cameOf, deliver };
+}
+
+/**
+ * the one queue in front of a delivery: each terminal's sends go one at a time in his order, each after whoever types
+ * there now and before the next one, so two lines never meet in one prompt (FRM-768:W9)
+ * @template To what `deliver` needs to know of the thread
+ * @param {object} deps
+ * @param {(address: string, message: string, to: To, on: SendOn) => Promise<string | null>} deps.deliver why it did not go
+ * @param {(typer: Typer | null, hasWaited: boolean) => string | null} deps.refusal why a terminal somebody types into is not
+ *   waited for, or no longer is; null before the wait: it waits
+ * @param {(address: string) => Typer | null} deps.typerOf who types into it now
+ * @param {import('./typing-into.js').TypingInto} deps.typingInto the terminals this mod sends into
+ */
+export function createSender({ deliver, refusal, typerOf, typingInto }) {
+    /** @type {Map<string, ReturnType<typeof createTurns>>} */
+    const queues = new Map();
+    /**
+     * @param {string} address @param {string} message @param {To} to @param {SendOn & { sleep: (ms: number) => Promise<unknown> }} on
+     * @returns {Promise<string | null>} why it did not go; null when it went, or is no longer wanted
+     */
+    return (address, message, to, { sleep, ...on }) => {
+        const { isWanted = () => true } = on;
+        const inTurn = queues.get(address) ?? createTurns();
+        queues.set(address, inTurn);
+        // a throw is answered here: a turn runs one a second time, and his words would go twice
+        return inTurn(async () => {
+            if (!isWanted()) return null;
+            const typer = typerOf(address);
+            const refused = typer && refusal(typer, false);
+            if (refused) return refused;
+            // it may stop being wanted as it waits: a newer press, a turn his own words started, a reload
+            const isTaken = await takeTurn({
+                isBusy: () => isWanted() && typerOf(address) !== null,
+                sleep,
+                take: () => isWanted() && typingInto.add(address),
+            });
+            if (!isTaken) return refusal(typerOf(address), true);
+            try {
+                if (!isWanted()) return null;
+                return await deliver(address, message, to, on);
+            } catch (error) {
+                return `Not sent: ${error instanceof Error ? error.message : error}`;
+            } finally {
+                typingInto.delete(address);
+            }
+        });
+    };
 }

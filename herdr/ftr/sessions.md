@@ -44,7 +44,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and while the plan's thread is in a turn the button reads 💨 in 🛎️'s place, the press the same (FRM-758)
   - then the button reads 🍕, still filled, and a second click or Enter takes it back; once the thread read it the words the tick carried leave the box, what he typed after them stays, and 🛎️ is back, no 😋 (FRM-768)
   - and a plan its thread changes after his tick reads open again; a tick still waiting reads 🍕 after a restart too, a second click takes it back (FRM-768)
-  - and there is no replay, so ⌘Enter does nothing, and the box takes no files; with several plans shown there is no button and no box
+  - and there is no replay, so ⌘Enter does nothing, held and ⌘ let go first included (FRM-768; proof: x-herdr-phases/steer-keys.test.ts::nor does the Enter a held ⌘Enter goes on as, ⌘ let go first), and the box takes no files; with several plans shown there is no button and no box
   - and what he typed stays over a restart until the thread has no plan; a press that fails says «⚠️ phases not ticked: …» in red over the head until the next good one
 - ⬜ orbit draws from the state files on the shelf, never the stash's private store
   - given x-mod-stash writes each thread's `~/.claude/shelf/herdr-state/<sid>.json`

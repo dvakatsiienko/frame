@@ -10,7 +10,7 @@ import {
     joinedTexts,
     pushReason,
     retextJoin,
-    takeBackJoin,
+    takeOutJoin,
 } from './joins.js';
 
 const LOCK = '/j/s1.jsonl.lock';
@@ -213,7 +213,7 @@ describe('the × on a waiting join takes it back under the lock', () => {
         const { files, io, locks } = fakeIo();
         await appendJoin(io, '/j/s1.jsonl', 'a1', 'one');
         await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(await takeBackJoin(io, '/j/s1.jsonl', 'a1')).toBe(true);
+        expect(await takeOutJoin(io, '/j/s1.jsonl', 'a1')).toBe('written');
         expect([files.get('/j/s1.jsonl'), locks.size]).toEqual([
             '{"id":"a2","text":"two"}\n',
             0,
@@ -334,7 +334,7 @@ describe('round 1 of the sixth sense: a join row is never lost, never doubled', 
     test('a take-back of a row a turn already took: false, so a push never sends it twice', async () => {
         const { io } = fakeIo();
         await appendJoin(io, '/j/s1.jsonl', 'a2', 'two');
-        expect(await takeBackJoin(io, '/j/s1.jsonl', 'a1')).toBe(false);
+        expect(await takeOutJoin(io, '/j/s1.jsonl', 'a1')).toBe('none');
     });
     test('a stale lock that will not break still gives up by the deadline', async () => {
         const { io } = fakeIo({

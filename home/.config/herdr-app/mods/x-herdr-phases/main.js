@@ -3,7 +3,7 @@
 // names the module that owns each part.
 
 import { readdir } from 'fs/promises';
-import { InputState, v_flex } from 'gpui-base';
+import { v_flex } from 'gpui-base';
 import { View, div } from 'gpui-kit';
 import {
     agents,
@@ -21,8 +21,6 @@ import {
 } from 'herdr';
 
 import { loadEmoji } from './emoji.js';
-import { keep, kept } from './kept-store.js';
-import { createKeyPress } from './keypress.js';
 import { leftKeys } from './left-keys.js';
 import { carryDeckValues } from './legacy.js';
 import { SIZE } from './look.js';
@@ -38,13 +36,7 @@ import { createPhasesView } from './phases-view.js';
 import { createPlanPresses } from './plan-press.js';
 import { readReducedMotion } from './reduced-motion.js';
 import { SESSIONS, STATES, TICKS, sessions, states } from './shelf.js';
-import {
-    STEER_BACK,
-    STEER_CMD_ENTER,
-    STEER_ENTER,
-    STEER_TAB,
-    steerBox,
-} from './steer-kit.js';
+import { createSteerBoxes } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
 import { THREADS_BEAT_MS } from './thread-facts.js';
 import { ORDER_KEY } from './thread-keys.js';
@@ -67,12 +59,8 @@ const isPlanKey = (key) => key.endsWith(':plan');
 export default class Phases extends View {
     /** @type {Row[]} */
     rows = [];
-    /** a steer box per thread with phases, made when a read finds its plan @type {Map<string, InputState>} */
-    steers = new Map();
     /** @type {string | null} */
     pressError = null;
-    /** @type {string | null} */
-    steerFocus = null;
     /** the steer box's Tab place @type {Map<string, number>} */
     tabAt = new Map();
     planPresses = createPlanPresses({
@@ -89,12 +77,27 @@ export default class Phases extends View {
         setError: (error) => {
             this.pressError = error;
         },
+        setSteer: (sid, text) => this.steers.setWords(`${sid}:plan`, text),
         store: localStorage,
     });
-    // Enter in the steer box, one press at a time: a held key's repeats act once
-    steerKeys = createKeyPress();
     /** phases' seat in the Tab loop: the layout places it, right after orbit's in `itrout` */
     tab = createTabMember('x-herdr-phases', { layout, setShared, shared });
+    /** a steer box per thread with phases, made when a read finds its plan */
+    steers = createSteerBoxes({
+        context: STEER_CONTEXT,
+        // T7's phases steer box is 26 px, orbit's 28
+        height: 26,
+        // Enter ticks or unticks the plan; it wakes nobody, so ⌘Enter does nothing
+        onEnter: (cx, key, { isPush }) => {
+            if (!isPush) cx.spawn((cx) => this.view.pressPlan(cx, key));
+        },
+        placeholder: 'steer…',
+        setError: (error) => {
+            this.pressError = error;
+        },
+        store: localStorage,
+        tab: this.tab,
+    });
     // reads one at a time in effect: a read that answers after a later one changes nothing
     reads = 0;
     // no read before his drafts are carried over
@@ -113,7 +116,7 @@ export default class Phases extends View {
         recordOf: (s) => this.planPresses.recordOf(s),
         rows: () => this.rows,
         steerOf: (t, key, tabIndex, isLocked) =>
-            this.steerOf(t, key, tabIndex, isLocked),
+            this.steers.draw(t, key, { isLocked, tabIndex }),
         steers: () => this.steers,
         tabAt: () => this.tabAt,
     });
@@ -122,28 +125,7 @@ export default class Phases extends View {
     init(_props, cx) {
         cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
         this.block = props()?.block ?? 'phases';
-        cx.bind_keys([
-            {
-                action: STEER_ENTER,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'enter',
-            },
-            {
-                action: STEER_CMD_ENTER,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'cmd-enter',
-            },
-            {
-                action: STEER_TAB,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'tab',
-            },
-            {
-                action: STEER_BACK,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'shift-tab',
-            },
-        ]);
+        this.steers.bindKeys(cx);
         cx.timer.every(THREADS_BEAT_MS, (cx) => this.reload(cx));
         // never in init itself: what init queues runs inside another mod's next call, under its store (the mods'
         // hazards); his plan drafts the deck kept come over once ever, before the first read makes a box: the deck's
@@ -215,64 +197,12 @@ export default class Phases extends View {
             this.steers.keys(),
         )) {
             if (!key.endsWith(':plan')) continue;
-            this.steers.delete(key);
-            keep(localStorage, `steer:${key}`, '');
+            this.steers.drop(key);
             this.planPresses.left(key.slice(0, -':plan'.length));
         }
         for (const s of this.rows)
-            if (s.phases.length && !this.steers.has(`${s.sid}:plan`))
-                this.makeSteerBox(`${s.sid}:plan`);
+            if (s.phases.length) this.steers.make(`${s.sid}:plan`);
         this.planPresses.shelfRead(this.rows);
-    }
-
-    /** @param {string} key */
-    makeSteerBox(key) {
-        try {
-            const box = InputState.new({
-                placeholder: 'steer…',
-                value: kept(localStorage, `steer:${key}`) ?? '',
-            });
-            box.on('change', () =>
-                keep(localStorage, `steer:${key}`, box.value()),
-            );
-            // Enter is the box's own action (STEER_ENTER), never its submit; focus leaving ends a press
-            box.on('blur', (_e, cx) => {
-                this.steerKeys.blurred();
-                if (this.steerFocus === key) this.steerFocus = null;
-                this.tab.left(`steer-${key}`, (run) => cx.timer.after(0, run));
-                cx.notify();
-            });
-            box.on('focus', (_e, cx) => {
-                this.steerFocus = key;
-                this.tab.held(`steer-${key}`);
-                cx.notify();
-            });
-            this.steers.set(key, box);
-        } catch (err) {
-            this.pressError = `steer box not made: ${err instanceof Error ? err.message : err}`;
-        }
-    }
-
-    /** the plan's steer box, its keys wired here @param {Theme} t @param {string} key @param {number} tabIndex @param {boolean} isLocked */
-    steerOf(t, key, tabIndex, isLocked) {
-        return steerBox(t, {
-            box: /** @type {InputState} */ (this.steers.get(key)),
-            // T7's phases steer box is 26 px, orbit's 28
-            height: 26,
-            id: `steer-${key}`,
-            isFocused: this.steerFocus === key,
-            isLocked,
-            keyContext: STEER_CONTEXT,
-            // Enter ticks or unticks the plan; it has no replay, so ⌘Enter does nothing
-            onEnter: (cx, { isPush }) => {
-                if (isPush || this.steerKeys.pressed() === 'repeat') return;
-                cx.spawn((cx) => this.view.pressPlan(cx, key));
-            },
-            onEnterUp: () => this.steerKeys.released(),
-            onModifiers: (isCmd) => this.steerKeys.modifiers(isCmd),
-            onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
-            tabIndex,
-        });
     }
 
     fit() {
@@ -294,11 +224,12 @@ export default class Phases extends View {
         // the steer box is phases' one Tab stop, for one thread's plan only (rider 4d); the layout puts it after orbit's
         const planKey = groups.length === 1 ? `${groups[0]?.sid}:plan` : null;
         const stops =
-            planKey && this.steers.has(planKey) ? [`steer-${planKey}`] : [];
+            planKey && this.steers.has(planKey)
+                ? [this.steers.stopOf(planKey)]
+                : [];
         this.tabAt = new Map(stops.map((stop) => [stop, 1]));
         const to = this.tab.draw(stops, (run) => cx.timer.after(0, run));
-        const box = to && this.steers.get(to.slice('steer-'.length));
-        if (box) cx.timer.after(0, () => box.focus());
+        this.steers.focusStop(to, cx);
         return (
             v_flex()
                 .id('x-herdr-phases')

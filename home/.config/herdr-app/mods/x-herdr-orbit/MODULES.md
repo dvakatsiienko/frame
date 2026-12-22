@@ -32,12 +32,12 @@ what orbit, x-herdr-phases and x-herdr-glide each read since the split into thre
 - `phase-rules.js` — the phases a state holds, one line as drawn
 - `orbit-order.js` — the pinned cards, the sections in agents-list order, the Tab stops, the focused thread, the read's own order
 - `press.js` — an ask's press, one record per ask, moved by named events; its button's label
-- `pitcher.js`, `pitcher-button.js`, `pitcher-send.js` — the states, the hold and the send the quill and orbit share
+- `pitcher.js`, `pitcher-button.js`, `pitcher-send.js` — the states, the hold and the send with its queue, which the quill and orbit share
 - `typing-into.js` — the terminals the chat types a pick into, which a push waits for
 - `thread.js` — where a thread's transcript lives
 - `ticket-link.js` — an ask's link as drawn, a ticket's linear page
 - `kept-store.js` — a value kept in herdr's localStorage across a reload, read and written without a throw
-- `steer-kit.js`, `steer-files.js` — the steer box every card draws and the files it carries
+- `steer-kit.js`, `steer-files.js` — the steer boxes orbit and phases draw, with their drafts, focus and keys, and the files a box carries
 - `look.js` — the font, the type scale, a meter bar, a one-line row, selectable prose
 - `shelf.js` — the shelf's paths, the json reader, the watch of a shelf file, the live sessions as rows
 - `deck-commands.js`, `deck-types.js` — the key commands, the shared typedefs

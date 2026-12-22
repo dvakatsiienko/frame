@@ -76,15 +76,6 @@ function lastOf(rows, messageId) {
 }
 
 /**
- * the join ids a turn has: the ones a running turn is taking, and the ones a finished turn joined
- * @param {{ taken?: readonly string[], joined?: readonly string[] } | null | undefined} joins the thread's state
- */
-export const takenIds = (joins) => [
-    ...(joins?.taken ?? []),
-    ...(joins?.joined ?? []),
-];
-
-/**
  * his emojis on an agent's message, in the order he first gave them
  * @param {readonly ReactionRow[]} rows @param {string} messageId
  */

@@ -15,14 +15,15 @@ import { tint } from './tint.js';
 /** @typedef {import('./deck-types.js').Context} Context */
 /** @typedef {import('./deck-types.js').Theme} Theme */
 /** @typedef {import('./shelf.js').Row} Row */
+/** @typedef {ReturnType<typeof import('./steer-kit.js').createSteerBoxes>} SteerBoxes */
 
 /**
  * @typedef {object} PhasesViewDeps
  * @property {(cx: import('./deck-types.js').AsyncContext, s: Row) => Promise<void>} press
  * @property {(s: Row) => import('./press.js').Pressed} recordOf his press on the plan
  * @property {() => Row[]} rows
- * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<typeof import('./steer-kit.js').steerBox>} steerOf
- * @property {() => Map<string, import('gpui-base').InputState>} steers
+ * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<SteerBoxes['draw']>} steerOf
+ * @property {() => Pick<SteerBoxes, 'get' | 'has'>} steers
  * @property {(s: Row) => boolean} isMidturn a turn runs in its thread
  * @property {() => boolean} isReduced reduce motion is on in macOS
  * @property {() => Map<string, number>} tabAt

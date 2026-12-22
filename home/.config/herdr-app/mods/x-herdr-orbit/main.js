@@ -3,7 +3,7 @@
 // x-herdr-glide and x-herdr-phases. MODULES.md names the module that owns each part.
 
 import { readdir, unlink } from 'fs/promises';
-import { InputState, h_flex, v_flex } from 'gpui-base';
+import { h_flex, v_flex } from 'gpui-base';
 import { View, div, svg } from 'gpui-kit';
 import {
     agents,
@@ -23,12 +23,7 @@ import {
 
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
-import {
-    PRESS_DIR,
-    PRESS_FILE,
-    pressLine,
-    withBandPress,
-} from './band-press.js';
+import { PRESS_DIR, pressLine } from './band-press.js';
 import { createCardFiles } from './card-files.js';
 import { CHAT_SHOWN, DECK_TOGGLED, chatShownOf } from './chat-asks.js';
 import {
@@ -40,8 +35,6 @@ import {
     tickAsker,
 } from './deck-commands.js';
 import { loadEmoji, needEmoji } from './emoji.js';
-import { keep, kept } from './kept-store.js';
-import { createCmdEnter, createKeyPress } from './keypress.js';
 import { leftKeys } from './left-keys.js';
 import {
     LEGACY_DECK_OWN_STORE,
@@ -70,6 +63,7 @@ import {
 import { createOrbitView } from './orbit-view.js';
 import { isPictureName } from './pictures.js';
 import { createDeliver } from './pitcher-send.js';
+import { appendPress } from './press-write.js';
 import { createPresses, hasPushLanded } from './presses.js';
 import { readReducedMotion } from './reduced-motion.js';
 import { SETTINGS_DIR, SETTINGS_FILE, settingRowsIn } from './settings-file.js';
@@ -84,16 +78,7 @@ import {
     states,
 } from './shelf.js';
 import { createSteerFiles } from './steer-files.js';
-import {
-    STEER_ALT_ENTER,
-    STEER_BACK,
-    STEER_CMD_ALT_ENTER,
-    STEER_CMD_ENTER,
-    STEER_COPY,
-    STEER_ENTER,
-    STEER_TAB,
-    steerBox,
-} from './steer-kit.js';
+import { createSteerBoxes } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
 import { transcriptPath } from './thread.js';
 import {
@@ -203,12 +188,12 @@ export default class Deck extends View {
     // his presses on the asks, their writes and the sends that wake a thread
     presses = createPresses({
         addressOf: (s) => addressOf(shared(PIDS_KEY), s.pid),
-        deliver: (address, message, s, isWanted) =>
+        deliver: (address, message, s, on) =>
             this.deliver(
                 address,
                 message,
                 transcriptPath({ cwd: s.cwd, sessionId: s.sid }, home()),
-                { isWanted },
+                on,
             ),
         dir: TICKS,
         givenUp: (key, cx) => {
@@ -231,9 +216,7 @@ export default class Deck extends View {
         pressed: (key) => this.updated?.delete(key),
         steerSent: (key) => this.steerSent(key),
         store: localStorage,
-        takenBack: (key) => {
-            if (!this.steers.has(key)) this.makeSteerBox(key);
-        },
+        takenBack: (key) => this.steers.make(key),
         typerOf: (address) => typerOf(shared, address),
         typingInto: this.typingInto,
     });
@@ -247,9 +230,6 @@ export default class Deck extends View {
     asksBefore = null;
     /** @type {number | null} */
     leapAt = null;
-    // Enter in every steer box, one press at a time: a held key's repeats act once
-    steerKeys = createKeyPress();
-    steerCmdKeys = createCmdEnter();
     /** a push's line, as its thread's next prompt */
     deliver = createDeliver({
         hasLanded: hasPushLanded,
@@ -262,7 +242,6 @@ export default class Deck extends View {
     tabAt = new Map();
     /** orbit's steer stops this draw, published by the render @type {string[]} */
     orbitStops = [];
-    steerFocus = /** @type {string | null} */ (null);
     /** the app a card's audio file opens in @type {string | null} */
     audioApp = audioAppOf(null);
     /** the files each ask names, previewed or listed in its card (FRM-676) */
@@ -271,6 +250,19 @@ export default class Deck extends View {
     steerFiles = createSteerFiles(localStorage, forgetPasted);
     /** the deck's seat in the Tab loop: its drawn steer boxes */
     tab = createTabMember('x-herdr-orbit', { layout, setShared, shared });
+    /** a steer box per open ask, made when a read finds the ask */
+    steers = createSteerBoxes({
+        context: STEER_CONTEXT,
+        isAsk: true,
+        onEnter: (cx, key, chord) => this.steerKeyAct(cx, key, chord),
+        onPaste: (cx, key) => void this.pasteSteer(cx, key),
+        placeholder: 'steer, or drop a file…',
+        setError: (error) => {
+            this.pressError = error;
+        },
+        store: localStorage,
+        tab: this.tab,
+    });
     /** reduce motion is on in macOS: still until it is read */
     isReduced = true;
     orbitView = createOrbitView({
@@ -305,43 +297,7 @@ export default class Deck extends View {
     /** @param {unknown} _props @param {Context} cx */
     init(_props, cx) {
         cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
-        cx.bind_keys([
-            {
-                action: STEER_ENTER,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'enter',
-            },
-            {
-                action: STEER_CMD_ENTER,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'cmd-enter',
-            },
-            {
-                action: STEER_ALT_ENTER,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'alt-enter',
-            },
-            {
-                action: STEER_CMD_ALT_ENTER,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'cmd-alt-enter',
-            },
-            {
-                action: STEER_TAB,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'tab',
-            },
-            {
-                action: STEER_BACK,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'shift-tab',
-            },
-            {
-                action: STEER_COPY,
-                context: `${STEER_CONTEXT} > Input`,
-                keystroke: 'cmd-shift-c',
-            },
-        ]);
+        this.steers.bindKeys(cx);
         // the thread strip is gone (dima, 20:12: «it eats UI»), its block hidden; a `view: seat` copy herdr still keeps
         // alive draws nothing and reads nothing, so it never runs a second deck. «seat» is the layout's own value in
         // layouts/itrout.json: renaming it means a layout edit, never done while a thread holds focus. a `view: glide`
@@ -352,9 +308,6 @@ export default class Deck extends View {
         this.rows = [];
         /** @type {Set<string>} */
         this.open = new Set();
-        // a steer box per open ask, made when a read finds the ask: an InputState is never made while drawing
-        /** @type {Map<string, import('gpui-base').InputState>} */
-        this.steers = new Map();
         /** the asks clio updated since he last pressed them (FRM-620): their steer cleared, 🆕 on them */
         this.updated = /** @type {Set<string> | null} */ (null);
         /** a key in a steer box that did nothing, and why, by ask key @type {Map<string, { text: string, until: number }>} */
@@ -594,10 +547,9 @@ export default class Deck extends View {
         ])) {
             // a plan's are x-herdr-phases' own
             if (key.endsWith(':plan')) continue;
-            this.steers.delete(key);
+            this.steers.drop(key);
             this.steerFiles.clear(key);
             this.updated?.delete(key);
-            keep(localStorage, `steer:${key}`, '');
         }
         const rounds = roundsKept(
             localStorage,
@@ -606,18 +558,12 @@ export default class Deck extends View {
         );
         this.updated = rounds.updated;
         for (const key of rounds.cleared) {
-            this.steers.get(key)?.set_value('');
+            this.steers.setWords(key, '');
             this.steerFiles.clear(key);
         }
-        for (const s of this.rows) {
-            for (const ask of s.asks) {
-                const key = `${s.sid}:${ask.id}`;
-                if (ask.id && !this.steers.has(key))
-                    // herdr documents InputState.new for init or a handler; a refusal here costs the box, never
-                    // the reload that redraws the whole deck
-                    this.makeSteerBox(key);
-            }
-        }
+        for (const s of this.rows)
+            for (const ask of s.asks)
+                if (ask.id) this.steers.make(`${s.sid}:${ask.id}`);
     }
 
     /** the footer, from the reload chain's one state: only a read that stalled says so; a fresh one says nothing (his
@@ -630,32 +576,10 @@ export default class Deck extends View {
 
     /** @param {Context} cx @param {string} sid @param {boolean} on @param {number | null} [hours] */
     pressHot(cx, sid, on, hours) {
-        const at = Date.now();
-        const line = pressLine('hot', on, sid, at, hours);
+        const line = pressLine('hot', on, sid, Date.now(), hours);
         cx.spawn(async (cx) => {
             try {
-                const made = await exec('mkdir', [
-                    '-p',
-                    `${home()}/${PRESS_DIR}`,
-                ]);
-                if (made.code !== 0)
-                    throw new Error(made.stderr.trim() || 'mkdir failed');
-                const path = `${home()}/${PRESS_FILE}`;
-                for (let tries = 2; ; tries--) {
-                    const text = await readTextFile(path).catch(
-                        () => /** @type {string | null} */ (null),
-                    );
-                    try {
-                        await writeTextFile(
-                            path,
-                            withBandPress(text, line, at),
-                            text,
-                        );
-                        break;
-                    } catch (err) {
-                        if (tries <= 1) throw err;
-                    }
-                }
+                await appendPress(`${home()}/${PRESS_DIR}`, line);
                 this.pressError = null;
             } catch (err) {
                 this.pressError = `keep hot not written: ${err instanceof Error ? err.message : err}`;
@@ -670,19 +594,11 @@ export default class Deck extends View {
         const s = this.rows.find((r) => r.sid === sid);
         const ask = s?.asks.find((a) => `${sid}:${a.id}` === key);
         const copies = s && ask ? this.orbitView.copiesOf(ask) : [];
-        return steerBox(t, {
-            box: /** @type {InputState} */ (this.steers.get(key)),
-            id: `steer-${key}`,
-            isFocused: this.steerFocus === key,
+        return this.steers.draw(t, key, {
             isLocked,
-            keyContext: STEER_CONTEXT,
             onCopy: (cx) => {
                 if (s && ask) this.orbitView.copyFirst(cx, s, ask);
             },
-            onEnter: (cx, chord) => this.steerKeyAct(cx, key, chord),
-            onEnterUp: () => this.steerKeys.released(),
-            onModifiers: (isCmd) => this.steerKeys.modifiers(isCmd),
-            onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
             tabIndex,
             tip:
                 copies.length > 1
@@ -731,45 +647,9 @@ export default class Deck extends View {
         if (asker) cx.spawn((cx) => this.presses.pressAll(cx, asker));
     }
 
-    /** @param {string} key */
-    makeSteerBox(key) {
-        try {
-            const box = InputState.new({
-                placeholder: 'steer, or drop a file…',
-                value: kept(localStorage, `steer:${key}`) ?? '',
-            });
-            const save = () => keep(localStorage, `steer:${key}`, box.value());
-            box.on('change', save);
-            box.on('paste_other', (_e, cx) => this.pasteSteer(cx, key));
-            // Enter and ⌘Enter are the box's own actions (STEER_ENTER), never its submit; focus leaving ends a press
-            box.on('blur', (_e, cx) => {
-                this.steerKeys.blurred();
-                if (this.steerFocus === key) this.steerFocus = null;
-                this.tab.left(`steer-${key}`, (run) => cx.timer.after(0, run));
-                cx.notify();
-            });
-            box.on('focus', (_e, cx) => {
-                this.steerFocus = key;
-                this.tab.held(`steer-${key}`);
-                cx.notify();
-            });
-            this.steers.set(key, box);
-        } catch (err) {
-            this.pressError = `steer box not made: ${err instanceof Error ? err.message : err}`;
-        }
-    }
-
-    // Enter in a steer box is 🛎️, ⌥ makes it 🔁, ⌘ pushes either (pressAct); a held Enter acts once, every ⌘Enter tap acts
-    // under a held ⌘ (createCmdEnter), and ⌘⌥Enter shares its gap, so ⌥ let go first starts no second press; ⌘ let go
-    // first leaves a plain Enter repeating, which holds the key and presses nothing
+    // Enter in a steer box is 🛎️, ⌥ makes it 🔁, ⌘ pushes either (pressAct)
     /** @param {Context} cx @param {string} key @param {{ isPush: boolean, verdict: 'tick' | 'replay' }} chord */
     steerKeyAct(cx, key, chord) {
-        const now = Date.now();
-        const isTail = !chord.isPush && this.steerCmdKeys.isTail(now);
-        const said = chord.isPush
-            ? this.steerCmdKeys.pressed(now)
-            : this.steerKeys.pressed();
-        if (isTail || said === 'repeat') return;
         const step = steerKeyAct(this.rows, key, chord, (s, id) =>
             this.presses.recordOf(s, id),
         );
@@ -799,8 +679,7 @@ export default class Deck extends View {
         const to = this.tab.draw(this.orbitStops, (run) =>
             cx.timer.after(0, run),
         );
-        const box = to && this.steers.get(to.slice('steer-'.length));
-        if (box) cx.timer.after(0, () => box.focus());
+        this.steers.focusStop(to, cx);
         const scrolling = v_flex()
             .id('x-herdr-orbit-scroll')
             .flex_1()

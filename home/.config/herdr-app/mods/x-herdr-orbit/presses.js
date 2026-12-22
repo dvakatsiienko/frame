@@ -4,10 +4,10 @@
 
 import { emoji } from './emoji-names.js';
 import { tickAll, tickAllTakes } from './orbit.js';
+import { createSender } from './pitcher-send.js';
 import { SENT_MS, next, pressState } from './press.js';
 import { hasLeft } from './session-state.js';
 import { createTurns, pressOf, savePress } from './ticks-file.js';
-import { takeTurn } from './typing-into.js';
 
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -81,7 +81,7 @@ export const hasPushLanded = (lines, message) =>
  * @param {(s: Row) => string | null} deps.addressOf the terminal its thread runs in
  * @param {(s: Row) => boolean} deps.isMidturn a turn runs in its thread
  * @param {(address: string) => import('./typing-into.js').Typer | null} deps.typerOf who types into it now
- * @param {(address: string, message: string, s: Row, isWanted: () => boolean) => Promise<string | null>} deps.deliver why it did not go
+ * @param {(address: string, message: string, s: Row, on: import('./pitcher-send.js').SendOn) => Promise<string | null>} deps.deliver why it did not go
  * @param {import('./typing-into.js').TypingInto} deps.typingInto the terminals a push types into, for the chat's picks
  */
 export function createPresses(deps) {
@@ -91,8 +91,6 @@ export function createPresses(deps) {
     const timers = new Map();
     // the ticks files, one write at a time
     const turns = createTurns();
-    /** each terminal's sends, one at a time: two asks pushed together would type into one prompt @type {Map<string, ReturnType<typeof createTurns>>} */
-    const sends = new Map();
     const typing = 'a switch is typing into it, push again in a moment';
     // the asks whose steer the thread may hold from an earlier press, so the next one can clear it: `cleared` once an
     // empty one went. in the store, since a reload keeps the thread's steer too
@@ -123,32 +121,18 @@ export function createPresses(deps) {
         return '';
     }
 
-    /** @param {AsyncContext} cx @param {string} address @param {string} message @param {Row} s @param {() => boolean} isWanted @returns {Promise<string | null>} */
-    function send(cx, address, message, s, isWanted) {
-        const inTurn = sends.get(address) ?? createTurns();
-        sends.set(address, inTurn);
-        // asked again: a pick may have opened while the line was written. a refusal is caught here, since a turn runs a
-        // throw a second time
-        return inTurn(async () => {
-            if (!isWanted()) return null;
-            if (deps.typerOf(address) === 'chat') return typing;
-            const isTaken = await takeTurn({
-                isBusy: () => deps.typerOf(address) !== null,
-                sleep: (ms) => cx.sleep(ms),
-                take: () => deps.typingInto.add(address),
-            });
-            if (!isTaken) return 'your last message is still on its way to it';
-            try {
-                // the wait may outlive the press: a turn his own words started took it
-                if (!isWanted()) return null;
-                return await deps.deliver(address, message, s, isWanted);
-            } catch (err) {
-                return said(err);
-            } finally {
-                deps.typingInto.delete(address);
-            }
-        });
-    }
+    const send = createSender({
+        deliver: deps.deliver,
+        // a switch goes on until he picks: that press is his to make again
+        refusal: (typer, hasWaited) =>
+            hasWaited
+                ? 'your last message is still on its way to it'
+                : typer === 'chat'
+                  ? typing
+                  : null,
+        typerOf: deps.typerOf,
+        typingInto: deps.typingInto,
+    });
 
     /** one event on an ask's press record; a press that left `local` and `written` takes its timer with it @param {string} key @param {PressEvent} event */
     function step(key, event) {
@@ -243,13 +227,10 @@ export function createPresses(deps) {
             return now?.at === at && now.phase !== 'catch';
         };
         await deps.needEmoji();
-        const refused = await send(
-            cx,
-            address,
-            pushLine(id, verdict),
-            s,
+        const refused = await send(address, pushLine(id, verdict), s, {
             isWanted,
-        );
+            sleep: (ms) => cx.sleep(ms),
+        });
         if (!refused) {
             step(key, {
                 at,

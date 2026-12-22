@@ -5,23 +5,14 @@
 // answer says.
 
 import { withPaths } from './attach.js';
-import {
-    appendJoin,
-    joinStatus,
-    pushReason,
-    retextJoin,
-    takeBackJoin,
-} from './joins.js';
+import { createJoinRows } from './join-rows.js';
+import { JOINED_FIRST, hasTurn, joinStatus, pushReason } from './joins.js';
 
 /** @typedef {import('./joins.js').JoinIo} JoinIo */
-/** @typedef {import('./joins.js').Joins & { taken?: string[] }} Joins what the thread's state lists of its joins */
+/** @typedef {import('./joins.js').Joins} Joins what the thread's state lists of its joins */
 /** @typedef {import('./quill.js').Mark} Mark */
 /** @typedef {{ act: 'marked' | 'unmarked' | 'push' | 'none', note: string | null }} Clicked */
 /** @typedef {{ id: string, note: string | null, files?: string[] }} Settled a mark that settled: shown in the chat with the files its row carried, or not taken */
-
-/** a turn has the row: taking it, or done with it @param {Joins | null | undefined} joins @param {string} id */
-const isTaken = (joins, id) =>
-    Boolean(joins?.taken?.includes(id) || joins?.joined?.includes(id));
 
 /**
  * the turn took these words of the mark: all of them, or the words before a retext of what he typed on that lost the
@@ -47,38 +38,22 @@ export const retextWait = (text) => (text.trim() ? RETEXT_MS : 0);
  * @param {() => string} doors.newId
  */
 export function createMagic({ io, dir, quills, newId }) {
-    /** each row's write, so a take-back never runs before the append it undoes @type {Map<string, Promise<boolean>>} */
-    const written = new Map();
-    /** each thread's retext under way, so the next waits for it @type {Map<string, Promise<boolean>>} */
-    const retexts = new Map();
+    const rows = createJoinRows({ dir, io });
 
     /** @param {Mark} mark */
     const set = (mark) => quills.apply(mark.thread, { mark, type: 'marked' });
 
     /** by id: a late answer never drops the mark that replaced it @param {Mark} mark */
-    function drop(mark) {
+    const drop = (mark) =>
         quills.apply(mark.thread, { id: mark.id, type: 'unmarked' });
-        written.delete(mark.id);
-    }
-
-    /** @param {Mark} mark */
-    const fileOf = (mark) => `${dir}/${mark.sid}.jsonl`;
 
     /** @param {Mark} mark @param {Joins | null | undefined} joins @returns {Promise<Clicked>} */
     async function unmark(mark, joins) {
-        if (isTaken(joins, mark.id))
-            return { act: 'none', note: 'it joined the turn first' };
-        // the row's write is read before the mark goes, which forgets it: the take-back waits for the append it undoes
-        const write = written.get(mark.id);
+        if (hasTurn(joins, mark.id)) return { act: 'none', note: JOINED_FIRST };
         drop(mark);
-        // an append that never landed left no row to take back
-        if ((await write) === false) return { act: 'unmarked', note: null };
-        if (await takeBackJoin(io, fileOf(mark), mark.id))
+        if ((await rows.takeBack(mark.sid, mark.id, () => joins)) === 'out')
             return { act: 'unmarked', note: null };
-        if (!quills.markOf(mark.thread)) {
-            set(mark);
-            if (write) written.set(mark.id, write);
-        }
+        if (!quills.markOf(mark.thread)) set(mark);
         return { act: 'none', note: 'still joining, try again' };
     }
 
@@ -137,21 +112,14 @@ export function createMagic({ io, dir, quills, newId }) {
                 thread,
             };
             set(mark);
-            const write = appendJoin(
-                io,
-                fileOf(mark),
-                mark.id,
-                withPaths(text, files),
-            );
-            written.set(mark.id, write);
-            if (await write) return { act: 'marked', note: null };
+            if (await rows.add(sid, mark.id, withPaths(text, files)))
+                return { act: 'marked', note: null };
             drop(mark);
             return { act: 'none', note: 'not joined, still in the box' };
         },
         /** the «joined» mark has been shown long enough @param {string} thread @param {string} id */
         forget(thread, id) {
             quills.apply(thread, { id, type: 'unmarked' });
-            written.delete(id);
         },
         markOf: quills.markOf,
         /**
@@ -164,10 +132,8 @@ export function createMagic({ io, dir, quills, newId }) {
             const mark = quills.markOf(thread);
             if (mark?.state !== 'pending') return null;
             // a row a turn took stays in the join file while the thread lives: only the state says it was taken
-            if (isTaken(joins, mark.id)) return 'it joined the turn first';
-            await written.get(mark.id);
-            if (!(await takeBackJoin(io, fileOf(mark), mark.id)))
-                return 'it joined the turn first';
+            if ((await rows.takeBack(mark.sid, mark.id, () => joins)) !== 'out')
+                return JOINED_FIRST;
             drop(mark);
             return null;
         },
@@ -181,12 +147,11 @@ export function createMagic({ io, dir, quills, newId }) {
             const mark = quills.markOf(thread);
             if (mark?.state !== 'pending') return null;
             const state = joinStatus(joins, mark.id, mark.at, io.now());
-            if (state === 'joined' || joins?.taken?.includes(mark.id))
-                return taken(mark);
+            if (state === 'joined' || state === 'taken') return taken(mark);
             if (state !== 'not taken') return null;
             drop(mark);
             // its row leaves the file too, so a stash that comes back never hands it in late
-            takeBackJoin(io, fileOf(mark), mark.id).catch(() => {});
+            rows.takeBack(mark.sid, mark.id, () => joins).catch(() => {});
             return { id: mark.id, note: 'not taken, still in the box' };
         },
         /**
@@ -198,46 +163,32 @@ export function createMagic({ io, dir, quills, newId }) {
          * @param {string[]} [files] the files waiting
          * @returns {Promise<boolean>} whether the mark changed
          */
-        typed(thread, text, joins, files = []) {
-            // one retext at a time per thread, each reading the mark as the one before left it; with none under way it
-            // starts at once, so an emptied quill drops its mark in this same draw
+        async typed(thread, text, joins, files = []) {
             // bound to the mark it was typed under: a queued edit never lands on a mark set after it
-            const id = quills.markOf(thread)?.id ?? null;
-            const before = retexts.get(thread);
-            const run = before
-                ? before.then(() => retext(thread, text, joins, files, id))
-                : retext(thread, text, joins, files, id);
-            const settled = run.catch(() => false);
-            retexts.set(thread, settled);
-            settled.then(() => {
-                if (retexts.get(thread) === settled) retexts.delete(thread);
+            const mark = quills.markOf(thread);
+            if (mark?.state !== 'pending' || hasTurn(joins, mark.id))
+                return false;
+            // at once, whatever is still being written: the emptied quill drops its mark in this same draw
+            if (!text && !files.length)
+                return (await unmark(mark, joins)).act === 'unmarked';
+            const { id } = mark;
+            const body = withPaths(text, files);
+            const isWritten = await rows.reword(mark.sid, id, () => {
+                const now = quills.markOf(thread);
+                return now?.id === id &&
+                    now.state === 'pending' &&
+                    withPaths(now.said, now.files ?? []) !== body
+                    ? { text: body }
+                    : null;
             });
-            return run;
+            if (!isWritten) return false;
+            const now = quills.apply(thread, {
+                files,
+                id,
+                said: text,
+                type: 'retexted',
+            }).mark;
+            return withPaths(now?.said ?? '', now?.files ?? []) === body;
         },
     };
-
-    /**
-     * @param {string} thread @param {string} text @param {Joins | null | undefined} joins @param {string[]} files
-     * @param {string | null} id the mark the edit was made under
-     */
-    async function retext(thread, text, joins, files, id) {
-        const mark = quills.markOf(thread);
-        if (mark?.id !== id) return false;
-        const had = withPaths(mark?.said ?? '', mark?.files ?? []);
-        if (mark?.state !== 'pending' || withPaths(text, files) === had)
-            return false;
-        if (isTaken(joins, mark.id)) return false;
-        if (!text && !files.length)
-            return (await unmark(mark, joins)).act === 'unmarked';
-        await written.get(mark.id);
-        const body = withPaths(text, files);
-        if (!(await retextJoin(io, fileOf(mark), mark.id, body))) return false;
-        const now = quills.apply(thread, {
-            files,
-            id: mark.id,
-            said: text,
-            type: 'retexted',
-        }).mark;
-        return withPaths(now?.said ?? '', now?.files ?? []) === body;
-    }
 }

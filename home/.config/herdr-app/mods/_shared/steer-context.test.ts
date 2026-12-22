@@ -10,7 +10,7 @@ const drawers = readdirSync(MODS, { withFileTypes: true })
     .filter((d) => d.isDirectory() && d.name !== '_shared')
     .flatMap((d) => {
         const text = readFileSync(join(MODS, d.name, 'main.js'), 'utf8');
-        if (!text.includes('steerBox(')) return [];
+        if (!text.includes('createSteerBoxes(')) return [];
         const context = text.match(/const STEER_CONTEXT = '(\w+)';/)?.[1];
         return [{ context, mod: d.name, text }];
     });
@@ -28,13 +28,18 @@ test('each mod drawing a steer box keys it in a context no other mod binds', () 
 });
 
 test.each(drawers.map((d) => [d.mod, d.text]))(
-    '%s binds its steer keys in the context its boxes draw',
+    '%s hands its context to the kit and binds no steer key beside it',
     (_mod, text) => {
-        const bound = [...text.matchAll(/context: ([^,\n]+),/g)].map(
-            ([, c]) => c,
-        );
-        expect(bound.length).toBeGreaterThan(0);
-        expect(new Set(bound)).toEqual(new Set(['`${STEER_CONTEXT} > Input`']));
-        expect(text).toContain('keyContext: STEER_CONTEXT,');
+        expect(text).toContain('context: STEER_CONTEXT,');
+        expect(text).not.toContain('bind_keys(');
     },
 );
+
+test('the kit binds its keys in the context its boxes draw', () => {
+    const kit = readFileSync(join(MODS, '_shared/steer-kit.js'), 'utf8');
+    expect(kit).toMatch(/const on = `\$\{context\} > Input`;/);
+    expect(
+        new Set([...kit.matchAll(/ context: (\w+), ?/g)].map(([, c]) => c)),
+    ).toEqual(new Set(['on']));
+    expect(kit).toContain('keyContext: context,');
+});

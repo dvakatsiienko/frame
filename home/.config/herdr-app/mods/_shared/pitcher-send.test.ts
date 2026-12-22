@@ -15,7 +15,7 @@ vi.mock('herdr', () => ({
             : { code: 0, stderr: '' };
     },
 }));
-const { createDeliver } = await import('./pitcher-send.js');
+const { createDeliver, createSender } = await import('./pitcher-send.js');
 const { deliver } = createDeliver({
     hasLanded: () => false,
     sleep: async () => {},
@@ -36,4 +36,111 @@ test.each([
         }),
     ).toBeNull();
     expect(at.sends).toBe(sends);
+});
+
+/** a sender over a delivery that records itself, and who types into t7 */
+function queue(
+    refusal: (typer: string | null, hasWaited: boolean) => string | null,
+) {
+    const into = new Set<string>();
+    const at = {
+        deliver: async (message: string): Promise<string | null> => {
+            log.push(message);
+            return null;
+        },
+        typer: null as 'chat' | 'orbit' | null,
+    };
+    const log: string[] = [];
+    const send = createSender({
+        deliver: (_a: string, message: string) => at.deliver(message),
+        refusal,
+        typerOf: () => at.typer,
+        typingInto: into,
+    } as never);
+    let waited = 0;
+    const sleep = async (ms: number) => {
+        waited += ms;
+        onWait();
+    };
+    let onWait = () => {};
+    return {
+        at,
+        into,
+        log,
+        onWait: (run: () => void) => {
+            onWait = run;
+        },
+        send: (message: string, isWanted?: () => boolean) =>
+            send('t7', message, null as never, { isWanted, sleep }),
+        waited: () => waited,
+    };
+}
+const waits = (_typer: string | null, hasWaited: boolean) =>
+    hasWaited ? 'it holds' : null;
+
+test('two sends asked at once go one after the other, the terminal free in between', async () => {
+    const q = queue(waits);
+    const held: boolean[] = [];
+    q.at.deliver = async (message) => {
+        held.push(q.into.has('t7'));
+        q.log.push(`${message} in`);
+        await Promise.resolve();
+        q.log.push(`${message} out`);
+        return null;
+    };
+    expect(await Promise.all([q.send('a'), q.send('b')])).toEqual([null, null]);
+    expect(q.log).toEqual(['a in', 'a out', 'b in', 'b out']);
+    expect([held, q.into.size]).toEqual([[true, true], 0]);
+});
+
+test('it waits while another mod types, and goes once that ends', async () => {
+    const q = queue(waits);
+    q.at.typer = 'orbit';
+    q.onWait(() => {
+        if (q.waited() >= 1000) q.at.typer = null;
+    });
+    expect(await q.send('a')).toBeNull();
+    expect([q.log, q.waited()]).toEqual([['a'], 1000]);
+});
+
+test('one refused at once never waits; one that waited 45 s says so', async () => {
+    const q = queue((typer, hasWaited) =>
+        hasWaited ? 'it holds' : typer === 'chat' ? 'pick first' : null,
+    );
+    q.at.typer = 'chat';
+    expect([await q.send('a'), q.waited()]).toEqual(['pick first', 0]);
+    q.at.typer = 'orbit';
+    expect([await q.send('a'), q.waited()]).toEqual(['it holds', 45_000]);
+    expect([q.log, q.into.size]).toEqual([[], 0]);
+});
+
+test('one no longer wanted leaves the queue at once, whatever still types there', async () => {
+    const q = queue(waits);
+    q.at.typer = 'orbit';
+    let isWanted = true;
+    q.onWait(() => {
+        isWanted = false;
+    });
+    expect(await q.send('a', () => isWanted)).toBeNull();
+    expect([q.log, q.waited(), q.into.size]).toEqual([[], 250, 0]);
+});
+
+test('unwanted in the very step it takes the terminal: nothing goes and the terminal is let go', async () => {
+    const q = queue(waits);
+    // asked before the wait, by the wait, and as it takes; the last answer is the one that counts
+    const answers = [true, true, true];
+    expect(await q.send('a', () => answers.shift() ?? false)).toBeNull();
+    expect([q.log, q.into.size]).toEqual([[], 0]);
+});
+
+test('a delivery that throws is told once, never made twice, and the next send goes', async () => {
+    const q = queue(waits);
+    let calls = 0;
+    q.at.deliver = async () => {
+        calls += 1;
+        throw new Error('hc is gone');
+    };
+    expect(await q.send('a')).toBe('Not sent: hc is gone');
+    q.at.deliver = async () => null;
+    expect([await q.send('b'), calls, q.into.size]).toEqual([null, 1, 0]);
 });

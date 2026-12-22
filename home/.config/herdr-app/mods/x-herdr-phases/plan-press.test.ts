@@ -17,6 +17,7 @@ test('two quick presses are written in his order, though the first waits longer 
         makeDir: () =>
             new Promise((done) => setTimeout(done, waits.shift() ?? 0)),
         setError: () => {},
+        setSteer: () => {},
         store: { getItem: () => null, removeItem: () => {}, setItem: () => {} },
     });
     const row = { phases: ['step one'], sid: 'a', taken: 0 } as never;

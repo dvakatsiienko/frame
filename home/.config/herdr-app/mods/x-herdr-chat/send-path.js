@@ -7,11 +7,21 @@ import { hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
 import { joinIo, newId } from './join-io.js';
-import { JOINED_SHOWN_MS, JOINS_DIR, JOIN_TAKE_MS } from './joins.js';
+import {
+    JOINED_FIRST,
+    JOINED_SHOWN_MS,
+    JOINS_DIR,
+    JOIN_TAKE_MS,
+} from './joins.js';
 import { createKeptSends } from './kept-sends.js';
 import { createMagic, retextWait } from './magic.js';
 import { createHold } from './pitcher.js';
-import { createDeliver, endOf, linesSince } from './pitcher-send.js';
+import {
+    createDeliver,
+    createSender,
+    endOf,
+    linesSince,
+} from './pitcher-send.js';
 import {
     clearKeys,
     isVimNormal,
@@ -23,8 +33,6 @@ import { createRested } from './rested.js';
 import { sendBlocked } from './send.js';
 import { hasLandedSince } from './send-landed.js';
 import { sidOf } from './thread.js';
-import { createTurns } from './ticks-file.js';
-import { takeTurn } from './typing-into.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 
@@ -106,40 +114,16 @@ export function createSendPath({
     /** his words on their way now, each send its own entry @type {Set<{ address: string }>} */
     const onWay = new Set();
     const keptSends = createKeptSends(store, newId);
-    /** each terminal's sends, a note's too, one at a time in his order @type {Map<string, ReturnType<typeof createTurns>>} */
-    const sends = new Map();
     const rested = createRested();
 
-    /**
-     * one message to the thread, after whoever types there now, a push of orbit's or a pick, and before the next one
-     * @param {string} address @param {string} message @param {string | null} file
-     * @param {{ started?: (start: number | null) => void, isWanted?: () => boolean }} [on] as `deliver` takes them
-     * @returns {Promise<string | null>} why it did not go
-     */
-    function sendInTurn(address, message, file, on = {}) {
-        const { isWanted = () => true } = on;
-        const inTurn = sends.get(address) ?? createTurns();
-        sends.set(address, inTurn);
-        // a throw is answered here: a turn runs one a second time, and his words would go twice
-        return inTurn(async () => {
-            const isTaken = await takeTurn({
-                isBusy: () => isWanted() && typerOf(address) !== null,
-                sleep: joinIo.sleep,
-                take: () => isWanted() && sendingInto.add(address),
-            });
-            if (!isWanted()) return null;
-            if (!isTaken)
-                return typerOf(address) === 'orbit' ? PUSH_HOLDS : PICK_HOLDS;
-            try {
-                return await deliver(address, message, file, on);
-            } catch (error) {
-                return `Not sent: ${String(error)}`;
-            } finally {
-                sendingInto.delete(address);
-            }
-        });
-    }
-
+    /** one message to the thread, a note's too, after whoever types there now, a push of orbit's or a pick */
+    const sendInTurn = createSender({
+        deliver,
+        refusal: (typer, hasWaited) =>
+            hasWaited ? (typer === 'orbit' ? PUSH_HOLDS : PICK_HOLDS) : null,
+        typerOf,
+        typingInto: sendingInto,
+    });
     /** the mark of the shown thread against its state: taken by a turn, or by none in a minute @param {Context} cx */
     function settle(cx) {
         const file = shownFile();
@@ -252,6 +236,7 @@ export function createSendPath({
         });
         const reason = await sendInTurn(address, out.line, file, {
             isWanted: () => keptSends.isOwn(sent),
+            sleep: joinIo.sleep,
         });
         // a reload made it his draft again, or finds it sent
         if (!keptSends.isOwn(sent)) return null;
@@ -293,6 +278,7 @@ export function createSendPath({
         cx.spawn(async (cx) => {
             const reason = await sendInTurn(address, message, file, {
                 isWanted: () => keptSends.isOwn(id),
+                sleep: joinIo.sleep,
                 started: (start) => keptSends.started(id, start),
             });
             onWay.delete(going);
@@ -485,7 +471,7 @@ export function createSendPath({
                 const screen = (await hc(['read', address, '--lines', '40']))
                     .stdout;
                 if (!/up to edit queued messages/i.test(screen))
-                    return tell('it joined the turn first');
+                    return tell(JOINED_FIRST);
                 const start = await endOf(file);
                 if (start === null)
                     return tell('not taken back: its transcript did not read');
@@ -509,10 +495,10 @@ export function createSendPath({
                         held = keepPulled(texts);
                     },
                 );
-                if (!pulled.length) return tell('it joined the turn first');
+                if (!pulled.length) return tell(JOINED_FIRST);
                 if (isRecalled)
                     return tell(
-                        `it joined the turn first; Claude's box held words: ${handBack(held)}`,
+                        `${JOINED_FIRST}; Claude's box held words: ${handBack(held)}`,
                     );
                 // a send into a prompt that still holds text glues onto it (94bd977c's «plumm»): then all come back
                 await cx.sleep(400);
@@ -549,7 +535,7 @@ export function createSendPath({
                 }
                 tell(
                     !crossed
-                        ? 'it joined the turn first'
+                        ? JOINED_FIRST
                         : isNote?.includes('note')
                           ? 'back in its note'
                           : null,

@@ -9,9 +9,9 @@ import {
     pickOp,
     reactionRow,
     reactionRowsOf,
-    takenIds,
     toggleOwn,
 } from './his-reactions.js';
+import { takenIds } from './joins.js';
 
 const row = (op: 'add' | 'remove', emoji: string, id: string) =>
     reactionRow({ at: 1, emoji, firstWords: 'words', messageId: 'm1', op }, id);

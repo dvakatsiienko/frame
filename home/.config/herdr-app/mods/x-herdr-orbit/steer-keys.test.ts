@@ -44,7 +44,7 @@ vi.mock('fs/promises', () => ({ readdir: async () => [], unlink: vi.fn() }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: element }));
 vi.mock('gpui-base', () => ({
     Input: { new: element },
-    InputState: { new: vi.fn() },
+    InputState: { new: () => ({ on: () => {} }) },
 }));
 vi.stubGlobal('localStorage', {
     getItem: () => null,
@@ -75,7 +75,7 @@ function box() {
     deck.rows = [
         { asks: [{ id: 'o3', pick: 'yes', text: 'go?' }], sid: 's1' },
     ] as never;
-    deck.steers.set('s1:o3', {} as never);
+    deck.steers.make('s1:o3');
     const did = vi.spyOn(deck.presses, 'act').mockReturnValue(undefined);
     const drawn = deck.steerOf({} as never, 's1:o3', 0, false);
     const { on } = drawn as unknown as { on: Map<string, Handler> };

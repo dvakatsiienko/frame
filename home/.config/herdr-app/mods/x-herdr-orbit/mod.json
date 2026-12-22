@@ -29,6 +29,7 @@
         "pitcher-send.js",
         "pitcher.js",
         "press-button.js",
+        "press-write.js",
         "press.js",
         "queued.js",
         "reduced-motion.js",
