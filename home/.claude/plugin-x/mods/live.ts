@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import xterm from '@xterm/headless';
 import pty from 'node-pty';
 
-import { archiveLive } from './live-archive.ts';
+import { watchLive } from './live-archive.ts';
 import {
     type LiveVerb,
     parkedLine,
@@ -240,6 +240,8 @@ async function serve() {
             rows: ROWS,
         },
     );
+    const conversations = watchLive(session.pid, sessionId, home);
+    setInterval(conversations.note, 1000).unref();
     writeFileSync(
         slotFile,
         JSON.stringify({
@@ -256,7 +258,7 @@ async function serve() {
     let frames = 0;
     const stop = (code: number) => {
         session.kill();
-        archiveLive(session.pid, sessionId, home);
+        conversations.archive();
         putBack();
         rmSync(pidFile, { force: true });
         rmSync(`${pidFile}.start`, { force: true });
@@ -266,7 +268,7 @@ async function serve() {
     };
     session.onExit(() => {
         console.error('mods:live: the session ended');
-        archiveLive(session.pid, sessionId, home);
+        conversations.archive();
         putBack();
         rmSync(pidFile, { force: true });
         rmSync(`${pidFile}.start`, { force: true });

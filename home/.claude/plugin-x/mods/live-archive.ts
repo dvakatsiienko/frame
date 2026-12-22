@@ -5,11 +5,24 @@ import { join } from 'node:path';
 
 import { markArchived } from '../skills/herdr/scripts/thread-stop.ts';
 
-/** the conversation the child was born with, and the one a `/clear` in it left it on */
-export function archiveLive(pid: number, bornAs: string, home: string) {
-    const projects = join(home, '.claude/projects');
-    for (const id of new Set([bornAs, sessionNow(pid, home) ?? bornAs]))
-        markArchived(id, projects);
+/**
+ * every conversation the child is on while it runs, its born one first: cc drops its session file as it leaves, so a
+ * `/clear`'s new id is noted before the end
+ */
+export function watchLive(pid: number, bornAs: string, home: string) {
+    const ids = new Set([bornAs]);
+    const note = () => {
+        const now = sessionNow(pid, home);
+        if (now) ids.add(now);
+    };
+    return {
+        archive() {
+            note();
+            for (const id of ids)
+                markArchived(id, join(home, '.claude/projects'));
+        },
+        note,
+    };
 }
 
 function sessionNow(pid: number, home: string) {

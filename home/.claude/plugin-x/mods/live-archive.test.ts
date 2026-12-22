@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
-import { archiveLive } from './live-archive.ts';
+import { watchLive } from './live-archive.ts';
 
 const made: string[] = [];
 afterEach(() => {
@@ -28,11 +28,12 @@ const world = (now: string | undefined, transcripts: string[]) => {
     for (const id of transcripts)
         writeFileSync(join(project, `${id}.jsonl`), '');
     return {
-        archive: () => archiveLive(7, 'born', home),
+        live: watchLive(7, 'born', home),
         marked: () =>
             ['born', 'cleared', 'other'].filter((id) =>
                 existsSync(join(project, id, 'archived.json')),
             ),
+        sessionFile: join(home, '.claude/sessions/7.json'),
     };
 };
 
@@ -52,7 +53,15 @@ it.each([
     'a live session that ends is archived: %s',
     (_, now, transcripts, marked) => {
         const w = world(now, transcripts);
-        w.archive();
+        w.live.archive();
         expect(w.marked()).toEqual(marked);
     },
 );
+
+it('a child that left by itself after a /clear is archived under both', () => {
+    const w = world(file('cleared'), ['born', 'cleared', 'other']);
+    w.live.note();
+    rmSync(w.sessionFile);
+    w.live.archive();
+    expect(w.marked()).toEqual(['born', 'cleared']);
+});
