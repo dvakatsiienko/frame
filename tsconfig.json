@@ -32,6 +32,7 @@
     "herdr/*.ts",
     "herdr/design/*.ts",
     "brand/profile/*.ts",
+    "import/raycast/extensions/x-ray/script/*.ts",
     "_clio/script/*.ts",
     "recipes/*/scripts/*.ts",
     "home/.claude/plugin-x/lib/*.ts",

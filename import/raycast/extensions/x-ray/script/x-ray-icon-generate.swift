@@ -1,5 +1,5 @@
-// Renders one emoji as an x-ray command tile. Invoked by `script/x-ray-icon-generate.ts`, never by hand.
-//   swift script/lib/x-ray-icon-generate.swift <emoji> <out.png>
+// Renders one emoji as an x-ray command tile. Invoked by `x-ray-icon-generate.ts` beside it, never by hand.
+//   swift x-ray-icon-generate.swift <emoji> <out.png>
 //
 // Two passes, because emoji metrics lie. `size(withAttributes:)` reports the line box —
 // ascender, descender and leading included — and for Apple Color Emoji that box is both
