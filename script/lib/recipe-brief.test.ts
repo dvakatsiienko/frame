@@ -37,7 +37,7 @@ function build() {
     `---\nkind: refresh\n---\n\n# refresh-probe\n\n${ WANT }\n\n## the artifact\n\nnone.\n\n${ VECTORS }\n\n## steps\n\n1. run\n`,
   );
   const run = spawnSync(
-    'node',
+    'bun',
     [ path.join(root, 'script/recipe-brief.ts'), 'refresh-probe' ],
     { encoding: 'utf8', timeout: 10_000 },
   );

@@ -1,7 +1,7 @@
 // the boots table (FRM-678): how many times each mods test file starts the host, counted from the file with no run. a host
 // start reloads the whole mod, the cost that roasted the mac, so a file past its row reds at its first commit
 // the cpu caps beside it (script/test-cpu-budget.tsv) rise by the same door: a raised row with no tick of dima's reds
-// usage: node boots.ts [--raises]   the check, or the rows a push raises, its lines on stdin
+// usage: bun boots.ts [--raises]   the check, or the rows a push raises, its lines on stdin
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
