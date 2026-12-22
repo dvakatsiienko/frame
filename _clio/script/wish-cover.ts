@@ -14,8 +14,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { readArchive } from './flyway-notes.ts';
-import { TICKET_LINE } from './pocket-check.ts';
+import { TICKET_LINE, readArchive } from './flyway-notes.ts';
 
 // backlog 2.0 files a done item in completed/, an unfinished one in archive/tasks/
 const pocketDirs = ['pocket/tasks', 'pocket/completed', 'pocket/archive/tasks'];

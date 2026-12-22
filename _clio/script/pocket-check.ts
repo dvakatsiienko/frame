@@ -18,7 +18,7 @@ import {
     flywaySorted,
     isTail,
 } from './flyway-done.ts';
-import { notesOf } from './flyway-notes.ts';
+import { TICKET_LINE, notesOf } from './flyway-notes.ts';
 import {
     type Groomed,
     groomStep,
@@ -59,9 +59,6 @@ const CLOSE_LINE = /^close:/;
 // a dropped clause's proof: an orbit ask id, or «dima» with a date or a time
 const INNER_DROP = /\([^()]*\bW\d+\b[^()]*\bdropped\b[^()]*\)/gi;
 const DIMA_VERDICT = /\bo\d+\b|\bdima\s+(?:\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2})\b/i;
-// the one ticket-line shape, shared with wish-cover
-export const TICKET_LINE =
-    /^[ \t]*(?:- )?(?:ticket|moved to linear):\s*((?:FRM|BYT)-\d+)/gim;
 // a «held:» line vouches for its own ticket only this long
 const HELD_DAYS = 3;
 const HELD_LINE = /^held: (\d{4}-\d{2}-\d{2}) — (.*)$/gm;

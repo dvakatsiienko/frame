@@ -165,9 +165,7 @@ describe('siesta-checks', () => {
         const out = run(home, '00:00', env);
         expect(out.status).toBe(1);
         expect(section(out.stdout, 'thread names')).toContain(
-            '🔴 «⚡ 🔧 cli | FRM-9» (pid ' +
-                process.pid +
-                "): FRM-9 is completed; rename it: x thread rename '⚡ 🔧 cli | FRM-9' '<new name>'",
+            `🔴 «⚡ 🔧 cli | FRM-9» (pid ${process.pid}): FRM-9 is completed; rename it: x thread rename '⚡ 🔧 cli | FRM-9' '<new name>'`,
         );
     });
 

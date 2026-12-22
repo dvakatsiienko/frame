@@ -287,9 +287,7 @@ describe('clio-lanes-radar', () => {
         w.session('⚡ 🔧 cli | FRM-9', 'sid-c');
         w.states({ tickets: { 'FRM-9': 'canceled' } });
         expect(w.run()).toContain(
-            'stale thread names:\n🔴 «⚡ 🔧 cli | FRM-9» (pid ' +
-                process.pid +
-                "): FRM-9 is canceled; rename it: x thread rename '⚡ 🔧 cli | FRM-9' '<new name>'",
+            `stale thread names:\n🔴 «⚡ 🔧 cli | FRM-9» (pid ${process.pid}): FRM-9 is canceled; rename it: x thread rename '⚡ 🔧 cli | FRM-9' '<new name>'`,
         );
         w.states({ tickets: { 'FRM-9': 'started' } });
         expect(w.run()).not.toContain('stale thread names');

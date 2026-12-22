@@ -4,7 +4,6 @@
 // the method is the 20 Nov pace read across lanes (FRM-672's refs), ported from its pace.py
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 
 // S is 4 h, M 8 h (dima's o2 pick b, FRM-672:W11); a size with no budget reads «no projection»
@@ -138,6 +137,7 @@ export function readTranscript(text: string, scratchpad = '') {
     };
     for (const raw of text.split('\n')) {
         if (!raw.trim()) continue;
+        // oxlint-disable-next-line typescript/no-explicit-any -- a transcript line's fields depend on its type
         let entry: Record<string, any>;
         try {
             entry = JSON.parse(raw);

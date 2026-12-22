@@ -3,6 +3,10 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+// the one ticket-line shape, for pocket-check and wish-cover
+export const TICKET_LINE =
+    /^[ \t]*(?:- )?(?:ticket|moved to linear):\s*((?:FRM|BYT)-\d+)/gim;
+
 const NOTES_BEGIN = '<!-- SECTION:NOTES:BEGIN -->\n';
 const NOTES_END = '<!-- SECTION:NOTES:END -->';
 // the day a block carries: its own head («done 2026-11-25 …», «hoist 11-25: …»), or a W-line's «(2026-11-25 12:46, …)» stamp
