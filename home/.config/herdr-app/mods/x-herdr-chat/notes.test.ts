@@ -601,6 +601,16 @@ describe('a reload as a note was sent', () => {
         await vi.waitFor(() => expect(w.rows()).toEqual([]));
     });
 
+    // an Esc hands a taken row back to the next turn, and his note would go twice
+    test('joined since and in a turn, the cut send landing still takes its row out', async () => {
+        const { id, line, w } = await cut();
+        await w.notes.join(THREAD, id, 0);
+        w.joins = { ...ON, taken: [w.note(id).joinId ?? ''] };
+        w.pass(1000);
+        w.notes.arrived(THREAD, [{ at: w.stamp(), text: line }]);
+        await vi.waitFor(() => expect(w.rows()).toEqual([]));
+    });
+
     test('joined since at another place under the reply, the cut send still sends it once', async () => {
         const { id, line, w } = await cut();
         await w.notes.join(THREAD, id, 1);

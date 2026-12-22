@@ -15,6 +15,7 @@
         "close-press.js",
         "drag-view.js",
         "drag.js",
+        "file-edits.js",
         "focus-ring.js",
         "folder-change.js",
         "hint.js",

@@ -30,9 +30,13 @@ const said = async (command, args) => {
     return r?.code === 0 ? r.stdout : null;
 };
 
-/** when a file last changed, in seconds; null when it is not there @param {string} path @returns {Promise<string | null>} */
-export const changeTime = async (path) =>
-    (await said('stat', ['-L', '-f', '%m', path]))?.trim() || null;
+/** when a file last changed, in seconds; null when it is not there, or a link to none @param {string} path @returns {Promise<string | null>} */
+export async function changeTime(path) {
+    const answer = await said('stat', ['-L', '-f', '%m %HT', path]);
+    // -L reads a link's target; a link to none it reads as the link itself
+    const [, time, kind] = /^(\d+) (.+)/.exec(answer ?? '') ?? [];
+    return time && kind !== 'Symbolic Link' ? time : null;
+}
 
 /** a picture's size in pixels; null for a file sips can't read @param {string} path @returns {Promise<{ w: number, h: number } | null>} */
 export async function pictureSize(path) {

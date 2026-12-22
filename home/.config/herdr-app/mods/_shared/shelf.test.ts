@@ -38,13 +38,13 @@ async function actsAfter(...lists: string[][]) {
     return seen;
 }
 
-/** a view's context whose timers fire at once, their waits kept */
+/** a view's context whose timers fire at once, their waits kept, never a 0 */
 function fakeCx(waits: number[] = []) {
     return {
         spawn: (run: (cx: unknown) => Promise<void>) => void run(fakeCx(waits)),
         timer: {
             after: (ms: number, fire: () => void) => {
-                waits.push(ms);
+                if (ms > 0) waits.push(ms);
                 fire();
             },
         },

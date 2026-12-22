@@ -1,11 +1,18 @@
 import { expect, test, vi } from 'vitest';
 import '../_shared/emoji-fixture.ts';
 
-const make = (): unknown =>
-    new Proxy(() => undefined, { apply: () => make(), get: () => make() });
+const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
-vi.mock('gpui-kit', () => ({ div: make, image: make, svg: make }));
-vi.mock('gpui-base', () => ({ TextView: {}, h_flex: make, v_flex: make }));
+vi.mock('gpui-kit', () => ({
+    div: element,
+    image: element,
+    svg: element,
+}));
+vi.mock('gpui-base', () => ({
+    TextView: {},
+    h_flex: element,
+    v_flex: element,
+}));
 const { createFind } = await import('./find.js');
 const { createMessageRows } = await import('./message-row.js');
 const { createRowModel } = await import('./row-model.js');

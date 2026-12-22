@@ -83,7 +83,7 @@ function ledge(now: typeof WORKING | typeof IDLE, isReduced = false) {
         d.id,
         ...d.children.flatMap(ids),
     ];
-    return { ids: ids(byId(row, 'chat-bar-row')), row };
+    return { band, ids: ids(byId(row, 'chat-bar-row')), row };
 }
 
 beforeEach(() => {
@@ -96,15 +96,23 @@ describe('the step line', () => {
         beforeEach(() => vi.useFakeTimers());
         afterEach(() => vi.useRealTimers());
 
+        const at = () => {
+            const [shimmer] = made as [Shimmer];
+            const { drawn } = shimmer.render() as {
+                drawn: ReturnType<typeof byId>;
+            };
+            return [drawn.id, drawn.value('left')];
+        };
+
+        test('and rests on a screen drawn with no ledge, the opening’s', () => {
+            const { band } = ledge(WORKING);
+            band.drawn(Date.now());
+            vi.advanceTimersByTime(REST_MS + PASS_MS);
+            expect(at()).toEqual(['chat-bar-shimmer-0', -140]);
+        });
+
         test('left to right on every pass, never back', () => {
             expect(ledge(WORKING).ids).toContain('shimmer');
-            const at = () => {
-                const [shimmer] = made as [Shimmer];
-                const { drawn } = shimmer.render() as {
-                    drawn: ReturnType<typeof byId>;
-                };
-                return [drawn.id, drawn.value('left')];
-            };
             const seen = [at()];
             for (const ms of [REST_MS, PASS_MS, REST_MS]) {
                 vi.advanceTimersByTime(ms);

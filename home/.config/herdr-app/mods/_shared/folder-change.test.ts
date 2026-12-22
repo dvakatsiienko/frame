@@ -13,13 +13,26 @@ const { onFolderChange } = await import('./folder-change.js');
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
 const pauses: (() => void)[] = [];
+let isReloaded = false;
+/** what ended the loop */
+let end: unknown = null;
 const cx = {
-    spawn: (run: (cx: unknown) => Promise<void>) => void run(cx),
-    timer: { after: (_ms: number, fire: () => void) => pauses.push(fire) },
+    spawn: (run: (cx: unknown) => Promise<void>) =>
+        void run(cx).catch((err) => {
+            end = err;
+        }),
+    timer: {
+        after: (ms: number, fire: () => void) => {
+            if (isReloaded) throw new Error('this build was reloaded');
+            if (ms > 0) pauses.push(fire);
+        },
+    },
 };
 beforeEach(() => {
     watches.length = 0;
     pauses.length = 0;
+    isReloaded = false;
+    end = null;
 });
 
 test.each([
@@ -77,4 +90,14 @@ test('a read that throws is logged, and the next change is still read', async ()
     expect(act).toHaveBeenCalledTimes(2);
     expect(logged).toHaveBeenCalledOnce();
     logged.mockRestore();
+});
+
+test('a reloaded mod’s old loop ends at the next change, its read never run', async () => {
+    const act = vi.fn();
+    onFolderChange(cx as never, '/d', act);
+    isReloaded = true;
+    watches.at(-1)?.done(['/d/a']);
+    await settle();
+    expect(String(end)).toContain('reloaded');
+    expect([watches.length, act.mock.calls.length]).toEqual([1, 1]);
 });

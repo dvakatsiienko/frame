@@ -3,36 +3,27 @@
 import { exec, readTextFile, writeTextFile } from 'herdr';
 
 import { withBandPress } from './band-press.js';
+import { createFileEdits } from './file-edits.js';
 
-/** the last press asked for, written or failed @type {Promise<unknown>} */
-let lastPress = Promise.resolve();
+const inFile = createFileEdits();
 
 /**
- * one press appended to `<dir>/band.jsonl` after every one this mod asked for before it, in his order, with herdr's
- * compare-and-swap write: a file another mod changed since the read is read again, so no other press is lost
+ * one press appended to `<dir>/band.jsonl`, in the order he pressed, with herdr's compare-and-swap write: a file changed
+ * since the read is read again, so no other press is lost
  * @param {string} dir the press folder, whole @param {import('./band-press.js').PressLine} line
  */
-export function appendPress(dir, line) {
-    const written = lastPress.then(() => append(dir, line));
-    lastPress = written.catch(() => {});
-    return written;
-}
-
-/** @param {string} dir @param {import('./band-press.js').PressLine} line */
-async function append(dir, line) {
-    const made = await exec('mkdir', ['-p', dir]);
-    if (made.code !== 0) throw new Error(made.stderr.trim() || 'mkdir failed');
+export async function appendPress(dir, line) {
     const path = `${dir}/band.jsonl`;
-    for (let tries = 2; ; tries--) {
-        const text = await readTextFile(path).catch(() => null);
-        try {
-            return await writeTextFile(
-                path,
-                withBandPress(text, line, line.at),
-                text,
-            );
-        } catch (error) {
-            if (tries <= 1) throw error;
-        }
-    }
+    await inFile(
+        {
+            async read() {
+                const made = await exec('mkdir', ['-p', dir]);
+                if (made.code !== 0)
+                    throw new Error(made.stderr.trim() || 'mkdir failed');
+                return readTextFile(path).catch(() => null);
+            },
+            write: (text, expected) => writeTextFile(path, text, expected),
+        },
+        (text) => withBandPress(text, line, line.at),
+    );
 }

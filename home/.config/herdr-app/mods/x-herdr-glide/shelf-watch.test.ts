@@ -32,13 +32,13 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
 // glide's order of the cards, kept nowhere: these rows read the file
 const noStore = { getItem: () => null, setItem: () => {} };
 
-/** a view's context whose timers fire at once, their waits kept */
+/** a view's context whose timers fire at once, their waits kept, never a 0 */
 function fakeCx(waits: number[] = []) {
     return {
         spawn: (run: (cx: unknown) => Promise<void>) => void run(fakeCx(waits)),
         timer: {
             after: (ms: number, fire: () => void) => {
-                waits.push(ms);
+                if (ms > 0) waits.push(ms);
                 fire();
             },
         },
@@ -85,7 +85,7 @@ test('glide reads an unread lanes.json again, with no write to wake it', async (
         spawn: (run: (cx: unknown) => Promise<void>) => void run(cx),
         timer: {
             after: (ms: number, fire: (cx: unknown) => void) => {
-                waits.push(ms);
+                if (ms > 0) waits.push(ms);
                 fire(cx);
             },
         },

@@ -3,11 +3,22 @@ import { beforeEach, expect, test, vi } from 'vitest';
 const ran = vi.hoisted(() => vi.fn());
 vi.mock('herdr', () => ({ exec: ran }));
 
-const { copyName, copyPrefix, cutToFill } = await import('./picture-copy.js');
+const { changeTime, copyName, copyPrefix, cutToFill } = await import(
+    './picture-copy.js'
+);
 
 beforeEach(() => {
     ran.mockReset();
     ran.mockResolvedValue({ code: 0, stdout: '' });
+});
+
+test.each([
+    ['a file', { code: 0, stdout: '100 Regular File\n' }, '100'],
+    ['a link to none', { code: 0, stdout: '100 Symbolic Link\n' }, null],
+    ['no file', { code: 1, stdout: '' }, null],
+])('%s: when it changed', async (_what, answer, time) => {
+    ran.mockResolvedValue(answer);
+    expect(await changeTime('/a')).toBe(time);
 });
 
 test('two paths one hash alone confuses have copies of their own', () => {

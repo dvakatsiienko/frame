@@ -124,6 +124,19 @@ describe('his settings file', () => {
         expect(settingRowsIn(at.text)).toEqual({ b: true });
     });
 
+    test('a save a reload cut off goes with the next one, and holds up none', async () => {
+        const { at, herdr, save } = disk('{"rows":{}}');
+        const dropped = {
+            ...herdr,
+            writeTextFile: () => new Promise<null>(() => {}),
+        };
+        void saveSettingsFile(dropped, (text) =>
+            JSON.stringify({ rows: { ...settingRowsIn(text), a: 1, b: 1 } }),
+        );
+        await save('b');
+        expect(settingRowsIn(at.text)).toEqual({ a: 1, b: true });
+    });
+
     test('changed while it was read: the save reads it again and keeps the other change', async () => {
         const { at, save } = disk('{"rows":{}}', '{"rows":{"theirs":true}}');
         await save('mine');

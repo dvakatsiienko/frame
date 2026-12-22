@@ -2,6 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const at = vi.hoisted(() => ({
     file: null as string | null,
+    /** herdr drops what a reloaded copy awaits: its next write never answers */
+    isDropped: false,
     mkdir: { code: 0, stderr: '' },
     /** what another writer puts there right before each write of ours */
     races: [] as string[],
@@ -14,6 +16,10 @@ vi.mock('herdr', () => ({
     },
     writeTextFile: async (_p: string, text: string, was: string | null) => {
         at.file = at.races.shift() ?? at.file;
+        if (at.isDropped) {
+            at.isDropped = false;
+            return new Promise(() => {});
+        }
         if (at.file !== was) throw new Error('changed since it was read');
         at.file = text;
     },
@@ -26,6 +32,7 @@ const mine = `${JSON.stringify(LINE)}\n`;
 beforeEach(() => {
     Object.assign(at, {
         file: null,
+        isDropped: false,
         mkdir: { code: 0, stderr: '' },
         races: [],
     });
@@ -42,10 +49,13 @@ test('a press another mod writes between the read and the write stays, and his j
     expect(at.file).toBe(theirs(1) + mine);
 });
 
-test('a file that changes under both tries is told, never written over', async () => {
-    at.races = [theirs(1), theirs(2)];
+test('a file that changes under every try is told, never written over', async () => {
+    at.races = [theirs(1), theirs(2), theirs(3)];
     await expect(appendPress('/dir', LINE)).rejects.toThrow('changed since');
-    expect(at.file).toBe(theirs(2));
+    expect(at.file).toBe(theirs(3));
+    // the refused one is told, so the next press takes nothing along
+    await appendPress('/dir', { ...LINE, at: 6 });
+    expect(at.file).not.toContain(mine);
 });
 
 test('three presses in one step all land, in his order', async () => {
@@ -60,6 +70,14 @@ test('a press that failed never stops the next one', async () => {
     at.mkdir = { code: 0, stderr: '' };
     await appendPress('/dir', LINE);
     expect(at.file).toBe(mine);
+});
+
+test('a press a reload cut off goes with the next one, and holds up none', async () => {
+    at.isDropped = true;
+    void appendPress('/dir', LINE);
+    await vi.waitFor(() => expect(at.isDropped).toBe(false));
+    await appendPress('/dir', { ...LINE, at: 6 });
+    expect(at.file).toBe(`${mine}${JSON.stringify({ ...LINE, at: 6 })}\n`);
 });
 
 test('a folder that cannot be made is told, in its own words', async () => {

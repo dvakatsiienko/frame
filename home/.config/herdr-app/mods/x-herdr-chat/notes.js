@@ -245,8 +245,8 @@ export function createNotes({
         work.run(id, async () => {
             const note = find(thread, id);
             if (note?.state !== 'sent' || !note.joinId) return;
-            const answer = await rowOut(thread, note.joinId);
-            if (answer !== 'held') tell(thread, id, { type: 'rowOut' });
+            if (await rows.drop(sidOf(thread), note.joinId))
+                tell(thread, id, { type: 'rowOut' });
         }).catch(() => {});
     }
 

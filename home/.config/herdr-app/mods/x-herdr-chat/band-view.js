@@ -659,6 +659,8 @@ export function createBand({
         /** the band and the bar as they draw now, kept so a tick that finds them changed draws again @param {number} now */
         drawn(now) {
             const drawn = drawnNow(now);
+            // the bar sets it as it draws; a screen without one, the opening's, moves nothing
+            words.isMoving = false;
             bandKey = JSON.stringify(drawn);
             return drawn;
         },

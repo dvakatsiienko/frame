@@ -23,6 +23,8 @@ export function onFolderChange(cx, dir, act) {
         /** @type {string[]} */
         let changed = [];
         for (;;) {
+            // a reloaded mod's old build ends here: its next `cx` use throws, and nothing below may catch that
+            cx.timer.after(0, () => {});
             const watch = arm();
             try {
                 await act(cx, changed);

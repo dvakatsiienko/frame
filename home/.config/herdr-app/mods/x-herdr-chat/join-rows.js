@@ -48,6 +48,14 @@ export function createJoinRows({ io, dir }) {
                 if (!isIn) unwritten.add(id);
                 return isIn;
             }),
+        /** its row out of the file whatever a turn did with it: an Esc would hand it in again @param {string} sid @param {string} id @returns {Promise<boolean>} false: another writer kept the file */
+        drop: (sid, id) =>
+            turns.run(
+                id,
+                async () =>
+                    unwritten.delete(id) ||
+                    (await takeOutJoin(io, fileOf(sid), id)) !== 'held',
+            ),
         /**
          * its words replaced, asked for once its turn comes: an edit behind another one never writes what he has changed since
          * @param {string} sid @param {string} id

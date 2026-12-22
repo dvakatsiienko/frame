@@ -114,7 +114,7 @@ describe('a picture opened whole', () => {
             const [from = '', to = ''] = args.slice(-2);
             if (cmd === 'stat')
                 return to in files
-                    ? { code: 0, stdout: `${time}\n` }
+                    ? { code: 0, stdout: `${time} Regular File\n` }
                     : { code: 1, stdout: '' };
             if (cmd === 'sips')
                 return {

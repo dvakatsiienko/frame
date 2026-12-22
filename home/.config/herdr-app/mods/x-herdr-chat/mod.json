@@ -14,6 +14,7 @@
         "deck-block.js",
         "emoji-names.js",
         "emoji.js",
+        "file-edits.js",
         "file-links.js",
         "five-hour.js",
         "focus-ring.js",
