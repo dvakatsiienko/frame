@@ -17,6 +17,7 @@ export default {
     '**/skills-lock.json',
     // written by tools: the agents' own stores, n8n's exports, the raycast command that blocks a sender
     'home/.claude/shelf/**',
+    'script/jev/**',
     '_clio/blueprints/*.n8n.json',
     'gmail/blocklist.json',
     // x-mod-holds' writer's bytes, held equal by mods/holds-file.test.ts

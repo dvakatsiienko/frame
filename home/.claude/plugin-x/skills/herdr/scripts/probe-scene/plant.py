@@ -1,7 +1,7 @@
 # a made-up home for the probe's panels: five threads, their asks, a plan, lanes; nothing of dima's
 import json,os,subprocess,sys,time
 H=os.path.expanduser('~/.cache/herdr-probe/scene'); C=H+'/.claude'; S=C+'/shelf'
-for d in('sessions','shelf/board/herdr-state','shelf/board/orbit-ticks','shelf/board/herdr-settings','shelf/board/reactions','shelf/board/herdr-joins','shelf/board/band-presses','shelf/seen/you-should-know'): os.makedirs(f'{C}/{d}',exist_ok=True)
+for d in('sessions','shelf/board/herdr-state','shelf/board/orbit-ticks','shelf/board/herdr-settings','shelf/board/reactions','shelf/board/herdr-joins','shelf/board/band-presses','shelf/seen/you-should-know','shelf/fleet'): os.makedirs(f'{C}/{d}',exist_ok=True)
 scene=sys.argv[1] if len(sys.argv)>1 else 'main'
 pf=H+'/pids.json'
 pids=json.load(open(pf)) if os.path.exists(pf) else []
@@ -38,19 +38,19 @@ if scene=='round': asks={0:[ask('o3','🧱 keep the thick edges?','Sent back onc
 plans={0:['tabs: the last row lines up','sidebar: the meter at a row’s end','siesta: he looks at the three','chat: the reply’s edge','orbit: one head for every card','light theme first, then dark']}
 for i,(n,st,ago,ctx,model,hot,wait) in enumerate(T):
     json.dump({'pid':pids[i],'sessionId':sid(i),'name':n,'cwd':H,'status':'busy' if st=='working' else 'idle'},open(f'{C}/sessions/{pids[i]}.json','w'))
-    f=f'{S}/herdr-state/{sid(i)}.json'
+    f=f'{S}/board/herdr-state/{sid(i)}.json'
     if st is None:
         continue
     json.dump({'v':1,'at':now,'sid':sid(i),'pid':pids[i],'name':n,'label':'demo','state':'idle' if st=='blocked' else st,'since':now-ago*M-5000,'ctx':ctx,'model':model,'hot':{'since':now} if hot else None,'wait':wait,'asks':asks.get(i,[]),'hiddenAsks':[],'plan':{'lines':plans.get(i,[])},'taken':0,'joins':{'joined':[],'push':[],'taken':[],'waiting':[]},'rounds':None,'succ':None,'wind':None},open(f,'w'))
-open(f'{S}/orbit-ticks/{sid(0)}.jsonl','w').write('' if scene=='empty' else json.dumps({'at':now,'id':'o2','verdict':'tick','text':'x'})+'\n'+json.dumps({'at':now+1,'id':'o3','verdict':'replay','text':'x'})+'\n')
-json.dump({'threads':[{'sessionId':sid(i),'pid':pids[i],'name':t[0],'display':t[0],'cwd':H,'procStart':start(pids[i]),'at':now} for i,t in enumerate(T)]},open(S+'/threads.json','w'))
+open(f'{S}/board/orbit-ticks/{sid(0)}.jsonl','w').write('' if scene=='empty' else json.dumps({'at':now,'id':'o2','verdict':'tick','text':'x'})+'\n'+json.dumps({'at':now+1,'id':'o3','verdict':'replay','text':'x'})+'\n')
+json.dump({'threads':[{'sessionId':sid(i),'pid':pids[i],'name':t[0],'display':t[0],'cwd':H,'procStart':start(pids[i]),'at':now} for i,t in enumerate(T)]},open(S+'/fleet/threads.json','w'))
 L=lambda id,title,tk,n,cur,done:{'id':id,'title':title,'ticket':tk,'items':[{'text':x,'isDone':j<done} for j,x in enumerate(n)],'current':cur,'endedAt':None}
-json.dump({'lanes':[] if scene=='empty' else [L('l1','herdr — the new look','FRM-100',['the sheet of parts','three drawings','he picks one','the window is built'],2,2),L('l2','speak — a calmer voice','FRM-101',['a list of voices','his pick'],2,2)]},open(S+'/lanes.json','w'))
-json.dump({'rate_limits':{'five_hour':{'used_percentage':34,'resets_at':now//1000+6100},'seven_day':{'used_percentage':40,'resets_at':now//1000+300000}},'at':now},open(S+'/cc-usage-window.json','w'))
-json.dump({'v':1,'afk':{'at':now,'on':False}},open(S+'/herdr-state/fleet.json','w'))
-json.dump(json.load(open(os.path.expanduser('~/.claude/shelf/board/second-wind.json'))),open(S+'/second-wind.json','w'))
+json.dump({'lanes':[] if scene=='empty' else [L('l1','herdr — the new look','FRM-100',['the sheet of parts','three drawings','he picks one','the window is built'],2,2),L('l2','speak — a calmer voice','FRM-101',['a list of voices','his pick'],2,2)]},open(S+'/fleet/lanes.json','w'))
+json.dump({'rate_limits':{'five_hour':{'used_percentage':34,'resets_at':now//1000+6100},'seven_day':{'used_percentage':40,'resets_at':now//1000+300000}},'at':now},open(S+'/fleet/cc-usage-window.json','w'))
+json.dump({'v':1,'afk':{'at':now,'on':False}},open(S+'/board/herdr-state/fleet.json','w'))
+json.dump(json.load(open(os.path.expanduser('~/.claude/shelf/board/second-wind.json'))),open(S+'/board/second-wind.json','w'))
 rows=json.load(open(os.path.expanduser('~/.claude/shelf/board/herdr-settings/settings.json')))
 for a in sys.argv[2:]:
     k,v=a.split('=',1); rows['rows'][k]=json.loads(v)
-json.dump(rows,open(S+'/herdr-settings/settings.json','w'))
+json.dump(rows,open(S+'/board/herdr-settings/settings.json','w'))
 json.dump({'pids':pids},open(H+'/ok.json','w')); print(pids)
