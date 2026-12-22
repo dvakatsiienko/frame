@@ -116,6 +116,6 @@ PK-349:W3231 (2026-12-22 10:35, dima): Apart from everything else, I want to ask
 PK-349:W3232 (2026-12-22 10:35, dima): The shelf's final move can run on any day after the halt, since that way your condition is met.
 PK-349:W3233 (2026-12-22 10:35, dima): Inspect your boot and its related parts: are there other redundant things, anything else to optimize, do you like your boot? ❓
 PK-349:W3234 (2026-12-22 10:35, dima): Remind me what the reply checker's rules enforce, and how to turn them from noisy into easy to read, still useful and working. ❓
-PK-349:W3235 (2026-12-22 10:38, dima): Is the claude-api prompt audit worth a rerun, and does it work with Opus and Sonnet 5.6 in mind? ❓
-PK-349:W3236 (2026-12-22 10:38, dima): In the mess hunt over memories you said the fleet's memories and your own contradict each other: where? Let's see how to groom your own memories. ❓
+PK-349:W3235 (2026-12-22 10:35, dima): Is the claude-api prompt audit worth a rerun, and does it work with Opus and Sonnet 5.6 in mind? ❓
+PK-349:W3236 (2026-12-22 10:35, dima): In the mess hunt over memories you said the fleet's memories and your own contradict each other: where? Let's see how to groom your own memories. ❓
 <!-- SECTION:NOTES:END -->
