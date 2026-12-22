@@ -27,7 +27,9 @@ vi.mock('gpui-base', () => ({
         return el;
     },
 }));
-const { VIEW, createWindow, kept } = await import('./message-list-world.ts');
+const { FRAME_MS, VIEW, createWindow, kept } = await import(
+    './message-list-world.ts'
+);
 
 beforeEach(() => {
     kept.clear();
@@ -904,4 +906,32 @@ test('a message that did get shorter while off the screen takes its new height',
     w.cx.notify();
     w.run(1_500);
     expect(gpui.seen.list?.sizes[2]).toBe(400);
+});
+
+// a folded reply draws 24 of its lines: held against its whole text, its true height waited as if it were too low
+const longText = Array.from({ length: 120 }, (_, i) => `line ${i}`).join('\n');
+
+test('a folded reply takes its height at once when the thread opens on it', () => {
+    const w = createWindow([300, 300, 300, 400, 300, 620], (px) => px);
+    w.version('r5', longText, 'fold');
+    w.run(2 * FRAME_MS);
+    expect(gpui.seen.list?.sizes[5]).toBe(620);
+});
+
+test('a reply read whole takes its folded height at once when it folds', () => {
+    const real = [300, 300, 2600, 400, 300, 300, 300, 300];
+    const w = createWindow(real, (px) => px);
+    w.version('r2', longText);
+    w.land('r2', 0);
+    w.run(1_500);
+    real[2] = 620;
+    w.version('r2', longText, 'fold');
+    w.run(3 * FRAME_MS);
+    expect(gpui.seen.list?.sizes[2]).toBe(620);
+});
+
+test('a small row a little under its guess takes its height at once', () => {
+    const w = createWindow([300, 300, 300, 400, 300, 32], (px) => px);
+    w.run(2 * FRAME_MS);
+    expect(gpui.seen.list?.sizes[5]).toBe(32);
 });

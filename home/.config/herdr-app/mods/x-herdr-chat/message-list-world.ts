@@ -536,10 +536,10 @@ export function createWindow(
                 cx,
             );
         },
-        /** a row's next version, its words as given */
-        version(id: string, text: string) {
+        /** a row's next version, its words as given, drawn as `look` says */
+        version(id: string, text: string, look?: 'fold') {
             rows = rows.map((r) =>
-                r.id === id ? { ...r, text, version: r.version + 1 } : r,
+                r.id === id ? { ...r, look, text, version: r.version + 1 } : r,
             );
             isDirty = true;
         },

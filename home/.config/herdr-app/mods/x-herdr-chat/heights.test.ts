@@ -117,6 +117,23 @@ describe('the guess before a row is measured', () => {
         expect(narrow).toBeGreaterThan(long);
     });
 
+    test('a folded reply is its shown lines, whatever its text', () => {
+        const long = row('a', 1, 'x\n'.repeat(120));
+        const longer = row('a', 1, 'x\n'.repeat(400));
+        const folded = guessHeight({ ...long, look: 'fold' }, 600);
+        expect(folded).toBe(guessHeight({ ...longer, look: 'fold' }, 600));
+        expect(folded).toBeLessThan(guessHeight(long, 600) / 2);
+    });
+
+    test('the pictures his message sent count in their own row, never in his words’', () => {
+        const sent = { ...row('a'), pictures: [{}] };
+        const plain = guessHeight(row('a'), 600);
+        expect(guessHeight({ ...sent, kind: 'mine' }, 600)).toBe(plain);
+        expect(guessHeight({ ...sent, kind: 'file' }, 600)).toBeGreaterThan(
+            plain,
+        );
+    });
+
     test('a tool row is one line whatever its text', () => {
         const tool = {
             id: 't',

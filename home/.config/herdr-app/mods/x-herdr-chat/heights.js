@@ -1,6 +1,8 @@
 // each row's measured height, kept by the row's id and version: the list is handed exact sizes, so a row that changes
 // moves nothing above it, and only the rows near the view are measured in a frame.
 
+import { FOLD_SHOWN } from './fold.js';
+
 /** @typedef {{ id: string, version: number, kind: import('./row-model.js').Row['kind'], text: string, pictures?: unknown[], files?: unknown[], look?: string }} Measured */
 /** @typedef {{ start: number, end: number }} Range */
 
@@ -19,7 +21,7 @@ const LINE_PX = 21;
 const CHAR_PX = 7;
 // a bubble's padding and the details line under it (FRM-594)
 const BUBBLE_PAD_PX = 48;
-// the pictures or the file chips his message sent, under his words
+// the pictures or the file chips his message sent, a row of their own under his words (files.js)
 const SENT_ROW_PX = 102;
 const FILE_ROW_PX = 28;
 
@@ -42,12 +44,16 @@ export function guessHeight(row, width) {
             (sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)),
             0,
         );
-    const sent = row.pictures?.length
-        ? SENT_ROW_PX
-        : row.files?.length
-          ? FILE_ROW_PX
-          : 0;
-    return BUBBLE_PAD_PX + lines * LINE_PX + sent;
+    const shown = row.look === 'fold' ? Math.min(lines, FOLD_SHOWN) : lines;
+    const sent =
+        row.kind !== 'file'
+            ? 0
+            : row.pictures?.length
+              ? SENT_ROW_PX
+              : row.files?.length
+                ? FILE_ROW_PX
+                : 0;
+    return BUBBLE_PAD_PX + shown * LINE_PX + sent;
 }
 
 /** @param {number} height */

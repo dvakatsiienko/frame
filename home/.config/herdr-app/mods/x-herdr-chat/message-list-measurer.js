@@ -8,6 +8,8 @@ import { guessHeight } from './heights.js';
 // herdr lays a long text out a few frames after it is drawn, and its row tells a short height till then (22 Dec, a
 // message of 4,800 characters: 61 px, then 1,557): a height too low for the row is believed this long after its drawing
 export const SHORT_MS = 250;
+// what such a row tells till then, one line: a row guessed at twice this or less has nothing to wait for
+const ONE_LINE_PX = 61;
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {import('./chat-types.js').Theme} Theme */
@@ -48,8 +50,12 @@ export function createMessageListMeasurer(deps) {
         /** @param {Row & { look?: string }} row */
         const idOf = (row) => `${pre}${row.id}@${row.version}${row.look ?? ''}`;
         /** the least a row is believed to take at once @param {Row & { look?: string }} row */
-        const least = (row) =>
-            deps.heights.known(row) ?? guessHeight(row, deps.width()) / 2;
+        const least = (row) => {
+            const known = deps.heights.known(row);
+            if (known !== null) return known;
+            const half = guessHeight(row, deps.width()) / 2;
+            return half > ONE_LINE_PX ? half : 0;
+        };
         const measuring = deps.heights.toMeasure(rows, range);
         keepMounted(new Set(measuring.map(idOf)));
         /** @param {Row & { look?: string }} row @param {number} height @param {import('./chat-types.js').Context} cx */
