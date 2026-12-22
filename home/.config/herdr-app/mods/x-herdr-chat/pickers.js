@@ -133,7 +133,7 @@ export function createPickers({
                             ?.status,
                 });
                 // mid-turn the pick writes nothing to the transcript: the label takes it once the picker closed
-                if (isTaken && shownAddress() === address)
+                if (isTaken && shownAddress() === address) {
                     runsAt =
                         kind === 'model'
                             ? { ...runsAt, model: value }
@@ -149,6 +149,9 @@ export function createPickers({
                                       ),
                                   },
                               };
+                    // a model is taken now; an effort still waits for a reply that runs at it
+                    settlePick();
+                }
             } catch (error) {
                 if (shownAddress() === address) {
                     pending = null;
@@ -663,6 +666,8 @@ export function createPickers({
             isPermsOpen = false;
             closePick();
         },
+        /** the popover shuts; what the thread runs at stays @see clear */
+        close: closePick,
         /** a model switch waiting on his yes, over the quill @param {Theme} t */
         confirmView: (t) => (askModel ? modelConfirm(askModel, t) : null),
         isOpen: () => isPickOpen,

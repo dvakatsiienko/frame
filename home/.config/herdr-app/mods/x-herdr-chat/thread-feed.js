@@ -15,7 +15,6 @@ import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { REACTIONS_DIR, reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
-import { addressIn } from './send.js';
 import { isThreadSession, pidFor } from './shown.js';
 import { SIDE_NOTES_DIR, sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
@@ -172,6 +171,32 @@ const doorTo = (file) => ({
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
  */
 
+/**
+ * the thread shown, as its Claude's session file tells it
+ * @typedef {object} ShownThread
+ * @property {number} pid
+ * @property {string | null} sid the conversation, which a `/clear` or a `/resume` changes under the same pid
+ * @property {string | null} cwd
+ * @property {string | null} file its transcript; null while the session file names no conversation
+ */
+
+/** @param {number} pid @param {string | null} text its session file @returns {ShownThread} */
+function threadIn(pid, text) {
+    let session = null;
+    try {
+        session = JSON.parse(text ?? '');
+    } catch {
+        // caught mid-write: it names no conversation yet
+    }
+    const file = transcriptPath(session, home());
+    return {
+        cwd: typeof session?.cwd === 'string' ? session.cwd : null,
+        file,
+        pid,
+        sid: file && sidOf(file),
+    };
+}
+
 /** @param {ThreadFeedDeps} deps */
 export function createThreadFeed(deps) {
     const feed = {
@@ -189,14 +214,10 @@ export function createThreadFeed(deps) {
         isRead: false,
         /** the open thread's state has been read once: what it lists nowhere is missing, not unread */
         isStateRead: false,
-        /** the pid the open thread was opened for; undefined before the first */
-        opened: /** @type {number | null | undefined} */ (undefined),
+        /** the thread last opened; undefined before the first */
+        opened: /** @type {ShownThread | null | undefined} */ (undefined),
         /** older history above what the reader handed on: the one door to its pages */
         pages: /** @type {ReturnType<typeof createPages> | null} */ (null),
-        /** the pid of the thread shown, found from that terminal's Claude */
-        pid: /** @type {number | null} */ (null),
-        /** the terminal that pid was found for */
-        pidAddress: /** @type {string | null} */ (null),
         /** the agent's reactions on his messages in the open thread, as the stash's record holds them */
         reactions: /** @type {import('./reactions.js').Reaction[]} */ ([]),
         reactionsWatch: /** @type {import('herdr').FolderWatch | null} */ (
@@ -214,6 +235,10 @@ export function createThreadFeed(deps) {
         stateTurn: 0,
         /** the pending wait for a change in the threads' state folder */
         stateWatch: /** @type {import('herdr').FolderWatch | null} */ (null),
+        /** the thread shown, found from that terminal's Claude; another one each time its pid or conversation changes */
+        thread: /** @type {ShownThread | null} */ (null),
+        /** the terminal it was found for */
+        threadAddress: /** @type {string | null} */ (null),
         /** the pending wait for a change in the transcript's folder */
         watch: /** @type {import('herdr').FolderWatch | null} */ (null),
     };
@@ -227,7 +252,8 @@ export function createThreadFeed(deps) {
      */
     function showThread(address, cx) {
         cx.spawn(async (cx) => {
-            let pid = null;
+            /** @type {ShownThread | null} */
+            let thread = null;
             if (address)
                 try {
                     const dir = `${home()}/.claude/sessions`;
@@ -249,18 +275,27 @@ export function createThreadFeed(deps) {
                         '-p',
                         sessions.join(','),
                     ]);
-                    pid = pidFor(address, ps.stdout, sessions);
+                    const pid = pidFor(address, ps.stdout, sessions);
+                    if (pid !== null)
+                        thread = threadIn(
+                            pid,
+                            texts[files.indexOf(`${pid}.json`)] ?? null,
+                        );
                 } catch {
                     // a read that failed says nothing: the thread shown stays, the next look tries again
                     return;
                 }
             if (address !== feed.shownAddress) return;
-            if (pid === feed.pid) {
+            // a file caught mid-write names no conversation: the one shown stands until the next look
+            if (
+                thread?.pid === feed.thread?.pid &&
+                (!thread?.sid || thread.sid === feed.thread?.sid)
+            ) {
                 opened(address, cx);
                 return;
             }
-            feed.pid = pid;
-            feed.pidAddress = address;
+            feed.thread = thread;
+            feed.threadAddress = address;
             wake();
             cx.notify();
         });
@@ -274,19 +309,25 @@ export function createThreadFeed(deps) {
     }
 
     /**
-     * shows the thread whose Claude runs as `pid`: its transcript from the tail, then every line added to it
-     * @param {number | null} pid
+     * shows a thread: its transcript from the tail, then every line added to it
+     * @param {ShownThread | null} thread
+     * @param {ShownThread | null | undefined} was the one shown before it
      * @param {Context} cx
      */
-    async function open(pid, cx) {
-        const address = feed.pidAddress;
+    async function open(thread, was, cx) {
+        const address = feed.threadAddress;
+        const file = thread?.file ?? null;
+        // the same Claude on another conversation: what he was writing to it goes along
+        if (thread && was?.file && file && was.pid === thread.pid)
+            deps.quill.follow(was.file, file);
         feed.watch?.cancel();
         feed.watch = null;
         feed.reader = null;
         feed.pages?.close();
         feed.pages = null;
-        feed.file = null;
-        feed.address = null;
+        feed.file = file;
+        // the terminal its Claude was found in: a send needs no second look
+        feed.address = thread && address;
         feed.stateWatch?.cancel();
         feed.stateWatch = null;
         feed.reactionsWatch?.cancel();
@@ -302,48 +343,28 @@ export function createThreadFeed(deps) {
         feed.error = null;
         feed.isRead = false;
         feed.isStateRead = false;
-        // nothing the views hold of the old thread may act on the new one; read after the fields above, so a
-        // draft shown is the one of no thread
+        // nothing the views hold of the old thread may act on the new one; read after the fields above, so the
+        // draft shown is the new one's
         deps.clearShown(cx);
         cx.notify();
-        if (pid === null) {
+        if (thread === null) {
             opened(address, cx);
             return;
         }
-        try {
-            const session = await readTextFile(
-                `${home()}/.claude/sessions/${pid}.json`,
-            );
-            const file = transcriptPath(session && JSON.parse(session), home());
-            if (pid !== feed.pid) return;
-            if (!file) {
-                feed.error = 'this thread has no session file yet';
-                opened(address, cx);
-                cx.notify();
-                return;
-            }
-            feed.file = file;
-            deps.quill.showDraft();
+        if (!file) {
+            feed.error = 'this thread has no session file yet';
             opened(address, cx);
-            cx.notify();
-            const cwd = session && JSON.parse(session)?.cwd;
-            if (typeof cwd === 'string')
-                loadableSkills(SKILL_FS, { cwd, home: home() })
+            return;
+        }
+        opened(address, cx);
+        try {
+            if (thread.cwd)
+                loadableSkills(SKILL_FS, { cwd: thread.cwd, home: home() })
                     .then((found) => {
                         if (feed.file !== file) return;
                         deps.quill.setDiskSkills(found);
                     })
                     .catch(() => {});
-            // only a send needs the address: a ps that fails leaves the thread readable
-            const claude = await exec('ps', [
-                'eww',
-                '-o',
-                'command=',
-                '-p',
-                String(pid),
-            ]).catch(() => null);
-            if (pid !== feed.pid) return;
-            feed.address = addressIn(claude?.stdout ?? '');
             const turn = feed.stateTurn;
             cx.spawn((cx) => watchState(file, turn, cx));
             cx.spawn((cx) =>
@@ -416,7 +437,7 @@ export function createThreadFeed(deps) {
                 }
             }
         } catch (error) {
-            if (pid !== feed.pid) return;
+            if (thread !== feed.thread) return;
             feed.error = readError(error);
             opened(address, cx);
             cx.notify();
@@ -749,7 +770,7 @@ export function createThreadFeed(deps) {
                 : undefined,
         /** older history above what he sees, asked as he nears its top @param {Context} cx */
         loadEarlier: (cx) => readUp(shownHeight(), cx),
-        pid: () => feed.pid,
+        pid: () => feed.thread?.pid ?? null,
         /** the agent's reactions on the open thread's messages */
         reactions: () => feed.reactions,
         reader: () => feed.reader,
@@ -759,7 +780,7 @@ export function createThreadFeed(deps) {
         sideNotes: () => feed.sideNotes,
         /**
          * the thread is looked up again on a timer (a Claude whose session file came after its tab, or a /resume in
-         * the same pane), and opened each time the pid shown changes
+         * the same pane), and opened each time its pid or its conversation changes
          * @param {Context} cx
          */
         start(cx) {
@@ -772,10 +793,11 @@ export function createThreadFeed(deps) {
                         wake = () => resolve(null);
                     });
                     // the thread to open is read after the wait is armed, so a switch during an open is never lost
-                    const pid = feed.pid;
-                    if (pid !== feed.opened) {
-                        feed.opened = pid;
-                        open(pid, cx);
+                    const { thread } = feed;
+                    const was = feed.opened;
+                    if (thread !== was) {
+                        feed.opened = thread;
+                        open(thread, was, cx);
                     }
                     await woken;
                 }

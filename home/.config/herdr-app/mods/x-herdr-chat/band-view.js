@@ -135,7 +135,8 @@ export function createBand({
     let usage = null;
     let isUsageWatched = false;
     /** Stop was pressed and the turn still works: a background task Esc cannot stop */
-    let isStuck = false;
+    /** his last press of Stop, and the turn it was for; stuck: that turn still ran 3 s later @type {{ turn: number | null, isStuck: boolean } | null} */
+    let stopped = null;
     /** each thread's 🍃 as the stash's door last read it, by session @type {Map<string, import('./band.js').AutoWind>} */
     let autoWinds = new Map();
     /** one flip and one read in flight per thread: a click during a read still flips */
@@ -171,9 +172,10 @@ export function createBand({
         const status = statusNow(now);
         const isWorking = status === 'working';
         const turnAt = turnStart();
+        const isStuck = stopped?.isStuck === true && stopped.turn === turnAt;
         const parts = stateParts({
             hasTurnAt: turnAt !== null,
-            isStuck: isStuck,
+            isStuck,
             status,
         });
         const report = isWorking
@@ -647,18 +649,20 @@ export function createBand({
     function stop(cx) {
         const address = shownAddress();
         if (!address) return;
+        const press = { isStuck: false, turn: turnStart() };
+        stopped = press;
         cx.spawn(async () => {
             await hc(['keys', address, 'esc']);
         });
         cx.timer.after(3000, (later) => {
-            const isStill =
-                agents().find((agent) => agent.address === address)?.status ===
-                'working';
-            if (!isStill || shownAddress() !== address) return;
-            isStuck = true;
+            // a later press, another thread or a new turn: this one has nothing left to say
+            if (stopped !== press || turnStart() !== press.turn) return;
+            if (statusNow(Date.now()) !== 'working') return;
+            press.isStuck = true;
             later.notify();
             later.timer.after(8000, (after) => {
-                isStuck = false;
+                if (stopped !== press) return;
+                stopped = null;
                 after.notify();
             });
         });
@@ -724,7 +728,7 @@ export function createBand({
         clear() {
             bandThread = null;
             pressed = {};
-            isStuck = false;
+            stopped = null;
         },
         /** the band and the bar as they draw now, kept so a tick that finds them changed draws again @param {number} now */
         drawn(now) {

@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // FRM-758 E: the ledge under the quill as the real band draws it
 const { element } = await vi.hoisted(
     () => import('../_shared/element-recorder.ts'),
 );
+const at = vi.hoisted(() => ({ status: 'working', turn: 1 as number | null }));
 vi.mock('herdr', () => ({
+    agents: () => [{ address: 't1', status: at.status }],
     appHome: () => '/nowhere',
+    hc: async () => ({ code: 0, stdout: '' }),
     home: () => '/nowhere',
+    layout: () => null,
     settings: () => ({ zoom: 2 }),
     shared: () => null,
+    terminals: () => [],
 }));
 vi.mock('gpui-kit', () => ({
     Background: { linear_gradient: (...stops: unknown[]) => stops },
@@ -89,4 +94,83 @@ describe('the step line', () => {
 // PK-422:W12
 test('Stop is the last thing in the ledge', () => {
     expect(ledge(WORKING).ids.findLast(Boolean)).toBe('chat-stop');
+});
+
+describe('Stop says «still working» only of the turn it was pressed in', () => {
+    /** the line 3 s after a press, `meanwhile` run 1 s after it */
+    function lineAfter(
+        meanwhile: (band: ReturnType<typeof createBand>) => void,
+    ) {
+        const band = createBand({
+            column: () => 800,
+            isReduced: () => true,
+            pid: () => null,
+            shownAddress: () => 't1',
+            turnStart: () => at.turn,
+        });
+        const live = {
+            notify: () => {},
+            spawn: (run: (cx: unknown) => unknown) => run(live),
+            timer: {
+                after: (ms: number, run: (cx: unknown) => void) =>
+                    setTimeout(() => run(live), ms),
+            },
+        };
+        const stop = () =>
+            byId(band.bar(WORKING as never, [], theme), 'chat-stop').handler(
+                'on_click',
+            )?.({}, live);
+        stop();
+        vi.advanceTimersByTime(1000);
+        meanwhile(band);
+        vi.advanceTimersByTime(2000);
+        return {
+            isStuck: () =>
+                band.drawn(Date.now()).bar.line?.startsWith('still working'),
+            stop,
+        };
+    }
+    beforeEach(() => {
+        at.status = 'working';
+        at.turn = 1;
+        vi.useFakeTimers({ now: 0 });
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    test('the same turn runs on: said, for 8 s', () => {
+        const after = lineAfter(() => {});
+        expect(after.isStuck()).toBe(true);
+        vi.advanceTimersByTime(8000);
+        expect(after.isStuck()).toBe(false);
+    });
+
+    test.each<[string, Parameters<typeof lineAfter>[0]]>([
+        [
+            'his next message started a turn',
+            () => {
+                at.turn = 2;
+            },
+        ],
+        [
+            'the turn ended',
+            () => {
+                at.status = 'idle';
+            },
+        ],
+        ['another thread is shown', (band) => band.clear()],
+    ])('%s: not said', (_what, meanwhile) => {
+        expect(lineAfter(meanwhile).isStuck()).toBe(false);
+    });
+
+    test('a new turn, or a second press, ends what the first said', () => {
+        const after = lineAfter(() => {});
+        after.stop();
+        expect(after.isStuck()).toBe(false);
+        vi.advanceTimersByTime(3000);
+        expect(after.isStuck()).toBe(true);
+        at.turn = 2;
+        expect(after.isStuck()).toBe(false);
+    });
 });

@@ -1,7 +1,9 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 // FRM-585 A2: a note of the thread shown hears of its thread's state and of its line landing, and of no other thread's
 const at = vi.hoisted(() => ({
+    /** a `ps` that answers nothing */
+    isPsDown: false,
     /** a wait for the read's answer runs out at once; otherwise it never does */
     isWaitOver: false,
     joined: null as string | null,
@@ -26,6 +28,8 @@ const at = vi.hoisted(() => ({
     reported: new Map<string, string[]>(),
     /** the stash's «You should know» record of the open thread, null with none */
     sideNotes: null as string | null,
+    /** the conversation each Claude is on, by pid, once a /clear moved it */
+    sids: new Map<string, string | null>(),
     state: null as object | string | null,
     /** resolves the pending wait for a change of each folder */
     touch: new Map<string, () => void>(),
@@ -43,12 +47,19 @@ vi.mock('herdr', () => ({
     appHome: () => '/app',
     exec: async () => ({
         code: 0,
-        stdout: '11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
+        stdout: at.isPsDown
+            ? ''
+            : '11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
     }),
     home: () => '/h',
     readTextFile: async (path: string) => {
         const pid = /sessions\/(\d+)\.json$/.exec(path)?.[1];
-        if (pid) return JSON.stringify({ cwd: '/w', sessionId: `s-${pid}` });
+        if (pid && at.sids.get(pid) === null) return '{"cwd":';
+        if (pid)
+            return JSON.stringify({
+                cwd: '/w',
+                sessionId: at.sids.get(pid) ?? `s-${pid}`,
+            });
         if (path.endsWith('fleet.json')) return null;
         if (path.includes('/shelf/reactions/')) return at.reactions;
         if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
@@ -97,12 +108,15 @@ vi.mock('./pages.js', () => ({
     }),
 }));
 const { createThreadFeed } = await import('./thread-feed.js');
+const { sidOf } = await import('../_shared/thread.js');
 
 const quiet = (): unknown =>
     new Proxy(() => undefined, { apply: () => quiet(), get: () => quiet() });
 const tick = async () => {
     for (let i = 0; i < 80; i++) await Promise.resolve();
 };
+/** the 2 s look at the shown thread */
+let lookAgain = () => {};
 const cx = {
     notify: () => {},
     // the wait runs out a macrotask later, past every read that answers
@@ -113,7 +127,9 @@ const cx = {
     spawn: (job: (c: unknown) => unknown) => job(cx),
     timer: {
         after: (_ms: number, run: (c: unknown) => void) => run(cx),
-        every: () => {},
+        every: (_ms: number, run: (c: unknown) => void) => {
+            lookAgain = () => run(cx);
+        },
     },
 };
 const STATE_DIR = '/h/.claude/shelf/herdr-state';
@@ -125,6 +141,9 @@ function world() {
     const said = {
         arrived: [] as [string, readonly { text: string }[]][],
         changed: 0,
+        /** the transcript named as the views let go of the old thread: the draft they show is that one's */
+        cleared: [] as (string | null)[],
+        followed: [] as string[][],
         restored: [] as unknown[][],
         settled: [] as [string, unknown][],
     };
@@ -133,17 +152,12 @@ function world() {
     const rows: object[] = [];
     const feed: ReturnType<typeof createThreadFeed> = createThreadFeed({
         ...(Object.fromEntries(
-            [
-                'band',
-                'findBar',
-                'heights',
-                'links',
-                'pickers',
-                'quill',
-                'sent',
-            ].map((k) => [k, quiet()]),
+            ['band', 'findBar', 'heights', 'links', 'pickers', 'sent'].map(
+                (k) => [k, quiet()],
+            ),
         ) as object),
         clearShown: () => {
+            said.cleared.push(feed.file());
             joins = null;
         },
         list: {
@@ -187,6 +201,12 @@ function world() {
         notesChanged: () => {
             said.changed += 1;
         },
+        quill: {
+            follow: (...files: string[]) =>
+                said.followed.push(files.map((f) => sidOf(f))),
+            learnSkills: () => {},
+            setDiskSkills: () => {},
+        },
         rows: {
             booked: (shown: object[]) => shown,
             clearFiles: () => {},
@@ -222,6 +242,8 @@ beforeEach(() => {
     at.place = null;
     at.state = { joins: { joined: [], taken: ['j1'] } };
     at.touch.clear();
+    at.sids.clear();
+    at.isPsDown = false;
     at.missing.clear();
     at.reported.clear();
     at.reactions = null;
@@ -530,4 +552,81 @@ test('one ask near the top reads past the pages that show nothing, and stops at 
     expect(at.pages).toEqual([]);
     // the two blank pages leave his scroll alone
     expect(w.said.restored).toEqual([['x', 4]]);
+});
+
+describe('the conversation changes under the same Claude', () => {
+    const look = async () => {
+        lookAgain();
+        await tick();
+    };
+
+    test('a /clear shows the new one, and the /resume back the old', async () => {
+        const w = world();
+        await open(w, 't1');
+        const files = [w.feed.file()];
+        for (const sid of ['s-new', 's-11']) {
+            at.sids.set('11', sid);
+            await look();
+            files.push(w.feed.file());
+        }
+        expect(files.map((f) => f?.split('/').at(-1))).toEqual([
+            's-11.jsonl',
+            's-new.jsonl',
+            's-11.jsonl',
+        ]);
+        expect(w.feed.address()).toBe('t1');
+        // his unsent words go along each time, and the quill is never shown as no thread's between
+        expect(w.said.followed).toEqual([
+            ['s-11', 's-new'],
+            ['s-new', 's-11'],
+        ]);
+        expect(w.said.cleared).toEqual([null, ...files]);
+    });
+
+    test('another thread is no such move: each keeps its own quill', async () => {
+        const w = world();
+        await open(w, 't1');
+        await open(w, 't2');
+        await open(w, 't1');
+        expect(w.said.followed).toEqual([]);
+    });
+
+    test('a thread first seen with its file half-written opens at the next look', async () => {
+        at.sids.set('11', null);
+        const w = world();
+        await open(w, 't1');
+        expect([w.feed.file(), w.feed.error()]).toEqual([
+            null,
+            'this thread has no session file yet',
+        ]);
+        at.sids.clear();
+        await look();
+        expect([w.feed.file()?.endsWith('s-11.jsonl'), w.feed.error()]).toEqual(
+            [true, null],
+        );
+    });
+
+    test('a look that finds the same one, or its file half-written, opens nothing', async () => {
+        const w = world();
+        await open(w, 't1');
+        const made = at.readers;
+        await look();
+        at.sids.set('11', null);
+        await look();
+        expect([at.readers, w.feed.file()?.endsWith('s-11.jsonl')]).toEqual([
+            made,
+            true,
+        ]);
+    });
+});
+
+// the hunt's bugs-herdr 50
+test('a thread found stays writable, though a later ps answers nothing', async () => {
+    const w = world();
+    w.feed.follow('t1', cx as never);
+    // the look that finds it answers, any after it does not
+    await vi.waitFor(() => expect(w.feed.pid()).toBe(11));
+    at.isPsDown = true;
+    await tick();
+    expect(w.feed.address()).toBe('t1');
 });

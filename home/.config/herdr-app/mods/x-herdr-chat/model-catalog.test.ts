@@ -38,6 +38,11 @@ vi.mock('herdr', () => ({
     home: () => dir,
 }));
 
+vi.mock('./picker.js', async (original) => ({
+    ...(await original<typeof import('./picker.js')>()),
+    pickIn: async () => true,
+}));
+
 /** Claude Code's file, cut to the fields read, as cc 2.1.354 wrote it */
 const catalog = (fetchedAt: number, models: unknown) =>
     JSON.stringify({
@@ -175,3 +180,14 @@ test.each([
         expect(pickers.note()).toContain('your message is still on its');
     },
 );
+
+test.each([
+    ['a model', 'chat-pick-model-Haiku 5.5'],
+    ['an effort, no turn running', 'chat-pick-level-high'],
+])('%s Claude took waits for no later look', async (_what, id) => {
+    const { cx, pickers, view } = await openPicker('t1');
+    byId(view(), id).handler('on_click')?.({}, cx);
+    await vi.waitFor(() => expect(pickers.isOpen()).toBe(false));
+    await new Promise((done) => setTimeout(done, 0));
+    expect(pickers.settle()).toBe(false);
+});

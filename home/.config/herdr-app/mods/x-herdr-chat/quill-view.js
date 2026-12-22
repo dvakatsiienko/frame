@@ -670,6 +670,28 @@ export function createQuill({
         });
     }
 
+    /**
+     * the shown thread's Claude moved to another conversation (a /clear, a /resume): his unsent words and files go along,
+     * the caret with them. words marked to join stay with their mark, and a quill that holds something keeps it
+     * @param {string} from @param {string} to
+     */
+    function follow(from, to) {
+        const { mark, text } = quills.get(from);
+        const there = quills.get(to);
+        if (mark || there.mark || there.text || attachments.of(to).length)
+            return;
+        attachments.move(from, to);
+        if (!text) return;
+        quills.apply(to, { text, type: 'typed' });
+        if (box && drafted === from) {
+            carets.set(to, box.selected_range());
+            // shown before the old one empties: the box keeps its words, never blank between
+            quills.show(to, box);
+            drafted = to;
+        }
+        quills.apply(from, { text: '', type: 'typed' });
+    }
+
     return {
         addFiles,
         attachments,
@@ -685,6 +707,7 @@ export function createQuill({
             box?.focus();
             if (isSending) quillKeys.pressed();
         },
+        follow,
         isFocused: () => isQuillFocused,
         learnSkills,
         quills,

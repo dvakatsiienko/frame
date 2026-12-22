@@ -58,7 +58,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ the chat shows the Claude of the focused tab
   - given a tab with more than one Claude, then it is the focused pane's, else the one shown before, else the tab's first
   - when he switches tab, then the chat switches by itself; the old thread's viewer, find, note box and picker close, its opened replies, tool calls and side notes fold again
-  - and a Claude started later in the tab, or a `/resume` in the same pane, shows by itself within a few seconds
+  - and a Claude started later in the tab, or a `/clear` or a `/resume` in the same pane, shows by itself within a few seconds; the words and files he had not sent go along to a quill that is empty, a 🍕 mark keeping its own (FRM-768)
 - ✅ older history loads as he scrolls up (FRM-638 slice 6b)
   - given a thread longer than its first 4 MiB
   - then it opens with about three screens of messages or more, however much of its file is pictures and Claude Code's own records (FRM-723:W37: 4 MiB of those once opened a thread on one message, or none)
@@ -280,6 +280,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and files copied in Finder paste as their paths, the way a drop does, never as the file's icon; a text paste stays text
   - and a paste with no text, picture or file says «No image on the clipboard» for 6 s
   - and a picture waiting over the quill is still there after the chat reloads
+  - decision: a picture sent alone that still waits in Claude's queue when the chat reloads comes back over the quill, saying «the chat reloaded as it went: look before you send it again», since Claude's queue names it by its number alone (tilde, 22 Dec)
   - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture, framed on a veil as its board draws it: ✕ in the corner, round ‹ › beside the picture among its siblings, and one pill under it with the name, «n of N», − its level (a click fits) +, «📋 copy», then open and Show in Finder, which no board draws (FRM-591 F); keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35), each button's hint card naming its key as a cap; Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
   - and each picture opens fitted to the room, never past its real size, and zooms from 25 % to 400 % of that, a larger one scrolling; ← → stop at the first and the last; a click beside the picture closes nothing; each tool names itself and its key on hover
   - and a picture whose file is gone shows from the copy an earlier opening left, marked «earlier copy», its tools on that copy, and a ⌘-click opens it there too; else a note says which file is no longer where, or cannot be read (FRM-620)
@@ -424,7 +425,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
   - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone and back every 4.5 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758)
   - ✅ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
-  - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal
+  - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal; his next message's turn, a second press or another thread ends that line (FRM-768)
   - decision: whole minutes, never seconds: each redraw drops a text selection in progress
 - ⬜ the meters sit right above the quill, as T8 draws them (FRM-565, FRM-591 D)
   - then the ⛽ 5h window, 🧠 context and 🫙 week sit over the quill as soft pearl bars, in that order; the 5h from the shelf's usage file at each write, the other two from orbit's shared `x-herdr-orbit.threads`, their numbers dimmed when older than 2 min 15 s (FRM-736)

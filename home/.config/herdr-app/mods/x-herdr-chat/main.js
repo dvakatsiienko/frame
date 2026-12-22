@@ -665,7 +665,7 @@ export default class Chat extends View {
             if (isSwitched)
                 _cx.timer.after(0, (later) => {
                     this.pictures.close();
-                    this.pickers.clear();
+                    this.pickers.close();
                     later.notify();
                 });
             // past herdr's own focus, which a tab switch gives that tab's hidden terminal

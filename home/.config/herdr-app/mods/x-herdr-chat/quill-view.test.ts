@@ -11,6 +11,8 @@ const { at, element } = await vi.hoisted(async () => {
             hint: [] as unknown[],
             strip: null as unknown,
             text: 'hello',
+            /** what our own code wrote into the box */
+            written: [] as string[],
         },
         element,
     };
@@ -36,7 +38,10 @@ vi.mock('gpui-base', () => ({
             selected_range: () => ({ end: 0, start: 0 }),
             set_auto_grow: () => {},
             set_selected_range: () => {},
-            set_value: () => {},
+            set_value: (text: string) => {
+                at.written.push(text);
+                at.text = text;
+            },
             value: () => at.text,
         }),
     },
@@ -97,6 +102,7 @@ function bell({
     isPushing = false,
     isTurn = false,
     mark = null as null | 'pending' | 'joined',
+    shownFile = () => null as string | null,
 } = {}) {
     const acts: string[] = [];
     const hold = createHold();
@@ -129,7 +135,7 @@ function bell({
         say: noop,
         sendPath: () => sendPath,
         showPictures: noop,
-        shownFile: () => null,
+        shownFile,
         tab: noop,
         threadName: () => 'clio',
     } as never);
@@ -166,6 +172,7 @@ function bell({
         fill: () =>
             draw().send.children.find((c) => c.value('bg') === '#0000ff'),
         keyUp: () => keys().handler('on_key_up')?.({ key: 'enter' }, cx),
+        quill,
     };
 }
 
@@ -284,5 +291,73 @@ describe('Enter in the quill runs the same hold', () => {
         at.box.blur?.({}, cx);
         vi.advanceTimersByTime(END * 2);
         expect(b.acts).toEqual([]);
+    });
+});
+
+describe('his Claude moves to another conversation', () => {
+    const MARK = {
+        at: 0,
+        id: 'j',
+        said: 'hello',
+        sid: 'a',
+        state: 'pending' as const,
+    };
+    /** what each quill and its files hold after the move, his words «hello» and one file on /a */
+    function moved(before: (quill: ReturnType<typeof bell>['quill']) => void) {
+        let file = '/a';
+        const { quill } = bell({ shownFile: () => file });
+        quill.quills.apply('/a', { text: 'hello', type: 'typed' });
+        quill.attachments.add('/a', ['/f.txt']);
+        quill.showDraft();
+        before(quill);
+        at.written = [];
+        quill.follow('/a', '/b');
+        file = '/b';
+        quill.showDraft();
+        return ['/a', '/b'].map((f) => [
+            quill.quills.get(f).text,
+            quill.attachments.of(f).length,
+        ]);
+    }
+
+    test('what he was writing goes along, and the box is never written', () => {
+        expect(moved(() => {})).toEqual([
+            ['', 0],
+            ['hello', 1],
+        ]);
+        expect(at.written).toEqual([]);
+    });
+
+    test('files alone go along', () => {
+        expect(
+            moved((q) => q.quills.apply('/a', { text: '', type: 'typed' })),
+        ).toEqual([
+            ['', 0],
+            ['', 1],
+        ]);
+    });
+
+    test.each<[string, Parameters<typeof moved>[0], unknown]>([
+        [
+            'words marked to join stay with their mark',
+            (q) =>
+                q.quills.apply('/a', {
+                    mark: { ...MARK, thread: '/a' },
+                    type: 'marked',
+                }),
+            ['', 0],
+        ],
+        [
+            'a quill with words of its own keeps them',
+            (q) => q.quills.apply('/b', { text: 'mine', type: 'typed' }),
+            ['mine', 0],
+        ],
+        [
+            'a quill with a file of its own keeps it',
+            (q) => void q.attachments.add('/b', ['/g.txt']),
+            ['', 1],
+        ],
+    ])('%s', (_what, before, there) => {
+        expect(moved(before)).toEqual([['hello', 1], there]);
     });
 });

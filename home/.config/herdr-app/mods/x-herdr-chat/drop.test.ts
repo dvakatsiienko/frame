@@ -598,7 +598,7 @@ describe('a thread he switches to', () => {
             keys: 'none',
             openedCount: 0,
             pickers: quiet({
-                clear: () => {
+                close: () => {
                     state.isPickerOpen = false;
                 },
                 isOpen: () => state.isPickerOpen,

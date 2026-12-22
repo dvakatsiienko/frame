@@ -49,7 +49,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ orbit draws from the state files on the shelf, never the stash's private store
   - given x-mod-stash writes each thread's `~/.claude/shelf/herdr-state/<sid>.json`
   - then every thread's asks, phases, waiting-on line, context, model and keep hot draw from it, a thread after `/clear` included, and `rg x-mod-stash_inline` over x-herdr-orbit prints nothing
-  - decision: a thread's file is found by its pid, the newest `at` winning, since the registry keeps the old id after a `/clear` (FRM-568)
+  - decision: a thread's file is found by its pid, the newest `at` winning, since a pid keeps running through a `/clear` or a `/resume` while its conversation changes (FRM-568; seen on cc 2.1.355, FRM-768)
 - ⬜ a glide card shows each lane's steps as the stash ticked them
   - given a lane in `~/.claude/shelf/lanes.json` that has not ended
   - when dima opens its card

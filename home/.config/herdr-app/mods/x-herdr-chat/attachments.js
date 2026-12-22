@@ -122,9 +122,16 @@ export function createAttachments(home, io, store) {
                 else io.deleteCopies([preview]);
             }
         },
+
+        /** the files waiting over one quill wait over another now @param {string} from @param {string} to */
+        move(from, to) {
+            const waiting = of(from);
+            if (!waiting.length) return;
+            set(to, waiting);
+            set(from, []);
+        },
         /** @param {string} thread @returns {readonly Waiting[]} */
         of,
-
         /** a pasted picture, saved as `rel` under the app dir @param {string} thread @param {string} rel */
         paste(thread, rel) {
             const path = `${home}/${rel}`;
