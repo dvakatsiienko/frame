@@ -28,7 +28,7 @@
     "schedule/*.ts",
     "schedule/jobs/*/*.ts",
     "design/**/*.ts",
-    "places/*.ts",
+    "shelf-ledger/*.ts",
     "herdr/design/*.ts",
     "brand/profile/*.ts",
     "_clio/script/*.ts",
