@@ -94,6 +94,10 @@ const runArgument = String.raw`(?=\s+(?:-|["']?[$~]|["']?[\w.-]*[/.]))`;
 const shellStart = new RegExp(
   String.raw`(?:^|[;&|(!{\x60>]|\b(?:then|do|else|exec|command(?:\s+-v)?|nohup|time|if|while)\s|\b(?:timeout|env|xargs)\s[^;&|"'\x60]*?|\.sh\s+(?:-\S+\s+)*|--\s|:-)\s*${ variables }(?<![\w.]|(?<!:)-)${ word }(?=\s+[^\s=:,;)|])|["']\s*${ variables }${ word }${ runArgument }`,
 );
+// the program itself in quotes, by its path
+const shellQuotedPath = new RegExp(
+  String.raw`(["'])[\w$~{}./-]*\/(?:node|npx)\1\s+["']?[\w$~./-]`,
+);
 // a shell line inside code: node, then a script's path or a shell variable
 const shellInCode = new RegExp(
   String.raw`(?<![\w./@-])${ word }\s+(?:-\S+\s+)*(?:"\$|\$[\w@*]|[\w.~/<-]*[\w>]\.[cm]?[jt]s\b)|["'\x60]npx\s+[\w@-]`,
@@ -107,7 +111,7 @@ const shellHandedInTest = new RegExp(
 );
 // a program named past the spawn's first word: a cmd or interpreter field, or behind a wrapper
 const argvInTs = new RegExp(
-  String.raw`\bcmd:\s*\[\s*["']${ word }["']|\binterpreter:\s*["']${ word }["']|["'](?:timeout|env|xargs)["'],\s*\[[^\]]*["']${ word }["']`,
+  String.raw`\bcmd:\s*\[\s*["']${ word }["']|\binterpreter:\s*["']${ word }["']|["'](?:timeout|env|xargs|[^"']*gate-queue\.sh)["']\s*\)?,\s*\[[^\]]*["']${ word }["']`,
 );
 const spawners = 'spawn|spawnSync|exec|execSync|execFile|execFileSync|fork';
 const spawnBy = (names: string) =>
@@ -197,6 +201,7 @@ function rulesOf(
       comment: hash,
       rules:   [
         shellStart,
+        shellQuotedPath,
         /:\s+(?:['"])?(?:\S*\/)?(?:node|npx)\s+\S/,
         launcher,
         recogniser,
@@ -267,6 +272,7 @@ const planted: readonly (readonly [
   [ 'a shell hook, behind a variable', 'a.sh', 'if X=1 node "$cover"; then' ],
   [ 'a shell line under a timeout', 'a.sh', 'timeout 20 node a.ts' ],
   [ 'node by its path', 'a.sh', '/opt/homebrew/bin/node a.ts' ],
+  [ 'node by its path in quotes', 'a.sh', '"$HOME/bin/node" a.ts' ],
   [
     'a settings hook',
     '.claude/settings.json',
@@ -343,6 +349,11 @@ const planted: readonly (readonly [
     'a ts spawn behind a wrapper',
     'a.test.ts',
     `  ${ callOf('spawn') }'timeout', [ '20', 'node', script ]);`,
+  ],
+  [
+    'a ts spawn through the test queue',
+    'a.ts',
+    `  ${ callOf('spawn') }\n    join(script, 'gate-queue.sh'),\n    [ '--long', 'node', suite ],\n  );`,
   ],
   [
     'a shell line handed over in a test',
