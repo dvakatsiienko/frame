@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:17:33Z'
+updated_date: '2026-12-22T05:23:22Z'
 field_updated_at:
-  content: '2026-12-22T05:17:33.833Z'
+  content: '2026-12-22T05:23:22.592Z'
 labels:
   - s
   - clio-main
@@ -49,4 +49,7 @@ PK-349:W3196 (2026-12-22 07:16, dima): What is left for speak? ❓
 PK-349:W3197 (2026-12-22 07:16, dima): Remove the milestone «speak ships to others»: it is not planned, it is an idea to pick up at some point, so it is snoozed.
 PK-349:W3198 (2026-12-22 07:16, dima): What are the four parts left in «fleet runs in herdr»? ❓
 PK-349:W3199 (2026-12-22 07:16, dima): The plan is correct: fully finish iTrout, then frame to Oxc, the mess hunt over frame, Bun, and everything else as planned.
+
+PK-349:W3200 (2026-12-22 07:23, dima): Speak v2's fixes are an optional area to spend usage on: keep it as the idea for when we have too much. The 5-hour window barely moves, still 31 % spare; I keep an eye on it.
+PK-349:W3201 (2026-12-22 07:23, dima): Do wishkeeper and the retro run on Opus 5.6 medium too now? ❓
 <!-- SECTION:NOTES:END -->
