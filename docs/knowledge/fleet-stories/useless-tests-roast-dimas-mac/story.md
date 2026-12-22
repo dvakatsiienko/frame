@@ -35,7 +35,7 @@ fed-by: incidents
 - 8 of 8 sampled commits got their tests from a spec line; 28 instruction lines push for more tests, none asked «is it worth having» with a check behind it
 - **commit**, 15 to 22 Dec: 398 runs of related tests, 4 s on average, 27 s at worst, 1 in 8 over 10 s; on a full Mac 7.5 s (21 runs)
 - **push**: about 29 minutes of test work a day, a third of it one group that reran on any changed file
-- **GitHub against the Mac**, the same tests: the TypeScript suites 125 s against about 80 s, Go 176 s against 67 s. GitHub runs both side by side, so an answer comes about 3.5 minutes after a push. GitHub: the last 10 green runs; the Mac: medians of real runs since 14 Dec, the TypeScript groups added up, Go in its virtual machine
+- **GitHub against the Mac**, the same tests: the TypeScript suites 125 s against about 80 s, Go 176 s against 67 s. GitHub runs both side by side, so an answer comes 4 to 5 minutes after a push. GitHub: the last 10 green runs; the Mac: medians of real runs since 14 Dec, the TypeScript groups added up, Go in its virtual machine
 - main's CI: 43 of the last 100 runs were cancelled by the next push
 - the December mystery: every mod's tests halved between 4 and 8 Dec because Claude Code (2.1.336 → 2.1.339) changed how it runs a mod's code. a strong guess from its release notes, no old version was rerun. the climb after it is our own: the main mod went from about 114 to about 165, and the drop had hidden it
 
@@ -69,7 +69,7 @@ four readers; the question and the full answers are in `research/what-others-do/
 ## the lines that keep it away
 
 - `home/.claude/rules/code.md` § tests · `x:guide-code` § tests stay cheap · `x:crew-codie` how you work · `x:crew-sixth-sense`, the surplus step · `clio:shape-lane-dispatch` exit-lines, «it asks for proof, never for a test»
-- the trial: `docs/test-drive/tests-proof-first.md`
+- the trials: the rule in `docs/test-drive/tests-proof-first.md`; the new timing from the day FRM-780 lands, after one week and two, against `measures/before-the-new-timing.md`
 
 ## his words
 
@@ -102,3 +102,7 @@ four readers; the question and the full answers are in `research/what-others-do/
 - PK-507:W27 (2026-12-22 14:48, dima, o7 steer): well, let's try. But can you measure how much time the tests take on GitHub compared to a test on my machine? My assumption is that GitHub is actually slow to run tests, but I'm just curious.
 - PK-507:W28 (2026-12-22 14:48, dima, o7 steer): at least for now we keep tests on GitHub, because GitHub is a kind of free parallelization for tests, and my Mac is being roasted, so we definitely have to move it.
 - PK-507:W29 (2026-12-22 14:48, dima, o7 steer): the catch: private mode will cut the CI minutes a lot, to about 2,000 in my memory. That's a big drop, but it's not to be solved now. Let's set this as decided and solve the private repo mode later, because we have too much stuff to solve at once.
+- PK-507:W30 (2026-12-22 15:02, dima): let's also test drive this attempt to fix tests, once the solution is fully delivered and we have the new test running mode. Start the test drive when the ticket about tests is implemented and done, not now.
+- PK-507:W31 (2026-12-22 15:02, dima): a test drive with a 1-week and a 2-week measure: we first measure for 1 week and log the results, then measure the second week.
+- PK-507:W32 (2026-12-22 15:02, dima): what to measure: the difference of all the numbers before and after the fix. You can do the measures now and log them for easier comparison afterwards, or fold the numbers you already have, like the time to commit, the push and the CPU roasting numbers.
+- PK-507:W33 (2026-12-22 15:02, dima): after 1 week we can already see from the numbers whether it worked with positive gains or not really. GitHub is nearly twice as slow as my Mac, a tricky trade-off that does not necessarily speed stuff up. It will likely reduce the CPU roasting, which is preferable, but the actual time will most likely be the same, maybe even slower somehow. Let's see.
