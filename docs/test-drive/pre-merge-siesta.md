@@ -301,3 +301,4 @@ Ticket: none
 - 2026-12-22 20:07, main, checkpoint 5's draft, medium on the plan · ~95k tokens · 0 high, 3 medium, 1 low · no high · 4 of 4 acted
 - 2026-12-22 20:38, main, FRM-779's close, medium on the plan · ~99k tokens · 0 high, 3 medium, 1 low · no high · 3 of 3 acted: the close taken back, the CPU gain told with its calm readings
 - 2026-12-22 21:57, main, checkpoint 6's draft, medium on the plan · ~136k tokens · 0 high, 5 medium, 0 low · no high · 5 of 5 acted
+- 2026-12-22 06:43 to 23 Dec 00:12, a count for the retro, not a run (dima, PK-349:W3283): 18 siestas opened · 5 with a full wishkeeper read, the last at 20:35 · 8 skipped with a written reason, a clean cheap pass on most · 5 closed with neither · 14 more wishkeeper runs outside a siesta (the boot, handoffs, memory edits, speak's prs before their merges), the last at 00:00
