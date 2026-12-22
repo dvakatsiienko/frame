@@ -609,7 +609,7 @@ def quiet_wake(path: str, reply: str) -> bool:
     # a wake that only reports a commit or push has nothing dima needs; it rides the next reply (dima, o154: 109 such replies over 14-20 Nov)
     opener, _ = turn_opener(path)
     final = FENCE.sub("", reply).strip()
-    return "<task-notification" in opener and 0 < len(final) < QUIET_WAKE_MAX and bool(COMMIT_NEWS.search(final)) and not OTHER_NEWS.search(final)
+    return "<task-notification" in opener and WOKEN_LINE < len(final) < QUIET_WAKE_MAX and bool(COMMIT_NEWS.search(final)) and not OTHER_NEWS.search(final)
 
 
 QUEUE_DIR = os.environ.get("CLIO_QUEUE_RUN", os.path.expanduser("~/.local/state/clio/queue-run"))
@@ -795,6 +795,9 @@ def findings(reply: str) -> list[tuple[str, str]]:
 
 
 def main() -> None:
+    # the boot's own probe answers with a bare hash by design
+    if os.environ.get("BOOT_PROBE"):
+        return
     event = json.load(sys.stdin)
     # the transcript can lag the stop by one text block; the event's own field cannot
     reply = event.get("last_assistant_message")
@@ -807,7 +810,10 @@ def main() -> None:
     roots = [r for r in (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if r]
     if roots:
         hits += [("dead-link", link) for link in dead_links(FENCE.sub("", reply), roots)]
-    if waits_without_dima(FENCE.sub("", reply), str(event.get("session_id", ""))):
+    # the format page names dima in a wait line only on a turn he started
+    transcript = event.get("transcript_path") or ""
+    started_by_him = not (os.path.exists(transcript) and turn_opener(transcript)[0].startswith(WOKEN_OPENERS))
+    if started_by_him and waits_without_dima(FENCE.sub("", reply), str(event.get("session_id", ""))):
         hits.append(("wait-without-dima", "🔭"))
     drift = grill_drift(FENCE.sub("", reply), str(event.get("session_id", "")))
     if drift:

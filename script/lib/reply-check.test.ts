@@ -15,12 +15,26 @@ const hook = join(
     '../../home/.claude/shelf/hooks/reply-check.py',
 );
 
-function check(reply: string, lastMessage?: string, now = '12:00') {
-    const dir = mkdtempSync(join(tmpdir(), 'reply-check-'));
+function check(
+    reply: string,
+    lastMessage?: string,
+    now = '12:00',
+    {
+        dir = mkdtempSync(join(tmpdir(), 'reply-check-')),
+        env = {},
+        opener = 'ask',
+        session = 'test',
+    }: {
+        dir?: string;
+        env?: Record<string, string>;
+        opener?: string;
+        session?: string;
+    } = {},
+) {
     const transcript = join(dir, 'session.jsonl');
     const log = join(dir, 'log.tsv');
     const lines = [
-        { message: { content: 'ask', role: 'user' }, type: 'user' },
+        { message: { content: opener, role: 'user' }, type: 'user' },
         {
             message: {
                 content: [{ text: reply, type: 'text' }],
@@ -40,10 +54,11 @@ function check(reply: string, lastMessage?: string, now = '12:00') {
             REPLY_CHECK_LOG: log,
             REPLY_CHECK_NOW: now,
             REPLY_CHECK_REMIND: join(dir, 'remind'),
+            ...env,
         },
         input: JSON.stringify({
             last_assistant_message: lastMessage,
-            session_id: 'test',
+            session_id: session,
             transcript_path: transcript,
         }),
         timeout: 10_000,
@@ -144,6 +159,20 @@ describe('reply-check: clio names dima in her 🔭 while his ask is open', () =>
         expect(stop('done.', '12:00', false, home, 'sid-1')).toBeUndefined();
     });
 
+    it('leaves a wait line alone in a turn he did not start', () => {
+        const wait = 'done.\n\n🔭 waiting on **🔧 coder**';
+        const rules = (opener: string) =>
+            check(wait, wait, '12:00', {
+                dir: fleet('🦉 clio', [undefined]),
+                opener,
+                session: 'sid-1',
+            });
+        expect(rules('go on')).toContain('wait-without-dima');
+        expect(rules('<task-notification> done')).not.toContain(
+            'wait-without-dima',
+        );
+    });
+
     it('passes another session holding an open ask', () => {
         const home = fleet('☕️ 🔧 mods coder', [undefined]);
         expect(stop('done.', '12:00', false, home, 'sid-1')).toBeUndefined();
@@ -178,6 +207,23 @@ describe('reply-check: an internal id carries a gloss at first use', () => {
         expect(
             stop('see `o56` and [PK-50](https://example.com/pk)', '12:00'),
         ).toBeUndefined();
+    });
+});
+
+describe('reply-check: what a woken turn may say', () => {
+    const woken = { opener: '<task-notification> done' };
+    const long = `Both parts are committed and on origin now, ${'and the next step runs beside them, '.repeat(5)}as planned.`;
+
+    it('takes one short line about a push, and flags a longer one', () => {
+        const short = 'The fix is committed and pushed.';
+        expect(check(short, short, '12:00', woken)).not.toContain('quiet-wake');
+        expect(check(long, long, '12:00', woken)).toContain('quiet-wake');
+    });
+
+    it("skips the boot's own probe, whose answer is a bare hash", () => {
+        const env = { BOOT_PROBE: '1' };
+        expect(check('d03f3da', 'd03f3da')).toContain('commit-hash');
+        expect(check('d03f3da', 'd03f3da', '12:00', { env })).toEqual([]);
     });
 });
 
