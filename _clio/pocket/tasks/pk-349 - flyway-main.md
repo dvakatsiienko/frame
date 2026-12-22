@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T06:17:30Z'
+updated_date: '2026-12-22T06:29:12Z'
 field_updated_at:
-  content: '2026-12-22T06:17:30.850Z'
+  content: '2026-12-22T06:29:12.278Z'
 labels:
   - s
   - clio-main
@@ -91,4 +91,6 @@ PK-349:W3219 (2026-12-22 08:02, dima): Measure how fast the 5-hour window burns,
 PK-349:W3220 (2026-12-22 08:14, dima): With one lane the 5-hour window stays at the same spot, so one lane is most likely enough to keep us on track. The second lane catches up with this window; after the reset we see how it goes. If two lanes run too far over the pace, gracefully finish the second and keep one. Keep measuring, to help me figure out the good lane setup.
 PK-349:W3221 (2026-12-22 08:14, dima, o3 steer): Notes, no action yet: I have quite a lot of usage in my own plan and $500 a week on the Duet side, parked. I can do design in Duet and code in herdr, and I'm thinking how to spend it all. You move everyone; I connect you to my side stuff at some point.
 PK-349:W3222 (2026-12-22 08:14, dima, o3 steer): I'll be AFK at some point today, to bake bread in an air fryer, once I figured out the 5-hour pace: I don't want it to run away while I'm gone. I want to get the gains out of this promotion with lots of free usage.
+
+PK-349:W3223 (2026-12-22 08:28, dima): Before anything else about memories, a question for yourself: do you like your memories? What would you change to improve them? Any answer is allowed: cuts, grooms, trims, removals, additions, anything. ❓
 <!-- SECTION:NOTES:END -->
