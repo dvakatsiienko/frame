@@ -14,7 +14,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { keyCap } from '../hotkeys/chord.ts';
+import { keyCap } from './chord.ts';
 
 const target = join(
   import.meta.dirname,
