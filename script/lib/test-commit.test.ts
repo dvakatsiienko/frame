@@ -70,6 +70,7 @@ function runGate(
         PATH:             `${ bin }:${ process.env.PATH }`,
         STUB_EXIT:        stubExit,
         X_STATE:          join(dir, 'state'),
+        X_TEST:           '',
         ...extra,
       },
       timeout: 10_000,
@@ -416,6 +417,7 @@ describe('test-commit', () => {
         // the fixture has no lockfile, and a vitest that finds another lockfile's cache wipes it: this tree's, through the link
         VITEST_FS_MODULE_CACHE_PATH: join(context.dir, 'vitest-cache'),
         X_STATE:                     join(context.dir, 'state'),
+        X_TEST:                      '',
       },
       timeout: 25_000,
     });

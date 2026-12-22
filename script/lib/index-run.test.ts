@@ -138,6 +138,7 @@ test("the hook's typecheck misses once herdr's own types change", () => {
 
 test("the hook's related tests miss on the same tree once its staged list differs", () => {
   const repo = typecheckRepo();
+  const own = { X_STATE: mkdtempSync(join(tmpdir(), 'index-run-state-')) };
   writeFileSync(join(repo, 'next.ts'), 'export const next = 1;\n');
   execFileSync('git', [ 'add', 'next.ts' ], {
     cwd:     repo,
@@ -149,14 +150,14 @@ test("the hook's related tests miss on the same tree once its staged list differ
     env,
     timeout: 10_000,
   });
-  hookGate('test', repo);
+  hookGate('test', repo, own);
   execFileSync('git', [ 'reset', '-q', '--soft', 'HEAD~1' ], {
     cwd:     repo,
     env,
     timeout: 10_000,
   });
 
-  const run = hookGate('test', repo);
+  const run = hookGate('test', repo, own);
 
   expect(run.stdout, run.stderr).toContain('cache miss');
 });
@@ -164,9 +165,9 @@ test("the hook's related tests miss on the same tree once its staged list differ
 test('a replayed test step still writes its test-commit.log row, marked replayed', () => {
   const repo = typecheckRepo();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
-  hookGate('test', repo, { X_STATE: state });
+  hookGate('test', repo, { X_STATE: state, X_TEST: '' });
 
-  hookGate('test', repo, { X_STATE: state });
+  hookGate('test', repo, { X_STATE: state, X_TEST: '' });
 
   const modes = readFileSync(join(state, 'test-commit.log'), 'utf8')
     .trim()
@@ -439,8 +440,8 @@ test.each([
     const run = gate('sh -c "exit 7"', {
       ...extra,
       ...(hasIndex ? { GIT_INDEX_FILE: commitIndex } : {}),
-      VITEST:  '',
       X_STATE: state,
+      X_TEST:  '',
     });
 
     expect(run.status, run.stderr).toBe(7);
@@ -498,8 +499,8 @@ test.each([
 
   const run = gate(`bash ${ testCommit() } true`, {
     PATH:    bunStub(),
-    VITEST:  '',
     X_STATE: state,
+    X_TEST:  '',
   });
 
   expect(run.status, run.stderr).toBe(0);
@@ -509,12 +510,12 @@ test.each([
   expect(row[ 8 ]).toMatch(want);
 });
 
-test('a whole step nested under vitest leaves its parent row a dash', () => {
+test('a whole step nested under a test leaves its parent row a dash', () => {
   const { gate } = peerStaged();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
 
-  const nested = `VITEST=1 bash ${ wholeTestCommit() } true`;
-  const run = gate(`sh -c '${ nested }'`, { VITEST: '', X_STATE: state });
+  const nested = `X_TEST=1 bash ${ wholeTestCommit() } true`;
+  const run = gate(`sh -c '${ nested }'`, { X_STATE: state, X_TEST: '' });
 
   expect(run.status, run.stderr).toBe(0);
   const row = readFileSync(join(state, 'gate-steps.log'), 'utf8')
@@ -530,8 +531,8 @@ test('the test step logs the source its gate row logs', () => {
   const run = gate(`bash ${ join(root, 'script/test-commit.sh') } true`, {
     GIT_EXEC_PATH:  execPath,
     GIT_INDEX_FILE: commitIndex,
-    VITEST:         '',
     X_STATE:        state,
+    X_TEST:         '',
   });
 
   expect(run.status, run.stderr).toBe(0);
@@ -541,12 +542,17 @@ test('the test step logs the source its gate row logs', () => {
   expect(row('test-commit.log')[ 8 ]).toBe('commit');
 });
 
-test('a gate under vitest writes no step row', () => {
+test('a gate under a test writes no row, its test step neither', () => {
   const { gate } = peerStaged();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
 
-  gate('true', { VITEST: 'true', X_STATE: state });
+  const run = gate(`bash ${ join(root, 'script/test-commit.sh') } true`, {
+    PATH:    bunStub(),
+    X_STATE: state,
+    X_TEST:  '1',
+  });
 
+  expect(run.status, run.stderr).toBe(0);
   expect(readdirSync(state)).toEqual([]);
 });
 

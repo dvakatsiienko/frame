@@ -31,6 +31,8 @@ owed_mark() {
     printf '%s' "$state/owed-trees/$tree"
 }
 log_row() {
+    # a test that runs this script is a fixture, no commit
+    [ -z "${X_TEST:-}" ] || return 0
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "${branch:-detached}" "$mode" "$staged" "$(git rev-parse --short HEAD)" "$SECONDS" "$code" "${INDEX_RUN_SOURCE:-other}" "code=$n_code,config=$n_config,asset=$n_asset,other=$n_other" "$was" >>"$state/test-commit.log"
 }
 
@@ -183,8 +185,8 @@ case $mode in
 whole)
     # the whole command is bun run test, which hands the reporters on to vitest run
     capped "$@" "${reporters[@]}" || code=$?
-    # index-run logs user + sys for a run marked whole; a run nested under vitest is a fixture, and it would mark a related run
-    [ -n "${VITEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
+    # index-run logs user + sys for a run marked whole; a run nested under a test is a fixture, and it would mark a related run
+    [ -n "${X_TEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
     ;;
 memory) capped bun --bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$? ;;
 esac
