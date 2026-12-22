@@ -22,7 +22,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 - **format**: the staged code is tidy (`oxc-polish`), 2 s; **lint**: it breaks no code rule (`oxlint`), 1 s
 - **typecheck**: the code's types fit together, 2 s
-- **test**: the tests for what changed still pass; none for a pocket-only commit, 28 s
+- **test**: the tests for what changed still pass; none for a pocket-only commit. it stops at 10 s: the commit lands and is owed to the piece's end, `bun run test:piece` (FRM-780)
 - **cited-docs**: a doc a memory or skill file newly cites is one the review tiers read as memory; no added cite, no run, else about 4 s
 - **mods**: a changed mod's types fit our cc version, 13 s
 - **mods-test**: a green read a changed mod's bytes, on the commit only; it runs no test (FRM-678)
@@ -43,7 +43,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 - **lane-gate**: a product change comes with its docs (`x lane gate`)
 - **no-ci-skip-marker**: the message can't turn ci off by accident
 - **session-trailer**, **agent-trailer**: not gates, listed so the siesta's gates drift check finds every hook; they strip the session trailer and stamp the `Agent:` one, never refusing
-- **commit-ledger**: not a gate, it runs once git has made or moved the commit: which session made it goes into `~/.local/state/x/commit-ledger.tsv`, so `bun run test:piece` finds a finished piece's own commits (FRM-780)
+- **commit-ledger**: not a gate, it runs once git has made or moved the commit: which session made it goes into `~/.local/state/x/commit-ledger.tsv`, and that it is owed when its tests were cut, so `bun run test:piece` finds a finished piece's own commits (FRM-780)
 
 ## frame — when you push
 

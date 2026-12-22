@@ -22,6 +22,14 @@ turbo=
     turbo=1
     shift
 }
+# where a cut run owes its commit to the piece's end: a file named by the staged tree, since the sha does not exist yet. git's
+# post-commit hook moves it into the commit ledger under the new sha (script/commit-ledger-record.ts, FRM-780)
+owed_mark() {
+    local tree
+    tree=$(git write-tree 2>/dev/null) && [ -n "$tree" ] || return 0
+    mkdir -p "$state/owed-trees"
+    printf '%s' "$state/owed-trees/$tree"
+}
 log_row() {
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "${branch:-detached}" "$mode" "$staged" "$(git rev-parse --short HEAD)" "$SECONDS" "$code" "${INDEX_RUN_SOURCE:-other}" "code=$n_code,config=$n_config,asset=$n_asset,other=$n_other" "$was" >>"$state/test-commit.log"
 }
@@ -70,6 +78,10 @@ if [ -n "$changes" ]; then
     done <<<"$changes"
 fi
 if [ -n "$turbo" ]; then
+    # the cap ends the inner run red, or turbo would store the cut run as this index's green: the mark it leaves passes the commit here.
+    # an older mark of the same tree goes first, so a real red never passes on it
+    owed=$(owed_mark)
+    [ -z "$owed" ] || rm -f "$owed"
     replay=$(mktemp "${TMPDIR:-/tmp}/test-commit-turbo.XXXX")
     "$@" 2>&1 | tee "$replay"
     code=${PIPESTATUS[0]}
@@ -78,6 +90,7 @@ if [ -n "$turbo" ]; then
         log_row
     fi
     rm -f "$replay"
+    [ "$code" -eq 0 ] || [ -z "$owed" ] || [ ! -e "$owed" ] || code=0
     exit "$code"
 fi
 case $branch in
@@ -125,18 +138,31 @@ elif [ -n "$memory_only" ]; then
     mode=memory was=memory
 fi
 
-# the cap: a test child that never ends (a script blocked on stdin) once held a commit 18 min against a 26 s p50.
-# at the cap the step stops, names what started and never ended (the running reporter's log), and reds the commit
-cap=${TEST_COMMIT_CAP:-180}
+# the cap, over the whole step: a commit waits this long for its tests at most (FRM-780). past it the step stops, says what it cut, and
+# the commit is owed: the piece's end runs those suites whole. a test already red reds the commit, cap or not
+cap=${TEST_COMMIT_CAP:-10}
 running=$(mktemp "${TMPDIR:-/tmp}/test-commit-running.XXXX")
+# a file cut after most of the cap in its own run goes on this list, `<file> <time>`; cut twice in a week, it needs longer than the cap
+# whatever the load was, and is left out without starting until the week is over, so no commit burns its 10 s on it again
+slow_list=$state/slow-test-files.tsv
+slow=$(mktemp "${TMPDIR:-/tmp}/test-commit-slow.XXXX")
+[ ! -r "$slow_list" ] || awk -F'\t' -v since="$(($(date +%s) - 604800))" '$2 > since && ++cuts[$1] == 2 { print $1 }' "$slow_list" >"$slow"
 reporters=(--reporter=default "--reporter=$(cd "$(dirname "$0")" && pwd)/lib/vitest-running.ts")
-capped() { TEST_COMMIT_RUNNING=$running timeout -k 5 "$cap" "$@"; }
-over_cap() {
-    case $1 in 124 | 137) ;; *) return 1 ;; esac
-    echo "test-commit: the test step passed its ${cap} s cap; still running:"
-    awk -F'\t' '$1 == "start" { open[$2] = 1; order[++n] = $2 } $1 == "end" { delete open[$2] }
-        END { for (i = 1; i <= n; i++) if (order[i] in open) print "  " order[i] }' "$running"
+capped() {
+    local left=$((cap - SECONDS))
+    [ "$left" -gt 0 ] || return 124
+    TEST_COMMIT_RUNNING=$running TEST_COMMIT_SLOW=$slow timeout -k 1 "$left" "$@"
 }
+owe() {
+    local mark now
+    mark=$(owed_mark)
+    [ -z "$mark" ] || printf '%s\n' "$1" >"$mark"
+    now=$(date +%s)
+    awk -F'\t' -v now="$now" -v most="$((cap * 7 / 10))" '$1 == "start" && $3 { at[$2] = $3 } $1 == "end" { delete at[$2] }
+        END { for (file in at) if (now - at[file] >= most) print file "\t" now }' "$running" >>"$slow_list"
+    echo "test-commit: $1; the commit is owed to the piece's end (bun run test:piece)"
+}
+over_cap() { case $1 in 124 | 137) ;; *) return 1 ;; esac; }
 
 code=0
 if [ "$mode" = related ]; then
@@ -164,7 +190,13 @@ esac
 if [ -n "$any_memory" ] && [ "$code" -eq 0 ] && { [ "$mode" = related ] || [ "$mode" = none ]; }; then
     capped bun --bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
 fi
-over_cap "$code" || true
-rm -f "$running"
 log_row
+if over_cap "$code" && ! grep -q '^fail' "$running"; then
+    owe "the tests passed the ${cap} s cap; cut: $(awk -F'\t' '$1 == "start" && $3 { open[$2] = 1 } $1 == "end" { delete open[$2] }
+        END { for (file in open) { printf "%s%s", sep, file; sep = ", " } }' "$running")"
+elif [ "$code" -eq 0 ] && grep -q '^skip' "$running"; then
+    owe "left out, slower than the ${cap} s cap: $(awk -F'\t' '$1 == "skip" { printf "%s%s", sep, $2; sep = ", " }' "$running")"
+    code=124
+fi
+rm -f "$running" "$slow"
 exit "$code"

@@ -43,13 +43,20 @@ const tested = mine.every((sha) => above.has(sha))
   : (history[ 0 ] ?? '');
 nameUnowned();
 
-const paths = withoutProse([ ...new Set(mine.flatMap(pathsOf)) ]);
+const owed = mine.filter((sha) => ledger.get(sha)?.isOwed);
+// a memory test may be what an owed commit's cap cut, so its prose counts
+const paths = [
+  ...new Set([
+    ...owed.flatMap(pathsOf),
+    ...withoutProse(mine.flatMap(pathsOf)),
+  ]),
+];
 const suites = suitesReached(root, paths);
 const mods = modsReached(paths).filter((mod) =>
   isInTree(`home/.claude/plugin-x/mods/${ mod }/.claude-plugin`),
 );
 console.log(
-  `test-piece: ${ mine.length } commits, tested at ${ tested.slice(0, 8) }: ${ [ ...suites, ...mods.map((mod) => `mods:test ${ mod }`) ].join(', ') || 'no suite, only prose changed' }`,
+  `test-piece: ${ mine.length } commits, ${ owed.length } of them owed, tested at ${ tested.slice(0, 8) }: ${ [ ...suites, ...mods.map((mod) => `mods:test ${ mod }`) ].join(', ') || 'no suite, only prose changed' }`,
 );
 
 if (suites.length)

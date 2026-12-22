@@ -1,5 +1,6 @@
 // which session made each commit and what its tests still owe (FRM-780): one append-only file in x's state dir, a row an event,
-// `<time> <sha> <event> <session>`. git's hooks write `made` and `moved`, a green piece writes `proven`. no commit carries its session
+// `<time> <sha> <event> <session>`. git's hooks write `made`, `moved` and `owed` (its
+// tests stopped at the commit's cap), a green piece writes `proven`. no commit carries its session
 // in git's history, on dima's word, so this file is the one place that knows
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -39,7 +40,11 @@ export function commitsOf(text: string) {
   for (const line of text.split('\n')) {
     const [ , sha, event, session ] = line.split('\t');
     if (!sha || !session) continue;
-    const commit = commits.get(sha) ?? { isProven: false, owners: new Set() };
+    const commit = commits.get(sha) ?? {
+      isOwed:   false,
+      isProven: false,
+      owners:   new Set(),
+    };
     commits.set(sha, commit);
     // the hook that ran at the move named the session that typed the rebase; the old commits' owners take its place
     if (event === 'moved' && !moved.has(sha)) {
@@ -47,6 +52,7 @@ export function commitsOf(text: string) {
       commit.owners.clear();
     }
     if (event === 'proven') commit.isProven = true;
+    else if (event === 'owed') commit.isOwed = true;
     else if (session !== NOBODY) commit.owners.add(session);
   }
 
@@ -65,21 +71,26 @@ export function rowsOfRewrite(
     .map((line) => line.split(' '))
     .flatMap(([ old = '', sha = '' ]) => {
       if (!sha) return [];
-      const owners = [ ...(commits.get(old)?.owners ?? []) ];
-      if (kind === 'amend')
-        return owners.map((session): Row => ({ event: 'made', session, sha }));
+      const was = commits.get(old);
+      const owners = [ ...(was?.owners ?? []) ];
+      const event = kind === 'amend' ? 'made' : 'moved';
+      const heirs = owners.length || kind === 'amend' ? owners : [ NOBODY ];
+      const rows = heirs.map((session): Row => ({ event, session, sha }));
 
-      return (owners.length ? owners : [ NOBODY ]).map((session): Row => ({
-        event: 'moved',
-        session,
-        sha,
-      }));
+      // what the old commit still owed, the new one owes
+      return was?.isOwed && !was.isProven
+        ? [ ...rows, { event: 'owed', session: NOBODY, sha }]
+        : rows;
     });
 }
 
-export type Commit = { isProven: boolean; owners: Set<string> };
+export type Commit = {
+  isOwed:   boolean;
+  isProven: boolean;
+  owners:   Set<string>;
+};
 export type Row = {
-  event:   'made' | 'moved' | 'proven';
+  event:   'made' | 'moved' | 'owed' | 'proven';
   session: string;
   sha:     string;
 };

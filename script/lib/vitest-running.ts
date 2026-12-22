@@ -2,7 +2,8 @@ import { appendFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import type { Reporter, TestCase, TestModule } from 'vitest/node';
 
-// a vitest reporter for the commit gate's cap: one line a start and an end, so what started and never ended is what hung.
+// a vitest reporter for the commit gate's cap: one line a start and an end, so what started and never ended is what the cap cut, a
+// file's start with its time, so a file cut late in its own run is told from one that only waited its turn; a line a failed test.
 // a test blocked in a sync spawn holds its worker's loop, so its own start may never arrive; its file's start always has
 const log = process.env.TEST_COMMIT_RUNNING ?? '';
 const write = (line: string) => {
@@ -19,6 +20,8 @@ export default class VitestRunning implements Reporter {
 
   onTestCaseResult(testCase: TestCase) {
     write(`end\t${ fileOf(testCase.module) } > ${ testCase.fullName }`);
+    if (testCase.result().state === 'failed')
+      write(`fail\t${ fileOf(testCase.module) } > ${ testCase.fullName }`);
   }
 
   onTestModuleEnd(testModule: TestModule) {
@@ -26,6 +29,6 @@ export default class VitestRunning implements Reporter {
   }
 
   onTestModuleStart(testModule: TestModule) {
-    write(`start\t${ fileOf(testModule) }`);
+    write(`start\t${ fileOf(testModule) }\t${ Math.floor(Date.now() / 1000) }`);
   }
 }

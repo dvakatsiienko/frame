@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -379,7 +380,7 @@ describe('test-commit', () => {
     expectNone(runGate(staged({ [ path ]: 'x\n' }), 'main'));
   });
 
-  test('a test whose child never ends stops at the cap, named, and reds the commit', () => {
+  test('a test whose child never ends stops at the cap, named, and the commit passes owed', () => {
     const context = fixture();
     const frame = join(import.meta.dirname, '../..');
     // the call spelled in pieces, so the timeout lint never reads the fixture's own bare spawn as this file's
@@ -402,7 +403,8 @@ describe('test-commit', () => {
     );
 
     const from = Date.now();
-    const got = spawnSync(script, [ 'bun', 'run', 'test' ], {
+    // the hook's own door: the inner run ends red, so turbo stores no green for it
+    const got = spawnSync(script, [ '--turbo', script, 'bun', 'run', 'test' ], {
       cwd:      context.repo,
       encoding: 'utf8',
       env:      {
@@ -419,10 +421,12 @@ describe('test-commit', () => {
     });
 
     expect(Date.now() - from).toBeLessThan(20_000);
-    expect(got.status, got.stdout + got.stderr).not.toBe(0);
-    expect(got.stdout).toContain('passed its 8 s cap; still running:');
-    // a child spawned sync holds its worker's loop, so the test's own start never reaches the reporter: its file is the name
-    expect(got.stdout).toContain('  hang.test.ts\n');
+    expect(got.status, got.stdout + got.stderr).toBe(0);
+    expect(got.stdout).toContain(
+      'the tests passed the 8 s cap; cut: hang.test.ts',
+    );
+    const tree = context.git('write-tree').stdout.trim();
+    expect(readdirSync(join(context.dir, 'state/owed-trees'))).toEqual([ tree ]);
   }, 30_000);
 
   test.each([
