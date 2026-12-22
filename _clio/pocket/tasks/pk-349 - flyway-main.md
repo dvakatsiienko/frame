@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T06:29:12Z'
+updated_date: '2026-12-22T06:52:28Z'
 field_updated_at:
-  content: '2026-12-22T06:29:12.278Z'
+  content: '2026-12-22T06:52:28.437Z'
 labels:
   - s
   - clio-main
@@ -93,4 +93,6 @@ PK-349:W3221 (2026-12-22 08:14, dima, o3 steer): Notes, no action yet: I have qu
 PK-349:W3222 (2026-12-22 08:14, dima, o3 steer): I'll be AFK at some point today, to bake bread in an air fryer, once I figured out the 5-hour pace: I don't want it to run away while I'm gone. I want to get the gains out of this promotion with lots of free usage.
 
 PK-349:W3223 (2026-12-22 08:28, dima): Before anything else about memories, a question for yourself: do you like your memories? What would you change to improve them? Any answer is allowed: cuts, grooms, trims, removals, additions, anything. ❓
+
+PK-349:W3224 (2026-12-22 08:50, dima): Glide: some cards have a blue strip on the left and others don't. What does it mean? ❓
 <!-- SECTION:NOTES:END -->
