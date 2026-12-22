@@ -1,0 +1,5 @@
+{
+  "name": "vitest",
+  "type": "module",
+  "main": "index.js"
+}

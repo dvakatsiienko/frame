@@ -42,7 +42,6 @@ func treeWrites(t *testing.T, roots ...string) map[string]string {
 // exit line 6: neither the clean run nor a mutant writes the real tree, the caches a runner keeps in node_modules included
 func TestVerifyRedWritesNothingInTheRealTree(t *testing.T) {
 	t.Parallel()
-	modules := frameNodeModules(t)
 	for _, c := range []struct {
 		name    string
 		fixture func(*testing.T) redFixture
@@ -50,7 +49,6 @@ func TestVerifyRedWritesNothingInTheRealTree(t *testing.T) {
 	}{
 		{"go test", goRedFixture, nil},
 		{"a mod's test", modRedFixture, nil},
-		// not .vitest-cache: every session's vitest on this mac shares it, so a peer's run rewrote it mid-test and red the commit
 		{"vitest", vitestRedFixture, []string{".vite", ".vite-temp"}},
 		{"vitest on a linked node_modules", vitestLinkedFixture, []string{".vite", ".vite-temp"}},
 	} {
@@ -58,6 +56,9 @@ func TestVerifyRedWritesNothingInTheRealTree(t *testing.T) {
 			t.Parallel()
 			f := c.fixture(t)
 			watched := []string{f.dir}
+			// the tree the fixture's links lead to
+			vitest, _ := filepath.EvalSymlinks(filepath.Join(f.dir, "node_modules/vitest"))
+			modules := filepath.Dir(vitest)
 			for _, cache := range c.caches {
 				watched = append(watched, filepath.Join(modules, cache))
 			}
