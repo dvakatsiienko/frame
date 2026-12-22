@@ -11,7 +11,7 @@ sharp, before any of it exists — tech debt born at the idea stage is the most 
 non-mechanical work, better shaped granularly than solved straight: a new app, a new feature, a change
 to how an existing product part works (atelier drawing collages beside dioramas: yes; a dark/light
 theme: a plain ticket). every grill runs here, in every clio thread
-(rule: `craft-pm` § wishes). an existing app runs it too (a **re-shape**) when it grew from a random ask and was never shaped.
+(rule: `clio:pm` `references/wishes.md`). an existing app runs it too (a **re-shape**) when it grew from a random ask and was never shaped.
 the contract around it — the sign, dispatch, where every artifact lives — is `craft-fleet-flow` § lane init.
 
 dima owns the want and every verdict; you run the steps, one at a time, and stop after each for his
@@ -19,7 +19,7 @@ word. skipping a step happens only on his word, named out loud.
 
 ## the steps
 
-1. **the want + the grill, one turn** (dima, 2026-10-21: the want alone was a turn too small) — the reply opens with his idea in his words, folded (`craft-pm` § wishes), bound for the ticket's wish block, and the grill's round 1 follows in the same reply; his answer to the round also says whether the quote means what he means.
+1. **the want + the grill, one turn** (dima, 2026-10-21: the want alone was a turn too small) — the reply opens with his idea in his words, folded (`clio:pm` `references/wishes.md`), bound for the ticket's wish block, and the grill's round 1 follows in the same reply; his answer to the round also says whether the quote means what he means.
    - **the round opens with his four lines** — what it is, why we have it, what we want out of it, what it buys, and names a new thing ([references/grill.md](references/grill.md), read before every round)
    - **the want is the source fold, whole**: the pocket or ticket wish plus its raw drop if still held, one point per numbered line (`PK-N:W1` …), never my shorter cut (10-21: a re-cut lost ~35 % of a wish)
    - **every ❓ cites the W-lines it settles**; an uncited line prints as «settled by the wish» or waits for the next round; `node script/wish-cover.ts <PK-N|FRM-N> <round>` exits 0 first

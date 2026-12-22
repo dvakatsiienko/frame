@@ -80,6 +80,7 @@ dima, 2026-11-22 (o2): «you must learn how to evaluate your proposals more care
 
 ## write and close — read the reference first, every time
 
+- 📖 **a fold, a groom or a use of his W-lines → read [references/wishes.md](references/wishes.md) first**
 - 📖 **a create, a body rewrite or a comment → read [references/body.md](references/body.md) first**: the body order (lane, wish, dima notes … closing word), writing, run markers. no body is written from memory of this section
 - 📖 **a close, cancel, merge or reshape → read [references/closing.md](references/closing.md) first**: the four auto-close cases, the close test, the ask-guard
 - 📖 **a roadmap step closes → [references/roadmap.md](references/roadmap.md)**

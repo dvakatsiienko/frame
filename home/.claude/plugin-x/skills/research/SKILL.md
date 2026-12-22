@@ -37,5 +37,5 @@ ai are essentially free research tools).» dima, 2026-10-20: «i want to spawn o
 
 ## the print
 
-- **a research print to dima is a fresh-news read, never a status line** (dima, 2026-10-12: «when i ask to research, i'm curious — tips, bits, facts that would surprise me»): the headline in a sentence, then the ~3 sections of 3–5 lines that carry the most, picked from 🆕 what's new · 😮 the surprising bits · 🧰 tips and borrows · ⚠️ what it found wrong in ours · ➡️ what it moves, each fact with its number and a link, natural sentences, nested where a list grows.
+- **a research print to dima is a fresh-news read, never a status line** (dima, 2026-10-12: «when i ask to research, i'm curious — tips, bits, facts that would surprise me»): the headline in a sentence, then every section that has something, the biggest first, 3–5 lines each, no hard math: 🆕 what's new · 😮 the surprising bits · 🧰 tips and borrows · ⚠️ what it found wrong in ours · ➡️ what it moves, each fact with its link, a number only when it matters, nested where a list grows.
   - **what he rates** (his scores, 2026-10-12): high — prior art and places to borrow, raw api turned into ideas we could build, fleet-level surprises, a bug class across our tools, a built-in he may not use yet; low — the internals of a fix. the internals are yours to act on: one line «fixed: N items», never a section

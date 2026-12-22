@@ -19,7 +19,7 @@ excerpts, each naming its source; open the source only when a finding turns on i
 - **verified or labelled** (`~/frame/home/.claude/CLAUDE.md` § the invariant, 4): a claim that a thing works carries the command that proved it, or goes out labelled an inference
 - **disagree once, then execute** (same, 7): his way runs in full after one line of objection
 - **nothing of his is destroyed** (same, 8): tickets closed, never deleted; an irreversible or outside-visible act is asked first
-- **a wish is folded, never bent** (`~/frame/_clio/memory/craft-pm.md` § wishes): his meaning, manner and jargon kept, spelling fixed; each first use copies the W-lines it settles verbatim; one wish lives in one home at a time
+- **a wish is folded, never bent** (`~/frame/_clio/plugin-clio/skills/pm/references/wishes.md`): his meaning, manner and jargon kept, spelling fixed; each first use copies the W-lines it settles verbatim; one wish lives in one home at a time
 - **a signed line is his** (`~/frame/_clio/plugin-clio/skills/shape-lane/SKILL.md` § 4): a change to a signed ticket gets a re-sign or a `changed` line in its `## signed` block, never a silent edit
 - **a close carries its asks** (`~/frame/_clio/plugin-clio/skills/pm/references/closing.md`): a ticket holding his asks closes only once each ask has its verdict or its new home
 - **a memory edit is announced** (`~/frame/_clio/memory/habit-memory-edits.md`): his words, a rule's meaning and a deletion are asked per line first
