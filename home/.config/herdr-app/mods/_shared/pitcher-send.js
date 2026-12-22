@@ -87,7 +87,8 @@ export function createDeliver({ hasLanded, sleep }) {
      * @param {object} [on]
      * @param {(start: number | null) => void} [on.started] told right before it goes, with where the transcript ends
      * @param {() => void} [on.stopped] herdr stopped the first call, whatever came of it
-     * @param {() => boolean} [on.isWanted] false once a newer press of his replaced it: a stopped one then goes no second time
+     * @param {() => boolean} [on.isWanted] false once a newer press of his or a reload replaced it: asked right before each
+     *   call, which then never goes
      * @returns {Promise<string | null>} why it did not go
      */
     async function deliver(
@@ -97,6 +98,7 @@ export function createDeliver({ hasLanded, sleep }) {
         { isWanted = () => true, started, stopped } = {},
     ) {
         const start = await endOf(file);
+        if (!isWanted()) return null;
         started?.(start);
         const sent = await sendOnce(address, message);
         if (sent.code === 0) return null;

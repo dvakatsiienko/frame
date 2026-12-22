@@ -25,12 +25,14 @@ beforeEach(() => {
 });
 
 test.each([
-    ['still wanted: it goes once more', true, 2],
-    ['a newer press replaced it: it does not go again', false, 1],
-])('a send herdr stopped, %s', async (_what, isWanted, sends) => {
+    ['still wanted: it goes once more', [true, true], 2],
+    ['a newer press replaced it: it does not go again', [true, false], 1],
+    ['replaced before it went: it never goes', [false], 0],
+])('a send herdr stopped, %s', async (_what, answers, sends) => {
+    const left = [...answers];
     expect(
         await deliver('t7', '💥 o3 ticked', '/f', {
-            isWanted: () => isWanted,
+            isWanted: () => left.shift() ?? false,
         }),
     ).toBeNull();
     expect(at.sends).toBe(sends);

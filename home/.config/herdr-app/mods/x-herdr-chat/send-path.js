@@ -33,6 +33,8 @@ const PUSH_HOLDS =
     'Not sent: a push from orbit is still typing into this thread';
 const PICK_HOLDS = 'Not sent: a switch is still typing into this thread';
 const RELOADED = 'the chat reloaded as it went: look before you send it again';
+/** `cameOf` waits 10 s for a send's process to go, and herdr stops one at 30 s */
+const RUNNING_READS = 6;
 
 /**
  * @param {{
@@ -96,23 +98,25 @@ export function createSendPath({
     /**
      * one message to the thread, after whoever types there now, a push of orbit's or a pick, and before the next one
      * @param {string} address @param {string} message @param {string | null} file
-     * @param {(start: number | null) => void} [started]
+     * @param {{ started?: (start: number | null) => void, isWanted?: () => boolean }} [on] as `deliver` takes them
      * @returns {Promise<string | null>} why it did not go
      */
-    function sendInTurn(address, message, file, started) {
+    function sendInTurn(address, message, file, on = {}) {
+        const { isWanted = () => true } = on;
         const inTurn = sends.get(address) ?? createTurns();
         sends.set(address, inTurn);
         // a throw is answered here: a turn runs one a second time, and his words would go twice
         return inTurn(async () => {
             const isTaken = await takeTurn({
-                isBusy: () => typerOf(address) !== null,
+                isBusy: () => isWanted() && typerOf(address) !== null,
                 sleep: joinIo.sleep,
-                take: () => sendingInto.add(address),
+                take: () => isWanted() && sendingInto.add(address),
             });
+            if (!isWanted()) return null;
             if (!isTaken)
                 return typerOf(address) === 'orbit' ? PUSH_HOLDS : PICK_HOLDS;
             try {
-                return await deliver(address, message, file, { started });
+                return await deliver(address, message, file, on);
             } catch (error) {
                 return `Not sent: ${String(error)}`;
             } finally {
@@ -255,11 +259,13 @@ export function createSendPath({
         const going = { address };
         onWay.add(going);
         cx.spawn(async (cx) => {
-            const reason = await sendInTurn(address, message, file, (start) =>
-                keptSends.started(id, start),
-            );
+            const reason = await sendInTurn(address, message, file, {
+                isWanted: () => keptSends.isOwn(id),
+                started: (start) => keptSends.started(id, start),
+            });
             onWay.delete(going);
             cx.notify();
+            if (!keptSends.isOwn(id)) return;
             // his words come back before what he typed since, and his files with them, never lost, on screen or not
             if (reason) {
                 quills.apply(file, { said: text, type: 'returned' });
@@ -287,17 +293,35 @@ export function createSendPath({
      * @param {Context} cx
      */
     function restore(cx) {
-        for (const send of keptSends.all())
+        // each goes before what the quill holds, so the last one first keeps his order
+        for (const send of keptSends.claim().reverse())
             cx.spawn(async (cx) => {
                 const { address, file, files, id, message, said, start } = send;
                 let isLanded = false;
                 if (start !== undefined) {
+                    const going = { address };
+                    onWay.add(going);
                     sendingInto.add(address);
-                    const what = await cameOf(address, message, file, start)
-                        .catch(() => 'unknown')
-                        .finally(() => sendingInto.delete(address));
+                    /** @type {string} */
+                    let what = 'running';
+                    // a dialog may hold it: words given back while it runs could land as well
+                    for (
+                        let i = 0;
+                        i < RUNNING_READS && what === 'running';
+                        i++
+                    )
+                        what = await cameOf(
+                            address,
+                            message,
+                            file,
+                            start,
+                        ).catch(() => 'unknown');
+                    sendingInto.delete(address);
+                    onWay.delete(going);
                     isLanded = what === 'landed';
                 }
+                // a second reload took it over meanwhile
+                if (!keptSends.isOwn(id)) return;
                 if (!isLanded) {
                     giveBack(file, [said].filter(Boolean));
                     if (file && files.length) attachments.add(file, files);
@@ -333,10 +357,12 @@ export function createSendPath({
         /** pulled out for good: they are his again @param {typeof held} back */
         const handBack = (back) => {
             held = held.filter((h) => !back.includes(h));
-            for (const { id } of back) keptSends.done(id);
+            // one a reload claimed is given back by the new build
+            const own = back.filter(({ id }) => keptSends.isOwn(id));
+            for (const { id } of own) keptSends.done(id);
             const { notes, words } = giveBack(
                 file,
-                back.map((h) => h.text),
+                own.map((h) => h.text),
             );
             if (words && shownFile() === file) quillBox()?.focus();
             return [
@@ -407,6 +433,7 @@ export function createSendPath({
                 for (const h of [...held]) {
                     let isStopped = false;
                     const reason = await deliver(address, h.text, file, {
+                        isWanted: () => keptSends.isOwn(h.id),
                         started: (start) => keptSends.started(h.id, start),
                         stopped: () => {
                             isStopped = true;
