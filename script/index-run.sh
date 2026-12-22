@@ -14,10 +14,13 @@ set -euo pipefail
 # a failed step names itself: under set -e it exited 1 with no word, and x lane commit's go step read «red» with nothing above
 trap 'echo "index-run: line $LINENO failed: $BASH_COMMAND" >&2' ERR
 is_stage=
-[ "${1-}" != --stage ] || {
+# x takes a script for one that shares its checkout by the text `--stage)` (x/go/gate_copy.go)
+case ${1-} in
+--stage)
     is_stage=1
     shift
-}
+    ;;
+esac
 repo=$(git rev-parse --show-toplevel)
 # checkout-index -a copies only the cwd's subtree, so a gate started in x/go got a copy of x/ alone
 cd "$repo"

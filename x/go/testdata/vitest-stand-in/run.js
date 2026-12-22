@@ -1,5 +1,6 @@
 // `vitest run [--bail=1] [-t <name>] [--root=<dir>] <file>` in the words vitest 5.1.2 prints: frame has no vitest, and `x verify red`
 // starts bytes' one. it writes a cache where vitest does, so a run that reaches the real node_modules shows
+// 📌 a missing export is a file that did not load here, by node's own imports; vitest throws a TypeError inside the test. no row may rest on it
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
