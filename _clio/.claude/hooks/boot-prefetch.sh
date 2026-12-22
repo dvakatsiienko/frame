@@ -340,8 +340,9 @@ if [ -n "$cd_json" ]; then
       bun run --cwd "$HOME/frame" --silent x-changedetector:watch-remove "$1" >/dev/null 2>&1 &&
       echo "🗑️ fixed upstream, watch removed: $1"
   ' _ {}
+  # the list carries `viewed`, never `last_viewed`: read by the second, every page that ever changed was unread for good
   printf '%s' "$cd_json" | jq -r '[to_entries[].value] as $w
-    | ($w | map(select((.last_changed // 0) > (.last_viewed // 0)))) as $c
+    | ($w | map(select((.viewed | not) and (.last_changed // 0) > 0))) as $c
     | ($c[] | "🔭 \((.title // "") | split(" — why:")[0][0:70]) \(.url | sub("https://(api.github.com/repos|github.com)/"; "gh:") | sub("https://"; ""))"),
       "\($w | length) watched, \($c | length) changed since last viewed"'
 else
