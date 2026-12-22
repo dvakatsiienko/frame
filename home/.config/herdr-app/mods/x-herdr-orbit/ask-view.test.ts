@@ -351,7 +351,9 @@ describe('the copy presses', () => {
 
   test('a press ticks nothing and goes no further than itself', () => {
     const [ down, click ] = [ cx(), cx() ];
-    const pressCopy = find(drawn(copyAsk), 'copy-s1:o7-1');
+    // an ask of its own: this press's ✓ never ends
+    const ask = { ...copyAsk, id: 'o9' };
+    const pressCopy = find(drawn(ask), 'copy-s1:o9-1');
     fire(pressCopy, 'on_mouse_down', {}, down);
     fire(pressCopy, 'on_click', {}, click);
     expect(click.write_to_clipboard).toHaveBeenCalledWith('x-fleet-key');
@@ -376,11 +378,12 @@ describe('the copy presses', () => {
 
   test('⌘⇧C in its steer box copies the first block, the ✓ on that press', () => {
     const c = cx();
-    expect(view.copyFirst(c as never, row, copyAsk as never)).toBe(
+    const ask = { ...copyAsk, id: 'o10' };
+    expect(view.copyFirst(c as never, row, ask as never)).toBe(
       'bun test\nbun lint',
     );
     expect(c.write_to_clipboard).toHaveBeenCalledWith('bun test\nbun lint');
-    const mark = find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
+    const mark = find(view.ask(theme, row, ask as never), 'copy-s1:o10-0')
       .children[ 0 ]?.kids;
     expect(mark).toEqual([ '✓ copied' ]);
     const none = cx();
