@@ -315,7 +315,7 @@
       ],
       "flags": {
         "area": {
-          "description": "the lane's scope word the thread record draws, e.g. cli, mods, starry; none keeps the ticket's linear project word",
+          "description": "the scope word the threads' names draw, when the ticket's own is wrong; without it: the word its title opens with, else its linear project's",
           "type": "string",
           "value": "word"
         },
@@ -334,7 +334,7 @@
           "value": "sid"
         },
         "sixth-sense": {
-          "description": "the sixth sense's session id the 🚀 line records, so x lane landed waits for its verdict",
+          "description": "the sixth sense's session id the 🚀 line records, so x lane landed waits for its verdict; without it the lane's newest running one is still renamed",
           "type": "string",
           "value": "sid"
         }

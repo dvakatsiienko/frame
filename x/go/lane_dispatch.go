@@ -36,6 +36,8 @@ type dispatchTicket struct {
 	lane string
 	// its title past the scope prefix
 	what string
+	// the scope word its title or its project names, "" when neither does
+	area string
 	// the body the marks were read from, and whether this start repeats its newest 🚀 line's lane
 	body  string
 	rerun bool
@@ -68,6 +70,7 @@ type dispatchLookup struct {
 		Description *string                     `json:"description"`
 		State       struct{ Name, Type string } `json:"state"`
 		Delegate    *named                      `json:"delegate"`
+		Project     *named                      `json:"project"`
 		Labels      connection[idName]          `json:"labels"`
 		Team        struct {
 			States connection[idName] `json:"states"`
@@ -91,12 +94,7 @@ func dispatchPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	if strings.ContainsAny(lane, ", \t\n") {
 		return nil, usageFail("a lane is one word, no space and no comma: "+lane, "x lane dispatch "+args[0]+" --session <sid> --lane <name>")
 	}
-	// a dispatch that names a thread gives its record a scope; one that names none writes no record
-	if session != "" || flagString(flags, "sixth-sense") != "" {
-		if _, err := areaRequired(flags, "lane dispatch"); err != nil {
-			return nil, err
-		}
-	} else if _, err := areaFlag(flags); err != nil {
+	if _, err := areaFlag(flags); err != nil {
 		return nil, err
 	}
 	mark := dispatchNote{quick: flags["quick"] == true, sixthSense: flagString(flags, "sixth-sense")}
@@ -105,7 +103,7 @@ func dispatchPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	for _, id := range args {
 		var found dispatchLookup
 		if err := r.Step("read "+id, "its labels, state, delegate and sign", func() (string, error) {
-			data, _, err := gql(actor, `query($id: String!) { issue(id: $id) { id identifier title description state { name type } delegate { name }
+			data, _, err := gql(actor, `query($id: String!) { issue(id: $id) { id identifier title description state { name type } delegate { name } project { name }
 				labels(first: 100) { nodes { id name } } team { states { nodes { id name } } } }
 				users(filter: { name: { eqIgnoreCase: "codie" } }) { nodes { id name } } }`, map[string]any{"id": id})
 			if err != nil {
@@ -151,7 +149,10 @@ func dispatchPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	if feature != "" {
 		plan.Slices = home(filepath.Join(stateDir(), "lanes", feature, "issues")) + "/ — codie's to-tickets slices"
 	}
-	area, _ := areaFlag(flags)
+	area, err := dispatchArea(flags, plan.Tickets)
+	if err != nil {
+		return nil, err
+	}
 	for _, named := range dispatchNamed(flags, plan.Tickets) {
 		if named[1] != "" {
 			record := thread{Role: named[0], LaneKind: recordLaneKind(dispatchLaneKind(flags, plan.Tickets), named[1], area), Area: area, Ticket: plan.Tickets[0].ID}
@@ -377,7 +378,11 @@ func dispatchMarks(id string, found dispatchLookup, session, lane string, note d
 		return dispatchTicket{}, &Fail{Refused: true, Msg: id + " carries neither the signed label nor a 🚀 dispatched line: its sign is missing", Next: "x linear read " + id}
 	}
 
-	ticket := dispatchTicket{ID: id, uuid: issue.ID, laneKind: laneKindOf(body), what: ticketWhat(issue.Title), input: map[string]any{}}
+	project := ""
+	if issue.Project != nil {
+		project = issue.Project.Name
+	}
+	ticket := dispatchTicket{ID: id, uuid: issue.ID, laneKind: laneKindOf(body), what: ticketWhat(issue.Title), area: ticketArea(issue.Title, project), input: map[string]any{}}
 	mark := func(name string, missing bool, detail string) {
 		status := "set"
 		if missing {
@@ -573,12 +578,19 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	}
 	// the threads it names get their record, so a reader asks x by session id and never parses a name
 	kind := dispatchLaneKind(flags, plan.Tickets)
-	renames := []ordered{}
-	area, _ := areaFlag(flags)
+	renames, gone := []ordered{}, []string{}
+	area, err := dispatchArea(flags, plan.Tickets)
+	if err != nil {
+		return nil, err
+	}
 	dispatcher := callerOwnerLabel()
 	for _, named := range dispatchNamed(flags, plan.Tickets) {
 		role, sid := named[0], named[1]
 		if sid == "" {
+			continue
+		}
+		if recordOf(sid).isGone() {
+			gone = append(gone, sid+" ("+role+")")
 			continue
 		}
 		record := thread{SessionID: sid, Role: role, Lane: plan.Tickets[0].lane, LaneKind: recordLaneKind(kind, sid, area), Ticket: plan.Tickets[0].ID, Area: area, What: plan.Tickets[0].what}
@@ -596,6 +608,9 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 		places := renamePlaces(sid, threadDisplay(record), 0, 0)[1:]
 		followUntaken(sid, places)
 		renames = append(renames, places...)
+	}
+	if len(gone) > 0 {
+		return nil, &Fail{Msg: "dispatched, but " + strings.Join(gone, " and ") + " no longer runs, so its record and name stay as they were", Next: "x thread list"}
 	}
 	r.Done("dispatched", plan.Window)
 	if len(renames) == 0 {
@@ -617,8 +632,38 @@ func dispatchLaneKind(flags Flags, tickets []dispatchTicket) string {
 	return ""
 }
 
+// the scope of the threads a dispatch names: --area, else a standing scope the codie's record holds (starry, whose unit is
+// its own), else the ticket's; never the lane's last one, which once drew vellum's lane as speak (FRM-783). a dispatch that
+// names a thread and finds no scope is refused; one that names none writes no record
+func dispatchArea(flags Flags, tickets []dispatchTicket) (string, error) {
+	word, err := areaFlag(flags)
+	session := flagString(flags, "session")
+	if err != nil || word != "" || len(tickets) == 0 || session == "" && flagString(flags, "sixth-sense") == "" {
+		return word, err
+	}
+	if held := recordOf(session).Area; scopeOf(held).Unit != "" {
+		return held, nil
+	}
+	if tickets[0].area == "" {
+		return "", usageFail(tickets[0].ID+"'s title opens with no scope and its project sits in none: --area <word>, one of: "+scopeWords(), "x lane dispatch "+tickets[0].ID+" … --area <word>")
+	}
+	return tickets[0].area, nil
+}
+
+// the record the store holds for a session, zero when it holds none
+func recordOf(sid string) thread {
+	store, _ := readThreadStore(threadStorePath())
+	for _, t := range store.Threads {
+		if t.SessionID == sid && sid != "" {
+			return t
+		}
+	}
+	return thread{}
+}
+
 // the threads a dispatch moves: its codie, and its sixth sense, else the ones the lane's records hold, so a sixth sense
-// summoned before the chunk takes the chunk's ticket in its name too
+// summoned before the chunk takes the chunk's ticket in its name too. a lane that takes a new name with its ticket finds its
+// sixth sense under the name the codie's record still holds, unless another codie stayed there
 func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 	if len(tickets) == 0 {
 		return nil
@@ -628,9 +673,23 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 		return append(named, [2]string{"sixth-sense", sid})
 	}
 	store, _ := readThreadStore(threadStorePath())
-	for _, t := range store.Threads {
-		if t.Role == "sixth-sense" && t.Lane == tickets[0].lane && t.SessionID != named[0][1] {
-			named = append(named, [2]string{"sixth-sense", t.SessionID})
+	session := named[0][1]
+	last := recordOf(session).Lane
+	for _, lane := range []string{tickets[0].lane, last} {
+		if lane == "" || lane != tickets[0].lane && slices.ContainsFunc(store.Threads, func(t thread) bool {
+			return t.Role == "codie" && t.Lane == lane && t.SessionID != session
+		}) {
+			continue
+		}
+		// a resummoned one leaves two for a while: the newest that still runs is the lane's
+		var newest thread
+		for _, t := range store.Threads {
+			if t.Role == "sixth-sense" && t.Lane == lane && t.SessionID != session && !t.isGone() && t.DispatchedAt >= newest.DispatchedAt {
+				newest = t
+			}
+		}
+		if newest.SessionID != "" {
+			return append(named, [2]string{"sixth-sense", newest.SessionID})
 		}
 	}
 	return named
@@ -639,14 +698,7 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 // a scope with its own mode keeps it whatever the tickets say (the starry works quick on main); else a dispatch that names
 // no mode keeps the one its record holds; side only when the record has none either
 func recordLaneKind(kind, sid, area string) string {
-	var held thread
-	if store, err := readThreadStore(threadStorePath()); err == nil {
-		for _, t := range store.Threads {
-			if t.SessionID == sid {
-				held = t
-			}
-		}
-	}
+	held := recordOf(sid)
 	if mode := scopeOf(cmp.Or(area, held.Area)).Mode; mode != "" {
 		return mode
 	}

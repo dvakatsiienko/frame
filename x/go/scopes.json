@@ -1,9 +1,14 @@
 [
-  { "word": "chords" },
-  { "word": "cli" },
-  { "word": "herdr" },
-  { "word": "mods" },
-  { "word": "speak" },
+  { "word": "bytes" },
+  { "projects": ["chords"], "word": "chords" },
+  { "projects": ["cli"], "word": "cli" },
+  { "word": "design-loupe" },
+  { "projects": ["fleet"], "word": "fleet" },
+  { "projects": ["monorepo"], "word": "frame" },
+  { "projects": ["mods: herdr"], "word": "herdr" },
+  { "projects": ["mods: cc"], "word": "mods" },
+  { "projects": ["speak"], "word": "speak" },
   { "emoji": "⭐", "mode": "quick", "unit": "chores", "word": "starry" },
-  { "word": "trophy-sys" }
+  { "projects": ["trophy-sys"], "word": "trophy-sys" },
+  { "word": "vellum" }
 ]

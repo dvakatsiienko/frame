@@ -139,7 +139,7 @@ func TestBriefSummonFromAHerdrThreadWantsTheHcRunLine(t *testing.T) {
 // FRM-579 security review: an area word reaches the printed argv, so only a word of scopes.json passes (FRM-600)
 func TestBriefSummonTakesNoAreaThatIsNotAScope(t *testing.T) {
 	t.Parallel()
-	for i, area := range []string{"x';touch${IFS}pwned;'#", "Dima's Lab", "$(id)", "Mods", "strays", "fleet"} {
+	for i, area := range []string{"x';touch${IFS}pwned;'#", "Dima's Lab", "$(id)", "Mods", "strays", "fleets"} {
 		// the name is no word: a test dir takes the test's name, so a subtest is named by its number
 		t.Run("area "+strconv.Itoa(i), func(t *testing.T) {
 			t.Parallel()
@@ -149,7 +149,7 @@ func TestBriefSummonTakesNoAreaThatIsNotAScope(t *testing.T) {
 			got := w.summonWith(t, codieArgv(w.repo, w.brief(t, goodBrief, true)), []string{"--apply", "--area", area}, "X_THREADS="+store, "X_SESSIONS="+t.TempDir())
 
 			written, _ := readThreadStore(store)
-			if got.code != 2 || !strings.Contains(got.stdout, "one of: chords, cli, herdr, mods, speak, starry, trophy-sys") || len(written.Threads) != 0 {
+			if got.code != 2 || !strings.Contains(got.stdout, "one of: "+scopeWords()) || len(written.Threads) != 0 {
 				t.Errorf("exit %d, records %+v, want a usage refusal naming the table's words:\n%s", got.code, written.Threads, got.stdout)
 			}
 		})

@@ -114,7 +114,12 @@ func isRoleName(t thread, title string) bool {
 	if !isCut || unit == "" || strings.Contains(unit, " ") {
 		return false
 	}
-	t.Title, t.Ticket = "", unit
+	// whatever scope it spells: a hand rename once named one the table lacked, and the next dispatch kept its old ticket
+	words := strings.Fields(head)
+	if len(words) == 0 {
+		return false
+	}
+	t.Title, t.Ticket, t.Area = "", unit, words[len(words)-1]
 	for _, kind := range []string{"", "side", "quick", "shift"} {
 		t.LaneKind = kind
 		if d, _, _ := strings.Cut(threadDisplay(t), " | "); sameName(d, head) {
@@ -422,6 +427,9 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 	}
 	return nil
 }
+
+// a thread once seen running whose process ended; a summon's record waiting for its session has no pid yet
+func (t thread) isGone() bool { return t.Pid > 0 && !pidAlive(t.Pid) }
 
 func sessionLive(sid string) bool {
 	dir := sessionsDir()

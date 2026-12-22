@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -36,7 +37,8 @@ var roles = func() []role {
 }()
 
 // every scope a lane member's thread names, by its word: an emoji that replaces its role's mark, and a unit that replaces
-// its ticket, and a mode no dispatch moves; a new scope is one line here. starry draws «⚡ ⭐ starry | chores»
+// its ticket, a mode no dispatch moves, and the linear projects whose tickets it covers; a new scope is one line here. starry
+// draws «⚡ ⭐ starry | chores»
 //
 //go:embed scopes.json
 var scopesJSON []byte
@@ -46,6 +48,8 @@ type scope struct {
 	Emoji string `json:"emoji,omitempty"`
 	Unit  string `json:"unit,omitempty"`
 	Mode  string `json:"mode,omitempty"`
+	// linear projects by name
+	Projects []string `json:"projects,omitempty"`
 }
 
 var scopes = func() []scope {
@@ -63,6 +67,22 @@ func scopeOf(word string) scope {
 		}
 	}
 	return scope{}
+}
+
+// ticketArea is the scope a ticket is about: the one its title opens with as a whole word («vellum (…)», «speak: …», never
+// «speaker …»), else the one its linear project sits in; "" when neither names one
+func ticketArea(title, project string) string {
+	for _, s := range scopes {
+		if rest, opens := strings.CutPrefix(title, s.Word); opens && (rest == "" || strings.ContainsRune(" :(", rune(rest[0]))) {
+			return s.Word
+		}
+	}
+	for _, s := range scopes {
+		if slices.Contains(s.Projects, project) {
+			return s.Word
+		}
+	}
+	return ""
 }
 
 func scopeWords() string {

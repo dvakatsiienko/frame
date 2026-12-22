@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,6 +26,8 @@ var stateTypes = map[string]string{"Todo": "unstarted", "In Progress": "started"
 type dispatchState struct {
 	body, state, delegate string
 	labels                []string
+	// "" reads as the ticket every other test dispatches
+	title, project string
 }
 
 // dispatchServer answers the lookup with one ticket in the given state and records every mutation
@@ -42,7 +46,7 @@ func dispatchServer(t *testing.T, s dispatchState) *fakeLinear {
 			delegate = `{"name":"` + s.delegate + `"}`
 		}
 		description, _ := json.Marshal(s.body)
-		return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"x-mod-stash: one ask counter, cards from the lane record","description":` + string(description) + `,"state":{"name":"` + s.state + `","type":"` + stateTypes[s.state] + `"},"project":{"name":"cli"},"delegate":` + delegate +
+		return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"` + cmp.Or(s.title, "x-mod-stash: one ask counter, cards from the lane record") + `","description":` + string(description) + `,"state":{"name":"` + s.state + `","type":"` + stateTypes[s.state] + `"},"project":{"name":"` + cmp.Or(s.project, "cli") + `"},"delegate":` + delegate +
 			`,"labels":{"nodes":[` + strings.Join(labels, ",") + `]},"team":{"states":{"nodes":[{"id":"s-todo","name":"Todo"},{"id":"s-ip","name":"In Progress"}]}}},` +
 			`"users":{"nodes":[{"id":"u-codie","name":"codie"}]}}}`
 	})
@@ -562,6 +566,8 @@ func TestDispatchDropsATitleThatIsOnlyAnOldRoleName(t *testing.T) {
 		// the fixture ticket's lane: line says side
 		{"⚡ 🔧 mods | FRM-617", "🌗 🔧 mods | FRM-1"},
 		{"🌗 🔧 mods | FRM-555", "🌗 🔧 mods | FRM-1"},
+		// a scope the record is not in, as vellum's lane read when its record said speak
+		{"🌗 🔧 vellum | FRM-614", "🌗 🔧 mods | FRM-1"},
 		{"mods codie, his name", "mods codie, his name"},
 	} {
 		server := dispatchServer(t, undispatched)
@@ -575,6 +581,98 @@ func TestDispatchDropsATitleThatIsOnlyAnOldRoleName(t *testing.T) {
 		}
 		if d := written.Threads[0].Display; d != c.want {
 			t.Errorf("title %q: display %q, want %q", c.title, d, c.want)
+		}
+	}
+}
+
+// FRM-783: one dispatch with no --area moves a lane whose name changed with its ticket: the codie and the sixth sense its
+// old lane name still holds, both into the ticket's own scope; a thread that ended is named, after the other is moved
+func TestDispatchMovesTheWholeLaneIntoItsNextTicket(t *testing.T) {
+	t.Parallel()
+	const codie = `{"sessionId":"s1","role":"codie","lane":"speak-9","laneKind":"side","area":"speak","ticket":"FRM-7"}`
+	const verifier = `{"sessionId":"s2","role":"sixth-sense","lane":"speak-9","laneKind":"side","area":"speak","ticket":"FRM-7"`
+	for _, c := range []struct {
+		name, threads string
+		code          int
+		want          map[string]string
+	}{
+		{"its verifier under the old lane name", codie + "," + verifier + "}", 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1"}},
+		{"two verifiers, the newest is the lane's", codie + "," + verifier + `,"dispatchedAt":9},{"sessionId":"s3","role":"sixth-sense","lane":"speak-9","dispatchedAt":5}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "🌗 🔎 vellum | FRM-1", "s3": ""}},
+		{"another codie stayed on the old lane, so its verifier does", codie + "," + verifier + `},{"sessionId":"s4","role":"codie","lane":"speak-9"}`, 0, map[string]string{"s1": "🌗 🔧 vellum | FRM-1", "s2": "", "s4": ""}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			ticket := undispatched
+			ticket.title, ticket.project = "vellum (blueprint v2): our canvas app", "dima's tools"
+			server := dispatchServer(t, ticket)
+			store := filepath.Join(t.TempDir(), "threads.json")
+			write(t, store, `{"v":1,"threads":[`+c.threads+`]}`)
+
+			_, got := runLinear(t, server, []string{"HOME=" + t.TempDir(), "X_THREADS=" + store}, "lane", "dispatch", "FRM-1", "--session", "s1", "--lane", "vellum", "--apply")
+
+			written, err := readThreadStore(store)
+			shown := map[string]string{}
+			for _, th := range written.Threads {
+				shown[th.SessionID] = th.Display
+			}
+			if err != nil || got.code != c.code || !maps.Equal(shown, c.want) {
+				t.Errorf("exit %d, %v, displays %v, want exit %d and %v:\n%s", got.code, err, shown, c.code, c.want, got.stdout)
+			}
+		})
+	}
+}
+
+func TestDispatchNamesAThreadThatEndedOnceTheRestIsDone(t *testing.T) {
+	t.Parallel()
+	ended := exec.Command("true")
+	if err := ended.Run(); err != nil {
+		t.Fatal(err)
+	}
+	server := dispatchServer(t, undispatched)
+	store := filepath.Join(t.TempDir(), "threads.json")
+	write(t, store, fmt.Sprintf(`{"v":1,"threads":[{"sessionId":"s1","role":"codie","pid":%d},{"sessionId":"s2","role":"sixth-sense","ticket":"FRM-7","pid":%d}]}`, os.Getpid(), ended.Process.Pid))
+
+	_, got := runLinear(t, server, []string{"HOME=" + t.TempDir(), "X_THREADS=" + store}, "lane", "dispatch", "FRM-1", "--session", "s1", "--sixth-sense", "s2", "--lane", "cli-9", "--apply")
+
+	if got.code != 1 || !strings.Contains(got.stdout, "s2 (sixth-sense) no longer runs") || len(mutations(server)) != 1 || recordIn(t, store, "s1").Ticket != "FRM-1" || recordIn(t, store, "s2").Ticket != "FRM-7" {
+		t.Errorf("exit %d with %d linear writes, want exit 1 naming s2 after the ticket and s1 are written:\n%s", got.code, len(mutations(server)), got.stdout)
+	}
+}
+
+func recordIn(t *testing.T, store, sid string) thread {
+	t.Helper()
+	read, err := readThreadStore(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, th := range read.Threads {
+		if th.SessionID == sid {
+			return th
+		}
+	}
+	return thread{}
+}
+
+func TestTicketAreaReadsAWholeWordThenTheProject(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ title, project, want string }{
+		{"vellum (blueprint v2): our canvas app", "dima's tools", "vellum"},
+		{"speak: Kokoro stays", "lab", "speak"},
+		{"mods tests: a whole run costs less", "fleet", "mods"},
+		{"vellum", "", "vellum"},
+		{"bytes: type check on bun", "monorepo", "bytes"},
+		{"speaker notes", "fleet", "fleet"},
+		{"herdr's tests: one careful cleanup", "fleet", "fleet"},
+		{"frame-oxc leftovers", "mods: cc", "mods"},
+		{"a slider for speak", "mods: herdr", "herdr"},
+		{"Speak: capitalised", "speak", "speak"},
+		{"one waker", "monorepo", "frame"},
+		{"", "cli", "cli"},
+		{"", "", ""},
+		{"speaker notes", "lab", ""},
+	} {
+		if got := ticketArea(c.title, c.project); got != c.want {
+			t.Errorf("%q in %q reads %q, want %q", c.title, c.project, got, c.want)
 		}
 	}
 }
@@ -791,7 +889,7 @@ func TestDispatchNamesTheThreadByItsScope(t *testing.T) {
 	}
 }
 
-// no fallback to the ticket's project: no scope, or one the table lacks, is refused naming the table, before any write
+// a ticket whose title and project name no scope, or a word the table lacks, is refused naming the table, before any write
 func TestDispatchRefusesAThreadWithNoScopeFromTheTable(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -799,16 +897,18 @@ func TestDispatchRefusesAThreadWithNoScopeFromTheTable(t *testing.T) {
 		extra []string
 	}{
 		{"no area", nil},
-		{"a word that is no scope", []string{"--area", "fleet"}},
+		{"a word that is no scope", []string{"--area", "fleets"}},
 		{"a word with shell in it", []string{"--area", "My Lane; ls"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			server := dispatchServer(t, undispatched)
+			ticket := undispatched
+			ticket.title, ticket.project = "speaker notes for the talk", "lab"
+			server := dispatchServer(t, ticket)
 
 			_, got := runDispatch(t, server, append([]string{"FRM-1", "--session", "s1", "--lane", "cli-3", "--apply"}, c.extra...)...)
 
-			if got.code != 2 || !strings.Contains(got.stdout, "chords, cli, herdr, mods, speak, starry, trophy-sys") || len(mutations(server)) != 0 {
+			if got.code != 2 || !strings.Contains(got.stdout, scopeWords()) || len(mutations(server)) != 0 {
 				t.Errorf("exit %d with %d linear writes, want a usage refusal naming the table before any write:\n%s", got.code, len(mutations(server)), got.stdout)
 			}
 		})
