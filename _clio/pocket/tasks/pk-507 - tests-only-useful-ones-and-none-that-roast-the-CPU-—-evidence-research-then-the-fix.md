@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T12:34:08Z'
+updated_date: '2026-12-22T12:50:25Z'
 field_updated_at:
-  content: '2026-12-22T12:34:08.522Z'
+  content: '2026-12-22T12:50:25.887Z'
 labels:
   - s
 dependencies: []
@@ -53,4 +53,13 @@ PK-507:W19 (2026-12-22 14:23, dima): but all my previous asks still hold: I stil
 
 PK-507:W20 (2026-12-22 14:33, dima): I'm actually glad about the optimizations we did to tests on commit, because a test on commit brings its own value: it's immediate feedback, so it makes sense.
 PK-507:W21 (2026-12-22 14:33, dima): what I'm not OK with is the heaviness this trick brings. After the optimization it became much better, but it is still a very fragile place. That's why I keep raising this concern.
+
+PK-507:W22 (2026-12-22 14:48, dima): I would be glad to move heavy tests off my personal machine too, but I have only one machine currently, this Mac. I would move the fleet onto something like a Mac mini if I had one, but I don't have the funds to buy one now; maybe in the future, no estimate. Currently we are on my Mac, and we should tailor the solution to my current setup.
+PK-507:W23 (2026-12-22 14:48, dima): what about my memory notes about tests, the encouragement? Is it still worth having them, or does it just hurt? ❓ I feel that it hurts, because I just asked you to write tests without proper guidance, and you wrote tests blindly and created the issues we currently try to solve. It's like an ask to create additional work for myself.
+PK-507:W24 (2026-12-22 14:48, dima): maybe remove that line about tests entirely, or groom it in a stricter way that asks you to write tests mindfully and shortly references our whole testing story, so coders know why they should be mindful about tests. How do you think? ❓
+PK-507:W25 (2026-12-22 14:48, dima): go into fleet stories and fold the story about the tests we just processed: my wishes about it and why I asked, what I wanted from the evidence gathering and the research query, all my concerns, the actions you did, the research results and our decision, so it is easily traceable in the future.
+PK-507:W26 (2026-12-22 14:48, dima): for example, if we have more trouble with tests in the future, you could easily peek into fleet stories and understand today's case: it's important history for further test optimization.
+PK-507:W27 (2026-12-22 14:48, dima, o7 steer): well, let's try. But can you measure how much time the tests take on GitHub compared to a test on my machine? My assumption is that GitHub is actually slow to run tests, but I'm just curious.
+PK-507:W28 (2026-12-22 14:48, dima, o7 steer): at least for now we keep tests on GitHub, because GitHub is a kind of free parallelization for tests, and my Mac is being roasted, so we definitely have to move it.
+PK-507:W29 (2026-12-22 14:48, dima, o7 steer): the catch: private mode will cut the CI minutes a lot, to about 2,000 in my memory. That's a big drop, but it's not to be solved now. Let's set this as decided and solve the private repo mode later, because we have too much stuff to solve at once.
 <!-- SECTION:NOTES:END -->
