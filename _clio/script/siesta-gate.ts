@@ -206,13 +206,26 @@ function handPocketWrites(transcriptPath?: string) {
         ).length;
 }
 
+type StampedRow = TranscriptRow & { timestamp?: string; uuid?: string };
+let lastTranscript: { lines: string[]; rows: StampedRow[] } | undefined;
+
+// one stop asks for the same transcript up to five times, and parsing it is the cost
+function parsedTranscript(transcriptPath?: string) {
+    const lines = readLines(transcriptPath);
+    const known = lastTranscript;
+    if (
+        known?.lines.length === lines.length &&
+        lines.every((l, i) => l === known.lines[i])
+    )
+        return known.rows;
+    const rows = lines.flatMap((l) => parsed<StampedRow>(l) ?? []);
+    lastTranscript = { lines, rows };
+    return rows;
+}
+
 // each transcript row once: cc re-appends old rows, the same uuid at two lines
 function transcriptRows(transcriptPath?: string) {
-    const rows = readLines(transcriptPath).flatMap(
-        (l) =>
-            parsed<TranscriptRow & { timestamp?: string; uuid?: string }>(l) ??
-            [],
-    );
+    const rows = parsedTranscript(transcriptPath);
     return [...new Map(rows.map((r, i) => [r.uuid ?? `#${i}`, r])).values()];
 }
 
@@ -337,9 +350,7 @@ function rowText(r?: TranscriptRow) {
 
 // this turn: the rows after the last prompt that is no tool result, no skill's own text, no stop-hook feedback; cc writes a peer's message as isMeta too, and it opens a turn
 function thisTurn(transcriptPath?: string) {
-    const rows = readLines(transcriptPath).flatMap(
-        (l) => parsed<TranscriptRow>(l) ?? [],
-    );
+    const rows = parsedTranscript(transcriptPath);
     const start = rows.findLastIndex(
         (r) =>
             r.type === 'user' &&

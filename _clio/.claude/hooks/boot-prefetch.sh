@@ -19,9 +19,16 @@ echo "=== clio boot digest · $(date '+%Y-%m-%d %H:%M') ==="
 # after a compaction (stdin source=compact) or `--compact` by hand: the day-opener checks stay out
 in=$([ -t 0 ] || timeout 1 cat)
 { [ "$(printf %s "$in" | jq -r '.source // empty' 2>/dev/null)" = compact ] || [ "${1:-}" = --compact ]; } && COMPACT=1 && echo "(compact mode — the full digest: boot-prefetch.sh)"
-# PK-152's done test needs a real /clear: until it closes, a cleared session says so on its first line
-if [ "$(printf %s "$in" | jq -r '.source // empty' 2>/dev/null)" = clear ] && grep -qs '^status: waiting' "$HOME"/frame/_clio/pocket/tasks/pk-152\ *; then
-  echo "🧪 PK-152 test is live: this session began with a /clear — a watch-pr or watch-ci notice that wakes this context in the next 6 h is the bug; silence until then closes PK-152. tell dima, and log the outcome in PK-152."
+# the slowest checks start now and are read at their own line: one after another they were 28 of a 59 s boot (22 dec)
+EARLY=$(mktemp -d "${TMPDIR:-/tmp}/boot-early.XXXX") && trap 'rm -rf "$EARLY"' EXIT
+probe_run() {
+  (cd "$(dirname "$0")/../.." && BOOT_PROBE=1 timeout 60 claude -p 'reply with only the commit hash named in the sys-settings-drift memory leaf, or NONE' --model haiku --output-format json 2>/dev/null) \
+    | jq -r '[(.result // "nothing"), ((.usage.input_tokens // 0) + (.usage.cache_read_input_tokens // 0) + (.usage.cache_creation_input_tokens // 0))] | @tsv'
+}
+(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
+if [ -z "$COMPACT" ]; then
+  probe_run > "$EARLY/probe" & probe_pid=$!
+  "$(dirname "$0")/watch-ci.sh" --boot > "$EARLY/ci" 2> "$EARLY/ci-err" & ci_pid=$!
 fi
 
 echo "-- pending handoffs (list-only; ingest via /x:handoff-ingest) --"
@@ -245,9 +252,9 @@ done
 if [ -z "${COMPACT:-}" ]; then
 echo "-- ci + vercel reds, 48 h (watch-ci.sh --boot; --watch is the in-session monitor) --"
 # the FAIL names the call that failed — a bare «could not query» sat next to a working gh twice (FRM-261)
-cw_err=$(mktemp)
-"$(dirname "$0")/watch-ci.sh" --boot 2>"$cw_err" || fail "watch-ci --boot exited $?: $(grep . "$cw_err" | tail -1 || echo 'no stderr')"
-rm -f "$cw_err"
+wait "$ci_pid"; ci_exit=$?
+cat "$EARLY/ci"
+[ "$ci_exit" = 0 ] || fail "watch-ci --boot exited $ci_exit: $(grep . "$EARLY/ci-err" | tail -1 || echo 'no stderr')"
 
 echo "-- n8n tables (blueprints trial: 🔴 ci watch rows unseen) --"
 # the ci watch polls frame + bytes main every 5 min under pm2 (x-n8n); its rows replace a watch the boot has to re-arm
@@ -389,12 +396,9 @@ done < <(ps -o pid=,lstart=,command= -ax | awk '/claude bg-spare/ && !/awk/ {pri
 # measured 2026-09-21: the loaded chain spawns at ~75.6k prompt tokens, the same spawn with no clio
 # barrel at ~46.5k (base prompt + global ~/.claude + plugins). 60k sits between them, so the logged
 # ctx is what separates «the model whiffed» from «the import chain broke» on the next red.
-probe_run() {
-  (cd "$(dirname "$0")/../.." && BOOT_PROBE=1 timeout 60 claude -p 'reply with only the commit hash named in the sys-settings-drift memory leaf, or NONE' --model haiku --output-format json 2>/dev/null) \
-    | jq -r '[(.result // "nothing"), ((.usage.input_tokens // 0) + (.usage.cache_read_input_tokens // 0) + (.usage.cache_creation_input_tokens // 0))] | @tsv'
-}
 for attempt in 1 2; do
-  IFS=$'\t' read -r probe ctx < <(probe_run)
+  if [ "$attempt" = 1 ]; then wait "$probe_pid"; else probe_run > "$EARLY/probe"; fi
+  IFS=$'\t' read -r probe ctx < "$EARLY/probe"
   printf '%s\tattempt=%s\tctx=%s\treply=%s\n' "$(date +%FT%T)" "$attempt" "${ctx:-0}" "${probe:-nothing}" >> "$HOME/.claude/shelf/barrel-probe.log"
   case "$probe" in *d03f3da*) break;; esac
 done
@@ -410,7 +414,7 @@ echo "📌 this hook proves the FILE chain in a fresh process; the running sessi
 fi
 
 echo "-- wish-loss audit (wish-cover --audit-week, reds only; each red fixed today) --"
-audit_out=$(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week 2>&1); audit_exit=$?
+wait "$audit_pid"; audit_out=$(cat "$EARLY/audit"); audit_exit=$(cat "$EARLY/audit-exit")
 audit=$(printf '%s\n' "$audit_out" | grep -E $'\tred$')
 if [ "$audit_exit" != 0 ] && [ -z "$audit" ]; then fail "wish-loss audit did not finish: $(printf '%s\n' "$audit_out" | tail -1 | cut -c1-160)"
 elif [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
