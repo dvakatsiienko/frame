@@ -40,15 +40,14 @@ import { waitingRowId } from './row-id.js';
  * @property {string[]} tools the names of the tool calls a tool row folds, in order
  * @property {boolean} isWaiting his message in Claude Code's queue, no turn has taken it yet
  * @property {boolean} isTurnStart his prompt that started a turn, never words a running turn took in
- * @property {boolean} [isJoin] words that joined a running turn, never a prompt of their own
+ * @property {boolean} [isJoin] words the stash handed in from the thread's join file, never a prompt he sent
  * @property {string} [command] a prompt a tool round took: the queued command its `remove` record names
  * @property {string} [queued] a waiting row's text as Claude Code queued it, which its × pulls back
  * @property {Delivery | null} delivery his message's one state and that state's time (FRM-594); null on any other row
  * @property {string[]} [links] the paths a reply names that are on disk, as it writes them (path-links.js)
  * @property {Picture[]} pictures the pictures his message sent, drawn under his words (FRM-638 slice 5)
  * @property {string[]} files the other files his message sent, by path
- * @property {string} [look] a drawing of the row apart from its model's, measured apart: `fold`, `note`
- * @property {string} [quote] a note's: the words it is on, drawn as a dim line over his own (note-rows.js)
+ * @property {string} [look] a drawing of the row apart from its model's, measured apart: `fold`, `rest`
  * @property {Call[]} [calls] a tool row's calls, in order (PK-432)
  * @property {{ tag: string }} [side] a side note's tag: «heads up» or «you should know», lowercase
  * @property {Relay} [relay] a relay row's: its text is the whole message
@@ -385,7 +384,14 @@ function rowsOf(line, settled) {
       ];
 
     return said.trim() && !NOT_HIS_WORDS.test(said)
-      ? [{ ...his(unwrapPastes(said), content), isTurnStart: true }]
+      ? [
+          {
+            ...his(unwrapPastes(said), content),
+            isTurnStart: true,
+            // a waiting row the turn's end let through starts a turn of its own
+            ...(isSentAsHis(entry.origin) ? { isJoin: true } : {}),
+          },
+        ]
       : [];
   }
   if (entry.type !== 'assistant') return [];

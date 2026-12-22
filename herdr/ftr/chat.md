@@ -219,11 +219,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a level changed alone on a waiting grade rewrites its row
   - and a hot grade joined while the thread is idle goes at once as a send, as a slash command does, waking it once; joined mid-turn, it waits in its row with `level: "hot"`, which the stash hands to that turn as its own pushing kind, and no second turn starts
   - decision: hot on an idle thread is a send, never a row plus a wake, so the grade reaches the thread once (codie's pick, clio's yes, 3 Dec)
-- ⬜ a note the thread has reads as his words, the words it is on a dim line over them (FRM-585 C3)
-  - given a note that went as its own message
-  - then its message shows «on "<the words>"» dim over his note, never the line the thread got; a message he typed that only reads like a note stays as typed
-  - and Copy on it gives what the bubble shows: the «on» line, then his words
-  - and a note that joined a turn draws no bubble at all: its quiet row under the message it is on is the one place it shows (dima's o1, 26 Nov 15:20)
+- ⬜ a note never shows as a message of the list (FRM-768:W11)
+  - given a note that joined a turn, started one, went as a push of its own, or rode on top of his next prompt
+  - then its card under the message it is on is the one place it shows, from the first draw of the message that carries it, and that prompt draws the rest of his words alone
+  - and a message he typed with a note's words, or that only reads like one, stays as typed; the same note twice is two notes; a short note never takes the start of a longer one
+  - decision: a pushed note waiting in Claude Code's queue shows its card alone too, so it has no ↩️ in the list
+  - proof: x-herdr-chat/notes.test.ts § what the chat draws of a message, the moment its line is read; thread-feed.test.ts::an older page tells the notes of his messages too
 - ✅ the words he wrote a note on stay highlighted in their message (FRM-585:W2, W50, W51)
   - ⬜ given notes on a message, then each one's words are painted behind in where the note stands, T7's pale grounds told apart at a glance in his light theme and his dark one: yellow while it is ready (typed, not pitched), pale blue once he pitched it and it waits to join, pale green once the thread has it or is getting it, each followed by the note's small raised number, the one its card carries (FRM-725:W3, W4; FRM-723:W19, W20; FRM-591 E3); opening the box paints them at once
   - when he pitches a ready note, or takes a pitched one back, then its words turn blue or red in the same redraw; a caught note's never change

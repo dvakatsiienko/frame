@@ -167,13 +167,13 @@ export default class Chat extends View {
     heldIn:         (id) => this.list.heldIn(id),
     hisReactionsOn: (row) => this.picks.hisOn(row),
     idNow:          (id) => this.model.idNow(id),
-    isShowMore:     () => this.isShowMore,
-    look:           () => this.look,
-    noteOf:         (row) => {
+    isNote:         (row) => {
       const file = this.feed.file();
 
-      return file ? this.notes.noteOf(file, row.text) : null;
+      return Boolean(file && this.notes.isNote(file, row));
     },
+    isShowMore:  () => this.isShowMore,
+    look:        () => this.look,
     notesOn:     (row) => this.notesOn(row),
     // a reaction names any transcript line of the message: the bubble whose lines hold it shows it
     reactionsOn: (row) =>
@@ -184,7 +184,7 @@ export default class Chat extends View {
     withoutNotes: (row) => {
       const file = this.feed.file();
 
-      return file ? this.notes.withoutNotes(file, row.text) : row.text;
+      return file ? this.notes.withoutNotes(file, row) : row.text;
     },
   });
   /** the list on screen and his reading place in it */

@@ -62,18 +62,7 @@ export function createMessageRowTexts(deps) {
       );
     if (row.kind === 'side' || row.kind === 'relay') return viewAt(0, row.text);
     if (row.kind === 'mine')
-      return v_flex()
-        .gap(8)
-        .when(Boolean(row.quote), (el) =>
-          el.child(
-            div()
-              .text_size(12)
-              .text_color(t.muted)
-              .truncate()
-              .child(`on "${ row.quote }"`),
-          ),
-        )
-        .child(viewAt(0, drawnBlocks(row)[ 0 ] ?? ''));
+      return v_flex().child(viewAt(0, drawnBlocks(row)[ 0 ] ?? ''));
     const { size } = deps.look();
     // find's hits and his notes paint only plain words: a block they mark draws its own rows, not the editor
     const isMarked =

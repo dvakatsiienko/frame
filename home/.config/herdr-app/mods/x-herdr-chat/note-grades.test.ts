@@ -184,15 +184,16 @@ describe('a grade’s raw line in the grades file', () => {
     expect(w.grades().map((g) => g.id)).toEqual([ id ]);
   });
 
-  test('a grade sent as its own message reads as its thumb and why', async () => {
+  test('a grade sent as its own message is a note, from his press on', async () => {
     const w = world();
     const { id } = w.notes.open(THREAD, passage('the retry is cheap'));
     w.notes.graded(THREAD, id, 'good');
     const out = await w.notes.release(THREAD, id, 0);
     if ('line' in out)
-      w.notes.arrived(THREAD, [{ at: w.stamp(), text: out.line }]);
-    const line = 'line' in out ? out.line : '';
-    expect(w.notes.noteOf(THREAD, line)?.text).toBe('👍🏼 no why');
+      expect(w.notes.isNote(THREAD, { at: w.stamp(), text: out.line })).toBe(
+        true,
+      );
+    else expect(out).toHaveProperty('line');
   });
 
   test('«whole message» ticked: the raw line says so, with the message id', async () => {

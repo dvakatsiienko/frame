@@ -24,7 +24,7 @@ import {
   nextNote,
   pastText,
 } from './note-states.js';
-import { NO_WHY, quoteOf, shortId, THUMBS } from './note-text.js';
+import { GRADE_LEAD, quoteOf, shortId } from './note-text.js';
 import { joinedWords } from './row-model.js';
 import { sidOf } from './thread.js';
 
@@ -46,6 +46,35 @@ const isEmptyDraft = (note) => note.state === 'draft' && isEmpty(note);
 
 /** what the thread's row of a line holds; the reader takes the stash's «»\n«» between two for the next one's start @param {string} line */
 const drawnOf = (line) => joinedWords(line.split('»\n«')[ 0 ] ?? '');
+
+// a note's line, a grade's too, as the message it opens or as a paragraph folded on top of one
+const NOTE_LEAD = new RegExp(`^(?:dima on "|${ GRADE_LEAD })`, 'u');
+const FOLDED_LEAD = new RegExp(`(?:^|\\n\\n)(?:dima on "|${ GRADE_LEAD })`, 'u');
+
+/**
+ * a prompt without a line the stash folded on top of it, once: a paragraph of its own, more words after it
+ * @param {string} text @param {string} line
+ */
+function withoutFolded(text, line) {
+  const whole = `\n\n${ text }`;
+  const at = whole.indexOf(`\n\n${ line }\n\n`);
+
+  return at < 0
+    ? text
+    : (whole.slice(0, at) + whole.slice(at + line.length + 2)).slice(2);
+}
+
+/**
+ * whether a message may be the note's: written since its line was; a prompt no later than the one it was found to be, so
+ * the same words typed again stay his. a join has no such end: an Esc hands the same row to the next turn too
+ * @param {Note} note @param {{ at: string | null, isJoin?: boolean }} row
+ */
+const isWithin = (note, { at, isJoin }) =>
+  at !== null &&
+  Date.parse(at) >= note.writtenAt &&
+  (isJoin ||
+    note.state === 'joined' ||
+    Date.parse(at) <= (note.loggedAt ?? Infinity));
 
 /**
  * @param {object} doors
@@ -85,7 +114,7 @@ export function createNotes({
   const refused = new Set();
   /** when he last typed in a note @type {Map<string, number>} */
   const typedAt = new Map();
-  /** each list of a thread's notes, as the messages they are: every draw asks for each message of his @type {WeakMap<readonly Note[], Map<string, { quote: string, text: string, isJoined: boolean }>>} */
+  /** each list of a thread's notes, by the lines written for them: every draw asks for each message of his @type {WeakMap<readonly Note[], { line: string, note: Note }[]>} */
   const drawn = new WeakMap();
 
   /** @param {string} thread */
@@ -270,64 +299,79 @@ export function createNotes({
     );
   }
 
-  /** each message a note was written as, by its words as drawn @param {string} thread */
+  /** the notes on their way or with the thread, each by a line written for it as drawn, the longest first @param {string} thread */
   function drawnNotes(thread) {
     const notes = notesOf(thread);
-    let byText = drawn.get(notes);
-    if (!byText) {
-      byText = new Map();
-
-      for (const n of notes)
-        if (n.state === 'joined' || n.state === 'sent')
-          for (const s of n.said)
-            byText.set(drawnOf(s.line), {
-              isJoined: n.state === 'joined',
-              quote:    quoteOf(n.passage.parts.map((p) => p.words)),
-              // a grade sent as its own message reads as one: its thumb, its why
-              text:     n.grade
-                ? `${ THUMBS[ n.grade ] } ${ n.text.trim() || NO_WHY }`
-                : n.text,
-            });
-      drawn.set(notes, byText);
+    let lines = drawn.get(notes);
+    if (!lines) {
+      lines = notes
+        .filter((n) => [ 'joined', 'sending', 'sent' ].includes(n.state))
+        .flatMap((note) =>
+          note.said.map((s) => ({ line: drawnOf(s.line), note })),
+        )
+        .sort((a, b) => b.line.length - a.line.length);
+      drawn.set(notes, lines);
     }
 
-    return byText;
+    return lines;
   }
 
   return {
     addAfter,
     /**
-     * his messages the transcript just added: a note whose line is one of them has joined, or its prompt has landed.
-     * one older than the note is another's with the same words
+     * his messages the transcript just added: a note whose line is one of them, or stands folded on top of one, has
+     * joined, or its prompt has landed. one older than the note is another's with the same words, and each message is
+     * one note's, the longest line first, so a short note never takes the start of a longer one
      * @param {string} thread @param {readonly { at: string | null, text: string, isJoin?: boolean }[]} rows `isJoin`: words
      *   that joined a turn, never a prompt
      * @returns {boolean} whether a note changed
      */
     arrived(thread, rows) {
       let isChanged = false;
+      /** what no note has taken of each message yet @type {Map<(typeof rows)[number], string>} */
+      const left = new Map(rows.map((r) => [ r, r.text ]));
+      const longest = (/** @type {Note} */ n) =>
+        Math.max(0, ...n.said.map((s) => s.line.length));
+      const notes = [ ...notesOf(thread) ].sort(
+        // of two with the same words, the one no message was found for yet
+        (a, b) =>
+          longest(b) - longest(a) || Number(a.isLogged) - Number(b.isLogged),
+      );
 
-      for (const note of notesOf(thread)) {
+      for (const note of notes) {
         if (!note.said.length) continue;
-        const since = rows.filter(
-          (r) => r.at !== null && Date.parse(r.at) >= note.writtenAt,
-        );
-        const prompts = since.filter((r) => !r.isJoin).map((r) => r.text);
+        const since = rows.filter((r) => isWithin(note, r));
+        const { cutSend } = note;
         if (
           note.state === 'waiting' &&
-          note.cutSend &&
-          prompts.includes(drawnOf(note.cutSend.line))
+          cutSend &&
+          since.some((r) => !r.isJoin && left.get(r) === drawnOf(cutSend.line))
         ) {
           isChanged = sentFirst(thread, note.id) || isChanged;
           continue;
         }
         const isJoin = isInFile(note) || note.state === 'joined';
-        const kin = since.filter((r) => Boolean(r.isJoin) === isJoin);
         /** @type {string | null} */
         let at = null;
         const said = [ ...note.said ].reverse().find((s) => {
-          at = kin.find((r) => r.text === drawnOf(s.line))?.at ?? null;
+          const line = drawnOf(s.line);
 
-          return at !== null;
+          for (const r of since) {
+            const words = left.get(r) ?? '';
+            const rest =
+              words === line && Boolean(r.isJoin) === isJoin
+                ? ''
+                : isJoin && !r.isJoin
+                  ? withoutFolded(words, line)
+                  : words;
+            if (rest === words) continue;
+            left.set(r, rest);
+            ({ at } = r);
+
+            return true;
+          }
+
+          return false;
         });
         if (!said) continue;
         const isNew = tell(
@@ -367,20 +411,27 @@ export function createNotes({
         return reason;
       });
     },
+    /**
+     * whether a message of his is a note, by the lines written for it: its card under the message it is on is the one
+     * place it shows, from his press on (FRM-768:W11); a message that only reads like one is his words as typed
+     * @param {string} thread @param {{ at: string | null, text: string, isJoin?: boolean }} row
+     */
+    isNote: (thread, row) =>
+      // asked for each message at every draw
+      NOTE_LEAD.test(row.text) &&
+      drawnNotes(thread).some(
+        ({ line, note }) =>
+          line === row.text &&
+          // a join is never typed: one a turn took before he pitched the note anew is its line too
+          (note.state === 'joined'
+            ? Boolean(row.isJoin)
+            : !row.isJoin && isWithin(note, row)),
+      ),
     /** herdr took the prompt of a note @param {string} thread @param {string} id */
     landed:   (thread, id) => tell(thread, id, { type: 'landed' }),
     /** a 👎🏼's level; halt is none @param {string} thread @param {string} id @param {import('./note-states.js').Level} level @returns {boolean} whether the note changed */
     levelSet: (thread, id, level) =>
       tell(thread, id, { level, type: 'levelSet' }),
-    /**
-     * the note a message of his is, by the lines written for it: one the thread has, joined or sent; a message that
-     * only reads like one is his words as typed
-     * @param {string} thread @param {string} text the message's words as drawn
-     * @returns {{ quote: string, text: string, isJoined: boolean } | null}
-     */
-    noteOf(thread, text) {
-      return drawnNotes(thread).get(text) ?? null;
-    },
     /** the thread's notes, in the order he made them @param {string} thread @returns {readonly Note[]} */
     of: notesOf,
     /**
@@ -516,15 +567,22 @@ export function createNotes({
       tell(thread, id, { isWhole, type: 'wholeSet' }),
     /**
      * a prompt of his without the joined notes the stash folded on top of it: each has a note row of its own
-     * @param {string} thread @param {string} text @returns {string}
+     * @param {string} thread @param {{ at: string | null, text: string }} row @returns {string}
      */
-    withoutNotes(thread, text) {
+    withoutNotes(thread, row) {
+      const { text } = row;
       // asked for each message at every draw
-      if (!text.includes('dima on "')) return text;
+      if (!FOLDED_LEAD.test(text)) return text;
+      const taken = new Set();
       let rest = text;
 
-      for (const [ line, note ] of drawnNotes(thread))
-        if (note.isJoined) rest = rest.replace(`${ line }\n\n`, () => '');
+      for (const { line, note } of drawnNotes(thread)) {
+        if (note.state !== 'joined' || taken.has(note) || !isWithin(note, row))
+          continue;
+        const next = withoutFolded(rest, line);
+        if (next !== rest) taken.add(note);
+        rest = next;
+      }
 
       return rest;
     },

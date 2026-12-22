@@ -82,10 +82,7 @@ function createRows() {
   /** the notes he made, by the words their message shows */
   /** the text views of a message that hold words he selected */
   const held = new Map<string, number[]>();
-  const noted = new Map<
-    string,
-    { isJoined?: boolean; quote: string; text: string }
-  >();
+  const noted = new Set<string>();
   /** each code block's paints, by place in its own lines */
   const codePaints: [string, number, number][] = [];
 
@@ -120,7 +117,7 @@ function createRows() {
       idNow:          (id: string) => id,
       isShowMore:     () => true,
       look:           () => ({ space: 'normal' }),
-      noteOf:         (row: { text: string }) => noted.get(row.text) ?? null,
+      isNote:         (row: { text: string }) => noted.has(row.text),
       notesOn:        (row: { id: string }) => notes.get(row.id) ?? [],
       reactionsOn:    () => [],
       room:           () => 700,
@@ -403,33 +400,19 @@ test.each([
   expect(gpui.words.filter((w) => /[👍👎📝]/u.test(w))).toEqual(thumbs);
 });
 
-// FRM-585 C3
-test('a note of his draws his words under its quote; one that only reads like a note stays as typed', () => {
+// dima's o1, 26 Nov 15:20: a joined note's bubble reprinted the note its row already shows
+test('a note draws no bubble of its own, joined or sent, and one that only reads like a note stays as typed', () => {
   const { noted, view } = createRows();
   const line = 'dima on "the retry" (reply 1a2b3c4d): why here?';
-  noted.set(line, { quote: 'the retry', text: 'why here?' });
+  noted.add(line);
   const mine = (id: string, text: string) =>
     ({ ...reply(id, text), kind: 'mine' }) as never;
-  const shown = view.shown(
-    [ mine('m1', line), mine('m2', 'dima on "x" (reply 99): typed') ],
-    { tools: 'show' } as never,
-  );
-  expect(shown.map((r) => [ r.text, r.quote ?? null, r.look ?? null ])).toEqual([
-    [ 'why here?', 'the retry', 'note' ],
-    [ 'dima on "x" (reply 99): typed', null, null ],
-  ]);
-  gpui.words.length = 0;
-  view.texts(shown[ 0 ] as never, t, 'p');
-  expect(gpui.words).toContain('on "the retry"');
-});
-
-// dima's o1, 26 Nov 15:20: a joined note's bubble reprinted the note its row already shows
-test('a note that joined a turn draws no bubble of its own', () => {
-  const { noted, view } = createRows();
-  const line = 'dima on "the retry" (reply 1a2b3c4d): why here?';
-  noted.set(line, { isJoined: true, quote: 'the retry', text: 'why here?' });
-  const mine = { ...reply('m1', line), kind: 'mine' } as never;
-  expect(view.shown([ mine ], { tools: 'show' } as never)).toEqual([]);
+  const typed = 'dima on "x" (reply 99): typed';
+  expect(
+    view
+      .shown([ mine('m1', line), mine('m2', typed) ], { tools: 'show' } as never)
+      .map((r) => r.text),
+  ).toEqual([ typed ]);
   const topped = { ...reply('m2', `${ line }\n\ngo`), kind: 'mine' } as never;
   expect(
     view.shown([ topped ], { tools: 'show' } as never).map((r) => r.text),
@@ -507,10 +490,10 @@ const noteOn = (source: string, words: string, block = 0, from = 0) => {
 };
 
 // a wisphunter read of c5c8c4cf: a message that turns into a note after it drew
-test('a message of his that turns into a note draws again, and find reads its new words', () => {
+test('a message of his that loses a folded note draws again, and find reads its new words', () => {
   const { find, view } = createRows();
   const line = { ...reply('m', 'dima on "x" (reply 1): why'), kind: 'mine' };
-  const noted = { ...line, look: 'note', quote: 'x', text: 'why' };
+  const noted = { ...line, look: 'rest', text: 'why' };
   expect(view.bodyLook(noted as never, t, 'p')).not.toBe(
     view.bodyLook(line as never, t, 'p'),
   );

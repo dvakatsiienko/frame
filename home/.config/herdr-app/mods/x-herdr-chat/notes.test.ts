@@ -522,37 +522,108 @@ test('the line of words over two text views quotes all of them', async () => {
   ]);
 });
 
-// FRM-585 C3
-test('a message of his is a note by the lines written for it, never by how it reads', async () => {
-  const w = world();
-  const id = await w.draft('why here?', passage('the retry'));
-  await w.notes.join(THREAD, id, 0);
-  const [ row ] = w.arrive();
-  w.notes.arrived(THREAD, row ? [ row ] : []);
-  expect(w.notes.noteOf(THREAD, row?.text ?? '')).toEqual({
-    isJoined: true,
-    quote:    'the retry',
-    text:     'why here?',
-  });
-  expect(
-    w.notes.noteOf(THREAD, 'dima on "the retry" (reply 1a2b3c4d): typed'),
-  ).toBeNull();
-  // folded on top of his next prompt, with a typed line before it
-  expect(w.notes.withoutNotes(THREAD, `fig\n\n${ row?.text }\n\ngo`)).toBe(
-    'fig\n\ngo',
-  );
-});
+// FRM-768:W11: a note is matched to its message before that message draws, so its line never flashes in the list
+describe('what the chat draws of a message, the moment its line is read', () => {
+  // the same words in another block of the message
+  const twin = passage('the retry');
+  twin.parts = twin.parts.map((p) => ({ ...p, block: 1 }));
+  type Said = { text: string; isJoin?: boolean };
+  /** the messages as they draw once the notes were told of them, null for one that draws no bubble */
+  const draws = (w: ReturnType<typeof world>, ...said: Said[]) => {
+    const rows = said.map((s) => ({ at: w.stamp(), isJoin: false, ...s }));
+    w.notes.arrived(THREAD, rows);
 
-// the 🔎's round 1 on 154: a line he wrote is a note only once the thread has it
-test('a note whose line the thread has not taken yet is not a note of his message', async () => {
-  const w = world();
-  const id = await w.draft('why here?', passage('the retry'));
-  await w.notes.join(THREAD, id, 0);
-  const [ row ] = w.arrive();
-  expect(w.note(id).state).not.toBe('joined');
-  expect(w.notes.noteOf(THREAD, row?.text ?? '')).toBeNull();
-  w.notes.arrived(THREAD, row ? [ row ] : []);
-  expect(w.notes.noteOf(THREAD, row?.text ?? '')).not.toBeNull();
+    return rows.map((r) =>
+      w.notes.isNote(THREAD, r) ? null : w.notes.withoutNotes(THREAD, r),
+    );
+  };
+  const pitched = async (text: string, on = passage('the retry')) => {
+    const w = world();
+    const id = await w.draft(text, on);
+    await w.notes.join(THREAD, id, 0);
+
+    return { id, line: w.texts().at(-1) ?? '', w };
+  };
+  test('a note a running turn took, or one that started a turn: nothing', async () => {
+    const { id, line, w } = await pitched('why here?');
+    expect(draws(w, { isJoin: true, text: line })).toEqual([ null ]);
+    expect(w.note(id).state).toBe('joined');
+    // an Esc cut that turn: the stash hands the same row to the next one (his 21 Dec, 10:45)
+    w.pass(5000);
+    expect(draws(w, { isJoin: true, text: line })).toEqual([ null ]);
+  });
+
+  test('notes and typed words on top of his prompt: the words alone, both notes joined', async () => {
+    const { id, line, w } = await pitched('why here?');
+    await w.notes.join(THREAD, await w.draft('and\n\nhere?', twin), 0);
+    const other = w.texts().at(-1);
+    expect(draws(w, { text: `fig\n\n${ line }\n\n${ other }\n\ngo` })).toEqual([
+      'fig\n\ngo',
+    ]);
+    expect(w.notes.of(THREAD).map((n) => n.state)).toEqual([
+      'joined',
+      'joined',
+    ]);
+    expect(w.note(id).loggedAt).toBe(Date.parse(w.stamp()));
+  });
+
+  test('a note pushed on its own: nothing, in the queue and landed; the same words typed later stay', async () => {
+    const w = world();
+    const id = await w.draft('why here?', passage('the retry'));
+    const out = await w.notes.release(THREAD, id, 0);
+    const text = 'line' in out ? out.line : '';
+    expect(w.note(id).state).toBe('sending');
+    expect(w.notes.isNote(THREAD, { at: w.stamp(), text })).toBe(true);
+    expect(draws(w, { text })).toEqual([ null ]);
+    w.pass(5000);
+    expect(draws(w, { text })).toEqual([ text ]);
+  });
+
+  test('a message he typed with the words of a note still waiting stays, and the note waits', async () => {
+    const { id, line, w } = await pitched('why here?');
+    expect(draws(w, { text: line })).toEqual([ line ]);
+    expect(w.note(id).state).toBe('waiting');
+    expect(draws(w, { isJoin: true, text: line }, { text: line })).toEqual([
+      null,
+      line,
+    ]);
+  });
+
+  test('the same note twice is two notes, together or one after the other', async () => {
+    const { line, w } = await pitched('same');
+    const second = await w.draft('same', twin);
+    await w.notes.join(THREAD, second, 0);
+    expect(draws(w, { text: `${ line }\n\n${ line }\n\ngo` })).toEqual([ 'go' ]);
+    const later = await pitched('same');
+    const next = await later.w.draft('same', twin);
+    await later.w.notes.join(THREAD, next, 0);
+    expect(draws(later.w, { isJoin: true, text: line })).toEqual([ null ]);
+    later.w.pass(5000);
+    expect(draws(later.w, { isJoin: true, text: line })).toEqual([ null ]);
+  });
+
+  test('a short note never takes the start of a longer one', async () => {
+    const { id, line, w } = await pitched('here');
+    const long = await w.draft('here\n\nand there', twin);
+    await w.notes.join(THREAD, long, 0);
+    expect(draws(w, { text: `${ line }\n\nand there\n\ngo` })).toEqual([ 'go' ]);
+    expect([ w.note(id).state, w.note(long).state ]).toEqual([
+      'waiting',
+      'joined',
+    ]);
+  });
+
+  test('a message read before its note was made is his', async () => {
+    const w = world();
+    const line = 'dima on "the retry" (reply 1a2b3c4d): why here?';
+    const typed = { at: w.stamp(), text: line };
+    w.pass(5000);
+    const id = await w.draft('why here?', passage('the retry'));
+    await w.notes.join(THREAD, id, 0);
+    expect(w.texts()).toEqual([ line ]);
+    expect(draws(w, { isJoin: true, text: line })).toEqual([ null ]);
+    expect(w.notes.isNote(THREAD, typed)).toBe(false);
+  });
 });
 
 describe('a reload as a note was sent', () => {

@@ -61,7 +61,7 @@ function rowsWith(kept = {}) {
     idNow:          (id: string) => id,
     isShowMore:     () => true,
     look:           () => look,
-    noteOf:         () => null,
+    isNote:         () => false,
     notesOn:        (row: { id: string }) => (row.id === 'r1' ? NOTES : []),
     reactionsOn:    () => [],
     room:           () => 700,

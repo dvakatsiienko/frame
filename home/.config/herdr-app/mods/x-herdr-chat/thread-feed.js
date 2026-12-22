@@ -493,20 +493,13 @@ export function createThreadFeed(deps) {
     linkPaths(cx);
     // his marked words showing as his message settle the mark in this same draw: they leave the quill as they land
     const added = new Set(changed);
-    const arrived = deps.model.rows
-      .filter((r) => added.has(r.id) && r.kind === 'mine' && !r.isWaiting)
-      .map((r) => ({
-        at:     r.at,
-        isJoin: Boolean(r.isJoin),
-        text:   r.text,
-      }));
-    if (arrived.length && feed.file) {
+    const arrived = hisOf(deps.model.rows.filter((r) => added.has(r.id)));
+    if (arrived.length && feed.file)
       deps.sendPath.showSettled(
         deps.sendPath.magic.arrived(feed.file, arrived),
         cx,
       );
-      if (deps.notes.arrived(feed.file, arrived)) deps.notesChanged(cx);
-    }
+    tellNotes(arrived, cx);
     // a reply that grew may hold more matches
     if (
       (changed.length || removed || isRestart) &&
@@ -514,6 +507,21 @@ export function createThreadFeed(deps) {
     )
       deps.findBar.find.recount(deps.rows.shown(deps.model.rows, deps.look()));
     if (changed.length || removed || isRestart || hadError) cx.notify();
+  }
+
+  /** his messages the transcript holds, as the notes and the mark read them @param {readonly import('./row-model.js').Row[]} rows */
+  const hisOf = (rows) =>
+    rows
+      .filter((r) => r.kind === 'mine' && !r.isWaiting)
+      .map((r) => ({ at: r.at, isJoin: Boolean(r.isJoin), text: r.text }));
+
+  /**
+   * a note among his messages is known as one before they draw, so its line never shows as a message (FRM-768:W11)
+   * @param {ReturnType<typeof hisOf>} arrived @param {Context} cx
+   */
+  function tellNotes(arrived, cx) {
+    if (!arrived.length || !feed.file) return;
+    if (deps.notes.arrived(feed.file, arrived)) deps.notesChanged(cx);
   }
 
   /** the shown thread's waiting notes, by its state as last read @param {Context} cx */
@@ -651,7 +659,8 @@ export function createThreadFeed(deps) {
       if (!read) break;
       const lines = await read;
       if (feed.reader !== reader) return;
-      deps.model.addEarlier(lines);
+      const { added } = deps.model.addEarlier(lines);
+      tellNotes(hisOf(deps.model.rows.slice(0, added)), cx);
       deps.quill.learnSkills(lines);
     }
     makePictures(cx);
@@ -719,7 +728,8 @@ export function createThreadFeed(deps) {
     // a file row under the row he reads counts its files from the row's top, which the page may grow
     const readText =
       deps.model.rows[ deps.model.indexOf(ownerOf(place?.id ?? '')) ]?.text ?? '';
-    deps.model.addEarlier(lines);
+    const { added } = deps.model.addEarlier(lines);
+    tellNotes(hisOf(deps.model.rows.slice(0, added)), cx);
     // the page's last reply may join the first row: it keeps its lines and takes the page's id
     const first = deps.model.rows[ deps.model.indexOf(firstId) ];
     deps.quill.learnSkills(lines);

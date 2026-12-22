@@ -48,8 +48,7 @@ const CHAR_PX = 7.5;
  * @property {(row: Row) => readonly string[]} reactionsOn the agent's reactions on a message of his, oldest first
  * @property {(row: Row) => readonly string[]} hisReactionsOn his own reactions on a bubble, in the order he gave them
  * @property {(row: Row) => string} withoutNotes a message's words less the joined notes folded on top of it
- * @property {(row: Row) => { quote: string, text: string, isJoined: boolean } | null} noteOf the note a message of his is, by
- *   its records
+ * @property {(row: Row) => boolean} isNote whether a message of his is a note, by its records
  * @property {() => ReturnType<typeof import('./find.js').createFind>} find the chat's search, which marks the rows and the words it matched
  * @property {(id: string) => string} idNow the id of the row that holds a message's line now: an older page may rename it
  * @property {() => import('./chat-look.js').Look} look
@@ -280,16 +279,13 @@ export function createMessageRows(deps) {
   }
 
   /**
-   * a message of his that is a note sent as its own draws its words, its quote a dim line over them; one that joined a
-   * turn is drawn by its note row alone (dima's o1, 26 Nov 15:20)
+   * a message of his that is a note is drawn by its card alone (FRM-768:W11), and one with notes folded on top as the
+   * rest of it
    * @param {Row} row @returns {Row[]}
    */
   function asNote(row) {
     if (row.kind !== 'mine') return [ row ];
-    const note = deps.noteOf(row);
-    if (note?.isJoined) return [];
-    if (note)
-      return [{ ...row, look: 'note', quote: note.quote, text: note.text }];
+    if (deps.isNote(row)) return [];
     const text = deps.withoutNotes(row);
 
     return text === row.text ? [ row ] : [{ ...row, look: 'rest', text }];

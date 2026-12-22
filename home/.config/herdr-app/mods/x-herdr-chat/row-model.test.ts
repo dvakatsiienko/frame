@@ -442,6 +442,7 @@ describe('a message the stash sent as his (FRM-764)', () => {
       from('x-other', 'not his'),
     ]);
     expect(shown(model)).toEqual([ 'mine: /x:cmt y' ]);
+    expect(model.rows[ 0 ]).toMatchObject({ isJoin: true, isTurnStart: true });
   });
 });
 

@@ -51,7 +51,7 @@ function world(lines: string[]) {
     idNow:          (id: string) => model.idNow(id),
     isShowMore:     () => true,
     look:           () => LOOK,
-    noteOf:         () => null,
+    isNote:         () => false,
     notesOn:        () => [],
     reactionsOn:    () => [],
     room:           () => 700,

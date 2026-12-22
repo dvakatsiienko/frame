@@ -207,6 +207,8 @@ function world() {
         // the page's last reply takes the first row in
         if (page === JOINING) at.joined = 'page';
         else rows.unshift(...page);
+
+        return { added: page === JOINING ? 0 : page.length };
       },
       indexOf: (id: string) => (id === 'l2' ? 0 : -1),
       get rows() {
@@ -585,6 +587,16 @@ test.each([
     expect(w.said.restored).toEqual([ to ]);
   },
 );
+
+// FRM-768:W11: a thread he opens draws its messages from its pages, so a note among them is known before they draw
+test('an older page tells the notes of his messages too', async () => {
+  const w = world();
+  at.pages = [[{ id: 'n', kind: 'mine', text: 'a note' }]];
+  await open(w, 't1');
+  expect(w.said.arrived.map(([ , rows ]) => rows.map((r) => r.text))).toEqual([
+    [ 'a note' ],
+  ]);
+});
 
 // the hunt's architect-reading 15: five kinds of row were looked for through 16 pages, then the place was lost
 test.each([
