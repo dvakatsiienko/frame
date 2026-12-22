@@ -58,9 +58,7 @@ export function listedSkills(content) {
         .split('\n')
         .flatMap((line) => {
             const m = /^- ([\w:-]+): (.*)/.exec(line);
-            return m
-                ? [/** @type {[string, string]} */ ([m[1] ?? '', m[2] ?? ''])]
-                : [];
+            return m ? [[m[1] ?? '', m[2] ?? '']] : [];
         });
 }
 
