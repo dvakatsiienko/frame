@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  🧹 x-clean-places — once a day, lists what is past its age or belongs to a closed lane.
+
+  - why — folders on this mac kept filling with finished work and nobody owned the cleaning (FRM-777:W9)
+  - runs — frame's places/clean.ts by the rows of places/table.ts
+  - 📌 it only lists. with `- -apply` (no space) after `- -daily` below it moves them to the Trash: added once dima has read the first list
+  - schedule — 13:00 every day; a slept run comes at the next wake
+  - output — ~/.local/share/x-clean-places/run.log; its last run in ~/.local/state/x/places-last-clean.json, read by places/check.ts
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dima.x-clean-places</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/zsh</string>
+        <string>-lc</string>
+        <string>exec bun /Users/dima/frame/places/clean.ts --daily</string>
+    </array>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>13</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+
+    <key>StandardOutPath</key>
+    <string>/Users/dima/.local/share/x-clean-places/run.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dima/.local/share/x-clean-places/run.log</string>
+</dict>
+</plist>
