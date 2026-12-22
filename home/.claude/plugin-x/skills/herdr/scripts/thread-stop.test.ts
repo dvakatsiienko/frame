@@ -77,16 +77,12 @@ function leavingThread(onTerm: string) {
                 JSON.stringify({ pid: at, sessionId: 'b' }),
             ),
         pid,
-        run: (asked = `${pid}:b`) =>
+        run: (asked = `${pid}:b`, how = '--leaving') =>
             new Promise<{ code: number | null; ms: number }>((done) => {
                 const at = Date.now();
                 spawn(
                     'bun',
-                    [
-                        join(import.meta.dirname, 'thread-stop.ts'),
-                        '--leaving',
-                        asked,
-                    ],
+                    [join(import.meta.dirname, 'thread-stop.ts'), how, asked],
                     {
                         env: { ...process.env, HOME: home },
                         stdio: 'ignore',
@@ -132,6 +128,27 @@ test('one killed so hard its session file stayed is marked, with nobody left to 
     await gone;
     const { code } = await t.run();
     expect([code, t.isMarked()]).toEqual([0, true]);
+});
+
+// the review of slice A: `[ -f x ] && hc kill t7; echo ok` skips the kill and exits 0, and the mark ended t7 itself
+test('--closed leaves a thread no close reached alone: never told, never marked', async () => {
+    const t = leavingThread('exit 0');
+    await t.up();
+    t.list();
+    const { code } = await t.run(undefined, '--closed');
+    const heard = t.heard();
+    t.end();
+    expect([code, heard, t.isMarked()]).toEqual([0, '', false]);
+});
+
+test('--closed marks one its close is still ending', async () => {
+    const t = leavingThread('');
+    await t.up();
+    t.list();
+    const run = t.run(undefined, '--closed');
+    await new Promise((done) => setTimeout(done, 700));
+    t.end();
+    expect([(await run).code, t.isMarked(), t.heard()]).toEqual([0, true, '']);
 });
 
 test('a session file caught half written or left broken by another thread stops nothing here', async () => {

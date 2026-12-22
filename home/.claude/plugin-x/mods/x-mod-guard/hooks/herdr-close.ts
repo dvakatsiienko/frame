@@ -136,7 +136,8 @@ export async function threadsClosedBy(
     return threads;
 }
 // herdr's kill leaves no archive mark, so the thread stays listed in the Claude apps (PK-506): thread:stop waits for each to
-// be gone, then marks it; the line for the model when one is left unmarked
+// be gone, then marks it. it is asked to tell none to end: the line names the close, and a line may skip it
+// (`[ -f x ] && hc kill t7`). the answer is the line for the model when one is left unmarked
 const LEAVE_MS = 30_000;
 export async function archiveClosed(
     $: EngineInterface,
@@ -150,7 +151,7 @@ export async function archiveClosed(
                 '--cwd',
                 `${await $.env.get('HOME')}/frame`,
                 'thread:stop',
-                '--leaving',
+                '--closed',
                 ...threads.map((t) => `${t.pid}:${t.sid}`),
             ],
             { timeoutMs: LEAVE_MS },

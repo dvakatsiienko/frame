@@ -13,7 +13,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const USAGE =
-    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps\n       thread-stop --leaving <pid>:<session id>… — the same for threads told to end a moment ago: waits, tells again only one that never heard';
+    'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps\n       thread-stop --leaving <pid>:<session id>… — the same for threads told to end a moment ago: waits, tells again only one that never heard\n       thread-stop --closed <pid>:<session id>… — marks the ones a close ended; one still running is left alone';
 const SESSIONS = join(homedir(), '.claude/sessions');
 const PROJECTS = join(homedir(), '.claude/projects');
 const EXIT_WAIT_MS = 20_000;
@@ -68,12 +68,15 @@ if (import.meta.main) {
         const [, pid, sessionId = ''] = LEAVING.exec(key) ?? [];
         return pid ? [{ pid: Number(pid), sessionId }] : [];
     });
+    const isClosed = asked[0] === '--closed';
     if (
-        asked[0] === '--leaving' &&
+        (asked[0] === '--leaving' || isClosed) &&
         leaving.length > 0 &&
         leaving.length === asked.length - 1
     ) {
-        const left = await Promise.all(leaving.map(markOnceGone));
+        const left = await Promise.all(
+            leaving.map((thread) => markOnceGone(thread, !isClosed)),
+        );
         process.exit(left.every(Boolean) ? 0 : 1);
     }
     if (asked.length === 0 || asked.some((a) => a.startsWith('-'))) {
@@ -121,7 +124,7 @@ function readSession(path: string): Session | undefined {
     }
 }
 
-async function markOnceGone({ pid, sessionId }: Session) {
+async function markOnceGone({ pid, sessionId }: Session, mayTell: boolean) {
     const runs = () => liveSessions().filter((s) => s.sessionId === sessionId);
     // a hard kill leaves its session file behind, with nobody left to tell
     const isListed = () =>
@@ -129,6 +132,8 @@ async function markOnceGone({ pid, sessionId }: Session) {
         readSession(join(SESSIONS, `${pid}.json`))?.sessionId === sessionId;
     for (const end = Date.now() + HEARD_WAIT_MS; isListed(); ) {
         if (Date.now() < end) await Bun.sleep(200);
+        // its close never came: it lives, so it keeps its row
+        else if (!mayTell) return true;
         else {
             process.kill(pid, 'SIGTERM');
             break;

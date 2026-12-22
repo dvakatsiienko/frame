@@ -153,7 +153,8 @@
   - proof: tests/herdr-close.test.ts
 - ✅ a thread a herdr close ended leaves the Claude apps' list (PK-506)
   - given a line whose `hc kill`, `hc rm` or `herdr-app do` close of a terminal, pane, tab or space ran clean and ended a live Claude Code thread on this Mac
-  - then `thread:stop --leaving` waits for its program to be gone and writes `archived.json` beside its transcript; one left unmarked is named to the model
+  - then `thread:stop --closed` waits for its program to be gone and writes `archived.json` beside its transcript; one left unmarked is named to the model
+  - and it signals no thread: one still running after a line that skipped its close (`[ -f x ] && hc kill t7; echo ok`) lives on, unmarked
   - 📌 a kill inside a script, or one dima types in his own terminal, never passes here and stays listed: `thread:stop` is the door that marks those
   - proof: tests/herdr-close.test.ts::a thread a close ended is archived once its line ran: …; a close that failed archives nothing; a thread left with no archive mark is named in the answer
 - ⬜ a guard that crashes runs the command with a loud line (FRM-703 H2)

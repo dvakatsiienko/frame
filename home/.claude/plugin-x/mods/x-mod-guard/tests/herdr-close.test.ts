@@ -209,7 +209,7 @@ function world(
         const terminal = kept && { ...kept, pid: PIDS[e.argv[2] ?? ''] };
         if (e.argv.includes('thread:stop')) {
             marks.push(
-                `${ran.length} run: ${e.argv.slice(e.argv.indexOf('--leaving') + 1).join(' ')}`,
+                `${ran.length} run: ${e.argv.slice(e.argv.indexOf('--closed') + 1).join(' ')}`,
             );
             if (isMarkBroken)
                 return {
