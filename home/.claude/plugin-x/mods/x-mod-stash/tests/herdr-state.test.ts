@@ -1562,3 +1562,43 @@ test('a watcher stopped 3 min wakes the main clio once', async ($, on) => {
     await s.clock.advance(4_000);
     expect(s.sent.filter((t) => t.includes('watcher is down'))).toHaveLength(1);
 });
+
+// a poll between the new id and the kept orbit's restore wrote «no asks», and herdr let his steers go (FRM-768)
+test('a poll in the middle of a /resume writes nothing over what the conversation kept', async ($, on) => {
+    let midway: unknown;
+    let poll = async () => {};
+    on('command.run', async () => {
+        await poll();
+        return { text: '' };
+    });
+    const s = await session($, on);
+    // an ask of the conversation he leaves, and a press the other one has not read
+    await orbit($, {
+        asks: [{ area: 'mods', pick: 'yes', text: 'old', why: 'a test ask' }],
+        op: 'add',
+    });
+    s.files.set(
+        `/home/.claude/shelf/orbit-ticks/${B}.jsonl`,
+        '{"at":5,"id":"o3","text":"ship it","pick":"yes","verdict":"tick"}\n',
+    );
+    s.store.set(`kept:${B}`, {
+        at: s.clock.now(),
+        orbit: {
+            asks: [{ id: 'o3', pick: 'yes', text: 'ship it' }],
+            next: 4,
+            turns: 1,
+        },
+    });
+    poll = async () => {
+        await $.session.end({ reason: 'resume', sessionId: A } as never);
+        s.setSid(B);
+        s.state.clear();
+        await s.clock.advance(120_000);
+        midway = [s.read(B), s.store.has(`kept:${B}`)];
+    };
+    await $.command.run({ args: '', command: 'resume' } as never);
+    expect([midway, s.read(B)?.asks.map((a: { id: string }) => a.id)]).toEqual([
+        [undefined, true],
+        ['o3'],
+    ]);
+});

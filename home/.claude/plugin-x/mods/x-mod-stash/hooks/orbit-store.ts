@@ -229,12 +229,20 @@ const isKeptBlank = (k: Kept) =>
     !Object.keys(k.folds ?? {}).length &&
     !k.mobile;
 let keptJson = '';
+// the conversation a /clear or a /resume is leaving, until the one it goes to has its orbit: between the new id and its
+// restore $.state is empty, and a poll there would write «no asks» over what the new one kept
+let leaving: string | undefined;
+export const leaveOrbit = (sid: string | undefined) => {
+    leaving = sid;
+};
+export const isOrbitAway = (sid: string) =>
+    leaving !== undefined && sid !== leaving;
 // every $.state part the board draws, written when one changed; a save passes its new value, since a read in the
 // same dispatch still sees the old one
 export async function keepState($: EngineInterface, fresh: Kept = {}) {
     if (!isOrbitLoaded) return;
     const sid = await currentId($);
-    if (!sid) return;
+    if (!sid || (isOrbitAway(sid) && !fresh.orbit)) return;
     const k: Kept = {
         folds: fresh.folds ?? (await readFolds($)),
         mobile: fresh.mobile ?? (await isMobile($)),
@@ -305,7 +313,8 @@ export async function absorbMarks(
     isTyped: (askId: string) => boolean,
 ) {
     const sid = await currentId($);
-    if (!sid) return;
+    // the conversation arriving has no orbit yet: its presses wait for the next read
+    if (!sid || isOrbitAway(sid)) return;
     const herdr = await herdrMarksOf($, sid);
     if (herdr.last <= herdr.after) return;
     // his tick from herdr is an event: the bookkeeping jobs tick at 4 s again
@@ -426,5 +435,6 @@ export function resetOrbitStore() {
     orbitSaved = 0;
     ticksKept = { value: [], version: 0 };
     keptJson = '';
+    leaving = undefined;
     inMarking.reset();
 }

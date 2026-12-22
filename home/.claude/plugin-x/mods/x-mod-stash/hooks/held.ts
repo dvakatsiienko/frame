@@ -193,6 +193,8 @@ function holdMessage(
     $: EngineInterface,
     keys: HeldKeys,
     message: Omit<HeldMessage, 'id'>,
+    // run in the hold's own locked step, so no release between the two reads one without the other
+    onHeld: () => Promise<unknown> = async () => {},
 ) {
     return quietLocked(async () => {
         const kept = await heldStore($, keys);
@@ -204,6 +206,7 @@ function holdMessage(
         });
         // x's merge check reads the ledger alone, so a hold it has no line for reads as nothing waiting
         if (isSaved) {
+            await onHeld();
             const { at, from } = message;
             const fromSid = memberOf(await registry($).catch(() => []), from)
                 ?.base.sid;
@@ -404,8 +407,10 @@ async function holdForWind(
         return undefined;
     if (was !== undefined && was !== 'asked') return undefined;
     // held first: a note sent in place of a message no store holds would lose it
-    if (!(await holdMessage($, keys, steer))) return undefined;
-    await applyWind($, sid, { type: 'steerHeld' });
+    const isHeld = await holdMessage($, keys, steer, () =>
+        applyWind($, sid, { type: 'steerHeld' }),
+    );
+    if (!isHeld) return undefined;
     if (isFirstUntold) armSteerTell($, at, at);
     await view.load().catch(() => undefined);
     const open = text.match(/<cross-session-message[^>]*>/)?.[0];
@@ -481,11 +486,11 @@ const noneTaken = (): Taken => ({ isCompacted: false, messages: [] });
 function takeHeld(
     $: EngineInterface,
     keys: HeldKeys,
-    isDue: (kept: HeldStore) => boolean,
+    isDue: (kept: HeldStore) => boolean | Promise<boolean>,
 ) {
     return quietLocked(async () => {
         const kept = await heldStore($, keys);
-        if (!kept.messages.some((m) => !m.isQuiet) || !isDue(kept))
+        if (!kept.messages.some((m) => !m.isQuiet) || !(await isDue(kept)))
             return noneTaken();
         const isSaved = await saveHeld($, keys, { messages: [] });
         if (!isSaved) return noneTaken();
@@ -646,18 +651,22 @@ export async function releaseHeldSteers(
     }
     await heldLanded($, steers);
 }
-// what a compact held goes in once the session is idle, as a prompt of its own: a session idle after its compact has no
+// what a compact or a gone wind held goes in once the session is idle, as a prompt of its own: a session idle after its compact has no
 // next prompt to carry it (FRM-597: helga's auto-compact mid-turn, then 22 min idle); a busy one hands it over at its turn's
 // end, or its next prompt takes it first
 async function releaseIfIdle($: EngineInterface, view: ViewDoors) {
     // the module's flag, as the keep-hot timer reads it: a state read inside the timer may see its arming hook's moment
     if (turn.isBusy) return;
+    const isWindOn = (await partsShown($))('stash.second-wind');
     // read again under the lock: a prompt that started while this waited takes the list itself
-    await releaseHeldSteers(
-        $,
-        view,
-        (kept) => !turn.isBusy && kept.isCompacted === true,
-    );
+    await releaseHeldSteers($, view, async (kept) => {
+        if (kept.isCompacted) return !turn.isBusy;
+        // a steer held for a wind he took back goes too: his last prompt, queued behind a running turn, took none
+        const sid = await currentId($);
+        if (!sid || (await isCompactingNow($, sid, isWindOn))) return false;
+        const isAhead = isWindOn && isWindAhead(await windNow($, sid));
+        return !isAhead && !turn.isBusy;
+    });
 }
 // a refused release tries again a few times, so an idle session with no next prompt still reads it; past them its next
 // prompt or turn end takes it

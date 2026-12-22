@@ -324,6 +324,36 @@ test('a wind dima takes back hands the held message over at the next turn', asyn
     ]);
 });
 
+for (const [what, over] of [
+    ['took back', { state: 'cancelled' }],
+    ['a refused one still ahead', { blocked: 'an agent', state: 'refused' }],
+    ['took back, as a /compact runs', { state: 'cancelled' }],
+] as const)
+    test(`a steer held for a wind, his last prompt queued mid-turn, once the thread idles: ${what}`, async ($, on) => {
+        const w = receiveWorld(on);
+        on('turn.start', (_$, e) => ({ turnId: e.turnId }));
+        w.store.set(`context:${SID}`, 62);
+        await start($);
+        await fromPeer($, 'next: r6');
+        await say($, 'the wind note', 'peer');
+        w.store.set(`wind:${SID}`, { at: NOW, ...over });
+        await $.prompt.submit({
+            origin: { kind: 'composer' },
+            text: 'his prompt',
+            wait: false,
+        });
+        await endTurn($);
+        await $.turn.start({ text: 'his prompt', turnId: 't2' });
+        await endTurn($);
+        if (what.endsWith('/compact runs'))
+            w.store.set(`compacting:${SID}`, NOW);
+        await w.clock.advance(5000);
+        expect([
+            w.prompts.filter((p) => p.includes('next: r6')).length,
+            w.store.has(STORE),
+        ]).toEqual(what === 'took back' ? [1, false] : [0, true]);
+    });
+
 test('🐦‍🔥 second wind switched off holds nothing', async ($, on) => {
     const w = receiveWorld(on);
     w.store.set(`context:${SID}`, 90);

@@ -11,7 +11,12 @@ import {
     hotOf,
 } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
-import { PREFIX, currentOrbit, orbitSaves } from './orbit-store.ts';
+import {
+    PREFIX,
+    currentOrbit,
+    isOrbitAway,
+    orbitSaves,
+} from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
 import { alivePids } from './pids.ts';
 import { modelLabel } from './roster.ts';
@@ -72,7 +77,7 @@ let fleetWritten: string | undefined;
 async function writeState($: EngineInterface) {
     const sid = await currentId($);
     const home = await homeDir($).catch(() => undefined);
-    if (!sid || !home) return;
+    if (!sid || !home || isOrbitAway(sid)) return;
     const get = (key: string) => $.store.get(key).catch(() => undefined);
     const joins = (await partsShown($))('stash.joins')
         ? await joinsOf($, home, sid).catch(() => undefined)

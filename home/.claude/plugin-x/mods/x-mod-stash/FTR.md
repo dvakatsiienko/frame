@@ -68,7 +68,7 @@
   - given orbit holds asks
   - when dima runs `/clear` or `/resume`
   - then orbit and the phases are empty at once; another session's asks stay in the store, and none of the old conversation's keys do
-  - and `/resume` then draws the asks and phases the resumed conversation kept, its kept copy still stored (FRM-768)
+  - and `/resume` then draws the asks and phases the resumed conversation kept, its kept copy still stored; until they are back the state file herdr reads is left as it is, so a poll in between never says they left (FRM-768)
   - decision: one `command.run` hook drops the conversation's orbit, holds, 🔭 wait, context fill, model, keep-hot key — the same set `session.end` drops — and x-mod-redact empties its vault on the same command (FRM-325, FRM-400)
 - ✅ every prompt carries the local clock
   - given dima's prompt, or a peer's
@@ -568,7 +568,7 @@
   - decision: a held message keyed by registry name stays under the old key when the thread is renamed, and a ping held before the upgrade is not read by a resume under a new session id; accepted (clio, 2026-11-13: rare, and the 10-min «held, waiting» line tells its sender)
   - given a codie whose ctx meter reads 55 % or more, when 🦉 clio or a wing sends it a message, then the codie reads a second wind note naming the sender and its fill instead of the message, and its 🐦‍🔥 reads ✍️
   - and a next message while one is held starts no turn; every held message joins the first turn after the compact, once, in the order sent
-  - given dima takes the wind back, or `🐦‍🔥 second wind` is switched off mid-hold, then the held messages join the codie's next turn, and a message after that arrives as sent; a wind refused for work started after `pending: none` keeps them held until the compact
+  - given dima takes the wind back, or `🐦‍🔥 second wind` is switched off mid-hold, then the held messages join the codie's next turn, or start one once it idles when his last prompt was queued behind a running turn (FRM-768), and a message after that arrives as sent; a wind refused for work started after `pending: none` keeps them held until the compact
   - given a wind dima already took back, then a message arrives as sent and the take-back stands
   - and a message held for a wind or a compact writes `held` to the delivery ledger, and `delivered` once a turn has it, so x refuses a merge past it (FRM-768; proof: tests/wind-held.test.ts::a message held for a wind is held in the ledger, and delivered once it joins a turn; tests/quiet-books.test.ts::an ask held while clio compacts is held in the ledger, never passed)
   - given a codie under 55 %, a sender that is no coordinator (a sixth sense), clio's pause and resume words, or `🐦‍🔥 second wind` switched off, then the message arrives as sent

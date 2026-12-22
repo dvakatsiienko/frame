@@ -23,6 +23,7 @@ import {
     EMPTY_ORBIT,
     currentOrbit,
     inMarking,
+    leaveOrbit,
     marksRead,
     resumeOrbit,
     saveOrbit,
@@ -312,11 +313,17 @@ export const register: Register = (on) => {
         await markActive($).catch(() => undefined);
         if (e.command !== 'clear' && e.command !== 'resume') return next(e);
         const left = await currentId($);
-        const r = await next(e);
-        if (left) await forget($, left).catch(() => undefined);
-        await moveClearedHeld($);
-        if (e.command === 'resume') await resumeOrbit($);
-        else await saveOrbit($, EMPTY_ORBIT);
+        leaveOrbit(left);
+        let r: Awaited<ReturnType<typeof next>>;
+        try {
+            r = await next(e);
+            if (left) await forget($, left).catch(() => undefined);
+            await moveClearedHeld($);
+            if (e.command === 'resume') await resumeOrbit($);
+            else await saveOrbit($, EMPTY_ORBIT);
+        } finally {
+            leaveOrbit(undefined);
+        }
         await keepShelf($);
         await load($);
         await seatDefaults($, viewDoors($), true).catch(() => undefined);
