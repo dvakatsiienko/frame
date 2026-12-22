@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:57:48Z'
+updated_date: '2026-12-22T06:02:52Z'
 field_updated_at:
-  content: '2026-12-22T05:57:48.812Z'
+  content: '2026-12-22T06:02:52.240Z'
 labels:
   - s
   - clio-main
@@ -24,6 +24,10 @@ ordinal: 1000
 Asked 2026-12-22T05:56:29Z
 
 > do you really need all the implementation notes? quite a lot of them. If no, how to refresh your habits so you would clean it out? Or implementation notes are relevant, and there is no wisp to fix here?
+
+Answered 2026-12-22T06:02:52Z
+
+> They are your own words from today, kept so nothing you asked gets lost. A nightly sweep moves them to the archive, so only one day ever sits here. No bug, but answered lines can leave the same day.
 <!-- SECTION:QUESTIONS:END -->
 
 ## Implementation Notes
@@ -77,4 +81,10 @@ PK-349:W3211 (2026-12-22 07:51, dima): Propose how to parallelize the plan furth
 PK-349:W3212 (2026-12-22 07:51, dima): What other stuff could we do currently, and what is planned for the herdr lane? Can the full chain up to the home folder be parallelized? ❓
 PK-349:W3213 (2026-12-22 07:51, dima): Could the speak lane start one part in frame and then move to bytes, or is it better to keep that part with Oxc and the mess hunt in frame, since it is a similar area? ❓
 PK-349:W3214 (2026-12-22 07:53, dima): First set up a properly running usage pace, so we're not underusing the 5-hour window.
+
+PK-349:W3215 (2026-12-22 08:02, dima): Last week I tested Duet as a designer and it worked: I drafted the first part of the cv website design with Duet, Fable 5.2 on iPhone. At some point, probably today, I connect you to it, and I want to ask you a few things about it. The cv website is moving in parallel; I may resume its design today.
+PK-349:W3216 (2026-12-22 08:02, dima): Which model to continue the cv design with, keep Fable 5.2 on high or try Opus 5.6? I'm still picking. ❓
+PK-349:W3217 (2026-12-22 08:02, dima): First I want to tune our execution pace so the 5-hour window is properly used, and to have the autopilot discussion with you.
+PK-349:W3218 (2026-12-22 08:02, dima): Ideally our usage sits at about the same spot as the pace. We started ahead of it, so we have 32 spare percent to catch up. After the reset, see how two lanes go: do they run ahead of the pace too fast?
+PK-349:W3219 (2026-12-22 08:02, dima): Measure how fast the 5-hour window burns, a standing ask for today and maybe the next few days, since we have 2x usage for quite a long time. Help me find the proper speed: do we need two lanes for everything to run smoothly, or is one lane enough? ❓
 <!-- SECTION:NOTES:END -->
