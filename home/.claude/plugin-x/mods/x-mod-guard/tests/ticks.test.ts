@@ -50,6 +50,62 @@ test('two different ticked calls at once are both spent', async ($, on) => {
     expect(ran.length).toBe(2);
 });
 
+// the near-misses of a tick's match and its spend, each call beside the other
+const FOO = 'git branch -D foo';
+const FOOBAR = 'git branch -D foobar';
+for (const [what, quoted, calls, runs] of [
+    ['a tick on the short line, short first', [FOO], [FOO, FOOBAR], [FOO]],
+    ['a tick on the short line, long first', [FOO], [FOOBAR, FOO], [FOO]],
+    ['a tick on the long line, short first', [FOOBAR], [FOO, FOOBAR], [FOOBAR]],
+    ['a tick on the long line, long first', [FOOBAR], [FOOBAR, FOO], [FOOBAR]],
+    ['both ticked, short first', [FOO, FOOBAR], [FOO, FOOBAR], [FOO, FOOBAR]],
+    ['both ticked, long first', [FOO, FOOBAR], [FOOBAR, FOO], [FOOBAR, FOO]],
+    [
+        'one line on two asks, called three times',
+        [FOO, FOO],
+        [FOO, FOO, FOO],
+        [FOO, FOO],
+    ],
+] as const)
+    test(`at once, ${what}: only what he quoted runs`, async ($, on) => {
+        const { ran } = world(
+            on,
+            quoted.map((c, i) => tickOn(c, `o${i + 1}`)),
+        );
+        const answers = await Promise.all(calls.map((c) => bash($, c)));
+        expect([
+            [...ran].sort(),
+            answers.filter((a) => a.deny === undefined).length,
+        ]).toEqual([[...runs].sort(), runs.length]);
+    });
+
+test('a tick taken back opens nothing, and one given again opens once', async ($, on) => {
+    const ticks = [tickOn(FOO)];
+    const { ran } = world(on, ticks);
+    ticks.length = 0;
+    const back = await bash($, FOO);
+    ticks.push(tickOn(FOO));
+    const again = await Promise.all([bash($, FOO), bash($, FOO)]);
+    expect([
+        back.deny !== undefined,
+        again.filter((a) => a.deny === undefined).length,
+        ran,
+    ]).toEqual([true, 1, [FOO]]);
+});
+
+test('two calls at once on one tick, the one that ran failing: the resend runs once', async ($, on) => {
+    const { fail, ran } = world(on, [tickOn(FOO)]);
+    fail.add(FOO);
+    await Promise.all([bash($, FOO), bash($, FOO)]);
+    fail.clear();
+    const failed = ran.length;
+    const again = [await bash($, FOO), await bash($, FOO)];
+    expect([failed, again.map((a) => a.deny === undefined)]).toEqual([
+        1,
+        [true, false],
+    ]);
+});
+
 // the agent asks for the line it typed; the rewrite quotes the glob before the tick is read (the hunt's A4-13)
 test('his tick quoting the typed spelling runs a rewritten floor line', async ($, on) => {
     const typed = 'git clean -fd --exclude=*.env';
