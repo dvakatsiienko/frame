@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { resetObject, serial } from '../hooks/util.ts';
+import { hostStore } from './fake-host.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 const PEER = 'c3c3c3c3-0000';
@@ -22,16 +23,7 @@ async function session($: Engine, on: On) {
         state.set(e.key, e.value);
         return { value: { isSet: true, version: 2 } };
     });
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     let sid = 'a1a1a1a1-0000';
     on('session.id', () => ({ value: sid }));
     on('env.get', () => ({ value: '/home' }));

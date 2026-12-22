@@ -35,6 +35,13 @@ let loop: object | undefined;
 // the main thread's tool calls under way, each by the turn it began in: the last one of a turn to end sends, so a message
 // stays his to edit until then
 const calls = new Set<{ turn: number }>();
+// the scripts below that failed in this session, each told once: a failure costs every call its wait
+const failed = new Set<'queue' | 'skills'>();
+function tellFailed($: EngineInterface, what: 'queue' | 'skills', why: string) {
+    if (failed.has(what)) return;
+    failed.add(what);
+    $.ui.log(`x-mod-stash: ${why}`);
+}
 
 export async function whileCalling<T>(call: () => Promise<T>) {
     const own = { turn: turn.endedTurns };
@@ -118,7 +125,7 @@ export const SKILL_LISTINGS = [
     'grep -F \'"type":"skill_listing"\' "$f" || true',
 ].join('\n');
 async function runnableSkills($: EngineInterface, home: string, sid: string) {
-    const { stdout } = await $.process.run([
+    const { exitCode, stdout } = await $.process.run([
         'sh',
         '-c',
         SKILL_LISTINGS,
@@ -126,6 +133,7 @@ async function runnableSkills($: EngineInterface, home: string, sid: string) {
         home,
         sid,
     ]);
+    if (exitCode !== 0) throw new Error(`its search exited ${exitCode}`);
     return new Set(
         stdout.split('\n').flatMap((line): string[] => {
             try {
@@ -172,7 +180,14 @@ async function readyJoins(
 ) {
     const { fresh } = await freshJoins($, home, sid, at);
     const skills = fresh.some((r) => r.kind === 'slash')
-        ? await runnableSkills($, home, sid).catch(() => new Set<string>())
+        ? await runnableSkills($, home, sid).catch((err: unknown) => {
+              tellFailed(
+                  $,
+                  'skills',
+                  `the skills the model may run did not read, a skill line joins as context: ${errorText(err)}`,
+              );
+              return new Set<string>();
+          })
         : new Set<string>();
     const prompts = fresh.flatMap((r) => {
         const text = asPrompt(r, skills);
@@ -279,7 +294,7 @@ async function sendAll(
     }));
     for (const s of sends) queue.set(s.id, s);
     wake?.();
-    await $.process
+    const seen = await $.process
         .run([
             'sh',
             '-c',
@@ -291,6 +306,12 @@ async function sendAll(
             String(sends.length),
         ])
         .catch(() => undefined);
+    if (seen?.exitCode !== 0 && sends.some((send) => send.isIn))
+        tellFailed(
+            $,
+            'queue',
+            'the transcript never showed a herdr message in the queue, so each call that sends one waits half a second',
+        );
     // refused, or no loop came for it (a module just reloaded): off the queue, so it never starts a turn of its own later
     const out = sends.filter((send) => !send.isIn).map((send) => send.id);
     for (const id of out) queue.delete(id);
@@ -303,4 +324,5 @@ export function resetJoinsSend() {
     wake = undefined;
     loop = undefined;
     calls.clear();
+    failed.clear();
 }

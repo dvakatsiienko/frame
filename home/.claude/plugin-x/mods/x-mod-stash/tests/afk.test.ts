@@ -1,4 +1,5 @@
 import { CATCH_UP_HEAD } from '../hooks/prompt-notes.ts';
+import { hostStore } from './fake-host.ts';
 import {
     A,
     JOINS,
@@ -45,16 +46,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
 test('the button flips what the store holds, even when another session flipped it since the last poll', async ($, on) => {
     mock.clock(on);
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
     await $.session.start({
@@ -199,16 +191,7 @@ test("a member's turn a peer message starts carries the AFK line, and none while
 test('an AFK pressed on an earlier day names its date in the line', async ($, on) => {
     const clock = mock.clock(on);
     const entries: Record<string, unknown> = {};
-    on('store.get', (_$, e) => ({ value: entries[e.key] }));
-    on('store.set', (_$, e) => {
-        entries[e.key] = e.value;
-        return { value: undefined };
-    });
-    on('store.delete', (_$, e) => {
-        delete entries[e.key];
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: Object.keys(entries) }));
+    hostStore(on, entries);
     const seen: (readonly string[] | undefined)[] = [];
     on('session.start', (_$, e) => ({ cwd: e.cwd }));
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));

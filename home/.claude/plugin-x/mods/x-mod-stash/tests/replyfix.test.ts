@@ -7,6 +7,7 @@ import {
     numberCircled,
 } from '../hooks/parse.ts';
 import { EMOJI_STORE } from './emoji-store.ts';
+import { hostStore } from './fake-host.ts';
 import { bgWorld } from './orbit-helpers.ts';
 import { SID, add, orbit, say, start, world } from './orbit-world.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -308,16 +309,7 @@ test('code, fences, bold text, quotes, links and names keep their words', () => 
 function storedWorld(on: On) {
     mock.clock(on, { now: new Date(2026, 9, 8, 13, 58).getTime() });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: 's1s1s1s1-0000' }));
     const stored: string[] = [];
     on('session.append', (_$, e, next) => {

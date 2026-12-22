@@ -6,6 +6,7 @@ import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { TOUCH_READ } from '../hooks/script-line.ts';
 import { BREAK_LOCK } from '../hooks/shelf-lock.ts';
 import { storeRead } from './emoji-store.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, mock } from './shared-boot.ts';
 
@@ -50,14 +51,21 @@ export async function session(
     const sends = {
         answers: [] as ((isDropped: boolean) => void)[],
         isHeld: false,
+        // the engine refuses each
+        isRefused: false,
         // a tool call that runs until the test ends it
         onCall: undefined as undefined | (() => Promise<void>),
-        // what happens while the mod waits for the queue
-        onQueue: undefined as undefined | (() => void),
+        // what happens while the mod waits for the queue, which a promise makes longer
+        onQueue: undefined as undefined | (() => Promise<void> | undefined),
+        // 1: the transcript never showed them queued
+        queueCode: 0,
+        // 1: the search for the skills he may run failed
+        skillsCode: 0,
         texts: [] as string[],
     };
     on('prompt.submit', async (_$, e) => {
         if (e.origin?.kind === 'plugin' && e.origin.asUser) {
+            if (sends.isRefused) throw new Error('refused');
             sends.texts.push(e.text);
             if (!sends.isHeld) return { text: e.text };
             const isDropped = await new Promise<boolean>((resolve) => {
@@ -91,27 +99,17 @@ export async function session(
     });
     // each key the mod read, in order
     const reads: string[] = [];
-    on('store.get', (_$, e) => {
-        reads.push(e.key);
-        if (refused.getPrefix && e.key.startsWith(refused.getPrefix))
-            return { deny: 'the store is busy' };
-        return { value: store.get(e.key) };
-    });
-    // a full or read-only store refuses a delete, or a write of a key under this prefix
+    // a full or read-only store refuses a delete, or a read or write of a key under this prefix
     const refused = { getPrefix: '', isDelete: false, setPrefix: '' };
-    on('store.set', (_$, e) => {
-        if (refused.setPrefix && e.key.startsWith(refused.setPrefix))
-            return { deny: 'the store is read-only' };
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    // a full or read-only store refuses a delete
-
-    on('store.delete', (_$, e) => {
-        if (refused.isDelete) return { deny: 'the store is read-only' };
-        store.delete(e.key);
-        return { value: undefined };
+    hostStore(on, store, (op, key) => {
+        if (op === 'get') reads.push(key);
+        const { getPrefix, isDelete, setPrefix } = refused;
+        if (op === 'get' && getPrefix && key.startsWith(getPrefix))
+            return 'the store is busy';
+        return (op === 'delete' && isDelete) ||
+            (op === 'set' && setPrefix && key.startsWith(setPrefix))
+            ? 'the store is read-only'
+            : undefined;
     });
     on('env.get', (_$, e) => ({
         value:
@@ -163,13 +161,7 @@ export async function session(
     on('fs.list', (_$, e) => ({
         value: [...files.keys()]
             .filter((f) => f.startsWith(`${e.path}/`))
-            .map((f) => ({
-                isLink: false,
-                kind: 'file' as const,
-                mtimeMs: 0,
-                name: f.slice(e.path.length + 1),
-                size: 1,
-            })),
+            .map((f) => fileRow(f.slice(e.path.length + 1))),
     }));
     // a test's tap before each command, to land a peer's move between two of this session's
     const taps: { run?: (argv: readonly string[]) => void } = {};
@@ -182,15 +174,6 @@ export async function session(
     on('process.run', (_$, e) => {
         taps.run?.(e.argv);
         const [cmd, ...args] = e.argv;
-        const out = (stdout: string, exitCode = 0) => ({
-            value: {
-                exitCode,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout,
-            },
-        });
         // the transcript a reaction reads his messages from: the newest of this id under the projects dir, whole
         if (cmd === 'sh' && args[1] === HIS_LINES) {
             const path = [...files.keys()].find(
@@ -198,29 +181,35 @@ export async function session(
                     f.startsWith('/home/.claude/projects/') &&
                     f.endsWith(`/${String(args.at(-1))}.jsonl`),
             );
-            return out(path ? (files.get(path) ?? '') : '');
+            return processAnswer(path ? (files.get(path) ?? '') : '');
         }
         if (cmd === 'sh' && args[1] === TOUCH_READ) {
-            if (mac.touchedAt === undefined) return out('');
+            if (mac.touchedAt === undefined) return processAnswer('');
             const t = new Date(mac.touchedAt);
             const day = [t.getFullYear(), t.getMonth() + 1, t.getDate()];
             const time = [t.getHours(), t.getMinutes(), t.getSeconds()];
-            return out(`1 6 ${day.join('-')} ${time.join(':')}.000000\n`);
+            return processAnswer(
+                `1 6 ${day.join('-')} ${time.join(':')}.000000\n`,
+            );
         }
         // the queue holds what the loop sent; the transcript's own lines are the test's to write
         if (cmd === 'sh' && args[1] === QUEUED) {
-            sends.onQueue?.();
-            return out('');
+            const answer = processAnswer('', sends.queueCode);
+            const held = sends.onQueue?.();
+            return held ? held.then(() => answer) : answer;
         }
         if (
             cmd === 'sh' &&
             (args[1] === SENT_LINES || args[1] === SKILL_LISTINGS)
-        )
-            return out(
+        ) {
+            if (args[1] === SKILL_LISTINGS && sends.skillsCode)
+                return processAnswer('', sends.skillsCode);
+            return processAnswer(
                 files.get(
                     `/home/.claude/projects/p/${String(args.at(-1))}.jsonl`,
                 ) ?? '',
             );
+        }
         // the agent's reply a yes lands on: its transcript line by uuid
         if (cmd === 'sh' && args[1] === AGENT_LINE) {
             const [sid, uuid] = [String(args[4]), String(args[5])];
@@ -236,51 +225,53 @@ export async function session(
                         l.includes(`"uuid":"${uuid}"`) &&
                         l.includes('"type":"assistant"'),
                 );
-            return out(lines[0] ?? '');
+            return processAnswer(lines[0] ?? '');
         }
         // a stale lock dir broken and taken, its age read again as the real one does
         if (cmd === 'sh' && args[1] === BREAK_LOCK) {
             const lock = String(args[3]);
             const age = Number(args[4]) - (mtimes.get(lock) ?? 0) / 1000;
-            if (!dirs.has(lock) || age < Number(args[5])) return out('', 1);
+            if (!dirs.has(lock) || age < Number(args[5]))
+                return processAnswer('', 1);
             mtimes.set(lock, clock.now());
-            return out('');
+            return processAnswer('');
         }
-        if (cmd === 'sh') return out(`100\n${START}\n`);
+        if (cmd === 'sh') return processAnswer(`100\n${START}\n`);
         if (cmd === 'id')
-            return out('dima:*:501:20::0:0:Dima:/home:/bin/zsh\n');
+            return processAnswer('dima:*:501:20::0:0:Dima:/home:/bin/zsh\n');
         if (cmd === 'mv' && dirs.has(String(args[0]))) {
             dirs.delete(String(args[0]));
             dirs.add(String(args.at(-1)));
-            return out('');
+            return processAnswer('');
         }
         if (cmd === 'mv') {
             const [from, to] = args.slice(1);
             const text = files.get(String(from));
-            if (text === undefined || !to || failMv.has(to)) return out('', 1);
+            if (text === undefined || !to || failMv.has(to))
+                return processAnswer('', 1);
             files.delete(String(from));
             files.set(to, text);
-            return out('');
+            return processAnswer('');
         }
         if (cmd === 'rm') {
             files.delete(String(args.at(-1)));
-            return out('');
+            return processAnswer('');
         }
         // a lock dir: a plain mkdir fails on one that exists, as herdr's held lock would
         if (cmd === 'mkdir') {
             const dir = String(args.at(-1));
-            if (args[0] !== '-p' && dirs.has(dir)) return out('', 1);
+            if (args[0] !== '-p' && dirs.has(dir)) return processAnswer('', 1);
             dirs.add(dir);
             mtimes.set(dir, clock.now());
-            return out('');
+            return processAnswer('');
         }
         if (cmd === 'rmdir') {
             dirs.delete(String(args.at(-1)));
-            return out('');
+            return processAnswer('');
         }
         if (cmd === 'ps')
-            return out('', alive.has(Number(args.at(-1))) ? 0 : 1);
-        return out('', 1);
+            return processAnswer('', alive.has(Number(args.at(-1))) ? 0 : 1);
+        return processAnswer('', 1);
     });
     let sid = A;
     on('session.id', () => ({ value: sid }));

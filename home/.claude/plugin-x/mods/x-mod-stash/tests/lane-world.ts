@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { storeRead } from './emoji-store.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import {
@@ -60,16 +61,7 @@ export function world(
         now: new Date(2026, 9, 11, 18, 30).getTime(),
     });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
     on('ui.log', () => ({ value: undefined }));
@@ -85,64 +77,39 @@ export function world(
     );
     on('process.run', (_$, e) => {
         if (e.argv[0] === 'mv' && shelfReads.isMoveRefused)
-            return {
-                value: {
-                    exitCode: 1,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: 'disk full',
-                    stdout: '',
-                },
-            };
+            return processAnswer('', 1, 'disk full');
         movedFile(files, e.argv);
         if (e.argv[1] === 'lane' && e.argv[2] === 'show') {
             showRuns.push(e.argv[3] ?? '');
             const record = shows[e.argv[3] ?? ''];
-            return {
-                value: {
-                    exitCode: record ? 0 : 1,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: '',
-                    stdout: JSON.stringify(
-                        record
-                            ? { data: record, ok: true }
-                            : { error: 'no live thread', ok: false },
-                    ),
-                },
-            };
+            return processAnswer(
+                JSON.stringify(
+                    record
+                        ? { data: record, ok: true }
+                        : { error: 'no live thread', ok: false },
+                ),
+                record ? 0 : 1,
+            );
         }
         if (e.argv[1] === 'lane' && e.argv[2] === 'plan-steps') {
             const path = e.argv[3] ?? '';
             planRuns.push(path);
             planRead.during?.();
             const answer = steps[path];
-            return {
-                value: {
-                    exitCode: answer ? 0 : 1,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: '',
-                    stdout: JSON.stringify(
-                        answer
-                            ? { data: { plan: path, steps: answer }, ok: true }
-                            : { error: 'x failed', ok: false },
-                    ),
-                },
-            };
+            return processAnswer(
+                JSON.stringify(
+                    answer
+                        ? { data: { plan: path, steps: answer }, ok: true }
+                        : { error: 'x failed', ok: false },
+                ),
+                answer ? 0 : 1,
+            );
         }
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout:
-                    e.argv[0] === 'ps'
-                        ? [PID, ...peers.map((p) => p.pid)].join('\n')
-                        : `${PID}\nSat Oct 11 18:00:00 2026\n`,
-            },
-        };
+        return processAnswer(
+            e.argv[0] === 'ps'
+                ? [PID, ...peers.map((p) => p.pid)].join('\n')
+                : `${PID}\nSat Oct 11 18:00:00 2026\n`,
+        );
     });
     // a file's mtime moves with its text, so a rewrite reads as a change and an untouched file as none
     const mtimeOf = (text: string) =>
@@ -150,22 +117,17 @@ export function world(
     on('fs.list', (_$, e) => ({
         value:
             e.path === '/home/.claude/sessions'
-                ? [PID, ...peers.map((p) => p.pid)].map((pid) => ({
-                      isLink: false,
-                      kind: 'file' as const,
-                      mtimeMs: 0,
-                      name: `${pid}.json`,
-                      size: 1,
-                  }))
+                ? [PID, ...peers.map((p) => p.pid)].map((pid) =>
+                      fileRow(`${pid}.json`),
+                  )
                 : Object.keys(files)
                       .filter((f) => f.slice(0, f.lastIndexOf('/')) === e.path)
-                      .map((f) => ({
-                          isLink: false,
-                          kind: 'file' as const,
-                          mtimeMs: mtimeOf(files[f] ?? ''),
-                          name: f.slice(f.lastIndexOf('/') + 1),
-                          size: 1,
-                      })),
+                      .map((f) =>
+                          fileRow(
+                              f.slice(f.lastIndexOf('/') + 1),
+                              mtimeOf(files[f] ?? ''),
+                          ),
+                      ),
     }));
     const writes: string[] = [];
     on('fs.read', (_$, e) => {

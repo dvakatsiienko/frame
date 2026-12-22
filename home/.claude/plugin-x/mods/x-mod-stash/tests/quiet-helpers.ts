@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { QUIET_LOG_APPEND } from '../hooks/parse.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import { pollSkip } from './poll-skip.ts';
@@ -91,18 +92,11 @@ export function world(
     const skipPolls = pollSkip(on, poll);
     const clock = mock.clock(on, { now });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        if (refuseSet(e.key)) return { deny: 'disk full' };
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        if (refuseSet(e.key)) return { deny: 'disk full' };
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store, (op, key) =>
+        (op === 'set' || op === 'delete') && refuseSet(key)
+            ? 'disk full'
+            : undefined,
+    );
     on('session.id', () => ({ value: SID }));
     on('session.cwd', () => ({ value: cwd }));
     const logged: string[] = [];
@@ -115,46 +109,25 @@ export function world(
     });
     on('process.run', (_$, e) => {
         if (e.argv[2] === QUIET_LOG_APPEND && isLogBroken())
-            return {
-                value: {
-                    exitCode: 1,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: 'disk full',
-                    stdout: '',
-                },
-            };
+            return processAnswer('', 1, 'disk full');
         appendLog(files, e.argv);
         const answered = run(e.argv);
         const own = typeof answered === 'object' ? answered.stdout : answered;
         if (own !== undefined)
-            return {
-                value: {
-                    exitCode:
-                        typeof answered === 'object'
-                            ? answered.exitCode
-                            : typeof own === 'number'
-                              ? own
-                              : 0,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: '',
-                    stdout: typeof own === 'string' ? own : '',
-                },
-            };
+            return processAnswer(
+                typeof own === 'string' ? own : '',
+                typeof answered === 'object'
+                    ? answered.exitCode
+                    : typeof own === 'number'
+                      ? own
+                      : 0,
+            );
         movedFile(files, e.argv);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout:
-                    e.argv[0] === 'ps'
-                        ? [PID, ...peers.map((p) => p.pid)].join('\n')
-                        : `${PID}\nMon Oct 12 15:00:00 2026\n`,
-            },
-        };
+        return processAnswer(
+            e.argv[0] === 'ps'
+                ? [PID, ...peers.map((p) => p.pid)].join('\n')
+                : `${PID}\nMon Oct 12 15:00:00 2026\n`,
+        );
     });
     on('fs.write', (_$, e) => {
         files[e.path] = e.text;
@@ -202,20 +175,10 @@ export function world(
     on('fs.list', (_$, e) => ({
         value:
             e.path === '/home/.claude/sessions' && !listed[e.path]
-                ? [PID, ...peers.map((p) => p.pid)].map((pid) => ({
-                      isLink: false,
-                      kind: 'file' as const,
-                      mtimeMs: 0,
-                      name: `${pid}.json`,
-                      size: 1,
-                  }))
-                : (listed[e.path] ?? []).map((f) => ({
-                      isLink: false,
-                      kind: 'file' as const,
-                      mtimeMs: f.mtimeMs,
-                      name: f.name,
-                      size: 1,
-                  })),
+                ? [PID, ...peers.map((p) => p.pid)].map((pid) =>
+                      fileRow(`${pid}.json`),
+                  )
+                : (listed[e.path] ?? []).map((f) => fileRow(f.name, f.mtimeMs)),
     }));
     on('tool.register', (_$, e) => ({
         value: { tool: `mcp__x-mod-stash__${e.name}` },

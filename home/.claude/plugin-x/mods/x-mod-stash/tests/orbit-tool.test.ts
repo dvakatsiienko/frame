@@ -10,6 +10,7 @@ import {
 import { strandedLine } from '../hooks/orbit-ask-kind.ts';
 import type { OrbitAsk, StashOrbit } from '../types/stash.d.ts';
 import { holdStore } from './emoji-store.ts';
+import { processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import {
     AREAS,
@@ -1015,31 +1016,14 @@ const lockDirs = (
     heldReader(on, () => alive.join('\n'));
     on('process.run', (_$, e) => {
         const [cmd, path = ''] = e.argv;
-        if (cmd === 'ps')
-            return {
-                value: {
-                    exitCode: 0,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: '',
-                    stdout: alive.join('\n'),
-                },
-            };
+        if (cmd === 'ps') return processAnswer(alive.join('\n'));
         const isTaken = cmd === 'mkdir' && !dirs.has(path);
         if (isTaken) dirs.add(path);
         if (cmd === 'rmdir') {
             onUnlock();
             dirs.delete(path);
         }
-        return {
-            value: {
-                exitCode: cmd === 'mkdir' && !isTaken ? 1 : 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '',
-            },
-        };
+        return processAnswer('', cmd === 'mkdir' && !isTaken ? 1 : 0);
     });
     return dirs;
 };

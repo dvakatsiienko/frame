@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { KEEP_HOT_EMOJI, PING } from '../hooks/keep-warm.ts';
+import { processAnswer } from './fake-host.ts';
 import { bgWorld, oldPlan, partOff } from './orbit-helpers.ts';
 import {
     SID,
@@ -372,15 +373,7 @@ function seatWorld(
     display: string,
     isDenied = false,
 ) {
-    on('process.run', () => ({
-        value: {
-            exitCode: 0,
-            isStderrTruncated: false,
-            isStdoutTruncated: false,
-            stderr: '',
-            stdout: '4242\nMon Oct 12 15:00:00 2026\n',
-        },
-    }));
+    on('process.run', () => processAnswer('4242\nMon Oct 12 15:00:00 2026\n'));
     const renames: string[] = [];
     on('command.run', (_$, e) => {
         if (e.command === 'rename') renames.push(e.args);

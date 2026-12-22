@@ -3,6 +3,7 @@ import type { On } from 'claude-code';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { PARTS } from '../hooks/settings-store.ts';
 import { storeRead } from './emoji-store.ts';
+import { hostStore, processAnswer } from './fake-host.ts';
 import { HIS_TRANSCRIPT } from './fixtures/his-transcript.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -33,34 +34,18 @@ function world(on: On, name = '🦉 clio') {
             { pid: PID, sessionId: SID, ...recordOf(name) },
         ]),
     };
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
     on('process.run', (_$, e) => {
         movedFile(files, e.argv);
         // the transcript a reaction reads his messages from
         const transcript = `/home/.claude/projects/-tmp/${SID}.jsonl`;
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout:
-                    e.argv[2] === HIS_LINES
-                        ? (files[transcript] ?? '')
-                        : `${PID}\nMon Oct 12 15:00:00 2026\n`,
-            },
-        };
+        return processAnswer(
+            e.argv[2] === HIS_LINES
+                ? (files[transcript] ?? '')
+                : `${PID}\nMon Oct 12 15:00:00 2026\n`,
+        );
     });
     on('fs.exists', (_$, e) => ({ value: e.path in files }));
     on('fs.read', (_$, e) =>

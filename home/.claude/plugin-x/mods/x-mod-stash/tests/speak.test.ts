@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { POLL_MS } from '../hooks/keep-warm.ts';
+import { processAnswer } from './fake-host.ts';
 import { lastContext, mobile } from './orbit-helpers.ts';
 import { type Board, add, board, say, start, world } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
@@ -10,15 +11,7 @@ test("🔊 sends the ask's text to speak's control socket", async ($, on) => {
     const runs: string[][] = [];
     on('process.run', (_$, e) => {
         runs.push([...e.argv]);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '{"ok":true}',
-            },
-        };
+        return processAnswer('{"ok":true}');
     });
     await start($);
     const ui = await board($);
@@ -43,15 +36,7 @@ function speakStub(on: On, state: { speaking: boolean; paused: boolean }) {
     on('process.run', (_$, e) => {
         const isSpeak = e.argv.some((a) => a.endsWith('x-speak/control.sock'));
         if (isSpeak) sent.push(JSON.parse(e.argv[4] ?? '{}'));
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '{"ok":true}',
-            },
-        };
+        return processAnswer('{"ok":true}');
     });
     const write = (next: typeof state) => {
         files[STATE] = JSON.stringify(next);

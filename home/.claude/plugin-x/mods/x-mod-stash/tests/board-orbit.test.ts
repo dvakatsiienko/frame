@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import type { StashOrbit } from '../types/stash.d.ts';
+import { processAnswer } from './fake-host.ts';
 import { addLinked, hrefs, typed } from './orbit-helpers.ts';
 import {
     type Board,
@@ -335,15 +336,7 @@ test("an ask's file link opens through open, its ~ the home dir", async ($, on) 
     const runs: string[][] = [];
     on('process.run', (_$, e) => {
         runs.push([...e.argv]);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '',
-            },
-        };
+        return processAnswer('');
     });
     await start($);
     const ui = await board($);
@@ -361,15 +354,7 @@ function openRuns(on: On) {
     const runs: string[][] = [];
     on('process.run', (_$, e) => {
         runs.push([...e.argv]);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '',
-            },
-        };
+        return processAnswer('');
     });
     return runs;
 }

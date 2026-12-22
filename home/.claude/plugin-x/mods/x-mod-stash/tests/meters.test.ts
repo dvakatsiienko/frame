@@ -1,6 +1,7 @@
 // size: every usage-file row shares the meters world and its respond, weekly and usage helpers; a split copies them
 import type { On, SessionContextBreakdown } from 'claude-code';
 
+import { hostStore, processAnswer } from './fake-host.ts';
 import { halfWrites } from './half-write.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -17,16 +18,7 @@ const USAGE = '/home/.claude/shelf/cc-usage-window.json';
 function meters(on: On, files: Record<string, string> = {}, override?: string) {
     const store: Record<string, unknown> = {};
     const clock = mock.clock(on, { now: NOW });
-    on('store.get', (_$, e) => ({ value: store[e.key] }));
-    on('store.set', (_$, e) => {
-        store[e.key] = e.value;
-        return { value: undefined };
-    });
-    on('store.delete', (_$, e) => {
-        delete store[e.key];
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: Object.keys(store) }));
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', (_$, e) => ({
         value: e.name === 'HOME' ? '/home' : undefined,
@@ -79,27 +71,14 @@ function meters(on: On, files: Record<string, string> = {}, override?: string) {
     on('process.run', (_$, e, next) => {
         if (e.argv[0] === 'claude') {
             endpoint.asks++;
-            return {
-                value: {
-                    exitCode: endpoint.answer === undefined ? 1 : 0,
-                    isStderrTruncated: false,
-                    isStdoutTruncated: false,
-                    stderr: '',
-                    stdout: endpoint.answer ?? '',
-                },
-            };
+            return processAnswer(
+                endpoint.answer ?? '',
+                endpoint.answer === undefined ? 1 : 0,
+            );
         }
         if (e.argv[0] !== 'mv') return next(e);
         movedFile(files, e.argv);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '',
-            },
-        };
+        return processAnswer('');
     });
     return { clock, during, endpoint, files, store };
 }
@@ -434,15 +413,7 @@ test("a subdir session's compaction point lands in its own settings.local.json, 
     on('process.run', (_$, e, next) =>
         e.argv[0] === 'mv'
             ? next(e)
-            : {
-                  value: {
-                      exitCode: 0,
-                      isStderrTruncated: false,
-                      isStdoutTruncated: false,
-                      stderr: '',
-                      stdout: '4649\nFri Oct  9 09:39:32 2026\n',
-                  },
-              },
+            : processAnswer('4649\nFri Oct  9 09:39:32 2026\n'),
     );
     await measure($, 39, 35);
     await band($);

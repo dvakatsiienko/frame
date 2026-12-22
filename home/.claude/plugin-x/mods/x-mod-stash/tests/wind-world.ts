@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { storeRead } from './emoji-store.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import {
     THREADS_FILE,
@@ -97,21 +98,13 @@ export function world(
     const logs: string[] = [];
     const clock = mock.clock(on, { now: NOW });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        if (
-            (fake.isHeldRefused && e.key.startsWith('held:')) ||
-            (fake.isWindRefused && e.key.startsWith('wind:'))
-        )
-            return { deny: 'disk full' };
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store, (op, key) =>
+        op === 'set' &&
+        ((fake.isHeldRefused && key.startsWith('held:')) ||
+            (fake.isWindRefused && key.startsWith('wind:')))
+            ? 'disk full'
+            : undefined,
+    );
     on('session.id', () => ({ value: fake.sidNow }));
     on('env.get', (_$, e) => ({ value: ENV[e.name] ?? '/home' }));
     heldReader(on, () => [PID, ...PEERS.map((p) => p.pid)].join('\n'));
@@ -127,19 +120,14 @@ export function world(
             files[to] = files[from] ?? '';
             delete files[from];
         }
-        return {
-            value: {
-                exitCode: isPeek && !handoffs.includes(e.argv[3] ?? '') ? 1 : 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: isPeek
-                    ? ''
-                    : e.argv[0] === 'ps'
-                      ? [PID, ...PEERS.map((p) => p.pid)].join('\n')
-                      : `${PID}\nMon Oct 13 17:00:00 2026\n`,
-            },
-        };
+        return processAnswer(
+            isPeek
+                ? ''
+                : e.argv[0] === 'ps'
+                  ? [PID, ...PEERS.map((p) => p.pid)].join('\n')
+                  : `${PID}\nMon Oct 13 17:00:00 2026\n`,
+            isPeek && !handoffs.includes(e.argv[3] ?? '') ? 1 : 0,
+        );
     });
     const files: Record<string, string> = {
         [`/home/.claude/sessions/${PID}.json`]: JSON.stringify({
@@ -175,13 +163,7 @@ export function world(
     on('fs.list', (_$, e) => ({
         value:
             e.path === '/home/.claude/sessions'
-                ? PEERS.map((p) => ({
-                      isLink: false,
-                      kind: 'file' as const,
-                      mtimeMs: 0,
-                      name: `${p.pid}.json`,
-                      size: 1,
-                  }))
+                ? PEERS.map((p) => fileRow(`${p.pid}.json`))
                 : [],
     }));
     on('ui.log', (_$, e) => {

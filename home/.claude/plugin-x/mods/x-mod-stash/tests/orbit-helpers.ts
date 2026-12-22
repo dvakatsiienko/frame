@@ -3,6 +3,7 @@ import type { Engine } from 'claude-code/testing';
 
 import { orbitOp } from '../hooks/orbit.ts';
 import type { OrbitAsk } from '../types/stash.d.ts';
+import { processAnswer } from './fake-host.ts';
 import {
     type Board,
     SID,
@@ -44,15 +45,7 @@ export const lastContext = (contexts: string[][]) =>
 
 // this session as cc's registry lists a `claude --bg` one; it draws no board
 export function bgWorld(on: On) {
-    on('process.run', () => ({
-        value: {
-            exitCode: 0,
-            isStderrTruncated: false,
-            isStdoutTruncated: false,
-            stderr: '',
-            stdout: '4242\nMon Oct 12 15:00:00 2026\n',
-        },
-    }));
+    on('process.run', () => processAnswer('4242\nMon Oct 12 15:00:00 2026\n'));
     return world(on, {
         '/home/.claude/sessions/4242.json': JSON.stringify({
             kind: 'bg',

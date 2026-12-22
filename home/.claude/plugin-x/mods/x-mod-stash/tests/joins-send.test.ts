@@ -324,8 +324,10 @@ test('a line written while the sends go in waits for the next call, never taken 
     const s = await session($, on);
     await say($);
     s.files.set(JOINS, row('j1', 'fig'));
-    s.sends.onQueue = () =>
+    s.sends.onQueue = () => {
         s.files.set(JOINS, row('j1', 'fig') + row('j2', 'kiwi'));
+        return undefined;
+    };
     const context = await step($);
     const first = [...s.sends.texts];
     s.sends.onQueue = undefined;
@@ -446,4 +448,69 @@ test('a prompt typed behind a running turn carries no message; it goes in late, 
         ['a story', 'behind it', 'fig\n\nafter', 'last'],
         [],
     ]);
+});
+
+test('a message the engine refuses as his prompt joins the same call as context, once, and says why', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    s.sends.isRefused = true;
+    // the refusal comes well within the half second the queue is watched
+    s.sends.onQueue = async () => {
+        for (let i = 0; i < 50; i++) await Promise.resolve();
+    };
+    s.files.set(JOINS, row('j1', 'fig'));
+    const context = await step($);
+    await step($);
+    await endTurn($);
+    expect([context, s.sends.texts, joins(s)?.joined]).toEqual([
+        expect.stringContaining('«fig»'),
+        [],
+        ['j1'],
+    ]);
+    expect(
+        s.logs.filter((l) => l.includes('refused as his prompt')),
+    ).toHaveLength(1);
+});
+
+test('with no loop there to send it, a message joins as context and starts no turn later', async ($, on) => {
+    const s = await session($, on);
+    await $.session.end({ reason: 'prompt_input_exit', sessionId: A } as never);
+    await say($);
+    s.files.set(JOINS, row('j1', 'fig'));
+    expect(await step($)).toContain('«fig»');
+    await $.session.start({
+        cwd: '/tmp',
+        isInteractive: true,
+        surface: 'terminal',
+    });
+    await s.clock.advance(1);
+    expect(s.sends.texts).toEqual([]);
+});
+
+test('a queue the transcript never shows is told once, the messages in all the same', async ($, on) => {
+    const s = await session($, on);
+    await say($);
+    s.sends.queueCode = 1;
+    s.files.set(JOINS, row('j1', 'fig'));
+    await step($);
+    s.files.set(JOINS, row('j1', 'fig') + row('j2', 'kiwi'));
+    await step($);
+    expect(s.sends.texts).toEqual(['fig', 'kiwi']);
+    expect(s.logs.filter((l) => l.includes('never showed'))).toHaveLength(1);
+});
+
+test('skills that did not read are told once, a skill line joins as context', async ($, on) => {
+    const s = await session($, on);
+    s.files.set(TRANSCRIPT, listing(['x:cmt']));
+    s.sends.skillsCode = 2;
+    await say($);
+    s.files.set(JOINS, row('j1', '/x:cmt y+'));
+    const context = await step($);
+    s.files.set(JOINS, row('j1', '/x:cmt y+') + row('j2', '/x:cmt'));
+    await step($);
+    expect([s.sends.texts, context]).toEqual([
+        [],
+        expect.stringContaining('«/x:cmt y+»'),
+    ]);
+    expect(s.logs.filter((l) => l.includes('did not read'))).toHaveLength(1);
 });

@@ -1,0 +1,84 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+
+import { gitEnv } from '../../../../script/lib/git-fixture.ts';
+
+// by its path, so tsc never reads the mod's hooks here, where the engine's types are not
+const { QUEUED, SKILL_LISTINGS }: Record<'QUEUED' | 'SKILL_LISTINGS', string> =
+    await import(
+        new URL('./x-mod-stash/hooks/joins-send.ts', import.meta.url).href
+    );
+
+// the two scripts that read Claude Code's transcript, run by the real sh: the stash's own tests answer for them
+const SID = 'a368616d-985f-4182-9ac6-b0eb78bc0b2c';
+let home = '';
+/** a queue row as Claude Code writes one (22 Dec, cc 2.1.354): his own typed line carries its words, a plugin's prompt none */
+const enqueue = (timestamp: string, content?: string) => ({
+    operation: 'enqueue',
+    sessionId: SID,
+    timestamp,
+    type: 'queue-operation',
+    ...(content === undefined ? {} : { content }),
+});
+const ROWS = [
+    {
+        attachment: {
+            content: '- x:cmt: commit',
+            isInitial: true,
+            names: ['x:cmt', 'rex'],
+            skillCount: 2,
+            type: 'skill_listing',
+        },
+        timestamp: '2026-12-22T05:04:56.515Z',
+        type: 'attachment',
+        uuid: '1a4ad908-f00c-4141-a911-00b88e82ef7a',
+    },
+    enqueue('2026-12-22T05:07:29.100Z'),
+    enqueue('2026-12-22T05:07:29.886Z'),
+    enqueue('2026-12-22T05:07:29.887Z'),
+    enqueue('2026-12-22T05:07:30.000Z', 'typed by him'),
+    { ...enqueue('2026-12-22T05:07:31.000Z'), operation: 'dequeue' },
+];
+
+beforeAll(() => {
+    home = mkdtempSync(join(tmpdir(), 'joins-scripts-'));
+    const dir = join(home, '.claude/projects/-Users-me-app');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+        join(dir, `${SID}.jsonl`),
+        `${ROWS.map((r) => JSON.stringify(r)).join('\n')}\n`,
+    );
+});
+afterAll(() => rmSync(home, { force: true, recursive: true }));
+
+const run = (script: string, ...args: string[]) =>
+    spawnSync('sh', ['-c', script, 'sh', home, ...args], {
+        encoding: 'utf8',
+        env: gitEnv(),
+        timeout: 10_000,
+    });
+
+test.each([
+    ['two sent since then, two asked for', '2026-12-22T05:07:29.886Z', 2, 0],
+    ['one sent before it does not count', '2026-12-22T05:07:29.886Z', 3, 1],
+    ['his own typed line does not count', '2026-12-22T05:07:29.900Z', 1, 1],
+])('the queue holds the messages: %s', (_what, since, count, code) => {
+    expect(run(QUEUED, SID, since, String(count)).status).toBe(code);
+});
+
+test('a thread with no transcript holds none, at once', () => {
+    expect(run(QUEUED, 'no-such-thread', '2026', '1').status).toBe(1);
+});
+
+test('the skills the model may run are the listing rows, whole', () => {
+    const { status, stdout } = run(SKILL_LISTINGS, SID);
+    const rows = stdout.trim().split('\n');
+    expect([status, rows.length]).toEqual([0, 1]);
+    expect(JSON.parse(rows[0] ?? '').attachment.names).toEqual([
+        'x:cmt',
+        'rex',
+    ]);
+});

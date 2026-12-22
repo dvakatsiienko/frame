@@ -9,6 +9,7 @@ import {
     fleet,
 } from './board-world.ts';
 import { SWAPPED, storeRead, withStore } from './emoji-store.ts';
+import { hostStore } from './fake-host.ts';
 import { SENT_TEXTS } from './fixtures/sent-texts.ts';
 import { completedAgent, failedCommand, killedAgent } from './notices.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -596,21 +597,12 @@ function pressWorld(
     const hooks: { onDraw?: () => Promise<unknown>; refusedRead?: string } = {};
     const events: string[] = [];
     const views: Record<string, unknown>[] = [];
-    on('store.get', (_$, e) =>
-        e.key === hooks.refusedRead
-            ? { deny: 'disk full' }
-            : { value: store.get(e.key) },
-    );
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
-    on('store.set', (_$, e) => {
-        if (e.key === refused) return { deny: 'disk full' };
-        events.push(`store ${e.key}`);
-        store.set(e.key, e.value);
-        return { value: undefined };
+    hostStore(on, store, (op, key) => {
+        if (op === 'get' && key === hooks.refusedRead) return 'disk full';
+        if (op !== 'set') return undefined;
+        if (key === refused) return 'disk full';
+        events.push(`store ${key}`);
+        return undefined;
     });
     on('state.set', (_$, e, next) => {
         if (e.key === 'view') {

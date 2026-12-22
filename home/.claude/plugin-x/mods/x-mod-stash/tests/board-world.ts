@@ -2,6 +2,7 @@ import type { FsEntry, On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { storeRead } from './emoji-store.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import {
     THREADS_FILE,
@@ -62,16 +63,7 @@ export function fleet(
     const clock = mock.clock(on, { now: NOW });
     // a store in memory the test reads back: what a hook wrote is the contract when no card draws it
     const kept = new Map<string, unknown>(Object.entries(store));
-    on('store.get', (_$, e) => ({ value: kept.get(e.key) }));
-    on('store.set', (_$, e) => {
-        kept.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...kept.keys()] }));
-    on('store.delete', (_$, e) => {
-        kept.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, kept);
     on('session.id', () => ({ value: HERE }));
     on('env.get', () => ({ value: '/home' }));
     on('prompt.submit', (_$, e) => ({ text: e.text }));
@@ -87,13 +79,9 @@ export function fleet(
     on('fs.list', (_$, e) => ({
         value:
             dirs[e.path] ??
-            ['1.json', '2.json', '3.json', 'x.key'].map((name) => ({
-                isLink: false,
-                kind: 'file' as const,
-                mtimeMs: 0,
-                name,
-                size: 1,
-            })),
+            ['1.json', '2.json', '3.json', 'x.key'].map((name) =>
+                fileRow(name),
+            ),
     }));
     on('fs.read', (_$, e) => {
         if (e.path === THREADS_FILE) {
@@ -129,25 +117,19 @@ export function fleet(
     );
     on('process.run', (_$, e) => {
         runs.push([...e.argv]);
-        return {
-            value: {
-                exitCode: e.argv[0] === 'ps' ? 1 : 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                // `sh` is the board's own pid lookup: pid 1, the registry's clio, when the board is hers
-                stdout:
-                    e.argv[0] === 'stat'
-                        ? `${born[e.argv.at(-1) ?? ''] ?? ''}\n`
-                        : e.argv[0] === 'ps'
-                          ? alive.map((p) => `    ${p}\n`).join('')
-                          : e.argv[0] === 'sh' && e.argv[2]?.includes('PPID')
-                            ? isOwner
-                                ? '1\nMon Oct 12 15:00:00 2026\n'
-                                : ''
-                            : '',
-            },
-        };
+        return processAnswer(
+            // `sh` is the board's own pid lookup: pid 1, the registry's clio, when the board is hers
+            e.argv[0] === 'stat'
+                ? `${born[e.argv.at(-1) ?? ''] ?? ''}\n`
+                : e.argv[0] === 'ps'
+                  ? alive.map((p) => `    ${p}\n`).join('')
+                  : e.argv[0] === 'sh' && e.argv[2]?.includes('PPID')
+                    ? isOwner
+                        ? '1\nMon Oct 12 15:00:00 2026\n'
+                        : ''
+                    : '',
+            e.argv[0] === 'ps' ? 1 : 0,
+        );
     });
     return { clock, pids, runs, store: kept };
 }

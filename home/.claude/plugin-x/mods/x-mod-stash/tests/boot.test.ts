@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { hostStore, processAnswer } from './fake-host.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { THREADS_FILE, recordOf, threadsFile } from './threads.ts';
 
@@ -14,27 +15,12 @@ const START = 'mcp__ccd_session__start_session';
 function world(on: On, name = '🦉 clio') {
     mock.clock(on, { now: NOW });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
-    on('process.run', () => ({
-        value: {
-            exitCode: 0,
-            isStderrTruncated: false,
-            isStdoutTruncated: false,
-            stderr: '',
-            stdout: `${PID}\nThu Oct 29 13:00:00 2026\n`,
-        },
-    }));
+    on('process.run', () =>
+        processAnswer(`${PID}\nThu Oct 29 13:00:00 2026\n`),
+    );
     on('fs.read', (_$, e) =>
         e.path === `/home/.claude/sessions/${PID}.json`
             ? { value: JSON.stringify({ name, pid: PID }) }

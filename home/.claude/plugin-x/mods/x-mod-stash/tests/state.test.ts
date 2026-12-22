@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { hostStore, processAnswer } from './fake-host.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 const MIN = 60 * 1000;
@@ -19,16 +20,7 @@ async function reloaded(
 ) {
     const clock = mock.clock(on, { now: NOW });
     const calls = { io: 0 };
-    on('store.get', (_$, e) => ({ value: store[e.key] }));
-    on('store.set', (_$, e) => {
-        store[e.key] = e.value;
-        return { value: undefined };
-    });
-    on('store.delete', (_$, e) => {
-        delete store[e.key];
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: Object.keys(store) }));
+    hostStore(on, store);
     on('state.get', (_$, e) => ({
         value: { value: state[e.key], version: e.key in state ? 1 : 0 },
     }));
@@ -50,15 +42,7 @@ async function reloaded(
     });
     on('process.run', () => {
         calls.io++;
-        return {
-            value: {
-                exitCode: 1,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: '',
-            },
-        };
+        return processAnswer('', 1);
     });
     on('ui.panes', () => ({
         value: isBoardOpen

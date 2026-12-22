@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { THREADS_FILE, threadsFile } from './threads.ts';
@@ -97,16 +98,7 @@ const POLL = 5 * MIN;
 
 // mock.store copies its entries; this one is the record itself, so a test writes a key as another process would
 function liveStore(on: On, entries: Record<string, unknown>) {
-    on('store.get', (_$, e) => ({ value: entries[e.key] }));
-    on('store.set', (_$, e) => {
-        entries[e.key] = e.value;
-        return { value: undefined };
-    });
-    on('store.delete', (_$, e) => {
-        delete entries[e.key];
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: Object.keys(entries) }));
+    hostStore(on, entries);
 }
 
 // a session whose stash store, and `$.state` when given, already hold what a reload or a respawn finds
@@ -750,16 +742,7 @@ test('🔥 switched off on the band writes off', async ($, on) => {
 test("a keep-hot ping's one-character reply keeps the 🔭 wait the last real reply set", async ($, on) => {
     const clock = mock.clock(on, { now: NOW });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', (_$, e) => ({
         value: e.name === 'X_STASH_POLL_MS' ? String(POLL) : '/home',
@@ -817,17 +800,7 @@ async function rcSession(
 ) {
     on('fs.list', (_$, e) => ({
         value:
-            e.path === '/home/.claude/sessions'
-                ? [
-                      {
-                          isLink: false,
-                          kind: 'file' as const,
-                          mtimeMs: 0,
-                          name: `${PID}.json`,
-                          size: 1,
-                      },
-                  ]
-                : [],
+            e.path === '/home/.claude/sessions' ? [fileRow(`${PID}.json`)] : [],
     }));
     on('fs.read', (_$, e) =>
         e.path === `/home/.claude/sessions/${PID}.json`
@@ -841,15 +814,7 @@ async function rcSession(
             : { deny: 'no such file' },
     );
     heldReader(on, () => `${PID}\n`);
-    on('process.run', () => ({
-        value: {
-            exitCode: 0,
-            isStderrTruncated: false,
-            isStdoutTruncated: false,
-            stderr: '',
-            stdout: `${PID}\n`,
-        },
-    }));
+    on('process.run', () => processAnswer(`${PID}\n`));
     const s = await started($, on, store);
     await endTurn($);
     return { ...s, store };

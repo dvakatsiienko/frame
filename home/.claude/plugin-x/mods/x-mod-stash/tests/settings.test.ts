@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { storeRead } from './emoji-store.ts';
+import { hostStore } from './fake-host.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 
 // the 🎛️ settings view (FRM-391 slice 05): a show/hide switch per part, saved to the store every session reads
@@ -10,16 +11,7 @@ function world(on: On) {
     const clock = mock.clock(on);
     const store = new Map<string, unknown>();
     const appended: unknown[] = [];
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
     const files: Record<string, string> = {};

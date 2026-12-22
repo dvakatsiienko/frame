@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { storeRead } from './emoji-store.ts';
+import { fileRow, hostStore } from './fake-host.ts';
 
 export const SID = 'o1o1o1o1-orbit';
 export const TOOL = 'mcp__x-mod-stash__orbit';
@@ -49,21 +50,12 @@ export function world(on: On, files: Record<string, string> = {}) {
         delete: (_key: string) => {},
         set: (_key: string): string | undefined => undefined,
     };
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        const refused = taps.set(e.key);
-        if (refused) return { deny: refused };
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', async () => {
-        await gates.storeKeys;
-        return { value: [...store.keys()] };
-    });
-    on('store.delete', (_$, e) => {
-        taps.delete(e.key);
-        store.delete(e.key);
-        return { value: undefined };
+    hostStore(on, store, (op, key) => {
+        if (op === 'set') return taps.set(key);
+        if (op === 'delete') taps.delete(key);
+        return op === 'keys'
+            ? gates.storeKeys?.then(() => undefined)
+            : undefined;
     });
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
@@ -100,13 +92,7 @@ export function world(on: On, files: Record<string, string> = {}) {
             e.path === '/home/.claude/sessions'
                 ? Object.keys(files)
                       .filter((p) => p.startsWith(`${e.path}/`))
-                      .map((p) => ({
-                          isLink: false,
-                          kind: 'file' as const,
-                          mtimeMs: 0,
-                          name: p.slice(e.path.length + 1),
-                          size: 1,
-                      }))
+                      .map((p) => fileRow(p.slice(e.path.length + 1)))
                 : [],
     }));
     on('tool.register', (_$, e) => {

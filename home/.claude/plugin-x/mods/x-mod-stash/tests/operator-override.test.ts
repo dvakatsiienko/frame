@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { processAnswer } from './fake-host.ts';
 import { halfWrites } from './half-write.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -31,18 +32,12 @@ function world(on: On, files: Record<string, string>, spawns: string[] = []) {
     on('process.run', (_$, e) => {
         spawns.push(e.argv[0] ?? '');
         movedFile(files, e.argv);
-        return {
-            value: {
-                exitCode: e.argv[0] === 'id' || e.argv[0] === 'mv' ? 0 : 1,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout:
-                    e.argv[0] === 'id'
-                        ? 'dima:********:501:20::0:0:Dima:/real-home:/bin/zsh\n'
-                        : '',
-            },
-        };
+        return processAnswer(
+            e.argv[0] === 'id'
+                ? 'dima:********:501:20::0:0:Dima:/real-home:/bin/zsh\n'
+                : '',
+            e.argv[0] === 'id' || e.argv[0] === 'mv' ? 0 : 1,
+        );
     });
     on('fs.read', (_$, e) => {
         const body = files[e.path];

@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { halfWrites } from './half-write.ts';
 import { heldReader } from './held-reader.ts';
 import { LANES_SHELF } from './lanes-shelf.ts';
@@ -38,16 +39,7 @@ function world(on: On, peer: Peer = {}, files = clioFiles()) {
     };
     mock.clock(on, { now: new Date(2026, 10, 19, 14, 30).getTime() });
     const store = new Map<string, unknown>();
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
     on('ui.log', () => ({ value: undefined }));
@@ -71,29 +63,11 @@ function world(on: On, peer: Peer = {}, files = clioFiles()) {
             dirs.delete(dir);
             peerWrites();
         }
-        return {
-            value: {
-                exitCode,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: e.argv[0] === 'ps' ? `${PID}` : '',
-            },
-        };
+        return processAnswer(e.argv[0] === 'ps' ? `${PID}` : '', exitCode);
     });
     on('fs.list', (_$, e) => ({
         value:
-            e.path === '/home/.claude/sessions'
-                ? [
-                      {
-                          isLink: false,
-                          kind: 'file' as const,
-                          mtimeMs: 0,
-                          name: `${PID}.json`,
-                          size: 1,
-                      },
-                  ]
-                : [],
+            e.path === '/home/.claude/sessions' ? [fileRow(`${PID}.json`)] : [],
     }));
     // an early peer writes once our first read of the file has its answer
     const early = (path: string) => {

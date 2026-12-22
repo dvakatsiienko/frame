@@ -1,6 +1,7 @@
 import type { On } from 'claude-code';
 
 import { storeRead } from './emoji-store.ts';
+import { hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { THREADS_FILE, threadsFile } from './threads.ts';
@@ -20,16 +21,7 @@ function world(on: On, compactMs = 0) {
     const store = new Map<string, unknown>();
     const commands: string[] = [];
     const contexts: string[][] = [];
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
-    });
+    hostStore(on, store);
     on('session.id', () => ({ value: SID }));
     on('env.get', () => ({ value: '/home' }));
     const files: Record<string, string> = {
@@ -42,15 +34,9 @@ function world(on: On, compactMs = 0) {
         ]),
     };
     heldReader(on, () => `${PID}\n`);
-    on('process.run', (_$, e) => ({
-        value: {
-            exitCode: 0,
-            isStderrTruncated: false,
-            isStdoutTruncated: false,
-            stderr: '',
-            stdout: e.argv[0] === 'ps' ? `${PID}\n` : '',
-        },
-    }));
+    on('process.run', (_$, e) =>
+        processAnswer(e.argv[0] === 'ps' ? `${PID}\n` : ''),
+    );
     on('fs.read', (_$, e) =>
         e.path in files ? { value: files[e.path] ?? '' } : storeRead(e.path),
     );

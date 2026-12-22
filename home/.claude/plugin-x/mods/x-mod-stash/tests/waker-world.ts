@@ -3,6 +3,7 @@ import { type Engine, mock } from 'claude-code/testing';
 
 import { LIMIT_ROWS } from '../hooks/waker.ts';
 import { storeRead } from './emoji-store.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { movedFile } from './moved-file.ts';
 import { pollSkip } from './poll-skip.ts';
 import { appendLog } from './quiet-helpers.ts';
@@ -53,21 +54,13 @@ export function world(
         refusesRung: false,
         weekly: 40,
     };
-    on('store.get', (_$, e) => ({ value: store.get(e.key) }));
-    on('store.set', (_$, e) => {
-        if (state.refusesRung && e.key.startsWith('waker-rung:'))
-            return { deny: 'refused' };
-        if (e.key === state.refusedKey) {
-            state.refusedKey = undefined;
-            return { deny: 'refused' };
-        }
-        store.set(e.key, e.value);
-        return { value: undefined };
-    });
-    on('store.keys', () => ({ value: [...store.keys()] }));
-    on('store.delete', (_$, e) => {
-        store.delete(e.key);
-        return { value: undefined };
+    hostStore(on, store, (op, key) => {
+        if (op !== 'set') return undefined;
+        if (state.refusesRung && key.startsWith('waker-rung:'))
+            return 'refused';
+        if (key !== state.refusedKey) return undefined;
+        state.refusedKey = undefined;
+        return 'refused';
     });
     on('session.id', () => ({ value: SID }));
     on('session.cwd', () => ({ value: '/tmp' }));
@@ -90,32 +83,16 @@ export function world(
     });
     on('fs.list', (_$, e) => ({
         value:
-            e.path === '/home/.claude/sessions'
-                ? [
-                      {
-                          isLink: false,
-                          kind: 'file' as const,
-                          mtimeMs: 0,
-                          name: `${PID}.json`,
-                          size: 1,
-                      },
-                  ]
-                : [],
+            e.path === '/home/.claude/sessions' ? [fileRow(`${PID}.json`)] : [],
     }));
     on('process.run', (_$, e) => {
         appendLog(files, e.argv);
         movedFile(files, e.argv);
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: e.argv.includes(LIMIT_ROWS)
-                    ? state.limitRows
-                    : `${PID}\nMon Oct 12 15:00:00 2026\n`,
-            },
-        };
+        return processAnswer(
+            e.argv.includes(LIMIT_ROWS)
+                ? state.limitRows
+                : `${PID}\nMon Oct 12 15:00:00 2026\n`,
+        );
     });
     on('tool.register', (_$, e) => ({
         value: { tool: `mcp__x-mod-stash__${e.name}` },

@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { processAnswer } from './fake-host.ts';
 import { TITLED } from './orbit-helpers.ts';
 import {
     add,
@@ -82,15 +83,7 @@ function world(
     }));
     on('process.run', (_$, e) => {
         if (e.argv[0] === 'trash') trashed.push(e.argv.slice(1));
-        return {
-            value: {
-                exitCode: 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: `${PID}\nThu Nov 26 12:00:00 2026\n`,
-            },
-        };
+        return processAnswer(`${PID}\nThu Nov 26 12:00:00 2026\n`);
     });
     on('fs.write', (_$, e) => {
         files[e.path] = e.text;

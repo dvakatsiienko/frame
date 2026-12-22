@@ -1,5 +1,6 @@
 import type { On } from 'claude-code';
 
+import { processAnswer } from './fake-host.ts';
 import {
     lastContext,
     lines,
@@ -137,26 +138,21 @@ const linear = (on: On, isDown = false) => {
     const runs: string[][] = [];
     on('process.run', (_$, e) => {
         runs.push([...e.argv, `bound ${e.init?.timeoutMs}`]);
-        return {
-            value: {
-                exitCode: isDown ? 1 : 0,
-                isStderrTruncated: false,
-                isStdoutTruncated: false,
-                stderr: '',
-                stdout: JSON.stringify({
-                    data: {
-                        tickets: [
-                            {
-                                id: 'FRM-381',
-                                state: 'Done',
-                                title: 'stash: orbit',
-                                url: 'https://linear.app/x-com/issue/FRM-381/stash-orbit',
-                            },
-                        ],
-                    },
-                }),
-            },
-        };
+        return processAnswer(
+            JSON.stringify({
+                data: {
+                    tickets: [
+                        {
+                            id: 'FRM-381',
+                            state: 'Done',
+                            title: 'stash: orbit',
+                            url: 'https://linear.app/x-com/issue/FRM-381/stash-orbit',
+                        },
+                    ],
+                },
+            }),
+            isDown ? 1 : 0,
+        );
     });
     return runs;
 };
