@@ -88,7 +88,7 @@ export default [
     ['mcp', 'Manage MCP servers'],
     ['memory', 'Edit CLAUDE.md files and memory settings'],
     ['mobile', 'Show QR code to download the Claude mobile app'],
-    ['model', 'Set the AI model for Claude Code (currently Opus 5.6)'],
+    ['model', 'Set the AI model for Claude Code'],
     ['output-style', 'List output styles or switch to one'],
     ['permissions', 'Manage allow and deny tool permission rules'],
     ['plan', 'Enable plan mode or view the current session plan'],
