@@ -160,4 +160,10 @@ PK-349:W3253 (2026-12-22 13:12, dima): The standing habit intersects with your s
 PK-349:W3254 (2026-12-22 13:12, dima): Depending on where we land in the evening, I'll maybe leave you for the night with one lane, two lanes, or even with everyone. Let's see.
 
 PK-349:W3255 (2026-12-22 13:12, dima): The standing habit means I don't stop you as usual: look at the fleet, don't let anyone be in trouble or be parked for no good reason. Everyone should be moving, not blocked, and doing something useful.
+
+PK-349:W3256 (2026-12-22 13:24, dima): Yes, two lanes always moving on planned work, and it's important for planned work to exist: that's why I am here. We already have a bunch planned for the first lane and for the speak lane: speak has its scope, and after it vellum is a noticeable chunk. A lane can work the entire night on it, and maybe even a whole day tomorrow.
+
+PK-349:W3257 (2026-12-22 13:24, dima): After that I don't have many plans for the second lane; maybe we should then find out what it can do. If we finish the design today, which is my part, then my CV website can go after vellum.
+
+PK-349:W3258 (2026-12-22 13:24, dima): The backup, when nothing is found to plan for the second lane, is trophy-sys: it has a bunch of small issues, so if the lane suddenly parks without anything to do, it can go fix all the wisps in the trophy-sys app.
 <!-- SECTION:NOTES:END -->
