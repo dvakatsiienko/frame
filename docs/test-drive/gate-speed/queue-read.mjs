@@ -63,7 +63,7 @@ for (const k of ['commit', 'push', 'mods', 'round', 'script', 'other'])
         `gate slot, ${k}`,
         rows.filter((r) => r.slot === 'gate' && kind(r) === k),
     );
-for (const h of [...new Set(rows.map((r) => r.hour))])
+for (const h of new Set(rows.map((r) => r.hour)))
     line(
         `hour ${h}`,
         rows.filter((r) => r.slot === 'gate' && r.hour === h),

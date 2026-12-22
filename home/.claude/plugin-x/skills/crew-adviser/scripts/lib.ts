@@ -16,12 +16,19 @@ import { stripVTControlCharacters } from 'node:util';
 
 import { keepThreadInTab } from '../../herdr/scripts/thread-tab.ts';
 import type { PlanReview } from './notes.ts';
-import { parseEntry, readLines, transcriptPathOf } from './transcript.ts';
+import {
+    STATE_DIR,
+    type Usage,
+    pad,
+    parseEntry,
+    readLines,
+    tokensIn,
+    transcriptPathOf,
+} from './transcript.ts';
+
+export { STATE_DIR, type Usage, pad, tokensIn };
 
 export const SESSION_NAME = '🐦‍⬛ crow';
-// CROW_STATE_DIR moves every note, verdict and run off the real home, so a fixture never writes the live notes (FRM-339)
-export const STATE_DIR =
-    process.env.CROW_STATE_DIR || join(homedir(), '.local/state/crow');
 const STORE_DIR = join(homedir(), '.claude/plugins/store');
 const HOT = 'hot:';
 export const NOTES_PATH = join(STATE_DIR, 'notes.jsonl');
@@ -501,8 +508,6 @@ export function isParked(now: Date, usagePath = USAGE_PATH) {
 
 const FIVE_HOURS_MS = 5 * 3_600_000;
 
-export const pad = (n: number) => String(n).padStart(2, '0');
-
 export function localDay(date: Date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
@@ -563,14 +568,6 @@ export function meterLine(now: Date, usagePath = USAGE_PATH) {
     } catch {
         return '';
     }
-}
-
-export function tokensIn(usage: Usage) {
-    return (
-        (usage.input_tokens ?? 0) +
-        (usage.cache_read_input_tokens ?? 0) +
-        (usage.cache_creation_input_tokens ?? 0)
-    );
 }
 
 // a -p transcript has no turn_duration line; its assistant entries still name the model
@@ -653,13 +650,6 @@ export interface LiveSession {
     jobId?: string;
     entrypoint?: string;
     messagingSocketPath: string;
-}
-
-export interface Usage {
-    input_tokens?: number;
-    output_tokens?: number;
-    cache_read_input_tokens?: number;
-    cache_creation_input_tokens?: number;
 }
 
 interface UsageFile {

@@ -27,7 +27,7 @@ const rows = (file) =>
         .filter(inWindow);
 
 const isMemory = (path) =>
-    /^_clio\/pocket\//.test(path) ||
+    path.startsWith('_clio/pocket/') ||
     [
         '_clio/plugin-clio/.claude-plugin/plugin.json',
         'home/.claude/plugin-x/.claude-plugin/plugin.json',

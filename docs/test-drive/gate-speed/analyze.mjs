@@ -84,8 +84,8 @@ function statLine(cs) {
 }
 function union(iv) {
     const s = [...iv].sort((a, b) => a[0] - b[0]);
-    let tot = 0,
-        cur = null;
+    let tot = 0;
+    let cur = null;
     for (const [a, b] of s) {
         if (cur && a <= cur[1]) cur[1] = Math.max(cur[1], b);
         else {
@@ -130,8 +130,8 @@ for (const g of GROUPS) {
     for (const k of PRIORITY) {
         const cs = gates.filter((c) => c.cls === k && inGroup(c, g));
         if (!cs.length) continue;
-        const fg = cs.filter((c) => !c.bg),
-            bg = cs.filter((c) => c.bg);
+        const fg = cs.filter((c) => !c.bg);
+        const bg = cs.filter((c) => c.bg);
         P(`- ${k}: ${statLine(cs)}`);
         if (bg.length)
             P(
@@ -191,8 +191,8 @@ const rows = [...per.entries()]
     .map(([key, e]) => {
         const s = bySession.get(key);
         const span = spanOf(s);
-        const fg = union(e.fg) / 1000,
-            bg = union(e.bg) / 1000;
+        const fg = union(e.fg) / 1000;
+        const bg = union(e.bg) / 1000;
         return { bg, e, fg, key, span, tot: union([...e.fg, ...e.bg]) / 1000 };
     })
     .sort((a, b) => b.tot - a.tot);
@@ -208,9 +208,9 @@ for (const r of rows.slice(0, 10)) {
 const codingRows = rows.filter(
     (r) => r.e.c.group === 'coding' && r.span >= 1800,
 );
-const sf = codingRows.reduce((a, r) => a + r.fg, 0),
-    sb = codingRows.reduce((a, r) => a + r.bg, 0),
-    ss = codingRows.reduce((a, r) => a + r.span, 0);
+const sf = codingRows.reduce((a, r) => a + r.fg, 0);
+const sb = codingRows.reduce((a, r) => a + r.bg, 0);
+const ss = codingRows.reduce((a, r) => a + r.span, 0);
 P(
     `- Coding sessions with a gate and span >= 30 min (${codingRows.length}): fg gate ${min(sf)} min of ${min(ss)} min span = ${f1((100 * sf) / ss)}%; bg gate ${min(sb)} min = ${f1((100 * sb) / ss)}%`,
 );
@@ -289,8 +289,8 @@ const cod = rows.length
               s.dir !== '-Users-dima-frame--clio',
       )
     : [];
-let commits = 0,
-    hours = 0;
+let commits = 0;
+let hours = 0;
 const rates = [];
 for (const [key, s] of cod) {
     const n = gates.filter(

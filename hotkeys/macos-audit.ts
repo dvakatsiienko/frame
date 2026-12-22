@@ -27,7 +27,7 @@ const audit = () => {
     const scratch = mkdtempSync(join(tmpdir(), 'hotkeys-audit-'));
 
     try {
-        if (process.argv.includes('--snapshot')) return snapshot(scratch);
+        if (process.argv.includes('--snapshot')) return snapshot();
 
         return report(DOMAIN_LIST.map((domain) => review(domain, scratch)));
     } finally {
@@ -312,7 +312,7 @@ const report = (reviewList: Review[]) => {
     return 1;
 };
 
-const snapshot = (scratch: string) => {
+const snapshot = () => {
     for (const domain of DOMAIN_LIST) {
         const target = join(SNAPSHOT_DIR, `${domain}.plist`);
 

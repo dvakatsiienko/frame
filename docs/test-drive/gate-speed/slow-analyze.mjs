@@ -25,9 +25,10 @@ function vars(cmd) {
     return v;
 }
 function expand(s, v) {
+    let out = s;
     for (let i = 0; i < 4; i++)
-        s = s.replace(/\$\{(\w+)\}|\$(\w+)/g, (m, a, b) => v[a || b] ?? m);
-    return s;
+        out = out.replace(/\$\{(\w+)\}|\$(\w+)/g, (m, a, b) => v[a || b] ?? m);
+    return out;
 }
 // paths the commit names: x lane commit <msg> [--] paths; git commit: paths after "--" or git add segments in the same call
 function commitPaths(cmd) {
@@ -49,13 +50,13 @@ function commitPaths(cmd) {
             tok = tok.slice(ci + 1);
             const dd = tok.indexOf('--');
             let ps;
-            if (/^git/.test(s)) ps = dd >= 0 ? tok.slice(dd + 1) : [];
+            if (s.startsWith('git')) ps = dd >= 0 ? tok.slice(dd + 1) : [];
             else
                 ps =
                     dd >= 0
                         ? tok.slice(dd + 1)
                         : tok.filter((x) => !x.startsWith('-')).slice(1);
-            if (ps.length || !/^git/.test(s)) known = true;
+            if (ps.length || !s.startsWith('git')) known = true;
             out.push(...ps);
         } else if (/^git (-C \S+ )?add\b/.test(s)) {
             known = true;
@@ -118,7 +119,7 @@ export const hasHeavy = (cmd) => {
                   ? 'push'
                   : /red-proof/.test(w)
                     ? 'red-proof'
-                    : /^sleep/.test(w)
+                    : w.startsWith('sleep')
                       ? 'sleep'
                       : 'test',
         );

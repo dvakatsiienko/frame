@@ -233,10 +233,7 @@ describe.skipIf(!hasBrowser)('the command, on a real page', () => {
 
     it('reads a window shot: a flat bar misses its gradient, edges and top light; the board against its own render misses nothing', () => {
         const out = mkdtempSync(join(tmpdir(), 'board-diff-test-'));
-        const flat = Uint8Array.from(
-            { length: 400 * 200 * 4 },
-            (_, index) => 255,
-        );
+        const flat = new Uint8Array(400 * 200 * 4).fill(255);
         const flatShot = join(out, 'flat.png');
         writeFileSync(
             flatShot,

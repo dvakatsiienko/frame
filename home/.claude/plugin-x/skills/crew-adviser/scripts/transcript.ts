@@ -2,10 +2,20 @@ import { globSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-// lib.ts imports this module back: read its bindings inside functions only, a top-level read is a load-time TDZ crash
-import { STATE_DIR, type Usage, pad, tokensIn } from './lib.ts';
+// CROW_STATE_DIR moves every note, verdict and run off the real home, so a fixture never writes the live notes (FRM-339)
+export const STATE_DIR =
+    process.env.CROW_STATE_DIR || join(homedir(), '.local/state/crow');
+export const pad = (n: number) => String(n).padStart(2, '0');
 
 const DELTA_MAX_CHARS = 60_000;
+
+export function tokensIn(usage: Usage) {
+    return (
+        (usage.input_tokens ?? 0) +
+        (usage.cache_read_input_tokens ?? 0) +
+        (usage.cache_creation_input_tokens ?? 0)
+    );
+}
 
 export function newestTranscript() {
     const dir = join(
@@ -412,4 +422,11 @@ export interface TranscriptEntry {
         usage?: Usage;
         content?: TranscriptContent;
     };
+}
+
+export interface Usage {
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_read_input_tokens?: number;
+    cache_creation_input_tokens?: number;
 }

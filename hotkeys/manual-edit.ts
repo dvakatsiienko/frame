@@ -13,7 +13,7 @@
 //
 // 🚫 Nothing here guesses. Every lookup must land on exactly one place in the file; zero or
 // more than one throws, and the caller answers the request with the reason.
-import { canonicalMods, chordOf } from './chord.ts';
+import { canonicalMods } from './chord.ts';
 import type { Hotkey } from './manual.ts';
 
 const TERMINATOR = '] satisfies readonly Hotkey[];';

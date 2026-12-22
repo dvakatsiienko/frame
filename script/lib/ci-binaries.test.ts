@@ -1,10 +1,9 @@
 /* Core */
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 
-import { gitEnv, trackedFiles } from './git-fixture.ts';
+import { trackedFiles } from './git-fixture.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 // what ubuntu-latest ships before any step runs; `script` is util-linux's (bsdutils), run green there by

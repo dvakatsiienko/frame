@@ -585,19 +585,6 @@ describe('guide-load-before-edit', () => {
 });
 
 describe('shelf and model-cards rows', () => {
-    const edits = (text: string) =>
-        [
-            [
-                'Edit',
-                { file_path: '/w/a.md', new_string: text, old_string: 'x' },
-            ],
-            ['Write', { content: text, file_path: '/w/a.md' }],
-            [
-                'MultiEdit',
-                { edits: [{ new_string: text }], file_path: '/w/a.md' },
-            ],
-        ] as const;
-
     it.each([
         'brew install --cask iterm2',
         'brew uninstall --zap --cask iterm2',

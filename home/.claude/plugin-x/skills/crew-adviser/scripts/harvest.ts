@@ -40,7 +40,7 @@ const TIMEOUT: Run = {
     tokensOut: 0,
 };
 // `<wake id> <mode> <phase> [proposal path]` for a wake
-const [wakeId, mode, phaseArg, proposal] = process.argv.slice(2);
+const [wakeId, mode, phaseArg] = process.argv.slice(2);
 
 function log(line: string) {
     writeFileSync(

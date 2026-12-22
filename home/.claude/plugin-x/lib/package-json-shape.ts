@@ -280,7 +280,7 @@ export const readWorkspaceGlobs = (repoRoot: string): string[] => {
 
     for (const line of readFileSync(path, 'utf8').split('\n')) {
         if (/^\S/.test(line)) {
-            inPackages = /^packages:/.test(line);
+            inPackages = line.startsWith('packages:');
             continue;
         }
         if (!inPackages) continue;
