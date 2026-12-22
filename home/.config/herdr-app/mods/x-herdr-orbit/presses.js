@@ -79,6 +79,7 @@ export const hasPushLanded = (lines, message) =>
  * @param {(key: string, cx: Context) => void} deps.givenUp no turn answered a press in SENT_MS
  * @param {{ getItem: (key: string) => string | null, setItem: (key: string, text: string) => void, removeItem: (key: string) => void }} deps.store the panel's own, kept over a reload
  * @param {(s: Row) => string | null} deps.addressOf the terminal its thread runs in
+ * @param {(s: Row) => boolean} deps.isMidturn a turn runs in its thread
  * @param {(address: string) => import('./typing-into.js').Typer | null} deps.typerOf who types into it now
  * @param {(address: string, message: string, s: Row, isWanted: () => boolean) => Promise<string | null>} deps.deliver why it did not go
  * @param {import('./typing-into.js').TypingInto} deps.typingInto the terminals a push types into, for the chat's picks
@@ -254,7 +255,7 @@ export function createPresses(deps) {
                 at,
                 sentAt: Date.now(),
                 type: 'pushSent',
-                wasMidturn: s.activity?.state === 'working',
+                wasMidturn: deps.isMidturn(s),
             });
             return cx.notify();
         }
@@ -383,8 +384,8 @@ export function createPresses(deps) {
                         record?.isPush &&
                         record.sentAt !== undefined &&
                         Date.now() - record.sentAt > PUSH_WAIT_MS &&
-                        (s.activity?.state === 'idle' ||
-                            s.activity?.state === 'waiting')
+                        s.activity &&
+                        !deps.isMidturn(s)
                     )
                         step(key, {
                             at: record.at,

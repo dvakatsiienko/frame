@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'vitest';
 
+import { activityShown } from '../x-herdr-antenna/details.js';
+import { tabState } from '../x-herdr-tab-pills/pills.js';
+import { isRowMidturn } from './orbit-order.js';
 import {
     THREADS_BEAT_MS,
+    THREADS_STALE_MS,
+    isMidturn,
     nextThreads,
     threadFacts,
+    threadState,
     waitOf,
 } from './thread-facts.js';
 
@@ -138,5 +144,68 @@ describe('the deck publishes each thread its three facts', () => {
 
     test('the first read is always written', () => {
         expect(nextThreads(null, {}, 5)).toEqual({ at: 5, threads: {} });
+    });
+});
+
+describe('what a thread is doing is one answer on every panel', () => {
+    const at = 1000;
+    const deckOf = (state: string | null) => ({
+        at,
+        threads: { '7': { sid: 's7', since: 5, state } },
+    });
+    // [what, the state file's word, herdr's, the answer, whether a turn runs]
+    test.each([
+        ['a turn runs', 'working', 'working', 'working', true],
+        ['herdr is late to a turn', 'working', 'idle', 'working', true],
+        ['only a watch is waited on', 'waiting', 'working', 'waiting', false],
+        ['at rest', 'idle', 'idle', 'idle', false],
+        ['at rest, herdr late', 'idle', 'working', 'idle', false],
+        ['a permission block', 'working', 'blocked', 'blocked', true],
+        ['a block no file knows', null, 'blocked', 'blocked', true],
+        ['no file yet, herdr working', null, 'working', 'working', true],
+        ['no file yet, herdr done', null, 'done', 'idle', false],
+    ])('%s', (_what, state, status, answer, isTurn) => {
+        const deck = deckOf(state);
+        const chat = threadState(deck, 7, status, at);
+        const activity = state ? { since: 5, state: state as 'idle' } : null;
+        const pids = { t1: 7 };
+        const tab = tabState([{ address: 't1', status }], deck, pids, at);
+        expect({
+            antenna: activityShown(status, activity, at).dot,
+            chat,
+            // the tab alone adds herdr's «done»: it finished while he looked away
+            tab: status === 'done' ? 'idle' : tab,
+        }).toEqual({ antenna: answer, chat: answer, tab: answer });
+        expect([
+            isMidturn(chat),
+            isRowMidturn(
+                { activity, pid: 7 },
+                [{ address: 't1', status }],
+                pids,
+            ),
+        ]).toEqual([isTurn, isTurn]);
+    });
+
+    test('facts of an orbit that stopped publishing leave herdr the word', () => {
+        const deck = deckOf('working');
+        expect(threadState(deck, 7, 'idle', at + THREADS_STALE_MS)).toBe(
+            'working',
+        );
+        expect(threadState(deck, 7, 'idle', at + THREADS_STALE_MS + 1)).toBe(
+            'idle',
+        );
+    });
+
+    test.each([
+        ['one works, one is done', ['done', 'working'], 'working'],
+        ['one asks', ['working', 'blocked'], 'blocked'],
+        ['one is done', ['idle', 'done'], 'done'],
+        ['no thread', [], 'idle'],
+    ])('a tab of several says the loudest: %s', (_what, statuses, says) => {
+        const threads = statuses.map((status, i) => ({
+            address: `x${i}`,
+            status,
+        }));
+        expect(tabState(threads, null, null, at)).toBe(says);
     });
 });

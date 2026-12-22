@@ -136,6 +136,8 @@ const deps = {
     cards: () => looks,
     chipsOf: () => [],
     files: () => files,
+    isMidturn: (s: { activity?: { state: string } | null }) =>
+        s.activity?.state === 'working',
     isReduced: () => false,
     keyNotes: () => new Map(),
     recordOf: () => undefined,

@@ -23,6 +23,7 @@ import { tint } from './tint.js';
  * @property {() => Row[]} rows
  * @property {(t: Theme, key: string, tabIndex: number, isLocked: boolean) => ReturnType<typeof import('./steer-kit.js').steerBox>} steerOf
  * @property {() => Map<string, import('gpui-base').InputState>} steers
+ * @property {(s: Row) => boolean} isMidturn a turn runs in its thread
  * @property {() => boolean} isReduced reduce motion is on in macOS
  * @property {() => Map<string, number>} tabAt
  */
@@ -39,7 +40,7 @@ export function createPhasesView(deps) {
     function planHead(t, head, key) {
         const sid = key.slice(0, -':plan'.length);
         const row = deps.rows().find((r) => r.sid === sid);
-        const isMidturn = row?.activity?.state === 'working';
+        const isMidturn = Boolean(row && deps.isMidturn(row));
         const press = row && deps.recordOf(row);
         const isTicked = pressState(press) === 'pitch';
         return head

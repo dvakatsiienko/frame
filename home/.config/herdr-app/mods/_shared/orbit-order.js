@@ -1,5 +1,7 @@
 // the order orbit draws its asks and threads in: pinned look and test cards, each thread's sections, the Tab order
 
+import { isMidturn, stateOf } from './thread-facts.js';
+
 /** @typedef {import('./session-state.js').Ask} Ask */
 
 /**
@@ -113,6 +115,17 @@ export const addressOf = (pids, pid) =>
     Object.entries(
         /** @type {Record<string, number> | null} */ (pids) ?? {},
     ).find(([, p]) => p === pid)?.[0] ?? null;
+
+/**
+ * whether a turn runs in a row's thread, by the one rule of `stateOf`
+ * @param {{ activity: import('./thread-facts.js').Activity | null, pid: number }} row
+ * @param {{ address: string, status?: string }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`
+ */
+export function isRowMidturn(row, agents, pids) {
+    const address = addressOf(pids, row.pid);
+    const status = agents.find((a) => a.address === address)?.status;
+    return isMidturn(stateOf(row.activity, status));
+}
 
 /** cc's status words ranked: blocked threads first, then working, then the rest @type {Record<string, number>} */
 const RANK = { blocked: 0, busy: 1, working: 1 };

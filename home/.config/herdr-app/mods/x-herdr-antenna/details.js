@@ -1,6 +1,8 @@
 // a row's details (FRM-618 slice A): its time as waiting or idle (slice D, from the state file), its context fill and its wait line, each
 // drawn only while its knob is on and its fact was read; a fact never read draws nothing, never a zero
 
+import { stateOf } from './thread-facts.js';
+
 /** @param {number} ms */
 export function duration(ms) {
     const m = Math.floor(ms / 60000);
@@ -13,22 +15,21 @@ export function duration(ms) {
 /** @typedef {{ state: 'working' | 'waiting' | 'idle', since: number }} Activity */
 
 /**
- * a row's dot and time, from the thread's state file (FRM-618 slice D): working breathes with no time, waiting and idle
- * say since when; a thread with no live file draws idle; herdr's own status speaks only for a permission prompt
+ * a row's dot, by the one rule of `stateOf`, and its time from the state file (FRM-618 slice D): working breathes with
+ * no time, waiting and idle say since when
  * @param {string} status herdr's status for the terminal
  * @param {Activity | null} activity the deck's fact, read from the state file
  * @param {number} now
  * @returns {{ dot: 'working' | 'waiting' | 'idle' | 'blocked', time: string | null }}
  */
 export function activityShown(status, activity, now) {
-    if (status === 'blocked') return { dot: 'blocked', time: null };
-    const state = activity?.state ?? 'idle';
+    const dot = stateOf(activity, status);
     return {
-        dot: state,
+        dot,
         time:
-            state === 'working' || !activity
-                ? null
-                : `${state} ${duration(now - activity.since)}`,
+            activity && (dot === 'waiting' || dot === 'idle')
+                ? `${dot} ${duration(now - activity.since)}`
+                : null,
     };
 }
 
@@ -36,9 +37,11 @@ export function activityShown(status, activity, now) {
 
 /**
  * a thread's facts as the deck publishes them, each kept only in the shape a row draws; null when it publishes none
- * @param {any} published @returns {Facts | null}
+ * @param {any} published @param {boolean} [isFresh] false: orbit stopped publishing, so what the thread did and waited
+ *   on is no longer so; its model and context still say something
+ * @returns {Facts | null}
  */
-export function rowFacts(published) {
+export function rowFacts(published, isFresh = true) {
     if (!published) return null;
     const {
         context,
@@ -54,6 +57,7 @@ export function rowFacts(published) {
     } = published;
     return {
         activity:
+            isFresh &&
             ['working', 'waiting', 'idle'].includes(state) &&
             typeof since === 'number'
                 ? { since, state }
@@ -65,7 +69,7 @@ export function rowFacts(published) {
         isHotOwn: isHotOwn === true,
         model: typeof model === 'string' ? model : null,
         sid: typeof sid === 'string' ? sid : null,
-        wait: typeof wait === 'string' ? wait : null,
+        wait: isFresh && typeof wait === 'string' ? wait : null,
     };
 }
 

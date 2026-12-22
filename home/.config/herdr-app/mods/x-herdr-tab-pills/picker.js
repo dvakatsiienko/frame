@@ -2,7 +2,7 @@
 // vendored: herdr's own `picker` mod (mods/picker/main.js, herdr-app 0.1.21), kept as herdr writes it so an update is a plain diff.
 // changed: ctrl+d goes through this mod's close question, and the class is drawn by main.js, so it is no View of its own.
 // ours: the look in render()'s row() and its frame, T11's «go to a thread» (FRM-591 J): a search field, 32 px rows with
-// their state strip, «here» on the open tab, «needs you», and the keys as caps under the list; the logic stays herdr's.
+// their state strip, read by the tab bar's own rule, «here» on the open tab, «needs you», and the keys as caps under the list; the logic stays herdr's.
 //
 // Go to a tab. Drops from the Terminals layout's space chip (popup, at: "top"). Spaces with
 // something that needs you come first, quiet spaces (no agent running)
@@ -16,6 +16,8 @@ import { agents, spaces, terminals, run, hc, theme, settings, props, closeOverla
 
 import { pressClose } from "./close-press.js";
 import { keyCaps, needsYouPill, stateStrip } from "./parts.js";
+import { PIDS_KEY, tabState } from "./pills.js";
+import { THREADS_KEY } from "./thread-facts.js";
 
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
@@ -217,6 +219,7 @@ export class Picker {
           .child(label);
       }
       const here = r.w.active && r.ctx.active;
+      const state = r.mine.length ? tabState(r.mine, shared(THREADS_KEY), shared(PIDS_KEY), Date.now()) : r.ctx.status;
       return h_flex()
         .id(`pk-${r.ctx.id}`)
         .relative()
@@ -232,10 +235,10 @@ export class Picker {
         .when(on || here, (el) => el.bg(`${t.foreground}0f`))
         .hover((s) => s.bg(`${t.foreground}0f`))
         .on_click(() => this.go(r))
-        .child(div().absolute().left(0).top(0).bottom(0).child(stateStrip(t, r.ctx.status)))
+        .child(div().absolute().left(0).top(0).bottom(0).child(stateStrip(t, state)))
         .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).when(here, (d) => d.font_semibold()).child(r.ctx.name))
-        .when(r.ctx.status === "blocked", (el) => el.child(needsYouPill(t)))
-        .when(r.ctx.status === "done", (el) => el.child(div().text_size(12).text_color(t.dim).child("finished")))
+        .when(state === "blocked", (el) => el.child(needsYouPill(t)))
+        .when(state === "done", (el) => el.child(div().text_size(12).text_color(t.dim).child("finished")))
         .when(here, (el) => el.child(div().text_size(12).text_color(t.dim).child("here")));
     };
 

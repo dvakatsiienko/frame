@@ -60,7 +60,13 @@ import {
     tickAllTakes,
 } from './orbit.js';
 import { CARD_DEFAULTS, cardLooks } from './orbit-cards.js';
-import { PIDS_KEY, addressOf, focusedOf, inReadOrder } from './orbit-order.js';
+import {
+    PIDS_KEY,
+    addressOf,
+    focusedOf,
+    inReadOrder,
+    isRowMidturn,
+} from './orbit-order.js';
 import { createOrbitView } from './orbit-view.js';
 import { isPictureName } from './pictures.js';
 import { createDeliver } from './pitcher-send.js';
@@ -213,6 +219,7 @@ export default class Deck extends View {
             cx.timer.after(GIVEN_UP_NOTE_MS + 1, (l) => l.notify());
         },
         io: { read: readTextFile, write: writeTextFile },
+        isMidturn: (s) => isRowMidturn(s, agents(), shared(PIDS_KEY)),
         makeDir: async () => {
             const made = await exec('mkdir', ['-p', TICKS]);
             if (made.code !== 0)
@@ -275,6 +282,7 @@ export default class Deck extends View {
         chipsOf: (t, key, isLocked) => this.chipsOf(t, key, isLocked),
         files: () => this.files,
         hoverSid: () => this.hover?.sid ?? null,
+        isMidturn: (s) => isRowMidturn(s, agents(), shared(PIDS_KEY)),
         isReduced: () => this.isReduced,
         keyNotes: () => this.keyNotes,
         pin: () => this.pin,

@@ -123,6 +123,7 @@ function drawn(
         NAMES.set(`t${i}`, { at: 0, isRead: true, name: `n${i}`, pid: i });
     at.shared.set('antenna.settings', knobs);
     at.shared.set('x-herdr-orbit.threads', {
+        at: Date.now(),
         threads: Object.fromEntries(
             Array.from({ length: 10 }, (_, i) => [
                 String(i + 1),

@@ -10,8 +10,6 @@ import {
     autoWindOf,
     bandButtons,
     bandOf,
-    bandStatus,
-    isIdleStatus,
     isMeterOver,
     meterMarks,
     meterNumber,
@@ -55,35 +53,6 @@ describe('the band reads its own thread from the deck', () => {
         const empty = { context: null, isStale: false, wait: null, week: null };
         expect(bandOf(undefined, 7, 1000)).toEqual(empty);
         expect(bandOf(deck, null, 1000)).toEqual(empty);
-    });
-
-    // FRM-618 slice D: working comes from the thread's state file, as antenna's dot does; herdr's own status only
-    // for a permission block, which no file sees
-    test("a thread that only waits on a watch reads idle, whatever herdr's status says", () => {
-        const waiting = { at: 1000, threads: { '7': { state: 'waiting' } } };
-        expect(bandStatus(waiting, 7, 'working', 1000)).toBe('idle');
-    });
-
-    test('a running turn in the state file reads working', () => {
-        const working = { at: 1000, threads: { '7': { state: 'working' } } };
-        expect(bandStatus(working, 7, 'idle', 1000)).toBe('working');
-    });
-
-    test("a permission block reads blocked from herdr's status", () => {
-        const working = { at: 1000, threads: { '7': { state: 'working' } } };
-        expect(bandStatus(working, 7, 'blocked', 1000)).toBe('blocked');
-    });
-
-    test("a deck that stopped publishing falls back to herdr's status", () => {
-        const working = { at: 1000, threads: { '7': { state: 'working' } } };
-        expect(bandStatus(working, 7, 'idle', 1001 + THREADS_STALE_MS)).toBe(
-            'idle',
-        );
-    });
-
-    test("no state file for the thread falls back to herdr's status", () => {
-        expect(bandStatus(deck, 7, 'working', 1000)).toBe('working');
-        expect(bandStatus(undefined, 7, 'idle', 1000)).toBe('idle');
     });
 
     test('facts the deck stopped publishing past two beats read stale', () => {
@@ -672,16 +641,6 @@ describe('the 🐦‍🔥 glows near its second wind (FRM-620:W47)', () => {
         expect(windNoticeOf('not json')).toBeNull();
         expect(windNoticeOf(null)).toBeNull();
     });
-});
-
-// FRM-722, the sixth sense's round 1: herdr's «done» with no fresh deck is a thread a hot grade may wake
-test('a thread with no turn running reads idle: the deck’s idle, or herdr’s done or idle', () => {
-    expect(['idle', 'done', 'working', 'blocked'].map(isIdleStatus)).toEqual([
-        true,
-        true,
-        false,
-        false,
-    ]);
 });
 
 describe("the opening screen reads the account's week", () => {

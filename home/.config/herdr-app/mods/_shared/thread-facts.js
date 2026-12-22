@@ -29,6 +29,52 @@ export const THREADS_BEAT_MS = 60 * 1000;
 export const THREADS_STALE_MS = 2 * THREADS_BEAT_MS + 15 * 1000;
 
 /**
+ * the facts orbit published, by pid; none from an orbit that stopped publishing
+ * @param {unknown} published what `shared(THREADS_KEY)` holds @param {number} now
+ * @returns {Record<string, any> | null}
+ */
+export function freshThreads(published, now) {
+    const deck =
+        /** @type {{ at?: unknown, threads?: Record<string, any> } | null | undefined} */ (
+            published
+        );
+    return typeof deck?.at === 'number' && now - deck.at <= THREADS_STALE_MS
+        ? (deck.threads ?? null)
+        : null;
+}
+
+/** @typedef {'blocked' | 'working' | 'waiting' | 'idle'} ThreadState */
+
+/**
+ * what a thread is doing, the one rule every panel reads: herdr alone sees a permission block; else its state file's
+ * word, since herdr reads «working» for a thread that only waits on a watch; else herdr's, its «done» being idle
+ * @param {{ state?: unknown } | null | undefined} facts the thread's activity, or its published facts
+ * @param {string | null | undefined} herdrStatus its status in herdr's `agents()`
+ * @returns {ThreadState}
+ */
+export function stateOf(facts, herdrStatus) {
+    if (herdrStatus === 'blocked') return 'blocked';
+    const state = facts?.state;
+    if (state === 'working' || state === 'waiting' || state === 'idle')
+        return state;
+    return herdrStatus === 'working' ? 'working' : 'idle';
+}
+
+/**
+ * `stateOf` for a panel that reads the facts orbit published
+ * @param {unknown} published what `shared(THREADS_KEY)` holds @param {number | null | undefined} pid
+ * @param {string | null | undefined} herdrStatus @param {number} now
+ */
+export const threadState = (published, pid, herdrStatus, now) =>
+    stateOf(
+        pid == null ? null : freshThreads(published, now)?.[String(pid)],
+        herdrStatus,
+    );
+
+/** a turn runs, so a send joins it and wakes nothing; a permission block holds one open @param {ThreadState} state */
+export const isMidturn = (state) => state === 'working' || state === 'blocked';
+
+/**
  * the facts each live thread shows where dima types and in antenna, keyed by pid; the waiting-on line, already `waitOf`'s, is
  * drawn plain, so markdown's ** go
  * @param {{ activity?: Activity | null, pid: number, sid: string, status: string, context: number | null, hot: unknown, hotHours?: number | null, model: string | null, wait: string | null }[]} rows

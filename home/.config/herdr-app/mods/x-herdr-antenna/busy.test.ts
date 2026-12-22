@@ -51,14 +51,14 @@ describe("antenna's head counts its threads, busy of all (FRM-620:W86)", () => {
         expect(counted().all).toBe(`4/${rows.length}`);
     });
 
-    test("nothing running, and one whose state file was never read: herdr's own word for it is no work", () => {
+    test("nothing running; threads whose state files were never read count by herdr's own word", () => {
         expect(counted(states([])).all).toBe('0/10');
         expect(
             counted(
                 new Map(),
                 threads.map((t) => ({ ...t, status: 'working' })),
             ).all,
-        ).toBe('0/10');
+        ).toBe('10/10');
     });
 
     test('one that asks him is no work: its dot says it needs him', () => {

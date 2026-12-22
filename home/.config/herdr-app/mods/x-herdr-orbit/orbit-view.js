@@ -59,6 +59,7 @@ const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
  * @property {(t: Theme, key: string, isLocked: boolean) => ReturnType<typeof import('./attach-row.js').attachRow>[]} chipsOf
  * @property {() => ReturnType<typeof import('./card-files.js').createCardFiles>} files
  * @property {() => string | null} hoverSid
+ * @property {(s: Row) => boolean} isMidturn a turn runs in its thread
  * @property {() => boolean} isReduced reduce motion is on in macOS
  * @property {() => Map<string, { text: string, until: number }>} keyNotes
  * @property {() => import('./orbit-order.js').OrbitPin} pin
@@ -134,7 +135,7 @@ export function createOrbitView(deps) {
         const steer = deps.steers().get(key);
         const record = deps.recordOf(s, ask.id);
         const state = pressState(record);
-        const isMidturn = s.activity?.state === 'working';
+        const isMidturn = deps.isMidturn(s);
         const failed = record?.reason ?? null;
         const pushed = pushedWords(record);
         const isLocked = state === 'catch';

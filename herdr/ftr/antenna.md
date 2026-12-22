@@ -18,7 +18,8 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given threads working, waiting, idle and stopped at a permission prompt
   - when antenna draws
   - then each row carries a strip at its left edge: working in its own colour, breathing slowly over 2 s (FRM-618, his o1); waiting and blocked still, each in its own colour; idle a thin grey line
-  - and a thread whose state was not read looks idle, with no time
+  - and a thread's state is one answer on every panel, antenna, its tab, orbit, phases and the quill: blocked as herdr sees it, else its state file's word, else herdr's own word, with no time; a tab alone also shows herdr's «done», green, for a turn that ended while he looked away (FRM-768)
+  - and once orbit has published nothing for 135 s its facts name no state and no wait on any panel, so herdr's word stands; the model and 🧠 stay as last read
   - and the name is semibold, the corners square, the head's count an ink pill
   - decision: the plain look with a dot after the name and the «Row look» row retired with the new rows (dima's tick, 11 Dec, FRM-591 C)
 - ⬜ a row's second line says what the thread waits on, and for how long

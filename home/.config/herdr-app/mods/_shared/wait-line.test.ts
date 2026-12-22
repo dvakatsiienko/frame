@@ -54,7 +54,8 @@ describe('one wait line on every surface', () => {
 
     test('the top bar with tabs hidden shows it too', () => {
         expect(
-            focusedLine('t1', { t1: '🐬 wishkeeper' }, { t1: 7 }, deck)?.wait,
+            focusedLine('t1', { t1: '🐬 wishkeeper' }, { t1: 7 }, deck, deck.at)
+                ?.wait,
         ).toBe(wait);
     });
 });

@@ -4,6 +4,7 @@ import { fixture } from '../_shared/emoji-fixture.ts';
 import { holdEmoji } from '../_shared/emoji-names.js';
 import { addressOf } from '../_shared/orbit-order.js';
 import { pressAct, pressState, pushedWords } from '../_shared/press.js';
+import { isMidturn, stateOf } from '../_shared/thread-facts.js';
 import { createTypingInto, typerOf } from '../_shared/typing-into.js';
 import { type Act, createPresses, hasPushLanded } from './presses.js';
 
@@ -66,6 +67,8 @@ function world() {
                 at.log.push(`write ${path}`);
             },
         },
+        // herdr alone tells a blocked one
+        isMidturn: (s) => isMidturn(stateOf(s.activity, s.activity?.state)),
         makeDir: () => at.makingDir(),
         needEmoji: () => at.needingEmoji(),
         pressed: () => {},

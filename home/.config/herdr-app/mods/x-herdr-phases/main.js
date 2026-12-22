@@ -26,7 +26,12 @@ import { createKeyPress } from './keypress.js';
 import { leftKeys } from './left-keys.js';
 import { carryDeckValues } from './legacy.js';
 import { SIZE } from './look.js';
-import { PIDS_KEY, focusedOf, inReadOrder } from './orbit-order.js';
+import {
+    PIDS_KEY,
+    focusedOf,
+    inReadOrder,
+    isRowMidturn,
+} from './orbit-order.js';
 import { phasesShown } from './phases-shown.js';
 import { phasesResize } from './phases-size.js';
 import { createPhasesView } from './phases-view.js';
@@ -102,6 +107,7 @@ export default class Phases extends View {
     /** reduce motion is on in macOS: still until it is read */
     isReduced = true;
     view = createPhasesView({
+        isMidturn: (s) => isRowMidturn(s, agents(), shared(PIDS_KEY)),
         isReduced: () => this.isReduced,
         press: (cx, s) => this.planPresses.press(cx, s),
         recordOf: (s) => this.planPresses.recordOf(s),

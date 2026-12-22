@@ -1,5 +1,7 @@
 // the tab pills' rules with no drawing in them: which pane speaks for a tab, what a pill is called, when a close asks
 
+import { threadState } from './thread-facts.js';
+
 /** @typedef {{ pane: string, tab: string, terminal: string | null, focused: boolean, program?: { agent?: boolean } | null }} Pane */
 
 /**
@@ -14,6 +16,30 @@ export function leadPane(all, tabId) {
         mine.find((p) => p.program?.agent) ??
         mine[0]
     );
+}
+
+// antenna's address → pid map
+export const PIDS_KEY = 'x-herdr-antenna.pids';
+
+/** the loudest first: what a tab of several threads shows */
+const LOUDEST = ['blocked', 'working', 'waiting', 'done', 'idle'];
+
+/**
+ * what a tab's strip says: its thread's state, the same as antenna's row; `done`: herdr saw it finish while he looked
+ * away, which no state file knows
+ * @param {{ address?: string | null, status?: string | null }[]} threads the terminals the tab speaks for
+ * @param {unknown} published what `shared(THREADS_KEY)` holds
+ * @param {Record<string, number> | null | undefined} pids address → pid
+ * @param {number} now
+ * @returns {string} `idle` for a tab with no thread
+ */
+export function tabState(threads, published, pids, now) {
+    const states = threads.map(({ address, status }) => {
+        const pid = address ? pids?.[address] : null;
+        const state = threadState(published, pid, status, now);
+        return state === 'idle' && status === 'done' ? 'done' : state;
+    });
+    return LOUDEST.find((state) => states.includes(state)) ?? 'idle';
 }
 
 /**

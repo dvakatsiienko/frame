@@ -31,8 +31,6 @@ import {
     autoWindFlipped,
     bandButtons,
     bandOf,
-    bandStatus,
-    isIdleStatus,
     isMeterOver,
     meterMarks,
     meterNumber,
@@ -58,7 +56,7 @@ import { pearlMeter } from './pearl-meter.js';
 import { appendPress } from './press-write.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 import { stepShimmer } from './step-shimmer.js';
-import { THREADS_KEY } from './thread-facts.js';
+import { THREADS_KEY, isMidturn, threadState } from './thread-facts.js';
 import { sans } from './ui-type.js';
 import { WIND, WIND_STORE, windOf } from './wind-lines.js';
 
@@ -155,11 +153,10 @@ export function createBand({
 
     /** the shown thread's status, as the bar draws it @param {number} now */
     const statusNow = (now) =>
-        bandStatus(
+        threadState(
             shared(THREADS_KEY),
             pid(),
-            agents().find((agent) => agent.address === shownAddress())
-                ?.status ?? 'idle',
+            agents().find((agent) => agent.address === shownAddress())?.status,
             now,
         );
 
@@ -738,7 +735,7 @@ export function createBand({
         },
         /** the shown thread sits with no turn running, as the bar shows it */
         // the deck's state wins over herdr's «working»: a thread waiting on a watch runs no turn, and a send wakes it
-        isIdle: () => isIdleStatus(statusNow(Date.now())),
+        isIdle: () => !isMidturn(statusNow(Date.now())),
         readAutoWind,
         /**
          * the stash's facts for the shown thread and the fleet; a change asks its 🍃 now, not at the next tick

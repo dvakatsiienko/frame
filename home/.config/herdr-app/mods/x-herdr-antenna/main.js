@@ -63,7 +63,7 @@ import {
 import { SETTINGS_FILE, saveSettingsFile } from './settings-file.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
 import { createTabMember } from './tab-loop.js';
-import { HOT_ASK, THREADS_KEY } from './thread-facts.js';
+import { HOT_ASK, THREADS_KEY, freshThreads } from './thread-facts.js';
 import {
     NAMES,
     publishNames,
@@ -126,7 +126,12 @@ const factsOf = (pid) => {
     const deck = /** @type {{ threads?: Record<string, any> } | null} */ (
         shared(THREADS_KEY)
     );
-    return pid == null ? null : rowFacts(deck?.threads?.[String(pid)]);
+    return pid == null
+        ? null
+        : rowFacts(
+              deck?.threads?.[String(pid)],
+              freshThreads(deck, Date.now()) !== null,
+          );
 };
 
 /** @param {any} node @param {string} id @returns {any} */

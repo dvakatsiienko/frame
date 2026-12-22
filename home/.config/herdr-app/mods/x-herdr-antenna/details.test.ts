@@ -112,12 +112,20 @@ describe("a row's activity from the state file", () => {
         ).toEqual({ dot: 'idle', time: 'idle 54m' });
     });
 
-    test('a thread with no live state file draws idle with no time', () => {
-        expect(activityShown('working', null, at)).toEqual({
-            dot: 'idle',
-            time: null,
-        });
-    });
+    // the chat's rule since FRM-620, one for every panel now (FRM-768): a dot beside a chat that says «working» was idle
+    test.each([
+        ['working', 'working'],
+        ['done', 'idle'],
+        ['idle', 'idle'],
+    ])(
+        "a thread with no live state file: herdr's «%s» draws %s, no time",
+        (status, dot) => {
+            expect(activityShown(status, null, at)).toEqual({
+                dot,
+                time: null,
+            });
+        },
+    );
 
     test('a permission prompt still asks for him', () => {
         expect(

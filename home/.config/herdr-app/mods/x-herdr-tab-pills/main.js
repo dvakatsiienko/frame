@@ -40,11 +40,12 @@ import { focusedLine } from './focused-line.js';
 import { groundFollow } from './ground.js';
 import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
-import { cornerStrip, stateStrip } from './parts.js';
+import { cornerStrip, stateColor, stateStrip } from './parts.js';
 import { Picker } from './picker.js';
 import {
     ASK_CONTEXT,
     ASK_KEYS,
+    PIDS_KEY,
     askAction,
     askBegin,
     askEnd,
@@ -56,6 +57,7 @@ import {
     leadPane,
     pillName,
     swallow,
+    tabState,
 } from './pills.js';
 import { SETTINGS_DIR, SETTINGS_FILE } from './settings-file.js';
 import { tabDrops } from './tab-drops.js';
@@ -76,7 +78,6 @@ import { SIZE, sans } from './ui-type.js';
 
 // antenna's knobs as it saves them; «show tabs» off draws the focused thread in place of the pills
 const ANTENNA_SETTINGS = 'antenna.settings';
-const PIDS_KEY = 'x-herdr-antenna.pids';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {Record<string, Color>} Theme */
@@ -94,10 +95,10 @@ function folder(cwd) {
 }
 
 // The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says working, blocked or done.
-/** @param {Theme} t @param {PaneInfo | undefined} p */
-function tile(t, p) {
+/** @param {Theme} t @param {PaneInfo | undefined} p @param {string} state */
+function tile(t, p, state) {
     const g = p?.program;
-    const dot = p?.status && p.status !== 'idle' ? t[p.status] : null;
+    const dot = state === 'idle' ? null : stateColor(t, state);
     return div()
         .relative()
         .flex_none()
@@ -347,6 +348,7 @@ export default class TabPills extends View {
             /** @type {Record<string, string> | null} */ (shared(NAMES_KEY)),
             /** @type {Record<string, number> | null} */ (shared(PIDS_KEY)),
             shared(THREADS_KEY),
+            Date.now(),
         );
         return h_flex()
             .id('pills-focused')
@@ -460,6 +462,12 @@ export default class TabPills extends View {
         /** @param {(typeof space.tabs)[number]} c @param {number} i */
         const pill = (c, i) => {
             const p = leadPane(all, c.id);
+            const state = tabState(
+                p ? [{ address: p.terminal, status: p.status }] : [],
+                shared(THREADS_KEY),
+                /** @type {Record<string, number> | null} */ (shared(PIDS_KEY)),
+                Date.now(),
+            );
             const where = folder(p?.cwd);
             const others = all
                 .filter((x) => x.tab === c.id && x !== p)
@@ -536,13 +544,11 @@ export default class TabPills extends View {
                                                 .left(0)
                                                 .top(0)
                                                 .bottom(0)
-                                                .child(
-                                                    stateStrip(t, p?.status),
-                                                ),
+                                                .child(stateStrip(t, state)),
                                         ),
                                     )
                                     .when(!isCards && isStatusShown, (el) =>
-                                        el.child(tile(t, p)),
+                                        el.child(tile(t, p, state)),
                                     )
                                     .child(words()),
                             places: space.tabs.length,
@@ -654,11 +660,11 @@ export default class TabPills extends View {
                                 .absolute()
                                 .left(0)
                                 .top(0)
-                                .child(cornerStrip(t, p?.status, 36, 9)),
+                                .child(cornerStrip(t, state, 36, 9)),
                         ),
                     )
                     .when(!isCards && isStatusShown, (el) =>
-                        el.child(tile(t, p)),
+                        el.child(tile(t, p, state)),
                     )
                     .child(words())
                     // T7: a card carries its × only while open, so a closed card hugs its name; a pill keeps its hover ×
