@@ -279,7 +279,7 @@ export const isFresh = (a: OrbitAsk) =>
 // a prompt of his queued behind a running turn carries his marks in its own context, wherever it lands: they ride it,
 // kept from every other step, and lock to the turn that gets it (FRM-757). the orbit keeps the queue as Claude Code does,
 // every prompt of his in order: a landing names its prompt by its words alone, and two may say the same
-const pressTime = (a: OrbitAsk) => a.pressedAt ?? a.markedAt ?? 0;
+const pressTime = (a: OrbitAsk) => a.pressedAt ?? 0;
 export const isRiding = (a: OrbitAsk) =>
     Boolean(a.rides?.length && a.mark) && !a.isResolved;
 // what a prompt queued now carries: every press no prompt before it holds
@@ -401,7 +401,7 @@ const unsteer = <T extends { steer?: string }>(x: T): T => {
     return rest as T;
 };
 
-// the asks a turn takes are locked to it until it ends; a remote mark's press time is spent
+// the asks a turn takes are locked to it until it ends; the time x-mod-guard reads a remote mark by is spent
 export function lockJoined(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
     const ids = new Set(asks.map((a) => a.id));
     return {
@@ -420,7 +420,7 @@ export function lockJoined(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
 }
 
 // a turn that never ran gives his marks back as it took them, unheard, also after another turn's end spent them; one
-// followed, resolved or marked again since stays as it is, with no press time
+// followed, resolved or marked again since stays as it is
 export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
     return {
         ...o,
@@ -438,6 +438,7 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
                       isLocked: undefined,
                       mark: was.mark,
                       markedAt: undefined,
+                      pressedAt: was.pressedAt,
                       steer: was.steer,
                   }
                 : a;
@@ -463,6 +464,7 @@ export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
                             isHerdrMark: undefined,
                             isLocked: false,
                             mark: undefined,
+                            pressedAt: undefined,
                         }
                       : { ...a, isLocked: undefined },
             ),
@@ -677,6 +679,7 @@ export function orbitOp(
                                   isResolved: false,
                                   mark: undefined,
                                   pick: oneLine(input.pick) || a.pick,
+                                  pressedAt: undefined,
                                   // his steer answered the old question
                                   steer: undefined,
                                   title: undefined,

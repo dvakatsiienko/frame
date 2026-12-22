@@ -686,6 +686,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
 - 📌 the desktop Code tab's look (the pane's lower half, the steer `Input`) is dima's eye
 
 - ✅ x-herdr-orbit's presses are read as marks (FRM-544 slice 1)
+  - and an ask has one press time, set by his press on either board and gone with its mark, a new round or the turn that answered it, so the steer he changes over a queued push is the one its thread hears; proof: tests/tick-pick.test.ts::a tick on the board, …, then two from herdr: the thread hears the newest steer (FRM-768)
   - decision: no ask is marked gated in the store any more: every ask ticks the same way, and x-mod-guard still reads a tick as it did (dima's o2 on 26 Nov: «Delete that functionality from Orbit.»)
   - given x-herdr-orbit's presses in `~/.claude/shelf/orbit-ticks/<sid>.jsonl`, which this mod reads as marks, x-mod-guard now reads as his tick too, with no rule keeping a thread's write out of that folder since FRM-581 (reversing FRM-552's decision 4 on his word)
   - and a new x-herdr-orbit press replaces the ask's mark, the newest press winning (within one read too), so his ↩️ then 🛎 ticks; a ↩️ that replaces an accepted mark takes its tick record with it, so x-mod-guard honours no tick the board no longer shows (sixth sense round 1 on FRM-544: the first press once won, which locked him out)

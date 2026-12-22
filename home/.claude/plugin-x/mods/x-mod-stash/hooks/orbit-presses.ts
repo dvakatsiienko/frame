@@ -104,7 +104,7 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
 }
 // the turn log's read of a tick, taken before the lock clears the mark
 function tickOf(a: OrbitAsk): TurnTick {
-    const pressedAt = a.pressedAt ?? a.markedAt;
+    const { pressedAt } = a;
     return {
         isSteer: Boolean(a.steer?.trim()),
         pick: a.mark === 'rejected' ? 'replay' : 'tick',
@@ -253,6 +253,7 @@ async function pressAllAsksNow(
         );
     if (!asks.length) return;
     await recordTicks($, asks, true);
+    const pressedAt = await $.clock.now();
     const isKept = await markAsksNow(
         $,
         (a) =>
@@ -262,6 +263,7 @@ async function pressAllAsksNow(
                       isChanged: false,
                       isHerdrMark: undefined,
                       mark: 'accepted',
+                      pressedAt,
                   }
                 : a,
         false,

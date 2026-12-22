@@ -329,6 +329,49 @@ test('a replay pressed over a queued push is read after it, never lost with it',
     ).toEqual([false, true]);
 });
 
+// the hunt's architect-cc 4: the board's old press time beat herdr's, so a steer he changed over a queued push was never read
+for (const [since, isFollowed] of [
+    ['its turn ended', false],
+    ['another round', true],
+] as const)
+    test(`a tick on the board, ${since}, then two from herdr: the thread hears the newest steer`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        on('turn.start', (_$, e) => ({ turnId: e.turnId }));
+        await start($);
+        const ui = await board($);
+        await add($, ['push FRM-1', 'yes']);
+        await ui.press({ key: 'orbit:accepted:o1' });
+        await say($, 'go');
+        if (isFollowed)
+            await orbit($, {
+                area: 'cli',
+                from: null,
+                id: 'o1',
+                op: 'follow',
+                pick: 'yes',
+                title: 'push FRM-1 again',
+                why: 'the branch moved',
+            });
+        await endTurn($);
+        await say($, 'write a story');
+        for (const steer of ['kiwi first', 'mango second']) {
+            await w.clock.advance(1_000);
+            files[HERDR_FILE] =
+                (files[HERDR_FILE] ?? '') +
+                press({ at: w.clock.now(), id: 'o1', steer, verdict: 'tick' });
+            if (steer === 'kiwi first') await say($, '💥 o1 ticked');
+        }
+        const steps = [...(await step($))];
+        await delivered($);
+        steps.push(...(await step($)));
+        await endTurn($);
+        await say($, 'next');
+        expect(
+            [...w.contexts.flat(), ...steps].join('\n').match(/mango second/g),
+        ).toHaveLength(1);
+    });
+
 // sixth sense round 2: two pushes on one ask behind the same turn, each a turn of its own with no tool step
 async function pushTwice($: Engine, on: Parameters<typeof world>[0]) {
     const { files, w } = await pushQueued($, on);

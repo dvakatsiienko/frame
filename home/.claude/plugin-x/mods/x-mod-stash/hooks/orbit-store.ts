@@ -340,6 +340,7 @@ export async function absorbMarks(
                     isHerdrMark: true,
                     mark: m.mark,
                     markedAt: m.mark ? m.at : undefined,
+                    pressedAt: m.mark ? m.at : undefined,
                     steer: isTyped(a.id)
                         ? a.steer
                         : m.isSteerEdit

@@ -191,10 +191,10 @@ export async function afkInEffect($: EngineInterface) {
 }
 // a marked ask carrying his steer was typed by its press; a plain tick was not
 export const steerTypedAt = (
-    asks: readonly { markedAt?: number; pressedAt?: number; steer?: string }[],
+    asks: readonly { pressedAt?: number; steer?: string }[],
 ) =>
     asks.reduce<number | undefined>((latest, a) => {
-        const at = a.pressedAt ?? a.markedAt;
+        const at = a.pressedAt;
         return a.steer?.trim() && at !== undefined && at > (latest ?? 0)
             ? at
             : latest;

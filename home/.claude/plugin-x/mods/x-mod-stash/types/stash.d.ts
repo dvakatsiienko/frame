@@ -261,9 +261,9 @@ export type OrbitAsk = AskOrigin & {
     before?: AskWords;
     asked?: string;
     isResolved?: boolean;
-    // when a mark came in from another board, which x-mod-guard reads as the press's time
+    // when a mark came in from herdr, for x-mod-guard alone, until a turn takes it
     markedAt?: number;
-    // when the ask went up and when this board's press marked it, so the turn log reads how long a tick waited
+    // when the ask went up, and when his press marked it on either board: the one press time, gone with its mark
     openedAt?: number;
     pressedAt?: number;
     // the mark came from herdr's ticks file, which any agent can write: its turn reads it labelled, to weigh (FRM-552)
