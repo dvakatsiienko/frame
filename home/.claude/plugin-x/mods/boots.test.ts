@@ -371,10 +371,18 @@ describe('the shared helper', () => {
         expect(
             read((s) =>
                 s.replace(
-                    "    'ui.toast',\n",
-                    "    'ui.toast',\n    'ui.wide',\n",
+                    / +'ui\.toast',\n/,
+                    (door) => door + door.replace('toast', 'wide'),
                 ),
             ),
+        ).toBeUndefined();
+    });
+    it('stands on its pin when only its spacing and import order move', () => {
+        expect(
+            read((s) => s.replaceAll('    ', '  ').replace('{ ', '{\n')),
+        ).toBeUndefined();
+        expect(
+            read((s) => s.replace(/^(import .*;\n)([\s\S]*)$/m, '$2$1')),
         ).toBeUndefined();
     });
     it.each([

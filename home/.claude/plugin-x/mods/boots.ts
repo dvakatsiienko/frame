@@ -69,7 +69,7 @@ export function refusedHelper(
     const read = readSource(source, file);
     if (read.why) return read.why;
     if (file !== SHARED) return refusedImport(read.body, file, HARMLESS);
-    const now = pinOf(read.body, source);
+    const now = pinOf(read.body);
     return now === pin
         ? undefined
         : `its imports, exports or test read ${now}, the pin in ${TABLE} says ${pin ?? 'none'}; ${raiseDoor(pinPick(now))}`;
@@ -126,8 +126,8 @@ function refusedImport(body: Node[], file: string, allowed: string[]) {
     return undefined;
 }
 
-// the source of every import and export line and of `test`, hashed; a host start anywhere else in the helper reads as none
-function pinOf(body: Node[], source: string) {
+// what every import and export line and `test` say, hashed, so a reformat never moves it; a host start anywhere else in the helper reads as none
+function pinOf(body: Node[]) {
     const isPinned = (st: Node) => /^(?:Import|Export)/.test(st.type);
     const hosts = new Set(
         importsOf(body).flatMap(({ from, specifiers }) =>
@@ -146,9 +146,18 @@ function pinOf(body: Node[], source: string) {
         },
     );
     if (isLoose) return 'a host start outside test';
+    const unformatted = (key: string, value: unknown) => {
+        if (['end', 'raw', 'start'].includes(key)) return undefined;
+        return key === 'specifiers'
+            ? (value as Node[]).toSorted((a, b) =>
+                  a.local.name < b.local.name ? -1 : 1,
+              )
+            : value;
+    };
     const text = body
         .filter(isPinned)
-        .map((st) => source.slice(st.start, st.end))
+        .map((st) => JSON.stringify(st, unformatted))
+        .sort()
         .join('\n');
     return createHash('sha256').update(text).digest('hex').slice(0, 12);
 }
