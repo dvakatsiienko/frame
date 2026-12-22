@@ -9,8 +9,8 @@ when dima asks you to be the designer, `x:crew-designer` is the procedure (read 
 - **solved comments**: at the end of each round resolve every canvas thread whose change is on the canvas (`resolve_comment`) and leave open the ones still in question; a thread he didn't send to Claude resolves only on his ask in the chat, so ask once in the round's report
 - **the takes**: during a round the canvas is the working copy: write a take once, publish it, revise it there with `edit_version`. at the end of each round, and always before a handoff, your cheapest helper copies every changed board into `studio/jobs/<app>/takes/` (`mkdir -p` first), compares the byte count of both sides and commits. between rounds the studio copy is the record
 - **checks**: `bun --cwd ~/frame design:*` and `agent-browser` run through the door's `start_process`; a screenshot goes where the door can read it (`~/Downloads`, trashed after), never `/tmp`, and comes back through `read_file`
-- **design-loupe**: your asks are `jobs/<app>/asks.json`, his answers `jobs/<app>/answers.json`. no Monitor or PushNotification: after `loupe round`, post the round's link in the chat; he says «round» when he hands over; then read `answers.json` and `loupe mark`. the loupe runtime refresh is clio's
-- **away from the Mac**: loupe runs on localhost only, so the round goes into the chat: one message, ≤7 asks, each with options and your pick, the board linked by its canvas `#artboard-<path>`; picks still log in `decision.md`
+- **vellum** (`~/projects/bytes/apps/vellum`): your asks are `jobs/<app>/asks.json`; his replies are read by `bun run vellum replies <job> --new`, never by hand. no Monitor or PushNotification: after `bun run vellum round <job>`, post the round's link in the chat; he says «round» when he hands over; then `replies` and `mark`. the boards' runtime refresh is clio's
+- **away from the Mac**: vellum runs on localhost only, so the round goes into the chat: one message, ≤7 asks, each with options and your pick, the board linked by its canvas `#artboard-<path>`; picks still log in `decision.md`
 - **orbit ask** → a question in the chat; **SendMessage to clio** → `send_message` to the running «🦉 clio», picked by session id, tag first (`[ask]`, `[done]`, `[answer]`, `[escalate]`)
 - **art**: `x-plugin-duet:art-kit`, on trial here. it was written for Claude Code: its scripts run on the mac through the door, and illustration needs the atelier app running there with `agent-browser` for the shots. logos and icons first; if something doesn't work, say what broke and send that one ask to clio
 - **the model**: Fable 5.2 high only on dima's word, on your side, never in Claude Code: the channel's own session creates the canvas first, so his comments wake it; then a Fable helper draws. a helper stops when he writes, so it runs while he is quiet
@@ -23,5 +23,5 @@ dima, 20 Dec 2026: «add a habit in this project- always resolve (clean) comment
 ## not yet probed
 
 - a real Fable spread: its wall time and what it costs the credit (first job: cv, on his word)
-- design-loupe end to end from Duet
+- vellum end to end from Duet
 - art-kit from Duet: one logo fetch, one small illustration
