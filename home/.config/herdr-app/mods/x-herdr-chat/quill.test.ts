@@ -152,6 +152,22 @@ describe('the quill moves typed → marked → shown in the chat → cleared, on
         expect(next(back, { id: 'm1', type: 'shown' }).text).toBe('A');
     });
 
+    test.each([
+        ['the same words', 'ok', 'ok', ''],
+        ['said twice', 'ok', 'ok\n\nok', 'ok'],
+        ['a longer word that opens with them', 'ok', 'okay then', 'okay then'],
+        ['a longer number', 'step 1', 'step 12', 'step 12'],
+        ['his next sentence', 'fix it.', 'fix it. now', 'now'],
+        ['a comma of his', 'fix it', 'fix it, please', ', please'],
+        ['the end of them', 'then ok', 'ok', 'ok'],
+        ['them further in', 'ok', 'yes ok', 'yes ok'],
+    ])('taken words against the quill: %s', (_what, said, text, left) => {
+        const mark = { at: 1, id: 'm', said, sid: 's', thread: 't' };
+        const quill = { mark: { ...mark, state: 'pending' as const }, text };
+        expect(next(quill, { id: 'm', type: 'shown' }).text).toBe(left);
+        expect(next(quill, { said, type: 'sent' }).text).toBe(left);
+    });
+
     test('returned into an empty quill: just the words', () => {
         expect(next(EMPTY, { said: 'go now', type: 'returned' }).text).toBe(
             'go now',

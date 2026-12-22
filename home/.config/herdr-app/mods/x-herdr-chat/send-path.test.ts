@@ -913,6 +913,39 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
         ]);
     });
 
+    test.each([
+        ['the same words twice', ['ok', 'ok'], 'ok', 'ok', ['ok']],
+        [
+            'a short one inside a long',
+            ['fix it', 'fix'],
+            'fix',
+            'fix',
+            ['fix it'],
+        ],
+        [
+            'a long one round a short',
+            ['fix', 'fix it'],
+            'fix it',
+            'fix it',
+            ['fix'],
+        ],
+        ['the middle one', ['a', 'b', 'c'], 'b', 'b', ['a', 'c']],
+        ['the last one', ['a', 'b'], 'b', 'b', ['a']],
+        ['one the turn took first', ['a', 'b'], 'gone', '', ['a', 'b']],
+    ])(
+        '× on %s: it alone comes back, the others go in their order',
+        async (_what, queue, crossed, back, again) => {
+            const w = world();
+            const chat = w.load();
+            written = popAll(...queue);
+            await w.unsend(chat, crossed);
+            expect([chat.text(A), sendsTo().map(([, text]) => text)]).toEqual([
+                back,
+                again,
+            ]);
+        },
+    );
+
     test('× whose pull no transcript line tells: the box’s words come to that thread’s quill', async () => {
         const w = world();
         const chat = w.load();

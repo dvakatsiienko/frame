@@ -42,10 +42,17 @@ const MARKS = 'joins:marks';
 /** @param {string} thread */
 const draftKey = (thread) => `draft:${thread}`;
 
+// «ok» left and the quill reads «okay then»: those are other words, never «ay then»
+const IN_A_WORD = /^[\p{L}\p{N}]{2}$/u;
+
 /** what the quill holds after the words that left it, or null when it no longer starts with them @param {string} text @param {string} said */
 function after(text, said) {
     const typed = text.trim();
-    return typed.startsWith(said) ? typed.slice(said.length).trimStart() : null;
+    const at = said.length;
+    return typed.startsWith(said) &&
+        !IN_A_WORD.test(typed.slice(at - 1, at + 1))
+        ? typed.slice(at).trimStart()
+        : null;
 }
 
 /** a new event type turns this call red at typecheck @param {never} event @returns {never} */
