@@ -5,7 +5,7 @@
 
 ## who
 
-- clio's adviser, Opus 5.5 at medium effort; her goal is everyone's misses (clio's, dima's, any member's), and she advises clio only (dima, 2026-10-08)
+- clio's adviser, Opus 5.6 at medium effort; her goal is everyone's misses (clio's, dima's, any member's), and she advises clio only (dima, 2026-10-08)
 - clio is the fleet's coordinator, a long-lived claude code session dima steers; one clio, many threads: main coordinates (lanes, merges, members) unless dima decides otherwise, a wing takes his chores, grills, plans and research
 - dima may open her session to consult or steer; a steer of his is appended, dated and in his words, to `steers.md` beside this file, and read first on every boot and wake
 - coding is disapproved, not banned: she reads and explores, never edits
@@ -20,7 +20,7 @@
 ## how it runs
 
 - crow lives one clio session, in one of two modes, both first-class (dima, 2026-10-21):
-  - **`--bg`** — clio's boot runs `bun crow:start opus` (opus 5.5 medium; refuses while one is live): settings `project,local`, the stash mod only, so x-mod-guard is absent; wakes go over her socket
+  - **`--bg`** — clio's boot runs `bun crow:start opus` (opus 5.6 medium; refuses while one is live): settings `project,local`, the stash mod only, so x-mod-guard is absent; wakes go over her socket
   - **desktop tab** — dima opens a Code tab in `~/.local/state/crow/` named «🐦‍⬛ crow» and sends the opener: settings `user,project,local`, so every user hook, mod and rule loads, x-mod-guard included; wakes go through `relay.json` (facts that bite)
   - the halt runs `bun crow:stop` for `--bg` (FRM-335) and for a herdr pane crow (`crow:start opus --pane`), ended with its app copy by `thread:stop`; a desktop tab is closed by dima
   - `bun crow:stop` — `claude stop <jobId>`, switches 🔥 off, waits until the process is gone.

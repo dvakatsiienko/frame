@@ -9,7 +9,7 @@ a subagent is disposable: it runs inside your session, dies with it, and dima ca
 
 ## when to delegate
 
-- **a chore goes to a card** (dima, 2026-10-04: «delegate more dumb work to sonnet»): `helper-lite` (Haiku 5.5) for reads, counts and spelled-out edits; `helper` (Sonnet 5.5) when an edit needs care; `researcher` (Opus 5.5) for a bounded question answered from sources; `wisphunter` (Opus 5.5) for every code review of a diff, never `researcher` or `helper`; `messhunter` (Opus 5.5) for a mess hunt's read of code with no diff; `retro` for finished transcripts; `scout` to locate code. every card and its model: `rules/fleet-identity.md` § the subagents
+- **a chore goes to a card** (dima, 2026-10-04: «delegate more dumb work to sonnet»): `helper-lite` (Haiku 5.5) for reads, counts and spelled-out edits; `helper` (Sonnet 5.6) when an edit needs care; `researcher` (Opus 5.6) for a bounded question answered from sources; `wisphunter` (Opus 5.6) for every code review of a diff, never `researcher` or `helper`; `messhunter` (Opus 5.6) for a mess hunt's read of code with no diff; `retro` for finished transcripts; `scout` to locate code. every card and its model: `rules/fleet-identity.md` § the subagents
 - **a big read stays out of your context** — a read past ~200 lines of a transcript, a log or a json dump goes to `helper-lite`, a one-line lookup to a hand `jq`: only its short answer comes back, and its diff is read before anything lands
 
 ## how to spawn
@@ -19,7 +19,7 @@ a subagent is disposable: it runs inside your session, dies with it, and dima ca
 - **a card's brief says: every wait in the foreground, end only when done** — else it reports twice (his o2)
 - **a card's brief says: a shell line with a loop, an array or a redirect goes in a script file, run by path** — cc asks dima before one it cannot parse (2026-11-24) — and that it never kills a process: a hung one times out
 - **a card that edits a cc mod names `x mods edit` in its brief**: the mod's own test rows only, a whole suite in the gate queue (`rules/fleet-hazards.md` § test cpu)
-- **effort**: `medium` is the baseline for every model (dima, 2026-10-01: «use low effort only when necessary or via my ask. use medium as a baseline for all models»); a card call passes no `effort` unless it means to move the card for this job — `high` for a hard review or an exact count over a messy file. the per-call value overrides the card's and holds on resume, and only `CLAUDE_CODE_EFFORT_LEVEL` beats both; `docs/test-drive/agent-effort.md`
+- **effort**: `medium` is the baseline for every model (dima, 2026-10-01: «use low effort only when necessary or via my ask. use medium as a baseline for all models»); a card call passes no `effort` unless it means to move the card for this job — opus and sonnet stay at medium for now (dima, 2026-12-22). the per-call value overrides the card's and holds on resume, and only `CLAUDE_CODE_EFFORT_LEVEL` beats both; `docs/test-drive/agent-effort.md`
 - **fork** (`subagent_type: "fork"`) carries your whole thread and runs on your model; its prompt carries `why-fork: <what parent context it needs>`. a lookup, a bounded research, or a chore you can brief in five lines goes to a fresh card instead, never a fork of a thread past ~200k tokens. `CLAUDE_CODE_SUBAGENT_MODEL=opus` sets the fresh-agent default (dima's yes, 2026-09-13)
 - **the `Agent` tool's `name`** bans emoji, colons and spaces
 - **`isolation: "worktree"`** only when agents would collide in one checkout; the tree starts from `origin/<default>`, so push main first

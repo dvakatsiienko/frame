@@ -437,5 +437,5 @@ gated by env or flag: `commit`/`pr`, `schedule`, `claude-in-chrome`, `cowork-plu
 
 ## the desktop thread — start and close
 
-- start: `mcp__ccd_session__start_session`, `initiation: user_asked`, `context: fresh`, the app dir as `cwd` (root when the job crosses apps), `use_worktree: false`, `model: claude-opus-5-5`, `effort: medium`, the registry name as title, a one-line pointer to the brief file as prompt — proven on FRM-427, 2026-10-28
+- start: `mcp__ccd_session__start_session`, `initiation: user_asked`, `context: fresh`, the app dir as `cwd` (root when the job crosses apps), `use_worktree: false`, `model: claude-opus-5-6`, `effort: medium`, the registry name as title, a one-line pointer to the brief file as prompt — proven on FRM-427, 2026-10-28
 - close: `mcp__ccd_session_mgmt__archive_session` on dima's stop word, proven 2026-10-28 (FRM-427's thread); the app refuses it while the thread is pinned or open on dima's screen, then the archive is his click

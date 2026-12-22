@@ -40,8 +40,8 @@ file the brief points at committed and pushed. A brief that names an unpushed fi
 cd <repo> && script -q <scratch>/cloud-<ticket>.log claude -n '<🌗|🌘> ☁️ <ticket> cloud: <what>' --effort medium --cloud "<the brief>" </dev/null >/dev/null
 ```
 
-- **effort is medium by default**, like every codie and sixth sense (dima 2026-09-28); high only for
-  a big sweep or migration. (? unproven that
+- **effort is medium by default**, like every codie and sixth sense (dima 2026-09-28), no high
+  for now (2026-12-22). (? unproven that
   `--effort` reaches the VM — the first job with it asks the session its effort through
   `--teleport`, then this line loses its `?`)
 

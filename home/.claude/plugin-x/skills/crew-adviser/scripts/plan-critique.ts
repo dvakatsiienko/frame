@@ -27,7 +27,7 @@ import {
 
 const usage = `crow:plan-critique <plan file>
 
-  a fresh claude -p review of one plan, on opus at effort high: pass 1 sees only the
+  a fresh claude -p review of one plan, on opus at effort medium: pass 1 sees only the
   want / constraints / done test sections, pass 2 the whole plan on the fixed template. each
   finding is one line in ${NOTES_PATH}; the full review lands in ${STATE_DIR}/plans/<run>/.`;
 
@@ -49,7 +49,7 @@ if (!planText.trim()) fail(`plan is empty: ${planPath}`);
 
 const now = new Date();
 const arm = liveArm;
-const effort = 'high';
+const effort = 'medium';
 const id = planRunIdOf(now);
 const runDir = `${STATE_DIR}/plans/${id}`;
 mkdirSync(runDir, { recursive: true });

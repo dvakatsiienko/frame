@@ -1,6 +1,6 @@
 # evergreen — gather, read, judge, report
 
-the brief of the `researcher` cards (Opus 5.5) that read the delta (`clio:evergreen` day flow, step 2): each card gets one area, runs §§ 2–3 over that area's rows of the delta file, and replies with its § 4 section; the judge is [the-want.md](the-want.md), read first. § 1 is clio's, before the cards.
+the brief of the `researcher` cards (Opus 5.6) that read the delta (`clio:evergreen` day flow, step 2): each card gets one area, runs §§ 2–3 over that area's rows of the delta file, and replies with its § 4 section; the judge is [the-want.md](the-want.md), read first. § 1 is clio's, before the cards.
 
 ## 1. gather — the delta comes from what moved
 
@@ -48,7 +48,7 @@ cut saves tokens, never the news (dima, 2026-10-14: «don't cut everything, or e
 crow: the 96-entry brew read was most of the 350k). the apps lane and renovate keep the full read; a line that
 says «notes unread» is a step skipped (dima 2026-09-28: «how this line is useful for me without
 knowing whats interesting new in a major?»). the read is heavy (31 entries = ~215k tokens,
-~7 min, 2026-09-28; ~350k and 10 min on 10-14), so it runs on `researcher` cards (Opus 5.5), one per area (claude code and the agent tools · the frontend stack in bun · brew and the clis · go, uv, bun -g · the apps lane), in parallel, never a fork; a Sonnet `helper` skimmed titles and skipped notes (2026-11-18, turbo 2.11 missed). each returns its section as its reply (capped at the printed items, never a file write), with
+~7 min, 2026-09-28; ~350k and 10 min on 10-14), so it runs on `researcher` cards (Opus 5.6), one per area (claude code and the agent tools · the frontend stack in bun · brew and the clis · go, uv, bun -g · the apps lane), in parallel, never a fork; a Sonnet `helper` skimmed titles and skipped notes (2026-11-18, turbo 2.11 missed). each returns its section as its reply (capped at the printed items, never a file write), with
 `parallel-cli extract --full-content` as the first door. no notes anywhere → name the urls
 tried; for a major, diff the old and new npm tarballs (commands, flags) and label that inference.
 

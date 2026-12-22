@@ -23,7 +23,7 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 
 0. `node ~/frame/_clio/script/siesta-gate.ts open` prints `<last siesta>` for 1, 2.5, 2.6, 3.5 and any high left open by the last card, which joins this one; it stamps and opens
 
-1. **the cheap pass, then wishkeeper on a hit** (FRM-680): `node ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` is the cheap pass, never skipped at any usage. wishkeeper runs only on a hit: a red section of the checks, a claim trigger, a close or merge of a ticket carrying his words, or dima's ask; else `siesta-gate.ts skip 'cheap pass clean'`. a high an earlier card holds is passed as known, never re-read. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default (`effort: high` for a chunk read or on dima's ask), with:
+1. **the cheap pass, then wishkeeper on a hit** (FRM-680): `node ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` is the cheap pass, never skipped at any usage. wishkeeper runs only on a hit: a red section of the checks, a claim trigger, a close or merge of a ticket carrying his words, or dima's ask; else `siesta-gate.ts skip 'cheap pass clean'`. a high an earlier card holds is passed as known, never re-read. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default, with:
    - the `<last siesta>` stamp, local with its UTC offset, and clio's transcript path (it finds the claims to dima there itself)
    - the open findings: the open highs step 0 printed, each answered `fixed` or `still open`
    - the checks' output, the commit range since the last siesta, the ticket ids and pocket items touched

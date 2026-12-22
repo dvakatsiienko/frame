@@ -35,7 +35,10 @@ line+=' --remote-control'
 S=$(x brief summon --apply --role "$role" --json "$line") \
   || { echo "clio-start: x brief summon refused: $S" >&2; exit 1; }
 sid=$(jq -er .data.sessionId <<<"$S") && name=$(jq -er .data.display <<<"$S") || { echo "clio-start: no session in: $S" >&2; exit 1; }
-model=${CLIO_MODEL:-claude-opus-5-5} effort=${CLIO_EFFORT:-medium}
+# the one place for clio's model and effort: ~/.claude/settings.json, the same two values `claude` in a plain terminal starts on
+settings=$HOME/.claude/settings.json
+model=${CLIO_MODEL:-$(jq -r '.model // "opus"' "$settings")} effort=${CLIO_EFFORT:-$(jq -r '.effortLevel // "medium"' "$settings")}
+model=${model%%\[*}  # «opus[1m]» would glob in the resume flags
 # --keep and the flags a resume needs, so herdr brings the thread back after its own restart (FRM-730)
 J=$(hc run --bg --no-parent --no-notify --keep --json --name "$short" --label "$label" --cwd ~/frame/_clio -- \
   env -u CLAUDECODE -u CLAUDE_CODE_CHILD_SESSION -u CLAUDE_CODE_SKIP_PROMPT_HISTORY -u CLAUDE_JOB_DIR -u SESSION_KIND HERDR_RESUME_FLAGS="--model $model --effort $effort --remote-control" HERDR_RESUME_ROLE="$role" \

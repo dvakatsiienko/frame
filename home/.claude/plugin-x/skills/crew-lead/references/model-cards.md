@@ -1,6 +1,6 @@
 ---
-researched: 2026-11-19
-refresh-when: a new model ships, a benchmark lands, Dima's read changes — and a scheduled re-run ~2026-12-24 (sonnet 5.5 data thin at launch)
+researched: 2026-11-19, opus and sonnet 2026-12-22 (light, day 1)
+refresh-when: a new model ships, a benchmark lands, Dima's read changes — and the 5.6 re-runs on 2026-12-29 and 2027-01-05 (launch data thin)
 ticket: DOT-130
 ---
 
@@ -18,17 +18,17 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 
 📌 A session knows its model from startup and **cannot detect a mid-thread switch.**
 
-## opus-5.5 — `claude-opus-5-5` · the default
+## opus-5.6 — `claude-opus-5-6` · the default
 
-- **price**: $4 in / $20 out, cache reads $0.20, writes $5 (5m) / $8 (1h); fast $8/$40. 1M / 128K. **[vendor]**
-- **effort**: `medium` default (API and Claude Code) and our baseline; `high` for bug fixes in existing code and edge cases; `xhigh` for the hardest coding, where it matches fable high for 62 % of the cost **[bench]**; never `low` for code (TB4.0 31.3 vs 52.5 at medium) **[bench]**.
-- **pick for**: every codie, sixth sense, research synthesis, long-context single runs, security review (fable's safeguards block it).
-- **never**: an unchecked inference stated as fact **[vendor]**; a frontend with no design direction (stock styles) **[vendor]**.
-- **numbers**: CursorBench 4.1 medium 50.0 % · high 54.5 % · max 58.1 % **[bench]**; AA v5.0.1 medium 48.2 · xhigh 57.4 **[bench]**; ProgramBench 91.2 vs fable 5.2 85.6 **[vendor]**.
+- **price**: $4 in / $20 out, cache reads $0.20, writes $5 (5m) / $8 (1h), as 5.5 **[vendor]**.
+- **effort**: `medium` everywhere **[dima, 12-22]**, the vendor's default. on coding low ≈ medium ≈ max, max at ~10× low's cost; on mixed tasks high buys a little **[bench]**. `low` for a small chunk: untried by us **[?]**.
+- **pick for**: every codie, sixth sense, clio, crow, research synthesis, long-context runs, security review; a cryptography, biology or LLM-pretraining request may fall back to an older opus **[vendor]**.
+- **never**: a frontend with no design direction, an unchecked inference stated as fact (5.5's traits, unmeasured on 5.6) **[?]**. reads more than a research task needs: ask for narrow reads **[vendor]**.
+- **numbers**: FrontierCode 2.0 medium 56 % vs 5.5's 31 %, cheaper a rollout **[bench]**; AA v5.1 low 59 · medium 59 · high 61 · max 65 (5.5 medium 45) **[bench]**.
 
 ## fable-5.2 — `claude-fable-5-2` · the escalation
 
-- **the roster** (PK-349:W2641, 2026-12-02): most lanes Opus 5.5, every clio Opus 5.5, crow Opus 5.5, starry Sonnet 5.5 high, the designer Fable 5.2 high or medium (high by default).
+- **the roster** (PK-349:W2641, 2026-12-02): every lane, clio and crow on Opus 5.6 medium, starry Sonnet 5.6 medium (12-22), the designer Fable 5.2 high or medium (high by default).
 - 5.1 stays on the API to 2027-09-01; cc maps saved 5.1 picks to `fable` **[vendor]**.
 - **price**: $8 / $40, cache reads $0.20 (0.025×), writes $10 (5m) / $16 (1h); fast mode $16/$80. 1M / 128K. 2× opus per token, 20 % under 5.1 on every line. **[vendor]**
 - **effort**: `medium` is the cc default and our baseline (`high` on the API); `high` for long unattended runs, hard coding and deliverables; `xhigh` only after a measured gain; never `max` — below xhigh on FrontierCode at 3.2× the cost, below high on ARC-AGI-3 **[vendor]**. at medium on agentic work, add the vendor's «finish the whole task» line **[vendor]**. design: `high`, never `xhigh` **[dima, 11-19]**.
@@ -36,13 +36,13 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 - **never**: coding in the fleet, bar a reset day — opus ships more per window **[dima]**; security work (safeguards block it); context-filling runs (out of context on 68 % of ProgramBench); a switch to opus mid-thread, which drops its thinking; hard style caps, read literally **[vendor]**.
 - **numbers**: AA medium 56.4 for $3.80 a task in 6.5 min vs opus 48.2, $2.45, 7.0 min; 32 % cheaper a task than 5.1 **[bench]**; CursorBench 4.1 fable high 56.5 % for $10.51 vs opus xhigh 56.7 % for $6.54 **[bench]**; SWE-bench Pro 93.0 vs opus 89.9 **[vendor]**. a design spread $13.44 at medium vs opus $4.35, Dima judged fable's better (`docs/test-drive/design-run.md`) **[measured]**. ours, 16–18 Nov: a codie lane cost about the same on fable as on opus at 5.1 prices (2 sessions each), ~20 % less at 5.2's, thin **[measured]**.
 
-## sonnet-5.5 — `claude-sonnet-5-5` · the mid tier
+## sonnet-5.6 — `claude-sonnet-5-6` · the mid tier
 
-- **price**: $2 / $10, cache reads $0.10 (0.05×), writes $2.50 (5m) / $4 (1h). 1M / 128K. **[vendor]**
-- **effort**: `medium` in Claude Code, `high` on the API; in our crew set `high` or `xhigh` explicitly — at medium it loses to haiku xhigh for more money **[bench]**; never `low` for code (skips verification) **[vendor]**. a subagent on another model runs at that model's default unless its card sets `effort` (cc 2.1.317) **[vendor]**.
-- **pick for**: `helper` and `fresh-eyes` at high, `scout` at medium **[dima]**, retrieval under an opus lead.
-- **never**: left at the cc default for real work; the main codie or the sole sixth sense; design.
-- **numbers**: CursorBench 4.1 medium 34.3 % for $0.63 vs haiku xhigh 45.2 % for $0.56 **[bench]**; high 43.8 % ≈ opus low 42.7 % at the same ~$1.4 **[bench]**.
+- **price**: $2 / $10, cache reads $0.10, writes $2.50 (5m) / $4 (1h), as 5.5; ~10 % more a task than 5.5 in Claude Code at the default **[vendor]**.
+- **effort**: `medium` everywhere, starry too **[dima, 12-22: his inference, 5.6 medium ≥ 5.5 high]**. never above: sonnet high costs near opus low and scores lower **[bench]**; medium not enough → opus.
+- **pick for**: `helper`, `fresh-eyes`, `scout`, starry **[dima]**, retrieval under an opus lead.
+- **never**: the main codie or the sole sixth sense; design.
+- **numbers**: FrontierCode 2.0 low 42 % · medium 47 % for $0.59 · xhigh 52 % **[bench]**; AA v5.1 medium 49 (5.5 medium 28) **[bench]**; Terminal-Bench 4.1 67.9 vs 5.5's 68.8, no gain **[vendor]**.
 
 ## haiku-5.5 — `claude-haiku-5-5` · the worker
 
@@ -70,4 +70,4 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 - haiku 5.5 over 4.5 everywhere (2026-10-08)
 - with more usage (2026-11-19, thoughts, no action): fable 5.2 medium for clio and the wings; codies, verifiers and crow on opus, for a second model's opinion
 - his idea, open: «fable as an adviser in shape-idea» (the vendor's architect split, fable with opus, is the same shape)
-- opus 5.5's clearer prose is **[?]** until Dima reads a week of it
+- opus 5.6's prose is **[?]** until Dima reads a week of it

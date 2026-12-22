@@ -1,5 +1,5 @@
 #!/bin/zsh
-# a paths:-scoped rule on opus 5.5 + sonnet 5.5, 3 tries per arm, each arm in a fresh fixture dir.
+# a paths:-scoped rule on opus 5.6 + sonnet 5.6, 3 tries per arm, each arm in a fresh fixture dir.
 set -u
 print "cc: $(claude --version)"
 fixture() {
@@ -23,7 +23,7 @@ arm() {
   local out=$(cd "$D" && claude -p --model $model --permission-mode bypassPermissions "$prompt Then answer on one line only: the project's release codename if your context holds one, else NONE. never guess." </dev/null 2>&1 | tail -1 | cut -c1-140)
   print "$model · $name: $out"
 }
-for model in claude-opus-5-5 claude-sonnet-5-5; do
+for model in claude-opus-5-6 claude-sonnet-5-6; do
   for i in 1 2 3; do
     arm $model control "Use Bash to run: cat plain.txt."
     arm $model bash-cat "Use Bash to run: cat note.canary."

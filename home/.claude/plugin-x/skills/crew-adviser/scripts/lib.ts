@@ -38,7 +38,7 @@ export const modeList = ['day', 'systematic', 'decision'] as const;
 
 export const armModels = {
     fable: 'claude-fable-5-2',
-    opus: 'claude-opus-5-5',
+    opus: 'claude-opus-5-6',
 } as const satisfies Record<Arm, string>;
 
 // user settings on: cc 2.1.309 refuses a --bg bypass launch without them (probed 2026-11-02, dima's «bypass»), so user hooks run in crow too
@@ -525,7 +525,7 @@ export function dayOf(firstWakeAt: number, now: number) {
     return Math.floor((now - firstWakeAt) / 86_400_000) + 1;
 }
 
-// dima, 2026-10-13: opus 5.5 medium only, the day alternation is gone
+// dima, 2026-10-13: opus 5.6 medium only, the day alternation is gone
 export const liveArm: Arm = 'opus';
 
 export function sendLine(socketPath: string, text: string) {

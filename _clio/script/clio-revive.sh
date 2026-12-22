@@ -25,7 +25,7 @@ done
 
 sid=${transcript:t:r}
 params=$(jq -c 'select(.type == "api-request") | .params | {model, effort: (.output_config.effort // .effort)}' "$transcript" | tail -n 1)
-model=$(jq -r '.model // empty' <<<"$params"); model=${model:-claude-opus-5-5}
+model=$(jq -r '.model // empty' <<<"$params"); model=${model:-opus}
 effort=$(jq -r '.effort // empty' <<<"$params"); effort=${effort:-medium}
 # a thread herdr revived after its restart runs with no role record: its session id in a live session's file is the tell
 for f in ~/.claude/sessions/*.json(N); do

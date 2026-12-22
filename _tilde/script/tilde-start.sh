@@ -11,7 +11,7 @@ case "${1:-}" in
   *) echo "$usage" >&2; exit 2 ;;
 esac
 name='🪼 tilde' short=tilde role=tilde home=$HOME/frame/_tilde
-model=claude-opus-5-5 effort=medium
+model=opus effort=medium
 would=$HOME/.local/state/x/tilde/would.jsonl
 line="hc run --bg --no-parent --keep --cwd $home -- env HERDR_RESUME_FLAGS='' claude -n ${(qq)name} --remote-control"
 summon=(env -u HC_TERMINAL_ID x brief summon --apply --role "$role" --json "$line")

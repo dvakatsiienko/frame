@@ -21,6 +21,12 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-20
 
+⏰ 🦉 rerun the 5.6 model refresh: real usage, benchmarks — due: 2026-12-29
+
+⏰ 🦉 rerun it again, at normal limits — due: 2027-01-05
+
+⏰ press the free usage reset, it dies 25 Dec 09:59 — due: 2026-12-24
+
 ⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — set 2026-12-15 · due: 2026-12-24
 
 

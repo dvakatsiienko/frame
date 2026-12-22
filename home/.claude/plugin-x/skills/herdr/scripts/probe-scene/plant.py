@@ -11,9 +11,9 @@ if len(pids)<5 or any(not start(p) for p in pids):
     json.dump(pids,open(pf,'w'))
 now=int(time.time()*1000); M=60000
 sid=lambda i:f'00000000-0000-4000-8000-00000000000{i+1}'
-T=[('🦉 clio','working',0,43,'opus 5.5 · medium',True,None),
-('🔧 herdr codie','waiting',2,49,'opus 5.5 · high',False,'waiting on **🦉 clio**'),
-('🎨 designer','blocked',0,61,'opus 5.5 · xhigh',True,None),
+T=[('🦉 clio','working',0,43,'opus 5.6 · medium',True,None),
+('🔧 herdr codie','waiting',2,49,'opus 5.6 · high',False,'waiting on **🦉 clio**'),
+('🎨 designer','blocked',0,61,'opus 5.6 · xhigh',True,None),
 ('🐦‍⬛ crow','idle',25,12,'haiku 5.5 · low',False,None),
 ('⭐ starry',None,0,None,None,False,None)]
 def ask(id,title,body,pick,**k):

@@ -60,7 +60,7 @@ export function commit(
             'commit',
             '-q',
             '-m',
-            `${subject}\n\nAgent: ${agent} · Claude Opus 5.5`,
+            `${subject}\n\nAgent: ${agent} · Claude Opus 5.6`,
         ],
         {
             cwd: repo,
