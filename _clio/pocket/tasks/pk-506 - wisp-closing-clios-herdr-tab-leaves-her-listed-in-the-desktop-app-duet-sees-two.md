@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-21T17:07:12Z'
+updated_date: '2026-12-22T05:33:44Z'
 field_updated_at:
-  content: '2026-12-21T17:07:12.713Z'
+  content: '2026-12-22T05:33:44.839Z'
 labels:
   - xs
 dependencies: []
@@ -43,4 +43,7 @@ raw drop (19 Dec inbox, dima): when i close your tab in herdr, you stay in c des
 PK-506:W3 (2026-12-21 19:04, dima): A wisp: someone left a bunch of probes in the Claude desktop app again, while the herdr antenna is clean. (shot: ~/Desktop/screenshots/CleanShot 2026-12-21 at 19.04.39.jpg)
 
 19:15 the cause: nine probe threads closed with no archive mark (6 surf-sense, 2 mods-live, 1 surface-probe), exactly the nine rows he shot; their marked twins are gone since the app restarted at 13:28. the marks are written now. unproven: a late mark clears a row only at the app restart. next, with codie: `mods:live` and any thread ended by `hc kill` write the mark by thread-stop.ts markArchived, so no door skips it; remote control off does not help, the app lists unbridged ones too
+
+PK-506:W4 (2026-12-22 07:31, dima): Yesterday I closed your tab in herdr and you were properly gone from the Claude desktop app too: log one attempt that worked. Keep it open one more day; I close you this evening, and if you are removed properly again, it is fixed.
+attempt 1 that worked: his close of the main clio on 21 Dec evening, confirmed by him
 <!-- SECTION:NOTES:END -->

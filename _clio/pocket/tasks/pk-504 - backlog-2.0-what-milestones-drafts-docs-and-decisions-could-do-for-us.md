@@ -4,9 +4,9 @@ title: 'backlog 2.0: what milestones, drafts, docs and decisions could do for us
 status: open
 assignee: []
 created_date: '2026-12-19T16:19:51Z'
-updated_date: '2026-12-22T05:26:02Z'
+updated_date: '2026-12-22T05:33:44Z'
 field_updated_at:
-  content: '2026-12-22T05:26:02.508Z'
+  content: '2026-12-22T05:33:44.308Z'
 labels:
   - xs
 dependencies: []
@@ -36,4 +36,7 @@ PK-504:W8 (2026-12-22 07:25, dima): Peek inside Backlog 2.0 and tell what of it 
 PK-504:W9 (2026-12-22 07:25, dima): Tell me about your other chores: what tails are on your side? The pocket and your flyway look nearly empty. ❓
 
 07:26 probed on 2.0.0 in a throwaway project: a linked folder and a plain md file show in Docs and in search, the listing leaves them unchanged; decisions, drafts, milestones, questions and flow work, each a second home for something we have. 2.0.5 is out, blocked by the 3-day release gate until 24 Dec
+
+PK-504:W10 (2026-12-22 07:31, dima, o1 steer): Let's try the docs in the pocket, show me. I look in the terminal, where my backlog is open all the time on the tasks tab; you set it up, I see.
+07:33 live: Docs shows roadmap.md (written at every boot), research and trials (folder links); a link to a single file does not show, a header Backlog cannot parse hides its page, so 11 were quoted
 <!-- SECTION:NOTES:END -->

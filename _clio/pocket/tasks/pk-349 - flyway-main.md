@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:23:22Z'
+updated_date: '2026-12-22T05:33:45Z'
 field_updated_at:
-  content: '2026-12-22T05:23:22.592Z'
+  content: '2026-12-22T05:33:45.351Z'
 labels:
   - s
   - clio-main
@@ -52,4 +52,8 @@ PK-349:W3199 (2026-12-22 07:16, dima): The plan is correct: fully finish iTrout,
 
 PK-349:W3200 (2026-12-22 07:23, dima): Speak v2's fixes are an optional area to spend usage on: keep it as the idea for when we have too much. The 5-hour window barely moves, still 31 % spare; I keep an eye on it.
 PK-349:W3201 (2026-12-22 07:23, dima): Do wishkeeper and the retro run on Opus 5.6 medium too now? ❓
+
+PK-349:W3202 (2026-12-22 07:31, dima): Do all of your own chores yourself. Read the diagram plugin's upstream and update it; no diagram redraws for now, blueprints are paused until vellum. Was Rex updated, and what is new in it? ❓
+PK-349:W3203 (2026-12-22 07:31, dima): What is Shepherdr, a herdr layout I installed and don't use; how did you measure it, and why tell me about it at all? ❓
+PK-349:W3204 (2026-12-22 07:31, dima): Look into the herdr codie's context: it is at 56 % quite fast. Why did it fill so quickly, and why doesn't it use the auto second wind? ❓
 <!-- SECTION:NOTES:END -->
