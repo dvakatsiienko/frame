@@ -81,7 +81,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: one shared rule, `_shared/open-path.js`, no copy (the sixth sense's find, 25 Nov)
 - ⬜ an ask sent the old way is a card like any other, so dima can name it
   - given a thread has an open ask with an id and no title
-  - then its text is the card's title and its id the title row's pill; each asker's name semibold at the name size; the 🪐 is in orbit's head alone, «🪐 orbit» with no count, once «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»)
+  - then its text is the card's title and its id the title row's pill; each asker's name semibold at the name size; the name is the one its record draws, so a dispatch moves it at the next read, while the thread's turn still runs, and phases' headings with it (dima, 22 Dec 17:22; proof: _shared/shelf.test.ts::carry the name of their record, which a dispatch writes while cc still says the old one); the 🪐 is in orbit's head alone, «🪐 orbit» with no count, once «🪐 orbit: N asks» (dima, 2026-11-16 18:26: «quiter»)
   - and its pick is the ➡️ line in ink, as any card's
   - and the asker's suggestion sits under the ask in its own words, with no «pick:» before it (dima, 2026-11-16 20:17: «remove the pick: part everywhere. just print what you suggest: yes: …»)
 - ⬜ a plain ask ticks from orbit

@@ -6,3 +6,15 @@ const JOINED = [ '🐦‍⬛', '🐦‍🔥', '🙋‍♂️', '🧞‍♂️' ]
 /** @param {string} name */
 export const rejoin = (name) =>
   JOINED.reduce((n, j) => n.replaceAll(j.replace('‍', ' '), j), name);
+
+/**
+ * a thread's name as every part of herdr draws it: the one x draws from its record, which a dispatch writes at once;
+ * cc's own name moves only once the thread is between turns
+ * @param {{ name?: string, display?: string } | null} session
+ */
+export const threadName = (session) =>
+  session?.display && session.display !== 'unknown'
+    ? session.display
+    : session?.name
+      ? rejoin(session.name)
+      : null;

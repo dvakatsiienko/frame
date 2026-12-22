@@ -5,20 +5,22 @@ const herdr = vi.hoisted(() => {
   const watches: ((changed: string[]) => void)[] = [];
 
   return {
-    watchFolder: vi.fn(
+    exec:         vi.fn(),
+    readTextFile: vi.fn(),
+    watchFolder:  vi.fn(
       () => new Promise<string[]>((done) => watches.push(done)),
     ),
     watches,
   };
 });
 vi.mock('herdr', () => ({
-  exec:         vi.fn(),
+  exec:         herdr.exec,
   home:         () => '/Users/me',
-  readTextFile: vi.fn(),
+  readTextFile: herdr.readTextFile,
   watchFolder:  herdr.watchFolder,
 }));
 
-const { LANES, onShelfWrite } = await import('./shelf.js');
+const { LANES, onShelfWrite, sessions } = await import('./shelf.js');
 
 // `~/.claude/shelf` is a link into frame, and herdr names a change by the real path behind it (FRM-620:W58)
 const REAL = '/Users/me/frame/home/.claude/shelf';
@@ -116,4 +118,33 @@ test('the next watch is armed before the write is read, so one in between still 
   herdr.watches.shift()?.([ `${ REAL }/lanes.json` ]);
   await settle();
   expect(pending).toEqual([ 1, 1 ]);
+});
+
+describe('the live threads', () => {
+  test('carry the name of their record, which a dispatch writes while cc still says the old one', async () => {
+    const procStart = 'Tue Dec 22 05:04:54 2026';
+    const thread = { pid: 7, procStart, sessionId: 's1' };
+    const own = '⚡ 🔧 cli | FRM-783';
+    herdr.exec.mockResolvedValue({
+      code:   0,
+      stdout: `7 ${ procStart }\n8 ${ procStart }\n`,
+    });
+    herdr.readTextFile.mockImplementation(async (path: string) =>
+      path.endsWith('/threads.json')
+        ? JSON.stringify({
+            threads: [
+              { ...thread, display: '⚡ 🔧 frame | FRM-766', name: own },
+              { ...thread, name: own, pid: 8, sessionId: 's2' },
+            ],
+          })
+        : null,
+    );
+
+    const rows = await sessions({ read: [], unread: new Set() }, []);
+
+    expect(rows?.map(({ name }) => name)).toEqual([
+      '⚡ 🔧 frame | FRM-766',
+      own,
+    ]);
+  });
 });

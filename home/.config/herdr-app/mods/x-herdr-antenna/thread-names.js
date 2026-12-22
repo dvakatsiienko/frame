@@ -4,19 +4,10 @@
 import { readdir } from 'fs/promises';
 import { hc, home, readTextFile, setShared, shared } from 'herdr';
 
-import { rejoin } from './joined.js';
+import { threadName } from './joined.js';
 import { orderPids } from './order.js';
 import { SESSIONS_DIR, THREADS_FILE } from './shelf-paths.js';
 import { NAMES_KEY, ORDER_KEY, PIDS_KEY } from './thread-keys.js';
-
-// a live session's registry name never changes, so the pretty name x draws from its record wins (PK-378)
-/** @param {{ name?: string, display?: string } | null} session */
-export const threadName = (session) =>
-  session?.display && session.display !== 'unknown'
-    ? session.display
-    : session?.name
-      ? rejoin(session.name)
-      : null;
 
 // Our naming rule: an agent in herdr is called by its Claude Code session name (`claude -n`, or /rename), read from
 // x's thread store (~/.claude/shelf/threads.json) by the pid herdr's core reports; a name changes on /rename, so it is read again every 30 s.

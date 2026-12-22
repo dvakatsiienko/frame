@@ -5,7 +5,7 @@ import { readdir } from 'fs/promises';
 import { exec, home, readTextFile } from 'herdr';
 
 import { onFolderChange } from './folder-change.js';
-import { rejoin } from './joined.js';
+import { threadName } from './joined.js';
 import { phasesOf } from './phase-rules.js';
 import {
   asksOf,
@@ -133,7 +133,7 @@ export async function sessions(shelf, last) {
         return {
           ...was,
           isKnown: false,
-          name:    rejoin(s.name),
+          name:    threadName(s) ?? s.name,
           status:  s.registered?.status ?? 'unknown',
         };
       const state = stateOfPid(shelf.read, s.pid);
@@ -150,7 +150,7 @@ export async function sessions(shelf, last) {
         hotHours:   typeof state?.hotHours === 'number' ? state.hotHours : null,
         isKnown:    state !== null,
         model:      state?.model ?? null,
-        name:       rejoin(s.name),
+        name:       threadName(s) ?? s.name,
         pending:    new Map(),
         phases:     phasesOf(state),
         pid:        s.pid,
