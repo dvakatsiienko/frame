@@ -62,5 +62,10 @@ export function fileLinks(text, home) {
     return [...found].map(([path, label]) => ({ label, path }));
 }
 
-/** a file macOS Preview shows as a picture @param {string} path */
-export const isPicture = (path) => /\.(?:png|jpe?g|gif|webp|heic)$/i.test(path);
+/** a picture Claude Code reads from a path in a prompt: his box, his message and orbit's cards draw it as one @param {string} path */
+export const isImagePath = (path) =>
+    /[^/]\.(?:png|jpe?g|gif|webp)$/i.test(path);
+
+/** a picture macOS shows, so the viewer does: a heic too, which Claude Code can't read @param {string} path */
+export const isPicture = (path) =>
+    isImagePath(path) || /[^/]\.heic$/i.test(path);

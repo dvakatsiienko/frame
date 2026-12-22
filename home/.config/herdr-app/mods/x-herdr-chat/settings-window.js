@@ -12,9 +12,10 @@ import {
     v_flex,
 } from 'gpui-base';
 import { div, image, svg } from 'gpui-kit';
-import { closeOverlay, notify, theme, watchFolder } from 'herdr';
+import { closeOverlay, notify, theme } from 'herdr';
 
 import { focusBorder } from './focus-ring.js';
+import { onFolderChange } from './folder-change.js';
 import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
 import { ICONS } from './icons.js';
@@ -220,10 +221,7 @@ export function createSettingsWindow(at, cx) {
             });
         look();
         // a change made elsewhere (the old chat's window, a shell) shows here too
-        for (;;) {
-            await watchFolder(settingsDir());
-            await show(cx);
-        }
+        onFolderChange(cx, settingsDir(), show);
     });
 
     /** what is stored and in force now, drawn only when it moved @param {any} cx */

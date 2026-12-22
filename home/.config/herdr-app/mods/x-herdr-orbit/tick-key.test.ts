@@ -102,7 +102,7 @@ vi.stubGlobal('localStorage', {
 });
 
 const { CHAT_SHOWN, DECK_TOGGLED } = await import('../_shared/chat-asks.js');
-const { PIDS_KEY } = await import('./orbit-order.js');
+const { PIDS_KEY } = await import('./thread-keys.js');
 const { default: Deck } = await import('./main.js');
 const { notSent } = await import('./presses.js');
 

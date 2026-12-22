@@ -6,11 +6,12 @@ import { Textarea, TextareaState, h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 import { appHome } from 'herdr';
 
-import { chooseFiles, isImagePath } from './attach.js';
+import { chooseFiles } from './attach.js';
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
 import { createAttachments } from './attachments.js';
 import { DOCK_INSET, LEDGE } from './band.js';
+import { isImagePath } from './file-links.js';
 import { focusBorder } from './focus-ring.js';
 import { hinted } from './hint.js';
 import { ICONS } from './icons.js';

@@ -15,6 +15,7 @@ import {
 } from 'herdr';
 
 import { closeCommand } from './pills.js';
+import { SESSIONS_DIR } from './shelf-paths.js';
 
 /** @typedef {import('./close-press.js').CloseTarget} CloseTarget */
 
@@ -195,7 +196,7 @@ function pidsIn(text) {
 /** @param {number} pid @returns {Promise<string | null>} */
 async function sessionOf(pid) {
     try {
-        const file = `${home()}/.claude/sessions/${pid}.json`;
+        const file = `${home()}/${SESSIONS_DIR}/${pid}.json`;
         return JSON.parse((await readTextFile(file)) ?? '').sessionId ?? null;
     } catch {
         return null;

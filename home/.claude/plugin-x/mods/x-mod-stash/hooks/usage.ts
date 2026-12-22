@@ -35,12 +35,13 @@ export async function drawFillAfterCompact($: EngineInterface) {
         tokens && window ? Math.round((tokens / window) * 100) : undefined,
     );
 }
+async function usagePath($: EngineInterface) {
+    return `${await homeDir($)}/.claude/shelf/cc-usage-window.json`;
+}
 // the usage file every session shares, undefined until a turn wrote one; a file that will not parse is no reading
 // (the hunt's B1-10)
 export async function usageFile($: EngineInterface) {
-    const raw = await $.fs
-        .read(`${await homeDir($)}/.claude/shelf/cc-usage-window.json`)
-        .catch(() => undefined);
+    const raw = await $.fs.read(await usagePath($)).catch(() => undefined);
     try {
         return raw ? (JSON.parse(raw) as UsageFile) : undefined;
     } catch {
@@ -172,12 +173,7 @@ export async function saveUsage(
     // an older reading writes nothing, so it never puts back what a peer replaced meanwhile
     if (next === JSON.stringify(file)) return five_hour;
     // whole or not at all: every session reads this file on its poll (the hunt's A1-9)
-    await writeWhole(
-        $,
-        identity.proc?.pid ?? 0,
-        `${await homeDir($)}/.claude/shelf/cc-usage-window.json`,
-        next,
-    );
+    await writeWhole($, identity.proc?.pid ?? 0, await usagePath($), next);
     return five_hour;
 }
 
@@ -197,7 +193,7 @@ export async function markRefused($: EngineInterface, resetsAt: number) {
     await writeWhole(
         $,
         identity.proc?.pid ?? 0,
-        `${await homeDir($)}/.claude/shelf/cc-usage-window.json`,
+        await usagePath($),
         JSON.stringify({
             rate_limits: {
                 five_hour: {
@@ -324,7 +320,7 @@ async function saveWeek(
     await writeWhole(
         $,
         identity.proc?.pid ?? 0,
-        `${await homeDir($)}/.claude/shelf/cc-usage-window.json`,
+        await usagePath($),
         JSON.stringify({
             rate_limits: {
                 five_hour: file?.rate_limits?.five_hour ?? null,

@@ -4,6 +4,6 @@
         "width": 360
     },
     "place": "none",
-    "shared": ["parts.js", "popup-toggle.js", "ui-type.js"],
+    "shared": ["chat-look.js", "parts.js", "popup-toggle.js", "ui-type.js"],
     "title": "chat settings"
 }

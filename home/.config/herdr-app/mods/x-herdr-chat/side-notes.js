@@ -3,9 +3,9 @@
 // explanation, shownAt}` a line, and the chat draws each under the reply it followed, read by time: a note carries no
 // message id, and it shows a few seconds after its reply's last line (the probe, `~/.local/state/looks/FRM-717/probe.log`)
 
+import { rowsIn } from './jsonl.js';
 import { sideRowId } from './row-id.js';
-
-export const SIDE_NOTES_DIR = '.claude/shelf/you-should-know';
+import { blankRow } from './row-model.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 /** @typedef {{ tag: string, line: string, explanation: string, shownAt: number }} SideNote */
@@ -18,27 +18,23 @@ export const SIDE_NOTES_DIR = '.claude/shelf/you-should-know';
 export function sideNotesOf(text) {
     /** @type {Map<number, SideNote>} */
     const byTime = new Map();
-    for (const line of (text ?? '').split('\n')) {
-        try {
-            const n = JSON.parse(line);
-            if (typeof n?.line !== 'string' || !n.line.trim()) continue;
-            // a null time would read as 1970: a time is a number or a date string, or the line goes
-            if (typeof n.shownAt !== 'number' && typeof n.shownAt !== 'string')
-                continue;
-            const shownAt = new Date(n.shownAt).getTime();
-            if (Number.isNaN(shownAt)) continue;
-            byTime.set(shownAt, {
-                explanation:
-                    typeof n.explanation === 'string' ? n.explanation : '',
-                line: n.line.trim(),
-                shownAt,
-                // every word herdr shows is lowercase (W36), the tag a thread wrote included
-                tag: (typeof n.tag === 'string' && n.tag
-                    ? n.tag
-                    : 'heads up'
-                ).toLowerCase(),
-            });
-        } catch {}
+    for (const n of rowsIn(text)) {
+        if (typeof n.line !== 'string' || !n.line.trim()) continue;
+        // a null time would read as 1970: a time is a number or a date string, or the line goes
+        if (typeof n.shownAt !== 'number' && typeof n.shownAt !== 'string')
+            continue;
+        const shownAt = new Date(n.shownAt).getTime();
+        if (Number.isNaN(shownAt)) continue;
+        byTime.set(shownAt, {
+            explanation: typeof n.explanation === 'string' ? n.explanation : '',
+            line: n.line.trim(),
+            shownAt,
+            // every word herdr shows is lowercase (W36), the tag a thread wrote included
+            tag: (typeof n.tag === 'string' && n.tag
+                ? n.tag
+                : 'heads up'
+            ).toLowerCase(),
+        });
     }
     return [...byTime.values()].sort((a, b) => a.shownAt - b.shownAt);
 }
@@ -84,21 +80,13 @@ export function sideNotesByRow(rows, notes) {
  * @param {Row} reply @param {SideNote} note @param {boolean} isOpen
  * @returns {Row}
  */
-export const sideNoteRow = (reply, note, isOpen) => ({
-    at: new Date(note.shownAt).toISOString(),
-    delivery: null,
-    files: [],
-    id: sideRowId(reply.id, note.shownAt),
-    isTurnStart: false,
-    isWaiting: false,
-    kind: 'side',
-    look: isOpen ? undefined : 'fold',
-    pictures: [],
-    replyId: null,
-    side: { tag: note.tag },
-    text: isOpen
-        ? [note.line, note.explanation].filter(Boolean).join('\n\n')
-        : note.line,
-    tools: [],
-    version: isOpen ? 2 : 1,
-});
+export const sideNoteRow = (reply, note, isOpen) =>
+    blankRow(sideRowId(reply.id, note.shownAt), 'side', {
+        at: new Date(note.shownAt).toISOString(),
+        look: isOpen ? undefined : 'fold',
+        side: { tag: note.tag },
+        text: isOpen
+            ? [note.line, note.explanation].filter(Boolean).join('\n\n')
+            : note.line,
+        version: isOpen ? 2 : 1,
+    });

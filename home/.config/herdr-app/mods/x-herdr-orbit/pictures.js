@@ -3,15 +3,9 @@
 // code span names has its row; a span that names none has no row
 
 import { SPAN, copyTexts } from './ask-card.js';
-import { fileLinks } from './file-links.js';
+import { fileLinks, isImagePath } from './file-links.js';
 import { linkPath } from './open-path.js';
 import { spanPlace } from './span-files.js';
-
-// the pictures Claude Code reads from a path, the ones a card previews
-const PICTURE = /\.(?:png|jpe?g|gif|webp)$/i;
-
-/** a file the card previews as a picture, by its name or path @param {string} name */
-export const isPictureName = (name) => PICTURE.test(name);
 
 /** @param {string} path */
 const nameOf = (path) => path.split('/').filter(Boolean).pop() ?? path;
@@ -48,7 +42,7 @@ export function attachmentsOf(ask, where) {
     ].filter((p, i, all) => all.indexOf(p) === i);
     return paths.map((path) => ({
         isLink: linked.includes(path),
-        isPicture: isPictureName(path),
+        isPicture: isImagePath(path),
         isSpan: !named.includes(path),
         name: nameOf(path),
         path,

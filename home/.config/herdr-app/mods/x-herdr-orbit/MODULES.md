@@ -39,6 +39,9 @@ what orbit, x-herdr-phases and x-herdr-glide each read since the split into thre
 - `kept-store.js` — a value kept in herdr's localStorage across a reload, read and written without a throw
 - `steer-kit.js`, `steer-files.js` — the steer boxes orbit and phases draw, with their drafts, focus and keys, and the files a box carries
 - `look.js` — the font, the type scale, a meter bar, a one-line row, selectable prose
-- `shelf.js` — the shelf's paths, the json reader, the watch of a shelf file, the live sessions as rows
+- `shelf-paths.js` — where each shelf file lies
+- `folder-change.js` — the one watch loop: a folder's change, read again
+- `picture-copy.js` — a picture's copies: their names, sizes and cuts
+- `shelf.js` — the json reader, the watch of a shelf file, the live sessions as rows
 - `deck-commands.js`, `deck-types.js` — the key commands, the shared typedefs
 - and the older ones (`tab-loop.js`, `thread-keys.js`, …): `mod.json`'s `shared` is the whole list

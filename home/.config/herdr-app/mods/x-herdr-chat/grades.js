@@ -1,6 +1,7 @@
 // the raw line of each reply-grade (FRM-630): one a graded note, written once the thread has it, for clio to fold into
 // the comms log. it holds the words he graded, so it lives outside the shelf: frame is public
 
+import { withRowAdded, withoutRow } from './jsonl.js';
 import { sidOf } from './thread.js';
 
 export const GRADES_DIR = '.local/state/x/herdr-notes';
@@ -41,14 +42,7 @@ export const gradeOf = (note, thread, at) =>
  * plain after all @param {string | null} was @param {string} id @param {GradeLine | null} line
  */
 export function withGrade(was, id, line) {
-    const kept = (was ?? '').split('\n').filter((row) => {
-        try {
-            return row.trim() && JSON.parse(row).id !== id;
-        } catch {
-            // a row he or another tool broke stays as it was
-            return Boolean(row.trim());
-        }
-    });
-    const rows = line ? [...kept, JSON.stringify(line)] : kept;
-    return rows.length ? `${rows.join('\n')}\n` : '';
+    const rest = withoutRow(was, id);
+    const kept = rest.trim() ? rest : '';
+    return line ? withRowAdded(kept, line) : kept;
 }

@@ -40,16 +40,13 @@ export async function linesWith(path, words) {
     return out.stdout.split('\n').filter(Boolean);
 }
 
-// outside the shelf: frame is public, and what stands under the shelf is tracked
-const TRIAL_DIR = '.local/state/x/herdr-notes';
-
 /** @param {string} line */
 export function logTrial(line) {
     exec('/bin/sh', [
         '-c',
         'mkdir -p "$1" && printf "%s\\n" "$2" >> "$1/trial.jsonl"',
         'sh',
-        `${home()}/${TRIAL_DIR}`,
+        `${home()}/${GRADES_DIR}`,
         line,
     ]).catch(() => {});
 }

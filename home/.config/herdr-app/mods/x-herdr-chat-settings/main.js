@@ -1,5 +1,5 @@
 // x-herdr-chat-settings: the chat's look, as a popover the chat's gear opens (FRM-641). the values live in herdr's
-// shared store under `chat.look` (look.js), so whichever chat is his reads a change at once; the rows are data
+// shared store under `chat.look` (chat-look.js), so whichever chat is his reads a change at once; the rows are data
 // (rows.js).
 
 import { Input, InputState, h_flex, v_flex } from 'gpui-base';
@@ -13,8 +13,14 @@ import {
     writeTextFile,
 } from 'herdr';
 
+import {
+    LOOK_KEY,
+    SIZE_MAX,
+    SIZE_MIN,
+    lookOf,
+    withChange,
+} from './chat-look.js';
 import { createForeground } from './foreground.js';
-import { LOOK_KEY, SIZE_MAX, SIZE_MIN, lookOf, withChange } from './look.js';
 import { popupHead, popupHeadAction, segmented } from './parts.js';
 import { popupClosed } from './popup-toggle.js';
 import { ROWS } from './rows.js';
@@ -22,7 +28,7 @@ import { SIZE, sans } from './ui-type.js';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {import('gpui-kit').Element} Element */
-/** @typedef {import('./look.js').Look} Look */
+/** @typedef {import('./chat-look.js').Look} Look */
 /** @typedef {import('./rows.js').Row} Row */
 // the theme colours this file reads, each present in every herdr theme
 /** @typedef {Record<'accent' | 'border' | 'dim' | 'foreground' | 'hover' | 'muted' | 'popover' | 'selected' | 'surface', Color>} Theme */

@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-    CARD_WIDTHS,
-    nextChange,
-    tabSizeIn,
-    tabStatusIn,
-} from './tab-status.js';
+import { CARD_WIDTHS, tabSizeIn, tabStatusIn } from './tab-status.js';
 
 // FRM-664:W6: the top tabs' status tile shows unless he hid it in x-herdr-settings
 const file = (rows: Record<string, unknown>) => JSON.stringify({ rows, v: 1 });
@@ -44,31 +39,5 @@ describe('tab size from the settings file', () => {
             { max: 260, min: 180 },
             { max: null, min: 0 },
         ]);
-    });
-});
-
-describe('the read loop never stops on a missing folder', () => {
-    test('a watch that fails waits, then the loop reads again', async () => {
-        let waits = 0;
-        await expect(
-            nextChange(
-                () => Promise.reject(new Error('no such folder')),
-                async () => {
-                    waits++;
-                },
-            ),
-        ).resolves.toBeUndefined();
-        expect(waits).toBe(1);
-    });
-
-    test('a watch that fires reads again at once, with no wait', async () => {
-        let waits = 0;
-        await nextChange(
-            () => Promise.resolve(['settings.json']),
-            async () => {
-                waits++;
-            },
-        );
-        expect(waits).toBe(0);
     });
 });

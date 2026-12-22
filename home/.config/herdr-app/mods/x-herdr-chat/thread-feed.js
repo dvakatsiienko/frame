@@ -4,20 +4,26 @@
 import { readdir } from 'fs/promises';
 import { exec, home, readTextFile, watchFolder } from 'herdr';
 
-import { STATE_DIR } from './band.js';
 import { fileLinks } from './file-links.js';
 import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
-import { JOINS_DIR } from './joins.js';
 import { keep, kept } from './kept-store.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
-import { REACTIONS_DIR, reactionsOf } from './reactions.js';
+import { reactionsOf } from './reactions.js';
 import { createReader } from './reader.js';
 import { isWaitingId, ownerOf, rowIdNow } from './row-id.js';
+import { blankRow } from './row-model.js';
+import {
+    JOINS_DIR,
+    REACTIONS_DIR,
+    SESSIONS_DIR,
+    SIDE_NOTES_DIR,
+    STATES_DIR,
+} from './shelf-paths.js';
 import { isThreadSession, pidFor } from './shown.js';
-import { SIDE_NOTES_DIR, sideNotesOf } from './side-notes.js';
+import { sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
 import { sidOf, transcriptPath } from './thread.js';
 
@@ -35,21 +41,8 @@ const HOLDERS_KEY = 'feed:holders';
 const HOLDERS_KEPT = 200;
 // how often the shown thread's session is looked up again, as the old chat's tick did
 const SHOWN_LOOK_MS = 2000;
-/** @type {Row} over a thread read back to its first line: no older page is left to ask for */
-export const START_ROW = {
-    at: null,
-    delivery: null,
-    files: [],
-    id: 'start-of-thread',
-    isTurnStart: false,
-    isWaiting: false,
-    kind: 'start',
-    pictures: [],
-    replyId: null,
-    text: '',
-    tools: [],
-    version: 1,
-};
+/** over a thread read back to its first line: no older page is left to ask for */
+export const START_ROW = blankRow('start-of-thread', 'start');
 /** @type {import('./skills.js').SkillFs} */
 const SKILL_FS = {
     list: (dir) => readdir(dir).catch(() => []),
@@ -164,7 +157,7 @@ const doorTo = (file) => ({
  * @property {ReturnType<typeof import("./heights.js").createHeights>} heights
  * @property {ReturnType<typeof import('./path-links.js').createPathLinks>} links
  * @property {ReturnType<typeof import('./message-list.js').createMessageList>} list
- * @property {() => import('./look.js').Look} look
+ * @property {() => import('./chat-look.js').Look} look
  * @property {ReturnType<typeof import('./row-model.js').createRowModel>} model
  * @property {ReturnType<typeof import('./notes.js').createNotes>} notes
  * @property {(cx: Context) => void} notesChanged a note of the thread shown moved by itself
@@ -271,7 +264,7 @@ export function createThreadFeed(deps) {
             let thread = null;
             if (address)
                 try {
-                    const dir = `${home()}/.claude/sessions`;
+                    const dir = `${home()}/${SESSIONS_DIR}`;
                     const files = (await readdir(dir)).filter((name) =>
                         name.endsWith('.json'),
                     );
@@ -547,7 +540,7 @@ export function createThreadFeed(deps) {
      * @param {Context} cx
      */
     async function watchState(file, turn, cx) {
-        const dir = `${home()}/${STATE_DIR}`;
+        const dir = `${home()}/${STATES_DIR}`;
         /** undefined when it could not be read @param {string} path */
         const readJson = (path) =>
             readTextFile(path)

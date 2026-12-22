@@ -1,24 +1,20 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const herdr = vi.hoisted(() => ({
     exec: vi.fn(),
+    readdir: vi.fn(),
     unlink: vi.fn(),
 }));
 vi.mock('herdr', () => ({ appHome: () => '/app', exec: herdr.exec }));
 vi.mock('fs/promises', () => ({
     mkdir: vi.fn(),
     readFile: vi.fn(),
+    readdir: herdr.readdir,
     unlink: herdr.unlink,
     writeFile: vi.fn(),
 }));
-const {
-    parseShots,
-    previewCopies,
-    thumbName,
-    viewCopy,
-    waitingFiles,
-    withWaitingFiles,
-} = await import('./shots.js');
+const { parseShots, previewCopies, viewCopy, waitingFiles, withWaitingFiles } =
+    await import('./shots.js');
 
 describe('parseShots', () => {
     it('reads a store of thread addresses to preview paths', () => {
@@ -99,29 +95,27 @@ describe('previewCopies, which previews may be removed', () => {
     });
 });
 
-describe('thumbName, one file per picture', () => {
-    it('keeps two paths a 31-hash alone confuses apart', () => {
-        expect(thumbName('/tmp/Aa.png')).not.toBe(thumbName('/tmp/BB.png'));
-    });
-});
-
 describe('a picture opened whole', () => {
-    // a small disk: each file's width, 0 for one that is no picture
+    // a small disk: each file's width, 0 for one that is no picture; its files change at `time`
+    let time = 0;
+    beforeEach(() => {
+        time = 100;
+    });
     const disk = (files: Record<string, number>, refused: string[] = []) => {
+        herdr.readdir.mockImplementation(async (dir: string) =>
+            Object.keys(files)
+                .filter((f) => f.startsWith(`${dir}/`))
+                .map((f) => f.slice(dir.length + 1)),
+        );
         herdr.unlink.mockImplementation(async (p: string) => {
             delete files[p];
         });
         herdr.exec.mockImplementation(async (cmd: string, args: string[]) => {
             const [from = '', to = ''] = args.slice(-2);
-            // disk.js: a line for each path asked
-            if (cmd === '/bin/sh')
-                return {
-                    code: 0,
-                    stdout: args
-                        .slice(3)
-                        .map((p) => `${p in files ? 1 : 0}\n`)
-                        .join(''),
-                };
+            if (cmd === 'stat')
+                return to in files
+                    ? { code: 0, stdout: `${time}\n` }
+                    : { code: 1, stdout: '' };
             if (cmd === 'sips')
                 return {
                     code: 0,
@@ -145,8 +139,31 @@ describe('a picture opened whole', () => {
         const made = await viewCopy(A);
         expect(made).toMatchObject({ isEarlier: false, w: 8 });
         expect(Object.keys(files)).toEqual([A, `/app/${made?.rel}`]);
+    });
+
+    it('shot again at one path shows under a new name, the older copy gone', async () => {
+        const files = disk({ [A]: 8 });
+        const first = await viewCopy(A);
         files[A] = 9;
-        expect(await viewCopy(A)).toMatchObject({ isEarlier: false, w: 9 });
+        time = 101;
+        const again = await viewCopy(A);
+        expect(again).toMatchObject({ isEarlier: false, w: 9 });
+        // herdr keeps a file it drew by its name
+        expect(again?.rel).not.toBe(first?.rel);
+        expect(Object.keys(files)).toEqual([A, `/app/${again?.rel}`]);
+    });
+
+    it('gone, shows the newest of its copies, one from before their names held a time last', async () => {
+        const files = disk({ [A]: 8 });
+        const rel = `/app/${(await viewCopy(A))?.rel}`;
+        delete files[A];
+        files[rel.replace('-100.png', '.png')] = 5;
+        files[rel.replace('-100.png', '-99.png')] = 6;
+        expect(await viewCopy(A)).toMatchObject({ isEarlier: true, w: 8 });
+        delete files[rel];
+        expect(await viewCopy(A)).toMatchObject({ w: 6 });
+        delete files[rel.replace('-100.png', '-99.png')];
+        expect(await viewCopy(A)).toMatchObject({ w: 5 });
     });
 
     it('opened twice at once, both openings show it', async () => {

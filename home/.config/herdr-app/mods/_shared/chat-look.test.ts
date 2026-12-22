@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { LOOK_DEFAULT, lookOf, withChange } from './look.js';
+import { LOOK_DEFAULT, lookOf, withChange } from './chat-look.js';
 
 // his stored value on 2026-11-16, as `shared.json` holds it, an old key no row reads among them
 const his = {

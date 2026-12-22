@@ -3,8 +3,7 @@
 // `myReactionsText`); the chat draws them and writes nothing there
 
 import { lineOwnerId } from './files.js';
-
-export const REACTIONS_DIR = '.claude/shelf/reactions';
+import { rowsIn } from './jsonl.js';
 
 /** @typedef {{ at: number, emoji: string, messageId: string }} Reaction */
 
@@ -13,20 +12,15 @@ export const REACTIONS_DIR = '.claude/shelf/reactions';
  * @param {string | null} text
  * @returns {Reaction[]}
  */
-export function reactionsOf(text) {
-    return (text ?? '').split('\n').flatMap((line) => {
-        try {
-            const r = JSON.parse(line);
-            return typeof r?.messageId === 'string' &&
+export const reactionsOf = (text) =>
+    rowsIn(text)
+        .filter(
+            (r) =>
+                typeof r.messageId === 'string' &&
                 typeof r.emoji === 'string' &&
-                typeof r.at === 'number'
-                ? [{ at: r.at, emoji: r.emoji, messageId: r.messageId }]
-                : [];
-        } catch {
-            return [];
-        }
-    });
-}
+                typeof r.at === 'number',
+        )
+        .map(({ at, emoji, messageId }) => ({ at, emoji, messageId }));
 
 /**
  * the emojis a bubble shows, oldest first and each once: a reaction names any transcript line of the message, so the

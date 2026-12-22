@@ -3,6 +3,7 @@
 // ticks-file.js)
 
 import { PENDING_MS } from './band-press.js';
+import { rowsIn } from './jsonl.js';
 import { keep, kept } from './kept-store.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
@@ -278,15 +279,9 @@ export function hotOf(hot, pressed, now) {
 export function hotPresses(text) {
     /** @type {Map<string, { at: number, on: boolean }>} */
     const presses = new Map();
-    for (const line of (text ?? '').split('\n')) {
-        let p;
-        try {
-            p = JSON.parse(line);
-        } catch {
-            continue;
-        }
+    for (const p of rowsIn(text)) {
         if (
-            p?.button !== 'hot' ||
+            p.button !== 'hot' ||
             typeof p.sid !== 'string' ||
             typeof p.at !== 'number'
         )

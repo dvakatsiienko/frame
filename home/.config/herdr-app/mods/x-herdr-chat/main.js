@@ -17,10 +17,8 @@ import {
     props,
     readTextFile,
     setShared,
-    settings,
     shared,
     theme,
-    watchFolder,
 } from 'herdr';
 
 import { DOCK_INSET, LEDGE } from './band.js';
@@ -33,16 +31,17 @@ import {
     chatDropOf,
     chatViewOf,
 } from './chat-asks.js';
+import { LOOK_KEY, lookOf } from './chat-look.js';
 import { createCodeBlocks } from './code-block.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
 import { loadEmoji } from './emoji.js';
 import { hitOffset } from './find.js';
 import { createFindBar } from './find-bar.js';
+import { onFolderChange } from './folder-change.js';
 import { createHeights } from './heights.js';
 import { joinIo, keepGrade, linesWith, logTrial, newId } from './join-io.js';
-import { JOINS_DIR, takenIds } from './joins.js';
-import { LOOK_KEY, lookOf } from './look.js';
+import { takenIds } from './joins.js';
 import { createMessageList } from './message-list.js';
 import { createMessageRows } from './message-row.js';
 import { createNotesByRow } from './note-rows.js';
@@ -64,6 +63,7 @@ import { createSendPath } from './send-path.js';
 import { SENT_DIR, createSentPictures } from './sent-pictures.js';
 import { createAppliedSync, readSettings, settingsDir } from './settings-io.js';
 import { createSettingsWindow } from './settings-window.js';
+import { JOINS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import {
     asksActedOn,
@@ -77,7 +77,7 @@ import { TAB_HELD, createTabMember, loopOf } from './tab-loop.js';
 import { START_ROW, createThreadFeed } from './thread-feed.js';
 import { NAMES_KEY } from './thread-keys.js';
 import { createTypingInto, typerOf } from './typing-into.js';
-import { UI_FONT, sans } from './ui-type.js';
+import { UI_FONT, mono, sans } from './ui-type.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -102,8 +102,6 @@ const ASK_READ_MS = 1000;
 const CODE_PREPARE_MS = 50;
 // how often the two second wind rows are held against the pair in force
 const APPLIED_SYNC_MS = 5000;
-// the settings folder is looked for again this often while it does not exist
-const SETTINGS_RETRY_MS = 10 * 1000;
 /** @type {import('./sent-pictures.js').SentIo} */
 const SENT_IO = {
     get home() {
@@ -154,7 +152,7 @@ export default class Chat extends View {
     keys = 'none';
     /** whether the chat was on screen at the last draw */
     wasShown = false;
-    /** his chat look (look.js), read each render */
+    /** his chat look (chat-look.js), read each render */
     look = lookOf(null);
     /** the chat's own keyboard focus, where Esc or a press outside the quill leaves it @type {import('gpui-kit').FocusHandle | null} */
     chatKeys = null;
@@ -457,19 +455,9 @@ export default class Chat extends View {
             this.sendPath.restore(cx);
         });
         // his settings rows, read at start and at every change of their folder, so a change applies at once
-        cx.spawn(async (cx) => {
-            for (;;) {
-                const watch = watchFolder(settingsDir());
-                this.applySettings(await readSettings());
-                cx.notify();
-                // a folder not made yet is asked again later, so its first write is still read
-                await watch.catch(
-                    () =>
-                        new Promise((done) =>
-                            cx.timer.after(SETTINGS_RETRY_MS, () => done(null)),
-                        ),
-                );
-            }
+        onFolderChange(cx, settingsDir(), async (cx) => {
+            this.applySettings(await readSettings());
+            cx.notify();
         });
         this.chatKeys = cx.focus_handle();
         this.quill.start(cx);
@@ -740,11 +728,7 @@ export default class Chat extends View {
             )
             .text_color(t.foreground)
             .text_size(look.size)
-            .font_family(
-                look.font === 'mono'
-                    ? String(settings().font_family ?? 'JetBrains Mono')
-                    : sans(),
-            );
+            .font_family(look.font === 'mono' ? mono() : sans());
         const overlay = props()?.overlay;
         if (overlay)
             root.child(

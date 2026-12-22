@@ -4,8 +4,9 @@ const pickFiles = vi.hoisted(() =>
     vi.fn<() => Promise<string[] | null>>(async () => null),
 );
 vi.mock('herdr', () => ({ pickFiles }));
-const { chooseFiles, fileName, isImagePath, pictureOpenArgs, promptPath } =
-    await import('./attach.js');
+const { chooseFiles, fileName, pictureOpenArgs, promptPath } = await import(
+    './attach.js'
+);
 
 describe('chooseFiles, the + button', () => {
     it('attaches the files he picked, several at once', async () => {
@@ -57,31 +58,6 @@ describe('promptPath, the shell characters', () => {
 describe('promptPath, letters outside ascii', () => {
     it('leaves a Cyrillic name as it is', () => {
         expect(promptPath('/d/знімок.png')).toBe('/d/знімок.png');
-    });
-});
-
-describe('isImagePath, a dropped file that shows as a picture', () => {
-    it('takes the picture types Claude reads, any case', () => {
-        for (const p of [
-            '/a/shot.png',
-            '/a/b.JPG',
-            '/a/c.jpeg',
-            '/a/d.gif',
-            '/a/e.webp',
-        ])
-            expect(isImagePath(p)).toBe(true);
-    });
-
-    it('leaves every other file a chip', () => {
-        for (const p of [
-            '/a/notes.md',
-            '/a/png',
-            '/a/shot.png.txt',
-            '/a/.png',
-            '/a/dir/',
-            '/a/scan.tiff',
-        ])
-            expect(isImagePath(p)).toBe(false);
     });
 });
 

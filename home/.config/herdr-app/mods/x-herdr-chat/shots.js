@@ -1,10 +1,17 @@
 // Pictures waiting over the quill until sent. A pasted screenshot is saved here as a png and goes the way a dropped
 // picture does, by its path (FRM-613): never into Claude's own prompt, so × edits only our list. The png is its own
 // preview, kept per thread in shots.json, so a chat reload still shows what waits.
-import { mkdir, readFile, unlink, writeFile } from 'fs/promises';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'fs/promises';
 import { appHome, exec } from 'herdr';
 
-import { isOnDisk } from './disk.js';
+import {
+    changeTime,
+    copyName,
+    copyPrefix,
+    cutToFill,
+    pictureSize,
+    scaleToFit,
+} from './picture-copy.js';
 
 // image() loads from the app's own directory, so the previews live under it
 export const SHOTS_DIR = 'data/x-herdr-chat/shots';
@@ -59,35 +66,8 @@ export const waitingFiles = (store, home) =>
             rels.map((r) => (r.startsWith('/') ? r : `${home}/${r}`)),
         ]);
 
-// a picture's square thumb under the app dir: one file per path
+// a picture's square thumb under the app dir
 export const THUMBS_DIR = 'data/x-herdr-chat/thumbs';
-/** @param {string} path */
-export const thumbName = (path) => {
-    // two independent 32-bit hashes: one alone let `Aa` and `BB` share a file
-    let h = 0;
-    let f = 0x811c9dc5;
-    for (const c of path) {
-        const code = c.codePointAt(0) ?? 0;
-        h = (h * 31 + code) >>> 0;
-        f = Math.imul(f ^ code, 0x01000193) >>> 0;
-    }
-    return `${THUMBS_DIR}/${h.toString(36)}-${f.toString(36)}.png`;
-};
-
-/** a picture's size in pixels, read by sips @param {string} path @returns {Promise<{ w: number, h: number } | null>} */
-async function sizeOf(path) {
-    const got = await exec('sips', [
-        '-g',
-        'pixelWidth',
-        '-g',
-        'pixelHeight',
-        path,
-    ]).catch(/** @returns {null} */ () => null);
-    const w = Number(/pixelWidth: (\d+)/.exec(got?.stdout ?? '')?.[1]);
-    const h = Number(/pixelHeight: (\d+)/.exec(got?.stdout ?? '')?.[1]);
-    return w && h ? { h, w } : null;
-}
-
 // a square is drawn at 96 points: three pixels a point keep it sharp on a retina screen, zoomed too
 export const SQUARE_PX = 288;
 
@@ -96,30 +76,15 @@ export const SQUARE_PX = 288;
  * @param {string} path @returns {Promise<string | null>} its rel under the app dir
  */
 export async function saveSquareThumb(path) {
-    const rel = thumbName(path).replace(`${THUMBS_DIR}/`, `${THUMBS_DIR}/sq-`);
-    const out = `${appHome()}/${rel}`;
-    const size = await sizeOf(path);
+    const time = await changeTime(path);
+    const size = time && (await pictureSize(path));
     if (!size) return null;
+    const rel = `${THUMBS_DIR}/sq-${copyName(path, time)}`;
     await mkdir(`${appHome()}/${THUMBS_DIR}`, { recursive: true });
-    const side = size.w < size.h ? '--resampleWidth' : '--resampleHeight';
-    const scaled = await exec('sips', [
-        '-s',
-        'format',
-        'png',
-        side,
-        String(SQUARE_PX),
-        path,
-        '--out',
-        out,
-    ]).catch(/** @returns {null} */ () => null);
-    if (scaled?.code !== 0) return null;
-    const cut = await exec('sips', [
-        '-c',
-        String(SQUARE_PX),
-        String(SQUARE_PX),
-        out,
-    ]).catch(/** @returns {null} */ () => null);
-    return cut?.code === 0 ? rel : null;
+    const box = { h: SQUARE_PX, w: SQUARE_PX };
+    return (await cutToFill(path, `${appHome()}/${rel}`, box, size))
+        ? rel
+        : null;
 }
 
 // a dropped picture's preview, scaled down under the app dir (image() reads only there): its path, or null
@@ -127,17 +92,7 @@ export async function saveSquareThumb(path) {
 export async function saveFileShot(path, at) {
     const rel = `${SHOTS_DIR}/shot-${at}.png`;
     await mkdir(`${appHome()}/${SHOTS_DIR}`, { recursive: true });
-    const r = await exec('sips', [
-        '-Z',
-        '224',
-        '-s',
-        'format',
-        'png',
-        path,
-        '--out',
-        `${appHome()}/${rel}`,
-    ]).catch(/** @returns {null} */ () => null);
-    return r?.code === 0 ? rel : null;
+    return (await scaleToFit(path, `${appHome()}/${rel}`, 224)) ? rel : null;
 }
 
 /**
@@ -181,6 +136,24 @@ export const VIEW_DIR = 'data/x-herdr-chat/view';
 // two openings of one picture each copy into their own part
 let parts = 0;
 
+/** the copies earlier openings left of a path, the newest first; one from before their names held a time is the oldest @param {string} path */
+async function earlierCopies(path) {
+    const prefix = copyPrefix(path);
+    const names = await readdir(`${appHome()}/${VIEW_DIR}`).catch(
+        /** @returns {string[]} */ () => [],
+    );
+    /** @param {string} name */
+    const timeOf = (name) =>
+        Number(/^-(\d+)/.exec(name.slice(prefix.length))?.[1] ?? 0);
+    return names
+        .filter(
+            (name) =>
+                name.startsWith(prefix) &&
+                /^[-.]/.test(name.slice(prefix.length)),
+        )
+        .sort((a, b) => timeOf(b) - timeOf(a));
+}
+
 /**
  * a file gone since (a thread's scratchpad is cleared) shows from the copy an earlier opening left; one on disk never does
  * @param {string} path
@@ -188,25 +161,29 @@ let parts = 0;
  */
 export async function viewCopy(path) {
     const own = `${appHome()}/`;
-    const ext = /\.\w+$/.exec(path)?.[0] ?? '.png';
-    const rel = path.startsWith(own)
-        ? path.slice(own.length)
-        : `${VIEW_DIR}/${thumbName(path).slice(THUMBS_DIR.length + 1, -4)}${ext}`;
-    const kept = `${appHome()}/${rel}`;
-    const isThere = await isOnDisk(path);
-    if (path.startsWith(own) || !isThere) {
-        const size = await sizeOf(kept);
-        return size ? { ...size, isEarlier: !isThere, rel } : null;
+    const time = await changeTime(path);
+    if (path.startsWith(own) || !time) {
+        const [earlier] = time ? [] : await earlierCopies(path);
+        const rel = path.startsWith(own)
+            ? path.slice(own.length)
+            : `${VIEW_DIR}/${earlier}`;
+        const size = await pictureSize(`${own}${rel}`);
+        return size ? { ...size, isEarlier: !time, rel } : null;
     }
-    await mkdir(`${appHome()}/${VIEW_DIR}`, { recursive: true });
+    await mkdir(`${own}${VIEW_DIR}`, { recursive: true });
+    const ext = /\.\w+$/.exec(path)?.[0] ?? '.png';
+    const name = copyName(path, time, ext);
     // a copy cut short never takes the place of a whole one
-    const part = `${appHome()}/${VIEW_DIR}/part-${++parts}${ext}`;
-    const isCopied = await ran('cp', path, part);
-    const size = isCopied ? await sizeOf(part) : null;
-    if (size && (await ran('mv', part, kept)))
-        return { ...size, isEarlier: false, rel };
-    await unlink(part).catch(() => {});
-    return null;
+    const part = `${own}${VIEW_DIR}/part-${++parts}${ext}`;
+    const size = (await ran('cp', path, part)) ? await pictureSize(part) : null;
+    if (!size || !(await ran('mv', part, `${own}${VIEW_DIR}/${name}`))) {
+        await unlink(part).catch(() => {});
+        return null;
+    }
+    for (const old of await earlierCopies(path))
+        if (old !== name)
+            await unlink(`${own}${VIEW_DIR}/${old}`).catch(() => {});
+    return { ...size, isEarlier: false, rel: `${VIEW_DIR}/${name}` };
 }
 
 /** @param {string} command @param {string} from @param {string} to */

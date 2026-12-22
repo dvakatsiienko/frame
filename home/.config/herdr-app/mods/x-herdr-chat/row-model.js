@@ -5,7 +5,7 @@
 // a message he sent while the thread works waits in Claude Code's queue: it is his last row, waiting, until a turn
 // takes it and its own transcript line replaces it: a user line at a turn's start, a queued command mid-turn.
 
-import { isImagePath } from './attach.js';
+import { isImagePath } from './file-links.js';
 import { SENT_AS_RUN, isSentAsHis, joinedTexts } from './joins.js';
 import { COMMAND_OUTPUT } from './picker.js';
 import {
@@ -228,6 +228,28 @@ const saidIn = (content) =>
           );
 
 /**
+ * a row with nothing in it but what is named: every row starts here
+ * @param {string} id @param {Row['kind']} kind @param {Partial<Row>} [more] @returns {Row}
+ */
+export function blankRow(id, kind, more = {}) {
+    return {
+        at: null,
+        delivery: null,
+        files: [],
+        id,
+        isTurnStart: false,
+        isWaiting: false,
+        kind,
+        pictures: [],
+        replyId: null,
+        text: '',
+        tools: [],
+        version: 1,
+        ...more,
+    };
+}
+
+/**
  * the rows one transcript line draws: none for a line that is not drawn yet
  * @param {string} line
  * @param {(callId: string, state: 'sent' | 'failed') => void} settled told each send's tool result the line holds
@@ -249,15 +271,8 @@ function rowsOf(line, settled) {
     const inbound = relayIn(entry);
     if (inbound && id)
         return [
-            {
+            blankRow(id, 'relay', {
                 at,
-                delivery: null,
-                files: [],
-                id,
-                isTurnStart: false,
-                isWaiting: false,
-                kind: 'relay',
-                pictures: [],
                 relay: {
                     address: peerAddress(entry),
                     dir: 'in',
@@ -265,32 +280,20 @@ function rowsOf(line, settled) {
                     isTurnStart: entry.type === 'user',
                     key: inbound.msgId ?? id,
                 },
-                replyId: null,
                 text: inbound.text,
-                tools: [],
-                version: 1,
-            },
+            }),
         ];
     if (entry.isMeta || entry.isCompactSummary || !id) return [];
     const message = isRecord(entry.message) ? entry.message : {};
     /** @param {Row['kind']} kind @param {string} text @param {string} [rowId] @returns {Row} */
-    const row = (kind, text, rowId = id) => ({
-        at,
-        delivery:
-            kind === 'mine' && at
-                ? { at, state: /** @type {const} */ ('read') }
-                : null,
-        files: [],
-        id: rowId,
-        isTurnStart: false,
-        isWaiting: false,
-        kind,
-        pictures: [],
-        replyId: kind === 'reply' ? textOf(message.id) || null : null,
-        text,
-        tools: kind === 'tool' ? [text] : [],
-        version: 1,
-    });
+    const row = (kind, text, rowId = id) =>
+        blankRow(rowId, kind, {
+            at,
+            delivery: kind === 'mine' && at ? { at, state: 'read' } : null,
+            replyId: kind === 'reply' ? textOf(message.id) || null : null,
+            text,
+            tools: kind === 'tool' ? [text] : [],
+        });
     /**
      * his message: its words, and the files it sent after them, inline or by path
      * @param {string} said @param {unknown} content @param {string} [rowId] @returns {Row}
@@ -644,28 +647,18 @@ export function createRowModel() {
                         null,
                         rowId,
                     );
-                    row = {
-                        at: queued.at
-                            ? new Date(queued.at).toISOString()
-                            : null,
-                        delivery: queued.at
-                            ? {
-                                  at: new Date(queued.at).toISOString(),
-                                  state: 'sent',
-                              }
-                            : null,
+                    const at = queued.at
+                        ? new Date(queued.at).toISOString()
+                        : null;
+                    row = blankRow(rowId, 'mine', {
+                        at,
+                        delivery: at ? { at, state: 'sent' } : null,
                         files: said.files,
-                        id: rowId,
-                        isTurnStart: false,
                         isWaiting: true,
-                        kind: 'mine',
                         pictures: said.pictures,
                         queued: queued.text,
-                        replyId: null,
                         text: said.text,
-                        tools: [],
-                        version: 1,
-                    };
+                    });
                     changed.add(row.id);
                 }
                 waiting.set(queued, row);

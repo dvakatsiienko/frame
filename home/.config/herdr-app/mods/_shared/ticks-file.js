@@ -1,5 +1,7 @@
 // the ticks file the deck alone writes for a session (`~/.claude/shelf/orbit-ticks/<sid>.jsonl`, one press per line), as pure steps
 
+import { rowsIn, textOfRows } from './jsonl.js';
+
 /** @typedef {{ id: string, verdict: 'tick' | 'replay' | 'untick', steer?: string, text?: string, pick?: string, at: number }} Press */
 
 /**
@@ -38,20 +40,11 @@ export const planPress = (phases, verdict, at, steer) => ({
  * @param {number} taken
  */
 export function withPress(text, press, taken) {
-    let last = 0;
-    const kept = (text ?? '').split('\n').filter((line) => {
-        try {
-            const { at, id } = JSON.parse(line);
-            if (typeof at === 'number') last = Math.max(last, at);
-            return typeof at === 'number' && at > taken && Boolean(id);
-        } catch {
-            return false;
-        }
-    });
+    const rows = rowsIn(text).filter((row) => typeof row.at === 'number');
+    const last = Math.max(0, ...rows.map((row) => row.at));
+    const kept = rows.filter((row) => row.at > taken && row.id);
     const stamped = { ...press, at: Math.max(press.at, last + 1) };
-    return [...kept, JSON.stringify(stamped)]
-        .map((line) => `${line}\n`)
-        .join('');
+    return textOfRows([...kept, stamped]);
 }
 
 /**
@@ -64,13 +57,9 @@ export function withPress(text, press, taken) {
 export function pendingPresses(text, taken) {
     /** @type {Map<string, Press['verdict']>} */
     const pending = new Map();
-    for (const line of (text ?? '').split('\n')) {
-        try {
-            const { at, id, verdict } = JSON.parse(line);
-            if (typeof at === 'number' && at > taken && id)
-                pending.set(id, verdict);
-        } catch {}
-    }
+    for (const { at, id, verdict } of rowsIn(text))
+        if (typeof at === 'number' && at > taken && id)
+            pending.set(id, verdict);
     return pending;
 }
 

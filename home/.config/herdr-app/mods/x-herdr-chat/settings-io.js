@@ -6,8 +6,6 @@ import { appliedSync } from './applied-sync.js';
 import { OUR_KEYS, actionText, keysWithOurs } from './hotkeys.js';
 import {
     SETTINGS_BROKEN,
-    SETTINGS_DIR,
-    SETTINGS_FILE,
     isSettingsBroken,
     saveSettingsFile,
 } from './settings-file.js';
@@ -19,7 +17,7 @@ import {
     settingsText,
     withApplied,
 } from './settings-store.js';
-import { WIND_STORE } from './wind-lines.js';
+import { SETTINGS_DIR, SETTINGS_FILE, WIND_FILE } from './shelf-paths.js';
 
 export const settingsPath = () => `${home()}/${SETTINGS_FILE}`;
 export const settingsDir = () => `${home()}/${SETTINGS_DIR}`;
@@ -35,7 +33,7 @@ export const readSettings = async () =>
 /** the file's values, and the ones the settings window shows: the same with the rows cc's 🎛️ edits too as the stash applies them now */
 export async function readShownSettings() {
     const stored = await readSettings();
-    const store = await readTextFile(`${home()}/${WIND_STORE}`).catch(
+    const store = await readTextFile(`${home()}/${WIND_FILE}`).catch(
         () => /** @type {string | null} */ (null),
     );
     return { shown: withApplied(stored, store), stored };
@@ -86,7 +84,7 @@ export const writeSettings = (change) =>
 export async function windDefaults() {
     try {
         const file = JSON.parse(
-            (await readTextFile(`${home()}/${WIND_STORE}`)) ?? '',
+            (await readTextFile(`${home()}/${WIND_FILE}`)) ?? '',
         );
         return Object.fromEntries(
             Object.entries(file?.rows ?? {})

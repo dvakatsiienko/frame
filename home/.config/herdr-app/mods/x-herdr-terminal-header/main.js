@@ -25,20 +25,12 @@ import {
 } from 'herdr';
 
 import { hinted } from './hint.js';
+import { layoutNode } from './layout-node.js';
 import { keyHint } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 const LABEL = 'x-herdr-terminal';
 const KINDS = 'quickterm.kind'; // { <space id>: "local" | "dev" }
-
-function find(node, id) {
-    if (node?.id === id) return node;
-    for (const child of node?.children ?? []) {
-        const found = find(child, id);
-        if (found) return found;
-    }
-    return null;
-}
 
 const kindOf = (space) => (shared(KINDS) ?? {})[space] ?? 'local';
 // `terminals()` lists a new terminal only after a few seconds, so the ones started here count as
@@ -111,7 +103,7 @@ export default class QuickTerm extends View {
     // drops the layout's file in layouts/.state/; deploy.sh leaves an unchanged layout alone for that reason).
     sync(cx) {
         const tree = layout();
-        const tray = find(tree, 'tray');
+        const tray = layoutNode(tree, 'tray');
         const shown = Boolean(tray) && !tray.hidden;
         const opened = shown && !this.wasShown;
         this.wasShown = shown;
@@ -154,7 +146,7 @@ export default class QuickTerm extends View {
                 this.start(space, kind, want, cx);
             return;
         }
-        const stack = find(tree, 'tray-terms');
+        const stack = layoutNode(tree, 'tray-terms');
         if (!stack) return;
         const id = `qt-${address.replace(/[^A-Za-z0-9]/g, '-')}`;
         if (!stack.children.some((c) => c.id === id)) {
@@ -163,7 +155,7 @@ export default class QuickTerm extends View {
             if (this.setFor === id) return;
             this.setFor = id;
             const copy = JSON.parse(JSON.stringify(tree));
-            const s = find(copy, 'tray-terms');
+            const s = layoutNode(copy, 'tray-terms');
             s.children = s.children
                 .filter((c) => c.id === 'qt-none' || live(c.content?.terminal))
                 .concat([

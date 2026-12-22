@@ -1,9 +1,7 @@
 // his settings file, `{v, rows: {key: value}}`: where it lies, its rows, and the one write of it. x-herdr-settings and
 // antenna write it, every other mod and x-mod-stash read it
 
-/** both under the home folder */
-export const SETTINGS_DIR = '.claude/shelf/herdr-settings';
-export const SETTINGS_FILE = `${SETTINGS_DIR}/settings.json`;
+import { SETTINGS_DIR, SETTINGS_FILE } from './shelf-paths.js';
 
 /** what he is told of a file `isSettingsBroken` names */
 export const SETTINGS_BROKEN = `your settings file is broken, so nothing was written over it: fix ~/${SETTINGS_FILE}`;

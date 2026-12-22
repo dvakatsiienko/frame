@@ -7,12 +7,7 @@ import { hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
 import { joinIo, newId } from './join-io.js';
-import {
-    JOINED_FIRST,
-    JOINED_SHOWN_MS,
-    JOINS_DIR,
-    JOIN_TAKE_MS,
-} from './joins.js';
+import { JOINED_FIRST, JOINED_SHOWN_MS, JOIN_TAKE_MS } from './joins.js';
 import { createKeptSends } from './kept-sends.js';
 import { createMagic, retextWait } from './magic.js';
 import { createHold } from './pitcher.js';
@@ -32,6 +27,7 @@ import {
 import { createRested } from './rested.js';
 import { sendBlocked } from './send.js';
 import { hasLandedSince } from './send-landed.js';
+import { JOINS_DIR } from './shelf-paths.js';
 import { sidOf } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */

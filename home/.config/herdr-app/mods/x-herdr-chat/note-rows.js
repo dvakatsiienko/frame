@@ -6,6 +6,7 @@ import { isEmpty, toneOf } from './note-states.js';
 import { NO_WHY, THUMBS } from './note-text.js';
 import { pitchOf } from './pitcher.js';
 import { noteRowId } from './row-id.js';
+import { blankRow } from './row-model.js';
 
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./row-model.js').Row} Row */
@@ -19,33 +20,24 @@ export const noteRows = (row, notes) =>
     notes
         .map((note, i) => ({ i, note }))
         .filter(({ note }) => !isEmpty(note))
-        .map(({ i, note }, at, all) => ({
-            at: row.at,
-            delivery: null,
-            files: [],
-            id: noteRowId(row.id, note.id),
-            isTurnStart: false,
-            isWaiting: false,
-            kind: 'note',
-            note: {
-                isFirst: at === 0,
-                isLast: at === all.length - 1,
-                isMine: row.kind === 'mine',
-                // a reply-grade says so by its thumb (FRM-630)
-                mark: note.grade ? THUMBS[note.grade] : null,
-                // T7 numbers a message's notes in the order he made them, the same number its words carry
-                number: i + 1,
-                // T7's cards say where a note stands in the bell's words
-                pitch: pitchOf(note.state),
-                tone: toneOf(note),
-            },
-            pictures: [],
-            replyId: null,
-            text: note.text.replace(/\s+/g, ' ').trim() || NO_WHY,
-            tools: [],
-            // one line, whatever it says: its height is its first
-            version: 1,
-        }));
+        .map(({ i, note }, at, all) =>
+            blankRow(noteRowId(row.id, note.id), 'note', {
+                at: row.at,
+                note: {
+                    isFirst: at === 0,
+                    isLast: at === all.length - 1,
+                    isMine: row.kind === 'mine',
+                    // a reply-grade says so by its thumb (FRM-630)
+                    mark: note.grade ? THUMBS[note.grade] : null,
+                    // T7 numbers a message's notes in the order he made them, the same number its words carry
+                    number: i + 1,
+                    // T7's cards say where a note stands in the bell's words
+                    pitch: pitchOf(note.state),
+                    tone: toneOf(note),
+                },
+                text: note.text.replace(/\s+/g, ' ').trim() || NO_WHY,
+            }),
+        );
 
 /** a row that comes under a message as its note arrives: his note, or a «You should know» (FRM-717) @param {Row} row */
 export const isNoteRow = (row) => row.kind === 'note' || row.kind === 'side';

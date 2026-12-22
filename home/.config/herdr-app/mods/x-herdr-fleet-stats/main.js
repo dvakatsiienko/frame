@@ -4,13 +4,14 @@
 import { readFile } from 'fs/promises';
 import { h_flex } from 'gpui-base';
 import { View, div } from 'gpui-kit';
-import { appHome, exec, home, layout, theme, watchFolder, window } from 'herdr';
+import { appHome, exec, home, layout, theme, window } from 'herdr';
 
-import { PRESS_DIR, clockPressLine } from './band-press.js';
+import { clockPressLine } from './band-press.js';
 import { isBlockShown } from './deck-commands.js';
 import { loadEmoji } from './emoji.js';
 import { fiveHourOf, fivePace, idleWords } from './five-hour.js';
 import { bandParts, skipWords, statsOf } from './fleet-stats.js';
+import { onFolderChange } from './folder-change.js';
 import {
     TOUCH_READ,
     clockRows,
@@ -19,8 +20,14 @@ import {
 } from './idle-clock.js';
 import { appendPress } from './press-write.js';
 import { createStatsRunner } from './runner.js';
-import { SETTINGS_FILE } from './settings-file.js';
-import { STATES, USAGE, json, onShelfWrite } from './shelf.js';
+import { USAGE, json, onShelfWrite } from './shelf.js';
+import {
+    EVENTS_DIR,
+    FLEET_FILE,
+    PRESS_DIR,
+    SESSIONS_DIR,
+    SETTINGS_FILE,
+} from './shelf-paths.js';
 import { SIZE, sans } from './ui-type.js';
 import { createUsagePopup } from './usage-popup.js';
 
@@ -31,10 +38,7 @@ import { createUsagePopup } from './usage-popup.js';
 
 const MOD = 'x-herdr-fleet-stats';
 // a new turn's events land here, a day's folder at a time; a parked thread's live state, there
-const WATCHED = () => [
-    `${home()}/.claude/shelf/events`,
-    `${home()}/.claude/sessions`,
-];
+const WATCHED = () => [`${home()}/${EVENTS_DIR}`, `${home()}/${SESSIONS_DIR}`];
 const POLL_MS = 60_000;
 // herdr's settings, where his «leave out of parked» row lives (x-herdr-chat's settings model)
 const SETTINGS = () => `${home()}/${SETTINGS_FILE}`;
@@ -158,16 +162,9 @@ export default class FleetStats extends View {
             if (this.list) this.runner.poke();
         };
         for (const dir of WATCHED())
-            cx.spawn(async (cx) => {
-                for (;;) {
-                    try {
-                        await watchFolder(dir);
-                    } catch {
-                        await cx.sleep(POLL_MS);
-                    }
-                    live = cx;
-                    poke();
-                }
+            onFolderChange(cx, dir, (cx) => {
+                live = cx;
+                poke();
             });
         onShelfWrite(cx, USAGE, (cx) =>
             cx.spawn(async (cx) => {
@@ -178,7 +175,7 @@ export default class FleetStats extends View {
         // his own herdr alone runs AFK's clock: a probe window would press his real 💨
         if (appHome() === `${home()}/.config/herdr-app`)
             createIdleClock({
-                afk: async () => (await json(`${STATES}/fleet.json`))?.afk,
+                afk: async () => (await json(`${home()}/${FLEET_FILE}`))?.afk,
                 after: (ms, run) => cx.timer.after(ms, run),
                 log: (reason) => console.error(`${MOD}: ${reason}`),
                 now: Date.now,

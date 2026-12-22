@@ -4,6 +4,7 @@
         "chat-asks.js",
         "close-press.js",
         "hint.js",
+        "layout-node.js",
         "parts.js",
         "popup-toggle.js",
         "ui-type.js"

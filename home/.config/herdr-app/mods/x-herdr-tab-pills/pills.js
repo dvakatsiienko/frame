@@ -19,7 +19,6 @@ export function leadPane(all, tabId) {
 }
 
 // antenna's address → pid map
-export const PIDS_KEY = 'x-herdr-antenna.pids';
 
 /** the loudest first: what a tab of several threads shows */
 const LOUDEST = ['blocked', 'working', 'waiting', 'done', 'idle'];

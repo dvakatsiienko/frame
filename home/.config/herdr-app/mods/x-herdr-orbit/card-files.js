@@ -11,13 +11,19 @@ import { appHome, exec, home, layout, run, setShared } from 'herdr';
 
 import { PILL } from './ask-card.js';
 import { CHAT_VIEW, chatSelectArgs } from './chat-asks.js';
+import { isImagePath } from './file-links.js';
 import { hinted } from './hint.js';
 import { SIZE } from './look.js';
 import { openPath } from './open-path.js';
 import {
+    copyName,
+    cutToFill,
+    pictureSize,
+    scaleToFit,
+} from './picture-copy.js';
+import {
     attachmentsOf,
     cardFiles,
-    isPictureName,
     pressPicture,
     spanFiles,
 } from './pictures.js';
@@ -33,68 +39,21 @@ const THUMB_PX = 3;
 // T20: two pictures show, «+N» opens the rest
 const FOLD_AT = 2;
 
-/** a copy's name no other path shares @param {string} path */
-function copyName(path) {
-    let h = 0;
-    let f = 0x811c9dc5;
-    for (const c of path) {
-        const code = c.codePointAt(0) ?? 0;
-        h = (h * 31 + code) >>> 0;
-        f = Math.imul(f ^ code, 0x01000193) >>> 0;
-    }
-    return `${h.toString(36)}-${f.toString(36)}.png`;
-}
-
-/** @param {string[]} args @returns {Promise<string | null>} */
-const sips = async (args) => {
-    const r = await exec('sips', args).catch(/** @returns {null} */ () => null);
-    return r?.code === 0 ? r.stdout : null;
-};
-
 /**
- * a picture's preview copies: the whole picture scaled down, and the card's thumb cut from it to fill 132 × 75; named by
- * its change time too, so a picture shot again at the same path gets new copies (herdr's image() keeps a file it drew by
- * its name); a file sips can't read is a plain file, its pill, never missing
+ * a picture's preview copies: the whole picture scaled down, and the card's thumb cut from it to fill 132 × 75; a file sips can't read is a plain file, its pill, never missing
  * @param {string} path @param {string} time
  */
 async function previewCopy(path, time) {
-    const name = copyName(`${path}@${time}`);
+    const name = copyName(path, time);
     const rel = `${PREVIEW_DIR}/${name}`;
     const thumb = `${PREVIEW_DIR}/thumb-${name}`;
     const out = `${appHome()}/${rel}`;
     await mkdir(`${appHome()}/${PREVIEW_DIR}`, { recursive: true });
-    const made = await sips([
-        '-Z',
-        String(COPY_PX),
-        '-s',
-        'format',
-        'png',
-        path,
-        '--out',
-        out,
-    ]);
-    if (made === null) return true;
-    const size = await sips(['-g', 'pixelWidth', '-g', 'pixelHeight', out]);
-    const w = Number(/pixelWidth: (\d+)/.exec(size ?? '')?.[1]);
-    const h = Number(/pixelHeight: (\d+)/.exec(size ?? '')?.[1]);
-    if (!w || !h) return true;
-    // scaled until both sides cover the thumb, then cut from the middle
-    const isWide = w / h > THUMB.w / THUMB.h;
-    const cut = await sips([
-        isWide ? '--resampleHeight' : '--resampleWidth',
-        String((isWide ? THUMB.h : THUMB.w) * THUMB_PX),
-        out,
-        '--out',
-        `${appHome()}/${thumb}`,
-    ]);
-    const isCut =
-        cut !== null &&
-        (await sips([
-            '-c',
-            String(THUMB.h * THUMB_PX),
-            String(THUMB.w * THUMB_PX),
-            `${appHome()}/${thumb}`,
-        ])) !== null;
+    if (!(await scaleToFit(path, out, COPY_PX))) return true;
+    const size = await pictureSize(out);
+    if (!size) return true;
+    const box = { h: THUMB.h * THUMB_PX, w: THUMB.w * THUMB_PX };
+    const isCut = await cutToFill(out, `${appHome()}/${thumb}`, box, size);
     return { rel, thumb: isCut ? thumb : rel };
 }
 
@@ -224,7 +183,7 @@ export function createCardFiles(deps) {
                         ]),
                 ),
             ...steered.map(
-                (p) => /** @type {[string, boolean]} */ ([p, isPictureName(p)]),
+                (p) => /** @type {[string, boolean]} */ ([p, isImagePath(p)]),
             ),
         ]);
         if (!named.size) return isChanged;
@@ -288,7 +247,7 @@ export function createCardFiles(deps) {
         const pictures = shown.filter(
             (f) =>
                 f.kind === 'picture' ||
-                (f.kind === 'reading' && isPictureName(f.name)),
+                (f.kind === 'reading' && isImagePath(f.name)),
         );
         const rest = shown.filter((f) => !pictures.includes(f));
         const isOpen = unfolded.has(key);

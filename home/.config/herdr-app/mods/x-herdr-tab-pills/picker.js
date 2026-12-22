@@ -16,7 +16,8 @@ import { agents, spaces, terminals, run, hc, theme, settings, props, closeOverla
 
 import { pressClose } from "./close-press.js";
 import { keyCaps, needsYouPill, stateStrip } from "./parts.js";
-import { PIDS_KEY, tabState } from "./pills.js";
+import { tabState } from "./pills.js";
+import { PIDS_KEY } from "./thread-keys.js";
 import { THREADS_KEY } from "./thread-facts.js";
 
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };

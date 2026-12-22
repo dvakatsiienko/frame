@@ -4,6 +4,7 @@
 import { PENDING_MS, isThreadPress } from './band-press.js';
 import { emoji } from './emoji-names.js';
 import { fivePace } from './five-hour.js';
+import { rowsIn } from './jsonl.js';
 import { THREADS_STALE_MS } from './thread-facts.js';
 
 /** @typedef {{ context: number | null, wait: string | null, week: number | null, isStale: boolean }} Band */
@@ -200,10 +201,9 @@ export function overrideOf(store, now) {
     return { isOn: true, since: prs.at };
 }
 
-// x-mod-stash writes each thread's drawn state to `<STATE_DIR>/<sid>.json` and the fleet-wide afk to
+// x-mod-stash writes each thread's drawn state to `<STATES_DIR>/<sid>.json` and the fleet-wide afk to
 // `fleet.json` beside them; the band writes its presses to PRESS_FILE, which herdr alone
 // writes and the stash reads at its 4 s poll (FRM-568)
-export const STATE_DIR = '.claude/shelf/herdr-state';
 
 /** @typedef {import('./band-press.js').PressKey} PressKey */
 /** @typedef {{ hot: { since: number } | null, wind: string | null, context?: number | null, taken?: number }} ThreadState `context`: how full, in %, as the stash last wrote it; `taken`: when the newest press the stash read for it was made */
@@ -419,14 +419,8 @@ export function pressesWaiting(
 export function pendingOf(text, sid, now) {
     /** @type {Pending} */
     const pending = {};
-    for (const line of (text ?? '').split('\n')) {
-        let p;
-        try {
-            p = JSON.parse(line);
-        } catch {
-            continue;
-        }
-        const key = /** @type {PressKey} */ (p?.button);
+    for (const p of rowsIn(text)) {
+        const key = /** @type {PressKey} */ (p.button);
         if (!['wind', 'auto', 'hot', 'afk', 'override'].includes(key)) continue;
         if (isThreadPress(key) && p.sid !== sid) continue;
         if (typeof p.at !== 'number') continue;

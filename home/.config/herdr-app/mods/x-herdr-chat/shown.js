@@ -1,3 +1,4 @@
+import { layoutNode } from './layout-node.js';
 import { addressIn } from './send.js';
 
 /**
@@ -80,12 +81,7 @@ function secondsUp(etime) {
  */
 export function isShownIn(tree, stack, self) {
     if (!stack) return true;
-    /** @param {any} node @returns {any} */
-    const find = (node) =>
-        node?.id === stack
-            ? node
-            : (node?.children ?? []).map(find).find(Boolean);
-    const node = find(tree);
+    const node = layoutNode(tree, stack);
     return (node?.active ?? node?.children?.[0]?.id) === self;
 }
 

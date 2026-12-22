@@ -901,7 +901,7 @@ export function createMessageList(deps) {
         size: () => ({ height: viewH || 600, width: width || NARROW }),
         /**
          * the rows and look of this draw: a change of the look's row-moving parts holds his place while new heights land
-         * @param {readonly Row[]} rows @param {import('./look.js').Look} look
+         * @param {readonly Row[]} rows @param {import('./chat-look.js').Look} look
          */
         take(rows, look) {
             const key = [

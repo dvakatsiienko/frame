@@ -2,8 +2,9 @@
 // store with each one's state file (x-mod-stash's), read whole into their rows
 
 import { readdir } from 'fs/promises';
-import { exec, home, readTextFile, watchFolder } from 'herdr';
+import { exec, home, readTextFile } from 'herdr';
 
+import { onFolderChange } from './folder-change.js';
 import { rejoin } from './joined.js';
 import { phasesOf } from './phase-rules.js';
 import {
@@ -13,6 +14,14 @@ import {
     runningThreads,
     stateOfPid,
 } from './session-state.js';
+import {
+    LANES_FILE,
+    SESSIONS_DIR,
+    STATES_DIR,
+    THREADS_FILE,
+    TICKS_DIR,
+    USAGE_FILE,
+} from './shelf-paths.js';
 import { activityIn, waitOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
@@ -20,12 +29,12 @@ import { activityIn, waitOf } from './thread-facts.js';
 /** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], bandTaken: number, context: number | null, cwd: string | null, hiddenAsks: string[], hot: { since: number, hours?: number } | null, hotHours: number | null, isKnown: boolean, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row `isKnown`: this read found its state file, so what the row lacks is gone, never unread */
 
 const CLAUDE = `${home()}/.claude`;
-export const STATES = `${CLAUDE}/shelf/herdr-state`;
-export const LANES = `${CLAUDE}/shelf/lanes.json`;
-export const USAGE = `${CLAUDE}/shelf/cc-usage-window.json`;
-export const SESSIONS = `${CLAUDE}/sessions`;
-const THREADS = `${CLAUDE}/shelf/threads.json`;
-export const TICKS = `${CLAUDE}/shelf/orbit-ticks`;
+export const STATES = `${home()}/${STATES_DIR}`;
+export const LANES = `${home()}/${LANES_FILE}`;
+export const USAGE = `${home()}/${USAGE_FILE}`;
+export const SESSIONS = `${home()}/${SESSIONS_DIR}`;
+const THREADS = `${home()}/${THREADS_FILE}`;
+export const TICKS = `${home()}/${TICKS_DIR}`;
 
 /**
  * @param {string} path
@@ -49,32 +58,16 @@ const reachesShelf = (changed, file) =>
     );
 
 const SHELF = `${CLAUDE}/shelf`;
-const WATCH_RETRY_MS = 5000;
 
 /**
- * runs `act` once, then at each write of a shelf file. the next watch is armed before `act` reads, so a write in between
- * still wakes it
+ * runs `act` once, then at each write of a shelf file
  * @param {import('gpui-kit').Context} cx @param {string} file
- * @param {(cx: import('gpui-kit').Context) => void} act
+ * @param {(cx: import('gpui-kit').AsyncContext) => void} act
  */
-export function onShelfWrite(cx, file, act) {
-    cx.spawn(async (cx) => {
-        let watch = watchFolder(SHELF);
-        act(cx);
-        for (;;) {
-            const changed = await watch.catch(
-                () => /** @type {string[]} */ ([]),
-            );
-            // a watch let go or refused: a pause, so two that push each other out never spin
-            if (changed.length === 0)
-                await new Promise((done) =>
-                    cx.timer.after(WATCH_RETRY_MS, () => done(null)),
-                );
-            watch = watchFolder(SHELF);
-            if (reachesShelf(changed, file)) act(cx);
-        }
+export const onShelfWrite = (cx, file, act) =>
+    onFolderChange(cx, SHELF, (cx, changed) => {
+        if (reachesShelf(changed, file)) act(cx);
     });
-}
 
 /** @typedef {{ read: any[], unread: Set<string> }} States the states read, and the sids whose file gave none this time */
 

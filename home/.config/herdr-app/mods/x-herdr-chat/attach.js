@@ -8,10 +8,6 @@ export const chooseFiles = () =>
         .then((paths) => paths ?? [])
         .catch(() => []);
 
-// the picture types Claude Code reads from a path in a prompt: a dropped one shows its preview, like a paste
-/** @param {string} path */
-export const isImagePath = (path) => /[^/]\.(png|jpe?g|gif|webp)$/i.test(path);
-
 /**
  * `open`'s arguments for a picture: CleanShot X's annotate on it, or macOS Preview (FRM-587 W1, the setting
  * `chatter.pictures.cleanshot`)

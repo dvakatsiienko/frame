@@ -17,7 +17,6 @@ import {
     settings,
     shared,
     terminals,
-    watchFolder,
 } from 'herdr';
 
 import {
@@ -40,30 +39,21 @@ import {
     turnClock,
     weekOf,
 } from './band.js';
-import {
-    PRESS_DIR,
-    PRESS_FILE,
-    isThreadPress,
-    pressLine,
-} from './band-press.js';
+import { isThreadPress, pressLine } from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
 import { fiveHourOf } from './five-hour.js';
+import { onFolderChange } from './folder-change.js';
 import { ICONS } from './icons.js';
 import { cornerStrip } from './parts.js';
 import { pearlMeter } from './pearl-meter.js';
 import { appendPress } from './press-write.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
+import { PRESS_DIR, PRESS_FILE, WIND_FILE } from './shelf-paths.js';
 import { stepShimmer } from './step-shimmer.js';
 import { THREADS_KEY, isMidturn, threadState } from './thread-facts.js';
 import { sans } from './ui-type.js';
-import {
-    WIND,
-    WIND_STORE,
-    appliedOf,
-    autoWindOf,
-    windOf,
-} from './wind-lines.js';
+import { WIND, appliedOf, autoWindOf, windOf } from './wind-lines.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -271,7 +261,7 @@ export function createBand({
     async function readApplied(cx) {
         const taken = bandThread?.taken ?? 0;
         const sid = bandThread?.sid;
-        const text = await readTextFile(`${home()}/${WIND_STORE}`).catch(
+        const text = await readTextFile(`${home()}/${WIND_FILE}`).catch(
             () => null,
         );
         const was = JSON.stringify([applied, appliedTaken, wind]);
@@ -281,23 +271,15 @@ export function createBand({
         if (JSON.stringify([applied, appliedTaken, wind]) !== was) cx.notify();
     }
 
-    /** a press on the deck or another band shows here at once; a folder not made yet is watched from the next tick @param {Context} cx */
+    /** a press on the deck or another band shows here at once @param {Context} cx */
     function watchPresses(cx) {
         if (isPressWatched) return;
         isPressWatched = true;
-        cx.spawn(async (cx) => {
-            try {
-                for (;;) {
-                    const watch = watchFolder(`${home()}/${PRESS_DIR}`);
-                    pressText = await readTextFile(
-                        `${home()}/${PRESS_FILE}`,
-                    ).catch(() => null);
-                    cx.notify();
-                    await watch;
-                }
-            } catch {
-                isPressWatched = false;
-            }
+        onFolderChange(cx, `${home()}/${PRESS_DIR}`, async (cx) => {
+            pressText = await readTextFile(`${home()}/${PRESS_FILE}`).catch(
+                () => null,
+            );
+            cx.notify();
         });
     }
 

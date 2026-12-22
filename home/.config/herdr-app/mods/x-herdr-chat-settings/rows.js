@@ -5,7 +5,7 @@
 
 /**
  * @typedef {object} Row
- * @property {keyof import('./look.js').Look} key the look value the row sets
+ * @property {keyof import('./chat-look.js').Look} key the look value the row sets
  * @property {string} label
  * @property {'step' | 'pills' | 'colors'} kind `step`: − and + around the number; `pills`: one word per choice;
  *   `colors`: round colours and a box for any `#rrggbb`

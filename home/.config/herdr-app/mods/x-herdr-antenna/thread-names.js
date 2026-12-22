@@ -6,7 +6,8 @@ import { hc, home, readTextFile, setShared, shared } from 'herdr';
 
 import { rejoin } from './joined.js';
 import { orderPids } from './order.js';
-import { NAMES_KEY, ORDER_KEY } from './thread-keys.js';
+import { SESSIONS_DIR, THREADS_FILE } from './shelf-paths.js';
+import { NAMES_KEY, ORDER_KEY, PIDS_KEY } from './thread-keys.js';
 
 // a live session's registry name never changes, so the pretty name x draws from its record wins (PK-378)
 /** @param {{ name?: string, display?: string } | null} session */
@@ -29,7 +30,7 @@ export function sessionName(address) {
 // session is the registry file carrying that job id
 /** @param {{ pid?: number, argv?: string[] }} term @returns {Promise<any>} */
 async function sessionOf(term) {
-    const dir = `${home()}/.claude/sessions`;
+    const dir = `${home()}/${SESSIONS_DIR}`;
     /** @param {string} path */
     const read = async (path) => {
         try {
@@ -40,9 +41,7 @@ async function sessionOf(term) {
     };
     // one rule, one reader (FRM-570 rule 8): a thread's name by its pid is x's thread store's; cc's registry stays the
     // door only for a bg thread's job id, which the store does not carry
-    const store = term.pid
-        ? await read(`${home()}/.claude/shelf/threads.json`)
-        : null;
+    const store = term.pid ? await read(`${home()}/${THREADS_FILE}`) : null;
     const own = Array.isArray(store?.threads)
         ? store.threads.find((/** @type {any} */ t) => t?.pid === term.pid)
         : null;
@@ -103,9 +102,6 @@ export function publishNames() {
     if (JSON.stringify(shared(PIDS_KEY) ?? {}) !== JSON.stringify(pids))
         setShared(PIDS_KEY, pids);
 }
-
-// each thread's pid by its address: the top bar reads a thread's wait line from the deck's facts, keyed by pid
-export const PIDS_KEY = 'x-herdr-antenna.pids';
 
 // the pids in his order: the deck orders its sessions and orbit by it (dima, 20:20: «The order in the agents list is the
 // true source for the order in Orbit for threads»); written only on a change

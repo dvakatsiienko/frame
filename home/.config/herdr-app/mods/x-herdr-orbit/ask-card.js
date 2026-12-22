@@ -1,6 +1,7 @@
 // an ask's card in three parts (FRM-620 slice 7), as pure steps: its title, its body as small markdown, the ➡️ line, and
 // the room the title has before the id pill
 
+import { leadEmoji } from './lead-emoji.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, wordsOf } from './orbit-order.js';
 
@@ -139,18 +140,17 @@ export const copyTexts = (text) =>
 // a code span opens and closes on backtick runs of one length, so «`` a `b` c ``» is one span
 export const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/gu;
 
-const LEAD_EMOJI =
-    /^(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*/u;
-
 /**
  * a title's own emoji apart from its words, as T8 draws it: the emoji in its 19 px column, the words wrapping beside it;
  * a round from two on leads with 🔁 in its place (T11) @param {string} title @param {number | null} round
  * @returns {{ emoji: string | null, words: string }}
  */
 export function titleSplit(title, round) {
-    const lead = title.match(LEAD_EMOJI);
-    const words = lead ? title.slice(lead[0].length) : title;
-    return { emoji: round ? '🔁' : (lead?.[1] ?? null), words };
+    const lead = leadEmoji(title);
+    return {
+        emoji: round ? '🔁' : (lead?.emoji ?? null),
+        words: lead?.words ?? title,
+    };
 }
 
 /**

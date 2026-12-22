@@ -44,25 +44,6 @@ export function tabEmojiIn(text) {
         : 'drawn';
 }
 
-// a name's leading emoji, a joined one whole, and the space after it
-const LEAD_EMOJI =
-    /^(\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*/u;
-
-/** a tab's name split at its leading emoji; null when it has none @param {string} label @returns {{ emoji: string, words: string } | null} */
-export function leadEmoji(label) {
-    const lead = LEAD_EMOJI.exec(label);
-    return lead?.[1]
-        ? { emoji: lead[1], words: label.slice(lead[0].length) }
-        : null;
-}
-
-/**
- * the next change to the settings folder: a folder not made yet, or a watch herdr refuses, waits instead, so the read
- * loop asks again later and never stops for the mod's life
- * @param {() => Promise<unknown>} watch @param {() => Promise<unknown>} wait
- */
-export const nextChange = (watch, wait) => watch().catch(() => wait());
-
 export const TAB_SIZE_ROW = 'tabs.size';
 
 /** @typedef {'hug' | 'wide' | 'fill'} TabSize */

@@ -74,7 +74,7 @@ const STEPPED_INK = '59';
  *   its records
  * @property {() => ReturnType<typeof import('./find.js').createFind>} find the chat's search, which marks the rows and the words it matched
  * @property {(id: string) => string} idNow the id of the row that holds a message's line now: an older page may rename it
- * @property {() => import('./look.js').Look} look
+ * @property {() => import('./chat-look.js').Look} look
  * @property {() => boolean} isShowMore his «Show more» switch (FRM-607)
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
@@ -990,7 +990,7 @@ export function createMessageRows(deps) {
         row,
         /**
          * the rows the list draws: the model's, less tool calls when he hides them, each reply's files after it
-         * @param {readonly Row[]} rows @param {import('./look.js').Look} look
+         * @param {readonly Row[]} rows @param {import('./chat-look.js').Look} look
          */
         shown: (rows, look, sides = sideNotesByRow(rows, deps.sideNotes())) =>
             withCallRows(

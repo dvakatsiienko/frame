@@ -16,9 +16,10 @@ import {
     toggleOwn,
 } from './his-reactions.js';
 import { joinIo, newId } from './join-io.js';
-import { JOINS_DIR } from './joins.js';
+import { withRowAdded } from './jsonl.js';
 import { createPopupToggle } from './popup-toggle.js';
 import { editLocked } from './shelf-lock.js';
+import { JOINS_DIR } from './shelf-paths.js';
 import { sidOf } from './thread.js';
 
 const DATA = 'data/x-herdr-chat';
@@ -158,22 +159,20 @@ export function createReactPicks(deps) {
                             emoji,
                         );
                         if (!op) return null;
-                        const row = reactionRow(
-                            {
-                                at: Date.now(),
-                                emoji,
-                                firstWords: it.firstWords,
-                                isLatest: it.isLatest,
-                                messageId: it.target,
-                                op,
-                            },
-                            `rx-${newId()}`,
+                        return withRowAdded(
+                            was,
+                            reactionRow(
+                                {
+                                    at: Date.now(),
+                                    emoji,
+                                    firstWords: it.firstWords,
+                                    isLatest: it.isLatest,
+                                    messageId: it.target,
+                                    op,
+                                },
+                                `rx-${newId()}`,
+                            ),
                         );
-                        const head =
-                            was && !was.endsWith('\n')
-                                ? `${was}\n`
-                                : (was ?? '');
-                        return `${head}${JSON.stringify(row)}\n`;
                     },
                 );
                 const isWritten = answer !== 'held';

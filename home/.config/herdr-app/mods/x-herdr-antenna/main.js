@@ -31,6 +31,7 @@ import { createListDrag } from './drag-view.js';
 import { loadEmoji } from './emoji.js';
 import { emoji } from './emoji-names.js';
 import { HOT_HOURS_ROW_HEIGHT, hotHoursRow } from './hot-hours.js';
+import { layoutNode } from './layout-node.js';
 import { contextBar } from './meter.js';
 import {
     afterTabMove,
@@ -60,10 +61,12 @@ import {
     antennaSettings,
     antennaSettingsText,
 } from './settings.js';
-import { SETTINGS_FILE, saveSettingsFile } from './settings-file.js';
+import { saveSettingsFile } from './settings-file.js';
 import { POPUP_HEIGHT, POPUP_WIDTH, settingsPopup } from './settings-view.js';
+import { SETTINGS_FILE, WIND_FILE } from './shelf-paths.js';
 import { createTabMember } from './tab-loop.js';
 import { HOT_ASK, THREADS_KEY, freshThreads } from './thread-facts.js';
+import { ANTENNA_SETTINGS_KEY } from './thread-keys.js';
 import {
     NAMES,
     publishNames,
@@ -72,7 +75,7 @@ import {
     sessionName,
 } from './thread-names.js';
 import { HEADER_HEIGHT, SIZE, sans } from './ui-type.js';
-import { WIND, WIND_STORE, windOf } from './wind-lines.js';
+import { WIND, windOf } from './wind-lines.js';
 
 /** @typedef {Record<string, import('gpui-kit').Color> & import('./drag-view.js').DragTheme} Theme */
 /** @typedef {import('gpui-kit').Context} Context */
@@ -90,13 +93,10 @@ const ROW_KEYS = 64;
 const PINS = 'x-herdr-antenna.pins';
 const PIN_PRESS = 'x-herdr-antenna.pinPress';
 
-// the knobs live: the popup writes them here as it saves, so antenna and the tab bar redraw at once
-export const SETTINGS_KEY = 'antenna.settings';
-
 /** antenna's knobs as last saved, the defaults before the first read */
 const settingsNow = () =>
     /** @type {Record<string, unknown>} */ (
-        shared(SETTINGS_KEY) ?? antennaSettings(null)
+        shared(ANTENNA_SETTINGS_KEY) ?? antennaSettings(null)
     );
 
 /** knobs' changes saved beside every other row, a refusal said to him @param {Record<string, unknown>} changes */
@@ -106,7 +106,7 @@ export async function saveSettings(changes) {
             { exec, home, readTextFile, writeTextFile },
             (text) => antennaSettingsText(text, changes),
         );
-        setShared(SETTINGS_KEY, antennaSettings(text));
+        setShared(ANTENNA_SETTINGS_KEY, antennaSettings(text));
     } catch (err) {
         notify({
             body: err instanceof Error ? err.message : String(err),
@@ -132,21 +132,12 @@ const factsOf = (pid) => {
           );
 };
 
-/** @param {any} node @param {string} id @returns {any} */
-function find(node, id) {
-    if (node?.id === id) return node;
-    for (const child of node?.children ?? []) {
-        const found = find(child, id);
-        if (found) return found;
-    }
-    return null;
-}
-
 // the sidebar's rail goes by its width, not a flag: dragging its edge narrows it too
-const narrow = () => (find(layout(), 'sidebar')?.size?.px ?? Infinity) < 160;
+const narrow = () =>
+    (layoutNode(layout(), 'sidebar')?.size?.px ?? Infinity) < 160;
 
 function toggleSidebar() {
-    const width = find(layout(), 'sidebar')?.size?.px;
+    const width = layoutNode(layout(), 'sidebar')?.size?.px;
     if (!narrow()) setShared('sidebar.width', width);
     setShared('sidebar.collapsed', !narrow());
     run('layout.resize', {
@@ -301,8 +292,11 @@ export default class Antenna extends View {
             const values = antennaSettings(
                 await readTextFile(`${home()}/${SETTINGS_FILE}`),
             );
-            if (JSON.stringify(shared(SETTINGS_KEY)) !== JSON.stringify(values))
-                setShared(SETTINGS_KEY, values);
+            if (
+                JSON.stringify(shared(ANTENNA_SETTINGS_KEY)) !==
+                JSON.stringify(values)
+            )
+                setShared(ANTENNA_SETTINGS_KEY, values);
             cx.notify();
         });
         /** @type {string[]} his pinned addresses, a set beside the order */
@@ -329,7 +323,7 @@ export default class Antenna extends View {
         const names = (/** @type {import('gpui-kit').Context} */ cx) =>
             cx.spawn(async (cx) => {
                 this.wind = windOf(
-                    await readTextFile(`${home()}/${WIND_STORE}`).catch(
+                    await readTextFile(`${home()}/${WIND_FILE}`).catch(
                         () => /** @type {string | null} */ (null),
                     ),
                 );

@@ -17,13 +17,12 @@ import {
     setShared,
     shared,
     theme,
-    watchFolder,
     writeTextFile,
 } from 'herdr';
 
 import { readClipboard } from './attach-files.js';
 import { attachRow } from './attach-row.js';
-import { PRESS_DIR, pressLine } from './band-press.js';
+import { pressLine } from './band-press.js';
 import { createCardFiles } from './card-files.js';
 import { CHAT_SHOWN, DECK_TOGGLED, chatShownOf } from './chat-asks.js';
 import {
@@ -35,6 +34,8 @@ import {
     tickAsker,
 } from './deck-commands.js';
 import { loadEmoji, needEmoji } from './emoji.js';
+import { isImagePath } from './file-links.js';
+import { onFolderChange } from './folder-change.js';
 import { leftKeys } from './left-keys.js';
 import {
     LEGACY_DECK_OWN_STORE,
@@ -54,19 +55,17 @@ import {
 } from './orbit.js';
 import { CARD_DEFAULTS, cardLooks } from './orbit-cards.js';
 import {
-    PIDS_KEY,
     addressOf,
     focusedOf,
     inReadOrder,
     isRowMidturn,
 } from './orbit-order.js';
 import { createOrbitView } from './orbit-view.js';
-import { isPictureName } from './pictures.js';
 import { createDeliver } from './pitcher-send.js';
 import { appendPress } from './press-write.js';
 import { createPresses, hasPushLanded } from './presses.js';
 import { readReducedMotion } from './reduced-motion.js';
-import { SETTINGS_DIR, SETTINGS_FILE, settingRowsIn } from './settings-file.js';
+import { settingRowsIn } from './settings-file.js';
 import {
     SESSIONS,
     STATES,
@@ -77,6 +76,7 @@ import {
     sessions,
     states,
 } from './shelf.js';
+import { PRESS_DIR, SETTINGS_DIR, SETTINGS_FILE } from './shelf-paths.js';
 import { createSteerFiles } from './steer-files.js';
 import { createSteerBoxes } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
@@ -88,6 +88,7 @@ import {
     nextThreads,
     threadFacts,
 } from './thread-facts.js';
+import { PIDS_KEY } from './thread-keys.js';
 import { withPending } from './ticks-file.js';
 import { isFirstAsk, leapStepAt } from './trout-leap.js';
 import { createTypingInto, typerOf } from './typing-into.js';
@@ -361,19 +362,7 @@ export default class Deck extends View {
                 `${home()}/${PRESS_DIR}`,
                 `${home()}/${SETTINGS_DIR}`,
             ]) {
-                cx.spawn(async (cx) => {
-                    for (;;) {
-                        await watchFolder(folder).catch(
-                            () =>
-                                /** @type {Promise<string[]>} */ (
-                                    new Promise((done) =>
-                                        cx.timer.after(5000, () => done([])),
-                                    )
-                                ),
-                        );
-                        this.reload(cx);
-                    }
-                });
+                onFolderChange(cx, folder, (cx) => this.reload(cx));
             }
         });
     }
@@ -482,11 +471,11 @@ export default class Deck extends View {
     chipsOf(t, key, isLocked) {
         const files = this.steerFiles.of(key);
         if (!files.length) return [];
-        const pictures = files.filter(isPictureName);
+        const pictures = files.filter(isImagePath);
         return [
             attachRow(t, {
                 files: files.map((path) => ({
-                    isPicture: isPictureName(path),
+                    isPicture: isImagePath(path),
                     path,
                     preview: this.files.previewOf(path),
                 })),

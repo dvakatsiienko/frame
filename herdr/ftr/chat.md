@@ -284,6 +284,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a click on a picture's square, over the quill, under his message or in a reply's file row, opens the viewer over the chat on the whole picture, framed on a veil as its board draws it: ✕ in the corner, round ‹ › beside the picture among its siblings, and one pill under it with the name, «n of N», − its level (a click fits) +, «📋 copy», then open and Show in Finder, which no board draws (FRM-591 F); keys ← → + − 0 ⌘C Esc (FRM-638 slice 5, W33/W35), each button's hint card naming its key as a cap; Esc closes it wherever in the chat the keyboard sits, and with nothing open closes nothing (dima, 25 Nov 16:31)
   - and each picture opens fitted to the room, never past its real size, and zooms from 25 % to 400 % of that, a larger one scrolling; ← → stop at the first and the last; a click beside the picture closes nothing; each tool names itself and its key on hover
   - and a picture whose file is gone shows from the copy an earlier opening left, marked «earlier copy», its tools on that copy, and a ⌘-click opens it there too; else a note says which file is no longer where, or cannot be read (FRM-620)
+  - and a picture shot again at the same path shows as it is now, in the viewer and in the next message's square, never as herdr drew it before (FRM-768)
   - and the viewer's open, or a ⌘-click on any picture square, starts CleanShot X annotate on the file, or Preview, as «open pictures in» says in x-herdr-settings (FRM-587 W1, dima 16:59)
   - and with the viewer open, a click into another pane or mod (orbit's steer box, phases' steer box, a terminal) keeps its focus: the viewer takes the keyboard back only from the chat's own list or quill, and ← → + − 0 ⌘C Esc work while it holds it (dima 18:14, a click into orbit's steer box lost its focus at once)
   - and every square is sharp and fills its frame: a 288 px cut of the picture's middle (dima 17:00, «too blurry»)
@@ -494,7 +495,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he changes a row, then the chat redraws in it at once: narrow keeps rows and the quill in an 820 px column; tool calls hidden leave the list; the message he was reading stays on the same line
   - when he picks a colour for «text (all of herdr)», then herdr's whole text takes it; Reset puts back the colour herdr had before his first pick
   - decision: only the rows the chat acts on show (dima's o5, 2026-11-18); accent, his messages, background, system lines and earlier replies come back with their slices
-  - decision: the popover is its own mod, its rows as data (`rows.js`) and one typed reader of the store (`look.js`), copied into the chat and held equal by a test
+  - decision: the popover is its own mod, its rows as data (`rows.js`) and one typed reader of the store (`_shared/chat-look.js`), the chat's too
 - ⬜ x-herdr-settings, «settings» (FRM-638 slice 7, W42, FRM-566)
   - makes: `~/.claude/shelf/herdr-settings/settings.json`, `{v, rows}`
   - when he presses 🎛️ on the band, or ⌘⇧, anywhere (⌘, stays herdr's own settings)

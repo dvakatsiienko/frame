@@ -3,7 +3,7 @@
 
 import { Button, h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
-import { exec, home, settings, shared } from 'herdr';
+import { exec, home, shared } from 'herdr';
 
 import {
     CARD,
@@ -36,14 +36,13 @@ import { LOCKED_TIP } from './steer-kit.js';
 import { ORDER_KEY } from './thread-keys.js';
 import { linkOf } from './ticket-link.js';
 import { tint } from './tint.js';
+import { mono } from './ui-type.js';
 
 // T8: a card a turn took fades to 72 %
 const TAKEN_OPACITY = 0.72;
 // the words a new round changed: a highlighter's yellow (FRM-753:W19, T11's ink at 10 % read as broken code spans);
 // a theme with no `ask_changed` keeps the board's ink
 const CHANGED_MARK = '1a';
-// a quoted command's font: his terminal's, as the chat's mono look reads it
-const MONO = () => String(settings().font_family ?? 'JetBrains Mono');
 
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
 /** @typedef {import('./deck-types.js').Context} Context */
@@ -228,7 +227,7 @@ export function createOrbitView(deps) {
                 el.child(
                     copyRow(t, {
                         copiedId: copied?.key ?? null,
-                        font: MONO(),
+                        font: mono(),
                         key,
                         onCopy: copy,
                         texts: copies,
@@ -546,7 +545,7 @@ export function createOrbitView(deps) {
                             askMarkdown(parts.command),
                             t.foreground,
                             SIZE.secondary,
-                        ).font_family(MONO()),
+                        ).font_family(mono()),
                     ),
             );
     }

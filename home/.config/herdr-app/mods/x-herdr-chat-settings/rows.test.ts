@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { lookOf } from './look.js';
+import { lookOf } from './chat-look.js';
 import { ROWS } from './rows.js';
 
 describe('the popover’s rows', () => {

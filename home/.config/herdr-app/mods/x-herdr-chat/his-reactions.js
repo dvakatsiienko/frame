@@ -2,6 +2,8 @@
 // in the shape x-mod-stash reads (its tests/fixtures/reaction-join-row.ts), the last row of an emoji deciding; on his
 // own message, kept in the chat's own data folder, never reaching a thread
 
+import { rowsIn } from './jsonl.js';
+
 /** the press on a bubble's react icon, told the list as a picture square's press is */
 export const REACT_PRESS = 'react:icon';
 
@@ -31,34 +33,24 @@ export const reactionRow = (it, id) => ({
  * @param {string | null} text
  * @returns {ReactionRow[]}
  */
-export function reactionRowsOf(text) {
-    return (text ?? '').split('\n').flatMap((line) => {
-        try {
-            const r = JSON.parse(line);
-            return r?.kind === 'reaction' &&
+export const reactionRowsOf = (text) =>
+    rowsIn(text)
+        .filter(
+            (r) =>
+                r.kind === 'reaction' &&
                 typeof r.id === 'string' &&
                 (r.op === 'add' || r.op === 'remove') &&
                 typeof r.emoji === 'string' &&
-                typeof r.messageId === 'string'
-                ? [
-                      {
-                          at: typeof r.at === 'number' ? r.at : 0,
-                          emoji: r.emoji,
-                          firstWords:
-                              typeof r.firstWords === 'string'
-                                  ? r.firstWords
-                                  : '',
-                          id: r.id,
-                          messageId: r.messageId,
-                          op: r.op,
-                      },
-                  ]
-                : [];
-        } catch {
-            return [];
-        }
-    });
-}
+                typeof r.messageId === 'string',
+        )
+        .map((r) => ({
+            at: typeof r.at === 'number' ? r.at : 0,
+            emoji: r.emoji,
+            firstWords: typeof r.firstWords === 'string' ? r.firstWords : '',
+            id: r.id,
+            messageId: r.messageId,
+            op: r.op,
+        }));
 
 /** an emoji as x-mod-stash keys it (its reactions.ts `emojiKey`): its skin tone and variation mark left out @param {string} emoji */
 const emojiKey = (emoji) => emoji.replace(/\uFE0F|[\u{1F3FB}-\u{1F3FF}]/gu, '');

@@ -20,7 +20,6 @@ import {
     shared,
     spaces,
     theme,
-    watchFolder,
 } from 'herdr';
 
 import { banner, lineTrout } from './banner.js';
@@ -37,15 +36,16 @@ import {
 } from './close-threads.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
+import { onFolderChange } from './folder-change.js';
 import { groundFollow } from './ground.js';
 import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
+import { leadEmoji } from './lead-emoji.js';
 import { cornerStrip, keyHint, stateColor, stateStrip } from './parts.js';
 import { Picker } from './picker.js';
 import {
     ASK_CONTEXT,
     ASK_KEYS,
-    PIDS_KEY,
     askAction,
     askBegin,
     askEnd,
@@ -59,25 +59,20 @@ import {
     swallow,
     tabState,
 } from './pills.js';
-import { SETTINGS_DIR, SETTINGS_FILE } from './settings-file.js';
+import { SETTINGS_DIR, SETTINGS_FILE } from './shelf-paths.js';
 import { tabDrops } from './tab-drops.js';
 import { tabItems } from './tab-menu.js';
 import {
     CARD_WIDTHS,
-    leadEmoji,
-    nextChange,
     tabEmojiIn,
     tabLookIn,
     tabSizeIn,
     tabStatusIn,
 } from './tab-status.js';
 import { THREADS_KEY } from './thread-facts.js';
-import { NAMES_KEY } from './thread-keys.js';
+import { ANTENNA_SETTINGS_KEY, NAMES_KEY, PIDS_KEY } from './thread-keys.js';
 import { isDark } from './tint.js';
 import { SIZE, sans } from './ui-type.js';
-
-// antenna's knobs as it saves them; «show tabs» off draws the focused thread in place of the pills
-const ANTENNA_SETTINGS = 'antenna.settings';
 
 /** @typedef {import('gpui-kit').Color} Color */
 /** @typedef {Record<string, Color>} Theme */
@@ -208,35 +203,25 @@ export default class TabPills extends View {
         this.tabEmoji = 'drawn';
         /** @type {import('./tab-status.js').TabSize} */
         this.tabSize = 'hug';
-        cx.spawn(async (cx) => {
-            for (;;) {
-                const text = await readTextFile(
-                    `${home()}/${SETTINGS_FILE}`,
-                ).catch(() => /** @type {string | null} */ (null));
-                const status = tabStatusIn(text);
-                const look = tabLookIn(text);
-                const emoji = tabEmojiIn(text);
-                const size = tabSizeIn(text);
-                if (
-                    status !== this.tabStatus ||
-                    look !== this.tabLook ||
-                    emoji !== this.tabEmoji ||
-                    size !== this.tabSize
-                ) {
-                    this.tabStatus = status;
-                    this.tabLook = look;
-                    this.tabEmoji = emoji;
-                    this.tabSize = size;
-                    cx.notify();
-                }
-                // a folder not made yet is asked again later, so its first write is still read
-                await nextChange(
-                    () => watchFolder(`${home()}/${SETTINGS_DIR}`),
-                    () =>
-                        new Promise((done) =>
-                            cx.timer.after(5000, () => done(null)),
-                        ),
-                );
+        onFolderChange(cx, `${home()}/${SETTINGS_DIR}`, async (cx) => {
+            const text = await readTextFile(`${home()}/${SETTINGS_FILE}`).catch(
+                () => /** @type {string | null} */ (null),
+            );
+            const status = tabStatusIn(text);
+            const look = tabLookIn(text);
+            const emoji = tabEmojiIn(text);
+            const size = tabSizeIn(text);
+            if (
+                status !== this.tabStatus ||
+                look !== this.tabLook ||
+                emoji !== this.tabEmoji ||
+                size !== this.tabSize
+            ) {
+                this.tabStatus = status;
+                this.tabLook = look;
+                this.tabEmoji = emoji;
+                this.tabSize = size;
+                cx.notify();
             }
         });
         this.drag = createListDrag({
@@ -448,7 +433,7 @@ export default class TabPills extends View {
         // his «tab size» (FRM-753:W3): the cards hug their names, or stand wider toward the pills
         const width = CARD_WIDTHS[this.tabSize];
         const knobs = /** @type {Record<string, unknown> | null} */ (
-            shared(ANTENNA_SETTINGS)
+            shared(ANTENNA_SETTINGS_KEY)
         );
         const isTabsHidden = knobs?.['antenna.showTabs'] === false;
         const dragTheme = /** @type {import('./drag-view.js').DragTheme} */ (t);

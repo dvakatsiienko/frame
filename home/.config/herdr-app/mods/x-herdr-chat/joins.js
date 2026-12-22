@@ -3,10 +3,10 @@
 // (`<sid>.jsonl.lock`, a mkdir); the stash hands the rows into the turn and lists each id in the thread's herdr state as
 // `joins: {joined, waiting, push}`, `joined` only once the turn that took it completed (FRM-584's contract)
 
+import { rowsIn, withRowAdded, withRowReplaced, withoutRow } from './jsonl.js';
 import { GRADE_LEAD } from './note-text.js';
 import { editLocked } from './shelf-lock.js';
 
-export const JOINS_DIR = '.claude/shelf/herdr-joins';
 // a row the thread's state lists nowhere this long after the write was never taken: the stash is off or gone
 export const JOIN_TAKE_MS = 60 * 1000;
 // how long the button reads «joined»
@@ -46,10 +46,7 @@ export const joinKindOf = (note) =>
 
 /** any row appended whole, a reaction's included (FRM-582) @param {JoinIo} io @param {string} path @param {object} row */
 export const appendRow = async (io, path, row) =>
-    (await editLocked(io, path, (was) => {
-        const head = was && !was.endsWith('\n') ? `${was}\n` : (was ?? '');
-        return `${head}${JSON.stringify(row)}\n`;
-    })) === 'written';
+    (await editLocked(io, path, (was) => withRowAdded(was, row))) === 'written';
 
 /** one join row appended @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind] */
 export const appendJoin = (io, path, id, text, kind = null) =>
@@ -60,22 +57,9 @@ export const appendJoin = (io, path, id, text, kind = null) =>
  * yet, the file as it was @param {JoinIo} io @param {string} path @param {string} id @param {string} text @param {JoinKind} [kind]
  */
 export const retextJoin = async (io, path, id, text, kind = null) =>
-    (await editLocked(io, path, (was) => {
-        let isFound = false;
-        const next = (was ?? '')
-            .split('\n')
-            .map((line) => {
-                try {
-                    if (JSON.parse(line)?.id !== id) return line;
-                    isFound = true;
-                    return JSON.stringify(rowOf(id, text, kind));
-                } catch {
-                    return line;
-                }
-            })
-            .join('\n');
-        return isFound ? next : null;
-    })) === 'written';
+    (await editLocked(io, path, (was) =>
+        withRowReplaced(was, id, rowOf(id, text, kind)),
+    )) === 'written';
 
 /**
  * a waiting join's row leaves the file: «none» when no row holds it (a turn took it, or the write that adds it has not
@@ -83,7 +67,7 @@ export const retextJoin = async (io, path, id, text, kind = null) =>
  */
 export const takeOutJoin = (io, path, id) =>
     editLocked(io, path, (was) => {
-        const next = dropJoin(was ?? '', id);
+        const next = withoutRow(was, id);
         return next === (was ?? '') ? null : next;
     });
 
@@ -95,14 +79,7 @@ export const takeOutJoin = (io, path, id) =>
 export function backTexts(file, taken) {
     /** @type {Map<string, string>} */
     const rows = new Map();
-    for (const line of file.split('\n')) {
-        let row;
-        try {
-            row = JSON.parse(line);
-        } catch {
-            continue;
-        }
-        const { id, text } = row ?? {};
+    for (const { id, text } of rowsIn(file)) {
         if (typeof id !== 'string' || !id || rows.has(id)) continue;
         if (typeof text === 'string' && text.trim()) rows.set(id, text);
     }
@@ -131,20 +108,6 @@ export function joinStatus(joins, id, writtenAt, now) {
 export function pushReason(joins) {
     if (!joins) return 'sent: joins are off for this thread';
     return null;
-}
-
-/** the join file without one id's rows, every other line as written @param {string} file @param {string} id */
-export function dropJoin(file, id) {
-    return file
-        .split('\n')
-        .filter((line) => {
-            try {
-                return JSON.parse(line)?.id !== id;
-            } catch {
-                return true;
-            }
-        })
-        .join('\n');
 }
 
 // x-mod-stash hands joins into a turn as one model-only context line (slipstream.ts `slipstreamNotes`), headed by the

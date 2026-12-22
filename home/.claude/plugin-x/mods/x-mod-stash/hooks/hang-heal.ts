@@ -50,52 +50,55 @@ async function addNotes($: EngineInterface, owner: string, lines: string[]) {
     await $.store.set(HANG_NOTES + owner, [...(was ?? []), ...lines]);
 }
 
-async function watcherStatus($: EngineInterface, dir: string) {
-    return parsed(
+// the watcher now: its folder, whether it delivers, and how long ago it last ticked; undefined with no home folder
+async function watcherNow($: EngineInterface) {
+    const home = await homeDir($).catch(() => undefined);
+    if (!home) return undefined;
+    const dir = `${home}/.claude/shelf/hang-heal`;
+    const status = parsed(
         await $.fs.read(`${dir}/status.json`).catch(() => undefined),
     ) as { deliver?: unknown; stamp?: unknown } | undefined;
+    const stamp = typeof status?.stamp === 'number' ? status.stamp : undefined;
+    const age = (await $.clock.now()) - (stamp ?? 0);
+    return {
+        age,
+        dir,
+        isDelivering: status?.deliver === true,
+        isStale: age >= STALE_MS,
+        stamp,
+    };
 }
 
 // the cutover's one switch: while it is on and the watcher ticks, it tells a parked lane and the parked wake's own turn
 // steps aside; a stopped watcher hands the parked lanes back to it
 export async function isHangDelivering($: EngineInterface) {
-    const home = await homeDir($).catch(() => undefined);
-    if (!home) return false;
-    const status = await watcherStatus($, `${home}/.claude/shelf/hang-heal`);
+    const watcher = await watcherNow($);
     return (
-        status?.deliver === true &&
-        typeof status.stamp === 'number' &&
-        (await $.clock.now()) - status.stamp < STALE_MS
+        watcher?.isDelivering === true &&
+        watcher.stamp !== undefined &&
+        !watcher.isStale
     );
 }
 
 // the minutes since the watcher last ticked, while it delivers and has stopped 3 min or more; else undefined
 export async function watcherDownMin($: EngineInterface) {
-    const home = await homeDir($).catch(() => undefined);
-    if (!home) return undefined;
-    const status = await watcherStatus($, `${home}/.claude/shelf/hang-heal`);
-    if (status?.deliver !== true || typeof status.stamp !== 'number')
-        return undefined;
-    const age = (await $.clock.now()) - status.stamp;
-    return age >= STALE_MS ? Math.floor(age / 60_000) : undefined;
+    const watcher = await watcherNow($);
+    if (!watcher?.isDelivering || watcher.stamp === undefined) return undefined;
+    return watcher.isStale ? Math.floor(watcher.age / 60_000) : undefined;
 }
 
 export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     const owner = ownerOf(await selfRecord($).catch(() => undefined));
-    const home = await homeDir($).catch(() => undefined);
-    if (!owner || !home) return;
-    const dir = `${home}/.claude/shelf/hang-heal`;
-    const status = await watcherStatus($, dir);
+    const watcher = owner ? await watcherNow($) : undefined;
+    if (!owner || !watcher) return;
     // delivery off forgets the cursor, so turning it on again starts at the log's end and never floods what it held back
-    if (status?.deliver !== true) {
+    if (!watcher.isDelivering) {
         if ((await $.store.get(HANG_READ + owner)) !== undefined)
             await $.store.delete(HANG_READ + owner);
         return;
     }
-    const stamp = typeof status.stamp === 'number' ? status.stamp : 0;
+    const { age, dir, isStale, stamp = 0 } = watcher;
     if (owner === MAIN_OWNER) {
-        const age = (await $.clock.now()) - stamp;
-        const isStale = age >= STALE_MS;
         if (isStale && !isStaleTold) {
             await addNotes($, owner, [
                 `🩺 hang-heal's watcher is down: its last tick was ${Math.round(age / 60_000)} min ago, so nothing stuck is seen; restart it, loaded or not: launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.dima.x-hang-heal.plist; launchctl kickstart -k gui/$(id -u)/com.dima.x-hang-heal`,

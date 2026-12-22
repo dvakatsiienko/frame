@@ -1,6 +1,8 @@
 // x-herdr-chat-header's rules, with no drawing in them: what the row shows for one thread, and what each press does.
 // one row for both views: above the chat it shows the chat's thread, on a Terminal pane that pane
 
+import { layoutNode } from './layout-node.js';
+
 /** @typedef {'chat' | 'terminal'} View */
 /** @typedef {'files' | 'changes'} Panel */
 /** @typedef {'split-right' | 'split-down' | 'zoom' | 'close' | 'new-tab' | Panel | 'search' | 'settings'} ControlKind */
@@ -231,8 +233,8 @@ export function pressOf(kind, at) {
  * @param {unknown} tree @returns {Panel | null}
  */
 export function shownPanelIn(tree) {
-    const panel = findNode(tree, 'panel');
-    const body = findNode(tree, 'panel-body');
+    const panel = layoutNode(tree, 'panel');
+    const body = layoutNode(tree, 'panel-body');
     if (!panel || panel.hidden) return null;
     return PANELS.find((p) => p.kind === body?.active)?.kind ?? null;
 }
@@ -245,22 +247,7 @@ const isPaneKind = (kind) =>
     kind === 'close';
 
 /** whether a stack with this id is in the layout @param {unknown} tree @param {string | undefined} id */
-export const hasNode = (tree, id) => Boolean(id && findNode(tree, id));
-
-/** @param {unknown} node @param {string} id @returns {{ id?: string, hidden?: boolean, active?: string } | null} */
-function findNode(node, id) {
-    const n =
-        /** @type {{ id?: string, hidden?: boolean, active?: string, children?: unknown[] } | null} */ (
-            node
-        );
-    if (!n || typeof n !== 'object') return null;
-    if (n.id === id) return n;
-    for (const child of n.children ?? []) {
-        const found = findNode(child, id);
-        if (found) return found;
-    }
-    return null;
-}
+export const hasNode = (tree, id) => Boolean(id && layoutNode(tree, id));
 
 /** herdr's side panels switched on in its settings (shared `workspace.panels`); both until he picks @param {unknown} stored */
 export const panelsEnabled = (stored) =>

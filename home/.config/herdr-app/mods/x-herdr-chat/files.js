@@ -10,6 +10,7 @@ import {
     sentRowId,
     unsendRowId,
 } from './row-id.js';
+import { blankRow } from './row-model.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
 
@@ -96,28 +97,22 @@ function filesOf(row, home, cache) {
         }));
         const pictures = links.filter((f) => isPicture(f.path));
         /** @param {string} id @param {string} text @param {string | null} path @returns {Row} */
-        const fileRow = (id, text, path) => ({
-            at: row.at,
-            delivery: null,
-            files: [],
-            id,
-            isTurnStart: false,
-            isWaiting: false,
-            kind: 'file',
-            ...(path ? { path } : {}),
-            pictures: path
-                ? []
-                : pictures.map((f) => ({
-                      data: null,
-                      id: f.id,
-                      media: null,
-                      path: f.path,
-                  })),
-            replyId: null,
-            text,
-            tools: [],
-            version: row.version,
-        });
+        const fileRow = (id, text, path) =>
+            blankRow(id, 'file', {
+                at: row.at,
+                ...(path
+                    ? { path }
+                    : {
+                          pictures: pictures.map((f) => ({
+                              data: null,
+                              id: f.id,
+                              media: null,
+                              path: f.path,
+                          })),
+                      }),
+                text,
+                version: row.version,
+            });
         // a reply's pictures draw together as squares under it, the way his own do; any other file is its own row
         had = {
             files: [

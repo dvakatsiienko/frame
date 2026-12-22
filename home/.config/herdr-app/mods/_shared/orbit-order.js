@@ -93,9 +93,6 @@ export const byName = (a, b) => {
     return words(a).localeCompare(words(b));
 };
 
-// antenna's address → pid map: the deck finds the focused thread's pid by it
-export const PIDS_KEY = 'x-herdr-antenna.pids';
-
 /**
  * the focused thread: its address in herdr's agents, its pid by antenna's map
  * @param {{ address: string, focused?: boolean }[]} agents herdr's `agents()` @param {unknown} pids `shared(PIDS_KEY)`

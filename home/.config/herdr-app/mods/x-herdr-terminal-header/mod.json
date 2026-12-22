@@ -1,5 +1,5 @@
 {
     "place": "none",
-    "shared": ["hint.js", "parts.js", "ui-type.js"],
+    "shared": ["hint.js", "layout-node.js", "parts.js", "ui-type.js"],
     "title": "x-herdr terminal header"
 }

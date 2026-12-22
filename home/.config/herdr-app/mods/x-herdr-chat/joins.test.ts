@@ -4,7 +4,6 @@ import {
     JOIN_TAKE_MS,
     appendJoin,
     backTexts,
-    dropJoin,
     joinStatus,
     joinedTexts,
     pushReason,
@@ -157,22 +156,6 @@ describe('an ended thread hands its unjoined rows back: each comes to the quill 
             texts: ['second'],
         });
         expect(backTexts(back, ['b1', 'b2'])).toEqual({ ids: [], texts: [] });
-    });
-});
-
-describe('a waiting join taken back: its row leaves the file, the others stay as written', () => {
-    test('only that id goes', () => {
-        expect(
-            dropJoin(
-                '{"id":"a1","text":"one"}\n{"id":"a2","text":"two"}\nnot json\n',
-                'a1',
-            ),
-        ).toBe('{"id":"a2","text":"two"}\nnot json\n');
-    });
-    test('an id not in the file changes nothing', () => {
-        expect(dropJoin('{"id":"a2","text":"two"}\n', 'a1')).toBe(
-            '{"id":"a2","text":"two"}\n',
-        );
     });
 });
 

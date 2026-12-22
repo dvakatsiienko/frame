@@ -16,20 +16,15 @@ import {
     setShared,
     shared,
     theme,
-    watchFolder,
     writeTextFile,
 } from 'herdr';
 
 import { loadEmoji } from './emoji.js';
+import { onFolderChange } from './folder-change.js';
 import { leftKeys } from './left-keys.js';
 import { carryDeckValues } from './legacy.js';
 import { SIZE } from './look.js';
-import {
-    PIDS_KEY,
-    focusedOf,
-    inReadOrder,
-    isRowMidturn,
-} from './orbit-order.js';
+import { focusedOf, inReadOrder, isRowMidturn } from './orbit-order.js';
 import { phasesShown } from './phases-shown.js';
 import { phasesResize } from './phases-size.js';
 import { createPhasesView } from './phases-view.js';
@@ -39,7 +34,7 @@ import { SESSIONS, STATES, TICKS, sessions, states } from './shelf.js';
 import { createSteerBoxes } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
 import { THREADS_BEAT_MS } from './thread-facts.js';
-import { ORDER_KEY } from './thread-keys.js';
+import { ORDER_KEY, PIDS_KEY } from './thread-keys.js';
 import { withPending } from './ticks-file.js';
 import { sans } from './ui-type.js';
 
@@ -146,19 +141,7 @@ export default class Phases extends View {
                 this.reload(cx);
             });
             for (const folder of [SESSIONS, STATES])
-                cx.spawn(async (cx) => {
-                    for (;;) {
-                        await watchFolder(folder).catch(
-                            () =>
-                                /** @type {Promise<string[]>} */ (
-                                    new Promise((done) =>
-                                        cx.timer.after(5000, () => done([])),
-                                    )
-                                ),
-                        );
-                        this.reload(cx);
-                    }
-                });
+                onFolderChange(cx, folder, (cx) => this.reload(cx));
         });
     }
 

@@ -12,8 +12,8 @@ export function meterLevel(percent, wind = WIND) {
     return percent >= wind.notice ? 'warm' : 'calm';
 }
 
-// herdr's settings and cc's 🎛️ pane both edit the two lines, the last edit wins: x-mod-stash writes the pair it applies here
-export const WIND_STORE = '.claude/shelf/second-wind.json';
+// herdr's settings and cc's 🎛️ pane both edit the two lines, the last edit wins: x-mod-stash writes the pair it applies
+// to its second wind file (`WIND_FILE` in shelf-paths.js)
 
 /** what the stash applies now: the second wind's switches and lines, its other numbers, each thread's 🍃 by session
  * @param {string | null} text the store's text @returns {Record<string, unknown>} */

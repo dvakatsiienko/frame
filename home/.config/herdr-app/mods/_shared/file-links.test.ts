@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { fileLinks } from './file-links.js';
+import { fileLinks, isImagePath, isPicture } from './file-links.js';
 
 const HOME = '/Users/dima';
 
@@ -86,4 +86,27 @@ describe("a reply's files each get one row (FRM-587)", () => {
             fileLinks('/tmp/dir https://x.dev/a.png ./a.png src/a.png', HOME),
         ).toEqual([]);
     });
+});
+
+describe('a picture, by its path', () => {
+    test.each([
+        ['/a/shot.png', true, true],
+        ['/a/b.JPG', true, true],
+        ['/a/c.jpeg', true, true],
+        ['/a/d.gif', true, true],
+        ['/a/e.webp', true, true],
+        // macOS shows it, Claude Code can't read it: a chip in his box, a square under a reply
+        ['/a/f.heic', false, true],
+        ['/a/notes.md', false, false],
+        ['/a/png', false, false],
+        ['/a/shot.png.txt', false, false],
+        ['/a/.png', false, false],
+        ['/a/dir/', false, false],
+        ['/a/scan.tiff', false, false],
+    ])(
+        '%s: Claude reads it %s, the viewer shows it %s',
+        (path, read, shown) => {
+            expect([isImagePath(path), isPicture(path)]).toEqual([read, shown]);
+        },
+    );
 });
