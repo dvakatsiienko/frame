@@ -4,10 +4,10 @@ title: 'backlog 2.0: what milestones, drafts, docs and decisions could do for us
 status: done
 assignee: []
 created_date: '2026-12-19T16:19:51Z'
-updated_date: '2026-12-22T09:32:34Z'
+updated_date: '2026-12-22T09:34:21Z'
 field_updated_at:
-  content: '2026-12-22T09:32:34.194Z'
   status: '2026-12-22T09:32:34.194Z'
+  content: '2026-12-22T09:34:21.901Z'
 labels:
   - xs
 dependencies: []
@@ -49,4 +49,6 @@ PK-504:W11 (2026-12-22 07:36, dima, o1 steer): Quite a lot of docs: did you move
 07:39 the two folder links are out again: with them in, every read of the pocket took 10 s and edits were refused («record files kept changing during the read») while a linked doc had an unsaved git change; without them 0.1 to 1 s. the roadmap page stays, it is a plain file. nothing in docs/ was moved or changed by them
 
 close: 2026-12-22 11:30, dima: «pk-504 - we can close it?» — every question answered this morning; the roadmap page stays in the Docs tab, the other parts are second homes for things we have
+
+close: W1 done, probed on 2.0.0; W2 done, looked at; W3 dropped, decisions already live in the tickets and memory; W4 done, the roadmap page in Docs, the folder links dropped as too slow; W5 dropped, a draft has no use for either of us; W6 dropped, milestones stay in linear; W7 done, the picture: one roadmap page; W8 done, answered 07:26; W9 done, answered 07:30; W10 done, live 07:33; W11 done, nothing was moved
 <!-- SECTION:NOTES:END -->
