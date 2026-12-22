@@ -1217,3 +1217,78 @@ for (const [why, ends, name] of [
         const r = await jobEnds($, ends);
         expect([r.consumed, w.queued.length]).toEqual([undefined, 1]);
     });
+
+// one slot served main and tilde, so an answer to one spent the other's question (the hunt's bugs-cc 39)
+test("a member's word to tilde leaves clio's question to it open, and spends tilde's own", async ($, on) => {
+    const w = world(on, { name: '🪼 tilde', peers: [CODIE] });
+    await start($);
+    const asked = { '🔧codie:mods': EVEN - MIN };
+    w.store.set('quiet-asked', asked);
+    const first = await ping($, 'the second one');
+    w.store.set('quiet-asked:tilde', asked);
+    const second = await ping($, 'the second one, yes');
+    expect([
+        (first as { consumed?: string }).consumed !== undefined,
+        (second as { consumed?: string }).consumed !== undefined,
+        w.store.get('quiet-asked'),
+        w.store.get('quiet-asked:tilde'),
+    ]).toEqual([true, false, asked, {}]);
+});
+
+// the near-misses of a slot: a name inside a longer name, each order, a second word, a question asked again
+const MODS = CODIE.name;
+const MODS_2 = `${CODIE.name}2`;
+for (const [what, asked, said, passed] of [
+    ['the long name speaks first', [MODS], [MODS_2, MODS], [MODS]],
+    ['the short name speaks first', [MODS_2], [MODS, MODS_2], [MODS_2]],
+    ['both asked, short first', [MODS, MODS_2], [MODS, MODS_2], [MODS, MODS_2]],
+    ['both asked, long first', [MODS_2, MODS], [MODS_2, MODS], [MODS_2, MODS]],
+    ['one answers twice', [MODS], [MODS, MODS], [MODS]],
+    ['asked twice, answered twice', [MODS, MODS], [MODS, MODS], [MODS]],
+] as const)
+    for (const name of ['🦉 clio', '🪼 tilde'] as const)
+        test(`only the asked member's first word reaches ${name}: ${what}`, async ($, on) => {
+            const w = world(on, {
+                name,
+                peers: [
+                    CODIE,
+                    { ...CODIE, name: MODS_2, pid: 72, sessionId: 'codie-2' },
+                ],
+            });
+            await start($);
+            for (const to of asked) await send($, to, '[ask] a or b?');
+            const got: string[] = [];
+            for (const from of said) {
+                await w.skip(1_000);
+                const r = (await ping($, 'the second one', from)) as {
+                    consumed?: string;
+                };
+                if (r.consumed === undefined) got.push(from);
+            }
+            expect(got).toEqual([...passed]);
+        });
+
+test("tilde's question opens tilde's own slot", async ($, on) => {
+    const w = world(on, { name: '🪼 tilde', peers: [CODIE] });
+    await start($);
+    await send($, CODIE.name, '[ask] a or b?');
+    expect([
+        w.store.has('quiet-asked'),
+        Object.keys((w.store.get('quiet-asked:tilde') as object) ?? {}),
+    ]).toEqual([false, ['🔧codie:mods']]);
+});
+
+test('a member reads the slot of the coordinator it writes to', async ($, on) => {
+    const w = world(on, {
+        name: MEMBER,
+        peers: [CLIO, { name: '🪼 tilde', pid: 93, sessionId: 'tilde-sid' }],
+    });
+    await start($);
+    w.store.set('quiet-asked:tilde', { '🔧codie:mods': EVEN - MIN });
+    const toClio = await send($, '🦉 clio', 'the second one');
+    const toTilde = await send($, '🪼 tilde', 'the second one');
+    expect([
+        toClio.context?.some((c) => c.startsWith('pushed')),
+        toTilde.context?.some((c) => c.startsWith('pushed')),
+    ]).toEqual([false, true]);
+});

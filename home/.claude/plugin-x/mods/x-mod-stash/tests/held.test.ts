@@ -6,6 +6,7 @@ import {
     PID,
     SID,
     codiePeer,
+    endTurn,
     held,
     laneCard,
     logOf,
@@ -99,8 +100,10 @@ test('a list that will not empty waits, and reaches the prompt after once', asyn
     await say($, 'one');
     const during = held(w);
     isBroken = false;
+    await endTurn($);
     await say($, 'two');
     const reached = held(w).join('\n');
+    await endTurn($);
     await say($, 'three');
     expect([during, reached.includes('once only'), held(w)]).toEqual([
         [],

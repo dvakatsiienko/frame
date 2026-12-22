@@ -64,10 +64,11 @@
   - then a dim card reads «ahead of the 5h pace» or «behind the 5h pace», «until the 5h window resets», «5h window used», «context window used» (dima, 20:13)
   - 📌 harness-proven words; the reveal on the desktop is dima's eye
   - proof: tests/band.test.ts::every control in the row carries a hover card that names it; tests/meters.test.ts::every chip and reading in the row names itself on hover
-- ✅ `/clear` and `/resume` empty the conversation's orbit in the same turn
+- ✅ `/clear` and `/resume` leave the conversation's orbit in the same turn
   - given orbit holds asks
   - when dima runs `/clear` or `/resume`
   - then orbit and the phases are empty at once; another session's asks stay in the store, and none of the old conversation's keys do
+  - and `/resume` then draws the asks and phases the resumed conversation kept, its kept copy still stored (FRM-768)
   - decision: one `command.run` hook drops the conversation's orbit, holds, 🔭 wait, context fill, model, keep-hot key — the same set `session.end` drops — and x-mod-redact empties its vault on the same command (FRM-325, FRM-400)
 - ✅ every prompt carries the local clock
   - given dima's prompt, or a peer's
@@ -160,8 +161,9 @@
 - ✅ a prompt that never went in loses nothing
   - given the mod's own prompt (a held release, a quiet push) or dima's typed one carried held messages, member pings, his marks or steers
   - when the engine drops or refuses it, or a hook below drops his
-  - then every item it took is back in its store for the next turn, the session reads idle, and no sender is told «delivered»
-  - proof: tests/wind-compact.test.ts::a release the engine drops keeps the held message for a retry that lands it; a typed prompt a lower hook drops gives the held message back for his next one; tests/held.test.ts::a held ping his dropped prompt took joins his next one
+  - then every item it took is back in its store for the next turn, hang-heal's notes with their wake included, the session reads idle, and no sender is told «delivered»
+  - and his prompt queued behind a running turn takes no held ping, held message, lane move or steer, phases mark, fill or wind line, or hang-heal note: he may take it back unseen, so a tool step or the next prompt carries them (FRM-768)
+  - proof: tests/wind-compact.test.ts::a release the engine drops keeps the held message for a retry that lands it; a typed prompt a lower hook drops gives the held message back for his next one; tests/held.test.ts::a held ping his dropped prompt took joins his next one; tests/quiet-books.test.ts::a prompt queued mid-turn leaves the held pings, and the next turn of his carries them; ::a prompt queued mid-turn leaves the wind and the hang notes; ::a prompt a hook below drops gives the hang notes and their wake back
 - ✅ the 4 s poll outlives a failed step
   - given one step of the poll throws (a store read past its lock)
   - then that step logs one line naming it, the other steps run, and the next tick comes
@@ -561,14 +563,14 @@
   - and with nothing seen yet (a first poll, a reset store) the rows found are only noted, nothing written: nothing says they are newer than the 🎛️ values; a first poll that finds no row notes that too, so the first row herdr writes after it is taken
   - proof: tests/settings.test.ts::the wind and notice lines herdr wrote are the 🎛️ lines after one poll; ::the second wind switches herdr turned off are off in 🎛️ after one poll; ::a herdr notice line at or above the wind line is never taken; ::a herdr line out of range or not a number is never taken; ::a 🎛️ edit after a herdr edit stays until herdr edits that row again; ::rows found at a first poll, with nothing seen yet, are noted and write nothing; ::both lines lowered in herdr at once land together; ::a herdr line the rule refused never lands later over a 🎛️ edit; ::a first herdr edit after a poll that found no row is taken
 - ✅ a coordinator's message to a codie past 55 % context waits for its second wind (r5, dima's o23: «~50–60% is fine»)
-  - makes: an entry in the session's held store, `held:<session id>`, the held messages in order, one by id; the old `steer-held:` and `held:<registry name>` keys and the id a /clear left are read at the land, never written (FRM-583, FRM-617)
+  - makes: an entry in the session's held store, `held:<session id>`, the held messages in order, one by id; the old `steer-held:` and `held:<registry name>` keys are read at the land, never written; what the id a `/clear` left held moves to the new id at the clear, and that key is never read again (FRM-583, FRM-617, FRM-768; proof: tests/wind-held.test.ts::a /clear moves its held messages once, and never reads the old conversation again)
   - given a message held, when the thread is retitled or cleared before its compact, then the message still joins the first turn after it
   - decision: a held message keyed by registry name stays under the old key when the thread is renamed, and a ping held before the upgrade is not read by a resume under a new session id; accepted (clio, 2026-11-13: rare, and the 10-min «held, waiting» line tells its sender)
   - given a codie whose ctx meter reads 55 % or more, when 🦉 clio or a wing sends it a message, then the codie reads a second wind note naming the sender and its fill instead of the message, and its 🐦‍🔥 reads ✍️
   - and a next message while one is held starts no turn; every held message joins the first turn after the compact, once, in the order sent
   - given dima takes the wind back, or `🐦‍🔥 second wind` is switched off mid-hold, then the held messages join the codie's next turn, and a message after that arrives as sent; a wind refused for work started after `pending: none` keeps them held until the compact
   - given a wind dima already took back, then a message arrives as sent and the take-back stands
-  - and the held list sits under the codie's registry name, so a /clear or a resume hands it to the next conversation
+  - and a message held for a wind or a compact writes `held` to the delivery ledger, and `delivered` once a turn has it, so x refuses a merge past it (FRM-768; proof: tests/wind-held.test.ts::a message held for a wind is held in the ledger, and delivered once it joins a turn; tests/quiet-books.test.ts::an ask held while clio compacts is held in the ledger, never passed)
   - given a codie under 55 %, a sender that is no coordinator (a sixth sense), clio's pause and resume words, or `🐦‍🔥 second wind` switched off, then the message arrives as sent
   - decision: the receiver holds it, so the coordinator's send never changes and one switch turns it off; nothing cancels a hold but the compact or dima's take-back; past 10 min the sender is told, the hold still kept
   - given a held message 10 min old and the codie still not wound, then its sender gets one line, «your message to <codie> is held: it is at N % and has not wound», sent to the address its message came from; the hold stays until the wind, each sender hears once per message at that message's own 10 min, a codie that wound in time tells nobody, and a reload re-arms the timer from the store (r10, dima's o62)
@@ -1129,6 +1131,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given clio's SendMessage asked a member a question (a `?` outside code and urls) and landed, by its name, session id, host id or socket
   - when that member's first message since then arrives within 30 min, then it starts a turn
   - and a logged line neither pushes nor uses up the slot; a second untagged message, an untagged message after a greenlight with no question, and an answer past 30 min are held
+  - and main and tilde each keep their own slots, so a word to one never spends the other's question (FRM-768; proof: tests/quiet-gate.test.ts::a member's word to tilde leaves clio's question to it open, and spends tilde's own; ::tilde's question opens tilde's own slot; ::a member reads the slot of the coordinator it writes to)
   - decision: a status sent first once used up the answer's slot, against «her question's reply is never held» (wishkeeper, 2026-11-04)
   - proof: tests/quiet.test.ts::a member's first message after clio asked … a question starts a turn; ::a second message after the answer is held; ::a bare sw done in an open slot is held, the slot left for the answer; ::an untagged message after «greenlit» is held; ::a first message past 30 min is held; ::a question that did not land opens no slot; ::a [done] note spends the slot, so the next untagged line is held
 - ✅ a member's turn-end note is logged, and goes no further
@@ -1445,7 +1448,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - proof: tests/quiet.test.ts::round 4 tells the coordinator the lane and the count, once, and warns the sender; ::the coordinator's line passes quiet comms and starts her turn; ::the past-the-cap line still fires across a compact and a reload, read from the shelf file; ::past the cap the line goes to the wing: the card names its codie as the registry does (+ a name it has since left, linked by id; its name, linked by an id it left; another codie linked by another id goes to main clio)
 - 🧭 a lane member's title follows its chunk
   - given a codie or sixth sense whose lane moved on to its next chunk, then its title names the new ticket: each chunk opens with the coordinator's `x lane dispatch`, which writes the record and renames the thread; the mod writes no title (FRM-617, clio's pick a, 2026-11-18)
-  - decision: held out of FRM-504 (clio 20:08): a retitle mid-lane strands what keys on the old name. the glide subcard's asks read the linked id since FRM-617; the held store keys on the session id since FRM-617's round 1, a /clear's old id read beside it, so a retitle while a message waits strands nothing. the probe stands: a hook's `sessionTitle` on UserPromptSubmit moves cc's registry name, a `--bg` member's too (2026-11-13)
+  - decision: held out of FRM-504 (clio 20:08): a retitle mid-lane strands what keys on the old name. the glide subcard's asks read the linked id since FRM-617; the held store keys on the session id since FRM-617's round 1, a /clear's held list moved to its new id, so a retitle while a message waits strands nothing. the probe stands: a hook's `sessionTitle` on UserPromptSubmit moves cc's registry name, a `--bg` member's too (2026-11-13)
 - and a `stash.rounds` switch off counts nothing, sends nothing and draws no line; proof: tests/quiet.test.ts::🎛️ rounds switched off: no count, no coordinator line, tests/switches.test.ts
 
 ## spawn hints — the board's name flag only

@@ -27,6 +27,8 @@ export const fake = {
     ingestRefusal: undefined as string | undefined,
     // the store refuses a write to the held store
     isHeldRefused: false,
+    // a prompt's turn runs, until `endTurn`
+    isTurnOpen: false,
     // the id the session answers; a /clear row moves it
     sidNow: SID,
     // the engine answers the mod's own prompt as dropped, a value and no throw
@@ -75,6 +77,7 @@ export function world(
     fake.submitDrop = undefined;
     fake.typedDrop = undefined;
     fake.isHeldRefused = false;
+    fake.isTurnOpen = false;
     fake.sidNow = SID;
     fake.fillNow = undefined;
     const prompts: string[] = [];
@@ -227,7 +230,10 @@ export function world(
         if (e.command === 'compact') await during?.();
         return { text: '' };
     });
-    on('turn.complete', () => ({ text: '' }));
+    on('turn.complete', () => {
+        fake.isTurnOpen = false;
+        return { text: '' };
+    });
     on('session.compact', async (_$, e) => {
         await fake.inCompact?.();
         return e.messages[0]?.text === 'veto'
@@ -258,17 +264,22 @@ export function world(
 export const start = ($: Engine) =>
     $.session.start({ cwd: '/tmp', isInteractive: true, surface: 'desktop' });
 
-export const say = ($: Engine, text = 'go', kind = 'composer') =>
-    $.prompt.submit({ origin: { kind } as never, text, wait: false });
+// a prompt into a thread at rest: the turn the last one started ends first
+export async function say($: Engine, text = 'go', kind = 'composer') {
+    if (fake.isTurnOpen) await endTurn($);
+    fake.isTurnOpen = true;
+    return $.prompt.submit({ origin: { kind } as never, text, wait: false });
+}
 
-export const endTurn = ($: Engine) =>
-    $.turn.complete({
+export function endTurn($: Engine) {
+    return $.turn.complete({
         answer: '',
         durationMs: 1,
         isAborted: false,
         reason: 'answer',
         turnId: 't',
     });
+}
 
 // the op names what is still pending; «none» is the only word that lets it compact
 export const ready = (

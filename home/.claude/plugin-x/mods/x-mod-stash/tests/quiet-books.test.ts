@@ -15,6 +15,7 @@ import {
     answering,
     busyWorld,
     codiePeer,
+    endTurn,
     fromApp,
     fromAppText,
     gluedPrompt,
@@ -407,6 +408,143 @@ test('a held ping writes a held ledger line, and a delivered one naming it once 
         ],
         true,
     ]);
+});
+
+// a compact holds what quiet comms let through: read as passed, a merge would go past it (the hunt's bugs-cc 35)
+test('an ask held while clio compacts is held in the ledger, never passed', async ($, on) => {
+    const w = world(on);
+    await start($);
+    w.store.set(`compacting:${SID}`, EVEN);
+    const r = (await ping($, '[ask] land it now?')) as { consumed?: string };
+    expect([
+        r.consumed?.includes('while this thread compacts'),
+        ledgerOf(w).map((l) => [l.verdict, l.from]),
+    ]).toEqual([true, [['held', CODIE.name]]]);
+});
+
+// a prompt queued behind a running turn may be taken back: nothing it carried would come back (the hunt's bugs-cc 11)
+test('a prompt queued mid-turn leaves the held pings, and the next turn of his carries them', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await say($, 'run the long job');
+    await ping($, 'step 2 landed');
+    await say($, 'and this, once you are done');
+    const queued = w.contexts.at(-1)?.join('\n') ?? '';
+    const before = ledgerOf(w).map((l) => l.verdict);
+    await endTurn($);
+    await say($, 'status?');
+    expect([
+        queued.includes('step 2 landed'),
+        before,
+        w.contexts.at(-1)?.join('\n').includes('step 2 landed'),
+        ledgerOf(w).map((l) => l.verdict),
+    ]).toEqual([false, ['held'], true, ['held', 'delivered']]);
+});
+
+// the near-misses of that queue: every held ping joins one prompt, once, and the ledger pairs each with its own hold
+const SHORT = 'step 2 landed';
+const LONG = 'step 2 landed, and step 3';
+for (const [what, pings, queued, last] of [
+    ['one line queued twice', [SHORT], ['go on', 'go on'], 'go on'],
+    ['a short line queued before the long one', [SHORT], ['go', 'go on'], 'go'],
+    [
+        'a long line queued before the short one',
+        [SHORT],
+        ['go on', 'go'],
+        'go on',
+    ],
+    ['a queued line taken back, then sent again', [SHORT], ['go on'], 'go on'],
+    ['a short ping before a long one', [SHORT, LONG], ['go on'], 'status?'],
+    ['a long ping before a short one', [LONG, SHORT], ['go on'], 'status?'],
+    ['the same ping twice', [SHORT, SHORT], ['go on'], 'status?'],
+    [
+        'a prompt dropped, then sent again',
+        [SHORT, LONG],
+        ['dropped'],
+        'dropped',
+    ],
+] as const)
+    test(`held pings ride once: ${what}`, async ($, on) => {
+        let isDropping = false;
+        const w = world(on, { dropSubmit: () => isDropping });
+        await start($);
+        await say($, 'run the long job');
+        for (const p of pings) {
+            await ping($, p);
+            await w.skip(1_000);
+        }
+        const before = w.contexts.length;
+        for (const q of queued) await say($, q);
+        const isEarly = w.contexts
+            .slice(before)
+            .some((c) => c.join('\n').includes(SHORT));
+        await endTurn($);
+        if (what.startsWith('a prompt dropped')) {
+            isDropping = true;
+            await say($, last);
+            isDropping = false;
+        }
+        const landed = w.contexts.length;
+        const early = ledgerOf(w).map((l) => l.verdict);
+        await say($, last);
+        await endTurn($);
+        await say($, 'and later');
+        const rides = w.contexts
+            .slice(landed)
+            .flatMap((c) => c.join('\n').split('\n'))
+            .filter((l) => l.includes(SHORT));
+        const ledger = ledgerOf(w);
+        const at = (verdict: string, key: string) =>
+            ledger.filter((l) => l.verdict === verdict).map((l) => l[key]);
+        expect([
+            isEarly,
+            early,
+            rides.length,
+            rides.filter((l) => l.includes(LONG)).length,
+            at('delivered', 'heldAt'),
+            new Set(at('held', 'at')).size,
+        ]).toEqual([
+            false,
+            pings.map(() => 'held'),
+            pings.length,
+            pings.filter((p) => p === LONG).length,
+            at('held', 'at'),
+            pings.length,
+        ]);
+    });
+
+test('a prompt queued mid-turn leaves the wind and the hang notes', async ($, on) => {
+    const w = world(on);
+    await start($);
+    await say($, 'run the long job');
+    w.store.set(`wind:${SID}`, { at: EVEN, state: 'asked' });
+    w.store.set('hang-notes:clio-main', ['🩺 mods hangs']);
+    w.store.set('hang-wake:clio-main', true);
+    await say($, 'and this, once you are done');
+    expect([
+        (w.store.get(`wind:${SID}`) as { state?: string }).state,
+        w.store.get('hang-notes:clio-main'),
+        w.store.get('hang-wake:clio-main'),
+    ]).toEqual(['asked', ['🩺 mods hangs'], true]);
+});
+
+// the hunt's bugs-cc 31: every other note went back, these were gone
+test('a prompt a hook below drops gives the hang notes and their wake back', async ($, on) => {
+    const w = world(on, { dropSubmit: (text) => text === 'dropped' });
+    await start($);
+    w.store.set('hang-notes:clio-main', ['🩺 mods hangs']);
+    w.store.set('hang-wake:clio-main', true);
+    await say($, 'dropped');
+    const after = [
+        w.store.get('hang-notes:clio-main'),
+        w.store.get('hang-wake:clio-main'),
+    ];
+    await say($, 'again');
+    expect([
+        after,
+        w.contexts.at(-1)?.join('\n').includes('🩺 mods hangs'),
+        w.store.has('hang-notes:clio-main'),
+    ]).toEqual([[['🩺 mods hangs'], true], true, false]);
 });
 
 test('a logged mod line and a pushed ask each write their verdict to the ledger', async ($, on) => {

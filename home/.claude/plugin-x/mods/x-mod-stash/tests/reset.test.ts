@@ -40,9 +40,25 @@ async function session($: Engine, on: On) {
     on('tool.register', (_$, e) => ({
         value: { tool: `mcp__x-mod-stash__${e.name}` },
     }));
-    on('command.run', (_$, e) => {
+    const world = {
+        asks: () => (state.get('orbit') as { asks: unknown[] }).asks.length,
+        // what the engine does inside the command, once it is on the new id
+        onCommand: undefined as (() => Promise<unknown>) | undefined,
+        orbit: () =>
+            state.get('orbit') as {
+                asks: { id: string }[];
+                plan?: { lines: string[] };
+            },
+        // the engine moves to a new conversation id, as a /clear does before its session.end
+        setSid: (next: string) => {
+            sid = next;
+        },
+        store,
+    };
+    on('command.run', async (_$, e) => {
         if (e.command === 'clear' || e.command === 'resume')
             sid = `${e.command}-0000`;
+        await world.onCommand?.();
         return { text: '' };
     });
     on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
@@ -59,14 +75,7 @@ async function session($: Engine, on: On) {
         op: 'add',
         tool: TOOL,
     } as never);
-    return {
-        asks: () => (state.get('orbit') as { asks: unknown[] }).asks.length,
-        // the engine moves to a new conversation id, as a /clear does before its session.end
-        setSid: (next: string) => {
-            sid = next;
-        },
-        store,
-    };
+    return world;
 }
 
 const run = ($: Engine, command: 'clear' | 'resume') =>
@@ -84,6 +93,34 @@ for (const command of ['clear', 'resume'] as const)
         await run($, command);
         expect([before, s.asks()]).toEqual([1, 0]);
     });
+
+// the engine is on the resumed id by then: an empty save deleted that conversation's kept copy (the hunt's bugs-cc 43)
+test('/resume draws the resumed conversation as it was kept, its copy still stored', async ($, on) => {
+    const s = await session($, on);
+    const kept = {
+        at: 0,
+        orbit: {
+            asks: [{ id: 'o4', pick: 'yes', text: 'the resumed ask' }],
+            next: 5,
+            plan: { at: 2, lines: ['its next move'] },
+            turns: 3,
+        },
+    };
+    s.store.set('kept:resume-0000', kept);
+    s.onCommand = () =>
+        $.session.end({
+            reason: 'resume',
+            sessionId: 'a1a1a1a1-0000',
+        } as never);
+    await run($, 'resume');
+    const copy = s.store.get('kept:resume-0000') as typeof kept | undefined;
+    expect([
+        s.orbit().asks.map((a) => a.id),
+        s.orbit().plan?.lines,
+        copy?.orbit.asks.map((a) => a.id),
+        s.store.has('asks:resume-0000'),
+    ]).toEqual([['o4'], ['its next move'], ['o4'], true]);
+});
 
 test('/clear drops every key the old conversation kept', async ($, on) => {
     const s = await session($, on);

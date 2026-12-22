@@ -225,6 +225,67 @@ test('a tick on an ask just followed up mid-turn lands at once', async ($, on) =
     expect((await ui.find({ key: 'orbit:accepted:o1' }))?.text).toBe('✅ tick');
 });
 
+// the tick records of a herdr press were written outside the marking queue (the hunt's bugs-cc 51)
+test('a tick from herdr and a press on the seat board at once keep both records', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    const race = pressRace(on);
+    await start($);
+    const ui = await board($);
+    await add($, ['push `origin`', 'yes'], ['push `backup`', 'yes']);
+    await say($, 'run the long job');
+    let isRaced = false;
+    on('state.set', async (_$, e, next) => {
+        if (e.key === 'ticks' && !isRaced) {
+            isRaced = true;
+            void ui.press({ key: 'orbit:accepted:o2' });
+            for (let i = 0; i < 2000; i++) await Promise.resolve();
+        }
+        return next(e);
+    });
+    files[HERDR_FILE] = press({ at: w.clock.now(), id: 'o1', verdict: 'tick' });
+    await $.tool.call({ command: 'ls', tool: 'Bash' });
+    await ui.find({ key: 'orbit:accepted:o2' });
+    expect(race.ticks.map((t) => t.id).sort()).toEqual(['o1', 'o2']);
+});
+
+// the near-misses of that record: an id inside a longer id, each order, one ask twice, a press taken back and given again
+for (const [what, presses, kept] of [
+    ['o1 then o11', ['o1', 'o11'], ['o1', 'o11']],
+    ['o11 then o1', ['o11', 'o1'], ['o1', 'o11']],
+    ['o1 twice', ['o1', 'o1'], ['o1']],
+    ['o1 taken back', ['o1', '-o1'], []],
+    ['o1 taken back and given again', ['o1', '-o1', 'o1'], ['o1']],
+] as const)
+    test(`herdr presses keep one record an ask: ${what}`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        const race = pressRace(on);
+        await start($);
+        await add(
+            $,
+            ...Array.from(
+                { length: 11 },
+                (_, i) => [`push \`r${i + 1}\``, 'yes'] as [string, string],
+            ),
+        );
+        await say($, 'run the long job');
+        files[HERDR_FILE] = '';
+        for (const p of presses) {
+            await w.clock.advance(1_000);
+            files[HERDR_FILE] += press({
+                at: w.clock.now(),
+                id: p.replace('-', ''),
+                verdict: p.startsWith('-') ? 'untick' : 'tick',
+            });
+            await $.tool.call({ command: 'ls', tool: 'Bash' });
+            // the turn that read a tick locks its ask, so his next press there counts once it ends
+            await endTurn($);
+            await say($, 'go on');
+        }
+        expect(race.ticks.map((t) => t.id).sort()).toEqual([...kept]);
+    });
+
 /* a part switched off in 🎛️ settings is off for the model too (l13 r4) */
 
 // a prompt queued behind a running turn takes no mark, so his prompt's lock is one of a thread at rest

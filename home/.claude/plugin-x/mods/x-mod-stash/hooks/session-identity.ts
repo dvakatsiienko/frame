@@ -9,8 +9,8 @@ type Proc = { pid: number; start: string };
 type Identity = {
     // the id a /clear left, until the next load reads the new one and writes the successor
     clearedFrom?: string;
-    // the id the last /clear left, kept past the succ write: a message held under it is still this thread's
-    continuedFrom?: string;
+    // the id the last /clear left, until what was held under it moved: a message held there is still this thread's
+    heldFrom?: string;
     label: string;
     proc?: Proc;
     // the dir the session started in: its project, whose .claude settings the threshold input writes
@@ -19,7 +19,7 @@ type Identity = {
 };
 const loaded = (): Identity => ({
     clearedFrom: undefined,
-    continuedFrom: undefined,
+    heldFrom: undefined,
     label: 'session',
     proc: undefined,
     projectDir: undefined,
@@ -55,7 +55,6 @@ export const clearedNow = () =>
         : undefined;
 
 export function continueFromCleared() {
-    state.continuedFrom = state.clearedFrom;
     state.clearedFrom = undefined;
 }
 
@@ -63,6 +62,12 @@ export function continueFromCleared() {
 export function endIdentity(sessionId: string) {
     state.selfId = undefined;
     state.clearedFrom = sessionId;
+    state.heldFrom = sessionId;
+}
+
+// what the id a /clear left held is under the new one: the old id is another conversation's again
+export function heldMoved() {
+    state.heldFrom = undefined;
 }
 
 // this session's id as session.start read it, else asked now; undefined when the engine cannot say

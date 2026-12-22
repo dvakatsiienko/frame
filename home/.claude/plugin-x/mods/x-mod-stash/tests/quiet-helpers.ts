@@ -288,6 +288,15 @@ export const ping = ($: Engine, body: string, from = '☕️ 🔧 codie: mods') 
 export const say = ($: Engine, text: string) =>
     $.prompt.submit({ origin: { kind: 'composer' }, text, wait: false });
 
+export const endTurn = ($: Engine) =>
+    $.turn.complete({
+        answer: '',
+        durationMs: 1,
+        isAborted: false,
+        reason: 'answer',
+        turnId: 't',
+    });
+
 export const send = ($: Engine, to: string, message: string) =>
     $.tool.call({ message, to, tool: 'SendMessage' } as never) as Promise<{
         context?: string[];

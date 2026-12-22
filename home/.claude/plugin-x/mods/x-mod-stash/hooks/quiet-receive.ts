@@ -29,7 +29,12 @@ import {
     quietPush,
     quietTag,
 } from './quiet.ts';
-import { quietKeepTagged, quietLog, quietLogAll } from './quiet-books.ts';
+import {
+    bookKey,
+    quietKeepTagged,
+    quietLog,
+    quietLogAll,
+} from './quiet-books.ts';
 import { isOnHisBoard, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
@@ -49,7 +54,8 @@ import { errorText, memberKey } from './util.ts';
 
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
-// the members clio asked a question, by session id, and when: the first message back inside QUIET_REPLY_MS pushes
+// the members a coordinator asked a question, and when, each in its own slots (`bookKey`), so a word to tilde never
+// answers main: the first message back inside QUIET_REPLY_MS pushes
 const QUIET_ASKED = 'quiet-asked';
 // why a message starts a turn; first, a push spends the slot too
 export async function quietWhy(
@@ -154,19 +160,21 @@ async function laneSeat($: EngineInterface, from: string | undefined) {
     }
     return undefined;
 }
-export async function askedOf($: EngineInterface) {
-    return ((await $.store.get(QUIET_ASKED).catch(() => undefined)) ??
-        {}) as Record<string, number>;
+export async function askedOf($: EngineInterface, owner: string) {
+    return ((await $.store
+        .get(bookKey(QUIET_ASKED, owner))
+        .catch(() => undefined)) ?? {}) as Record<string, number>;
 }
 // clio's side of a send: her question opens that member's one answer, keyed by its name without the mode emoji, the one
 // form her write and its answer both reach
 export async function quietAsked($: EngineInterface, to: string) {
     const now = await $.clock.now();
+    const owner = ownerOf(await selfRecord($));
     const row = rowOfTo(await registry($), to);
-    const kept = Object.entries(await askedOf($)).filter(([, at]) =>
+    const kept = Object.entries(await askedOf($, owner)).filter(([, at]) =>
         isQuietAnswer(at, now),
     );
-    await $.store.set(QUIET_ASKED, {
+    await $.store.set(bookKey(QUIET_ASKED, owner), {
         ...Object.fromEntries(kept),
         [memberKey(row?.base.name ?? bareTo(to))]: now,
     });
@@ -178,17 +186,20 @@ async function isOpenAnswer(
     logged: ReturnType<typeof quietLogged>,
 ) {
     if (logged !== 'sw-done') return false;
-    const at = (await askedOf($))[memberKey(from)];
+    const at = (await askedOf($, ownerOf(await selfRecord($))))[
+        memberKey(from)
+    ];
     return at !== undefined && isQuietAnswer(at, await $.clock.now());
 }
 // true when this message answers clio's question, and spends the slot
 async function quietAnswered($: EngineInterface, from: string) {
-    const asked = await askedOf($);
+    const owner = ownerOf(await selfRecord($));
+    const asked = await askedOf($, owner);
     const key = memberKey(from);
     const at = asked[key];
     if (at === undefined) return false;
     const { [key]: _spent, ...rest } = asked;
-    await $.store.set(QUIET_ASKED, rest);
+    await $.store.set(bookKey(QUIET_ASKED, owner), rest);
     return isQuietAnswer(at, await $.clock.now());
 }
 // a glued message the parser could not read lets its prompt in whole; its failed-open log line names it
@@ -521,6 +532,8 @@ export async function receiveMessage(
     }
     const marks = deliveryTest ? { deliveryTest } : {};
     let arm: QuietLogLine['arm'] = 'on';
+    // what quiet comms let through, noted passed only once no compact held it
+    let passed: ReturnType<typeof ledgerOf> | undefined;
     // fail open: a throw anywhere below passes the delivery unjudged and logs it, so a broken hold never loses a ping
     try {
         const verdict = await quietLocked(async () => {
@@ -589,7 +602,7 @@ export async function receiveMessage(
                 verdict: 'passed',
                 ...(why ? { why } : {}),
             });
-            await ledgerNote($, [{ ...ledgerOf(line), verdict: 'passed' }]);
+            passed = ledgerOf(line);
             return undefined;
         });
         if (verdict) return verdict;
@@ -609,11 +622,13 @@ export async function receiveMessage(
         $.ui.log(
             `x-mod-stash: quiet comms failed open on ${from}'s ping: ${errorText(err)}`,
         );
-        await ledgerNote($, [{ at, from, tag, verdict: 'passed' }]);
+        passed = { at, from, tag };
     }
     const compact = await holdAfterQuiet($, e.text, view).catch((err) => {
         $.ui.log(`x-mod-stash: a steer passed unheld: ${errorText(err)}`);
         return undefined;
     });
-    return compact ?? next(e);
+    if (compact) return compact;
+    if (passed) await ledgerNote($, [{ ...passed, verdict: 'passed' }]);
+    return next(e);
 }

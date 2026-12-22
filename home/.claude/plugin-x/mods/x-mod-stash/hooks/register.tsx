@@ -7,7 +7,7 @@ import { setMobile } from './board-state.ts';
 import { openBoot } from './boot.ts';
 import { needEmoji } from './emoji.ts';
 import { flushFields, leaveBoxes, returnToBoxes } from './fields.ts';
-import { WIND_DELAY_MS, armRelease } from './held.ts';
+import { WIND_DELAY_MS, armRelease, moveClearedHeld } from './held.ts';
 import { joinsLocked, settleJoins } from './joins.ts';
 import { startSendLoop } from './joins-send.ts';
 import {
@@ -24,6 +24,7 @@ import {
     currentOrbit,
     inMarking,
     marksRead,
+    resumeOrbit,
     saveOrbit,
 } from './orbit-store.ts';
 import { composePrompt, pingCatchUp } from './prompt-notes.ts';
@@ -313,7 +314,9 @@ export const register: Register = (on) => {
         const left = await currentId($);
         const r = await next(e);
         if (left) await forget($, left).catch(() => undefined);
-        await saveOrbit($, EMPTY_ORBIT);
+        await moveClearedHeld($);
+        if (e.command === 'resume') await resumeOrbit($);
+        else await saveOrbit($, EMPTY_ORBIT);
         await keepShelf($);
         await load($);
         await seatDefaults($, viewDoors($), true).catch(() => undefined);

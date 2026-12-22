@@ -7,7 +7,7 @@ import type { StashLane } from '../types/stash.d.ts';
 import { isMobile, setMobile } from './board-state.ts';
 import { emoji } from './emoji-names.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
-import { takeHangNotes } from './hang-heal.ts';
+import { hangNotesGivenBack, takeHangNotes } from './hang-heal.ts';
 import {
     heldGivenBack,
     heldLanded,
@@ -293,7 +293,9 @@ export async function composePrompt(
         isUser && e.origin?.kind === 'composer'
             ? await $.clock.now()
             : undefined;
-    // prompt.submit fires when a prompt is queued (engine.md): one queued behind a running turn is no turn of its own yet
+    // prompt.submit fires when a prompt is queued (engine.md): one queued behind a running turn is no turn of its own yet, and
+    // he may take it back with no word to this hook, so it takes nothing that leaves a store: the running turn's steps or
+    // the next prompt do
     const isQueued = turn.isBusy;
     // 📊 who starts the turn this prompt becomes, or the one it joins (turn-log.ts)
     notePrompt(
@@ -337,7 +339,7 @@ export async function composePrompt(
     // board, and in main a card of her own stale after LANE_STALE of her turns, a count no other thread's moves share
     const isOwner = await isLaneOwner($);
     const isSeat = Boolean(await laneSeat($)) && isOn('stash.glide');
-    const laneMoves = isSeat ? await takeLaneMoves($) : [];
+    const laneMoves = isSeat && !isQueued ? await takeLaneMoves($) : [];
     const live = isSeat
         ? await lanesRun(
               $,
@@ -363,16 +365,18 @@ export async function composePrompt(
         );
     // only the thread that runs a lane takes its steer: a member's prompt never carries one
     const laneSteers =
-        turn.isUserTurn && isSeat
+        turn.isUserTurn && isSeat && !isQueued
             ? await takeLaneSteers($)
             : { lines: [], taken: [] };
     // dima's own prompt carries his phases mark
     const planMark =
-        turn.isUserTurn && isOn('stash.phases')
+        turn.isUserTurn && !isQueued && isOn('stash.phases')
             ? await takePlanMark($)
             : undefined;
     // held member pings ride the next prompt of any origin, once (quiet comms)
-    const quiet = await quietLocked(() => quietTake($));
+    const quiet = isQueued
+        ? { held: [] }
+        : await quietLocked(() => quietTake($));
     // herdr's joins ride any turn but the keep-hot ping, in the order written (FRM-584); a prompt queued behind a
     // running turn takes none, since that turn's end would stamp them before the prompt runs: its tool steps take them
     const none: Leftovers = { context: [], fold: [], fresh: [], ids: [] };
@@ -393,10 +397,13 @@ export async function composePrompt(
         isUser && isOwner && isOn('stash.cost') && COST_WORDS.test(e.text)
             ? COST_HINT
             : undefined;
-    const taken = await takeSteers($, isOn).catch(() => undefined);
+    const taken = isQueued
+        ? undefined
+        : await takeSteers($, isOn).catch(() => undefined);
     const steers = taken?.messages ?? [];
     nextTurnNo();
-    const fill = isOn('stash.second-wind')
+    const isWinding = !isQueued && isOn('stash.second-wind');
+    const fill = isWinding
         ? await takeFill(
               $,
               (await $.store
@@ -404,9 +411,10 @@ export async function composePrompt(
                   .catch(() => undefined)) as number | undefined,
           ).catch(() => undefined)
         : undefined;
-    const wind = isOn('stash.second-wind')
+    const wind = isWinding
         ? await takeWind($, isOwner).catch(() => undefined)
         : undefined;
+    const hang = isQueued ? undefined : await takeHangNotes($);
     // what the take emptied goes back if the prompt never went in: a hook below dropped it, or threw; one failed give-back
     // never keeps the others from theirs
     const isBackOwed = takeBackOwed();
@@ -427,6 +435,7 @@ export async function composePrompt(
             taken && heldGivenBack($, taken),
             wind && windGivenBack($, wind.was),
             fill && fillGivenBack($, fill.was),
+            hang && hangNotesGivenBack($, hang),
         ]);
         for (const b of backs)
             if (b.status === 'rejected')
@@ -465,7 +474,7 @@ export async function composePrompt(
             ...(wind ? [wind.line] : []),
             ...steerLines(steers),
             ...(costHint ? [costHint] : []),
-            ...(await takeHangNotes($)),
+            ...(hang?.lines ?? []),
         ],
         text: [...joins.fold, words].join('\n\n'),
     }).catch(async (err: unknown) => {

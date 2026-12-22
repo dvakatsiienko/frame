@@ -88,14 +88,18 @@ export async function quietSendStart(
             : undefined;
     const at = await $.clock.now();
     const name = await sessionName($);
-    const asked = name ? (await askedOf($))[memberKey(name)] : undefined;
+    const receiver = await receiverRecord($, to);
+    // the slot of the coordinator it writes to: main's question is no question of tilde's
+    const asked = name
+        ? (await askedOf($, ownerOf(receiver)))[memberKey(name)]
+        : undefined;
     const isAnswer = asked !== undefined && isQuietAnswer(asked, at);
     return {
         at,
         isAnswer,
         isOwner: false,
         message,
-        receiver: await receiverOf($, to),
+        receiver: (receiver && runnerOf(receiver)) || QUIET_RECEIVER,
     };
 }
 // what a finished send adds: clio's question opens its slot; a member reads the line, and a hold reads as a hold
@@ -165,12 +169,11 @@ export async function quietSendEnd(
 }
 // the coordinator a sender's line names: its role's display, which a title rename leaves alone, so a member of tilde's
 // lane reads tilde (FRM-729 C); only a coordinator with a record gets here, so the fallback is never read in practice
-async function receiverOf($: EngineInterface, to: string) {
+async function receiverRecord($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;
-    const record = sid
+    return sid
         ? (await threadRecords($)).find((t) => t.sessionId === sid)
         : undefined;
-    return (record && runnerOf(record)) || QUIET_RECEIVER;
 }
 async function quietSentTo($: EngineInterface, to: string) {
     const sid = rowOfTo(await registry($), to)?.base.sid;

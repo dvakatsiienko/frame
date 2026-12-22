@@ -246,6 +246,7 @@ test('a taken steer whose delete throws joins the next prompt instead, once', as
     await take(ui);
     arm.isOn = true;
     await say($, 'go');
+    await endTurn($);
     await say($, 'again');
     expect(joinsOf(w, '«cards first»')).toEqual([false, true]);
 });
@@ -257,6 +258,7 @@ test('held lane moves whose delete throws join the next prompt instead, once', a
     w.store.set('lane-moves', ['l1 moved to step 2']);
     arm.isOn = true;
     await say($, 'go');
+    await endTurn($);
     await say($, 'again');
     expect(joinsOf(w, 'l1 moved to step 2')).toEqual([false, true]);
 });

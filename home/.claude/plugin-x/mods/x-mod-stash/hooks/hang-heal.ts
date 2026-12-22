@@ -116,8 +116,9 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
 async function wakeFor($: EngineInterface, owner: string, view: ViewDoors) {
     if (!(await $.store.get(HANG_WAKE + owner)) || (await isTurnBusy($)))
         return;
-    const lines = await takeHangNotes($);
-    if (!lines.length) return;
+    const taken = await takeHangNotes($);
+    if (!taken) return;
+    const { lines } = taken;
     const outcome = await selfSubmit(
         $,
         'hang-heal',
@@ -173,18 +174,31 @@ async function readEvents($: EngineInterface, owner: string, dir: string) {
     if (last > cursor) await $.store.set(HANG_READ + owner, last);
 }
 
-// the lines this clio's next prompt carries, taken once
+// the lines this clio's next prompt carries, taken once, and whether they were due to wake her
 export async function takeHangNotes($: EngineInterface) {
     const owner = ownerOf(await selfRecord($).catch(() => undefined));
-    if (!owner) return [];
+    if (!owner) return undefined;
     const lines = (await $.store.get(HANG_NOTES + owner)) as
         | string[]
         | undefined;
-    if (!lines?.length) return [];
+    if (!lines?.length) return undefined;
+    const isWaking = (await $.store.get(HANG_WAKE + owner)) === true;
     await $.store.delete(HANG_NOTES + owner);
     await $.store.delete(HANG_WAKE + owner);
-    return lines;
+    return { isWaking, lines, owner };
 }
+// a prompt that never went in: its lines go back ahead of what came since, the wake with them
+export async function hangNotesGivenBack(
+    $: EngineInterface,
+    { isWaking, lines, owner }: HangTaken,
+) {
+    const since = (await $.store.get(HANG_NOTES + owner)) as
+        | string[]
+        | undefined;
+    await $.store.set(HANG_NOTES + owner, [...lines, ...(since ?? [])]);
+    if (isWaking) await $.store.set(HANG_WAKE + owner, true);
+}
+type HangTaken = { isWaking: boolean; lines: string[]; owner: string };
 
 export function resetHangHeal() {
     seenStamp = undefined;

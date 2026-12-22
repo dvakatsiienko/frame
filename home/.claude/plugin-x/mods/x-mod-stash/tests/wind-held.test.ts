@@ -8,6 +8,7 @@ import {
     STORE,
     compact,
     delivered,
+    endTurn,
     fake,
     fromPeer,
     receiveWorld,
@@ -31,6 +32,7 @@ test("clio's message to a codie past 55 % becomes the wind note, and joins the f
     const r = await fromPeer($, 'next: r6, then 12b');
     await say($, 'the rewritten ping', 'peer');
     const before = delivered(w.lines);
+    await endTurn($);
     await compact($, 'plugin');
     await say($, 'the ingest', 'skill');
     await say($, 'later');
@@ -80,6 +82,7 @@ test('a message held before a retitle still joins the first turn after the compa
         pid: PID,
     });
     await say($, 'the rewritten ping', 'peer');
+    await endTurn($);
     await compact($, 'plugin');
     await say($, 'the ingest', 'skill');
     await say($, 'later');
@@ -115,6 +118,108 @@ test('a message held before a /clear joins the new conversation under its new id
         false,
     ]);
 });
+
+// he resumes the old conversation in another tab: what is held there is that tab's (the hunt's bugs-cc 55)
+test('a /clear moves its held messages once, and never reads the old conversation again', async ($, on) => {
+    const next = 'w2w2w2w2-wind';
+    // before the world, whose own answer to a command goes no further
+    on('command.run', async () => {
+        fake.sidNow = next;
+        await $.session.end({ reason: 'clear', sessionId: SID } as never);
+        return { text: '' };
+    });
+    const w = receiveWorld(on);
+    on('session.end', (_$, e) => ({ sessionId: e.sessionId }));
+    w.store.set(`context:${SID}`, 62);
+    await start($);
+    await fromPeer($, 'next: r6, then 12b');
+    await $.command.run({ args: '', command: 'clear' } as never);
+    const moved = [w.store.has(STORE), w.store.has(`held:${next}`)];
+    const others = {
+        messages: [{ at: NOW, from: CLIO, id: 'x1', text: "the other tab's" }],
+    };
+    w.store.set(STORE, others);
+    await say($, 'go on');
+    expect([
+        moved,
+        w.lines.join('\n').includes("the other tab's"),
+        w.lines.join('\n').includes('next: r6'),
+        w.store.get(STORE),
+    ]).toEqual([[false, true], false, true, others]);
+});
+
+// the merge check reads the ledger alone: a hold it cannot see lets a merge past the message (the hunt's bugs-cc 35)
+test('a message held for a wind is held in the ledger, and delivered once it joins a turn', async ($, on) => {
+    const w = receiveWorld(on);
+    w.store.set(`context:${SID}`, 62);
+    await start($);
+    await fromPeer($, 'do not merge, fix X first');
+    const ledger = () =>
+        w.ran
+            .filter((argv) => argv[4]?.includes('/delivery-ledger/'))
+            .flatMap((argv) => argv.slice(5))
+            .map((l) => JSON.parse(l) as Record<string, unknown>);
+    const held = ledger();
+    await compact($, 'plugin');
+    await say($, 'the ingest', 'skill');
+    await say($, 'later');
+    const [first, last] = ledger();
+    expect([
+        held.map((l) => [l.verdict, l.from, l.fromSid, l.tag]),
+        ledger().map((l) => l.verdict),
+        last?.heldAt === first?.at,
+        last?.tag === first?.tag,
+    ]).toEqual([
+        [['held', CLIO, 'peer-1', 'none']],
+        ['held', 'delivered'],
+        true,
+        true,
+    ]);
+});
+
+// the near-misses of a hold and its ledger pair, one message a second
+const FIX = 'fix X';
+const FIX_ALL = 'fix X first, then Y';
+for (const [what, sent, isDropped] of [
+    ['a short message before a long one', [FIX, FIX_ALL], false],
+    ['a long message before a short one', [FIX_ALL, FIX], false],
+    ['the same words twice', [FIX, FIX], false],
+    ['the pickup dropped, then sent again', [FIX, FIX_ALL], true],
+] as const)
+    test(`messages held for a wind join once, each paired in the ledger: ${what}`, async ($, on) => {
+        let isDropping = false;
+        on('prompt.submit', (_$, e, next) =>
+            isDropping ? { drop: 'by a hook below' } : next(e),
+        );
+        const w = receiveWorld(on);
+        w.store.set(`context:${SID}`, 62);
+        await start($);
+        for (const text of sent) {
+            await fromPeer($, text);
+            await w.clock.advance(1_000);
+        }
+        const ledger = (verdict: string) =>
+            w.ran
+                .filter((argv) => argv[4]?.includes('/delivery-ledger/'))
+                .flatMap((argv) => argv.slice(5))
+                .map((l) => JSON.parse(l) as Record<string, unknown>)
+                .filter((l) => l.verdict === verdict);
+        await compact($, 'plugin');
+        if (isDropped) {
+            isDropping = true;
+            await say($, 'the ingest', 'skill');
+            isDropping = false;
+        }
+        const early = ledger('delivered').length;
+        await say($, 'the ingest', 'skill');
+        await say($, 'later');
+        expect([
+            early,
+            delivered(w.lines).map((l) => l.split('): ')[1]),
+            ledger('delivered').map((l) => l.heldAt),
+            new Set(ledger('held').map((l) => l.at)).size,
+        ]).toEqual([0, [...sent], ledger('held').map((l) => l.at), 2]);
+    });
 
 test('a message held under the name, the store before, joins once and its key goes', async ($, on) => {
     const w = receiveWorld(on);
@@ -288,6 +393,7 @@ test('a refused wind keeps the message held until the compact', async ($, on) =>
     });
     await say($, 'the refusal turn');
     const before = delivered(w.lines);
+    await endTurn($);
     await compact($, 'plugin');
     await say($, 'the ingest', 'skill');
     expect([before, delivered(w.lines)]).toEqual([

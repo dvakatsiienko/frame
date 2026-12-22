@@ -269,6 +269,13 @@ export async function putOrbit($: EngineInterface, next: StashOrbit) {
     return keepOrbit($);
 }
 
+// `/resume` in a running process: the conversation it went back to draws what it kept, never an empty orbit saved over it
+export async function resumeOrbit($: EngineInterface) {
+    const kept = await resumeState($).catch(() => EMPTY_ORBIT);
+    await putOrbit($, EMPTY_ORBIT);
+    await saveOrbit($, kept);
+}
+
 // a start takes the orbit a reload kept in $.state, or the conversation's kept copy
 export async function startOrbit(
     $: EngineInterface,
@@ -345,9 +352,10 @@ export async function absorbMarks(
             }),
             plan: planMarked(o.plan, herdr.marks.plan),
         });
+        // in the same step: a press or a follow beside it would build its list on the one this replaces
+        if (isSaved && retracted.length) await recordTicks($, retracted, false);
+        if (isSaved && accepted.length) await recordTicks($, accepted, true);
     });
-    if (isSaved && retracted.length) await recordTicks($, retracted, false);
-    if (isSaved && accepted.length) await recordTicks($, accepted, true);
     // a press the orbit did not keep is read again at the next take
     if (isSaved && herdr.last > herdr.after)
         await $.store.set(HERDR_READ + sid, herdr.last).catch(() => undefined);

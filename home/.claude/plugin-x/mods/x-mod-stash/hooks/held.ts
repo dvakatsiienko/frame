@@ -4,6 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { QuietPing, StashWind } from '../types/stash.d.ts';
+import { ledgerNote } from './delivery-books.ts';
 import { emoji } from './emoji-names.ts';
 import { type ViewDoors, prepareTurn } from './keep-warm.ts';
 import {
@@ -12,14 +13,16 @@ import {
     isQuietPause,
     messageKind,
     peerPing,
+    quietTag,
 } from './quiet.ts';
 import { quietFlushed } from './quiet-books.ts';
-import { registry, rowOfTo } from './roster.ts';
+import { memberOf, registry, rowOfTo } from './roster.ts';
 import {
     MAIN_ROLE,
     TILDE_ROLE,
     WING_ROLE,
     currentId,
+    heldMoved,
     identity,
     selfRecord,
     sessionName,
@@ -95,7 +98,7 @@ export async function heldKeys(
     const sid = await currentId($);
     const own = sid ?? (name ? bare(name) : undefined);
     if (!own) return undefined;
-    const prior = identity.clearedFrom ?? identity.continuedFrom;
+    const prior = identity.heldFrom;
     return {
         key: HELD + own,
         steers: STEER_HELD + (name ? bare(name) : own),
@@ -173,7 +176,17 @@ export async function saveHeld(
     if (keys.quiet) await $.store.delete(keys.quiet).catch(() => undefined);
     for (const key of keys.older)
         await $.store.delete(key).catch(() => undefined);
+    // the list holds what the cleared conversation left, so its key is read no more: he may resume it in another tab
+    if (identity.heldFrom && keys.older.includes(HELD + identity.heldFrom))
+        heldMoved();
     return true;
+}
+// a /clear moves what was held under the old id to the new one at once
+export async function moveClearedHeld($: EngineInterface) {
+    await quietLocked(async () => {
+        const keys = await heldKeys($);
+        if (keys) await saveHeld($, keys, await heldStore($, keys));
+    });
 }
 // one message more, read and written under the one lock; a message already held is held once
 function holdMessage(
@@ -185,10 +198,26 @@ function holdMessage(
         const kept = await heldStore($, keys);
         const id = heldId(message);
         if (kept.messages.some((m) => m.id === id)) return true;
-        return saveHeld($, keys, {
+        const isSaved = await saveHeld($, keys, {
             ...kept,
             messages: [...kept.messages, { ...message, id }],
         });
+        // x's merge check reads the ledger alone, so a hold it has no line for reads as nothing waiting
+        if (isSaved) {
+            const { at, from } = message;
+            const fromSid = memberOf(await registry($).catch(() => []), from)
+                ?.base.sid;
+            await ledgerNote($, [
+                {
+                    at,
+                    from,
+                    ...(fromSid ? { fromSid } : {}),
+                    tag: quietTag(message.text),
+                    verdict: 'held',
+                },
+            ]);
+        }
+        return isSaved;
     });
 }
 // a message held this long for a codie that has not wound tells its sender once; the hold stays (dima's o62)
@@ -410,6 +439,19 @@ export const steerLines = (steers: HeldMessage[]) => [
 // taken messages that went in: each compact sender hears delivered, and quiet comms' are logged flushed
 export async function heldLanded($: EngineInterface, steers: HeldMessage[]) {
     await tellDelivered($, steers);
+    const at = await $.clock.now();
+    await ledgerNote(
+        $,
+        steers
+            .filter((m) => !m.isQuiet)
+            .map((m) => ({
+                at,
+                from: m.from,
+                heldAt: m.at,
+                tag: quietTag(m.text),
+                verdict: 'delivered' as const,
+            })),
+    );
     const quiet = steers.filter((m) => m.isQuiet).map(quietPingOf);
     if (quiet.length)
         await quietLocked(() => quietFlushed($, quiet)).catch(() => undefined);
