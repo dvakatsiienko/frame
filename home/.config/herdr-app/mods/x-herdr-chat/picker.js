@@ -8,12 +8,12 @@ import { clearKeys, commandKeys, isVimNormal } from './queued.js';
 // "model" names the default
 export const MODELS = [
     ['fable', 'Fable 5.2'],
-    ['opus', 'Opus 5.5'],
-    ['sonnet', 'Sonnet 5.5'],
+    ['opus', 'Opus 5.6'],
+    ['sonnet', 'Sonnet 5.6'],
     ['haiku', 'Haiku 5.5'],
 ];
 
-/** «claude-opus-5-5» → «Opus 5.5»; a display name stays as it is @param {string | null | undefined} m */
+/** «claude-opus-5-6» → «Opus 5.6»; a display name stays as it is @param {string | null | undefined} m */
 export function modelLabel(m) {
     const id = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{6,})?$/.exec(
         m ?? '',
@@ -203,7 +203,7 @@ export async function pickIn(kind, value, io) {
         throw new Error(`Claude's ${what} picker didn't open`);
     };
     if (kind === 'model') {
-        // rows «N.  Opus 5.5   …», row 1 «Default (recommended)»; Home goes to row 1
+        // rows «N.  Opus 5.6   …», row 1 «Default (recommended)»; Home goes to row 1
         const row = new RegExp(
             `^\\s*(?:❯\\s*)?(\\d+)\\.\\s+${value.replace(/\./g, '\\.')}\\s`,
             'm',

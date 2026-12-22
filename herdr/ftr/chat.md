@@ -355,7 +355,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: FRM-563 builds the undo on his waiting row, after his 01:39 «looks ugly, and half baked»
   - decision: Claude Code's vim normal mode: the chat presses `i` before ↑ (probed 2026-11-12)
 - ⬜ the quill is the dock's middle card, as T11 draws it (FRM-591 D)
-  - then the band's card stands 12 px in from the quill's edges, as wide as the ledge under it (dima's o3, 15 Dec 14:19), the band's foot under the quill; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.5», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
+  - then the band's card stands 12 px in from the quill's edges, as wide as the ledge under it (dima's o3, 15 Dec 14:19), the band's foot under the quill; the ledge sits 12 px in under it, its top under it; the quill holds his words, then a row of + at the left and, at the right, the model as «opus 5.6», five dots for its effort and a fold, then the bell, 44 × 28, ink, 🛎️ at rest
   - and holding the keyboard, its edge turns ink with a 3 px halo
   - given a turn running, then the working blue strip on the bell's left edge breathes, the bell reading 💨 with no words marked and 🍕 or 😋 with them (dima, 15 Dec 14:30); with reduce motion on it stands still
   - and while words he pushed are on their way to the thread, the bell reads 💥, its hint «your words are on their way» (FRM-758:W18)
@@ -385,8 +385,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ⬜ ⌘⇧E picks the effort, the picker switches model and effort
   - given the Chat view shows a thread
-  - when dima presses ⌘⇧E, or clicks «opus 5.5 ●●○○○ ⌄» left of send
-  - then the picker opens as T11 draws it: the models (fable 5.2, opus 5.5, sonnet 5.5, haiku 5.5), the thread's own tinted, semibold and ✓, a rule, one switch of five words, low, medium, high, xhigh, max, the thread's live level raised, a rule, then «permissions»
+  - when dima presses ⌘⇧E, or clicks «opus 5.6 ●●○○○ ⌄» left of send
+  - then the picker opens as T11 draws it: the models (fable 5.2, opus 5.6, sonnet 5.6, haiku 5.5), the thread's own tinted, semibold and ✓, a rule, one switch of five words, low, medium, high, xhigh, max, the thread's live level raised, a rule, then «permissions»
   - and ⌘⇧E again, Enter or a click on a stop applies; ← → move the raised one; Esc closes with nothing changed
   - and a pick mid-turn applies for this session at once; the button reads it in the accent with «…» until it lands, an effort until a reply runs at it, which then flashes solid for 2 s (FRM-588:W7)
   - and a thread asking him something gets no picker, a note says to answer first

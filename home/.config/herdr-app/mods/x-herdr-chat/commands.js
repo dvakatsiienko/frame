@@ -57,7 +57,7 @@ export default [
     ['effort', 'Set effort level for model usage'],
     ['exit', 'Exit the CLI'],
     ['export', 'Export the current conversation to a file or clipboard'],
-    ['fast', 'Toggle fast mode (Opus 5.5)'],
+    ['fast', 'Toggle fast mode (Opus 5.6)'],
     ['feedback', 'Send feedback to Anthropic or report a bug'],
     [
         'fewer-permission-prompts',
@@ -88,7 +88,7 @@ export default [
     ['mcp', 'Manage MCP servers'],
     ['memory', 'Edit CLAUDE.md files and memory settings'],
     ['mobile', 'Show QR code to download the Claude mobile app'],
-    ['model', 'Set the AI model for Claude Code (currently Opus 5.5)'],
+    ['model', 'Set the AI model for Claude Code (currently Opus 5.6)'],
     ['output-style', 'List output styles or switch to one'],
     ['permissions', 'Manage allow and deny tool permission rules'],
     ['plan', 'Enable plan mode or view the current session plan'],

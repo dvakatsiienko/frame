@@ -75,9 +75,9 @@ describe("with nothing in the transcript yet, Claude's settings answer", () => {
     test('the default model by its alias, its effort by the model', () => {
         const settings = {
             model: 'sonnet',
-            modelSettings: { 'claude-sonnet-5-5': { effortLevel: 'xhigh' } },
+            modelSettings: { 'claude-sonnet-5-6': { effortLevel: 'xhigh' } },
         };
-        expect(modelNow(NO_RUNS_AT, settings)).toBe('Sonnet 5.5');
+        expect(modelNow(NO_RUNS_AT, settings)).toBe('Sonnet 5.6');
         expect(effortNow(NO_RUNS_AT, settings)).toBe('xhigh');
     });
 

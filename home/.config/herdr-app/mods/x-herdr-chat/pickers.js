@@ -215,7 +215,7 @@ export function createPickers({
     }
 
     /**
-     * the quill's one picker, shepherdr's shape (dima's o10 pick, 2026-11-13): «Opus 5.5 · Medium ⌄» left of send, its
+     * the quill's one picker, shepherdr's shape (dima's o10 pick, 2026-11-13): «Opus 5.6 · Medium ⌄» left of send, its
      * popover the model list over the effort slider. both switch mid-turn: the next reply uses the pick
      * @param {Theme} t
      */

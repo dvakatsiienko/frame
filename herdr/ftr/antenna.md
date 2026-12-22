@@ -58,7 +58,7 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ a row carries keep hot 🔥 and the model, once orbit's
   - given Keep hot 🔥 on (its default)
   - when antenna draws
-  - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; a thread whose model was read shows it on the name's line as a pill with the model and five dots filled to the session's own effort, a hover saying «opus 5.5, medium effort»; the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
+  - then each row shows its 🔥, filled while kept hot, and a press keeps that thread hot as orbit's did; a thread whose model was read shows it on the name's line as a pill with the model and five dots filled to the session's own effort, a hover saying «opus 5.6, medium effort»; the model alone while no effort was named (FRM-618:W1292, FRM-620:W57)
   - and a press on 🔥 shows at once and does not open the thread; one the thread never confirms goes back by itself after about 20 s, with no message; a hover says «keep hot» or «keep hot: on»
   - and the model ends the name's line; 🔥 ends the second line, the time left of it; with Wait line off one line holds the time, the model and 🔥, in that order; 🔥 keeps one column in every row; a model not read keeps no room (dima, 2026-11-25 13:01: «ui looks like a ladder»)
 - ⬜ a whole row ends in a context bar that turns where the second wind fires (FRM-591 C)

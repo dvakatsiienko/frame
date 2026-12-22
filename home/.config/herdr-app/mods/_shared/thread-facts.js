@@ -39,7 +39,7 @@ export function threadFacts(rows, week) {
     /** @type {Record<string, ThreadFacts>} */
     const facts = {};
     for (const row of [...rows].sort((a, b) => a.pid - b.pid)) {
-        // the state file's label, «opus 5.5 · medium»: a session that named no effort carries the model alone
+        // the state file's label, «opus 5.6 · medium»: a session that named no effort carries the model alone
         const [model, effort] = row.model?.split(' · ') ?? [];
         facts[String(row.pid)] = {
             context: typeof row.context === 'number' ? row.context : null,
