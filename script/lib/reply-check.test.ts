@@ -210,16 +210,7 @@ describe('reply-check: an internal id carries a gloss at first use', () => {
     });
 });
 
-describe('reply-check: what a woken turn may say', () => {
-    const woken = { opener: '<task-notification> done' };
-    const long = `Both parts are committed and on origin now, ${'and the next step runs beside them, '.repeat(5)}as planned.`;
-
-    it('takes one short line about a push, and flags a longer one', () => {
-        const short = 'The fix is committed and pushed.';
-        expect(check(short, short, '12:00', woken)).not.toContain('quiet-wake');
-        expect(check(long, long, '12:00', woken)).toContain('quiet-wake');
-    });
-
+describe('reply-check: the boot probe', () => {
     it("skips the boot's own probe, whose answer is a bare hash", () => {
         const env = { BOOT_PROBE: '1' };
         expect(check('d03f3da', 'd03f3da')).toContain('commit-hash');

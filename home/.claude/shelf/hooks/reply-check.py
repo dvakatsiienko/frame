@@ -609,7 +609,7 @@ def quiet_wake(path: str, reply: str) -> bool:
     # a wake that only reports a commit or push has nothing dima needs; it rides the next reply (dima, o154: 109 such replies over 14-20 Nov)
     opener, _ = turn_opener(path)
     final = FENCE.sub("", reply).strip()
-    return "<task-notification" in opener and WOKEN_LINE < len(final) < QUIET_WAKE_MAX and bool(COMMIT_NEWS.search(final)) and not OTHER_NEWS.search(final)
+    return "<task-notification" in opener and 0 < len(final) < QUIET_WAKE_MAX and bool(COMMIT_NEWS.search(final)) and not OTHER_NEWS.search(final)
 
 
 QUEUE_DIR = os.environ.get("CLIO_QUEUE_RUN", os.path.expanduser("~/.local/state/clio/queue-run"))
