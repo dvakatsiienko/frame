@@ -2,6 +2,7 @@
 // moves nothing above it, and only the rows near the view are measured in a frame.
 
 import { FOLD_SHOWN } from './fold.js';
+import { isCardRow } from './row-id.js';
 
 /** @typedef {{ id: string, version: number, kind: import('./row-model.js').Row['kind'], text: string, pictures?: unknown[], files?: unknown[], look?: string }} Measured */
 /** @typedef {{ start: number, end: number }} Range */
@@ -31,19 +32,22 @@ const FILE_ROW_PX = 28;
  * @param {number} width
  */
 export function guessHeight(row, width) {
+    const isCard = row.kind === 'tool' && isCardRow(row.id);
     if (
-        row.kind === 'tool' ||
+        (row.kind === 'tool' && !isCard) ||
         row.kind === 'note' ||
         ((row.kind === 'side' || row.kind === 'relay') && row.look === 'fold')
     )
         return TOOL_ROW_PX;
     const perLine = Math.max(20, Math.floor((width * 0.8) / CHAR_PX));
-    const lines = row.text
-        .split('\n')
-        .reduce(
-            (sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)),
-            0,
-        );
+    // a line of code never wraps: an open call's card is all code, a reply's stands between its fences
+    let isCode = isCard;
+    let lines = 0;
+    for (const line of row.text.split('\n')) {
+        if (row.kind === 'reply' && line.trimStart().startsWith('```'))
+            isCode = !isCode;
+        lines += isCode ? 1 : Math.max(1, Math.ceil(line.length / perLine));
+    }
     const shown = row.look === 'fold' ? Math.min(lines, FOLD_SHOWN) : lines;
     const sent =
         row.kind !== 'file'

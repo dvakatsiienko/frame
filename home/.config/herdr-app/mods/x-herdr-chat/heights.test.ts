@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { MAX_ROW_PX, createHeights, guessHeight } from './heights.js';
+import { cardRowId } from './row-id.js';
 
 const row = (id: string, version = 1, text = 'hello') => ({
     id,
@@ -132,6 +133,21 @@ describe('the guess before a row is measured', () => {
         expect(guessHeight({ ...sent, kind: 'file' }, 600)).toBeGreaterThan(
             plain,
         );
+    });
+
+    test('a line of code never wraps, the words after its fence do', () => {
+        const wide = 'x'.repeat(2000);
+        const code = guessHeight(row('a', 1, `\`\`\`\n${wide}\n\`\`\``), 600);
+        expect(code).toBe(guessHeight(row('a', 1, 'x\nx\nx'), 600));
+        const after = row('a', 1, `\`\`\`\nx\n\`\`\`\n${wide}`);
+        expect(guessHeight(after, 600)).toBeGreaterThan(code * 2);
+    });
+
+    test('an open call’s card is as tall as its lines', () => {
+        const text = '{\n}\n'.repeat(30);
+        const call = { ...row('a', 1, text), kind: 'tool' as const };
+        const card = guessHeight({ ...call, id: cardRowId('a') }, 600);
+        expect(card).toBeGreaterThan(guessHeight(call, 600) * 10);
     });
 
     test('a tool row is one line whatever its text', () => {
