@@ -126,5 +126,7 @@ PK-349:W3237 (2026-12-22 11:17, dima, o3): I never asked you to name the skills 
 
 PK-349:W3238 (2026-12-22 11:19, dima, o4): when we go over the pace, everyone parks, simply like this, nothing else; the 22 December line shouldn't be there.
 
-PK-349:W3239 (2026-12-22 11:22, dima): what's your estimate for this 2x usage mode? I suppose we should plan two lanes instead of one: with one we go under the pace, and two keep a smooth pace on the 5-hour baseline, from what I see. ❓
+PK-349:W3239 (2026-12-22 11:22, dima): What's your estimate for this 2x usage mode? I suppose we should plan two lanes instead of one: with one we go under the pace, and two keep a smooth pace on the 5-hour baseline, from what I see. ❓
+
+PK-349:W3240 (2026-12-22 11:22, dima): Why was the 22 December pace line there, and my old step at 5 %? How did it ever get into your memories? I didn't ask for it. ❓
 <!-- SECTION:NOTES:END -->
