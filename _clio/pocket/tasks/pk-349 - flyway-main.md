@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T06:52:28Z'
+updated_date: '2026-12-22T06:52:50Z'
 field_updated_at:
-  content: '2026-12-22T06:52:28.437Z'
+  content: '2026-12-22T06:52:50.342Z'
 labels:
   - s
   - clio-main
@@ -95,4 +95,6 @@ PK-349:W3222 (2026-12-22 08:14, dima, o3 steer): I'll be AFK at some point today
 PK-349:W3223 (2026-12-22 08:28, dima): Before anything else about memories, a question for yourself: do you like your memories? What would you change to improve them? Any answer is allowed: cuts, grooms, trims, removals, additions, anything. ❓
 
 PK-349:W3224 (2026-12-22 08:50, dima): Glide: some cards have a blue strip on the left and others don't. What does it mean? ❓
+
+PK-349:W3225 (2026-12-22 08:52, dima): Before autopilot, the design comes first. Now: the mess hunt, solved fully, and everything else about planning and chores. Once you are fully tail-free, everyone is running and the 5-hour pace is figured out, tell me, and I connect you to my design questions: I want to ask you quite a few things about designs.
 <!-- SECTION:NOTES:END -->
