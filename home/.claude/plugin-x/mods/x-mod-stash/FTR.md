@@ -910,7 +910,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given orbit's `add` or `follow` with a sign or merge verb in its pick, on any text, then it lands: the guard reads no ask's shape any more, so his tick needs none
   - proof: tests/orbit.test.ts::add takes …; ::follow takes a sign pick on a text without the shape; ::add passes …
 - ✅ every thread keeps its own state file on the shelf
-  - makes: `~/.claude/shelf/herdr-state/<sid>.json`: `v`, `sid`, `pid` (the `claude` process the registry file is named for), `at`, `name`, `label`, the open asks as `asks:<sid>` holds them (mark, lock, gated), `hiddenAsks`, the plan lines, the wait, taken (the herdr-read watermark), `succ` (the id a /clear continued from), ctx, model, hot, wind, `rounds` (null for now)
+  - makes: `~/.claude/shelf/herdr-state/<sid>.json`: `v`, `sid`, `pid` (the `claude` process the registry file is named for), `at`, `name`, `label`, the open asks as `asks:<sid>` holds them (mark, lock, gated), `hiddenAsks`, the plan lines, the wait, taken (the herdr-read watermark), `succ` (the id a /clear continued from), ctx, model, hot, wind; every field is in `herdr/contracts/herdr-state.schema.json`
   - given a running thread with an open ask and a plan, then its file holds them, written whole through a temp file and a rename, so a reader beside a tight write loop never meets half a file; it is rewritten when its asks change and every third poll, and an unchanged state costs no write
   - given a prompt queued behind a running turn, when its own turn begins, then the file reads working from that turn's start; a subagent's start changes nothing
   - given a thread ran `/clear` or ended, then its old id's file is gone and the new id's names the old one as `succ`; given a state file whose pid is dead, then the sweep (every 15th poll) removes it
@@ -947,7 +947,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - and a hand-back keeps every line no turn joined, a line this side could not read included, as herdr wrote it
   - and the ids a thread joined are kept whole while it lives, so a thread past 500 joins never hands an old one in again; a tool step takes its joins after every step that could fail
   - and with 🎛️ `🍕 herdr joins` off, `joins` is null in the state file: herdr pushes instead
-  - makes: `joins: {joined, waiting, push, taken}` in `herdr-state/<sid>.json`; `herdr-joins/back/<sid>.jsonl`
+  - makes: `joins: {joined, taken, waiting}` in `herdr-state/<sid>.json`; `herdr-joins/back/<sid>.jsonl`
   - decision: joins and orbit ticks share only the line reader (`jsonRows` in `hooks/orbit.ts`); their take and stamp stay apart, since a tick marks an orbit ask and a join is a message row of its own (clio, 2026-11-13)
   - decision: a picture joins as its file path, never pushed — a `pnpm mods:probe` haiku session read the joined path with `Read` and answered from the image in the same turn, no hiccup (2026-11-13, his o121: «kept only if it works with no hiccups»)
   - 🧭 gap: a picture in a slipstreamed steer rides as its path line only, never as an attached file: a mod's `$.prompt.submit` takes `attachments`, yet each carries only its kind, name and an engine `id` valid while that submit is in flight, never bytes or a path, and «pasted images are not expanded for a plugin's prompt» (`.claude-plugin/types/claude-code/index.d.ts` 13774–13786, 13833–13855, read 3 Dec by the herdr codie); the thread Reads the path (FRM-654 C)

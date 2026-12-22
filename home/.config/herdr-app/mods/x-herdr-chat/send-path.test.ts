@@ -157,7 +157,7 @@ describe('a note sent now', () => {
     } as never;
     async function waiting(address: string | null = 't1') {
         const files = new Map<string, string>();
-        const on = { joined: [], push: [], taken: [], waiting: [] };
+        const on = { joined: [], taken: [], waiting: [] };
         const kept = new Map<string, string>();
         const store = {
             getItem: (key: string) => kept.get(key) ?? null,

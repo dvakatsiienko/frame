@@ -4,34 +4,21 @@ import { isMidturn, stateOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 
+/** a look or a 🧪 test card, as the stash says it: always pinned (FRM-620:W16) @param {{ kind?: Ask['kind'] }} ask */
+export const isPinnedCard = (ask) => Boolean(ask.kind);
+
 /**
- * look and 🧪 test cards first («look:», «test:»), then hazards, then the rest; a stable sort keeps the store's
- * order inside each group (FRM-620:W12, W16, W18)
- * @param {string} text
+ * look and 🧪 test cards first, then hazards, then the rest; a stable sort keeps the store's order inside each group
+ * (FRM-620:W12, W16, W18) @param {Ask} ask
  */
-export const pinRank = (text) => {
-    const head = text.trimStart();
-    if (isPinnedCard(head)) return 0;
+export const pinRank = (ask) => {
+    if (isPinnedCard(ask)) return 0;
     // the bare ⚠ prefix matches ⚠️ too, the stash itself writes it bare
-    return head.startsWith('⚠') ? 1 : 2;
+    return ask.text.trimStart().startsWith('⚠') ? 1 : 2;
 };
 
-/** an ask's text past a 👀 or 🧪 a thread led it with, so the kind reads the words @param {string} text */
+/** an ask's text past a 👀 or 🧪 a thread led it with, so its emoji is drawn once @param {string} text */
 export const wordsOf = (text) => text.trimStart().replace(/^(👀|🧪)\s*/u, '');
-
-/**
- * a look card («look: …»), a 🧪 test card («test: …»), or a plain ask; only the colon form counts, so «try a) or b)?»
- * stays plain (FRM-620:W16, W18; crow 15:24)
- * @param {string} text @returns {'look' | 'test' | null}
- */
-export const cardKind = (text) => {
-    const words = wordsOf(text);
-    if (/^look:/i.test(words)) return 'look';
-    return /^test:/i.test(words) ? 'test' : null;
-};
-
-/** a look card or a 🧪 test card: always pinned (FRM-620:W16) @param {string} text */
-export const isPinnedCard = (text) => cardKind(text) !== null;
 
 /** @typedef {'top' | 'bottom'} OrbitPin */
 /** @template T @typedef {{ kind: 'pinned', groups: { asks: Ask[], row: T }[] } | { kind: 'thread', row: T, asks: Ask[] }} OrbitSection */
@@ -50,12 +37,12 @@ export function orbitSections(rows, pids, pin) {
         pids,
     );
     const groups = ordered.flatMap((row) => {
-        const asks = row.asks.filter((a) => isPinnedCard(a.text));
+        const asks = row.asks.filter((a) => isPinnedCard(a));
         return asks.length > 0 ? [{ asks, row }] : [];
     });
     /** @type {OrbitSection<T>[]} */
     const threads = ordered.flatMap((row) => {
-        const asks = row.asks.filter((a) => !isPinnedCard(a.text));
+        const asks = row.asks.filter((a) => !isPinnedCard(a));
         return asks.length > 0 ? [{ asks, kind: 'thread', row }] : [];
     });
     if (groups.length === 0) return threads;

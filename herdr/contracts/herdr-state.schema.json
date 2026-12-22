@@ -3,15 +3,201 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "description": "~/.claude/shelf/herdr-state/<sid>.json: written by x-mod-stash's hooks/session-record.ts, read by herdr; any harness that writes this shape draws in herdr (FRM-618 slice D, W27, W42)",
     "properties": {
+        "asks": {
+            "description": "the open asks a surface shows, in the store's order; one without an id or a text is not drawn",
+            "items": {
+                "properties": {
+                    "area": {
+                        "type": "string"
+                    },
+                    "areaEmoji": {
+                        "type": "string"
+                    },
+                    "asked": {
+                        "description": "the steer this round answers",
+                        "type": "string"
+                    },
+                    "before": {
+                        "description": "the words of the round he saw last, from round two on",
+                        "properties": {
+                            "body": {
+                                "type": "string"
+                            },
+                            "pick": {
+                                "type": "string"
+                            },
+                            "text": {
+                                "type": "string"
+                            },
+                            "title": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["text"],
+                        "type": "object"
+                    },
+                    "body": {
+                        "type": "string"
+                    },
+                    "from": {
+                        "description": "who started it when that is not the thread; `line` is drawn as it stands",
+                        "properties": {
+                            "lane": {
+                                "type": "string"
+                            },
+                            "line": {
+                                "type": "string"
+                            },
+                            "ticket": {
+                                "type": "string"
+                            },
+                            "topic": {
+                                "type": "string"
+                            },
+                            "who": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["line", "who"],
+                        "type": "object"
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "isLocked": {
+                        "description": "a running turn has its press",
+                        "type": "boolean"
+                    },
+                    "kind": {
+                        "description": "a card that needs his eyes, or his hands; the one word on it, its text is not parsed for it",
+                        "enum": ["look", "test"]
+                    },
+                    "link": {
+                        "type": "string"
+                    },
+                    "mark": {
+                        "enum": ["accepted", "rejected"]
+                    },
+                    "pick": {
+                        "type": "string"
+                    },
+                    "round": {
+                        "description": "from two on",
+                        "type": "number"
+                    },
+                    "steer": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "why": {
+                        "type": "string"
+                    }
+                },
+                "required": ["id", "text"],
+                "type": "object"
+            },
+            "type": "array"
+        },
         "at": {
             "description": "when the file was written, ms",
             "type": "number"
+        },
+        "bandTaken": {
+            "description": "the time of the newest band press the thread read, 0 for none: herdr's button ends its wait on it",
+            "type": "number"
+        },
+        "ctx": {
+            "description": "how full the context is, in %",
+            "type": ["number", "null"]
+        },
+        "hiddenAsks": {
+            "description": "the ids still asked but hidden while they are fixed: the steer he types on one is kept",
+            "items": {
+                "type": "string"
+            },
+            "type": "array"
+        },
+        "hot": {
+            "description": "kept hot since, ms; `hours` when set from the thread's own menu",
+            "properties": {
+                "hours": {
+                    "type": "number"
+                },
+                "since": {
+                    "type": "number"
+                }
+            },
+            "required": ["since"],
+            "type": ["object", "null"]
+        },
+        "hotHours": {
+            "description": "the hours of pings only this thread stays warm for",
+            "type": ["number", "null"]
+        },
+        "joins": {
+            "description": "his rows in herdr-joins/<sid>.jsonl by id, null while joins are switched off",
+            "properties": {
+                "joined": {
+                    "description": "a completed turn took them",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "taken": {
+                    "description": "a running turn is taking them",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "waiting": {
+                    "description": "no completed turn took them yet",
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "required": ["joined", "taken", "waiting"],
+            "type": ["object", "null"]
+        },
+        "label": {
+            "description": "the thread's role",
+            "type": ["string", "null"]
+        },
+        "model": {
+            "description": "«opus 5.6 · medium», the effort left out when none was named",
+            "type": ["string", "null"]
+        },
+        "name": {
+            "type": ["string", "null"]
         },
         "pid": {
             "description": "the thread's process; a pid no longer live reads idle from `at`",
             "type": ["number", "null"]
         },
-        "sid": { "type": "string" },
+        "plan": {
+            "description": "its phases, the nearest first",
+            "properties": {
+                "lines": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                }
+            },
+            "required": ["lines"],
+            "type": ["object", "null"]
+        },
+        "sid": {
+            "type": "string"
+        },
         "since": {
             "description": "when `state` began, ms: a turn's end for waiting or idle after a turn",
             "type": "number"
@@ -20,8 +206,23 @@
             "description": "working: a turn runs; waiting: no turn, a background watch or agent alive or the last reply's 🔭 line names a wait; idle: neither",
             "enum": ["working", "waiting", "idle"]
         },
+        "succ": {
+            "description": "the id it continued from at a /clear",
+            "type": ["string", "null"]
+        },
+        "taken": {
+            "description": "the `at` of the newest press in orbit-ticks/<sid>.jsonl the thread read, 0 for none",
+            "type": "number"
+        },
+        "v": {
+            "enum": [1]
+        },
         "wait": {
             "description": "the last reply's 🔭 line, else its background tasks, in fleet names",
+            "type": ["string", "null"]
+        },
+        "wind": {
+            "description": "where its second wind stands, the stash's own word",
             "type": ["string", "null"]
         }
     },

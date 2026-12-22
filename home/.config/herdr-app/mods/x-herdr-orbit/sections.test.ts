@@ -12,7 +12,7 @@ const clio: Row = {
     asks: [
         { id: 'o1', text: 'push FRM-1' },
         { id: 'o2', text: '⚠️ merge #9' },
-        { id: 'o3', text: 'look: the dock' },
+        { id: 'o3', kind: 'look', text: 'look: the dock' },
     ],
     name: '🦉 clio',
     pid: 10,
@@ -20,7 +20,7 @@ const clio: Row = {
 const wing: Row = {
     asks: [
         { id: 'o1', text: 'rename the band' },
-        { id: 'o2', text: 'test: a drag' },
+        { id: 'o2', kind: 'test', text: 'test: a drag' },
     ],
     name: '🦉🪽 clio: wing 1',
     pid: 20,
@@ -46,7 +46,10 @@ describe('orbit sections', () => {
     test('cards from one sender sit under its one heading', () => {
         const two: Row = {
             ...clio,
-            asks: [...clio.asks, { id: 'o4', text: 'test: the keys' }],
+            asks: [
+                ...clio.asks,
+                { id: 'o4', kind: 'test', text: 'test: the keys' },
+            ],
         };
         expect(drawn(orbitSections([wing, two], [10, 20], 'top'))[0]).toBe(
             'pinned 10:o3,o4 20:o2',
@@ -63,7 +66,7 @@ describe('orbit sections', () => {
 
     test('a thread whose asks are all pinned draws no section of its own; no pinned card, no pinned group', () => {
         const looker: Row = {
-            asks: [{ id: 'o1', text: 'look: the tabs' }],
+            asks: [{ id: 'o1', kind: 'look', text: 'look: the tabs' }],
             name: 'codie',
             pid: 30,
         };
@@ -135,8 +138,8 @@ describe('«tick all» leaves the pinned cards', () => {
         };
         const asks = [
             { ...plain, id: 'o1', text: 'push FRM-1' },
-            { ...plain, id: 'o2', text: 'look: the dock' },
-            { ...plain, id: 'o3', text: 'test: a drag' },
+            { ...plain, id: 'o2', kind: 'look', text: 'look: the dock' },
+            { ...plain, id: 'o3', kind: 'test', text: 'test: a drag' },
         ];
         expect(tickAllTakes(asks, () => 'ready').map((a) => a.id)).toEqual([
             'o1',

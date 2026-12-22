@@ -58,6 +58,7 @@ const ask: Ask = {
     body: null,
     id: 'o1',
     isLocked: false,
+    kind: null,
     link: null,
     mark: null,
     origin: null,
@@ -78,6 +79,7 @@ describe('the panel reads the state file the stash writes', () => {
             asks: [
                 {
                     id: 'o2',
+                    kind: 'look',
                     link: '/Users/dima/.local/state/looks/FRM-638/look.md',
                     text: 'look: the new chat',
                 },

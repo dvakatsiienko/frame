@@ -231,7 +231,6 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
         const chat = w.load();
         chat.path.takeJoins({
             joined: [],
-            push: [],
             taken: [],
             waiting: [],
         } as never);

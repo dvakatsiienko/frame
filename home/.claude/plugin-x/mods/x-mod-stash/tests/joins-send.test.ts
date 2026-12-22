@@ -69,7 +69,7 @@ test('a delivered message reads joined, an Esc on its turn after that included',
     await step($);
     expect([s.sends.texts, joins(s)]).toEqual([
         ['fig'],
-        { joined: ['j1'], push: [], taken: [], waiting: [] },
+        { joined: ['j1'], taken: [], waiting: [] },
     ]);
 });
 
@@ -85,9 +85,9 @@ test('an Esc before its delivery puts it back to waiting, and the next turn take
     await step($);
     await endTurn($);
     expect([held, back, joins(s)]).toEqual([
-        { joined: [], push: [], taken: ['j1'], waiting: ['j1'] },
-        { joined: [], push: [], taken: [], waiting: ['j1'] },
-        { joined: ['j1'], push: [], taken: [], waiting: [] },
+        { joined: [], taken: ['j1'], waiting: ['j1'] },
+        { joined: [], taken: [], waiting: ['j1'] },
+        { joined: ['j1'], taken: [], waiting: [] },
     ]);
 });
 
@@ -96,7 +96,7 @@ test('a turn that ends with a message still queued leaves it handed in, never jo
     await endTurn($);
     expect(joins(s)).toEqual({
         joined: [],
-        push: [],
+
         taken: ['j1'],
         waiting: ['j1'],
     });

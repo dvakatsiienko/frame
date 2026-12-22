@@ -6,7 +6,7 @@ import { PENDING_MS } from './band-press.js';
 import { rowsIn } from './jsonl.js';
 import { keep, kept } from './kept-store.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
-import { cardKind, isPinnedCard, wordsOf } from './orbit-order.js';
+import { isPinnedCard, wordsOf } from './orbit-order.js';
 import { pressAct } from './press.js';
 import { hasLeft } from './session-state.js';
 import { settingRowsIn } from './settings-file.js';
@@ -46,12 +46,9 @@ export function cardPaint({ kind, state, round, isHazard, picked = null }) {
 }
 
 /** a card's text as drawn: a look card opens with its emoji, 👀 by default, a test card with 🧪, once (FRM-620:W25)
- * @param {string} text @param {CardLooks} [looks] */
-export const cardText = (text, looks = CARD_DEFAULTS) => {
-    const kind = cardKind(text);
-    if (!kind) return text;
-    return `${looks[kind].emoji} ${wordsOf(text)}`;
-};
+ * @param {Pick<Ask, 'text'> & { kind?: Ask['kind'] }} ask @param {CardLooks} [looks] */
+export const cardText = ({ kind, text }, looks = CARD_DEFAULTS) =>
+    kind ? `${looks[kind].emoji} ${wordsOf(text)}` : text;
 
 // his «orbit › pinned cards» row in x-herdr-settings (x-herdr-chat settings-model.js)
 export const ORBIT_PIN_ROW = 'orbit.pin';
@@ -171,8 +168,7 @@ export function createSerial(now) {
  */
 export const tickAllTakes = (asks, stateOf) =>
     asks.filter(
-        (a) =>
-            a.id !== null && !isPinnedCard(a.text) && stateOf(a.id) === 'ready',
+        (a) => a.id !== null && !isPinnedCard(a) && stateOf(a.id) === 'ready',
     );
 
 /**

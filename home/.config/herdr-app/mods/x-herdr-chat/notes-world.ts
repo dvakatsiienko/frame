@@ -33,7 +33,7 @@ export const passage = (
     row,
 });
 
-export const ON: Joins = { joined: [], push: [], taken: [], waiting: [] };
+export const ON: Joins = { joined: [], taken: [], waiting: [] };
 
 /** the store, the join file and the transcript, in memory; the stash is played by hand */
 export function world() {

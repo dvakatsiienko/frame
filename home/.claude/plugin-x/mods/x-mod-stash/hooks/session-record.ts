@@ -123,14 +123,13 @@ async function writeState($: EngineInterface) {
         // the hours of pings only this thread stays warm for: its own, else its seat's, else the 🎛️ default
         hotHours: await coolHours($),
         // a row reads joined only once the turn that took it completed, a slash row too (dima's o3); switched off, none:
-        // herdr pushes instead; `push` stays empty while herdr still reads it
+        // herdr pushes instead
         joins: !joins
             ? null
             : {
                   joined: joins.rows
                       .filter((r) => joins.done.includes(r.id))
                       .map((r) => r.id),
-                  push: [],
                   // handed into a running turn, not joined yet: herdr empties its quill on these (FRM-564)
                   taken: joins.rows
                       .filter(
@@ -148,7 +147,6 @@ async function writeState($: EngineInterface) {
         name: entry?.name ?? (await sessionName($)) ?? null,
         pid: identity.proc?.pid ?? null,
         plan: o.plan ? { lines: o.plan.lines } : null,
-        rounds: null,
         sid,
         since: activity.since,
         state: activity.state,

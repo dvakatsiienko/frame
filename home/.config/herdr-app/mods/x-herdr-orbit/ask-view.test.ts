@@ -343,6 +343,7 @@ describe('the copy presses', () => {
         ...(look as object),
         body,
         id: 'o7',
+        kind: 'look',
         pick: 'yes, run `x lane push --apply`',
         text: `look: 🐑 path links\n\n${body}`,
     };
@@ -1051,6 +1052,7 @@ describe('an ask with more pictures than two', () => {
     const many = {
         ...(look as object),
         id: 'o5',
+        kind: 'look',
         text: `look: shots\n\n${paths.join(' ')}`,
     };
     const tiles = (card: unknown) =>
@@ -1073,6 +1075,7 @@ describe('an ask with more pictures than two', () => {
     test('two pictures draw whole, with no fold', () => {
         const two = {
             ...many,
+            kind: 'look',
             text: `look: shots\n\n${paths.slice(0, 2).join(' ')}`,
         };
         expect(tiles(drawn(two))).toBe(2);

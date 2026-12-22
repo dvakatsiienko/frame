@@ -1,7 +1,7 @@
 // the magic send (FRM-564): a click on send joins the thread's running turn instead of starting one. the chatter appends
 // one `{id, text}` row to the thread's join file in the shelf, under the lock dir x-mod-stash takes too
 // (`<sid>.jsonl.lock`, a mkdir); the stash hands the rows into the turn and lists each id in the thread's herdr state as
-// `joins: {joined, waiting, push}`, `joined` only once the turn that took it completed (FRM-584's contract)
+// `joins: {joined, taken, waiting}`, `joined` only once the turn that took it completed (FRM-584's contract)
 
 import { rowsIn, withRowAdded, withRowReplaced, withoutRow } from './jsonl.js';
 import { GRADE_LEAD } from './note-text.js';
@@ -15,7 +15,7 @@ export const JOINED_SHOWN_MS = 3000;
 // what he reads when a turn was quicker than his edit, his × or his take-back
 export const JOINED_FIRST = 'it joined the turn first';
 
-/** what a thread's state lists of its joins; `taken`: a running turn is taking them @typedef {{ joined?: readonly string[], taken?: readonly string[], waiting?: readonly string[], push?: readonly string[] }} Joins */
+/** what a thread's state lists of its joins; `taken`: a running turn is taking them @typedef {{ joined?: readonly string[], taken?: readonly string[], waiting?: readonly string[] }} Joins */
 
 /** the join ids a turn has: the ones a running turn is taking, and the ones a finished turn joined @param {Joins | null | undefined} joins */
 export const takenIds = (joins) => [
@@ -96,8 +96,7 @@ export function backTexts(file, taken) {
 export function joinStatus(joins, id, writtenAt, now) {
     if (joins?.joined?.includes(id)) return 'joined';
     if (hasTurn(joins, id)) return 'taken';
-    if (joins?.waiting?.includes(id) || joins?.push?.includes(id))
-        return 'waiting';
+    if (joins?.waiting?.includes(id)) return 'waiting';
     return now - writtenAt >= JOIN_TAKE_MS ? 'not taken' : 'pending';
 }
 

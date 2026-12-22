@@ -3,7 +3,7 @@
 
 import { leadEmoji } from './lead-emoji.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
-import { cardKind, wordsOf } from './orbit-order.js';
+import { wordsOf } from './orbit-order.js';
 
 /** @typedef {import('./orbit-cards.js').CardLooks} CardLooks */
 
@@ -51,10 +51,9 @@ function withoutArea(title, emoji) {
 }
 
 /** the title as drawn: its own emoji first, a look's or a test's emoji before it, once; the area's emoji only in its tag
- * @param {{ text: string, title: string | null, areaEmoji?: string | null }} ask @param {CardLooks} [looks] */
-export function askTitle({ text, title, areaEmoji }, looks = CARD_DEFAULTS) {
+ * @param {{ kind?: 'look' | 'test' | null, title: string | null, areaEmoji?: string | null }} ask @param {CardLooks} [looks] */
+export function askTitle({ kind, title, areaEmoji }, looks = CARD_DEFAULTS) {
     const words = (title ?? '').replace(/\s+/g, ' ').trim();
-    const kind = cardKind(text);
     if (!kind) return withoutArea(words, areaEmoji);
     return `${looks[kind].emoji} ${withoutArea(wordsOf(words), areaEmoji)}`.trim();
 }

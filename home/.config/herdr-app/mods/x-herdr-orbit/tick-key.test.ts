@@ -120,6 +120,7 @@ const cx: Record<string, unknown> = {
 const ask = (text: string) => ({
     id: 'o1',
     isLocked: false,
+    kind: /^(look|test): /.exec(text)?.[1] ?? null,
     link: null,
     mark: null,
     pick: 'yes',
@@ -238,7 +239,7 @@ describe('⌘⇧K, from the key to the thread it ticks', () => {
 // FRM-620:W63 (dima, 14:15): «if one sender sends multiple look/test cards, only one sender section header is drawn»
 test('look and test cards of one sender draw under its one heading', () => {
     const deck = createDeck();
-    deck.draw(row('clio', 1, '👀 look: one', '🧪 test: two'));
+    deck.draw(row('clio', 1, 'look: one', 'test: two'));
     expect(deck.words().filter((w) => w === 'thread clio')).toEqual([
         'thread clio',
     ]);

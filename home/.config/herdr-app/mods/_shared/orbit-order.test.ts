@@ -62,7 +62,12 @@ const plain = {
     pick: null,
 };
 const row = (sid: string, pid: number, texts: string[]) => ({
-    asks: texts.map((text, i) => ({ ...plain, id: `o${i + 1}`, text })),
+    asks: texts.map((text, i) => ({
+        ...plain,
+        id: `o${i + 1}`,
+        kind: text.startsWith('look: ') ? ('look' as const) : null,
+        text,
+    })),
     name: sid,
     pid,
     sid,

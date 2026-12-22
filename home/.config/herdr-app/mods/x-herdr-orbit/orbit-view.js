@@ -26,7 +26,7 @@ import { SIZE, line, markdownText } from './look.js';
 import { openWebLink } from './open-path.js';
 import { cardPaint, cardText, tickAllTakes } from './orbit.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
-import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
+import { orbitSections, orbitTabOrder } from './orbit-order.js';
 import { keyCaps, keyHint } from './parts.js';
 import { askText } from './pictures.js';
 import { createHold } from './pitcher.js';
@@ -139,7 +139,7 @@ export function createOrbitView(deps) {
         const failed = record?.reason ?? null;
         const pushed = pushedWords(record);
         const isLocked = state === 'catch';
-        const kind = cardKind(ask.text) ?? null;
+        const kind = ask.kind ?? null;
         const labels = pressLabel(record, { isMidturn, mark: ask.mark });
         const copies = copiesOf(ask);
         const paint = cardPaint({
@@ -378,7 +378,10 @@ export function createOrbitView(deps) {
                   { ...ask, title: askText(ask.title, home()) },
                   deps.cards(),
               )
-            : cardText(askText(ask.text, home()), deps.cards());
+            : cardText(
+                  { ...ask, text: askText(ask.text, home()) },
+                  deps.cards(),
+              );
         const { emoji, words } = titleSplit(full, ask.round);
         const tag = areaTag(ask);
         const before = ask.round

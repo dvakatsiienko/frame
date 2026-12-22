@@ -111,7 +111,7 @@ describe('a click joins: one row in the thread’s join file, under its lock (FR
 });
 
 describe('where a join stands, read off the thread’s herdr state', () => {
-    const joins = { joined: ['a1'], push: [] as string[], waiting: ['a2'] };
+    const joins = { joined: ['a1'], waiting: ['a2'] };
     test('joined once the turn that took it completed', () => {
         expect(joinStatus(joins, 'a1', 0, 1000)).toBe('joined');
     });
@@ -130,7 +130,6 @@ describe('where a join stands, read off the thread’s herdr state', () => {
 describe('a send that cannot join pushes, and the button says why', () => {
     const joins = {
         joined: [] as string[],
-        push: [] as string[],
         waiting: [] as string[],
     };
     test('the join queue switched off pushes', () => {

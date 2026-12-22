@@ -105,9 +105,10 @@ describe("the deck's key commands", () => {
     });
 
     test('a hover outlives no asks group: one that left the screen is no hover when it comes back', () => {
-        const ask = (text: string) => ({
+        const ask = (text: string, kind: 'test' | null = null) => ({
             id: 'o1',
             isLocked: false,
+            kind,
             link: null,
             mark: null,
             pick: null,
@@ -123,7 +124,9 @@ describe("the deck's key commands", () => {
         expect(hoverKept([row('a', ask('plain'))], a, null)).toBe(a);
         expect(hoverKept([row('a')], a, null)).toBe(null);
         // its pinned cards draw apart, in no group of its own
-        expect(hoverKept([row('a', ask('🧪 test: try'))], a, null)).toBe(null);
+        expect(hoverKept([row('a', ask('test: try', 'test'))], a, null)).toBe(
+            null,
+        );
         expect(hoverKept([row('b', ask('plain'))], a, null)).toBe(null);
         expect(hoverKept([row('a', ask('plain'))], null, null)).toBe(null);
         // ⌘E hid the deck after the hover, with no leave told: it is none; one made since the deck came back holds

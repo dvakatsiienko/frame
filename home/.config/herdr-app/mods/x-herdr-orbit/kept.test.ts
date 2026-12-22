@@ -163,7 +163,9 @@ function landed(plan: string[] = [], kept: Record<string, string> = KEPT) {
     at.files.set(
         `${shelf}/herdr-state/a.json`,
         JSON.stringify({
-            asks: [{ id: 'o1', pick: 'yes', text: 'look: the card' }],
+            asks: [
+                { id: 'o1', kind: 'look', pick: 'yes', text: 'look: the card' },
+            ],
             at: 1,
             pid: 7,
             plan: { lines: plan },

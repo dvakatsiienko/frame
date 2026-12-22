@@ -613,8 +613,8 @@ test('exit 1: two joins written before a turn land in it in order, once, and rea
         [
             '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«/first»\n«/second»',
         ],
-        { joined: [], push: [], taken: ['j1', 'j2'], waiting: ['j1', 'j2'] },
-        { joined: ['j1', 'j2'], push: [], taken: [], waiting: [] },
+        { joined: [], taken: ['j1', 'j2'], waiting: ['j1', 'j2'] },
+        { joined: ['j1', 'j2'], taken: [], waiting: [] },
     ]);
 });
 
@@ -630,7 +630,7 @@ test('exit 1 twins: a broken line, a row with no id and an id written twice each
         [
             '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«/one»\n«/three»',
         ],
-        { joined: ['j1', 'j3'], push: [], taken: [], waiting: [] },
+        { joined: ['j1', 'j3'], taken: [], waiting: [] },
     ]);
 });
 
@@ -643,7 +643,7 @@ test('a slash row joins the turn like words: herdr pushes none (o3)', async ($, 
         [
             '🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«/compact»',
         ],
-        { joined: ['j1'], push: [], taken: [], waiting: [] },
+        { joined: ['j1'], taken: [], waiting: [] },
     ]);
 });
 
@@ -716,8 +716,8 @@ test('exit 2: an Esc after the hand-in stamps nothing, and the rows land again a
     await say($);
     expect([said(s).length, after, s.read(A)?.joins]).toEqual([
         2,
-        { joined: [], push: [], taken: [], waiting: ['j1', 'j2'] },
-        { joined: ['j1', 'j2'], push: [], taken: [], waiting: [] },
+        { joined: [], taken: [], waiting: ['j1', 'j2'] },
+        { joined: ['j1', 'j2'], taken: [], waiting: [] },
     ]);
 });
 
@@ -728,7 +728,7 @@ test('exit 3: a join into an idle thread reads waiting and starts no turn, then 
     const idle = [s.contexts.length, s.read(A)?.joins];
     await say($);
     expect([idle, said(s).length]).toEqual([
-        [0, { joined: [], push: [], taken: [], waiting: ['j1'] }],
+        [0, { joined: [], taken: [], waiting: ['j1'] }],
         1,
     ]);
 });
@@ -899,7 +899,7 @@ test('a prompt queued behind a running turn carries no joins: that turn ends wit
     await endTurn($);
     expect([said(s), s.read(A)?.joins]).toEqual([
         [],
-        { joined: [], push: [], taken: [], waiting: ['j1', 'j2'] },
+        { joined: [], taken: [], waiting: ['j1', 'j2'] },
     ]);
 });
 
@@ -923,7 +923,7 @@ test('an Esc on a turn with a prompt queued behind it hands the joins in once, a
         0,
         ['first', 'second'],
         false,
-        { joined: ['j1', 'j2'], push: [], taken: [], waiting: [] },
+        { joined: ['j1', 'j2'], taken: [], waiting: [] },
     ]);
 });
 
@@ -1174,17 +1174,17 @@ test('a quit ends the poll', async ($, on) => {
     expect(await pollsIn(s)).toBe(0);
 });
 
-// FRM-618 slice D exit 4: the file carries every field herdr's contract requires, so a rename here reds this test; the
-// test runs on an overlay copy that cannot reach frame's herdr/contracts/herdr-state.schema.json, so its `required` and
-// `state.enum` are pinned here, and herdr's state-schema.test.ts pins the schema to the same lists
-const SCHEMA_REQUIRED = ['at', 'pid', 'sid', 'since', 'state', 'wait'];
-const SCHEMA_STATES = ['working', 'waiting', 'idle'];
-test('the state file holds every field herdr/contracts/herdr-state.schema.json requires', async ($, on) => {
+// the file by herdr/contracts/herdr-state.schema.json, which this overlay copy cannot reach: herdr's state-schema.test.ts
+// reads the two lists here and holds them equal to the schema's
+// biome-ignore format: one line a list, the file is at its cap
+const STATE_FIELDS = ['asks', 'at', 'bandTaken', 'ctx', 'hiddenAsks', 'hot', 'hotHours', 'joins', 'label', 'model', 'name', 'pid', 'plan', 'sid', 'since', 'state', 'succ', 'taken', 'v', 'wait', 'wind'];
+const STATES = ['working', 'waiting', 'idle'];
+test("the state file holds the schema's fields, no more and no fewer", async ($, on) => {
     const s = await session($, on);
     await orbit($, { lines: ['now: a'], op: 'plan' });
     const file = s.read(A) ?? {};
-    expect(SCHEMA_REQUIRED.filter((k) => !(k in file))).toEqual([]);
-    expect(SCHEMA_STATES).toContain(file.state);
+    expect(Object.keys(file).sort()).toEqual(STATE_FIELDS);
+    expect(STATES).toContain(file.state);
 });
 
 // FRM-712 exit 2: what one turn carries when a grade, an annotation, an orbit tick and a typed line all join it, pinned

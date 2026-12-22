@@ -11,7 +11,7 @@ import { createQuills } from './quill.js';
 const THREAD = '/t/a.jsonl';
 const SID = 'sid-a';
 const FILE = `/joins/${SID}.jsonl`;
-const ON = { joined: [], push: [], taken: [], waiting: [] };
+const ON = { joined: [], taken: [], waiting: [] };
 
 /** the join files and the lock dir as herdr reaches them, in memory; the stash is played by hand */
 function world() {

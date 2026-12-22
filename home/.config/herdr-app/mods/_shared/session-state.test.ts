@@ -77,7 +77,7 @@ describe('runningThreads: a row stays only while its own process runs (FRM-601)'
 // FRM-620 slice 3 (W16, W18): look and 🧪 test cards pin first, hazards second, the rest keep the store's order; the draw
 // sorts, never the store
 describe('pinned asks draw first', () => {
-    const ids = (asks: { id: string; text: string }[]) =>
+    const ids = (asks: { id: string; kind?: string; text: string }[]) =>
         asksOf({ asks }).map((a) => a.id);
 
     test('look and test cards first in their order, a ⚠️ ask next, the plain asks after in their own order', () => {
@@ -85,40 +85,49 @@ describe('pinned asks draw first', () => {
             ids([
                 { id: 'o1', text: 'push FRM-1' },
                 { id: 'o2', text: 'rename the band' },
-                { id: 'o3', text: 'look: the new chat' },
+                { id: 'o3', kind: 'look', text: 'look: the new chat' },
                 { id: 'o4', text: '⚠️ merge #9' },
-                { id: 'o5', text: 'test: the dock with a long name' },
+                {
+                    id: 'o5',
+                    kind: 'test',
+                    text: 'test: the dock with a long name',
+                },
             ]),
         ).toEqual(['o3', 'o5', 'o4', 'o1', 'o2']);
     });
 
-    test('an ask opening «test:» is a test card, one opening «try» or «tests» is not', () => {
+    test('the stash’s word says a card, never the ask’s own opening', () => {
         expect(
             ids([
                 { id: 'o1', text: 'try a) or b)?' },
-                { id: 'o2', text: 'test: the quill keeps its text' },
-                { id: 'o3', text: 'Test: a drag' },
-                { id: 'o4', text: 'tests ran' },
+                {
+                    id: 'o2',
+                    kind: 'test',
+                    text: 'test: the quill keeps its text',
+                },
+                { id: 'o3', kind: 'look', text: 'the drag' },
+                { id: 'o4', text: 'test: ran' },
+                { id: 'o5', kind: 'poke', text: 'an unknown kind' },
             ]),
-        ).toEqual(['o2', 'o3', 'o1', 'o4']);
+        ).toEqual(['o2', 'o3', 'o1', 'o4', 'o5']);
     });
 
     test('two ⚠️ asks keep their order among themselves, two look cards too', () => {
         expect(
             ids([
-                { id: 'o1', text: 'look: the tabs' },
+                { id: 'o1', kind: 'look', text: 'look: the tabs' },
                 { id: 'o2', text: '⚠️ push main' },
-                { id: 'o3', text: 'look: the dock' },
+                { id: 'o3', kind: 'look', text: 'look: the dock' },
                 { id: 'o4', text: '⚠️ merge #9' },
             ]),
         ).toEqual(['o1', 'o3', 'o2', 'o4']);
     });
 
-    test('a bare ⚠, a leading space and a capital Look: pin too', () => {
+    test('a bare ⚠ and a leading space lead too', () => {
         expect(
             ids([
                 { id: 'o1', text: 'push FRM-1' },
-                { id: 'o2', text: 'Look: the dock' },
+                { id: 'o2', kind: 'look', text: 'Look: the dock' },
                 { id: 'o3', text: '  ⚠ push main' },
             ]),
         ).toEqual(['o2', 'o3', 'o1']);

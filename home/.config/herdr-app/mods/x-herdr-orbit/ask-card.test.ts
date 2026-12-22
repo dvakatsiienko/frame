@@ -33,6 +33,7 @@ describe('an ask sent in three parts (FRM-620 slice 7)', () => {
     test('reaches the deck with its title and body beside its text', () => {
         expect(asksOf({ asks: [parted] })[0]).toMatchObject({
             body: 'a click **opens it**',
+            kind: 'look',
             text: 'look: path links\n\na click **opens it**',
             title: 'path links',
         });
@@ -51,6 +52,7 @@ describe('an ask sent in three parts (FRM-620 slice 7)', () => {
                         {
                             ...parted,
                             body,
+                            kind: 'look',
                             text: `look: path links\n\n${body}`,
                         },
                     ],
@@ -155,13 +157,13 @@ describe('a body as small markdown', () => {
 
 describe('a title', () => {
     test('a look and a test lead with 👀 and 🧪, once', () => {
-        expect(askTitle({ text: 'look: 🐑 x', title: '🐑 x' })).toBe('👀 🐑 x');
-        expect(askTitle({ text: 'test: x', title: '🧪 x' })).toBe('🧪 x');
-        expect(askTitle({ text: 'look: 👀', title: '👀' })).toBe('👀');
+        expect(askTitle({ kind: 'look', title: '🐑 x' })).toBe('👀 🐑 x');
+        expect(askTitle({ kind: 'test', title: '🧪 x' })).toBe('🧪 x');
+        expect(askTitle({ kind: 'look', title: '👀' })).toBe('👀');
     });
 
     test('any other keeps its own emoji, on one line', () => {
-        expect(askTitle({ text: '🐑 a\nb', title: '🐑 a\nb' })).toBe('🐑 a b');
+        expect(askTitle({ title: '🐑 a\nb' })).toBe('🐑 a b');
     });
 
     test('is bold, its own signs as typed', () => {
@@ -274,20 +276,17 @@ describe('an area (FRM-670:W16)', () => {
     ])(
         'area %s, ask «%s» titled «%s» draws «%s»',
         (areaEmoji, text, title, want) => {
-            expect(askTitle({ areaEmoji, text, title })).toBe(want);
+            const kind = text.startsWith('look: ') ? 'look' : null;
+            expect(askTitle({ areaEmoji, kind, title })).toBe(want);
         },
     );
 
     test('a longer emoji joined after a variation selector stays whole', () => {
-        expect(askTitle({ areaEmoji: '❤️', text: 'a', title: '❤️‍🔥 x' })).toBe(
-            '❤️‍🔥 x',
-        );
+        expect(askTitle({ areaEmoji: '❤️', title: '❤️‍🔥 x' })).toBe('❤️‍🔥 x');
     });
 
     test('another emoji that opens with the same sign stays', () => {
-        expect(askTitle({ areaEmoji: '🐦', text: 'a', title: '🐦‍🔥 x' })).toBe(
-            '🐦‍🔥 x',
-        );
+        expect(askTitle({ areaEmoji: '🐦', title: '🐦‍🔥 x' })).toBe('🐦‍🔥 x');
     });
 });
 
