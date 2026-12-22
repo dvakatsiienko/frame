@@ -19,7 +19,7 @@
         "lefthook": "2.3.3",
         "node-pty": "1.1.0",
         "odiff-bin": "4.5.1",
-        "oxc-config-polished": "0.0.1",
+        "oxc-config-polished": "0.0.3",
         "oxfmt": "0.83.0",
         "oxlint": "1.98.0",
         "string-width": "9.0.0",
@@ -976,7 +976,7 @@
 
     "own-keys": ["own-keys@1.0.2", "", { "dependencies": { "call-bound": "^1.0.4", "get-intrinsic": "^1.3.0", "object-keys": "^1.1.1", "safe-push-apply": "^1.0.0" } }, "sha512-19YVAg7T+WTrxggPukVq7DjTv6+PJ867TmhCvBsYwmbFCsZd344rq2Ld1p0wo8f8Qrrhgp82c6FJRqdXWtSEhg=="],
 
-    "oxc-config-polished": ["oxc-config-polished@0.0.1", "", { "dependencies": { "@stylistic/eslint-plugin": "6.1.0", "@tanstack/eslint-plugin-query": "5.108.9", "eslint-plugin-better-tailwindcss": "4.12.0", "eslint-plugin-perfectionist": "5.14.0", "eslint-plugin-react": "7.37.5", "eslint-plugin-turbo": "2.11.17" }, "peerDependencies": { "oxfmt": ">=0.83.0", "oxlint": ">=1.98.0" }, "bin": { "oxc-polish": "bin/oxc-polish.js" } }, "sha512-43/8/wV9ivc51OjCLSEVxxjsVpl3eA6Xz4rilrAO7ePZL9JCL1CoB09WCj6A35E1PCZ20u4nt+OvIovEyxV/ug=="],
+    "oxc-config-polished": ["oxc-config-polished@0.0.3", "", { "dependencies": { "@stylistic/eslint-plugin": "6.1.0", "@tanstack/eslint-plugin-query": "5.108.9", "eslint-plugin-better-tailwindcss": "4.12.0", "eslint-plugin-perfectionist": "5.14.0", "eslint-plugin-react": "7.37.5", "eslint-plugin-turbo": "2.11.17" }, "peerDependencies": { "oxfmt": ">=0.83.0", "oxlint": ">=1.98.0" }, "bin": { "oxc-polish": "bin/oxc-polish.js" } }, "sha512-wl325U551yK8lLYz32gKEXqhj8R4E6fmhSCnxdkLFcNy7q9mK0vyKkFSX+Kq3NEJQSflALQoa07zGjS7C2XeIA=="],
 
     "oxfmt": ["oxfmt@0.83.0", "", { "dependencies": { "tinypool": "2.2.0" }, "optionalDependencies": { "@oxfmt/binding-android-arm-eabi": "0.83.0", "@oxfmt/binding-android-arm64": "0.83.0", "@oxfmt/binding-darwin-arm64": "0.83.0", "@oxfmt/binding-darwin-x64": "0.83.0", "@oxfmt/binding-freebsd-x64": "0.83.0", "@oxfmt/binding-linux-arm-gnueabihf": "0.83.0", "@oxfmt/binding-linux-arm-musleabihf": "0.83.0", "@oxfmt/binding-linux-arm64-gnu": "0.83.0", "@oxfmt/binding-linux-arm64-musl": "0.83.0", "@oxfmt/binding-linux-ppc64-gnu": "0.83.0", "@oxfmt/binding-linux-riscv64-gnu": "0.83.0", "@oxfmt/binding-linux-riscv64-musl": "0.83.0", "@oxfmt/binding-linux-s390x-gnu": "0.83.0", "@oxfmt/binding-linux-x64-gnu": "0.83.0", "@oxfmt/binding-linux-x64-musl": "0.83.0", "@oxfmt/binding-openharmony-arm64": "0.83.0", "@oxfmt/binding-win32-arm64-msvc": "0.83.0", "@oxfmt/binding-win32-ia32-msvc": "0.83.0", "@oxfmt/binding-win32-x64-msvc": "0.83.0" }, "peerDependencies": { "@astrojs/compiler-rs": "^0.5.0 || ^0.6.0", "svelte": "^5.0.0", "vite-plus": "*" }, "optionalPeers": ["@astrojs/compiler-rs", "svelte", "vite-plus"], "bin": { "oxfmt": "bin/oxfmt" } }, "sha512-adO1lpcbDm74FxJyBCbVUmYGP7I2mNYk+7nph3lcKVgmRklELS3x2dXVB0Os/tVN3DxY/13bWqGaXxRcKismSA=="],
 

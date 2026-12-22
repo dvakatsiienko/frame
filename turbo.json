@@ -20,6 +20,7 @@
         "script/**",
         "home/.claude/**",
         "schedule/jobs/**",
+        "x/go/scopes.json",
         "vitest.config.ts",
         "tsconfig.json",
         "script/turbo-vitest.ts",

@@ -128,7 +128,7 @@
     "lefthook": "2.3.3",
     "node-pty": "1.1.0",
     "odiff-bin": "4.5.1",
-    "oxc-config-polished": "0.0.1",
+    "oxc-config-polished": "0.0.3",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
     "string-width": "9.0.0",
