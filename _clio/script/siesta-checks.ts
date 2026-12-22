@@ -41,10 +41,6 @@ function main(home: string, since: string) {
         script(scripts, 'close net', 'close-net', []),
         script(scripts, 'tails', 'check-tails', []),
         script(scripts, 'reminders fired', 'reminders-check', []),
-        script(scripts, 'blueprint drift', 'blueprint-drift', [
-            '--since',
-            since,
-        ]),
         script(scripts, 'helper count', 'count-helpers', ['--since', since]),
         auditCodie(home, since),
         gatesDrift(home),

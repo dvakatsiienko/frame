@@ -41,5 +41,3 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ ask dima whether the wings go for good: none was needed since tilde took the lanes (PK-349:W3101) — set 2026-12-21 · due: 2027-01-04
 
 ⏰ start the 5-hour window log again for the day, `_clio/.scratch/pace/sample.sh <today>2000` in the background, until dima has his answer: one lane or two (PK-349:W3219) — set 2026-12-22 · due: 2026-12-23
-
-⏰ once the cv design is done: fold out the CPU tickets with dima, [FRM-525](https://linear.app/x-com/issue/FRM-525) first; an exploration he kept for days with usage to spare, unproven that it helps (PK-349:W3242) — set 2026-12-22 · due: 2026-12-22

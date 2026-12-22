@@ -51,8 +51,8 @@ it for 2 days … it should also propose action items, not just tell numbers».
 ## sitting 3 · shaped right — is anything built the wrong way
 
 - **skill-shape** — skills that would gain from a split into a reference file, a step a script should do,
-  logic duplicated across skills · judgment, a `helper` card with the method and last run of
-  `docs/research/skill-split-scriptify-scan.md` (deleted 2026-11-04, `git log` holds it); strength-3 items only, the rest stay in that doc
+  logic duplicated across skills · judgment, a `helper` card with the method of the skill
+  split scan, a research page deleted 2026-11-04 that `git log` holds; strength-3 items only
 
 - **naming-family-first** — a family's shared word gone last · script, `bun scripts/naming-family-first.ts`
   (🔴 a breach; a rename is an ask)

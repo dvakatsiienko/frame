@@ -21,7 +21,6 @@ const CHECKS = [
     'wish-cover',
     'close-net',
     'check-tails',
-    'blueprint-drift',
     'reminders-check',
     'count-helpers',
     'comms-log-render',
@@ -143,7 +142,6 @@ describe('siesta-checks', () => {
             '## close net',
             '## tails',
             '## reminders fired',
-            '## blueprint drift',
             '## helper count',
             '## audit-codie',
             '## gates drift',
@@ -229,7 +227,6 @@ describe('siesta-checks', () => {
     test.each([
         ['pocket-check', 'pocket-check'],
         ['close-net', 'close net'],
-        ['blueprint-drift', 'blueprint drift'],
         ['count-helpers', 'helper count'],
     ])('a red %s reds its section and the run', (script, name) => {
         const home = fixtureHome({ [script]: 1 });
@@ -239,12 +236,9 @@ describe('siesta-checks', () => {
         expect(section(out.stdout, name)).toContain(`${script} ran`);
     });
 
-    test('blueprint drift and the helper count get the window, pocket-check runs whole', () => {
+    test('the helper count gets the window, pocket-check runs whole', () => {
         const home = fixtureHome();
         const out = run(home, '14:30').stdout;
-        expect(section(out, 'blueprint drift')).toContain(
-            'blueprint-drift ran --since 14:30',
-        );
         expect(section(out, 'helper count')).toContain(
             'count-helpers ran --since 14:30',
         );

@@ -60,21 +60,6 @@
       "port": 3003
     },
     {
-      "name": "proto-lab",
-      "runtimeExecutable": "bun",
-      "runtimeArgs": [
-        "run",
-        "--cwd",
-        "/Users/dima/projects/bytes",
-        "--filter",
-        "proto-lab",
-        "dev"
-      ],
-      "port": 5179,
-      "url": "http://localhost:5179",
-      "autoPort": false
-    },
-    {
       "name": "space-explorer-ui",
       "runtimeExecutable": "sh",
       "runtimeArgs": [
