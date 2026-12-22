@@ -19,7 +19,7 @@
             "hidden": true,
             "name": "lane restack",
             "needsApply": true,
-            "purpose": "merge each lower layer of this branch's stack up into the next and push each moved one; hidden while stacks are on trial",
+            "purpose": "merge each lower layer of this branch's stack up into the next and push each moved one; hidden, plain is the default",
             "steps": ["layers", "merge", "push", "verify"],
             "touches": [
                 "origin — the stack's layer branches, pushed from the push home lane push uses"
@@ -29,7 +29,7 @@
             "hidden": true,
             "name": "lane stack link",
             "needsApply": true,
-            "purpose": "link this branch's layers (<branch>, -2, -3 on origin) into a github stack, bottom-up; hidden while stacks are on trial",
+            "purpose": "link this branch's layers (<branch>, -2, -3 on origin) into a github stack, bottom-up; hidden, plain is the default",
             "steps": ["layers", "link"],
             "touches": [
                 "github — a stack of the layers' prs, as the x-codie-cc app"
@@ -39,7 +39,7 @@
             "hidden": true,
             "name": "lane stack view",
             "needsApply": false,
-            "purpose": "print the github stack this branch's pr sits in, bottom-up, with each pr and state; hidden while stacks are on trial",
+            "purpose": "print the github stack this branch's pr sits in, bottom-up, with each pr and state; hidden, plain is the default",
             "steps": ["pr", "view"],
             "touches": [
                 "github — the stacks api and the open prs, read as the x-codie-cc app"

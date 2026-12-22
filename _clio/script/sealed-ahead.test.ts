@@ -620,6 +620,12 @@ describe('readLaneAhead, the running chunk own seal', () => {
         expect(out.lanes[0]?.moves).toContain('seal (clio)');
     });
 
+    test('a fetch preflight could not make is said on the lane line', () => {
+        const stale = noExits.replace('FRM-2', 'FRM-2 (main not refreshed)');
+        const out = lanesWith({ 'FRM-2': stale });
+        expect(out.lines[0]).toMatch(/ · main not refreshed$/);
+    });
+
     test('a failed preflight that is no reseal is ignored', () => {
         const out = lanesWith({ 'FRM-1': noExits });
         expect(out.exit).toBe(0);

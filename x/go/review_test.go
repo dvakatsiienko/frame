@@ -404,15 +404,17 @@ func TestPreflightRefusesATicketWithNoExitSection(t *testing.T) {
 
 func TestPreflightNamesEveryProblem(t *testing.T) {
 	t.Parallel()
-	body := "## the board redesign\n\nwe rework the board\n\n## exit\n\n- `other.md` lists the rest\n2. it works\n3. adds `x lane unlock` for a locked tree\n4. `docs/shipped.md` says done\n5. `x:crew-codie`'s final step and clio's pre-merge step name it\n"
+	body := "## the board redesign\n\nwe rework the board\n\n## exit\n\n- `other.md` lists the rest\n2. it works\n3. adds `x lane unlock` for a locked tree\n4. `shipped.md` says done\n5. `x:crew-codie`'s final step and clio's pre-merge step name it\n"
 	want := []string{
+		// the fixture has no origin, so its fetch fails
+		"(main not refreshed)",
 		"line 11: lint exit line — has two owners",
 		"line 1: grill redesign",
 		"line 3: grill rework",
 		"line 7: lint exit line — has no number",
 		"line 8: lint exit line — names no surface",
 		"line 9: main x lane unlock — is already a verb on main",
-		"line 10: main docs/shipped.md — already changed on main for FRM-9",
+		"line 10: main shipped.md — already changed on main for FRM-9",
 		"ship it — main already carries a commit for FRM-9",
 	}
 

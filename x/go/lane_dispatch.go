@@ -576,8 +576,6 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	renames := []ordered{}
 	area, _ := areaFlag(flags)
 	dispatcher := callerOwnerLabel()
-	// a busy member is renamed once it idles, as x thread rename does: the coordinator runs a dispatch in the background
-	wait, nudge := renameWait()
 	for _, named := range dispatchNamed(flags, plan.Tickets) {
 		role, sid := named[0], named[1]
 		if sid == "" {
@@ -593,9 +591,9 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 			}
 			return nil, &Fail{Msg: "the thread record of " + sid + " was not written: " + err.Error(), Next: "x thread list"}
 		}
-		// the live name follows the record, so the registry and x's display stay one string; a thread busy past the wait
-		// follows in the background
-		places := renamePlaces(sid, threadDisplay(record), wait, nudge)[1:]
+		// the live name follows the record, so the registry and x's display stay one string; a dispatch never holds for a
+		// busy thread, which follows in the background
+		places := renamePlaces(sid, threadDisplay(record), 0, 0)[1:]
 		followUntaken(sid, places)
 		renames = append(renames, places...)
 	}

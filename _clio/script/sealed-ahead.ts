@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 // x brief preflight's own words for a sealed spec whose recorded hash trails the ticket's newest sign
 const RESEAL_TEXT = 'sync the section to the re-sign';
 const STARTED_TEXT = 'main already carries a commit for';
+// preflight's words for a fetch that failed, so its main checks read the last one
+const STALE_TEXT = 'main not refreshed';
 const CLOSED_STATES = ['Canceled', 'Done', 'Duplicate'];
 const RUN_TIMEOUT_MS = 60_000;
 // siesta-checks' NOT_CHECKED: a read that failed, never «ready»
@@ -90,8 +92,10 @@ function laneRow(lane: LaneAhead) {
         ...(lane.member.kind === 'none' ? [MOVE_SUMMON] : []),
     ];
     const owed = [...new Set([...sealMoves, ...slots.flatMap((s) => s.moves)])];
+    const isMainStale =
+        lane.running?.isMainStale || lane.slots.some((s) => s?.isMainStale);
     return {
-        line: `${owed.length ? '🔴' : '🟢'} ${lane.name} — ${text} · ${member}${owed.length ? ` — ${owed.join(', ')}` : ''}`,
+        line: `${owed.length ? '🔴' : '🟢'} ${lane.name} — ${text} · ${member}${owed.length ? ` — ${owed.join(', ')}` : ''}${isMainStale ? ` · ${STALE_TEXT}` : ''}`,
         member,
         moves,
         name: lane.name,
@@ -208,13 +212,19 @@ export function readLaneAhead(
                 tickets: ListedTicket[];
             }
         ).tickets;
+    // one pass reads and preflights each ticket once, however many slots and lanes name it
+    const tickets = new Map<string, AheadTicket>();
+    const preflights = new Map<string, XEnvelope>();
     const read = (id: string) => {
+        const held = tickets.get(id);
+        if (held) return held;
         const ticket = (
             x(['linear', 'read', id, '--relations']).data as {
                 tickets?: AheadTicket[];
             }
         ).tickets?.[0];
         if (!ticket) throw new Error(`x linear read ${id}`);
+        tickets.set(id, ticket);
         return ticket;
     };
     const signed = ['FRM', 'BYT'].flatMap((team) =>
@@ -229,14 +239,23 @@ export function readLaneAhead(
             throw new Error(
                 `x brief preflight ${id}: its repo line names no repo`,
             );
-        const { error, ok } = x(
-            ['brief', 'preflight', '--repo', path.join(home, repo), id],
-            true,
-        );
+        const preflight =
+            preflights.get(id) ??
+            x(
+                ['brief', 'preflight', '--repo', path.join(home, repo), id],
+                true,
+            );
+        preflights.set(id, preflight);
+        const { data, error, ok } = preflight;
+        // a failed fetch is said on a pass's data, and on a refusal's first line
+        const isMainStale =
+            (data as { main?: string } | undefined)?.main === STALE_TEXT ||
+            (error?.split('\n')[0]?.includes(STALE_TEXT) ?? false);
         return {
             blockedBy: openBlockers(t.relations, bar)[0] ?? null,
             drifted: (signOf.get(id) ?? 'match') !== 'match',
             id,
+            ...(isMainStale && { isMainStale }),
             preflightError: error ?? '',
             preflightOk: ok === true || isOnlyStarted(error ?? ''),
             relations: t.relations ?? [],
@@ -317,12 +336,12 @@ export function readLaneAhead(
             : [];
         const slots = wanted.map((s) => s ?? queue.shift() ?? null);
         // a running chunk whose own seal trails the re-sign owes clio its reseal
-        const runningRow = current
+        const own = current ? seal(current.id, []) : undefined;
+        const runningRow = own
             ? {
-                  id: current.id,
-                  isStale: seal(current.id, []).preflightError.includes(
-                      RESEAL_TEXT,
-                  ),
+                  id: own.id,
+                  ...(own.isMainStale && { isMainStale: true }),
+                  isStale: own.preflightError.includes(RESEAL_TEXT),
               }
             : undefined;
         return {
@@ -504,6 +523,7 @@ export type Ahead = {
     blockedBy: string | null;
     drifted: boolean;
     id: string;
+    isMainStale?: boolean;
     preflightError: string;
     preflightOk: boolean;
     relations?: Relation[];
@@ -522,7 +542,7 @@ export type LaneAhead =
     | {
           member: Member;
           name: string;
-          running?: { id: string; isStale: boolean };
+          running?: { id: string; isMainStale?: boolean; isStale: boolean };
           slots: (Ahead | null)[];
       };
 

@@ -50,8 +50,8 @@ a verb is planned only when it is ⚖️ worth it (root `CLAUDE.md` invariant 3,
 ## two pr modes — plain and stacked (FRM-423, 2026-10-23)
 
 - the lane verbs serve two pr modes: plain prs onto main, and stacked prs (a github stack, one pr per layer) that `x lane merge-auto` lands in one call
-- stacked support never interferes with or breaks plain pr support (dima, o127); `pnpm x-go:test` proves the lane verbs built without it on every run
-- easy to delete: stacked prs live in the add-on behind `//go:build !nostacks`, out of core, on a 2-week trial — useful, the easy-to-delete clauses go; dead weight, the add-on goes (dima, o127, o128). this section keeps its «easy to delete» until the trial's verdict
+- stacked support never interferes with or breaks plain pr support (dima, o127); `bun x-go:gate` vets x built without it
+- stacked pull requests are adopted (dima, 2026-11-06); plain is the default. they live in the add-on behind `//go:build !nostacks`, out of core
 
 ## a verb is done when its old door is dead (2026-10-07)
 
