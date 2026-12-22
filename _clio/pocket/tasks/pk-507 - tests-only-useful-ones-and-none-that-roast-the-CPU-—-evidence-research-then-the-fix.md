@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T11:45:28Z'
+updated_date: '2026-12-22T12:09:58Z'
 field_updated_at:
-  content: '2026-12-22T11:45:28.373Z'
+  content: '2026-12-22T12:09:58.721Z'
 labels:
   - s
 dependencies: []
@@ -38,4 +38,6 @@ the related wishes: PK-349:W3262 to W3264 (13:33), PK-502:W71, W72, W74, W75 (21
 clio's first proposals, 13:42, held as input to the research, none acted on: a) the rule «tests are good!» becomes «a test stays only if it catches a break he would notice, and no other test catches it», the reviewer has the rest deleted; b) a clear-out of the mods tests, then the herdr ones, by breaking the code on purpose and seeing which test alone notices; c) a cost limit that follows the cost down by itself, raised only by his tick, the herdr mods get one too
 held with it: FRM-779 (his «ok» for before Oxc, 13:28, now after the research by W1 and W10)
 steps: 1 evidence, four reads into ~/frame/.scratch/tests-only-useful/ · 2 the report to him · 3 the research query, made with him · 4 the research lane · 5 the weighed decision
+
+22 Dec 14:15: the four evidence files are in ~/frame/.scratch/tests-only-useful/ (1-history, 2-environment, 3-cc-mods, 4-other-suites), the report went to dima, the research question's draft is research-query-draft.md beside them
 <!-- SECTION:NOTES:END -->
