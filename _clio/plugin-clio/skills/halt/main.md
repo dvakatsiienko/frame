@@ -16,7 +16,7 @@ one short message, then straight into phase 1:
 - **the close sweep**: today's closes, W-lines against the closing word; one unanswered reopens or is homed
 - **the stop list holds the `--bg` members and the lane codies' desktop threads**; a 👤 session is dima's and stays, and so does a member he said to keep (its lane's vm too), named kept in the CST with his quote.
 - **a firelink thread always stays alive at the halt**, unless he asks to stop it by name (dima, 2026-12-08 20:27: «during the halt, unless i ask explicitly, always leave firelink thread alive … when I ask you to leave me a firelink thread at some day and then ask you to halt, during halt you keep the firelink thread alive always»).
-- **the codie roster, two questions per codie: retro filed in `~/.local/state/x/lanes/<feature>/`? stopped?** (by the surface leaf's door, its copy in the claude apps archived too; `claude stop <id>` for a `--bg` one)
+- **the codie roster, one question per codie: stopped?** (by the surface leaf's door, its copy in the claude apps archived too; `claude stop <id>` for a `--bg` one)
   `claude agents --json` is the check, never memory. **a codie the CST
   calls «warm» is verified alive** (`kill -0` on its registry pid) and written as dead when dead. **crow is on the roster too** — its stop is phase 5's last line, named in this
   plan so it is not lost
@@ -50,7 +50,7 @@ every 🛼 glide card gets orbit op `glide` act `end`, a parked lane's too; a la
 
 ## phase 1.95 — the tails, none owed 🧵
 
-`node script/check-tails.ts` exits 0 before phase 5 writes the CST (PK-349:W1018, his o96): every open line in `~/.local/state/clio/tails/` is solved now and ticked (`--done '<its start>'`), or goes to dima as one orbit ask each; his «keep» is written onto the line as `— kept: dima <date>`. a tail is added the turn it is found (`--add '<text>'`), in any thread. the CST then names each running lane's next signed chunk, read from its lane plan.
+`node script/check-tails.ts` exits 0 before phase 5 writes the CST (PK-349:W1018, his o96): every open line in `~/.local/state/clio/tails/` is solved now and ticked (`--done '<its start>'`), or goes to dima as one orbit ask each; his «keep» is written onto the line as `— kept: dima <date>`, a real blocker as `— blocked: <what>` (on trial until 5 Jan). a tail is added the turn it is found (`--add '<text>'`), in any thread. the CST then names each running lane's next signed chunk, read from its lane plan.
 
 `node script/unsigned-tickets.ts` runs beside it: each red is signed before the halt or carries dima's word that its grill waits (FRM-693).
 

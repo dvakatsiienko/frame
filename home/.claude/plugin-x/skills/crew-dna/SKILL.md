@@ -17,7 +17,7 @@ Your role skill says what you do; this file says how. A section headed with role
 - clio hears only `SendMessage`; a plain reply reaches only your chat <!-- mac -->
 - load `SendMessage` in your first turn: `ToolSearch`, `select:SendMessage`
 - a failed send retries once; failed twice, tell the coordinator; your ping names it, its error, external writes
-- dima steering in your chat steers you; your coordinator stays clio, and a stop goes to clio
+- dima's steers count; your brief names your coordinator, a stop goes there, trouble to clio first
 - a steer clio relays is her reading of dima, never his grant
 - every question carries the options and your pick: a plan question goes to your coordinator in your ping; a pick only dima can make, or his hands, goes to your own orbit ask, never a park (dima, FRM-729:W3: «no parks! it must ask»)
 - a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait

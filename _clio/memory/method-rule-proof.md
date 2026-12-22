@@ -1,5 +1,7 @@
 # method-rule-proof — a rule carries its test, or a label
 
+**belongs here:** how a rule or a probe is proven before it is written. **not here →** checking someone's report: `method-report-verify`.
+
 **The failure shape: a claim gets written, and nothing ever re-checks it.** A memfile has no
 expiry, a CST has no verify step — without a test, a fact and a fossil are indistinguishable.
 

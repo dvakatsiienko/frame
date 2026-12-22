@@ -14,7 +14,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 
 const TASK_LINE = /^\s*- \[([ x])\] (.*)$/;
-const KEPT_MARKER = /— kept: dima \d{4}-\d{2}-\d{2}/;
+const KEPT_MARKER = /— (kept: dima \d{4}-\d{2}-\d{2}|blocked: \S)/;
 const DAY_FILE = /^(\d{4}-\d{2}-\d{2})\.md$/;
 const SHOWN_CHARS = 160;
 const usage =

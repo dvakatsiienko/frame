@@ -57,6 +57,8 @@ describe('tailsOf', () => {
 
     test('a kept marker without a date is still owed', () => {
         expect(tailsOf('- [ ] x — kept: dima')[0]?.state).toBe('owed');
+        expect(tailsOf('- [ ] x — blocked: FRM-774')[0]?.state).toBe('kept');
+        expect(tailsOf('- [ ] x — blocked:')[0]?.state).toBe('owed');
     });
 
     test('a ticked line is done', () => {

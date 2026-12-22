@@ -1,5 +1,7 @@
 # fleet identity — the passport: who acts
 
+**belongs here:** who is who: each member and card, one line. **not here →** who talks to whom: `fleet-flow.md`; the shared words: `fleet-vibe.md`.
+
 the invariant, refusals and house rules live in root `CLAUDE.md`; the shared words in `fleet-vibe.md`. product names here stay as written: "Claude Desktop",
 "Desktop Commander".
 
@@ -26,7 +28,7 @@ the invariant, refusals and house rules live in root `CLAUDE.md`; the shared wor
 - ☁️ **`cloud code`** — Claude Code on Anthropic's machines, on a test drive (`docs/test-drive/cc-cloud.md`, `x:crew-cloud`).
 - 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
 
-## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format` § emoji
+## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format`
 - any member spawns one; any `Agent` call loads `x:crew-subagent` first. every card runs without fleet memory (`omitClaudeMd`) and lives in `home/.claude/agents/` (wishkeeper: `_clio/.claude/agents/`)
 - 🐝 **`researcher`** — opus 5.6: a bounded research question answered from sources into one file.
 - 🐜 **`helper`** — sonnet 5.6 medium, `x:guide-code` preloaded: mechanical, fully specified jobs; several may run at once; loads the code guides its job's files need.

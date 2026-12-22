@@ -1,5 +1,7 @@
 # shared-files hygiene — inbox, pocket, scratch
 
+**belongs here:** the inbox, the pocket, the flyways, watches and scratch. **not here →** linear: `clio:pm`.
+
 Shared files are Dima's living space.
 
 ## the obsidian channel — his drops from mobile, in the vault's `_hq/`

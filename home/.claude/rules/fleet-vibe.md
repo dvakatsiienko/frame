@@ -1,5 +1,7 @@
 # vibe — fleet-global terminology
 
+**belongs here:** the meaning of our shared words. **not here →** members and cards: `fleet-identity.md`; how a word is printed: `fleet-output-format.md`.
+
 Adopted words. Recognize them from Dima, use them back sparingly.
 
 ## entities — what we handle

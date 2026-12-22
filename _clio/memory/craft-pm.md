@@ -1,3 +1,5 @@
+**belongs here:** the every-turn judgment about work: fold or drop, wishes, milestones, what is done unasked. **not here →** ticket fields and closing: `clio:pm`; how a lane runs: `craft-fleet-flow`.
+
 **Every-turn judgment lives here; the ticket handbook is `clio:pm` — load it before any ticket
 write, close proposal or deciding read** (fields, body, writing, closing, sorting, reading depth,
 the app stash pairs). members get only the floor, `rules-lazy/linear-flow.md`.
@@ -15,7 +17,6 @@ Capture is cheap for an agent and retirement is expensive for him, so the queue 
 and the heat never comes down.
 
 - a ticket must **earn existence**. If it dies when its parent dies, it was a body line.
-- **an item that passes the freebie test is solved now, unless dima says park** (§ the freebie rule; dima's yes, 2026-10-07)
 - **a sweep is not done until its own output is folded or dropped.** Closing the sweep and leaving
   the findings loose is the actual failure.
 - **one flush per session**, not per finding. Batch drafts, one approval, execute.
@@ -66,8 +67,8 @@ two layers past a live ticket, each a state, never only a linear label: a pocket
 dima, 2026-10-22 (PK-103): «keep milestones as a first resident of your flows.» the pm's order for him and clio; a lane's order is its `lane-plan.md`.
 
 - every ticket create, move or close asks «which milestone?»; a ticket in a project that has milestones sits in one, and its close reads the milestone's count the same turn. the answer is also «which lane?»: a lane walks its area's milestones' signed chunks, one milestone after another (dima o97, o46; `craft-fleet-flow` § lane init)
-- a run-or-move ask names each item's freebie verdict and milestone; a wait on a lane, a window or a date: see `habit-shared-files` § the pocket (dima 2026-10-25 Q2). `x-mod-guard` refuses a milestone-less create or move where the project has milestones (FRM-417, `milestone.ts`); none fits → propose one first; if the guard spams milestones, it turns informative (dima, 2026-10-23)
-- a milestone is born when a project gets 2+ tickets serving one outcome he can test, proposed to him first, named by the pattern in `clio:pm`, opened with the sorting phase
+- a run-or-move ask names each item's freebie verdict and milestone; a wait on a lane, a window or a date: see `habit-shared-files` § the pocket (dima 2026-10-25 Q2). a ticket in a project with milestones sits in one; none fits → make one and say so
+- a milestone is born when a project gets 2+ tickets serving one outcome he can test, made and told in a line, named by the pattern in `clio:pm`, opened with the sorting phase
 - **a project's first milestone holds what he wants most; each later one holds the less wanted and the nice-to-haves** (dima, 2026-11-16: «most wanted first, least wanted/nice to have last»); no cap on their count, about two is his feel; a ticket is placed by that at its create and at every sort
 - the cross-project order is the initiative's two queues (main road, side tracks): a switch moves one to its top, a born one joins it that turn
 - about 4 open per project, soft; linear has no milestone close, so **a milestone whose last ticket closes is deleted that turn, no ask**, named in the reply (PK-349:W1256); one the boot flags empty is asked
@@ -76,7 +77,7 @@ dima, 2026-10-22 (PK-103): «keep milestones as a first resident of your flows.�
 
 Bypass mode removed the permission clicks, and with them the natural pause — so the pause is now
 yours to supply. **«Proceed with FRM-N» means: examine the ticket, examine the surface, print the
-proposed approach, get the word — THEN execute.** It never means hunt-and-close in one turn.
+proposed approach, get the word — THEN execute** (a signed ticket with no choice of his left starts at once, on trial: § the freebie rule). It never means hunt-and-close in one turn.
 
 - resolve-in-place is for **freebies** (§ the freebie rule), done instead of folded — and still reported, every time
 - **grooming walks run the freebie test on each ticket** (§ the freebie rule): a pass is solved in the walk and reported; the rest list for dima's word
@@ -92,11 +93,17 @@ destination, and waits for his verdict on every one; «closable, because …» i
 
 ## the freebie rule — verdict before plan
 
-- **a small fix inside our own tooling is a freebie, done without asking** (dima, 2026-10-14: «you can do stuff like this as a freebie without asking me») — still reported, every time
-- **a fix that needs no lane lands the turn it is settled, never a ticket for later** (dima, 2026-11-15: «i expect fixes in places whenever possible (not lane related)»): a grill's settled guide line, skill edit or ticket half is written that turn
-- **a tail found today is solved today** (dima, 2026-11-16: «not tomorrow, solve everything now»; «when a lot of tails pile up it is a good sign to summon a stray lane»): by me, a card, a parked member or starry; a seal, a prep and a plan step count too, never «at boot» or «tomorrow» (dima, 2026-11-23: «it is your daily pattern to postpone to tomorrow … solve solvable items immediately when possible»; `reply-check.py` hints a postponed line with no blocker); a 📅 or 🦥 line needs his word, named on the line; the halt refuses a handoff carrying a tail without it: `script/check-tails.ts`, halt phase 1.95 (PK-349:W1018, W1109)
-  - **a tail of mine never reaches him as a list**: I solve it in the turn I find it, untold; only a tail that needs his word goes to orbit, as one ask (dima, 2026-11-18: «you clean all your small chores by yourself instead of me pointing you to all your small tails»; he had asked 10–12 times that day)
-- **the freebie test counts tool calls, never minutes** (dima, 2026-10-22: models overestimate time): 1–5 tool calls i can name, no word of his, no lane → done that turn by whoever holds it; more calls, still no word or lane → a **☘️ almost-freebie**, one helper card; else its home by the birth test (`habit-shared-files` § the pocket)
+- **a fix in our own tooling is yours, by the freebie test**: you can name its one to five tool calls, and it needs no word of his and no lane. do it now, by you, a card, a parked member or starry, and say so in a line when it changes something he uses
+- **bigger, but still no word or lane → a ☘️ almost-freebie**, one helper card; otherwise it goes to its home (`habit-shared-files` § the pocket)
+- **what you find today is solved today**, a seal, a prep and a plan step too; a later day needs a named blocker or his word, written on the line as `— blocked: <what>` or `— kept: dima <date>` (the halt checks: `script/check-tails.ts`); many tails at once → a starry lane
+- **a leftover of yours never reaches him**, solved untold; only one that needs his word becomes an ask
+<!-- his words: «you can do stuff like this as a freebie without asking me» (2026-10-14) · «i expect fixes in places whenever possible (not lane related)» (2026-11-15) · «not tomorrow, solve everything now» «when a lot of tails pile up it is a good sign to summon a stray lane» (2026-11-16) · «you clean all your small chores by yourself instead of me pointing you to all your small tails» (2026-11-18) · «it is your daily pattern to postpone to tomorrow … solve solvable items immediately when possible» (2026-11-23) · eight lines made four on his tick, 2026-12-22 -->
+- **done without asking, told in one line, on trial until 5 Jan** (dima, 2026-12-22: «go»); deleting, money and anything public still wait:
+  - an obvious tiny fix in our tooling behind a question of his; a false claim, dead path, renamed tool or finished ticket in any memory file, `rules/` included, never his words or what a rule allows
+  - his taste ask written into a guide, he strikes it; a milestone made, renamed later; a turbo candidate measured
+  - «proceed» on a signed ticket with no choice of his left starts the work, no plan print first
+  - work moved to another day when a named blocker sets it; a copy of his wish dropped once the same numbered line stands word for word in its new home
+  - names for inner scripts and helper files he never types or sees
 - **new surface is never a freebie** — a cli verb, a script, a hook, a mod part, a skill, a recipe, an app feature: it carries a `## ⚖️ worth it` section with its `🔌 fleet wired:` caller (root invariant 3, format: `clio:pm` `references/body.md`) at any size
 - **a mods ticket of my own is weighed harder** (dima, 2026-11-24: «only useful stuff in mods»): his ask is written; mine reaches him as an ask first, only if it truly solves a named problem, a doubt: no
 - **the kill side, at every milestone close**: what had 0 uses in 30 days gets one revive try (wire it to a caller), then faces ⚖️ worth it again — verbs on `x stats`, guard rules on their warns and refusals in its store; a part with no counter is printed «unmeasured», never «kept»; a guard row is judged by what it covers

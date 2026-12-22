@@ -12,6 +12,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
   - 📜 keeping a doc alive
   - 🔬 a probe to run
 
+⏰ 🦉 the freedom list's trial ends (`craft-pm` § the freebie rule, «on trial until 5 Jan»): tell dima what i did alone, what he undid, and ask keep or drop — set 2026-12-22 · due: 2027-01-05
 ⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) ships → propose a chunk: FRM-699's wrapper `message-body.js` out, the native handler in — set 2026-11-24 · due: 2027-01-18
 ⏰ 🦉 n8n on npm 2.x gets security fixes alone, 3.x is Docker only (his o11): does a move pay — due: 2027-01-04
 

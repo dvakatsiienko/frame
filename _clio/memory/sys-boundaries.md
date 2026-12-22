@@ -1,5 +1,7 @@
 # surface boundaries — what stays separate
 
+**belongs here:** what stays separate and never syncs. **not here →** where a skill runs: `sys-skills`.
+
 **An agent mutates only its own memory** — duet and cloud `cc` keep their own stores.
 
 **Domains never merge either**: repo context, tracker context (`docs/tracker/`, TRK-nnnn) and the

@@ -24,10 +24,13 @@ the failure this prevents: a line landing where it was convenient instead of whe
 - a hook, `settings.json`, `permissions.deny` → anything that must happen; memory is context, never enforcement
 - `docs/` → long, occasional, a lookup
 
+**the file's own «belongs here / not here →» line is read before an add**; a file without one gets it on that touch, and a line that fits another file goes there. two files on a near topic can each be a source of truth of its own (structure and tone are both about output): name the question each answers first, clear up the descriptions when they differ, and merge only when both answer the same one, on dima's yes that names both files.
+
 before the write: who needs it · what it costs resident · does it already exist (a second copy drifts) · a fact, a rule or a story · can the agent find it by looking (then it is a cache, skip it). a line asking for an action names the exact call.
 
 ## how it is written
 
+- no markdown tables in our memory, skills, docs or tickets (they burn tokens on pipes); bullets carry it as `- key — value`
 - one instruction per line; the why goes in a block html comment **at column 0, after its list** (failure · why · outcome, ≤3 lines) — an indented comment loads whole; a doc opened with `Read` and a skill body keep their comments, so there the story goes to git or a research doc
 - a rule carries the one command that proves it, or is labelled an inference
 - no CAPS, no «ALWAYS», no enumerated cases (they hurt Fable 5)

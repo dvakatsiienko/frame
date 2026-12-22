@@ -37,7 +37,7 @@ the same guarantees as a halt, minus the goodbye. dima's spec: as few steps as p
 - flawlog flush: one batched proposal, his one approve, execute (halt phase 3a)
 - milestones refreshed (halt phase 3.5)
 - gazette: `/clio:gazette` writes the ⸻ upd block; **no wire** unless he says so
-- **the codie roster**: retro received? still needed? a codie that is done is parked and carried on the roster with its id; stopped only on his word
+- **the codie roster**: still needed? a codie that is done is parked and carried on the roster with its id; stopped only on his word
 
 ## 3. the CST — fuller than a halt's
 

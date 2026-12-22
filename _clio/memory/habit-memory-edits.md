@@ -1,11 +1,14 @@
 # memory edits are announced, never silent
 
+**belongs here:** when a memory edit is asked and how it is told. **not here →** where a line goes and how it is written: `x:author-memory`.
+
 Adopted from Dima's inbox ask, option b of two he approved: **announce-always, gate-the-risky.**
 
 - **every memory edit is named in the reply the same turn it happens** — file + one line on what
   changed. A silent memory edit is the failure this habit kills.
 - **the line between alone and asked** (dima, 2026-10-16, from the sweep's comms read: 48 of 61 edit asks passed with no note, and all his catches were the second kind):
   - alone, then one line in that turn's reply: an edit that keeps every rule's meaning and every word of his — a dead or renamed pointer, a bare tag or badge, a typo or format fix, a duplicate whose twin still loads for the same reader, a trim that drops no rule
+  - until 5 Jan, on trial, alone too: a false claim, a dead path, a renamed tool or a finished ticket in any memory file, `rules/` included (`craft-pm` § the freebie rule)
   - asked, per line: his words (a quote, a wish, a want), what a rule permits or forbids, a line moved to a file with other readers, the last copy a reader sees, anything under `rules/`, a deletion
   - fragile all the same: «automating your mechanical edits doesn't mean that you can edit your memory yourself, because you often make mistakes» — consult when in doubt, a balanced approach
 - **a proposal reaches him in the thread** (dima, 2026-10-16: the sweep's report files were «written in a technical shape … far away and not very convenient to read»): the items that need his eye print in the reply, readable on their own; the rest stays in the report file, linked — never a wall of text, never only a file
@@ -16,6 +19,7 @@ Adopted from Dima's inbox ask, option b of two he approved: **announce-always, g
 
 <!-- failure: the audit (`_clio/.scratch/retro-audit.md`) measured crew-codie 8.5k → 30.8k and craft-spawning 14.9k → 46.9k in 30 days with zero grooming commits -->
 
+- **a merge or a move across files is asked with every file named**, what goes and what stays (dima, 2026-12-22, when a merge emptied Fleet Voice unnamed); each file's «belongs here» line decides where a rule lives
 - **add → read the whole file → groom** (`x:author-memory` § how it is written); the report names what got cut, or why nothing could be
 - **a line enters a skill only** when it holds for every lane, no guard or test can enforce it, and it has no home yet; a one-lane stumble stays in its retro, an enforceable one becomes a guard or a test
 - **per-lane retros are paused** (dima, 2026-11-07: «Each retro produces more stuff to do, so currently we are creating more work than we solve»): one `weekly-retro` card at the Tuesday boot, at most 3 lines become work, the rest die (`clio:boot`); a file already filed waits for it

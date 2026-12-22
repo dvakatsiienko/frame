@@ -17,6 +17,10 @@ member's own orbit ask.
   - hears from all
   - lands as: the board in dima's tab
 - **🪽 wing** — clio in a second thread: talks to dima, the main and any member its chore needs; lands as: its tab, a closing report to the main at its halt, then main archives it
+- **🪼 tilde** — the lane coordinator beside every side or quick lane
+  - talks to clio and its lanes' members, never to dima unasked
+  - hears from the members; a member's «clio» below reads tilde while one runs the lane
+  - lands as: one line to clio on a question, a merge or a stop
 - **codie**
   - talks to clio on the events the quiet mod pushes; all else slipstreams
   - talks to its sixth sense freely

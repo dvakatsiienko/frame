@@ -1,5 +1,7 @@
 # craft-fleet-flow — the path from dima's idea to the thing in his hands
 
+**belongs here:** how work travels from idea to his hands, and the lane contract. **not here →** who talks to whom: `rules/fleet-flow.md`; summoning a member: `x:crew-lead`.
+
 the picture: [Fleet Flow v2](https://claude.ai/artifact/G8Z3kZtebCK8hSYRfsdac3). who talks to whom is `rules/fleet-flow.md`. **this file is lane init's one home** (§ lane init): `clio:shape-idea`, `clio:shape-lane` and `clio:shape-lane-dispatch` hold the steps and point here for the rules; the words live in `rules/fleet-vibe.md`.
 
 <!-- why here: moved out of rules/fleet-flow.md on dima's word (2026-10-06, FRM-309): only clio picks lanes and owns the gates, so no other session pays for it -->

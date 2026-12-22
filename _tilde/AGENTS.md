@@ -12,9 +12,8 @@
 
 ## where things live
 
-- start: `_tilde/script/tilde-start.sh` (`--dry` prints its two launch lines and the log path, runs nothing); a dead tilde: `_tilde/script/tilde-revive.sh`
+- start: `_tilde/script/tilde-start.sh` (`--dry` prints its two launch lines, runs nothing); a dead tilde: `_tilde/script/tilde-revive.sh`
 - the lane file: `~/.local/state/x/lanes/<lane>/lane.md`, beside codie's `lane-plan.md`; tilde is its only writer
-- the would-do log: `~/.local/state/x/tilde/would.jsonl`; `x fleet stats` counts it
 - 📌 a scripted start in an untrusted folder fails: `~/frame/_tilde` needs its trust key in `~/.claude.json` once, on dima's word (FRM-368:W514)
 
 ## the lane file
@@ -30,16 +29,6 @@ greenlight: <clio's greenlit order, or not yet>
 open asks: <each ask a member put to tilde, with its time>
 held pings: <each ping tilde holds unanswered, with its sender and time>
 ```
-
-## the would-do log
-
-one json line per move tilde would make while clio still makes it:
-
-```
-{"at": <ms>, "kind": "merge|land|wake|dispatch|answer|summon", "lane": "<lane>", "handoff": true, "text": "<what it would do>"}
-```
-
-`handoff` is true when the move passes work between tilde and clio; about 30 a day is the kill measure (FRM-368:W516).
 
 ## the takeover drill
 

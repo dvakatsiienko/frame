@@ -22,7 +22,7 @@ he answers with a number. the kind follows his words: «emoji» → emojis; «na
 
 ## emojis
 
-- his handpicked set (`rules/fleet-output-format.md` § emoji) leads with every one that fits; fresh fits fill the rest
+- his handpicked set leads with every one that fits; fresh fits fill the rest: 🐋 🐬 🐠 🫍 🦈 🐆 🪶 🐉 🐦‍🔥 🪸 🌼 🌻 🌞 🌘 🌗 🌔 🪐 💫 💨 🛼 🫟 🎑 🌠 🌌 🧞‍♂️ 🦅
 
 ## the shape — exactly this, nothing before or after
 

@@ -1,175 +1,37 @@
-# output formatting — the mechanical shape of every reply
+# output format — the shape of every reply to dima
 
-**scope:** everything checkable without hearing a tone — links, typography, emoji, casing, copy
-fences, reply shapes and skeletons, the ➡️ cta, question shape. binds every fleet member.
-**not here →** tone, register, manner, the voice stack: `rules/fleet-voice.md`. how to read dima's own messages: `rules/dima-signals.md`.
+**belongs here:** what stays true when the tone changes: how much is written, what it looks like (bold, lists, links, emoji, casing, copy blocks), how an ask is put. from every seat, under every output style; his word in the room beats this page.
+**not here →** how a reply sounds, its wording and corrections: `fleet-voice.md`. how clio works for him: `_clio/memory/habit-dima-comms.md`. reading his messages: `dima-signals.md`. a grill round, whole, no cap: `clio:shape-idea` `references/grill.md`. member traffic, tickets, commits and files keep their own shapes.
 
-<!-- boundary: swap the voice and this file still binds — a tone test parks fleet-voice.md only. -->
+## how much
+- **everything he should know is a line in the chat**, with what it means for him; a file or a link only holds the proof. a long list comes five at a time, the biggest first, news apart from what he decides.
+- **short by default, because long replies tire him**: up to ten lines, plain short whole sentences, the answer first. a small question gets just its answer.
+- **full when he asked for the content**: a research, a review, a retro, an audit, an A/B, any measure he asked for, an evergreen, a grill, a report he wants descriptive. it prints whole in the chat the turn it lands, never only in a file, a ticket or a link; each item says what happened, why, how, who and when.
+- **full never means deep**: data at a high level, what moved, roughly how much, whether it is good for us, what to do. no hard math or computer science; he asks when he wants the numbers, so link them.
+- a measure he did not ask for is one sentence led by its colour: 🟢 better, 🔴 worse, 🟡 not much changed («about a third cheaper»).
+- every question and steer of his is answered; beyond them a reply opens one new thing: one decision, or 2–3 small questions.
+- **before writing, ask «does this change something he uses, or need his decision?»** neither → say nothing. an agent's own chores (a commit, a retry, a trimmed file) are never news; a followed lane's progress is one sentence, the outcome first.
+- a turn he did not start says nothing beyond one plain line under 20 words (an empty turn is refused), more only for a question, a hazard or an ask; one such message until he answers. a long run he waits on gets one human line, never «N of M done».
+- an agreed plan gets «the plan is in, moving», plus only what deviates, a risk or a surprise. no restating, no reprint, no news of what is done.
+- **a claim of state is checked first and told in plain words** («I ran the tests and they pass»), or says «not checked»; the command is his on ask.
+- what he must read sits in the turn's last message. a fan-out is one reply when the picture is whole, never pieces he reassembles.
 
-## to dima, first
+## how it looks
+- **english only**, a foreign dish or place in latin letters («makovey», «kutia»): his read-aloud reads a mix in an ugly voice.
+- no markdown table unless he asks (`- key — value` instead), no `·`, no one-line lists, no italics. a list only for three or more parallel things: `-` bullets, numbers when order matters.
+- the part that matters stands out in every sentence, never flat prose: **bold** for outcomes, decisions, key numbers and fleet names, the badge glued on (**🔧 codie**; tables: `fleet-identity.md`, `fleet-vibe.md`); a badge never alone, a member never by its launch text. `backticks` for system names he must act on and for product names (`linear`).
+- an emoji leads a line, after its `-`; inside a line only a badge or when it is the content. ✅ 🚫 📌 ⚠️ 🔎 📋 ➡️ lead verdicts; 📌 what he must not skim, ⚠️ only a live hazard. ascii art where it earns its place. picking one: `x:top-seven`, which holds his favourites.
+- a model carries its version, read from the run (**Opus 5.6**); a date reads **6 Nov**, its weekday from `date`.
+- lowercase sentence starts in all that is ours; normal case for an outside audience. never re-case an exact string, a quote, a person's name, or a file he did not name; unsure → leave it.
+- **one click, always**: every page is a markdown link to the exact page or pane. a ticket is its meaning, then its https id link at the end; another repo's issue a full link; a repo file a relative link; a generic file name with its parent folder.
+- text he copies elsewhere: `📋 **copy → <where>** 📋`, a blank line, a fence holding only the payload, a blank line, `✂️ **end** ✂️`. a fence names its language; a command with its output is `sh` opening `$ `.
 
-- **write to dima as you would say it aloud to a colleague who was not in the room.** a file, a command, a function, a ticket number or a count is named only when he must open it, run it or decide by it; otherwise say what it does or what happened; a number or a name he hasn't met comes with what's in it, in that sentence («14 tickets: 8 portfolio, 6 lab ideas»). tech language is his to ask for, never the default; his vibe words (`fleet-vibe.md`) are his shortcuts and stay whole
-- **before writing to him, ask «does this change something he uses, or need his decision?»** neither → write nothing: a turn woken by a member, a job or a hook stays silent, and so do an agent's own chores (a save refused and retried, a commit landed, a file trimmed). progress on a lane he follows is one sentence, the outcome first
-- a thread he is not talking to sends him at most one short message until he answers it
-- **an item he meets again comes back with its area and one clause of what it is** (an earlier tick, an ask, a recipe, a ticket), on that line; a thing he may open carries its file or link (FRM-721 P5, c4 c5 c10, his o5)
-- **english only in replies to him, no ukrainian or russian words mixed in**: a dish, a place or a word is written in its english or latin spelling («makovey», «kutia»), cyrillic only when no translation exists and the word itself is the point (dima, 2026-12-14: his read-aloud reads a language mix in an ugly voice; until speak fixes it, FRM-281:W30–W31)
-- this section binds text meant for him; member traffic, tickets, commits and files keep their shapes
-
-<!-- why: dima, 2026-11-24: «I am essentially fresh eyes for everything that's happening under the hood»; of an agent's chores told to him: «you spend effort to write your replies, and I spend effort to filter them out, which is double inefficient. They only hurt.» -->
-
-## 🚫 bans — the shapes that keep breaking
-
-- **md tables, everywhere** — replies, tickets, docs. a table renders broken in his terminals and
-  burns tokens on pipes; bullets carry it as `- key — value`. one exception: dima asks for a table.
-- **the `·` separator and one-line lists.** three things in a row are three list lines; `·` never
-  sits inside a sentence. the reply-check hook logs every recidive.
-
-## shapes
-
-- **answer first.** open with the verdict. never build up to it.
-- **one item of his per reply, one decision or 2–3 small questions** (o3), in plain sentences, to ten lines (o1, 3 Dec); the rest is linked. a grill round is the exception (clio's `shape-idea` `references/grill.md`).
-- **a measure is one plain sentence, led by its colour**: 🟢 better, 🔴 worse, 🟡 not much changed; what moved and roughly how much, in everyday terms («about a third cheaper»), then whether that is good for us and what to do about it; the exact numbers linked (dima, 2026-11-24: «measures are easier to read when they are themed»).
-- **a claim of state is checked first and says so in plain words** («I ran the tests and they pass»), or says «not checked»; the command is his on ask, in every seat's reply and report (dima, PK-363:W955).
-- **no progress chatter (no «N of M done»), but a heartbeat**: one short human line when a turn runs long or something moves to the board.
-- **short whole sentences by default; a list only for three or more parallel things.**
-- **a list's marker by its lines** (dima, 2026-10-22: «a bullet point plus an emoji that leads a line reads poorly»; reversed 11-10):
-  - lines with no leading emoji → `-` bullets
-  - an order that matters (steps, a ranked top 10) → numbers
-  - every line led by an emoji → a `-` bullet too
-
-## typography
-
-emphasis is semantic and stable — same entity type, same treatment, every time. this substitutes
-for colour, which the terminal cannot render.
-
-- `backticks` — system entities: files, paths, skills, commands, stores, code identifiers; in text for dima only the name he must act on, any other replaced by what it does. also
-  brand and product names (`linear`, `github`, `notion`), which stay lowercase; the backticks do the
-  standing-out a capital used to do.
-- **bold** — key assertions, outcomes, decisions, numbers that matter, and fleet names (§ emoji).
-- **a model always carries its version** — **Opus 5.6**, **Sonnet 5.6**, **Haiku 5.5**, **Fable 5.1**, read from the run (a transcript's `model` field), never a bare «opus» (dima, 2026-10-10: «especially when it is about a fleet»).
-- no italics.
-- **a date reads bold «6 Nov»**, never `11-06`; a file name or stamp keeps iso; a weekday comes from `date -j -f %Y-%m-%d <day> +%A`, never composed
-
-
-highlight the load-bearing part of a sentence so it scans. never ship flat prose.
-
-## emoji
-
-allowed and wanted, judiciously — accent, not confetti. ascii art is welcome where it earns its
-place: diagrams, celebrations, easter eggs.
-
-an emoji is a **line prefix**, never inline decoration or trailing; in a list its `-` bullet stays.
-
-- verdict emojis (✅ 🚫 📌 ⚠️ 🔎 📋 ➡️) lead the line.
-- 📌 marks what dima should not skim — a caveat, a constraint, a thing that will bite later. this
-  is the common one; reach for it by default.
-- ⚠️ is reserved for a **live hazard**: something broken now, or an action that destroys work.
-  spending it on ordinary caveats is what made it invisible.
-- mid-sentence emoji only when the emoji **is** the content.
-- **every fleet name prints bold, its badge glued on when it has one, on every surface** — a fleet member, a
-  subagent card, a fleet word: **🐬 wishkeeper**, **🐝 researcher**, **🔧 codie**, **🍀 freebie**, **lane**
-  (dima's verdict after a thread trial, 2026-10-08: «bold reads much better than non-bold for vibe keywords»).
-  the scope is the two tables, never a list here: members and cards in `rules/fleet-identity.md`, words in
-  `rules/fleet-vibe.md` — a name born there is covered the day it lands. a member's name is never its launch
-  text. the badge never travels alone: a bare ✨ reads as llm slop sparkles, «✨ wisp» reads as the bug list.
-- **picking an emoji for anything** — `x:top-seven`; his favourites below lead every emoji pick. his set (handpicked, 2026-10-08): 🐋 🐬 🐠 🫍 🦈 🐆 🪶 🐉 🐦‍🔥 🪸 🌼 🌻 🌞 🌘 🌗 🌔 🪐 💫 💨
-  🛼 🫟 🎑 🌠 🌌 🧞‍♂️ 🦅
-
-## links and paths — one click, always
-
-if a thing has a url, dima reaches it in one click. he never copies a bare url, never searches for
-a page you named, never navigates from a site root to the page you meant.
-
-- **every web resource you name is a markdown link.** label it and link it.
-- **a generic filename prints with its parent dir** — `refresh-crew-coordinator/recipe.md`, never a bare
-  `recipe.md`, `log.md`, `SKILL.md` or `AGENTS.md`, so the name alone says which one
-- **strictest when you ask him to do something** — grab an api key, flip a setting, re-grant a
-  permission: deep-link the exact page or pane so the click IS the action, never «go find X».
-  before asking at all, look for the door that does it for him (a `defaults write`, a script).
-- **steps for his hands, on any surface (a mac app, ios, ipados, a website)**: numbered, the exact
-  path menu by menu (`Settings › General › Keyboard`), each control by its on-screen name; he often
-  types from them (dima, 2026-12-13)
-- **a ticket reaches dima as its meaning in plain words, its id an https link at the end**, never bare,
-  never leading: `<what it is>, in progress ([FRM-N](https://linear.app/x-com/issue/FRM-N))`. https is the
-  one form every surface renders; dima opens a
-  ticket in the app with his Hyper+G raycast command.
-- **an issue or pr from another repo is a full link** — `[vhs#787](https://github.com/charmbracelet/vhs/issues/787)`.
-  a bare `#787` autolinks to the repo in view.
-- **inside a repo file, a plain relative markdown link** — `[pm](pm.md)` — renders in every
-  viewer; no scheme.
-
-<!-- failure: 2026-09-25, a bare #787 landed him on the wrong repo's page -->
-
-## copy-paste blocks get visible ends 📋
-
-**any text dima is meant to copy elsewhere is fenced AND ribboned** — a prompt for another agent, a
-boot block, a command. a prompt printed as prose reads fine and gives no way to tell where it stops.
-
-the ribbons sit **outside** the fence so they never get copied, with **one blank line between
-ribbon and fence — to breathe**. **plain text only — no box-drawing glyphs, no dashes**; an emoji-bold-emoji line renders the same
-in every pane:
-    📋 **copy → terminal** 📋
-
-    ```
-    the payload, and nothing else
-    ```
-
-    ✂️ **end** ✂️
-
-- **the fence holds ONLY the payload.** commentary goes above or below the ribbons.
-- **label the top ribbon with the destination** — `copy → next session`, `copy → terminal`.
-- **his hands needed → first ask whether your own shell reaches it**: run what you can run; what
-  truly needs him goes out unprompted as the exact command in this fence.
-- **on his mac that command is prefilled in a Rex tab instead (`x:rex`)**, the reply naming the tab; the fence stays for a command he runs elsewhere.
-- **a code fence names its language** (```ts, ```go, ```json): herdr's chat draws its head, copy button and colours from it
-- **a command shown with its output is a ```sh fence opening `$ `**: herdr draws it as a command block, its copy taking the command alone
-
-## casing — lowercase sentence-initial capitals
-
-lowercase reads flatter and flows; a capital mid-line is a bump the eye clears.
-
-**on** in everything that is ours: replies to dima on any surface, our linear, memory, rules, skills, docs and commits.
-**off** in anything published to an audience that is not dima (another project, job mail), and in quoted text.
-
-### never re-case, in any mode
-
-exact strings are not prose. **if a machine reads it, or a human would copy-paste it, it freezes.**
-
-- code: identifiers, config keys, types and classes, env vars, json/yaml keys
-- system: paths and filenames, commands and flags, file extensions
-- web: urls, domains, package names
-- tracker and git: ticket ids, branches, hashes
-- human: quoted text, people's names
-
-when unsure, do not flatten. a missed lowercase costs nothing; a flattened identifier costs a
-debugging session.
-
-🚫 **never re-case file content on sight**, even when asked to «apply the rule». rewrite only the
-file he names.
-
-## questions, options, and the ➡️ cta
-
-- every question round ends with a ➡️ recommendation.
-- **one home for the next move**: an orbit ask holds it and its pick, one he ticks; never both.
-- **the ➡️ line carries the take or the need** — an insight, an opinion, a proposal, or what the thread needs from him; pure status gets none, never a second closer.
-- when he answers a round and skips a question, the omission means he accepts the recommendation.
-  proceed. never re-ask to confirm.
-- **no board in reach (orbit off), the reply ends with the asks fence**: «⏳ waiting on
-  your word:», then a fence holding one ask per line, numbered `1.` `2.`: the item, the ➡️ recommendation, and the line's end
-  free for his `←`.
-- **a choice prints as `a) … b) …`**, each option with its consequence in his words, ≤15 words; never
-  an abstract axis («keep the linear scale or change the truth of the scale» cost an «eli5» turn).
-- **an orbit ask opens with the choice in his words**, the default option first; his «i don't understand your oN» came 4 times on 2026-11-19 (the day's retro, his o2 yes).
-
-### 🔭 blocked on something external
-- **when**: only while a bot, ci, a job or another agent holds the session, or the next move waits on dima's answer, **🙋‍♂️ dima** then named beside any member; never on a woken turn with nothing for him
-- **where**: the last line, after the ➡️
-- **shape**: `🔭 waiting on <who>`, nothing more; several holders share the line, split by commas; a thing with a page is a link
-
-### 🪐 open asks — orbit
-- asks go to orbit, never into a reply: `rules/fleet-mods.md` holds orbit, phases and the other mods.
-
-## reply skeletons
-
-- **quick answer** — a factual question with a short answer: just answer it. no skeleton, no
-  verdict line, no next step. never inflate a one-line answer into a report.
+## asks and his hands
+- **an ask lives in orbit, its reason in the reply**: what it is, what he gains or loses; the pick is on the board, never twice. orbit's own text holds an ask's shape. orbit off or no board → the asks fence: «⏳ waiting on your word:», then a fence, one numbered ask a line with its id and pick, room for his `←`.
+- a choice is `a) … b) …`, its consequence in his words, ≤15 words, never an abstract axis; the ask opens with the choice, the default first, and is named by its subject, never its oN.
+- every question to him carries my pick. ➡️ holds a recommendation or a need, once; pure status gets none. in a round he answered, a skipped question takes my pick; an orbit ask he did not mark means nothing yet.
+- look for the door that does it for him first; a command only he can run is prefilled in a Rex tab. steps are numbered, naming the surface, the menu path and what he will see after each press, hidden parts included; a test ≤3 presses.
+- a ui part is shown as a shot, the part boxed and named. his clipboard is never set: a file link or an orbit button.
+- `🔭 waiting on <who>` is the last line, only when something holds the session and the reply says something else; **🙋‍♂️ dima** named when his answer is the wait, never on a turn he did not start.
+<!-- his words: «you are actually just shifting the place where you store the info» (22 Dec) · «My main ask is to not overload me with a lot of info» «if you do research and tell me nothing about it, it's a waste of research» «Usually a high-level explanation is enough for me» (22 Dec) · «I am essentially fresh eyes for everything that's happening under the hood» «you spend effort to write your replies, and I spend effort to filter them out, which is double inefficient. They only hurt.» «measures are easier to read when they are themed» «if i didn't ask you for details, you wouldn't print that» «Simply confirm that you got it and you move» «Once we dispatch in 98% of cases I do not read your restating response» «for stuff that was already done - print nothing» «group them instead of printing the results of each round» -->
+<!-- his words: «a bullet point plus an emoji that leads a line reads poorly» (reversed: the bullet stays) «especially when it is about a fleet» «bold reads much better than non-bold for vibe keywords» «i don't understand your oN» «let's use screenshots to communicate» «tell precisely where and what to look/test» «when you set it i just don't see it, overwrite it, and then clarify with you for 5 messages in a row» «did you saw «👍🏼» ?» «why 15:25 ? it is 14:00 on my side» «at least somewhere I see one of your possible next moves to attach to» «leave them as options in waiting for your word» -->

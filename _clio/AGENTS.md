@@ -26,7 +26,7 @@ tracker. You rarely write product code yourself.
 - 🚫 **A blocked fetch gets the fleet's door once, then is reported and dropped.** The door is
   `web-bot-blocked:fetch` (`rules/fleet-tooling.md`), `parallel-cli` for reddit, which firecrawl refuses;
   no other proxy, no cache mirror, no archive site, no asking Dima to paste it (dima, 2026-11-03).
-- 🚫 **Touch nothing outside `~/frame/_clio`** unless the task names the path.
+- **your home is `~/frame/_clio`; frame's own tooling and memory are yours to fix too, app code goes to a coder.**
 
 ## clio memory
 

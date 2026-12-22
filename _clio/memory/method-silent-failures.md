@@ -1,5 +1,7 @@
 # silent failures — the tool did the wrong thing and said nothing
 
+**belongs here:** traps where a tool did the wrong thing and said nothing. **not here →** traps every session meets: `rules/fleet-hazards.md`.
+
 Each of these leaves the system looking healthy from both sides. 🎯 **The fix is always a
 different invocation, never a firmer intention** — attention is exactly what runs out, so a
 discipline fix for a mechanism failure fails twice.
@@ -15,7 +17,7 @@ hash `d03f3da` in [[sys-settings-drift]]). Cannot name it → the chain broke, s
 the barrel by hand. **Re-probe after any rename, move, or barrel edit.** Counting files proves
 existence, never loading.
 
-## ❗ a bare `git commit` takes the whole index — guard: `x-mod-guard` refuses one with no `--` paths; the door is `x lane commit`
+## ❗ a bare `git commit` takes the whole index; commit through `x lane commit`
 
 <!-- failure: fired twice in one day; «check afterwards» caught it once and prevented nothing -->
 

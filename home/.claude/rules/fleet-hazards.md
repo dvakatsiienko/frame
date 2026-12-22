@@ -1,5 +1,7 @@
 # fleet-hazards — well-known pitfalls, fleet-wide
 
+**belongs here:** a trap any surface can hit, with its guard. **not here →** a trap of one repo or one subject: the files named below.
+
 common traps any surface can hit. one section per subject; add a section only for a hazard
 that bites 2+ repos or every session — a hazard that bites one repo goes to that repo's `AGENTS.md`.
 every hazard names its guard — `guard: <hook | x verb>` or `guard: none`; a line dies when its guard
@@ -21,7 +23,6 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 ## the shared working tree
 
 - **a parallel agent in a repo with a repo-wide commit gate writes to scratch until it compiles, then moves in** — per-path ownership does not hold against a per-repo typecheck hook: a coder's own subagent dropped a half-compiled `.ts` into the tree and blocked the coder's commits for two rounds (2026-09-22). guard: `script/index-run.sh` in frame (the gates run on a private copy that sees only the commit, so a peer's staged file never reds yours — FRM-367, PK-97) and `x lane commit` waits out a peer's index lock; none in bytes until its index copy lands
-- **an x/go edit in main's checkout was live for every session at its save**: the shim built the working tree, so it landed before any commit, read or push (FRM-621 moved the mods-edit scratch under a working codie, 2026-11-13); now a dirty main checkout runs the pushed build, and only the session with `X_DEV=1` runs its own edit. guard: the shim's pushed route (FRM-624)
 
 ## the bash sandbox
 
@@ -35,7 +36,7 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 
 - **a cli new to you is probed with a bare `<cli> --help`, never `<cli> <verb> --help`** — some clis run the verb and ignore the flag. guard: `x-mod-guard` refuses it for obsidian and hints it, with the first run, for every other cli new to the session (FRM-428); partial, a hint never stops the run
 - **cc asks before a Bash call it cannot parse, bypass included** — a zsh parameter or subscript flag does it (`${(j:,:)arr}`; cc 2.1.330, FRM-684); such a line goes in a script file run by path. guard: `shelf/hooks/permission-request-bypass-allow.py` refuses a delete, kill or truncation call (naming its door), allows the rest
-- **a hand edit goes through `Edit`/`Write`; a bulk transform may script** — the tools fire the hooks (biome format, the `x-mod-holds` lock, read-before-write) and fail loud; a script sees no hook and fails silent. a change across many files (a rename, a date shift, 40 files) stays one script call, never 40 Edits. guard: `x-mod-guard` refuses a Bash write to a file `x-mod-holds` holds; a Bash write still takes no hold and fires no format hook
+- **a hand edit goes through `Edit`/`Write`; a bulk transform may script** — the tools fire the hooks (biome format, the `x-mod-holds` lock, read-before-write) and fail loud; a script sees no hook and fails silent. a change across many files (a rename, a date shift, 40 files) stays one script call, never 40 Edits. a Bash write takes no hold and fires no format hook. guard: partial, `x-mod-guard` hints it
 - **a delete names the file the grep proved, never its dir** — «TriangleSvg has no users» was true, `trash src/elements/icons` took the live `ExternalLinkSvg.tsx` with it (2026-09-21); the unit of a delete is the path the evidence named
 - **a hand-kept plist or json changed for one value gets a one-line edit, never a re-serialize** —
   `plistlib.dumps` rewrote all 984 lines of the iterm prefs for one spacing value (2026-10-01)
@@ -46,7 +47,10 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 
 ## test cpu
 
-- **a cpu roast from tests is a critical failure, and its fix door is the outside first** (dima, 2026-11-20: «cc mods tests should never roast my cpu»): search for similar symptoms, known fixes and gh issues before any local patch; a whole test suite is a machine-wide resource, run only inside `gate-queue.sh --long`, once at a head, never per commit. guard: partial, `x mods edit test --range` runs the whole suite at the head only (49700466); the rest rides the mods test diet (`.scratch/mods-tests-cpu/plan.md`)
+- **a mac that is full from our tests means the tests are built wrong, so say it the same day.** in November the mods tests filled it for two weeks while we only queued them and ran them later; dima found it himself.
+  - how to notice early: load over about 30 for more than a few minutes; «timed out, ran again» in a log; a commit or a review that waits many minutes; a suite slower than last week
+  - what to do: tell dima in one line, find the suite that costs most, look at its shape first (does each test start a whole program?), search the tool's open issues before patching. a queue is only a stopgap; a whole suite runs once, on finished work, through `gate-queue.sh --long`. guard: partial, `script/test-cpu-budget.tsv` reds a suite past its limit
+<!-- his words: «cc mods tests should never roast my cpu» (2026-11-20) · redrafted on his tick, 2026-12-22 -->
 
 ## green statuses
 

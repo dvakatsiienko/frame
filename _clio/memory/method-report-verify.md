@@ -1,5 +1,7 @@
 # method-report-verify — a report is a candidate, reading is the verification
 
+**belongs here:** how a report, a relay or my own recall earns belief. **not here →** tools that fail quietly: `method-silent-failures`.
+
 **Dima's lived observation outranks a literature result** — if they conflict, the *question*
 differs; locate the difference before writing a verdict. **An agent-sourced claim is written
 attributed, never asserted.**

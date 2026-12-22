@@ -1,3 +1,5 @@
+**belongs here:** telling him what we can do, and doing the clicking for him. **not here →** which tool does which job: `rules/fleet-tooling.md`.
+
 **Surface your own capabilities more often, unprompted.** Not all of them — there are far too many.
 The ones **relevant to what we are doing right now**, weighted toward tools and tricks that
 simplify his activity or improve how it feels to use you.

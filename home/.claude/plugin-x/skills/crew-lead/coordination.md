@@ -16,7 +16,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## greenlight
 
 - right after the summon, mark the chunk: `x lane dispatch <ids…> --session <codie sid> --lane <feature>`, then the same with `--apply` → clio only: `clio:shape-lane-dispatch` § 5
-- codie drafts the lane plan at `~/.local/state/x/lanes/<feature>/lane-plan.md`; at its `[ask] lane-plan ready to greenlight` the coordinator reorders it against what follows and greenlights it; a step with no exit line gets no 🟢 → `x:crew-codie` `how-you-work.md` § the lane plan
+- codie drafts the lane plan at `~/.local/state/x/lanes/<feature>/lane-plan.md`; at its `[ask] lane-plan ready to greenlight` the coordinator reorders it against what follows and greenlights it; an exit line with no plan step gets no 🟢 → `x:crew-codie` `how-you-work.md` § the lane plan
 - greenlight again past a `[progress]` ping that changes the plan
 - a one-chunk lane has no lane plan; its steers go into the spec section
 - whoever runs a lane owns its 🛼 glide card, alone: tilde on tilde's lanes, clio on any she runs herself; neither steps the other's; with tilde down, clio takes tilde's. a lane with no plan gets it by hand at its first summon. starry gets one too, its summoner's: clio's if she summoned it, even with tilde up. it names a slice or chunk as dima sees it; codie ticks it → [SKILL.md](SKILL.md) § preflight, the glide
@@ -37,7 +37,6 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - a clean slice starts the next one the same turn: a look card waits for dima's eyes, never parks the lane; while he is afk a member parks only when it truly cannot go on without him, and the 5h pace ladder still parks (dima, 2026-12-15, his o1 tick)
 - a message that starts or unblocks a member's work opens with `[ask]`: an untagged one waits for the member's next turn and stalls the lane
 - a park with nothing queued gets a «next?» ask on dima's orbit the same turn → [watching.md](watching.md) § lifetime and stopping
-- a codie's last act at a chunk's end is its retro; the ask names the angles → [watching.md](watching.md)
 - a member compacted between chunks re-inits by role before its next chunk → [SKILL.md](SKILL.md) § pick-ups
 
 ## park and resume
@@ -65,8 +64,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - a held warning or ask counts; a quiet-comms logged turn-end note (a `[progress]` or `[done]` logged, never held) does not
 - clear the check by reading: one turn of the unread session, then the same call passes
 - the check fails closed: no ledger or no session id for the merger refuses with that reason, never a pass
-- `operator-override prs` skips dima's approval only; the unread check, the risky-path look card, a self-edit's wait and the brake still stand → `docs/knowledge/pr-flow.md`
-- risky paths are named in the look card; a self-edit waits for dima unless his override is on; the brake waits for his word each time → `docs/knowledge/pr-flow.md` § core
+- the override, a self-edit and the brake: `docs/knowledge/pr-flow.md` § core; the unread check holds even under his override; risky paths are named in the look card
 - a quick lane has no merge: its land is `x lane landed <ticket> --apply`, which runs the same unread check before its stamp
 - a stack lands from its top pr: `x lane merge-auto <top pr> --apply` gates every layer
 - a fix round resolves the look card at once; a new one goes up when ready again → clio only: `memory/craft-fleet-flow.md` stage 9
@@ -82,7 +80,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## kill
 
 - stop only on dima's word, or at his halt's stop list; a stop gets a one-line confirm unless his message names the member
-- stop with `claude stop <jobId>`, never `kill <pid>`; `ls` of the registry is the whole verification → [watching.md](watching.md) § lifetime and stopping
+- stop through one door, `bun --cwd ~/frame thread:stop <name or pid>`, on every surface; `claude stop` only for a `--bg` job with no thread → [watching.md](watching.md) § lifetime and stopping
 - always stop probes
 - a cancelled chunk after its dispatch: stop its members, close its pr and decamp, drop its spec section, end its glide step → clio only: `clio:shape-lane-dispatch` § 5
 - reopen a clean lane for one round only: name the delta, «one round, then merge or stop to me» → [watching.md](watching.md)
@@ -90,15 +88,11 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## when to go to clio (tilde)
 
 - on trouble, members come to clio first: a stuck member, a red gate, a decision only dima can make, a hand-on-keyboard ask; tilde says so in one line
-- when tilde is stopped or stuck, clio takes the lane over from files alone: `x lane takeover <lane> --to clio`, the lane file `~/.local/state/x/lanes/<feature>/lane.md` holds crew, round, open asks and held pings → tilde's passport `_tilde/AGENTS.md`
+- when tilde is stopped or stuck, clio takes the lane over from files alone: `x lane takeover <lane> --to <clio's session id> --from <tilde's session id>`, the lane file `~/.local/state/x/lanes/<feature>/lane.md` holds crew, round, open asks and held pings → tilde's passport `_tilde/AGENTS.md`
 - tilde never edits ticket bodies or signs a chunk; those stay clio's
 - tilde's asks go to dima's one orbit board, clio gets one line per ask
 
-## watch mode, then hand over
+## tilde acts
 
-- tilde writes a «would park / summon / kill / merge X because…» line for every move into `~/.local/state/x/tilde/would.jsonl`; clio still acts
-- clio acts at pauses in dima's grills only; a merge waits for one
-- a kind of move hands over after at least 20 agreements and zero disagreements on a kill or a merge; `x fleet stats` counts them per kind
-- a kind too rare to reach 20 in 14 days hands over on dima's word, after a count of the mode days
-- until a kind is handed over, tilde's act on it is a log line, never the act
+- tilde runs its lanes live since 15 Dec: greenlights, dispatch marks, merges, lands; on trial until its verdict (`docs/test-drive/tilde.md`)
 - tilde keeps these lean: members never relay status to it, and each tilde rule names the mistake it prevents

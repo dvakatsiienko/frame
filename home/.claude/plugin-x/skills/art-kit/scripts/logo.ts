@@ -1,10 +1,10 @@
 // official product logos into a logo store: svgl first (color, light/dark, wordmarks), simple-icons as
 // the mono fallback, and --app for an installed mac app's own icon when neither catalogue carries it
-// usage: bun logo.ts <name> [--dark] [--wordmark] [--mono] [--store <dir>]
-//        bun logo.ts --app <bundle id> [--size <px>] [--store <dir>]
-//        bun logo.ts --refresh [--store <dir>]   re-fetch every entry, print what changed
-// a store is a dir of marks with logos.json beside them, defaulting to the repo's logos/marks; after a
-// write, the store package's own build (../build.ts) runs when it exists
+// usage: bun logo.ts <name> [--dark] [--wordmark] [--mono] --store <dir>
+//        bun logo.ts --app <bundle id> [--size <px>] --store <dir>
+//        bun logo.ts --refresh --store <dir>   re-fetch every entry, print what changed
+// a store is an app's own dir of marks with logos.json beside them, always named by --store; after a
+// write, the build.ts beside that dir runs when it exists
 
 import {
     existsSync,
@@ -137,14 +137,13 @@ const fetchMark = async (spec: Spec) => {
     return logo ? { data: Buffer.from(logo.svg), source: logo.source } : null;
 };
 
-const storeDir = resolve(
-    values.store ??
-        join(
-            run(['git', 'rev-parse', '--show-toplevel']).trim(),
-            'logos',
-            'marks',
-        ),
-);
+if (!values.store) {
+    console.error(
+        "no --store <dir>: name the app's own logo folder, the one the mark is for",
+    );
+    process.exit(1);
+}
+const storeDir = resolve(values.store);
 const manifestPath = join(storeDir, 'logos.json');
 if (!existsSync(storeDir)) {
     console.error(
@@ -202,7 +201,7 @@ if (values.refresh) {
           : null;
     if (!spec) {
         console.error(
-            'usage: bun logo.ts <name> [--dark] [--wordmark] [--mono] | --app <bundle id> [--size <px>] | --refresh, each [--store <dir>]',
+            'usage: bun logo.ts <name> [--dark] [--wordmark] [--mono] | --app <bundle id> [--size <px>] | --refresh, each --store <dir>',
         );
         process.exit(2);
     }
