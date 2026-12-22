@@ -75,7 +75,6 @@ export function effortAfterStamp(effort, stamp) {
 /**
  * a pick Claude Code took still waits for a request to run at it: only while the thread works; once the turn ended no
  * request runs at the old effort again, so the pick settles (dima, 22:31: «stuck again»)
- * @param {boolean} isTaken @param {string | undefined} status
+ * @param {boolean} isTaken @param {boolean} isMidturn as the bar beside it reads the thread, never herdr's word alone
  */
-export const isPickWaiting = (isTaken, status) =>
-    isTaken && (status === 'working' || status === 'blocked');
+export const isPickWaiting = (isTaken, isMidturn) => isTaken && isMidturn;

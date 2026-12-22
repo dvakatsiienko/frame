@@ -620,6 +620,18 @@ describe('the conversation changes under the same Claude', () => {
         expect(w.said.cleared).toEqual([null, ...files]);
     });
 
+    test('a /clear while he looks at another tab: his words go along once he is back', async () => {
+        const w = world();
+        await open(w, 't1');
+        const first = w.feed.file() ?? '';
+        await open(w, 't2');
+        at.sids.set('11', 's-new');
+        await open(w, 't1');
+        expect(w.said.followed).toEqual([['s-11', 's-new']]);
+        // a send of the old conversation still on its way finds the quill he sees
+        expect(w.feed.fileNow(first)).toBe(w.feed.file());
+    });
+
     test('another thread is no such move: each keeps its own quill', async () => {
         const w = world();
         await open(w, 't1');

@@ -241,10 +241,14 @@ describe('the 🐦‍🔥 second wind group (FRM-625)', () => {
 
     test('a line set back to the pair in force is no longer waiting', () => {
         const pending = { 'chatter.showMore': false, 'stash.wind.must': 65 };
-        expect(withoutLostRows(pending, lines)).toEqual(pending);
-        expect(
-            withoutLostRows(pending, { ...lines, 'stash.wind.must': 55 }),
-        ).toEqual({ 'chatter.showMore': false });
+        const none = () => false;
+        expect(withoutLostRows(pending, lines, none)).toEqual(pending);
+        const back = { ...lines, 'stash.wind.must': 55 };
+        expect(withoutLostRows(pending, back, none)).toEqual({
+            'chatter.showMore': false,
+        });
+        // his second press while its write is on its way: the file still holds the first
+        expect(withoutLostRows(pending, back, () => true)).toEqual(pending);
     });
 
     test('every row cc’s 🎛️ edits too shows the value the stash applies', () => {

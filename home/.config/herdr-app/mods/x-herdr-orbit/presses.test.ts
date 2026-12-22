@@ -448,7 +448,11 @@ describe('a push that cannot reach its thread', () => {
         await Promise.resolve();
         made();
         await Promise.all([pitched, back]);
-        expect(w.lines()).toEqual([]);
+        // the untick stands: the stash may have read the tick before this deck saw it did
+        expect(w.lines()).toMatchObject([
+            { id: 'o3', verdict: 'tick' },
+            { id: 'o3', verdict: 'untick' },
+        ]);
     });
 
     test('refused by herdr after the write: 🍕 with the reason, through the reads after, until a turn takes it', async () => {

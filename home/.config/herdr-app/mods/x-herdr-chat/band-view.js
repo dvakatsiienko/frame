@@ -131,7 +131,6 @@ export function createBand({
     /** the shelf usage file x-mod-stash writes at each turn, read at each of its writes @type {unknown} */
     let usage = null;
     let isUsageWatched = false;
-    /** Stop was pressed and the turn still works: a background task Esc cannot stop */
     /** his last press of Stop, and the turn it was for; stuck: that turn still ran 3 s later @type {{ turn: number | null, isStuck: boolean } | null} */
     let stopped = null;
     /** what the stash applies now, its switches and each thread's 🍃 @type {Record<string, unknown>} */

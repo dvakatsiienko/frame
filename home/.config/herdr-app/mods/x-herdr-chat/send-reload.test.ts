@@ -87,6 +87,7 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
                     },
                 } as never,
                 editorMode: () => null,
+                fileNow: (file) => file,
                 notePulled: () => false,
                 pushed: () => {},
                 quillBox: () => null,

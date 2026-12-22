@@ -43,19 +43,21 @@ const PICK_WAIT_MS = 12000;
  *   addFiles: (paths: string[], cx: Context) => void,
  *   shownAddress: () => string | null,
  *   status: () => string | undefined,
+ *   isMidturn: () => boolean,
  *   claudeSettings: () => import('./picker.js').ClaudeSettings,
  *   quillBox: () => { focus: () => void } | null,
  *   hasRows: () => boolean,
  *   column: () => number,
  *   typingInto: import('./typing-into.js').TypingInto,
  *   typerOf: (address: string) => import('./typing-into.js').Typer | null,
- * }} deps the quill's taking of dropped files, the shown thread and its status, Claude's settings.json, the quill's box, whether the thread has rows, the
+ * }} deps the quill's taking of dropped files, the shown thread, its status and whether a turn of it runs, Claude's settings.json, the quill's box, whether the thread has rows, the
  *   chat's column width, and the threads a send or a pick types into now (one owner: the chat)
  */
 export function createPickers({
     addFiles,
     shownAddress,
     status,
+    isMidturn,
     claudeSettings,
     quillBox,
     hasRows,
@@ -176,7 +178,7 @@ export function createPickers({
         const { effort, model } = pickNow();
         const now = p.kind === 'model' ? model : effort;
         if (p.kind === 'effort' && runsAt.effort?.isPicked && now === p.value) {
-            if (isPickWaiting(true, status())) return false;
+            if (isPickWaiting(true, isMidturn())) return false;
             runsAt = {
                 ...runsAt,
                 effort: { ...runsAt.effort, isPicked: false },

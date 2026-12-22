@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { threadFacts } from '../_shared/thread-facts.js';
 import {
     activityShown,
+    isHotDrawn,
     rowDetails,
     rowFacts,
     waitRuns,
@@ -208,5 +209,27 @@ describe('a wait on a background command', () => {
         expect(waitShown('Waiting on S=/tmp/x')).toBe(
             'waiting on a background task',
         );
+    });
+});
+
+describe('a row’s 🔥 shows his press until its thread answered it', () => {
+    test.each([
+        ['nothing pressed', undefined, 0, true],
+        ['pressed off, not read yet', { at: 5, on: false }, 4, false],
+        [
+            'read, and turned on again on the band since',
+            { at: 5, on: false },
+            5,
+            true,
+        ],
+        [
+            'never read: past the wait the thread speaks',
+            { at: 5, on: false },
+            0,
+            true,
+            90_000,
+        ],
+    ])('%s', (_what, pressed, bandTaken, isOn, now = 10) => {
+        expect(isHotDrawn(pressed, { bandTaken, isHot: true }, now)).toBe(isOn);
     });
 });

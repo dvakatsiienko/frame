@@ -308,18 +308,26 @@ export function createThreadFeed(deps) {
         cx.notify();
     }
 
+    /** the transcript each Claude was last shown on, by pid @type {Map<number, string>} */
+    const fileOfPid = new Map();
+    /** the Claude each transcript was last shown for @type {Map<string, number>} */
+    const pidOfFile = new Map();
+
     /**
      * shows a thread: its transcript from the tail, then every line added to it
      * @param {ShownThread | null} thread
-     * @param {ShownThread | null | undefined} was the one shown before it
      * @param {Context} cx
      */
-    async function open(thread, was, cx) {
+    async function open(thread, cx) {
         const address = feed.threadAddress;
         const file = thread?.file ?? null;
-        // the same Claude on another conversation: what he was writing to it goes along
-        if (thread && was?.file && file && was.pid === thread.pid)
-            deps.quill.follow(was.file, file);
+        // the same Claude on another conversation, another tab shown in between or not: what he was writing to it goes along
+        const from = thread && fileOfPid.get(thread.pid);
+        if (from && file && from !== file) deps.quill.follow(from, file);
+        if (thread && file) {
+            fileOfPid.set(thread.pid, file);
+            pidOfFile.set(file, thread.pid);
+        }
         feed.watch?.cancel();
         feed.watch = null;
         feed.reader = null;
@@ -744,6 +752,8 @@ export function createThreadFeed(deps) {
         address: () => feed.address,
         error: () => feed.error,
         file: () => feed.file,
+        /** the transcript that holds a conversation's quill now: its Claude may have moved on by a /clear since @param {string} file */
+        fileNow: (file) => fileOfPid.get(pidOfFile.get(file) ?? -1) ?? file,
         /**
          * the thread of the focused tab, read each draw; a switch looks its Claude up after the draw
          * @param {string | null} address @param {Context} cx @returns {boolean} whether the tab switched
@@ -794,7 +804,7 @@ export function createThreadFeed(deps) {
                     const was = feed.opened;
                     if (thread !== was) {
                         feed.opened = thread;
-                        open(thread, was, cx);
+                        open(thread, cx);
                     }
                     await woken;
                 }

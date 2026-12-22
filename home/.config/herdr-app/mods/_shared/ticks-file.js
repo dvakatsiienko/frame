@@ -101,33 +101,6 @@ export async function withPending(rows, readTicks) {
     return read;
 }
 
-/**
- * the ticks file with an untaken press of the ask taken back: his second click on a ticked plain ask, before the stash
- * read it; lines the stash took are pruned as `withPress` prunes them
- * @param {string | null} text
- * @param {string} id
- * @param {number} taken
- */
-export function withoutPress(text, id, taken) {
-    return (text ?? '')
-        .split('\n')
-        .filter((line) => {
-            try {
-                const press = JSON.parse(line);
-                return (
-                    typeof press.at === 'number' &&
-                    press.at > taken &&
-                    Boolean(press.id) &&
-                    press.id !== id
-                );
-            } catch {
-                return false;
-            }
-        })
-        .map((line) => `${line}\n`)
-        .join('');
-}
-
 /** @typedef {{ read: (path: string) => Promise<string | null>, write: (path: string, text: string, expected: string | null) => Promise<unknown> }} TicksIo */
 
 /**
@@ -151,10 +124,6 @@ export async function rewrite(io, path, edit) {
 /** @param {TicksIo} io @param {string} path @param {Press} press @param {number} taken */
 export const savePress = (io, path, press, taken) =>
     rewrite(io, path, (text) => withPress(text, press, taken));
-
-/** @param {TicksIo} io @param {string} path @param {string} id @param {number} taken */
-export const dropPress = (io, path, id, taken) =>
-    rewrite(io, path, (text) => withoutPress(text, id, taken));
 
 /**
  * the ticks files are written one at a time: two presses in flight would each read the file before the other's write,

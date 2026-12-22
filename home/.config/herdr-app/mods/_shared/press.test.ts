@@ -7,7 +7,6 @@ import {
     next,
     pressLabel,
     pressState,
-    untickDoor,
 } from './press.js';
 import './emoji-fixture.ts';
 
@@ -264,32 +263,6 @@ describe('the rules the press kept through FRM-628, now on the record', () => {
                 }),
             ),
         ).toBe('tick');
-    });
-});
-
-describe('his second press picks the door that still reaches the thread', () => {
-    test('a press the stash has not read leaves the file, even one still being written', () => {
-        expect(
-            untickDoor(
-                run(null, read(), { at: 1, type: 'pressed', verdict: 'tick' }),
-                null,
-            ),
-        ).toBe('drop');
-        expect(untickDoor(run(null, read({ pending: 'tick' })), null)).toBe(
-            'drop',
-        );
-    });
-
-    test('a press the stash has read gets an untick line', () => {
-        expect(
-            untickDoor(run(null, read({ mark: 'accepted' })), 'accepted'),
-        ).toBe('untick');
-        expect(
-            untickDoor(
-                run(null, read({ mark: 'accepted', pending: 'tick' })),
-                'accepted',
-            ),
-        ).toBe('untick');
     });
 });
 

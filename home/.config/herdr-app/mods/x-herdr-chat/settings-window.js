@@ -231,6 +231,7 @@ export function createSettingsWindow(at, cx) {
         const pending = withoutLostRows(
             settledPending(s.pending, shown),
             stored,
+            (key) => writing.includes(key),
         );
         const was = JSON.stringify([s.values, s.pending]);
         if (JSON.stringify([shown, pending]) === was) return;
@@ -248,6 +249,8 @@ export function createSettingsWindow(at, cx) {
         cx.notify();
     }
 
+    /** the row of each write on its way, one entry a press @type {string[]} */
+    const writing = [];
     const close = () => closeOverlay(at.overlay);
 
     /** @param {string} key @param {unknown} value @param {any} cx */
@@ -259,11 +262,13 @@ export function createSettingsWindow(at, cx) {
         cx.notify();
         const write = judged.write;
         if (!write) return;
+        writing.push(key);
         (key === 'chatter.metalHud'
             ? setMetalHud(value === true)
             : Promise.resolve()
         )
             .then(() => writeSettings(write))
+            .finally(() => writing.splice(writing.indexOf(key), 1))
             .catch((e) => {
                 // a write that failed is no longer waiting: the row shows the stored value again
                 const { [key]: _failed, ...rest } = s.pending;

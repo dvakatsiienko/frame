@@ -25,9 +25,8 @@ import {
     writeTextFile,
 } from 'herdr';
 
-import { PENDING_MS as PRESS_PENDING_MS } from './band-press.js';
 import { busyCounts, busyHint, dotsOf } from './busy.js';
-import { rowDetails, rowFacts } from './details.js';
+import { isHotDrawn, rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { loadEmoji } from './emoji.js';
 import { emoji } from './emoji-names.js';
@@ -119,8 +118,6 @@ export async function saveSettings(changes) {
 
 // orbit reads each thread's state file and publishes its facts by pid (THREADS_KEY); a 🔥 press is orbit's to write:
 // antenna asks it under HOT_ASK, {at, on, sid}
-// a press shows at once and holds as long as orbit waits on the thread (PENDING_MS) and one redraw more
-const HOT_PENDING_MS = PRESS_PENDING_MS + 1000;
 
 /** @param {number | null | undefined} pid */
 const factsOf = (pid) => {
@@ -538,12 +535,7 @@ export default class Antenna extends View {
     /** keep hot for a row's thread, the deck's own 🔥: filled while on; its press is the deck's to write
      * @param {Theme} t @param {Facts} f */
     hotButton(t, f) {
-        const own = this.hotPressed.get(f.sid);
-        const isPending =
-            own != null &&
-            own.on !== f.isHot &&
-            Date.now() - own.at < HOT_PENDING_MS;
-        const isOn = isPending ? own.on : f.isHot;
+        const isOn = isHotDrawn(this.hotPressed.get(f.sid), f, Date.now());
         // T7: a 24 px square, an ink edge and white ground while on, a faint edge and a faded 🔥 while off
         return div()
             .id(`hot-${f.sid}`)

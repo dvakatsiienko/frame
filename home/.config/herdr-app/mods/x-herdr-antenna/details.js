@@ -1,6 +1,7 @@
 // a row's details (FRM-618 slice A): its time as waiting or idle (slice D, from the state file), its context fill and its wait line, each
 // drawn only while its knob is on and its fact was read; a fact never read draws nothing, never a zero
 
+import { PENDING_MS } from './band-press.js';
 import { stateOf } from './thread-facts.js';
 
 /** @param {number} ms */
@@ -33,7 +34,7 @@ export function activityShown(status, activity, now) {
     };
 }
 
-/** @typedef {{ activity: Activity | null, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
+/** @typedef {{ activity: Activity | null, bandTaken: number, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**
  * a thread's facts as the deck publishes them, each kept only in the shape a row draws; null when it publishes none
@@ -44,6 +45,7 @@ export function activityShown(status, activity, now) {
 export function rowFacts(published, isFresh = true) {
     if (!published) return null;
     const {
+        bandTaken,
         context,
         effort,
         hotHours,
@@ -62,6 +64,7 @@ export function rowFacts(published, isFresh = true) {
             typeof since === 'number'
                 ? { since, state }
                 : null,
+        bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
         context: typeof context === 'number' ? context : null,
         effort: typeof effort === 'string' ? effort : null,
         hotHours: typeof hotHours === 'number' ? hotHours : null,
@@ -72,6 +75,19 @@ export function rowFacts(published, isFresh = true) {
         wait: isFresh && typeof wait === 'string' ? wait : null,
     };
 }
+
+// a press shows at once and holds until the thread's stash read it, at most as long as orbit waits on it and a redraw more
+const HOT_PENDING_MS = PENDING_MS + 1000;
+
+/**
+ * whether a row's 🔥 draws on: his press here until its stash took it, then what the thread says
+ * @param {{ at: number, on: boolean } | undefined} pressed @param {Pick<Facts, 'bandTaken' | 'isHot'>} facts
+ * @param {number} now
+ */
+export const isHotDrawn = (pressed, { bandTaken, isHot }, now) =>
+    pressed && pressed.at > bandTaken && now - pressed.at < HOT_PENDING_MS
+        ? pressed.on
+        : isHot;
 
 /**
  * @param {Record<string, unknown>} settings antenna's knobs

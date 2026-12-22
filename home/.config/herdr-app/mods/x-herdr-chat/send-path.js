@@ -53,6 +53,7 @@ const RUNNING_READS = 6;
  * @param {{
  *   shownFile: () => string | null,
  *   shownAddress: () => string | null,
+ *   fileNow: (file: string) => string,
  *   quillBox: () => import('gpui-base').TextareaState | null,
  *   quills: ReturnType<typeof import('./quill.js').createQuills>,
  *   attachments: ReturnType<typeof import('./attachments.js').createAttachments>,
@@ -65,7 +66,7 @@ const RUNNING_READS = 6;
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
  *   sending: (cx: Context) => void,
- * }} deps the shown thread's transcript and terminal, the quill's box, every thread's quill and its waiting files,
+ * }} deps the shown thread's transcript and terminal, the transcript that holds a conversation's quill now, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
  *   pick types into now (one owner: the chat), who types into a terminal across the mods, the mod's store, and whether a message pulled out of
  *   its queue was a note, his draft again, and the list told of his send (it lets go a hold over his press)
@@ -73,6 +74,7 @@ const RUNNING_READS = 6;
 export function createSendPath({
     shownFile,
     shownAddress,
+    fileNow,
     quillBox,
     quills,
     attachments,
@@ -270,7 +272,8 @@ export function createSendPath({
     function send(text, note, { address, file }, cx) {
         // his draft still holds the words, and the new build draws it
         if (!isLive(cx)) return;
-        const isShown = () => shownFile() === file;
+        // a /clear on its way before this one moves the thread, and his quill with it
+        const isShown = () => shownFile() === fileNow(file);
         const blocked = sendBlocked(typerOf(address));
         if (blocked) return isShown() ? say(blocked, cx) : undefined;
         // what he typed while a mark was taken back stays: only the words sent leave
@@ -297,8 +300,8 @@ export function createSendPath({
             if (!keptSends.isOwn(id)) return;
             // his words come back before what he typed since, and his files with them, never lost, on screen or not
             if (reason) {
-                quills.apply(file, { said: text, type: 'returned' });
-                if (files.length) attachments.add(file, files);
+                quills.apply(fileNow(file), { said: text, type: 'returned' });
+                if (files.length) attachments.add(fileNow(file), files);
             }
             keptSends.done(id);
             if (reason && isShown()) say(reason, cx);

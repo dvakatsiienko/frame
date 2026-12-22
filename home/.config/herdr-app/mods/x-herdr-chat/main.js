@@ -191,6 +191,7 @@ export default class Chat extends View {
     sendPath = createSendPath({
         attachments: this.quill.attachments,
         editorMode: () => this.claudeSettings?.editorMode,
+        fileNow: (file) => this.feed.fileNow(file),
         notePulled: (file, words) => this.notes.pulled(file, words),
         pushed: (text, at) => this.model.pushed(text, at),
         quillBox: () => this.quill.box(),
@@ -263,6 +264,7 @@ export default class Chat extends View {
         claudeSettings: () => this.claudeSettings,
         column: () => this.list.column(),
         hasRows: () => this.model.rows.length > 0,
+        isMidturn: () => !this.band.isIdle(),
         quillBox: () => this.quill.box(),
         shownAddress: () => this.feed.address(),
         status: () => this.statusNow(),

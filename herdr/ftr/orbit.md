@@ -20,9 +20,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ a plain ask's tick is a toggle: 🛎️ → 🍕 → 😋
   - given dima ticked a plain ask and its thread has not taken the press yet
   - when he clicks its 🍕
-  - then the press leaves the ticks file and 🛎️ tick shows again; once the thread takes it, the button reads 😋
+  - then an untick line follows the press in the ticks file and 🛎️ tick shows again; once the thread takes it, the button reads 😋
   - and a press waiting on an idle thread stays 🍕 however long it waits; 😋 shows only once the published ask is locked, which a turn does, never the stash's 4 s read of the press (his hand-test, 20:52)
-  - and his second click takes a tick back until a turn takes it: a press the stash has not read leaves the ticks file, one it has read gets an untick line (`{id, verdict: "untick", at}`) the stash answers by dropping the mark; the card reads open at once, with no word in between (dima: «ticked and able to untick until you actually receive them»)
+  - and his second click takes a tick back until a turn takes it: an untick line (`{id, verdict: "untick", at}`), always written, which the stash answers by dropping the mark and x-mod-guard reads at once (FRM-768); the card reads open at once, with no word in between (dima: «ticked and able to untick until you actually receive them»)
   - and from the press until the turn that took it ends, the card reads as pressed, with no moment back to open: its strip turns indigo, ticked or replayed alike, and the button reads 🍕; once a turn took it, 😋, the strip grey and the card faded (T8, FRM-591 G) (FRM-723:W23: he ticked one twice)
   - and the tick button is black and the replay button an outline in every state (dima, 10 Dec 11:54)
   - not checked: the stash's side of the untick line, in his window

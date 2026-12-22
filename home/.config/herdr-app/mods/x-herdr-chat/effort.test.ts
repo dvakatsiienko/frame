@@ -166,13 +166,12 @@ describe('effortAfterStamp', () => {
 // though no request will ever run at low again
 describe('isPickWaiting', () => {
     test('taken while the thread works: it waits for the next request', () => {
-        expect(isPickWaiting(true, 'working')).toBe(true);
+        expect(isPickWaiting(true, true)).toBe(true);
     });
     test('taken and the turn ended: nothing runs at the old one any more, it settles', () => {
-        expect(isPickWaiting(true, 'idle')).toBe(false);
-        expect(isPickWaiting(true, 'done')).toBe(false);
+        expect(isPickWaiting(true, false)).toBe(false);
     });
     test('not taken: nothing waits', () => {
-        expect(isPickWaiting(false, 'working')).toBe(false);
+        expect(isPickWaiting(false, true)).toBe(false);
     });
 });

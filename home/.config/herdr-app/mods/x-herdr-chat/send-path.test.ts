@@ -32,6 +32,7 @@ function sent(message: string) {
     };
     const path = createSendPath({
         attachments: { of: () => [], take: () => [] } as never,
+        fileNow: (file) => file,
         pushed: () => {},
         quillBox: () => null,
         quills: createQuills(store),
@@ -198,6 +199,7 @@ describe('a note sent now', () => {
         const path = createSendPath({
             attachments: { add: attached, of: () => [], take } as never,
             editorMode: () => null,
+            fileNow: (file) => (file === THREAD ? at.file : file),
             notePulled: (file, words) => notes.pulled(file, words),
             pushed: () => {},
             quillBox: () => null,
@@ -282,6 +284,31 @@ describe('a note sent now', () => {
         const w = await waiting();
         w.path.click({ value: () => 'and this' } as never, CX);
         await vi.waitFor(() => expect(w.told.sendings).toBe(1));
+    });
+
+    // slice B's review: the chat follows a /clear, so the words of the send behind it follow too
+    test('a send refused after his /clear moved the thread: its words and files are in the quill he sees, and it says why', async () => {
+        const w = await waiting();
+        vi.mocked(hc).mockImplementation(async (args) => {
+            if (args[0] !== 'send') return { code: 0, stdout: '' } as never;
+            w.at.file = '/t/after-clear.jsonl';
+            return { code: 1, stderr: 'refused', stdout: '' } as never;
+        });
+        const cx = {
+            ...(CX as object),
+            spawn: (run: (c: unknown) => unknown) => run(cx),
+        };
+        w.path.push({ value: () => 'and then this' } as never, cx as never);
+        await vi.waitFor(() => expect(w.said.at(-1)).toContain('refused'));
+        expect([
+            w.quills.get('/t/after-clear.jsonl').text,
+            w.quills.get(THREAD).text,
+            w.attached.mock.calls[0],
+        ]).toEqual([
+            'and then this',
+            'in the quill',
+            ['/t/after-clear.jsonl', ['/a.png']],
+        ]);
     });
 
     test('goes alone, its row out first; the quill’s words and picture stay', async () => {

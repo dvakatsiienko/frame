@@ -132,6 +132,7 @@ async function openPicker(
         claudeSettings: () => null,
         column: () => 700,
         hasRows: () => false,
+        isMidturn: () => false,
         quillBox: () => null,
         shownAddress: () => address,
         status: () => 'idle',

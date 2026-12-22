@@ -161,17 +161,6 @@ export function next(record, event) {
     };
 }
 
-/**
- * how his second press takes a tick back: one the stash has not read leaves the ticks file, so neither the stash nor
- * the guard ever sees it; one it has read gets an untick line, which the stash answers by dropping the mark
- * @param {PressRecord | null | undefined} record @param {string | null | undefined} mark the stash's mark
- * @returns {'drop' | 'untick'}
- */
-export const untickDoor = (record, mark) =>
-    (record?.verdict === 'tick' || record?.verdict === 'replay') && !mark
-        ? 'drop'
-        : 'untick';
-
 /** @typedef {ReturnType<typeof pressState>} PressState */
 
 /**

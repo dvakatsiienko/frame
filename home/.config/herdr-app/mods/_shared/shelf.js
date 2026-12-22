@@ -17,7 +17,7 @@ import { activityIn, waitOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 
-/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], context: number | null, cwd: string | null, hiddenAsks: string[], hot: { since: number, hours?: number } | null, hotHours: number | null, isKnown: boolean, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row `isKnown`: this read found its state file, so what the row lacks is gone, never unread */
+/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], bandTaken: number, context: number | null, cwd: string | null, hiddenAsks: string[], hot: { since: number, hours?: number } | null, hotHours: number | null, isKnown: boolean, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row `isKnown`: this read found its state file, so what the row lacks is gone, never unread */
 
 const CLAUDE = `${home()}/.claude`;
 export const STATES = `${CLAUDE}/shelf/herdr-state`;
@@ -148,6 +148,7 @@ export async function sessions(shelf, last) {
             return {
                 activity: activityIn(state),
                 asks: asksOf(state),
+                bandTaken: Number(state?.bandTaken) || 0,
                 context: state?.ctx ?? null,
                 cwd: s.registered?.cwd ?? null,
                 hiddenAsks: hiddenAsksOf(state),

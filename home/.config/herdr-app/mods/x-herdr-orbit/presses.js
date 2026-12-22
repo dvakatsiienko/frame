@@ -4,9 +4,9 @@
 
 import { emoji } from './emoji-names.js';
 import { tickAll, tickAllTakes } from './orbit.js';
-import { SENT_MS, next, pressState, untickDoor } from './press.js';
+import { SENT_MS, next, pressState } from './press.js';
 import { hasLeft } from './session-state.js';
-import { createTurns, dropPress, pressOf, savePress } from './ticks-file.js';
+import { createTurns, pressOf, savePress } from './ticks-file.js';
 import { takeTurn } from './typing-into.js';
 
 /** @typedef {import('./deck-types.js').AsyncContext} AsyncContext */
@@ -267,8 +267,8 @@ export function createPresses(deps) {
         cx.notify();
     }
 
-    // his second click on a pitched ask takes it back until a turn took it: a press the stash has not read leaves the
-    // ticks file, one it has read gets an untick line (untickDoor), which the stash answers by dropping the mark
+    // his second click on a pitched ask takes it back until a turn took it, always by an untick line: the stash may have
+    // read the tick before this deck saw it did, and a line that only left the file would leave the tick to x-mod-guard
     // (x-mod-stash hooks/orbit.ts herdrTicks)
     /** @param {AsyncContext} cx @param {Row} s @param {Ask} ask */
     async function takeBack(cx, s, ask) {
@@ -281,19 +281,16 @@ export function createPresses(deps) {
         const path = `${deps.dir}/${s.sid}.jsonl`;
         // drawn open at once, before the write: the ticks file's last read may still hold the press
         const at = Date.now();
-        const isDrop = untickDoor(records.get(key), ask.mark) === 'drop';
         made(cx, key, { isPush: false, verdict: 'untick' }, at);
         cx.notify();
         try {
             await turns(() =>
-                isDrop
-                    ? dropPress(deps.io, path, id, s.taken)
-                    : savePress(
-                          deps.io,
-                          path,
-                          pressOf({ ...ask, id }, 'untick', at),
-                          s.taken,
-                      ),
+                savePress(
+                    deps.io,
+                    path,
+                    pressOf({ ...ask, id }, 'untick', at),
+                    s.taken,
+                ),
             );
             step(key, { at, type: 'writeOk' });
         } catch (err) {

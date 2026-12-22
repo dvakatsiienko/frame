@@ -116,12 +116,15 @@ export function changeToApplied(inForce, stored) {
     return change.length ? Object.fromEntries(change) : null;
 }
 
-/** the changes still waiting, without one whose row was set back to the value in force
- * @param {Record<string, unknown>} pending @param {Record<string, unknown>} stored */
-export const withoutLostRows = (pending, stored) =>
+/** the changes still waiting, without one whose row was set back to the value in force; a row whose own write is on its
+ * way still reads the press before it
+ * @param {Record<string, unknown>} pending @param {Record<string, unknown>} stored
+ * @param {(key: string) => boolean} isWriting */
+export const withoutLostRows = (pending, stored, isWriting) =>
     Object.fromEntries(
         Object.entries(pending).filter(
-            ([key, value]) => !(key in APPLIED) || stored[key] === value,
+            ([key, value]) =>
+                !(key in APPLIED) || stored[key] === value || isWriting(key),
         ),
     );
 
