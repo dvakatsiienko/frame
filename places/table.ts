@@ -525,6 +525,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/memory-load-agents-md.test.ts',
     'script/lib/memory-load-rule-lazy.test.ts',
     'script/lib/model-cards-cap.test.ts',
+    'script/lib/node-starts.test.ts',
     'script/lib/output-styles.test.ts',
     'script/lib/package-json-shape.test.ts',
     'script/lib/plugin-bin-imports.test.ts',
