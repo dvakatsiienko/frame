@@ -1,13 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test, vi } from 'vitest';
 
 import { fixture } from '../_shared/emoji-fixture.ts';
 import { holdEmoji } from '../_shared/emoji-names.js';
 import type { FleetState, ThreadState } from './band.js';
 import {
-    autoWind,
-    autoWindAfterRead,
-    autoWindFlipped,
-    autoWindOf,
     bandButtons,
     bandOf,
     isMeterOver,
@@ -23,10 +20,10 @@ import {
     statesShown,
     turnClock,
     weekOf,
-    windNoticeOf,
 } from './band.js';
-import { PENDING_MS } from './band-press.js';
+import { PENDING_MS, pressLine } from './band-press.js';
 import { THREADS_STALE_MS } from './thread-facts.js';
+import { appliedOf, autoWindOf, windOf } from './wind-lines.js';
 
 vi.mock('herdr', () => ({ home: () => '/nowhere' }));
 
@@ -441,48 +438,11 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
         ).toEqual(['wind', 'hot', 'afk', 'override', 'settings', 'board']);
     });
 
-    test('with no thread, or before the door answered, it stays greyed', () => {
+    test('with no thread, or one missing from the store, it stays greyed', () => {
         expect(leaf({ ...base, autoWind: null })?.isLive).toBe(false);
         expect(leaf({ ...base, autoWind: true, thread: null })?.isLive).toBe(
             false,
         );
-    });
-
-    // a stand-in for `pnpm mods:set second-wind-auto`: its two forms over one store, on where nothing was pressed
-    const door = (store: Record<string, boolean>) => async (args: string[]) => {
-        const [sid = '', value] = args;
-        if (value) store[sid] = value === 'on';
-        return value
-            ? `🍃 ${sid} ${value}, its next turn reads it\n`
-            : `${sid} ${store[sid] === false ? 'off' : 'on'}\n`;
-    };
-
-    test('a flip writes through the door, and the door reads the new value', async () => {
-        const store: Record<string, boolean> = {};
-        expect(await autoWind(door(store), 's1')).toBe(true);
-        expect(await autoWind(door(store), 's1', false)).toBe(false);
-        expect(store).toEqual({ s1: false });
-        expect(await autoWind(door(store), 's1', true)).toBe(true);
-    });
-
-    test('a flip whose write fails is an error, so the click can say it was not written', async () => {
-        const broken = async () => {
-            throw new Error('no x-mod-stash store');
-        };
-        await expect(autoWind(broken, 's1', false)).rejects.toThrow(
-            'no x-mod-stash store',
-        );
-    });
-
-    test('a flip written whose read-back fails reads unknown, never «not written»', async () => {
-        const store: Record<string, boolean> = {};
-        const working = door(store);
-        const deaf = async (args: string[]) => {
-            if (args.length === 1) throw new Error('read failed');
-            return working(args);
-        };
-        expect(await autoWind(deaf, 's1', false)).toBeNull();
-        expect(store).toEqual({ s1: false });
     });
 
     test("another thread's state never stays on the band once the shown thread changed", () => {
@@ -502,42 +462,48 @@ describe('🍃 second wind auto sits right of 🐦‍🔥 (FRM-625)', () => {
         expect(statesShown(states, true)).toBe(states);
     });
 
-    test('a read that started before a flip never draws over what the flip read', () => {
-        const flipped = new Map([
-            ['s1', { at: 2, flips: 1, on: false, sid: 's1' }],
-        ]);
-        expect(autoWindAfterRead(flipped, 's1', true, 0, 3)).toBe(flipped);
-        expect(autoWindAfterRead(flipped, 's1', true, 1, 3).get('s1')).toEqual({
-            at: 3,
-            flips: 1,
-            on: true,
-            sid: 's1',
-        });
+    // his AFK turns clio's 🍃 on though she pressed it off, and only the store says so
+    test("it is the thread's own as the stash applies it, unknown for a thread its store does not hold", () => {
+        const applied = appliedOf(
+            JSON.stringify({
+                applied: {
+                    sessions: {
+                        s1: { auto: true, pid: 1 },
+                        s2: { auto: false, pid: 2 },
+                    },
+                },
+            }),
+        );
+        expect(
+            ['s1', 's2', 's3', null].map((sid) => autoWindOf(applied, sid)),
+        ).toEqual([true, false, null, null]);
+        expect(
+            [null, 'not json', '{"applied":4}'].map((text) =>
+                autoWindOf(appliedOf(text), 's1'),
+            ),
+        ).toEqual([null, null, null]);
     });
 
-    test("a flip that lands after a switch changes only its own thread's 🍃", () => {
-        const shown = new Map([
-            ['thread-b', { at: 5, flips: 0, on: true, sid: 'thread-b' }],
-        ]);
-        const after = autoWindFlipped(shown, 'thread-a', false, 6);
-        expect(after.get('thread-b')).toEqual({
-            at: 5,
-            flips: 0,
-            on: true,
-            sid: 'thread-b',
-        });
-        expect(after.get('thread-a')).toEqual({
-            at: 6,
-            flips: 1,
-            on: false,
-            sid: 'thread-a',
-        });
-    });
-
-    test('an answer for another session, or none, reads unknown', () => {
-        expect(autoWindOf('s2 on\n', 's1')).toBeNull();
-        expect(autoWindOf('', 's1')).toBeNull();
-        expect(autoWindOf('s1 maybe\n', 's1')).toBeNull();
+    test('a press shows at once, on its own thread alone, until the store holds it', () => {
+        const now = 1_000_000;
+        const line = JSON.stringify(pressLine('auto', false, 's1', now - 1000));
+        const read = bandButtons({ ...base, autoWind: true });
+        const pending = pressesWaiting(
+            {},
+            pendingOf(line, 's1', now),
+            read,
+            now,
+        );
+        expect([
+            leaf({ ...base, autoWind: true, pending })?.isOn,
+            pendingOf(line, 's2', now),
+            pressesWaiting(
+                pending,
+                {},
+                bandButtons({ ...base, autoWind: false }),
+                now,
+            ),
+        ]).toEqual([false, {}, {}]);
     });
 });
 
@@ -580,6 +546,18 @@ describe('a press waits until the state reads it', () => {
         ).toEqual({ hot: { at: now - 1000, on: true } });
     });
 
+    test('a 🔥 or 🐦‍🔥 press the stash took waits no more, whatever it made of it', () => {
+        const own = {
+            hot: { at: now - 2000, on: true },
+            wind: { at: now - 1000, on: true },
+        };
+        expect(
+            [now - 3000, now - 2000, now - 1000].map((taken) =>
+                Object.keys(pressesWaiting(own, {}, read, now, taken)),
+            ),
+        ).toEqual([['hot', 'wind'], ['wind'], []]);
+    });
+
     test('a press the stash never answered waits no more after its wait', () => {
         expect(
             pressesWaiting(
@@ -616,7 +594,7 @@ describe('the 🐦‍🔥 glows near its second wind (FRM-620:W47)', () => {
             isDeckShown: true,
             override: { isOn: false },
             thread: { context, hot: null, wind },
-            windNotice: windNoticeOf(store(notice)),
+            windNotice: windOf(store(notice)).notice,
             ...more,
         })[0]?.isNear;
 
@@ -635,11 +613,38 @@ describe('the 🐦‍🔥 glows near its second wind (FRM-620:W47)', () => {
         for (const wind of ['asked', 'writing', 'refreshing'])
             expect(isNear(56, 55, {}, wind)).toBe(false);
     });
+});
 
-    test('a store with no number has no line, so no glow', () => {
-        expect(windNoticeOf('{"applied":{}}')).toBeNull();
-        expect(windNoticeOf('not json')).toBeNull();
-        expect(windNoticeOf(null)).toBeNull();
+describe("every state of the stash's wind draws its own emoji", () => {
+    const types = readFileSync(
+        new URL(
+            '../../../../.claude/plugin-x/mods/x-mod-stash/types/stash.d.ts',
+            import.meta.url,
+        ),
+        'utf8',
+    );
+    const states = [
+        ...(types
+            .match(/type StashWind = \{\s*state:([^;]*);/)?.[1]
+            ?.matchAll(/'(\w+)'/g) ?? []),
+    ].map((m) => m[1] as string);
+
+    test('its states are read from its own type', () => {
+        expect(states).toContain('writing');
+    });
+
+    test.each(states)('%s', (wind) => {
+        const [bird] = bandButtons({
+            isDeckShown: true,
+            override: { isOn: false },
+        });
+        const [button] = bandButtons({
+            isDeckShown: true,
+            override: { isOn: false },
+            thread: { hot: null, wind },
+        });
+        expect(button?.emoji).not.toBe(bird?.emoji);
+        expect(button?.tip).not.toBe(bird?.tip);
     });
 });
 

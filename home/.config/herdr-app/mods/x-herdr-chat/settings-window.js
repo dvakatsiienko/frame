@@ -47,7 +47,7 @@ import {
     numberTyped,
     settingChange,
     settledPending,
-    withoutLostLines,
+    withoutLostRows,
 } from './settings-store.js';
 import { createSettingsTab } from './settings-tab.js';
 import { isDark, tint } from './tint.js';
@@ -252,7 +252,7 @@ export function createSettingsWindow(at, cx) {
     /** what is stored and in force now, drawn only when it moved @param {any} cx */
     async function show(cx) {
         const { shown, stored } = await readShownSettings();
-        const pending = withoutLostLines(
+        const pending = withoutLostRows(
             settledPending(s.pending, shown),
             stored,
         );

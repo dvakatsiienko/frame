@@ -9,6 +9,7 @@
     },
     "place": "none",
     "shared": [
+        "band-press.js",
         "drag-view.js",
         "drag.js",
         "emoji-names.js",

@@ -25,6 +25,7 @@ import {
     writeTextFile,
 } from 'herdr';
 
+import { PENDING_MS as PRESS_PENDING_MS } from './band-press.js';
 import { busyCounts, busyHint, dotsOf } from './busy.js';
 import { rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
@@ -118,8 +119,8 @@ export async function saveSettings(changes) {
 
 // orbit reads each thread's state file and publishes its facts by pid (THREADS_KEY); a 🔥 press is orbit's to write:
 // antenna asks it under HOT_ASK, {at, on, sid}
-// a press shows at once and holds as long as orbit waits on the thread (its PENDING_MS, 20 s) and one redraw more
-const HOT_PENDING_MS = 21_000;
+// a press shows at once and holds as long as orbit waits on the thread (PENDING_MS) and one redraw more
+const HOT_PENDING_MS = PRESS_PENDING_MS + 1000;
 
 /** @param {number | null | undefined} pid */
 const factsOf = (pid) => {

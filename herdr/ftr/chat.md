@@ -437,8 +437,9 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
   - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 orange when on
-  - and 🐦‍🔥 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once and goes back when the stash has not answered in 20 s, 🍃 alone waits for what was read back
-  - and 🍃 flips the thread's `second-wind-auto` through x-mod-stash's own door, and is gone with «auto second wind» off
+  - and 🐦‍🔥, 🍃 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once, until the thread says it read the press (`bandTaken` in its state file); a stash that never answers gives the button back after a minute (FRM-768)
+  - and 🍃 draws what the stash applies (`applied.sessions` in `~/.claude/shelf/second-wind.json`), so his AFK turns clio's on here as it does for her, and it is gone with «auto second wind» off, in herdr's settings or in cc's 🎛️ (FRM-768)
+  - and a second wind that stopped before its compact draws ⚠️, «second wind: stopped», as cc's band does (FRM-768)
   - and the 🐦‍🔥 becomes 🥚 once asked, ✍️ while the thread writes its handoff, 🌀 while it compacts, ↩️ when cancelled, 🛑 when refused, its tooltip saying the same; a press while 🥚 or ✍️ takes it back
   - and a button whose state is not read yet is faded and takes no press; a press that could not be written raises herdr's error notice
   - and 🎛️ opens x-herdr-settings on its dock page
@@ -498,7 +499,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he presses 🎛️ on the band, or ⌘⇧, anywhere (⌘, stays herdr's own settings)
   - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy») (FRM-753)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
-  - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the second wind lines' own sync: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
+  - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
   - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
@@ -515,6 +516,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: it opens as a herdr window, one at a time by its key: herdr closes a dialog on Esc before the mod sees it (probe, 19 Nov 19:43), a window never (his o21 tick)
 - ⬜ a «🐦‍🔥 second wind» group on the claude Code mods page (FRM-625)
   - makes: the rows `stash.second-wind`, `stash.second-wind-auto`, `stash.wind.notice`, `stash.wind.must` and the five note rows `stash.wind.text.notice`, `.at`, `.at.coordinator`, `.propose`, `.press`, which x-mod-stash reads
+  - and both switches, both lines, «AFK grace» and keep hot's «stop pinging after» show the value the stash applies, a change made in cc's 🎛️ too, and the row in the file follows it once both stand still for 15 s (FRM-768)
   - given the group, then it holds the two switches, «heads-up at» and «second wind at» as steppers, and five note boxes titled by when a thread reads them, with the live number of its line
   - given cc's 🎛️ moved a line, then the two steppers show the pair that fires, and herdr's rows follow it once both stand still for 15 s; opening settings changes nothing that fires
   - when he presses a line here, also to the number its row held before, then that pair fires within seconds and antenna's meter turns there; a press no thread took goes back after 15 s, and waits while no thread runs

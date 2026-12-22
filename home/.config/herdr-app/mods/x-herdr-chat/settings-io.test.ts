@@ -11,7 +11,7 @@ vi.mock('herdr', () => ({
     },
 }));
 
-const { createWindSync, writeSettings } = await import('./settings-io.js');
+const { createAppliedSync, writeSettings } = await import('./settings-io.js');
 
 const FILE = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 const BROKEN = '{"rows":{"stash.wind.notice":55,}}';
@@ -33,7 +33,7 @@ test('the second wind lines’ own sync, no press of his, leaves it too', async 
         JSON.stringify({ applied: { 'wind-at': 80, 'wind-notice': 70 } }),
     );
     const told: string[] = [];
-    const sync = createWindSync((why) => told.push(why));
+    const sync = createAppliedSync((why) => told.push(why));
     for (let i = 0; i < 3; i++) await sync(true);
     expect(at.files.get(FILE)).toBe(BROKEN);
     expect(told).toHaveLength(1);

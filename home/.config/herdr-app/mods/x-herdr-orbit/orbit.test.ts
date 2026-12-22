@@ -124,12 +124,12 @@ describe('a keep-hot button on each deck row (dima, 23:16)', () => {
         });
     });
 
-    test('a press not answered yet draws the state it asked for, until 20 s pass', () => {
+    test('a press not answered yet draws the state it asked for, until a minute passes', () => {
         expect(hotOf(null, { at: now - 1000, on: true }, now)).toMatchObject({
             isOn: true,
             isPending: true,
         });
-        expect(hotOf(null, { at: now - 21000, on: true }, now).isOn).toBe(
+        expect(hotOf(null, { at: now - 61_000, on: true }, now).isOn).toBe(
             false,
         );
         expect(

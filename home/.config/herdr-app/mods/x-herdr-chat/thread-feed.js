@@ -544,14 +544,15 @@ export function createThreadFeed(deps) {
                               typeof state.ctx === 'number' ? state.ctx : null,
                           hot: state.hot ?? null,
                           sid,
+                          taken: Number(state.bandTaken) || 0,
                           wind: state.wind ?? null,
                       }
                     : null,
             };
             // every thread's state shares the folder: only a change of this band's facts draws again
             if (deps.band.takeState(band)) {
-                // a thread newly shown asks its 🍃 now, not at the next tick
-                cx.spawn((cx) => deps.band.readAutoWind(cx));
+                // a thread newly shown, or one that took a press, reads its 🍃 now, not at the next tick
+                cx.spawn((cx) => deps.band.readApplied(cx));
                 cx.notify();
             }
             deps.sendPath.settle(cx);

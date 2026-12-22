@@ -1,7 +1,7 @@
 // the thread's band in the quill, as pure steps: the facts orbit publishes to herdr's shared state, one thread's
 // share of them, and whether they are too old to show as live
 
-import { PENDING_MS } from './band-press.js';
+import { PENDING_MS, isThreadPress } from './band-press.js';
 import { emoji } from './emoji-names.js';
 import { fivePace } from './five-hour.js';
 import { THREADS_STALE_MS } from './thread-facts.js';
@@ -206,7 +206,7 @@ export function overrideOf(store, now) {
 export const STATE_DIR = '.claude/shelf/herdr-state';
 
 /** @typedef {import('./band-press.js').PressKey} PressKey */
-/** @typedef {{ hot: { since: number } | null, wind: string | null, context?: number | null }} ThreadState `context`: how full, in %, as the stash last wrote it */
+/** @typedef {{ hot: { since: number } | null, wind: string | null, context?: number | null, taken?: number }} ThreadState `context`: how full, in %, as the stash last wrote it; `taken`: when the newest press the stash read for it was made */
 /** @typedef {{ at: number, on: boolean }} Press */
 /** @typedef {Partial<Record<PressKey, Press>>} Pending */
 /** `from`: since when AFK is in effect, its grace over, as the stash reckons it @typedef {{ afk: { at: number | null, on: boolean, from?: number | null } }} FleetState */
@@ -215,7 +215,7 @@ export const STATE_DIR = '.claude/shelf/herdr-state';
 const clock = (ms) =>
     typeof ms === 'number' ? new Date(ms).toTimeString().slice(0, 5) : null;
 
-// the cc band's emoji per wind state (x-mod-stash `WIND_EMOJI`, register.tsx), so both bands draw one lifecycle; no
+// the cc band's emoji per wind state (x-mod-stash `WIND_EMOJI`, wind-run.ts), so both bands draw one lifecycle; no
 // wind draws the bird
 /** @type {Record<string, string>} */
 const WIND_EMOJI = {
@@ -223,6 +223,7 @@ const WIND_EMOJI = {
     cancelled: '↩️',
     refreshing: '🌀',
     refused: '🛑',
+    stopped: '⚠️',
     writing: '✍️',
 };
 /** @type {Record<string, string>} */
@@ -231,6 +232,7 @@ const WIND_SAY = {
     cancelled: 'cancelled',
     refreshing: 'compacting',
     refused: 'refused',
+    stopped: 'stopped',
     writing: 'writing its handoff',
 };
 
@@ -245,97 +247,14 @@ const WIND_SAY = {
 export const statesShown = (states, isShown) =>
     isShown ? states : { ...states, presses: {}, thread: null };
 
-// the auto second wind's heads-up line as x-mod-stash applies it (`applied.wind-notice`, his «stash.wind.notice» row)
-export const WIND_STORE = '.claude/shelf/second-wind.json';
-
-/** the heads-up line, in % context, from the store's text; none when it holds no number @param {string | null} text */
-export function windNoticeOf(text) {
-    try {
-        const at = JSON.parse(text ?? '')?.applied?.['wind-notice'];
-        return typeof at === 'number' ? at : null;
-    } catch {
-        return null;
-    }
-}
-
 // a wind on its way: its own emoji shows it, so no glow
 const WIND_RUNNING = new Set(['asked', 'writing', 'refreshing']);
-
-// x-mod-stash's door for a session's 🍃 key, run in frame: `bun --silent mods:set second-wind-auto <sid> [on|off]`
-export const AUTO_WIND_DOOR = ['--silent', 'mods:set', 'second-wind-auto'];
-
-/**
- * the door's answer for one session, `<sid> on|off`; anything else reads unknown
- * @param {string} stdout
- * @param {string} sid
- * @returns {boolean | null}
- */
-export function autoWindOf(stdout, sid) {
-    for (const line of stdout.split('\n')) {
-        if (line === `${sid} on`) return true;
-        if (line === `${sid} off`) return false;
-    }
-    return null;
-}
-
-/**
- * a session's 🍃: with `on` it writes through the door first, and what comes back is always the door's own read.
- * a failed write rejects; after a write, a failed read-back is unknown (null), since the key did change
- * @param {(args: string[]) => Promise<string>} door runs the door with these arguments, resolves with its stdout
- * @param {string} sid
- * @param {boolean} [on]
- * @returns {Promise<boolean | null>}
- */
-export async function autoWind(door, sid, on) {
-    if (on === undefined) return autoWindOf(await door([sid]), sid);
-    await door([sid, on ? 'on' : 'off']);
-    try {
-        return autoWindOf(await door([sid]), sid);
-    } catch {
-        // the key did change: unknown, and the band's next read asks again
-        return null;
-    }
-}
-
-/** @typedef {{ at: number, flips: number, on: boolean | null, sid: string }} AutoWind */
-
-/**
- * every thread's 🍃 by session id, after a read of one: a flip of that thread made since the read started wins,
- * since the read asked before it; no other thread's entry moves
- * @param {Map<string, AutoWind>} all
- * @param {string} sid
- * @param {boolean | null} on
- * @param {number} flipsAtStart
- * @param {number} at
- * @returns {Map<string, AutoWind>}
- */
-export function autoWindAfterRead(all, sid, on, flipsAtStart, at) {
-    const flips = all.get(sid)?.flips ?? 0;
-    if (flips !== flipsAtStart) return all;
-    return new Map(all).set(sid, { at, flips, on, sid });
-}
-
-/**
- * every thread's 🍃 after a flip of one landed: only that thread's entry changes, whichever thread is shown by now
- * @param {Map<string, AutoWind>} all
- * @param {string} sid
- * @param {boolean | null} on what the door read back
- * @param {number} at
- * @returns {Map<string, AutoWind>}
- */
-export const autoWindFlipped = (all, sid, on, at) =>
-    new Map(all).set(sid, {
-        at,
-        flips: (all.get(sid)?.flips ?? 0) + 1,
-        on,
-        sid,
-    });
 
 /**
  * the row right of «wait», in his order (his crop, 20:59; board last, 21:02): only a button whose press herdr can prove
  * is live; each draws as its emoji alone, its tooltip its name and no press explanation (dima, 23:08). wind, hot
  * and AFK read on from what the stash wrote; a press it has not answered yet shows the state it asked for
- * 🍃 reads its key through the stash's own door (`autoWind`), so it stays greyed until that door answered
+ * 🍃 is the thread's own as the stash applies it, greyed while its store does not hold the thread
  * the 🐦‍🔥 glows once its thread is past the auto wind's heads-up with its 🍃 on, until a wind runs (FRM-620:W47)
  * @param {{ isDeckShown: boolean, override: Override, thread?: ThreadState | null, fleet?: FleetState | null, pending?: Pending, autoWind?: boolean | null, hasAutoWind?: boolean, windNotice?: number | null }} state
  * @returns {BandButton[]}
@@ -355,18 +274,23 @@ export function bandButtons({
     const context = thread?.context;
     const isNear =
         hasAutoWind &&
-        autoWind === true &&
+        (pending.auto?.on ?? autoWind === true) &&
         typeof context === 'number' &&
         typeof windNotice === 'number' &&
         context >= windNotice &&
         !WIND_RUNNING.has(wind ?? '');
     const hotSince = clock(thread?.hot?.since);
     /** @type {Record<PressKey, { isLive: boolean, isOn: boolean, tip: string }>} */
-    const four = {
+    const pressed = {
         afk: {
             isLive: Boolean(fleet),
             isOn: fleet?.afk?.on === true,
             tip: 'afk',
+        },
+        auto: {
+            isLive: Boolean(thread) && autoWind !== null,
+            isOn: autoWind === true,
+            tip: 'second wind auto',
         },
         hot: {
             isLive: Boolean(thread),
@@ -393,7 +317,7 @@ export function bandButtons({
     };
     /** @param {PressKey} key @param {string} emoji @param {string} word */
     const pressable = (key, emoji, word) => {
-        const b = four[key];
+        const b = pressed[key];
         const press = pending[key];
         return {
             emoji,
@@ -415,14 +339,7 @@ export function bandButtons({
                 ),
                 isNear,
             },
-            {
-                emoji: '🍃',
-                isLive: Boolean(thread) && autoWind !== null,
-                isOn: autoWind === true,
-                key: 'auto',
-                tip: 'second wind auto',
-                word: 'second wind auto',
-            },
+            pressable('auto', '🍃', 'second wind auto'),
             pressable('hot', emoji('keep-hot'), 'hot'),
             pressable('afk', emoji('afk'), 'AFK'),
             pressable('override', '🔓', 'override'),
@@ -457,13 +374,14 @@ const isWaiting = (p, now) => now - p.at < PENDING_MS;
 
 /**
  * the presses still waiting on the stash: the band's own and the press file's, the newest per button, less each one
- * the state already reads and each past its wait, so the deck's press and the band's draw the same
+ * the state already reads, each the stash took and each past its wait, so the deck's press and the band's draw the same
  * @param {Pending} own @param {Pending} fromFile
  * @param {BandButton[]} read the buttons as the state alone reads them
  * @param {number} now
+ * @param {number} [taken] when the newest press the stash read for this thread was made
  * @returns {Pending}
  */
-export function pressesWaiting(own, fromFile, read, now) {
+export function pressesWaiting(own, fromFile, read, now, taken = 0) {
     /** @type {Pending} */
     const merged = {};
     for (const [key, p] of [fromFile, own].flatMap(Object.entries)) {
@@ -474,7 +392,9 @@ export function pressesWaiting(own, fromFile, read, now) {
     const left = {};
     for (const [key, p] of Object.entries(merged)) {
         const b = read.find((x) => x.key === key);
-        if (b && b.isOn !== p.on && isWaiting(p, now))
+        // wind and hot are in the state file that says the press was taken; the others are read from files of their own
+        const isTaken = (key === 'wind' || key === 'hot') && p.at <= taken;
+        if (b && b.isOn !== p.on && !isTaken && isWaiting(p, now))
             left[/** @type {PressKey} */ (key)] = p;
     }
     return left;
@@ -482,7 +402,7 @@ export function pressesWaiting(own, fromFile, read, now) {
 
 /**
  * the presses not yet answered, read from the press file itself, so a press on the deck or on any band draws here
- * too: per button the newest line, wind and hot only for this thread
+ * too: per button the newest line, wind, 🍃 and hot only for this thread
  * @param {string | null} text
  * @param {string | null | undefined} sid
  * @param {number} now
@@ -499,8 +419,8 @@ export function pendingOf(text, sid, now) {
             continue;
         }
         const key = /** @type {PressKey} */ (p?.button);
-        if (!['wind', 'hot', 'afk', 'override'].includes(key)) continue;
-        if ((key === 'wind' || key === 'hot') && p.sid !== sid) continue;
+        if (!['wind', 'auto', 'hot', 'afk', 'override'].includes(key)) continue;
+        if (isThreadPress(key) && p.sid !== sid) continue;
         if (typeof p.at !== 'number') continue;
         const press = { at: p.at, on: p.on === true };
         if (!isWaiting(press, now)) continue;

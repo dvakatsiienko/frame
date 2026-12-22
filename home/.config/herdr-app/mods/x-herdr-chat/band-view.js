@@ -6,7 +6,6 @@ import { TextView, h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
 import {
     agents,
-    exec,
     hc,
     home,
     layout,
@@ -22,13 +21,9 @@ import {
 } from 'herdr';
 
 import {
-    AUTO_WIND_DOOR,
     DOCK_INSET,
     LEDGE,
     OVERRIDE_STORE,
-    autoWind,
-    autoWindAfterRead,
-    autoWindFlipped,
     bandButtons,
     bandOf,
     isMeterOver,
@@ -44,9 +39,13 @@ import {
     stateParts,
     turnClock,
     weekOf,
-    windNoticeOf,
 } from './band.js';
-import { PRESS_DIR, PRESS_FILE, pressLine } from './band-press.js';
+import {
+    PRESS_DIR,
+    PRESS_FILE,
+    isThreadPress,
+    pressLine,
+} from './band-press.js';
 import { settingsOverlay } from './chat-asks.js';
 import { deckNode, toggleDeck } from './deck-block.js';
 import { fiveHourOf } from './five-hour.js';
@@ -58,17 +57,17 @@ import { USAGE, json, onShelfWrite } from './shelf.js';
 import { stepShimmer } from './step-shimmer.js';
 import { THREADS_KEY, isMidturn, threadState } from './thread-facts.js';
 import { sans } from './ui-type.js';
-import { WIND, WIND_STORE, windOf } from './wind-lines.js';
+import {
+    WIND,
+    WIND_STORE,
+    appliedOf,
+    autoWindOf,
+    windOf,
+} from './wind-lines.js';
 
 /** @typedef {import('./chat-types.js').Color} Color */
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
-
-// a 🍃 pressed on the cc band reaches no file herdr watches: the shown thread's key is asked again this often, and a
-// read that failed this soon, never a minute of grey; a door that hangs (a lock, a prompt) ends at its timeout
-const AUTO_WIND_MS = 60 * 1000;
-const AUTO_WIND_RETRY_MS = 10 * 1000;
-const AUTO_WIND_DOOR_MS = 10 * 1000;
 
 /**
  * @param {{
@@ -135,15 +134,8 @@ export function createBand({
     /** Stop was pressed and the turn still works: a background task Esc cannot stop */
     /** his last press of Stop, and the turn it was for; stuck: that turn still ran 3 s later @type {{ turn: number | null, isStuck: boolean } | null} */
     let stopped = null;
-    /** each thread's 🍃 as the stash's door last read it, by session @type {Map<string, import('./band.js').AutoWind>} */
-    let autoWinds = new Map();
-    /** one flip and one read in flight per thread: a click during a read still flips */
-    const autoWindFlipping = new Set();
-    const autoWindReading = new Set();
-    /** auto second wind on for the fleet: his settings row; off, 🍃 leaves the band */
-    let hasAutoWind = true;
-    /** the auto wind's heads-up line, in % context, as the stash applied it; none until read @type {number | null} */
-    let windNotice = null;
+    /** what the stash applies now, its switches and each thread's 🍃 @type {Record<string, unknown>} */
+    let applied = {};
 
     /** the band and the bottom bar as they draw now @param {number} now */
     function drawnNow(now) {
@@ -198,31 +190,33 @@ export function createBand({
         };
     }
 
+    /** what the band's buttons read, no press of his on top */
+    const stateNow = () => ({
+        autoWind: autoWindOf(applied, bandThread?.sid),
+        fleet,
+        // auto second wind off for the fleet: 🍃 leaves the band
+        hasAutoWind: applied['second-wind-auto'] !== false,
+        isDeckShown: isDeckShown(),
+        override,
+        thread: bandThread,
+        windNotice: wind.notice,
+    });
+
     /**
      * the band as it draws now: its buttons, the thread's meters, and whether the deck still reads the thread
      * @param {number} now
      */
     function bandNow(now) {
-        const state = {
-            fleet,
-            isDeckShown: isDeckShown(),
-            override,
-            thread: bandThread,
-        };
+        const state = stateNow();
         const pending = pressesWaiting(
             pressed,
             pendingOf(pressText, bandThread?.sid, now),
             bandButtons(state),
             now,
+            bandThread?.taken,
         );
         return {
-            buttons: bandButtons({
-                ...state,
-                autoWind: autoWinds.get(bandThread?.sid ?? '')?.on ?? null,
-                hasAutoWind: hasAutoWind,
-                pending,
-                windNotice,
-            }),
+            buttons: bandButtons({ ...state, pending }),
             five: fiveHourOf(usage, now),
             meters: bandOf(shared(THREADS_KEY), pid(), now),
         };
@@ -244,18 +238,12 @@ export function createBand({
                 }),
             );
         }
-        // 🍃 asks a program, so it runs beside the file reads and never holds them
-        cx.spawn((cx) => readAutoWind(cx));
         pressed = pressesWaiting(
             pressed,
             {},
-            bandButtons({
-                fleet: fleet,
-                isDeckShown: true,
-                override: override,
-                thread: bandThread,
-            }),
+            bandButtons(stateNow()),
             Date.now(),
+            bandThread?.taken,
         );
         cx.spawn(async (cx) => {
             const text = await readTextFile(
@@ -266,67 +254,20 @@ export function createBand({
                 store = JSON.parse(text ?? 'null');
             } catch {}
             override = overrideOf(store, Date.now());
-            const windText = await readTextFile(
-                `${home()}/${WIND_STORE}`,
-            ).catch(() => null);
-            windNotice = windNoticeOf(windText);
-            wind = windOf(windText);
+            await readApplied(cx);
             if (JSON.stringify(drawnNow(Date.now())) !== bandKey) cx.notify();
         });
     }
 
-    /** the shown thread's 🍃 as the door reads it: asked on a new thread, then every AUTO_WIND_MS @param {Context} cx */
-    async function readAutoWind(cx) {
-        const sid = bandThread?.sid;
-        if (!sid || !hasAutoWind || autoWindReading.has(sid)) return;
-        const last = autoWinds.get(sid);
-        const wait = last?.on === null ? AUTO_WIND_RETRY_MS : AUTO_WIND_MS;
-        if (last && Date.now() - last.at < wait) return;
-        autoWindReading.add(sid);
-        const flips = last?.flips ?? 0;
-        try {
-            /** @type {boolean | null} */
-            let on = null;
-            try {
-                on = await autoWind(autoWindDoor, sid);
-            } catch (error) {
-                console.log(
-                    `second wind auto: the door did not answer: ${error}`,
-                );
-            }
-            autoWinds = autoWindAfterRead(
-                autoWinds,
-                sid,
-                on,
-                flips,
-                Date.now(),
-            );
-            cx.notify();
-        } finally {
-            autoWindReading.delete(sid);
-        }
-    }
-
-    /** 🍃 flips through the stash's door, and shows what the door then reads, never the click's own guess @param {import('./band.js').BandButton} btn @param {Context} cx */
-    function flipAutoWind(btn, cx) {
-        const sid = bandThread?.sid;
-        if (!sid || autoWindFlipping.has(sid)) return;
-        autoWindFlipping.add(sid);
-        cx.spawn(async (cx) => {
-            try {
-                const on = await autoWind(autoWindDoor, sid, !btn.isOn);
-                autoWinds = autoWindFlipped(autoWinds, sid, on, Date.now());
-            } catch (error) {
-                notify({
-                    body: String(error),
-                    level: 'error',
-                    title: 'second wind auto: the flip was not written',
-                });
-            } finally {
-                autoWindFlipping.delete(sid);
-            }
-            cx.notify();
-        });
+    /** what the stash applies, read now: a thread newly shown, or one that took his press, draws its 🍃 at once @param {Context} cx */
+    async function readApplied(cx) {
+        const text = await readTextFile(`${home()}/${WIND_STORE}`).catch(
+            () => null,
+        );
+        const was = JSON.stringify([applied, wind]);
+        applied = appliedOf(text);
+        wind = windOf(text);
+        if (JSON.stringify([applied, wind]) !== was) cx.notify();
     }
 
     /** a press on the deck or another band shows here at once; a folder not made yet is watched from the next tick @param {Context} cx */
@@ -666,7 +607,7 @@ export function createBand({
     }
 
     /**
-     * 🚦 and 🎛️ act at once; wind, hot, AFK and 🔓 write a press the stash answers, the state it asks for
+     * 🚦 and 🎛️ act at once; wind, 🍃, hot, AFK and 🔓 write a press the stash answers, the state it asks for
      * shown until then
      * @param {import('./band.js').BandButton} btn
      * @param {Context} cx
@@ -681,14 +622,10 @@ export function createBand({
             openOverlay(settingsOverlay('dock'));
             return;
         }
-        if (btn.key === 'auto') {
-            flipAutoWind(btn, cx);
-            return;
-        }
         const key = /** @type {import('./band-press.js').PressKey} */ (btn.key);
-        if (!['wind', 'hot', 'afk', 'override'].includes(key)) return;
+        if (!['wind', 'auto', 'hot', 'afk', 'override'].includes(key)) return;
         const sid = bandThread?.sid ?? null;
-        if ((key === 'wind' || key === 'hot') && !sid) return;
+        if (isThreadPress(key) && !sid) return;
         const at = Date.now();
         const on = !btn.isOn;
         pressed = { ...pressed, [key]: { at, on } };
@@ -718,7 +655,6 @@ export function createBand({
         applySettings(values) {
             weekWarn = Number(values['chatter.meter.week.warn']);
             isSideBySide = values['chatter.meters'] === 'side';
-            hasAutoWind = values['stash.second-wind-auto'] === true;
         },
         bar,
         /** a new thread is shown: no button shows or presses a thread no longer on screen; the fleet's facts stay */
@@ -736,9 +672,9 @@ export function createBand({
         /** the shown thread sits with no turn running, as the bar shows it */
         // the deck's state wins over herdr's «working»: a thread waiting on a watch runs no turn, and a send wakes it
         isIdle: () => !isMidturn(statusNow(Date.now())),
-        readAutoWind,
+        readApplied,
         /**
-         * the stash's facts for the shown thread and the fleet; a change asks its 🍃 now, not at the next tick
+         * the stash's facts for the shown thread and the fleet; a change reads its 🍃 now, not at the next tick
          * @param {{ fleet: import('./band.js').FleetState | null, thread: (import('./band.js').ThreadState & { sid: string }) | null }} next
          * @returns {boolean} whether the band's facts changed
          */
@@ -756,19 +692,6 @@ export function createBand({
         /** the account's week, for the opening screen's 🫙 @param {number} now */
         week: (now) => weekOf(usage, now),
     };
-}
-
-/** x-mod-stash's door for a session's 🍃, run in frame where `bun mods:set` lives @param {string[]} args */
-async function autoWindDoor(args) {
-    const out = await exec('bun', [...AUTO_WIND_DOOR, ...args], {
-        cwd: `${home()}/frame`,
-        timeout: AUTO_WIND_DOOR_MS,
-    });
-    if (out.code !== 0)
-        throw new Error(
-            out.stderr.trim() || out.stdout.trim() || 'mods:set failed',
-        );
-    return out.stdout;
 }
 
 /** a layout without the deck reads as shown, so 🚦 offers a hide */

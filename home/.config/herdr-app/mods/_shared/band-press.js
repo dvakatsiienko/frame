@@ -4,15 +4,19 @@
 export const PRESS_DIR = '.claude/shelf/band-presses';
 export const PRESS_FILE = `${PRESS_DIR}/band.jsonl`;
 const DAY_MS = 24 * 60 * 60 * 1000;
-// a press the stash has not answered by then gives the button its state back: a hot press reaches the thread's state
-// file at the stash's third 4 s poll, about 16 s at worst
-export const PENDING_MS = 20 * 1000;
+// the stash answers a press in the poll that reads it, a slow one some 30 s late: past this none runs, and the button
+// takes its state back
+export const PENDING_MS = 60 * 1000;
 
-/** @typedef {'wind' | 'hot' | 'afk' | 'override'} PressKey */
+/** @typedef {'wind' | 'auto' | 'hot' | 'afk' | 'override'} PressKey */
+
+/** the buttons that act on one thread, their press naming it @param {unknown} button */
+export const isThreadPress = (button) =>
+    button === 'wind' || button === 'auto' || button === 'hot';
 /** `by`: who pressed AFK, his hand or the Mac's idle clock (FRM-767) @typedef {{ at: number, button: PressKey, on: boolean, by?: 'clock' | 'hand', sid?: string, hours?: number | null }} PressLine */
 
 /**
- * one press: wind and hot name the thread they act on, AFK is fleet-wide; `on` is the state it sets, never
+ * one press: wind, 🍃 and hot name the thread they act on, AFK is fleet-wide; `on` is the state it sets, never
  * a flip; a hot press from a thread's menu carries its own cool-off in hours, null for its seat's default
  * @param {PressKey} button
  * @param {boolean} on
@@ -23,7 +27,7 @@ export const PENDING_MS = 20 * 1000;
  */
 export function pressLine(button, on, sid, now, hours) {
     if (button === 'afk') return { at: now, button, by: 'hand', on };
-    if (button !== 'wind' && button !== 'hot') return { at: now, button, on };
+    if (!isThreadPress(button)) return { at: now, button, on };
     const line = { at: now, button, on, sid: /** @type {string} */ (sid) };
     return button === 'hot' && hours !== undefined ? { ...line, hours } : line;
 }

@@ -2,6 +2,7 @@
 // keys.json. each read or write here is one place, so the window and the chat never reach a file another way
 import { appHome, exec, home, readTextFile, writeTextFile } from 'herdr';
 
+import { appliedSync } from './applied-sync.js';
 import { OUR_KEYS, keysWithOurs } from './hotkeys.js';
 import {
     SETTINGS_BROKEN,
@@ -12,13 +13,13 @@ import {
 } from './settings-file.js';
 import { settingRows } from './settings-model.js';
 import {
+    appliedRowsOf,
+    changeToApplied,
     settingsOf,
     settingsText,
-    windPairOf,
-    windRowsOf,
-    withWindInForce,
+    withApplied,
 } from './settings-store.js';
-import { windSync } from './wind-sync.js';
+import { WIND_STORE } from './wind-lines.js';
 
 export const settingsPath = () => `${home()}/${SETTINGS_FILE}`;
 export const settingsDir = () => `${home()}/${SETTINGS_DIR}`;
@@ -31,24 +32,24 @@ export const readSettings = async () =>
         ),
     );
 
-/** the file's values, and the ones the settings window shows: the same with the second wind lines as they fire now */
+/** the file's values, and the ones the settings window shows: the same with the rows cc's 🎛️ edits too as the stash applies them now */
 export async function readShownSettings() {
     const stored = await readSettings();
     const store = await readTextFile(`${home()}/${WIND_STORE}`).catch(
         () => /** @type {string | null} */ (null),
     );
-    return { shown: withWindInForce(stored, store), stored };
+    return { shown: withApplied(stored, store), stored };
 }
 
 /**
- * the sync of the two second wind rows, one look a call; the chat owns it. a broken file is left alone, told once until
+ * the sync of the rows cc's 🎛️ edits too, one look a call; the chat owns it. a broken file is left alone, told once until
  * it reads again
  * @param {(why: string) => void} tellBroken
  * @returns {(isStashUp: boolean) => Promise<void>}
  */
-export function createWindSync(tellBroken) {
+export function createAppliedSync(tellBroken) {
     let isBroken = false;
-    /** @type {import('./wind-sync.js').Seen | null} */
+    /** @type {import('./applied-sync.js').Seen | null} */
     let seen = null;
     return async (isStashUp) => {
         const wasBroken = isBroken;
@@ -60,14 +61,14 @@ export function createWindSync(tellBroken) {
             return;
         }
         const { shown, stored } = await readShownSettings();
-        const step = windSync(seen, {
-            inForce: windPairOf(shown),
+        const step = appliedSync(seen, {
+            inForce: appliedRowsOf(shown),
             isStashUp,
             now: Date.now(),
-            rows: windPairOf(stored),
+            rows: appliedRowsOf(stored),
         });
         seen = step.seen;
-        const change = step.write && windRowsOf(step.write);
+        const change = step.write && changeToApplied(step.write, stored);
         if (change) await writeSettings(change);
     };
 }
@@ -81,7 +82,6 @@ export const writeSettings = (change) =>
 
 // the second wind notes' defaults as x-mod-stash keeps them in its second-wind store, by row name; the mod's own
 // store and code are never read
-const WIND_STORE = '.claude/shelf/second-wind.json';
 /** @returns {Promise<Record<string, string>>} */
 export async function windDefaults() {
     try {

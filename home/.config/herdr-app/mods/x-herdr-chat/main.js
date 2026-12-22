@@ -62,7 +62,7 @@ import { emojisOn } from './reactions.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
 import { SENT_DIR, createSentPictures } from './sent-pictures.js';
-import { createWindSync, readSettings, settingsDir } from './settings-io.js';
+import { createAppliedSync, readSettings, settingsDir } from './settings-io.js';
 import { createSettingsWindow } from './settings-window.js';
 import { saveSquareThumb } from './shots.js';
 import {
@@ -101,7 +101,7 @@ const ASK_READ_MS = 1000;
 /** how soon a code block seen in a render gets its editor */
 const CODE_PREPARE_MS = 50;
 // how often the two second wind rows are held against the pair in force
-const WIND_SYNC_MS = 5000;
+const APPLIED_SYNC_MS = 5000;
 // the settings folder is looked for again this often while it does not exist
 const SETTINGS_RETRY_MS = 10 * 1000;
 /** @type {import('./sent-pictures.js').SentIo} */
@@ -484,16 +484,16 @@ export default class Chat extends View {
         // a check draws one frame and must read no thread
         if (checking()) return;
         cx.timer.every(ASK_READ_MS, (later) => this.blocked.read(later));
-        const syncWind = createWindSync((body) =>
+        const syncApplied = createAppliedSync((body) =>
             notify({
                 body,
                 level: 'error',
-                title: 'second wind lines not synced',
+                title: 'settings not synced with Claude Code',
             }),
         );
-        cx.timer.every(WIND_SYNC_MS, () => {
-            syncWind(agents().some((a) => a.app === 'claude-code')).catch((e) =>
-                console.log(`second wind rows: ${e?.message ?? e}`),
+        cx.timer.every(APPLIED_SYNC_MS, () => {
+            syncApplied(agents().some((a) => a.app === 'claude-code')).catch(
+                (e) => console.log(`applied rows: ${e?.message ?? e}`),
             );
         });
         this.ageFacts(cx);

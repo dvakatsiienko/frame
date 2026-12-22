@@ -4,6 +4,7 @@
 import { isOneEmoji } from './orbit-cards.js';
 import { settingRowsIn } from './settings-file.js';
 import { settingRows } from './settings-model.js';
+import { appliedOf } from './wind-lines.js';
 
 const VERSION = 1;
 
@@ -69,47 +70,58 @@ export function settingsText(rows, text, change = {}) {
 const NOTICE = 'stash.wind.notice';
 const MUST = 'stash.wind.must';
 
-/** the values with the second wind lines as they fire: cc's 🎛️ edits them too, so a row can hold an older pair than the
- * one x-mod-stash applies. a store with no number leaves the row's own
+/** the rows cc's 🎛️ edits too, each by the name x-mod-stash applies it under @type {Record<string, string>} */
+const APPLIED = {
+    'stash.afk.grace': 'afk-grace',
+    'stash.hot.hours': 'hot-hours',
+    'stash.second-wind': 'second-wind',
+    'stash.second-wind-auto': 'second-wind-auto',
+    [MUST]: 'wind-at',
+    [NOTICE]: 'wind-notice',
+};
+
+/** the values as the stash applies them: cc's 🎛️ edits these rows too, so one can hold an older value than the one in
+ * force. a store without a row's value leaves the row's own
  * @param {Record<string, unknown>} values @param {string | null} store the second-wind store's text */
-export function withWindInForce(values, store) {
-    /** @type {Record<string, unknown>} */
-    let applied = {};
-    try {
-        applied = JSON.parse(store ?? '')?.applied ?? {};
-    } catch {}
+export function withApplied(values, store) {
+    const applied = appliedOf(store);
     const next = { ...values };
-    if (typeof applied['wind-notice'] === 'number')
-        next[NOTICE] = applied['wind-notice'];
-    if (typeof applied['wind-at'] === 'number') next[MUST] = applied['wind-at'];
+    for (const [row, name] of Object.entries(APPLIED))
+        if (
+            applied[name] !== undefined &&
+            typeof applied[name] === typeof values[row]
+        )
+            next[row] = applied[name];
     return next;
 }
 
-/** the second wind lines of shown or stored values @param {Record<string, unknown>} values */
-export const windPairOf = (values) => ({
-    must: Number(values[MUST]),
-    notice: Number(values[NOTICE]),
-});
+/** the rows the stash applies, of shown or stored values @param {Record<string, unknown>} values */
+export const appliedRowsOf = (values) =>
+    Object.fromEntries(Object.keys(APPLIED).map((row) => [row, values[row]]));
 
-/** the pair as a change to the rows; null when a row cannot hold its number @param {{ must: number, notice: number }} pair */
-export function windRowsOf({ must, notice }) {
-    /** @type {Record<string, unknown>} */
-    const change = { [MUST]: must, [NOTICE]: notice };
-    return settingRows.every(
-        (r) =>
-            !(r.key in change) || rowValue(r, change[r.key]) === change[r.key],
-    )
-        ? change
-        : null;
+/** what brings the stored rows to the values in force: a row that cannot hold its value stays, and the two second wind
+ * lines move together or not at all; null when nothing moves
+ * @param {Record<string, unknown>} inForce @param {Record<string, unknown>} stored */
+export function changeToApplied(inForce, stored) {
+    const holds = (/** @type {string} */ key) =>
+        settingRows.every(
+            (r) => r.key !== key || rowValue(r, inForce[key]) === inForce[key],
+        );
+    const hasLines = holds(MUST) && holds(NOTICE);
+    const change = Object.entries(inForce).filter(
+        ([key, value]) =>
+            value !== stored[key] &&
+            (key === MUST || key === NOTICE ? hasLines : holds(key)),
+    );
+    return change.length ? Object.fromEntries(change) : null;
 }
 
-/** the changes still waiting, without a line whose row was set back to the pair in force
+/** the changes still waiting, without one whose row was set back to the value in force
  * @param {Record<string, unknown>} pending @param {Record<string, unknown>} stored */
-export const withoutLostLines = (pending, stored) =>
+export const withoutLostRows = (pending, stored) =>
     Object.fromEntries(
         Object.entries(pending).filter(
-            ([key, value]) =>
-                (key !== NOTICE && key !== MUST) || stored[key] === value,
+            ([key, value]) => !(key in APPLIED) || stored[key] === value,
         ),
     );
 

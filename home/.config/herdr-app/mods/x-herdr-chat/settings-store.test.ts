@@ -6,6 +6,7 @@ import type { Row } from './settings-model.js';
 import { settingRows } from './settings-model.js';
 import {
     boxText,
+    changeToApplied,
     nextStep,
     noteHint,
     noteShown,
@@ -18,9 +19,8 @@ import {
     settingsText,
     settledPending,
     windRefusal,
-    windRowsOf,
-    withWindInForce,
-    withoutLostLines,
+    withApplied,
+    withoutLostRows,
 } from './settings-store.js';
 
 const toggle: Row = {
@@ -217,13 +217,13 @@ describe('the 🐦‍🔥 second wind group (FRM-625)', () => {
         const store = JSON.stringify({
             applied: { 'wind-at': 55, 'wind-notice': 45 },
         });
-        expect(withWindInForce(lines, store)).toEqual({
+        expect(withApplied(lines, store)).toEqual({
             'stash.wind.must': 55,
             'stash.wind.notice': 45,
         });
-        expect(withWindInForce(lines, null)).toEqual(lines);
-        expect(withWindInForce(lines, '{"applied":')).toEqual(lines);
-        expect(withWindInForce(lines, '{"applied":{"wind-at":55}}')).toEqual({
+        expect(withApplied(lines, null)).toEqual(lines);
+        expect(withApplied(lines, '{"applied":')).toEqual(lines);
+        expect(withApplied(lines, '{"applied":{"wind-at":55}}')).toEqual({
             'stash.wind.must': 55,
             'stash.wind.notice': 55,
         });
@@ -233,31 +233,66 @@ describe('the 🐦‍🔥 second wind group (FRM-625)', () => {
         const store = (at: number) =>
             JSON.stringify({ applied: { 'wind-at': at, 'wind-notice': 45 } });
         const pressed = { 'stash.wind.must': 60 };
-        const before = withWindInForce({ ...lines, ...pressed }, store(55));
+        const before = withApplied({ ...lines, ...pressed }, store(55));
         expect(settledPending(pressed, before)).toEqual(pressed);
-        const after = withWindInForce({ ...lines, ...pressed }, store(60));
+        const after = withApplied({ ...lines, ...pressed }, store(60));
         expect(settledPending(pressed, after)).toEqual({});
     });
 
     test('a line set back to the pair in force is no longer waiting', () => {
         const pending = { 'chatter.showMore': false, 'stash.wind.must': 65 };
-        expect(withoutLostLines(pending, lines)).toEqual(pending);
+        expect(withoutLostRows(pending, lines)).toEqual(pending);
         expect(
-            withoutLostLines(pending, { ...lines, 'stash.wind.must': 55 }),
+            withoutLostRows(pending, { ...lines, 'stash.wind.must': 55 }),
         ).toEqual({ 'chatter.showMore': false });
     });
 
-    test('a pair the rows cannot hold is not written', () => {
-        expect(windRowsOf({ must: 55, notice: 45 })).toEqual({
+    test('every row cc’s 🎛️ edits too shows the value the stash applies', () => {
+        const rows = {
+            'stash.afk.grace': 30,
+            'stash.hot.hours': 5,
+            'stash.second-wind': true,
+            'stash.second-wind-auto': true,
+            ...lines,
+        };
+        const applied = {
+            'afk-grace': 90,
+            'hot-hours': 12,
+            'second-wind': false,
+            'second-wind-auto': false,
+            'wind-at': 55,
+            'wind-notice': 45,
+        };
+        const shown = withApplied(rows, JSON.stringify({ applied }));
+        expect(shown).toEqual({
+            'stash.afk.grace': 90,
+            'stash.hot.hours': 12,
+            'stash.second-wind': false,
+            'stash.second-wind-auto': false,
             'stash.wind.must': 55,
             'stash.wind.notice': 45,
         });
+        expect(changeToApplied(shown, rows)).toEqual(shown);
+        expect(changeToApplied(shown, shown)).toBeNull();
+    });
+
+    test('a value its row cannot hold is not written, the two lines together or not at all', () => {
+        const change = (must: number, notice: number, hours: number) =>
+            changeToApplied(
+                {
+                    'stash.hot.hours': hours,
+                    'stash.wind.must': must,
+                    'stash.wind.notice': notice,
+                },
+                { ...lines, 'stash.hot.hours': 5 },
+            );
         // a number between two steps, set by cc's 🎛️, or the rows would stay behind it for good
-        expect(windRowsOf({ must: 57, notice: 42.5 })).toEqual({
+        expect(change(57, 42.5, 5)).toEqual({
             'stash.wind.must': 57,
             'stash.wind.notice': 42.5,
         });
-        expect(windRowsOf({ must: 95, notice: 45 })).toBeNull();
+        expect(change(95, 45, 12)).toEqual({ 'stash.hot.hours': 12 });
+        expect(change(95, 45, 900)).toBeNull();
     });
 
     test('a step from a number between two steps lands on one the row can save', () => {
