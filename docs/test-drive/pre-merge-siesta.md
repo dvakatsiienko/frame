@@ -297,3 +297,4 @@ Ticket: none
 - 2026-12-21 16:11, main, the limit test, the profile row and FRM-772, medium on the plan · tokens not read · 1 high, mediums · the high real (a wrong cause told to dima) · all acted
 - 2026-12-22 14:56, main, the tests decision, its story and rule, vellum resealed, medium on the plan · ~177k tokens · 1 high, 6 medium, 1 low · the high real (six older lines still demanded test rows) · 7 of 7 acted, the low not read
 - 2026-12-22 16:22, main, the compact, Oxc's lint, five signs and vellum 1b before its merge, medium on the plan · ~202k tokens · 0 high, 4 medium, 3 low · no high · 4 of 4 acted, the lows not read
+- 2026-12-22 18:11, main, FRM-783's close, npm releases by themselves and the CPU row, medium on the plan · ~189k tokens · 0 high, 4 medium, 2 low · no high · 4 of 4 acted, the lows not read
