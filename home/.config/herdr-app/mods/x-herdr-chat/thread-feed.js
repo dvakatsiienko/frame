@@ -398,6 +398,7 @@ export function createThreadFeed(deps) {
           if (text !== undefined) feed.hisReactions = reactionRowsOf(text);
         }),
       );
+      deps.sent.forgetFailed();
       const reader = createReader(doorTo(file));
       feed.reader = reader;
       feed.pages = createPages(reader);

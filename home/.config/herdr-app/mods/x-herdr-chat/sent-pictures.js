@@ -57,6 +57,8 @@ export function createSentPictures(io) {
   const whole = new Map();
   /** @type {Set<string>} */
   const making = new Set();
+  /** @type {Set<string>} answered with no square (its file is gone, say): left alone until its thread opens again */
+  const failed = new Set();
   /** @type {Promise<Set<string> | null> | null} */
   let written = null;
 
@@ -73,7 +75,7 @@ export function createSentPictures(io) {
 
   /**
    * @param {import('./row-model.js').Picture} picture @param {Ask} ask
-   * @returns {Promise<string | null>} the whole picture's path
+   * @returns {Promise<string | null | undefined>} the whole picture's path, null with none, undefined when an answer is lost
    */
   async function wholeOf(picture, ask) {
     if (picture.path) return picture.path;
@@ -86,18 +88,22 @@ export function createSentPictures(io) {
       (await namesWritten(ask)).has(name) ||
       (await ask(path, () => io.write(rel, decodeBase64(data))));
 
+    if (isThere === undefined) return undefined;
+
     return isThere ? path : null;
   }
 
   return {
+    /** the failed ones get their next try: a thread was opened */
+    forgetFailed: () => failed.clear(),
     /**
-     * makes each picture's file once; one whose answer is lost is left to a later pass, and the next still made
+     * makes each picture's file once; one whose answer is lost is left to the next pass, one that failed to the thread's next opening
      * @param {readonly import('./row-model.js').Picture[]} pictures
      * @param {Ask} ask @param {() => void} onReady told at each one made, so none waits for a slow one after it
      */
     async make(pictures, ask, onReady) {
       const todo = pictures.filter(
-        (p) => !ready.has(p.id) && !making.has(p.id),
+        (p) => !ready.has(p.id) && !making.has(p.id) && !failed.has(p.id),
       );
 
       for (const p of todo) making.add(p.id);
@@ -107,6 +113,8 @@ export function createSentPictures(io) {
         if (path && !picture.path) whole.set(picture.id, path);
         const rel =
           path && (await ask(path, () => io.thumb(path)).catch(() => null));
+        // a look every 5 s runs this pass: asked each time, five pictures gone from disk started 60 programs a minute
+        if (rel === null) failed.add(picture.id);
         making.delete(picture.id);
         if (rel) {
           ready.set(picture.id, rel);

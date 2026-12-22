@@ -111,20 +111,27 @@ describe('each sent picture gets one file image() can draw (FRM-638 slice 5)', (
   });
 });
 
-describe('a picture that failed is made on a later pass (macroscope, slice 5)', () => {
-  test('its square is tried again', async () => {
+describe('a picture that failed is asked for once an opening (macroscope, slice 5; FRM-768)', () => {
+  const gone = { data: null, id: 'u-4-0', media: null, path: '/c.png' };
+
+  test('its file gone: no look asks again, and its thread opened again does', async () => {
     const { io, sent } = rig();
     io.thumb.mockResolvedValueOnce(null);
-    const picture = {
-      data:  null,
-      id:    'u-4-0',
-      media: null,
-      path:  '/c.png',
-    };
-    await sent.make([ picture ]);
-    expect(sent.relOf(picture)).toBeNull();
-    await sent.make([ picture ]);
-    expect(sent.relOf(picture)).toBe('thumbs/6.png');
+
+    for (let look = 0; look < 3; look++) await sent.make([ gone ]);
+    expect(io.thumb).toHaveBeenCalledTimes(1);
+    sent.forgetFailed();
+    await sent.make([ gone ]);
+    expect(sent.relOf(gone)).toBe('thumbs/6.png');
+  });
+
+  test('its write refused: the same', async () => {
+    const { io, sent } = rig();
+    const picture = inline('u-4-1', 'TQ==');
+    io.write.mockResolvedValue(false);
+
+    for (let look = 0; look < 3; look++) await sent.make([ picture ]);
+    expect(io.write).toHaveBeenCalledTimes(1);
   });
 });
 
