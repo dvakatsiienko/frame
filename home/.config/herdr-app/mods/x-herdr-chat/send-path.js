@@ -322,44 +322,48 @@ export function createSendPath({
      * @param {Context} cx
      */
     function restore(cx) {
-        // each goes before what the quill holds, so the last one first keeps his order
-        for (const send of keptSends.claim().reverse())
+        const claimed = keptSends.claim();
+        for (const send of claimed)
+            if (send.pull) cx.spawn((cx) => endPull(send, cx));
+        const sends = claimed.filter((send) => !send.pull);
+        for (const file of new Set(sends.map((send) => send.file)))
             cx.spawn(async (cx) => {
-                if (send.pull) return endPull(send, cx);
-                const { address, file, files, id, message, said, start } = send;
-                let isLanded = false;
-                if (start !== undefined) {
-                    const going = { address };
-                    onWay.add(going);
-                    sendingInto.add(address);
-                    /** @type {string} */
-                    let what = 'running';
-                    // a dialog may hold it: words given back while it runs could land as well
-                    for (
-                        let i = 0;
-                        i < RUNNING_READS && what === 'running';
-                        i++
-                    )
-                        what = await cameOf(
-                            address,
-                            message,
-                            file,
-                            start,
-                        ).catch(() => 'unknown');
-                    sendingInto.delete(address);
-                    onWay.delete(going);
-                    isLanded = what === 'landed';
-                }
-                // a second reload took it over meanwhile
-                if (!keptSends.isOwn(id)) return;
-                if (!isLanded) {
-                    giveBack(file, [said].filter(Boolean));
-                    if (file && files.length) attachments.add(file, files);
-                }
-                keptSends.done(id);
-                if (!isLanded && shownFile() === file) say(RELOADED, cx);
+                const own = sends.filter((send) => send.file === file);
+                const isLanded = await Promise.all(
+                    own.map((send) => hasLandedAfter(send)),
+                );
+                // one a second reload took over meanwhile is that build's
+                const mine = own.filter(({ id }) => keptSends.isOwn(id));
+                const lost = mine.filter((s) => !isLanded[own.indexOf(s)]);
+                // in one go, so they stand in his order wherever the quill puts them
+                giveBack(file, lost.map(({ said }) => said).filter(Boolean));
+                const files = lost.flatMap((send) => send.files);
+                if (file && files.length) attachments.add(file, files);
+                for (const { id } of mine) keptSends.done(id);
+                if (lost.length && shownFile() === file) say(RELOADED, cx);
                 cx.notify();
             });
+    }
+
+    /**
+     * whether a send a reload cut off reached its thread; one that never started did not
+     * @param {import('./kept-sends.js').KeptSend} send
+     */
+    async function hasLandedAfter({ address, file, message, start }) {
+        if (start === undefined) return false;
+        const going = { address };
+        onWay.add(going);
+        sendingInto.add(address);
+        /** @type {string} */
+        let what = 'running';
+        // a dialog may hold it: words given back while it runs could land as well
+        for (let i = 0; i < RUNNING_READS && what === 'running'; i++)
+            what = await cameOf(address, message, file, start).catch(
+                () => 'unknown',
+            );
+        sendingInto.delete(address);
+        onWay.delete(going);
+        return what === 'landed';
     }
 
     /**

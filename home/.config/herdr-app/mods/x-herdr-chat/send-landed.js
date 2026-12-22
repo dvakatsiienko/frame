@@ -20,16 +20,43 @@ const wordsOf = (content) =>
                 .join('\n')
           : '';
 
+/** where Claude Code took a picture from, in the line it writes after the prompt that carried it */
+const IMAGE_SOURCE = /^\[Image: source: (.+)\]$/;
+
+/** a message of files alone: every one is named since the send @param {readonly string[]} lines @param {string} message */
+function hasFilesSince(lines, message) {
+    const { paths } = wordsAndPaths(message);
+    const named = new Set(
+        lines.flatMap((line) => {
+            try {
+                const row = JSON.parse(line);
+                if (row.type !== 'user') return [];
+                const said = wordsOf(row.message?.content);
+                return [
+                    ...wordsAndPaths(asTyped(unwrapPastes(said))).paths,
+                    ...said
+                        .split('\n')
+                        .flatMap((part) => IMAGE_SOURCE.exec(part)?.[1] ?? []),
+                ];
+            } catch {
+                return [];
+            }
+        }),
+    );
+    return paths.length > 0 && paths.every((path) => named.has(path));
+}
+
 /**
  * the message reached the thread in lines written since the send: his prompt, or Claude Code's queue taking it, read as
  * he typed it (a slash command's tags, a paste's wrapper), its words alone: Claude Code writes a picture's path as
- * `[Image #N]`; an older prompt of the same words was written before. null when the message holds no words to match by
+ * `[Image #N]`; an older prompt of the same words was written before. a message of files alone is found by their paths,
+ * and null when they are not there: a queue's row names a picture by its token alone
  * @param {readonly string[]} lines every transcript line written since the send @param {string} message
  * @returns {boolean | null}
  */
 export function hasLandedSince(lines, message) {
     const words = wordsOnly(message);
-    if (!words) return null;
+    if (!words) return hasFilesSince(lines, message) || null;
     return lines.some((line) => {
         try {
             const row = JSON.parse(line);

@@ -203,13 +203,16 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
         const w = world();
         const chat = w.load();
         chat.quills.apply(A, { text: 'go now', type: 'typed' });
-        chat.path.push({ value: () => 'go now' } as never, w.cx as never);
+        chat.quills.apply(B, { text: 'for b', type: 'typed' });
+        // the one box shows the thread he is in
+        const box = { value: () => chat.text(w.at.file) };
+        chat.path.push(box as never, w.cx as never);
         w.toB();
         await vi.waitFor(() => expect(sendsTo()).toHaveLength(1));
         expect([sendsTo(), chat.text(A), chat.text(B)]).toEqual([
             [['t1', 'go now']],
             '',
-            '',
+            'for b',
         ]);
     });
 
@@ -612,19 +615,41 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             expect(notes.returned).not.toHaveBeenCalled();
         });
 
-        test('two still waiting come back in his order', async () => {
-            const w = world();
-            const chat = w.load();
-            w.typers.set('t1', 'orbit');
-            for (const words of ['one', 'two'])
-                chat.path.push({ value: () => words } as never, w.cx as never);
-            await settled();
-            const next = w.load();
-            next.path.restore(w.cx as never);
-            w.typers.clear();
-            await settled();
-            expect([next.text(A), sendsTo()]).toEqual(['one\n\ntwo', []]);
-        });
+        test.each([
+            ['', 'one\n\ntwo'],
+            // words marked to join stay first: the turn takes them off the front
+            ['marked', 'marked\n\none\n\ntwo'],
+        ])(
+            'two still waiting come back in his order, «%s» marked in the quill',
+            async (marked, back) => {
+                const w = world();
+                const chat = w.load();
+                w.typers.set('t1', 'orbit');
+                for (const words of ['one', 'two'])
+                    chat.path.push(
+                        { value: () => words } as never,
+                        w.cx as never,
+                    );
+                await settled();
+                const next = w.load();
+                if (marked) {
+                    const mark = {
+                        at: 0,
+                        id: 'j',
+                        said: marked,
+                        sid: 'a',
+                        state: 'pending' as const,
+                        thread: A,
+                    };
+                    next.quills.apply(A, { text: marked, type: 'typed' });
+                    next.quills.apply(A, { mark, type: 'marked' });
+                }
+                next.path.restore(w.cx as never);
+                w.typers.clear();
+                await settled();
+                expect([next.text(A), sendsTo()]).toEqual([back, []]);
+            },
+        );
 
         test('a store that refuses writes still sends', async () => {
             const w = world();
