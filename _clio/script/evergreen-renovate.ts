@@ -166,13 +166,13 @@ export function gather(run: Runner, now: Date): Row[] {
       );
       const dependants = dependantNames(why).map((dependant) => ({
         name:  dependant,
-        peers: JSON.parse(
-          run('npm', [ 'view', dependant, 'peerDependencies', '--json' ]) || '{}',
-        ) as Record<string, string>,
+        // the whole manifest: bun exits 1 on a field a package does not have
+        peers: (JSON.parse(run('bun', [ 'pm', 'view', dependant, '--json' ]))
+          .peerDependencies ?? {}) as Record<string, string>,
       }));
       row.peers = peerVerdict(first.pkg, first.to, dependants);
       row.prevMajor = prevMajorDate(
-        JSON.parse(run('npm', [ 'view', first.pkg, 'time', '--json' ])),
+        JSON.parse(run('bun', [ 'pm', 'view', first.pkg, 'time', '--json' ])),
         first.to,
       );
 

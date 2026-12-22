@@ -154,8 +154,8 @@ describe('gather, through a fixture runner', () => {
         return JSON.stringify(args.includes('dvakatsiienko/frame') ? prs : []);
       if (cmd === 'pnpm')
         return JSON.stringify([{ dependents: [{ name: 'runner' }] }]);
-      if (args.includes('peerDependencies'))
-        return JSON.stringify({ vitest: '^4' });
+      if (args.includes('runner'))
+        return JSON.stringify({ peerDependencies: { vitest: '^4' } });
 
       return JSON.stringify({ '4.0.0': '2026-05-01T10:00:00.000Z' });
     };
