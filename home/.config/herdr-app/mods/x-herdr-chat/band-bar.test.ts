@@ -18,6 +18,7 @@ vi.mock('herdr', () => ({
 vi.mock('gpui-kit', () => ({
     Background: { linear_gradient: (...stops: unknown[]) => stops },
     PathBuilder: { fill: element },
+    View: class {},
     div: element,
     svg: element,
 }));
@@ -30,7 +31,29 @@ vi.stubGlobal('window', { paint_path: element });
 const { byId } = await import('../_shared/element-recorder.ts');
 const { createBand } = await import('./band-view.js');
 
-const cx = { notify: vi.fn() };
+const { PASS_MS, REST_MS } = await import('./step-shimmer.js');
+
+type Later = { notify: () => void; timer: typeof timer };
+const timer = {
+    after: (ms: number, run: (later: Later) => void) => {
+        setTimeout(() => run({ notify: vi.fn(), timer }), ms);
+    },
+};
+type Shimmer = {
+    init: (props: object, cx: object) => void;
+    render: () => unknown;
+};
+/** the nested views the band made, each started as herdr starts one */
+const made: Shimmer[] = [];
+const cx = {
+    new: (View: new () => Shimmer, props: object) => {
+        const view = new View();
+        view.init(props, { timer });
+        made.push(view);
+        return (element() as { id: (id: string) => unknown }).id('shimmer');
+    },
+    notify: vi.fn(),
+};
 const theme = new Proxy({}, { get: () => '#f1f0f7' }) as never;
 const WORKING = {
     clock: '3 min',
@@ -67,23 +90,43 @@ function ledge(now: typeof WORKING | typeof IDLE, isReduced = false) {
 
 beforeEach(() => {
     cx.notify.mockClear();
+    made.length = 0;
 });
 
 describe('the step line', () => {
-    test('shimmers across its words alone while the thread works', () => {
-        const { row } = ledge(WORKING);
-        expect(byId(row, 'chat-bar-shimmer').calls).toContainEqual([
-            'loop',
-            // 900 window px at zoom 2
-            ['left', expect.objectContaining({ from: -140, to: 450 })],
-        ]);
+    describe('shimmers across its words alone while the thread works', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        test('left to right on every pass, never back', () => {
+            expect(ledge(WORKING).ids).toContain('shimmer');
+            const at = () => {
+                const [shimmer] = made as [Shimmer];
+                const { drawn } = shimmer.render() as {
+                    drawn: ReturnType<typeof byId>;
+                };
+                return [drawn.id, drawn.value('left')];
+            };
+            const seen = [at()];
+            for (const ms of [REST_MS, PASS_MS, REST_MS]) {
+                vi.advanceTimersByTime(ms);
+                seen.push(at());
+            }
+            // 900 window px at zoom 2; a new pass is a new element, so herdr draws no way back
+            expect(seen).toEqual([
+                ['chat-bar-shimmer-0', -140],
+                ['chat-bar-shimmer-0', 450],
+                ['chat-bar-shimmer-1', -140],
+                ['chat-bar-shimmer-1', 450],
+            ]);
+        });
     });
 
     test.each([
         ['idle', IDLE, false],
         ['with reduce motion on', WORKING, true],
     ])('is still %s', (_when, now, isReduced) => {
-        expect(ledge(now, isReduced).ids).not.toContain('chat-bar-shimmer');
+        expect(ledge(now, isReduced).ids).not.toContain('shimmer');
     });
 
     test('asks for one draw a width, not one a frame', () => {

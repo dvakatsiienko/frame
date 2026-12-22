@@ -47,10 +47,11 @@ import { onFolderChange } from './folder-change.js';
 import { ICONS } from './icons.js';
 import { cornerStrip } from './parts.js';
 import { pearlMeter } from './pearl-meter.js';
+import { pressButton } from './press-button.js';
 import { appendPress } from './press-write.js';
 import { USAGE, json, onShelfWrite } from './shelf.js';
 import { PRESS_DIR, PRESS_FILE, WIND_FILE } from './shelf-paths.js';
-import { stepShimmer } from './step-shimmer.js';
+import { StepShimmer } from './step-shimmer.js';
 import { THREADS_KEY, isMidturn, threadState } from './thread-facts.js';
 import { sans } from './ui-type.js';
 import { WIND, appliedOf, autoWindOf, windOf } from './wind-lines.js';
@@ -77,8 +78,10 @@ export function createBand({
     column,
     isReduced,
 }) {
-    /** the step line's words as last drawn, the shimmer's way across them */
-    let wordsWidth = 0;
+    /** the words the shimmer crosses, as last drawn @type {import('./step-shimmer.js').Words} */
+    const words = { ground: '#000000', isMoving: false, width: 0 };
+    /** the shimmer's own view, made once the words have a width @type {import('gpui-kit').Entity | null} */
+    let shimmer = null;
 
     /** how full the week gets before its number turns red: his settings row, its default until read */
     let weekWarn = 80;
@@ -92,8 +95,8 @@ export function createBand({
     let fleet = null;
 
     /** as wide as its words, so the shimmer never crosses the empty rest of the row
-     * @param {string} line @param {any} t */
-    const workingWords = (line, t) =>
+     * @param {string} line */
+    const workingWords = (line) =>
         div()
             .id('chat-bar-words')
             .relative()
@@ -102,14 +105,15 @@ export function createBand({
             .on_size_change((size, cx) => {
                 // herdr's sizes are window px, the line's own are not
                 const drawn = size.width / (Number(settings().zoom) || 1);
-                if (Math.abs(drawn - wordsWidth) < 1) return;
-                wordsWidth = drawn;
+                if (shimmer && Math.abs(drawn - words.width) < 1) return;
+                words.width = drawn;
+                shimmer ??= /** @type {import('./message-body.js').Maker} */ (
+                    /** @type {unknown} */ (cx)
+                ).new(StepShimmer, { words });
                 cx.notify();
             })
             .child(line)
-            .when(wordsWidth > 0 && !isReduced(), (el) =>
-                el.child(stepShimmer(wordsWidth, t.band_ground ?? t.raised)),
-            );
+            .when(words.isMoving, (el) => (shimmer ? el.child(shimmer) : el));
 
     /** the band press file, which the deck's presses reach too @type {string | null} */
     let pressText = null;
@@ -453,6 +457,8 @@ export function createBand({
      * @param {Theme} t
      */
     function bar({ clock, hasStop, isWorking, line }, buttons, t) {
+        words.ground = t.band_ground ?? t.raised;
+        words.isMoving = isWorking && !isReduced();
         return (
             h_flex()
                 .id('chat-bar-row')
@@ -503,7 +509,7 @@ export function createBand({
                         // a wait is markdown, its fleet names bold (FRM-618:W41)
                         .child(
                             isWorking
-                                ? h_flex().child(workingWords(line, t))
+                                ? h_flex().child(workingWords(line))
                                 : div()
                                       .h(18)
                                       .overflow_hidden()
@@ -547,25 +553,18 @@ export function createBand({
                                         ),
                                 )
                                 .child(
-                                    h_flex()
-                                        .id('chat-stop')
-                                        .flex_none()
-                                        .h(28)
-                                        .gap(5)
-                                        .px(9)
-                                        .items_center()
-                                        .rounded(8)
-                                        .border(1)
-                                        .border_color(t.input)
-                                        .bg(t.raised)
-                                        .text_size(12)
-                                        .text_color(t.foreground)
-                                        .cursor_pointer()
-                                        .hover((style) => style.bg(t.hover))
-                                        .tooltip('stop the turn')
-                                        .child(svg(ICONS.stop).size(12))
-                                        .child('stop')
-                                        .on_click((_event, cx) => stop(cx)),
+                                    pressButton(t, {
+                                        children: [
+                                            svg(ICONS.stop).size(12),
+                                            'stop',
+                                        ],
+                                        id: 'chat-stop',
+                                        label: 'stop',
+                                        leavesFocus: true,
+                                        onClick: stop,
+                                        size: 'band',
+                                        tip: 'stop the turn',
+                                    }),
                                 ),
                         ),
                 )
