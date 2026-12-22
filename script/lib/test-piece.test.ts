@@ -260,11 +260,13 @@ test("a real rebase keeps each commit's session, through the repo's own hook lin
 
 test('a commit with no session on record is named by the piece it sits in', () => {
   const { commit, piece } = fixture();
+  const first = commit('b/zero.ts');
   commit('a/one.ts', 'A');
   const nobody = commit('b/one.ts');
   commit('a/two.ts', 'A');
   const later = commit('b/two.ts');
   const { stdout } = piece('A');
+  expect(stdout).toContain(`${ first.slice(0, 8) } b/zero.ts`);
   expect(stdout).toContain(`${ nobody.slice(0, 8) } b/one.ts`);
   expect(stdout).toContain(`${ later.slice(0, 8) } b/two.ts`);
 });

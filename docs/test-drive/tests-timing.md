@@ -1,0 +1,33 @@
+---
+status: live
+until: 2027-01-05
+kill-read: 2026-12-29
+dies-when: the verdict line below is written
+fits: codie sixth-sense
+---
+
+# tests timing — heavy suites once per finished piece
+
+Ticket: FRM-780 (dima's words: W11 to W14)
+
+born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix tests, once the solution is fully delivered and we have the new test running mode»; W12: a measure after 1 week and another after 2).
+
+**test card:** we believe tests that stop at 10 s on a commit, run whole once per finished piece and never on a push cut the Mac's test cpu, and break main no more than twice a week · we test it by every frame commit, piece and push for 14 days · we measure with the same script as the «before» side · we're right if the cpu of test runs per commit falls by a third or more, no commit or push is slower at the median, and at most 2 breaks a week are first seen on main
+
+**kill rule:** a break on main that stood over an hour, or a slower median commit → the part that caused it goes back.
+
+## the setup
+
+- the «before» side: `docs/knowledge/fleet-stories/useless-tests-roast-dimas-mac/measures/before-the-new-timing.md`; each read runs `scripts/measure-tests-window.py` beside it over its own week and prints the difference
+- a piece's suites sit in the queue's cpu log beside the hand runs, where a push's never did: the read says how much of the total is pieces (`suites-in-clean-clone.sh` in the row), or the old side looks cheaper than it was
+- compare per commit and per active day, never week against week: 16, 18 and 20 Dec were rest days, and the holidays sit inside this window
+- a break first seen on main: a red `CI` run on main whose commit had no green piece, or had one that missed it; which of the two is what the log says
+- dima's own question (W14): the cpu should fall, but does anything get faster?
+
+## the break log — one line per break first seen on main
+
+- date · commit · the test · had a green piece? · minutes main stood red · what would have caught it
+
+## rounds
+
+## verdict

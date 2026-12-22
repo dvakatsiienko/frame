@@ -41,6 +41,7 @@ if (elsewhere.length)
   console.log(
     `test-piece: ${ elsewhere.length } more unproven commits of this session sit on another branch, the newest ${ elsewhere[ 0 ]?.slice(0, 8) }; run it from there`,
   );
+nameUnowned();
 if (!newest || !oldest) {
   const isKnown = [ ...ledger.values() ].some(({ owners }) =>
     owners.has(session),
@@ -59,7 +60,6 @@ const above = new Set(git('rev-list', newest).split('\n'));
 const tested = mine.every((sha) => above.has(sha))
   ? newest
   : (history[ 0 ] ?? '');
-nameUnowned();
 
 const owed = mine.filter((sha) => ledger.get(sha)?.isOwed);
 // a memory test may be what an owed commit's cap cut, so its prose counts
@@ -132,13 +132,16 @@ function nameOtherSessions() {
 
 // a commit with no session on record (dima's own, one made before the hooks) is nobody's piece: said, never skipped in silence
 function nameUnowned() {
-  const unowned = git('log', '--format=%H %s', `${ oldest }..HEAD`)
-    .split('\n')
-    .filter((line) => {
-      const commit = ledger.get(line.slice(0, 40));
+  // the unpushed ones too: a commit whose mark was lost may sit below every one on record
+  const lines = [
+    ...(oldest ? [[ `${ oldest }..HEAD` ]] : []),
+    [ 'HEAD', '--not', '--remotes=origin' ],
+  ].flatMap((range) => git('log', '--format=%H %s', ...range).split('\n'));
+  const unowned = [ ...new Set(lines) ].filter((line) => {
+    const commit = ledger.get(line.slice(0, 40));
 
-      return line && !commit?.owners.size && !commit?.isProven;
-    });
+    return line && !commit?.owners.size && !commit?.isProven;
+  });
   if (unowned.length)
     console.log(
       `test-piece: ${ unowned.length } commits here have no session on record, so no piece proves them; GitHub does:\n${ unowned.map((line) => `  ${ line.slice(0, 8) } ${ line.slice(41) }`).join('\n') }`,

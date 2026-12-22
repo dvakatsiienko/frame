@@ -55,8 +55,8 @@ their head.
   thing drift, and the next fix lands in only one.
 - **Every use site.** Before a rename or a change to a shared name, find every caller with grep.
 - **Agent-friendly by default.** Every shipment keeps its project files (`AGENTS.md`, `FTR.md`, README) current with the code, the code tidy, no half-scrapped files, unless the design rules it out (dima, PK-449).
-- **Smallest proof.** A commit runs the typecheck and the tests its change reaches. A whole suite runs once, on the
-  finished work, through the test queue, or in CI; never per commit, never unasked.
+- **Smallest proof.** A commit runs typecheck and the tests its change reaches. A whole suite runs once on the
+  finished work: `bun run test:piece` in frame, else test queue or CI; never unasked.
 - **A red proof edits the existing line.** Prove a test by mutating the line it reads, never by adding a sibling
   key — the last of two keys wins, so the test reads «hollow» when it is not.
   `x verify red <file> <anchor> <replacement> <test>` runs the test on the file as it is, then on the swap, off the

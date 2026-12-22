@@ -82,7 +82,7 @@ function fixture(exit = 0) {
 }
 
 test('pushed code in no green piece gets one line and goes out; proven code, prose and a deleted branch get none', () => {
-  const { commit, prove, push } = fixture();
+  const { commit, git, prove, push } = fixture();
   const sha = commit('script/a.ts');
   // a new branch has no remote sha: what origin holds already is not counted
   const got = push(sha, zeros);
@@ -95,6 +95,9 @@ test('pushed code in no green piece gets one line and goes out; proven code, pro
   prove(sha);
   expect(push(commit('docs/a.md')).stdout).toBe('');
   expect(push(zeros).stdout).toBe('');
+  // a branch older than turbo.json goes out too
+  git('rm', '-q', 'turbo.json');
+  expect(push(commit('script/b.ts')).status).toBe(0);
 });
 
 test('a cc mod in no green piece runs alone at the pushed commit, and its red stops the push', () => {

@@ -34,7 +34,10 @@ for (const line of readFileSync(0, 'utf8').split('\n')) {
     .split('\n')
     .filter((sha) => sha && !ledger.get(sha)?.isProven);
   if (!waiting.length) continue;
-  const turbo = turboAt(pushed);
+  // a branch older than turbo.json names no task that reads prose
+  const turbo = git('ls-tree', pushed, 'turbo.json')
+    ? turboAt(pushed)
+    : { tasks: {} };
   const paths = [ ...pathsByCommit(waiting) ].flatMap(([ sha, changed ]) => {
     const code = withoutProse(root, turbo, changed);
     if (code.length) unproven.add(sha);
