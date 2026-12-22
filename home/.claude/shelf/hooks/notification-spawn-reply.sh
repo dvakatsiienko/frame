@@ -9,7 +9,6 @@ stamp="$HOME/.claude/shelf/sounds/.replied-at"
 payload=$(cat)
 now=$(date +%s)
 last=$(cat "$stamp" 2>/dev/null || echo 0)
-printf '%s  %s\n' "$(date +%H:%M:%S)" "${1:-SubagentStop}" >>"$HOME/.claude/hook-trace.log"
 # Two shapes count as background work reporting back, and neither is the host:
 #
 #   a spawned in-process agent — agent_type is set

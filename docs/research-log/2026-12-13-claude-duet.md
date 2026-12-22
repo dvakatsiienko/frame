@@ -8,7 +8,7 @@ look-again-when:
 follows: none
 ---
 
-three lanes (researcher, exa, parallel) on a relay-free Duet → Mac door; the researcher's file: [duet-mac-bridge](../research/duet-mac-bridge.md)
+three lanes (researcher, exa, parallel) on a relay-free Duet → Mac door; the bridge that came of it is the `x-mcp-duet-mac-door` connector
 
 - Desktop Commander remote works but holds every call on its relay for 1 min to 1 h ([its README](https://github.com/wonderwhy-er/DesktopCommanderMCP/blob/main/src/remote-device/README.md))
 - claude.ai custom connectors take OAuth, a fixed header key or no sign-in, on 443 only ([connector auth](https://claude.com/docs/connectors/building/authentication))

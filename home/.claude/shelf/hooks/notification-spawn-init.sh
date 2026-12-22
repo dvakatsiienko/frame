@@ -35,7 +35,6 @@ if (($(wc -l <"$seen") > 200)); then
 	tail -100 "$seen" >"$seen.tmp" && mv "$seen.tmp" "$seen"
 fi
 
-printf '%s  SubagentStart  %s\n' "$(date +%H:%M:%S)" "$key" >>"$HOME/.claude/hook-trace.log"
 # a burst (ten research readers at once) rings once per kind: one play per 10 s
 stamp="$HOME/.claude/shelf/sounds/.rang-$sound"
 now=$(date +%s)

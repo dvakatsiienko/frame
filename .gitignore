@@ -5,7 +5,6 @@ todo.md
 # Build artifacts
 home/.claude/sline/bin
 x/go/bin
-home/.claude/sline/sline
 home/.claude/sline/sline-state.json
 schedule/jobs/x-monitor-hotkey-stats/bin
 schedule/jobs/x-autoclean-screenshots/bin
@@ -134,7 +133,6 @@ home/.claude/file-history/
 home/.claude/focus
 home/.claude/gh-pr-status-cache.json
 home/.claude/history.jsonl
-home/.claude/hook-trace.log
 home/.claude/ide/
 home/.claude/jobs/
 home/.claude/mcp-needs-auth-cache.json

@@ -97,7 +97,6 @@
             "inputs": [
                 "home/.claude/sline/**",
                 "!home/.claude/sline/bin/**",
-                "!home/.claude/sline/sline",
                 "!home/.claude/sline/sline-state.json",
                 "script/turbo-go.sh"
             ]
