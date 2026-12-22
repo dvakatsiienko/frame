@@ -2,6 +2,7 @@
 // hotkey as key caps, a chord joined by «+» (dima, 11 Dec); colours come from theme(), sizes from ui-type
 import { h_flex, v_flex } from 'gpui-base';
 import { PathBuilder, div } from 'gpui-kit';
+import { keys } from 'herdr';
 
 import { SIZE, sans } from './ui-type.js';
 
@@ -133,6 +134,44 @@ export function popupHeadAction(t, id, label, press) {
             press(cx),
         )
         .child(label);
+}
+
+// in the order the boards draw them: ⌘⇧K, ⌘⌥P
+const KEY_SIGNS = [
+    ['cmd', '⌘'],
+    ['ctrl', '⌃'],
+    ['alt', '⌥'],
+    ['shift', '⇧'],
+];
+/** @type {Record<string, string>} */
+const KEY_NAMES = {
+    down: '↓',
+    enter: '⏎',
+    escape: 'esc',
+    left: '←',
+    right: '→',
+    up: '↑',
+};
+
+/** a chord of keys.json as its caps: `cmd-shift-k` → ⌘ ⇧ K; its key may be a dash too @param {string} chord */
+export function chordCaps(chord) {
+    const [, held = '', key = ''] =
+        /^((?:(?:cmd|ctrl|alt|shift)-)*)(.*)$/.exec(chord) ?? [];
+    const parts = held.split('-');
+    return [
+        ...KEY_SIGNS.flatMap(([name = '', sign = '']) =>
+            parts.includes(name) ? [sign] : [],
+        ),
+        KEY_NAMES[key] ?? (/^(.|f\d+)$/.test(key) ? key.toUpperCase() : key),
+    ];
+}
+
+/** the caps of the key an action is on now, none for one with no key: he can move any of them @param {string} action */
+export function keyHint(action) {
+    const bound = keys().find(
+        (k) => k.section === 'global' && k.action === action,
+    );
+    return bound ? chordCaps(bound.keys) : [];
 }
 
 /**

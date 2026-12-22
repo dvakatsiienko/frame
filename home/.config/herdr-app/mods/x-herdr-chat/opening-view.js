@@ -7,7 +7,7 @@ import { agents, exec, hc, home, run as runCommand, spaces } from 'herdr';
 
 import { emoji } from './emoji-names.js';
 import { ICONS } from './icons.js';
-import { keyCaps } from './parts.js';
+import { keyCaps, keyHint } from './parts.js';
 import { isDark, tint } from './tint.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -242,7 +242,7 @@ export function createOpening() {
             .on_click(() => runCommand('tab.new'))
             .child(svg(ICONS.attach).size(12).flex_none())
             .child('new thread')
-            .child(keyCaps(t, ['⌘', 'T']));
+            .child(keyCaps(t, keyHint('tab.new')));
     }
 
     /** T10's ink button: «start 🦉 clio» ⏎ @param {Theme} t */

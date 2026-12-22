@@ -250,8 +250,6 @@ export default class Deck extends View {
     // Enter in every steer box, one press at a time: a held key's repeats act once
     steerKeys = createKeyPress();
     steerCmdKeys = createCmdEnter();
-    /** ⌘ is down in a steer box */
-    isCmdDown = false;
     /** a push's line, as its thread's next prompt */
     deliver = createDeliver({
         hasLanded: hasPushLanded,
@@ -683,12 +681,7 @@ export default class Deck extends View {
             },
             onEnter: (cx, chord) => this.steerKeyAct(cx, key, chord),
             onEnterUp: () => this.steerKeys.released(),
-            // only ⌘ let go: a ⌥ let go before its Enter would hand the held key's repeats to a plain Enter
-            onModifiers: (isCmd) => {
-                if (this.isCmdDown && !isCmd)
-                    this.steerKeys.modifiersReleased();
-                this.isCmdDown = isCmd;
-            },
+            onModifiers: (isCmd) => this.steerKeys.modifiers(isCmd),
             onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
             tabIndex,
             tip:

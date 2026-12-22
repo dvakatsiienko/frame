@@ -27,7 +27,7 @@ import { openWebLink } from './open-path.js';
 import { cardPaint, cardText, tickAllTakes } from './orbit.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { cardKind, orbitSections, orbitTabOrder } from './orbit-order.js';
-import { keyCaps } from './parts.js';
+import { keyCaps, keyHint } from './parts.js';
 import { askText } from './pictures.js';
 import { createHold } from './pitcher.js';
 import { pressAct, pressLabel, pressState, pushedWords } from './press.js';
@@ -682,9 +682,13 @@ export function createOrbitView(deps) {
                                                 ),
                                         )
                                         .child(
-                                            keyCaps(t, ['⌘', '⇧', 'K'], {
-                                                isSequence: true,
-                                            }),
+                                            keyCaps(
+                                                t,
+                                                keyHint(
+                                                    'x-herdr-orbit.tickall',
+                                                ),
+                                                { isSequence: true },
+                                            ),
                                         ),
                                 ),
                             ),

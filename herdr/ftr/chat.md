@@ -337,7 +337,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ and the send button's hint card, above it, says «join the turn ⏎ · hold to send now ⌘ + ⏎», «your words join the running turn …» mid-turn, and «take it back ⏎ · hold to send now» under 🍕, each key a cap (T11 «hints»)
   - ⬜ and the text card's border is the accent while the quill has the keyboard; a press outside it, or Esc with nothing open to close, takes the keyboard out
   - ⬜ and what became of a send is one dim line between the list and the meters, a refusal and a success alike, until the next send or a thread switch
-  - and one press of Enter acts once: a held Enter, or one press herdr reports twice, marks once (FRM-628)
+  - and one press of Enter acts once: a held Enter, or one press herdr reports twice, marks once (FRM-628), whatever ⇧ or ⌥ he taps under it; the phases' steer box and the annotation box alike
   - 🧭 and Enter never scrolls the quill: with the caret past the quill's view, Enter marks and the view stays where he left it (dima, 13:14: «enter only does 🍕 and does not scroll quill»)
   - and while a model, effort or permission pick types into the thread, a push or a send waits: a line over the quill says «A switch is typing into this thread: send again in a moment» (FRM-628 step 93)
   - and his words, their 🍕 mark and his draft have one owner (`quill.js`) (FRM-628 step 88, his ✓ 12:39)
@@ -500,7 +500,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy») (FRM-753)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
-  - and a change lands in the file at once and the chat applies it; a value off its row's range reads as the default; a key no row reads is kept through every write
+  - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
@@ -557,13 +557,14 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - makes: our entries in herdr's `keys.json` `global`, told apart by an `x-herdr-*` action; the file before each change kept in `data/x-herdr-chat/keys-before/`
   - given herdr focused, when dima presses ⌘K, then the Chat view comes forward and the caret sits in the quill
   - ⬜ and the rest of ours: ⌘⇧E the effort, ⌘F find, F6 a note on the selected words, ⌘⇧, the settings, ⌘⇧K tick all of the shown thread's asks, ⌘Enter send now
+  - and a hint or a menu row that names a key reads it live from herdr's bindings, ⌘ first (⌘⇧K, ⌘⌥P), so a key he moved is never named wrong; an action with no key names none
   - 🔎 and any way he goes to a thread (⌘1–9, a tab, antenna, a jump) leaves the cursor in its quill, its draft and caret as he left them; keys pressed while it opens reach nothing (FRM-620:W84 W85)
   - and a box he clicked meanwhile, a steer box while the thread stays, or through a reload of the chat, keeps the cursor; Terminal view is as before
   - and a program that brings its own tab forward counts as his switch: herdr tells a mod nothing of who switched (clio, 25 Nov 17:39)
   - given herdr focused, when he presses ⌘E, then the right column shows or hides
   - and with antenna and glide moved into the right column (`itrout-deck`), they show and hide with it, its whole column (FRM-618 slice F)
   - given a key of ours that herdr already binds, then the keys page marks ours refused and herdr's key keeps working
-  - ⬜ and x-herdr-settings' keys page lists these eight of ours, then herdr's own by their action names, each rebindable but ⌘Enter: a click on a key's cap reads «press keys…» and takes the next chord, Esc gives up; ⌘Enter is listed, never written into his keys.json, and a new chord for it is refused
+  - ⬜ and x-herdr-settings' keys page lists these eight of ours, then herdr's own by their action names, each rebindable but ⌘Enter: a click on a key's cap reads «press keys…» and takes the next chord for that row alone, the one of ours herdr refused and one of two chords on the same action included, Esc gives up; ⌘Enter is listed, its cap taking no press, never written into his keys.json, and a new chord for it is refused
   - ⬜ and one line at the page's top says why a chord was not taken: what holds it, or that it types into a terminal
   - ⬜ and ⌘W (tabs) and ⌘⌥P (antenna's pin), bound to our mods too, are on neither list
   - and a rebind reloads every x-herdr mod through `keys-change.ts reload`, so no mod's keys go dead, and the window stays on the keys page (FRM-569; dima, 19 Nov 18:53: «after rebind tab switches to dock tab»)

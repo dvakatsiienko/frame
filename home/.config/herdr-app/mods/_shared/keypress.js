@@ -3,7 +3,7 @@
 // never a clock (x:guide-code § state): the key is up, or held since it acted.
 
 /** @typedef {'up' | 'held'} KeyState */
-/** @typedef {'pressed' | 'released' | 'modifiersReleased' | 'blurred'} KeyEvent */
+/** @typedef {'pressed' | 'released' | 'cmdReleased' | 'blurred'} KeyEvent */
 
 /** the key's next state: a press holds it, any other event lets it go @param {KeyEvent} event @returns {KeyState} */
 export const next = (event) => (event === 'pressed' ? 'held' : 'up');
@@ -11,19 +11,31 @@ export const next = (event) => (event === 'pressed' ? 'held' : 'up');
 export function createKeyPress() {
     /** @type {KeyState} */
     let state = 'up';
+    let isCmd = false;
     return {
         /** the box lost focus: a key-up it never heard does not hold the next press */
         blurred() {
             state = next('blurred');
+            isCmd = false;
         },
-        /** ⌘ let go ends a ⌘Enter, whose Enter key-up macOS never sends */
-        modifiersReleased() {
-            state = next('modifiersReleased');
+        /**
+         * the held modifiers changed: ⌘ let go ends a ⌘Enter, whose Enter key-up macOS never sends. a ⇧ or ⌥ tapped under
+         * a held Enter ends nothing, or the key's next repeat would act
+         * @param {boolean} isCmdNow
+         */
+        modifiers(isCmdNow) {
+            if (isCmd && !isCmdNow) state = next('cmdReleased');
+            isCmd = isCmdNow;
         },
-        /** the box's Enter or ⌘Enter action: acts once a press, a held key's repeats do nothing @returns {'act' | 'repeat'} */
-        pressed() {
+        /**
+         * the box's Enter or ⌘Enter action: acts once a press, a held key's repeats do nothing
+         * @param {boolean} [isUnderCmd] a ⌘Enter: ⌘ may have gone down before the box had the keyboard
+         * @returns {'act' | 'repeat'}
+         */
+        pressed(isUnderCmd = false) {
             const was = state;
             state = next('pressed');
+            if (isUnderCmd) isCmd = true;
             return was === 'up' ? 'act' : 'repeat';
         },
         released() {

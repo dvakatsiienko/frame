@@ -642,9 +642,9 @@ export function createQuillMini(deps) {
                                 partPress.released();
                         })
                         .on_modifiers_changed((e) => {
-                            if (e.modifiers.platform) return;
-                            isCmdDown = false;
-                            enter.modifiersReleased();
+                            const isCmd = Boolean(e.modifiers.platform);
+                            enter.modifiers(isCmd);
+                            if (!isCmd) isCmdDown = false;
                         }),
                 )
                 .child(

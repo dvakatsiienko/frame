@@ -46,7 +46,7 @@ import {
     tabsFirst,
     toggledPin,
 } from './order.js';
-import { keyCaps, stateStrip } from './parts.js';
+import { keyCaps, keyHint, stateStrip } from './parts.js';
 import { createPopupToggle, popupClosed } from './popup-toggle.js';
 import {
     MINI_HEIGHT,
@@ -516,7 +516,7 @@ export default class Antenna extends View {
                             .flex_1()
                             .child(isPinned ? 'unpin' : 'pin'),
                     )
-                    .child(keyCaps(t, ['⌘', '⌥', 'P'])),
+                    .child(keyCaps(t, keyHint('x-herdr-antenna.pin'))),
             )
             .when(Boolean(hot), (el) =>
                 el.child(

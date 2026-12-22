@@ -35,7 +35,7 @@ function disk(text: string | null, meanwhile?: string) {
         saveSettingsFile(herdr, (text) =>
             JSON.stringify({ rows: { ...settingRowsIn(text), [key]: true } }),
         );
-    return { at, save };
+    return { at, herdr, save };
 }
 
 describe('his settings file', () => {
@@ -73,6 +73,55 @@ describe('his settings file', () => {
         const { at, save } = disk(text);
         await save('b');
         expect(settingRowsIn(at.text)).toEqual({ ...was, b: true });
+    });
+
+    // the hunt's architect-quill 15: a held → wrote side by side, and a refused older value landed over a newer one
+    test('saves asked for at once land in the order he pressed them, the last one kept', async () => {
+        const { at, herdr } = disk('{"rows":{}}');
+        // each write slower than the one after it
+        const waits = [4, 3, 2, 1];
+        const slow = {
+            ...herdr,
+            writeTextFile: async (
+                path: string,
+                next: string,
+                was: string | null,
+            ) => {
+                await new Promise((done) => setTimeout(done, waits.shift()));
+                return herdr.writeTextFile(path, next, was);
+            },
+        };
+        await Promise.all(
+            [1, 2, 3, 4].map((n) =>
+                saveSettingsFile(slow, (text) =>
+                    JSON.stringify({
+                        rows: { ...settingRowsIn(text), n, [`n${n}`]: n },
+                    }),
+                ),
+            ),
+        );
+        expect(settingRowsIn(at.text)).toEqual({
+            n: 4,
+            n1: 1,
+            n2: 2,
+            n3: 3,
+            n4: 4,
+        });
+    });
+
+    test('a save that fails holds up none after it', async () => {
+        const { at, save } = disk('{"rows":{}}');
+        const failed = saveSettingsFile(
+            {
+                exec: async () => ({ code: 1, stderr: 'full', stdout: '' }),
+                home: () => '/Users/me',
+            } as never,
+            () => '',
+        );
+        const next = save('b');
+        await expect(failed).rejects.toThrow('full');
+        await next;
+        expect(settingRowsIn(at.text)).toEqual({ b: true });
     });
 
     test('changed while it was read: the save reads it again and keeps the other change', async () => {

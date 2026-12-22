@@ -49,9 +49,12 @@ export function hinted(t, id, trigger, parts, anchor = 'top_center') {
                 .text_color(t.foreground)
                 .whitespace_nowrap()
                 .children(
-                    parts.map((part) =>
-                        typeof part === 'string' ? part : keyCaps(t, part),
-                    ),
+                    // an action with no key names none
+                    parts
+                        .filter((part) => part.length > 0)
+                        .map((part) =>
+                            typeof part === 'string' ? part : keyCaps(t, part),
+                        ),
                 ),
         );
 }

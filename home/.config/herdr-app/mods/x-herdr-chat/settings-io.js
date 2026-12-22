@@ -3,7 +3,7 @@
 import { appHome, exec, home, readTextFile, writeTextFile } from 'herdr';
 
 import { appliedSync } from './applied-sync.js';
-import { OUR_KEYS, keysWithOurs } from './hotkeys.js';
+import { OUR_KEYS, actionText, keysWithOurs } from './hotkeys.js';
 import {
     SETTINGS_BROKEN,
     SETTINGS_DIR,
@@ -175,10 +175,10 @@ export function keysView(his) {
             .filter(([, a]) => !String(a).startsWith('x-herdr-'))
             .map(
                 ([k, a]) =>
-                    /** @type {[string, string]} */ ([
-                        k,
-                        typeof a === 'string' ? a : JSON.stringify(a),
-                    ]),
+                    /** @type {import('./hotkeys.js').KeyRow} */ ({
+                        action: actionText(a),
+                        key: k,
+                    }),
             ),
         ours: OUR_KEYS.map((k) => ({
             ...k,

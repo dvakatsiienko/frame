@@ -269,9 +269,7 @@ export default class Phases extends View {
                 cx.spawn((cx) => this.view.pressPlan(cx, key));
             },
             onEnterUp: () => this.steerKeys.released(),
-            onModifiers: (isCmd) => {
-                if (!isCmd) this.steerKeys.modifiersReleased();
-            },
+            onModifiers: (isCmd) => this.steerKeys.modifiers(isCmd),
             onTab: (isBack) => this.tab.ask(`steer-${key}`, isBack),
             tabIndex,
         });

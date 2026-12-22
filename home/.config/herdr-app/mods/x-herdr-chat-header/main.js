@@ -26,7 +26,7 @@ import {
     shownPanelIn,
 } from './header-model.js';
 import { hinted } from './hint.js';
-import { needsYouPill } from './parts.js';
+import { keyHint, needsYouPill } from './parts.js';
 import { createPopupToggle } from './popup-toggle.js';
 import { SIZE, sans } from './ui-type.js';
 
@@ -229,7 +229,7 @@ function controlButton(t, c, paneId, onClick) {
         .hover((s) =>
             s.bg(c.isOn ? t.selected : t.hover).text_color(t.foreground),
         )
-        .when(!c.hasText && !c.keys, (el) => el.tooltip(c.label))
+        .when(!c.hasText && !c.keyAction, (el) => el.tooltip(c.label))
         // search acts on the press, while the chat's find, closing on that same press outside it, still reads open:
         // a click would land after the close and open it again
         .when(c.kind === 'search', (el) => el.on_mouse_down('left', onClick))
@@ -237,8 +237,11 @@ function controlButton(t, c, paneId, onClick) {
         .child(svg(c.icon).size(15))
         .when(c.hasText, (el) => el.child(c.label));
     // a hint with its hotkey is our card, the key as caps (FRM-591, exit line 4)
-    return c.keys && !c.hasText
-        ? hinted(t, `head-${c.kind}-${paneId}-hint`, button, [c.label, c.keys])
+    return c.keyAction && !c.hasText
+        ? hinted(t, `head-${c.kind}-${paneId}-hint`, button, [
+              c.label,
+              keyHint(c.keyAction),
+          ])
         : button;
 }
 

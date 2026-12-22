@@ -33,14 +33,24 @@ export function isSettingsBroken(text) {
     }
 }
 
+/** the last write asked for, done or failed @type {Promise<unknown>} */
+let lastSave = Promise.resolve();
+
 /**
- * the one write: `edit` over the file as it is now, read again once when it changed meanwhile. a broken file still holds
+ * the one write, after every one asked for before it, so the value he pressed last is the one kept: `edit` over the file as it is now, read again once when it changed meanwhile. a broken file still holds
  * his rows, so it is never written over: the throw says so in his words
  * @param {Pick<typeof import('herdr'), 'exec' | 'home' | 'readTextFile' | 'writeTextFile'>} herdr
  * @param {(text: string | null) => string} edit
  * @returns {Promise<string>} the file's text after the write
  */
-export async function saveSettingsFile(herdr, edit) {
+export function saveSettingsFile(herdr, edit) {
+    const saved = lastSave.then(() => save(herdr, edit));
+    lastSave = saved.catch(() => {});
+    return saved;
+}
+
+/** @type {typeof saveSettingsFile} */
+async function save(herdr, edit) {
     const made = await herdr.exec('mkdir', [
         '-p',
         `${herdr.home()}/${SETTINGS_DIR}`,

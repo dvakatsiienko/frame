@@ -3,9 +3,8 @@
 
 import { h_flex, v_flex } from 'gpui-base';
 import { div, svg } from 'gpui-kit';
-import { keys } from 'herdr';
 
-import { keyCaps } from './parts.js';
+import { keyCaps, keyHint } from './parts.js';
 import { SIZE } from './ui-type.js';
 
 /**
@@ -23,26 +22,6 @@ export const menuHeight = (items) =>
     items.length * ROW +
     items.filter((item) => item.isApart).length * RULE +
     2 * PAD;
-
-// in the order macOS prints them
-const KEY_SIGNS = [
-    ['ctrl', '⌃'],
-    ['alt', '⌥'],
-    ['shift', '⇧'],
-    ['cmd', '⌘'],
-];
-
-/** the key an action is on, as macOS prints it, or '' @param {string} action */
-export function keyHint(action) {
-    const bound = keys().find(
-        (k) => k.section === 'global' && k.action === action,
-    );
-    if (!bound) return '';
-    const parts = bound.keys.split('-');
-    const key = parts.pop() ?? '';
-    const signs = KEY_SIGNS.filter(([name]) => parts.includes(name ?? ''));
-    return `${signs.map(([, sign]) => sign).join('')}${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-}
 
 /**
  * @param {Record<string, any>} t
@@ -114,8 +93,10 @@ export function itemMenu(t, items, handle, leave, lit) {
                                     .text_color(t.muted),
                             )
                             .child(div().flex_1().child(item.label))
-                            .when(Boolean(keyHint(item.key)), (el) =>
-                                el.child(keyCaps(t, [keyHint(item.key)])),
+                            .when(keyHint(item.key).length > 0, (el) =>
+                                el.child(
+                                    keyCaps(t, [keyHint(item.key).join('')]),
+                                ),
                             ),
                     ),
             ),

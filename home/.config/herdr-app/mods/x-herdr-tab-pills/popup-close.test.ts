@@ -70,7 +70,8 @@ const { CLOSE_PRESS, closePressAfter, closePressedAt } = await import(
     './close-press.js'
 );
 const { Picker } = await import('./picker.js');
-const { itemMenu, keyHint } = await import('./item-menu.js');
+const { itemMenu } = await import('./item-menu.js');
+const { keyHint } = await import('./parts.js');
 const { tabItems } = await import('./tab-menu.js');
 
 const cx = {
@@ -131,8 +132,8 @@ test('a press is taken up once, and one from before a reload never', () => {
 });
 
 test('a row shows the key its command is on, or none', () => {
-    expect(keyHint('x-herdr-tab-pills.close')).toBe('⌘W');
-    expect(keyHint('tab.rename')).toBe('F2');
-    expect(keyHint('pane.zoom')).toBe('⇧⌘Enter');
-    expect(keyHint('tab.new')).toBe('');
+    expect(keyHint('x-herdr-tab-pills.close')).toEqual(['⌘', 'W']);
+    expect(keyHint('tab.rename')).toEqual(['F2']);
+    expect(keyHint('pane.zoom')).toEqual(['⌘', '⇧', '⏎']);
+    expect(keyHint('tab.new')).toEqual([]);
 });

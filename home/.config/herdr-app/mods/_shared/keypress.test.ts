@@ -39,9 +39,38 @@ describe('one press of Enter acts once, a held one too', () => {
 
     test('⌘ let go ends a ⌘Enter, whose Enter key-up macOS never sends', () => {
         const key = createKeyPress();
+        key.modifiers(true);
         key.pressed();
-        key.modifiersReleased();
+        key.modifiers(false);
         expect(key.pressed()).toBe('act');
+    });
+
+    // the hunt's architect-shared 25: a ⇧ tapped under a held Enter read as the key let go, and the tick was taken back
+    test.each([
+        ['⇧ or ⌥ tapped under a held Enter', [false, false]],
+        ['⌘ pressed under it', [true]],
+        ['⌘ held on, ⇧ tapped', [true, true, true]],
+    ])('%s ends no press', (_what, changes) => {
+        const key = createKeyPress();
+        key.pressed();
+        for (const isCmd of changes) key.modifiers(isCmd);
+        expect(key.pressed()).toBe('repeat');
+    });
+
+    test('a ⌘Enter whose ⌘ went down before the box had the keyboard ends with ⌘ too', () => {
+        const key = createKeyPress();
+        key.pressed(true);
+        key.modifiers(false);
+        expect(key.pressed()).toBe('act');
+    });
+
+    test('⌘ let go after the box lost the keyboard ends no later press', () => {
+        const key = createKeyPress();
+        key.modifiers(true);
+        key.blurred();
+        key.pressed();
+        key.modifiers(false);
+        expect(key.pressed()).toBe('repeat');
     });
 
     test('a box that lost focus ends the press, so a key-up it never heard does not stick', () => {

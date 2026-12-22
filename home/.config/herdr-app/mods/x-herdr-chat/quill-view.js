@@ -166,7 +166,7 @@ export function createQuill({
             quills.apply(file, { text, type: 'typed' });
             made.set_selected_range({ end: caret, start: caret });
             // ⌘Enter reaches here, Enter is the quill's own action (QUILL_ENTER); a held key's repeats act once
-            if (quillKeys.pressed() === 'repeat') return;
+            if (quillKeys.pressed(act === 'push') === 'repeat') return;
             if (act === 'push') sendPath().push(made, cx);
             else if (act === 'click') sendPath().click(made, cx);
         });
@@ -332,7 +332,7 @@ export function createQuill({
                     if (event) sendPath().hold.step(event, cx);
                 })
                 .on_modifiers_changed((e) => {
-                    if (!e.modifiers.platform) quillKeys.modifiersReleased();
+                    quillKeys.modifiers(Boolean(e.modifiers.platform));
                 })
                 .child(slashList(t))
                 .child(attachmentsRow(t))
@@ -705,7 +705,7 @@ export function createQuill({
         /** @param {boolean} [isSending] under a ⌘Enter that sent another box's words: its repeats here are that press's */
         focus(isSending) {
             box?.focus();
-            if (isSending) quillKeys.pressed();
+            if (isSending) quillKeys.pressed(true);
         },
         follow,
         isFocused: () => isQuillFocused,

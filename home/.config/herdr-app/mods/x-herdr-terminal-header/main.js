@@ -25,6 +25,7 @@ import {
 } from 'herdr';
 
 import { hinted } from './hint.js';
+import { keyHint } from './parts.js';
 import { SIZE, sans } from './ui-type.js';
 
 const LABEL = 'x-herdr-terminal';
@@ -329,7 +330,11 @@ export default class QuickTerm extends View {
                         .hover((s) => s.bg(t.hover).text_color(t.foreground))
                         .on_click(() => run('layout.hide', { id: 'tray' }))
                         .child('×'),
-                    ['hide', ['⌃', 'J'], '· the terminal keeps running'],
+                    [
+                        'hide',
+                        keyHint('layout.toggle:tray'),
+                        '· the terminal keeps running',
+                    ],
                 ),
             );
     }

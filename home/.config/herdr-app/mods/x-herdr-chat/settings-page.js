@@ -6,7 +6,7 @@
 
 export const KEPT_PAGE_MS = 10 * 1000;
 
-/** what Esc does in settings: a key recording gives the rebind up, else the window closes @param {string | null} recording */
+/** what Esc does in settings: a key recording gives the rebind up, else the window closes @param {unknown} recording the key being changed, null for none */
 export const escapeAct = (recording) => (recording ? 'cancel' : 'close');
 
 /** @param {string} overlay */

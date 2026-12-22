@@ -18,7 +18,7 @@ import { focusBorder } from './focus-ring.js';
 import { hinted } from './hint.js';
 import { rebind } from './hotkeys.js';
 import { ICONS } from './icons.js';
-import { stepper } from './parts.js';
+import { chordCaps, stepper } from './parts.js';
 import {
     keysView,
     metalHudNow,
@@ -87,6 +87,7 @@ const ink = (t, alpha) =>
 /** @typedef {import('./settings-model.js').Row} Row */
 /** @typedef {import('./settings-model.js').Page} Page */
 /** @typedef {ReturnType<typeof keysView>} KeysShown */
+/** @typedef {import('./hotkeys.js').KeyRow} KeyRow */
 
 /**
  * the window's state and its presses; `render` draws it
@@ -105,7 +106,8 @@ export function createSettingsWindow(at, cx) {
         notes: /** @type {Record<string, string>} */ ({}),
         page: pageOnOpen(localStorage, at.overlay, at.page, Date.now()),
         pending: /** @type {Record<string, unknown>} */ ({}),
-        recording: /** @type {string | null} */ (null),
+        /** the row whose key he is changing */
+        recording: /** @type {KeyRow | null} */ (null),
         values: /** @type {Record<string, unknown>} */ ({}),
         /** the window's own keys: Esc, wherever focus sits inside it */
         windowKeys: cx.focus_handle(),
@@ -125,11 +127,12 @@ export function createSettingsWindow(at, cx) {
     };
     // a box per note row, made here since a text state is never made while drawing
     for (const r of settingRows) {
-        if (r.control.kind === 'emoji' || r.control.kind === 'number') {
-            const isNumber = r.control.kind === 'number';
+        const { kind } = r.control;
+        if (kind === 'emoji' || kind === 'number' || kind === 'word') {
+            const isNumber = kind === 'number';
             const box = InputState.new({ placeholder: String(r.default) });
-            // a refused emoji or number says why on its row and the box takes the kept one back; an empty emoji box is the
-            // default, an empty number box the kept number
+            // a refused emoji or number says why on its row and the box takes the kept one back; an empty emoji or word box is
+            // the default, an empty number box the kept number
             /** @param {any} _e @param {any} cx */
             const keep = (_e, cx) => {
                 // a save still in flight is the kept value, so a quick second edit is judged against it
@@ -157,34 +160,7 @@ export function createSettingsWindow(at, cx) {
             s.wordBoxes.set(r.key, box);
             continue;
         }
-        if (r.control.kind === 'word') {
-            const box = InputState.new({ placeholder: String(r.default) });
-            /** @param {any} _e @param {any} cx */
-            const keep = (_e, cx) => {
-                const word = String(box.value()).trim();
-                // nothing is kept before the stored words are read, nor a word that did not change
-                if (
-                    !s.isNotesReady ||
-                    (word || r.default) === (s.values[r.key] ?? r.default)
-                )
-                    return;
-                writeSettings({ [r.key]: word || r.default }).catch((e) =>
-                    notify({
-                        body: String(e?.message ?? e),
-                        level: 'error',
-                        title: 'the word was not saved',
-                    }),
-                );
-                if (!word) box.set_value(String(r.default));
-                cx.notify();
-            };
-            box.on('submit', keep);
-            box.on('blur', keep);
-            heldBy(box);
-            s.wordBoxes.set(r.key, box);
-            continue;
-        }
-        if (r.control.kind !== 'text') continue;
+        if (kind !== 'text') continue;
         const box = TextareaState.new({});
         heldBy(box);
         box.set_auto_grow(3, 10);
@@ -314,14 +290,7 @@ export function createSettingsWindow(at, cx) {
         );
         if (!next) return;
         if (next.box !== null) box.set_value(next.box);
-        writeSettings({ [key]: next.row }).catch((e) =>
-            notify({
-                body: String(e?.message ?? e),
-                level: 'error',
-                title: 'the note was not saved',
-            }),
-        );
-        cx.notify();
+        change(key, next.row, cx);
     }
 
     // the Keys page took a chord for the key being recorded: Esc gives up, a lone modifier waits for the rest
@@ -351,12 +320,12 @@ export function createSettingsWindow(at, cx) {
                             ? `${keystroke} types into a terminal; pick a chord with ⌘ or ⌥`
                             : r.refused
                               ? `${keystroke} is taken by «${r.refused}»`
-                              : `${from} is no longer bound`;
+                              : `${from.key} is no longer bound`;
                 else {
                     // the save reloads this chat: the window comes back on the keys page
                     keepPage(localStorage, at.overlay, s.page, Date.now());
                     await saveKeys(text, r.keys);
-                    s.keysNote = `${from} → ${keystroke}`;
+                    s.keysNote = `${from.key} → ${keystroke}`;
                 }
                 s.keys = keysView((await readKeys()).keys);
             } catch (e) {
@@ -378,9 +347,9 @@ export function createSettingsWindow(at, cx) {
         },
         recordKey,
         saveNote,
-        /** @param {string} key @param {any} cx */
-        startRecording(key, cx) {
-            s.recording = key;
+        /** @param {KeyRow} row @param {any} cx */
+        startRecording(row, cx) {
+            s.recording = row;
             s.keysNote = '';
             s.keyCapture.focus();
             cx.notify();
@@ -404,11 +373,11 @@ export function createSettingsWindow(at, cx) {
 /**
  * @typedef {{ page: string, values: Record<string, unknown>, notes: Record<string, string>,
  *   noteBoxes: Map<string, any>, wordBoxes: Map<string, any>, noteDefaults: Record<string, string>, isNotesReady: boolean,
- *   keys: KeysShown, keysNote: string, keyCapture: any, recording: string | null,
+ *   keys: KeysShown, keysNote: string, keyCapture: any, recording: KeyRow | null,
  *   change: (key: string, value: unknown, cx: any) => void, close: () => void, pickPage: (id: string, cx: any) => void,
  *   recordKey: (keystroke: string, cx: any) => void, saveNote: (key: string, isReset: boolean, cx: any) => void,
  *   scrolls: Map<string, import('gpui-base').ScrollHandle>, tab: ReturnType<typeof createSettingsTab>,
- *   startRecording: (key: string, cx: any) => void, windowKeys: any, boxFocus: any, heldBox: () => any }} WindowState
+ *   startRecording: (row: KeyRow, cx: any) => void, windowKeys: any, boxFocus: any, heldBox: () => any }} WindowState
  */
 
 /** @param {any} t @param {WindowState} w */
@@ -1012,22 +981,6 @@ function noteBox(t, w, r, needs) {
         );
 }
 
-// a key as macOS prints it: cmd-shift-k → ⌘⇧K
-/** @param {string} key */
-const keyLabel = (key) =>
-    key
-        .split('-')
-        .map(
-            (p) =>
-                /** @type {Record<string, string>} */ ({
-                    alt: '⌥',
-                    cmd: '⌘',
-                    ctrl: '⌃',
-                    shift: '⇧',
-                })[p] ?? (p.length === 1 ? p.toUpperCase() : p),
-        )
-        .join('');
-
 /** @param {any} t @param {string} text @param {boolean} isRecording */
 const keyCap = (t, text, isRecording) =>
     div()
@@ -1049,28 +1002,35 @@ const keyCap = (t, text, isRecording) =>
 /** @param {any} t @param {WindowState} w */
 function keysPage(t, w) {
     // a key's cap is its button: a press records the next chord for it, Esc gives up
-    /** @param {string} key @param {string} what */
-    const cap = (key, what) => {
-        const isRecording = w.recording === key;
+    /** @param {KeyRow & { isLocal?: boolean }} row @param {string} what */
+    const cap = ({ action, isLocal, key }, what) => {
+        // two rows may show one chord: ours, refused, and herdr's own that holds it
+        const id = `chat-settings-key-${key}-${action}`;
+        if (isLocal)
+            return keyCap(t, chordCaps(key).join(''), false)
+                .id(id)
+                .tooltip('the quill reads this key itself: it stays');
+        const isRecording =
+            w.recording?.action === action && w.recording.key === key;
         const capEl = div()
-            .id(`chat-settings-key-${key}`)
+            .id(id)
             .flex_none()
             .cursor_pointer()
             .rounded(6)
             .hover((/** @type {any} */ x) => x.opacity(0.8))
             .on_click((/** @type {any} */ _e, /** @type {any} */ cx) => {
                 cx.stop_propagation();
-                w.startRecording(key, cx);
+                w.startRecording({ action, key }, cx);
             })
             .child(
                 keyCap(
                     t,
-                    isRecording ? 'press keys…' : keyLabel(key),
+                    isRecording ? 'press keys…' : chordCaps(key).join(''),
                     isRecording,
                 ),
             );
         return isRecording
-            ? hinted(t, `chat-settings-key-${key}-hint`, capEl, [
+            ? hinted(t, `${id}-hint`, capEl, [
                   'press the new keys ·',
                   ['esc'],
                   'to cancel',
@@ -1129,7 +1089,7 @@ function keysPage(t, w) {
             .children(
                 w.keys.ours.map((k) =>
                     keyRow(
-                        cap(k.key, k.title),
+                        cap(k, k.title),
                         k.title,
                         k.takenBy
                             ? `refused: herdr’s «${k.takenBy}» holds this key`
@@ -1139,8 +1099,8 @@ function keysPage(t, w) {
             )
             .child(heading(t, 'herdr’s own'))
             .children(
-                w.keys.herdr.map(([key, action]) =>
-                    keyRow(cap(key, action), action, null),
+                w.keys.herdr.map((k) =>
+                    keyRow(cap(k, k.action), k.action, null),
                 ),
             ),
     ];

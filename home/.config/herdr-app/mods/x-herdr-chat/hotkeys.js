@@ -79,8 +79,7 @@ export function keysWithOurs(herdrKeys, ours) {
         if (taken !== undefined) {
             refused.push({
                 ...k,
-                takenBy:
-                    typeof taken === 'string' ? taken : JSON.stringify(taken),
+                takenBy: actionText(taken),
             });
             continue;
         }
@@ -96,25 +95,34 @@ export function keysWithOurs(herdrKeys, ours) {
 // § Keys: ctrl+c, ctrl+d, ctrl+r, …)
 const TYPES = /^(shift-)?[^-]$|^ctrl-[a-z[]$/;
 
+/** what a key does, as one string: a layout command is an object in his file @param {unknown} action */
+export const actionText = (action) =>
+    typeof action === 'string' ? action : JSON.stringify(action);
+
+/** one row of the Keys page: herdr may hold one action on two chords, so a row is its action and its chord @typedef {{ action: string, key: string }} KeyRow */
+
 /**
- * a key moved from one chord to another, ours or herdr's, kept in his keys.json in its place; a chord already held is
- * refused by the name of what holds it, a chord that types by `typing`
- * @param {Record<string, Record<string, unknown>>} herdrKeys @param {string} from @param {string} to
+ * a row's action moved to another chord, ours or herdr's, kept in his keys.json in its place; one of ours that holds no
+ * chord (herdr has its own) takes the new one. a chord already held is refused by the name of what holds it, a chord that
+ * types by `typing`
+ * @param {Record<string, Record<string, unknown>>} herdrKeys @param {KeyRow} row @param {string} to
  * @returns {{ keys: Record<string, Record<string, unknown>> } | { refused: string | null }}
  */
-export function rebind(herdrKeys, from, to) {
+export function rebind(herdrKeys, { action, key }, to) {
     const global = herdrKeys.global ?? {};
-    if (!(from in global)) return { refused: null };
+    const our = OUR_KEYS.find((k) => k.action === action);
+    if (our?.isLocal) return { refused: null };
+    const from = Object.keys(global).find(
+        (k) => actionText(global[k]) === action && (our || k === key),
+    );
+    if (!from && !our) return { refused: null };
     if (from === to) return { keys: herdrKeys };
     if (TYPES.test(to)) return { refused: 'typing' };
-    const holder = global[to];
-    if (holder !== undefined)
-        return {
-            refused:
-                typeof holder === 'string' ? holder : JSON.stringify(holder),
-        };
-    const moved = Object.fromEntries(
-        Object.entries(global).map(([k, a]) => [k === from ? to : k, a]),
-    );
+    if (global[to] !== undefined) return { refused: actionText(global[to]) };
+    const moved = from
+        ? Object.fromEntries(
+              Object.entries(global).map(([k, a]) => [k === from ? to : k, a]),
+          )
+        : { ...global, [to]: action };
     return { keys: { ...herdrKeys, global: moved } };
 }

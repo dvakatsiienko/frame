@@ -44,6 +44,7 @@ vi.mock('herdr', () => ({
     appHome: () => '/app',
     exec: async () => ({ code: 1, stderr: '', stdout: '' }),
     home: () => '/Users/me',
+    keys: () => [],
     layout: () => ({
         root: {
             children: [

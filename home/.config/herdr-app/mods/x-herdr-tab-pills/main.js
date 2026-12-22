@@ -40,7 +40,7 @@ import { focusedLine } from './focused-line.js';
 import { groundFollow } from './ground.js';
 import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
-import { cornerStrip, stateColor, stateStrip } from './parts.js';
+import { cornerStrip, keyHint, stateColor, stateStrip } from './parts.js';
 import { Picker } from './picker.js';
 import {
     ASK_CONTEXT,
@@ -712,12 +712,12 @@ export default class TabPills extends View {
                                     12,
                                 ),
                             );
-                        // ⌘W closes the shown tab, so only its × names the key
+                        // the key closes the shown tab, so only its × names it
                         return card.child(
                             this.drag.isIdle() && c.active
                                 ? hinted(t, `pill-hint-${c.id}`, closeX, [
                                       'close tab',
-                                      ['⌘', 'W'],
+                                      keyHint('x-herdr-tab-pills.close'),
                                   ])
                                 : closeX,
                         );

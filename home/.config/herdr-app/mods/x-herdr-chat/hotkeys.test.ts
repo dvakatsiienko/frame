@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { OUR_KEYS, type OurKey, keysWithOurs, rebind } from './hotkeys.js';
+import {
+    OUR_KEYS,
+    type OurKey,
+    actionText,
+    keysWithOurs,
+    rebind,
+} from './hotkeys.js';
 
 const ours: [OurKey, OurKey] = [
     { action: 'x-herdr-chat.focus', key: 'cmd-k', title: 'Focus the quill' },
@@ -143,17 +149,49 @@ describe('a rebind kept in his keys.json', () => {
 describe('rebind', () => {
     const his = {
         global: {
-            'cmd-e': 'x-herdr-chat.deck',
+            'cmd-e': 'x-herdr-status.deck',
             'cmd-k': 'x-herdr-chat.focus',
             'cmd-t': 'tab.new',
         },
     };
 
-    test('our key moves to a free key, the old one leaves', () => {
-        expect(rebind(his, 'cmd-e', 'cmd-j')).toEqual({
+    const DECK = { action: 'x-herdr-status.deck', key: 'cmd-e' };
+    const TAB = { action: 'tab.new', key: 'cmd-t' };
+
+    test('one of ours with no key of its own takes the new one, whatever holds the chord it wanted', () => {
+        const keys = { global: { 'cmd-e': 'app.other' } };
+        expect(rebind(keys, DECK, 'cmd-j')).toEqual({
             keys: {
                 global: {
-                    'cmd-j': 'x-herdr-chat.deck',
+                    'cmd-e': 'app.other',
+                    'cmd-j': 'x-herdr-status.deck',
+                },
+            },
+        });
+        expect(rebind(keys, DECK, 'cmd-e')).toEqual({ refused: 'app.other' });
+    });
+
+    test('a layout command, an object in his file, moves by its row', () => {
+        const chat = { args: { child: 'chat' }, command: 'layout.select' };
+        expect(
+            rebind(
+                { global: { 'cmd-alt-n': chat } },
+                { action: actionText(chat), key: 'cmd-alt-n' },
+                'cmd-u',
+            ),
+        ).toEqual({ keys: { global: { 'cmd-u': chat } } });
+    });
+
+    test('a key the quill reads itself never enters his file', () => {
+        const send = { action: 'x-herdr-chat.send', key: 'cmd-enter' };
+        expect(rebind(his, send, 'cmd-j')).toEqual({ refused: null });
+    });
+
+    test('our key moves to a free key, the old one leaves', () => {
+        expect(rebind(his, DECK, 'cmd-j')).toEqual({
+            keys: {
+                global: {
+                    'cmd-j': 'x-herdr-status.deck',
                     'cmd-k': 'x-herdr-chat.focus',
                     'cmd-t': 'tab.new',
                 },
@@ -164,29 +202,31 @@ describe('rebind', () => {
     test('a herdr key moves the same way, in its place', () => {
         // biome sorts the fixture's keys, so its order is cmd-e, cmd-k, cmd-t: the moved key keeps cmd-e's place
         expect(
-            Object.entries(keysOf(rebind(his, 'cmd-e', 'cmd-j'))?.global ?? {}),
+            Object.entries(keysOf(rebind(his, DECK, 'cmd-j'))?.global ?? {}),
         ).toEqual([
-            ['cmd-j', 'x-herdr-chat.deck'],
+            ['cmd-j', 'x-herdr-status.deck'],
             ['cmd-k', 'x-herdr-chat.focus'],
             ['cmd-t', 'tab.new'],
         ]);
-        expect(keysOf(rebind(his, 'cmd-t', 'cmd-y'))?.global?.['cmd-y']).toBe(
+        expect(keysOf(rebind(his, TAB, 'cmd-y'))?.global?.['cmd-y']).toBe(
             'tab.new',
         );
     });
 
     test('a key already held is refused by the name of what holds it', () => {
-        expect(rebind(his, 'cmd-e', 'cmd-t')).toEqual({ refused: 'tab.new' });
+        expect(rebind(his, DECK, 'cmd-t')).toEqual({ refused: 'tab.new' });
     });
 
     test('a key that is not bound, or the same key, changes nothing', () => {
-        expect(rebind(his, 'cmd-x', 'cmd-y')).toEqual({ refused: null });
-        expect(rebind(his, 'cmd-e', 'cmd-e')).toEqual({ keys: his });
+        expect(
+            rebind(his, { action: 'tab.new', key: 'cmd-x' }, 'cmd-y'),
+        ).toEqual({ refused: null });
+        expect(rebind(his, DECK, 'cmd-e')).toEqual({ keys: his });
     });
 
     test('a key herdr reads its own way is refused: plain letters and bare ctrl-letters go to the program', () => {
-        expect(rebind(his, 'cmd-e', 'd')).toEqual({ refused: 'typing' });
-        expect(rebind(his, 'cmd-e', 'ctrl-c')).toEqual({ refused: 'typing' });
+        expect(rebind(his, DECK, 'd')).toEqual({ refused: 'typing' });
+        expect(rebind(his, DECK, 'ctrl-c')).toEqual({ refused: 'typing' });
     });
 });
 

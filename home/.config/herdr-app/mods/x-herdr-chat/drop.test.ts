@@ -84,6 +84,7 @@ vi.mock('herdr', () => ({
     focused: () =>
         at.agents.length ? { agent: 't1', tab: 'tab', terminal: 't1' } : null,
     home: () => '/Users/me',
+    keys: () => [],
     layout: () => at.layout,
     panes: () => [{ pane: 'p1', tab: 'tab', terminal: 't1' }],
     props: () => at.props,
