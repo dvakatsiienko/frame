@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T06:02:52Z'
+updated_date: '2026-12-22T06:17:30Z'
 field_updated_at:
-  content: '2026-12-22T06:02:52.240Z'
+  content: '2026-12-22T06:17:30.850Z'
 labels:
   - s
   - clio-main
@@ -87,4 +87,8 @@ PK-349:W3216 (2026-12-22 08:02, dima): Which model to continue the cv design wit
 PK-349:W3217 (2026-12-22 08:02, dima): First I want to tune our execution pace so the 5-hour window is properly used, and to have the autopilot discussion with you.
 PK-349:W3218 (2026-12-22 08:02, dima): Ideally our usage sits at about the same spot as the pace. We started ahead of it, so we have 32 spare percent to catch up. After the reset, see how two lanes go: do they run ahead of the pace too fast?
 PK-349:W3219 (2026-12-22 08:02, dima): Measure how fast the 5-hour window burns, a standing ask for today and maybe the next few days, since we have 2x usage for quite a long time. Help me find the proper speed: do we need two lanes for everything to run smoothly, or is one lane enough? ❓
+
+PK-349:W3220 (2026-12-22 08:14, dima): With one lane the 5-hour window stays at the same spot, so one lane is most likely enough to keep us on track. The second lane catches up with this window; after the reset we see how it goes. If two lanes run too far over the pace, gracefully finish the second and keep one. Keep measuring, to help me figure out the good lane setup.
+PK-349:W3221 (2026-12-22 08:14, dima, o3 steer): Notes, no action yet: I have quite a lot of usage in my own plan and $500 a week on the Duet side, parked. I can do design in Duet and code in herdr, and I'm thinking how to spend it all. You move everyone; I connect you to my side stuff at some point.
+PK-349:W3222 (2026-12-22 08:14, dima, o3 steer): I'll be AFK at some point today, to bake bread in an air fryer, once I figured out the 5-hour pace: I don't want it to run away while I'm gone. I want to get the gains out of this promotion with lots of free usage.
 <!-- SECTION:NOTES:END -->
