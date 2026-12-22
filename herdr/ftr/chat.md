@@ -572,7 +572,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given dima has typed into an ask's steer field
   - when x-herdr-orbit reloads
   - then the field shows his text again
-  - and after a herdr restart too; the text goes when the ask leaves orbit or its thread changes it, and a week after its thread was last seen; a phases steer the same (FRM-768)
+  - and after a herdr restart too; the text goes when the ask leaves orbit or its thread changes it, and once no read found its thread for a week of the window open; a phases steer the same (FRM-768)
 - ⬜ a sent steer stays in sight until the ask leaves
   - given dima typed a steer on an ask
   - when he presses 🛎️ tick or 🔁 replay

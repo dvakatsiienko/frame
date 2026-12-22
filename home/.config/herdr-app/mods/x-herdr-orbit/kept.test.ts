@@ -420,7 +420,7 @@ test('words kept for an ask that left with herdr closed, or for a thread a week 
     at.scope = 'deck';
     landed([], {
         ...KEPT,
-        away: JSON.stringify({ gone: 1 }),
+        away: JSON.stringify({ at: 1, hours: { gone: 167 } }),
         'steer-files:a:o9': '["/tmp/old.png"]',
         'steer:a:o9': 'left',
         'steer:gone:o1': 'left',

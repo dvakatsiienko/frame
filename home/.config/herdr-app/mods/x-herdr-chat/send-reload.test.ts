@@ -512,6 +512,81 @@ describe('his words outlive a tab switch, a reload and a busy terminal', () => {
             },
         );
 
+        /** the context of a build a reload can end: every use of it throws from then on, as herdr's does */
+        function mortal(cx: Record<string, unknown>) {
+            let isDead = false;
+            const own: Record<string, unknown> = {
+                notify: () => {
+                    if (isDead) throw new Error('reloaded');
+                },
+                sleep: async () => {
+                    await new Promise((done) => setTimeout(done, 1));
+                    if (isDead) throw new Error('reloaded');
+                },
+                spawn: (run: (cx: unknown) => Promise<unknown>) =>
+                    void Promise.resolve(run(own)).catch(() => {}),
+                timer: cx.timer,
+            };
+            return { cx: own as never, die: () => (isDead = true) };
+        }
+
+        test('× cut before its ↑: the old build presses nothing, and the messages stay queued', async () => {
+            const w = world();
+            const old = mortal(w.cx);
+            const over = new Promise<void>((done) =>
+                w.load().path.unsend('first', old.cx, done),
+            );
+            old.die();
+            w.load().path.restore(w.cx as never);
+            await over;
+            expect(
+                vi.mocked(hc).mock.calls.filter(([args]) => args[0] === 'keys'),
+            ).toEqual([]);
+        });
+
+        test('× that ends on the reload before the new build looks: the messages still come back', async () => {
+            const w = world();
+            const old = mortal(w.cx);
+            const over = new Promise<void>((done) =>
+                w.load().path.unsend('first', old.cx, done),
+            );
+            await vi.waitFor(
+                () =>
+                    expect(
+                        vi
+                            .mocked(hc)
+                            .mock.calls.some(([args]) => args[2] === 'up'),
+                    ).toBe(true),
+                { interval: 1 },
+            );
+            old.die();
+            await over;
+            written = popAll('first', 'second');
+            // one more reload cuts the build that was ending it
+            const cut = mortal(w.cx);
+            w.load().path.restore(cut.cx);
+            cut.die();
+            await settled();
+            const next = w.load();
+            next.path.restore(w.cx as never);
+            await settled();
+            expect(next.text(A)).toBe('first\n\nsecond');
+        });
+
+        test('a push cut while its mark comes off leaves his words in the quill, once', async () => {
+            const w = world();
+            const old = mortal(w.cx);
+            const chat = w.load();
+            chat.quills.apply(A, { text: 'mine', type: 'typed' });
+            chat.path.push({ value: () => 'mine' } as never, old.cx);
+            old.die();
+            await settled();
+            const next = w.load();
+            next.path.restore(w.cx as never);
+            await settled();
+            expect([next.text(A), sendsTo()]).toEqual(['mine', []]);
+        });
+
         test('a note still waiting its turn is its draft again, and the old build never sends it', async () => {
             const w = world();
             const chat = w.load();

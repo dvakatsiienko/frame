@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 
 import { leftKeys } from './left-keys.js';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 const storeOf = (kept: Record<string, string>) => ({
     getItem: (key: string) => kept[key] ?? null,
     key: (i: number) => Object.keys(kept)[i] ?? null,
@@ -39,27 +39,42 @@ test.each([
     expect(leftKeys(storeOf(kept), [row('a', ['o2', 'o12'])], 0)).toEqual(left);
 });
 
-test('a thread no read finds keeps his words a week, then lets them go', () => {
+/** a read an hour, `hours` of them */
+const readsFor = (
+    store: ReturnType<typeof storeOf>,
+    hours: number,
+    from: number,
+    rows: ReturnType<typeof row>[] = [],
+) => {
+    let left: string[] = [];
+    for (let i = 0; i < hours; i++)
+        left = leftKeys(store, rows, from + i * HOUR, ['gone:o3']);
+    return left;
+};
+
+test('a thread no read finds for a week lets his words go', () => {
     const store = storeOf({ 'steer:gone:o1': 'x' });
-    const at = (now: number) => leftKeys(store, [], now, ['gone:o3']);
-    expect([at(DAY), at(7 * DAY), at(8 * DAY)]).toEqual([
-        [],
-        [],
-        ['gone:o1', 'gone:o3'],
-    ]);
+    expect(readsFor(store, 168, 0)).toEqual([]);
+    expect(readsFor(store, 1, 168 * HOUR)).toEqual(['gone:o1', 'gone:o3']);
+});
+
+test.each([
+    ['the mac slept eight days', 8 * 24 * HOUR],
+    ['the clock was set back', -HOUR],
+])('%s: one read clears nothing', (_what, later) => {
+    const store = storeOf({ 'steer:gone:o1': 'x' });
+    readsFor(store, 1, 0);
+    expect(readsFor(store, 1, later)).toEqual([]);
 });
 
 test('a thread that came back starts its week again', () => {
-    const store = storeOf({ 'steer:a:o1': 'x' });
-    leftKeys(store, [], DAY);
-    leftKeys(store, [row('a', ['o1'])], 5 * DAY);
-    expect([
-        leftKeys(store, [], 6 * DAY),
-        leftKeys(store, [], 9 * DAY),
-    ]).toEqual([[], []]);
+    const store = storeOf({ 'steer:gone:o1': 'x' });
+    readsFor(store, 160, 0);
+    readsFor(store, 1, 160 * HOUR, [row('gone', ['o1', 'o3'])]);
+    expect(readsFor(store, 160, 161 * HOUR)).toEqual([]);
 });
 
-test('stamps that do not parse start anew', () => {
-    const store = storeOf({ away: '{"a":', 'steer:a:o1': 'x' });
-    expect(leftKeys(store, [], 9 * DAY)).toEqual([]);
+test('a record that does not parse starts anew', () => {
+    const store = storeOf({ away: '{"at":', 'steer:a:o1': 'x' });
+    expect(leftKeys(store, [], 9 * HOUR)).toEqual([]);
 });

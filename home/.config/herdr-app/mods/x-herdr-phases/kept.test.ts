@@ -259,7 +259,7 @@ test('a plan that left takes its steer with it', async () => {
 test('a plan’s words of a thread a week gone leave the store', async () => {
     landed(['step one'], {
         kept: {
-            away: JSON.stringify({ gone: 1 }),
+            away: JSON.stringify({ at: 1, hours: { gone: 167 } }),
             'plan-sent:gone': '{"at":1}',
             'steer:a:plan': 'mine',
             'steer:gone:plan': 'left',

@@ -33,6 +33,19 @@ const PUSH_HOLDS =
     'Not sent: a push from orbit is still typing into this thread';
 const PICK_HOLDS = 'Not sent: a switch is still typing into this thread';
 const RELOADED = 'the chat reloaded as it went: look before you send it again';
+/**
+ * whether this build of the chat still runs: a reloaded one's awaits go on until its next `cx` use, which throws. asked
+ * right before a step that would type or keep his words behind the new build's back
+ * @param {Pick<Context, 'notify'>} cx
+ */
+function isLive(cx) {
+    try {
+        cx.notify();
+        return true;
+    } catch {
+        return false;
+    }
+}
 /** `cameOf` waits 10 s for a send's process to go, and herdr stops one at 30 s */
 const RUNNING_READS = 6;
 
@@ -226,6 +239,7 @@ export function createSendPath({
         sending(cx);
         const out = await notes.release(file, id, back);
         if ('reason' in out) return out.reason;
+        if (!isLive(cx)) return null;
         // no words for the quill: a note comes back as its own draft, by notes.js
         const sent = keptSends.add({
             address,
@@ -254,6 +268,8 @@ export function createSendPath({
      * @param {Context} cx
      */
     function send(text, note, { address, file }, cx) {
+        // his draft still holds the words, and the new build draws it
+        if (!isLive(cx)) return;
         const isShown = () => shownFile() === file;
         const blocked = sendBlocked(typerOf(address));
         if (blocked) return isShown() ? say(blocked, cx) : undefined;
@@ -399,7 +415,8 @@ export function createSendPath({
                 },
             );
         } finally {
-            keptSends.done(id);
+            // cut by a second reload, the record stays for the build after it
+            if (isLive(cx)) keptSends.done(id);
             typingInto.delete(address);
             cx.notify();
         }
@@ -462,6 +479,7 @@ export function createSendPath({
                 if (start === null)
                     return tell('not taken back: its transcript did not read');
                 const isNormal = isVimNormal(screen, editorMode());
+                if (!isLive(cx)) return;
                 // from here his words stand only in Claude's box: a reload finds the pull and ends it
                 pull = keptSends.add({
                     address,
@@ -529,7 +547,8 @@ export function createSendPath({
                 const back = held.length ? `: ${handBack(held)}` : '';
                 tell(`not taken back: ${String(error)}${back}`);
             } finally {
-                if (pull) keptSends.done(pull);
+                // cut by a reload, the record stays: the new build ends the pull
+                if (pull && isLive(cx)) keptSends.done(pull);
                 done();
                 typingInto.delete(address);
                 cx.notify();
