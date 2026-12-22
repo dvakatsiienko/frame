@@ -1,9 +1,6 @@
 #!/bin/bash
-# vitest as the ubuntu runner sees the repo: a clean clone (no git-crypt key, so ciphertext),
-# an empty HOME and CI=1. a test that reads dima's mac goes red here, before the push.
-# node_modules are symlinked from the main checkout, so no install runs.
+# the push's suites, in script/suites-in-clean-clone.sh: a test that reads dima's mac goes red here, before the push.
 set -euo pipefail
-repo=$(git rev-parse --show-toplevel)
 sha=${1:-}
 step_ref=
 remote_sha=
@@ -56,36 +53,15 @@ if [ -n "$named" ] && [ -z "$carries_code" ]; then
     fi
     exit 0
 fi
-# turbo's one cache, shared by the main checkout, every worktree and this copy: the clone's own git dir would start it cold (FRM-740)
-export TURBO_CACHE_DIR=${TURBO_CACHE_DIR:-$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.turbo/cache}
-# a hook may export GIT_DIR and friends: a fixture's git, or this clone's, must never write the real repo, as in index-run.sh
-# shellcheck disable=SC2046
-unset $(git rev-parse --local-env-vars)
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/runner-twin.XXXXXX")
-trap 'rm -rf "$tmp"' EXIT
-
-# --shared reads the objects in place: a --no-local clone packed and copied the whole 450 MB object store, ~20 s of the twin
-git clone -q --shared --no-checkout "$repo" "$tmp/frame"
-git -C "$tmp/frame" checkout -q "$(git -C "$repo" rev-parse "$sha")"
-for dir in . $(jq -r '.workspaces // [] | .[]' "$repo/package.json"); do
-    [ -d "$repo/$dir/node_modules" ] && ln -s "$repo/$dir/node_modules" "$tmp/frame/$dir/node_modules"
-done
-
-cd "$tmp/frame"
+tested=$(git rev-parse --short "$sha")
 step_start=$(date +%FT%T%z)
 step_load=$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')
 step_code=0
-# the push tasks through turbo: a task whose files a green run already read replays; each task takes its own empty HOME,
-# CI=1 and vitest module cache (script/turbo-vitest.ts), and a red is never stored
-bash script/turbo.sh run gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest --continue --output-logs=errors-only --concurrency=2 --summarize || step_code=$?
+"$(dirname "$0")/suites-in-clean-clone.sh" "$sha" gate:test-gate-tools gate:test-x-go gate:test-sline gate:test-herdr gate:test-clio gate:test-mods gate:test-rest || step_code=$?
 # one row in gate-steps.log, read by docs/test-drive/gate-speed.md: a red here on a commit whose test step was related is what the trial counts.
-# its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay. turbo's run summary sits inside this copy, which dies
-# at exit: it moves to the state dir, named by its time and the tested sha, so `bun run turbo:report` reads each task's hit and seconds
+# its 9th column is the cpu one (a dash here), its 10th the remote sha, for a replay
 if [ -z "${VITEST:-}" ]; then
-    mkdir -p "$state/turbo-runs"
-    for summary in .turbo/runs/*.json; do
-        [ ! -e "$summary" ] || mv "$summary" "$state/turbo-runs/$(date +%Y%m%dT%H%M%S)-$(git rev-parse --short HEAD).json"
-    done
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\ttest:twin\t-\t%s\n' "$step_start" "$step_load" "$([ -n "$step_ref" ] && echo push || echo other)" "${step_ref:-unnamed}" "$(git rev-parse --short HEAD)" "$SECONDS" "$step_code" "${remote_sha:--}" >>"$state/gate-steps.log"
+    mkdir -p "$state"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\ttest:twin\t-\t%s\n' "$step_start" "$step_load" "$([ -n "$step_ref" ] && echo push || echo other)" "${step_ref:-unnamed}" "$tested" "$SECONDS" "$step_code" "${remote_sha:--}" >>"$state/gate-steps.log"
 fi
 exit "$step_code"

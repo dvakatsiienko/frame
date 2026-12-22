@@ -1,0 +1,154 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { expect, test } from 'vitest';
+
+import { commitsOf, rowsOfRewrite } from './commit-ledger.ts';
+import { gitEnv } from './git-fixture.ts';
+
+const root = join(import.meta.dirname, '../..');
+
+// a repo whose queue only runs its command and whose clean clone notes the sha and the suites it was given
+function fixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'test-piece-'));
+  const repo = join(dir, 'repo');
+  const env = { ...gitEnv(), X_STATE: join(dir, 'state') };
+  const write = (path: string, text: string) => {
+    mkdirSync(join(repo, dirname(path)), { recursive: true });
+    writeFileSync(join(repo, path), text, { mode: 0o755 });
+  };
+  mkdirSync(join(repo, 'script/lib'), { recursive: true });
+
+  for (const file of [
+    'test-piece.ts',
+    'lib/commit-ledger.ts',
+    'lib/piece-suites.ts',
+    'lib/memory-only.sh',
+  ])
+    copyFileSync(join(root, 'script', file), join(repo, 'script', file));
+  write('script/gate-queue.sh', '#!/bin/bash\nshift\nexec "$@"\n');
+  write(
+    'script/suites-in-clean-clone.sh',
+    `#!/bin/bash\necho "$*" >>"${ dir }/ran"\n[ ! -e "${ dir }/red" ]\n`,
+  );
+  write(
+    'turbo.json',
+    JSON.stringify({
+      globalDependencies: [ 'bun.lock' ],
+      tasks:              {
+        '//#gate:test-a':    { inputs: [ 'a/**', '!a/out/**' ] },
+        '//#gate:test-b':    { inputs: [ 'b/**' ] },
+        '//#gate:test-rest': {},
+        '//#typecheck':      { inputs: [ '**' ] },
+      },
+    }),
+  );
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      cwd:      repo,
+      encoding: 'utf8',
+      env:      gitEnv(),
+      timeout:  10_000,
+    }).trim();
+  git('init', '-q');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+  const commit = (path: string, owner?: string) => {
+    write(path, 'x\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', path);
+    const sha = git('rev-parse', 'HEAD');
+    if (owner) {
+      mkdirSync(env.X_STATE, { recursive: true });
+      writeFileSync(
+        join(env.X_STATE, 'commit-ledger.tsv'),
+        `t\t${ sha }\tmade\t${ owner }\n`,
+        { flag: 'a' },
+      );
+    }
+
+    return sha;
+  };
+  const piece = (session: string) =>
+    spawnSync(
+      'bun',
+      [ join(repo, 'script/test-piece.ts'), '--session', session ],
+      {
+        cwd:      repo,
+        encoding: 'utf8',
+        env,
+        timeout:  10_000,
+      },
+    );
+  const ran = () =>
+    existsSync(join(dir, 'ran'))
+      ? readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n')
+      : [];
+
+  return { commit, dir, piece, ran };
+}
+
+test("a piece runs only the suites its own commits reach, once, on its newest commit, a peer's left out", () => {
+  const { commit, piece, ran } = fixture();
+  commit('a/one.ts', 'A');
+  commit('b/one.ts', 'B');
+  const newest = commit('a/two.ts', 'A');
+  commit('b/two.ts', 'B');
+  expect(piece('A').status).toBe(0);
+  expect(ran()).toEqual([ `${ newest } gate:test-a gate:test-rest` ]);
+  // A's green proved nothing of B's, and A owes nothing more
+  piece('A');
+  piece('B');
+  expect(
+    ran()
+      .slice(1)
+      .map((line) => line.slice(41)),
+  ).toEqual([ 'gate:test-b gate:test-rest' ]);
+});
+
+test('a red piece proves nothing, so the next run takes the same commits', () => {
+  const { commit, dir, piece, ran } = fixture();
+  commit('a/one.ts', 'A');
+  writeFileSync(join(dir, 'red'), '');
+  expect(piece('A').status).not.toBe(0);
+  rmSync(join(dir, 'red'));
+  piece('A');
+  expect(ran()).toHaveLength(2);
+});
+
+test('a commit with no session on record is named by the piece it sits in', () => {
+  const { commit, piece } = fixture();
+  commit('a/one.ts', 'A');
+  const nobody = commit('b/one.ts');
+  commit('a/two.ts', 'A');
+  expect(piece('A').stdout).toContain(`${ nobody.slice(0, 8) } b/one.ts`);
+});
+
+test.each([
+  [ 'an amend adds the one who amended', 'amend', 'a n\n', [ 'A', 'C' ]],
+  [
+    'a rebase keeps the owner, never the one who ran it',
+    'rebase',
+    'a n\n',
+    [ 'A' ],
+  ],
+  [ 'a squash keeps every owner', 'rebase', 'a n\nb n\n', [ 'A', 'B' ]],
+  [ "a rebase of nobody's commit gives it to nobody", 'rebase', 'x n\n', []],
+])('%s', (_name, kind, pairs, owners) => {
+  const before = 't\ta\tmade\tA\nt\tb\tmade\tB\nt\tn\tmade\tC\n';
+  const rows = rowsOfRewrite(kind, pairs, commitsOf(before)).map(
+    ({ event, session, sha }) => `t\t${ sha }\t${ event }\t${ session }\n`,
+  );
+  expect(
+    [ ...(commitsOf(before + rows.join('')).get('n')?.owners ?? []) ].sort(),
+  ).toEqual(owners);
+});

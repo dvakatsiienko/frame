@@ -18,6 +18,9 @@
 # a turn waits for the machine-wide slot and hands back the exit code; 75 means the wait passed its deadline.
 # a turn is a mkdir, atomic on any disk, holding the holder's pid and start time, so a dead holder or a reused pid frees it.
 # waiters line up first come, first served inside their class: one ticket file each, named <epoch>.<pid>, a suite's 0.<epoch>.<pid>.
+# 📌 the whole script sits in one group, so bash reads it to the end before it runs a line: an edit of this file under a run in progress
+# once cut a peer's wait mid-word, and its push landed with no turn (22 Dec)
+{
 set -u
 # a closed stderr or stdout would be the next substitution's own pipe
 : >&2 || exec 2>/dev/null
@@ -125,6 +128,8 @@ kind_of() {
     case $cmd in
     cd) echo neutral ;;
     claude) [ "${1-} ${2-}" = 'plugin test' ] && echo suite ;;
+    # a finished piece's suites (script/test-piece.ts)
+    suites-in-clean-clone.sh) echo suite ;;
     node) case ${1-} in mods/test.ts | */mods/test.ts) echo suite ;; esac ;;
     go)
         [ "${1-}" = -C ] && shift 2
@@ -449,3 +454,4 @@ line=
 [ -e "$sample.capped" ] && end_group "$batch"
 batch=
 exit "$code"
+}

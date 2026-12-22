@@ -120,6 +120,19 @@ pre-push:
       # prefix before it takes the gate turn, and this hook then skips it (FRM-741)
       run: script/gate-queue.sh --checkout bun run frame:link
 
+# which session made a commit, in x's state dir, never in git's history (FRM-780): a finished piece finds its own commits by it.
+# neither refuses: git has already made the commit. post-commit's own row stands until post-rewrite names the owners of what moved
+post-commit:
+  commands:
+    commit-ledger:
+      run: bun ./script/commit-ledger-record.ts made
+
+post-rewrite:
+  commands:
+    commit-ledger:
+      use_stdin: true
+      run: bun ./script/commit-ledger-record.ts rewritten {1}
+
 commit-msg:
   commands:
     commit-msg-lint:

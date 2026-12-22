@@ -25,7 +25,11 @@ function fixture() {
   mkdirSync(join(repo, 'script'), { recursive: true });
   mkdirSync(join(repo, 'node_modules/.bin'), { recursive: true });
 
-  for (const script of [ 'runner-twin.sh', 'turbo.sh' ])
+  for (const script of [
+    'runner-twin.sh',
+    'suites-in-clean-clone.sh',
+    'turbo.sh',
+  ])
     copyFileSync(join(root, 'script', script), join(repo, 'script', script));
   mkdirSync(join(repo, 'script/lib'));
   copyFileSync(
@@ -384,7 +388,7 @@ describe('runner-twin', () => {
     const got = twin(context, '', { TMPDIR: scratch });
     expect(got.status, got.stderr).toBe(0);
     expect(readFileSync(join(context.dir, 'during'), 'utf8')).toContain(
-      'runner-twin.',
+      'clean-clone.',
     );
     expect(readdirSync(scratch)).toEqual([]);
   });

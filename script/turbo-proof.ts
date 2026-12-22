@@ -32,7 +32,7 @@ const { workspaces = [] } = JSON.parse(
 ) as { workspaces?: string[] };
 const vitest = vitestTasks(root);
 const heldElsewhere = new Set([ 'gate:test-x-go', 'test:commit' ]);
-const exitOnly = new Set([ 'typecheck' ]);
+const exitOnly = new Set([ 'gate:test-hotkey-chord', 'typecheck' ]);
 const provable = (task: string) =>
   vitest.has(task) ||
   task === REST ||

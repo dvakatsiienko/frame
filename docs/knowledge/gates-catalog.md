@@ -43,6 +43,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 - **lane-gate**: a product change comes with its docs (`x lane gate`)
 - **no-ci-skip-marker**: the message can't turn ci off by accident
 - **session-trailer**, **agent-trailer**: not gates, listed so the siesta's gates drift check finds every hook; they strip the session trailer and stamp the `Agent:` one, never refusing
+- **commit-ledger**: not a gate, it runs once git has made or moved the commit: which session made it goes into `~/.local/state/x/commit-ledger.tsv`, so `bun run test:piece` finds a finished piece's own commits (FRM-780)
 
 ## frame — when you push
 

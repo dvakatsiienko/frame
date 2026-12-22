@@ -37,7 +37,7 @@
         "script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.test.ts",
         "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,vitest-running}.ts",
         "script/lib/{memory-only,lefthook-rc}.sh",
-        "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,runner-twin,git-slim}.sh",
+        "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,runner-twin,suites-in-clean-clone,git-slim}.sh",
         "script/test-cpu-budget.tsv",
         "home/.claude/shelf/hooks/**",
         "!home/.claude/shelf/hooks/**/*.test.ts",
@@ -72,6 +72,10 @@
         "!**/.turbo/**",
         "!**/__pycache__/**"
       ]
+    },
+    "//#gate:test-hotkey-chord": {
+      "description": "the hotkey stats daemon's chord tests, plain swiftc on the mac: no commit and no ci run holds them",
+      "inputs": ["schedule/jobs/x-monitor-hotkey-stats/*.swift", "package.json"]
     },
     "//#gate:test-mods": {
       "description": "the vitest files beside the cc mods, which read the mods by path",

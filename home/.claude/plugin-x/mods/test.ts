@@ -1,9 +1,10 @@
-// pnpm mods:test [<mod>…] [--extra <file>] [--only <file>] [--commit <path>…] — each mod's tests through `claude plugin test`,
+// pnpm mods:test [<mod>…] [--extra <file>] [--only <file>] [--commit <path>…] [--at <commit> <mod>…] — each mod's tests through `claude plugin test`,
 // printing only the failing tests' output, then one summary line; exit 1 when any mod is red. --extra runs one outside test
 // file with the harness of the one mod named (FRM-388); --only runs one of a mod's own test files; any other run is a whole
 // suite and takes gate-queue.sh's long turn itself. --commit tests the bytes a commit of these paths would hold and stamps
 // each touched mod; --skip-tested, the commit gate's flag, runs no test: a mod the index changes passes on the stamp of these
-// bytes, `x mods edit test`'s or --commit's, any other is refused; --commit reads the memory lint of its paths first and stops on red; --clock-only reads only the clock rule of the named mods
+// bytes, `x mods edit test`'s or --commit's, any other is refused; --commit reads the memory lint of its paths first and stops on red; --at tests the named mods' bytes as that commit holds
+// them, none of a mod a green already read, and stamps each; --clock-only reads only the clock rule of the named mods
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -349,9 +350,17 @@ function isMemoryRed(root: string, script: string, paths: string[]) {
   return r.status !== 0;
 }
 
-// what a commit of these paths would hold of the mods, in an index and a dir of its own
-function commitOf(root: string, paths: string[]) {
-  const { dir, index } = indexOf(root, paths);
+// an index holding what a commit made already holds
+function indexAt(root: string, sha: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'mods-at-'));
+  const index = join(dir, 'index');
+  git(root, [ 'read-tree', sha ], index);
+
+  return { dir, index };
+}
+
+// what an index holds of the mods, in a dir of its own
+function modsIn(root: string, { dir, index }: { dir: string; index: string }) {
   const held = git(root, [ 'ls-files', '-z', '--', '.' ], index);
   git(
     root,
@@ -575,6 +584,7 @@ if (import.meta.main) {
     allowPositionals: true,
     options:          {
       'clock-only':  { type: 'boolean' },
+      at:            { type: 'string' },
       commit:        { type: 'boolean' },
       extra:         { type: 'string' },
       only:          { type: 'string' },
@@ -600,10 +610,12 @@ if (import.meta.main) {
       (values.extra ||
         positionals.some((mod) => mod !== onlyMod) ||
         !all.includes(onlyMod as string))) ||
-    (values.commit && (values.extra || values.only || !positionals.length))
+    (values.commit &&
+      (values.extra || values.only || values.at || !positionals.length)) ||
+    (values.at && (values.extra || values.only || !positionals.length))
   ) {
     console.error(
-      `usage: pnpm mods:test [<mod>…] [--extra <file> with one <mod>] [--only <a test file of a mod>] [--commit <path>…] [--skip-tested] — mods: ${ all.join(', ') }`,
+      `usage: pnpm mods:test [<mod>…] [--extra <file> with one <mod>] [--only <a test file of a mod>] [--commit <path>…] [--at <commit> <mod>…] [--skip-tested] — mods: ${ all.join(', ') }`,
     );
     process.exit(2);
   }
@@ -640,6 +652,22 @@ if (import.meta.main) {
     for (const line of red) console.log(line);
     process.exit(red.length ? 1 : 0);
   }
+  const at = values.at ? indexAt(root, values.at) : undefined;
+  if (at) {
+    const path = greenRecordPath();
+    const record = existsSync(path) ? readFileSync(path, 'utf8') : '';
+    const owed = positionals.filter(
+      (mod) =>
+        untested(record, mod, indexedTree(root, mod, at.index), [], (a, b) =>
+          differing(root, a, b),
+        ).length,
+    );
+    if (!owed.length) {
+      console.log(`mods:test: a green read ${ positionals.join(', ') } already`);
+      process.exit(0);
+    }
+    positionals.splice(0, positionals.length, ...owed);
+  }
   const isWhole = !values.extra && !only;
   const script = join(root, '../../../../script');
   if (isWhole && !process.env.MODS_TEST_QUEUED) {
@@ -659,12 +687,14 @@ if (import.meta.main) {
   }
   const capsFile = join(script, 'test-cpu-budget.tsv');
   const caps = existsSync(capsFile) ? readFileSync(capsFile, 'utf8') : '';
-  const commit = values.commit ? commitOf(root, positionals) : undefined;
-  const named = commit
-    ? touchedMods(changedPaths(root, commit.index), all)
-    : onlyMod
-      ? [ onlyMod ]
-      : positionals;
+  const index = values.commit ? indexOf(root, positionals) : at;
+  const commit = index && modsIn(root, index);
+  const named =
+    commit && !at
+      ? touchedMods(changedPaths(root, commit.index), all)
+      : onlyMod
+        ? [ onlyMod ]
+        : positionals;
   if (commit && !named.length) {
     console.error('these paths change no mod, so nothing ran');
     process.exit(2);
