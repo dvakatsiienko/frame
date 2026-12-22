@@ -79,7 +79,7 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
         run();
 
         const profile = readFileSync(profilePath, 'utf8');
-        expect(profile).toMatch(/\| `title` \| Karla \(sans\) \|/);
+        expect(profile).toMatch(/\| `node-name` \| Karla \(sans\) \|/);
         expect(profile).toMatch(/\| `sublabel` \| Menlo \|/);
     });
 
