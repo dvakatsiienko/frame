@@ -17,6 +17,7 @@ import {
 import { glideResize } from './glide-size.js';
 import { laneTicket, lanesShown, stepMark, waitLine } from './lanes.js';
 import { SIZE, bar, line } from './look.js';
+import { stretchedCornerStrip } from './parts.js';
 import { LANES, json, onShelfWrite } from './shelf.js';
 import { THREADS_KEY } from './thread-facts.js';
 import { ticketUrl } from './ticket-link.js';
@@ -38,6 +39,7 @@ const RAIL_PX = 160;
 
 // the space between two cards, which the drag slides a card by
 const CARD_GAP = 6;
+const CARD_RADIUS = 10;
 
 /**
  * @param {string} block the layout node glide sizes, the copy's `props.block`
@@ -115,18 +117,7 @@ export function createGlide(block, store = localStorage) {
             .gap(6)
             // T11: a lane that waits on someone wears a pale 4 px strip at its left
             .when(Boolean(wait), (el) =>
-                el.child(
-                    div()
-                        .absolute()
-                        .top(0)
-                        .bottom(0)
-                        .left(0)
-                        .w(4)
-                        .bg(
-                            /** @type {Record<string, any>} */ (t).glide_wait ??
-                                t.working,
-                        ),
-                ),
+                el.child(stretchedCornerStrip(t, 'waiting', CARD_RADIUS - 1)),
             );
         const items = l.items ?? [];
         const current = Math.min(l.current ?? 0, items.length);
@@ -298,7 +289,7 @@ export function createGlide(block, store = localStorage) {
             v_flex()
                 .id(`lane-${key}`)
                 .min_w(0)
-                .rounded(10)
+                .rounded(CARD_RADIUS)
                 .border_1()
                 // T7's white card, the dark board's 8 % white: our own theme names
                 .border_color(

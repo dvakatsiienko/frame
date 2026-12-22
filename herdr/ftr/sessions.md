@@ -62,7 +62,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and a card is T7's: white at 80 % in a 10 px round edge, its 14 px semibold title, the 20 px ticket pill and the count in the muted ink at 12
 - ⬜ a glide card whose codie waits says on whom, and since when (FRM-591 H, exit 9)
   - given a lane whose linked codie's state file reads `waiting`, with its `wait` and `since`
-  - then the card wears T11's pale 4 px strip at its left and, in place of its step, «🔭 waiting on **who** since HH:MM» (T11 draws ⏳, dima's pick is 🔭, 15 Dec 17:26), wrapped whole however narrow the column
+  - then the card wears T11's pale 4 px strip at its left, its ends cut to the card's round corners (his shot, 22 Dec), and, in place of its step, «🔭 waiting on **who** since HH:MM» (T11 draws ⏳, dima's pick is 🔭, 15 Dec 17:26), wrapped whole however narrow the column
   - and a lane with no linked codie, or one at work, draws no wait line
   - and in a sidebar narrower than 160 px the cards go and only «🛼 N» stays
   - and a title or a step cut with «…» shows its full words on hover, one that fits shows none, and none pops up during a drag (dima, 21 Dec 12:36); nothing else in glide has a tooltip, its ticket pill included (dima, 25 Nov 18:31)

@@ -11,6 +11,7 @@
         "look.js",
         "open-path.js",
         "orbit-order.js",
+        "parts.js",
         "phase-rules.js",
         "session-state.js",
         "shelf.js",

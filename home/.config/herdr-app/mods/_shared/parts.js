@@ -1,6 +1,6 @@
 // the small parts every herdr block draws the same way (FRM-591 B): the model with its effort as five dots, and a
 // hotkey as key caps, a chord joined by «+» (dima, 11 Dec); colours come from theme(), sizes from ui-type
-import { h_flex } from 'gpui-base';
+import { h_flex, v_flex } from 'gpui-base';
 import { PathBuilder, div } from 'gpui-kit';
 
 import { SIZE, sans } from './ui-type.js';
@@ -393,6 +393,66 @@ export function stateStrip(
 }
 
 /**
+ * a round corner's curve at each half px across a strip: how far down from the box's top it starts
+ * @param {number} width @param {number} radius @returns {[number, number][]}
+ */
+const cornerCurve = (width, radius) =>
+    Array.from({ length: width * 2 + 1 }, (_, i) => {
+        const x = i / 2;
+        return [
+            x,
+            radius - Math.sqrt(Math.max(0, radius ** 2 - (radius - x) ** 2)),
+        ];
+    });
+
+/**
+ * `cornerStrip` for a box whose height its words decide: the curve at each end, a plain bar between, placed over the
+ * box's left edge
+ * @param {Record<string, any>} t @param {string} state @param {number} radius the box's corner inside its border, px
+ */
+export function stretchedCornerStrip(t, state, radius) {
+    const width = 4;
+    const color = stateColor(t, state);
+    /** @param {boolean} isTop */
+    const end = (isTop) => {
+        const curve = cornerCurve(width, radius);
+        /** @type {[number, number][]} */
+        const points = [
+            ...curve.map(
+                ([x, y]) =>
+                    /** @type {[number, number]} */ ([
+                        x,
+                        isTop ? y : radius - y,
+                    ]),
+            ),
+            [width, isTop ? radius : 0],
+            [0, isTop ? radius : 0],
+        ];
+        return div()
+            .flex_none()
+            .w(width)
+            .h(radius)
+            .child(
+                globalThis.window
+                    .paint_path(
+                        PathBuilder.fill().add_polygon(points, true).build(),
+                        color,
+                    )
+                    .size_full(),
+            );
+    };
+    return v_flex()
+        .absolute()
+        .top(0)
+        .bottom(0)
+        .left(0)
+        .w(width)
+        .child(end(true))
+        .child(div().flex_1().w(width).bg(color))
+        .child(end(false));
+}
+
+/**
  * a full-height strip cut by its box's round corners, as T7's strip is clipped by its card or row (overflow hidden):
  * herdr clips a box square, so the strip is painted as the box's own left edge
  * @param {Record<string, any>} t @param {string | null | undefined} state @param {number} height the box's, px
@@ -410,19 +470,14 @@ export function cornerStrip(
         breath = { from: 0.35, period: 2000 },
     } = {},
 ) {
-    // the corner's curve at each x across the strip: how far down from the top it starts
-    const xs = Array.from({ length: width * 2 + 1 }, (_, i) => i / 2);
-    const inset = (/** @type {number} */ x) =>
-        radius - Math.sqrt(Math.max(0, radius ** 2 - (radius - x) ** 2));
+    const top = cornerCurve(width, radius);
     /** @type {[number, number][]} */
     const points = [
-        ...xs.map((x) => /** @type {[number, number]} */ ([x, inset(x)])),
-        ...xs
+        ...top,
+        ...top
             .slice()
             .reverse()
-            .map(
-                (x) => /** @type {[number, number]} */ ([x, height - inset(x)]),
-            ),
+            .map(([x, y]) => /** @type {[number, number]} */ ([x, height - y])),
     ];
     return div()
         .flex_none()
