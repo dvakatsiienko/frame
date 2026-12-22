@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T05:56:29Z'
+updated_date: '2026-12-22T05:57:48Z'
 field_updated_at:
-  content: '2026-12-22T05:56:29.123Z'
+  content: '2026-12-22T05:57:48.812Z'
 labels:
   - s
   - clio-main
@@ -15,6 +15,16 @@ priority: now
 type: task
 ordinal: 1000
 ---
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-22T05:56:29Z
+
+> do you really need all the implementation notes? quite a lot of them. If no, how to refresh your habits so you would clean it out? Or implementation notes are relevant, and there is no wisp to fix here?
+<!-- SECTION:QUESTIONS:END -->
 
 ## Implementation Notes
 
@@ -56,14 +66,15 @@ PK-349:W3201 (2026-12-22 07:23, dima): Do wishkeeper and the retro run on Opus 5
 PK-349:W3202 (2026-12-22 07:31, dima): Do all of your own chores yourself. Read the diagram plugin's upstream and update it; no diagram redraws for now, blueprints are paused until vellum. Was Rex updated, and what is new in it? ❓
 PK-349:W3203 (2026-12-22 07:31, dima): What is Shepherdr, a herdr layout I installed and don't use; how did you measure it, and why tell me about it at all? ❓
 PK-349:W3204 (2026-12-22 07:31, dima): Look into the herdr codie's context: it is at 56 % quite fast. Why did it fill so quickly, and why doesn't it use the auto second wind? ❓
+
+PK-349:W3205 (2026-12-22 07:46, dima): What does Shepherdr's helper do, is it heavy, how much cpu does it use, and can it run only when I switch to that layout? ❓
+PK-349:W3206 (2026-12-22 07:46, dima): I don't want to uninstall it for now: I can still switch to it now and then, and we can borrow something from there.
+PK-349:W3207 (2026-12-22 07:46, dima): Are we skipping the docs idea in Backlog? I still see the roadmap in docs. ❓
+PK-349:W3208 (2026-12-22 07:46, dima): Why does the «toolchain picks judged» line of the roadmap look broken for me? ❓
+PK-349:W3209 (2026-12-22 07:46, dima): Look at the 5-hour window's pace since we started: with double usage we are not catching up with it (35 %), so we can most likely start the second lane. How would you parallelize the plan so the flow is efficient and nothing overlaps? ❓
+PK-349:W3210 (2026-12-22 07:51, dima): Go: fix the genie emoji and start the speak lane.
+PK-349:W3211 (2026-12-22 07:51, dima): Propose how to parallelize the plan further, since the speak lane will finish its fixes quite fast: what could it do next? ❓
+PK-349:W3212 (2026-12-22 07:51, dima): What other stuff could we do currently, and what is planned for the herdr lane? Can the full chain up to the home folder be parallelized? ❓
+PK-349:W3213 (2026-12-22 07:51, dima): Could the speak lane start one part in frame and then move to bytes, or is it better to keep that part with Oxc and the mess hunt in frame, since it is a similar area? ❓
+PK-349:W3214 (2026-12-22 07:53, dima): First set up a properly running usage pace, so we're not underusing the 5-hour window.
 <!-- SECTION:NOTES:END -->
-
-## Questions & answers
-
-<!-- SECTION:QUESTIONS:BEGIN -->
-### Q1
-
-Asked 2026-12-22T05:56:29Z
-
-> do you really need all the implementation notes? quite a lot of them. If no, how to refresh your habits so you would clean it out? Or implementation notes are relevant, and there is no wisp to fix here?
-<!-- SECTION:QUESTIONS:END -->
