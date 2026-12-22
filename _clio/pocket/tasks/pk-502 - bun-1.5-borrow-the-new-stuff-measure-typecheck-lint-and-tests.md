@@ -4,9 +4,9 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: open
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-21T06:27:09Z'
+updated_date: '2026-12-22T05:24:59Z'
 field_updated_at:
-  content: '2026-12-21T06:27:09.526Z'
+  content: '2026-12-22T05:24:59.472Z'
 labels:
   - s
 dependencies: []
@@ -158,4 +158,6 @@ PK-502:W76 (2026-12-21 07:57, dima, o4 steer): Then merge the corrections into y
 21 Dec the researches: docs/research-log/2026-12-21-bun.md (leave Biome for the oxc config) and 2026-12-21-bun-2.md (bun compile: no, not now); full results in ~/frame/.scratch/bun-1.5/r2/; bun compile W23 and W65–W69 answered, browser tests W15 and W67 answered: not in 1.5, no date
 
 PK-502:W77 (2026-12-21 08:27, dima): So the verdict is that bun compile is not compatible with what I have currently, right? So we don't use it for now, until we have some surface that gets positive gains out of it? ❓ (answered in the thread: right, not worth it rather than incompatible)
+
+22 Dec 07:24 measured after 23 h 40 min on Bun 1.5.0, cpu per day before → after: the chords page 9:12 → 10:03, Shepherdr 5:41 → 4:24, the stats collector 0:13 → 0:18; memory now 156, 82 and 40 MB, none measured before. one day against almost four, so no clear change; next look with him on 2 Jan (W50)
 <!-- SECTION:NOTES:END -->
