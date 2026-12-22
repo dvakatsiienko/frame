@@ -454,9 +454,9 @@ func modsChain(t *testing.T) (dir string, env []string, tests func() int) {
 	if !slices.Contains(xGoReads(t), suite) {
 		t.Fatalf("modsChain reads %s, which is off %s", suite, xGoReadsFile)
 	}
-	dir, env = gateFixture(t, "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh node "+suite+" --skip-tested\n")
+	dir, env = gateFixture(t, "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh bun "+suite+" --skip-tested\n")
 	gitT(t, dir, "checkout", "-q", "-b", "codie/chain")
-	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec script/index-run.sh node "+suite+" --skip-tested >> \"$CLAUDE_CALLS.out\"\n")
+	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec script/index-run.sh bun "+suite+" --skip-tested >> \"$CLAUDE_CALLS.out\"\n")
 	calls := filepath.Join(t.TempDir(), "calls")
 	return dir, append(env, "CLAUDE_CALLS="+calls), func() int {
 		logged, _ := os.ReadFile(calls)
@@ -567,7 +567,7 @@ func modsChainFormatted(t *testing.T) (string, []string, func() int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(t, filepath.Join(dir, "lefthook.yaml"), "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh sh -c 'node "+modsDir+"test.ts --skip-tested >> \"$CLAUDE_CALLS.out\"'\n")
+	write(t, filepath.Join(dir, "lefthook.yaml"), "pre-commit:\n  commands:\n    mods-test:\n      glob: \""+modsDir+"**\"\n      tags: [commit-only]\n      run: script/index-run.sh sh -c 'bun "+modsDir+"test.ts --skip-tested >> \"$CLAUDE_CALLS.out\"'\n")
 	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\nexec "+lefthook+" run pre-commit --no-auto-install \"$@\"\n")
 	write(t, filepath.Join(dir, "oxfmt.config.ts"), "export default { sortImports: {} };\n")
 	write(t, filepath.Join(dir, ".gitignore"), "node_modules\n")
@@ -811,7 +811,7 @@ func TestHandModsTestSkipsNothing(t *testing.T) {
 	edited(t, dir, env, modHooks, "export const register = () => 1;\n")
 	testOverlay(t, dir, env)
 	pushOverlay(t, dir, env)
-	hand := exec.Command("node", modsDir+"test.ts")
+	hand := exec.Command("bun", modsDir+"test.ts")
 	hand.Dir = dir
 	hand.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
 	if out, err := hand.CombinedOutput(); err != nil {

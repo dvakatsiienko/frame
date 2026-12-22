@@ -35,7 +35,7 @@ func newLandedWorld(t *testing.T) landedWorld {
 	gitT(t, w.repo, "add", "x.txt")
 	gitT(t, w.repo, "commit", "-q", "-m", "the change", "-m", "- ticket: FRM-1")
 	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-	write(t, filepath.Join(w.repo, wishCoverScript), "// the script, which the stub node stands in for\n")
+	write(t, filepath.Join(w.repo, wishCoverScript), "// the script, which the stub bun stands in for\n")
 	write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-1 — the chunk\n\n### exit lines\n\n1. `x lane unlock` prints ok\n")
 	w.server = newFakeLinear(t, func(call gqlCall) string {
 		if strings.Contains(call.Query, "i0: issue(") {
@@ -65,10 +65,10 @@ func (w landedWorld) landed(t *testing.T, args ...string) (map[string]any, asRun
 	return w.landedWith(t, wishCoverGreen, args...)
 }
 
-// landedWith runs lane landed with a node that answers as the given shell body does
-func (w landedWorld) landedWith(t *testing.T, node string, args ...string) (map[string]any, asRun) {
+// landedWith runs lane landed with a bun that answers wish-cover as the given shell body does
+func (w landedWorld) landedWith(t *testing.T, wishCover string, args ...string) (map[string]any, asRun) {
 	t.Helper()
-	return runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, node), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
+	return runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, wishCover), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
 }
 
 func linesOf(envelope map[string]any) string {
@@ -748,12 +748,11 @@ func TestLandedPrintsOneWiredLinePerNewVerb(t *testing.T) {
 
 func stubPackageManager(t *testing.T) string { return stubTools(t, wishCoverGreen) }
 
-// a PATH whose bun does nothing and whose node answers as `wish-cover.ts` would: a lane's W-lines are cited unless a case says otherwise
-func stubTools(t *testing.T, node string) string {
+// a PATH whose bun answers as `wish-cover.ts` would and does nothing else: a lane's W-lines are cited unless a case says otherwise
+func stubTools(t *testing.T, wishCover string) string {
 	t.Helper()
 	bin := t.TempDir()
-	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\nexit 0\n")
-	write(t, filepath.Join(bin, "node"), "#!/bin/sh\n"+node)
+	write(t, filepath.Join(bin, "bun"), "#!/bin/sh\ncase ${1-} in */wish-cover.ts) ;; *) exit 0 ;; esac\n"+wishCover)
 	return "PATH=" + bin + ":" + os.Getenv("PATH")
 }
 
