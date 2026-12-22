@@ -10,7 +10,7 @@ a reminder lives in `_clio/memory/_reminders.md` (git-backed), one line each, ne
 
 ## the line
 
-`⏰ <the thing, his words folded (clio:pm wishes.md)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` always, a review date ≤30 days out when it has none (his o4, 17 Dec; the boot fails a line without), ` · check: \`<command>\`` when one proves it met, ` · trigger: dima` when only his word fires it, ` · calendar` on a real calendar day, `date-gates:push` skips it; else a linked ticket or issue (siesta checks). the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
+`⏰ <the thing, his words folded (craft-pm § wishes)> — set <YYYY-MM-DD>`, plus ` · due: <YYYY-MM-DD>` always, a review date ≤30 days out when it has none (his o4, 17 Dec; the boot fails a line without), ` · check: \`<command>\`` when one proves it met, ` · trigger: dima` when only his word fires it, ` · calendar` on a real calendar day, `date-gates:push` skips it; else a linked ticket or issue (siesta checks). the legend at the file's head: `⏰📌` stuck, `🦉` set by clio for herself (then 👁️ a watch, 📜 a doc kept alive, 🔬 a probe). a trial's date lives in its test-drive file, never here.
 
 ## verbs — confirm each in one line
 
