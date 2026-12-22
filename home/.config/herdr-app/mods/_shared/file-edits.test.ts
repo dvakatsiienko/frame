@@ -125,6 +125,27 @@ test('two values of one row, the first refused by a writer outside as the second
     expect(w.rows()).toEqual({ k: 3, theirs: 1 });
 });
 
+test('the first is refused only after the second landed: the last value stays', async () => {
+    const w = disk();
+    let refuse = () => {};
+    let isFirst = true;
+    const first = w.save({ k: 1 }, 0, {
+        write: (next: string, expected: string | null) => {
+            if (!isFirst) return w.door.write(next, expected);
+            isFirst = false;
+            w.at.text = '{"theirs":1}';
+            return new Promise((_done, fail) => {
+                refuse = () => fail(new Error('changed'));
+            });
+        },
+    });
+    await settle();
+    await w.save({ k: 2 }, 1);
+    refuse();
+    await first;
+    expect(w.rows()).toEqual({ k: 2, theirs: 1 });
+});
+
 test('a dropped copy’s write that landed with this one in it: it is not put there twice', async () => {
     let text = '';
     const inFile = createFileEdits();

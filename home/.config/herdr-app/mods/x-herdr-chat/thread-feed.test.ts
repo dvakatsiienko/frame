@@ -14,6 +14,8 @@ const at = vi.hoisted(() => ({
     kept: new Map<string, string>(),
     /** the lost reads' answers, given late by a test */
     late: [] as ((answer: object) => void)[],
+    /** gives the lost state read its answer, late */
+    lateState: (_text: string) => {},
     lines: [] as { id: string; isWaiting?: boolean; text: string }[],
     /** transcript reads herdr drops: each never answers (FRM-717, a burst of mod reloads) */
     lost: 0,
@@ -72,7 +74,9 @@ vi.mock('herdr', () => ({
         if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
         if (at.isStateLost && path.startsWith(STATES)) {
             at.isStateLost = false;
-            return new Promise<never>(() => {});
+            return new Promise<string>((done) => {
+                at.lateState = done;
+            });
         }
         if (at.state instanceof Error) throw at.state;
         return typeof at.state === 'string'
@@ -428,6 +432,23 @@ test('a state read herdr never answers is given up: the next change is read', as
     await vi.waitFor(() =>
         expect(w.feed.joinsOf(file)).toEqual({ joined: ['j1'], taken: [] }),
     );
+});
+
+test('a state read given up that answers after a newer one changes nothing', async () => {
+    const w = world();
+    await open(w, 't1');
+    const file = w.feed.file() ?? '';
+    at.isWaitOver = true;
+    at.isStateLost = true;
+    at.touch.get(STATE_DIR)?.();
+    await vi.waitFor(() => expect(at.isStateLost).toBe(false));
+    const newer = { joined: ['j2'], taken: [] };
+    at.state = { joins: newer };
+    at.touch.get(STATE_DIR)?.();
+    await vi.waitFor(() => expect(w.feed.joinsOf(file)).toEqual(newer));
+    at.lateState('{"joins":{"joined":["j1"],"taken":[]}}');
+    await tick();
+    expect(w.feed.joinsOf(file)).toEqual(newer);
 });
 
 test('herdr refuses the watch of the state folder: it is read again after a pause, never left alone', async () => {
