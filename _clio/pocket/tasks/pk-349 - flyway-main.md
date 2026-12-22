@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T08:29:53Z'
+updated_date: '2026-12-22T08:37:03Z'
 field_updated_at:
-  content: '2026-12-22T08:29:53.830Z'
+  content: '2026-12-22T08:37:03.151Z'
 labels:
   - s
   - clio-main
@@ -110,4 +110,12 @@ PK-349:W3229 (2026-12-22 10:04, dima): You propose how to do this comparison wit
 the sequence i gave him 10:05 for W3227: he says «peek into the designs» → i name 2–3 sections Fable drew, he picks one not finished → one request (the job, text, his taste notes, sizes; nothing of how Fable solved it) → bare Opus 5.6 in a fresh chat → a second fresh Opus, the same plus «Make visuals look better.» → three pictures with no names, he picks → who drew which and what each cost; the winner takes the best parts of the others. files: ~/projects/studio/jobs/cv/
 
 design talk opener (crow, 22 Dec 10:29): my pick for the rest of the cv is Fable 5.2 on high, my 10:09 «medium» was a slip. in the blind test, first read which effort Fable used for the picked section, then write model, effort and cost beside each of the three pictures in the key
+
+PK-349:W3230 (2026-12-22 10:35, dima): The first part of the cv design is drawn already, with Fable on high last weekend, and it is ready. What is left: finish the leftovers, and test how Opus 5.5 and Opus 5.6 draw. The drawing test comes first, then the finalization.
+PK-349:W3231 (2026-12-22 10:35, dima): Apart from everything else, I want to ask you a few questions about my initial design take overall, slightly later.
+PK-349:W3232 (2026-12-22 10:35, dima): The shelf's final move can run on any day after the halt, since that way your condition is met.
+PK-349:W3233 (2026-12-22 10:35, dima): Inspect your boot and its related parts: are there other redundant things, anything else to optimize, do you like your boot? ❓
+PK-349:W3234 (2026-12-22 10:35, dima): Remind me what the reply checker's rules enforce, and how to turn them from noisy into easy to read, still useful and working. ❓
+PK-349:W3235 (2026-12-22 10:38, dima): Is the claude-api prompt audit worth a rerun, and does it work with Opus and Sonnet 5.6 in mind? ❓
+PK-349:W3236 (2026-12-22 10:38, dima): In the mess hunt over memories you said the fleet's memories and your own contradict each other: where? Let's see how to groom your own memories. ❓
 <!-- SECTION:NOTES:END -->

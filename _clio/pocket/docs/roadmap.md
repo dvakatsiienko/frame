@@ -1,4 +1,4 @@
-# 🧭 roadmap, as of the last boot (22 Dec 10:19)
+# 🧭 roadmap, as of the last boot (22 Dec 10:36)
 
 ✅ health on track
 🌔 now: step 4, speak (v2, the redesign build FRM-288; its move into bytes and the fleet-privacy call FRM-481 decided at its turn; the designer sharpens here); next: portfolio → trophy-sys
