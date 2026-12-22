@@ -899,7 +899,7 @@ func (h *copyHarness) typeErrorsNow() []string {
 	return nil
 }
 
-// whether the nearest package.json with a test script runs vitest on the bun runtime, as frame's does; bytes' stays on node
+// whether the nearest package.json with a test script starts frame's own runner on bun; bytes' vitest stays on node
 func testsOnBun(dir string) bool {
 	for ; ; dir = filepath.Dir(dir) {
 		var manifest struct {
@@ -907,7 +907,7 @@ func testsOnBun(dir string) bool {
 		}
 		if data, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil && json.Unmarshal(data, &manifest) == nil {
 			if test, ok := manifest.Scripts["test"]; ok {
-				return strings.HasPrefix(test, "bun --bun ")
+				return strings.HasPrefix(test, "bun script/test-bun.ts")
 			}
 		}
 		if dir == filepath.Dir(dir) {

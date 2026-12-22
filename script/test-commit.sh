@@ -183,8 +183,7 @@ fi
 [ "$mode" != none ] || [ "$was" != whole ] || echo "test-commit: no related tests, the piece's end and ci run the suite"
 case $mode in
 whole)
-    # the whole command is bun run test, which hands the reporters on to vitest run
-    capped "$@" "${reporters[@]}" || code=$?
+    capped "$@" || code=$?
     # index-run logs user + sys for a run marked whole; a run nested under a test is a fixture, and it would mark a related run
     [ -n "${X_TEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
     ;;

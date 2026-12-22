@@ -182,9 +182,8 @@ describe('test-commit', () => {
       join(copy, 'lib/memory-only.sh'),
       readFileSync(join(dirname(script), 'lib/memory-only.sh')),
     );
-    // the whole suite, the running reporter beside the default one, so a cap names its hung test there too
     expect(runGate(context, 'codie/FRM-1-x', '0', {}, copy).calls).toBe(
-      `run|test|--reporter=default|--reporter=${ join(copy, 'lib/vitest-running.ts') }`,
+      'run|test',
     );
     expect(runGate(context, 'main', '0', {}, copy).fields[ 1 ]).toBe('related');
   });

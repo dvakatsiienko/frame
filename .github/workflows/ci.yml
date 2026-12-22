@@ -80,7 +80,7 @@ jobs:
       - name: Test sline
         run: bun run sline:test
 
-  # the vitest suite in two halves, each on its own runner: github's answer waits for the slowest job, not for the sum (FRM-780)
+  # the suite in two halves, each on its own runner: github's answer waits for the slowest job, not for the sum (FRM-780)
   test:
     name: test ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
@@ -107,7 +107,7 @@ jobs:
       - name: Install
         run: bun ci
 
-      # x is go, on a newer go than sline's. its toolchain comes before the vitest run: tests
+      # x is go, on a newer go than sline's. its toolchain comes before the test run: tests
       # run against a built x, which the x shim compiles on first call
       - uses: actions/setup-go@v7
         with:

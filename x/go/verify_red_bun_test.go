@@ -63,12 +63,12 @@ func TestTestsOnBunReadsTheNearestTestScript(t *testing.T) {
 		name, root, inner string
 		onBun             bool
 	}{
-		{"frame's shape", `{"scripts":{"test":"bun --bun x --no-install vitest run"}}`, "", true},
+		{"frame's shape", `{"scripts":{"test":"bun script/test-bun.ts"}}`, "", true},
 		{"bytes' shape", `{"scripts":{"test":"turbo run test"}}`, "", false},
 		{"plain vitest", `{"scripts":{"test":"vitest run"}}`, "", false},
-		{"a workspace with no test script reads the root", `{"scripts":{"test":"bun --bun vitest run"}}`, `{"name":"w"}`, true},
-		{"a workspace's own test script wins", `{"scripts":{"test":"bun --bun vitest run"}}`, `{"scripts":{"test":"vitest"}}`, false},
-		{"bun named later is not the runtime flag", `{"scripts":{"test":"vitest run && bun --bun x"}}`, "", false},
+		{"a workspace with no test script reads the root", `{"scripts":{"test":"bun script/test-bun.ts"}}`, `{"name":"w"}`, true},
+		{"a workspace's own test script wins", `{"scripts":{"test":"bun script/test-bun.ts"}}`, `{"scripts":{"test":"vitest"}}`, false},
+		{"the runner named later is not the test's own", `{"scripts":{"test":"vitest run && bun script/test-bun.ts"}}`, "", false},
 	} {
 		root := t.TempDir()
 		inner := filepath.Join(root, "pkg", "src")
