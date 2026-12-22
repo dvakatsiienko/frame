@@ -31,6 +31,8 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ 🦉🔬 sign and place the probe of our mods from bytes (FRM-761) — set 2026-12-21 · due: 2026-12-24
 
+⏰ 🦉 do cc #100813 and #103696 still bite us? comment with a fresh repro, or let them close — due: 2026-12-30
+
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-02
 
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-04
