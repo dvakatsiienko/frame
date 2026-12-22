@@ -29,6 +29,7 @@ function fixture() {
   mkdirSync(join(repo, 'script/lib'), { recursive: true });
 
   for (const file of [
+    'commit-ledger-record.ts',
     'test-piece.ts',
     'lib/commit-ledger.ts',
     'lib/commit-paths.ts',
@@ -95,7 +96,16 @@ function fixture() {
       ? readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n')
       : [];
 
-  return { commit, dir, git, piece, ran };
+  const record = (event: string, session: string) =>
+    spawnSync('bun', [ join(repo, 'script/commit-ledger-record.ts'), event ], {
+      cwd:     repo,
+      env:     { ...env, CLAUDE_CODE_SESSION_ID: session },
+      timeout: 10_000,
+    });
+  const ledger = () =>
+    commitsOf(readFileSync(join(env.X_STATE, 'commit-ledger.tsv'), 'utf8'));
+
+  return { commit, dir, env, git, ledger, piece, ran, record, write };
 }
 
 test("a piece runs only the suites its own commits reach, once, on its newest commit, a peer's left out", () => {
@@ -139,6 +149,31 @@ test("commits on another branch, or under a cleared thread's old id, are never t
   expect(cleared.status).toBe(2);
   expect(cleared.stderr).toContain('--session B (1 commits)');
   expect(ran()).toEqual([]);
+});
+
+test("a commit keeps its own session and its owed mark when a peer's lands before its hook runs", () => {
+  const { env, git, ledger, record, write } = fixture();
+  const land = (path: string, session: string) => {
+    write(path, 'x\n');
+    git('add', '-A');
+    record('making', session);
+    const tree = git('write-tree');
+    git('commit', '-q', '-m', path);
+
+    return { sha: git('rev-parse', 'HEAD'), tree };
+  };
+  const mine = land('a/one.ts', 'A');
+  mkdirSync(join(env.X_STATE, 'owed-trees'), { recursive: true });
+  writeFileSync(join(env.X_STATE, 'owed-trees', mine.tree), 'cut');
+  const peer = land('b/one.ts', 'B');
+  record('made', 'A');
+  record('made', 'B');
+  expect(ledger()).toEqual(
+    new Map([
+      [ peer.sha, { isOwed: false, isProven: false, owners: new Set([ 'B' ]) }],
+      [ mine.sha, { isOwed: true, isProven: false, owners: new Set([ 'A' ]) }],
+    ]),
+  );
 });
 
 test('a commit with no session on record is named by the piece it sits in', () => {

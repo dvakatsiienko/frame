@@ -135,6 +135,9 @@ post-rewrite:
 
 commit-msg:
   commands:
+    commit-ledger:
+      # whose commit this tree is, before git makes it: by post-commit a peer's may be HEAD (FRM-780)
+      run: bun ./script/commit-ledger-record.ts making
     commit-msg-lint:
       # the x:cmt format, refused before the commit lands: emoji canon, a domain scope, no closing
       # keyword beside a ticket id — script/lib/commit-msg-lint.ts holds the rules and why each blocks.
