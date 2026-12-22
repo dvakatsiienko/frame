@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -108,6 +109,29 @@ func TestThreadSyncNeverAsksABusyThreadToEndItsTurn(t *testing.T) {
 
 	if sent, _ := os.ReadFile(w.hcLog); got.code != 1 || len(sent) > 0 {
 		t.Errorf("exit %d, hc was told %q: want a quiet wait that fails once past it, no nudge and no send", got.code, sent)
+	}
+}
+
+// FRM-783 exit 6, 16:54: herdr reads «working» for as long as a background shell runs, so a codie that ended turn after
+// turn kept its old name; cc's own registry says `shell` once the turn is over
+func TestThreadSyncRenamesAThreadWhoseTurnEndedWithAShellRunning(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ status, wantSent string }{
+		{"shell", "send t9 /rename ⚡ ⭐ starry | chores\n"},
+		{"busy", ""},
+	} {
+		t.Run(c.status, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 1000)
+			sessions := t.TempDir()
+			write(t, filepath.Join(sessions, "s1.json"), fmt.Sprintf(`{"sessionId":"s1","pid":%d,"status":%q}`, os.Getpid(), c.status))
+
+			xIn(t, t.TempDir(), append(asCaller(t, w.env, "codie"), "X_SESSIONS="+sessions, "X_SYNC_WAIT=0.3"), "thread", "sync", "s1")
+
+			if sent, _ := os.ReadFile(w.hcLog); string(sent) != c.wantSent {
+				t.Errorf("hc was told %q, want %q", sent, c.wantSent)
+			}
+		})
 	}
 }
 

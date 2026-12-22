@@ -602,6 +602,21 @@ func isInputBoxEmpty(terminal string) bool {
 	return isPrompt && strings.TrimSpace(first) == ""
 }
 
+// whether a session's turn is over with background shells still running: herdr reads it as working, cc's registry says shell
+func isOnShellsAlone(pid int) bool {
+	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
+	for _, file := range files {
+		var entry struct {
+			Pid    int    `json:"pid"`
+			Status string `json:"status"`
+		}
+		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.Pid == pid {
+			return entry.Status == "shell"
+		}
+	}
+	return false
+}
+
 // the herdr terminal whose program is that pid, and whether its claude is between turns; "" when herdr holds none
 func herdrTerminalOf(pid int) (string, bool) {
 	bin := hcBin()
@@ -630,7 +645,7 @@ func herdrTerminalOf(pid int) (string, bool) {
 			} `json:"status"`
 		}
 		if err == nil && json.Unmarshal(got, &one) == nil && one.Pid == pid {
-			return t.Address, one.Status.State == "done" || one.Status.State == "idle"
+			return t.Address, one.Status.State == "done" || one.Status.State == "idle" || isOnShellsAlone(pid)
 		}
 	}
 	return "", false
