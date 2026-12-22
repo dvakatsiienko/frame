@@ -43,6 +43,7 @@ import {
   MAIN_ROLE,
   ownerOf,
   selfRecord,
+  type ThreadRecord,
   threadRecords,
   TILDE_ROLE,
   WING_ROLE,
@@ -76,27 +77,44 @@ export async function quietWhy(
       ? 'tag'
       : undefined) ??
     (isAnswer ? 'answer' : undefined) ??
-    ((await isLaneWork($, from, body)) ? 'lane' : undefined) ??
-    ((await isToOwnCoordinator($, from, body, kindsOff))
-      ? 'question'
-      : undefined) ??
-    (!isAck(body) && (await isFromLead($, from)) ? 'lead' : undefined);
+    (await quietLaneWhy($, from, body, await selfRecord($), kindsOff));
 
   return why;
 }
-// lane work by its words (FRM-729:W22): a lane member's round verdict to its own coordinator, whatever its tag, and
-// tilde's summon or close ask to main clio
-async function isLaneWork($: EngineInterface, from: string, body: string) {
-  const self = (await selfRecord($))?.role;
+// why a message wakes its receiver by who sends it to whom: one rule, asked by the gate of its own record and by the
+// sender's line of the receiver's, so the line never says «held» of a push
+export async function quietLaneWhy(
+  $: EngineInterface,
+  from: string,
+  body: string,
+  receiver: ThreadRecord | undefined,
+  kindsOff: readonly string[],
+) {
   const sid = memberOf(await registry($), from)?.base.sid;
   const sender = sid
     ? (await threadRecords($)).find((t) => t.sessionId === sid)
     : undefined;
+  if (await isLaneWork($, from, body, sender, receiver)) return 'lane';
+  if (await isToOwnCoordinator($, from, body, sender, receiver, kindsOff))
+    return 'question';
+
+  return !isAck(body) && isFromLead(sender, receiver) ? 'lead' : undefined;
+}
+// lane work by its words (FRM-729:W22): a lane member's round verdict to its own coordinator, whatever its tag, and
+// tilde's summon or close ask to main clio
+async function isLaneWork(
+  $: EngineInterface,
+  from: string,
+  body: string,
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
+) {
+  const isToMain = receiver?.role === MAIN_ROLE;
   if (isRoundVerdict(body) && (await isOnLane($, from)))
     // a tilde-run member's verdict reaching main clio is a copy: tilde moves the lane
-    return !(self === MAIN_ROLE && sender?.coordinator === TILDE_ROLE);
+    return !(isToMain && sender?.coordinator === TILDE_ROLE);
 
-  return isClioMove(body) && self === MAIN_ROLE && sender?.role === TILDE_ROLE;
+  return isClioMove(body) && isToMain && sender?.role === TILDE_ROLE;
 }
 // a member asking its own coordinator a question pushes, whatever its tag (FRM-727:W4: an [answer] asking tilde sat held,
 // the lane parked); only to the coordinator its record names, so a tilde-run member's question reaching main clio is a
@@ -105,29 +123,27 @@ async function isToOwnCoordinator(
   $: EngineInterface,
   from: string,
   body: string,
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
   kindsOff: readonly string[],
 ) {
   if (!isAsking(body) || kindsOff.includes(quietTag(body))) return false;
-  const sid = memberOf(await registry($), from)?.base.sid;
-  const sender = sid
-    ? (await threadRecords($)).find((t) => t.sessionId === sid)
-    : undefined;
 
   return (
     !!sender &&
-    (sender.coordinator ?? MAIN_OWNER) === ownerOf(await selfRecord($)) &&
+    (sender.coordinator ?? MAIN_OWNER) === ownerOf(receiver) &&
     (await isOnLane($, from))
   );
 }
 // tilde's own clio, main or a wing, always wakes it: two untagged gos held at tilde parked its lane (15 Dec, dima's o3)
-async function isFromLead($: EngineInterface, from: string) {
-  if ((await selfRecord($))?.role !== TILDE_ROLE) return false;
-  const sid = memberOf(await registry($), from)?.base.sid;
-  const role = sid
-    ? (await threadRecords($)).find((t) => t.sessionId === sid)?.role
-    : undefined;
-
-  return role === MAIN_ROLE || role === WING_ROLE;
+function isFromLead(
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
+) {
+  return (
+    receiver?.role === TILDE_ROLE &&
+    (sender?.role === MAIN_ROLE || sender?.role === WING_ROLE)
+  );
 }
 // a middle [done] waits: a lane codie's, while its chunk has build steps left, and anyone's whose next step already sits on
 // dima's board (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)

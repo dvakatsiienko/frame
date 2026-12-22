@@ -11,6 +11,7 @@ import {
   PID,
   ping,
   say,
+  send,
   SID,
   start,
   stored,
@@ -701,3 +702,39 @@ test("a tilde-run member's verdict reaching main clio waits: tilde moves the lan
   await ping($, '[answer] round 2 on fb5ac5a5: clean', LANE_SENSE);
   expect(w.queued).toHaveLength(0);
 });
+
+// FRM-727:W3: the sender's line is the gate's own rule asked of the receiver's record: a verdict that woke tilde read
+// «held», a question off every running card that waited read «pushed»
+for (const [ line, card, verdict ] of [
+  [ '[answer] round 3 on `c7de955b`: clean', {}, 'pushed' ],
+  [ '[answer] slice C is built; B first, or C?', {}, 'pushed' ],
+  [ '[answer] slice C is built; B first, or C?', { endedAt: EVEN }, 'held' ],
+] as const)
+  test(`a member whose lane ${ 'endedAt' in card ? 'ended' : 'runs' } reads «${ verdict }» of «${ line }»`, async ($, on) => {
+    world(on, {
+      files: {
+        [ LANES ]: JSON.stringify({
+          lanes: [
+            laneCard({
+              ...card,
+              members: { codie: LANE_CODIE, 'sixth-sense': LANE_SENSE },
+            }),
+          ],
+        }),
+        [ THREADS_FILE ]: threadsFile([
+          {
+            coordinator: 'tilde',
+            pid:         PID,
+            sessionId:   SID,
+            ...recordOf(LANE_SENSE),
+          },
+          { pid: 903, sessionId: '903-sid', ...recordOf(LANE_TILDE) },
+        ]),
+      },
+      name:  LANE_SENSE,
+      peers: [ lanePeer(LANE_CODIE, 901), lanePeer(LANE_TILDE, 903) ],
+    });
+    await start($);
+    const r = await send($, LANE_TILDE, line);
+    expect(r.context?.map((c) => c.split(':')[ 0 ])).toContain(verdict);
+  });

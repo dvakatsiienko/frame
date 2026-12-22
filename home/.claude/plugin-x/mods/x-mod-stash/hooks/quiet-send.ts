@@ -10,9 +10,13 @@ import {
   QUIET_SENT,
   quietLogDay,
 } from './quiet-books.ts';
-import { askedOf, isDonePushing, quietAsked } from './quiet-receive.ts';
 import {
-  isAsking,
+  askedOf,
+  isDonePushing,
+  quietAsked,
+  quietLaneWhy,
+} from './quiet-receive.ts';
+import {
   isDefaultHolds,
   isNeedingClio,
   isQuietAnswer,
@@ -38,6 +42,7 @@ import {
   runnerOf,
   selfRecord,
   sessionName,
+  type ThreadRecord,
   threadRecords,
   TILDE_ROLE,
   WING_ROLE,
@@ -53,7 +58,7 @@ type QuietSend =
       isAnswer: boolean;
       isOwner:  false;
       message:  string;
-      receiver: string;
+      receiver: ThreadRecord | undefined;
     };
 // read before the send goes out: clio's gate spends the open answer the moment it lands
 export async function quietSendStart(
@@ -94,9 +99,9 @@ export async function quietSendStart(
   return {
     at,
     isAnswer,
-    isOwner:  false,
+    isOwner: false,
     message,
-    receiver: (receiver && runnerOf(receiver)) || QUIET_RECEIVER,
+    receiver,
   };
 }
 // what a finished send adds: clio's question opens its slot; a member reads the line, and a hold reads as a hold
@@ -124,14 +129,18 @@ export async function quietSendEnd(
   const kindsOff = await quietKindsOff($);
   const tag = quietTag(send.message);
   const logged = quietLogged(send.message);
+  const name = await sessionName($);
+  const to = (send.receiver && runnerOf(send.receiver)) || QUIET_RECEIVER;
   const isPush =
     (send.isAnswer && !logged) ||
     quietPush(send.message, kindsOff) !== undefined ||
-    (isAsking(send.message) && !kindsOff.includes(tag)) ||
-    (await isDonePushing($, send.message, await sessionName($), kindsOff));
+    (await isDonePushing($, send.message, name, kindsOff)) ||
+    (name !== undefined &&
+      (await quietLaneWhy($, name, send.message, send.receiver, kindsOff)) !==
+        undefined);
   const rows = MESSAGE_KINDS.filter((r) => !kindsOff.includes(r.kind));
   if (logged && !send.isAnswer) {
-    const line = quietSenderLine('logged', rows, undefined, send.receiver);
+    const line = quietSenderLine('logged', rows, undefined, to);
 
     return isHeld
       ? {
@@ -146,21 +155,21 @@ export async function quietSendEnd(
   }
   const line =
     isPush && !isHeld
-      ? quietSenderLine('pushed', rows, undefined, send.receiver)
+      ? quietSenderLine('pushed', rows, undefined, to)
       : kindsOff.includes(tag)
-        ? quietKindHeld(tag, send.receiver)
+        ? quietKindHeld(tag, to)
         : quietSenderLine(
             isNeedingClio(send.message) ? 'heldSoon' : 'held',
             rows,
             isDefaultHolds(send.message) ? 'progress' : tag,
-            send.receiver,
+            to,
           );
 
   return isHeld
     ? {
         held: {
           ...answer,
-          message: quietHeldLine(send.receiver),
+          message: quietHeldLine(to),
           success: true,
         },
         line,

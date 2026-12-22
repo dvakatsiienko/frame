@@ -30,6 +30,7 @@ import {
   SID,
   silentWorld,
   start,
+  stored,
   world,
 } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
@@ -584,15 +585,19 @@ test("a delivery test ping's held and flushed lines carry its nonce", async ($, 
   ]);
 });
 
-// a held ping 13 min old: past the idle wait + 2 min, so the poll raises its alarm; the log refuses its append so it stays held
+// a ping 13 min old, its one push refused and its hidden row too, so it stays held: past the idle wait + 2 min the poll
+// raises its alarm
+const PUSH_FAILED = {
+  from:     '☕️ 🔧 codie: mods',
+  isPushed: true,
+  text:     'a',
+};
 const stuckWorld = (
   on: Parameters<typeof alarmWorld>[ 0 ],
   opts: Parameters<typeof alarmWorld>[ 1 ] = {},
 ) => {
   const w = alarmWorld(on, { refuseAppend: true, ...opts });
-  w.store.set(`quiet-held:${ SID }`, [
-    { at: EVEN - 12.2 * MIN, from: '☕️ 🔧 codie: mods', text: 'a' },
-  ]);
+  w.store.set(`quiet-held:${ SID }`, [{ at: EVEN - 12.2 * MIN, ...PUSH_FAILED }]);
 
   return w;
 };
@@ -894,9 +899,9 @@ test('a member of a finished card raises none', async ($, on) => {
 });
 
 test('an old held notice draws no stuck alarm', async ($, on) => {
-  const w = alarmWorld(on);
+  const w = alarmWorld(on, { refuseAppend: true });
   w.store.set(`quiet-held:${ SID }`, [
-    { at: EVEN - 33 * MIN, from: codiePeer.name, tag: 'notice', text: 'a' },
+    { at: EVEN - 33 * MIN, ...PUSH_FAILED, tag: 'notice' },
   ]);
   await start($);
   await w.skip(3 * MIN);
@@ -1000,38 +1005,31 @@ test('an alarm notify sends itself goes no further', async ($, on) => {
   expect([ w.notified.length, w.scripted ]).toEqual([ 1, []]);
 });
 
-test('a held ping stuck past the idle wait + 2 min raises one alarm', async ($, on) => {
-  const w = stuckWorld(on);
+test('a question held through a 14 min turn raises one alarm', async ($, on) => {
+  const w = alarmWorld(on);
   await start($);
-  await w.skip(3 * MIN);
-  expect(w.scripted).toEqual([ STUCK_TEXT ]);
+  await say($, 'a long job');
+  await ping($, '[progress] slice B landed; C next, or D?');
+  await w.skip(14 * MIN);
+  expect(w.scripted).toEqual([ STUCK_TEXT.replace('13', '14') ]);
 });
 
 test('a held ping inside the idle wait + 2 min raises none', async ($, on) => {
   const w = alarmWorld(on, { refuseAppend: true });
-  w.store.set(`quiet-held:${ SID }`, [
-    {
-      at:   EVEN - 10.9 * MIN,
-      from: '☕️ 🔧 codie: mods',
-      text: 'a',
-    },
-  ]);
+  w.store.set(`quiet-held:${ SID }`, [{ at: EVEN - 10.9 * MIN, ...PUSH_FAILED }]);
   await start($);
   await w.clock.advance(POLL);
   expect([ w.notified, w.scripted ]).toEqual([[], []]);
 });
 
-// FRM-727 B: a [progress] no longer waits 30 min: the hidden row takes it at the quiet wait, so it is never stuck
-test('a [progress] past the idle wait + 2 min is in the hidden row, no alarm', async ($, on) => {
+// FRM-727 exit 2: a riding line waits for her next turn by design, so a long turn over it is no fault
+test('a [progress] held through a 14 min turn raises no alarm', async ($, on) => {
   const w = alarmWorld(on);
-  const at = EVEN - 12.2 * MIN;
-  const from = '☕️ 🔧 codie: mods';
-  w.store.set(`quiet-held:${ SID }`, [
-    { at, from, tag: 'progress', text: '[progress] slice B landed' },
-  ]);
   await start($);
-  await w.skip(3 * MIN);
-  expect([ w.notified, w.scripted ]).toEqual([[], []]);
+  await say($, 'a long job');
+  await ping($, '[progress] slice B landed');
+  await w.skip(14 * MIN);
+  expect([ stored(w).length, w.notified, w.scripted ]).toEqual([ 1, [], []]);
 });
 
 test('an alarm neither notify nor osascript can raise is logged, never thrown', async ($, on) => {
