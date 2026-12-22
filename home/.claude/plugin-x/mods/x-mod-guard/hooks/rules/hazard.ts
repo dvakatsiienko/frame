@@ -131,7 +131,7 @@ export function hazard(c: Command, ctx: Context): Refusal | undefined {
     if (
         c.name === 'gh' &&
         (ops[0] === 'repo' || ops[0] === 'release') &&
-        /^delete/.test(ops[1] ?? '')
+        (ops[1] ?? '').startsWith('delete')
     )
         return remote(`gh ${ops[0]} ${ops[1]}`, or(ops.slice(2), ops[0]));
     const vercelAt = ops.slice(0, 2).findIndex((o) => DELETE.has(o));
@@ -172,7 +172,7 @@ export function hazard(c: Command, ctx: Context): Refusal | undefined {
             : [];
     if (c.name === 'op' && DELETE.has(opOps[1] ?? ''))
         return remote(`op ${opOps[0]} ${opOps[1]}`, or(opOps.slice(2), 'op'));
-    if (c.name === 'security' && /^delete-/.test(ops[0] ?? ''))
+    if (c.name === 'security' && (ops[0] ?? '').startsWith('delete-'))
         return remote(`security ${ops[0]}`, [ops[0] ?? 'security']);
     if (c.name === 'linear' && ops[0] === 'issue' && DELETE.has(ops[1] ?? ''))
         return remote('linear issue delete', or(ops.slice(2), 'issue'), LINEAR);

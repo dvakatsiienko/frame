@@ -779,7 +779,7 @@ test("with colour on, each member's dot wears its own hue", async ($, on) => {
     expect([
         hues.length,
         new Set(hues).size,
-        hues.every((h) => /^#/.test(String(h))),
+        hues.every((h) => String(h).startsWith('#')),
     ]).toEqual([2, 2, true]);
 });
 
@@ -794,7 +794,7 @@ test("every row's ctx meter on the board is one width and prints its own %", asy
     fleet(on, { [`context:${HERE}`]: 3, [`context:${PEER}`]: 100 });
     const ui = await board($);
     const meters = (await ui.findAll({ type: 'Svg' })).filter((n) =>
-        /^ctx /.test(String(n.props.alt)),
+        String(n.props.alt).startsWith('ctx '),
     );
     expect(
         meters.map((n) => {

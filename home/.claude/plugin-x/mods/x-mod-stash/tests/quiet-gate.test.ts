@@ -426,7 +426,7 @@ test('a message landing during a prompt drain is held', async ($, on) => {
     await ping($, 'first held');
     await Promise.all([say($, 'hi'), ping($, 'alpha during')]);
     await say($, 'again');
-    const t = [...w.contexts.flat()].join('\n');
+    const t = w.contexts.flat().join('\n');
     expect(
         ['first held', 'alpha during'].filter((x) => t.includes(x)),
     ).toHaveLength(2);

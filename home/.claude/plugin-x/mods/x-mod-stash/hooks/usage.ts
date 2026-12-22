@@ -392,7 +392,7 @@ export async function setCompactAt(
     const was = (await $.state.get(METER)).value ?? {};
     const keep = async (note?: string) =>
         $.state
-            .set(METER, { ...((await $.state.get(METER)).value ?? {}), note })
+            .set(METER, { ...(await $.state.get(METER)).value, note })
             .catch(() => undefined);
     const typed = thresholdOf(text);
     if ('refusal' in typed) {

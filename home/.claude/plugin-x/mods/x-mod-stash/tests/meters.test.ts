@@ -277,7 +277,11 @@ test('a message into an idle session brings the 4 s poll back at once', async ($
     await clock.advance(5 * 60_000 + 30_000);
     // settle on an idle 30 s tick, so the next one is far past the 4 s the prompt must bring
     reading(files, 45);
-    for (let i = 0; i < 10 && !/45%$/.test((await fiveHour(ui)) ?? ''); i++)
+    for (
+        let i = 0;
+        i < 10 && !((await fiveHour(ui)) ?? '').endsWith('45%');
+        i++
+    )
         await clock.advance(4000);
     await $.session.receive({
         origin: { kind: 'task-notification' },
@@ -451,7 +455,7 @@ test('the pace chip prints bold', async ($, on) => {
     await measure($, 39, 35);
     const ui = await band($);
     const pace = (await ui.findAll({ type: 'Text' })).find((n) =>
-        /^🔋/u.test(n.text ?? ''),
+        (n.text ?? '').startsWith('🔋'),
     );
     expect(pace?.props.bold).toBe(true);
 });
@@ -1077,14 +1081,14 @@ const METER_PARTS: [
         'stash.pace',
         async (ui) =>
             (await ui.findAll({ type: 'Text' })).some((n) =>
-                /^🔋/u.test(n.text ?? ''),
+                (n.text ?? '').startsWith('🔋'),
             ),
     ],
     [
         'stash.reset',
         async (ui) =>
             (await ui.findAll({ type: 'Text' })).some((n) =>
-                /^⏳/u.test(n.text ?? ''),
+                (n.text ?? '').startsWith('⏳'),
             ),
     ],
 ];

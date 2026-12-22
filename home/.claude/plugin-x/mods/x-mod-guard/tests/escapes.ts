@@ -513,6 +513,12 @@ export const ESCAPES: readonly Row[] = [
     ],
     // FRM-703 slice F review: a cluster whose last letter takes the next word
     [
+        'runs',
+        'reader',
+        'sudo -Eu with its user next, a harmless command',
+        'sudo -Eu root ls',
+    ],
+    [
         'refused',
         'wrapper',
         'sudo -Eu with its user next',

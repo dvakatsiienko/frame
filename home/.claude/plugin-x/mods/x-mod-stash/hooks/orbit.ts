@@ -507,9 +507,9 @@ const markWord = (mark: OrbitAsk['mark']) =>
 export const tickLines = (asks: OrbitAsk[]) =>
     asks.map(
         (a) =>
-            `- ${a.id} ${markWord(a.mark)}${a.isHerdrMark ? ' from herdr' : ''}: ${onOneLine(a.text)} (your pick: ${a.pick})` +
-            (a.steer ? ` · his steer: «${a.steer.trim()}»` : '') +
-            (a.hiddenNote ? ` · your note: «${a.hiddenNote}»` : ''),
+            `- ${a.id} ${markWord(a.mark)}${a.isHerdrMark ? ' from herdr' : ''}: ${onOneLine(a.text)} (your pick: ${a.pick})${
+                a.steer ? ` · his steer: «${a.steer.trim()}»` : ''
+            }${a.hiddenNote ? ` · your note: «${a.hiddenNote}»` : ''}`,
     );
 
 const named = (x: string) => `«${[...x].slice(0, 40).join('')}»`;

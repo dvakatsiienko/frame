@@ -922,7 +922,7 @@ test('a swapped store shows on every settings row', async ($, on) => {
             `${s('second-wind')} notice at, % context`,
         ];
         expect(wanted.filter((w) => !texts.includes(w))).toEqual([]);
-        expect(texts.filter((t) => /^\?/.test(t))).toEqual([]);
+        expect(texts.filter((t) => t.startsWith('?'))).toEqual([]);
     });
 });
 

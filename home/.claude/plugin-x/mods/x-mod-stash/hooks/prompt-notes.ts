@@ -208,6 +208,7 @@ export async function pingCatchUp($: EngineInterface) {
         ? await takeMarks($, (o) => o.asks.filter(isFresh))
         : [];
     const joins = await joinsLocked(() => takeJoins($)).catch(() => []);
+    // oxlint-disable-next-line prefer-const -- `giveBack` reads it before it is set
     let afkOff: AfkOff | undefined;
     const giveBack = async () => {
         const backs = await Promise.allSettled([

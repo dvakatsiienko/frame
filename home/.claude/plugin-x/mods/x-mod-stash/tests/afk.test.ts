@@ -263,7 +263,7 @@ const afkOn = (s: World, by: By = 'hand') => {
 // 🔥 on, its ping 2 min after the turn: his 50 of them cost a poll every 4 s of mock time
 const pingSoon = (s: World) => {
     s.store.set('hot-minutes', 2);
-    s.store.set('hot:' + A, { at: s.clock.now(), on: true });
+    s.store.set(`hot:${A}`, { at: s.clock.now(), on: true });
 };
 const isAfk = (s: World) => (s.store.get('afk') as { on?: boolean }).on;
 const lines = (s: World, at: number) =>

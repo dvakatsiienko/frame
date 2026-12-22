@@ -1201,9 +1201,9 @@ test('the golden joined turn: a grade, an annotation, an orbit tick and a typed 
     });
     s.files.set(
         JOINS,
-        gradeRow('g1') +
-            `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
-            row('j1', 'and also the second one'),
+        `${gradeRow(
+            'g1',
+        )}${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n${row('j1', 'and also the second one')}`,
     );
     s.files.set(ORBIT_TICKS, tickO1(s.clock.now()));
     await say($);
@@ -1239,9 +1239,9 @@ async function fourQueued($: Engine, s: Awaited<ReturnType<typeof session>>) {
     await say($);
     s.files.set(
         JOINS,
-        gradeRow('g1') +
-            `${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n` +
-            row('j1', 'and also the second one'),
+        `${gradeRow(
+            'g1',
+        )}${JSON.stringify({ id: 'a1', text: ANNOTATION })}\n${row('j1', 'and also the second one')}`,
     );
     s.files.set(ORBIT_TICKS, tickO1(s.clock.now()));
 }

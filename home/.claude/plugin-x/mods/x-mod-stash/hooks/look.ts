@@ -296,10 +296,11 @@ export function ctxBarSvg(percent: number, compactAt = CTX_FALLBACK_AT) {
         h,
         ctxStyle(p, compactAt, 'fill'),
         `<text class="n" x="${w}" y="10" text-anchor="end" ${NUMBER_FONT}>${p}%</text>` +
-            `<rect class="t" x="0" y="14" width="${w}" height="3" rx="1.5"/>` +
-            (p > 0
-                ? `<rect class="c" x="0" y="14" width="${fill.toFixed(1)}" height="3" rx="1.5"/>`
-                : ''),
+            `<rect class="t" x="0" y="14" width="${w}" height="3" rx="1.5"/>${
+                p > 0
+                    ? `<rect class="c" x="0" y="14" width="${fill.toFixed(1)}" height="3" rx="1.5"/>`
+                    : ''
+            }`,
     );
 }
 // C: a ring filled to the %, the % beside it
@@ -313,11 +314,11 @@ export function ctxRingSvg(percent: number, compactAt = CTX_FALLBACK_AT) {
         w,
         h,
         ctxStyle(p, compactAt, 'stroke'),
-        `<circle class="t" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="3"/>` +
-            (p > 0
+        `<circle class="t" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="3"/>${
+            p > 0
                 ? `<circle class="c" cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="${((p / 100) * whole).toFixed(2)} ${whole.toFixed(2)}" transform="rotate(-90 ${c} ${c})"/>`
-                : '') +
-            `<text class="n" x="${w}" y="${h / 2}" dy=".35em" text-anchor="end" ${NUMBER_FONT}>${p}%</text>`,
+                : ''
+        }<text class="n" x="${w}" y="${h / 2}" dy=".35em" text-anchor="end" ${NUMBER_FONT}>${p}%</text>`,
     );
 }
 // the terminal's pill: five cells and the %, always 10 wide

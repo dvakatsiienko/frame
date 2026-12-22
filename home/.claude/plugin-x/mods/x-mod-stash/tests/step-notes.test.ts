@@ -140,6 +140,7 @@ test('a catch-up the engine drops gives his tick back to his next prompt', async
 test('a ping turn a reload kept in state still takes no tick', async ($, on) => {
     world(on);
     // a fresh module after a mid-turn reload: its own flag is the default, the ping turn lives on in $.state
+    // oxlint-disable-next-line prefer-const -- the hook reads it before it is set
     let keptTurn: unknown;
     on('state.get', (_$, e, next) =>
         e.key === 'turn' && keptTurn

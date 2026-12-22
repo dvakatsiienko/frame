@@ -329,6 +329,7 @@ export function peel(raw: Word[], bodies: string[] = []): Peeled {
 function takesNext(flag: string, values: readonly string[]) {
     if (values.includes(flag)) return true;
     if (!/^-[A-Za-z0-9]{2,}$/.test(flag)) return false;
+    // oxlint-disable-next-line unicorn/no-useless-spread -- a list of letters, a string has no `findIndex`
     const letters = [...flag.slice(1)];
     return (
         letters.findIndex((l) => values.includes(`-${l}`)) ===
