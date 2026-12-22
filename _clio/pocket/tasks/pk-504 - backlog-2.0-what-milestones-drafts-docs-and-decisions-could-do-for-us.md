@@ -1,12 +1,13 @@
 ---
 id: PK-504
 title: 'backlog 2.0: what milestones, drafts, docs and decisions could do for us'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-19T16:19:51Z'
-updated_date: '2026-12-22T05:38:46Z'
+updated_date: '2026-12-22T09:32:34Z'
 field_updated_at:
-  content: '2026-12-22T05:38:46.935Z'
+  content: '2026-12-22T09:32:34.194Z'
+  status: '2026-12-22T09:32:34.194Z'
 labels:
   - xs
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 101000
 workflow_history:
   - at: '2026-12-19T16:19:51Z'
     status: open
+  - at: '2026-12-22T09:32:34Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -43,4 +47,6 @@ PK-504:W10 (2026-12-22 07:31, dima, o1 steer): Let's try the docs in the pocket,
 PK-504:W11 (2026-12-22 07:36, dima, o1 steer): Quite a lot of docs: did you move every trial and research there? Does it make a difference for you, and for the plain cc sessions that read research files without you? Where do they sit now: if in your folder, those sessions would inherit your memories. ❓
 
 07:39 the two folder links are out again: with them in, every read of the pocket took 10 s and edits were refused («record files kept changing during the read») while a linked doc had an unsaved git change; without them 0.1 to 1 s. the roadmap page stays, it is a plain file. nothing in docs/ was moved or changed by them
+
+close: 2026-12-22 11:30, dima: «pk-504 - we can close it?» — every question answered this morning; the roadmap page stays in the Docs tab, the other parts are second homes for things we have
 <!-- SECTION:NOTES:END -->
