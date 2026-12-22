@@ -65,7 +65,7 @@ type ciJob struct {
 func runCI(tree string, paths, indexEnv []string) (string, error) {
 	jobs := ciJobs(tree, paths)
 	if len(jobs) == 0 {
-		return "no suite at commit for these paths; a go module a push task reads runs at push", nil
+		return "no suite at commit for these paths; a go module a piece task reads runs at the piece's end", nil
 	}
 	// the jobs read HEAD plus the paths, never the live tree: a peer's half edit in the shared checkout redded
 	// another session's commit on main (starry, 30 Nov, FRM-572); a repo with no index copy runs them in place
@@ -112,7 +112,7 @@ func runCI(tree string, paths, indexEnv []string) (string, error) {
 func ciJobs(tree string, paths []string) []ciJob {
 	var jobs []ciJob
 	seen := map[string]bool{}
-	pushed := pushTaskDirs(tree)
+	pushed := pieceTaskDirs(tree)
 	ts := false
 	for _, path := range paths {
 		switch filepath.Ext(path) {
@@ -319,8 +319,8 @@ func goModule(tree, dir string) string {
 }
 
 // the dirs whose whole tree a turbo push task of go tests reads (an input `<dir>/**`, its script `turbo-go.sh`): their go suite runs at
-// push, or replays its green there, so the commit leaves it (FRM-740); no turbo.json, or one that fails to read, leaves every suite here
-func pushTaskDirs(tree string) map[string]bool {
+// the piece's end, or replays its green there, so the commit leaves it (FRM-780); no turbo.json, or one that fails to read, leaves every suite here
+func pieceTaskDirs(tree string) map[string]bool {
 	var turbo struct {
 		Tasks map[string]struct {
 			Inputs []string `json:"inputs"`

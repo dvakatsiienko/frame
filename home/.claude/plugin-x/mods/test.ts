@@ -596,7 +596,17 @@ if (import.meta.main) {
     .filter((mod) => existsSync(join(root, mod, '.claude-plugin')));
   const unknown = values.commit
     ? []
-    : positionals.filter((mod) => !all.includes(mod));
+    : positionals.filter((mod) =>
+        values.at
+          ? spawnSync('git', [
+              '-C',
+              root,
+              'cat-file',
+              '-e',
+              `${ values.at }:./${ mod }/.claude-plugin`,
+            ]).status !== 0
+          : !all.includes(mod),
+      );
   // real paths, since a mod is also reached through the ~/.claude symlink
   const only =
     values.only && existsSync(values.only)

@@ -8,7 +8,7 @@
 # 📌 the order is checkout, then gate: a run that holds the gate turn and waits for a checkout deadlocks with a commit there that waits
 # for the gate.
 # --hold-checkout <label…>: --hold on that turn, x lane commit's door in frame; its cap outlasts a commit's own wait for the gate turn.
-# --hold <label…>: the gate slot, x's own door: x lane push and another repo's x lane commit hold it around their hook. once it has the turn it prints
+# --hold <label…>: the gate slot, x's own door: another repo's x lane commit and push hold it around their hook. once it has the turn it prints
 # one line and holds until its stdin gives an exit code or closes, so a dead x frees the turn; a hung hook frees it at the cap, 600 s, exit 124.
 # --hold-long <label…>: the same door on the long turn, for a batch that gives it back between its groups; its cap is an hour, past
 # any one pair.

@@ -1,5 +1,5 @@
-# sourced by the commit gate (what a commit of only memory has to prove) and the push twin (is_memory_path: a push of only
-# memory skips it). ci still runs the whole suite on the push
+# sourced by the commit gate (what a commit of only memory has to prove) and the finished piece (is_memory_path: memory
+# reaches no suite there). ci still runs the whole suite
 # a test that reads memory, skills or rules as text; a new one joins here
 MEMORY_TESTS=(
     script/ctx-init-trace.test.ts

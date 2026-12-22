@@ -95,7 +95,7 @@ func push(r *Run, _ []string, _ Flags, plan any) (any, error) {
 			return "", err
 		}
 		defer done()
-		leave, err := takeGateTurn("x lane push "+name, "x lane push --apply")
+		leave, err := takePushTurn(from, "x lane push "+name, "x lane push --apply")
 		if err != nil {
 			return "", err
 		}

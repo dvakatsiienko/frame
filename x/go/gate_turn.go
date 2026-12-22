@@ -35,6 +35,15 @@ func takeCommitTurn(tree, label, again string) (func(error), error) {
 	return takeTurn("checkout", "--hold-checkout", label, again)
 }
 
+// takePushTurn is the turn a push holds around its hook. the repo that keeps the queue script starts no suite there, and the one heavy
+// check its hook may run, a cc mod no green read, takes the long turn by itself (FRM-780); any other repo's hook runs alone, in the gate turn
+func takePushTurn(from, label, again string) (func(error), error) {
+	if exists(filepath.Join(from, gateQueueScript)) {
+		return func(error) {}, nil
+	}
+	return takeGateTurn(label, again)
+}
+
 func turnsOff() bool { return os.Getenv("X_TEST") != "" && os.Getenv("X_GATE_TURN") == "" }
 
 // inGateTurn puts one heavy command in the gate turn; under a held one the script runs it straight
@@ -51,26 +60,42 @@ func holdsTurn(mark string) bool {
 	return slices.Contains(strings.Fields(os.Getenv(gateQueueHeld)), mark)
 }
 
-// takeTurn holds one slot's turn through the script's own hold door until the returned func is called
+// takeTurn holds one slot's turn through the script's own hold door until the returned func is called. a queue that breaks is asked once
+// more: one edited under a waiting run cut a peer's wait, and its push ran beside a suite (FRM-780). broken twice, it blocks nobody:
+// the run goes on with no turn, and says so loudly
 func takeTurn(slot, door, label, again string) (func(error), error) {
 	stay := func(error) {}
 	script := filepath.Join(frameRoot(), gateQueueScript)
 	if !exists(script) {
 		return stay, nil
 	}
+	leave, broke, err := askTurn(script, slot, door, label, again)
+	if broke != "" {
+		fmt.Fprintf(os.Stderr, "%s turn: %s, asking it once more\n", slot, broke)
+		leave, broke, err = askTurn(script, slot, door, label, again)
+	}
+	if broke != "" {
+		fmt.Fprintf(os.Stderr, "⚠️ %s turn: %s twice, RUNNING WITH NO TURN, beside any heavy run; `script/gate-queue.sh` needs a look\n", slot, broke)
+		return stay, nil
+	}
+	return leave, err
+}
+
+// askTurn asks the queue once; broke says how it broke before it gave or refused a turn
+func askTurn(script, slot, door, label, again string) (leave func(error), broke string, err error) {
+	stay := func(error) {}
 	c := exec.Command(script, door, label)
 	c.Stderr = os.Stderr
 	to, err := c.StdinPipe()
 	if err != nil {
-		return stay, err
+		return stay, "", err
 	}
 	from, err := c.StdoutPipe()
 	if err != nil {
-		return stay, err
+		return stay, "", err
 	}
 	if err := c.Start(); err != nil {
-		fmt.Fprintf(os.Stderr, "%s turn: %v, running with no turn\n", slot, err)
-		return stay, nil
+		return stay, err.Error(), nil
 	}
 	ready, _ := bufio.NewReader(from).ReadString('\n')
 	said := strings.Fields(ready)
@@ -78,16 +103,14 @@ func takeTurn(slot, door, label, again string) (func(error), error) {
 		_ = c.Wait()
 		code := c.ProcessState.ExitCode()
 		if code == gateQueueDeadline {
-			return stay, &Fail{Msg: "the " + slot + " turn's wait passed its deadline, nothing ran; the holder is named above", Next: again}
+			return stay, "", &Fail{Msg: "the " + slot + " turn's wait passed its deadline, nothing ran; the holder is named above", Next: again}
 		}
 		// an interrupt while it waits reaches the queue, never x: the run stops, as it would have in line. 141 is the queue's own
 		// end when nobody reads its stderr any more
 		if code == 130 || code == 141 || code == 143 || code < 0 {
-			return stay, &Fail{Msg: "stopped while it waited for the " + slot + " turn, nothing ran", Next: again}
+			return stay, "", &Fail{Msg: "stopped while it waited for the " + slot + " turn, nothing ran", Next: again}
 		}
-		// a broken queue never blocks a commit
-		fmt.Fprintf(os.Stderr, "%s turn: the queue exited %d, running with no turn\n", slot, code)
-		return stay, nil
+		return stay, fmt.Sprintf("the queue exited %d", code), nil
 	}
 	before, had := os.LookupEnv(gateQueueHeld)
 	// a checkout's mark names which one, and only the script works it out
@@ -110,7 +133,7 @@ func takeTurn(slot, door, label, again string) (func(error), error) {
 		fmt.Fprintf(to, "%d\n", code)
 		_ = to.Close()
 		_ = c.Wait()
-	}, nil
+	}, "", nil
 }
 
 // a pairs round is a batch: it holds the gate queue's long turn around a group of pairs and gives it back between groups, so a

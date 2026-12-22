@@ -585,10 +585,12 @@ func TestAHungHookFreesTheTurnAtItsCap(t *testing.T) {
 	}
 }
 
-func TestABrokenQueueNeverBlocksACommit(t *testing.T) {
+// a queue broken once still gives its turn; broken twice, the commit lands with none
+func TestABrokenQueueIsAskedTwiceAndNeverBlocksACommit(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\necho broken >&2\nexit 3\n")
+	asked := filepath.Join(root, "asked")
+	write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\necho asked >>"+asked+"\nexit 3\n")
 	_, env := turnOn(t)
 	dir := turnRepo(t, "true")
 
@@ -599,6 +601,9 @@ func TestABrokenQueueNeverBlocksACommit(t *testing.T) {
 	}
 	if gitT(t, dir, "status", "--porcelain") != "" {
 		t.Error("the commit did not land")
+	}
+	if times := readOr(asked, ""); times != "asked\nasked\n" {
+		t.Errorf("the queue was asked %q, want twice", times)
 	}
 }
 

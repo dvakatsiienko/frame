@@ -1,5 +1,5 @@
-// what turbo did at each push (FRM-740): the push twin keeps every run summary in the state dir, and this reads them. no argument: per
-// task its runs, its cache hits and its seconds; `--sha <sha>`: which tasks of that commit's pushes were hits
+// what turbo did at each piece (FRM-740): script/suites-in-clean-clone.sh keeps every run summary in the state dir, and this reads them. no argument: per
+// task its runs, its cache hits and its seconds; `--sha <sha>`: which tasks of that commit's runs were hits
 import { readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -24,7 +24,7 @@ if (!runs.length) {
 if (sha) {
   const of = runs.filter((run) => run.scm?.sha?.startsWith(sha));
   if (!of.length) {
-    console.log(`turbo-report: no push tested ${ sha }`);
+    console.log(`turbo-report: no run tested ${ sha }`);
     process.exit(1);
   }
 

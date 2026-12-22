@@ -12,10 +12,10 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 ## core
 
 - a commit waits for its slowest gate, since they run side by side: a 0.27 s memory-lint red still waits for a 32 s test run
-- the costly gates are the tests: the push twin, the commit tests and the mods tests are about 1 h 33 min a day of wall time on this mac (11-07 → 11-09); every other gate takes a few seconds
+- the costly gates are the tests: a commit's stop at 10 s, a finished piece runs its suites once, a push runs none (FRM-780); before that they took about 1 h 33 min a day of wall time on this mac (11-07 → 11-09); every other gate takes a few seconds
 - frame's gates read what the commit holds, never the live tree: one checkout per commit, a clone of it for each gate (`script/index-run.sh`, FRM-741)
 - the commit's test step keeps one path per checkout, so vitest's cache of the import graph stays warm: asking which tests are related costs 0.3 s, at a new path 0.9 s (`--same-path`, FRM-741)
-- a frame commit waits only for another commit in its own checkout; its go suite waits for the machine's one gate turn, as a push does (`script/gate-queue.sh`, FRM-741)
+- a frame commit waits only for another commit in its own checkout; its go suite waits for the machine's one gate turn; a push starts no suite and waits for nobody (`script/gate-queue.sh`, FRM-741)
 - times below: p50 seconds from `~/.local/state/x/gate-steps.log`, 11-06 → 11-09, where measured
 
 ## frame — when you commit, the files
@@ -48,7 +48,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 ## frame — when you push
 
 - **mods-boots-raises**: every raised row of the mods' host-start table prints at the push, so a raise is read; it prints, it never refuses (FRM-678)
-- **runner-twin**: the tests pass on a clean machine, not only on this mac: every push task through turbo, a task whose inputs a green run already read replayed; any pushed ref carrying code runs it, a branch's too, and it holds the whole go suite and the mods' vitest, which no commit runs (FRM-740)
+- **test-pushed**: no suite runs here; pushed code in no green piece gets one printed line, never a refusal. a cc mod no green read runs alone, since GitHub can't run it, and a red stops the push (FRM-780)
 - **mirror**: the dotfile links still work; it waits out a commit in the main checkout, and `x lane push` runs it first
 
 ## frame — on github

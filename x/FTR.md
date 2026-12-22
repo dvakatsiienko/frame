@@ -138,10 +138,12 @@
   - given a commit whose checks run the go suite, in the hook or in the ci step on main, then that suite alone waits for the gate turn, one suite at a time on this mac; a commit inside a long round waits for neither; past the wait's deadline the commit stops and says so, never «red»
   - decision: the repo that keeps `script/gate-queue.sh` is the one with this rule: its own hook puts its heavy checks in the gate turn. another repo's commit (bytes, a long swift suite in its hook) keeps the gate turn whole
 - ⬜ `x lane push` reads the checkout only between commits (FRM-741)
-  - given a commit is under way in the checkout a push leaves from, then the pre-push gate that reads the live tree (frame's `mirror`) waits for it, before the push takes the gate turn; the push still sends the sha it planned
+  - given a commit is under way in the checkout a push leaves from, then the pre-push gate that reads the live tree (frame's `mirror`) waits for it, before the push starts; the push still sends the sha it planned
   - given that gate is red, then nothing is sent and the verb names it; the push's own hook does not run it again, a plain `git push` runs it in the hook
-- ⬜ another repo's `x lane commit`, its `--dry`, and every `x lane push` wait for the gate turn, alone in it (FRM-521)
+- ⬜ another repo's `x lane commit`, its `--dry` and its `x lane push` wait for the gate turn, alone in it (FRM-521)
   - given another session holds the gate turn, when one runs, then it waits first come and runs its hook alone; `gate-queue.log` has its row, wait and run seconds, session and exit
+  - given frame's own `x lane push`, then it waits for no peer's run: its hook starts no suite, and a cc mod no green read takes the long turn by itself (FRM-780)
+  - given a queue that breaks, then it is asked once more; broken twice, the run goes on with no turn and says so loudly (FRM-780)
   - given the wait passes its deadline, then nothing ran, it exits 1 and the holder stays
   - given a peer's commit lands in the wait, then the tested-bytes proof is read after it, so a moved HEAD runs the gates again; the turn opens right after the tree check, and on main the ci jobs run inside it
   - given it is wrapped in `script/gate-queue.sh`, or x dies while it holds, then one turn, never a wait on itself, and a dead x frees it

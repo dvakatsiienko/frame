@@ -92,3 +92,29 @@ func TestAPlainGitPushRunsTheCheckoutGateInItsHook(t *testing.T) {
 		t.Errorf("the gate ran %q times, want once", got)
 	}
 }
+
+// frame's push starts no suite, so a peer's long suite or go run never holds it back (FRM-780); another repo's push still waits
+func TestOnlyAnotherReposPushWaitsForTheGateTurn(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		repo func(t *testing.T, hook string) string
+		code int
+	}{{"frame", frameTurnRepo, 0}, {"another repo", turnRepo, 1}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			state, env := turnOn(t)
+			dir := c.repo(t, "true")
+			origin := t.TempDir()
+			gitT(t, origin, "init", "-q", "--bare")
+			gitT(t, dir, "remote", "add", "origin", origin)
+			plantLiveHolder(t, state)
+
+			got := xIn(t, dir, append(env, "GATE_QUEUE_WAIT=1"), "lane", "push", "--apply")
+
+			if got.code != c.code {
+				t.Errorf("exit %d behind a live holder, want %d:\n%s", got.code, c.code, got.stdout)
+			}
+		})
+	}
+}

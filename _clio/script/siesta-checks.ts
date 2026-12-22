@@ -298,7 +298,7 @@ function gateBudget(home: string, now = Date.now()) {
     .split('\n')
     .map((row) => row.split('\t'))) {
     const at = Date.parse(f[ 0 ] ?? '');
-    if (!(at > from) || f[ 7 ] === 'test:twin:skipped' || f[ 6 ] !== '0') continue;
+    if (!(at > from) || f[ 6 ] !== '0') continue;
     const key = `${ f[ 2 ] }\t${ stepName(f[ 7 ] ?? '') }`;
     const run = runs.get(key) ?? { loads: [], values: [], walls: [] };
     run.loads.push(Number(f[ 1 ]));

@@ -46,7 +46,7 @@ func hooksHome(main, tree string) (string, error) {
 	if !installed.ok {
 		return "", &Fail{Msg: "lefthook install failed", Next: strings.Join(install, " "), Log: nonBlank(installed.log)}
 	}
-	for _, name := range []string{"pre-commit", "commit-msg", "pre-push"} {
+	for _, name := range []string{"pre-commit", "commit-msg", "pre-push", "post-commit", "post-rewrite"} {
 		shim := filepath.Join(main, ".git/hooks", name)
 		body, err := os.ReadFile(shim)
 		if os.IsNotExist(err) {

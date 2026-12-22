@@ -115,7 +115,7 @@ for (const task of tasks) {
 process.exit(red ? 1 : 0);
 
 // a commit's own proof: a turbo.json or package.json change can move every task's inputs, so all of them; an added test can read a file
-// its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the push: proving it would run the
+// its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the piece's end: proving it would run the
 // suites at every commit again
 function stagedTasks() {
   // a failed read proves nothing, so it stops the commit rather than pass it

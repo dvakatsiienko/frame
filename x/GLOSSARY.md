@@ -64,7 +64,7 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 
 - **lane** (the family) — the git door for one session's branch: commit, push, pr, merge main, unlock, seed, decamp, gate. 📌 not the fleet's lane, a working day with dima present (`fleet-vibe`)
 - **gate** — the commit-msg check `x lane gate`: a contract change carries its glossary or adr, a growing skill was groomed, app code carries its ftr line; `--held` is its other mode, the purpose lint over a local layer's own registry files
-- **gate turn** — the one machine-wide slot for a push's hook, another repo's commit hook and the go suite inside a frame commit, first come, through `script/gate-queue.sh`; x or the hook takes it, a wrapper never holds it. avoid: queue lock
+- **gate turn** — the one machine-wide slot for another repo's commit or push hook and the go suite inside a frame commit, first come, through `script/gate-queue.sh`; x or the hook takes it, a wrapper never holds it. avoid: queue lock
 - **checkout turn** — one checkout's own slot: frame's commits there go one at a time, and wait for nothing else on the machine. taken before the gate turn, never after it
 - **long turn** — the second machine-wide slot, for a long round (a suite by hand, mutants, a typecheck), through `script/gate-queue.sh --long`; a commit never waits behind it; a whole suite goes ahead of every batch in line, and a red-proof round gives it back between groups
 - **gate runner** — `x gate run`: one command in the long turn, its whole log kept in a file, its exit code kept. 📌 not the **gate**, which is the commit-msg check

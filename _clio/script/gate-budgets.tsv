@@ -19,5 +19,3 @@ other	script/test-commit.sh --turbo bun run turbo run test:commit	wall	3.0	18
 other	sh -c bun recipes/nurture-memory/scripts/memory-lint.ts home	wall	3.0	33
 other	sh -c bun run mods:typecheck && bun run mods:skew	wall	9.0	3
 other	sh -c bun script/git-crypt-rename-check.ts	wall	3.0	37
-other	test:twin	wall	47.6	7
-push	test:twin	wall	60.0	83

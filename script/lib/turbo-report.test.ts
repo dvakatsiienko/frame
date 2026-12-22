@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 
 const script = join(import.meta.dirname, '../turbo-report.ts');
 
-// two pushes as the twin keeps them: one ran the mods task, one replayed it
+// two runs as the clean clone keeps them: one ran the mods task, one replayed it
 function stateWithTwoPushes() {
   const state = mkdtempSync(
     join(process.env.TMPDIR ?? tmpdir(), 'turbo-report-'),
