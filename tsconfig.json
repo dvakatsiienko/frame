@@ -35,6 +35,7 @@
     "import/raycast/extensions/x-ray/script/*.ts",
     "_clio/script/*.ts",
     "recipes/*/scripts/*.ts",
+    "x/*.ts",
     "home/.claude/plugin-x/lib/*.ts",
     "home/.claude/plugin-x/skills/*/scripts/*.ts",
     "home/.claude/plugin-x/mods/*.ts"
