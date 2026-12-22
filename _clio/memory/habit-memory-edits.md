@@ -20,6 +20,11 @@ Adopted from Dima's inbox ask, option b of two he approved: **announce-always, g
 <!-- failure: the audit (`_clio/.scratch/retro-audit.md`) measured crew-codie 8.5k → 30.8k and craft-spawning 14.9k → 46.9k in 30 days with zero grooming commits -->
 
 - **a merge or a move across files is asked with every file named**, what goes and what stays (dima, 2026-12-22, when a merge emptied Fleet Voice unnamed); each file's «belongs here» line decides where a rule lives
+- **a second reader before the save, by the size of the edit** (dima, 2026-12-22, on trial until 5 Jan: «it's easy to make a mistake here»):
+  - a light groom, a typo, a dead link → nobody
+  - a small edit that changes what a rule says → one message to 🐦‍⬛ crow, the old line beside the new; a consult is cheap, so in doubt she gets it
+  - a big move (a file cut, merged, split or regrouped, or several files in one go) → both: crow first on whether he agreed to it, then 🐬 wishkeeper over the old copies (`git show HEAD:<file>`), the new files and his words, for a rule lost or changed; her finds are fixed before the commit
+  - a reader's ok never stands in for dima's: a change to what a rule asks still needs his word, unless the freedom list covers it
 - **add → read the whole file → groom** (`x:author-memory` § how it is written); the report names what got cut, or why nothing could be
 - **a line enters a skill only** when it holds for every lane, no guard or test can enforce it, and it has no home yet; a one-lane stumble stays in its retro, an enforceable one becomes a guard or a test
 - **per-lane retros are paused** (dima, 2026-11-07: «Each retro produces more stuff to do, so currently we are creating more work than we solve»): one `weekly-retro` card at the Tuesday boot, at most 3 lines become work, the rest die (`clio:boot`); a file already filed waits for it
