@@ -3,23 +3,12 @@ import { beforeEach, expect, test, vi } from 'vitest';
 // the closes made in a popup (a pill's menu, the picker) against a stand-in herdr: each leaves its tab for the bar's
 // question, and neither ever ends a tab itself (FRM-723)
 type KeyDown = (e: unknown, cx: unknown) => void;
-const { did, herdr, make, store } = vi.hoisted(() => {
+const { drawnOf, element } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
+const { did, herdr, store } = vi.hoisted(() => {
     const did: unknown[][] = [];
     const store = new Map<string, unknown>();
-    const make = (): unknown => {
-        const own: { keys: KeyDown | null } = { keys: null };
-        const self: unknown = new Proxy(own, {
-            get(target, name) {
-                if (name === 'keys') return target.keys;
-                return (...args: unknown[]) => {
-                    if (name === 'on_key_down')
-                        target.keys = args[0] as KeyDown;
-                    return self;
-                };
-            },
-        });
-        return self;
-    };
     const tabs = [
         { active: false, id: 'tbA', name: 'clio' },
         { active: true, id: 'tbB', name: 'codie' },
@@ -55,15 +44,15 @@ const { did, herdr, make, store } = vi.hoisted(() => {
         terminals: () => [],
         theme: () => ({}),
     };
-    return { did, herdr, make, store };
+    return { did, herdr, store };
 });
 vi.mock('herdr', () => herdr);
-vi.mock('gpui-kit', () => ({ div: make, svg: make }));
+vi.mock('gpui-kit', () => ({ div: element, svg: element }));
 vi.mock('gpui-base', () => ({
-    Input: { new: make },
+    Input: { new: element },
     InputState: { new: () => ({ focus: () => {}, on: () => {} }) },
-    h_flex: make,
-    v_flex: make,
+    h_flex: element,
+    v_flex: element,
 }));
 
 const { CLOSE_PRESS, closePressAfter, closePressedAt } = await import(
@@ -81,7 +70,8 @@ const cx = {
     stop_propagation: () => {},
     timer: { after: () => {} },
 };
-const keysOf = (view: unknown) => (view as { keys: KeyDown }).keys;
+const keysOf = (view: unknown) =>
+    drawnOf(view)?.handler('on_key_down') as KeyDown;
 const asked = [
     ['closeOverlay', 'ov1'],
     ['setShared', CLOSE_PRESS],

@@ -5,7 +5,12 @@ vi.mock('herdr', () => ({ exec: vi.fn(), hc: vi.fn() }));
 import { fixture } from '../_shared/emoji-fixture.ts';
 import { holdEmoji } from '../_shared/emoji-names.js';
 import { addressOf } from '../_shared/orbit-order.js';
-import { pressAct, pressState, pushedWords } from '../_shared/press.js';
+import {
+    SENT_MS,
+    pressAct,
+    pressState,
+    pushedWords,
+} from '../_shared/press.js';
 import { isMidturn, stateOf } from '../_shared/thread-facts.js';
 import { createTypingInto, typerOf } from '../_shared/typing-into.js';
 import { type Act, createPresses, hasPushLanded } from './presses.js';
@@ -42,6 +47,8 @@ function world() {
         state: 'idle',
         steer: 'mind the tests' as string | undefined,
         throws: null as Error | null,
+        /** what the deck was told of its ask, in order */
+        told: [] as string[],
         writeError: null as Error | null,
     };
     const store = new Map<string, unknown>();
@@ -60,7 +67,7 @@ function world() {
             return at.answer ?? at.refusal;
         },
         dir: '/ticks',
-        givenUp: () => {},
+        givenUp: (key) => at.told.push(`given up ${key}`),
         io: {
             read: async () => at.file,
             write: async (path, text) => {
@@ -73,22 +80,29 @@ function world() {
         isMidturn: (s) => isMidturn(stateOf(s.activity, s.activity?.state)),
         makeDir: () => at.makingDir(),
         needEmoji: () => at.needingEmoji(),
-        pressed: () => {},
+        pressed: (key) => at.told.push(`pressed ${key}`),
         steerSent: () => at.steer,
         store: {
             getItem: (k) => at.kept.get(k) ?? null,
             removeItem: (k) => at.kept.delete(k),
             setItem: (k, v) => at.kept.set(k, v),
         },
-        takenBack: () => {},
+        takenBack: (key) => at.told.push(`taken back ${key}`),
         typerOf: (address) => typerOf((k) => store.get(k), address),
         typingInto: typer('orbit'),
     });
+    const timers = new Set<{ ms: number; run: () => void }>();
     const cx = {
         notify: () => {},
         sleep: () => new Promise((done) => setTimeout(done, 1)),
         spawn: (run: (c: unknown) => unknown) => run(cx),
-        timer: { after: () => ({ cancel: () => {} }) },
+        timer: {
+            after: (ms: number, run: (c: unknown) => void) => {
+                const timer = { ms, run: () => run(cx) };
+                timers.add(timer);
+                return { cancel: () => timers.delete(timer) };
+            },
+        },
     };
     const row = {
         get activity() {
@@ -143,6 +157,13 @@ function world() {
         record,
         sendingInto,
         state: () => pressState(record()),
+        /** the waits that stand, run to their end; how long each was */
+        timersEnd: () =>
+            [...timers].map((timer) => {
+                timers.delete(timer);
+                timer.run();
+                return timer.ms;
+            }),
         typingInto,
     };
 }
@@ -242,6 +263,65 @@ describe('a push', () => {
         expect(w.lines().at(-1)).toMatchObject({ id: 'o3', verdict: 'tick' });
         expect(w.at.log.filter((l) => l.startsWith('send'))).toHaveLength(1);
     });
+});
+
+describe('a press no turn answered in two minutes', () => {
+    test('is given up: its ask open again, its box told', async () => {
+        await w.press(TICK);
+        expect(w.timersEnd()).toEqual([SENT_MS]);
+        expect([w.record()?.phase, w.state()]).toEqual(['given-up', 'ready']);
+        expect(w.at.told).toEqual(['pressed s1:o3', 'given up s1:o3']);
+    });
+
+    test.each([
+        ['its thread showed it', () => w.read({ mark: 'accepted' })],
+        ['a turn took it', () => w.read({ isLocked: true, mark: 'accepted' })],
+        ['its ask left', () => w.left()],
+    ])('but not once %s: its wait ends there', async (_what, answered) => {
+        await w.press(TICK);
+        await new Promise((done) => setTimeout(done, 2));
+        answered();
+        expect(w.timersEnd()).toEqual([]);
+        expect(w.at.told).toEqual(['pressed s1:o3']);
+    });
+
+    test('a newer press has a wait of its own, the first one’s gone', async () => {
+        await w.press(TICK);
+        await w.press({ isPush: false, verdict: 'replay' });
+        expect(w.timersEnd()).toEqual([SENT_MS]);
+    });
+});
+
+describe('a tick taken back', () => {
+    test('once the thread’s board shows it, writes an untick and tells the box', async () => {
+        await w.press(TICK);
+        w.read({ mark: 'accepted' });
+        await w.press(pressAct(w.record(), TICK));
+        expect(w.lines().at(-1)).toMatchObject({ id: 'o3', verdict: 'untick' });
+        expect(w.at.told.at(-1)).toBe('taken back s1:o3');
+        expect(w.state()).toBe('ready');
+    });
+
+    test('that could not be written stands as the thread has it, and says so', async () => {
+        await w.press(TICK);
+        w.read({ mark: 'accepted' });
+        w.at.writeError = new Error('permission denied');
+        await w.press(pressAct(w.record(), TICK));
+        expect([w.state(), w.record()?.reason]).toEqual([
+            'pitch',
+            'not unticked: permission denied',
+        ]);
+    });
+});
+
+test('a «tick all» that could not be written opens its asks again, each with why', async () => {
+    w.at.writeError = new Error('No space left on device');
+    await w.pressAll();
+    expect([w.state(), w.record()?.reason]).toEqual([
+        'ready',
+        'could not reach 🔧 codie: the disk is full',
+    ]);
+    expect(w.timersEnd()).toEqual([]);
 });
 
 describe('a push that cannot reach its thread', () => {

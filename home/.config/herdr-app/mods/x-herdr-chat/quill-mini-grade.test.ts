@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { at, make } = await vi.hoisted(() => import('./quill-mini-fakes.ts'));
+const { TextareaState, at, make } = await vi.hoisted(
+    () => import('./quill-mini-fakes.ts'),
+);
 
 vi.mock('herdr', () => ({
     // reduce motion is off: macOS has no key for it
@@ -16,24 +18,7 @@ vi.mock('gpui-base', () => ({
     Button: { new: make },
     Checkbox: { new: make },
     Textarea: { new: () => 'the box' },
-    TextareaState: {
-        new: () => ({
-            focus: () => {
-                at.box.focused += 1;
-            },
-            on: (event: string, run: (e: unknown, cx: unknown) => void) =>
-                at.box.on.set(event, run),
-            selected_range: () => at.box.range,
-            set_auto_grow: () => {},
-            set_selected_range: (range: typeof at.box.range) => {
-                at.box.range = range;
-            },
-            set_value: (text: string) => {
-                at.box.text = text;
-            },
-            value: () => at.box.text,
-        }),
-    },
+    TextareaState,
     h_flex: make,
     v_flex: make,
 }));
@@ -121,7 +106,10 @@ describe('the grade row', () => {
         const w = world();
         w.f6();
         const lit = () =>
-            ['cite', 'full'].filter((id) => w.byId(`chat-mini-${id}`)?.isBold);
+            // a press button's primary variant: the lit stop
+            ['cite', 'full'].filter((id) =>
+                w.byId(`chat-mini-${id}`)?.has('font_semibold'),
+            );
         const before = [lit(), Boolean(w.byId('chat-mini-whole'))];
         w.button('chat-mini-full');
         expect([before, w.note()?.isWhole, lit()]).toEqual([
@@ -167,7 +155,7 @@ describe('the grade row', () => {
         await settle();
         w.now.joins = { joined: [w.note()?.joinId ?? ''], taken: [] };
         await w.notes.settle('/t/a.jsonl');
-        expect(w.byId('chat-mini-good')?.handlers.has('on_click')).toBe(false);
+        expect(w.byId('chat-mini-good')?.has('on_click')).toBe(false);
         w.act(TAB);
         expect(w.said.tabs).toEqual([['quill-mini', false]]);
     });
@@ -181,7 +169,9 @@ describe('the level under 👎🏼', () => {
     const drawn = (w: ReturnType<typeof world>) =>
         stops.filter((l) => w.byId(`chat-mini-level-${l}`));
     const lit = (w: ReturnType<typeof world>) =>
-        stops.filter((l) => w.byId(`chat-mini-level-${l}`)?.isBold);
+        stops.filter((l) =>
+            w.byId(`chat-mini-level-${l}`)?.has('font_semibold'),
+        );
 
     test('no thumb or 👍🏼 hides it; 👎🏼 shows three stops, halt lit', () => {
         const w = world();
@@ -290,7 +280,7 @@ describe('the level under 👎🏼', () => {
         w.f6();
         w.button('chat-mini-bad');
         expect(
-            stops.map((l) => w.byId(`chat-mini-level-${l}`)?.tooltip),
+            stops.map((l) => w.byId(`chat-mini-level-${l}`)?.value('tooltip')),
         ).toEqual([
             'halt: fixed at the halt, the default',
             'siesta: fixed at the next pause',

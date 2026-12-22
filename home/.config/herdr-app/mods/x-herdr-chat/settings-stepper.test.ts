@@ -1,9 +1,9 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import { byId, parentOf } from '../_shared/element-recorder.ts';
+import { byId, parentOf } from '../_shared/herdr-fakes.ts';
 
 vi.mock('gpui-base', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return {
         Input: { new: element },
         InputState: { new: element },
@@ -14,7 +14,7 @@ vi.mock('gpui-base', async () => {
     };
 });
 vi.mock('gpui-kit', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return { PathBuilder: element, div: element, svg: element };
 });
 vi.mock(

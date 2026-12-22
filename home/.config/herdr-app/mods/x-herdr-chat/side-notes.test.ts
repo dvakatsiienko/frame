@@ -1,36 +1,18 @@
 import { describe, expect, test, vi } from 'vitest';
 
-const gpui = vi.hoisted(() => {
+import type { Drawn } from '../_shared/herdr-fakes.ts';
+
+const gpui = await vi.hoisted(async () => {
+    const { drawnOf, elements } = await import('../_shared/herdr-fakes.ts');
     /** the plain words handed to an element as a child */
     const words: string[] = [];
     /** the markdown each text view was handed */
     const sources: string[] = [];
-    type Made = { kind: string; calls: [string, unknown[]][]; kids: Made[] };
-    /** every element made, by its proxy */
-    const made = new WeakMap<object, Made>();
-    const make = (kind = 'div'): unknown => {
-        const it: Made = { calls: [], kids: [], kind };
-        const self: object = new Proxy(
-            {},
-            {
-                get:
-                    (_target, name) =>
-                    (...args: unknown[]) => {
-                        it.calls.push([String(name), args]);
-                        if (name === 'child' && typeof args[0] === 'string')
-                            words.push(args[0]);
-                        if (name === 'child' && made.has(args[0] as object))
-                            it.kids.push(made.get(args[0] as object) as Made);
-                        if (name === 'when' && args[0])
-                            (args[1] as (el: unknown) => unknown)(self);
-                        return self;
-                    },
-            },
-        );
-        made.set(self, it);
-        return self;
-    };
-    return { made, make, sources, words };
+    const make = elements((name, args) => {
+        if (name === 'child' && typeof args[0] === 'string')
+            words.push(args[0]);
+    });
+    return { drawnOf, make, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -211,15 +193,14 @@ describe('a turn begun just before a note showed is not the one it followed', ()
 
 const THEME = new Proxy({}, { get: () => '#336699' }) as never;
 const NOTE_ID = `${FIRST_REPLY}#side-${PROBE_NOTE.shownAt}`;
-type Made = { kind: string; calls: [string, unknown[]][]; kids: Made[] };
-const madeOf = (el: unknown) => gpui.made.get(el as object) as Made;
-const callOf = (el: Made, name: string) =>
+const madeOf = (el: unknown) => gpui.drawnOf(el) as Drawn;
+const callOf = (el: Drawn, name: string) =>
     el.calls.find(([n]) => n === name)?.[1];
 /** every element under one, itself first */
-const under = (el: Made): Made[] => [el, ...el.kids.flatMap(under)];
+const under = (el: Drawn): Drawn[] => [el, ...el.children.flatMap(under)];
 /** the note's bubble: the element its tint and left bar were drawn on */
-const bubbleOf = (el: Made) =>
-    under(el).find((e) => callOf(e, 'border_l_3')) as Made;
+const bubbleOf = (el: Drawn) =>
+    under(el).find((e) => e.has('border_l_3')) as Drawn;
 
 describe('an open note keeps its words inside its bubble (FRM-717:W8)', () => {
     // the Chat view's narrowest room (a bubble's floor is 240 px) and a wide one
@@ -230,17 +211,19 @@ describe('an open note keeps its words inside its bubble (FRM-717:W8)', () => {
             view.press(shown(), NOTE_ID);
             const open = shown().find((r) => r.id === NOTE_ID);
             const bubble = bubbleOf(madeOf(view.row(open as never, THEME, '')));
-            expect(bubble.kind).toBe('v_flex');
+            expect(bubble.made[0]).toBe('v_flex');
             expect(callOf(bubble, 'max_w')).toEqual([
                 Math.max(240, Math.floor(room * 0.8)),
             ]);
             expect(callOf(bubble, 'min_w')).toEqual([0]);
             // a set width, so its words wrap at the bubble's edge, never one line wide and clipped (W10)
             expect(callOf(bubble, 'w_full')).toEqual([]);
-            const text = under(bubble).find((e) => e.kind === 'text') as Made;
+            const text = under(bubble).find(
+                (e) => e.made[0] === 'text',
+            ) as Drawn;
             const holder = under(bubble).find((e) =>
-                e.kids.includes(text),
-            ) as Made;
+                e.children.includes(text),
+            ) as Drawn;
             expect(callOf(holder, 'min_w')).toEqual([0]);
             expect(callOf(holder, 'w_full')).toEqual([]);
         },
@@ -273,14 +256,14 @@ describe('an open note with a 200-char token keeps it inside its bubble (FRM-717
             );
             // the token reaches the text whole: never cut, never lost
             expect(gpui.sources.some((s) => s.includes(LONG_TOKEN))).toBe(true);
-            const texts = under(made).filter((e) => e.kind === 'text');
+            const texts = under(made).filter((e) => e.made[0] === 'text');
             expect(texts.length).toBeGreaterThan(0);
             // every element from the body down to a text may shrink below its words and spans the bubble,
             // so the text wraps at the bubble's edge
-            const pathTo = (from: Made, to: Made): Made[] | null =>
-                from.kids.includes(to)
+            const pathTo = (from: Drawn, to: Drawn): Drawn[] | null =>
+                from.children.includes(to)
                     ? [from]
-                    : from.kids.reduce<Made[] | null>((found, kid) => {
+                    : from.children.reduce<Drawn[] | null>((found, kid) => {
                           if (found) return found;
                           const rest = pathTo(kid, to);
                           return rest ? [from, ...rest] : null;

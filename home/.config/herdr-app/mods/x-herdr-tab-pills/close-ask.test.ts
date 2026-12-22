@@ -4,52 +4,11 @@ vi.mock('herdr', () => ({ settings: () => ({}), shared: () => null }));
 
 // the close dialog drawn into a stand-in element tree: each element keeps its id, its colours and its key handlers,
 // so a row reads what the dialog draws and presses its keys (FRM-711:W5–W7)
-type El = {
-    actions: Map<string, (e: unknown, cx: unknown) => void>;
-    bg: string | null;
-    border: string[];
-    id: string | null;
-    kids: El[];
-    text: string | null;
-};
-const { make } = vi.hoisted(() => ({
-    make: (): unknown => {
-        const el: El = {
-            actions: new Map(),
-            bg: null,
-            border: [],
-            id: null,
-            kids: [],
-            text: null,
-        };
-        const self: unknown = new Proxy(el, {
-            get(target, name) {
-                if (name === 'raw') return target;
-                return (...args: unknown[]) => {
-                    const [a, b] = args;
-                    if (name === 'id') target.id = String(a);
-                    else if (name === 'bg') target.bg = String(a);
-                    else if (name === 'border_color')
-                        target.border.push(String(a));
-                    else if (name === 'text_color') target.text = String(a);
-                    else if (name === 'on_action')
-                        target.actions.set(
-                            String(a),
-                            b as (e: unknown, cx: unknown) => void,
-                        );
-                    else if (name === 'child' && a && typeof a === 'object')
-                        target.kids.push((a as { raw: El }).raw);
-                    else if (name === 'when' && a)
-                        (b as (el: unknown) => void)(self);
-                    return self;
-                };
-            },
-        });
-        return self;
-    },
-}));
-vi.mock('gpui-kit', () => ({ div: make }));
-vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
+const { all, byId, element, parentOf } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
+vi.mock('gpui-kit', () => ({ div: element }));
+vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
 
 const { askDialog } = await import('./close-ask.js');
 const { askAction } = await import('./pills.js');
@@ -69,37 +28,28 @@ const ask = { detail: 'it ends its agent', tab: 'tbA', title: 'Close clio?' };
 
 /** the dialog as one frame draws it, with its focus kept outside it as the dialog copy keeps it */
 function drawn(focus: { now: 'keep' | 'close' }, did: string[] = []) {
-    const root = (
-        askDialog(
-            t as never,
-            ask,
-            {} as never,
-            { close: () => did.push('close'), keep: () => did.push('keep') },
-            {
-                get: () => focus.now,
-                set: (next: 'keep' | 'close') => {
-                    focus.now = next;
-                },
+    const dialog: unknown = askDialog(
+        t as never,
+        ask,
+        {} as never,
+        { close: () => did.push('close'), keep: () => did.push('keep') },
+        {
+            get: () => focus.now,
+            set: (next: 'keep' | 'close') => {
+                focus.now = next;
             },
-        ) as unknown as { raw: El }
-    ).raw;
-    const all: El[] = [];
-    const walk = (el: El) => {
-        all.push(el);
-        el.kids.forEach(walk);
-    };
-    walk(root);
+        },
+    );
     /** a button by id: its words' colour, and whether T20's ink bar sits under it */
-    const button = (id: string) => {
-        const holder = all.find((el) => el.kids.some((k) => k.id === id));
-        const own = all.find((el) => el.id === id);
-        return {
-            hasBar: Boolean(holder?.kids.some((k) => k.bg === 'fg')),
-            tone: own?.text,
-        };
-    };
+    const button = (id: string) => ({
+        hasBar: parentOf(dialog, id).children.some(
+            (k) => k.value('bg') === 'fg',
+        ),
+        tone: byId(dialog, id).value('text_color'),
+    });
+    const [root] = all(dialog);
     const press = (key: string) =>
-        root.actions.get(askAction(key))?.({}, { notify: () => {} });
+        root?.action(askAction(key))?.({}, { notify: () => {} });
     return { button, press };
 }
 

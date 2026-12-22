@@ -67,6 +67,16 @@ describe('a note joins through the thread’s join file', () => {
         expect(w.note(id)).toMatchObject({ state: 'draft', text: 'why?' });
     });
 
+    test('another window’s line written as the note is on its way stays, the note back with its words', async () => {
+        const w = world();
+        const id = await w.draft('why?');
+        const other = '{"id":"b1","text":"from the other window"}\n';
+        w.join.at.writing = () => w.files.set(FILE, other);
+        expect(await w.notes.join(THREAD, id, 0)).toMatch(/not joined/);
+        expect(w.files.get(FILE)).toBe(other);
+        expect(w.note(id)).toMatchObject({ state: 'draft', text: 'why?' });
+    });
+
     test('joins off: it says so, nothing is written', async () => {
         const w = world();
         const id = await w.draft('why?');

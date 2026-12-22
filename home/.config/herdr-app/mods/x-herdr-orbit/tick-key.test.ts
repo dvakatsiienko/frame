@@ -1,36 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-type Handler = (...args: unknown[]) => unknown;
-/** an element as the deck builds it: its id, its children and its hover handler */
-type El = { children: unknown[]; hover: Handler | null; id: string | null };
+import { all } from '../_shared/herdr-fakes.ts';
 
 // the whole deck drawn on stub elements, its ⌘⇧K sent the way herdr sends it: the wiring between the pure picks (FRM-620)
-const gpui = vi.hoisted(() => {
-    const make = (id: unknown = null): unknown => {
-        const el = {
-            children: [] as unknown[],
-            hover: null as unknown,
-            id,
-        };
-        const self: unknown = new Proxy(el, {
-            get(target, name) {
-                if (name === 'raw') return target;
-                return (...args: unknown[]) => {
-                    if (name === 'id') target.id = args[0];
-                    else if (name === 'child') target.children.push(args[0]);
-                    else if (name === 'children')
-                        target.children.push(...(args[0] as unknown[]));
-                    else if (name === 'on_hover') target.hover = args[0];
-                    else if (name === 'when' && args[0])
-                        (args[1] as Handler)(self);
-                    return self;
-                };
-            },
-        });
-        return self;
-    };
-    return { make };
-});
+const { element, memoryStore } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 const herdr = vi.hoisted(() => ({
     command: null as null | ((name: string) => void),
     focused: null as string | null,
@@ -81,25 +56,19 @@ vi.mock('herdr', () => ({
 vi.mock('fs/promises', () => ({ readdir: async () => [], unlink: vi.fn() }));
 vi.mock('gpui-kit', () => ({
     View: class {},
-    div: () => gpui.make(),
-    image: () => gpui.make(),
-    svg: () => gpui.make(),
+    div: element,
+    image: element,
+    svg: element,
 }));
 vi.mock('gpui-base', () => ({
-    Button: { new: gpui.make },
-    Input: { new: gpui.make },
+    Button: { new: element },
+    Input: { new: element },
     InputState: { new: () => ({ on: vi.fn(), value: () => '' }) },
-    TextView: { markdown: () => gpui.make() },
-    h_flex: () => gpui.make(),
-    v_flex: () => gpui.make(),
+    TextView: { markdown: element },
+    h_flex: element,
+    v_flex: element,
 }));
-vi.stubGlobal('localStorage', {
-    getItem: () => null,
-    key: () => null,
-    length: 0,
-    removeItem: () => {},
-    setItem: () => {},
-});
+vi.stubGlobal('localStorage', memoryStore());
 
 const { CHAT_SHOWN, DECK_TOGGLED } = await import('../_shared/chat-asks.js');
 const { PIDS_KEY } = await import('./thread-keys.js');
@@ -142,31 +111,22 @@ function createDeck() {
     const deck = new Deck() as unknown as {
         init: (props: unknown, cx: unknown) => void;
         presses: { pressAll: (cx: unknown, row: { sid: string }) => void };
-        render: (cx: unknown) => { raw: El };
+        render: (cx: unknown) => unknown;
         rows: unknown[];
     };
     const ticked: string[] = [];
     deck.presses.pressAll = (_cx, s) => ticked.push(s.sid);
     deck.init({}, cx);
-    let drawn: El | null = null;
-    const all = (el: El | null): El[] =>
-        el
-            ? [
-                  el,
-                  ...el.children.flatMap((c) =>
-                      all((c as { raw?: El } | null)?.raw ?? null),
-                  ),
-              ]
-            : [];
+    let drawn: unknown = null;
     return {
         draw(...rows: unknown[]) {
             deck.rows = rows;
-            drawn = deck.render(cx).raw;
+            drawn = deck.render(cx);
         },
         hover(sid: string, isOn = true) {
             all(drawn)
                 .find((el) => el.id === `asker-${sid}`)
-                ?.hover?.(isOn);
+                ?.handler('on_hover')?.(isOn);
         },
         async press() {
             herdr.command?.('tickall');
@@ -175,7 +135,7 @@ function createDeck() {
         },
         words: () =>
             all(drawn).flatMap((el) =>
-                el.children.filter((c) => typeof c === 'string'),
+                el.kids.filter((c) => typeof c === 'string'),
             ),
     };
 }

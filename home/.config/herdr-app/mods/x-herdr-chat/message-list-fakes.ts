@@ -1,6 +1,18 @@
-// the message list tests' fake herdr: an element that records what was built on it, and the state the mocks share
+// the message list tests' fake herdr: the state the mocks share, around the shared element
 
-type Handler = (...args: never[]) => unknown;
+import { type Drawn, element } from '../_shared/herdr-fakes.ts';
+
+/** what an element listens for under this name: a method, an action, or a button's press as `on_mouse_down_left` */
+export const handlerOf = (el: Drawn | null | undefined, name: string) => {
+    if (!el) return undefined;
+    const [, press, button] =
+        /^(on_mouse_(?:down|up))_(left|right)$/.exec(name) ?? [];
+    if (press)
+        return el.calls.findLast(
+            ([n, args]) => n === press && args[0] === button,
+        )?.[1][1] as ((...args: unknown[]) => unknown) | undefined;
+    return el.handler(name) ?? el.action(name);
+};
 
 export const gpui = (() => {
     const seen = {
@@ -29,42 +41,6 @@ export const gpui = (() => {
         },
         viewport_size: () => ({ height: seen.read().viewport, width: 0 }),
     });
-    const make = () => {
-        const el = {
-            children: [] as unknown[],
-            handlers: new Map<string, unknown>(),
-            id: null as string | null,
-            isClipped: false,
-            opacity: 1,
-            top: 0,
-        };
-        const self: unknown = new Proxy(el, {
-            get(target, name) {
-                if (name === 'raw') return target;
-                return (...args: unknown[]) => {
-                    if (name === 'overflow_hidden') target.isClipped = true;
-                    else if (name === 'id') target.id = args[0] as string;
-                    else if (name === 'top') target.top = args[0] as number;
-                    else if (name === 'opacity')
-                        target.opacity = args[0] as number;
-                    else if (name === 'child') target.children.push(args[0]);
-                    else if (name === 'children')
-                        target.children.push(...(args[0] as unknown[]));
-                    else if (name === 'when') {
-                        if (args[0]) (args[1] as Handler)(self as never);
-                    } else if (String(name).startsWith('on_'))
-                        target.handlers.set(
-                            name === 'on_mouse_down'
-                                ? `${name}_${args[0]}`
-                                : String(name),
-                            args.at(-1),
-                        );
-                    return self;
-                };
-            },
-        });
-        return self;
-    };
     /** each `open`, and the folders there are */
     const opened: string[][] = [];
     const folders = ['/Users/me/frame'];
@@ -79,7 +55,7 @@ export const gpui = (() => {
     /** herdr's placed scrollbar, named for the scroll area it drives */
     const bar = (id: string) => {
         seen.bars.push(id);
-        return make();
+        return element();
     };
-    return { bar, exec, handle, make, opened, seen };
+    return { bar, exec, handle, make: element, opened, seen };
 })();

@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import '../_shared/emoji-fixture.ts';
 
-const { at, make } = await vi.hoisted(() => import('./quill-mini-fakes.ts'));
+const { TextareaState, at, make, movedOf } = await vi.hoisted(
+    () => import('./quill-mini-fakes.ts'),
+);
+const { handlerOf } = await vi.hoisted(() => import('./message-list-fakes.ts'));
 
 vi.mock('herdr', () => ({
     // reduce motion is off: macOS has no key for it
@@ -18,24 +21,7 @@ vi.mock('gpui-base', () => ({
     Button: { new: make },
     Checkbox: { new: make },
     Textarea: { new: () => 'the box' },
-    TextareaState: {
-        new: () => ({
-            focus: () => {
-                at.box.focused += 1;
-            },
-            on: (event: string, run: (e: unknown, cx: unknown) => void) =>
-                at.box.on.set(event, run),
-            selected_range: () => at.box.range,
-            set_auto_grow: () => {},
-            set_selected_range: (range: typeof at.box.range) => {
-                at.box.range = range;
-            },
-            set_value: (text: string) => {
-                at.box.text = text;
-            },
-            value: () => at.box.text,
-        }),
-    },
+    TextareaState,
     h_flex: make,
     v_flex: make,
 }));
@@ -72,9 +58,11 @@ describe('the box comes and goes (FRM-585 C2)', () => {
         const w = await moving();
         w.f6({ ...selected('some words'), at: { x: 40, y: 100 } });
         const first = w.root();
-        expect([first?.opacity, first?.top]).toEqual([0, 118]);
+        expect([first?.value('opacity'), first?.value('top')]).toEqual([
+            0, 118,
+        ]);
         w.run();
-        expect([w.root()?.opacity, w.root()?.top]).toEqual([1, 112]);
+        expect([w.root()?.value('opacity'), w.top()]).toEqual([1, 112]);
     });
 
     test('a second F6 sooner than a held key’s first repeat shuts it, leaving no box', async () => {
@@ -99,10 +87,10 @@ describe('the box comes and goes (FRM-585 C2)', () => {
     test('standing, a new place lands at once: only its lift moves', async () => {
         const w = await moving();
         w.f6();
-        expect(w.root()?.moved).toEqual(['opacity', 'top']);
+        expect(movedOf(w.root())).toEqual(['opacity', 'top']);
         w.run();
         w.run();
-        expect(w.root()?.moved).toEqual(['opacity']);
+        expect(movedOf(w.root())).toEqual(['opacity']);
     });
 
     test('a held F6 keeps it open', async () => {
@@ -140,7 +128,7 @@ describe('the box comes and goes (FRM-585 C2)', () => {
         w.type('why here?');
         w.f6();
         expect(w.mini.isOpen()).toBe(false);
-        expect(w.root()?.opacity).toBe(0);
+        expect(w.root()?.value('opacity')).toBe(0);
         expect(pressable(w.root())).toEqual([]);
         w.run();
         expect(w.root()).toBeNull();
@@ -153,7 +141,10 @@ describe('the box comes and goes (FRM-585 C2)', () => {
         } as never);
         const w = await moving();
         w.f6();
-        expect([w.root()?.opacity, w.root()?.moved]).toEqual([1, undefined]);
+        expect([w.root()?.value('opacity'), movedOf(w.root())]).toEqual([
+            1,
+            undefined,
+        ]);
     });
 });
 
@@ -238,7 +229,7 @@ test('a press outside shuts it, one on it stays on it', () => {
     w.f6();
     w.type('mine');
     const stopped = vi.fn();
-    w.root()?.handlers.get('on_mouse_down_left')?.(
+    handlerOf(w.root(), 'on_mouse_down_left')?.(
         {} as never,
         { stop_propagation: stopped } as never,
     );
@@ -253,7 +244,7 @@ test('a click inside gives its field the keyboard back, and leaves one that has 
     w.f6();
     w.run();
     const press = (name: string) =>
-        w.root()?.handlers.get(name)?.(
+        handlerOf(w.root(), name)?.(
             {} as never,
             { stop_propagation: () => {} } as never,
         );
@@ -425,7 +416,7 @@ describe('its keys (A5)', () => {
             [],
             '',
         ]);
-        expect(w.byId('chat-mini-join')?.opacity).toBeUndefined();
+        expect(w.byId('chat-mini-join')?.value('opacity')).toBeUndefined();
     });
 
     test('with joins off Enter says so and sends nothing', async () => {
@@ -477,7 +468,7 @@ describe('its keys (A5)', () => {
         w.f6();
         w.type('mine');
         // no tooltip (dima, 26 Nov 17:37)
-        expect(w.byId('chat-mini-join')?.tooltip).toBeNull();
+        expect(w.byId('chat-mini-join')?.has('tooltip')).toBe(false);
         w.hold(TAP_MS);
         await settle();
         expect(w.note()?.state).toBe('waiting');
@@ -614,9 +605,7 @@ describe('a send under way', () => {
         async (_how, change, isSending) => {
             const { answer, w } = await slow();
             if (change)
-                w.root()?.handlers.get('on_modifiers_changed')?.(
-                    change as never,
-                );
+                w.root()?.handler('on_modifiers_changed')?.(change as never);
             answer();
             await settle();
             expect(w.said.isSending).toBe(isSending);
@@ -705,7 +694,7 @@ test('words typed and shut while a write of them waits are there as it opens aga
     w.type('mine');
     w.press(ENTER);
     await settle();
-    w.now.isHeld = true;
+    w.join.at.isHeld = true;
     w.type('mine too');
     w.f6();
     w.f6();
@@ -742,7 +731,7 @@ test('its height is read in the px its place is in', () => {
     w.f6({ ...selected('some words'), at: { x: 40, y: 400 } });
     w.run();
     const drawnAt = () => {
-        w.root()?.handlers.get('on_size_change')?.(
+        w.root()?.handler('on_size_change')?.(
             { height: 240 } as never,
             w.cx as never,
         );
@@ -824,22 +813,12 @@ describe('a press on a note’s row (FRM-585 B2)', () => {
     });
 });
 
-test('a held F6 opens it once', () => {
-    const w = world();
-    w.f6();
-    for (const later of [150, 15, 15, 15, 15])
-        w.f6(selected('some words'), later);
-    expect(w.mini.isOpen()).toBe(true);
-    w.f6(selected('some words'), 250);
-    expect(w.mini.isOpen()).toBe(false);
-});
-
 test('a press on it follows no link under it', () => {
     const w = world();
     w.f6();
     const stopped = vi.fn();
     for (const button of ['left', 'right'])
-        w.root()?.handlers.get(`on_mouse_up_${button}`)?.(
+        handlerOf(w.root(), `on_mouse_up_${button}`)?.(
             {} as never,
             { stop_propagation: stopped } as never,
         );
@@ -935,7 +914,7 @@ describe('a note that moved by itself (A2)', () => {
         const w = await waiting();
         w.type('mine too');
         const id = w.note()?.id ?? '';
-        w.now.isHeld = true;
+        w.join.at.isHeld = true;
         w.f6();
         w.f6(selected('other words', 'r2'));
         w.type('other');
@@ -950,12 +929,12 @@ describe('a note that moved by itself (A2)', () => {
 
     test('its row would not take his words: said while so, never over «joined»', async () => {
         const w = await waiting();
-        w.now.isHeld = true;
+        w.join.at.isHeld = true;
         w.type('mine too');
         w.run();
         await settle();
         expect(w.words()).toContain('not in its row yet');
-        w.now.isHeld = false;
+        w.join.at.isHeld = false;
         await w.notes.settle('/t/a.jsonl');
         expect(w.words()).toContain('🍕');
         w.now.joins = { joined: [w.note()?.joinId ?? ''], taken: [] };
@@ -965,7 +944,7 @@ describe('a note that moved by itself (A2)', () => {
 
     test('why a press did nothing goes as the note moves on', async () => {
         const w = await waiting();
-        w.now.isHeld = true;
+        w.join.at.isHeld = true;
         w.press(ENTER);
         await settle();
         expect(w.words()).toContain('its file was held, try again');
@@ -978,7 +957,7 @@ describe('a note that moved by itself (A2)', () => {
         const w = world();
         w.f6();
         w.type('mine');
-        w.now.isHeld = true;
+        w.join.at.isHeld = true;
         w.press(ENTER);
         w.f6();
         await settle();

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
-const { element } = await vi.hoisted(() => import('./element-recorder.ts'));
+const { element } = await vi.hoisted(() => import('./herdr-fakes.ts'));
 vi.mock('gpui-base', () => ({
     Button: { new: () => (element() as { native: () => unknown }).native() },
 }));
@@ -18,7 +18,7 @@ function drawn(more: object) {
     return {
         button: (
             button as unknown as {
-                drawn: import('./element-recorder.ts').Drawn;
+                drawn: import('./herdr-fakes.ts').Drawn;
             }
         ).drawn,
         onClick,

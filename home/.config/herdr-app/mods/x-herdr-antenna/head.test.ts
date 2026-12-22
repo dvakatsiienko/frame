@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-/** an element as antenna builds it: its id, its tooltip, what it holds */
-type El = { id: string | null; kids: unknown[]; tooltip: string | null };
+import type { Drawn } from '../_shared/herdr-fakes.ts';
+
+const { all, element, memoryStore } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 const at = vi.hoisted(() => ({
     agents: [] as object[],
     files: new Map<string, string>(),
@@ -10,41 +13,19 @@ const at = vi.hoisted(() => ({
     shared: new Map<string, unknown>(),
     winds: [] as unknown[],
 }));
-const { make } = vi.hoisted(() => ({
-    make: (): unknown => {
-        const el: El = { id: null, kids: [], tooltip: null };
-        const self: unknown = new Proxy(el, {
-            get(target, name) {
-                if (name === 'raw') return target;
-                return (...args: unknown[]) => {
-                    if (name === 'id') target.id = String(args[0]);
-                    else if (name === 'tooltip')
-                        target.tooltip = String(args[0]);
-                    else if (name === 'child') target.kids.push(args[0]);
-                    else if (name === 'children')
-                        target.kids.push(...(args[0] as unknown[]));
-                    else if (name === 'when' && args[0])
-                        (args[1] as (el: unknown) => void)(self);
-                    return self;
-                };
-            },
-        });
-        return self;
-    },
-}));
 vi.mock('gpui-kit', () => ({
-    PathBuilder: { fill: make, stroke: make },
+    PathBuilder: { fill: element, stroke: element },
     View: class {},
-    div: make,
-    svg: make,
+    div: element,
+    svg: element,
 }));
 // herdr's paint door is a global of its runtime
-(globalThis as unknown as { window: unknown }).window = { paint_path: make };
-vi.mock('gpui-base', () => ({ h_flex: make, v_flex: make }));
+(globalThis as unknown as { window: unknown }).window = { paint_path: element };
+vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
 vi.mock('./meter.js', () => ({
     contextBar: (_t: unknown, _percent: unknown, wind: unknown) => {
         at.winds.push(wind);
-        return make();
+        return element();
     },
 }));
 vi.mock('fs/promises', () => ({ readdir: async () => [] }));
@@ -73,12 +54,8 @@ vi.mock('herdr', () => ({
     writeTextFile: async (path: string, text: string) =>
         at.files.set(path, text),
 }));
-const kept = new Map<string, string>();
-vi.stubGlobal('localStorage', {
-    getItem: (key: string) => kept.get(key) ?? null,
-    removeItem: (key: string) => kept.delete(key),
-    setItem: (key: string, value: string) => kept.set(key, value),
-});
+const kept: Record<string, string> = {};
+vi.stubGlobal('localStorage', memoryStore(kept));
 const { default: Antenna, saveSettings } = await import('./main.js');
 const { NAMES } = await import('./thread-names.js');
 
@@ -91,15 +68,9 @@ const cx = {
     spawn: vi.fn(),
     timer: { after: vi.fn(), every: vi.fn() },
 };
-const raw = (el: unknown) =>
-    el && typeof el === 'object' ? ((el as { raw?: El }).raw ?? null) : null;
-/** every element drawn under one */
-const all = (el: unknown): El[] => {
-    const own = raw(el);
-    return own ? [own, ...own.kids.flatMap(all)] : [];
-};
-const wordsIn = (el: unknown) =>
-    all(el).flatMap((e) =>
+/** the words of a node and of every one under it */
+const wordsIn = (node?: Drawn) =>
+    all(node).flatMap((e) =>
         e.kids.filter((kid): kid is string => typeof kid === 'string'),
     );
 
@@ -134,17 +105,16 @@ function drawn(
             ]),
         ),
     });
-    kept.set('pins', JSON.stringify(pins));
-    kept.set('order', JSON.stringify(order));
-    kept.set('seeded', 'true');
+    kept.pins = JSON.stringify(pins);
+    kept.order = JSON.stringify(order);
+    kept.seeded = 'true';
     const view = new Antenna();
     view.init(null, cx as never);
     const root = view.render(cx as never);
-    const byId = (id: string) => all(root).find((e) => e.id === id);
+    const find = (id: string) => all(root).find((e) => e.id === id);
     return {
-        pill: byId('an-busy'),
-        space: (space: string) =>
-            wordsIn({ raw: byId(`sp-${space}`) ?? { kids: [] } }),
+        pill: find('an-busy'),
+        space: (space: string) => wordsIn(find(`sp-${space}`)),
     };
 }
 
@@ -152,13 +122,13 @@ describe("antenna's head and its spaces as drawn (FRM-620:W86, W87)", () => {
     const GROUPED = { 'antenna.groupBySpace': true };
     beforeEach(() => {
         at.shared.clear();
-        kept.clear();
+        for (const key of Object.keys(kept)) delete kept[key];
     });
 
     test('four of ten, its words on a hover', () => {
         const { pill } = drawn(['t1', 't2', 't6', 't7']);
         expect(pill?.kids).toEqual(['4/10']);
-        expect(pill?.tooltip).toBe('4 working of 10 threads');
+        expect(pill?.value('tooltip')).toBe('4 working of 10 threads');
     });
 
     test('each space by its name, a pinned thread in its own', () => {

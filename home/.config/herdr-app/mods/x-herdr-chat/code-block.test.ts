@@ -1,38 +1,8 @@
 import { expect, test, vi } from 'vitest';
 
-// an element that keeps its children, so a test can ask what a block draws
-type Node = { kind: string; kids: unknown[] };
-function element(kind = 'div'): unknown {
-    const node: Node = { kids: [], kind };
-    const self: unknown = new Proxy(node, {
-        get: (target, name) => {
-            if (name in target) return target[name as keyof Node];
-            if (name === 'child')
-                return (c: unknown) => {
-                    node.kids.push(c);
-                    return self;
-                };
-            if (name === 'children')
-                return (cs: unknown[]) => {
-                    node.kids.push(...cs);
-                    return self;
-                };
-            if (name === 'map')
-                return (fn: (e: unknown) => unknown) => fn(self);
-            if (name === 'when')
-                return (on: boolean, fn: (e: unknown) => unknown) =>
-                    on ? fn(self) : self;
-            if (name === 'on_click')
-                return (run: (e: unknown, cx: unknown) => void) => {
-                    clicks.push(run);
-                    return self;
-                };
-            return () => self;
-        },
-    });
-    return self;
-}
-const clicks: ((e: unknown, cx: unknown) => void)[] = [];
+const { all, element } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 const made: string[] = [];
 vi.mock('gpui-base', () => ({
     Editor: { new: () => element('editor') },
@@ -50,18 +20,10 @@ vi.mock('herdr', () => ({ settings: () => ({}) }));
 
 const { createCodeBlocks } = await import('./code-block.js');
 
-const has = (tree: unknown, wanted: unknown): boolean =>
-    tree === wanted ||
-    (typeof tree === 'object' &&
-        tree !== null &&
-        (tree as Node).kids?.some((c) => has(c, wanted)));
-const hasEditor = (tree: unknown): boolean =>
-    (tree as Node).kind === 'editor' ||
-    Boolean(
-        (tree as Node).kids?.some(
-            (c) => typeof c === 'object' && c && hasEditor(c),
-        ),
-    );
+const has = (tree: unknown, wanted: unknown) =>
+    all(tree).some((d) => d.kids.includes(wanted));
+const hasEditor = (tree: unknown) =>
+    all(tree).some((d) => d.made[0] === 'editor');
 const t = new Proxy({}, { get: () => '#336699' }) as never;
 const cx = { notify() {} } as never;
 const block = { lang: 'js', text: 'const a = 1;' };
@@ -83,10 +45,17 @@ test.each([
     ['a folded block', { ...block, full: 'const a = 1;\nconst b = 2;' }],
     ['a whole one', block],
 ])('copy on %s takes its whole text', (_what, shown) => {
-    clicks.length = 0;
-    createCodeBlocks().view(shown, 'r1-0', t, { isPlain: true, paints: [] });
+    const drawn = createCodeBlocks().view(shown, 'r1-0', t, {
+        isPlain: true,
+        paints: [],
+    });
     const written: string[] = [];
-    clicks[0]?.({}, { write_to_clipboard: (s: string) => written.push(s) });
+    all(drawn)
+        .find((d) => d.has('on_click'))
+        ?.handler('on_click')?.(
+        {},
+        { write_to_clipboard: (s: string) => written.push(s) },
+    );
     expect(written).toEqual(['full' in shown ? shown.full : shown.text]);
 });
 

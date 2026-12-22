@@ -1,28 +1,16 @@
 import { describe, expect, test, vi } from 'vitest';
 
-const gpui = vi.hoisted(() => {
+const gpui = await vi.hoisted(async () => {
+    const { elements } = await import('../_shared/herdr-fakes.ts');
     /** the plain words handed to an element as a child */
     const words: string[] = [];
     /** every style an element was given, by name */
     const styles: string[] = [];
-    const make = (): unknown => {
-        const self: unknown = new Proxy(
-            {},
-            {
-                get:
-                    (_target, name) =>
-                    (...args: unknown[]) => {
-                        styles.push(String(name));
-                        if (name === 'child' && typeof args[0] === 'string')
-                            words.push(args[0]);
-                        if (name === 'when' && args[0])
-                            (args[1] as (el: unknown) => unknown)(self);
-                        return self;
-                    },
-            },
-        );
-        return self;
-    };
+    const make = elements((name, args) => {
+        styles.push(name);
+        if (name === 'child' && typeof args[0] === 'string')
+            words.push(args[0]);
+    });
     return { make, styles, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));

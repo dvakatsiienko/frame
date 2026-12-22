@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 // the pure half of attach.js is what this reads; its herdr door stays shut
 vi.mock('herdr', () => ({ exec: vi.fn() }));
 
+import { joinFiles } from './join-file-world.ts';
 import { JOIN_TAKE_MS } from './joins.js';
 import { RETEXT_MS, createMagic, retextWait } from './magic.js';
 import { createQuills } from './quill.js';
@@ -15,30 +16,13 @@ const ON = { joined: [], taken: [], waiting: [] };
 
 /** the join files and the lock dir as herdr reaches them, in memory; the stash is played by hand */
 function world() {
-    const files = new Map<string, string>();
-    const locks = new Set<string>();
+    const join = joinFiles({ now: 1_000 });
+    const { files, locks } = join;
     const kept: Record<string, string> = {};
-    let now = 1_000;
     let ids = 0;
     const doors = {
         dir: '/joins',
-        io: {
-            breakLock: async () => false,
-            lock: async (path: string) =>
-                locks.has(path) ? false : Boolean(locks.add(path)),
-            lockAge: async () => 0,
-            now: () => now,
-            read: async (path: string) => files.get(path) ?? null,
-            sleep: async (ms: number) => {
-                now += ms;
-            },
-            unlock: async (path: string) => {
-                locks.delete(path);
-            },
-            write: async (path: string, text: string) => {
-                files.set(path, text);
-            },
-        },
+        io: join.io,
         newId: () => `id-${++ids}`,
     };
     const store = {
@@ -53,10 +37,11 @@ function world() {
     const quills = createQuills(store);
     return {
         doors,
+        join,
         locks,
         magic: createMagic({ ...doors, quills }),
         pass(ms: number) {
-            now += ms;
+            join.at.now += ms;
         },
         quills,
         /** a reload of the mod: the quills and the marks read back from the store */
@@ -146,6 +131,17 @@ describe('a click on send marks the words to join the turn', () => {
             note: 'not joined, still in the box',
         });
         expect(w.magic.markOf(THREAD)).toBeNull();
+    });
+
+    test('another window’s line written as his is on its way stays, his words back in the box unmarked', async () => {
+        const w = world();
+        const other = '{"id":"b1","text":"from the other window"}\n';
+        w.join.at.writing = () => w.join.files.set(FILE, other);
+        expect((await w.magic.click(THREAD, SID, 'mine', ON)).act).toBe('none');
+        expect([w.magic.markOf(THREAD), w.join.files.get(FILE)]).toEqual([
+            null,
+            other,
+        ]);
     });
 
     test('each thread keeps its own mark', async () => {
@@ -266,8 +262,7 @@ describe('the thread’s state settles a mark', () => {
         expect(w.quills.get(THREAD).text).toBe('also the tests');
         await Promise.resolve();
         expect(w.magic.markOf(THREAD)).toBeNull();
-        await w.doors.io.sleep(0);
-        expect(w.rows()).toEqual([]);
+        await vi.waitFor(() => expect(w.rows()).toEqual([]));
     });
 
     test('a joined mark is forgotten once it was shown', async () => {

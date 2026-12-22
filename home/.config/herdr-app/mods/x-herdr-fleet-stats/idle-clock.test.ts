@@ -23,10 +23,12 @@ function rig(
     let now = T0;
     let touchedAt = T0;
     let due: (() => void) | null = null;
+    const logs: string[] = [];
     const presses: { by: By; on: boolean }[] = [];
     const s = {
         afk: { at: 0, by: 'hand', from: null, on: false, ...afk } as Afk,
         isStashUp: true,
+        pressError: null as Error | null,
         rows: rows as Record<string, unknown> | null,
     };
     const readTouch = vi.fn(async () => touchedAt);
@@ -47,9 +49,12 @@ function rig(
             after: (_ms, run) => {
                 due = run;
             },
-            log: () => {},
+            log: (reason) => logs.push(reason),
             now: () => now,
-            press: async (on, at) => press('clock', on, at),
+            press: async (on, at) => {
+                if (s.pressError) throw s.pressError;
+                press('clock', on, at);
+            },
             rows: async () => clockRows(s.rows ? { rows: s.rows } : null),
             touchedAt: readTouch,
         }).start();
@@ -72,7 +77,7 @@ function rig(
     const sleep = (ms: number) => {
         now += ms;
     };
-    return { pass, press, presses, readTouch, reload, s, sleep, touch };
+    return { logs, pass, press, presses, readTouch, reload, s, sleep, touch };
 }
 
 describe('💨 on by itself', () => {
@@ -259,6 +264,50 @@ describe('💨 off by itself', () => {
         await r.pass(MIN, true);
         expect(r.presses.length).toBeGreaterThan(2);
     });
+});
+
+describe('a look that fails', () => {
+    test('is logged once however often it does, and 💨 still comes on once the Mac answers', async () => {
+        const r = rig();
+        for (let i = 0; i < 2; i++)
+            r.readTouch.mockRejectedValueOnce(new Error('no answer'));
+        await r.pass(2 * TICK_MS);
+        expect(r.logs).toEqual(['no answer']);
+        await r.pass(11 * MIN);
+        expect([r.s.afk.on, r.logs.length]).toEqual([true, 1]);
+    });
+
+    test('one that fails again after a good one is logged again', async () => {
+        const r = rig();
+        r.readTouch.mockRejectedValueOnce(new Error('first'));
+        await r.pass(MIN);
+        r.readTouch.mockRejectedValueOnce(new Error('second'));
+        await r.pass(12 * MIN);
+        expect(r.logs).toEqual(['first', 'second']);
+    });
+
+    test('a press that could not be written goes again at the next look', async () => {
+        const r = rig();
+        r.s.pressError = new Error('disk full');
+        await r.pass(11 * MIN);
+        const failed = [r.s.afk.on, r.logs];
+        r.s.pressError = null;
+        await r.pass(11 * MIN);
+        expect([failed, r.s.afk.on]).toEqual([[false, ['disk full']], true]);
+    });
+});
+
+test.each([
+    [undefined, 10],
+    [0, 10],
+    [2.5, 10],
+    ['5', 10],
+    [1, 1],
+    [25, 25],
+])('his minutes set to %s read as %i', (set, minutes) => {
+    expect(
+        clockRows({ rows: { 'stash.afk.clock.minutes': set } })?.minutes,
+    ).toBe(minutes);
 });
 
 describe('the Mac’s log of its devices', () => {

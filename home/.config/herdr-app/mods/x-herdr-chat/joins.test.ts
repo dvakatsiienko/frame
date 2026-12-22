@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { joinFiles } from './join-file-world.ts';
 import {
     JOIN_TAKE_MS,
     appendJoin,
@@ -13,55 +14,17 @@ import {
 import { LOCK_STALE_MS } from './shelf-lock.js';
 
 const LOCK = '/j/s1.jsonl.lock';
-// a join file and its lock dir in memory, on a fake clock
-function fakeIo({
-    isLockHeld = false,
-    isWriteRefused = false,
-    lockAgeMs = 0,
-} = {}) {
-    const files = new Map<string, string>();
-    const locks = new Set<string>(isLockHeld ? [LOCK] : []);
-    // a lock standing at the start is as old as the test says, one taken since is fresh
-    const fresh = new Set<string>();
-    let clock = 0;
-    return {
-        files,
-        io: {
-            breakLock: async (path: string) => {
-                if (!locks.has(path) || fresh.has(path)) return false;
-                fresh.add(path);
-                return true;
-            },
-            lock: async (path: string) => {
-                if (locks.has(path)) return false;
-                locks.add(path);
-                fresh.add(path);
-                return true;
-            },
-            lockAge: async (path: string) =>
-                locks.has(path) ? (fresh.has(path) ? 0 : lockAgeMs) : null,
-            now: () => clock,
-            read: async (path: string) => files.get(path) ?? null,
-            sleep: async (ms: number) => {
-                clock += ms;
-            },
-            unlock: async (path: string) => {
-                locks.delete(path);
-            },
-            // herdr's writeTextFile: written only over the text it was read as, null for a new file
-            write: async (
-                path: string,
-                text: string,
-                expected: string | null,
-            ) => {
-                if (isWriteRefused) throw new Error('refused');
-                if ((files.get(path) ?? null) !== expected)
-                    throw new Error('stale');
-                files.set(path, text);
-            },
-        },
-        locks,
-    };
+function fakeIo(
+    { isLockHeld = false, ...over } = {} as {
+        isLockHeld?: boolean;
+        isWriteRefused?: boolean;
+        lockAgeMs?: number;
+    },
+) {
+    const world = joinFiles();
+    Object.assign(world.at, over);
+    if (isLockHeld) world.locks.add(LOCK);
+    return world;
 }
 
 describe('a click joins: one row in the thread’s join file, under its lock (FRM-564)', () => {

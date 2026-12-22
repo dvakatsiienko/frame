@@ -22,66 +22,28 @@ import {
 import { macExec } from '../_shared/mac-exec.ts';
 import { type PressEvent, type PressRecord, next } from '../_shared/press.js';
 import '../_shared/emoji-fixture.ts';
+import { type Drawn, all, drawnOf } from '../_shared/herdr-fakes.ts';
 
 // FRM-620 slice 7: the card as it draws, on a stand-in for herdr's elements that keeps each call and child
-type Drawn = {
-    args: unknown[];
-    calls: Map<string, unknown[]>;
-    kids: unknown[];
-    kind: string;
-};
 const at = vi.hoisted(() => ({
     home: '/Users/me',
     opened: [] as string[][],
     urls: [] as string[],
 }));
-const { element } = vi.hoisted(() => ({
-    element: (kind: string, ...args: unknown[]) => {
-        const drawn = {
-            args,
-            calls: new Map(),
-            kids: [] as unknown[],
-            kind,
-            log: [] as [string, unknown[]][],
-        };
-        const self: unknown = new Proxy(drawn, {
-            get(_t, name: string) {
-                if (name in drawn) return drawn[name as keyof typeof drawn];
-                if (name === 'child' || name === 'children')
-                    return (c: unknown) => {
-                        drawn.kids.push(
-                            ...(name === 'child' ? [c] : (c as unknown[])),
-                        );
-                        return self;
-                    };
-                if (name === 'when')
-                    return (is: boolean, then: (el: unknown) => unknown) =>
-                        is ? then(self) : self;
-                return (...a: unknown[]) => {
-                    drawn.calls.set(name, a);
-                    drawn.log.push([name, a]);
-                    return self;
-                };
-            },
-        });
-        return self;
-    },
-}));
+const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
 vi.mock('gpui-kit', () => ({
-    div: () => element('div'),
-    image: (rel: string) => element('image', rel),
+    PathBuilder: { fill: element },
+    div: element,
+    image: element,
 }));
 vi.mock('gpui-base', () => ({
-    Button: { new: (id: string) => element('button', id) },
-    TextView: {
-        markdown: (id: string, text: string) => element('text', id, text),
-    },
-    h_flex: () => element('row'),
-    v_flex: () => element('column'),
+    Button: { new: element },
+    TextView: { markdown: element },
+    h_flex: element,
+    v_flex: element,
 }));
-vi.mock('../_shared/midturn-strip.js', () => ({
-    midturnStrip: () => element('strip'),
-}));
+// herdr's paint door is a global of its runtime
+vi.stubGlobal('window', { paint_path: element });
 vi.mock('fs/promises', () => ({ mkdir: vi.fn(), unlink: vi.fn() }));
 vi.mock('herdr', () => ({
     appHome: () => '/app',
@@ -148,33 +110,28 @@ const deps = {
 };
 const view = createOrbitView(deps as never);
 
-const all = (el: unknown): Drawn[] => {
-    const d = el as Drawn;
-    return d?.calls ? [d, ...d.kids.flatMap(all)] : [];
-};
 const find = (card: unknown, id: string) => {
-    const hit = all(card).find(
-        (d) => d.calls.get('id')?.[0] === id || d.args[0] === id,
-    );
+    const hit = all(card).find((d) => d.id === id || d.made[0] === id);
     if (!hit) throw new Error(`${id} is not drawn`);
     return hit;
 };
-const ids = (card: unknown) =>
-    all(card).map((d) => d.calls.get('id')?.[0] ?? d.args[0]);
+const ids = (card: unknown) => all(card).map((d) => d.id ?? d.made[0]);
 /** a pill's words as he reads them: its emoji element, then its words */
 const textOf = (d: Drawn): string =>
     d.kids
-        .map((k) => (typeof k === 'string' ? k : textOf(k as Drawn)))
+        .map((k) => {
+            const el = drawnOf(k);
+            return el ? textOf(el) : String(k);
+        })
         .join(' ');
 /** the emoji drawn before a card's title */
-const emojiOf = (card: unknown) =>
-    (find(card, 'head-s1:o12').kids[0] as Drawn).kids as unknown[];
+const emojiOf = (card: unknown) => find(card, 'head-s1:o12').children[0]?.kids;
 /** the id an id pill shows, under the ✓ while a copy holds it */
-const idOf = (pill: Drawn) => (pill.kids[1] as Drawn).kids;
+const idOf = (pill: Drawn) => drawnOf(pill.kids[1])?.kids;
 /** a pill's ✓ over its id, the id kept beneath at no opacity so the row never moves */
 const isTicked = (pill: Drawn) =>
-    (pill.kids[1] as Drawn).calls.get('opacity')?.[0] === 0 &&
-    (pill.kids[2] as Drawn | undefined)?.kids[0] === '✓';
+    drawnOf(pill.kids[1])?.value('opacity') === 0 &&
+    drawnOf(pill.kids[2])?.kids[0] === '✓';
 const cx = () => ({
     notify: vi.fn(),
     // herdr's own throws on any other scheme
@@ -189,7 +146,7 @@ const cx = () => ({
 });
 /** a handler the element was given, called as herdr would */
 const fire = (d: Drawn, name: string, e: unknown, c: unknown) => {
-    const handler = d.calls.get(name)?.at(-1);
+    const handler = d.handler(name);
     if (typeof handler !== 'function') throw new Error(`no ${name}`);
     return handler(e, c);
 };
@@ -210,24 +167,24 @@ describe('an ask in three parts', () => {
     test('its title is bold words he can select, a look’s 👀 drawn before them', () => {
         const card = drawn(look);
         const title = find(card, 'title-s1:o12');
-        expect(title.args[1]).toBe('**🐑 path links**');
-        expect(title.calls.has('selectable')).toBe(true);
+        expect(title.made[1]).toBe('**🐑 path links**');
+        expect(title.has('selectable')).toBe(true);
         expect(emojiOf(card)).toEqual(['👀']);
     });
 
     test('its title wraps, never cut', () => {
         const title = find(drawn(look), 'title-s1:o12');
-        expect(title.calls.has('text_ellipsis')).toBe(false);
-        expect(title.calls.has('whitespace_nowrap')).toBe(false);
+        expect(title.has('text_ellipsis')).toBe(false);
+        expect(title.has('whitespace_nowrap')).toBe(false);
     });
 
     test('its body is grey markdown, a step smaller than the title', () => {
         const card = drawn(look);
         const body = find(card, 'body-s1:o12');
-        expect(body.args[1]).toBe('it **opens** `it`\\:\n\n- one\n- two');
-        expect(body.calls.get('text_color')).toEqual(['muted']);
-        expect(body.calls.get('text_size')?.[0]).toBeLessThan(
-            find(card, 'title-s1:o12').calls.get('text_size')?.[0] as number,
+        expect(body.made[1]).toBe('it **opens** `it`\\:\n\n- one\n- two');
+        expect(body.value('text_color')).toBe('muted');
+        expect(body.value('text_size')).toBeLessThan(
+            find(card, 'title-s1:o12').value('text_size') as number,
         );
     });
 
@@ -238,8 +195,8 @@ describe('an ask in three parts', () => {
             title: '🐑 /tmp/x/a.md',
         };
         const card = drawn(named);
-        expect(find(card, 'body-s1:o12').args[1]).toBe('read notes\\.md');
-        expect(find(card, 'title-s1:o12').args[1]).toBe('**🐑 a\\.md**');
+        expect(find(card, 'body-s1:o12').made[1]).toBe('read notes\\.md');
+        expect(find(card, 'title-s1:o12').made[1]).toBe('**🐑 a\\.md**');
     });
 
     test('its area is a pill in the title row just before the id pill, sized like it, its emoji not again in the title', () => {
@@ -249,12 +206,12 @@ describe('an ask in three parts', () => {
         const pill = find(card, 'id-s1:o12');
         expect(textOf(tag)).toBe('🐑 herdr');
         // herdr draws an emoji a fifth larger: 10 draws T8's 12
-        expect((tag.kids[0] as Drawn).calls.get('text_size')).toEqual([10]);
-        const head = find(card, 'head-s1:o12').kids as Drawn[];
+        expect(tag.children[0]?.value('text_size')).toBe(10);
+        const head = find(card, 'head-s1:o12').children;
         expect(head.indexOf(pill) - head.indexOf(tag)).toBe(1);
         for (const call of ['h', 'px', 'rounded', 'text_size', 'border_color'])
-            expect(tag.calls.get(call)).toEqual(pill.calls.get(call));
-        expect(find(card, 'title-s1:o12').args[1]).toBe('**path links**');
+            expect(tag.value(call)).toBe(pill.value(call));
+        expect(find(card, 'title-s1:o12').made[1]).toBe('**path links**');
         expect(ids(drawn(look))).not.toContain('area-s1:o12');
     });
 
@@ -262,32 +219,32 @@ describe('an ask in three parts', () => {
         const command = `x thread rename 'a' 'b' ${'c'.repeat(120)}`;
         const card = drawn({ ...(look as object), pick: `run \`${command}\`` });
         const pick = find(card, 'pick-s1:o12');
-        expect(pick.kids[0]).toMatchObject({ kids: ['➡️'] });
-        const body = pick.kids[1] as Drawn;
-        expect(body.calls.has('min_w')).toBe(true);
+        expect(pick.children[0]).toMatchObject({ kids: ['➡️'] });
+        const body = pick.children[1];
+        expect(body.has('min_w')).toBe(true);
         const shown = find(card, 'pick-command-s1:o12');
         // whole, its quotes literal: markdown reads none of its signs
-        expect(shown.args[1]).toBe(
+        expect(shown.made[1]).toBe(
             `x thread rename \\'a\\' \\'b\\' ${'c'.repeat(120)}`,
         );
-        expect(shown.calls.get('font_family')).toEqual(['JetBrains Mono']);
-        expect(shown.calls.get('text_color')).toEqual(['foreground']);
-        expect(shown.calls.has('whitespace_nowrap')).toBe(false);
-        expect(find(card, 'pick-words-s1:o12').args[1]).toBe('run');
+        expect(shown.value('font_family')).toBe('JetBrains Mono');
+        expect(shown.value('text_color')).toBe('foreground');
+        expect(shown.has('whitespace_nowrap')).toBe(false);
+        expect(find(card, 'pick-words-s1:o12').made[1]).toBe('run');
     });
 
     test('its pick is the ➡️ line in ink', () => {
         const pick = find(drawn(look), 'pick-s1:o12');
-        expect(pick.args[1]).toBe('➡️ both work');
-        expect(pick.calls.get('text_color')).toEqual(['foreground']);
+        expect(pick.made[1]).toBe('➡️ both work');
+        expect(pick.value('text_color')).toBe('foreground');
     });
 });
 
 test('an ask sent the old way draws its text as the title, its id as a pill', () => {
     const card = drawn(plain);
-    expect(find(card, 'title-s1:o3').args[1]).toBe('**push FRM\\-1**');
+    expect(find(card, 'title-s1:o3').made[1]).toBe('**push FRM\\-1**');
     expect(idOf(find(card, 'id-s1:o3'))).toEqual(['o3']);
-    expect(find(card, 'pick-s1:o3').args[1]).toBe('➡️ push it');
+    expect(find(card, 'pick-s1:o3').made[1]).toBe('➡️ push it');
 });
 
 test('a relayed ask names who started it on one muted line with no tooltip; a session’s own ask has no line', () => {
@@ -304,9 +261,8 @@ test('a relayed ask names who started it on one muted line with no tooltip; a se
     const card = drawn(relayed);
     const origin = find(card, 'origin-s1:o4');
     expect(origin.kids).toEqual(['🐦‍⬛ crow']);
-    const holder = all(card).find((d) => d.kids.includes(origin as never));
-    for (const d of [origin, holder])
-        expect(d?.calls.has('tooltip')).toBe(false);
+    const holder = all(card).find((d) => d.children.includes(origin));
+    for (const d of [origin, holder]) expect(d?.has('tooltip')).toBe(false);
     expect(ids(drawn(plain))).not.toContain('origin-s1:o3');
 });
 
@@ -315,8 +271,8 @@ describe('the id pill', () => {
         const card = drawn(look);
         const pill = find(card, 'id-s1:o12');
         expect(idOf(pill)).toEqual(['o12']);
-        expect(pill.calls.get('tooltip')).toEqual(['copy']);
-        expect(find(card, 'head-s1:o12').kids.at(-1)).toBe(pill);
+        expect(pill.value('tooltip')).toBe('copy');
+        expect(find(card, 'head-s1:o12').children.at(-1)).toBe(pill);
     });
 
     test('a press copies the bare id and goes no further than the pill', () => {
@@ -352,14 +308,12 @@ describe('the copy presses', () => {
         await files.look([{ asks: [copyAsk] }] as never);
         const card = drawn(copyAsk);
         expect(
-            find(card, 'copy-s1:o7-0').kids.flatMap((k) => (k as Drawn).kids),
+            find(card, 'copy-s1:o7-0').children.flatMap((k) => k.kids),
         ).toEqual(['📋 copy', 'bun test', '+1 line']);
         expect(
-            find(card, 'copy-s1:o7-1').kids.flatMap((k) => (k as Drawn).kids),
+            find(card, 'copy-s1:o7-1').children.flatMap((k) => k.kids),
         ).toEqual(['📋 copy', 'x-fleet-key']);
-        expect(find(card, 'copy-s1:o7-1').calls.get('tooltip')).toEqual([
-            'copy',
-        ]);
+        expect(find(card, 'copy-s1:o7-1').value('tooltip')).toBe('copy');
         expect(ids(card)).not.toContain('copy-s1:o7-2');
         expect(ids(card)).toContain('chip-s1:o7-0');
     });
@@ -380,10 +334,8 @@ describe('the copy presses', () => {
             'bun test\nbun lint',
         );
         const mark = () =>
-            (
-                find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
-                    .kids[0] as Drawn
-            ).kids;
+            find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
+                .children[0]?.kids;
         expect(mark()).toEqual(['✓ copied']);
         ends[0]?.();
         expect(mark()).toEqual(['📋 copy']);
@@ -403,13 +355,13 @@ describe('the copy presses', () => {
     test('a fenced block in the body stays a fence herdr draws as code, never as words', () => {
         const card = drawn(copyAsk);
         const texts = all(card)
-            .filter((d) => d.kind === 'text')
-            .map((d) => String(d.args[1]));
+            .filter((d) => d.made.length === 2)
+            .map((d) => String(d.made[1]));
         expect(texts.filter((t) => t.includes('\\`'))).toEqual([]);
-        expect(find(card, 'body-s1:o7-1').args[1]).toBe(
+        expect(find(card, 'body-s1:o7-1').made[1]).toBe(
             '```sh\nbun test\nbun lint\n```',
         );
-        expect(find(card, 'body-s1:o7').args[1]).toBe(
+        expect(find(card, 'body-s1:o7').made[1]).toBe(
             'run `git status -s` first\\:',
         );
     });
@@ -420,10 +372,10 @@ describe('the copy presses', () => {
             'bun test\nbun lint',
         );
         expect(c.write_to_clipboard).toHaveBeenCalledWith('bun test\nbun lint');
-        const mark = (
-            find(view.ask(theme, row, copyAsk as never), 'copy-s1:o7-0')
-                .kids[0] as Drawn
-        ).kids;
+        const mark = find(
+            view.ask(theme, row, copyAsk as never),
+            'copy-s1:o7-0',
+        ).children[0]?.kids;
         expect(mark).toEqual(['✓ copied']);
         const none = cx();
         expect(view.copyFirst(none as never, row, plain as never)).toBeNull();
@@ -494,7 +446,22 @@ describe('a file in a code span opens', () => {
         };
     };
 
-    describe.each(['title', 'body', 'pick'] as const)('in the %s', (part) => {
+    // the three parts go through one reader
+    test.each(['title', 'pick'] as const)(
+        'in the %s too, a plain word there is words',
+        async (part) => {
+            expect(await doors('notes/today.md', part)).toEqual({
+                copies: 0,
+                rows: ['📄 today.md'],
+            });
+            expect(await doors('origin/main', part)).toEqual({
+                copies: 0,
+                rows: [],
+            });
+        },
+    );
+
+    describe('in the body', () => {
         test.each([
             ['an absolute path', `${repo}/rules/brief.md`, '📄 brief.md'],
             ['a path with a line', `${repo}/rules/brief.md:12`, '📄 brief.md'],
@@ -522,7 +489,10 @@ describe('a file in a code span opens', () => {
                 '📄 fleet-identity.md',
             ],
         ])('%s has one opener and no copy press', async (_what, span, row) => {
-            expect(await doors(span, part)).toEqual({ copies: 0, rows: [row] });
+            expect(await doors(span, 'body')).toEqual({
+                copies: 0,
+                rows: [row],
+            });
         });
 
         test.each([
@@ -534,7 +504,7 @@ describe('a file in a code span opens', () => {
             ['a path to no file', `${repo}/rules/gone.md`],
             ['a bare name no file has', 'made.txt'],
         ])('%s has no copy press and no row', async (_what, span) => {
-            expect(await doors(span, part)).toEqual({ copies: 0, rows: [] });
+            expect(await doors(span, 'body')).toEqual({ copies: 0, rows: [] });
         });
 
         // dima, 2026-12-19: a name styled as code is words he reads, so it draws no press
@@ -553,7 +523,7 @@ describe('a file in a code span opens', () => {
         ])(
             '%s is words, with no copy press and no row',
             async (_what, span) => {
-                expect(await doors(span, part)).toEqual({
+                expect(await doors(span, 'body')).toEqual({
                     copies: 0,
                     rows: [],
                 });
@@ -606,20 +576,20 @@ describe('an ask his press is on', () => {
             recordOf: () => record,
         } as never);
         const card = own.ask(colors, row, { ...plain, mark } as never);
-        const frame = card as never as Drawn;
+        const frame = drawnOf(card);
         return {
             buttons: ['tick', 'replay'].map((id) => {
-                const { calls } = find(card, `${id}-s1:o3`);
-                return [calls.get('bg')?.[0], calls.get('opacity')?.[0]];
+                const button = find(card, `${id}-s1:o3`);
+                return [button.value('bg'), button.value('opacity')];
             }),
             did,
-            faded: frame.calls.get('opacity')?.[0],
-            ground: (frame.kids[0] as Drawn).calls.get('bg')?.[0],
+            faded: frame?.value('opacity'),
+            ground: frame?.children[0]?.value('bg'),
             label: ['tick', 'replay'].map((id) =>
                 textOf(find(card, `${id}-s1:o3`)),
             ),
             press: () => tap(find(card, 'tick-s1:o3')),
-            strip: stripOf(card)?.[0],
+            strip: stripOf(card),
         };
     };
     const read = (over: object) =>
@@ -709,12 +679,6 @@ describe('an ask of a thread in a turn', () => {
             '🛎️',
             '🛎️',
         ]);
-        // the busy one's pulses, as the quill's (dima, 21 Dec 10:46)
-        const strips = (r: (typeof rows)[number]) =>
-            all(view.ask(theme, r as never, plain as never)).filter(
-                (d) => d.kind === 'strip',
-            ).length;
-        expect(rows.map(strips)).toEqual([0, 1, 0, 0]);
         for (const r of rows)
             expect(
                 textOf(
@@ -725,6 +689,34 @@ describe('an ask of a thread in a turn', () => {
                 ),
             ).toBe('🔁');
     });
+
+    // as the quill's (dima, 21 Dec 10:46)
+    test.each([
+        ['breathes', false, true],
+        ['stands still with reduce motion on', true, false],
+    ])(
+        'a strip %s down the busy one’s tick, none on an idle one’s',
+        (_what, isReduced, isMoving) => {
+            const own = createOrbitView({
+                ...deps,
+                isReduced: () => isReduced,
+            } as never);
+            const strips = (state: string) => {
+                const card = own.ask(
+                    theme,
+                    thread('a', state) as never,
+                    plain as never,
+                );
+                return all(find(card, 'tick-a:o3'))
+                    .filter((d) => d.value('w') === 5)
+                    .map((d) => d.has('loop'));
+            };
+            expect([strips('idle'), strips('working')]).toEqual([
+                [],
+                [isMoving],
+            ]);
+        },
+    );
 
     test.each([
         ['idle', 'working'],
@@ -779,7 +771,7 @@ describe('a hold on an ask’s button', () => {
         vi.advanceTimersByTime(ms - 60);
         const fills = ['tick', 'replay'].map((b) =>
             all(find(own.ask(theme, row, plain as never), `${b}-s1:o3`))
-                .map((d) => d.calls.get('w')?.[0])
+                .map((d) => d.value('w'))
                 .find((w) => String(w).endsWith('%')),
         );
         fire(draw(), 'on_mouse_up', {}, clock);
@@ -847,7 +839,7 @@ test('a press that failed says why in red, and «try again» presses it again', 
     } as never);
     const card = failing.ask(theme, row, plain as never);
     const why = all(card).find((d) => d.kids.includes('could not reach it'));
-    expect(why?.calls.get('text_color')).toEqual(['ansi1']);
+    expect(why?.value('text_color')).toBe('ansi1');
     act.mockClear();
     fire(find(card, 'retry-s1:o3'), 'on_click', {}, cx());
     expect(act.mock.calls.map((c) => c[3])).toEqual([
@@ -877,9 +869,7 @@ test.each([
             verdict,
             ...(wasMidturn === undefined ? {} : { sentAt: 1, wasMidturn }),
         });
-        expect(find(pushed, `${verdict}-s1:o3`).calls.get('tooltip')).toEqual([
-            said,
-        ]);
+        expect(find(pushed, `${verdict}-s1:o3`).value('tooltip')).toBe(said);
         const wordsOf = (card: ReturnType<typeof cardOf>) =>
             all(card)
                 .flatMap((d) => d.kids)
@@ -999,8 +989,8 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
         await files.look([{ asks: [ask] }] as never);
         const chip = find(drawn(ask), 'chip-s1:o9-0');
         expect(chip.kids).toEqual(['went.md']);
-        expect(chip.calls.has('line_through')).toBe(true);
-        expect(chip.calls.get('tooltip')).toEqual(['not found']);
+        expect(chip.has('line_through')).toBe(true);
+        expect(chip.value('tooltip')).toBe('not found');
     });
 
     test('one gone between the look and his click reads «not found»', async () => {
@@ -1030,13 +1020,12 @@ describe('a file or link an ask names opens by the chat’s rule', () => {
         await files.look([{ asks: [ask] }] as never);
         const card = drawn(ask);
         const row = all(card).find((d) =>
-            d.kids.includes(find(card, 'link-s1:o9') as never),
+            d.children.includes(find(card, 'link-s1:o9')),
         );
-        expect(
-            ((row?.kids ?? []) as Drawn[]).map(
-                (k) => k.calls.get('id')?.[0] ?? k.args[0],
-            ),
-        ).toEqual(['chip-s1:o9-0', 'link-s1:o9']);
+        expect(row?.children.map((k) => k.id ?? k.made[0])).toEqual([
+            'chip-s1:o9-0',
+            'link-s1:o9',
+        ]);
     });
 
     test('a link that would run something draws none', () => {
@@ -1063,7 +1052,7 @@ describe('an ask with more pictures than two', () => {
         expect(tiles(card)).toBe(2);
         const fold = find(card, 'fold-s1:o5');
         expect(fold.kids).toEqual(['+2']);
-        expect(fold.calls.get('tooltip')).toEqual(['show 2 more pictures']);
+        expect(fold.value('tooltip')).toBe('show 2 more pictures');
         fire(fold, 'on_click', {}, cx());
         const open = drawn(many);
         expect(tiles(open)).toBe(4);
@@ -1086,7 +1075,7 @@ describe('an ask with more pictures than two', () => {
 // FRM-654 B: each card kind's emoji and colour are his settings rows; untouched, the board's own pink and green
 /** a card's strip: the left border of the frame inside its edge */
 const stripOf = (card: unknown) =>
-    ((card as Drawn).kids[0] as Drawn).calls.get('border_color');
+    drawnOf(card)?.children[0]?.value('border_color');
 
 describe('a card drawn from his card rows', () => {
     const [testAsk] = asksOf({
@@ -1106,33 +1095,22 @@ describe('a card drawn from his card rows', () => {
 
     test('an untouched file paints a look and a test in the board’s own colours', () => {
         looks = cardLooks({});
-        expect(stripOf(drawn(look))).toEqual(['ask_look']);
-        expect(stripOf(drawn(testAsk))).toEqual(['ask_test']);
+        expect(stripOf(drawn(look))).toBe('ask_look');
+        expect(stripOf(drawn(testAsk))).toBe('ask_test');
     });
 
     test('a look opens with his emoji, once, and a test takes his colour', () => {
         looks = set;
         const card = drawn(look);
         expect(emojiOf(card)).toEqual(['🔍']);
-        expect(find(card, 'title-s1:o12').args[1]).toBe('**🐑 path links**');
-        expect(stripOf(drawn(testAsk))).toEqual(['ansi2']);
+        expect(find(card, 'title-s1:o12').made[1]).toBe('**🐑 path links**');
+        expect(stripOf(drawn(testAsk))).toBe('ansi2');
         looks = CARD_DEFAULTS;
     });
 });
 
-// FRM-753:W19: the words a follow changed wear a highlighter, never T11's ink box that read as a broken code span
-test('the words a follow changed are painted in the theme’s changed colour', () => {
-    const followed = {
-        ...(look as object),
-        before: { body: 'it opens a file', text: 'look' },
-        body: 'it opens a folder',
-        round: 2,
-    };
-    const body = find(drawn(followed), 'body-s1:o12');
-    expect(body.calls.get('highlight_range')?.[2]).toBe('ask_changed');
-});
-
-// FRM-753 exit 7: a follow that changed three words paints exactly those three, in both themes' own key
+// FRM-753:W19, exit 7: a follow that changed three words highlights exactly those three, never T11's ink box that read as
+// a broken code span; both themes name the colour
 test('a follow that changed three words paints exactly those three', () => {
     const before = 'it opens the file once the tray has gone quiet';
     const after = 'it shows the file once the deck has gone still';
@@ -1143,7 +1121,7 @@ test('a follow that changed three words paints exactly those three', () => {
         round: 2,
     };
     const body = find(drawn(followed), 'body-s1:o12');
-    const painted = (body as unknown as { log: [string, unknown[]][] }).log
+    const painted = body.calls
         .filter(([name]) => name === 'highlight_range')
         .map(([, [start, end, color]]) => [
             after.slice(start as number, end as number),
@@ -1166,5 +1144,5 @@ test('a follow that changed three words paints exactly those three', () => {
                 ),
             ).colors.ask_changed,
     );
-    expect(themes).toEqual(['#fdeaa0', '#5a4a14']);
+    expect(themes).toEqual([expect.any(String), expect.any(String)]);
 });

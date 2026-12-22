@@ -1,30 +1,12 @@
 import { expect, test, vi } from 'vitest';
 
+import { type Drawn, drawnOf } from '../_shared/herdr-fakes.ts';
+
 // a key in the plan's steer box, from the kit's own key list to the press it makes: orbit's steer-keys.test.ts holds the
 // whole table, this the phases' wiring of it
-type Handler = (event: unknown, cx: unknown) => void;
-/** an element that keeps its action and key handlers and draws nothing */
-const { element } = vi.hoisted(() => ({
-    element: () => {
-        const on = new Map<string, unknown>();
-        const self: unknown = new Proxy(
-            {},
-            {
-                get: (_t, name: string) =>
-                    name === 'on'
-                        ? on
-                        : (...args: unknown[]) => {
-                              if (name === 'on_action')
-                                  on.set(args[0] as string, args[1]);
-                              else if (name.startsWith('on_'))
-                                  on.set(name, args[0]);
-                              return self;
-                          },
-            },
-        );
-        return self;
-    },
-}));
+const { element, memoryStore } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 vi.mock('herdr', () => ({
     agents: () => [],
     exec: vi.fn(),
@@ -42,13 +24,7 @@ vi.mock('gpui-base', () => ({
     Input: { new: element },
     InputState: { new: () => ({ on: () => {} }) },
 }));
-vi.stubGlobal('localStorage', {
-    getItem: () => null,
-    key: () => null,
-    length: 0,
-    removeItem: () => {},
-    setItem: () => {},
-});
+vi.stubGlobal('localStorage', memoryStore());
 
 const { default: Phases } = await import('./main.js');
 
@@ -78,13 +54,13 @@ test.each([
         isLocked: false,
         tabIndex: 1,
     });
-    const { on } = drawn as unknown as { on: Map<string, Handler> };
+    const { action, handler } = drawnOf(drawn) as Drawn;
     for (const stroke of strokes) {
-        on.get('on_modifiers_changed')?.(
+        handler('on_modifiers_changed')?.(
             { modifiers: { platform: stroke.startsWith('cmd') } },
             cx,
         );
-        on.get(bound.get(stroke) ?? '')?.({}, cx);
+        action(bound.get(stroke) ?? '')?.({}, cx);
     }
     expect(press).toHaveBeenCalledTimes(presses);
 });

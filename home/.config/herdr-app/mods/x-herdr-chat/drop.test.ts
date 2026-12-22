@@ -1,46 +1,39 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import type { Drawn } from '../_shared/herdr-fakes.ts';
+
 // FRM-620:W79, dima 2026-11-25 16:27: a file dropped anywhere on the chat joins the quill. herdr gives a drop to one
 // handler, the innermost under the pointer (0.1.18 vendor/gpui-pre div.rs takes the drag), so each pane has one
 type Handler = (...args: unknown[]) => unknown;
+const { drawnOf, element: fake } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 const at = vi.hoisted(() => ({
     agents: [] as object[],
     box: new Map<string, Handler>(),
     layout: null as object | null,
-    made: [] as { handlers: Map<string, Handler>; kids: unknown[] }[],
+    made: [] as Drawn[],
     props: {} as Record<string, unknown>,
     shared: new Map<string, unknown>(),
     timers: [] as ((() => void) & { ms: number })[],
     typed: '',
 }));
-const { element } = vi.hoisted(() => ({
-    element: (): unknown => {
-        const el = {
-            handlers: new Map<string, Handler>(),
-            kids: [] as unknown[],
-        };
-        at.made.push(el);
-        const self: unknown = new Proxy(el, {
-            get(target, name) {
-                if (name === 'handlers') return target.handlers;
-                if (name === 'kids') return target.kids;
-                return (...args: unknown[]) => {
-                    if (name === 'child') target.kids.push(args[0]);
-                    if (name === 'when' && args[0]) (args[1] as Handler)(self);
-                    if (String(name).startsWith('on_'))
-                        target.handlers.set(
-                            name === 'on_action'
-                                ? String(args[0])
-                                : String(name),
-                            args.at(-1) as Handler,
-                        );
-                    return self;
-                };
-            },
-        });
-        return self;
-    },
-}));
+/** an element, kept in the order made */
+const element = vi.hoisted(() => (...made: unknown[]) => {
+    const el = fake(...made);
+    at.made.push(drawnOf(el) as Drawn);
+    return el;
+});
+/** what a drawn element listens for: its actions and events by name */
+const takes = (el: Drawn) => [
+    ...new Set(
+        el.calls
+            .filter(([name]) => name.startsWith('on_'))
+            .map(([name, args]) =>
+                name === 'on_action' ? String(args[0]) : name,
+            ),
+    ),
+];
 // a part of the chat this test says nothing about: any call answers another
 const quiet = (over: Record<string, unknown> = {}): unknown =>
     new Proxy(() => undefined, {
@@ -173,15 +166,13 @@ const chat = (over: Record<string, unknown> = {}) => {
         tab: quiet({ draw: () => null }),
         ...over,
     });
-    return view as {
-        render: (c: unknown) => { handlers: Map<string, Handler> };
-    };
+    return view as { render: (c: unknown) => unknown };
 };
 /** every element drawn that takes a drop */
 const takers = (draw: () => unknown) => {
     at.made.length = 0;
     draw();
-    return at.made.filter((el) => el.handlers.has('on_drop'));
+    return at.made.filter((el) => el.has('on_drop'));
 };
 
 beforeEach(() => {
@@ -211,12 +202,10 @@ describe('a file dropped on the chat', () => {
         const [pane, ...more] = takers(() => view.render(cx));
         expect(more).toEqual([]);
         // over everything the chat draws: a link or the viewer under the pointer takes a drop's mouse-up
-        const root = view.render(cx) as unknown as {
-            kids: { handlers?: Map<string, Handler> }[];
-        };
-        expect(root.kids.at(-1)?.handlers?.has('on_drop')).toBe(true);
-        expect([...(pane?.handlers.keys() ?? [])]).toEqual(['on_drop']);
-        pane?.handlers.get('on_drop')?.({ paths: ['/a.png', '/b.md'] }, cx);
+        const top = drawnOf(view.render(cx))?.kids.at(-1);
+        expect(drawnOf(top)?.has('on_drop')).toBe(true);
+        expect(pane && takes(pane)).toEqual(['on_drop']);
+        pane?.handler('on_drop')?.({ paths: ['/a.png', '/b.md'] }, cx);
         expect(addFiles.mock.calls).toEqual([[['/a.png', '/b.md'], cx]]);
     });
 });
@@ -224,7 +213,7 @@ describe('a file dropped on the chat', () => {
 test('with the real quill and pickers drawn, two take a drop: the open picker over the pane, and the pane', () => {
     const { pickers, quill } = loaded();
     const made = takers(() => chat({ pickers, quill }).render(cx));
-    expect(made.map((el) => [...el.handlers.keys()])).toEqual([
+    expect(made.map(takes)).toEqual([
         [
             'on_drop',
             'x_herdr_chat_effort_left',
@@ -245,7 +234,7 @@ describe('a file dropped on the chat’s header', () => {
 
     test('reaches the quill of the thread it was dropped over, once', () => {
         const [row] = header('chat');
-        row?.handlers.get('on_drop')?.({ paths: ['/a.png'] }, cx);
+        row?.handler('on_drop')?.({ paths: ['/a.png'] }, cx);
         at.props = {};
         const view = chat();
         for (const _draw of [1, 2]) view.render(cx);
@@ -255,7 +244,7 @@ describe('a file dropped on the chat’s header', () => {
 
     test('is not taken again by a chat loaded after it', () => {
         const [row] = header('chat');
-        row?.handlers.get('on_drop')?.({ paths: ['/a.png'] }, cx);
+        row?.handler('on_drop')?.({ paths: ['/a.png'] }, cx);
         at.props = {};
         chat({ asks: loaded().asks }).render(cx);
         for (const run of at.timers) run();
@@ -283,13 +272,8 @@ describe('Esc over the chat', () => {
         });
         at.made.length = 0;
         view.render(cx);
-        const root = at.made.find((el) =>
-            el.handlers.has('x_herdr_chat_find_close'),
-        );
-        root?.handlers.get('x_herdr_chat_find_close')?.(
-            {},
-            { ...cx, propagate },
-        );
+        const root = at.made.find((el) => el.action('x_herdr_chat_find_close'));
+        root?.action('x_herdr_chat_find_close')?.({}, { ...cx, propagate });
         return {
             find: close.mock.calls.length,
             passedOn: propagate.mock.calls.length,
@@ -358,8 +342,8 @@ describe('Esc in the quill', () => {
             foreground: '#1b2024',
         });
         at.made
-            .find((el) => el.handlers.has('x_herdr_chat_quill_escape'))
-            ?.handlers.get('x_herdr_chat_quill_escape')?.({}, cx);
+            .find((el) => el.action('x_herdr_chat_quill_escape'))
+            ?.action('x_herdr_chat_quill_escape')?.({}, cx);
         expect(done).toEqual(closed);
     });
 });
@@ -478,7 +462,7 @@ describe('the quill-mini', () => {
         at.made.length = 0;
         quill.view({ foreground: '#1b2024' });
         const on = (name: string) =>
-            at.made.find((el) => el.handlers.has(name))?.handlers.get(name);
+            at.made.find((el) => el.has(name))?.handler(name);
         at.box.get('submit')?.({ secondary: true }, cx);
         expect(pressed).not.toHaveBeenCalled();
         on('on_modifiers_changed')?.({ modifiers: { platform: false } }, cx);
@@ -797,8 +781,8 @@ test('⌘F with the viewer open opens no find under it', () => {
         at.made.length = 0;
         view.render(cx);
         at.made
-            .find((el) => el.handlers.has('x_herdr_chat_find'))
-            ?.handlers.get('x_herdr_chat_find')?.({}, cx);
+            .find((el) => el.action('x_herdr_chat_find'))
+            ?.action('x_herdr_chat_find')?.({}, cx);
     }
     expect(open).toHaveBeenCalledTimes(1);
 });

@@ -1,48 +1,27 @@
 import { beforeEach, expect, test } from 'vitest';
 
+import { joinFiles } from './join-file-world.ts';
 import { createJoinRows, createKeyedTurns } from './join-rows.js';
 
 // the one row both the quill's mark and a note are: magic.test.ts and notes.test.ts hold what each makes of an answer
 const FILE = '/j/s1.jsonl';
 function world() {
     const at = {
-        /** the join file, by its lines */
-        file: '',
-        isLocked: false,
         joins: {} as { joined?: string[]; taken?: string[] },
-        /** run as a write is made, before it lands */
-        onWrite: () => {},
-        writes: 0,
     };
-    let now = 0;
-    const rows = createJoinRows({
-        dir: '/j',
-        io: {
-            breakLock: async () => false,
-            lock: async () => !at.isLocked,
-            lockAge: async () => 0,
-            now: () => now,
-            read: async (path) => (path === FILE ? at.file : null),
-            sleep: async (ms) => {
-                now += ms;
-            },
-            unlock: async () => {},
-            write: async (_path, text) => {
-                at.onWrite();
-                at.writes += 1;
-                at.file = text;
-            },
-        },
-    });
+    const { at: disk, files, io, writes } = joinFiles();
+    const rows = createJoinRows({ dir: '/j', io });
     return {
         at,
+        disk,
         rows,
         takeBack: (id = 'a') => rows.takeBack('s1', id, () => at.joins),
         texts: () =>
-            at.file
+            (files.get(FILE) ?? '')
                 .split('\n')
                 .filter(Boolean)
                 .map((l) => JSON.parse(l).text),
+        writes,
     };
 }
 let w: ReturnType<typeof world>;
@@ -57,7 +36,7 @@ test('a row added, reworded and taken back in one breath: each after the one bef
         w.takeBack(),
     ]);
     expect(answers).toEqual([true, true, 'out']);
-    expect([w.at.writes, w.texts()]).toEqual([3, []]);
+    expect([w.writes.length, w.texts()]).toEqual([3, []]);
 });
 
 test('an edit waiting behind another writes what stands when its turn comes', async () => {
@@ -84,7 +63,7 @@ test.each([
 
 test('a turn that takes it as the file is written has it', async () => {
     await w.rows.add('s1', 'a', 'one');
-    w.at.onWrite = () => {
+    w.disk.writing = () => {
         w.at.joins = { taken: ['a'] };
     };
     expect(await w.takeBack()).toBe('taken');
@@ -93,14 +72,14 @@ test('a turn that takes it as the file is written has it', async () => {
 test('a row another writer took out is a turn’s, a file kept by one is held', async () => {
     expect(await w.takeBack()).toBe('taken');
     await w.rows.add('s1', 'a', 'one');
-    w.at.isLocked = true;
+    w.disk.isHeld = true;
     expect(await w.takeBack()).toBe('held');
-    w.at.isLocked = false;
+    w.disk.isHeld = false;
     expect(await w.takeBack()).toBe('out');
 });
 
 test('a row whose write never landed is out, asked once', async () => {
-    w.at.isLocked = true;
+    w.disk.isHeld = true;
     expect(
         await Promise.all([w.rows.add('s1', 'a', 'one'), w.takeBack()]),
     ).toEqual([false, 'out']);

@@ -1,30 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { type Drawn, drawnOf } from '../_shared/herdr-fakes.ts';
+
 // a key in an ask's steer box, from the deck's own key list through the box's action to the press it makes (FRM-757:W5,
 // W6, W9)
-type Handler = (event: unknown, cx: unknown) => void;
-/** an element that keeps its action and key handlers and draws nothing */
-const { element } = vi.hoisted(() => ({
-    element: () => {
-        const on = new Map<string, unknown>();
-        const self: unknown = new Proxy(
-            {},
-            {
-                get: (_t, name: string) =>
-                    name === 'on'
-                        ? on
-                        : (...args: unknown[]) => {
-                              if (name === 'on_action')
-                                  on.set(args[0] as string, args[1]);
-                              else if (name.startsWith('on_'))
-                                  on.set(name, args[0]);
-                              return self;
-                          },
-            },
-        );
-        return self;
-    },
-}));
+const { element, memoryStore } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 vi.mock('herdr', () => ({
     agents: () => [],
     appHome: () => '/app',
@@ -46,13 +28,7 @@ vi.mock('gpui-base', () => ({
     Input: { new: element },
     InputState: { new: () => ({ on: () => {} }) },
 }));
-vi.stubGlobal('localStorage', {
-    getItem: () => null,
-    key: () => null,
-    length: 0,
-    removeItem: () => {},
-    setItem: () => {},
-});
+vi.stubGlobal('localStorage', memoryStore());
 
 const { default: Deck } = await import('./main.js');
 
@@ -78,18 +54,18 @@ function box() {
     deck.steers.make('s1:o3');
     const did = vi.spyOn(deck.presses, 'act').mockReturnValue(undefined);
     const drawn = deck.steerOf({} as never, 's1:o3', 0, false);
-    const { on } = drawn as unknown as { on: Map<string, Handler> };
+    const { action, handler } = drawnOf(drawn) as Drawn;
     const hold = (platform: boolean) =>
-        on.get('on_modifiers_changed')?.({ modifiers: { platform } }, cx);
+        handler('on_modifiers_changed')?.({ modifiers: { platform } }, cx);
     return {
         did: () => did.mock.calls.map((c) => c[3]),
         /** a chord's keystroke, `after` the one before */
         key(keystroke: string, after = 0) {
             vi.advanceTimersByTime(after);
             hold(keystroke.startsWith('cmd'));
-            on.get(bound.get(keystroke) ?? '')?.({}, cx);
+            action(bound.get(keystroke) ?? '')?.({}, cx);
         },
-        keyUp: () => on.get('on_key_up')?.({ key: 'enter' }, cx),
+        keyUp: () => handler('on_key_up')?.({ key: 'enter' }, cx),
     };
 }
 beforeEach(() => {

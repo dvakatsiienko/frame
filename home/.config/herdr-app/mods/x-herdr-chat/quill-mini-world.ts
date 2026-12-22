@@ -3,18 +3,15 @@
 
 import { vi } from 'vitest';
 
+import { type Drawn, all, drawnOf } from '../_shared/herdr-fakes.ts';
+import { joinFiles } from './join-file-world.ts';
+import { handlerOf } from './message-list-fakes.ts';
 import { createNotes } from './notes.js';
 import { HOLD_DELAY_MS, HOLD_PUSH_MS } from './pitcher.js';
 import { createQuillMini } from './quill-mini.js';
-import { type El, at } from './quill-mini-fakes.ts';
+import { at } from './quill-mini-fakes.ts';
 import type { SelectedAt } from './selection.js';
 
-export const raw = (el: unknown) =>
-    el && typeof el === 'object' ? ((el as { raw?: El }).raw ?? null) : null;
-const all = (el: unknown): El[] => {
-    const own = raw(el);
-    return own ? [own, ...own.kids.flatMap(all)] : [];
-};
 const ON = { joined: [], taken: [] };
 export const selected = (words: string, id = 'r1'): SelectedAt => ({
     at: { x: 40, y: 100 },
@@ -36,8 +33,8 @@ export const settle = async () => {
 };
 
 export function world() {
-    const files = new Map<string, string>();
-    const writes: string[] = [];
+    const join = joinFiles();
+    const { files, writes } = join;
     const said = {
         chat: [] as (string | null)[],
         escapes: 0,
@@ -53,7 +50,6 @@ export function world() {
     const now = {
         broken: null as Error | null,
         clipboard: undefined as string | undefined,
-        isHeld: false,
         /** the shown thread runs no turn */
         isIdle: false,
         joins: ON as { joined: string[]; taken: string[] } | null,
@@ -64,27 +60,12 @@ export function world() {
     };
     const kept = new Map<string, string>();
     let ids = 0;
-    let clock = 0;
     let drawn = 0;
     let pressedAt = 0;
     const ticks = new Set<() => void>();
     const notes = createNotes({
         dir: '/joins',
-        io: {
-            breakLock: async () => false,
-            lock: async () => !now.isHeld,
-            lockAge: async () => 0,
-            now: () => clock,
-            read: async (path) => files.get(path) ?? null,
-            sleep: async (ms) => {
-                clock += ms;
-            },
-            unlock: async () => {},
-            write: async (path, text) => {
-                writes.push(text);
-                files.set(path, text);
-            },
-        },
+        io: join.io,
         joinsOf: () => now.joins,
         linesWith: async () => [],
         logTrial: () => {},
@@ -177,11 +158,11 @@ export function world() {
         );
     const byId = (id: string) => all(el()).find((e) => e.id === id);
     const act = (action: string) =>
-        raw(el())?.handlers.get(action)?.({} as never, cx as never);
+        handlerOf(drawnOf(el()), action)?.({} as never, cx as never);
     return {
         act,
         button: (id: string) =>
-            byId(id)?.handlers.get('on_click')?.({} as never, cx as never),
+            byId(id)?.handler('on_click')?.({} as never, cx as never),
         byId,
         cx,
         drawn: () => drawn,
@@ -192,7 +173,7 @@ export function world() {
         /** the join button pressed for so long: a tap, or a hold to its end */
         hold: (ms: number) => {
             const press = (name: string) =>
-                byId('chat-mini-join')?.handlers.get(name)?.(
+                handlerOf(byId('chat-mini-join'), name)?.(
                     {} as never,
                     cx as never,
                 );
@@ -204,24 +185,25 @@ export function world() {
             press('on_mouse_up_left');
             later.mockRestore();
         },
+        join,
         mini,
         note: (thread = '/t/a.jsonl') => notes.of(thread)[0] ?? null,
         notes,
         now,
         press: (action: string) => {
             act(action);
-            raw(el())?.handlers.get('on_key_up')?.(
+            drawnOf(el())?.handler('on_key_up')?.(
                 { key: 'enter' } as never,
                 cx as never,
             );
         },
-        root: () => raw(el()),
+        root: () => drawnOf(el()),
         rows: () => files.get('/joins/a.jsonl') ?? '',
         run: () => {
             for (const { run } of at.timers.splice(0)) run();
         },
         said,
-        top: () => raw(el())?.top,
+        top: () => drawnOf(el())?.value('top'),
         type: (text: string) => {
             at.box.text = text;
             at.box.on.get('change')?.({}, cx);
@@ -236,12 +218,12 @@ export const ENTER = 'x_herdr_chat_mini_enter';
 export const CMD_ENTER = 'x_herdr_chat_mini_cmd_enter';
 
 /** every handler on an element and the elements in it */
-export const pressable = (el: El | null | undefined): string[] =>
+export const pressable = (el: Drawn | null): string[] =>
     el
         ? [
-              ...el.handlers.keys(),
-              ...el.kids.flatMap((kid) =>
-                  pressable((kid as { raw?: El } | null)?.raw),
-              ),
+              ...el.calls
+                  .filter(([name]) => name.startsWith('on_'))
+                  .map(([name]) => name),
+              ...el.kids.flatMap((kid) => pressable(drawnOf(kid))),
           ]
         : [];

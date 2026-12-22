@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // FRM-758 E: the ledge under the quill as the real band draws it
-const { element } = await vi.hoisted(
-    () => import('../_shared/element-recorder.ts'),
-);
+const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
 const at = vi.hoisted(() => ({ status: 'working', turn: 'his' }));
 vi.mock('herdr', () => ({
     agents: () => [{ address: 't1', status: at.status }],
@@ -28,7 +26,7 @@ vi.mock('gpui-base', () => ({
     v_flex: element,
 }));
 vi.stubGlobal('window', { paint_path: element });
-const { byId } = await import('../_shared/element-recorder.ts');
+const { byId } = await import('../_shared/herdr-fakes.ts');
 const { createBand } = await import('./band-view.js');
 
 const { PASS_MS, REST_MS } = await import('./step-shimmer.js');

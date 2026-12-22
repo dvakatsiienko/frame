@@ -2,16 +2,11 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 type Handler = (...args: never[]) => unknown;
 
-const { at } = await vi.hoisted(() => import('./quill-mini-fakes.ts'));
+const { TextareaState, at, make } = await vi.hoisted(
+    () => import('./quill-mini-fakes.ts'),
+);
 const { gpui } = await vi.hoisted(() => import('./message-list-fakes.ts'));
 
-/** one fake element both worlds read: the list's calls its children `children`, the box's `kids` */
-const make = vi.hoisted(() => (id?: unknown) => {
-    const el = gpui.make() as { raw: Record<string, unknown> };
-    el.raw.kids = el.raw.children;
-    if (id !== undefined) el.raw.id = String(id);
-    return el;
-});
 vi.mock('herdr', () => ({
     exec: gpui.exec,
     home: () => '/Users/me',
@@ -24,20 +19,7 @@ vi.mock('gpui-base', () => ({
     Checkbox: { new: make },
     Scrollbar: { vertical: make },
     Textarea: { new: () => 'the box' },
-    TextareaState: {
-        new: () => ({
-            focus: () => {},
-            on: (event: string, run: (e: unknown, cx: unknown) => void) =>
-                at.box.on.set(event, run),
-            selected_range: () => at.box.range,
-            set_auto_grow: () => {},
-            set_selected_range: () => {},
-            set_value: (text: string) => {
-                at.box.text = text;
-            },
-            value: () => at.box.text,
-        }),
-    },
+    TextareaState,
     VirtualListScrollHandle: { new: gpui.handle },
     h_flex: () => make(),
     v_flex: () => make(),
@@ -77,7 +59,7 @@ function chat() {
     });
     const down = (x: number, y: number, isOnList = true) => {
         const press = { button: 'left', position: { x, y } };
-        box.root()?.handlers.get('on_mouse_down_out')?.(
+        box.root()?.handler('on_mouse_down_out')?.(
             press as never,
             box.cx as never,
         );

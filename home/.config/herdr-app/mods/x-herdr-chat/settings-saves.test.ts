@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { byId } from '../_shared/element-recorder.ts';
+import { byId } from '../_shared/herdr-fakes.ts';
 
 const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 const KEYS = '/app/keys.json';
@@ -17,7 +17,7 @@ const { boxes, files, hud, said, refusal } = vi.hoisted(() => ({
     said: [] as string[],
 }));
 vi.mock('gpui-base', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return {
         HoverCard: { new: element },
         Input: { new: element },
@@ -54,7 +54,7 @@ vi.mock('gpui-base', async () => {
     };
 });
 vi.mock('gpui-kit', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return { PathBuilder: element, div: element, image: element, svg: element };
 });
 vi.mock('herdr', () => ({

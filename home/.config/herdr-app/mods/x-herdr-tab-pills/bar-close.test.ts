@@ -15,42 +15,31 @@ const at = vi.hoisted(() => ({
     shared: new Map<string, unknown>(),
     waiting: [] as ((cx: unknown) => void)[],
 }));
-const { make } = vi.hoisted(() => {
-    const make = (): unknown => {
-        const self: unknown = new Proxy(
-            {},
-            {
-                get:
-                    (_t, name) =>
-                    (...args: unknown[]) => {
-                        const id =
-                            typeof args[0] === 'string' &&
-                            /^pill-(tb.*)/.exec(args[0])?.[1];
-                        if (name === 'id' && id) at.pills.push(id);
-                        else if (name === 'when' && args[0])
-                            (args[1] as (el: unknown) => unknown)(self);
-                        return self;
-                    },
-            },
-        );
-        return self;
+const { element } = await vi.hoisted(async () => {
+    const { elements } = await import('../_shared/herdr-fakes.ts');
+    return {
+        element: elements((name, args) => {
+            const id =
+                typeof args[0] === 'string' &&
+                /^pill-(tb.*)/.exec(args[0])?.[1];
+            if (name === 'id' && id) at.pills.push(id);
+        }),
     };
-    return { make };
 });
 vi.mock('gpui-kit', () => ({
-    PathBuilder: { fill: make },
+    PathBuilder: { fill: element },
     View: class {},
-    div: make,
-    image: make,
-    svg: make,
+    div: element,
+    image: element,
+    svg: element,
 }));
 vi.mock('gpui-base', () => ({
-    HoverCard: { new: make },
-    TextView: { markdown: make },
-    h_flex: make,
-    v_flex: make,
+    HoverCard: { new: element },
+    TextView: { markdown: element },
+    h_flex: element,
+    v_flex: element,
 }));
-vi.stubGlobal('window', { paint_path: make });
+vi.stubGlobal('window', { paint_path: element });
 vi.mock('herdr', () => ({
     closeOverlay: vi.fn(),
     focused: () => at.focused,

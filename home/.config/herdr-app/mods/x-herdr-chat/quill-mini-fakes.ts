@@ -1,16 +1,7 @@
-// the quill-mini tests' fake herdr: an element that records what was built on it, and the state the mocks share
+// the quill-mini tests' fake herdr: the state the mocks share, around the shared element
 
-type Handler = (...args: never[]) => unknown;
-export type El = {
-    handlers: Map<string, Handler>;
-    id: string | null;
-    kids: unknown[];
-    tooltip: string | null;
-    isBold?: boolean;
-    top?: number;
-    opacity?: number;
-    moved?: string[];
-};
+import { type Drawn, drawnOf, element } from '../_shared/herdr-fakes.ts';
+
 export const at = {
     box: {
         focused: 0,
@@ -25,43 +16,37 @@ export const at = {
     zoom: 1,
 };
 
+/** an element; a Button is made with its id */
 export function make(id?: unknown): unknown {
-    const el: El = {
-        handlers: new Map(),
-        // a Button is made with its id
-        id: id === undefined ? null : String(id),
-        kids: [],
-        tooltip: null,
-    };
-    const self: unknown = new Proxy(el, {
-        get(target, name) {
-            if (name === 'raw') return target;
-            return (...args: unknown[]) => {
-                if (name === 'id') target.id = String(args[0]);
-                else if (name === 'top') target.top = Number(args[0]);
-                else if (name === 'opacity') target.opacity = Number(args[0]);
-                else if (name === 'transition')
-                    target.moved = [...(target.moved ?? []), String(args[0])];
-                else if (name === 'tooltip') target.tooltip = String(args[0]);
-                // a press button's primary variant: the lit stop
-                else if (name === 'font_semibold') target.isBold = true;
-                else if (name === 'child') target.kids.push(args[0]);
-                else if (name === 'children')
-                    target.kids.push(...(args[0] as unknown[]));
-                else if (name === 'when') {
-                    if (args[0]) (args[1] as (el: unknown) => void)(self);
-                } else if (String(name).startsWith('on_'))
-                    target.handlers.set(
-                        name === 'on_action'
-                            ? String(args[0])
-                            : name === 'on_mouse_down' || name === 'on_mouse_up'
-                              ? `${String(name)}_${args[0]}`
-                              : String(name),
-                        args.at(-1) as Handler,
-                    );
-                return self;
-            };
-        },
-    });
-    return self;
+    const el = element(id);
+    if (id !== undefined) (drawnOf(el) as Drawn).id = String(id);
+    return el;
 }
+
+/** the box's text field, over `at.box` */
+export const TextareaState = {
+    new: () => ({
+        focus: () => {
+            at.box.focused += 1;
+        },
+        on: (event: string, run: (e: unknown, cx: unknown) => void) =>
+            at.box.on.set(event, run),
+        selected_range: () => at.box.range,
+        set_auto_grow: () => {},
+        set_selected_range: (range: typeof at.box.range) => {
+            at.box.range = range;
+        },
+        set_value: (text: string) => {
+            at.box.text = text;
+        },
+        value: () => at.box.text,
+    }),
+};
+
+/** the properties its transitions move, in order; `undefined` with none */
+export const movedOf = (el: Drawn | null) =>
+    el?.has('transition')
+        ? el.calls
+              .filter(([name]) => name === 'transition')
+              .map(([, args]) => String(args[0]))
+        : undefined;

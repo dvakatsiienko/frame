@@ -4,7 +4,7 @@ import '../_shared/emoji-fixture.ts';
 // the bell as the real quill draws it, its presses run by the real hold (FRM-758 B)
 type Run = (...args: unknown[]) => unknown;
 const { at, element } = await vi.hoisted(async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return {
         at: {
             box: {} as Record<string, Run>,
@@ -66,7 +66,7 @@ vi.stubGlobal('localStorage', {
     removeItem: () => {},
     setItem: () => {},
 });
-const { byId } = await import('../_shared/element-recorder.ts');
+const { byId } = await import('../_shared/herdr-fakes.ts');
 const { HOLD_DELAY_MS, HOLD_PUSH_MS, createHold } = await import(
     './pitcher.js'
 );
@@ -291,6 +291,15 @@ describe('Enter in the quill runs the same hold', () => {
         at.box.blur?.({}, cx);
         vi.advanceTimersByTime(END * 2);
         expect(b.acts).toEqual([]);
+    });
+    test('its key-up or a blur never ends a hold on the bell', () => {
+        const b = bell();
+        b.draw().send.handler('on_mouse_down')?.({}, cx);
+        vi.advanceTimersByTime(300);
+        b.keyUp();
+        at.box.blur?.({}, cx);
+        vi.advanceTimersByTime(END);
+        expect(b.acts).toEqual(['push']);
     });
 });
 

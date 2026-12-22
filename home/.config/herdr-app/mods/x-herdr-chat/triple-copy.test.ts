@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { drawnOf } from '../_shared/herdr-fakes.ts';
+import { handlerOf } from './message-list-fakes.ts';
 import { paragraphText } from './triple-copy.js';
 import { typedMarkdown } from './typed.js';
 
@@ -30,7 +32,7 @@ vi.mock('gpui-base', () => ({
         return el;
     },
 }));
-const { QUIET_CX, createWindow, kept, raw } = await import(
+const { QUIET_CX, createWindow, kept } = await import(
     './message-list-world.ts'
 );
 
@@ -47,8 +49,8 @@ function thread() {
     w.run(500);
     /** @param {string} id @param {number} clicks */
     const press = (id: string, clicks: number) => {
-        const text = raw(w.bodies.wrapped.get(id));
-        (text.handlers.get('on_mouse_down_left') as Handler)(
+        const text = drawnOf(w.bodies.wrapped.get(id));
+        (handlerOf(text, 'on_mouse_down_left') as Handler)(
             { click_count: clicks } as never,
             QUIET_CX as never,
         );

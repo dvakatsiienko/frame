@@ -1,56 +1,31 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-type Handler = (...args: unknown[]) => unknown;
-type El = {
-    calls: string[];
-    id: string | null;
-    kids: unknown[];
-    on: Map<string, Handler>;
-};
-const { make } = vi.hoisted(() => ({
-    make: (): unknown => {
-        const el: El = { calls: [], id: null, kids: [], on: new Map() };
-        const self: unknown = new Proxy(el, {
-            get(target, name) {
-                if (name === 'raw') return target;
-                return (...args: unknown[]) => {
-                    target.calls.push(String(name));
-                    if (name === 'id') target.id = String(args[0]);
-                    else if (name === 'child') target.kids.push(args[0]);
-                    else if (name === 'children')
-                        target.kids.push(...(args[0] as unknown[]));
-                    else if (name === 'when' && args[0])
-                        (args[1] as (el: unknown) => void)(self);
-                    else if (typeof name === 'string' && name.startsWith('on_'))
-                        target.on.set(name, args.at(-1) as Handler);
-                    return self;
-                };
-            },
-        });
-        return self;
-    },
-}));
+const { all, byId, element, memoryStore } = await vi.hoisted(
+    () => import('../_shared/herdr-fakes.ts'),
+);
 const at = vi.hoisted(() => ({
     lanes: [] as unknown[],
     opened: [] as string[][],
+    /** what glide asks of herdr's window */
+    run: vi.fn(),
     /** what orbit publishes of each thread's facts */
     shared: null as unknown,
     /** a write of lanes.json, as herdr's watch reports it */
     wake: () => {},
 }));
 vi.mock('gpui-kit', () => ({
-    Background: { linear_gradient: make },
-    PathBuilder: { fill: make },
-    div: make,
-    image: make,
-    svg: make,
+    Background: { linear_gradient: element },
+    PathBuilder: { fill: element },
+    div: element,
+    image: element,
+    svg: element,
 }));
 // herdr's paint door is a global of its runtime
-(globalThis as unknown as { window: unknown }).window = { paint_path: make };
+(globalThis as unknown as { window: unknown }).window = { paint_path: element };
 vi.mock('gpui-base', () => ({
-    TextView: { markdown: make },
-    h_flex: make,
-    v_flex: make,
+    TextView: { markdown: element },
+    h_flex: element,
+    v_flex: element,
 }));
 vi.mock('herdr', () => ({
     exec: async (program: string, args: string[]) => {
@@ -60,7 +35,7 @@ vi.mock('herdr', () => ({
     focused: () => null,
     home: () => '/Users/me',
     readTextFile: async () => JSON.stringify({ lanes: at.lanes }),
-    run: vi.fn(),
+    run: at.run,
     settings: () => ({}),
     shared: () => at.shared,
     theme: () => new Proxy({}, { get: () => '#336699' }),
@@ -71,11 +46,6 @@ vi.mock('herdr', () => ({
 }));
 const { createGlide } = await import('./glide-view.js');
 
-const all = (el: unknown): El[] => {
-    const own =
-        el && typeof el === 'object' ? (el as { raw?: El }).raw : undefined;
-    return own ? [own, ...own.kids.flatMap(all)] : [];
-};
 const lane = (id: string, plan?: string) => ({
     current: 0,
     id,
@@ -86,13 +56,6 @@ const lane = (id: string, plan?: string) => ({
     title: `herdr — ${id}`,
     ...(plan ? { plan } : {}),
 });
-const memory = () => {
-    const kept = new Map<string, string>();
-    return {
-        getItem: (key: string) => kept.get(key) ?? null,
-        setItem: (key: string, value: string) => void kept.set(key, value),
-    };
-};
 const cx = () => ({
     focus_handle: () => ({ focus: vi.fn() }),
     notify: vi.fn(),
@@ -102,18 +65,13 @@ const cx = () => ({
     timer: { after: (_ms: number, fire: (cx: unknown) => void) => fire(cx()) },
 });
 /** a glide copy started over the store, its first read drawn */
-const started = async (store = memory()) => {
+const started = async (store = memoryStore()) => {
     const glide = createGlide('glide', store);
     glide.init(cx() as never);
     await new Promise((done) => setTimeout(done, 0));
     return { glide, store };
 };
 const drawn = (glide: { render: () => unknown }) => all(glide.render());
-const byId = (glide: { render: () => unknown }, id: string) => {
-    const hit = drawn(glide).find((e) => e.id === id);
-    if (!hit) throw new Error(`${id} is not drawn`);
-    return hit;
-};
 const order = (glide: { render: () => unknown }) =>
     drawn(glide)
         .map((e) => e.id)
@@ -121,7 +79,7 @@ const order = (glide: { render: () => unknown }) =>
         .map((id) => id?.slice('lane-'.length));
 const steps = (glide: { render: () => unknown }, id: string) =>
     new Set(
-        byId(glide, `lane-${id}`)
+        byId(glide.render(), `lane-${id}`)
             .kids.flatMap(all)
             .flatMap((e) => e.kids)
             .filter((k) => typeof k === 'string' && k.startsWith(`${id} `)),
@@ -129,7 +87,7 @@ const steps = (glide: { render: () => unknown }, id: string) =>
 
 // each card 40 px tall, 8 apart: one slot is 48 px
 const press = (glide: { render: () => unknown }, id: string, y: number) =>
-    byId(glide, `lane-${id}`).on.get('on_mouse_down')?.(
+    byId(glide.render(), `lane-${id}`).handler('on_mouse_down')?.(
         {
             bounds: { height: 40, width: 200 },
             local_position: { x: 10, y: 10 },
@@ -138,12 +96,15 @@ const press = (glide: { render: () => unknown }, id: string, y: number) =>
         cx(),
     );
 const move = (glide: { render: () => unknown }, y: number) =>
-    byId(glide, 'x-herdr-glide-zone').on.get('on_mouse_move')?.(
+    byId(glide.render(), 'x-herdr-glide-zone').handler('on_mouse_move')?.(
         { local_position: { x: 10, y }, position: { x: 10, y } },
         cx(),
     );
 const release = (glide: { render: () => unknown }) =>
-    byId(glide, 'x-herdr-glide-zone').on.get('on_mouse_up')?.({}, cx());
+    byId(glide.render(), 'x-herdr-glide-zone').handler('on_mouse_up')?.(
+        {},
+        cx(),
+    );
 /** he drags a card by `slots` places, up when negative */
 const dragBy = (
     glide: { render: () => unknown },
@@ -177,7 +138,7 @@ test('a lane whose codie waits says on whom in place of its step', async () => {
         },
     };
     const { glide } = await started();
-    expect(byId(glide, 'lane-wait-l1')).toBeTruthy();
+    expect(byId(glide.render(), 'lane-wait-l1')).toBeTruthy();
     expect(steps(glide, 'l1')).toBe(0);
     at.shared = null;
     expect(drawn(glide).some((e) => e.id === 'lane-wait-l1')).toBe(false);
@@ -197,7 +158,7 @@ test("a card named by hand has its step's ticket as its pill (FRM-527:W137)", as
         },
     ];
     const { glide } = await started();
-    expect(byId(glide, 'lane-ticket-l121').kids).toEqual(['FRM-639']);
+    expect(byId(glide.render(), 'lane-ticket-l121').kids).toEqual(['FRM-639']);
 });
 
 // FRM-527 step 161, exits 1–4
@@ -221,7 +182,9 @@ describe('he drags a card to change the order', () => {
             ['l2', 200],
             ['l3', 40],
         ] as const)
-            byId(glide, `lane-${id}`).on.get('on_size_change')?.({ height });
+            byId(glide.render(), `lane-${id}`).handler('on_size_change')?.({
+                height,
+            });
         press(glide, 'l1', 200);
         move(glide, 230);
         move(glide, 260);
@@ -287,7 +250,7 @@ describe('he drags a card to change the order', () => {
     });
 
     test('a kept order that is no list reads as none', async () => {
-        const store = memory();
+        const store = memoryStore();
         store.setItem('glide:order', '{"l3": 0}');
         expect(order((await started(store)).glide)).toEqual(['l1', 'l2', 'l3']);
     });
@@ -341,9 +304,12 @@ describe('he drags a card to change the order', () => {
     test('a press on the ticket pill lifts no card, and its click opens the ticket', async () => {
         const { glide } = await started();
         const c = cx();
-        byId(glide, 'lane-ticket-l1').on.get('on_mouse_down')?.({}, c);
+        byId(glide.render(), 'lane-ticket-l1').handler('on_mouse_down')?.(
+            {},
+            c,
+        );
         expect(c.stop_propagation).toHaveBeenCalled();
-        byId(glide, 'lane-ticket-l1').on.get('on_click')?.({}, cx());
+        byId(glide.render(), 'lane-ticket-l1').handler('on_click')?.({}, cx());
         await new Promise((done) => setTimeout(done, 0));
         expect(at.opened).toEqual([['https://linear.app/x-com/issue/FRM-639']]);
     });
@@ -352,7 +318,10 @@ describe('he drags a card to change the order', () => {
         const { glide, store } = await started();
         press(glide, 'l3', 200);
         move(glide, 104);
-        byId(glide, 'x-herdr-glide-zone').on.get('on_hover')?.(false, cx());
+        byId(glide.render(), 'x-herdr-glide-zone').handler('on_hover')?.(
+            false,
+            cx(),
+        );
         release(glide);
         expect(order(glide)).toEqual(['l1', 'l2', 'l3']);
         expect(order((await started(store)).glide)).toEqual(['l1', 'l2', 'l3']);
@@ -361,23 +330,26 @@ describe('he drags a card to change the order', () => {
 
 test('dragged taller than its cards, glide scrolls in the whole block, no strip left under it', async () => {
     const { glide } = await started();
-    const scroll = byId(glide, 'x-herdr-glide-scroll');
-    expect(scroll.calls).toContain('size_full');
-    expect(scroll.calls).not.toContain('max_h');
+    const scroll = byId(glide.render(), 'x-herdr-glide-scroll');
+    expect(scroll.has('size_full')).toBe(true);
+    expect(scroll.has('max_h')).toBe(false);
 });
 
 // dima, 21 Dec 12:36
 test('a title or a step cut with «…» shows its full words on hover, one that fits shows none', async () => {
     const { glide } = await started();
     const widths = (id: string, box: number, full: number) => {
-        byId(glide, id).on.get('on_size_change')?.({ width: box }, cx());
-        byId(glide, `${id}-full`).on.get('on_size_change')?.(
+        byId(glide.render(), id).handler('on_size_change')?.(
+            { width: box },
+            cx(),
+        );
+        byId(glide.render(), `${id}-full`).handler('on_size_change')?.(
             { width: full },
             cx(),
         );
     };
     const hasTip = (id: string) =>
-        drawn(glide).some((e) => e.id === id && e.calls.includes('tooltip'));
+        drawn(glide).some((e) => e.id === id && e.has('tooltip'));
     widths('glide-title-l1', 200, 320);
     widths('glide-step-l1-0', 200, 320);
     widths('glide-title-l2', 200, 120);
@@ -392,4 +364,22 @@ test('a title or a step cut with «…» shows its full words on hover, one that
     move(glide, 152);
     expect(hasTip('glide-step-l1-0')).toBe(false);
     release(glide);
+});
+
+test('its cards measured, the block asks herdr for their height once, and for none it already has', async () => {
+    const { glide } = await started();
+    const measured = (id: string, height: number) =>
+        byId(glide.render(), id).handler('on_size_change')?.(
+            { height, width: 300 },
+            cx(),
+        );
+    measured('x-herdr-glide', 100);
+    measured('x-herdr-glide-cards', 212.4);
+    expect(at.run.mock.calls.at(-1)).toEqual([
+        'layout.resize',
+        { id: 'glide', px: 213 },
+    ]);
+    at.run.mockClear();
+    measured('x-herdr-glide', 213);
+    expect(at.run).not.toHaveBeenCalled();
 });

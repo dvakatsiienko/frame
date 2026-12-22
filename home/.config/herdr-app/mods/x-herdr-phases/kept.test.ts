@@ -1,45 +1,46 @@
 import { describe, expect, test, vi } from 'vitest';
 
+import '../_shared/emoji-fixture.ts';
+import { all, byId } from '../_shared/herdr-fakes.ts';
 import { LEGACY_DECK } from '../_shared/legacy.js';
 
-// the deck's kept rows, their plan halves moved here with the phases block (FRM-709 slice C); the harness is the deck's:
-// herdr's one JavaScript runtime keeps `localStorage` per copy, and what `init` left queued runs inside another mod's call
-const at = vi.hoisted(() => ({
-    /** how long the deck's data folder takes to list */
-    deckMs: 0,
-    files: new Map<string, string>(),
-    inFlight: 0,
-    isDeckDown: false,
-    isFolderDown: false,
-    isTicksLocked: false,
-    scope: 'phases',
-    stores: { other: {}, phases: {} } as Record<string, Record<string, string>>,
-}));
-const native = <T>(answer: () => T, ms = 0) => {
-    const made = at.scope;
-    at.inFlight += 1;
-    return new Promise<T>((done, fail) =>
-        setTimeout(() => {
-            at.inFlight -= 1;
-            at.scope = made;
-            try {
-                done(answer());
-            } catch (err) {
-                fail(err);
-            }
-        }, ms),
-    );
-};
-type Handler = (e: unknown, cx: unknown) => void;
+// the deck's kept rows, their plan halves moved here with the phases block (FRM-709 slice C)
+const {
+    InputState,
+    at,
+    cx,
+    element,
+    localStorage,
+    namesIn,
+    native,
+    run,
+    settled,
+} = await vi.hoisted(async () => {
+    const { element, herdrRuntime } = await import('../_shared/herdr-fakes.ts');
+    const runtime = herdrRuntime('phases');
+    return {
+        ...runtime,
+        at: Object.assign(runtime.at, {
+            /** how long the deck's data folder takes to list */
+            deckMs: 0,
+            isDeckDown: false,
+            isFolderDown: false,
+            isTicksLocked: false,
+            mkdirCode: 0,
+        }),
+        element,
+        run: vi.fn(),
+    };
+});
 
 const DECK_DATA = `/app/data/${LEGACY_DECK}`;
 
 vi.mock('herdr', () => ({
     agents: () => [],
     appHome: () => '/app',
-    exec: () =>
+    exec: (program: string) =>
         native(() => ({
-            code: 0,
+            code: program === 'mkdir' ? at.mkdirCode : 0,
             stderr: '',
             stdout: '7 Wed Nov 25 10:00:00 2026\n8 Wed Nov 25 10:00:00 2026',
         })),
@@ -47,11 +48,11 @@ vi.mock('herdr', () => ({
     layout: () => null,
     props: () => null,
     readTextFile: (path: string) => native(() => at.files.get(path) ?? null),
-    run: vi.fn(),
+    run,
     setShared: vi.fn(),
     settings: () => ({}),
     shared: () => null,
-    theme: () => ({}),
+    theme: () => new Proxy({}, { get: () => '#336699' }),
     watchFolder: () => new Promise(() => {}),
     writeTextFile: (path: string, text: string) =>
         native(() => {
@@ -63,78 +64,25 @@ vi.mock('fs/promises', () => ({
     readdir: (dir: string) =>
         native(
             () => {
-                const names = [...at.files.keys()]
-                    .filter((path) => path.startsWith(`${dir}/`))
-                    .map((path) => path.slice(dir.length + 1));
                 if (dir === DECK_DATA ? at.isDeckDown : at.isFolderDown)
                     throw new Error('EMFILE');
-                return names;
+                return namesIn(dir);
             },
             dir === DECK_DATA ? at.deckMs : 0,
         ),
 }));
-vi.mock('gpui-kit', () => ({ View: class {}, div: vi.fn() }));
+vi.mock('gpui-kit', () => ({ View: class {}, div: element }));
 vi.mock('gpui-base', () => ({
-    InputState: {
-        new: ({ value }: { value: string }) => {
-            const made = at.scope;
-            let text = value;
-            const on = new Map<string, Handler>();
-            return {
-                on: (name: string, handler: Handler) =>
-                    on.set(name, (e, cx) => {
-                        at.scope = made;
-                        handler(e, cx);
-                    }),
-                set_value: (next: string) => {
-                    text = next;
-                },
-                value: () => text,
-            };
-        },
-    },
-    TextView: {},
+    Button: { new: element },
+    Input: { new: element },
+    InputState,
+    TextView: { markdown: element },
+    h_flex: element,
+    v_flex: element,
 }));
-vi.stubGlobal('localStorage', {
-    getItem: (key: string) => at.stores[at.scope]?.[key] ?? null,
-    key: (i: number) => Object.keys(at.stores[at.scope] ?? {})[i] ?? null,
-    get length() {
-        return Object.keys(at.stores[at.scope] ?? {}).length;
-    },
-    removeItem: (key: string) => delete at.stores[at.scope]?.[key],
-    setItem: (key: string, value: string) => {
-        at.stores[at.scope] = { ...at.stores[at.scope], [key]: value };
-    },
-});
+vi.stubGlobal('localStorage', localStorage);
 
 const { default: Phases } = await import('./main.js');
-
-const cx: Record<string, unknown> = {
-    bind_keys: () => {},
-    notify: () => {},
-    spawn: (run: (c: unknown) => Promise<void>) => void run(cx),
-    timer: {
-        after: (ms: number, run: (c: unknown) => void) => {
-            const made = at.scope;
-            // a retry seconds away is not waited for
-            const weight = ms <= 100 ? 1 : 0;
-            at.inFlight += weight;
-            const id = setTimeout(() => {
-                at.inFlight -= weight;
-                at.scope = made;
-                run(cx);
-            }, ms);
-            return { cancel: () => clearTimeout(id) };
-        },
-        every: () => ({ cancel() {} }),
-    },
-};
-
-/** every read asked for has answered, and what its answer asked for too, however slow the mac */
-async function settled() {
-    for (let calm = 0; calm < 5; calm = at.inFlight ? 0 : calm + 1)
-        await new Promise((done) => setTimeout(done, 0));
-}
 
 const SHELF = '/Users/me/.claude/shelf';
 const STATE = `${SHELF}/herdr-state/a.json`;
@@ -144,6 +92,7 @@ type Landed = {
     view: { pressPlan: (cx: unknown, key: string) => Promise<void> };
     planPresses: { recordOf: (s: unknown) => { verdict: string } | null };
     reload: (c: unknown) => void;
+    render: (c: unknown) => unknown;
     rows: { phases: string[] }[];
     steers: Map<
         string,
@@ -498,19 +447,46 @@ describe('a tick on the plan', () => {
         expect(at.stores.phases).not.toHaveProperty('plan-sent:a');
     });
 
-    test('that could not be written draws open and keeps his words', async () => {
-        const phases = landed(['step one'], {
-            kept: { 'steer:a:plan': 'go on' },
-        });
-        await settled();
-        at.isTicksLocked = true;
-        await press(phases);
-        at.isTicksLocked = false;
-        await readAgain(phases);
-        expect([isTicked(phases), box(phases)?.value()]).toEqual([
-            false,
-            'go on',
-        ]);
-        expect(at.stores.phases).not.toHaveProperty('plan-sent:a');
-    });
+    test.each([
+        ['its folder refused', { mkdirCode: 1 }],
+        ['its file locked', { isTicksLocked: true }],
+    ])(
+        'that could not be written, %s, draws open, says so and keeps his words',
+        async (_what, refused) => {
+            const phases = landed(['step one'], {
+                kept: { 'steer:a:plan': 'go on' },
+            });
+            await settled();
+            Object.assign(at, refused);
+            await press(phases);
+            Object.assign(at, { isTicksLocked: false, mkdirCode: 0 });
+            const words = all(phases.render(cx)).flatMap((d) => d.kids);
+            expect(words).toContainEqual(
+                expect.stringMatching(/^⚠️ phases not ticked: /),
+            );
+            await readAgain(phases);
+            expect([isTicked(phases), box(phases)?.value()]).toEqual([
+                false,
+                'go on',
+            ]);
+            expect(at.stores.phases).not.toHaveProperty('plan-sent:a');
+        },
+    );
+});
+
+test('the plan measured, its block asks herdr for that height once, and for none it already has', async () => {
+    const phases = landed(['step one']);
+    await settled();
+    run.mockClear();
+    const measured = (id: string, height: number) =>
+        byId(phases.render(cx), id).handler('on_size_change')?.({ height });
+    measured('x-herdr-phases', 100);
+    measured('x-herdr-phases-content', 140);
+    expect(run.mock.calls.at(-1)).toEqual([
+        'layout.resize',
+        { id: 'phases', px: 140 },
+    ]);
+    run.mockClear();
+    measured('x-herdr-phases', 140);
+    expect(run).not.toHaveBeenCalled();
 });

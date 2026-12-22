@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import '../_shared/emoji-fixture.ts';
 
-type Handler = (...args: unknown[]) => unknown;
-const gpui = vi.hoisted(() => {
+const gpui = await vi.hoisted(async () => {
+    const { elements } = await import('../_shared/herdr-fakes.ts');
     const painted: { color: string; id: string; range: number[] }[] = [];
     /** the markdown each text view was handed */
     const sources: string[] = [];
@@ -12,34 +12,24 @@ const gpui = vi.hoisted(() => {
     const colored: { color: string | null; text: string }[] = [];
     /** the grounds handed to an element */
     const grounds: string[] = [];
-    const make = (id = ''): unknown => {
-        let color: string | null = null;
-        const self: unknown = new Proxy(
-            {},
-            {
-                get:
-                    (_target, name) =>
-                    (...args: unknown[]) => {
-                        if (name === 'highlight_range')
-                            painted.push({
-                                color: String(args[2]),
-                                id,
-                                range: args.slice(0, 2) as number[],
-                            });
-                        if (name === 'bg') grounds.push(String(args[0]));
-                        if (name === 'text_color') color = String(args[0]);
-                        if (name === 'child' && typeof args[0] === 'string') {
-                            words.push(args[0]);
-                            colored.push({ color, text: args[0] });
-                        }
-                        if (name === 'when' && args[0])
-                            (args[1] as Handler)(self);
-                        return self;
-                    },
-            },
-        );
-        return self;
-    };
+    // a text view is made with its id
+    const make = elements((name, args, drawn) => {
+        if (name === 'highlight_range')
+            painted.push({
+                color: String(args[2]),
+                id: String(drawn.made[0] ?? ''),
+                range: args.slice(0, 2) as number[],
+            });
+        if (name === 'bg') grounds.push(String(args[0]));
+        if (name === 'child' && typeof args[0] === 'string') {
+            const color = drawn.value('text_color');
+            words.push(args[0]);
+            colored.push({
+                color: color === undefined ? null : String(color),
+                text: args[0],
+            });
+        }
+    });
     return { colored, grounds, make, painted, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));

@@ -1,9 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import '../_shared/emoji-fixture.ts';
 
-const { element } = await vi.hoisted(
-    () => import('../_shared/element-recorder.ts'),
-);
+const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
 vi.mock('herdr', () => ({ home: () => '/nowhere' }));
 vi.mock('gpui-kit', () => ({ div: element, svg: element }));
 vi.mock('gpui-base', () => ({

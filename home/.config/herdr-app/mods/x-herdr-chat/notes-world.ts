@@ -4,6 +4,7 @@
 import { joinRows } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/orbit.ts';
 import { slipstreamNotes } from '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/slipstream.ts';
 import { withGrade } from './grades.js';
+import { joinFiles } from './join-file-world.ts';
 import type { Joins } from './magic.js';
 import { createNotes } from './notes.js';
 import { createRowModel } from './row-model.js';
@@ -37,40 +38,18 @@ export const ON: Joins = { joined: [], taken: [], waiting: [] };
 
 /** the store, the join file and the transcript, in memory; the stash is played by hand */
 export function world() {
-    const files = new Map<string, string>();
     const kept = new Map<string, string>();
-    const locks = new Set<string>();
+    const join = joinFiles({ now: 1_000_000 });
+    const { files, locks } = join;
     const transcript: string[] = [];
     const trial: string[] = [];
     const moved: [string, string, number][] = [];
-    let now = 1_000_000;
     let asked = 0;
     let ids = 0;
     const made = () =>
         createNotes({
             dir: '/joins',
-            io: {
-                breakLock: async () => false,
-                // the first one's program starts late, as a busy mac's may
-                lock: async (path) => {
-                    if (++asked === 1)
-                        for (let i = 0; i < 40; i++) await Promise.resolve();
-                    at.locked();
-                    return locks.has(path) ? false : Boolean(locks.add(path));
-                },
-                lockAge: async () => 0,
-                now: () => now,
-                read: async (path) => files.get(path) ?? null,
-                sleep: async (ms) => {
-                    now += ms;
-                },
-                unlock: async (path) => {
-                    locks.delete(path);
-                },
-                write: async (path, text) => {
-                    files.set(path, text);
-                },
-            },
+            io: join.io,
             joinsOf: () => at.joins,
             keepGrade: async (id, line) => {
                 if (at.isGradesHeld) return false;
@@ -103,6 +82,11 @@ export function world() {
         locked: () => {},
         searching: Promise.resolve(),
     };
+    join.at.locking = async () => {
+        // the first one's program starts late, as a busy mac's may
+        if (++asked === 1) for (let i = 0; i < 40; i++) await Promise.resolve();
+        at.locked();
+    };
     let notes = made();
     const rows = () => joinRows(files.get(FILE) ?? '');
     return Object.assign(at, {
@@ -113,7 +97,7 @@ export function world() {
                     content: slipstreamNotes({ rows: taken }),
                     type: 'hook_additional_context',
                 },
-                timestamp: new Date(now).toISOString(),
+                timestamp: new Date(join.at.now).toISOString(),
                 type: 'attachment',
                 uuid: 'u-1',
             };
@@ -141,6 +125,7 @@ export function world() {
                 .split('\n')
                 .filter(Boolean)
                 .map((line) => JSON.parse(line)),
+        join,
         kept,
         locks,
         moved,
@@ -153,7 +138,7 @@ export function world() {
             get: (_t, name) => notes[name as keyof typeof notes],
         }),
         pass(ms: number) {
-            now += ms;
+            join.at.now += ms;
         },
         reload() {
             notes = made();
@@ -164,7 +149,7 @@ export function world() {
             at.joins = joins;
             return notes.settle(THREAD);
         },
-        stamp: () => new Date(now).toISOString(),
+        stamp: () => new Date(join.at.now).toISOString(),
         texts: () => rows().map((r) => r.text),
         trial: () => trial.map((line) => JSON.parse(line)),
         /** his keys rested */

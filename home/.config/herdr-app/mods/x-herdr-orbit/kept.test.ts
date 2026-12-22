@@ -2,36 +2,19 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { LEGACY_DECK } from '../_shared/legacy.js';
 
-// herdr's one JavaScript runtime, by its source (0.1.18 vendor/gpui-kit/crates/shell engine/quickjs scheduler.rs, scope.rs):
-// `localStorage` is the store of the copy whose call is on the stack; a native call keeps the copy it was made under and
-// its answer runs there; but what `init` left queued runs inside the next call, whichever mod's
-const at = vi.hoisted(() => ({
-    files: new Map<string, string>(),
-    /** native calls and timers on their way */
-    inFlight: 0,
-    isFolderDown: false,
-    psCodes: [] as number[],
-    scope: 'deck',
-    stores: { deck: {}, other: {} } as Record<string, Record<string, string>>,
-    unlinked: [] as string[],
-}));
-const native = <T>(answer: () => T) => {
-    const made = at.scope;
-    at.inFlight += 1;
-    return new Promise<T>((done, fail) =>
-        setTimeout(() => {
-            at.inFlight -= 1;
-            at.scope = made;
-            try {
-                done(answer());
-            } catch (err) {
-                fail(err);
-            }
-        }, 0),
-    );
-};
-type Handler = (e: unknown, cx: unknown) => void;
-const boxes: { on: Map<string, Handler>; value: () => string }[] = [];
+const { InputState, at, cx, localStorage, namesIn, native, settled } =
+    await vi.hoisted(async () => {
+        const { herdrRuntime } = await import('../_shared/herdr-fakes.ts');
+        const runtime = herdrRuntime('deck');
+        return {
+            ...runtime,
+            at: Object.assign(runtime.at, {
+                isFolderDown: false,
+                psCodes: [] as number[],
+                unlinked: [] as string[],
+            }),
+        };
+    });
 
 vi.mock('herdr', () => ({
     agents: () => [],
@@ -60,9 +43,7 @@ vi.mock('fs/promises', () => ({
     readdir: (dir: string) =>
         native(() => {
             if (at.isFolderDown) throw new Error('EMFILE');
-            const planted = [...at.files.keys()]
-                .filter((path) => path.startsWith(`${dir}/`))
-                .map((path) => path.slice(dir.length + 1));
+            const planted = namesIn(dir);
             return planted.length ? planted : ['a.json'];
         }),
     unlink: async (path: string) => {
@@ -70,79 +51,10 @@ vi.mock('fs/promises', () => ({
     },
 }));
 vi.mock('gpui-kit', () => ({ View: class {}, div: vi.fn() }));
-vi.mock('gpui-base', () => ({
-    InputState: {
-        new: ({ value }: { value: string }) => {
-            const made = at.scope;
-            let text = value;
-            const on = new Map<string, Handler>();
-            const box = {
-                on: (name: string, handler: Handler) =>
-                    on.set(name, (e, cx) => {
-                        at.scope = made;
-                        handler(e, cx);
-                    }),
-                set_value: (next: string) => {
-                    text = next;
-                },
-                value: () => text,
-            };
-            boxes.push({ on, value: () => text });
-            return box;
-        },
-    },
-}));
-vi.stubGlobal('localStorage', {
-    getItem: (key: string) => at.stores[at.scope]?.[key] ?? null,
-    key: (i: number) => Object.keys(at.stores[at.scope] ?? {})[i] ?? null,
-    get length() {
-        return Object.keys(at.stores[at.scope] ?? {}).length;
-    },
-    removeItem: (key: string) => delete at.stores[at.scope]?.[key],
-    setItem: (key: string, value: string) => {
-        at.stores[at.scope] = { ...at.stores[at.scope], [key]: value };
-    },
-});
+vi.mock('gpui-base', () => ({ InputState }));
+vi.stubGlobal('localStorage', localStorage);
 
 const { default: Deck } = await import('./main.js');
-
-const cx: Record<string, unknown> = {
-    bind_keys: () => {},
-    notify: () => {},
-    on_action: () => {},
-    spawn: (run: (c: unknown) => Promise<void>) => void run(cx),
-    timer: {
-        after: (ms: number, run: (c: unknown) => void) => {
-            const made = at.scope;
-            // a retry seconds away is not waited for
-            const weight = ms <= 100 ? 1 : 0;
-            at.inFlight += weight;
-            let isOver = false;
-            const end = () => {
-                if (!isOver) at.inFlight -= weight;
-                isOver = true;
-            };
-            const id = setTimeout(() => {
-                end();
-                at.scope = made;
-                run(cx);
-            }, ms);
-            return {
-                cancel: () => {
-                    clearTimeout(id);
-                    end();
-                },
-            };
-        },
-        every: () => ({ cancel() {} }),
-    },
-};
-
-/** every read asked for has answered, and what its answer asked for too, however slow the mac */
-async function settled() {
-    for (let calm = 0; calm < 5; calm = at.inFlight ? 0 : calm + 1)
-        await new Promise((done) => setTimeout(done, 0));
-}
 
 const KEPT = {
     seen: JSON.stringify({ 'a:o1': 'look: the card\nyes' }),
@@ -197,7 +109,7 @@ test('a deck landed again draws the steer and the 🆕 it kept, and keeps what h
     expect([...(deck.updated ?? [])]).toEqual(['a:o1']);
     expect(at.stores.other).toEqual({});
 
-    const box = boxes.at(-1);
+    const box = at.boxes.at(-1);
     at.stores.deck['steer:a:o1'] = '';
     box?.on.get('change')?.({}, cx);
     expect(at.stores.deck['steer:a:o1']).toBe('my unsent words');

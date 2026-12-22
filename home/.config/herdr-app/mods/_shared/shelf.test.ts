@@ -4,7 +4,6 @@ const herdr = vi.hoisted(() => {
     /** each pending watch, answered by a test with the changed list herdr would name */
     const watches: ((changed: string[]) => void)[] = [];
     return {
-        readTextFile: vi.fn(),
         watchFolder: vi.fn(
             () => new Promise<string[]>((done) => watches.push(done)),
         ),
@@ -14,15 +13,11 @@ const herdr = vi.hoisted(() => {
 vi.mock('herdr', () => ({
     exec: vi.fn(),
     home: () => '/Users/me',
-    readTextFile: herdr.readTextFile,
-    run: vi.fn(),
-    theme: vi.fn(),
+    readTextFile: vi.fn(),
     watchFolder: herdr.watchFolder,
 }));
-vi.mock('gpui-base', () => ({ h_flex: vi.fn(), v_flex: vi.fn() }));
-vi.mock('gpui-kit', () => ({ div: vi.fn() }));
 
-const { LANES, USAGE, onShelfWrite } = await import('./shelf.js');
+const { LANES, onShelfWrite } = await import('./shelf.js');
 
 // `~/.claude/shelf` is a link into frame, and herdr names a change by the real path behind it (FRM-620:W58)
 const REAL = '/Users/me/frame/home/.claude/shelf';
@@ -31,9 +26,9 @@ const LINKED = '/Users/me/.claude/shelf';
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
 /** how often the watch's act ran after each changed list, in turn; it runs once at the start */
-async function actsAfter(file: string, ...lists: string[][]) {
+async function actsAfter(...lists: string[][]) {
     let acts = 0;
-    onShelfWrite(fakeCx() as never, file, () => acts++);
+    onShelfWrite(fakeCx() as never, LANES, () => acts++);
     const seen = [acts];
     for (const changed of lists) {
         herdr.watches.shift()?.(changed);
@@ -60,48 +55,43 @@ beforeEach(() => {
     herdr.watches.length = 0;
 });
 
-describe.each([['the usage meter', USAGE, 'cc-usage-window.json']])(
-    '%s redraws when its shelf file is written',
-    (_what, file, name) => {
-        test.each([
-            ['the real path behind the link', `${REAL}/${name}`],
-            ['the linked path', `${LINKED}/${name}`],
-            ['the real folder: refresh everything', REAL],
-            ['the linked folder', LINKED],
-        ])('a changed list naming %s', async (_path, changed) => {
-            expect(await actsAfter(file, [changed])).toEqual([1, 2]);
-        });
+describe('a shelf file’s watcher runs when the file is written', () => {
+    const name = 'lanes.json';
+    test.each([
+        ['the real path behind the link', `${REAL}/${name}`],
+        ['the linked path', `${LINKED}/${name}`],
+        ['the real folder: refresh everything', REAL],
+        ['the linked folder', LINKED],
+    ])('a changed list naming %s', async (_path, changed) => {
+        expect(await actsAfter([changed])).toEqual([1, 2]);
+    });
 
-        test('a rename names its temp file beside it', async () => {
-            expect(
-                await actsAfter(file, [
-                    `${REAL}/${name}.tmp-1`,
-                    `${REAL}/${name}`,
-                ]),
-            ).toEqual([1, 2]);
-        });
+    test('a rename names its temp file beside it', async () => {
+        expect(
+            await actsAfter([`${REAL}/${name}.tmp-1`, `${REAL}/${name}`]),
+        ).toEqual([1, 2]);
+    });
 
-        test('a second write, after the watch was armed again', async () => {
-            expect(
-                await actsAfter(file, [`${REAL}/${name}`], [`${REAL}/${name}`]),
-            ).toEqual([1, 2, 3]);
-        });
+    test('a second write, after the watch was armed again', async () => {
+        expect(
+            await actsAfter([`${REAL}/${name}`], [`${REAL}/${name}`]),
+        ).toEqual([1, 2, 3]);
+    });
 
-        test('a watch herdr let go, its list empty', async () => {
-            expect(await actsAfter(file, [])).toEqual([1, 2]);
-        });
+    test('a watch herdr let go, its list empty', async () => {
+        expect(await actsAfter([])).toEqual([1, 2]);
+    });
 
-        test('another shelf file redraws nothing, one nested under the same name either', async () => {
-            expect(
-                await actsAfter(file, [
-                    `${REAL}/threads.json`,
-                    `${REAL}/herdr-state/${name}`,
-                    `${REAL}/not-${name}`,
-                ]),
-            ).toEqual([1, 1]);
-        });
-    },
-);
+    test('another shelf file redraws nothing, one nested under the same name either', async () => {
+        expect(
+            await actsAfter([
+                `${REAL}/threads.json`,
+                `${REAL}/herdr-state/${name}`,
+                `${REAL}/not-${name}`,
+            ]),
+        ).toEqual([1, 1]);
+    });
+});
 
 test.each([
     ['refused', () => Promise.reject(new Error('too many watches'))],

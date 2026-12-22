@@ -2,11 +2,11 @@ import { expect, test, vi } from 'vitest';
 
 const at = vi.hoisted(() => ({ polygons: [] as [number, number][][] }));
 vi.mock('gpui-base', async () => {
-    const { element } = await import('./element-recorder.ts');
+    const { element } = await import('./herdr-fakes.ts');
     return { h_flex: element, v_flex: element };
 });
 vi.mock('gpui-kit', async () => {
-    const { element } = await import('./element-recorder.ts');
+    const { element } = await import('./herdr-fakes.ts');
     return {
         PathBuilder: {
             fill: () => ({
@@ -21,7 +21,7 @@ vi.mock('gpui-kit', async () => {
     };
 });
 vi.mock('herdr', () => ({ settings: () => ({}), theme: () => ({}) }));
-const { element } = await import('./element-recorder.ts');
+const { element } = await import('./herdr-fakes.ts');
 vi.stubGlobal('window', { paint_path: element });
 const { stretchedCornerStrip } = await import('./parts.js');
 

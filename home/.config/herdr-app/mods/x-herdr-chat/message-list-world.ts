@@ -2,20 +2,12 @@
 
 import { vi } from 'vitest';
 
+import { type Drawn, drawnOf } from '../_shared/herdr-fakes.ts';
 import { createHeights } from './heights.js';
 import { createMessageList } from './message-list.js';
-import { gpui } from './message-list-fakes.ts';
+import { gpui, handlerOf } from './message-list-fakes.ts';
 
 type Handler = (...args: never[]) => unknown;
-/** an element as the list builds it: its id, its children, its handlers and its opacity */
-export type El = {
-    children: El[];
-    handlers: Map<string, Handler>;
-    id: string | null;
-    isClipped: boolean;
-    opacity: number;
-    top: number;
-};
 
 export const QUIET_CX = { notify: () => {}, timer: { after: () => {} } };
 export const kept = new Map<string, string>();
@@ -25,7 +17,7 @@ vi.stubGlobal('localStorage', {
     setItem: (key: string, value: string) => kept.set(key, value),
 });
 
-export const raw = (el: unknown) => (el as { raw: El }).raw;
+const raw = (el: unknown) => drawnOf(el) as Drawn;
 export const VIEW = 600;
 export const FRAME_MS = 16;
 
@@ -244,7 +236,7 @@ export function createWindow(
     };
     let root = raw(gpui.make());
     /** the boxes herdr drew last */
-    let boxes: El[] = [];
+    let boxes: Drawn[] = [];
     /** the list draws the rows on screen: each frame, and each scrolled px with no other redraw */
     function drawRows() {
         const list = gpui.seen.list as NonNullable<typeof gpui.seen.list>;
@@ -261,7 +253,7 @@ export function createWindow(
         gpui.seen.asks = [];
         list.take(rows as never, {} as never);
         root = raw(list.view(rows as never, {} as never, cx as never));
-        opacities.push(root.opacity);
+        opacities.push((root.value('opacity') ?? 1) as number);
         const drawn = gpui.seen.list as NonNullable<typeof gpui.seen.list>;
         const total = drawn.sizes.reduce((sum, px) => sum + px, 0);
         const max = Math.max(0, total - viewH);
@@ -280,13 +272,13 @@ export function createWindow(
         drawn.draw({ end: 1, start: 0 });
         drawRows();
         if (opacities.length === 1)
-            (root.handlers.get('on_size_change') as Handler)(
+            (root.handler('on_size_change') as Handler)(
                 { height: viewH, width: 900 } as never,
                 cx as never,
             );
-        const measurer = raw(raw(root.children[1]).children[0]);
+        const measurer = raw(raw(root.kids[1]).kids[0]);
         const next = new Map<string, number>();
-        for (const child of measurer.children.map(raw)) {
+        for (const child of measurer.kids.map(raw)) {
             const index = Number(/r(\d+)@/.exec(child.id ?? '')?.[1]);
             const px = real[index] ?? 1;
             const id = child.id ?? '';
@@ -296,10 +288,10 @@ export function createWindow(
             next.set(id, now);
             sizeOf.set(
                 child.id ?? '',
-                child.handlers.get('on_size_change') as Handler,
+                child.handler('on_size_change') as Handler,
             );
             if (mounted.get(child.id ?? '') !== now)
-                (child.handlers.get('on_size_change') as Handler)(
+                (child.handler('on_size_change') as Handler)(
                     { height: now, width: 900 } as never,
                     cx as never,
                 );
@@ -321,20 +313,20 @@ export function createWindow(
             );
         }
     }
-    const fire = (el: El, name: string, ...args: unknown[]) =>
-        (el.handlers.get(name) as Handler)(...(args as never[]));
+    const fire = (el: Drawn, name: string, ...args: unknown[]) =>
+        (handlerOf(el, name) as Handler)(...(args as never[]));
     /** what the disk's answers opened */
     const answered = async () => {
         for (let i = 0; i < 30; i++) await Promise.resolve();
         return gpui.opened;
     };
     /** every element under one, with its words */
-    const under = (el: El): (El | string)[] => [
+    const under = (el: Drawn): (Drawn | string)[] => [
         el,
-        ...el.children.flatMap((child) =>
+        ...el.kids.flatMap((child) =>
             typeof child === 'string'
                 ? [child]
-                : raw(child)
+                : drawnOf(child)
                   ? under(raw(child))
                   : [],
         ),
@@ -360,8 +352,8 @@ export function createWindow(
         clipped() {
             draw();
             return boxes
-                .filter((box) => box.children.length)
-                .map((box) => box.isClipped);
+                .filter((box) => box.kids.length)
+                .map((box) => box.has('overflow_hidden'));
         },
         cx,
         earlier,
@@ -433,25 +425,26 @@ export function createWindow(
             fire(root, 'on_mouse_down_right', press, cx);
             draw();
             const items = under(root).filter(
-                (el): el is El =>
+                (el): el is Drawn =>
                     typeof el !== 'string' &&
                     Boolean(el.id?.startsWith('chat-message-menu-')),
             );
             return {
-                items: items.map((el) => el.children[0] as unknown),
+                items: items.map((el) => el.kids[0]),
                 press: (label: string) =>
                     fire(
-                        items.find(
-                            (el) => (el.children[0] as unknown) === label,
-                        ) as El,
+                        items.find((el) => el.kids[0] === label) as Drawn,
                         'on_click',
                         {},
                         cx,
                     ),
-                top: under(root).find(
-                    (el): el is El =>
-                        typeof el !== 'string' && el.id === 'chat-message-menu',
-                )?.top,
+                top: under(root)
+                    .find(
+                        (el): el is Drawn =>
+                            typeof el !== 'string' &&
+                            el.id === 'chat-message-menu',
+                    )
+                    ?.value('top'),
             };
         },
         /** a note row of 28 px comes after a row, or goes */
@@ -488,13 +481,13 @@ export function createWindow(
             fire(root, 'on_mouse_down_right', { position }, cx);
             draw();
             const item = under(root).find(
-                (el): el is El =>
+                (el): el is Drawn =>
                     typeof el !== 'string' &&
                     el.id === 'chat-message-menu-copy',
-            ) as El;
+            ) as Drawn;
             fire(item, 'on_click', {}, cx);
             return {
-                label: item.children[0] as unknown,
+                label: item.kids[0],
                 written: written.at(-1),
             };
         },

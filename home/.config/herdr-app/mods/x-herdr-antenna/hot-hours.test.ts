@@ -1,21 +1,16 @@
 import { describe, expect, test, vi } from 'vitest';
 
-import {
-    type Drawn,
-    byId,
-    element,
-    parentOf,
-} from '../_shared/element-recorder.ts';
 import { fixture } from '../_shared/emoji-fixture.ts';
 import { holdEmoji } from '../_shared/emoji-names.js';
+import { type Drawn, byId, element, parentOf } from '../_shared/herdr-fakes.ts';
 import { hotHoursRow, hoursStep, hoursWord } from './hot-hours.js';
 
 vi.mock('gpui-base', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return { h_flex: element, v_flex: element };
 });
 vi.mock('gpui-kit', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return { PathBuilder: element, div: element };
 });
 vi.mock('herdr', () => ({ settings: () => ({}), shared: () => null }));

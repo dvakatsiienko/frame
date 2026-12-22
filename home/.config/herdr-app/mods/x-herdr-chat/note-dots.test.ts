@@ -1,36 +1,16 @@
 import { describe, expect, test, vi } from 'vitest';
 
-const gpui = vi.hoisted(() => {
+const gpui = await vi.hoisted(async () => {
+    const { drawnOf, elements } = await import('../_shared/herdr-fakes.ts');
     /** the plain words handed to an element as a child */
     const words: string[] = [];
     /** the markdown each text view was handed */
     const sources: string[] = [];
-    type Made = { kind: string; calls: [string, unknown[]][]; kids: Made[] };
-    /** every element made, by its proxy */
-    const made = new WeakMap<object, Made>();
-    const make = (kind = 'div'): unknown => {
-        const it: Made = { calls: [], kids: [], kind };
-        const self: object = new Proxy(
-            {},
-            {
-                get:
-                    (_target, name) =>
-                    (...args: unknown[]) => {
-                        it.calls.push([String(name), args]);
-                        if (name === 'child' && typeof args[0] === 'string')
-                            words.push(args[0]);
-                        if (name === 'child' && made.has(args[0] as object))
-                            it.kids.push(made.get(args[0] as object) as Made);
-                        if (name === 'when' && args[0])
-                            (args[1] as (el: unknown) => unknown)(self);
-                        return self;
-                    },
-            },
-        );
-        made.set(self, it);
-        return self;
-    };
-    return { made, make, sources, words };
+    const make = elements((name, args) => {
+        if (name === 'child' && typeof args[0] === 'string')
+            words.push(args[0]);
+    });
+    return { drawnOf, make, sources, words };
 });
 vi.mock('herdr', () => ({ home: () => '/Users/me' }));
 vi.mock('gpui-kit', () => ({
@@ -42,11 +22,11 @@ vi.mock('gpui-base', () => ({
     TextView: {
         markdown: (_id: string, source: string) => {
             gpui.sources.push(source);
-            return gpui.make('text');
+            return gpui.make();
         },
     },
-    h_flex: () => gpui.make('h_flex'),
-    v_flex: () => gpui.make('v_flex'),
+    h_flex: () => gpui.make(),
+    v_flex: () => gpui.make(),
 }));
 
 const { createFind } = await import('./find.js');
@@ -152,12 +132,8 @@ const T = {
 
 test('a dot takes the ground its note’s words are marked with, in ink', () => {
     const [group] = noteDots(T as never, 'r1', NOTES, null);
-    const group_ = gpui.made.get(group as object);
-    const dots = (group_?.calls.find(([n]) => n === 'children')?.[1][0] ??
-        []) as object[];
-    const last = (el: object, name: string) =>
-        gpui.made.get(el)?.calls.findLast(([n]) => n === name)?.[1][0];
-    expect(dots.map((d) => [last(d, 'bg'), last(d, 'text_color')])).toEqual([
+    const dots = gpui.drawnOf(group)?.children ?? [];
+    expect(dots.map((d) => [d.value('bg'), d.value('text_color')])).toEqual([
         ['#fbe38a', '#1b2024'],
         ['#fbe38a', '#1b2024'],
     ]);

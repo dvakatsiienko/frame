@@ -2,7 +2,10 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import { reactionJoinRow as golden } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/fixtures/reaction-join-row.ts';
 
-const files = new Map<string, string>();
+const join = await vi.hoisted(async () =>
+    (await import('./join-file-world.ts')).joinFiles(),
+);
+const { files } = join;
 type Asked = { pane: string; mine: string[] };
 const overlays: {
     mod: string;
@@ -12,7 +15,6 @@ const overlays: {
 const askedOf = (o: (typeof overlays)[number] | undefined) =>
     o?.props.reactSeven ?? o?.props;
 const said: string[] = [];
-const lock = { isFree: true, now: 0 };
 
 vi.mock('herdr', () => ({
     appHome: () => '/app',
@@ -35,20 +37,7 @@ vi.mock('fs/promises', () => ({
     },
 }));
 vi.mock('./join-io.js', () => ({
-    joinIo: {
-        breakLock: async () => false,
-        lock: async () => lock.isFree,
-        lockAge: async () => null,
-        now: () => lock.now,
-        read: async (path: string) => files.get(path) ?? null,
-        sleep: async (ms: number) => {
-            lock.now += ms;
-        },
-        unlock: async () => {},
-        write: async (path: string, text: string) => {
-            files.set(path, text);
-        },
-    },
+    joinIo: join.io,
     newId: () => `n${files.size}`,
 }));
 
@@ -103,7 +92,7 @@ beforeEach(() => {
     files.clear();
     overlays.length = 0;
     said.length = 0;
-    lock.isFree = true;
+    join.at.isHeld = false;
 });
 
 // a yes on a bubble a newer reply followed asks back, so the row says which it was at his press (FRM-729 wisp, 8 Dec)
@@ -159,7 +148,7 @@ test('his reaction on his own bubble is drawn, writes no join row, and is drawn 
 });
 
 test('a pick whose thread file stays held writes nothing and tells him', async () => {
-    lock.isFree = false;
+    join.at.isHeld = true;
     await chat().pick(reply, '👍');
     expect(files.has(joinFile)).toBe(false);
     expect(said).toEqual(['the reaction was not saved']);

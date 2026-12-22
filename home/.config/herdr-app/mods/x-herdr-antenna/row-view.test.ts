@@ -1,37 +1,7 @@
 import { expect, test, vi } from 'vitest';
 
 // herdr's elements are single-use: one added to a second parent throws, and the view keeps its last good draw
-const { element } = vi.hoisted(() => ({
-    element: () => {
-        const it = { isUsed: false };
-        const self: unknown = new Proxy(it, {
-            get: (_t, name) => {
-                if (name === 'isUsed') return it.isUsed;
-                const add = (child: { isUsed?: boolean }) => {
-                    if (child === null || typeof child !== 'object') return;
-                    if (child.isUsed)
-                        throw new Error(
-                            'element was already added to a parent',
-                        );
-                    child.isUsed = true;
-                };
-                return (...args: never[]) => {
-                    if (name === 'child') add(args[0] as never);
-                    if (name === 'children')
-                        for (const child of args[0] as never[]) add(child);
-                    if (name === 'when' && args[0])
-                        (args[1] as (el: unknown) => unknown)(self);
-                    return self;
-                };
-            },
-            set: (_t, _name, value) => {
-                it.isUsed = value;
-                return true;
-            },
-        });
-        return self;
-    },
-}));
+const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
 vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
 vi.mock('gpui-kit', () => ({ PathBuilder: { fill: element }, div: element }));
 // herdr's paint door is a global of its runtime

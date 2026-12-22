@@ -9,6 +9,7 @@ vi.mock('herdr', () => ({
     writeTextFile: vi.fn(async () => null),
 }));
 
+import { joinFiles } from './join-file-world.ts';
 import { createNotes } from './notes.js';
 import { sendArgs } from './queued.js';
 import { createQuills } from './quill.js';
@@ -156,7 +157,7 @@ describe('a note sent now', () => {
         timer: { after: () => {} },
     } as never;
     async function waiting(address: string | null = 't1') {
-        const files = new Map<string, string>();
+        const { files, io } = joinFiles({ now: 1_000 });
         const on = { joined: [], taken: [], waiting: [] };
         const kept = new Map<string, string>();
         const store = {
@@ -166,18 +167,7 @@ describe('a note sent now', () => {
         };
         const notes = createNotes({
             dir: '/h/.claude/shelf/herdr-joins',
-            io: {
-                breakLock: async () => false,
-                lock: async () => true,
-                lockAge: async () => 0,
-                now: () => 1_000,
-                read: async (path) => files.get(path) ?? null,
-                sleep: async () => {},
-                unlock: async () => {},
-                write: async (path, text) => {
-                    files.set(path, text);
-                },
-            },
+            io,
             joinsOf: () => on,
             linesWith: async () => [],
             logTrial: () => {},

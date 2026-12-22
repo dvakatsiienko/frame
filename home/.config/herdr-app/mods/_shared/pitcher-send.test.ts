@@ -1,10 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const at = vi.hoisted(() => ({ sends: 0 }));
+const at = vi.hoisted(() => ({
+    /** the Mac's list of what runs, null when it does not read */
+    ps: '' as string | null,
+    sends: 0,
+}));
 vi.mock('herdr', () => ({
     exec: async (command: string) => ({
-        code: 0,
-        stdout: command === 'stat' ? '100\n' : '',
+        code: command === 'ps' && at.ps === null ? 1 : 0,
+        stdout: command === 'stat' ? '100\n' : command === 'ps' ? at.ps : '',
     }),
     hc: async ([verb]: string[]) => {
         if (verb !== 'send')
@@ -16,11 +20,16 @@ vi.mock('herdr', () => ({
     },
 }));
 const { createDeliver, createSender } = await import('./pitcher-send.js');
+const slept: number[] = [];
 const { deliver } = createDeliver({
     hasLanded: () => false,
-    sleep: async () => {},
+    sleep: async (ms) => {
+        slept.push(ms);
+    },
 });
 beforeEach(() => {
+    at.ps = '';
+    slept.length = 0;
     at.sends = 0;
 });
 
@@ -37,6 +46,26 @@ test.each([
     ).toBeNull();
     expect(at.sends).toBe(sends);
 });
+
+// a second send while the first may still run would reach the thread twice
+test.each([
+    [
+        'its first call never ends',
+        '/opt/homebrew/bin/hc send t7 -- 💥 o3 ticked',
+    ],
+    ['the Mac does not say what runs', null],
+])(
+    'a send herdr stopped goes no second time when %s, and says it was not sent',
+    async (_what, ps) => {
+        at.ps = ps;
+        expect(await deliver('t7', '💥 o3 ticked', '/f')).toBe(
+            'Not sent: hc took longer than 30 s and was stopped',
+        );
+        expect([at.sends, slept.length, slept.reduce((a, b) => a + b)]).toEqual(
+            [1, 20, 10_000],
+        );
+    },
+);
 
 /** a sender over a delivery that records itself, and who types into t7 */
 function queue(

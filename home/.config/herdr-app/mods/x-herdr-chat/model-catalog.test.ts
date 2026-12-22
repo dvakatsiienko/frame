@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
 
-import { byId } from '../_shared/element-recorder.ts';
+import { byId } from '../_shared/herdr-fakes.ts';
 import { modelsIn, readModels } from './model-catalog.js';
 import { MODELS, NO_RUNS_AT, modelNow } from './picker.js';
 
@@ -12,7 +12,7 @@ afterAll(() => rmSync(dir, { force: true, recursive: true }));
 
 const typed = vi.hoisted(() => vi.fn(async () => ({ code: 0, stdout: '' })));
 vi.mock('gpui-base', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     const Popover = {
         new: () => {
             const it: unknown = new Proxy(element() as object, {
@@ -29,7 +29,7 @@ vi.mock('gpui-base', async () => {
     return { Popover, h_flex: element, v_flex: element };
 });
 vi.mock('gpui-kit', async () => {
-    const { element } = await import('../_shared/element-recorder.ts');
+    const { element } = await import('../_shared/herdr-fakes.ts');
     return { div: element, svg: element };
 });
 vi.mock('herdr', () => ({
