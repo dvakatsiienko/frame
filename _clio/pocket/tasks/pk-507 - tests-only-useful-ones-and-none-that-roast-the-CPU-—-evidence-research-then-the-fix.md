@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T13:04:17Z'
+updated_date: '2026-12-22T13:12:11Z'
 field_updated_at:
-  content: '2026-12-22T13:04:17.109Z'
+  content: '2026-12-22T13:12:11.705Z'
 labels:
   - s
 dependencies: []
@@ -67,4 +67,8 @@ PK-507:W30 (2026-12-22 15:02, dima): let's also test drive this attempt to fix t
 PK-507:W31 (2026-12-22 15:02, dima): a test drive with a 1-week and a 2-week measure: we first measure for 1 week and log the results, then measure the second week.
 PK-507:W32 (2026-12-22 15:02, dima): what to measure: the difference of all the numbers before and after the fix. You can do the measures now and log them for easier comparison afterwards, or fold the numbers you already have, like the time to commit, the push and the CPU roasting numbers.
 PK-507:W33 (2026-12-22 15:02, dima): after 1 week we can already see from the numbers whether it worked with positive gains or not really. GitHub is nearly twice as slow as my Mac, a tricky trade-off that does not necessarily speed stuff up. It will likely reduce the CPU roasting, which is preferable, but the actual time will most likely be the same, maybe even slower somehow. Let's see.
+
+PK-507:W34 (2026-12-22 15:11, dima): can we somehow do it in a smart way then? I assume the default approach for a lane will be to slay to GitHub and wait for its CI. Can we tweak that behavior: instead of waiting, what else could the lane do? ❓
+PK-507:W35 (2026-12-22 15:11, dima): it's tricky: if codie slays ahead of time, he still has to slay one last time and wait for a green CI on the final implementation step, so the final wait is unavoidable.
+PK-507:W36 (2026-12-22 15:11, dima): asking a lane to go ahead after the final slay, without waiting for the CI, is still not really good: if it takes the next ticket and the CI fails, that causes context switching. Are there any smart ways to solve this, or do we accept the waiting for the CI? ❓
 <!-- SECTION:NOTES:END -->
