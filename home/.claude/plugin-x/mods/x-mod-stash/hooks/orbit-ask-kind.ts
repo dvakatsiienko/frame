@@ -4,8 +4,7 @@ import type { AskKind, KindEmoji, OrbitAsk } from '../types/stash.d.ts';
 import { onOneLine, oneLine } from './util.ts';
 
 const KINDS = ['look', 'test'] as const satisfies readonly AskKind[];
-// herdr reads the kind off the text (x-herdr-orbit `cardKind`: the colon form past a 👀 or 🧪), so the text a typed ask is
-// stored with opens «look: » or «test: » with no emoji, and the two boards never disagree
+// herdr reads the ask's own `kind`; the text a typed ask is stored with opens «look: » or «test: » with no emoji
 // its lead is read past the emoji that opens a title, which stays with the words («🔊 test: F4» → «test: 🔊 F4»)
 const LEAD =
     /^((?:[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}|\uFE0F|\u200D|\s)*)(look|test):\s*/iu;
