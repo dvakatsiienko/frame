@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const { bound } = vi.hoisted(() => ({
@@ -47,20 +47,15 @@ test('a hint names the key its action is on now, and none once it has none', () 
 test('no hint types a chord he can move: only a view’s own keys are written out', () => {
     // read by the box or the viewer itself, never bound in keys.json
     const own = ['⌘⏎', '⇧⏎', '⌘C', '⌘'];
-    const files = process
-        .getBuiltinModule('node:child_process')
-        .execFileSync('git', ['ls-files', '--', '*.js'], {
-            cwd: `${import.meta.dirname}/..`,
-            encoding: 'utf8',
-        })
-        .split('\n')
-        .filter(Boolean);
+    const mods = `${import.meta.dirname}/..`;
+    const files = readdirSync(mods, { recursive: true })
+        .map(String)
+        .filter((file) => file.endsWith('.js'));
     const typed = files.flatMap((file) =>
         [
-            ...readFileSync(
-                `${import.meta.dirname}/../${file}`,
-                'utf8',
-            ).matchAll(/\[((?:\s*'[⌘⌃⌥⇧]',?)+(?:\s*'[^']*',?)?\s*)\]/gu),
+            ...readFileSync(`${mods}/${file}`, 'utf8').matchAll(
+                /\[((?:\s*'[⌘⌃⌥⇧]',?)+(?:\s*'[^']*',?)?\s*)\]/gu,
+            ),
         ].map(([, caps = '']) => [
             file,
             [...caps.matchAll(/'([^']*)'/g)].map((m) => m[1]).join(''),
