@@ -25,5 +25,6 @@ export async function appendPress(dir, line) {
             write: (text, expected) => writeTextFile(path, text, expected),
         },
         (text) => withBandPress(text, line, line.at),
+        line.at,
     );
 }

@@ -567,7 +567,13 @@ function bash($: Engine, command: string) {
 
 // FRM-544 slice 2d: dima's tick on an ask quoting the held file lets the asking session write it until its next commit
 // or its turn's end; the holder is told once, and the hold stays for every other session
-type Tick = { id: string; text: string; targets: string[]; at: number };
+type Tick = {
+    id: string;
+    text: string;
+    targets: string[];
+    at: number;
+    pressedAt?: number;
+};
 function ticked(on: On) {
     const kept = { ticks: [] as Tick[] };
     on('state.get', (_$, e, next) =>
@@ -713,6 +719,13 @@ for (const [shape, tick] of [
     [
         'a tick older than 2 h',
         (now: number) => tickOn('/repo/x.ts', now - 121 * MIN),
+    ],
+    [
+        'a record a minute old of a press past 2 h',
+        (now: number) => ({
+            ...passTick(now - MIN),
+            pressedAt: now - 121 * MIN,
+        }),
     ],
     [
         'a tick stamped in the future',

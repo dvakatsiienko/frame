@@ -87,3 +87,12 @@ test('a folder that cannot be made is told, in its own words', async () => {
     );
     expect(at.file).toBeNull();
 });
+
+test('a press a closed copy never wrote does not go with one he makes hours later', async () => {
+    at.isDropped = true;
+    void appendPress('/dir', LINE);
+    await vi.waitFor(() => expect(at.isDropped).toBe(false));
+    const later = { ...LINE, at: 5 * 60 * 60_000 };
+    await appendPress('/dir', later);
+    expect(at.file).toBe(`${JSON.stringify(later)}\n`);
+});

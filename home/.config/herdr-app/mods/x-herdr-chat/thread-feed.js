@@ -5,6 +5,7 @@ import { readdir } from 'fs/promises';
 import { exec, home, readTextFile, watchFolder } from 'herdr';
 
 import { fileLinks } from './file-links.js';
+import { onFolderChange } from './folder-change.js';
 import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
@@ -239,10 +240,8 @@ export function createThreadFeed(deps) {
         sideNotesWatch: /** @type {import('herdr').FolderWatch | null} */ (
             null
         ),
-        /** one more at each thread opened: a state watch of an earlier opening ends */
+        /** one more at each thread opened: a watch or a read of an earlier opening ends */
         stateTurn: 0,
-        /** the pending wait for a change in the threads' state folder */
-        stateWatch: /** @type {import('herdr').FolderWatch | null} */ (null),
         /** the thread shown, found from that terminal's Claude; another one each time its pid or conversation changes */
         thread: /** @type {ShownThread | null} */ (null),
         /** the terminal it was found for */
@@ -355,8 +354,6 @@ export function createThreadFeed(deps) {
         feed.file = file;
         // the terminal its Claude was found in: a send needs no second look
         feed.address = thread && address;
-        feed.stateWatch?.cancel();
-        feed.stateWatch = null;
         feed.reactionsWatch?.cancel();
         feed.reactionsWatch = null;
         feed.reactions = [];
@@ -393,7 +390,7 @@ export function createThreadFeed(deps) {
                     })
                     .catch(() => {});
             const turn = feed.stateTurn;
-            cx.spawn((cx) => watchState(file, turn, cx));
+            cx.spawn(readState);
             cx.spawn((cx) =>
                 watchRecord(REACTIONS_DIR, file, turn, cx, (text, watch) => {
                     feed.reactionsWatch = watch;
@@ -532,60 +529,54 @@ export function createThreadFeed(deps) {
         });
     }
 
+    /** the reads of a state asked for, so an older one landing late never wins */
+    let stateReads = 0;
     /**
-     * the shown thread's state, read at each change of the state folder: its joins settle the quill's mark and
-     * the notes
-     * @param {string} file the thread's transcript
-     * @param {number} turn the opening this watch belongs to
+     * the shown thread's state as the stash last wrote it, read at its opening and at each change of the folder: what a turn
+     * took of his words, and the band's facts
      * @param {Context} cx
      */
-    async function watchState(file, turn, cx) {
+    async function readState(cx) {
+        const { file, stateTurn: turn } = feed;
+        if (!file) return;
         const dir = `${home()}/${STATES_DIR}`;
+        const sid = sidOf(file);
+        const read = ++stateReads;
         /** undefined when it could not be read @param {string} path */
         const readJson = (path) =>
             readTextFile(path)
                 .then((text) => JSON.parse(text ?? 'null'))
                 .catch(() => undefined);
-        const sid = sidOf(file);
-        while (feed.stateTurn === turn) {
-            // armed before the read, so a change during it is never missed
-            const watch = watchFolder(dir);
-            feed.stateWatch = watch;
-            const [state, fleet] = await Promise.all([
-                readJson(`${dir}/${sid}.json`),
-                readJson(`${dir}/fleet.json`),
-            ]);
-            if (feed.stateTurn !== turn) return;
-            // a read that failed says nothing of the thread: what it said before stands until the next change
-            if (state === undefined) {
-                await watch;
-                continue;
-            }
-            deps.sendPath.takeJoins(state?.joins ?? null);
-            feed.isStateRead = true;
-            const band = {
-                fleet: fleet ?? null,
-                thread: state
-                    ? {
-                          context:
-                              typeof state.ctx === 'number' ? state.ctx : null,
-                          hot: state.hot ?? null,
-                          sid,
-                          taken: Number(state.bandTaken) || 0,
-                          wind: state.wind ?? null,
-                      }
-                    : null,
-            };
-            // every thread's state shares the folder: only a change of this band's facts draws again
-            if (deps.band.takeState(band)) {
-                // a thread newly shown, or one that took a press, reads its 🍃 now, not at the next tick
-                cx.spawn((cx) => deps.band.readApplied(cx));
-                cx.notify();
-            }
-            deps.sendPath.settle(cx);
-            settleNotes(cx);
-            await watch;
+        const [state, fleet] = await Promise.all([
+            readJson(`${dir}/${sid}.json`),
+            readJson(`${dir}/fleet.json`),
+        ]);
+        // another thread since, or a newer read, which knows more
+        if (feed.stateTurn !== turn || read !== stateReads) return;
+        // a read that failed says nothing of the thread: what it said before stands until the next change
+        if (state === undefined) return;
+        deps.sendPath.takeJoins(state?.joins ?? null);
+        feed.isStateRead = true;
+        const band = {
+            fleet: fleet ?? null,
+            thread: state
+                ? {
+                      context: typeof state.ctx === 'number' ? state.ctx : null,
+                      hot: state.hot ?? null,
+                      sid,
+                      taken: Number(state.bandTaken) || 0,
+                      wind: state.wind ?? null,
+                  }
+                : null,
+        };
+        // every thread's state shares the folder: only a change of this band's facts draws again
+        if (deps.band.takeState(band)) {
+            // a thread newly shown, or one that took a press, reads its 🍃 now, not at the next tick
+            cx.spawn((cx) => deps.band.readApplied(cx));
+            cx.notify();
         }
+        deps.sendPath.settle(cx);
+        settleNotes(cx);
     }
 
     /**
@@ -812,6 +803,10 @@ export function createThreadFeed(deps) {
         start(cx) {
             cx.timer.every(SHOWN_LOOK_MS, (later) =>
                 showThread(feed.shownAddress, later),
+            );
+            // a read herdr never answers is given up, or no later change would be read, in any thread
+            onFolderChange(cx, `${home()}/${STATES_DIR}`, (later) =>
+                isAnswered(later, readState(later)),
             );
             cx.spawn(async (cx) => {
                 for (;;) {

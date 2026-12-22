@@ -64,8 +64,9 @@ export async function passOn(
         for (const t of [...ticks].reverse()) {
             if (isTakenBack(presses, t.id, t.pressedAt ?? t.at)) continue;
             const use = `${t.id}@${t.at}:${path}`;
-            if (now - t.at > TICK_MS || t.at > now || spent.includes(use))
-                continue;
+            // from his press, never from the record x-mod-stash made of it later, as x-mod-guard counts it
+            if (now - (t.pressedAt ?? t.at) > TICK_MS) continue;
+            if (t.at > now || spent.includes(use)) continue;
             for (const quoted of t.targets) {
                 const target = quoted.trim().replace(/^~(?=\/)/, home ?? '~');
                 if (!target.startsWith('/')) continue;

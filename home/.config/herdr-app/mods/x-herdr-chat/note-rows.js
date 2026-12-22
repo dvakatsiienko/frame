@@ -39,6 +39,18 @@ export const noteRows = (row, notes) =>
             }),
         );
 
+/**
+ * a message's notes as everything that draws them sees them: one on its way at once is sending from his press on, as its
+ * button says, not only once its record does (FRM-768:W7)
+ * @param {readonly Note[]} notes @param {(id: string) => boolean} isSending @returns {readonly Note[]}
+ */
+export const withSending = (notes, isSending) =>
+    notes.some((note) => isSending(note.id))
+        ? notes.map((note) =>
+              isSending(note.id) ? { ...note, state: 'sending' } : note,
+          )
+        : notes;
+
 /** a row that comes under a message as its note arrives: his note, or a «You should know» (FRM-717) @param {Row} row */
 export const isNoteRow = (row) => row.kind === 'note' || row.kind === 'side';
 

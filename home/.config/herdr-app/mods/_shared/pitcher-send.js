@@ -150,13 +150,19 @@ export function createSender({ deliver, refusal, typerOf, typingInto }) {
             const typer = typerOf(address);
             const refused = typer && refusal(typer, false);
             if (refused) return refused;
+            let hasTerminal = false;
             // it may stop being wanted as it waits: a newer press, a turn his own words started, a reload
             const isTaken = await takeTurn({
                 isBusy: () => isWanted() && typerOf(address) !== null,
                 sleep,
-                take: () => isWanted() && typingInto.add(address),
+                take: () => {
+                    hasTerminal = isWanted();
+                    if (hasTerminal) typingInto.add(address);
+                },
             });
             if (!isTaken) return refusal(typerOf(address), true);
+            // one that never took the terminal lets go of nothing: another build of the mod may hold it by now
+            if (!hasTerminal) return null;
             try {
                 if (!isWanted()) return null;
                 return await deliver(address, message, to, on);

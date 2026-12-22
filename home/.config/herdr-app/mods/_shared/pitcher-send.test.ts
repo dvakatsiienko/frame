@@ -162,6 +162,18 @@ test('unwanted in the very step it takes the terminal: nothing goes and the term
     expect([q.log, q.into.size]).toEqual([[], 0]);
 });
 
+test('one never sent lets go of nothing: a new build of the mod may hold the terminal by then', async () => {
+    const q = queue(waits);
+    q.at.typer = 'orbit';
+    let isWanted = true;
+    q.onWait(() => {
+        isWanted = false;
+        q.into.add('t7');
+    });
+    expect(await q.send('a', () => isWanted)).toBeNull();
+    expect([q.log, q.into.has('t7')]).toEqual([[], true]);
+});
+
 test('a delivery that throws is told once, never made twice, and the next send goes', async () => {
     const q = queue(waits);
     let calls = 0;

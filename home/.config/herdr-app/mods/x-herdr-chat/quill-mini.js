@@ -292,6 +292,9 @@ export function createQuillMini(deps) {
         });
     }
 
+    /** whether a note goes at once now, its record not saying so yet @param {string} id */
+    const isSending = (id) => sending.has(id);
+
     /** Enter: the note joins, again takes it back @param {Context} cx */
     function join(cx) {
         const note = noteNow();
@@ -767,6 +770,7 @@ export function createQuillMini(deps) {
         isOpen: () => open !== null,
         /** reduce motion is on in macOS, as read at start */
         isReduced: () => isReduced,
+        isSending,
         movedOn,
         noteChanged,
         openNote,

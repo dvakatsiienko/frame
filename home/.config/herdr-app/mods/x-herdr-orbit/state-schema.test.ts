@@ -87,6 +87,83 @@ test('the stash writes the schema’s fields, no more and no fewer', () => {
     expect(list('STATES')).toEqual(schema.properties.state.enum);
 });
 
+const STASH = 'home/.claude/plugin-x/mods/x-mod-stash';
+/** the names a type of the stash holds @param {string} name */
+const typeFields = (path: string, name: string) =>
+    [
+        ...(
+            new RegExp(`type ${name} = \\{([^}]*)\\}`).exec(read(path))?.[1] ??
+            ''
+        ).matchAll(/(\w+)\??:/g),
+    ].map((m) => m[1]);
+/** the names the stash's writer gives an object, from `from` to `to` in its source */
+function writtenFields(path: string, from: string, to: string) {
+    const source = read(path).replace(/^\s*\/\/.*$/gm, '');
+    const start = source.indexOf(from);
+    const text = source.slice(start, source.indexOf(to, start));
+    return start < 0
+        ? []
+        : [...text.slice(from.length).matchAll(/[{,]\s*(\w+)(?=:)/g)].map(
+              (m) => m[1],
+          );
+}
+const names = (part: { properties: object }) =>
+    Object.keys(part.properties).sort();
+const once = (list: (string | undefined)[]) => [...new Set(list)].sort();
+const { properties } = schema;
+const askPart = properties.asks.items;
+
+// the row above holds the file's own fields: a field added one level down is held here
+test.each([
+    [
+        'an ask',
+        writtenFields(
+            `${STASH}/hooks/orbit-store.ts`,
+            'items: open.map((a) => (',
+            'label: identity.label',
+        ).filter((name) => name !== 'line'),
+        askPart,
+    ],
+    [
+        'who started an ask',
+        [...typeFields(`${STASH}/types/stash.d.ts`, 'AskFrom'), 'line'],
+        askPart.properties.from,
+    ],
+    [
+        'the round before',
+        typeFields(`${STASH}/types/stash.d.ts`, 'AskWords'),
+        askPart.properties.before,
+    ],
+    [
+        'the joins',
+        writtenFields(
+            `${STASH}/hooks/session-record.ts`,
+            'joins: !joins',
+            'label: identity.label',
+        ),
+        properties.joins,
+    ],
+    [
+        'the plan',
+        writtenFields(
+            `${STASH}/hooks/session-record.ts`,
+            'plan: o.plan',
+            'sid,',
+        ),
+        properties.plan,
+    ],
+    [
+        'keep hot',
+        typeFields(`${STASH}/hooks/keep-warm.ts`, 'Hot'),
+        properties.hot,
+    ],
+])(
+    '%s holds the schema’s fields, no more and no fewer',
+    (_what, held, part) => {
+        expect(once(held)).toEqual(names(part));
+    },
+);
+
 test('every field a herdr reader takes from the file is in the schema', () => {
     const readers = [
         '_shared/phase-rules.js',

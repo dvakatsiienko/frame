@@ -45,7 +45,7 @@ import { takenIds } from './joins.js';
 import { createAsks } from './key-asks.js';
 import { createMessageList } from './message-list.js';
 import { createMessageRows } from './message-row.js';
-import { createNotesByRow } from './note-rows.js';
+import { createNotesByRow, withSending } from './note-rows.js';
 import { repliesBelow } from './note-text.js';
 import { createNotes } from './notes.js';
 import { audioAppOf } from './open-path.js';
@@ -388,10 +388,13 @@ export default class Chat extends View {
     /** his notes on a row of the thread shown @param {Row} row */
     notesOn(row) {
         const file = this.feed.file();
-        return this.notesUnder(
-            row.id,
-            file ? this.notes.of(file) : [],
-            this.model.rows,
+        return withSending(
+            this.notesUnder(
+                row.id,
+                file ? this.notes.of(file) : [],
+                this.model.rows,
+            ),
+            (id) => this.quillMini.isSending(id),
         );
     }
 

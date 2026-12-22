@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const at = vi.hoisted(() => ({
     /** a `ps` that answers nothing */
     isPsDown: false,
+    /** the next read of a thread's state never answers */
+    isStateLost: false,
     /** a wait for the read's answer runs out at once; otherwise it never does */
     isWaitOver: false,
     joined: null as string | null,
@@ -38,6 +40,7 @@ const at = vi.hoisted(() => ({
     /** resolves the pending wait for a change of each folder */
     touch: new Map<string, () => void>(),
 }));
+const STATES = vi.hoisted(() => '/h/.claude/shelf/herdr-state');
 vi.mock('gpui-kit', () => ({ View: class {}, div: () => null }));
 vi.mock('gpui-base', () => ({
     Textarea: {},
@@ -67,6 +70,10 @@ vi.mock('herdr', () => ({
         if (path.endsWith('fleet.json')) return null;
         if (path.includes('/shelf/reactions/')) return at.reactions;
         if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
+        if (at.isStateLost && path.startsWith(STATES)) {
+            at.isStateLost = false;
+            return new Promise<never>(() => {});
+        }
         if (at.state instanceof Error) throw at.state;
         return typeof at.state === 'string'
             ? at.state
@@ -122,6 +129,9 @@ const quiet = (): unknown =>
 const tick = async () => {
     for (let i = 0; i < 80; i++) await Promise.resolve();
 };
+/** folder-change.js's pause before it watches again, each ended by a test */
+const WATCH_RETRY_MS = 5000;
+const pauses: (() => void)[] = [];
 /** the 2 s look at the shown thread */
 let lookAgain = () => {};
 const cx = {
@@ -133,13 +143,14 @@ const cx = {
         }),
     spawn: (job: (c: unknown) => unknown) => job(cx),
     timer: {
-        after: (_ms: number, run: (c: unknown) => void) => run(cx),
+        after: (ms: number, run: (c: unknown) => void) =>
+            ms === WATCH_RETRY_MS ? pauses.push(() => run(cx)) : run(cx),
         every: (_ms: number, run: (c: unknown) => void) => {
             lookAgain = () => run(cx);
         },
     },
 };
-const STATE_DIR = '/h/.claude/shelf/herdr-state';
+const STATE_DIR = STATES;
 
 /** a page whose last reply joins the first row shown */
 const JOINING = [{ id: 'page', kind: 'reply', text: '' }];
@@ -240,6 +251,8 @@ const open = async (w: ReturnType<typeof world>, address: string) => {
 };
 
 beforeEach(() => {
+    pauses.length = 0;
+    at.isStateLost = false;
     at.lost = 0;
     at.late = [];
     at.readers = 0;
@@ -400,6 +413,34 @@ test("the thread's notes settle by its state, at its opening and at each change 
         { joined: ['j1'], taken: [] },
     ]);
     expect(w.said.changed).toBe(2);
+});
+
+test('a state read herdr never answers is given up: the next change is read', async () => {
+    const w = world();
+    await open(w, 't1');
+    const file = w.feed.file() ?? '';
+    at.isWaitOver = true;
+    at.isStateLost = true;
+    at.touch.get(STATE_DIR)?.();
+    await vi.waitFor(() => expect(at.isStateLost).toBe(false));
+    at.state = { joins: { joined: ['j1'], taken: [] } };
+    at.touch.get(STATE_DIR)?.();
+    await vi.waitFor(() =>
+        expect(w.feed.joinsOf(file)).toEqual({ joined: ['j1'], taken: [] }),
+    );
+});
+
+test('herdr refuses the watch of the state folder: it is read again after a pause, never left alone', async () => {
+    at.missing.add(STATE_DIR);
+    const w = world();
+    await open(w, 't1');
+    const file = w.feed.file() ?? '';
+    expect(pauses).toHaveLength(1);
+    at.missing.clear();
+    at.state = { joins: { joined: ['j1'], taken: [] } };
+    pauses.shift()?.();
+    await tick();
+    expect(w.feed.joinsOf(file)).toEqual({ joined: ['j1'], taken: [] });
 });
 
 test.each([

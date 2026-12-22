@@ -484,6 +484,19 @@ describe('the quill-mini', () => {
         expect(view.repliesUnder('line')).toBe(1);
     });
 
+    test('a waiting note he sends at once is on its way everywhere it is drawn, as its button says', () => {
+        const going = { id: 'n1', state: 'waiting' };
+        const view = chat({
+            notes: { of: () => [] },
+            notesUnder: () => [going, { id: 'n2', state: 'waiting' }],
+            quillMini: quiet({ isSending: (id: string) => id === 'n1' }),
+        }) as never as { notesOn: (row: object) => { state: string }[] };
+        expect(view.notesOn({ id: 'r' }).map((n) => n.state)).toEqual([
+            'sending',
+            'waiting',
+        ]);
+    });
+
     test('the thread is named as the fleet names it, else by its title', () => {
         const view = chat() as never as { threadName: () => string };
         expect(view.threadName()).toBe('');
