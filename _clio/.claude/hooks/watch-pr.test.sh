@@ -3,8 +3,8 @@
 here=$(cd "$(dirname "$0")" && pwd)
 export HOME=$(mktemp -d "${TMPDIR:-/tmp}/watch-pr-test.XXXX")
 trap 'rm -rf "$HOME"' EXIT
-mkdir -p "$HOME/.claude/shelf"
-store=$HOME/.claude/shelf/pr-verified.json
+mkdir -p "$HOME/.claude/shelf/fleet"
+store=$HOME/.claude/shelf/fleet/pr-verified.json
 echo '{}' > "$store"
 fail=0
 check() { [ "$2" = "$3" ] || { echo "FAIL $1: got «$2», want «$3»"; fail=1; }; }

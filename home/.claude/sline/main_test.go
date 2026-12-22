@@ -808,7 +808,7 @@ func TestShelfWeekReadsTheUsageFile(t *testing.T) {
 	if shelfWeek() != nil {
 		t.Fatal("a missing file is no reading")
 	}
-	dir := filepath.Join(home, ".claude", "shelf")
+	dir := filepath.Join(home, ".claude", "shelf", "fleet")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}

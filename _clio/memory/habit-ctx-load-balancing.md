@@ -4,7 +4,7 @@
 
 dima, 2026-10-08 (boot line): «for the 5h window — keep an eye on it and pace it so it doesn't overfill. keep it as a perm habit … attention and wellbeing first, output volume after.»
 - **the $100 plan's load: me plus one side or quick lane** (dima, 2026-12-08: «i think then the good pace for 100$ is you + 1 side/quick lane. if we have more - we will burn too fast»), two while the 2x usage lasts (dima, 2026-12-22, PK-349:W3239); on pace is ~20 % an hour
-- **the door**: `~/.claude/shelf/cc-usage-window.json` (x-mod-stash writes it on every `session.measure`, on every surface; the desktop leaf names a fallback, herdr has none). pace = (now − (reset − 5h)) ÷ 5h; ahead = used − pace.
+- **the door**: `~/.claude/shelf/fleet/cc-usage-window.json` (x-mod-stash writes it on every `session.measure`, on every surface; the desktop leaf names a fallback, herdr has none). pace = (now − (reset − 5h)) ÷ 5h; ahead = used − pace.
 - **api credit, on or off, is the digest's «api credit:» line** at every boot and compact (`script/credit-run.sh status | off <day> | on`, flipped the turn dima names it or a run says the limit is hit); on → every read-only job goes there first, wishkeeper, reviews and repo research too, the rules in `x:crew-subagent`; off → never offered (dima, 2026-12-19: «always know about API credits presence»)
 - **read before every lane start or summon, at every member's done, and at every siesta** — one `jq`; the number itself is never printed to dima (dima, 2026-10-10: «remove the habit of printing this to me via replies, but keep checking my usage»).
 - 🌤️ **a siesta fires `clio:siesta`** — its triggers live in that skill's «when»

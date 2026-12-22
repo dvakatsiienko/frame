@@ -1,8 +1,8 @@
-// the second-wind store, `~/.claude/shelf/second-wind.json`: the five wind texts and the applied values, the file any
+// the second-wind store, `~/.claude/shelf/board/second-wind.json`: the five wind texts and the applied values, the file any
 // app reads (herdr today). data, never code: `v`, a closed list of named rows each with its `default` and its `text`,
 // a cap per text; a row name this mod does not know is kept as it was found
 
-export const WIND_STORE_FILE = 'second-wind.json';
+export const WIND_STORE_FILE = 'board/second-wind.json';
 export const WIND_TEXT_CAP = 4000;
 export const WIND_ROWS = [
   'stash.wind.text.press',

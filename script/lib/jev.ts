@@ -25,7 +25,7 @@ const CYCLE_DAY = 18;
 // one line per paid call: `ts · input tokens · usd`; JEV_SPEND_LOG points tests and probes elsewhere
 const spendLog = () =>
   process.env.JEV_SPEND_LOG ??
-  join(homedir(), '.claude', 'shelf', 'jev', 'spend.log');
+  join(homedir(), 'frame', 'script', 'jev', 'spend.log');
 
 /** a refused call: the cycle is over its cap, or typesafe answered 402 — callers fail soft on it */
 export class JevBudgetError extends Error {}

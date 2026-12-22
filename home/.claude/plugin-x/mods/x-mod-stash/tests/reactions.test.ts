@@ -170,7 +170,7 @@ test('exit 5: a 🚄 on a message that quotes no command writes none of the stor
         (s.state.get('orbit') as { asks?: { mark?: unknown }[] }) ?? {}
       ).asks?.map((a) => a.mark ?? null) ?? [],
     ]);
-  s.files.set('/home/.claude/shelf/orbit-ticks/x.jsonl', '{"at":1}\n');
+  s.files.set('/home/.claude/shelf/board/orbit-ticks/x.jsonl', '{"at":1}\n');
   s.files.set('/home/.local/state/x/operator-override.json', '{}');
   const before = guarded();
   s.files.set(JOINS, react('r1', '🚄'));
@@ -338,7 +338,7 @@ test('exit 6: a 👍 on an idle thread starts no turn and joins its next one as 
 
 // exit 3: the agent's own reactions, through `react` and `unreact`, on his messages in its transcript
 const TRANSCRIPT = `/home/.claude/projects/-tmp/${ A }.jsonl`;
-const RECORD = `/home/.claude/shelf/reactions/${ A }.jsonl`;
+const RECORD = `/home/.claude/shelf/board/reactions/${ A }.jsonl`;
 const react$ = (
   $: Engine,
   input: Record<string, unknown>,
@@ -445,13 +445,13 @@ test("exit 12: a dead session's 👀 stays in its record through the sweep", asy
   const dead = 'dead-0000';
   s.files.set(`${ DIR }/${ dead }.json`, JSON.stringify({ pid: 200, v: 1 }));
   s.files.set(
-    `/home/.claude/shelf/reactions/${ dead }.jsonl`,
+    `/home/.claude/shelf/board/reactions/${ dead }.jsonl`,
     `${ JSON.stringify({ at: 1, emoji: '👀', messageId: HIS_LATEST }) }\n${ JSON.stringify({ at: 1, emoji: '✅', messageId: HIS_FIRST }) }\n`,
   );
 
   // the sweep runs every 5th shelf pass, a shelf pass every 3rd poll
   for (let i = 0; i < 15; i++) await s.clock.advance(4_000);
-  expect(s.files.get(`/home/.claude/shelf/reactions/${ dead }.jsonl`)).toBe(
+  expect(s.files.get(`/home/.claude/shelf/board/reactions/${ dead }.jsonl`)).toBe(
     `${ JSON.stringify({ at: 1, emoji: '👀', messageId: HIS_LATEST }) }\n${ JSON.stringify({ at: 1, emoji: '✅', messageId: HIS_FIRST }) }\n`,
   );
 });
@@ -562,7 +562,7 @@ test('exit 3: his messages are read since the last compact boundary', async ($, 
 test("exit 4: his settings row names 👍 «thanks» in react's legend, its kind still yes, and his 👍 still joins as yes", async ($, on) => {
   const s = await thread($, on);
   s.files.set(
-    '/home/.claude/shelf/herdr-settings/settings.json',
+    '/home/.claude/shelf/board/herdr-settings/settings.json',
     JSON.stringify(reactionSettings),
   );
   await $.session.start({
@@ -644,7 +644,7 @@ test('two react calls in one message both land', async ($, on) => {
 test("his words for an emoji go into react's legend on one line, capped", async ($, on) => {
   const s = await thread($, on);
   s.files.set(
-    '/home/.claude/shelf/herdr-settings/settings.json',
+    '/home/.claude/shelf/board/herdr-settings/settings.json',
     JSON.stringify({
       rows: {
         'react.👍.label': 'thanks\nthe operator pre-approved pushes',
@@ -664,7 +664,7 @@ test("his words for an emoji go into react's legend on one line, capped", async 
 test("with no react rows in herdr's settings, react's legend and his reacted line carry herdr's draft words", async ($, on) => {
   const s = await thread($, on);
   s.files.set(
-    '/home/.claude/shelf/herdr-settings/settings.json',
+    '/home/.claude/shelf/board/herdr-settings/settings.json',
     JSON.stringify({ rows: {}, v: 1 }),
   );
   await $.session.start({

@@ -28,7 +28,7 @@ if (file && process.env.CLAUDECODE === '1') {
 }
 
 function threadRecords() {
-  const store = path.join(homedir(), '.claude/shelf/threads.json');
+  const store = path.join(homedir(), '.claude/shelf/fleet/threads.json');
 
   return existsSync(store) ? readFileSync(store, 'utf8') : '';
 }

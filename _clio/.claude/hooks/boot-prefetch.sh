@@ -12,7 +12,8 @@
 command -v limactl >/dev/null && (limactl start --tty=false vm-go-test >/dev/null 2>&1 &)
 fails=0
 fail() { echo "🚨 FAIL · $1"; fails=$((fails + 1)); }
-STAMP="$HOME/.claude/shelf/boot-digest.stamp"
+STAMP="$HOME/.claude/shelf/seen/boot-digest.stamp"
+mkdir -p "${STAMP%/*}" "$HOME/.claude/shelf/logs"
 VAULT="$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/_hq"
 
 echo "=== clio boot digest · $(date '+%Y-%m-%d %H:%M') ==="
@@ -204,7 +205,7 @@ else
 echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, init ctx; the whole digest: boot-prefetch.sh --"
 fi
 
-echo "-- usage (x-mod-stash writes rate_limits to shelf/cc-usage-window.json on every session.measure, terminal and desktop) --"
+echo "-- usage (x-mod-stash writes rate_limits to shelf/fleet/cc-usage-window.json on every session.measure, terminal and desktop) --"
 jq -r --argjson now "$(date +%s)" '
   def left(t): ((t - $now) / 3600 | floor | tostring) + " h";
   # dima paces a week at ~15 % a day (100 / 7): the window started 7 days before its reset
@@ -213,8 +214,8 @@ jq -r --argjson now "$(date +%s)" '
   | "weekly \(.rate_limits.seven_day.used_percentage // "?") % · pace \($pace // "?") % · resets in \(left($r // $now))"
   + " · 5h \(.rate_limits.five_hour.used_percentage // "?") %"
   + " · read " + ((($now - .written_at) / 60 | floor) as $m | if $m < 60 then "\($m) min ago" else "\($m / 60 | floor) h ago" end)
-  + (if ($now - .written_at) > 1800 then " (stale: x-mod-stash writes it on every session.measure — `get_usage` is live)" else "" end)' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null \
-  || fail "no usage file — x-mod-stash has not measured yet (shelf/cc-usage-window.json)"
+  + (if ($now - .written_at) > 1800 then " (stale: x-mod-stash writes it on every session.measure — `get_usage` is live)" else "" end)' "$HOME/.claude/shelf/fleet/cc-usage-window.json" 2>/dev/null \
+  || fail "no usage file — x-mod-stash has not measured yet (shelf/fleet/cc-usage-window.json)"
 
 "$HOME/frame/script/credit-run.sh" status || fail "credit-run.sh status did not run"
 
@@ -285,7 +286,7 @@ else
 fi
 
 echo "-- gh watch (every github issue/pr link in _reminders.md and mods/workarounds.md + every issue dima filed outside his repos; a change prints once, state in gh-watch-seen.tsv) --"
-GH_SEEN="$HOME/.claude/shelf/gh-watch-seen.tsv"
+GH_SEEN="$HOME/.claude/shelf/seen/gh-watch-seen.tsv"
 touch "$GH_SEEN"
 # an authored issue is watched while open, plus the one boot that sees it close
 authored=$(timeout 15 gh search issues --author dvakatsiienko --limit 100 --json url,state \
@@ -400,7 +401,7 @@ done < <(ps -o pid=,lstart=,command= -ax | awk '/claude bg-spare/ && !/awk/ {pri
 for attempt in 1 2; do
   if [ "$attempt" = 1 ]; then wait "$probe_pid"; else probe_run > "$EARLY/probe"; fi
   IFS=$'\t' read -r probe ctx < "$EARLY/probe"
-  printf '%s\tattempt=%s\tctx=%s\treply=%s\n' "$(date +%FT%T)" "$attempt" "${ctx:-0}" "${probe:-nothing}" >> "$HOME/.claude/shelf/barrel-probe.log"
+  printf '%s\tattempt=%s\tctx=%s\treply=%s\n' "$(date +%FT%T)" "$attempt" "${ctx:-0}" "${probe:-nothing}" >> "$HOME/.claude/shelf/logs/barrel-probe.log"
   case "$probe" in *d03f3da*) break;; esac
 done
 if case "$probe" in *d03f3da*) true;; *) false;; esac; then

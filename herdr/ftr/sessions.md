@@ -6,7 +6,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given orbit draws
   - then thread names and ask titles are 15 px, an ask's body, its pick and secondary lines 13 px, nothing under 12 px but the × on a file he added (11 px), and no secondary text is the theme's `dim` (2.95:1 on white; `muted` is 5.48:1, 5.07:1 on a card) but a file's «reading …» and «not found: …»
   - and the three heads read «🪐 orbit», bold 17 px over a hairline in a 40 px row; «🌗 phases», semibold 16 px in a 38 px row under a hairline, its tick 40 × 26 and its steer box 150 × 26 at the right, each phase a 24 px row at 13 with its moon, the first two in the ink and the rest dim, a lead word bold; «🛼 glide», semibold 16 px in a 32 px row under a hairline (T7, FRM-591 H)
-  - and orbit's threads are x's thread store's live threads (`~/.claude/shelf/threads.json`, FRM-570 rule 8), each status from cc's registry file; an unreadable store or a `ps` with no answer keeps the last rows
+  - and orbit's threads are x's thread store's live threads (`~/.claude/shelf/fleet/threads.json`, FRM-570 rule 8), each status from cc's registry file; an unreadable store or a `ps` with no answer keeps the last rows
   - and a row stays only while its own process runs: a thread whose process ended, or whose pid came back as another process (its start time no longer the store's `procStart`), leaves at the next read, its phases with it (FRM-601; shots `~/.local/state/looks/FRM-601/`)
   - and each ask is a card led by its bold title, its id a pill at the right ([orbit.md](orbit.md)), an open one's tick a filled button and its replay a quiet one, each 28 px tall; no context shows in orbit, antenna's rows have it ([antenna.md](antenna.md))
   - not checked: the glide cards (below the fold in the shot), the focus ring by keyboard, the dark theme
@@ -47,11 +47,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and there is no replay, so ⌘Enter does nothing, held and ⌘ let go first included (FRM-768; proof: x-herdr-phases/steer-keys.test.ts::nor does the Enter a held ⌘Enter goes on as, ⌘ let go first), and the box takes no files; with several plans shown there is no button and no box
   - and what he typed stays over a restart until the thread has no plan; a press that fails says «⚠️ phases not ticked: …» in red over the head until the next good one
 - ⬜ orbit draws from the state files on the shelf, never the stash's private store
-  - given x-mod-stash writes each thread's `~/.claude/shelf/herdr-state/<sid>.json`
+  - given x-mod-stash writes each thread's `~/.claude/shelf/board/herdr-state/<sid>.json`
   - then every thread's asks, phases, waiting-on line, context, model and keep hot draw from it, a thread after `/clear` included, and `rg x-mod-stash_inline` over x-herdr-orbit prints nothing
   - decision: a thread's file is found by its pid, the newest `at` winning, since a pid keeps running through a `/clear` or a `/resume` while its conversation changes (FRM-568; seen on cc 2.1.355, FRM-768)
 - ⬜ a glide card shows each lane's steps as the stash ticked them
-  - given a lane in `~/.claude/shelf/lanes.json` that has not ended
+  - given a lane in `~/.claude/shelf/fleet/lanes.json` that has not ended
   - when dima opens its card
   - then a step ticked done shows the designer's salmon nigiri, the step the lane is on 🔪 with its words semibold, each step still to come 🐟 (dima's pick, 15 Dec 17:35), each a 22 px row at 13 px, and the nigiri count matches the card's done count (FRM-656: card l96 drew 49 ✓ under 115/116; FRM-591 H)
   - and an ended lane leaves glide at the next read

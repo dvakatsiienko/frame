@@ -307,7 +307,7 @@ export async function startOrbit(
 async function herdrMarksOf($: EngineInterface, sid: string) {
   const home = await homeDir($).catch(() => undefined);
   const text = await $.fs
-    .read(`${ home }/.claude/shelf/orbit-ticks/${ sid }.jsonl`)
+    .read(`${ home }/.claude/shelf/board/orbit-ticks/${ sid }.jsonl`)
     .catch(() => '');
   const read = await $.store.get(HERDR_READ + sid).catch(() => undefined);
   const after = typeof read === 'number' ? read : 0;

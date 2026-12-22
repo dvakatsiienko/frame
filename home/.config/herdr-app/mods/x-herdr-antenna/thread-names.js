@@ -10,7 +10,7 @@ import { SESSIONS_DIR, THREADS_FILE } from './shelf-paths.js';
 import { NAMES_KEY, ORDER_KEY, PIDS_KEY } from './thread-keys.js';
 
 // Our naming rule: an agent in herdr is called by its Claude Code session name (`claude -n`, or /rename), read from
-// x's thread store (~/.claude/shelf/threads.json) by the pid herdr's core reports; a name changes on /rename, so it is read again every 30 s.
+// x's thread store (~/.claude/shelf/fleet/threads.json) by the pid herdr's core reports; a name changes on /rename, so it is read again every 30 s.
 /** @type {Map<string, { at: number, isRead: boolean, name: string | null, pid: number | null }>} */
 export const NAMES = new Map();
 /** @param {string} address */

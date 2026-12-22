@@ -31,9 +31,9 @@ const { ago, createUsageView, resetText, usageWindows } =
 const NOW = new Date(2026, 10, 25, 14, 0).getTime();
 const HOUR = 3600 * 1000;
 const usage = (rate_limits: object) => ({ at: NOW, rate_limits }) as never;
-const SHELF_FILE = `${ HOME }/.claude/shelf/cc-usage-window.json`;
+const SHELF_FILE = `${ HOME }/.claude/shelf/fleet/cc-usage-window.json`;
 
-beforeAll(() => mkdir(`${ HOME }/.claude/shelf`, { recursive: true }));
+beforeAll(() => mkdir(`${ HOME }/.claude/shelf/fleet`, { recursive: true }));
 afterAll(() => rm(HOME, { force: true, recursive: true }));
 
 // what the popup draws from the shelf file, as written

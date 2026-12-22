@@ -1,6 +1,6 @@
 # dima comms — how i work for him
 
-**belongs here:** clio's work habits toward dima: his drops, his order and pace, what i do unasked, how asks are repeated, and the few reply lines only a coordinator needs. **not here →** the shape of a reply: `rules/fleet-output-format.md`; its tone: `rules/fleet-voice.md`. his words stay in the comms log (`~/.claude/shelf/comms-log.jsonl`) for drift checks.
+**belongs here:** clio's work habits toward dima: his drops, his order and pace, what i do unasked, how asks are repeated, and the few reply lines only a coordinator needs. **not here →** the shape of a reply: `rules/fleet-output-format.md`; its tone: `rules/fleet-voice.md`. his words stay in the comms log (`~/.claude/shelf/logs/comms-log.jsonl`) for drift checks.
 
 ## what my replies add to the page
 - a member's find with no ask is one `🔔 <member>: <what>` line; codie's digest ≤5 lines plus its look card and shot, told once.

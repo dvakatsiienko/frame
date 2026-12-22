@@ -108,7 +108,7 @@ two sessions, A and B, in one checkout.
 ## the holds file
 
 - ⬜ each session's holds live in its own holds file (FRM-571)
-  - makes: `~/.claude/shelf/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`): their one home, which x reads
+  - makes: `~/.claude/shelf/board/holds/<session id>.json`, the session's holder (`pid`, `start`, `idleSince`) and its holds (`file`, `at`, `landed`, `top`): their one home, which x reads
   - given A's first edit of a tracked file
   - when the edit lands
   - then A's holds file names the file, its time, `landed: true` and A's holder; A's commit takes the hold out, a turn that ends idle stamps `idleSince`, and A's end, a `/clear` or a `/resume` removes the file

@@ -6,11 +6,11 @@ import { describe, expect, test } from 'vitest';
 
 function home(cases: object[], grades: object[]) {
   const dir = mkdtempSync(join(tmpdir(), 'comms-log-render-'));
-  mkdirSync(join(dir, '.claude/shelf'), { recursive: true });
+  mkdirSync(join(dir, '.claude/shelf/logs'), { recursive: true });
   mkdirSync(join(dir, '.local/state/x/herdr-notes'), { recursive: true });
   const lines = (rows: object[]) =>
     rows.map((r) => `${ JSON.stringify(r) }\n`).join('');
-  writeFileSync(join(dir, '.claude/shelf/comms-log.jsonl'), lines(cases));
+  writeFileSync(join(dir, '.claude/shelf/logs/comms-log.jsonl'), lines(cases));
   writeFileSync(
     join(dir, '.local/state/x/herdr-notes/grades.jsonl'),
     lines(grades),

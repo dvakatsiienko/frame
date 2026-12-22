@@ -743,7 +743,7 @@ NAMED_WAIT = re.compile(
 def thread_role(session: str) -> str:
     # x's thread record by session id, never the name (mods AGENTS.md)
     try:
-        with open(os.path.join(HOME, ".claude/shelf/threads.json")) as f:
+        with open(os.path.join(HOME, ".claude/shelf/fleet/threads.json")) as f:
             records = (json.load(f) or {}).get("threads") or []
     except (OSError, ValueError, AttributeError):
         return ""

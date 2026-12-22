@@ -457,12 +457,12 @@ func parseTranscriptTail(r io.Reader, tail hangTail) hangTail {
 	return tail
 }
 
-func hangHealDir() string { return storePath("X_HANG_HEAL", ".claude/shelf/hang-heal") }
+func hangHealDir() string { return storePath("X_HANG_HEAL", ".claude/shelf/logs/hang-heal") }
 
 func hangProjectsDir() string { return storePath("X_PROJECTS", ".claude/projects") }
 
 func readParkedHolds() []parkedHolds {
-	dir := storePath("X_PARKED_HOLDS", ".claude/shelf/parked-holds")
+	dir := storePath("X_PARKED_HOLDS", ".claude/shelf/board/parked-holds")
 	if dir == "" {
 		return nil
 	}

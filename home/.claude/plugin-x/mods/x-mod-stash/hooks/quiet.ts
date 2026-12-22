@@ -153,7 +153,7 @@ export const MESSAGE_KINDS = [
     lands: 'waits',
     nudge: `answer each in this reply, then call ${ ORBIT_TOOL }: resolve the answered ids, or follow one that needs another round.`,
     reads:
-      "a press on the board or a line of herdr's `~/.claude/shelf/orbit-ticks/<sid>.jsonl`",
+      "a press on the board or a line of herdr's `~/.claude/shelf/board/orbit-ticks/<sid>.jsonl`",
     who: 'dima',
   },
   {
@@ -170,7 +170,7 @@ export const MESSAGE_KINDS = [
       one:  '🎚️ dima graded a reply: name its grade and the reply in this reply, then write its comms case: a 👍 a shape to keep, a 👎 one to cut.',
     },
     reads:
-      'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/herdr-joins/<sid>.jsonl`, its `level` none, «halt» or «siesta»',
+      'a join row of `kind: "grade"` herdr wrote to `~/.claude/shelf/board/herdr-joins/<sid>.jsonl`, its `level` none, «halt» or «siesta»',
     who: 'dima',
   },
   {

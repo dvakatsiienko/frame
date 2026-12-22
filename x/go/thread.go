@@ -68,7 +68,7 @@ var (
 
 // the store x-mod-stash's hooks refresh and a live display reads with no spawn; X_THREADS points a test at a fixture,
 // and under X_TEST without it there is no store
-func threadStorePath() string { return storePath("X_THREADS", ".claude/shelf/threads.json") }
+func threadStorePath() string { return storePath("X_THREADS", ".claude/shelf/fleet/threads.json") }
 
 // a store a refresh rewrites, or the registry it reads: a fixture env only in a test build, so a line's
 // `X_SESSIONS=<dir> x thread list` can never rewrite the real store from a forged registry; under X_TEST in a real build

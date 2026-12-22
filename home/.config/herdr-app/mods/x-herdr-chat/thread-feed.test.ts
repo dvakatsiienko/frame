@@ -42,7 +42,7 @@ const at = vi.hoisted(() => ({
   /** resolves the pending wait for a change of each folder */
   touch:       new Map<string, () => void>(),
 }));
-const STATES = vi.hoisted(() => '/h/.claude/shelf/herdr-state');
+const STATES = vi.hoisted(() => '/h/.claude/shelf/board/herdr-state');
 vi.mock('gpui-kit', () => ({ View: class {}, div: () => null }));
 vi.mock('gpui-base', () => ({
   Textarea:                {},
@@ -70,8 +70,8 @@ vi.mock('herdr', () => ({
         sessionId: at.sids.get(pid) ?? `s-${ pid }`,
       });
     if (path.endsWith('fleet.json')) return null;
-    if (path.includes('/shelf/reactions/')) return at.reactions;
-    if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
+    if (path.includes('/shelf/board/reactions/')) return at.reactions;
+    if (path.includes('/shelf/seen/you-should-know/')) return at.sideNotes;
     if (at.isStateLost && path.startsWith(STATES)) {
       at.isStateLost = false;
 
@@ -289,9 +289,9 @@ beforeEach(() => {
 // FRM-582 A: what the stash's own writer puts in the record is what the chat draws, a change redrawing by itself
 const { myReactionsText } =
   await import('../../../../.claude/plugin-x/mods/x-mod-stash/hooks/reactions.ts');
-const REACTIONS = '/h/.claude/shelf/reactions';
-const JOINS = '/h/.claude/shelf/herdr-joins';
-const SIDE_NOTES = '/h/.claude/shelf/you-should-know';
+const REACTIONS = '/h/.claude/shelf/board/reactions';
+const JOINS = '/h/.claude/shelf/board/herdr-joins';
+const SIDE_NOTES = '/h/.claude/shelf/seen/you-should-know';
 
 test.each([
   [
@@ -399,10 +399,10 @@ test('a record folder made after the thread opened is read, its watch naming it 
     shownAt:     1,
     tag:         'Heads up',
   });
-  at.reported.set('/h/.claude/shelf', [
-    '/real/frame/home/.claude/shelf/you-should-know/s-11.jsonl',
+  at.reported.set('/h/.claude/shelf/seen', [
+    '/real/frame/home/.claude/shelf/seen/you-should-know/s-11.jsonl',
   ]);
-  at.touch.get('/h/.claude/shelf')?.();
+  at.touch.get('/h/.claude/shelf/seen')?.();
   await tick();
   at.touch.get(SIDE_NOTES)?.();
   await tick();

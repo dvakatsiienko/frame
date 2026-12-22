@@ -1,4 +1,4 @@
-// the ticks file the deck alone writes for a session (`~/.claude/shelf/orbit-ticks/<sid>.jsonl`, one press per line), as pure steps
+// the ticks file the deck alone writes for a session (`~/.claude/shelf/board/orbit-ticks/<sid>.jsonl`, one press per line), as pure steps
 
 import { rowsIn, textOfRows } from './jsonl.js';
 

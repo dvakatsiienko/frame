@@ -149,7 +149,7 @@ test('his send tells the list as it starts', async () => {
 
 // FRM-585 A3: words and a picture wait in the quill, one note waits to join
 describe('a note sent now', () => {
-  const FILE = '/h/.claude/shelf/herdr-joins/a.jsonl';
+  const FILE = '/h/.claude/shelf/board/herdr-joins/a.jsonl';
   const THREAD = '/t/a.jsonl';
   const CX = {
     notify: () => {},
@@ -166,7 +166,7 @@ describe('a note sent now', () => {
       setItem:    (key: string, text: string) => kept.set(key, text),
     };
     const notes = createNotes({
-      dir:       '/h/.claude/shelf/herdr-joins',
+      dir:       '/h/.claude/shelf/board/herdr-joins',
       io,
       joinsOf:   () => on,
       linesWith: async () => [],

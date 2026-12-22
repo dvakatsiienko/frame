@@ -1,7 +1,7 @@
 {
   "$id": "herdr-state.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "~/.claude/shelf/herdr-state/<sid>.json: written by x-mod-stash's hooks/session-record.ts, read by herdr; any harness that writes this shape draws in herdr (FRM-618 slice D, W27, W42)",
+  "description": "~/.claude/shelf/board/herdr-state/<sid>.json: written by x-mod-stash's hooks/session-record.ts, read by herdr; any harness that writes this shape draws in herdr (FRM-618 slice D, W27, W42)",
   "properties": {
     "asks": {
       "description": "the open asks a surface shows, in the store's order; one without an id or a text is not drawn",

@@ -124,7 +124,7 @@ func powerThreadStorePath() string {
 	if path := os.Getenv("X_CALLER_THREADS"); path != "" && mergeTestEnvOn() {
 		return path
 	}
-	return powerPath("X_THREADS", ".claude/shelf/threads.json")
+	return powerPath("X_THREADS", ".claude/shelf/fleet/threads.json")
 }
 
 // every process with its parent and start, from one ps; the start in the registry's own form (utc, the c locale)

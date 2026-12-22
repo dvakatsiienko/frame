@@ -119,7 +119,7 @@ test('a [done] told to a wing that died is told to main', async ($, on) => {
 
 // FRM-696's cutover: with hang-heal delivering, the watcher tells the hold from the shelf and the parked wake starts no turn
 const watcher = (status: object) => ({
-  '/home/.claude/shelf/hang-heal/status.json': JSON.stringify(status),
+  '/home/.claude/shelf/logs/hang-heal/status.json': JSON.stringify(status),
 });
 
 for (const [ why, status, wakes ] of [
@@ -136,7 +136,7 @@ for (const [ why, status, wakes ] of [
     // a stopped watcher's own 🩺 turn goes first, the parked line at the poll after it
     expect(await parked($, w, 2, 1)).toHaveLength(wakes);
     expect(
-      w.files[ '/home/.claude/shelf/parked-holds/clio-main.json' ],
+      w.files[ '/home/.claude/shelf/board/parked-holds/clio-main.json' ],
     ).toContain('sent its [done]');
   });
 

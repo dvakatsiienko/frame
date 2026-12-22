@@ -46,7 +46,7 @@ const { reactionRowsOf } = await import('./his-reactions.js');
 const { createReactPicks } = await import('./react-picks.js');
 
 const transcript = '/home/.claude/projects/p/s1.jsonl';
-const joinFile = '/home/.claude/shelf/herdr-joins/s1.jsonl';
+const joinFile = '/home/.claude/shelf/board/herdr-joins/s1.jsonl';
 const reply = { id: 'm1', kind: 'reply', text: 'I can push the riders now' };
 const mine = { id: 'm2', kind: 'mine', text: 'go on' };
 const cx = { notify: () => {} };

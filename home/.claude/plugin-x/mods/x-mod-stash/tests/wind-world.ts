@@ -319,7 +319,7 @@ export async function turnAt(
 }
 
 // FRM-634: dima's own text for the five notes and the applied values; an empty row is the default, an edit waits a poll
-export const WIND_STORE = '/home/.claude/shelf/second-wind.json';
+export const WIND_STORE = '/home/.claude/shelf/board/second-wind.json';
 export const POLL_MS = 60_000;
 export const ENV: Record<string, string> = { X_STASH_POLL_MS: `${ POLL_MS }` };
 export type World = ReturnType<typeof world>;

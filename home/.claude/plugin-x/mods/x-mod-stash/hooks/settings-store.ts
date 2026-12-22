@@ -237,11 +237,11 @@ export function setSettingsOpen(isOpen: boolean) {
   state.isSettingsOpen = isOpen;
 }
 
-// herdr's settings rows (`~/.claude/shelf/herdr-settings/settings.json`, `{ rows, v }`), written by herdr alone: the one
+// herdr's settings rows (`~/.claude/shelf/board/herdr-settings/settings.json`, `{ rows, v }`), written by herdr alone: the one
 // reader, called at each poll, so an edit there counts at the next read
 export async function herdrRows($: EngineInterface, home: string) {
   const raw = await $.fs
-    .read(`${ home }/.claude/shelf/herdr-settings/settings.json`)
+    .read(`${ home }/.claude/shelf/board/herdr-settings/settings.json`)
     .catch(() => undefined);
   try {
     const { rows } = JSON.parse(raw ?? '') as { rows?: unknown };

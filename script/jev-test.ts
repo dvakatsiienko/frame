@@ -1,5 +1,5 @@
 /**
- * jev:test — the fixture suite of every jev flow. one jsonl per flow in `shelf/jev/fixtures/`,
+ * jev:test — the fixture suite of every jev flow. one jsonl per flow in `script/jev/fixtures/`,
  * a line = the state jev sees + the lane clio gave. run before a criterion changes and at the
  * halt; a criterion edit that lowers a flow's precision is refused. usage: bun run jev:test [flow…]
  */
@@ -14,10 +14,7 @@ import { JevBudgetError, judge } from './lib/jev.ts';
 import { bold, dim, gb, rb } from './lib/print.ts';
 
 // this tree's fixtures, so a worktree measures its own edits
-const FIXTURES = new URL(
-  '../home/.claude/shelf/jev/fixtures/',
-  import.meta.url,
-);
+const FIXTURES = new URL('./jev/fixtures/', import.meta.url);
 
 const flows = {
   'inbox-lanes': { answer: 'lane', questions: inboxQuestions },

@@ -87,7 +87,7 @@ vi.stubGlobal('localStorage', localStorage);
 const { default: Phases } = await import('./main.js');
 
 const SHELF = '/Users/me/.claude/shelf';
-const STATE = `${ SHELF }/herdr-state/a.json`;
+const STATE = `${ SHELF }/board/herdr-state/a.json`;
 
 type Landed = {
   init:        (props: unknown, cx: unknown) => void;
@@ -115,7 +115,7 @@ function landed(
   at.files.clear();
   at.isFolderDown = false;
   at.files.set(
-    `${ SHELF }/threads.json`,
+    `${ SHELF }/fleet/threads.json`,
     JSON.stringify({ threads: [{ name: 'clio', pid: 7, sessionId: 'a' }] }),
   );
   at.files.set(
@@ -191,7 +191,7 @@ test('a thread back under a new pid, its state file half-written, loses no box a
   await phases.view.pressPlan(cx, 'a:plan');
   at.files.set(STATE, '{"asks":[{"id":');
   at.files.set(
-    `${ SHELF }/threads.json`,
+    `${ SHELF }/fleet/threads.json`,
     JSON.stringify({ threads: [{ name: 'clio', pid: 8, sessionId: 'a' }] }),
   );
   await readAgain(phases);
@@ -300,7 +300,7 @@ describe('the plan drafts the deck kept', () => {
 
 // the hunt's bugs-herdr 30 and 46
 describe('a tick on the plan', () => {
-  const TICKS = `${ SHELF }/orbit-ticks/a.jsonl`;
+  const TICKS = `${ SHELF }/board/orbit-ticks/a.jsonl`;
   const state = (over = {}) =>
     at.files.set(
       STATE,
@@ -370,11 +370,11 @@ describe('a tick on the plan', () => {
 
   test('waits through a read that misses its thread, his words with it', async () => {
     const phases = await ticked('go on');
-    const threads = at.files.get(`${ SHELF }/threads.json`) ?? '';
-    at.files.set(`${ SHELF }/threads.json`, '{"threads":[]}');
+    const threads = at.files.get(`${ SHELF }/fleet/threads.json`) ?? '';
+    at.files.set(`${ SHELF }/fleet/threads.json`, '{"threads":[]}');
     await readAgain(phases);
     expect(box(phases)?.value()).toBe('go on');
-    at.files.set(`${ SHELF }/threads.json`, threads);
+    at.files.set(`${ SHELF }/fleet/threads.json`, threads);
     await readAgain(phases);
     expect(isTicked(phases)).toBe(true);
   });

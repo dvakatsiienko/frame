@@ -191,7 +191,7 @@ func TestMergeAutoHonoursXVerifiedOnlyUnderXTest(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
 	home := t.TempDir()
-	write(t, filepath.Join(home, ".claude/shelf/pr-verified.json"), `{}`)
+	write(t, filepath.Join(home, ".claude/shelf/fleet/pr-verified.json"), `{}`)
 
 	got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+home, "HOME="+home), "lane", "merge-auto", "7", "--apply")
 

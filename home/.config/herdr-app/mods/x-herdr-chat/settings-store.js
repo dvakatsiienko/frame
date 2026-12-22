@@ -1,4 +1,4 @@
-// the one settings store: `~/.claude/shelf/herdr-settings/settings.json`, `{v, rows: {key: value}}`, shared by name
+// the one settings store: `~/.claude/shelf/board/herdr-settings/settings.json`, `{v, rows: {key: value}}`, shared by name
 // with the old chat until it goes. each chat writes every value of its rows, defaults included, so any other reader
 // (x-mod-stash) takes values only and keeps no defaults of its own
 import { isOneEmoji } from './orbit-cards.js';

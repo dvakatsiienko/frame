@@ -124,13 +124,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: one state, one time (his 17:16 shot: «only one state — sent or read. sent turns to read once reached an agent»)
   - decision: always shown, not on hover: a row's renderer takes no handlers ([herdr-app#598](https://github.com/herdrdev/herdr-app/issues/598))
 - ✅ an agent's reaction shows on his message (FRM-582 A)
-  - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/reactions/<sid>.jsonl`)
+  - given an agent reacts on a message of his (cc's `react` tool, kept by x-mod-stash in `~/.claude/shelf/board/reactions/<sid>.jsonl`)
   - then its emoji sits at the left of that bubble's dim line, after the smiley, within 3 s on a still thread, at the line's own size so nothing below moves
   - and a swap shows only the newest, an unreact takes it away, a reaction on any part of a joined bubble shows on that bubble
   - ⬜ and on his message with pictures or files it shows in the line under them (FRM-723, 10 Dec)
   - decision: the chat only draws the stash's record, never writes it
 - ⬜ his reaction on a bubble (FRM-582 B)
-  - makes: one reaction row in `~/.claude/shelf/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
+  - makes: one reaction row in `~/.claude/shelf/board/herdr-joins/<sid>.jsonl` on an agent's message; on his own message an entry in `~/.config/herdr-app/data/x-herdr-chat/own-reactions.json`
   - given a bubble, his or an agent's; his message still waiting, or one with pictures or files, has no smiley
   - when he presses the smiley on its dim line and picks one of his seven in its popup, his word for each on hover
   - then the emoji shows on the dim line in his accent, no turn starts, and it is still there after a reload or a thread switch
@@ -141,7 +141,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and with settings › chat › 🫟 reactions › «every emoji» on (off by default), the smiley opens herdr's whole picker instead: his seven first, his most used next, search for the rest
   - decision: the popup holds only the seven, no search, categories or «frequently used»; the whole picker stays one setting away (dima's tick, 3 Dec)
 - ⬜ his word for each of the seven reactions (FRM-582 C)
-  - makes: `react.<emoji>.label` rows in `~/.claude/shelf/herdr-settings/settings.json`
+  - makes: `react.<emoji>.label` rows in `~/.claude/shelf/board/herdr-settings/settings.json`
   - given settings, page chat, group 🫟 reactions
   - then each of 🚄 👍 👎 ✅ 👀 🤔 🎉 shows his word in a one-line box, his drafts at first, and under it what the reaction allows
   - when he edits a word and presses Enter or leaves the box, then it is saved; a box left empty reads as his draft again
@@ -251,7 +251,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - 🧭 Reply quotes only the words he selected, never a whole message (dima, 20:35; FRM-585)
   - decision: Reply left the menu (dima, 20:35: «whole message quoting isn't useful»)
 - ⬜ a side note cc showed sits under the reply it followed (FRM-717:W1, W6, W7)
-  - given cc's «You should know» shows a note in a thread where the plugin is on, copied by x-mod-stash to `~/.claude/shelf/you-should-know/<sid>.jsonl`
+  - given cc's «You should know» shows a note in a thread where the plugin is on, copied by x-mod-stash to `~/.claude/shelf/seen/you-should-know/<sid>.jsonl`
   - then one line sits under the reply it showed after, on the left: 💡, its tag («Heads up» or «You should know») in its hue, its line cut to one row, a bar and tint of that hue
   - when he clicks it, then it opens to its line and explanation as markdown he can select, under a head with 💡, its tag and an up chevron, at 13 px as T7's tool fold, since no board draws it (FRM-591 F); it stays open while the thread is shown
   - and every line of an open note wraps inside the bubble's right edge, at the Chat view's narrowest and widest (FRM-717:W8)
@@ -440,17 +440,17 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - when he picks «meters: side by side», then the three sit in one row with a rule between them
   - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
-  - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
+  - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/board/band-presses/band.jsonl`
   - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 orange when on
   - and 🐦‍🔥, 🍃 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once, until the thread says it read the press (`bandTaken` in its state file); a stash that never answers gives the button back after a minute (FRM-768)
-  - and 🍃 draws what the stash applies (`applied.sessions` in `~/.claude/shelf/second-wind.json`), so his AFK turns clio's on here as it does for her, and it is gone with «auto second wind» off, in herdr's settings or in cc's 🎛️ (FRM-768)
+  - and 🍃 draws what the stash applies (`applied.sessions` in `~/.claude/shelf/board/second-wind.json`), so his AFK turns clio's on here as it does for her, and it is gone with «auto second wind» off, in herdr's settings or in cc's 🎛️ (FRM-768)
   - and a second wind that stopped before its compact draws ⚠️, «second wind: stopped», as cc's band does (FRM-768)
   - and the 🐦‍🔥 becomes 🥚 once asked, ✍️ while the thread writes its handoff, 🌀 while it compacts, ↩️ when cancelled, 🛑 when refused, its tooltip saying the same; a press while 🥚 or ✍️ takes it back
   - and a button whose state is not read yet is faded and takes no press; a press that could not be written raises herdr's error notice
   - and 🎛️ opens x-herdr-settings on its dock page
   - and 🚦 shows and hides the right column by herdr's `layout.toggle`
 - ✅ the 🐦‍🔥 glows before its second wind (FRM-620:W47)
-  - given the shown thread at or past the auto second wind's heads-up line (`applied.wind-notice` in `~/.claude/shelf/second-wind.json`, 55 % today) with its 🍃 on
+  - given the shown thread at or past the auto second wind's heads-up line (`applied.wind-notice` in `~/.claude/shelf/board/second-wind.json`, 55 % today) with its 🍃 on
   - then the 🐦‍🔥 carries a still amber ring and a soft lift, its tooltip «second wind: near, it runs soon»; nothing on it moves
   - and below the line, with its 🍃 or auto second wind off, or with a wind asked, writing or compacting, it draws as before
 
@@ -500,11 +500,11 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: only the rows the chat acts on show (dima's o5, 2026-11-18); accent, his messages, background, system lines and earlier replies come back with their slices
   - decision: the popover is its own mod, its rows as data (`rows.js`) and one typed reader of the store (`_shared/chat-look.js`), the chat's too
 - ⬜ x-herdr-settings, «settings» (FRM-638 slice 7, W42, FRM-566)
-  - makes: `~/.claude/shelf/herdr-settings/settings.json`, `{v, rows}`
+  - makes: `~/.claude/shelf/board/herdr-settings/settings.json`, `{v, rows}`
   - when he presses 🎛️ on the band, or ⌘⇧, anywhere (⌘, stays herdr's own settings)
   - then x-herdr-settings opens in herdr's middle, shaped like shepherdr's: a page list on the left (general, dock, chat, claude code mods, keys; the band opens dock, ⌘⇧, general), the open page highlighted, each row a title and its control, with one short line only where the title leaves a question (dima, 10 Dec 10:37: «most of them tooooo wordy») (FRM-753)
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
-  - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
+  - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/board/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
   - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
   - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)

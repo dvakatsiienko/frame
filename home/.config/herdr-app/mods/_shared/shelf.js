@@ -50,14 +50,17 @@ export async function json(path) {
 
 // `~/.claude/shelf` is a link into frame, and herdr names a change by the real path behind it: a path is matched by its
 // end, never whole. the folder alone is herdr's «refresh everything»; an empty list, a watch let go, reads again too
-/** @param {string[]} changed @param {string} file a file right under the shelf */
+/** @param {string} file */
+const folderOf = (file) => file.slice(0, file.lastIndexOf('/'));
+
+/** @param {string[]} changed @param {string} file a file in one of the shelf's folders */
 const reachesShelf = (changed, file) =>
   changed.length === 0 ||
   changed.some(
-    (p) => p.endsWith('/shelf') || p.endsWith(file.slice(CLAUDE.length)),
+    (p) =>
+      p.endsWith(folderOf(file).slice(CLAUDE.length)) ||
+      p.endsWith(file.slice(CLAUDE.length)),
   );
-
-const SHELF = `${ CLAUDE }/shelf`;
 
 /**
  * runs `act` once, then at each write of a shelf file
@@ -65,7 +68,7 @@ const SHELF = `${ CLAUDE }/shelf`;
  * @param {(cx: import('gpui-kit').AsyncContext) => void} act
  */
 export const onShelfWrite = (cx, file, act) =>
-  onFolderChange(cx, SHELF, (cx, changed) => {
+  onFolderChange(cx, folderOf(file), (cx, changed) => {
     if (reachesShelf(changed, file)) act(cx);
   });
 

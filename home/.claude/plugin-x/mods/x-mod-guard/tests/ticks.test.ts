@@ -236,7 +236,7 @@ test("a brake release behind x's own flags is still read", async ($, on) => {
 
 // his newest press in herdr's file counts before x-mod-stash has read it: the call that would read it is the ticked
 // command itself. each row: when the stash's orbit has the ask pressed (none once a turn ended), and the presses there
-const PRESSES = '/home/.claude/shelf/orbit-ticks/t1t1t1t1-0000.jsonl';
+const PRESSES = '/home/.claude/shelf/board/orbit-ticks/t1t1t1t1-0000.jsonl';
 const DROP = 'git branch -D foo';
 
 for (const [ how, pressedAt, presses, runs ] of [

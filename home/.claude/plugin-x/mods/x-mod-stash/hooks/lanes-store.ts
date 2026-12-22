@@ -1,4 +1,4 @@
-// 🛼 glide's store (FRM-385): the fleet's lane file, `~/.claude/shelf/lanes.json`, under one lock; dima's steers on a
+// 🛼 glide's store (FRM-385): the fleet's lane file, `~/.claude/shelf/fleet/lanes.json`, under one lock; dima's steers on a
 // card and the moves held for clio's next turn, beside it; the live lanes drawn into this session's state
 
 import type { EngineInterface } from 'claude-code';
@@ -71,9 +71,9 @@ export async function laneMovesGivenBack($: EngineInterface, moves: string[]) {
 }
 
 const lanesFile = (home: string | undefined) =>
-  `${ home }/.claude/shelf/lanes.json`;
+  `${ home }/.claude/shelf/fleet/lanes.json`;
 const archiveFile = (home: string | undefined) =>
-  `${ home }/.claude/shelf/lanes-archive.json`;
+  `${ home }/.claude/shelf/fleet/lanes-archive.json`;
 export const LANES_UNREAD =
   'the lanes file is there but would not read, so nothing was written over it';
 

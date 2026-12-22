@@ -14,7 +14,7 @@ import (
 // x-mod-holds (the cc mod) holds a file from a session's first edit until it is committed; lane commit
 // reads the holds and refuses a named path another live session holds, so a coordinator's commit never
 // sweeps a codie's hunk (clio took a live codie's package.json, 2026-10-06). the mod writes each session's
-// holder and holds to its own file on the shelf, `holds/<sid>.json`, the one door x reads. the release
+// holder and holds to its own file on the shelf, `board/holds/<sid>.json`, the one door x reads. the release
 // checks are the mod's own: an idle holder, a dead pid, a landed hold that is clean in git. an unreadable
 // file reads as no holds, so it never blocks
 
@@ -53,7 +53,7 @@ func holdsDir() string {
 		return ""
 	}
 	userHome, _ := os.UserHomeDir()
-	return filepath.Join(userHome, ".claude", "shelf", "holds")
+	return filepath.Join(userHome, ".claude", "shelf", "board", "holds")
 }
 
 func heldByOthers(tree string, paths []string) []heldPath { return heldBy(tree, paths, false) }

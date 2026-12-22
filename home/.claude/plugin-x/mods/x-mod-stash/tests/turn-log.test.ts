@@ -29,7 +29,7 @@ import {
 const SID = 't0g0t0g0-turnlog';
 const PID = 6161;
 const NOW = Date.UTC(2026, 10, 26, 12, 0);
-const ROOT = '/home/.claude/shelf/events';
+const ROOT = '/home/.claude/shelf/board/events';
 const MARK = 'MARKED-7f3a';
 const KEYS = [
   'answerLen',
@@ -546,7 +546,7 @@ test('day dirs past 30 days go to the trash at a start, and the 30th day stays',
 
 test('an open stamp past 30 days goes too, never one of a live thread', async ($, on) => {
   const w = world(on);
-  w.files[ '/home/.claude/shelf/threads.json' ] = JSON.stringify({
+  w.files[ '/home/.claude/shelf/fleet/threads.json' ] = JSON.stringify({
     threads: [{ sessionId: 'live-old' }],
   });
   await start($);

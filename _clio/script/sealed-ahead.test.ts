@@ -398,9 +398,9 @@ describe('lanesArg', () => {
 
 const homeWith = (threads: unknown[] = []) => {
   const home = mkdtempSync(join(tmpdir(), 'sealed-ahead-'));
-  mkdirSync(join(home, '.claude/shelf'), { recursive: true });
+  mkdirSync(join(home, '.claude/shelf/fleet'), { recursive: true });
   writeFileSync(
-    join(home, '.claude/shelf/threads.json'),
+    join(home, '.claude/shelf/fleet/threads.json'),
     JSON.stringify({ threads }),
   );
 

@@ -7,7 +7,7 @@ import { QUIET_LOG_APPEND } from './parse.ts';
 import { currentId, homeDir, sessionName } from './session-identity.ts';
 import { errorText } from './util.ts';
 
-const LEDGER_DIR = '.claude/shelf/delivery-ledger';
+const LEDGER_DIR = '.claude/shelf/board/delivery-ledger';
 export type LedgerLine = {
   at:       number;
   from:     string;

@@ -11,7 +11,7 @@ const HOUR = 60 * 60 * 1000;
 const SID = 'm1m1m1m1-here';
 const LOCAL = '/proj/.claude/settings.local.json';
 const SHARED = '/proj/.claude/settings.json';
-const USAGE = '/home/.claude/shelf/cc-usage-window.json';
+const USAGE = '/home/.claude/shelf/fleet/cc-usage-window.json';
 
 // a session in /proj whose engine compacts at 70 % of a 1M window, the files in memory; `override` is the project's
 // CLAUDE_AUTOCOMPACT_PCT_OVERRIDE as the merged settings carry it
@@ -229,7 +229,7 @@ test('an idle band takes the 5h reading another session wrote', async ($, on) =>
   const { clock, files } = meters(on);
   await measure($, 39, 35);
   const ui = await band($);
-  files[ '/home/.claude/shelf/cc-usage-window.json' ] = JSON.stringify({
+  files[ '/home/.claude/shelf/fleet/cc-usage-window.json' ] = JSON.stringify({
     rate_limits: {
       five_hour: {
         resets_at:       (NOW + 3 * HOUR) / 1000,

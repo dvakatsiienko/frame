@@ -1,5 +1,5 @@
 // the round count (FRM-504, FRM-656, FRM-662): which key a round lands on and what that key holds after it, pure; and
-// its `$` side, the one writer of `~/.claude/shelf/lane-rounds.json`, which reads, locks and writes it per round line
+// its `$` side, the one writer of `~/.claude/shelf/fleet/lane-rounds.json`, which reads, locks and writes it per round line
 
 import type { EngineInterface } from 'claude-code';
 
@@ -222,12 +222,13 @@ export function roundAlarm(
     : { counted: taken, key: taken.lane };
 }
 
-// the one round store (FRM-504:W49): `~/.claude/shelf/lane-rounds.json`, `<lane> | <ticket>` → the shas codie sent as
+// the one round store (FRM-504:W49): `~/.claude/shelf/fleet/lane-rounds.json`, `<lane> | <ticket>` → the shas codie sent as
 // rounds; only this mod writes it, clio's compact-carry and the board read it, so a compact or a reload loses no count.
 // a resend adds nothing; the private `lane-rounds:` keys of the build before seed a key the file lacks (clio's call 9)
 const LANE_ROUNDS = 'lane-rounds:';
 const NO_TICKET = 'no ticket';
-const roundsPath = (home: string) => `${ home }/.claude/shelf/lane-rounds.json`;
+const roundsPath = (home: string) =>
+  `${ home }/.claude/shelf/fleet/lane-rounds.json`;
 // a file that does not parse moves aside to `lane-rounds.json.bad`, kept for a look, and the count starts over: one torn
 // write never stops every lane's count
 async function readRounds($: EngineInterface, home: string) {

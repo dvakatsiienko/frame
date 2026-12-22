@@ -110,7 +110,7 @@ export const allAsksTicks = (
     text,
   }));
 
-// herdr's board writes one press per line of `~/.claude/shelf/orbit-ticks/<sid>.jsonl`, each `at` above the line before:
+// herdr's board writes one press per line of `~/.claude/shelf/board/orbit-ticks/<sid>.jsonl`, each `at` above the line before:
 // the presses past `after`, the newest per ask, as marks (a steer typed there replaces the ask's own), each with the ask
 // text he pressed on, since a follow keeps the id; a line that is no press is skipped. the
 // newest wins, as at x-mod-guard: his ↩️ then 🛎 is a tick (sixth sense round 1 on FRM-544, his 16:26 no-lockout rule); his
@@ -199,7 +199,7 @@ function jsonRows(text: string) {
   return rows;
 }
 
-// herdr's chatter appends each message dima joins to a thread as one line of `~/.claude/shelf/herdr-joins/<sid>.jsonl`,
+// herdr's chatter appends each message dima joins to a thread as one line of `~/.claude/shelf/board/herdr-joins/<sid>.jsonl`,
 // `{id, text, kind?, level?}`: the rows in the order written, an id's first row only; a row with no id or no text is skipped.
 // its kind is the one herdr wrote (`grade` today), kept as written for the door to look up in the kinds table; a row
 // with none is known by its words: an annotation by its `dima on "` head, a slash command by its slash. a reaction
@@ -824,8 +824,8 @@ export const planTaken = (p: StashPlan): StashPlan => ({
   lines: p.lines,
 });
 
-// herdr's band appends dima's presses (🐦‍🔥 🍃 🔥 💨) to `~/.claude/shelf/band-presses/band.jsonl` (dima's name, 21:36)
-export const PRESS_DIR = 'band-presses';
+// herdr's band appends dima's presses (🐦‍🔥 🍃 🔥 💨) to `~/.claude/shelf/board/band-presses/band.jsonl` (dima's name, 21:36)
+export const PRESS_DIR = 'board/band-presses';
 const BAND_BUTTONS = [ 'afk', 'auto', 'hot', 'override', 'wind' ] as const;
 // the range the 🎛️ `hot-hours` row holds, so herdr's menu can set no value the default could not
 const isHotHours = (h: unknown): h is number =>

@@ -29,15 +29,15 @@ import {
 export { STATE_DIR, type Usage, pad, tokensIn };
 
 export const SESSION_NAME = '🐦‍⬛ crow';
-const STORE_DIR = join(homedir(), '.claude/plugins/store');
-const HOT = 'hot:';
+const CLAUDE_DIR = join(homedir(), '.claude');
+const STORE_DIR = join(CLAUDE_DIR, 'plugins/store');
 export const NOTES_PATH = join(STATE_DIR, 'notes.jsonl');
 export const VERDICTS_PATH = join(STATE_DIR, 'verdicts.jsonl');
-export const USAGE_PATH = join(homedir(), '.claude/shelf/cc-usage-window.json');
+export const USAGE_PATH = join(CLAUDE_DIR, 'shelf/fleet/cc-usage-window.json');
 export const WAKE_GAP_MS = 30 * 60_000;
 export const MIN_STEPS = 10;
 export const SILENT_DAYS = 0; // dima 2026-10-06: live from day 1 — the silent notes were worth reading live
-const SESSIONS_DIR = join(homedir(), '.claude/sessions');
+const SESSIONS_DIR = join(CLAUDE_DIR, 'sessions');
 
 export const changedList = [ 'file', 'reply', 'ask', 'ticket', 'none' ] as const;
 export const armList = [ 'opus', 'fable' ] as const;
@@ -106,7 +106,7 @@ export function storeOf(pluginName: string, storeDir = STORE_DIR) {
 
 export function clearHot(storePath: string, sessionId: string) {
   const store = JSON.parse(readFileSync(storePath, 'utf8'));
-  delete store[ HOT + sessionId ];
+  delete store[ `hot:${ sessionId }` ];
   writeFileSync(storePath, JSON.stringify(store));
 }
 

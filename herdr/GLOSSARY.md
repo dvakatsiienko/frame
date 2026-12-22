@@ -24,7 +24,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **picture viewer** — the chat's one in-app viewer, over the whole Chat view: a click on a picture in a message, a reply or an orbit card's **preview** opens it, ← → steps through that message's or ask's pictures
 - **ledge** — the dock's bottom card: the thread's status line with its clock and Stop, the buttons, the agent's progress
 - **x-herdr key** — a key of ours in herdr's `keys.json`, its action naming an x-herdr mod (`x-herdr-status.quill`); listed in `hotkeys.js`, shown on x-herdr-settings' keys page
-- **x-herdr-settings** — «settings» in speech: the one dialog for x-herdr's choices (pages general, dock, chat, claude code mods, keys), opened by the band's 🎛️ or ⌘⇧,; drawn by x-herdr-chat today, not a mod of its own; its values live in `~/.claude/shelf/herdr-settings/settings.json`
+- **x-herdr-settings** — «settings» in speech: the one dialog for x-herdr's choices (pages general, dock, chat, claude code mods, keys), opened by the band's 🎛️ or ⌘⇧,; drawn by x-herdr-chat today, not a mod of its own; its values live in `~/.claude/shelf/board/herdr-settings/settings.json`
 - **x-herdr-chat-settings** — «chat settings» in speech: the popover the chat header's gear opens, only how the chat reads (text size, font, width, spacing); his choices there are the **chat look**
 - **settings row** — one choice in x-herdr-settings: a key, a title, a one-line why, one control (toggle, choice, stepper, number, emoji, a note box or a one-line word box) and a default
 - **x-herdr-chat** — our chat mod, the Chat view itself, built new in place of zoo's chat (FRM-638)

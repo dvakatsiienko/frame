@@ -14,11 +14,11 @@ function world() {
   const claude = join(base, 'claude');
   const root = join(base, 'frame');
 
-  for (const dir of [ 'sessions', 'plugins/store', 'shelf' ]) {
+  for (const dir of [ 'sessions', 'plugins/store', 'shelf/fleet' ]) {
     mkdirSync(join(claude, dir), { recursive: true });
   }
   mkdirSync(join(root, '_clio/pocket/tasks'), { recursive: true });
-  writeFileSync(join(claude, 'shelf/lanes.json'), '{"lanes":[]}');
+  writeFileSync(join(claude, 'shelf/fleet/lanes.json'), '{"lanes":[]}');
   const storeFile = join(claude, 'plugins/store/x-mod-stash_inline-a.json');
   writeFileSync(storeFile, '{}');
 
@@ -45,7 +45,7 @@ function world() {
   const traces = join(base, 'traces');
   mkdirSync(traces);
   const shelf = (file: string, data: object) =>
-    writeFileSync(join(claude, 'shelf', file), JSON.stringify(data));
+    writeFileSync(join(claude, 'shelf/fleet', file), JSON.stringify(data));
   const trace = (day: string, rows: object[]) =>
     writeFileSync(
       join(traces, `${ day }.jsonl`),
@@ -185,7 +185,7 @@ describe('clio-lanes-radar', () => {
     w.session('🦉🪽 clio: wing 1', 'sid-1');
     const items = [{ text: 'first' }, { text: 'second' }];
     writeFileSync(
-      join(w.claude, 'shelf/lanes.json'),
+      join(w.claude, 'shelf/fleet/lanes.json'),
       JSON.stringify({
         lanes: [
           {
@@ -294,7 +294,7 @@ describe('clio-lanes-radar', () => {
   test('a source it cannot read is named, not read as nothing there', () => {
     const w = world();
     w.session('🦉 clio', 'sid-m');
-    writeFileSync(join(w.claude, 'shelf/lanes.json'), '{broken');
+    writeFileSync(join(w.claude, 'shelf/fleet/lanes.json'), '{broken');
     expect(w.run()).toContain('📌 unread, so this view may miss things');
   });
 

@@ -465,7 +465,7 @@ function mergeSelectors(mergeArgs: string[]) {
   return { repo, selector };
 }
 
-const VERIFIED_PATH = join(homedir(), '.claude/shelf/pr-verified.json');
+const VERIFIED_PATH = join(homedir(), '.claude/shelf/fleet/pr-verified.json');
 
 // written by sixth sense on clean (`watch-pr.sh --verified`), keyed `owner/repo#n`
 export function verifiedHead(key: string) {

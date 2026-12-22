@@ -65,7 +65,7 @@ func (d *mergeDecision) sixthSenseOf(api, repo, n string, pr pullHead, paths []s
 // the store sixth sense and the coordinator's stamp write, through watch-pr.sh --verified only
 func verifiedStore() (store map[string]string, path string, missing bool) {
 	home, _ := os.UserHomeDir()
-	path = filepath.Join(home, ".claude/shelf/pr-verified.json")
+	path = filepath.Join(home, ".claude/shelf/fleet/pr-verified.json")
 	if mergeTestEnvOn() {
 		path = cmp.Or(os.Getenv("X_VERIFIED"), path)
 	}

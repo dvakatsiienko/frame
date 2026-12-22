@@ -437,7 +437,7 @@ test('a wind number the rule allows saves as before and clears the reason', asyn
 });
 
 // FRM-634 exit 3: herdr's settings rows are a second editor of the 🎛️ store, taken in at the next poll
-const HERDR_SETTINGS = '/home/.claude/shelf/herdr-settings/settings.json';
+const HERDR_SETTINGS = '/home/.claude/shelf/board/herdr-settings/settings.json';
 const herdrRows = (rows: Record<string, unknown>) =>
   JSON.stringify({ rows, v: 1 });
 

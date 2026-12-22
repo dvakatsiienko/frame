@@ -12,7 +12,7 @@ import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
 // no more and no fewer, so the deck's reader test runs against the shape this mod really writes
 const SID = 's1s1s1s1-shelf';
 const PID = 4343;
-const FILE = '/home/.claude/shelf/lanes.json';
+const FILE = '/home/.claude/shelf/fleet/lanes.json';
 const LOCK = `${ FILE }.lock`;
 
 // another clio thread writing the same file: it waits on the lock dir, or slips its write in just before ours lands when
@@ -199,7 +199,7 @@ test('a lanes lock another session never gives back refuses the write, the file 
 });
 
 // FRM-743: ended cards older than a week leave lanes.json for the archive, the newest card at any age stays
-const ARCHIVE = '/home/.claude/shelf/lanes-archive.json';
+const ARCHIVE = '/home/.claude/shelf/fleet/lanes-archive.json';
 const NOW = new Date(2026, 10, 19, 14, 30).getTime();
 const DAY_MS = 86_400_000;
 const card = (id: string, endedDaysAgo?: number) => ({

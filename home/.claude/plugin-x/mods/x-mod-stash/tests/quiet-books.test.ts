@@ -109,7 +109,7 @@ const logDir = (names: string[]) => {
     removed,
     world: {
       listed: {
-        '/home/.claude/shelf/quiet-log': names.map((name) => ({
+        '/home/.claude/shelf/logs/quiet-log': names.map((name) => ({
           mtimeMs: 0,
           name,
         })),
@@ -134,7 +134,7 @@ test("a day's first log line drops the log's files past 30 days", async ($, on) 
   expect(dir.removed.sort()).toEqual(
     Array.from(
       { length: 10 },
-      (_, i) => `/home/.claude/shelf/quiet-log/${ dayOf(i + 31) }.jsonl`,
+      (_, i) => `/home/.claude/shelf/logs/quiet-log/${ dayOf(i + 31) }.jsonl`,
     ).sort(),
   );
 });
@@ -145,7 +145,7 @@ test("a day's sends file past 30 days leaves with the log's", async ($, on) => {
   await start($);
   await ping($, 'step 2 landed');
   expect(dir.removed).toEqual([
-    `/home/.claude/shelf/quiet-log/${ dayOf(35) }.sends.jsonl`,
+    `/home/.claude/shelf/logs/quiet-log/${ dayOf(35) }.sends.jsonl`,
   ]);
 });
 
@@ -285,7 +285,7 @@ test("a gone session's 🔋 off inside a shift outlives it", async ($, on) => {
 });
 
 test("a gone session's unjoined herdr rows go back before its joined list is dropped", async ($, on) => {
-  const joins = `/home/.claude/shelf/herdr-joins/${ GONE_SID }.jsonl`;
+  const joins = `/home/.claude/shelf/board/herdr-joins/${ GONE_SID }.jsonl`;
   const line = (id: string) => JSON.stringify({ id, text: id });
   const w = world(on, {
     files: { [ joins ]: `${ line('j1') }\n${ line('j2') }\n` },
@@ -294,7 +294,7 @@ test("a gone session's unjoined herdr rows go back before its joined list is dro
   w.store.set(`join-done:${ GONE_SID }`, [ 'j1' ]);
   await start($);
   expect([
-    w.files[ `/home/.claude/shelf/herdr-joins/back/${ GONE_SID }.jsonl` ],
+    w.files[ `/home/.claude/shelf/board/herdr-joins/back/${ GONE_SID }.jsonl` ],
     w.store.has(`join-done:${ GONE_SID }`),
   ]).toEqual([ `${ line('j2') }\n`, false ]);
 });
@@ -391,7 +391,7 @@ test('a held ping that rides the next prompt logs flushed', async ($, on) => {
 
 // FRM-368 part 3: the delivery ledger x reads before a merge, one line per peer message reaching this session
 const ledgerOf = (w: ReturnType<typeof world>) =>
-  (w.files[ `/home/.claude/shelf/delivery-ledger/${ SID }.jsonl` ] ?? '')
+  (w.files[ `/home/.claude/shelf/board/delivery-ledger/${ SID }.jsonl` ] ?? '')
     .split('\n')
     .filter(Boolean)
     .map((l) => JSON.parse(l) as Record<string, unknown>);

@@ -106,7 +106,7 @@ func runDispatchUnsealed(t *testing.T, server *fakeLinear, frame string, args ..
 func runDispatchWith(t *testing.T, server *fakeLinear, frame string, run func(*testing.T, *fakeLinear, []string, ...string) (map[string]any, asRun), args ...string) (map[string]any, asRun) {
 	t.Helper()
 	home := t.TempDir()
-	write(t, filepath.Join(home, ".claude/shelf/cc-usage-window.json"), `{"rate_limits":{"five_hour":{"resets_at":1793389800,"used_percentage":20}}}`)
+	write(t, filepath.Join(home, ".claude/shelf/fleet/cc-usage-window.json"), `{"rate_limits":{"five_hour":{"resets_at":1793389800,"used_percentage":20}}}`)
 	return run(t, server, []string{"HOME=" + home, "X_FRAME_ROOT=" + frame}, append([]string{"lane", "dispatch"}, args...)...)
 }
 

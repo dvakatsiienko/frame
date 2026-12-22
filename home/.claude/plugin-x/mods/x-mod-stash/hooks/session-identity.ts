@@ -122,7 +122,7 @@ export async function sessionName($: EngineInterface) {
   return typeof name === 'string' && name ? name : undefined;
 }
 
-// one rule, one reader (FRM-570 rules 8 and 9): x's thread records, `~/.claude/shelf/threads.json`, carry each thread's
+// one rule, one reader (FRM-570 rules 8 and 9): x's thread records, `~/.claude/shelf/fleet/threads.json`, carry each thread's
 // role, lane and ticket by session id, so no reader here parses a name; no file or no record reads as unknown, and a file
 // that does not parse (a torn or hand-broken write) reads as the last list that did, so no role drops for one bad read
 export type ThreadRecord = {
@@ -248,7 +248,7 @@ export function freshThreadRecords($: EngineInterface) {
 }
 async function readThreadRecords($: EngineInterface): Promise<ThreadRecord[]> {
   const raw = await $.fs
-    .read(`${ await homeDir($) }/.claude/shelf/threads.json`)
+    .read(`${ await homeDir($) }/.claude/shelf/fleet/threads.json`)
     .catch(() => undefined);
   if (raw === undefined) return [];
   try {

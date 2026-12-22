@@ -4,7 +4,7 @@
 set -u
 t=$(jq -r '.transcript_path // empty' 2>/dev/null)
 # a lane past its round cap: its stop survives this compact, read from the mod's shelf store (FRM-504)
-s="$HOME/.claude/shelf/lane-rounds.json"
+s="$HOME/.claude/shelf/fleet/lane-rounds.json"
 [ -r "$s" ] && jq -r '.rounds | to_entries[]? | ((.value.count? // 0) - (.value.clean? // 0)) as $open | select($open >= 3)
   | "📌 \(.key): \($open) open rounds, at or past the cap of 3"' "$s" 2>/dev/null
 [ -r "$t" ] || exit 0

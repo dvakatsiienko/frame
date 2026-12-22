@@ -203,7 +203,7 @@ is_cut_batch() {
 }
 is_cut=
 [ "$slot$is_hold" = long ] && [ -z "$is_suite" ] && is_cut_batch "$@" && is_cut=1
-threads=${GATE_QUEUE_THREADS:-$HOME/.claude/shelf/threads.json}
+threads=${GATE_QUEUE_THREADS:-$HOME/.claude/shelf/fleet/threads.json}
 # a thread's name from its session id, the id's head when the record holds none
 thread_of() {
     [ -n "$1" ] || return 0

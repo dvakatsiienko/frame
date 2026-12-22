@@ -1,10 +1,10 @@
-// renders ~/.claude/shelf/comms-log.jsonl (the one source) into the readable story; never edit the md by hand
+// renders ~/.claude/shelf/logs/comms-log.jsonl (the one source) into the readable story; never edit the md by hand
 // --unnamed: every raw grade in herdr's grades file that no case names, red; the siesta runs it so no grade is lost
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-const source = path.join(homedir(), '.claude/shelf/comms-log.jsonl');
+const source = path.join(homedir(), '.claude/shelf/logs/comms-log.jsonl');
 const grades = path.join(homedir(), '.local/state/x/herdr-notes/grades.jsonl');
 const target = path.join(
   homedir(),
@@ -54,7 +54,7 @@ function render() {
     '',
     "# comms log — dima's graded comms cases",
     '',
-    '- rendered from `~/.claude/shelf/comms-log.jsonl` by `node ~/frame/_clio/script/comms-log-render.ts`; the jsonl is the one source, queried with duckdb',
+    '- rendered from `~/.claude/shelf/logs/comms-log.jsonl` by `node ~/frame/_clio/script/comms-log-render.ts`; the jsonl is the one source, queried with duckdb',
     '- a case: what happened, its context, his grade and words verbatim, the reply shape that hurt, severity (hot · siesta · halt, his word wins), the fix and its home',
     '- the rules (severity, who fills it) live in [comms-log.md](../../comms-log.md); the statistics of all talk in [fleet-operator-comms.md](../../fleet-operator-comms.md)',
     '',

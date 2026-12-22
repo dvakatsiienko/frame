@@ -15,7 +15,7 @@ import (
 )
 
 // the delivery ledger x-mod-stash keeps, one file per receiving session (FRM-368 part 3)
-func ledgerDir() string { return storePath("X_DELIVERY_LEDGER", ".claude/shelf/delivery-ledger") }
+func ledgerDir() string { return storePath("X_DELIVERY_LEDGER", ".claude/shelf/board/delivery-ledger") }
 
 type ledgerLine struct {
 	At      int64  `json:"at"`

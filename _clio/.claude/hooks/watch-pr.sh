@@ -12,8 +12,9 @@
 # two commits past its clean, FRM-380); a pr with no sixth sense record prints «ready» as before.
 
 REPOS="dvakatsiienko/frame dvakatsiienko/bytes"
-SEEN="$HOME/.claude/shelf/watch-pr-seen.json"
-VERIFIED="$HOME/.claude/shelf/pr-verified.json"
+SEEN="$HOME/.claude/shelf/seen/watch-pr-seen.json"
+VERIFIED="$HOME/.claude/shelf/fleet/pr-verified.json"
+mkdir -p "${SEEN%/*}" "${VERIFIED%/*}"
 [ -s "$SEEN" ] || echo '{}' > "$SEEN"
 [ -s "$VERIFIED" ] || echo '{}' > "$VERIFIED"
 

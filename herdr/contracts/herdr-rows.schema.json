@@ -1,7 +1,7 @@
 {
   "$defs": {
     "bandPress": {
-      "description": "~/.claude/shelf/band-presses/band.jsonl: a switch he pressed on herdr's band or in antenna; `on` is the state it sets, never a flip",
+      "description": "~/.claude/shelf/board/band-presses/band.jsonl: a switch he pressed on herdr's band or in antenna; `on` is the state it sets, never a flip",
       "properties": {
         "at": {
           "type": "number"
@@ -29,7 +29,7 @@
       "type": "object"
     },
     "join": {
-      "description": "~/.claude/shelf/herdr-joins/<sid>.jsonl: words of his for the running turn; no kind: typed, a note or a slash command, told by its text",
+      "description": "~/.claude/shelf/board/herdr-joins/<sid>.jsonl: words of his for the running turn; no kind: typed, a note or a slash command, told by its text",
       "properties": {
         "id": {
           "type": "string"
@@ -89,7 +89,7 @@
       "type": "object"
     },
     "tick": {
-      "description": "~/.claude/shelf/orbit-ticks/<sid>.jsonl: a press on an ask, or on the whole plan by the id «plan», each `at` above the line before",
+      "description": "~/.claude/shelf/board/orbit-ticks/<sid>.jsonl: a press on an ask, or on the whole plan by the id «plan», each `at` above the line before",
       "properties": {
         "at": {
           "type": "number"

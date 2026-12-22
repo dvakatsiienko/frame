@@ -89,7 +89,7 @@ absent, never invented.
 ## phase 3b — vet verdicts + the trial board
 **then the trial board — everything on trial, not only jev** (dima, 2026-09-25, «let's try»): one
 line per item — name · state (vetting n/14, open, due) · days left · today's evidence — built from
-two sources, each read, never recalled: `shelf/jev/vet.json` (the flows, after today's verdicts) and
+two sources, each read, never recalled: `~/frame/script/jev/vet.json` (the flows, after today's verdicts) and
 `bun test-drive:check` (every trial's own `status:` and `until:`). ⏰ leads any line due within 3 days, and a
 red runs `clio:shape-test-drive` § 4; an item with no evidence today still gets its line — a trial nobody
 names is being dropped by default.

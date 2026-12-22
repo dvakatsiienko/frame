@@ -44,7 +44,7 @@ import { windShown } from './wind.ts';
 
 // FRM-568: what herdr draws for each session lives on the shelf, one file per session, since herdr reads no private store
 // (frame AGENTS.md § the boundary); dima named the folder (21:36)
-const STATE_DIR = 'herdr-state';
+const STATE_DIR = 'board/herdr-state';
 const FLEET_FILE = 'fleet.json';
 const stateDir = (home: string) => `${ home }/.claude/shelf/${ STATE_DIR }`;
 // what the thread is doing, by herdr/contracts/herdr-state.schema.json: a running turn is working, a turn's end with a

@@ -26,7 +26,7 @@ vi.mock('gpui-kit', () => ({ div: vi.fn() }));
 const { createGlide } = await import('./glide-view.js');
 
 // `~/.claude/shelf` is a link into frame, and herdr names a change by the real path behind it (FRM-620:W58)
-const REAL = '/Users/me/frame/home/.claude/shelf';
+const REAL = '/Users/me/frame/home/.claude/shelf/fleet';
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
 

@@ -14,7 +14,7 @@ vi.mock('herdr', () => ({
 
 const { createAppliedSync, writeSettings } = await import('./settings-io.js');
 
-const FILE = '/Users/me/.claude/shelf/herdr-settings/settings.json';
+const FILE = '/Users/me/.claude/shelf/board/herdr-settings/settings.json';
 const BROKEN = '{"rows":{"stash.wind.notice":55,}}';
 beforeEach(() => at.files.clear());
 
@@ -30,7 +30,7 @@ test('a press in settings leaves a broken file as he left it and says so', async
 test('the second wind lines’ own sync, no press of his, leaves it too', async () => {
   at.files.set(FILE, BROKEN);
   at.files.set(
-    '/Users/me/.claude/shelf/second-wind.json',
+    '/Users/me/.claude/shelf/board/second-wind.json',
     JSON.stringify({ applied: { 'wind-at': 80, 'wind-notice': 70 } }),
   );
   const told: string[] = [];

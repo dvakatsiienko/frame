@@ -41,7 +41,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 
 ## park and resume
 
-- the window door is `~/.claude/shelf/cc-usage-window.json`; pace = (now − (reset − 5h)) ÷ 5h, ahead = used − pace; read it with one `jq` → clio only: `memory/habit-ctx-load-balancing.md`
+- the window door is `~/.claude/shelf/fleet/cc-usage-window.json`; pace = (now − (reset − 5h)) ÷ 5h, ahead = used − pace; read it with one `jq` → clio only: `memory/habit-ctx-load-balancing.md`
 - read it at every summon, at every member's done and before every resume
 - the number itself stays out of every message to dima
 - the plan's load is the coordinator plus one side or quick lane, two while the 2x usage lasts (dima, 2026-12-22, PK-349:W3239); more burns the window too fast

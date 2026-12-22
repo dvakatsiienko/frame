@@ -139,7 +139,7 @@ const resetSlack = 60
 // shelfWeek is the weekly window x-mod-stash keeps in the shelf usage file: the newest any session read, the usage
 // endpoint's exact number among them; nil when the file is missing or torn
 func shelfWeek() *RateLimitWindow {
-	data, err := os.ReadFile(claudeHome("shelf", "cc-usage-window.json"))
+	data, err := os.ReadFile(claudeHome("shelf", "fleet", "cc-usage-window.json"))
 	if err != nil {
 		return nil
 	}

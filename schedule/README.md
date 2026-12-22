@@ -39,7 +39,7 @@ it is refused.
 - `x-n8n` — always on under pm2 (no plist, `ecosystem.config.cjs`), the local n8n at port 5678, the blueprints tool on trial (`docs/test-drive/blueprints.md`)
 - `x-clean-places` — daily 13:00, lists what is past its age or belongs to a closed lane, by the rows of `places/table.ts`; it moves nothing to the Trash until its flag is on
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day
-- `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed or parked with work left, and writes it to `~/.claude/shelf/hang-heal/`
+- `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed or parked with work left, and writes it to `~/.claude/shelf/logs/hang-heal/`
 
 each plist opens with a comment describing itself; the raycast `schedule` command renders it.
 

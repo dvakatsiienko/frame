@@ -88,7 +88,7 @@ export type StashMember = {
   wind?:        StashWind;
 };
 
-// 📊 one row of the turn log (FRM-639), `~/.claude/shelf/events/<day>/<sid>.<start>.json`: a closed list of words and
+// 📊 one row of the turn log (FRM-639), `~/.claude/shelf/board/events/<day>/<sid>.<start>.json`: a closed list of words and
 // numbers, never a prompt, a tool argument, a path or an ask title
 export type TurnStarter =
   | 'typed'

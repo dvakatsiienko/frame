@@ -37,7 +37,7 @@ test('a keep-hot press is one line in the press folder, a refused one told until
   expect(deck.pressError).toBeNull();
   expect(appended.mock.calls).toEqual([
     [
-      '/Users/me/.claude/shelf/band-presses',
+      '/Users/me/.claude/shelf/board/band-presses',
       expect.objectContaining({
         button: 'hot',
         hours:  24,
@@ -46,7 +46,7 @@ test('a keep-hot press is one line in the press folder, a refused one told until
       }),
     ],
     [
-      '/Users/me/.claude/shelf/band-presses',
+      '/Users/me/.claude/shelf/board/band-presses',
       expect.objectContaining({ button: 'hot', on: false, sid: 's1' }),
     ],
   ]);

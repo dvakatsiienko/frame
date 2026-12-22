@@ -33,9 +33,9 @@ import { QUIET_KINDS, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
 
-// the log is a file a UTC day, `~/.claude/shelf/quiet-log/<day>.jsonl`, a line a delivery: the store is one file every
+// the log is a file a UTC day, `~/.claude/shelf/logs/quiet-log/<day>.jsonl`, a line a delivery: the store is one file every
 // session parses whole at each read, and the log was nine tenths of it (FRM-658)
-const QUIET_LOG_DIR = '.claude/shelf/quiet-log';
+const QUIET_LOG_DIR = '.claude/shelf/logs/quiet-log';
 export const LEDGER_EVERY_MS = 60_000;
 // the alarms already raised, so each stuck hold notifies once, across reloads too
 export const QUIET_ALARMED = 'quiet-alarmed';

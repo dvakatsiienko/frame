@@ -828,13 +828,14 @@ test("herdr's phases tick and steer ride an idle thread's next prompt", async ($
   const w = world(on, files);
   await start($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
-  files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] = `${ JSON.stringify({
-    at:      w.clock.now() + 1,
-    id:      'plan',
-    steer:   'a first',
-    text:    'now: a',
-    verdict: 'tick',
-  }) }\n`;
+  files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
+    `${ JSON.stringify({
+      at:      w.clock.now() + 1,
+      id:      'plan',
+      steer:   'a first',
+      text:    'now: a',
+      verdict: 'tick',
+    }) }\n`;
   await say($, 'go');
   expect((w.contexts.at(-1) ?? []).join('\n')).toMatch(
     /🛎️ ticked their order[\s\S]*his steer: «a first»/,
@@ -847,13 +848,14 @@ test("herdr's phases tick joins a running turn at its next step", async ($, on) 
   await start($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await say($, 'go');
-  files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] = `${ JSON.stringify({
-    at:      w.clock.now() + 1,
-    id:      'plan',
-    steer:   'b next',
-    text:    'now: a',
-    verdict: 'tick',
-  }) }\n`;
+  files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
+    `${ JSON.stringify({
+      at:      w.clock.now() + 1,
+      id:      'plan',
+      steer:   'b next',
+      text:    'now: a',
+      verdict: 'tick',
+    }) }\n`;
   const step = await $.tool.call({ command: 'ls', tool: 'Bash' });
   expect((step.context ?? []).join('\n')).toMatch(/his steer: «b next»/);
 });

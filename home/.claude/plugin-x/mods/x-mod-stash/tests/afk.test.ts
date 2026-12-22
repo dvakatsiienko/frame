@@ -404,7 +404,7 @@ test('a herdr line he typed after the grace turns afk off when a peer message st
 });
 
 // dima, 14 Dec: «if I type "steer note" into Orbit, it counts as AFK off but simple ticks do not»
-const TICKS = `/home/.claude/shelf/orbit-ticks/${ A }.jsonl`;
+const TICKS = `/home/.claude/shelf/board/orbit-ticks/${ A }.jsonl`;
 async function tickedFromHerdr(
   $: Engine,
   s: World,
@@ -441,7 +441,7 @@ test('a plain tick after the grace leaves afk on', async ($, on) => {
 });
 
 // FRM-767: the Mac's idle clock presses 💨 from the herdr window, on after his minutes away and off at his touch
-const PRESSES = '/home/.claude/shelf/band-presses/band.jsonl';
+const PRESSES = '/home/.claude/shelf/board/band-presses/band.jsonl';
 async function pressed(s: World, ...presses: Record<string, unknown>[]) {
   // the poll reads presses for a thread the registry knows, from its start on
   s.files.set(

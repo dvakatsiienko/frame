@@ -42,7 +42,7 @@ vi.mock('herdr', () => ({
   theme:        () => new Proxy({}, { get: () => '#336699' }),
   watchFolder:  () =>
     new Promise((done) => {
-      at.wake = () => done([ '/Users/me/.claude/shelf/lanes.json' ]);
+      at.wake = () => done([ '/Users/me/.claude/shelf/fleet/lanes.json' ]);
     }),
 }));
 const { createGlide } = await import('./glide-view.js');

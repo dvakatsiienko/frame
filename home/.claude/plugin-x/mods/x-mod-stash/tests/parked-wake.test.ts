@@ -405,7 +405,7 @@ test('a codie and a sixth sense both idle past 10 min wake once, again only afte
   expect([ early, quiet, parkedWakes(w).length ]).toEqual([ 0, 1, 2 ]);
 });
 
-const HERDR_SETTINGS = '/home/.claude/shelf/herdr-settings/settings.json';
+const HERDR_SETTINGS = '/home/.claude/shelf/board/herdr-settings/settings.json';
 
 const herdrRows = (rows: Record<string, unknown>) =>
   JSON.stringify({ rows, v: 1 });

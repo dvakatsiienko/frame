@@ -12,7 +12,7 @@ import { type Engine, mock } from './shared-boot.ts';
 
 // one thread's world for herdr's shelf files: its state file, its join file, its turns (FRM-568, FRM-584)
 export const TOOL = 'mcp__x-mod-stash__orbit';
-export const DIR = '/home/.claude/shelf/herdr-state';
+export const DIR = '/home/.claude/shelf/board/herdr-state';
 export const A = 'a1a1a1a1-0000';
 export const B = 'b2b2b2b2-0000';
 const START = 'Sun Oct  4 21:00:00 2026';
@@ -342,8 +342,8 @@ export async function session(
 
 // FRM-584: herdr's chatter appends the messages dima joins to a thread, one row a line; the thread hands them into its
 // next turn and herdr reads `joined` only once that turn completed
-export const JOINS = `/home/.claude/shelf/herdr-joins/${ A }.jsonl`;
-export const BACK = `/home/.claude/shelf/herdr-joins/back/${ A }.jsonl`;
+export const JOINS = `/home/.claude/shelf/board/herdr-joins/${ A }.jsonl`;
+export const BACK = `/home/.claude/shelf/board/herdr-joins/back/${ A }.jsonl`;
 export const row = (id: string, text: string) =>
   `${ JSON.stringify({ id, text }) }\n`;
 export const say = ($: Engine, text = 'go') =>

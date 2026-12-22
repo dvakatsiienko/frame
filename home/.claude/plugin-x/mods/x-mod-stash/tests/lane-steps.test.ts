@@ -124,12 +124,13 @@ test('a pid read that fails under a codie step leaves the prompt its tick', asyn
   w.store.set(stepKey(CODIE_NAME), { at: NOW + 1, step: 3 });
   const entry = [ ...w.store ].find(([ k ]) => k.startsWith('asks:'))?.[ 1 ];
   const ask = (entry as { items: { id: string; text: string }[] }).items[ 0 ];
-  w.files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] = JSON.stringify({
-    at:      NOW + 1,
-    id:      ask?.id,
-    text:    ask?.text,
-    verdict: 'tick',
-  });
+  w.files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
+    JSON.stringify({
+      at:      NOW + 1,
+      id:      ask?.id,
+      text:    ask?.text,
+      verdict: 'tick',
+    });
   w.pidReads.exits = 50;
   await say($, 'hi');
   expect(w.contexts.at(-1)?.some((c) => c.includes('ship it'))).toBe(true);

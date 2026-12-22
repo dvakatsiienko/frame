@@ -79,7 +79,7 @@ test("a codie's ask lands in its own state file, under its name, for dima's boar
     JSON.stringify({ name, pid: 100 }),
   );
   s.files.set(
-    '/home/.claude/shelf/threads.json',
+    '/home/.claude/shelf/fleet/threads.json',
     JSON.stringify({
       threads: [{ display: name, role: 'codie', sessionId: A }],
     }),
@@ -285,7 +285,7 @@ test('the fleet file holds afk with its time', async ($, on) => {
 });
 
 // FRM-568 slice 5: herdr's band appends his presses; each thread takes what is its own, once, from its start on
-const PRESSES = '/home/.claude/shelf/band-presses/band.jsonl';
+const PRESSES = '/home/.claude/shelf/board/band-presses/band.jsonl';
 async function pressed(
   $: Engine,
   on: On,
@@ -514,7 +514,7 @@ test('an override on press turns the prs grant on by band, with no end', async (
 });
 
 // dima 23:10 on o111: on until off by default, a 2 h window if his band setting asks for one
-const BAND_SETTINGS = '/home/.claude/shelf/band-settings.json';
+const BAND_SETTINGS = '/home/.claude/shelf/board/band-settings.json';
 
 for (const [ window, until ] of [
   [ 'off', undefined ],
@@ -779,8 +779,11 @@ test('exit 4: a killed thread hands its joins back at the sweep, and while herdr
   const s = await session($, on);
   const dead = 'dead-0000';
   s.files.set(`${ DIR }/${ dead }.json`, JSON.stringify({ pid: 200, v: 1 }));
-  s.files.set(`/home/.claude/shelf/herdr-joins/${ dead }.jsonl`, row('j1', 'hi'));
-  s.dirs.add(`/home/.claude/shelf/herdr-joins/${ dead }.jsonl.lock`);
+  s.files.set(
+    `/home/.claude/shelf/board/herdr-joins/${ dead }.jsonl`,
+    row('j1', 'hi'),
+  );
+  s.dirs.add(`/home/.claude/shelf/board/herdr-joins/${ dead }.jsonl.lock`);
   await s.clock.advance(4_000);
   const held = s.files.has(`${ DIR }/${ dead }.json`);
   s.dirs.clear();
@@ -790,8 +793,8 @@ test('exit 4: a killed thread hands its joins back at the sweep, and while herdr
   expect([
     held,
     s.files.has(`${ DIR }/${ dead }.json`),
-    s.files.get(`/home/.claude/shelf/herdr-joins/back/${ dead }.jsonl`),
-    s.files.has(`/home/.claude/shelf/herdr-joins/${ dead }.jsonl`),
+    s.files.get(`/home/.claude/shelf/board/herdr-joins/back/${ dead }.jsonl`),
+    s.files.has(`/home/.claude/shelf/board/herdr-joins/${ dead }.jsonl`),
   ]).toEqual([ true, false, row('j1', 'hi'), false ]);
 });
 
@@ -867,11 +870,11 @@ test('one dead thread whose hand-back throws leaves the sweep going for the rest
   for (const dead of [ 'dead-a000', 'dead-b000' ]) {
     s.files.set(`${ DIR }/${ dead }.json`, JSON.stringify({ pid: 200, v: 1 }));
     s.files.set(
-      `/home/.claude/shelf/herdr-joins/${ dead }.jsonl`,
+      `/home/.claude/shelf/board/herdr-joins/${ dead }.jsonl`,
       row('j1', dead),
     );
   }
-  s.failMv.add('/home/.claude/shelf/herdr-joins/back/dead-a000.jsonl');
+  s.failMv.add('/home/.claude/shelf/board/herdr-joins/back/dead-a000.jsonl');
   await s.clock.advance(4_000);
   expect([
     s.files.has(`${ DIR }/dead-a000.json`),
@@ -1233,7 +1236,7 @@ test('the golden joined turn: a grade, an annotation, an orbit tick and a typed 
 const GOLDEN_HEADS = /^(?:🍕 dima wrote|orbit: dima marked|🎚️ dima graded)/u;
 
 // FRM-712 exits 1 and 3: one door over herdr's join file and orbit's store, each entry from its row of the kinds table
-const ORBIT_TICKS = `/home/.claude/shelf/orbit-ticks/${ A }.jsonl`;
+const ORBIT_TICKS = `/home/.claude/shelf/board/orbit-ticks/${ A }.jsonl`;
 // his 🛎️ on o1 from herdr, a moment after now
 const tickO1 = (now: number) =>
   `${ JSON.stringify({ at: now + 1, id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' }) }\n`;
@@ -1403,7 +1406,7 @@ test('a hot grade joins its text whole, under the hot nudge', () => {
 });
 
 // FRM-696 slice A: x's watcher writes its events to the shelf; the main clio delivers them behind the `deliver` switch
-const HANG_DIR = '/home/.claude/shelf/hang-heal';
+const HANG_DIR = '/home/.claude/shelf/logs/hang-heal';
 const event = (id: number, to: string, extra: Record<string, unknown> = {}) =>
   JSON.stringify({
     id,
@@ -1563,7 +1566,7 @@ test('a poll in the middle of a /resume writes nothing over what the conversatio
     op:   'add',
   });
   s.files.set(
-    `/home/.claude/shelf/orbit-ticks/${ B }.jsonl`,
+    `/home/.claude/shelf/board/orbit-ticks/${ B }.jsonl`,
     '{"at":5,"id":"o3","text":"ship it","pick":"yes","verdict":"tick"}\n',
   );
   s.store.set(`kept:${ B }`, {

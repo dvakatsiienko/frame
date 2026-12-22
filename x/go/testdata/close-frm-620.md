@@ -116,7 +116,7 @@ lane: quick
 * PK-422:W11 (2026-11-15 21:11, dima): i don't know herdr's capabilities well enough, or how far agent activity can be customized; today it is bare and boring, and if it can't be made customizable enough, i'd keep it as it is.
 * PK-422:W12 (2026-11-15 21:11, dima): concern: the conditional Stop button sits on the far right beside the second wind (phoenix) button; moved next to the magic button, Stop would sit beside it, probably not the best.
 * PK-422:W13 (2026-11-15 21:11, dima): i'm unsure of my own request and want your suggestion and the design decision, raised before the designer gets everything, so there is less to unwind with the designer. (his shot 21:08: the «○ Idle» row under the box, «your activity. where to move it? so it's close to magic button?»)
-  * → a lead read in the code, not run: `x-herdr-deck/glide-view.js:160-176` redraws only when the changed list names `~/.claude/shelf/lanes.json`, and `~/.claude/shelf` is a symlink to `~/frame/home/.claude/shelf`, so the event likely names the real path; the deck's usage watch (`main.js:258`) compares the same way. `lanes.json` itself was written at 19:10. a row: a changed list with the real path redraws
+  * → a lead read in the code, not run: `x-herdr-deck/glide-view.js:160-176` redraws only when the changed list names `~/.claude/shelf/fleet/lanes.json`, and `~/.claude/shelf` is a symlink to `~/frame/home/.claude/shelf`, so the event likely names the real path; the deck's usage watch (`main.js:258`) compares the same way. `lanes.json` itself was written at 19:10. a row: a changed list with the real path redraws
 
 wish: the parent [FRM-616](https://linear.app/x-com/issue/FRM-616) holds the wish, the decided lines and the done test; this chunk is its «orbit v2».
 

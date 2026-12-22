@@ -38,7 +38,7 @@ export const JOIN_SENT = 'join-sent:';
 export const JOIN_REACTIONS = 'join-reactions:';
 // `join-owed:<sid>`: an ended thread whose hand-back a held lock refused, retried at the sweep
 export const JOIN_OWED = 'join-owed:';
-const JOINS_DIR = 'herdr-joins';
+const JOINS_DIR = 'board/herdr-joins';
 const joinsFile = (home: string, sid: string) =>
   `${ home }/.claude/shelf/${ JOINS_DIR }/${ sid }.jsonl`;
 const idsOf = (v: unknown) =>

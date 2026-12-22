@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { byId } from '../_shared/herdr-fakes.ts';
 
-const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
+const SETTINGS = '/Users/me/.claude/shelf/board/herdr-settings/settings.json';
 const KEYS = '/app/keys.json';
 const { boxes, files, hud, said, refusal } = vi.hoisted(() => ({
   boxes: [] as {

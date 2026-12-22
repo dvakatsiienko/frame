@@ -204,7 +204,7 @@ test('a finished card and a second member on a stuck wind: one wake naming both,
 
 /* FRM-729:W26: a pace park or stop is a wait the fleet chose; hang-heal says nothing while it stands */
 
-const HOLDS = '/home/.claude/shelf/parked-holds/clio-main.json';
+const HOLDS = '/home/.claude/shelf/board/parked-holds/clio-main.json';
 const rungOf = (rung: string, resetsAt = EVEN + 3 * 60 * MIN, sid = SID) => ({
   [ `waker-rung:${ sid }` ]: { resetsAt, rung },
 });

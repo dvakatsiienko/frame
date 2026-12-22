@@ -505,7 +505,7 @@ func aboveStamp(body, line string) string {
 // the 5h line the summon reads, from the window file the statusline writes
 func fiveHourWindow() string {
 	userHome, _ := os.UserHomeDir()
-	raw, err := os.ReadFile(filepath.Join(userHome, ".claude/shelf/cc-usage-window.json"))
+	raw, err := os.ReadFile(filepath.Join(userHome, ".claude/shelf/fleet/cc-usage-window.json"))
 	var window struct {
 		Limits struct {
 			FiveHour struct {
@@ -515,7 +515,7 @@ func fiveHourWindow() string {
 		} `json:"rate_limits"`
 	}
 	if err != nil || json.Unmarshal(raw, &window) != nil || window.Limits.FiveHour.ResetsAt == 0 {
-		return "5h window: unread, no ~/.claude/shelf/cc-usage-window.json"
+		return "5h window: unread, no ~/.claude/shelf/fleet/cc-usage-window.json"
 	}
 	resets := time.Unix(window.Limits.FiveHour.ResetsAt, 0).Format("15:04")
 	return fmt.Sprintf("5h window: %.0f%% used, resets %s", window.Limits.FiveHour.Used, resets)

@@ -51,7 +51,7 @@ async function isMemberSession($: EngineInterface, home: string | undefined) {
   const sid = await $.session.id().catch(() => undefined);
   if (!sid) return false;
   const raw = await $.fs
-    .read(`${ home }/.claude/shelf/threads.json`)
+    .read(`${ home }/.claude/shelf/fleet/threads.json`)
     .catch(() => '');
   try {
     const { threads } = JSON.parse(raw) as { threads?: unknown };

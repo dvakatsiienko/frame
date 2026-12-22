@@ -428,7 +428,7 @@ function laneOfProject(project: string) {
 }
 
 function readMembers(home: string): ThreadMember[] {
-  const file = path.join(home, '.claude/shelf/threads.json');
+  const file = path.join(home, '.claude/shelf/fleet/threads.json');
   if (!existsSync(file)) return [];
   const threads = (parsed(readFileSync(file, 'utf8')).threads ??
     []) as ThreadRecord[];

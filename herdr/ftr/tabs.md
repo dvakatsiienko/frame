@@ -20,7 +20,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and every card is 36 px tall and hugs its name, 15 px words; the shown card wears a 1.5 px ink edge on white and stays whole up to 360 px; the others sit on a pale ground with a faint edge, each at most 260 px, and cut their names when room runs out, with no scroll and no «more» menu; a hovered one takes a faint wash
   - and with «tab status: hidden» (settings › general) the cards draw no strip, leaving the room to the names
   - and a card's leading emoji draws at T7's size, a fifth smaller than the name's; settings › general › tab emoji «larger» sets it at the name's size
-  - makes: `tabs.emoji` in `~/.claude/shelf/herdr-settings/settings.json`, `drawn` by default
+  - makes: `tabs.emoji` in `~/.claude/shelf/board/herdr-settings/settings.json`, `drawn` by default
   - decision: as drawn, his pick from the A/B (dima, 15 Dec, o9: «smaller versions is not so small. it's also big, so let's have tabs as designer drawn»)
   - and settings › general › tabs switches to the older pills: a pill with its program's tile and a dot on the tile while its thread works, is blocked or is done, on a grey tray, each at most 260 px (dima, 11 Dec: the cards stay the default until his later call)
   - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
@@ -31,7 +31,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and the ask is tab-pills' own keep-first dialog, as T15 draws it: «keep ⏎» in paper on ink and holding the keyboard as it opens, «close» in red outline; the button that holds the keyboard looks as under the pointer with a short ink bar under it, never a ring (T20); Tab and Shift-Tab move it between them, Enter or Space presses that one, Esc and a click beside it keep the tab (FRM-711:W5–W7, after a wrong button closed clio's tab; herdr's `confirm` closed on Enter)
   - and it reads «close <name>?» over what would end: «closing the tab ends its agent.», «… ends 3 agents.» or «… ends the program running in it.», all lowercase (FRM-591:W36); a space's last tab always asks, even an idle shell's, in T15's words: «closing the tab ends its agent, and the space closes too.», or «it is the last tab, so the space closes too.» with nothing running; herdr's own question never follows ours (FRM-591, exit line 5)
   - and every colour comes from the theme: its `chrome` is the bar's glass, `raised` the cards, `foreground` the shown card's edge, `border` the others', set in `themes/itrout-light.json` for his light layout
-  - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
+  - and a thread with a record shows its pretty name, `🌗 🔧 cli | FRM-436`, drawn by x from the record in `~/.claude/shelf/fleet/threads.json`; a thread with none («unknown») keeps its registry name, which a live session can never change (`x-herdr-antenna/thread-names.js`, dima 01:02 «why i see old names in herdr's agent list?»)
   - decision: antenna reads each session name once and publishes it (`x-herdr-antenna.names`); the tab bar reads that, never a second naming rule
   - decision: a clone of herdr's shipped `terminals-bar`, his pick after an A/B (dima, 2026-11-16: «tabs look better in the Terminals layout»); at his swap word it takes the old tab bar's name; that bar's folder went on his tick, 2026-11-25
 - ⬜ ⌘W asks before closing a tab that runs a live thread (FRM-711)
@@ -64,14 +64,14 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and no tooltip shows while a pill is pressed, dragged or settling
   - not checked: a drag by his hand
 - ✅ «tab size» on x-herdr-settings' general page sets how wide the cards stand (FRM-753)
-  - makes: `tabs.size` in `~/.claude/shelf/herdr-settings/settings.json`, `hug` (read «compact») by default; `wide` reads «roomy», `fill` «fill»
+  - makes: `tabs.size` in `~/.claude/shelf/board/herdr-settings/settings.json`, `hug` (read «compact») by default; `wide` reads «roomy», `fill` «fill»
   - given the tab bar draws cards
   - when he picks compact, roomy or fill
   - then at «compact» every card hugs its name; at «roomy» every card stands 180 px at least, a closed one up to 260; at «fill» the cards share the whole strip up to the line trout's room at its right end, the open card never under 180 px, and with many threads all shrink alike, nothing scrolls (FRM-753)
   - and the older pills ignore it
   - decision: «compact» and «roomy» say what he gets, not how the design draws it («as drawn», «wide»); «fill» replaced «pill wide», which only set each card to 260 px (dima's o3 pick, 17 Dec)
 - ⬜ «tab status» on x-herdr-settings' general page hides each pill's tile and dot (FRM-664:W6)
-  - makes: `tabs.status` in `~/.claude/shelf/herdr-settings/settings.json`, `visible` by default
+  - makes: `tabs.status` in `~/.claude/shelf/board/herdr-settings/settings.json`, `visible` by default
   - when he picks hidden, then every pill drops its program tile and state dot and the names get the room; visible brings them back
   - not checked: in a shown window; its first look is his own open of the playground
 - ⬜ the thread header holds +, Files and Changes where the layout asks for them (FRM-635)

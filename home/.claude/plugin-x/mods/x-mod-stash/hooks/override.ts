@@ -76,7 +76,7 @@ type OverrideGrants = Parameters<typeof overrideAfter>[ 0 ];
 
 // herdr's 🔓 press, fleet-wide: «on» is the state he asked, held until he presses off (o95, o103); the newest press
 // counts only when the store has not been written since, so his typed word or x after it wins
-const BAND_SETTINGS = 'band-settings.json';
+const BAND_SETTINGS = 'board/band-settings.json';
 const OVERRIDE_WINDOW_MS = 2 * 60 * 60 * 1000;
 export async function takeOverridePress(
   $: EngineInterface,

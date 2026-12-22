@@ -6,7 +6,8 @@ import type { ThreadRecord } from './session-identity.ts';
 import { oneLine, ORBIT_TEXT_MAX } from './util.ts';
 
 // the areas an ask may name, «word emoji» a line, read at every add, so clio's edit is live with no reload (FRM-670:W23)
-export const AREAS_FILE = '~/.claude/shelf/orbit-areas.txt';
+export const AREAS_FILE =
+  '~/frame/home/.claude/plugin-x/mods/x-mod-stash/orbit-areas.txt';
 export type AskArea = { emoji?: string; word: string };
 export const areasOf = (text: string): AskArea[] =>
   text.split('\n').flatMap((line) => {

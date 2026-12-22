@@ -17,7 +17,7 @@ export const AWAY = { at: 0, by: 'clock', on: true };
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const NOW = new Date(2026, 10, 3, 14, 0).getTime();
-export const METER = '/home/.claude/shelf/cc-usage-window.json';
+export const METER = '/home/.claude/shelf/fleet/cc-usage-window.json';
 export const WATCH = { [ `waker:${ SID }` ]: { since: NOW } };
 // the poll this file asks for through X_STASH_POLL_MS: 5× fewer ticks than the live 4 s
 export const POLL = 20_000;

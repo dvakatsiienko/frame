@@ -16,43 +16,43 @@ schedule/jobs/x-autoclean-screenshots/bin
 # file built to delete itself is churn; tracking one built to hold session
 # contents is worse.
 home/.claude/shelf/handoffs/
-home/.claude/shelf/boot-digest.stamp
+home/.claude/shelf/seen/boot-digest.stamp
 # sline rewrites it on every render
-home/.claude/shelf/cc-usage-window.json
+home/.claude/shelf/fleet/cc-usage-window.json
 # runtime state the mods and hooks rewrite (x-mod-stash's glide lanes, watch-pr's sixth sense verdicts, the retired queue's file), untracked on purpose since 10-12
-home/.claude/shelf/lanes-archive.json
-home/.claude/shelf/lanes.json
-home/.claude/shelf/holds/
-home/.claude/shelf/pr-verified.json
+home/.claude/shelf/fleet/lanes-archive.json
+home/.claude/shelf/fleet/lanes.json
+home/.claude/shelf/board/holds/
+home/.claude/shelf/fleet/pr-verified.json
 # herdr's board writes dima's orbit presses here, his steers included
-home/.claude/shelf/orbit-ticks/
+home/.claude/shelf/board/orbit-ticks/
 # x-mod-stash writes each thread's drawn state here for herdr; herdr's band appends his presses to the second (FRM-568)
-home/.claude/shelf/herdr-state/
-home/.claude/shelf/band-presses/
+home/.claude/shelf/board/herdr-state/
+home/.claude/shelf/board/band-presses/
 # x-mod-stash's quiet log, a file a UTC day (FRM-658)
-home/.claude/shelf/quiet-log/
+home/.claude/shelf/logs/quiet-log/
 # x-mod-stash's second-wind store: the five wind texts and the applied values, rewritten at a poll (FRM-634)
-home/.claude/shelf/second-wind.json
+home/.claude/shelf/board/second-wind.json
 # x-mod-stash's turn log, a row a turn, and the answer `x fleet stats` caches (FRM-639)
-home/.claude/shelf/events/
-home/.claude/shelf/fleet-stats.json
-home/.claude/shelf/fleet-stats.json.lock
+home/.claude/shelf/board/events/
+home/.claude/shelf/fleet/fleet-stats.json
+home/.claude/shelf/fleet/fleet-stats.json.lock
 # runtime state the mods and x write; herdr-joins holds dima's typed text
-home/.claude/shelf/herdr-joins/
-home/.claude/shelf/herdr-settings/
-home/.claude/shelf/threads.json
-home/.claude/shelf/threads.json.lock
-home/.claude/shelf/threads.json.*.sync
-home/.claude/shelf/hang-heal/
-home/.claude/shelf/parked-holds/
-home/.claude/shelf/reactions/
-home/.claude/shelf/you-should-know/
-home/.claude/shelf/lane-rounds.json
-home/.claude/shelf/delivery-ledger/
+home/.claude/shelf/board/herdr-joins/
+home/.claude/shelf/board/herdr-settings/
+home/.claude/shelf/fleet/threads.json
+home/.claude/shelf/fleet/threads.json.lock
+home/.claude/shelf/fleet/threads.json.*.sync
+home/.claude/shelf/logs/hang-heal/
+home/.claude/shelf/board/parked-holds/
+home/.claude/shelf/board/reactions/
+home/.claude/shelf/seen/you-should-know/
+home/.claude/shelf/fleet/lane-rounds.json
+home/.claude/shelf/board/delivery-ledger/
 # impeccable's per-checkout hook state
 /.impeccable/
 # the bypass-allow hook's count of what it let through (FRM-684), one line an allow
-home/.claude/shelf/permission-request-allows.jsonl
+home/.claude/shelf/logs/permission-request-allows.jsonl
 # a stray `go build` output; the x shim builds and runs x/go/bin/x
 x/go/x
 
@@ -70,11 +70,11 @@ home/.claude/shelf/sounds/*
 !home/.claude/shelf/sounds/audition.sh
 
 __pycache__/
-home/.claude/shelf/ci-seen.json
-home/.claude/shelf/watch-pr-seen.json
-home/.claude/shelf/jev/runs.log
-home/.claude/shelf/jev/spend.log
-home/.claude/shelf/barrel-probe.log
+home/.claude/shelf/seen/ci-seen.json
+home/.claude/shelf/seen/watch-pr-seen.json
+script/jev/runs.log
+script/jev/spend.log
+home/.claude/shelf/logs/barrel-probe.log
 
 # Understand-Anything's map, drawn again by /understand when someone wants it
 .ua/
@@ -161,7 +161,7 @@ import/raycast/backups/*.rayconfig
 
 # vitest json reporter output
 .vitest/
-home/.claude/shelf/gh-watch-seen.tsv
+home/.claude/shelf/seen/gh-watch-seen.tsv
 
 # cc writes a tsconfig.json into each mod on load; it extends the engine-ignored .claude-plugin/types
 home/.claude/plugin-x/mods/*/tsconfig.json

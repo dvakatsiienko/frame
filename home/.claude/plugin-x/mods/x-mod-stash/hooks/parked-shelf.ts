@@ -6,7 +6,7 @@ import { writeWhole } from './util.ts';
 
 // what a clio's parked alarm finds at each whole read, written for hang-heal's watcher (FRM-696), which reads the shelf
 // and never this mod's store: the rule stays here, the watcher tells each hold once and routes it
-const holdsDir = (home: string) => `${ home }/.claude/shelf/parked-holds`;
+const holdsDir = (home: string) => `${ home }/.claude/shelf/board/parked-holds`;
 
 export type ParkedHold = { reason: string; sids: string[]; text: string };
 

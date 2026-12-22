@@ -326,7 +326,7 @@ const isTicked = (pick: string, at: string | undefined, ticks: Tick[]) =>
       !t.steer,
   );
 const raiseDoor = (pick: string) =>
-  `it is an orbit ask whose pick is «${ pick }», ticked in herdr's orbit, and committed with that line's \`at\` from ~/.claude/shelf/orbit-ticks in its row before his next press in that thread, which drops the line`;
+  `it is an orbit ask whose pick is «${ pick }», ticked in herdr's orbit, and committed with that line's \`at\` from ~/.claude/shelf/board/orbit-ticks in its row before his next press in that thread, which drops the line`;
 
 export function unticked(raises: (Row & { from: number })[], ticks: Tick[]) {
   return raises
@@ -477,7 +477,7 @@ if (import.meta.main) {
   const pin = readPin(text);
   const { counts, red } = countMods(root, pin.hash);
   const base = tableAt(root, 'HEAD');
-  const ticks = readTicks(join(homedir(), '.claude/shelf/orbit-ticks'));
+  const ticks = readTicks(join(homedir(), '.claude/shelf/board/orbit-ticks'));
   const capsBase = tableAt(script, 'HEAD', CAPS);
   const found = [
     ...(capsBase

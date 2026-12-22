@@ -43,7 +43,7 @@ function world(on: On, seat: Seat) {
   }));
   on('fs.read', (_$, e) => {
     reads.push(e.path);
-    if (e.path === '/home/.claude/shelf/threads.json')
+    if (e.path === '/home/.claude/shelf/fleet/threads.json')
       return { value: threads };
     if (e.path === '/home/.claude/sessions/1.json' && seat.name)
       return {

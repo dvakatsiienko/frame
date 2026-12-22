@@ -54,7 +54,7 @@ async function addNotes($: EngineInterface, owner: string, lines: string[]) {
 async function watcherNow($: EngineInterface) {
   const home = await homeDir($).catch(() => undefined);
   if (!home) return undefined;
-  const dir = `${ home }/.claude/shelf/hang-heal`;
+  const dir = `${ home }/.claude/shelf/logs/hang-heal`;
   const status = parsed(
     await $.fs.read(`${ dir }/status.json`).catch(() => undefined),
   ) as { deliver?: unknown; stamp?: unknown } | undefined;

@@ -313,7 +313,7 @@ describe('the hook saves herdr-typed joins', () => {
 
   test('a waiting row is logged after its turn took it, with the words it was taken with', () => {
     const { dayFile, home, joinsFile, run } = fixture();
-    const state = join(home, '.claude/shelf/herdr-state');
+    const state = join(home, '.claude/shelf/board/herdr-state');
     mkdirSync(state, { recursive: true });
     const publish = (joins: object) =>
       writeFileSync(join(state, 's1.json'), JSON.stringify({ joins }));

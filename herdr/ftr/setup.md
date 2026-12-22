@@ -63,7 +63,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and the aside wears the itrout mark beside «settings» and the line trout over waves at its foot, facing left
   - decision: the stepper follows T11 and T20, the newer boards
 - ✅ «font» on herdr's settings (⚙️ general, look) changes the font of the chat and every panel of ours (FRM-723:W28)
-  - makes: `ui.font` in `~/.claude/shelf/herdr-settings/settings.json`, `Barlow` by default
+  - makes: `ui.font` in `~/.claude/shelf/board/herdr-settings/settings.json`, `Barlow` by default
   - given his settings window
   - when he picks barlow, inter, work sans or ia quattro
   - then the chat, every panel, popup and the settings window draw in it at once, bold as real bold, and it stays after a restart; barlow is the default

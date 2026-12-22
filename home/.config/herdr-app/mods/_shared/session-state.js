@@ -7,7 +7,7 @@ import { pinRank } from './orbit-order.js';
 /** @typedef {{ title: string | null, body: string | null, text: string, pick: string | null }} AskWords */
 
 /**
- * the open asks in a session's state file (`~/.claude/shelf/herdr-state/<sid>.json`, which x-mod-stash writes); an
+ * the open asks in a session's state file (`~/.claude/shelf/board/herdr-state/<sid>.json`, which x-mod-stash writes); an
  * item without an id cannot be pressed and does not draw
  * @param {any} state
  * @returns {Ask[]}

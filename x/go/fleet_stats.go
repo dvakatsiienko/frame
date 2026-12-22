@@ -14,7 +14,7 @@ import (
 )
 
 // x fleet stats folds the turn log x-mod-stash writes (FRM-639): one row a main-loop turn, under
-// ~/.claude/shelf/events/<UTC day>/<sid>.<start>.json, an open stamp a thread under events/open/. no transcript is read
+// ~/.claude/shelf/board/events/<UTC day>/<sid>.<start>.json, an open stamp a thread under events/open/. no transcript is read
 
 const (
 	statsHours     = 24
@@ -109,10 +109,10 @@ type statsAnswer struct {
 	IsCached bool                  `json:"isCached"`
 }
 
-func statsDir() string { return storePath("X_EVENTS", ".claude/shelf/events") }
+func statsDir() string { return storePath("X_EVENTS", ".claude/shelf/board/events") }
 
 // an agent's reactions on dima's messages, one `{messageId, emoji, at}` a line, written by x-mod-stash's react (FRM-582)
-func statsReactionsDir() string { return storePath("X_REACTIONS", ".claude/shelf/reactions") }
+func statsReactionsDir() string { return storePath("X_REACTIONS", ".claude/shelf/board/reactions") }
 
 // each thread's reactions made inside the window, read off its reactions file; a line with no time counts nowhere
 func statsReactions(dir string, from, now time.Time) map[string]int {
@@ -141,7 +141,7 @@ func statsReactions(dir string, from, now time.Time) map[string]int {
 }
 
 func statsCacheFile() string {
-	return storePath("X_FLEET_STATS", filepath.Join(".claude/shelf", statsCacheName))
+	return storePath("X_FLEET_STATS", filepath.Join(".claude/shelf/fleet", statsCacheName))
 }
 
 func fleetStats(r *Run, _ []string, flags Flags) (any, error) {

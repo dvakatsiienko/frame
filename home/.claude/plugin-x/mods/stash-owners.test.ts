@@ -6,24 +6,25 @@ import { describe, expect, it } from 'vitest';
 // other module reads and writes it through the owner's functions; a move out of register.tsx moves its row here
 const HOOKS = join(import.meta.dirname, 'x-mod-stash/hooks');
 const OWNERS = {
-  'ask-counter':            'orbit-tool.ts',
-  'cc-usage-window.json':   'usage.ts',
-  'delivery-ledger':        'delivery-books.ts',
-  'fleet.json':             'session-record.ts',
-  'herdr-joins':            'joins.ts',
-  'herdr-state':            'session-record.ts',
-  'lane-rounds.json':       'rounds.ts',
-  'lanes-archive.json':     'lanes-store.ts',
-  'lanes.json':             'lanes-store.ts',
-  'operator-override.json': 'override.ts',
-  'parked-holds':           'parked-shelf.ts',
-  'quiet-log':              'quiet-books.ts',
-  'relay.json':             'crow-relay.ts',
+  'ask-counter':                'orbit-tool.ts',
+  'band-settings.json':         'override.ts',
+  'cc-usage-window.json':       'usage.ts',
+  'delivery-ledger':            'delivery-books.ts',
+  'fleet.json':                 'session-record.ts',
+  'herdr-joins':                'joins.ts',
+  'herdr-state':                'session-record.ts',
+  'lane-rounds.json':           'rounds.ts',
+  'lanes-archive.json':         'lanes-store.ts',
+  'lanes.json':                 'lanes-store.ts',
+  'operator-override.json':     'override.ts',
+  'parked-holds':               'parked-shelf.ts',
+  'quiet-log':                  'quiet-books.ts',
+  'relay.json':                 'crow-relay.ts',
   // syncWindStore writes it from wind-run.ts, the paths and parse are wind-store.ts's
-  'second-wind.json':       [ 'wind-run.ts', 'wind-store.ts' ],
-  'shelf/events':           'turn-log.ts',
-  'shelf/reactions':        'reaction-record.ts',
-  'shelf/you-should-know':  'you-should-know.ts',
+  'second-wind.json':           [ 'wind-run.ts', 'wind-store.ts' ],
+  'shelf/board/events':         'turn-log.ts',
+  'shelf/board/reactions':      'reaction-record.ts',
+  'shelf/seen/you-should-know': 'you-should-know.ts',
 } as const satisfies Record<string, string | readonly string[]>;
 // a module that only quotes the path in a text the model or dima reads, never touching the file
 const QUOTED: Record<string, readonly string[]> = {

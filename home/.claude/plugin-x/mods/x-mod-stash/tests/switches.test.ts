@@ -228,7 +228,7 @@ const SCENARIOS: Record<string, Scenario> = {
   'stash.joins': {
     // herdr's chatter wrote a message to join this thread's next turn
     arm: async (_$, w) => {
-      w.files[ `/home/.claude/shelf/herdr-joins/${ SID }.jsonl` ] =
+      w.files[ `/home/.claude/shelf/board/herdr-joins/${ SID }.jsonl` ] =
         `${ JSON.stringify({ id: 'j1', text: '/hi from herdr' }) }\n`;
     },
     fire:  ($) => say($, 'go'),
@@ -260,7 +260,7 @@ const SCENARIOS: Record<string, Scenario> = {
     // a tick at the prompt, and one pressed on herdr's board mid-turn at the next tool call
     fire: async ($, w) => {
       await say($, 'go');
-      w.files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] =
+      w.files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
         `${ JSON.stringify({ at: NOW - 5_000, id: 'o2', verdict: 'tick' }) }\n`;
       await edit($, w);
     },
@@ -318,7 +318,7 @@ const SCENARIOS: Record<string, Scenario> = {
         v: 1,
       });
       // two rounds already in the one shelf file
-      w.files[ '/home/.claude/shelf/lane-rounds.json' ] = JSON.stringify({
+      w.files[ '/home/.claude/shelf/fleet/lane-rounds.json' ] = JSON.stringify({
         rounds: {
           'mods-lane-4 | FRM-500': {
             count: 2,
@@ -371,15 +371,16 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   'stash.waker-watch': {
     arm: async (_$, w) => {
-      w.files[ `/home/.claude/shelf/cc-usage-window.json` ] = JSON.stringify({
-        rate_limits: {
-          five_hour: {
-            resets_at:       Math.round((NOW + 180 * MIN) / 1000),
-            used_percentage: 60,
+      w.files[ `/home/.claude/shelf/fleet/cc-usage-window.json` ] =
+        JSON.stringify({
+          rate_limits: {
+            five_hour: {
+              resets_at:       Math.round((NOW + 180 * MIN) / 1000),
+              used_percentage: 60,
+            },
           },
-        },
-        written_at: Math.round(NOW / 1000),
-      });
+          written_at: Math.round(NOW / 1000),
+        });
       w.store.set(`waker:${ SID }`, { since: NOW });
       w.store.set('afk', { at: 0, by: 'clock', on: true });
     },

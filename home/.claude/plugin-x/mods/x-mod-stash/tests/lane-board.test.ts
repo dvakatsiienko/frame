@@ -642,12 +642,13 @@ test('a member publishes its open asks whole, with ids, for the glide card', asy
 test("a press from herdr's board starts no turn in an idle member, though dima prompts elsewhere", async ($, on) => {
   const w = await memberWithAsk($, on);
   const before = w.texts.length;
-  w.files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] = `${ JSON.stringify({
-    at:      w.clock.now(),
-    id:      'o1',
-    steer:   'later',
-    verdict: 'replay',
-  }) }\n`;
+  w.files[ `/home/.claude/shelf/board/orbit-ticks/${ SID }.jsonl` ] =
+    `${ JSON.stringify({
+      at:      w.clock.now(),
+      id:      'o1',
+      steer:   'later',
+      verdict: 'replay',
+    }) }\n`;
   await w.clock.advance(5_000);
   w.store.set('dima-at', w.clock.now() + 1);
   await w.clock.advance(5_000);

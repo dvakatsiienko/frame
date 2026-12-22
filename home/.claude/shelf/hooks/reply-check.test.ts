@@ -1071,8 +1071,8 @@ describe('a queue-run reply with no next item (dima, 2026-11-20)', () => {
 describe('a codie parked on a promise (FRM-745)', () => {
     const asRole = (role: string) => {
         const home = mkdtempSync(join(tmpdir(), 'rc-home-'));
-        mkdirSync(join(home, '.claude/shelf'), { recursive: true });
-        writeFileSync(join(home, '.claude/shelf/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
+        mkdirSync(join(home, '.claude/shelf/fleet'), { recursive: true });
+        writeFileSync(join(home, '.claude/shelf/fleet/threads.json'), JSON.stringify({ at: 1, threads: [{ role, sessionId: SESSION }], v: 1 }));
         return (reply: string, calls: { name: string; input?: object }[] = [{ name: 'Edit' }], again = false) =>
             execFileSync('python3', [HOOK], {
                 encoding: 'utf8',

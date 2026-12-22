@@ -530,10 +530,10 @@ describe('lanePaceSection, a lane whose session rotated', () => {
   });
 
   test("counts the commits an earlier codie session wrote, never a sixth sense's on the same lane", () => {
-    mkdirSync(path.join(home, '.claude/shelf'), { recursive: true });
+    mkdirSync(path.join(home, '.claude/shelf/fleet'), { recursive: true });
     mkdirSync(project, { recursive: true });
     writeFileSync(
-      path.join(home, '.claude/shelf/threads.json'),
+      path.join(home, '.claude/shelf/fleet/threads.json'),
       JSON.stringify({
         threads: [
           {
@@ -621,7 +621,7 @@ describe('lanePaceSection, per lane', () => {
       cycles: 13,
       lines:  44,
     });
-    mkdirSync(path.join(home, '.claude/shelf'), { recursive: true });
+    mkdirSync(path.join(home, '.claude/shelf/fleet'), { recursive: true });
     mkdirSync(path.join(home, '.claude/projects/-a-b-c-d'), {
       recursive: true,
     });
@@ -629,7 +629,7 @@ describe('lanePaceSection, per lane', () => {
       recursive: true,
     });
     writeFileSync(
-      path.join(home, '.claude/shelf/threads.json'),
+      path.join(home, '.claude/shelf/fleet/threads.json'),
       JSON.stringify({
         threads: [
           {
@@ -680,8 +680,11 @@ describe('lanePaceSection with no usable records', () => {
         exit:   0,
         output: 'no thread records',
       });
-      mkdirSync(path.join(home, '.claude/shelf'), { recursive: true });
-      writeFileSync(path.join(home, '.claude/shelf/threads.json'), '{broken');
+      mkdirSync(path.join(home, '.claude/shelf/fleet'), { recursive: true });
+      writeFileSync(
+        path.join(home, '.claude/shelf/fleet/threads.json'),
+        '{broken',
+      );
       expect(lanePaceSection(home, T0).exit).toBe(1);
     } finally {
       rmSync(home, { force: true, recursive: true });
@@ -700,7 +703,7 @@ describe('lanePaceSection', () => {
       lines:  80,
     });
     const sha = commits.map((c) => c.sha);
-    mkdirSync(path.join(home, '.claude/shelf'), { recursive: true });
+    mkdirSync(path.join(home, '.claude/shelf/fleet'), { recursive: true });
     mkdirSync(path.join(home, '.claude/projects/-frame'), {
       recursive: true,
     });
@@ -708,7 +711,7 @@ describe('lanePaceSection', () => {
       recursive: true,
     });
     writeFileSync(
-      path.join(home, '.claude/shelf/threads.json'),
+      path.join(home, '.claude/shelf/fleet/threads.json'),
       JSON.stringify({
         threads: [
           {
@@ -803,7 +806,7 @@ describe('lanePaceSection, the chunk a lane builds', () => {
     );
   };
   const ticks = '- [x] 01 · FRM-673 a\n'.repeat(5);
-  mkdirSync(path.join(home, '.claude/shelf'), { recursive: true });
+  mkdirSync(path.join(home, '.claude/shelf/fleet'), { recursive: true });
   mkdirSync(path.join(home, '.claude/projects/-frame'), { recursive: true });
 
   for (const sid of [ 's1', 's2', 's3' ])
@@ -818,7 +821,7 @@ describe('lanePaceSection, the chunk a lane builds', () => {
   );
   plan('starry-batch-9', '- [ ] 01 · chore 1\n');
   writeFileSync(
-    path.join(home, '.claude/shelf/threads.json'),
+    path.join(home, '.claude/shelf/fleet/threads.json'),
     JSON.stringify({
       threads: [
         {

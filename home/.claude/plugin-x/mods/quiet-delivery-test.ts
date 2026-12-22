@@ -50,7 +50,7 @@ export function deadlineOf(argv: string[], wait?: unknown) {
 
 // every day's lines: a test ping may be held before midnight and flushed after it
 function readLog() {
-  const dir = join(homedir(), '.claude/shelf/quiet-log');
+  const dir = join(homedir(), '.claude/shelf/logs/quiet-log');
   let files: string[] = [];
   try {
     files = readdirSync(dir);

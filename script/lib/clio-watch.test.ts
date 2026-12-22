@@ -177,7 +177,7 @@ describe('watch-pr', () => {
       );
     const verifier = () =>
       JSON.parse(
-        readFileSync(join(dir, '.claude/shelf/pr-verified.json'), 'utf8'),
+        readFileSync(join(dir, '.claude/shelf/fleet/pr-verified.json'), 'utf8'),
       )[ 'dvakatsiienko/frame#7:by' ];
     verify('--by', 'clio');
     const named = verifier();

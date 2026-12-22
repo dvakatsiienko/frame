@@ -14,7 +14,7 @@ const PIDS: Record<string, number> = { [ A ]: 100, [ B ]: 200, [ C ]: 300 };
 const WORKTREE = '/repo/.claude/worktrees/w1';
 // the home the seat rows name too
 const HOME = '/home';
-const SHELF = `${ HOME }/.claude/shelf/holds`;
+const SHELF = `${ HOME }/.claude/shelf/board/holds`;
 
 // two sessions in one checkout at /repo, with a git that answers like the real one
 function world(on: On) {
@@ -633,7 +633,7 @@ for (const [ verdict, isOpen ] of [
     const at = 1_000_000 + MIN;
     const { w } = await passWorld($, on, passTick);
     w.disk.set(
-      `${ HOME }/.claude/shelf/orbit-ticks/${ B }.jsonl`,
+      `${ HOME }/.claude/shelf/board/orbit-ticks/${ B }.jsonl`,
       JSON.stringify({ at, id: 'o7', verdict }),
     );
     expect((await edit($, w, '/repo/x.ts')).deny === undefined).toBe(isOpen);
@@ -766,7 +766,7 @@ test('a tick quoting the file from ~ passes it', async ($, on) => {
 
 // FRM-596: x writes whom the seat came from and when on the record it makes coordinator; the old main's holds from before
 // then follow the seat to the new main alone
-const THREADS = '/home/.claude/shelf/threads.json';
+const THREADS = '/home/.claude/shelf/fleet/threads.json';
 const SWITCHED = 1_000_000 + 5 * MIN;
 function seats(on: On, threads: unknown) {
   on('env.get', () => ({ value: '/home' }));
@@ -938,7 +938,7 @@ for (const [ why, threads ] of [
     );
   });
 
-// FRM-571: each session's holder and holds land in `~/.claude/shelf/holds/<sid>.json`, the file x and x-mod-guard read
+// FRM-571: each session's holder and holds land in `~/.claude/shelf/board/holds/<sid>.json`, the file x and x-mod-guard read
 type ShelfFile = {
   holder: { pid?: number; start?: string; idleSince: number | null } | null;
   holds:  { file: string; at: number; landed?: boolean; top: string }[];

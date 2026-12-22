@@ -286,7 +286,7 @@ test("a 🍃-off coordinator's propose line reads its row", async ($, on) => {
   ]);
 });
 
-const HERDR_SETTINGS = '/home/.claude/shelf/herdr-settings/settings.json';
+const HERDR_SETTINGS = '/home/.claude/shelf/board/herdr-settings/settings.json';
 const herdrRows = (rows: Record<string, unknown>) =>
   JSON.stringify({ rows, v: 1 });
 
@@ -809,7 +809,7 @@ test('a 🍃 press from herdr flips this thread alone, and the next poll says it
   await start($);
   await w.clock.advance(3 * POLL_MS);
   const at = w.clock.now();
-  w.files[ '/home/.claude/shelf/band-presses/band.jsonl' ] = [
+  w.files[ '/home/.claude/shelf/board/band-presses/band.jsonl' ] = [
     { at, button: 'auto', on: false, sid: SID },
     { at: at + 1, button: 'auto', on: true, sid: 'another' },
   ]
@@ -817,7 +817,7 @@ test('a 🍃 press from herdr flips this thread alone, and the next poll says it
     .join('\n');
   await w.clock.advance(POLL_MS);
   const state = JSON.parse(
-    w.files[ `/home/.claude/shelf/herdr-state/${ SID }.json` ] ?? '{}',
+    w.files[ `/home/.claude/shelf/board/herdr-state/${ SID }.json` ] ?? '{}',
   ) as { bandTaken?: number };
   expect([
     storeFile(w).applied.sessions[ SID ],

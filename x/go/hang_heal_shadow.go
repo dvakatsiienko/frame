@@ -125,7 +125,7 @@ func hangShadow(told []string, rows []hangRow, cards []laneCard, quiet []quietLo
 }
 
 func readLaneCards() []laneCard {
-	path := storePath("X_LANES", ".claude/shelf/lanes.json")
+	path := storePath("X_LANES", ".claude/shelf/fleet/lanes.json")
 	if path == "" {
 		return nil
 	}
@@ -141,7 +141,7 @@ func readLaneCards() []laneCard {
 
 // today's and yesterday's quiet log, a file a UTC day: a ping held before midnight is flushed after it
 func readQuietLog(now int64) []quietLogLine {
-	dir := storePath("X_QUIET_LOG", ".claude/shelf/quiet-log")
+	dir := storePath("X_QUIET_LOG", ".claude/shelf/logs/quiet-log")
 	if dir == "" {
 		return nil
 	}

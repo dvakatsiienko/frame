@@ -50,7 +50,7 @@ keeps the classifier thread true: the engine (jev today, unless a better one win
 
 ### analysis
 
-1. the vet: `bun run jev:vet` streaks and every miss since the last run (`shelf/jev/<flow>.log`) — a miss pattern is a rubric to reword
+1. the vet: `bun run jev:vet` streaks and every miss since the last run (`script/jev/<flow>.log`) — a miss pattern is a rubric to reword
 2. `bun run jev:report` health, fixture coverage (every lane with ≥ 1 positive, the held-out split)
 3. the rubrics: `script/lib/jev-questions.ts` — every flow against the guide's rules; a rule the code breaks is a finding
 4. the guide: is every rule in it still true on our numbers?

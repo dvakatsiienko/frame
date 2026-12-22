@@ -22,7 +22,7 @@ export const PID = 4242;
 
 // the quiet log's file for a UTC day, its lines as the mod writes them, and the mod's append into a world's files
 export const logFile = (day: string) =>
-  `/home/.claude/shelf/quiet-log/${ day }.jsonl`;
+  `/home/.claude/shelf/logs/quiet-log/${ day }.jsonl`;
 export const logText = (lines: unknown[]) =>
   lines.map((l) => `${ JSON.stringify(l) }\n`).join('');
 export function appendLog(
@@ -451,7 +451,7 @@ export const ROUND_CODIE = '⚡ 🔧 codie: mods lane 5 | FRM-9';
 
 export const LANE = 'mods-lane-5 | FRM-9';
 
-export const ROUNDS_FILE = '/home/.claude/shelf/lane-rounds.json';
+export const ROUNDS_FILE = '/home/.claude/shelf/fleet/lane-rounds.json';
 
 // the shelf file's rounds as written, each with its unknown count; `roundsIn` without its time or that count, which the
 // unknown tests read from `roundsRaw`
@@ -548,7 +548,7 @@ export function alarmWorld(
   return { ...w, notified, scripted };
 }
 
-export const LANES = '/home/.claude/shelf/lanes.json';
+export const LANES = '/home/.claude/shelf/fleet/lanes.json';
 
 export const laneCard = (over = {}) => ({
   current: 0,

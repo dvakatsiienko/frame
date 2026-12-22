@@ -27,7 +27,7 @@ function home({ tab = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'crow-dec-'));
   const sessions = join(dir, '.claude/sessions');
   mkdirSync(sessions, { recursive: true });
-  mkdirSync(join(dir, '.claude/shelf'), { recursive: true });
+  mkdirSync(join(dir, '.claude/shelf/fleet'), { recursive: true });
   mkdirSync(join(dir, '.local/state/crow'), { recursive: true });
   mkdirSync(join(dir, 'bin'));
   const socket = join(dir, 's.sock');
@@ -56,7 +56,7 @@ function home({ tab = false } = {}) {
     `${ JSON.stringify({ message: { content: 'merge it' }, type: 'user' }) }\n`,
   );
   writeFileSync(
-    join(dir, '.claude/shelf/pr-verified.json'),
+    join(dir, '.claude/shelf/fleet/pr-verified.json'),
     JSON.stringify({ 'dvakatsiienko/frame#82': 'a2cfe573' }),
   );
   writeFileSync(
@@ -743,7 +743,7 @@ describe('a cadence wake at park', () => {
   ).join('');
   const usage = (fixture: ReturnType<typeof home>, used: number) =>
     writeFileSync(
-      join(fixture.dir, '.claude/shelf/cc-usage-window.json'),
+      join(fixture.dir, '.claude/shelf/fleet/cc-usage-window.json'),
       JSON.stringify({
         rate_limits: {
           five_hour: {

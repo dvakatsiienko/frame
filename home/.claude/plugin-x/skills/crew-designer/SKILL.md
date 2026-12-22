@@ -153,7 +153,7 @@ engineer. each names at most five problems, pinned to a region, each as problem 
 
 One line per spread in `~/frame/docs/test-drive/design-run.md`:
 date · app · brief version · mode · takes · artboards · tokens in/out · wall minutes · usage
-window % before and after (`~/.claude/shelf/cc-usage-window.json`, read at the start and the
+window % before and after (`shelf/fleet/cc-usage-window.json`, read at the start and the
 end) · pick minutes · rounds. output tokens come from this session's own footer at the spread's
 end («↓68.4k tokens»); never write «not measurable».
 

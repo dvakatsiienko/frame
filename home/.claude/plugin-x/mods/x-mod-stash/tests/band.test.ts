@@ -106,7 +106,7 @@ for (const [ why, status, chip ] of [
   test(`hang-heal's watcher ${ why }: ${ chip ? 'a red chip' : 'no chip' }`, async ($, on) => {
     const clock = world(on);
     on('fs.read', (_$, e) =>
-      e.path === '/home/.claude/shelf/hang-heal/status.json'
+      e.path === '/home/.claude/shelf/logs/hang-heal/status.json'
         ? {
             value: JSON.stringify({
               ...status,

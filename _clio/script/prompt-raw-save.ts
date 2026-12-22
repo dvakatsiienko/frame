@@ -186,7 +186,10 @@ export function newJoins(
 
 // the rows a turn took or joined, as x-mod-stash publishes them for herdr; unreadable → undefined, so no word of his is lost
 export function handedJoins(sessionId: string) {
-  const dir = path.join(process.env.HOME ?? '', '.claude/shelf/herdr-state');
+  const dir = path.join(
+    process.env.HOME ?? '',
+    '.claude/shelf/board/herdr-state',
+  );
   try {
     const { joins } = JSON.parse(
       readFileSync(path.join(dir, `${ sessionId }.json`), 'utf8'),
@@ -235,7 +238,7 @@ function saveHerdrJoins(
     const isFirstRun = !existsSync(seenFile);
     const joinsFile = path.join(
       process.env.HERDR_JOINS_DIR ??
-        path.join(process.env.HOME ?? '', '.claude/shelf/herdr-joins'),
+        path.join(process.env.HOME ?? '', '.claude/shelf/board/herdr-joins'),
       `${ sessionId }.jsonl`,
     );
     const seen = isFirstRun

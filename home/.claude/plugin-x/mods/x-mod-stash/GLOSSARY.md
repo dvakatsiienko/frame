@@ -21,7 +21,7 @@ Why an ask exists, and who started it when that is not the thread posting it: it
 _Avoid_: source, reason
 
 **Area**:
-What an ask is about, one word of `~/.claude/shelf/orbit-areas.txt` with the list's emoji, drawn before the ask's text.
+What an ask is about, one word of `~/frame/home/.claude/plugin-x/mods/x-mod-stash/orbit-areas.txt` with the list's emoji, drawn before the ask's text.
 _Avoid_: theme, tag, scope (a lane's)
 
 **Closing word**:
@@ -131,7 +131,7 @@ a short reply whose every word acknowledges («ok», «thanks», «noted», «un
 _Avoid_: ok line, bare reply
 
 **Herdr join**:
-a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, his words at a tool step as his own prompt (FRM-764), never starts one, reads `joined` in the thread's state file only once that turn completed, a sent one as it is delivered, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).
+a message dima writes in herdr's chatter for a thread, a row `{id, text, kind?}` in `~/.claude/shelf/board/herdr-joins/<sid>.jsonl`, a `typed`, `annotation`, `grade`, `slash` or `reaction` row in `MESSAGE_KINDS`, a kind no row names joining as «unknown kind» with an error logged: it joins through the one door, `slipstreamNotes` (FRM-712), and joins the thread's next turn or tool step, his words at a tool step as his own prompt (FRM-764), never starts one, reads `joined` in the thread's state file only once that turn completed, a sent one as it is delivered, and goes back to herdr (`herdr-joins/back/<sid>.jsonl`) when the thread ends first (FRM-584), a reaction row aside: it is dropped (FRM-582).
 _Avoid_: queued message (herdr's word for a draft it types into the prompt), herdr ping
 
 **Reaction** 🫟:
@@ -162,7 +162,7 @@ _Avoid_: keyword, vibe word
 A refresh asked of one session from a board's 🐦‍🔥 button: the session finishes its step, writes its handoff, names it through orbit's `op second-wind`, and the mod compacts onto that handoff and ingests it; its states are asked 🥚, writing ✍️, refreshing 🌀, cancelled, refused 🛑 (work started after «pending: none»), and stopped ⚠️ (the compact or its ingest was refused, the handoff still in the store).
 
 **Second-wind store**:
-`~/.claude/shelf/second-wind.json`, the one file that holds the five wind texts, each beside its default, and the applied second wind values; this mod alone writes it, any app reads it, and a text is edited through `pnpm mods:set second-wind-text` or herdr's settings.
+`~/.claude/shelf/board/second-wind.json`, the one file that holds the five wind texts, each beside its default, and the applied second wind values; this mod alone writes it, any app reads it, and a text is edited through `pnpm mods:set second-wind-text` or herdr's settings.
 _Avoid_: wind defaults file
 
 **Second wind auto**:
@@ -174,7 +174,7 @@ _Avoid_: refresh, graceful refresh, checkpoint request, molt
 _Avoid_: emoji file, emoji config
 
 **Turn log**:
-The 📊 rows this mod writes, one per main-loop turn of every session, under `~/.claude/shelf/events/<UTC day>/`, each a closed list of words and numbers, never a prompt, a tool argument, a path or an ask title; `x fleet stats` folds them. A thread's open stamp (`events/open/<sid>.json`) with no row of its start is a lost turn.
+The 📊 rows this mod writes, one per main-loop turn of every session, under `~/.claude/shelf/board/events/<UTC day>/`, each a closed list of words and numbers, never a prompt, a tool argument, a path or an ask title; `x fleet stats` folds them. A thread's open stamp (`events/open/<sid>.json`) with no row of its start is a lost turn.
 _Avoid_: event log, events, telemetry
 
 **Starter**:

@@ -77,7 +77,7 @@ test('the lanes file is written whole: a temp file beside it, moved over it', as
   expect([
     w.writes.filter((p) => p.includes('lanes.json')),
     Object.keys(w.files).filter((p) => p.includes('lanes.json')),
-  ]).toEqual([[ `/home/.claude/shelf/.lanes.json.${ PID }.tmp` ], [ FILE ]]);
+  ]).toEqual([[ `/home/.claude/shelf/fleet/.lanes.json.${ PID }.tmp` ], [ FILE ]]);
 });
 
 for (const [ why, input ] of [
@@ -470,7 +470,7 @@ test('a stale lane is told once, and again only after it moved and went stale an
 test('his text for a stale lane replaces the built-in line, its placeholders filled', async ($, on) => {
   const w = world(on, {
     files: {
-      '/home/.claude/shelf/herdr-settings/settings.json': JSON.stringify({
+      '/home/.claude/shelf/board/herdr-settings/settings.json': JSON.stringify({
         rows: {
           'stash.orbit.text.lane-stale':
             'heron: {id} «{title}» sat {n} turns, use {tool}',

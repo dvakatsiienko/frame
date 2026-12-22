@@ -48,7 +48,7 @@ dima, 2026-11-24: «output for me should be less tech-flavored and more human-re
 ## the run
 
 - the test of a reply is his two questions: is it said as to a colleague who was not in the room, and does it change something he uses or need his decision; a shape count never stands in for them
-- every run opens by reading each case in his comms log (`~/.claude/shelf/comms-log.jsonl`), his marked screenshots included
+- every run opens by reading each case in his comms log (`~/.claude/shelf/logs/comms-log.jsonl`), his marked screenshots included
 - the proof is one number, read the same way every run: how often he asks for plainer language, per 100 prompts
 - a run leaves the rule files no larger than it found them: a new line names the line it removes
 - thread and board are one comms surface: orbit, phases and glide are read with the replies, every run

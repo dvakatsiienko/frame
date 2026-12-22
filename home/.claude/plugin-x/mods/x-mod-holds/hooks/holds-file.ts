@@ -1,4 +1,4 @@
-// 🔒 `~/.claude/shelf/holds/<sid>.json`: the shape, read, change and prune of a session's holds file
+// 🔒 `~/.claude/shelf/board/holds/<sid>.json`: the shape, read, change and prune of a session's holds file
 
 import type { EngineInterface } from 'claude-code';
 
@@ -37,7 +37,7 @@ export async function writeWhole(
 }
 // twin end
 
-// `~/.claude/shelf/holds/<sid>.json`: a session's holder and its holds, their one home; x reads them there.
+// `~/.claude/shelf/board/holds/<sid>.json`: a session's holder and its holds, their one home; x reads them there.
 // a session writes only its own file, so «the earliest claim wins» needs no lock between sessions; subagents fire these
 // hooks under the session's id, so every change to its file waits its turn here
 const shelfQueue = serial();
@@ -45,7 +45,7 @@ const shelfQueue = serial();
 type HoldsFile = { holder: Holder | null; holds: Hold[] };
 
 export async function holdsDir($: EngineInterface) {
-  return `${ await $.env.get('HOME') }/.claude/shelf/holds`;
+  return `${ await $.env.get('HOME') }/.claude/shelf/board/holds`;
 }
 
 // a file that does not read or parse holds nothing
