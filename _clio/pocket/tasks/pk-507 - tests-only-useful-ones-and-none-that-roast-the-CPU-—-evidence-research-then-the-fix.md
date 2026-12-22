@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T12:09:58Z'
+updated_date: '2026-12-22T12:20:07Z'
 field_updated_at:
-  content: '2026-12-22T12:09:58.721Z'
+  content: '2026-12-22T12:20:07.239Z'
 labels:
   - s
 dependencies: []
@@ -40,4 +40,10 @@ held with it: FRM-779 (his «ok» for before Oxc, 13:28, now after the research 
 steps: 1 evidence, four reads into ~/frame/.scratch/tests-only-useful/ · 2 the report to him · 3 the research query, made with him · 4 the research lane · 5 the weighed decision
 
 22 Dec 14:15: the four evidence files are in ~/frame/.scratch/tests-only-useful/ (1-history, 2-environment, 3-cc-mods, 4-other-suites), the report went to dima, the research question's draft is research-query-draft.md beside them
+
+PK-507:W12 (2026-12-22 14:19, dima): the four research parts sound good for me. What I would add: also search for the best practice on when tests are best to run in modern multi-agent environments.
+PK-507:W13 (2026-12-22 14:19, dima): my concern is our tests running on commit. I'm not sure if it's still like this; maybe it's already fixed. I asked to rethink this approach, because our commits were incredibly slow, about 6 minutes, which is unacceptably long. Commits should be fast. ❓
+PK-507:W14 (2026-12-22 14:19, dima): think of it scaled to 20 lanes, for example. In an earlier month I had about 5 lanes in parallel, and we had very bad bottlenecks: everyone was committing and the tests ran on commits.
+PK-507:W15 (2026-12-22 14:19, dima): ask the researchers for the current best practices: does it actually make sense to run tests on commits, and if not, when is it best to run them? I want a reliable testing tactic that works but doesn't overload the system. ❓
+PK-507:W16 (2026-12-22 14:19, dima): in my case there is no separate Mac Mini for tests: one personal Mac that I use for my own purposes and that runs my fleet as well. How do we run tests properly there, at which moment: on commit, on push, or in CI only? ❓
 <!-- SECTION:NOTES:END -->
