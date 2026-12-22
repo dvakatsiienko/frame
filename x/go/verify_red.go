@@ -411,7 +411,7 @@ func cleanHolds(file string, got redRun, picked bool) error {
 	switch {
 	case got.broken != "":
 		return &Fail{Refused: true, Msg: "the clean run is broken, nothing mutated: " + got.broken, Next: "fix " + file + " until its own check passes", Log: nonBlank(got.log)}
-	case !got.ok:
+	case !got.ok && !(read.none && !read.ran):
 		names := failedNames(read)
 		msg := "the clean run is red, nothing mutated: " + strings.Join(names, ", ")
 		if len(names) == 0 {

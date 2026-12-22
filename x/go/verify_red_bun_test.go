@@ -123,7 +123,7 @@ func TestVerifyRedRunsFramesRunnerOnBun(t *testing.T) {
 	}
 
 	got, _ = verifyRedIn(t, f, nil, f.file, "=> 3;", "=> 4;", f.test, "--run", "no such name")
-	if got.code != 1 || !strings.Contains(got.stdout, "nothing mutated") {
+	if got.code != 1 || !strings.Contains(got.stdout, "ran no test") {
 		t.Fatalf("exit %d, want a refusal of a run that matched no test:\n%s", got.code, got.stdout)
 	}
 }
