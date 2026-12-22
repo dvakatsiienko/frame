@@ -405,7 +405,7 @@ export async function writeSteer(
                 (x) =>
                     x.id !== target.id
                         ? x
-                        : x.mark && !sameSteer(x.steer, steer)
+                        : !sameSteer(x.steer, steer)
                           ? { ...x, steer, steeredAt: now }
                           : { ...x, steer },
                 false,

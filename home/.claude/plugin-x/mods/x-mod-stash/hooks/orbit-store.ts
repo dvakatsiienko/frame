@@ -335,8 +335,16 @@ export async function absorbMarks(
                 const h = herdr.marks[a.id];
                 const m = isPressOn(h, a) ? h : undefined;
                 if (!m || a.isLocked || a.isResolved) return a;
-                // his later press on this board stands, whatever order the two are read in
-                if (m.at !== undefined && m.at < (a.pressedAt ?? 0)) return a;
+                // his newest press and his newest steer are two answers, each with its own time: a late read leaves what
+                // reading each in its order would
+                const said =
+                    !isTyped(a.id) &&
+                    m.steeredAt !== undefined &&
+                    m.steeredAt >= (a.steeredAt ?? 0)
+                        ? { ...a, steer: m.steer, steeredAt: m.steeredAt }
+                        : a;
+                if (m.at !== undefined && m.at < (a.pressedAt ?? 0))
+                    return said;
                 // a herdr ↩️ takes back a tick a turn already took, whose mark the turn end cleared: the deck's tick is a
                 // toggle, and the record would still stand for its 2 h
                 if (m.mark !== 'accepted') retracted.push(a);
@@ -346,20 +354,12 @@ export async function absorbMarks(
                 if (m.mark === 'accepted' && a.mark !== 'accepted')
                     accepted.push(a);
                 return {
-                    ...a,
+                    ...said,
                     isChanged: false,
                     isHerdrMark: true,
                     mark: m.mark,
                     markedAt: m.mark ? m.at : undefined,
                     pressedAt: m.at,
-                    steer: isTyped(a.id)
-                        ? a.steer
-                        : m.isSteerEdit
-                          ? m.steer
-                          : // his untick from herdr takes back the steer his tick brought
-                            !m.mark
-                            ? undefined
-                            : (a.steer ?? m.steer),
                 };
             }),
             plan: planMarked(o.plan, herdr.marks.plan),

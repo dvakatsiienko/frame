@@ -130,17 +130,27 @@ export function herdrTicks(text: string, after: number) {
         )
             continue;
         last = Math.max(last, at);
-        if ((marks[id]?.at ?? -1) > at) continue;
+        const was = marks[id];
+        if ((was?.at ?? -1) > at) continue;
+        // an empty steer is one he cleared since his last press, an untick takes back the steer his tick brought, and a
+        // press with none leaves the steer an earlier press on the same question changed
+        const said =
+            verdict === 'untick' || typeof steer === 'string'
+                ? {
+                      steeredAt: at,
+                      ...(verdict !== 'untick' &&
+                      typeof steer === 'string' &&
+                      steer.trim()
+                          ? { steer }
+                          : {}),
+                  }
+                : was && was.text === asked && was.pick === pick
+                  ? { steer: was.steer, steeredAt: was.steeredAt }
+                  : {};
         marks[id] = {
             at,
             mark: HERDR_MARK[verdict],
-            // an empty steer is one he cleared since his last press
-            ...(verdict !== 'untick' && typeof steer === 'string'
-                ? {
-                      isSteerEdit: true,
-                      ...(steer.trim() ? { steer } : {}),
-                  }
-                : {}),
+            ...said,
             ...(typeof asked === 'string' ? { text: asked } : {}),
             ...(typeof pick === 'string' ? { pick } : {}),
         };
@@ -440,6 +450,7 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
                       markedAt: undefined,
                       pressedAt: was.pressedAt,
                       steer: was.steer,
+                      steeredAt: was.steeredAt,
                   }
                 : a;
         }),

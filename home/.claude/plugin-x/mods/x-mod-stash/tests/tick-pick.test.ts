@@ -697,6 +697,68 @@ for (const [how, first, verdict, stands] of [
         ]);
     });
 
+// his newest press and his newest steer are two answers: whatever board each came from, one late read of herdr's presses
+// leaves what the order he made them in says
+const LATE_READS = {
+    'a board steer, a herdr steer': 'S k',
+    'a board steer, a herdr tick with none': 'S t',
+    'a board steer, a herdr untick': 'T S u',
+    'a board steer, one cleared in herdr': 'S e',
+    'a board tick, a herdr untick': 'T u',
+    'a herdr steer, a board steer': 'T k S',
+    'a herdr steer, a board steer cleared, a board tick': 'S k C T',
+    'a herdr steer, a board tick': 'k T',
+    'a herdr steer, a board tick and untick': 'k T T',
+    'a herdr steer, a herdr tick with none': 'k t',
+    'a herdr steer, a herdr tick with none, a board steer': 'k t S',
+    'a herdr steer, a herdr untick and tick': 'k u t',
+    'a herdr untick, a board steer, a board tick': 'k u S T',
+    'a steer cleared in herdr, a board tick': 'S e T',
+} as const;
+const HERDR_PRESSES = {
+    e: { steer: '', verdict: 'tick' },
+    k: { steer: 'kiwi', verdict: 'tick' },
+    t: { verdict: 'tick' },
+    u: { verdict: 'untick' },
+};
+for (const [name, order] of Object.entries(LATE_READS))
+    test(`a late read of herdr's presses keeps his order: ${name}`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        const race = pressRace(on);
+        await start($);
+        const ui = await board($);
+        await add($, ['push `origin`', 'yes']);
+        let mark: string | undefined;
+        let steer = '';
+        let presses = '';
+        for (const step of order.split(' ')) {
+            if (step === 'T') {
+                await ui.press({ key: 'orbit:accepted:o1' });
+                // the board has not read herdr's presses yet, so its own mark is what its button flips
+                mark = askOf(race, 'o1')?.mark;
+            } else if (step === 'S' || step === 'C') {
+                steer = step === 'S' ? 'mango' : '';
+                await ui.input({ key: 'orbit:steer:o1', text: steer });
+            } else {
+                const p = HERDR_PRESSES[step as keyof typeof HERDR_PRESSES];
+                presses += press({ at: w.clock.now(), id: 'o1', ...p });
+                mark = p.verdict === 'tick' ? 'accepted' : undefined;
+                if ('steer' in p) steer = p.steer;
+                if (p.verdict === 'untick') steer = '';
+            }
+            await w.clock.advance(5_000);
+        }
+        files[HERDR_FILE] = presses;
+        await w.clock.advance(10_000);
+        const ask = askOf(race, 'o1') as { mark?: string; steer?: string };
+        expect([ask.mark, ask.steer ?? '', race.ticks.length]).toEqual([
+            mark,
+            steer,
+            mark ? 1 : 0,
+        ]);
+    });
+
 test("a steer changed in the board's own box over a queued prompt is heard", async ($, on) => {
     const w = world(on, {});
     on('turn.start', (_$, e) => ({ turnId: e.turnId }));

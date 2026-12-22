@@ -58,8 +58,8 @@ export type AskWords = {
 export type RemoteMark = {
     mark?: 'accepted' | 'rejected';
     steer?: string;
-    // the steer came with the press, so it replaces the session's own instead of yielding to it
-    isSteerEdit?: boolean;
+    // when a press last changed the steer, one that cleared it too; none when no press read here touched it
+    steeredAt?: number;
     at: number;
 };
 
@@ -267,7 +267,7 @@ export type OrbitAsk = AskOrigin & {
     // new round or the turn that answered it
     openedAt?: number;
     pressedAt?: number;
-    // when he changed the steer of a marked ask on this board: a queued prompt that carried the old one is not its answer
+    // when he last changed its steer on either board: a queued prompt that carried the old one is not its answer
     steeredAt?: number;
     // the mark came from herdr's ticks file, which any agent can write: its turn reads it labelled, to weigh (FRM-552)
     isHerdrMark?: boolean;
