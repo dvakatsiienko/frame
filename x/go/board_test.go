@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -80,6 +81,19 @@ func TestBareXFitsOneScreen(t *testing.T) {
 
 		if lines := strings.Count(strings.TrimRight(screen, "\r\n"), "\n") + 1; code != 0 || lines > 30 {
 			t.Errorf("%d cols: exit %d, %d lines on a 30-row terminal:\n%s", cols, code, lines, screen)
+		}
+	}
+}
+
+func TestTheHelpBoardNamesEveryExitCode(t *testing.T) {
+	t.Parallel()
+	var told []string
+	for _, row := range exitLines() {
+		told = append(told, sgr.ReplaceAllString(row[0], ""))
+	}
+	for name, code := range exits {
+		if !slices.Contains(told, strconv.Itoa(code)) {
+			t.Errorf("the help board leaves out exit %d (%s): %v", code, name, told)
 		}
 	}
 }
