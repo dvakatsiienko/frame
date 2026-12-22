@@ -8,7 +8,13 @@ import { liveStore } from './store.ts';
 // instead of copying the mods tree
 // his tick on an orbit ask quoting a floor command opens it once; a sign or a merge word is no guard's door any more
 export const NOW = 1_000_000;
-export type Tick = { at: number; id: string; targets: string[]; text: string };
+export type Tick = {
+    at: number;
+    id: string;
+    pressedAt?: number;
+    targets: string[];
+    text: string;
+};
 export const tickOn = (command: string, id = 'o1'): Tick => ({
     at: NOW,
     id,

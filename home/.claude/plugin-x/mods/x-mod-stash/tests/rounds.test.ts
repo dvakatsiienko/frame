@@ -7,7 +7,6 @@ import {
     LANE,
     ROUNDS_FILE,
     ROUND_CODIE,
-    SID,
     kept,
     roundsIn,
     roundsRaw,
@@ -1007,134 +1006,33 @@ test('round 4 tells the coordinator the lane and the count, once, and warns the 
     ]);
 });
 
-// a wing that runs the lane by its glide card hears the line, not main clio
-const WING = {
-    hostSessionId: 'local_wing',
-    name: '🦉🪽 clio: wing 2',
+// the line goes where the codie's record says, the one rule every sender asks
+const TILDE_ROW = { pid: 72, sessionId: 'tilde-sid', ...recordOf('🪼 tilde') };
+const WING_ROW = {
     pid: 71,
     sessionId: 'wing-sid',
+    ...recordOf('🦉🪽 clio: wing 2'),
 };
-
-const wingLane = (over: Record<string, unknown> = {}) => ({
-    '/home/.claude/shelf/lanes.json': JSON.stringify({
-        lanes: [
-            {
-                current: 0,
-                history: [],
-                id: 'l1',
-                items: [{ done: false, text: 'the round store' }],
-                members: { codie: SID },
-                movedAt: 0,
-                runner: WING.name,
-                title: 'mods lane 5',
-                ...over,
-            },
-        ],
-    }),
-});
-
-for (const [why, lanes, peer, to] of [
-    ['a live wing runs its card', wingLane(), true, WING.sessionId],
+for (const [why, record, threads, to] of [
+    ['tilde, live', { coordinator: 'tilde' }, [TILDE_ROW], 'tilde-sid'],
+    ['a wing, live', { coordinator: 'clio-wing-2' }, [WING_ROW], 'wing-sid'],
     [
-        'a later card of a gone wing links it too',
-        {
-            '/home/.claude/shelf/lanes.json': JSON.stringify({
-                lanes: [
-                    ...JSON.parse(wingLane()['/home/.claude/shelf/lanes.json'])
-                        .lanes,
-                    ...JSON.parse(
-                        wingLane({ id: 'l2', runner: '🦉🪽 clio: wing 9' })[
-                            '/home/.claude/shelf/lanes.json'
-                        ],
-                    ).lanes,
-                ],
-            }),
-        },
-        true,
-        WING.sessionId,
-    ],
-    ['the card is ended', wingLane({ endedAt: 1 }), true, CLIO.sessionId],
-    ["the card's wing is gone", wingLane(), false, CLIO.sessionId],
-    [
-        'the card links another codie',
-        wingLane({ members: { codie: 'other-sid' } }),
-        true,
+        'another wing',
+        { coordinator: 'clio-wing-9' },
+        [WING_ROW],
         CLIO.sessionId,
     ],
-    // a real card keeps its codie by registry name (sixth sense, FRM-504 exit 2)
+    ['a tilde that is gone', { coordinator: 'tilde' }, [], CLIO.sessionId],
     [
-        'the card names its codie as the registry does',
-        wingLane({ members: { codie: ROUND_CODIE } }),
-        true,
-        WING.sessionId,
+        'a tilde that is gone, a live wing its dispatcher',
+        { coordinator: 'tilde', dispatchedBy: 'clio-wing-2' },
+        [WING_ROW],
+        'wing-sid',
     ],
-    [
-        'the card names its codie by a name it has since left, linked by id',
-        wingLane({
-            linkedIds: { codie: SID },
-            members: { codie: '⚡ 🔧 codie: mods lane 5 | FRM-1' },
-        }),
-        true,
-        WING.sessionId,
-    ],
-    [
-        'the card names another codie, linked by another id',
-        wingLane({
-            linkedIds: { codie: 'other-sid' },
-            members: { codie: '⚡ 🔧 codie: herdr | FRM-2' },
-        }),
-        true,
-        CLIO.sessionId,
-    ],
-    // a resume under a new id leaves the linked one behind: the name still finds the card
-    [
-        'the card names its codie as the registry does, linked by an id it left',
-        wingLane({
-            linkedIds: { codie: 'left-sid' },
-            members: { codie: ROUND_CODIE },
-        }),
-        true,
-        WING.sessionId,
-    ],
+    ['nobody', {}, [TILDE_ROW, WING_ROW], CLIO.sessionId],
 ] as const)
-    test(`past the cap the line goes to ${to === WING.sessionId ? 'the wing' : 'main clio'}: ${why}`, async ($, on) => {
-        const w = roundWorld(on, {
-            files: {
-                ...lanes,
-                ...(peer
-                    ? {
-                          [`/home/.claude/sessions/${WING.pid}.json`]:
-                              JSON.stringify(WING),
-                      }
-                    : {}),
-            },
-            threads: peer
-                ? [
-                      {
-                          pid: WING.pid,
-                          sessionId: WING.sessionId,
-                          ...recordOf(WING.name),
-                      },
-                  ]
-                : [],
-        });
-        await start($);
-        await sendRounds($, 4);
-        expect(w.told.map((t) => t.to)).toEqual([to]);
-    });
-
-// a codie whose record names tilde as its coordinator is heard by the live tilde, else by main clio
-for (const [why, record, to] of [
-    ['its record names tilde', { coordinator: 'tilde' }, 'tilde-sid'],
-    ['its record names no coordinator', {}, CLIO.sessionId],
-] as const)
-    test(`past the cap the line goes to ${to === CLIO.sessionId ? 'main clio' : 'tilde'}: ${why}`, async ($, on) => {
-        const w = roundWorld(on, {
-            record,
-            threads: [
-                { pid: 72, sessionId: 'tilde-sid', ...recordOf('🪼 tilde') },
-            ],
-        });
+    test(`past the cap, the record names ${why}: the line goes to ${to}`, async ($, on) => {
+        const w = roundWorld(on, { record, threads: [...threads] });
         await start($);
         await sendRounds($, 4);
         expect(w.told.map((t) => t.to)).toEqual([to]);

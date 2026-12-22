@@ -1,5 +1,5 @@
 import { expect, test } from './shared-boot.ts';
-import { NOW, bash, tickOn, world } from './ticks-world.ts';
+import { NOW, type Tick, bash, tickOn, world } from './ticks-world.ts';
 
 // FRM-580 and FRM-566 took two ticks or a raw api call for one sign: now the label and the body line run as written
 for (const command of [
@@ -222,4 +222,103 @@ test("a brake release behind x's own flags is still read", async ($, on) => {
         'x --json lane merge-auto 5 --release-brake --dima-ok 5',
     );
     expect([r.deny?.includes('brake'), ran]).toEqual([true, []]);
+});
+
+// his newest press in herdr's file counts before x-mod-stash has read it: the call that would read it is the ticked
+// command itself. each row: when the stash's orbit has the ask pressed (none once a turn ended), and the presses there
+const PRESSES = '/home/.claude/shelf/orbit-ticks/t1t1t1t1-0000.jsonl';
+const DROP = 'git branch -D foo';
+for (const [how, pressedAt, presses, runs] of [
+    ['its press alone in the file', NOW - 9, [['o1', 'tick', -9]], 1],
+    [
+        'taken back since',
+        NOW - 9,
+        [
+            ['o1', 'tick', -9],
+            ['o1', 'untick', -5],
+        ],
+        0,
+    ],
+    ['taken back, its press pruned', NOW - 9, [['o1', 'untick', -5]], 0],
+    ['turned to a replay', NOW - 9, [['o1', 'replay', -5]], 0],
+    [
+        'taken back and ticked again',
+        NOW - 9,
+        [
+            ['o1', 'untick', -5],
+            ['o1', 'tick', -3],
+        ],
+        1,
+    ],
+    ['another ask taken back', NOW - 9, [['o2', 'untick', -5]], 1],
+    ['ticked on the board after an untick', NOW, [['o1', 'untick', -5]], 1],
+    ['taken back after its turn ended', undefined, [['o1', 'untick', 0]], 0],
+    ['an untick from before the tick', undefined, [['o1', 'untick', -5]], 1],
+] as const)
+    test(`a tick x-mod-stash recorded, ${how}: its command runs ${runs} times`, async ($, on) => {
+        const w = world(on, [tickOn(DROP)]);
+        on('state.get', (_$, e, next) =>
+            e.plugin === 'x-mod-stash' && e.key === 'orbit'
+                ? {
+                      value: {
+                          value: {
+                              asks: [
+                                  {
+                                      id: 'o1',
+                                      isLocked: true,
+                                      mark: 'accepted',
+                                      pick: 'yes',
+                                      pressedAt,
+                                      text: tickOn(DROP).text,
+                                  },
+                              ],
+                              turns: 1,
+                          },
+                          version: 1,
+                      },
+                  }
+                : next(e as never),
+        );
+        on('fs.read', (_$, e, next) =>
+            e.path === PRESSES
+                ? {
+                      value: presses
+                          .map(([id, verdict, at]) =>
+                              JSON.stringify({
+                                  at: NOW + at,
+                                  id,
+                                  text: tickOn(DROP).text,
+                                  verdict,
+                              }),
+                          )
+                          .join('\n'),
+                  }
+                : next(e as never),
+        );
+        // the second call finds what the first left: never one press as two ticks
+        await bash($, DROP);
+        await bash($, DROP);
+        expect(w.ran.filter((c) => c.includes(DROP))).toHaveLength(runs);
+    });
+
+// the security read of slice B: the press ran the command, then x-mod-stash recorded it and herdr pruned it from the file
+test('a press that ran its command, then recorded and pruned: the record runs nothing more', async ($, on) => {
+    const ticks: Tick[] = [];
+    const w = world(on, ticks);
+    const { text } = tickOn(DROP);
+    let file = JSON.stringify({ at: NOW - 3, id: 'o1', text, verdict: 'tick' });
+    const asks = [{ id: 'o1', mark: 'accepted', pick: 'yes', text }];
+    on('state.get', (_$, e, next) =>
+        e.plugin === 'x-mod-stash' && e.key === 'orbit'
+            ? { value: { value: { asks, turns: 1 }, version: 1 } }
+            : next(e as never),
+    );
+    on('fs.read', (_$, e, next) =>
+        e.path === PRESSES ? { value: file } : next(e as never),
+    );
+    await bash($, DROP);
+    ticks.push({ ...tickOn(DROP), pressedAt: NOW - 3 });
+    file = '';
+    await bash($, DROP);
+    expect(w.ran.filter((c) => c.includes(DROP))).toHaveLength(1);
 });

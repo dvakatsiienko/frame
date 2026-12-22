@@ -348,6 +348,8 @@ export type StashTick = {
     text: string;
     targets: string[];
     at: number;
+    // when he pressed it in herdr, the time x-mod-guard reads that same press by in herdr's own file
+    pressedAt?: number;
 };
 
 // the session's orbit: its asks oldest first, the next id's number, the main turns ended so far, and the plan with

@@ -156,10 +156,11 @@ export async function takeLaneSteers($: EngineInterface) {
         const lanes = await readLanes($);
         const steers = await laneSteers($);
         read = { lanes, steers, taken: [] };
+        // a registry that would not read names no runner: the steer stays pressed for the next read
         for (const l of await lanesRun(
             $,
             lanes.filter((l) => !l.endedAt && steers[l.id]?.isTaken),
-        )) {
+        ).catch(() => [])) {
             await $.store.delete(LANE_STEER + l.id);
             read.taken.push(l);
         }
@@ -344,7 +345,7 @@ export async function composePrompt(
         ? await lanesRun(
               $,
               (await readLanes($)).filter((l) => !l.endedAt),
-          )
+          ).catch(() => [])
         : [];
     const staleNow = live.filter(
         (l) =>

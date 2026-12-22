@@ -123,12 +123,12 @@ const pingOf = (line: Line | undefined): Ping | undefined =>
     line && isPingTag(line.tag) ? line : line?.ping;
 const lineDoneAt = (line: Line | undefined) =>
     line?.tag === 'done' ? line.at : line?.doneAt;
-// a member's newest tagged line, per sid: a parked member's [done] outlives the day's log
+// a member's newest tagged line in the books of the thread that received it, per sid: a parked member's [done] outlives the day's log
 export async function quietKeepTagged(
     $: EngineInterface,
     lines: Pick<QuietLogLine, 'at' | 'handedOver' | 'sid' | 'tag'>[],
-    owner = MAIN_OWNER,
 ) {
+    const owner = ownerOf(await selfRecord($)) || MAIN_OWNER;
     const key = bookKey(QUIET_TAGGED, owner);
     const tagged = lines.filter((l) =>
         QUIET_KINDS.some((k) => k.kind === l.tag),

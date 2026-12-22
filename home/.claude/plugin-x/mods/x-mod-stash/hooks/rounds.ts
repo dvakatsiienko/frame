@@ -3,10 +3,8 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { whileLocked } from './joins.ts';
 import { readPlanSteps } from './lanes-reads.ts';
 import type { PlanRead } from './lanes-rules.ts';
-import { readLanes } from './lanes-store.ts';
 import {
     ROUND_CAP,
     type RoundScope,
@@ -18,20 +16,16 @@ import {
     roundOf,
     severeOf,
 } from './parse.ts';
-import { isToCoordinator, laneMember, registry } from './roster.ts';
+import { isToCoordinator } from './roster.ts';
 import {
-    MAIN_ROLE,
-    TILDE_ROLE,
-    type ThreadRecord,
-    WING_ROLE,
     homeDir,
     identity,
-    runnerOf,
+    leadOf,
     selfRecord,
     sessionName,
-    threadRecords,
 } from './session-identity.ts';
-import { bare, errorText, memberKey, text, writeWhole } from './util.ts';
+import { whileLocked } from './shelf-lock.ts';
+import { errorText, text, writeWhole } from './util.ts';
 
 // clean: the rounds whose line named «P0/P1: 0», unknown: those that named no «P0/P1: n», each written only once one
 // did; count − clean is what the cap reads, the unknown ones among it. severe: the rounds that named a P0 or P1 past 0,
@@ -362,7 +356,7 @@ export async function laneRoundLine(
     const isUncounted = severe === undefined && counted.severe === 0;
     const told = await capTold(
         $,
-        self,
+        self.sessionId,
         capLine(
             scope ? `${key}, all its slices` : key,
             open,
@@ -374,38 +368,9 @@ export async function laneRoundLine(
     );
     return roundLine(open, unknown, told, isUncounted, scope);
 }
-// past the cap, each new round: one line to the lane's coordinator, the live tilde when this codie's record names it,
-// else the live wing whose glide card links this codie, else main clio; the reason it did not go, else undefined
-async function capTold(
-    $: EngineInterface,
-    { coordinator, sessionId: sid }: ThreadRecord,
-    text: string,
-) {
-    const threads = (await threadRecords($)).filter(
-        (t) => t.pid !== undefined && t.sessionId !== sid,
-    );
-    const name = await sessionName($);
-    const rows = await registry($).catch(() => []);
-    let wing: ThreadRecord | undefined;
-    for (const card of await readLanes($)) {
-        const { runner } = card;
-        const codie = card.members.codie;
-        if (card.endedAt || !runner || !codie) continue;
-        // the card's codie as every reader finds it, else by name: a resume under a new id leaves the linked one behind
-        const isMine =
-            (await laneMember($, rows, card, 'codie')).sid === sid ||
-            memberKey(codie) === memberKey(name ?? '');
-        if (!isMine) continue;
-        wing ??= threads.find(
-            (t) => t.role === WING_ROLE && bare(runnerOf(t)) === bare(runner),
-        );
-    }
-    const lead =
-        (coordinator === TILDE_ROLE
-            ? threads.find((t) => t.role === TILDE_ROLE)
-            : undefined) ??
-        wing ??
-        threads.find((t) => t.role === MAIN_ROLE);
+// past the cap, each new round: one line to the codie's coordinator; the reason it did not go, else undefined
+async function capTold($: EngineInterface, sid: string, text: string) {
+    const lead = await leadOf($, sid);
     if (!lead?.sessionId) return 'no live coordinator';
     const sent = await $.session
         .send({

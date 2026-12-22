@@ -7,8 +7,10 @@ import { LEDGER_EVERY_MS } from './quiet-books.ts';
 import type { Registered } from './roster.ts';
 import {
     MAIN_OWNER,
+    TILDE_ROLE,
     type ThreadRecord,
     WING_ROLE,
+    coordinatorOf,
     isMember,
     ownerOf,
 } from './session-identity.ts';
@@ -103,6 +105,9 @@ async function logUnknown(
         `x-mod-stash: ${name} reads «${word}», a status the dialog wake does not know`,
     );
 }
+// a wing or tilde: a member's dialog is hers, and one of her own is main's
+const isLaneSeat = (t: ThreadRecord) =>
+    t.role === WING_ROLE || t.role === TILDE_ROLE;
 // the dialogs due to this clio, past their 3 min and not said to her yet; undefined when her turn runs, so nothing is said
 export async function dueDialogs(
     $: EngineInterface,
@@ -119,7 +124,7 @@ export async function dueDialogs(
     },
 ): Promise<DueDialog[] | undefined> {
     const reads = threads
-        .filter((t) => isMember(t.role) || t.role === WING_ROLE)
+        .filter((t) => isMember(t.role) || isLaneSeat(t))
         .flatMap((t) => {
             const row = rows.find(
                 (r) => r.isAlive && r.base.sid === t.sessionId,
@@ -128,17 +133,14 @@ export async function dueDialogs(
         });
     const runners = new Set(
         reads
-            .filter((r) => r.t.role === WING_ROLE)
+            .filter((r) => isLaneSeat(r.t))
             .filter((r) => r.dialog === 'none' || r.dialog === 'unknown')
             .map((r) => ownerOf(r.t)),
     );
     const due: DueDialog[] = [];
     for (const { dialog, row, t } of reads) {
         const { name, sid, status, statusSince } = row.base;
-        const runner =
-            t.role !== WING_ROLE && t.coordinator && runners.has(t.coordinator)
-                ? t.coordinator
-                : MAIN_OWNER;
+        const runner = coordinatorOf(t, (owner) => runners.has(owner));
         if (runner !== ownerOf(self)) continue;
         if (dialog === 'unknown') {
             const word = [status ?? 'no status', row.waitingFor];

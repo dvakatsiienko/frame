@@ -38,7 +38,14 @@ export async function laneCall(
     // the file as the lock holds it, where a card made or moved since would otherwise skip it
     const refusalOn = async (lanes: StashLane[]) => {
         const card = lanes.find((l) => l.id === oneLine(input.id));
-        if (side && input.act !== 'create' && card && !(await seat.runs(card)))
+        const isHers =
+            !side ||
+            input.act === 'create' ||
+            !card ||
+            (await seat.runs(card).catch(() => undefined));
+        if (isHers === undefined)
+            return 'orbit glide: the session registry did not read, so who runs the lane is unknown and nothing was written; send it again';
+        if (!isHers)
             return `orbit glide: lane ${card.id} is not one ${side} runs; its own coordinator writes it, or ${LANE_OWNER}`;
         if (
             input.act === 'edit' &&

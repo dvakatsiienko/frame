@@ -30,23 +30,28 @@ export type Tick = {
 };
 // his presses on x-herdr-orbit for this session (FRM-544 slice 1, reversing FRM-552's decision 4 on his word); no rule
 // keeps an agent's write out of that folder since FRM-581, the check below is what stands; a file that cannot be read is no tick
-async function herdrTicks($: EngineInterface): Promise<Tick[]> {
+async function herdrPresses($: EngineInterface) {
     const sid = await $.session.id().catch(() => undefined);
     const home = await $.env.get('HOME').catch(() => undefined);
-    if (!sid || !home) return [];
+    if (!sid || !home) return { asks: [], text: '' };
     const text = await $.fs
         .read(`${home}/.claude/shelf/orbit-ticks/${sid}.jsonl`)
         .catch(() => '');
-    // a press counts only while this session's own orbit, x-mod-stash's owner-written `$.state`, holds that ask with its
-    // text and his accepted mark: his take-back on the seat board ends it, and a press a forged store aimed here
-    // matches no ask of this seat's that he accepted (wisphunter on 15a31816)
     const { value: orbit } = await $.state
         .get(STASH_ORBIT)
         .catch(() => ({ value: undefined }));
+    return { asks: orbit?.asks ?? [], text };
+}
+type Recorded = Tick & { pressedAt?: number };
+type Presses = Awaited<ReturnType<typeof herdrPresses>>;
+function herdrTicks({ asks, text }: Presses): Tick[] {
+    // a press counts only while this session's own orbit, x-mod-stash's owner-written `$.state`, holds that ask with its
+    // text and his accepted mark: his take-back on the seat board ends it, and a press a forged store aimed here
+    // matches no ask of this seat's that he accepted (wisphunter on 15a31816)
     // a press carrying a pick holds only while the ask still has it: a follow that swaps the pick after his press
     // never moves his tick to the new command (FRM-661)
     const pressed = pressTicks(text).flatMap((t) => {
-        const a = orbit?.asks.find(
+        const a = asks.find(
             (a) =>
                 `herdr:${a.id}` === t.id &&
                 a.text === t.text &&
@@ -60,7 +65,7 @@ async function herdrTicks($: EngineInterface): Promise<Tick[]> {
     });
     // x-herdr-orbit prunes a press from the file once x-mod-stash has taken it, so his next press there drops it: the
     // accepted mark x-mod-stash kept from it stands for the press, at the time it was marked (wing 1's o13, 19:08)
-    const marked = (orbit?.asks ?? []).flatMap((a) =>
+    const marked = asks.flatMap((a) =>
         a.mark === 'accepted' &&
         a.isHerdrMark &&
         typeof a.markedAt === 'number' &&
@@ -80,11 +85,30 @@ async function herdrTicks($: EngineInterface): Promise<Tick[]> {
     );
     return [...pressed, ...marked];
 }
-const pressedSince = (text: string, id: string, at: number) =>
+// an untick or a 🔁 there since a recorded tick's own press takes that tick back, a tick after it being another one: the
+// ticked command's own call may be the one that would read it, so the record still stands (FRM-768)
+const isTakenBack = (t: Recorded, { asks, text }: Presses) =>
+    pressedSince(
+        text,
+        t.id,
+        t.pressedAt ?? asks.find((a) => a.id === t.id)?.pressedAt ?? t.at,
+        (verdict) => verdict === 'untick' || verdict === 'replay',
+    );
+const pressedSince = (
+    text: string,
+    id: string,
+    at: number,
+    isCounted = (_verdict: unknown) => true,
+) =>
     text.split('\n').some((line) => {
         try {
-            const p = JSON.parse(line) as { at?: unknown; id?: unknown };
-            return p.id === id && typeof p.at === 'number' && p.at >= at;
+            const p = JSON.parse(line) as Record<string, unknown>;
+            return (
+                p.id === id &&
+                typeof p.at === 'number' &&
+                p.at >= at &&
+                isCounted(p.verdict)
+            );
         } catch {
             return false;
         }
@@ -106,23 +130,30 @@ async function takeTick(
 ) {
     const scope = (t: Tick) =>
         typeof scopeOf === 'string' ? scopeOf : scopeOf(t);
-    const { value: seatTicks = [] } = await $.state
+    const { value: recorded = [] } = await $.state
         .get(TICKS)
         .catch(() => ({ value: [] }));
+    const presses = await herdrPresses($);
+    const seatTicks = recorded.filter((t) => !isTakenBack(t, presses));
     // x-mod-stash records a herdr press it absorbed as a tick of its own: one press, so the record stands for both
-    const herdr = (await herdrTicks($)).filter(
+    const herdr = herdrTicks(presses).filter(
         (t) =>
             !seatTicks.some(
                 (s) => `herdr:${s.id}` === t.id && s.at >= t.at && covers(s),
             ),
     );
-    const ticks = [...seatTicks, ...herdr];
+    const ticks: Recorded[] = [...seatTicks, ...herdr];
     const spent = await readSpent($);
     const now = await $.clock.now();
-    const keys = (t: Tick) =>
-        [t.at, t.markAt]
+    // one press, however it is read: a record made from a herdr press is spent as that press, and the press as the record
+    const keys = (t: Recorded) => [
+        ...[t.at, t.markAt]
             .filter((at) => at !== undefined)
-            .map((at) => `${t.id}@${at}:${scope(t)}`);
+            .map((at) => `${t.id}@${at}:${scope(t)}`),
+        ...(t.pressedAt === undefined
+            ? []
+            : [`herdr:${t.id}@${t.pressedAt}:${scope(t)}`]),
+    ];
     const tick = [...ticks]
         .reverse()
         .find(

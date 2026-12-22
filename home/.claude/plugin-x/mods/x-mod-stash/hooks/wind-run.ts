@@ -25,9 +25,9 @@ import {
     currentId,
     homeDir,
     identity,
+    leadOf,
     selfRecord,
     sessionName,
-    threadRecords,
 } from './session-identity.ts';
 import { partsShown, readNumber } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
@@ -274,7 +274,12 @@ export async function takeFill($: EngineInterface, fill: number | undefined) {
         isWindOpen(await windOf($, sid))
     ) {
         mark.overrun = true;
-        await overrunTold($, sid, fill).catch(() => undefined);
+        // a member that ignores its ask: one line to its coordinator
+        await tellLead(
+            $,
+            sid,
+            WIND_LINES.overrun((await sessionName($)) ?? sid, fill),
+        ).catch(() => undefined);
     }
     if (JSON.stringify(mark) !== JSON.stringify(was))
         await $.store.set(FILL + sid, mark);
@@ -288,18 +293,6 @@ export async function fillGivenBack($: EngineInterface, was: FillMark) {
 // an ask still standing: dima's take-back deletes the key, a running or stopped wind needs no nudge
 const isWindOpen = (w: StashWind | undefined) =>
     w?.state === 'asked' || w?.state === 'writing';
-// a member that ignores its ask: one line to the coordinator, never from the coordinator's own thread
-async function overrunTold($: EngineInterface, sid: string, fill: number) {
-    const lead = (await threadRecords($)).find(
-        (t) =>
-            t.role === MAIN_ROLE && t.pid !== undefined && t.sessionId !== sid,
-    );
-    if (!lead?.sessionId) return;
-    await $.session.send({
-        text: WIND_LINES.overrun((await sessionName($)) ?? sid, fill),
-        to: { sessionId: lead.sessionId },
-    });
-}
 // at a turn's start: the ask joins once and becomes writing; a cancel joins once and leaves. `was` is what a dropped
 // prompt puts back (`windGivenBack`)
 export async function takeWind($: EngineInterface, isOwner: boolean) {
@@ -607,10 +600,10 @@ async function windGoneFor($: EngineInterface, sid: string, slug: string) {
 }
 async function toldLead($: EngineInterface, sid: string, line: string) {
     $.ui.toast(line);
-    const lead = (await threadRecords($)).find(
-        (t) =>
-            t.role === MAIN_ROLE && t.pid !== undefined && t.sessionId !== sid,
-    );
+    await tellLead($, sid, line);
+}
+async function tellLead($: EngineInterface, sid: string, line: string) {
+    const lead = await leadOf($, sid);
     if (lead?.sessionId)
         await $.session.send({ text: line, to: { sessionId: lead.sessionId } });
 }

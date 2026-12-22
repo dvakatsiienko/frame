@@ -19,6 +19,7 @@ import {
 } from './reactions.ts';
 import { currentId, homeDir, identity } from './session-identity.ts';
 import { herdrRows, partsShown } from './settings-store.ts';
+import { takeShelfLock } from './shelf-lock.ts';
 import { unknownKinds } from './slipstream.ts';
 import { noteHerdrJoins } from './turn-log.ts';
 import { serial, writeWhole } from './util.ts';
@@ -288,52 +289,6 @@ async function forgetJoins($: EngineInterface, sid: string) {
     await $.store.delete(JOIN_REACTIONS + sid).catch(() => undefined);
     await $.store.delete(JOIN_SENT + sid).catch(() => undefined);
 }
-// a lock dir this old was left by a crash, never by a live writer (both hold it for well under a second): broken and
-// taken. herdr's chat reads the same age (`JOIN_LOCK_STALE_MS` in x-herdr-chat/joins.js:12)
-const JOIN_LOCK_STALE_MS = 30 * 1000;
-export async function takeJoinLock($: EngineInterface, lock: string) {
-    if ((await $.process.run(['mkdir', lock])).exitCode === 0) return true;
-    if (!(await isJoinLockStale($, lock))) return false;
-    // one breaker at a time, the age read again under it: two waiters that both read the lock stale once both broke it,
-    // the second removing the first's fresh lock (FRM-555 step 130); a breaker lock a crash left is stale the same way
-    const breaker = `${lock}.break`;
-    if ((await $.process.run(['mkdir', breaker])).exitCode !== 0) {
-        if (!(await isJoinLockStale($, breaker))) return false;
-        // moved aside under a name of its own: a second waiter's move then fails, never removing a fresh breaker
-        const aside = `${breaker}.${identity.proc?.pid ?? 0}.${await $.clock.now()}`;
-        if ((await $.process.run(['mv', breaker, aside])).exitCode === 0)
-            await $.process.run(['rmdir', aside]);
-        return false;
-    }
-    try {
-        if (!(await isJoinLockStale($, lock))) return false;
-        await $.process.run(['rmdir', lock]);
-        return (await $.process.run(['mkdir', lock])).exitCode === 0;
-    } finally {
-        await $.process.run(['rmdir', breaker]);
-    }
-}
-async function isJoinLockStale($: EngineInterface, lock: string) {
-    const at = (await $.fs.stat(lock).catch(() => undefined))?.mtimeMs;
-    return at !== undefined && (await $.clock.now()) - at >= JOIN_LOCK_STALE_MS;
-}
-// one job under a lock dir several sessions take: a live holder waited out for 2 s, then a throw
-export async function whileLocked<T>(
-    $: EngineInterface,
-    lock: string,
-    job: () => Promise<T>,
-) {
-    for (let tries = 0; !(await takeJoinLock($, lock)); tries++) {
-        if (tries === 20) throw new Error('another session holds its lock');
-        // a process sleep spends none of the hook's 10 s budget, where $.clock.sleep would (engine.md)
-        await $.process.run(['sleep', '0.1']);
-    }
-    try {
-        return await job();
-    } finally {
-        await $.process.run(['rmdir', lock]);
-    }
-}
 export async function handBackJoins(
     $: EngineInterface,
     home: string,
@@ -349,7 +304,7 @@ export async function handBackJoins(
         return true;
     }
     const lock = `${file}.lock`;
-    if (!(await takeJoinLock($, lock))) return false;
+    if (!(await takeShelfLock($, lock))) return false;
     if ((await $.fs.read(file).catch(() => undefined)) === undefined) {
         await $.process.run(['rmdir', lock]);
         await forgetJoins($, sid);

@@ -91,12 +91,13 @@ export function onlyQuoted(text: string) {
 // quotes, a command of any length (FRM-661), so one the body turns down is no word of his (his o9 tick, 25 Nov); a pick
 // with none leaves what both quote. a path the text quotes stays, for x-mod-holds' pass: the guard stops no bare path
 export const allAsksTicks = (
-    asks: Pick<OrbitAsk, 'id' | 'pick' | 'text'>[],
+    asks: (Pick<OrbitAsk, 'id' | 'pick' | 'text'> & { herdrAt?: number })[],
     at: number,
 ): StashTick[] =>
-    asks.map(({ id, pick, text }) => ({
+    asks.map(({ herdrAt, id, pick, text }) => ({
         at,
         id,
+        ...(herdrAt === undefined ? {} : { pressedAt: herdrAt }),
         targets: [
             ...quoted(text).filter(
                 (q) => !quoted(pick).some(isCommand) || /^~?\/\S+$/.test(q),
@@ -117,8 +118,11 @@ const HERDR_MARK = {
     untick: undefined,
 } as const;
 export function herdrTicks(text: string, after: number) {
-    const marks: Record<string, RemoteMark & { pick?: string; text?: string }> =
-        {};
+    // `isRetaken`: a tick given anew over one he took back in between, never the same tick pressed on
+    const marks: Record<
+        string,
+        RemoteMark & { isRetaken?: true; pick?: string; text?: string }
+    > = {};
     let last = after;
     for (const { row: press } of jsonRows(text)) {
         const { at, id, pick, steer, text: asked, verdict } = press;
@@ -151,6 +155,11 @@ export function herdrTicks(text: string, after: number) {
             at,
             mark: HERDR_MARK[verdict],
             ...said,
+            ...(verdict === 'tick' &&
+            was &&
+            (was.isRetaken || was.mark !== 'accepted')
+                ? { isRetaken: true as const }
+                : {}),
             ...(typeof asked === 'string' ? { text: asked } : {}),
             ...(typeof pick === 'string' ? { pick } : {}),
         };
@@ -440,6 +449,8 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
                 !a.isResolved &&
                 a.text === was.text &&
                 Boolean(a.isChanged) === Boolean(was.isChanged) &&
+                // a press since, his take-back in herdr included, is his newer word
+                (a.pressedAt ?? was.pressedAt) === was.pressedAt &&
                 a.mark === (a.isLocked ? was.mark : undefined)
                 ? {
                       ...a,
@@ -457,6 +468,16 @@ export function marksGivenBack(o: StashOrbit, asks: OrbitAsk[]): StashOrbit {
     };
 }
 
+// a mark its turn heard is spent: the ask is open again
+export const spentMark = (a: OrbitAsk): OrbitAsk => ({
+    ...unsteer(a),
+    isHerdrMark: undefined,
+    isLocked: false,
+    mark: undefined,
+    pressedAt: undefined,
+    steeredAt: undefined,
+});
+
 // the turn's answers leave, one with a closing word drawn dim one turn more; a marked ask it never resolved unlocks
 // with its mark spent, so the tick reached the model once and a re-tick arrives fresh (PK-262). a turn that failed or was stopped (`isLanded` false) unlocks its marks unspent, so
 // the next turn hears them once, as herdr's joins are handed in again (FRM-712)
@@ -470,14 +491,7 @@ export function turnEnded(o: StashOrbit, isLanded = true): StashOrbit {
                 !a.isLocked
                     ? a
                     : isLanded
-                      ? {
-                            ...unsteer(a),
-                            isHerdrMark: undefined,
-                            isLocked: false,
-                            mark: undefined,
-                            pressedAt: undefined,
-                            steeredAt: undefined,
-                        }
+                      ? spentMark(a)
                       : { ...a, isLocked: undefined },
             ),
         turns: o.turns + 1,

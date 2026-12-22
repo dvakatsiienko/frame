@@ -23,6 +23,8 @@ declare module 'claude-code' {
                 text: string;
                 targets: string[];
                 at: number;
+                // the herdr press it was made from, when it was
+                pressedAt?: number;
             }[];
             // the session's own asks; a x-herdr-orbit press counts only on one he accepted here
             orbit: {
@@ -35,6 +37,8 @@ declare module 'claude-code' {
                     // a mark read off his x-herdr-orbit press, and when it was made
                     isHerdrMark?: boolean;
                     markedAt?: number;
+                    // his last press on it, on either board
+                    pressedAt?: number;
                     // answered or closed, as x-mod-stash keeps them
                     isResolved?: boolean;
                     isClosed?: boolean;

@@ -13,6 +13,7 @@ import {
     isWindowSpent,
     prepareTurn,
 } from './keep-warm.ts';
+import { laneSeat } from './lanes-owner.ts';
 import { readLanes } from './lanes-store.ts';
 import { logAlarmShadow, writeParkedHolds } from './parked-shelf.ts';
 import { unbold } from './parse.ts';
@@ -30,6 +31,7 @@ import {
     TILDE_ROLE,
     type ThreadRecord,
     WING_ROLE,
+    coordinatorOf,
     currentId,
     homeDir,
     isMember,
@@ -41,7 +43,7 @@ import { herdrRow, partsShown, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { CHUNK_SAYS, nextChunk } from './ticket-chunk.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
-import { bare, minutesOf } from './util.ts';
+import { minutesOf } from './util.ts';
 import { isRungHeld } from './waker.ts';
 import { windOf } from './wind.ts';
 import { peekHandoff } from './wind-run.ts';
@@ -446,11 +448,7 @@ async function wakeForUncarded(
         if (!isMember(t.role)) continue;
         const row = rows.find((r) => r.isAlive && r.base.sid === t.sessionId);
         if (!row || onCard.has(t.sessionId)) continue;
-        // a dead wing's member falls to main, as its card does
-        const runner =
-            t.coordinator && owners.has(t.coordinator)
-                ? t.coordinator
-                : MAIN_OWNER;
+        const runner = coordinatorOf(t, (owner) => owners.has(owner));
         const ping = tagOf(t.sessionId);
         if (runner !== mine || !ping) continue;
         if (ping.tag === 'done' && t.role === 'sixth-sense') continue;
@@ -545,6 +543,7 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     const self = threads.find((t) => t.sessionId === myId);
     const isMain = self?.role === MAIN_ROLE;
     const isTilde = self?.role === TILDE_ROLE;
+    const seat = await laneSeat($);
     if (!self || (!isMain && !isTilde && self.role !== WING_ROLE)) return;
     const shown = await partsShown($);
     if (!shown('stash.glide') || (await isWindowSpent($))) return;
@@ -595,19 +594,10 @@ export async function wakeForParkedLanes($: EngineInterface, view: ViewDoors) {
     // a lane skipped for a busy turn leaves its holds unread, so the shelf keeps the last whole read
     let isWhole = true;
     for (const lane of lanes) {
-        // a dead wing's lane falls to main; a card tilde made is main's too, and tilde wakes for it beside
-        const isRunnerLive = threads.some(
-            (t) =>
-                t.pid !== undefined &&
-                t.role === WING_ROLE &&
-                bare(runnerOf(t)) === bare(lane.runner ?? ''),
-        );
-        // tilde wakes for a lane whose members it summoned, beside the clio whose card it is (FRM-368:W506)
+        // tilde wakes for a lane whose members it summoned, beside the clio behind it (FRM-368:W506)
         const isMine = isTilde
             ? await isTildeLane($, rows, lane, threads)
-            : lane.runner && (isRunnerLive || !isMain)
-              ? bare(lane.runner) === bare(runnerOf(self))
-              : isMain;
+            : await seat?.runsBeside(lane);
         if (!isMine) continue;
         const left = openSteps(lane).length;
         const isFinished = !left;

@@ -166,6 +166,29 @@ export const ownerOf = (t: ThreadRecord | undefined) =>
             ? TILDE_ROLE
             : '';
 
+// who a thread answers to, by its owner label, the one answer every wind line, dialog, cap line and lane asks (FRM-768):
+// the live coordinator its record names, which a takeover moves; one that is gone hands it back to the clio that
+// dispatched it, and main is the last to hear. a clio or tilde of her own answers to main
+export const coordinatorOf = (
+    t: ThreadRecord | undefined,
+    isLive: (label: string) => boolean,
+) =>
+    (t && !ownerOf(t) ? [t.coordinator, t.dispatchedBy] : []).find(
+        (label) => label && isLive(label),
+    ) ?? MAIN_OWNER;
+// the live thread a session's own lines go to; none from main herself
+export async function leadOf($: EngineInterface, sid: string) {
+    const threads = await threadRecords($);
+    const live = threads.filter(
+        (t) => t.pid !== undefined && t.sessionId !== sid,
+    );
+    const label = coordinatorOf(
+        threads.find((t) => t.sessionId === sid),
+        (owner) => live.some((t) => ownerOf(t) === owner),
+    );
+    return live.find((t) => ownerOf(t) === label);
+}
+
 // a power read (a lane's owner, the glide door, a coordinator's message) reads the record x wrote, never a name; x alone
 // writes the store and x-mod-guard refuses every session's write to it
 export async function selfRecord($: EngineInterface) {

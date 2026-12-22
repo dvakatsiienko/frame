@@ -46,6 +46,14 @@ export const register: Register = (on) => {
             : { ...sent, context: [...(sent.context ?? []), ...notes] };
     });
 
+    // a prompt queued behind a turn is submitted then, and that turn's end stamps the session idle: the queued one's own
+    // start says it works again
+    on('turn.start', async ($, e, next) => {
+        // a subagent's run beside an idle main thread is no turn of the session's, as its end is none
+        if (!e.agentId) await markBusy($).catch(() => undefined);
+        return next(e);
+    });
+
     on('turn.complete', async ($, e, next) => {
         const r = await next(e);
         // a subagent's turn ending is not the session going idle

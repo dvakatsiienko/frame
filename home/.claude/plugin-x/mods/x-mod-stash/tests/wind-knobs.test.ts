@@ -2,6 +2,12 @@ import type { On } from 'claude-code';
 
 import { type Engine, expect, test } from './shared-boot.ts';
 import {
+    THREADS_FILE,
+    type ThreadRow,
+    recordOf,
+    threadsFile,
+} from './threads.ts';
+import {
     DIMAS_WORDS,
     NOW,
     OLD_HELD,
@@ -291,6 +297,31 @@ test('past the wind line + 5, the coordinator hears one overrun line, after the 
         ],
     ]);
 });
+
+// FRM-768: the overrun line went to main whoever ran the lane
+for (const [why, coordinator, isTildeUp, to] of [
+    ["tilde's member", 'tilde', true, 'tilde-sid'],
+    ["a gone tilde's member", 'tilde', false, 'peer-1'],
+    ["a wing's member", 'clio-wing-1', true, 'peer-2'],
+] as const)
+    test(`${why} past its wind line: ${to} alone hears it`, async ($, on) => {
+        const w = world(on);
+        const sent = sendsOf(on);
+        const { threads } = JSON.parse(w.files[THREADS_FILE] ?? '') as {
+            threads: ThreadRow[];
+        };
+        w.files[THREADS_FILE] = threadsFile([
+            ...threads.map((t) =>
+                t.sessionId === SID ? { ...t, coordinator } : t,
+            ),
+            ...(isTildeUp
+                ? [{ pid: 72, sessionId: 'tilde-sid', ...recordOf('🪼 tilde') }]
+                : []),
+        ]);
+        await start($);
+        for (const fill of [66, 70, 71]) await turnAt($, w, fill);
+        expect(sent.map((s) => s.to)).toEqual([to]);
+    });
 
 test("the overrun line never lands in the ask's own turn", async ($, on) => {
     const w = world(on);

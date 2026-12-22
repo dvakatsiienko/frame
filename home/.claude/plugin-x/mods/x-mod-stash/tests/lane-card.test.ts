@@ -962,6 +962,26 @@ test("a tilde's lane stays hers while she lives, and is main's once she is gone"
     expect([beside, open(w).length]).toEqual([0, 1]);
 });
 
+// the hunt's tester 17: a registry that did not read counted every session dead, so main took tilde's lanes and she lost them
+for (const name of [CLIO, TILDE])
+    test(`the session registry does not read: ${name} moves no card, and tilde's op says why`, async ($, on) => {
+        const w = seated(on, name, BY_TILDE, { cards: [planned()] });
+        await start($);
+        w.pidReads.exits = Number.POSITIVE_INFINITY;
+        await poll(w);
+        const unread = open(w).map((l) => l.items.length);
+        const r = await lane($, { act: 'edit', id: 'l1', title: 'x' });
+        w.pidReads.exits = 0;
+        await poll(w);
+        expect([unread, r.deny, open(w).map((l) => l.items.length)]).toEqual([
+            [2],
+            name === TILDE
+                ? expect.stringContaining('the session registry did not read')
+                : undefined,
+            [name === TILDE ? 3 : 2],
+        ]);
+    });
+
 for (const role of ['codie', 'sixth-sense'])
     test(`a ${role} on a lane tilde runs writes no card`, async ($, on) => {
         const w = seated(on, `⚡ 🔧 mods: ${role}`, BY_TILDE, {

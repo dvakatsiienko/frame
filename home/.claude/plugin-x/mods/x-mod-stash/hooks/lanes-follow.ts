@@ -5,12 +5,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
 import { laneCall } from './lanes.ts';
-import {
-    laneSeat,
-    lanesRun,
-    newestCodie,
-    ownerByCodie,
-} from './lanes-owner.ts';
+import { isSeatLive, laneSeat, lanesRun, newestCodie } from './lanes-owner.ts';
 import { PLAN_RETRY_MS, laneShown, readPlanSteps } from './lanes-reads.ts';
 import {
     type LaneChange,
@@ -30,6 +25,7 @@ import { currentOrbit } from './orbit-store.ts';
 import { type Registered, laneMember, registry } from './roster.ts';
 import {
     type ThreadRecord,
+    coordinatorOf,
     homeDir,
     successorOf,
     threadRecords,
@@ -174,7 +170,8 @@ export async function openDispatchedLanes($: EngineInterface) {
         if (
             !member ||
             newestCodie(codie.lane, fleet) !== codie ||
-            ownerByCodie(codie, fleet) !== seat.label
+            coordinatorOf(codie, (owner) => isSeatLive(fleet, owner)) !==
+                seat.label
         )
             continue;
         const plan = `~/.local/state/x/lanes/${codie.lane}/lane-plan.md`;

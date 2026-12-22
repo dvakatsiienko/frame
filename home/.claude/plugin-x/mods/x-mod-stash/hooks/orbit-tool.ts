@@ -4,7 +4,6 @@
 import type { EngineInterface } from 'claude-code';
 
 import { emoji } from './emoji-names.ts';
-import { takeJoinLock } from './joins.ts';
 import { laneCall } from './lanes.ts';
 import {
     LANE_MAX,
@@ -46,6 +45,7 @@ import {
     readNumber,
     turnParts,
 } from './settings-store.ts';
+import { waitForShelfLock } from './shelf-lock.ts';
 import { turn } from './turn.ts';
 import { noteAsks } from './turn-log.ts';
 import { STALE_TURNS } from './turn-notes.ts';
@@ -216,18 +216,8 @@ async function mintAsks<T>(
 ) {
     const home = (await homeDir($).catch(() => undefined)) ?? '';
     const lock = `${home}/.claude/shelf/ask-counter.lock`;
-    let isLocked = true;
-    for (let tries = 0; ; tries++) {
-        const took = await takeJoinLock($, lock).catch(() => undefined);
-        if (took === undefined) {
-            isLocked = false;
-            break;
-        }
-        if (took) break;
-        if (tries === 20) return undefined;
-        // a process sleep spends none of the hook's 10 s budget, where $.clock.sleep would (engine.md)
-        await $.process.run(['sleep', '0.1']);
-    }
+    const isLocked = await waitForShelfLock($, lock).catch(() => undefined);
+    if (isLocked === false) return undefined;
     try {
         // a gone session's key outlives it (only its own save deletes it): only a live one holds; a registry that will
         // not read, or lists no session at all, holds on any key, the side that never mints a taken id

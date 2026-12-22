@@ -784,3 +784,85 @@ test("a steer changed in the board's own box over a queued prompt is heard", asy
         [...w.contexts.flat(), ...steps].join('\n').match(/mango second/g),
     ).toHaveLength(1);
 });
+
+// a turn took his tick and still runs: what he presses in herdr since is his newest word, for the guard's record at once
+// and for the thread at its next step. each row: the presses, a step after each group of them
+for (const [how, groups, records, heard] of [
+    ['taken back', [['untick']], [], []],
+    ['turned to a replay', [['replay']], [], ['o1 ↩️ rejected']],
+    [
+        'taken back and ticked again, a step between',
+        [['untick'], ['tick']],
+        ['o1'],
+        ['o1 🛎️ accepted'],
+    ],
+    [
+        'taken back and ticked again in one read',
+        [['untick', 'tick']],
+        ['o1'],
+        ['o1 🛎️ accepted'],
+    ],
+    ['ticked twice', [['tick']], ['o1'], []],
+] as const)
+    test(`a tick the running turn took, then ${how} in herdr: the guard's record follows`, async ($, on) => {
+        const files: Record<string, string> = {};
+        const w = world(on, files);
+        const writes = tickLog(on);
+        await start($);
+        await add($, ['push FRM-1', 'yes']);
+        await say($, 'go');
+        const pressed = async (verdict: string) => {
+            await w.clock.advance(1_000);
+            files[HERDR_FILE] =
+                (files[HERDR_FILE] ?? '') +
+                press({ at: w.clock.now(), id: 'o1', verdict });
+        };
+        await pressed('tick');
+        await step($);
+        const steps: string[] = [];
+        for (const group of groups) {
+            for (const verdict of group) await pressed(verdict);
+            steps.push(...(await step($)));
+        }
+        await endTurn($);
+        await say($, 'next');
+        expect([
+            writes.at(-1)?.map((t) => t.id),
+            marksIn(steps),
+            marksIn(w.contexts.at(-1)),
+        ]).toEqual([records, heard, []]);
+    });
+
+test('of two ticks a turn took, the one taken back in herdr drops its record alone', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    const writes = tickLog(on);
+    await start($);
+    await add($, ['push FRM-1', 'yes'], ['push FRM-2', 'yes']);
+    await say($, 'go');
+    const at = w.clock.now();
+    files[HERDR_FILE] =
+        press({ at: at + 1, id: 'o1', verdict: 'tick' }) +
+        press({ at: at + 2, id: 'o2', verdict: 'tick' });
+    await step($);
+    files[HERDR_FILE] += press({ at: at + 3, id: 'o1', verdict: 'untick' });
+    await step($);
+    expect(writes.at(-1)?.map((t) => t.id)).toEqual(['o2']);
+});
+
+test('a tick taken back in herdr after its ask was resolved drops its record', async ($, on) => {
+    const files: Record<string, string> = {};
+    const w = world(on, files);
+    const writes = tickLog(on);
+    await start($);
+    await add($, ['push FRM-1', 'yes']);
+    await say($, 'go');
+    const at = w.clock.now();
+    files[HERDR_FILE] = press({ at: at + 1, id: 'o1', verdict: 'tick' });
+    await step($);
+    await nextRequest($);
+    await orbit($, { op: 'resolve', words: { o1: 'as ticked' } });
+    files[HERDR_FILE] += press({ at: at + 2, id: 'o1', verdict: 'untick' });
+    await step($);
+    expect(writes.at(-1)).toEqual([]);
+});

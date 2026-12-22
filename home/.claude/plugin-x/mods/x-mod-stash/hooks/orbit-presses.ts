@@ -38,6 +38,7 @@ import {
 import {
     MAIN_OWNER,
     currentId,
+    leadOf,
     ownerOf,
     sessionName,
     threadRecords,
@@ -65,13 +66,6 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
         (await sessionName($)) ?? self?.display ?? sid,
         self?.ticket,
     );
-    const live = threads.filter(
-        (t) => t.pid !== undefined && t.sessionId !== sid,
-    );
-    const lead =
-        live.find(
-            (t) => ownerOf(t) !== '' && ownerOf(t) === self?.coordinator,
-        ) ?? live.find((t) => ownerOf(t) === MAIN_OWNER);
     if (ownerOf(self) === MAIN_OWNER) {
         if (await isTurnBusy($)) return;
         const outcome = await selfSubmit($, 'stranded', line, false, () =>
@@ -82,6 +76,7 @@ export async function tellStranded($: EngineInterface, view: ViewDoors) {
             return;
         }
     } else {
+        const lead = await leadOf($, sid);
         if (!lead) return;
         const sent = await $.session.send({
             text: line,

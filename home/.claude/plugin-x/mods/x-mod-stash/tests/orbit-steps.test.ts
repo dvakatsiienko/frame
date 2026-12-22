@@ -65,6 +65,8 @@ test('a mark is given back while it is locked or a turn end spent it, never over
         { ...ended, mark: 'accepted' as const },
         { ...locked, mark: 'accepted' as const },
         { ...locked, isResolved: true },
+        // he took it back in herdr as the turn that took it still ran
+        { ...ended, pressedAt: 9 },
     ];
     expect([
         locked.hidden,

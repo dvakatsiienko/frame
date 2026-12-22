@@ -395,6 +395,31 @@ test('a holder back from its idle release keeps only the files no session took s
     ]);
 });
 
+// the hunt's bugs-cc 15: a prompt queued behind a turn is submitted while it runs, so that turn's end stamped the queued
+// one idle from its start
+for (const [who, agentId, isHeld] of [
+    ['a queued turn', undefined, true],
+    ['a subagent beside an idle thread', 'a1', false],
+] as const)
+    test(`${who} 31 min in ${isHeld ? 'still holds its file' : 'keeps no hold'}`, async ($, on) => {
+        mock.store(on);
+        const w = world(on);
+        on('turn.start', (_$, e) => ({ turnId: e.turnId }));
+        await w.as($, A);
+        await edit($, w, '/repo/x.ts');
+        await $.prompt.submit({
+            origin: { kind: 'composer' },
+            text: 'then this',
+            wait: false,
+        });
+        await endTurn($);
+        await $.turn.start({ agentId, text: 'then this', turnId: 't2' });
+        await w.clock.advance(31 * MIN);
+        await w.as($, B);
+        const { deny } = await edit($, w, '/repo/x.ts');
+        expect(deny !== undefined).toBe(isHeld);
+    });
+
 test('a holder idle under 30 min keeps the hold', async ($, on) => {
     mock.store(on);
     const w = world(on);

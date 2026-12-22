@@ -86,6 +86,7 @@ two sessions, A and B, in one checkout.
   - then the edit goes through
   - decision: 30 min — prior art ranged 5–120, and 5 min dropped long turns
   - proof: tests/holds.test.ts::a holder idle for 30 min releases; tests/holds.test.ts::a holder idle under 30 min keeps the hold
+  - and a prompt queued behind a turn works from its own start, never idle since that turn's end; a subagent's run beside an idle thread keeps nothing; proof: tests/holds.test.ts::a queued turn 31 min in still holds its file (FRM-768)
 - ✅ a holder back from its idle release takes back only free files
   - given A's holds released at 30 idle minutes, and B took one of A's files since
   - when A's next prompt comes

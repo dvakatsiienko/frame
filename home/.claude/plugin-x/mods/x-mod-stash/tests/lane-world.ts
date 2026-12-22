@@ -79,7 +79,10 @@ export function world(
     on('session.repo', () => ({
         value: { internal: false, name: null, remote: null, root: '/tmp' },
     }));
-    heldReader(on, () => [PID, ...peers.map((p) => p.pid)].join('\n'));
+    // `exits` past 0: that many reads of who lives fail
+    const pidReads = heldReader(on, () =>
+        [PID, ...peers.map((p) => p.pid)].join('\n'),
+    );
     on('process.run', (_$, e) => {
         if (e.argv[0] === 'mv' && shelfReads.isMoveRefused)
             return {
@@ -194,6 +197,7 @@ export function world(
         clock,
         contexts,
         files,
+        pidReads,
         planRead,
         planRuns,
         shelfReads,

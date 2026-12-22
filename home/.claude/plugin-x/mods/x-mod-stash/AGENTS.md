@@ -56,7 +56,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
 - `quiet-ledger.ts` — the books poll: a silent member, a stuck ping
 - `quiet-receive.ts` — a member's ping reaching clio, judged held, logged or passed; the answer slot
-- `quiet-release.ts` — the held pings, released at the quiet wait or by a riding line's push
+- `quiet-release.ts` — the held pings' release
 - `quiet-send.ts` — a SendMessage to clio: the answer it spends, the line its sender reads
 - `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
 - `rows.ts` — the board's session rows (`members`), each clio's waiting asks
@@ -70,7 +70,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `delivery-books.ts` — the delivery ledger
 - `emoji.ts` — reads the emoji store
 - `held.ts` — `held:<sid>`, every message held for later
-- `joins.ts` — dima's herdr rows joined into a turn; shelf locks
+- `joins.ts` — dima's herdr rows joined into a turn
 - `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
 - `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, lane steers, held moves
@@ -84,6 +84,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `rounds.ts` — the round count and `lane-rounds.json`
 - `session-identity.ts` — who this session is, its thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
+- `shelf-lock.ts` — a shared file's lock dir
 - `settings-store.ts` — every 🎛️ switch and number, herdr's rows; a leaf
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — the keys more than one layer writes, each saying why

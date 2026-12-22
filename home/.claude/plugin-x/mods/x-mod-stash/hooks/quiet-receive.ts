@@ -429,11 +429,7 @@ async function bookWingPing(
     if (!sid) return;
     const at = await $.clock.now();
     await quietLocked(() =>
-        quietKeepTagged(
-            $,
-            [{ at, sid, tag, ...handedOverMark(tag, body) }],
-            ownerOf(self),
-        ),
+        quietKeepTagged($, [{ at, sid, tag, ...handedOverMark(tag, body) }]),
     );
 }
 // the green end of a clio's own commit or push job rides her next turn with the held pings; a red, killed or stopped end,

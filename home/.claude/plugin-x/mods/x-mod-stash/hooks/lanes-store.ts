@@ -9,7 +9,6 @@ import type {
     StashEntry,
     StashLane,
 } from '../types/stash.d.ts';
-import { whileLocked } from './joins.ts';
 import { type LaneChange, laneRolesNow, lanesAged } from './lanes-rules.ts';
 import { steered } from './orbit.ts';
 import { PREFIX } from './orbit-store.ts';
@@ -22,6 +21,7 @@ import {
     selfRecord,
     successorOf,
 } from './session-identity.ts';
+import { whileLocked } from './shelf-lock.ts';
 import { errorText, serial, writeWhole } from './util.ts';
 
 type Entry = StashEntry;

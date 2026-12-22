@@ -322,7 +322,7 @@ export const POLL_MS = 4000;
 export const MINUTE_MS = 60_000;
 // the prompt cache's own lifetime
 const CACHE_MS = 60 * MINUTE_MS;
-// a parked thread's keep-hot reply, one emoji of these (FRM-752): dima's handpicked set first (rules/fleet-output-format.md § emoji),
+// a parked thread's keep-hot reply, one emoji of these (FRM-752): dima's handpicked set first (x:top-seven § emojis),
 // then one bright fill; the ping stays one fixed string, so prompt-notes knows it and the cache warms the same
 export const KEEP_HOT_EMOJI = [
     '🐋',

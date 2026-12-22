@@ -200,6 +200,42 @@ for (const [who, name, over, wakes] of [
         expect((await parked($, w, 2)).length).toBe(wakes);
     });
 
+// FRM-768: a hand card of main's, its codie summoned by a wing: the wing runs the lane, so it alone wakes
+for (const [who, name, over, wakes] of [
+    ['the wing', WING_1.display, {}, 1],
+    ['main, the wing live', '🦉 clio', ALIVE, 0],
+    ['main, the wing gone', '🦉 clio', {}, 1],
+] as const)
+    test(`main’s card on a wing’s codie, idle with steps left: ${who} wakes ${wakes} times`, async ($, on) => {
+        const w = parkedWorld(on, [ofWing], {
+            card: ONE_LEFT,
+            name,
+            ...structuredClone(over as object),
+        });
+        expect((await parked($, w, 11)).length).toBe(wakes);
+    });
+
+// FRM-768: her received pings went into main's books, where nothing of hers reads them
+for (const [name, key] of [
+    ['🪼 tilde', 'quiet-tagged:tilde'],
+    ['🦉 clio', 'quiet-tagged'],
+] as const)
+    test(`a real ping into ${name} is booked under ${key} alone`, async ($, on) => {
+        const w = parkedWorld(
+            on,
+            [codie({ record: { coordinator: 'tilde' } })],
+            {
+                card: ENDED,
+                name,
+            },
+        );
+        await start($);
+        await ping($, '[done] FRM-1 landed', codie().name);
+        expect(
+            [...w.store.keys()].filter((k) => k.startsWith('quiet-tagged')),
+        ).toEqual([key]);
+    });
+
 // FRM-368 slice C: tilde wakes for the members it summoned, on a card or none; a dead tilde's fall to main
 const ofTilde = codie({ record: { coordinator: 'tilde' } });
 for (const [who, name, card, wakes] of [
@@ -795,6 +831,53 @@ test('a wing wakes for its own member on a dialog', async ($, on) => {
     });
     expect(await parked($, w, 3, 10)).toEqual([WAKE]);
 });
+
+const TILDE = '🪼 tilde';
+const TILDE_ROW = { pid: 91, sessionId: 'tttt0001-tilde', ...recordOf(TILDE) };
+const tildeRow = (over: object) => ({
+    name: TILDE,
+    pid: TILDE_ROW.pid,
+    sessionId: TILDE_ROW.sessionId,
+    status: 'idle',
+    ...over,
+});
+const stuckOfTilde = codie({ ...stuck, record: { coordinator: 'tilde' } });
+for (const [who, members, name, over, wakes] of [
+    ['tilde wakes for her own member', [stuckOfTilde], TILDE, {}, [stuck.name]],
+    [
+        'main leaves a live tilde’s member to her',
+        [stuckOfTilde],
+        '🦉 clio',
+        { sessions: [tildeRow({})], threads: [TILDE_ROW] },
+        [],
+    ],
+    [
+        'main wakes for a gone tilde’s member',
+        [stuckOfTilde],
+        '🦉 clio',
+        {},
+        [stuck.name],
+    ],
+    [
+        'main wakes for tilde herself and the member she cannot answer',
+        [stuckOfTilde],
+        '🦉 clio',
+        { sessions: [tildeRow(onDialog(EVEN))], threads: [TILDE_ROW] },
+        [TILDE, stuck.name],
+    ],
+] as const)
+    test(`on a dialog under tilde: ${who}`, async ($, on) => {
+        const w = parkedWorld(on, [...members], {
+            card: ENDED,
+            name,
+            ...structuredClone(over as object),
+        });
+        await parked($, w, 3, 10);
+        expect([
+            w.wakes().length,
+            wakes.every((n) => w.wakes()[0]?.includes(`${n} stands on`)),
+        ]).toEqual([wakes.length ? 1 : 0, true]);
+    });
 
 test('a wake said is not said again after a reload', async ($, on) => {
     const w = parkedWorld(on, [stuck], { ...asks, card: ENDED });

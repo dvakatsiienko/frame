@@ -7,7 +7,9 @@ import type { StashLane } from '../types/stash.d.ts';
 import { type Registered, laneMember, registry } from './roster.ts';
 import {
     MAIN_OWNER,
+    TILDE_ROLE,
     type ThreadRecord,
+    coordinatorOf,
     ownerOf,
     runnerOf,
     selfRecord,
@@ -17,19 +19,12 @@ import { bare } from './util.ts';
 
 type Fleet = { records: ThreadRecord[]; rows: Registered[] };
 
-const isSeatLive = ({ records, rows }: Fleet, label: string) =>
+export const isSeatLive = ({ records, rows }: Fleet, label: string) =>
     records.some(
         (t) =>
             ownerOf(t) === label &&
             rows.some((r) => r.isAlive && r.base.sid === t.sessionId),
     );
-
-// a lane's owner by its codie's record: its live coordinator, which a takeover moves; a tilde that is gone hands the lane
-// back to the clio that dispatched it, and one whose clio is gone too falls to main
-export const ownerByCodie = (codie: ThreadRecord, fleet: Fleet) =>
-    [codie.coordinator, codie.dispatchedBy].find(
-        (label) => label && isSeatLive(fleet, label),
-    ) ?? MAIN_OWNER;
 
 // a lane's newest live codie, whichever coordinator dispatched it: one codie holds the lane's card, and its coordinator
 // runs it. `at` moves at every x sync, so the dispatch's own time decides
@@ -55,34 +50,43 @@ export async function laneSeat($: EngineInterface) {
     const self = await selfRecord($);
     const label = ownerOf(self);
     if (!self || !label) return undefined;
-    return {
-        label,
-        runs: async (lane: StashLane) => {
-            const fleet = {
-                records: await threadRecords($),
-                rows: await registry($).catch(() => []),
-            };
-            const { sid } = await laneMember($, fleet.rows, lane, 'codie');
-            const linked = fleet.records.find((t) => t.sessionId === sid);
-            const name = laneOfPlan(lane.plan) ?? linked?.lane;
-            // a codie sent on to another lane says nothing of this one: the card stays its maker's
-            const codie =
-                (name && newestCodie(name, fleet)) ||
-                (linked?.lane === name ? linked : undefined);
-            const maker = fleet.records.find(
+    // `isBeside` asks which clio stands behind the lane, as if tilde were gone
+    const ownerOfLane = async (lane: StashLane, isBeside = false) => {
+        // a registry that would not read says nothing of who lives: it fails out, never «everyone is gone»
+        const fleet = {
+            records: await threadRecords($),
+            rows: await registry($),
+        };
+        const isLive = (owner: string) =>
+            !(isBeside && owner === TILDE_ROLE) && isSeatLive(fleet, owner);
+        const { sid } = await laneMember($, fleet.rows, lane, 'codie');
+        const linked = fleet.records.find((t) => t.sessionId === sid);
+        const name = laneOfPlan(lane.plan) ?? linked?.lane;
+        // a codie sent on to another lane says nothing of this one: the card stays its maker's
+        // and so does one whose record names nobody
+        const codie =
+            (name && newestCodie(name, fleet)) ||
+            (linked?.lane === name &&
+            (linked?.coordinator || linked?.dispatchedBy)
+                ? linked
+                : undefined);
+        if (codie) return coordinatorOf(codie, isLive);
+        const made = ownerOf(
+            fleet.records.find(
                 (t) =>
                     lane.runner &&
                     ownerOf(t) &&
                     bare(runnerOf(t)) === bare(lane.runner),
-            );
-            const made = ownerOf(maker);
-            const owner = codie
-                ? ownerByCodie(codie, fleet)
-                : made && isSeatLive(fleet, made)
-                  ? made
-                  : MAIN_OWNER;
-            return owner === label;
-        },
+            ),
+        );
+        return made && isLive(made) ? made : MAIN_OWNER;
+    };
+    return {
+        label,
+        runs: async (lane: StashLane) => (await ownerOfLane(lane)) === label,
+        // a lane tilde runs wakes the clio behind it too, beside her (FRM-368:W506)
+        runsBeside: async (lane: StashLane) =>
+            (await ownerOfLane(lane, true)) === label,
         // the name a card carries for its runner; main's carry none
         side: label === MAIN_OWNER ? undefined : runnerOf(self),
     };
