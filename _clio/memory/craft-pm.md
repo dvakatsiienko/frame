@@ -86,7 +86,7 @@ proposed approach, get the word — THEN execute** (a signed ticket with no choi
 ## the ask-guard — resident, because a lost ask is the worst outcome
 
 a close, cancel, merge or reshape of a ticket carrying dima's asks first prints each ask with its
-destination, and waits for his verdict on every one; «closable, because …» is a list, never an act
+destination, and waits for his verdict on every one (the four auto-closes in `closing.md` excepted: a landed, tested ticket closes at once); «closable, because …» is a list, never an act
 (the whole close mode: `clio:pm`'s `references/closing.md`).
 
 ## the freebie rule — verdict before plan

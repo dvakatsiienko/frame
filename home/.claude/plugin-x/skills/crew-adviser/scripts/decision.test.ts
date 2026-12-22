@@ -797,7 +797,7 @@ describe('a cadence wake at park', () => {
     test('logs a skip and builds no packet, while a merge still wakes crow', async () => {
         const fixture = home();
         appendFileSync(fixture.transcript, steps);
-        usage(fixture, 60);
+        usage(fixture, 65);
         const { lines } = crow(fixture.socket, 'none');
         const run = await tick(fixture);
         const state = join(fixture.dir, '.local/state/crow');
