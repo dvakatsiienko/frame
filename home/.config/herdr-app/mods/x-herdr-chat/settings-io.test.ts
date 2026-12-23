@@ -49,6 +49,13 @@ test('a press in settings leaves a broken file as he left it and says so', async
   expect(at.files.get(FILE)).toBe(BROKEN);
 });
 
+test('a press writes every row of the file but the sounds switch, which has a file of its own', async () => {
+  await writeSettings({ 'tabs.size': 'wide' });
+  const { rows } = JSON.parse(at.files.get(FILE) ?? '');
+  expect(rows[ 'tabs.size' ]).toBe('wide');
+  expect(rows).not.toHaveProperty([ 'sounds.on' ]);
+});
+
 test('the second wind lines’ own sync, no press of his, leaves it too', async () => {
   at.files.set(FILE, BROKEN);
   at.files.set(
@@ -114,6 +121,8 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
       '🔇 sounds off',
     );
     expect(run('.local/bin/sounds-toggle', 'loud').code).toBe(2);
+    at.exec = async () => ({ code: 1, stderr: 'no room', stdout: '' });
+    await expect(setSounds(true)).rejects.toThrow('no room');
     run('.local/bin/sounds-toggle');
     expect(existsSync(played)).toBe(false);
     reply();
