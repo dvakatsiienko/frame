@@ -20,7 +20,7 @@ export function leadPane(all, tabId) {
 // antenna's address → pid map
 
 /** the loudest first: what a tab of several threads shows */
-const LOUDEST = [ 'blocked', 'working', 'waiting', 'done', 'idle' ];
+const LOUDEST = [ 'blocked', 'stuck', 'working', 'waiting', 'done', 'idle' ];
 
 /**
  * what a tab's strip says: its thread's state, the same as antenna's row; `done`: herdr saw it finish while he looked

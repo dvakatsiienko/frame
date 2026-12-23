@@ -34,11 +34,19 @@ export function bandOf(value, pid, now) {
 }
 
 // the state card's line over the quill (PK-384): what the turn does, or, idle, the wait row it replaced
-/** @param {{ isWorking: boolean, isBlocked?: boolean, isStuck?: boolean, msg?: string | null, wait?: string | null }} at @returns {string} */
-export function stateLine({ isWorking, isBlocked, isStuck, msg, wait }) {
+/** @param {{ isWorking: boolean, isBlocked?: boolean, isStuck?: boolean, hungSince?: number | null, msg?: string | null, wait?: string | null }} at `isStuck`: his Stop did nothing; `hungSince`: the thread's last sign of life @returns {string} */
+export function stateLine({
+  isWorking,
+  isBlocked,
+  isStuck,
+  hungSince = null,
+  msg,
+  wait,
+}) {
   if (isBlocked) return 'waiting on you';
   if (isStuck)
     return "still working: esc only stops Claude's own turn, not a background task (like /code-review). stop that in the terminal.";
+  if (hungSince !== null) return `⚠️ stuck since ${ clockOf(hungSince) }`;
   if (isWorking) return msg || 'working…';
   // a wait leads with 🔭, as every wait line does (dima, 15 Dec)
   if (!wait) return 'idle';
@@ -51,13 +59,21 @@ export function stateLine({ isWorking, isBlocked, isStuck, msg, wait }) {
 /** @param {{ status: string, isStuck: boolean, hasTurnAt: boolean }} at */
 export function stateParts({ status, isStuck, hasTurnAt }) {
   const isWorking = status === 'working';
+  const isRunning = isWorking || status === 'stuck';
 
   return {
-    hasClock: isWorking && hasTurnAt,
-    hasStop:  isWorking && !isStuck,
+    hasClock: isRunning && hasTurnAt,
+    hasStop:  isRunning && !isStuck,
     mark:     isWorking ? 'spinner' : 'ring',
   };
 }
+
+/** «14:05» @param {number} at */
+const clockOf = (at) => {
+  const d = new Date(at);
+
+  return `${ String(d.getHours()).padStart(2, '0') }:${ String(d.getMinutes()).padStart(2, '0') }`;
+};
 
 /** a running turn's length in whole minutes: «<1 min», «4 min», «1 h 05 min» @param {number} ms */
 export const turnClock = (ms) => {

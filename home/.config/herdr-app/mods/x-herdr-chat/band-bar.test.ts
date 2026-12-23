@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // FRM-758 E: the ledge under the quill as the real band draws it
 const { element } = await vi.hoisted(() => import('../_shared/herdr-fakes.ts'));
-const at = vi.hoisted(() => ({ status: 'working', turn: 'his' }));
+const at = vi.hoisted(() => ({
+  facts:  null as object | null,
+  status: 'working',
+  turn:   'his',
+}));
 vi.mock('herdr', () => ({
   agents:    () => [{ address: 't1', status: at.status }],
   appHome:   () => '/nowhere',
@@ -10,7 +14,7 @@ vi.mock('herdr', () => ({
   home:      () => '/nowhere',
   layout:    () => null,
   settings:  () => ({ zoom: 2 }),
-  shared:    () => null,
+  shared:    () => at.facts,
   terminals: () => [],
 }));
 vi.mock('gpui-kit', () => ({
@@ -148,6 +152,28 @@ describe('the step line', () => {
 // PK-422:W12
 test('Stop is the last thing in the ledge', () => {
   expect(ledge(WORKING).ids.findLast(Boolean)).toBe('chat-stop');
+});
+
+// FRM-750 exit 7
+test('a hung thread’s ledge says since when it is stuck, with no shimmer', () => {
+  const since = new Date(2026, 11, 23, 14, 5).getTime();
+  const now = since + 12 * 60_000;
+  at.facts = { at: now, threads: { '7': { since, state: 'stuck' } } };
+  const { bar } = createBand({
+    column:       () => 800,
+    isReduced:    () => false,
+    pid:          () => 7,
+    shownAddress: () => 't1',
+    turnBy:       () => 'his',
+    turnStart:    () => since - 60_000,
+  }).drawn(now);
+  at.facts = null;
+  expect(bar).toMatchObject({
+    clock:     '13 min',
+    hasStop:   true,
+    isWorking: false,
+    line:      '⚠️ stuck since 14:05',
+  });
 });
 
 describe('Stop says «still working» only of the turn it was pressed in', () => {

@@ -14,15 +14,15 @@ export function duration(ms) {
   return h < 24 ? `${ h }h` : `${ Math.floor(h / 24) }d`;
 }
 
-/** @typedef {{ state: 'working' | 'waiting' | 'idle', since: number }} Activity */
+/** @typedef {import('./thread-facts.js').Activity} Activity */
 
 /**
  * a row's dot, by the one rule of `stateOf`, and its time from the state file (FRM-618 slice D): working breathes with
- * no time, waiting and idle say since when
+ * no time, stuck, waiting and idle say since when
  * @param {string} status herdr's status for the terminal
  * @param {Activity | null} activity the deck's fact, read from the state file
  * @param {number} now
- * @returns {{ dot: 'working' | 'waiting' | 'idle' | 'blocked', time: string | null }}
+ * @returns {{ dot: import('./thread-facts.js').ThreadState, time: string | null }}
  */
 export function activityShown(status, activity, now) {
   const dot = stateOf(activity, status);
@@ -30,7 +30,7 @@ export function activityShown(status, activity, now) {
   return {
     dot,
     time:
-      activity && (dot === 'waiting' || dot === 'idle')
+      activity && (dot === 'stuck' || dot === 'waiting' || dot === 'idle')
         ? `${ dot } ${ duration(now - activity.since) }`
         : null,
   };
@@ -74,7 +74,7 @@ export function rowFacts(published, isFresh = true) {
   return {
     activity:
       isFresh &&
-      [ 'working', 'waiting', 'idle' ].includes(state) &&
+      [ 'stuck', 'working', 'waiting', 'idle' ].includes(state) &&
       typeof since === 'number'
         ? { since, state }
         : null,

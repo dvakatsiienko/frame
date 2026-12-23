@@ -155,6 +155,8 @@ describe('what a thread is doing is one answer on every panel', () => {
     [ 'herdr is late to a turn', 'working', 'idle', 'working', true ],
     [ 'only a watch is waited on', 'waiting', 'working', 'waiting', false ],
     [ 'at rest', 'idle', 'idle', 'idle', false ],
+    [ 'a turn hangs', 'stuck', 'working', 'stuck', true ],
+    [ 'a hung turn asks him', 'stuck', 'blocked', 'blocked', true ],
     [ 'at rest, herdr late', 'idle', 'working', 'idle', false ],
     [ 'a permission block', 'working', 'blocked', 'blocked', true ],
     [ 'a block no file knows', null, 'blocked', 'blocked', true ],

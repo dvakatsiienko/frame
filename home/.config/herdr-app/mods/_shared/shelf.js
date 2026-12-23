@@ -21,8 +21,9 @@ import {
   THREADS_FILE,
   TICKS_DIR,
   USAGE_FILE,
+  WATCHER_FILE,
 } from './shelf-paths.js';
-import { activityIn, waitOf } from './thread-facts.js';
+import { activityIn, hungSinceIn, waitOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 
@@ -35,6 +36,7 @@ export const USAGE = `${ home() }/${ USAGE_FILE }`;
 export const SESSIONS = `${ home() }/${ SESSIONS_DIR }`;
 export const THREADS = `${ home() }/${ THREADS_FILE }`;
 export const TICKS = `${ home() }/${ TICKS_DIR }`;
+const WATCHER = `${ home() }/${ WATCHER_FILE }`;
 
 /**
  * @param {string} path
@@ -119,6 +121,7 @@ export async function sessions(shelf, last) {
     ps && (ps.code === 0 || ps.code === 1) ? ps.stdout : null,
   );
   if (!running) return null;
+  const watcher = await json(WATCHER);
   const rows = await Promise.all(
     running.map(async (/** @type {any} */ t) => ({
       ...t,
@@ -138,9 +141,10 @@ export async function sessions(shelf, last) {
         };
       const state = stateOfPid(shelf.read, s.pid);
       const sid = state?.sid ?? s.sessionId;
+      const activity = activityIn(state, hungSinceIn(watcher, sid, Date.now()));
 
       return {
-        activity:   activityIn(state),
+        activity,
         asks:       asksOf(state),
         bandTaken:  Number(state?.bandTaken) || 0,
         coldAt:     typeof state?.coldAt === 'number' ? state.coldAt : null,
@@ -159,7 +163,7 @@ export async function sessions(shelf, last) {
         sid,
         status:     s.registered?.status ?? 'unknown',
         taken:      state?.taken ?? 0,
-        wait:       waitOf(activityIn(state)?.state, state?.wait),
+        wait:       waitOf(activity?.state, state?.wait),
       };
     },
   );

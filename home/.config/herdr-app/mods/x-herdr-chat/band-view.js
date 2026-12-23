@@ -52,7 +52,12 @@ import { appendPress } from './press-write.js';
 import { PRESS_DIR, PRESS_FILE, WIND_FILE } from './shelf-paths.js';
 import { json, onShelfWrite, USAGE } from './shelf.js';
 import { StepShimmer } from './step-shimmer.js';
-import { isMidturn, THREADS_KEY, threadState } from './thread-facts.js';
+import {
+  freshThreads,
+  isMidturn,
+  THREADS_KEY,
+  threadState,
+} from './thread-facts.js';
 import { sans } from './ui-type.js';
 import { appliedOf, autoWindOf, WIND, windOf } from './wind-lines.js';
 
@@ -158,6 +163,7 @@ export function createBand({
   function barNow(now, wait) {
     const status = statusNow(now);
     const isWorking = status === 'working';
+    const isHung = status === 'stuck';
     const turnAt = turnStart();
     const isStuck = stopped?.isStuck === true && stopped.turn === turnBy();
     const parts = stateParts({
@@ -173,10 +179,15 @@ export function createBand({
     return {
       clock:   parts.hasClock && turnAt !== null ? turnClock(now - turnAt) : null,
       hasStop: parts.hasStop && shownAddress() !== null,
+      isHung,
       isWorking,
       line:    stateLine({
+        hungSince: isHung
+          ? (freshThreads(shared(THREADS_KEY), now)?.[ String(pid()) ]?.since ??
+            null)
+          : null,
         isBlocked: status === 'blocked',
-        isStuck:   isWorking && isStuck,
+        isStuck:   (isWorking || isHung) && isStuck,
         isWorking,
         msg:       typeof report === 'object' ? report?.msg : null,
         wait,
@@ -449,7 +460,7 @@ export function createBand({
    * @param {ReturnType<typeof bandNow>['buttons']} buttons
    * @param {Theme} t
    */
-  function bar({ clock, hasStop, isWorking, line }, buttons, t) {
+  function bar({ clock, hasStop, isHung, isWorking, line }, buttons, t) {
     words.ground = t.band_ground ?? t.raised;
     words.isMoving = isWorking && !isReduced();
 
@@ -483,7 +494,7 @@ export function createBand({
             .child(
               cornerStrip(
                 t,
-                isWorking ? 'working' : 'idle',
+                isHung ? 'stuck' : isWorking ? 'working' : 'idle',
                 LEDGE.height * 2 - 1,
                 11,
                 { breath: null },
@@ -510,7 +521,7 @@ export function createBand({
                     .child(
                       TextView.markdown('chat-bar-wait', line)
                         .font_family(sans())
-                        .text_color(t.muted),
+                        .text_color(isHung ? t.foreground : t.muted),
                     ),
             ),
         )
@@ -571,7 +582,7 @@ export function createBand({
     cx.timer.after(3000, (later) => {
       // a later press, another thread or a new turn: this one has nothing left to say
       if (stopped !== press || turnBy() !== press.turn) return;
-      if (statusNow(Date.now()) !== 'working') return;
+      if (![ 'stuck', 'working' ].includes(statusNow(Date.now()))) return;
       press.isStuck = true;
       later.notify();
       later.timer.after(8000, (after) => {

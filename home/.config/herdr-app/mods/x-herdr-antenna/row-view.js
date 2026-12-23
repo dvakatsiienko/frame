@@ -16,6 +16,8 @@ import { sans, SIZE } from './ui-type.js';
 const STATE_WORDS = {
   // dima's pick, 15 Dec: the moon beside working's 🎣
   idle:    '🌘 idle',
+  // no sign of life in the middle of a turn, as `x hang-heal` sees it (FRM-750)
+  stuck:   '⚠️ stuck',
   unread:  'not read yet',
   waiting: '🔭 waiting',
   working: '🎣 working',

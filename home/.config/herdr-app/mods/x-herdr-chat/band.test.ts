@@ -331,6 +331,12 @@ describe('the status in the text box’s bottom bar (FRM-610)', () => {
     ).toEqual({ hasClock: true, hasStop: true, mark: 'spinner' });
   });
 
+  test('a hung turn keeps its clock and Stop, with no spinner', () => {
+    expect(
+      stateParts({ hasTurnAt: true, isStuck: false, status: 'stuck' }),
+    ).toEqual({ hasClock: true, hasStop: true, mark: 'ring' });
+  });
+
   test('a stuck turn hides Stop, which would do nothing', () => {
     expect(
       stateParts({ hasTurnAt: true, isStuck: true, status: 'working' }).hasStop,

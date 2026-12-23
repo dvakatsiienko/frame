@@ -436,6 +436,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
   - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
+  - ⬜ given a hung thread, as antenna reads it, then the ledge says «⚠️ stuck since 14:05» with a red strip, its clock and Stop still there (FRM-750)
   - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone, always left to right, a pass every 2.6 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758; one way: dima, 22 Dec 11:27)
   - ✅ and Stop is the last thing on the right, after the band's buttons and a rule (PK-422:W12)
   - ⬜ when he presses Stop, then Claude's turn gets Esc; a turn still working 3 s later says for 8 s, with no Stop, that Esc only stops Claude's own turn and a background task is stopped in the terminal; the turn his next message or another thread's starts, a second press or another thread ends that line (FRM-768)

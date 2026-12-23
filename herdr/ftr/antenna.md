@@ -31,7 +31,8 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - given Wait line and Idle time on (their defaults)
   - when antenna draws
   - then every row is two lines tall: a waiting thread's second line leads with 🔭, then what it waits on, a thread's name in it bold, clipped at the row's end; a working one «🎣 working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one «🌘 idle» (dima's pick, 15 Dec)
-  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none (FRM-618 W22)
+  - and a thread that gave no sign of life for 10 min in the middle of a turn, as `x hang-heal` sees it each minute, reads «⚠️ stuck» with a red strip and since when, «12m»; it moves again and the word goes; the watcher silent for 3 min, no thread reads stuck (FRM-750:W1, W2)
+  - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none, a stuck one its last sign of life (FRM-618 W22)
   - and a wait on a background command shows its first words, never the raw command, or «waiting on a background task» when almost nothing is left
   - and a codie whose «final» or «round N» its living sixth sense has not answered reads «🔭 waiting on 🔎 …», until any word of it comes (FRM-784:W6)
   - and a cold thread that left no handoff says «no handoff» left of that time, so he knows a fresh one has nothing to start from (FRM-784:W8); a mini row and the rail have no second line, so they wear only ❄️

@@ -147,4 +147,47 @@ describe('the live threads', () => {
       own,
     ]);
   });
+
+  // FRM-750 exit 7: `x hang-heal` sees a hang from outside, the thread's own file goes on saying «working»
+  test.each([
+    [ 'hung: stuck, since its last sign of life', {}, 'stuck' ],
+    [ 'the watcher stopped 4 minutes ago', { age: 4 }, 'working' ],
+    [ 'the watcher finds it at work', { seen: 'tool' }, 'working' ],
+    [ 'another thread hangs', { sid: 's2' }, 'working' ],
+    [ 'a turn begun after the hang', { turn: 1 }, 'working' ],
+    [ 'its turn ended', { own: 'idle' }, 'idle' ],
+  ])(
+    '%s',
+    async (
+      _what,
+      { age = 1, own = 'working', seen = 'hang', sid = 's1', turn = 30 },
+      says,
+    ) => {
+      const now = Date.now();
+      const ago = (min: number) => now - min * 60_000;
+      const procStart = 'Tue Dec 22 05:04:54 2026';
+      herdr.exec.mockResolvedValue({ code: 0, stdout: `7 ${ procStart }\n` });
+      herdr.readTextFile.mockImplementation(async (path: string) => {
+        if (path.endsWith('/threads.json'))
+          return JSON.stringify({
+            threads: [{ name: 'a', pid: 7, procStart, sessionId: 's1' }],
+          });
+
+        return path.endsWith('/hang-heal/status.json')
+          ? JSON.stringify({
+              rows:  [{ sid, since: ago(12), state: seen }],
+              stamp: ago(age),
+            })
+          : null;
+      });
+      const file = { at: now, pid: 7, sid: 's1', since: ago(turn), state: own };
+
+      const rows = await sessions({ read: [ file ], unread: new Set() }, []);
+
+      expect(rows?.[ 0 ]?.activity).toEqual({
+        since: says === 'stuck' ? ago(12) : ago(turn),
+        state: says,
+      });
+    },
+  );
 });

@@ -105,6 +105,14 @@ describe("a row's activity from the state file", () => {
     ).toEqual({ dot: 'waiting', time: 'waiting 3m' });
   });
 
+  test('a hung turn says «stuck» and since when, published facts and all', () => {
+    const facts = rowFacts({ since: at - 12 * 60_000, state: 'stuck' });
+    expect(activityShown('working', facts?.activity ?? null, at)).toEqual({
+      dot:  'stuck',
+      time: 'stuck 12m',
+    });
+  });
+
   test('idle 54 min shows the idle dot and «idle 54m»', () => {
     expect(
       activityShown('working', { since: at - 54 * 60_000, state: 'idle' }, at),
