@@ -364,36 +364,44 @@ async function windLine(
 
   return was.state === 'cancelled' ? WIND_LINES.cancelled() : undefined;
 }
-// the op second-wind: the session names the handoff it wrote; the compact waits for this turn's end
+// the op second-wind: the session names the handoff it wrote; the compact waits for this turn's end. a refusal says every
+// fault it has at once, so no session learns them call by call
 export async function windReady(
   $: EngineInterface,
   input: Record<string, unknown>,
 ): Promise<{ deny: string } | { result: string }> {
+  const faults: string[] = [];
   const pending = typeof input.pending === 'string' ? input.pending.trim() : '';
   if (!pending)
-    return {
-      deny: 'orbit second-wind: pending is required: «none», or the work still pending (a subagent, a watch, a task not parked; a background command is no pending)',
-    };
-  if (pending.toLowerCase() !== 'none')
-    return {
-      deny: `orbit second-wind: not yet, pending: ${ pending }. the compact waits, the work does not: do every step that run doesn't need, then call again with pending: none once it resolves`,
-    };
+    faults.push(
+      'pending is required: «none», or the work still pending (a subagent, a watch, a task not parked; a background command is no pending)',
+    );
+  else if (pending.toLowerCase() !== 'none')
+    faults.push(
+      `not yet, pending: ${ pending }. the compact waits, the work does not: do every step that run doesn't need, then call again with pending: none once it resolves`,
+    );
   const name = typeof input.slug === 'string' ? input.slug.trim() : '';
   if (!/^[\w][\w.-]*$/.test(name))
-    return {
-      deny: 'orbit second-wind: name the handoff you just wrote, slug: "<lane or topic>-<n>"',
-    };
+    faults.push('name the handoff you just wrote, slug: "<lane or topic>-<n>"');
+  else if (!(await hasHandoff($, name)))
+    faults.push(
+      `no handoff «${ name }» in the store; write it with x:handoff first`,
+    );
   const sid = await currentId($);
   const watch = sid ? await liveWatch($, sid) : undefined;
   if (watch)
+    faults.push(
+      `held by your watch «${ watch }»: stop it with TaskStop and call again`,
+    );
+  if (!sid) faults.push('this session has no id yet');
+  if (faults.length || !sid)
     return {
-      deny: `orbit second-wind: held by your watch «${ watch }»: stop it with TaskStop and call again`,
+      deny: `orbit second-wind: ${
+        faults.length > 1
+          ? `${ faults.length } things to fix before one more call. ${ faults.map((f, i) => `${ i + 1 }) ${ f }`).join('. ') }`
+          : faults.join('')
+      }`,
     };
-  if (!(await hasHandoff($, name)))
-    return {
-      deny: `orbit second-wind: no handoff «${ name }» in the store; write it with x:handoff first`,
-    };
-  if (!sid) return { deny: 'orbit second-wind: this session has no id yet' };
   // who asked rides to the compact, where the turn log reads it: the mod's ask, dima's press (no `by`), or none at all;
   // a wind taken on the mod's fill notice is the mod's, though the session named it before the ask came; one the
   // coordinator proposed with 🍃 off is the proposal's own, never dima's by-hand count (FRM-729 G); a compact drops the
