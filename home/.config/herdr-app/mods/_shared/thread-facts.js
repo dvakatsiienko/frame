@@ -16,14 +16,16 @@ export function activityIn(state, hungSince = null) {
   )
     return null;
 
-  // a turn begun after that last sign is a new one, which the watcher has not looked at yet
+  // a turn begun after that last sign is a new one, which the watcher has not looked at yet; a turn that hung on its first
+  // request wrote his words a moment before its own start was stamped
   return state.state === 'working' &&
     hungSince !== null &&
-    hungSince >= state.since
+    hungSince >= state.since - TURN_START_SLACK_MS
     ? { since: hungSince, state: 'stuck' }
     : { since: state.since, state: state.state };
 }
 
+const TURN_START_SLACK_MS = 10_000;
 // the watcher looks each minute: past three it has stopped, and its word is no longer believed
 export const WATCHER_STALE_MS = 3 * 60 * 1000;
 

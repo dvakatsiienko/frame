@@ -1703,11 +1703,11 @@ async function mainClio($: Engine, on: Parameters<typeof session>[ 1 ]) {
     deliver: boolean,
     lines: string[],
     stamp = s.clock.now(),
-    rows: Record<string, unknown>[] = [],
+    toldRules: string[] = [],
   ) => {
     s.files.set(
       `${ HANG_DIR }/status.json`,
-      JSON.stringify({ deliver, rows, stamp }),
+      JSON.stringify({ deliver, stamp, toldRules }),
     );
     s.files.set(`${ HANG_DIR }/events.jsonl`, lines.join('\n'));
   };
@@ -1835,22 +1835,15 @@ const PARKED = [
   { kind: 'parked', sid: 'idle0001', text: 'mods idle 10 min' },
   { kind: 'quiet', sid: 'mute0001', text: 'cli silent 30 min' },
 ];
-const rowsAt = (at: number, moved: string[] = []) => [
-  {
-    lastWrite: at,
-    sid:       'idle0001',
-    state:     moved.includes('idle0001') ? 'tool' : 'idle',
-  },
-  {
-    lastWrite: at + (moved.includes('mute0001') ? 60_000 : -60_000),
-    sid:       'mute0001',
-    state:     'working',
-  },
-];
+// the watcher's own keys, each kept while its member still stands in what was told; a held ping's says nothing of a park
+const standing = (moved: string[] = []) =>
+  [ 'parked|idle0001', 'quiet|mute0001', 'held|idle0001|5' ].filter(
+    (key) => key.startsWith('held') || !moved.some((sid) => key.endsWith(sid)),
+  );
 
 for (const [ what, moved, told ] of [
   [ 'both still', [], [ 'mods idle 10 min', 'cli silent 30 min' ]],
-  [ 'one back at work', [ 'idle0001' ], [ 'cli silent 30 min' ]],
+  [ 'one worked since, or was stopped', [ 'idle0001' ], [ 'cli silent 30 min' ]],
   [ 'the silent one writing again', [ 'mute0001' ], [ 'mods idle 10 min' ]],
   [ 'both moved', [ 'idle0001', 'mute0001' ], []],
 ] as const)
@@ -1873,7 +1866,7 @@ for (const [ what, moved, told ] of [
         ...PARKED.map((p, i) => event(i + 1, 'clio-main', { at, ...p })),
         ...(told.length ? [] : [ hint ]),
       ];
-      s.watcher(true, lines, undefined, rowsAt(at));
+      s.watcher(true, lines, undefined, standing());
       await s.clock.advance(4_000);
       await s.clock.advance(4_000);
       const inPark = s.sent.filter((t) => t.startsWith('🩺'));
@@ -1883,7 +1876,7 @@ for (const [ what, moved, told ] of [
           : { resetsAt: at }),
         rung: 'park-over',
       });
-      s.watcher(true, lines, undefined, rowsAt(at, [ ...moved ]));
+      s.watcher(true, lines, undefined, standing([ ...moved ]));
       await s.clock.advance(4_000);
       await s.clock.advance(4_000);
       expect([ inPark, s.sent.filter((t) => t.startsWith('🩺')) ]).toEqual([

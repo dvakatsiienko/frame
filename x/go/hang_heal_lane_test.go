@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,6 +31,7 @@ func laneTicks(minutes int64, at func(m int64) ([]hangSeen, laneFacts)) string {
 	var lines []string
 	for m := range minutes + 1 {
 		seen, facts := at(m)
+		facts.quiet = slices.DeleteFunc(slices.Clone(facts.quiet), func(l quietLogLine) bool { return l.At > t0+m*minuteMs })
 		var events []hangEvent
 		status, events = hangStep(status, seen, facts, t0+m*minuteMs, 1, testKnobs)
 		for _, e := range events {
@@ -51,6 +53,16 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 	plain, failed := held, quietLogLine{At: t0 + 5*minuteMs, From: "s1", Verdict: "push-failed", HeldAt: t0}
 	plain.NeedsHer = false
 	flushed := quietLogLine{At: t0 + 9*minuteMs, From: "s1", Verdict: "flushed"}
+	heldAtTilde := held
+	heldAtTilde.To, flushed.To = "tilde", "clio-main"
+	askAt := func(at int64) quietLogLine { l := ask; l.At = t0 + at; return l }
+	// idle again half a minute after minute m, a whole turn between two ticks
+	shortTurn := func(m int64) hangSeen {
+		s := laneThread("s1", "codie", m, m, -1)
+		s.StatusAt += 30_000
+		s.Tail.LastWrite = s.StatusAt
+		return s
+	}
 	round := map[string]threadSays{"s1": {Round: "s2"}}
 	idleCodie := func(m int64) []hangSeen { return []hangSeen{laneThread("s1", "codie", m, 0, -1)} }
 	pair := func(codieBusy, sixthBusy int64) func(m int64) []hangSeen {
@@ -83,6 +95,63 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 			}
 			return idleCodie(m)
 		}, laneFacts{quiet: []quietLogLine{ask}}, ""},
+
+		{"an [ask] sent in a turn too short for a tick to see", func(m int64) []hangSeen {
+			if m >= 5 {
+				return []hangSeen{shortTurn(4)}
+			}
+			return idleCodie(m)
+		}, laneFacts{quiet: []quietLogLine{askAt(4*minuteMs + 20_000)}}, "15 parked→clio-main"},
+		{"an [ask] whose background shell ended after it, no turn", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, -1)
+			if m >= 3 {
+				s.StatusAt = t0 + 3*minuteMs
+			}
+			return []hangSeen{s}
+		}, laneFacts{quiet: []quietLogLine{ask}}, "13 parked→clio-main"},
+		{"an [ask] sent before the dialog of its own turn", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, -1, 0)
+			switch {
+			case m == 2:
+				s.Status, s.WaitingFor = "waiting", "permission prompt"
+			case m == 3:
+				s.StatusAt = t0 + 3*minuteMs
+			case m > 3:
+				s = laneThread("s1", "codie", m, 4, -1)
+			}
+			return []hangSeen{s}
+		}, laneFacts{quiet: []quietLogLine{askAt(minuteMs)}}, "14 parked→clio-main"},
+		{"a park told, then a nudge and a new [ask]", func(m int64) []hangSeen {
+			if m >= 13 {
+				return []hangSeen{shortTurn(12)}
+			}
+			return idleCodie(m)
+		}, laneFacts{cards: open, quiet: []quietLogLine{askAt(12*minuteMs + 20_000)}}, "10 parked→clio-main, 23 parked→clio-main"},
+		{"a [done] handed over, then a keep-hot ping", func(m int64) []hangSeen {
+			if m >= 6 {
+				return []hangSeen{shortTurn(5)}
+			}
+			return idleCodie(m)
+		}, laneFacts{cards: open, quiet: []quietLogLine{over}}, ""},
+		{"a [done] handed over, then real work", func(m int64) []hangSeen {
+			if m >= 5 && m < 9 {
+				return []hangSeen{laneThread("s1", "codie", m, 0, 5)}
+			}
+			if m >= 9 {
+				return []hangSeen{laneThread("s1", "codie", m, 9, -1)}
+			}
+			return idleCodie(m)
+		}, laneFacts{cards: open, quiet: []quietLogLine{over}}, "19 parked→clio-main"},
+		{"an [ask] of before the watcher first saw its thread", idleCodie, laneFacts{quiet: []quietLogLine{askAt(-hourMs)}}, ""},
+		{"a held ping, another clio's flush of the same sender", pair(1, -1), laneFacts{quiet: []quietLogLine{heldAtTilde, flushed}}, "12 held-ping→clio-main"},
+		{"a held ping of the old log, flushed by a named clio", pair(1, -1), laneFacts{quiet: []quietLogLine{held, flushed}}, ""},
+		{"parked, then a turn silent for 30 min: its hint alone", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, 12)
+			if m >= 12 {
+				s.Tail.LastWrite, s.Tail.OpenTool, s.Tail.OpenSince = t0+12*minuteMs, "Bash", t0+12*minuteMs
+			}
+			return []hangSeen{s}
+		}, laneFacts{cards: open}, "10 parked→clio-main, 42 tool→clio-main"},
 
 		{"both idle, no round out: the codie alone", pair(-1, -1), laneFacts{cards: open}, "10 parked→clio-main"},
 		{"both idle, the round out: the reviewer alone", pair(-1, -1), laneFacts{cards: open, threads: round}, "10 parked→clio-main"},
@@ -153,7 +222,7 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			if got := laneTicks(40, func(m int64) ([]hangSeen, laneFacts) {
+			if got := laneTicks(45, func(m int64) ([]hangSeen, laneFacts) {
 				if strings.Contains(c.name, "stepped on by hand") {
 					return c.seen(m), laneFacts{cards: []laneCard{card("l1", int(m/20), 3, pairOn)}}
 				}

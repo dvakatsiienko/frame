@@ -355,6 +355,8 @@ export type QuietLogLine = {
     | 'question';
   // the sender's session id when the registry names it, so a rename mid-day never loses its lines
   sid?:        string;
+  // the clio whose thread wrote it, so her flush never clears what another one holds of the same sender
+  to?:         string;
   // a [done] that handed its chunk over to a review or a merge: «final», or its pr's link
   handedOver?: true;
   // on a held line: it waits on her act, so hang-heal tells it once it is stuck; a line without it rides her next turn

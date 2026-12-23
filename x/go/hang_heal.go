@@ -51,9 +51,11 @@ type hangRow struct {
 	// when the state began, in ms
 	Since     int64 `json:"since"`
 	LastWrite int64 `json:"lastWrite,omitempty"`
-	// when its last turn began, as far as the ticks can tell, and how many ticks running saw it at work
+	// when its last turn began, as far as the ticks can tell, how many ticks of it saw a write, and when the last turn with
+	// two of them began: real work, which a keep-hot ping's is not
 	Began     int64  `json:"began,omitempty"`
 	BusyTicks int    `json:"busyTicks,omitempty"`
+	Worked    int64  `json:"worked,omitempty"`
 	Dialog    string `json:"dialog,omitempty"`
 	Tool      string `json:"tool,omitempty"`
 	// the kinds already told in this stretch of the state, so a tick says each once
@@ -210,13 +212,14 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		r.State, r.Since = hangState(s, now)
 		// a tool stretch is one call, known by when it opened; a dialog stretch outlives cc redrawing it, so a second dialog
 		// inside one tick reads as the first (x-mod-stash's dialog wake reads it the same way)
-		if had && old.State == r.State && (r.State != "tool" || old.Since == r.Since || s.Tail.OpenSince == 0 && old.Tool == s.Tail.OpenTool) {
+		// an idle stretch starts anew with each turn, one too short for a tick to see included
+		if had && old.State == r.State && r.State != "idle" && (r.State != "tool" || old.Since == r.Since || s.Tail.OpenSince == 0 && old.Tool == s.Tail.OpenTool) {
 			r.Since, r.Told = old.Since, old.Told
 		}
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
-		r.Began, r.BusyTicks = hangTurn(r, s, old, had, prev.Stamp)
+		hangTurn(&r, s, old, had, prev.Stamp)
 		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
@@ -302,16 +305,32 @@ func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int6
 	}
 }
 
-// when the thread's last turn began, and the ticks in a row it was seen at work; a turn that ran whole between two ticks is
-// known by the idle stretch it restarted
-func hangTurn(r hangRow, s hangSeen, old hangRow, had bool, lastTick int64) (int64, int) {
+// when the thread's last turn began, and whether it was work; a turn that ran whole between two ticks is known by the idle
+// stretch it restarted and what it wrote. a row nobody saw before counts from the last tick: what it said earlier is history
+func hangTurn(r *hangRow, s hangSeen, old hangRow, had bool, lastTick int64) {
+	r.Began, r.Worked = old.Began, old.Worked
+	if !had || old.Began == 0 {
+		r.Began, r.Worked = lastTick, lastTick
+	}
+	hasWritten := s.Tail.LastWrite > old.LastWrite
 	switch {
 	case s.Status == "busy":
-		return cmp.Or(s.StatusAt, old.Began), old.BusyTicks + 1
-	case r.State == "idle" && had && old.State == "idle" && s.StatusAt > old.Since:
-		return max(old.Began, lastTick), 0
+		// a dialog answered goes on with the turn it stopped
+		if !had || old.State != "dialog" {
+			r.Began = cmp.Or(s.StatusAt, r.Began)
+		}
+		r.BusyTicks = old.BusyTicks
+		if hasWritten {
+			r.BusyTicks++
+		}
+		if r.BusyTicks >= 2 {
+			r.Worked = r.Began
+		}
+	case r.State == "dialog":
+		r.BusyTicks = old.BusyTicks
+	case had && old.State == "idle" && s.StatusAt > old.Since && hasWritten:
+		r.Began = max(r.Began, lastTick)
 	}
-	return old.Began, 0
 }
 
 // the state a live session reads, and when it began as far as this tick can tell

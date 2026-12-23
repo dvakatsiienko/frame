@@ -11,12 +11,7 @@ import type { ViewDoors } from './keep-warm.ts';
 import { hasBuildStepsLeft } from './lanes-rules.ts';
 import { readLanes } from './lanes-store.ts';
 import { noticeOf } from './parse.ts';
-import {
-  bookKey,
-  quietKeepTagged,
-  quietLog,
-  quietLogAll,
-} from './quiet-books.ts';
+import { bookKey, quietLog, quietLogAll } from './quiet-books.ts';
 import { isOnHisBoard, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
 import {
   isAck,
@@ -437,7 +432,7 @@ const ledgerOf = (l: {
 });
 const handedOverMark = (tag: string, body: string) =>
   isHandedOver(tag, body) ? { handedOver: true as const } : {};
-// a wing holds nothing, yet its members' pings are booked as main's are, so one left open wakes it
+// a wing holds nothing, yet its members' pings are booked and logged as main's are, so one left open wakes it
 async function bookWingPing(
   $: EngineInterface,
   from: string,
@@ -450,7 +445,16 @@ async function bookWingPing(
   if (!sid) return;
   const at = await $.clock.now();
   await quietLocked(() =>
-    quietKeepTagged($, [{ at, sid, tag, ...handedOverMark(tag, body) }]),
+    quietLog($, {
+      arm:         'on',
+      at,
+      from,
+      sid,
+      startedTurn: true,
+      tag,
+      verdict:     'passed',
+      ...handedOverMark(tag, body),
+    }),
   );
 }
 // the green end of a clio's own commit or push job rides her next turn with the held pings; a red, killed or stopped end,

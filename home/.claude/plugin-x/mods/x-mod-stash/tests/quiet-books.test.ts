@@ -77,6 +77,30 @@ test('a [done] naming final or linking its pr logs as handed over, a middle one 
 });
 
 // FRM-658: every read of the store parses the whole of it, so the log lives in a file a day
+// FRM-750: `x hang-heal` reads the log alone, so a ping it never sees is one nobody is told of
+test('a member’s [done] to a wing is logged with its sender and the wing it reached', async ($, on) => {
+  const w = world(on, {
+    files: {
+      [ THREADS_FILE ]: threadsFile([
+        { pid: PID, sessionId: SID, ...recordOf('🦉🪽 clio: wing 2') },
+      ]),
+    },
+    name:  '🦉🪽 clio: wing 2',
+    peers: [ codiePeer ],
+  });
+  await start($);
+  await ping($, '[done] final, 4d83d11b', codiePeer.name);
+  expect(logOf(w)).toEqual([
+    expect.objectContaining({
+      handedOver: true,
+      sid:        CODIE_SID,
+      tag:        'done',
+      to:         'clio-wing-2',
+      verdict:    'passed',
+    }),
+  ]);
+});
+
 test('a logged delivery adds nothing to the store under the log', async ($, on) => {
   const w = world(on);
   await start($);

@@ -30,9 +30,11 @@ func (c laneCard) isFinished() bool { return c.Current >= len(c.Items) }
 
 // one line of x-mod-stash's quiet log: a tagged ping to a clio, passed on or held, and later flushed into her turn
 type quietLogLine struct {
-	At      int64  `json:"at"`
-	From    string `json:"from"`
-	SID     string `json:"sid"`
+	At   int64  `json:"at"`
+	From string `json:"from"`
+	SID  string `json:"sid"`
+	// the clio whose thread wrote the line, its owner label
+	To      string `json:"to"`
 	Tag     string `json:"tag"`
 	Verdict string `json:"verdict"`
 	// a [done] whose chunk went to a review or a merge: its next move is someone else's
@@ -87,20 +89,25 @@ func roleOn(c laneCard, r hangRow) string {
 	return ""
 }
 
-// each sender's oldest held ping that waits on a clio's act, or whose own push failed; a flush delivers a sender's held
-// lines oldest first
+// each sender's oldest held ping that waits on a clio's act, or whose own push failed; a flush delivers what the clio that
+// wrote it held of a sender, oldest first
 func stuckPings(lines []quietLogLine) []quietLogLine {
 	lines = slices.Clone(lines)
 	slices.SortStableFunc(lines, func(a, b quietLogLine) int { return cmp.Compare(a.At, b.At) })
 	queue := map[string][]quietLogLine{}
 	for _, l := range lines {
-		held := queue[l.From]
+		key := l.From + "|" + l.To
+		// a line written before the log named its clio
+		if l.Verdict != "held" && len(queue[key]) == 0 {
+			key = l.From + "|"
+		}
+		held := queue[key]
 		switch l.Verdict {
 		case "held":
-			queue[l.From] = append(held, l)
+			queue[key] = append(held, l)
 		case "flushed":
 			if len(held) > 0 {
-				queue[l.From] = held[1:]
+				queue[key] = held[1:]
 			}
 		case "push-failed":
 			for i := range held {
@@ -130,6 +137,10 @@ func openPing(r hangRow, lines []quietLogLine) (quietLogLine, bool) {
 		if l.SID == r.SID && isPing && l.At > ping.At && l.Verdict != "flushed" && l.Verdict != "push-failed" {
 			ping = l
 		}
+	}
+	// a [done] handed over to a review or a merge stands until real work follows it, never only a keep-hot ping
+	if ping.HandedOver {
+		return ping, r.Worked <= ping.At
 	}
 	return ping, ping.At > 0 && r.Began <= ping.At
 }
@@ -210,14 +221,14 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		return "held|" + cmp.Or(l.SID, l.From) + "|" + strconv.FormatInt(l.At, 10)
 	}
 	isPast := func(at int64, minutes int) bool { return now-at >= int64(minutes)*minuteMs }
-	// a member's standing reasons, whoever says them
+	// a member's standing reasons, whoever says them: its open ping first, since one sent after a park was told is news
 	keysOf := func(r hangRow) []string {
 		var keys []string
-		if _, ok := cardOf(r, f.cards); ok {
-			keys = append(keys, "parked|"+r.SID)
-		}
 		if ping, ok := openPing(r, f.quiet); ok {
 			keys = append(keys, fmt.Sprintf("ping|%s|%d", r.SID, ping.At))
+		}
+		if _, ok := cardOf(r, f.cards); ok {
+			keys = append(keys, "parked|"+r.SID)
 		}
 		return keys
 	}
@@ -243,7 +254,7 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		}
 		card, isCarded := cardOf(r, f.cards)
 		quietKey := "quiet|" + r.SID
-		isSaid := slices.ContainsFunc(keys, isTold) || slices.ContainsFunc(stuck, func(l quietLogLine) bool { return l.SID == r.SID && isTold(heldKey(l)) })
+		isSaid := len(keys) > 0 && isTold(keys[0]) || slices.ContainsFunc(stuck, func(l quietLogLine) bool { return l.SID == r.SID && isTold(heldKey(l)) })
 		switch {
 		case words != "" && isPast(from, limit):
 			stand(keys...)

@@ -101,6 +101,7 @@ async function pruneQuietLog($: EngineInterface, dir: string, at: number) {
 export async function quietLogAll($: EngineInterface, lines: QuietLogLine[]) {
   await quietKeepTagged($, lines).catch(() => undefined);
   const at = lines[ 0 ]?.at ?? 0;
+  const to = ownerOf(await selfRecord($)) || MAIN_OWNER;
   const dir = await quietLogDir($);
   const file = `${ dir }/${ quietLogName(at) }`;
   if (!(await $.fs.exists(file).catch(() => true)))
@@ -112,7 +113,7 @@ export async function quietLogAll($: EngineInterface, lines: QuietLogLine[]) {
       QUIET_LOG_APPEND,
       'sh',
       file,
-      ...lines.map((l) => JSON.stringify(l)),
+      ...lines.map((l) => JSON.stringify({ ...l, to })),
     ])
     .catch(() => undefined);
 

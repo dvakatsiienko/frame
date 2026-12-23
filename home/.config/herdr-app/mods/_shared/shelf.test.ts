@@ -154,6 +154,11 @@ describe('the live threads', () => {
     [ 'the watcher stopped 4 minutes ago', { age: 4 }, 'working' ],
     [ 'the watcher finds it at work', { seen: 'tool' }, 'working' ],
     [ 'another thread hangs', { sid: 's2' }, 'working' ],
+    [
+      'hung on its first request, his words a moment before',
+      { turn: 11.9 },
+      'stuck',
+    ],
     [ 'a turn begun after the hang', { turn: 1 }, 'working' ],
     [ 'its turn ended', { own: 'idle' }, 'idle' ],
   ])(

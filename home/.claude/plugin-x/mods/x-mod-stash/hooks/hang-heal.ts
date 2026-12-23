@@ -53,7 +53,6 @@ type HangEvent = {
   text:  string;
   to:    string;
 };
-type WatcherRow = { lastWrite?: number; sid: string; state: string };
 
 // the stamp whose events this process last read, and whether it told a stale watcher in this stretch
 let seenStamp: number | undefined;
@@ -110,7 +109,7 @@ async function watcherNow($: EngineInterface) {
   const dir = `${ home }/.claude/shelf/hang-heal`;
   const status = parsed(
     await $.fs.read(`${ dir }/status.json`).catch(() => undefined),
-  ) as { deliver?: unknown; rows?: WatcherRow[]; stamp?: unknown } | undefined;
+  ) as { deliver?: unknown; stamp?: unknown; toldRules?: string[] } | undefined;
   const stamp = typeof status?.stamp === 'number' ? status.stamp : undefined;
   const age = (await $.clock.now()) - (stamp ?? 0);
 
@@ -119,8 +118,8 @@ async function watcherNow($: EngineInterface) {
     dir,
     isDelivering: status?.deliver === true,
     isStale:      age >= STALE_MS,
-    rows:         Array.isArray(status?.rows) ? status.rows : [],
     stamp,
+    toldRules:    status?.toldRules ?? [],
   };
 }
 
@@ -155,7 +154,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
 
     return;
   }
-  const { age, dir, isStale, rows, stamp = 0 } = watcher;
+  const { age, dir, isStale, stamp = 0, toldRules } = watcher;
   if (owner === MAIN_OWNER) {
     if (isStale && !isStaleTold) {
       await addNotes($, owner, [
@@ -169,14 +168,14 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     seenStamp = stamp;
     await readEvents($, owner, dir);
   }
-  await wakeFor($, owner, rows, view);
+  await wakeFor($, owner, toldRules, view);
 }
 
 // true once a waiting line may go in: no park stands, and a member it names is still where the line left it
 async function isParkOver(
   $: EngineInterface,
   owner: string,
-  watched: WatcherRow[],
+  toldRules: string[],
   wake: HangWake,
 ) {
   const rows = (await registry($)).filter((r) => r.isAlive);
@@ -192,16 +191,25 @@ async function isParkOver(
   }
   if (wake !== 'held-by-park') return true;
   const notes = ((await $.store.get(HANG_NOTES + owner)) ?? []) as HangNote[];
-  const kept = notes.filter((n) => {
-    if (typeof n === 'string') return true;
-    const row = watched.find((r) => n.sid.split(',').includes(r.sid));
-    // no row: nobody saw it move, so its line stands. a keep-hot ping starts an idle stretch anew, so its start says nothing
-    if (!row) return true;
+  // the watcher keeps a key of each line while its member still stands in it («parked|<sid>», «ping|<sid>|<at>»,
+  // «quiet|<sid>»), a keep-hot ping's blip read through
+  const kept = notes.filter(
+    (n, i) =>
+      typeof n === 'string' ||
+      (toldRules.some((key) => {
+        const [ rule, sid ] = key.split('|');
 
-    return n.kind === 'quiet'
-      ? (row.lastWrite ?? 0) <= n.at
-      : row.state !== 'working' && row.state !== 'tool';
-  });
+        return (
+          sid === n.sid &&
+          rule !== 'held' &&
+          (rule === 'quiet') === (n.kind === 'quiet')
+        );
+      }) &&
+        // stuck twice while the park stood: its newest line alone
+        !notes
+          .slice(i + 1)
+          .some((later) => typeof later !== 'string' && later.sid === n.sid)),
+  );
   if (kept.length < notes.length) await $.store.set(HANG_NOTES + owner, kept);
   if (kept.some((n) => typeof n !== 'string')) return true;
   await $.store.delete(HANG_WAKE + owner);
@@ -214,12 +222,12 @@ async function isParkOver(
 async function wakeFor(
   $: EngineInterface,
   owner: string,
-  watched: WatcherRow[],
+  toldRules: string[],
   view: ViewDoors,
 ) {
   const wake = (await $.store.get(HANG_WAKE + owner)) as HangWake | undefined;
   if (!wake || (await isTurnBusy($))) return;
-  if (wake !== true && !(await isParkOver($, owner, watched, wake))) return;
+  if (wake !== true && !(await isParkOver($, owner, toldRules, wake))) return;
   const taken = await takeHangNotes($);
   if (!taken) return;
   const { lines } = taken;
