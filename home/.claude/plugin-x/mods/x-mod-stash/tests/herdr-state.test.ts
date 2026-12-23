@@ -1306,7 +1306,9 @@ for (const [ what, r ] of Object.entries(rounds))
     );
     const now = async () => {
       await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
-      const { state, wait } = s.read(A);
+      const { round, state, wait } = s.read(A);
+      // hang-heal reads the round's own field, the row its words: one never stands without the other
+      expect(round === B).toBe(wait === WAITS[ 1 ]);
 
       return [ state, wait ];
     };
@@ -1456,6 +1458,7 @@ const STATE_FIELDS = [
   'name',
   'pid',
   'plan',
+  'round',
   'sid',
   'since',
   'state',

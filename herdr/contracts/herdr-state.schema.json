@@ -203,6 +203,10 @@
       "required": ["lines"],
       "type": ["object", "null"]
     },
+    "round": {
+      "description": "the session id of the sixth sense its last «final» or round waits for; null once it answered",
+      "type": ["string", "null"]
+    },
     "sid": {
       "type": "string"
     },

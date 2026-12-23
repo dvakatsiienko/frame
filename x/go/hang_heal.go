@@ -23,14 +23,14 @@ import (
 
 // the thresholds, read each tick from the knob file, the one place they live
 type hangKnobs struct {
-	DialogMin     int `json:"dialogMin"`
-	HangMin       int `json:"hangMin"`
-	HoldsStaleMin int `json:"holdsStaleMin"`
-	LoopRepeat    int `json:"loopRepeat"`
-	SleepGapMin   int `json:"sleepGapMin"`
-	ToolHintMin   int `json:"toolHintMin"`
-	// the shadow rules' lines (hang_heal_shadow.go): a lane member idle, silent, a ping held
+	DialogMin   int `json:"dialogMin"`
+	HangMin     int `json:"hangMin"`
+	LoopRepeat  int `json:"loopRepeat"`
+	SleepGapMin int `json:"sleepGapMin"`
+	ToolHintMin int `json:"toolHintMin"`
+	// the lane rules' limits (hang_heal_lane.go): a member idle, a reviewer or a named wait idle, a silent turn, a ping held
 	ParkedMin    int `json:"parkedMin"`
+	ReviewerMin  int `json:"reviewerMin"`
 	QuietMin     int `json:"quietMin"`
 	HeldStuckMin int `json:"heldStuckMin"`
 	// the cutover switch: off, the events are only written; on, x-mod-stash delivers them (FRM-696 slice B)
@@ -49,8 +49,11 @@ type hangRow struct {
 	// working, tool, idle, dialog, hang, crash
 	State string `json:"state"`
 	// when the state began, in ms
-	Since     int64  `json:"since"`
-	LastWrite int64  `json:"lastWrite,omitempty"`
+	Since     int64 `json:"since"`
+	LastWrite int64 `json:"lastWrite,omitempty"`
+	// when its last turn began, as far as the ticks can tell, and how many ticks running saw it at work
+	Began     int64  `json:"began,omitempty"`
+	BusyTicks int    `json:"busyTicks,omitempty"`
 	Dialog    string `json:"dialog,omitempty"`
 	Tool      string `json:"tool,omitempty"`
 	// the kinds already told in this stretch of the state, so a tick says each once
@@ -70,10 +73,8 @@ type hangStatus struct {
 	Boot   int64     `json:"boot"`
 	LastID int64     `json:"lastId"`
 	Rows   []hangRow `json:"rows"`
-	// the parked holds told, each by its reason and sessions, so each is told once while it stands
-	ToldHolds []string `json:"toldHolds,omitempty"`
-	// the shadow rules' stretches already logged, each once while it stands
-	ToldShadow []string `json:"toldShadow,omitempty"`
+	// what the lane rules said and what still stands, a key each; always written, so a reader sees which rules run
+	ToldRules []string `json:"toldRules"`
 	// the knob file's cutover switch as this tick read it: a delivery reads it here, never the knob file
 	Deliver bool `json:"deliver"`
 }
@@ -130,23 +131,11 @@ var hangDialogs = map[string]string{
 
 const minuteMs = int64(time.Minute / time.Millisecond)
 
-// one clio's parked holds as x-mod-stash's parked alarm last read them whole (`parked-holds/<owner>.json`): the rule is
-// the mod's, which reads its own store; the watcher tells each hold once and routes it to the clio that found it
-type parkedHolds struct {
-	At    int64  `json:"at"`
-	Owner string `json:"owner"`
-	Holds []struct {
-		Reason string   `json:"reason"`
-		Sids   []string `json:"sids"`
-		Text   string   `json:"text"`
-	} `json:"holds"`
-}
-
 // the tick's whole decision, no io: the last status and what this tick saw in, the new status and its events out
-func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
-	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, ToldHolds: prev.ToldHolds, Deliver: k.Deliver}
+func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
+	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, Deliver: k.Deliver}
 	var events []hangEvent
-	// a wing or tilde that is gone reads nothing: its members' events go to main, as the parked wake's do
+	// a wing or tilde that is gone reads nothing: its members' events go to main
 	isOwnerLive := map[string]bool{}
 	for _, s := range seen {
 		if s.Alive && s.Record != nil {
@@ -199,7 +188,7 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 			continue
 		}
 		r := hangRow{SID: s.SID, Pid: s.Pid, Name: cmp.Or(s.Record.Display, s.Name), Role: s.Record.Role, Coordinator: s.Record.Coordinator,
-			Lane: s.Record.Lane, Ticket: s.Record.Ticket, LastWrite: s.Tail.LastWrite, LoopTold: old.LoopTold,
+			Lane: s.Record.Lane, Ticket: s.Record.Ticket, LastWrite: max(s.Tail.LastWrite, old.LastWrite), LoopTold: old.LoopTold,
 			Resumes: slices.DeleteFunc(slices.Clone(old.Resumes), func(at int64) bool { return now-at >= hourMs })}
 		if !s.Alive {
 			// a dead entry nobody saw alive, or one a reboot left, is history, never a crash
@@ -224,10 +213,11 @@ func hangStep(prev hangStatus, seen []hangSeen, parked []parkedHolds, now, boot 
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
+		r.Began, r.BusyTicks = hangTurn(r, s, old, had, prev.Stamp)
 		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
-	events = append(events, hangTellParked(&next, parked, now, k)...)
+	hangTellLanes(prev, &next, lanes, now, k, say)
 	return next, events
 }
 
@@ -250,7 +240,8 @@ func hangResumeDue(r *hangRow, now int64, say func(string, bool, hangRow, string
 		return
 	}
 	r.Resumes = append(r.Resumes, now)
-	say("resume-due", false, *r, fmt.Sprintf("%s is gone with %s open: resume it once from its transcript", r.Name, lane))
+	ask := cmp.Or(strings.TrimPrefix(coldWords(*r, now), "; "), "resume it once from its transcript")
+	say("resume-due", false, *r, fmt.Sprintf("%s is gone with %s open: %s", r.Name, lane, ask))
 }
 
 // what a live thread's state tells this tick, each kind once a stretch; a loop is told once a run of calls
@@ -306,52 +297,16 @@ func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int6
 	}
 }
 
-// each hold a clio's parked wake found, told once to that clio while its members' states stand
-func hangTellParked(next *hangStatus, parked []parkedHolds, now int64, k hangKnobs) []hangEvent {
-	var events []hangEvent
-	standing := []string{}
-	for _, file := range parked {
-		// a clio that stopped reading (gone, or its window spent) leaves its last file standing: its holds tell nothing new,
-		// and the ones told stay told, so a long turn of hers never tells them twice (14 Dec 11:54)
-		if now-file.At > int64(k.HoldsStaleMin)*minuteMs {
-			for _, h := range file.Holds {
-				if held := parkedHeldKey(file.Owner, "parked:"+h.Reason, h.Sids); slices.Contains(next.ToldHolds, held) {
-					standing = append(standing, held)
-				}
-			}
-			continue
-		}
-		for _, h := range file.Holds {
-			key := "parked:" + h.Reason
-			// a hold is told once while it stands, with or without its rows: a row one tick missed told it twice (11 Dec 16:46)
-			held := parkedHeldKey(file.Owner, key, h.Sids)
-			standing = append(standing, held)
-			isTold := slices.Contains(next.ToldHolds, held)
-			if isTold {
-				continue
-			}
-			next.LastID++
-			// a hold on sessions the watcher keeps no row for (no record of x's, or not seen this tick) is still told:
-			// the speak codie's park of 4 Dec 18:32 was missed this way
-			i := slices.IndexFunc(next.Rows, func(r hangRow) bool { return slices.Contains(h.Sids, r.SID) && r.State != "crash" })
-			if i < 0 {
-				events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: strings.Join(h.Sids, ","), To: file.Owner, Text: h.Text})
-				continue
-			}
-			r := next.Rows[i]
-			events = append(events, hangEvent{ID: next.LastID, At: now, Kind: "parked", SID: r.SID, Name: r.Name, Role: r.Role, To: cmp.Or(file.Owner, hangTo(r)), Text: h.Text})
-		}
+// when the thread's last turn began, and the ticks in a row it was seen at work; a turn that ran whole between two ticks is
+// known by the idle stretch it restarted
+func hangTurn(r hangRow, s hangSeen, old hangRow, had bool, lastTick int64) (int64, int) {
+	switch {
+	case s.Status == "busy":
+		return cmp.Or(s.StatusAt, old.Began), old.BusyTicks + 1
+	case r.State == "idle" && had && old.State == "idle" && s.StatusAt > old.Since:
+		return max(old.Began, lastTick), 0
 	}
-	next.ToldHolds = standing
-	if len(standing) == 0 {
-		next.ToldHolds = nil
-	}
-	return events
-}
-
-// a told hold is its clio's: a gone wing's stale file never mutes the same hold when main finds it
-func parkedHeldKey(owner, key string, sids []string) string {
-	return owner + "|" + key + "|" + strings.Join(sids, ",")
+	return old.Began, 0
 }
 
 // the state a live session reads, and when it began as far as this tick can tell
@@ -370,8 +325,11 @@ func hangState(s hangSeen, now int64) (string, int64) {
 	return "idle", cmp.Or(s.StatusAt, now)
 }
 
-// a member's alarm goes to the clio that runs it; a thread no clio watches (main, crow, a wing on its own) to dima
+// a member's alarm goes to the clio that runs it, tilde's own to main; a thread no clio watches (main, crow, a wing) to dima
 func hangTo(r hangRow) string {
+	if r.Role == ownerTilde {
+		return ownerMain
+	}
 	return cmp.Or(r.Coordinator, "dima")
 }
 
@@ -461,22 +419,6 @@ func hangHealDir() string { return storePath("X_HANG_HEAL", ".claude/shelf/hang-
 
 func hangProjectsDir() string { return storePath("X_PROJECTS", ".claude/projects") }
 
-func readParkedHolds() []parkedHolds {
-	dir := storePath("X_PARKED_HOLDS", ".claude/shelf/parked-holds")
-	if dir == "" {
-		return nil
-	}
-	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	var all []parkedHolds
-	for _, file := range files {
-		var one parkedHolds
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &one) == nil {
-			all = append(all, one)
-		}
-	}
-	return all
-}
-
 func hangKnobsPath() string {
 	return filepath.Join(frameRoot(), "schedule/jobs/x-hang-heal/knobs.json")
 }
@@ -488,8 +430,8 @@ func readHangKnobs() (hangKnobs, error) {
 	if err != nil {
 		return k, &Fail{Msg: "no knob file to read: " + err.Error(), Next: "git restore " + path}
 	}
-	if err := json.Unmarshal(raw, &k); err != nil || k.DialogMin < 1 || k.HangMin < 1 || k.HoldsStaleMin < 1 || k.LoopRepeat < 2 || k.SleepGapMin < 1 || k.ToolHintMin < 1 ||
-		k.ParkedMin < 1 || k.QuietMin < 1 || k.HeldStuckMin < 1 {
+	if err := json.Unmarshal(raw, &k); err != nil || k.DialogMin < 1 || k.HangMin < 1 || k.LoopRepeat < 2 || k.SleepGapMin < 1 || k.ToolHintMin < 1 ||
+		k.ParkedMin < 1 || k.ReviewerMin < 1 || k.QuietMin < 1 || k.HeldStuckMin < 1 {
 		return k, &Fail{Msg: path + " does not hold every threshold as a whole number", Next: "git diff " + path}
 	}
 	return k, nil
@@ -708,19 +650,15 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 		return nil, &Fail{Msg: "the thread records did not read, so this tick changes nothing: " + err.Error(), Next: "x thread list"}
 	}
 	now := hangNow()
-	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), readParkedHolds(), now, bootTime(), knobs)
+	knobs.ParkedMin = readParkedRow(knobs.ParkedMin)
+	lanes := laneFacts{cards: readLaneCards(), quiet: readQuietLog(now), threads: readThreadSays(seen)}
+	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
 	}
-	told, shadow := hangShadow(prev.ToldShadow, next.Rows, readLaneCards(), readQuietLog(now), now, knobs)
-	next.ToldShadow = told
 	body, _ := json.MarshalIndent(next, "", "  ")
 	if err := atomicWrite(filepath.Join(dir, "status.json"), append(body, '\n')); err != nil {
 		return nil, err
-	}
-	// the shadow log never stops a tick: a failed append after the status only loses its own rows
-	if err := appendHangShadow(dir, shadow); err != nil {
-		fmt.Fprintln(os.Stderr, "hang-heal: the shadow log did not write: "+err.Error())
 	}
 	return map[string]any{"rows": len(next.Rows), "events": events}, nil
 }

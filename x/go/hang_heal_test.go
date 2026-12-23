@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,7 +8,7 @@ import (
 	"testing"
 )
 
-var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, HoldsStaleMin: 5, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30, ParkedMin: 10, QuietMin: 30, HeldStuckMin: 12}
+var testKnobs = hangKnobs{DialogMin: 3, HangMin: 10, LoopRepeat: 5, SleepGapMin: 3, ToolHintMin: 30, ParkedMin: 10, ReviewerMin: 30, QuietMin: 30, HeldStuckMin: 12}
 
 const t0 = int64(1_796_000_000_000)
 
@@ -27,7 +26,7 @@ func tickFor(t *testing.T, minutes int, seen func(now int64) []hangSeen) []hangE
 	for m := 0; m <= minutes; m++ {
 		now := t0 + int64(m)*minuteMs
 		var events []hangEvent
-		status, events = hangStep(status, seen(now), nil, now, 1, testKnobs)
+		status, events = hangStep(status, seen(now), laneFacts{}, now, 1, testKnobs)
 		all = append(all, events...)
 	}
 	return all
@@ -153,12 +152,12 @@ func TestHangStepCountsAVanishedEntryAsGone(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{member("idle")}, nil, t0, 1, testKnobs)
+			status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{member("idle")}, laneFacts{}, t0, 1, testKnobs)
 			var all []hangEvent
 			for m := int64(1); m <= 3; m++ {
 				var events []hangEvent
 				seen := hangVanished(status, nil, func(int) bool { return c.isAlive })
-				status, events = hangStep(status, seen, nil, t0+m*minuteMs, 1, testKnobs)
+				status, events = hangStep(status, seen, laneFacts{}, t0+m*minuteMs, 1, testKnobs)
 				all = append(all, events...)
 			}
 			if kinds(all) != c.want {
@@ -173,8 +172,8 @@ func TestHangStepAsksNoResumeForAMemberWhoseChunkLanded(t *testing.T) {
 	t.Parallel()
 	s := member("idle")
 	s.Record.Ticket, s.Record.Lane = "", "mods"
-	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, nil, t0, 1, testKnobs)
-	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), nil, t0+minuteMs, 1, testKnobs); kinds(events) != "crash→clio-main" {
+	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, laneFacts{}, t0, 1, testKnobs)
+	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), laneFacts{}, t0+minuteMs, 1, testKnobs); kinds(events) != "crash→clio-main" {
 		t.Fatalf("a landed member's exit told %q, want its crash alone", kinds(events))
 	}
 }
@@ -217,25 +216,9 @@ func TestHangStepLetsAThreadWithNoCoordinatorLeaveQuietly(t *testing.T) {
 	t.Parallel()
 	s := member("idle")
 	s.Record.Coordinator = ""
-	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, nil, t0, 1, testKnobs)
-	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), nil, t0+minuteMs, 1, testKnobs); len(events) != 0 {
+	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, laneFacts{}, t0, 1, testKnobs)
+	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), laneFacts{}, t0+minuteMs, 1, testKnobs); len(events) != 0 {
 		t.Fatalf("a wing's clean exit told %+v", events)
-	}
-}
-
-// a gone wing's file stays on the shelf stale, its told hold with it: main finding the same member's hold still tells it
-func TestHangStepTellsMainAHoldAGoneWingToldBefore(t *testing.T) {
-	t.Parallel()
-	var wing, main parkedHolds
-	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-wing-1","holds":[{"reason":"done","sids":["s1"],"text":"⚡ 🔧 mods | FRM-1 sent its [done] 10 min ago, unanswered"}]}`), &wing); err != nil {
-		t.Fatal(err)
-	}
-	status, first := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{member("idle")}, []parkedHolds{wing}, t0, 1, testKnobs)
-	main = wing
-	main.Owner, main.At = "clio-main", t0+10*minuteMs
-	_, later := hangStep(status, []hangSeen{member("idle")}, []parkedHolds{wing, main}, t0+10*minuteMs, 1, testKnobs)
-	if kinds(first) != "parked→clio-wing-1" || kinds(later) != "parked→clio-main" {
-		t.Fatalf("first %q, later %q", kinds(first), kinds(later))
 	}
 }
 
@@ -250,7 +233,7 @@ func TestHangStepCountsAVanishedMembersResumesInsideTheHour(t *testing.T) {
 			seen = []hangSeen{member("idle")}
 		}
 		var events []hangEvent
-		status, events = hangStep(status, hangVanished(status, seen, func(int) bool { return false }), nil, t0+m*minuteMs, 1, testKnobs)
+		status, events = hangStep(status, hangVanished(status, seen, func(int) bool { return false }), laneFacts{}, t0+m*minuteMs, 1, testKnobs)
 		all = append(all, events...)
 	}
 	var to []string
@@ -263,7 +246,7 @@ func TestHangStepCountsAVanishedMembersResumesInsideTheHour(t *testing.T) {
 		t.Fatalf("resumes went to %v, want two to clio then dima", to)
 	}
 	for _, m := range []int64{70, 71} {
-		status, _ = hangStep(status, hangVanished(status, nil, func(int) bool { return false }), nil, t0+m*minuteMs, 1, testKnobs)
+		status, _ = hangStep(status, hangVanished(status, nil, func(int) bool { return false }), laneFacts{}, t0+m*minuteMs, 1, testKnobs)
 	}
 	if len(status.Rows) != 0 {
 		t.Fatalf("a gone member's row outlived its hour: %+v", status.Rows)
@@ -295,7 +278,7 @@ func TestHangStepRebootResumesNothingAndTellsDimaOnce(t *testing.T) {
 	prev := hangStatus{Stamp: t0, Awake: t0, Boot: 1, Rows: []hangRow{{SID: "s1", Name: "⚡ 🔧 mods | FRM-1", Coordinator: "clio-main", Ticket: "FRM-1", State: "working"}}}
 	dead := member("busy")
 	dead.Alive = false
-	next, events := hangStep(prev, []hangSeen{dead}, nil, t0+30*minuteMs, t0+10*minuteMs, testKnobs)
+	next, events := hangStep(prev, []hangSeen{dead}, laneFacts{}, t0+30*minuteMs, t0+10*minuteMs, testKnobs)
 	if kinds(events) != "reboot→dima" || !strings.Contains(events[0].Text, "FRM-1") || len(next.Rows) != 0 {
 		t.Fatalf("events %+v, rows %+v", events, next.Rows)
 	}
@@ -306,119 +289,9 @@ func TestHangStepCountsNoAgeAcrossASleep(t *testing.T) {
 	prev := hangStatus{Stamp: t0, Awake: t0 - 60*minuteMs, Boot: 1, LastID: 4}
 	asleep := member("busy")
 	asleep.Tail.LastWrite = t0 - 30*minuteMs
-	next, events := hangStep(prev, []hangSeen{asleep}, nil, t0+40*minuteMs, 1, testKnobs)
+	next, events := hangStep(prev, []hangSeen{asleep}, laneFacts{}, t0+40*minuteMs, 1, testKnobs)
 	if len(events) != 0 || next.Awake != t0+40*minuteMs || next.LastID != 4 {
 		t.Fatalf("after a sleep gap: events %+v, awake %d", events, next.Awake)
-	}
-}
-
-func TestHangStepTellsAParkedHoldOnceToTheClioThatFoundIt(t *testing.T) {
-	t.Parallel()
-	var file parkedHolds
-	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-wing-1","holds":[{"reason":"l1:builder","sids":["s1"],"text":"⚡ 🔧 mods | FRM-1 idle 12 min with 2 steps left"}]}`), &file); err != nil {
-		t.Fatal(err)
-	}
-	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
-	var all []hangEvent
-	for m := range 3 {
-		var events []hangEvent
-		status, events = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+int64(m)*minuteMs, 1, testKnobs)
-		all = append(all, events...)
-	}
-	if kinds(all) != "parked→clio-wing-1" || all[0].Text != file.Holds[0].Text {
-		t.Fatalf("events %+v", all)
-	}
-	stale := file
-	stale.At = t0 - 6*minuteMs
-	if _, events := hangStep(hangStatus{Stamp: t0 - minuteMs, Boot: 1}, []hangSeen{member("idle")}, []parkedHolds{stale}, t0, 1, testKnobs); len(events) != 0 {
-		t.Fatalf("a file its clio stopped writing told %+v", events)
-	}
-}
-
-func TestHangStepKeepsAParkedHoldToldAcrossAStateFlip(t *testing.T) {
-	t.Parallel()
-	var file parkedHolds
-	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-main","holds":[{"reason":"l1:reviewer","sids":["s1"],"text":"⚡ 🔎 mods | FRM-1 idle 93 min"}]}`), &file); err != nil {
-		t.Fatal(err)
-	}
-	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
-	var all []hangEvent
-	for m, state := range []string{"idle", "busy", "idle", "idle"} {
-		var events []hangEvent
-		file.At = t0 + int64(m)*minuteMs
-		status, events = hangStep(status, []hangSeen{member(state)}, []parkedHolds{file}, file.At, 1, testKnobs)
-		all = append(all, events...)
-	}
-	if kinds(all) != "parked→clio-main" {
-		t.Fatalf("a turn between ticks told the standing hold again: %+v", all)
-	}
-	file.Holds = nil
-	status, _ = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+4*minuteMs, 1, testKnobs)
-	if len(status.ToldHolds) != 0 {
-		t.Fatalf("a hold that left the file stays told: %+v", status.ToldHolds)
-	}
-}
-
-// the 11 Dec 16:46 double: told on its member's row, then told again rowless when one tick did not see the row
-func TestHangStepKeepsAHoldToldWhileItsRowMissesATick(t *testing.T) {
-	t.Parallel()
-	var file parkedHolds
-	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-main","holds":[{"reason":"done","sids":["s1"],"text":"⚡ 🔧 herdr | FRM-591 sent its [done] 11 min ago, unanswered"}]}`), &file); err != nil {
-		t.Fatal(err)
-	}
-	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
-	var all []hangEvent
-	for m, seen := range [][]hangSeen{{member("idle")}, nil, {member("idle")}} {
-		var events []hangEvent
-		file.At = t0 + int64(m)*minuteMs
-		status, events = hangStep(status, seen, []parkedHolds{file}, file.At, 1, testKnobs)
-		all = append(all, events...)
-	}
-	if kinds(all) != "parked→clio-main" {
-		t.Fatalf("a row missing one tick told its standing hold again: %+v", all)
-	}
-}
-
-// 14 Dec 11:54: clio's long turn left her holds file stale, the told key went with it, and her next file told it again
-func TestHangStepKeepsAHoldToldWhileItsFileGoesStale(t *testing.T) {
-	t.Parallel()
-	var file parkedHolds
-	if err := json.Unmarshal([]byte(`{"at":1796000000000,"owner":"clio-main","holds":[{"reason":"l1:reviewer","sids":["s1"],"text":"⚡ 🔎 mods | FRM-1 idle 31 min"}]}`), &file); err != nil {
-		t.Fatal(err)
-	}
-	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
-	var all []hangEvent
-	for _, m := range []int64{0, 6, 7, 10} {
-		var events []hangEvent
-		if m != 6 && m != 7 {
-			file.At = t0 + m*minuteMs
-		}
-		status, events = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, t0+m*minuteMs, 1, testKnobs)
-		all = append(all, events...)
-	}
-	if kinds(all) != "parked→clio-main" {
-		t.Fatalf("a stale stretch of the holds file told the standing hold again: %+v", all)
-	}
-}
-
-func TestHangStepTellsAHoldOnSessionsWithNoRowOnce(t *testing.T) {
-	t.Parallel()
-	file := parkedHolds{At: t0, Owner: "clio-main"}
-	file.Holds = append(file.Holds, struct {
-		Reason string   `json:"reason"`
-		Sids   []string `json:"sids"`
-		Text   string   `json:"text"`
-	}{Reason: "l9:builder", Sids: []string{"gone"}, Text: "🌗 🔧 speak | FRM-281 idle 10 min with 1 step left"})
-	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
-	var all []hangEvent
-	for m := range 3 {
-		var events []hangEvent
-		file.At = t0 + int64(m)*minuteMs
-		status, events = hangStep(status, []hangSeen{member("idle")}, []parkedHolds{file}, file.At, 1, testKnobs)
-		all = append(all, events...)
-	}
-	if kinds(all) != "parked→clio-main" || all[0].Text != file.Holds[0].Text {
-		t.Fatalf("events %+v", all)
 	}
 }
 
@@ -499,7 +372,7 @@ func TestHangStepCarriesTheDeliverSwitch(t *testing.T) {
 	for _, on := range []bool{false, true} {
 		k := testKnobs
 		k.Deliver = on
-		if got, _ := hangStep(hangStatus{}, nil, nil, t0, 1, k); got.Deliver != on {
+		if got, _ := hangStep(hangStatus{}, nil, laneFacts{}, t0, 1, k); got.Deliver != on {
 			t.Fatalf("knob %v, status %v", on, got.Deliver)
 		}
 	}
@@ -565,7 +438,7 @@ func TestHangSeeAllReadsAReusedPidAsDeadWithOrWithoutItsRecord(t *testing.T) {
 			t.Fatalf("record %v: seen %+v, err %v", hasRecord, seen, err)
 		}
 		prev := hangStatus{Stamp: t0 - minuteMs, Boot: 1, Rows: []hangRow{{SID: "s9", Name: "⚡ 🔧 mods | FRM-9", Role: "codie", Coordinator: "clio-main", State: "working"}}}
-		if _, events := hangStep(prev, seen, nil, t0, 1, testKnobs); kinds(events) != "crash→clio-main" {
+		if _, events := hangStep(prev, seen, laneFacts{}, t0, 1, testKnobs); kinds(events) != "crash→clio-main" {
 			t.Fatalf("record %v: events %+v", hasRecord, events)
 		}
 	}

@@ -9,7 +9,7 @@
   - output — ~/.claude/shelf/hang-heal/status.json (rewritten, its stamp the heartbeat) and events.jsonl (appended); read with `x hang-heal status` and `x hang-heal events --since <id>`
   - launchd's own output — ~/.local/share/x-hang-heal/run.err.log, a failed tick's stderr; stdout is dropped
   - setup — mkdir -p ~/.local/share/x-hang-heal; launchd will not create a missing log dir
-  - shadow — slice 1 delivers nothing: the events are only written down, beside today's alarms
+  - delivery — x-mod-stash hands each event to the clio that runs the thread while knobs.json says `deliver`
 
   PATH reaches `x`, `hc` and `ps`, which launchd's PATH lacks.
 -->

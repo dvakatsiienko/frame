@@ -82,7 +82,7 @@ export function activityOf(
 // decide, clio's standing watches never among them
 const isOwnWait = (seen: { tasks?: Reply[ 'tasks' ]; wait?: string | null }) =>
   seen.tasks ? backgroundWaits(seen.tasks).length > 0 : Boolean(seen.wait);
-// what an unanswered round waits on, while its sixth sense lives
+// the sixth sense an unanswered round is out at, while it lives
 async function roundWaitOf($: EngineInterface, sid: string) {
   const wait = (await $.store.get(ROUND_WAIT + sid).catch(() => undefined)) as
     | RoundWait
@@ -93,7 +93,7 @@ async function roundWaitOf($: EngineInterface, sid: string) {
     (r) => r.isAlive && r.base.sid === wait.sid,
   );
 
-  return isLive ? `waiting on **${ wait.name }**` : undefined;
+  return isLive ? wait : undefined;
 }
 // kept in `$.state`, read where it is written: a module copy reset at a reload and moved idle's since back (engine.md)
 const ACTIVITY = { key: 'activity', plugin: 'x-mod-stash' } as const;
@@ -121,9 +121,9 @@ async function writeState($: EngineInterface) {
     | Activity
     | undefined;
   const isBusy = await isTurnBusy($);
-  const round = isBusy
-    ? undefined
-    : await roundWaitOf($, sid).catch(() => undefined);
+  const roundWait = await roundWaitOf($, sid).catch(() => undefined);
+  const round =
+    isBusy || !roundWait ? undefined : `waiting on **${ roundWait.name }**`;
   const warmSince = warmSinceOf(reply);
   const activity = activityOf(
     kept ?? null,
@@ -180,6 +180,8 @@ async function writeState($: EngineInterface) {
     name:  entry?.name ?? (await sessionName($)) ?? null,
     pid:   identity.proc?.pid ?? null,
     plan:  o.plan ? { lines: o.plan.lines } : null,
+    // whose answer its last round waits for, in a turn too: hang-heal reads whose move it is
+    round: roundWait?.sid ?? null,
     sid,
     since: activity.since,
     state: activity.state,

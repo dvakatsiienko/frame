@@ -54,7 +54,7 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 ## hang-heal
 
 - **hang-heal** — the watcher outside every session that sees a recorded thread stuck and writes it down; `x hang-heal tick` is one look, run each minute by its launchd job
-- **stuck state** — what a tick reads a thread as when it alarms: `dialog` (a permission or question dialog), `hang` (busy, no transcript write, no call open) or `crash` (its process gone, its registry entry left); `working`, `tool` and `idle` are not stuck
+- **stuck state** — what a tick reads a thread as when it alarms: `dialog` (a permission or question dialog), `hang` (busy, no transcript write, no call open), `crash` (its process gone, its registry entry left), `parked` (idle with its lane's next move its own), `quiet` (a turn that writes nothing) or `held-ping` (its ping never reached its clio); `working`, `tool` and a plain `idle` are not stuck
 - **hint** — a line for a thread's coordinator that never alarms: one call open long (`tool`), or the same call over and over (`loop`)
 - **hang-heal event** — one line of `events.jsonl`: a stuck state or a hint told once, its id rising, naming who hears it. not a **trace**
 - **resume-due** — the event a lane member's crash adds: its coordinator resumes it; the watcher never resumes, and a third crash inside the hour goes to dima

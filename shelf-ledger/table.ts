@@ -119,7 +119,7 @@ export const SHELF_PLACES: readonly Place[] = [
     ],
   }),
   shelf('parked-holds', 'board', 'messages held for a parked thread', {
-    reads: [ `${ STASH }/parked-shelf.ts`, 'x/go/hang_heal.go' ],
+    reads: [ `${ STASH }/parked-shelf.ts` ],
   }),
   shelf('band-presses', 'board', 'presses on herdr’s bottom band', {
     reads: [ `${ STASH }/orbit.ts`, `${ HERDR }/shelf-paths.js` ],
@@ -176,7 +176,7 @@ export const SHELF_PLACES: readonly Place[] = [
   shelf('barrel-probe.log', 'logs', 'clio’s probe of slow imports'),
   shelf('quiet-log', 'logs', 'every held or pushed message, a file a day', {
     capMb: 20,
-    reads: [ `${ STASH }/quiet-books.ts`, 'x/go/hang_heal_shadow.go' ],
+    reads: [ `${ STASH }/quiet-books.ts`, 'x/go/hang_heal_lane.go' ],
   }),
   shelf('hang-heal', 'logs', 'threads that hung, and what woke them', {
     reads: [ 'x/go/hang_heal.go', `${ STASH }/hang-heal.ts` ],
