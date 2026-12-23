@@ -4,9 +4,11 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## now — from wednesday 2026-12-23
 
-- frame lane (his ticks, 23 Dec): the old lane alarms go (FRM-750) → frame's mess hunt fixes (FRM-770) → small mods fixes (FRM-729) → the cli, only when nothing else is left (17:58): lanes leave nothing behind (FRM-788) → a short start command, small bugs (FRM-771, FRM-572) → its daily pains (FRM-786); the cli's mess hunt only with him, holding nothing (FRM-785)
-- bytes lane: Speak loud and clean (FRM-787) → vellum: comments act like orbit asks (6e), the loupe's lock (6f), dig deeper and the mods map (7) → a mess hunt over vellum, then one over trophy-sys → its fixes (BYT-88, BYT-85, BYT-87) → vellum's drawing (8); the cv website goes right after 7, vellum never interrupted (dima, 23 Dec 17:51)
+- frame lane (his ticks, 23 Dec): small bugs (FRM-572) → the cli's six packs (FRM-785) → its daily pains (FRM-786) → FRM-740, 525, 723, 760
+- bytes lane: vellum (dig deeper and the mods map, 7) → the cv website (BYT-36) → vellum's hunt fixes (FRM-789) → its drawing (8); vellum never interrupted (dima, 23 Dec 17:51)
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
+- after both lists (his go, 24 Dec 00:11, PK-509:W8–W18): atelier and vellum get a sample-data mode, nothing online; trophy-sys, then chords, get homework for his grills, no code
+- the backup, only when a lane would stand still: trophy-sys's wisps and hunt (BYT-88, BYT-138, BYT-85, BYT-87), then chords' (FRM-277); vellum's redesign starts on his word alone
 
 - still held: no new features, herdr gets stable (PK-416:W8)
 
@@ -26,5 +28,5 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## parked
 
-- chords v2, snoozed (his o15 tick, PK-416:W8; off the roadmap and queues 3 Dec 17:09: «there is better stuff to do currently»)
+- chords v2, snoozed (his o15 tick, PK-416:W8; off the roadmap and queues 3 Dec 17:09: «there is better stuff to do currently»); a grill first, 24 Dec
 - x-com-chat, snoozed whole, its ideas never proposed (dima, 23 Dec 12:20: a temporary pet app, no plans for it)
