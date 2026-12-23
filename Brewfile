@@ -65,7 +65,6 @@ brew "typescript"                # global tsc/tsserver; the pnpm global shim die
 # ── Editors and formatters ──────────────────────────────────────────────────
 brew "vim"
 brew "neovim"
-brew "biome"                     # JS/TS toolchain
 brew "stylua"                    # Lua formatter
 
 # ── Containers ──────────────────────────────────────────────────────────────
