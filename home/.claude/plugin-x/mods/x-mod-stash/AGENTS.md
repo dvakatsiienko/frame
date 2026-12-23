@@ -46,10 +46,10 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `lanes-owner.ts` — 🛼 who runs a lane
 - `lanes-follow.ts` — 🛼 a step, a plan or a dispatch moving a card
 - `hang-heal.ts` — 🩺 hang-heal's events to their clio
-- `herdr-settings.ts` — a row changed in herdr's 🎛️ file, saved by its owner
-- `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch
+- `herdr-settings.ts` — a row changed in herdr's 🎛️, saved by its owner
+- `fields.ts` — the steer boxes: drafts, saves, flushes
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks
-- `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
+- `orbit-tool.ts` — its schema and ops, the ask counter
 - `cold-send.ts` — ❄️ a send to a cold thread, back unsent
 - `crow-relay.ts` — crow's wake line, sent from clio's thread
 - `dialog-wake.ts` — a member on a cc dialog, due to its clio
@@ -59,7 +59,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `quiet-receive.ts` — a member's ping reaching clio, judged; the answer slot
 - `quiet-release.ts` — the held pings' release
 - `quiet-send.ts` — a SendMessage to clio: its answer, its sender's line
-- `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
+- `reply-fix.ts` — a reply's 🔭 waits, the wrap_up stop, its fixes
 - `round-wait.ts` — 🔎 a codie's round its sixth sense has
 - `rows.ts` — the board's session rows (`members`), each clio's waiting asks
 - `seat.ts` — the main seat moved by `x thread rename --role`
@@ -76,6 +76,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
 - `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, lane steers, held moves
+- `last-handoff.ts` — the handoff it leaves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
 - `parked-shelf.ts` — `parked-holds/`, for hang-heal

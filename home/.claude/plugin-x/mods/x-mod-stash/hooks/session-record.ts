@@ -10,6 +10,7 @@ import {
   HOT,
   hotOf,
 } from './keep-warm.ts';
+import { hasHandoff } from './last-handoff.ts';
 import { coldFrom } from './look.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import {
@@ -147,6 +148,8 @@ async function writeState($: EngineInterface) {
         ? null
         : coldFrom(warmSince),
     ctx:        typeof ctx === 'number' ? ctx : null,
+    // one it left with no work after it, so a cold thread with none says so
+    handoff:    await hasHandoff($).catch(() => null),
     // open but hidden while it is fixed: herdr keeps the steer he types on one, which an ask gone from `asks` loses
     hiddenAsks: o.asks
       .filter((a) => !a.isResolved && !isShown(a))

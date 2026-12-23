@@ -180,8 +180,10 @@
   - given every turn since the last real one was a keep-hot ping for its cool-off (a thread's own hours from its antenna menu, else 24 h on a clio seat, else 🎛️ `hot-hours`, 5 h, herdr's settings row), then the thread cools: no ping until a real turn, a /clear or a /resume; its own hours ride its `hot:<sid>` key through /clear and an exit (FRM-729 slice H)
   - given a ping due while the 5h window is spent, then it goes just past the reset, while the cache still lives; past its hour by then, none
   - given /clear or /resume, then the new conversation's 🔥 key is read and the ping stays 50 minutes after the thread's last turn end
+  - given the last ping before that limit, any thread kept hot, the main seat at its 24 h too, and no handoff newer than its last work, then the ping asks for one, its turn counts as a ping and none follows; one that leaves no file is asked once more 5 minutes on, never a third time; his words waiting still make it a real turn (FRM-784:W8)
+  - and a handoff stands from the `x handoff write` whose file the thread left, until work after it (an edit, an agent, a commit), a later turn, or whoever takes it over; the state file's `handoff` says it, so herdr writes «no handoff» on a cold row
   - decision: no spread for threads due at once: each ping is one small request and no harm from a crowd was measured (clio's a, 14 Dec)
-  - proof: tests/hot.test.ts::a thread with no real turn cools after six pings in a row (+ a ping due in a spent 5h window, /clear and /resume at minute 30, a reload 30 minutes in, a start that cannot read the last end, a dropped ping's retry)
+  - proof: tests/hot.test.ts::a thread with no real turn cools after six pings in a row (+ the ping of a thread …, a handoff that fails is asked once more …, a ping due in a spent 5h window, /clear and /resume at minute 30, a reload 30 minutes in, a start that cannot read the last end, a dropped ping's retry)
 - ✅ 🔥 follows its store key, idle or not
   - given another process writes or deletes `hot:<session id>` after `session.start` (a 🌌 sessions row's 🔥 chip, FRM-499)
   - when the session's turn ends, or within a minute while it idles with no turn taken

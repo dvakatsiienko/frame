@@ -1104,6 +1104,62 @@ test('a compact warms a cold thread', async ($, on) => {
   expect(s.read(A).coldAt).toBe(DAY + 3_600_000);
 });
 
+// FRM-784:W8: what a cold thread's «no handoff» stands on
+const HANDOFFS = '/home/.claude/shelf/handoffs';
+test('the file says whether the thread left a handoff: until work, a later turn, or whoever takes it over', async ($, on) => {
+  const START = Date.UTC(2026, 11, 23, 14, 0, 0);
+  const s = await session($, on, { now: START });
+  const has = async () => {
+    await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+
+    return s.read(A).handoff;
+  };
+  let stamp = 140_000;
+  const write = async (slug: string, named = slug) => {
+    await s.clock.advance(1000);
+    stamp += 1;
+    s.sends.onCall = async () => {
+      s.files.set(
+        `${ HANDOFFS }/codie--code--${ named }--by-codie--20261223T${ stamp }Z.md`,
+        'x',
+      );
+    };
+    await $.tool.call({
+      command: `x handoff write --slug ${ slug } --json <<'E' | tail -1`,
+      tool:    'Bash',
+    });
+    s.sends.onCall = undefined;
+  };
+  const none = await has();
+  await say($);
+  await write('lane-1');
+  const written = await has();
+  await endTurn($);
+  const rested = await has();
+  await say($);
+  await endTurn($);
+  const talked = await has();
+  await say($);
+  await write('lane-2');
+  await $.tool.call({ command: 'git commit -m a', tool: 'Bash' });
+  const worked = await has();
+  await write('lane-3');
+  s.files.delete(
+    [ ...s.files.keys() ].find((f) => f.includes('--lane-3--')) ?? '',
+  );
+  const taken = await has();
+  await write('lane-4', 'another-thread');
+  expect([ none, written, rested, talked, worked, taken, await has() ]).toEqual([
+    false,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+  ]);
+});
+
 const FINAL = 'next: FRM-1 main:31d9ae1c final: 19bb3051 spec: a';
 const WAITS = [ 'waiting', 'waiting on **🔎 it**' ];
 const RESTS = [ 'idle', null ];
@@ -1316,6 +1372,7 @@ const STATE_FIELDS = [
   'bandTaken',
   'coldAt',
   'ctx',
+  'handoff',
   'hiddenAsks',
   'hot',
   'hotHours',

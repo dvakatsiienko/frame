@@ -119,6 +119,10 @@
       "description": "how full the context is, in %",
       "type": ["number", "null"]
     },
+    "handoff": {
+      "description": "whether it left a handoff nobody took over yet and no work after it: herdr says «no handoff» by a cold thread's time on false; null when that could not be read",
+      "type": ["boolean", "null"]
+    },
     "hiddenAsks": {
       "description": "the ids still asked but hidden while they are fixed: the steer he types on one is kept",
       "items": {

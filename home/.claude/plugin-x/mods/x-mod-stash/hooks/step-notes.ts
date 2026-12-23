@@ -21,6 +21,7 @@ import {
 } from './keep-warm.ts';
 import { takeLaneMoves } from './lanes-follow.ts';
 import { laneSeat } from './lanes-owner.ts';
+import { dropHandoff, isHandoffWrite, noteHandoff } from './last-handoff.ts';
 import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
@@ -182,6 +183,11 @@ export async function onToolCall(
           () => undefined,
         )
       : undefined;
+  const command =
+    e.tool === 'Bash' && !e.agentId
+      ? ((e as { command?: unknown }).command as string | undefined)
+      : undefined;
+  const handoffFrom = isHandoffWrite(command) ? await $.clock.now() : undefined;
   const r = cold.deny
     ? ({ deny: cold.deny } as never)
     : e.agentId
@@ -209,13 +215,11 @@ export async function onToolCall(
     oneLine((e as Record<string, unknown>).ask)
   )
     markWrapAsked();
-  if (
-    isWork(
-      e.tool as string,
-      (e as { command?: unknown }).command as string | undefined,
-    )
-  )
-    markWork();
+  const isWorkStep = isWork(e.tool as string, command);
+  if (isWorkStep) markWork();
+  if (command && handoffFrom !== undefined)
+    await noteHandoff($, command, handoffFrom).catch(() => undefined);
+  else if (isWorkStep) await dropHandoff($).catch(() => undefined);
   const notes: string[] = cold.note ? [ cold.note ] : [];
   const sent = send
     ? await quietSendEnd($, send, r.result).catch(() => undefined)

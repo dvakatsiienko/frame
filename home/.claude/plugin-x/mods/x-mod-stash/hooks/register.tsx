@@ -17,6 +17,7 @@ import {
   restartHot,
   seatDefaults,
 } from './keep-warm.ts';
+import { settleHandoff } from './last-handoff.ts';
 import { landRiding, noteQueueMove } from './orbit-presses.ts';
 import {
   currentOrbit,
@@ -57,7 +58,7 @@ import {
   starterOf,
   startRow,
 } from './turn-log.ts';
-import { beginQueuedTurn, endBusy, endStop, markActive } from './turn.ts';
+import { beginQueuedTurn, endBusy, endStop, markActive, turn } from './turn.ts';
 import { measureUsage, noteStep } from './usage.ts';
 import { errorText } from './util.ts';
 import { load, publish, viewDoors } from './view.ts';
@@ -210,6 +211,8 @@ export const register: Register = (on) => {
     await keepShelf($);
     await windAfterTurn($, viewDoors($)).catch(() => undefined);
     armRelease($, viewDoors($), WIND_DELAY_MS);
+    if (!turn.pinged)
+      await settleHandoff($, turn.endedAt).catch(() => undefined);
     const endedAt = await $.clock.now();
     await endStop($, endedAt);
     const ownId = await currentId($);

@@ -69,6 +69,31 @@ test.each([
   expect(drawn(false)).not.toContain('❄️');
 });
 
+// FRM-784:W8: with the time off too, a cold thread that left none says so
+test.each([
+  [ 'idle 2h', true, 'no handoff 2h' ],
+  [ null, true, 'no handoff' ],
+  [ 'idle 2h', false, '2h' ],
+])(
+  'a row at %s, its handoff missing %s, ends in «%s»',
+  (idle, isHandoffMissing, end) => {
+    const el = element();
+    rowBody({
+      hasWaitLine: true,
+      hot:         null,
+      isHandoffMissing,
+      more:        { idle, wait: null },
+      name:        'crow',
+      state:       'idle',
+      t:           {},
+      tail:        (line: unknown) => line,
+    } as never)(el as never);
+    expect(wordsIn(el).replace(/ +/g, ' ').trim()).toMatch(
+      new RegExp(`🌘 idle ${ end }$`),
+    );
+  },
+);
+
 // FRM-591 C: «rows» folds a thread to one line; a thread that needs him stays whole
 test.each([
   [ 'whole', 20, 'idle', false ],

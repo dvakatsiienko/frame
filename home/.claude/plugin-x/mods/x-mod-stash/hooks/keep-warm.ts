@@ -1,5 +1,10 @@
 import type { EngineInterface } from 'claude-code';
 
+import {
+  countHandoffAsk,
+  isHandoffDue,
+  isHandoffLate,
+} from './last-handoff.ts';
 import { isSeated, registry } from './roster.ts';
 import {
   currentId,
@@ -376,6 +381,10 @@ export const KEEP_HOT_EMOJI = [
   '🌈',
 ] as const;
 export const PING = `x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: ${ KEEP_HOT_EMOJI.join(' ') }`;
+// the last ping of a thread that leaves no handoff: his «after 5 hours: the last ping asks the thread for a handoff»
+// (FRM-784:W8); a ping's turn, so the thread cools after it as after any other
+export const LAST_PING = `x-mod-stash keep-hot ping, the last one before this thread goes cold: write your handoff now with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with one emoji.`;
+export const isPingText = (text: string) => text === PING || text === LAST_PING;
 // what waits for the thread when its ping is due (FRM-729:W10): his ready herdr rows and his ticks, taken, as one
 // prompt's text, with the door that puts them back; the wiring composes it, since this owner may not import a feature
 export type CatchUp = () => Promise<
@@ -386,7 +395,11 @@ export const holdCatchUp = (compose: CatchUp) => {
   catchUp = compose;
 };
 // a due ping that finds his words waiting becomes a real turn carrying them; else it stays the one-character ping
-async function sendPing($: EngineInterface, view: ViewDoors) {
+async function sendPing(
+  $: EngineInterface,
+  view: ViewDoors,
+  owesHandoff: boolean,
+) {
   const waiting = await catchUp?.().catch((err: unknown) => {
     $.ui.log(
       `x-mod-stash keep-hot: the catch-up was not read: ${ errorText(err) }`,
@@ -400,8 +413,19 @@ async function sendPing($: EngineInterface, view: ViewDoors) {
 
     return 'dropped';
   }
-  if (!waiting)
-    return selfSubmit($, 'keep-hot', PING, true, () => prepareTurn($, view));
+  if (!waiting) {
+    if (owesHandoff) await countHandoffAsk($, 1);
+    const sent = await selfSubmit(
+      $,
+      'keep-hot',
+      owesHandoff ? LAST_PING : PING,
+      true,
+      () => prepareTurn($, view),
+    );
+    if (owesHandoff && sent !== 'landed') await countHandoffAsk($, -1);
+
+    return sent;
+  }
   $.ui.log('x-mod-stash keep-hot: the ping carries what waited');
   const outcome: SubmitOutcome = await selfSubmit(
     $,
@@ -808,6 +832,16 @@ async function isCooled($: EngineInterface, now: number) {
   return now - state.realEndedAt >= (await coolHours($)) * HOUR_MS;
 }
 
+// no ping comes after one sent now, and the thread has no handoff to go cold with
+async function isHandoffOwed($: EngineInterface, now: number) {
+  const everyMs = (await readNumber($, 'hot-minutes')) * MINUTE_MS;
+
+  return (
+    (await isCooled($, now + everyMs)) &&
+    (await isHandoffDue($).catch(() => false))
+  );
+}
+
 export async function armHot($: EngineInterface, view: ViewDoors) {
   const mine = {};
   state.hotRun = mine;
@@ -820,7 +854,9 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
   if (since === undefined) return;
   // a cache past its hour is gone: a ping would pay a whole rewrite he never chose, so the next real turn re-arms
   if (now - since >= CACHE_MS) return;
-  const everyMs = (await readNumber($, 'hot-minutes')) * MINUTE_MS;
+  const everyMs = (await isHandoffLate($).catch(() => false))
+    ? HOT_RETRY_MS
+    : (await readNumber($, 'hot-minutes')) * MINUTE_MS;
   $.clock.after(Math.max(0, since + everyMs - now), () =>
     fireHot($, view, mine, since),
   );
@@ -837,7 +873,9 @@ async function fireHot(
   if (!state.hot && !(await isAfkWarm($))) return;
   if (!(await partsShown($))('stash.hot')) return;
   const now = await $.clock.now();
-  if (now - since >= CACHE_MS || (await isCooled($, now))) return;
+  if (now - since >= CACHE_MS) return;
+  const owesHandoff = await isHandoffOwed($, now);
+  if (!owesHandoff && (await isCooled($, now))) return;
   // a spent 5h window takes no ping: it goes just past the reset, while the cache still lives then
   const m = await paceMeterOf($).catch(() => undefined);
   if (m && m.resetsAt > m.now && m.used >= 100) {
@@ -848,7 +886,7 @@ async function fireHot(
     return;
   }
   $.ui.log('x-mod-stash keep-hot: pinged the idle session');
-  const outcome = await sendPing($, view);
+  const outcome = await sendPing($, view, owesHandoff);
   // a ping that never went in tries again a few minutes on, never in a loop at once; its clock stays the last real
   // turn's end, so a cache that died meanwhile gets none
   if (outcome === 'landed' || !state.hot) return;
@@ -893,7 +931,7 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
   if (lateWindow === m.resetsAt) return;
   lateWindow = m.resetsAt;
   $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
-  const outcome = await sendPing($, view);
+  const outcome = await sendPing($, view, await isHandoffOwed($, m.now));
   if (outcome !== 'landed') await armHot($, view);
 }
 

@@ -398,10 +398,11 @@ export default class Antenna extends View {
             wind:  this.wind,
           })
         : rowBody({
-            effort: state?.effort ?? null,
-            foot:   () => contextBar(t, context, this.wind),
+            effort:           state?.effort ?? null,
+            foot:             () => contextBar(t, context, this.wind),
             hasWaitLine,
             isCold,
+            isHandoffMissing: isCold && state?.hasHandoff === false,
             hot:
               knobs[ 'antenna.details.hot' ] === true
                 ? state?.sid

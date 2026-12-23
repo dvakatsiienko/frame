@@ -105,6 +105,8 @@ function liveStore(on: On, entries: Record<string, unknown>) {
   hostStore(on, entries);
 }
 
+const HANDOFF = `handoff:${ SID }`;
+const isAsk = (ping: string) => ping.includes('write your handoff');
 // a session whose stash store, and `$.state` when given, already hold what a reload or a respawn finds
 async function started(
   $: Engine,
@@ -125,6 +127,13 @@ async function started(
   const pings: string[] = [];
   // how many of the next pings the engine answers as dropped
   const drops = { n: 0 };
+  // a thread asked for its handoff leaves one, unless a row says it fails
+  const handoffs = { isFailing: false };
+  on('fs.exists', (_$, e, next) =>
+    e.path.startsWith('/home/.claude/shelf/handoffs/')
+      ? { value: true }
+      : next(e),
+  );
   on('session.id', () => ({ value: SID }));
   on('env.get', (_$, e) => ({
     value: e.name === 'X_STASH_POLL_MS' ? String(poll) : '/home',
@@ -140,7 +149,12 @@ async function started(
   on('prompt.submit', (_$, e) => {
     if (e.origin?.kind !== 'plugin') return { text: e.text };
     pings.push(e.text);
-    if (drops.n <= 0) return { text: e.text };
+    if (drops.n <= 0) {
+      if (isAsk(e.text) && !handoffs.isFailing)
+        store[ HANDOFF ] = { at: clock.now(), file: 'it.md' };
+
+      return { text: e.text };
+    }
     drops.n -= 1;
 
     return { drop: 'a Stop stands' };
@@ -159,7 +173,7 @@ async function started(
   const button = async () =>
     (await ui.findAll({ type: 'Button' })).find((n) => n.key === 'hot');
 
-  return { button, clock, drops, pings, ui };
+  return { button, clock, drops, handoffs, pings, ui };
 }
 
 function measure($: Engine, percentUsed: number, resetsInMs: number) {
@@ -324,6 +338,86 @@ test(
     await endTurn($);
     await s.clock.advance(13 * MIN);
     expect([ cooled, s.pings.length ]).toEqual([ 23, 24 ]);
+  },
+);
+
+// FRM-784:W8: the last ping asks for a handoff where none stands. `hours` since the last real turn, an hour of cache left
+for (const [ what, role, hours, handoff, asks ] of [
+  [
+    'with none asks for one at 5 h, then no ping follows',
+    undefined,
+    4.5,
+    undefined,
+    [ true ],
+  ],
+  [ 'with one asks for none', undefined, 4.5, { at: 1, file: 'it.md' }, [ false ]],
+  [
+    'long before its limit is only pinged',
+    undefined,
+    1,
+    undefined,
+    [ false, false ],
+  ],
+  [ 'in the main seat asks at 24 h', 'coordinator', 23.5, undefined, [ true ]],
+  [
+    'in the main seat is only pinged at 5 h',
+    'coordinator',
+    4.5,
+    undefined,
+    [ false, false ],
+  ],
+] as const)
+  test(`the ping of a thread ${ what }`, { timeoutMs: 20_000 }, async ($, on) => {
+    seatOf(on, role);
+    const s = await started(
+      $,
+      on,
+      {
+        [ `hot:${ SID }` ]: { since: NOW },
+        ...(handoff ? { [ HANDOFF ]: handoff } : {}),
+      },
+      { ended: NOW - 10 * MIN, hotRealEnd: NOW - hours * 60 * MIN },
+      HOURS_POLL,
+    );
+    await s.clock.advance(40 * MIN);
+    await endTurn($);
+    await s.clock.advance(50 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ ...asks ]);
+  });
+
+test(
+  'a handoff that fails is asked once more 5 minutes on, never a third time, and anew after real work',
+  { timeoutMs: 30_000 },
+  async ($, on) => {
+    const s = await started($, on, { 'hot-hours': 1 }, undefined, HOURS_POLL);
+    await s.ui.press({ key: 'hot' });
+    s.handoffs.isFailing = true;
+    await endTurn($);
+    // the engine drops the first ask: it never went in, so it counts for none
+    s.drops.n = 1;
+    await s.clock.advance(50 * MIN);
+    const asked = async (ms: number) => {
+      const before = s.pings.length;
+      await s.clock.advance(ms);
+      if (s.pings.length > before) await endTurn($);
+
+      return s.pings.slice(before).map(isAsk);
+    };
+    const tries = [
+      await asked(5 * MIN),
+      await asked(5 * MIN),
+      await asked(5 * MIN),
+      await asked(180 * MIN),
+    ];
+    await say($);
+    await endTurn($);
+    expect([ ...tries, await asked(50 * MIN) ]).toEqual([
+      [ true ],
+      [ true ],
+      [],
+      [],
+      [ true ],
+    ]);
   },
 );
 
@@ -588,7 +682,7 @@ test(
     const s = await started(
       $,
       on,
-      { [ `hot:${ SID }` ]: { since: NOW } },
+      { [ HANDOFF ]: { at: 1, file: 'it.md' }, [ `hot:${ SID }` ]: { since: NOW } },
       { ended: NOW - 10 * MIN, hotRealEnd: NOW - 5 * 60 * MIN },
     );
     await s.clock.advance(60 * MIN);

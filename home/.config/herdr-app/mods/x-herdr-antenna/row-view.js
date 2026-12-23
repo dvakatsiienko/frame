@@ -35,6 +35,7 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
  *   t: Record<string, any>,
  *   name: string,
  *   isCold?: boolean,
+ *   isHandoffMissing?: boolean,
  *   more: { idle: string | null, wait: string | null },
  *   hasWaitLine: boolean,
  *   state: string,
@@ -51,6 +52,7 @@ export function rowBody({
   t,
   name,
   isCold = false,
+  isHandoffMissing = false,
   more,
   hasWaitLine,
   state,
@@ -63,13 +65,20 @@ export function rowBody({
   // «needs you» lights only on claude code's own permission question: the blocked dot (FRM-591 C); it sits on the wait
   // line, or on the name line when that is off. T7: an orange pill with ink words
   const needsYou = () => needsYouPill(t);
+  const hasTime = Boolean(more.idle) || isHandoffMissing;
+  // the state is said on the left: the time alone, «idle 25m» → «25m»; a cold thread that left no handoff says so by it
   const time = () =>
-    div()
+    h_flex()
       .flex_none()
+      .gap(8)
       .text_size(SIZE.small)
       .text_color(t.dim)
-      // the state is said on the left: the time alone, «idle 25m» → «25m»
-      .child((more.idle ?? '').replace(/^[a-z]+ /, ''));
+      .when(isHandoffMissing, (el) =>
+        el.child(div().text_color(t.muted).child('no handoff')),
+      )
+      .when(Boolean(more.idle), (el) =>
+        el.child((more.idle ?? '').replace(/^[a-z]+ /, '')),
+      );
   const nameLine = () =>
     tail(
       h_flex()
@@ -97,7 +106,7 @@ export function rowBody({
             .when(isCold, (el) => el.child(coldMark(SIZE.secondary))),
         )
         .when(!hasWaitLine && state === 'blocked', (el) => el.child(needsYou()))
-        .when(!hasWaitLine && Boolean(more.idle), (el) => el.child(time()))
+        .when(!hasWaitLine && hasTime, (el) => el.child(time()))
         .when(Boolean(model), (el) =>
           el.child(modelPill(t, model ?? '', effort)),
         )
@@ -147,7 +156,7 @@ export function rowBody({
               ),
           ),
       )
-      .when(Boolean(more.idle), (el) => el.child(time()));
+      .when(hasTime, (el) => el.child(time()));
 
   return (el) =>
     el

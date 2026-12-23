@@ -26,7 +26,7 @@ import { activityIn, waitOf } from './thread-facts.js';
 
 /** @typedef {import('./session-state.js').Ask} Ask */
 
-/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], bandTaken: number, coldAt: number | null, context: number | null, cwd: string | null, hiddenAsks: string[], hot: { since: number, hours?: number } | null, hotHours: number | null, isKnown: boolean, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row `isKnown`: this read found its state file, so what the row lacks is gone, never unread */
+/** @typedef {{ activity: import('./thread-facts.js').Activity | null, asks: Ask[], bandTaken: number, coldAt: number | null, context: number | null, cwd: string | null, hasHandoff: boolean | null, hiddenAsks: string[], hot: { since: number, hours?: number } | null, hotHours: number | null, isKnown: boolean, model: string | null, name: string, pending: Map<string, import('./ticks-file.js').Press['verdict']>, phases: string[], pid: number, sid: string, status: string, taken: number, wait: string | null }} Row `isKnown`: this read found its state file, so what the row lacks is gone, never unread */
 
 const CLAUDE = `${ home() }/.claude`;
 export const STATES = `${ home() }/${ STATES_DIR }`;
@@ -146,6 +146,7 @@ export async function sessions(shelf, last) {
         coldAt:     typeof state?.coldAt === 'number' ? state.coldAt : null,
         context:    state?.ctx ?? null,
         cwd:        s.registered?.cwd ?? null,
+        hasHandoff: typeof state?.handoff === 'boolean' ? state.handoff : null,
         hiddenAsks: hiddenAsksOf(state),
         hot:        state?.hot ?? null,
         hotHours:   typeof state?.hotHours === 'number' ? state.hotHours : null,

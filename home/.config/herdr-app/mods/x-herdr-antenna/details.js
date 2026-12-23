@@ -45,7 +45,7 @@ export const isColdShown = (facts, dot, now) =>
   typeof facts?.coldAt === 'number' &&
   now >= facts.coldAt;
 
-/** @typedef {{ activity: Activity | null, bandTaken: number, coldAt: number | null, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
+/** @typedef {{ activity: Activity | null, bandTaken: number, coldAt: number | null, context: number | null, effort: string | null, hasHandoff: boolean | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**
  * a thread's facts as the deck publishes them, each kept only in the shape a row draws; null when it publishes none
@@ -60,6 +60,7 @@ export function rowFacts(published, isFresh = true) {
     coldAt,
     context,
     effort,
+    hasHandoff,
     hotHours,
     isHot,
     isHotOwn,
@@ -77,16 +78,17 @@ export function rowFacts(published, isFresh = true) {
       typeof since === 'number'
         ? { since, state }
         : null,
-    bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
-    coldAt:    isFresh && typeof coldAt === 'number' ? coldAt : null,
-    context:   typeof context === 'number' ? context : null,
-    effort:    typeof effort === 'string' ? effort : null,
-    hotHours:  typeof hotHours === 'number' ? hotHours : null,
-    isHot:     isHot === true,
-    isHotOwn:  isHotOwn === true,
-    model:     typeof model === 'string' ? model : null,
-    sid:       typeof sid === 'string' ? sid : null,
-    wait:      isFresh && typeof wait === 'string' ? wait : null,
+    bandTaken:  typeof bandTaken === 'number' ? bandTaken : 0,
+    coldAt:     isFresh && typeof coldAt === 'number' ? coldAt : null,
+    context:    typeof context === 'number' ? context : null,
+    effort:     typeof effort === 'string' ? effort : null,
+    hasHandoff: isFresh && typeof hasHandoff === 'boolean' ? hasHandoff : null,
+    hotHours:   typeof hotHours === 'number' ? hotHours : null,
+    isHot:      isHot === true,
+    isHotOwn:   isHotOwn === true,
+    model:      typeof model === 'string' ? model : null,
+    sid:        typeof sid === 'string' ? sid : null,
+    wait:       isFresh && typeof wait === 'string' ? wait : null,
   };
 }
 

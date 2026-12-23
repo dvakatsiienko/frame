@@ -26,6 +26,7 @@ import {
   WAKER_RUNG,
   WAKER_TOLD,
 } from './keep-warm.ts';
+import { forgetHandoff, HANDOFF } from './last-handoff.ts';
 import {
   forgetAsks,
   keepState,
@@ -64,6 +65,7 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
   await forgetModel($, sid);
   // a codie resumed after its quit still waits for that verdict
   if (!isExit) await $.store.delete(ROUND_WAIT + sid);
+  if (!isExit) await forgetHandoff($, sid);
   await forgetWind($, sid);
   await forgetFill($, sid);
 }
@@ -82,6 +84,7 @@ const SESSION_FAMILIES = [
   CONTEXT,
   DIALOG,
   FILL,
+  HANDOFF,
   HELD,
   HOT,
   JOIN_DONE,

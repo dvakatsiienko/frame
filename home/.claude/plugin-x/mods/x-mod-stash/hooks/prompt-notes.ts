@@ -28,7 +28,7 @@ import {
   type AfkOff,
   afkOffByTyping,
   afkOffGivenBack,
-  PING,
+  isPingText,
   prepareTurn,
   shiftBackNote,
   steerTypedAt,
@@ -311,7 +311,7 @@ export async function composePrompt(
     e.turnId !== undefined,
     e.command?.name,
   );
-  await startTurn($, isUser, e.text === PING, () => prepareTurn($, view));
+  await startTurn($, isUser, isPingText(e.text), () => prepareTurn($, view));
   // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
   await keepShelf($);
   const clock = await clockLine($);
