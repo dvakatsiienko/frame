@@ -1064,6 +1064,7 @@ func TestLandedDecampsOnlyBuildAndSeedOutputAmongIgnoredFiles(t *testing.T) {
 	write(t, filepath.Join(built, ".env.local"), "KEY=the main checkout's\n")
 	write(t, filepath.Join(built, "node_modules/pkg/index.js"), "module.exports = 1\n")
 	write(t, filepath.Join(built, "dist/app.js"), "built\n")
+	write(t, filepath.Join(w.repo, "dist/app.js"), "built before\n")
 	// cc writes these, and git names each alone
 	write(t, filepath.Join(built, "mod/.claude-plugin/types/claude-code/index.d.ts"), "cc's\n")
 	write(t, filepath.Join(built, ".DS_Store"), "finder\n")

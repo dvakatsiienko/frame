@@ -28,7 +28,7 @@ what counts: real mess first (several owners of one state, duplicated rules, sil
 5. **merge and triage — clio.** where readers agree is the root; a contradiction is settled by one probe before it reaches dima. each finding becomes fix (rides the lane), ticket (its milestone), or drop (with its why). done: one list, every finding placed.
 6. **dima ticks.** the list goes to him in the chat, one line per item, never only as a file (dima, 2026-12-22: a file is «just in another place», and what isn't printed he misses); his ticks are the scope. done: every line ticked or dropped by him.
 7. **fold.** the ticked fixes ride the lane before its next chunk; a lesson that holds for any code joins `x:guide-code`'s [review-lessons.md](../guide-code/references/review-lessons.md); the fixes get architecture exit lines in the lane's spec, so a sixth sense grades the shape and not only the behaviour. done: the fixes are in the spec or a ticket, the lessons in guide-code.
-8. **log the cost.** every reader's cache writes, cache reads and output, and the points of the 5h window, go to FRM-629 as one comment. the ones to beat: a bug hunt, 21 Dec: 7 readers, 97 findings, 3.9M written, 38.7M read back, ~19 points; a clutter hunt, 22 Dec: 12 readers, 1.9M written, 20.8M read back, ~10 points. done: the comment names all of these.
+8. **log the cost.** every reader's cache writes, cache reads and output, and the points of the 5h window, go on the hunt's own ticket as one comment. the one to beat, the cli, 23 Dec: 5 readers, each file read once for both passes, no cross architect, 74 findings, 1.2M written, ~5 points. done: the comment names all of these.
 
 ## when
 

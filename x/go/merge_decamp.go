@@ -54,11 +54,12 @@ func decampMerged(d *mergeDecision) []string {
 }
 
 func decampTree(main, path string, again func() string) string {
-	if err := removeTree(main, path, again); err != nil {
+	said, err := removeTree(main, path, again)
+	if err != nil {
 		return "⚠ " + home(path) + " stays: " + err.Error()
 	}
 	if _, err := hooksHome(main, path); err != nil {
 		return "⚠ " + home(path) + " decamped, then " + err.Error()
 	}
-	return home(path) + " decamped"
+	return home(path) + " decamped" + trashedNote(said)
 }

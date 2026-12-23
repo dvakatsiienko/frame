@@ -77,7 +77,7 @@ func fetchWithin(main string, deadline time.Duration) error {
 }
 
 // sweptBranches reads every local codie/* and scratch/* branch no tree holds, a tree that goes read as gone
-func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err error) {
+func sweptBranches(main string, trees []laneTree, isUnattended bool) (branches []laneBranch, err error) {
 	listed, err := treesOf(main)
 	if err != nil {
 		return nil, err
@@ -93,14 +93,22 @@ func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err er
 		if slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref && !isGoing(e.path) }) {
 			continue
 		}
-		why, tips := finishedBranchStay(asDima, main, ref, isGoing)
-		row := laneBranch{ref: ref, reason: why, tips: tips}
-		if why == "" {
-			row.away = resetAway(main, ref)
-		}
-		branches = append(branches, row)
+		branches = append(branches, sweptBranch(main, ref, isGoing, isUnattended))
 	}
 	return branches, nil
+}
+
+// what a lane reset away goes with its branch only where somebody reads the line that names it: the daily run keeps the branch
+func sweptBranch(main, ref string, isGoing func(path string) bool, isUnattended bool) laneBranch {
+	row := laneBranch{ref: ref}
+	if row.reason, row.tips = finishedBranchStay(asDima, main, ref, isGoing); row.reason != "" {
+		return row
+	}
+	row.away = resetAway(main, ref)
+	if isUnattended && row.away != "" {
+		row.reason = strings.TrimPrefix(strings.TrimPrefix(row.away, ", "), "with it ")
+	}
+	return row
 }
 
 func sweptRefs(main string) ([]string, error) {
@@ -157,10 +165,8 @@ func (rows sweepRows) split(goes string) (going, staying []string) {
 		switch {
 		case tree.reason != "":
 			staying = append(staying, home(tree.path)+" stays: "+tree.reason)
-		case len(tree.trashed) > 0:
-			going = append(going, home(tree.path)+" "+goes+", to the Trash first: "+strings.Join(tree.trashed, ", "))
 		default:
-			going = append(going, home(tree.path)+" "+goes)
+			going = append(going, home(tree.path)+" "+goes+trashedNote(tree.trashed))
 		}
 	}
 	for _, branch := range rows.branches {
@@ -186,7 +192,7 @@ func (rows sweepRows) staying() sweepRows {
 // takes each row the yes approved that a fresh read right before it still passes, one refusal never stopping the rest: a tree
 // written to since the plan (a commit, a .scratch/ file, a session) stays, with why. the
 // hook shims point home once
-func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
+func takeSweep(main string, approved sweepRows, isUnattended bool) (taken sweepRows, err error) {
 	var errs []error
 	trees, branches := approved.going()
 	removed := ""
@@ -197,7 +203,7 @@ func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 			return row.reason
 		})
 		if row.reason = again(); row.reason == "" {
-			if err := removeTree(main, row.path, again); err != nil {
+			if row.trashed, err = removeTree(main, row.path, again); err != nil {
 				var fail *Fail
 				isGone := again() == treeIsGone
 				row.reason = err.Error()
@@ -221,12 +227,11 @@ func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 		removed = row.path
 	}
 	for _, branch := range branches {
-		branch.reason, branch.tips = finishedBranchStay(asDima, main, branch.ref, nil)
+		branch = sweptBranch(main, branch.ref, nil, isUnattended)
 		if !ok(gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+branch.ref)) {
 			continue
 		}
 		if branch.reason == "" {
-			branch.away = resetAway(main, branch.ref)
 			if note, isGone := branchDrop(main, branch.ref, branch.tips); !isGone {
 				errs = append(errs, errors.New(note))
 				branch.reason = strings.TrimPrefix(note, "⚠ "+branch.ref+" stays: ")
