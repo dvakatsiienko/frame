@@ -49,18 +49,22 @@ func readerOf(r *Run, flags Flags) (string, error) {
 	return reader, nil
 }
 
-func list(reader string) listing {
+func list(reader string) (listing, error) {
 	root := storeRoot()
 	found := listing{Entries: []row{}, Others: []row{}, Root: root}
 	now := time.Now()
-	for _, e := range listStore(root) {
+	all, err := listStore(root)
+	if err != nil {
+		return found, err
+	}
+	for _, e := range all {
 		if reader == "" || readableBy(e.Audience, reader) {
 			found.Entries = append(found.Entries, rowOf(e, now))
 		} else {
 			found.Others = append(found.Others, rowOf(e, now))
 		}
 	}
-	return found
+	return found, nil
 }
 
 func handoffList(r *Run, _ []string, flags Flags) (any, error) {
@@ -68,7 +72,10 @@ func handoffList(r *Run, _ []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	found := list(reader)
+	found, err := list(reader)
+	if err != nil {
+		return nil, err
+	}
 	if r.human {
 		r.Board(listBoard(found, flags))
 	}
@@ -127,7 +134,11 @@ func listBoard(found listing, flags Flags) string {
 }
 
 func handoffPeek(r *Run, args []string, _ Flags) (any, error) {
-	picked, err := pickEntry(firstArg(args), listStore(storeRoot()))
+	all, err := listStore(storeRoot())
+	if err != nil {
+		return nil, err
+	}
+	picked, err := pickEntry(firstArg(args), all)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +169,10 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 		return nil, usageFail("ingest names its reader: --for "+strings.Join(audiences, ", "), "x handoff ingest --for <audience>")
 	}
 	var all []stored
-	r.Wait("reading the store", func() { all = listStore(storeRoot()) })
+	r.Wait("reading the store", func() { all, err = listStore(storeRoot()) })
+	if err != nil {
+		return nil, err
+	}
 	if len(all) == 0 {
 		return nil, usageFail("handoff store is clean — nothing pending.", "x handoff list")
 	}
@@ -187,14 +201,22 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	vanished := &Fail{Msg: picked.file + " vanished before it was read — another thread pulled it", Next: "x handoff list"}
 	body, err := os.ReadFile(picked.path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, vanished
+	}
 	if err != nil {
-		return nil, &Fail{Msg: picked.file + " vanished before it was read — another thread pulled it", Next: "x handoff list"}
+		return nil, &Fail{Msg: picked.file + " does not read: " + err.Error() + " — it stays in the store", Next: "x handoff list"}
 	}
 	// a file that could not be trashed stays for the next puller, and the envelope says so
 	kept := picked.Shared
 	if !kept {
 		if err := discard(picked.path); err != nil {
+			// the removal picks the one winner of two pulls at once, and nothing was printed yet
+			if _, gone := os.Lstat(picked.path); errors.Is(gone, fs.ErrNotExist) {
+				return nil, vanished
+			}
 			fmt.Fprintln(os.Stderr, "x: "+err.Error()+" — the CST stays in the store")
 			kept = true
 		}
@@ -234,7 +256,11 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 		if replaces == "" {
 			return "a new thread", nil
 		}
-		target, err := pickEntry(replaces, listStore(root))
+		all, err := listStore(root)
+		if err != nil {
+			return "", err
+		}
+		target, err := pickEntry(replaces, all)
 		if fail, ok := errors.AsType[*Fail](err); ok {
 			return "", usageFail(fail.Msg+"\nnothing was replaced. drop --replaces to write this as a new handoff.", "x handoff list")
 		}
@@ -251,25 +277,16 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 		if err := os.MkdirAll(root, 0o700); err != nil {
 			return "", &Fail{Msg: err.Error() + " — nothing was written", Next: "x handoff list"}
 		}
-		// remove first, write second: one live CST per thread, so the window this order risks is zero, never two
+		if err := landWhole(path, body); errors.Is(err, fs.ErrExist) {
+			return "", &Fail{Msg: file + " is already pending — nothing was written; wait a second and write it again", Next: "x handoff list"}
+		} else if err != nil {
+			return "", &Fail{Msg: err.Error() + " — nothing was written", Next: "x handoff list"}
+		}
+		// the old one goes only once the new one stands: a write that dies in between leaves two, never none
 		if replaced != nil {
 			if err := discardIfThere(replaced.path); err != nil {
-				return "", &Fail{Msg: err.Error() + " — nothing was written, the old CST stays", Next: "x handoff list"}
+				return "", &Fail{Msg: file + " is written, but the one it replaces did not go: " + err.Error() + " — both stand", Next: "x handoff delete " + replaced.file}
 			}
-		}
-		// exclusive: a CST of the same name written this second is another thread's, never truncated
-		out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-		if errors.Is(err, fs.ErrExist) {
-			return "", &Fail{Msg: file + " is already pending — nothing was written; wait a second or pass --replaces", Next: "x handoff list"}
-		}
-		if err != nil {
-			return "", &Fail{Msg: err.Error(), Next: "x handoff list"}
-		}
-		if _, err := out.WriteString(body); err != nil {
-			return "", &Fail{Msg: errors.Join(err, out.Close()).Error(), Next: "x handoff list"}
-		}
-		if err := out.Close(); err != nil {
-			return "", &Fail{Msg: err.Error(), Next: "x handoff list"}
 		}
 		return file, nil
 	}); err != nil {
@@ -284,6 +301,16 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 	return ordered{{"name", file}, {"path", path}, {"replaced", replacedName}, {"slug", sanitize(n.Slug)}}, nil
 }
 
+// landWhole puts the text at path in one step, under a name no list shows until then, and never over a file of that name: a link
+// refuses a taken one, a rename would not
+func landWhole(path, body string) error {
+	temp := filepath.Join(filepath.Dir(path), fmt.Sprintf(".%s.%d.tmp", filepath.Base(path), os.Getpid()))
+	if err := os.WriteFile(temp, []byte(body), 0o600); err != nil {
+		return errors.Join(err, removeIfThere(temp))
+	}
+	return errors.Join(os.Link(temp, path), os.Remove(temp))
+}
+
 // an explicit delete takes -shared files too: the suffix means the file survives a pull, not a delete
 func handoffDelete(r *Run, args []string, flags Flags) (any, error) {
 	all, slug := flags["all"] == true, firstArg(args)
@@ -292,7 +319,10 @@ func handoffDelete(r *Run, args []string, flags Flags) (any, error) {
 	}
 	var doomed []stored
 	if err := r.Step("read", "reading the store", func() (string, error) {
-		doomed = listStore(storeRoot())
+		var err error
+		if doomed, err = listStore(storeRoot()); err != nil {
+			return "", err
+		}
 		if all {
 			return fmt.Sprintf("%d pending", len(doomed)), nil
 		}
@@ -337,7 +367,9 @@ func readStdin() string {
 
 func pendingSlugs() []string {
 	var slugs []string
-	for _, e := range listStore(storeRoot()) {
+	// a completion offers nothing on a store that does not read; the verb itself says why
+	all, _ := listStore(storeRoot())
+	for _, e := range all {
 		slugs = append(slugs, e.Slug)
 	}
 	return slugs

@@ -242,8 +242,8 @@ func TestIngestThatCannotTrashKeepsTheFile(t *testing.T) {
 
 	got := xIn(t, repo(t), []string{"HANDOFF_STORE_ROOT=" + root}, "handoff", "ingest", "--for", "clio", "probe")
 
-	if got.code != 0 || got.data["kept"] != true || len(listStore(root)) != 1 {
-		t.Fatalf("exit %d, kept %v, files %d", got.code, got.data["kept"], len(listStore(root)))
+	if got.code != 0 || got.data["kept"] != true || len(storeFiles(root)) != 1 {
+		t.Fatalf("exit %d, kept %v, files %d", got.code, got.data["kept"], len(storeFiles(root)))
 	}
 }
 

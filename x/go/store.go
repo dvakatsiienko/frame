@@ -2,7 +2,9 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"os/exec"
@@ -167,10 +169,19 @@ func audienceOr(token string) string {
 // a file addressed to another agent is never pulled by accident
 func readableBy(audience, reader string) bool { return audience == "any" || audience == reader }
 
-func listStore(root string) []stored {
+// listStore answers empty only for a store that is not there yet: its folder is missing while the shelf over it stands. a folder
+// that does not read, or a shelf or a store that is a link to nothing, is an error, never «clean»
+func listStore(root string) ([]stored, error) {
 	found, err := os.ReadDir(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		_, link := os.Lstat(root)
+		_, shelf := os.Stat(filepath.Dir(root))
+		if link != nil && shelf == nil {
+			return nil, nil
+		}
+	}
 	if err != nil {
-		return nil
+		return nil, unreadStore(err)
 	}
 	var entries []stored
 	for _, one := range found {
@@ -180,13 +191,20 @@ func listStore(root string) []stored {
 		}
 		// the store is shared: a file can vanish between the read and the stat, another thread pulled it
 		info, err := one.Info()
-		if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
+		}
+		if err != nil {
+			return nil, unreadStore(err)
 		}
 		entries = append(entries, stored{parsed, one.Name(), filepath.Join(root, one.Name()), info.ModTime(), info.Size()})
 	}
 	slices.SortStableFunc(entries, func(a, b stored) int { return b.mtime.Compare(a.mtime) })
-	return entries
+	return entries, nil
+}
+
+func unreadStore(err error) *Fail {
+	return &Fail{Msg: "the handoff store does not read, so what waits in it is not known: " + err.Error(), Next: "ls -la " + quote(filepath.Dir(storeRoot()))}
 }
 
 type age struct {

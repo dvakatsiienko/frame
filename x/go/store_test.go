@@ -15,9 +15,14 @@ import (
 // x with a CST on stdin, against its own store
 func xStore(t *testing.T, root, stdin string, args ...string) ran {
 	t.Helper()
+	return xStoreEnv(t, []string{"HANDOFF_STORE_ROOT=" + root}, stdin, args...)
+}
+
+func xStoreEnv(t *testing.T, env []string, stdin string, args ...string) ran {
+	t.Helper()
 	c := exec.Command(xbin, args...)
 	c.Dir = t.TempDir()
-	c.Env = append(cleanEnv(), "X_TEST=1", "HANDOFF_STORE_ROOT="+root)
+	c.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
 	c.Stdin = strings.NewReader(stdin)
 	var stdout bytes.Buffer
 	c.Stdout = &stdout
@@ -32,7 +37,8 @@ func xStore(t *testing.T, root, stdin string, args ...string) ran {
 
 func storeFiles(root string) []string {
 	var files []string
-	for _, e := range listStore(root) {
+	all, _ := listStore(root)
+	for _, e := range all {
 		files = append(files, e.file)
 	}
 	return files
@@ -279,14 +285,18 @@ func TestListingKeepsHandoffsOnlyNewestFirst(t *testing.T) {
 	_ = os.Mkdir(filepath.Join(root, "superseded.md"), 0o755)
 
 	var slugs []string
-	for _, e := range listStore(root) {
+	all, err := listStore(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range all {
 		slugs = append(slugs, e.Slug)
 	}
 	if len(slugs) != 2 || slugs[0] != "second" || slugs[1] != "first" {
 		t.Fatalf("got %v", slugs)
 	}
-	if listStore(filepath.Join(root, "nope")) != nil {
-		t.Error("a missing store lists as empty")
+	if none, err := listStore(filepath.Join(root, "nope")); none != nil || err != nil {
+		t.Errorf("a store not made yet answers %v, %v, want empty", none, err)
 	}
 }
 
@@ -297,11 +307,11 @@ func TestIngestNeverTakesAnotherAgentsHandoffUnnamed(t *testing.T) {
 	env := []string{"HANDOFF_STORE_ROOT=" + root}
 
 	refused := xIn(t, root, env, "handoff", "ingest", "--for", "cloud-chat")
-	if refused.code != 2 || len(listStore(root)) != 1 {
+	if refused.code != 2 || len(storeFiles(root)) != 1 {
 		t.Fatalf("a bare pull took a foreign file: exit %d", refused.code)
 	}
 	forced := xIn(t, root, env, "handoff", "ingest", "--for", "cloud-chat", "theirs")
-	if forced.code != 0 || len(listStore(root)) != 0 {
+	if forced.code != 0 || len(storeFiles(root)) != 0 {
 		t.Fatalf("naming the slug must force it: exit %d", forced.code)
 	}
 }
