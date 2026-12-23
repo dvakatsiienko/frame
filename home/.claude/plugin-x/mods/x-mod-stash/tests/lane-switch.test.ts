@@ -565,6 +565,12 @@ for (const [ name, steps, tickets, want ] of [
     BOTH,
   ],
   [
+    'moves the pair to the greenlit step before its fix line, a later chunk past it',
+    [ ...NEXT, [ 'x', 'FRM-1', 'the fix' ], [ ' ', 'FRM-3', 'later' ]],
+    {},
+    BOTH,
+  ],
+  [
     'moves no one sent back to a done ticket after it was written',
     NEXT,
     { dispatchedAt: 1e12 },
@@ -632,16 +638,37 @@ test('a pair sent back to a done ticket stays there through a note and a new ste
 
 test('a card that ended with its plan finished comes back once the plan holds an open step', async ($, on) => {
   const w = pairWorld(on);
-  titled(w, marked('xx'));
+  titled(w, marked('x '));
   await start($);
   await poll(w);
+  // the last tick and the end land between two polls
+  titled(w, marked('xx'));
   await lane($, { act: 'end', id: kept(w)[ 0 ]?.id });
   const open = () => kept(w).filter((l) => !l.endedAt).length;
   await poll(w);
-  const finished = open();
-  titled(w, marked('xx '));
+  const seen = [ open() ];
+  titled(w, [ ...marked('xx'), [ ' ', 'FRM-2', 'three' ]]);
+  const plan = Object.keys(w.steps)[ 0 ] ?? '';
+  const [ one, two, three ] = w.steps[ plan ] as Record<string, unknown>[];
+  w.steps[ plan ] = [ one, two, { ...three, held: true }];
   await poll(w);
-  expect([ finished, open() ]).toEqual([ 0, 1 ]);
+  seen.push(open());
+  w.steps[ plan ] = [ one, two, three ];
+  w.files[ plan ] += '\n';
+  await poll(w);
+  await poll(w);
+  expect([ ...seen, open(), w.ticketRuns ]).toEqual([ 0, 0, 1, BOTH ]);
+});
+
+test('a card ended with a step written since the last poll opens none again', async ($, on) => {
+  const w = pairWorld(on);
+  titled(w, marked('xx'));
+  await start($);
+  await poll(w);
+  titled(w, marked('xx '));
+  await lane($, { act: 'end', id: kept(w)[ 0 ]?.id });
+  await poll(w);
+  expect(kept(w).filter((l) => !l.endedAt)).toEqual([]);
 });
 
 test('a held next step moves no record, and a failed move is tried again after a minute', async ($, on) => {

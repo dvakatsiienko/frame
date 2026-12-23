@@ -213,6 +213,13 @@ function laneCreate(
   if (!Array.isArray(items)) return items;
   const id = `l${ 1 + Math.max(0, ...lanes.map((l) => Number(l.id.slice(1)) || 0)) }`;
   const stepped = pointed(items, 0);
+  // a plan whose card ended goes on from its last tick, so a pair done with its ticket moves on with the new card too
+  const tickedAt = Math.max(
+    0,
+    ...lanes
+      .filter((l) => plan && expanded(l.plan) === expanded(plan))
+      .map((l) => l.tickedAt ?? 0),
+  );
   const lane: StashLane = {
     current: stepped.current,
     history: [
@@ -228,6 +235,7 @@ function laneCreate(
     members: {},
     movedAt: turns,
     ...(plan ? { plan } : {}),
+    ...(tickedAt ? { tickedAt } : {}),
     ticket:  titleTicket(title),
     title,
   };
@@ -254,21 +262,16 @@ type PlanSteps = {
 // the one step of a card whose plan file is not written yet; the file's steps take its place
 export const PLAN_UNWRITTEN = 'the lane plan';
 // the ticket a member's record holds by its lane's plan (FRM-784): its own while the plan has an open step of it, or names it
-// nowhere (a dispatch the plan has not caught up with), else the first open step's past its last one, unless that is held;
-// a fix line written at the plan's end leaves none past it, so then the first open one past the ticket's first step.
+// nowhere (a dispatch the plan has not caught up with), else the first open step's past the ticket's first one, unless that
+// is held: a fix line of the ticket stands at the plan's end, past the steps still to come.
 // an older chunk's open close line is behind it, so it is passed over, as the card's pointer does
 export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
   const own = ticket ? steps.filter((s) => s.ticket === ticket) : [];
   if (ticket && (!own.length || own.some((s) => !s.done))) return ticket;
-  const last = steps.findLastIndex((s) =>
-    ticket ? s.ticket === ticket : s.done,
-  );
-  const openFrom = (i: number) => steps.slice(i).find((s) => !s.done);
-  const next =
-    openFrom(last + 1) ??
-    (own.length
-      ? openFrom(steps.findIndex((s) => s.ticket === ticket))
-      : undefined);
+  const from = ticket
+    ? steps.findIndex((s) => s.ticket === ticket)
+    : steps.findLastIndex((s) => s.done) + 1;
+  const next = steps.slice(from).find((s) => !s.done);
 
   return next && !next.held ? next.ticket : ticket;
 }
