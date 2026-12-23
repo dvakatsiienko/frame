@@ -551,6 +551,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch is the newest event in the Mac's own log of its mice, keyboards and trackpads (`hidutil dump services`), which a posted event never enters
   - given letters, a fraction or a number past 1–120 in the minutes box, then the row says «not saved: a whole number from 1 to 120, so it stays 10» and the box takes the kept number back; an empty box takes it back in silence
   - decision: the clock runs in herdr's status bar (`x-herdr-fleet-stats/idle-clock.js`), once a window, never in a probe window; herdr closed, nothing turns by itself. the stash stays 💨's owner (x-mod-stash `FTR.md`, «💨 knows who turned it on»)
+- ⬜ AFK keeps the Mac open, the «keeps the Mac open» row under AFK's others (FRM-784)
+  - makes: `stash.afk.holds-mac` in `settings.json`, off by default
+  - given the row on and 💨 in effect, by his press or by the clock, when nobody touches the Mac past its own lock time, then the screen is on and unlocked; when 💨 ends, the row goes off or herdr quits, the hold is gone within 10 s and the Mac locks by its own clock
+  - given the row off, or a settings file that does not read, then AFK changes nothing about the lock; a lock by hand (⌃⌘Q) stays his
+  - given a restart of herdr or a landing while 💨 is on, then the hold is taken up again by itself
+  - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 7 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
 - ⬜ Tab walks a settings page (FRM-767)
   - given the settings window open, when he presses Tab or ⇧Tab, then the next or the last row's control holds the keyboard, scrolled into view, a ring round it, and past the page's end it goes round; Space or Enter flips a switch, the arrows step a number or a choice, a box takes his typing; each page keeps its own scroll place, and a row changed elsewhere shows in its box
   - and a click draws no ring; the keys page keeps its own keys, Tab included while a shortcut is recorded

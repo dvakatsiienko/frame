@@ -18,6 +18,7 @@ import {
   TOUCH_READ,
   touchedAtOf,
 } from './idle-clock.js';
+import { createMacHold, HOLD_ARGS, HOLD_TICK_MS } from './mac-hold.js';
 import { appendPress } from './press-write.js';
 import { createStatsRunner } from './runner.js';
 import {
@@ -255,9 +256,10 @@ export default class FleetStats extends View {
       }),
     );
     // his own herdr alone runs AFK's clock: a probe window would press his real 💨
-    if (appHome() === `${ home() }/.config/herdr-app`)
+    if (appHome() === `${ home() }/.config/herdr-app`) {
+      const afk = async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk;
       createIdleClock({
-        afk:   async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk,
+        afk,
         after: (ms, run) => cx.timer.after(ms, run),
         log:   (reason) => console.error(`${ MOD }: ${ reason }`),
         now:   Date.now,
@@ -266,6 +268,17 @@ export default class FleetStats extends View {
         rows:      async () => clockRows(await json(SETTINGS())),
         touchedAt: async () => touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
       }).start();
+      cx.timer.every(
+        HOLD_TICK_MS,
+        createMacHold({
+          afk,
+          file: () => json(SETTINGS()),
+          hold: () => exec('/usr/bin/caffeinate', HOLD_ARGS),
+          log:  (reason) => console.error(`${ MOD }: ${ reason }`),
+          now:  Date.now,
+        }),
+      );
+    }
     // the pace and ⏳ move by the minute with no write
     cx.timer.every(POLL_MS, (cx) => {
       live = cx;

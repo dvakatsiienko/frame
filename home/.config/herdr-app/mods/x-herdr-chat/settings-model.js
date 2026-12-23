@@ -446,6 +446,13 @@ export const pages = [
             title:   'turns off by itself',
             why:     'at your first key, mouse move or message; off, only your own press ends it',
           },
+          {
+            control: { kind: 'toggle' },
+            default: false,
+            key:     'stash.afk.holds-mac',
+            title:   'keeps the Mac open',
+            why:     'no sleep and no lock while AFK is on, so anyone at the Mac can use it',
+          },
         ],
       },
       {
