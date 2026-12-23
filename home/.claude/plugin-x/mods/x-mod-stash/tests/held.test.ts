@@ -794,3 +794,24 @@ for (const [ line, card, verdict ] of [
     const r = await send($, LANE_TILDE, line);
     expect(r.context?.map((c) => c.split(':')[ 0 ])).toContain(verdict);
   });
+
+for (const [ line, verdict ] of [
+  [ 'FRM-753 is clean on 788e1dac', 'pushed' ],
+  [ 'FRM-753 is not clean yet', 'held' ],
+] as const)
+  test(`tilde reads «${ verdict }» of «${ line }» sent to her clio`, async ($, on) => {
+    world(on, {
+      files: {
+        ...laneFiles,
+        [ THREADS_FILE ]: threadsFile([
+          { pid: PID, sessionId: SID, ...recordOf(LANE_TILDE) },
+          { pid: 904, sessionId: '904-sid', ...recordOf('🦉 clio') },
+        ]),
+      },
+      name:  LANE_TILDE,
+      peers: [ lanePeer(LANE_CODIE, 901), lanePeer('🦉 clio', 904) ],
+    });
+    await start($);
+    const r = await send($, '🦉 clio', line);
+    expect(r.context?.map((c) => c.split(':')[ 0 ])).toContain(verdict);
+  });

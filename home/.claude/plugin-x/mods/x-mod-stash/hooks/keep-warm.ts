@@ -631,7 +631,7 @@ async function wakerDue(
     isCalled ? 'park-over' : told?.rung,
     numbers,
     lanes.calledAt !== undefined ||
-      (lanes.isAnyIdle && isRungParked(told?.rung)),
+      (lanes.isRunning && isRungParked(told?.rung)),
   );
   // a held rung waits for the clock's reset, whatever a meter a few seconds off says
   const isPastReset = meter.resetsAt <= meter.now;

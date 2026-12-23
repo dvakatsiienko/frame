@@ -400,7 +400,14 @@ for (const [ what, used, stored, called, card, heard ] of [
     [],
   ],
   [ 'parked, but ended', 91, kept('burn'), CALLED, { endedAt: NOW }, []],
-  [ 'at work again', 91, kept('burn'), CALLED, { status: 'busy' }, []],
+  [
+    'parked by the waker, its codie on a keep-hot ping',
+    91,
+    kept('park-used'),
+    undefined,
+    { status: 'busy' },
+    [ 'resume' ],
+  ],
   [ 'never parked', 91, undefined, undefined, {}, [ 'burn' ]],
 ] as const)
   test(`14 min left, a lane ${ what }: ${ heard.join() || 'nothing' }, once`, async ($, on) => {
@@ -449,14 +456,22 @@ test('a park is read from its order and its reason: his own, a lifted or a told 
     of('park', [
       '[steer] park at the next pit stop: the 5h window is 10 over pace.',
       '[ask] Pace park, from clio: stop at your next pit stop and stay parked until I say «resume».',
+      '5h at 91 %: stop at your next pit stop and stay parked until I say resume',
+      'when slice C is committed, park: the 5h window is at 91 %',
       '[ask] good work; send the final, then park: the 5h pace is near its line, nothing new starts until I wake you.',
     ]),
-    of('keep', [ '[ask] bytes#265, one last round, then park again:' ]),
+    of('keep', [
+      '[ask] bytes#265, one last round, then park again:',
+      '[answer] good, stay parked until I wake you.',
+      '[answer] yes, that sha is the one',
+      'ok, noted',
+    ]),
     of('lift', [
       "tilde: pace park, on dima's word at 13:09: the 5h usage window is ahead of pace. stay parked",
       'From dima, through clio: build straight through, no pace parks until 16:00.',
       "[ask] back on pace, no more parking: the night's order for you",
-      'the waker sends its resume line when a lane is parked for the pace. a park by a coordinator counts',
+      'no need to park, the 5h window has room: go on with slice C',
+      '[answer] yes, go on with B',
       'go on with slice C',
     ]),
   ]).toEqual([[], [], []]);

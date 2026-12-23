@@ -32,6 +32,7 @@ import { isToCoordinator, registry, rowOfTo } from './roster.ts';
 import {
   currentId,
   isLaneOwner,
+  MAIN_ROLE,
   ownerOf,
   runnerOf,
   selfRecord,
@@ -48,6 +49,7 @@ export const SEND_TOOL = 'SendMessage';
 type QuietSend =
   | { isOwner: true; isAsking: boolean; to: string }
   | {
+      asked?:   string;
       at:       number;
       isAnswer: boolean;
       isOwner:  false;
@@ -64,7 +66,12 @@ export async function quietSendStart(
   // a bare subscribe (`notify_when_idle`, no words) says nothing, so it answers no ping and sends none
   if (!to || !String(e.message ?? '').trim() || !(await readSwitch($, 'quiet')))
     return undefined;
-  if ((await isLaneOwner($)) || (await selfRecord($))?.role === TILDE_ROLE)
+  const isTilde = (await selfRecord($))?.role === TILDE_ROLE;
+  // tilde is an owner to her members and a sender to the clio that leads her: there she reads the line, and her question
+  // still opens its slot
+  const isToHerClio =
+    isTilde && (await receiverRecord($, to))?.role === MAIN_ROLE;
+  if ((await isLaneOwner($)) || (isTilde && !isToHerClio))
     return {
       isAsking: isQuietQuestion(message),
       isOwner:  true,
@@ -94,6 +101,7 @@ export async function quietSendStart(
     isOwner: false,
     message,
     receiver,
+    ...(isToHerClio && isQuietQuestion(message) ? { asked: to } : {}),
   };
 }
 // what a finished send adds: clio's question opens its slot; a member reads the line, and a hold reads as a hold
@@ -113,6 +121,8 @@ export async function quietSendEnd(
     isQuietRefusal(answer?.message) && (await isHeldSince($, send.at));
   // a send that went nowhere joins no turn, so the line would lie
   if (answer?.success === false && !isHeld) return {};
+  const { asked } = send;
+  if (asked) await quietLocked(() => quietAsked($, asked));
   // the kinds as they stand now, what a gate that ran during the send judged by; one that judges later, a send queued
   // behind her turn, can still read otherwise after a flip
   const kindsOff = await quietKindsOff($);

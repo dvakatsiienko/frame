@@ -3,35 +3,44 @@
 import type { EngineInterface } from 'claude-code';
 
 import { readLanes } from './lanes-store.ts';
+import { isAck, quietTag } from './quiet.ts';
 import { laneMember, registry, rowsOfTo } from './roster.ts';
 import { ownerOf, selfRecord } from './session-identity.ts';
 import { paceMeterOf } from './usage.ts';
 import { text } from './util.ts';
 import { isSameWindow } from './waker.ts';
 
-const PARK = 'called-park:';
+export const CALLED_PARK = 'called-park:';
 type CalledPark = { at: number; resetsAt: number };
 
 const QUOTED = /«[^»\n]*»|`[^`\n]*`|^[ \t]*>.*$/gmu;
-// the order itself: never a told or a past one, a negated or a conditional one
+// the order itself, «stay parked» too: never a told or a past one, a negated or an «if» one
 const ORDER =
-  /(?<!\b(?:a|before|never|no|nobody|not|the|told|until)[ \t]+(?:pace[ \t]+)?|n['’]t[ \t]+|\b(?:if|when)\b[^.\n]{0,60})\bpark\b/iu;
+  /(?<!\b(?:a|before|never|no|nobody|not|the|told|until|need to)[ \t]+(?:pace[ \t]+)?|n['’]t[ \t]+|\bif\b[^.\n]{0,60})\bpark\b|\bstay parked\b/iu;
+const PARK_WORD = /\bpark(?:s|ed|ing)?\b/iu;
+const GO = /\b(?:continue|go|next|resume|start|take)\b/iu;
 const PACE = /\b(?:5h|pace)\b/iu;
-const LIFTED = /\bback on pace\b|\bno (?:more |pace )park/iu;
+const LIFTED = /\bback on pace\b|\bno (?:more |pace |need to )park/iu;
 // a park of his own stays until he lifts it
 const HIS =
   /\bdima['’]s word\b|\b(?:from|by) dima\b|\bdima (?:asked|called|cancelled|said|says|wants)\b/iu;
 
-// what a coordinator's message does to the park its member stands in
+// what a coordinator's message does to the park its member stands in: a word about the park, an ack or an answer that sends
+// it nowhere leaves it standing
 export function parkCallOf(message: string) {
   const own = message.replace(QUOTED, '');
-  if (LIFTED.test(own) || !ORDER.test(own)) return 'lift';
-  if (!PACE.test(own)) return 'keep';
-  const said = own.split(/(?<=[.!?;])\s+|\n+/u);
+  if (LIFTED.test(own)) return 'lift';
+  const isPace = PACE.test(own);
+  if (isPace && ORDER.test(own))
+    return own
+      .split(/(?<=[.!?;])\s+|\n+/u)
+      .some((s) => HIS.test(s) && (ORDER.test(s) || PACE.test(s)))
+      ? 'lift'
+      : 'park';
+  const isStill =
+    isAck(message) || (quietTag(message) === 'answer' && !GO.test(own));
 
-  return said.some((s) => HIS.test(s) && (ORDER.test(s) || PACE.test(s)))
-    ? 'lift'
-    : 'park';
+  return isStill || PARK_WORD.test(own) ? 'keep' : 'lift';
 }
 
 // a clio's or tilde's message that landed: it parks its member for the pace, or ends the park
@@ -47,39 +56,33 @@ export async function notePaceParkCall(
 
   for (const { base } of rowsOfTo(await registry($), to))
     if (meter)
-      await $.store.set(PARK + base.sid, {
+      await $.store.set(CALLED_PARK + base.sid, {
         at:       meter.now,
         resetsAt: meter.resetsAt,
       } satisfies CalledPark);
-    else await $.store.delete(PARK + base.sid);
+    else await $.store.delete(CALLED_PARK + base.sid);
 }
 
-// the running lanes with nobody at work, and the newest park called on one of their members in this window
+// is any lane running, and the newest park called on a member of one in this window. a member's own state is never asked:
+// a keep-hot ping makes a parked one busy, and the coordinator's next word is what ends its park
 export async function parkedLanes($: EngineInterface, resetsAt: number) {
-  // a registry that does not read parks nobody, so the alarm's own poll never waits on it
-  const rows = (await registry($).catch(() => [])).filter((r) => r.isAlive);
-  let isAnyIdle = false;
+  const rows = await registry($).catch(() => []);
   let calledAt: number | undefined;
+  let isRunning = false;
 
   for (const card of await readLanes($)) {
     if (card.endedAt) continue;
-    const members = [];
+    isRunning = true;
 
     for (const role of [ 'codie', 'sixth-sense' ] as const) {
-      const { row } = await laneMember($, rows, card, role);
-      if (row) members.push(row.base);
-    }
-    if (!members.length || members.some((m) => m.status === 'busy')) continue;
-    isAnyIdle = true;
-
-    for (const { sid } of members) {
-      const park = (await $.store.get(PARK + sid)) as CalledPark | undefined;
-      if (!park) continue;
-      if (isSameWindow(park.resetsAt, resetsAt))
+      const { sid } = await laneMember($, rows, card, role);
+      const park = sid
+        ? ((await $.store.get(CALLED_PARK + sid)) as CalledPark | undefined)
+        : undefined;
+      if (park && isSameWindow(park.resetsAt, resetsAt))
         calledAt = Math.max(calledAt ?? 0, park.at);
-      else await $.store.delete(PARK + sid);
     }
   }
 
-  return { calledAt, isAnyIdle };
+  return { calledAt, isRunning };
 }

@@ -33,6 +33,7 @@ import {
   PREFIX,
   pruneKept,
 } from './orbit-store.ts';
+import { CALLED_PARK } from './pace-park.ts';
 import { forgetReply } from './reply-fix.ts';
 import { registry } from './roster.ts';
 import { SEAT_SEEN, SEAT_TOLD } from './seat.ts';
@@ -85,6 +86,7 @@ const SESSION_FAMILIES = [
   BAND_READ,
   BAND_REFUSED,
   BOOT,
+  CALLED_PARK,
   COMPACTING,
   CONTEXT,
   FILL,
