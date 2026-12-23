@@ -6,10 +6,12 @@
 import { hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
-import { joinIo, newId } from './join-io.js';
+import { joinIo, linesOfHis, newId } from './join-io.js';
+import { createJoinRows, createKeyedTurns } from './join-rows.js';
 import { JOIN_TAKE_MS, JOINED_FIRST, JOINED_SHOWN_MS } from './joins.js';
 import { createKeptSends } from './kept-sends.js';
 import { createMagic, retextWait } from './magic.js';
+import { JOINS_OFF } from './notes.js';
 import {
   createDeliver,
   createSender,
@@ -29,6 +31,7 @@ import { hasLandedSince } from './send-landed.js';
 import { sendBlocked } from './send.js';
 import { JOINS_DIR } from './shelf-paths.js';
 import { sidOf } from './thread.js';
+import { createWaitingWords } from './waiting-words.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
 
@@ -53,6 +56,8 @@ function isLive(cx) {
 }
 /** `cameOf` waits 10 s for a send's process to go, and herdr stops one at 30 s */
 const RUNNING_READS = 6;
+/** a join file another writer held is asked for again this much later */
+const RETRY_MS = 5000;
 
 /**
  * @param {{
@@ -71,10 +76,12 @@ const RUNNING_READS = 6;
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
  *   sending: (cx: Context) => void,
+ *   picturesLeft: (cx: Context) => void,
  * }} deps the shown thread's transcript and terminal, the transcript that holds a conversation's quill now, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
  *   pick types into now (one owner: the chat), who types into a terminal across the mods, the mod's store, and whether a message pulled out of
- *   its queue was a note, his draft again, and the list told of his send (it lets go a hold over his press)
+ *   its queue was a note, his draft again, the list told of his send (it lets go a hold over his press), and the feed told that
+ *   pictures left the quill for a bubble, which draws them once made
  */
 export function createSendPath({
   shownFile,
@@ -92,6 +99,7 @@ export function createSendPath({
   editorMode,
   notePulled,
   sending,
+  picturesLeft,
 }) {
   /** the marks of the magic send: words waiting in the quill to join a turn */
   const magic = createMagic({
@@ -112,6 +120,23 @@ export function createSendPath({
   const onWay = new Set();
   const keptSends = createKeptSends(store, newId);
   const rested = createRested();
+  /** his words that left the quill for the chat, waiting there for a turn */
+  const waitingWords = createWaitingWords({
+    giveBack(file, said, files) {
+      if (said.length && !quills.takeKept(file, said.join('\n\n')))
+        return false;
+      if (files.length) attachments.add(file, files);
+
+      return true;
+    },
+    linesOfHis,
+    newId,
+    now:  joinIo.now,
+    rows: createJoinRows({ dir: `${ home() }/${ JOINS_DIR }`, io: joinIo }),
+    store,
+  });
+  /** a thread's quill unloads one press at a time */
+  const unloads = createKeyedTurns();
 
   /** one message to the thread, a note's too, after whoever types there now, a push of orbit's or a pick */
   const sendInTurn = createSender({
@@ -126,6 +151,111 @@ export function createSendPath({
     const file = shownFile();
     if (!file) return;
     showSettled(magic.settle(file, joins), cx);
+    settleWaiting(file, cx);
+  }
+
+  /** @param {string} file the thread shown @param {Context} cx */
+  function settleWaiting(file, cx) {
+    cx.spawn(async (cx) => {
+      const { isWaited, returned } = await waitingWords.settle(
+        file,
+        fileNow,
+        () => (isLive(cx) && shownFile() === file ? joins : undefined),
+      );
+      if (!isLive(cx)) return;
+      if (isWaited) settleInAMinute(cx);
+      if (returned) say('not taken, back in your quill', cx);
+      cx.notify();
+    });
+  }
+
+  /** @param {string} file @param {Parameters<typeof waitingWords.arrived>[1]} arrived @param {Context} cx */
+  function waitingArrived(file, arrived, cx) {
+    // asked again: the message may have been another one of the same words
+    if (waitingWords.arrived(file, arrived)) settleInAMinute(cx);
+  }
+
+  /** a row the thread's state lists nowhere is asked about again once its minute is over @param {Context} cx */
+  const settleInAMinute = (cx) =>
+    cx.timer.after(JOIN_TAKE_MS + 500, (later) => settle(later));
+
+  /**
+   * the quill's words and files leave it at once and wait in the chat for the thread's next turn. the record is on disk
+   * first; a write that fails brings them back. it never goes as a push
+   * @param {import('gpui-base').TextareaState} box @param {Context} cx
+   */
+  function unload(box, cx) {
+    const file = shownFile();
+    if (!file || (!box.value().trim() && !waitingPaths(file).length)) return;
+    if (!shownAddress()) return say(NOT_IN_HERDR, cx);
+    const sid = sidOf(file);
+    if (!sid || !joins) return say(JOINS_OFF, cx);
+    cx.spawn((cx) =>
+      unloads.run(file, async () => {
+        // words marked 🍕 leave the join file first, so they never go twice
+        if (magic.markOf(file)?.state === 'pending') {
+          rested.drop(file);
+          const why = await magic.release(file, joins);
+          if (why) return shownFile() === file ? say(why, cx) : undefined;
+        }
+        if (!isLive(cx)) return;
+        const isShown = () => shownFile() === fileNow(file);
+        const said = (
+          shownFile() === file ? box.value() : quills.get(file).text
+        ).trim();
+        const files = waitingPaths(file);
+        if (!said && !files.length) return;
+        const id = waitingWords.keep({ file, files, said, sid });
+        if (!id)
+          return isShown() ? say('not kept, still in the box', cx) : undefined;
+        quills.apply(file, { said, type: 'sent' });
+        if (attachments.take(file).length) picturesLeft(cx);
+        if (isShown()) {
+          say(null, cx);
+          sending(cx);
+        }
+        cx.notify();
+        await writeWaiting(id, file, cx);
+      }),
+    );
+  }
+
+  /** @param {string} id @param {string} file @param {Context} cx @param {boolean} [isRetry] */
+  async function writeWaiting(id, file, cx, isRetry = false) {
+    const answer = await waitingWords.put(id, {
+      fileNow: () => fileNow(file),
+      isLive:  () => isLive(cx),
+      isRetry,
+    });
+    if (!isLive(cx)) return;
+    if (answer === 'in') settleInAMinute(cx);
+    else if (answer === 'held')
+      cx.timer.after(RETRY_MS, (later) =>
+        later.spawn((cx) => writeWaiting(id, file, cx, true)),
+      );
+    else if (shownFile() === fileNow(file))
+      say('not joined, back in your quill', cx);
+    cx.notify();
+  }
+
+  /** ↩️ on words that wait in the chat @param {string} id @param {Context} cx @param {() => void} done told once it is over, taken back or not */
+  function takeBackWaiting(id, cx, done) {
+    const file = shownFile();
+    cx.spawn(async (cx) => {
+      const why = await waitingWords.takeBack(
+        id,
+        fileNow,
+        () => (shownFile() === file ? joins : undefined),
+        () => isLive(cx),
+      );
+      if (!isLive(cx)) return;
+      done();
+      cx.notify();
+      if (shownFile() !== file) return;
+      say(why, cx);
+      if (!why) quillBox()?.focus();
+      cx.notify();
+    });
   }
 
   /**
@@ -314,6 +444,8 @@ export function createSendPath({
    * @param {Context} cx
    */
   function restore(cx) {
+    for (const { file, id } of waitingWords.unwritten())
+      cx.spawn((cx) => writeWaiting(id, file, cx, true));
     const claimed = keptSends.claim();
 
     for (const send of claimed)
@@ -655,7 +787,10 @@ export function createSendPath({
     /** what the shown thread's state lists of its joins */
     joins: () => joins,
     /** he leaves a thread: the edit his keys had not rested on is written now @param {Context} cx */
-    leave: rested.leave,
+    leave(/** @type {Context} */ cx) {
+      waitingWords.forgetListing();
+      rested.leave(cx);
+    },
     magic,
     press,
     push,
@@ -667,8 +802,13 @@ export function createSendPath({
     takeJoins(next) {
       joins = next;
     },
+    takeBackWaiting,
     typedUnderMark,
+    unload,
+    /** the rows of the shown thread's words that wait for a turn */
+    unloaded: () => waitingWords.rowsIn(shownFile(), joins),
     unsend,
+    waitingArrived,
     waitingPaths,
   };
 }

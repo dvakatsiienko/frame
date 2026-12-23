@@ -543,6 +543,8 @@ export function createThreadFeed(deps) {
         deps.sendPath.magic.arrived(feed.file, arrived),
         cx,
       );
+    if (arrived.length && feed.file)
+      deps.sendPath.waitingArrived(feed.file, arrived, cx);
     tellNotes(arrived, cx);
     // a reply that grew may hold more matches
     if (
@@ -853,6 +855,7 @@ export function createThreadFeed(deps) {
         : undefined,
     /** older history above what he sees, asked as he nears its top @param {Context} cx */
     loadEarlier:  (cx) => readUp(shownHeight(), cx),
+    makePictures,
     /** another number at each thread opened, the same one again too */
     opening:      () => feed.stateTurn,
     pid:          () => feed.thread?.pid ?? null,

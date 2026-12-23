@@ -52,6 +52,12 @@ export const OUR_KEYS = [
     key:     'cmd-enter',
     title:   'send now: a turn starts',
   },
+  {
+    action:  'x-herdr-chat.unload',
+    isLocal: true,
+    key:     'alt-enter',
+    title:   'leave the words in the chat, for the next turn',
+  },
 ];
 /** @typedef {OurKey & { takenBy: string }} Refused */
 

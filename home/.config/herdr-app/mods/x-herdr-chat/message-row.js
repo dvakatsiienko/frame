@@ -24,6 +24,7 @@ import {
   noteIdOf,
   ownerOf,
   sideRowId,
+  unloadedIdOf,
 } from './row-id.js';
 import { sideNoteRow, sideNotesByRow } from './side-notes.js';
 import { SIDE_FOLD, sideFace, sideFrame } from './side-row.js';
@@ -55,6 +56,7 @@ const CHAR_PX = 7.5;
  * @property {() => boolean} isShowMore his «Show more» switch (FRM-607)
  * @property {(id: string) => readonly number[]} heldIn the text views of a message that hold words he selected
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
+ * @property {() => readonly Row[]} unloaded his words that left the quill and wait for a turn, the last rows
  * @property {() => readonly import('./side-notes.js').SideNote[]} sideNotes cc's «You should know» notes in the thread
  */
 
@@ -201,6 +203,7 @@ export function createMessageRows(deps) {
                 // ink edge until a turn takes it (FRM-563:W9, W10)
                 .bg(row.isWaiting ? t.raised : (t.mine ?? tint(t.accent, '33')))
                 .border(1)
+                .when(unloadedIdOf(row.id) !== null, (el) => el.border_dashed())
                 .border_color(
                   row.isWaiting
                     ? tint(t.foreground, '42')
@@ -421,7 +424,7 @@ export function createMessageRows(deps) {
      * a click on a row: a tool call opens or closes, a folded reply opens whole, pictures open in the viewer,
      * a file in its app, a note in its box
      * @param {readonly Row[]} rows @param {string} key @param {string | null} [picture] the square pressed, by its id
-     * @returns {{ kind: 'redraw' } | { kind: 'pictures', files: string[], at: number } | { kind: 'file', path: string } | { kind: 'unsend', queued: string, done: () => void } | { kind: 'note', id: string } | null}
+     * @returns {{ kind: 'redraw' } | { kind: 'pictures', files: string[], at: number } | { kind: 'file', path: string } | { kind: 'unsend', queued: string, done: () => void } | { kind: 'takeBack', id: string, done: () => void } | { kind: 'note', id: string } | null}
      */
     press(rows, key, picture = null) {
       const id = itemRow(key);
@@ -429,19 +432,22 @@ export function createMessageRows(deps) {
       const note = (pressed && noteIdOf(id)) || dotNoteOf(picture);
       if (note) return { id: note, kind: 'note' };
       if (pressed && isUnsendRow(id)) {
-        if (!pressed.queued) return null;
+        const unloaded = unloadedIdOf(id);
+        if (!pressed.queued && !unloaded) return null;
         // the bubble leaves at the press, before the pull: his words are on their way back (his 20:24 «clunky»)
         const waiting = ownerOf(id);
         // a double click's second press: the pull of the first still runs
         if (takenBack.has(waiting)) return null;
         takenBack.add(waiting);
 
-        return {
-          // a pull that took it removed its row: one still queued shows again
-          done:   () => takenBack.delete(waiting),
-          kind:   'unsend',
-          queued: pressed.queued,
+        // one that is still waiting once the take-back is over shows again
+        const done = () => {
+          takenBack.delete(waiting);
         };
+
+        return unloaded
+          ? { done, id: unloaded, kind: 'takeBack' }
+          : { done, kind: 'unsend', queued: pressed.queued ?? '' };
       }
       // a click in a tool call's card moves no fold and asks no redraw, so his selection there stays
       if (pressed?.kind === 'tool')
@@ -482,7 +488,7 @@ export function createMessageRows(deps) {
     shown: (rows, look, sides = sideNotesByRow(rows, deps.sideNotes())) =>
       withCallRows(
         withFileRows(
-          rows
+          [ ...rows, ...deps.unloaded() ]
             .filter(
               (row) =>
                 !takenBack.has(row.id) &&

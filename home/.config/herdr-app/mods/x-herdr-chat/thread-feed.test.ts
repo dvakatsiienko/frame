@@ -285,6 +285,7 @@ function world() {
       takeJoins:   (next: unknown) => {
         joins = next;
       },
+      waitingArrived: () => false,
     },
   } as never);
   feed.start(cx as never);

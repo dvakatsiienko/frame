@@ -125,6 +125,7 @@ function createRows() {
         pathOf: (p: { path: string | null }) => p.path,
         relOf:  (p: { id: string }) => made.get(p.id) ?? null,
       },
+      unloaded:     () => [],
       sideNotes:    () => [],
       withoutNotes: (row: { text: string }) =>
         row.text.replace(/^dima on [^\n]*\n\n/, ''),

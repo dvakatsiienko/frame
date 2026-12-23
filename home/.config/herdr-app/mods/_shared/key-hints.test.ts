@@ -46,7 +46,7 @@ test('a hint names the key its action is on now, and none once it has none', () 
 // the hunt's architect-shared 21: «tick all ⌘⇧K» stood on the button after he moved the key
 test('no hint types a chord he can move: only a view’s own keys are written out', () => {
   // read by the box or the viewer itself, never bound in keys.json
-  const own = [ '⌘⏎', '⇧⏎', '⌘C', '⌘' ];
+  const own = [ '⌘⏎', '⌥⏎', '⇧⏎', '⌘C', '⌘' ];
   const mods = `${ import.meta.dirname }/..`;
   const files = readdirSync(mods, { recursive: true })
     .map(String)
