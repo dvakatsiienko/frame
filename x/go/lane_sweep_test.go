@@ -564,3 +564,83 @@ func TestDecampSweepReadsASessionRowsPidFromItsFileName(t *testing.T) {
 		t.Errorf("the tree must stay, its session named: kept %v, exit %d\n%s", exists(tree), got.code, got.stdout)
 	}
 }
+
+// three finished lane branches, each pushed and carried by origin's main
+func finishedBranches(t *testing.T) (main, origin string) {
+	t.Helper()
+	main, origin = repo(t), t.TempDir()
+	gitT(t, origin, "init", "-q", "--bare", "-b", "main")
+	gitT(t, main, "remote", "add", "origin", origin)
+	for _, name := range []string{"a", "b", "c"} {
+		gitT(t, main, "switch", "-q", "-c", "codie/"+name)
+		write(t, filepath.Join(main, name+".txt"), name+"\n")
+		gitT(t, main, "add", name+".txt")
+		gitT(t, main, "commit", "-q", "-m", name)
+		gitT(t, main, "switch", "-q", "main")
+		gitT(t, main, "merge", "-q", "--ff-only", "codie/"+name)
+	}
+	gitT(t, main, "push", "-q", "origin", "main", "codie/a", "codie/b", "codie/c")
+	gitT(t, main, "fetch", "-q", "origin")
+	return main, origin
+}
+
+// FRM-785 exit 13: the plan asks origin once for every branch, and a read that failed is no «gone» and no «merged»
+func TestDecampSweepPlanReadsOriginOnce(t *testing.T) {
+	t.Parallel()
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ name, onRead, want string }{
+		{"a read that answers", "", "goes, its tip "},
+		{"a read that fails", "exit 128;", "stays: origin did not read"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main, _ := finishedBranches(t)
+			bin := t.TempDir()
+			reads := filepath.Join(bin, "reads")
+			write(t, filepath.Join(bin, "git"), "#!/bin/sh\ncase \" $* \" in *\" ls-remote \"*) echo \"$*\" >> "+reads+"; "+c.onRead+" ;; esac\nexec "+real+" \"$@\"\n")
+
+			got := xIn(t, main, []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "X_SESSIONS=" + t.TempDir()}, "lane", "decamp", "--sweep")
+
+			if n := len(nonBlank(readOr(reads, ""))); n != 1 {
+				t.Errorf("origin was asked %d times, want once:\n%s", n, readOr(reads, ""))
+			}
+			for _, ref := range []string{"codie/a", "codie/b", "codie/c"} {
+				if !strings.Contains(got.stdout, ref+" "+c.want) {
+					t.Errorf("want «%s %s», exit %d:\n%s", ref, c.want, got.code, got.stdout)
+				}
+			}
+		})
+	}
+}
+
+// the plan's one read never vouches for a delete: a commit pushed after it keeps its branch, here and on origin
+func TestTakeSweepKeepsABranchPushedToAfterThePlan(t *testing.T) {
+	t.Parallel()
+	main, origin := finishedBranches(t)
+	planned, err := sweptBranches(main, nil, false)
+	if err != nil || len(planned) != 3 || planned[1].ref != "codie/b" || planned[1].reason != "" {
+		t.Fatalf("the plan must pass the branches: %+v, %v", planned, err)
+	}
+	peer := filepath.Join(t.TempDir(), "peer")
+	gitT(t, main, "clone", "-q", "-b", "codie/b", origin, peer)
+	write(t, filepath.Join(peer, "since.txt"), "since\n")
+	gitT(t, peer, "add", "since.txt")
+	gitT(t, peer, "commit", "-q", "-m", "work pushed since")
+	gitT(t, peer, "push", "-q", "origin", "codie/b")
+	pushed := gitT(t, peer, "rev-parse", "HEAD")
+
+	taken, err := takeSweep(main, sweepRows{branches: planned}, false)
+
+	if err != nil || len(taken.branches) != 3 || !strings.Contains(taken.branches[1].reason, "origin holds a commit main lacks") {
+		t.Errorf("want codie/b kept for the commit pushed since: %+v, %v", taken.branches, err)
+	}
+	if at, err := remoteBranch(main, "codie/b"); err != nil || at != pushed || !branchStands(main, "codie/b") {
+		t.Errorf("origin's codie/b is at %q, %v, want %s", at, err, pushed)
+	}
+	if branchStands(main, "codie/a") {
+		t.Error("codie/a had nothing new and must go")
+	}
+}

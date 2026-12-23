@@ -192,7 +192,7 @@ func onMain(main, sha string) bool {
 // branch's origin tip (its local one with no origin), then the same rule and lease as lane landed. a branch decamp kept
 // while landed ran on its tree is the case this closes (FRM-553)
 func mergedLaneBranchNote(main, branch string) string {
-	tip, why := mergedPrTip(asDima, main, branch)
+	tip, why := mergedPrTip(asDima, main, branch, originNow(main))
 	if tip == "" {
 		return branch + " stays: " + why
 	}
@@ -221,6 +221,7 @@ func listStale(r *Run) (any, error) {
 		if err != nil {
 			return "", err
 		}
+		origin := originHeads(main)
 		for line := range strings.SplitSeq(refs, "\n") {
 			name, at, found := strings.Cut(line, " ")
 			if !found {
@@ -228,7 +229,7 @@ func listStale(r *Run) (any, error) {
 			}
 			seconds, _ := strconv.ParseInt(at, 10, 64)
 			// a tree on it says nothing of its merge: the listing reads every tree as gone
-			why, _ := mergedBranchStay(asDima, main, name, func(string) bool { return true })
+			why, _ := mergedBranchStay(asDima, main, name, func(string) bool { return true }, origin)
 			merged := why == ""
 			branches = append(branches, staleBranch{name, merged, fmt.Sprintf("%dd", (clock().Unix()-seconds)/86400)})
 		}

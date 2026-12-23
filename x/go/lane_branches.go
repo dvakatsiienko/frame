@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // the branch families a lane leaves behind; a squash merge leaves each with no ancestor on main (FRM-660)
@@ -19,8 +20,37 @@ func isLocalBranch(ref string) bool { return strings.HasPrefix(ref, "scratch/") 
 // the shas a branch was judged at: its delete leases on them, so a push since the read survives
 type branchTips struct{ local, remote string }
 
+// how a branch's sha on origin is read, "" for none there
+type originRead func(ref string) (string, error)
+
+// originNow asks origin at each call: the read right before a delete
+func originNow(main string) originRead {
+	return func(ref string) (string, error) { return remoteBranch(main, ref) }
+}
+
+// originHeads asks origin once, at the first branch that needs it, for a plan over many; a failed read fails each of them
+func originHeads(main string) originRead {
+	heads := sync.OnceValues(func() (map[string]string, error) {
+		shas := map[string]string{}
+		if !ok(gitIn(main, "remote", "get-url", "origin")) {
+			return shas, nil
+		}
+		listed, err := mustGitIn(main, "ls-remote", "ls-remote", "--heads", "origin")
+		for line := range strings.Lines(listed) {
+			if sha, ref, found := strings.Cut(strings.TrimSpace(line), "\trefs/heads/"); found {
+				shas[ref] = sha
+			}
+		}
+		return shas, err
+	})
+	return func(ref string) (string, error) {
+		shas, err := heads()
+		return shas[ref], err
+	}
+}
+
 // branchStay's rule with the trees freed names (nil: none) read as gone: a tree landed decamps before the drop
-func branchStayUnless(main, ref, uncarried string, carried func(sha string) bool, freed func(tree string) bool) (string, branchTips) {
+func branchStayUnless(main, ref, uncarried string, carried func(sha string) bool, freed func(tree string) bool, origin originRead) (string, branchTips) {
 	var tips branchTips
 	trees, err := treesOf(main)
 	if err != nil {
@@ -40,12 +70,14 @@ func branchStayUnless(main, ref, uncarried string, carried func(sha string) bool
 	if isLocalBranch(ref) {
 		return "", tips
 	}
-	sha, err := remoteBranch(main, ref)
+	sha, err := origin(ref)
 	if err != nil {
 		return "origin did not read", tips
 	}
 	if sha != "" {
-		_, _ = gitIn(main, "fetch", "-q", "origin", ref)
+		if !ok(gitIn(main, "cat-file", "-e", sha+"^{commit}")) {
+			_, _ = gitIn(main, "fetch", "-q", "origin", ref)
+		}
 		if !carried(sha) {
 			return "origin holds a commit " + uncarried, tips
 		}
@@ -99,11 +131,11 @@ func prsHolding(as, slug, sha string) (prs []prOfSha, err error) {
 }
 
 // the branch's tip when a merged pr has the branch as its head, else "" and why: github names the prs holding a sha
-func mergedPrTip(as, main, ref string) (string, string) {
+func mergedPrTip(as, main, ref string, origin originRead) (string, string) {
 	tip := ""
 	if !isLocalBranch(ref) {
 		var err error
-		if tip, err = remoteBranch(main, ref); err != nil {
+		if tip, err = origin(ref); err != nil {
 			return "", "origin did not read"
 		}
 	}
@@ -130,16 +162,16 @@ func mergedPrTip(as, main, ref string) (string, string) {
 
 // why a lane-family branch stays, "" when it may go: main carries every commit, or its merged pr does, and no open
 // pr is based on it either way; a tree freed names does not hold it
-func mergedBranchStay(as, main, ref string, freed func(tree string) bool) (string, branchTips) {
-	why, tips := branchStayUnless(main, ref, "main lacks", mainCarries(main), freed)
+func mergedBranchStay(as, main, ref string, freed func(tree string) bool, origin originRead) (string, branchTips) {
+	why, tips := branchStayUnless(main, ref, "main lacks", mainCarries(main), freed, origin)
 	if strings.HasSuffix(why, "a commit main lacks") {
-		tip, prWhy := mergedPrTip(as, main, ref)
+		tip, prWhy := mergedPrTip(as, main, ref, origin)
 		if tip == "" {
 			return why + ", and " + prWhy, tips
 		}
 		why, tips = branchStayUnless(main, ref, "its merged pr lacks", func(sha string) bool {
 			return sha == tip || isAncestor(main, sha, tip)
-		}, freed)
+		}, freed, origin)
 	}
 	if why != "" {
 		return why, tips
@@ -154,11 +186,11 @@ func mergedBranchStay(as, main, ref string, freed func(tree string) bool) (strin
 }
 
 // what both doors that drop a branch nobody named ask of it: landed's branches line and the sweep
-func finishedBranchStay(as, main, ref string, freed func(tree string) bool) (string, branchTips) {
+func finishedBranchStay(as, main, ref string, freed func(tree string) bool, origin originRead) (string, branchTips) {
 	if why := unendedBranchStay(main, ref); why != "" {
 		return why, branchTips{}
 	}
-	return mergedBranchStay(as, main, ref, freed)
+	return mergedBranchStay(as, main, ref, freed, origin)
 }
 
 func laneFamilyBranches(main string) ([]string, error) {
@@ -185,12 +217,13 @@ func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 	freed := func(tree string) bool {
 		return slices.ContainsFunc(slices.Concat(plan.clean, plan.swept), func(t laneTree) bool { return t.path == tree })
 	}
+	origin := originHeads(main)
 	var going, following, staying []string
 	for _, ref := range refs {
 		if ref == headRef {
 			continue
 		}
-		why, tips := finishedBranchStay(asCodie, main, ref, freed)
+		why, tips := finishedBranchStay(asCodie, main, ref, freed, origin)
 		if why != "" {
 			staying = append(staying, ref+" stays: "+why)
 			continue

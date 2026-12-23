@@ -89,19 +89,20 @@ func sweptBranches(main string, trees []laneTree, isUnattended bool) (branches [
 	if err != nil {
 		return nil, err
 	}
+	origin := originHeads(main)
 	for _, ref := range refs {
 		if slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref && !isGoing(e.path) }) {
 			continue
 		}
-		branches = append(branches, sweptBranch(main, ref, isGoing, isUnattended))
+		branches = append(branches, sweptBranch(main, ref, isGoing, isUnattended, origin))
 	}
 	return branches, nil
 }
 
 // what a lane reset away goes with its branch only where somebody reads the line that names it: the daily run keeps the branch
-func sweptBranch(main, ref string, isGoing func(path string) bool, isUnattended bool) laneBranch {
+func sweptBranch(main, ref string, isGoing func(path string) bool, isUnattended bool, origin originRead) laneBranch {
 	row := laneBranch{ref: ref}
-	if row.reason, row.tips = finishedBranchStay(asDima, main, ref, isGoing); row.reason != "" {
+	if row.reason, row.tips = finishedBranchStay(asDima, main, ref, isGoing, origin); row.reason != "" {
 		return row
 	}
 	row.away = resetAway(main, ref)
@@ -227,7 +228,7 @@ func takeSweep(main string, approved sweepRows, isUnattended bool) (taken sweepR
 		removed = row.path
 	}
 	for _, branch := range branches {
-		branch = sweptBranch(main, branch.ref, nil, isUnattended)
+		branch = sweptBranch(main, branch.ref, nil, isUnattended, originNow(main))
 		if !ok(gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+branch.ref)) {
 			continue
 		}

@@ -31,7 +31,7 @@ func stoppedOn(tree string) string {
 
 // why a branch must stay, "" when it may go: a tree on it, or a commit carried does not vouch for
 func branchStay(main, ref, uncarried string, carried func(sha string) bool) (string, branchTips) {
-	return branchStayUnless(main, ref, uncarried, carried, nil)
+	return branchStayUnless(main, ref, uncarried, carried, nil, originNow(main))
 }
 
 func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
