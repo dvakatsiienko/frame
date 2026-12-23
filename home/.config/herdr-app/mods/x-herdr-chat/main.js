@@ -33,6 +33,7 @@ import { LOOK_KEY, lookOf } from './chat-look.js';
 import { createCodeBlocks } from './code-block.js';
 import { readableTheme } from './contrast.js';
 import { onDisk } from './disk.js';
+import { createDrawnStamp } from './drawn-stamp.js';
 import { loadEmoji } from './emoji.js';
 import { createFindBar } from './find-bar.js';
 import { hitOffset } from './find.js';
@@ -138,6 +139,8 @@ export default class Chat extends View {
   /** each row as drawn, and the rows the list shows of the model's */
   /** a reply's code blocks: herdr's editor under each, its state made outside a render */
   codeBlocks = createCodeBlocks();
+  /** says once that this start drew a thread */
+  drawnStamp = createDrawnStamp();
   /** find in the chat (slice 6): the bar and the search the rows mark */
   findBar = createFindBar({
     focusQuill:  () => this.quill.focus(),
@@ -350,8 +353,8 @@ export default class Chat extends View {
   });
   /** a picture's open button starts CleanShot's annotate, else Preview (`chatter.pictures.cleanshot`) */
   isCleanShot = true;
-  isCmdHeld = false;
 
+  isCmdHeld = false;
   /** his «Show more» switch: a long reply of an earlier turn shows its first lines (FRM-607) */
   isShowMore = true;
   /** his chat look (chat-look.js), read each render */
@@ -624,6 +627,7 @@ export default class Chat extends View {
     } else root.child(emptyView(t, error ?? this.emptyLine()));
     this.opening.hide();
     if (!this.feed.file() || !this.quill.box()) return root;
+    if (this.feed.isRead()) this.drawnStamp.tell(_cx);
     const column = this.list.column();
     if (this.note) root.child(noteLine(this.note, t.muted, column));
     const pickNote = this.pickers.note();

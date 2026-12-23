@@ -1,6 +1,6 @@
 // Lands our herdr mods from frame into herdr's mods folder as real folders: herdr reloads a real folder on save and
 // never a link, so frame stays the source and one landing write reaches dima's window.
-// Usage: bun run herdr-mods:land <mod> [--dry] · bun run herdr-mods:land --watch [mod…] · bun run herdr-mods:land --layout|--theme <name>
+// Usage: bun run herdr-mods:land <mod> [--dry] [--now] · bun run herdr-mods:land --watch [mod…] · bun run herdr-mods:land --layout|--theme <name>
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -17,9 +17,10 @@ import {
   watch,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { homedir, loadavg, tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
 
+import { askText, seeChatDraw, waitForChat } from './herdr-chat-land.ts';
 import { ownHerdrTypes } from './herdr-mods-typecheck.ts';
 
 // both roots move for a test's fixture home; herdr itself reads HERDR_APP_HOME the same way
@@ -39,6 +40,10 @@ type OwnedKind = keyof typeof OWNED;
 // what each owned file looked like when frame last wrote it: a live file still equal to it is ours to replace
 const recordRoot =
   process.env.HERDR_LAND_RECORD ?? join(homedir(), '.local/state/x/herdr-land');
+// the one mod he writes in: its land waits for a moment that costs him nothing, then looks that it drew
+const CHAT = 'x-herdr-chat';
+/** a land that waited its minute and did not go: its codie posts the printed ask and takes the next step */
+const EXIT_HELD = 3;
 // a save settles this long before it lands, so an editor's burst of writes reaches his window as one
 const SETTLE_MS = 400;
 const SWEEP_MS = 1000;
@@ -50,6 +55,9 @@ const named = args.filter((a) => !a.startsWith('--'));
 if (args.includes('--help') || (!named.length && !args.includes('--watch'))) {
   console.log(
     'usage: bun run herdr-mods:land <mod> [--dry]   (--dry: check a staged copy, copy nothing)',
+  );
+  console.log(
+    `       ${ CHAT } waits a minute at most while he dictates or the Mac is busy, then exits ${ EXIT_HELD } with an orbit ask's text; --now, on his tick alone, skips the wait`,
   );
   console.log('       bun run herdr-mods:land --watch [mod…]');
   console.log(
@@ -76,7 +84,69 @@ if (ownedKind) {
   watchMods(named.length ? named : ourMods());
 else {
   warnWhenMainIsBehind();
-  if (!land(named[ 0 ] ?? '', args.includes('--dry'))) process.exit(1);
+  const isLanded = await land(named[ 0 ] ?? '', args.includes('--dry'));
+  if (!isLanded) process.exit(1);
+}
+
+/** the wait of `herdr-chat-land.ts` on this Mac; it ends the run when the minute passes */
+async function holdForHim() {
+  const fleet = join(homedir(), '.claude/shelf/herdr-state/fleet.json');
+  const why = await waitForChat({
+    now: Date.now,
+    see: () => ({
+      assertions: spawnSync('pmset', [ '-g', 'assertions' ], {
+        encoding: 'utf8',
+      }).stdout,
+      fleet: existsSync(fleet) ? readFileSync(fleet, 'utf8') : null,
+      load:  loadavg()[ 0 ] ?? 0,
+    }),
+    sleep: Bun.sleep,
+  });
+  if (!why) return;
+  console.log(
+    `herdr-mods:land: ${ CHAT } not landed, a minute passed. post this orbit ask, go on with your next step, and land with --now on his tick:\n${ askText(why) }`,
+  );
+  process.exit(EXIT_HELD);
+}
+
+/** the look of `herdr-chat-land.ts` at the window whose mods this landed in, said in one line */
+async function lookThatItDrew(landedAt: number) {
+  const home = join(targetRoot, '..');
+  const main = join(targetRoot, CHAT, 'main.js');
+  const said = await seeChatDraw({
+    drawnAt: () => {
+      try {
+        const stamp = readFileSync(
+          join(home, 'data', CHAT, 'drawn.json'),
+          'utf8',
+        );
+
+        return Number(JSON.parse(stamp).at);
+      } catch {
+        return null;
+      }
+    },
+    isThreadShown: () => {
+      try {
+        const status = spawnSync('herdr-app', [ 'status' ], { encoding: 'utf8' });
+
+        return Boolean(JSON.parse(status.stdout).agent);
+      } catch {
+        return false;
+      }
+    },
+    landedAt,
+    now:    Date.now,
+    reload: () => copyWhole(main, main),
+    sleep:  Bun.sleep,
+  });
+  const line = {
+    bare:        '⚠️ the chat drew no thread, not after a reload either: look at `herdr-app shot`',
+    drawn:       'the new chat drew its thread',
+    'no thread': 'no thread is shown, so the new chat had none to draw',
+    reloaded:    'the first draw was cut, one reload brought the chat back',
+  }[ said ];
+  console.log(`herdr-mods:land: ${ stamp() } ${ line }`);
 }
 
 // a land from main behind origin copies an older build into his window (1 Dec: the ⌘W confirm landed a merge late)
@@ -233,7 +303,7 @@ function isLanded(name: string) {
 }
 
 /** @param isChecked the watcher checked this save's staged copy already */
-function land(mod: string, isDry: boolean, isChecked = false) {
+async function land(mod: string, isDry: boolean, isChecked = false) {
   const source = join(sourceRoot, mod);
   const target = join(targetRoot, mod);
   if (!existsSync(join(source, 'mod.json'))) {
@@ -286,6 +356,9 @@ function land(mod: string, isDry: boolean, isChecked = false) {
   for (const line of plan)
     console.log(`herdr-mods:land: ${ isDry ? 'would ' : '' }${ line }`);
   if (isDry) return true;
+  // under --watch he watches each save land, so nothing waits there
+  const isHisChat = mod === CHAT && !args.includes('--watch');
+  if (isHisChat && !args.includes('--now')) await holdForHim();
 
   if (isLink) {
     const trashed = Bun.spawnSync([ 'trash', target ]);
@@ -299,17 +372,22 @@ function land(mod: string, isDry: boolean, isChecked = false) {
   }
   mkdirSync(target, { recursive: true });
 
-  // each file lands whole: written beside its target, then renamed over it, so herdr never reads half a file
-  for (const name of changed) {
-    const temp = join(target, `.${ name }.landing`);
-    copyFileSync(files.get(name) ?? '', temp);
-    renameSync(temp, join(target, name));
-  }
+  for (const name of changed)
+    copyWhole(files.get(name) ?? '', join(target, name));
+  const landedAt = Date.now();
   console.log(
     `herdr-mods:land: ${ stamp() } ${ mod } landed, ${ changed.length } file(s)`,
   );
+  if (isHisChat) await lookThatItDrew(landedAt);
 
   return true;
+}
+
+/** a file lands whole: written beside its target, then renamed over it, so herdr never reads half a file */
+function copyWhole(from: string, to: string) {
+  const temp = join(to, '..', `.${ basename(to) }.landing`);
+  copyFileSync(from, temp);
+  renameSync(temp, to);
 }
 
 /**
@@ -351,9 +429,7 @@ function landOwned(kind: OwnedKind, name: string, isDry: boolean) {
   console.log(`herdr-mods:land: ${ isDry ? 'would ' : '' }copy ${ target }`);
   if (isDry) return true;
   mkdirSync(join(targetRoot, '..', kind), { recursive: true });
-  const temp = join(targetRoot, '..', kind, `.${ name }.landing`);
-  copyFileSync(source, temp);
-  renameSync(temp, target);
+  copyWhole(source, target);
   writeRecord(record, ours);
 
   return true;

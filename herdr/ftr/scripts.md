@@ -10,6 +10,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and it first runs `herdr-app check` on a staged copy: a failed check lands nothing and says why; `--dry` checks and copies nothing
   - decision: a real folder, not a link: herdr reloads a real folder on save and never a link
   - decision: the check never runs on the frame folder: it writes herdr's `gpui-kit.d.ts` and a `jsconfig.json` into the folder it checks (FRM-659)
+- ✅ `bun run herdr-mods:land x-herdr-chat` waits for him a minute at most, then looks that the chat drew (FRM-784:W10, W11)
+  - given he dictates (a microphone is open) or the Mac's load is over 15, then the copy waits, and after a minute the run exits 3 with an orbit ask's text and nothing landed; 💨 by his own press waits for nothing, 💨 by the Mac's clock is no yes
+  - given his tick, then `--now` skips the wait; `--watch` never waits, since he watches
+  - given the new chat drew no thread within 4.5 s of the copy while one is shown, then it is reloaded once, never twice, and the last line says which
 - ✅ `bun run herdr-mods:land --layout playground` lands frame's one layout
   - given no `playground.json` in herdr's layouts, then it is copied there; the same file there already writes nothing
   - and one there with other content, or any other layout's name, is refused and left as it is

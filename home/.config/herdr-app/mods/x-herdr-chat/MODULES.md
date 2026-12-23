@@ -25,6 +25,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `relay-names.js` — the name of a thread a message went to by its address, read once from its session file and kept with the message
 - `message-row-relay.js`, `message-row-note.js`, `message-row-tool.js` — a message between threads, a note's card, tool calls, each drawn from what it is handed
 - `message-row-files.js` — a message's pictures and files as rows draw them, a file row, and the dim line under a bubble
+- `drawn-stamp.js` — `drawn.json`, written once a start when a thread is first drawn, so the land knows the new chat stands
 - `opening-view.js` — the opening screen while no thread shows (T10): the salmon run, the start card in the quill's place, «+ new thread» and «start 🦉 clio», its Enter
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, what the bell's tap and hold do, a send that did not go coming back
