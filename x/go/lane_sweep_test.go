@@ -164,6 +164,13 @@ func TestDecampSweepTakesASquashMergedTreeOnlyWhenItsPrIsMerged(t *testing.T) {
 			}
 			tree := filepath.Join(w.clone, ".claude/worktrees/old")
 			gitT(t, w.clone, "worktree", "add", "-q", tree, "codie/FRM-1-old")
+			// what bytes' seed leaves: an env file with its values blanked, a folder copied from the main checkout (FRM-788)
+			write(t, filepath.Join(w.clone, ".git/info/exclude"), ".env.local\n.runtime/\n")
+			write(t, filepath.Join(w.clone, "app/.env.local"), "# prod\nKV_URL=\"redis://secret\"\nTOKEN=abc\n")
+			write(t, filepath.Join(tree, "app/.env.local"), "# prod\nKV_URL=\nTOKEN=\nDROPPED_SINCE=\n")
+			for _, at := range []string{w.clone, tree} {
+				write(t, filepath.Join(at, "app/.runtime/dc-runtime.js"), "the canvas\n")
+			}
 			ageTree(t, tree)
 
 			got := xIn(t, w.clone, w.env, "lane", "decamp", "--sweep", "--apply")

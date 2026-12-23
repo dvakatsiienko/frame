@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -36,17 +35,28 @@ var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.
 	`|(^|/)(\.DS_Store|\.worktree-offset|[^/]*\.tsbuildinfo|(npm|yarn|\.pnpm)-[^/]*\.log[^/]*)$` +
 	`|^(x/go/bin/|x/go/x$|home/\.claude/sline/(bin/|sline$)|schedule/jobs/[^/]+/bin/|home/\.claude/plugin-x/mods/[^/]+/tsconfig\.json$|hotkeys/hotkeys\.json$)`)
 
-// a seed's copy (bytes copies its .env files in) is the main checkout's file byte for byte, so the main keeps it
-func seedCopy(tree, main, file string) bool {
-	if strings.HasSuffix(file, "/") {
-		return false
+// the paths git status names, changed or ignored, .scratch/ and the seed's link apart. a read writes nothing: a status that
+// refreshed the index would read as the tree touched this minute (FRM-729 F)
+func treeStatus(tree string) (isRead bool, changed, ignored []string) {
+	status, _ := gitIn(tree, "--no-optional-locks", "status", "--porcelain", "-z", "--ignored=matching")
+	isSource := false
+	for entry := range strings.SplitSeq(status.out, "\x00") {
+		// a rename's source follows it as a bare path
+		if isSource || len(entry) <= 2 {
+			isSource = false
+			continue
+		}
+		// run trims stdout, so the first entry may have lost its leading status blank
+		file := strings.TrimSpace(entry[2:])
+		isSource = strings.ContainsAny(entry[:2], "RC")
+		switch {
+		case !strings.HasPrefix(entry, "!!"):
+			changed = append(changed, file)
+		case file != ".scratch/" && file != seedLink:
+			ignored = append(ignored, file)
+		}
 	}
-	ours, err := os.ReadFile(filepath.Join(tree, file))
-	if err != nil {
-		return false
-	}
-	theirs, err := os.ReadFile(filepath.Join(main, file))
-	return err == nil && string(ours) == string(theirs)
+	return status.ok, changed, ignored
 }
 
 func treeDirt(tree, branch, main string, selves []string, mergedHead string) string {
@@ -54,31 +64,17 @@ func treeDirt(tree, branch, main string, selves []string, mergedHead string) str
 	if slices.Contains(selves, resolved(tree)) {
 		reasons = append(reasons, "x runs from it")
 	}
-	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree. a read writes
-	// nothing: a status that refreshed the index would read as the tree touched this minute (FRM-729 F)
-	status, _ := gitIn(tree, "--no-optional-locks", "status", "--porcelain", "--ignored=matching")
-	var changed, ignored []string
-	for line := range strings.SplitSeq(status.out, "\n") {
-		// run trims stdout, so the first line may have lost its leading status blank
-		if len(line) <= 2 {
-			continue
-		}
-		file := strings.TrimSpace(line[2:])
-		switch {
-		case !strings.HasPrefix(line, "!!"):
-			changed = append(changed, file)
-		case file != ".scratch/" && file != seedLink && !disposable.MatchString(file) && !seedCopy(tree, main, file):
-			ignored = append(ignored, file)
-		}
-	}
+	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree
+	status, changed, ignored := treeStatus(tree)
+	held := heldIgnored(tree, main, ignored)
 	switch {
-	case !status.ok:
+	case !status:
 		reasons = append(reasons, "git status failed")
 	case len(changed) > 0:
 		reasons = append(reasons, "changes in "+strings.Join(changed, ", "))
 	}
-	if len(ignored) > 0 {
-		reasons = append(reasons, "ignored files no build or seed makes: "+strings.Join(ignored, ", "))
+	if len(held) > 0 {
+		reasons = append(reasons, "ignored files no build or seed makes: "+strings.Join(held, ", "))
 	}
 	if holdsAFile(filepath.Join(tree, ".scratch")) {
 		reasons = append(reasons, "holds a file in .scratch/")

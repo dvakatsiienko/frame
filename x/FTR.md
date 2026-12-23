@@ -458,8 +458,9 @@
   - and a `clio-wing-*` tree, a wing's home, is never read, named or removed; a `verify-*` tree still under review stays, named
   - and `--apply` reads each tree again first: one written to between the plan and the yes (a commit, a `.scratch/` file, a session) stays, named with why; a session registry that is unknown or does not read, or a row that does not read, keeps every tree, named
   - and `x lane landed --apply` sweeps the other trees its plan named, each read again, after its own trees, so a finished lane leaves no clutter (dima, 17 Dec 14:40: «all worktrees should be removed automatically when the lane is fully finished, but in a non-destructive way»)
+  - and a seeded file holds no tree: any file equal to the main checkout's, a folder git lists whole read file by file, and an env file whose every value is empty or main's own; one value of its own, or a line main's lacks, keeps the tree, named by its key or line, never the value (FRM-788)
   - decision: the clean read's `git status` takes no optional lock, so a read never rewrites a tree's index and reads it as touched this minute (FRM-729 F)
-  - proof: x/go/lane_sweep_test.go::TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses; ::TestLandedApplySweepsATreeOfAnotherLane; ::TestSweepRemoveKeepsATreeWrittenToAfterThePlan; ::TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead
+  - proof: x/go/lane_sweep_test.go::TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses; ::TestLandedApplySweepsATreeOfAnotherLane; ::TestSweepRemoveKeepsATreeWrittenToAfterThePlan; ::TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead; x/go/tree_ignored_test.go::TestHeldIgnoredNamesOnlyWhatTheMainCheckoutLacks
 - ⬜ `x lane decamp` and `x lane landed` read a tree's lock against its holder
   - given a tree whose `git worktree lock` reason names a pid and a start time, as cc writes it
   - when the pid is dead, or alive with another start time, then `x lane decamp` keeps the tree, the line says the lock is stale and names `git worktree unlock <path>`
