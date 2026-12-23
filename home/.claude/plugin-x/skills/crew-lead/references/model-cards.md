@@ -40,7 +40,7 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 
 - **price**: $2 / $10, cache reads $0.10, writes $2.50 (5m) / $4 (1h), as 5.5; ~10 % more a task than 5.5 in Claude Code at the default **[vendor]**.
 - **effort**: `medium` everywhere, starry too **[dima, 12-22: his inference, 5.6 medium ≥ 5.5 high]**. never above: sonnet high costs near opus low and scores lower **[bench]**; medium not enough → opus.
-- **pick for**: `helper`, `fresh-eyes`, `scout`, starry **[dima]**, retrieval under an opus lead.
+- **pick for**: `helper`, `uxhunter`, `scout`, starry **[dima]**, retrieval under an opus lead.
 - **never**: the main codie or the sole sixth sense; design.
 - **numbers**: FrontierCode 2.0 low 42 % · medium 47 % for $0.59 · xhigh 52 % **[bench]**; AA v5.1 medium 49 (5.5 medium 28) **[bench]**; Terminal-Bench 4.1 67.9 vs 5.5's 68.8, no gain **[vendor]**.
 

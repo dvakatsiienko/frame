@@ -34,7 +34,7 @@ product names here stay as written: "Claude Desktop",
 - 🐜 **`helper`** — sonnet 5.6 medium, `x:guide-code` preloaded: mechanical, fully specified jobs; several may run at once; loads the code guides its job's files need.
 - 🪶 **`helper-lite`** — haiku 5.5 medium: the cheap half of a job — reads (counts and lines out of big logs, transcripts and json; 5+ screenshots) and spelled-out edits, read-only unless the brief names files.
 - 🦡 **`retro`** — opus 5.6, read-only: matt's retro over finished transcripts, fixes to the agents' environment ranked by severity.
-- 🐣 **`fresh-eyes`** — sonnet 5.6 medium, blind: runs an app in a headless browser, never reads its code, and returns where a first-time user gets lost; spawned on demand; its trial is parked (`docs/test-drive/fresh-eyes.md`).
+- 🐣 **`uxhunter`** — sonnet 5.6 medium, hunts UX issues blind: runs an app headless, never reads its code, returns where a newcomer gets lost; by sixth sense before a merge people see, on trial (`docs/test-drive/uxhunter.md`).
 - 🦅 **`scout`** — sonnet 5.6 medium, read-only: finds where code lives; the built-in Explore, Plan, claude and statusline-setup are off.
 - 🐆 **`wisphunter`** — opus 5.6 medium, read-only, `x:guide-code` preloaded: every code review of a diff (matt's spec axis, a plain card on a big change, sixth sense's second read; beside the built-in `/code-review`, never inside it); findings as `path:line` with evidence.
 - 🦝 **`messhunter`** — opus 5.6 medium, read-only: one angle of a mess hunt over code with no diff (`x:review-messhunt`).

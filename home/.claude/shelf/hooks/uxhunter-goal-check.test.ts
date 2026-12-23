@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { labelInGoal, uiLabels } from './fresh-eyes-goal-check.ts';
+import { labelInGoal, uiLabels } from './uxhunter-goal-check.ts';
 
 const labels = uiLabels(
     '<button aria-label="Open settings">⚙</button><Button>Save chord</Button><p>{count}</p>',
 );
 
-describe('fresh-eyes-goal-check', () => {
+describe('uxhunter-goal-check', () => {
     test('reads button text and aria labels', () => {
         expect(labels).toEqual(new Set(['save chord', 'open settings']));
     });
