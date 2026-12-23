@@ -20,11 +20,11 @@ import {
   numberCircled,
   parseWait,
 } from './parse.ts';
-import { currentId, isBgSelf, sessionName } from './session-identity.ts';
+import { isBgSelf, sessionName } from './session-identity.ts';
 import { partsShown, SHOWN, shownOf } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { clearWrap, endUserTurn, turn } from './turn.ts';
-import { onOneLine, STALE_MS } from './util.ts';
+import { onOneLine } from './util.ts';
 
 // the Stop's red, once a turn (FRM-427): a wrap_up ask while an orbit ask is open (PK-227, one home for the next move);
 // a --bg session draws no board, so its asks go to its coordinator and it never applies. a grill round's «❓ **Q<n>**»
@@ -234,7 +234,8 @@ export async function stampTurn($: EngineInterface, sid: string, at: number) {
     } satisfies Reply);
 }
 
-// a /clear drops the conversation's last reply; an exit keeps it, marked ended, dropped a day later by pruneReplies
+// a /clear drops the conversation's last reply; an exit keeps it, marked ended: resumed days later, the
+// thread is still as cold as that reply says; session-end.ts drops it once the session is gone
 export async function forgetReply(
   $: EngineInterface,
   sid: string,
@@ -248,16 +249,4 @@ export async function forgetReply(
     ...reply,
     ended: await $.clock.now(),
   } satisfies Reply);
-}
-
-export async function pruneReplies($: EngineInterface, now: number) {
-  // a thread resumed a day after its exit is back: its own last reply is its clock
-  const own = REPLY + (await currentId($));
-
-  for (const key of await $.store.keys()) {
-    if (!key.startsWith(REPLY) || key === own) continue;
-    const v = (await $.store.get(key)) as Reply | undefined;
-    if (v?.ended !== undefined && now - v.ended >= STALE_MS)
-      await $.store.delete(key);
-  }
 }

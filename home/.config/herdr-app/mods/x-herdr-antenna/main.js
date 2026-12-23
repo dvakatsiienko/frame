@@ -352,19 +352,25 @@ export default class Antenna extends View {
             }),
           )
           .child(
-            div()
+            h_flex()
               .flex_1()
               .min_w(0)
-              .truncate()
-              .text_size(SIZE.secondary)
-              .font_family(sans())
-              .font_semibold()
-              .text_color(
-                shown.dot === 'idle' && !a.focused ? t.muted : t.foreground,
+              .gap(5)
+              .items_center()
+              .child(
+                div()
+                  .min_w(0)
+                  .truncate()
+                  .text_size(SIZE.secondary)
+                  .font_family(sans())
+                  .font_semibold()
+                  .text_color(
+                    shown.dot === 'idle' && !a.focused ? t.muted : t.foreground,
+                  )
+                  .child(r.name),
               )
-              .child(r.name),
+              .when(isCold, (el) => el.child(coldMark(SIZE.label))),
           )
-          .when(isCold, (el) => el.child(coldMark(SIZE.label)))
           .when(shown.dot === 'blocked', (el) =>
             el.child(div().size(7).flex_none().rounded(4).bg(t.blocked)),
           )

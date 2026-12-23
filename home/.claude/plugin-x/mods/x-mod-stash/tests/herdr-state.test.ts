@@ -1092,6 +1092,19 @@ test('a thread resumed two days after its quit is cold from its last reply on', 
   expect(s.read(A).coldAt).toBe(DAY + 3_600_000);
 });
 
+// round 1: a start dropped every reply a day past its exit, so a thread resumed later read «no turn on record» and was
+// woken unasked
+test("a thread's start keeps the last reply of another that quit a day ago", async ($, on) => {
+  const s = await session($, on, { now: 3 * DAY });
+  s.store.set(`reply:${ B }`, { at: DAY, ended: DAY });
+  await $.session.start({
+    cwd:           '/tmp',
+    isInteractive: true,
+    surface:       'terminal',
+  });
+  expect(s.store.has(`reply:${ B }`)).toBe(true);
+});
+
 test('a compact warms a cold thread', async ($, on) => {
   on('session.compact', (_$, e) => ({ messages: e.messages }) as never);
   const s = await session($, on, { now: DAY });
@@ -1165,7 +1178,9 @@ const WAITS = [ 'waiting', 'waiting on **🔎 it**' ];
 const RESTS = [ 'idle', null ];
 type RoundRow = {
   // what comes after the send, and what the row says then
-  after?:    'answer' | 'clio' | 'die' | 'quit' | 'reopen';
+  after?:    'answer' | 'clear' | 'clio' | 'die' | 'quit' | 'reopen';
+  // its words, a verdict unless named
+  answer?:   string;
   isFailed?: boolean;
   message?:  string;
   // the sender's role, and the receiver's
@@ -1181,6 +1196,32 @@ const rounds: Record<string, RoundRow> = {
   },
   "at a pr lane's final": {
     message: 'final: https://github.com/a/b/pull/7 19bb3051',
+  },
+  // real first lines of 13 to 23 Dec
+  'at a final that names its base': {
+    message:
+      'next: FRM-763 step 46, vitest leaves · base 07cde5c1, final 0f7dfdc7, spec a',
+  },
+  'at an asked final': {
+    message:
+      '[ask] final: vellum slice 1a is ready for round 1. https://a.b/pull/237 , head 583a026b',
+  },
+  'at a done with «final» last': {
+    message:
+      '[done] vellum slice 1b is ready for your round: https://a.b/pull/237 head 8dd0d4291f0d «final»',
+  },
+  'never at a final still to come': {
+    message: 'final is not final yet: head 8dd0d4291f0d, exit 5 is being built',
+    waits:   false,
+  },
+  'never at words on an old final': {
+    message: 'the two numbers my «final» on 87360953 left open, both in now.',
+    waits:   false,
+  },
+  "through its mod's own line": {
+    after:  'answer',
+    answer: `held: 🔎 it is compacting; your message joins its next turn`,
+    says:   WAITS,
   },
   'until it dies':                    { after: 'die', says: RESTS },
   "through clio's word":              { after: 'clio', says: WAITS },
@@ -1251,10 +1292,17 @@ for (const [ what, r ] of Object.entries(rounds))
     if (r.after === 'answer' || r.after === 'clio')
       await $.session.receive({
         origin: { kind: 'peer' },
-        text:   `<cross-session-message from="${ at(r.after === 'clio' ? 300 : 200) }" from-name="x">\nround 1 on 19bb3051\n</cross-session-message>`,
+        text:   `<cross-session-message from="${ at(r.after === 'clio' ? 300 : 200) }" from-name="x">\n${ r.answer ?? 'round 1 on 19bb3051' }\n</cross-session-message>`,
       });
     expect(await now()).toEqual(r.says);
   });
+
+test('a /clear drops the wait with the conversation that had it', async ($, on) => {
+  const s = await session($, on);
+  s.store.set(`round-wait:${ A }`, { name: '🔎 it', sid: B });
+  await $.session.end({ reason: 'clear', sessionId: A } as never);
+  expect(s.store.has(`round-wait:${ A }`)).toBe(false);
+});
 
 test('a kept idle state keeps its since through a reload', async ($, on) => {
   const s = await session($, on);

@@ -35,7 +35,7 @@ import {
   pruneKept,
 } from './orbit-store.ts';
 import { PARKED_PING, PARKED_WOKE } from './parked-wake.ts';
-import { forgetReply, pruneReplies } from './reply-fix.ts';
+import { forgetReply } from './reply-fix.ts';
 import { registry } from './roster.ts';
 import { SEAT_SEEN, SEAT_TOLD } from './seat.ts';
 import {
@@ -184,12 +184,11 @@ async function pruneGone($: EngineInterface, now: number) {
   await $.store.set(PRUNED_AT, now);
 }
 
-// an ended session's reply is dropped a day after it ended, a kept state and a successor link a week after their last save
+// a kept state and a successor link go a week after their last save, a gone session's keys with them
 export async function pruneEnded($: EngineInterface) {
   const now = await $.clock.now();
   await pruneKept($, now);
   await pruneSuccessors($, now);
-  await pruneReplies($, now);
   await pruneGone($, now).catch(() => undefined);
 }
 
