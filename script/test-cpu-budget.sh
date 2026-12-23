@@ -6,7 +6,10 @@
 # code key (a hash of the index entries under the cwd and of the paths lib/<suite>-reads.txt names, so a gate copy and a tree
 # holding the same bytes match, and a run cold for a read file reads as new code), clean or dirty,
 # the leg test-vm-go.sh ran it on (mac, vm, vm-cut, vm-overlap, vm-down; - in ci), then warm or cold: cold when the vm was under 10 min old at the
-# run's start, its boot chores and empty page cache in the number; - on a leg with no vm age (the mac's own). user + sys adds the vm's own cpu, which no rusage here sees.
+# run's start, its boot chores and empty page cache in the number; - on a leg with no vm age (the mac's own), then a hash of the tools it ran with, x-go
+# alone. user + sys adds the vm's own cpu, which no rusage here sees.
+# x-go asked again on clean bytes and tools it was green on in the last 24 h runs nothing and says when that was;
+# TEST_CPU_BUDGET_AGAIN=1 runs it all the same (through turbo beside --force), and CI never skips.
 # the line is set on git-slim: a run on any other git only logs, since its cost is the git's, and the line it prints names the rebuild.
 set -u
 log_only=
@@ -63,6 +66,76 @@ children_ms() {
     children=$((user_ms + ms))
 }
 
+state=${X_STATE:-$HOME/.local/state/x}
+mkdir -p "$state"
+log=$state/test-cpu-budget.log
+git_path=$(command -v git)
+budget=-
+if [ -r "$here/test-cpu-budget.tsv" ]; then
+    # a last row with no newline still counts
+    while IFS=$'\t' read -r name line _ || [ -n "$name" ]; do
+        [ "$name" = "$suite" ] && budget=$line
+    done <"$here/test-cpu-budget.tsv"
+fi
+
+case $budget in
+- | *[!0-9]* | '') ;;
+*) red_past=$((budget * 1000)) ;;
+esac
+[ -n "${red_past:-}" ] || [ "$budget" = - ] || echo "test-cpu-budget: the $suite row reads '$budget', a whole number of cpu-s; no red on this run" >&2
+
+reads=()
+if [ -r "$here/lib/$suite-reads.txt" ]; then
+    while IFS= read -r path || [ -n "$path" ]; do
+        case $path in '' | '#'*) continue ;; esac
+        reads+=(":(top)$path")
+    done <"$here/lib/$suite-reads.txt"
+fi
+# the lockfile picks the node_modules a test runs, so it counts as read; the key leaves it to the tools hash
+watched=(. ':(top)bun.lock' ${reads[@]+"${reads[@]}"})
+read_bytes() {
+    # bash 3.2 under set -u calls an empty array unbound
+    key=$(git ls-files -s -- . ${reads[@]+"${reads[@]}"} 2>/dev/null | git hash-object --stdin 2>/dev/null | cut -c1-12)
+    tree=clean
+    if ! git diff --quiet -- "${watched[@]}" 2>/dev/null || [ -n "$(git ls-files -o --exclude-standard -- "${watched[@]}" 2>/dev/null | head -1)" ]; then
+        tree=dirty
+    fi
+}
+
+# what a green rests on beside the key: the versions turbo keys on, the lockfile, go's flags, and the tools of the machine the suite
+# will run on. any of them unread is no hash, and no hash never answers for a run
+tools=- machine=
+hash_tools() {
+    local versions there
+    versions=$("$here/turbo.sh" --keys 2>/dev/null | grep -E '^X_TURBO_(GIT|GO|BUN|CLAUDE)=.' | sort)
+    [ "$(printf '%s\n' "$versions" | grep -c .)" -eq 4 ] || return
+    there=$("$here/test-vm-go.sh" --tools 2>/dev/null) && [ -n "$there" ] || return
+    machine=${there%%$'\n'*}
+    tools=$(printf '%s\n' "$versions" "$there" "$(git ls-files -s -- ':(top)bun.lock')" "${GOFLAGS-}" "${GIT_CONFIG_GLOBAL-}" | git hash-object --stdin | cut -c1-12)
+}
+
+# the start of the last run on these bytes when it answers for this one: green, under a day old, on the same tools, and by hand
+# within the line, or the red on cost would vanish. a red on other tools voids an older green
+green_before() {
+    [ -z "${CI:-}${TEST_CPU_BUDGET_AGAIN:-}" ] && [ "$tree" = clean ] && [ "$tools" != - ] && [ -r "$log" ] || return
+    local since
+    since=$(date -v-24H +%FT%T 2>/dev/null || date -d '24 hours ago' +%FT%T)
+    # the "" keeps awk from reading two hashes as numbers
+    awk -F'\t' -v suite="$suite" -v key="$key" -v git="$git_path" -v tools="$tools" -v since="$since" -v line="${log_only:+-}${red_past:-}" '
+        $3 != suite || $8 "" != key "" || $7 != git || $9 != "clean" { next }
+        $6 != 0 { at = ""; next }
+        $12 "" == tools "" { at = substr($1, 1, 19) > since && (line !~ /^[0-9]+$/ || $4 * 1000 <= line) ? $1 : "" }
+        END { print at }' "$log"
+}
+
+[ "$suite" != x-go ] || hash_tools
+read_bytes
+green=$(green_before)
+if [ -n "$green" ]; then
+    echo "test-cpu-budget: $suite was green at $green on these bytes, not run; TEST_CPU_BUDGET_AGAIN=1 runs it again"
+    exit 0
+fi
+
 children_ms
 before=$children
 TEST_VM_GO_REPORT=$report "$here/test-vm-go.sh" $index "$@" | tee "$scratch.out"
@@ -79,38 +152,18 @@ if grep -Eq '(^|")ok .*\(cached\)' "$scratch.out"; then
     exit "$code"
 fi
 
-budget=-
-if [ -r "$here/test-cpu-budget.tsv" ]; then
-    # a last row with no newline still counts
-    while IFS=$'\t' read -r name line _ || [ -n "$name" ]; do
-        [ "$name" = "$suite" ] && budget=$line
-    done <"$here/test-cpu-budget.tsv"
-fi
-
-case $budget in
-- | *[!0-9]* | '') ;;
-*) red_past=$((budget * 1000)) ;;
+# the vm tests the bytes it was sent at the start; on the mac an edit during the run was read too
+started=$key
+case $leg in vm | vm-overlap) ;; *)
+    [ "$tree" = dirty ] || read_bytes
+    [ "$key" = "$started" ] || tree=dirty
+    ;;
 esac
-[ -n "${red_past:-}" ] || [ "$budget" = - ] || echo "test-cpu-budget: the $suite row reads '$budget', a whole number of cpu-s; no red on this run" >&2
+# a leg other than the machine asked, a vm cut mid-run or gone since, proves nothing about its tools
+case $machine-$leg in vm-vm | vm-vm-overlap | mac-mac | mac-vm-down) ;; *) tools=- ;; esac
 
 used=$((used_ms / 1000)).$((used_ms % 1000 / 100))
-state=${X_STATE:-$HOME/.local/state/x}
-mkdir -p "$state"
-git_path=$(command -v git)
-reads=()
-if [ -r "$here/lib/$suite-reads.txt" ]; then
-    while IFS= read -r path || [ -n "$path" ]; do
-        case $path in '' | '#'*) continue ;; esac
-        reads+=(":(top)$path")
-    done <"$here/lib/$suite-reads.txt"
-fi
-# bash 3.2 under set -u calls an empty array unbound
-key=$(git ls-files -s -- . ${reads[@]+"${reads[@]}"} 2>/dev/null | git hash-object --stdin 2>/dev/null | cut -c1-12)
-tree=clean
-if ! git diff --quiet -- . 2>/dev/null || [ -n "$(git ls-files -o --exclude-standard -- . 2>/dev/null | head -1)" ]; then
-    tree=dirty
-fi
-printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%FT%T%z)" "$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')" "$suite" "$used" "$budget" "$code" "$git_path" "${key:--}" "$tree" "$leg" "$warmth" >>"$state/test-cpu-budget.log"
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%FT%T%z)" "$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')" "$suite" "$used" "$budget" "$code" "$git_path" "${key:--}" "$tree" "$leg" "$warmth" "$tools" >>"$log"
 echo "test-cpu-budget: $suite ran on git $git_path" >&2
 case $git_path in
 */git-slim/*) ;;

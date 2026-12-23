@@ -113,6 +113,7 @@
   - given that repo, then each job reads HEAD plus the commit's paths, so a peer's unstaged edit in the shared checkout never reds the commit, and the commit's own break still does; a repo without it runs the jobs in the live tree (FRM-572)
   - given the repo's pre-commit hook is installed, executable, calls lefthook, and its `pre-commit:` block runs the `typecheck` or `test` script (frame both; bytes neither, its turbo typecheck sits under `pre-push:`), then that job is left to the hook and runs once; any other hook runs both here; `go test` runs either way
   - given the repo keeps `script/test-cpu-budget.sh`, then the go step runs through it with `--log-only`: a whole run past its line logs its row in `test-cpu-budget.log` and the commit still lands
+  - given a whole go suite that was green in the last 24 hours on the same clean bytes, tools, lockfile and go flags, when `bun x-go:gate`, `bun x-go:test` or turbo asks for it again, then it says when that green was and runs nothing; a dirty tree, a red since, a green past its line (by hand), `CI` or `TEST_CPU_BUDGET_AGAIN=1` runs it (FRM-785)
   - decision: a red on cost lives at `bun run x-go:gate` and `bun run x-go:test` by hand, never at a commit (dima, FRM-528)
   - decision: local, before the commit lands; nothing on github, pr branches untouched (dima, cli grill 2026-10-09)
   - decision: a check runs once, at commit (dima, 2026-10-15: «checks belong at commit, never per edit, and pre-commit stays short»)

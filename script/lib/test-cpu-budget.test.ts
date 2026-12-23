@@ -147,7 +147,7 @@ describe('the runner it hands the suite to', () => {
     [ 'warm', 'vm\\t5000\\twarm', 'warm' ],
     [ 'a report with no warmth field', 'vm\\t5000', '-' ],
     [ 'a warmth that is neither word', 'vm\\t5000\\tlukewarm', '-' ],
-  ])('the row ends with the vm run read %s', (_name, report, want) => {
+  ])('the row reads the vm run %s', (_name, report, want) => {
     const { dir, rows, run } = fixture({
       budget: '9999\t2026-11-07\tno red',
     });
@@ -159,11 +159,11 @@ describe('the runner it hands the suite to', () => {
     const got = run(whole);
 
     expect(got.status, got.stderr).toBe(0);
-    expect(rows()[ 0 ]).toHaveLength(11);
+    expect(rows()[ 0 ]).toHaveLength(12);
     expect(rows()[ 0 ]?.[ 10 ]).toBe(want);
   });
 
-  test('a run on this mac, with no report at all, ends its row with -', () => {
+  test('a run on this mac, with no report at all, reads no warmth', () => {
     const { rows, run } = fixture({ budget: '9999\t2026-11-07\tno red' });
 
     run(whole);
@@ -306,6 +306,188 @@ describe('a whole run keys the code it ran on', () => {
   });
 });
 
+describe('a whole run asked for again on bytes it was green on', () => {
+  const realGit = dirname(
+    spawnSync('sh', [ '-c', 'command -v git' ], {
+      encoding: 'utf8',
+      timeout:  10_000,
+    }).stdout.trim(),
+  );
+  const doors = { hand: whole, turbo: [ '--log-only', ...whole ] };
+
+  // a repo with a lockfile and a read file, a turbo.sh that names its versions and a runner that counts its suites
+  function asked(budget = '60\t2026-11-07\troomy') {
+    const { dir, rows, run } = fixture({ budget });
+    const code = join(dir, 'code');
+    const at = (path: string) => join(code, path);
+    const git = (...args: string[]) =>
+      spawnSync(join(realGit, 'git'), args, { cwd: code, timeout: 10_000 });
+    mkdirSync(at('x/go'), { recursive: true });
+    mkdirSync(join(dir, 'lib'));
+    writeFileSync(join(dir, 'lib/x-go-reads.txt'), 'read.md\n');
+
+    for (const path of [ 'x/go/a.go', 'read.md', 'bun.lock' ]) {
+      writeFileSync(at(path), 'a\n');
+    }
+    git('init', '-q');
+    git('add', '.');
+    const tools = join(dir, 'tools');
+    const keys = join(dir, 'keys');
+    const report = join(dir, 'report');
+    writeFileSync(tools, 'vm\nv26\n');
+    writeFileSync(
+      keys,
+      'X_TURBO_GIT=1\nX_TURBO_GO=1\nX_TURBO_BUN=1\nX_TURBO_CLAUDE=1\nX_TURBO_STAGED=1\n',
+    );
+    writeFileSync(report, 'vm\t5000\twarm\n');
+    writeFileSync(join(dir, 'turbo.sh'), `#!/bin/bash\ncat '${ keys }'\n`);
+    chmodSync(join(dir, 'turbo.sh'), 0o755);
+    writeFileSync(
+      join(dir, 'test-vm-go.sh'),
+      `#!/bin/bash
+[ "$1" != --tools ] || exec cat '${ tools }'
+echo ran >>'${ join(dir, 'ran') }'
+cat '${ report }' >"$TEST_VM_GO_REPORT"
+[ -z "\${EDITS:-}" ] || echo edited >>"$EDITS"
+exit "\${GO_EXIT:-0}"
+`,
+    );
+
+    return {
+      at,
+      git,
+      keys,
+      log:   join(dir, 'state/test-cpu-budget.log'),
+      report,
+      rows,
+      suite: (
+        door: keyof typeof doors = 'hand',
+        extra: NodeJS.ProcessEnv = {},
+      ) => run(doors[ door ], extra, realGit, at('x/go')),
+      suites: () =>
+        readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n').length,
+      tools,
+    };
+  }
+  type Asked = ReturnType<typeof asked>;
+
+  test('by hand, then by turbo, it says when the green was and runs nothing', () => {
+    const it = asked();
+
+    it.suite();
+    const again = it.suite('turbo');
+
+    expect(again.status, again.stderr).toBe(0);
+    expect(again.stdout).toContain(`green at ${ it.rows()[ 0 ]?.[ 0 ] }`);
+    expect(it.suites()).toBe(1);
+    expect(it.rows()).toHaveLength(1);
+  });
+
+  test('past its line it answers turbo and runs again by hand', () => {
+    const it = asked('1\t2026-11-07\ttight');
+
+    it.suite('turbo');
+    it.suite('turbo');
+    expect(it.suites()).toBe(1);
+    it.suite('hand');
+
+    expect(it.suites()).toBe(2);
+  });
+
+  const staged = (path: string) => (it: Asked) => {
+    writeFileSync(it.at(path), 'b\n');
+    it.git('add', '.');
+  };
+  test.each<[string, (it: Asked) => void, NodeJS.ProcessEnv?]>([
+    [ 'an edited file', (it) => writeFileSync(it.at('x/go/a.go'), 'b\n') ],
+    [ 'an edited file it reads', (it) => writeFileSync(it.at('read.md'), 'b\n') ],
+    [ 'an untracked file', (it) => writeFileSync(it.at('x/go/b.go'), 'b\n') ],
+    [ 'a staged edit', staged('x/go/a.go') ],
+    [ 'another lockfile', staged('bun.lock') ],
+    [
+      'another go',
+      (it) =>
+        writeFileSync(
+          it.keys,
+          readFileSync(it.keys, 'utf8').replace('GO=1', 'GO=2'),
+        ),
+    ],
+    [ 'another node in the vm', (it) => writeFileSync(it.tools, 'vm\nv27\n') ],
+    [ 'the vm down', (it) => writeFileSync(it.tools, 'mac\nv26\n') ],
+    [
+      'a green a day old',
+      (it) =>
+        writeFileSync(
+          it.log,
+          readFileSync(it.log, 'utf8').replace(/^\d{4}/, '2025'),
+        ),
+    ],
+    [
+      'a red on these bytes since, under other tools',
+      (it) => {
+        const row = readFileSync(it.log, 'utf8').trimEnd().split('\t');
+        row[ 5 ] = '1';
+        row[ 11 ] = '-';
+        writeFileSync(
+          it.log,
+          `${ readFileSync(it.log, 'utf8') }${ row.join('\t') }\n`,
+        );
+      },
+    ],
+    [ 'other GOFLAGS', () => {}, { GOFLAGS: '-race' }],
+    [ 'TEST_CPU_BUDGET_AGAIN', () => {}, { TEST_CPU_BUDGET_AGAIN: '1' }],
+    [ 'CI', () => {}, { CI: 'true' }],
+  ])('%s runs it again', (_name, change, extra) => {
+    const it = asked();
+
+    it.suite('turbo');
+    change(it);
+    it.suite('turbo', extra);
+
+    expect(it.suites()).toBe(2);
+  });
+
+  test.each<[string, (it: Asked) => NodeJS.ProcessEnv]>([
+    [ 'a red', () => ({ GO_EXIT: '1' }) ],
+    [
+      'a vm cut mid-run, ended on the mac',
+      (it) => {
+        writeFileSync(it.report, 'vm-cut\t5000\twarm\n');
+
+        return {};
+      },
+    ],
+    [
+      'a run on the mac with an edit saved under it',
+      (it) => {
+        writeFileSync(it.tools, 'mac\nv26\n');
+        writeFileSync(it.report, 'mac\t0\t-\n');
+
+        return { EDITS: it.at('x/go/a.go') };
+      },
+    ],
+    [
+      'a version turbo keys on unread',
+      (it) => {
+        writeFileSync(
+          it.keys,
+          'X_TURBO_GIT=1\nX_TURBO_GO=1\nX_TURBO_BUN=1\nX_TURBO_CLAUDE=\n',
+        );
+
+        return {};
+      },
+    ],
+  ])('%s answers for no later run', (_name, first) => {
+    const it = asked();
+
+    it.suite('turbo', first(it));
+    writeFileSync(it.at('x/go/a.go'), 'a\n');
+    it.suite('turbo');
+
+    expect(it.suites()).toBe(2);
+  });
+});
+
 describe('a whole run reads its git', () => {
   test('prints and logs the git path it found', () => {
     const { rows, run, slimBin } = fixture({
@@ -363,7 +545,7 @@ describe('a run under its line', () => {
 
     run(whole, extra);
 
-    expect(rows()[ 0 ]).toHaveLength(11);
+    expect(rows()[ 0 ]).toHaveLength(12);
     expect(rows()[ 0 ]?.[ 9 ]).toBe(leg);
   });
 });

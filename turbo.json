@@ -139,7 +139,7 @@
         "script/test-drive-list.ts",
         "script/test-cpu-budget.tsv"
       ],
-      "passThroughEnv": ["LIMA_HOME", "X_STATE"]
+      "passThroughEnv": ["LIMA_HOME", "TEST_CPU_BUDGET_AGAIN", "X_STATE"]
     },
     "//#test:commit": {
       "description": "the commit's related tests, in its index copy: every tracked file, the staged list and the branch pick the tests, so a commit retried on the same index replays them",

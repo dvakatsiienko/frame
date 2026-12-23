@@ -1,5 +1,5 @@
 #!/bin/bash
-# test-vm-go [--index] go test <args…> | --create — runs a go suite in vm-go-test, the persistent lima vm, and on the mac when it is down.
+# test-vm-go [--index] go test <args…> | --create | --tools — runs a go suite in vm-go-test, the persistent lima vm, and on the mac when it is down.
 # test-cpu-budget.sh calls it where it ran go test, so every door keeps its flags and its row (FRM-551).
 # the tree under test becomes a commit of its own, pushed to refs/runs/<id> in ~/runs.git in the vm and checked out for that run alone:
 # --index, a commit door's, holds the index only; without it a by-hand run's adds the whole working tree, as the mac would see it.
@@ -79,6 +79,19 @@ echo 'export PATH=/usr/local/node/bin:/usr/local/go/bin:$PATH' | sudo tee /etc/p
 echo "in $HOSTNAME: $(go version | cut -d' ' -f3), node $(node --version), bun $(bun --version), $(git --version | cut -d' ' -f3) git"
 SETUP
     exit 0
+fi
+
+# --tools: the machine a run would take now, vm or mac, then the versions its tests run there; one unread exits 1
+if [ "${1-}" = --tools ]; then
+    versions='node --version && bun --version && pnpm --version && git --version'
+    if [ "$(limactl list --format '{{.Status}}' "$vm" 2>/dev/null)" = Running ]; then
+        echo vm
+        timeout 10 ssh -F "$lima_home/$vm/ssh.config" -o BatchMode=yes -o ConnectTimeout=5 "lima-$vm" "bash -lc '$versions'" </dev/null
+    else
+        echo mac
+        bash -c "$versions"
+    fi
+    exit
 fi
 
 index_only=
