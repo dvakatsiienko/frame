@@ -167,7 +167,7 @@ func TestSmnFitsANarrowTerminal(t *testing.T) {
 	const cols = 44
 	env, _ := smnStub(t)
 
-	screen, _ := runTTY(t, xbin, world(t), call{Argv: []string{"smn"}, Cols: cols, Keys: []string{"k", "h", strings.Repeat("long name ", 8), "Enter", "Escape"}, Env: env})
+	screen, _ := runTTY(t, xbin, world(t), call{Argv: []string{"smn"}, Cols: cols, Keys: []string{"k", "h", strings.Repeat("long name ", 8), "Enter", "Enter"}, Env: env})
 
 	for _, choice := range []string{"🦉 clio", "💻 cc", "🫧 lean", "🪼 tilde"} {
 		if !strings.Contains(screen, choice) {
@@ -175,7 +175,7 @@ func TestSmnFitsANarrowTerminal(t *testing.T) {
 		}
 	}
 	for line := range strings.SplitSeq(ansi.Strip(screen), "\n") {
-		if strings.Contains(line, "long name long") && strings.Contains(line, "✓") && lipgloss.Width(strings.TrimSpace(line)) > cols {
+		if line = strings.TrimSpace(line); strings.Contains(line, "✓ name") && lipgloss.Width(line) > cols {
 			t.Errorf("wider than the terminal: %q", line)
 		}
 	}
