@@ -55,14 +55,20 @@ func lastWorkedIn(tree string) (time.Time, error) {
 	if err := errors.Join(err, logErr); err != nil {
 		return time.Time{}, err
 	}
-	lines := strings.Split(strings.TrimSpace(string(log)), "\n")
-	moved := reflogTime.FindStringSubmatch(lines[len(lines)-1])
-	tracked, _ := gitIn(tree, "ls-files", "-z")
-	if moved == nil || !tracked.ok {
-		return time.Time{}, errors.New("no time in its head's log, or no list of its files")
+	newest := time.Time{}
+	// git's gc empties the log of a head that stood still for 90 days
+	if entries := strings.TrimSpace(string(log)); entries != "" {
+		moved := reflogTime.FindStringSubmatch(entries[strings.LastIndex(entries, "\n")+1:])
+		if moved == nil {
+			return time.Time{}, errors.New("no time in its head's log")
+		}
+		seconds, _ := strconv.ParseInt(moved[1], 10, 64)
+		newest = time.Unix(seconds, 0)
 	}
-	seconds, _ := strconv.ParseInt(moved[1], 10, 64)
-	newest := time.Unix(seconds, 0)
+	tracked, _ := gitIn(tree, "ls-files", "-z")
+	if !tracked.ok {
+		return time.Time{}, errors.New("no list of its files")
+	}
 	claims, _ := filepath.Glob(filepath.Join(admin, "x-verify-tree-claim*"))
 	for file := range strings.SplitSeq(tracked.out, "\x00") {
 		claims = append(claims, filepath.Join(tree, file))

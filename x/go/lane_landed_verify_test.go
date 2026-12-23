@@ -18,7 +18,6 @@ func gitDirOf(t *testing.T, tree string) string {
 	return strings.TrimPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
 }
 
-// what a tree untouched since `at` looks like: every file of its git admin dir, and the dir, last changed then
 // somebody last worked in the tree then: its head's last move and its tracked files; the index keeps the time of the test's
 // own git runs, as a git status by any tool leaves it
 func workedInAt(t *testing.T, tree string, at time.Time) {
