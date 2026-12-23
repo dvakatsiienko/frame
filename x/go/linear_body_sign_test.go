@@ -103,11 +103,34 @@ func TestBodySetRestampsASignLinearsSaveBroke(t *testing.T) {
 	}
 }
 
+// FRM-572: linear drops a blank line right before a list item
+func TestBodySetRestampsPastABlankLineDroppedBeforeAList(t *testing.T) {
+	t.Parallel()
+	for _, item := range []string{"- one", "* one", "1. one", "  - one"} {
+		t.Run(item, func(t *testing.T) {
+			t.Parallel()
+			above := newTicket + "a list:\n\n" + item + "\n\n"
+			server, _ := rewritingServer(t, newTicket, func(text string, n int) string {
+				return cosmeticSave(strings.Replace(text, "a list:\n\n", "a list:\n", 1), n)
+			})
+
+			data, got, _ := setSigned(t, server, stamped(above), "--restamp-sign")
+
+			if got.code != 0 || data["sign"] != signMatch || data["restamped"] != true {
+				t.Errorf("exit %d, data %v, want match, restamped:\n%s", got.code, data, got.stdout)
+			}
+		})
+	}
+}
+
 // FRM-603 exit 2: a re-stamp covers only linear's cosmetic rewrite; an edit after the sign, or a line linear dropped, stays drifted
 func TestBodySetRestampsNothingBeyondACosmeticRewrite(t *testing.T) {
 	t.Parallel()
 	dropsNote := func(text string, n int) string {
 		return cosmeticSave(strings.ReplaceAll(text, noteLine, ""), n)
+	}
+	joinsParagraphs := func(text string, n int) string {
+		return cosmeticSave(strings.Replace(text, "\n\nsecond", "\nsecond", 1), n)
 	}
 	for _, c := range []struct {
 		name, above, hash string
@@ -115,6 +138,7 @@ func TestBodySetRestampsNothingBeyondACosmeticRewrite(t *testing.T) {
 		want              string
 	}{
 		{"a hash of neither text", newTicket, "00000000", cosmeticSave, "an edit after the sign"},
+		{"a blank line between two paragraphs dropped", newTicket + "first\n\nsecond\n\n", "", joinsParagraphs, "changed more than escapes, list numbers and blank lines before a list"},
 		{"a line linear dropped", newTicket + noteLine, "", dropsNote, "− " + strings.TrimSpace(noteLine)},
 	} {
 		t.Run(c.name, func(t *testing.T) {

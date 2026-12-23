@@ -77,9 +77,13 @@ func signStateName(body string) string {
 	return "none"
 }
 
-// cosmeticForm is a body with linear's save-time rewrites folded away: escapes, link rewrites and list numbers
+// a blank line between two paragraphs carries meaning, so only the ones right before a list item fold
+var blankBeforeItem = regexp.MustCompile(`\n(?:[ \t]*\n)+([ \t]*(?:[-*+]|\d+[.)])[ \t])`)
+
+// cosmeticForm is a body with linear's save-time rewrites folded away: escapes, link rewrites, list numbers and the blank
+// lines before a list item
 func cosmeticForm(text string) string {
-	return listNumber.ReplaceAllString(asSigned(text), "${1}1${2} ")
+	return blankBeforeItem.ReplaceAllString(listNumber.ReplaceAllString(asSigned(text), "${1}1${2} "), "\n$1")
 }
 
 // restampedText is the saved body with its newest sign hash set to the saved text's own, or why it must not be: the hash
@@ -92,7 +96,7 @@ func restampedText(sent, saved string) (stamped, why string) {
 		return "", editAfterSign
 	}
 	if cosmeticForm(sent) != cosmeticForm(saved) {
-		return "", "linear's save changed more than escapes and list numbers: " + linesChanged(cosmeticForm(sent), cosmeticForm(saved))
+		return "", "linear's save changed more than escapes, list numbers and blank lines before a list: " + linesChanged(cosmeticForm(sent), cosmeticForm(saved))
 	}
 	return withSignHash(saved, bodySignHash(saved)), ""
 }
