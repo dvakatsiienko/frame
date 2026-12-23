@@ -24,6 +24,7 @@ function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
     afk,
     isUnread:  false,
     now:       FROM,
+    onPress:   (_on: boolean) => {},
     power:     async () => "Now drawing from 'AC Power'\n -InternalBattery-0 80%",
     pressed:   [] as boolean[],
     rows,
@@ -41,8 +42,11 @@ function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
     },
     log:   () => {},
     now:   () => at.now,
-    press: async (on) => at.pressed.push(on),
-    rows:  async () => ({
+    press: async (on) => {
+      at.pressed.push(on);
+      at.onPress(on);
+    },
+    rows: async () => ({
       minutes:  10,
       turnsOff: true,
       turnsOn:  at.rows?.[ 'stash.afk.clock.on' ] === true,
@@ -125,6 +129,8 @@ test.each<[string, () => Promise<string>]>([
 test('a hold ends by itself, and outlives a tick that failed', () => {
   expect(HOLD_ARGS.slice(0, 3)).toEqual([ '-d', '-i', '-t' ]);
   expect(Number(HOLD_ARGS[ 3 ]) * 1000).toBeGreaterThan(2 * HOLD_TICK_MS);
+  // his Mac locks as before 10 s after 💨 ends (exit 4)
+  expect(Number(HOLD_ARGS[ 3 ])).toBeLessThanOrEqual(10);
 });
 
 test('with 💨 coming by itself the Mac is held before its own lock, and no longer once 💨 stays away', async () => {
@@ -139,6 +145,40 @@ test('with 💨 coming by itself the Mac is held before its own lock, and no lon
     true,
     [ true ],
   ]);
+});
+
+// 💨 came by itself, and he ended it at once from his phone or at the Mac: the hold went on up to 59 s
+test.each<[string, number, boolean]>([
+  [ 'from his phone, 10 s in', 10, false ],
+  [ 'from his phone, 50 s in', 50, false ],
+  [ 'by his hand, 10 s in', 10, true ],
+])(
+  'a 💨 that came by itself and went off again %s holds no longer',
+  async (_name, seconds, isTouch) => {
+    const r = rig({ ...ROW, ...CLOCK_ON }, OFF);
+    r.at.onPress = (on) => {
+      r.at.afk = { at: r.at.now, by: 'clock', from: r.at.now, on };
+    };
+
+    while (!r.at.pressed.length) await r.pass(HOLD_TICK_MS / MIN);
+    await r.pass(seconds / 60);
+    const offAt = (r.at.now - FROM) / MIN;
+    if (isTouch) r.at.touchedAt = r.at.now;
+    r.at.afk = { at: r.at.now, by: 'hand', from: null, on: false };
+    await r.pass(5);
+    expect((r.holds.at(-1) ?? 0) - offAt).toBeLessThanOrEqual(
+      HOLD_TICK_MS / MIN,
+    );
+  },
+);
+
+test('«turns on by itself» switched off lets the wait for it go at once', async () => {
+  const r = rig({ ...ROW, ...CLOCK_ON }, OFF);
+  await r.pass(9);
+  const before = r.holds.length;
+  r.at.rows = ROW;
+  await r.pass(5);
+  expect([ before > 0, r.holds.length ]).toEqual([ true, before ]);
 });
 
 test('a clock that cannot read the Mac any more holds it a minute past its time at most', async () => {

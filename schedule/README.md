@@ -26,7 +26,7 @@ the installer is idempotent, and it waits for a job to actually leave the domain
 rebootstrapping it. `bootout` returns before the teardown finishes, and a bootstrap that races
 it is refused.
 
-## the eleven local jobs
+## the local jobs
 
 - `x-monitor-hotkey-stats` — always on, counts chord presses, never keystrokes
 - `x-monitor-hotkey-live` — always on, keeps the hotkey map's data current
@@ -35,7 +35,8 @@ it is refused.
 - `x-speak` — always on (source: bytes `apps/speak/daemon`, binary `~/.local/libexec/x-speak/x-speak`), F4 reads the selection aloud (nothing selected: pause / resume), ⇧F4 pauses / resumes, F5 stops
 - `x-speak-admin` — always on, serves speak, the voice admin (bytes `apps/speak`), at 127.0.0.1:7386
 - `x-changedetector` — always on, changedetection.io at 127.0.0.1:7390, watching every upstream issue and release we follow
-- `x-cc-otel` — always on, takes every Claude Code session's OpenTelemetry export at 127.0.0.1:4318 into daily jsonl files; while the pm2 trial runs (`docs/test-drive/pm2.md`) pm2 runs it from `ecosystem.config.cjs` and the launchd job is disabled, so raycast shows it red
+- `x-cc-otel` — always on, takes every Claude Code session's OpenTelemetry export at 127.0.0.1:4318 into daily jsonl files
+- `x-mcp-duet-mac-door` — always on, Duet's shell on this mac: Desktop Commander's server behind a key at 127.0.0.1:8765, published by Tailscale Funnel
 - `x-n8n` — always on under pm2 (no plist, `ecosystem.config.cjs`), the local n8n at port 5678, the blueprints tool on trial (`docs/test-drive/blueprints.md`)
 - `x-shelf-ledger-clean` — daily 13:00, lists what is past its age or belongs to a closed lane, by the rows of `shelf-ledger/table.ts`; it moves nothing to the Trash until its flag is on
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day

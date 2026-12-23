@@ -58,6 +58,8 @@
         "_clio/script/clio-start.sh",
         "_clio/script/clio-revive.sh",
         "home/.config/zsh-custom/aliases.zsh",
+        "home/.local/bin/sounds-toggle",
+        "home/.claude/shelf/hooks/notification-host-reply.sh",
         "script/lib/**",
         "bunfig.toml",
         "script/test-bun.ts",

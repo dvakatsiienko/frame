@@ -88,7 +88,6 @@ func TestACallLeavesOneTraceLine(t *testing.T) {
 
 func TestTheTraceNamesItsCaller(t *testing.T) {
 	t.Parallel()
-	cowork := "CLAUDE_PLUGIN_ROOT=/Users/dima/Library/Application Support/Claude/local-agent-mode-sessions/9db8/479a/rpm/plugin_01"
 	cases := []struct {
 		caller string
 		env    []string
@@ -97,7 +96,6 @@ func TestTheTraceNamesItsCaller(t *testing.T) {
 		{"ssh", []string{"SSH_CONNECTION=10.0.0.2 52000 10.0.0.1 22"}},
 		{"hook", []string{"GIT_EXEC_PATH=/opt/homebrew/opt/git/libexec/git-core"}},
 		{"hook", []string{"CLAUDECODE=1", "CLAUDE_PROJECT_DIR=/Users/dima/frame"}},
-		{"cloud-chat", []string{cowork}},
 		{"other", nil},
 	}
 	for _, c := range cases {

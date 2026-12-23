@@ -31,7 +31,7 @@
     <key>WorkingDirectory</key>
     <string>/Users/dima/projects/bytes/apps/speak</string>
 
-    <!-- a save runs its formatter through a node shim; launchd's bare PATH has no node, and every save was rejected -->
+    <!-- kept from the days a save started a formatter on node, which launchd's bare PATH lacks; today it starts only launchctl and mdfind -->
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>

@@ -962,9 +962,9 @@
   - given `X_TRACE=0`, then nothing is written; given a trace dir that cannot be written, then the call ends as it would untraced
   - decision: the dispatcher writes it at exit, so a new verb is traced with no telemetry code (spec, 2026-10-07)
 - ✅ the trace names its caller
-  - given `CLAUDECODE=1`, `SSH_CONNECTION`, a git or cc hook env, a Cowork Desktop Commander, or a plain tty
+  - given `CLAUDECODE=1`, `SSH_CONNECTION`, a git or cc hook env, or a plain tty
   - when x runs
-  - then the caller reads `cc`, `ssh`, `hook`, `cloud-chat` or `dima`; anything else reads `other`
+  - then the caller reads `cc`, `ssh`, `hook` or `dima`; anything else reads `other`
 - ⬜ `x stats --verb <name>` prints one verb's count (FRM-480)
   - given a verb x does not have, then it exits 2 naming it
 - ✅ `x stats` reads the traces

@@ -38,7 +38,7 @@ LazyVim auto-loads exactly `config.options`, `config.keymaps`, `config.autocmds`
 
 - `tree-sitter-cli` and `stylua` come from the root `Brewfile`; nvim-treesitter's `main` branch needs the cli to compile parsers
 - node via fnm — mason package installs
-- Mason-managed: vtsls, tailwindcss-language-server, oxfmt (the extra's, unused), prettier, lua-language-server
+- Mason-managed: vtsls, tailwindcss-language-server, oxfmt, oxlint (the extra's), prettier, lua-language-server
 
 ## Verification
 
