@@ -44,7 +44,7 @@ test('his lines are the ones since then, never a tool’s answer, and none witho
   );
   exec.mockImplementation(async (command: string, args: string[]) => ({
     code:   0,
-    stdout: execFileSync(command, args, { encoding: 'utf8' }),
+    stdout: execFileSync(command, args, { encoding: 'utf8', timeout: 10_000 }),
   }));
   const words = JSON.stringify('say \\ «ok»').slice(1, -1);
   const since = Date.parse('2026-01-01T12:00:00Z');
