@@ -69,7 +69,7 @@ execution first, reading second.
 
 codie reads no reviewer; you do.
 
-- after the first clean of a piece people see: `uxhunter`, 3 runs a goal, 2 of 3 counts; 1 run rechecks a fix.
+- the first slice with a screen, once clean: `uxhunter`, 3 runs a goal, 2 of 3 counts; 1 run rechecks a fix.
 - **read through `helper-lite`** — `x gh pr <n>` returns the three comment feeds in one envelope, each
   comment as author, `path:line` and body.
 - **gate before triage** — the ci reviewer's P0/P1 first, the rest only when that set is empty;
