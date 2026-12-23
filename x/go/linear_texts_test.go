@@ -45,13 +45,12 @@ func (w *textsWorld) set(file, text, saved, after string) {
 	if !ok {
 		w.t.Fatalf("a set of %q was refused", text)
 	}
-	seen := w.text
 	w.move(saved)
 	p.UpdatedAt = w.stamp()
 	if after != "" {
 		w.move(after)
 	}
-	if _, err := recordSet("FRM-1", file, seen, text, p, savedBody{text: w.text, updatedAt: w.stamp()}); err != nil {
+	if _, err := recordSet("FRM-1", file, text, p, savedBody{text: w.text, updatedAt: w.stamp()}); err != nil {
 		w.t.Fatal(err)
 	}
 }
@@ -84,6 +83,12 @@ func TestAnEditOfAnOlderTextIsKnownByItsWords(t *testing.T) {
 			w.as("after")
 			return w.at("scratch")
 		}},
+		{"a scratch in a shell with no session", "one", "one\ndima's", func(w *textsWorld, now string) string {
+			w.as("")
+			w.pull(pullFile("FRM-1"))
+			w.move(now)
+			return w.at("scratch")
+		}},
 		{"a pull renamed", "one", "one\ndima's", func(w *textsWorld, now string) string {
 			w.pull(w.at("a"))
 			if err := os.Rename(w.at("a"), w.at("b")); err != nil {
@@ -103,7 +108,7 @@ func TestAnEditOfAnOlderTextIsKnownByItsWords(t *testing.T) {
 			return w.at("scratch")
 		}},
 		{"a scratch of a text only read", "one", "one\ndima's", func(w *textsWorld, now string) string {
-			if err := keepText("FRM-1", w.text, w.text); err != nil {
+			if err := noteText("FRM-1", w.stamp(), w.text, ""); err != nil {
 				w.t.Fatal(err)
 			}
 			w.move(now)
@@ -141,7 +146,7 @@ func TestAnEditOfAnOlderTextIsKnownByItsWords(t *testing.T) {
 	}
 }
 
-// a text this session replaced itself is nobody's lost word: its next scratch may read as near to it as to the one of now
+// a line this session put there or took out itself is nobody's lost word
 func TestATextTheSessionReplacedItselfHoldsNoLaterScratch(t *testing.T) {
 	// serial: t.Setenv moves the state dir and the session of this process
 	t.Setenv("X_STATE", t.TempDir())
@@ -153,7 +158,7 @@ func TestATextTheSessionReplacedItselfHoldsNoLaterScratch(t *testing.T) {
 	}
 }
 
-// a scratch keeps its own bullets, which linear rewrites: they make it no nearer to a shorter old text
+// a scratch keeps its own bullets, which linear rewrites: they are no lines of his gone
 func TestAScratchInItsOwnBulletsIsSetAgain(t *testing.T) {
 	// serial: t.Setenv moves the state dir and the session of this process
 	t.Setenv("X_STATE", t.TempDir())
@@ -199,22 +204,61 @@ func TestAScratchOlderThanThePullIsNoEditOfIt(t *testing.T) {
 	}
 }
 
-func TestTheNearerTextIsToldByWordsThenByLines(t *testing.T) {
+// what an edit holds of a change somebody else made between the text it was written on and the pull's
+func TestAnEditHoldsAChangeOnlyWithItsOwnLines(t *testing.T) {
 	t.Parallel()
+	const plan = "* the plan is to copy the old store first, then move each reader, then drop the old one"
 	for _, c := range []struct {
-		text, a, b string
-		want       bool
+		name, was, now, text string
+		want                 bool
 	}{
-		{"one\nmine", "one", "one\nhis", true},
-		{"one\nmine", "one\nhis", "one", false},
-		{"one\nmine", "one", "one", false},
-		{"- a\n- b", "* a\n* b", "* a", true},
-		{"", "", "one", true},
-		{"a long line of his, and mine", "a long line of his", "a long line", true},
-		{"a long line, and mine", "a long line of his", "a long line", false},
+		{"it adds to the text of now", "one", "one\nhis", "one\nhis\nmine", true},
+		{"it adds to the old text", "one", "one\nhis", "one\nmine", false},
+		{"a long note that happens to hold his words", "one", "one\n* the title is wrong, please fix it",
+			"one\n* the note on the title: what is said is wrong in two places, so please read it, then fix the page and close it", false},
+		{"both rewrote one paragraph", plan, "* no copy, delete the old store today", "* shipped in pr 455", false},
+		{"he moved a line", "x\na\ny\nb", "x\nb\ny\na", "x\na\ny\nb\nmine", false},
+		{"he moved a line, the edit is elsewhere", "x\na\ny\nb\nz", "x\nb\ny\na\nz", "x\nb\ny\na\nz, mine", true},
+		{"he indented a line", "- a\n- b", "- a\n  - b", "- a\n- b\nmine", false},
+		{"he doubled a line", "- a\n- done\n- b", "- a\n- done\n- b\n- done", "- a\n- done\n- b\nmine", false},
+		{"he cut a line, the edit rewords it", "one\n" + plan + "\ntwo", "one\ntwo", "one\n" + plan + ", by friday\ntwo", false},
+		{"he cut a line, the edit adds another", "one\n" + plan + "\ntwo", "one\ntwo", "one\nmine\ntwo", true},
+		{"the edit moves a section he never touched", "one\ntwo\nthree", "one\ntwo\nthree\nhis", "two\none\nthree\nhis", true},
+		{"other bullets, a bare id and an escape", "* one", "* one\n* see [FRM-2](https://linear.app/x-com/issue/FRM-2) and a\\_b", "- one\n- see FRM-2 and a_b\n- mine", true},
+		{"a whole new body on an empty ticket", "", "", "one\ntwo", true},
 	} {
-		if got := isNearer(c.text, c.a, c.b); got != c.want {
-			t.Errorf("%q nearer to %q than to %q: %v", c.text, c.a, c.b, got)
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if got := holdsChange(c.text, c.was, c.now); got != c.want {
+				t.Errorf("holds it: %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+// a session's log that does not read says nothing of what others changed
+func TestAScratchIsRefusedOverALogThatDoesNotRead(t *testing.T) {
+	// serial: t.Setenv moves the state dir and the session of this process
+	t.Setenv("X_STATE", t.TempDir())
+	w := &textsWorld{t: t, dir: t.TempDir(), text: "one"}
+	w.as("s")
+	w.pull(pullFile("FRM-1"))
+	write(t, changesPath("FRM-1"), "torn")
+	if _, ok := w.isSettable(w.at("scratch"), "one\nmine"); ok {
+		t.Error("a torn log read as no change")
+	}
+}
+
+// a slow read that brings an older text is no change back
+func TestAnOlderReadIsNoChange(t *testing.T) {
+	// serial: t.Setenv moves the state dir of this process
+	t.Setenv("X_STATE", t.TempDir())
+	for _, seen := range [][2]string{{"2026-12-24T01:00:00.000Z", "one"}, {"2026-12-24T01:05:00.000Z", "one\nhis"}, {"2026-12-24T01:00:00.000Z", "one"}} {
+		if err := noteText("FRM-1", seen[0], seen[1], ""); err != nil {
+			t.Fatal(err)
 		}
+	}
+	if log, err := readTextLog("FRM-1"); err != nil || len(log.Changes) != 1 || log.Text != "one\nhis" {
+		t.Errorf("%+v, %v, want his one change", log, err)
 	}
 }

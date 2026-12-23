@@ -78,6 +78,11 @@ func TestCommitReadsTheHoldsAgainRightBeforeTheCommit(t *testing.T) {
 	t.Parallel()
 	dir := repo(t)
 	write(t, filepath.Join(dir, "sub/mine.txt"), "mine\n")
+	write(t, filepath.Join(dir, "gone.txt"), "gone\n")
+	gitT(t, dir, "add", "gone.txt")
+	gitT(t, dir, "commit", "-q", "-m", "one to go")
+	gitT(t, dir, "rm", "-q", "gone.txt")
+	gitT(t, dir, "commit", "-q", "-m", "gone")
 	planted, holds := plantHoldsOf(t, filepath.Join(dir, "sub/theirs.txt"), false, map[string]any{"idleSince": nil}), t.TempDir()
 	write(t, filepath.Join(dir, "go.mod"), "module m\n\ngo 1.21\n")
 	bin := t.TempDir()
@@ -87,12 +92,12 @@ func TestCommitReadsTheHoldsAgainRightBeforeTheCommit(t *testing.T) {
 	}
 	msg, before := message(t), gitT(t, dir, "rev-parse", "HEAD")
 
-	got := xIn(t, t.TempDir(), []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine", "PATH=" + bin + ":" + os.Getenv("PATH")}, "lane", "commit", "--repo", dir, msg, "--", "go.mod", "sub")
+	got := xIn(t, t.TempDir(), []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine", "PATH=" + bin + ":" + os.Getenv("PATH")}, "lane", "commit", "--repo", dir, msg, "--", "gone.txt", "sub", "go.mod")
 
 	if got.code != 1 || !strings.Contains(got.stdout, "sub/theirs.txt is held by session other-se") || gitT(t, dir, "rev-parse", "HEAD") != before {
 		t.Errorf("exit %d, want the hold taken meanwhile to stop the commit:\n%s", got.code, got.stdout)
 	}
-	if want := "x lane commit --repo " + dir + " " + msg + " -- go.mod"; got.next != want {
+	if want := "x lane commit --repo " + dir + " " + msg + " -- gone.txt go.mod"; got.next != want {
 		t.Errorf("next %q, want %q", got.next, want)
 	}
 }

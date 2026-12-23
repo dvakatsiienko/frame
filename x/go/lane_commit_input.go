@@ -57,6 +57,9 @@ func readCommitCall(args []string, flags Flags) (call commitCall, err error) {
 // bump adds
 type commitRetry struct {
 	verb, head, paths string
+	// the paths as the caller typed them, and each by its root form
+	typed   []string
+	typedAs map[string]string
 }
 
 func commitRetryLines(call commitCall) commitRetry {
@@ -71,7 +74,7 @@ func commitRetryLines(call commitCall) commitRetry {
 	if call.dry {
 		verb += "--dry "
 	}
-	return commitRetry{verb: verb, head: bumpFlag + call.msgFile, paths: strings.Join(call.paths, " ")}
+	return commitRetry{verb: verb, head: bumpFlag + call.msgFile, paths: strings.Join(call.paths, " "), typed: call.paths, typedAs: map[string]string{}}
 }
 
 // all after the verb

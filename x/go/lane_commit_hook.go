@@ -7,7 +7,7 @@ import (
 )
 
 // the ci jobs, the hooks and the commit, once more on a red of timeouts alone; stopped is what ended it, ci or the hooks
-func commitHooked(r *Run, tree, branch, message string, retry commitRetry, typed, paths []string) (sha string, waited time.Duration, stopped error) {
+func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths []string) (sha string, waited time.Duration, stopped error) {
 	// one copy for the ci jobs and the hook; a merge's hook reads the real index, so its copy is the hook's own
 	var indexEnv []string
 	if exists(filepath.Join(tree, gateCopyRun)) && !midMerge("") {
@@ -42,7 +42,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, typed
 		commitFree := func() (result, time.Duration, error) {
 			took, err := waitIndexLock()
 			if err == nil {
-				err = refuseHeld(tree, paths, typed, retry)
+				err = refuseHeld(tree, paths, retry)
 			}
 			if err != nil {
 				return result{}, took, err

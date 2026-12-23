@@ -212,7 +212,7 @@ func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
 	return clean.out == ""
 }
 
-func heldFail(held []heldPath, retry commitRetry, paths []string) *Fail {
+func heldFail(held []heldPath, retry commitRetry) *Fail {
 	var msg []string
 	taken := map[string]bool{}
 	for _, h := range held {
@@ -220,12 +220,12 @@ func heldFail(held []heldPath, retry commitRetry, paths []string) *Fail {
 		msg = append(msg, fmt.Sprintf("%s is held by session %s, which took it %d min ago, %s", h.file, h.session[:min(8, len(h.session))], int(math.Round(h.since.Minutes())), h.doing))
 	}
 	var free []string
-	for _, path := range paths {
+	for _, path := range retry.typed {
 		if !taken[path] {
 			free = append(free, path)
 		}
 	}
-	next := "ask the holder to commit it, then " + retry.verb + retry.head + " -- " + strings.Join(paths, " ")
+	next := "ask the holder to commit it, then " + retry.verb + retry.head + " -- " + retry.paths
 	if len(free) > 0 {
 		next = retry.verb + retry.head + " -- " + strings.Join(free, " ")
 	}

@@ -46,6 +46,9 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	// before all that reads the tree or the index: a git commit holds the shared index lock through its hook, so a stage outside
 	// the turn dies on a peer's, an edit in the wait would skip format and quotes, and a peer's commit moves the HEAD a dry run copies
 	retry := commitRetryLines(call)
+	for i, path := range paths {
+		retry.typedAs[path] = call.paths[i]
+	}
 	if err := r.Step("turn", "waiting for the commit's turn", func() (string, error) {
 		leave, err := takeCommitTurn(tree, retry.verb+retry.paths, retry.verb+retry.rest())
 		leaveTurn = leave
@@ -83,7 +86,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 			undoBump()
 		}
 	}()
-	if err := peerHoldsStep(r, tree, paths, call.paths, retry); err != nil {
+	if err := peerHoldsStep(r, tree, paths, retry); err != nil {
 		return nil, err
 	}
 	present, paths, err := sortCommitPaths(call, paths)
@@ -113,7 +116,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		return dryCommit(r, tree, message, dryIndex, retry.verb+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, call.paths, paths)
+	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths)
 	// from here the bump is in HEAD: a refresh that fails must not take it back
 	landed = stopped == nil
 	if stopped != nil {

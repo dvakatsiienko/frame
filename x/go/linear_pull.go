@@ -25,8 +25,6 @@ type pull struct {
 	Size      int    `json:"size"`
 	// nil when linear's text at that stamp is not known: then the stamp alone says whether the ticket moved
 	Base *string `json:"base,omitempty"`
-	// the versions of linear's text this session itself replaced with a set: a later text that reads like one drops nobody else's words
-	Settled []string `json:"settled,omitempty"`
 	// a hash of the text x itself last wrote to the file: any other text there is an edit
 	Wrote string `json:"wrote,omitempty"`
 	// the file's own time at the write, unix nanoseconds: a source older than it was not edited from this text
@@ -181,11 +179,8 @@ func writePull(p pull, text string) (isEdit bool, err error) {
 	if len(held) > 0 && string(held) != text && (state != knownPull || last.holdsEdit(held)) {
 		return true, nil
 	}
-	if state == knownPull && last.ID == p.ID && last.Session == pullSession() {
-		p.Settled = append(p.Settled, last.Settled...)
-	}
 	if p.Base != nil {
-		if err := keepText(p.ID, *p.Base, *p.Base); err != nil {
+		if err := noteText(p.ID, p.UpdatedAt, *p.Base, ""); err != nil {
 			return false, err
 		}
 	}
@@ -208,11 +203,15 @@ func editFail(id, file string) *Fail {
 
 // pullOf is the pull a source is judged by. its own record knows the text it was edited from when this session pulled or set it for
 // this ticket. any other source, an edit written beside the session's own pull, is judged by that pull, unless it is older than it or
-// reads as near to another text the ticket held; then nothing says which text it was edited from
+// lacks what somebody else changed; then nothing says which text it was edited from
 func pullOf(id, source, text string) (pull, *Fail) {
 	fail := &Fail{Refused: true, Msg: "no pull of " + id + " says which text " + source + " was edited from; nothing was written", Next: freshNext(id, source, text, text)}
 	cache, cached := readPull(pullFile(id))
-	isJudge := cached == knownPull && cache.ID == id && cache.At != 0 && cache.Base != nil && !cache.isOutread(text)
+	isJudge := cached == knownPull && cache.ID == id && cache.At != 0 && cache.Base != nil
+	if isJudge {
+		lacks, err := cache.lacksOthers(text)
+		isJudge = err == nil && !lacks
+	}
 	if isStream(source) {
 		if isJudge {
 			return cache, nil
@@ -226,8 +225,8 @@ func pullOf(id, source, text string) (pull, *Fail) {
 	}
 	isJudge = isJudge && info.ModTime().UnixNano() >= cache.At
 	if state == knownPull && own.ID == id && own.Session == pullSession() {
-		// the file was written again from the session's newer pull only when it reads more like that one
-		if isJudge && cache.At > own.At && own.Base != nil && isNearer(text, *cache.Base, *own.Base) {
+		// the file was written again from the session's newer pull only if it holds all that came between the two
+		if isJudge && cache.At > own.At && own.Base != nil && holdsChange(text, *own.Base, *cache.Base) {
 			return cache, nil
 		}
 		return own, nil
@@ -344,11 +343,10 @@ func prunePulls(now time.Time, keep string) (edited []string) {
 			_ = os.Remove(filepath.Dir(p.File))
 		}
 	}
-	texts, _ := filepath.Glob(filepath.Join(textsDir(), "*", "*"))
-	for _, path := range texts {
+	logs, _ := filepath.Glob(changesPath("*"))
+	for _, path := range logs {
 		if info, err := os.Stat(path); err == nil && now.Sub(info.ModTime()) >= pullKept {
 			_ = os.Remove(path)
-			_ = os.Remove(filepath.Dir(path))
 		}
 	}
 	paths, _ := filepath.Glob(filepath.Join(pullsDir(), "*.json"))
@@ -372,29 +370,31 @@ func prunePulls(now time.Time, keep string) (edited []string) {
 
 // recordSet makes what a set wrote the new base of its source and of the session's own pull, which ticket-sign.ts stamps. a file
 // edited meanwhile keeps its text; an own pull that held another edit keeps its record too and is named
-func recordSet(id, source, seen, sent string, p pull, saved savedBody) (edited []string, err error) {
+func recordSet(id, source, sent string, p pull, saved savedBody) (edited []string, err error) {
 	text := sent
 	if saved.restamped {
 		text = saved.text
 	}
-	p.Settled = append(p.Settled, textSum(seen))
 	p.ID, p.Base = id, nil
-	version := sent
 	// a line typed between the write and the read carries another stamp: that text was never seen by whoever edits next
 	if saved.updatedAt == p.UpdatedAt {
-		p.Base, version = &saved.text, saved.text
+		p.Base = &saved.text
 	}
-	keptErr := keepText(id, sent, version)
 	p.Size = max(p.Size, len(text))
 	err = func() error {
-		if isStream(source) {
-			return nil
-		}
 		release, err := lockPulls()
 		if err != nil {
 			return err
 		}
 		defer release()
+		written := sent
+		if p.Base != nil {
+			written = *p.Base
+		}
+		noted := noteText(id, p.UpdatedAt, written, setterName())
+		if isStream(source) {
+			return noted
+		}
 		own := p
 		own.File, own.Wrote, own.Session = realFile(source), textSum(sent), pullSession()
 		if held, err := os.ReadFile(own.File); err == nil && text != sent && string(held) == sent {
@@ -403,16 +403,16 @@ func recordSet(id, source, seen, sent string, p pull, saved savedBody) (edited [
 			}
 			own.Wrote = textSum(text)
 		}
-		return savePull(own)
+		return errors.Join(noted, savePull(own))
 	}()
 	cache := pullFile(id)
 	if isOwnPull(id, source) {
-		return nil, errors.Join(err, keptErr)
+		return nil, err
 	}
 	p.File = cache
 	isEdit, cacheErr := writePull(p, text)
 	if isEdit {
 		edited = []string{cache}
 	}
-	return edited, errors.Join(err, keptErr, cacheErr)
+	return edited, errors.Join(err, cacheErr)
 }

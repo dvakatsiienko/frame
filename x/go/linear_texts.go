@@ -1,83 +1,208 @@
 package main
 
 import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-	"unicode"
+	"time"
 )
 
-// each text x saw a ticket hold, kept for pullKept in `linear/texts/<id>/<its hash>`: the hash of the version of linear's text it
-// is, a line break, the text. a set's own words and what linear made of them are two texts of one version. an edit is told old by
-// the text it reads most like, whatever became of the file or the session it was written in
-func textsDir() string { return filepath.Join(stateDir(), "linear", "texts") }
+// what became of a ticket's text, in `linear/changes/<id>.json`: linear's text as x last saw it, and each change between two texts x
+// saw, kept for pullKept. an edit that lacks what a change of somebody else brought was made from an older text, whatever became of
+// the file or the session it was written in
+type textLog struct {
+	Text      string       `json:"text"`
+	UpdatedAt string       `json:"updatedAt"`
+	Changes   []textChange `json:"changes,omitempty"`
+}
 
-func keepText(id, text, version string) error {
+type textChange struct {
+	At time.Time `json:"at"`
+	// the setterName whose set made it, "" for a change x only found
+	Session string `json:"session,omitempty"`
+	textDelta
+}
+
+// lines as textLines reads them
+type textDelta struct {
+	Gained []string `json:"gained,omitempty"`
+	Lost   []string `json:"lost,omitempty"`
+	// lost with nothing put in their place: a reworded one that comes back is as old as the line itself
+	Cut []string `json:"cut,omitempty"`
+}
+
+func changesPath(id string) string { return filepath.Join(stateDir(), "linear", "changes", id+".json") }
+
+func readTextLog(id string) (log textLog, err error) {
+	raw, err := os.ReadFile(changesPath(id))
+	if errors.Is(err, fs.ErrNotExist) {
+		return textLog{}, nil
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, &log)
+	}
+	return log, err
+}
+
+// noteText puts a text of the ticket into its log, inside the lock; session made it with a set, "" when x only read it
+func noteText(id, updatedAt, text, session string) error {
 	// a test that names no state dir never writes to the real one
 	if os.Getenv("X_TEST") != "" && os.Getenv("X_STATE") == "" {
 		return nil
 	}
-	path := filepath.Join(textsDir(), id, textSum(text))
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	log, err := readTextLog(id)
+	if err != nil {
 		return err
 	}
-	return writeWhole(path, []byte(textSum(version)+"\n"+text))
+	now := time.Now()
+	log.Changes = slices.DeleteFunc(log.Changes, func(c textChange) bool { return now.Sub(c.At) >= pullKept })
+	isFirst := log.UpdatedAt == "" && log.Text == ""
+	// a slow read may bring a text older than the last one
+	if !isFirst && isStampBefore(updatedAt, log.UpdatedAt) {
+		return nil
+	}
+	if delta := changeBetween(log.Text, text); !isFirst && !delta.isEmpty() {
+		log.Changes = append(log.Changes, textChange{At: now, Session: session, textDelta: delta})
+	}
+	log.Text, log.UpdatedAt = text, updatedAt
+	raw, err := json.Marshal(log)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(changesPath(id)), 0o755); err != nil {
+		return err
+	}
+	return writeWhole(changesPath(id), raw)
 }
 
-// isOutread says the text reads as near to a text the ticket held at another time as to this pull's: an edit of that one, which lacks
-// what came since. a version this session itself replaced is no such text
-func (p pull) isOutread(text string) bool {
-	version := textSum(*p.Base)
-	current, others := []string{*p.Base}, []string{}
-	paths, _ := filepath.Glob(filepath.Join(textsDir(), p.ID, "*"))
-	for _, path := range paths {
-		raw, err := os.ReadFile(path)
-		of, held, isWhole := strings.Cut(string(raw), "\n")
-		switch {
-		case err != nil || !isWhole || slices.Contains(p.Settled, of):
-		case of == version:
-			current = append(current, held)
-		default:
-			others = append(others, held)
+// noteReads notes what a read showed, since an edit may be written from it; one that does not land costs that knowledge alone
+func noteReads(read []ticket) {
+	release, err := lockPulls()
+	if err != nil {
+		return
+	}
+	defer release()
+	for _, t := range read {
+		_ = noteText(t.ID, t.UpdatedAt, t.Description, "")
+	}
+}
+
+// setterName is who a set is noted under: a shell with no session has a name too, or its own sets would read as somebody else's
+func setterName() string { return cmp.Or(pullSession(), "no session") }
+
+func isStampBefore(a, b string) bool {
+	at, errA := time.Parse(time.RFC3339, a)
+	last, errB := time.Parse(time.RFC3339, b)
+	return errA == nil && errB == nil && at.Before(last)
+}
+
+// lacksOthers says the text drops a line of the pull's text that somebody else put there, or brings back one somebody else took out
+func (p pull) lacksOthers(text string) (bool, error) {
+	log, err := readTextLog(p.ID)
+	if err != nil {
+		return false, err
+	}
+	edit, _, _ := deltaOf(*p.Base, text)
+	return slices.ContainsFunc(log.Changes, func(c textChange) bool {
+		return c.Session != setterName() && edit.undoes(c.textDelta)
+	}), nil
+}
+
+// holdsChange says a text keeps all that made now of was
+func holdsChange(text, was, now string) bool {
+	edit, _, _ := deltaOf(now, text)
+	return !edit.undoes(changeBetween(was, now))
+}
+
+func (d textDelta) isEmpty() bool { return len(d.Gained)+len(d.Lost) == 0 }
+
+func (d textDelta) undoes(change textDelta) bool {
+	return slices.ContainsFunc(d.Lost, func(line string) bool { return slices.Contains(change.Gained, line) }) ||
+		slices.ContainsFunc(d.Gained, func(line string) bool {
+			return slices.Contains(change.Lost, line) || slices.ContainsFunc(change.Cut, func(cut string) bool { return isReworded(line, cut) })
+		})
+}
+
+// isReworded says a line holds at least half of the other's words, when it has enough of them to tell
+func isReworded(line, of string) bool {
+	held, words := strings.Fields(line), strings.Fields(strings.TrimLeft(of, "*# \t"))
+	kept := 0
+	for _, word := range words {
+		if at := slices.Index(held, word); at >= 0 {
+			held = slices.Delete(held, at, at+1)
+			kept++
 		}
 	}
-	return slices.ContainsFunc(others, func(other string) bool {
-		return !slices.ContainsFunc(current, func(now string) bool { return isNearer(text, now, other) })
-	})
+	return len(words) >= 4 && kept*2 >= len(words)
 }
 
-// isNearer says fewer words stand between text and a than between text and b, or as many words and fewer lines: linear's own bullets
-// and escapes are no words
-func isNearer(text, a, b string) bool {
-	words := func(s string) []string {
-		return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+// textLines are a text's lines without what linear rewrites on a save: escapes, links, list numbers, bullets, blank lines
+func textLines(text string) []string {
+	lines := nonBlank(cosmeticForm(text))
+	for i, line := range lines {
+		bare := strings.TrimLeft(line, " \t")
+		if strings.HasPrefix(bare, "- ") || strings.HasPrefix(bare, "+ ") {
+			line = line[:len(line)-len(bare)] + "*" + bare[1:]
+		}
+		lines[i] = strings.TrimRight(line, " \t\r")
 	}
-	if toA, toB := changesBetween(words(text), words(a)), changesBetween(words(text), words(b)); toA != toB {
-		return toA < toB
-	}
-	lines := func(s string) []string { return strings.Split(s, "\n") }
-	return changesBetween(lines(text), lines(a)) < changesBetween(lines(text), lines(b))
+	return lines
 }
 
-// changesBetween counts the parts to take out of a and to put in, in order, to make b of it: myers' greedy walk, quick while the two
-// are alike. reach holds how far into a each diagonal got
-func changesBetween(a, b []string) int {
-	most := len(a) + len(b)
-	reach := make([]int, 2*most+3)
-	for changes := 0; ; changes++ {
-		for k := -changes; k <= changes; k += 2 {
-			at := most + 1 + k
-			x := reach[at-1] + 1
-			if k == -changes || k != changes && reach[at-1] < reach[at+1] {
-				x = reach[at+1]
-			}
-			for x < len(a) && x-k < len(b) && a[x] == b[x-k] {
-				x++
-			}
-			if reach[at] = x; x >= len(a) && x-k >= len(b) {
-				return changes
+// changeBetween is a delta to hold an edit against. a moved line reads as the lines beside it moved just as well: then each line
+// between the first change and the last counts
+func changeBetween(was, now string) textDelta {
+	d, a, b := deltaOf(was, now)
+	if slices.ContainsFunc(d.Lost, func(line string) bool { return slices.Contains(d.Gained, line) }) {
+		d.Gained, d.Lost = b, a
+	}
+	return d
+}
+
+// deltaOf is what it takes to make the text now of was, by the longest run of lines both hold in order; a and b are the lines of the
+// two from the first change to the last
+func deltaOf(was, now string) (d textDelta, a, b []string) {
+	a, b = textLines(was), textLines(now)
+	for len(a) > 0 && len(b) > 0 && a[0] == b[0] {
+		a, b = a[1:], b[1:]
+	}
+	for len(a) > 0 && len(b) > 0 && a[len(a)-1] == b[len(b)-1] {
+		a, b = a[:len(a)-1], b[:len(b)-1]
+	}
+	// shared[i][j] is the longest run a[i:] and b[j:] share
+	shared := make([][]int32, len(a)+1)
+	for i := range shared {
+		shared[i] = make([]int32, len(b)+1)
+	}
+	for i, v := range slices.Backward(a) {
+		for j := len(b) - 1; j >= 0; j-- {
+			if shared[i][j] = max(shared[i+1][j], shared[i][j+1]); v == b[j] {
+				shared[i][j] = shared[i+1][j+1] + 1
 			}
 		}
 	}
+	for i, j := 0, 0; i < len(a) || j < len(b); {
+		if i < len(a) && j < len(b) && a[i] == b[j] {
+			i, j = i+1, j+1
+			continue
+		}
+		fromA, fromB := i, j
+		for (i < len(a) || j < len(b)) && (i == len(a) || j == len(b) || a[i] != b[j]) {
+			if j == len(b) || i < len(a) && shared[i+1][j] >= shared[i][j+1] {
+				i++
+			} else {
+				j++
+			}
+		}
+		d.Lost, d.Gained = append(d.Lost, a[fromA:i]...), append(d.Gained, b[fromB:j]...)
+		if fromB == j {
+			d.Cut = append(d.Cut, a[fromA:i]...)
+		}
+	}
+	return d, a, b
 }

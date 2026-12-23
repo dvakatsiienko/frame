@@ -216,7 +216,7 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 	sent := string(text)
 	saved := readBack(r, actor, id, sent, restamp, write, &updatedAt)
 	pulled.UpdatedAt, pulled.Size = updatedAt, largest
-	edited, recordErr := recordSet(id, source, held, sent, pulled, saved)
+	edited, recordErr := recordSet(id, source, sent, pulled, saved)
 	if recordErr != nil {
 		fmt.Fprintln(os.Stderr, "the write landed, but its record did not: "+recordErr.Error())
 	}
