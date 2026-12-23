@@ -1037,5 +1037,9 @@ describe('a reload of the chat with the box open', () => {
     next.now.thread = '/t/a.jsonl';
     next.mini.comeBack();
     expect(next.mini.isOpen()).toBe(false);
+    // nor at a later reload
+    const later = reloaded(next);
+    later.mini.comeBack();
+    expect(later.mini.isOpen()).toBe(false);
   });
 });

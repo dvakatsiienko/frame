@@ -263,4 +263,10 @@ test('his caret is where he left it in each thread’s draft, at its end in one 
   quill = load();
   go('/t/a.jsonl');
   expect(boxNow().selected_range()).toEqual({ end: 2, start: 1 });
+  // a /clear the reloaded chat finds before it drew the old thread
+  file = null;
+  quill = load();
+  quill.follow('/t/a.jsonl', '/t/c.jsonl');
+  go('/t/c.jsonl');
+  expect(boxNow().selected_range()).toEqual({ end: 2, start: 1 });
 });

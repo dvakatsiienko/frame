@@ -29,19 +29,23 @@ export function createRelayNames({ readSession, store }) {
     // names that cannot be read are asked for again
   }
 
-  /** @param {string} address @param {number} at when the message went */
+  /**
+   * @param {string} address @param {number} at when the message went
+   * @returns {Promise<string | null | undefined>} null when no file will ever tell; undefined for one caught mid-write or a
+   *   session with no name yet, asked again
+   */
   async function nameAt(address, at) {
     const pid = SOCKET.exec(address)?.[ 1 ];
-    if (!pid) return null;
+    const text = pid && (await readSession(pid).catch(() => null));
+    if (!text) return null;
     try {
-      const { name, startedAt } = JSON.parse((await readSession(pid)) ?? '{}');
-
+      const { name, startedAt } = JSON.parse(text);
       // a session younger than the message took a pid used before it
-      return typeof name === 'string' && name && startedAt <= at
-        ? rejoin(name)
-        : null;
+      if (startedAt > at) return null;
+
+      return typeof name === 'string' && name ? rejoin(name) : undefined;
     } catch {
-      return null;
+      return undefined;
     }
   }
 
@@ -67,7 +71,7 @@ export function createRelayNames({ readSession, store }) {
         const to = found[ i ];
         if (!row.relay) continue;
         if (!to) {
-          unknown.add(row.relay.key);
+          if (to === null) unknown.add(row.relay.key);
           continue;
         }
         names.set(row.relay.key, to);

@@ -572,10 +572,10 @@ describe('a thread he switches to', () => {
       file:         over.file ?? null,
       isComingBack: Boolean(over.isComingBack),
       isFresh:      true,
-      isMiniOpen:   false,
       isOpening:    true,
       isPickerOpen: Boolean(over.hasPicker),
       isViewerOpen: Boolean(over.hasViewer),
+      isWritable:   false,
     };
     at.shared.set('tab.held', over.held ?? null);
     at.shared.set('tab.stops.x-herdr-orbit', over.stops ?? []);
@@ -615,7 +615,8 @@ describe('a thread he switches to', () => {
       quillMini: quiet({
         focus:        () => focused.push('mini'),
         isComingBack: () => state.isComingBack,
-        isOpen:       () => state.isMiniOpen,
+        isOpen:       () => false,
+        isWritable:   () => state.isWritable,
       }),
       quill: quiet({
         box:       () => ({}),
@@ -799,16 +800,21 @@ describe('a thread he switches to', () => {
       [],
     ],
     [ 'gives it to the quill on another thread', {}, false, [ 'quill' ]],
-  ])('a note box a reload took %s', (_what, over, isOpen, focused) => {
+    [ 'leaves it to the quill he was in', { held: 'quill' }, true, [ 'quill' ]],
+  ])('a note box a reload took %s', (_what, over, isWritable, focused) => {
     const w = open({ isComingBack: true, isLoaded: false, ...over });
     w.draw();
     expect(w.focused).toEqual([]);
-    w.there();
+    // its thread is known, its list not drawn yet
     w.state.isComingBack = false;
-    w.state.isMiniOpen = isOpen;
+    w.state.isWritable = isWritable;
+    w.state.isOpening = false;
+    w.draw();
+    expect(w.focused).not.toContain('mini');
+    w.there();
     w.draw();
     w.draw();
-    expect(w.focused).toEqual(focused);
+    expect(w.focused.filter((f) => f !== 'chat')).toEqual(focused);
   });
 
   test('a box he clicked meanwhile keeps the cursor', () => {

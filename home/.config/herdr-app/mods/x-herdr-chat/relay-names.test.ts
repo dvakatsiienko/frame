@@ -41,7 +41,10 @@ const inFrom = (at: string) =>
 
 function world() {
   const kept = new Map<string, string>();
-  const session = { name: '🪼 tilde', startedAt: SENT - 1000 };
+  const session: { name?: string; startedAt: number } = {
+    name:      '🪼 tilde',
+    startedAt: SENT - 1000,
+  };
   const read: string[] = [];
   const open = () => {
     const model = createRowModel();
@@ -93,5 +96,18 @@ test('a session younger than the message is another thread’s, asked once', asy
     false,
     'another thread',
     [ '89550' ],
+  ]);
+});
+
+test('a session with no name yet is asked again', async () => {
+  const w = world();
+  w.session.name = undefined;
+  const chat = w.open();
+  const first = await chat.learn();
+  w.session.name = 'named now';
+  expect([ first, await chat.learn(), chat.to() ]).toEqual([
+    false,
+    true,
+    'named now',
   ]);
 });

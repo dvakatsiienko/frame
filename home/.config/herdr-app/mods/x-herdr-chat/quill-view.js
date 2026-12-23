@@ -689,6 +689,10 @@ export function createQuill({
       // shown before the old one empties: the box keeps its words, never blank between
       quills.show(to, box);
       drafted = to;
+    } else {
+      // the chat just reloaded: his place under the old name is all there is
+      const caret = carets.get(from);
+      if (caret) carets.set(to, caret);
     }
     quills.apply(from, { text: '', type: 'typed' });
   }

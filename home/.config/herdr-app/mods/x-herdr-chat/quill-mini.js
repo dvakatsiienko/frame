@@ -254,7 +254,7 @@ export function createQuillMini(deps) {
     const { at, id, passage, range } = comingBack;
     const isHere = comingBack.thread === thread;
     comingBack = null;
-    if (!isHere) return;
+    if (!isHere) return place.keep(null);
     const note =
       deps.notes.of(thread).find((n) => n.id === id) ??
       deps.notes.open(thread, passage, deps.rowOf);
@@ -799,6 +799,12 @@ export function createQuillMini(deps) {
         return last.focus();
       }
       box?.focus();
+    },
+    /** the open note takes his typing: one the thread has draws no text box */
+    isWritable: () => {
+      const note = noteNow();
+
+      return note !== null && !isClosed(note);
     },
     /** a reload took the open box, and its thread is not back yet */
     isComingBack: () => comingBack !== null,
