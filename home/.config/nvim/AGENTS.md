@@ -30,7 +30,7 @@ LazyVim auto-loads exactly `config.options`, `config.keymaps`, `config.autocmds`
 
 ## Formatting/linting policy (oxc + prettier)
 
-- **oxc** owns: js, jsx, ts, tsx, json, jsonc, css. conform runs the project's own `oxc-polish` (oxfmt, then our look), never bare `oxfmt`, which wipes the look; the oxlint LSP gives diagnostics. No `oxfmt.config.ts` above the file, no format.
+- **oxc** owns: js, jsx, ts, tsx, json, jsonc, css. conform runs the project's own `oxc-polish`, never bare `oxfmt`, which wipes our look; the oxlint LSP gives diagnostics. No `oxfmt.config.ts` in the repo, or the file ignored: no format.
 - **prettier** owns the rest: graphql, markdown, mdx, yaml, html, scss, less.
 - The per-filetype lists in `lua/plugins/formatting.lua` intentionally *replace* the extras' appended defaults to prevent double-formatting.
 

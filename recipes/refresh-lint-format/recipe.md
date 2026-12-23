@@ -22,7 +22,7 @@ dima, 2026-12-19 and 2026-12-21, the asks themselves (BYT-38:W4–W17):
 > A full-scale research on all the top-tier linting and formatting tools out there, with the freshest data on their state and performance. Gather as much as possible about every tool, public tests and benchmarks included. Apart from raw numbers, look for user experience and user satisfaction. A linter gets set up, parked and used all the time: a helper tool, but a very important one. Do it well, with a weighted decision; I don't want to revise this topic often.
 
 his standing calls:
-- no ready-made rule pack: a clean setup, only rules truly useful for our system (2026-12-21)
+- no Ultracite and nothing like it: a clean setup, only rules truly useful for our system (2026-12-21)
 - aligned object values stay a must (2026-12-21)
 - losing CSS checks, SVG formatting and the single command is no big deal; he expects oxc to add them (2026-12-21)
 - a careless migration is not allowed; the config is reviewed with him, never swept in (2026-12-21)
