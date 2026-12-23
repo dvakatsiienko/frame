@@ -1,6 +1,6 @@
 ---
 name: uxhunter
-description: "Hunts UX issues in a web app or the x cli as a blind first-time user: uses it as a newcomer would (a headless browser, or only x's own help), never reads its code, returns where a newcomer gets lost. Run by the sixth sense after its first clean read of a piece people see, and by clio on her own ask. Give it the surface (a localhost url to a production build, or «the x cli») and 1–3 goals in outcome words (checked by `uxhunter-goal-check.ts` for an app); spawn 3 in parallel per goal, count a spot hit by 2 of 3. Not for code review, design critique or a scripted test."
+description: "Hunts UX issues in a web app or the x cli as a blind first-time user: uses it as a newcomer would (a headless browser, or only x's own help), never reads its code, returns where a newcomer gets lost. Run by the sixth sense on a first screen's draft, then each later piece, and by clio on her own ask. Give it the surface (a localhost url to a production build, or «the x cli») and 1–3 goals in outcome words (checked by `uxhunter-goal-check.ts` for an app); spawn 3 in parallel per goal, count a spot hit by 2 of 3. Not for code review, design critique or a scripted test."
 model: sonnet
 effort: medium
 omitClaudeMd: true
