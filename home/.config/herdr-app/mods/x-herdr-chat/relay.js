@@ -3,6 +3,8 @@
 import { rejoin } from './joined.js';
 
 const FIRST_WORDS = 72;
+/** a thread no message, record or file names */
+export const UNKNOWN_THREAD = 'another thread';
 
 /**
  * a message another thread sent this one, from its transcript entry: Claude Code writes it as a meta user entry when
@@ -17,7 +19,7 @@ export function relayIn(entry) {
   return {
     at:    entry.timestamp ?? null,
     dir:   'in',
-    from:  rejoin(origin.name || 'another thread'),
+    from:  rejoin(origin.name || UNKNOWN_THREAD),
     kind:  'relay',
     msgId: origin.msg_id ?? null,
     text:  origin.body.trim(),
@@ -54,7 +56,7 @@ export const peerAddress = (entry) => {
 
 /**
  * a receiver named by its address, read as the name its last message before the send came under: a thread renamed
- * later, or a pid reused, never renames an earlier send; an address no message here came from is «another thread»
+ * later, or a pid reused, never renames an earlier send; an address no message here came from is relay-names.js's to find
  * @param {string} to @param {number} at the send's time, in ms
  * @param {ReadonlyMap<string, readonly { at: number, from: string }[]>} heard each address's messages, oldest first
  */
@@ -62,7 +64,7 @@ export function receiverName(to, at, heard) {
   if (!to.startsWith('uds:')) return to;
   const before = (heard.get(to) ?? []).filter((m) => m.at <= at).at(-1);
 
-  return before?.from ?? 'another thread';
+  return before?.from ?? UNKNOWN_THREAD;
 }
 
 /**

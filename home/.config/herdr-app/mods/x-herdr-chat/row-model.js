@@ -20,6 +20,7 @@ import {
   relayIn,
   relayOut,
   relaySent,
+  UNKNOWN_THREAD,
 } from './relay.js';
 import { waitingRowId } from './row-id.js';
 
@@ -608,7 +609,8 @@ export function createRowModel() {
             Date.parse(sent.at ?? '') || 0,
             heard,
           );
-          if (sent.relay.to === to) continue;
+          // a name found in its session file outlives a later message from there
+          if (sent.relay.to === to || to === UNKNOWN_THREAD) continue;
           sent.relay = { ...sent.relay, to };
           sent.version += 1;
           changed.add(sent.id);
