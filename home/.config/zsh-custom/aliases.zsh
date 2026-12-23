@@ -114,10 +114,11 @@ alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 cli
 alias clio-herdr='~/frame/_clio/script/clio-start.sh'   # clio in a herdr tab, no first message
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
-# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (a herdr tab starts in ~/frame, this terminal where you are); a lean takes a folder, a temp one by default
+# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp, t tilde, always in herdr), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (a herdr tab starts in ~/frame, this terminal where you are); a lean takes a folder, a temp one by default
 smn() {
   local who=$1 where=$2 name=${3:-💻 cc} dir=$4
-  [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc · l 🫧 lean  › '; read -k1 who; print; }
+  [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc · l 🫧 lean · t 🪼 tilde  › '; read -k1 who; print; }
+  [[ $who == t ]] && where=h
   [[ -n $where ]] || { print -n '   where   t terminal · h herdr  › '; read -k1 where; print; }
   [[ $who == k && -z $3 ]] && { local typed; print -n '   name    enter keeps 💻 cc  › '; read -r typed; [[ -n $typed ]] && name=$typed; }
   local home_dir=$PWD label; [[ $where == h ]] && home_dir=$HOME/frame
@@ -132,7 +133,8 @@ smn() {
     kh) cc-herdr "${dir:A}" "$name" ;;
     lt) (cd "$dir" && claude --safe-mode --strict-mcp-config) ;;
     lh) cc-herdr "${dir:A}" '🫧 lean' --safe-mode --strict-mcp-config ;;
-    *) print "smn: «$who $where» — who is c, k or l, where is t or h" >&2; return 1 ;;
+    th) ~/frame/_tilde/script/tilde-start.sh ;;
+    *) print "smn: «$who $where» — who is c, k, l or t, where is t or h" >&2; return 1 ;;
   esac
 }
 alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actually use
