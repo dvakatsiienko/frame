@@ -64,6 +64,7 @@ export const SENT_TEXTS = {
   'part stash.boot':             '🥾 boot keeps going after a spawn',
   'part stash.bullets':          '·-lists drawn as bullets',
   'part stash.circled':          '①②③ drawn as numbered lines',
+  'part stash.cold':             '❄️ a message to a cold thread comes back',
   'part stash.cost':             '💵 cost questions read model-cards.md',
   'part stash.ctx':              '🧠 ctx bar (desktop)',
   'part stash.events':           '📊 turn log: one row per turn, for x fleet stats',

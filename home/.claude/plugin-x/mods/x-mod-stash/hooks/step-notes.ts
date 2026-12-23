@@ -4,6 +4,7 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import { bootNote } from './boot.ts';
+import { type ColdSend, coldSend, coldSendEnd } from './cold-send.ts';
 import { flushFields, isTypedHere } from './fields.ts';
 import { joinStep, turnAlive, whileCalling } from './joins-send.ts';
 import { typedJoinAt } from './joins.ts';
@@ -165,20 +166,41 @@ export async function onToolCall(
   // a wind blocks on work that STARTS after «pending: none», so the check runs before the call does
   if (!e.agentId)
     await windBlock($, e as Record<string, unknown>).catch(() => undefined);
+  const cold: ColdSend =
+    (e.tool as string) === SEND_TOOL
+      ? await coldSend($, e as Record<string, unknown>).catch(
+          (err: unknown) => ({
+            note: `❄️ whether it is cold could not be read (${ errorText(err) }); sent`,
+          }),
+        )
+      : {};
   const send =
     (e.tool as string) === SEND_TOOL && !e.agentId
       ? await quietSendStart($, e as Record<string, unknown>).catch(
           () => undefined,
         )
       : undefined;
-  const r = e.agentId ? await next(e) : await whileCalling(() => next(e));
+  const r = cold.deny
+    ? ({ deny: cold.deny } as never)
+    : e.agentId
+      ? await next(e)
+      : await whileCalling(() => next(e));
+  await coldSendEnd(
+    $,
+    cold,
+    r.deny === undefined &&
+      !r.isError &&
+      (r.result as { success?: boolean } | undefined)?.success !== false,
+  ).catch(() => undefined);
   // a refusal carries no context: the seat line rides its reason
   if (r.deny !== undefined && seatNote) {
     await markSeatTold($, seatNote).catch(() => undefined);
 
     return { ...r, deny: `${ r.deny }\n${ seatNote.line }` };
   }
-  if (r.deny !== undefined || e.agentId) return r;
+  if (r.deny !== undefined) return r;
+  if (e.agentId)
+    return cold.note ? { ...r, context: [ ...(r.context ?? []), cold.note ] } : r;
   if (e.tool === 'TaskStop') noteTaskStop(e.task_id);
   if (
     (e.tool as string) === WRAP_UP_TOOL &&
@@ -192,7 +214,7 @@ export async function onToolCall(
     )
   )
     markWork();
-  const notes: string[] = [];
+  const notes: string[] = cold.note ? [ cold.note ] : [];
   const sent = send
     ? await quietSendEnd($, send, r.result).catch(() => undefined)
     : undefined;

@@ -192,13 +192,15 @@ export async function recordTicks(
   // tick honoured for its 2 h, so that one tells him
   try {
     const now = await $.clock.now();
-    const rest = (await readTicks($)).filter(
-      (t) => now - t.at <= TICK_LIVE_MS && !asks.some((a) => a.id === t.id),
-    );
-    await writeTicks(
-      $,
-      isTicked ? [ ...rest, ...allAsksTicks(asks, now) ] : rest,
-    );
+    const live = (await readTicks($)).filter((t) => now - t.at <= TICK_LIVE_MS);
+    const rest = live.filter((t) => !asks.some((a) => a.id === t.id));
+    // a tick pressed again with a new steer keeps what its first press left: a message already let through stays spent
+    const ticks = allAsksTicks(asks, now).map((t) => {
+      const wakes = live.find((l) => l.id === t.id)?.wakes;
+
+      return wakes && t.wakes ? { ...t, wakes } : t;
+    });
+    await writeTicks($, isTicked ? [ ...rest, ...ticks ] : rest);
   } catch (err) {
     $.ui.log(`x-mod-stash: tick record not written: ${ errorText(err) }`);
     if (!isTicked)
@@ -214,6 +216,40 @@ export async function recordTick($: EngineInterface, tick: StashTick) {
     (t) => now - t.at <= TICK_LIVE_MS && t.id !== tick.id,
   );
   await writeTicks($, [ ...rest, tick ]);
+}
+// one message to a cold thread his tick names (FRM-784): the ask's id when one stands, spent as it is found, so two sends at
+// once never share it
+export function takeWake($: EngineInterface, sids: string[]) {
+  return inMarking(async () => {
+    const now = await $.clock.now();
+    const kept = await readTicks($);
+    const tick = kept.find(
+      (t) =>
+        now - (t.pressedAt ?? t.at) <= TICK_LIVE_MS &&
+        t.wakes?.some((w) => sids.includes(w)),
+    );
+    if (!tick) return undefined;
+    await writeTicks(
+      $,
+      kept.map((t) =>
+        t === tick
+          ? { ...t, wakes: t.wakes?.filter((w) => !sids.includes(w)) }
+          : t,
+      ),
+    );
+
+    return tick.id;
+  });
+}
+export function giveWakeBack($: EngineInterface, id: string, sids: string[]) {
+  return inMarking(async () => {
+    await writeTicks(
+      $,
+      (await readTicks($)).map((t) =>
+        t.id === id ? { ...t, wakes: [ ...(t.wakes ?? []), ...sids ] } : t,
+      ),
+    );
+  });
 }
 export async function dropTicks($: EngineInterface, id: string) {
   const kept = await readTicks($);

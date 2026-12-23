@@ -204,9 +204,9 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
               : undefined;
           const ticket = ticketOf(m.name);
           const mark = markOf({
-            isIdle:       status.isIdle,
             isOffPattern: !!m.offPattern,
             ms:           m.warmSince === undefined ? (sinceMs ?? 0) : now - m.warmSince,
+            status:       m.status,
           });
           const name = m.sid === me ? `${ m.name } (here)` : m.name;
           const line = m.tip ? `👀 ${ m.tip }` : m.wait && `🔭 ${ unbold(m.wait) }`;

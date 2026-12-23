@@ -98,4 +98,5 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 - **x-mod-guard**: risky commands are refused
 - **x-mod-holds**: one writer per file
+- **x-mod-stash**: a message to a cold thread comes back unsent
 - **siesta-gate**: a 🌤️ siesta that's due gets done

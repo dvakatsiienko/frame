@@ -87,7 +87,14 @@ export function world(
   const queued: string[] = [];
   const skipPolls = pollSkip(on, poll);
   const clock = mock.clock(on, { now });
-  const store = new Map<string, unknown>();
+  // each coordinator ended a turn just now, so a member's send to it is no cold one
+  const store = new Map<string, unknown>(
+    peers
+      .filter((p) =>
+        /^(?:coordinator|tilde)$/.test(recordOf(String(p.name)).role ?? ''),
+      )
+      .map((p) => [ `reply:${ String(p.sessionId) }`, { at: now }]),
+  );
   hostStore(on, store, (op, key) =>
     (op === 'set' || op === 'delete') && refuseSet(key)
       ? 'disk full'
@@ -202,7 +209,11 @@ export function world(
   on('tool.call', async () => {
     await whileSending();
 
-    return { result: sent, text: 'done' };
+    return {
+      result: sent,
+      text:   'done',
+      ...(sent.isError ? { isError: true } : {}),
+    };
   });
   on('turn.complete', () => ({ text: '' }));
   on('classic.Stop', () => ({}));

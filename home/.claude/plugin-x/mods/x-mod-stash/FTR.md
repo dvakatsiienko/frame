@@ -330,7 +330,7 @@
   - decision: always on, never behind the 🎛️ `🎨 board colour` switch — it is a cache signal, not decoration (dima's ask, 2026-10-09)
   - decision: red, not a cooling blue — red is what dima sees, and it says something is wrong (dima, 2026-10-09)
   - decision: 💤 holds the column and red says it all (o106 replaced the 15/22/30/60 ramp); ❄️ returns only as a mark beside the name, once the cache is gone (below)
-  - given an idle row whose last own turn or 🔥 keep-hot ping is an hour old or more (the prompt cache's life), then ❄️ stands beside its name; a busy row, or an idle one inside the hour, shows none
+  - given an idle row whose last own turn or 🔥 keep-hot ping is an hour old or more (the prompt cache's life), then ❄️ stands beside its name, a row with a background shell still running too; a busy row, or an idle one inside the hour, shows none
   - and a row off the fleet pattern keeps ⚠, which beats ❄️ when both hold; `helga` counts as a fleet name, so a cold helga reads ❄️ (dima's screenshot 2026-10-15; FRM-426)
   - decision: one hour, not the 45-minute red tint — the red warns, the ❄️ says it is gone
   - and an idle row counts from the session's last own turn, never a 🔥 keep-hot ping (FRM-692, the parked wake's clock) nor cc's registry stamp: cc restamps a thread whenever it is opened, which read «idle 55m» on a thread quiet for 9 h (PK-77, dima's boot shot 2026-10-12); a busy row and a session with no reply yet keep the registry stamp
@@ -1437,6 +1437,21 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
 - ✅ an ask reads in 3 lines: its line, the `➡️ pick` on its own, then 🛎️ tick, 🔁 replay, 🔊 and the steer
   - decision: the buttons never share the pick's line — exit 4's «one row» misread the 19:31 shot (dima, 20:23)
   - proof: tests/lane-board.test.ts::an ask's buttons sit on the line under its pick, never beside it
+
+## ❄️ a cold send — a message to a cold thread comes back (FRM-784)
+
+- ✅ an agent's message never wakes a cold thread unasked
+  - given a thread between two turns whose last request, by the mod's record and by its transcript both, is an hour old or more
+  - when any session or subagent sends it words through `SendMessage`
+  - then nothing leaves; the sender reads when its last request was, about how many tokens a wake reads anew, and to ask dima: a fresh start from its handoff, or a wake
+  - and his tick on an ask whose pick quotes the thread's name in backticks lets one message through; the ask holds the session behind that name as it stood when the ask went up, so a renamed thread or a twin never spends it; a send that failed gives the tick back; a tick counts for 2 h
+  - given 💨 in effect, then the refusal names the other way: a fresh thread from the handoff, the cold one archived, both named in the report
+  - given a member or tilde writing up to its cold coordinator, then the refusal sends it to main clio; main cold too, or main the one it writes to, then the message goes and the sender is told
+  - given a clock that cannot be read (no turn on record, no transcript, a failed read), then the message goes and the sender is told; a running turn, a thread that never took one, and a subscribe with no words go in silence
+  - and his own line, his ticks and a thread's own timer pass this door by; his 🔓 override lifts it
+  - decision: two clocks, since a warm thread refused stalls a lane in the night, the worse mistake (tilde, 23 Dec)
+  - decision: a refusal, not a hint, on his words of 23 Dec 11:49, after two cold wakes in one morning ($4.47); trial until 2027-01-06
+  - proof: tests/cold-send.test.ts; tests/switches.test.ts::stash.cold on
 
 ## the round count — a chunk's cap of 3 rounds with a P0 or P1, kept by the mod (FRM-504)
 

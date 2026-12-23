@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import type { OrbitAsk } from '../types/stash.d.ts';
 import { emoji } from './emoji-names.ts';
 import {
   LANE_MAX,
@@ -30,8 +31,8 @@ import {
   PREFIX,
   saveOrbit,
 } from './orbit-store.ts';
-import { CHANGED_MARK, orbitOp, PLAN_MAX } from './orbit.ts';
-import { registry } from './roster.ts';
+import { CHANGED_MARK, orbitOp, pickSpans, PLAN_MAX } from './orbit.ts';
+import { registry, rowsOfTo } from './roster.ts';
 import {
   currentId,
   homeDir,
@@ -336,10 +337,20 @@ async function orbitCall(
           next: current.next,
         };
       }
+      const isFollow = input.op === 'follow';
+      if (asked || isFollow)
+        made.orbit = {
+          ...made.orbit,
+          asks: await withWakes($, made.orbit.asks, (id) =>
+            isFollow
+              ? id === oneLine(input.id)
+              : !current.asks.some((a) => a.id === id),
+          ),
+        };
       await saveOrbit($, made.orbit);
       // a follow asks a new question: his tick on the old one is no longer his word on it (S3); one step with the
       // save, so a press lands wholly before both or after both
-      if (input.op === 'follow') await dropTicks($, oneLine(input.id));
+      if (isFollow) await dropTicks($, oneLine(input.id));
 
       return made;
     };
@@ -386,6 +397,26 @@ async function orbitCall(
   return {
     result: `${ op.result }${ gridQs.length ? `; a grill round: this reply prints each, its own line led by ${ gridQs.join(', ') }, its options on lines below it` : '' }${ isUnread ? `; the area list ${ AREAS_FILE } could not be read, so the area stands as typed` : '' }`,
   };
+}
+
+// the sessions behind the thread names a new pick quotes, held on the ask, so his tick wakes the thread he read about and never
+// one that took the name since
+async function withWakes(
+  $: EngineInterface,
+  asks: OrbitAsk[],
+  isNew: (id: string) => boolean,
+) {
+  if (!asks.some((a) => isNew(a.id) && pickSpans(a).length)) return asks;
+  const rows = await registry($).catch(() => []);
+
+  return asks.map((a) => {
+    if (!isNew(a.id)) return a;
+    const wakes = pickSpans(a).flatMap((name) =>
+      rowsOfTo(rows, name).map((r) => r.base.sid),
+    );
+
+    return { ...a, wakes: wakes.length ? wakes : undefined };
+  });
 }
 
 // a hang-heal alarm for dima (FRM-696:W19), raised on this clio's orbit: it stands until his tick
