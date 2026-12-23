@@ -16,7 +16,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { basename, delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // a pin outside the manifest: only the number moves, the capture groups keep the rest
@@ -221,12 +221,11 @@ function readVercelNodes() {
 
 if (process.argv[ 1 ] === fileURLToPath(import.meta.url)) {
   // asked of node itself: under bun, process.version is the node release bun mimics. `bun run` puts bun's stand-in for node first
-  // on PATH (bunfig.toml `run.bun`), and that one has no --version, so node is the first on PATH that is not bun
-  const bunPath = realpathSync(process.execPath);
+  // on PATH (bunfig.toml `run.bun`), and that one has no --version, so node is the first on PATH that is no bun, this one or an older
   const nodePath = (process.env.PATH ?? '')
     .split(delimiter)
     .map((dir) => join(dir, 'node'))
-    .find((file) => existsSync(file) && realpathSync(file) !== bunPath);
+    .find((file) => existsSync(file) && basename(realpathSync(file)) !== 'bun');
   if (!nodePath) throw new Error('no node on PATH');
   const node = Bun.spawnSync([ nodePath, '--version' ], { stderr: 'inherit' });
   if (!node.success) throw new Error(`node --version exit ${ node.exitCode }`);

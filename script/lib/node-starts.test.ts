@@ -122,7 +122,7 @@ const launcher =
   /(?<!bun (?:--bun )?(?:\S*\/)?)node_modules\/\.bin\/(?!oxc-polish\b)[\w-]+/;
 // `bun x` starts that shim on node too, `run.bun` or not: only its own --bun keeps it on bun
 const packageRun =
-  /\bbun(?:x| x)\s+(?!--bun\b)(?!(?:--no-install\s+)?oxc-polish\b)[\w@-]/;
+  /\bbun(?:x| x)\s+(?!(?:-\S+\s+)*(?:--bun|oxc-polish)\b)[\w@$"'-]/;
 // a pattern that knows a command by the word node alone misses it once it says bun
 const recogniser = /^(?!.*\bbun\b).*(?:\\b|\\s|[(|^])node(?:\\s|\\b|\|)/;
 const shebang = /^#!.*\b(?:node|npx|tsx)\b/;
@@ -333,6 +333,7 @@ const planted: readonly (readonly [
     'lefthook.yaml',
     '      run: bun x --no-install oxlint --quiet {staged_files}',
   ],
+  [ 'a package run by a variable', 'a.sh', 'bunx "$tool" --fix' ],
   [ 'a variable’s default', 'a.sh', 'cmd=${RUN:-node a.ts}' ],
   [ 'a wrapper with flags', 'a.sh', 'timeout -k 5 20 node a.ts' ],
   [ 'env with a flag', 'a.sh', 'env -u X node a.ts' ],
@@ -421,6 +422,7 @@ test.each([
     'lefthook.yaml',
     '      run: bun x --bun --no-install oxlint --quiet {staged_files}',
   ],
+  [ 'its flags the other way', 'a.sh', 'bun x --no-install --bun oxlint' ],
   [ 'a launcher under bun', 'a.sh', 'bun --bun node_modules/.bin/turbo run' ],
   [
     'a launcher with a bun shebang',
