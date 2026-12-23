@@ -220,8 +220,11 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
   // pollShelf paces itself every third tick; a gate here would slow it twice over
   await step('shelf', () => pollShelf($));
   await step('quiet idle', () => quietIdle($, view));
-  if (isBookkept) await step('quiet books', () => quietBooks($, view));
-  await step('parked wake', () => wakeForParkedLanes($, view));
+  // a throwaway wing proves the watcher alone tells its members (FRM-750), gone with these two steps
+  if ((await $.env.get('X_OLD_ALARMS_OFF')) !== '1') {
+    if (isBookkept) await step('quiet books', () => quietBooks($, view));
+    await step('parked wake', () => wakeForParkedLanes($, view));
+  }
   await step('waker', () => wakerPoll($, view));
   await step('keep-hot late', () => hotLate($, view));
   await step('crow relay', () => relayCrowWake($));
