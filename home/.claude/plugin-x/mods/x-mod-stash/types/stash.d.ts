@@ -404,6 +404,8 @@ export type StashLane = {
   isPlanGone?:   boolean;
   // `x lane plan-steps` failed on the file: the card keeps its last steps, marked stale, until x answers
   isPlanStale?:  boolean;
+  // the plan file's time when a step was last ticked in it: a note added to the plan moves the file, never this
+  tickedAt?:     number;
   // the step we are on; items.length once every step is done
   current:       number;
   // the ticked steps, derived at each write of the shelf file: the deck draws done of all

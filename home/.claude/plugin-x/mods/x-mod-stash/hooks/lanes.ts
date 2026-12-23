@@ -12,6 +12,7 @@ import {
   LANE_TEXT_MAX,
   LANE_WRITERS,
   PLAN_UNWRITTEN,
+  plansFollowed,
 } from './lanes-rules.ts';
 import { changeLanes, LANES_UNREAD, laneStore } from './lanes-store.ts';
 import { currentOrbit } from './orbit-store.ts';
@@ -109,6 +110,14 @@ export async function laneCall(
     if (input.act === 'create')
       given = { ...given, items: steps, planHome: home };
   }
+  // an ended card keeps the plan as it stood at the end, never as the last poll read it: whether every step was done then
+  // says if the lane may open a card again
+  const ending =
+    input.act === 'end' &&
+    before.find((l) => l.id === oneLine(input.id) && !l.endedAt)?.plan;
+  const reads = new Map(
+    ending ? [[ ending, await readPlanSteps($, expandHome(ending, home)) ]] : [],
+  );
   const early = await refusalOn(before);
   if (early) return { deny: early };
   const turns = (await currentOrbit($)).turns;
@@ -118,7 +127,10 @@ export async function laneCall(
   const done = await changeLanes($, async (fresh) => {
     refused = await refusalOn(fresh);
     if (refused) return undefined;
-    const op = glideOp(fresh, given, turns, now);
+    const read = reads.size
+      ? plansFollowed(fresh, reads, now, turns)?.lanes
+      : undefined;
+    const op = glideOp(read ?? fresh, given, turns, now);
     if ('deny' in op) {
       refused = op.deny;
 

@@ -8,6 +8,7 @@ import {
   denied,
   dispatched,
   endTurn,
+  FILE,
   ITEMS,
   kept,
   type KeptLane,
@@ -528,6 +529,16 @@ const pairWorld = (
     ].filter((p) => alive.includes(p.sessionId)),
   });
 const BOTH = [ `${ CODIE } FRM-2`, `${ PAIR_SIXTH } FRM-2` ];
+/** the plan's card stands with no step ticked, then the ticks land */
+const ticked = async (w: ReturnType<typeof world>, steps: Step[]) => {
+  titled(
+    w,
+    steps.map(([ , t, text ]) => [ ' ', t, text ]),
+  );
+  await poll(w);
+  titled(w, steps);
+  await poll(w);
+};
 const NEXT: Step[] = [
   [ 'x', 'FRM-1', 'one' ],
   [ ' ', 'FRM-2', 'two' ],
@@ -544,6 +555,18 @@ for (const [ name, steps, tickets, want ] of [
   [
     'moves the pair past an older chunk left open, never back to it',
     [[ ' ', 'FRM-0', 'left open' ], ...NEXT ],
+    {},
+    BOTH,
+  ],
+  [
+    'moves the pair on when a fix line of its ticket closes the plan',
+    [ ...NEXT, [ 'x', 'FRM-1', 'the fix' ]],
+    {},
+    BOTH,
+  ],
+  [
+    'moves the pair to the greenlit step before its fix line, a later chunk past it',
+    [ ...NEXT, [ 'x', 'FRM-1', 'the fix' ], [ ' ', 'FRM-3', 'later' ]],
     {},
     BOTH,
   ],
@@ -582,20 +605,83 @@ for (const [ name, steps, tickets, want ] of [
 ][])
   test(`a lane plan ${ name }`, async ($, on) => {
     const w = pairWorld(on, tickets);
-    titled(w, steps);
     await start($);
-    await poll(w);
+    await ticked(w, steps);
     await poll(w);
     expect(w.ticketRuns).toEqual(want);
   });
 
+test('a pair sent back to a done ticket stays there through a note and a new step in the plan, and goes on at the next tick', async ($, on) => {
+  const w = pairWorld(on, { codie: 'FRM-2', sixth: 'FRM-2' });
+  await start($);
+  await ticked(w, NEXT);
+  const records = JSON.parse(w.files[ THREADS_FILE ] ?? '{}');
+
+  for (const t of records.threads)
+    if (t.lane) Object.assign(t, { dispatchedAt: 2, ticket: 'FRM-1' });
+  w.files[ THREADS_FILE ] = JSON.stringify(records);
+  const plan = Object.keys(w.steps)[ 0 ] ?? '';
+  // the fake reads a file's time off its text: the ticked plan is older than the dispatch, the note newer
+  const shelfLanes = JSON.parse(w.files[ FILE ] ?? '{}');
+  shelfLanes.lanes[ 0 ].tickedAt = 1;
+  w.files[ FILE ] = JSON.stringify(shelfLanes);
+  titled(w, [ ...NEXT, [ ' ', 'FRM-3', 'written later' ]]);
+  w.files[ plan ] += '\na note';
+  await poll(w);
+  await poll(w);
+  const noted = [ ...w.ticketRuns ];
+  titled(w, [ ...NEXT, [ 'x', 'FRM-1', 'the fix' ]]);
+  await poll(w);
+  await poll(w);
+  expect([ noted, w.ticketRuns ]).toEqual([[], BOTH ]);
+});
+
+test('a card that ended with its plan finished comes back once the plan holds an open step', async ($, on) => {
+  const w = pairWorld(on);
+  titled(w, marked('x '));
+  await start($);
+  await poll(w);
+  // the last tick and the end land between two polls
+  titled(w, marked('xx'));
+  await lane($, { act: 'end', id: kept(w)[ 0 ]?.id });
+  const open = () => kept(w).filter((l) => !l.endedAt).length;
+  await poll(w);
+  const seen = [ open() ];
+  titled(w, [ ...marked('xx'), [ ' ', 'FRM-2', 'three' ]]);
+  const plan = Object.keys(w.steps)[ 0 ] ?? '';
+  const [ one, two, three ] = w.steps[ plan ] as Record<string, unknown>[];
+  w.steps[ plan ] = [ one, two, { ...three, held: true }];
+  await poll(w);
+  seen.push(open());
+  w.steps[ plan ] = [ one, two, three ];
+  w.files[ plan ] += '\n';
+  await poll(w);
+  await poll(w);
+  expect([ ...seen, open(), w.ticketRuns ]).toEqual([ 0, 0, 1, BOTH ]);
+});
+
+test('a card ended with a step written since the last poll opens none again', async ($, on) => {
+  const w = pairWorld(on);
+  titled(w, marked('xx'));
+  await start($);
+  await poll(w);
+  titled(w, marked('xx '));
+  await lane($, { act: 'end', id: kept(w)[ 0 ]?.id });
+  await poll(w);
+  expect(kept(w).filter((l) => !l.endedAt)).toEqual([]);
+});
+
 test('a held next step moves no record, and a failed move is tried again after a minute', async ($, on) => {
   const w = pairWorld(on, { sixth: 'FRM-7' });
+  await start($);
+  await ticked(
+    w,
+    NEXT.map(([ , t, text ]) => [ ' ', t, text ]),
+  );
   titled(w, NEXT);
   const plan = Object.keys(w.steps)[ 0 ] ?? '';
   const [ done, next ] = w.steps[ plan ] as Record<string, unknown>[];
   w.steps[ plan ] = [ done, { ...next, held: true }];
-  await start($);
   await poll(w);
   await poll(w);
   const held = [ ...w.ticketRuns ];
