@@ -9,7 +9,11 @@ import (
 
 func peerHoldsStep(r *Run, tree string, paths, typed []string, retryHead string) error {
 	return r.Step("holds", "the paths another session holds", func() (string, error) {
-		if held := heldByOthers(tree, paths); len(held) > 0 {
+		held, err := heldByOthers(tree, paths)
+		if err != nil {
+			return "", err
+		}
+		if len(held) > 0 {
 			// heldByOthers reads root-form paths; the retry reruns from this cwd, so it names them as typed
 			for i := range held {
 				if at := slices.Index(paths, held[i].named); at >= 0 && at < len(typed) {

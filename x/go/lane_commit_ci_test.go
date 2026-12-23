@@ -66,6 +66,19 @@ func TestRunCIRedsOnTheCommitsOwnBreak(t *testing.T) {
 	}
 }
 
+func TestRunCIReadsTheModuleUnderANamedFolder(t *testing.T) {
+	// serial: index-run.sh logs a row to $X_STATE, kept off the real state
+	t.Setenv("X_STATE", t.TempDir())
+	dir := ciCopyWorld(t)
+	gitT(t, dir, "add", "m/peer.txt")
+	t.Chdir(dir)
+	for _, named := range []string{"m", "m/*.txt", "."} {
+		if _, err := runCI(dir, []string{named}, nil); err == nil {
+			t.Errorf("%s: the suite its broken file owes did not run", named)
+		}
+	}
+}
+
 // a go module whose whole tree a turbo push task of go tests reads leaves the commit: the push runs its suite; anything less keeps it here
 func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 	t.Parallel()

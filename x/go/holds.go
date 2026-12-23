@@ -57,7 +57,31 @@ func holdsDir() string {
 	return filepath.Join(userHome, ".claude", "shelf", "holds")
 }
 
-func heldByOthers(tree string, paths []string) []heldPath { return heldBy(tree, paths, false) }
+// heldByOthers also asks git which changed files a glob takes, or an absolute path it could not place in the tree. a real name
+// with brackets is both: git takes it as the name and as the glob
+func heldByOthers(tree string, paths []string) ([]heldPath, error) {
+	held := heldBy(tree, paths, false)
+	for _, path := range paths {
+		if !filepath.IsAbs(path) && !strings.ContainsAny(path, `*?[\`) {
+			continue
+		}
+		listed, err := gitBytes(tree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", path)
+		if err != nil {
+			return nil, &Fail{Refused: true, Msg: "git could not list the files " + path + " names, so whether a session holds one is not known: " + err.Error(), Next: "git status -- " + quote(path)}
+		}
+		var files []string
+		for entry := range strings.SplitSeq(string(listed), "\x00") {
+			if len(entry) > 3 && entry[3:] != path {
+				files = append(files, entry[3:])
+			}
+		}
+		for _, h := range heldBy(tree, files, false) {
+			h.named = path
+			held = append(held, h)
+		}
+	}
+	return held, nil
+}
 
 // heldBy lists the live holds on the paths that belong to this session (mine) or to any other
 func heldBy(tree string, paths []string, mine bool) []heldPath {
@@ -118,17 +142,16 @@ func readHoldsFiles(dir string) map[string]holdsFile {
 }
 
 // the mod keys a hold by the real path, lowercased (apfs is case-insensitive); a new file by its nearest real dir
-func heldKey(path string) string {
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		return strings.ToLower(real)
-	}
-	dir := filepath.Dir(path)
-	for ; dir != "/" && dir != "."; dir = filepath.Dir(dir) {
+func heldKey(path string) string { return strings.ToLower(realPathOf(path)) }
+
+// a path's real path; one not on disk is read by its nearest folder that is
+func realPathOf(path string) string {
+	for dir := path; dir != "/" && dir != "."; dir = filepath.Dir(dir) {
 		if real, err := filepath.EvalSymlinks(dir); err == nil {
-			return strings.ToLower(real + path[len(dir):])
+			return real + path[len(dir):]
 		}
 	}
-	return strings.ToLower(path)
+	return path
 }
 
 // the holds mod says the same in its refusal (`x-mod-holds/hooks/release.ts` refusal)

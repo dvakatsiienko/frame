@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -15,9 +14,6 @@ func commitPaths(tree string, call commitCall) ([]string, error) {
 		prefix = prefixInside(tree, call.startCwd)
 	} else if shown, _ := git("rev-parse", "--show-prefix"); shown.ok {
 		prefix = shown.out
-	}
-	if prefix == "" {
-		return slices.Clone(call.paths), nil
 	}
 	return rootPaths(tree, prefix, call.paths)
 }
@@ -47,19 +43,55 @@ func rootPaths(tree, prefix string, paths []string) ([]string, error) {
 	}
 	out := make([]string, len(paths))
 	for i, typed := range paths {
-		if filepath.IsAbs(typed) || strings.HasPrefix(typed, ":") {
-			out[i] = typed
+		if rest, fromTop := strings.CutPrefix(typed, ":/"); fromTop {
+			out[i] = pathspecOf(strings.TrimPrefix(filepath.Clean("/"+rest), "/"))
+			continue
+		}
+		if typed == "" || strings.HasPrefix(typed, ":") {
+			return nil, usageFail(fmt.Sprintf("%q is git's pathspec magic, which the checks before a commit do not read", typed), "x lane commit <msg-file> -- <plain paths, or :/<path from the repo root>>")
+		}
+		if filepath.IsAbs(typed) {
+			out[i] = absoluteToRoot(tree, typed)
 			continue
 		}
 		fromCwd, fromRoot := filepath.ToSlash(filepath.Join(prefix, typed)), filepath.ToSlash(filepath.Clean(typed))
-		if !changed(fromCwd) && fromRoot != fromCwd && changed(fromRoot) {
+		if fromRoot != fromCwd && !changed(fromCwd) && changed(fromRoot) {
 			return nil, &Fail{Refused: true,
 				Msg:  typed + " run from " + strings.TrimSuffix(prefix, "/") + "/ reads " + fromCwd + ", which has no change; " + fromRoot + " from the repo root does. a path resolves from the cwd, like git",
 				Next: "x lane commit <msg-file> -- " + fromRoot + " from the repo root, or the path as the cwd sees it"}
 		}
-		out[i] = fromCwd
+		out[i] = pathspecOf(fromCwd)
 	}
 	return out, nil
+}
+
+// a name that opens with a colon is magic to git unless a folder leads it
+func pathspecOf(path string) string {
+	switch {
+	case path == "":
+		return "."
+	case strings.HasPrefix(path, ":"):
+		return "./" + path
+	}
+	return path
+}
+
+// absoluteToRoot reads the folder's real path, never the file's: a deleted file has none, and a named symlink stays the link. a
+// path outside the tree stays as typed, for git to refuse in its own words
+func absoluteToRoot(tree, typed string) string {
+	realTree, err := filepath.EvalSymlinks(tree)
+	if err != nil {
+		return typed
+	}
+	path := filepath.Clean(typed)
+	if real, err := filepath.EvalSymlinks(path); err == nil && real == realTree {
+		return "."
+	}
+	rel, err := filepath.Rel(realTree, realPathOf(filepath.Dir(path))+"/"+filepath.Base(path))
+	if err != nil || rel == ".." || strings.HasPrefix(rel, "../") {
+		return typed
+	}
+	return pathspecOf(filepath.ToSlash(rel))
 }
 
 // a path gone from both the tree and the index (the old side of a mv) kills `add`,

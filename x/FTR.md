@@ -107,6 +107,7 @@
   - given a commit on main whose paths sit in a go module, or name a `.ts`/`.tsx` file
   - when `x lane commit` runs
   - then `go test ./...` in that module, and the repo's `typecheck` and `test` scripts for ts, through the package manager `X_PACKAGE_MANAGER` names (bun by default), run before the hooks; a red job refuses the commit with its output, and HEAD does not move
+  - given a named folder or a glob, then the jobs its staged files owe run (FRM-785)
   - given any other branch, then no job runs
   - given a repo with `script/index-run.sh` (frame), then the commit's files are checked out of git once, and each ci job, hook gate and message gate runs in its own clone of that copy; none is left after a green, a red or a killed x; no shared copy, and each makes its own (FRM-741)
   - given that repo, then each job reads HEAD plus the commit's paths, so a peer's unstaged edit in the shared checkout never reds the commit, and the commit's own break still does; a repo without it runs the jobs in the live tree (FRM-572)
@@ -166,6 +167,7 @@
   - when `x lane commit` runs
   - then it refuses before staging or formatting, names the held file, the holder's session and how long ago it took it, and its next command names the free paths
   - given a named dir with a held file under it, then the same refusal
+  - given the held file named by any spelling git takes (from the root, from a subfolder, absolute, through a symlinked folder, `:/`, a quoted glob), then the same refusal; `:(…)`, `:!…` and a bare `:` exit 2 (FRM-785)
   - given the holder idle 30 min, its pid dead or reused by a process started at another time, or the hold landed and clean, then the path is free — the mod's own release checks
   - given a `ps` or a `git status` that fails to run, then the hold stands: only a process that is gone, or a folder gone or outside git, frees it (FRM-785)
   - given the mod's private store renamed away, then the same verdicts: the holds file is the one door

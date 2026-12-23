@@ -202,3 +202,80 @@ func TestALandedHoldOutsideGitIsReleased(t *testing.T) {
 		}
 	}
 }
+
+func TestCommitRefusesAHeldFileInAnySpelling(t *testing.T) {
+	t.Parallel()
+	cases := map[string]func(dir, link string) (cwd, named string){
+		"from the root":    func(dir, _ string) (string, string) { return dir, "sub/held.txt" },
+		"from a subfolder": func(dir, _ string) (string, string) { return filepath.Join(dir, "sub"), "held.txt" },
+		"absolute":         func(dir, _ string) (string, string) { return dir, filepath.Join(dir, "sub/held.txt") },
+		"absolute, from a subfolder": func(dir, _ string) (string, string) {
+			return filepath.Join(dir, "sub"), filepath.Join(dir, "sub/held.txt")
+		},
+		"through a linked folder": func(dir, link string) (string, string) { return dir, filepath.Join(link, "sub/held.txt") },
+		"the linked root itself":  func(dir, link string) (string, string) { return dir, link },
+		":/ from a subfolder":     func(dir, _ string) (string, string) { return filepath.Join(dir, "sub"), ":/sub/held.txt" },
+		"a quoted glob":           func(dir, _ string) (string, string) { return dir, "sub/*.txt" },
+		"an absolute glob":        func(dir, _ string) (string, string) { return dir, filepath.Join(dir, "s*/[h]eld.txt") },
+		"a folder above it":       func(dir, _ string) (string, string) { return dir, "sub/" },
+	}
+	for name, spell := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir, link := repo(t), filepath.Join(t.TempDir(), "link")
+			if err := os.Symlink(dir, link); err != nil {
+				t.Fatal(err)
+			}
+			write(t, filepath.Join(dir, "sub/held.txt"), "a peer's\n")
+			holds := plantHoldsOf(t, filepath.Join(dir, "sub/held.txt"), false, map[string]any{"idleSince": nil})
+			cwd, named := spell(dir, link)
+
+			got := xIn(t, cwd, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", named)
+
+			if got.code != 1 || !strings.Contains(got.stdout, "sub/held.txt is held by session other-se") {
+				t.Errorf("exit %d: %s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
+func TestCommitTakesAFreeFileInAnySpelling(t *testing.T) {
+	t.Parallel()
+	cases := map[string]func(dir string) (file, named string){
+		"a real name with brackets": func(string) (string, string) { return "[id].tsx", "[id].tsx" },
+		"absolute":                  func(dir string) (string, string) { return "sub/a.txt", filepath.Join(dir, "sub/a.txt") },
+		"absolute, git rm":          func(dir string) (string, string) { return "", filepath.Join(dir, "readme.txt") },
+		":/ from the root":          func(string) (string, string) { return "sub/a.txt", ":/sub/a.txt" },
+		"a name with a colon first": func(string) (string, string) { return ":odd.txt", "./:odd.txt" },
+	}
+	for name, spell := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := repo(t)
+			file, named := spell(dir)
+			if file == "" {
+				gitT(t, dir, "rm", "-q", "readme.txt")
+			} else {
+				write(t, filepath.Join(dir, file), "free\n")
+			}
+			holds := plantHoldsOf(t, filepath.Join(dir, "other/held.txt"), false, map[string]any{"idleSince": nil})
+
+			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", named)
+
+			if got.code != 0 || gitT(t, dir, "status", "--porcelain") != "" {
+				t.Errorf("exit %d, left %q: %s", got.code, gitT(t, dir, "status", "--porcelain"), got.stdout)
+			}
+		})
+	}
+}
+
+func TestCommitRefusesPathspecMagic(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	write(t, filepath.Join(dir, "readme.txt"), "two\n")
+	before := gitT(t, dir, "rev-parse", "HEAD")
+	for _, named := range []string{":(top)readme.txt", ":!other.txt", ":", ""} {
+		got := xIn(t, dir, nil, "lane", "commit", message(t), "--", named)
+		if got.code != 2 || gitT(t, dir, "rev-parse", "HEAD") != before {
+			t.Errorf("%q: exit %d, want 2 and HEAD unmoved: %s", named, got.code, got.stdout)
+		}
+	}
+}
