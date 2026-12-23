@@ -33,6 +33,7 @@ for (const mod of readdirSync(HERE).filter((n) => n.startsWith('x-mod-')))
 describe('twin blocks across mods', () => {
   it('finds the twins', () => {
     expect([ ...twins.keys() ].sort()).toEqual([
+      'his-touch',
       'operator-override-store',
       'proc-of',
       'serial',
