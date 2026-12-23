@@ -62,4 +62,5 @@ PK-349:W3296 (2026-12-23 12:13, dima): look at the x CLI again, untouched for lo
 PK-349:W3297 (2026-12-23 12:13, dima): alternatively a mess hunt in the CLI: we did rounds in cc mods, herdr mods and now frame, never in the CLI.
 
 PK-349:W3298 (2026-12-23 12:14, dima): you want a second wind, I think; do it at any free minute.
+PK-349:W3299 (2026-12-23 12:25, dima): formulate a scope for the lanes so they have something useful to work on nonstop for at least 48 hours, ideally 72 or even 96. A lot of planning done.
 <!-- SECTION:NOTES:END -->
