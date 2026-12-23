@@ -76,7 +76,7 @@ func onNoRef(dir string, made []string) (left []string, isRead bool) {
 
 // what a branch's line says of the commits its lane reset away, whose patch neither the branch nor main holds: they go with the
 // branch and nothing else names them. every entry of its reflog counts, since a rebase or a `switch -C` brings a commit in too.
-// a rebased twin is held by its patch, so it stays unsaid; never why a branch stays
+// a rebased twin is held by its patch, so it stays unsaid
 func resetAway(main, ref string) string {
 	const unread = ", what it had reset away did not read"
 	made, isRead := commitsMade(main, "refs/heads/"+ref, func(string) bool { return true })

@@ -40,13 +40,23 @@ func readIgnored(tree, main string, listed []string) (read ignoredRead) {
 			read.held = append(read.held, path+" (did not read)")
 			continue
 		}
+		isMade := func(string) bool { return true }
+		if isBuilt && namedByAnybody.MatchString(path) {
+			isMade = madeByBuild(tree, main, files)
+		}
 		var held, trashed []string
 		for _, file := range files {
 			if inScratch(file) {
 				held = append(held, file)
 				continue
 			}
-			if installed.MatchString(file) || isBuilt && !isEnvFile(file) {
+			if installed.MatchString(file) {
+				continue
+			}
+			if isBuilt && !isEnvFile(file) {
+				if !isMade(file) {
+					trashed = append(trashed, file)
+				}
 				continue
 			}
 			why, isSeed := seedCopy(tree, main, file)

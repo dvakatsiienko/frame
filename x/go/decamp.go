@@ -249,7 +249,7 @@ func planSweep(r *Run, isRecorded bool) (any, error) {
 	}
 	if err := r.Step("branch", "each lane branch no tree holds", func() (string, error) {
 		var err error
-		plan.rows.branches, err = sweptBranches(main, plan.rows.trees)
+		plan.rows.branches, err = sweptBranches(main, plan.rows.trees, isRecorded)
 		return plural(len(plan.rows.branches), "branch") + " read", err
 	}); err != nil {
 		if isRecorded {
@@ -290,7 +290,7 @@ func decamp(r *Run, _ []string, flags Flags, plan any) (any, error) {
 		trees, branches := sweep.rows.going()
 		err := r.Step("decamp", plural(len(trees), "tree")+", "+plural(len(branches), "branch"), func() (string, error) {
 			var err error
-			taken, err = takeSweep(sweep.main, sweep.rows)
+			taken, err = takeSweep(sweep.main, sweep.rows, flags["record"] == true)
 			trees, branches := taken.going()
 			return plural(len(trees), "tree") + ", " + plural(len(branches), "branch") + " removed", err
 		})

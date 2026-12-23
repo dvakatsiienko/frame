@@ -469,7 +469,7 @@ func TestTakeSweepKeepsATreeWrittenToAfterThePlan(t *testing.T) {
 			}
 			c.write(t, tree)
 
-			taken, err := takeSweep(main, sweepRows{trees: planned})
+			taken, err := takeSweep(main, sweepRows{trees: planned}, false)
 
 			if !exists(tree) || len(taken.trees) != 1 || !strings.Contains(taken.trees[0].reason, c.why) {
 				t.Errorf("the tree must stay, named «%s»: kept %v, %+v, err %v", c.why, exists(tree), taken, err)
@@ -501,7 +501,7 @@ func TestTakeSweepRemovesATreeGitsUntrackedCacheIsWrongAbout(t *testing.T) {
 		t.Fatal("git's cache reads the tree right, so this row proves nothing")
 	}
 
-	taken, err := takeSweep(main, sweepRows{trees: []laneTree{{path: tree}}})
+	taken, err := takeSweep(main, sweepRows{trees: []laneTree{{path: tree}}}, false)
 
 	if err != nil || exists(tree) {
 		t.Errorf("a tree with no file of its own must go: there %v, %+v, err %v", exists(tree), taken, err)
@@ -514,14 +514,14 @@ func TestTakeSweepLeavesOutWhatAnotherSweepTook(t *testing.T) {
 	main, tree := sweepWorld(t)
 	gitT(t, main, "branch", "scratch/done", "origin/main")
 	trees, err := sweptTrees(main)
-	branches, branchErr := sweptBranches(main, trees)
+	branches, branchErr := sweptBranches(main, trees, false)
 	if err != nil || branchErr != nil || len(branches) != 1 || branches[0].reason != "" {
 		t.Fatalf("the plan must pass the branch: %+v, %v, %v", branches, err, branchErr)
 	}
 	gitT(t, main, "worktree", "remove", tree)
 	gitT(t, main, "branch", "-q", "-D", "scratch/done")
 
-	taken, err := takeSweep(main, sweepRows{trees, branches})
+	taken, err := takeSweep(main, sweepRows{trees, branches}, false)
 
 	if err != nil || len(taken.trees)+len(taken.branches) != 0 {
 		t.Errorf("want nothing said of them: %+v, %v", taken, err)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -69,6 +70,47 @@ func TestReadIgnoredHoldsOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 	}
 }
 
+// FRM-788: a build's folder goes unsaid only where the build is seen to have made it; what a hand may have put there is in the
+// Trash and named
+func TestReadIgnoredTrashesWhatNoBuildIsSeenToMakeInABuildsFolder(t *testing.T) {
+	t.Parallel()
+	page := map[string]string{"dist/index.html": `<script src="/assets/index-A1.js">`, "dist/assets/index-A1.js": `import("./view-B2.js")`, "dist/assets/view-B2.js": "x"}
+	with := func(more map[string]string) map[string]string {
+		all := maps.Clone(page)
+		maps.Copy(all, more)
+		return all
+	}
+	for _, c := range []struct {
+		name, folder string
+		main, tree   map[string]string
+		want         string
+	}{
+		{"main has the page, the page names the rest", "dist/", map[string]string{"dist/index.html": "older"}, page, ""},
+		{"a note beside them", "dist/", map[string]string{"dist/index.html": "older"}, with(map[string]string{"dist/notes.md": "his"}), "dist/notes.md"},
+		{"a file named only by a note", "dist/", map[string]string{"dist/index.html": "older"}, with(map[string]string{"dist/notes.md": "see plan.md", "dist/plan.md": "his"}), "dist/notes.md, dist/plan.md"},
+		{"a name that only ends as a made one does", "dist/", map[string]string{"dist/index.html": "older"}, with(map[string]string{"dist/A1.js": "his"}), "dist/A1.js"},
+		{"main never built it", "dist/", nil, with(map[string]string{"dist/a.css": "x"}), "dist/ (4 files)"},
+		{"a folder only a tool writes", ".next/", nil, map[string]string{".next/a.js": "x"}, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main, tree := repo(t), t.TempDir()
+			for file, text := range c.main {
+				write(t, filepath.Join(main, file), text)
+			}
+			for file, text := range c.tree {
+				write(t, filepath.Join(tree, file), text)
+			}
+
+			read := readIgnored(tree, main, []string{c.folder})
+
+			if got := strings.Join(read.trashedSaid, ", "); got != c.want || len(read.held) > 0 {
+				t.Errorf("trashed %q, held %q, want %q", got, read.held, c.want)
+			}
+		})
+	}
+}
+
 // FRM-788: a file the repo's list names, a log or a cache is in the Trash under the tree's name before the tree goes, and only
 // origin/main's list counts
 func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
@@ -84,6 +126,7 @@ func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
 		{"a file on the list at any depth", list, "", takes, "app/deep/.tool/hook.json", "", ""},
 		{"a log", "", "", takes, "app/run.log", "", ""},
 		{"a cache folder", "", "", takes, "app/.ruff_cache/x", "", ""},
+		{"a note by hand in a build's folder", "", "", takes, "out/notes.md", "", ""},
 		{"the Trash refuses, its exit still 0", list, "", refuses, "app/boards/a/b.png", "the Trash did not take 1 file", ""},
 		{"no list", "", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png", ""},
 		{"only the tree's own list", "", list, takes, "app/boards/a/b.png", "changes in worktree-remade-files.json, ignored files no build or seed makes: app/boards/a/b.png", ""},
@@ -108,7 +151,7 @@ func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
 			if c.inTree != "" {
 				write(t, filepath.Join(tree, remadeFile), c.inTree)
 			}
-			write(t, filepath.Join(main, ".git/info/exclude"), "app/\nkey.json\n")
+			write(t, filepath.Join(main, ".git/info/exclude"), "app/\nout/\nkey.json\n")
 			write(t, filepath.Join(tree, c.file), "made at a run\n")
 			ageTree(t, tree)
 			bin, trashed := t.TempDir(), t.TempDir()

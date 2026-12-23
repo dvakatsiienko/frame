@@ -77,6 +77,45 @@ func TestDecampSweepRecordsItsRun(t *testing.T) {
 	}
 }
 
+// a commit its lane reset away has its last name in the branch's reflog: a watched run says it as it goes, the daily run, which
+// nobody reads as it runs, keeps the branch
+func TestDecampSweepKeepsABranchWithAResetAwayCommitOnlyUnattended(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		flags []string
+		stays bool
+	}{{"the daily run", []string{"--record"}, true}, {"a run by hand", nil, false}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main, _ := sweepWorld(t)
+			gitT(t, main, "switch", "-q", "-c", "codie/x")
+			made := func(name string) string {
+				write(t, filepath.Join(main, name+".txt"), name+"\n")
+				gitT(t, main, "add", name+".txt")
+				gitT(t, main, "commit", "-q", "-m", name)
+				return gitT(t, main, "rev-parse", "HEAD")
+			}
+			lost := made("lost")
+			gitT(t, main, "reset", "-q", "--hard", "HEAD~1")
+			kept := made("kept")
+			gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+			gitT(t, main, "switch", "-q", "--detach")
+			want := "codie/x gone, its tip " + short(kept) + ", with it 1 commit it had reset away: " + short(lost)
+			if c.stays {
+				want = "codie/x stays: 1 commit it had reset away: " + short(lost)
+			}
+
+			got := xIn(t, main, []string{stubPackageManager(t), "X_STATE=" + t.TempDir(), "X_SESSIONS=" + t.TempDir()}, append([]string{"lane", "decamp", "--sweep", "--apply"}, c.flags...)...)
+
+			there, _ := gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/codie/x")
+			if there.ok != c.stays || !strings.Contains(got.stdout, want) {
+				t.Errorf("there %v, want %v and «%s»:\n%s", there.ok, c.stays, want, got.stdout)
+			}
+		})
+	}
+}
+
 // a sweep that can't read says so on its own line and never holds the landing
 func TestLandedStaysGreenAndSaysWhyItsSweepFailed(t *testing.T) {
 	t.Parallel()

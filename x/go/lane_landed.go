@@ -186,7 +186,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	var swept sweepRows
 	sweepErr := r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
 		var err error
-		swept, err = takeSweep(plan.main, sweepRows{trees: plan.swept})
+		swept, err = takeSweep(plan.main, sweepRows{trees: plan.swept}, false)
 		return strings.Join(swept.lines("gone"), "\n"), err
 	})
 	dropped := ""
