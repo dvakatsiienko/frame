@@ -305,6 +305,7 @@ export async function quietHoldPrompt(
     arm = isOn ? 'on' : 'off';
     const isHolding = isOn && !(await isMobile($));
     const isBusyNow = await isTurnBusy($);
+    const kindsOff = await quietKindsOff($);
     const members = await registry($);
     const held: QuietPing[] = [];
     const lines: QuietLogLine[] = [];
@@ -345,6 +346,7 @@ export async function quietHoldPrompt(
         from,
         tag,
         ...(sid ? { sid } : {}),
+        ...handedOverMark(tag, text),
         ...marks,
       };
       // a turn-end note is logged and goes no further, in every mode the switch is on: nobody acted on 10 of 13 in an
@@ -356,7 +358,12 @@ export async function quietHoldPrompt(
       } else if (isHolding && canCut && !why) {
         held.push({ at, from, tag: kind, text, ...marks });
         cut.add(head);
-        lines.push({ ...line, startedTurn: false, verdict: 'held' });
+        lines.push({
+          ...line,
+          ...needsHerMark({ from, tag: kind, text }, kindsOff),
+          startedTurn: false,
+          verdict:     'held',
+        });
       } else
         lines.push({
           ...line,
@@ -432,6 +439,8 @@ const ledgerOf = (l: {
 });
 const handedOverMark = (tag: string, body: string) =>
   isHandedOver(tag, body) ? { handedOver: true as const } : {};
+const needsHerMark = (...ping: Parameters<typeof rideWaitMs>) =>
+  rideWaitMs(...ping) === undefined ? {} : { needsHer: true as const };
 // a wing holds nothing, yet its members' pings are logged as main's are: `x hang-heal` finds the one left open there
 async function logWingPing(
   $: EngineInterface,
@@ -607,10 +616,7 @@ export async function receiveMessage(
         if (!isSaved) throw new Error('the held list did not save');
         const isLogged = await quietLog($, {
           ...line,
-          ...(rideWaitMs({ from, tag, text: body }, await quietKindsOff($)) ===
-          undefined
-            ? {}
-            : { needsHer: true as const }),
+          ...needsHerMark({ from, tag, text: body }, await quietKindsOff($)),
           startedTurn: false,
           verdict:     'held',
         });

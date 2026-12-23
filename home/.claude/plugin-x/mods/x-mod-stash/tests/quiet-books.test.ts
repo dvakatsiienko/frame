@@ -640,6 +640,26 @@ test('a push and an untagged message at once log a line apiece', async ($, on) =
   ]);
 });
 
+test('a glued ping that waits on her, and one handed over, say so in the log', async ($, on) => {
+  const w = world(on);
+  await start($);
+  await fromAppText(
+    $,
+    gluedPrompt(
+      message('[answer] the cap is per chunk?'),
+      message('[done] final on 42dce52c', 'B'),
+    ),
+  );
+  expect(
+    logOf(w)
+      .filter((l) => l.verdict === 'held' || l.verdict === 'passed')
+      .map((l) => [ l.from, l.verdict, l.needsHer, l.handedOver ]),
+  ).toEqual([
+    [ MEMBER, 'held', true, undefined ],
+    [ 'B', 'passed', undefined, true ],
+  ]);
+});
+
 test('a glued message names its sender by session id', async ($, on) => {
   const w = answering(on);
   await start($);

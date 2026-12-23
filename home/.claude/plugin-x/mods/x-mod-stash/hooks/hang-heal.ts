@@ -57,6 +57,7 @@ type HangEvent = {
 // the stamp whose events this process last read, and whether it told a stale watcher in this stretch
 let seenStamp: number | undefined;
 let isStaleTold = false;
+let lastStatus: WatcherStatus | undefined;
 
 function parsed(text: string | undefined): unknown {
   try {
@@ -107,16 +108,12 @@ async function watcherNow($: EngineInterface) {
   const home = await homeDir($).catch(() => undefined);
   if (!home) return undefined;
   const dir = `${ home }/.claude/shelf/hang-heal`;
-  const status = parsed(
+  const read = parsed(
     await $.fs.read(`${ dir }/status.json`).catch(() => undefined),
-  ) as
-    | {
-        deliver?:   unknown;
-        rows?:      { sid: string; state: string }[];
-        stamp?:     unknown;
-        toldRules?: string[];
-      }
-    | undefined;
+  ) as WatcherStatus | undefined;
+  // a file that does not read says nothing of the switch: the last one read stands, and its stamp ages into «down»
+  lastStatus = read ?? lastStatus;
+  const status = lastStatus;
   const stamp = typeof status?.stamp === 'number' ? status.stamp : undefined;
   const age = (await $.clock.now()) - (stamp ?? 0);
 
@@ -125,9 +122,10 @@ async function watcherNow($: EngineInterface) {
     dir,
     isDelivering: status?.deliver === true,
     isStale:      age >= STALE_MS,
-    rows:         status?.rows ?? [],
+    isUnread:     !status,
+    rows:         status?.rows,
     stamp,
-    toldRules:    status?.toldRules ?? [],
+    toldRules:    status?.toldRules,
   };
 }
 
@@ -143,6 +141,13 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
   const owner = ownerOf(await selfRecord($).catch(() => undefined));
   const watcher = owner ? await watcherNow($) : undefined;
   if (!owner || !watcher) return;
+  // unread since this module loaded: a clio that was reading events counts the watcher's silence from now
+  if (watcher.isUnread) {
+    if ((await $.store.get(HANG_READ + owner)) !== undefined)
+      lastStatus = { deliver: true, stamp: await $.clock.now() };
+
+    return;
+  }
   // delivery off forgets the cursor, so turning it on again starts at the log's end and never floods what it held back
   if (!watcher.isDelivering) {
     if ((await $.store.get(HANG_READ + owner)) !== undefined)
@@ -171,7 +176,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
 async function isParkOver(
   $: EngineInterface,
   owner: string,
-  toldRules: string[],
+  toldRules: string[] | undefined,
   wake: HangWake,
 ) {
   const rows = (await registry($)).filter((r) => r.isAlive);
@@ -186,6 +191,8 @@ async function isParkOver(
     return false;
   }
   if (wake !== 'held-by-park') return true;
+  // no status read since this module loaded: who still stands is not known yet
+  if (!toldRules) return false;
   const notes = ((await $.store.get(HANG_NOTES + owner)) ?? []) as HangNote[];
   // the watcher keeps a key of each line while its member still stands in it («parked|<sid>», «ping|<sid>|<at>»,
   // «quiet|<sid>»), a keep-hot ping's blip read through
@@ -220,6 +227,7 @@ async function answeredDialogsDropped(
   rows: Watcher[ 'rows' ],
   wake: HangWake,
 ) {
+  if (!rows) return wake;
   const notes = ((await $.store.get(HANG_NOTES + owner)) ?? []) as HangNote[];
   const left = notes.filter(
     (n) =>
@@ -348,10 +356,17 @@ export async function hangNotesGivenBack(
   if (wake && (await $.store.get(HANG_WAKE + owner)) !== true)
     await $.store.set(HANG_WAKE + owner, wake);
 }
+type WatcherStatus = {
+  deliver?:   unknown;
+  rows?:      { sid: string; state: string }[];
+  stamp?:     unknown;
+  toldRules?: string[];
+};
 type Watcher = NonNullable<Awaited<ReturnType<typeof watcherNow>>>;
 type HangTaken = NonNullable<Awaited<ReturnType<typeof takeHangNotes>>>;
 
 export function resetHangHeal() {
   seenStamp = undefined;
   isStaleTold = false;
+  lastStatus = undefined;
 }

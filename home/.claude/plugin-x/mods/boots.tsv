@@ -42,6 +42,7 @@ x-mod-stash	tests/dots.test.ts	0
 x-mod-stash	tests/emoji-swap.test.ts	1	
 x-mod-stash	tests/fields-switch.test.ts	1	
 x-mod-stash	tests/fields.test.ts	1	
+x-mod-stash	tests/hang-heal.test.ts	1	
 x-mod-stash	tests/held.test.ts	1	
 x-mod-stash	tests/herdr-state.test.ts	1	
 x-mod-stash	tests/hot.test.ts	1	

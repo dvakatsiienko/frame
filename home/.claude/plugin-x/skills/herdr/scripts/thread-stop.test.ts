@@ -128,6 +128,15 @@ test('a thread Claude Code no longer lists is marked only once its process is go
   expect([ early, code, t.isMarked(), t.heard() ]).toEqual([ false, 0, true, '' ]);
 });
 
+test('a live thread stopped by its pid is noted for the watcher too', async () => {
+  const t = leavingThread('exit 0');
+  await t.up();
+  t.list();
+  const { code } = await t.run(`${ t.pid }`, `${ t.pid }`);
+  t.end();
+  expect([ code, t.isNoted(), t.isMarked() ]).toEqual([ 0, true, true ]);
+});
+
 test('one still listed two seconds on never heard: it is told, then marked', async () => {
   const t = leavingThread('exit 0');
   await t.up();
