@@ -826,7 +826,7 @@
       },
       "name": "brief summon",
       "needsApply": true,
-      "purpose": "check a summon command's preflight steps; --apply records the thread and prints the command that starts it, a check does neither",
+      "purpose": "check a summon command's preflight steps; only --apply records the thread and prints the command that starts it",
       "steps": [
         "argv",
         "role",
