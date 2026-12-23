@@ -588,6 +588,16 @@
   - then that commit raises no «main already carries a commit» finding and no «already changed on main» one; a commit no `landed:` line names still refuses, so a fresh ticket with a stray commit stays red; a line naming no hash, a hash under 7 characters or another ticket's commit names nothing
   - decision: the spec section is the one door, a lane plan is none: preflight reads a section, never a plan file (clio's FRM-582 find, 3 Dec)
 
+## smn
+
+- ✅ `x smn` starts a fleet member's thread from dima's terminal, one key a question
+  - given a terminal, when bare `x smn` runs, then one view asks who (`c` 🦉 clio, `k` 💻 cc, `l` 🫧 lean, `t` 🪼 tilde) and where (`t` this terminal, `h` herdr), one key each, no enter; a cc's name and a cc's or lean's folder keep a default on enter; tilde is always in herdr
+  - given a word typed after it (`x smn k h '🔥 firelink' ~/projects/bytes`), then its question is skipped, and a typed name skips the folder's too
+  - then the shell function `smn` gets each answer as its own argument and runs the start: in this terminal x becomes the thread once its trace is written; in herdr x waits and prints the start script's last line, exit 1 with that line when it failed
+  - given `esc` or `ctrl+c` at any question, then nothing starts, exit 0; given no terminal, an agent's env or an unknown letter, then nothing starts, exit 2
+  - decision: the starts stay in `home/.config/zsh-custom/aliases.zsh`, one table for both, while dima tries the two side by side; the one he drops leaves (FRM-771)
+  - proof: x/go/smn_test.go
+
 ## probe
 
 - ✅ `x probe bare` asks claude with none of our setup
