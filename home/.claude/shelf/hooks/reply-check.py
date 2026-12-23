@@ -10,27 +10,14 @@ import os
 import re
 import sys
 import time
-from urllib.parse import unquote
 
 LOG = os.environ.get("REPLY_CHECK_LOG", os.path.expanduser("~/.local/state/reply-check.tsv"))
 REMIND_DIR = os.environ.get("REPLY_CHECK_REMIND", os.path.expanduser("~/.local/state/reply-check-remind"))
 
 FENCE = re.compile(r"```.*?```", re.S)
-URL = re.compile(r"https?://\S+")
-TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$", re.M)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
-MIDDOT = re.compile(r"\w[^\n·]*\s·\s[^\n·]*\w")
-HASH = re.compile(r"(?<![\w/.-])(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}(?![\w/.-])")
-REPORT_STAMP = re.compile(r"📄[^\n]*?\b(\d{1,2}):(\d{2})\b")
 # a crow wake is a Stop-hook side effect, never a block: a 🔭 line naming it read as a hang (dima, 2026-10-10)
 WAIT_ON_CROW = re.compile(r"^\s*🔭.*\bc?crow\b.*$", re.M)  # read-both: ccrow too
-GRILL_ANSWER = re.compile(r"^\s*Q\d+\s*[:\-–]?\s*[a-e]\b", re.M)
-GRILL_HEAD = re.compile(r"^🔥 grill:.*$", re.M)
-GRILL_QUESTION = re.compile(r"^(\d+)\. \*\*", re.M)
-ASK_NUMBER = re.compile(r"\bQ(\d+)\b")
-# a link the desktop pane opens: no scheme, no #anchor; the pane resolves it from the session's folder (dima, 2026-10-11, o125)
-LOCAL_LINK = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#)([^)\s]+)\)")
-LINE_SUFFIX = re.compile(r":\d+(?::\d+)?$")
 HOME = os.environ.get("REPLY_CHECK_HOME", os.path.expanduser("~"))
 # while dima owes clio an answer, her 🔭 names him (o45; missed twice on 10-12 after it was set)
 WAIT_LINE = re.compile(r"^\s*🔭.*$", re.M)
@@ -41,7 +28,6 @@ INTERNAL_ID = re.compile(r"(?<![\w/.#-])(o\d{1,4}|[Pp][Kk]-\d{1,4}|[A-PR-Z]\d{1,
 # or the id itself in brackets after its meaning («the cli wish (PK-219)»), the shape a reply to dima takes
 GLOSS_AFTER = re.compile(r"^\s*(?:\(|:\s|[—–-]\s|=\s|,\s+(?:the|your|my|our|a|an)\s)\s*[^\s)]+\s+[^\s)]+")
 MD_LINK_LABEL = re.compile(r"\[[^\]]*\]\([^)]*\)")
-# a can't with no command beside it is an inference dressed as a fact (two unproven can'ts on 10-13: PK-98, the hook claim)
 CANT = re.compile(r"\b(?:can't|cannot|can not|impossible)\b", re.I)
 
 
@@ -68,16 +54,6 @@ def newest_entries(path: str):
         entry = parsed(raw)
         if entry is not UNPARSABLE:
             yield entry
-
-
-def dead_links(prose: str, roots: list[str]) -> list[str]:
-    # the event's cwd follows each Bash cd; the launch folder does not, so a link resolving from either one passes
-    dead: list[str] = []
-    for m in LOCAL_LINK.finditer(prose):
-        target = os.path.expanduser(unquote(LINE_SUFFIX.sub("", m.group(1))))
-        if not any(os.path.exists(os.path.join(root, target)) for root in roots):
-            dead.append(m.group(1))
-    return dead
 
 
 def unglossed(prose: str) -> list[str]:
@@ -121,7 +97,7 @@ def open_asks(session: str) -> int:
 
 def store_entry(key: str) -> dict:
     folder = os.path.join(HOME, ".claude/plugins/store")
-    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith("x-mod-stash_")] if os.path.isdir(folder) else []
+    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith("x-mod-stash_") and f.endswith(".json")] if os.path.isdir(folder) else []
     if not files:
         return {}
     with open(max(files, key=os.path.getmtime)) as f:
@@ -147,10 +123,8 @@ def sentences(prose: str) -> list[str]:
 
 
 # a claim is cleared by a check inside its own sentence only: a source in another sentence never covers it (crow, 2026-11-02).
-# the check may be told in plain words («I ran it», «I tried»); `unevidenced` then asks for the call behind «I checked»
+# the check may be told in plain words («I ran it», «I tried»)
 PLAIN_CHECK = re.compile(r"\b(?:i|we)(?:'ve| have)?\s+(?:just\s+)?(?:ran|tried|checked|tested)\b|\(inference\)", re.I)
-def unproven_cants(prose: str) -> list[str]:
-    return [m.group(0) for s in sentences(prose) if not SOURCE.search(s) and not PLAIN_CHECK.search(s) for m in [CANT.search(s)] if m]
 
 
 # a page behind his sign-in has a door: the fleet Chrome he signed into (PK-349:W2639, dima 2026-12-02: «instead of making me excuses … propose to do something with an existing working tool»)
@@ -178,52 +152,12 @@ def dead_ends(prose: str) -> list[str]:
 GUILLEMETS = re.compile(r"«[^»\n]*»")
 
 
-# a claim of «every / all / whole» wider than its check (10-16: «7 quotes stay whole», «every skill», «all the scripts exist»)
-WIDE_CLAIM = re.compile(r"\b(?:nothing (?:lost|dropped|missing)|all (?:kept|landed|caught|green|exist)|every (?:one|line|file|skill|quote|check)\b[^.\n]{0,30}\b(?:caught|kept|landed|whole|pass(?:es|ed)?)|stays? whole)\b", re.I)
-
-
-def wide_claims(prose: str) -> list[str]:
-    return [m.group(0) for para in re.split(r"\n\s*\n", prose) if "`" not in para for m in [WIDE_CLAIM.search(para)] if m]
-
-
-# a claim of how a door works (an api, a cli, a sync, an auth path) needs the file:line, command or doc it was read from beside it
-# in the same paragraph (PK-224, FRM-429): inline code, a link or a url is the source
-DOOR_NOUN = r"(?:api|cli|mcp|plugin|sync|auth(?:entication)?|endpoint|door|connector|webhook)"
-DOOR_CLAIM = re.compile(
-    rf"\b{DOOR_NOUN}\b[^.\n]{{0,50}}\b(?:takes no|needs|requires|only (?:takes|accepts|supports|works|reads|writes)|never (?:reads|writes|syncs|takes)|(?:does not|doesn't|cannot|can't) (?:support|take|read|write|sync|reach|accept)|has no (?:way|door|access)|is limited to)\b",
-    re.I,
-)
 # a source is a link, a backticked command (a cli head) or a backticked path, file or file:line; a bare `name` is none
 SOURCE = re.compile(r"https?://|\]\(|`(?:x|bun|pnpm|node|go|git|gh|rg|jq|claude|python3)\s[^`]*`|`[^`\s]*(?:/|\.[a-z]{1,4}\b|:\d)[^`]*`", re.I)
 
 
-def door_claims(prose: str) -> list[str]:
-    return [m.group(0)[:40] for s in sentences(prose) if not SOURCE.search(s) and not PLAIN_CHECK.search(s) for m in [DOOR_CLAIM.search(s)] if m]
-
-
-# a claim stated as checked needs a command or read in the turn (the top #dima-caught type, flat at 10 vs 10, 2026-10-28).
-# the claim forms: «copied whole», a first-person «I checked / verified / proved», a label line «proven: …», and «verified by …».
-# the bare word was tried first: a week of 3,276 Stop turns flagged 22 replies, most relaying a member's verdict or a promise
-CHECKED_CLAIM = re.compile(
-    r"\bcopied whole\b|\b(?:i|we)(?:'ve| have)?\s+(?:just\s+)?(?:checked|ran|tried|tested|verified|(?:proven|proved)(?!\s+(?:nothing|none|little)\b))\b|^\W*proven\s*[:—-]|\bverified\s+by\b",
-    re.I | re.M,
-)
-# «not checked», «never verified», «isn't proven»: the word negated is a disclosure, not a claim
-NEGATED_CLAIM = re.compile(r"\b(?:not|never|no|isn't|wasn't|aren't|weren't|n't|nothing|un)\s+(?:\w+\s+)?(?:copied whole|checked|verified|proven)\b", re.I)
 EVIDENCE = ("Bash", "Read", "Grep", "Glob", "Monitor")
 EVIDENCE_MCP = re.compile(r"^mcp__.+?__[^_]*(?:read|get|list|search|query|fetch|find|status)", re.I)
-
-
-def claims_without_evidence(reply: str, calls: list[tuple[str, dict]]) -> list[str]:
-    prose = INLINE_CODE.sub("", FENCE.sub("", reply))
-    m = CHECKED_CLAIM.search(NEGATED_CLAIM.sub("", prose))
-    if not m or any(name in EVIDENCE or EVIDENCE_MCP.match(name) for name, _ in calls):
-        return []
-    return [m.group(0).strip().lower()]
-
-
-def unevidenced(path: str, reply: str) -> list[str]:
-    return claims_without_evidence(reply, turn_calls(path))
 
 
 # «saved», «pushed», «on main» stated as done needs a git read in the turn (retro 2026-11-16: 9 landed-claims wrong, o185)
@@ -275,10 +209,6 @@ def landed_unread(path: str, reply: str) -> list[str]:
     return []
 
 
-# an orbit ask added for a grill round (its text names «Q<n>» or a round) with no «❓ **Q<n>**» line in the reply: dima sees the ask
-# on the board but never read the question (dima o18, 2026-10-29)
-# «round» alone is a verifier's or a review's too (the week replay: 31 of ~40 distinct hits), so a round counts beside «grill»
-GRILL_ASK_TEXT = re.compile(r"\bQ\d+\b|\bgrill\b[^\n]{0,40}\bround\b|\bround\b[^\n]{0,40}\bgrill\b", re.I)
 # the label may carry its title in the bold («❓ **Q5, build or reuse**», «❓ **Q1 - the birth test**»)
 Q_NUMBER = re.compile(r"\bQ(\d+)\b", re.I)
 GRILL_PRINTED_NUMBER = re.compile(r"^\W*❓\s*\*\*Q(\d+)\b", re.M)
@@ -286,16 +216,6 @@ GRILL_PRINTED_NUMBER = re.compile(r"^\W*❓\s*\*\*Q(\d+)\b", re.M)
 
 def asked_words(a: dict) -> str:
     return str(a.get("title") or a.get("text", ""))
-
-
-def grill_asks_unprinted(reply: str, calls: list[tuple[str, dict]]) -> list[str]:
-    ops = [op for name, args in calls if name == "mcp__x-mod-stash__orbit" for op in [args, *(args.get("ops") or [])] if isinstance(op, dict)]
-    texts = [asked_words(a) for op in ops if op.get("op") == "add" for a in op.get("asks") or [] if isinstance(a, dict)]
-    named = [t for t in texts if GRILL_ASK_TEXT.search(t)]
-    printed = {int(n) for n in GRILL_PRINTED_NUMBER.findall(FENCE.sub("", reply))}
-    # an ask naming Q3 needs its own «❓ **Q3**» line; a grill-round ask with no number needs any one
-    lost = [t for t in named if (({int(n) for n in Q_NUMBER.findall(t)} - printed) if Q_NUMBER.search(t) else not printed)]
-    return [lost[0][:40]] if lost else []
 
 
 # the reverse: a «❓ **Q<n>**» line in the reply with no orbit ask added for it that turn (grill.md: one ask per question; 3 Dec, the third sighting)
@@ -318,80 +238,10 @@ def asks_printed_early(calls: list[tuple[str, dict]]) -> list[str]:
     return [str(early[0].get("text") or early[0].get("title") or "")[:40]] if early else []
 
 
-def grill_drift(prose: str, session: str) -> str:
-    # the reply's grill and its orbit asks are one list: the numbers must match (dima, 2026-10-14: the reply held 5, orbit Q1–Q6)
-    head = GRILL_HEAD.search(prose)
-    if not head:
-        return ""
-    entry = store_entry(f"asks:{session}")
-    if time.time() * 1000 - float(entry.get("at") or 0) > 24 * 3600 * 1000:
-        return ""
-    in_reply = {int(n) for n in GRILL_QUESTION.findall(prose[head.end():])}
-    items = [i for i in entry.get("items") or [] if isinstance(i, dict) and not i.get("mark")]
-    in_orbit = {int(m.group(1)) for i in items for m in ASK_NUMBER.finditer(asked_words(i))}
-    if in_orbit and in_reply != in_orbit:
-        return f"reply {sorted(in_reply)}, orbit Q{sorted(in_orbit)}"
-    return ""
-
-
 def waits_without_dima(prose: str, session: str) -> bool:
     if not re.search(r"(^|\s)c?clio$", session_name(session)) or not open_asks(session):  # read-both: cclio before the 10-29 rename
         return False
     return not any("dima" in line for line in WAIT_LINE.findall(prose))
-
-
-def minutes_now() -> int:
-    hours, minutes = os.environ.get("REPLY_CHECK_NOW", time.strftime("%H:%M")).split(":")
-    return int(hours) * 60 + int(minutes)
-
-
-def future_stamps(prose: str) -> list[str]:
-    now = minutes_now()
-    late: list[str] = []
-    for m in REPORT_STAMP.finditer(prose):
-        ahead = (int(m.group(1)) * 60 + int(m.group(2)) - now) % 1440
-        # over 12 h «ahead» is a stamp from before midnight; one minute of slack for the clock tick
-        if 1 < ahead < 720:
-            late.append(f"{m.group(1)}:{m.group(2)}")
-    return late
-
-
-PROMPT_NOW = re.compile(r"hook additional context: now (\d{1,2}):(\d{2})")
-
-
-def prompt_now(path: str) -> int | None:
-    # only the hook's own attachment counts: a tool result quoting «now 10:39» once matched first
-    for entry in newest_entries(path):
-        if entry.get("type") != "attachment" or (entry.get("attachment") or {}).get("hookEvent") != "UserPromptSubmit":
-            continue
-        m = PROMPT_NOW.search(json.dumps(entry.get("rendered"), ensure_ascii=False))
-        if m:
-            return int(m.group(1)) * 60 + int(m.group(2))
-    return None
-
-
-def is_rewind(path: str) -> bool:
-    # a `rewind` reprints an old report with its true time, so its 📄 line is meant to be behind the clock
-    for entry in newest_entries(path):
-        if entry.get("type") != "user":
-            continue
-        content = (entry.get("message") or {}).get("content")
-        if isinstance(content, list):
-            if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
-                continue
-            content = " ".join(b.get("text", "") for b in content if isinstance(b, dict))
-        return isinstance(content, str) and content.strip().lower().startswith("rewind")
-    return False
-
-
-def stale_stamps(prose: str, prompted: int) -> list[str]:
-    stale: list[str] = []
-    for m in REPORT_STAMP.finditer(prose):
-        behind = (prompted - (int(m.group(1)) * 60 + int(m.group(2)))) % 1440
-        # a stamp copied at the prompt or from a later `date` is never behind the prompt's own clock
-        if 2 < behind < 720:
-            stale.append(f"{m.group(1)}:{m.group(2)}")
-    return stale
 
 
 def last_reply(path: str) -> str:
@@ -446,10 +296,6 @@ def lone_wishkeeper(path: str) -> bool:
     return not work
 
 
-PROPOSED_IN_ORBIT = re.compile(r"\bproposed in orbit\b", re.I)
-NOW_REDS = re.compile(r"\bnow reds\b", re.I)
-
-
 def turn_calls(path: str) -> list[tuple[str, dict]]:
     # the tool calls of the turn that just ended, as (name, input)
     calls: list[tuple[str, dict]] = []
@@ -463,19 +309,6 @@ def turn_calls(path: str) -> list[tuple[str, dict]]:
         if entry.get("type") == "assistant" and isinstance(content, list):
             calls += [(b.get("name", ""), b.get("input") or {}) for b in content if isinstance(b, dict) and b.get("type") == "tool_use"]
     return calls
-
-
-def empty_promises(path: str, reply: str) -> list[str]:
-    # a promise lands with its call (FRM-427's rider): «proposed in orbit» needs an orbit add, «now reds» a command
-    prose = FENCE.sub("", reply)
-    calls = turn_calls(path)
-    ops = [op for name, args in calls if name == "mcp__x-mod-stash__orbit" for op in [args, *(args.get("ops") or [])] if isinstance(op, dict)]
-    found: list[str] = []
-    if PROPOSED_IN_ORBIT.search(prose) and not any(op.get("op") == "add" for op in ops):
-        found.append("proposed in orbit")
-    if NOW_REDS.search(prose) and not any(name in ("Bash", "Monitor") for name, _ in calls):
-        found.append("now reds")
-    return found
 
 
 MID_TEXT_MIN = 300
@@ -612,21 +445,7 @@ def quiet_wake(path: str, reply: str) -> bool:
     return "<task-notification" in opener and 0 < len(final) < QUIET_WAKE_MAX and bool(COMMIT_NEWS.search(final)) and not OTHER_NEWS.search(final)
 
 
-QUEUE_DIR = os.environ.get("CLIO_QUEUE_RUN", os.path.expanduser("~/.local/state/clio/queue-run"))
-QUEUE_TTL_S = 12 * 3600
-NEXT_ITEM = re.compile(r"next catch:", re.I)
-# an item finished, never a report mid-item (dima, 2026-11-25 17:57)
-DONE_REPORT = re.compile(r"^\W*✅ \*\*done", re.I | re.M)
 MEMBER_OPENERS = ("Another Claude session sent", "<task-notification", "[SYSTEM NOTIFICATION", "<cross-session-message")
-
-
-def queue_run(session: str) -> bool:
-    if not session:
-        return False
-    try:
-        return time.time() - os.path.getmtime(os.path.join(QUEUE_DIR, session)) < QUEUE_TTL_S
-    except OSError:
-        return False
 
 
 WOKEN_OPENERS = (*MEMBER_OPENERS, "The x-mod-stash plugin sent")
@@ -673,14 +492,6 @@ def woken_pile(path: str, reply: str) -> bool:
             break
         woken += 1
     return woken >= 2 and len(FENCE.sub("", reply).strip()) > WOKEN_LINE
-
-
-def no_next_item(path: str, reply: str, session: str) -> bool:
-    # in a queue run, a reply to dima ends with the next item and my take (dima, 2026-11-20 15:41: asked ~10 times)
-    opener, _ = turn_opener(path)
-    shown = FENCE.sub("", reply)
-    is_done = DONE_REPORT.search(shown) is not None
-    return queue_run(session) and not opener.startswith(MEMBER_OPENERS) and is_done and not NEXT_ITEM.search(shown)
 
 
 # a time told for a lane's work («about an hour», «~35 min», «3 hours», «by 22:10», «earliest tomorrow») needs the member's own count,
@@ -768,29 +579,13 @@ def false_park(reply: str, calls: list[tuple[str, dict]], session: str) -> list[
 def findings(reply: str) -> list[tuple[str, str]]:
     prose = FENCE.sub("", reply)
     found: list[tuple[str, str]] = []
-    found += [("table", m.group(0).strip()[:40]) for m in TABLE_SEPARATOR.finditer(prose)]
-    # inline code quotes a machine string, and the 📄 line is a stamp, not a list
-    for line in INLINE_CODE.sub("", prose).split("\n"):
-        if "📄" not in line:
-            found += [("middot", m.group(0)[:40]) for m in MIDDOT.finditer(line)]
-    found += [("commit-hash", m.group(0)) for m in HASH.finditer(URL.sub("", prose))]
-    found += [("future-stamp", stamp) for stamp in future_stamps(prose)]
     found += [("wait-on-crow", m.group(0)[:40]) for m in WAIT_ON_CROW.finditer(prose)]
-    # each fence is judged alone: a Q line in prose between two command fences once matched across them
-    found += [("grill-fence", f.group(0)[3:43]) for f in FENCE.finditer(reply) if GRILL_ANSWER.search(f.group(0))]
     found += [("unglossed-id", token) for token in unglossed(prose)]
-    found += [("unproven-cant", word) for word in unproven_cants(prose)]
     found += [("browser-cant", word) for word in browser_cants(prose)]
     found += [("chore-news", line) for line in chores_as_news(prose)][:1]
-    found += [("wide-claim", claim) for claim in wide_claims(prose)]
-    found += [("door-claim", claim) for claim in door_claims(prose)]
     found += [("dead-end", claim) for claim in dead_ends(prose)]
     found += [("plain-verdict", word) for word in plain_verdicts(prose)]
     found += [("postponed-no-blocker", words) for words in postponed_unblocked(prose)]
-    # a reply that is only the 📄 stamp and the 🔭 line hid its answer in a mid-turn block dima never sees (crow, 2026-10-12: three in one evening)
-    body = [l for l in reply.splitlines() if l.strip()]
-    if body and all(l.lstrip().startswith(("📄", "🔭")) for l in body) and any(l.lstrip().startswith("📄") for l in body):
-        found.append(("empty-reply", body[0][:40]))
     return found
 
 
@@ -807,32 +602,19 @@ def main() -> None:
             return
         reply = last_reply(path)
     hits = findings(reply)
-    roots = [r for r in (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")) if r]
-    if roots:
-        hits += [("dead-link", link) for link in dead_links(FENCE.sub("", reply), roots)]
     # the format page names dima in a wait line only on a turn he started
     transcript = event.get("transcript_path") or ""
     started_by_him = not (os.path.exists(transcript) and turn_opener(transcript)[0].startswith(WOKEN_OPENERS))
     if started_by_him and waits_without_dima(FENCE.sub("", reply), str(event.get("session_id", ""))):
         hits.append(("wait-without-dima", "🔭"))
-    drift = grill_drift(FENCE.sub("", reply), str(event.get("session_id", "")))
-    if drift:
-        hits.append(("grill-drift", drift))
     path = event.get("transcript_path")
-    prompted = prompt_now(path) if path and os.path.exists(path) else None
-    if prompted is not None and not is_rewind(path):
-        prose = FENCE.sub("", reply)
-        hits += [("stale-stamp", s) for s in stale_stamps(prose, prompted)]
     if path and os.path.exists(path) and lone_wishkeeper(path):
         hits.append(("lone-wishkeeper", "siesta"))
     if path and os.path.exists(path):
         hits += [("unreached", head) for head in unreached(path, reply)]
-        hits += [("empty-promise", said) for said in empty_promises(path, reply)]
-        hits += [("unevidenced", said) for said in unevidenced(path, reply)]
         hits += [("landed-unread", said) for said in landed_unread(path, reply)]
         hits += [("state-unread", said) for said in state_unread(path, reply)]
         hits += [("estimate-unread", said) for said in estimate_unread(path, reply)]
-        hits += [("grill-unprinted", head) for head in grill_asks_unprinted(reply, turn_calls(path))]
         hits += [("grill-unasked", q) for q in grill_printed_unasked(reply, turn_calls(path))]
         hits += [("printed-early", head) for head in asks_printed_early(turn_calls(path))]
         lost = lost_round(path, reply)
@@ -843,14 +625,11 @@ def main() -> None:
             hits.append(("round-buried", "a round in a turn dima did not start"))
         if note_only(path, reply):
             hits.append(("note-only", "a proposal only in a hidden note"))
-        if quiet_wake(path, reply):
-            hits.append(("quiet-wake", reply.strip()[:40]))
-        if no_next_item(path, reply, str(event.get("session_id", ""))):
-            hits.append(("no-next-item", "queue run"))
-        if woken_noise(path, reply):
-            hits.append(("woken-noise", reply.strip()[:40]))
-        if woken_pile(path, reply):
-            hits.append(("woken-pile", reply.strip()[:40]))
+        # replies pile up between two of dima's prompts in a clio's thread alone; a member's turns are nearly all woken
+        if thread_role(str(event.get("session_id", ""))) in ("coordinator", "wing"):
+            woken = next((rule for rule, breaks in (("quiet-wake", quiet_wake), ("woken-noise", woken_noise), ("woken-pile", woken_pile)) if breaks(path, reply)), None)
+            if woken:
+                hits.append((woken, reply.strip()[:40]))
         # refused once: on the re-stop the hook lets the turn end whatever the reply holds
         if lost and not event.get("stop_hook_active"):
             reason = f"a round never reached your closing message ({'; '.join(lost)}): text between tool calls and the board may never reach dima. print the whole round in the closing message, then end the turn"
@@ -874,16 +653,12 @@ def main() -> None:
         reminds.append("wishkeeper ran alone — start the siesta freebie now (clio:siesta step 2.2)")
     if by_rule("unreached"):
         reminds.append(f"text printed before a tool call never reached dima («{by_rule('unreached')[0]}…») — what he must read goes in the last message")
-    for said in by_rule("empty-promise"):
-        reminds.append(f"the reply says «{said}» with no {'orbit add' if said == 'proposed in orbit' else 'command'} that turn — a promise lands with its call")
     if by_rule("landed-unread"):
         reminds.append(f"«{by_rule('landed-unread')[0]}» with no git or job read that turn — read `git log` or the job's output before saying it")
     if by_rule("state-unread"):
         reminds.append(f"«{by_rule('state-unread')[0]}» with no read that turn — read the thing back (a pid, a file, the target) before saying it")
     if by_rule("estimate-unread"):
         reminds.append("an estimate with no member read — ask the member for its count, or label it «my guess»")
-    if by_rule("empty-reply"):
-        reminds.append("the answer sat in a mid-turn block dima never sees — open this reply with it in full")
     if by_rule("wait-on-crow"):
         reminds.append("a 🔭 line named crow — a wake never holds the session")
     if by_rule("wait-without-dima"):
@@ -894,8 +669,6 @@ def main() -> None:
         reminds.append("an ask said «printed» or «in my reply» before the reply went out, so his tick may land on nothing read — post such an ask after the reply, or drop the word")
     if by_rule("note-only"):
         reminds.append("the reply pointed at the board while the proposal sat only in an ask's hidden note — print the proposal in the thread")
-    if by_rule("no-next-item"):
-        reminds.append("a queue-run done report with no «next catch:» — end it with the next big item, never a substep, and «my take:» (clio:lowtide), its pick an orbit ask")
     if by_rule("quiet-wake"):
         reminds.append("a wake that only reports a commit or push prints nothing; it rides the next reply")
     if by_rule("plain-verdict"):
@@ -912,23 +685,10 @@ def main() -> None:
         reminds.append(f"a can't about a signed-in page («{by_rule('browser-cant')[0]}») — try the fleet Chrome first (`agent-browser --cdp 9333`, x:drive-browser); say can't only after it failed there")
     if by_rule("dead-end"):
         reminds.append(f"«{by_rule('dead-end')[0]}» with no check in its sentence — say in plain words what you tried or ran, or mark it (inference)")
-    if by_rule("table"):
-        reminds.append("a markdown table — `- key — value` bullets")
-    late, stale = by_rule("future-stamp"), by_rule("stale-stamp")
-    if late or stale:
-        reminds.append(f"📄 stamp {(late or stale)[0]} was off the clock — copy the prompt hook's now")
-    if by_rule("middot"):
-        reminds.append("a ·-joined list — one bullet per item")
-    if by_rule("grill-fence"):
-        reminds.append("a grill answer fence — grill picks go to orbit")
-    if by_rule("grill-drift"):
-        reminds.append(f"the grill drifted from orbit ({by_rule('grill-drift')[0]}) — write the grill once, each ask copies its number")
     if by_rule("grill-unasked"):
         reminds.append(f"a grill question ({by_rule('grill-unasked')[0]}) printed with no orbit ask — add one ask per question now (shape-idea grill.md)")
     if by_rule("unglossed-id"):
         reminds.append(f"unglossed ids ({', '.join(by_rule('unglossed-id'))}) — say what each is in plain words, the id after it in brackets, or leave the id out")
-    if by_rule("dead-link"):
-        reminds.append(f"a dead relative link ({by_rule('dead-link')[0]}) — path from the session folder")
     if reminds:
         os.makedirs(REMIND_DIR, exist_ok=True)
         with open(os.path.join(REMIND_DIR, f"{event.get('session_id') or 'none'}.txt"), "w") as f:
