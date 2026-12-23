@@ -4,15 +4,15 @@ title: AFK keeps the Mac open when dima turns the screens off
 status: open
 assignee: []
 created_date: '2026-12-23T23:08:36Z'
-updated_date: '2026-12-23T23:08:38Z'
+updated_date: '2026-12-23T23:08:52Z'
 field_updated_at:
-  content: '2026-12-23T23:08:38.685Z'
+  content: '2026-12-23T23:08:52.480Z'
 labels:
   - s
 dependencies: []
-priority: now
+priority: next
 type: task
-ordinal: 8100
+ordinal: 11000
 workflow_history:
   - at: '2026-12-23T23:08:37Z'
     status: open
