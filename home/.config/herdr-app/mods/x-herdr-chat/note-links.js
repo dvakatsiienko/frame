@@ -3,7 +3,8 @@
 // click on the words selects as before. the text view draws the linked markdown; every offset the rest of the chat
 // holds (a mark, a find hit, a selection he reports) stands in the markdown as written, and goes through `at` or `back`.
 // words across bold, code marks or a line break are linked run by run; where no link can be at all (a code block, a code
-// span, a link, a table row) the mark stays and the note's row is its door
+// span, a link, a table row) the mark stays and the note's row is its door. the dollars herdr would read as a formula are
+// escaped on the same way
 
 import { fenceOpened, LIST_MARKER } from './markdown-rules.js';
 
@@ -64,6 +65,49 @@ function piecesOf(source, span) {
   return pieces;
 }
 
+// a dollar stands for itself in these: a code span or a fence, an indented line of code, an autolink, an address, a
+// link's url, an escape
+const DOLLAR = new RegExp(
+  [
+    '(?<!`)(`+)(?!`)[\\s\\S]*?(?<!`)\\1(?!`)',
+    `^(?: {4,}|\\t)(?![ \\t]*${ LIST_MARKER }\\s)[^\\n]*`,
+    '<[^>\\s]+>',
+    'https?:\\/\\/[^\\s<>)]+',
+    '\\]\\([^)\\n]*\\)',
+    '\\\\[\\s\\S]',
+    '(?<dollar>\\$)',
+  ].join('|'),
+  'gm',
+);
+
+/**
+ * the dollars to escape: herdr reads two in a paragraph as the ends of a formula and draws all between them raw, bold
+ * marks and links too («**$2** … $23», FRM-768:W17). only where markup stands between, since an escape goes with a copy
+ * @param {string} source @param {readonly NoteSpan[]} links
+ */
+function pairedDollars(source, links) {
+  /** @type {number[][]} */
+  const paragraphs = [[]];
+  let from = 0;
+
+  for (const { groups, index } of source.matchAll(DOLLAR)) {
+    if (!groups?.dollar) continue;
+    if (/\n[ \t]*\n/.test(source.slice(from, index))) paragraphs.push([]);
+    paragraphs.at(-1)?.push(index);
+    from = index;
+  }
+
+  return paragraphs.flatMap((dollars) => {
+    const [ first = 0 ] = dollars;
+    const last = dollars.at(-1) ?? 0;
+    const isBroken =
+      /[*_~[]/.test(source.slice(first, last)) ||
+      links.some((l) => l.start <= last && l.end > first);
+
+    return dollars.length > 1 && isBroken ? dollars : [];
+  });
+}
+
 /** the note a link of `linkNotes` opens, null for any other url @param {string} url */
 export const noteOfUrl = (url) => NOTE_LINK.exec(url)?.[ 1 ] ?? null;
 
@@ -103,32 +147,32 @@ export function linkNotes(source, spans) {
 
     return `](note:${ span.id })${ number && last.get(span.id) === span ? raised(number) : '' }`;
   };
-  /** what each link adds: its `[` before the words, its close after @type {{ at: number, size: number }[]} */
-  const adds = kept.flatMap((span) => [
-    { at: span.start, size: 1 },
-    { at: span.end, size: closeOf(span).length },
-  ]);
+  const dollars = isCode ? [] : pairedDollars(source, kept);
+  /** what is written into the markdown: a link's `[` and a dollar's `\\` stand before the words after them, a link's close after its words @type {{ at: number, isBefore: boolean, text: string }[]} */
+  const adds = [
+    ...kept.flatMap((span) => [
+      { at: span.start, isBefore: true, text: '[' },
+      { at: span.end, isBefore: false, text: closeOf(span) },
+    ]),
+    ...dollars.map((at) => ({ at, isBefore: true, text: '\\' })),
+    // at one place: the link that ends, the one that starts, the dollar it holds
+  ].sort((a, b) => a.at - b.at || Number(a.isBefore) - Number(b.isBefore));
   let linked = '';
   let from = 0;
 
-  for (const span of kept) {
-    linked += `${ source.slice(from, span.start) }[${ source.slice(span.start, span.end) }${ closeOf(span) }`;
-    from = span.end;
+  for (const { at, text } of adds) {
+    linked += source.slice(from, at) + text;
+    from = at;
   }
   linked += source.slice(from);
   /** a written offset in the linked markdown: one at a link's start stands on its words @param {number} offset */
   const at = (offset) =>
     adds.reduce(
-      (to, add, i) =>
-        // a `[` counts for the words after it, a `](…)` for the words before it ends
+      (to, add) =>
         to +
-        (i % 2 === 0
-          ? add.at <= offset
-            ? add.size
-            : 0
-          : add.at < offset
-            ? add.size
-            : 0),
+        (add.at < offset || (add.isBefore && add.at === offset)
+          ? add.text.length
+          : 0),
       offset,
     );
   /** a linked offset in the markdown as written @param {number} offset */
@@ -139,8 +183,8 @@ export function linkNotes(source, spans) {
     for (const add of adds) {
       const start = add.at + shift;
       if (offset <= start) break;
-      to -= Math.min(offset - start, add.size);
-      shift += add.size;
+      to -= Math.min(offset - start, add.text.length);
+      shift += add.text.length;
     }
 
     return to;

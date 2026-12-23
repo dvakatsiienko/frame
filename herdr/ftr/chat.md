@@ -79,6 +79,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ **bold** and *italic* in replies draw bold and italic
   - given the chat's font is Sans
   - then a reply's markdown bold reads bold; seen only in the old chat (shot 1928), not yet in the new one
+  - ⬜ and two prices in one paragraph leave its bold, links and note links drawn: herdr reads a pair of dollars as a formula and shows all between them raw, so the chat escapes them (FRM-768:W17; proof: x-herdr-chat/note-links.test.ts::dollars in dima’s first line, 23 Dec)
   - decision: Sans is his pick in settings › general › font, Barlow by default, bold from that font's own files ([setup.md](setup.md))
 - 🐞 a triple click selects a reply's whole paragraph
   - given a reply's paragraph holds inline code and wraps

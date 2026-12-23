@@ -122,6 +122,80 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
     expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(linked);
   });
 
+  // FRM-768:W17: herdr reads a pair of dollars as a formula and draws the bold and the links between them raw
+  test.each([
+    [
+      'dima’s first line, 23 Dec',
+      'All seven cost about **$2 in pings** for the night. 27 would be about $10 a night and 64 about $23.',
+      [ 'All', '$23.' ],
+      '[All seven cost about](note:n1) **[\\$2 in pings](note:n1)** [for the night. 27 would be about \\$10 a night and 64 about \\$23.](note:n1)',
+    ],
+    [
+      'dima’s second line, 23 Dec',
+      'waking its coder costs about **$3**, against under $1 for a fresh one.',
+      [ 'waking', 'one.' ],
+      '[waking its coder costs about](note:n1) **[\\$3](note:n1)**[, against under \\$1 for a fresh one.](note:n1)',
+    ],
+    [ 'bold with no note', '**$2** or $3', null, '**\\$2** or \\$3' ],
+    [
+      'a note in a list item, no bold',
+      '- costs $2 now and $3 then',
+      [ '$2', 'now' ],
+      '- costs [\\$2 now](note:n1) and \\$3 then',
+    ],
+    [ 'one dollar', '**$2** in pings', null, '**$2** in pings' ],
+    [ 'no markup between', 'from $2 to $3', null, 'from $2 to $3' ],
+    [
+      'dollars in code',
+      '`$A` **b** `$B` ``c `$` d``',
+      null,
+      '`$A` **b** `$B` ``c `$` d``',
+    ],
+    [
+      'dollars in an address',
+      '<https://x.dev/$a> **b** https://x.dev/$b [c](https://x.dev/$c)',
+      null,
+      '<https://x.dev/$a> **b** https://x.dev/$b [c](https://x.dev/$c)',
+    ],
+    [
+      'dollars of two paragraphs',
+      'costs **$2**\n\nand **$3**',
+      null,
+      'costs **$2**\n\nand **$3**',
+    ],
+    [
+      'a fenced block',
+      '```sh\necho $A [x] $B\n```',
+      null,
+      '```sh\necho $A [x] $B\n```',
+    ],
+    [ 'dollars escaped already', '\\$2 **b** \\$3', null, '\\$2 **b** \\$3' ],
+  ] as const)('dollars in %s', (_what, source, words, drawn) => {
+    const spans = words
+      ? [
+          {
+            end:   source.indexOf(words[ 1 ]) + words[ 1 ].length,
+            id:    'n1',
+            start: source.indexOf(words[ 0 ]),
+          },
+        ]
+      : [];
+    expect(linkNotes(source, spans).source).toBe(drawn);
+  });
+
+  test('an offset after an escaped dollar finds its words and stands back where they were written', () => {
+    const source = 'about **$2 in pings** and $23 later';
+    const linked = linkNotes(source, [{ end: 19, id: 'n1', start: 8 }]);
+
+    for (const word of [ '$2', 'pings', 'and', '$23', 'later' ]) {
+      const start = source.indexOf(word);
+      const end = start + word.length;
+      const drawn = { end: linked.at(end), start: linked.at(start) };
+      expect(linked.source.slice(drawn.start, drawn.end)).toBe(word);
+      expect(linked.back(drawn)).toEqual({ end, start });
+    }
+  });
+
   test('its url names its note, any other names none', () => {
     expect([ noteOfUrl('note:n1'), noteOfUrl('path:0') ]).toEqual([ 'n1', null ]);
   });

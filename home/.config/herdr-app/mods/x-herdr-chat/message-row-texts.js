@@ -144,13 +144,7 @@ export function createMessageRowTexts(deps) {
     // words selected in it keep its markdown as last drawn, links and all: herdr reads a rewritten one as a new
     // text and lets them go; the links come after his next press (FRM-585:W77, the 🔎's round 1 P1)
     if (deps.heldIn(row.id).includes(block))
-      return drawn?.source === source
-        ? drawn.linked
-        : {
-            at:   (/** @type {number} */ n) => n,
-            back: (/** @type {{ start: number, end: number }} */ r) => r,
-            source,
-          };
+      return drawn?.source === source ? drawn.linked : linkNotes(source, []);
     // in the order he made them, so of two on the same words the newer is the link
     const made = deps.notesOn(row).map((n) => n.id);
     const marks = marksIn(row, block, source)
