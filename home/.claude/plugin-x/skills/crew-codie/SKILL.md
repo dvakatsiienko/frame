@@ -88,7 +88,7 @@ brief says which, and when it does not, ask once, up front.
 ## 3. «final» — the review chain
 
 «final» is a handshake: nothing merges before it, and it comes after your own review, once
-`x lane review <pr>` exits 0. when the last step is done, work this list in order:
+`x lane review --apply <pr>` exits 0. when the last step is done, work this list in order:
 
 1. **run the thing** (the dna's «run the thing first»), and land one screenshot in the pr. a live proof that writes
    shared pr state (the body, labels) is sixth sense's; you prove locally.
@@ -103,8 +103,8 @@ brief says which, and when it does not, ask once, up front.
    was spent at «final»; a round on an ancestor of the head still counts), then message «round N on <sha>»; the loop
    runs as the dna's pr pair says. on `clean` you post your done comment and send clio nothing: the sixth sense's `[done]` is the one report. `x lane review` stays yours; the reviewer handling in 5 and the hand-over in 6 are
    skipped.
-5. **the ci reviewer** on a pr, in `bytes` and `frame`: `x lane review <pr>` is its door, and it fires at once. it requests the one round, up to
-   the 1-round cap. run it once, at «final», never per push, alone in its call, after reading the push's result.
+5. **the ci reviewer** on a pr, in `bytes` and `frame`: `x lane review --apply <pr>` is its door, and it fires at once. it requests the one round.
+   run it once, at «final», never per push, alone in its call, after reading the push's result.
    fix what is real; answer «declined: <why>» on the thread.
 6. **hand over**, once both reviews are handled: the «final» line to the coordinator (dima is never added as a
    reviewer; clio merges): `[done]` + pr url + head sha + «final». leave no untracked file in the worktree,

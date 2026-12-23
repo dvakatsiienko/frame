@@ -59,7 +59,7 @@ var impls = map[string]Impl{
 	"lane show":       {Run: laneShow},
 	"lane takeover":   {Run: laneTakeover, Undone: "no member record moved"},
 	"lane seed":       {Run: seed, Undone: "the tree is as the hook left it"},
-	"lane review":     {Run: laneReview, Undone: "no review was requested"},
+	"lane review":     {Plan: reviewPlan, Apply: laneReview, Undone: "no review was requested", Ask: askReview, Unasked: reviewNotDue},
 	"lane pr-body":    {Plan: prBodyPlan, Apply: prBody, Undone: "the pr body is unchanged", Ask: askPRBody},
 	"lane merge-auto": {Plan: mergeAutoPlan, Apply: mergeAuto, Undone: "nothing was merged", Ask: askMergeAuto,
 		ReadOnly: func(flags Flags) bool {

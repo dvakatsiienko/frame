@@ -461,7 +461,7 @@
         }
       ],
       "name": "lane review",
-      "needsApply": false,
+      "needsApply": true,
       "purpose": "re-request a ci review that judged an older commit than the pr head; at the 1-round cap, name dima's label instead",
       "steps": ["pr", "rounds", "request"],
       "touches": ["github — the pr's labels, as the x-codie-cc app"]

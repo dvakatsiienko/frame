@@ -47,8 +47,28 @@ type reviewRun struct {
 	Conclusion string `json:"conclusion"`
 }
 
+// the reading of a pr's review state, the plan's fields in this order; review «due» is a request waiting on --apply
+type reviewReading struct {
+	PR     string `json:"pr"`
+	Branch string `json:"branch"`
+	Head   string `json:"head"`
+	Judged string `json:"judged"`
+	Rounds int    `json:"rounds"`
+	Cap    int    `json:"cap"`
+	Review string `json:"review"`
+	labels []label
+}
+
+// a reading with nothing to request is the answer itself, so it needs no --apply
+func reviewNotDue(plan any) bool { return plan.(reviewReading).Review != "due" }
+
+func askReview(plan any) string {
+	reading := plan.(reviewReading)
+	return fmt.Sprintf("request a review of #%s at %s?", reading.PR, short(reading.Head))
+}
+
 /* Verbs */
-func laneReview(r *Run, args []string, _ Flags) (any, error) {
+func reviewPlan(r *Run, args []string, _ Flags) (any, error) {
 	n := args[0]
 	if !prNumber.MatchString(n) {
 		return nil, usageFail(n+" is not a pr number", "x lane review <pr number>")
@@ -110,9 +130,9 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 	if len(rounds) > 0 {
 		judged = rounds[len(rounds)-1].HeadSha
 	}
-	data := func(review string) ordered {
-		return ordered{{"pr", n}, {"branch", pr.HeadRefName}, {"head", head}, {"judged", judged},
-			{"rounds", len(rounds)}, {"cap", reviewCap}, {"review", review}}
+	data := func(review string) reviewReading {
+		return reviewReading{PR: n, Branch: pr.HeadRefName, Head: head, Judged: judged,
+			Rounds: len(rounds), Cap: reviewCap, Review: review, labels: pr.Labels}
 	}
 	switch {
 	case !hasLane:
@@ -139,10 +159,18 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 				len(rounds), pr.HeadRefName, short(judged), short(head), n),
 			Next: "ask clio for dima's word on a second round of #" + n}
 	}
+	return data("due"), nil
+}
 
+func laneReview(r *Run, _ []string, _ Flags, plan any) (any, error) {
+	reading := plan.(reviewReading)
+	if reviewNotDue(plan) {
+		return reading, nil
+	}
+	n, head, judged := reading.PR, reading.Head, reading.Judged
 	if err := r.Step("request", "re-labelling "+reviewLabel, func() (string, error) {
 		// a label already on the pr fires no event: only a fresh add starts a round
-		removed := slices.Contains(pr.Labels, label{reviewLabel})
+		removed := slices.Contains(reading.labels, label{reviewLabel})
 		if removed {
 			if err := ghCodieOK("pr", "edit", n, "--remove-label", reviewLabel); err != nil {
 				return "", err
@@ -155,7 +183,7 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 			}
 			return "", err
 		}
-		return fmt.Sprintf("round %d of %d on %s", len(rounds)+1, reviewCap, short(head)), nil
+		return fmt.Sprintf("round %d of %d on %s", reading.Rounds+1, reviewCap, short(head)), nil
 	}); err != nil {
 		return nil, err
 	}
@@ -164,7 +192,8 @@ func laneReview(r *Run, args []string, _ Flags) (any, error) {
 		verdict = "the last verdict judged " + short(judged)
 	}
 	r.Done(fmt.Sprintf("review requested on %s; %s", short(head), verdict), "x lane review "+n)
-	return data("requested"), nil
+	reading.Review = "requested"
+	return reading, nil
 }
 
 func prBodyPlan(r *Run, args []string, _ Flags) (any, error) {

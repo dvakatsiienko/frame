@@ -78,7 +78,7 @@ func TestReviewRequestsTheFirstRoundUnderTheCap(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{`{"run_number":2,"head_branch":"other","head_sha":"` + headSha + `","status":"completed","conclusion":"success"}`})
 
-	got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+	got := xIn(t, t.TempDir(), env, "lane", "review", "--apply", "7")
 
 	log := calls(t, dir)
 	removed := strings.Index(log, "ghs_coder pr edit 7 --remove-label 🤖 review:requested")
@@ -91,12 +91,25 @@ func TestReviewRequestsTheFirstRoundUnderTheCap(t *testing.T) {
 	}
 }
 
+func TestReviewBareLookAtAStaleVerdictWritesNothing(t *testing.T) {
+	t.Parallel()
+	env, dir := fakeGh(t, []string{runOf(1, oldSha, "completed", "success")})
+
+	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_JOB=skipped"), "lane", "review", "7")
+
+	var envelope struct{ Status, Next string }
+	_ = json.Unmarshal([]byte(got.stdout), &envelope)
+	if got.code != 4 || envelope.Status != "confirm" || envelope.Next != "x lane review --apply 7" || strings.Contains(calls(t, dir), "pr edit") {
+		t.Fatalf("exit %d, want a confirm naming --apply and no label write:\n%s%s", got.code, calls(t, dir), got.stdout)
+	}
+}
+
 func TestReviewCountsNoRoundAnOlderPrRanOnTheReusedBranch(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{runCreated(1, oldSha, "2026-11-30T10:00:00Z")})
 	write(t, filepath.Join(dir, "pr.json"), `{"title":"a pr","createdAt":"2026-12-01T09:00:00Z","headRefName":"codie/x","headRefOid":"`+headSha+`","labels":[]}`)
 
-	got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+	got := xIn(t, t.TempDir(), env, "lane", "review", "--apply", "7")
 
 	if got.code != 0 || got.data["rounds"] != float64(0) || got.data["judged"] != "" || got.data["review"] != "requested" {
 		t.Fatalf("exit %d, want no round counted and a first request: %s", got.code, got.stdout)
@@ -132,7 +145,7 @@ func TestReviewCountsNoRoundForAGreenRunWithASkippedJob(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{runOf(1, headSha, "completed", "success")})
 
-	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_JOB=skipped"), "lane", "review", "7")
+	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_JOB=skipped"), "lane", "review", "--apply", "7")
 
 	if got.code != 0 || got.data["review"] != "requested" || !strings.Contains(calls(t, dir), "--add-label") {
 		t.Fatalf("exit %d, review %v, want a round requested:\n%s%s", got.code, got.data["review"], calls(t, dir), got.stdout)
@@ -165,7 +178,7 @@ func TestReviewCountsARoundOnlyWhenTheReviewerPosted(t *testing.T) {
 			feed(t, dir, "inline", c.inline...)
 			feed(t, dir, "reviews", c.review...)
 
-			got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+			got := xIn(t, t.TempDir(), env, "lane", "review", "--apply", "7")
 
 			if got.code != 0 || got.data["review"] != c.want {
 				t.Fatalf("exit %d, review %v, want %s\n%s", got.code, got.data["review"], c.want, got.stdout)
@@ -250,7 +263,7 @@ func TestReviewNamesTheRemovedLabelWhenTheAddFails(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{`{"run_number":2,"head_branch":"other","head_sha":"` + headSha + `","status":"completed","conclusion":"success"}`})
 
-	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_ADD_FAIL=1"), "lane", "review", "7")
+	got := xIn(t, t.TempDir(), append(env, "FAKE_GH_ADD_FAIL=1"), "lane", "review", "--apply", "7")
 
 	if got.code != 1 || !strings.Contains(calls(t, dir), "--remove-label") {
 		t.Fatalf("exit %d, calls:\n%s", got.code, calls(t, dir))
