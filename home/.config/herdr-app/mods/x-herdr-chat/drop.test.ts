@@ -17,6 +17,7 @@ const at = vi.hoisted(() => ({
   shared: new Map<string, unknown>(),
   timers: [] as ((() => void) & { ms: number })[],
   typed:  '',
+  wrote:  [] as string[],
 }));
 /** an element, kept in the order made */
 const element = vi.hoisted(() => (...made: unknown[]) => {
@@ -68,7 +69,12 @@ vi.mock('gpui-base', () => ({
   v_flex:                  element,
   v_virtual_list:          element,
 }));
-vi.mock('fs/promises', () => ({}));
+vi.mock('fs/promises', () => ({
+  mkdir:     async () => {},
+  writeFile: async (path: string) => {
+    at.wrote.push(path);
+  },
+}));
 vi.mock('herdr', () => ({
   agents:  () => at.agents,
   appHome: () => '/app',
@@ -97,6 +103,7 @@ vi.stubGlobal('localStorage', {
   setItem:    () => {},
 });
 
+const { createDrawnStamp } = await import('./drawn-stamp.js');
 const { createHeardAsks } = await import('./heard-asks.js');
 const { default: Chat } = await import('./main.js');
 const { NAMES_KEY } = await import('./thread-keys.js');
@@ -239,7 +246,10 @@ test('with the real quill and pickers drawn, two take a drop: the open picker ov
 
 // FRM-784: a note box a reload took gets the keyboard back once its thread is read, unless he went elsewhere first
 describe('the note box a reload took', () => {
-  const back = (between: (now: { error: string | null }) => void) => {
+  const back = (
+    between: (now: { error: string | null }) => void,
+    late = () => {},
+  ) => {
     const focus = vi.fn();
     const now = { error: null as string | null, isBack: false, isRead: false };
     at.shared.set('tab.stops.x-herdr-orbit', [ 'steer' ]);
@@ -260,8 +270,9 @@ describe('the note box a reload took', () => {
         isWritable:   () => now.isBack,
       }),
     });
-    const draw = () => {
+    const draw = (beforeTimers = () => {}) => {
       view.render(cx);
+      beforeTimers();
 
       for (const run of at.timers.splice(0)) run();
     };
@@ -274,7 +285,7 @@ describe('the note box a reload took', () => {
     at.shared.set('tab.held', null);
     now.error = null;
     now.isRead = true;
-    draw();
+    draw(late);
     at.layout = null;
 
     return focus.mock.calls.length;
@@ -302,6 +313,42 @@ describe('the note box a reload took', () => {
   ])('%s', (_what, between, times) => {
     expect(back(between)).toBe(times);
   });
+
+  test('leaves it to a box he goes to in the last 50 ms', () => {
+    expect(
+      back(
+        () => {},
+        () => at.shared.set('tab.held', 'steer'),
+      ),
+    ).toBe(0);
+  });
+});
+
+// FRM-784: `herdr/herdr-mods-land.ts` reads the stamp after its copy, and reloads a chat that left none
+test('a new chat says it drew at its first read thread, once', async () => {
+  let isRead = false;
+  const view = chat({
+    drawnStamp: createDrawnStamp(),
+    feed:       quiet({
+      address: () => 't1',
+      error:   () => null,
+      file:    () => '/t.jsonl',
+      follow:  () => false,
+      isRead:  () => isRead,
+      isStart: () => false,
+    }),
+  });
+  const draw = async () => {
+    view.render(cx);
+
+    for (const run of at.timers.splice(0)) await run();
+  };
+  await draw();
+  expect(at.wrote).toEqual([]);
+  isRead = true;
+  await draw();
+  await draw();
+  expect(at.wrote).toEqual([ '/app/data/x-herdr-chat/drawn.json' ]);
 });
 
 describe('a file dropped on the chat’s header', () => {
