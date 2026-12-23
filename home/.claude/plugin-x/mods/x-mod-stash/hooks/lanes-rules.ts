@@ -254,7 +254,8 @@ type PlanSteps = {
 // the one step of a card whose plan file is not written yet; the file's steps take its place
 export const PLAN_UNWRITTEN = 'the lane plan';
 // the ticket a member's record holds by its lane's plan (FRM-784): its own while the plan has an open step of it, or names it
-// nowhere (a dispatch the plan has not caught up with), else the first open step's past its last one, unless that is held.
+// nowhere (a dispatch the plan has not caught up with), else the first open step's past its last one, unless that is held;
+// a fix line written at the plan's end leaves none past it, so then the first open one past the ticket's first step.
 // an older chunk's open close line is behind it, so it is passed over, as the card's pointer does
 export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
   const own = ticket ? steps.filter((s) => s.ticket === ticket) : [];
@@ -262,7 +263,12 @@ export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
   const last = steps.findLastIndex((s) =>
     ticket ? s.ticket === ticket : s.done,
   );
-  const next = steps.slice(last + 1).find((s) => !s.done);
+  const openFrom = (i: number) => steps.slice(i).find((s) => !s.done);
+  const next =
+    openFrom(last + 1) ??
+    (own.length
+      ? openFrom(steps.findIndex((s) => s.ticket === ticket))
+      : undefined);
 
   return next && !next.held ? next.ticket : ticket;
 }
@@ -395,6 +401,7 @@ export function plansFollowed(
     }
     isChanged = true;
     const { isPlanGone: _, isPlanStale: __, ...rest } = lane;
+    const doneOf = (list: LaneItem[]) => list.filter((x) => x.isDone).length;
     next.push({
       ...rest,
       current: at,
@@ -407,11 +414,14 @@ export function plansFollowed(
                 act:     'plan',
                 at:      now,
                 current: at,
-                done:    items.filter((x) => x.isDone).length,
+                done:    doneOf(items),
               },
             ],
       items,
       movedAt: at === lane.current ? lane.movedAt : turns,
+      ...(doneOf(items) > doneOf(lane.items)
+        ? { tickedAt: read.changedAt }
+        : {}),
     });
   }
 

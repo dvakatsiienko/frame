@@ -36,32 +36,39 @@ func TestLanePlanStepsReadsTheStepsTheCardDraws(t *testing.T) {
 	}
 }
 
-// a step under «## not greenlit» is held: x-mod-stash keys a lane's round count on the first open step that is not
-func TestLanePlanStepsHoldsTheStepsUnderNotGreenlit(t *testing.T) {
+// a step of a «## not greenlit» section is held: x-mod-stash moves no member onto it and counts no round on it. plans keep
+// greenlit work in that section, so a 🟢 line or a ticked step in it frees it, and the next heading ends it
+func TestLanePlanStepsHoldsTheStepsOfANotGreenlitSection(t *testing.T) {
 	t.Parallel()
-	plan := strings.Join([]string{
-		"# lane plan",
-		"## FRM-588",
-		"- [x] 01 · FRM-588 the build",
-		"- [ ] 02 · FRM-588 reviewed and closed",
-		"## not greenlit (clio 19:12)",
-		"- [ ] 03 · FRM-605 the replay",
-		"## notes",
-		"- [ ] 04 · FRM-606 still held",
-	}, "\n")
-	file := filepath.Join(t.TempDir(), "lane-plan.md")
-	write(t, file, plan)
-
-	got := xIn(t, t.TempDir(), nil, "lane", "plan-steps", file)
-
-	want := []any{
-		map[string]any{"done": true, "text": "the build", "ticket": "FRM-588"},
-		map[string]any{"done": false, "text": "reviewed and closed", "ticket": "FRM-588"},
-		map[string]any{"done": false, "held": true, "text": "the replay", "ticket": "FRM-605"},
-		map[string]any{"done": false, "held": true, "text": "still held", "ticket": "FRM-606"},
-	}
-	if got.code != 0 || !reflect.DeepEqual(got.data["steps"], want) {
-		t.Fatalf("exit %d, steps %v\nwant %v\n%s", got.code, got.data["steps"], want, got.stdout)
+	for _, c := range []struct {
+		name string
+		plan []string
+		held []bool
+	}{
+		{"its own steps alone, up to the next heading", []string{
+			"- [x] 01 · FRM-588 the build", "## not greenlit (clio 19:12)", "- [ ] 02 · FRM-605 the replay",
+			"### its parts", "- [ ] 03 · FRM-605 a part", "## notes", "- [ ] 04 · FRM-606 greenlit",
+		}, []bool{false, true, true, false}},
+		{"none once a step in it is ticked", []string{
+			"## not greenlit", "- [ ] 01 · FRM-605 left open", "- [x] 02 · FRM-605 built", "- [ ] 03 · FRM-606 next",
+		}, []bool{false, false, false}},
+		{"none under a 🟢 line in it", []string{
+			"## not greenlit", "- [ ] 01 · FRM-605 the replay", "🟢 greenlit by clio, 01 as written",
+		}, []bool{false}},
+		{"those of the second section, the first one worked", []string{
+			"## not greenlit", "- [x] 01 · FRM-605 built", "## Not greenlit, 20 Dec", "- [ ] 02 · FRM-606 waits",
+		}, []bool{false, true}},
+		{"still, when the 🟢 stands above the section", []string{
+			"🟢 greenlit: 01", "- [x] 01 · FRM-588 built", "## not greenlit", "- [ ] 02 · FRM-605 waits",
+		}, []bool{false, true}},
+	} {
+		held := []bool{}
+		for _, step := range planStepsOf(strings.Join(c.plan, "\n")) {
+			held = append(held, step.Held)
+		}
+		if !reflect.DeepEqual(held, c.held) {
+			t.Errorf("%s: held %v, want %v", c.name, held, c.held)
+		}
 	}
 }
 

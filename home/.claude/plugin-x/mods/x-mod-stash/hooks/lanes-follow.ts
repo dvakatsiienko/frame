@@ -305,11 +305,19 @@ export async function openDispatchedLanes($: EngineInterface) {
     }
     // a card ended before this dispatch frees the plan for a new one; one ended after it closed the lane for good.
     // the dispatch's time is `dispatchedAt`: `at` is moved by every x sync, which brought an ended card back
-    if (onPlan.some((l) => (l.endedAt ?? 0) >= (codie.dispatchedAt ?? 0)))
+    // but a card that ended with every step done only finished the plan as it stood: an open step written since brings one
+    const ended = onPlan.filter(
+      (l) => (l.endedAt ?? 0) >= (codie.dispatchedAt ?? 0),
+    );
+    if (ended.some((l) => !l.items.every((x) => x.isDone))) continue;
+    const steps = await readPlanSteps($, path);
+    if (
+      ended.length &&
+      !('steps' in steps && steps.steps.some((s) => !s.done && !s.held))
+    )
       continue;
     const text = await $.fs.read(path).catch(() => undefined);
     if (text === undefined && !codie.ticket) continue;
-    const steps = await readPlanSteps($, path);
     // read again: a move of hers may have landed while x answered
     const fresh = await laneStore($);
     if (!fresh) return;
@@ -410,8 +418,9 @@ export async function followPlans($: EngineInterface) {
 }
 
 // a plan stepped past its last ticket moves its members' records with it (FRM-784), so their tabs, their names and the
-// card's title follow with no dispatch. only a plan written after the dispatch says so: a chunk sent back for a fix is on
-// a ticket whose steps are all ticked still. a sixth sense on an open ticket of the plan keeps it
+// card's title follow with no dispatch. only a step ticked after the dispatch says so: a chunk sent back for a fix is on
+// a ticket whose steps are all ticked still, and a note written into the plan is no step. a sixth sense on an open ticket
+// of the plan keeps it
 export async function followPlanTickets($: EngineInterface) {
   if (!(await laneSeat($)) || !(await partsShown($))('stash.glide')) return;
   const lanes = await lanesRun(
@@ -430,8 +439,9 @@ export async function followPlanTickets($: EngineInterface) {
     const path = expandHome(lane.plan, home);
     const read = await readPlanSteps($, path, PLAN_RETRY_MS);
     if ('state' in read) continue;
-    const { changedAt, steps } = read;
-    const isFollowed = (t: ThreadRecord) => changedAt > (t.dispatchedAt ?? 0);
+    const { steps } = read;
+    const isFollowed = (t: ThreadRecord) =>
+      (lane.tickedAt ?? 0) > (t.dispatchedAt ?? 0);
     const ticket = isFollowed(codie)
       ? ticketByPlan(steps, codie.ticket)
       : codie.ticket;

@@ -12,13 +12,14 @@ var (
 	planStepLine = regexp.MustCompile(`^- \[([ xX])\] \d+ · (.+?)[ \t\r]*$`)
 	stepTicket   = regexp.MustCompile(`\b(?:FRM|BYT)-\d+\b`)
 	notGreenlit  = regexp.MustCompile(`(?i)^## not greenlit\b`)
+	planHeading  = regexp.MustCompile(`^##? `)
 )
 
 var stepTextPast = regexp.MustCompile(`^\s*[:·—–-]?\s+(\S.*)$`)
 
 type planStep struct {
 	Done bool `json:"done"`
-	// a step under the plan's «## not greenlit» heading: drawn, but no chunk a member is on yet
+	// a step of the plan's «## not greenlit» section: drawn, but no chunk a member is on yet
 	Held   bool   `json:"held,omitempty"`
 	Text   string `json:"text"`
 	Ticket string `json:"ticket,omitempty"`
@@ -28,11 +29,23 @@ type planStep struct {
 // separator, since the card draws that id as its link
 func planStepsOf(plan string) []planStep {
 	steps := []planStep{}
-	held := false
-	for line := range strings.Lines(plan) {
-		if notGreenlit.MatchString(line) {
-			held = true
+	// the section ends at the next heading. plans keep greenlit work in it for days, so a 🟢 line or a ticked step in it
+	// says the section is being worked, and none of its steps is held
+	held, isWorked, from := false, false, 0
+	closeSection := func() {
+		if isWorked {
+			for i := range steps[from:] {
+				steps[from+i].Held = false
+			}
 		}
+		held, isWorked, from = false, false, len(steps)
+	}
+	for line := range strings.Lines(plan) {
+		if planHeading.MatchString(line) {
+			closeSection()
+			held = notGreenlit.MatchString(line)
+		}
+		isWorked = isWorked || strings.HasPrefix(line, "🟢")
 		m := planStepLine.FindStringSubmatch(strings.TrimRight(line, "\n"))
 		if m == nil {
 			continue
@@ -43,8 +56,10 @@ func planStepsOf(plan string) []planStep {
 				step.Text = past[1]
 			}
 		}
+		isWorked = isWorked || step.Done
 		steps = append(steps, step)
 	}
+	closeSection()
 	return steps
 }
 

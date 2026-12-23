@@ -267,6 +267,16 @@ describe("a card links the app its lane's member serves", () => {
     expect(drawn(glide).some((e) => e.id === 'lane-app-l1')).toBe(true);
   });
 
+  test('and a click whose check gives no answer opens nothing and keeps the link', async () => {
+    const { glide } = await started();
+    await links(glide, ATELIER);
+    at.listen = null;
+    byId(glide.render(), 'lane-app-l1').handler('on_click')?.({}, cx());
+    await new Promise((done) => setTimeout(done, 0));
+    expect(drawn(glide).some((e) => e.id === 'lane-app-l1')).toBe(true);
+    expect(at.opened).toEqual([]);
+  });
+
   test('and a new card draws none that stopped while no card was shown', async () => {
     const { glide } = await started();
     await links(glide, ATELIER);

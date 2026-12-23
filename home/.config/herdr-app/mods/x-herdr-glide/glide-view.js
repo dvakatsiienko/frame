@@ -129,7 +129,10 @@ export function createGlide(block, store = localStorage) {
   /** a click asks once more: another app may have taken the port since the last beat @param {Context} cx @param {import('./app-links.js').AppLink} app */
   const openApp = (cx, app) =>
     cx.spawn(async (cx) => {
-      if ((await stillServed([ app ], exec))?.length) openPage(cx, app.url);
+      const now = await stillServed([ app ], exec);
+      // no answer from a busy Mac is no word on the app: the link stays for his next click, the beat judges it
+      if (now === null) return;
+      if (now.length) openPage(cx, app.url);
       else {
         // by its pid: a beat since the draw put a new object in its place
         apps = apps.filter((a) => a.pid !== app.pid || a.port !== app.port);
