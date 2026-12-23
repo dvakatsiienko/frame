@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-23T22:12:30Z'
+updated_date: '2026-12-23T22:31:28Z'
 field_updated_at:
-  content: '2026-12-23T22:12:30.676Z'
+  content: '2026-12-23T22:31:28.257Z'
 labels:
   - m
 dependencies: []
@@ -54,4 +54,6 @@ the source for his bigger planning day, 25 Dec; the plan proposed on 23 Dec 23:5
 - PK-509:W18 (2026-12-24 00:11, dima): you move with everything you have, and I'll catch up with you whenever I get to you.
 - raw drop (2026-12-24 00:11, dima): ~/.local/state/clio/grooms/2026-12-24-0011.raw.md
 - 24 Dec 00:15, how it runs: his W8 and W18 start the plan with his tweaks. chords: no code, only homework for the grill. trophy-sys: homework for the revisit; its wisps, then chords', only when a lane would stand still. no designer before his word
+
+- 24 Dec 00:32, the homework for his planning: trophy-sys ~/frame/.scratch/dima-planning/trophy-apps.md (three strongest: «what next» as home, a want-to-buy list with its own price log, the unopened pile), chords ~/frame/.scratch/dima-planning/chords-hotkeys.md (my pick: close, unless one Raycast export per rebind is fine to him); atelier's showcase is BYT-123, signed
 <!-- SECTION:NOTES:END -->
