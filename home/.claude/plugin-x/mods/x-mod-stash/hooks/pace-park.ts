@@ -15,6 +15,8 @@ export const CALLED_PARK = 'called-park:';
 type CalledPark = { at: number; isLifted?: true; resetsAt: number };
 
 const QUOTED = /«[^»\n]*»|`[^`\n]*`|^[ \t]*>.*$/gmu;
+// a rule for later, «past 90 % everyone parks; then write your state and park», parks nobody now
+const RULE_FOR_LATER = /^[ \t*-]*past \d+ ?% .*$/gimu;
 // the order itself, «stay parked» too: never a told or a past one, a negated or an «if» one
 const ORDER =
   /(?<!\b(?:a|before|never|no|nobody|not|the|told|until|need to)[ \t]+(?:pace[ \t]+)?|n['’]t[ \t]+|\bif\b[^.\n]{0,60})\bpark\b|\bstay parked\b/iu;
@@ -34,7 +36,7 @@ const HIS =
 // what a coordinator's message does to the park its member stands in: a word about the park, an ack or an answer that sends
 // it nowhere leaves it standing
 export function parkCallOf(message: string) {
-  const own = message.replace(QUOTED, '');
+  const own = message.replace(QUOTED, '').replace(RULE_FOR_LATER, '');
   if (LIFTED.test(own)) return 'lift';
   const isPace = PACE.test(own);
   if (isPace && ORDER.test(own))

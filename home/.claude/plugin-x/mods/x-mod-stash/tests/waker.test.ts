@@ -487,6 +487,7 @@ test('a park is read from its order and its reason: his own, a lifted or a told 
       'no reason to stay parked, the 5h window has room: go on with slice C',
       'you were parked for the pace: go on with slice C',
       'go on with slice C',
+      'Go on with round 2.\n- past 90 % of the 5h window everyone parks. At about 88 % clio says «park now», I pass it on; then write your state into the lane plan, and park',
     ]),
   ]).toEqual([[], [], []]);
 });
