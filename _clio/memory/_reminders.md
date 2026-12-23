@@ -50,4 +50,4 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ siestas: is wishkeeper underused? `pre-merge-siesta.md` (PK-349:W3283) — due: 2026-12-23
 
-⏰ the sounds button, seven names; off now: `~/.local/state/x/sounds-off` (PK-349:W3284) — due: 2026-12-23
+⏰ the sounds button, his name pick; `~/.local/state/x/sounds-off` mutes (PK-349:W3284) — due: 2026-12-23
