@@ -51,13 +51,16 @@ type hangRow struct {
 	// when the state began, in ms
 	Since     int64 `json:"since"`
 	LastWrite int64 `json:"lastWrite,omitempty"`
-	// when its last turn began, as far as the ticks can tell, how many ticks of it saw a write, and when the last turn with
-	// two of them began: real work, which a keep-hot ping's is not
-	Began     int64  `json:"began,omitempty"`
-	BusyTicks int    `json:"busyTicks,omitempty"`
-	Worked    int64  `json:"worked,omitempty"`
-	Dialog    string `json:"dialog,omitempty"`
-	Tool      string `json:"tool,omitempty"`
+	// when its last turn began, as far as the ticks can tell, how many ticks of it saw a write, and when the last turn of
+	// real work began: two such ticks, or 2 min long, which a keep-hot ping's is not; `hasWorked` on the ticks that see it
+	Began     int64 `json:"began,omitempty"`
+	BusyTicks int   `json:"busyTicks,omitempty"`
+	Worked    int64 `json:"worked,omitempty"`
+	hasWorked bool
+	// when the last dialog was answered: the busy stretch of that time goes on with the turn it stopped
+	AnsweredAt int64  `json:"answeredAt,omitempty"`
+	Dialog     string `json:"dialog,omitempty"`
+	Tool       string `json:"tool,omitempty"`
 	// the kinds already told in this stretch of the state, so a tick says each once
 	Told []string `json:"told,omitempty"`
 	// the first call of the run a loop hint last named, so one run of calls is told once
@@ -220,7 +223,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
-		hangTurn(&r, s, old, had, prev.Stamp)
+		hangTurn(&r, s, old, had, prev.Stamp, next.Awake)
 		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
@@ -308,29 +311,38 @@ func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int6
 
 // when the thread's last turn began, and whether it was work; a turn that ran whole between two ticks is known by the idle
 // stretch it restarted and what it wrote. a row nobody saw before counts from the last tick: what it said earlier is history
-func hangTurn(r *hangRow, s hangSeen, old hangRow, had bool, lastTick int64) {
-	r.Began, r.Worked = old.Began, old.Worked
+func hangTurn(r *hangRow, s hangSeen, old hangRow, had bool, lastTick, awake int64) {
+	r.Began, r.Worked, r.AnsweredAt = old.Began, old.Worked, old.AnsweredAt
 	if !had || old.Began == 0 {
 		r.Began, r.Worked = lastTick, lastTick
 	}
 	hasWritten := s.Tail.LastWrite > old.LastWrite
 	switch {
 	case s.Status == "busy":
-		// a dialog answered goes on with the turn it stopped
-		if !had || old.State != "dialog" {
-			r.Began = cmp.Or(s.StatusAt, r.Began)
+		if had && old.State == "dialog" {
+			r.AnsweredAt = s.StatusAt
+		}
+		if s.StatusAt != 0 && s.StatusAt != r.AnsweredAt {
+			r.Began = s.StatusAt
 		}
 		r.BusyTicks = old.BusyTicks
 		if hasWritten {
 			r.BusyTicks++
 		}
 		if r.BusyTicks >= 2 {
-			r.Worked = r.Began
+			r.Worked, r.hasWorked = r.Began, true
 		}
 	case r.State == "dialog":
 		r.BusyTicks = old.BusyTicks
+		// a turn that met its dialog between two ticks
+		if had && old.State == "idle" {
+			r.Began = max(r.Began, lastTick)
+		}
 	case had && old.State == "idle" && s.StatusAt > old.Since && hasWritten:
 		r.Began = max(r.Began, lastTick)
+	// one long call writes nothing until it ends, so the turn's length says it was work; the mac's sleep is no length
+	case had && (isAtWork(old) || old.State == "dialog") && s.StatusAt-max(old.Began, awake) >= 2*minuteMs:
+		r.Worked, r.hasWorked = r.Began, true
 	}
 }
 
@@ -676,7 +688,11 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	}
 	now := hangNow()
 	knobs.ParkedMin = readParkedRow(knobs.ParkedMin)
-	lanes := laneFacts{cards: readLaneCards(), quiet: readQuietLog(now), threads: readThreadSays(seen), stopped: readStopped(dir)}
+	cards, err := readLaneCards()
+	if err != nil {
+		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/lanes.json"}
+	}
+	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), stopped: readStopped(dir)}
 	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err

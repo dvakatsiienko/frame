@@ -3,9 +3,13 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func card(id string, current, steps int, linked map[string]string) laneCard {
@@ -69,6 +73,46 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		return func(m int64) []hangSeen {
 			return []hangSeen{laneThread("s1", "codie", m, 0, codieBusy), laneThread("s2", "sixth-sense", m, 0, sixthBusy)}
 		}
+	}
+	// the codie on step 1 of l1, told at 10, then a turn of half a minute after minute 12
+	shortTurnAt12 := func(m int64) []hangSeen {
+		if m >= 13 {
+			return []hangSeen{shortTurn(12)}
+		}
+		return idleCodie(m)
+	}
+	// one call from minute 12 on that writes nothing until it ends
+	silentCall := func(end int64) func(m int64) []hangSeen {
+		return func(m int64) []hangSeen {
+			switch {
+			case m < 12:
+				return idleCodie(m)
+			case m >= end:
+				return []hangSeen{laneThread("s1", "codie", m, end, -1)}
+			}
+			s := laneThread("s1", "codie", m, 0, 12)
+			s.Tail.LastWrite, s.Tail.OpenTool, s.Tail.OpenSince = t0+12*minuteMs, "Bash", t0+12*minuteMs
+			return []hangSeen{s}
+		}
+	}
+	from13 := func(before, after laneCard) func(m int64) laneFacts {
+		return func(m int64) laneFacts {
+			if m >= 13 {
+				return laneFacts{cards: []laneCard{after}}
+			}
+			return laneFacts{cards: []laneCard{before}}
+		}
+	}
+	// the rows whose cards move while they run, by name
+	factsAt := map[string]func(m int64) laneFacts{
+		"parked, its card stepped on by hand while it sits": func(m int64) laneFacts {
+			return laneFacts{cards: []laneCard{card("l1", int(m/20), 3, pairOn)}}
+		},
+		"parked, a keep-hot ping, its card stepped by hand long after": func(m int64) laneFacts {
+			return laneFacts{cards: []laneCard{card("l1", 1+int(m/30), 3, pairOn)}}
+		},
+		"parked, a new card taken in a turn too short for a tick": from13(open[0], card("l2", 0, 2, pairOn)),
+		"parked, a step done in a turn too short for a tick":      from13(open[0], card("l1", 2, 3, pairOn)),
 	}
 	for _, c := range []struct {
 		name  string
@@ -203,6 +247,62 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 			return idleCodie(m)
 		}, laneFacts{cards: open}, "10 parked→clio-main"},
 		{"parked, its card stepped on by hand while it sits", idleCodie, laneFacts{}, "10 parked→clio-main"},
+		{"parked, a new card taken in a turn too short for a tick", shortTurnAt12, laneFacts{}, "10 parked→clio-main, 23 parked→clio-main"},
+		{"parked, a step done in a turn too short for a tick", shortTurnAt12, laneFacts{}, "10 parked→clio-main, 23 parked→clio-main"},
+		{"parked, a keep-hot ping, its card stepped by hand long after", shortTurnAt12, laneFacts{}, "10 parked→clio-main"},
+		{"parked, a dialog met between two ticks and answered, parked again", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, -1)
+			switch {
+			case m >= 13 && m < 21:
+				s.Status, s.StatusAt, s.WaitingFor, s.Tail.LastWrite = "waiting", t0+12*minuteMs+30_000, "permission prompt", t0+12*minuteMs+30_000
+			case m >= 21:
+				s = laneThread("s1", "codie", m, 21, -1)
+			}
+			return []hangSeen{s}
+		}, laneFacts{cards: open}, "10 parked→clio-main, 16 dialog→clio-main, 31 parked→clio-main"},
+		{"an [ask] answered by a turn that met a dialog between two ticks", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, -1)
+			switch {
+			case m == 3:
+				s.Status, s.StatusAt, s.WaitingFor = "waiting", t0+3*minuteMs-30_000, "permission prompt"
+			case m > 3:
+				s = laneThread("s1", "codie", m, 4, -1)
+			}
+			return []hangSeen{s}
+		}, laneFacts{quiet: []quietLogLine{ask}}, ""},
+		{"parked, its row missed as its work began, parked again", func(m int64) []hangSeen {
+			switch {
+			case m == 13:
+				return nil
+			case m >= 12 && m < 25:
+				return []hangSeen{laneThread("s1", "codie", m, 0, 12)}
+			case m >= 25:
+				return []hangSeen{laneThread("s1", "codie", m, 25, -1)}
+			}
+			return idleCodie(m)
+		}, laneFacts{cards: open}, "10 parked→clio-main, 35 parked→clio-main"},
+		{"parked, gone and resumed with no work done", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, -1)
+			s.Alive = m != 12
+			if m > 12 {
+				s = laneThread("s1", "codie", m, 14, -1)
+			}
+			return []hangSeen{s}
+		}, laneFacts{cards: open}, "10 parked→clio-main, 12 crash→clio-main"},
+		{"an [ask] sent before the dialog of its own turn, two ticks of it after", func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, -1, 0)
+			switch {
+			case m == 2:
+				s.Status, s.WaitingFor = "waiting", "permission prompt"
+			case m > 2 && m < 6:
+				s.StatusAt = t0 + 3*minuteMs
+			case m >= 6:
+				s = laneThread("s1", "codie", m, 6, -1)
+			}
+			return []hangSeen{s}
+		}, laneFacts{quiet: []quietLogLine{askAt(minuteMs)}}, "16 parked→clio-main"},
+		{"parked, answered by one call silent 9 min, parked again", silentCall(21), laneFacts{cards: open}, "10 parked→clio-main, 31 parked→clio-main"},
+		{"a [done] handed over, an order done in one silent call, parked", silentCall(21), laneFacts{cards: open, quiet: []quietLogLine{over}}, "31 parked→clio-main"},
 		{"parked, its row missed by one tick", func(m int64) []hangSeen {
 			if m == 12 {
 				return nil
@@ -223,8 +323,8 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			if got := laneTicks(45, func(m int64) ([]hangSeen, laneFacts) {
-				if strings.Contains(c.name, "stepped on by hand") {
-					return c.seen(m), laneFacts{cards: []laneCard{card("l1", int(m/20), 3, pairOn)}}
+				if at := factsAt[c.name]; at != nil {
+					return c.seen(m), at(m)
 				}
 				return c.seen(m), c.facts
 			}); got != c.want {
@@ -258,6 +358,109 @@ func TestHangLaneLineOfAColdThreadAsksDima(t *testing.T) {
 		"s1 is gone: its process ended\ns1 is gone with FRM-1 open: cold, ask dima first"
 	if got := strings.Join(told, "\n"); got != want {
 		t.Fatalf("told\n%s\nwant\n%s", got, want)
+	}
+}
+
+// the lane rules' twin of TestHangStepCountsNoAgeAcrossASleep: 40 min of a closed lid are nobody's silence
+func TestHangLaneRulesCountNoAgeAcrossASleep(t *testing.T) {
+	t.Parallel()
+	open := []laneCard{card("l1", 1, 3, pairOn)}
+	silent := laneThread("s1", "codie", 0, -1, 0)
+	silent.Tail.OpenTool = "Bash"
+	held := quietLogLine{At: t0, From: "s1", SID: "s1", Tag: "ask", Verdict: "held", NeedsHer: true}
+	for name, c := range map[string]struct {
+		seen  hangSeen
+		facts laneFacts
+	}{
+		"idle on its card":    {laneThread("s1", "codie", 0, 0, -1), laneFacts{cards: open}},
+		"silent in a call":    {silent, laneFacts{cards: open}},
+		"a ping held at main": {laneThread("s1", "codie", 0, -1, 0), laneFacts{quiet: []quietLogLine{held}}},
+	} {
+		if _, events := hangStep(hangStatus{Stamp: t0, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{c.seen}, c.facts, t0+40*minuteMs, 1, testKnobs); len(events) != 0 {
+			t.Errorf("%s: %+v", name, events)
+		}
+	}
+}
+
+// a park told before the key held its time, and one a keep-hot ping crossed as the lid closed, each stay told
+func TestHangLaneToldParkOutlivesAnOldKeyAndASleep(t *testing.T) {
+	t.Parallel()
+	facts := laneFacts{cards: []laneCard{card("l1", 1, 3, pairOn)}}
+	status := hangStatus{Stamp: t0 + 11*minuteMs, Awake: t0 - 60*minuteMs, Boot: 1, ToldRules: []string{"parked|s1"},
+		Rows: []hangRow{{SID: "s1", State: "idle", Since: t0, LastWrite: t0, Began: t0 - minuteMs, Worked: t0 - minuteMs}}}
+	for _, m := range []int64{12, 50, 60, 61} {
+		s := laneThread("s1", "codie", m, 50, -1)
+		if m == 12 {
+			s = laneThread("s1", "codie", m, 0, 12)
+		}
+		// the lid closes once, between 12 and 50
+		if m > 50 {
+			status.Stamp = t0 + (m-1)*minuteMs
+		}
+		var events []hangEvent
+		status, events = hangStep(status, []hangSeen{s}, facts, t0+m*minuteMs, 1, testKnobs)
+		if len(events) != 0 {
+			t.Fatalf("minute %d: %+v", m, events)
+		}
+	}
+}
+
+// what only a whole tick reads: his settings row, yesterday's log, the stop note, cards that do not parse
+// serial: t.Setenv points every store at a fixture
+func TestHangHealTickReadsItsStores(t *testing.T) {
+	dir := t.TempDir()
+	at := func(name string) string { return filepath.Join(dir, name) }
+	write := func(name, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(at(name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(at(name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for env, name := range map[string]string{"X_HANG_HEAL": "hang", "X_SESSIONS": "sessions", "X_THREADS": "threads.json", "X_PROJECTS": "projects",
+		"X_LANES": "lanes.json", "X_QUIET_LOG": "quiet", "X_HERDR_STATE": "herdr", "X_HERDR_SETTINGS": "settings.json"} {
+		t.Setenv(env, at(name))
+	}
+	t.Setenv("X_TEST", "1")
+	t.Setenv("X_BOOT_TIME", "1000")
+	t.Setenv("X_FRAME_ROOT", at("frame"))
+	write("frame/schedule/jobs/x-hang-heal/knobs.json", `{"dialogMin":2,"hangMin":10,"loopRepeat":5,"sleepGapMin":5,"toolHintMin":30,"parkedMin":10,"reviewerMin":30,"quietMin":30,"heldStuckMin":12}`)
+	// 3 min past a UTC midnight: the ping is held in the file of the day before
+	now := time.Date(2026, 12, 23, 0, 3, 0, 0, time.UTC).UnixMilli()
+	ago := func(minutes int64) int64 { return now - minutes*minuteMs }
+	tick := func() (string, error) {
+		t.Setenv("X_NOW", strconv.FormatInt(now, 10))
+		out, err := hangHealTick(nil, nil, nil)
+		if err != nil {
+			return "", err
+		}
+		return kinds(out.(map[string]any)["events"].([]hangEvent)), nil
+	}
+	write("threads.json", `{"v":1,"threads":[{"sessionId":"s1","role":"codie","coordinator":"clio-main","display":"idle"},{"sessionId":"s9","role":"codie","coordinator":"clio-main","display":"stopped"}]}`)
+	write("sessions/1.json", fmt.Sprintf(`{"pid":%d,"sessionId":"s1","status":"idle","statusUpdatedAt":%d}`, os.Getpid(), ago(20)))
+	write("lanes.json", `{"lanes":[{"id":"l1","title":"mods","current":0,"items":[{}],"members":{"codie":"idle"}}]}`)
+	write("settings.json", `{"rows":{"stash.park.after":"21"}}`)
+	write("quiet/2026-12-22.jsonl", fmt.Sprintf(`{"at":%d,"from":"away","sid":"s7","tag":"ask","verdict":"held","needsHer":true}`+"\n", ago(15)))
+	write("hang/stopped.jsonl", fmt.Sprintf(`{"at":%d,"sid":"s9"}`+"\n", ago(1)))
+	write("hang/status.json", fmt.Sprintf(`{"v":1,"stamp":%d,"awake":%d,"boot":1000,"rows":[{"sid":"s9","pid":99999999,"name":"stopped","coordinator":"clio-main","state":"idle","since":%d}]}`, ago(1), ago(90), ago(20)))
+	if got, err := tick(); err != nil || got != "held-ping→clio-main" {
+		t.Fatalf("idle 20 min under a limit of 21, one stopped on purpose, a ping held yesterday: %q, %v", got, err)
+	}
+	now += minuteMs
+	if got, err := tick(); err != nil || got != "parked→clio-main" {
+		t.Fatalf("idle 21 min: %q, %v", got, err)
+	}
+	now += minuteMs
+	write("lanes.json", "")
+	if _, err := tick(); err == nil {
+		t.Fatal("cards that do not parse changed what was told")
+	}
+	now += minuteMs
+	write("lanes.json", `{"lanes":[{"id":"l1","title":"mods","current":0,"items":[{}],"members":{"codie":"idle"}}]}`)
+	if got, err := tick(); err != nil || got != "" {
+		t.Fatalf("the park told again once the cards read: %q, %v", got, err)
 	}
 }
 

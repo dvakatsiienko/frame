@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -204,10 +205,49 @@ func coldWords(r hangRow, now int64) string {
 	return ""
 }
 
-// the lane rules of one tick: what stands is kept in `next.ToldRules`, so each is said once while it does. a member's keys
-// leave once it worked two ticks running, so a keep-hot ping's blip never says one twice
+// a told park's key: the member, when it was told, and the card and step it stood on
+func parkKey(sid string, at int64, c laneCard) string {
+	return fmt.Sprintf("parked|%s|%d|%s:%d", sid, at, c.ID, c.Current)
+}
+
+// what was told and still counts: a member's keys leave once it did real work, and its park once a turn of any length left
+// it on another card or step; a card moved by hand under a member that took no turn since moves its key along, and a turn
+// that ended with the card unmoved (a keep-hot ping) counts no more
+func toldStill(told []string, rows []hangRow, cards []laneCard, now int64) []string {
+	var still []string
+	for _, key := range told {
+		part := strings.Split(key, "|")
+		i := slices.IndexFunc(rows, func(r hangRow) bool { return r.SID == part[1] })
+		if i >= 0 && (part[0] == "parked" || part[0] == "ping") {
+			r := rows[i]
+			if r.hasWorked {
+				continue
+			}
+			if card, ok := cardOf(r, cards); part[0] == "parked" && ok {
+				// a key of the days before it held a time stands as told now
+				at := now
+				if len(part) > 2 {
+					at, _ = strconv.ParseInt(part[2], 10, 64)
+				}
+				isMoved, hasTurned := len(part) > 2 && parkKey(r.SID, at, card) != key, r.Began >= at
+				if isMoved && hasTurned {
+					continue
+				}
+				if hasTurned && r.State == "idle" {
+					at = now
+				}
+				key = parkKey(r.SID, at, card)
+			}
+		}
+		still = append(still, key)
+	}
+	return still
+}
+
+// the lane rules of one tick: what stands is kept in `next.ToldRules`, so each is said once while it does, a keep-hot
+// ping's blip read through
 func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k hangKnobs, say func(string, bool, hangRow, string)) {
-	told, standing := prev.ToldRules, []string{}
+	told, standing := toldStill(prev.ToldRules, next.Rows, f.cards, now), []string{}
 	isTold := func(key string) bool { return slices.Contains(told, key) }
 	stand := func(keys ...string) {
 		for _, key := range keys {
@@ -227,8 +267,12 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		if ping, ok := openPing(r, f.quiet); ok {
 			keys = append(keys, fmt.Sprintf("ping|%s|%d", r.SID, ping.At))
 		}
-		if _, ok := cardOf(r, f.cards); ok {
-			keys = append(keys, "parked|"+r.SID)
+		if card, ok := cardOf(r, f.cards); ok {
+			key := parkKey(r.SID, now, card)
+			if i := slices.IndexFunc(told, func(k string) bool { return strings.HasPrefix(k, "parked|"+r.SID+"|") }); i >= 0 {
+				key = told[i]
+			}
+			keys = append(keys, key)
 		}
 		return keys
 	}
@@ -240,11 +284,9 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 			continue
 		}
 		keys := keysOf(r)
-		if r.BusyTicks < 2 {
-			for _, key := range keys {
-				if isTold(key) {
-					stand(key)
-				}
+		for _, key := range keys {
+			if isTold(key) {
+				stand(key)
 			}
 		}
 		from := max(r.Since, next.Awake)
@@ -276,7 +318,7 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 	}
 	for _, l := range stuck {
 		key := heldKey(l)
-		if !isTold(key) && !isPast(l.At, k.HeldStuckMin) {
+		if !isTold(key) && !isPast(max(l.At, next.Awake), k.HeldStuckMin) {
 			continue
 		}
 		sender := hangRow{SID: l.SID, Name: l.From, Coordinator: ownerMain}
@@ -337,19 +379,23 @@ func readParkedRow(fallback int) int {
 	return int(minutes)
 }
 
-func readLaneCards() []laneCard {
+// no file is no cards; one that does not read stops the tick, or every standing park would be told anew
+func readLaneCards() ([]laneCard, error) {
 	path := storePath("X_LANES", ".claude/shelf/lanes.json")
 	if path == "" {
-		return nil
+		return nil, nil
 	}
 	var store struct {
 		Lanes []laneCard `json:"lanes"`
 	}
 	raw, err := os.ReadFile(path)
-	if err != nil || json.Unmarshal(raw, &store) != nil {
-		return nil
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
 	}
-	return store.Lanes
+	if err == nil {
+		err = json.Unmarshal(raw, &store)
+	}
+	return store.Lanes, err
 }
 
 // today's and yesterday's quiet log, a file a UTC day: a ping held before midnight is flushed after it
