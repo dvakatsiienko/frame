@@ -38,7 +38,7 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 2.7 ⏭️ **the retros, paused** (dima, 2026-11-07): a filed one waits for `clio:boot`'s weekly card
 3. **5h window**, unless paused (`habit-ctx-load-balancing`); back on pace, each spec holding a pace-park line resumes: its codie gets one «resume» message, the line gets `resumed <HH:MM>`
 3.2 **ci reds**: the unseen rows of n8n's 🔴 ci watch, the same read as the boot digest's n8n section; a red gets one card line and a fix or an ask
-3.25 **changedetector's unread changes**, read here too (dima, 2026-12-23), by a `helper` card at 10+, then marked by `x-changedetector:watch-viewed <url…>`; a find for us gets a card line
+3.25 **changedetector's unread changes**, read here too (dima, 2026-12-23): `bun --cwd ~/frame x-changedetector:watch-unread` prints them and the marking line; a find gets a card line
 3.3 **the groom check**: `bun ~/frame/_clio/script/prompt-groom.ts --day`; each red prompt groomed or given `prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`, each homeless W-line its home; the card closes on green
 3.4 **tilde's lanes** (dima's o6, 2026-12-15): each `~/.local/state/x/lanes/*/lane.md` tilde writes, its open asks and held pings; one card line, a ping held past an hour taken up that turn
 3.5 **the helper count**: step 1's helper count section: `helper` and `helper-lite` spawns per live session; a member with real work and zero is nudged the same turn, and the count joins the card
