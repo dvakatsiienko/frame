@@ -1489,8 +1489,8 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given his typed prompt, then its row says `starter: typed`, and its keys are the closed list: sid, pid, turnId, start, end, prevEnd, starter, reason, isQueued, typedJoined, pingsJoined, herdrJoins, ticks, tools, cards, answerLen, ended, asksOpened, ctx, wind, windAsked
   - given a prompt, a tool argument, a path and a card's brief that hold a marked string, then no row of that turn holds it
   - given a turn killed with `kill -9`, then it has no row and its open stamp stays: the fold reads it as a lost turn
-  - makes: a row file per turn and one open stamp per thread; day dirs past 30 days go to the trash at a session's start
-  - proof: tests/turn-log.test.ts::his typed prompt is one row, named typed, its keys the closed list, with an open stamp; ::no row holds his prompt, a tool argument or a path
+  - makes: a row file per turn and one open stamp per thread; day dirs past 30 days go to the trash at a session's start, and so does an open stamp that old whose thread is gone; a live or parked thread's stays, and with no thread list to read none is judged
+  - proof: tests/turn-log.test.ts::an open stamp past 30 days goes too, never one of a live thread; ::his typed prompt is one row, named typed, its keys the closed list, with an open stamp; ::no row holds his prompt, a tool argument or a path
 - ⬜ a turn says who started it: typed, member, task, schedule, summon, mod (with its reason) or unknown
   - given a prompt or a ping queued under a running turn and delivered into it (the engine's `session.append` door `delivery`), then it counts once on that turn as `typedJoined` or `pingsJoined`, never on the next
   - given one queued under a running turn that starts the next turn, then the next row is its own, `isQueued: true`, a slipstream

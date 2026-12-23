@@ -180,6 +180,7 @@ home/.config/nvim/AGENTS.md	4200	seed 2026-10-16, today's size + 15 %
 hotkeys/AGENTS.md	2200	seed 2026-10-16, today's size + 15 %
 import/raycast/extensions/AGENTS.md	2600	seed 2026-10-16, today's size + 15 %
 import/raycast/extensions/x-ray/AGENTS.md	2700	seed 2026-10-16, today's size + 15 %
+shelf-ledger/AGENTS.md	1500	seed 2026-12-22, its size + 15 %; dima 2026-12-21 (FRM-777:W5): «a ledger file for everything in the shelf gives each thing a justified reason to park there, and anything new goes through it»
 recipes/AGENTS.md	8100	seed 2026-10-16, today's size + 15 %
 schedule/AGENTS.md	2700	seed 2026-10-16, today's size + 15 %
 x/AGENTS.md	10800	seed 2026-10-16, today's size + 15 %; 2026-10-23 +300 B: the cli lanes' verify-recipe line (halt flush o197); 2026-10-30 +200 B: the git archive adequacy line (FRM-467 sixth sense retro); 2026-11-05 +200 B: lane commit's timeout retry (FRM-470); 2026-11-06 +300 B: lane commit --dry (FRM-473); 2026-11-13 +200 B: the main checkout runs the pushed x, X_DEV=1 for one's own (FRM-624, the fleet-wired line)

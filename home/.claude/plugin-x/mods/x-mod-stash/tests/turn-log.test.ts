@@ -104,7 +104,19 @@ function world(
             name,
             size:    1,
           }))
-        : [],
+        : e.path === `${ ROOT }/open`
+          ? [
+              [ 'dead-old', 31 ],
+              [ 'live-old', 31 ],
+              [ 'dead-young', 29 ],
+            ].map(([ sid, days ]) => ({
+              isLink:  false,
+              kind:    'file' as const,
+              mtimeMs: NOW - Number(days) * 86_400_000,
+              name:    `${ sid }.json`,
+              size:    1,
+            }))
+          : [],
   }));
   on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
   on('prompt.submit', (_$, e) => {
@@ -528,7 +540,19 @@ test('a compact inside a turn leaves its row no context fill', async ($, on) => 
 test('day dirs past 30 days go to the trash at a start, and the 30th day stays', async ($, on) => {
   const w = world(on);
   await start($);
+  // no thread list to read: no open stamp is judged
   expect(w.trashed).toEqual([[ `${ ROOT }/2026-10-26` ]]);
+});
+
+test('an open stamp past 30 days goes too, never one of a live thread', async ($, on) => {
+  const w = world(on);
+  w.files[ '/home/.claude/shelf/threads.json' ] = JSON.stringify({
+    threads: [{ sessionId: 'live-old' }],
+  });
+  await start($);
+  expect(w.trashed).toEqual([
+    [ `${ ROOT }/2026-10-26`, `${ ROOT }/open/dead-old.json` ],
+  ]);
 });
 
 for (const refusal of [{ drop: 'no' }, { throw: true }] as Refusal[])
