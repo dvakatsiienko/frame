@@ -17,7 +17,7 @@ const FINDERS = new Set([ 'pgrep', 'ps', 'pidof', 'lsof', 'grep', 'rg', 'awk' ])
 const pgrepOps = (c: Command) =>
   operands(c.feeders.find((f) => f.name === 'pgrep')?.args ?? []);
 const patternKill = (targets: string[], name: string): Refusal => ({
-  door:    'claude stop <id>, or kill the pid you captured at spawn',
+  door:    'bun --cwd ~/frame thread:stop <name> for a thread, claude stop <id> for a --bg job, or kill the pid you captured at spawn',
   rule:    'kill',
   targets: or(targets, name),
   why:     'a kill by pattern hits your own process too',

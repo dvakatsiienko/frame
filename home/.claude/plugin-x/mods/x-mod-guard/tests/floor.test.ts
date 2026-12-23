@@ -45,7 +45,7 @@ const FAMILIES = [
   [ 'rm', 'rm -rf build', 'trash', 'build' ],
   [ 'find -delete', 'find dist -name "*.map" -delete', 'trash', 'dist' ],
   [ 'xargs rm', 'ls | xargs rm', 'trash', 'rm' ],
-  [ 'kill by pattern', 'pkill -f vite', 'claude stop', 'vite' ],
+  [ 'kill by pattern', 'pkill -f vite', 'thread:stop <name>', 'vite' ],
   [ 'kill fed by pgrep', 'kill $(pgrep -f next)', 'claude stop', 'next' ],
   [
     'git reset --hard',

@@ -62,6 +62,44 @@ test('a chain already in the background gets no hint', async ($, on) => {
   expect(chainHint(r.context)).toHaveLength(0);
 });
 
+const pipeHint = (context: readonly string[] | undefined) =>
+  (context ?? []).filter((l) => l.includes('lose their exit'));
+
+for (const typed of [
+  'x lane commit m -- a.ts | tail -3',
+  'x lane commit m -- a.ts 2>&1 | tail -6 | cut -c1-900',
+  'x lane push --apply 2>&1 | grep -v ok | head -5',
+  'x lane commit m -- a.ts; x lane push --apply | tail -1',
+] as const)
+  for (const isBackground of [ false, true ])
+    test(`a lane call cut short gets the pipe hint alone${ isBackground ? ', in the background' : '' }: ${ typed }`, async ($, on) => {
+      const w = world(on);
+      const r = await $.tool.call({
+        command: typed,
+        tool:    'Bash',
+        ...(isBackground ? { run_in_background: true } : {}),
+      });
+      expect([
+        w.ran,
+        pipeHint(r.context).length,
+        chainHint(r.context).length,
+      ]).toEqual([[ typed ], 1, 0 ]);
+    });
+
+for (const typed of [
+  'x lane commit m -- a.ts > /tmp/o 2>&1; echo "exit $?"; tail -3 /tmp/o',
+  'x lane commit m -- a.ts | jq .data',
+  'x lane gate m | tail -3',
+  'x lane commit --help | head -12',
+  'git log | tail -3',
+  'set -o pipefail; x lane push --apply | tail -3',
+] as const)
+  test(`no pipe hint: ${ typed }`, async ($, on) => {
+    world(on);
+    const r = await bash($, typed);
+    expect(pipeHint(r.context)).toHaveLength(0);
+  });
+
 const PR_READS = [
   'gh pr view 12',
   'gh pr checks 12',

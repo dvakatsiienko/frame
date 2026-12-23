@@ -42,6 +42,16 @@ const RG_HINT =
 // a pipe's exit is its last stage's: `gh api … | jq … && next` runs `next` after a failed gh api (PK-188)
 const PIPESTATUS_HINT =
   "x-mod-guard hint: the `&&` after `| jq` reads jq's exit, not the producer's — check `$pipestatus[1]` (zsh) or start with `set -o pipefail`";
+// two failed commits of 17 Dec sat behind a `tail` (FRM-729:W29)
+const LANE_PIPE_HINT =
+  'x-mod-guard hint: piped into `tail` or `head`, `x lane commit` and `x lane push` lose their exit and their error — run it alone as `… > <file> 2>&1; echo "exit $?"`, then read the file\'s tail';
+// true when a chain of pipes from this command reaches `tail` or `head`
+function isCutShort(all: readonly Command[], from: number) {
+  for (let i = from; all[ i ]?.sep === '|'; i++)
+    if (/^(tail|head)$/.test(all[ i + 1 ]?.name ?? '')) return true;
+
+  return false;
+}
 // curl -s exits 0 on a 404 and pipes its error page on as data (PK-188)
 const CURL_FAIL_HINT =
   'x-mod-guard hint: `curl -s` exits 0 on an http error and pipes the error page on — add `curl -f` (or `--fail-with-body`)';
@@ -328,13 +338,15 @@ export function hints(command: string, cwd: string, ctx: Context) {
     )
       found.add(PR_HINT);
     if (
-      ctx.isForeground &&
       /(^|\/)x$/.test(c.name) &&
       c.args[ 0 ]?.text === 'lane' &&
       (c.args[ 1 ]?.text === 'commit' || c.args[ 1 ]?.text === 'push') &&
-      !isForegroundOk(command)
-    )
-      found.add(CHAIN_HINT);
+      !isHelp(c.args)
+    ) {
+      if (!isPipefail && isCutShort(all, i)) found.add(LANE_PIPE_HINT);
+      else if (ctx.isForeground && !isForegroundOk(command))
+        found.add(CHAIN_HINT);
+    }
     if (c.name === 'gh' && isGhJq(c.args)) found.add(JQ_HINT);
     if (c.name === 'rg' && ctx.home && rgMissesDots(c, ctx)) found.add(RG_HINT);
     if (isStashSet(c) && ctx.sharedCheckouts?.has(gitDir(c, ctx)))
@@ -345,6 +357,9 @@ export function hints(command: string, cwd: string, ctx: Context) {
         found.add(LANE_HINT);
     }
   }
+
+  // one line about a lane call: the lost exit first
+  if (found.has(LANE_PIPE_HINT)) found.delete(CHAIN_HINT);
 
   for (const cli of verbHelps(command, cwd, ctx)) found.add(verbHint(cli));
 
