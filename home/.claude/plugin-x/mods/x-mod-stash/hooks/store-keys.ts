@@ -20,6 +20,11 @@ export type Reply = {
   watches?:  { id?: string; name: string }[];
   ended?:    number;
 };
+// when a session's prompt cache was last read, by the record its own mod wrote: the one clock ❄️ and a cold send read
+export const warmSinceOf = (reply: Partial<Reply> | undefined) =>
+  reply?.at === undefined
+    ? undefined
+    : Math.max(reply.at, reply.turnAt ?? 0, reply.pingedAt ?? 0);
 // how far this session read herdr's ticks file for it: the `at` of the newest press taken, one key per session id
 export const HERDR_READ = 'herdr-read:';
 // how far this session read the band's presses: the `at` of the newest line taken, from its start on; written by

@@ -414,17 +414,22 @@ function auditWeek() {
       if (run.status === 3 && home)
         return [ file, id, `moved, not re-checked: ${ home }` ];
 
-      return [ file, id, run.status === 0 ? 'green' : 'red' ];
+      // 2: linear or the pocket could not be read, so nothing was compared
+      const verdict =
+        { 0: 'green', 2: 'not checked' }[ run.status ?? 1 ] ?? 'red';
+
+      return [ file, id, verdict ];
     });
   });
   rmSync(scratch, { recursive: true });
 
   for (const row of rows) console.log(row.join('\t'));
   const red = rows.filter((row) => row[ 2 ] === 'red').length;
+  const unread = rows.filter((row) => row[ 2 ] === 'not checked').length;
   console.log(
-    `${ rows.length } checked · ${ rows.filter((row) => row[ 2 ] === 'green').length } green · ${ red } red · ${ rows.filter((row) => row[ 2 ]?.startsWith('moved, not re-checked')).length } moved, not re-checked · ${ rows.filter((row) => row[ 1 ] === 'none').length } wish: none · ${ rows.filter((row) => row[ 1 ] === '-').length } no wish line`,
+    `${ rows.length } checked · ${ rows.filter((row) => row[ 2 ] === 'green').length } green · ${ red } red · ${ unread } not checked · ${ rows.filter((row) => row[ 2 ]?.startsWith('moved, not re-checked')).length } moved, not re-checked · ${ rows.filter((row) => row[ 1 ] === 'none').length } wish: none · ${ rows.filter((row) => row[ 1 ] === '-').length } no wish line`,
   );
-  process.exit(red > 0 ? 1 : 0);
+  process.exit(red > 0 ? 1 : unread > 0 ? 2 : 0);
 }
 
 if (import.meta.main) {

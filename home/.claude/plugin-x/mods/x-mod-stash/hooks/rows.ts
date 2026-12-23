@@ -31,7 +31,7 @@ import {
   WING_ROLE,
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
-import { MODEL, REPLY, type Reply } from './store-keys.ts';
+import { MODEL, REPLY, type Reply, warmSinceOf } from './store-keys.ts';
 import { CONTEXT } from './usage.ts';
 import { STALE_MS, text } from './util.ts';
 import { windShown } from './wind.ts';
@@ -94,11 +94,8 @@ export async function members($: EngineInterface): Promise<Member[]> {
           ? `waiting on ${ reply.waits.join('; ') }`
           : reply?.wait,
       // the ❄️ reads the cache, which a ping warms
-      warmSince:
-        reply?.at === undefined
-          ? undefined
-          : Math.max(reply.at, reply.turnAt ?? 0, reply.pingedAt ?? 0),
-      wind: await windShown($, r.sid),
+      warmSince: warmSinceOf(reply),
+      wind:      await windShown($, r.sid),
     });
   }
 

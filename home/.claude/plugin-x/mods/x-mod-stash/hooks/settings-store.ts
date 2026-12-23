@@ -143,6 +143,11 @@ export const PARTS = [
     key:   'stash.rounds',
     label: "a lane's round count and its stop line",
   },
+  {
+    group: 'stash · board',
+    key:   'stash.cold',
+    label: '❄️ a message to a cold thread comes back',
+  },
   { group: 'stash · board', key: 'stash.phases', label: '🌔 phases' },
   { group: 'stash · board', key: 'stash.glide', label: '🛼 glide' },
   {

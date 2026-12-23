@@ -68,6 +68,10 @@ const IDLE_WARN_MS = 30 * 60_000;
 const IDLE_HOT_MS = 45 * 60_000;
 // the prompt cache lives an hour: an idle row past it is cold, marked ❄️ (FRM-426, W5)
 const CACHE_TTL_MS = 60 * 60_000;
+// between two turns; «shell» is a turn's end with a background shell still running, and its cache dies the same
+const RESTING = [ 'idle', 'shell' ] as const;
+export const isColdCache = (status: string | undefined, ms: number) =>
+  RESTING.some((s) => s === status) && ms >= CACHE_TTL_MS;
 
 // the meters: a bar of whole cells, the reading filled and one cell marked — the pace on the 5h bar, the compaction
 // point on the context one; runs of one kind come out joined, so each draws as one Text
@@ -381,13 +385,12 @@ export const idleTint = (ms: number) =>
       ? PALETTE.warn
       : undefined;
 
-// the mark beside a row's name: ⚠ for a fault (a background name off the fleet pattern) beats ❄️ for an idle row past the cache
+// the mark beside a row's name: ⚠ for a fault (a background name off the fleet pattern) beats ❄️ for a cold row
 export const markOf = (m: {
-  isIdle:       boolean;
-  ms:           number;
   isOffPattern: boolean;
-}) =>
-  m.isOffPattern ? '⚠' : m.isIdle && m.ms >= CACHE_TTL_MS ? '❄️' : undefined;
+  ms:           number;
+  status:       string | undefined;
+}) => (m.isOffPattern ? '⚠' : isColdCache(m.status, m.ms) ? '❄️' : undefined);
 
 export const span = (ms: number) => {
   // a status stamped a moment ahead of this clock reads 0m, never -1m

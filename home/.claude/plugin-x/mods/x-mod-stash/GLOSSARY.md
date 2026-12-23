@@ -77,6 +77,10 @@ _Avoid_: theme, palette mode
 An idle session 30 minutes or more past its last turn, its prompt cache nearing the hour it lives; its board time reads amber from 30, red from 45.
 _Avoid_: stale, warm, cold
 
+**Cold**:
+A thread between two turns whose prompt cache is gone: its last turn or keep-hot ping is an hour old or more, so the next message reads its whole context anew; ❄️ marks it.
+_Avoid_: dead, asleep, parked
+
 **Palette**:
 The board's one colour table every card reads: ok, warn, hot, dim, accent, and the ctx meter's calm.
 _Avoid_: theme, colours
