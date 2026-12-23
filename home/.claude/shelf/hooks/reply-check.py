@@ -455,6 +455,13 @@ WOKEN_LINE = 160
 # his joined line by its whole head, since a member may quote him behind an emoji; any emoji opens it, «?» when the emoji store did not read: a swap there keeps his words his (FRM-759)
 EMOJI_HEAD = r"(?:[\u00A9\u00AE\u200D\u203C-\u303D\uFE0F\U0001F000-\U0001FAFF\U000E0020-\U000E007F]|[0-9#*]\uFE0F?\u20E3|\?)+"
 DIMA_VIA_PLUGIN = re.compile(rf"^(?:orbit: dima marked|{EMOJI_HEAD} dima wrote (?:this|these \d+, in order,) in herdr while you worked)", re.M)
+
+
+def is_woken(opener: str) -> bool:
+    # the plugin also carries dima's own orbit ticks and herdr lines: those are his turn, never a woken one
+    return opener.startswith(WOKEN_OPENERS) and not DIMA_VIA_PLUGIN.search(opener)
+
+
 WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores (cc refuses an empty turn); more only for a question, a ⚠️/📌 hazard or an orbit ask; a commit, push, memory edit or plan line goes to phases."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
@@ -463,7 +470,7 @@ def woken_noise(path: str, reply: str) -> bool:
     # a reply in a turn he did not start, with no question, hazard or thing he can use: 830 of 997 such were ignored (FRM-721 P1, c3 c8 c9, his o1)
     opener, _ = turn_opener(path)
     final = FENCE.sub("", reply).strip()
-    return opener.startswith(WOKEN_OPENERS) and len(final) > WOKEN_MIN and not NEEDS_HIM.search(final)
+    return is_woken(opener) and len(final) > WOKEN_MIN and not NEEDS_HIM.search(final)
 
 
 CHORE_LINE = re.compile(r"\b(?:committed|pushed|on origin|filed|written to|trimmed)\b", re.I)
@@ -488,7 +495,7 @@ def woken_pile(path: str, reply: str) -> bool:
         if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
             continue
         text = (content if isinstance(content, str) else " ".join(str(b.get("text", "")) for b in content or [] if isinstance(b, dict))).strip()
-        if not text.startswith(WOKEN_OPENERS):
+        if not is_woken(text):
             break
         woken += 1
     return woken >= 2 and len(FENCE.sub("", reply).strip()) > WOKEN_LINE
@@ -604,7 +611,7 @@ def main() -> None:
     hits = findings(reply)
     # the format page names dima in a wait line only on a turn he started
     transcript = event.get("transcript_path") or ""
-    started_by_him = not (os.path.exists(transcript) and turn_opener(transcript)[0].startswith(WOKEN_OPENERS))
+    started_by_him = not (os.path.exists(transcript) and is_woken(turn_opener(transcript)[0]))
     if started_by_him and waits_without_dima(FENCE.sub("", reply), str(event.get("session_id", ""))):
         hits.append(("wait-without-dima", "🔭"))
     path = event.get("transcript_path")
@@ -708,8 +715,7 @@ def prompt() -> None:
             lines.append(f"↩️ reply-check, your last reply: {line}. fix the shape from now on; no reprint needed.")
     # before the fact: a Stop hook cannot unprint a woken reply (FRM-721 P1, P4)
     said = str(event.get("prompt") or "").lstrip()
-    # the plugin also carries dima's own orbit ticks and herdr lines: those are his turn, never a woken one
-    if said.startswith(WOKEN_OPENERS) and not DIMA_VIA_PLUGIN.search(said):
+    if is_woken(said):
         lines.append(WOKEN_TURN)
     if lines:
         context = "\n".join(lines)

@@ -3,4 +3,4 @@
 - order: pm ✅ → fleet ✅ → pm revamp ✅ → speak → portfolio → trophy-sys
 - now: mods + herdr tails, then speak v2
 - next: the portfolio and cv, then trophy-sys; chords snoozed; beside: ci → cli, mods
-- started mils: 10: 2/5, 19/26, 20/24, 7/12, 3/5, 13/23, 3/4, 9/11, 2/13, 3/6
+- started mils: 10: 2/5, 19/26, 20/24, 8/12, 3/5, 13/23, 3/4, 9/11, 2/13, 3/6

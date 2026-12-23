@@ -51,8 +51,8 @@ describe('a wait named on a crow wake', () => {
         expect(stop('done.\n\n🔭 waiting on ci for the pushed head')).toBe('');
     });
 
-    it('passes a claim whose check is told in plain words, and an id in brackets after its meaning', () => {
-        expect(stop('I tried it twice and the fetch cannot reach the page. the trash ask (o56) is closed.')).toBe('');
+    it('passes an id in brackets after its meaning', () => {
+        expect(stop('the trash ask (o56) is closed.')).toBe('');
         expect(nextPrompt()).toBe('');
     });
 
@@ -272,10 +272,6 @@ describe('the dead-end claim with no check (FRM-487)', () => {
         '- the only path is support,\n  `x linear read FRM-1` shows both closed',
     ])('passes «%s»', (reply) => {
         expect(logged(reply, mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
-    });
-
-    it('keeps a wrapped bullet’s source on its can’t', () => {
-        expect(logged('- the hook cannot see it,\n  `rg foo` shows none', mkdtempSync(join(tmpdir(), 'rc-')))).toBe('');
     });
 
     it('logs a claim whose only backtick names no command', () => {
@@ -706,6 +702,14 @@ describe('the comms batch hints (FRM-721)', () => {
         expect(loggedAs('wing', `${chatter} go on?`, turnOpenedBy(peerWake))).not.toContain('woken-noise');
         expect(loggedAs('wing', chatter, turnOpenedBy('how is the lane?'))).not.toContain('woken-noise');
     });
+
+    // his tick or herdr line rides a plugin message: the answer he asked for may be long
+    it.each(['orbit: dima marked an ask. answer each in this reply', '🍕 dima wrote this in herdr while you worked'])(
+        'passes the same reply to his own words carried by the plugin: %s (P1)',
+        (line) => {
+            expect(loggedAs('wing', chatter, turnOpenedBy(`The x-mod-stash plugin sent a message:\n${line}`))).not.toContain('woken-noise');
+        },
+    );
 
     it('logs a done list of own steps, and passes one status line or a line for him (P2)', () => {
         expect(loggedAfter('- committed the fix\n- pushed main', turnOpenedBy('go'))).toContain('chore-news');

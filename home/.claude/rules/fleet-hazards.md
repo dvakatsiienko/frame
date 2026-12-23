@@ -34,7 +34,7 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 
 ## the bash tool
 
-- **a cli new to you is probed with a bare `<cli> --help`, never `<cli> <verb> --help`** — some clis run the verb and ignore the flag. guard: `x-mod-guard` refuses it for obsidian and hints it, with the first run, for every other cli new to the session (FRM-428); partial, a hint never stops the run
+- **a cli new to you is probed with a bare `<cli> --help`, never `<cli> <verb> --help`** — some clis run the verb and ignore the flag. guard: `x-mod-guard` hints it, with the first run, for every cli new to the session but obsidian, which gets no hint (FRM-428); partial, a hint never stops the run
 - **cc asks before a Bash call it cannot parse, bypass included** — a zsh parameter or subscript flag does it (`${(j:,:)arr}`; cc 2.1.330, FRM-684); such a line goes in a script file run by path. guard: `shelf/hooks/permission-request-bypass-allow.py` refuses a delete, kill or truncation call (naming its door), allows the rest
 - **a hand edit goes through `Edit`/`Write`; a bulk transform may script** — the tools fire the hooks (oxc-polish, the `x-mod-holds` lock, read-before-write) and fail loud; a script sees no hook and fails silent. a change across many files (a rename, a date shift, 40 files) stays one script call, never 40 Edits. a Bash write takes no hold and fires no format hook. guard: partial, `x-mod-guard` hints it
 - **a delete names the file the grep proved, never its dir** — the unit of a delete is the path the evidence named. guard: none · FRM-220

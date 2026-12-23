@@ -117,15 +117,25 @@ function leavingThread(onTerm: string) {
 test('a thread Claude Code no longer lists is marked only once its process is gone, never told again', async () => {
   const t = leavingThread('');
   await t.up();
-  const run = t.run();
+  let isOver = false;
+  const run = t.run().finally(() => {
+    isOver = true;
+  });
 
   // the stop is noted while it still runs, so the watcher never sees it gone with no note (FRM-750); a full mac starts the
-  // program late, so the note is waited for, never timed
-  while (!t.isNoted()) await new Promise((done) => setTimeout(done, 20));
-  const early = t.isMarked();
+  // program late, so the note is waited for, as long as the program runs
+  while (!t.isNoted() && !isOver)
+    await new Promise((done) => setTimeout(done, 20));
+  const early = [ t.isNoted(), t.isMarked() ];
   t.end();
   const { code } = await run;
-  expect([ early, code, t.isMarked(), t.heard() ]).toEqual([ false, 0, true, '' ]);
+  expect([ ...early, code, t.isMarked(), t.heard() ]).toEqual([
+    true,
+    false,
+    0,
+    true,
+    '',
+  ]);
 });
 
 test('a live thread stopped by its pid is noted for the watcher too', async () => {
