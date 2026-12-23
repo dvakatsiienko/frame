@@ -16,7 +16,7 @@ import {
 } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
-import { chordOf, keyCap } from '../../hotkeys/chord.ts';
+import { chordOf, keyCap } from '../../../../../hotkeys/chord.ts';
 
 // The container, confirmed against this machine's own exports rather than any published spec:
 //   "RAYCFG3\n" · uint32le headerLength · gzip(header json) · ciphertext · 16-byte gcm tag

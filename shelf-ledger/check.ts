@@ -42,6 +42,9 @@ export function namesOn(root: Root, isAfter: boolean) {
 
   return new Set(root.at === SHELF ? [ ...names, SHELF_MAP ] : names);
 }
+// a test beside a file with a row passes with it
+const isKnown = (known: ReadonlySet<string>, name: string) =>
+  known.has(name) || known.has(name.replace(/\.test(\.\w+)$/, '$1'));
 
 export function strayLine(root: Root, name: string, isAfter: boolean) {
   const old = PLACES.find((row) => row.at === `${ root.at }/${ name }`);
@@ -81,6 +84,45 @@ function readerLines(
   );
 }
 
+// the two files a reader opens first, each with a list that has a line for every folder git holds at the root: «- `x/`, `y/` — what it is»
+const FRONT_PAGES = [ 'README.md', 'AGENTS.md' ];
+export function mapLines(
+  folders: readonly string[],
+  read: (path: string) => string | null,
+) {
+  return FRONT_PAGES.flatMap((page) => {
+    const text = read(page);
+    if (text === null) return [];
+    const list =
+      /^## (🗺️ map|the folders at root)\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(
+        text,
+      )?.[ 2 ] ?? '';
+    const mapped = [ ...list.matchAll(/^- (`.*?) — /gm) ].flatMap(
+      ([ , head = '' ]) =>
+        [ ...head.matchAll(/`([\w.-]+)\/`/g) ].map(([ , name = '' ]) => name),
+    );
+
+    return [
+      ...folders
+        .filter((name) => mapped.filter((m) => m === name).length !== 1)
+        .map(
+          (name) =>
+            `${ page }: ${ name }/ needs one line in its list of folders, saying what it is for`,
+        ),
+      ...mapped
+        .filter((name) => !folders.includes(name))
+        .map((name) => `${ page }: ${ name }/ is in its list of folders and gone`),
+    ];
+  });
+}
+const foldersOf = (paths: readonly string[]) => [
+  ...new Set(
+    paths
+      .filter((path) => path.includes('/'))
+      .map((path) => path.split('/')[ 0 ] ?? ''),
+  ),
+];
+
 function staged() {
   const git = (...args: string[]) =>
     spawnSync('git', args, {
@@ -109,7 +151,7 @@ function staged() {
       );
 
     return [ ...new Set(names) ]
-      .filter((name) => !known.has(name) && !next.has(name))
+      .filter((name) => !isKnown(known, name) && !isKnown(next, name))
       .map((name) => strayLine(root, name, isAfter));
   });
   const touched = new Set(changes.map((c) => c.path));
@@ -118,13 +160,22 @@ function staged() {
     reads: row.reads.filter((path) => touched.has(path)),
   })).filter((row) => row.reads.length);
 
+  const inIndex = (path: string) => {
+    const shown = git('show', `:${ path }`);
+
+    return shown.status === 0 ? shown.stdout : null;
+  };
+  // an edit elsewhere changes neither the folders nor the two pages
+  const isMapTouched = changes.some(
+    ({ kind, path }) => kind !== 'M' || FRONT_PAGES.includes(path),
+  );
+
   return [
     ...strays,
-    ...readerLines(rows, (path) => {
-      const shown = git('show', `:${ path }`);
-
-      return shown.status === 0 ? shown.stdout : null;
-    }),
+    ...readerLines(rows, inIndex),
+    ...(isMapTouched
+      ? mapLines(foldersOf(git('ls-files', '-z').stdout.split('\0')), inIndex)
+      : []),
   ];
 }
 
@@ -136,7 +187,7 @@ function whole() {
     if (!existsSync(dir)) return [ `${ root.at }: this root is not there` ];
 
     return readdirSync(dir)
-      .filter((name) => !known.has(name) && !root.passing.test(name))
+      .filter((name) => !isKnown(known, name) && !root.passing.test(name))
       .map((name) => strayLine(root, name, isAfter));
   });
   const readers = readerLines(PLACES, (path) => {

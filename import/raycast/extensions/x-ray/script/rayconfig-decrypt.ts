@@ -1,5 +1,5 @@
 // reads a raycast `.rayconfig` export and prints what it has bound inside.
-//   bun script/rayconfig-decrypt.ts <file.rayconfig> [--json]
+//   bun run rayconfig:decrypt <file.rayconfig> [--json]
 // the passphrase comes from --password or $RAYCONFIG_PASSWORD, never from a literal here.
 //
 // the container, confirmed against this machine's own export (2026-09-18):
@@ -17,10 +17,10 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { chordOf } from '../hotkeys/chord.ts';
-import type { Hotkey } from '../hotkeys/manual.ts';
-import { manualHotkeys } from '../hotkeys/manual.ts';
-import { liveHotkeys } from '../hotkeys/stats.ts';
+import { chordOf } from '../../../../../hotkeys/chord.ts';
+import type { Hotkey } from '../../../../../hotkeys/manual.ts';
+import { manualHotkeys } from '../../../../../hotkeys/manual.ts';
+import { liveHotkeys } from '../../../../../hotkeys/stats.ts';
 import {
   boundTwice,
   type ChordRow,
@@ -32,7 +32,7 @@ import {
   type RayShortcut,
   splitGhosts,
   toChord,
-} from './lib/rayconfig.ts';
+} from './rayconfig.ts';
 
 const [ file ] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const wantsJson = process.argv.includes('--json');
@@ -48,7 +48,7 @@ const password =
 
 if (!file)
   fail(
-    'usage: bun script/rayconfig-decrypt.ts <file.rayconfig> [--json] [--drop-hotkey <command>]',
+    'usage: bun run rayconfig:decrypt <file.rayconfig> [--json] [--drop-hotkey <command>]',
   );
 
 let opened: ReturnType<typeof decryptExport>;

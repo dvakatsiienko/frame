@@ -3,7 +3,7 @@
  * (`x stats`), then the raw Bash heads in cc transcripts that no x door covers (`x stats --outside`). no model.
  */
 
-import { type Head, rawHeads, shellBasics } from './lib/cli-census.ts';
+import { type Head, rawHeads, shellBasics } from './cli-census.ts';
 
 const days = 14;
 

@@ -4,21 +4,6 @@ The inventory of one mac, in three tiers: the mirror (`home/` symlinked into `~`
 (Brewfile, macOS defaults, launchd jobs as data), and the fleet (the Claude Code layer in
 `home/.claude/`, clio, sline, plugin-x, hotkeys).
 
-## Maturity — read before proposing changes
-
-Areas of this repo are at very different stages, and treating them alike produces bad advice.
-A review that hardens an area still in flux is worse than one that skips it.
-
-| area | state | how to treat it |
-| --- | --- | --- |
-| **sline** | solid | conventions here are settled; match them |
-| **`script/`** | solid | same — the engine and the print vocabulary are load-bearing |
-| **skills, `CLAUDE.md`, rules, output styles** | evolving, not in good shape yet | findings welcome, but do NOT write them into rules or ADRs as doctrine — the shape is still being found |
-| **zsh — aliases, functions, rc files** | acknowledged mess, refactor pending | observations belong on DOT-36 as input, never in a guide. Nothing here is an example to follow |
-
-Stated by Dima 2026-08-16. When an area graduates, move it and say so — a stale maturity map
-misleads more than none.
-
 ## Language
 
 ### Sline

@@ -157,7 +157,7 @@ home/.claude/.update.lock
 
 # codie worktrees (embedded checkouts), the same location cc uses
 .claude/worktrees/
-import/raycast/backups/*.rayconfig
+*.rayconfig
 
 # vitest json reporter output
 .vitest/

@@ -50,6 +50,8 @@ export default defineConfig({
       '**/plugin-x/mods/*/**',
       // `cc` is a symlink to home/.claude: through it its 17 tests ran twice (332 listed → 315, 2026-10-08)
       'cc/**',
+      // links to plugin-x's own skills: through them 9 tests of the herdr skill ran twice
+      'home/.claude/x-plugin-duet/**',
       // its own pnpm root with its own deps: `pnpm -C _clio/blueprints/excalidraw test`
       '_clio/blueprints/excalidraw/**',
     ],
