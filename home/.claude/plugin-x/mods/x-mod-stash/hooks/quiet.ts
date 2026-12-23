@@ -101,7 +101,7 @@ export const MESSAGE_KINDS = [
     who:     'any member',
   },
   {
-    does:    'a receipt or a steer; an answer to her question inside its window pushes',
+    does:    'a receipt or a steer; an answer to her question inside its window pushes, and a landing her tilde or her own lane member tells',
     example: 'step 2 landed',
     kind:    'untagged',
     lands:   'waits',
@@ -385,6 +385,33 @@ const ROUND_VERDICT =
 // clause that opens with the verb and names its object is the imperative («the lane is done, close it»)
 const CLIO_MOVE =
   /\b(?:please|ready to|can you|could you|time to|go ahead and)\b[^.\n]{0,40}?\b(?:re-?summon|summon|close|merge)\b|\b(?:re-?summon|summon|close|merge)\b[^.\n]{0,60}\?|(?:^|[.,;:!—]\s*)(?:re-?summon|summon|close|merge)\s+(?:it|them|the|this|that|codie|sixth|lane|pr|#?\d|[a-z]{3}-\d)/imu;
+// a landing told in a coordinator's own words (FRM-729:W28, 17 Dec: a clean waited 41 min in quiet comms): a clean, a
+// merge or a done beside its ticket, pr or sha, or a place that says it alone («on main», «live», «landed»). the words and
+// the near misses come from tilde's 125 untagged and [answer] lines of 17 to 23 Dec, each marked by hand
+const LANDED_PLACE = String.raw`(?<=(?:\b(?:is|are|was|were|went|now|landed|merged|committed|pushed|[0-9a-f]{7,40})\b|['’]s\b).{0,40})\bon (?:\w+['’]s? )?(?:local )?main\b|(?<=(?:^|\b(?:is|are|was|went|now|and)|['’]s)[ \t]*(?:(?:now|all|already|back|also)[ \t]+)?)live\b(?=[ \t]+(?:again|and|at|beside|for|here|in|now|on|since|too|whole|with)\b|[ \t]*(?:[^\w\s-]|$))|(?<!\b(?:the|a)[ \t]+)(?:(?<=\S[ \t]+)landed\b|^landed(?=:))|\bup on the new build\b`;
+const LANDED_AT_PLACE = new RegExp(String.raw`${ LANDED_PLACE }`, 'iu');
+const LANDED = new RegExp(
+  String.raw`${ LANDED_PLACE }|(?<!\bthe[ \t]+)\bclean\b|\b(?:merged|finished|closed(?! the\b)|done(?! (?:comment|report)))\b`,
+  'iu',
+);
+const READY_TO_CLOSE =
+  /\b(?:yours|ready(?: for you)?|you can)(?: to)? close\b/iu;
+const LANDED_ID =
+  /\b[a-z]{2,5}-\d+\b|#\d+\b|\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/iu;
+// a word before it that makes it untrue yet, or somebody else's; a condition after it does the same
+const NOT_LANDED_BEFORE =
+  /\b(?:\d+ of \d+|after|almost|before|cannot|close to|could|expect|far|hope|if|may|might|moment|must|nearly|never|no|nobody|not|nothing|once|red|refuted|should|soon|till|to be|unless|until|waits?|when|whenever|whose|will|without|would)\b|n['’]t\b|['’]ll\b|\bhalf[ \t]*$/iu;
+const NOT_LANDED_AFTER =
+  /\b(?:except|if|not yet|once|tomorrow|tonight|unless|until|when)\b/iu;
+const isToldIn = (clause: string, words: RegExp) => {
+  const m = clause.match(words);
+
+  return (
+    !!m &&
+    !NOT_LANDED_BEFORE.test(clause.slice(0, m.index)) &&
+    !NOT_LANDED_AFTER.test(clause.slice((m.index ?? 0) + m[ 0 ].length))
+  );
+};
 // a reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop: the whole line asks
 // nothing and carries no go, so «ok, go ahead with slice C» and a «yes» answering a question both wake
 const ACK_PHRASES =
@@ -443,6 +470,30 @@ export const isRoundVerdict = (text: string) =>
   !isAck(text) && ROUND_VERDICT.test(spannedWords(text));
 export const isClioMove = (text: string) =>
   !isAck(text) && CLIO_MOVE.test(ownWords(text));
+// read clause by clause, so a «not yet» reaches no further than its own; the opening sentence is about whatever the message
+// names. [done] keeps its own rule, its step on dima's board or in a chunk; [ask] and [escalate] push by their tags
+export const isLanding = (text: string) => {
+  const tag = quietTag(text);
+  if (isAck(text) || (tag !== 'none' && tag !== 'answer')) return false;
+  const own = spannedWords(text)
+    .replace(/`([0-9a-f]{7,40})`/gu, '$1')
+    .replace(CODE_SPAN, '');
+  const sentences = own.split(/(?<=[.!?;])\s+|\n+/u).filter((s) => s.trim());
+
+  return sentences.some((sentence, i) => {
+    if (/\?\s*$/u.test(sentence)) return false;
+    const isAbout = LANDED_ID.test(i ? sentence : own);
+
+    return sentence
+      .split(/,\s+|(?<!\blanded):\s+|\s+[—–]\s+|\s+but\s+/iu)
+      .some(
+        (clause) =>
+          isToldIn(clause, LANDED_AT_PLACE) ||
+          (isAbout &&
+            (isToldIn(clause, LANDED) || isToldIn(clause, READY_TO_CLOSE))),
+      );
+  });
+};
 // how long a held line waits before it is pushed (FRM-727 B): only a line that needs clio, past the short wait, whatever
 // its tag; every other line rides her next prompt and never pushes, a lane all parked aside (`quiet-release.ts`); a
 // switched-off kind's line never pushes

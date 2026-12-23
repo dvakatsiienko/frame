@@ -19,6 +19,7 @@ import {
   isClioMove,
   isGreenEnd,
   isHandedOver,
+  isLanding,
   isOwnJob,
   isQuietAnswer,
   isRoundVerdict,
@@ -74,7 +75,14 @@ export async function quietWhy(
       ? 'tag'
       : undefined) ??
     (isAnswer ? 'answer' : undefined) ??
-    (await quietLaneWhy($, from, body, await selfRecord($), kindsOff));
+    (await quietLaneWhy(
+      $,
+      from,
+      body,
+      await selfRecord($),
+      kindsOff,
+      isReport,
+    ));
 
   return why;
 }
@@ -86,12 +94,15 @@ export async function quietLaneWhy(
   body: string,
   receiver: ThreadRecord | undefined,
   kindsOff: readonly string[],
+  isReport = false,
 ) {
   const sid = memberOf(await registry($), from)?.base.sid;
   const sender = sid
     ? (await threadRecords($)).find((t) => t.sessionId === sid)
     : undefined;
   if (await isLaneWork($, from, body, sender, receiver)) return 'lane';
+  if (!isReport && (await isLandingToItsClio($, from, body, sender, receiver)))
+    return 'lane';
   if (await isToOwnCoordinator($, from, body, sender, receiver, kindsOff))
     return 'question';
 
@@ -112,6 +123,23 @@ async function isLaneWork(
     return !(isToMain && sender?.coordinator === TILDE_ROLE);
 
   return isClioMove(body) && isToMain && sender?.role === TILDE_ROLE;
+}
+// a landing told to the clio that leads its teller wakes her, its tag none or [answer] (FRM-729:W28): tilde's, or a lane
+// member's with no tilde between; a tilde-run member's copy waits, and so does a turn-end report
+async function isLandingToItsClio(
+  $: EngineInterface,
+  from: string,
+  body: string,
+  sender: ThreadRecord | undefined,
+  receiver: ThreadRecord | undefined,
+) {
+  const isToClio = receiver?.role === MAIN_ROLE || receiver?.role === WING_ROLE;
+  if (!sender || !isToClio) return false;
+  if ((sender.coordinator ?? MAIN_OWNER) !== ownerOf(receiver)) return false;
+
+  return (
+    isLanding(body) && (sender.role === TILDE_ROLE || (await isOnLane($, from)))
+  );
 }
 // a member asking its own coordinator a question pushes, whatever its tag (FRM-727:W4: an [answer] asking tilde sat held,
 // the lane parked); only to the coordinator its record names, so a tilde-run member's question reaching main clio is a

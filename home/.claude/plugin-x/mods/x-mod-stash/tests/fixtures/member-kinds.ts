@@ -77,7 +77,7 @@ export const MEMBER_KINDS = [
     who:     'any member',
   },
   {
-    does:    'a receipt or a steer; an answer to her question inside its window pushes',
+    does:    'a receipt or a steer; an answer to her question inside its window pushes, and a landing her tilde or her own lane member tells',
     example: 'step 2 landed',
     kind:    'untagged',
     lands:   'waits',

@@ -716,6 +716,49 @@ test("a tilde-run member's verdict reaching main clio waits: tilde moves the lan
   expect(w.queued).toHaveLength(0);
 });
 
+// FRM-729:W28, 17 Dec: tilde's «FRM-753 is clean» waited 41 min at an idle clio. a line wakes the clio that leads its
+// teller; a tilde-run member's is a copy, and a thread on no running card tells her nothing she waits for
+for (const [ who, from, line, coordinator, verdict ] of [
+  [ 'tilde', LANE_TILDE, 'FRM-753 is clean on 788e1dac', undefined, 'wakes' ],
+  [ "clio's own codie", LANE_CODIE, 'FRM-753 is on main', undefined, 'wakes' ],
+  [ "tilde's codie", LANE_CODIE, 'FRM-753 is on main', 'tilde', 'waits' ],
+  [ 'crow', '🐦‍⬛ crow', 'FRM-753 is on main', undefined, 'waits' ],
+  [
+    'tilde, by [progress]',
+    LANE_TILDE,
+    '[progress] FRM-753 is on main',
+    undefined,
+    'waits',
+  ],
+] as const)
+  test(`a landing told by ${ who } ${ verdict } a parked clio`, async ($, on) => {
+    const w = world(on, {
+      files: {
+        ...laneFiles,
+        [ THREADS_FILE ]: threadsFile([
+          { pid: PID, sessionId: SID, ...recordOf('🦉 clio') },
+          {
+            ...(coordinator ? { coordinator } : {}),
+            pid:       901,
+            role:      'codie',
+            sessionId: '901-sid',
+          },
+          { pid: 903, sessionId: '903-sid', ...recordOf(LANE_TILDE) },
+          { pid: 905, sessionId: '905-sid', ...recordOf('🐦‍⬛ crow') },
+        ]),
+      },
+      peers: [
+        lanePeer(LANE_CODIE, 901),
+        lanePeer(LANE_SENSE, 902),
+        lanePeer(LANE_TILDE, 903),
+        lanePeer('🐦‍⬛ crow', 905),
+      ],
+    });
+    await start($);
+    await ping($, line, from);
+    expect(w.queued.length ? 'wakes' : 'waits').toBe(verdict);
+  });
+
 // FRM-727:W3: the sender's line is the gate's own rule asked of the receiver's record: a verdict that woke tilde read
 // «held», a question off every running card that waited read «pushed»
 for (const [ line, card, verdict ] of [

@@ -1,5 +1,6 @@
 import {
   isGreenEnd,
+  isLanding,
   isOwnJob,
   MESSAGE_KINDS,
   messageKind,
@@ -36,6 +37,43 @@ test('a green end is read from the summary, never from the job description', () 
     isGreenEnd(jobEnd('Commit the fix', 'completed (exit code 0)')),
     isGreenEnd(jobEnd('retry push (exit code 0)', 'completed (exit code 128)')),
   ]).toEqual([ true, false ]);
+});
+
+// FRM-729:W28: the first rows are tilde's real lines to clio, 17 to 23 Dec, cut to the clause that decides
+test('a landing is read from its words, a negated, future or foreign one never', () => {
+  const told = [
+    'tilde: FRM-591 K is clean on fb5ac5a5, and the leap plays live.',
+    "tilde: FRM-753 is closed on codie's side. the review-rounds line is committed as 2896c9fe, not pushed.",
+    'bytes#235 is merged, e36229f8: clean on 5966904f after the four',
+    "- F's stash half is on main as 39fff678. the board reads 🔥",
+    "it's the moment: vellum's 6d is live whole on dima's 5181 since 13:06",
+    'your three are done, and my final state is written.\nthe fresh coder: FRM-787',
+    '[answer] Your fix works. You can close FRM-757 now.',
+    'The guard is on main but stops nothing yet',
+    "it's on main, all good",
+    'round 2 on `fb5ac5a5`: clean',
+  ];
+  const untold = [
+    "he fixed it: f09cba44, pushed, FRM-591's rider isn't live",
+    'FRM-770 is not clean yet',
+    'FRM-770 lands after round 2',
+    '22 may land',
+    'landing now',
+    'FRM-763 is clean once codie pushes',
+    'is FRM-763 merged?',
+    '#12 will be merged tonight',
+    'the trees are clean, nothing left over',
+    "FRM-762's done comment is next",
+    'I merge #240 on the clean',
+    'step 3 of FRM-9 is half done',
+    'the shot of the live window is for FRM-768',
+    '«FRM-753 is clean» is what it should say',
+    '[progress] FRM-753 is clean on 788e1dac',
+    '[done] FRM-753 is clean on 788e1dac',
+  ];
+  expect([ told.filter((t) => !isLanding(t)), untold.filter(isLanding) ]).toEqual(
+    [[], []],
+  );
 });
 
 test('a desktop envelope names its sender with name=', () => {
