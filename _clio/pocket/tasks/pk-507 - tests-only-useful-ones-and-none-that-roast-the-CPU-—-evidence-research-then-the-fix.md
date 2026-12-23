@@ -3,12 +3,13 @@ id: PK-507
 title: >-
   tests: only useful ones, and none that roast the CPU — evidence, research,
   then the fix
-status: open
+status: done
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-22T13:12:11Z'
+updated_date: '2026-12-23T18:03:04Z'
 field_updated_at:
-  content: '2026-12-22T13:12:11.705Z'
+  content: '2026-12-23T18:03:04.774Z'
+  status: '2026-12-23T18:03:04.774Z'
 labels:
   - s
 dependencies: []
@@ -18,6 +19,9 @@ ordinal: 11000
 workflow_history:
   - at: '2026-12-22T11:45:12Z'
     status: open
+  - at: '2026-12-23T18:03:04Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -71,4 +75,6 @@ PK-507:W33 (2026-12-22 15:02, dima): after 1 week we can already see from the nu
 PK-507:W34 (2026-12-22 15:11, dima): can we somehow do it in a smart way then? I assume the default approach for a lane will be to slay to GitHub and wait for its CI. Can we tweak that behavior: instead of waiting, what else could the lane do? ❓
 PK-507:W35 (2026-12-22 15:11, dima): it's tricky: if codie slays ahead of time, he still has to slay one last time and wait for a green CI on the final implementation step, so the final wait is unavoidable.
 PK-507:W36 (2026-12-22 15:11, dima): asking a lane to go ahead after the final slay, without waiting for the CI, is still not really good: if it takes the next ticket and the CI fails, that causes context switching. Are there any smart ways to solve this, or do we accept the waiting for the CI? ❓
+
+close: 23 Dec, his tick 20:02. built and landed: rules/code.md § tests, the timing, the story useless-tests-roast-dimas-mac; W13 to W36 open lines moved to FRM-780, his pick FRM-779, the trials docs/test-drive/tests-timing.md and tests-proof-first.md
 <!-- SECTION:NOTES:END -->
