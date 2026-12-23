@@ -186,7 +186,9 @@ export const roundOpen = (r: LaneRounds) => ({
 
 // every slice of the key's ticket together, over the lane's life: each slice comes with its own dispatch, so a count since
 // the latest one would drop the slices before it; undefined while the ticket holds one key, whose own count is the
-// ticket's (FRM-748: FRM-591's slices A–C and E summed under one key to a false «round 8»)
+// ticket's (FRM-748: FRM-591's slices A–C and E summed under one key to a false «round 8»). only a round that named a P0
+// or P1 counts here (FRM-729): four slices closed in quiet rounds summed to an alarm nobody needed; a key written before
+// `severe` counts none
 export function ticketOpen(rounds: Record<string, LaneRounds>, key: string) {
   const ticket = key.replace(/ slice \S+$/, '');
   const keys = Object.entries(rounds).filter(
@@ -194,30 +196,27 @@ export function ticketOpen(rounds: Record<string, LaneRounds>, key: string) {
   );
   if (keys.length < 2) return undefined;
 
-  return {
-    ticket,
-    ...keys
-      .map(([ , v ]) => roundOpen(v))
-      .reduce((a, b) => ({
-        open:    a.open + b.open,
-        severe:  a.severe + b.severe,
-        unknown: a.unknown + b.unknown,
-      })),
-  };
+  const severe = keys.reduce((n, [ , v ]) => n + (v.severe ?? 0), 0);
+
+  return { open: severe, severe, ticket, unknown: 0 };
 }
 
 type RoundsOpen = ReturnType<typeof roundOpen>;
-// what a round's line counts against: the chunk's own cap first; under it, its ticket's slices together, so a ticket
-// looping across slices still reaches dima
+// what a round's line counts against: the chunk's own cap first; under it, for a round that named a P0 or P1, its ticket's
+// slices together, so a ticket looping across slices still reaches dima
 export function roundAlarm(
   taken: RoundsOpen & {
-    lane:   string;
-    total?: RoundsOpen & { ticket: string };
+    isSevere: boolean;
+    lane:     string;
+    total?:   RoundsOpen & { ticket: string };
   },
 ): { counted: RoundsOpen; key: string; scope?: RoundScope } {
   const { total } = taken;
 
-  return taken.open <= ROUND_CAP && total && total.open >= TICKET_ROUND_CAP
+  return taken.isSevere &&
+    taken.open <= ROUND_CAP &&
+    total &&
+    total.open >= TICKET_ROUND_CAP
     ? { counted: total, key: total.ticket, scope: TICKET_SCOPE }
     : { counted: taken, key: taken.lane };
 }
@@ -341,7 +340,7 @@ export async function laneRoundLine(
   // a resend changes nothing and says nothing: its first send's line stands
   // a clean round moves no cap: only the rounds with a P0 or P1 count toward it (crew-dna § the loop)
   if (!taken || severe === 0) return undefined;
-  const { counted, key, scope } = roundAlarm(taken);
+  const { counted, key, scope } = roundAlarm({ ...taken, isSevere: !!severe });
   const { open, unknown } = counted;
   const cap = scope?.cap ?? ROUND_CAP;
   if (open <= cap) return roundLine(open, unknown, undefined, false, scope);
