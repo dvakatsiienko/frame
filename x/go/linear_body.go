@@ -223,6 +223,9 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 	edited, recordErr := recordSet(id, source, sent, pulled, saved)
 	if recordErr != nil {
 		fmt.Fprintln(os.Stderr, "the write landed, but its record did not: "+recordErr.Error())
+		if unread, isFail := errors.AsType[*Fail](recordErr); isFail && unread.Next != "" {
+			fmt.Fprintln(os.Stderr, "next: "+unread.Next)
+		}
 	}
 	r.Board(ui.ok.Render("✓ ") + ui.fg.Render("wrote "+id+"'s body as "+actor))
 	out := ordered{{"actor", actor}, {"id", id}, {"updatedAt", updatedAt}, {"sign", saved.state}, {"restamped", saved.restamped}}

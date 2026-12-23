@@ -326,7 +326,7 @@ describe('a whole run asked for again on bytes it was green on', () => {
     mkdirSync(join(dir, 'lib'));
     writeFileSync(join(dir, 'lib/x-go-reads.txt'), 'read.md\n');
 
-    for (const path of [ 'x/go/a.go', 'read.md', 'bun.lock' ]) {
+    for (const path of [ 'x/go/a.go', 'read.md', 'bun.lock', 'other.md' ]) {
       writeFileSync(at(path), 'a\n');
     }
     git('init', '-q');
@@ -339,19 +339,24 @@ describe('a whole run asked for again on bytes it was green on', () => {
       keys,
       'X_TURBO_GIT=1\nX_TURBO_GO=1\nX_TURBO_BUN=1\nX_TURBO_CLAUDE=1\nX_TURBO_STAGED=1\n',
     );
-    writeFileSync(report, 'vm\t5000\twarm\n');
+    // a trailing space: the runner adds the tree it sent
+    writeFileSync(report, 'vm\t5000\twarm ');
     writeFileSync(join(dir, 'turbo.sh'), `#!/bin/bash\ncat '${ keys }'\n`);
     chmodSync(join(dir, 'turbo.sh'), 0o755);
     writeFileSync(
       join(dir, 'test-vm-go.sh'),
       `#!/bin/bash
 [ "$1" != --tools ] || exec cat '${ tools }'
-echo ran >>'${ join(dir, 'ran') }'
-cat '${ report }' >"$TEST_VM_GO_REPORT"
+echo "$*" >>'${ join(dir, 'ran') }'
+case "$*" in *' -run '*) exit "\${WHOLE_REPO_EXIT:-0}" ;; esac
+[ -z "\${BEFORE_SYNC:-}" ] || { echo edited >>"$BEFORE_SYNC"; git add "$BEFORE_SYNC"; }
+[ "$(tail -c1 '${ report }')" = ' ' ] && echo "$(cat '${ report }')$(printf '\t')$(git write-tree)" >"$TEST_VM_GO_REPORT" || cat '${ report }' >"$TEST_VM_GO_REPORT"
 [ -z "\${EDITS:-}" ] || echo edited >>"$EDITS"
 exit "\${GO_EXIT:-0}"
 `,
     );
+
+    const ran = () => readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n');
 
     return {
       at,
@@ -364,12 +369,16 @@ exit "\${GO_EXIT:-0}"
         door: keyof typeof doors = 'hand',
         extra: NodeJS.ProcessEnv = {},
       ) => run(doors[ door ], extra, realGit, at('x/go')),
-      suites: () =>
-        readFileSync(join(dir, 'ran'), 'utf8').trim().split('\n').length,
+      suites:    () => ran().filter((args) => !args.includes(' -run ')).length,
+      wholeRepo: () => ran().filter((args) => args.includes(' -run ')),
       tools,
     };
   }
   type Asked = ReturnType<typeof asked>;
+  const staged = (path: string) => (it: Asked) => {
+    writeFileSync(it.at(path), 'b\n');
+    it.git('add', '.');
+  };
 
   test('by hand, then by turbo, it says when the green was and runs nothing', () => {
     const it = asked();
@@ -383,6 +392,23 @@ exit "\${GO_EXIT:-0}"
     expect(it.rows()).toHaveLength(1);
   });
 
+  test.each([ 0, 1 ])(
+    'a file only the whole-repo tests read, staged, runs those alone and keeps their exit %i',
+    (status) => {
+      const it = asked();
+
+      it.suite('turbo');
+      staged('other.md')(it);
+      const again = it.suite('turbo', { WHOLE_REPO_EXIT: `${ status }` });
+
+      expect(again.status, again.stderr).toBe(status);
+      expect(it.suites()).toBe(1);
+      expect(it.wholeRepo()).toHaveLength(1);
+      expect(it.wholeRepo()[ 0 ]).toContain('TestNoKeyLivesInARepoFile');
+      expect(it.rows()).toHaveLength(1);
+    },
+  );
+
   test('past its line it answers turbo and runs again by hand', () => {
     const it = asked('1\t2026-11-07\ttight');
 
@@ -394,10 +420,6 @@ exit "\${GO_EXIT:-0}"
     expect(it.suites()).toBe(2);
   });
 
-  const staged = (path: string) => (it: Asked) => {
-    writeFileSync(it.at(path), 'b\n');
-    it.git('add', '.');
-  };
   test.each<[string, (it: Asked) => void, NodeJS.ProcessEnv?]>([
     [ 'an edited file', (it) => writeFileSync(it.at('x/go/a.go'), 'b\n') ],
     [ 'an edited file it reads', (it) => writeFileSync(it.at('read.md'), 'b\n') ],
@@ -428,6 +450,18 @@ exit "\${GO_EXIT:-0}"
         const row = readFileSync(it.log, 'utf8').trimEnd().split('\t');
         row[ 5 ] = '1';
         row[ 11 ] = '-';
+        writeFileSync(
+          it.log,
+          `${ readFileSync(it.log, 'utf8') }${ row.join('\t') }\n`,
+        );
+      },
+    ],
+    [
+      'a red on these bytes since, under another git',
+      (it) => {
+        const row = readFileSync(it.log, 'utf8').trimEnd().split('\t');
+        row[ 5 ] = '1';
+        row[ 6 ] = '/usr/bin/git';
         writeFileSync(
           it.log,
           `${ readFileSync(it.log, 'utf8') }${ row.join('\t') }\n`,
@@ -467,6 +501,10 @@ exit "\${GO_EXIT:-0}"
       },
     ],
     [
+      'a vm that got an edit saved after the key was read',
+      (it) => ({ BEFORE_SYNC: it.at('x/go/a.go') }),
+    ],
+    [
       'a version turbo keys on unread',
       (it) => {
         writeFileSync(
@@ -482,6 +520,7 @@ exit "\${GO_EXIT:-0}"
 
     it.suite('turbo', first(it));
     writeFileSync(it.at('x/go/a.go'), 'a\n');
+    it.git('add', '.');
     it.suite('turbo');
 
     expect(it.suites()).toBe(2);

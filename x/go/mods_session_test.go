@@ -78,10 +78,10 @@ func TestModsEditWithNoSessionKeepsTheRepoLevelRoot(t *testing.T) {
 		}
 	}
 
-	copied := pullCopy(t, dir, env, modTestA)
+	got := xIn(t, dir, env, "mods", "edit", "pull", modTestA)
 
-	if want := filepath.Join(job, "tmp", "x-mods-edit", filepath.Base(dir), modTestA); copied != want {
-		t.Errorf("scratch at %s, want %s", copied, want)
+	if want := filepath.Join(job, "tmp", "x-mods-edit", filepath.Base(dir), modTestA); strings.Join(anyStrings(got.data["copies"]), " ") != want {
+		t.Errorf("scratch at %v, want %s", got.data["copies"], want)
 	}
 }
 

@@ -722,6 +722,18 @@ func TestLandedPrintsOneWiredLinePerNewVerb(t *testing.T) {
 	}
 }
 
+func TestLandedPrintsNoWiredLineForNoNewVerb(t *testing.T) {
+	t.Parallel()
+	w := newLandedWorld(t)
+	*w.body = "## ⚖️ worth it\n\n* new verb: none\n\n" + landedBody
+
+	envelope, _ := w.landed(t)
+
+	if out := linesOf(envelope); strings.Contains(out, "wired") {
+		t.Errorf("no new verb, no wired line:\n%s", out)
+	}
+}
+
 func stubPackageManager(t *testing.T) string { return stubTools(t, wishCoverGreen) }
 
 // a PATH whose bun answers as `wish-cover.ts` would and does nothing else: a lane's W-lines are cited unless a case says otherwise

@@ -44,10 +44,10 @@ func TestModsEditPullRefreshesAnUneditedCopy(t *testing.T) {
 	copied := pullCopy(t, dir, env, modTestA)
 	write(t, filepath.Join(dir, modTestA), "green, moved in the repo\n")
 
-	pullCopy(t, dir, env, modTestA)
+	got := xIn(t, dir, env, "mods", "edit", "pull", modTestA)
 
-	if body := readFile(t, copied); !strings.Contains(body, "moved in the repo") {
-		t.Errorf("an unedited copy kept the old bytes: %q", body)
+	if body := readFile(t, copied); got.code != 0 || !strings.Contains(body, "moved in the repo") {
+		t.Errorf("exit %d, an unedited copy kept the old bytes: %q", got.code, body)
 	}
 }
 

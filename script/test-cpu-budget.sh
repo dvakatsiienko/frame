@@ -6,9 +6,10 @@
 # code key (a hash of the index entries under the cwd and of the paths lib/<suite>-reads.txt names, so a gate copy and a tree
 # holding the same bytes match, and a run cold for a read file reads as new code), clean or dirty,
 # the leg test-vm-go.sh ran it on (mac, vm, vm-cut, vm-overlap, vm-down; - in ci), then warm or cold: cold when the vm was under 10 min old at the
-# run's start, its boot chores and empty page cache in the number; - on a leg with no vm age (the mac's own), then a hash of the tools it ran with, x-go
-# alone. user + sys adds the vm's own cpu, which no rusage here sees.
-# x-go asked again on clean bytes and tools it was green on in the last 24 h runs nothing and says when that was;
+# run's start, its boot chores and empty page cache in the number; - on a leg with no vm age (the mac's own), then a hash of the tools it ran with and one
+# of the whole tree, - when any file of it was dirty, x-go alone. user + sys adds the vm's own cpu, which no rusage here sees.
+# x-go asked again on clean bytes and tools it was green on in the last 24 h runs nothing and says when that was; with a file
+# changed that only the tests of the whole repo read, those tests alone run.
 # TEST_CPU_BUDGET_AGAIN=1 runs it all the same (through turbo beside --force), and CI never skips.
 # the line is set on git-slim: a run on any other git only logs, since its cost is the git's, and the line it prints names the rebuild.
 set -u
@@ -43,7 +44,7 @@ fi
 here=$(cd "$(dirname "$0")" && pwd)
 scratch=$(mktemp "${TMPDIR:-/tmp}/test-cpu-budget.XXXX")
 report=$(mktemp "${TMPDIR:-/tmp}/test-vm-go-report.XXXX")
-trap 'rm -f "$scratch" "$scratch.out" "$report"' EXIT
+trap 'rm -f "$scratch" "$scratch.out" "$scratch.index" "$report"' EXIT
 
 ms_of() {
     local minutes=${1%%m*} seconds=${1#*m}
@@ -93,14 +94,26 @@ if [ -r "$here/lib/$suite-reads.txt" ]; then
 fi
 # the lockfile picks the node_modules a test runs, so it counts as read; the key leaves it to the tools hash
 watched=(. ':(top)bun.lock' ${reads[@]+"${reads[@]}"})
-read_bytes() {
+# from the index alone, the one GIT_INDEX_FILE names when it is set
+keys_of_index() {
     # bash 3.2 under set -u calls an empty array unbound
     key=$(git ls-files -s -- . ${reads[@]+"${reads[@]}"} 2>/dev/null | git hash-object --stdin 2>/dev/null | cut -c1-12)
+    all=-
+    [ "$suite" != x-go ] || all=$(git ls-files -s -- ':/' 2>/dev/null | git hash-object --stdin 2>/dev/null | cut -c1-12)
+}
+read_bytes() {
+    keys_of_index
     tree=clean
     if ! git diff --quiet -- "${watched[@]}" 2>/dev/null || [ -n "$(git ls-files -o --exclude-standard -- "${watched[@]}" 2>/dev/null | head -1)" ]; then
         tree=dirty
     fi
+    if ! git diff --quiet -- ':/' 2>/dev/null || [ -n "$(git ls-files -o --exclude-standard -- ':/' 2>/dev/null | head -1)" ]; then
+        all=-
+    fi
 }
+
+# the tests that read every tracked file, whose paths no reads list can name: gates_test.go holds this list to them
+whole_repo_tests='TestNoKeyLivesInARepoFile|TestReplacedDoorsAreDead|TestMergeAutoReadsEveryCitedDocAsMemory'
 
 # what a green rests on beside the key: the versions turbo keys on, the lockfile, go's flags, and the tools of the machine the suite
 # will run on. any of them unread is no hash, and no hash never answers for a run
@@ -115,23 +128,28 @@ hash_tools() {
 }
 
 # the start of the last run on these bytes when it answers for this one: green, under a day old, on the same tools, and by hand
-# within the line, or the red on cost would vanish. a red on other tools voids an older green
+# within the line, or the red on cost would vanish. a red on other tools or another git voids an older green
 green_before() {
     [ -z "${CI:-}${TEST_CPU_BUDGET_AGAIN:-}" ] && [ "$tree" = clean ] && [ "$tools" != - ] && [ -r "$log" ] || return
     local since
     since=$(date -v-24H +%FT%T 2>/dev/null || date -d '24 hours ago' +%FT%T)
     # the "" keeps awk from reading two hashes as numbers
     awk -F'\t' -v suite="$suite" -v key="$key" -v git="$git_path" -v tools="$tools" -v since="$since" -v line="${log_only:+-}${red_past:-}" '
-        $3 != suite || $8 "" != key "" || $7 != git || $9 != "clean" { next }
+        $3 != suite || $8 "" != key "" || $9 != "clean" { next }
         $6 != 0 { at = ""; next }
-        $12 "" == tools "" { at = substr($1, 1, 19) > since && (line !~ /^[0-9]+$/ || $4 * 1000 <= line) ? $1 : "" }
-        END { print at }' "$log"
+        $7 == git && $12 "" == tools "" { all = $13; at = substr($1, 1, 19) > since && (line !~ /^[0-9]+$/ || $4 * 1000 <= line) ? $1 : "" }
+        END { if (at) print at "\t" all }' "$log"
 }
 
 [ "$suite" != x-go ] || hash_tools
 read_bytes
-green=$(green_before)
+IFS=$'\t' read -r green green_all <<<"$(green_before)"
 if [ -n "$green" ]; then
+    if [ "$all" = - ] || [ "$all" != "$green_all" ]; then
+        echo "test-cpu-budget: $suite was green at $green on the bytes it names; a file elsewhere differs, so only the tests of the whole repo run"
+        "$here/test-vm-go.sh" $index "$@" -run "^($whole_repo_tests)\$"
+        exit
+    fi
     echo "test-cpu-budget: $suite was green at $green on these bytes, not run; TEST_CPU_BUDGET_AGAIN=1 runs it again"
     exit 0
 fi
@@ -141,8 +159,8 @@ before=$children
 TEST_VM_GO_REPORT=$report "$here/test-vm-go.sh" $index "$@" | tee "$scratch.out"
 code=${PIPESTATUS[0]}
 children_ms
-leg=- guest_ms=0 warmth=-
-[ -s "$report" ] && IFS=$'\t' read -r leg guest_ms warmth <"$report"
+leg=- guest_ms=0 warmth=- sent=-
+[ -s "$report" ] && IFS=$'\t' read -r leg guest_ms warmth sent <"$report"
 case $warmth in warm | cold) ;; *) warmth=- ;; esac
 # a number only: bash arithmetic would run anything else
 [[ $guest_ms =~ ^[0-9]+$ ]] || guest_ms=0
@@ -152,18 +170,22 @@ if grep -Eq '(^|")ok .*\(cached\)' "$scratch.out"; then
     exit "$code"
 fi
 
-# the vm tests the bytes it was sent at the start; on the mac an edit during the run was read too
-started=$key
-case $leg in vm | vm-overlap) ;; *)
-    [ "$tree" = dirty ] || read_bytes
+# the vm tests the tree it was sent, taken after the key above; on the mac an edit during the run was read too
+started=$key started_all=$all
+if [ "$tree" = clean ]; then
+    case $leg in
+    vm | vm-overlap) read -r key all <<<"$(export GIT_INDEX_FILE=$scratch.index && git read-tree "$sent" 2>/dev/null && keys_of_index && echo "$key $all")" ;;
+    *) read_bytes ;;
+    esac
     [ "$key" = "$started" ] || tree=dirty
-    ;;
-esac
+    [ "$all" = "$started_all" ] || all=-
+    key=$started
+fi
 # a leg other than the machine asked, a vm cut mid-run or gone since, proves nothing about its tools
 case $machine-$leg in vm-vm | vm-vm-overlap | mac-mac | mac-vm-down) ;; *) tools=- ;; esac
 
 used=$((used_ms / 1000)).$((used_ms % 1000 / 100))
-printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%FT%T%z)" "$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')" "$suite" "$used" "$budget" "$code" "$git_path" "${key:--}" "$tree" "$leg" "$warmth" "$tools" >>"$log"
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%FT%T%z)" "$(uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/')" "$suite" "$used" "$budget" "$code" "$git_path" "${key:--}" "$tree" "$leg" "$warmth" "$tools" "$all" >>"$log"
 echo "test-cpu-budget: $suite ran on git $git_path" >&2
 case $git_path in
 */git-slim/*) ;;

@@ -173,9 +173,24 @@ func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {
 	}
 }
 
+// testAround is the test whose body holds line n
+func testAround(source string, n int) string {
+	name := ""
+	for _, line := range strings.Split(source, "\n")[:n] {
+		if rest, ok := strings.CutPrefix(line, "func Test"); ok {
+			name, _, _ = strings.Cut("Test"+rest, "(")
+		}
+	}
+	return name
+}
+
 func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 	t.Parallel()
 	listed := xGoReads(t)
+	budget := readFile(t, "../../script/test-cpu-budget.sh")
+	_, budget, _ = strings.Cut(budget, "whole_repo_tests='")
+	budget, _, _ = strings.Cut(budget, "'")
+	budget = "|" + budget + "|"
 	files, err := filepath.Glob("*_test.go")
 	if err != nil {
 		t.Fatal(err)
@@ -200,6 +215,8 @@ func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 						known = true
 						if path != "" {
 							reads = append(reads, path)
+						} else if name := testAround(string(raw), n); file != "gates_test.go" && !strings.Contains(budget, "|"+name+"|") {
+							t.Errorf("%s reads the whole repo, so a skipped suite must still run it: add it to whole_repo_tests in script/test-cpu-budget.sh", name)
 						}
 					}
 				}

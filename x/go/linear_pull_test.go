@@ -612,4 +612,20 @@ func TestBodyPullNamesABrokenChangeLog(t *testing.T) {
 	if next := fmt.Sprint(envelope["next"]); got.code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), log) || !strings.HasPrefix(next, "trash ") {
 		t.Errorf("exit %d, next %q, want the log named and its way out:\n%s", got.code, next, got.stdout)
 	}
+
+	// a set lands, and says the same of its record
+	if err := os.Remove(log); err != nil {
+		t.Fatal(err)
+	}
+	pulled, _ := runBody(t, server, state, "FRM-1")
+	data, _ := pulled["data"].(map[string]any)
+	file := fmt.Sprint(data["file"])
+	write(t, file, "the body, edited")
+	write(t, log, "{bro")
+
+	_, got = runBody(t, server, state, "FRM-1", "--set", file)
+
+	if len(mutations(server)) != 1 || !strings.Contains(got.stderr, log) || !strings.Contains(got.stderr, "next: trash ") {
+		t.Errorf("exit %d, %d mutations, want the write and the way out of the broken log:\n%s", got.code, len(mutations(server)), got.stderr)
+	}
 }
