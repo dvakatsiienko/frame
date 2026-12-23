@@ -220,8 +220,8 @@ func parkKey(sid string, at int64, c laneCard) string {
 }
 
 // what was told and still counts: a member's keys leave once it did real work, and its park once a turn of any length left
-// it on another card or step; a card moved by hand under a member that took no turn since moves its key along, and a turn
-// that ended with the card unmoved (a keep-hot ping) counts no more
+// it on another card or step; a turn that ended with the card unmoved (a keep-hot ping) counts no more. with no turn since,
+// a step moved by hand moves the key along, and a new card leaves it as it was, so the next turn reads as taking that card
 func toldStill(told []string, rows []hangRow, cards []laneCard, now int64) []string {
 	var still []string
 	for _, key := range told {
@@ -245,7 +245,9 @@ func toldStill(told []string, rows []hangRow, cards []laneCard, now int64) []str
 				if hasTurned && r.State == "idle" {
 					at = now
 				}
-				key = parkKey(r.SID, at, card)
+				if len(part) < 4 || strings.HasPrefix(part[3], card.ID+":") {
+					key = parkKey(r.SID, at, card)
+				}
 			}
 		}
 		still = append(still, key)
@@ -313,8 +315,9 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 				say("parked", false, r, fmt.Sprintf("%s idle %d min, %s%s", r.Name, (now-r.Since)/minuteMs, words, coldWords(r, now)))
 			}
 		case (r.State == "tool" || r.State == "working") && isCarded && !card.isFinished() && r.LastWrite > 0 && isPast(max(r.LastWrite, next.Awake), k.QuietMin):
+			// a turn is news after a park told before it, so the one never mutes the other
 			stand(quietKey)
-			if !isTold(quietKey) && len(standingOf(standing, r.SID)) == 1 {
+			if !isTold(quietKey) {
 				say("quiet", false, r, fmt.Sprintf("%s silent %d min inside a turn, on «%s»%s", r.Name, (now-r.LastWrite)/minuteMs, card.Title, coldWords(r, now)))
 			}
 		}

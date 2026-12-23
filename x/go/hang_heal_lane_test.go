@@ -51,7 +51,8 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 	open := []laneCard{card("l1", 1, 3, pairOn)}
 	finished := []laneCard{card("l1", 3, 3, pairOn)}
 	ask := quietLogLine{At: t0, From: "s1", SID: "s1", Tag: "ask", Verdict: "passed"}
-	done, over, clean := ask, ask, ask
+	done, over, clean, askTilde := ask, ask, ask, ask
+	askTilde.To = "tilde"
 	done.Tag, over.Tag, over.HandedOver, clean.Tag, clean.SID = "done", "done", true, "done", "s2"
 	held := quietLogLine{At: t0, From: "s1", SID: "s1", Tag: "progress", Verdict: "held", NeedsHer: true}
 	plain, failed := held, quietLogLine{At: t0 + 5*minuteMs, From: "s1", Verdict: "push-failed", HeldAt: t0}
@@ -114,6 +115,15 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		"parked, a new card taken in a turn too short for a tick": from13(open[0], card("l2", 0, 2, pairOn)),
 		"parked, a step done in a turn too short for a tick":      from13(open[0], card("l1", 2, 3, pairOn)),
 	}
+	newCardAt20 := func(m int64) laneFacts {
+		if m >= 20 {
+			return laneFacts{cards: []laneCard{finished[0], card("l2", 0, 2, pairOn)}}
+		}
+		return laneFacts{cards: finished}
+	}
+	for _, name := range []string{"told finished, a new card, its turn five ticks later", "told finished, a new card, no turn yet"} {
+		factsAt[name] = newCardAt20
+	}
 	for _, c := range []struct {
 		name  string
 		seen  func(m int64) []hangSeen
@@ -132,6 +142,8 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		{"an [ask] nobody answered, on no card", idleCodie, laneFacts{quiet: []quietLogLine{ask}}, "10 parked→clio-main"},
 		{"an [ask] its coordinator answered with no turn started (event 181)", idleCodie,
 			laneFacts{quiet: []quietLogLine{ask}, spokeTo: map[string]map[string]int64{"s1": {"clio-main": t0 + 10_000}}}, ""},
+		{"an [ask] sent to tilde by main's member, tilde's word after", idleCodie,
+			laneFacts{quiet: []quietLogLine{askTilde}, spokeTo: map[string]map[string]int64{"s1": {"tilde": t0 + 10_000}}}, ""},
 		{"an [ask] after its coordinator's last word", idleCodie,
 			laneFacts{quiet: []quietLogLine{ask}, spokeTo: map[string]map[string]int64{"s1": {"clio-main": t0 - 10_000}}}, "10 parked→clio-main"},
 		{"an [ask] another lane's coordinator spoke past", idleCodie,
@@ -195,13 +207,13 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		{"an [ask] of before the watcher first saw its thread", idleCodie, laneFacts{quiet: []quietLogLine{askAt(-hourMs)}}, ""},
 		{"a held ping, another clio's flush of the same sender", pair(1, -1), laneFacts{quiet: []quietLogLine{heldAtTilde, flushed}}, "12 held-ping→clio-main"},
 		{"a held ping of the old log, flushed by a named clio", pair(1, -1), laneFacts{quiet: []quietLogLine{held, flushed}}, ""},
-		{"parked, then a turn silent for 30 min: its hint alone", func(m int64) []hangSeen {
+		{"parked, then a turn silent for 30 min: told once more, as silent", func(m int64) []hangSeen {
 			s := laneThread("s1", "codie", m, 0, 12)
 			if m >= 12 {
 				s.Tail.LastWrite, s.Tail.OpenTool, s.Tail.OpenSince = t0+12*minuteMs, "Bash", t0+12*minuteMs
 			}
 			return []hangSeen{s}
-		}, laneFacts{cards: open}, "10 parked→clio-main, 42 tool→clio-main"},
+		}, laneFacts{cards: open}, "10 parked→clio-main, 42 tool→clio-main, 42 quiet→clio-main"},
 
 		{"both idle, no round out: the codie alone", pair(-1, -1), laneFacts{cards: open}, "10 parked→clio-main"},
 		{"both idle, the round out: the reviewer alone", pair(-1, -1), laneFacts{cards: open, threads: round}, "10 parked→clio-main"},
@@ -254,6 +266,13 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		}, laneFacts{cards: open}, "10 parked→clio-main"},
 		{"parked, its card stepped on by hand while it sits", idleCodie, laneFacts{}, "10 parked→clio-main"},
 		{"parked, a new card taken in a turn too short for a tick", shortTurnAt12, laneFacts{}, "10 parked→clio-main, 23 parked→clio-main"},
+		{"told finished, a new card, its turn five ticks later", func(m int64) []hangSeen {
+			if m >= 26 {
+				return []hangSeen{shortTurn(25)}
+			}
+			return idleCodie(m)
+		}, laneFacts{}, "10 parked→clio-main, 36 parked→clio-main"},
+		{"told finished, a new card, no turn yet", idleCodie, laneFacts{}, "10 parked→clio-main"},
 		{"parked, a step done in a turn too short for a tick", shortTurnAt12, laneFacts{}, "10 parked→clio-main, 23 parked→clio-main"},
 		{"parked, a keep-hot ping, its card stepped by hand long after", shortTurnAt12, laneFacts{}, "10 parked→clio-main"},
 		{"parked, a dialog met between two ticks and answered, parked again", func(m int64) []hangSeen {
@@ -469,23 +488,29 @@ func TestHangHealTickReadsItsStores(t *testing.T) {
 		t.Fatalf("the park told again once the cards read: %q, %v", got, err)
 	}
 	// event 181's own lines: tilde's [answer] reached the asker 10 s later and started no turn
-	write("threads.json", `{"v":1,"threads":[{"sessionId":"s1","role":"sixth-sense","coordinator":"tilde","display":"idle"},{"sessionId":"t1","role":"tilde","coordinator":"clio-main","display":"🪼 tilde"}]}`)
+	write("threads.json", `{"v":1,"threads":[{"sessionId":"s1","role":"sixth-sense","coordinator":"tilde","display":"idle"},{"sessionId":"t1","role":"tilde","coordinator":"clio-main","display":"🪼 tilde"},{"sessionId":"m1","role":"coordinator","display":"🦉 clio"}]}`)
+	write("sessions/3.json", fmt.Sprintf(`{"pid":%d,"sessionId":"m1","status":"busy","statusUpdatedAt":%d}`, os.Getpid(), now))
 	write("sessions/2.json", fmt.Sprintf(`{"pid":%d,"sessionId":"t1","status":"busy","statusUpdatedAt":%d}`, os.Getpid(), now))
 	write("lanes.json", `{"lanes":[]}`)
 	write("quiet/2026-12-22.jsonl", "")
 	asked, answered := now, now+10_000
 	write("quiet/2026-12-23.jsonl", fmt.Sprintf(`{"arm":"on","at":%d,"from":"idle","tag":"ask","sid":"s1","startedTurn":true,"verdict":"passed","why":"tag","to":"tilde"}`+"\n", asked))
 	// the asker's turn ends after its ask, as the watcher last saw it
-	for _, answer := range []string{"", fmt.Sprintf(`{"at":%d,"from":"🪼 tilde","fromSid":"t0","tag":"answer","verdict":"passed","to":"s1","toName":"idle"}`, answered)} {
+	said := func(from, sid, tag, verdict string) string {
+		return fmt.Sprintf(`{"at":%d,"from":%q,"fromSid":%q,"tag":%q,"verdict":%q,"to":"s1","toName":"idle"}`, answered, from, sid, tag, verdict)
+	}
+	for answer, want := range map[string]string{
+		"": "parked→tilde",
+		said("🪼 tilde", "t0", "answer", "passed"): "",
+		said("🦉 clio", "m1", "none", "passed"):    "",
+		said("🪼 tilde", "t1", "answer", "held"):   "parked→tilde",
+		said("🪼 tilde", "t1", "notice", "passed"): "parked→tilde",
+	} {
 		write("ledger/s1.jsonl", answer)
 		write("hang/status.json", fmt.Sprintf(`{"v":1,"stamp":%d,"awake":%d,"boot":1000,"rows":[{"sid":"s1","pid":%d,"name":"idle","role":"sixth-sense","coordinator":"tilde","state":"idle","since":%d,"began":%d,"worked":%d}]}`,
 			asked+21*minuteMs, ago(90), os.Getpid(), asked, asked-minuteMs, asked-minuteMs))
 		write("sessions/1.json", fmt.Sprintf(`{"pid":%d,"sessionId":"s1","status":"idle","statusUpdatedAt":%d}`, os.Getpid(), asked))
 		now = asked + 22*minuteMs
-		want := "parked→tilde"
-		if answer != "" {
-			want = ""
-		}
 		if got, err := tick(); err != nil || got != want {
 			t.Fatalf("answer %q: told %q, want %q, %v", answer, got, want, err)
 		}
