@@ -2,11 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -146,18 +147,25 @@ func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
 		return true
 	}
 	if holder.Pid != 0 && holder.Start != "" {
-		// a reused pid starts at another time
-		got, _ := run("", nil, "", "ps", "-o", "lstart=", "-p", strconv.Itoa(holder.Pid))
-		if strings.TrimSpace(got.out) != holder.Start {
+		// the mod stamps ps's own spacing («Jan  1»), processStarted joins it
+		if !holderAlive(treeClaim{Pid: holder.Pid, Started: strings.Join(strings.Fields(holder.Start), " ")}) {
 			return true
 		}
 	}
-	if hold.Landed {
-		// a folder gone or outside git can commit nothing, so it holds nothing — the mod's isClean
-		clean, _ := gitIn(filepath.Dir(hold.File), "status", "--porcelain", "--", hold.File)
-		return !clean.ok || clean.out == ""
+	if !hold.Landed {
+		return false
 	}
-	return false
+	// a folder gone or outside git can commit nothing, so it holds nothing; a status that failed for any other reason holds,
+	// the mod's isClean too
+	dir := filepath.Dir(hold.File)
+	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	clean, _ := run(dir, []string{"LC_ALL=C"}, "", "git", "status", "--porcelain", "--", hold.File)
+	if !clean.ok {
+		return strings.Contains(clean.log, "not a git repository")
+	}
+	return clean.out == ""
 }
 
 func heldFail(held []heldPath, msgFile string, paths []string) *Fail {

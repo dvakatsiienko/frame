@@ -167,6 +167,7 @@
   - then it refuses before staging or formatting, names the held file, the holder's session and how long ago it took it, and its next command names the free paths
   - given a named dir with a held file under it, then the same refusal
   - given the holder idle 30 min, its pid dead or reused by a process started at another time, or the hold landed and clean, then the path is free — the mod's own release checks
+  - given a `ps` or a `git status` that fails to run, then the hold stands: only a process that is gone, or a folder gone or outside git, frees it (FRM-785)
   - given the mod's private store renamed away, then the same verdicts: the holds file is the one door
   - given a session with no holds file (it started on the old mod), then its holds are read from the mod's store keys; a session with a holds file never is (until: the release after FRM-571)
   - decision: reads the mod's holds files instead of a diff snapshot (grill 2026-10-09; the store until FRM-571); this session's own holds (`CLAUDE_CODE_SESSION_ID`) never refuse

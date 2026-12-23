@@ -158,3 +158,47 @@ func TestCommitReadsWhoHoldsAFileFromItsHoldsFile(t *testing.T) {
 		})
 	}
 }
+
+// an answer that did not come is no answer: neither a ps that fails nor a git status that fails frees a file
+func TestAHoldStandsWhenItsHolderCannotBeChecked(t *testing.T) {
+	t.Parallel()
+	mine := map[string]any{"pid": os.Getpid(), "start": "Thu Jan  1 00:00:00 1970", "idleSince": nil}
+	cases := []struct {
+		name, tool, body string
+		landed           bool
+		holder           any
+	}{
+		{"ps fails", "ps", "exit 1\n", false, mine},
+		{"git status fails", "git", `case "$*" in "status --porcelain -- /"*) echo "fatal: index file corrupt" >&2; exit 128 ;; esac` + "\nexec REAL \"$@\"\n", true, map[string]any{"idleSince": nil}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir, bin := repo(t), t.TempDir()
+			real, err := exec.LookPath(c.tool)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(bin, c.tool), []byte("#!/bin/sh\n"+strings.ReplaceAll(c.body, "REAL", real)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			write(t, filepath.Join(dir, "new.txt"), "new\n")
+			holds := plantHolds(t, dir, c.landed, c.holder)
+
+			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine", "PATH=" + bin + ":" + os.Getenv("PATH")}, "lane", "commit", message(t), "--", ".")
+
+			if got.code != 1 || !strings.Contains(got.stdout, "readme.txt is held by session other-se") {
+				t.Fatalf("exit %d: %s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
+func TestALandedHoldOutsideGitIsReleased(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	for name, file := range map[string]string{"no repo": filepath.Join(dir, "a.txt"), "no folder": filepath.Join(dir, "gone/a.txt")} {
+		if !holdReleased(&modHolder{}, modHold{File: file, Landed: true}, time.Now()) {
+			t.Errorf("%s: the hold stands", name)
+		}
+	}
+}
