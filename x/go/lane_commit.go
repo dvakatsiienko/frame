@@ -31,6 +31,9 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	}
 	name, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
 	r.Open(name.out)
+	if err := refuseMergeOnMain(tree, name.out); err != nil {
+		return nil, err
+	}
 	if err := dryRefusal(tree, call); err != nil {
 		return nil, err
 	}
@@ -48,6 +51,10 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		leaveTurn = leave
 		return "", err
 	}); err != nil {
+		return nil, err
+	}
+	// a merge may have started in the wait
+	if err := refuseMergeOnMain(tree, name.out); err != nil {
 		return nil, err
 	}
 	var dryIndex []string

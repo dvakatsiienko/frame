@@ -10,6 +10,13 @@ func mergeMain(r *Run, _ []string, _ Flags) (any, error) {
 		return nil, err
 	}
 	r.Open(name)
+	root, err := top()
+	if err != nil {
+		return nil, err
+	}
+	if err := refuseMergeOnMain(root, name); err != nil {
+		return nil, err
+	}
 	// git stops a merge over staged work with a line that names no file; the order out of it is said here, before anything moves
 	if unmerged, _ := git("diff", "--name-only", "--diff-filter=U"); midMerge("") && unmerged.out != "" {
 		files := strings.Split(unmerged.out, "\n")
@@ -38,6 +45,9 @@ func mergeMain(r *Run, _ []string, _ Flags) (any, error) {
 			conflicts, _ := git("diff", "--name-only", "--diff-filter=U")
 			if conflicts.out == "" {
 				return "", &Fail{Msg: "merge failed without conflicts: " + gitReason(merged.log), Next: "git status", Log: nonBlank(merged.log)}
+			}
+			if name == "main" {
+				return "", mergeOnMainFail(root)
 			}
 			files := strings.Split(conflicts.out, "\n")
 			return "", &Fail{Msg: "conflicts: " + strings.Join(files, ", "),

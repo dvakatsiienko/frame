@@ -118,6 +118,11 @@
 - ⬜ `x lane commit` retries a timeout-only red once (FRM-470)
   - given the hook reds only `test` or `mods`, every failed row a timeout, when `x lane commit` runs, then the commit runs once more and the step says so
   - given a real red, another gate red, or a file that did not load, then no retry
+- ⬜ a merge standing on main is ended by its owner alone (FRM-785)
+  - given a merge under way in a checkout on main, when `x lane commit` runs there, with or without `--repo`, then it refuses, names every staged file, and `next` holds the owner's `git -C <root> commit --no-edit`; read again after the wait for the turn and right before the commit
+  - given `x lane merge-main` on main, with a merge standing or one it just stopped on a conflict, then the same words
+  - given a merge on any other branch, then `x lane commit` concludes it
+  - decision: x can't tell whose merge it is, so git's own command is the one door, and a stranger's staged file is seen before it goes along
 - ✅ `x lane commit` waits out a peer's index lock
   - given another git holds the repo's `index.lock`
   - when `x lane commit` reaches its `add` or its `commit`

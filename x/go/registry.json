@@ -153,7 +153,7 @@
       },
       "name": "lane commit",
       "needsApply": false,
-      "purpose": "commit only the named paths, print the sha; on main their ci jobs run first; mid-merge concludes it; --repo <path> too",
+      "purpose": "commit only the named paths, print the sha; on main their ci jobs run first; ends a branch's merge; --repo <path> too",
       "replaces": ["home/.claude/plugin-x/bin/lane"],
       "steps": [
         "tree",

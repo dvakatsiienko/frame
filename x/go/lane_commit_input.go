@@ -87,12 +87,39 @@ func enterMain(repo string) error {
 		return &Fail{Refused: true, Msg: fmt.Sprintf("%s is on %s, not main", root.out, cmp.Or(name.out, "a detached HEAD")),
 			Next: "switch " + root.out + " to main, then rerun"}
 	}
-	// the bare mid-merge commit would conclude someone else's merge under this message
-	if midMerge(root.out) {
-		return &Fail{Refused: true, Msg: root.out + " is mid-merge — not committing into someone else's merge",
-			Next: "finish the merge in " + root.out + ", then rerun"}
+	if err := refuseMergeOnMain(root.out, name.out); err != nil {
+		return err
 	}
 	return os.Chdir(root.out)
+}
+
+// a commit mid-merge takes no paths, so on the shared main it would conclude somebody's merge under this message; x cannot
+// tell whose it is, so its owner ends it with git. a merge on a lane's own branch is that lane's, and lane commit concludes it
+func refuseMergeOnMain(root, branch string) error {
+	if branch != "main" || !midMerge(root) {
+		return nil
+	}
+	return mergeOnMainFail(root)
+}
+
+func mergeOnMainFail(root string) *Fail {
+	files := func(args ...string) []string {
+		listed, _ := gitIn(root, append([]string{"diff", "--name-only", "-z"}, args...)...)
+		return strings.FieldsFunc(listed.out, func(r rune) bool { return r == 0 })
+	}
+	at := "git -C " + quote(root) + " "
+	conflicts := files("--diff-filter=U")
+	msg, resolve := "", ""
+	if len(conflicts) > 0 {
+		var quoted []string
+		for _, file := range conflicts {
+			quoted = append(quoted, quote(file))
+		}
+		msg, resolve = "; conflicts: "+strings.Join(conflicts, ", "), "resolve the conflicts, `"+at+"add "+strings.Join(quoted, " ")+"`, then "
+	}
+	staged := slices.DeleteFunc(files("--cached"), func(file string) bool { return slices.Contains(conflicts, file) })
+	return &Fail{Refused: true, Msg: root + " is mid-merge on main, and only the merge's owner ends it" + msg + "; staged there, all of it goes into the merge: " + cmp.Or(strings.Join(staged, ", "), "nothing"),
+		Next: "its owner: " + resolve + "`" + at + "commit --no-edit`; anyone else: wait for it or ask them, then rerun"}
 }
 
 // stdinMessage saves the message piped on stdin to a temp file the commit reads, refusing an empty one
