@@ -125,3 +125,43 @@ func TestRecordSweepKeepsTheOldRecordWhenTheWriteFails(t *testing.T) {
 		t.Errorf("err %v, the record: %s", err, readOr(path, ""))
 	}
 }
+
+// a half-written record is nobody's to write over: it names what the runs before saw held
+func TestRecordSweepRefusesARecordThatDoesNotParse(t *testing.T) {
+	// serial: t.Setenv(X_STATE)
+	state := t.TempDir()
+	t.Setenv("X_STATE", state)
+	path := filepath.Join(state, "lane-sweep.json")
+	write(t, path, `{"/other":`)
+
+	if err := recordSweep("/r", sweepRows{}, 0, nil); err == nil || readOr(path, "") != `{"/other":` {
+		t.Errorf("err %v, the record: %s", err, readOr(path, ""))
+	}
+}
+
+func TestSweepRunCountsABranchThatDidNotRead(t *testing.T) {
+	t.Parallel()
+
+	run := sweepRunOf(sweepRows{branches: []laneBranch{{ref: "codie/a", reason: "origin did not read"}}}, nil, 0, nil)
+
+	if run.Unjudged != 1 || run.IsGreen {
+		t.Errorf("want 1 unjudged and red: %+v", run)
+	}
+}
+
+func TestSweptTreesAsksASilentOriginOnce(t *testing.T) {
+	t.Parallel()
+	main := repo(t)
+	asked := filepath.Join(t.TempDir(), "asked")
+	script := asked + ".sh"
+	write(t, script, "echo x >> "+asked+"\nexit 1\n")
+	gitT(t, main, "remote", "add", "origin", "ext::sh "+script)
+	gitT(t, main, "config", "protocol.ext.allow", "always")
+
+	_, first := sweptTrees(main)
+	_, second := sweptTrees(main)
+
+	if first == nil || second == nil || strings.Count(readOr(asked, ""), "x") != 1 {
+		t.Errorf("asked %d times: %v, %v", strings.Count(readOr(asked, ""), "x"), first, second)
+	}
+}

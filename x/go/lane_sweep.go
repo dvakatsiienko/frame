@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -31,7 +32,11 @@ const detachedFence = 48 * time.Hour
 // first, since a tree is judged by origin/main: a failed fetch judges nothing
 func sweptTrees(main string) (trees []laneTree, err error) {
 	if ok(gitIn(main, "remote", "get-url", "origin")) {
+		if silence, isSilent := silentOrigins.Load(main); isSilent {
+			return nil, silence.(error)
+		}
 		if err := fetchWithin(main, fetchDeadline); err != nil {
+			silentOrigins.Store(main, err)
 			return nil, err
 		}
 	}
@@ -50,6 +55,9 @@ func sweptTrees(main string) (trees []laneTree, err error) {
 
 // the ssh key sits behind 1password, whose prompt nobody answers at 13:20
 const fetchDeadline = 2 * time.Minute
+
+// main → why its origin gave no answer: a landing reads the trees again after each part, and would wait the deadline each time
+var silentOrigins sync.Map
 
 func fetchWithin(main string, deadline time.Duration) error {
 	ctx, cancel := context.WithTimeout(context.Background(), deadline)

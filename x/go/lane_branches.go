@@ -165,7 +165,8 @@ func laneFamilyBranches(main string) ([]string, error) {
 }
 
 // the merged lane-family branches go on --apply, by the same lease, one a clean tree holds after landed decamps it; one
-// main lacks stays, named, never holding the landing: it is any session's, never this lane's (FRM-553, FRM-660)
+// main lacks stays, named, never holding the landing: it is any session's, never this lane's (FRM-553, FRM-660). one that
+// another lane's swept tree holds follows that tree, and holds the landing no more than the tree does
 func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 	line := landedLine{name: "merged branches", ok: true, detail: "no merged lane branch"}
 	plan.worktreeDrops = nil
@@ -177,7 +178,7 @@ func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 	freed := func(tree string) bool {
 		return slices.ContainsFunc(slices.Concat(plan.clean, plan.swept), func(t laneTree) bool { return t.path == tree })
 	}
-	var going, staying []string
+	var going, following, staying []string
 	for _, ref := range refs {
 		if ref == headRef {
 			continue
@@ -188,14 +189,19 @@ func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 			continue
 		}
 		plan.worktreeDrops = append(plan.worktreeDrops, worktreeDrop{ref, tips})
+		if slices.ContainsFunc(plan.swept, func(t laneTree) bool { return t.branch == ref }) {
+			following = append(following, ref+" merged, goes with its tree on --apply")
+			continue
+		}
 		going = append(going, ref)
 	}
+	beside := append(following, staying...)
 	switch {
 	case len(going) > 0:
 		line.ok, line.fix = false, "x lane landed "+id+" --apply"
-		line.detail = strings.Join(append([]string{strings.Join(going, ", ") + " merged, taken on --apply"}, staying...), "; ")
-	case len(staying) > 0:
-		line.detail = strings.Join(staying, "; ")
+		line.detail = strings.Join(append([]string{strings.Join(going, ", ") + " merged, taken on --apply"}, beside...), "; ")
+	case len(beside) > 0:
+		line.detail = strings.Join(beside, "; ")
 	}
 	return line
 }

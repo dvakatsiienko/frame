@@ -211,40 +211,63 @@ func sitIn(t *testing.T, tree string) (pid string) {
 
 func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 	t.Parallel()
-	w := newLandedWorld(t)
-	gitT(t, w.repo, "remote", "add", "origin", "https://github.com/o/r.git")
-	// the sweep fetches first: origin answers from the repo itself
-	gitT(t, w.repo, "config", "url."+w.repo+".insteadOf", "https://github.com/o/r.git")
-	gitT(t, w.repo, "config", "url."+w.repo+".pushInsteadOf", "https://github.com/o/r.git")
-	squashed := w.laneTree(t, "squashed")
-	write(t, filepath.Join(squashed, "y.txt"), "the pr\n")
-	gitT(t, squashed, "add", "y.txt")
-	gitT(t, squashed, "commit", "-q", "-m", "the pr")
-	merged := gitT(t, squashed, "rev-parse", "HEAD")
-	// another lane's tree, long done: its commit is main's
-	other := filepath.Join(w.repo, ".claude/worktrees/other-lane")
-	gitT(t, w.repo, "worktree", "add", "-q", other, "-b", "codie/FRM-2-other", "origin/main")
-	write(t, filepath.Join(other, "o.txt"), "the other lane\n")
-	gitT(t, other, "add", "o.txt")
-	gitT(t, other, "commit", "-q", "-m", "the other lane")
-	gitT(t, w.repo, "merge", "-q", "--ff-only", "codie/FRM-2-other")
-	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-	ageTree(t, other)
-	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls": `[]`, repoPath + "/pulls/7": `{"merged":true,"head":{"ref":"codie/FRM-1-squashed","sha":"` + merged + `"}}`})
-	keys := keysFixture(t, map[string]string{
-		"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder",
-		"keychain:x-token-linear-codie:x":  farFuture + ":tok-codie",
-		"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
-	})
+	for _, c := range []struct {
+		name, trash string
+		goes        bool
+	}{
+		{"it goes with its branch", "mv \"$2\" \"$TRASHED/\"", true},
+		{"a Trash that refuses keeps it, and the landing is no redder", "exit 0", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newLandedWorld(t)
+			gitT(t, w.repo, "remote", "add", "origin", "https://github.com/o/r.git")
+			// the sweep fetches first: origin answers from the repo itself
+			gitT(t, w.repo, "config", "url."+w.repo+".insteadOf", "https://github.com/o/r.git")
+			gitT(t, w.repo, "config", "url."+w.repo+".pushInsteadOf", "https://github.com/o/r.git")
+			squashed := w.laneTree(t, "squashed")
+			write(t, filepath.Join(squashed, "y.txt"), "the pr\n")
+			gitT(t, squashed, "add", "y.txt")
+			gitT(t, squashed, "commit", "-q", "-m", "the pr")
+			merged := gitT(t, squashed, "rev-parse", "HEAD")
+			// another lane's tree, long done: its commit is main's
+			other := filepath.Join(w.repo, ".claude/worktrees/other-lane")
+			gitT(t, w.repo, "worktree", "add", "-q", other, "-b", "codie/FRM-2-other", "origin/main")
+			write(t, filepath.Join(other, "o.txt"), "the other lane\n")
+			gitT(t, other, "add", "o.txt")
+			gitT(t, other, "commit", "-q", "-m", "the other lane")
+			gitT(t, w.repo, "merge", "-q", "--ff-only", "codie/FRM-2-other")
+			gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+			write(t, filepath.Join(w.repo, ".git/info/exclude"), "*.log\n")
+			write(t, filepath.Join(other, "run.log"), "made\n")
+			ageTree(t, other)
+			bin := t.TempDir()
+			write(t, filepath.Join(bin, "trash"), "#!/bin/sh\n"+c.trash+"\n")
+			server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls": `[]`, repoPath + "/pulls/7": `{"merged":true,"head":{"ref":"codie/FRM-1-squashed","sha":"` + merged + `"}}`})
+			keys := keysFixture(t, map[string]string{
+				"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder",
+				"keychain:x-token-linear-codie:x":  farFuture + ":tok-codie",
+				"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
+			})
 
-	got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
-		"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
+			got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TRASHED=" + t.TempDir()},
+				"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
 
-	if exists(squashed) || exists(other) {
-		t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
-	}
-	if left := gitT(t, w.repo, "branch", "--list", "codie/FRM-2-other"); left != "" {
-		t.Errorf("a swept tree's merged branch must go with it, still there: %s\n%s", left, got.stdout)
+			if exists(squashed) || exists(other) == c.goes {
+				t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
+			}
+			if left := gitT(t, w.repo, "branch", "--list", "codie/FRM-2-other"); (left == "") != c.goes {
+				t.Errorf("a swept tree's merged branch goes and stays with it, it reads: %q\n%s", left, got.stdout)
+			}
+			if strings.Contains(got.stdout, "the sweep did not finish") == c.goes {
+				t.Errorf("the sweep's failure is said, and only then:\n%s", got.stdout)
+			}
+			for line := range strings.SplitSeq(strings.ReplaceAll(got.stdout, `\n`, "\n"), "\n") {
+				if strings.Contains(line, "🔴") && strings.Contains(line, "FRM-2-other") {
+					t.Errorf("another lane's branch holds this landing: %s", line)
+				}
+			}
+		})
 	}
 }
 

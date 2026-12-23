@@ -203,11 +203,11 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	for _, drop := range plan.worktreeDrops {
 		_ = r.Step("branch", drop.ref, func() (string, error) {
 			// a tree the sweep read as finished may have stayed after all, and its branch with it
-			note, gone := drop.ref+" stays: a tree holds it", false
+			note, isMet := drop.ref+" stays: a tree holds it", true
 			if !isCheckedOut(plan.main, drop.ref) {
-				note, gone = branchDrop(plan.main, drop.ref, drop.tips)
+				note, isMet = branchDrop(plan.main, drop.ref, drop.tips)
 			}
-			takenBranches = append(takenBranches, landedLine{name: "branch", ok: gone, detail: note, fix: "x lane decamp --list-stale"}.String())
+			takenBranches = append(takenBranches, landedLine{name: "branch", ok: isMet, detail: note, fix: "x lane decamp --list-stale"}.String())
 			return note, nil
 		})
 	}
