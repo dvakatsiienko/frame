@@ -2,12 +2,14 @@ import {
   codiePeer,
   endTurn,
   EVEN,
+  fromAppText,
   HELD,
   held,
   laneCard,
   LANES,
   logOf,
   MIN,
+  noteOf,
   PID,
   ping,
   say,
@@ -718,11 +720,21 @@ test("a tilde-run member's verdict reaching main clio waits: tilde moves the lan
 
 // FRM-729:W28, 17 Dec: tilde's «FRM-753 is clean» waited 41 min at an idle clio. a line wakes the clio that leads its
 // teller; a tilde-run member's is a copy, and a thread on no running card tells her nothing she waits for
+const LANDED = 'FRM-753 is on main';
+
 for (const [ who, from, line, coordinator, verdict ] of [
   [ 'tilde', LANE_TILDE, 'FRM-753 is clean on 788e1dac', undefined, 'wakes' ],
-  [ "clio's own codie", LANE_CODIE, 'FRM-753 is on main', undefined, 'wakes' ],
-  [ "tilde's codie", LANE_CODIE, 'FRM-753 is on main', 'tilde', 'waits' ],
-  [ 'crow', '🐦‍⬛ crow', 'FRM-753 is on main', undefined, 'waits' ],
+  [ "clio's own codie", LANE_CODIE, LANDED, undefined, 'wakes' ],
+  // the app's note of a turn end quotes what was told to dima, never her
+  [
+    'a turn-end report',
+    LANE_CODIE,
+    noteOf(LANE_CODIE, LANDED),
+    undefined,
+    'waits',
+  ],
+  [ "tilde's codie", LANE_CODIE, LANDED, 'tilde', 'waits' ],
+  [ 'crow', '🐦‍⬛ crow', LANDED, undefined, 'waits' ],
   [
     'tilde, by [progress]',
     LANE_TILDE,
@@ -755,8 +767,11 @@ for (const [ who, from, line, coordinator, verdict ] of [
       ],
     });
     await start($);
-    await ping($, line, from);
-    expect(w.queued.length ? 'wakes' : 'waits').toBe(verdict);
+    const isReport = line.startsWith('<system-reminder>');
+    const note = isReport ? await fromAppText($, line) : undefined;
+    if (!isReport) await ping($, line, from);
+    const isWaiting = note ? note.drop !== undefined : !w.queued.length;
+    expect(isWaiting ? 'waits' : 'wakes').toBe(verdict);
   });
 
 // FRM-727:W3: the sender's line is the gate's own rule asked of the receiver's record: a verdict that woke tilde read

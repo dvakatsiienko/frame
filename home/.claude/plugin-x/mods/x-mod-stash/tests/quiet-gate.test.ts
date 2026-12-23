@@ -1211,15 +1211,16 @@ for (const [ what, asked, said, passed ] of [
       expect(got).toEqual([ ...passed ]);
     });
 
-test("tilde's question opens tilde's own slot", async ($, on) => {
-  const w = world(on, { name: '🪼 tilde', peers: [ CODIE ] });
-  await start($);
-  await send($, CODIE.name, '[ask] a or b?');
-  expect([
-    w.store.has('quiet-asked'),
-    Object.keys((w.store.get('quiet-asked:tilde') as object) ?? {}),
-  ]).toEqual([ false, [ '🔧codie:mods' ]]);
-});
+for (const to of [ CODIE.name, '🦉 clio' ])
+  test(`tilde's question to ${ to } opens tilde's own slot`, async ($, on) => {
+    const w = world(on, { name: '🪼 tilde', peers: [ CODIE, CLIO ] });
+    await start($);
+    await send($, to, '[ask] a or b?');
+    expect([
+      w.store.has('quiet-asked'),
+      Object.keys((w.store.get('quiet-asked:tilde') as object) ?? {}).length,
+    ]).toEqual([ false, 1 ]);
+  });
 
 test('a member reads the slot of the coordinator it writes to', async ($, on) => {
   const w = world(on, {

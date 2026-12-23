@@ -433,6 +433,22 @@ for (const [ what, used, stored, called, card, heard ] of [
     expect(rungs(w)).toEqual([ ...heard ]);
   });
 
+// the waker told no park of its own, so only the call in words can owe the line, well before the last hour's rule
+test("a coordinator's park in words, 2 h left and the pace back, is woken once", async ($, on) => {
+  const resetsAt = NOW + 2 * HOUR;
+  const w = world(on, {
+    ...WATCH,
+    'called-park:901-sid': { at: NOW - 30 * MIN, resetsAt },
+  });
+  lane(w);
+  w.meter(50, 2 * HOUR);
+  await start($);
+  await w.clock.advance(POLL);
+  await endTurn($);
+  await w.clock.advance(4 * POLL);
+  expect(rungs(w)).toEqual([ 'resume' ]);
+});
+
 test("a coordinator's park in words is woken once the pace is back, and its wake brings no second burn", async ($, on) => {
   const w = world(on, {
     ...WATCH,
