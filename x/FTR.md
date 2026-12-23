@@ -734,12 +734,17 @@
   - given an empty list and a name linear does not know (a typo'd state, label, project, milestone or team), then exit 2 naming it
   - decision: no default team — a bare list covers both teams (dima, 2026-10-07)
 - ✅ `x linear body` pulls a description to a file and writes it back safely
-  - makes: the body in `~/.local/state/x/linear/bodies/<session>/<id>.md` (or `--to <file>`), and the session's pull, its `updatedAt` and size, in `~/.local/state/x/linear/pulls.json`
+  - makes: the body in `~/.local/state/x/linear/bodies/<session>/<id>.md` (or `--to <file>`), and one record a pulled file in `~/.local/state/x/linear/pulls/`: the ticket, linear's text and `updatedAt` at the pull, the size
   - given a ticket
   - when `x linear body <id>` runs, then its description lands in the file, byte for byte
   - when `x linear body <id> --set <file>` runs after a pull and the ticket is unchanged, then the file becomes the description, and the envelope names the actor
-  - given the ticket changed since the pull (a peer's edit, dima's words), then nothing is written: exit 1, and `next` pulls theirs beside yours and diffs the two
-  - given no pull of that ticket, then nothing is written and `next` is the pull
+  - given the ticket's text changed since this very file was pulled (a peer's edit, dima's words), whatever was pulled to other files since, then nothing is written: exit 1, and `next` pulls to `<file>.theirs`, where the edit goes, and sets that file, so both texts stay; a ticket whose label or state alone moved is set (FRM-785)
+  - given a pull that `ticket-sign.ts` stamped and the ticket moved, then `next` is to pull again, redo the edit and sign again
+  - given a file x never pulled, then the session's own pull judges it when the file is the younger of the two; else nothing is written and `next` is the same `.theirs` road
+  - given a line typed between a set and its read-back, then the next set of that file refuses
+  - given a pulled file that holds an unset edit, or a file x has no whole record of, when a pull, `--to` or `--insert` would write over it, then it refuses naming the file; the refresh after another file's set and the 14-day prune leave it and name it in `unsetEdits`
+  - decision: an answer that did not come holds, so a missing or broken record counts as an edit; an empty file, or one that already holds the text, does not
+  - decision: the old `pulls.json` is read, never written, until 6 Jan 2027; then `oldPull` and the file go
   - given a set that wrote, then x reads the saved body back and the envelope's `sign` says match, drifted or none, as `x linear list` reads it, or unread when the saved body did not read (FRM-603)
   - given `--set <file> --restamp-sign` and a saved body that drifted only by linear's cosmetic rewrite (escapes, list numbers, blank lines before a list) while the file's newest sign hash matched the text sent, then one more write sets that hash to the saved text's own, the local file and the pull take the saved text, and `sign` reads match; one re-stamp per call, a second drift is reported with its reason, never looped
   - given a hash that matched neither text, or a save that dropped a line, then nothing is re-stamped and `sign` reads drifted with the reason (the changed lines for a drop; with no flag too, a hash of neither text says «an edit after the sign»); a ticket that moved between the two writes is never re-stamped; a set with no flag changes no sign line
@@ -752,14 +757,13 @@
   - given an empty file, or one of blank lines only, then it refuses, with `--shrink` too
   - given a file missing a W-line the body held, then it refuses naming the lost ids; a W-line is its wish and its number (`PK-363:W5` and `FRM-384:W5` are two, a bare `W5` is the ticket's own); a reworded or added W-line passes; a renumbered line passes when its stamp says `was <old id>` (`* FRM-672:W6 (2026-11-20 14:20, dima, was PK-349:W1290): …`), and the same words in the line's text name nothing
   - given a body with a `## signed` block, when the file's block lost or changed an old line, or gained none, then it refuses and names `ticket-sign.ts changed`; with one new line it passes
-  - given two sessions that pulled the same ticket, when one sets and the other then sets its older file, then the second refuses: each session's pull has its own record and its own file
+  - given two sessions that pulled the same ticket, when one sets and the other then sets its older file, then the second refuses: each pulled file has its own record
   - decision: a signed ticket is read from the body's `## signed` block, not the `signed` label, which leaves at dispatch (FRM-384)
 - ⬜ `x linear sign-check <id> --body-file <file>` judges a body set for a sign or a merge grant it adds, x-mod-guard's one sign judge (FRM-570)
   - given a file with a sign line the ticket's current body lacks word for word (a new line, an old one redated), or a merge grant the current body does not hold the same way (a pre-approval added, a cancel deleted, a grant moved to another sign, a grant with no sign line), then exit 1 naming which
   - given that refusal, then its text and its `next` name clio's `clio:shape-lane` and never send the caller to dima: signing is clio's since his 24 Nov tick (FRM-700)
   - given a file with no sign line and no grant, then exit 0 with no read of linear; a linear that does not read counts the file as new, exit 1
   - decision: the grant is readSign's own (`signGrant`), so the merge door and the guard's judge never disagree
-  - decision: a pull made before this change has no record under its session, so its set refuses once and names the pull
 - ✅ `x linear set` updates a ticket by names, in one write
   - given `--estimate XS|S|M` (1 · 2 · 3) or a number, then that estimate goes out; any other word is refused naming XS · S · M (FRM-399)
   - given `--state`, `--priority`, `--estimate`, `--parent FRM-N`, `--project`, `--milestone`, `--delegate codie|clio`, `--add-label`, `--remove-label` — names, never ids

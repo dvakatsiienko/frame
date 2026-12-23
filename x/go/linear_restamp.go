@@ -13,7 +13,9 @@ var listNumber = regexp.MustCompile(`(?m)^([ \t]*)\d+([.)])[ \t]`)
 // what a body set read back: the text linear holds, its sign state as `x linear list` reads it (match, drifted, none),
 // whether this call re-stamped it, and why the sign still reads drifted
 type savedBody struct {
-	text      string
+	text string
+	// the ticket's stamp at that read; "" when it did not read
+	updatedAt string
 	state     string
 	restamped bool
 	why       string
@@ -29,7 +31,7 @@ func readBack(r *Run, actor, id, sent string, restamp bool, write func(map[strin
 	if err != nil {
 		return savedBody{state: "unread", why: "the saved body did not read: " + err.Error()}
 	}
-	saved := savedBody{text: deref(back.Description)}
+	saved := savedBody{text: deref(back.Description), updatedAt: back.UpdatedAt}
 	saved.state = signStateName(saved.text)
 	if saved.state != signDrifted {
 		return saved
@@ -62,7 +64,7 @@ func readBack(r *Run, actor, id, sent string, restamp bool, write func(map[strin
 	if err != nil {
 		return savedBody{text: stamped, state: "unread", restamped: true, why: "the body after the re-stamp did not read: " + err.Error()}
 	}
-	saved = savedBody{text: deref(back.Description), restamped: true}
+	saved = savedBody{text: deref(back.Description), updatedAt: back.UpdatedAt, restamped: true}
 	if saved.state = signStateName(saved.text); saved.state == signDrifted {
 		saved.why = "linear rewrote the text again after the re-stamp; one re-stamp per call, never looped"
 	}

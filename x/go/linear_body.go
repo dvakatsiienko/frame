@@ -2,91 +2,19 @@ package main
 
 import (
 	"cmp"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 )
 
-// a pull is remembered per ticket and session: where its body went, the updatedAt it was read at and its size
-type pull struct {
-	File      string `json:"file"`
-	UpdatedAt string `json:"updatedAt"`
-	Size      int    `json:"size"`
-	// a hash of the text x itself last wrote to File, so a later call tells an edit of the file from an old pull
-	Wrote string `json:"wrote,omitempty"`
-}
-
 var (
 	wishNumber = regexp.MustCompile(`W\d+$`)
 	wishHome   = regexp.MustCompile(`(?:PK|FRM|BYT)-\d+`)
 )
-
-// a session's pull is its own: a peer's pull of the same ticket moves neither my record nor my file
-func pullKey(id string) string {
-	if session := os.Getenv("CLAUDE_CODE_SESSION_ID"); session != "" {
-		return id + "@" + session
-	}
-	return id
-}
-
-func pullFile(id string) string {
-	return filepath.Join(stateDir(), "linear", "bodies", os.Getenv("CLAUDE_CODE_SESSION_ID"), id+".md")
-}
-
-func pullsPath() string { return filepath.Join(stateDir(), "linear", "pulls.json") }
-
-func readPulls() map[string]pull {
-	pulls := map[string]pull{}
-	if raw, err := os.ReadFile(pullsPath()); err == nil {
-		_ = json.Unmarshal(raw, &pulls)
-	}
-	return pulls
-}
-
-// a pull older than this is no session's live edit: its record goes, and its file when x pulled it to its own dir
-const pullKept = 14 * 24 * time.Hour
-
-func savePull(id string, p pull) error {
-	pulls := readPulls()
-	// the pull being saved is live, however old its file's bytes
-	delete(pulls, pullKey(id))
-	prunePulls(pulls, time.Now())
-	pulls[pullKey(id)] = p
-	raw, _ := json.MarshalIndent(pulls, "", "  ")
-	if err := os.MkdirAll(filepath.Dir(pullsPath()), 0o755); err != nil {
-		return err
-	}
-	// several sessions write this file: a rename lands it whole, so a peer's read never meets half of it
-	whole := fmt.Sprintf("%s.%d", pullsPath(), os.Getpid())
-	if err := os.WriteFile(whole, raw, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(whole, pullsPath())
-}
-
-// prunePulls drops each record whose file is gone or untouched for pullKept, so a key and a dir per session never pile up;
-// a file outside x's own bodies dir (a --to path) is the caller's and stays
-func prunePulls(pulls map[string]pull, now time.Time) {
-	bodies := filepath.Join(stateDir(), "linear", "bodies") + string(filepath.Separator)
-	for key, p := range pulls {
-		info, err := os.Stat(p.File)
-		if err == nil && now.Sub(info.ModTime()) < pullKept {
-			continue
-		}
-		delete(pulls, key)
-		// a `..` never walks out of the bodies dir
-		if file := filepath.Clean(p.File); err == nil && strings.HasPrefix(file, bodies) {
-			_ = os.Remove(file)
-			_ = os.Remove(filepath.Dir(file))
-		}
-	}
-}
 
 type bodyIssue struct {
 	ID          string  `json:"id"`
@@ -146,21 +74,26 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	}
 	to, _ := flags["to"].(string)
 	file := cmp.Or(to, pullFile(id))
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+	text := deref(issue.Description)
+	edited := prunePulls(time.Now(), file)
+	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(text), Base: &text}, text)
+	if err != nil {
 		return nil, usageFail("cannot write "+file+": "+err.Error(), "x linear body "+id+" --to <file>")
 	}
-	text := ""
-	if issue.Description != nil {
-		text = *issue.Description
-	}
-	if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
-		return nil, usageFail("cannot write "+file+": "+err.Error(), "x linear body "+id+" --to <file>")
-	}
-	if err := savePull(id, pull{file, issue.UpdatedAt, len(text), textSum(text)}); err != nil {
-		return nil, err
+	if isEdit {
+		return nil, editFail(id, file)
 	}
 	r.Board(ui.dim.Render("pulled "+id+" → ") + cmd(file) + ui.dim.Render("  edit it, then ") + cmd("x linear body "+id+" --set "+file))
-	return ordered{{"actor", actor}, {"file", file}, {"id", id}, {"updatedAt", issue.UpdatedAt}}, nil
+	return withUnsetEdits(ordered{{"actor", actor}, {"file", file}, {"id", id}, {"updatedAt", issue.UpdatedAt}}, edited), nil
+}
+
+// the files x left alone because each holds an edit that was never set
+func withUnsetEdits(out ordered, edited []string) ordered {
+	if len(edited) == 0 {
+		return out
+	}
+	fmt.Fprintln(os.Stderr, "an edit never set stays in "+strings.Join(edited, ", "))
+	return append(out, kv{"unsetEdits", edited})
 }
 
 func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error) {
@@ -171,20 +104,19 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	if strings.TrimSpace(string(text)) == "" {
 		return nil, &Fail{Refused: true, Msg: source + " is empty: a body is never blanked through --set; nothing was written", Next: "x linear body " + id}
 	}
-	pulled, ok := readPulls()[pullKey(id)]
-	if !ok {
-		return nil, &Fail{Msg: "no pull of " + id + " to compare against — pull it first", Next: "x linear body " + id, Refused: true}
+	pulled, unknown := pullOf(id, source)
+	if unknown != nil {
+		return nil, unknown
 	}
 	var current bodyIssue
 	r.Wait("checking "+id, func() { current, err = fetchBody(actor, id) })
 	if err != nil {
 		return nil, err
 	}
-	if current.UpdatedAt != pulled.UpdatedAt {
-		theirs := source + ".theirs"
+	if pulled.movedTo(current) {
 		return nil, &Fail{Refused: true,
 			Msg:  id + " changed since the pull (" + pulled.UpdatedAt + " → " + current.UpdatedAt + "); nothing was written",
-			Next: "x linear body " + id + " --to " + theirs + " && diff " + source + " " + theirs}
+			Next: movedNext(id, source, string(text), pulled)}
 	}
 	// the size to hold a set against is the largest since the pull: a record older than its size field reads 0, and a
 	// run of sets each just over a fifth of the last would otherwise walk a body down unasked
@@ -245,28 +177,18 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	}
 	sent := string(text)
 	saved := readBack(r, actor, id, sent, restamp, write, &updatedAt)
-	// the write is the new baseline: a second edit of the same file needs no second pull; its size stays the largest.
-	// the pull's own file takes the written text too, since ticket-sign.ts stamps that file and a stale one would pass
-	// the next set's moved check; after a re-stamp both take the text linear holds, so a later edit starts from it
-	kept, kept2 := []byte(sent), source
-	if saved.restamped {
-		kept = []byte(saved.text)
-		_ = os.WriteFile(source, kept, 0o644)
+	pulled.UpdatedAt, pulled.Size = updatedAt, largest
+	edited, recordErr := recordSet(id, source, sent, pulled, saved)
+	if recordErr != nil {
+		fmt.Fprintln(os.Stderr, "the write landed, but its record did not: "+recordErr.Error())
 	}
-	if cache := pullFile(id); cache != source {
-		_ = os.WriteFile(cache, kept, 0o644)
-		if exists(cache) {
-			kept2 = cache
-		}
-	}
-	_ = savePull(id, pull{kept2, updatedAt, max(largest, len(kept)), textSum(string(kept))})
 	r.Board(ui.ok.Render("✓ ") + ui.fg.Render("wrote "+id+"'s body as "+actor))
 	out := ordered{{"actor", actor}, {"id", id}, {"updatedAt", updatedAt}, {"sign", saved.state}, {"restamped", saved.restamped}}
 	if saved.why != "" {
 		out = append(out, kv{"reason", saved.why})
 		r.Board(ui.er.Render("✗ ") + ui.fg.Render(id+"'s sign reads "+saved.state+": "+saved.why))
 	}
-	return out, nil
+	return withUnsetEdits(out, edited), nil
 }
 
 // a fresh pull with one text put above the one line that reads `before`, then written back through --set and its
@@ -285,15 +207,6 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 		return nil, err
 	}
 	file := pullFile(id)
-	// the session's own pull may hold an edit not yet set: overwriting it would lose that edit unseen. an old pull is no
-	// edit, so the file is read against what x last wrote there, never against the live body
-	if held, err := os.ReadFile(file); err == nil {
-		if last := readPulls()[pullKey(id)]; last.Wrote != "" && textSum(string(held)) != last.Wrote {
-			return nil, &Fail{Refused: true,
-				Msg:  file + " holds an edit not yet set; nothing was written",
-				Next: "x linear body " + id + " --set " + file}
-		}
-	}
 	lines := strings.Split(deref(issue.Description), "\n")
 	var at []int
 	fenced := false
@@ -312,21 +225,15 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	}
 	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
 	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+	was := deref(issue.Description)
+	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, text)
+	if err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(file, []byte(text), 0o644); err != nil {
-		return nil, err
-	}
-	if err := savePull(id, pull{file, issue.UpdatedAt, len(deref(issue.Description)), textSum(text)}); err != nil {
-		return nil, err
+	if isEdit {
+		return nil, editFail(id, file)
 	}
 	return setBody(r, actor, id, file, false, false)
-}
-
-func textSum(text string) string {
-	sum := sha256.Sum256([]byte(text))
-	return fmt.Sprintf("%x", sum[:8])
 }
 
 func deref(text *string) string {
@@ -348,7 +255,7 @@ func bodyDamage(id, source, held, edit string, pulledSize int, shrink bool) *Fai
 	if lost := slices.DeleteFunc(wishIDs(id, held), func(n string) bool { return slices.Contains(kept, n) }); len(lost) > 0 {
 		return &Fail{Refused: true,
 			Msg:  fmt.Sprintf("%s lost %s of %s's wish: a W-line is dima's words, reworded but never dropped; nothing was written", source, strings.Join(lost, ", "), id),
-			Next: "x linear body " + id + " --to " + source + ".theirs && diff " + source + " " + source + ".theirs"}
+			Next: theirsNext(id, source)}
 	}
 	_, block, signed := signedBlock(held)
 	if !signed {

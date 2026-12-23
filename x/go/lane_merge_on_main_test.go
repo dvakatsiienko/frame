@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -29,7 +30,10 @@ func mergeStoppedOn(t *testing.T, branch string, conflict bool) string {
 	gitT(t, dir, "add", ".")
 	gitT(t, dir, "commit", "-q", "-m", "ours")
 	if conflict {
-		_, _ = gitIn(dir, "merge", "-q", "--no-commit", "other")
+		// gitT ends the test on the exit 1 a conflict answers
+		merge := exec.Command("git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.com", "merge", "-q", "--no-commit", "other")
+		merge.Dir, merge.Env = dir, cleanEnv()
+		_ = merge.Run()
 	} else {
 		gitT(t, dir, "merge", "-q", "--no-commit", "other")
 	}
