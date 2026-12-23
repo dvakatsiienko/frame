@@ -123,9 +123,11 @@ export function createSendPath({
   /** his words that left the quill for the chat, waiting there for a turn */
   const waitingWords = createWaitingWords({
     giveBack(file, said, files) {
-      if (said.length)
-        quills.apply(file, { said: said.join('\n\n'), type: 'returned' });
+      if (said.length && !quills.takeKept(file, said.join('\n\n')))
+        return false;
       if (files.length) attachments.add(file, files);
+
+      return true;
     },
     linesOfHis,
     newId,
@@ -165,6 +167,12 @@ export function createSendPath({
       if (returned) say('not taken, back in your quill', cx);
       cx.notify();
     });
+  }
+
+  /** @param {string} file @param {Parameters<typeof waitingWords.arrived>[1]} arrived @param {Context} cx */
+  function waitingArrived(file, arrived, cx) {
+    // asked again: the message may have been another one of the same words
+    if (waitingWords.arrived(file, arrived)) settleInAMinute(cx);
   }
 
   /** a row the thread's state lists nowhere is asked about again once its minute is over @param {Context} cx */
@@ -798,9 +806,9 @@ export function createSendPath({
     typedUnderMark,
     unload,
     /** the rows of the shown thread's words that wait for a turn */
-    unloaded:       () => waitingWords.rowsIn(shownFile(), joins),
+    unloaded: () => waitingWords.rowsIn(shownFile(), joins),
     unsend,
-    waitingArrived: waitingWords.arrived,
+    waitingArrived,
     waitingPaths,
   };
 }

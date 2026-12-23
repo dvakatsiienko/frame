@@ -4,7 +4,7 @@
 
 import { withPaths } from './attach.js';
 import { createKeyedTurns } from './join-rows.js';
-import { hasTurn, JOINED_FIRST, joinStatus } from './joins.js';
+import { hasTurn, JOIN_TAKE_MS, JOINED_FIRST, joinStatus } from './joins.js';
 import { keep, kept } from './kept-store.js';
 import { unloadedRowId } from './row-id.js';
 import { createRowModel, waitingRow } from './row-model.js';
@@ -13,6 +13,7 @@ import { createRowModel, waitingRow } from './row-model.js';
 
 const KEY = 'joins:waiting-words';
 const HELD = 'its file was held, try again';
+const NOT_KEPT = 'not kept, still waiting here';
 
 /**
  * @typedef {object} WaitingWords
@@ -77,7 +78,7 @@ const searchOf = (line) =>
  * @param {() => string} doors.newId
  * @param {() => number} doors.now
  * @param {(file: string, words: string, since: number) => Promise<string[] | null>} doors.linesOfHis the lines of a transcript since then that may be a message of his and hold the words, none for a transcript that is not there; null when it could not be searched
- * @param {(file: string, said: string[], files: string[]) => void} doors.giveBack words and files are the quill's again, in his order
+ * @param {(file: string, said: string[], files: string[]) => boolean} doors.giveBack words and files are the quill's again, in his order; false: it could not keep them, so it took none
  */
 export function createWaitingWords({
   rows,
@@ -93,6 +94,8 @@ export function createWaitingWords({
   const unlisted = new Map();
   /** the row of each, one object for as long as it waits @type {Map<string, import('./row-model.js').Row>} */
   const drawn = new Map();
+  /** since when each stands in the transcript @type {Map<string, number>} */
+  const shownAt = new Map();
   /** looked for in the transcript now @type {Set<string>} */
   const looking = new Set();
 
@@ -126,6 +129,7 @@ export function createWaitingWords({
     for (const id of ids) {
       unlisted.delete(id);
       drawn.delete(id);
+      shownAt.delete(id);
     }
   }
   /** a turn had them: the message that shows it is no proof for another record of the same words @param {WaitingWords} words */
@@ -137,14 +141,16 @@ export function createWaitingWords({
       ),
     );
   }
-  /** the quill has them before the record goes @param {readonly WaitingWords[]} words @param {string} file */
+  /** the quill has them on disk before the record goes @param {readonly WaitingWords[]} words @param {string} file */
   function back(words, file) {
-    giveBack(
+    const isBack = giveBack(
       file,
       words.map((w) => w.said).filter(Boolean),
       words.flatMap((w) => w.files),
     );
-    drop(words);
+    if (isBack) drop(words);
+
+    return isBack;
   }
 
   /** whether the transcript shows a turn got them; null when it could not be searched @param {WaitingWords} words */
@@ -218,6 +224,7 @@ export function createWaitingWords({
         // each message is one record's, so the same words sent twice need two
         left.splice(n, 1);
         change(words.id, { isShown: true });
+        shownAt.set(words.id, now());
         isChanged = true;
       }
 
@@ -265,9 +272,8 @@ export function createWaitingWords({
           return 'in';
         }
         if (isRetry || !isLive()) return 'held';
-        back([ words ], fileNow());
 
-        return 'back';
+        return back([ words ], fileNow()) ? 'back' : 'held';
       });
     },
     /**
@@ -312,8 +318,11 @@ export function createWaitingWords({
           unlisted.delete(id);
           if (status === 'taken' && !words.isTaken)
             change(id, { isTaken: true });
-          // an Esc gave the row back: it waits for the next turn, as new as if he had just left it
-          if (status === 'waiting' && words.isTaken) {
+          // an Esc gave the row back: it waits for the next turn, as new as if he had just left it. a message shown for a
+          // minute with the row still waiting was another one of the same words
+          const isOther =
+            words.isShown && now() - (shownAt.get(id) ?? 0) > JOIN_TAKE_MS;
+          if (status === 'waiting' && (words.isTaken || isOther)) {
             change(id, { at: now(), isShown: false, isTaken: false });
             drawn.delete(id);
           }
@@ -335,9 +344,8 @@ export function createWaitingWords({
       const own = lost.filter((w) => find(w.id));
       if (!own.length || joinsNow() === undefined)
         return { isWaited, returned: 0 };
-      back(own, file);
 
-      return { isWaited, returned: own.length };
+      return { isWaited, returned: back(own, file) ? own.length : 0 };
     },
     /**
      * ↩️: the words are the quill's again, unless a turn has them
@@ -358,9 +366,13 @@ export function createWaitingWords({
         if (isHad === null) return HELD;
         if (isHad) return JOINED_FIRST;
         const words = find(id);
-        if (words && isLive()) back([ words ], fileNow(words.file));
+        if (!words || !isLive() || back([ words ], fileNow(words.file)))
+          return null;
+        // its row left the file for the quill: back in, or the bubble would wait for nothing
+        if (answer === 'out' && !(await rows.put(words.sid, id, lineOf(words))))
+          change(id, { isWritten: false });
 
-        return null;
+        return NOT_KEPT;
       });
     },
     /** the rows of the words still waiting in a thread, oldest first @param {string | null} file @param {Joins | null | undefined} joins */

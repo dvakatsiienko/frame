@@ -253,6 +253,60 @@ describe('words unloaded into the chat are never lost', () => {
     ]);
   });
 
+  test('↩️ into a store that refuses the draft leaves the words waiting, their row in the file', async () => {
+    const w = world();
+    const chat = w.load();
+    chat.press('back please');
+    await idle();
+    const { set } = w.kept;
+    w.kept.set = function (key, text) {
+      if (key.startsWith('draft:')) throw new Error('full');
+
+      return set.call(this, key, text);
+    };
+    chat.path.takeBackWaiting(rowsOf(w)[ 0 ]?.id ?? '', chat.cx, () => {});
+    await idle();
+    const next = w.load();
+    expect([
+      chat.text(),
+      next.text(),
+      next.waiting(),
+      rowsOf(w).map((r) => r.text),
+      w.said.at(-1),
+    ]).toEqual([
+      '',
+      '',
+      [ 'back please' ],
+      [ 'back please' ],
+      'not kept, still waiting here',
+    ]);
+  });
+
+  test('a message of the same words that was another’s hides a waiting bubble for a minute at most', async () => {
+    const w = world();
+    const chat = w.load();
+    chat.press('ok');
+    await idle();
+    const id = rowsOf(w)[ 0 ]?.id ?? '';
+    chat.path.waitingArrived(
+      A,
+      [
+        {
+          at:     new Date(Date.now() + 1).toISOString(),
+          isJoin: true,
+          text:   'ok',
+        },
+      ],
+      chat.cx,
+    );
+    const waits = { joined: [], taken: [], waiting: [ id ] };
+    await chat.settle(waits);
+    const atOnce = chat.waiting();
+    vi.setSystemTime(Date.now() + JOIN_TAKE_MS + 1);
+    await chat.settle(waits);
+    expect([ atOnce, chat.waiting() ]).toEqual([[], [ 'ok' ]]);
+  });
+
   test('↩️ on words a turn is taking leaves them with the turn', async () => {
     const w = world();
     const chat = w.load();
@@ -396,13 +450,17 @@ describe('words unloaded into the chat are never lost', () => {
     await idle();
     const id = rowsOf(w)[ 0 ]?.id ?? '';
     await chat.settle({ joined: [], taken: [ id ], waiting: [ id ] });
-    chat.path.waitingArrived(A, [
-      {
-        at:     new Date(Date.now() + 1).toISOString(),
-        isJoin: true,
-        text:   'again',
-      },
-    ]);
+    chat.path.waitingArrived(
+      A,
+      [
+        {
+          at:     new Date(Date.now() + 1).toISOString(),
+          isJoin: true,
+          text:   'again',
+        },
+      ],
+      chat.cx,
+    );
     expect(chat.waiting()).toEqual([]);
     await chat.settle({ joined: [], taken: [], waiting: [ id ] });
     expect(chat.waiting()).toEqual([ 'again' ]);
@@ -454,7 +512,7 @@ describe('words unloaded into the chat are never lost', () => {
       isJoin: true,
       text:   'ok',
     };
-    chat.path.waitingArrived(A, [ row ]);
+    chat.path.waitingArrived(A, [ row ], chat.cx);
     expect(chat.waiting()).toEqual([ 'ok' ]);
   });
 });

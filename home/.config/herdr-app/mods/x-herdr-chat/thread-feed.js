@@ -544,7 +544,7 @@ export function createThreadFeed(deps) {
         cx,
       );
     if (arrived.length && feed.file)
-      deps.sendPath.waitingArrived(feed.file, arrived);
+      deps.sendPath.waitingArrived(feed.file, arrived, cx);
     tellNotes(arrived, cx);
     // a reply that grew may hold more matches
     if (
