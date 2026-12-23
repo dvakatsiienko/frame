@@ -73,7 +73,7 @@ between. a release post on the project's blog beats the github release body when
   we run — a deprecated or advised one is a card line, «a yank is not a cve, and a cve needs no yank»
   (borrowed from dependency-doctor, 2026-10-20)
 - **since last major** — on every major card, one clause: `<prev major> shipped <yyyy-mm-dd>, <n> months ago` (dima 2026-09-09, «for curiosity»). npm: `npm view <pkg> time --json`; others: the project's release page
-- **machine** — on a bun / node / biome major, also grep our own repos for the cli flags we pass (`grep -rn 'bun -' home/.claude _clio script` and the bytes scripts). then `packageManager`, `engines.node`, a cli he runs by hand, a brew formula. the
+- **machine** — on a bun / node / oxc major, also grep our own repos for the cli flags we pass (`grep -rn 'bun -' home/.claude _clio script` and the bytes scripts). then `packageManager`, `engines.node`, a cli he runs by hand, a brew formula. the
   repo can be green and his shell still broken
 - **🌟 or 🟠** — his taste: a **rewrite** (zig → rust, a new bundler
   core), a **perf claim with numbers**, a **new capability** he could use → 🌟 with a `🔬 deep`
