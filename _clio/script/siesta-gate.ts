@@ -452,7 +452,7 @@ function ranAheadOfDima(transcriptPath?: string) {
   );
 }
 
-// a queue run (the lowtide start marks it) is dima's chore line: his items ride every reply, so the hint stays off; reply-check reads the same file
+// a queue run (the lowtide start marks it) is dima's chore line: his items ride every reply, so the hint stays off
 function isQueueRun(home: string, sessionId?: string) {
   if (!sessionId) return false;
   const dir =
