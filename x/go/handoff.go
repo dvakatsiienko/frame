@@ -43,7 +43,7 @@ func rowOf(e stored, now time.Time) row {
 
 func readerOf(r *Run, flags Flags) (string, error) {
 	reader, _ := flags["for"].(string)
-	if reader != "" && !slices.Contains(audiences, reader) {
+	if reader != "" && !knownAudience(reader) {
 		return "", usageFail("unknown audience "+reader+" — "+strings.Join(audiences, ", "), "x "+r.verb.Name+" --help")
 	}
 	return reader, nil

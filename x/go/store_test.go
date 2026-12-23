@@ -101,6 +101,25 @@ func TestIngestWithNoReaderRefuses(t *testing.T) {
 	}
 }
 
+// cloud chat gave way to Duet: its old file stays its own, never anyone's, and no new one is written to it
+func TestARetiredReaderKeepsItsFilesAndGetsNoNewOne(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	write(t, filepath.Join(root, "cloud-chat--pm--a--by-cc--20261007T100000Z.md"), "# META\n")
+
+	own := xStore(t, root, "", "handoff", "list", "--for", "cloud-chat")
+	other := xStore(t, root, "", "handoff", "list", "--for", "cc")
+	refused := xStore(t, root, "# META\n", "handoff", "write", "--audience", "cloud-chat", "--slug", "b")
+
+	count := func(r ran, key string) int { found, _ := r.data[key].([]any); return len(found) }
+	if own.code != 0 || count(own, "entries") != 1 || count(other, "entries") != 0 || count(other, "others") != 1 {
+		t.Errorf("its own list %s, cc's %s", own.stdout, other.stdout)
+	}
+	if refused.code != 2 || len(storeFiles(root)) != 1 {
+		t.Errorf("a new file for a retired reader: exit %d, %v", refused.code, storeFiles(root))
+	}
+}
+
 func TestWriteReplacesLeavesExactlyOneFile(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()

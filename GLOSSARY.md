@@ -92,4 +92,4 @@ _Avoid_: naming one frontend when the statement holds for all
 `~/.claude/shelf/handoffs/` — the directory all handoff frontends share. Files are transient: deleted on ingest (`-shared` kept), swept after 24h.
 
 **Pending handoff**:
-A CST file in the handoff store awaiting ingest. The handoff skill family and the `cloud-chat` MCP server own its lifecycle; sline's 📬 only observes.
+A CST file in the handoff store awaiting ingest. The handoff skill family owns its lifecycle; sline's 📬 only observes.

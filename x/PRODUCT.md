@@ -79,7 +79,7 @@ the inventory: 119 scripts (82 frame, 37 bytes), 45 unused in 30 days, ~40 name 
 - **the shape:** families (`x linear read`, `x handoff ingest`, `x lane commit`), ~12 families, each verb declared once in the registry. not a port: each script is re-thought into its family or dropped.
 - **go native or adapter:** the hot paths go native first (linear, the handoff store, lanes); a cold verb may call its TS script through an adapter until telemetry says it lives.
 - **telemetry from day one:** one json line per call in `~/.local/state/x/trace/<date>.jsonl`, written at exit, no network — when, verb, flag names (never values), caller (a terminal, or an agent session + member), repo, duration, exit and error kind, each step's time, x version. OpenTelemetry-shaped names. `X_TRACE=0` turns it off. `x stats` reads it (most used, dead for 30 days, slowest p95, failure rate, agents vs dima); `x fleet flow`, the halt board and the hq app read the same files. each `pnpm` shim left during the move writes a trace line too.
-- **where x runs:** the mac (cc, cloud chat through Desktop Commander). a cloud session gets the repo, not x.
+- **where x runs:** the mac (cc, Duet through Desktop Commander). a cloud session gets the repo, not x.
 - **the move is done when:** the root `package.json` holds only app dev scripts, every fleet op is a verb with a contract-test line, and `x stats` shows no verb dead for 30 days.
 
 ## the rebuild — grill round 2 (2026-10-06)
@@ -95,7 +95,7 @@ the inventory: 119 scripts (82 frame, 37 bytes), 45 unused in 30 days, ~40 name 
 - **the order:** `x` (telemetry + `x stats`) → `handoff` → `linear` → `fleet` (flow report, crew audit, memory-load, reply-check, agent-ops) → `mods` → `research` → `design` → `jev` (after the credit refill) → `app` / `frame` / `tool`, ranked by telemetry when their turn comes. `lane` is done. agent calls per family over 30 days (transcripts, dima's terminal not counted): `linear` 300 + 632 raw `linear api`, `handoff` ~145, `jev` 84, `mods` 62, `design` 52, `research` 50
 - **depth:** the next 1–2 families are grilled in full ahead of the build, so a lane never stops for a grill; the rest stay one line here until their turn — the memory sweep may move them
 - **telemetry is the foundation:** every verb built after it is traced from its first call
-  - `caller` on every trace line: `dima` (a tty, no agent env) · `cc` (`CLAUDECODE=1`) · `cloud-chat` (Cowork's Desktop Commander: a `CLAUDE_PLUGIN_ROOT` under `local-agent-mode-sessions/`, probed 2026-10-07) · `ssh` (`SSH_CONNECTION`, no agent env) · `hook` (lefthook or a cc hook) · `other`. a cloud session never reaches the mac's x, so it has no value; a new member is one line
+  - `caller` on every trace line: `dima` (a tty, no agent env) · `cc` (`CLAUDECODE=1`) · `ssh` (`SSH_CONNECTION`, no agent env) · `hook` (lefthook or a cc hook) · `other`. a cloud session never reaches the mac's x, so it has no value; a new member is one line
   - the agent's member name (clio, codie) is resolved from the session registry at `x stats` time; the write stays one append
   - error kinds: `usage` · `refused` · `external` · `bug`
   - raw daily files live 90 days — the cli changes fast while it is built
