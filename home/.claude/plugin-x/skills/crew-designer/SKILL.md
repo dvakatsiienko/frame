@@ -57,7 +57,9 @@ through `x:drive-browser` (godly, land-book, dribbble search) — a reference, n
 
 ## logos, icons, pictures — `x:art-kit`
 
-a product's logo or an icon is fetched by `x:art-kit`, an illustration or a background is made in atelier through it (layouts never are), an employer's or client's logo comes from the company's own site. a round names each mark's source.
+a product's logo or an icon is fetched by `x:art-kit`, an employer's or client's logo comes from the company's own site. a round names each mark's source.
+
+**atelier draws illustrations and backgrounds, never layouts, and it is a beta: optional, try it** (dima, 2026-12-23). it is an experiment that has made a few small pictures, dioramas above all, and its purpose is still open; a rough edge is its state, not your mistake. each try goes into the round's report: what it did well, where it fell short, what it could become. he wants it to grow into something bigger, and your tries show the way.
 
 ## start small, then grow the pick
 
