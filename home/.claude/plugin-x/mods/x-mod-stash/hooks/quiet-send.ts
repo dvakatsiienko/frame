@@ -4,12 +4,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import { quietLocked } from './held.ts';
-import {
-  bookKey,
-  QUIET_PARK_MS,
-  QUIET_SENT,
-  quietLogDay,
-} from './quiet-books.ts';
+import { quietLogDay } from './quiet-books.ts';
 import {
   askedOf,
   isDonePushing,
@@ -20,7 +15,6 @@ import {
   isDefaultHolds,
   isNeedingClio,
   isQuietAnswer,
-  isQuietPause,
   isQuietQuestion,
   isQuietRefusal,
   MESSAGE_KINDS,
@@ -52,7 +46,7 @@ import { memberKey, text } from './util.ts';
 
 export const SEND_TOOL = 'SendMessage';
 type QuietSend =
-  | { isOwner: true; isAsking: boolean; isPause: boolean; to: string }
+  | { isOwner: true; isAsking: boolean; to: string }
   | {
       at:       number;
       isAnswer: boolean;
@@ -74,7 +68,6 @@ export async function quietSendStart(
     return {
       isAsking: isQuietQuestion(message),
       isOwner:  true,
-      isPause:  isQuietPause(message),
       to,
     };
   if (!(await isToCoordinator($, to)))
@@ -83,7 +76,6 @@ export async function quietSendStart(
       ? {
           isAsking: false,
           isOwner:  true,
-          isPause:  isQuietPause(message),
           to,
         }
       : undefined;
@@ -113,10 +105,7 @@ export async function quietSendEnd(
   const answer = result as Record<string, unknown> | undefined;
   if (send.isOwner) {
     if (answer?.success === false) return {};
-    await quietLocked(async () => {
-      if (send.isAsking) await quietAsked($, send.to);
-      if (!send.isPause) await quietSentTo($, send.to);
-    });
+    if (send.isAsking) await quietLocked(() => quietAsked($, send.to));
 
     return {};
   }
@@ -184,22 +173,6 @@ async function receiverRecord($: EngineInterface, to: string) {
   return sid
     ? (await threadRecords($)).find((t) => t.sessionId === sid)
     : undefined;
-}
-async function quietSentTo($: EngineInterface, to: string) {
-  const sid = rowOfTo(await registry($), to)?.base.sid;
-  if (!sid) return;
-  const now = await $.clock.now();
-  const key = bookKey(QUIET_SENT, ownerOf(await selfRecord($)));
-  const was = ((await $.store.get(key).catch(() => undefined)) ?? {}) as Record<
-    string,
-    number
-  >;
-  await $.store.set(key, {
-    ...Object.fromEntries(
-      Object.entries(was).filter(([ , at ]) => now - at < QUIET_PARK_MS),
-    ),
-    [ sid ]: now,
-  });
 }
 // did clio's gate hold what this session just sent: her log line, at or after the send; the send may cross midnight
 async function isHeldSince($: EngineInterface, since: number) {

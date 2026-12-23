@@ -432,8 +432,8 @@ const ledgerOf = (l: {
 });
 const handedOverMark = (tag: string, body: string) =>
   isHandedOver(tag, body) ? { handedOver: true as const } : {};
-// a wing holds nothing, yet its members' pings are booked and logged as main's are, so one left open wakes it
-async function bookWingPing(
+// a wing holds nothing, yet its members' pings are logged as main's are: `x hang-heal` finds the one left open there
+async function logWingPing(
   $: EngineInterface,
   from: string,
   tag: string,
@@ -538,7 +538,7 @@ export async function receiveMessage(
   if (steer) return next({ ...e, text: steer.text });
   const { body, deliveryTest, from, tag } = peerPing(e.text);
   if (!(await isQuietHome($).catch(() => false))) {
-    await bookWingPing($, from, tag, body).catch(() => undefined);
+    await logWingPing($, from, tag, body).catch(() => undefined);
     const fromSid = memberOf(await registry($).catch(() => []), from)?.base.sid;
     await ledgerNote($, [
       {

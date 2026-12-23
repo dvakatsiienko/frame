@@ -182,7 +182,7 @@ The 📊 rows this mod writes, one per main-loop turn of every session, under `~
 _Avoid_: event log, events, telemetry
 
 **Starter**:
-Who started a turn, on its turn log row: typed (dima), member, task, schedule, summon, mod (with its reason: keep-hot, waker, tick, stranded, quiet, parked, steer, wind, command) or unknown. A prompt queued under a running turn either joins it (counted on that row) or starts the next, a slipstream either way.
+Who started a turn, on its turn log row: typed (dima), member, task, schedule, summon, mod (with its reason: keep-hot, waker, tick, stranded, quiet, hang-heal, steer, wind, command) or unknown. A prompt queued under a running turn either joins it (counted on that row) or starts the next, a slipstream either way.
 _Avoid_: origin, source, trigger
 
 **Operator-override**: x's word, defined in `x/GLOSSARY.md`; the band's 🔓 shows it and its one press turns it off.

@@ -63,6 +63,14 @@ the other 8 event lines are the second line of a paired alarm: the watcher write
 - kill read, 17 Dec 16:40: no stall the removed alarms would have told and the watcher missed. since the cutover the alarm log holds only the kept quiet-books «silent» lines (the last at 15:48, the herdr codie and sixth sense on the mods hang), and the watcher wrote `parked` events for the same two threads through 16:29; `deliver` stays on
 - the shadow read for FRM-750, 19 Dec: the 8 alarms since the watcher got its own quiet and held-ping rules (5 silent members, 3 stuck pings, 15–17 Dec) each have a twin in `shadow.jsonl`, at most 1 min apart; no miss. the old alarms can leave once the verdict is adopted
 
+### round 3, the old alarms leave, 23 Dec (FRM-750)
+- the watcher tells every stuck member itself since 16:53; a week's logs replayed: 24 lines where its first draft said 122, each checked against the logs
+- live, on throwaway haiku members under a throwaway wing whose own alarms were switched off:
+  - one idle with its card open: one `parked` line at 10 min, one turn
+  - one frozen mid-turn: one `hang` line at 10 min, one turn; red «stuck since 16:56» in the antenna, the tab and the chat of dima's window, his tick at 17:10; gone within a minute of its thaw
+  - one ended by `thread:stop`: no line. one killed with -9: a crash and a resume line, one turn
+- the kill rule from here: `git revert` of the cut, then of the watcher's own rules
+
 ## verdict
 
 - 2026-12-19 · **adopted** (dima's o9 tick: «Is it proven to be better than the previous one? If yes then let's swap and remove the old one») · all 8 old alarms since 15 Dec had a watcher twin, none missed; it also sees what they cannot, a crash and a dialog, each shown live on 14 Dec; hang and loop are proven on fixtures only. the old alarms leave in the next mods lane (FRM-750, steps 4 and 5)

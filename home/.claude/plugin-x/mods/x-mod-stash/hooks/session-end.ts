@@ -5,7 +5,6 @@ import type { EngineInterface } from 'claude-code';
 
 import { BAND_PRESSED, BAND_REFUSED, forgetBandReads } from './band-presses.ts';
 import { BOOT } from './boot.ts';
-import { DIALOG } from './dialog-wake.ts';
 import { HELD, QUIET_HELD } from './held.ts';
 import {
   handBackJoins,
@@ -34,7 +33,6 @@ import {
   PREFIX,
   pruneKept,
 } from './orbit-store.ts';
-import { PARKED_PING, PARKED_WOKE } from './parked-wake.ts';
 import { forgetReply } from './reply-fix.ts';
 import { registry } from './roster.ts';
 import { SEAT_SEEN, SEAT_TOLD } from './seat.ts';
@@ -89,7 +87,6 @@ const SESSION_FAMILIES = [
   BOOT,
   COMPACTING,
   CONTEXT,
-  DIALOG,
   FILL,
   HANDOFF,
   HELD,
@@ -106,8 +103,6 @@ const SESSION_FAMILIES = [
   WAKER_LIMIT,
   WAKER_RUNG,
   WAKER_TOLD,
-  PARKED_PING,
-  PARKED_WOKE,
   PREFIX,
   QUIET_HELD,
   REPLY,
@@ -133,13 +128,28 @@ const JOIN_FAMILIES = [
   JOIN_SENT,
   JOIN_TAKEN,
 ] as const;
+// what the alarms inside each clio kept, before `x hang-heal` told everything itself (FRM-750)
+const RETIRED_FAMILIES = [
+  'parked-dialog:',
+  'parked-over:',
+  'parked-ping:',
+  'parked-woke:',
+  'quiet-alarmed',
+  'quiet-sent',
+  'quiet-tagged',
+] as const;
 const PRUNED_AT = 'pruned-at';
 const SESSION_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 async function pruneGone($: EngineInterface, now: number) {
   const last = await $.store.get(PRUNED_AT);
   if (typeof last === 'number' && now - last < 86_400_000) return;
   // the keys first, the registry last: a session that starts or resumes meanwhile is live by then
-  const keys = await $.store.keys();
+  const all = await $.store.keys();
+  const keys = all.filter(
+    (key) => !RETIRED_FAMILIES.some((f) => key.startsWith(f)),
+  );
+
+  for (const key of all) if (!keys.includes(key)) await $.store.delete(key);
   const home = await homeDir($);
   const found = await $.process.run([
     'find',

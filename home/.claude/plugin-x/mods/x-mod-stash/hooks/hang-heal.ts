@@ -32,11 +32,11 @@ const HANG_READ = 'hang-read:';
 const HANG_NOTES = 'hang-notes:';
 const HANG_WAKE = 'hang-wake:';
 // the kinds a clio acts on; any other rides her next prompt (FRM-748)
-const WAKING_KINDS = [ 'hang', 'held-ping', 'resume-due' ] as const;
+const WAKING_KINDS = [ 'dialog', 'hang', 'held-ping', 'resume-due' ] as const;
 // these wake her too, but never inside a pace park: the fleet chose that wait
 const PARK_WAITS = [ 'parked', 'quiet' ] as const;
 type HangWake = true | 'after-park' | 'held-by-park';
-// a line a park may hold keeps whose it is, so its end names only those who never moved
+// a line that may wait keeps whose it is, so her turn names only those who still stand in it
 type HangNote =
   | string
   | { at: number; kind: string; sid: string; text: string };
@@ -75,7 +75,7 @@ async function addNotes($: EngineInterface, owner: string, notes: HangNote[]) {
 // FRM-729:W26: a pace park or stop is a wait the fleet chose, so no idle line while it stands: a live clio seat's (main or a
 // wing, whose waker it is) stored rung for a window not yet reset; the 5h window is the account's, so it quiets
 // every lane. a dead seat's rung, or one from a past window, quiets nothing
-export async function isPaceParked(
+async function isPaceParked(
   $: EngineInterface,
   rows: readonly Registered[],
   threads: readonly ThreadRecord[],
@@ -109,7 +109,14 @@ async function watcherNow($: EngineInterface) {
   const dir = `${ home }/.claude/shelf/hang-heal`;
   const status = parsed(
     await $.fs.read(`${ dir }/status.json`).catch(() => undefined),
-  ) as { deliver?: unknown; stamp?: unknown; toldRules?: string[] } | undefined;
+  ) as
+    | {
+        deliver?:   unknown;
+        rows?:      { sid: string; state: string }[];
+        stamp?:     unknown;
+        toldRules?: string[];
+      }
+    | undefined;
   const stamp = typeof status?.stamp === 'number' ? status.stamp : undefined;
   const age = (await $.clock.now()) - (stamp ?? 0);
 
@@ -118,21 +125,10 @@ async function watcherNow($: EngineInterface) {
     dir,
     isDelivering: status?.deliver === true,
     isStale:      age >= STALE_MS,
+    rows:         status?.rows ?? [],
     stamp,
     toldRules:    status?.toldRules ?? [],
   };
-}
-
-// the cutover's one switch: while it is on and the watcher ticks, it tells a parked lane and the parked wake's own turn
-// steps aside; a stopped watcher hands the parked lanes back to it
-export async function isHangDelivering($: EngineInterface) {
-  const watcher = await watcherNow($);
-
-  return (
-    watcher?.isDelivering === true &&
-    watcher.stamp !== undefined &&
-    !watcher.isStale
-  );
 }
 
 // the minutes since the watcher last ticked, while it delivers and has stopped 3 min or more; else undefined
@@ -154,7 +150,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
 
     return;
   }
-  const { age, dir, isStale, stamp = 0, toldRules } = watcher;
+  const { age, dir, isStale, stamp = 0 } = watcher;
   if (owner === MAIN_OWNER) {
     if (isStale && !isStaleTold) {
       await addNotes($, owner, [
@@ -168,7 +164,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     seenStamp = stamp;
     await readEvents($, owner, dir);
   }
-  await wakeFor($, owner, toldRules, view);
+  await wakeFor($, owner, watcher, view);
 }
 
 // true once a waiting line may go in: no park stands, and a member it names is still where the line left it
@@ -217,16 +213,48 @@ async function isParkOver(
   return false;
 }
 
+// a dialog answered while its line waited is no news: the line goes, and the wake with it unless another line earns one
+async function answeredDialogsDropped(
+  $: EngineInterface,
+  owner: string,
+  rows: Watcher[ 'rows' ],
+  wake: HangWake,
+) {
+  const notes = ((await $.store.get(HANG_NOTES + owner)) ?? []) as HangNote[];
+  const left = notes.filter(
+    (n) =>
+      typeof n === 'string' ||
+      n.kind !== 'dialog' ||
+      rows.some((r) => r.sid === n.sid && r.state === 'dialog'),
+  );
+  if (left.length === notes.length) return wake;
+  await $.store.set(HANG_NOTES + owner, left);
+  if (left.some((n) => typeof n === 'string' || n.kind === 'dialog'))
+    return wake;
+  if (left.length) {
+    await $.store.set(HANG_WAKE + owner, 'after-park' satisfies HangWake);
+
+    return 'after-park';
+  }
+  await $.store.delete(HANG_WAKE + owner);
+
+  return undefined;
+}
+
 // one turn of an idle clio carrying every waiting note, once one needs her; a busy one carries them at her next prompt,
 // and a refused turn leaves them for the next poll
 async function wakeFor(
   $: EngineInterface,
   owner: string,
-  toldRules: string[],
+  { rows, toldRules }: Watcher,
   view: ViewDoors,
 ) {
-  const wake = (await $.store.get(HANG_WAKE + owner)) as HangWake | undefined;
-  if (!wake || (await isTurnBusy($))) return;
+  const due = (await $.store.get(HANG_WAKE + owner)) as HangWake | undefined;
+  if (!due || (await isTurnBusy($))) return;
+  const wake = await answeredDialogsDropped($, owner, rows, due);
+  if (!wake) return;
+  // a turn sent into a spent window comes back as the cap's error, its lines gone with it
+  if (wake === true && (await isWindowSpent($))) return;
   if (wake !== true && !(await isParkOver($, owner, toldRules, wake))) return;
   const taken = await takeHangNotes($);
   if (!taken) return;
@@ -268,7 +296,7 @@ async function readEvents($: EngineInterface, owner: string, dir: string) {
       const text = `🩺 hang-heal${ e.hint ? ' hint' : '' }: ${ e.text }`;
       const canWait = !e.hint && PARK_WAITS.some((k) => k === e.kind);
       notes.push(
-        canWait
+        canWait || (!e.hint && e.kind === 'dialog')
           ? { at: e.at ?? 0, kind: e.kind, sid: e.sid ?? '', text }
           : text,
       );
@@ -320,6 +348,7 @@ export async function hangNotesGivenBack(
   if (wake && (await $.store.get(HANG_WAKE + owner)) !== true)
     await $.store.set(HANG_WAKE + owner, wake);
 }
+type Watcher = NonNullable<Awaited<ReturnType<typeof watcherNow>>>;
 type HangTaken = NonNullable<Awaited<ReturnType<typeof takeHangNotes>>>;
 
 export function resetHangHeal() {

@@ -118,9 +118,6 @@ export const SHELF_PLACES: readonly Place[] = [
       'x/go/holds.go',
     ],
   }),
-  shelf('parked-holds', 'board', 'messages held for a parked thread', {
-    reads: [ `${ STASH }/parked-shelf.ts` ],
-  }),
   shelf('band-presses', 'board', 'presses on herdr’s bottom band', {
     reads: [ `${ STASH }/orbit.ts`, `${ HERDR }/shelf-paths.js` ],
   }),

@@ -41,8 +41,6 @@ import {
   startOrbit,
 } from './orbit-store.ts';
 import { registerOrbitTool } from './orbit-tool.ts';
-import { wakeForParkedLanes } from './parked-wake.ts';
-import { quietBooks } from './quiet-ledger.ts';
 import { quietIdle } from './quiet-release.ts';
 import { registerReactTools } from './reaction-record.ts';
 import { isOpen } from './roster.ts';
@@ -220,11 +218,6 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
   // pollShelf paces itself every third tick; a gate here would slow it twice over
   await step('shelf', () => pollShelf($));
   await step('quiet idle', () => quietIdle($, view));
-  // a throwaway wing proves the watcher alone tells its members (FRM-750), gone with these two steps
-  if ((await $.env.get('X_OLD_ALARMS_OFF')) !== '1') {
-    if (isBookkept) await step('quiet books', () => quietBooks($, view));
-    await step('parked wake', () => wakeForParkedLanes($, view));
-  }
   await step('waker', () => wakerPoll($, view));
   await step('keep-hot late', () => hotLate($, view));
   await step('crow relay', () => relayCrowWake($));

@@ -1,8 +1,6 @@
 import { MOD_LINES } from '../hooks/quiet.ts';
 import {
-  alarmWorld,
   answering,
-  busyWorld,
   CODIE,
   CODIE_SID,
   codiePeer,
@@ -10,7 +8,6 @@ import {
   endTurn,
   EVEN,
   FORGED,
-  fromApp,
   fromAppText,
   gluedPrompt,
   heldLine,
@@ -19,23 +16,17 @@ import {
   MEMBER,
   message,
   MIN,
-  noteOf,
   PID,
   ping,
-  POLL,
   quiet,
   say,
-  send,
   SENT_1604,
   SID,
-  silentWorld,
   start,
-  stored,
   world,
 } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
 import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
-import { turnRows } from './turn-rows.ts';
 
 test('the log names the arm from the switch', async ($, on) => {
   const w = world(on);
@@ -76,7 +67,6 @@ test('a [done] naming final or linking its pr logs as handed over, a middle one 
   ]);
 });
 
-// FRM-658: every read of the store parses the whole of it, so the log lives in a file a day
 // FRM-750: `x hang-heal` reads the log alone, so a ping it never sees is one nobody is told of
 test('a member’s [done] to a wing is logged with its sender and the wing it reached', async ($, on) => {
   const w = world(on, {
@@ -101,6 +91,7 @@ test('a member’s [done] to a wing is logged with its sender and the wing it re
   ]);
 });
 
+// FRM-658: every read of the store parses the whole of it, so the log lives in a file a day
 test('a logged delivery adds nothing to the store under the log', async ($, on) => {
   const w = world(on);
   await start($);
@@ -214,9 +205,6 @@ const FAMILIES = [
   'waker-claim:',
   'waker-limit:',
   'waker-rung:',
-  'parked-dialog:',
-  'parked-ping:',
-  'parked-woke:',
   'quiet-held:',
   'reply:',
   'seat-seen:',
@@ -253,6 +241,25 @@ const pruneStart = async (
 const goneKeys = (w: { store: Map<string, unknown> }) =>
   [ ...w.store.keys() ].filter((k) => k.endsWith(GONE_SID));
 const RECENT = `/home/.claude/projects/-p/${ RECENT_SID }.jsonl\n`;
+
+// FRM-750: the alarms that wrote them left
+test('a start drops every key the old alarms kept', async ($, on) => {
+  const w = await pruneStart($, on, RECENT, {}, () => {});
+  w.store.set('pruned-at', EVEN - DAY_MS);
+  const old = [
+    `parked-woke:${ LIVE_SID }`,
+    'parked-over:l198',
+    'quiet-alarmed',
+    'quiet-sent:clio-wing-1',
+    'quiet-tagged',
+  ];
+
+  for (const key of [ ...old, 'quiet-asked' ]) w.store.set(key, {});
+  await start($);
+  expect([ ...old, 'quiet-asked' ].filter((k) => w.store.has(k))).toEqual([
+    'quiet-asked',
+  ]);
+});
 
 test('a start drops a gone session’s keys, and no key of a recent or a live one', async ($, on) => {
   const w = await pruneStart($, on, RECENT);
@@ -607,469 +614,6 @@ test("a delivery test ping's held and flushed lines carry its nonce", async ($, 
     [ 'held', 'c42' ],
     [ 'flushed', 'c42' ],
   ]);
-});
-
-// a ping 13 min old, its one push refused and its hidden row too, so it stays held: past the idle wait + 2 min the poll
-// raises its alarm
-const PUSH_FAILED = {
-  from:     '☕️ 🔧 codie: mods',
-  isPushed: true,
-  text:     'a',
-};
-const stuckWorld = (
-  on: Parameters<typeof alarmWorld>[ 0 ],
-  opts: Parameters<typeof alarmWorld>[ 1 ] = {},
-) => {
-  const w = alarmWorld(on, { refuseAppend: true, ...opts });
-  w.store.set(`quiet-held:${ SID }`, [{ at: EVEN - 12.2 * MIN, ...PUSH_FAILED }]);
-
-  return w;
-};
-const STUCK_TEXT = '1 held ping stuck 13 min, oldest from ☕️ 🔧 codie: mods';
-
-test('a stuck held ping raises one native alarm, through osascript when notify finds no surface', async ($, on) => {
-  const w = stuckWorld(on);
-  await start($);
-  await w.skip(3 * MIN);
-  expect([ w.notified, w.scripted ]).toEqual([[ STUCK_TEXT ], [ STUCK_TEXT ]]);
-});
-
-/* a member with an open lane, silent past three waits */
-
-const silentAlarms = (w: { scripted: string[] }) =>
-  w.scripted.filter((s) => s.includes(' silent '));
-
-test('a lane member silent past three waits raises one alarm naming it, no turn', async ($, on) => {
-  const w = silentWorld(on, {
-    peer: { ...codiePeer, status: 'busy' },
-    wait: 10,
-  });
-  await start($);
-  await w.skip(29 * MIN);
-  const early = silentAlarms(w).length;
-  await w.skip(3 * MIN);
-  expect([ early, silentAlarms(w), w.contexts ]).toEqual([
-    0,
-    // an idle clio's books poll reads every 30 s (FRM-555), so the alarm may land a minute past the wait
-    [
-      expect.stringMatching(
-        new RegExp(`^${ codiePeer.name } silent 3[01] min on «mods lane»$`),
-      ),
-    ],
-    [],
-  ]);
-});
-
-test('a member that spoke and fell silent again alarms again', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await w.skip(4 * MIN);
-  w.spoke.at = EVEN + 4 * MIN;
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w).length).toBe(2);
-});
-
-// FRM-706 exit 1: the card keeps the old name, its link the session id
-test('a codie renamed after its link still raises the silent alarm, under its new name', async ($, on) => {
-  const renamed = '🌗 🔧 codie: herdr | FRM-9';
-  const w = silentWorld(on, {
-    card: { linkedIds: { codie: CODIE_SID } },
-    peer: { ...codiePeer, name: renamed },
-  });
-  await start($);
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w)).toEqual([
-    expect.stringContaining(`${ renamed } silent `),
-  ]);
-});
-
-test('a member whose last word to clio was its [done] raises none', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  await w.skip(9 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('a [done] and its turn-end notice raise none', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  await fromApp($, noteOf(codiePeer.name, 'landed'));
-  await w.skip(9 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('an untagged receipt after a [done] re-arms nothing', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  await ping($, 'heard, parked', codiePeer.name);
-  await w.skip(9 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-// FRM-698 exit 4: a codie whose lane's reviewer is done raises no silent alarm on that card
-const REVIEWER = {
-  ...codiePeer,
-  name:      '🔎 sixth sense',
-  pid:       779,
-  sessionId: 's1x7s1x7-sixth',
-};
-
-for (const [ why, tagged, sent, count ] of [
-  [ 'its reviewer’s [done] is in', true, false, 0 ],
-  [ 'its reviewer sent none', false, false, 1 ],
-  [ 'its clio sent it a line after the [done]', true, true, 1 ],
-] as const)
-  test(`a silent codie, ${ why }: ${ count } alarm`, async ($, on) => {
-    const w = silentWorld(on, {
-      also: [ REVIEWER ],
-      card: {
-        members: {
-          codie:         codiePeer.name,
-          'sixth-sense': REVIEWER.name,
-        },
-      },
-    });
-    await start($);
-    if (tagged)
-      w.store.set('quiet-tagged', {
-        [ REVIEWER.sessionId ]: { at: EVEN, tag: 'done' },
-      });
-    if (sent) w.store.set('quiet-sent', { [ CODIE_SID ]: EVEN + 1 });
-    await w.skip(5 * MIN);
-    expect(
-      silentAlarms(w).filter((t) => t.startsWith(codiePeer.name)).length,
-    ).toBe(count);
-  });
-
-test('a wing’s member parked by its [done] raises no silent alarm in main', async ($, on) => {
-  const w = silentWorld(on, {
-    files: {
-      [ THREADS_FILE ]: threadsFile([
-        { pid: PID, sessionId: SID, ...recordOf('🦉 clio') },
-        {
-          coordinator: 'clio-wing-1',
-          pid:         codiePeer.pid,
-          role:        'codie',
-          sessionId:   CODIE_SID,
-        },
-      ]),
-    },
-  });
-  await start($);
-  w.store.set('quiet-tagged:clio-wing-1', {
-    [ CODIE_SID ]: { at: EVEN, tag: 'done' },
-  });
-  await w.skip(5 * MIN);
-  const parked = silentAlarms(w).length;
-  w.store.set('quiet-sent:clio-wing-1', { [ CODIE_SID ]: EVEN + 5 * MIN });
-  await w.skip(5 * MIN);
-  expect([ parked, silentAlarms(w).length ]).toEqual([ 0, 1 ]);
-});
-
-test('an [escalate] after a [done] alarms', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  await ping($, '[escalate] the gate refuses', codiePeer.name);
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w).length).toBe(1);
-});
-
-test('an [ask] after a [done] alarms', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  await ping($, '[ask] a or b?', codiePeer.name);
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w).length).toBe(1);
-});
-
-for (const [ why, ago, count ] of [
-  [ 'from yesterday still parks', 24 * 60 * MIN, 0 ],
-  [ 'past a week parks no more', 8 * 24 * 60 * MIN, 1 ],
-] as const)
-  test(`a [done] ${ why }`, async ($, on) => {
-    const w = silentWorld(on);
-    await start($);
-    w.store.set('quiet-tagged', {
-      [ CODIE_SID ]: { at: EVEN - ago, tag: 'done' },
-    });
-    await w.skip(4 * MIN);
-    expect(silentAlarms(w).length).toBe(count);
-  });
-
-test("clio's send after a [done] re-arms the member, counted from the send", async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  await w.skip(5 * MIN);
-  await send($, CODIE_SID, 'next: FRM-2');
-  await w.skip(2 * MIN);
-  const early = silentAlarms(w).length;
-  await w.skip(2 * MIN);
-  expect([ early, silentAlarms(w) ]).toEqual([
-    0,
-    [ `${ codiePeer.name } silent 3 min on «mods lane»` ],
-  ]);
-});
-
-// real sends, clio's transcripts: only the bare checkpoint re-arms nothing
-for (const line of [
-  'pause — clio is checkpointing, hold every message',
-  'pause — clio is checkpointing, hold every message to me until «resume»; finish and commit what you are on.',
-  'pause: clio is taking a second wind, hold every message to me until «resume»; finish what you are on.',
-  'pause — clio is checkpointing: hold every message to me until «resume»; finish and commit what you are on, through the gate queue.',
-  'pause — 🦉 clio is checkpointing. no open chore; hold every message until «resume».',
-  'pause — 🦉 clio (main) is checkpointing (second wind). hold every message to me until «resume».',
-  "resume — clio's second wind is done",
-  "resume — clio's second wind is done. Send what you held.",
-  "resume — clio's checkpoint is done, send what you held. Window is on pace.",
-  'resume — clio is back from her checkpoint; send what you held.',
-  "resume — main's second wind is done, send what you held.",
-  "resume — main clio's second wind is done, send whatever you held.",
-  "resume — clio's second wind is done, chores open again.",
-  'resume',
-  'second wind — main clio is second-winding: hold messages to main clio until it says back. nothing else pauses, keep working.',
-  'second wind — wing 1 is second-winding: hold messages to wing 1 until it says back. nothing else pauses, keep working.',
-  'second wind — main clio is back: send what you held.',
-  'second wind — wing 2 is back: send what you held.',
-])
-  test(`clio's «${ line }» after a [done] re-arms nothing`, async ($, on) => {
-    const w = silentWorld(on);
-    await start($);
-    await ping($, '[done] FRM-1 landed', codiePeer.name);
-    await w.skip(5 * MIN);
-    await send($, codiePeer.name, line);
-    await w.skip(9 * MIN);
-    expect(silentAlarms(w)).toEqual([]);
-  });
-
-for (const line of [
-  'resume FRM-2 from step 3',
-  "resume — clio's checkpoint is done. Order after FRM-501 round 4: FRM-510, then the raw merge rule.",
-  "resume — clio's second wind is done. One read I need: the count of held pings.",
-  "resume — clio's second wind is done; send what you held, and carry on with frame#127's scoped round.",
-  "resume — clio's checkpoint is done. send what you held; your final on FRM-472 (07c folded in) goes to me as before.",
-  'pause — clio is taking her second wind; hold every message to me until «resume». keep working on FRM-494 and commit what you finish.',
-  'second wind — wing 1 is second-winding: hold messages to wing 1 until it says back. keep working on FRM-494.',
-])
-  test(`clio's «${ line }» after a [done] is work, so it re-arms`, async ($, on) => {
-    const w = silentWorld(on);
-    await start($);
-    await ping($, '[done] FRM-1 landed', codiePeer.name);
-    await w.skip(5 * MIN);
-    await send($, codiePeer.name, line);
-    await w.skip(4 * MIN);
-    expect(silentAlarms(w).length).toBe(1);
-  });
-
-test("a [done] older than the day's log lines still parks the member", async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await ping($, '[done] FRM-1 landed', codiePeer.name);
-  const day = new Date(w.clock.now()).toISOString().slice(0, 10);
-  const kept = w.logLines(day);
-  w.seedLog(
-    day,
-    Array.from({ length: 500 }, () => ({
-      ...kept.at(-1),
-      sid: 'someone-else',
-    })),
-  );
-  await w.skip(9 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test("clio's send before a [done] re-arms nothing", async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await send($, codiePeer.name, 'next: FRM-2');
-  await w.clock.advance(MIN);
-  await ping($, '[done] FRM-2 landed', codiePeer.name);
-  await w.skip(9 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('a keep-hot ping is no word of the member, so it raises no second alarm', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await w.skip(4 * MIN);
-  w.store.set(`reply:${ CODIE_SID }`, {
-    at:       EVEN - 3000,
-    pingedAt: EVEN + 4 * MIN,
-  });
-  w.spoke.at = EVEN + 4 * MIN;
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w).length).toBe(1);
-});
-
-test('a member working after a ping reads as speaking', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  w.store.set(`reply:${ CODIE_SID }`, { at: EVEN - 60 * MIN, pingedAt: EVEN });
-  w.spoke.at = EVEN + 2 * MIN;
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('a member of a finished card raises none', async ($, on) => {
-  const w = silentWorld(on, { card: { current: 1 } });
-  await start($);
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('an old held notice draws no stuck alarm', async ($, on) => {
-  const w = alarmWorld(on, { refuseAppend: true });
-  w.store.set(`quiet-held:${ SID }`, [
-    { at: EVEN - 33 * MIN, ...PUSH_FAILED, tag: 'notice' },
-  ]);
-  await start($);
-  await w.skip(3 * MIN);
-  expect(w.scripted.join('')).not.toContain('stuck');
-});
-
-test('a member of an ended lane raises none', async ($, on) => {
-  const w = silentWorld(on, { card: { endedAt: EVEN } });
-  await start($);
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('a member with no lane raises none', async ($, on) => {
-  const w = silentWorld(on, { card: { members: {} } });
-  await start($);
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('quiet off raises no silent alarm', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  await quiet($, 'off');
-  await w.skip(4 * MIN);
-  expect(silentAlarms(w)).toEqual([]);
-});
-
-test('under afk a silent member takes no turn of clio', async ($, on) => {
-  const w = busyWorld(on);
-  await start($);
-  w.store.set('afk', { on: true });
-  await w.skip(4 * MIN);
-  expect([ silentAlarms(w).length, w.contexts ]).toEqual([ 1, []]);
-});
-
-/* a lane parked: open steps, every live member idle */
-
-test('under a shift a silent member wakes clio once', async ($, on) => {
-  const w = busyWorld(on);
-  const row = turnRows(on, w.files);
-  await start($);
-  w.store.set(`waker:${ SID }`, { since: EVEN });
-  const before = w.contexts.length;
-  await w.skip(4 * MIN);
-  await $.turn.start({ text: '', turnId: 't' });
-  const reason = await row($, 't', true);
-  await w.skip(3 * MIN);
-  expect([ silentAlarms(w).length, w.contexts.length - before, reason ]).toEqual([
-    1,
-    1,
-    'quiet',
-  ]);
-});
-
-test('under a shift a busy clio takes the wake when her turn ends', async ($, on) => {
-  const w = silentWorld(on);
-  await start($);
-  w.store.set(`waker:${ SID }`, { since: EVEN });
-  await say($, 'status?');
-  const before = w.contexts.length;
-  await w.skip(4 * MIN);
-  const busy = w.contexts.length - before;
-  await $.turn.complete({
-    answer:     'ok',
-    durationMs: 1,
-    isAborted:  false,
-    reason:     'answer',
-    turnId:     't',
-  });
-  await w.skip(2 * MIN);
-  expect([ busy, w.contexts.length - before ]).toEqual([ 0, 1 ]);
-});
-
-test('under a shift a refused wake asks again at the next poll', async ($, on) => {
-  let tries = 0;
-  const w = busyWorld(on, {
-    dropSubmit: (t) => t.includes(' silent ') && ++tries === 1,
-  });
-  await start($);
-  w.store.set(`waker:${ SID }`, { since: EVEN });
-  await w.clock.advance(6 * MIN);
-  expect([ tries, silentAlarms(w).length ]).toEqual([ 2, 1 ]);
-});
-
-test('a test child raises no alarm on the mac, its log says what it would', async ($, on) => {
-  const w = stuckWorld(on, { isTestChild: true });
-  await start($);
-  await w.skip(3 * MIN);
-  expect([
-    w.notified,
-    w.scripted,
-    w.logged.filter((l) => l.includes('quiet alarm in a test child')).length,
-  ]).toEqual([[], [], 1 ]);
-});
-
-test('an alarm notify sends itself goes no further', async ($, on) => {
-  const w = stuckWorld(on, { notify: 'sent' });
-  await start($);
-  await w.skip(3 * MIN);
-  expect([ w.notified.length, w.scripted ]).toEqual([ 1, []]);
-});
-
-test('a question held through a 14 min turn raises one alarm', async ($, on) => {
-  const w = alarmWorld(on);
-  await start($);
-  await say($, 'a long job');
-  await ping($, '[progress] slice B landed; C next, or D?');
-  await w.skip(14 * MIN);
-  expect(w.scripted).toEqual([ STUCK_TEXT.replace('13', '14') ]);
-});
-
-test('a held ping inside the idle wait + 2 min raises none', async ($, on) => {
-  const w = alarmWorld(on, { refuseAppend: true });
-  w.store.set(`quiet-held:${ SID }`, [{ at: EVEN - 10.9 * MIN, ...PUSH_FAILED }]);
-  await start($);
-  await w.clock.advance(POLL);
-  expect([ w.notified, w.scripted ]).toEqual([[], []]);
-});
-
-// FRM-727 exit 2: a riding line waits for her next turn by design, so a long turn over it is no fault
-test('a [progress] held through a 14 min turn raises no alarm', async ($, on) => {
-  const w = alarmWorld(on);
-  await start($);
-  await say($, 'a long job');
-  await ping($, '[progress] slice B landed');
-  await w.skip(14 * MIN);
-  expect([ stored(w).length, w.notified, w.scripted ]).toEqual([ 1, [], []]);
-});
-
-test('an alarm neither notify nor osascript can raise is logged, never thrown', async ($, on) => {
-  const w = stuckWorld(on, { osascript: 1 });
-  await start($);
-  await w.skip(3 * MIN);
-  expect(w.logged.filter((l) => l.includes('quiet alarm not raised'))).toEqual([
-    `x-mod-stash: quiet alarm not raised (notify: no-surface; osascript: exit 1): ${ STUCK_TEXT }`,
-  ]);
-});
-
-test('a notify that rejects falls through to osascript, never thrown', async ($, on) => {
-  const w = stuckWorld(on, { notify: 'deny' });
-  await start($);
-  await w.skip(3 * MIN);
-  expect(w.scripted.length).toBe(1);
 });
 
 /* the desktop's glued prompt: a message after the app's reminders, one `sdk` prompt */

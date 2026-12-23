@@ -523,7 +523,7 @@ async function hasHandoff($: EngineInterface, slug: string) {
 }
 // a read that failed, ran out of time or found several handoffs says nothing of this one
 const HANDOFF_GONE = /no pending handoff matches|handoff store is clean/u;
-export async function peekHandoff(
+async function peekHandoff(
   $: EngineInterface,
   slug: string,
   timeoutMs?: number,
