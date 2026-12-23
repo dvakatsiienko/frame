@@ -2,9 +2,11 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -31,7 +33,8 @@ type smnAnswers struct {
 // the command main becomes once the trace is written: the thread takes this terminal over
 var execAfterTrace []string
 
-func smn(r *Run, args []string, _ Flags) (any, error) {
+// the words typed after smn, the first that names no choice refused
+func smnAnswersOf(args []string) (smnAnswers, error) {
 	word := func(i int) string {
 		if i < len(args) {
 			return args[i]
@@ -45,26 +48,40 @@ func smn(r *Run, args []string, _ Flags) (any, error) {
 		choices      []smnChoice
 	}{{"who", a.who, smnWho}, {"where", a.where, smnWhere}} {
 		if q.typed != "" && choiceOf(q.choices, q.typed) == "" {
-			return nil, usageFail("«"+q.typed+"»: "+q.asked+" is "+lettersOf(q.choices), "x smn")
+			return a, usageFail("«"+q.typed+"»: "+q.asked+" is "+lettersOf(q.choices), "x smn")
 		}
+	}
+	a.settle()
+	return a, nil
+}
+
+// a question's view or the thread itself reads this terminal next: a read of its colours before it would eat a key typed right
+// after «x smn»
+func smnReadsKeys(args []string) bool {
+	a, err := smnAnswersOf(args)
+	return err == nil && (a.question() != "" || a.where == "t")
+}
+
+func smn(r *Run, args []string, _ Flags) (any, error) {
+	a, err := smnAnswersOf(args)
+	if err != nil {
+		return nil, err
 	}
 	if !r.interactive {
 		return nil, usageFail("x smn starts a thread for a person at a terminal", "x brief summon --help")
 	}
-	a.settle()
 	if a.question() != "" {
 		final, err := tea.NewProgram(newSmnModel(a)).Run()
 		if err != nil {
 			return nil, err
 		}
 		done := final.(smnModel)
-		if done.isLeft {
+		// a kill ends the view with no error and a question still open
+		if done.isLeft || done.answers.question() != "" {
 			r.Board(ui.dim.Render("nothing started"))
 			return nil, nil
 		}
 		a = done.answers
-	} else if a.where == "h" {
-		ui = newTheme()
 	}
 
 	zsh, err := exec.LookPath("zsh")
@@ -77,19 +94,21 @@ func smn(r *Run, args []string, _ Flags) (any, error) {
 		return nil, nil
 	}
 	r.Open("")
-	r.Show(a.rows(), 0)
+	r.Show(clipped(a.rows(), r.board.inner()), 0)
 	said := ""
 	if err := r.Step("start", "opening its herdr tab", func() (string, error) {
 		child := exec.Command(zsh, start...)
 		// x gives a coordinator's role only to a caller with a terminal
 		child.Stdin = os.Stdin
+		// what the start leaves running may hold its output open
+		child.WaitDelay = time.Second
 		out, err := child.CombinedOutput()
 		lines := nonBlank(ansi.Strip(string(out)))
 		if len(lines) > 0 {
 			said = lines[len(lines)-1]
 		}
-		if err != nil {
-			return "", &Fail{Msg: cmp.Or(said, "smn ended with no word: "+err.Error()), Next: "smn " + a.who + " " + a.where, Log: lines}
+		if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
+			return "", &Fail{Msg: cmp.Or(said, "smn ended with no word: "+err.Error()), Next: "hc ls", Log: lines}
 		}
 		return "", nil
 	}); err != nil {
@@ -288,20 +307,34 @@ func (m smnModel) View() tea.View {
 	if m.note != "" {
 		b.footLeft = ui.er.Render(m.note)
 	}
-	b.rows = append(m.answers.rows(), clip(m.asking(), b.inner()))
+	b.rows = clipped(append(m.answers.rows(), m.asking(b.inner())...), b.inner())
 	return tea.NewView(b.String())
 }
 
-func (m smnModel) asking() string {
+func clipped(rows []string, width int) []string {
+	for i, row := range rows {
+		rows[i] = clip(row, width)
+	}
+	return rows
+}
+
+// a choice that does not fit starts a row of its own under the first, so no letter is ever cut off
+func (m smnModel) asking(width int) []string {
 	question := m.answers.question()
 	row := ui.bold.Render("› " + pad(question, nameCell))
 	choices := map[string][]smnChoice{"who": smnWho, "where": smnWhere}[question]
 	if choices == nil {
-		return row + m.input.View()
+		return []string{row + m.input.View()}
 	}
+	var rows []string
 	for i, c := range choices {
 		key := lipgloss.NewStyle().Background(ui.p.family[i]).Foreground(ui.p.bg).Bold(true).Padding(0, 1).Render(c.key)
-		row += key + " " + ui.fg.Render(c.label) + "   "
+		choice := key + " " + ui.fg.Render(c.label)
+		if i > 0 && lipgloss.Width(row+choice) > width {
+			rows = append(rows, strings.TrimRight(row, " "))
+			row = pad("", nameCell+2)
+		}
+		row += choice + "   "
 	}
-	return strings.TrimRight(row, " ")
+	return append(rows, strings.TrimRight(row, " "))
 }

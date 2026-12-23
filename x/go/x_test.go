@@ -199,6 +199,10 @@ func runTTY(t *testing.T, bin, dir string, c call) (string, int) {
 		mu.Lock()
 		last = time.Now()
 		mu.Unlock()
+		if key == "SIGTERM" {
+			_ = cmd.Process.Signal(syscall.SIGTERM)
+			continue
+		}
 		_, _ = ptmx.Write([]byte(cmp.Or(keyBytes[key], key)))
 	}
 

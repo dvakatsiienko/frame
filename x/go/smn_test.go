@@ -7,6 +7,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // a zsh that starts nothing: it writes each argument it got as a line of its own, and says how many trace lines stood by then
@@ -18,6 +22,7 @@ func smnStub(t *testing.T) (env map[string]string, calls string) {
 echo "traces $(cat "$X_STATE"/traces/* 2>/dev/null | grep -c '"smn"')" >> `+calls+`
 printf '<%s>\n' "$@" >> `+calls+`
 echo "a first line"
+[ -z "$SMN_LEAVES" ] || sleep 20 &
 [ -z "$SMN_FAILS" ] || { echo "clio-start: no herdr" >&2; exit 1; }
 echo "it is open in herdr as t9"
 `)
@@ -52,6 +57,7 @@ func TestSmnHandsEachAnswerToTheShellAsItsOwnArgument(t *testing.T) {
 		want  []string
 	}{
 		{"clio in herdr", []string{"c", "h"}, []string{"c", "h"}, []string{"c", "h"}},
+		{"both keys at once", []string{"ch"}, nil, []string{"c", "h"}},
 		{"cc in this terminal", []string{"k", "t", hostileName, "Enter", "~/my dir", "Enter"}, []string{"k", "t", hostileName, "~/my dir"}, []string{"k", "t", hostileName, "~/my dir"}},
 		{"cc with every default", []string{"k", "h", "Enter", "Enter"}, nil, []string{"k", "h", "💻 cc", ""}},
 		{"lean in herdr", []string{"l", "h", "Enter"}, nil, []string{"l", "h", "💻 cc", ""}},
@@ -103,6 +109,7 @@ func TestSmnStartsNothing(t *testing.T) {
 		{name: "esc at where", call: call{Argv: []string{"smn"}, Keys: []string{"k", "Escape"}}, says: "nothing started"},
 		{name: "esc at the name", call: call{Argv: []string{"smn"}, Keys: []string{"k", "h", "Escape"}}, says: "nothing started"},
 		{name: "esc at the folder", call: call{Argv: []string{"smn"}, Keys: []string{"k", "h", "Enter", "Escape"}}, says: "nothing started"},
+		{name: "a kill at where", call: call{Argv: []string{"smn"}, Keys: []string{"k", "SIGTERM"}}, says: "nothing started"},
 		{name: "ctrl-c", call: call{Argv: []string{"smn"}, Keys: []string{"k", "\x03"}}, says: "nothing started"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -136,8 +143,57 @@ func TestSmnSaysWhyAHerdrStartFailed(t *testing.T) {
 
 	screen, code := runTTY(t, xbin, world(t), call{Argv: []string{"smn", "c", "h"}, Env: env})
 
-	if code != 1 || !strings.Contains(screen, "clio-start: no herdr") {
-		t.Errorf("exit %d, want 1 with the start's own last line:\n%s", code, screen)
+	// a start can fail after its thread began, so no second start is offered
+	if code != 1 || !strings.Contains(screen, "clio-start: no herdr") || !strings.Contains(screen, "a thread it did start still runs") || !strings.Contains(screen, "hc ls") {
+		t.Errorf("exit %d, want 1 with the start's own last line and the way to look:\n%s", code, screen)
+	}
+}
+
+func TestSmnEndsThoughTheStartLeftAChildHoldingItsOutput(t *testing.T) {
+	t.Parallel()
+	env, _ := smnStub(t)
+	env["SMN_LEAVES"] = "1"
+	began := time.Now()
+
+	screen, code := runTTY(t, xbin, world(t), call{Argv: []string{"smn", "c", "h"}, Env: env})
+
+	if code != 0 || !strings.Contains(screen, "it is open in herdr as t9") || time.Since(began) > 10*time.Second {
+		t.Errorf("exit %d after %s:\n%s", code, time.Since(began), screen)
+	}
+}
+
+func TestSmnFitsANarrowTerminal(t *testing.T) {
+	t.Parallel()
+	const cols = 44
+	env, _ := smnStub(t)
+
+	screen, _ := runTTY(t, xbin, world(t), call{Argv: []string{"smn"}, Cols: cols, Keys: []string{"k", "h", strings.Repeat("long name ", 8), "Enter", "Escape"}, Env: env})
+
+	for _, choice := range []string{"🦉 clio", "💻 cc", "🫧 lean", "🪼 tilde"} {
+		if !strings.Contains(screen, choice) {
+			t.Errorf("%s is cut off", choice)
+		}
+	}
+	for line := range strings.SplitSeq(ansi.Strip(screen), "\n") {
+		if strings.Contains(line, "long name long") && strings.Contains(line, "✓") && lipgloss.Width(strings.TrimSpace(line)) > cols {
+			t.Errorf("wider than the terminal: %q", line)
+		}
+	}
+	if t.Failed() {
+		t.Log(screen)
+	}
+}
+
+// x asks the terminal for its colours as OSC 11; only where no key is waited for next
+func TestSmnReadsTheTerminalsColoursWhereItWaitsForNoKey(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		words []string
+		want  bool
+	}{{nil, true}, {[]string{"c"}, true}, {[]string{"c", "t"}, true}, {[]string{"c", "h"}, false}, {[]string{"z"}, false}} {
+		if got := smnReadsKeys(c.words); got != c.want {
+			t.Errorf("%q: %v, want %v", c.words, got, c.want)
+		}
 	}
 }
 
