@@ -235,7 +235,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/.claude/shelf/hooks/biome-format.sh",
+            "command": "bash ~/.claude/shelf/hooks/format-edited-file.sh",
             "timeout": 15
           },
           {
