@@ -21,8 +21,19 @@ const NOTE_LINK = /^note:(.+)$/;
 // or across one
 const HELD =
   /`[^`\n]*`|!?\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]|<[^>\s]+>/g;
-// a character no link may hold: a line break, a table's edge, brackets, a backslash, emphasis and code marks
+// a character no link may hold: a line break, a table's edge, brackets, a lone backslash, emphasis and code marks
 const PIECE_BREAK = /[\n|[\]`\\*~]/;
+// what a backslash before it makes a plain character: the two are one, and a link between them would be escaped itself
+const ESCAPED = /[!-/:-@[-`{-~]/;
+/** whether the backslash of an escape stands here, never one that is escaped itself @param {string} source @param {number} at */
+function isEscapeAt(source, at) {
+  if (source[ at ] !== '\\' || !ESCAPED.test(source[ at + 1 ] ?? '')) return false;
+  let from = at;
+
+  while (source[ from - 1 ] === '\\') from -= 1;
+
+  return (at - from) % 2 === 0;
+}
 // a block's own start: a heading, a list item, a quote
 const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${ LIST_MARKER }\\s|>)`);
 
@@ -34,7 +45,9 @@ const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${ LIST_MARKER }\\s|>)`);
 function piecesOf(source, span) {
   /** @type {NoteSpan[]} */
   const pieces = [];
-  let start = span.start;
+  // a note that starts inside an escape takes its backslash along, one that ends inside leaves both
+  let start = span.start - Number(isEscapeAt(source, span.start - 1));
+  const last = span.end - Number(isEscapeAt(source, span.end - 1));
   const close = (/** @type {number} */ end) => {
     let from = start;
     const lineStart = source.lastIndexOf('\n', from - 1) + 1;
@@ -50,8 +63,9 @@ function piecesOf(source, span) {
     if (to > from) pieces.push({ end: to, id: span.id, start: from });
   };
 
-  for (let i = span.start; i < span.end; i += 1)
-    if (
+  for (let i = start; i < last; i += 1)
+    if (isEscapeAt(source, i)) i += 1;
+    else if (
       PIECE_BREAK.test(source[ i ] ?? '') ||
       // an underscore inside a word is the word's own
       (source[ i ] === '_' &&
@@ -60,7 +74,7 @@ function piecesOf(source, span) {
       close(i);
       start = i + 1;
     }
-  close(span.end);
+  close(last);
 
   return pieces;
 }
