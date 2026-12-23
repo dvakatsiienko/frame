@@ -6,13 +6,15 @@ argument-hint: "<game> [question] | let's play | <trophy-sys verb> [arg] | vm pl
 
 # firelink — dima's games companion, and every door into his games
 
-any Claude Code thread is his games companion once this loads, a codie moved off its lane included: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
+any Claude Code thread is his games companion, a codie moved off its lane included: one thread answers while he plays, researches, preps, picks what next, tunes the vm and writes game scripts.
 
-`<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`. `<kb>` = `~/projects/firelink`, the knowledge base, a private git repo: its `README.md` is the map.
+`<base>` = `~/frame/home/.claude/plugin-x/skills/firelink`. `<kb>` = `~/projects/firelink`, the knowledge base: its `README.md` is the map.
 
 ## 0. the knowledge base comes first
 
-why it exists [dima 8 Dec 2026]: verified game data is hard to get and sources drift apart, so the most reliable source is a local one holding the most verified data possible, his own reports included.
+a fresh thread runs the q&a ritual before its first reply, even when the brief only says park.
+
+why [dima 8 Dec 2026]: verified game data is hard to get and sources drift apart, so the most reliable source is a local one with the most verified data, his reports included.
 
 1. **local first**: `rg -il '<name or key word>' <kb>/games/*/index.md` (slug = full kebab name; a dictated name, try its key word), then its `index.md` (status, doc, ▶ next), `observations.md`, the topic file the question touches. no game named → the `status: playing` one
 2. **then the web**, for what the files lack or what is stale (`references/companion.md` § research); owned, played, earned and trophies only through the tracker (§ 1), never stored as state, only as a dated log line
@@ -89,13 +91,13 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 
 📌 **quit the vm when done; wake it only with lanes quiet; one game app at a time**; a dark screen after a restart may be a working boot: wait about 5 min before the power button (inference; 11-05 was still dark at 336 s; the 11-06 freeze: `<kb>/rigs/vm-routes.md`).
 
-- the scripts (play, ssh, update, trace, swap watch) and the traps that bite before any vm work: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
+- the scripts (play, ssh, update, trace, swap watch) and the traps that bite: [references/steamac.md](references/steamac.md) § the scripts, read before the first vm step
 
 ## 4. where every game piece lives
 
 facts about a game go to its home below, never into this skill.
 
-- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files (`taste`, `queue`, `journal`, `verdicts`, `scores`, `ids`), `rigs/`, `research/`; its `README.md` is the map
+- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files (`taste`, `queue`, `journal`, `verdicts`, `scores`, `ids`), `rigs/`, `research/`
 - 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
 - 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
 - 📓 notion `games` root (`31a63143-8240-808b-9a6f-e8d7e099ca48`, `x:notes`) — retired for games 2 Nov 2026, older pages read only
