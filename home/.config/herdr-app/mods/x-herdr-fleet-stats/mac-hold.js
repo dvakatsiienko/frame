@@ -2,32 +2,42 @@
 // sleep that ends by itself, the next one starting before it does. nothing is kept or stopped, so a herdr that quits, a
 // reload or a 💨 that ends leaves no hold behind
 
-/** @typedef {import('./idle-clock.js').Afk} Afk */
+import { clockRows } from './idle-clock.js';
 
-export const HOLD_TICK_MS = 7000;
-// longer than a tick, and no longer than his Mac may stay open once 💨 ends
+/** @typedef {import('./idle-clock.js').Afk} Afk */
+/** @typedef {Pick<ReturnType<typeof import('./idle-clock.js').createIdleClock>, 'isOffAsked' | 'isOnNear'>} Clock */
+/** @typedef {{ rows?: Record<string, unknown> } | null} SettingsFile */
+
+// a hold outlives two ticks, so one that could not read its files leaves no gap
+export const HOLD_TICK_MS = 4000;
+// no longer than his Mac may stay open once 💨 ends
 const HOLD_S = 10;
 export const HOLD_ARGS = [ '-d', '-i', '-t', String(HOLD_S) ];
 export const HOLD_ROW = 'stash.afk.holds-mac';
 
-/** @param {Afk | null | undefined} afk @param {{ rows?: Record<string, unknown> } | null} file @param {number} now */
-export const isHoldDue = (afk, file, now) =>
-  file?.rows?.[ HOLD_ROW ] === true &&
-  afk?.on === true &&
-  typeof afk.from === 'number' &&
-  now >= afk.from;
+/** @param {Afk | null | undefined} afk @param {SettingsFile} file @param {Clock} clock @param {number} now */
+export function isHoldDue(afk, file, clock, now) {
+  const rows = clockRows(file);
+  if (!afk || !rows || file?.rows?.[ HOLD_ROW ] !== true) return false;
+  if (!afk.on) return clock.isOnNear(rows);
+
+  return (
+    typeof afk.from === 'number' && now >= afk.from && !clock.isOffAsked(afk)
+  );
+}
 
 /**
- * @param {{ afk: () => Promise<Afk | null | undefined>, file: () => Promise<{ rows?: Record<string, unknown> } | null>,
+ * @param {{ afk: () => Promise<Afk | null | undefined>, clock: Clock, file: () => Promise<SettingsFile>,
  *   hold: () => Promise<{ code: number | null, stderr: string }>, log: (reason: string) => void, now: () => number }} deps
  * @returns {() => Promise<void>} one tick
  */
-export function createMacHold({ afk, file, hold, log, now }) {
+export function createMacHold({ afk, clock, file, hold, log, now }) {
   let hasLogged = false;
 
   return async () => {
     try {
-      if (!isHoldDue(...(await Promise.all([ afk(), file() ])), now())) return;
+      const [ is, set ] = await Promise.all([ afk(), file() ]);
+      if (!isHoldDue(is, set, clock, now())) return;
       const { code, stderr } = await hold();
       if (code !== 0) throw new Error(stderr.trim() || `exit ${ code }`);
       hasLogged = false;

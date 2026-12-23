@@ -258,7 +258,7 @@ export default class FleetStats extends View {
     // his own herdr alone runs AFK's clock: a probe window would press his real 💨
     if (appHome() === `${ home() }/.config/herdr-app`) {
       const afk = async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk;
-      createIdleClock({
+      const clock = createIdleClock({
         afk,
         after: (ms, run) => cx.timer.after(ms, run),
         log:   (reason) => console.error(`${ MOD }: ${ reason }`),
@@ -267,17 +267,19 @@ export default class FleetStats extends View {
           appendPress(`${ home() }/${ PRESS_DIR }`, clockPressLine(on, at)),
         rows:      async () => clockRows(await json(SETTINGS())),
         touchedAt: async () => touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
-      }).start();
-      cx.timer.every(
-        HOLD_TICK_MS,
-        createMacHold({
-          afk,
-          file: () => json(SETTINGS()),
-          hold: () => exec('/usr/bin/caffeinate', HOLD_ARGS),
-          log:  (reason) => console.error(`${ MOD }: ${ reason }`),
-          now:  Date.now,
-        }),
-      );
+      });
+      clock.start();
+      const holdMac = createMacHold({
+        afk,
+        clock,
+        file: () => json(SETTINGS()),
+        hold: () => exec('/usr/bin/caffeinate', HOLD_ARGS),
+        log:  (reason) => console.error(`${ MOD }: ${ reason }`),
+        now:  Date.now,
+      });
+      // at once too: a reload may come as the last hold is about to end
+      cx.timer.after(0, holdMac);
+      cx.timer.every(HOLD_TICK_MS, holdMac);
     }
     // the pace and ⏳ move by the minute with no write
     cx.timer.every(POLL_MS, (cx) => {
