@@ -218,7 +218,7 @@ export async function recordTick($: EngineInterface, tick: StashTick) {
   await writeTicks($, [ ...rest, tick ]);
 }
 // one message to a cold thread his tick names (FRM-784): the ask's id when one stands, spent as it is found, so two sends at
-// once never share it
+// once never share it. `sids`: every live thread the message may reach by its name; one he never ticked among them spends none
 export function takeWake($: EngineInterface, sids: string[]) {
   return inMarking(async () => {
     const now = await $.clock.now();
@@ -226,7 +226,7 @@ export function takeWake($: EngineInterface, sids: string[]) {
     const tick = kept.find(
       (t) =>
         now - (t.pressedAt ?? t.at) <= TICK_LIVE_MS &&
-        t.wakes?.some((w) => sids.includes(w)),
+        sids.every((sid) => t.wakes?.includes(sid)),
     );
     if (!tick) return undefined;
     await writeTicks(

@@ -8,7 +8,6 @@ import type { EngineInterface } from 'claude-code';
 import { afkInEffect } from './keep-warm.ts';
 import { isColdCache, span } from './look.ts';
 import { giveWakeBack, takeWake } from './orbit-store.ts';
-import { isOverrideOn } from './override.ts';
 import { isUnstarted, type Registered, registry, rowsOfTo } from './roster.ts';
 import {
   homeDir,
@@ -71,10 +70,6 @@ export async function coldSend(
       ? 'its whole context'
       : `about ${ Math.round(cache.tokens / 1000) }k tokens`
   } anew`;
-  if (isOverrideOn())
-    return {
-      note: `❄️ ${ name } was cold: ${ cost }; sent, dima's override is on`,
-    };
   const records = await threadRecords($);
   const target = records.find((t) => t.sessionId === sid);
   const door = await leadDoor($, rows, records, target);
@@ -89,7 +84,7 @@ export async function coldSend(
         ? `a member neither wakes nor replaces its coordinator: send this to ${ door.main }`
         : (await afkInEffect($))
           ? `dima is afk, so nobody can tick: start a fresh thread from its handoff (\`x handoff list\`), archive this one with \`bun run --cwd ~/frame thread:stop '${ name }'\` and name both in your report; a member asks its coordinator for that`
-          : `ask dima on orbit, never past him: a fresh start from its handoff, or wake it, that pick quoting \`${ name }\` in backticks; his tick lets one message through`
+          : `ask dima on orbit, never past him: a fresh start from its handoff, or a wake, its pick opening «wake \`${ name }\`»; his tick on that lets one message through, his 🔓 none`
     }`,
   };
 }
@@ -108,6 +103,8 @@ export async function coldSendEnd(
 // the first is stale (a thread whose mod was off, a turn that ended with no Stop)
 async function cacheOf($: EngineInterface, row: Registered): Promise<Cache> {
   const { sid, status } = row.base;
+  // inside a turn, its first one included
+  if (!isColdCache(status, Number.POSITIVE_INFINITY)) return { state: 'warm' };
   const now = await $.clock.now();
   const since = warmSinceOf(
     (await $.store.get(REPLY + sid)) as Reply | undefined,

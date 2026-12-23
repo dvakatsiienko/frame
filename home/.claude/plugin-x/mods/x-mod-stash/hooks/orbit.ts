@@ -75,7 +75,9 @@ const isCommand = (q: string) => /[\s/]|^(?:pbcopy$|mcp__)/.test(q.trim());
 const quoted = (s: string) =>
   [ ...s.matchAll(/`([^`\n]+)`/g) ].map((m) => m[ 1 ] as string);
 // twin end
-export const pickSpans = (a: Pick<OrbitAsk, 'pick'>) => quoted(a.pick);
+// the threads a pick wakes (FRM-784): it opens with «wake», so «start `codie` fresh» or «leave `codie` cold» wakes none
+export const wakeSpans = (a: Pick<OrbitAsk, 'pick'>) =>
+  /^\P{L}*wake\b/iu.test(a.pick) ? quoted(a.pick) : [];
 
 // the one command a message asks to run (FRM-742): the single backtick span it holds, spacing aside; two spans, a fence or
 // none leave a yes nothing to tick, so a message asking several things still goes to orbit

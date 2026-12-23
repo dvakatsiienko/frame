@@ -1444,11 +1444,11 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given a thread between two turns whose last request, by the mod's record and by its transcript both, is an hour old or more
   - when any session or subagent sends it words through `SendMessage`
   - then nothing leaves; the sender reads when its last request was, about how many tokens a wake reads anew, and to ask dima: a fresh start from its handoff, or a wake
-  - and his tick on an ask whose pick quotes the thread's name in backticks lets one message through; the ask holds the session behind that name as it stood when the ask went up, so a renamed thread or a twin never spends it; a send that failed gives the tick back; a tick counts for 2 h
+  - and his tick on an ask whose pick opens «wake `<name>`» lets one message through; the ask counts as he read it, so a follow that names no wake grants none; the ask holds the session behind that name as it stood when the ask went up, so a renamed thread or a twin never spends it, nor a name a new twin shares by now; a send that failed gives the tick back; a tick counts for 2 h
   - given 💨 in effect, then the refusal names the other way: a fresh thread from the handoff, the cold one archived, both named in the report
   - given a member or tilde writing up to its cold coordinator, then the refusal sends it to main clio; main cold too, or main the one it writes to, then the message goes and the sender is told
-  - given a clock that cannot be read (no turn on record, no transcript, a failed read), then the message goes and the sender is told; a running turn, a thread that never took one, and a subscribe with no words go in silence
-  - and his own line, his ticks and a thread's own timer pass this door by; his 🔓 override lifts it
+  - given a clock that cannot be read (no turn on record, no transcript, a failed read), then the message goes and the sender is told; a running turn, its first one included, a thread that never took one, and a subscribe with no words go in silence
+  - and his own line, his ticks and a thread's own timer pass this door by; no override lifts it, 🔓 or typed: his tick on that thread is the one way through (tilde, 23 Dec: 🔓 stands for days, so it left no guard)
   - decision: two clocks, since a warm thread refused stalls a lane in the night, the worse mistake (tilde, 23 Dec)
   - decision: a refusal, not a hint, on his words of 23 Dec 11:49, after two cold wakes in one morning ($4.47); trial until 2027-01-06
   - proof: tests/cold-send.test.ts; tests/switches.test.ts::stash.cold on

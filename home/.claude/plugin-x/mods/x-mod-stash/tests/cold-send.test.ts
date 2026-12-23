@@ -65,6 +65,8 @@ function fleet(
     name: me,
     peers,
     run:  (argv) => {
+      if (argv.join(' ') === 'id -P')
+        return 'me:*:501:20::0:0:me:/home:/bin/zsh';
       if (argv[ 0 ] !== 'tail') return undefined;
       const p = peers.find((x) => argv[ 3 ]?.includes(x.sessionId));
       if (!p) return 1;
@@ -90,17 +92,18 @@ const notesOf = (r: unknown) =>
   );
 
 test('a message to a thread idle 61 minutes comes back: since when, what a wake reads, and who to ask', async ($, on) => {
-  fleet(on, [ peer(CODIE, 71) ], { 71: 61 });
+  fleet(on, [ peer(CODIE, 71, 'shell') ], { 71: 61 });
   await start($);
   const deny = denyOf(await send($, CODIE, 'the next chunk'));
   expect(deny).toContain(`not sent: ${ CODIE } is cold`);
   expect(deny).toContain('1h 1m ago, and a wake reads about 358k tokens anew');
-  expect(deny).toContain(`quoting \`${ CODIE }\` in backticks`);
+  expect(deny).toContain(`opening «wake \`${ CODIE }\`»`);
 });
 
 for (const [ what, status, idle, transcript, note ] of [
   [ 'idle 59 minutes, its transcript never read', 'idle', 59, undefined, 0 ],
   [ 'three hours into one turn', 'busy', 180, 180, 0 ],
+  [ 'in its first turn, none on record', 'busy', undefined, undefined, 0 ],
   [ 'whose record is old and whose transcript is not', 'idle', 180, 20, 0 ],
   [ 'whose transcript cannot be read', 'idle', 180, undefined, 1 ],
   [ 'with no turn on record', 'idle', undefined, 180, 1 ],
@@ -130,11 +133,11 @@ async function tick(
   w.files[ TICKS ] = press({});
   await $.tool.call({ command: 'ls', tool: 'Bash' });
 }
-async function askWake($: Engine) {
+async function askWake($: Engine, pick = `wake it, \`${ CODIE }\``) {
   const ask = {
     area:  'fleet',
     body:  'its cache is gone',
-    pick:  `wake it, \`${ CODIE }\``,
+    pick,
     title: 'the mods codie is cold',
     why:   'its next chunk',
   };
@@ -147,7 +150,7 @@ async function askWake($: Engine) {
   };
   const id = r.result?.match(/\bo\d+\b/)?.[ 0 ];
 
-  return (more: Record<string, unknown>) =>
+  return (more: Record<string, unknown> = {}) =>
     `${ JSON.stringify({
       at:      EVEN + 1,
       id,
@@ -205,6 +208,85 @@ test('a subagent reads why its message went to a thread nobody can read', async 
   expect(notesOf(r)).toHaveLength(1);
 });
 
+for (const scope of [ 'prs', 'all' ])
+  test(`the override «${ scope }» lets no message through`, async ($, on) => {
+    const w = fleet(on, [ peer(CODIE, 71) ], { 71: 90 });
+    w.files[ '/home/.local/state/x/operator-override.json' ] = JSON.stringify({
+      [ scope ]: { at: new Date(EVEN).toISOString(), by: 'band' },
+    });
+    await start($);
+    await w.clock.advance(4000);
+    expect(denyOf(await send($, CODIE, 'the next chunk'))).toContain(
+      'not sent',
+    );
+  });
+
+for (const pick of [
+  `start \`${ CODIE }\` fresh from its handoff`,
+  `leave \`${ CODIE }\` cold, don't wake it`,
+])
+  test(`his tick on «${ pick.replaceAll('`', '') }» wakes nobody`, async ($, on) => {
+    const w = fleet(on, [ peer(CODIE, 71) ], { 71: 90 });
+    await start($);
+    w.files[ TICKS ] = (await askWake($, pick))();
+    await $.tool.call({ command: 'ls', tool: 'Bash' });
+    expect(denyOf(await send($, CODIE, 'the next chunk'))).toContain(
+      'not sent',
+    );
+  });
+
+test('a follow that wakes nobody takes the wake of the round before', async ($, on) => {
+  const w = fleet(on, [ peer(CODIE, 71) ], { 71: 90 });
+  await start($);
+  const press = await askWake($);
+  const ask = JSON.parse(press()) as { id: string; text: string };
+  const pick = 'leave it cold, start a fresh one';
+  await $.tool.call({
+    area:  'fleet',
+    body:  'its cache is gone',
+    id:    ask.id,
+    op:    'follow',
+    pick,
+    title: 'the mods codie is cold',
+    tool:  TOOL,
+    why:   'its next chunk',
+  } as never);
+  w.files[ TICKS ] = press({ pick });
+  await $.tool.call({ command: 'ls', tool: 'Bash' });
+  expect(denyOf(await send($, CODIE, 'the next chunk'))).toContain('not sent');
+});
+
+test('a cold twin that took the same name since never gets the message he ticked for the other', async ($, on) => {
+  const twin = peer('⚡ 🔧 other', 72);
+  const w = fleet(on, [ peer(CODIE, 71), twin ], { 71: 90, 72: 90 });
+  await start($);
+  await tick($, w, () => {
+    w.files[ '/home/.claude/sessions/72.json' ] = JSON.stringify({
+      ...twin,
+      name: CODIE,
+    });
+  });
+  expect(denyOf(await send($, CODIE, 'the next chunk'))).toContain('not sent');
+  expect(denyOf(await send($, 'sid-71', 'the next chunk'))).toBeUndefined();
+});
+
+test('his tick counts for 2 h', async ($, on) => {
+  const w = fleet(on, [ peer(CODIE, 71) ], { 71: 90 });
+  await start($);
+  await tick($, w);
+  await w.clock.advance(121 * MIN);
+  expect(denyOf(await send($, CODIE, 'the next chunk'))).toContain('not sent');
+});
+
+test('while he is afk the refusal names the fresh start, since nobody can tick', async ($, on) => {
+  const w = fleet(on, [ peer(CODIE, 71) ], { 71: 90 });
+  w.store.set('afk', { at: EVEN - 90 * MIN, by: 'hand', on: true });
+  await start($);
+  expect(denyOf(await send($, CODIE, 'the next chunk'))).toContain(
+    `thread:stop '${ CODIE }'`,
+  );
+});
+
 for (const failure of [{ success: false }, { isError: true }])
   test(`a send that failed gives his tick back: ${ Object.keys(failure)[ 0 ] }`, async ($, on) => {
     const sent: Record<string, unknown> = { message: 'gone', ...failure };
@@ -243,14 +325,15 @@ test('a member writing to its cold coordinator is sent to main clio', async ($, 
   );
 });
 
-for (const [ why, peers ] of [
+for (const [ why, peers, to = TILDE ] of [
   [ 'main clio is cold too', [ peer(TILDE, 71), peer(CLIO, 72) ]],
   [ 'no main clio runs', [ peer(TILDE, 71) ]],
+  [ 'nobody stands above it', [ peer(CLIO, 72) ], CLIO ],
 ] as const)
-  test(`with ${ why } the message goes, else a «done» dies in the night`, async ($, on) => {
+  test(`since ${ why } the message goes, else a «done» dies in the night`, async ($, on) => {
     fleet(on, [ ...peers ], { 71: 90, 72: 90 }, { me: CODIE });
     await start($);
-    const r = await send($, TILDE, '[done] final');
+    const r = await send($, to, '[done] final');
     expect([ denyOf(r), notesOf(r)[ 0 ] ]).toEqual([
       undefined,
       expect.stringContaining(why),
@@ -271,4 +354,11 @@ test('the newest request counts, past a cut line, a subagent’s row and an erro
   expect(
     lastRequestIn(`sage":{"type":"assistant"}\n${ request(at) }${ failed }${ side }`),
   ).toEqual({ at: at + MIN, tokens: 358_297 });
+  const compact = `${ JSON.stringify({
+    compactMetadata: { postTokens: 41_000 },
+    subtype:         'compact_boundary',
+    timestamp:       new Date(at + MIN).toISOString(),
+    type:            'system',
+  }) }\n`;
+  expect(lastRequestIn(request(at) + compact)?.tokens).toBe(41_000);
 });

@@ -31,7 +31,7 @@ import {
   PREFIX,
   saveOrbit,
 } from './orbit-store.ts';
-import { CHANGED_MARK, orbitOp, pickSpans, PLAN_MAX } from './orbit.ts';
+import { CHANGED_MARK, orbitOp, PLAN_MAX, wakeSpans } from './orbit.ts';
 import { registry, rowsOfTo } from './roster.ts';
 import {
   currentId,
@@ -399,19 +399,21 @@ async function orbitCall(
   };
 }
 
-// the sessions behind the thread names a new pick quotes, held on the ask, so his tick wakes the thread he read about and never
+// the sessions behind the thread names a new «wake» pick quotes, held on the ask, so his tick wakes the thread he read about and never
 // one that took the name since
 async function withWakes(
   $: EngineInterface,
   asks: OrbitAsk[],
   isNew: (id: string) => boolean,
 ) {
-  if (!asks.some((a) => isNew(a.id) && pickSpans(a).length)) return asks;
+  // a follow whose pick wakes nobody drops what the round before it named
+  if (!asks.some((a) => isNew(a.id) && (a.wakes || wakeSpans(a).length)))
+    return asks;
   const rows = await registry($).catch(() => []);
 
   return asks.map((a) => {
     if (!isNew(a.id)) return a;
-    const wakes = pickSpans(a).flatMap((name) =>
+    const wakes = wakeSpans(a).flatMap((name) =>
       rowsOfTo(rows, name).map((r) => r.base.sid),
     );
 
