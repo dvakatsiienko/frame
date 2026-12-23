@@ -16,6 +16,15 @@ const DEFAULT_SLICE = 4 * 1024 * 1024;
 // herdr's exec hands back 8 MiB at most: no read asks for more than this, and a line longer than it is skipped
 const DEFAULT_MAX_READ = 6 * 1024 * 1024;
 
+/**
+ * @typedef {object} Reached
+ * @property {number} head the first byte ever handed on: what lies above it is an earlier page
+ * @property {boolean} isLost the file was gone at the last read
+ * @property {number | null} pos the first byte not handed on yet; null before the first read
+ */
+/** @type {Reached} */
+const START = { head: 0, isLost: false, pos: null };
+
 /** the bytes `text` takes as UTF-8, counted here: herdr's runtime has no TextEncoder @param {string} text */
 export function utf8Length(text) {
   let bytes = 0;
@@ -37,16 +46,16 @@ function linesOf(text) {
  * @param {FileDoor} door
  * @param {{ slice?: number, maxRead?: number }} [options] `slice`: the bytes one read asks for, and the size of a page;
  *   `maxRead`: the most a read may grow to for one long line
+ * @param {Reached} [reached] where another reader of the file got to
  */
 export function createReader(
   door,
   { slice = DEFAULT_SLICE, maxRead = DEFAULT_MAX_READ } = {},
+  reached = START,
 ) {
-  /** the first byte not handed on yet; null before the first read */
-  let pos = /** @type {number | null} */ (null);
-  /** the first byte ever handed on: what lies above it is an earlier page */
-  let head = 0;
-  let isLost = false;
+  let { head, isLost, pos } = reached;
+  /** where the lines its owner took end: a read that ended as its reader was replaced handed on nothing */
+  let taken = reached;
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve();
 
@@ -133,9 +142,15 @@ export function createReader(
   }
 
   return {
+    /** a reader that goes on from what was taken of this one, free of a read that never ends */
+    fresh:       () => createReader(door, { maxRead, slice }, taken),
     /** whether lines lie above the first one handed on */
     hasEarlier:  () => pos !== null && head > 0,
     readEarlier: () => inTurn(readEarlier),
     readNew:     () => inTurn(readNew),
+    /** the last read's lines are in the thread: a fresh reader goes on after them */
+    take:        () => {
+      taken = { head, isLost, pos };
+    },
   };
 }

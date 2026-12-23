@@ -39,7 +39,7 @@ read this before a change: find the one module that owns the state you touch, an
 
 ## rules — pure steps, each with its test, no herdr
 
-- reading: `reader.js` (new lines of a file), `pages.js` (older pages), `row-model.js` (lines in, rows out), `thread.js`, `shown.js`, `key-asks.js` (a press another mod heard, acted on once)
+- reading: `reader.js` (new lines of a file), `pages.js` (older pages), `lost-reads.js` (a read herdr never answers: its wait, its log), `row-model.js` (lines in, rows out), `thread.js`, `shown.js`, `key-asks.js` (a press another mod heard, acted on once)
 - the list: `place.js` (his reading place), `follow.js`, `heights.js`, `fold.js`, `tool-folds.js`, `files.js`, `disk.js` (is a path there, asked of the shell), `path-links.js` (the paths a reply names, links once found on disk), `details.js`, `blocks.js`, `drawn.js` (the markdown each row draws, which find reads too), `_shared/markdown-rules.js` (what opens a fence and a list item, for every reader), `row-id.js` (every row's id and its tail, made and read here alone), `open-rows.js` (the rows he opened, through a rename), `relay.js`
 - the quill and sending: `quill.js`, `send.js`, `magic.js`, `joins.js`, `shelf-lock.js` (a file edited under the lock the stash takes too), `attach.js`, `attachments.js`, `shots.js`, `sent-pictures.js`, `paste.js`, `lists.js` (a paste reads plain, its lists keep their markers), `typed.js`, `slash.js`, `commands.js`, `skills.js`
 - reactions: `reactions.js` (the agent's, read from the stash's record), `his-reactions.js` (his rows in the join file, a pick's add or remove, his own bubble's list), `react-picks.js` (the picker on a bubble's react icon, where his pick is kept)

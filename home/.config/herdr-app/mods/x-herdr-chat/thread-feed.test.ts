@@ -19,6 +19,12 @@ const at = vi.hoisted(() => ({
   lines:       [] as { id: string; isWaiting?: boolean; text: string }[],
   /** transcript reads herdr drops: each never answers (FRM-717, a burst of mod reloads) */
   lost:        0,
+  /** older pages herdr drops: each never answers */
+  lostPages:   0,
+  /** reads of his reactions herdr drops */
+  lostRecords: 0,
+  /** what the log of lost reads was told, and of which file */
+  logged:      [] as [string, string][],
   /** folders not made yet: herdr's watch of one rejects */
   missing:     new Set<string>(),
   /** the older pages left, next first: the rows each draws above */
@@ -54,8 +60,10 @@ vi.mock('gpui-base', () => ({
 vi.mock('fs/promises', () => ({ readdir: async () => [ '11.json', '22.json' ] }));
 vi.mock('herdr', () => ({
   appHome: () => '/app',
-  exec:    async () => ({
-    code:   0,
+  exec:    async (_program: string, args: string[]) => ({
+    code: args[ 1 ]?.startsWith('mkdir -p')
+      ? (at.logged.push([ args[ 4 ] ?? '', args[ 5 ]?.split('/').at(-1) ?? '' ]), 0)
+      : 0,
     stdout: at.isPsDown
       ? ''
       : ' 1 09:00 /sbin/launchd\n11 01:00 claude HC_TERMINAL_ID=t1\n22 01:00 claude HC_TERMINAL_ID=t2',
@@ -70,6 +78,11 @@ vi.mock('herdr', () => ({
         sessionId: at.sids.get(pid) ?? `s-${ pid }`,
       });
     if (path.endsWith('fleet.json')) return null;
+    if (path.includes('/shelf/reactions/') && at.lostRecords > 0) {
+      at.lostRecords -= 1;
+
+      return new Promise<string>(() => {});
+    }
     if (path.includes('/shelf/reactions/')) return at.reactions;
     if (path.includes('/shelf/you-should-know/')) return at.sideNotes;
     if (at.isStateLost && path.startsWith(STATES)) {
@@ -97,8 +110,10 @@ vi.stubGlobal('localStorage', {
   getItem: (key: string) => at.kept.get(key) ?? at.saved,
   setItem: (key: string, text: string) => at.kept.set(key, text),
 });
-vi.mock('./reader.js', () => ({
-  createReader: () => ({
+vi.mock('./reader.js', () => {
+  const createReader = (): object => ({
+    fresh:   createReader,
+    take:    () => {},
     made:    ++at.readers,
     readNew: () => {
       if (at.lost > 0) {
@@ -113,13 +128,20 @@ vi.mock('./reader.js', () => ({
         lines:     at.lines.splice(0),
       });
     },
-  }),
-}));
+  });
+
+  return { createReader };
+});
 vi.mock('./pages.js', () => ({
   createPages: () => ({
     close:   () => {},
     isStart: () => at.pages.length === 0,
     next:    () => {
+      if (at.lostPages > 0) {
+        at.lostPages -= 1;
+
+        return new Promise(() => {});
+      }
       const page = at.pages.shift();
 
       return page ? Promise.resolve(page) : null;
@@ -132,19 +154,23 @@ const { sidOf } = await import('../_shared/thread.js');
 const quiet = (): unknown =>
   new Proxy(() => undefined, { apply: () => quiet(), get: () => quiet() });
 const tick = async () => {
-  for (let i = 0; i < 80; i++) await Promise.resolve();
+  for (let i = 0; i < 200; i++) await Promise.resolve();
 };
 /** folder-change.js's pause before it watches again, each ended by a test */
 const WATCH_RETRY_MS = 5000;
 const pauses: (() => void)[] = [];
+/** lost-reads.js's look with no change told, each ended by a test */
+const LOOK_MS = 5000;
+let looks: (() => void)[] = [];
 /** the 2 s look at the shown thread */
 let lookAgain = () => {};
 const cx = {
   notify: () => {},
   // the wait runs out a macrotask later, past every read that answers
-  sleep:  () =>
+  sleep:  (ms: number) =>
     new Promise((done) => {
-      if (at.isWaitOver) setTimeout(done, 0);
+      if (ms === LOOK_MS) looks.push(() => done(null));
+      else if (at.isWaitOver) setTimeout(done, 0);
     }),
   spawn: (job: (c: unknown) => unknown) => job(cx),
   timer: {
@@ -167,6 +193,8 @@ function world() {
     /** the transcript named as the views let go of the old thread: the draft they show is that one's */
     cleared:  [] as (string | null)[],
     followed: [] as string[][],
+    /** times the failed pictures were given their next try */
+    forgot:   0,
     landed:   [] as unknown[][],
     restored: [] as unknown[][],
     settled:  [] as [string, unknown][],
@@ -176,11 +204,16 @@ function world() {
   const rows: object[] = [];
   const feed: ReturnType<typeof createThreadFeed> = createThreadFeed({
     ...(Object.fromEntries(
-      [ 'band', 'findBar', 'heights', 'links', 'pickers', 'sent' ].map((k) => [
+      [ 'band', 'findBar', 'heights', 'links', 'pickers' ].map((k) => [
         k,
         quiet(),
       ]),
     ) as object),
+    sent: {
+      forgetFailed: () => {
+        said.forgot += 1;
+      },
+    },
     clearShown: () => {
       said.cleared.push(feed.file());
       joins = null;
@@ -265,8 +298,12 @@ const open = async (w: ReturnType<typeof world>, address: string) => {
 
 beforeEach(() => {
   pauses.length = 0;
+  looks = [];
   at.isStateLost = false;
   at.lost = 0;
+  at.lostPages = 0;
+  at.lostRecords = 0;
+  at.logged = [];
   at.late = [];
   at.readers = 0;
   at.isWaitOver = false;
@@ -351,6 +388,158 @@ test('an answer that comes after the second wait ran out draws nothing', async (
     false,
     [],
   ]);
+});
+
+// 22 Dec: one read of a busy thread was lost, and the chat stood still for an hour with no word (FRM-768:W12)
+const PROJECT = '/h/.claude/projects/-w';
+const say = (...ids: string[]) => {
+  at.lines = ids.map((id) => ({ id, text: `line ${ id }` }));
+  at.touch.get(PROJECT)?.();
+};
+const drawn = (w: ReturnType<typeof world>) =>
+  w.said.arrived.flatMap(([ , rows ]) => rows.map((r) => r.text));
+
+test('a picture that failed gets its next try at each opening, never at a look', async () => {
+  const w = world();
+  await open(w, 't1');
+
+  for (const look of looks.splice(0)) look();
+  await tick();
+  expect(w.said.forgot).toBe(1);
+  await open(w, 't2');
+  expect(w.said.forgot).toBe(2);
+});
+
+test('a new line whose read is lost shows by itself, once, in the thread as it stands', async () => {
+  const w = world();
+  await open(w, 't1');
+  at.isWaitOver = true;
+  at.lost = 1;
+  say('a', 'b');
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a', 'line b' ]));
+  at.late[ 0 ]?.({ isRestart: false, lines: [{ id: 'a', text: 'line a' }] });
+  await tick();
+  expect([ drawn(w), w.feed.error() ]).toEqual([[ 'line a', 'line b' ], null ]);
+  // the views never let go of the thread: his draft, his place and his open folds stand
+  expect(w.said.cleared).toHaveLength(2);
+  expect(at.logged).toEqual([[ 'new lines', 's-11.jsonl' ]]);
+  say('c');
+  await vi.waitFor(() => expect(drawn(w).at(-1)).toBe('line c'));
+});
+
+test('new lines lost twice say so, and the next line brings them all', async () => {
+  const w = world();
+  await open(w, 't1');
+  at.isWaitOver = true;
+  at.lost = 2;
+  say('a');
+  await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
+  say('a', 'b');
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a', 'line b' ]));
+  expect(w.feed.error()).toBe(null);
+});
+
+test('a first read lost twice opens the thread at its next line', async () => {
+  at.lost = 2;
+  at.isWaitOver = true;
+  const w = world();
+  await open(w, 't1');
+  await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
+  say('a');
+  await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
+  expect([ w.feed.error(), drawn(w) ]).toEqual([ null, [ 'line a' ]]);
+});
+
+test('a new line shows though the watch never told of it', async () => {
+  const w = world();
+  await open(w, 't1');
+  at.lines = [{ id: 'a', text: 'line a' }];
+
+  for (const look of looks.splice(0)) look();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
+});
+
+test("the look comes on time while the thread's own subagents write beside it", async () => {
+  const w = world();
+  await open(w, 't1');
+  const first = looks.splice(0);
+  at.lines = [{ id: 'a', text: 'line a' }];
+  at.reported.set(PROJECT, [ `${ PROJECT }/s-11/subagents/agent-1.jsonl` ]);
+
+  for (let i = 0; i < 3; i++) {
+    at.touch.get(PROJECT)?.();
+    await tick();
+  }
+  expect(drawn(w)).toEqual([]);
+
+  for (const look of first) look();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
+});
+
+test('a watch herdr let go reads again at the look, never at once', async () => {
+  const w = world();
+  await open(w, 't1');
+  at.lines = [{ id: 'a', text: 'line a' }];
+  at.reported.set(PROJECT, []);
+  at.touch.get(PROJECT)?.();
+  await tick();
+  expect(drawn(w)).toEqual([]);
+  at.reported.delete(PROJECT);
+
+  for (const look of looks.splice(0)) look();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
+  // the watch armed after it tells of the next line
+  at.lines = [{ id: 'b', text: 'line b' }];
+  at.touch.get(PROJECT)?.();
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a', 'line b' ]));
+});
+
+test('a place whose page never comes holds no new line', async () => {
+  at.isWaitOver = false;
+  at.saved = JSON.stringify({ id: 'gone', offset: 4 });
+  at.lostPages = 1;
+  const w = world();
+  await open(w, 't1');
+  say('a');
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'line a' ]));
+});
+
+test('an older page that is lost is asked again, and holds no new line', async () => {
+  const w = world();
+  await open(w, 't1');
+  at.isWaitOver = true;
+  at.lostPages = 1;
+  at.pages = [[ message('old') ]];
+  w.feed.loadEarlier(cx as never);
+  await vi.waitFor(() => expect(drawn(w)).toEqual([ 'a line' ]));
+  say('a');
+  await vi.waitFor(() => expect(drawn(w).at(-1)).toBe('line a'));
+  expect(at.logged).toEqual([[ 'an older page', 's-11.jsonl' ]]);
+});
+
+test('a lost read of the reactions is asked again', async () => {
+  at.isWaitOver = true;
+  at.lostRecords = 1;
+  at.reactions = myReactionsText([{ at: 1, emoji: '👀', messageId: 'm1' }]);
+  const w = world();
+  await open(w, 't1');
+  await vi.waitFor(() => expect(w.feed.reactions()).toHaveLength(1));
+});
+
+test("the reactions' watch herdr let go is armed again at the look, never at once", async () => {
+  const w = world();
+  await open(w, 't1');
+  at.reactions = myReactionsText([{ at: 1, emoji: '👀', messageId: 'm1' }]);
+  const letGo = at.touch.get(REACTIONS);
+  at.reported.set(REACTIONS, []);
+  letGo?.();
+  await tick();
+  expect(at.touch.get(REACTIONS)).toBe(letGo);
+  expect(w.feed.reactions()).toHaveLength(0);
+
+  for (const look of looks.splice(0)) look();
+  await vi.waitFor(() => expect(w.feed.reactions()).toHaveLength(1));
+  expect(at.touch.get(REACTIONS)).not.toBe(letGo);
 });
 
 test('a thread shown while the first read waits keeps its own reader', async () => {

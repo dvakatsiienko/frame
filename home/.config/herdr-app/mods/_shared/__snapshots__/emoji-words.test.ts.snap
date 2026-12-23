@@ -91,7 +91,7 @@ exports[`every settings word, state and pushed line reads as it did before the e
     "stash.afk.grace: AFK grace | your own press starts AFK after this long with no line typed; one restarts it",
     "stash.afk.clock.on: turns on by itself | once nobody has touched the Mac for the minutes below",
     "stash.afk.clock.minutes: turns on after | ",
-    "stash.afk.clock.off: turns off by itself | at your first key or mouse move; a line you send ends it either way",
+    "stash.afk.clock.off: turns off by itself | at your first key, mouse move or message; off, only your own press ends it",
     "🔥 keep hot",
     "stash.hot.hours: stop pinging after | hours of pings only; Clio stays 24 h, a thread’s own menu sets its own",
     "🪐 orbit",

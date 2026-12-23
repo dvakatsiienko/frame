@@ -28,4 +28,5 @@ fi
 ((now - last < COOLDOWN)) && exit 0
 
 printf '%s' "$now" >"$stamp"
+[[ -e $HOME/.local/state/x/sounds-off ]] && exit 0
 afplay "$HOME/.claude/shelf/sounds/steam-achievement.wav" >/dev/null 2>&1 &

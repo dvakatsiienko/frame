@@ -1,19 +1,19 @@
 # reminders — dima's standing hooks
 
 Store contract: the `clio:remind` skill. Both tiers die only when Dima drops them; a 🦉 one of mine dies once its day passed and its check ran.
-⏰ 🦉 `nurture-crew-comms` run 5: measure FRM-727's round 2, close it on green, then this drops (his o2; o58 «ok but do not forget!») — due: 2026-12-26
+⏰ 🦉 `nurture-crew-comms` run 5: measure FRM-727's round 2, close it on green (his o58 «ok but do not forget!») — due: 2026-12-26
 
 ## legend
 
-- ⏰ — ordinary, raised at a natural moment
+- ⏰ — ordinary, at a natural moment
 - ⏰📌 — stuck, raised at every boot
 - 🦉 — set by the agent for itself; no 🦉 = Dima's ask
   - 👁️ watching a metric
   - 📜 keeping a doc alive
   - 🔬 a probe to run
 
-⏰ 🦉 the freedom list's trial ends (`craft-pm` § the freebie rule, «on trial until 5 Jan»): tell dima what i did alone and what he undid, ask keep or drop; the second reader's trial (`habit-memory-edits`) too: what crow and wishkeeper caught — due: 2027-01-05
-⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) ships → propose a chunk: FRM-699's wrapper `message-body.js` out, the native handler in — due: 2027-01-18
+⏰ 🦉 the freedom list's trial ends (`craft-pm`, «on trial until 5 Jan»): what i did alone, what he undid, keep or drop; the second reader's too (`habit-memory-edits`) — due: 2027-01-05
+⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) ships → FRM-699's wrapper `message-body.js` out — due: 2027-01-18
 ⏰ 🦉 n8n on npm 2.x gets security fixes alone, 3.x is Docker only (his o11): does a move pay — due: 2027-01-04
 
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
@@ -38,10 +38,16 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-04
 
-⏰ ask dima whether the wings go for good: none was needed since tilde took the lanes (PK-349:W3101) — set 2026-12-21 · due: 2027-01-04
+⏰ do the wings go for good, unused since tilde (PK-349:W3101) — due: 2027-01-04
 
-⏰ start the 5-hour window log again for the day, `_clio/.scratch/pace/sample.sh <today>2000` in the background, until dima has his answer: one lane or two (PK-349:W3219) — set 2026-12-22 · due: 2026-12-23
+⏰ log the 5-hour window, `.scratch/pace/sample.sh <today>2000`, until his answer: one lane or two (PK-349:W3219) — due: 2026-12-23
 
-⏰ 🦉 delete the standing order block in `dima-fleet-priority.md`, tell dima in one line what it brought — due: 2026-12-28
+⏰ 🦉 delete `dima-fleet-priority.md`'s standing order, tell dima what it brought — due: 2026-12-28
 
 ⏰ 🦉 speak's voice log: did Kokoro fall off since 22 Dec on a busy Mac (FRM-774) — due: 2026-12-29
+
+⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-05
+
+⏰ siestas: is wishkeeper underused? `pre-merge-siesta.md` (PK-349:W3283) — due: 2026-12-23
+
+⏰ the sounds button, his name pick; `~/.local/state/x/sounds-off` mutes (PK-349:W3284) — due: 2026-12-23

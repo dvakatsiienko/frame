@@ -51,6 +51,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and he scrolls past a tall message and back, then nothing jumps: herdr lays a very long text out a few frames late, and a height too low for its message waits 250 ms to be believed (dima, 22 Dec 13:21)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view
   - and while it finds the thread it says «Opening the thread…», then «Reading the thread…»; a transcript it cannot read shows why
+  - and a read herdr never answers is given up after 10 s and asked again by itself, a watch that never tells is looked past every 5 s, his place, draft and open rows as they were and no message shown twice; lost twice, a thin strip says so until a later look brings them all; each lost read is a line in `~/.local/state/x/herdr-chat-lost-reads.log` (FRM-768:W12)
   - and a tab with no Claude says «No thread is shown here yet», a Claude with no session file «This thread has no session file yet», a thread with no message «Nothing to show in this thread yet», each one dim line in the middle; a read that fails over messages already drawn is a thin strip above them
   - and until the thread's transcript is found there is no quill, no meters and no bar
   - decision: herdr's lazy list with each row's height measured out of sight (after shepherdr's chat): the zoo chat drew all 60 rows every frame; a list row may hold no handler (a link handler inside one blanks the whole list), so a press acts by the row it landed on
@@ -78,6 +79,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ **bold** and *italic* in replies draw bold and italic
   - given the chat's font is Sans
   - then a reply's markdown bold reads bold; seen only in the old chat (shot 1928), not yet in the new one
+  - ⬜ and two prices in one paragraph leave its bold, links and note links drawn: herdr reads a pair of dollars as a formula and shows all between them raw, so the chat escapes them (FRM-768:W17; proof: x-herdr-chat/note-links.test.ts::dollars in dima’s first line, 23 Dec)
   - decision: Sans is his pick in settings › general › font, Barlow by default, bold from that font's own files ([setup.md](setup.md))
 - 🐞 a triple click selects a reply's whole paragraph
   - given a reply's paragraph holds inline code and wraps
@@ -291,7 +293,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the viewer's open, or a ⌘-click on any picture square, starts CleanShot X annotate on the file, or Preview, as «open pictures in» says in x-herdr-settings (FRM-587 W1, dima 16:59)
   - and with the viewer open, a click into another pane or mod (orbit's steer box, phases' steer box, a terminal) keeps its focus: the viewer takes the keyboard back only from the chat's own list or quill, and ← → + − 0 ⌘C Esc work while it holds it (dima 18:14, a click into orbit's steer box lost its focus at once)
   - and every square is sharp and fills its frame: a 288 px cut of the picture's middle (dima 17:00, «too blurry»)
-  - and a message he sent draws its pictures under his words as squares, and its other files as «📎 name» chips, never as their paths or «[Image #N]» tokens; a reload brings them back (FRM-638 slice 5, his 16:35 shot)
+  - and a message he sent draws its pictures under his words as squares, and its other files as «📎 name» chips, never as their paths or «[Image #N]» tokens; a reload brings them back (FRM-638 slice 5, his 16:35 shot); one herdr never answers for is asked again after 10 s, and the pictures after it still draw; one whose file is gone is asked for once an opening of its thread (FRM-768:W12)
   - decision: an inline picture is written once as `~/.config/herdr-app/data/x-herdr-chat/sent/<row>-<n>.<ext>` from the transcript's bytes, a joined one by path gets a scaled copy; no «🖼 N images» caption, the squares say it
   - decision: the clipboard is read, never written (FRM-612)
   - decision: the preview row holds the previews alone, no caption and no Remove: each × takes its own (FRM-609, his 16:40 shot: «delete description, i know what it does»)

@@ -45,8 +45,8 @@ an app with a direction: read, in order, and draw inside it — never invent a n
 - 🎯 full: `jobs/<app>/brief.md`. a blind brief adds `map.md`, and those two files are all you
   read about the app.
 - ⚡ quick: there may be no brief. pick your own two axes from the app's purpose and write a
-  3-line `brief.md` naming them, so the pick has something to point at.
-- an `## open` line is your call: decide it and say what you chose.
+  3-line `brief.md` naming them.
+- an `## open` line is your call: decide and say it.
 
 ## references — never during the takes
 
@@ -73,7 +73,7 @@ The takes sit at different corners of the two axes. Choose them as a set, never 
 
 - list ~8 candidate frames, each a one-line thesis with your honest probability that a designer
   would draw it. keep one per corner, and at least one with a low probability that still fits
-  the brief — the likely frames are the ones every model draws.
+  the brief.
 - each take gets a name by its axis position (`quiet-dense`, `expressive-airy`) and its thesis.
 - ⚡ «just do it» → one take, your best corner.
 
@@ -84,13 +84,11 @@ For each take, before any render:
 1. **the plan** — 4–6 named colours (hex), type roles (display, body, data) with the faces, a
    spacing rhythm, and an ascii wireframe of the key view.
 2. **the review** — read each plan against the brief's hard lines and the veto list
-   ([veto.md](veto.md)). a part that reads like the default gets rewritten, not softened.
+   ([veto.md](veto.md)). a part that reads like the default gets rewritten.
    colour is computed, never eyeballed: `bun --cwd ~/frame design:contrast <tokens.json>` and
    `design:cvd` on every palette — absolute paths, the script runs from `~/frame` (`--help`
    names the tokens shape); `design:palette` builds a
    ramp at target ratios, `design:scale` the fluid steps.
-
-Only then render.
 
 ## 4. render on the canvas
 
@@ -119,6 +117,7 @@ middle take tends to win because it is in the middle, so dima picks the corner h
   link: the orbit ask's `link` and the reply. he answers in place and hands the round over; act once
   per handover — run the `mark … seen` line `wait` prints, then `mark … applied`, its id off; `clear` last. at every handover, or his «round», read all his open canvas
   comments unasked, a «best …» one marking what he likes (`read_all_comments`; cc asks him once a read, so tell him first), publish once, resolve together.
+  his vellum comments the same way: `vellum comments <job> --as designer`. `round` numbers the elements: re-read a board, keep them.
   a look word of his (pearl, crisp) comes back as three small samples before a redraw; a part rejected twice, as a sheet of 3–5 ways.
   one channel per question — clio never relays a pick for a question an ask already carries.
 - **every applied pick is logged the moment it is applied**, one line in `jobs/<app>/decision.md`: the ask

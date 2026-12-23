@@ -41,4 +41,5 @@ now=$(date +%s)
 last=$(cat "$stamp" 2>/dev/null || echo 0)
 ((now - last < 10)) && exit 0
 echo "$now" >"$stamp"
+[[ -e $HOME/.local/state/x/sounds-off ]] && exit 0
 afplay "$HOME/.claude/shelf/sounds/$sound" >/dev/null 2>&1 &

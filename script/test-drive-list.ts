@@ -28,7 +28,10 @@ const drives = readdirSync(dir)
     const text = readFileSync(path.join(dir, f), 'utf8');
     const head = text.match(/^---\n([\s\S]*?)\n---/)?.[ 1 ] ?? '';
     const field = (k: string) =>
-      head.match(new RegExp(`^${ k }: (.*)$`, 'm'))?.[ 1 ]?.trim() ?? '';
+      head
+        .match(new RegExp(`^${ k }: (.*)$`, 'm'))?.[ 1 ]
+        ?.trim()
+        .replace(/^(['"])(.*)\1$/, '$2') ?? '';
 
     return {
       blind:    field('blind') === 'true',

@@ -119,6 +119,9 @@ describe('--check', () => {
     expect(check('kill-read: 2020-01-01 not fired, 1 of 2\n')).not.toContain(
       'fixture-kill',
     );
+    expect(
+      check("kill-read: '2020-01-01 — read: not fired, 1 of 2'\n"),
+    ).not.toContain('fixture-kill');
     expect(check('kill-read: 2098-01-01\n')).not.toContain('fixture-kill');
   });
 });
