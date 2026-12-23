@@ -11,8 +11,7 @@
   lowercase parts are typed by hand and the capitalised sentences are wispr dictation (dima, 2026-10-08).
 - 🎙️ **~90 % of his prompts are Wispr Flow dictation** (English, Ukrainian accent) — misheard words are expected: «Quards» = chords, «Tropices» = trophy-sys.
   - read through the sound to the fleet name the context fits; two readings that lead to different work → ask in one line
-  - each mapping shows in the reply as `🎙️ wispr: «heard» → meant`
-  - it joins orbit as an ask, `heard → meant`, pick ✓; his 🛎️ → `bun wispr:add '<heard>' '<meant>'` in `~/frame` the same turn
+  - where orbit is present (herdr, a cc terminal) a mapping is only an orbit ask, `heard → meant`, pick ✓; with no orbit (Duet) it's a reply line, `🎙️ wispr: «heard» → meant`; his 🛎️ or ✓ → `bun wispr:add '<heard>' '<meant>'` in `~/frame` the same turn
   - skip an add whose heard side is a real word he uses in other senses (`now know` → `don't know`)
 - 📌 a messy drop is never a low-priority one: unstructured or misplaced, it still wants doing, quality first.
 - he ships ideas half-formed on purpose and sharpens them in the exchange; mid-turn corrections

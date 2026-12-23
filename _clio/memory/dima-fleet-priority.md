@@ -4,8 +4,8 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## now — from wednesday 2026-12-23
 
-- frame lane (his tick, 23 Dec 12:13): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command and the cli's small bugs (FRM-771, FRM-572) → his 12:19 word, only after all of these: the cli: lanes leave nothing behind (FRM-788, first), its mess hunt (FRM-785), its daily pains (FRM-786) → herdr's tests clean-up (FRM-781)
-- vellum lane (the same tick): comments act like orbit asks (slice 6e) → the loupe's lock → dig deeper and the mods map (slice 7) → trophy-sys's fixes (BYT-88, BYT-85, BYT-87); the cv website goes first the moment its design is done
+- frame lane (his ticks, 23 Dec): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command, the cli's small bugs (FRM-771, FRM-572) → the cli: its mess hunt first, only with him present (FRM-785, 13:10) → lanes leave nothing behind (FRM-788) → its daily pains (FRM-786) → herdr's tests clean-up (FRM-781)
+- bytes lane: Speak loud and clean (FRM-787) → vellum: comments act like orbit asks (6e), the loupe's lock (6f), dig deeper and the mods map (7) → a mess hunt over vellum, then one over trophy-sys → its fixes (BYT-88, BYT-85, BYT-87) → vellum's drawing (8); the cv website goes first the moment its design is done
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
 - beside both: the cv design, dima's own with me and Duet
 
