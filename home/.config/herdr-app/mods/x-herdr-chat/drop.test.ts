@@ -108,6 +108,7 @@ const cx = {
   timer:  {
     after: (ms: number, run: (c: unknown) => void) =>
       at.timers.push(Object.assign(() => run(cx), { ms })),
+    every: () => {},
   },
 };
 const addFiles = vi.fn();
@@ -158,7 +159,7 @@ const chat = (over: Record<string, unknown> = {}) => {
     picks:          quiet(),
     pictures:       quiet({ isOpen: () => false }),
     quill:          quiet({ addFiles, box: () => ({}) }),
-    quillMini:      quiet({ isOpen: () => false }),
+    quillMini:      quiet({ isComingBack: () => false, isOpen: () => false }),
     rows:           quiet({ shown: () => [] }),
     settingsWindow: null,
     tab:            quiet({ draw: () => null }),
@@ -556,19 +557,22 @@ describe('the quill-mini', () => {
 // FRM-620:W84: the quill is not drawn while the thread opens, so a focus given at the switch was lost with it
 describe('a thread he switches to', () => {
   type Over = {
-    file?:      string;
-    hasPicker?: boolean;
-    hasViewer?: boolean;
-    held?:      string;
-    isHere?:    boolean;
-    isLoaded?:  boolean;
-    stops?:     string[];
+    file?:         string;
+    hasPicker?:    boolean;
+    hasViewer?:    boolean;
+    held?:         string;
+    isComingBack?: boolean;
+    isHere?:       boolean;
+    isLoaded?:     boolean;
+    stops?:        string[];
   };
   const open = (over: Over = {}) => {
     const focused: string[] = [];
     const state = {
       file:         over.file ?? null,
+      isComingBack: Boolean(over.isComingBack),
       isFresh:      true,
+      isMiniOpen:   false,
       isOpening:    true,
       isPickerOpen: Boolean(over.hasPicker),
       isViewerOpen: Boolean(over.hasViewer),
@@ -607,6 +611,11 @@ describe('a thread he switches to', () => {
         },
         isOpen:   () => state.isViewerOpen,
         keepKeys: () => {},
+      }),
+      quillMini: quiet({
+        focus:        () => focused.push('mini'),
+        isComingBack: () => state.isComingBack,
+        isOpen:       () => state.isMiniOpen,
       }),
       quill: quiet({
         box:       () => ({}),
@@ -779,6 +788,27 @@ describe('a thread he switches to', () => {
     w.there();
     w.draw();
     expect(w.focused).toEqual([]);
+  });
+
+  test.each([
+    [ 'takes the keyboard', {}, true, [ 'mini' ]],
+    [
+      'leaves it to a steer box he types in',
+      { held: 'steer-a:o1', stops: [ 'steer-a:o1' ] },
+      true,
+      [],
+    ],
+    [ 'gives it to the quill on another thread', {}, false, [ 'quill' ]],
+  ])('a note box a reload took %s', (_what, over, isOpen, focused) => {
+    const w = open({ isComingBack: true, isLoaded: false, ...over });
+    w.draw();
+    expect(w.focused).toEqual([]);
+    w.there();
+    w.state.isComingBack = false;
+    w.state.isMiniOpen = isOpen;
+    w.draw();
+    w.draw();
+    expect(w.focused).toEqual(focused);
   });
 
   test('a box he clicked meanwhile keeps the cursor', () => {

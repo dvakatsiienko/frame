@@ -15,6 +15,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `message-list-measurer.js` — the rows drawn out of sight at the list's width, so each one's real height reaches the height book
 - `message-list-menu.js` — the right-click menu over a message, drawn
 - `message-body.js` — a nested view for each message and row of pictures near the screen, the one place herdr takes a selection, link or press handler in a list (until herdr-app#942)
+- `kept-place.js` — where he was in a box, written as it changes, so a reload of the mod gives it back: the quill's cursors, the open note box
 - `quill-mini.js` — the box he writes a note in, over the list: which note is open, where it sits, its keys
 - `quill-mini-grade.js` — that box's grade row: 👍🏼 👎🏼 and «whole message», and the box's own Tab order
 - `mini-motion.js` — how that box comes and goes: its fade and slide, the shut box drawn as it goes

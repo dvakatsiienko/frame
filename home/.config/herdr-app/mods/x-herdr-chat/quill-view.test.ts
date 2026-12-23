@@ -295,9 +295,11 @@ describe('Enter in the quill runs the same hold', () => {
   });
   test('⌘Enter pushes at once, a held one once', () => {
     const b = bell();
+    // the read of his cursor runs all the time
+    const before = vi.getTimerCount();
     at.box.submit?.({ secondary: true }, cx);
     at.box.submit?.({ secondary: true }, cx);
-    expect([ b.acts, vi.getTimerCount() ]).toEqual([[ 'push' ], 0 ]);
+    expect([ b.acts, vi.getTimerCount() ]).toEqual([[ 'push' ], before ]);
   });
   test('⌥Enter unloads once however long it is held, and starts no hold', () => {
     const b = bell();

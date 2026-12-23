@@ -32,7 +32,8 @@ export const settle = async () => {
   for (let i = 0; i < 300; i++) await Promise.resolve();
 };
 
-export function world() {
+/** @param kept the chat's store: one a world before it wrote is a reload of the mod */
+export function world(kept = new Map<string, string>()) {
   const join = joinFiles();
   const { files, writes } = join;
   const said = {
@@ -58,7 +59,11 @@ export function world() {
     sending:   Promise.resolve(),
     thread:    '/t/a.jsonl' as string | null,
   };
-  const kept = new Map<string, string>();
+  const store = {
+    getItem:    (key: string) => kept.get(key) ?? null,
+    removeItem: (key: string) => void kept.delete(key),
+    setItem:    (key: string, text: string) => void kept.set(key, text),
+  };
   let ids = 0;
   let drawn = 0;
   let pressedAt = 0;
@@ -71,11 +76,7 @@ export function world() {
     logTrial:  () => {},
     movedOn:   (thread, id, next, cut) => mini.movedOn(thread, id, next, cut),
     newId:     () => `id-${ ++ids }`,
-    store:     {
-      getItem:    (key) => kept.get(key) ?? null,
-      removeItem: (key) => kept.delete(key),
-      setItem:    (key, text) => kept.set(key, text),
-    },
+    store,
   });
   const cx = {
     bind_keys:    (keys: typeof at.keys) => at.keys.push(...keys),
@@ -125,6 +126,7 @@ export function world() {
     },
     room:     () => ({ height: 600, width: 800 }),
     rowOf:    (id: string) => now.rowOf(id),
+    store,
     say:      (note: string | null) => said.chat.push(note),
     sendNote: async (id: string) => {
       said.sent.push(id);
@@ -186,7 +188,13 @@ export function world() {
       later.mockRestore();
     },
     join,
+    kept,
     mini,
+    /** the timers that run all the time, once */
+    tick: () => {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a copy: a tick may set another
+      for (const run of [ ...ticks ]) run();
+    },
     note:  (thread = '/t/a.jsonl') => notes.of(thread)[ 0 ] ?? null,
     notes,
     now,

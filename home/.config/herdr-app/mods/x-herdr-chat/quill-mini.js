@@ -8,6 +8,7 @@ import { div } from 'gpui-kit';
 import { drawnSize } from './drawn-size.js';
 import { focusBorder } from './focus-ring.js';
 import { JOIN_TAKE_MS } from './joins.js';
+import { createKeptPlace, PLACE_READ_MS } from './kept-place.js';
 import { createCmdEnter, createKeyPress } from './keypress.js';
 import { retextWait } from './magic.js';
 import { createMiniMotion, MINI_MOTION_MS } from './mini-motion.js';
@@ -34,6 +35,7 @@ import { createRested } from './rested.js';
 /** @typedef {import('./note-states.js').Note} Note */
 /** @typedef {import('./selection.js').SelectedAt} SelectedAt */
 /** @typedef {{ x: number, y: number }} Point */
+/** @typedef {{ thread: string, id: string, at: Point | null, passage: import('./note-states.js').Passage, range: import('./kept-place.js').Range }} KeptNote */
 /** @typedef {import('./quill-mini-grade.js').Part} Part */
 
 const ENTER = 'x_herdr_chat_mini_enter';
@@ -110,6 +112,7 @@ export function noteWord(note, isRefused) {
  * @param {(cx: Context) => void} deps.settle the shown thread's notes stand by its state
  * @param {() => boolean} deps.isIdle the shown thread runs no turn: a hot grade wakes it, and the join button reads 🛎️
  * @param {() => { width: number, height: number }} deps.room the list's size
+ * @param {import('./kept-place.js').PlaceStore} deps.store where the open box is kept past a reload
  * @param {ReturnType<typeof import('./tab-loop.js').createTabMember>} deps.tab
  * @param {(cx: Context) => void} deps.pressEscape what is on top of the chat closes
  * @param {(isSending: boolean) => void} deps.focusQuill `isSending`: under the ⌘Enter that sent the note, still held
@@ -117,6 +120,10 @@ export function noteWord(note, isRefused) {
 export function createQuillMini(deps) {
   /** the note in the box @type {{ thread: string, id: string, at: Point | null } | null} */
   let open = null;
+  /** @type {ReturnType<typeof createKeptPlace<KeptNote>>} */
+  const place = createKeptPlace('note:open', deps.store);
+  /** the box a reload took off the screen, until its thread shows again @type {KeptNote | null} */
+  let comingBack = place.was;
   /** made in the view's init, where herdr allows it @type {import('gpui-base').TextareaState | null} */
   let box = null;
   let isFocused = false;
@@ -188,6 +195,7 @@ export function createQuillMini(deps) {
       .write(thread, id)
       .then(() => open?.id !== id && deps.notes.tidy(thread));
     open = null;
+    place.keep(null);
     said = null;
     isCmdDown = false;
     partHeld = null;
@@ -227,6 +235,36 @@ export function createQuillMini(deps) {
       if (open?.id === note.id && !isClosed(note)) box?.focus();
     });
     cx.notify();
+  }
+
+  /** the open note and the cursor in it, in the store; an empty note has no record there, so its passage goes too */
+  function keepPlace() {
+    const note = noteNow();
+    if (!open || !box || !note) return;
+    place.keep({ ...open, passage: note.passage, range: box.selected_range() });
+  }
+
+  /**
+   * a thread is shown: the box a reload took off the screen stands again as it stood, still. another thread shown
+   * first means he went on
+   */
+  function comeBack() {
+    const thread = deps.thread();
+    if (!thread || !comingBack || !box) return;
+    const { at, id, passage, range } = comingBack;
+    const isHere = comingBack.thread === thread;
+    comingBack = null;
+    if (!isHere) return;
+    const note =
+      deps.notes.of(thread).find((n) => n.id === id) ??
+      deps.notes.open(thread, passage, deps.rowOf);
+    open = { at, id: note.id, thread };
+    motion.stood();
+    box.set_value(note.text);
+    box.set_selected_range({
+      end:   Math.min(range.end, note.text.length),
+      start: Math.min(range.start, note.text.length),
+    });
   }
 
   /** the box on these words @param {SelectedAt} selected @param {Context} cx */
@@ -446,7 +484,10 @@ export function createQuillMini(deps) {
       placeholder: 'A note on these words',
     });
     made.set_auto_grow(1, 6);
-    made.on('change', (_event, cx) => type(made.value(), cx));
+    made.on('change', (_event, cx) => {
+      type(made.value(), cx);
+      keepPlace();
+    });
     made.on('focus', (_event, cx) => {
       isFocused = true;
       partHeld = null;
@@ -461,6 +502,7 @@ export function createQuillMini(deps) {
       cx.notify();
     });
     box = made;
+    cx.timer.every(PLACE_READ_MS, keepPlace);
 
     for (const part of PARTS) keys.set(part, cx.focus_handle());
     // init's own awaits may run under another mod's store
@@ -746,6 +788,7 @@ export function createQuillMini(deps) {
   return {
     applySettings: hold.applySettings,
     close,
+    comeBack,
     /** the Tab loop's turn: shift-Tab lands on the row's last part, Tab on the text @param {boolean} [isBack] */
     focus(isBack = false) {
       const note = noteNow();
@@ -757,9 +800,11 @@ export function createQuillMini(deps) {
       }
       box?.focus();
     },
-    isOpen:    () => open !== null,
+    /** a reload took the open box, and its thread is not back yet */
+    isComingBack: () => comingBack !== null,
+    isOpen:       () => open !== null,
     /** reduce motion is on in macOS, as read at start */
-    isReduced: () => isReduced,
+    isReduced:    () => isReduced,
     isSending,
     movedOn,
     noteChanged,

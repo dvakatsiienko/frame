@@ -47,6 +47,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a new line in the transcript changes only its own row; a long transcript opens at its last 4 MB
   - and a thread opened before cc made its transcript folder reads in once the folder appears, never a blank chat with a watch error (his wisp of 3 Dec)
   - and after a reload of the mod the message he was reading is on screen again, read in from above when it must be; a row under it (its pictures, a file, a tool call, a note) is found through it, and a message still in the queue opens the thread at the newest
+  - and after a reload of the mod the quill's cursor or selection stands where it stood, in each thread with a draft; an open note box, empty or not, stands again on its words with its cursor and the keyboard, unless a steer box has it (FRM-784:W10)
   - and a thread reopened mid-thread comes to rest at his place, its list shown once the place stands, never before and at most half a second later, never blinking while long replies lay out their text (dima, 2026-11-25 13:15: «chat goes crazy»)
   - and he scrolls past a tall message and back, then nothing jumps: herdr lays a very long text out a few frames late, and a height too low for its message waits 250 ms to be believed (dima, 22 Dec 13:21)
   - and a resize while following (the tray or a panel opening) keeps the newest message in view

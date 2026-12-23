@@ -327,6 +327,7 @@ export default class Chat extends View {
     sendNote:    (id, back, cx) =>
       this.sendPath.sendNote(this.notes, id, back, cx),
     settle:     (cx) => this.feed.settleNotes(cx),
+    store:      localStorage,
     tab:        this.tab,
     thread:     () => this.feed.file(),
     threadName: () => this.threadName(),
@@ -422,6 +423,7 @@ export default class Chat extends View {
     this.pickers.clear();
     this.sendPath.hold.cancel();
     this.quill.showDraft();
+    this.quillMini.comeBack();
     this.list.reset();
   }
 

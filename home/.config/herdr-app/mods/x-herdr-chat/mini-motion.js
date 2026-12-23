@@ -84,5 +84,10 @@ export function createMiniMotion(isReduced) {
       phase = 'entering';
       later('rising', FRAME_MS, cx);
     },
+    /** it stands at once, as before a reload of the mod */
+    stood() {
+      stop();
+      phase = 'shown';
+    },
   };
 }

@@ -959,3 +959,83 @@ describe('a note that moved by itself (A2)', () => {
     expect(w.said.quill).toBe(0);
   });
 });
+
+// FRM-784:W10: a land swaps the whole chat, and nothing tells the old one first
+describe('a reload of the chat with the box open', () => {
+  /** the chat as the reload makes it, its thread not read yet */
+  const reloaded = (w: ReturnType<typeof world>) => {
+    at.box.text = '';
+    at.box.range = { end: 0, start: 0 };
+
+    return world(w.kept);
+  };
+  const stands = (w: ReturnType<typeof world>) => [
+    w.mini.isOpen(),
+    at.box.text,
+    at.box.range,
+  ];
+
+  test('it stands again with his words and the selection in them, still, the keyboard left to the Tab loop', () => {
+    const w = world();
+    w.f6();
+    w.type('half a thought');
+    at.box.range = { end: 6, start: 2 };
+    w.tick();
+    const next = reloaded(w);
+    expect([ next.mini.isComingBack(), next.mini.isOpen() ]).toEqual([
+      true,
+      false,
+    ]);
+    const { focused } = at.box;
+    next.mini.comeBack();
+    expect(stands(next)).toEqual([
+      true,
+      'half a thought',
+      { end: 6, start: 2 },
+    ]);
+    expect([ at.box.focused, next.mini.isComingBack(), next.top() ]).toEqual([
+      focused,
+      false,
+      112,
+    ]);
+  });
+
+  test('a letter typed just before it keeps the cursor after it', () => {
+    const w = world();
+    w.f6();
+    at.box.range = { end: 1, start: 1 };
+    w.type('a');
+    const next = reloaded(w);
+    next.mini.comeBack();
+    expect(at.box.range).toEqual({ end: 1, start: 1 });
+  });
+
+  test('an empty one stands again on the same words', () => {
+    const w = world();
+    w.f6(selected('some words'));
+    w.tick();
+    const next = reloaded(w);
+    next.mini.comeBack();
+    expect([ next.mini.isOpen(), next.note()?.passage ]).toEqual([
+      true,
+      selected('some words').passage,
+    ]);
+  });
+
+  test.each([
+    [ 'shut before it', (w: ReturnType<typeof world>) => w.f6(), '/t/a.jsonl' ],
+    [ 'on a thread he left', () => {}, '/t/b.jsonl' ],
+  ])('one %s stays shut', (_what, before, thread) => {
+    const w = world();
+    w.f6();
+    w.type('mine');
+    w.tick();
+    before(w);
+    const next = reloaded(w);
+    next.now.thread = thread;
+    next.mini.comeBack();
+    next.now.thread = '/t/a.jsonl';
+    next.mini.comeBack();
+    expect(next.mini.isOpen()).toBe(false);
+  });
+});

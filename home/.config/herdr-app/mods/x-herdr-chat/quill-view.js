@@ -15,6 +15,7 @@ import { isImagePath } from './file-links.js';
 import { focusBorder } from './focus-ring.js';
 import { hinted } from './hint.js';
 import { ICONS } from './icons.js';
+import { createKeptPlace, PLACE_READ_MS } from './kept-place.js';
 import { createKeyPress } from './keypress.js';
 import { pastedText } from './lists.js';
 import { keyCaps } from './parts.js';
@@ -36,6 +37,7 @@ import { mono } from './ui-type.js';
 /** @typedef {import('./chat-types.js').Context} Context */
 /** @typedef {import('./chat-types.js').Theme} Theme */
 /** @typedef {import('./chat-types.js').Color} Color */
+/** @typedef {import('./kept-place.js').Range} Range */
 
 export const QUILL_ENTER = 'x_herdr_chat_quill_enter';
 /** ⌥Enter: the words wait in the chat, the quill empty */
@@ -109,8 +111,10 @@ export function createQuill({
   let typedBefore = '';
   /** the thread whose draft the box holds, and where he left the caret in each he went from @type {string | null} */
   let drafted = null;
-  /** @type {Map<string, { start: number, end: number }>} */
-  const carets = new Map();
+  /** @type {ReturnType<typeof createKeptPlace<[string, Range][]>>} */
+  const place = createKeptPlace('carets', localStorage);
+  /** @type {Map<string, Range>} */
+  const carets = new Map(place.was);
   /** Enter in the quill, one press at a time: a held key's repeats act once */
   const quillKeys = createKeyPress();
   /** the / menu over the quill (slice 6) */
@@ -149,6 +153,7 @@ export function createQuill({
       quills.apply(shownFile(), { text: now, type: 'typed' });
       sendPath().typedUnderMark(made, cx);
       slashMenu.typed(typedBefore ?? '', now);
+      keepCaret();
       cx.notify();
     });
     made.on('submit', (event, cx) => {
@@ -192,6 +197,7 @@ export function createQuill({
       if (event) sendPath().hold.step(event, cx);
     });
     box = made;
+    cx.timer.every(PLACE_READ_MS, keepCaret);
     // Enter in the quill is ours before the text box's own (context `Input`): no line break typed, so no scroll to
     // the caret (dima, 13:14). a binding herdr never reaches leaves Enter to the box's submit, as before
     cx.bind_keys([
@@ -639,6 +645,13 @@ export function createQuill({
               ),
           ),
       );
+  }
+
+  /** the caret goes to the store beside the drafts; a thread with no draft needs none */
+  function keepCaret() {
+    if (!box || drafted === null) return;
+    carets.set(drafted, box.selected_range());
+    place.keep([ ...carets ].filter(([ file ]) => quills.get(file).text));
   }
 
   /** the quill holds the shown thread's draft, the caret where he left it, else after it; no thread, an empty quill */

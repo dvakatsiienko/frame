@@ -59,12 +59,13 @@ vi.mock('herdr', () => ({
   },
   watchFolder: () => Object.assign(new Promise(() => {}), { cancel: () => {} }),
 }));
+const kept = new Map<string, string>();
 vi.stubGlobal('localStorage', {
-  getItem:    () => null,
+  getItem:    (key: string) => kept.get(key) ?? null,
   key:        () => null,
   length:     0,
-  removeItem: () => {},
-  setItem:    () => {},
+  removeItem: (key: string) => kept.delete(key),
+  setItem:    (key: string, text: string) => kept.set(key, text),
 });
 const { createThreadFeed } = await import('./thread-feed.js');
 const { createQuill } = await import('./quill-view.js');
@@ -196,28 +197,44 @@ describe('a thread he switches to is opening', () => {
 
 test('his caret is where he left it in each thread’s draft, at its end in one not seen', () => {
   let file: string | null = '/t/a.jsonl';
-  const quill = createQuill({
-    ...Object.fromEntries(
-      [
-        'column',
-        'flash',
-        'leave',
-        'messages',
-        'pickersView',
-        'pressEscape',
-        'say',
-        'sendPath',
-        'showPictures',
-      ].map((k) => [ k, () => undefined ]),
-    ),
-    shownFile: () => file,
-    tab:       quiet(),
-  } as never);
-  quill.start({ ...cx, spawn: () => {} } as never);
-  const box = quill.box() as never as {
-    selected_range:     () => object;
-    set_selected_range: (r: object) => void;
+  // the timers that run all the time
+  const ticks: (() => void)[] = [];
+  const load = () => {
+    const quill = createQuill({
+      ...Object.fromEntries(
+        [
+          'column',
+          'flash',
+          'leave',
+          'messages',
+          'pickersView',
+          'pressEscape',
+          'say',
+          'sendPath',
+          'showPictures',
+        ].map((k) => [ k, () => undefined ]),
+      ),
+      shownFile: () => file,
+      tab:       quiet(),
+    } as never);
+    quill.start({
+      ...cx,
+      spawn: () => {},
+      timer: {
+        ...cx.timer,
+        every: (_ms: number, run: () => void) => ticks.push(run),
+      },
+    } as never);
+
+    return quill;
   };
+  let quill = load();
+  const boxNow = () =>
+    quill.box() as never as {
+      selected_range:     () => object;
+      set_selected_range: (r: object) => void;
+    };
+  const box = boxNow();
   const go = (to: string | null) => {
     file = to;
     quill.showDraft();
@@ -238,4 +255,12 @@ test('his caret is where he left it in each thread’s draft, at its end in one 
   quill.quills.apply('/t/a.jsonl', { text: 'one', type: 'typed' });
   go('/t/a.jsonl');
   expect(box.selected_range()).toEqual({ end: 3, start: 3 });
+  // a land swaps the whole chat, and nothing tells the old one first (FRM-784:W10)
+  box.set_selected_range({ end: 2, start: 1 });
+
+  for (const run of ticks) run();
+  file = null;
+  quill = load();
+  go('/t/a.jsonl');
+  expect(boxNow().selected_range()).toEqual({ end: 2, start: 1 });
 });
