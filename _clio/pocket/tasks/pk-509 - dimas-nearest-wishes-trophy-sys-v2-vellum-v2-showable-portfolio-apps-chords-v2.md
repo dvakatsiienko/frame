@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-23T22:31:28Z'
+updated_date: '2026-12-23T22:35:44Z'
 field_updated_at:
-  content: '2026-12-23T22:31:28.257Z'
+  content: '2026-12-23T22:35:44.958Z'
 labels:
   - m
 dependencies: []
@@ -23,7 +23,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-the source for his bigger planning day, 25 Dec; the plan proposed on 23 Dec 23:58 waits for his «start»
+his four nearest wishes and his go of 24 Dec 00:11; the source for his bigger planning day, 25 Dec. the plan runs, with his tweaks
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
