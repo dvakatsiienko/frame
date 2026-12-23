@@ -56,6 +56,7 @@ var impls = map[string]Impl{
 	"lane dispatch":   {Plan: dispatchPlanOf, Apply: laneDispatch, Undone: "a ticket before the failed one keeps its marks", Ask: askDispatch},
 	"lane landed":     {Plan: landedPlanOf, Apply: laneLanded, Undone: "a step that ran stands; the list above is read after it", Ask: askLanded},
 	"lane plan-steps": {Run: lanePlanSteps},
+	"lane app-link":   {Run: laneAppLink},
 	"lane show":       {Run: laneShow},
 	"lane takeover":   {Run: laneTakeover, Undone: "no member record moved"},
 	"lane seed":       {Run: seed, Undone: "the tree is as the hook left it"},

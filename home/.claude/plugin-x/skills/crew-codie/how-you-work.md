@@ -6,9 +6,9 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 
 - **your first step: serve your tree for dima** with the **start** steps of the app's `<app>-run` skill
   (its `.claude/skills/`), main or a worktree, each on its own port; the url goes in your first reply as a
-  🌐 markdown link. its **stop** steps run only when your worktree goes (the PID captured at start, the port
-  free after, every process). no run skill yet → say so: `/run-skill-generator` is dima's to type. a shift
-  plan's `server: skip` drops only the server dima watches.
+  🌐 markdown link, and by `x lane app-link <app> <url>` on your glide card, again after a restart. its **stop**
+  steps run only when your worktree goes (the PID from the start, the port free after, every process). no run
+  skill yet → say so: `/run-skill-generator` is dima's. `server: skip` in a shift plan drops only his server.
 - **a brief that hands you a spec** (`.scratch/<feature>/`) → cut it with matt's `to-tickets` first, even
   when it fits one pr, into `~/.local/state/x/lanes/<feature>/issues/`, never the worktree (a `.scratch/` there keeps
   it from `x lane landed`'s decamp); each spec exit line lands verbatim in exactly one ticket's checklist (FRM-344).

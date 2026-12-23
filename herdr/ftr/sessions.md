@@ -60,6 +60,10 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and each card's ticket is a pill at the top right: its own, else its step's, a step that names none taking the one before it (FRM-527:W137; shot `~/.local/state/looks/FRM-527/1810-glide-pills.png`)
   - and folded, a card shows its title, its pill, its count «done/all», a thin bar of the share done and the one step it is on; a lane with every step done has a full bar and no other mark
   - and a card is T7's: white at 80 % in a 10 px round edge, its 14 px semibold title, the 20 px ticket pill and the count in the muted ink at 12
+- ⬜ a glide card links the app its lane's member serves (FRM-784:W2, W5, exit 5; shot `~/.local/state/looks/FRM-784/app-link.png`)
+  - given a member that ran `x lane app-link <name> <url>`, then under the card's bar stands «🌐 name ↗», folded or open, and a click opens the page in his browser, never the card; the lane is read off the card's plan, so a member's /clear keeps the link and its card in another lane wears none
+  - and it stands only while the pid the call read still listens on that port, asked every 10 s: a stopped server's link is gone within 20 s, another app on the same port never wears it, and a click asks once more before it opens; one check with no answer keeps the links, a second in a row takes them
+  - decision: the port is asked, never the page: a request every 10 s would fill the server's log and build its page again. a server that starts itself again under a new pid runs the call again
 - ⬜ a glide card whose codie waits says on whom, and since when (FRM-591 H, exit 9)
   - given a lane whose linked codie's state file reads `waiting`, with its `wait` and `since`
   - then the card wears T11's pale 4 px strip at its left, its ends cut to the card's round corners (his shot, 22 Dec), and, in place of its step, «🔭 waiting on **who** since HH:MM» (T11 draws ⏳, dima's pick is 🔭, 15 Dec 17:26), wrapped whole however narrow the column

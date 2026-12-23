@@ -51,6 +51,8 @@ type thread struct {
 	CoordinatorFrom    string `json:"coordinatorFrom,omitempty"`
 	CoordinatorTakenAt int64  `json:"coordinatorTakenAt,omitempty"`
 	SeatTakenAt        int64  `json:"seatTakenAt,omitempty"`
+	// the app this member serves for its lane, which the lane's glide card links
+	App *laneApp `json:"app,omitempty"`
 }
 
 type threadStore struct {
@@ -491,6 +493,10 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 		}
 		if record.Lane == "" {
 			record.Lane, record.DispatchedBy = live.Lane, live.DispatchedBy
+		}
+		// an app is its lane's: a dispatch into another lane leaves it behind
+		if record.Lane == live.Lane {
+			record.App = live.App
 		}
 		// a kind the call named (a dispatch reads it off the ticket) outranks the record's old one
 		record.LaneKind = cmp.Or(record.LaneKind, live.LaneKind)

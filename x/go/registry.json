@@ -429,6 +429,24 @@
     {
       "args": [
         {
+          "description": "the app's name, as the card draws it",
+          "name": "name"
+        },
+        {
+          "description": "its address on this mac, http://localhost:<port>",
+          "name": "url"
+        }
+      ],
+      "name": "lane app-link",
+      "needsApply": false,
+      "purpose": "put your running app's link on your lane's glide card; it leaves by itself once the server stops",
+      "touches": [
+        "~/.claude/shelf/threads.json — the calling thread's record, written ($X_THREADS in tests)"
+      ]
+    },
+    {
+      "args": [
+        {
           "description": "the lane's name, as dispatch wrote it",
           "name": "lane"
         }

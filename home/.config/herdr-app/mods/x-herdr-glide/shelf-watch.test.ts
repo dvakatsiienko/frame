@@ -38,6 +38,7 @@ function fakeCx(waits: number[] = []) {
   return {
     spawn: (run: (cx: unknown) => Promise<void>) => void run(fakeCx(waits)),
     timer: {
+      every: () => {},
       after: (ms: number, fire: () => void) => {
         if (ms > 0) waits.push(ms);
         fire();
@@ -56,7 +57,7 @@ test('glide redraws at each write of lanes.json, a half-written read kept out', 
   const cx = {
     notify: () => redraws++,
     spawn:  (run: (cx: unknown) => Promise<void>) => void run(cx),
-    timer:  { after: vi.fn() },
+    timer:  { after: vi.fn(), every: vi.fn() },
   };
   const seen: number[] = [];
   const write = async (body: string) => {
@@ -85,6 +86,7 @@ test('glide reads an unread lanes.json again, with no write to wake it', async (
     notify: () => redraws++,
     spawn:  (run: (cx: unknown) => Promise<void>) => void run(cx),
     timer:  {
+      every: () => {},
       after: (ms: number, fire: (cx: unknown) => void) => {
         if (ms > 0) waits.push(ms);
         fire(cx);
@@ -109,6 +111,7 @@ test('a read again, waited for while a write was read, reads nothing', async () 
     notify: vi.fn(),
     spawn:  (run: (cx: unknown) => Promise<void>) => void run(cx),
     timer:  {
+      every: () => {},
       after: (_ms: number, fire: (typeof waiting)[ 0 ]) => waiting.push(fire),
     },
   };

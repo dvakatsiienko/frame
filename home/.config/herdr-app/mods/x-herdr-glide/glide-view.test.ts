@@ -4,14 +4,20 @@ const { all, byId, element, memoryStore } = await vi.hoisted(
   () => import('../_shared/herdr-fakes.ts'),
 );
 const at = vi.hoisted(() => ({
-  lanes:  [] as unknown[],
-  opened: [] as string[][],
+  /** the glide's ten-second beat */
+  beat:    () => {},
+  lanes:   [] as unknown[],
+  /** what `lsof` prints of the listeners it was asked for */
+  listen:  '' as string | null,
+  opened:  [] as string[][],
   /** what glide asks of herdr's window */
-  run:    vi.fn(),
+  run:     vi.fn(),
   /** what orbit publishes of each thread's facts */
-  shared: null as unknown,
+  shared:  null as unknown,
+  /** x's thread records */
+  threads: [] as unknown[],
   /** a write of lanes.json, as herdr's watch reports it */
-  wake:   () => {},
+  wake:    () => {},
 }));
 vi.mock('gpui-kit', () => ({
   Background:  { linear_gradient: element },
@@ -31,16 +37,24 @@ vi.mock('herdr', () => ({
   exec: async (program: string, args: string[]) => {
     if (program === 'open') at.opened.push(args);
 
-    return { code: 0, stdout: '' };
+    if (!program.endsWith('lsof')) return { code: 0, stdout: '' };
+    if (at.listen === null) throw new Error('no answer in time');
+
+    return { code: 1, stdout: at.listen };
   },
   focused:      () => null,
   home:         () => '/Users/me',
-  readTextFile: async () => JSON.stringify({ lanes: at.lanes }),
-  run:          at.run,
-  settings:     () => ({}),
-  shared:       () => at.shared,
-  theme:        () => new Proxy({}, { get: () => '#336699' }),
-  watchFolder:  () =>
+  readTextFile: async (path: string) =>
+    JSON.stringify(
+      path.endsWith('threads.json')
+        ? { threads: at.threads }
+        : { lanes: at.lanes },
+    ),
+  run:         at.run,
+  settings:    () => ({}),
+  shared:      () => at.shared,
+  theme:       () => new Proxy({}, { get: () => '#336699' }),
+  watchFolder: () =>
     new Promise((done) => {
       at.wake = () => done([ '/Users/me/.claude/shelf/lanes.json' ]);
     }),
@@ -63,7 +77,12 @@ const cx = () => ({
   spawn:            (run: (cx: unknown) => unknown) => void run(cx()),
   stop_propagation: vi.fn(),
   // a drop's settle ends at once: his next press is a fresh one
-  timer:            { after: (_ms: number, fire: (cx: unknown) => void) => fire(cx()) },
+  timer:            {
+    after: (_ms: number, fire: (cx: unknown) => void) => fire(cx()),
+    every: (_ms: number, fire: (cx: unknown) => void) => {
+      at.beat = () => fire(cx());
+    },
+  },
 });
 /** a glide copy started over the store, its first read drawn */
 const started = async (store = memoryStore()) => {
@@ -142,6 +161,106 @@ test('a lane whose codie waits says on whom in place of its step', async () => {
   at.shared = null;
   expect(drawn(glide).some((e) => e.id === 'lane-wait-l1')).toBe(false);
   expect(steps(glide, 'l1')).toBe(1);
+});
+
+// FRM-784, exit 5: records as x keeps them, `lsof -Fpn` as it prints a server on one address and another on every address
+describe("a card links the app its lane's member serves", () => {
+  const ATELIER = 'p74529\nf25\nn*:5180\n';
+  const VELLUM = 'p71906\nf14\nn[::1]:5181\n';
+  const app = (name: string, pid: number, port: number) => ({
+    name,
+    pid,
+    port,
+    url: `http://localhost:${ port }`,
+  });
+  const planOf = (name: string) =>
+    `~/.local/state/x/lanes/${ name }/lane-plan.md`;
+  beforeEach(() => {
+    at.lanes = [
+      { ...lane('l1', planOf('atelier-1')), linkedIds: { codie: 's-before' } },
+      { ...lane('l2'), linkedIds: { 'sixth-sense': 's-sense' } },
+      { ...lane('l3', planOf('cli-9')), linkedIds: { codie: 's-codie' } },
+    ];
+    at.threads = [
+      {
+        app:       app('atelier', 74_529, 5180),
+        lane:      'atelier-1',
+        role:      'codie',
+        sessionId: 's-codie',
+      },
+      {
+        app:       app('vellum', 71_906, 5181),
+        lane:      'vellum',
+        role:      'sixth-sense',
+        sessionId: 's-sense',
+      },
+    ];
+  });
+  /** the cards that wear a link once the beat read this; null is a check that gave no answer */
+  const links = async (
+    glide: { render: () => unknown },
+    listen: string | null,
+  ) => {
+    at.listen = listen;
+    at.beat();
+    await new Promise((done) => setTimeout(done, 0));
+
+    return drawn(glide)
+      .map((e) => e.id)
+      .filter((id) => id?.startsWith('lane-app-'));
+  };
+
+  test("by the lane, so a /clear keeps it and the member's other card wears none", async () => {
+    const { glide } = await started();
+    expect(await links(glide, VELLUM + ATELIER)).toEqual([
+      'lane-app-l1',
+      'lane-app-l2',
+    ]);
+  });
+
+  test('only while the linked pid holds the port', async () => {
+    const { glide } = await started();
+    await links(glide, VELLUM + ATELIER);
+    // the first app stopped, and the second took its port as well
+    expect(await links(glide, `${ VELLUM }f15\nn[::1]:5180\n`)).toEqual([
+      'lane-app-l2',
+    ]);
+    expect(await links(glide, '')).toEqual([]);
+  });
+
+  test('through one check with no answer, never through two', async () => {
+    const { glide } = await started();
+    await links(glide, ATELIER);
+    expect(await links(glide, null)).toEqual([ 'lane-app-l1' ]);
+    expect(await links(glide, null)).toEqual([]);
+  });
+
+  test('and a click opens it only when it still runs at the click', async () => {
+    const { glide } = await started();
+    await links(glide, ATELIER);
+    const click = async () => {
+      byId(glide.render(), 'lane-app-l1').handler('on_click')?.({}, cx());
+      await new Promise((done) => setTimeout(done, 0));
+    };
+    await click();
+    at.listen = 'p999\nf3\nn*:5180\n';
+    await click();
+    expect(at.opened).toEqual([[ 'http://localhost:5180' ]]);
+  });
+
+  test('and a new card draws none that stopped while no card was shown', async () => {
+    const { glide } = await started();
+    await links(glide, ATELIER);
+    const cards = at.lanes;
+    at.lanes = [];
+    at.wake();
+    await new Promise((done) => setTimeout(done, 0));
+    await links(glide, ATELIER);
+    at.lanes = cards;
+    at.wake();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(drawn(glide).some((e) => e.id === 'lane-app-l1')).toBe(false);
+  });
 });
 
 test("a card named by hand has its step's ticket as its pill (FRM-527:W137)", async () => {

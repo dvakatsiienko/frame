@@ -250,6 +250,10 @@
 - ✅ `x lane show <lane>` prints one lane record derived from its threads' records, no store of its own (FRM-617)
   - given live threads whose records name the lane, then it prints the lane's scope, mode, ticket and coordinator, each from the first record that has it, the codie's first (a dispatch moves the codie, a sixth sense left out keeps the chunk before), and its members as session id → role, so a replaced codie still running beside its successor keeps its row
   - given no live thread in the lane, then exit 1 naming it
+- ⬜ `x lane app-link <name> <url>` puts a member's running app on its lane's glide card (FRM-784)
+  - given an http address of this mac with one listener on its port, called by a thread in a lane, then that thread's record holds the app's name, address, port and the listener's pid, `x lane show` prints it, and the next call replaces it; the link leaves the card by itself once that pid stops listening, so there is no verb to take it off
+  - given nothing on the port, two listeners, another host or a thread in no lane, then it refuses and writes nothing
+  - given a dispatch into another lane, then the app stays behind; one into the same lane keeps it
 - ⬜ `x lane takeover <lane> --to <session>` moves a lane to another clio or tilde (FRM-368)
   - given a lane whose coordinator is a stopped tilde and a `--to` session holding a coordinator, wing or tilde record, from dima's terminal or a coordinator, then every member record of the lane names the new coordinator's label, so `x lane show` names it and the members' idle alarms and hang-heal events reach it; the result names the lane file `~/.local/state/x/lanes/<lane>/lane.md` when it stands
   - given the old coordinator's session in the store, or `--from <sid>`, then a message held for it counts unread for the new coordinator in `x lane merge-auto` until the new one's next answered turn after the takeover; with neither, it refuses (exit 2) naming `--from` and moves nothing

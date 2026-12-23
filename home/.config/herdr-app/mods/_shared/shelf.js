@@ -33,7 +33,7 @@ export const STATES = `${ home() }/${ STATES_DIR }`;
 export const LANES = `${ home() }/${ LANES_FILE }`;
 export const USAGE = `${ home() }/${ USAGE_FILE }`;
 export const SESSIONS = `${ home() }/${ SESSIONS_DIR }`;
-const THREADS = `${ home() }/${ THREADS_FILE }`;
+export const THREADS = `${ home() }/${ THREADS_FILE }`;
 export const TICKS = `${ home() }/${ TICKS_DIR }`;
 
 /**

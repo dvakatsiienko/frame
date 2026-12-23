@@ -14,6 +14,8 @@ type laneRecord struct {
 	Ticket      string `json:"ticket,omitempty"`
 	Coordinator string `json:"coordinator,omitempty"`
 	What        string `json:"what,omitempty"`
+	// the app a member serves, as it linked it; whether it still runs is the glide card's own ask
+	App *laneApp `json:"app,omitempty"`
 	// session id → role, so a replaced member still running beside its successor keeps its row
 	Members map[string]string `json:"members"`
 }
@@ -47,6 +49,7 @@ func laneOf(lane string, threads []thread) (laneRecord, bool) {
 		record.Ticket = cmp.Or(record.Ticket, t.Ticket)
 		record.Coordinator = cmp.Or(record.Coordinator, t.Coordinator)
 		record.What = cmp.Or(record.What, t.What)
+		record.App = cmp.Or(record.App, t.App)
 	}
 	return record, len(members) > 0
 }
