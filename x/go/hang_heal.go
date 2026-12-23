@@ -122,7 +122,7 @@ type hangTail struct {
 	LoopCount int
 }
 
-// cc 2.1.331's dialog words as its registry writes them (x-mod-stash's dialog-wake.ts keeps the same table)
+// cc 2.1.331's dialog words as its registry writes them
 var hangDialogs = map[string]string{
 	"goal proposal":     "permission",
 	"input needed":      "question",
@@ -137,17 +137,18 @@ const minuteMs = int64(time.Minute / time.Millisecond)
 func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
 	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, Deliver: k.Deliver}
 	var events []hangEvent
-	// a wing or tilde that is gone reads nothing: its members' events go to main
-	isOwnerLive := map[string]bool{}
+	// a wing or tilde that is gone reads nothing: its members' events go to main, and their dialogs too while it stands on one
+	isOwnerLive, isOwnerOnDialog := map[string]bool{}, map[string]bool{}
 	for _, s := range seen {
 		if s.Alive && s.Record != nil {
 			isOwnerLive[ownerLabel(*s.Record)] = true
+			isOwnerOnDialog[ownerLabel(*s.Record)] = s.Status == "waiting" && hangDialogs[s.WaitingFor] != ""
 		}
 	}
 	say := func(kind string, hint bool, r hangRow, text string) {
 		next.LastID++
 		to := hangTo(r)
-		if (strings.HasPrefix(to, ownerWingPrefix) || to == ownerTilde) && !isOwnerLive[to] {
+		if (strings.HasPrefix(to, ownerWingPrefix) || to == ownerTilde) && (!isOwnerLive[to] || kind == "dialog" && isOwnerOnDialog[to]) {
 			to = ownerMain
 		}
 		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: to, Text: text})
@@ -211,7 +212,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		}
 		r.State, r.Since = hangState(s, now)
 		// a tool stretch is one call, known by when it opened; a dialog stretch outlives cc redrawing it, so a second dialog
-		// inside one tick reads as the first (x-mod-stash's dialog wake reads it the same way)
+		// inside one tick reads as the first
 		// an idle stretch starts anew with each turn, one too short for a tick to see included
 		if had && old.State == r.State && r.State != "idle" && (r.State != "tool" || old.Since == r.Since || s.Tail.OpenSince == 0 && old.Tool == s.Tail.OpenTool) {
 			r.Since, r.Told = old.Since, old.Told

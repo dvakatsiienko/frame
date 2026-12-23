@@ -694,7 +694,7 @@ export async function wakerStep($: EngineInterface) {
 }
 
 // a hidden part is off whole, and its expiry runs only while shown, so a `since` it left behind means no shift
-export async function isShiftOn(
+async function isShiftOn(
   $: EngineInterface,
   key: { since?: number } | undefined,
 ) {

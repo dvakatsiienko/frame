@@ -1704,10 +1704,11 @@ async function mainClio($: Engine, on: Parameters<typeof session>[ 1 ]) {
     lines: string[],
     stamp = s.clock.now(),
     toldRules: string[] = [],
+    rows: { sid: string; state: string }[] = [],
   ) => {
     s.files.set(
       `${ HANG_DIR }/status.json`,
-      JSON.stringify({ deliver, stamp, toldRules }),
+      JSON.stringify({ deliver, rows, stamp, toldRules }),
     );
     s.files.set(`${ HANG_DIR }/events.jsonl`, lines.join('\n'));
   };
@@ -1776,7 +1777,7 @@ test("an event for the main clio and dima's hint reach its next prompt, once", a
   s.watcher(true, []);
   await s.clock.advance(4_000);
   s.watcher(true, [
-    event(1, 'clio-main', { text: 'codie is gone' }),
+    event(1, 'clio-main', { kind: 'crash', text: 'codie is gone' }),
     event(2, 'dima', {
       hint: true,
       kind: 'tool',
@@ -1803,19 +1804,26 @@ for (const [ what, kind, hint, turns ] of [
   [ 'a hung member', 'hang', false, 1 ],
   [ 'a stuck ping', 'held-ping', false, 1 ],
   [ "dima's hint", 'tool', true, 0 ],
-  [ 'a dialog told', 'dialog', false, 0 ],
+  [ 'a member on a dialog', 'dialog', false, 1 ],
 ] as const)
   test(`${ what } for an idle main clio: ${ turns } turn`, async ($, on) => {
     const s = await mainClio($, on);
     s.watcher(true, []);
     await s.clock.advance(4_000);
-    s.watcher(true, [
-      event(1, hint ? 'dima' : 'clio-main', {
-        hint,
-        kind,
-        text: 'codie is gone',
-      }),
-    ]);
+    s.watcher(
+      true,
+      [
+        event(1, hint ? 'dima' : 'clio-main', {
+          hint,
+          kind,
+          sid:  'dial0001',
+          text: 'codie is gone',
+        }),
+      ],
+      undefined,
+      [],
+      [{ sid: 'dial0001', state: kind }],
+    );
     await s.clock.advance(4_000);
     await s.clock.advance(4_000);
     expect(s.sent.filter((t) => t.startsWith('🩺'))).toEqual(
@@ -1902,6 +1910,38 @@ test('a stuck ping wakes the main clio inside a pace park, the idle line riding 
   await s.clock.advance(4_000);
   expect(s.sent.filter((t) => t.startsWith('🩺'))).toEqual([
     '🩺 hang-heal: mods idle 10 min\n🩺 hang-heal: a ping stuck 12 min',
+  ]);
+});
+
+test('a spent window holds two dialogs; at its reset one turn names the one still open', async ($, on) => {
+  const s = await mainClio($, on);
+  const resetsAt = s.clock.now() + 60_000;
+  s.files.set(
+    '/home/.claude/shelf/cc-usage-window.json',
+    JSON.stringify({
+      rate_limits: {
+        five_hour: { resets_at: resetsAt / 1000, used_percentage: 100 },
+      },
+      written_at: s.clock.now() / 1000,
+    }),
+  );
+  const lines = [ 'open0001', 'shut0001' ].map((sid, i) =>
+    event(i + 1, 'clio-main', { sid, text: `${ sid } on a dialog` }),
+  );
+  const rows = (shut: string) => [
+    { sid: 'open0001', state: 'dialog' },
+    { sid: 'shut0001', state: shut },
+  ];
+  s.watcher(true, []);
+  await s.clock.advance(4_000);
+  s.watcher(true, lines, undefined, [], rows('dialog'));
+  await s.clock.advance(8_000);
+  const inWindow = s.sent.filter((t) => t.startsWith('🩺'));
+  s.watcher(true, lines, undefined, [], rows('working'));
+  await s.clock.advance(60_000);
+  expect([ inWindow, s.sent.filter((t) => t.startsWith('🩺')) ]).toEqual([
+    [],
+    [ '🩺 hang-heal: open0001 on a dialog' ],
   ]);
 });
 

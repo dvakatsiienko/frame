@@ -52,10 +52,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `orbit-tool.ts` — its schema and ops, the ask counter
 - `cold-send.ts` — ❄️ a send to a cold thread, back unsent
 - `crow-relay.ts` — crow's wake line, sent from clio's thread
-- `dialog-wake.ts` — a member on a cc dialog, due to its clio
-- `parked-wake.ts` — a parked lane's wake, said once to its clio
 - `quiet-commands.ts` — `/quiet`, `/quiet-delivery-test`
-- `quiet-ledger.ts` — a silent member, a stuck ping
 - `quiet-receive.ts` — a member's ping reaching clio, judged; the answer slot
 - `quiet-release.ts` — the held pings' release
 - `quiet-send.ts` — a SendMessage to clio: its answer, its sender's line
@@ -79,9 +76,8 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `last-handoff.ts` — the handoff it leaves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
-- `parked-shelf.ts` — `parked-holds/`, for hang-heal
 - `pids.ts` — live pids, one held `sh`
-- `quiet-books.ts` — `quiet-log/<day>.jsonl`, the alarms, a silent member
+- `quiet-books.ts` — `quiet-log/<day>.jsonl`
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
 - `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
 - `rounds.ts` — the round count and `lane-rounds.json`
@@ -119,7 +115,6 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 
 ### the outer doors
 - `script-line.ts` — a script's line, never his
-- `ticket-chunk.ts` — a lane's next chunk as its linear ticket says, cached
 - `x-cli.ts` — `xRead`, every `x … --json` read
 
 ## checking a change

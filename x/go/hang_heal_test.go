@@ -112,6 +112,22 @@ func TestHangStepDialogNamesWhatItAsks(t *testing.T) {
 	}
 }
 
+// a coordinator on a dialog of its own reads nothing until it is answered, so main hears its member's too
+func TestHangStepDialogOfABlockedCoordinatorsMemberGoesToMain(t *testing.T) {
+	t.Parallel()
+	for status, want := range map[string]string{"idle": "dialog→tilde", "waiting": "dialog→clio-main dialog→clio-main"} {
+		got := kinds(tickFor(t, 4, func(int64) []hangSeen {
+			codie, tilde := member("waiting"), member(status)
+			codie.Record.Coordinator, codie.WaitingFor, tilde.WaitingFor = ownerTilde, "permission prompt", "permission prompt"
+			tilde.SID, tilde.Record = "s2", &thread{SessionID: "s2", Role: ownerTilde, Display: "🪼 tilde"}
+			return []hangSeen{codie, tilde}
+		}))
+		if got != want {
+			t.Fatalf("tilde %s: events %q, want %q", status, got, want)
+		}
+	}
+}
+
 // 14 Dec 12:56: «🩺 unknown: dialog» named no thread and no place, so dima could not find the dialog
 func TestHangStepDialogSaysWhereItStands(t *testing.T) {
 	t.Parallel()

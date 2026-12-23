@@ -223,7 +223,7 @@ export async function settleReply(
   return red ? { ...r, block: red } : r;
 }
 
-// the end of a turn that is the session's own work: the idle clock of the parked wake, which a mod's reload row moves not
+// the end of a turn that is the session's own work: the thread's idle clock, which a mod's reload row moves not
 export async function stampTurn($: EngineInterface, sid: string, at: number) {
   if (turn.pinged) return;
   const was = (await $.store.get(REPLY + sid)) as Reply | undefined;
