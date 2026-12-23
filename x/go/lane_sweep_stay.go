@@ -29,6 +29,46 @@ func unmergedStay(tree, branch, main string) string {
 	return mergedPrStay(tree, branch, main, commits, why)
 }
 
+// a commit made on a detached head and then left is held by the tree's own reflog alone, which goes with the tree. what the
+// branch's reflog holds too was left by its own lane, and an amended commit lives on in the next one
+func leftCommitStay(tree, branch, main string) string {
+	log, _ := gitIn(tree, "reflog", "show", "--format=%H %gs", "HEAD")
+	if !log.ok {
+		return "its reflog did not read"
+	}
+	onBranch := ""
+	if branch != "" {
+		kept, _ := gitIn(tree, "reflog", "show", "--format=%H", "refs/heads/"+branch, "--")
+		onBranch = kept.out
+	}
+	var made []string
+	newer := ""
+	for entry := range strings.SplitSeq(log.out, "\n") {
+		sha, did, _ := strings.Cut(entry, " ")
+		if isCommitEntry(did) && !strings.HasPrefix(newer, "commit (amend)") && !strings.Contains(onBranch, sha) {
+			made = append(made, sha)
+		}
+		newer = did
+	}
+	if len(made) == 0 {
+		return ""
+	}
+	// --all is every ref and this tree's head
+	left, _ := gitIn(tree, append(append([]string{"rev-list"}, made...), "--not", "--all")...)
+	if !left.ok {
+		return "git rev-list failed"
+	}
+	lost := slices.DeleteFunc(strings.Fields(left.out), mainCarries(main))
+	if len(lost) == 0 {
+		return ""
+	}
+	return plural(len(lost), "commit") + " only its reflog holds: " + short(lost[0])
+}
+
+func isCommitEntry(did string) bool {
+	return slices.ContainsFunc([]string{"commit", "cherry-pick", "am:", "revert"}, func(made string) bool { return strings.HasPrefix(did, made) })
+}
+
 // why a branch is not at its end though main may carry it: a stash names it, or its lane has not begun, since it never got a
 // commit of its own. a branch past main holds commits, whatever its reflog says; at main, its reflog is the one witness, and
 // one that does not read says it has not begun
@@ -48,10 +88,8 @@ func unendedBranchStay(main, ref string) string {
 	}
 	log, _ := gitIn(main, "reflog", "show", "--format=%gs", "refs/heads/"+ref, "--")
 	for entry := range strings.SplitSeq(log.out, "\n") {
-		for _, made := range []string{"commit", "cherry-pick", "am:", "revert"} {
-			if strings.HasPrefix(entry, made) {
-				return ""
-			}
+		if isCommitEntry(entry) {
+			return ""
 		}
 	}
 	return "its lane has not begun: no commit of its own"
@@ -75,7 +113,11 @@ func processesSitting() sittingRead {
 		got, _ := run("", nil, "", "lsof", "-w", "-d", "cwd", "-Fpcn")
 		rows = lsofCwds(got.out)
 	}
-	// a list that lacks this very process did not read
+	return sittingOf(rows)
+}
+
+// a list that lacks this very process did not read
+func sittingOf(rows []sittingRow) sittingRead {
 	return sittingRead{rows, !slices.ContainsFunc(rows, func(row sittingRow) bool { return row.pid == os.Getpid() })}
 }
 

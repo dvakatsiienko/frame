@@ -35,15 +35,22 @@ func branchStay(main, ref, uncarried string, carried func(sha string) bool) (str
 }
 
 func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
-	if tips.local != "" {
-		if deleted, _ := gitIn(main, "update-ref", "-d", "refs/heads/"+ref, tips.local); !deleted.ok {
-			return "⚠ " + ref + " stays: it moved since the read", false
-		}
+	if tips == (branchTips{}) {
+		return "⚠ " + ref + " stays: no tip of it was read", false
 	}
+	// origin first: a local branch gone before a refused push would strand the one on origin, where no sweep looks
 	if tips.remote != "" {
 		// a ref delete carries no commit for the pre-push gates to read
 		if deleted, _ := gitIn(main, "-c", "core.hooksPath=/dev/null", "push", "-q", "--force-with-lease=refs/heads/"+ref+":"+tips.remote, "origin", ":refs/heads/"+ref); !deleted.ok {
-			return "⚠ " + ref + " stays on origin: the delete failed or it moved since the read", false
+			return "⚠ " + ref + " stays: origin kept it, the delete failed or it moved since the read", false
+		}
+	}
+	if tips.local != "" {
+		if deleted, _ := gitIn(main, "update-ref", "-d", "refs/heads/"+ref, tips.local); !deleted.ok {
+			if tips.remote != "" {
+				return "⚠ " + ref + " stays: it moved since the read, the one on origin is gone, its tip " + short(tips.remote), false
+			}
+			return "⚠ " + ref + " stays: it moved since the read", false
 		}
 	}
 	return ref + " gone, its tip " + short(cmp.Or(tips.local, tips.remote)), true

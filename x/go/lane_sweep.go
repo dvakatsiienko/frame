@@ -53,11 +53,11 @@ func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err er
 	isGoing := func(path string) bool {
 		return slices.ContainsFunc(trees, func(t laneTree) bool { return t.path == path && t.reason == "" })
 	}
-	refs, err := mustGitIn(main, "for-each-ref", "for-each-ref", "--format=%(refname:short)", "refs/heads/codie/", "refs/heads/scratch/")
+	refs, err := mustGitIn(main, "for-each-ref", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/codie/", "refs/heads/scratch/")
 	if err != nil {
 		return nil, err
 	}
-	for _, ref := range strings.Fields(refs) {
+	for ref := range strings.FieldsSeq(refs) {
 		if slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref && !isGoing(e.path) }) {
 			continue
 		}
@@ -135,27 +135,25 @@ func (rows sweepRows) staying() sweepRows {
 }
 
 // takes each row the yes approved that a fresh read right before it still passes, one refusal never stopping the rest: a tree
-// written to since the plan (a commit, a .scratch/ file, a session) stays, with why. a taken tree's lane branch goes after it;
-// the hook shims point home once
+// written to since the plan (a commit, a .scratch/ file, a session) stays, with why. the
+// hook shims point home once
 func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 	var errs []error
 	trees, branches := approved.going()
 	removed := ""
 	for _, tree := range trees {
-		listed, err := treesOf(main)
-		if err != nil {
-			return taken, errors.Join(append(errs, err)...)
-		}
-		i := slices.IndexFunc(listed, func(e worktreeEntry) bool { return e.path == tree.path })
-		if i < 0 {
-			tree.reason = "no longer a worktree"
-			taken.trees = append(taken.trees, tree)
-			continue
-		}
-		row := sweptTree(main, listed[i], processesSitting())
-		if row.reason == "" {
-			if err := removeTree(main, row.path); err != nil {
-				errs = append(errs, errors.New(home(row.path)+": "+err.Error()))
+		row := tree
+		again := treeAgain(main, tree.path, func(e worktreeEntry) string {
+			row = sweptTree(main, e, processesSitting())
+			return row.reason
+		})
+		if row.reason = again(); row.reason == "" {
+			if err := removeTree(main, row.path, again); err != nil {
+				var fail *Fail
+				// a tree written to since is held, not failed
+				if !errors.As(err, &fail) || !fail.Refused {
+					errs = append(errs, errors.New(home(row.path)+": "+err.Error()))
+				}
 				row.reason = err.Error()
 			}
 		}
@@ -164,10 +162,6 @@ func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 			continue
 		}
 		removed = row.path
-		isNamed := slices.ContainsFunc(branches, func(b laneBranch) bool { return b.ref == row.branch })
-		if isSweptBranch(row.branch) && !isNamed {
-			branches = append(branches, laneBranch{ref: row.branch})
-		}
 	}
 	for _, branch := range branches {
 		branch.reason, branch.tips = finishedBranchStay(asDima, main, branch.ref, nil)
@@ -186,5 +180,3 @@ func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 	}
 	return taken, errors.Join(errs...)
 }
-
-func isSweptBranch(ref string) bool { return isLaneBranch(ref) || isLocalBranch(ref) }

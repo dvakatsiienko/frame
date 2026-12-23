@@ -16,6 +16,9 @@ import (
 // a folder git lists whole is read file by file; past this many files it is named by its folder and a count
 const filesNamed = 3
 
+// inside a folder git ignores whole, a folder named out/ or build/ may hold anybody's work: only what no hand writes passes
+var installed = regexp.MustCompile(`(^|/)(node_modules|__pycache__)/|(^|/)\.DS_Store$`)
+
 // what a tree's ignored paths come to: held keeps the tree, each named with its cause; trashed goes to the Trash before the
 // tree does, a file on the repo's list or a log or a cache by its name. the rest an install, a build or a seed makes again
 type ignoredRead struct {
@@ -25,12 +28,12 @@ type ignoredRead struct {
 }
 
 func readIgnored(tree, main string, listed []string) (read ignoredRead) {
-	if !slices.ContainsFunc(listed, func(path string) bool { return !disposable.MatchString(path) }) {
+	if !slices.ContainsFunc(listed, func(path string) bool { return !disposable.MatchString(path) || inScratch(path) }) {
 		return read
 	}
 	rows, unread := remadeRows(main)
 	for _, path := range listed {
-		if disposable.MatchString(path) {
+		if disposable.MatchString(path) && !inScratch(path) {
 			continue
 		}
 		files, err := filesUnder(tree, path)
@@ -40,7 +43,11 @@ func readIgnored(tree, main string, listed []string) (read ignoredRead) {
 		}
 		var held, trashed []string
 		for _, file := range files {
-			if disposable.MatchString(file) {
+			if inScratch(file) {
+				held = append(held, file)
+				continue
+			}
+			if installed.MatchString(file) {
 				continue
 			}
 			why, isSeed := seedCopy(tree, main, file)
@@ -61,6 +68,9 @@ func readIgnored(tree, main string, listed []string) (read ignoredRead) {
 	}
 	return read
 }
+
+// a scratch folder at any depth holds plans and notes, whatever its files are called
+func inScratch(path string) bool { return strings.Contains("/"+path, "/.scratch/") }
 
 func byFolder(path string, files []string) []string {
 	if len(files) > filesNamed {
@@ -101,6 +111,10 @@ func seedCopy(tree, main, file string) (why string, isSeed bool) {
 	if err != nil {
 		return "", false
 	}
+	// main's link into this tree would let the file vouch for itself
+	if strings.HasPrefix(resolved(filepath.Join(main, file)), resolved(tree)+string(filepath.Separator)) {
+		return "", false
+	}
 	theirs, err := os.ReadFile(filepath.Join(main, file))
 	if err == nil && string(ours) == string(theirs) {
 		return "", true
@@ -114,38 +128,65 @@ func seedCopy(tree, main, file string) (why string, isSeed bool) {
 	return "", true
 }
 
-// a pad at a base64 line's end is no assignment: a value starting with = is not read as one, so no secret prints as a key
+// a pad at a base64 line's end is no assignment: a value starting with = is not read as one, and a blank key counts only when
+// main has it or it is written as env keys are, so a secret's last line is neither lost nor printed as a key
 var envLine = regexp.MustCompile(`^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^=\s].*)?$`)
+
+var upperKey = regexp.MustCompile(`^[A-Z0-9_]+$`)
+
+// a key main lacks is known by its look: a long run of capitals and digits is a secret's own line
+func isEnvName(key string) bool {
+	return upperKey.MatchString(key) && (strings.Contains(key, "_") || len(key) < 16)
+}
 
 // the first thing an env file holds that main's lacks, "" when every value is empty or main's own
 func ownEnv(ours, theirs string) string {
-	known := strings.Split(strings.ReplaceAll(theirs, "\r\n", "\n"), "\n")
-	inKey, quote := "", ""
-	for i, line := range strings.Split(strings.ReplaceAll(ours, "\r\n", "\n"), "\n") {
-		found := envLine.FindStringSubmatch(line)
-		if inKey != "" {
-			found = nil
-		}
-		isKnown := strings.TrimSpace(line) == "" || slices.Contains(known, line)
+	known := map[string]bool{}
+	keys := map[string]bool{}
+	for _, row := range envRows(theirs, func(string) bool { return true }) {
+		known[row.line], keys[row.key] = true, true
+	}
+	for i, row := range envRows(ours, func(key string) bool { return keys[key] || isEnvName(key) }) {
+		isBlank := strings.TrimSpace(row.line) == "" || row.isStart && strings.Trim(row.value, `"' `) == ""
 		switch {
-		case isKnown:
-		case inKey != "":
-			return inKey + " is not the main checkout's"
-		case found == nil:
+		case isBlank || known[row.line]:
+		case row.key != "":
+			return row.key + " is not the main checkout's"
+		default:
 			return fmt.Sprintf("line %d is not in the main checkout's", i+1)
-		case strings.Trim(found[2], `"' `) != "":
-			return found[1] + " is not the main checkout's"
-		}
-		// a quoted value may run over lines: each belongs to its key until the quote closes
-		if found != nil {
-			if value := found[2]; value != "" && strings.ContainsAny(value[:1], "\"'`") && !strings.Contains(value[1:], value[:1]) {
-				inKey, quote = found[1], value[:1]
-			}
-		} else if inKey != "" && strings.Contains(line, quote) {
-			inKey = ""
 		}
 	}
 	return ""
+}
+
+// one line of an env file and the key it belongs to: a quoted value may run over lines, each its key's until the quote closes
+type envRow struct {
+	line, key, value string
+	isStart          bool
+}
+
+func envRows(text string, isKey func(key string) bool) (rows []envRow) {
+	key, quote := "", ""
+	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		if key != "" {
+			rows = append(rows, envRow{line: line, key: key})
+			if strings.Contains(line, quote) {
+				key = ""
+			}
+			continue
+		}
+		found := envLine.FindStringSubmatch(line)
+		if found == nil || !isKey(found[1]) {
+			rows = append(rows, envRow{line: line})
+			continue
+		}
+		value := found[2]
+		rows = append(rows, envRow{line: line, key: found[1], value: value, isStart: true})
+		if value != "" && strings.ContainsAny(value[:1], "\"'`") && !strings.Contains(value[1:], value[:1]) {
+			key, quote = found[1], value[:1]
+		}
+	}
+	return rows
 }
 
 // a copy of each file goes to the Trash in one folder named for the tree, so the tree itself is untouched when the Trash refuses
@@ -167,6 +208,17 @@ func trashCopies(tree string, files []string) error {
 		return fmt.Errorf("the Trash did not take %s: %v %s", plural(len(files), "file"), err, strings.TrimSpace(string(out)))
 	}
 	return nil
+}
+
+// each file's size and time, so one written to after its copy is seen
+func stampsOf(tree string, files []string) string {
+	var stamps strings.Builder
+	for _, file := range files {
+		if info, err := os.Lstat(filepath.Join(tree, file)); err == nil {
+			fmt.Fprintln(&stamps, file, info.Size(), info.ModTime().UnixNano())
+		}
+	}
+	return stamps.String()
 }
 
 // a link is copied as a link, whatever it points at; a pipe or a socket is refused, since a read of one hangs

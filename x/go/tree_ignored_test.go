@@ -24,9 +24,18 @@ func TestReadIgnoredHoldsOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 		{"a key over lines, main's own", ".env", key, "NEXT=1\n" + strings.TrimSuffix(key, "NEXT=1\n"), ""},
 		{"a key over lines, blanked by the seed", ".env", key, strings.Replace(key, "\"-----BEGIN", "", 1), ""},
 		{"a key over lines, one line its own", ".env", key, strings.Replace(key, "Qx3k9==", "Zs3cret9==", 1), ".env (KEY is not the main checkout's)"},
+		{"a key after a value over lines", ".env", "KEY=\"a\nB=c\"\n", "KEY=\"a\nB=c\"\nMINE=s3cret\n", ".env (MINE is not the main checkout's)"},
+		{"the tail of a blanked value, then a line of its own", ".env", "KEY=\"a\nQx3k9s3cret=\"\n", "KEY=\nQx3k9s3cret=\"\ns3cret two\n", ".env (line 3 is not in the main checkout's)"},
+		{"a secret line with one pad", ".env", "A=1\n", "A=1\ns3cretTok=\n", ".env (line 2 is not in the main checkout's)"},
+		{"a base32 line with one pad", ".env", "A=1\n", "A=1\nJBSWY3DPEHPK3PXP=\n", ".env (line 2 is not in the main checkout's)"},
 		{"a bare base64 line", ".env", "A=1\n", "A=1\ns3cret==\n", ".env (line 2 is not in the main checkout's)"},
 		{"another file blanked is no seed", "keys.json", "A=1\n", "A=\n", "keys.json"},
 		{"a folder that is main's copy", ".runtime/a.js", "a\n", "a\n", ""},
+		{"a plan in a scratch folder's own out/", ".scratch/out/plan.md", "", "a plan\n", ".scratch/out/plan.md"},
+		{"work in an ignored folder's own out/", ".runtime/out/notes.md", "", "a note\n", ".runtime/out/notes.md"},
+		{"a log in a scratch folder", ".scratch/run.log", "", "a run\n", ".scratch/run.log"},
+		{"an install inside a scratch folder", ".scratch/node_modules/p/plan.md", "", "a plan\n", ".scratch/node_modules/p/plan.md"},
+		{"what an install left in a folder", ".runtime/node_modules/a/i.js", "", "x\n", ""},
 		{"a folder with one file of its own", ".runtime/a.js", "a\n", "b\n", ".runtime/a.js"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -38,6 +47,7 @@ func TestReadIgnoredHoldsOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 			}
 			write(t, filepath.Join(tree, c.file), c.tree)
 			listed := c.file
+			// git lists an ignored folder whole
 			if dir, _, isFolder := strings.Cut(c.file, "/"); isFolder {
 				listed = dir + "/"
 			}
@@ -106,19 +116,30 @@ func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
 	}
 }
 
-// git deletes an ignored file without a word, so one that comes while the Trash works keeps the tree
-func TestRemoveTreeKeepsATreeAnIgnoredFileCameTo(t *testing.T) {
+// git deletes an ignored file without a word, and a detached commit's only name, so what comes while the Trash works keeps the tree
+func TestRemoveTreeKeepsATreeWrittenToWhileTheTrashWorks(t *testing.T) {
 	t.Parallel()
+	for _, c := range []struct{ name, does, why string }{
+		{"an ignored file", `echo his > "$TREE/key.json"`, "written to while it was read: key.json"},
+		{"a line in the log just copied", `echo more >> "$TREE/run.log"`, "written to while it was read: run.log"},
+		{"a commit", `cd "$TREE" && echo work > work.txt && git add work.txt && git commit -q -m work`, "1 commit on no remote"},
+	} {
+		t.Run(c.name, func(t *testing.T) { t.Parallel(); keptWhileTrashed(t, c.does, c.why) })
+	}
+}
+
+func keptWhileTrashed(t *testing.T, does, why string) {
+	t.Helper()
 	main, tree := sweepWorld(t)
 	write(t, filepath.Join(main, ".git/info/exclude"), "*.log\nkey.json\n")
 	write(t, filepath.Join(tree, "run.log"), "a run\n")
 	ageTree(t, tree)
 	bin := t.TempDir()
-	write(t, filepath.Join(bin, "trash"), "#!/bin/sh\nmv \"$2\" "+t.TempDir()+"/ && echo his > "+tree+"/key.json\n")
+	write(t, filepath.Join(bin, "trash"), "#!/bin/sh\nmv \"$2\" "+t.TempDir()+"/ && "+does+"\n")
 
-	got := xIn(t, main, []string{strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1)}, "lane", "decamp", tree, "--apply")
+	got := xIn(t, main, []string{strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TREE=" + tree}, "lane", "decamp", tree, "--apply")
 
-	if !exists(filepath.Join(tree, "key.json")) || !exists(filepath.Join(tree, "run.log")) || !strings.Contains(got.stdout, "written to while it was read: key.json") {
-		t.Errorf("want the tree whole, key.json named: exit %d\n%s", got.code, got.stdout)
+	if !exists(filepath.Join(tree, "run.log")) || !strings.Contains(got.stdout, why) {
+		t.Errorf("want the tree whole, named «%s»: exit %d\n%s", why, got.code, got.stdout)
 	}
 }

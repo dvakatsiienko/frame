@@ -118,7 +118,9 @@ func mergedPrTip(as, main, ref string) (string, string) {
 	if err != nil {
 		return "", "its prs did not read"
 	}
-	if slices.ContainsFunc(prs, func(pr prOfSha) bool { return pr.MergedAt != nil && pr.Head.Ref == ref }) {
+	if slices.ContainsFunc(prs, func(pr prOfSha) bool {
+		return pr.MergedAt != nil && pr.Head.Ref == ref && (tip == pr.Head.Sha || isAncestor(main, tip, pr.Head.Sha))
+	}) {
 		return tip, ""
 	}
 	return "", "no merged pr carries " + short(tip)
@@ -158,7 +160,7 @@ func finishedBranchStay(as, main, ref string, freed func(tree string) bool) (str
 }
 
 func laneFamilyBranches(main string) ([]string, error) {
-	listed, err := mustGitIn(main, "for-each-ref", append([]string{"for-each-ref", "--format=%(refname:short)"}, laneBranchRefs...)...)
+	listed, err := mustGitIn(main, "for-each-ref", append([]string{"for-each-ref", "--format=%(refname:lstrip=2)"}, laneBranchRefs...)...)
 	return strings.Fields(listed), err
 }
 
@@ -172,7 +174,9 @@ func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 		line.detail = "the branches did not read: " + err.Error()
 		return line
 	}
-	freed := func(tree string) bool { return slices.Contains(plan.clean, tree) }
+	freed := func(tree string) bool {
+		return slices.ContainsFunc(slices.Concat(plan.clean, plan.swept), func(t laneTree) bool { return t.path == tree })
+	}
 	var going, staying []string
 	for _, ref := range refs {
 		if ref == headRef {

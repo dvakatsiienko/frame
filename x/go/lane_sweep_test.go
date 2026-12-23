@@ -81,10 +81,26 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	live := detached("live", "origin/main")
 	worked := detached("worked", "origin/main")
 	young := detached("young", "origin/main")
+	left := detached("left", "origin/main")
+	commitIn(left, "left")
+	leftSha := gitT(t, left, "rev-parse", "--short=7", "HEAD")
+	gitT(t, left, "checkout", "-q", "--detach", "origin/main")
+	commitIn(left, "typo")
+	gitT(t, left, "commit", "-q", "--amend", "-m", "typo fixed")
+	gitT(t, left, "update-ref", "refs/heads/kept", "HEAD")
+	gitT(t, left, "checkout", "-q", "--detach", "origin/main")
+	aside := at("aside")
+	gitT(t, main, "worktree", "add", "-q", aside, "-b", "codie/aside", "origin/main")
+	commitIn(aside, "aside")
+	gitT(t, aside, "checkout", "-q", "--detach")
+	commitIn(aside, "aside-too")
+	asideSha := gitT(t, aside, "rev-parse", "--short=7", "HEAD")
+	gitT(t, aside, "checkout", "-q", "codie/aside")
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "codie/aside")
 	fresh := detached("verify-fresh", "origin/main")
 	wing := at("clio-wing-1")
 	gitT(t, main, "worktree", "add", "-q", wing, "-b", "clio-wing-1", "origin/main")
-	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, live, worked, wing} {
+	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, live, worked, left, aside, wing} {
 		ageTree(t, tree)
 	}
 	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
@@ -113,13 +129,15 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 		local:   "1 commit on no remote",
 		stashed: "a stash names its branch",
 		unbegun: "its lane has not begun: no commit of its own",
-		locked:  "a live session holds it",
+		locked:  "locked by hand: tilde's swaps",
 		dirty:   "changes in left.txt",
 		edited:  "changes in merged.txt",
 		scratch: "holds a file in .scratch/",
 		ignored: "ignored files no build or seed makes: key.secret",
 		live:    "a live session sits in it: ⚡ 🔧 probe (pid " + livePid + ")",
 		worked:  "a process works in it: git (pid " + workedPid + ")",
+		aside:   "1 commit only its reflog holds: " + asideSha,
+		left:    "1 commit only its reflog holds: " + leftSha,
 		young:   "recently touched: its git dir changed 47h0m0s ago, inside 48h0m0s",
 		fresh:   "recently touched: its git dir changed 1h0m0s ago, inside 2h0m0s",
 	} {
@@ -155,16 +173,22 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 	gitT(t, w.repo, "remote", "add", "origin", "https://github.com/o/r.git")
 	// the sweep fetches first: origin answers from the repo itself
 	gitT(t, w.repo, "config", "url."+w.repo+".insteadOf", "https://github.com/o/r.git")
+	gitT(t, w.repo, "config", "url."+w.repo+".pushInsteadOf", "https://github.com/o/r.git")
 	squashed := w.laneTree(t, "squashed")
 	write(t, filepath.Join(squashed, "y.txt"), "the pr\n")
 	gitT(t, squashed, "add", "y.txt")
 	gitT(t, squashed, "commit", "-q", "-m", "the pr")
 	merged := gitT(t, squashed, "rev-parse", "HEAD")
-	// another lane's tree, long done: it sits at origin/main with nothing of its own
+	// another lane's tree, long done: its commit is main's
 	other := filepath.Join(w.repo, ".claude/worktrees/other-lane")
-	gitT(t, w.repo, "worktree", "add", "-q", "--detach", other, "origin/main")
+	gitT(t, w.repo, "worktree", "add", "-q", other, "-b", "codie/FRM-2-other", "origin/main")
+	write(t, filepath.Join(other, "o.txt"), "the other lane\n")
+	gitT(t, other, "add", "o.txt")
+	gitT(t, other, "commit", "-q", "-m", "the other lane")
+	gitT(t, w.repo, "merge", "-q", "--ff-only", "codie/FRM-2-other")
+	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
 	ageTree(t, other)
-	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls/7": `{"merged":true,"head":{"ref":"codie/FRM-1-squashed","sha":"` + merged + `"}}`})
+	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls": `[]`, repoPath + "/pulls/7": `{"merged":true,"head":{"ref":"codie/FRM-1-squashed","sha":"` + merged + `"}}`})
 	keys := keysFixture(t, map[string]string{
 		"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder",
 		"keychain:x-token-linear-codie:x":  farFuture + ":tok-codie",
@@ -176,6 +200,9 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 
 	if exists(squashed) || exists(other) {
 		t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
+	}
+	if left := gitT(t, w.repo, "branch", "--list", "codie/FRM-2-other"); left != "" {
+		t.Errorf("a swept tree's merged branch must go with it, still there: %s\n%s", left, got.stdout)
 	}
 }
 
@@ -273,6 +300,29 @@ func TestDecampSweepRemovesNothingWhenOriginDoesNotFetch(t *testing.T) {
 
 	if got.code != 1 || !exists(tree) || !strings.Contains(got.stdout, "git fetch failed") {
 		t.Errorf("want the sweep red and the tree kept: exit %d, kept %v\n%s", got.code, exists(tree), got.stdout)
+	}
+}
+
+// a mac answers who sits where through lsof, which no test in the vm runs
+func TestSittingReadNamesAProcessInTheTreeAndHoldsAllWhenItIsBlind(t *testing.T) {
+	t.Parallel()
+	self := strconv.Itoa(os.Getpid())
+	rows := lsofCwds("p" + self + "\ncx\nfcwd\nn/r\np7\ncnode\nfcwd\nn/r/tree/app\np8\ncbash\nfcwd\nn/r/tree-2\n")
+	for _, c := range []struct {
+		tree, want string
+		isUnread   bool
+	}{
+		{"/r/tree", "a process works in it: node (pid 7)", false},
+		{"/r/tree-2", "a process works in it: bash (pid 8)", false},
+		{"/r/other", "", false},
+		{"/r/other", "the running processes did not read", true},
+	} {
+		if got := (sittingRead{rows, c.isUnread}).in(c.tree); got != c.want {
+			t.Errorf("%s: %q, want %q", c.tree, got, c.want)
+		}
+	}
+	if (sittingOf(rows)).unread || !(sittingOf(rows[1:])).unread {
+		t.Error("a list with this process reads, one without it does not")
 	}
 }
 

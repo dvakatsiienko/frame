@@ -18,6 +18,8 @@ func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) 
 // workStay answers why the tree's commits hold it: a named tree asks that they are saved, a swept one that they are merged
 func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() string) string {
 	reason := treeDirt(e.path, main, selves, workStay)
+	reason = strings.TrimPrefix(reason+", "+leftCommitStay(e.path, e.branch, main), ", ")
+	reason = strings.TrimSuffix(reason, ", ")
 	if e.locked {
 		// git worktree lock: a session working in it, git refuses to remove it either way
 		reason = strings.TrimPrefix(reason+", "+lockSays(e), ", ")

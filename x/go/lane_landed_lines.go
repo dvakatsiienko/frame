@@ -164,21 +164,21 @@ func roundsLine(frame, id string) landedLine {
 	return rounds
 }
 
-// sets plan.clean, which mergedBranchesLine reads, and plan.unlocks
+// sets plan.clean and plan.swept, which mergedBranchesLine reads
 func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 	id, main := plan.id, plan.main
 	trees := landedLine{name: "trees", ok: true, detail: "no lane tree under .claude/worktrees/"}
-	plan.clean, plan.unlocks, plan.swept = nil, nil, nil
+	plan.clean, plan.swept = nil, nil
 	var notes, infos []string
 	found, terr := laneTrees(main, repo, id, refs)
 	for _, tree := range found {
 		switch {
 		case tree.reason == "" && tree.staleLock != "":
-			plan.clean, plan.unlocks = append(plan.clean, tree.path), append(plan.unlocks, tree.path)
+			plan.clean = append(plan.clean, tree)
 			notes = append(notes, home(tree.path)+" is clean, its stale lock ("+tree.staleLock+") unlocked and the tree decamped on --apply")
 			continue
 		case tree.reason == "":
-			plan.clean = append(plan.clean, tree.path)
+			plan.clean = append(plan.clean, tree)
 			notes = append(notes, home(tree.path)+" is clean, decamped on --apply")
 			continue
 		}

@@ -17,13 +17,38 @@ func lockSays(e worktreeEntry) string {
 	if why, _ := staleLock(e); why != "" {
 		return "its lock is stale, " + why + ": git worktree unlock " + e.path
 	}
-	return "a live session holds it"
+	switch {
+	case lockHolder.MatchString(e.lockReason):
+		return "a live session holds it"
+	case e.lockReason != "":
+		return "locked by hand: " + e.lockReason
+	}
+	return "locked by hand"
 }
 
 // why a tree's lock no longer holds, "" while its holder lives or the lock names none; isGone only when no process holds the
 // pid, the one case landed unlocks by itself
 func staleLock(e worktreeEntry) (why string, isGone bool) {
 	return staleLockBy(e, processStarted)
+}
+
+// the lock is read again first: one put on since the plan is somebody's, and the tree's own re-read then keeps it
+func unlockStale(main string, tree laneTree) (string, error) {
+	listed, err := treesOf(main)
+	if err != nil {
+		return "", err
+	}
+	for _, e := range listed {
+		if e.path != tree.path {
+			continue
+		}
+		if why, isGone := staleLock(e); !isGone || why != tree.staleLock {
+			return "its lock changed since the plan, left as it is", nil
+		}
+		_, err := mustGitIn(main, "worktree unlock", "worktree", "unlock", tree.path)
+		return "unlocked", err
+	}
+	return "no longer a worktree", nil
 }
 
 // gone is the kernel's word alone (kill 0 answers no such process); a ps that did not run, or printed nothing for a

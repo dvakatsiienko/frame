@@ -113,7 +113,7 @@ func TestDecampReadsATreeLockAgainstItsHolder(t *testing.T) {
 			if stale := strings.Contains(said, "stale") && strings.Contains(said, "git worktree unlock "+tree); stale != c.stale {
 				t.Errorf("stale and naming the unlock: %v, want %v: %s", stale, c.stale, said)
 			}
-			if held := strings.Contains(said, "a live session holds it"); held == c.stale {
+			if held := strings.Contains(said, "a live session holds it") || strings.Contains(said, "locked by hand"); held == c.stale {
 				t.Errorf("reads as held: %v, want %v: %s", held, !c.stale, said)
 			}
 		})
@@ -147,9 +147,45 @@ func TestLandedReadsATreeLockAgainstItsHolder(t *testing.T) {
 			if named := strings.Contains(said, "stale") && strings.Contains(said, "unlock"); named != c.stale {
 				t.Errorf("names the stale lock: %v, want %v:\n%s", named, c.stale, said)
 			}
-			if held := strings.Contains(said, "a live session holds it"); held == c.stale {
+			if held := strings.Contains(said, "a live session holds it") || strings.Contains(said, "locked by hand"); held == c.stale {
 				t.Errorf("reads as held: %v, want %v:\n%s", held, !c.stale, said)
 			}
 		})
+	}
+}
+
+// an unlock writes in the tree's git dir: another lane's tree this landing unlocks is still taken, its age the plan's read
+func TestLandedTakesAnotherLanesVerifyTreeAStaleLockAloneHeld(t *testing.T) {
+	t.Parallel()
+	w := newLandedWorld(t)
+	write(t, filepath.Join(w.repo, "other.txt"), "another lane\n")
+	gitT(t, w.repo, "add", "other.txt")
+	gitT(t, w.repo, "commit", "-q", "-m", "🔧 herdr: another lane's step (FRM-12)")
+	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+	sha := gitT(t, w.repo, "rev-parse", "HEAD")
+	verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+sha[:9])
+	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, sha)
+	lockTree(t, w.repo, verify, ccLock(deadPid(t), "Tue Nov 10 17:25:12 2026"))
+	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
+
+	_, got := w.landed(t, "--apply")
+
+	if exists(verify) {
+		t.Errorf("the tree must go once unlocked:\n%s", got.stdout)
+	}
+}
+
+// a lock put on between the plan and the yes is somebody's: it is left, and the tree with it
+func TestUnlockStaleLeavesALockPutOnSinceThePlan(t *testing.T) {
+	t.Parallel()
+	main, path := sweepWorld(t)
+	lockTree(t, main, path, "held by hand")
+	tree := laneTree{path: path, staleLock: "pid 1 is gone"}
+
+	if said, err := unlockStale(main, tree); err != nil || said == "unlocked" {
+		t.Fatalf("said %q, err %v", said, err)
+	}
+	if listed, _ := treesOf(main); !listed[1].locked {
+		t.Error("the new lock was taken off")
 	}
 }

@@ -36,7 +36,14 @@ func decampMerged(d *mergeDecision) []string {
 			notes = append(notes, home(e.path)+" stays: "+reason+"; x lane landed <ticket> --pr "+d.PR+" --apply takes it once clean")
 			continue
 		}
-		notes = append(notes, decampTree(main, e.path))
+		again := treeAgain(main, e.path, func(e worktreeEntry) string {
+			reason, judged := whyMergedTreeStays(d, e, main, selves, landed)
+			if !judged {
+				return "it moved off the landed head"
+			}
+			return reason
+		})
+		notes = append(notes, decampTree(main, e.path, again))
 	}
 	if d.Merged != "" {
 		if note, _ := laneBranchNote(asDima, main, d.Repo, d.headRef, d.Head); note != "" {
@@ -46,8 +53,8 @@ func decampMerged(d *mergeDecision) []string {
 	return notes
 }
 
-func decampTree(main, path string) string {
-	if err := removeTree(main, path); err != nil {
+func decampTree(main, path string, again func() string) string {
+	if err := removeTree(main, path, again); err != nil {
 		return "⚠ " + home(path) + " stays: " + err.Error()
 	}
 	if _, err := hooksHome(main, path); err != nil {

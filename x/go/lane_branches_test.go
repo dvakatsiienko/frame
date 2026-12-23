@@ -39,7 +39,7 @@ func TestLandedApplyTakesASquashMergedLaneBranchAndItsCleanTree(t *testing.T) {
 	tip := w.sideBranch(t, "codie/FRM-1-old", "first line", "second line")
 	w.squashOntoMain(t, "codie/FRM-1-old")
 	// a squash of two commits leaves git cherry two + lines: the merged pr is what vouches
-	w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/FRM-1-old"}}]`
+	w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/FRM-1-old","sha":"` + tip + `"}}]`
 	tree := filepath.Join(w.clone, ".claude/worktrees/old")
 	gitT(t, w.clone, "worktree", "add", "-q", tree, "codie/FRM-1-old")
 
@@ -113,7 +113,7 @@ func TestLandedApplyTakesABranchItsMergedPrCarries(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
 	tip := w.sideBranch(t, "strays-chores", "a stray's change")
-	w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":5,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"strays-chores"}}]`
+	w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":5,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"strays-chores","sha":"` + tip + `"}}]`
 
 	got := w.landedAfterMerge(t, "--apply")
 
@@ -168,7 +168,7 @@ func TestLandedApplyKeepsAMergedBranchAnOpenPrIsBasedOn(t *testing.T) {
 			if onMain {
 				w.squashOntoMain(t, "codie/FRM-2-low")
 			}
-			w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/FRM-2-low"}}]`
+			w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/FRM-2-low","sha":"` + tip + `"}}]`
 			w.hub.pages[repoPath+"/pulls"] = `[{"number":9}]`
 
 			got := w.landedAfterMerge(t, "--apply")

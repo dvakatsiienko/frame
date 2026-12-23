@@ -570,7 +570,7 @@ func TestDecampFailsWhenOriginRefusesTheForksDelete(t *testing.T) {
 
 	got := decampIn(t, main, tree, "--apply")
 
-	if got.code == 0 || !strings.Contains(got.stdout, "stays on origin") {
+	if got.code == 0 || !strings.Contains(got.stdout, "stays: origin kept it") {
 		t.Fatalf("exit %d: want a failure naming the origin branch\n%s", got.code, got.stdout)
 	}
 }

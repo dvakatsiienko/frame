@@ -1099,7 +1099,7 @@ func TestLandedKeepsATreeALiveSessionLocked(t *testing.T) {
 
 	_, got := w.landed(t, "--apply")
 
-	if !exists(tree) || !strings.Contains(got.stdout, "a live session holds it") {
+	if !exists(tree) || !strings.Contains(got.stdout, "locked by hand: claude session 5a21e87f") {
 		t.Errorf("a locked tree must stay, named as held:\n%s", got.stdout)
 	}
 }

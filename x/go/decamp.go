@@ -61,10 +61,11 @@ func hooksHome(main, tree string) (string, error) {
 }
 
 // every door removes through here. git deletes ignored files without a word, so what is neither built nor a seed's copy goes
-// to the Trash first, then the ignored files are read once more: one that came meanwhile keeps the tree
-func removeTree(main, tree string) error {
+// to the Trash first, then stays, the door's own whole read, runs once more: what came since the plan or meanwhile keeps the tree
+func removeTree(main, tree string, stays func() string) error {
 	_, _, ignored := treeStatus(tree)
 	first := readIgnored(tree, main, ignored)
+	stamps := stampsOf(tree, first.trashed)
 	if len(first.trashed) > 0 {
 		if err := trashCopies(tree, first.trashed); err != nil {
 			return &Fail{Msg: err.Error(), Next: "x lane decamp " + home(tree) + " --apply"}
@@ -76,13 +77,23 @@ func removeTree(main, tree string) error {
 	if holdsAFile(filepath.Join(tree, ".scratch")) {
 		came = append(came, "a file in .scratch/")
 	}
-	if !isRead || len(came) > 0 {
-		return &Fail{Refused: true, Msg: "it was written to while it was read: " + strings.Join(came, ", "), Next: "x lane decamp " + home(tree) + " --apply"}
+	if stampsOf(tree, first.trashed) != stamps {
+		came = append(came, strings.Join(first.trashedSaid, ", "))
+	}
+	if !isRead {
+		came = append(came, "git status failed")
+	}
+	next := "settle it, then x lane decamp " + home(tree) + " --apply"
+	if len(came) > 0 {
+		return &Fail{Refused: true, Msg: "written to while it was read: " + strings.Join(came, ", "), Next: next}
+	}
+	if why := stays(); why != "" {
+		return &Fail{Refused: true, Msg: why, Next: next}
 	}
 	// no --force: git refuses a tree with changes, and that refusal is the answer
 	removed, _ := gitIn(main, "worktree", "remove", tree)
 	if !removed.ok {
-		return &Fail{Msg: "git kept the worktree — its output is above", Next: "commit or stash in " + home(tree) + ", then x lane decamp " + home(tree) + " --apply", Log: nonBlank(removed.log)}
+		return &Fail{Msg: "git kept the worktree: " + removed.log[strings.LastIndex(removed.log, "\n")+1:], Next: "commit or stash in " + home(tree) + ", then x lane decamp " + home(tree) + " --apply", Log: nonBlank(removed.log)}
 	}
 	return nil
 }
@@ -123,12 +134,7 @@ func decampPlan(r *Run, args []string, flags Flags) (any, error) {
 			if e.path != tree {
 				continue
 			}
-			// worktree remove takes ignored files with it, .scratch/ among them; a branch keeps its commits, a detached tree does not
-			merged := e.sha
-			if e.detached {
-				merged = ""
-			}
-			if why := treeStay(e, main, nil, merged); why != "" {
+			if why := namedTreeStay(e, main); why != "" {
 				return "", &Fail{Refused: true, Msg: home(tree) + " stays: " + why, Next: "settle it, then x lane decamp " + home(tree) + " --apply"}
 			}
 			if strings.HasPrefix(e.branch, forkBranch) || isLaneBranch(e.branch) {
@@ -190,7 +196,7 @@ func listStale(r *Run) (any, error) {
 	branches := []staleBranch{}
 	if err := r.Step("read", "the lane branches against origin/main", func() (string, error) {
 		_, _ = gitIn(main, "fetch", "-q", "origin", "main")
-		refs, err := mustGitIn(main, "for-each-ref", append([]string{"for-each-ref", "--format=%(refname:short) %(committerdate:unix)"}, laneBranchRefs...)...)
+		refs, err := mustGitIn(main, "for-each-ref", append([]string{"for-each-ref", "--format=%(refname:lstrip=2) %(committerdate:unix)"}, laneBranchRefs...)...)
 		if err != nil {
 			return "", err
 		}
@@ -259,6 +265,15 @@ func askDecamp(plan any) string {
 	return "remove the worktree " + home(plan.(ordered)[0].value.(string)) + "?"
 }
 
+// worktree remove takes ignored files with it, .scratch/ among them; a branch keeps its commits, a detached tree does not
+func namedTreeStay(e worktreeEntry, main string) string {
+	merged := e.sha
+	if e.detached {
+		merged = ""
+	}
+	return treeStay(e, main, nil, merged)
+}
+
 func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	if sweep, ok := plan.(sweepPlan); ok {
 		var taken sweepRows
@@ -279,7 +294,9 @@ func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	}
 	fields := plan.(ordered)
 	tree, main := fields[0].value.(string), fields[1].value.(string)
-	if err := r.Step("remove", "git worktree remove", func() (string, error) { return "removed", removeTree(main, tree) }); err != nil {
+	if err := r.Step("remove", "git worktree remove", func() (string, error) {
+		return "removed", removeTree(main, tree, treeAgain(main, tree, func(e worktreeEntry) string { return namedTreeStay(e, main) }))
+	}); err != nil {
 		return nil, err
 	}
 	if err := r.Step("hooks", "lefthook install in the main checkout", func() (string, error) { return hooksHome(main, tree) }); err != nil {

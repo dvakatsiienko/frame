@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +16,8 @@ type laneTree struct {
 	trashed []string
 	// another lane's spent verify tree: it never holds this ticket's landing, only named when it stays
 	other bool
+	// the rule that let it go, run on the tree as it is then
+	again func() string
 	// why the tree's lock is stale, when that lock alone held it: unlocked on --apply
 	staleLock string
 }
@@ -65,7 +68,18 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if stale != "" {
 			entry.locked = false
 		}
-		reason := treeStayAged(entry, !ours && !verify, main, selves, mergedHead)
+		isOther := !ours && !verify
+		stay := func(isAged bool) func(e worktreeEntry) string {
+			return func(e worktreeEntry) string {
+				why := treeStayAged(e, isAged, main, selves, mergedHead)
+				if isOther {
+					// nobody named another lane's tree to this landing, so a process at work in it holds it, as in the sweep
+					why = cmp.Or(why, processesSitting().in(e.path))
+				}
+				return why
+			}
+		}
+		reason := stay(isOther)(entry)
 		if stale != "" && reason != "" {
 			reason += ", its lock is stale, " + stale + ": git worktree unlock " + path
 			stale = ""
@@ -73,9 +87,31 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if verify && refs.underReview {
 			reason = strings.TrimSuffix("its lane is still under review, "+reason, ", ")
 		}
-		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, other: !ours && !verify})
+		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, other: isOther,
+			// an unlock writes in the tree's git dir, so the age of a tree unlocked here is the plan's read alone
+			again: treeAgain(main, path, stay(isOther && stale == ""))})
 	}
 	return trees, nil
+}
+
+// a tree's stay rule over its entry as git lists it at the call, its lock and its head fresh
+func treeAgain(main, tree string, stay func(e worktreeEntry) string) func() string {
+	return func() string {
+		listed, err := treesOf(main)
+		if err != nil {
+			return "the worktree list did not read"
+		}
+		i := slices.IndexFunc(listed, func(e worktreeEntry) bool { return e.path == tree })
+		if i < 0 {
+			return "no longer a worktree"
+		}
+		return stay(listed[i])
+	}
+}
+
+func isCheckedOut(main, ref string) bool {
+	listed, err := treesOf(main)
+	return err != nil || slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref })
 }
 
 type worktreeEntry struct {
