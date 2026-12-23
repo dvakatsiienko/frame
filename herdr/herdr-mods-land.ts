@@ -353,12 +353,18 @@ async function land(mod: string, isDry: boolean, isChecked = false) {
     return true;
   }
 
-  for (const line of plan)
-    console.log(`herdr-mods:land: ${ isDry ? 'would ' : '' }${ line }`);
-  if (isDry) return true;
+  const tellPlan = (would = '') => {
+    for (const line of plan) console.log(`herdr-mods:land: ${ would }${ line }`);
+  };
+  if (isDry) {
+    tellPlan('would ');
+
+    return true;
+  }
   // under --watch he watches each save land, so nothing waits there
   const isHisChat = mod === CHAT && !args.includes('--watch');
   if (isHisChat && !args.includes('--now')) await holdForHim();
+  tellPlan();
 
   if (isLink) {
     const trashed = Bun.spawnSync([ 'trash', target ]);
