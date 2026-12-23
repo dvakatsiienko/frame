@@ -146,12 +146,13 @@ const chat = (over: Record<string, unknown> = {}) => {
       isRead:  () => true,
       isStart: () => false,
     }),
-    findBar: quiet({ find: { state: { isOpen: false } } }),
-    list:    quiet(),
-    model:   { rows: [] },
-    note:    null,
-    opening: quiet(),
-    pickers: quiet({
+    drawnStamp: quiet(),
+    findBar:    quiet({ find: { state: { isOpen: false } } }),
+    list:       quiet(),
+    model:      { rows: [] },
+    note:       null,
+    opening:    quiet(),
+    pickers:    quiet({
       confirmView: () => null,
       isOpen:      () => false,
       note:        () => null,
@@ -234,6 +235,73 @@ test('with the real quill and pickers drawn, two take a drop: the open picker ov
     ],
     [ 'on_drop' ],
   ]);
+});
+
+// FRM-784: a note box a reload took gets the keyboard back once its thread is read, unless he went elsewhere first
+describe('the note box a reload took', () => {
+  const back = (between: (now: { error: string | null }) => void) => {
+    const focus = vi.fn();
+    const now = { error: null as string | null, isBack: false, isRead: false };
+    at.shared.set('tab.stops.x-herdr-orbit', [ 'steer' ]);
+    at.layout = { mod: 'x-herdr-orbit' };
+    const view = chat({
+      feed: quiet({
+        address: () => 't1',
+        error:   () => now.error,
+        file:    () => '/t.jsonl',
+        follow:  () => false,
+        isRead:  () => now.isRead,
+        isStart: () => false,
+      }),
+      quillMini: quiet({
+        focus,
+        isComingBack: () => !now.isBack,
+        isOpen:       () => now.isBack,
+        isWritable:   () => now.isBack,
+      }),
+    });
+    const draw = () => {
+      view.render(cx);
+
+      for (const run of at.timers.splice(0)) run();
+    };
+    draw();
+    now.isBack = true;
+    draw();
+    between(now);
+    draw();
+    // a box he left again leaves the note's no claim
+    at.shared.set('tab.held', null);
+    now.error = null;
+    now.isRead = true;
+    draw();
+    at.layout = null;
+
+    return focus.mock.calls.length;
+  };
+
+  test.each([
+    [ 'has it when he stayed', () => {}, 1 ],
+    [
+      'leaves it to a steer box he went to',
+      () => at.shared.set('tab.held', 'steer'),
+      0,
+    ],
+    [
+      'leaves it to the quill he went to',
+      () => at.shared.set('tab.held', 'quill'),
+      0,
+    ],
+    [
+      'takes nothing long after a read that failed',
+      (now: { error: string | null }) => {
+        now.error = 'no';
+      },
+      0,
+    ],
+  ])('%s', (_what, between, times) => {
+    expect(back(between)).toBe(times);
+  });
 });
 
 describe('a file dropped on the chat’s header', () => {

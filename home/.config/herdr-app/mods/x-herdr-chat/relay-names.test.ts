@@ -53,7 +53,7 @@ function world() {
       readSession: async (pid) => {
         read.push(pid);
 
-        return JSON.stringify(session);
+        return w.isMidWrite ? '' : JSON.stringify(session);
       },
       store: {
         getItem: (key) => kept.get(key) ?? null,
@@ -68,7 +68,9 @@ function world() {
     };
   };
 
-  return { open, read, session };
+  const w = { isMidWrite: false, open, read, session };
+
+  return w;
 }
 
 test('a thread nobody heard from is named by its session file, and an old row keeps that name', async () => {
@@ -96,6 +98,19 @@ test('a session younger than the message is another thread’s, asked once', asy
     false,
     'another thread',
     [ '89550' ],
+  ]);
+});
+
+test('a session file caught empty mid-write is asked again', async () => {
+  const w = world();
+  w.isMidWrite = true;
+  const chat = w.open();
+  const first = await chat.learn();
+  w.isMidWrite = false;
+  expect([ first, await chat.learn(), chat.to() ]).toEqual([
+    false,
+    true,
+    '🪼 tilde',
   ]);
 });
 

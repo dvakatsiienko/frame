@@ -37,7 +37,7 @@ export function createRelayNames({ readSession, store }) {
   async function nameAt(address, at) {
     const pid = SOCKET.exec(address)?.[ 1 ];
     const text = pid && (await readSession(pid).catch(() => null));
-    if (!text) return null;
+    if (typeof text !== 'string') return null;
     try {
       const { name, startedAt } = JSON.parse(text);
       // a session younger than the message took a pid used before it

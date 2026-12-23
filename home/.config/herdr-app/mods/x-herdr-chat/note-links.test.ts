@@ -151,6 +151,35 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
     expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(drawn);
   });
 
+  test.each([
+    [ 'after a lone backslash', 'w a\\qz', 'qz', 'w a[\\qz](note:n1)' ],
+    [
+      'over a Windows path',
+      'see C:\\Users now',
+      'C:\\Users',
+      'see [C:\\Users](note:n1) now',
+    ],
+    [ 'up to a lone backslash', 'w a\\qz', 'a\\', 'w [a](note:n1)\\qz' ],
+    [ 'after two backslashes', 'w a\\\\qz', 'qz', 'w a\\\\[qz](note:n1)' ],
+    [
+      'past a backslash and a space',
+      'a \\ b',
+      'a \\ b',
+      '[a](note:n1) \\ [b](note:n1)',
+    ],
+    [
+      'past a code span that ends in one',
+      '`C:\\` is it',
+      '`C:\\` is it',
+      '`C:\\` [is it](note:n1)',
+    ],
+    [ 'in a code span over two lines', '`a\nb` c', 'a', '`a\nb` c' ],
+  ])('no link is drawn raw %s', (_where, source, words, drawn) => {
+    const start = source.indexOf(words);
+    const end = start + words.length;
+    expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(drawn);
+  });
+
   // FRM-768:W17: herdr reads a pair of dollars as a formula and draws the bold and the links between them raw
   test.each([
     [

@@ -54,7 +54,7 @@ export function createHeardAsks(deps) {
   let keys = 'none';
   /** at the last draw a reload's note box waited for its thread */
   let wasComingBack = false;
-  /** the note box that came back gets the keyboard once the list it stands on is drawn */
+  /** the note box that came back gets the keyboard once the list it stands on is drawn, unless he goes to another box first */
   let isNoteDue = false;
   /** whether the chat was on screen at the last draw */
   let wasShown = false;
@@ -72,6 +72,20 @@ export function createHeardAsks(deps) {
     if (next.focus === 'quill') deps.quill.focus();
     else if (next.focus === 'chat') deps.chatKeys()?.focus();
   }
+
+  /** a box of another mod in the Tab loop, a steer box say, holds the keyboard */
+  function isHeldElsewhere() {
+    const stop = shared(TAB_HELD);
+
+    return (
+      typeof stop === 'string' &&
+      stop !== 'quill' &&
+      stop !== MINI_STOP &&
+      loopOf(shared, layout()).includes(stop)
+    );
+  }
+  /** he is in another box than the note's */
+  const isInOtherBox = () => shared(TAB_HELD) === 'quill' || isHeldElsewhere();
 
   return {
     /**
@@ -107,33 +121,29 @@ export function createHeardAsks(deps) {
         isOverElsewhere: true,
         now:             press.now,
       });
-      const heldStop = shared(TAB_HELD);
-      const isHeldElsewhere =
-        typeof heldStop === 'string' &&
-        heldStop !== 'quill' &&
-        heldStop !== MINI_STOP &&
-        loopOf(shared, layout()).includes(heldStop);
+      const isElsewhere = isHeldElsewhere();
       // the note box a reload took stands again once its thread is read, and takes the keyboard as when he opened it: who
       // held it before is no answer, a window he left tells every box it lost it. the quill has it on another thread, under a
       // note that is sent, and when he was in it
       const isComingBack = deps.quillMini.isComingBack();
-      const isBack =
-        wasComingBack && !isComingBack && isShown && !isHeldElsewhere;
+      const isBack = wasComingBack && !isComingBack && isShown && !isElsewhere;
       wasComingBack = isComingBack;
       const isNoteBack =
-        isBack && heldStop !== 'quill' && deps.quillMini.isWritable();
+        isBack && !isInOtherBox() && deps.quillMini.isWritable();
       if (isNoteBack) isNoteDue = true;
+      if (isSwitched || isInOtherBox() || deps.feed.error()) isNoteDue = false;
       if (isNoteDue && deps.feed.isRead()) {
         isNoteDue = false;
         cx.timer.after(50, () => {
-          if (deps.quillMini.isWritable()) deps.quillMini.focus();
+          if (deps.quillMini.isWritable() && !isInOtherBox())
+            deps.quillMini.focus();
         });
       }
       const isOpened =
         (isBack && !isNoteBack) ||
         isThreadOpened({
           // a reload of the chat opens no thread: a steer box he types in keeps the keyboard
-          isKept: isNoteBack || isComingBack || (!isLoaded && isHeldElsewhere),
+          isKept: isNoteBack || isComingBack || (!isLoaded && isElsewhere),
           isShown,
           isSwitched,
           wasShown,

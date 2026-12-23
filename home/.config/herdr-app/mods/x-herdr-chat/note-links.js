@@ -17,17 +17,24 @@ const raised = (n) =>
   [ ...String(n) ].map((d) => SUPERSCRIPT[ Number(d) ]).join('');
 
 const NOTE_LINK = /^note:(.+)$/;
-// a code span, a link (its url may hold one pair of brackets), a reference link or an autolink: no link goes inside
+// a code span, over a line break too, a link (its url may hold one pair of brackets), a reference link or an autolink: no link goes inside
 // or across one
 const HELD =
-  /`[^`\n]*`|!?\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]|<[^>\s]+>/g;
+  /`(?:[^`\n]|\n(?!\s*\n))*`|!?\[[^\]\n]*\]\((?:[^()\n]|\([^()\n]*\))*\)|!?\[[^\]\n]*\]\[[^\]\n]*\]|<[^>\s]+>/g;
 // a character no link may hold: a line break, a table's edge, brackets, a lone backslash, emphasis and code marks
 const PIECE_BREAK = /[\n|[\]`\\*~]/;
-// what a backslash before it makes a plain character: the two are one, and a link between them would be escaped itself
-const ESCAPED = /[!-/:-@[-`{-~]/;
-/** whether the backslash of an escape stands here, never one that is escaped itself @param {string} source @param {number} at */
-function isEscapeAt(source, at) {
-  if (source[ at ] !== '\\' || !ESCAPED.test(source[ at + 1 ] ?? '')) return false;
+/**
+ * whether a backslash that is one with the character after it stands here: a link's `[` or `]` put between them would be
+ * escaped itself, before a plain letter too (`C:\Users`). never one that is escaped, nor one in a code span
+ * @param {string} source @param {number} at @param {readonly Range[]} codes
+ */
+function isEscapeAt(source, at, codes) {
+  if (
+    source[ at ] !== '\\' ||
+    !/\S/.test(source[ at + 1 ] ?? '') ||
+    codes.some((c) => c.start < at && at < c.end)
+  )
+    return false;
   let from = at;
 
   while (source[ from - 1 ] === '\\') from -= 1;
@@ -40,14 +47,14 @@ const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${ LIST_MARKER }\\s|>)`);
 /**
  * a note's words as the runs a link can sit on: cut at markup, a line break or a table's edge, each run trimmed, a block
  * marker at a line's start left out, so words across bold or two lines still open their note (dima, 26 Nov 16:23)
- * @param {string} source @param {NoteSpan} span @returns {NoteSpan[]}
+ * @param {string} source @param {NoteSpan} span @param {readonly Range[]} codes the code spans @returns {NoteSpan[]}
  */
-function piecesOf(source, span) {
+function piecesOf(source, span, codes) {
   /** @type {NoteSpan[]} */
   const pieces = [];
   // a note that starts inside an escape takes its backslash along, one that ends inside leaves both
-  let start = span.start - Number(isEscapeAt(source, span.start - 1));
-  const last = span.end - Number(isEscapeAt(source, span.end - 1));
+  let start = span.start - Number(isEscapeAt(source, span.start - 1, codes));
+  const last = span.end - Number(isEscapeAt(source, span.end - 1, codes));
   const close = (/** @type {number} */ end) => {
     let from = start;
     const lineStart = source.lastIndexOf('\n', from - 1) + 1;
@@ -64,7 +71,7 @@ function piecesOf(source, span) {
   };
 
   for (let i = start; i < last; i += 1)
-    if (isEscapeAt(source, i)) i += 1;
+    if (isEscapeAt(source, i, codes)) i += 1;
     else if (
       PIECE_BREAK.test(source[ i ] ?? '') ||
       // an underscore inside a word is the word's own
@@ -137,12 +144,13 @@ export function linkNotes(source, spans) {
     end:   m.index + m[ 0 ].length,
     start: m.index,
   }));
+  const codes = held.filter((h) => source[ h.start ] === '`');
   const isCode = fenceOpened(source.split('\n', 1)[ 0 ] ?? '') !== null;
   /** @type {NoteSpan[]} */
   const kept = [];
 
   for (const span of [ ...spans ].reverse())
-    for (const piece of piecesOf(source, span)) {
+    for (const piece of piecesOf(source, span, codes)) {
       const line = source.slice(
         source.lastIndexOf('\n', piece.start - 1) + 1,
         piece.start,
