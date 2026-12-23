@@ -28,8 +28,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — due: 2026-12-24
 
-
-
 ⏰ 🦉🔬 sign and place the probe of our mods from bytes (FRM-761) — due: 2026-12-24
 
 ⏰ 🦉 do cc #100813 and #103696 still bite us? comment with a fresh repro, or let them close — due: 2026-12-30
@@ -40,14 +38,8 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ do the wings go for good, unused since tilde (PK-349:W3101) — due: 2027-01-04
 
-⏰ log the 5-hour window, `.scratch/pace/sample.sh <today>2000`, until his answer: one lane or two (PK-349:W3219) — due: 2026-12-23
-
 ⏰ 🦉 delete `dima-fleet-priority.md`'s standing order, tell dima what it brought — due: 2026-12-28
 
 ⏰ 🦉 speak's voice log: did Kokoro fall off since 22 Dec on a busy Mac (FRM-774) — due: 2026-12-29
 
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-05
-
-⏰ siestas: is wishkeeper underused? `pre-merge-siesta.md` (PK-349:W3283) — due: 2026-12-23
-
-⏰ the sounds button, his name pick; `~/.local/state/x/sounds-off` mutes (PK-349:W3284) — due: 2026-12-23
