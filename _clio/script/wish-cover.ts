@@ -448,7 +448,12 @@ if (import.meta.main) {
     );
     process.exit(2);
   }
-  const items = pocketItems(path.resolve(import.meta.dirname, '..'));
+  // POCKET_DIR names the pocket folder itself, as pocket-check reads it
+  const items = pocketItems(
+    process.env.POCKET_DIR
+      ? path.dirname(process.env.POCKET_DIR)
+      : path.resolve(import.meta.dirname, '..'),
+  );
   let item: string | undefined;
   const homes = [ id ];
   let joined: string[] = [];
