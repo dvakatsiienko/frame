@@ -81,6 +81,11 @@ func sortCommitPaths(call commitCall, paths []string) (present, named []string, 
 			return nil, nil, &Fail{Refused: true, Msg: "pathspec " + path + " matches no file: a real commit refuses it", Next: "x lane commit --dry " + call.msgFile + " -- <paths that exist>"}
 		}
 	}
+	// with no path after it git reads the whole index, a peer's staged file too; a merge is concluded with no path on purpose
+	if len(named) == 0 && !midMerge("") {
+		return nil, nil, &Fail{Refused: true, Msg: "every named path is already gone from HEAD and the disk (" + strings.Join(paths, ", ") + "): another commit took the delete, nothing is left to commit",
+			Next: "git log -1 -- " + quote(paths[0])}
+	}
 	return present, named, nil
 }
 

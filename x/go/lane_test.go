@@ -966,6 +966,41 @@ func TestCommitPassesASpacedFileARacingCommitAlreadyRemoved(t *testing.T) {
 	}
 }
 
+func TestCommitWithEveryPathGoneLeavesAPeersStagedFile(t *testing.T) {
+	t.Parallel()
+	for name, call := range map[string]func(target string) (cwd string, args []string){
+		"plain":  func(target string) (string, []string) { return target, nil },
+		"--dry":  func(target string) (string, []string) { return target, []string{"--dry"} },
+		"--repo": func(target string) (string, []string) { return repo(t), []string{"--repo", target} },
+	} {
+		t.Run(name, func(t *testing.T) {
+			target := repo(t)
+			write(t, filepath.Join(target, "gone.md"), "notes\n")
+			write(t, filepath.Join(target, gateCopyRun), "#!/bin/sh\nexec \"$@\"\n")
+			gitT(t, target, "add", ".")
+			gitT(t, target, "commit", "-q", "-m", "notes")
+			gitT(t, target, "rm", "-q", "gone.md")
+			gitT(t, target, "commit", "-q", "-m", "the sibling's delete")
+			write(t, filepath.Join(target, "peer.md"), "a peer's\n")
+			gitT(t, target, "add", "peer.md")
+			before := gitT(t, target, "rev-parse", "HEAD")
+
+			cwd, flags := call(target)
+			got := xIn(t, cwd, nil, append(append([]string{"lane", "commit"}, flags...), message(t), "--", "gone.md")...)
+
+			if got.code != 1 || !strings.Contains(got.stdout, "already gone from HEAD") {
+				t.Errorf("exit %d, want a refusal naming the gone path\n%s", got.code, got.stdout)
+			}
+			if gitT(t, target, "rev-parse", "HEAD") != before {
+				t.Error("HEAD moved")
+			}
+			if staged := gitT(t, target, "diff", "--cached", "--name-only"); staged != "peer.md" {
+				t.Errorf("staged %q, want the peer's file still there", staged)
+			}
+		})
+	}
+}
+
 // no lock, no line: a commit that never waited says nothing about waiting
 func TestCommitWithNoIndexLockSaysNothingOfWaiting(t *testing.T) {
 	t.Parallel()
