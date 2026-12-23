@@ -32,37 +32,70 @@ func unmergedStay(tree, branch, main string) string {
 // a commit made on a detached head and then left is held by the tree's own reflog alone, which goes with the tree. what the
 // branch's reflog holds too was left by its own lane, and an amended commit lives on in the next one
 func leftCommitStay(tree, branch, main string) string {
-	log, _ := gitIn(tree, "reflog", "show", "--format=%H %gs", "HEAD")
-	if !log.ok {
+	made, isRead := commitsMade(tree, "HEAD")
+	if !isRead {
 		return "its reflog did not read"
 	}
-	onBranch := ""
 	if branch != "" {
-		kept, _ := gitIn(tree, "reflog", "show", "--format=%H", "refs/heads/"+branch, "--")
-		onBranch = kept.out
+		onBranch, _ := gitIn(tree, "reflog", "show", "--format=%H", "refs/heads/"+branch, "--")
+		made = slices.DeleteFunc(made, func(sha string) bool { return strings.Contains(onBranch.out, sha) })
 	}
-	var made []string
-	newer := ""
-	for entry := range strings.SplitSeq(log.out, "\n") {
-		sha, did, _ := strings.Cut(entry, " ")
-		if isCommitEntry(did) && !strings.HasPrefix(newer, "commit (amend)") && !strings.Contains(onBranch, sha) {
-			made = append(made, sha)
-		}
-		newer = did
-	}
-	if len(made) == 0 {
-		return ""
-	}
-	// --all is every ref and this tree's head
-	left, _ := gitIn(tree, append(append([]string{"rev-list"}, made...), "--not", "--all")...)
-	if !left.ok {
+	left, isRead := onNoRef(tree, made)
+	if !isRead {
 		return "git rev-list failed"
 	}
-	lost := slices.DeleteFunc(strings.Fields(left.out), mainCarries(main))
+	lost := slices.DeleteFunc(left, mainCarries(main))
 	if len(lost) == 0 {
 		return ""
 	}
 	return plural(len(lost), "commit") + " only its reflog holds: " + short(lost[0])
+}
+
+// the commits a ref's reflog says were made on it, one an amend replaced aside
+func commitsMade(dir, ref string) (made []string, isRead bool) {
+	log, _ := gitIn(dir, "reflog", "show", "--format=%H %gs", ref, "--")
+	newer := ""
+	for entry := range strings.SplitSeq(log.out, "\n") {
+		sha, did, _ := strings.Cut(entry, " ")
+		if isCommitEntry(did) && !strings.HasPrefix(newer, "commit (amend)") {
+			made = append(made, sha)
+		}
+		newer = did
+	}
+	return made, log.ok
+}
+
+// --all is every ref and the head of the tree it runs in
+func onNoRef(dir string, made []string) (left []string, isRead bool) {
+	if len(made) == 0 {
+		return nil, true
+	}
+	listed, _ := gitIn(dir, append(append([]string{"rev-list"}, made...), "--not", "--all")...)
+	return strings.Fields(listed.out), listed.ok
+}
+
+// the commits a lane reset away on its own branch, whose patch neither the branch nor main holds: they go with the branch, and
+// its line names them, since nothing else will. a rebased twin is held by its patch, so it stays unsaid; never why a branch stays
+func resetAway(main, ref string) (away []string) {
+	made, _ := commitsMade(main, "refs/heads/"+ref)
+	left, _ := onNoRef(main, made)
+	for _, sha := range left {
+		isHeld := slices.ContainsFunc([]string{"refs/heads/" + ref, "origin/main"}, func(by string) bool {
+			twin, _ := gitIn(main, "cherry", by, sha, sha+"^")
+			return twin.ok && strings.HasPrefix(twin.out, "-")
+		})
+		if !isHeld && !mainCarries(main)(sha) {
+			away = append(away, short(sha))
+		}
+	}
+	return away
+}
+
+func withResetAway(away []string) string {
+	if len(away) == 0 {
+		return ""
+	}
+	return ", with it " + plural(len(away), "commit") + " it had reset away: " + strings.Join(away, ", ")
 }
 
 func isCommitEntry(did string) bool {

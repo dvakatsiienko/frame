@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -37,6 +38,16 @@ func setGitDirTimes(t *testing.T, tree string, at time.Time) {
 // treeStay's live-session read, proven in TestLandedKeepsATreeALiveSessionLocked
 func TestLandedDecampsAnotherLanesCleanVerifyTreeOnMain(t *testing.T) {
 	t.Parallel()
+	for _, isWorkedIn := range []bool{false, true} {
+		t.Run("a process in it "+strconv.FormatBool(isWorkedIn), func(t *testing.T) {
+			t.Parallel()
+			landedOverAnotherLanesTree(t, isWorkedIn)
+		})
+	}
+}
+
+func landedOverAnotherLanesTree(t *testing.T, isWorkedIn bool) {
+	t.Helper()
 	w := newLandedWorld(t)
 	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD~1")
 	gitT(t, w.repo, "reset", "-q", "--hard", "HEAD~1")
@@ -52,10 +63,14 @@ func TestLandedDecampsAnotherLanesCleanVerifyTreeOnMain(t *testing.T) {
 	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, other)
 	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
 
+	if isWorkedIn {
+		sitIn(t, verify)
+	}
+
 	envelope, _ := w.landed(t, "--apply")
 
-	if exists(verify) {
-		t.Errorf("another lane's clean verify-<sha> tree on main was not decamped:\n%s", linesOf(envelope))
+	if exists(verify) != isWorkedIn {
+		t.Errorf("another lane's clean verify-<sha> tree on main, worked in %v: there %v\n%s", isWorkedIn, exists(verify), linesOf(envelope))
 	}
 }
 

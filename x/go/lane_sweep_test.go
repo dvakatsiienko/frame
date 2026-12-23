@@ -36,7 +36,9 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	t.Parallel()
 	main := repo(t)
 	write(t, filepath.Join(main, ".gitignore"), "*.secret\n.claude/\n.scratch/\n")
-	gitT(t, main, "add", ".gitignore")
+	// a route named build, its folder tracked
+	write(t, filepath.Join(main, "api/build/route.ts"), "a route\n")
+	gitT(t, main, "add", ".gitignore", "api")
 	gitT(t, main, "commit", "-q", "-m", "ignore")
 	at := func(name string) string { return filepath.Join(main, ".claude/worktrees", name) }
 	commitIn := func(tree, name string) {
@@ -78,6 +80,17 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	write(t, filepath.Join(scratch, ".scratch/plan.md"), "a plan\n")
 	ignored := detached("ignored", "origin/main")
 	write(t, filepath.Join(ignored, "key.secret"), "his\n")
+	inBuild := detached("in-build", "origin/main")
+	write(t, filepath.Join(inBuild, "api/build/key.secret"), "his\n")
+	flag := func(tree, how string) string {
+		gitT(t, tree, "update-index", how, "merged.txt")
+		return tree
+	}
+	flag(verify, "--skip-worktree")
+	skipped, assumed := flag(detached("skipped", "origin/main"), "--skip-worktree"), flag(detached("assumed", "origin/main"), "--assume-unchanged")
+	for _, tree := range []string{skipped, assumed} {
+		write(t, filepath.Join(tree, "merged.txt"), "an edit git status hides\n")
+	}
 	live := detached("live", "origin/main")
 	worked := detached("worked", "origin/main")
 	young := detached("young", "origin/main")
@@ -89,6 +102,13 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	gitT(t, left, "commit", "-q", "--amend", "-m", "typo fixed")
 	gitT(t, left, "update-ref", "refs/heads/kept", "HEAD")
 	gitT(t, left, "checkout", "-q", "--detach", "origin/main")
+	rewound := at("rewound")
+	gitT(t, main, "worktree", "add", "-q", rewound, "-b", "codie/rewound", "origin/main")
+	commitIn(rewound, "rewound")
+	commitIn(rewound, "dropped")
+	droppedSha := gitT(t, rewound, "rev-parse", "--short=7", "HEAD")
+	gitT(t, rewound, "reset", "-q", "--hard", "HEAD~1")
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "codie/rewound")
 	aside := at("aside")
 	gitT(t, main, "worktree", "add", "-q", aside, "-b", "codie/aside", "origin/main")
 	commitIn(aside, "aside")
@@ -100,7 +120,7 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	fresh := detached("verify-fresh", "origin/main")
 	wing := at("clio-wing-1")
 	gitT(t, main, "worktree", "add", "-q", wing, "-b", "clio-wing-1", "origin/main")
-	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, live, worked, left, aside, wing} {
+	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, inBuild, skipped, assumed, live, worked, left, rewound, aside, wing} {
 		ageTree(t, tree)
 	}
 	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
@@ -118,12 +138,19 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 
 	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
 
-	for _, tree := range []string{merged, verify, loose} {
+	for _, tree := range []string{merged, verify, loose, rewound} {
 		if exists(tree) || !strings.Contains(got.stdout, home(tree)+` gone"`) {
 			t.Errorf("%s must go, named, exit %d\n%s", filepath.Base(tree), got.code, got.stdout)
 		}
 	}
+	// what the lane reset away holds nothing, and its branch's line is the last to name it
+	if named := ", with it 1 commit it had reset away: " + droppedSha + `"`; !strings.Contains(planned.stdout, named) || !strings.Contains(got.stdout, named) {
+		t.Errorf("want «%s» in the plan and in the run\n%s\n%s", named, planned.stdout, got.stdout)
+	}
 	for tree, why := range map[string]string{
+		inBuild: "ignored files no build or seed makes: api/build/key.secret",
+		skipped: "changes in merged.txt",
+		assumed: "changes in merged.txt",
 		pushed:  "1 commit pushed, not merged",
 		review:  "1 commit pushed, not merged",
 		local:   "1 commit on no remote",
@@ -259,6 +286,9 @@ func TestDecampSweepTakesOnlyFinishedLaneAndScratchBranches(t *testing.T) {
 		tip := w.sideBranch(t, ref, ref)
 		w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = answer
 	}
+	// a pr merged before the branch's last commit vouches for nothing past its head
+	past := w.sideBranch(t, "codie/past", "in the pr", "past the pr")
+	w.hub.pages[repoPath+"/commits/"+past+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"codie/past","sha":"` + gitT(t, w.clone, "rev-parse", past+"^") + `"}}]`
 	for _, ref := range []string{"codie/unbegun", "clio-wing-1", "keep/x", "feature"} {
 		gitT(t, w.clone, "branch", ref, "origin/main")
 	}
@@ -276,6 +306,7 @@ func TestDecampSweepTakesOnlyFinishedLaneAndScratchBranches(t *testing.T) {
 	for ref, why := range map[string]string{
 		"codie/mine":    "the local branch holds a commit main lacks, and no merged pr carries",
 		"scratch/mine":  "the local branch holds a commit main lacks, and no merged pr carries",
+		"codie/past":    "the local branch holds a commit main lacks, and no merged pr carries",
 		"codie/unread":  "the local branch holds a commit main lacks, and its prs did not read",
 		"codie/unbegun": "its lane has not begun",
 	} {
@@ -300,6 +331,35 @@ func TestDecampSweepRemovesNothingWhenOriginDoesNotFetch(t *testing.T) {
 
 	if got.code != 1 || !exists(tree) || !strings.Contains(got.stdout, "git fetch failed") {
 		t.Errorf("want the sweep red and the tree kept: exit %d, kept %v\n%s", got.code, exists(tree), got.stdout)
+	}
+}
+
+// only a commit whose patch neither the branch nor main holds is named: a rebased twin is not lost
+func TestResetAwayNamesOnlyACommitWhosePatchIsNowhereElse(t *testing.T) {
+	t.Parallel()
+	main := repo(t)
+	gitT(t, main, "switch", "-q", "-c", "codie/x")
+	made := func(name string) string {
+		write(t, filepath.Join(main, name+".txt"), name+"\n")
+		gitT(t, main, "add", name+".txt")
+		gitT(t, main, "commit", "-q", "-m", name)
+		return gitT(t, main, "rev-parse", "HEAD")
+	}
+	lost := made("lost")
+	// on top of the lost one, so only its own patch is on main, never its whole line
+	picked := made("picked")
+	gitT(t, main, "reset", "-q", "--hard", "HEAD~2")
+	rebased := made("rebased")
+	gitT(t, main, "reset", "-q", "--hard", "HEAD~1")
+	made("first")
+	gitT(t, main, "cherry-pick", rebased)
+	gitT(t, main, "switch", "-q", "-c", "theirs", "HEAD~2")
+	made("theirs")
+	gitT(t, main, "cherry-pick", picked)
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+	if got := strings.Join(resetAway(main, "codie/x"), " "); got != short(lost) {
+		t.Errorf("named %q, want only %q", got, short(lost))
 	}
 }
 

@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 )
 
@@ -17,7 +16,12 @@ import (
 const filesNamed = 3
 
 // inside a folder git ignores whole, a folder named out/ or build/ may hold anybody's work: only what no hand writes passes
-var installed = regexp.MustCompile(`(^|/)(node_modules|__pycache__)/|(^|/)\.DS_Store$`)
+var installed = regexp.MustCompile(`(^|/)(node_modules|__pycache__|\.pnpm-store|\.vercel/output)/|(^|/)\.DS_Store$`)
+
+// an env file holds keys a hand typed, so a build's folder never hides one: dist/.env.local is read like any other
+func isEnvFile(file string) bool {
+	return strings.HasPrefix(filepath.Base(file), ".env") || strings.HasSuffix(file, ".env")
+}
 
 // what a tree's ignored paths come to: held keeps the tree, each named with its cause; trashed goes to the Trash before the
 // tree does, a file on the repo's list or a log or a cache by its name. the rest an install, a build or a seed makes again
@@ -28,14 +32,9 @@ type ignoredRead struct {
 }
 
 func readIgnored(tree, main string, listed []string) (read ignoredRead) {
-	if !slices.ContainsFunc(listed, func(path string) bool { return !disposable.MatchString(path) || inScratch(path) }) {
-		return read
-	}
 	rows, unread := remadeRows(main)
 	for _, path := range listed {
-		if disposable.MatchString(path) && !inScratch(path) {
-			continue
-		}
+		isBuilt := disposable.MatchString(path) && !inScratch(path)
 		files, err := filesUnder(tree, path)
 		if err != nil {
 			read.held = append(read.held, path+" (did not read)")
@@ -47,7 +46,7 @@ func readIgnored(tree, main string, listed []string) (read ignoredRead) {
 				held = append(held, file)
 				continue
 			}
-			if installed.MatchString(file) {
+			if installed.MatchString(file) || isBuilt && !isEnvFile(file) {
 				continue
 			}
 			why, isSeed := seedCopy(tree, main, file)
@@ -79,7 +78,8 @@ func byFolder(path string, files []string) []string {
 	return files
 }
 
-// a path as git lists it, a folder ending in / walked to its files; a link is a file, never followed
+// a path as git lists it, a folder ending in / walked to its files, an install's folder left unread; a link is a file, never
+// followed
 func filesUnder(tree, path string) ([]string, error) {
 	if !strings.HasSuffix(path, "/") {
 		return []string{path}, nil
@@ -89,10 +89,14 @@ func filesUnder(tree, path string) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		if !entry.IsDir() {
-			rel, err := filepath.Rel(tree, at)
-			files = append(files, rel)
+		rel, err := filepath.Rel(tree, at)
+		switch {
+		case err != nil:
 			return err
+		case !entry.IsDir():
+			files = append(files, rel)
+		case installed.MatchString(rel+"/") && !inScratch(rel+"/"):
+			return fs.SkipDir
 		}
 		return nil
 	})
@@ -119,7 +123,7 @@ func seedCopy(tree, main, file string) (why string, isSeed bool) {
 	if err == nil && string(ours) == string(theirs) {
 		return "", true
 	}
-	if !strings.HasPrefix(filepath.Base(file), ".env") {
+	if !isEnvFile(file) {
 		return "", false
 	}
 	if own := ownEnv(string(ours), string(theirs)); own != "" {
