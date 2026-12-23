@@ -218,13 +218,15 @@ export function createSendPath({
     cx.notify();
   }
 
-  /** ↩️ on words that wait in the chat @param {string} id @param {Context} cx */
-  function takeBackWaiting(id, cx) {
+  /** ↩️ on words that wait in the chat @param {string} id @param {Context} cx @param {() => void} done told once it is over, taken back or not */
+  function takeBackWaiting(id, cx, done) {
     const file = shownFile();
     cx.spawn(async (cx) => {
       const why = await waitingWords.takeBack(id, fileNow, () =>
         shownFile() === file ? joins : undefined,
       );
+      done();
+      cx.notify();
       if (shownFile() !== file) return;
       say(why, cx);
       if (!why) quillBox()?.focus();
@@ -779,9 +781,9 @@ export function createSendPath({
     takeBackWaiting,
     typedUnderMark,
     unload,
+    /** the rows of the shown thread's words that wait for a turn */
+    unloaded:       () => waitingWords.rowsIn(shownFile(), joins),
     unsend,
-    /** the shown thread's words that wait for a turn, and the ones its transcript just showed */
-    waiting:        () => waitingWords.waitingIn(shownFile(), joins),
     waitingArrived: waitingWords.arrived,
     waitingPaths,
   };

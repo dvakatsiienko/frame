@@ -12,7 +12,8 @@ import {
   SENT_AS_RUN,
 } from './joins.js';
 import { keep, kept } from './kept-store.js';
-import { joinedWords } from './row-model.js';
+import { unloadedRowId } from './row-id.js';
+import { joinedWords, waitingRow } from './row-model.js';
 
 /** @typedef {import('./joins.js').Joins} Joins */
 
@@ -94,6 +95,8 @@ export function createWaitingWords({
   const turns = createKeyedTurns();
   /** since when the thread's state lists a row nowhere @type {Map<string, number>} */
   const unlisted = new Map();
+  /** the row of each, one object for as long as it waits @type {Map<string, import('./row-model.js').Row>} */
+  const drawn = new Map();
   /** looked for in the transcript now @type {Set<string>} */
   const looking = new Set();
 
@@ -124,7 +127,10 @@ export function createWaitingWords({
     const ids = gone.map((w) => w.id);
     write(all().filter((w) => !ids.includes(w.id)));
 
-    for (const id of ids) unlisted.delete(id);
+    for (const id of ids) {
+      unlisted.delete(id);
+      drawn.delete(id);
+    }
   }
   /** the quill has them before the record goes @param {readonly WaitingWords[]} words @param {string} file */
   function back(words, file) {
@@ -177,6 +183,16 @@ export function createWaitingWords({
         isStill()
       );
     });
+
+  /** @param {WaitingWords} words */
+  function rowOf(words) {
+    const row =
+      drawn.get(words.id) ??
+      waitingRow(unloadedRowId(words.id), lineOf(words), words.at);
+    drawn.set(words.id, row);
+
+    return row;
+  }
 
   return {
     /**
@@ -328,10 +344,10 @@ export function createWaitingWords({
         return null;
       });
     },
-    /** the words still waiting in a thread, oldest first @param {string | null} file @param {Joins | null | undefined} joins */
-    waitingIn: (file, joins) =>
-      all().filter(
-        (w) => w.file === file && !w.isShown && !hasTurn(joins, w.id),
-      ),
+    /** the rows of the words still waiting in a thread, oldest first @param {string | null} file @param {Joins | null | undefined} joins */
+    rowsIn: (file, joins) =>
+      all()
+        .filter((w) => w.file === file && !w.isShown && !hasTurn(joins, w.id))
+        .map(rowOf),
   };
 }

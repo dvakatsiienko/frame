@@ -73,7 +73,8 @@ vi.stubGlobal('localStorage', {
 const { byId } = await import('../_shared/herdr-fakes.ts');
 const { HOLD_DELAY_MS, HOLD_PUSH_MS, createHold } =
   await import('./pitcher.js');
-const { QUILL_ENTER, createQuill } = await import('./quill-view.js');
+const { QUILL_ENTER, QUILL_UNLOAD, createQuill } =
+  await import('./quill-view.js');
 
 const END = HOLD_DELAY_MS + HOLD_PUSH_MS;
 const cx = {
@@ -125,6 +126,7 @@ function bell({
         by,
       ),
     push:         () => acts.push('push'),
+    unload:       () => acts.push('unload'),
     waitingPaths: () => [],
   };
   const quill = createQuill({
@@ -168,10 +170,10 @@ function bell({
   return {
     acts,
     draw,
-    enter: () =>
+    enter: (action = QUILL_ENTER) =>
       keys()
         .calls.find(
-          ([ name, args ]) => name === 'on_action' && args[ 0 ] === QUILL_ENTER,
+          ([ name, args ]) => name === 'on_action' && args[ 0 ] === action,
         )?.[ 1 ]
         .at(-1) as Run,
     face:  () => draw().send.children.at(-1)?.value('child'),
@@ -182,7 +184,13 @@ function bell({
 }
 
 describe('the bell in each state: its emoji and its tip', () => {
-  const REST = [[ '⏎' ], '· hold to send now', [ '⌘', '⏎' ]];
+  const REST = [
+    [ '⏎' ],
+    '· wait in the chat',
+    [ '⌥', '⏎' ],
+    '· hold to send now',
+    [ '⌘', '⏎' ],
+  ];
   test.each([
     [ 'at rest', {}, '🛎️', [ 'join the turn', ...REST ]],
     [
@@ -290,6 +298,14 @@ describe('Enter in the quill runs the same hold', () => {
     at.box.submit?.({ secondary: true }, cx);
     at.box.submit?.({ secondary: true }, cx);
     expect([ b.acts, vi.getTimerCount() ]).toEqual([[ 'push' ], 0 ]);
+  });
+  test('⌥Enter unloads once however long it is held, and starts no hold', () => {
+    const b = bell();
+    b.enter(QUILL_UNLOAD)({}, cx);
+    b.enter(QUILL_UNLOAD)({}, cx);
+    vi.advanceTimersByTime(END);
+    b.keyUp();
+    expect(b.acts).toEqual([ 'unload' ]);
   });
   test('the quill losing the keyboard cuts it', () => {
     const b = bell();

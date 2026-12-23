@@ -112,7 +112,7 @@ function world() {
       },
       text:    (file = at.file) => quills.get(file).text,
       type:    (text: string) => quills.apply(at.file, { text, type: 'typed' }),
-      waiting: () => path.waiting().map((w) => w.said),
+      waiting: () => path.unloaded().map((r) => r.text),
     };
   };
 
@@ -236,7 +236,7 @@ describe('words unloaded into the chat are never lost', () => {
     chat.type('new words');
     await idle();
     const [ row ] = rowsOf(w);
-    chat.path.takeBackWaiting(row?.id ?? '', chat.cx);
+    chat.path.takeBackWaiting(row?.id ?? '', chat.cx, () => {});
     await idle();
     expect([ chat.text(), rowsOf(w), chat.waiting() ]).toEqual([
       'back please\n\nnew words',
@@ -252,7 +252,7 @@ describe('words unloaded into the chat are never lost', () => {
     await idle();
     const id = rowsOf(w)[ 0 ]?.id ?? '';
     chat.path.takeJoins({ joined: [], taken: [ id ], waiting: [ id ] });
-    chat.path.takeBackWaiting(id, chat.cx);
+    chat.path.takeBackWaiting(id, chat.cx, () => {});
     await idle();
     expect([ chat.text(), w.said.at(-1) ]).toEqual([
       '',

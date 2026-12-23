@@ -38,6 +38,8 @@ import { mono } from './ui-type.js';
 /** @typedef {import('./chat-types.js').Color} Color */
 
 export const QUILL_ENTER = 'x_herdr_chat_quill_enter';
+/** ⌥Enter: the words wait in the chat, the quill empty */
+export const QUILL_UNLOAD = 'x_herdr_chat_quill_unload';
 // Tab and shift-Tab in the quill go to orbit's first and last steer box, never herdr's hidden stops (FRM-620 slice 5c)
 const QUILL_TAB = 'x_herdr_chat_quill_tab';
 const QUILL_BACK = 'x_herdr_chat_quill_back';
@@ -199,6 +201,11 @@ export function createQuill({
         keystroke: 'enter',
       },
       {
+        action:    QUILL_UNLOAD,
+        context:   'XChatQuill > Input',
+        keystroke: 'alt-enter',
+      },
+      {
         action:    QUILL_TAB,
         context:   'XChatQuill > Input',
         keystroke: 'tab',
@@ -311,6 +318,9 @@ export function createQuill({
         })
         .on_action(QUILL_ENTER, (_event, cx) => {
           if (quillKeys.pressed() === 'act') sendPath().press(box, cx, 'enter');
+        })
+        .on_action(QUILL_UNLOAD, (_event, cx) => {
+          if (quillKeys.pressed() === 'act') sendPath().unload(box, cx);
         })
         // the box never tells Enter's key-down (FRM-628 round 2 trace): its key-up ends a press
         .on_key_up((e, cx) => {
@@ -498,6 +508,8 @@ export function createQuill({
                 ? 'your words join the running turn'
                 : 'join the turn',
               [ '⏎' ],
+              '· wait in the chat',
+              [ '⌥', '⏎' ],
               '· hold to send now',
               [ '⌘', '⏎' ],
             ],

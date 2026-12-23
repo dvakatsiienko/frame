@@ -181,6 +181,7 @@ export default class Chat extends View {
     room:         () => this.list.room(),
     sent:         this.sent,
     sideNotes:    () => this.feed.sideNotes(),
+    unloaded:     () => this.sendPath.unloaded(),
     withoutNotes: (row) => {
       const file = this.feed.file();
 
@@ -204,6 +205,7 @@ export default class Chat extends View {
     rows:        this.rows,
     say:         (note, cx) => this.say(note, cx),
     threadName:  () => this.threadName(),
+    takeBack:    (id, cx, done) => this.sendPath.takeBackWaiting(id, cx, done),
     unsend:      (queued, cx, done) => this.sendPath.unsend(queued, cx, done),
   });
   model = createRowModel();

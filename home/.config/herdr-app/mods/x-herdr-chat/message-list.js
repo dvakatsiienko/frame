@@ -68,6 +68,7 @@ export const placeKey = (file) => `place:${ file }`;
  * @property {(row: Row, press: { x: number, y: number } | null, cx: Context) => void} react the reaction picker on a bubble, at his press in window px
  * @property {ReturnType<typeof import('./message-row.js').createMessageRows>} rows
  * @property {(note: string, cx: Context) => void} say a note under the quill
+ * @property {(id: string, cx: Context, done: () => void) => void} takeBack the ↩️ of words that wait in the chat for a turn
  * @property {(queued: string, cx: Context, done: () => void) => void} unsend a waiting message's ×: back out of Claude Code's queue, `done` once that worked or failed
  */
 
@@ -321,6 +322,8 @@ export function createMessageList(deps) {
           deps.pictures.show(press.files, press.at, cx);
         else if (press?.kind === 'unsend')
           deps.unsend(press.queued, cx, press.done);
+        else if (press?.kind === 'takeBack')
+          deps.takeBack(press.id, cx, press.done);
         else if (press?.kind === 'file') openFile(press.path, cx);
         else if (press?.kind === 'note' && press.id !== shutNote)
           deps.openNote(press.id, pressedAt, cx);
