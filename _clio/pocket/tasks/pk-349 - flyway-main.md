@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-23T09:13:18Z'
+updated_date: '2026-12-23T09:55:22Z'
 field_updated_at:
-  content: '2026-12-23T09:13:18.471Z'
+  content: '2026-12-23T09:55:22.150Z'
 labels:
   - s
   - clio-main
@@ -44,4 +44,12 @@ PK-349:W3287 (2026-12-23 11:12, dima): easy talking for the first two hours, I'm
 PK-349:W3288 (2026-12-23 11:12, dima): the retro waits: I want everyone running first, so the week burns while we do it, and a solid plan upfront for both lanes. There is probably not much left, so we have to plan quite a lot. Tell the queue of both lanes; I then say what I want built. ❓
 
 PK-349:W3289 (2026-12-23 11:12, dima): list every idea I posted from my phone last night, and tell which are done and which are only planned. As far as I remember they were nothing extraordinary, so I think we can have them even today. ❓
+
+PK-349:W3290 (2026-12-23 11:54, dima): I want to catch up with the pending stuff fully, then we start planning upfront (important). All planned stuff gets reviewed and groomed again if it's still relevant, its order optimized.
+
+PK-349:W3291 (2026-12-23 11:54, dima): I want to finish the cv website's design. Once finished, it becomes the new active scope for a lane. Then a few other designs wait, vellum itself and trophy-sys the closest.
+
+PK-349:W3292 (2026-12-23 11:54, dima): the catch: a design takes a lot of my time, 2 to 4 hours of rounds with the designer from start to end. While I sharpen it, the lanes would run out of the little that is left and park unnecessarily.
+
+PK-349:W3293 (2026-12-23 11:54, dima): help me formulate, fast and in an easy agile way, the scope for both lanes, so they are busy with something useful and planned upfront while I finish the design, which delivers new scope by itself. ❓
 <!-- SECTION:NOTES:END -->
