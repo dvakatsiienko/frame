@@ -19,6 +19,7 @@ import {
   orbitSaves,
   PREFIX,
 } from './orbit-store.ts';
+import { parkedUntilOf } from './pace-park.ts';
 import { backgroundWaits } from './parse.ts';
 import { alivePids } from './pids.ts';
 import { modelLabel, registry } from './roster.ts';
@@ -175,22 +176,24 @@ async function writeState($: EngineInterface) {
             .filter((r) => !joins.done.includes(r.id))
             .map((r) => r.id),
         },
-    label: identity.label,
-    model: typeof model === 'string' ? model : null,
-    name:  entry?.name ?? (await sessionName($)) ?? null,
-    pid:   identity.proc?.pid ?? null,
-    plan:  o.plan ? { lines: o.plan.lines } : null,
+    label:       identity.label,
+    model:       typeof model === 'string' ? model : null,
+    name:        entry?.name ?? (await sessionName($)) ?? null,
+    // hang-heal calls no parked member idle before it
+    parkedUntil: await parkedUntilOf($, sid).catch(() => null),
+    pid:         identity.proc?.pid ?? null,
+    plan:        o.plan ? { lines: o.plan.lines } : null,
     // whose answer its last round waits for, in a turn too: hang-heal reads whose move it is
-    round: roundWait?.sid ?? null,
+    round:       roundWait?.sid ?? null,
     sid,
-    since: activity.since,
-    state: activity.state,
+    since:       activity.since,
+    state:       activity.state,
     // the id this session continued from at a /clear, the fallback when a reader cannot match the pid
-    succ:  identity.clearedFrom ?? null,
-    taken: typeof taken === 'number' ? taken : 0,
-    v:     1,
-    wait:  (isOwnWait(reply ?? {}) ? undefined : round) ?? reply?.wait ?? null,
-    wind:  (await windShown($, sid))?.state ?? null,
+    succ:        identity.clearedFrom ?? null,
+    taken:       typeof taken === 'number' ? taken : 0,
+    v:           1,
+    wait:        (isOwnWait(reply ?? {}) ? undefined : round) ?? reply?.wait ?? null,
+    wind:        (await windShown($, sid))?.state ?? null,
   };
   const text = JSON.stringify(state);
   if (text === stateWritten) return;

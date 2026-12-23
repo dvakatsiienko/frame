@@ -63,6 +63,8 @@ type laneFacts struct {
 type threadSays struct {
 	Wait  string `json:"wait"`
 	Round string `json:"round"`
+	// when the park its coordinator called ends
+	ParkedUntil int64 `json:"parkedUntil"`
 }
 
 // the running card a row is a member of, by the session the card links or the name it shows; one with steps left wins over
@@ -301,6 +303,10 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 			}
 		}
 		from := max(r.Since, next.Awake)
+		// a called park is no idle to tell of, and its end starts the count; an [ask] it sent still waits
+		if _, isAsking := openPing(r, f); !isAsking && r.State == "idle" {
+			from = max(from, f.threads[r.SID].ParkedUntil)
+		}
 		limit, words := 0, ""
 		if r.State == "idle" {
 			limit, words = parkOf(r, next.Rows, f, k)

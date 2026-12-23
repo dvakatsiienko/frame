@@ -186,6 +186,10 @@
     "name": {
       "type": ["string", "null"]
     },
+    "parkedUntil": {
+      "description": "when the park its coordinator called ends; past already for one it lifted, null for none",
+      "type": ["number", "null"]
+    },
     "pid": {
       "description": "the thread's process; a pid no longer live reads idle from `at`",
       "type": ["number", "null"]

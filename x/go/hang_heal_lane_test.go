@@ -138,6 +138,9 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 			laneFacts{cards: []laneCard{finished[0], card("l2", 0, 2, pairOn)}}, ""},
 		{"a codie that says it waits on a run", idleCodie, laneFacts{cards: open, threads: map[string]threadSays{"s1": {Wait: "ci done"}}}, "30 parked→clio-main"},
 		{"a codie that waits on its runner", idleCodie, laneFacts{cards: open, threads: map[string]threadSays{"s1": {Wait: "waiting on **🪼 tilde**"}}}, "10 parked→clio-main"},
+		{"a codie its coordinator parked, told once the park ended", idleCodie, laneFacts{cards: open, threads: map[string]threadSays{"s1": {ParkedUntil: t0 + 15*minuteMs}}}, "25 parked→clio-main"},
+		{"a codie whose park was lifted before", idleCodie, laneFacts{cards: open, threads: map[string]threadSays{"s1": {ParkedUntil: t0 - minuteMs}}}, "10 parked→clio-main"},
+		{"a parked codie's own [ask]", idleCodie, laneFacts{cards: open, quiet: []quietLogLine{ask}, threads: map[string]threadSays{"s1": {ParkedUntil: t0 + 15*minuteMs}}}, "10 parked→clio-main"},
 
 		{"an [ask] nobody answered, on no card", idleCodie, laneFacts{quiet: []quietLogLine{ask}}, "10 parked→clio-main"},
 		{"an [ask] its coordinator answered with no turn started (event 181)", idleCodie,

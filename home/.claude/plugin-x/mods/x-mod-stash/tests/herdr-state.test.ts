@@ -1119,6 +1119,20 @@ for (const [ reason, isKept ] of [
     expect(keys.map((k) => s.store.has(k))).toEqual(keys.map(() => isKept));
   });
 
+test("a thread its coordinator parked says until when, a lifted park's word already past", async ($, on) => {
+  const s = await session($, on, { now: DAY });
+  const until = async (park?: object) => {
+    if (park) s.store.set(`called-park:${ A }`, park);
+    await orbit($, { lines: [ `now: ${ JSON.stringify(park) }` ], op: 'plan' });
+
+    return s.read(A).parkedUntil;
+  };
+  const park = { at: DAY, resetsAt: DAY + 3_600_000 };
+  expect(await until()).toBe(null);
+  expect(await until(park)).toBe(park.resetsAt);
+  expect(await until({ ...park, isLifted: true })).toBe(park.at);
+});
+
 test('a compact warms a cold thread', async ($, on) => {
   on('session.compact', (_$, e) => ({ messages: e.messages }) as never);
   const s = await session($, on, { now: DAY });
@@ -1455,6 +1469,7 @@ const STATE_FIELDS = [
   'label',
   'model',
   'name',
+  'parkedUntil',
   'pid',
   'plan',
   'round',

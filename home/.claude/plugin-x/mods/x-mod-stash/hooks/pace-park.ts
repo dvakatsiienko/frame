@@ -72,6 +72,13 @@ export async function notePaceParkCall(
     else await $.store.delete(CALLED_PARK + base.sid);
 }
 
+// when the park called on a thread ends: at its window's reset, or already at the word that lifted it
+export async function parkedUntilOf($: EngineInterface, sid: string) {
+  const park = (await $.store.get(CALLED_PARK + sid)) as CalledPark | undefined;
+
+  return park ? (park.isLifted ? park.at : park.resetsAt) : null;
+}
+
 // the newest park called on a member of a running lane in this window, and whether a lane still stands under the park the
 // waker called at `rungAt`: one whose member was sent on since is working. a member's own state is never asked: a keep-hot
 // ping makes a parked one busy, and the coordinator's next word is what ends its park
