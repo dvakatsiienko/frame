@@ -40,6 +40,7 @@ brew "gh"                        # GitHub CLI
 brew "git-filter-repo"           # history rewriting, for the rare surgery
 brew "git-lfs"                   # the lfs filter is wired in .gitconfig with required=true,
                                  # so without this binary an lfs-carrying repo fails to CLONE
+brew "git-crypt"                 # opens the encrypted files of this repo
 brew "git-delta"                 # core.pager in .gitconfig — syntax-highlighted diffs. binary is
                                  # `delta`; git skips the pager off-tty, so agents still see plain diffs
 brew "agent-browser"            # headless browser cli for coders: rust daemon, attach in 30 ms, --json verbs.
@@ -97,6 +98,8 @@ brew "ctx7"                      # context7 docs cli — test drive vs the conte
 # ── Odds and ends ───────────────────────────────────────────────────────────
 brew "lutzifer/tap/keyboardswitcher"    # drives the Raycast layout switcher
 brew "teamookla/speedtest/speedtest"
+brew "himalaya"                         # the mail cli
+brew "gmailctl"                         # the mail filters, gmail/
 brew "duti"                             # sets the default app per file type
 brew "tree-sitter-cli"                  # was an npm global; brew owns it now
 brew "vercel"                           # vercel/vc — deploys; was a pnpm global that broke
@@ -106,6 +109,7 @@ brew "mole"                             # `mo` — uninstall + clean + disk tree
 cask "1password-cli"             # op — SSH agent + signing
 cask "obsidian"                  # notes — the vault is icloud, config in ~/Library/Application Support/obsidian; ships the official `obsidian` cli
 cask "raycast"                   # the launcher — self-updates ahead of brew, `brew upgrade --greedy` follows
+cask "herdr-app"                 # the window every thread runs in
 cask "warp"                      # terminal — until the rex verdict; Rex Beta is the daily one, no cask yet
 cask "iterm2"                    # terminal — fallback; its prefs live in import/iterm2
 cask "font-hack-nerd-font"       # the font iTerm2 profiles name; without it, glyphs render as boxes

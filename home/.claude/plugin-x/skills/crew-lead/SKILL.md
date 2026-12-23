@@ -69,7 +69,7 @@ the mechanical steps run as one: `x brief summon "<command>" --area <scope word>
   - side lane: `… claude -n '🌗 🔧 <area> | BYT-N' --model opus --effort medium "$(cat <brief file>)" --remote-control`
   - quick lane on main: the same line with `-n '⚡ 🔧 <area> | BYT-N'`
   - a lane's first chunk only; later chunks get a `next:` (a quick lane's from codie, `x:crew-sixth-sense`)
-  - side-lane sixth sense, once the pr exists: `… claude -n '🌗 🔎 <area> | #<pr>' --model opus --effort medium '/x:crew-sixth-sense BYT-N <pr url> <codie registry name> <clio registry name> spec: <spec path> trials: <names>' --remote-control`
+  - side-lane sixth sense, once the pr exists: `… claude -n '🌗 🔎 <area> | #<pr>' --model opus --effort medium '/x:crew-sixth-sense BYT-N <pr url> <codie registry name> <coordinator registry name> spec: <spec path> trials: <names>' --remote-control`
   - quick-lane sixth sense, on codie's «final»: the same line with `-n '⚡ 🔎 <area> | <ticket>'` (x refuses `| main`) and `main:<base sha>` in place of the pr url, plus `final: <head sha>` before `spec:`
   - `spec:` is the lane's spec path, so sixth sense grades the spec's exit lines; it comes after the four arguments, before `trials:`
   - the loop is `x:crew-dna` § the pr pair; a summon note never says «report to me only», which overrides that loop
@@ -78,4 +78,4 @@ the mechanical steps run as one: `x brief summon "<command>" --area <scope word>
 - **identity** — the brief carries what `x:crew-codie` names: the codie token, the done-comment cap of § 6. dima on uncapped ones: «comments are poems for me».
 - **the glide** — a lane's first summon draws a fresh 🛼 glide card that turn (act `create`); a dispatched lane's card opens by itself, for the coder's old one. whoever runs a lane owns its card, alone, starry's its summoner ([coordination.md](coordination.md); dima, 2026-12-21). it links a member the turn it is summoned (act `link`); the next siesta or the halt ends it.
 
-<!-- failure: DOT-254 (2026-09-20), a spawn note «report to me only» overrode the loop; phase-0/2 rounds came to clio, a hop plus a page per round. -->
+<!-- failure: DOT-254, a spawn note «report to me only» overrode the loop; phase-0/2 rounds came to clio, a hop plus a page per round. -->
