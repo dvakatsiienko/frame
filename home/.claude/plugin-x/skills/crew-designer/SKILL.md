@@ -55,6 +55,10 @@ in the ledger (what, why): for a component with strong user conventions (a scrub
 for the fix pass's detail polish, or when dima rejected every take twice. they come from public galleries
 through `x:drive-browser` (godly, land-book, dribbble search) — a reference, never a copy.
 
+## logos, icons, pictures — `x:art-kit`
+
+a product's logo or an icon is fetched by `x:art-kit`, an illustration or a background is made in atelier through it (layouts never are), an employer's or client's logo comes from the company's own site. a round names each mark's source.
+
 ## start small, then grow the pick
 
 dima, 2026-12-10: «start small and first pick the correct direction that I like and then evolve it».
