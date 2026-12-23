@@ -1131,6 +1131,10 @@ test("a thread its coordinator parked says until when, a lifted park's word alre
   expect(await until()).toBe(null);
   expect(await until(park)).toBe(park.resetsAt);
   expect(await until({ ...park, isLifted: true })).toBe(park.at);
+  // dima sets it to work himself: its park is over, so a stall after it is told
+  expect(await until(park)).toBe(park.resetsAt);
+  await say($);
+  expect(s.read(A).parkedUntil).toBeLessThan(park.resetsAt);
 });
 
 test('a compact warms a cold thread', async ($, on) => {
@@ -1333,6 +1337,7 @@ for (const [ what, r ] of Object.entries(rounds))
     } as never);
     expect(await now()).toEqual(r.waits === false ? RESTS : WAITS);
     if (!r.after) return;
+    s.store.set(`called-park:${ A }`, { at: 1, resetsAt: 9e15 });
     if (r.after === 'die' || r.after === 'reopen') s.alive.delete(200);
     if (r.after === 'reopen') live(400, '🔎 it', B);
     if (r.after === 'quit')
@@ -1343,6 +1348,9 @@ for (const [ what, r ] of Object.entries(rounds))
         text:   `<cross-session-message from="${ at(r.after === 'clio' ? 300 : 200) }" from-name="x">\n${ r.answer ?? 'round 1 on 19bb3051' }\n</cross-session-message>`,
       });
     expect(await now()).toEqual(r.says);
+    expect(s.read(A).parkedUntil < 9e15).toBe(
+      r.after === 'answer' && r.says !== WAITS,
+    );
   });
 
 test('a kept idle state keeps its since through a reload', async ($, on) => {

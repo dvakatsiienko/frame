@@ -58,6 +58,7 @@ import {
 import { absorbMarks, currentOrbit, orbitNow } from './orbit-store.ts';
 import { LANE_STALE, ticketNote } from './orbit-tool.ts';
 import { isFresh, ORBIT_TOOL, planText } from './orbit.ts';
+import { endCalledPark } from './pace-park.ts';
 import { quietFlushed } from './quiet-books.ts';
 import { quietHoldPrompt } from './quiet-receive.ts';
 import { quietNote, quietPutBack, quietTake } from './quiet-release.ts';
@@ -306,6 +307,8 @@ export async function composePrompt(
     e.turnId !== undefined,
     e.command?.name,
   );
+  const sid = isUser ? await currentId($) : undefined;
+  if (sid) await endCalledPark($, sid).catch(() => undefined);
   await startTurn($, isUser, isPingText(e.text), () => prepareTurn($, view));
   // herdr's spinner and antenna's dot read working from the state file, so a turn's start writes it at once
   await keepShelf($);

@@ -31,6 +31,12 @@ const wishes: Record<string, string> = {
   'FRM-9':  'the exact words',
 };
 mkdirSync(join(root, 'bin'));
+const pocket = join(root, 'pocket');
+mkdirSync(join(pocket, 'tasks'), { recursive: true });
+writeFileSync(
+  join(pocket, 'tasks', 'pk-1 - fixture.md'),
+  'PK-1:W1 (2026-12-01 09:00, dima): only the fixture pocket says this\n',
+);
 writeFileSync(
   join(root, 'bin', 'x'),
   `#!/bin/sh\ncase "$3" in\n${ Object.entries(wishes)
@@ -52,7 +58,8 @@ function runOn(spec: string, name = 'spec.md') {
     encoding: 'utf8',
     env:      {
       ...process.env,
-      PATH: `${ join(root, 'bin') }:${ process.env.PATH }`,
+      PATH:       `${ join(root, 'bin') }:${ process.env.PATH }`,
+      POCKET_DIR: pocket,
     },
     input:   JSON.stringify({ tool_input: { file_path: file } }),
     timeout: 10_000,
@@ -88,8 +95,9 @@ describe('wish-cover on a .scratch spec write', () => {
       encoding: 'utf8',
       env:      {
         ...process.env,
-        PATH:   `${ join(root, 'bin') }:${ process.env.PATH }`,
-        TMPDIR: scratch,
+        PATH:       `${ join(root, 'bin') }:${ process.env.PATH }`,
+        POCKET_DIR: pocket,
+        TMPDIR:     scratch,
       },
       input:   JSON.stringify({ tool_input: { file_path: file } }),
       timeout: 10_000,
@@ -102,6 +110,11 @@ describe('wish-cover on a .scratch spec write', () => {
     const out = runOn('# spec\n\nno wish here\n');
     expect(out?.decision).toBe('block');
     expect(out?.reason).toContain('no wish line');
+  });
+
+  test('the pocket it reads is the one POCKET_DIR names', () => {
+    const cited = 'wish: PK-1\n\nPK-1:W1 only the fixture pocket says this\n';
+    expect(runOn(cited)).toBeUndefined();
   });
 
   test('a brief in a lane folder with no wish line blocks', () => {
