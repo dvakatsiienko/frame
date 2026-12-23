@@ -451,6 +451,36 @@ func TestTakeSweepKeepsATreeWrittenToAfterThePlan(t *testing.T) {
 	}
 }
 
+// bytes keeps git's untracked cache on: a folder whose files are gone, only node_modules left, reads as untracked there
+func TestTakeSweepRemovesATreeGitsUntrackedCacheIsWrongAbout(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	gitT(t, main, "config", "core.untrackedCache", "true")
+	write(t, filepath.Join(main, ".git", "info", "exclude"), "node_modules\n")
+	write(t, filepath.Join(tree, "app", "node_modules", "built.js"), "built\n")
+	gone := filepath.Join(tree, "app", "fixtures", "speak.json")
+	write(t, gone, "{}\n")
+	old := time.Now().Add(-time.Hour)
+	for _, dir := range []string{"app/fixtures", "app/node_modules", "app", "."} {
+		if err := os.Chtimes(filepath.Join(tree, dir), old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitT(t, tree, "status", "--porcelain")
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+	if out := gitT(t, tree, "status", "--porcelain"); out == "" {
+		t.Fatal("git's cache reads the tree right, so this row proves nothing")
+	}
+
+	taken, err := takeSweep(main, sweepRows{trees: []laneTree{{path: tree}}})
+
+	if err != nil || exists(tree) {
+		t.Errorf("a tree with no file of its own must go: there %v, %+v, err %v", exists(tree), taken, err)
+	}
+}
+
 // two sweeps at once: what the other one took is neither a failure nor a stay of this one's
 func TestTakeSweepLeavesOutWhatAnotherSweepTook(t *testing.T) {
 	t.Parallel()
