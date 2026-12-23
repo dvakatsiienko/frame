@@ -130,7 +130,7 @@ test('a prompt carries the away note only while afk is on', async ($, on) => {
   expect(seen[ 0 ] ?? []).not.toContainEqual(expect.stringContaining('afk'));
   expect(seen[ 1 ]).toContainEqual(
     expect.stringMatching(
-      /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a pick with a clear default\) is yours: do it, log it with its undo\. what he must see or decide waits for his return: .* send no ping\.$/,
+      /^dima is afk since \d\d:\d\d: run on your own\. anything that waits only on his hands .*\(a real-pointer click, a probe, a pick with a clear default\) is yours: do it, log it with its undo\. a look never holds a merge or a lane: .* still waiting for him: .*a deletion.* his own words, rules and guards, .* send no ping\.$/,
     ),
   );
 });
