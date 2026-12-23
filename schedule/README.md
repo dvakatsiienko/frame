@@ -39,6 +39,7 @@ it is refused.
 - `x-mcp-duet-mac-door` — always on, Duet's shell on this mac: Desktop Commander's server behind a key at 127.0.0.1:8765, published by Tailscale Funnel
 - `x-n8n` — always on under pm2 (no plist, `ecosystem.config.cjs`), the local n8n at port 5678, the blueprints tool on trial (`docs/test-drive/blueprints.md`)
 - `x-shelf-ledger-clean` — daily 13:00, lists what is past its age or belongs to a closed lane, by the rows of `shelf-ledger/table.ts`; it moves nothing to the Trash until its flag is on
+- `x-lane-sweep` — daily 13:20, removes finished lanes' worktrees and branches in frame and bytes (`x lane decamp --sweep`), its last run in `~/.local/state/x/lane-sweep.json`
 - `x-renovate-wake` — every 6 h, starts renovate on bytes and frame through dima's gh login, since github fires its hourly schedule only about once a day
 - `x-hang-heal` — every minute, `x hang-heal tick`: sees a recorded thread stuck on a dialog, hung, crashed, silent or parked with work left, or its ping stuck, and writes it to `~/.claude/shelf/hang-heal/`
 

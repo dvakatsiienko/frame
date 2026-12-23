@@ -66,6 +66,8 @@ func treeStatus(tree string) (isRead bool, changed, ignored []string) {
 	return status.ok, changed, ignored
 }
 
+const ignoredStay = "ignored files no build or seed makes: "
+
 func treeDirt(tree, main string, selves []string, workStay func() string) string {
 	var reasons []string
 	if slices.Contains(selves, resolved(tree)) {
@@ -81,7 +83,7 @@ func treeDirt(tree, main string, selves []string, workStay func() string) string
 		reasons = append(reasons, "changes in "+strings.Join(changed, ", "))
 	}
 	if len(held) > 0 {
-		reasons = append(reasons, "ignored files no build or seed makes: "+strings.Join(held, ", "))
+		reasons = append(reasons, ignoredStay+strings.Join(held, ", "))
 	}
 	if holdsAFile(filepath.Join(tree, ".scratch")) {
 		reasons = append(reasons, "holds a file in .scratch/")

@@ -30,6 +30,9 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 	}
 	lines = append(lines, roundsLine(frame, id))
 	lines = append(lines, treesLine(repo, plan, merged.laneRefs))
+	if plan.sweepErr != "" {
+		lines = append(lines, sweepFailed(plan.sweepErr))
+	}
 	lines = append(lines, mergedBranchesLine(main, id, merged.headRef, plan))
 	if branch, stands := branchLine(plan, merged); stands {
 		lines = append(lines, branch)
@@ -192,7 +195,10 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 		}
 	}
 	// the plan names what the sweep takes on --apply, so his yes covers every tree it removes (FRM-729 F)
-	if swept, serr := sweptTrees(main); serr == nil {
+	plan.sweepErr = ""
+	if swept, serr := sweptTrees(main); serr != nil {
+		plan.sweepErr = serr.Error()
+	} else {
 		for _, tree := range swept {
 			if tree.reason == "" && !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree.path }) {
 				infos = append(infos, home(tree.path)+" is done, swept on --apply")
@@ -216,6 +222,11 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 		}
 	}
 	return trees
+}
+
+// a sweep that fails never holds a landing, and never goes unsaid
+func sweepFailed(why string) landedLine {
+	return landedLine{name: "sweep", ok: true, detail: "⚠ other lanes' trees were not swept: " + why}
 }
 
 func branchLine(plan *landedPlan, merged mergedRead) (line landedLine, stands bool) {

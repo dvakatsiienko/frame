@@ -14,6 +14,8 @@ type laneTree struct {
 	// what the sweep's lines and its branch step read: the branch it holds, what goes to the Trash before it
 	branch  string
 	trashed []string
+	// only ignored files nobody named hold it: its work is finished
+	isIgnoredAlone bool
 	// another lane's spent verify tree: it never holds this ticket's landing, only named when it stays
 	other bool
 	// the rule that let it go, run on the tree as it is then

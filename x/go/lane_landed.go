@@ -43,6 +43,8 @@ type landedPlan struct {
 	worktreeDrops []worktreeDrop
 	// the other lanes' trees the plan named as swept: --apply takes only these, each read again first
 	swept []laneTree
+	// why the sweep read nothing, "" when it read
+	sweepErr string
 }
 
 type worktreeDrop struct {
@@ -181,7 +183,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	}
 	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
 	// is named and never fails the landing (FRM-729 F)
-	_ = r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
+	sweepErr := r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
 		taken, err := takeSweep(plan.main, sweepRows{trees: plan.swept})
 		return strings.Join(taken.lines("gone"), "\n"), err
 	})
@@ -213,6 +215,9 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	}
 	after := again.(landedPlan)
 	after.Lines = append(after.Lines, takenBranches...)
+	if sweepErr != nil {
+		after.Lines = append(after.Lines, sweepFailed(sweepErr.Error()).String())
+	}
 	if left != "" {
 		after.Lines = append(after.Lines, landedLine{name: "unread", ok: true, detail: left}.String())
 	}

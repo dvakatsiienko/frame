@@ -94,16 +94,23 @@ func sweptTree(main string, e worktreeEntry, sitting sittingRead) laneTree {
 	}
 	reason := strings.Join(slices.DeleteFunc(reasons, func(why string) bool { return why == "" }), ", ")
 	row := laneTree{path: e.path, branch: e.branch, reason: cmp.Or(reason, touched)}
-	if row.reason == "" {
+	if row.reason == "" || strings.HasPrefix(row.reason, ignoredStay) {
 		_, _, ignored := treeStatus(e.path)
-		row.trashed = readIgnored(e.path, main, ignored).trashedSaid
+		read := readIgnored(e.path, main, ignored)
+		row.trashed = read.trashedSaid
+		row.isIgnoredAlone = row.reason == ignoredStay+strings.Join(read.held, ", ")
 	}
 	return row
 }
 
 // one line a tree or a branch: «<name> goes» or «<name> stays: <why>»
 func (rows sweepRows) lines(goes string) []string {
-	var going, staying []string
+	going, staying := rows.split(goes)
+	return append(going, staying...)
+}
+
+func (rows sweepRows) split(goes string) (going, staying []string) {
+	going, staying = []string{}, []string{}
 	for _, tree := range rows.trees {
 		switch {
 		case tree.reason != "":
@@ -121,7 +128,7 @@ func (rows sweepRows) lines(goes string) []string {
 		}
 		going = append(going, branch.ref+" "+goes+", its tip "+short(cmp.Or(branch.tips.local, branch.tips.remote)))
 	}
-	return append(going, staying...)
+	return going, staying
 }
 
 func (rows sweepRows) going() (trees []laneTree, branches []laneBranch) {

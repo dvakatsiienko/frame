@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -114,7 +115,7 @@ func decampPlan(r *Run, args []string, flags Flags) (any, error) {
 		return listStale(r)
 	}
 	if flags["sweep"] == true {
-		return planSweep(r)
+		return planSweep(r, flags["record"] == true && flags["apply"] == true)
 	}
 	if len(args) == 0 {
 		return nil, usageFail("x lane decamp takes a worktree to remove, --sweep or --list-stale", "x lane decamp <path> --apply")
@@ -227,7 +228,7 @@ func listStale(r *Run) (any, error) {
 	return ordered{{"count", len(branches)}, {"branches", branches}}, nil
 }
 
-func planSweep(r *Run) (any, error) {
+func planSweep(r *Run, isRecorded bool) (any, error) {
 	repo, err := top()
 	if err != nil {
 		return nil, err
@@ -240,6 +241,9 @@ func planSweep(r *Run) (any, error) {
 		plan.rows.trees, err = sweptTrees(main)
 		return plural(len(plan.rows.trees), "tree") + " read", err
 	}); err != nil {
+		if isRecorded {
+			err = errors.Join(err, recordSweep(main, sweepRows{}, unreadTrees(main), err))
+		}
 		return nil, err
 	}
 	if err := r.Step("branch", "each lane branch no tree holds", func() (string, error) {
@@ -247,6 +251,9 @@ func planSweep(r *Run) (any, error) {
 		plan.rows.branches, err = sweptBranches(main, plan.rows.trees)
 		return plural(len(plan.rows.branches), "branch") + " read", err
 	}); err != nil {
+		if isRecorded {
+			err = errors.Join(err, recordSweep(main, sweepRows{}, len(plan.rows.trees), err))
+		}
 		return nil, err
 	}
 	plan.Lines = plan.rows.lines("goes")
@@ -274,7 +281,7 @@ func namedTreeStay(e worktreeEntry, main string) string {
 	return treeStay(e, main, nil, merged)
 }
 
-func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
+func decamp(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	if sweep, ok := plan.(sweepPlan); ok {
 		var taken sweepRows
 		trees, branches := sweep.rows.going()
@@ -285,7 +292,12 @@ func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 			return plural(len(trees), "tree") + ", " + plural(len(branches), "branch") + " removed", err
 		})
 		// a tree that failed to go still leaves every stay named
-		sweep.Lines = append(taken.lines("gone"), sweep.rows.staying().lines("")...)
+		staying := sweep.rows.staying()
+		sweep.Lines = append(taken.lines("gone"), staying.lines("")...)
+		if flags["record"] == true {
+			rows := sweepRows{append(taken.trees, staying.trees...), append(taken.branches, staying.branches...)}
+			err = errors.Join(err, recordSweep(sweep.main, rows, 0, err))
+		}
 		if err != nil {
 			return nil, &Fail{Msg: err.Error() + "\n" + strings.Join(sweep.Lines, "\n"), Next: "x lane decamp --sweep"}
 		}
