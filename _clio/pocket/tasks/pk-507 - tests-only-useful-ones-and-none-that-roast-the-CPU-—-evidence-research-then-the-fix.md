@@ -6,10 +6,10 @@ title: >-
 status: done
 assignee: []
 created_date: '2026-12-22T11:45:11Z'
-updated_date: '2026-12-23T18:03:04Z'
+updated_date: '2026-12-23T18:03:26Z'
 field_updated_at:
-  content: '2026-12-23T18:03:04.774Z'
   status: '2026-12-23T18:03:04.774Z'
+  content: '2026-12-23T18:03:26.277Z'
 labels:
   - s
 dependencies: []
@@ -77,4 +77,6 @@ PK-507:W35 (2026-12-22 15:11, dima): it's tricky: if codie slays ahead of time, 
 PK-507:W36 (2026-12-22 15:11, dima): asking a lane to go ahead after the final slay, without waiting for the CI, is still not really good: if it takes the next ticket and the CI fails, that causes context switching. Are there any smart ways to solve this, or do we accept the waiting for the CI? ❓
 
 close: 23 Dec, his tick 20:02. built and landed: rules/code.md § tests, the timing, the story useless-tests-roast-dimas-mac; W13 to W36 open lines moved to FRM-780, his pick FRM-779, the trials docs/test-drive/tests-timing.md and tests-proof-first.md
+
+close: PK-507:W1–W12 done, PK-507:W13–W16 moved to FRM-780, PK-507:W17–W19 answered in the story, PK-507:W20–W22 moved to FRM-780, PK-507:W23–W26 done, PK-507:W27–W36 moved to FRM-780
 <!-- SECTION:NOTES:END -->

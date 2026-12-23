@@ -4,10 +4,10 @@ title: 'bun 1.5: borrow the new stuff, measure typecheck, lint and tests'
 status: done
 assignee: []
 created_date: '2026-12-19T14:08:01Z'
-updated_date: '2026-12-23T18:03:07Z'
+updated_date: '2026-12-23T18:03:26Z'
 field_updated_at:
-  content: '2026-12-23T18:03:07.288Z'
   status: '2026-12-23T18:03:07.287Z'
+  content: '2026-12-23T18:03:26.012Z'
 labels:
   - s
 dependencies: []
@@ -167,4 +167,6 @@ PK-502:W77 (2026-12-21 08:27, dima): So the verdict is that bun compile is not c
 22 Dec 07:24 measured after 23 h 40 min on Bun 1.5.0, cpu per day before → after: the chords page 9:12 → 10:03, Shepherdr 5:41 → 4:24, the stats collector 0:13 → 0:18; memory now 156, 82 and 40 MB, none measured before. one day against almost four, so no clear change; next look with him on 2 Jan (W50)
 
 close: 23 Dec, his tick 20:02. Bun 1.5 is in: FRM-763, FRM-766, BYT-137 done; lint words live in BYT-38; W50 is the reminder of 2 Jan, bun lint the one of 20 Jan
+
+close: PK-502:W1–W2 done, PK-502:W3–W8 moved to BYT-38, PK-502:W9–W15 done or measured in the notes, PK-502:W16–W22 moved to BYT-38, PK-502:W23–W49 done or answered, PK-502:W50 moved to the reminder of 2 Jan, PK-502:W51–W63 done, PK-502:W64 moved to BYT-38, PK-502:W65–W77 done or answered
 <!-- SECTION:NOTES:END -->
