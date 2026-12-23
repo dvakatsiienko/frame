@@ -309,3 +309,4 @@ Ticket: none
 - 2026-12-23 15:27, main, the restart, the CV design talk and FRM-787's close, medium on the plan · ~173k tokens · 1 high, 3 medium, 2 low · the high real (a rule edit dropped the later newcomer rounds) · 4 of 4 acted, the lows not read
 - 2026-12-23 15:36, main, checkpoint 1 of the fresh thread's draft, medium on the plan · ~48k tokens · 0 high, 3 medium, 0 low · 3 of 3 acted: a stale copy, his board comments left out
 - 2026-12-23 19:18, main, the CV seal, two sealed builds, FRM-784 and FRM-750 closed, medium on the plan · ~243k tokens · 0 high, 5 medium, 1 low · 5 of 5 acted: the record’s default against his words, my rule filed as his, a known fault with no home, half a done test, a lost motion try
+- 2026-12-23 20:17, main, checkpoint 3 of the fresh thread, medium on the plan · ~91k tokens · 0 high, 6 medium, 1 low · 6 of 6 acted: a ticked want left out, a homeless wisp, three due reads
