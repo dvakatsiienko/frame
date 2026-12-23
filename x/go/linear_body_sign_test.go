@@ -106,18 +106,30 @@ func TestBodySetRestampsASignLinearsSaveBroke(t *testing.T) {
 // FRM-572: linear drops a blank line right before a list item
 func TestBodySetRestampsPastABlankLineDroppedBeforeAList(t *testing.T) {
 	t.Parallel()
-	for _, item := range []string{"- one", "* one", "1. one", "  - one"} {
-		t.Run(item, func(t *testing.T) {
+	for _, c := range []struct {
+		name, before, after, state string
+	}{
+		{"a dash", "a list:", "- one", signMatch},
+		{"a star", "a list:", "* one", signMatch},
+		{"a number", "a list:", "1. one", signMatch},
+		{"between two items", "a list:\n1. one", "2. two", signMatch},
+		{"two paragraphs", "first", "second", signDrifted},
+		{"in a code fence", "```\nliteral", "- one\n```", signDrifted},
+		{"before indented code", "a line", "    - one", signDrifted},
+		{"after an html line", "<details>", "- one", signDrifted},
+		{"an empty item", "a line", "- \nmore", signDrifted},
+	} {
+		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			above := newTicket + "a list:\n\n" + item + "\n\n"
+			sent := c.before + "\n\n" + c.after
 			server, _ := rewritingServer(t, newTicket, func(text string, n int) string {
-				return cosmeticSave(strings.Replace(text, "a list:\n\n", "a list:\n", 1), n)
+				return strings.Replace(text, sent, c.before+"\n"+c.after, 1)
 			})
 
-			data, got, _ := setSigned(t, server, stamped(above), "--restamp-sign")
+			data, got, _ := setSigned(t, server, stamped("## why\n\n"+sent+"\n\n"), "--restamp-sign")
 
-			if got.code != 0 || data["sign"] != signMatch || data["restamped"] != true {
-				t.Errorf("exit %d, data %v, want match, restamped:\n%s", got.code, data, got.stdout)
+			if got.code != 0 || data["sign"] != c.state {
+				t.Errorf("exit %d, data %v, want %s:\n%s", got.code, data, c.state, got.stdout)
 			}
 		})
 	}
@@ -129,16 +141,12 @@ func TestBodySetRestampsNothingBeyondACosmeticRewrite(t *testing.T) {
 	dropsNote := func(text string, n int) string {
 		return cosmeticSave(strings.ReplaceAll(text, noteLine, ""), n)
 	}
-	joinsParagraphs := func(text string, n int) string {
-		return cosmeticSave(strings.Replace(text, "\n\nsecond", "\nsecond", 1), n)
-	}
 	for _, c := range []struct {
 		name, above, hash string
 		save              func(string, int) string
 		want              string
 	}{
 		{"a hash of neither text", newTicket, "00000000", cosmeticSave, "an edit after the sign"},
-		{"a blank line between two paragraphs dropped", newTicket + "first\n\nsecond\n\n", "", joinsParagraphs, "changed more than escapes, list numbers and blank lines before a list"},
 		{"a line linear dropped", newTicket + noteLine, "", dropsNote, "− " + strings.TrimSpace(noteLine)},
 	} {
 		t.Run(c.name, func(t *testing.T) {

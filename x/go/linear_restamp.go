@@ -77,13 +77,39 @@ func signStateName(body string) string {
 	return "none"
 }
 
-// a blank line between two paragraphs carries meaning, so only the ones right before a list item fold
-var blankBeforeItem = regexp.MustCompile(`\n(?:[ \t]*\n)+([ \t]*(?:[-*+]|\d+[.)])[ \t])`)
+// an item with words in it, indented less than code is
+var wordedItem = regexp.MustCompile(`^ {0,3}(?:[-*+]|\d+[.)])[ \t]+\S`)
+
+// tightLists drops the blank lines right before a list item where the drop changes no meaning: a blank line between two
+// paragraphs stays, so does one in a code fence, after an html line and before indented code. an item's number says nothing
+// here: linear renumbers a list's first item too
+func tightLists(text string) string {
+	var kept, blanks []string
+	fence, last := "", ""
+	for line := range strings.Lines(text) {
+		bare := strings.TrimSpace(line)
+		if bare == "" {
+			blanks = append(blanks, line)
+			continue
+		}
+		if !wordedItem.MatchString(line) || fence != "" || strings.HasPrefix(strings.TrimSpace(last), "<") {
+			kept = append(kept, blanks...)
+		}
+		blanks = nil
+		if mark := bare[:min(3, len(bare))]; fence == "" && (mark == "```" || mark == "~~~") {
+			fence = mark
+		} else if fence != "" && mark == fence {
+			fence = ""
+		}
+		kept, last = append(kept, line), line
+	}
+	return strings.Join(append(kept, blanks...), "")
+}
 
 // cosmeticForm is a body with linear's save-time rewrites folded away: escapes, link rewrites, list numbers and the blank
 // lines before a list item
 func cosmeticForm(text string) string {
-	return blankBeforeItem.ReplaceAllString(listNumber.ReplaceAllString(asSigned(text), "${1}1${2} "), "\n$1")
+	return listNumber.ReplaceAllString(tightLists(asSigned(text)), "${1}1${2} ")
 }
 
 // restampedText is the saved body with its newest sign hash set to the saved text's own, or why it must not be: the hash
