@@ -155,6 +155,7 @@ const doorTo = (file) => ({
  * @property {(cx: Context) => void} notesChanged a note of the thread shown moved by itself
  * @property {ReturnType<typeof import('./pickers.js').createPickers>} pickers
  * @property {ReturnType<typeof import('./quill-view.js').createQuill>} quill
+ * @property {ReturnType<typeof import('./relay-names.js').createRelayNames>} relayNames
  * @property {ReturnType<typeof import('./message-row.js').createMessageRows>} rows
  * @property {ReturnType<typeof import('./send-path.js').createSendPath>} sendPath
  * @property {ReturnType<typeof import('./sent-pictures.js').createSentPictures>} sent
@@ -678,10 +679,13 @@ export function createThreadFeed(deps) {
     }
   }
 
-  /** each reply's paths that are on disk become links in it @param {Context} cx */
+  /** each reply's paths that are on disk become links in it, each message to an unnamed thread gets its name @param {Context} cx */
   function linkPaths(cx) {
     cx.spawn(async (cx) => {
       if (await deps.links.learn(deps.model.rows)) cx.notify();
+    });
+    cx.spawn(async (cx) => {
+      if (await deps.relayNames.learn(deps.model.rows)) cx.notify();
     });
   }
 

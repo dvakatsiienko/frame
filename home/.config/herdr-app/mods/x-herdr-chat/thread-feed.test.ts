@@ -204,10 +204,9 @@ function world() {
   const rows: object[] = [];
   const feed: ReturnType<typeof createThreadFeed> = createThreadFeed({
     ...(Object.fromEntries(
-      [ 'band', 'findBar', 'heights', 'links', 'pickers' ].map((k) => [
-        k,
-        quiet(),
-      ]),
+      [ 'band', 'findBar', 'heights', 'links', 'pickers', 'relayNames' ].map(
+        (k) => [ k, quiet() ],
+      ),
     ) as object),
     sent: {
       forgetFailed: () => {

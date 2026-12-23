@@ -21,6 +21,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `note-links.js` — a note's words drawn as a link that opens it, and every offset moved between the markdown as written and as drawn
 - `message-row.js` — each row as drawn (his bubble, a reply and its fold; the parts below for the rest), the rows shown of the model's, which replies and tool calls he opened
 - `message-row-texts.js` — a message's text views and code blocks, with his notes' words as links and find's matches painted
+- `relay-names.js` — the name of a thread a message went to by its address, read once from its session file and kept with the message
 - `message-row-relay.js`, `message-row-note.js`, `message-row-tool.js` — a message between threads, a note's card, tool calls, each drawn from what it is handed
 - `message-row-files.js` — a message's pictures and files as rows draw them, a file row, and the dim line under a bubble
 - `opening-view.js` — the opening screen while no thread shows (T10): the salmon run, the start card in the quill's place, «+ new thread» and «start 🦉 clio», its Enter

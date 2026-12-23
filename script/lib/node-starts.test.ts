@@ -64,11 +64,6 @@ const kept: readonly Kept[] = [
     has: '/opt/homebrew/bin/npx',
     why: 'Duet’s live door: a try on bun means restarting it',
   },
-  {
-    at:  '_clio/script/x-mcp-duet-mac-door.sh',
-    has: 'npx -y',
-    why: 'Duet’s live door, the same line by hand',
-  },
 ];
 
 // dated records, a drawing kit with its own packages, and links to files listed under their own path

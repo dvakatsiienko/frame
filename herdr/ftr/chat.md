@@ -267,7 +267,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given another thread sent this one a message, or this one sent another (a `SendMessage` call)
   - then one line sits in the flow of the messages: a received one on the left like a reply, «from <sender>»; a sent one on the right like his own, «sent to <receiver>»; in its direction's hue, then the first words and the time, a bar and tint of that hue on its outer side
   - decision: words and side tell in from out, never marks or an «A → B» chain (his pick c, 3 Dec 19:15: «which are in and out? not clear to me»)
-  - and a send no thread took says «not delivered», one with no answer yet «sending»; a reply to an address reads the name its message came from
+  - and a send no thread took says «not delivered», one with no answer yet «sending»; a reply to an address reads the name its message came from, and one to a thread nobody heard from the name in its session file, kept with the message
   - when he clicks it, then it opens to the whole message as markdown he can select; a click on its head folds it; an open one stays open while the chat runs
   - and a message typed in with `hc send` keeps its «↪ who: words» line; a send that only asks to hear when a thread goes idle draws nothing
   - decision: read from Claude Code's own record (`origin.kind: peer`, the call and its result), never from words; one bubble a message, by its `msg_id` or the call's id

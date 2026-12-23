@@ -57,12 +57,13 @@ import { createQuill } from './quill-view.js';
 import { createReactPicks, SEVEN_CLOSED_AT } from './react-picks.js';
 import { sevenView } from './react-seven.js';
 import { emojisOn } from './reactions.js';
+import { createRelayNames } from './relay-names.js';
 import { createRowModel } from './row-model.js';
 import { createSendPath } from './send-path.js';
 import { createSentPictures, SENT_DIR } from './sent-pictures.js';
 import { createAppliedSync, readSettings, settingsDir } from './settings-io.js';
 import { createSettingsWindow } from './settings-window.js';
-import { JOINS_DIR } from './shelf-paths.js';
+import { JOINS_DIR, SESSIONS_DIR } from './shelf-paths.js';
 import { saveSquareThumb } from './shots.js';
 import { isShownIn, shownThread } from './shown.js';
 import { createTabMember } from './tab-loop.js';
@@ -293,8 +294,13 @@ export default class Chat extends View {
       if (this.findBar.find.state.isOpen)
         this.findBar.find.recount(this.rows.shown(this.model.rows, this.look));
     },
-    pickers:  this.pickers,
-    quill:    this.quill,
+    pickers:    this.pickers,
+    quill:      this.quill,
+    relayNames: createRelayNames({
+      readSession: (pid) =>
+        readTextFile(`${ home() }/${ SESSIONS_DIR }/${ pid }.json`),
+      store: localStorage,
+    }),
     rows:     this.rows,
     sendPath: this.sendPath,
     sent:     this.sent,
