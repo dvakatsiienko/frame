@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"cmp"
-	"crypto/sha256"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,6 +37,8 @@ type summonPlanned struct {
 	ordered
 	record  thread
 	isFresh bool
+	// the command to run, for --apply alone: one printed by a check would start a thread no record holds
+	argv string
 	// a member home whose trust key --apply sets true before the member starts, "" when there is none
 	trustHome string
 }
@@ -45,7 +47,7 @@ func askSummon(plan any) string {
 	return "record the thread " + plan.(summonPlanned).record.Display + "?"
 }
 
-// briefSummonApply writes the record a check planned; the session id in the argv it printed is the one recorded
+// briefSummonApply writes the record a check planned, then prints the command that starts the thread under the recorded id
 func briefSummonApply(r *Run, _ []string, _ Flags, planned any) (any, error) {
 	plan := planned.(summonPlanned)
 	if plan.trustHome != "" {
@@ -62,15 +64,15 @@ func briefSummonApply(r *Run, _ []string, _ Flags, planned any) (any, error) {
 		}
 		return nil, &Fail{Msg: "the thread record was not written: " + err.Error(), Next: "x thread list"}
 	}
-	if r.human && plan.isFresh {
-		for _, field := range plan.ordered {
-			if field.key == "argv" {
-				fmt.Println(field.value)
-			}
+	answer := plan.ordered
+	if plan.isFresh {
+		answer = append(ordered{{"argv", plan.argv}, {"sessionId", plan.record.SessionID}}, answer...)
+		if r.human {
+			fmt.Println(plan.argv)
 		}
 	}
 	r.Done("ok: "+plan.record.SessionID+" is "+threadDisplay(plan.record), "")
-	return plan.ordered, nil
+	return answer, nil
 }
 
 // briefSummonPlan checks a summon command the way x:crew-lead § preflight would by hand, and never launches it:
@@ -300,7 +302,7 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return summonPlanned{ordered{{"argv", out}, {"brief", brief}, {"home", home}, {"role", role}, {"sessionId", record.SessionID}, {"display", threadDisplay(record)}}, record, true, mendHome}, nil
+	return summonPlanned{ordered{{"brief", brief}, {"home", home}, {"role", role}, {"display", threadDisplay(record)}}, record, true, out, mendHome}, nil
 }
 
 // the four standing roles start by a door of their own, never a lane brief, so their summon checks only what a start
@@ -348,7 +350,7 @@ func summonStandingPlan(r *Run, command string, words []string, home string, rec
 	if err != nil {
 		return nil, err
 	}
-	return summonPlanned{ordered{{"argv", out}, {"home", home}, {"role", record.Role}, {"sessionId", record.SessionID}, {"display", threadDisplay(record)}}, record, true, mendHome}, nil
+	return summonPlanned{ordered{{"home", home}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, true, out, mendHome}, nil
 }
 
 // a thread already running gets its standing role: a --bg start once cc printed its job, or the cutover's backfill;
@@ -359,7 +361,7 @@ func recordRunningPlan(r *Run, record thread, sid string) (any, error) {
 		return nil, err
 	}
 	record.SessionID = sid
-	return summonPlanned{ordered{{"sessionId", sid}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, false, ""}, nil
+	return summonPlanned{ordered{{"sessionId", sid}, {"role", record.Role}, {"display", threadDisplay(record)}}, record, false, "", ""}, nil
 }
 
 // the caller gate, plus round 2's pane rule: a coordinator or wing record is never written for a caller in a herdr
@@ -412,8 +414,8 @@ func standingRoleWord(t thread) string {
 	return t.Role
 }
 
-// the argv a summon prints: the name the record draws, which the command's own -n must already be, and the session id
-// after the claude call, the one the command carries or one derived from its text, so a check and its --apply agree
+// the argv --apply prints: the name the record draws, which the command's own -n must already be, and the session id
+// after the claude call
 func summonArgv(command string, record thread) (string, thread, error) {
 	at := claudeCallAt(command)
 	if at == nil {
@@ -426,8 +428,11 @@ func summonArgv(command string, record thread) (string, thread, error) {
 			return "", record, &Fail{Refused: true, Msg: "-n names «" + typed + "», and x draws «" + display + "» for this thread: one thread, one name on every surface. another area word is --area <word>", Next: "x brief summon " + quote(fixed)}
 		}
 	}
-	record.SessionID = summonSessionID(command)
-	if !sessionIDFlag.MatchString(command) {
+	// the id the command carries, else a fresh one
+	if m := sessionIDFlag.FindStringSubmatch(command); m != nil {
+		record.SessionID = m[1]
+	} else {
+		record.SessionID = randomUUID()
 		command = command[:at[1]] + "--session-id " + record.SessionID + " " + command[at[1]:]
 	}
 	return command, record, nil
@@ -435,44 +440,12 @@ func summonArgv(command string, record thread) (string, thread, error) {
 
 var sessionIDFlag = regexp.MustCompile(`--session-id\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`)
 
-// the id a command's thread runs under: the one it carries, else a uuid derived from its text, the next free one when
-// a record, a live session file or a transcript already holds it, so a check and the --apply that follows it print the
-// same id and a repeated summon, an identical morning line included, gets its own
-func summonSessionID(command string) string {
-	if m := sessionIDFlag.FindStringSubmatch(command); m != nil {
-		return m[1]
-	}
-	held := map[string]bool{}
-	if path := threadStorePath(); path != "" {
-		if store, err := readThreadStore(path); err == nil {
-			for _, t := range store.Threads {
-				held[t.SessionID] = true
-			}
-		}
-	}
-	for n := 0; ; n++ {
-		sum := sha256.Sum256([]byte(command + "\x00" + strconv.Itoa(n)))
-		b := sum[:16]
-		b[6] = b[6]&0x0f | 0x40
-		b[8] = b[8]&0x3f | 0x80
-		if id := fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:]); !held[id] && !hasSessionTrace(id) {
-			return id
-		}
-	}
-}
-
-// a session id cc already ran under leaves a registry file or a transcript, though its record is long gone
-func hasSessionTrace(id string) bool {
-	if transcripts, _ := filepath.Glob(filepath.Join(projectsDir(), "*", id+".jsonl")); len(transcripts) > 0 {
-		return true
-	}
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
-	for _, file := range files {
-		if raw, err := os.ReadFile(file); err == nil && bytes.Contains(raw, []byte(id)) {
-			return true
-		}
-	}
-	return false
+func randomUUID() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
 // a shell word without the quotes that held it

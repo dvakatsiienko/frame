@@ -1,7 +1,7 @@
 package main
 
 import (
-	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -134,58 +134,30 @@ func TestBriefSummonRefusesANameThatIsNotTheDrawnOne(t *testing.T) {
 	}
 }
 
-// FRM-600 exit 3: a check prints the argv and writes no record; the --apply that follows records the id the check printed
-func TestBriefSummonCheckWritesNoRecordAndApplyRecordsItsPrintedID(t *testing.T) {
+// FRM-572: a check's command would start a thread under an id no record holds, so only --apply prints one
+func TestBriefSummonCheckPrintsNoCommandAndApplyPrintsTheRecordedID(t *testing.T) {
 	t.Parallel()
 	w := newSummonWorld(t)
 	store := filepath.Join(t.TempDir(), "threads.json")
 	env := []string{"X_THREADS=" + store, "X_SESSIONS=" + t.TempDir()}
 	command := codieArgv(w.repo, w.brief(t, goodBrief, true))
 
-	check := w.summonWith(t, command, []string{"--area", "cli"}, env...)
-	var planned struct {
-		Plan struct{ Argv, SessionID string } `json:"plan"`
-	}
-	_ = json.Unmarshal([]byte(check.stdout), &planned)
+	before := w.summonWith(t, command, []string{"--area", "cli"}, env...)
 	afterCheck, _ := readThreadStore(store)
 	applied := w.summon(t, command, env...)
 	afterApply, _ := readThreadStore(store)
+	after := w.summonWith(t, command, []string{"--area", "cli"}, env...)
 
-	if check.code != 4 || planned.Plan.SessionID == "" || !strings.Contains(planned.Plan.Argv, "--session-id "+planned.Plan.SessionID+" ") {
-		t.Fatalf("a check: exit %d, want 4 printing an argv with its session id:\n%s", check.code, check.stdout)
+	for _, check := range []ran{before, after} {
+		if check.code != 4 || !strings.Contains(check.stdout, "🌗 🔧 cli | FRM-1") || strings.Contains(check.stdout, `"argv"`) || strings.Contains(check.stdout, `"sessionId"`) || strings.Contains(check.stdout, "--session-id") {
+			t.Errorf("a check: exit %d, want 4, the name it draws, no command and no id:\n%s", check.code, check.stdout)
+		}
 	}
 	if len(afterCheck.Threads) != 0 {
 		t.Errorf("a check wrote %+v", afterCheck.Threads)
 	}
-	if applied.code != 0 || len(afterApply.Threads) != 1 || afterApply.Threads[0].SessionID != planned.Plan.SessionID || applied.data["argv"] != planned.Plan.Argv {
-		t.Errorf("--apply: exit %d, records %+v, want the one record under the printed id %s and the printed argv:\n%s", applied.code, afterApply.Threads, planned.Plan.SessionID, applied.stdout)
-	}
-}
-
-// the id of an identical summon line never repeats one cc already ran under, though its record is gone
-func TestBriefSummonSkipsAnIDASessionOrTranscriptHolds(t *testing.T) {
-	t.Parallel()
-	w := newSummonWorld(t)
-	sessions := t.TempDir()
-	env := []string{"X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "X_SESSIONS=" + sessions}
-	command := codieArgv(w.repo, w.brief(t, goodBrief, true))
-	idOf := func() string {
-		got := w.summonWith(t, command, []string{"--area", "cli"}, env...)
-		var planned struct {
-			Plan struct{ SessionID string } `json:"plan"`
-		}
-		_ = json.Unmarshal([]byte(got.stdout), &planned)
-		return planned.Plan.SessionID
-	}
-
-	first := idOf()
-	write(t, filepath.Join(sessions, "old.json"), `{"sessionId":"`+first+`"}`)
-	second := idOf()
-	write(t, filepath.Join(w.home, ".claude/projects/-some-dir", second+".jsonl"), "{}\n")
-	third := idOf()
-
-	if first == "" || second == first || third == first || third == second {
-		t.Errorf("ids %q %q %q, want three different: one past a session file, one past a transcript", first, second, third)
+	if applied.code != 0 || len(afterApply.Threads) != 1 || applied.data["sessionId"] != afterApply.Threads[0].SessionID || !strings.Contains(fmt.Sprint(applied.data["argv"]), "--session-id "+afterApply.Threads[0].SessionID+" ") {
+		t.Errorf("--apply: exit %d, records %+v, want the one record's id printed:\n%s", applied.code, afterApply.Threads, applied.stdout)
 	}
 }
 
