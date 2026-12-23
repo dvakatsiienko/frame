@@ -67,17 +67,18 @@ function piecesOf(source, span) {
 
 // a dollar stands for itself in these: a code span or a fence, an indented line of code, an address, a link's url,
 // an escape
-const DOLLAR = new RegExp(
-  [
-    '(?<!`)(`+)(?!`)[\\s\\S]*?(?<!`)\\1(?!`)',
-    `^(?: {4,}|\\t)(?![ \\t]*${ LIST_MARKER }\\s)[^\\n]*`,
-    'https?:\\/\\/[^\\s<>)]+',
-    '\\]\\([^)\\n]*\\)',
-    '\\\\[\\s\\S]',
-    '(?<dollar>\\$)',
-  ].join('|'),
-  'gm',
-);
+const INDENTED = `^(?: {4,}|\\t)(?![ \\t]*${ LIST_MARKER }\\s)[^\\n]*`;
+const DOLLAR = [
+  '(?<!`)(`+)(?!`)[\\s\\S]*?(?<!`)\\1(?!`)',
+  'https?:\\/\\/[^\\s<>)]+',
+  '\\]\\([^)\\n]*\\)',
+  '\\\\[\\s\\S]',
+  '(?<dollar>\\$)',
+].join('|');
+const DOLLARS = new RegExp(`${ INDENTED }|${ DOLLAR }`, 'gm');
+// an indented line of a list item is its next paragraph
+const DOLLARS_IN_ITEM = new RegExp(DOLLAR, 'gm');
+const ITEM_START = new RegExp(`^\\s*${ LIST_MARKER }\\s`);
 
 /**
  * the dollars to escape: herdr reads two in a paragraph as the ends of a formula and draws all between them raw, bold
@@ -89,7 +90,9 @@ function pairedDollars(source, links) {
   const paragraphs = [[]];
   let from = 0;
 
-  for (const { groups, index } of source.matchAll(DOLLAR)) {
+  for (const { groups, index } of source.matchAll(
+    ITEM_START.test(source) ? DOLLARS_IN_ITEM : DOLLARS,
+  )) {
     if (!groups?.dollar) continue;
     if (/\n[ \t]*\n/.test(source.slice(from, index))) paragraphs.push([]);
     paragraphs.at(-1)?.push(index);
@@ -100,7 +103,7 @@ function pairedDollars(source, links) {
     const [ first = 0 ] = dollars;
     const last = dollars.at(-1) ?? 0;
     const isBroken =
-      /[*_~[]/.test(source.slice(first, last)) ||
+      /[*_~[`<&\\]/.test(source.slice(first, last)) ||
       links.some((l) => l.start <= last && l.end > first);
 
     return dollars.length > 1 && isBroken ? dollars : [];

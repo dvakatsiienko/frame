@@ -149,6 +149,19 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
       [ '$2', 'now' ],
       'costs **[$2](note:n1)** [now](note:n1)',
     ],
+    [
+      'a list item’s second paragraph',
+      '- a\n\n    costs **$2** or $3',
+      null,
+      '- a\n\n    costs **\\$2** or \\$3',
+    ],
+    [
+      'an indented line of code',
+      'run\n\n    echo $A [x] $B',
+      null,
+      'run\n\n    echo $A [x] $B',
+    ],
+    [ 'code between', '$2 for `a` or $3', null, '\\$2 for `a` or \\$3' ],
     [ 'no markup between', 'from $2 to $3', null, 'from $2 to $3' ],
     [
       'dollars in code',
