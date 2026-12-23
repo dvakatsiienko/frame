@@ -12,7 +12,7 @@
 
 ## where things live
 
-- start: `_tilde/script/tilde-start.sh` (`--dry` prints its two launch lines, runs nothing); a dead tilde: `_tilde/script/tilde-revive.sh`
+- start: `_tilde/script/tilde-start.sh` (`--dry` only prints; a live tilde is focused); a dead tilde: `_tilde/script/tilde-revive.sh`
 - the lane file: `~/.local/state/x/lanes/<lane>/lane.md`, beside codie's `lane-plan.md`; tilde is its only writer
 - 📌 a scripted start in an untrusted folder fails: `~/frame/_tilde` needs its trust key in `~/.claude.json` once, on dima's word (FRM-368:W514)
 

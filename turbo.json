@@ -127,6 +127,7 @@
         "home/.claude/plugin-x/skills/handoff-ingest/SKILL.md",
         "home/.claude/shelf/hooks/worktree-seed.sh",
         "home/.config/zsh-custom/x-trace.zsh",
+        "home/.config/zsh-custom/aliases.zsh",
         "recipes/nurture-memory/scripts/memory-lint.ts",
         "schedule/jobs/x-hang-heal/knobs.json",
         "script/gate-queue.sh",

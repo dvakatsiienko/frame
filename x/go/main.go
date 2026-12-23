@@ -15,6 +15,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"charm.land/fang/v2"
@@ -53,6 +54,7 @@ var impls = map[string]Impl{
 	"lane unlock":      {Run: unlock, Undone: "nothing was decrypted"},
 	"lane decamp": {Plan: decampPlan, Apply: decamp, Undone: "the worktree is still there", Ask: askDecamp,
 		ReadOnly: listingStale},
+	"smn":             {Run: smn, Undone: "a thread it did start still runs"},
 	"lane dispatch":   {Plan: dispatchPlanOf, Apply: laneDispatch, Undone: "a ticket before the failed one keeps its marks", Ask: askDispatch},
 	"lane landed":     {Plan: landedPlanOf, Apply: laneLanded, Undone: "a step that ran stands; the list above is read after it", Ask: askLanded},
 	"lane plan-steps": {Run: lanePlanSteps},
@@ -139,7 +141,13 @@ func logLevel() log.Level {
 
 func main() {
 	dropShimGC()
-	os.Exit(execute(os.Args[1:]))
+	code := execute(os.Args[1:])
+	if code == exits["ok"] && len(execAfterTrace) > 0 {
+		err := syscall.Exec(execAfterTrace[0], append([]string{"zsh"}, execAfterTrace[1:]...), os.Environ())
+		fmt.Fprintln(os.Stderr, "x: zsh did not start:", err)
+		code = exits["failed"]
+	}
+	os.Exit(code)
 }
 
 // the shim turns the collector off for x alone; the runtime read it at start, so the env goes before x spawns anything
@@ -194,11 +202,14 @@ func execute(argv []string) (code int) {
 
 func dispatchArgv(argv []string) int {
 	m := detect(argv)
-	if !m.json {
+	options := optionsOf(argv)
+	asksHelp := slices.Contains(options, "--help") || slices.Contains(options, "-h")
+	if words := wordsOf(argv); m.interactive && !asksHelp && len(words) > 0 && words[0] == "smn" && smnReadsKeys(words[1:]) {
+		ui = themeOf(os.Getenv("X_THEME") != "light")
+	} else if !m.json {
 		ui = newTheme()
 	}
-	options := optionsOf(argv)
-	if slices.Contains(options, "--help") || slices.Contains(options, "-h") {
+	if asksHelp {
 		return help(m, wordsOf(argv))
 	}
 

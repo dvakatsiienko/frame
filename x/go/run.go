@@ -140,6 +140,12 @@ func (r *Run) step(name, doing string, work func() (string, error)) error {
 	// bubbletea v2's inline renderer erases its last frame on close, so the program ends on an
 	// empty view and the still line is printed after it, once
 	done := final.(stepModel)
+	// a kill ends the program with no error while the work still runs
+	if !done.done {
+		cut := &Fail{Msg: "cut off before it ended", Next: "x " + r.verb.Name}
+		fmt.Println(model.finish("", cut, time.Since(model.started)))
+		return cut
+	}
 	fmt.Println(done.line)
 	return done.err
 }

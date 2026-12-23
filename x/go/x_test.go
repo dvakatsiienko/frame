@@ -199,6 +199,10 @@ func runTTY(t *testing.T, bin, dir string, c call) (string, int) {
 		mu.Lock()
 		last = time.Now()
 		mu.Unlock()
+		if key == "SIGTERM" {
+			_ = cmd.Process.Signal(syscall.SIGTERM)
+			continue
+		}
 		_, _ = ptmx.Write([]byte(cmp.Or(keyBytes[key], key)))
 	}
 
@@ -208,7 +212,9 @@ func runTTY(t *testing.T, bin, dir string, c call) (string, int) {
 	case err = <-done:
 	case <-time.After(30 * time.Second):
 		_ = cmd.Process.Kill()
-		t.Fatalf("%s hung on the pty", c.ID)
+		mu.Lock()
+		defer mu.Unlock()
+		t.Fatalf("%s hung on the pty:\n%s", cmp.Or(c.ID, strings.Join(c.Argv, " ")), screen.String())
 	}
 	time.Sleep(50 * time.Millisecond)
 	mu.Lock()

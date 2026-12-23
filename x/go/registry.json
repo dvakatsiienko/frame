@@ -33,6 +33,11 @@
       "name": "brief"
     },
     {
+      "example": "x smn k h '🔥 firelink' ~/projects/bytes",
+      "gist": "start a thread, one key a question",
+      "name": "smn"
+    },
+    {
       "example": "x probe bare 'is it us or cc?'",
       "gist": "claude sessions our setup cannot touch",
       "name": "probe"
@@ -1873,6 +1878,37 @@
       "purpose": "what the watcher saw stuck, a dialog, a hang, a crash or a hint, each with who hears it, from a cursor",
       "touches": [
         "~/.claude/shelf/hang-heal/events.jsonl — read ($X_HANG_HEAL in tests)"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "c clio, k cc, l a lean cc, t tilde; asked when left out, as each one below",
+          "isOptional": true,
+          "name": "who"
+        },
+        {
+          "description": "t this terminal, h a herdr tab; tilde is always in herdr",
+          "isOptional": true,
+          "name": "where"
+        },
+        {
+          "description": "a cc's name, 💻 cc by default",
+          "isOptional": true,
+          "name": "name"
+        },
+        {
+          "description": "the folder a cc or a lean starts in",
+          "isOptional": true,
+          "name": "folder"
+        }
+      ],
+      "name": "smn",
+      "needsApply": false,
+      "purpose": "start a fleet member's thread from this terminal, one key a question; the shell smn runs the start",
+      "steps": ["start"],
+      "touches": [
+        "home/.config/zsh-custom/aliases.zsh — the smn function, called"
       ]
     }
   ]
