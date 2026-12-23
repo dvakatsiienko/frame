@@ -4,10 +4,10 @@ title: 'wish: codie''s app link, the dev server, shown in herdr'
 status: done
 assignee: []
 created_date: '2026-12-22T22:41:23Z'
-updated_date: '2026-12-23T09:31:28Z'
+updated_date: '2026-12-23T09:31:41Z'
 field_updated_at:
-  content: '2026-12-23T09:31:28.437Z'
   status: '2026-12-23T09:31:28.437Z'
+  content: '2026-12-23T09:31:41.988Z'
 labels:
   - s
 dependencies: []
@@ -33,4 +33,6 @@ shape first with him: the spot, one link or one per lane, what a stopped server 
 ticket: FRM-784
 
 close: 23 Dec, both lines stand in FRM-784
+
+close: PK-508:W1 moved → FRM-784:W2 · PK-508:W2 moved → FRM-784:W3
 <!-- SECTION:NOTES:END -->
