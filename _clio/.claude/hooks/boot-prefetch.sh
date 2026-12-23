@@ -25,8 +25,8 @@ probe_run() {
   (cd "$(dirname "$0")/../.." && BOOT_PROBE=1 timeout 60 claude -p 'reply with only the commit hash named in the sys-settings-drift memory leaf, or NONE' --model haiku --output-format json 2>/dev/null) \
     | jq -r '[(.result // "nothing"), ((.usage.input_tokens // 0) + (.usage.cache_read_input_tokens // 0) + (.usage.cache_creation_input_tokens // 0))] | @tsv'
 }
-(cd "$HOME/frame" && bun "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
 if [ -z "$COMPACT" ]; then
+  (cd "$HOME/frame" && bun "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
   probe_run > "$EARLY/probe" & probe_pid=$!
   "$(dirname "$0")/watch-ci.sh" --boot > "$EARLY/ci" 2> "$EARLY/ci-err" & ci_pid=$!
 fi
@@ -106,11 +106,6 @@ due_lines=$(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌' | while IF
   [ -n "$d" ] && [[ ! "$d" > "$today" ]] && printf '%s\n' "${line:0:220}"
 done)
 [ -n "$due_lines" ] && echo "$due_lines" || echo "none"
-# a dated ⏰ line with no due: field would sit silent forever
-while IFS= read -r line; do
-  grep -qE '^⏰ [^ ]+ [0-9]{4}-[0-9]{2}-[0-9]{2}:' <<<"$line" && ! grep -qE 'due: [0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line" &&
-    fail "reminder with a date and no due: field: ${line:0:80}"
-done < <(grep '^⏰' "$reminders" 2>/dev/null | grep -v '^⏰📌')
 # an undated ⏰ line was never raised again: tart sat from 28 Sep to 17 Dec (dima's o4 tick)
 while IFS= read -r line; do
   grep -qE 'due: [0-9]{4}-[0-9]{2}-[0-9]{2}' <<<"$line" || fail "reminder with no due: review date (≤30 days out): ${line:0:80}"
@@ -149,9 +144,8 @@ done; fi
 if [ -z "${COMPACT:-}" ]; then
 echo "-- renovate + the apps lane (clio:evergreen) --"
 for repo in bytes frame; do
-  gh pr list -R "dvakatsiienko/$repo" --search 'author:app/x-renovate' --json number,createdAt 2>/dev/null \
-    | jq -r --arg r "$repo" 'if length == 0 then "\($r): 0" else "\($r): \(length) open · oldest \(min_by(.createdAt).createdAt[:10])" end' \
-    || fail "gh unreachable for renovate/$repo"
+  prs=$(gh pr list -R "dvakatsiienko/$repo" --search 'author:app/x-renovate' --json number,createdAt 2>/dev/null) || { fail "gh unreachable for renovate/$repo"; continue; }
+  printf '%s' "$prs" | jq -r --arg r "$repo" 'if length == 0 then "\($r): 0" else "\($r): \(length) open · oldest \(min_by(.createdAt).createdAt[:10])" end'
   # renovate asks for hourly runs, but github fires few (25 h apart on 2–3 Dec); n8n wakes it every 6 h,
   # so 36 h of a still dashboard means it stopped (Mend sat silent on bytes 10-13 → 10-28; dima o16, 3 Dec)
   dash=$(gh issue list -R "dvakatsiienko/$repo" --author app/x-renovate --search 'Dependency Dashboard' --json updatedAt 2>/dev/null | jq -r 'max_by(.updatedAt).updatedAt // empty')
@@ -201,7 +195,7 @@ if [ "$vulns" = 0 ] && ! printf '%s\n' "$vuln" | grep -q '^No vulnerabilities fo
 elif [ "$vulns" = 0 ]; then echo "x/go: no reachable vulns"; else echo "x/go: $vulns reachable vulns — fixed in: $(printf '%s\n' "$vuln" | sed -n 's/.*Fixed in: //p' | sort -u | tr '\n' ' ')"; fi
 else
 # a compact waits on this hook: the network rows took 12 of its 18.6 s (FRM-483), and the running watches hold what they'd say
-echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, init ctx; the whole digest: boot-prefetch.sh --"
+echo "-- skipped on a compact: codie prs, go vulns, repo fetch, ci reds, n8n tables, linear queues, the wish audit (each write is checked already), init ctx; the whole digest: boot-prefetch.sh --"
 fi
 
 echo "-- usage (x-mod-stash writes rate_limits to shelf/cc-usage-window.json on every session.measure, terminal and desktop) --"
@@ -413,11 +407,14 @@ echo "📌 this hook proves the FILE chain in a fresh process; the running sessi
 
 fi
 
+if [ -z "${COMPACT:-}" ]; then
 echo "-- wish-loss audit (wish-cover --audit-week, reds only; each red fixed today) --"
 wait "$audit_pid"; audit_out=$(cat "$EARLY/audit"); audit_exit=$(cat "$EARLY/audit-exit")
 audit=$(printf '%s\n' "$audit_out" | grep -E $'\tred$')
-if [ "$audit_exit" != 0 ] && [ -z "$audit" ]; then fail "wish-loss audit did not finish: $(printf '%s\n' "$audit_out" | tail -1 | cut -c1-160)"
+if [ "$audit_exit" != 0 ] && [ "$audit_exit" != 2 ] && [ -z "$audit" ]; then fail "wish-loss audit did not finish: $(printf '%s\n' "$audit_out" | tail -1 | cut -c1-160)"
+elif [ "$audit_exit" = 2 ]; then fail "wish-loss audit: $(printf '%s\n' "$audit_out" | grep -cE $'\tnot checked$') draft(s) not checked, linear or the pocket did not answer"
 elif [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
+fi
 
 echo "-- test drives (bun run test-drive:check; a red runs clio:shape-test-drive § 4) --"
 if out=$(bun "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then

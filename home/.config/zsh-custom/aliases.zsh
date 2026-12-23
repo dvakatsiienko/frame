@@ -136,7 +136,6 @@ smn() {
 }
 alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actually use
 alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk board, pk search <word>
-alias x-mcp-duet-mac-door='~/frame/_clio/script/x-mcp-duet-mac-door.sh'   # Duet's mac door: tailscaled + Desktop Commander behind a key, started in rex tabs when down
 
 # games
 # fl — the game tools, one key each like smn: `fl` asks, `fl a r i` or `fl ats recipes import` runs straight; a line the wizard built joins history, so ↑ enter repeats it
