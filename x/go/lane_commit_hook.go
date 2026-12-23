@@ -3,11 +3,32 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
+// stagedFiles names each file staged under the paths, as a pathspec that reads as that name alone
+func stagedFiles(tree string, paths []string) ([]string, error) {
+	listed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, paths...)...)
+	if err != nil {
+		return nil, &Fail{Msg: "git could not list what is staged: " + err.Error(), Next: "git status"}
+	}
+	var files []string
+	for file := range strings.SplitSeq(string(listed), "\x00") {
+		if file != "" {
+			files = append(files, ":(top,literal)"+file)
+		}
+	}
+	return files, nil
+}
+
 // the ci jobs, the hooks and the commit, once more on a red of timeouts alone; stopped is what ended it, ci or the hooks
 func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths []string) (sha string, waited time.Duration, stopped error) {
+	// a folder or a glob takes the files staged now, never one a peer edits under it while the gates run
+	files, err := stagedFiles(tree, paths)
+	if err != nil {
+		return "", 0, err
+	}
 	// one copy for the ci jobs and the hook; a merge's hook reads the real index, so its copy is the hook's own
 	var indexEnv []string
 	if exists(filepath.Join(tree, gateCopyRun)) && !midMerge("") {
@@ -34,11 +55,11 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			return "", err
 		}
 		if !merging {
-			commitArgs = append(append(commitArgs, "--"), paths...)
+			commitArgs = append(append(commitArgs, "--"), files...)
 		}
 		// lefthook skips the gates this names, so a caller's own value never reaches the commit
 		_ = os.Unsetenv("LEFTHOOK_EXCLUDE")
-		// a peer may take a file under a named folder while the gates run or the lock is held; git reads the paths as its commit starts
+		// a peer may take one of the files while the gates run or the lock is held; git reads them as its commit starts
 		commitFree := func() (result, time.Duration, error) {
 			took, err := waitIndexLock()
 			if err == nil {

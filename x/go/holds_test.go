@@ -102,6 +102,28 @@ func TestCommitReadsTheHoldsAgainRightBeforeTheCommit(t *testing.T) {
 	}
 }
 
+// with no hold to read, a peer's edit under the named folder still stays out: it came after the stage
+func TestCommitOfAFolderTakesNoFileEditedWhileTheGatesRun(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	write(t, filepath.Join(dir, "go.mod"), "module m\n\ngo 1.21\n")
+	write(t, filepath.Join(dir, "sub/i.txt"), "one\n")
+	gitT(t, dir, "add", "sub/i.txt")
+	gitT(t, dir, "commit", "-q", "-m", "the name [id] takes as a glob")
+	write(t, filepath.Join(dir, "sub/[id].txt"), "mine\n")
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "go"), "#!/bin/sh\necho theirs > "+filepath.Join(dir, "sub/i.txt")+"\necho theirs > "+filepath.Join(dir, "readme.txt")+"\n")
+	if err := os.Chmod(filepath.Join(bin, "go"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	got := xIn(t, dir, []string{"PATH=" + bin + ":" + os.Getenv("PATH")}, "lane", "commit", message(t), "--", ".")
+
+	if took := gitT(t, dir, "show", "--name-only", "--format=", "HEAD"); got.code != 0 || took != "go.mod\nsub/[id].txt" {
+		t.Errorf("exit %d, the commit took %q:\n%s", got.code, took, got.stdout)
+	}
+}
+
 func TestCommitPassesAHoldThatNoLongerHolds(t *testing.T) {
 	t.Parallel()
 	idle := time.Now().Add(-31 * time.Minute).UnixMilli()
