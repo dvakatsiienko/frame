@@ -68,6 +68,7 @@ the other 8 event lines are the second line of a paired alarm: the watcher write
 - live, on throwaway haiku members under a throwaway wing whose own alarms were switched off:
   - one idle with its card open: one `parked` line at 10 min, one turn
   - one frozen mid-turn: one `hang` line at 10 min, one turn; red «stuck since 16:56» in the antenna, the tab and the chat of dima's window, his tick at 17:10; gone within a minute of its thaw
+  - one silent in a 33 min call: one `quiet` line at 30 min with the long call's hint, one turn; main's old alarm rang the Mac for the same silence, the last time it could
   - one ended by `thread:stop`: no line. one killed with -9: a crash and a resume line, one turn
 - the kill rule from here: `git revert` of the cut, then of the watcher's own rules
 
