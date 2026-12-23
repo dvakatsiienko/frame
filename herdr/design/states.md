@@ -634,7 +634,7 @@ shot: [chat-status](states/chat-status.png)
 
 ### 🔓 override
 shot: [chat-status](states/chat-status.png)
-- **on** — the override is on: edge and fill both orange (blocked)
+- **on** — the override is on: an ink edge like its siblings, the fill lime (`override_on`)
 - **off** — as any button: white with a light grey edge
 
 ### 🐦‍🔥 second wind

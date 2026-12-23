@@ -400,17 +400,14 @@ export function createBand({
 
   /**
    * a band button as T11's toggles: off, an ink 16 % edge on no ground and a faded emoji; on, white with a 1.5 px ink
-   * edge; the override on is his hazard, orange; near its second wind, a still blue edge (FRM-620:W47)
+   * edge; the override on is lime (dima, 23 Dec); near its second wind, a still blue edge (FRM-620:W47)
    * @param {import('./band.js').BandButton} btn @param {Theme} t
    */
   function bandChip(btn, t) {
-    const isOverride = btn.key === 'override';
     const edge = btn.isNear
       ? t.working
       : btn.isOn
-        ? isOverride
-          ? t.blocked
-          : (t.start_edge ?? t.foreground)
+        ? (t.start_edge ?? t.foreground)
         : /** @type {Color} */ (`${ t.foreground }29`);
 
     return (
@@ -424,7 +421,9 @@ export function createBand({
         .rounded(8)
         .border(btn.isOn || btn.isNear ? 1.5 : 1)
         .border_color(edge)
-        .when(btn.isOn, (el) => el.bg(isOverride ? t.blocked : t.raised))
+        .when(btn.isOn, (el) =>
+          el.bg((btn.key === 'override' && t.override_on) || t.raised),
+        )
         .tooltip(btn.isNear ? `${ btn.tip }: near, it runs soon` : btn.tip)
         .when(!btn.isLive, (el) => el.opacity(0.4).cursor_not_allowed())
         .when(btn.isLive, (el) =>

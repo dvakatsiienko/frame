@@ -447,7 +447,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
-  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 orange when on
+  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 lime when on (dima, 23 Dec: «go with lime»)
   - and 🐦‍🔥, 🍃 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once, until the thread says it read the press (`bandTaken` in its state file); a stash that never answers gives the button back after a minute (FRM-768)
   - and 🍃 draws what the stash applies (`applied.sessions` in `~/.claude/shelf/second-wind.json`), so his AFK turns clio's on here as it does for her, and it is gone with «auto second wind» off, in herdr's settings or in cc's 🎛️ (FRM-768)
   - and a second wind that stopped before its compact draws ⚠️, «second wind: stopped», as cc's band does (FRM-768)
