@@ -256,7 +256,7 @@
   - given a dispatch into another lane, then the app stays behind; one into the same lane keeps it
 - ⬜ `x lane takeover <lane> --to <session>` moves a lane to another clio or tilde (FRM-368)
   - given a lane whose coordinator is a stopped tilde and a `--to` session holding a coordinator, wing or tilde record, from dima's terminal or a coordinator, then every member record of the lane names the new coordinator's label, so `x lane show` names it and the members' idle alarms and hang-heal events reach it; the result names the lane file `~/.local/state/x/lanes/<lane>/lane.md` when it stands
-  - given the old coordinator's session in the store, or `--from <sid>`, then a message held for it counts unread for the new coordinator in `x lane merge-auto` until the new one's next answered turn after the takeover; with neither, it refuses (exit 2) naming `--from` and moves nothing
+  - given the old coordinator's session in the store, or `--from <sid>`, then a message held for it counts unread for the new coordinator in `x lane merge-auto` until the new one's next answered turn after the takeover, and one delivered to the old one is read by the old one's own next turn too, before the takeover or after; with neither, it refuses (exit 2) naming `--from` and moves nothing
   - given a `--to` session with no such record, or a lane with no member record, then it refuses and writes nothing
 - ⬜ `x lane merge-auto` takes a merged lane's clean tree with it (FRM-480)
   - given a pr that merges, then a clean tree at the landed head is gone with no further command, and the verb says so; an empty `.scratch/` is clean, one holding a file stays, named
