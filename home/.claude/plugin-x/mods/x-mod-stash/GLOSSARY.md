@@ -146,12 +146,8 @@ _Avoid_: like, emoji tick, vote
 the desktop's one `sdk` prompt holding the app's reminders and a member's message together, which reaches clio past `session.receive`; each of its blocks is held or pushed alone, and any typed words keep it whole.
 _Avoid_: merged prompt, combined notice
 
-**Mobile mode**:
-Dima away from the board, on the phone: while on, the per-prompt reminder asks for the asks fence instead of orbit; `/mobile-mode` turns it on, «back at the mac» or «mobile mode off» typed, `/mobile-mode off` or a 🛎️, 🔁 or ↩️ press in orbit turns it off.
-_Avoid_: phone mode, away mode
-
 **Asks fence**:
-The block a reply ends with in mobile mode: the line «⏳ waiting on your word:» and a fence holding every open orbit ask as `<id>. <ask> ➡️ <pick>`.
+The block a reply ends with while 🪐 orbit is switched off: the line «⏳ waiting on your word:» and a fence holding every open orbit ask as `<id>. <ask> ➡️ <pick>`.
 _Avoid_: ⏳ block, wfyb
 
 **Wait**:

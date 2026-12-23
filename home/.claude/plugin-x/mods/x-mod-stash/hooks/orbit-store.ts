@@ -6,7 +6,7 @@ import type {
   StashOrbit,
   StashTick,
 } from '../types/stash.d.ts';
-import { isMobile, readFolds, resumeBoard, setMobile } from './board-state.ts';
+import { readFolds, resumeBoard } from './board-state.ts';
 import { badge, emoji } from './emoji-names.ts';
 import { mounted } from './fields-rules.ts';
 import { isShown } from './orbit-ask-kind.ts';
@@ -260,15 +260,13 @@ export async function dropTicks($: EngineInterface, id: string) {
     );
 }
 type Kept = {
-  folds?:  Record<string, boolean>;
-  mobile?: boolean;
-  orbit?:  StashOrbit;
+  folds?: Record<string, boolean>;
+  orbit?: StashOrbit;
 };
 // a part at its empty value keeps nothing, so a /clear leaves no copy of the conversation it left
 const isKeptBlank = (k: Kept) =>
   !(k.orbit?.asks.length || k.orbit?.plan) &&
-  !Object.keys(k.folds ?? {}).length &&
-  !k.mobile;
+  !Object.keys(k.folds ?? {}).length;
 let keptJson = '';
 // the conversation a /clear or a /resume is leaving, until the one it goes to has its orbit: between the new id and its
 // restore $.state is empty, and a poll there would write «no asks» over what the new one kept
@@ -285,9 +283,8 @@ export async function keepState($: EngineInterface, fresh: Kept = {}) {
   const sid = await currentId($);
   if (!sid || (isOrbitAway(sid) && !fresh.orbit)) return;
   const k: Kept = {
-    folds:  fresh.folds ?? (await readFolds($)),
-    mobile: fresh.mobile ?? (await isMobile($)),
-    orbit:  fresh.orbit ?? (await $.state.get(ORBIT)).value,
+    folds: fresh.folds ?? (await readFolds($)),
+    orbit: fresh.orbit ?? (await $.state.get(ORBIT)).value,
   };
   const json = JSON.stringify([ sid, k ]);
   if (json === keptJson) return;
@@ -296,7 +293,7 @@ export async function keepState($: EngineInterface, fresh: Kept = {}) {
   else await $.store.set(KEPT + sid, { ...k, at: await $.clock.now() });
 }
 
-// a new process with an empty $.state takes back what its conversation kept: folds, mobile mode and held pings into
+// a new process with an empty $.state takes back what its conversation kept: folds and held pings into
 // $.state now, the orbit returned for the start to load; a lock the old process held clears at the next turn end
 async function resumeState($: EngineInterface): Promise<StashOrbit> {
   const sid = await $.session.id();
@@ -439,19 +436,15 @@ export async function absorbMarks(
 export async function markAsks(
   $: EngineInterface,
   change: (a: OrbitAsk) => OrbitAsk,
-  isMark = false,
   typedId?: string,
 ) {
-  await inMarking(() => markAsksNow($, change, isMark, typedId));
+  await inMarking(() => markAsksNow($, change, typedId));
 }
 export async function markAsksNow(
   $: EngineInterface,
   change: (a: OrbitAsk) => OrbitAsk,
-  isMark: boolean,
   typedId: string | undefined,
 ) {
-  // only a 🛎️ or ↩️ press means dima is at the mac: a steer or a speak press never ends mobile mode (dima, 11:16)
-  if (isMark) await setMobile($, false);
   const o = await currentOrbit($);
   const asks = o.asks.map((a) => (a.isLocked || a.isResolved ? a : change(a)));
 

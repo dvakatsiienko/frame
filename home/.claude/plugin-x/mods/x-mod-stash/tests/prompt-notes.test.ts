@@ -1,14 +1,7 @@
 import type { On } from 'claude-code';
 
 import { processAnswer } from './fake-host.ts';
-import {
-  lastContext,
-  lines,
-  mobile,
-  nextPrompt,
-  orbitNote,
-  partOff,
-} from './orbit-helpers.ts';
+import { lines, nextPrompt, orbitNote, partOff } from './orbit-helpers.ts';
 import {
   add,
   board,
@@ -106,33 +99,6 @@ test('his tick joins a prompt whole when nothing else of the orbit changed', asy
     /^orbit: dima marked an ask\. answer each in this reply, then call mcp__x-mod-stash__orbit.*\n- o1 /,
   );
 });
-
-test('«back at the mac» ends mobile mode', async ($, on) => {
-  const w = world(on);
-  await start($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await say($, 'ok, back at the mac');
-  await endTurn($);
-  await say($, 'hi');
-  expect(lastContext(w.contexts)).not.toContain('asks fence');
-});
-
-// FRM-456: his typed word ends the mode, as /mobile-mode off does
-for (const typed of [ 'Mobile mode off', 'ok, MOBILE MODE OFF now' ])
-  test(`«${ typed }» typed ends mobile mode`, async ($, on) => {
-    const w = world(on);
-    await start($);
-    await add($, [ 'push FRM-1', 'yes' ]);
-    await mobile($);
-    await say($, typed);
-    const same = lastContext(w.contexts);
-    await endTurn($);
-    await say($, 'hi');
-    expect([ same, lastContext(w.contexts) ]).not.toContainEqual(
-      expect.stringContaining('asks fence'),
-    );
-  });
 
 // x answers ticket reads for FRM-381; down, it fails; each run ends with the bound it ran under
 const linear = (on: On, isDown = false) => {

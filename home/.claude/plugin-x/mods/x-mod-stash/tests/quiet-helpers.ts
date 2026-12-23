@@ -65,6 +65,8 @@ export function world(
     whileSending = async (): Promise<void> => {},
     // files a dir lists beyond the registry's, with their mtime
     listed = {} as Record<string, { mtimeMs: number; name: string }[]>,
+    // the registry's folder refuses its list
+    isRegistryBroken = (): boolean => false,
     // files that are there but refuse a read
     unreadable = [] as string[],
     // a row over hours of mock time asks for a slower poll
@@ -179,12 +181,18 @@ export function world(
   on('session.repo', () => ({
     value: { internal: false, name: null, remote: null, root: '/tmp' },
   }));
-  on('fs.list', (_$, e) => ({
-    value:
-      e.path === '/home/.claude/sessions' && !listed[ e.path ]
-        ? [ PID, ...peers.map((p) => p.pid) ].map((pid) => fileRow(`${ pid }.json`))
-        : (listed[ e.path ] ?? []).map((f) => fileRow(f.name, f.mtimeMs)),
-  }));
+  on('fs.list', (_$, e) =>
+    isRegistryBroken() && e.path === '/home/.claude/sessions'
+      ? { deny: 'boom' }
+      : {
+          value:
+            e.path === '/home/.claude/sessions' && !listed[ e.path ]
+              ? [ PID, ...peers.map((p) => p.pid) ].map((pid) =>
+                  fileRow(`${ pid }.json`),
+                )
+              : (listed[ e.path ] ?? []).map((f) => fileRow(f.name, f.mtimeMs)),
+        },
+  );
   on('tool.register', (_$, e) => ({
     value: { tool: `mcp__x-mod-stash__${ e.name }` },
   }));

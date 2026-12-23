@@ -123,8 +123,7 @@ export function orbitReminder(
 
   return { key, line: `${ asks }${ plan }.` };
 }
-// the one reply shape while no board reaches dima — 📱 mobile mode, where mods draw nothing, or 🪐 orbit switched off —
-// the same text either way (dima's o162); x:mobile-mode keeps only its phone bits and points here
+// the reply's shape while 🪐 orbit is switched off, so no board reaches dima
 export function noBoardReminder(o: StashOrbit, isOn: IsPartOn) {
   const open = o.asks.filter((a) => !a.isResolved && isShown(a));
   const ids = open.length ? ` (${ open.map((a) => a.id).join(', ') })` : '';

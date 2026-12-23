@@ -4,7 +4,6 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { QuietLogLine, QuietPing } from '../types/stash.d.ts';
-import { isMobile } from './board-state.ts';
 import { ledgerNote } from './delivery-books.ts';
 import { holdAfterQuiet, holdSteer, isQuietHome, quietLocked } from './held.ts';
 import type { ViewDoors } from './keep-warm.ts';
@@ -50,8 +49,6 @@ import { quietKindsOff, readSwitch } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { isTurnBusy, markActive } from './turn.ts';
 import { errorText, memberKey } from './util.ts';
-
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
 // the members a coordinator asked a question, and when, each in its own slots (`bookKey`), so a word to tilde never
 // answers main: the first message back inside QUIET_REPLY_MS pushes
@@ -331,7 +328,6 @@ export async function quietHoldPrompt(
   try {
     const isOn = await readSwitch($, 'quiet');
     arm = isOn ? 'on' : 'off';
-    const isHolding = isOn && !(await isMobile($));
     const isBusyNow = await isTurnBusy($);
     const kindsOff = await quietKindsOff($);
     const members = await registry($);
@@ -383,7 +379,7 @@ export async function quietHoldPrompt(
       if ((isLogged || isNote) && canCut) {
         cut.add(head);
         lines.push({ ...line, startedTurn: false, verdict: 'logged' });
-      } else if (isHolding && canCut && !why) {
+      } else if (isOn && canCut && !why) {
         held.push({ at, from, tag: kind, text, ...marks });
         cut.add(head);
         lines.push({
@@ -495,18 +491,14 @@ async function logWingPing(
   );
 }
 // the green end of a clio's own commit or push job rides her next turn with the held pings; a red, killed or stopped end,
-// a watch, a busy turn or mobile mode wakes her as before (FRM-729: 139 such wakes in a week, none needed)
+// a watch or a busy turn wakes her as before (FRM-729: 139 such wakes in a week, none needed)
 const JOB_FROM = 'your background job';
 async function holdOwnJob($: EngineInterface, text: string) {
   const notice = noticeOf(text);
   if (notice?.state !== 'done' || !isGreenEnd(text)) return undefined;
   const role = (await selfRecord($))?.role;
   if (role !== MAIN_ROLE && role !== WING_ROLE) return undefined;
-  if (
-    !(await readSwitch($, 'quiet')) ||
-    (await isMobile($)) ||
-    (await isTurnBusy($))
-  )
+  if (!(await readSwitch($, 'quiet')) || (await isTurnBusy($)))
     return undefined;
   const sid = await $.session.id();
   const reply = (await $.store.get(REPLY + sid)) as Reply | undefined;
@@ -599,7 +591,6 @@ export async function receiveMessage(
       const now = await $.clock.now();
       const isOn = await readSwitch($, 'quiet');
       arm = isOn ? 'on' : 'off';
-      const isOnMobile = await isMobile($);
       const isBusyNow = await isTurnBusy($);
       const sid = memberOf(await registry($), from)?.base.sid;
       const line = {
@@ -625,7 +616,7 @@ export async function receiveMessage(
         return { consumed: `quiet comms logged ${ from }'s message` };
       }
       const why = logged ? undefined : await quietWhy($, from, body);
-      if (isOn && !isOnMobile && !why) {
+      if (isOn && !why) {
         const q = await quietOf($);
         // consumed only once both the held list and its log line landed: a ping no store holds is a lost one
         const isSaved = await saveQuiet($, {

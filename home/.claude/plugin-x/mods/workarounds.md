@@ -30,13 +30,13 @@ the workaround in place, the undo. checked against the changelog through 2.1.314
 - workaround: none
 - undo when fixed: give the row's `🪐 n` a hover card
 
-## mods on mobile and in remote control
+## mods on the phone and in remote control
 
 - want: the band and the board where dima is — the phone, a `--remote-control` view (dima, 2026-10-10)
 - issue: [claude-code#99217](https://github.com/anthropics/claude-code/issues/99217) — mods draw only on the host
   surface; a remote-control view and the phone draw nothing
-- workaround: `/mobile-mode` swaps the orbit reminder for the asks fence, so the asks reach him in the reply
-- undo when fixed: retire the asks fence and the mobile flag; orbit alone again
+- workaround: none, his asks wait on the board
+- undo when fixed: nothing
 
 ## no flicker when the board redraws
 

@@ -2,9 +2,8 @@ import {
   askOf,
   HERDR_FILE,
   herdrPress,
-  lastContext,
   lines,
-  mobile,
+  partOff,
   press,
   pressRace,
   tickLog,
@@ -196,17 +195,6 @@ test('a 🔁 replay press writes no tick', async ($, on) => {
   await add($, [ 'push `origin`', 'yes' ]);
   await ui.press({ key: 'orbit:rejected:o1' });
   expect(writes.flat()).toEqual([]);
-});
-
-test('a 🛎️ press in orbit ends mobile mode', async ($, on) => {
-  const w = world(on);
-  await start($);
-  const ui = await board($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await ui.press({ key: 'orbit:accepted:o1' });
-  await say($, 'hi');
-  expect(lastContext(w.contexts)).not.toContain('asks fence');
 });
 
 // o88 wisp (dima, 20:39): a tick on an ask the running turn had just followed up was ignored until the turn ended
@@ -707,11 +695,13 @@ test('his 🔁 hides a test ask once a turn takes it and past that turn, his til
   seen.push(await asksShown(ui));
   const heard = joined(w.contexts).join('\n');
   await ui.press({ key: 'orbit:all' });
-  await mobile($);
   await endTurn($);
   seen.push(await asksShown(ui));
-  await say($, 'on my phone');
+  partOff(w, 'stash.orbit');
+  await say($, 'with no board');
   const fence = lines(w);
+  w.store.set('shown', {});
+  await w.clock.advance(5_000);
   await orbit($, { id: 'o1', op: 'follow', text: 'test: press it now' });
   seen.push(await asksShown(ui));
   expect([

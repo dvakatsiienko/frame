@@ -64,7 +64,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners
-- `board-state.ts` — the board's folds and mobile mode
+- `board-state.ts` — the board's folds
 - `boot.ts` — clio's `boot:` key
 - `delivery-books.ts` — the delivery ledger
 - `emoji.ts` — reads the emoji store

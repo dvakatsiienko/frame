@@ -2,8 +2,7 @@ import type { On } from 'claude-code';
 
 import { POLL_MS } from '../hooks/keep-warm.ts';
 import { processAnswer } from './fake-host.ts';
-import { lastContext, mobile } from './orbit-helpers.ts';
-import { add, type Board, board, say, start, world } from './orbit-world.ts';
+import { add, type Board, board, start, world } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
 
 test("🔊 sends the ask's text to speak's control socket", async ($, on) => {
@@ -111,15 +110,4 @@ test('⏹️ draws ▶️ at once, before the file catches up', async ($, on) =>
   const reading = await playLabel(ui, 'o1');
   await ui.press({ key: 'orbit:stop:o1' });
   expect([ reading, await playLabel(ui, 'o1') ]).toEqual([ '⏸️', '▶️' ]);
-});
-
-test('a speak press keeps mobile mode on', async ($, on) => {
-  const w = world(on);
-  await start($);
-  const ui = await board($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await ui.press({ key: 'orbit:stop:o1' });
-  await say($, 'hi');
-  expect(lastContext(w.contexts)).toContain('asks fence');
 });

@@ -2,7 +2,6 @@
 import type { EngineInterface, Register } from 'claude-code';
 
 import { renderBand } from './band.tsx';
-import { setMobile } from './board-state.ts';
 import { boardCommand, drawBoard } from './board.tsx';
 import { openBoot } from './boot.ts';
 import { needEmoji } from './emoji.ts';
@@ -73,13 +72,10 @@ import { compactSession, windAfterTurn } from './wind-run.ts';
 // the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
 // 🎛️ is a pane of its own, which the surface tabs beside 🚦: the band is capped by cc, the list outgrew it (dima's pick a of
 // four homes, 16:20); a tab row inside a pane was proven too, kept as an idea in api-map.md
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 // a render matcher's requestId is a literal at the call site: the validator reads an imported const as unknown, so the
 // two pane ids stay spelled here beside the roster's own
 const BOARD = 'x-cc-deck';
 const SETTINGS_PANE = 'stash-settings';
-const MOBILE_SKILL = /(^|:)mobile-mode$/;
-const MOBILE_OFF = /ARGUMENTS:\s*off\b/i;
 
 // 📊 the turn log's 🎛️ switch: off, no row and no open stamp is written
 async function isLogOn($: EngineInterface) {
@@ -99,11 +95,8 @@ export const register: Register = (on) => {
     return next(e);
   });
 
-  // `/mobile-mode` turns the asks fence on, `/mobile-mode off` turns it off
   on('skill.prompt', async ($, e, next) => {
     await openBoot($, e.skill);
-    if (MOBILE_SKILL.test(e.skill))
-      await setMobile($, !MOBILE_OFF.test(e.text));
 
     return next(e);
   });

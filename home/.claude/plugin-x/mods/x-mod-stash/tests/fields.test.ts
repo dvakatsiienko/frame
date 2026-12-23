@@ -10,8 +10,6 @@ import {
   boxValue,
   glide,
   keptState,
-  lastContext,
-  mobile,
   pressRace,
   reload,
   savedSteer,
@@ -431,17 +429,6 @@ test('a card folded and opened again draws the saved steer, not the text from be
   expect(
     (await ui.find({ key: 'orbit:steer:o1', type: 'Input' }))?.props.value,
   ).toBe('a heron');
-});
-
-test('a typed steer keeps mobile mode on', async ($, on) => {
-  const w = world(on);
-  await start($);
-  const ui = await board($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await ui.input({ key: 'orbit:steer:o1', text: 'after ci' });
-  await say($, 'hi');
-  expect(lastContext(w.contexts)).toContain('asks fence');
 });
 
 test("the session's new plan keeps the steer dima typed, and the box keeps his text", async ($, on) => {

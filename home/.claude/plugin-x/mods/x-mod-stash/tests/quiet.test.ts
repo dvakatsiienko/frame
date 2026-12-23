@@ -21,6 +21,7 @@ import {
   IDLE,
   linesFor,
   LINKED,
+  logOf,
   MEMBER,
   message,
   NOTE,
@@ -395,15 +396,16 @@ for (const [ what, text ] of [
   });
 
 test('a fail-open never counts as his turn', async ($, on) => {
-  const w = world(on);
   let isBroken = false;
-  on('state.get', (_$, e, next) =>
-    isBroken && e.key === 'mobile' ? { deny: 'boom' } : next(e),
-  );
+  // the registry is read inside the hold
+  const w = world(on, { isRegistryBroken: () => isBroken });
   await start($);
   isBroken = true;
   await fromAppText($, gluedPrompt(message('step 2 landed')));
-  expect(w.isHisTurn()).toBe(false);
+  expect([
+    logOf(w).some((l) => l.verdict === 'failed-open'),
+    w.isHisTurn(),
+  ]).toEqual([ true, false ]);
 });
 
 test('his words on the sdk origin count as his turn', async ($, on) => {

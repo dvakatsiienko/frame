@@ -142,9 +142,7 @@ async function main(argv: string[]) {
     return 1;
   }
   if (first === 'passed') {
-    console.log(
-      `passed → delivered: ${ nonce } was not held (quiet off or mobile mode)`,
-    );
+    console.log(`passed → delivered: ${ nonce } was not held (quiet off)`);
 
     return 0;
   }

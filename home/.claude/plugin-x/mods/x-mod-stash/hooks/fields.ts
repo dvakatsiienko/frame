@@ -423,7 +423,6 @@ export async function writeSteer(
             : !sameSteer(x.steer, steer)
               ? { ...x, steer, steeredAt: now }
               : { ...x, steer },
-        false,
         typedId,
       );
 

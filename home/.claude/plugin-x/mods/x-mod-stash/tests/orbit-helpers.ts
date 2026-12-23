@@ -34,12 +34,6 @@ export const typed = (rows: Record<string, string>) => ({
   [ SETTINGS ]: JSON.stringify({ rows, v: 1 }),
 });
 
-export const mobile = ($: Engine, args = '') =>
-  $.skill.prompt({
-    skill: 'x:mobile-mode',
-    text:  `# mobile-mode${ args ? `\n\nARGUMENTS: ${ args }` : '' }`,
-  });
-
 export const lastContext = (contexts: string[][]) =>
   (contexts.at(-1) ?? []).join('\n');
 

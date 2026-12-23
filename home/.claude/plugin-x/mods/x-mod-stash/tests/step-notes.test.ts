@@ -357,8 +357,6 @@ test("with 🌔 phases switched off, dima's phases tick joins no running turn", 
   expect((r.context ?? []).join('\n')).not.toContain('🌔 phases: dima');
 });
 
-/* one no-board reply reminder: 📱 mobile mode and 🪐 orbit switched off both inject it (dima's o162) */
-
 // FRM-596 done test line 2 and gap 4: x moved the main seat while this thread works, its record and note at once
 const NOTE = `/home/.local/state/clio/seat-notes/${ SID }`;
 const recordFile = (role: string, display: string) =>

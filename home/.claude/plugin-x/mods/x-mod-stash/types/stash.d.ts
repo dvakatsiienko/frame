@@ -465,8 +465,6 @@ declare module 'claude-code' {
       orbit:          StashOrbit;
       // each text steer box by its key; no drawing reads it, so its writes redraw nothing
       fields:         Record<string, StashField>;
-      // dima is on mobile: the reminder asks for the asks fence instead of orbit
-      mobile:         boolean;
       // the fleet's live lanes as this session last read the shelf file
       lanes:          StashLane[];
       // each linked member's open asks, by session id

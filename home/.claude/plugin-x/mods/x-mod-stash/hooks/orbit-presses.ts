@@ -10,7 +10,6 @@ import type {
   StashPlan,
   TurnTick,
 } from '../types/stash.d.ts';
-import { setMobile } from './board-state.ts';
 import { carried } from './fields.ts';
 import { armHot, prepareTurn, type ViewDoors } from './keep-warm.ts';
 import { isShown, isStranded, strandedLine } from './orbit-ask-kind.ts';
@@ -47,8 +46,6 @@ import { partsShown } from './settings-store.ts';
 import { noteTicks } from './turn-log.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
 import { onOneLine } from './util.ts';
-
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
 // a hide never strands a look (FRM-645:W29): 60 min with no follow is one line to the poster's coordinator, else main
 // clio; main clio's own ask wakes her instead, once idle. told only once it went, so a refused send goes at the next poll
@@ -196,7 +193,6 @@ async function pressMarkNow(
   id: string,
   mark: 'accepted' | 'rejected',
 ) {
-  await setMobile($, false);
   const ask = (await currentOrbit($)).asks.find((a) => a.id === id);
   // a press on a frame drawn before his prompt locked the ask changes nothing, so it keeps the record (S1)
   if (!ask || ask.isLocked || ask.isResolved) return;
@@ -216,7 +212,6 @@ async function pressMarkNow(
             pressedAt,
           }
         : a,
-    false,
     undefined,
   );
   // a mark that never landed takes its record with it, so a guard never honours a tick the board does not show
@@ -227,7 +222,6 @@ async function pressAllAsksNow(
   $: EngineInterface,
   drawn: Pick<OrbitAsk, 'id' | 'text'>[],
 ) {
-  await setMobile($, false);
   const open = (await currentOrbit($)).asks.filter(
     (a) => !a.mark && !a.isLocked && !a.isResolved && isShown(a),
   );
@@ -258,7 +252,6 @@ async function pressAllAsksNow(
             pressedAt,
           }
         : a,
-    false,
     undefined,
   );
   if (!isKept) await recordTicks($, asks, false);

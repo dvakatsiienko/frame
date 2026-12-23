@@ -233,7 +233,7 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
   await step('plans', () => followPlans($));
   await step('plan tickets', () => followPlanTickets($));
   await step('finished lanes', () => endFinishedLanes($));
-  // a fold or mobile mode is kept within one poll of its change
+  // a fold is kept within one poll of its change
   await step('state', () => keepState($));
   await step('guard silent', () => mirrorGuardSilent($));
   // speak's own controls move its play state: a press reads it fresh

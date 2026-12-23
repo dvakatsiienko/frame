@@ -4,7 +4,6 @@
 import type { Args, EngineInterface, Next } from 'claude-code';
 
 import type { StashLane } from '../types/stash.d.ts';
-import { isMobile, setMobile } from './board-state.ts';
 import { emoji } from './emoji-names.ts';
 import { carried, flushFields, isTypedHere } from './fields.ts';
 import { hangNotesGivenBack, takeHangNotes } from './hang-heal.ts';
@@ -104,8 +103,6 @@ import {
   windGivenBack,
 } from './wind-run.ts';
 
-// mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
-
 // every thread's one AFK line, a member's included (FRM-747): since when, what is the thread's own to do while he is
 // away and what still waits for him (his o4 tick, 14 Dec; FRM-644:W1307); only his own press hands over a real-pointer click;
 // the store's own key decides, so a process whose poll still holds afk on says nothing once he is back
@@ -130,7 +127,6 @@ export async function awayNote($: EngineInterface) {
 const DIMA_ORIGINS = [ 'composer', 'sdk', 'bridge' ] as const;
 // the phases guard, no extra turn and no Stop block: one line at the first prompt, one nudge in a turn's tool results (dima's o14)
 const PHASES_START = `phases are your live plan: set them with ${ ORBIT_TOOL }'s plan op and keep them current as the work moves.`;
-const BACK_AT_MAC = /\bback at the mac\b|\bmobile mode off\b/i;
 // dima asking clio about cost: her context points at the price facts once, so she never answers from recall (o171; 10-13
 // she quoted a cache read at 1/10 of input, the file says 1/20)
 export const COST_WORDS =
@@ -296,7 +292,6 @@ export async function composePrompt(
     !(isAppShaped && isAppPrompt(e.text)) &&
     e.text.trim().length > 0 &&
     (DIMA_ORIGINS as readonly string[]).includes(e.origin?.kind ?? '');
-  if (isUser && BACK_AT_MAC.test(e.text)) await setMobile($, false);
   // his keyboard at the mac ends afk (FRM-751); a phone or web prompt leaves it on, he is away from the mac then
   const typedNow =
     isUser && e.origin?.kind === 'composer' ? await $.clock.now() : undefined;
@@ -333,7 +328,7 @@ export async function composePrompt(
   const tickets = turn.isUserTurn ? await ticketNote($, e.text) : undefined;
   const texts = await orbitTexts($);
   // with no board the whole reply shape rides every prompt; the board's return then prints the state once
-  const isNoBoard = (await isMobile($)) || !isOn('stash.orbit');
+  const isNoBoard = !isOn('stash.orbit');
   const told = isNoBoard
     ? undefined
     : orbitReminder(orbitNow(), isOn, toldOrbit, texts.plan);

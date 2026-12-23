@@ -8,10 +8,8 @@ import {
   EVENT,
   fromApp,
   fromAppText,
-  GLUED_LINE,
   held,
   heldLine,
-  linesFor,
   LINKED,
   logFile,
   LOGGED,
@@ -175,17 +173,6 @@ test('a bare sw done in an open slot is held, the slot left for the answer', asy
   const before = [ w.queued.length, stored(w).length ];
   await ping($, 'the second one');
   expect([ before, w.queued.length ]).toEqual([[ 0, 1 ], 1 ]);
-});
-
-test('with mobile mode on a bare sw done is logged too', async ($, on) => {
-  const w = world(on);
-  await start($);
-  await $.skill.prompt({
-    skill: 'x:mobile-mode',
-    text:  '# mobile-mode',
-  } as never);
-  await ping($, SW_DONE);
-  expect([ w.queued, logOf(w).map((l) => l.verdict) ]).toEqual([[], [ 'logged' ]]);
 });
 
 test('a turn-end report with an [ask] line or a decision in it starts no turn', async ($, on) => {
@@ -574,32 +561,6 @@ test('with the switch off a note passes', async ($, on) => {
   expect((await fromApp($, NOTE)).drop).toBeUndefined();
 });
 
-test('with mobile mode on a note logs one line, no turn', async ($, on) => {
-  const w = world(on);
-  await start($);
-  await $.skill.prompt({
-    skill: 'x:mobile-mode',
-    text:  '# mobile-mode',
-  } as never);
-  const r = await fromApp($, NOTE);
-  expect([ r.drop, logOf(w).map((l) => l.verdict) ]).toEqual([ '', [ 'logged' ]]);
-});
-
-test('with mobile mode on a note beside a member line lets the line in alone', async ($, on) => {
-  const w = world(on);
-  await start($);
-  await $.skill.prompt({
-    skill: 'x:mobile-mode',
-    text:  '# mobile-mode',
-  } as never);
-  const r = (await fromApp($, notice(NOTE, GLUED_LINE))) as { text?: string };
-  expect([
-    r.text?.includes('step 2 landed'),
-    r.text?.includes('step 1 landed'),
-    linesFor(w).map((l) => l[ 2 ]),
-  ]).toEqual([ false, true, [ 'passed', 'logged' ]]);
-});
-
 test('a session other than clio takes a note as a prompt', async ($, on) => {
   world(on, { name: '☕️ 🔧 codie: mods' });
   await start($);
@@ -876,17 +837,6 @@ for (const from of [ '⚡ 🔧 mods 6 | FRM-574', 'mods six' ])
     expect(w.queued).toEqual([]);
   });
 
-test('with mobile mode on nothing is held', async ($, on) => {
-  const w = world(on);
-  await start($);
-  await $.skill.prompt({
-    skill: 'x:mobile-mode',
-    text:  '# mobile-mode',
-  } as never);
-  await ping($, 'step 2 landed');
-  expect(w.queued).toHaveLength(1);
-});
-
 /* the switch: on by default, every day, /quiet off reverts */
 
 test('quiet holds on an odd day too, with no switch set', async ($, on) => {
@@ -1032,11 +982,9 @@ test('a wait set to 15 min holds the idle append past 10 and lands it after 15',
 /* the log */
 
 test('a throw inside the hold passes the ping and logs failed-open', async ($, on) => {
-  const w = world(on);
   let isBroken = false;
-  on('state.get', (_$, e, next) =>
-    isBroken && e.key === 'mobile' ? { deny: 'boom' } : next(e),
-  );
+  // the registry is read inside the hold
+  const w = world(on, { isRegistryBroken: () => isBroken });
   await start($);
   isBroken = true;
   await ping($, 'step 2 landed');

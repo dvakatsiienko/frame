@@ -7,7 +7,6 @@ import {
   HERDR_FILE,
   herdrPress,
   lines,
-  mobile,
   press,
   savedSteer,
   stateOf,
@@ -619,17 +618,31 @@ test('a folded card comes back folded when the session is resumed in a new proce
   expect(state.get('folds')).toEqual({ 'orbit:gone': true });
 });
 
-test('📱 mobile mode comes back on when the session is resumed in a new process', async ($, on) => {
+// mobile mode left on 23 Dec 2026; a record kept before it still holds its field
+test('a kept record with the old mobile field gives back its asks, phases and folds', async ($, on) => {
   const w = world(on);
   const state = stateOf(on);
+  w.store.set(`kept:${ SID }`, {
+    at:     w.clock.now(),
+    folds:  { 'orbit:gone': true },
+    mobile: true,
+    orbit:  {
+      asks:  [{ id: 'o3', pick: 'yes', text: 'kept' }],
+      next:  4,
+      plan:  { at: 0, lines: [ 'now: a' ], turn: 0 },
+      turns: 2,
+    },
+  });
   await start($);
-  await add($, [ 'push FRM-1', 'yes' ]);
-  await mobile($);
-  await quit($);
-  state.clear();
-  await start($);
+  const ui = await board($);
+  const asks = await asksShown(ui);
   await say($, 'hi');
-  expect(lines(w)).toMatch(/no board reaches dima/);
+  expect([ asks, state.get('folds'), /plan set/.test(lines(w)) ]).toEqual([
+    [ 'o3' ],
+    { 'orbit:gone': true },
+    true,
+  ]);
+  expect(lines(w)).not.toMatch(/no board reaches dima/);
 });
 
 // a crash or a power cut ends the process with no session.end: what was saved before it comes back
