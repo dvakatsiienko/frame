@@ -328,11 +328,18 @@ export type QuietPing = {
 export type StashQuiet = { held: QuietPing[] };
 // one delivery as the a/b reads it
 export type QuietLogLine = {
-  at:            number;
-  from:          string;
-  tag:           string;
+  at:      number;
+  from:    string;
+  tag:     string;
   // failed-open: the hook threw, so the delivery passed unjudged
-  verdict:       'held' | 'logged' | 'passed' | 'flushed' | 'failed-open';
+  // push-failed: a held line's wait was over and the turn it was to start did not
+  verdict:
+    | 'held'
+    | 'logged'
+    | 'passed'
+    | 'flushed'
+    | 'failed-open'
+    | 'push-failed';
   startedTurn:   boolean;
   arm:           'on' | 'off';
   deliveryTest?: string;
@@ -350,6 +357,10 @@ export type QuietLogLine = {
   sid?:        string;
   // a [done] that handed its chunk over to a review or a merge: «final», or its pr's link
   handedOver?: true;
+  // on a held line: it waits on her act, so hang-heal tells it once it is stuck; a line without it rides her next turn
+  needsHer?:   true;
+  // on a push-failed line: when the ping it names was held
+  heldAt?:     number;
 };
 // dima's tick on an ask, written only by his press: the ask's text, its backtick-quoted targets, and when he pressed;
 // x-mod-guard reads it as his word for a guarded command (FRM-427)

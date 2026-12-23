@@ -35,6 +35,7 @@ import {
   quietLogged,
   quietPush,
   quietTag,
+  rideWaitMs,
 } from './quiet.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
@@ -602,6 +603,10 @@ export async function receiveMessage(
         if (!isSaved) throw new Error('the held list did not save');
         const isLogged = await quietLog($, {
           ...line,
+          ...(rideWaitMs({ from, tag, text: body }, await quietKindsOff($)) ===
+          undefined
+            ? {}
+            : { needsHer: true as const }),
           startedTurn: false,
           verdict:     'held',
         });

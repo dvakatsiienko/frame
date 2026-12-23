@@ -272,6 +272,11 @@ test('an [answer] asking back is pushed past 2 min, the [progress] before it rid
     ],
     [],
   ]);
+  expect(
+    logOf(w)
+      .filter((l) => l.verdict === 'held')
+      .map((l) => l.needsHer ?? false),
+  ).toEqual([ false, true ]);
 });
 
 test('a refused late push keeps the push of a riding line not due yet', async ($, on) => {
@@ -288,6 +293,14 @@ test('a refused late push keeps the push of a riding line not due yet', async ($
     [ '[progress]', true ],
     [ '[answer] t', false ],
   ]);
+  // hang-heal reads both marks off the log: which held line waits on her, and which push failed
+  const log = logOf(w);
+  expect(log.map((l) => [ l.verdict, l.needsHer ?? false ])).toEqual([
+    [ 'held', true ],
+    [ 'held', true ],
+    [ 'push-failed', false ],
+  ]);
+  expect(log[ 2 ]?.heldAt).toBe(log[ 0 ]?.at);
 });
 
 /* the middle done (FRM-727): a lane codie's bare [done] waits while its chunk has build steps left; «final», or any other

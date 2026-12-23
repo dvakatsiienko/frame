@@ -20,7 +20,7 @@ import { armHot, prepareTurn, type ViewDoors } from './keep-warm.ts';
 import { readLanes } from './lanes-store.ts';
 import { PREFIX } from './orbit-store.ts';
 import { ticketOf } from './parse.ts';
-import { quietFlushed } from './quiet-books.ts';
+import { quietFlushed, quietPushFailed } from './quiet-books.ts';
 import { isAck, isNeedingClio, messageKind, rideWaitMs } from './quiet.ts';
 import { laneMember, memberOf, registry } from './roster.ts';
 import {
@@ -271,6 +271,7 @@ async function quietPushLate(
   );
   if (outcome !== 'landed') {
     await armHot($, view);
+    await quietPushFailed($, late);
     // only the lines whose wait passed used their push; a riding line not due yet keeps its own
     await quietLocked(() =>
       quietPutBack(

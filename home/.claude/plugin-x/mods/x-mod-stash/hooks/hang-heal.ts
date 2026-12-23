@@ -4,33 +4,56 @@
 
 import type { EngineInterface } from 'claude-code';
 
-import { prepareTurn, type ViewDoors } from './keep-warm.ts';
+import {
+  isWindowSpent,
+  prepareTurn,
+  type ViewDoors,
+  WAKER_RUNG,
+} from './keep-warm.ts';
 import { raiseAlarm } from './orbit-tool.ts';
+import { type Registered, registry } from './roster.ts';
 import {
   homeDir,
   MAIN_OWNER,
+  MAIN_ROLE,
   ownerOf,
   selfRecord,
+  type ThreadRecord,
+  threadRecords,
+  WING_ROLE,
 } from './session-identity.ts';
 import { isTurnBusy, selfSubmit } from './turn.ts';
+import { isRungHeld } from './waker.ts';
 
 // `hang-read:<owner>`: the last event id this clio took; `hang-notes:<owner>`: the lines its next prompt carries;
-// `hang-wake:<owner>`: set while a note waiting there needs her act, so an idle clio is woken for it
+// `hang-wake:<owner>`: set while a note waiting there needs her act, so an idle clio is woken for it: now, once no pace park
+// stands, or that and a park already made it wait
 const HANG_READ = 'hang-read:';
 const HANG_NOTES = 'hang-notes:';
 const HANG_WAKE = 'hang-wake:';
 // the kinds a clio acts on; any other rides her next prompt (FRM-748)
-const WAKING_KINDS = [ 'parked', 'resume-due' ] as const;
+const WAKING_KINDS = [ 'hang', 'held-ping', 'resume-due' ] as const;
+// these wake her too, but never inside a pace park: the fleet chose that wait
+const PARK_WAITS = [ 'parked', 'quiet' ] as const;
+type HangWake = true | 'after-park' | 'held-by-park';
+// a line a park may hold keeps whose it is, so its end names only those who never moved
+type HangNote =
+  | string
+  | { at: number; kind: string; sid: string; text: string };
+const textOf = (n: HangNote) => (typeof n === 'string' ? n : n.text);
 // the watcher ticks each minute: three missed is a stopped job
 const STALE_MS = 3 * 60_000;
 type HangEvent = {
+  at?:   number;
   hint?: boolean;
   id:    number;
   kind:  string;
   name?: string;
+  sid?:  string;
   text:  string;
   to:    string;
 };
+type WatcherRow = { lastWrite?: number; sid: string; state: string };
 
 // the stamp whose events this process last read, and whether it told a stale watcher in this stretch
 let seenStamp: number | undefined;
@@ -44,10 +67,40 @@ function parsed(text: string | undefined): unknown {
   }
 }
 
-async function addNotes($: EngineInterface, owner: string, lines: string[]) {
-  if (!lines.length) return;
-  const was = (await $.store.get(HANG_NOTES + owner)) as string[] | undefined;
-  await $.store.set(HANG_NOTES + owner, [ ...(was ?? []), ...lines ]);
+async function addNotes($: EngineInterface, owner: string, notes: HangNote[]) {
+  if (!notes.length) return;
+  const was = (await $.store.get(HANG_NOTES + owner)) as HangNote[] | undefined;
+  await $.store.set(HANG_NOTES + owner, [ ...(was ?? []), ...notes ]);
+}
+
+// FRM-729:W26: a pace park or stop is a wait the fleet chose, so no idle line while it stands: a live clio seat's (main or a
+// wing, whose waker it is) stored rung for a window not yet reset; the 5h window is the account's, so it quiets
+// every lane. a dead seat's rung, or one from a past window, quiets nothing
+export async function isPaceParked(
+  $: EngineInterface,
+  rows: readonly Registered[],
+  threads: readonly ThreadRecord[],
+  now: number,
+) {
+  for (const t of threads) {
+    if (t.role !== MAIN_ROLE && t.role !== WING_ROLE) continue;
+    if (!rows.some((r) => r.base.sid === t.sessionId)) continue;
+    const kept = (await $.store
+      .get(WAKER_RUNG + t.sessionId)
+      .catch(() => undefined)) as
+      | { isMuted?: unknown; resetsAt?: unknown; rung?: unknown }
+      | undefined;
+    if (
+      typeof kept?.resetsAt === 'number' &&
+      now < kept.resetsAt &&
+      typeof kept.rung === 'string' &&
+      !kept.isMuted &&
+      isRungHeld(kept.rung)
+    )
+      return true;
+  }
+
+  return false;
 }
 
 // the watcher now: its folder, whether it delivers, and how long ago it last ticked; undefined with no home folder
@@ -57,7 +110,7 @@ async function watcherNow($: EngineInterface) {
   const dir = `${ home }/.claude/shelf/hang-heal`;
   const status = parsed(
     await $.fs.read(`${ dir }/status.json`).catch(() => undefined),
-  ) as { deliver?: unknown; stamp?: unknown } | undefined;
+  ) as { deliver?: unknown; rows?: WatcherRow[]; stamp?: unknown } | undefined;
   const stamp = typeof status?.stamp === 'number' ? status.stamp : undefined;
   const age = (await $.clock.now()) - (stamp ?? 0);
 
@@ -66,6 +119,7 @@ async function watcherNow($: EngineInterface) {
     dir,
     isDelivering: status?.deliver === true,
     isStale:      age >= STALE_MS,
+    rows:         Array.isArray(status?.rows) ? status.rows : [],
     stamp,
   };
 }
@@ -101,7 +155,7 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
 
     return;
   }
-  const { age, dir, isStale, stamp = 0 } = watcher;
+  const { age, dir, isStale, rows, stamp = 0 } = watcher;
   if (owner === MAIN_OWNER) {
     if (isStale && !isStaleTold) {
       await addNotes($, owner, [
@@ -115,13 +169,57 @@ export async function takeHangEvents($: EngineInterface, view: ViewDoors) {
     seenStamp = stamp;
     await readEvents($, owner, dir);
   }
-  await wakeFor($, owner, view);
+  await wakeFor($, owner, rows, view);
+}
+
+// true once a waiting line may go in: no park stands, and a member it names is still where the line left it
+async function isParkOver(
+  $: EngineInterface,
+  owner: string,
+  watched: WatcherRow[],
+  wake: HangWake,
+) {
+  const rows = (await registry($)).filter((r) => r.isAlive);
+  const now = await $.clock.now();
+  if (
+    (await isWindowSpent($)) ||
+    (await isPaceParked($, rows, await threadRecords($), now))
+  ) {
+    if (wake !== 'held-by-park')
+      await $.store.set(HANG_WAKE + owner, 'held-by-park');
+
+    return false;
+  }
+  if (wake !== 'held-by-park') return true;
+  const notes = ((await $.store.get(HANG_NOTES + owner)) ?? []) as HangNote[];
+  const kept = notes.filter((n) => {
+    if (typeof n === 'string') return true;
+    const row = watched.find((r) => n.sid.split(',').includes(r.sid));
+    // no row: nobody saw it move, so its line stands. a keep-hot ping starts an idle stretch anew, so its start says nothing
+    if (!row) return true;
+
+    return n.kind === 'quiet'
+      ? (row.lastWrite ?? 0) <= n.at
+      : row.state !== 'working' && row.state !== 'tool';
+  });
+  if (kept.length < notes.length) await $.store.set(HANG_NOTES + owner, kept);
+  if (kept.some((n) => typeof n !== 'string')) return true;
+  await $.store.delete(HANG_WAKE + owner);
+
+  return false;
 }
 
 // one turn of an idle clio carrying every waiting note, once one needs her; a busy one carries them at her next prompt,
 // and a refused turn leaves them for the next poll
-async function wakeFor($: EngineInterface, owner: string, view: ViewDoors) {
-  if (!(await $.store.get(HANG_WAKE + owner)) || (await isTurnBusy($))) return;
+async function wakeFor(
+  $: EngineInterface,
+  owner: string,
+  watched: WatcherRow[],
+  view: ViewDoors,
+) {
+  const wake = (await $.store.get(HANG_WAKE + owner)) as HangWake | undefined;
+  if (!wake || (await isTurnBusy($))) return;
+  if (wake !== true && !(await isParkOver($, owner, watched, wake))) return;
   const taken = await takeHangNotes($);
   if (!taken) return;
   const { lines } = taken;
@@ -132,9 +230,7 @@ async function wakeFor($: EngineInterface, owner: string, view: ViewDoors) {
     false,
     () => prepareTurn($, view),
   );
-  if (outcome === 'landed') return;
-  await addNotes($, owner, lines);
-  await $.store.set(HANG_WAKE + owner, true);
+  if (outcome !== 'landed') await hangNotesGivenBack($, taken);
 }
 
 async function readEvents($: EngineInterface, owner: string, dir: string) {
@@ -152,15 +248,23 @@ async function readEvents($: EngineInterface, owner: string, dir: string) {
 
     return;
   }
-  const notes: string[] = [];
+  const notes: HangNote[] = [];
   let isWaking = false;
+  let isParkLine = false;
 
   for (const e of events.filter((e) => e.id > cursor)) {
     const isMine =
       e.to === owner ||
       (owner === MAIN_OWNER && e.to === 'dima' && e.hint === true);
     if (isMine) {
-      notes.push(`🩺 hang-heal${ e.hint ? ' hint' : '' }: ${ e.text }`);
+      const text = `🩺 hang-heal${ e.hint ? ' hint' : '' }: ${ e.text }`;
+      const canWait = !e.hint && PARK_WAITS.some((k) => k === e.kind);
+      notes.push(
+        canWait
+          ? { at: e.at ?? 0, kind: e.kind, sid: e.sid ?? '', text }
+          : text,
+      );
+      isParkLine ||= canWait;
       isWaking ||= !e.hint && WAKING_KINDS.some((k) => k === e.kind);
     } else if (owner === MAIN_OWNER && e.to === 'dima') {
       const raised = await raiseAlarm($, {
@@ -177,31 +281,38 @@ async function readEvents($: EngineInterface, owner: string, dir: string) {
   }
   await addNotes($, owner, notes);
   if (isWaking) await $.store.set(HANG_WAKE + owner, true);
+  else if (isParkLine && !(await $.store.get(HANG_WAKE + owner)))
+    await $.store.set(HANG_WAKE + owner, 'after-park' satisfies HangWake);
   if (last > cursor) await $.store.set(HANG_READ + owner, last);
 }
 
-// the lines this clio's next prompt carries, taken once, and whether they were due to wake her
+// the lines this clio's next prompt carries, taken once, and the wake they were due
 export async function takeHangNotes($: EngineInterface) {
   const owner = ownerOf(await selfRecord($).catch(() => undefined));
   if (!owner) return undefined;
-  const lines = (await $.store.get(HANG_NOTES + owner)) as string[] | undefined;
-  if (!lines?.length) return undefined;
-  const isWaking = (await $.store.get(HANG_WAKE + owner)) === true;
+  const notes = (await $.store.get(HANG_NOTES + owner)) as
+    | HangNote[]
+    | undefined;
+  if (!notes?.length) return undefined;
+  const wake = (await $.store.get(HANG_WAKE + owner)) as HangWake | undefined;
   await $.store.delete(HANG_NOTES + owner);
   await $.store.delete(HANG_WAKE + owner);
 
-  return { isWaking, lines, owner };
+  return { lines: notes.map(textOf), notes, owner, wake };
 }
 // a prompt that never went in: its lines go back ahead of what came since, the wake with them
 export async function hangNotesGivenBack(
   $: EngineInterface,
-  { isWaking, lines, owner }: HangTaken,
+  { notes, owner, wake }: Omit<HangTaken, 'lines'>,
 ) {
-  const since = (await $.store.get(HANG_NOTES + owner)) as string[] | undefined;
-  await $.store.set(HANG_NOTES + owner, [ ...lines, ...(since ?? []) ]);
-  if (isWaking) await $.store.set(HANG_WAKE + owner, true);
+  const since = (await $.store.get(HANG_NOTES + owner)) as
+    | HangNote[]
+    | undefined;
+  await $.store.set(HANG_NOTES + owner, [ ...notes, ...(since ?? []) ]);
+  if (wake && (await $.store.get(HANG_WAKE + owner)) !== true)
+    await $.store.set(HANG_WAKE + owner, wake);
 }
-type HangTaken = { isWaking: boolean; lines: string[]; owner: string };
+type HangTaken = NonNullable<Awaited<ReturnType<typeof takeHangNotes>>>;
 
 export function resetHangHeal() {
   seenStamp = undefined;

@@ -200,6 +200,22 @@ export async function quietFlushed(
     })),
   );
 }
+// a held ping whose own push was refused: the one held line that alarms though it needs no act of hers
+export async function quietPushFailed($: EngineInterface, late: QuietPing[]) {
+  const at = await $.clock.now();
+  await quietLogAll(
+    $,
+    late.map((p) => ({
+      arm:         'on' as const,
+      at,
+      from:        p.from,
+      heldAt:      p.at,
+      startedTurn: false,
+      tag:         p.tag ?? 'none',
+      verdict:     'push-failed' as const,
+    })),
+  );
+}
 // one native notification per alarm key: `$.ui.notify` writes only through a terminal (the desktop answers no-surface),
 // so a not-sent one goes out through osascript; both failing leaves a log line, never a throw
 export async function quietAlarm(
