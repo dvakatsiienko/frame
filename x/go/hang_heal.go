@@ -197,6 +197,9 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 			}
 			r.State, r.Since, r.Told = "crash", old.Since, old.Told
 			if old.State != "crash" {
+				if lanes.stopped[r.SID] > prev.Stamp-stopLeadMs {
+					continue
+				}
 				r.Since, r.Told = now, nil
 				say("crash", false, r, r.Name+" is gone: its process ended")
 				hangResumeDue(&r, now, say)
@@ -225,6 +228,8 @@ const (
 	hourMs = int64(time.Hour / time.Millisecond)
 	// a crashed lane member's coordinator is asked to resume it this many times an hour; past it dima hears instead
 	resumesPerHour = 2
+	// `thread:stop` notes a stop, then gives the thread 20 s to leave: a tick between the two still sees it alive
+	stopLeadMs = 2 * minuteMs
 )
 
 // a lane member's crash asks its coordinator for one resume, who resumes it; the watcher never does (FRM-696)
@@ -651,7 +656,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	}
 	now := hangNow()
 	knobs.ParkedMin = readParkedRow(knobs.ParkedMin)
-	lanes := laneFacts{cards: readLaneCards(), quiet: readQuietLog(now), threads: readThreadSays(seen)}
+	lanes := laneFacts{cards: readLaneCards(), quiet: readQuietLog(now), threads: readThreadSays(seen), stopped: readStopped(dir)}
 	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
@@ -661,6 +666,22 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 		return nil, err
 	}
 	return map[string]any{"rows": len(next.Rows), "events": events}, nil
+}
+
+// when `thread:stop` was last told to end each thread; an unreadable note leaves the exit a crash, told
+func readStopped(dir string) map[string]int64 {
+	raw, _ := os.ReadFile(filepath.Join(dir, "stopped.jsonl"))
+	stopped := map[string]int64{}
+	for line := range strings.Lines(string(raw)) {
+		var note struct {
+			SID string `json:"sid"`
+			At  int64  `json:"at"`
+		}
+		if json.Unmarshal([]byte(line), &note) == nil {
+			stopped[note.SID] = note.At
+		}
+	}
+	return stopped
 }
 
 // the last id in the event log, read from its end

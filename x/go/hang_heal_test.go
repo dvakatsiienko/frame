@@ -178,6 +178,41 @@ func TestHangStepAsksNoResumeForAMemberWhoseChunkLanded(t *testing.T) {
 	}
 }
 
+// FRM-750 exit 8: `thread:stop` notes the stop before the process ends
+func TestHangStepReadsAStopOnPurposeAsNoCrash(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name, note string
+		want       string
+	}{
+		{"stopped since the last tick", fmt.Sprintf(`{"at":%d,"sid":"s1"}`, t0+1), ""},
+		{"told to stop just before a tick that still saw it", fmt.Sprintf(`{"at":%d,"sid":"s1"}`, t0-minuteMs), ""},
+		{"stopped last week, resumed, now crashed", fmt.Sprintf(`{"at":%d,"sid":"s1"}`, t0-7*24*hourMs), "crash→clio-main resume-due→clio-main"},
+		{"another thread stopped, a broken line beside", "{\"at\n" + fmt.Sprintf(`{"at":%d,"sid":"s2"}`, t0+1), "crash→clio-main resume-due→clio-main"},
+		{"no note", "", "crash→clio-main resume-due→clio-main"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "stopped.jsonl"), []byte(c.note+"\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			lanes := laneFacts{stopped: readStopped(dir)}
+			status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{member("idle")}, lanes, t0, 1, testKnobs)
+			var all []hangEvent
+			for m := int64(1); m <= 3; m++ {
+				var events []hangEvent
+				status, events = hangStep(status, hangVanished(status, nil, func(int) bool { return false }), lanes, t0+m*minuteMs, 1, testKnobs)
+				all = append(all, events...)
+			}
+			if kinds(all) != c.want {
+				t.Fatalf("events %q, want %q", kinds(all), c.want)
+			}
+		})
+	}
+}
+
 func TestHangStepSendsAGoneWingsMemberToMain(t *testing.T) {
 	t.Parallel()
 	tilde := &thread{SessionID: "w1", Role: "tilde"}

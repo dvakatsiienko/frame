@@ -2,6 +2,7 @@
 // cc archives the claude.ai copy on its way out, so it gets SIGTERM and time, never `hc kill`'s hard kill after ~1 s. the
 // desktop app lists an ended terminal thread for two days more, unless its archived.json mark stands beside the transcript
 import {
+  appendFileSync,
   closeSync,
   existsSync,
   globSync,
@@ -19,6 +20,8 @@ const USAGE =
   'usage: thread-stop <name or pid>… — ends each thread and archives it in the claude apps\n       thread-stop --leaving <pid>:<session id>… — the same for threads told to end a moment ago: waits, tells again only one that never heard\n       thread-stop --closed <pid>:<session id>… — marks the ones a close ended; one still running is left alone';
 const SESSIONS = join(homedir(), '.claude/sessions');
 const PROJECTS = join(homedir(), '.claude/projects');
+// `x hang-heal` reads a member that left as a crash, unless it was told to stop here
+const STOPPED = join(homedir(), '.claude/shelf/hang-heal/stopped.jsonl');
 const EXIT_WAIT_MS = 20_000;
 // cc drops its session file as it starts to leave: a file still there this long after was never told
 const HEARD_WAIT_MS = 2_000;
@@ -105,6 +108,7 @@ if (import.meta.main) {
     leaving.length > 0 &&
     leaving.length === asked.length - 1
   ) {
+    noteStopped(leaving);
     const left = await Promise.all(
       leaving.map((thread) => markOnceGone(thread, !isClosed)),
     );
@@ -123,6 +127,7 @@ if (import.meta.main) {
     console.error(`thread-stop: ${ pick.reason }; nothing stopped`);
     process.exit(2);
   }
+  noteStopped(pick.threads);
   const ended = await Promise.all(pick.threads.map(endProgram));
 
   for (const [ i, { name, pid, sessionId }] of pick.threads.entries()) {
@@ -136,6 +141,17 @@ if (import.meta.main) {
     );
   }
   process.exit(ended.every(Boolean) ? 0 : 1);
+}
+
+function noteStopped(threads: Session[]) {
+  mkdirSync(dirname(STOPPED), { recursive: true });
+  const at = Date.now();
+  appendFileSync(
+    STOPPED,
+    threads
+      .map(({ sessionId }) => `${ JSON.stringify({ at, sid: sessionId }) }\n`)
+      .join(''),
+  );
 }
 
 export function liveSessions(): Session[] {

@@ -1832,6 +1832,7 @@
         "~/.claude/shelf/threads.json — the records, read ($X_THREADS in tests)",
         "~/.claude/projects/*/<sid>.jsonl — each transcript's end, read ($X_PROJECTS in tests)",
         "~/.claude/shelf/hang-heal/status.json and events.jsonl — rewritten and appended ($X_HANG_HEAL in tests)",
+        "~/.claude/shelf/hang-heal/stopped.jsonl — the threads `thread:stop` ended, read ($X_HANG_HEAL in tests)",
         "~/.claude/shelf/herdr-state/<sid>.json — each thread's wait and round, read ($X_HERDR_STATE in tests)",
         "~/.claude/shelf/herdr-settings/settings.json — his «lane idle alarm after» row, read ($X_HERDR_SETTINGS in tests)",
         "~/.claude/shelf/lanes.json — the glide cards, read ($X_LANES in tests)",

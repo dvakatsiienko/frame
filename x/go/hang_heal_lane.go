@@ -49,6 +49,8 @@ type laneFacts struct {
 	quiet []quietLogLine
 	// what each thread says of itself, by session id
 	threads map[string]threadSays
+	// when `thread:stop` was told to end each thread, by session id
+	stopped map[string]int64
 }
 
 // a thread's own file for herdr (`herdr-state/<sid>.json`): what it waits on, and the sixth sense whose answer its last

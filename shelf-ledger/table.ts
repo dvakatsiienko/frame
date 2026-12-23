@@ -179,7 +179,11 @@ export const SHELF_PLACES: readonly Place[] = [
     reads: [ `${ STASH }/quiet-books.ts`, 'x/go/hang_heal_lane.go' ],
   }),
   shelf('hang-heal', 'logs', 'threads that hung, and what woke them', {
-    reads: [ 'x/go/hang_heal.go', `${ STASH }/hang-heal.ts` ],
+    reads: [
+      'x/go/hang_heal.go',
+      `${ STASH }/hang-heal.ts`,
+      `${ HERDR }/shelf-paths.js`,
+    ],
   }),
   shelf('comms-log.jsonl', 'logs', 'how the fleet’s replies landed with dima', {
     reads: [ 'docs/knowledge/comms-log.md' ],

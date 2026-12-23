@@ -87,7 +87,14 @@ function leavingThread(onTerm: string) {
     },
     heard:    () => (existsSync(heard) ? readFileSync(heard, 'utf8') : ''),
     isMarked: () => existsSync(join(project, 'b/archived.json')),
-    list:     (at = pid) =>
+    isNoted:  () => {
+      const notes = join(home, '.claude/shelf/hang-heal/stopped.jsonl');
+
+      return (
+        existsSync(notes) && JSON.parse(readFileSync(notes, 'utf8')).sid === 'b'
+      );
+    },
+    list: (at = pid) =>
       writeFileSync(file(at), JSON.stringify({ pid: at, sessionId: 'b' })),
     pid,
     run: (asked = `${ pid }:b`, how = '--leaving') =>
@@ -112,10 +119,16 @@ test('a thread Claude Code no longer lists is marked only once its process is go
   await t.up();
   const run = t.run();
   await new Promise((done) => setTimeout(done, 700));
-  const early = t.isMarked();
+  // the stop is noted while it still runs, so the watcher never sees it gone with no note (FRM-750)
+  const early = [ t.isMarked(), t.isNoted() ];
   t.end();
   const { code } = await run;
-  expect([ early, code, t.isMarked(), t.heard() ]).toEqual([ false, 0, true, '' ]);
+  expect([ early, code, t.isMarked(), t.heard() ]).toEqual([
+    [ false, true ],
+    0,
+    true,
+    '',
+  ]);
 });
 
 test('one still listed two seconds on never heard: it is told, then marked', async () => {
