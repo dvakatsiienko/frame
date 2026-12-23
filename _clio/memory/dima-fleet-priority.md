@@ -4,7 +4,7 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## now — from wednesday 2026-12-23
 
-- frame lane (his tick, 23 Dec 12:13): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command and the cli's small bugs (FRM-771, FRM-572)
+- frame lane (his tick, 23 Dec 12:13): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command and the cli's small bugs (FRM-771, FRM-572) → his 12:19 word, only after all of these: the cli's mess hunt (FRM-785) → its daily pains (FRM-786) → herdr's tests clean-up (FRM-781)
 - vellum lane (the same tick): comments act like orbit asks (slice 6e) → the loupe's lock → dig deeper and the mods map (slice 7) → trophy-sys's fixes (BYT-88, BYT-85, BYT-87); the cv website goes first the moment its design is done
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
 - beside both: the cv design, dima's own with me and Duet
