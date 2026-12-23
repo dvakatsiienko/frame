@@ -72,10 +72,11 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `joins.ts` — dima's herdr rows joined into a turn
 - `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
-- `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, lane steers, held moves
+- `lanes-store.ts` — 🛼 `lanes.json`, its archive, lock, steers, held moves
 - `last-handoff.ts` — the handoff it leaves
 - `orbit-store.ts` — `$.state` orbit and ticks, dima's herdr marks
 - `override.ts` — the operator override file
+- `pace-park.ts` — a coordinator's called pace park
 - `pids.ts` — live pids, one held `sh`
 - `quiet-books.ts` — `quiet-log/<day>.jsonl`
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
@@ -84,14 +85,14 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `session-identity.ts` — who this session is, its thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
 - `shelf-lock.ts` — a shared file's lock dir
-- `settings-store.ts` — every 🎛️ switch and number, herdr's rows; a leaf
+- `settings-store.ts` — every 🎛️ switch and number, herdr's rows
 - `speak.ts` — x-speak's play state
 - `store-keys.ts` — the keys more than one layer writes, each saying why
-- `tick-reads.ts` — one read a tick, a write forgets it
+- `tick-reads.ts` — one read a tick
 - `turn-log.ts` — turn log rows (`shelf/events`)
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
 - `usage.ts` — the 5h usage mirror, the context fill, the word count
-- `wind-store.ts` — `second-wind.json`, its paths and parse
+- `wind-store.ts` — `second-wind.json`
 - `wind.ts` — `wind:`, its one writer
 - `you-should-know.ts` — cc's «you should know» notes, for herdr
 

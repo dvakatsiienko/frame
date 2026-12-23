@@ -4,6 +4,7 @@ import { type Engine, mock } from 'claude-code/testing';
 import { LIMIT_ROWS } from '../hooks/waker.ts';
 import { storeRead } from './emoji-store.ts';
 import { fileRow, hostStore, processAnswer } from './fake-host.ts';
+import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import { pollSkip } from './poll-skip.ts';
 import { appendLog } from './quiet-helpers.ts';
@@ -83,7 +84,9 @@ export function world(
     return { value: undefined };
   });
   on('fs.list', (_$, e) => ({
-    value: e.path === '/home/.claude/sessions' ? [ fileRow(`${ PID }.json`) ] : [],
+    value: Object.keys(files)
+      .filter((f) => f.startsWith(`${ e.path }/`) && e.path.endsWith('/sessions'))
+      .map((f) => fileRow(f.slice(e.path.length + 1))),
   }));
   on('process.run', (_$, e) => {
     appendLog(files, e.argv);
@@ -95,6 +98,8 @@ export function world(
         : `${ PID }\nMon Oct 12 15:00:00 2026\n`,
     );
   });
+  // every pid the registry names is alive
+  heldReader(on, (argv) => (argv.at(-1) ?? '').split(',').join('\n'));
   on('tool.register', (_$, e) => ({
     value: { tool: `mcp__x-mod-stash__${ e.name }` },
   }));
@@ -152,6 +157,34 @@ export const seat = (
   ]);
 };
 export const MEMBER = '⚡ 🔧 codie: mods lane 4';
+
+// a running lane whose codie sits idle, as cc's registry and the lanes file say it
+export const LANE_CODIE = '⚡ 🔧 mods | FRM-729';
+export const lane = (
+  w: ReturnType<typeof world>,
+  { endedAt, status = 'idle' }: { endedAt?: number; status?: string } = {},
+) => {
+  w.files[ '/home/.claude/sessions/901.json' ] = JSON.stringify({
+    name:      LANE_CODIE,
+    pid:       901,
+    sessionId: '901-sid',
+    status,
+  });
+  w.files[ '/home/.claude/shelf/lanes.json' ] = JSON.stringify({
+    lanes: [
+      {
+        current: 0,
+        ...(endedAt ? { endedAt } : {}),
+        history: [],
+        id:      'l1',
+        items:   [{ done: false, text: 'the build' }],
+        members: { codie: LANE_CODIE },
+        movedAt: 0,
+        title:   'mods lane',
+      },
+    ],
+  });
+};
 
 export const endTurn = ($: Engine, reason: 'answer' | 'error' = 'answer') =>
   $.turn.complete({

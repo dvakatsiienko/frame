@@ -26,6 +26,7 @@ import { takeMarks, takePlanMark } from './orbit-presses.ts';
 import { absorbMarks, currentOrbit, unreadAs } from './orbit-store.ts';
 import { orbitToolCall } from './orbit-tool.ts';
 import { isFresh, ORBIT_TOOL, planText } from './orbit.ts';
+import { notePaceParkCall } from './pace-park.ts';
 import { awayNote, takeLaneSteers } from './prompt-notes.ts';
 import { quietSendEnd, quietSendStart, SEND_TOOL } from './quiet-send.ts';
 import { REACT_TOOL, reactToolCall, UNREACT_TOOL } from './reaction-record.ts';
@@ -229,6 +230,14 @@ export async function onToolCall(
   if (sent?.line) notes.push(sent.line);
   // a fresh answer: core's `text` and `ref` still name the refusal
   const answer = sent?.held ? ({ result: sent.held } as never) : r;
+  if (
+    (e.tool as string) === SEND_TOOL &&
+    !r.isError &&
+    (r.result as { success?: boolean } | undefined)?.success !== false
+  )
+    await notePaceParkCall($, e as Record<string, unknown>).catch(
+      () => undefined,
+    );
   const isOn = await turnParts($);
   if ((e.tool as string) === SEND_TOOL && isOn('stash.rounds')) {
     await roundSent($, e as Record<string, unknown>, r.result).catch(

@@ -5,6 +5,7 @@ import {
   isHandoffAsked,
   isHandoffDue,
 } from './last-handoff.ts';
+import { parkedLanes } from './pace-park.ts';
 import { isSeated, registry } from './roster.ts';
 import {
   currentId,
@@ -34,6 +35,7 @@ import { errorText, resetObject } from './util.ts';
 import {
   isLineDue,
   isRungHeld,
+  isRungParked,
   isSameWindow,
   LIMIT_ROWS,
   limitResetOf,
@@ -621,7 +623,16 @@ async function wakerDue(
       },
     };
   const numbers = await wakerNumbers($);
-  const rung = wakerRung(meter, told?.rung, numbers);
+  const lanes = await parkedLanes($, meter.resetsAt);
+  // a park called in words since the last line stands like the waker's own
+  const isCalled = (lanes.calledAt ?? 0) > (told?.at ?? 0);
+  const rung = wakerRung(
+    meter,
+    isCalled ? 'park-over' : told?.rung,
+    numbers,
+    lanes.calledAt !== undefined ||
+      (lanes.isAnyIdle && isRungParked(told?.rung)),
+  );
   // a held rung waits for the clock's reset, whatever a meter a few seconds off says
   const isPastReset = meter.resetsAt <= meter.now;
   if (kept && (!isSame || (!rung && !(isPastReset && isRungHeld(kept.rung)))))
@@ -629,7 +640,15 @@ async function wakerDue(
   if (!rung || rung === 'between') return undefined;
   // an alarm ends the window's ladder, whoever heard it
   if (was?.rung === 'stop' && rung !== 'stop') return undefined;
-  if (!isLineDue(rung, meter, told)) return undefined;
+  if (!(isCalled && rung === 'resume') && !isLineDue(rung, meter, told))
+    return undefined;
+  // the lanes it woke in the last hour are spending already
+  if (
+    rung === 'burn' &&
+    told?.rung === 'resume' &&
+    (told.at ?? 0) >= meter.resetsAt - numbers[ 'waker-burn' ] * MINUTE_MS
+  )
+    return undefined;
   const stored: WakerKept = {
     at:       meter.now,
     isAgain:  told?.rung === rung,

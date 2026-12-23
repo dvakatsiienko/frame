@@ -1,3 +1,4 @@
+import { parkCallOf } from '../hooks/pace-park.ts';
 import { tickBegin, tickEnd, tickRead } from '../hooks/tick-reads.ts';
 import { logFile } from './quiet-helpers.ts';
 import { expect, test } from './shared-boot.ts';
@@ -7,6 +8,8 @@ import {
   band,
   endTurn,
   HOUR,
+  lane,
+  LANE_CODIE,
   LEFT,
   MEMBER,
   METER,
@@ -371,6 +374,92 @@ test('at or under pace past 70 % nothing is said', async ($, on) => {
   await start($);
   await w.skip(5 * MIN);
   expect(w.turns).toEqual([]);
+});
+
+/* the last hour wakes a parked lane (FRM-729:W31) */
+
+// 23 Dec: the burn line at 18:15, both lanes parked by a message at 18:25, 4 % under the pace at 18:58, no line
+const LAST = 14 * MIN;
+const kept = (rung: string) => ({
+  at:       NOW - 40 * MIN,
+  resetsAt: NOW + LAST,
+  rung,
+});
+const CALLED = { at: NOW - 30 * MIN, resetsAt: NOW + LAST };
+
+for (const [ what, used, stored, called, card, heard ] of [
+  [ 'parked by its coordinator', 91, kept('burn'), CALLED, {}, [ 'resume' ]],
+  [ 'parked by the waker', 91, kept('park-used'), undefined, {}, [ 'resume' ]],
+  [ 'parked, 95 % used', 95, kept('burn'), CALLED, {}, [ 'alarm' ]],
+  [
+    'parked in the window before',
+    91,
+    kept('burn'),
+    { at: NOW - 6 * HOUR, resetsAt: NOW - 5 * HOUR },
+    {},
+    [],
+  ],
+  [ 'parked, but ended', 91, kept('burn'), CALLED, { endedAt: NOW }, []],
+  [ 'at work again', 91, kept('burn'), CALLED, { status: 'busy' }, []],
+  [ 'never parked', 91, undefined, undefined, {}, [ 'burn' ]],
+] as const)
+  test(`14 min left, a lane ${ what }: ${ heard.join() || 'nothing' }, once`, async ($, on) => {
+    const w = world(on, {
+      ...WATCH,
+      ...(stored ? { [ `waker-rung:${ SID }` ]: stored } : {}),
+      ...(called ? { 'called-park:901-sid': called } : {}),
+    });
+    lane(w, card);
+    w.meter(used, LAST);
+    await start($);
+    await w.clock.advance(POLL);
+    await endTurn($);
+    await w.clock.advance(4 * POLL);
+    expect(rungs(w)).toEqual([ ...heard ]);
+  });
+
+test("a coordinator's park in words is woken once the pace is back, and its wake brings no second burn", async ($, on) => {
+  const w = world(on, {
+    ...WATCH,
+    [ `waker-rung:${ SID }` ]: kept('burn'),
+  });
+  lane(w);
+  w.meter(94, LAST);
+  await start($);
+  const say = (message: string) =>
+    $.tool.call({ message, to: LANE_CODIE, tool: 'SendMessage' } as never);
+  await say(
+    '[ask] the 5h window is nearly full: commit in your tree, then park. I wake you at 19:12.',
+  );
+  await w.clock.advance(POLL);
+  const before = rungs(w);
+  w.meter(91, LAST);
+  await w.clock.advance(POLL);
+  await endTurn($);
+  await say('[ask] back on pace, go on');
+  await w.clock.advance(2 * POLL);
+  expect([ before, rungs(w) ]).toEqual([[], [ 'resume' ]]);
+});
+
+// each a coordinator's real line, 15 to 23 Dec
+test('a park is read from its order and its reason: his own, a lifted or a told one is none', () => {
+  const of = (call: string, lines: string[]) =>
+    lines.filter((l) => parkCallOf(l) !== call);
+  expect([
+    of('park', [
+      '[steer] park at the next pit stop: the 5h window is 10 over pace.',
+      '[ask] Pace park, from clio: stop at your next pit stop and stay parked until I say «resume».',
+      '[ask] good work; send the final, then park: the 5h pace is near its line, nothing new starts until I wake you.',
+    ]),
+    of('keep', [ '[ask] bytes#265, one last round, then park again:' ]),
+    of('lift', [
+      "tilde: pace park, on dima's word at 13:09: the 5h usage window is ahead of pace. stay parked",
+      'From dima, through clio: build straight through, no pace parks until 16:00.',
+      "[ask] back on pace, no more parking: the night's order for you",
+      'the waker sends its resume line when a lane is parked for the pace. a park by a coordinator counts',
+      'go on with slice C',
+    ]),
+  ]).toEqual([[], [], []]);
 });
 
 /* stop and the new window */
