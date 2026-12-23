@@ -107,7 +107,7 @@ import {
 // mobile mode: mods draw nothing on the phone, so the session prints the open asks as the asks fence instead
 
 // every thread's one AFK line, a member's included (FRM-747): since when, what is the thread's own to do while he is
-// away and what waits for his return (his o4 tick, 14 Dec); only his own press hands over a real-pointer click;
+// away and what still waits for him (his o4 tick, 14 Dec; FRM-644:W1307); only his own press hands over a real-pointer click;
 // the store's own key decides, so a process whose poll still holds afk on says nothing once he is back
 export async function awayNote($: EngineInterface) {
   const away = await afkInEffect($);
@@ -120,11 +120,11 @@ export async function awayNote($: EngineInterface) {
       : `${ when.toDateString().slice(4, 10) } `;
   const since = `dima is afk since ${ day }${ when.toTimeString().slice(0, 5) }`;
   const waits =
-    'what he must see or decide waits for his return: a look or test card, a design call, anything irreversible. send no ping.';
+    'a look or a design call never holds a merge or a lane: clean, one revert away, breaking nothing he uses → it goes live, you take the next piece, he steers the fixes once back. still waiting for him: anything irreversible (a deletion, money, a public post), his own words, rules and guards, a yes he tied to a condition. send no ping.';
   if (away.by === 'hand')
     return `${ since }: run on your own. anything that waits only on his hands or on him being off the screen (a real-pointer click, a probe, a pick with a clear default) is yours: do it, log it with its undo. ${ waits }`;
 
-  return `${ since }${ away.by === 'clock' ? ', the clock turned it on' : '' }: run on your own. a pick with a clear default is yours: do it, log it with its undo. a real-pointer click still waits for his yes. ${ waits }`;
+  return `${ since }${ away.by === 'clock' ? ', the clock turned it on' : '' }: run on your own. a pick with a clear default is yours: do it, log it with its undo. a real-pointer click and a chat land still wait for his yes. ${ waits }`;
 }
 // dima at the prompt, typing into a background job, on his phone or the web
 const DIMA_ORIGINS = [ 'composer', 'sdk', 'bridge' ] as const;
