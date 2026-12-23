@@ -43,3 +43,5 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 speak's voice log: did Kokoro fall off since 22 Dec on a busy Mac (FRM-774) — due: 2026-12-29
 
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-05
+
+⏰ invent with dima, seven each: a new domain for his cv app, and one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-24
