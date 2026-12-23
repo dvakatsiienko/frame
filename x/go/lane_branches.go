@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -164,6 +166,11 @@ func laneFamilyBranches(main string) ([]string, error) {
 	return strings.Fields(listed), err
 }
 
+// a tree of this ticket's that laneTrees did not claim, a worktree-<id>-* branch or a probe's folder: its leftovers are this lane's chore
+func namesTicket(tree laneTree, id string) bool {
+	return regexp.MustCompile(`\b` + id + `\b`).MatchString(tree.branch + " " + filepath.Base(tree.path))
+}
+
 // the merged lane-family branches go on --apply, by the same lease, one a clean tree holds after landed decamps it; one
 // main lacks stays, named, never holding the landing: it is any session's, never this lane's (FRM-553, FRM-660). one that
 // another lane's swept tree holds follows that tree, and holds the landing no more than the tree does
@@ -189,7 +196,7 @@ func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 			continue
 		}
 		plan.worktreeDrops = append(plan.worktreeDrops, worktreeDrop{ref, tips})
-		if slices.ContainsFunc(plan.swept, func(t laneTree) bool { return t.branch == ref }) {
+		if slices.ContainsFunc(plan.swept, func(t laneTree) bool { return t.branch == ref && !namesTicket(t, id) }) {
 			following = append(following, ref+" merged, goes with its tree on --apply")
 			continue
 		}

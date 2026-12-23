@@ -219,6 +219,8 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	after.Lines = append(after.Lines, takenBranches...)
 	if sweepErr != nil {
 		after.Lines = append(after.Lines, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()).String())
+	} else if _, held := swept.split("gone"); len(held) > 0 {
+		after.Lines = append(after.Lines, landedLine{name: "sweep", ok: true, detail: strings.Join(held, "; ")}.String())
 	}
 	if left != "" {
 		after.Lines = append(after.Lines, landedLine{name: "unread", ok: true, detail: left}.String())

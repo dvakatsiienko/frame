@@ -212,11 +212,13 @@ func sitIn(t *testing.T, tree string) (pid string) {
 func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name, trash string
-		goes        bool
+		name, branch, trash, says string
+		goes, isRed               bool
 	}{
-		{"it goes with its branch", "mv \"$2\" \"$TRASHED/\"", true},
-		{"a Trash that refuses keeps it, and the landing is no redder", "exit 0", false},
+		{name: "it goes with its branch", branch: "codie/FRM-2-other", trash: "mv \"$2\" \"$TRASHED/\"", goes: true},
+		{name: "a Trash that refuses keeps it, and the landing is no redder", branch: "codie/FRM-2-other", trash: "exit 0", says: "the sweep did not finish"},
+		{name: "one written to meanwhile stays, and the landing says why", branch: "codie/FRM-2-other", trash: "mv \"$2\" \"$TRASHED/\"; echo x > \"$OTHER/notes.txt\"", says: "stays: changes in notes.txt"},
+		{name: "one that names this ticket is this landing's own chore", branch: "worktree-FRM-1-other", trash: "exit 0", says: "the sweep did not finish", isRed: true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -232,11 +234,11 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 			merged := gitT(t, squashed, "rev-parse", "HEAD")
 			// another lane's tree, long done: its commit is main's
 			other := filepath.Join(w.repo, ".claude/worktrees/other-lane")
-			gitT(t, w.repo, "worktree", "add", "-q", other, "-b", "codie/FRM-2-other", "origin/main")
+			gitT(t, w.repo, "worktree", "add", "-q", other, "-b", c.branch, "origin/main")
 			write(t, filepath.Join(other, "o.txt"), "the other lane\n")
 			gitT(t, other, "add", "o.txt")
 			gitT(t, other, "commit", "-q", "-m", "the other lane")
-			gitT(t, w.repo, "merge", "-q", "--ff-only", "codie/FRM-2-other")
+			gitT(t, w.repo, "merge", "-q", "--ff-only", c.branch)
 			gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
 			write(t, filepath.Join(w.repo, ".git/info/exclude"), "*.log\n")
 			write(t, filepath.Join(other, "run.log"), "made\n")
@@ -250,22 +252,24 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 				"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
 			})
 
-			got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TRASHED=" + t.TempDir()},
+			got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TRASHED=" + t.TempDir(), "OTHER=" + other},
 				"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
 
 			if exists(squashed) || exists(other) == c.goes {
 				t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
 			}
-			if left := gitT(t, w.repo, "branch", "--list", "codie/FRM-2-other"); (left == "") != c.goes {
+			if left := gitT(t, w.repo, "branch", "--list", c.branch); (left == "") != c.goes {
 				t.Errorf("a swept tree's merged branch goes and stays with it, it reads: %q\n%s", left, got.stdout)
 			}
-			if strings.Contains(got.stdout, "the sweep did not finish") == c.goes {
-				t.Errorf("the sweep's failure is said, and only then:\n%s", got.stdout)
+			if !strings.Contains(got.stdout, c.says) || strings.Contains(got.stdout, "✅ sweep") != (c.says != "") {
+				t.Errorf("want «%s» on the sweep's own line, and no line of its own when all went:\n%s", c.says, got.stdout)
 			}
+			isRed := false
 			for line := range strings.SplitSeq(strings.ReplaceAll(got.stdout, `\n`, "\n"), "\n") {
-				if strings.Contains(line, "🔴") && strings.Contains(line, "FRM-2-other") {
-					t.Errorf("another lane's branch holds this landing: %s", line)
-				}
+				isRed = isRed || strings.Contains(line, "🔴") && strings.Contains(line, c.branch)
+			}
+			if isRed != c.isRed {
+				t.Errorf("the branch holds this landing: %v, want %v\n%s", isRed, c.isRed, got.stdout)
 			}
 		})
 	}
