@@ -1,0 +1,337 @@
+// the words he unloaded from the quill into the chat, waiting there for the thread's next turn (FRM-768:W14): each its own
+// row in the thread's join file and its own record in the store. the record is kept before the words leave the quill and
+// goes only once a turn has them or the quill has them back, so no reload, end or refused write loses any
+
+import { withPaths } from './attach.js';
+import { createKeyedTurns } from './join-rows.js';
+import {
+  hasTurn,
+  JOINED_FIRST,
+  joinedTexts,
+  joinStatus,
+  SENT_AS_RUN,
+} from './joins.js';
+import { keep, kept } from './kept-store.js';
+import { joinedWords } from './row-model.js';
+
+/** @typedef {import('./joins.js').Joins} Joins */
+
+const KEY = 'joins:waiting-words';
+const HELD = 'its file was held, try again';
+
+/**
+ * @typedef {object} WaitingWords
+ * @property {string} id its row's id in the join file
+ * @property {string} sid the session, which names the join file
+ * @property {string} file the thread's transcript
+ * @property {string} said his words as the quill held them
+ * @property {string[]} files the files that went with them
+ * @property {number} at when they left the quill
+ * @property {boolean} [isWritten] the row is in the join file; missing: a reload may have cut the write
+ * @property {boolean} [isShown] they stand in the transcript as his message
+ */
+
+/** the words as their join row carries them @param {WaitingWords} words */
+const lineOf = ({ files, said }) => withPaths(said, files);
+
+/**
+ * whether a transcript record is these words handed to the thread: a join of its own, or folded on top of a prompt of
+ * his. the same words he typed as a prompt are another message
+ * @param {any} entry @param {string} line
+ */
+function isHanded(entry, line) {
+  if (entry?.type === 'attachment')
+    return joinedTexts(entry).some((text) => text.trim() === line);
+  if (entry?.type !== 'user') return false;
+  const content = entry.message?.content;
+  const texts =
+    typeof content === 'string'
+      ? [ content ]
+      : (Array.isArray(content) ? content : []).flatMap((block) =>
+          block?.type === 'text' && typeof block.text === 'string'
+            ? [ block.text ]
+            : [],
+        );
+
+  return texts.some((text) => {
+    const said = text.trim();
+    if (said.replace(SENT_AS_RUN, '$1') === line)
+      return entry.origin?.asUser === true;
+
+    return `\n\n${ said }\n\n`
+      .replaceAll('\n\nrun /', '\n\n/')
+      .includes(`\n\n${ line }\n\n`);
+  });
+}
+
+/** what a search of the transcript asks for: the longest line of the words, as json writes it @param {string} line */
+const searchOf = (line) =>
+  JSON.stringify(
+    line
+      .split('\n')
+      .reduce((a, b) => (b.length > a.length ? b : a))
+      .trim(),
+  ).slice(1, -1);
+
+/**
+ * @param {object} doors
+ * @param {ReturnType<typeof import('./join-rows.js').createJoinRows>} doors.rows
+ * @param {import('./kept-store.js').KeptStore} doors.store
+ * @param {() => string} doors.newId
+ * @param {() => number} doors.now
+ * @param {(file: string, words: string) => Promise<string[] | null>} doors.linesWith the lines of a transcript that hold the words, null when it could not be searched
+ * @param {(file: string, said: string[], files: string[]) => void} doors.giveBack words and files are the quill's again, in his order
+ */
+export function createWaitingWords({
+  rows,
+  store,
+  newId,
+  now,
+  linesWith,
+  giveBack,
+}) {
+  /** one step at a time in each join file, so its rows stand in his order */
+  const turns = createKeyedTurns();
+  /** since when the thread's state lists a row nowhere @type {Map<string, number>} */
+  const unlisted = new Map();
+  /** looked for in the transcript now @type {Set<string>} */
+  const looking = new Set();
+
+  /** @returns {WaitingWords[]} */
+  function all() {
+    try {
+      const words = JSON.parse(kept(store, KEY) ?? '[]');
+
+      return Array.isArray(words)
+        ? words.filter(
+            (w) => typeof w?.id === 'string' && typeof w.said === 'string',
+          )
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  /** @param {WaitingWords[]} words */
+  const write = (words) =>
+    keep(store, KEY, words.length ? JSON.stringify(words) : '');
+  /** @param {string} id */
+  const find = (id) => all().find((w) => w.id === id);
+  /** @param {string} id @param {Partial<WaitingWords>} change */
+  const change = (id, change) =>
+    write(all().map((w) => (w.id === id ? { ...w, ...change } : w)));
+  /** @param {readonly WaitingWords[]} gone */
+  function drop(gone) {
+    const ids = gone.map((w) => w.id);
+    write(all().filter((w) => !ids.includes(w.id)));
+
+    for (const id of ids) unlisted.delete(id);
+  }
+  /** the quill has them before the record goes @param {readonly WaitingWords[]} words @param {string} file */
+  function back(words, file) {
+    giveBack(
+      file,
+      words.map((w) => w.said).filter(Boolean),
+      words.flatMap((w) => w.files),
+    );
+    drop(words);
+  }
+
+  /** whether the transcript shows a turn got them; null when it could not be searched @param {WaitingWords} words */
+  async function wasHanded(words) {
+    const line = lineOf(words).trim();
+    const lines = await linesWith(words.file, searchOf(line));
+
+    return (
+      lines?.some((text) => {
+        try {
+          const entry = JSON.parse(text);
+
+          return (
+            Date.parse(entry.timestamp) >= words.at && isHanded(entry, line)
+          );
+        } catch {
+          return false;
+        }
+      }) ?? null
+    );
+  }
+
+  /**
+   * a row no turn is known to have: gone when the transcript shows one did, else out of the file, so it never joins late
+   * @param {WaitingWords} words @param {() => boolean} isStill asked again after each wait
+   * @returns {Promise<boolean>} whether the words are his again
+   */
+  const isLost = (words, isStill) =>
+    turns.run(words.sid, async () => {
+      const isHad = await wasHanded(words);
+      if (isHad === null || !find(words.id) || !isStill()) return false;
+      if (isHad) {
+        drop([ words ]);
+
+        return false;
+      }
+
+      return (
+        (await rows.drop(words.sid, words.id)) &&
+        Boolean(find(words.id)) &&
+        isStill()
+      );
+    });
+
+  return {
+    /**
+     * his messages the transcript just added: each that is one of the waiting ones stops being drawn as waiting in that
+     * same draw. the record stays until the thread's state says the turn completed
+     * @param {string} file @param {readonly { at: string | null, isJoin?: boolean, text: string }[]} arrived
+     */
+    arrived(file, arrived) {
+      const left = arrived.filter((row) => row.isJoin && row.at !== null);
+      let isChanged = false;
+
+      for (const words of left.length ? all() : []) {
+        if (words.file !== file || words.isShown) continue;
+        const text = joinedWords(lineOf(words));
+        const n = left.findIndex(
+          (row) => row.text === text && Date.parse(row.at ?? '') >= words.at,
+        );
+        if (n < 0) continue;
+        // each message is one record's, so the same words sent twice need two
+        left.splice(n, 1);
+        change(words.id, { isShown: true });
+        isChanged = true;
+      }
+
+      return isChanged;
+    },
+    /** another thread is shown: what its state did not list says nothing of this one */
+    forgetListing: () => unlisted.clear(),
+    /**
+     * the words on disk, before they leave the quill
+     * @param {{ file: string, files: string[], said: string, sid: string }} words
+     * @returns {string | null} the record's id; null: the store refused it, so the quill must keep them
+     */
+    keep(words) {
+      const id = newId();
+      write([ ...all(), { ...words, at: now(), id }]);
+
+      return find(id) ? id : null;
+    },
+    /** the records whose write a reload may have cut, oldest first */
+    unwritten: () => all().filter((w) => !w.isWritten),
+    /**
+     * the row into the join file, once by its id however often it is asked for
+     * @param {string} id @param {() => string | null} fileNow the transcript whose quill takes the words when the file is
+     *   held; null: the build that asked is gone, and the next one asks again
+     * @returns {Promise<boolean>} false: they are back in the quill
+     */
+    async put(id, fileNow) {
+      const words = find(id);
+      if (!words) return true;
+
+      return turns.run(words.sid, async () => {
+        if (!find(id)) return true;
+        const isIn = await rows.put(words.sid, id, lineOf(words));
+        // taken back meanwhile by the build after a reload: a row with no record would join behind his back
+        if (!find(id)) {
+          await rows.drop(words.sid, id);
+
+          return true;
+        }
+        const file = fileNow();
+        if (file === null) return true;
+        if (isIn) change(id, { isWritten: true });
+        else back([ words ], file);
+
+        return isIn;
+      });
+    },
+    /**
+     * where a thread's words stand, by its state: joined ones leave the store; ones it lists nowhere for a minute, or
+     * left behind by a /clear, are looked for in the transcript and are his again when no turn had them
+     * @param {string} file the transcript shown @param {(file: string) => string} fileNow
+     * @param {() => Joins | null | undefined} joinsNow undefined: another thread is shown by now
+     * @returns {Promise<{ isWaited: boolean, returned: number }>} `isWaited`: one is newly listed nowhere, ask again in a minute
+     */
+    async settle(file, fileNow, joinsNow) {
+      /** @type {WaitingWords[]} */
+      const lost = [];
+      let isWaited = false;
+
+      for (const words of all()) {
+        const { at, id } = words;
+        const isLeft = words.file !== file;
+        if (isLeft && fileNow(words.file) !== file) continue;
+        const joins = joinsNow();
+        if (joins === undefined) break;
+        if (looking.has(id)) continue;
+        const isGone = () => {
+          const joins = joinsNow();
+          if (isLeft) return joins !== undefined;
+
+          return (
+            joins !== undefined &&
+            joinStatus(
+              joins,
+              id,
+              Math.max(at, unlisted.get(id) ?? now()),
+              now(),
+            ) === 'not taken'
+          );
+        };
+        const status = joinStatus(joins, id, at, now());
+        if (!isLeft && status === 'joined') {
+          drop([ words ]);
+          continue;
+        }
+        if (!isLeft && (status === 'taken' || status === 'waiting')) {
+          unlisted.delete(id);
+          continue;
+        }
+        if (!isLeft && !unlisted.has(id)) {
+          unlisted.set(id, now());
+          isWaited = true;
+        }
+        if (!isGone()) continue;
+        looking.add(id);
+        try {
+          if (await isLost(words, isGone)) lost.push(words);
+        } finally {
+          looking.delete(id);
+        }
+      }
+      // one of them may have come back by its ↩️ meanwhile; in one go, so they stand in his order
+      const own = lost.filter((w) => find(w.id));
+      if (own.length) back(own, file);
+
+      return { isWaited, returned: own.length };
+    },
+    /**
+     * ↩️: the words are the quill's again, unless a turn has them
+     * @param {string} id @param {(file: string) => string} fileNow @param {() => Joins | null | undefined} joinsNow
+     * @returns {Promise<string | null>} why they stay
+     */
+    async takeBack(id, fileNow, joinsNow) {
+      const asked = find(id);
+      if (!asked) return null;
+
+      return turns.run(asked.sid, async () => {
+        const answer = await rows.takeBack(asked.sid, id, joinsNow);
+        if (answer === 'held') return HELD;
+        if (hasTurn(joinsNow(), id)) return JOINED_FIRST;
+        // a row that is only missing is no proof: a thread's end or restart moves it out too
+        const isHad = answer === 'out' ? false : await wasHanded(asked);
+        if (isHad === null) return HELD;
+        if (isHad) return JOINED_FIRST;
+        const words = find(id);
+        if (words) back([ words ], fileNow(words.file));
+
+        return null;
+      });
+    },
+    /** the words still waiting in a thread, oldest first @param {string | null} file @param {Joins | null | undefined} joins */
+    waitingIn: (file, joins) =>
+      all().filter(
+        (w) => w.file === file && !w.isShown && !hasTurn(joins, w.id),
+      ),
+  };
+}

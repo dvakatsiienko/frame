@@ -543,6 +543,8 @@ export function createThreadFeed(deps) {
         deps.sendPath.magic.arrived(feed.file, arrived),
         cx,
       );
+    if (arrived.length && feed.file)
+      deps.sendPath.waitingArrived(feed.file, arrived);
     tellNotes(arrived, cx);
     // a reply that grew may hold more matches
     if (
