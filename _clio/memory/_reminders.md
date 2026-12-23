@@ -24,7 +24,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 
 ⏰ 🦉 rerun it again, at normal limits — due: 2027-01-05
 
-⏰ press the free usage reset, it dies 25 Dec 09:59 — due: 2026-12-24
+⏰ the shelf's folder move, at the very end of the nearest halt: every thread stopped, me too, dima runs it in a plain terminal (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
 
 ⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — due: 2026-12-24
 
