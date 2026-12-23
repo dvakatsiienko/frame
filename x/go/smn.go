@@ -108,10 +108,14 @@ func smn(r *Run, args []string, _ Flags) (any, error) {
 			said = lines[len(lines)-1]
 		}
 		if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
-			return "", &Fail{Msg: cmp.Or(said, "smn ended with no word: "+err.Error()), Next: "hc ls", Log: lines}
+			return "", &Fail{Msg: cmp.Or(said, "smn ended with no word: "+err.Error()), Log: lines}
 		}
 		return "", nil
 	}); err != nil {
+		// its thread may stand already, so a look comes before a rerun
+		if fail, isFail := errors.AsType[*Fail](err); isFail {
+			fail.Next = "hc ls"
+		}
 		return nil, err
 	}
 	r.Done(said, "")

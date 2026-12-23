@@ -23,6 +23,7 @@ echo "traces $(cat "$X_STATE"/traces/* 2>/dev/null | grep -c '"smn"')" >> `+call
 printf '<%s>\n' "$@" >> `+calls+`
 echo "a first line"
 [ -z "$SMN_LEAVES" ] || sleep 20 &
+[ -z "$SMN_KILLS" ] || { kill -TERM $PPID; sleep 2; }
 [ -z "$SMN_FAILS" ] || { echo "clio-start: no herdr" >&2; exit 1; }
 echo "it is open in herdr as t9"
 `)
@@ -159,6 +160,19 @@ func TestSmnEndsThoughTheStartLeftAChildHoldingItsOutput(t *testing.T) {
 
 	if code != 0 || !strings.Contains(screen, "it is open in herdr as t9") || time.Since(began) > 10*time.Second {
 		t.Errorf("exit %d after %s:\n%s", code, time.Since(began), screen)
+	}
+}
+
+// killed while its start still runs, a step once ended as done
+func TestAStepKilledMidWorkIsNoSuccess(t *testing.T) {
+	t.Parallel()
+	env, _ := smnStub(t)
+	env["SMN_KILLS"] = "1"
+
+	screen, code := runTTY(t, xbin, world(t), call{Argv: []string{"smn", "c", "h"}, Env: env})
+
+	if code != 1 || !strings.Contains(screen, "cut off before it ended") {
+		t.Errorf("exit %d, want 1 and the step named:\n%s", code, screen)
 	}
 }
 
