@@ -116,8 +116,6 @@ func sweptTree(main string, e worktreeEntry, sitting sittingRead) laneTree {
 	if e.detached && !strings.HasPrefix(filepath.Base(e.path), "verify-") {
 		fence = detachedFence
 	}
-	// the age is read first: any git run in the tree may date it now
-	touched := recentlyTouched(e.path, fence)
 	reasons := []string{treeStayBy(e, main, selves, func() string { return unmergedStay(e.path, e.branch, main) })}
 	if who := sitting.in(e.path); who != "" && !strings.Contains(reasons[0], "a live session sits in it") {
 		reasons = append(reasons, who)
@@ -126,7 +124,10 @@ func sweptTree(main string, e worktreeEntry, sitting sittingRead) laneTree {
 		reasons = append(reasons, unendedBranchStay(main, e.branch))
 	}
 	reason := strings.Join(slices.DeleteFunc(reasons, func(why string) bool { return why == "" }), ", ")
-	row := laneTree{path: e.path, branch: e.branch, reason: cmp.Or(reason, touched)}
+	if reason == "" {
+		reason = recentlyTouched(e.path, fence)
+	}
+	row := laneTree{path: e.path, branch: e.branch, reason: reason}
 	if row.reason == "" || strings.HasPrefix(row.reason, ignoredStay) {
 		_, _, ignored := treeStatus(e.path)
 		read := readIgnored(e.path, main, ignored)

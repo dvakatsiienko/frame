@@ -166,7 +166,7 @@ func TestLandedTakesAnotherLanesVerifyTreeAStaleLockAloneHeld(t *testing.T) {
 	verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+sha[:9])
 	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, sha)
 	lockTree(t, w.repo, verify, ccLock(deadPid(t), "Tue Nov 10 17:25:12 2026"))
-	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
+	workedInAt(t, verify, time.Now().Add(-3*time.Hour))
 
 	_, got := w.landed(t, "--apply")
 

@@ -351,7 +351,7 @@ func TestLandedApplyClearsWorktreeBranchesAndOtherLanesCleanVerifyTrees(t *testi
 	for _, tree := range []string{clean, dirty} {
 		gitT(t, w.clone, "worktree", "add", "-q", "--detach", tree, onMain)
 	}
-	setGitDirTimes(t, clean, time.Now().Add(-3*time.Hour))
+	workedInAt(t, clean, time.Now().Add(-3*time.Hour))
 	write(t, filepath.Join(dirty, "probe.txt"), "a probe kept\n")
 	gitT(t, w.clone, "branch", "worktree-x", onMain)
 	if got := w.run(t, "7", "--apply"); got.code != 0 {

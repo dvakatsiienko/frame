@@ -1,7 +1,6 @@
 package main
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -20,17 +19,27 @@ func gitDirOf(t *testing.T, tree string) string {
 }
 
 // what a tree untouched since `at` looks like: every file of its git admin dir, and the dir, last changed then
-func setGitDirTimes(t *testing.T, tree string, at time.Time) {
+// somebody last worked in the tree then: its head's last move and its tracked files; the index keeps the time of the test's
+// own git runs, as a git status by any tool leaves it
+func workedInAt(t *testing.T, tree string, at time.Time) {
 	t.Helper()
-	err := filepath.WalkDir(gitDirOf(t, tree), func(path string, _ fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	headMovedAt(t, tree, at)
+	for file := range strings.SplitSeq(gitT(t, tree, "ls-files"), "\n") {
+		if info, err := os.Lstat(filepath.Join(tree, file)); err != nil || !info.Mode().IsRegular() {
+			continue
 		}
-		return os.Chtimes(path, at, at)
-	})
-	if err != nil {
-		t.Fatal(err)
+		if err := os.Chtimes(filepath.Join(tree, file), at, at); err != nil {
+			t.Fatal(err)
+		}
 	}
+}
+
+func headMovedAt(t *testing.T, tree string, at time.Time) {
+	t.Helper()
+	path := filepath.Join(gitDirOf(t, tree), "logs/HEAD")
+	log := readOr(path, "")
+	last := strings.LastIndex(strings.TrimSpace(log), "\n") + 1
+	write(t, path, log[:last]+reflogTime.ReplaceAllString(log[last:], "> "+strconv.FormatInt(at.Unix(), 10)+" +0000$2"))
 }
 
 // dima's o4 (FRM-660, 23 Nov) reverses FRM-649: a clean verify-<sha> tree whose sha is on origin/main is decamped whichever lane
@@ -61,7 +70,7 @@ func landedOverAnotherLanesTree(t *testing.T, isWorkedIn bool) {
 	other := gitT(t, w.repo, "rev-parse", "HEAD")
 	verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+other[:7])
 	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, other)
-	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
+	workedInAt(t, verify, time.Now().Add(-3*time.Hour))
 
 	if isWorkedIn {
 		sitIn(t, verify)
@@ -84,7 +93,7 @@ func TestLandedDryRunNamesACleanVerifyTreeOnMainAndKeepsIt(t *testing.T) {
 	sha := gitT(t, w.repo, "rev-parse", "HEAD")
 	verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+sha[:7])
 	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, sha)
-	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
+	workedInAt(t, verify, time.Now().Add(-3*time.Hour))
 
 	envelope, _ := w.landed(t)
 
@@ -103,7 +112,7 @@ func TestLandedNamesADirtyVerifyTreeOnMainAndLeavesIt(t *testing.T) {
 	sha := gitT(t, w.repo, "rev-parse", "HEAD")
 	verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+sha[:7])
 	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, sha)
-	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
+	workedInAt(t, verify, time.Now().Add(-3*time.Hour))
 	write(t, filepath.Join(verify, "unsaved.txt"), "a half-done probe\n")
 
 	envelope, _ := w.landed(t, "--apply")
@@ -113,21 +122,21 @@ func TestLandedNamesADirtyVerifyTreeOnMainAndLeavesIt(t *testing.T) {
 	}
 }
 
-// a session that only reads a tree by path moves nothing in its git dir (probed on apfs, 24 Nov), so that dir's newest file is the
-// one age a tree has: touched in the last 2 hours it stays, named, and never holds this landing. a pure reader on an older tree is
-// the gap the FTR line names
+// worked in inside the last 2 hours it stays, named, and never holds this landing. its index says nothing: any tool's git status
+// rewrites it, so on 23 Dec one read of every tree held them all. a pure reader on an older tree is the gap the FTR line names, its
+// session or its process alone holds the tree
 func TestLandedKeepsAnotherLanesVerifyTreeTouchedInTheLastTwoHours(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name  string
-		age   time.Duration // the whole git dir's age; 0 leaves it as created
-		index time.Duration // the index alone, set after; 0 leaves it with the rest
+		age   time.Duration // when it was last worked in; 0 leaves it as created
+		index time.Duration // the index alone, set after; 0 leaves it as created
 		kept  bool
 	}{
 		{"created just now", 0, 0, true},
 		{"untouched for 1h50", 110 * time.Minute, 0, true},
 		{"untouched for 2h10", 130 * time.Minute, 0, false},
-		{"3h old, git ran in it 30 min ago", 3 * time.Hour, 30 * time.Minute, true},
+		{"3h old, a git status rewrote its index 1 min ago", 3 * time.Hour, time.Minute, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -141,7 +150,7 @@ func TestLandedKeepsAnotherLanesVerifyTreeTouchedInTheLastTwoHours(t *testing.T)
 			verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+sha[:7])
 			gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, sha)
 			if c.age > 0 {
-				setGitDirTimes(t, verify, time.Now().Add(-c.age))
+				workedInAt(t, verify, time.Now().Add(-c.age))
 			}
 			if c.index > 0 {
 				at := time.Now().Add(-c.index)

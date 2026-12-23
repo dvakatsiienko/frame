@@ -1,11 +1,11 @@
 package main
 
 import (
-	"cmp"
-	"io/fs"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,40 +21,57 @@ func spentVerifyTree(main, name, sha string, detached bool) bool {
 		isAncestor(main, sha, "origin/main")
 }
 
-// treeStay, and for another lane's tree its age too. the age is read first: treeStay's git status can rewrite a racy index,
-// which would date the tree now
+// treeStay, and for another lane's tree its age too
 func treeStayAged(e worktreeEntry, other bool, main string, selves []string, mergedHead string) string {
-	touched := ""
-	if other {
-		touched = recentlyTouched(e.path, touchFence)
+	why := treeStay(e, main, selves, mergedHead)
+	if why == "" && other {
+		return recentlyTouched(e.path, touchFence)
 	}
-	return cmp.Or(treeStay(e, main, selves, mergedHead), touched)
+	return why
 }
 
-// why a spent tree stays on its age: its git admin dir, which creation, a checkout and any git run in the tree write to, has a
-// file changed inside the fence. a dir that does not read holds the tree, since what cannot be read says nothing
+// why a finished tree stays on its age; a sign that does not read holds the tree, since what cannot be read says nothing
 func recentlyTouched(tree string, fence time.Duration) string {
-	pointer, err := os.ReadFile(filepath.Join(tree, ".git"))
-	admin, found := strings.CutPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
-	if err != nil || !found {
-		return "recently touched: its git dir did not read"
-	}
-	var newest time.Time
-	err = filepath.WalkDir(admin, func(_ string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		info, err := entry.Info()
-		if err == nil && info.ModTime().After(newest) {
-			newest = info.ModTime()
-		}
-		return err
-	})
+	worked, err := lastWorkedIn(tree)
 	if err != nil {
-		return "recently touched: its git dir did not read"
+		return "recently touched: when it was last worked in did not read"
 	}
-	if age := clock().Sub(newest); age < fence {
-		return "recently touched: its git dir changed " + age.Round(time.Minute).String() + " ago, inside " + fence.String()
+	if age := clock().Sub(worked); age < fence {
+		return "recently touched: worked in " + age.Round(time.Minute).String() + " ago, inside " + fence.String()
 	}
 	return ""
+}
+
+// the time at the end of a reflog line's name part: git's gc rewrites the file, so its own date says nothing
+var reflogTime = regexp.MustCompile(`(?m)> (\d+) [+-]\d{4}(\t|$)`)
+
+// when somebody last worked in a tree: its head's last move, the newest of its tracked files (a line swapped and put back dates
+// one), or a verify run's claim on it. never its index: a plain git status by any tool rewrites that, so a tree read once a day
+// would never come of age
+func lastWorkedIn(tree string) (time.Time, error) {
+	pointer, err := os.ReadFile(filepath.Join(tree, ".git"))
+	admin, _ := strings.CutPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
+	log, logErr := os.ReadFile(filepath.Join(admin, "logs/HEAD"))
+	if err := errors.Join(err, logErr); err != nil {
+		return time.Time{}, err
+	}
+	lines := strings.Split(strings.TrimSpace(string(log)), "\n")
+	moved := reflogTime.FindStringSubmatch(lines[len(lines)-1])
+	tracked, _ := gitIn(tree, "ls-files", "-z")
+	if moved == nil || !tracked.ok {
+		return time.Time{}, errors.New("no time in its head's log, or no list of its files")
+	}
+	seconds, _ := strconv.ParseInt(moved[1], 10, 64)
+	newest := time.Unix(seconds, 0)
+	claims, _ := filepath.Glob(filepath.Join(admin, "x-verify-tree-claim*"))
+	for file := range strings.SplitSeq(tracked.out, "\x00") {
+		claims = append(claims, filepath.Join(tree, file))
+	}
+	for _, path := range claims {
+		// a file a sparse checkout left out has no date
+		if info, err := os.Lstat(path); err == nil && info.Mode().IsRegular() && info.ModTime().After(newest) {
+			newest = info.ModTime()
+		}
+	}
+	return newest, nil
 }

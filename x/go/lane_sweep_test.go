@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,23 +11,10 @@ import (
 	"time"
 )
 
-// a tree whose git admin dir last changed 49 h ago, past every fence of the sweep
+// a tree last worked in 49 h ago, past every fence of the sweep
 func ageTree(t *testing.T, tree string) {
 	t.Helper()
-	pointer, err := os.ReadFile(filepath.Join(tree, ".git"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	admin := strings.TrimPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
-	old := time.Now().Add(-49 * time.Hour)
-	if err := filepath.WalkDir(admin, func(path string, _ fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		return os.Chtimes(path, old, old)
-	}); err != nil {
-		t.Fatal(err)
-	}
+	workedInAt(t, tree, time.Now().Add(-49*time.Hour))
 }
 
 // FRM-729 F, FRM-788: the sweep takes only a tree whose work is finished, names the one cause each other stays for, and never
@@ -125,14 +111,25 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	gitT(t, aside, "checkout", "-q", "codie/aside")
 	gitT(t, main, "update-ref", "refs/remotes/origin/main", "codie/aside")
 	fresh := detached("verify-fresh", "origin/main")
+	swapped, claimed := detached("verify-swapped", "origin/main"), detached("verify-claimed", "origin/main")
 	wing := at("clio-wing-1")
 	gitT(t, main, "worktree", "add", "-q", wing, "-b", "clio-wing-1", "origin/main")
-	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, inBuild, skipped, assumed, live, worked, left, rewound, aside, wing} {
+	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, inBuild, skipped, assumed, live, worked, left, rewound, aside, swapped, claimed, wing} {
 		ageTree(t, tree)
 	}
-	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
-	setGitDirTimes(t, young, time.Now().Add(-47*time.Hour))
-	setGitDirTimes(t, fresh, time.Now().Add(-1*time.Hour))
+	workedInAt(t, verify, time.Now().Add(-3*time.Hour))
+	workedInAt(t, young, time.Now().Add(-47*time.Hour))
+	// a commit of files written long before
+	ageTree(t, fresh)
+	headMovedAt(t, fresh, time.Now().Add(-1*time.Hour))
+	// a line swapped and put back, and a verify run that only began
+	claim := filepath.Join(gitDirOf(t, claimed), "x-verify-tree-claim.json.lock")
+	write(t, claim, "")
+	for _, path := range []string{filepath.Join(swapped, "merged.txt"), claim} {
+		if err := os.Chtimes(path, time.Now(), time.Now().Add(-1*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	livePid, workedPid := sitIn(t, live), sitIn(t, worked)
 	sessions := t.TempDir()
 	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+livePid+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
@@ -172,8 +169,10 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 		worked:  "a process works in it: git (pid " + workedPid + ")",
 		aside:   "1 commit only its reflog holds: " + asideSha,
 		left:    "1 commit only its reflog holds: " + leftSha,
-		young:   "recently touched: its git dir changed 47h0m0s ago, inside 48h0m0s",
-		fresh:   "recently touched: its git dir changed 1h0m0s ago, inside 2h0m0s",
+		young:   "recently touched: worked in 47h0m0s ago, inside 48h0m0s",
+		swapped: "recently touched: worked in 1h0m0s ago, inside 2h0m0s",
+		claimed: "recently touched: worked in 1h0m0s ago, inside 2h0m0s",
+		fresh:   "recently touched: worked in 1h0m0s ago, inside 2h0m0s",
 	} {
 		// the whole line, so no second cause hides behind the first
 		if !exists(tree) || !strings.Contains(got.stdout, home(tree)+" stays: "+why+`"`) {
