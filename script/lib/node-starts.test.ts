@@ -117,7 +117,8 @@ const spawnInPython = new RegExp(String.raw`\[\s*["']${ word }["']\s*,`);
 const spawnInGo = new RegExp(
   String.raw`\b(?:Command|CommandContext|LookPath|runCommand|runCmd|cmdIn|run)\((?:(?:[\w.]+|"[^"]*"),\s*)*"${ word }"|\[\]string\{(?:[\w.]+,\s*)*"${ word }",\s*(?:[a-zA-Z]|"[^"]*\.[cm]?[jt]s")`,
 );
-// oxc-polish opens with a bun shebang; every other shim we install opens with node's
+// oxc-polish opens with a bun shebang; every other shim we install opens with node's. 📌 the oxfmt it starts names node: its two
+// callers here, x lane commit and the edit hook, say `bun x --bun`
 const launcher =
   /(?<!bun (?:--bun )?(?:\S*\/)?)node_modules\/\.bin\/(?!oxc-polish\b)[\w-]+/;
 // `bun x` starts that shim on node too, `run.bun` or not: only its own --bun keeps it on bun
