@@ -4,9 +4,9 @@ title: 'wish: codie''s app link, the dev server, shown in herdr'
 status: open
 assignee: []
 created_date: '2026-12-22T22:41:23Z'
-updated_date: '2026-12-22T22:41:39Z'
+updated_date: '2026-12-23T09:31:16Z'
 field_updated_at:
-  content: '2026-12-22T22:41:39.332Z'
+  content: '2026-12-23T09:31:16.772Z'
 labels:
   - s
 dependencies: []
@@ -25,4 +25,6 @@ PK-508:W1 (2026-12-23 00:39, dima): a wish: when codie works on a frontend, he s
 PK-508:W2 (2026-12-23 00:39, dima): pick a pretty spot with good UX; it should look decent.
 
 shape first with him: the spot, one link or one per lane, what a stopped server shows; herdr takes no new features now (PK-416:W8), so its day is his
+
+ticket: FRM-784
 <!-- SECTION:NOTES:END -->
