@@ -114,3 +114,11 @@
 ## 2026-12-16 17:39 · self-lesson, logged (not a dima steer)
 - my 16:32 FRM-288 close check said «every wish line has a verdict»; I counted the verdict labels and never opened the tickets they named; the 17:32 siesta found three «moved» lines whose targets held nothing. a miss.
 - so: a close check reads each «moved (FRM-M)» target for that W-line's text, at least a sample of three, before it passes.
+
+## 2026-12-23 12:42 · lanes leave nothing behind
+- dima, on my «drop merged folders clean-up, it deletes and i saw no pain»: «Crow is wrong. This is my ask because I saw that when lanes are done they leave their leftovers after them … Deleting useful stuff is not allowed but keeping tails that infinitely clutter is not allowed as well. So merged folders auto-clean is to be done. It is required.»
+- so: leftovers of a finished lane are a pain to hunt, never a reason to drop the clean-up; my «i saw no pain» was absence of evidence, and `x lane decamp` existing was never checked for whether it cleans anything.
+
+## 2026-12-23 13:23 · self-lesson, logged (not a dima steer)
+- my 12:59 `osascript` asking Finder for the items of the Trash, after clio's own at 12:53, left dima's Finder stuck at 100 % cpu; he restarts it by hand.
+- so: never ask Finder about the Trash. a trashed file is proven by `trash`'s exit code and the old path being gone. a check never drives one of his live apps.
