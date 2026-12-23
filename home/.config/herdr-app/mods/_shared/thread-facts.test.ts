@@ -33,6 +33,7 @@ describe('the deck publishes each thread its three facts', () => {
     expect(threadFacts([ row(7, 'idle', 'waiting on 🦉 clio') ], 57)).toEqual({
       '7': {
         bandTaken: 0,
+        coldAt:    null,
         context:   40,
         effort:    'medium',
         hotHours:  null,
@@ -94,6 +95,7 @@ describe('the deck publishes each thread its three facts', () => {
       )[ '7' ],
     ).toEqual({
       bandTaken: 0,
+      coldAt:    null,
       context:   null,
       effort:    null,
       hotHours:  null,

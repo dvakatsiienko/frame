@@ -28,6 +28,7 @@ import { awayNote, takeLaneSteers } from './prompt-notes.ts';
 import { quietSendEnd, quietSendStart, SEND_TOOL } from './quiet-send.ts';
 import { REACT_TOOL, reactToolCall, UNREACT_TOOL } from './reaction-record.ts';
 import { WRAP_UP_TOOL } from './reply-fix.ts';
+import { roundSent } from './round-wait.ts';
 import { laneRoundLine } from './rounds.ts';
 import { markSeatTold, seatNoteStep } from './seat.ts';
 import { isLaneOwner } from './session-identity.ts';
@@ -223,6 +224,9 @@ export async function onToolCall(
   const answer = sent?.held ? ({ result: sent.held } as never) : r;
   const isOn = await turnParts($);
   if ((e.tool as string) === SEND_TOOL && isOn('stash.rounds')) {
+    await roundSent($, e as Record<string, unknown>, r.result).catch(
+      () => undefined,
+    );
     const round = await laneRoundLine(
       $,
       e as Record<string, unknown>,

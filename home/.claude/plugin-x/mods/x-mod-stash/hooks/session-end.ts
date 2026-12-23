@@ -44,7 +44,7 @@ import {
   refreshThreads,
 } from './session-identity.ts';
 import { dropState, forgetModel } from './session-record.ts';
-import { BAND_READ, MODEL, REPLY } from './store-keys.ts';
+import { BAND_READ, MODEL, REPLY, ROUND_WAIT } from './store-keys.ts';
 import { forgetTold } from './turn-notes.ts';
 import { setPrimed } from './turn.ts';
 import { CONTEXT, forgetContext } from './usage.ts';
@@ -62,6 +62,7 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
   await forgetReply($, sid, isExit);
   await forgetContext($, sid);
   await forgetModel($, sid);
+  await $.store.delete(ROUND_WAIT + sid);
   await forgetWind($, sid);
   await forgetFill($, sid);
 }
@@ -99,6 +100,7 @@ const SESSION_FAMILIES = [
   PREFIX,
   QUIET_HELD,
   REPLY,
+  ROUND_WAIT,
   SEAT_SEEN,
   SEAT_TOLD,
   WIND,

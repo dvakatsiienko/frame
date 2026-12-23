@@ -70,6 +70,8 @@ const IDLE_HOT_MS = 45 * 60_000;
 const CACHE_TTL_MS = 60 * 60_000;
 // between two turns; «shell» is a turn's end with a background shell still running, and its cache dies the same
 const RESTING = [ 'idle', 'shell' ] as const;
+// when that hour ends for a cache last read at `since`: herdr draws ❄️ from here on
+export const coldFrom = (since: number) => since + CACHE_TTL_MS;
 export const isColdCache = (status: string | undefined, ms: number) =>
   RESTING.some((s) => s === status) && ms >= CACHE_TTL_MS;
 

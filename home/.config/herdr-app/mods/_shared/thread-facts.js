@@ -15,7 +15,7 @@ export function activityIn(state) {
     : null;
 }
 
-/** @typedef {{ bandTaken: number, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
+/** @typedef {{ bandTaken: number, coldAt: number | null, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string, since: number | null, state: 'working' | 'waiting' | 'idle' | null, wait: string | null, week: number | null }} ThreadFacts */
 /** @typedef {{ at: number, threads: Record<string, ThreadFacts> }} DeckThreads */
 
 // herdr's shared state, the one door the chat, antenna and tab-pills read a thread's facts through (a mod imports
@@ -79,7 +79,7 @@ export const isMidturn = (state) => state === 'working' || state === 'blocked';
 /**
  * the facts each live thread shows where dima types and in antenna, keyed by pid; the waiting-on line, already `waitOf`'s, is
  * drawn plain, so markdown's ** go
- * @param {{ activity?: Activity | null, bandTaken?: number, pid: number, sid: string, status: string, context: number | null, hot: unknown, hotHours?: number | null, model: string | null, wait: string | null }[]} rows
+ * @param {{ activity?: Activity | null, bandTaken?: number, coldAt?: number | null, pid: number, sid: string, status: string, context: number | null, hot: unknown, hotHours?: number | null, model: string | null, wait: string | null }[]} rows
  * @param {number | null} week
  * @returns {Record<string, ThreadFacts>}
  */
@@ -93,6 +93,7 @@ export function threadFacts(rows, week) {
     facts[ String(row.pid) ] = {
       // the newest band press its stash read: antenna's 🔥 waits on that, never on a clock
       bandTaken: row.bandTaken ?? 0,
+      coldAt:    row.coldAt ?? null,
       context:   typeof row.context === 'number' ? row.context : null,
       effort:    effort ?? null,
       // the hours of pings only it stays warm for, as its stash counts them; own: set from its menu

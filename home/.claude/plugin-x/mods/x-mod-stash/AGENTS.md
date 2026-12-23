@@ -46,7 +46,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `lanes-owner.ts` — 🛼 who runs a lane
 - `lanes-follow.ts` — 🛼 a step, a plan or a dispatch moving a card
 - `hang-heal.ts` — 🩺 hang-heal's events to their clio
-- `herdr-settings.ts` — a row changed in herdr's 🎛️ file, written through the owners' writers
+- `herdr-settings.ts` — a row changed in herdr's 🎛️ file, saved by its owner
 - `fields.ts` — the steer boxes: drafts, saves, flushes, a thread switch
 - `orbit-presses.ts` — a 🛎️/↩️/steer press, its marks
 - `orbit-tool.ts` — the orbit tool's schema and ops, the fleet's ask counter
@@ -54,15 +54,16 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `crow-relay.ts` — crow's wake line, sent from clio's thread
 - `dialog-wake.ts` — a member on a cc dialog, due to its clio
 - `parked-wake.ts` — a parked lane's wake, said once to its clio
-- `quiet-commands.ts` — `/quiet on | off` and `/quiet-delivery-test`
+- `quiet-commands.ts` — `/quiet`, `/quiet-delivery-test`
 - `quiet-ledger.ts` — a silent member, a stuck ping
 - `quiet-receive.ts` — a member's ping reaching clio, judged; the answer slot
 - `quiet-release.ts` — the held pings' release
-- `quiet-send.ts` — a SendMessage to clio: the answer it spends, the line its sender reads
+- `quiet-send.ts` — a SendMessage to clio: its answer, its sender's line
 - `reply-fix.ts` — a reply's 🔭 waits and tasks, the wrap_up stop, its fixes
+- `round-wait.ts` — 🔎 a codie's round its sixth sense has
 - `rows.ts` — the board's session rows (`members`), each clio's waiting asks
 - `seat.ts` — the main seat moved by `x thread rename --role`
-- `turn-notes.ts` — the orbit notes a prompt carries, told once until they change
+- `turn-notes.ts` — a prompt's orbit notes, told once a change
 - `wind-run.ts` — second wind's asks, op and compact
 
 ### the owners

@@ -36,7 +36,16 @@ export function activityShown(status, activity, now) {
   };
 }
 
-/** @typedef {{ activity: Activity | null, bandTaken: number, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
+/**
+ * whether ❄️ stands by a row's name: its cache is gone, as its stash counts it, and no turn runs
+ * @param {Pick<Facts, 'coldAt'> | null} facts @param {string} dot @param {number} now
+ */
+export const isColdShown = (facts, dot, now) =>
+  (dot === 'idle' || dot === 'waiting') &&
+  typeof facts?.coldAt === 'number' &&
+  now >= facts.coldAt;
+
+/** @typedef {{ activity: Activity | null, bandTaken: number, coldAt: number | null, context: number | null, effort: string | null, hotHours: number | null, isHotOwn: boolean, isHot: boolean, model: string | null, sid: string | null, wait: string | null }} Facts */
 
 /**
  * a thread's facts as the deck publishes them, each kept only in the shape a row draws; null when it publishes none
@@ -48,6 +57,7 @@ export function rowFacts(published, isFresh = true) {
   if (!published) return null;
   const {
     bandTaken,
+    coldAt,
     context,
     effort,
     hotHours,
@@ -68,6 +78,7 @@ export function rowFacts(published, isFresh = true) {
         ? { since, state }
         : null,
     bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
+    coldAt:    isFresh && typeof coldAt === 'number' ? coldAt : null,
     context:   typeof context === 'number' ? context : null,
     effort:    typeof effort === 'string' ? effort : null,
     hotHours:  typeof hotHours === 'number' ? hotHours : null,

@@ -111,6 +111,10 @@
       "description": "the time of the newest band press the thread read, 0 for none: herdr's button ends its wait on it",
       "type": "number"
     },
+    "coldAt": {
+      "description": "when its prompt cache is gone, ms: herdr draws ❄️ from then on; null in a turn, before its first one, or with the ❄️ row off",
+      "type": ["number", "null"]
+    },
     "ctx": {
       "description": "how full the context is, in %",
       "type": ["number", "null"]
@@ -203,7 +207,7 @@
       "type": "number"
     },
     "state": {
-      "description": "working: a turn runs; waiting: no turn, a background watch or agent alive or the last reply's 🔭 line names a wait; idle: neither",
+      "description": "working: a turn runs; waiting: no turn, a background watch or agent alive the last reply's 🔭 line names a wait, or its sixth sense has its round; idle: neither",
       "enum": ["working", "waiting", "idle"]
     },
     "succ": {
@@ -218,7 +222,7 @@
       "enum": [1]
     },
     "wait": {
-      "description": "the last reply's 🔭 line, else its background tasks, in fleet names",
+      "description": "the last reply's 🔭 line, else its background tasks, else the sixth sense that has its round, in fleet names",
       "type": ["string", "null"]
     },
     "wind": {

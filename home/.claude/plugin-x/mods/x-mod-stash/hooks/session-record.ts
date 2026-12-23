@@ -10,6 +10,7 @@ import {
   HOT,
   hotOf,
 } from './keep-warm.ts';
+import { coldFrom } from './look.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import {
   currentOrbit,
@@ -33,6 +34,9 @@ import {
   MODEL,
   REPLY,
   type Reply,
+  ROUND_WAIT,
+  type RoundWait,
+  warmSinceOf,
 } from './store-keys.ts';
 import { isTurnBusy, turn } from './turn.ts';
 import { CONTEXT } from './usage.ts';
@@ -56,16 +60,14 @@ export function activityOf(
   seen: {
     endedAt?: number;
     isBusy:   boolean;
+    // its sixth sense has its round and lives
+    round?:   string;
     tasks?:   Reply[ 'tasks' ];
     wait?:    string | null;
   },
   now: number,
 ): Activity {
-  // a reply's 🔭 line is stored with no tasks; beside tasks, `wait` is only their tally («ci done»), so the running
-  // ones decide, clio's standing watches never among them
-  const isWaiting = seen.tasks
-    ? backgroundWaits(seen.tasks).length > 0
-    : Boolean(seen.wait);
+  const isWaiting = isOwnWait(seen) || Boolean(seen.round);
   const state = seen.isBusy ? 'working' : isWaiting ? 'waiting' : 'idle';
   if (was?.state === state) return was;
   const fromTurn = !was || was.state === 'working';
@@ -74,6 +76,20 @@ export function activityOf(
     since: state !== 'working' && fromTurn ? (seen.endedAt ?? now) : now,
     state,
   };
+}
+// a reply's 🔭 line is stored with no tasks; beside tasks, `wait` is only their tally («ci done»), so the running ones
+// decide, clio's standing watches never among them
+const isOwnWait = (seen: { tasks?: Reply[ 'tasks' ]; wait?: string | null }) =>
+  seen.tasks ? backgroundWaits(seen.tasks).length > 0 : Boolean(seen.wait);
+// what an unanswered round waits on, while its sixth sense lives
+async function roundWaitOf($: EngineInterface, sid: string) {
+  const wait = (await $.store.get(ROUND_WAIT + sid).catch(() => undefined)) as
+    | RoundWait
+    | undefined;
+
+  return wait && (await alivePids($, [ wait.pid ])).has(wait.pid)
+    ? `waiting on **${ wait.name }**`
+    : undefined;
 }
 // kept in `$.state`, read where it is written: a module copy reset at a reload and moved idle's since back (engine.md)
 const ACTIVITY = { key: 'activity', plugin: 'x-mod-stash' } as const;
@@ -86,7 +102,8 @@ async function writeState($: EngineInterface) {
   const home = await homeDir($).catch(() => undefined);
   if (!sid || !home || isOrbitAway(sid)) return;
   const get = (key: string) => $.store.get(key).catch(() => undefined);
-  const joins = (await partsShown($))('stash.joins')
+  const isPartShown = await partsShown($);
+  const joins = isPartShown('stash.joins')
     ? await joinsOf($, home, sid).catch(() => undefined)
     : undefined;
   const entry = (await get(PREFIX + sid)) as StashEntry | undefined;
@@ -99,11 +116,17 @@ async function writeState($: EngineInterface) {
   const kept = (await $.state.get(ACTIVITY).catch(() => undefined))?.value as
     | Activity
     | undefined;
+  const isBusy = await isTurnBusy($);
+  const round = isBusy
+    ? undefined
+    : await roundWaitOf($, sid).catch(() => undefined);
+  const warmSince = warmSinceOf(reply);
   const activity = activityOf(
     kept ?? null,
     {
       endedAt: turn.endedAt,
-      isBusy:  await isTurnBusy($),
+      isBusy,
+      round,
       tasks:   reply?.tasks,
       wait:    reply?.wait ?? null,
     },
@@ -112,9 +135,14 @@ async function writeState($: EngineInterface) {
   if (activity !== kept)
     await $.state.set(ACTIVITY, activity).catch(() => undefined);
   const state = {
-    asks:       entry?.items ?? [],
+    asks:      entry?.items ?? [],
     // the newest band press this thread read, so herdr's button ends its wait on the answer, never on a clock
-    bandTaken:  typeof bandTaken === 'number' ? bandTaken : 0,
+    bandTaken: typeof bandTaken === 'number' ? bandTaken : 0,
+    // null in a turn, with no turn on record yet, or with ❄️ switched off
+    coldAt:
+      isBusy || warmSince === undefined || !isPartShown('stash.cold')
+        ? null
+        : coldFrom(warmSince),
     ctx:        typeof ctx === 'number' ? ctx : null,
     // open but hidden while it is fixed: herdr keeps the steer he types on one, which an ask gone from `asks` loses
     hiddenAsks: o.asks
@@ -153,7 +181,7 @@ async function writeState($: EngineInterface) {
     succ:  identity.clearedFrom ?? null,
     taken: typeof taken === 'number' ? taken : 0,
     v:     1,
-    wait:  reply?.wait ?? null,
+    wait:  (isOwnWait(reply ?? {}) ? undefined : round) ?? reply?.wait ?? null,
     wind:  (await windShown($, sid))?.state ?? null,
   };
   const text = JSON.stringify(state);

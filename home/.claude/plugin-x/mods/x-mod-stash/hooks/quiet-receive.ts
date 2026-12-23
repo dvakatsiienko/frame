@@ -38,6 +38,7 @@ import {
 } from './quiet.ts';
 import { settleTask } from './reply-fix.ts';
 import { bareTo, laneMember, memberOf, registry, rowOfTo } from './roster.ts';
+import { roundAnswered } from './round-wait.ts';
 import {
   MAIN_OWNER,
   MAIN_ROLE,
@@ -522,6 +523,7 @@ export async function receiveMessage(
   }
   if ((kind !== 'peer' && kind !== 'peer-send-message') || e.agentId)
     return next(e);
+  await roundAnswered($, e.text).catch(() => undefined);
   const steer = await holdSteer($, e.text, view).catch((err) => {
     $.ui.log(`x-mod-stash: a steer passed unheld: ${ errorText(err) }`);
 

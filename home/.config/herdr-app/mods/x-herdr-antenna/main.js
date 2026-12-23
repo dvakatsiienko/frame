@@ -26,7 +26,7 @@ import {
 } from 'herdr';
 
 import { busyCounts, busyHint, dotsOf } from './busy.js';
-import { isHotDrawn, rowDetails, rowFacts } from './details.js';
+import { isColdShown, isHotDrawn, rowDetails, rowFacts } from './details.js';
 import { createListDrag } from './drag-view.js';
 import { emoji } from './emoji-names.js';
 import { loadEmoji } from './emoji.js';
@@ -50,6 +50,7 @@ import { panelHeader } from './panel-header.js';
 import { keyCaps, keyHint, stateStrip } from './parts.js';
 import { createPopupToggle, popupClosed } from './popup-toggle.js';
 import {
+  coldMark,
   isMiniRow,
   MINI_HEIGHT,
   miniBody,
@@ -325,6 +326,7 @@ export default class Antenna extends View {
       const a = byAddress.get(r.address);
       const state = facts.get(r.address) ?? null;
       const shown = dots.get(r.address);
+      const isCold = isColdShown(state, shown.dot, Date.now());
       // the rail under 160 px: one line a row, its strip, the name cut, a blocked thread's orange dot, the
       // context (FRM-591 C, decision 7)
       if (isNarrow)
@@ -362,6 +364,7 @@ export default class Antenna extends View {
               )
               .child(r.name),
           )
+          .when(isCold, (el) => el.child(coldMark(SIZE.label)))
           .when(shown.dot === 'blocked', (el) =>
             el.child(div().size(7).flex_none().rounded(4).bg(t.blocked)),
           )
@@ -388,6 +391,7 @@ export default class Antenna extends View {
         ? miniBody({
             context,
             idle:  shown.time,
+            isCold,
             name:  r.name,
             state: shown.dot,
             t,
@@ -397,6 +401,7 @@ export default class Antenna extends View {
             effort: state?.effort ?? null,
             foot:   () => contextBar(t, context, this.wind),
             hasWaitLine,
+            isCold,
             hot:
               knobs[ 'antenna.details.hot' ] === true
                 ? state?.sid

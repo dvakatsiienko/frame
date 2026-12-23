@@ -1056,6 +1056,75 @@ test("a session's state file carries its state and since", async ($, on) => {
 });
 
 // a reload restarts the module: the state and its since come from what the session kept, so «idle 54m» never jumps back
+// FRM-784:W6: the hour herdr draws ❄️ from, the one a cold send is refused by
+test('the state file says when the cache is gone, by the newest of its replies and pings, never in a turn', async ($, on) => {
+  const s = await session($, on);
+  const at = async () => {
+    await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+
+    return s.read(A).coldAt;
+  };
+  const none = await at();
+  s.store.set(`reply:${ A }`, { at: 1000, pingedAt: 5000 });
+  const rested = await at();
+  await say($);
+  expect([ none, rested, s.read(A).coldAt ]).toEqual([
+    null,
+    5000 + 3_600_000,
+    null,
+  ]);
+});
+
+const FINAL = 'next: FRM-1 main:31d9ae1c final: 19bb3051 spec: a';
+
+for (const [ what, message, role, end ] of [
+  [ 'until its answer', FINAL, 'sixth-sense', 'answer' ],
+  [ 'until it dies', FINAL, 'sixth-sense', 'die' ],
+  [ 'never after a plain word', 'one more commit lands', 'sixth-sense', '' ],
+  [ 'never for a round sent to clio', FINAL, 'coordinator', '' ],
+] as const)
+  test(`a codie waits on its sixth sense ${ what }`, async ($, on) => {
+    on('session.receive', (_$, e) => ({ text: e.text }));
+    const s = await session($, on);
+    s.alive.add(200);
+
+    for (const [ pid, name, sessionId ] of [
+      [ 100, '🔧 it', A ],
+      [ 200, '🔎 it', B ],
+    ] as const)
+      s.files.set(
+        `/home/.claude/sessions/${ pid }.json`,
+        JSON.stringify({ name, pid, sessionId, status: 'idle' }),
+      );
+    s.files.set(
+      '/home/.claude/shelf/threads.json',
+      JSON.stringify({
+        threads: [
+          { display: '🔧 it', role: 'codie', sessionId: A },
+          { display: '🔎 it', role, sessionId: B },
+        ],
+      }),
+    );
+    const now = async () => {
+      await orbit($, { lines: [ `now: ${ Math.random() }` ], op: 'plan' });
+      const { state, wait } = s.read(A);
+
+      return [ state, wait ];
+    };
+    const to = 'uds:/tmp/cc-socks/200.sock';
+    await $.tool.call({ message, to, tool: 'SendMessage' } as never);
+    expect(await now()).toEqual(
+      end ? [ 'waiting', 'waiting on **🔎 it**' ] : [ 'idle', null ],
+    );
+    if (end === 'die') s.alive.delete(200);
+    else
+      await $.session.receive({
+        origin: { kind: 'peer' },
+        text:   `<cross-session-message from="${ to }" from-name="🔎 it">\nround 1 on 19bb3051\n</cross-session-message>`,
+      });
+    expect(await now()).toEqual([ 'idle', null ]);
+  });
+
 test('a kept idle state keeps its since through a reload', async ($, on) => {
   const s = await session($, on);
   s.state.set('activity', { since: 42, state: 'idle' });
@@ -1170,6 +1239,7 @@ const STATE_FIELDS = [
   'asks',
   'at',
   'bandTaken',
+  'coldAt',
   'ctx',
   'hiddenAsks',
   'hot',

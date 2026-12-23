@@ -22,12 +22,18 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - and once orbit has published nothing for 135 s its facts name no state and no wait on any panel, so herdr's word stands; the model and 🧠 stay as last read
   - and the name is semibold, the corners square, the head's count an ink pill
   - decision: the plain look with a dot after the name and the «Row look» row retired with the new rows (dima's tick, 11 Dec, FRM-591 C)
+- ⬜ ❄️ stands by a cold thread's name (FRM-784:W6)
+  - given a thread at rest whose last turn or keep-hot ping is an hour old, so a message to it reads its whole context anew
+  - when antenna draws, whole, mini or on the narrow rail
+  - then ❄️ stands right after its name within a minute, and is gone on its next turn; a thread in a turn never wears it, nor one with no turn yet
+  - and the hour is x-mod-stash's own, `coldAt` in the thread's state file, the one a cold send is refused by; its 🎛️ row ❄️ off, no thread wears it
 - ⬜ a row's second line says what the thread waits on, and for how long
   - given Wait line and Idle time on (their defaults)
   - when antenna draws
   - then every row is two lines tall: a waiting thread's second line leads with 🔭, then what it waits on, a thread's name in it bold, clipped at the row's end; a working one «🎣 working», a blocked one «✋ needs your answer» (its 🔭 wait instead, while one is still on record), an idle one «🌘 idle» (dima's pick, 15 Dec)
   - and at that line's right end stands how long it has waited or sat idle, «waiting 2m», «idle 54m», then hours, then days, in capitals and the state's colour; a working or blocked thread shows none (FRM-618 W22)
   - and a wait on a background command shows its first words, never the raw command, or «waiting on a background task» when almost nothing is left
+  - and a codie whose «final» or «round N» its living sixth sense has not answered reads «🔭 waiting on 🔎 …», until any word of it comes (FRM-784:W6)
   - and with Wait line off the row is one line, the time on the name's line
 - ⬜ a pinned thread sits in one group on top
   - given threads in two spaces

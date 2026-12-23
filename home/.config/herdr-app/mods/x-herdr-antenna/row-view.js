@@ -5,6 +5,7 @@ import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
 import { waitRuns } from './details.js';
+import { emoji } from './emoji-names.js';
 import { contextBar } from './meter.js';
 import { cornerStrip, modelPill, needsYouPill, stateStrip } from './parts.js';
 import { sans, SIZE } from './ui-type.js';
@@ -20,6 +21,10 @@ const STATE_WORDS = {
   working: '🎣 working',
 };
 
+/** ❄️ by a cold thread's name: its cache is gone, so a message to it reads everything anew (FRM-784) @param {number} size */
+export const coldMark = (size) =>
+  div().flex_none().text_size(size).child(emoji('cold-cache'));
+
 /** the row's height: two lines with the wait line on, half again taller than the old one-line row (8 Dec)
  * @param {boolean} hasWaitLine @param {boolean} hasFoot */
 export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
@@ -29,6 +34,7 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
  * @param {{
  *   t: Record<string, any>,
  *   name: string,
+ *   isCold?: boolean,
  *   more: { idle: string | null, wait: string | null },
  *   hasWaitLine: boolean,
  *   state: string,
@@ -44,6 +50,7 @@ export const rowHeightOf = (hasWaitLine, hasFoot = false) =>
 export function rowBody({
   t,
   name,
+  isCold = false,
   more,
   hasWaitLine,
   state,
@@ -70,17 +77,24 @@ export function rowBody({
         .gap(8)
         .items_center()
         .child(
-          div()
+          h_flex()
             // herdr sets a line 1 px higher than the browser T7 is drawn in: the margin centres it 1 px lower
             .mt(2)
             .flex_1()
             .min_w(0)
-            .truncate()
-            .text_size(SIZE.main - 1)
-            .font_family(sans())
-            .font_semibold()
-            .text_color(t.foreground)
-            .child(name),
+            .gap(5)
+            .items_center()
+            .child(
+              div()
+                .min_w(0)
+                .truncate()
+                .text_size(SIZE.main - 1)
+                .font_family(sans())
+                .font_semibold()
+                .text_color(t.foreground)
+                .child(name),
+            )
+            .when(isCold, (el) => el.child(coldMark(SIZE.secondary))),
         )
         .when(!hasWaitLine && state === 'blocked', (el) => el.child(needsYou()))
         .when(!hasWaitLine && Boolean(more.idle), (el) => el.child(time()))
@@ -182,24 +196,39 @@ export const MINI_HEIGHT = 28;
 
 /**
  * a mini row (FRM-591 C, dima's «rows: mini»): the strip, the name cut, the idle time, a short context bar and its number
- * @param {{ t: Record<string, any>, name: string, state: string, idle: string | null,
+ * @param {{ t: Record<string, any>, name: string, isCold?: boolean, state: string, idle: string | null,
  *   context: number | null, wind: import('./wind-lines.js').Wind }} row
  * @returns {(el: NativeElement) => NativeElement}
  */
-export function miniBody({ t, name, state, idle, context, wind }) {
+export function miniBody({
+  t,
+  name,
+  isCold = false,
+  state,
+  idle,
+  context,
+  wind,
+}) {
   return (el) =>
     el
       .child(stateStrip(t, state, { height: 18 }))
       .child(
-        div()
+        h_flex()
           .flex_1()
           .min_w(0)
-          .truncate()
-          .text_size(SIZE.main)
-          .font_family(sans())
-          .font_semibold()
-          .text_color(t.foreground)
-          .child(name),
+          .gap(5)
+          .items_center()
+          .child(
+            div()
+              .min_w(0)
+              .truncate()
+              .text_size(SIZE.main)
+              .font_family(sans())
+              .font_semibold()
+              .text_color(t.foreground)
+              .child(name),
+          )
+          .when(isCold, (el) => el.child(coldMark(SIZE.label))),
       )
       .when(Boolean(idle), (row) =>
         row.child(
