@@ -6,7 +6,7 @@
 import { hc, home } from 'herdr';
 
 import { withPaths } from './attach.js';
-import { joinIo, linesWith, newId } from './join-io.js';
+import { joinIo, linesOfHis, newId } from './join-io.js';
 import { createJoinRows, createKeyedTurns } from './join-rows.js';
 import { JOIN_TAKE_MS, JOINED_FIRST, JOINED_SHOWN_MS } from './joins.js';
 import { createKeptSends } from './kept-sends.js';
@@ -56,6 +56,8 @@ function isLive(cx) {
 }
 /** `cameOf` waits 10 s for a send's process to go, and herdr stops one at 30 s */
 const RUNNING_READS = 6;
+/** a join file another writer held is asked for again this much later */
+const RETRY_MS = 5000;
 
 /**
  * @param {{
@@ -74,10 +76,12 @@ const RUNNING_READS = 6;
  *   editorMode: () => unknown,
  *   notePulled: (file: string, words: string) => boolean,
  *   sending: (cx: Context) => void,
+ *   picturesLeft: (cx: Context) => void,
  * }} deps the shown thread's transcript and terminal, the transcript that holds a conversation's quill now, the quill's box, every thread's quill and its waiting files,
  *   the row model told of a slash command it will see queued, the note under the quill, and the threads a send or a
  *   pick types into now (one owner: the chat), who types into a terminal across the mods, the mod's store, and whether a message pulled out of
- *   its queue was a note, his draft again, and the list told of his send (it lets go a hold over his press)
+ *   its queue was a note, his draft again, the list told of his send (it lets go a hold over his press), and the feed told that
+ *   pictures left the quill for a bubble, which draws them once made
  */
 export function createSendPath({
   shownFile,
@@ -95,6 +99,7 @@ export function createSendPath({
   editorMode,
   notePulled,
   sending,
+  picturesLeft,
 }) {
   /** the marks of the magic send: words waiting in the quill to join a turn */
   const magic = createMagic({
@@ -122,7 +127,7 @@ export function createSendPath({
         quills.apply(file, { said: said.join('\n\n'), type: 'returned' });
       if (files.length) attachments.add(file, files);
     },
-    linesWith,
+    linesOfHis,
     newId,
     now:  joinIo.now,
     rows: createJoinRows({ dir: `${ home() }/${ JOINS_DIR }`, io: joinIo }),
@@ -153,8 +158,9 @@ export function createSendPath({
       const { isWaited, returned } = await waitingWords.settle(
         file,
         fileNow,
-        () => (shownFile() === file ? joins : undefined),
+        () => (isLive(cx) && shownFile() === file ? joins : undefined),
       );
+      if (!isLive(cx)) return;
       if (isWaited) settleInAMinute(cx);
       if (returned) say('not taken, back in your quill', cx);
       cx.notify();
@@ -195,7 +201,7 @@ export function createSendPath({
         if (!id)
           return isShown() ? say('not kept, still in the box', cx) : undefined;
         quills.apply(file, { said, type: 'sent' });
-        attachments.take(file);
+        if (attachments.take(file).length) picturesLeft(cx);
         if (isShown()) {
           say(null, cx);
           sending(cx);
@@ -206,13 +212,19 @@ export function createSendPath({
     );
   }
 
-  /** @param {string} id @param {string} file @param {Context} cx */
-  async function writeWaiting(id, file, cx) {
-    const isIn = await waitingWords.put(id, () =>
-      isLive(cx) ? fileNow(file) : null,
-    );
+  /** @param {string} id @param {string} file @param {Context} cx @param {boolean} [isRetry] */
+  async function writeWaiting(id, file, cx, isRetry = false) {
+    const answer = await waitingWords.put(id, {
+      fileNow: () => fileNow(file),
+      isLive:  () => isLive(cx),
+      isRetry,
+    });
     if (!isLive(cx)) return;
-    if (isIn) settleInAMinute(cx);
+    if (answer === 'in') settleInAMinute(cx);
+    else if (answer === 'held')
+      cx.timer.after(RETRY_MS, (later) =>
+        later.spawn((cx) => writeWaiting(id, file, cx, true)),
+      );
     else if (shownFile() === fileNow(file))
       say('not joined, back in your quill', cx);
     cx.notify();
@@ -222,9 +234,13 @@ export function createSendPath({
   function takeBackWaiting(id, cx, done) {
     const file = shownFile();
     cx.spawn(async (cx) => {
-      const why = await waitingWords.takeBack(id, fileNow, () =>
-        shownFile() === file ? joins : undefined,
+      const why = await waitingWords.takeBack(
+        id,
+        fileNow,
+        () => (shownFile() === file ? joins : undefined),
+        () => isLive(cx),
       );
+      if (!isLive(cx)) return;
       done();
       cx.notify();
       if (shownFile() !== file) return;
@@ -421,7 +437,7 @@ export function createSendPath({
    */
   function restore(cx) {
     for (const { file, id } of waitingWords.unwritten())
-      cx.spawn((cx) => writeWaiting(id, file, cx));
+      cx.spawn((cx) => writeWaiting(id, file, cx, true));
     const claimed = keptSends.claim();
 
     for (const send of claimed)

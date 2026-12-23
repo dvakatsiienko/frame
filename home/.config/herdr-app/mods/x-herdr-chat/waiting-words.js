@@ -4,16 +4,10 @@
 
 import { withPaths } from './attach.js';
 import { createKeyedTurns } from './join-rows.js';
-import {
-  hasTurn,
-  JOINED_FIRST,
-  joinedTexts,
-  joinStatus,
-  SENT_AS_RUN,
-} from './joins.js';
+import { hasTurn, JOINED_FIRST, joinStatus } from './joins.js';
 import { keep, kept } from './kept-store.js';
 import { unloadedRowId } from './row-id.js';
-import { joinedWords, waitingRow } from './row-model.js';
+import { createRowModel, waitingRow } from './row-model.js';
 
 /** @typedef {import('./joins.js').Joins} Joins */
 
@@ -29,41 +23,43 @@ const HELD = 'its file was held, try again';
  * @property {string[]} files the files that went with them
  * @property {number} at when they left the quill
  * @property {boolean} [isWritten] the row is in the join file; missing: a reload may have cut the write
+ * @property {number} [twins] messages of the same words a turn had since, each another record's
+ * @property {boolean} [isTaken] a turn took the row, by the thread's state
  * @property {boolean} [isShown] they stand in the transcript as his message
  */
 
 /** the words as their join row carries them @param {WaitingWords} words */
 const lineOf = ({ files, said }) => withPaths(said, files);
 
+/** the same words in the same thread @param {WaitingWords} a @param {WaitingWords} b */
+const isTwin = (a, b) => a.file === b.file && lineOf(a) === lineOf(b);
+
 /**
- * whether a transcript record is these words handed to the thread: a join of its own, or folded on top of a prompt of
- * his. the same words he typed as a prompt are another message
- * @param {any} entry @param {string} line
+ * whether a message of the transcript is these words on their own, by what the chat draws of them
+ * @param {{ files?: readonly string[], pictures?: readonly { path: string | null }[], text: string }} row
+ * @param {string} line
  */
-function isHanded(entry, line) {
-  if (entry?.type === 'attachment')
-    return joinedTexts(entry).some((text) => text.trim() === line);
-  if (entry?.type !== 'user') return false;
-  const content = entry.message?.content;
-  const texts =
-    typeof content === 'string'
-      ? [ content ]
-      : (Array.isArray(content) ? content : []).flatMap((block) =>
-          block?.type === 'text' && typeof block.text === 'string'
-            ? [ block.text ]
-            : [],
-        );
+function isSame(row, line) {
+  /** @param {typeof row} of */
+  const drawnOf = ({ files, pictures, text }) =>
+    JSON.stringify([ text, files ?? [], (pictures ?? []).map((p) => p.path) ]);
 
-  return texts.some((text) => {
-    const said = text.trim();
-    if (said.replace(SENT_AS_RUN, '$1') === line)
-      return entry.origin?.asUser === true;
-
-    return `\n\n${ said }\n\n`
-      .replaceAll('\n\nrun /', '\n\n/')
-      .includes(`\n\n${ line }\n\n`);
-  });
+  return drawnOf(row) === drawnOf(waitingRow('', line, 0));
 }
+
+/**
+ * whether a message of his shows the words were handed to the thread: a join of its own, or folded on top of a prompt. the
+ * same words he typed as a prompt are another message
+ * @param {import('./row-model.js').Row} row @param {string} line
+ */
+const isHanded = (row, line) =>
+  row.kind === 'mine' &&
+  !row.isWaiting &&
+  (row.isJoin
+    ? isSame(row, line)
+    : `\n\n${ row.text }`
+        .replaceAll('\n\nrun /', '\n\n/')
+        .includes(`\n\n${ line }\n\n`));
 
 /** what a search of the transcript asks for: the longest line of the words, as json writes it @param {string} line */
 const searchOf = (line) =>
@@ -80,7 +76,7 @@ const searchOf = (line) =>
  * @param {import('./kept-store.js').KeptStore} doors.store
  * @param {() => string} doors.newId
  * @param {() => number} doors.now
- * @param {(file: string, words: string) => Promise<string[] | null>} doors.linesWith the lines of a transcript that hold the words, null when it could not be searched
+ * @param {(file: string, words: string, since: number) => Promise<string[] | null>} doors.linesOfHis the lines of a transcript since then that may be a message of his and hold the words, none for a transcript that is not there; null when it could not be searched
  * @param {(file: string, said: string[], files: string[]) => void} doors.giveBack words and files are the quill's again, in his order
  */
 export function createWaitingWords({
@@ -88,7 +84,7 @@ export function createWaitingWords({
   store,
   newId,
   now,
-  linesWith,
+  linesOfHis,
   giveBack,
 }) {
   /** one step at a time in each join file, so its rows stand in his order */
@@ -132,6 +128,15 @@ export function createWaitingWords({
       drawn.delete(id);
     }
   }
+  /** a turn had them: the message that shows it is no proof for another record of the same words @param {WaitingWords} words */
+  function delivered(words) {
+    drop([ words ]);
+    write(
+      all().map((w) =>
+        isTwin(w, words) ? { ...w, twins: (w.twins ?? 0) + 1 } : w,
+      ),
+    );
+  }
   /** the quill has them before the record goes @param {readonly WaitingWords[]} words @param {string} file */
   function back(words, file) {
     giveBack(
@@ -145,21 +150,20 @@ export function createWaitingWords({
   /** whether the transcript shows a turn got them; null when it could not be searched @param {WaitingWords} words */
   async function wasHanded(words) {
     const line = lineOf(words).trim();
-    const lines = await linesWith(words.file, searchOf(line));
+    const lines = await linesOfHis(words.file, searchOf(line), words.at);
+    if (!lines) return null;
+    // read as the chat reads them, so a peer's message or a summary that holds the words is no message of his
+    const model = createRowModel();
+    model.add(lines);
+    const handed = model.rows.filter(
+      (row) => Date.parse(row.at ?? '') >= words.at && isHanded(row, line),
+    ).length;
+    // each message is one record's, the oldest first
+    const at = all()
+      .filter((w) => isTwin(w, words))
+      .findIndex((w) => w.id === words.id);
 
-    return (
-      lines?.some((text) => {
-        try {
-          const entry = JSON.parse(text);
-
-          return (
-            Date.parse(entry.timestamp) >= words.at && isHanded(entry, line)
-          );
-        } catch {
-          return false;
-        }
-      }) ?? null
-    );
+    return handed > at + (words.twins ?? 0);
   }
 
   /**
@@ -169,10 +173,10 @@ export function createWaitingWords({
    */
   const isLost = (words, isStill) =>
     turns.run(words.sid, async () => {
-      const isHad = await wasHanded(words);
+      const isHad = await wasHanded(find(words.id) ?? words);
       if (isHad === null || !find(words.id) || !isStill()) return false;
       if (isHad) {
-        drop([ words ]);
+        delivered(words);
 
         return false;
       }
@@ -198,7 +202,7 @@ export function createWaitingWords({
     /**
      * his messages the transcript just added: each that is one of the waiting ones stops being drawn as waiting in that
      * same draw. the record stays until the thread's state says the turn completed
-     * @param {string} file @param {readonly { at: string | null, isJoin?: boolean, text: string }[]} arrived
+     * @param {string} file @param {readonly { at: string | null, files?: readonly string[], isJoin?: boolean, pictures?: readonly { path: string | null }[], text: string }[]} arrived
      */
     arrived(file, arrived) {
       const left = arrived.filter((row) => row.isJoin && row.at !== null);
@@ -206,9 +210,9 @@ export function createWaitingWords({
 
       for (const words of left.length ? all() : []) {
         if (words.file !== file || words.isShown) continue;
-        const text = joinedWords(lineOf(words));
         const n = left.findIndex(
-          (row) => row.text === text && Date.parse(row.at ?? '') >= words.at,
+          (row) =>
+            Date.parse(row.at ?? '') >= words.at && isSame(row, lineOf(words)),
         );
         if (n < 0) continue;
         // each message is one record's, so the same words sent twice need two
@@ -236,36 +240,41 @@ export function createWaitingWords({
     unwritten: () => all().filter((w) => !w.isWritten),
     /**
      * the row into the join file, once by its id however often it is asked for
-     * @param {string} id @param {() => string | null} fileNow the transcript whose quill takes the words when the file is
-     *   held; null: the build that asked is gone, and the next one asks again
-     * @returns {Promise<boolean>} false: they are back in the quill
+     * @param {string} id
+     * @param {{ fileNow: () => string, isLive: () => boolean, isRetry: boolean }} asked the transcript whose quill takes
+     *   the words when the file is held; a build that is gone leaves them to the next one; a write asked for again may
+     *   have landed the first time, so its words stay where they are
+     * @returns {Promise<'in' | 'back' | 'held'>} `held`: ask again
      */
-    async put(id, fileNow) {
+    async put(id, { fileNow, isLive, isRetry }) {
       const words = find(id);
-      if (!words) return true;
+      if (!words) return 'in';
 
       return turns.run(words.sid, async () => {
-        if (!find(id)) return true;
+        if (!find(id)) return 'in';
         const isIn = await rows.put(words.sid, id, lineOf(words));
         // taken back meanwhile by the build after a reload: a row with no record would join behind his back
         if (!find(id)) {
           await rows.drop(words.sid, id);
 
-          return true;
+          return 'in';
         }
-        const file = fileNow();
-        if (file === null) return true;
-        if (isIn) change(id, { isWritten: true });
-        else back([ words ], file);
+        if (isIn) {
+          change(id, { isWritten: true });
 
-        return isIn;
+          return 'in';
+        }
+        if (isRetry || !isLive()) return 'held';
+        back([ words ], fileNow());
+
+        return 'back';
       });
     },
     /**
      * where a thread's words stand, by its state: joined ones leave the store; ones it lists nowhere for a minute, or
      * left behind by a /clear, are looked for in the transcript and are his again when no turn had them
      * @param {string} file the transcript shown @param {(file: string) => string} fileNow
-     * @param {() => Joins | null | undefined} joinsNow undefined: another thread is shown by now
+     * @param {() => Joins | null | undefined} joinsNow undefined: another thread is shown by now, or a reload replaced this build, whose quill he no longer sees
      * @returns {Promise<{ isWaited: boolean, returned: number }>} `isWaited`: one is newly listed nowhere, ask again in a minute
      */
     async settle(file, fileNow, joinsNow) {
@@ -296,11 +305,18 @@ export function createWaitingWords({
         };
         const status = joinStatus(joins, id, at, now());
         if (!isLeft && status === 'joined') {
-          drop([ words ]);
+          delivered(words);
           continue;
         }
         if (!isLeft && (status === 'taken' || status === 'waiting')) {
           unlisted.delete(id);
+          if (status === 'taken' && !words.isTaken)
+            change(id, { isTaken: true });
+          // an Esc gave the row back: it waits for the next turn, as new as if he had just left it
+          if (status === 'waiting' && words.isTaken) {
+            change(id, { at: now(), isShown: false, isTaken: false });
+            drawn.delete(id);
+          }
           continue;
         }
         if (!isLeft && !unlisted.has(id)) {
@@ -317,16 +333,19 @@ export function createWaitingWords({
       }
       // one of them may have come back by its ↩️ meanwhile; in one go, so they stand in his order
       const own = lost.filter((w) => find(w.id));
-      if (own.length) back(own, file);
+      if (!own.length || joinsNow() === undefined)
+        return { isWaited, returned: 0 };
+      back(own, file);
 
       return { isWaited, returned: own.length };
     },
     /**
      * ↩️: the words are the quill's again, unless a turn has them
      * @param {string} id @param {(file: string) => string} fileNow @param {() => Joins | null | undefined} joinsNow
+     * @param {() => boolean} isLive false once a reload replaced this build: the next one finds the row gone and gives them back
      * @returns {Promise<string | null>} why they stay
      */
-    async takeBack(id, fileNow, joinsNow) {
+    async takeBack(id, fileNow, joinsNow, isLive) {
       const asked = find(id);
       if (!asked) return null;
 
@@ -339,7 +358,7 @@ export function createWaitingWords({
         if (isHad === null) return HELD;
         if (isHad) return JOINED_FIRST;
         const words = find(id);
-        if (words) back([ words ], fileNow(words.file));
+        if (words && isLive()) back([ words ], fileNow(words.file));
 
         return null;
       });

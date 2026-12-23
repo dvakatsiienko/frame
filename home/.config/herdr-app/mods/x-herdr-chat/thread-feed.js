@@ -855,6 +855,7 @@ export function createThreadFeed(deps) {
         : undefined,
     /** older history above what he sees, asked as he nears its top @param {Context} cx */
     loadEarlier:  (cx) => readUp(shownHeight(), cx),
+    makePictures,
     /** another number at each thread opened, the same one again too */
     opening:      () => feed.stateTurn,
     pid:          () => feed.thread?.pid ?? null,

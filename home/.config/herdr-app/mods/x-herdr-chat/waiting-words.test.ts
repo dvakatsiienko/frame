@@ -30,7 +30,11 @@ function world() {
     removeItem: (key: string) => kept.delete(key),
     setItem:    (key: string, text: string) => kept.set(key, text),
   };
-  const at = { file: A, moved: new Map<string, string>() };
+  const at = {
+    file:            A,
+    isSearchRefused: false,
+    moved:           new Map<string, string>(),
+  };
   const files = new Map<string, string[]>();
   const said: (string | null)[] = [];
   vi.mocked(readTextFile).mockImplementation(
@@ -50,11 +54,12 @@ function world() {
       return answer(true);
     }
     if (command === 'sleep') vi.setSystemTime(Date.now() + 100);
-    if (command === 'grep') {
-      const found = transcript.filter((line) => line.includes(args[ 2 ] ?? ''));
-
-      return answer(found.length > 0, found.join('\n'));
-    }
+    // the transcript's search
+    if (command === '/bin/sh' && args[ 3 ]?.startsWith('/t/'))
+      return answer(
+        !at.isSearchRefused,
+        transcript.filter((line) => line.includes(args[ 4 ] ?? '')).join('\n'),
+      );
 
     return answer(command === 'sleep');
   });
@@ -80,6 +85,7 @@ function world() {
       editorMode:   () => null,
       fileNow:      (file) => at.moved.get(file) ?? file,
       notePulled:   () => false,
+      picturesLeft: () => {},
       pushed:       () => {},
       quillBox:     () => null,
       quills,
@@ -127,9 +133,11 @@ const rowsOf = (w: ReturnType<typeof world>) =>
 /** a prompt of his with the words folded on top, as the stash hands them to an idle thread */
 const prompt = (content: string) =>
   JSON.stringify({
-    message:   { content, role: 'user' },
-    timestamp: new Date(Date.now() + 1).toISOString(),
-    type:      'user',
+    parentUuid: null,
+    message:    { content, role: 'user' },
+    timestamp:  new Date(Date.now() + 1).toISOString(),
+    type:       'user',
+    uuid:       `p-${ content }`,
   });
 
 // FRM-768:W14: words that left the quill live only here, so each break below would lose them without a sign
@@ -287,20 +295,117 @@ describe('words unloaded into the chat are never lost', () => {
       expect([ chat.text(), chat.waiting() ]).toEqual([ 'two', []]);
     });
 
-    test('the same words in a tool result are no proof a turn had them', async () => {
+    test.each([
+      [
+        'a tool result',
+        { content: [{ content: 'x\n\none\n\ny', type: 'tool_result' }] },
+        {},
+      ],
+      [ 'a summary', { content: 'x\n\none\n\ny' }, { isCompactSummary: true }],
+      [ 'a meta line', { content: 'x\n\none\n\ny' }, { isMeta: true }],
+      [
+        'a message between threads',
+        {
+          content:
+            '<cross-session-message from="uds:/a" from-name="tilde">\nx\n\none\n\ny\n</cross-session-message>',
+        },
+        { origin: { kind: 'peer' } },
+      ],
+      [ 'a prompt he typed himself', { content: 'one' }, {}],
+    ])(
+      'the same words in %s are no proof a turn had them',
+      async (_what, message, more) => {
+        const { chat, w } = await ended();
+        w.transcript.push(
+          JSON.stringify({
+            parentUuid: null,
+            message:    { role: 'user', ...message },
+            timestamp:  new Date().toISOString(),
+            type:       'user',
+            uuid:       'u1',
+            ...more,
+          }),
+        );
+        await chat.settle(null);
+        expect(chat.text()).toBe('one\n\ntwo');
+      },
+    );
+
+    test('a transcript that cannot be searched keeps them waiting in sight', async () => {
       const { chat, w } = await ended();
-      w.transcript.push(
-        JSON.stringify({
-          message: {
-            content: [{ content: 'x\n\none\n\ny', type: 'tool_result' }],
-          },
-          timestamp: new Date().toISOString(),
-          type:      'user',
-        }),
-      );
+      w.at.isSearchRefused = true;
       await chat.settle(null);
-      expect(chat.text()).toBe('one\n\ntwo');
+      expect([ chat.text(), chat.waiting() ]).toEqual([ '', [ 'one', 'two' ]]);
     });
+  });
+
+  test('one message in the transcript proves one of two waiting with its words', async () => {
+    const w = world();
+    const chat = w.load();
+    chat.press('ok');
+    chat.press('ok');
+    await idle();
+    w.disk.files.delete(JOINS);
+    await chat.settle(null);
+    vi.setSystemTime(Date.now() + JOIN_TAKE_MS + 1);
+    w.transcript.push(prompt('ok\n\nhis own prompt'));
+    await chat.settle(null);
+    expect([ chat.text(), chat.waiting() ]).toEqual([ 'ok', []]);
+  });
+
+  test('a reload in the middle of ↩️ leaves the words to the new build', async () => {
+    const w = world();
+    const old = w.load();
+    old.press('mine');
+    await idle();
+    const id = rowsOf(w)[ 0 ]?.id ?? '';
+    w.disk.at.writing = () => old.cut();
+    old.path.takeBackWaiting(id, old.cx, () => {});
+    await idle();
+    const next = w.load();
+    expect(next.waiting()).toEqual([ 'mine' ]);
+    await next.settle(NONE);
+    vi.setSystemTime(Date.now() + JOIN_TAKE_MS + 1);
+    await next.settle(NONE);
+    expect([ next.text(), next.waiting() ]).toEqual([ 'mine', []]);
+  });
+
+  test('a write asked for again after a reload never gives back words whose row is in the file', async () => {
+    const w = world();
+    const old = w.load();
+    old.press('written once');
+    await idle();
+    w.kept.set(
+      'joins:waiting-words',
+      (w.kept.get('joins:waiting-words') ?? '').replace(
+        '"isWritten":true',
+        '"isWritten":false',
+      ),
+    );
+    w.disk.at.isHeld = true;
+    const next = w.load();
+    next.path.restore(next.cx);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect([ next.text(), next.waiting() ]).toEqual([ '', [ 'written once' ]]);
+  });
+
+  test('words an Esc gave back to the join file are a bubble again', async () => {
+    const w = world();
+    const chat = w.load();
+    chat.press('again');
+    await idle();
+    const id = rowsOf(w)[ 0 ]?.id ?? '';
+    await chat.settle({ joined: [], taken: [ id ], waiting: [ id ] });
+    chat.path.waitingArrived(A, [
+      {
+        at:     new Date(Date.now() + 1).toISOString(),
+        isJoin: true,
+        text:   'again',
+      },
+    ]);
+    expect(chat.waiting()).toEqual([]);
+    await chat.settle({ joined: [], taken: [], waiting: [ id ] });
+    expect(chat.waiting()).toEqual([ 'again' ]);
   });
 
   test('a /clear brings the waiting words to the quill of the new conversation', async () => {

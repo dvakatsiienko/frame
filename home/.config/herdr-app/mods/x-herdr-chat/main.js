@@ -262,6 +262,7 @@ export default class Chat extends View {
     attachments:  this.quill.attachments,
     editorMode:   () => this.claudeSettings?.editorMode,
     fileNow:      (file) => this.feed.fileNow(file),
+    picturesLeft: (cx) => this.feed.makePictures(cx),
     notePulled:   (file, words) => this.notes.pulled(file, words),
     pushed:       (text, at) => this.model.pushed(text, at),
     quillBox:     () => this.quill.box(),
