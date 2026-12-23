@@ -349,6 +349,11 @@ else
   fail "REAL FILE where the symlink belongs — silent divergence"
 fi
 
+echo "-- lane sweep (daily 13:20, what finished lanes left; what stays, with why: ~/.local/state/x/lane-sweep.json) --"
+jq -r 'to_entries[] | .value as $v | (now - ($v.at | fromdateiso8601)) as $age
+  | (if $age > 172800 then "🔴 no run for \($age / 3600 | floor) h, " elif ($v.isGreen | not) then "🔴 \($v.reds | join("; ")), " else "" end) as $bad
+  | "\($bad)\(.key | split("/") | last): \($v.gone | length) gone, \($v.stays | length) stay, last run \($v.at)"' "$HOME/.local/state/x/lane-sweep.json" 2>/dev/null || echo "🔴 lane-sweep.json does not read"
+
 echo "-- git-slim (agent shells fall back to brew's git silently, at about 20 % more cpu) --"
 if slim_check=$("$(dirname "$0")/../../../script/git-slim.sh" --check 2>&1); then
   echo "$slim_check"
