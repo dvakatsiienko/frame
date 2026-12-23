@@ -491,13 +491,15 @@ func testOverlay(t *testing.T, dir string, env []string) {
 	}
 }
 
+// envValue is the value a child reads: the last one set
 func envValue(env []string, key string) string {
+	value := ""
 	for _, kv := range env {
-		if value, ok := strings.CutPrefix(kv, key+"="); ok {
-			return value
+		if v, ok := strings.CutPrefix(kv, key+"="); ok {
+			value = v
 		}
 	}
-	return ""
+	return value
 }
 
 func TestModsChainRunsAModsTestsOnce(t *testing.T) {

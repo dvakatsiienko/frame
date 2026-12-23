@@ -77,6 +77,41 @@ func TestDecampSweepRecordsItsRun(t *testing.T) {
 	}
 }
 
+// a finished codie/x that no tree holds, with one commit its lane reset away
+func resetAwayBranch(t *testing.T, main string) (kept, lost string) {
+	t.Helper()
+	gitT(t, main, "switch", "-q", "-c", "codie/x")
+	made := func(name string) string {
+		write(t, filepath.Join(main, name+".txt"), name+"\n")
+		gitT(t, main, "add", name+".txt")
+		gitT(t, main, "commit", "-q", "-m", name)
+		return gitT(t, main, "rev-parse", "HEAD")
+	}
+	lost = made("lost")
+	gitT(t, main, "reset", "-q", "--hard", "HEAD~1")
+	kept = made("kept")
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+	gitT(t, main, "switch", "-q", "--detach")
+	return kept, lost
+}
+
+// a plain sweep removes nothing: it names what would go, a reset-away commit with it
+func TestDecampSweepPlansAndTakesNothing(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	_, lost := resetAwayBranch(t, main)
+
+	got := xIn(t, main, []string{stubPackageManager(t), "X_SESSIONS=" + t.TempDir()}, "lane", "decamp", "--sweep")
+
+	branch, _ := gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/codie/x")
+	if !exists(tree) || !branch.ok {
+		t.Fatalf("a plan took something: the tree stands %v, the branch %v, exit %d\n%s", exists(tree), branch.ok, got.code, got.stdout)
+	}
+	if named := ", with it 1 commit it had reset away: " + short(lost); !strings.Contains(got.stdout, home(tree)) || !strings.Contains(got.stdout, named) {
+		t.Errorf("want the tree and «%s» in the plan, exit %d\n%s", named, got.code, got.stdout)
+	}
+}
+
 // a commit its lane reset away has its last name in the branch's reflog: a watched run says it as it goes, the daily run, which
 // nobody reads as it runs, keeps the branch
 func TestDecampSweepKeepsABranchWithAResetAwayCommitOnlyUnattended(t *testing.T) {
@@ -89,18 +124,7 @@ func TestDecampSweepKeepsABranchWithAResetAwayCommitOnlyUnattended(t *testing.T)
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			main, _ := sweepWorld(t)
-			gitT(t, main, "switch", "-q", "-c", "codie/x")
-			made := func(name string) string {
-				write(t, filepath.Join(main, name+".txt"), name+"\n")
-				gitT(t, main, "add", name+".txt")
-				gitT(t, main, "commit", "-q", "-m", name)
-				return gitT(t, main, "rev-parse", "HEAD")
-			}
-			lost := made("lost")
-			gitT(t, main, "reset", "-q", "--hard", "HEAD~1")
-			kept := made("kept")
-			gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
-			gitT(t, main, "switch", "-q", "--detach")
+			kept, lost := resetAwayBranch(t, main)
 			want := "codie/x gone, its tip " + short(kept) + ", with it 1 commit it had reset away: " + short(lost)
 			if c.stays {
 				want = "codie/x stays: 1 commit it had reset away: " + short(lost)

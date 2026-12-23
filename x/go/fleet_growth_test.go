@@ -42,7 +42,33 @@ func growth(t *testing.T, root string, env []string) growthData {
 	return growthAt(t, root, env, growthNow)
 }
 
+// a run in process, over the paths growthWorld's env names
 func growthAt(t *testing.T, root string, env []string, now string) growthData {
+	t.Helper()
+	return growthKept(t, root, env, now, "")
+}
+
+func growthKept(t *testing.T, root string, env []string, now, keep string) growthData {
+	t.Helper()
+	at, err := time.Parse(time.RFC3339, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := growthReport(growthSource{
+		root:     root,
+		baseline: filepath.Join(envValue(env, "X_STATE"), "fleet-growth", "baseline.json"),
+		prompts:  filepath.Join(envValue(env, "HOME"), ".local/state/clio/prompts"),
+		now:      at,
+		zone:     time.UTC,
+	}, keep)
+	if err != nil {
+		t.Fatalf("growth at %s: %v", now, err)
+	}
+	return data
+}
+
+// the same run through the binary: its env, its clock, its json
+func growthOnBinary(t *testing.T, root string, env []string, now string) growthData {
 	t.Helper()
 	got := xIn(t, root, append(env, "X_NOW="+now), "fleet", "growth", "--json")
 	if got.code != 0 {
@@ -279,11 +305,6 @@ func TestFleetGrowthNamesAPartWithThreeOfHisTurnsInOneDay(t *testing.T) {
 			}
 		})
 	}
-}
-
-func keepAt(t *testing.T, root string, env []string, now string, part string) ran {
-	t.Helper()
-	return xIn(t, root, append(env, "X_NOW="+now), "fleet", "growth", "--keep", part, "--json")
 }
 
 // FRM-701 exit 1: a size or fixes crossing prints on every run until it is kept, with the date it was first reported
@@ -552,7 +573,7 @@ func TestFleetGrowthKeepSilencesEveryKindAndTheSizeStartsAgainFromTheKeep(t *tes
 		fixCommit(t, root, growthAlphaDir, growthFix, 1)
 	}
 	growth(t, root, env)
-	keepAt(t, root, env, growthNow, "x-mod-alpha")
+	growthKept(t, root, env, growthNow, "x-mod-alpha")
 
 	if got := growthAt(t, root, env, "2026-11-21T12:00:00Z"); len(got.Crossings) != 0 {
 		t.Fatalf("after the keep %+v, want nothing of any kind", got.Crossings)
@@ -574,7 +595,7 @@ func TestFleetGrowthNamesTheFixesSinceTheKeepAndInSevenDays(t *testing.T) {
 	for range 4 {
 		fixCommit(t, root, growthAlphaDir, growthFix, 5)
 	}
-	keepAt(t, root, env, growthNow, "x-mod-alpha")
+	growthKept(t, root, env, growthNow, "x-mod-alpha")
 	for range 3 {
 		fixCommit(t, root, growthAlphaDir, growthFix, -1)
 	}
@@ -627,7 +648,7 @@ func TestFleetGrowthKeepForgetsTheFixesBeforeItAndCountsThreeAfter(t *testing.T)
 		t.Fatalf("first run %+v, want the size and the fixes crossings", first.Crossings)
 	}
 
-	if got := keepAt(t, root, env, growthNow, "x-mod-alpha"); got.code != 0 {
+	if got := xIn(t, root, append(env, "X_NOW="+growthNow), "fleet", "growth", "--keep", "x-mod-alpha", "--json"); got.code != 0 {
 		t.Fatalf("keep exit %d\n%s", got.code, got.stdout)
 	}
 	again := growthAt(t, root, env, "2026-11-20T12:30:00Z")
@@ -654,7 +675,7 @@ func TestFleetGrowthKeepNamesNoUnknownPart(t *testing.T) {
 	root, env := growthWorld(t)
 	growth(t, root, env)
 
-	got := keepAt(t, root, env, growthNow, "x-mod-nope")
+	got := xIn(t, root, append(env, "X_NOW="+growthNow), "fleet", "growth", "--keep", "x-mod-nope", "--json")
 
 	if got.code != 2 || !strings.Contains(got.next, "x fleet growth") {
 		t.Errorf("exit %d next %q, want 2 and the verb to run", got.code, got.next)
@@ -676,7 +697,7 @@ func TestFleetGrowthNamesTheGuardBeforeDimaSpotsIt(t *testing.T) {
 	growthCommit(t, root, guardDir, "🔧 x-mod-guard: the rest", "2026-11-12T10:00:00Z", 782)
 	promptsDay(t, env, "2026-11-12", "13:00 x-mod-guard grew again", "13:05 the x-mod-guard story")
 
-	got := growthAt(t, root, env, "2026-11-12T12:00:00Z")
+	got := growthOnBinary(t, root, env, "2026-11-12T12:00:00Z")
 
 	var ask string
 	for _, c := range got.Crossings {

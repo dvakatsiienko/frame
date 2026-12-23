@@ -75,30 +75,53 @@ type growthBaseline struct {
 	Parts map[string]growthEntry `json:"parts"`
 }
 
+// where a growth run reads and when: his prompt logs' days are read in zone
+type growthSource struct {
+	root, baseline, prompts string
+	now                     time.Time
+	zone                    *time.Location
+}
+
 func fleetGrowth(r *Run, _ []string, flags Flags) (any, error) {
-	root := frameRoot()
+	home, _ := os.UserHomeDir()
+	keep, _ := flags["keep"].(string)
+	data, err := growthReport(growthSource{
+		root:     frameRoot(),
+		baseline: filepath.Join(stateDir(), "fleet-growth", "baseline.json"),
+		prompts:  filepath.Join(home, ".local/state/clio/prompts"),
+		now:      clock(),
+		zone:     time.Local,
+	}, keep)
+	if err != nil {
+		return nil, err
+	}
+	if r.human {
+		lines := growthLines(data)
+		if data.Error != "" {
+			lines = append(lines, "not read: "+data.Error)
+		}
+		r.Board(textBoard("fleet growth", fmt.Sprintf("%d parts", data.Parts), lines))
+	}
+	return data, nil
+}
+
+// growthReport names what crossed since the baseline and writes the baseline back when it moved; keep re-seeds one part first
+func growthReport(from growthSource, keep string) (growthData, error) {
+	root, path, now := from.root, from.baseline, from.now
 	sizes, err := growthSizes(root)
 	if err != nil {
 		return growthData{Crossings: []growthCrossing{}, Error: err.Error()}, nil
 	}
-	path := filepath.Join(stateDir(), "fleet-growth", "baseline.json")
-	baseline, hadBaseline := growthBaseline{Parts: map[string]growthEntry{}}, false
-	if raw, err := os.ReadFile(path); err == nil {
-		if err := json.Unmarshal(raw, &baseline); err != nil {
-			return nil, &Fail{Msg: path + " does not parse (" + err.Error() + "), so x leaves it as it is", Next: "jq . " + quote(path)}
-		}
-		hadBaseline = baseline.Parts != nil
+	baseline, hadBaseline, err := readGrowthBaseline(path)
+	if err != nil {
+		return growthData{}, err
 	}
-	now := clock()
 	stamp := now.Format(time.RFC3339)
 	data := growthData{Seeded: !hadBaseline, Parts: len(sizes), Crossings: []growthCrossing{}}
-	if !hadBaseline {
-		baseline = growthBaseline{Parts: map[string]growthEntry{}}
-	}
 	changed := !hadBaseline
-	if keep, _ := flags["keep"].(string); keep != "" {
+	if keep != "" {
 		if _, ok := sizes[keep]; !ok {
-			return nil, usageFail("no part named "+keep+" to keep", "x fleet growth --json")
+			return growthData{}, usageFail("no part named "+keep+" to keep", "x fleet growth --json")
 		}
 		baseline.Parts[keep] = growthEntry{Lines: sizes[keep], At: stamp}
 		data.Kept, changed = keep, true
@@ -119,7 +142,7 @@ func fleetGrowth(r *Run, _ []string, flags Flags) (any, error) {
 		if fixesErr != nil {
 			data.Error = fixesErr.Error()
 		}
-		turns := growthTurnCounts(now, baseline, parts)
+		turns := growthTurnCounts(from, baseline, parts)
 		for _, part := range parts {
 			if fixes[part] >= growthFixes {
 				data.Crossings = append(data.Crossings, growthCrossing{Part: part, Trigger: "fixes", Count: fixes[part], Week: week[part], Since: sinceOf(baseline, part, now)})
@@ -128,10 +151,7 @@ func fleetGrowth(r *Run, _ []string, flags Flags) (any, error) {
 				data.Crossings = append(data.Crossings, growthCrossing{Part: part, Trigger: "turns (rough)", Count: turns[part]})
 			}
 		}
-		rank := map[string]int{"size": 0, "fixes": 1, "turns (rough)": 2}
-		slices.SortStableFunc(data.Crossings, func(a, b growthCrossing) int {
-			return strings.Compare(a.Part, b.Part)*3 + rank[a.Trigger] - rank[b.Trigger]
-		})
+		sortCrossings(data.Crossings)
 		// a size or fixes crossing prints on every run until the keep; the rough turns one prints once
 		live := map[[2]string]bool{}
 		for _, c := range data.Crossings {
@@ -185,9 +205,7 @@ func fleetGrowth(r *Run, _ []string, flags Flags) (any, error) {
 				shown = append(shown, calmed)
 			}
 		}
-		slices.SortStableFunc(shown, func(a, b growthCrossing) int {
-			return strings.Compare(a.Part, b.Part)*3 + rank[a.Trigger] - rank[b.Trigger]
-		})
+		sortCrossings(shown)
 		data.Crossings = shown
 		if len(shown) > 0 {
 			origins, err := growthOrigins(root)
@@ -201,17 +219,17 @@ func fleetGrowth(r *Run, _ []string, flags Flags) (any, error) {
 	}
 	if changed {
 		if err := writeGrowthBaseline(path, baseline); err != nil {
-			return nil, err
+			return growthData{}, err
 		}
-	}
-	if r.human {
-		lines := growthLines(data)
-		if data.Error != "" {
-			lines = append(lines, "not read: "+data.Error)
-		}
-		r.Board(textBoard("fleet growth", fmt.Sprintf("%d parts", data.Parts), lines))
 	}
 	return data, nil
+}
+
+func sortCrossings(crossings []growthCrossing) {
+	rank := map[string]int{"size": 0, "fixes": 1, "turns (rough)": 2}
+	slices.SortStableFunc(crossings, func(a, b growthCrossing) int {
+		return strings.Compare(a.Part, b.Part)*3 + rank[a.Trigger] - rank[b.Trigger]
+	})
 }
 
 func growthLines(data growthData) []string {
@@ -235,6 +253,19 @@ func growthLines(data growthData) []string {
 		}
 	}
 	return lines
+}
+
+// a missing baseline is an empty one, had false: this run seeds it
+func readGrowthBaseline(path string) (baseline growthBaseline, had bool, err error) {
+	if raw, err := os.ReadFile(path); err == nil {
+		if err := json.Unmarshal(raw, &baseline); err != nil {
+			return baseline, false, &Fail{Msg: path + " does not parse (" + err.Error() + "), so x leaves it as it is", Next: "jq . " + quote(path)}
+		}
+	}
+	if baseline.Parts == nil {
+		return growthBaseline{Parts: map[string]growthEntry{}}, false, nil
+	}
+	return baseline, true, nil
 }
 
 func writeGrowthBaseline(path string, baseline growthBaseline) error {
@@ -375,9 +406,7 @@ var promptHead = regexp.MustCompile(`^## (\d\d):(\d\d)\s*$`)
 // the most of his prompt blocks naming one part on one day of the last 7, from the part's seed on, the main's log and every wing's
 // together: a block names a part by its id (a skill also by its bare name when that holds a hyphen), any case, on word edges; a
 // rough count
-func growthTurnCounts(now time.Time, baseline growthBaseline, parts []string) map[string]int {
-	home, _ := os.UserHomeDir()
-	promptsDir := filepath.Join(home, ".local/state/clio/prompts")
+func growthTurnCounts(from growthSource, baseline growthBaseline, parts []string) map[string]int {
 	needles := map[string]*regexp.Regexp{}
 	for _, part := range parts {
 		names := []string{regexp.QuoteMeta(strings.ToLower(part))}
@@ -389,11 +418,11 @@ func growthTurnCounts(now time.Time, baseline growthBaseline, parts []string) ma
 	}
 	best := map[string]int{}
 	for back := range 7 {
-		day := now.Local().AddDate(0, 0, -back)
+		day := from.now.In(from.zone).AddDate(0, 0, -back)
 		name := day.Format("2006-01-02") + ".md"
-		wings, _ := filepath.Glob(filepath.Join(promptsDir, "wing-*", name))
+		wings, _ := filepath.Glob(filepath.Join(from.prompts, "wing-*", name))
 		perDay := map[string]int{}
-		for _, file := range append([]string{filepath.Join(promptsDir, name)}, wings...) {
+		for _, file := range append([]string{filepath.Join(from.prompts, name)}, wings...) {
 			raw, err := os.ReadFile(file)
 			if err != nil {
 				continue
@@ -403,7 +432,7 @@ func growthTurnCounts(now time.Time, baseline growthBaseline, parts []string) ma
 				if m := promptHead.FindStringSubmatch(line); m != nil {
 					hour, _ := strconv.Atoi(m[1])
 					minute, _ := strconv.Atoi(m[2])
-					blocks = append(blocks, promptBlock{at: time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, time.Local)})
+					blocks = append(blocks, promptBlock{at: time.Date(day.Year(), day.Month(), day.Day(), hour, minute, 0, 0, from.zone)})
 				} else if len(blocks) > 0 {
 					blocks[len(blocks)-1].body.WriteString(strings.ToLower(line) + "\n")
 				}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -207,20 +208,25 @@ func TestLandedReadsAJointSpecSection(t *testing.T) {
 // FRM-572 exit 6 (FRM-505's rider): an unticked habit line reds, named; every line ticked is met; no section prints none
 func TestLandedReadsTheHabitLines(t *testing.T) {
 	t.Parallel()
+	bodyWith := func(habits string) string { return landedBody + "\n" + habits + "\n## after\n\n- [ ] not a habit\n" }
 	for _, c := range []struct{ name, habits, want string }{
 		{"an unticked line reds, named", "## 🪢 habits\n\n- [x] a kept habit\n- [ ] the open habit\n", "🔴 habits — unticked: «the open habit»"},
 		{"every line ticked is met", "## 🪢 habits\n\n- [x] a kept habit\n", "✅ habits"},
 		{"no section prints no line", "", ""},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			w := newLandedWorld(t)
-			*w.body = landedBody + "\n" + c.habits + "\n## after\n\n- [ ] not a habit\n"
-			out := linesOf(func() map[string]any { e, _ := w.landed(t); return e }())
-			if c.want == "" && strings.Contains(out, "habits") || c.want != "" && !strings.Contains(out, c.want) {
-				t.Errorf("want %q in:\n%s", c.want, out)
-			}
-		})
+		got := ""
+		if line := habitsLine(bodyWith(c.habits), "FRM-1"); line != nil {
+			got = line.String()
+		}
+		if c.want == "" && got != "" || !strings.Contains(got, c.want) {
+			t.Errorf("%s: want %q, got %q", c.name, c.want, got)
+		}
+	}
+	w := newLandedWorld(t)
+	*w.body = bodyWith("## 🪢 habits\n\n- [ ] the open habit\n")
+	envelope, _ := w.landed(t)
+	if out := linesOf(envelope); !strings.Contains(out, "🔴 habits — unticked: «the open habit»") {
+		t.Errorf("the landing prints no red habit line:\n%s", out)
 	}
 }
 
@@ -542,60 +548,47 @@ func TestLandedWiredLine(t *testing.T) {
 	}
 }
 
-func TestLandedReadsEveryShapeOfANewVerbLine(t *testing.T) {
+func TestNewVerbsOfReadsEveryShapeOfANewVerbLine(t *testing.T) {
 	t.Parallel()
-	const stats, landed, nameless = "0 calls of x stats", "0 calls of x lane landed", "names no x verb"
-	cases := []struct {
-		line string
-		want []string
-		not  []string
+	for _, c := range []struct {
+		line            string
+		verbs, nameless []string
 	}{
-		{"**new verb:** `x stats`", []string{stats}, []string{nameless}},
-		{"**new verb**: `x stats`", []string{stats}, []string{nameless}},
-		{"new verb: `x stats`, `x lane landed`", []string{stats, landed}, []string{nameless}},
-		{"new verb: x stats, x lane landed", []string{stats, landed}, []string{nameless}},
-		{"new verb: x lane landed, the door", []string{landed}, []string{nameless}},
-		{"new verb: `x stats` — not `x lane landed`", []string{stats}, []string{landed, nameless}},
-		{"new verb: nosuch thing", []string{"🔴 wired", "nosuch thing " + nameless}, nil},
-		{"new verb: `x stats`, `x nosuch`", []string{stats, "x nosuch " + nameless}, nil},
-		{"**new verb: x stats**", []string{stats}, []string{nameless}},
-		{"new verb: **x stats**", []string{stats}, []string{nameless}},
-		{"new verb: `x stats`, with `--days`", []string{stats}, []string{nameless}},
-		{"new verb: `x stats --days 30`", []string{stats}, []string{nameless}},
-		{"new verb: x stats, x lane landd", []string{stats, "x lane landd " + nameless}, nil},
-		{"new verb: `x stats dayly`", []string{"x stats dayly " + nameless}, []string{stats}},
-		{"new verb: x lane landed now wired", []string{landed}, []string{nameless}},
-		{"new verb: x stats, with `--days`", []string{stats}, []string{nameless}},
-		{"new verb: x stats (`--verb` flag)", []string{stats}, []string{nameless}},
-		{"new verb: x stats and x lane landed", []string{stats, landed}, []string{nameless}},
-		{"new verbs: x stats, x lane landed", []string{stats, landed}, []string{nameless}},
-		{"New verb: x stats", []string{stats}, []string{nameless}},
-		{"1. new verb: x stats", []string{stats}, []string{nameless}},
-		{"new verb: none (a fix)", nil, []string{"wired"}},
-		{"new verb: **none**", nil, []string{"wired"}},
-		{"new verb:", nil, []string{"wired"}},
-	}
-	for _, c := range cases {
-		t.Run(c.line, func(t *testing.T) {
-			t.Parallel()
-			w := newLandedWorld(t)
-			*w.milestone = `{"issues":{"nodes":[{"identifier":"FRM-1","state":{"type":"completed"}}]}}`
-			*w.body = "## ⚖️ worth it\n\n* " + c.line + "\n\n" + landedBody
-
-			envelope, _ := w.landed(t)
-
-			out := linesOf(envelope)
-			for _, want := range c.want {
-				if !strings.Contains(out, want) {
-					t.Errorf("want %q in:\n%s", want, out)
-				}
-			}
-			for _, not := range c.not {
-				if strings.Contains(out, not) {
-					t.Errorf("want no %q in:\n%s", not, out)
-				}
-			}
-		})
+		{"**new verb:** `x stats`", []string{"stats"}, nil},
+		{"**new verb**: `x stats`", []string{"stats"}, nil},
+		{"new verb: `x stats`, `x lane landed`", []string{"stats", "lane landed"}, nil},
+		{"new verb: x stats, x lane landed", []string{"stats", "lane landed"}, nil},
+		{"new verb: x lane landed, the door", []string{"lane landed"}, nil},
+		{"new verb: `x stats` — not `x lane landed`", []string{"stats"}, nil},
+		{"new verb: nosuch thing", nil, []string{"nosuch thing"}},
+		{"new verb: `x stats`, `x nosuch`", []string{"stats"}, []string{"x nosuch"}},
+		{"**new verb: x stats**", []string{"stats"}, nil},
+		{"new verb: **x stats**", []string{"stats"}, nil},
+		{"new verb: `x stats`, with `--days`", []string{"stats"}, nil},
+		{"new verb: `x stats --days 30`", []string{"stats"}, nil},
+		{"new verb: x stats, x lane landd", []string{"stats"}, []string{"x lane landd"}},
+		{"new verb: `x stats dayly`", nil, []string{"x stats dayly"}},
+		{"new verb: x lane landed now wired", []string{"lane landed"}, nil},
+		{"new verb: x stats, with `--days`", []string{"stats"}, nil},
+		{"new verb: x stats (`--verb` flag)", []string{"stats"}, nil},
+		{"new verb: x stats and x lane landed", []string{"stats", "lane landed"}, nil},
+		{"new verbs: x stats, x lane landed", []string{"stats", "lane landed"}, nil},
+		{"New verb: x stats", []string{"stats"}, nil},
+		{"1. new verb: x stats", []string{"stats"}, nil},
+		{"new verb: none (a fix)", nil, nil},
+		{"new verb: **none**", nil, nil},
+		{"new verb:", nil, nil},
+		{"new surface: none — a fix, `x stats`", nil, nil},
+		{"new surface: one verb, `x lane landed`", nil, nil},
+		{"the prose names `x lane landed` as new", nil, nil},
+		{"a new verb: `x lane landed`, in a sentence", nil, nil},
+		{"new verb: none", nil, nil},
+		{"new verb: none — a fix", nil, nil},
+	} {
+		body := "## ⚖️ worth it\n\n* " + c.line + "\n* cheaper door turned down: `x lane push`\n\n" + landedBody
+		if verbs, nameless := newVerbsOf(body); !slices.Equal(verbs, c.verbs) || !slices.Equal(nameless, c.nameless) {
+			t.Errorf("%q: verbs %q and nameless %q, want %q and %q", c.line, verbs, nameless, c.verbs, c.nameless)
+		}
 	}
 }
 
@@ -715,33 +708,16 @@ func TestLandedCountsEveryStepLineShapeInsideTheRange(t *testing.T) {
 	}
 }
 
-func TestLandedPrintsNoWiredLineWhenNoNewVerbIsNamed(t *testing.T) {
-	t.Parallel()
-	for _, line := range []string{"new surface: none — a fix, `x stats`", "new surface: one verb, `x lane landed`", "the prose names `x lane landed` as new", "a new verb: `x lane landed`, in a sentence", "new verb: none", "new verb: none — a fix"} {
-		t.Run(line, func(t *testing.T) {
-			t.Parallel()
-			w := newLandedWorld(t)
-			*w.body = "## ⚖️ worth it\n\n* " + line + "\n* cheaper door turned down: `x lane push`\n\n" + landedBody
-
-			envelope, _ := w.landed(t)
-
-			if out := linesOf(envelope); strings.Contains(out, "wired") {
-				t.Errorf("no new verb, no wired line:\n%s", out)
-			}
-		})
-	}
-}
-
 func TestLandedPrintsOneWiredLinePerNewVerb(t *testing.T) {
 	t.Parallel()
 	w := newLandedWorld(t)
 	*w.milestone = `{"issues":{"nodes":[{"identifier":"FRM-1","state":{"type":"completed"}}]}}`
-	*w.body = "## ⚖️ worth it\n\n* new verb: `x lane landed` — the close\n* new verb: lane push (the door)\n\n" + landedBody
+	*w.body = "## ⚖️ worth it\n\n* new verb: `x lane landed` — the close\n* new verb: lane push (the door)\n* new verb: nosuch thing\n\n" + landedBody
 	plant(t, w.state, 0, planted{name: "lane landed", ms: 1, caller: "cc"})
 
 	envelope, _ := w.landed(t)
 
-	if out := linesOf(envelope); !strings.Contains(out, "✅ wired — 1 call of x lane landed") || !strings.Contains(out, "🔴 wired — 0 calls of x lane push in 30 days") {
+	if out := linesOf(envelope); !strings.Contains(out, "✅ wired — 1 call of x lane landed") || !strings.Contains(out, "🔴 wired — 0 calls of x lane push in 30 days") || !strings.Contains(out, "🔴 wired — nosuch thing names no x verb") {
 		t.Errorf("want a line per verb:\n%s", out)
 	}
 }
@@ -849,49 +825,57 @@ func TestLandedReadsAChunksClosingSlice(t *testing.T) {
 	cases := []struct {
 		name, plan string
 		want       []string
-		absent     string
 	}{
 		{"no closing slice reds and names the line to add", "- [x] 01 · FRM-1 the build\n",
-			[]string{"🔴 closing", "- [ ] NN · FRM-1 reviewed and closed"}, ""},
+			[]string{"🔴 closing", "- [ ] NN · FRM-1 reviewed and closed"}},
 		{"an open closing slice reds with the apply door", "- [x] 01 · FRM-1 the build\n- [ ] 02 · FRM-1 reviewed and closed\n",
-			[]string{"🔴 closing", "x lane landed FRM-1 --apply"}, ""},
+			[]string{"🔴 closing", "x lane landed FRM-1 --apply"}},
 		{"a ticked closing slice is met", "- [x] 01 · FRM-1 the build\n- [x] 02 · FRM-1 reviewed and closed\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 		{"another chunk's closing slice never stands in", "- [x] 01 · FRM-1 the build\n- [x] 02 · FRM-11 reviewed and closed\n",
-			[]string{"🔴 closing"}, ""},
-		{"a plan with no slice of this chunk says nothing", "- [ ] 01 · FRM-2 the build\n", nil, "closing"},
+			[]string{"🔴 closing"}},
 		{"a slice that only mentions the words is no closing slice", "- [x] 01 · FRM-1 reviewed and closed the door\n",
-			[]string{"🔴 closing"}, ""},
+			[]string{"🔴 closing"}},
 		{"a second round's own closing line is the one read", "- [x] 01 · FRM-1 reviewed and closed\n- [ ] 02 · FRM-1 round 3 reviewed and closed\n",
-			[]string{"🔴 closing", "is open"}, ""},
+			[]string{"🔴 closing", "is open"}},
 		{"a plan's own closing wording reads", "- [x] 01 · FRM-1 FRM-1 closes\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 		{"a build line ending in a closing word is no closer when steps follow it", "- [x] 01 · FRM-1 the sheet closes\n- [x] 02 · FRM-1 the rest\n",
-			[]string{"🔴 closing", "holds no closing slice"}, ""},
+			[]string{"🔴 closing", "holds no closing slice"}},
 		{"an open closer ahead of the last one reds, naming it", "- [ ] 01 · FRM-1 reviewed and closed\n- [x] 02 · FRM-1 round 3 reviewed and closed\n",
-			[]string{"🔴 closing", "sits open ahead"}, ""},
+			[]string{"🔴 closing", "sits open ahead"}},
 		{"a chunk named mid-line still needs its closing slice", "- [x] 01 · quiet reads FRM-1\n",
-			[]string{"🔴 closing", "holds no closing slice"}, ""},
-		{"a line that leads with another ticket is that ticket's", "- [ ] 01 · FRM-2 fixes FRM-1\n", nil, "closing"},
+			[]string{"🔴 closing", "holds no closing slice"}},
 		{"a closing slice with a trailing note reads", "- [x] 01 · FRM-1 the build\n- [x] 02 · FRM-1 reviewed and closed (round 2, merged 18:37)\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 		{"a crlf plan reads its closing slice", "- [x] 01 · FRM-1 the build\r\n- [x] 02 · FRM-1 reviewed and closed\r\n",
-			[]string{"✅ closing"}, ""},
+			[]string{"✅ closing"}},
 	}
 	for _, c := range cases {
+		line, _ := closingOf("lane-plan.md", strings.Split(c.plan, "\n"), "FRM-1")
+		for _, want := range c.want {
+			if out := line.String(); !strings.Contains(out, want) {
+				t.Errorf("%s: want %q in %s", c.name, want, out)
+			}
+		}
+	}
+}
+
+// the landing prints the closing line of a plan that holds a slice of the chunk, and none for a plan of other chunks
+func TestLandedPrintsTheClosingLineOfItsOwnChunk(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, plan, want string }{
+		{"an open closing slice", "- [x] 01 · FRM-1 the build\n- [ ] 02 · FRM-1 reviewed and closed\n", "🔴 closing"},
+		{"a plan with no slice of this chunk", "- [ ] 01 · FRM-2 the build\n", ""},
+		{"a line that leads with another ticket is that ticket's", "- [ ] 01 · FRM-2 fixes FRM-1\n", ""},
+	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newLandedWorld(t)
 			w.lanePlan(t, c.plan)
 			envelope, _ := w.landed(t)
-			out := linesOf(envelope)
-			for _, want := range c.want {
-				if !strings.Contains(out, want) {
-					t.Errorf("want %q in:\n%s", want, out)
-				}
-			}
-			if c.absent != "" && strings.Contains(out, c.absent) {
-				t.Errorf("want no %q in:\n%s", c.absent, out)
+			if out := linesOf(envelope); !strings.Contains(out, c.want) || c.want == "" && strings.Contains(out, "closing") {
+				t.Errorf("want %q in:\n%s", c.want, out)
 			}
 		})
 	}

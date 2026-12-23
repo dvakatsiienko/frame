@@ -144,11 +144,6 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+livePid+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
 	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions}
 
-	planned := xIn(t, main, env, "lane", "decamp", "--sweep")
-	if !exists(merged) || !exists(verify) || !exists(loose) {
-		t.Fatalf("--sweep with no --apply removed a tree, exit %d\n%s", planned.code, planned.stdout)
-	}
-
 	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
 
 	for _, tree := range []string{merged, verify, loose, rewound, stood} {
@@ -157,8 +152,8 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 		}
 	}
 	// what the lane reset away holds nothing, and its branch's line is the last to name it
-	if named := ", with it 1 commit it had reset away: " + droppedSha + `"`; !strings.Contains(planned.stdout, named) || !strings.Contains(got.stdout, named) {
-		t.Errorf("want «%s» in the plan and in the run\n%s\n%s", named, planned.stdout, got.stdout)
+	if named := ", with it 1 commit it had reset away: " + droppedSha + `"`; !strings.Contains(got.stdout, named) {
+		t.Errorf("want «%s» in:\n%s", named, got.stdout)
 	}
 	for tree, why := range map[string]string{
 		inBuild: "ignored files no build or seed makes: api/build/key.secret",

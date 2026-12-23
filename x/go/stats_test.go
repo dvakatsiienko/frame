@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -139,31 +138,17 @@ func TestStatsCountsTheCallsInTheWindow(t *testing.T) {
 }
 
 func TestATraceLineSaysADevBuildWroteIt(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name, pin string
-		dev       bool
-	}{
-		{"a dev build", "1", true},
-		{"a build of origin/main's code", "", false},
+	// serial: devBuild is the package's own global
+	devBuild = "1"
+	t.Cleanup(func() { devBuild = "" })
+	if line := marshal(newSpan([]string{"schema"})); !strings.Contains(line, `"x.dev":true`) {
+		t.Errorf("a dev build's line lacks x.dev: %s", line)
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			bin, state := filepath.Join(t.TempDir(), "x"), t.TempDir()
-			if out, err := exec.Command("go", "build", "-ldflags", "-X main.devBuild="+c.pin, "-o", bin, ".").CombinedOutput(); err != nil {
-				t.Fatalf("build: %v\n%s", err, out)
-			}
-			run := exec.Command(bin, "schema")
-			run.Env = append(cleanEnv(), tracing(state)...)
-			if out, err := run.CombinedOutput(); err != nil {
-				t.Fatalf("x schema: %v\n%s", err, out)
-			}
 
-			lines := traces(t, state)
-			if len(lines) != 1 || (lines[0]["x.dev"] == true) != c.dev {
-				t.Errorf("x.dev = %v, want %v (%d lines)", lines[0]["x.dev"], c.dev, len(lines))
-			}
-		})
+	state := t.TempDir()
+	xIn(t, t.TempDir(), tracing(state), "schema")
+	if lines := traces(t, state); len(lines) != 1 || lines[0]["x.dev"] == true {
+		t.Errorf("a build of origin/main's code wrote %v, want one line with no x.dev", lines)
 	}
 }
 

@@ -78,7 +78,6 @@ func modsEditPull(r *Run, args []string, flags Flags) (any, error) {
 	}
 	var copies []string
 	if err := r.Step("pull", "copying into scratch", func() (string, error) {
-		pulled := readPulled(scratch)
 		paths := make([]string, 0, len(args))
 		for _, arg := range args {
 			path, err := modsRepoPath(repo, arg)
@@ -90,26 +89,8 @@ func modsEditPull(r *Run, args []string, flags Flags) (any, error) {
 			}
 			paths = append(paths, path)
 		}
-		for _, path := range paths {
-			from, to := filepath.Join(repo, path), filepath.Join(scratch, path)
-			if exists(from) {
-				if err := copyFile(from, to); err != nil {
-					return "", err
-				}
-				if err := copyFile(from, filepath.Join(scratch, scratchBase, path)); err != nil {
-					return "", err
-				}
-			} else if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
-				return "", err
-			} else if err := errors.Join(removeIfThere(to), removeIfThere(filepath.Join(scratch, scratchBase, path))); err != nil {
-				return "", err
-			}
-			if !slices.Contains(pulled, path) {
-				pulled = append(pulled, path)
-			}
-			copies = append(copies, to)
-		}
-		return fmt.Sprintf("%d pulled", len(copies)), writePulled(scratch, pulled)
+		copies, err = pullInto(repo, scratch, paths)
+		return fmt.Sprintf("%d pulled", len(copies)), err
 	}); err != nil {
 		return nil, err
 	}
@@ -119,6 +100,31 @@ func modsEditPull(r *Run, args []string, flags Flags) (any, error) {
 		return ordered{{"copies", copies}, {"notice", notice}}, nil
 	}
 	return ordered{{"copies", copies}}, nil
+}
+
+// pullInto copies each path of the repo into scratch with its base and lists it as pulled; a path the repo lacks gets its dir alone
+func pullInto(repo, scratch string, paths []string) (copies []string, err error) {
+	pulled := readPulled(scratch)
+	for _, path := range paths {
+		from, to, base := filepath.Join(repo, path), filepath.Join(scratch, path), filepath.Join(scratch, scratchBase, path)
+		if exists(from) {
+			if err := copyFile(from, to); err != nil {
+				return nil, err
+			}
+			if err := copyFile(from, base); err != nil {
+				return nil, err
+			}
+		} else if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+			return nil, err
+		} else if err := errors.Join(removeIfThere(to), removeIfThere(base)); err != nil {
+			return nil, err
+		}
+		if !slices.Contains(pulled, path) {
+			pulled = append(pulled, path)
+		}
+		copies = append(copies, to)
+	}
+	return copies, writePulled(scratch, pulled)
 }
 
 func modsEditStatus(r *Run, _ []string, _ Flags) (any, error) {

@@ -58,8 +58,17 @@ if grep -rq TYPE-ERROR "$2/tests" 2>/dev/null; then echo "tests/a.test.ts(1,8): 
 	return dir, []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "CLAUDE_JOB_DIR=" + t.TempDir()}
 }
 
+// pullCopy sets a test up with a pulled file, in process while the env leaves the scratch root where modsFixture put it; the verb's
+// own behaviour is mods_pull_test.go's, on the binary
 func pullCopy(t *testing.T, dir string, env []string, path string) string {
 	t.Helper()
+	if job := envValue(env, "CLAUDE_JOB_DIR"); job != "" && envValue(env, "CLAUDE_CODE_SESSION_ID") == "" {
+		copies, err := pullInto(dir, filepath.Join(job, "tmp", "x-mods-edit", filepath.Base(dir)), []string{path})
+		if err != nil {
+			t.Fatalf("pull %s: %v", path, err)
+		}
+		return copies[0]
+	}
 	got := xIn(t, dir, env, "mods", "edit", "pull", path)
 	copies, _ := got.data["copies"].([]any)
 	if got.code != 0 || len(copies) != 1 {

@@ -37,21 +37,42 @@ func dispatchServer(t *testing.T, s dispatchState) *fakeLinear {
 		if strings.Contains(call.Query, "mutation") {
 			return `{"data":{"issueUpdate":{"success":true}}}`
 		}
-		var labels []string
-		for _, name := range s.labels {
-			labels = append(labels, `{"id":"l-`+name+`","name":"`+name+`"}`)
-		}
-		delegate := "null"
-		if s.delegate != "" {
-			delegate = `{"name":"` + s.delegate + `"}`
-		}
-		description, _ := json.Marshal(s.body)
-		return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"` + cmp.Or(s.title, "x-mod-stash: one ask counter, cards from the lane record") + `","description":` + string(description) + `,"state":{"name":"` + s.state + `","type":"` + stateTypes[s.state] + `"},"project":{"name":"` + cmp.Or(s.project, "cli") + `"},"delegate":` + delegate +
-			`,"labels":{"nodes":[` + strings.Join(labels, ",") + `]},"team":{"states":{"nodes":[{"id":"s-todo","name":"Todo"},{"id":"s-ip","name":"In Progress"}]}}},` +
-			`"users":{"nodes":[{"id":"u-codie","name":"codie"}]}}}`
+		return `{"data":` + s.lookup() + `}`
 	})
 	dispatchBodies.Store(server.URL, s.body)
 	return server
+}
+
+// lookup is linear's answer for the ticket, as the dispatch asks for it
+func (s dispatchState) lookup() string {
+	var labels []string
+	for _, name := range s.labels {
+		labels = append(labels, `{"id":"l-`+name+`","name":"`+name+`"}`)
+	}
+	delegate := "null"
+	if s.delegate != "" {
+		delegate = `{"name":"` + s.delegate + `"}`
+	}
+	description, _ := json.Marshal(s.body)
+	return `{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"` + cmp.Or(s.title, "x-mod-stash: one ask counter, cards from the lane record") + `","description":` + string(description) + `,"state":{"name":"` + s.state + `","type":"` + stateTypes[s.state] + `"},"project":{"name":"` + cmp.Or(s.project, "cli") + `"},"delegate":` + delegate +
+		`,"labels":{"nodes":[` + strings.Join(labels, ",") + `]},"team":{"states":{"nodes":[{"id":"s-todo","name":"Todo"},{"id":"s-ip","name":"In Progress"}]}}},` +
+		`"users":{"nodes":[{"id":"u-codie","name":"codie"}]}}`
+}
+
+// marksOf asks the marks decision itself, no process; written is how many of them it would write
+func marksOf(t *testing.T, s dispatchState, session, lane string, note dispatchNote) (ticket dispatchTicket, written int, err error) {
+	t.Helper()
+	var found dispatchLookup
+	if err := json.Unmarshal([]byte(s.lookup()), &found); err != nil {
+		t.Fatal(err)
+	}
+	ticket, err = dispatchMarks("FRM-1", found, session, lane, note)
+	for _, mark := range ticket.Marks {
+		if mark.Status == "write" {
+			written++
+		}
+	}
+	return ticket, written, err
 }
 
 // runDispatch runs against an empty frame root: the slices dir falls back to the lane, never a real ~/frame spec
@@ -211,14 +232,12 @@ func TestDispatchQuickDryRunPlansThreeMarks(t *testing.T) {
 
 func TestDispatchQuickReRunWritesNoSecondLine(t *testing.T) {
 	t.Parallel()
-	frame, _ := frameAtBase(t)
 	body := "lane: quick\n\n🚀 dispatched 2026-11-05 — q, codie s1, main:abc1234\n"
-	server := dispatchServer(t, dispatchState{body: body, state: "In Progress", delegate: "codie"})
 
-	_, got := runDispatchIn(t, server, frame, "--quick", "FRM-1", "--session", "s1", "--area", "cli", "--lane", "q", "--apply")
+	_, written, err := marksOf(t, dispatchState{body: body, state: "In Progress", delegate: "codie"}, "s1", "q", dispatchNote{quick: true})
 
-	if n := len(mutations(server)); got.code != 0 || n != 0 {
-		t.Fatalf("exit %d, %d mutations on a re-run:\n%s", got.code, n, got.stdout)
+	if err != nil || written != 0 {
+		t.Fatalf("%v, %d marks to write on a re-run, want none", err, written)
 	}
 }
 
@@ -297,16 +316,10 @@ func TestDispatchReRunLeavesATicketPastInProgress(t *testing.T) {
 		{"a dispatched ticket whose body drifted since", signedBody(dispatchAbove+"an edit after the dispatch\n", "🚀 dispatched 2026-10-30 — cli-3, codie s1\n", dispatchAbove), "In Progress"},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			server := dispatchServer(t, dispatchState{body: c.body, state: c.state, delegate: "codie", labels: []string{"agent"}})
-
-			_, got := runDispatch(t, server, "FRM-1", "--apply")
-
-			if n := len(mutations(server)); got.code != 0 || n != 0 {
-				t.Errorf("exit %d with %d mutations, want 0 and nothing moved:\n%s", got.code, n, got.stdout)
-			}
-		})
+		ticket, written, err := marksOf(t, dispatchState{body: c.body, state: c.state, delegate: "codie", labels: []string{"agent"}}, "", "", dispatchNote{})
+		if err != nil || written != 0 || len(ticket.input) != 0 || ticket.unsigned != "" {
+			t.Errorf("%s: %v, %d marks to write, input %v, unsigned %q, want nothing moved", c.name, err, written, ticket.input, ticket.unsigned)
+		}
 	}
 }
 
@@ -327,35 +340,26 @@ func TestDispatchWritesAgainAfterADispatchWasTakenBack(t *testing.T) {
 
 func TestDispatchAgainWritesItsOwnLineWhenItNamesSomethingNew(t *testing.T) {
 	t.Parallel()
-	cases := []struct {
-		name, held string
-		args       []string
-		want       string
-	}{
-		{"a sixth sense added", "cli-3, codie s1", []string{"--lane", "cli-3", "--session", "s1", "--area", "cli", "--sixth-sense", "s2"}, " — cli-3, codie s1, sixth sense s2\n"},
-		{"a sixth sense alone", "cli-3, codie s1", []string{"--sixth-sense", "s2"}, " — cli-3, codie s1, sixth sense s2\n"},
-		{"another lane starts fresh", "mods-3, codie s0, sixth sense s9", []string{"--lane", "cli-3", "--session", "s1"}, " — cli-3, codie s1\n"},
-		{"the same lane's successor keeps its sixth sense and base", "cli-3, codie s1, main:abc1234, sixth sense s2", []string{"--lane", "cli-3", "--session", "s5"}, " — cli-3, codie s5, main:abc1234, sixth sense s2\n"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			done := signedBody(dispatchAbove, "🚀 dispatched 2026-10-30 — "+c.held+"\n", dispatchAbove) + "\n⸻ 🪪 stamp — please keep 🙏"
-			server := dispatchServer(t, dispatchState{body: done, state: "In Progress", delegate: "codie", labels: []string{"agent"}})
+	for _, c := range []struct{ name, held, session, lane, sixthSense, want string }{
+		{"a sixth sense added", "cli-3, codie s1", "s1", "cli-3", "s2", " — cli-3, codie s1, sixth sense s2\n"},
+		{"a sixth sense alone", "cli-3, codie s1", "", "", "s2", " — cli-3, codie s1, sixth sense s2\n"},
+		{"another lane starts fresh", "mods-3, codie s0, sixth sense s9", "s1", "cli-3", "", " — cli-3, codie s1\n"},
+		{"the same lane's successor keeps its sixth sense and base", "cli-3, codie s1, main:abc1234, sixth sense s2", "s5", "cli-3", "", " — cli-3, codie s5, main:abc1234, sixth sense s2\n"},
+	} {
+		done := signedBody(dispatchAbove, "🚀 dispatched 2026-10-30 — "+c.held+"\n", dispatchAbove) + "\n⸻ 🪪 stamp — please keep 🙏"
+		ticket, _, err := marksOf(t, dispatchState{body: done, state: "In Progress", delegate: "codie", labels: []string{"agent"}}, c.session, c.lane, dispatchNote{sixthSense: c.sixthSense})
 
-			_, got := runDispatch(t, server, append([]string{"FRM-1", "--apply", "--area", "cli"}, c.args...)...)
-
-			body, _ := updateInput(t, server)["description"].(string)
-			if got.code != 0 || !strings.Contains(body, c.want) {
-				t.Fatalf("exit %d, want %q in:\n%s\n%s", got.code, c.want, body, got.stdout)
-			}
-			if !strings.Contains(body, "🚀 dispatched 2026-10-30 — "+c.held+"\n") {
-				t.Errorf("the held line went, a dispatch's history stays:\n%s", body)
-			}
-			if last := body[strings.LastIndex(body, "🚀"):]; !strings.Contains(last, c.want) {
-				t.Errorf("the new line must be the last 🚀, landed reads that one:\n%s", body)
-			}
-		})
+		body, _ := ticket.input["description"].(string)
+		if err != nil || !strings.Contains(body, c.want) {
+			t.Errorf("%s: %v, want %q in:\n%s", c.name, err, c.want, body)
+			continue
+		}
+		if !strings.Contains(body, "🚀 dispatched 2026-10-30 — "+c.held+"\n") {
+			t.Errorf("%s: the held line went, a dispatch's history stays:\n%s", c.name, body)
+		}
+		if last := body[strings.LastIndex(body, "🚀"):]; !strings.Contains(last, c.want) {
+			t.Errorf("%s: the new line must be the last 🚀, landed reads that one:\n%s", c.name, body)
+		}
 	}
 }
 
@@ -398,12 +402,11 @@ func TestDispatchQuickReadsABytesTicketsBaseFromBytes(t *testing.T) {
 func TestDispatchReadsAProseArrowAsNoTakeBack(t *testing.T) {
 	t.Parallel()
 	held := signedBody(dispatchAbove, "🚀 dispatched 2026-10-30 — cli-3, codie s1\n✏️ changed: the ↩️ line reworded\n", dispatchAbove) + "\n⸻ 🪪 stamp — please keep 🙏"
-	server := dispatchServer(t, dispatchState{body: held, state: "In Progress", delegate: "codie", labels: []string{"agent"}})
 
-	_, got := runDispatch(t, server, "FRM-1", "--apply")
+	_, written, err := marksOf(t, dispatchState{body: held, state: "In Progress", delegate: "codie", labels: []string{"agent"}}, "", "", dispatchNote{})
 
-	if n := len(mutations(server)); got.code != 0 || n != 0 {
-		t.Fatalf("exit %d, %d mutations: a ↩️ inside a sentence takes nothing back:\n%s", got.code, n, got.stdout)
+	if err != nil || written != 0 {
+		t.Fatalf("%v, %d marks to write: a ↩️ inside a sentence takes nothing back", err, written)
 	}
 }
 
@@ -413,12 +416,11 @@ func TestDispatchHoldsASignWhoseOnlyDriftIsLinearsEscapes(t *testing.T) {
 	t.Parallel()
 	signedAs := dispatchAbove + "- [x] read ~/.config and _clio/ #1\n- [x] the new line in ~/frame\n\n"
 	saved := dispatchAbove + "- \\[x\\] read \\~/.config and \\_clio/ \\#1\n- \\[x\\] the new line in \\~/frame\n\n"
-	server := dispatchServer(t, dispatchState{body: signedBody(saved, "", signedAs), state: "Todo", labels: []string{"agent", "signed"}})
 
-	_, got := runDispatch(t, server, "FRM-1", "--session", "s1", "--area", "cli", "--lane", "cli-3")
+	ticket, _, err := marksOf(t, dispatchState{body: signedBody(saved, "", signedAs), state: "Todo", labels: []string{"agent", "signed"}}, "s1", "cli-3", dispatchNote{})
 
-	if got.code != 4 || strings.Contains(got.stdout, "drifted") {
-		t.Errorf("exit %d, want the dry run's confirm, a sign linear only escaped never drifted:\n%s", got.code, got.stdout)
+	if err != nil || ticket.unsigned != "" {
+		t.Errorf("%v, unsigned %q: a sign linear only escaped never drifted", err, ticket.unsigned)
 	}
 }
 
@@ -434,19 +436,20 @@ func TestDispatchRefusesATicketWithNoSign(t *testing.T) {
 		{"a sign with no hash", "sign reads no hash", dispatchState{body: dispatchAbove + "## signed\n\n✍️ signed 2026-10-23\n", state: "Todo", labels: []string{"agent", "signed"}}},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			server := dispatchServer(t, c.s)
-
-			envelope, got := runDispatch(t, server, "FRM-1", "--session", "s1", "--area", "cli", "--lane", "cli-3", "--apply")
-
-			if got.code == 0 || !strings.Contains(jsonOf(envelope["error"]), c.want) {
-				t.Errorf("exit %d, want a refusal naming %q:\n%s", got.code, c.want, got.stdout)
-			}
-			if n := len(mutations(server)); n != 0 {
-				t.Errorf("%d mutations on a refused ticket", n)
-			}
-		})
+		ticket, _, err := marksOf(t, c.s, "s1", "cli-3", dispatchNote{})
+		said := ticket.unsigned
+		if err != nil {
+			said = err.Error()
+		}
+		if !strings.Contains(said, c.want) {
+			t.Errorf("%s: %q, want a refusal naming %q", c.name, said, c.want)
+		}
+	}
+	// the decision's «drifted» stops the binary too, before any write
+	server := dispatchServer(t, dispatchState{body: signedBody(dispatchAbove, "", "the body dima signed\n"), state: "Todo", labels: []string{"agent", "signed"}})
+	envelope, got := runDispatch(t, server, "FRM-1", "--session", "s1", "--area", "cli", "--lane", "cli-3", "--apply")
+	if got.code == 0 || !strings.Contains(jsonOf(envelope["error"]), "sign reads drifted") || len(mutations(server)) != 0 {
+		t.Errorf("exit %d with %d mutations, want a refusal naming the drift and no write:\n%s", got.code, len(mutations(server)), got.stdout)
 	}
 }
 

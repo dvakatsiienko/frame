@@ -139,32 +139,61 @@ func setAfterPull(t *testing.T, server *fakeLinear, edit string, flags ...string
 	return runBody(t, server, state, append([]string{"FRM-1", "--set", file}, flags...)...)
 }
 
-func TestBodySetRefusesAFileUnderAFifthOfThePull(t *testing.T) {
+// damageOf asks the damage check itself, no process: the binary's own refusals are TestBodySetRefusesOnTheBinary's
+func damageOf(held, edit string, shrink bool) (said, next string, refused bool) {
+	fail := bodyDamage("FRM-1", "edit.md", held, edit, len(held), shrink)
+	if fail == nil {
+		return "", "", false
+	}
+	return fail.Msg, fail.Next, true
+}
+
+func TestBodyDamageRefusesAFileUnderAFifthOfThePull(t *testing.T) {
 	t.Parallel()
 	pulled := strings.Repeat("a", 1000)
-	cases := []struct {
-		name    string
-		size    int
-		flags   []string
-		refused bool
+	for _, c := range []struct {
+		name            string
+		size            int
+		shrink, refused bool
 	}{
-		{"under a fifth", 199, nil, true},
-		{"a fifth", 200, nil, false},
-		{"under a fifth with --shrink", 199, []string{"--shrink"}, false},
+		{"under a fifth", 199, false, true},
+		{"a fifth", 200, false, false},
+		{"under a fifth with --shrink", 199, true, false},
+	} {
+		said, next, refused := damageOf(pulled, strings.Repeat("b", c.size), c.shrink)
+		if refused != c.refused {
+			t.Errorf("%s: refused %v, want %v: %s", c.name, refused, c.refused, said)
+		}
+		if refused && (!strings.Contains(said, "199") || !strings.Contains(said, "1000") || !strings.Contains(next, "--shrink")) {
+			t.Errorf("%s: the refusal names both sizes and --shrink, got %q, next %q", c.name, said, next)
+		}
 	}
-	for _, c := range cases {
+}
+
+// each refusal once through the binary: exit 1, nothing sent; and the flag that lifts the size one
+func TestBodySetRefusesOnTheBinary(t *testing.T) {
+	t.Parallel()
+	const wish = "## wish\n\n* FRM-1:W1 (2026-10-30, dima): a thing\n* FRM-1:W2 (2026-10-30, dima): another\n"
+	const signed = "## signed\n\n✍️ signed 2026-10-23 · body c2146ea6\nmerge: pre-approved\n"
+	for _, c := range []struct {
+		name, pulled, edit string
+		flags              []string
+		said               string
+	}{
+		{"a W-line lost, --shrink or not", wish, strings.Split(wish, "* FRM-1:W2")[0], []string{"--shrink"}, "lost FRM-1:W2"},
+		{"a signed body edited past its sign", "above\n\n" + signed, "above, edited\n\n" + signed, nil, "ticket-sign.ts changed"},
+		{"a cut that --shrink lets through", strings.Repeat("a", 1000), "short", []string{"--shrink"}, ""},
+	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			server := liveBodyServer(t, pulled)
-			envelope, got := setAfterPull(t, server, strings.Repeat("b", c.size), c.flags...)
-			if refused := got.code == 1 && len(mutations(server)) == 0; refused != c.refused {
-				t.Fatalf("exit %d, %d mutations, want refused %v: %s", got.code, len(mutations(server)), c.refused, got.stdout)
+			server := liveBodyServer(t, c.pulled)
+			envelope, got := setAfterPull(t, server, c.edit, c.flags...)
+			code, sent := 1, 0
+			if c.said == "" {
+				code, sent = 0, 1
 			}
-			if said := fmt.Sprint(envelope["error"]); c.refused && (!strings.Contains(said, "199") || !strings.Contains(said, "1000")) {
-				t.Errorf("the refusal does not name both sizes: %s", said)
-			}
-			if next := fmt.Sprint(envelope["next"]); c.refused && !strings.Contains(next, "--shrink") {
-				t.Errorf("next %q does not name --shrink", next)
+			if got.code != code || len(mutations(server)) != sent || c.said != "" && !strings.Contains(fmt.Sprint(envelope["error"]), c.said) {
+				t.Errorf("exit %d, %d mutations, want %d and %d saying %q: %s", got.code, len(mutations(server)), code, sent, c.said, got.stdout)
 			}
 		})
 	}
@@ -237,7 +266,7 @@ func TestBodySetRefusesAnEmptyFile(t *testing.T) {
 }
 
 // a body quotes other wishes beside its own: a W-line is its whole id, the home it came from and its number
-func TestBodySetTellsWLinesOfTwoWishesApart(t *testing.T) {
+func TestBodyDamageTellsWLinesOfTwoWishesApart(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name, pulled, edit string
@@ -255,19 +284,13 @@ func TestBodySetTellsWLinesOfTwoWishesApart(t *testing.T) {
 			"## wish\n\n* [PK-9](https://x.test/PK-9):W1 (dima): a thing\n", "## wish\n\n* PK-9:W1 (dima): a thing\n", ""},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			server := liveBodyServer(t, c.pulled)
-			envelope, got := setAfterPull(t, server, c.edit, "--shrink")
-			said := fmt.Sprint(envelope["error"])
-			if refused := got.code == 1 && len(mutations(server)) == 0; refused != (c.lost != "") || !strings.Contains(said, c.lost) {
-				t.Errorf("exit %d, %d mutations, want refused %v naming %q: %s", got.code, len(mutations(server)), c.lost != "", c.lost, got.stdout)
-			}
-		})
+		if said, _, refused := damageOf(c.pulled, c.edit, true); refused != (c.lost != "") || !strings.Contains(said, c.lost) {
+			t.Errorf("%s: refused %v, want %v naming %q: %s", c.name, refused, c.lost != "", c.lost, said)
+		}
 	}
 }
 
-func TestBodySetRefusesALostWLine(t *testing.T) {
+func TestBodyDamageRefusesALostWLine(t *testing.T) {
 	t.Parallel()
 	const pulled = "## wish\n\n* FRM-1:W1 (2026-10-30, dima): a thing\n* FRM-1:W2 (2026-10-30, dima): another\n\n## decided\n\n* a call\n"
 	cases := []struct {
@@ -279,25 +302,15 @@ func TestBodySetRefusesALostWLine(t *testing.T) {
 		{"a W-line added", strings.Replace(pulled, "\n\n## decided", "\n* FRM-1:W3 (2026-11-10, dima): a third\n\n## decided", 1), ""},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			server := liveBodyServer(t, pulled)
-			envelope, got := setAfterPull(t, server, c.edit)
-			if c.lost == "" {
-				if got.code != 0 || len(mutations(server)) != 1 {
-					t.Errorf("exit %d, %d mutations, want the write: %s", got.code, len(mutations(server)), got.stdout)
-				}
-				return
-			}
-			if said := fmt.Sprint(envelope["error"]); got.code != 1 || len(mutations(server)) != 0 || !strings.Contains(said, c.lost) || strings.Contains(said, "W1") {
-				t.Errorf("exit %d, %d mutations, want a refusal naming only %s: %s", got.code, len(mutations(server)), c.lost, got.stdout)
-			}
-		})
+		said, _, refused := damageOf(pulled, c.edit, false)
+		if refused != (c.lost != "") || !strings.Contains(said, c.lost) || strings.Contains(said, "W1") {
+			t.Errorf("%s: refused %v, want %v naming only %q: %s", c.name, refused, c.lost != "", c.lost, said)
+		}
 	}
 }
 
 // a move to linear renumbers: the new line says in its stamp which line it was, and that old id is kept, not lost
-func TestBodySetKeepsARenumberedWLineItsStampNames(t *testing.T) {
+func TestBodyDamageKeepsARenumberedWLineItsStampNames(t *testing.T) {
 	t.Parallel()
 	const pulled = "## wish\n\n* PK-349:W1290 (2026-11-20 14:20, dima): the thing\n* PK-460:W1294 (2026-11-20 14:45, dima): another\n"
 	cases := []struct {
@@ -316,19 +329,13 @@ func TestBodySetKeepsARenumberedWLineItsStampNames(t *testing.T) {
 			"## wish\n\n* FRM-672:W1 (2026-11-20 14:20, dima): the thing, was PK-349:W1290\n* FRM-672:W2 (2026-11-20 14:45, dima, was PK-460:W1294): another\n", "PK-349:W1290"},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			server := liveBodyServer(t, pulled)
-			envelope, got := setAfterPull(t, server, c.edit, "--shrink")
-			said := fmt.Sprint(envelope["error"])
-			if refused := got.code == 1 && len(mutations(server)) == 0; refused != (c.lost != "") || !strings.Contains(said, c.lost) {
-				t.Errorf("exit %d, %d mutations, want refused %v naming %q: %s", got.code, len(mutations(server)), c.lost != "", c.lost, got.stdout)
-			}
-		})
+		if said, _, refused := damageOf(pulled, c.edit, true); refused != (c.lost != "") || !strings.Contains(said, c.lost) {
+			t.Errorf("%s: refused %v, want %v naming %q: %s", c.name, refused, c.lost != "", c.lost, said)
+		}
 	}
 }
 
-func TestBodySetHoldsASignedBlock(t *testing.T) {
+func TestBodyDamageHoldsASignedBlock(t *testing.T) {
 	t.Parallel()
 	const above = "## wish\n\n* FRM-1:W1 (2026-10-30, dima): a thing\n\n"
 	const block = "## signed\n\n✍️ signed 2026-10-23 · body c2146ea6\nmerge: pre-approved\n"
@@ -345,17 +352,10 @@ func TestBodySetHoldsASignedBlock(t *testing.T) {
 		{"a ticket with no sign block", above, above + "more\n", false},
 	}
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			server := liveBodyServer(t, c.pulled)
-			envelope, got := setAfterPull(t, server, c.edit)
-			if refused := got.code == 1 && len(mutations(server)) == 0; refused != c.refused {
-				t.Fatalf("exit %d, %d mutations, want refused %v: %s", got.code, len(mutations(server)), c.refused, got.stdout)
-			}
-			if said := fmt.Sprint(envelope["error"]) + fmt.Sprint(envelope["next"]); c.refused && !strings.Contains(said, "ticket-sign.ts changed") {
-				t.Errorf("the refusal does not name the sign door: %s", got.stdout)
-			}
-		})
+		said, next, refused := damageOf(c.pulled, c.edit, false)
+		if refused != c.refused || refused && !strings.Contains(said+next, "ticket-sign.ts changed") {
+			t.Errorf("%s: refused %v, want %v naming the sign door: %s, next %s", c.name, refused, c.refused, said, next)
+		}
 	}
 }
 
