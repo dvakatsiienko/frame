@@ -21,9 +21,9 @@ pre-commit:
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css}"
       run: bun x --no-install oxc-polish --check {staged_files} || [ $? -eq 2 ]
     lint:
-      # the code rules: a warning passes, an error stops the commit
+      # the code rules: a warning passes, an error stops the commit. --bun: the launcher names node, 0.07 s more a commit
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
-      run: bun x --no-install oxlint --quiet --no-error-on-unmatched-pattern {staged_files}
+      run: bun x --bun --no-install oxlint --quiet --no-error-on-unmatched-pattern {staged_files}
     # typecheck, test and mods read a temp copy of the index (script/index-run.sh): a peer session's half-done
     # edit in the shared checkout never blocks another session's commit (FRM-367)
     # typecheck and test go through turbo (FRM-740): a tree an earlier green already read replays, a --dry then its commit, a retry

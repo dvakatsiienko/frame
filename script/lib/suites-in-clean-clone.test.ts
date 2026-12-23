@@ -54,7 +54,7 @@ function run(turbo: (dir: string) => string, extra: NodeJS.ProcessEnv = {}) {
     {
       cwd:      repo,
       encoding: 'utf8',
-      // the versions turbo keys on are set, so no test spawns go, bun, node or claude to read them
+      // the versions turbo keys on are set, so no test spawns go, bun or claude to read them
       env:      {
         ...gitEnv(),
         PATH:            process.env.PATH,
@@ -66,7 +66,6 @@ function run(turbo: (dir: string) => string, extra: NodeJS.ProcessEnv = {}) {
         X_TURBO_CLAUDE:  'c',
         X_TURBO_GIT:     'git',
         X_TURBO_GO:      'g',
-        X_TURBO_NODE:    'n',
         ...extra,
       },
       timeout: 10_000,

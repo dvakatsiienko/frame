@@ -4,13 +4,7 @@
   "cacheMaxSize": "2GB",
   "envMode": "strict",
   "globalDependencies": ["turbo.json", "bun.lock"],
-  "globalEnv": [
-    "X_TURBO_GIT",
-    "X_TURBO_GO",
-    "X_TURBO_BUN",
-    "X_TURBO_NODE",
-    "X_TURBO_CLAUDE"
-  ],
+  "globalEnv": ["X_TURBO_GIT", "X_TURBO_GO", "X_TURBO_BUN", "X_TURBO_CLAUDE"],
   "globalPassThroughEnv": ["GATE_QUEUE_HELD", "TMPDIR"],
   "tasks": {
     "//#gate:test-clio": {
