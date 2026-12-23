@@ -5,4 +5,3 @@
 - 2026-12-21 15:08, dima, through clio: whoever runs a lane owns its glide card, alone: tilde on tilde's lanes, clio on any lane she runs; with tilde down clio takes them. whoever summons starry opens, steps and ends its card.
 
 - 2026-12-23 12:56, dima, on the herdr pair parked for the common fresh start: go, so herdr lane moves, then everyone else restarts
-- 2026-12-23 18:58, dima, through clio: in a 5h window's last 55 minutes nobody parks before 95 % used, the lanes go on. he may play on this Mac at night: big test runs go one lane at a time; a «park» of his comes through clio.
