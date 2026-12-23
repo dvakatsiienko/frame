@@ -43,11 +43,12 @@ while [ -n "$dir" ]; do
     dir=$(dirname "$dir")
 done
 
-# the formatter and the look, never the code rules: those run at the commit
+# the formatter and the look, never the code rules: those run at the commit. `bun x --bun` reaches the oxfmt it starts,
+# whose shebang names node
 if [ -n "$polished" ]; then
     while [ "$dir" != "/" ]; do
         polish="$dir/node_modules/.bin/oxc-polish"
-        [ -x "$polish" ] && { "$polish" "$path" >/dev/null 2>&1; break; }
+        [ -x "$polish" ] && { (cd "$dir" && bun x --bun --no-install oxc-polish "$path") >/dev/null 2>&1; break; }
         dir=$(dirname "$dir")
     done
     exit 0

@@ -17,9 +17,10 @@ pre-commit:
   parallel: true
   commands:
     format:
-      # the formatter and the look: --check names each file that would move. exit 2 is «every one of these is ignored», no red
+      # the formatter and the look: --check names each file that would move. exit 2 is «every one of these is ignored», no red.
+      # --bun: its own shebang names bun, but `bun x` starts the oxfmt it calls on node
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css}"
-      run: bun x --no-install oxc-polish --check {staged_files} || [ $? -eq 2 ]
+      run: bun x --bun --no-install oxc-polish --check {staged_files} || [ $? -eq 2 ]
     lint:
       # the code rules: a warning passes, an error stops the commit. --bun: without it the launcher starts node, 0.07 s more a commit
       glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
