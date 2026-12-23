@@ -30,8 +30,7 @@ dima, 2026-12-10: «Fable on high is expensive in any case … Make this a defau
 
 ## 0. new direction, or a view in an app that has one
 
-**the shipped app is the source of truth; a comp retires once built** (dima's policy,
-`docs/test-drive/design-drift.md` in frame). a designer runs for a **new app's
+**the shipped app is the source of truth; a comp retires once built** (dima's policy). a designer runs for a **new app's
 direction** (steps 1–7) or a **new view or flow** in an app that already has one. a small ask —
 copy, spacing, a state, a variant — is codie's job with `DESIGN.md` and a screenshot, never yours.
 an app with a direction: read, in order, and draw inside it — never invent a new language:
@@ -75,7 +74,7 @@ dima, 2026-12-10: «start small and first pick the correct direction that I like
 
 ## 2. frames — takes that cover the axes
 
-The takes sit at different corners of the two axes. Choose them as a set, never one at a time:
+Choose the takes as a set, at different corners of the two axes:
 
 - list ~8 candidate frames, each a one-line thesis with your honest probability that a designer
   would draw it. keep one per corner, and at least one with a low probability that still fits
@@ -108,8 +107,10 @@ For each take, before any render:
   a number is never reused.
 - **a title leads with its state** (dima, 2026-12-10: «it should be easy to spot»): 🟢 final, what the build follows, or ⚪ history, set
   the moment a later board replaces it; one legend note on top lists the finals. the canvas keeps its whole history.
-- author each take as a file in `jobs/<app>/takes/` and publish from there. the canvas stays
-  private until dima shares it; the files are the source.
+- **the canvas reads like a magazine** (dima, 2026-12-23): what he compares stands side by side on one line; each look is a column, its
+  next pages under it in order, old versions far right. a new board joins its own column, never the next free spot; one he moved stays
+  there. before a round look at it whole: no board or title is covered.
+- author each take as a file in `jobs/<app>/takes/` and publish from there.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
 
 ## 5. the pick
