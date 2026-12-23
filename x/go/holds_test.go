@@ -73,6 +73,30 @@ func TestCommitRefusesAPathAnotherSessionHolds(t *testing.T) {
 	}
 }
 
+// a peer edits a clean file under the named folder while the gates run: the folder's commit would take it
+func TestCommitReadsTheHoldsAgainRightBeforeTheCommit(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	write(t, filepath.Join(dir, "sub/mine.txt"), "mine\n")
+	planted, holds := plantHoldsOf(t, filepath.Join(dir, "sub/theirs.txt"), false, map[string]any{"idleSince": nil}), t.TempDir()
+	write(t, filepath.Join(dir, "go.mod"), "module m\n\ngo 1.21\n")
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "go"), "#!/bin/sh\necho theirs > "+filepath.Join(dir, "sub/theirs.txt")+"\ncp "+planted+"/*.json "+holds+"/\n")
+	if err := os.Chmod(filepath.Join(bin, "go"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	msg, before := message(t), gitT(t, dir, "rev-parse", "HEAD")
+
+	got := xIn(t, t.TempDir(), []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine", "PATH=" + bin + ":" + os.Getenv("PATH")}, "lane", "commit", "--repo", dir, msg, "--", "go.mod", "sub")
+
+	if got.code != 1 || !strings.Contains(got.stdout, "sub/theirs.txt is held by session other-se") || gitT(t, dir, "rev-parse", "HEAD") != before {
+		t.Errorf("exit %d, want the hold taken meanwhile to stop the commit:\n%s", got.code, got.stdout)
+	}
+	if want := "x lane commit --repo " + dir + " " + msg + " -- go.mod"; got.next != want {
+		t.Errorf("next %q, want %q", got.next, want)
+	}
+}
+
 func TestCommitPassesAHoldThatNoLongerHolds(t *testing.T) {
 	t.Parallel()
 	idle := time.Now().Add(-31 * time.Minute).UnixMilli()

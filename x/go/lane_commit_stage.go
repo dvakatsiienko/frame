@@ -7,23 +7,27 @@ import (
 	"time"
 )
 
-func peerHoldsStep(r *Run, tree string, paths, typed []string, retryHead string) error {
+func peerHoldsStep(r *Run, tree string, paths, typed []string, retry commitRetry) error {
 	return r.Step("holds", "the paths another session holds", func() (string, error) {
-		held, err := heldByOthers(tree, paths)
-		if err != nil {
-			return "", err
-		}
-		if len(held) > 0 {
-			// heldByOthers reads root-form paths; the retry reruns from this cwd, so it names them as typed
-			for i := range held {
-				if at := slices.Index(paths, held[i].named); at >= 0 && at < len(typed) {
-					held[i].named = typed[at]
-				}
-			}
-			return "", heldFail(held, retryHead, typed)
-		}
-		return "none held by another session", nil
+		return "none held by another session", refuseHeld(tree, paths, typed, retry)
 	})
+}
+
+func refuseHeld(tree string, paths, typed []string, retry commitRetry) error {
+	held, err := heldByOthers(tree, paths)
+	if err != nil {
+		return err
+	}
+	if len(held) == 0 {
+		return nil
+	}
+	// heldByOthers reads root-form paths; the retry reruns from this cwd, so it names them as typed
+	for i := range held {
+		if at := slices.Index(paths, held[i].named); at >= 0 && at < len(typed) {
+			held[i].named = typed[at]
+		}
+	}
+	return heldFail(held, retry, typed)
 }
 
 // the named paths formatted, a mod among them validated, then staged

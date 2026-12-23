@@ -340,5 +340,8 @@ func discard(path string) error {
 	if out, err := exec.Command("trash", path).CombinedOutput(); err != nil {
 		return fmt.Errorf("trash %s: %v %s", path, err, strings.TrimSpace(string(out)))
 	}
+	if exists(path) {
+		return fmt.Errorf("trash %s answered with no error and left the file where it was", path)
+	}
 	return nil
 }

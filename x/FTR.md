@@ -120,8 +120,8 @@
 - ⬜ `x lane commit` retries a timeout-only red once (FRM-470)
   - given the hook reds only `test` or `mods`, every failed row a timeout, when `x lane commit` runs, then the commit runs once more and the step says so
   - given a real red, another gate red, or a file that did not load, then no retry
-- ⬜ a merge standing on main is ended by its owner alone (FRM-785)
-  - given a merge under way in a checkout on main, when `x lane commit` runs there, with or without `--repo`, then it refuses, names every staged file, and `next` holds the owner's `git -C <root> commit --no-edit`; read again after the wait for the turn and right before the commit
+- ⬜ a merge, a cherry-pick or a revert standing on main is ended by its owner alone (FRM-785)
+  - given one of the three under way in a checkout on main, when `x lane commit` runs there, with or without `--repo`, then it refuses, names every staged file, and `next` holds the owner's `git -C <root> commit --no-edit`, or `cherry-pick --continue`, `revert --continue`; nothing is staged; read again after the wait for the turn and right before the commit
   - given `x lane merge-main` on main, with a merge standing or one it just stopped on a conflict, then the same words
   - given a merge on any other branch, then `x lane commit` concludes it
   - decision: x can't tell whose merge it is, so git's own command is the one door, and a stranger's staged file is seen before it goes along
@@ -171,6 +171,7 @@
   - given the held file named by any spelling git takes (from the root, from a subfolder, absolute, through a symlinked folder, `:/`, a quoted glob), then the same refusal; `:(…)`, `:!…` and a bare `:` exit 2 (FRM-785)
   - given the holder idle 30 min, its pid dead or reused by a process started at another time, or the hold landed and clean, then the path is free — the mod's own release checks
   - given a `ps` or a `git status` that fails to run, then the hold stands: only a process that is gone, or a folder gone or outside git, frees it; a holds folder or file that does not open stops the commit, a torn one holds nothing (FRM-785)
+  - given a peer that takes a file under a named folder while the gates run or the lock is held, then the holds are read again right before the commit and it refuses; the retry line keeps `--repo`, `--dry` and `--bump`
   - given the mod's private store renamed away, then the same verdicts: the holds file is the one door
   - given a session with no holds file (it started on the old mod), then its holds are read from the mod's store keys; a session with a holds file never is (until: the release after FRM-571)
   - decision: reads the mod's holds files instead of a diff snapshot (grill 2026-10-09; the store until FRM-571); this session's own holds (`CLAUDE_CODE_SESSION_ID`) never refuse
@@ -512,7 +513,7 @@
   - given a pending handoff of the same thread
   - when `write --replaces <slug>` runs
   - then the sibling is gone, the new file stands alone and inherits its `-shared`; a slug matching nothing is exit 2 and writes nothing
-  - given the write fails, then the sibling stays; given its removal fails, or the process dies before it, then both stand (FRM-785)
+  - given the write fails, then the sibling stays; given its removal fails, or the process dies before it, then both stand; a `trash` that answers yes and leaves the file counts as a failed one, an ingest says `kept` (FRM-785)
   - decision: the new file lands whole first and the old one goes after: the window is two files, never none
 - ⬜ a handoff store that does not read is never called clean (FRM-785)
   - given a store folder with no right to read, or a store or a shelf that is a link to nothing, when `list`, `peek`, `ingest`, `write --replaces` or `delete --all` runs, then exit 1 with the reason; a store not made yet under a shelf that stands is empty
@@ -742,12 +743,12 @@
   - given an empty list and a name linear does not know (a typo'd state, label, project, milestone or team), then exit 2 naming it
   - decision: no default team — a bare list covers both teams (dima, 2026-10-07)
 - ✅ `x linear body` pulls a description to a file and writes it back safely
-  - makes: the body in `~/.local/state/x/linear/bodies/<session>/<id>.md` (or `--to <file>`), and one record a pulled file in `~/.local/state/x/linear/pulls/`: the ticket, linear's text and `updatedAt` at the pull, the size
+  - makes: the body in `~/.local/state/x/linear/bodies/<session>/<id>.md` (or `--to <file>`), and one record a pulled file in `~/.local/state/x/linear/pulls/`: the ticket, linear's text and `updatedAt` at the pull, the size; each text x saw a ticket hold stays 14 days in `~/.local/state/x/linear/texts/<id>/`
   - given a ticket
   - when `x linear body <id>` runs, then its description lands in the file, byte for byte
   - when `x linear body <id> --set <file>` runs after a pull and the ticket is unchanged, then the file becomes the description, and the envelope names the actor
   - given the ticket's text changed since this very file was pulled (a peer's edit, dima's words), whatever was pulled to other files since, then nothing is written: exit 1, and `next` pulls to `<file>.theirs`, where the edit goes, and sets that file, so both texts stay; a ticket whose label or state alone moved is set (FRM-785)
-  - given a file this session never pulled or set for the ticket (a scratch file, one another session or another ticket used, a pipe), then the session's own pull judges it, unless the file is the older of the two or lacks a line somebody else added since; else nothing is written and `next` is the same `.theirs` road
+  - given a file this session never pulled or set for the ticket (a scratch file, one another session or another ticket used, a pipe), then the session's own pull judges it, unless the file is the older of the two, or its words are as near to another text the ticket held in the last 14 days (pulled, set or read by any session here, a text this session replaced itself aside); so an edit moved aside, renamed or left from before a `/clear` is still known as old; else nothing is written and `next` is the same `.theirs` road
   - given a scratch file pulled from another ticket whose text reads more like that ticket, then it is not set on this one
   - given a signed ticket, then each `next` ends in the session's own pull and its stamp, since `ticket-sign.ts` stamps that file alone
   - decision: a line this session itself set never makes its own later scratch «old», so a subagent and its parent that both edit one ticket from one text can still drop each other's line: refusing it would stop every reworded line of a session's next draft (24 Dec)
@@ -790,7 +791,7 @@
   - given `x linear set <id> --state Done` on a ticket a lane spec holds, then the reds `x lane landed <id>` would print go to stderr and the envelope's `landedReds` before the move, which still lands: a warning, never a refusal (FRM-572 exit 7)
 - ✅ `x linear set <id> --state Done|Canceled` refuses a closing word that gives a wish line or a done-test line no verdict
   - given a ticket whose `## wish` holds W-lines in any form linear keeps (`FRM-N:Wn`, a bare `Wn` of its own, `from FRM-N:Wn`, a linked id, indented, an id with no bullet, a range `Wa–Wb`) and whose `## 🎯 done test` holds bullets
-  - when `x linear set <id> --state Done` (or `Canceled`) runs, then it refuses with exit 1 and no write, naming each W id the `## closing word` never holds (`Wn`, a range `Wa–Wb`, `FRM-N:Wn`, plain or linked; a joined ticket's line needs its own prefix; the first 12 listed, the rest counted) and the done-test bullets it has no bullet for, and `Next` is the body edit; with every id named and a bullet each, or nothing to answer, the move lands as before; any other state never reads the body
+  - when `x linear set <id> --state Done` (or `Canceled`) runs, then it refuses with exit 1 and no write, naming each W id the `## closing word` never holds (`Wn`, a range `Wa–Wb`, `FRM-N:Wn`, plain or linked; `W1 - 3 commits` is no range; a wish line may be bold, numbered or start with `+`; a joined ticket's line needs its own prefix; the first 12 listed, the rest counted) and the done-test bullets it has no bullet for, and `Next` is the body edit; with every id named and a bullet each, or nothing to answer, the move lands as before; any other state never reads the body
   - decision: it checks that a verdict is there, never what it says (met, moved FRM-N, open → Todo is clio's reading); `x lane landed` stays a warning (crow's catch, four bad closes, 3 Dec)
 - ✅ `x linear link <id> blocks|related|duplicate <targets…>` relates tickets in one request
   - given a ticket, a kind and one or more targets, all by `FRM-N`

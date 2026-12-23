@@ -11,7 +11,10 @@ import (
 func commitPaths(tree string, call commitCall) ([]string, error) {
 	prefix := ""
 	if call.repo != "" {
-		prefix = prefixInside(tree, call.startCwd)
+		// a worktree nested in the repo is another tree: a path typed there reads from the repo's root
+		if own, _ := gitIn(call.startCwd, "rev-parse", "--show-toplevel"); own.out == tree {
+			prefix = prefixInside(tree, call.startCwd)
+		}
 	} else if shown, _ := git("rev-parse", "--show-prefix"); shown.ok {
 		prefix = shown.out
 	}

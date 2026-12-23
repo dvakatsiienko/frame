@@ -298,7 +298,7 @@ func TestPullsOfOneFileAtOnceLeaveItsOwnRecord(t *testing.T) {
 		var all sync.WaitGroup
 		for n := range 8 {
 			all.Go(func() {
-				if _, err := writePull(pull{ID: "FRM-1", File: file}, "", strings.Repeat(fmt.Sprint(n), 5000)); err != nil {
+				if _, err := writePull(pull{ID: "FRM-1", File: file}, strings.Repeat(fmt.Sprint(n), 5000)); err != nil {
 					t.Error(err)
 				}
 			})
@@ -467,6 +467,45 @@ func TestASetFromAPipeWorksEachTime(t *testing.T) {
 	}
 }
 
+func TestAnInsertFromAnOpenPipeHoldsNoOther(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one\nend")
+	pipe, block := w.at("pipe"), w.at("block")
+	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	write(t, block, "mine\n")
+	open := make(chan int, 1)
+	go func() {
+		_, code := w.call("--insert", pipe, "--before", "end")
+		open <- code
+	}()
+	// it opens once the call reads it, and stays open past the second insert
+	writer, err := os.OpenFile(pipe, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan int, 1)
+	go func() {
+		_, code := w.call("--insert", block, "--before", "end")
+		done <- code
+	}()
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Errorf("exit %d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("an insert waits behind another's open pipe")
+	}
+	_, _ = writer.WriteString("late\n")
+	_ = writer.Close()
+	<-open
+	if !strings.Contains(w.body(), "mine") || !strings.Contains(w.body(), "late") {
+		t.Errorf("linear holds %q, want both inserts", w.body())
+	}
+}
+
 func TestTwoInsertsAtOnceLoseNone(t *testing.T) {
 	t.Parallel()
 	w := newPullWorld(t, "one\nend")
@@ -494,7 +533,7 @@ func TestThePruneLeavesAnUnsetEdit(t *testing.T) {
 	outside, keep, gone := filepath.Join(t.TempDir(), "mine.md"), filepath.Join(bodies, "s-4", "FRM-5.md"), filepath.Join(bodies, "s-5", "FRM-6.md")
 	oldPlain, oldEdited := filepath.Join(bodies, "s-6", "FRM-7.md"), filepath.Join(bodies, "s-7", "FRM-8.md")
 	for _, file := range []string{fresh, stale, edited, outside, keep, gone} {
-		if isEdit, err := writePull(pull{ID: "FRM-1", File: file}, "x", "x"); isEdit || err != nil {
+		if isEdit, err := writePull(pull{ID: "FRM-1", File: file}, "x"); isEdit || err != nil {
 			t.Fatal(isEdit, err)
 		}
 	}

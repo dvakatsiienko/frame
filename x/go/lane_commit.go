@@ -31,7 +31,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	}
 	name, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
 	r.Open(name.out)
-	if err := refuseMergeOnMain(tree, name.out); err != nil {
+	if err := refuseStandingOnMain(tree, name.out); err != nil {
 		return nil, err
 	}
 	if err := dryRefusal(tree, call); err != nil {
@@ -53,8 +53,8 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	}); err != nil {
 		return nil, err
 	}
-	// a merge may have started in the wait
-	if err := refuseMergeOnMain(tree, name.out); err != nil {
+	// a merge or a cherry-pick may have started in the wait
+	if err := refuseStandingOnMain(tree, name.out); err != nil {
 		return nil, err
 	}
 	var dryIndex []string
@@ -83,7 +83,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 			undoBump()
 		}
 	}()
-	if err := peerHoldsStep(r, tree, paths, call.paths, retry.head); err != nil {
+	if err := peerHoldsStep(r, tree, paths, call.paths, retry); err != nil {
 		return nil, err
 	}
 	present, paths, err := sortCommitPaths(call, paths)
@@ -110,10 +110,10 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	}
 
 	if call.dry {
-		return dryCommit(r, tree, message, dryIndex, "x lane commit --dry "+retry.rest(), "x lane commit "+retry.rest())
+		return dryCommit(r, tree, message, dryIndex, retry.verb+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	sha, took, stopped := commitHooked(r, tree, name.out, message, "x lane commit "+retry.rest(), paths)
+	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, call.paths, paths)
 	// from here the bump is in HEAD: a refresh that fails must not take it back
 	landed = stopped == nil
 	if stopped != nil {

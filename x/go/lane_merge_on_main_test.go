@@ -94,6 +94,38 @@ func TestAMergeOnMainIsEndedByItsOwnerAlone(t *testing.T) {
 	}
 }
 
+// git refuses a commit beside a cherry-pick or a revert only once this one's file is staged into it
+func TestACherryPickOrARevertOnMainIsEndedByItsOwnerAlone(t *testing.T) {
+	t.Parallel()
+	for _, standing := range []string{"cherry-pick", "revert"} {
+		t.Run(standing, func(t *testing.T) {
+			t.Parallel()
+			dir := repo(t)
+			for _, line := range []string{"two\n", "three\n"} {
+				write(t, filepath.Join(dir, "readme.txt"), line)
+				gitT(t, dir, "commit", "-q", "-am", line)
+			}
+			// gitT ends the test on the exit 1 a conflict answers
+			stop := exec.Command("git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.com", standing, "HEAD~1")
+			stop.Dir, stop.Env = dir, cleanEnv()
+			_ = stop.Run()
+			write(t, filepath.Join(dir, "stranger.txt"), "a stranger's\n")
+			gitT(t, dir, "add", "stranger.txt")
+			write(t, filepath.Join(dir, "mine.txt"), "mine\n")
+			index := gitT(t, dir, "status", "--porcelain")
+
+			got := xIn(t, dir, nil, "lane", "commit", message(t), "--", "mine.txt")
+
+			if said := envelopeOf(got).Error; got.code != 1 || !strings.Contains(said, "mid-"+standing+" on main") || !strings.Contains(said, "stranger.txt") || !strings.Contains(got.next, standing+" --continue`") {
+				t.Errorf("exit %d, error %q, next %q", got.code, said, got.next)
+			}
+			if now := gitT(t, dir, "status", "--porcelain"); now != index {
+				t.Errorf("the index moved from %q to %q", index, now)
+			}
+		})
+	}
+}
+
 func TestAConflictOnMainNamesTheOwnersCommands(t *testing.T) {
 	t.Parallel()
 	dir := mergeStoppedOn(t, "main", true)
@@ -128,7 +160,7 @@ func TestAMergeOnMainWhoseFilesDoNotListSaysSo(t *testing.T) {
 	dir := mergeStoppedOn(t, "main", false)
 	write(t, filepath.Join(dir, ".git/index"), "torn")
 
-	if fail := mergeOnMainFail(dir); strings.Contains(fail.Msg, "nothing") || strings.Contains(fail.Next, "commit") {
+	if fail := standingOnMainFail(dir, "merge"); strings.Contains(fail.Msg, "nothing") || strings.Contains(fail.Next, "commit") {
 		t.Errorf("%s · %s", fail.Msg, fail.Next)
 	}
 }

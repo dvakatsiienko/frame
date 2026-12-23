@@ -130,19 +130,22 @@ func TestCommitFromASubfolderNamesTheTypedPathInAHeldRetry(t *testing.T) {
 func TestCommitWithRepoResolvesPathsFromTheCwdOnlyInsideThatRepo(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name, path string
-		isInside   bool
+		name, path, cwd string
 	}{
-		{"the cwd sits inside the repo", "a.txt", true},
-		{"the cwd sits outside the repo", "sub/a.txt", false},
+		{"the cwd sits inside the repo", "a.txt", "sub"},
+		{"the cwd sits outside the repo", "sub/a.txt", ""},
+		{"the cwd sits in a worktree nested in the repo", "sub/a.txt", "wt/tree"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			dir := subRepo(t)
 			write(t, filepath.Join(dir, "sub/a.txt"), "two\n")
 			cwd := t.TempDir()
-			if c.isInside {
-				cwd = filepath.Join(dir, "sub")
+			if c.cwd != "" {
+				cwd = filepath.Join(dir, c.cwd)
+			}
+			if c.cwd == "wt/tree" {
+				gitT(t, dir, "worktree", "add", "-q", "-b", "nested", cwd)
 			}
 
 			got := xIn(t, cwd, nil, "lane", "commit", "--repo", dir, message(t), "--", c.path)

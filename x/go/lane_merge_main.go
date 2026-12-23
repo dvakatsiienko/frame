@@ -14,7 +14,7 @@ func mergeMain(r *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := refuseMergeOnMain(root, name); err != nil {
+	if err := refuseStandingOnMain(root, name); err != nil {
 		return nil, err
 	}
 	// git stops a merge over staged work with a line that names no file; the order out of it is said here, before anything moves
@@ -44,7 +44,7 @@ func mergeMain(r *Run, _ []string, _ Flags) (any, error) {
 		if !merged.ok {
 			conflicts, _ := git("diff", "--name-only", "--diff-filter=U")
 			if name == "main" && midMerge("") {
-				stopped := mergeOnMainFail(root)
+				stopped := standingOnMainFail(root, "merge")
 				stopped.Msg = gitReason(merged.log) + "; " + stopped.Msg
 				return "", stopped
 			}

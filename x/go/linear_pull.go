@@ -25,10 +25,8 @@ type pull struct {
 	Size      int    `json:"size"`
 	// nil when linear's text at that stamp is not known: then the stamp alone says whether the ticket moved
 	Base *string `json:"base,omitempty"`
-	// the lines somebody else put into linear's text, or took out of it, since this file was first pulled: an edit written elsewhere
-	// that lacks one of the first or holds one of the second still stems from an older text
-	Gained []string `json:"gained,omitempty"`
-	Lost   []string `json:"lost,omitempty"`
+	// the versions of linear's text this session itself replaced with a set: a later text that reads like one drops nobody else's words
+	Settled []string `json:"settled,omitempty"`
 	// a hash of the text x itself last wrote to the file: any other text there is an edit
 	Wrote string `json:"wrote,omitempty"`
 	// the file's own time at the write, unix nanoseconds: a source older than it was not edited from this text
@@ -149,9 +147,12 @@ func savePull(p pull) error {
 	if err != nil {
 		return err
 	}
-	path := pullPath(p.File)
+	return writeWhole(pullPath(p.File), raw)
+}
+
+func writeWhole(path string, body []byte) error {
 	whole := fmt.Sprintf("%s.%d.tmp", path, os.Getpid())
-	if err := os.WriteFile(whole, raw, 0o644); err != nil {
+	if err := os.WriteFile(whole, body, 0o644); err != nil {
 		return err
 	}
 	return os.Rename(whole, path)
@@ -159,8 +160,7 @@ func savePull(p pull) error {
 
 // writePull is the one writer of a pulled file: it never writes over an edit, and a file x holds no record of is one.
 // isEdit says the file held one, and then nothing was written
-// seen is linear's text as it stood before this call wrote any of its own
-func writePull(p pull, seen, text string) (isEdit bool, err error) {
+func writePull(p pull, text string) (isEdit bool, err error) {
 	if isStream(p.File) {
 		return false, os.WriteFile(p.File, []byte(text), 0o644)
 	}
@@ -181,9 +181,13 @@ func writePull(p pull, seen, text string) (isEdit bool, err error) {
 	if len(held) > 0 && string(held) != text && (state != knownPull || last.holdsEdit(held)) {
 		return true, nil
 	}
-	// a file moved aside leaves its record, and the edit in it still stems from there
-	if state == knownPull && last.ID == p.ID {
-		p.Gained, p.Lost = last.othersLines(seen, text)
+	if state == knownPull && last.ID == p.ID && last.Session == pullSession() {
+		p.Settled = append(p.Settled, last.Settled...)
+	}
+	if p.Base != nil {
+		if err := keepText(p.ID, *p.Base, *p.Base); err != nil {
+			return false, err
+		}
 	}
 	if err := os.WriteFile(p.File, []byte(text), 0o644); err != nil {
 		return false, err
@@ -203,12 +207,12 @@ func editFail(id, file string) *Fail {
 }
 
 // pullOf is the pull a source is judged by. its own record knows the text it was edited from when this session pulled or set it for
-// this ticket. any other source, an edit written beside the session's own pull, is judged by that pull, unless it is older or still
-// stands on a text the pull replaced; then nothing says which text it was edited from
+// this ticket. any other source, an edit written beside the session's own pull, is judged by that pull, unless it is older than it or
+// reads as near to another text the ticket held; then nothing says which text it was edited from
 func pullOf(id, source, text string) (pull, *Fail) {
 	fail := &Fail{Refused: true, Msg: "no pull of " + id + " says which text " + source + " was edited from; nothing was written", Next: freshNext(id, source, text, text)}
 	cache, cached := readPull(pullFile(id))
-	isJudge := cached == knownPull && cache.ID == id && cache.At != 0 && !cache.isBehind(text)
+	isJudge := cached == knownPull && cache.ID == id && cache.At != 0 && cache.Base != nil && !cache.isOutread(text)
 	if isStream(source) {
 		if isJudge {
 			return cache, nil
@@ -221,13 +225,12 @@ func pullOf(id, source, text string) (pull, *Fail) {
 		return pull{}, fail
 	}
 	isJudge = isJudge && info.ModTime().UnixNano() >= cache.At
-	if state == knownPull && own.ID == id {
-		isMine := own.Session == pullSession()
-		// the file was written again from a newer pull only if it holds all that came between the two
-		isJudge = isJudge && own.Base != nil && cache.Base != nil && !(pull{Base: own.Base}).behindOf(*cache.Base, text)
-		if isMine && !(isJudge && cache.At > own.At) {
-			return own, nil
+	if state == knownPull && own.ID == id && own.Session == pullSession() {
+		// the file was written again from the session's newer pull only when it reads more like that one
+		if isJudge && cache.At > own.At && own.Base != nil && isNearer(text, *cache.Base, *own.Base) {
+			return cache, nil
 		}
+		return own, nil
 	}
 	// a body pulled from another ticket and set on this one by mistake reads more like that ticket than like this one
 	isAnothers := state == knownPull && own.ID != id && own.Base != nil && linesShared(text, *own.Base) > linesShared(text, deref(cache.Base))
@@ -235,22 +238,6 @@ func pullOf(id, source, text string) (pull, *Fail) {
 		return pull{}, fail
 	}
 	return cache, nil
-}
-
-// behindOf says a text lacks a line linear's text gained since this pull, or holds one it lost
-func (p pull) behindOf(now, text string) bool {
-	was, has := lineSet(deref(p.Base)), lineSet(now)
-	for line := range has {
-		if !was[line] {
-			p.Gained = append(p.Gained, line)
-		}
-	}
-	for line := range was {
-		if !has[line] {
-			p.Lost = append(p.Lost, line)
-		}
-	}
-	return p.isBehind(text)
 }
 
 // isStream: a pipe or a heredoc. zsh hands a heredoc over as a file, so the path says it too
@@ -268,41 +255,6 @@ func linesShared(a, b string) int {
 		}
 	}
 	return shared
-}
-
-// othersLines carries the two lists on over a pull or a set: what linear's text gained or lost since the last base was not this
-// session's doing; a line the new text settles, kept or dropped by whoever saw it, leaves its list
-func (p pull) othersLines(seen, text string) (gained, lost []string) {
-	now, was, has := lineSet(text), lineSet(deref(p.Base)), lineSet(seen)
-	if p.Base == nil {
-		was = has
-	}
-	collect := func(listed []string, from, not map[string]bool, isKept bool) []string {
-		all := map[string]bool{}
-		for _, line := range listed {
-			all[line] = true
-		}
-		for line := range from {
-			all[line] = all[line] || !not[line]
-		}
-		var kept []string
-		for line, isOthers := range all {
-			if isOthers && now[line] == isKept {
-				kept = append(kept, line)
-			}
-		}
-		slices.Sort(kept)
-		return kept
-	}
-	return collect(p.Gained, has, was, true), collect(p.Lost, was, has, false)
-}
-
-// isBehind says a text still stems from what this pull's base replaced. the file's time alone can't say it: an old edit saved once
-// more is young
-func (p pull) isBehind(text string) bool {
-	now := lineSet(text)
-	return slices.ContainsFunc(p.Gained, func(line string) bool { return !now[line] }) ||
-		slices.ContainsFunc(p.Lost, func(line string) bool { return now[line] })
 }
 
 func lineSet(text string) map[string]bool {
@@ -392,6 +344,13 @@ func prunePulls(now time.Time, keep string) (edited []string) {
 			_ = os.Remove(filepath.Dir(p.File))
 		}
 	}
+	texts, _ := filepath.Glob(filepath.Join(textsDir(), "*", "*"))
+	for _, path := range texts {
+		if info, err := os.Stat(path); err == nil && now.Sub(info.ModTime()) >= pullKept {
+			_ = os.Remove(path)
+			_ = os.Remove(filepath.Dir(path))
+		}
+	}
 	paths, _ := filepath.Glob(filepath.Join(pullsDir(), "*.json"))
 	for _, path := range paths {
 		var p pull
@@ -418,12 +377,14 @@ func recordSet(id, source, seen, sent string, p pull, saved savedBody) (edited [
 	if saved.restamped {
 		text = saved.text
 	}
-	p.Gained, p.Lost = p.othersLines(seen, text)
+	p.Settled = append(p.Settled, textSum(seen))
 	p.ID, p.Base = id, nil
+	version := sent
 	// a line typed between the write and the read carries another stamp: that text was never seen by whoever edits next
 	if saved.updatedAt == p.UpdatedAt {
-		p.Base = &saved.text
+		p.Base, version = &saved.text, saved.text
 	}
+	keptErr := keepText(id, sent, version)
 	p.Size = max(p.Size, len(text))
 	err = func() error {
 		if isStream(source) {
@@ -446,12 +407,12 @@ func recordSet(id, source, seen, sent string, p pull, saved savedBody) (edited [
 	}()
 	cache := pullFile(id)
 	if isOwnPull(id, source) {
-		return nil, err
+		return nil, errors.Join(err, keptErr)
 	}
 	p.File = cache
-	isEdit, cacheErr := writePull(p, seen, text)
+	isEdit, cacheErr := writePull(p, text)
 	if isEdit {
 		edited = []string{cache}
 	}
-	return edited, errors.Join(err, cacheErr)
+	return edited, errors.Join(err, keptErr, cacheErr)
 }

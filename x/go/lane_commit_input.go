@@ -65,6 +65,9 @@ func commitRetryLines(call commitCall) commitRetry {
 		bumpFlag = "--bump " + call.bumpName + " "
 	}
 	verb := "x lane commit "
+	if call.repo != "" {
+		verb += "--repo " + quote(call.repo) + " "
+	}
 	if call.dry {
 		verb += "--dry "
 	}
@@ -87,22 +90,25 @@ func enterMain(repo string) error {
 		return &Fail{Refused: true, Msg: fmt.Sprintf("%s is on %s, not main", root.out, cmp.Or(name.out, "a detached HEAD")),
 			Next: "switch " + root.out + " to main, then rerun"}
 	}
-	if err := refuseMergeOnMain(root.out, name.out); err != nil {
+	if err := refuseStandingOnMain(root.out, name.out); err != nil {
 		return err
 	}
 	return os.Chdir(root.out)
 }
 
-// a commit mid-merge takes no paths, so on the shared main it would conclude somebody's merge under this message; x cannot
-// tell whose it is, so its owner ends it with git. a merge on a lane's own branch is that lane's, and lane commit concludes it
-func refuseMergeOnMain(root, branch string) error {
-	if branch != "main" || !midMerge(root) {
+// a commit mid-merge takes no paths, so on the shared main it would conclude somebody's merge under this message, and git refuses
+// one beside a cherry-pick or a revert only once this commit's files are staged into it; x cannot tell whose it is, so its owner ends it with git. a merge on a lane's own branch is that lane's, and lane commit concludes it
+func refuseStandingOnMain(root, branch string) error {
+	if branch != "main" {
 		return nil
 	}
-	return mergeOnMainFail(root)
+	if standing := standingIn(root); standing != "" {
+		return standingOnMainFail(root, standing)
+	}
+	return nil
 }
 
-func mergeOnMainFail(root string) *Fail {
+func standingOnMainFail(root, standing string) *Fail {
 	var unread error
 	files := func(args ...string) []string {
 		listed, err := gitBytes(root, append([]string{"diff", "--name-only", "--no-renames", "-z"}, args...)...)
@@ -121,10 +127,14 @@ func mergeOnMainFail(root string) *Fail {
 	}
 	staged := slices.DeleteFunc(files("--cached"), func(file string) bool { return slices.Contains(conflicts, file) })
 	if unread != nil {
-		return &Fail{Refused: true, Msg: root + " is mid-merge on main, and git could not list what is staged there: " + unread.Error(), Next: at + "status"}
+		return &Fail{Refused: true, Msg: root + " is mid-" + standing + " on main, and git could not list what is staged there: " + unread.Error(), Next: at + "status"}
 	}
-	return &Fail{Refused: true, Msg: root + " is mid-merge on main, and only the merge's owner ends it" + msg + "; staged there, all of it goes into the merge: " + cmp.Or(strings.Join(staged, ", "), "nothing"),
-		Next: "its owner: " + resolve + "`" + at + "commit --no-edit`; anyone else: wait for it or ask them, then rerun"}
+	end := "commit --no-edit"
+	if standing != "merge" {
+		end = standing + " --continue"
+	}
+	return &Fail{Refused: true, Msg: root + " is mid-" + standing + " on main, and only the " + standing + "'s owner ends it" + msg + "; staged there, all of it goes into the " + standing + ": " + cmp.Or(strings.Join(staged, ", "), "nothing"),
+		Next: "its owner: " + resolve + "`" + at + end + "`; anyone else: wait for it or ask them, then rerun"}
 }
 
 // stdinMessage saves the message piped on stdin to a temp file the commit reads, refusing an empty one

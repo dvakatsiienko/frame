@@ -17,8 +17,8 @@ import (
 var (
 	// an id in the closing word, alone or the first of a range: `W3`, `FRM-8:W1`, `W1–W4`, `FRM-5:W1–3`, its ticket plain or as the
 	// link linear makes of it, `[FRM-8](…):W1`
-	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:\s?(?:–|—|-|\.\.|…)\s?W?(\d+)\b)?`)
-	bulletRow = regexp.MustCompile(`^\s*[*-]\s+`)
+	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:(?:–|—|-|\.\.|…)W?(\d+)\b|\s?(?:–|—|-|\.\.|…)\s?W(\d+)\b)?`)
+	bulletRow = regexp.MustCompile(`^\s*(?:[*+-]|\d+[.)])\s+`)
 )
 
 type closeGap struct {
@@ -49,8 +49,8 @@ func closeGaps(id, body string) closeGap {
 		prefix := cmp.Or(at[1], id)
 		from, _ := strconv.Atoi(at[2])
 		to := from
-		if at[3] != "" {
-			to, _ = strconv.Atoi(at[3])
+		if end := cmp.Or(at[3], at[4]); end != "" {
+			to, _ = strconv.Atoi(end)
 		}
 		for n := from; n <= min(to, from+500); n++ {
 			cited[prefix+":W"+strconv.Itoa(n)] = true

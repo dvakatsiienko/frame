@@ -60,11 +60,6 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 				return nil, usageFail("--insert takes no --"+other+": it pulls, inserts and writes in one call", "x linear body "+id+" --insert "+source+" --before '<line>'")
 			}
 		}
-		release, err := lockTicket(id)
-		if err != nil {
-			return nil, err
-		}
-		defer release()
 		return insertSection(r, actor, id, source, before)
 	}
 	if source, _ := flags["set"].(string); source != "" {
@@ -97,7 +92,7 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	file := cmp.Or(to, pullFile(id))
 	text := deref(issue.Description)
 	edited := prunePulls(time.Now(), file)
-	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(text), Base: &text}, text, text)
+	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(text), Base: &text}, text)
 	if err != nil {
 		return nil, usageFail("cannot write "+file+": "+err.Error(), "x linear body "+id+" --to <file>")
 	}
@@ -248,6 +243,12 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	if err != nil || strings.TrimSpace(string(added)) == "" {
 		return nil, usageFail(source+" is missing or empty: nothing to insert", "x linear body "+id+" --insert <file> --before '<line>'")
 	}
+	// the ticket's turn is taken once the text is read, as --set does: a pipe left open would hold every other set of it
+	release, err := lockTicket(id)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	var issue bodyIssue
 	r.Wait("pulling "+id+" as "+actor, func() { issue, err = fetchBody(actor, id) })
 	if err != nil {
@@ -273,7 +274,7 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
 	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
 	was := deref(issue.Description)
-	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, was, text)
+	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, text)
 	if err != nil {
 		return nil, err
 	}

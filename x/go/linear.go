@@ -374,6 +374,8 @@ func linearRead(r *Run, args []string, flags Flags) (any, error) {
 	read := make([]ticket, len(issues))
 	for i, issue := range issues {
 		read[i] = issue.ticket()
+		// an edit may be written from what this read showed; a text that is not kept only lets it be judged by the pull alone
+		_ = keepText(read[i].ID, read[i].Description, read[i].Description)
 	}
 	if r.human {
 		r.Page(cards(read, actor))

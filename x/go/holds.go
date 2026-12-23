@@ -212,7 +212,7 @@ func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
 	return clean.out == ""
 }
 
-func heldFail(held []heldPath, msgFile string, paths []string) *Fail {
+func heldFail(held []heldPath, retry commitRetry, paths []string) *Fail {
 	var msg []string
 	taken := map[string]bool{}
 	for _, h := range held {
@@ -225,9 +225,9 @@ func heldFail(held []heldPath, msgFile string, paths []string) *Fail {
 			free = append(free, path)
 		}
 	}
-	next := "ask the holder to commit it, then x lane commit " + msgFile + " -- " + strings.Join(paths, " ")
+	next := "ask the holder to commit it, then " + retry.verb + retry.head + " -- " + strings.Join(paths, " ")
 	if len(free) > 0 {
-		next = "x lane commit " + msgFile + " -- " + strings.Join(free, " ")
+		next = retry.verb + retry.head + " -- " + strings.Join(free, " ")
 	}
-	return &Fail{Refused: true, Msg: strings.Join(msg, "\n") + "\nnothing staged — commit only what this session holds", Next: next}
+	return &Fail{Refused: true, Msg: strings.Join(msg, "\n") + "\nnothing committed — commit only what this session holds", Next: next}
 }

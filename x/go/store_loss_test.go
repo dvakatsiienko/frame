@@ -44,6 +44,7 @@ func TestAReplaceNeverLeavesNoHandoff(t *testing.T) {
 	})
 	for name, c := range map[string]struct{ trash, says string }{
 		"the trash fails":                      {"echo no >&2; exit 1", "both stand"},
+		"the trash says yes and moves nothing": {"exit 0", "both stand"},
 		"the process is killed at the removal": {"kill -9 $PPID", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
