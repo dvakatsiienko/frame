@@ -12,7 +12,6 @@ const KEYS = [
   'X_TURBO_GIT',
   'X_TURBO_GO',
   'X_TURBO_BUN',
-  'X_TURBO_NODE',
   'X_TURBO_CLAUDE',
 ] as const;
 
