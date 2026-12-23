@@ -2,10 +2,11 @@
 
 dima's live heading for today and the coming week. it outranks the roadmap's order and the initiative's queues on «what's next»; the vector in `dima-strategy` stays. written only on his word: clio proposes a change, never edits alone (PK-416:W11, his o14–o16 ticks, 2026-11-15).
 
-## now — from tuesday 2026-12-22 (his o3 tick, 08:14)
+## now — from wednesday 2026-12-23
 
-- lane 1, frame, one codie: herdr finished whole → frame to Oxc → the mess hunt's fixes → Bun in frame → the cc mods → the home folder
-- lane 2, bytes: speak's fixes → Bun in bytes → vellum, its behaviour first as an MVP, its design after («first code the kind of MVP, the behavior … and then draw the design») → the cv website, once its design is ready; the backup when nothing is planned: trophy-sys's small fixes (dima, 2026-12-22 13:24)
+- frame lane (his tick, 23 Dec 12:13): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command and the cli's small bugs (FRM-771, FRM-572)
+- vellum lane (the same tick): comments act like orbit asks (slice 6e) → the loupe's lock → dig deeper and the mods map (slice 7) → trophy-sys's fixes (BYT-88, BYT-85, BYT-87); the cv website goes first the moment its design is done
+- the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
 - beside both: the cv design, dima's own with me and Duet
 
 - still held: no new features, herdr gets stable (PK-416:W8)
