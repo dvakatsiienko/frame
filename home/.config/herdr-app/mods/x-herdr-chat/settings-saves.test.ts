@@ -4,7 +4,10 @@ import { byId } from '../_shared/herdr-fakes.ts';
 
 const SETTINGS = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 const KEYS = '/app/keys.json';
-const { boxes, files, hud, said, refusal } = vi.hoisted(() => ({
+const SOUNDS_OFF = '/Users/me/.local/state/x/sounds-off';
+const { beat, boxes, files, hud, said, refusal } = vi.hoisted(() => ({
+  /** the open window's next look at the files */
+  beat:  { run: async () => {} },
   boxes: [] as {
     fire:        (event: string) => void;
     placeholder: string;
@@ -63,7 +66,13 @@ vi.mock('gpui-kit', async () => {
 vi.mock('herdr', () => ({
   appHome:      () => '/app',
   closeOverlay: () => {},
-  exec:         async (_command: string, args: string[]) => {
+  exec:         async (command: string, args: string[]) => {
+    if (command.endsWith('/sounds-toggle')) {
+      if (args[ 0 ] === 'off')
+        files.set('/Users/me/.local/state/x/sounds-off', '');
+      else files.delete('/Users/me/.local/state/x/sounds-off');
+    }
+
     if (args[ 0 ] === 'write') {
       await new Promise<void>((done) => hud.waits.push(done));
       hud.landed.push(String(args.at(-1)));
@@ -96,7 +105,11 @@ const cx: Record<string, unknown> = {
   notify:           () => {},
   spawn:            (run: (c: unknown) => unknown) => run(cx),
   stop_propagation: () => {},
-  timer:            { after: () => {} },
+  timer:            {
+    after: (ms: number, run: () => Promise<void>) => {
+      if (ms === 2000) beat.run = run;
+    },
+  },
 };
 const settled = async () => {
   for (let i = 0; i < 200; i++) await Promise.resolve();
@@ -214,6 +227,21 @@ test('two quick Metal HUD presses save in his order, however long the first take
   expect(JSON.parse(files.get(SETTINGS) ?? '{}').rows[ 'chatter.metalHud' ]).toBe(
     false,
   );
+});
+
+// FRM-784 exit 7: one switch, whoever flips it last
+test('a press on the sounds row flips the switch alone, and a flip made in a shell before the next look shows', async () => {
+  const w = await open('general');
+  const row = () => byId(w.render(), 'chat-settings-sounds.on');
+  const on = JSON.stringify(row().calls);
+  row().handler('on_click')?.({}, cx);
+  await settled();
+  expect(files.has(SOUNDS_OFF)).toBe(true);
+  expect(JSON.stringify(row().calls)).not.toBe(on);
+  files.delete(SOUNDS_OFF);
+  await beat.run();
+  expect(JSON.stringify(row().calls)).toBe(on);
+  expect(files.get(SETTINGS)).not.toContain('sounds.on');
 });
 
 // the press's cx is dead by the time a write fails: the row stayed on what he pressed, and nothing told herdr to draw

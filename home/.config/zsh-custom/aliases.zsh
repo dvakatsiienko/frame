@@ -19,6 +19,7 @@ alias 8='cd -8'
 alias 9='cd -9'
 alias kk='kill -9'
 alias rmx='trash'
+alias snd='sounds-toggle'                       # claude code's sounds, on or off; herdr's settings show the same switch
 alias fpson='/bin/launchctl setenv MTL_HUD_ENABLED 1'   # metal fps overlay in games, on
 alias fpsoff='/bin/launchctl setenv MTL_HUD_ENABLED 0'  # …and off
 

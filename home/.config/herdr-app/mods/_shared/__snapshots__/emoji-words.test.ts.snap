@@ -54,6 +54,8 @@ exports[`every settings word, state and pushed line reads as it did before the e
     "opening files",
     "chatter.pictures.cleanshot: open pictures in | ",
     "chatter.audio.app: open audio in | ",
+    "sound",
+    "sounds.on: claude code sounds | a reply ended, a helper started or came back; «snd» in a terminal flips it too",
     "numbers",
     "chatter.metalHud: metal hud | apple’s frame-rate meter over herdr",
     "fleetStats.skip: leave out of parked | threads with these words in their name, comma-separated",

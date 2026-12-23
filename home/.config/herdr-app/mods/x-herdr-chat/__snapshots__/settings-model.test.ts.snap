@@ -24,6 +24,12 @@ exports[`the settings pages list their groups and rows as before the restyle 1`]
         ],
       ],
       [
+        "sound",
+        [
+          "sounds.on",
+        ],
+      ],
+      [
         "numbers",
         [
           "chatter.metalHud",

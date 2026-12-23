@@ -65,6 +65,8 @@ export function settingsText(rows, text, change = {}) {
   return `${ JSON.stringify({ rows: next, v: VERSION }, null, 2) }\n`;
 }
 
+/** claude code's sounds: their switch is a file of its own, so the settings file never holds this row */
+export const SOUNDS = 'sounds.on';
 const NOTICE = 'stash.wind.notice';
 const MUST = 'stash.wind.must';
 
@@ -125,7 +127,9 @@ export const withoutLostRows = (pending, stored, isWriting) =>
   Object.fromEntries(
     Object.entries(pending).filter(
       ([ key, value ]) =>
-        !(key in APPLIED) || stored[ key ] === value || isWriting(key),
+        !(key in APPLIED || key === SOUNDS) ||
+        stored[ key ] === value ||
+        isWriting(key),
     ),
   );
 

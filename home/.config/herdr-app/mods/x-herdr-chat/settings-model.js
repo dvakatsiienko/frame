@@ -191,6 +191,19 @@ export const pages = [
         ],
       },
       {
+        heading: 'sound',
+        rows:    [
+          {
+            // the switch is a file of its own: settings-io.js reads it, `sounds-toggle` writes it
+            control: { kind: 'toggle' },
+            default: true,
+            key:     'sounds.on',
+            title:   'claude code sounds',
+            why:     'a reply ended, a helper started or came back; «snd» in a terminal flips it too',
+          },
+        ],
+      },
+      {
         heading: 'numbers',
         rows:    [
           {

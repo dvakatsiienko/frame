@@ -1,10 +1,31 @@
+import { spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const at = vi.hoisted(() => ({ files: new Map<string, string>() }));
+const at = vi.hoisted(() => ({
+  exec: async (_program: string, _args: string[]) => ({
+    code:   0,
+    stderr: '',
+    stdout: '',
+  }),
+  files: new Map<string, string>(),
+  read:  (path: string) => at.files.get(path) ?? null,
+}));
 vi.mock('herdr', () => ({
-  exec:          async () => ({ code: 0, stderr: '', stdout: '' }),
+  exec:          (program: string, args: string[]) => at.exec(program, args),
   home:          () => '/Users/me',
-  readTextFile:  async (path: string) => at.files.get(path) ?? null,
+  readTextFile:  async (path: string) => at.read(path),
   writeTextFile: async (path: string, text: string) => {
     at.files.set(path, text);
 
@@ -12,7 +33,8 @@ vi.mock('herdr', () => ({
   },
 }));
 
-const { createAppliedSync, writeSettings } = await import('./settings-io.js');
+const { createAppliedSync, readShownSettings, setSounds, writeSettings } =
+  await import('./settings-io.js');
 
 const FILE = '/Users/me/.claude/shelf/herdr-settings/settings.json';
 const BROKEN = '{"rows":{"stash.wind.notice":55,}}';
@@ -44,4 +66,60 @@ test('the second wind lines’ own sync, no press of his, leaves it too', async 
   at.files.set(FILE, BROKEN);
   await sync(true);
   expect(told).toHaveLength(2);
+});
+
+// FRM-784 exit 7: the row, `snd` and the hook that plays a sound go by one file; the script and the hook run for real, in
+// a home of their own, a stub in the player's place
+test('the sounds row and sounds-toggle flip one switch, and nothing plays while it is off', async () => {
+  const HOME = mkdtempSync(join(tmpdir(), 'sounds-'));
+  const files = fileURLToPath(new URL('../../../../', import.meta.url));
+  const played = join(HOME, 'played');
+  mkdirSync(join(HOME, 'bin'));
+  writeFileSync(join(HOME, 'bin/afplay'), `#!/bin/sh\necho x >> "${ played }"\n`);
+  chmodSync(join(HOME, 'bin/afplay'), 0o755);
+  const run = (path: string, ...args: string[]) => {
+    const r = spawnSync(join(files, path), args, {
+      encoding: 'utf8',
+      env:      { HOME, PATH: `${ HOME }/bin:${ process.env.PATH }` },
+      input:    '{}',
+      timeout:  10_000,
+    });
+
+    return { code: r.status ?? 1, stderr: r.stderr, stdout: r.stdout.trim() };
+  };
+  const { exec, read } = at;
+  at.exec = async (_program, args) => run('.local/bin/sounds-toggle', ...args);
+  at.read = (path) => {
+    const real = path.replace('/Users/me', HOME);
+
+    return existsSync(real) ? readFileSync(real, 'utf8') : null;
+  };
+  const row = async () => (await readShownSettings()).shown[ 'sounds.on' ];
+  const reply = () => {
+    run('.claude/shelf/hooks/notification-host-reply.sh');
+
+    return existsSync(played);
+  };
+  try {
+    expect(await row()).toBe(true);
+    expect(run('.local/bin/sounds-toggle').stdout).toBe('🔇 sounds off');
+    expect([ await row(), reply() ]).toEqual([ false, false ]);
+    await setSounds(true);
+    expect(await row()).toBe(true);
+    expect(run('.local/bin/sounds-toggle', 'status').stdout).toBe(
+      '🔊 sounds on',
+    );
+    await setSounds(false);
+    expect(run('.local/bin/sounds-toggle', 'status').stdout).toBe(
+      '🔇 sounds off',
+    );
+    expect(run('.local/bin/sounds-toggle', 'loud').code).toBe(2);
+    run('.local/bin/sounds-toggle');
+    expect(existsSync(played)).toBe(false);
+    reply();
+    await vi.waitFor(() => expect(existsSync(played)).toBe(true));
+  } finally {
+    Object.assign(at, { exec, read });
+    rmSync(HOME, { force: true, recursive: true });
+  }
 });

@@ -514,7 +514,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and one head over both columns, «settings» and the page's name at one size, stays with its ✕ while the rows scroll (dima, 10 Dec 10:37)
   - and a settings file that does not parse is never written over, by this window, antenna's ⚙️ or the sync with cc's 🎛️: a press changes nothing and a notice says «your settings file is broken, so nothing was written over it: fix ~/.claude/shelf/herdr-settings/settings.json»; the window says it as it opens too, and the sync says it once until the file reads again (FRM-768)
   - and a change lands in the file at once and the chat applies it, each after the one before it, so the last value he pressed is the one kept; a value off its row's range reads as the default; a key no row reads is kept through every write
-  - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), metal hud, leave out of parked
+  - and ⚙️ general holds font, tab status, tabs, tab emoji, tab size, look and test cards (top or bottom of orbit, top by default), open pictures in (cleanshot or macos preview), open audio in (iina, quicktime, vlc, macos default), claude code sounds, metal hud, leave out of parked
   - and ⚓ dock holds «meters» (stacked or side by side, stacked by default), «🫙 week number turns red at» (30 to 95 %, 80 by default), «hold starts after» (50 to 500 ms, 100) and «hold to send» (500 to 3000 ms, 1000)
   - and 💬 chat holds show more (on), his word for each of the seven reactions and every emoji (off); 🧩 claude code mods holds the groups below; ⌨️ keys is told under «keys»
   - ✅ and a number row is the shared stepper: a pale track holding − and + as 28 px squares that tint under the pointer, its value between them as a chip (lifted when he set it, plain for the default), its range and default on hover; the end that holds draws dim and takes no press (FRM-753)
@@ -569,6 +569,11 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ Tab walks a settings page (FRM-767)
   - given the settings window open, when he presses Tab or ⇧Tab, then the next or the last row's control holds the keyboard, scrolled into view, a ring round it, and past the page's end it goes round; Space or Enter flips a switch, the arrows step a number or a choice, a box takes his typing; each page keeps its own scroll place, and a row changed elsewhere shows in its box
   - and a click draws no ring; the keys page keeps its own keys, Tab included while a shortcut is recorded
+- ⬜ claude code's sounds on and off, `snd` in a terminal and the «claude code sounds» row on the general page (FRM-784:W7)
+  - given either, then both flip one state both show: the row reads it within 2 s of a flip made in a terminal, `snd` prints «🔊 sounds on» or «🔇 sounds off», and `sounds-toggle on|off|status` sets or tells it
+  - given it off, then none of the three sounds plays: a reply that ended, a helper that starts, one that reports back
+  - decision: the state is a file that exists, `~/.local/state/x/sounds-off`, written by `sounds-toggle` alone; the settings file holds no copy
+  - proof: settings-io.test.ts::the sounds row and sounds-toggle flip one switch, and nothing plays while it is off
 - ⬜ Apple's Metal HUD from x-herdr-settings' general page
   - when he turns «metal hud» on, then herdr's bundle default `MetalForceHudEnabled` turns on and macOS draws its frame-rate meter over herdr; off turns it off
   - decision: herdr's own gpui-fps meter is refused in his window, Apple's HUD is the meter (dima, o1)
