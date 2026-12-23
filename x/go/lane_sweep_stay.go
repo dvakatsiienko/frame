@@ -32,7 +32,7 @@ func unmergedStay(tree, branch, main string) string {
 // a commit made on a detached head and then left is held by the tree's own reflog alone, which goes with the tree. what the
 // branch's reflog holds too was left by its own lane, and an amended commit lives on in the next one
 func leftCommitStay(tree, branch, main string) string {
-	made, isRead := commitsMade(tree, "HEAD")
+	made, isRead := commitsMade(tree, "HEAD", isCommitEntry)
 	if !isRead {
 		return "its reflog did not read"
 	}
@@ -51,13 +51,13 @@ func leftCommitStay(tree, branch, main string) string {
 	return plural(len(lost), "commit") + " only its reflog holds: " + short(lost[0])
 }
 
-// the commits a ref's reflog says were made on it, one an amend replaced aside
-func commitsMade(dir, ref string) (made []string, isRead bool) {
+// the commits of a ref's reflog whose entry is one asked for, one an amend replaced aside
+func commitsMade(dir, ref string, isAsked func(did string) bool) (made []string, isRead bool) {
 	log, _ := gitIn(dir, "reflog", "show", "--format=%H %gs", ref, "--")
 	newer := ""
 	for entry := range strings.SplitSeq(log.out, "\n") {
 		sha, did, _ := strings.Cut(entry, " ")
-		if isCommitEntry(did) && !strings.HasPrefix(newer, "commit (amend)") {
+		if isAsked(did) && !strings.HasPrefix(newer, "commit (amend)") {
 			made = append(made, sha)
 		}
 		newer = did
@@ -74,11 +74,20 @@ func onNoRef(dir string, made []string) (left []string, isRead bool) {
 	return strings.Fields(listed.out), listed.ok
 }
 
-// the commits a lane reset away on its own branch, whose patch neither the branch nor main holds: they go with the branch, and
-// its line names them, since nothing else will. a rebased twin is held by its patch, so it stays unsaid; never why a branch stays
-func resetAway(main, ref string) (away []string) {
-	made, _ := commitsMade(main, "refs/heads/"+ref)
-	left, _ := onNoRef(main, made)
+// what a branch's line says of the commits its lane reset away, whose patch neither the branch nor main holds: they go with the
+// branch and nothing else names them. every entry of its reflog counts, since a rebase or a `switch -C` brings a commit in too.
+// a rebased twin is held by its patch, so it stays unsaid; never why a branch stays
+func resetAway(main, ref string) string {
+	const unread = ", what it had reset away did not read"
+	made, isRead := commitsMade(main, "refs/heads/"+ref, func(string) bool { return true })
+	if !isRead {
+		return unread
+	}
+	left, isRead := onNoRef(main, made)
+	if !isRead {
+		return unread
+	}
+	var away []string
 	for _, sha := range left {
 		isHeld := slices.ContainsFunc([]string{"refs/heads/" + ref, "origin/main"}, func(by string) bool {
 			twin, _ := gitIn(main, "cherry", by, sha, sha+"^")
@@ -88,10 +97,6 @@ func resetAway(main, ref string) (away []string) {
 			away = append(away, short(sha))
 		}
 	}
-	return away
-}
-
-func withResetAway(away []string) string {
 	if len(away) == 0 {
 		return ""
 	}

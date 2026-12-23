@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -38,7 +39,10 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	write(t, filepath.Join(main, ".gitignore"), "*.secret\n.claude/\n.scratch/\n")
 	// a route named build, its folder tracked
 	write(t, filepath.Join(main, "api/build/route.ts"), "a route\n")
-	gitT(t, main, "add", ".gitignore", "api")
+	if err := os.Symlink("api", filepath.Join(main, "link")); err != nil {
+		t.Fatal(err)
+	}
+	gitT(t, main, "add", ".gitignore", "api", "link")
 	gitT(t, main, "commit", "-q", "-m", "ignore")
 	at := func(name string) string { return filepath.Join(main, ".claude/worktrees", name) }
 	commitIn := func(tree, name string) {
@@ -83,13 +87,16 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	inBuild := detached("in-build", "origin/main")
 	write(t, filepath.Join(inBuild, "api/build/key.secret"), "his\n")
 	flag := func(tree, how string) string {
-		gitT(t, tree, "update-index", how, "merged.txt")
+		gitT(t, tree, "update-index", how, "merged.txt", "link")
 		return tree
 	}
 	flag(verify, "--skip-worktree")
 	skipped, assumed := flag(detached("skipped", "origin/main"), "--skip-worktree"), flag(detached("assumed", "origin/main"), "--assume-unchanged")
 	for _, tree := range []string{skipped, assumed} {
 		write(t, filepath.Join(tree, "merged.txt"), "an edit git status hides\n")
+	}
+	if err := errors.Join(os.Remove(filepath.Join(skipped, "link")), os.Symlink("/nowhere", filepath.Join(skipped, "link"))); err != nil {
+		t.Fatal(err)
 	}
 	live := detached("live", "origin/main")
 	worked := detached("worked", "origin/main")
@@ -149,7 +156,7 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	}
 	for tree, why := range map[string]string{
 		inBuild: "ignored files no build or seed makes: api/build/key.secret",
-		skipped: "changes in merged.txt",
+		skipped: "changes in link, merged.txt",
 		assumed: "changes in merged.txt",
 		pushed:  "1 commit pushed, not merged",
 		review:  "1 commit pushed, not merged",
@@ -338,13 +345,17 @@ func TestDecampSweepRemovesNothingWhenOriginDoesNotFetch(t *testing.T) {
 func TestResetAwayNamesOnlyACommitWhosePatchIsNowhereElse(t *testing.T) {
 	t.Parallel()
 	main := repo(t)
-	gitT(t, main, "switch", "-q", "-c", "codie/x")
+	gitT(t, main, "switch", "-q", "--detach")
 	made := func(name string) string {
 		write(t, filepath.Join(main, name+".txt"), name+"\n")
 		gitT(t, main, "add", name+".txt")
 		gitT(t, main, "commit", "-q", "-m", name)
 		return gitT(t, main, "rev-parse", "HEAD")
 	}
+	// brought in by the switch, so its reflog never calls it a commit
+	brought := made("brought")
+	gitT(t, main, "switch", "-q", "-C", "codie/x")
+	gitT(t, main, "reset", "-q", "--hard", "HEAD~1")
 	lost := made("lost")
 	// on top of the lost one, so only its own patch is on main, never its whole line
 	picked := made("picked")
@@ -358,8 +369,8 @@ func TestResetAwayNamesOnlyACommitWhosePatchIsNowhereElse(t *testing.T) {
 	gitT(t, main, "cherry-pick", picked)
 	gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
 
-	if got := strings.Join(resetAway(main, "codie/x"), " "); got != short(lost) {
-		t.Errorf("named %q, want only %q", got, short(lost))
+	if got := resetAway(main, "codie/x"); !strings.Contains(got, "2 commits") || !strings.Contains(got, short(lost)) || !strings.Contains(got, short(brought)) {
+		t.Errorf("named «%s», want only %s and %s", got, short(lost), short(brought))
 	}
 }
 
@@ -429,6 +440,26 @@ func TestTakeSweepKeepsATreeWrittenToAfterThePlan(t *testing.T) {
 				t.Errorf("the tree must stay, named «%s»: kept %v, %+v, err %v", c.why, exists(tree), taken, err)
 			}
 		})
+	}
+}
+
+// two sweeps at once: what the other one took is neither a failure nor a stay of this one's
+func TestTakeSweepLeavesOutWhatAnotherSweepTook(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	gitT(t, main, "branch", "scratch/done", "origin/main")
+	trees, err := sweptTrees(main)
+	branches, branchErr := sweptBranches(main, trees)
+	if err != nil || branchErr != nil || len(branches) != 1 || branches[0].reason != "" {
+		t.Fatalf("the plan must pass the branch: %+v, %v, %v", branches, err, branchErr)
+	}
+	gitT(t, main, "worktree", "remove", tree)
+	gitT(t, main, "branch", "-q", "-D", "scratch/done")
+
+	taken, err := takeSweep(main, sweepRows{trees, branches})
+
+	if err != nil || len(taken.trees)+len(taken.branches) != 0 {
+		t.Errorf("want nothing said of them: %+v, %v", taken, err)
 	}
 }
 

@@ -94,6 +94,8 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 	return trees, nil
 }
 
+const treeIsGone = "no longer a worktree"
+
 // a tree's stay rule over its entry as git lists it at the call, its lock and its head fresh
 func treeAgain(main, tree string, stay func(e worktreeEntry) string) func() string {
 	return func() string {
@@ -103,7 +105,7 @@ func treeAgain(main, tree string, stay func(e worktreeEntry) string) func() stri
 		}
 		i := slices.IndexFunc(listed, func(e worktreeEntry) bool { return e.path == tree })
 		if i < 0 {
-			return "no longer a worktree"
+			return treeIsGone
 		}
 		return stay(listed[i])
 	}

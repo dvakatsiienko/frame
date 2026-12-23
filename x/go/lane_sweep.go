@@ -19,7 +19,7 @@ type laneBranch struct {
 	ref, reason string
 	tips        branchTips
 	// what goes with it unsaid otherwise: resetAway
-	away []string
+	away string
 }
 
 // a detached tree is somebody's hand-made copy, so it waits longer than a lane's or a verify tree
@@ -125,7 +125,7 @@ func (rows sweepRows) lines(goes string) []string {
 			staying = append(staying, branch.ref+" stays: "+branch.reason)
 			continue
 		}
-		going = append(going, branch.ref+" "+goes+", its tip "+short(cmp.Or(branch.tips.local, branch.tips.remote))+withResetAway(branch.away))
+		going = append(going, branch.ref+" "+goes+", its tip "+short(cmp.Or(branch.tips.local, branch.tips.remote))+branch.away)
 	}
 	return append(going, staying...)
 }
@@ -156,12 +156,20 @@ func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 		if row.reason = again(); row.reason == "" {
 			if err := removeTree(main, row.path, again); err != nil {
 				var fail *Fail
+				isGone := again() == treeIsGone
+				row.reason = err.Error()
+				switch {
+				case isGone:
+					row.reason = treeIsGone
 				// a tree written to since is held, not failed
-				if !errors.As(err, &fail) || !fail.Refused {
+				case !errors.As(err, &fail) || !fail.Refused:
 					errs = append(errs, errors.New(home(row.path)+": "+err.Error()))
 				}
-				row.reason = err.Error()
 			}
+		}
+		// another sweep took it meanwhile
+		if row.reason == treeIsGone {
+			continue
 		}
 		taken.trees = append(taken.trees, row)
 		if row.reason != "" {
@@ -171,7 +179,11 @@ func takeSweep(main string, approved sweepRows) (taken sweepRows, err error) {
 	}
 	for _, branch := range branches {
 		branch.reason, branch.tips = finishedBranchStay(asDima, main, branch.ref, nil)
+		if !ok(gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+branch.ref)) {
+			continue
+		}
 		if branch.reason == "" {
+			branch.away = resetAway(main, branch.ref)
 			if note, isGone := branchDrop(main, branch.ref, branch.tips); !isGone {
 				errs = append(errs, errors.New(note))
 				branch.reason = strings.TrimPrefix(note, "⚠ "+branch.ref+" stays: ")

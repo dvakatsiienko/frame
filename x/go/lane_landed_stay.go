@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -38,7 +39,7 @@ func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() s
 // .gitignore lines;
 // any other ignored path keeps the tree, since worktree remove deletes it (nothing of dima's is destroyed). a build's folder
 // is one git ignores whole: a file git names alone inside a build/ is somebody's, the folder being tracked
-var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.generated|dist|build|out|coverage|\.vitest|__pycache__|\.pnpm-store)/$` +
+var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.vercel|\.generated|dist|build|out|coverage|\.vitest|__pycache__|\.pnpm-store)/$` +
 	`|(^|/)\.claude-plugin/types/` +
 	`|(^|/)(\.DS_Store|\.worktree-offset|[^/]*\.tsbuildinfo|(npm|yarn|\.pnpm)-[^/]*\.log[^/]*)$` +
 	`|^(x/go/bin/|x/go/x$|home/\.claude/sline/(bin/|sline$)|schedule/jobs/[^/]+/bin/|home/\.claude/plugin-x/mods/[^/]+/tsconfig\.json$|hotkeys/hotkeys\.json$)`)
@@ -75,10 +76,20 @@ func hiddenEdits(tree string) (edited []string, isRead bool) {
 	for entry := range strings.SplitSeq(listed.out, "\x00") {
 		about, file, _ := strings.Cut(entry, "\t")
 		fields := strings.Fields(about)
-		if len(fields) < 3 || fields[0] != "S" && fields[0] == strings.ToUpper(fields[0]) || !exists(filepath.Join(tree, file)) {
+		if len(fields) < 3 || (fields[0] != "S" && fields[0] == strings.ToUpper(fields[0])) {
 			continue
 		}
-		if now, _ := gitIn(tree, "hash-object", "--", file); !now.ok || now.out != fields[2] {
+		info, err := os.Lstat(filepath.Join(tree, file))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		now, _ := gitIn(tree, "hash-object", "--", file)
+		if err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			// git holds a link as the words it points with
+			target, _ := os.Readlink(filepath.Join(tree, file))
+			now, _ = run(tree, nil, target, "git", "hash-object", "--stdin")
+		}
+		if !now.ok || now.out != fields[2] {
 			edited = append(edited, file)
 		}
 	}

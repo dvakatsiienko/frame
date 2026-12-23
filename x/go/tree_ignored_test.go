@@ -43,8 +43,8 @@ func TestReadIgnoredHoldsOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 		{"an env file a build copied, blank", "dist/.env", "A=1\n", "A=\n", ""},
 		{"a plan in a build's own scratch folder", "dist/.scratch/plan.md", "", "a plan\n", "dist/.scratch/plan.md"},
 		{"keys pulled from vercel", ".vercel/.env.preview.local", "", "MINE=s3cret\n", ".vercel/.env.preview.local (MINE is not the main checkout's)"},
-		{"vercel's link, main's copy", ".vercel/project.json", "{}\n", "{}\n", ""},
-		{"vercel's own build", ".vercel/output/i.js", "", "x\n", ""},
+		{"what vercel wrote", ".vercel/project.json", "", "{}\n", ""},
+		{"an env file vercel's build copied", ".vercel/output/f.func/.env", "", "A=1\n", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

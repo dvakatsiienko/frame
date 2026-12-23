@@ -39,7 +39,10 @@ func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
 		return "⚠ " + ref + " stays: no tip of it was read", false
 	}
 	// the reflog that names them goes with the branch
-	away := resetAway(main, ref)
+	away := ""
+	if tips.local != "" {
+		away = resetAway(main, ref)
+	}
 	// origin first: a local branch gone before a refused push would strand the one on origin, where no sweep looks
 	if tips.remote != "" {
 		// a ref delete carries no commit for the pre-push gates to read
@@ -55,7 +58,7 @@ func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
 			return "⚠ " + ref + " stays: it moved since the read", false
 		}
 	}
-	return ref + " gone, its tip " + short(cmp.Or(tips.local, tips.remote)) + withResetAway(away), true
+	return ref + " gone, its tip " + short(cmp.Or(tips.local, tips.remote)) + away, true
 }
 
 // another sweep, or github itself, deleted it between the read and the delete
