@@ -12,6 +12,9 @@ var namedByAnybody = regexp.MustCompile(`(^|/)(out|build|dist|coverage|\.generat
 
 var fileName = regexp.MustCompile(`[\w.@$~+-]+`)
 
+// a file past this names nothing: a page or a script is smaller, an archive in build/ is not read into memory
+const namesRead = 16 << 20
+
 // which files of a build's folder its build made: main's own folder has the path, or a file so known names it, as an index.html
 // names its script and that script its chunks. any other can't be told from a hand's, whatever it is called
 func madeByBuild(tree, main string, files []string) func(file string) bool {
@@ -31,7 +34,7 @@ func madeByBuild(tree, main string, files []string) func(file string) bool {
 	for len(unread) > 0 && len(unknown) > 0 {
 		at := filepath.Join(tree, unread[0])
 		unread = unread[1:]
-		if info, err := os.Lstat(at); err != nil || !info.Mode().IsRegular() {
+		if info, err := os.Lstat(at); err != nil || !info.Mode().IsRegular() || info.Size() > namesRead {
 			continue
 		}
 		body, err := os.ReadFile(at)

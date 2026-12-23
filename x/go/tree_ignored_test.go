@@ -185,6 +185,20 @@ func TestRemoveTreeKeepsATreeWrittenToWhileTheTrashWorks(t *testing.T) {
 	}
 }
 
+// the door's own read waits on github and lsof, and a file that comes meanwhile would be deleted under a line that says Trash
+func TestRemoveTreeKeepsATreeWrittenToWhileItsDoorReads(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	write(t, filepath.Join(main, ".git/info/exclude"), "out/\n")
+	note := filepath.Join(tree, "out/notes.md")
+
+	_, err := removeTree(main, tree, func() string { write(t, note, "his\n"); return "" })
+
+	if err == nil || !strings.Contains(err.Error(), "written to while it was read: out/notes.md") || !exists(note) {
+		t.Errorf("want the tree kept, the note named: there %v, %v", exists(note), err)
+	}
+}
+
 func keptWhileTrashed(t *testing.T, does, why string) {
 	t.Helper()
 	main, tree := sweepWorld(t)

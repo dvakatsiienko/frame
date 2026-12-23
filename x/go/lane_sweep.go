@@ -165,10 +165,8 @@ func (rows sweepRows) split(goes string) (going, staying []string) {
 		switch {
 		case tree.reason != "":
 			staying = append(staying, home(tree.path)+" stays: "+tree.reason)
-		case len(tree.trashed) > 0:
-			going = append(going, home(tree.path)+" "+goes+", to the Trash first: "+strings.Join(tree.trashed, ", "))
 		default:
-			going = append(going, home(tree.path)+" "+goes)
+			going = append(going, home(tree.path)+" "+goes+trashedNote(tree.trashed))
 		}
 	}
 	for _, branch := range rows.branches {
@@ -205,7 +203,7 @@ func takeSweep(main string, approved sweepRows, isUnattended bool) (taken sweepR
 			return row.reason
 		})
 		if row.reason = again(); row.reason == "" {
-			if err := removeTree(main, row.path, again); err != nil {
+			if row.trashed, err = removeTree(main, row.path, again); err != nil {
 				var fail *Fail
 				isGone := again() == treeIsGone
 				row.reason = err.Error()

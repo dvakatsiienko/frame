@@ -54,7 +54,12 @@ func readIgnored(tree, main string, listed []string) (read ignoredRead) {
 				continue
 			}
 			if isBuilt && !isEnvFile(file) {
-				if !isMade(file) {
+				switch info, err := os.Lstat(filepath.Join(tree, file)); {
+				case isMade(file):
+				case err == nil && !info.Mode().IsRegular() && info.Mode()&fs.ModeSymlink == 0:
+					// the Trash takes no pipe or socket
+					held = append(held, file)
+				default:
 					trashed = append(trashed, file)
 				}
 				continue

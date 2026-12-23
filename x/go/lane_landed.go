@@ -173,10 +173,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			}
 		}
 		if err := r.Step("decamp", home(tree.path), func() (string, error) {
-			if err := removeTree(plan.main, tree.path, tree.again); err != nil {
-				return "", err
-			}
-			return hooksHome(plan.main, tree.path)
+			return removeTreeHooksHome(plan.main, tree)
 		}); err != nil {
 			return nil, err
 		}
