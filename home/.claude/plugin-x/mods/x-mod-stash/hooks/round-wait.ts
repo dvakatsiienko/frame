@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import { endCalledPark } from './pace-park.ts';
 import { roundOf } from './parse.ts';
 import { quietLogged } from './quiet.ts';
 import { registry, rowOfTo } from './roster.ts';
@@ -60,6 +61,7 @@ export async function roundAnswered($: EngineInterface, message: string) {
       /<cross-session-message[^>]*?\bfrom="([^"]+)"[^>]*>([\s\S]*?)<\/cross-session-message>/,
     ) ?? [];
   if (!wait || !from || quietLogged(body)) return;
-  if (rowOfTo(await registry($), from)?.base.sid === wait.sid)
-    await $.store.delete(ROUND_WAIT + sid);
+  if (rowOfTo(await registry($), from)?.base.sid !== wait.sid) return;
+  await $.store.delete(ROUND_WAIT + sid);
+  await endCalledPark($, sid);
 }

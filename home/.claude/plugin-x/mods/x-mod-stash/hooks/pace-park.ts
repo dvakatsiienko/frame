@@ -72,6 +72,18 @@ export async function notePaceParkCall(
     else await $.store.delete(CALLED_PARK + base.sid);
 }
 
+// a prompt of dima's or its sixth sense's answer sets the thread to work again: its coordinator's park is over, and a stall
+// after it is told
+export async function endCalledPark($: EngineInterface, sid: string) {
+  const park = (await $.store.get(CALLED_PARK + sid)) as CalledPark | undefined;
+  if (!park || park.isLifted) return;
+  await $.store.set(CALLED_PARK + sid, {
+    at:       await $.clock.now(),
+    isLifted: true,
+    resetsAt: park.resetsAt,
+  } satisfies CalledPark);
+}
+
 // when the park called on a thread ends: at its window's reset, or already at the word that lifted it
 export async function parkedUntilOf($: EngineInterface, sid: string) {
   const park = (await $.store.get(CALLED_PARK + sid)) as CalledPark | undefined;
