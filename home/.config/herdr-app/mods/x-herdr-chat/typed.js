@@ -4,7 +4,7 @@
 // itself and drew our escapes in it, so it goes as an autolink, which takes none
 const URL =
   /https?:\/\/(?:[^\s<>()]|\([^\s<>()]*\))*(?:\([^\s<>()]*\)|[^\s<>().,;:!?'"»\]}*_~`|\\])/;
-const MARK = /[\\`*_{}[\]()<>#+\-.!|~&]/;
+const MARK = /[\\`*_{}[\]()<>#+\-.!|~&$]/;
 const URL_OR_MARK = new RegExp(`(${ URL.source })|${ MARK.source }`, 'g');
 
 /** @param {string} text */
