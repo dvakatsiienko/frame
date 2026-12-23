@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-22T22:41:39Z'
+updated_date: '2026-12-23T09:13:18Z'
 field_updated_at:
-  content: '2026-12-22T22:41:39.542Z'
+  content: '2026-12-23T09:13:18.471Z'
 labels:
   - s
   - clio-main
@@ -38,4 +38,10 @@ Answered 2026-12-22T06:02:52Z
 - PK-349:W3285 (2026-12-23 00:30, dima): your actions spam me with the Steam message sound while I rest.
 
 - PK-349:W3286 (2026-12-23 00:40, dima): log today as an especially interesting evidence day for the tilde trial: a very long run, nonstop. It's actually the longest for you too.
+
+PK-349:W3287 (2026-12-23 11:12, dima): easy talking for the first two hours, I'm sleepy. Don't fold everything out at once on me, but tell me the overall updates since I went AFK after the games. ❓
+
+PK-349:W3288 (2026-12-23 11:12, dima): the retro waits: I want everyone running first, so the week burns while we do it, and a solid plan upfront for both lanes. There is probably not much left, so we have to plan quite a lot. Tell the queue of both lanes; I then say what I want built. ❓
+
+PK-349:W3289 (2026-12-23 11:12, dima): list every idea I posted from my phone last night, and tell which are done and which are only planned. As far as I remember they were nothing extraordinary, so I think we can have them even today. ❓
 <!-- SECTION:NOTES:END -->
