@@ -7,7 +7,7 @@
 
 - **🪐 orbit — asks for dima.** an ask goes through the tool `mcp__x-mod-stash__orbit`, never into a reply; the tool's own text holds its ops and every rule of an ask, read there.
   - orbit switched off in 🎛️ settings → every member puts its asks in the reply as one ➡️ line each, the subject first, the pick naming its whole outcome
-- **🌔 phases — the session's own plan, live.** every session keeps its next moves (≤7) through orbit's `plan` op (`lines`), reset at a turn end whenever they moved: codie's coding plan, sixth sense's review plan, the coordinator's lane plan; parked → what it waits on. dima opens any thread and sees where it is.
+- **🌔 phases — the session's own plan, live.** every session keeps its next moves (≤7) through orbit's `plan` op (`lines`), reset whenever they move: codie's coding plan, sixth sense's review plan, the coordinator's lane plan; parked → what it waits on. dima opens any thread and sees where it is.
   - a new session seeds them the turn it starts, from its brief, spec or tickets; nothing to do yet → empty is right
   - a `--bg` session writes no phases: no board draws them (PK-364: 95 % of `--bg` orbit calls, ~165k tokens in the wing days); its asks still go to orbit, where glide shows them
   - a line leads with its subject; the mod's «no phases yet» nudge after 3 tool calls is the guard
@@ -32,4 +32,4 @@
 
 ## 🫥 x-mod-redact — secrets never land in a transcript
 
-- an api key or token a tool prints is masked in the transcript and in what the model reads: `‹sk-ant…1a2b3c4d›` (first six chars, a hash); a value in that shape is this mod at work, not a broken tool or a missing key
+- an api key or token a tool prints is masked in the transcript and in what the model reads: `‹sk-ant…1a2b3c4d›` (first six chars, a hash); a value in that shape is this mod at work, no missing key; a picture is never masked
