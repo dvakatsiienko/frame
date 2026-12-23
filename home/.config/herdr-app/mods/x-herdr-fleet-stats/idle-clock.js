@@ -158,7 +158,7 @@ export function createIdleClock({
      * clock that cannot read the Mac is waited for no longer than a minute @param {Rows} set
      */
     isOnNear(set) {
-      if (!set.turnsOn || !last || last.isSpent) return false;
+      if (!set.turnsOn || !last) return false;
       const due = last.touchedAt + set.minutes * MINUTE_MS;
 
       return now() >= due - NEAR_MS && now() < due + MINUTE_MS;
