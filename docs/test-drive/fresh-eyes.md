@@ -1,7 +1,7 @@
 ---
 status: live
 until: 2027-01-05
-kill-read: 2026-12-23
+kill-read: '2026-12-23 not fired: each of vellum's five graded rounds, 22–23 Dec, had true spots, 18 true and 1 false by clio's grade, dima's call open; no control run is logged, so that half of the rule was never tested'
 dies-when: the verdict line below is written
 fits: sixth-sense
 ---
