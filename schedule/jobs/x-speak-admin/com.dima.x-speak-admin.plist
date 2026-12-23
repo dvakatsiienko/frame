@@ -31,7 +31,7 @@
     <key>WorkingDirectory</key>
     <string>/Users/dima/projects/bytes/apps/speak</string>
 
-    <!-- a save runs biome through its node shim; launchd's bare PATH has no node, and every save was rejected -->
+    <!-- a save runs its formatter through a node shim; launchd's bare PATH has no node, and every save was rejected -->
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
