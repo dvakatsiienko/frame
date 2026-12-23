@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,6 +15,9 @@ import (
 var (
 	wishNumber = regexp.MustCompile(`W\d+$`)
 	wishHome   = regexp.MustCompile(`(?:PK|FRM|BYT)-\d+`)
+	// the end of a range right after a W-line's id, `W10–W13` or `W1–3`; with blanks around the dash only a W makes it one, since
+	// «W3 - 5 days» is words
+	wishRangeEnd = regexp.MustCompile(`^(?:(?:–|—|-|\.\.|…)W?(\d+)\b|\s?(?:–|—|-|\.\.|…)\s?W(\d+)\b)`)
 )
 
 type bodyIssue struct {
@@ -304,9 +308,17 @@ func bodyDamage(id, source, held, edit string, pulledSize int, shrink bool) *Fai
 // them share a number; a bare W-line is the ticket's own
 func wishIDs(id, body string) []string {
 	var ids []string
-	for _, line := range wishItem.FindAllString(body, -1) {
-		home := cmp.Or(wishHome.FindString(line), id)
-		ids = append(ids, home+":"+wishNumber.FindString(line))
+	for _, at := range wishItem.FindAllStringIndex(body, -1) {
+		line := body[at[0]:at[1]]
+		home, number := cmp.Or(wishHome.FindString(line), id), wishNumber.FindString(line)
+		ids = append(ids, home+":"+number)
+		if end := wishRangeEnd.FindStringSubmatch(body[at[1]:]); end != nil {
+			from, _ := strconv.Atoi(number[1:])
+			to, _ := strconv.Atoi(cmp.Or(end[1], end[2]))
+			for n := from + 1; n <= min(to, from+500); n++ {
+				ids = append(ids, home+":W"+strconv.Itoa(n))
+			}
+		}
 	}
 	return ids
 }

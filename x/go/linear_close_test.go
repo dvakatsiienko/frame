@@ -74,6 +74,28 @@ func TestCloseGapsReadsEachVerdictForm(t *testing.T) {
 	}
 }
 
+// the forms linear's tickets hold: a line moved from another ticket, one linear linked by itself, an indented one, one with no bullet
+func TestCloseGapsReadsEachWishForm(t *testing.T) {
+	t.Parallel()
+	wishes := "## wish\n\n* from FRM-8:W2 (x)\n* [FRM-8](https://l/FRM-8):W3 a link\n  * FRM-8:W4 indented\nFRM-8:W5 no bullet\n* from FRM-9:W10–W12 a range\n* W1 - 5 days\n* W1 again\n\n## closing word\n\n"
+	all := []string{"FRM-8:W2", "FRM-8:W3", "FRM-8:W4", "FRM-8:W5", "FRM-9:W10", "FRM-9:W11", "FRM-9:W12", "W1"}
+	for _, c := range []struct {
+		name, closing string
+		want          []string
+	}{
+		{"none named", "all done\n", all},
+		{"named plain", "* FRM-8:W2–W5 met, FRM-9:W10–W12 met, W1 met\n", nil},
+		{"named by link", "* [FRM-8](https://l/FRM-8):W2 met, [FRM-8](https://l/FRM-8):W3–W5 met, [FRM-9](https://l/FRM-9):W10–W12 met, W1 met\n", nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if got := closeGaps("FRM-5", wishes+c.closing).wishes; !slices.Equal(got, c.want) {
+				t.Errorf("owed %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestCloseGapsPassesATicketWithNothingToAnswer(t *testing.T) {
 	t.Parallel()
 	for _, body := range []string{"", "## want\n\na thing\n", "## wish\n\nnone yet\n\n## 🎯 done test\n\ngiven a, then b\n"} {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -14,10 +15,9 @@ import (
 // reading of «met» or «moved» is clio's
 
 var (
-	// a wish line opens a top-level bullet with its id: `FRM-5:W3`, or a bare `W3` of the ticket's own
-	closeWishLine = regexp.MustCompile(`^[*-]\s+(?:((?:FRM|BYT|PK)-\d+):)?W(\d+)\b`)
-	// an id in the closing word, alone or the first of a range: `W3`, `FRM-8:W1`, `W1–W4`, `FRM-5:W1–3`
-	wishCited = regexp.MustCompile(`(?:((?:FRM|BYT|PK)-\d+):)?\bW(\d+)\b(?:\s?(?:–|—|-|\.\.|…)\s?W?(\d+)\b)?`)
+	// an id in the closing word, alone or the first of a range: `W3`, `FRM-8:W1`, `W1–W4`, `FRM-5:W1–3`, its ticket plain or as the
+	// link linear makes of it, `[FRM-8](…):W1`
+	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:\s?(?:–|—|-|\.\.|…)\s?W?(\d+)\b)?`)
 	bulletRow = regexp.MustCompile(`^\s*[*-]\s+`)
 )
 
@@ -57,16 +57,9 @@ func closeGaps(id, body string) closeGap {
 		}
 	}
 	var gap closeGap
-	for _, line := range section(body, "wish") {
-		if at := closeWishLine.FindStringSubmatch(line); at != nil {
-			prefix := cmp.Or(at[1], id)
-			if !cited[prefix+":W"+at[2]] {
-				name := "W" + at[2]
-				if prefix != id {
-					name = prefix + ":" + name
-				}
-				gap.wishes = append(gap.wishes, name)
-			}
+	for _, wish := range wishIDs(id, strings.Join(section(body, "wish"), "\n")) {
+		if name := strings.TrimPrefix(wish, id+":"); !cited[wish] && !slices.Contains(gap.wishes, name) {
+			gap.wishes = append(gap.wishes, name)
 		}
 	}
 	answers, asked := 0, 0
