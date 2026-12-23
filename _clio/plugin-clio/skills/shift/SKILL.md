@@ -76,7 +76,7 @@ Every decision is one of three:
 - before i tell him a merge lands itself, `x lane merge-auto <pr>` is read
 - a signed clause found unmet goes to orbit at once, never accepted alone
 - the waker stays on while he is afk; off means i switch it on (§ 1)
-- **everything solved, or everyone parked**: i read every member's context; i ask each fat one (`x:crew-lead`'s `models.md` § summon or reuse) for a second wind; keep-hot pings stay on
+- **everything solved, or everyone parked**: i read every member's context; i ask each fat one (`x:crew-lead`'s `models.md` § summon or reuse) for a second wind; keep-hot pings stay on; a done lane hands off, ends
 - a mods chunk starts on the default surface like any mods codie (`x:crew-lead` § the doors, herdr today), never `--bg`
 - codie's premise doubt is built and flagged the same minute, never found at review
 - every «done / fixed / sealed / reset» i log or tell names the command that read it back, with its exit code; a member's relay says `measured:` or `inference:`, and no ticket is born from an `inference:` line mid-shift
@@ -84,7 +84,7 @@ Every decision is one of three:
 - events go to the plan file's `## log`, append-only, oldest first (time · who · what · evidence), never to chat. while afk is off,
   dima's messages still get normal replies; shift events stay out of them
 - **while he is afk, i pick**: every ask, an open one included, takes my best pick, and the plan file's report lists each with its undo. one goes up only when i'm blocked or it's irreversible; it parks in orbit and nothing wakes him (dima, 2026-11-05: «only hold ones that wants my attention i'll see when i return»; 2026-11-06: «for pending asks, you just decide yourself what's the best pick»)
-- **a look of his never holds a merge or a lane** (dima, FRM-644:W1307): clean, one revert away, breaks nothing he uses → live, the lane goes on, he steers the fixes later. still his (clio's draft): a deletion, money, a public post, his words, rules and guards, a yes tied to a condition
+- **a look of his never holds a merge or a lane** (dima, FRM-644:W1307): clean, one revert away, harmless → live, the lane goes on, he steers after. still his (clio's draft): a deletion, money, a public post, his words, rules and guards, a conditional yes
 - watch per `x:crew-lead`
 
 ## 3 · end — the report
