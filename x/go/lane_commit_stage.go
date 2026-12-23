@@ -52,10 +52,14 @@ func stageCommit(r *Run, tree string, present, paths []string) (waited time.Dura
 			}
 		}
 		if !midMerge("") && ok(git(append([]string{"diff", "--cached", "--quiet", "--"}, paths...)...)) {
-			return "", &Fail{Refused: true, Msg: "nothing staged under " + strings.Join(paths, ", ") + " (repo-root paths) — empty diff, no commit",
-				Next: "x lane commit <msg-file> -- <paths that changed>"}
+			return "", nothingStaged(paths)
 		}
 		return withWait(waited, fmt.Sprintf("%s: %s", plural(len(present), "path"), strings.Join(present, ", "))), nil
 	})
 	return waited, err
+}
+
+func nothingStaged(paths []string) *Fail {
+	return &Fail{Refused: true, Msg: "nothing staged under " + strings.Join(paths, ", ") + " (repo-root paths) — empty diff, no commit",
+		Next: "x lane commit <msg-file> -- <paths that changed>"}
 }

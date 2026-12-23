@@ -599,3 +599,17 @@ func TestAPullFromBeforeIsReadFromTheOldMap(t *testing.T) {
 		})
 	}
 }
+
+// the log of a ticket's changes is x's own file: one that does not read is named, with the way past it
+func TestBodyPullNamesABrokenChangeLog(t *testing.T) {
+	t.Parallel()
+	server, state := liveBodyServer(t, "the body"), t.TempDir()
+	log := filepath.Join(state, "linear/changes/FRM-1.json")
+	write(t, log, "{bro")
+
+	envelope, got := runBody(t, server, state, "FRM-1")
+
+	if next := fmt.Sprint(envelope["next"]); got.code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), log) || !strings.HasPrefix(next, "trash ") {
+		t.Errorf("exit %d, next %q, want the log named and its way out:\n%s", got.code, next, got.stdout)
+	}
+}

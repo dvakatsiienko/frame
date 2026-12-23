@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -93,6 +94,9 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	text := deref(issue.Description)
 	edited := prunePulls(time.Now(), file)
 	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(text), Base: &text}, text)
+	if unread, isFail := errors.AsType[*Fail](err); isFail {
+		return nil, unread
+	}
 	if err != nil {
 		return nil, usageFail("cannot write "+file+": "+err.Error(), "x linear body "+id+" --to <file>")
 	}

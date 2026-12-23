@@ -124,6 +124,32 @@ func TestCommitOfAFolderTakesNoFileEditedWhileTheGatesRun(t *testing.T) {
 	}
 }
 
+// a peer's commit lands the named file between the stage and the list of what is staged: an empty list is no «everything»
+func TestCommitTakesNoPeersFileWhenItsOwnLandedMeanwhile(t *testing.T) {
+	t.Parallel()
+	dir, bin := repo(t), t.TempDir()
+	write(t, filepath.Join(dir, "readme.txt"), "mine\n")
+	write(t, filepath.Join(dir, "peer.txt"), "theirs\n")
+	gitT(t, dir, "add", "peer.txt")
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(bin, "git"), `#!/bin/sh
+case "$*" in *"diff --cached --name-only --no-renames -z"*) [ -e "$0.once" ] || { touch "$0.once"; `+real+` -C `+dir+` commit -q -m racer -- readme.txt; } ;; esac
+exec `+real+` "$@"
+`)
+
+	got := xIn(t, dir, []string{"PATH=" + bin + ":" + os.Getenv("PATH")}, "lane", "commit", message(t), "--", "readme.txt")
+
+	if head := gitT(t, dir, "log", "-1", "--format=%s"); got.code != 1 || head != "racer" || !strings.Contains(got.stdout, "nothing staged under readme.txt") {
+		t.Errorf("exit %d, head %q, want a refusal and the racer's commit on top:\n%s", got.code, head, got.stdout)
+	}
+	if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "peer.txt" {
+		t.Errorf("staged %q, want the peer's file where it was", staged)
+	}
+}
+
 func TestCommitPassesAHoldThatNoLongerHolds(t *testing.T) {
 	t.Parallel()
 	idle := time.Now().Add(-31 * time.Minute).UnixMilli()

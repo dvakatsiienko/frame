@@ -46,7 +46,11 @@ func readTextLog(id string) (log textLog, err error) {
 	if err == nil {
 		err = json.Unmarshal(raw, &log)
 	}
-	return log, err
+	if err != nil {
+		path := changesPath(id)
+		return log, &Fail{Msg: path + ", what x knows of " + id + "'s changes, does not read: " + err.Error(), Next: "trash " + quote(path) + " — then pull " + id + " again before any older edit of it is set"}
+	}
+	return log, nil
 }
 
 // noteText puts a text of the ticket into its log, inside the lock; session made it with a set, "" when x only read it

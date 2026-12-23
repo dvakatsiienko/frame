@@ -55,6 +55,10 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			return "", err
 		}
 		if !merging {
+			// `git commit --` with no path after it takes the whole index, a peer's staged file too
+			if len(files) == 0 {
+				return "", nothingStaged(paths)
+			}
 			commitArgs = append(append(commitArgs, "--"), files...)
 		}
 		// lefthook skips the gates this names, so a caller's own value never reaches the commit
