@@ -236,6 +236,8 @@ func TestSmnReachesTheThreadThroughTheRealShell(t *testing.T) {
 			calls := filepath.Join(bin, "calls")
 			write(t, filepath.Join(dir, "my dir", ".keep"), "")
 			write(t, filepath.Join(bin, ".zshrc"), "source "+aliases+"\n")
+			// ubuntu's own zshrc runs compinit first, which stops to ask on a runner whose zsh folders are group-writable
+			write(t, filepath.Join(bin, ".zshenv"), "skip_global_compinit=1\n")
 			for _, name := range []string{"claude", "hc", "bun", "herdr-app"} {
 				write(t, filepath.Join(bin, name), "#!/bin/sh\necho "+name+" in \"$PWD\" >> "+calls+"\nprintf '<%s>\\n' \"$@\" >> "+calls+"\necho '{\"address\":\"t9\"}'\n")
 				if err := os.Chmod(filepath.Join(bin, name), 0o755); err != nil {
