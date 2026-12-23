@@ -37,6 +37,14 @@ func TestReadIgnoredHoldsOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 		{"an install inside a scratch folder", ".scratch/node_modules/p/plan.md", "", "a plan\n", ".scratch/node_modules/p/plan.md"},
 		{"what an install left in a folder", ".runtime/node_modules/a/i.js", "", "x\n", ""},
 		{"a folder with one file of its own", ".runtime/a.js", "a\n", "b\n", ".runtime/a.js"},
+		{"what a build made", "dist/app.js", "", "x\n", ""},
+		{"an env key of its own deep in a build's folder", "dist/a/.env.local", "A=1\n", "A=1\nMINE=s3cret\n", "dist/a/.env.local (MINE is not the main checkout's)"},
+		{"an env file named by its end in a build's folder", "build/prod.env", "", "MINE=s3cret\n", "build/prod.env (MINE is not the main checkout's)"},
+		{"an env file a build copied, blank", "dist/.env", "A=1\n", "A=\n", ""},
+		{"a plan in a build's own scratch folder", "dist/.scratch/plan.md", "", "a plan\n", "dist/.scratch/plan.md"},
+		{"keys pulled from vercel", ".vercel/.env.preview.local", "", "MINE=s3cret\n", ".vercel/.env.preview.local (MINE is not the main checkout's)"},
+		{"vercel's link, main's copy", ".vercel/project.json", "{}\n", "{}\n", ""},
+		{"vercel's own build", ".vercel/output/i.js", "", "x\n", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -70,17 +78,19 @@ func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
 	for _, c := range []struct {
 		name, onMain, inTree, trash, file string
 		stays                             string // "" when the tree goes
+		onHead                            string // the main checkout's own commit, not pushed yet
 	}{
-		{"a folder on the list", list, "", takes, "app/boards/a/b.png", ""},
-		{"a file on the list at any depth", list, "", takes, "app/deep/.tool/hook.json", ""},
-		{"a log", "", "", takes, "app/run.log", ""},
-		{"a cache folder", "", "", takes, "app/.ruff_cache/x", ""},
-		{"the Trash refuses, its exit still 0", list, "", refuses, "app/boards/a/b.png", "the Trash did not take 1 file"},
-		{"no list", "", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png"},
-		{"only the tree's own list", "", list, takes, "app/boards/a/b.png", "changes in worktree-remade-files.json, ignored files no build or seed makes: app/boards/a/b.png"},
-		{"a list that does not parse", "[{", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png, (worktree-remade-files.json did not read on origin/main)"},
-		{"a list that names the whole tree", `[{"path":"**/","remake":"x"}]`, "", takes, "key.json", "ignored files no build or seed makes: key.json, (worktree-remade-files.json on origin/main holds a row that names no path or no remake: **/)"},
-		{"a name close to a listed one", list, "", takes, "app/deep/my.tool/hook.json", "ignored files no build or seed makes: app/deep/my.tool/hook.json"},
+		{"a folder on the list", list, "", takes, "app/boards/a/b.png", "", ""},
+		{"a file on the list at any depth", list, "", takes, "app/deep/.tool/hook.json", "", ""},
+		{"a log", "", "", takes, "app/run.log", "", ""},
+		{"a cache folder", "", "", takes, "app/.ruff_cache/x", "", ""},
+		{"the Trash refuses, its exit still 0", list, "", refuses, "app/boards/a/b.png", "the Trash did not take 1 file", ""},
+		{"no list", "", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png", ""},
+		{"only the tree's own list", "", list, takes, "app/boards/a/b.png", "changes in worktree-remade-files.json, ignored files no build or seed makes: app/boards/a/b.png", ""},
+		{"a list that does not parse", "[{", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png, (worktree-remade-files.json did not read on origin/main)", ""},
+		{"a list that names the whole tree", `[{"path":"**/","remake":"x"}]`, "", takes, "key.json", "ignored files no build or seed makes: key.json, (worktree-remade-files.json on origin/main holds a row that names no path or no remake: **/)", ""},
+		{"a row only the main checkout's unpushed commit has", "[]", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png", list},
+		{"a name close to a listed one", list, "", takes, "app/deep/my.tool/hook.json", "ignored files no build or seed makes: app/deep/my.tool/hook.json", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -90,6 +100,10 @@ func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
 				gitT(t, main, "add", remadeFile)
 				gitT(t, main, "commit", "-q", "-m", "the list")
 				gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+			}
+			if c.onHead != "" {
+				write(t, filepath.Join(main, remadeFile), c.onHead)
+				gitT(t, main, "commit", "-q", "-am", "the list, not pushed")
 			}
 			if c.inTree != "" {
 				write(t, filepath.Join(tree, remadeFile), c.inTree)

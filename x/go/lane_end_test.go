@@ -200,6 +200,18 @@ func TestBranchDropLeavesARemoteBranchThatMovedSinceItsRead(t *testing.T) {
 	}
 }
 
+// two sweeps at once: the second one's delete finds nothing, which is what it wanted
+func TestBranchDropReadsABranchGoneSinceItsReadAsGone(t *testing.T) {
+	t.Parallel()
+	main, _, moved := movedBranchWorld(t)
+	gitT(t, main, "push", "-q", "origin", ":refs/heads/codie/x")
+	gitT(t, main, "update-ref", "-d", "refs/heads/codie/x")
+
+	if note, gone := branchDrop(main, "codie/x", branchTips{moved, moved}); !gone {
+		t.Errorf("said %q of a branch that is gone", note)
+	}
+}
+
 func TestBranchStaysWhenOriginDoesNotRead(t *testing.T) {
 	t.Parallel()
 	main := repo(t)

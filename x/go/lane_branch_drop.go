@@ -38,22 +38,30 @@ func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
 	if tips == (branchTips{}) {
 		return "⚠ " + ref + " stays: no tip of it was read", false
 	}
+	// the reflog that names them goes with the branch
+	away := resetAway(main, ref)
 	// origin first: a local branch gone before a refused push would strand the one on origin, where no sweep looks
 	if tips.remote != "" {
 		// a ref delete carries no commit for the pre-push gates to read
-		if deleted, _ := gitIn(main, "-c", "core.hooksPath=/dev/null", "push", "-q", "--force-with-lease=refs/heads/"+ref+":"+tips.remote, "origin", ":refs/heads/"+ref); !deleted.ok {
+		if deleted, _ := gitIn(main, "-c", "core.hooksPath=/dev/null", "push", "-q", "--force-with-lease=refs/heads/"+ref+":"+tips.remote, "origin", ":refs/heads/"+ref); !deleted.ok && !isGoneFromOrigin(main, ref) {
 			return "⚠ " + ref + " stays: origin kept it, the delete failed or it moved since the read", false
 		}
 	}
 	if tips.local != "" {
-		if deleted, _ := gitIn(main, "update-ref", "-d", "refs/heads/"+ref, tips.local); !deleted.ok {
+		if deleted, _ := gitIn(main, "update-ref", "-d", "refs/heads/"+ref, tips.local); !deleted.ok && ok(gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+ref)) {
 			if tips.remote != "" {
 				return "⚠ " + ref + " stays: it moved since the read, the one on origin is gone, its tip " + short(tips.remote), false
 			}
 			return "⚠ " + ref + " stays: it moved since the read", false
 		}
 	}
-	return ref + " gone, its tip " + short(cmp.Or(tips.local, tips.remote)), true
+	return ref + " gone, its tip " + short(cmp.Or(tips.local, tips.remote)) + withResetAway(away), true
+}
+
+// another sweep, or github itself, deleted it between the read and the delete
+func isGoneFromOrigin(main, ref string) bool {
+	sha, err := remoteBranch(main, ref)
+	return err == nil && sha == ""
 }
 
 // an open pr based on the branch would close with it

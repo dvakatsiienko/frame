@@ -18,6 +18,8 @@ type sweepRows struct {
 type laneBranch struct {
 	ref, reason string
 	tips        branchTips
+	// what goes with it unsaid otherwise: resetAway
+	away []string
 }
 
 // a detached tree is somebody's hand-made copy, so it waits longer than a lane's or a verify tree
@@ -62,7 +64,11 @@ func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err er
 			continue
 		}
 		why, tips := finishedBranchStay(asDima, main, ref, isGoing)
-		branches = append(branches, laneBranch{ref, why, tips})
+		row := laneBranch{ref: ref, reason: why, tips: tips}
+		if why == "" {
+			row.away = resetAway(main, ref)
+		}
+		branches = append(branches, row)
 	}
 	return branches, nil
 }
@@ -119,7 +125,7 @@ func (rows sweepRows) lines(goes string) []string {
 			staying = append(staying, branch.ref+" stays: "+branch.reason)
 			continue
 		}
-		going = append(going, branch.ref+" "+goes+", its tip "+short(cmp.Or(branch.tips.local, branch.tips.remote)))
+		going = append(going, branch.ref+" "+goes+", its tip "+short(cmp.Or(branch.tips.local, branch.tips.remote))+withResetAway(branch.away))
 	}
 	return append(going, staying...)
 }

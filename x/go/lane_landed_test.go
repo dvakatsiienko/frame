@@ -1051,7 +1051,7 @@ func TestLandedRefusesAPrThatIsNotTheTickets(t *testing.T) {
 func TestLandedDecampsOnlyBuildAndSeedOutputAmongIgnoredFiles(t *testing.T) {
 	t.Parallel()
 	w := newLandedWorld(t)
-	write(t, filepath.Join(w.repo, ".git/info/exclude"), ".env.local\nnode_modules/\ndist/\n.DS_Store\n.worktree-offset\nnotes/\n")
+	write(t, filepath.Join(w.repo, ".git/info/exclude"), ".env.local\nnode_modules/\ndist/\n.DS_Store\n.worktree-offset\nnotes/\nindex.d.ts\n")
 	write(t, filepath.Join(w.repo, ".env.local"), "KEY=the main checkout's\n")
 	// an ignored dir no build makes: its notes are dima's
 	notes := w.laneTree(t, "notes")
@@ -1064,6 +1064,8 @@ func TestLandedDecampsOnlyBuildAndSeedOutputAmongIgnoredFiles(t *testing.T) {
 	write(t, filepath.Join(built, ".env.local"), "KEY=the main checkout's\n")
 	write(t, filepath.Join(built, "node_modules/pkg/index.js"), "module.exports = 1\n")
 	write(t, filepath.Join(built, "dist/app.js"), "built\n")
+	// cc writes these, and git names each alone
+	write(t, filepath.Join(built, "mod/.claude-plugin/types/claude-code/index.d.ts"), "cc's\n")
 	write(t, filepath.Join(built, ".DS_Store"), "finder\n")
 	write(t, filepath.Join(built, ".worktree-offset"), "3\n")
 

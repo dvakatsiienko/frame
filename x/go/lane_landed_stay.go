@@ -36,8 +36,9 @@ func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() s
 
 // the ignored paths an install, a build, a seed or a known job (the hotkey scan) makes again, from frame's and bytes'
 // .gitignore lines;
-// any other ignored path keeps the tree, since worktree remove deletes it (nothing of dima's is destroyed)
-var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.vercel|\.generated|dist|build|out|coverage|\.vitest|__pycache__|\.pnpm-store)/` +
+// any other ignored path keeps the tree, since worktree remove deletes it (nothing of dima's is destroyed). a build's folder
+// is one git ignores whole: a file git names alone inside a build/ is somebody's, the folder being tracked
+var disposable = regexp.MustCompile(`(^|/)(node_modules|\.next|\.vite|\.turbo|\.generated|dist|build|out|coverage|\.vitest|__pycache__|\.pnpm-store)/$` +
 	`|(^|/)\.claude-plugin/types/` +
 	`|(^|/)(\.DS_Store|\.worktree-offset|[^/]*\.tsbuildinfo|(npm|yarn|\.pnpm)-[^/]*\.log[^/]*)$` +
 	`|^(x/go/bin/|x/go/x$|home/\.claude/sline/(bin/|sline$)|schedule/jobs/[^/]+/bin/|home/\.claude/plugin-x/mods/[^/]+/tsconfig\.json$|hotkeys/hotkeys\.json$)`)
@@ -63,7 +64,25 @@ func treeStatus(tree string) (isRead bool, changed, ignored []string) {
 			ignored = append(ignored, file)
 		}
 	}
-	return status.ok, changed, ignored
+	hidden, isHiddenRead := hiddenEdits(tree)
+	return status.ok && isHiddenRead, append(changed, hidden...), ignored
+}
+
+// an edit in a file flagged skip-worktree or assume-unchanged, which git status never names; one a sparse checkout left out
+// is no edit
+func hiddenEdits(tree string) (edited []string, isRead bool) {
+	listed, _ := gitIn(tree, "ls-files", "-s", "-v", "-z")
+	for entry := range strings.SplitSeq(listed.out, "\x00") {
+		about, file, _ := strings.Cut(entry, "\t")
+		fields := strings.Fields(about)
+		if len(fields) < 3 || fields[0] != "S" && fields[0] == strings.ToUpper(fields[0]) || !exists(filepath.Join(tree, file)) {
+			continue
+		}
+		if now, _ := gitIn(tree, "hash-object", "--", file); !now.ok || now.out != fields[2] {
+			edited = append(edited, file)
+		}
+	}
+	return edited, listed.ok
 }
 
 func treeDirt(tree, main string, selves []string, workStay func() string) string {
