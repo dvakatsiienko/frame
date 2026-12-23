@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,6 +18,17 @@ func TestAFixtureEnvNeverMovesARealBuildsStore(t *testing.T) {
 	underTest := storePathOf(false, "/tmp/forged", true, ".claude/sessions")
 	if real == "/tmp/forged" || !strings.HasSuffix(real, "/.claude/sessions") || underTest != "" {
 		t.Errorf("a real build reads %q, under X_TEST %q: want the real registry, then none", real, underTest)
+	}
+}
+
+// FRM-784: a real build under X_THREADS wrote the live store and said nothing
+func TestARealBuildNeverWritesTheLiveStoreForANamedOne(t *testing.T) {
+	t.Parallel()
+	if err := fixtureStoreRefusal(false, "/tmp/copy.json"); err == nil {
+		t.Error("a real build took a store named in the env in silence")
+	}
+	if err := errors.Join(fixtureStoreRefusal(false, ""), fixtureStoreRefusal(true, "/tmp/copy.json")); err != nil {
+		t.Errorf("%v: want no word with none named, or in a test build", err)
 	}
 }
 

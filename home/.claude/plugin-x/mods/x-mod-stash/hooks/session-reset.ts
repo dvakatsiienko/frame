@@ -10,6 +10,7 @@ import { resetHeld } from './held.ts';
 import { resetJoinsSend } from './joins-send.ts';
 import { resetJoins } from './joins.ts';
 import { resetKeepWarm } from './keep-warm.ts';
+import { resetLaneFollows } from './lanes-follow.ts';
 import { resetLaneReads } from './lanes-reads.ts';
 import { resetLanesStore } from './lanes-store.ts';
 import { resetOrbitStore } from './orbit-store.ts';
@@ -41,6 +42,7 @@ export function resetModules() {
   resetJoinsSend();
   resetReactionRecord();
   resetKeepWarm();
+  resetLaneFollows();
   resetLaneReads();
   resetLanesStore();
   resetOrbitStore();

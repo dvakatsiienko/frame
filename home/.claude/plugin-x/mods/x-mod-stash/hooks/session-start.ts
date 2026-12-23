@@ -24,8 +24,10 @@ import {
   wakerPoll,
 } from './keep-warm.ts';
 import {
+  endFinishedLanes,
   followCodies,
   followPlans,
+  followPlanTickets,
   openDispatchedLanes,
 } from './lanes-follow.ts';
 import { reshowLanes } from './lanes-store.ts';
@@ -233,6 +235,8 @@ async function pollOnce($: EngineInterface, view: ViewDoors) {
   }
   // a plan's tick reaches the card while main is idle too (FRM-527:W135): an unmoved file costs its mtime's read
   await step('plans', () => followPlans($));
+  await step('plan tickets', () => followPlanTickets($));
+  await step('finished lanes', () => endFinishedLanes($));
   // a fold or mobile mode is kept within one poll of its change
   await step('state', () => keepState($));
   await step('guard silent', () => mirrorGuardSilent($));

@@ -10,18 +10,22 @@ import {
   endTurn,
   ITEMS,
   kept,
+  type KeptLane,
   keptLane,
   lane,
   linked,
   marked,
+  PID,
   plant,
   poll,
   published,
   say,
   shelf,
+  SID,
   start,
   steer,
   step,
+  type Step,
   subText,
   take,
   titled,
@@ -29,6 +33,7 @@ import {
   world,
 } from './lane-world.ts';
 import { expect, test } from './shared-boot.ts';
+import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
 
 /* a part switched off in 🎛️ settings is off for the model too (l13 r4) */
 
@@ -481,4 +486,181 @@ test('no glide row carries ↑ or ↓, queued steps included', async ($, on) => 
       .map(async (key) => Boolean(await ui.find({ key }))),
   );
   expect(arrows.some(Boolean)).toBe(false);
+});
+
+/* FRM-784 exit 6: a plan stepped past its last ticket moves its members' records, and a finished card ends by itself */
+
+const PAIR_SIXTH = 'sx6sx6sx-sixth';
+const pairWorld = (
+  on: Parameters<typeof world>[ 0 ],
+  {
+    codie = 'FRM-1',
+    sixth = 'FRM-1',
+    files = {},
+    alive = [ CODIE, PAIR_SIXTH ],
+    dispatchedAt = 1,
+  } = {},
+) =>
+  world(on, {
+    files: {
+      [ THREADS_FILE ]: threadsFile([
+        { pid: PID, sessionId: SID, ...recordOf('🦉 clio') },
+        ...[
+          { pid: 5001, role: 'codie', sessionId: CODIE, ticket: codie },
+          {
+            pid:       5002,
+            role:      'sixth-sense',
+            sessionId: PAIR_SIXTH,
+            ticket:    sixth,
+          },
+        ].map((t) => ({
+          dispatchedAt,
+          dispatchedBy: 'clio-main',
+          lane:         'mods-lane-9',
+          ...t,
+        })),
+      ]),
+      ...files,
+    },
+    peers: [
+      codieAt(CODIE),
+      codieAt(PAIR_SIXTH, { name: '⚡ 🔎 mods | FRM-1', pid: 5002 }),
+    ].filter((p) => alive.includes(p.sessionId)),
+  });
+const BOTH = [ `${ CODIE } FRM-2`, `${ PAIR_SIXTH } FRM-2` ];
+const NEXT: Step[] = [
+  [ 'x', 'FRM-1', 'one' ],
+  [ ' ', 'FRM-2', 'two' ],
+];
+
+for (const [ name, steps, tickets, want ] of [
+  [ 'moves the pair on once its ticket is all done', NEXT, {}, BOTH ],
+  [
+    'moves no one while a step of the ticket is open',
+    [ ...NEXT, [ ' ', 'FRM-1', 'closed' ]],
+    {},
+    [],
+  ],
+  [
+    'moves the pair past an older chunk left open, never back to it',
+    [[ ' ', 'FRM-0', 'left open' ], ...NEXT ],
+    {},
+    BOTH,
+  ],
+  [
+    'moves no one sent back to a done ticket after it was written',
+    NEXT,
+    { dispatchedAt: 1e12 },
+    [],
+  ],
+  [
+    'moves no one off a ticket the plan does not name yet',
+    NEXT,
+    { codie: 'FRM-7', sixth: 'FRM-7' },
+    [],
+  ],
+  [
+    'gives a landed codie the next ticket',
+    NEXT,
+    { codie: '', sixth: '' },
+    BOTH,
+  ],
+  [
+    'gives the sixth sense the ticket its codie was sent on, never an older open one',
+    [
+      [ ' ', 'FRM-1', 'left open' ],
+      [ ' ', 'FRM-2', 'two' ],
+    ],
+    { codie: 'FRM-2', sixth: '' },
+    [ BOTH[ 1 ] ],
+  ],
+] as [
+  string,
+  Step[],
+  { codie?: string; sixth?: string; dispatchedAt?: number },
+  string[],
+][])
+  test(`a lane plan ${ name }`, async ($, on) => {
+    const w = pairWorld(on, tickets);
+    titled(w, steps);
+    await start($);
+    await poll(w);
+    await poll(w);
+    expect(w.ticketRuns).toEqual(want);
+  });
+
+test('a held next step moves no record, and a failed move is tried again after a minute', async ($, on) => {
+  const w = pairWorld(on, { sixth: 'FRM-7' });
+  titled(w, NEXT);
+  const plan = Object.keys(w.steps)[ 0 ] ?? '';
+  const [ done, next ] = w.steps[ plan ] as Record<string, unknown>[];
+  w.steps[ plan ] = [ done, { ...next, held: true }];
+  await start($);
+  await poll(w);
+  await poll(w);
+  const held = [ ...w.ticketRuns ];
+  w.steps[ plan ] = [ done, next ];
+  w.files[ plan ] += '\n';
+  await poll(w);
+  await poll(w);
+  const once = [ ...w.ticketRuns ];
+  await w.clock.advance(60_000);
+  expect([ held, once, w.ticketRuns ]).toEqual([
+    [],
+    [ BOTH[ 0 ] ],
+    [ BOTH[ 0 ], BOTH[ 0 ] ],
+  ]);
+});
+
+const finishedCard = (over: Partial<KeptLane> = {}) =>
+  shelf(
+    keptLane({
+      current:   2,
+      items:     [ step('a', true), step('b', true) ],
+      linkedIds: { codie: CODIE },
+      members:   { codie: CODIE_NAME },
+      ...over,
+    }),
+  );
+const isEnded = (w: ReturnType<typeof world>) => Boolean(kept(w)[ 0 ]?.endedAt);
+
+for (const [ name, alive, card, want ] of [
+  [ 'ends once its members are gone for a minute', [], {}, true ],
+  [ 'stays while its codie lives', [ CODIE ], {}, false ],
+  [
+    'stays while a sixth sense of its lane lives, linked or not',
+    [ PAIR_SIXTH ],
+    { plan: '~/.local/state/x/lanes/mods-lane-9/lane-plan.md' },
+    false,
+  ],
+  [
+    'with a step left stays, its members gone',
+    [],
+    { items: [ step('a', true), step('b') ] },
+    false,
+  ],
+  [ 'that never had a member stays', [], { linkedIds: {}, members: {} }, false ],
+] as [string, string[], Partial<KeptLane>, boolean][])
+  test(`a finished glide card ${ name }`, async ($, on) => {
+    const w = pairWorld(on, { alive, files: finishedCard(card) });
+    titled(w, marked('xx'));
+    await start($);
+    await poll(w);
+    const first = isEnded(w);
+    await w.clock.advance(70_000);
+    expect([ first, isEnded(w) ]).toEqual([ false, want ]);
+  });
+
+test('a finished glide card whose codie is back within the minute stays', async ($, on) => {
+  const w = pairWorld(on, { alive: [ CODIE ], files: finishedCard() });
+  const file = '/home/.claude/sessions/5001.json';
+  const row = w.files[ file ] ?? '';
+  await start($);
+  delete w.files[ file ];
+  await w.clock.advance(40_000);
+  w.files[ file ] = row;
+  await poll(w);
+  delete w.files[ file ];
+  await w.clock.advance(40_000);
+  expect(isEnded(w)).toBe(false);
 });

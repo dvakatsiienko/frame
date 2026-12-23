@@ -318,8 +318,11 @@ func lockThreadSync(path string) (held bool, release func()) {
 // thread idles, re-read before each try; what a landing or a dispatch leaves behind runs here, detached. it writes no
 // record and asks no thread to end its turn, so it needs no caller gate: a detached child outlives the coordinator that
 // started it, and its ancestry no longer reads as one. one sync a session at a time; a second leaves it to the first
-func threadSyncRun(r *Run, args []string, _ Flags) (any, error) {
+func threadSyncRun(r *Run, args []string, flags Flags) (any, error) {
 	sid := args[0]
+	if ticket := flagString(flags, "ticket"); ticket != "" {
+		return threadSyncTicket(r, sid, ticket, flagString(flags, "dispatched-at"))
+	}
 	display := recordDisplay(sid)
 	if display == "" {
 		return nil, &Fail{Refused: true, Msg: sid + " has no record to sync from", Next: "x thread list"}

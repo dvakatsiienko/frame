@@ -253,7 +253,23 @@ type PlanSteps = {
 }[];
 // the one step of a card whose plan file is not written yet; the file's steps take its place
 export const PLAN_UNWRITTEN = 'the lane plan';
-export type PlanRead = { steps: PlanSteps } | { state: 'gone' | 'stale' };
+// the ticket a member's record holds by its lane's plan (FRM-784): its own while the plan has an open step of it, or names it
+// nowhere (a dispatch the plan has not caught up with), else the first open step's past its last one, unless that is held.
+// an older chunk's open close line is behind it, so it is passed over, as the card's pointer does
+export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
+  const own = ticket ? steps.filter((s) => s.ticket === ticket) : [];
+  if (ticket && (!own.length || own.some((s) => !s.done))) return ticket;
+  const last = steps.findLastIndex((s) =>
+    ticket ? s.ticket === ticket : s.done,
+  );
+  const next = steps.slice(last + 1).find((s) => !s.done);
+
+  return next && !next.held ? next.ticket : ticket;
+}
+// changedAt: the plan file's mtime
+export type PlanRead =
+  | { changedAt: number; steps: PlanSteps }
+  | { state: 'gone' | 'stale' };
 
 // ended cards past a week leave the shelf file for the archive; the newest card stays at any age, the next id counts
 // from it, and a week keeps a dispatch's compare with an ended card (FRM-743)
@@ -481,7 +497,7 @@ function laneSummary(
   { current, done, items }: ReturnType<typeof pointed>,
 ) {
   return current >= items.length
-    ? `lane ${ id } «${ title }» done: it stays on every board, all done, until act end at the next siesta`
+    ? `lane ${ id } «${ title }» done: it stays on every board, all done, until act end, or by itself once its members are gone`
     : `lane ${ id } «${ title }»: ${ done } of ${ items.length } done, on «${ items[ current ]?.text }»`;
 }
 

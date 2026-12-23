@@ -15,10 +15,12 @@ import { laneShown, PLAN_RETRY_MS, readPlanSteps } from './lanes-reads.ts';
 import {
   cardsReplaced,
   handMovedAt,
+  LANE_ROLES,
   type LaneChange,
   type PlanRead,
   plansFollowed,
   pointed,
+  ticketByPlan,
   titleTicket,
 } from './lanes-rules.ts';
 import {
@@ -42,6 +44,7 @@ import {
 } from './session-identity.ts';
 import { partsShown } from './settings-store.ts';
 import { bare, expandHome } from './util.ts';
+import { xRead } from './x-cli.ts';
 
 type LaneStep = { at: number; step: number };
 
@@ -402,8 +405,149 @@ export async function followPlans($: EngineInterface) {
       );
   const now = await $.clock.now();
   const turns = (await currentOrbit($)).turns;
-  if (!plansFollowed(lanes, reads, now, turns)) return;
-  await changeLanes($, (fresh) => plansFollowed(fresh, reads, now, turns));
+  if (plansFollowed(lanes, reads, now, turns))
+    await changeLanes($, (fresh) => plansFollowed(fresh, reads, now, turns));
+}
+
+// a plan stepped past its last ticket moves its members' records with it (FRM-784), so their tabs, their names and the
+// card's title follow with no dispatch. only a plan written after the dispatch says so: a chunk sent back for a fix is on
+// a ticket whose steps are all ticked still. a sixth sense on an open ticket of the plan keeps it
+export async function followPlanTickets($: EngineInterface) {
+  if (!(await laneSeat($)) || !(await partsShown($))('stash.glide')) return;
+  const lanes = await lanesRun(
+    $,
+    (await readLanes($)).filter((l) => l.plan && !l.endedAt),
+  );
+  const now = await $.clock.now();
+  const home = (await homeDir($).catch(() => undefined)) ?? '';
+  const fleet = { records: await threadRecords($), rows: await registry($) };
+  const due = new Set<string>();
+
+  for (const lane of lanes) {
+    const name = laneOfPlan(lane.plan);
+    const codie = name && newestCodie(name, fleet);
+    if (!codie || !lane.plan) continue;
+    const path = expandHome(lane.plan, home);
+    const read = await readPlanSteps($, path, PLAN_RETRY_MS);
+    if ('state' in read) continue;
+    const { changedAt, steps } = read;
+    const isFollowed = (t: ThreadRecord) => changedAt > (t.dispatchedAt ?? 0);
+    const ticket = isFollowed(codie)
+      ? ticketByPlan(steps, codie.ticket)
+      : codie.ticket;
+    if (!ticket) continue;
+    if (ticket !== codie.ticket) due.add(moveTicket($, codie, ticket, now));
+
+    for (const t of liveMembers(name, fleet))
+      if (
+        t.role === 'sixth-sense' &&
+        t.ticket !== ticket &&
+        (!t.ticket ||
+          (isFollowed(t) && ticketByPlan(steps, t.ticket) !== t.ticket))
+      )
+        due.add(moveTicket($, t, ticket, now));
+  }
+
+  for (const key of ticketsFailed) if (!due.has(key)) ticketsFailed.delete(key);
+  // the poll logs a step's error once, until it passes
+  if (ticketsFailed.size)
+    throw new Error(
+      `x thread sync --ticket failed: ${ [ ...ticketsFailed ].join(', ') }`,
+    );
+}
+type Fleet = Parameters<typeof newestCodie>[ 1 ];
+const liveMembers = (lane: string, { records, rows }: Fleet) =>
+  records.filter(
+    (t) =>
+      t.lane === lane &&
+      rows.some((r) => r.isAlive && r.base.sid === t.sessionId),
+  );
+
+const ticketTries = new Map<string, number>();
+const ticketsFailed = new Set<string>();
+const TICKET_RETRY_MS = 60_000;
+// never awaited: x asks linear for the ticket's title, and the poll's wakes and held messages wait for no network. the
+// record's dispatch time goes along, so x refuses a record a newer dispatch wrote meanwhile
+function moveTicket(
+  $: EngineInterface,
+  { dispatchedAt = 0, sessionId }: ThreadRecord,
+  ticket: string,
+  now: number,
+) {
+  const key = `${ sessionId } ${ ticket }`;
+  if (
+    now - (ticketTries.get(key) ?? Number.NEGATIVE_INFINITY) <
+    TICKET_RETRY_MS
+  )
+    return key;
+  ticketTries.set(key, now);
+  void xRead(
+    $,
+    [
+      'thread',
+      'sync',
+      sessionId,
+      '--ticket',
+      ticket,
+      '--dispatched-at',
+      String(dispatchedAt),
+    ],
+    TICKET_RETRY_MS,
+  ).then((read) => {
+    if (read) ticketsFailed.delete(key);
+    else ticketsFailed.add(key);
+  });
+
+  return key;
+}
+
+// a card whose every step is done ends by itself once its members are gone (FRM-784:W13): vellum's stood finished until a
+// hand ended it. gone for a minute: one read of the registry may miss a live session, and a restart takes seconds. a card
+// that never had a member stays until act end (dima's o57)
+const goneSince = new Map<string, number>();
+const MEMBERS_GONE_MS = 60_000;
+export async function endFinishedLanes($: EngineInterface) {
+  if (!(await laneSeat($)) || !(await partsShown($))('stash.glide')) return;
+  const finished = await lanesRun(
+    $,
+    (await readLanes($)).filter(
+      (l) =>
+        !l.endedAt &&
+        LANE_ROLES.some((role) => l.members[ role ] || l.linkedIds?.[ role ]) &&
+        l.items.every((x) => x.isDone),
+    ),
+  );
+
+  for (const id of goneSince.keys())
+    if (!finished.some((l) => l.id === id)) goneSince.delete(id);
+  if (!finished.length) return;
+  const now = await $.clock.now();
+  const fleet = { records: await threadRecords($), rows: await registry($) };
+  const refused: string[] = [];
+
+  for (const lane of finished) {
+    const name = laneOfPlan(lane.plan);
+    const members = await Promise.all(
+      LANE_ROLES.map((role) => laneMember($, fleet.rows, lane, role)),
+    );
+    if (
+      members.some((m) => m.row?.isAlive) ||
+      (name && liveMembers(name, fleet).length)
+    ) {
+      goneSince.delete(lane.id);
+      continue;
+    }
+    const since = goneSince.get(lane.id) ?? now;
+    goneSince.set(lane.id, since);
+    if (now - since >= MEMBERS_GONE_MS)
+      await followerCall($, refused, { act: 'end', id: lane.id });
+  }
+  if (refused.length) throw new Error(refused.join('; '));
+}
+export function resetLaneFollows() {
+  ticketTries.clear();
+  ticketsFailed.clear();
+  goneSince.clear();
 }
 
 // a lane owner's every step: a codie's step first, then the moves held for her turn

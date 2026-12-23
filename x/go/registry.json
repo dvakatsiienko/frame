@@ -1400,11 +1400,25 @@
           "name": "id"
         }
       ],
+      "flags": {
+        "dispatched-at": {
+          "description": "with --ticket: the record's dispatch time as the caller read it; a record dispatched since is left alone",
+          "type": "string",
+          "value": "ms"
+        },
+        "ticket": {
+          "description": "the ticket its lane's plan runs now: the record takes it first, from its coordinator's session alone",
+          "type": "string",
+          "value": "FRM-N"
+        }
+      },
       "hidden": true,
       "name": "thread sync",
       "needsApply": false,
       "purpose": "a thread's tab and cc name take its record's name once idle; landed and dispatch start it, so help hides it",
       "touches": [
+        "~/.claude/shelf/threads.json — the record's ticket, written by --ticket ($X_THREADS in tests)",
+        "linear — that ticket's title and project, read by --ticket",
         "herdr-app — the thread's tab, renamed",
         "hc — the thread's herdr terminal, sent /rename when idle"
       ]

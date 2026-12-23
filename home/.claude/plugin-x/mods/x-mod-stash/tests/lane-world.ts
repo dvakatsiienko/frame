@@ -45,6 +45,8 @@ export function world(
   // `x lane show <lane> --json`'s record per lane; a lane with none fails the run, as x would
   const shows: Record<string, unknown> = {};
   const showRuns: string[] = [];
+  // `x thread sync <sid> --ticket <id>`'s runs, one «sid id» each; the world moves no record, so each reads as failed
+  const ticketRuns: string[] = [];
   // the lanes file's reads, each past `good` refused, and its move into place
   const shelfReads = { good: Number.POSITIVE_INFINITY, isMoveRefused: false };
   files[ `/home/.claude/sessions/${ PID }.json` ] = JSON.stringify({
@@ -92,6 +94,11 @@ export function world(
         ),
         record ? 0 : 1,
       );
+    }
+    if (e.argv[ 1 ] === 'thread' && e.argv[ 2 ] === 'sync') {
+      ticketRuns.push(`${ e.argv[ 3 ] } ${ e.argv[ 5 ] }`);
+
+      return processAnswer('{}', 1);
     }
     if (e.argv[ 1 ] === 'lane' && e.argv[ 2 ] === 'plan-steps') {
       const path = e.argv[ 3 ] ?? '';
@@ -169,6 +176,7 @@ export function world(
     steps,
     store,
     texts,
+    ticketRuns,
     writes,
   };
 }

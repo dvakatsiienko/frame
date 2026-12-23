@@ -239,7 +239,19 @@ func readThreadStore(path string) (threadStore, error) {
 }
 
 // a summon's record and a refresh each read, change and rewrite the whole store, so one runs at a time
+// a store named in the env is a test build's alone; a real build says so before it writes the live one instead (a probe
+// that named its copy left a dead app in the fleet's store, 23 Dec)
+func fixtureStoreRefusal(isFixtureOn bool, fixture string) error {
+	if isFixtureOn || fixture == "" {
+		return nil
+	}
+	return &Fail{Refused: true, Msg: "X_THREADS=" + fixture + " is read by a test build alone, so this would write the live thread store: nothing is written", Next: "unset X_THREADS"}
+}
+
 func lockThreadStore(path string) (unlock func(), err error) {
+	if err := fixtureStoreRefusal(mergeTestEnvOn() || isInProcessTest, os.Getenv("X_THREADS")); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}

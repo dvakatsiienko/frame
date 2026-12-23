@@ -1186,7 +1186,7 @@ test('the file says whether the thread left a handoff: until work, a later turn,
   // a twin slug another thread wrote, and one left for another member
   await write('lane-5', { audience: 'any', author: 'designer' });
   await write('lane-6', { audience: 'sixth-sense' });
-  await s.clock.advance(3_600_000);
+  await s.clock.advance(60_000);
   await $.tool.call({ command: 'x handoff write --slug lane-1', tool: 'Bash' });
   expect([ none, written, rested, talked, worked, taken, await has() ]).toEqual([
     false,

@@ -262,3 +262,62 @@ func TestARenameToTheRecordsOwnNamePinsNoTitle(t *testing.T) {
 		t.Errorf("exit %d, records %+v: want no title pinned, so a later chunk redraws the name:\n%s", got.code, written.Threads, got.stdout)
 	}
 }
+
+// FRM-784 exit 6: a lane plan stepped past its last ticket, so the member's record, tab and cc name take the next one
+func TestThreadSyncTicketMovesTheRecordAndItsNames(t *testing.T) {
+	t.Parallel()
+	const member = `{"sessionId":"s1","role":"codie","lane":"mods-lane-9","laneKind":"quick","ticket":"FRM-1","area":"mods","what":"the old chunk","dispatchedBy":"clio-main","dispatchedAt":7`
+	for _, c := range []struct{ name, record, wantTitle, wantName string }{
+		{"a title that only spells its role name goes", member + `,"title":"⚡ 🔧 mods | FRM-1"}`, "", "⚡ 🔧 cli | FRM-2"},
+		{"a title dima typed stays", member + `,"title":"the drag coder"}`, "the drag coder", "the drag coder"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+c.record+`]}`, false, false, 0)
+			server := newFakeLinear(t, func(gqlCall) string {
+				return `{"data":{"issue":{"title":"cli: the next chunk","project":{"name":"mods"}}}}`
+			})
+			env := append(asCaller(t, w.env, "tilde"), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+
+			got := xIn(t, t.TempDir(), env, "thread", "sync", "s1", "--ticket", "FRM-2", "--dispatched-at", "7")
+
+			written, _ := readThreadStore(w.store)
+			if got.code != 0 || len(written.Threads) != 1 {
+				t.Fatalf("exit %d, records %+v:\n%s", got.code, written.Threads, got.stdout)
+			}
+			r := written.Threads[0]
+			if r.Ticket != "FRM-2" || r.What != "the next chunk" || r.Title != c.wantTitle || r.Display != c.wantName || r.Lane != "mods-lane-9" || r.DispatchedAt != 7 {
+				t.Errorf("record %+v, want FRM-2 and its words, the lane and the dispatch's time as they were", r)
+			}
+			if tabs, _ := os.ReadFile(w.tabs); !strings.Contains(string(tabs), `"name":"`+c.wantName+`"`) {
+				t.Errorf("herdr-app was told %q, want the tab on %q", tabs, c.wantName)
+			}
+		})
+	}
+}
+
+func TestThreadSyncTicketRefusesBeforeAnyWrite(t *testing.T) {
+	t.Parallel()
+	const record = `{"v":1,"threads":[` + quickCodie + `]}`
+	for _, c := range []struct{ name, caller, sid, ticket, at, answer string }{
+		{"a member's own call", "codie", "s1", "FRM-2", "0", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a session with no record", "coordinator", "s9", "FRM-2", "0", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a record a newer dispatch wrote", "coordinator", "s1", "FRM-2", "5", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a ticket that is none", "coordinator", "s1", "next", "0", `{"data":{"issue":{"title":"cli: next"}}}`},
+		{"a ticket linear does not hold", "coordinator", "s1", "FRM-2", "0", `{"data":{"issue":null}}`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, record, false, false, 0)
+			server := newFakeLinear(t, func(gqlCall) string { return c.answer })
+			env := append(asCaller(t, w.env, c.caller), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+
+			got := xIn(t, t.TempDir(), env, "thread", "sync", c.sid, "--ticket", c.ticket, "--dispatched-at", c.at)
+
+			held, _ := os.ReadFile(w.store)
+			if tabs, _ := os.ReadFile(w.tabs); got.code == 0 || string(held) != record || len(tabs) > 0 {
+				t.Errorf("exit %d, store %s, tab told %q: want a refusal and nothing moved:\n%s", got.code, held, tabs, got.stdout)
+			}
+		})
+	}
+}
