@@ -30,6 +30,7 @@ while [ "$dir" != "/" ]; do
         (cd "$dir" && bun x --bun --no-install oxc-polish "$path") >/dev/null 2>&1
         break
     fi
+    [ -e "$dir/.git" ] && break
     dir=$(dirname "$dir")
 done
 exit 0

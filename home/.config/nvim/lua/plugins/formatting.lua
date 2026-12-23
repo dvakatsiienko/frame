@@ -1,8 +1,17 @@
--- the folder with the file's nearest oxfmt.config.ts, never one above its own repo
+-- the folder with the file's nearest oxfmt.config.ts, never one above its own repo; a repo that installs no
+-- oxc-polish has none, since bun would climb on and take the one of a repo around it
 local function polish_root(_, ctx)
   local config = vim.fs.root(ctx.dirname, "oxfmt.config.ts")
   local repo = vim.fs.root(ctx.dirname, ".git")
-  return config and (not repo or #config >= #repo) and config or nil
+  if not config or repo and #config < #repo then
+    return nil
+  end
+  local bin = vim.fs.find("node_modules/.bin/oxc-polish", {
+    path = config,
+    stop = repo and vim.fs.dirname(repo),
+    upward = true,
+  })
+  return bin[1] and config
 end
 
 local polish = { "x", "--bun", "--no-install", "oxc-polish" }
@@ -43,6 +52,12 @@ return {
             condition = is_ours,
           }
         end,
+        -- the oxc extra gives vue, svelte and astro bare oxfmt, in any repo
+        oxfmt = {
+          condition = function(self, ctx)
+            return polish_root(self, ctx) ~= nil
+          end,
+        },
       },
       formatters_by_ft = {
         javascript = ours,
