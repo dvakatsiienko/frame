@@ -181,7 +181,7 @@
   - given a ping due while the 5h window is spent, then it goes just past the reset, while the cache still lives; past its hour by then, none
   - given /clear or /resume, then the new conversation's 🔥 key is read and the ping stays 50 minutes after the thread's last turn end
   - given the last ping before that limit, any thread kept hot, the main seat at its 24 h too, and no handoff newer than its last work, then the ping asks for one, its turn counts as a ping and none follows; one that leaves no file is asked once more 5 minutes on, never a third time; his words waiting still make it a real turn (FRM-784:W8)
-  - and a handoff stands from the `x handoff write` whose file the thread left, until work after it (an edit, an agent, a commit), a later turn, or whoever takes it over, which asks for no second one; the state file's `handoff` says it, so herdr writes «no handoff» on a cold row
+  - and a handoff stands from the `x handoff write` whose file the thread left for its own successor, until work after it (an edit, an agent, a commit), a later turn's end, a /clear, or whoever takes it over, which asks for no second one; a quit or a /resume away keeps it; an emptied conversation is asked for none, and the ping's own turn starts no second wind; the state file's `handoff` says it, so herdr writes «no handoff» on a cold row
   - decision: no spread for threads due at once: each ping is one small request and no harm from a crowd was measured (clio's a, 14 Dec)
   - proof: tests/hot.test.ts::a thread with no real turn cools after six pings in a row (+ the ping of a thread …, a handoff that fails is asked once more …, a ping due in a spent 5h window, /clear and /resume at minute 30, a reload 30 minutes in, a start that cannot read the last end, a dropped ping's retry)
 - ✅ 🔥 follows its store key, idle or not
@@ -1452,7 +1452,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given a clock that cannot be read (no turn on record, no transcript, a failed read), then the message goes and the sender is told; a running turn, its first one included, a thread that never took one, and a subscribe with no words go in silence
   - and his own line, his ticks and a thread's own timer pass this door by; no override lifts it, 🔓 or typed: his tick on that thread is the one way through (tilde, 23 Dec: 🔓 stands for days, so it left no guard)
   - decision: two clocks, since a warm thread refused stalls a lane in the night, the worse mistake (tilde, 23 Dec)
-  - and the thread's state file names when its cache goes, `coldAt`, so herdr draws ❄️ by its name from the same hour; a compact warms it, a resume days later still reads its last reply (tests/herdr-state.test.ts)
+  - and the thread's state file names when its cache goes, `coldAt`, so herdr draws ❄️ by its name from the same hour; a compact warms it, a resume days later still reads its last reply (tests/herdr-state.test.ts); known edge: one quit over a week ago has lost that reply to the prune, so a message to it goes, said so (tilde, 23 Dec)
   - decision: a refusal, not a hint, on his words of 23 Dec 11:49, after two cold wakes in one morning ($4.47); trial until 2027-01-06
   - proof: tests/cold-send.test.ts; tests/switches.test.ts::stash.cold on
 

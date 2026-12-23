@@ -211,8 +211,7 @@ export const register: Register = (on) => {
     await keepShelf($);
     await windAfterTurn($, viewDoors($)).catch(() => undefined);
     armRelease($, viewDoors($), WIND_DELAY_MS);
-    if (!turn.pinged)
-      await settleHandoff($, turn.endedAt).catch(() => undefined);
+    await settleHandoff($, turn.pinged).catch(() => undefined);
     const endedAt = await $.clock.now();
     await endStop($, endedAt);
     const ownId = await currentId($);
@@ -311,11 +310,12 @@ export const register: Register = (on) => {
   );
 
   on('session.end', async ($, e, next) => {
-    const isLeft = e.reason === 'clear' || e.reason === 'resume';
+    const by =
+      e.reason === 'clear' || e.reason === 'resume' ? e.reason : 'exit';
     try {
-      await endSession($, e.sessionId, isLeft);
+      await endSession($, e.sessionId, by);
     } finally {
-      if (!isLeft) resetModules();
+      if (by === 'exit') resetModules();
     }
 
     return next(e);
@@ -324,13 +324,14 @@ export const register: Register = (on) => {
   // `/clear` and `/resume` leave the conversation: its asks and holds go now, not at the next poll
   on('command.run', async ($, e, next) => {
     await markActive($).catch(() => undefined);
-    if (e.command !== 'clear' && e.command !== 'resume') return next(e);
+    const by = e.command;
+    if (by !== 'clear' && by !== 'resume') return next(e);
     const left = await currentId($);
     leaveOrbit(left);
     let r: Awaited<ReturnType<typeof next>>;
     try {
       r = await next(e);
-      if (left) await forget($, left).catch(() => undefined);
+      if (left) await forget($, left, by).catch(() => undefined);
       await moveClearedHeld($);
       if (e.command === 'resume') await resumeOrbit($);
       else await saveOrbit($, EMPTY_ORBIT);

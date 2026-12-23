@@ -11,10 +11,10 @@ import { ROUND_WAIT, type RoundWait } from './store-keys.ts';
 import { text } from './util.ts';
 
 // a codie's «final», on its first line with its sha: «next: FRM-784 main:31d9ae1c final: 19bb3051», «base 07cde5c1, final
-// 0f7dfdc7», «final round 1 on 747ca014», «[done] slice 1b … head 8dd0d429 «final»». one it says is still to come is none
+// 0f7dfdc7», «next: FRM-614 · final on the look: <url>, head 5e2664bd», «final round 1 on 747ca014», «[done] slice 1b … head 8dd0d429 «final»». one it says is still to come is none
 const SHA = String.raw`\**(?=[0-9a-f]*\d)[0-9a-f]{7,40}`;
 const FINAL = new RegExp(
-  String.raw`\bfinal:?\s+(?:(?:round\s+\d+\s+)?on\s+|head\s+)?${ SHA }|^\W*(?:\[\w+\]\s*)?final\b.*\b${ SHA }|^\[done\].*\b${ SHA }.*«final»`,
+  String.raw`\bfinal(?::\s*|\s+)(?:(?:round\s+\d+\s+)?on\s+|head\s+)?${ SHA }|^\W*(?:\[\w+\]\s*)?(?:next:.*\b)?final\b.*\b${ SHA }|^\[done\].*\b${ SHA }.*«final»`,
   'i',
 );
 const isFinalLine = (line: string) =>

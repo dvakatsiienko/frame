@@ -119,6 +119,8 @@ async function started(
   // every session starts with 🔥 on (FRM-729:W11): a row about one he switched off says so in its key
   if (!(`hot:${ SID }` in store) && !freshStart.has(store))
     store[ `hot:${ SID }` ] = { off: true };
+  // it has talked: only an emptied conversation has no last reply
+  store[ `reply:${ SID }` ] ??= { at: NOW };
   liveStore(on, store);
   if (state)
     on('state.get', (_$, e) => ({
@@ -153,7 +155,6 @@ async function started(
       if (isAsk(e.text) && !handoffs.isFailing)
         store[ HANDOFF ] = {
           ...(store[ HANDOFF ] as object),
-          at:   clock.now(),
           file: 'it.md',
         };
 
@@ -354,7 +355,7 @@ for (const [ what, role, hours, handoff, asks ] of [
     undefined,
     [ true ],
   ],
-  [ 'with one asks for none', undefined, 4.5, { at: 1, file: 'it.md' }, [ false ]],
+  [ 'with one asks for none', undefined, 4.5, { file: 'it.md' }, [ false ]],
   [
     'long before its limit is only pinged',
     undefined,
@@ -454,13 +455,53 @@ test(
   },
 );
 
+test(
+  'a thread emptied by /clear is asked for no handoff',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    const id = { now: SID };
+    on('session.id', () => ({ value: id.now }));
+    on('command.run', () => ({ text: '' }));
+    const store = { 'hot-hours': 1, [ `hot:${ SID }` ]: { since: NOW } };
+    const s = await started($, on, store, undefined, HOURS_POLL);
+    await endTurn($);
+    id.now = 'c1ea0000-bbbb';
+    await run($, 'clear');
+    await s.clock.advance(55 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ false ]);
+  },
+);
+
+test('a handoff from before a quit is old once a turn ended after the resume', async ($, on) => {
+  const store: Record<string, unknown> = { [ HANDOFF ]: { file: 'it.md' } };
+  await started($, on, store);
+  await say($);
+  await endTurn($);
+  expect(store[ HANDOFF ]).toBeUndefined();
+});
+
+test(
+  'a last ping that writes its handoff starts no second wind he asked for',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    on('tool.call', () => ({ result: {}, text: '' }) as never);
+    const store: Record<string, unknown> = { 'hot-hours': 1 };
+    const s = await started($, on, store, undefined, HOURS_POLL);
+    await s.ui.press({ key: 'hot' });
+    await endTurn($);
+    const asked = { at: NOW, state: 'asked' };
+    store[ `wind:${ SID }` ] = asked;
+    await s.clock.advance(50 * MIN);
+    const r = await $.tool.call({ command: 'x handoff write', tool: 'Bash' });
+    expect([ s.pings.map(isAsk), r.context ?? [], store[ `wind:${ SID }` ] ]).toEqual(
+      [[ true ], [], asked ],
+    );
+  },
+);
+
 for (const [ what, asks, sent ] of [
   [ 'asks for the handoff a cooling thread owes', undefined, [ true ]],
-  [
-    'never follows the one that asked for it',
-    { asks: 1, at: 1, file: 'it.md' },
-    [],
-  ],
+  [ 'never follows the one that asked for it', { asks: 1, file: 'it.md' }, []],
 ] as const)
   test(`the last ping before a 5h reset ${ what }`, async ($, on) => {
     usageResetsIn(on, 55 * MIN);
@@ -738,7 +779,7 @@ test(
     const s = await started(
       $,
       on,
-      { [ HANDOFF ]: { at: 1, file: 'it.md' }, [ `hot:${ SID }` ]: { since: NOW } },
+      { [ HANDOFF ]: { file: 'it.md' }, [ `hot:${ SID }` ]: { since: NOW } },
       { ended: NOW - 10 * MIN, hotRealEnd: NOW - 5 * 60 * MIN },
     );
     await s.clock.advance(60 * MIN);
@@ -988,6 +1029,14 @@ test('with 💨 afk on, a remote-controlled session with 🔥 off gets its keep-
   const s = await rcSession($, on, { store: { ...afkOn } });
   await s.clock.advance(50 * MIN);
   expect(s.pings).toEqual([ expect.stringContaining('keep-hot ping') ]);
+});
+
+test('a last ping the engine drops on a thread 💨 alone keeps warm asks again 5 minutes on', async ($, on) => {
+  const store = { ...afkOn, 'hot-hours': 1 };
+  const s = await rcSession($, on, { store });
+  s.drops.n = 1;
+  await s.clock.advance(56 * MIN);
+  expect(s.pings.map(isAsk)).toEqual([ true, true ]);
 });
 
 test('💨 afk switched on while idle warms a remote-controlled session at its next poll', async ($, on) => {

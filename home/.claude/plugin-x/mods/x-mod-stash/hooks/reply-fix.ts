@@ -234,16 +234,16 @@ export async function stampTurn($: EngineInterface, sid: string, at: number) {
     } satisfies Reply);
 }
 
-// a /clear drops the conversation's last reply; an exit keeps it, marked ended: resumed days later, the
+// a /clear drops the conversation's last reply; an exit or a /resume keeps it, marked ended: resumed days later, the
 // thread is still as cold as that reply says; session-end.ts drops it once the session is gone
 export async function forgetReply(
   $: EngineInterface,
   sid: string,
-  isExit: boolean,
+  isCleared: boolean,
 ) {
-  const reply = isExit
-    ? ((await $.store.get(REPLY + sid)) as Reply | undefined)
-    : undefined;
+  const reply = isCleared
+    ? undefined
+    : ((await $.store.get(REPLY + sid)) as Reply | undefined);
   if (!reply) return void (await $.store.delete(REPLY + sid));
   await $.store.set(REPLY + sid, {
     ...reply,

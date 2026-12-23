@@ -383,7 +383,7 @@ export const KEEP_HOT_EMOJI = [
 export const PING = `x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: ${ KEEP_HOT_EMOJI.join(' ') }`;
 // the last ping of a thread that leaves no handoff: his «after 5 hours: the last ping asks the thread for a handoff»
 // (FRM-784:W8); a ping's turn, so the thread cools after it as after any other
-export const LAST_PING = `x-mod-stash keep-hot ping, the last one before this thread goes cold: write your handoff now with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with one emoji.`;
+export const LAST_PING = `x-mod-stash keep-hot ping: the last one before this thread goes cold. write your handoff now with x:handoff, or \`x handoff write\` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with one emoji.`;
 export const isPingText = (text: string) => text === PING || text === LAST_PING;
 // what waits for the thread when its ping is due (FRM-729:W10): his ready herdr rows and his ticks, taken, as one
 // prompt's text, with the door that puts them back; the wiring composes it, since this owner may not import a feature

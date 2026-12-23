@@ -1,4 +1,4 @@
-// what a conversation leaves behind: a /clear or a resume forgets it, an exit keeps only its last reply, and the ended
+// what a conversation leaves behind: a /clear forgets it, a /resume or an exit keeps what it comes back to, and the ended
 // ones are pruned at a start; each key is forgotten by its owner, this module only calls them in order
 
 import type { EngineInterface } from 'claude-code';
@@ -53,19 +53,26 @@ import { FILL, forgetFill } from './wind-run.ts';
 import { COMPACTING, forgetWind, WIND } from './wind.ts';
 
 // everything this mod keeps for one conversation, each through its owner; a new per-session key joins this list, or a
-// /clear leaves it behind for good (marks did, FRM-400); the seat keys alone stay for a resume, till the start's prune
-export async function forget($: EngineInterface, sid: string, isExit = false) {
+// /clear leaves it behind for good (marks did, FRM-400); the seat keys alone stay for a resume, till the start's prune.
+// only a /clear is final: a conversation left by a /resume or a quit is come back to, so what says its age, its wait and
+// its handoff stays
+export async function forget(
+  $: EngineInterface,
+  sid: string,
+  by: 'clear' | 'exit' | 'resume',
+) {
   await leaveJoins($, sid);
   await dropState($, sid).catch(() => undefined);
   await forgetBandReads($, sid);
   await forgetAsks($, sid);
-  await forgetWarm($, sid, isExit);
-  await forgetReply($, sid, isExit);
+  await forgetWarm($, sid, by === 'exit');
+  await forgetReply($, sid, by === 'clear');
   await forgetContext($, sid);
   await forgetModel($, sid);
-  // a codie resumed after its quit still waits for that verdict
-  if (!isExit) await $.store.delete(ROUND_WAIT + sid);
-  if (!isExit) await forgetHandoff($, sid);
+  if (by === 'clear') {
+    await $.store.delete(ROUND_WAIT + sid);
+    await forgetHandoff($, sid);
+  }
   await forgetWind($, sid);
   await forgetFill($, sid);
 }
@@ -192,23 +199,23 @@ export async function pruneEnded($: EngineInterface) {
   await pruneGone($, now).catch(() => undefined);
 }
 
-// a /clear or a resume leaves the conversation behind; an exit keeps only its last reply
+// a /clear or a /resume moves the process on to another conversation; an exit ends it
 export async function endSession(
   $: EngineInterface,
   sid: string,
-  isLeft: boolean,
+  by: 'clear' | 'exit' | 'resume',
 ) {
   await refreshThreads($);
-  if (isLeft) {
+  if (by !== 'exit') {
     // the process outlives a /clear, so the next conversation is primed again: no session.start fires for it
     setPrimed(false);
     forgetTold();
     // the process goes on under a new id with no session.start: the next read takes it fresh
     endIdentity(sid);
-    await forget($, sid);
+    await forget($, sid, by);
   } else {
     // a quit keeps what the board drew, so the resumed session draws it again
     await keepState($).catch(() => undefined);
-    await forget($, sid, true);
+    await forget($, sid, by);
   }
 }

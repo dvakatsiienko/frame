@@ -4,10 +4,12 @@
 import type { EngineInterface } from 'claude-code';
 
 import { currentId, homeDir } from './session-identity.ts';
+import { REPLY } from './store-keys.ts';
 
 export const HANDOFF = 'handoff:';
-// `at`, `file`: when it was written and its name in the store; `asks`: the last pings that asked for one since the last real turn
-type Handoff = { asks?: number; at?: number; file?: string };
+// `file`: its name in the store; `isFresh`: written in the turn that still runs; `asks`: the last pings that asked for one
+// since the last real turn
+type Handoff = { asks?: number; file?: string; isFresh?: boolean };
 // a handoff turn that left none is asked once more, never a third time
 const ASKS = 2;
 
@@ -29,11 +31,19 @@ export async function hasHandoff($: EngineInterface) {
 
   return file !== undefined && (await $.fs.exists(`${ await dirOf($) }/${ file }`));
 }
-/** the last ping asks for one; one somebody took over since was still left */
+/**
+ * the last ping asks for one; one somebody took over since was still left, and a conversation with no reply yet, as after a
+ * /clear, has nothing to hand off
+ */
 export async function isHandoffDue($: EngineInterface) {
-  const { asks = 0, file } = (await kept($)).handoff;
+  const { handoff, sid } = await kept($);
+  const { asks = 0, file } = handoff;
 
-  return file === undefined && asks < ASKS;
+  return (
+    file === undefined &&
+    asks < ASKS &&
+    (await $.store.get(REPLY + sid)) !== undefined
+  );
 }
 /** a last ping asked for one since the last real turn, whatever came of it */
 export async function isHandoffAsked($: EngineInterface) {
@@ -61,6 +71,13 @@ const writtenAt = (name: string) => {
 
   return y ? Date.UTC(y, mo - 1, d, h, mi, s) : 0;
 };
+// one a thread leaves for its own successor names its own role on both ends; clio's for a parked member is that member's
+const isForSuccessor = (name: string) => {
+  const [ audience ] = name.split('--');
+  const author = name.match(/--by-([^/]*?)--\d{8}T/)?.[ 1 ];
+
+  return audience === 'any' || author === 'any' || audience === author;
+};
 const kebab = (words: string) =>
   words
     .toLowerCase()
@@ -87,12 +104,17 @@ export async function noteHandoff(
     .filter(
       (f) =>
         f.at >= Math.floor(since / 1000) * 1000 &&
+        isForSuccessor(f.file) &&
         (!slug || f.file.includes(`--${ kebab(slug) }--by-`)) &&
         (!author || f.file.includes(`--by-${ kebab(author) }--`)),
     )
     .sort((a, b) => b.at - a.at);
   if (!newest || newest.file === handoff.file) return false;
-  await $.store.set(HANDOFF + sid, { ...handoff, ...newest } satisfies Handoff);
+  await $.store.set(HANDOFF + sid, {
+    ...handoff,
+    file:    newest.file,
+    isFresh: true,
+  } satisfies Handoff);
 
   return true;
 }
@@ -104,16 +126,15 @@ export async function dropHandoff($: EngineInterface) {
       asks: handoff.asks ?? 0,
     } satisfies Handoff);
 }
-/** a real turn ended: one from before that turn is old, and the asks start over */
-export async function settleHandoff(
-  $: EngineInterface,
-  endedBefore: number | undefined,
-) {
+/** a turn ended: a real one makes a handoff from before it old and starts the asks over; a ping's leaves both */
+export async function settleHandoff($: EngineInterface, isPing: boolean) {
   const { handoff, sid } = await kept($);
-  if (!sid || !(handoff.asks || handoff.file)) return;
-  const { at = 0, file } = handoff;
-  if (file && at > (endedBefore ?? 0))
-    await $.store.set(HANDOFF + sid, { at, file } satisfies Handoff);
+  const { asks, file, isFresh } = handoff;
+  if (!sid || !(asks || file)) return;
+  if (isPing)
+    await $.store.set(HANDOFF + sid, { asks, file } satisfies Handoff);
+  else if (file && isFresh)
+    await $.store.set(HANDOFF + sid, { file } satisfies Handoff);
   else await $.store.delete(HANDOFF + sid);
 }
 export async function forgetHandoff($: EngineInterface, sid: string) {

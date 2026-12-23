@@ -1105,6 +1105,21 @@ test("a thread's start keeps the last reply of another that quit a day ago", asy
   expect(s.store.has(`reply:${ B }`)).toBe(true);
 });
 
+for (const [ reason, isKept ] of [
+  [ 'resume', true ],
+  [ 'other', true ],
+  [ 'clear', false ],
+] as const)
+  test(`a thread left by ${ reason } ${ isKept ? 'keeps' : 'loses' } its last reply, wait and handoff`, async ($, on) => {
+    const s = await session($, on);
+    const keys = [ 'reply:', 'round-wait:', 'handoff:' ].map((k) => k + A);
+    s.store.set(`reply:${ A }`, { at: 1 });
+    s.store.set(`round-wait:${ A }`, { name: '🔎 it', sid: B });
+    s.store.set(`handoff:${ A }`, { file: 'it.md' });
+    await $.session.end({ reason, sessionId: A } as never);
+    expect(keys.map((k) => s.store.has(k))).toEqual(keys.map(() => isKept));
+  });
+
 test('a compact warms a cold thread', async ($, on) => {
   on('session.compact', (_$, e) => ({ messages: e.messages }) as never);
   const s = await session($, on, { now: DAY });
@@ -1128,17 +1143,20 @@ test('the file says whether the thread left a handoff: until work, a later turn,
     return s.read(A).handoff;
   };
   let stamp = 140_000;
-  const write = async (slug: string, named = slug) => {
+  const write = async (
+    slug: string,
+    { audience = 'codie', author = 'codie', named = slug } = {},
+  ) => {
     await s.clock.advance(1000);
     stamp += 1;
     s.sends.onCall = async () => {
       s.files.set(
-        `${ HANDOFFS }/codie--code--${ named }--by-codie--20261223T${ stamp }Z.md`,
+        `${ HANDOFFS }/${ audience }--code--${ named }--by-${ author }--20261223T${ stamp }Z.md`,
         'x',
       );
     };
     await $.tool.call({
-      command: `x handoff write --slug ${ slug } --json <<'E' | tail -1`,
+      command: `x handoff write --slug ${ slug } --author codie --json <<'E' | tail -1`,
       tool:    'Bash',
     });
     s.sends.onCall = undefined;
@@ -1164,7 +1182,10 @@ test('the file says whether the thread left a handoff: until work, a later turn,
     [ ...s.files.keys() ].find((f) => f.includes('--lane-3--')) ?? '',
   );
   const taken = await has();
-  await write('lane-4', 'another-thread');
+  await write('lane-4', { named: 'another-thread' });
+  // a twin slug another thread wrote, and one left for another member
+  await write('lane-5', { audience: 'any', author: 'designer' });
+  await write('lane-6', { audience: 'sixth-sense' });
   await s.clock.advance(3_600_000);
   await $.tool.call({ command: 'x handoff write --slug lane-1', tool: 'Bash' });
   expect([ none, written, rested, talked, worked, taken, await has() ]).toEqual([
@@ -1206,6 +1227,13 @@ const rounds: Record<string, RoundRow> = {
   'at a final that names its base': {
     message:
       'next: FRM-763 step 46, vitest leaves · base 07cde5c1, final 0f7dfdc7, spec a',
+  },
+  'at a final with its sha glued on': {
+    message: 'slice C new: main:2efc2309 final:2d351a82, exit 3',
+  },
+  'at a final on the look': {
+    message:
+      'next: FRM-614 · final on the look: https://a.b/pull/237, head 5e2664bd',
   },
   'at an asked final': {
     message:
@@ -1301,13 +1329,6 @@ for (const [ what, r ] of Object.entries(rounds))
       });
     expect(await now()).toEqual(r.says);
   });
-
-test('a /clear drops the wait with the conversation that had it', async ($, on) => {
-  const s = await session($, on);
-  s.store.set(`round-wait:${ A }`, { name: '🔎 it', sid: B });
-  await $.session.end({ reason: 'clear', sessionId: A } as never);
-  expect(s.store.has(`round-wait:${ A }`)).toBe(false);
-});
 
 test('a kept idle state keeps its since through a reload', async ($, on) => {
   const s = await session($, on);

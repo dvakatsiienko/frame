@@ -273,8 +273,8 @@ export async function onToolCall(
     notes.push(...(await takeLaneSteers($)).lines);
   }
   // 🐦‍🔥 a press while this session works slipstreams into its next tool step, as a tick does; an idle one waits
-  // for its next turn, never woken (dima, 19:14)
-  if (isOn('stash.second-wind')) {
+  // for its next turn, never woken (dima, 19:14); a ping's turn is none, or the wind would take the handoff it writes
+  if (!isPing && isOn('stash.second-wind')) {
     // a long turn crosses the lines with no prompt: the step reads its fill live (probed, 2.1.322)
     const fill = await $.session
       .usage()

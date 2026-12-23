@@ -361,7 +361,7 @@ function quitWiring(f: File | undefined) {
     if (n.type !== 'TryStatement') return;
     isInFinally ||=
       /\bawait endSession\(/.test(f?.textOf(n.block) ?? '') &&
-      f?.textOf(n.finalizer) === '{ if (!isLeft) resetModules(); }';
+      f?.textOf(n.finalizer) === "{ if (by === 'exit') resetModules(); }";
   });
 
   return { count, isInFinally };
