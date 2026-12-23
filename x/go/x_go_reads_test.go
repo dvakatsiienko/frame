@@ -62,24 +62,16 @@ func commitThrough(t *testing.T, door, dir string, env []string, path string) in
 	return 1
 }
 
-// of frame's own hook, a dry run proves only the gates that read nothing but the commit
-func TestOnlyGatesThatReadTheCommitAloneAreProven(t *testing.T) {
+func TestEveryGateOfFramesHookThatCopiesTheIndexIsSeen(t *testing.T) {
 	t.Parallel()
 	gates, err := readHookGates("../..", "pre-commit")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var proven []string
 	for _, g := range gates {
-		if g.provesItsTree() {
-			proven = append(proven, g.name)
-		}
 		if strings.Contains(g.run, gateCopyRun) && !g.copiesTheIndex() {
 			t.Errorf("%s makes a copy x does not see, so a dry run would copy the repo inside a copy", g.name)
 		}
-	}
-	if want := "typecheck test mods"; strings.Join(proven, " ") != want {
-		t.Errorf("proven by a dry run: %q, want %q", strings.Join(proven, " "), want)
 	}
 }
 
@@ -90,7 +82,7 @@ func TestTwoGreensAtOnceKeepBothLines(t *testing.T) {
 	const writers = 40
 	for i := range writers {
 		go func() {
-			recordGreen("mod "+strconv.Itoa(i), "sha", nil)
+			recordGreen("mod "+strconv.Itoa(i), "sha")
 			done <- struct{}{}
 		}()
 	}

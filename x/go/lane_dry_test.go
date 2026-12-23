@@ -1,12 +1,10 @@
 package main
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 const dryNamed = "named.txt"
@@ -96,18 +94,13 @@ commit-msg:
 // the real lefthook behind real hook shims, counting a gate that reads the index copy and one that does not
 func dryOnRealLefthook(t *testing.T) (string, []string, string, func(string) int) {
 	t.Helper()
-	return realLefthookWith(t, "")
-}
-
-func realLefthookWith(t *testing.T, gate string) (string, []string, string, func(string) int) {
-	t.Helper()
 	dir, env, msg := dryFixture(t, `pre-commit:
   commands:
     suite:
       run: script/index-run.sh sh -c 'echo suite >> "$X_SUITE_RAN"'
     reads-the-tree:
       run: echo tree >> "$X_SUITE_RAN"
-`+gate+`commit-msg:
+commit-msg:
   commands:
     msg:
       run: echo msg >> "$X_SUITE_RAN"
@@ -165,49 +158,15 @@ func TestGateStepRowSaysCommitOnlyUnderARealHook(t *testing.T) {
 	}
 }
 
-func TestCommitAfterAGreenDryRunsItsTestsNoSecondTime(t *testing.T) {
+// lefthook skips a gate LEFTHOOK_EXCLUDE names, so one left in the caller's shell must not reach the commit
+func TestCommitRunsAGateTheCallersShellExcludes(t *testing.T) {
 	t.Parallel()
 	dir, env, msg, ran := dryOnRealLefthook(t)
-	if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
+	if got := xIn(t, dir, append(env, "LEFTHOOK_EXCLUDE=suite,msg"), "lane", "commit", msg, "--", dryNamed); got.code != 0 {
+		t.Fatalf("exit %d\n%s", got.code, got.stdout)
 	}
-	if got := xIn(t, dir, env, "lane", "commit", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	for gate, want := range map[string]int{"suite": 1, "tree": 2, "msg": 2} {
-		if ran(gate) != want {
-			t.Errorf("%s ran %d times, want %d", gate, ran(gate), want)
-		}
-	}
-}
-
-func TestCommitAfterADryOnAnotherBranchRunsItsTests(t *testing.T) {
-	t.Parallel()
-	dir, env, msg, ran := dryOnRealLefthook(t)
-	if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-	}
-	gitT(t, dir, "switch", "-q", "-c", "other")
-	if got := xIn(t, dir, env, "lane", "commit", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 2 {
-		t.Errorf("the suite ran %d times, want 2: a branch's green proves nothing on another", ran("suite"))
-	}
-}
-
-func TestCommitAfterADryOnOtherBytesRunsItsTests(t *testing.T) {
-	t.Parallel()
-	dir, env, msg, ran := dryOnRealLefthook(t)
-	if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-	}
-	write(t, filepath.Join(dir, dryNamed), "OTHER\n")
-	if got := xIn(t, dir, env, "lane", "commit", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 2 {
-		t.Errorf("the suite ran %d times, want 2: other bytes run it again", ran("suite"))
+	if ran("suite") != 1 || ran("msg") != 1 {
+		t.Errorf("the suite ran %d times and the message gate %d, want 1 each", ran("suite"), ran("msg"))
 	}
 }
 
@@ -232,79 +191,6 @@ func TestCommitDryReadsTheIndexItOwnsPastAPeersLock(t *testing.T) {
 	}
 }
 
-func TestCommitAfterAGateChangedRunsItAgain(t *testing.T) {
-	t.Parallel()
-	dir, env, msg, ran := dryOnRealLefthook(t)
-	if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-	}
-	hook := readFile(t, filepath.Join(dir, "lefthook.yaml"))
-	write(t, filepath.Join(dir, "lefthook.yaml"), strings.Replace(hook, "echo suite >>", "echo suite  >>", 1))
-	if got := xIn(t, dir, env, "lane", "commit", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 2 {
-		t.Errorf("the suite ran %d times, want 2: its run line changed since the green", ran("suite"))
-	}
-}
-
-// a peer's commit lands while this commit waits out its lock: the same tree on another HEAD proves nothing
-func TestCommitAfterAPeerMovedHeadRunsItsTests(t *testing.T) {
-	t.Parallel()
-	dir, env, msg, ran := dryOnRealLefthook(t)
-	if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-	}
-	peer := gitT(t, dir, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "a peer's")
-	lock := filepath.Join(dir, ".git/index.lock")
-	write(t, lock, "")
-	landed := make(chan error, 1)
-	go func() {
-		time.Sleep(500 * time.Millisecond)
-		err := os.WriteFile(filepath.Join(dir, ".git/refs/heads/codie/dry"), []byte(peer+"\n"), 0o644)
-		landed <- errors.Join(err, os.Remove(lock))
-	}()
-	got := xIn(t, dir, env, "lane", "commit", msg, "--", dryNamed)
-	if err := <-landed; err != nil {
-		t.Fatal(err)
-	}
-	if got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 2 {
-		t.Errorf("the suite ran %d times, want 2: HEAD moved under the proof", ran("suite"))
-	}
-}
-
-// a timeout-only red retries the commit; a peer's commit landed meanwhile, so the retry's tree carries no proof
-func TestCommitRetryAfterAPeerMovedHeadRunsItsTests(t *testing.T) {
-	t.Parallel()
-	dir, env, msg, ran := realLefthookWith(t, `    test:
-      run: |
-        if [ -e "$X_ARM" ]; then
-          git update-ref HEAD "$(cat "$X_ARM")"
-          rm "$X_ARM"
-          printf '(fail) a row [5002.31ms]\n  Error: timed out after 5000 ms\n'
-          exit 1
-        fi
-`)
-	arm := filepath.Join(t.TempDir(), "arm")
-	env = append(env, "X_ARM="+arm)
-	if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 1 {
-		t.Fatalf("the dry run ran the suite %d times", ran("suite"))
-	}
-	write(t, arm, gitT(t, dir, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "a peer's")+"\n")
-	if got := xIn(t, dir, env, "lane", "commit", msg, "--", dryNamed); got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 2 {
-		t.Errorf("the suite ran %d times, want 2: the retry sits on a HEAD no gate read", ran("suite"))
-	}
-}
-
 func TestCommitDryRedsAPathARealCommitRefuses(t *testing.T) {
 	t.Parallel()
 	dir, env, msg := dryFixture(t, "pre-commit:\n  commands:\n    g:\n      run: exit 0\n")
@@ -324,20 +210,6 @@ func TestCommitDryRefusesAHookItCannotMirror(t *testing.T) {
 	got := xIn(t, dir, nil, "lane", "commit", "--dry", message(t), "--", "readme.txt")
 	if got.code != 2 || !strings.Contains(got.stdout, "frame-shaped") {
 		t.Errorf("exit %d, want 2 naming a frame-shaped hook:\n%s", got.code, got.stdout)
-	}
-}
-
-func TestCommitAfterAGreenOverlayRunsItsTestsNoSecondTime(t *testing.T) {
-	t.Parallel()
-	dir, env, msg, ran := dryOnRealLefthook(t)
-	edited(t, dir, env, modHooks, "export const register = () => 1;\n")
-	testOverlay(t, dir, env)
-	pushOverlay(t, dir, env)
-	if got := xIn(t, dir, env, "lane", "commit", msg, "--", modHooks); got.code != 0 {
-		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)
-	}
-	if ran("suite") != 1 {
-		t.Errorf("the suite ran %d times, want 1", ran("suite"))
 	}
 }
 

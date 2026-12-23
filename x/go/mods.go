@@ -466,7 +466,7 @@ func overlayGates(repo, scratch string, copies *formattedCopies, changed []strin
 	if err != nil || len(gates) == 0 || len(changed) == 0 {
 		return nil, err
 	}
-	env, treeOf, done, err := headIndex(repo)
+	env, done, err := headIndex(repo)
 	if err != nil {
 		return nil, err
 	}
@@ -487,7 +487,6 @@ func overlayGates(repo, scratch string, copies *formattedCopies, changed []strin
 	})
 	redClockReads(repo, gates, verdicts, changed, env)
 	if gatesFail(verdicts, "", "") == nil && testsGreen && overlayStamp(repo, scratch, changed) == stamp {
-		recordTree(repo, treeOf, gates, verdicts)
 		recordTestedMods(repo, copies, changed)
 	}
 	return verdicts, nil

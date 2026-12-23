@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,7 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -36,7 +34,6 @@ const (
 	gatesGreenFile = "gates-green.tsv"
 	gatesGreenKept = 200
 	gatesGreenFor  = time.Hour
-	treeSubject    = "tree"
 )
 
 type hookGate struct {
@@ -213,25 +210,18 @@ func (g hookGate) paths(staged []string) []string {
 }
 
 // a temp index holding HEAD; the caller lays a commit's paths over it, and removes it with the returned func
-func headIndex(repo string) (env []string, tree func() (string, error), done func(), err error) {
+func headIndex(repo string) (env []string, done func(), err error) {
 	dir, err := os.MkdirTemp("", "x-gates-")
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 	done = func() { _ = os.RemoveAll(dir) }
 	env = []string{"GIT_INDEX_FILE=" + filepath.Join(dir, "index")}
 	if got, _ := run(repo, env, "", "git", "read-tree", "HEAD"); !got.ok {
 		done()
-		return nil, nil, nil, &Fail{Msg: "git read-tree HEAD failed: " + got.log, Next: "git status"}
+		return nil, nil, &Fail{Msg: "git read-tree HEAD failed: " + got.log, Next: "git status"}
 	}
-	tree = func() (string, error) {
-		got, _ := run(repo, env, "", "git", "write-tree")
-		if !got.ok {
-			return "", &Fail{Msg: "git write-tree failed: " + got.log, Next: "git status"}
-		}
-		return got.out, nil
-	}
-	return env, tree, done, nil
+	return env, done, nil
 }
 
 // what a commit from this index would stage, as lefthook's {staged_files} reads it: a deleted path is no file to check
@@ -260,17 +250,17 @@ func redClockReads(repo string, gates []hookGate, verdicts []gateVerdict, change
 	}
 }
 
-// a dry run's gates on the temp index the run's git already reads; a green records its tree for the real commit
-func dryCommit(r *Run, tree, message string, env []string, treeOf func() (string, error), again, next string) (any, error) {
+// a dry run's gates on the temp index the run's git already reads
+func dryCommit(r *Run, tree, message string, env []string, again, next string) (any, error) {
 	r.skip("ci", "commit")
 	var verdicts []gateVerdict
-	var pre []hookGate
 	if err := r.Step("gates", "the commit hook's gates on a temp index", func() (string, error) {
 		staged, err := indexPaths(tree, env)
 		if err != nil {
 			return "", err
 		}
-		if pre, err = readHookGates(tree, "pre-commit"); err != nil {
+		pre, err := readHookGates(tree, "pre-commit")
+		if err != nil {
 			return "", err
 		}
 		msg, err := readHookGates(tree, "commit-msg")
@@ -288,7 +278,6 @@ func dryCommit(r *Run, tree, message string, env []string, treeOf func() (string
 	}); err != nil {
 		return nil, err
 	}
-	recordTree(tree, treeOf, pre, verdicts)
 	r.Done(verdictLine(verdicts), next)
 	return ordered{{"gates", verdicts}}, nil
 }
@@ -323,93 +312,16 @@ func runCommitMsg(tree string, gates []hookGate, staged, env []string, message s
 // a gate that makes its own index copy: at once, or after a question to the index that ends it, in the gate turn when it is heavy
 func (g hookGate) copiesTheIndex() bool {
 	asked, then, _ := strings.Cut(g.run, "exit 0; ")
-	return g.provesItsTree() || strings.HasPrefix(asked, "git diff --cached ") && inGateCopy(then)
-}
-
-// a green dry run proves a gate for the commit after it: one that runs whole in the copy. the others that ask first stay out: mods-boots
-// reads dima's ticks and mods-test the green record, which move without the tree
-func (g hookGate) provesItsTree() bool {
-	return strings.HasPrefix(g.run, gateCopyRun+" ")
+	return strings.HasPrefix(g.run, gateCopyRun+" ") || strings.HasPrefix(asked, "git diff --cached ") && inGateCopy(then)
 }
 
 func inGateCopy(then string) bool {
 	return strings.HasPrefix(strings.TrimPrefix(then, gateQueueScript+" --gate "), gateCopyRun+" ")
 }
 
-// a gate that reads only the commit and went green on a tree over a HEAD: a gate may diff against HEAD, so both key it
-func recordTree(repo string, treeOf func() (string, error), gates []hookGate, verdicts []gateVerdict) {
-	var proven []string
-	for i, g := range gates {
-		if verdicts[i].Verdict == gateGreen && g.provesItsTree() {
-			proven = append(proven, g.name+"="+runHash(g))
-		}
-	}
-	subject, ok := treeRecord(repo)
-	if sha, err := treeOf(); err == nil && ok && len(proven) > 0 {
-		recordGreen(subject, sha, proven)
-	}
-}
-
-// a green's key: the HEAD a gate may diff against, and the branch, since a gate may run less on one (script/test-commit.sh)
-func treeRecord(repo string) (string, bool) {
-	at, _ := run(repo, nil, "", "git", "rev-parse", "HEAD")
-	branch, _ := run(repo, nil, "", "git", "symbolic-ref", "--quiet", "--short", "HEAD")
-	return treeSubject + " " + at.out + " " + branch.out, at.ok
-}
-
-// a gate's run line in a record, so a gate edited since its green proves nothing
-func runHash(g hookGate) string {
-	sum := sha256.Sum256([]byte(g.run))
-	return fmt.Sprintf("%x", sum[:4])
-}
-
-// what the tree a pathspec commit of these paths would hold already proved; any failed read proves nothing
-func provenOnThisTree(tree string, paths []string) []string {
-	env, treeOf, done, err := headIndex(tree)
-	if err != nil {
-		return nil
-	}
-	defer done()
-	for _, path := range paths {
-		// a path gone from the tree and from HEAD fails the add and changes nothing, as the commit's own stage skips it
-		if got, _ := run(tree, env, "", "git", "add", "-A", "--", path); !got.ok && exists(filepath.Join(tree, path)) {
-			return nil
-		}
-	}
-	sha, err := treeOf()
-	subject, ok := treeRecord(tree)
-	if err != nil || !ok {
-		return nil
-	}
-	record, _ := os.ReadFile(filepath.Join(stateDir(), gatesGreenFile))
-	lines := nonBlank(string(record))
-	slices.Reverse(lines)
-	for _, line := range lines {
-		fields := strings.Split(line, "\t")
-		if len(fields) != 4 || fields[1] != subject || fields[2] != sha {
-			continue
-		}
-		if until, err := strconv.ParseInt(fields[0], 10, 64); err != nil || time.Now().Unix() >= until {
-			return nil
-		}
-		gates, err := readHookGates(tree, "pre-commit")
-		if err != nil {
-			return nil
-		}
-		var proven []string
-		for _, g := range gates {
-			if slices.Contains(strings.Split(fields[3], ","), g.name+"="+runHash(g)) {
-				proven = append(proven, g.name)
-			}
-		}
-		return proven
-	}
-	return nil
-}
-
-// one line per thing a green proved, `<valid until>\t<subject>\t<sha>\t<gates>`, read back by `mods:test --skip-tested` and a
-// real commit; a failed write costs one rerun
-func recordGreen(subject, sha string, gates []string) {
+// one line per mod a green proved, `<valid until>\t<subject>\t<sha>\t`, read back by `mods:test --skip-tested`; a failed write
+// costs one rerun
+func recordGreen(subject, sha string) {
 	path := filepath.Join(stateDir(), gatesGreenFile)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return
@@ -420,7 +332,7 @@ func recordGreen(subject, sha string, gates []string) {
 		_ = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX)
 	}
 	old, _ := os.ReadFile(path)
-	lines := append(nonBlank(string(old)), fmt.Sprintf("%d\t%s\t%s\t%s", time.Now().Add(gatesGreenFor).Unix(), subject, sha, strings.Join(gates, ",")))
+	lines := append(nonBlank(string(old)), fmt.Sprintf("%d\t%s\t%s\t", time.Now().Add(gatesGreenFor).Unix(), subject, sha))
 	lines = lines[max(0, len(lines)-gatesGreenKept):]
 	temp := fmt.Sprintf("%s.%d", path, os.Getpid())
 	if os.WriteFile(temp, []byte(strings.Join(lines, "\n")+"\n"), 0o644) == nil {
@@ -430,7 +342,7 @@ func recordGreen(subject, sha string, gates []string) {
 
 // each touched mod's subtree as the overlay's tests read it: the tree's mod, then the copies as the commit's format step leaves them
 func recordTestedMods(repo string, copies *formattedCopies, changed []string) {
-	env, _, done, err := headIndex(repo)
+	env, done, err := headIndex(repo)
 	if err != nil {
 		return
 	}
@@ -446,7 +358,7 @@ func recordTestedMods(repo string, copies *formattedCopies, changed []string) {
 	}
 	for _, mod := range mods {
 		if got, _ := run(repo, env, "", "git", "write-tree", "--prefix="+modsDir+mod+"/"); got.ok {
-			recordGreen("mod "+mod, got.out, nil)
+			recordGreen("mod "+mod, got.out)
 		}
 	}
 }

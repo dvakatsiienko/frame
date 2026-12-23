@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 )
 
@@ -37,17 +36,9 @@ func commitHooked(r *Run, tree, branch, message, retryLine string, paths []strin
 		if !merging {
 			commitArgs = append(append(commitArgs, "--"), paths...)
 		}
-		proven := ""
-		// read after each lock wait, right before its commit: a peer's commit in the wait moves HEAD, and the proof goes with it
-		readProof := func() {
-			proven = ""
-			_ = os.Unsetenv("LEFTHOOK_EXCLUDE")
-			if gates := provenOnThisTree(tree, paths); !merging && len(gates) > 0 {
-				_ = os.Setenv("LEFTHOOK_EXCLUDE", strings.Join(gates, ","))
-				proven = ", " + strings.Join(gates, ", ") + " already green on these bytes"
-			}
-		}
-		committed, took, err := lockedGitAfter(readProof, commitArgs...)
+		// lefthook skips the gates this names, so a caller's own value never reaches the commit
+		_ = os.Unsetenv("LEFTHOOK_EXCLUDE")
+		committed, took, err := lockedGit(commitArgs...)
 		waited = took
 		if err != nil {
 			return "", err
@@ -56,7 +47,7 @@ func commitHooked(r *Run, tree, branch, message, retryLine string, paths []strin
 		if !committed.ok && timeoutOnly(committed.log) {
 			retried = ", retried a timeout-only red"
 			var again time.Duration
-			committed, again, err = lockedGitAfter(readProof, commitArgs...)
+			committed, again, err = lockedGit(commitArgs...)
 			took += again
 			waited += again
 			if err != nil {
@@ -69,7 +60,7 @@ func commitHooked(r *Run, tree, branch, message, retryLine string, paths []strin
 			return "", refused
 		}
 		sha, err = head()
-		return withWait(took, short(sha)+"  "+firstLine(message)+proven+retried), err
+		return withWait(took, short(sha)+"  "+firstLine(message)+retried), err
 	})
 	return sha, waited, stopped
 }

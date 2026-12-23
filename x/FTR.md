@@ -900,9 +900,8 @@
   - given the script or `node` missing, or the script refusing (an unreadable ticket, a block with no numbered line), then the line is red with the script's last words: an unread wish never reads as a covered one
 - ⬜ `x lane commit --dry` runs a commit's gates and commits nothing (FRM-473)
   - given `--dry <msg-file> <paths…>`, then the named paths format as a real commit does, and each pre-commit and commit-msg gate reads a temp index of HEAD plus those paths; every verdict prints, a red exits 1 naming it; HEAD, the index and a peer's staged file stay
-  - given a real commit of the same bytes within the hour, then the gates that read only the index copy run no second time, through `LEFTHOOK_EXCLUDE`; its message gates still run
+  - given a real commit after it, then every gate runs again; given `LEFTHOOK_EXCLUDE` in the caller's shell, then the commit runs the gates it names all the same (FRM-785)
   - given `--repo`, or a merge, cherry-pick, revert or rebase in progress, then it refuses, exit 2
-  - given a gate whose run line changed since its green, or a HEAD that moved, then a real commit runs it again
   - given a path that matches nothing, then it reds naming it, as a real commit would; the ci jobs a real commit on main runs are not its gates and it skips them
   - given a tree with no `script/index-run.sh`, then it refuses, exit 2: it reads a frame-shaped hook
 - ⬜ a mod's tests run once across `x mods edit test`, `push` and `x lane commit` (FRM-473)

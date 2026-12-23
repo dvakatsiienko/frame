@@ -566,53 +566,6 @@ func TestABrokenQueueIsAskedTwiceAndNeverBlocksACommit(t *testing.T) {
 	}
 }
 
-func TestCommitReadsItsProofAfterTheWait(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		name      string
-		peerMoves bool
-		wantSuite int
-	}{
-		{"a still HEAD keeps the dry run's proof", false, 1},
-		{"a peer's commit in the wait voids it", true, 2},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			dir, env, msg, ran := realLefthookWith(t, "")
-			state, on := turnOn(t)
-			env = append(env, on...)
-			if got := xIn(t, dir, env, "lane", "commit", "--dry", msg, "--", dryNamed); got.code != 0 {
-				t.Fatalf("dry: exit %d\n%s", got.code, got.stdout)
-			}
-			turn := plantLiveCheckoutHolder(t, state, dir)
-			waiting := exec.Command(xbin, "lane", "commit", msg, "--", dryNamed)
-			waiting.Dir = dir
-			waiting.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
-			var out bytes.Buffer
-			waiting.Stdout, waiting.Stderr = &out, &out
-			if err := waiting.Start(); err != nil {
-				t.Fatal(err)
-			}
-			until(t, "the commit took its ticket", func() bool { return liveTickets(turn) > 0 })
-			if c.peerMoves {
-				write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
-				gitT(t, dir, "add", "peer.txt")
-				gitT(t, dir, "commit", "-q", "--no-verify", "-m", "peer", "--", "peer.txt")
-			}
-			if err := os.RemoveAll(turn); err != nil {
-				t.Fatal(err)
-			}
-			if err := waiting.Wait(); err != nil {
-				t.Fatalf("the commit: %v\n%s", err, out.String())
-			}
-			if n := ran("suite"); n != c.wantSuite {
-				t.Errorf("the suite ran %d times, want %d:\n%s", n, c.wantSuite, out.String())
-			}
-		})
-	}
-}
-
 // a landing script holds no turn: a peer's commit runs beside it, waiting only for the script's own commit
 func TestAPeerNeverWaitsBehindALandingScript(t *testing.T) {
 	t.Parallel()

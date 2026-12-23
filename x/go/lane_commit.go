@@ -58,9 +58,8 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		return nil, err
 	}
 	var dryIndex []string
-	var dryTree func() (string, error)
 	if call.dry {
-		env, treeOf, done, err := headIndex(tree)
+		env, done, err := headIndex(tree)
 		if err != nil {
 			return nil, err
 		}
@@ -70,7 +69,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		if err := os.Setenv("GIT_INDEX_FILE", path); err != nil {
 			return nil, err
 		}
-		dryIndex, dryTree = env, treeOf
+		dryIndex = env
 	} else {
 		r.skip("gates")
 	}
@@ -111,7 +110,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	}
 
 	if call.dry {
-		return dryCommit(r, tree, message, dryIndex, dryTree, "x lane commit --dry "+retry.rest(), "x lane commit "+retry.rest())
+		return dryCommit(r, tree, message, dryIndex, "x lane commit --dry "+retry.rest(), "x lane commit "+retry.rest())
 	}
 
 	sha, took, stopped := commitHooked(r, tree, name.out, message, "x lane commit "+retry.rest(), paths)
