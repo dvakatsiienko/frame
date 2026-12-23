@@ -4,10 +4,9 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## now — from wednesday 2026-12-23
 
-- frame lane (his ticks, 23 Dec): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command, the cli's small bugs (FRM-771, FRM-572) → the cli: its mess hunt first, only with him present (FRM-785, 13:10) → lanes leave nothing behind (FRM-788) → its daily pains (FRM-786) → herdr's tests clean-up (FRM-781)
-- bytes lane: Speak loud and clean (FRM-787) → vellum: comments act like orbit asks (6e), the loupe's lock (6f), dig deeper and the mods map (7) → a mess hunt over vellum, then one over trophy-sys → its fixes (BYT-88, BYT-85, BYT-87) → vellum's drawing (8); the cv website goes first the moment its design is done
+- frame lane (his ticks, 23 Dec): the herdr round (FRM-784) → Biome gone everywhere (FRM-766) → the old lane alarms go (FRM-750) → the mess hunt over frame (FRM-770) → a short start command, the cli's small bugs (FRM-771, FRM-572) → the cli, only when nothing else is left (17:58): its mess hunt, only with him (FRM-785) → lanes leave nothing behind (FRM-788) → its daily pains (FRM-786)
+- bytes lane: Speak loud and clean (FRM-787) → vellum: comments act like orbit asks (6e), the loupe's lock (6f), dig deeper and the mods map (7) → a mess hunt over vellum, then one over trophy-sys → its fixes (BYT-88, BYT-85, BYT-87) → vellum's drawing (8); the cv website goes right after 7, vellum never interrupted (dima, 23 Dec 17:51)
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
-- beside both: the cv design, dima's own with me and Duet
 
 - still held: no new features, herdr gets stable (PK-416:W8)
 
