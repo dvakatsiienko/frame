@@ -20,7 +20,7 @@ timestamp; never build a path by hand. Each verb answers in one json envelope: t
 is `data.path`, a refusal is `error` plus the `next` command.
 
 `<audience>` = who the CST is FOR: nobody in particular → `any`; a specific agent → its thread's token:
-`clio`, `codie`, `sixth-sense`, `designer`, `crow`, `cloud-chat`, and `cc` only for a plain session with no thread.
+`clio`, `codie`, `sixth-sense`, `designer`, `crow`, and `cc` only for a plain session with no thread.
 a member handing off to its own successor names its own thread (codie's CST is `codie`). `--shared` when
 several threads will pull it.
 
@@ -54,18 +54,6 @@ asking for *only* a part = a SCOPED handoff — restrict content, set META's `sc
 - suggest a handoff at **any size before going idle over an hour** — cache TTL expires and the
   next turn pays full price
 
-## The peer moves — `cc` and `cloud-chat` are peers, either side may open
-
-Offer with a 💡 tip, specific and occasional, never a running commentary.
-
-- **ROUTE** — the task fits `cloud-chat` better (long-form web research, doc/PDF/image analysis,
-  repo-free ideation): «💡 handoff this to `cloud-chat`, <one reason>».
-- **PUSH** — something made here would help `cloud-chat`: offer to send it.
-- **REQUEST** — `cloud-chat` holds something useful (its memory of Dima, a spec drafted there):
-  suggest pulling it.
-- **Cross-thread awareness** — one topic worked in both frontends → offer a sync handoff
-  rather than letting both sides work blind.
-
 ## delivery failure — trigger D
 
 A send bounces (error, "not reachable") → do NOT retry inline. Write the CST to the store
@@ -86,8 +74,8 @@ CST
 `--slug` names the work handed off now, `<lane>-<ticket or chunk>`, never a copy of the previous handoff's stem: a stem that outlives its scope reads stale to dima.
 
 Add `--replaces <slug>` when the sibling check found this thread's own pending file. Tell the
-user in one line: file written; any frontend ingests it (`handoff-ingest` skill on cc, the
-`/handoff-ingest` prompt on cloud chat) and deletes on ingest (`-shared`: kept).
+user in one line: file written; the `handoff-ingest` skill ingests it
+and deletes on ingest (`-shared`: kept).
 
 **No pickup block, no accompanying prompt.** Dima picks CSTs up from the raycast handoffs
 command, which pastes the ingest line itself (2026-09-25: «handoff must now be fully

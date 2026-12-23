@@ -8,7 +8,7 @@ A CST is a machine-optimized context package one thread produces so another thre
 
 ## Calibration (read first, calibrate everything to this)
 
-The user deliberately keeps very long threads because they hold key details, but resuming one after cache expiry re-reads the whole history uncached (≈20% of a 5h usage window in `cc`; `cloud-chat` threads are often far longer). The CST replaces that resume. So do NOT summarize — preserve. When unsure whether something matters, INCLUDE it; under-preservation is the failure mode. Size is handled by transport, never by trimming substance.
+The user deliberately keeps very long threads because they hold key details, but resuming one after cache expiry re-reads the whole history uncached (≈20% of a 5h usage window). The CST replaces that resume. So do NOT summarize — preserve. When unsure whether something matters, INCLUDE it; under-preservation is the failure mode. Size is handled by transport, never by trimming substance.
 
 If a TARGET/focus was stated (what the continuation is for), weight R/D/S toward it; compress the rest harder but never to zero. No target = full continuation.
 
@@ -94,7 +94,7 @@ in skill bodies use bare skill names; translate with your own prefix.
   when the writer did not say. A listing reads it back as `<lane> lane · by <author> · <topic>`.
   - Two legacy shapes still parse: `<audience>-<topic>-<ts>` and a timestamp-first name. Neither
     carries a lane or an author, so both report `any` for those. Nothing writes them any more.
-- **Audience** — one lowercase token naming the agent a CST is written FOR: `clio`, `cloud-chat`, `cc`, `codie`, `sixth-sense`, `designer`, `crow`, or **`any`** when it is for whoever picks it up next. A session knows its own
+- **Audience** — one lowercase token naming the agent a CST is written FOR: `clio`, `cc`, `codie`, `sixth-sense`, `designer`, `crow`, or **`any`** when it is for whoever picks it up next. A session knows its own
   token; `any` matches every reader.
   - 🚨 **A pull NEVER ingests a file addressed to another agent.** It reports what it found and
     whose it is, and stops. Forcing one is possible by naming its slug explicitly — that is the

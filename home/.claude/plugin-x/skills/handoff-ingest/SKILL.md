@@ -1,6 +1,6 @@
 ---
 name: handoff-ingest
-description: Load on /handoff-ingest or "grab/pull/ingest handoff" — bare, a topic keyword, or "cloud-chat" for the shared store.
+description: Load on /handoff-ingest or "grab/pull/ingest handoff" — bare or with a topic keyword.
 ---
 
 # Handoff-ingest (requester)
@@ -10,9 +10,8 @@ consumer contract (silent ingest, ≤2-line confirmation, META first-acts before
 persist `C→memory:` lines, honor R/D, delete-on-ingest unless `-shared`). This skill adds the
 Claude Code acquisition mechanics. Counterpart: `handoff`.
 
-The argument is empty, `cloud-chat`, `file`, or a topic keyword ("bg2ee", "the sline one"); the
-store is also the pickup path for `cloud-chat`-produced handoffs. A thread that stated what it is
-for uses that only to pick the file.
+The argument is empty, `file`, or a topic keyword ("bg2ee", "the sline one"). A thread that stated
+what it is for uses that only to pick the file.
 
 ## the ingest
 
