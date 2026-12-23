@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,7 +16,7 @@ func TestDecampSweepRecordsItsRun(t *testing.T) {
 	since := func(days int) string { return time.Now().UTC().AddDate(0, 0, -days).Format(time.RFC3339) }
 	for _, c := range []struct {
 		name, file, trash, heldSince string
-		isOriginGone                 bool
+		isOriginGone, isRegistryGone bool
 		gone                         int
 		unjudged                     int
 		red                          string // "" for a green run
@@ -24,7 +25,9 @@ func TestDecampSweepRecordsItsRun(t *testing.T) {
 		{name: "a tree held 2 days by a file nobody named", file: "key.json", trash: takes, heldSince: since(2)},
 		{name: "a tree held 4 days by a file nobody named", file: "key.json", trash: takes, heldSince: since(4), red: "worktrees/done is finished and stays since"},
 		{name: "a trash that refuses", file: "run.log", trash: refuses, red: "the Trash did not take 1 file"},
-		{name: "origin out of reach", file: "key.json", trash: takes, heldSince: since(4), isOriginGone: true, unjudged: 1, red: "git fetch failed"},
+		{name: "origin out of reach", file: "key.json", trash: takes, heldSince: since(4), isOriginGone: true, unjudged: 2, red: "git fetch failed"},
+		{name: "3 days less a minute, the run a little early", file: "key.json", trash: takes, heldSince: time.Now().UTC().Add(-72*time.Hour + time.Minute).Format(time.RFC3339), red: "worktrees/done is finished and stays since"},
+		{name: "a session registry that did not read", file: "key.json", trash: takes, heldSince: since(2), isRegistryGone: true, unjudged: 1, red: "1 not judged: a read failed"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -34,7 +37,12 @@ func TestDecampSweepRecordsItsRun(t *testing.T) {
 				write(t, filepath.Join(tree, c.file), "made\n")
 			}
 			ageTree(t, tree)
+			sessions := t.TempDir()
+			if c.isRegistryGone {
+				sessions = filepath.Join(sessions, "gone")
+			}
 			if c.isOriginGone {
+				gitT(t, main, "branch", "codie/left")
 				gitT(t, main, "remote", "add", "origin", filepath.Join(main, "gone.git"))
 			}
 			state, bin := t.TempDir(), t.TempDir()
@@ -46,7 +54,7 @@ func TestDecampSweepRecordsItsRun(t *testing.T) {
 			write(t, path, marshal(before))
 			write(t, filepath.Join(bin, "trash"), "#!/bin/sh\n"+c.trash+"\n")
 
-			got := xIn(t, main, []string{strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TRASHED=" + t.TempDir(), "X_STATE=" + state}, "lane", "decamp", "--sweep", "--apply", "--record")
+			got := xIn(t, main, []string{strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TRASHED=" + t.TempDir(), "X_STATE=" + state, "X_SESSIONS=" + sessions}, "lane", "decamp", "--sweep", "--apply", "--record")
 
 			var record sweepRecord
 			if err := json.Unmarshal([]byte(readOr(path, "")), &record); err != nil {
@@ -81,5 +89,39 @@ func TestLandedStaysGreenAndSaysWhyItsSweepFailed(t *testing.T) {
 
 	if out := linesOf(envelope); got.code != first.code || !strings.Contains(out, "✅ sweep — ⚠ other lanes' trees were not swept: git fetch failed") || strings.Contains(linesOf(before), "not swept") {
 		t.Errorf("exit %d, was %d with a sweep that reads:\n%s", got.code, first.code, out)
+	}
+}
+
+// an origin that never answers ends as a failed fetch, so the daily run writes its red row
+func TestFetchWithinEndsAtItsDeadline(t *testing.T) {
+	t.Parallel()
+	main := repo(t)
+	gitT(t, main, "remote", "add", "origin", "ext::sleep 30")
+	gitT(t, main, "config", "protocol.ext.allow", "always")
+
+	began := time.Now()
+	err := fetchWithin(main, 300*time.Millisecond)
+
+	if err == nil || !strings.Contains(err.Error(), "no answer from origin") || time.Since(began) > 10*time.Second {
+		t.Errorf("after %s: %v", time.Since(began), err)
+	}
+}
+
+// a write that fails leaves the record as it was: a torn one would never be read again
+func TestRecordSweepKeepsTheOldRecordWhenTheWriteFails(t *testing.T) {
+	// serial: t.Setenv(X_STATE)
+	state := t.TempDir()
+	t.Setenv("X_STATE", state)
+	path := filepath.Join(state, "lane-sweep.json")
+	write(t, path, `{"/other":{"at":"then"}}`)
+	if !exists("/dev/full") {
+		t.Skip("no full disk to write to on a mac")
+	}
+	if err := os.Symlink("/dev/full", path+".next"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := recordSweep("/r", sweepRows{}, 0, nil); err == nil || readOr(path, "") != `{"/other":{"at":"then"}}` {
+		t.Errorf("err %v, the record: %s", err, readOr(path, ""))
 	}
 }

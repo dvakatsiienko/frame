@@ -183,9 +183,11 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	}
 	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
 	// is named and never fails the landing (FRM-729 F)
+	var swept sweepRows
 	sweepErr := r.Step("sweep", "every other tree landed's clean read passes", func() (string, error) {
-		taken, err := takeSweep(plan.main, sweepRows{trees: plan.swept})
-		return strings.Join(taken.lines("gone"), "\n"), err
+		var err error
+		swept, err = takeSweep(plan.main, sweepRows{trees: plan.swept})
+		return strings.Join(swept.lines("gone"), "\n"), err
 	})
 	dropped := ""
 	if plan.mergedRef != "" {
@@ -216,7 +218,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	after := again.(landedPlan)
 	after.Lines = append(after.Lines, takenBranches...)
 	if sweepErr != nil {
-		after.Lines = append(after.Lines, sweepFailed(sweepErr.Error()).String())
+		after.Lines = append(after.Lines, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()).String())
 	}
 	if left != "" {
 		after.Lines = append(after.Lines, landedLine{name: "unread", ok: true, detail: left}.String())

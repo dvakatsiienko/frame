@@ -31,7 +31,7 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 	lines = append(lines, roundsLine(frame, id))
 	lines = append(lines, treesLine(repo, plan, merged.laneRefs))
 	if plan.sweepErr != "" {
-		lines = append(lines, sweepFailed(plan.sweepErr))
+		lines = append(lines, sweepFailed("other lanes' trees were not swept", plan.sweepErr))
 	}
 	lines = append(lines, mergedBranchesLine(main, id, merged.headRef, plan))
 	if branch, stands := branchLine(plan, merged); stands {
@@ -225,8 +225,8 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 }
 
 // a sweep that fails never holds a landing, and never goes unsaid
-func sweepFailed(why string) landedLine {
-	return landedLine{name: "sweep", ok: true, detail: "⚠ other lanes' trees were not swept: " + why}
+func sweepFailed(said, why string) landedLine {
+	return landedLine{name: "sweep", ok: true, detail: "⚠ " + said + ": " + oneLine(why)}
 }
 
 func branchLine(plan *landedPlan, merged mergedRead) (line landedLine, stands bool) {

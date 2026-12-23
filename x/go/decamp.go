@@ -242,7 +242,7 @@ func planSweep(r *Run, isRecorded bool) (any, error) {
 		return plural(len(plan.rows.trees), "tree") + " read", err
 	}); err != nil {
 		if isRecorded {
-			err = errors.Join(err, recordSweep(main, sweepRows{}, unreadTrees(main), err))
+			err = recordedFail(main, sweepRows{}, unreadRows(main), err)
 		}
 		return nil, err
 	}
@@ -252,7 +252,9 @@ func planSweep(r *Run, isRecorded bool) (any, error) {
 		return plural(len(plan.rows.branches), "branch") + " read", err
 	}); err != nil {
 		if isRecorded {
-			err = errors.Join(err, recordSweep(main, sweepRows{}, len(plan.rows.trees), err))
+			// what the trees read stands, but nothing of it is taken
+			rows := plan.rows.staying()
+			err = recordedFail(main, rows, unreadBranches(main), err)
 		}
 		return nil, err
 	}

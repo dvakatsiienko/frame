@@ -29,7 +29,7 @@ func remadeRows(main string) (rows []remadeRow, unread string) {
 	for _, row := range rows {
 		bare := strings.TrimPrefix(strings.TrimSuffix(row.Path, "/"), "**/")
 		if row.Remake == "" || bare == "." || path.IsAbs(bare) || path.Clean(bare) != bare || strings.HasPrefix(bare, "..") || strings.Contains(bare, "*") {
-			return nil, remadeFile + " on origin/main holds a row that names no path or no remake: " + row.Path
+			return nil, remadeFile + " did not read on origin/main, a row names no path or no remake: " + row.Path
 		}
 	}
 	return rows, ""

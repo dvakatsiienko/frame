@@ -79,7 +79,7 @@ func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
 		{"no list", "", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png"},
 		{"only the tree's own list", "", list, takes, "app/boards/a/b.png", "changes in worktree-remade-files.json, ignored files no build or seed makes: app/boards/a/b.png"},
 		{"a list that does not parse", "[{", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png, (worktree-remade-files.json did not read on origin/main)"},
-		{"a list that names the whole tree", `[{"path":"**/","remake":"x"}]`, "", takes, "key.json", "ignored files no build or seed makes: key.json, (worktree-remade-files.json on origin/main holds a row that names no path or no remake: **/)"},
+		{"a list that names the whole tree", `[{"path":"**/","remake":"x"}]`, "", takes, "key.json", "ignored files no build or seed makes: key.json, (worktree-remade-files.json did not read on origin/main, a row names no path or no remake: **/)"},
 		{"a name close to a listed one", list, "", takes, "app/deep/my.tool/hook.json", "ignored files no build or seed makes: app/deep/my.tool/hook.json"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

@@ -2,7 +2,9 @@ package main
 
 import (
 	"cmp"
+	"context"
 	"errors"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -27,7 +29,7 @@ const detachedFence = 48 * time.Hour
 // first, since a tree is judged by origin/main: a failed fetch judges nothing
 func sweptTrees(main string) (trees []laneTree, err error) {
 	if ok(gitIn(main, "remote", "get-url", "origin")) {
-		if _, err := mustGitIn(main, "fetch", "fetch", "-q", "--prune", "origin"); err != nil {
+		if err := fetchWithin(main, fetchDeadline); err != nil {
 			return nil, err
 		}
 	}
@@ -44,6 +46,26 @@ func sweptTrees(main string) (trees []laneTree, err error) {
 	return trees, nil
 }
 
+// the ssh key sits behind 1password, whose prompt nobody answers at 13:20
+const fetchDeadline = 2 * time.Minute
+
+func fetchWithin(main string, deadline time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	defer cancel()
+	fetch := exec.CommandContext(ctx, "git", "fetch", "-q", "--prune", "origin")
+	fetch.Dir = main
+	// ssh, git's child, may outlive it and hold the pipes
+	fetch.WaitDelay = time.Second
+	got, _ := runCmd(fetch)
+	switch {
+	case ctx.Err() != nil:
+		return &Fail{Msg: "git fetch failed: no answer from origin in " + deadline.String(), Next: "git fetch origin"}
+	case !got.ok:
+		return &Fail{Msg: "git fetch failed: " + got.log, Next: "git fetch origin"}
+	}
+	return nil
+}
+
 // sweptBranches reads every local codie/* and scratch/* branch no tree holds, a tree that goes read as gone
 func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err error) {
 	listed, err := treesOf(main)
@@ -53,11 +75,11 @@ func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err er
 	isGoing := func(path string) bool {
 		return slices.ContainsFunc(trees, func(t laneTree) bool { return t.path == path && t.reason == "" })
 	}
-	refs, err := mustGitIn(main, "for-each-ref", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/codie/", "refs/heads/scratch/")
+	refs, err := sweptRefs(main)
 	if err != nil {
 		return nil, err
 	}
-	for ref := range strings.FieldsSeq(refs) {
+	for _, ref := range refs {
 		if slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref && !isGoing(e.path) }) {
 			continue
 		}
@@ -65,6 +87,11 @@ func sweptBranches(main string, trees []laneTree) (branches []laneBranch, err er
 		branches = append(branches, laneBranch{ref, why, tips})
 	}
 	return branches, nil
+}
+
+func sweptRefs(main string) ([]string, error) {
+	refs, err := mustGitIn(main, "for-each-ref", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/codie/", "refs/heads/scratch/")
+	return strings.Fields(refs), err
 }
 
 func isSwept(main string, e worktreeEntry) bool {

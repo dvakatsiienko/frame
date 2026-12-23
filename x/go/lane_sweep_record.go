@@ -12,8 +12,9 @@ import (
 	"time"
 )
 
-// an ignored file nobody named may hold a finished tree this long before the record turns red with its path
-const heldFence = 72 * time.Hour
+// an ignored file nobody named may hold a finished tree 3 days before the record turns red with its path; the hours less are
+// for a daily run that starts a little sooner than the first one did
+const heldFence = 70 * time.Hour
 
 // the daily job's last run, one row a repo, read at a boot: its main checkout → what the run did
 type sweepRecord map[string]sweepRun
@@ -53,18 +54,25 @@ func recordSweep(main string, rows sweepRows, unjudged int, sweepErr error) erro
 	}
 	// a rename is whole or not at all, so a reader never meets half a record
 	next := sweepRecordPath() + ".next"
-	return errors.Join(os.WriteFile(next, append(encoded, '\n'), 0o644), os.Rename(next, sweepRecordPath()))
+	if err := os.WriteFile(next, append(encoded, '\n'), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(next, sweepRecordPath())
 }
 
 func sweepRunOf(rows sweepRows, heldBefore map[string]string, unjudged int, sweepErr error) sweepRun {
 	now := clock().UTC()
 	run := sweepRun{At: now.Format(time.RFC3339), Reds: []string{}, Unjudged: unjudged, Gone: []string{}, Stays: []string{}, HeldSince: map[string]string{}}
 	if sweepErr != nil {
-		run.Reds = append(run.Reds, sweepErr.Error())
+		run.Reds = append(run.Reds, oneLine(sweepErr.Error()))
 	}
 	for _, tree := range rows.trees {
 		if isUnread(tree.reason) {
 			run.Unjudged++
+			// a read that failed today says nothing of what the runs before saw
+			if since := heldBefore[tree.path]; since != "" && !tree.isIgnoredAlone {
+				run.HeldSince[tree.path] = since
+			}
 		}
 		if !tree.isIgnoredAlone {
 			continue
@@ -95,16 +103,32 @@ func sweepRunOf(rows sweepRows, heldBefore map[string]string, unjudged int, swee
 	return run
 }
 
-// the trees a sweep that could not start left without a verdict
-func unreadTrees(main string) (count int) {
+// the trees and branches a sweep that could not start left without a verdict
+func unreadRows(main string) (count int) {
 	listed, _ := treesOf(main)
 	for _, e := range listed {
 		if isSwept(main, e) {
 			count++
 		}
 	}
-	return count
+	return count + unreadBranches(main)
 }
+
+func unreadBranches(main string) int {
+	refs, _ := sweptRefs(main)
+	return len(refs)
+}
+
+// the plan's failure and the record's, both said
+func recordedFail(main string, rows sweepRows, unjudged int, err error) error {
+	if unwritten := recordSweep(main, rows, unjudged, err); unwritten != nil {
+		return &Fail{Msg: err.Error() + "\n" + unwritten.Error(), Next: "x lane decamp --sweep"}
+	}
+	return err
+}
+
+// git's words run over lines
+func oneLine(text string) string { return strings.Join(strings.Fields(text), " ") }
 
 // each reader says «did not read» or «failed» for its own silence, and nothing else says either
 func isUnread(reason string) bool {
