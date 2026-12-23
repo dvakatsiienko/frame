@@ -1,44 +1,72 @@
 package main
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 )
 
-// a folder git lists whole is read file by file; past this many held files it is named by its folder and a count
-const heldFilesNamed = 3
+// a folder git lists whole is read file by file; past this many files it is named by its folder and a count
+const filesNamed = 3
 
-// each ignored path that holds the tree, named with its cause; the rest an install, a build or a seed makes again
-func heldIgnored(tree, main string, listed []string) (held []string) {
+// what a tree's ignored paths come to: held keeps the tree, each named with its cause; trashed goes to the Trash before the
+// tree does, a file on the repo's list or a log or a cache by its name. the rest an install, a build or a seed makes again
+type ignoredRead struct {
+	held, trashed []string
+	// trashed as a line says it: a folder of many files by its name and their count
+	trashedSaid []string
+}
+
+func readIgnored(tree, main string, listed []string) (read ignoredRead) {
+	if !slices.ContainsFunc(listed, func(path string) bool { return !disposable.MatchString(path) }) {
+		return read
+	}
+	rows, unread := remadeRows(main)
 	for _, path := range listed {
 		if disposable.MatchString(path) {
 			continue
 		}
 		files, err := filesUnder(tree, path)
 		if err != nil {
-			held = append(held, path+" (did not read)")
+			read.held = append(read.held, path+" (did not read)")
 			continue
 		}
-		var own []string
+		var held, trashed []string
 		for _, file := range files {
 			if disposable.MatchString(file) {
 				continue
 			}
-			if why, isSeed := seedCopy(tree, main, file); !isSeed {
-				own = append(own, file+why)
+			why, isSeed := seedCopy(tree, main, file)
+			switch {
+			case isSeed:
+			case isRemade(rows, file), why == "" && logOrCache.MatchString(file):
+				trashed = append(trashed, file)
+			default:
+				held = append(held, file+why)
 			}
 		}
-		if len(own) > heldFilesNamed {
-			own = []string{fmt.Sprintf("%s (%d files)", path, len(own))}
-		}
-		held = append(held, own...)
+		read.trashed = append(read.trashed, trashed...)
+		read.trashedSaid = append(read.trashedSaid, byFolder(path, trashed)...)
+		read.held = append(read.held, byFolder(path, held)...)
 	}
-	return held
+	if len(read.held) > 0 && unread != "" {
+		read.held = append(read.held, "("+unread+")")
+	}
+	return read
+}
+
+func byFolder(path string, files []string) []string {
+	if len(files) > filesNamed {
+		return []string{fmt.Sprintf("%s (%d files)", path, len(files))}
+	}
+	return files
 }
 
 // a path as git lists it, a folder ending in / walked to its files; a link is a file, never followed
@@ -64,7 +92,12 @@ func filesUnder(tree, path string) ([]string, error) {
 // a seed copies the main checkout's file, or an env file with its values blanked, so the main keeps all it holds; why is
 // what an env file holds of its own, by key or line, never a value
 func seedCopy(tree, main, file string) (why string, isSeed bool) {
-	ours, err := os.ReadFile(filepath.Join(tree, file))
+	at := filepath.Join(tree, file)
+	// a pipe or a socket would hang the read
+	if info, err := os.Stat(at); err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
+	ours, err := os.ReadFile(at)
 	if err != nil {
 		return "", false
 	}
@@ -113,4 +146,40 @@ func ownEnv(ours, theirs string) string {
 		}
 	}
 	return ""
+}
+
+// a copy of each file goes to the Trash in one folder named for the tree, so the tree itself is untouched when the Trash refuses
+func trashCopies(tree string, files []string) error {
+	stage, err := os.MkdirTemp("", "x-decamp-*")
+	if err != nil {
+		return err
+	}
+	// x's own copies: what the Trash took is gone from here already
+	defer os.RemoveAll(stage)
+	folder := filepath.Join(stage, filepath.Base(tree))
+	for _, file := range files {
+		if err := copyLeft(filepath.Join(tree, file), filepath.Join(folder, file)); err != nil {
+			return err
+		}
+	}
+	// with no -s macos' trash exits 0 on a move it could not make
+	if out, err := exec.Command("trash", "-s", folder).CombinedOutput(); err != nil || exists(folder) {
+		return fmt.Errorf("the Trash did not take %s: %v %s", plural(len(files), "file"), err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// a link is copied as a link, whatever it points at; a pipe or a socket is refused, since a read of one hangs
+func copyLeft(from, to string) error {
+	info, err := os.Lstat(from)
+	switch {
+	case err != nil:
+		return err
+	case info.Mode().IsRegular():
+		return copyFile(from, to)
+	case info.Mode()&fs.ModeSymlink == 0:
+		return errors.New(from + " is no plain file")
+	}
+	target, err := os.Readlink(from)
+	return cmp.Or(err, os.MkdirAll(filepath.Dir(to), 0o755), os.Symlink(target, to))
 }

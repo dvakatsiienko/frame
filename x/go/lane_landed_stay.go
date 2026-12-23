@@ -66,7 +66,7 @@ func treeDirt(tree, branch, main string, selves []string, mergedHead string) str
 	}
 	// worktree remove deletes ignored files too: only build, install and seed output goes with the tree
 	status, changed, ignored := treeStatus(tree)
-	held := heldIgnored(tree, main, ignored)
+	held := readIgnored(tree, main, ignored).held
 	switch {
 	case !status:
 		reasons = append(reasons, "git status failed")

@@ -7,7 +7,7 @@ import (
 )
 
 // FRM-788: a seeded file goes with its tree, anything of its own holds it, and no line ever prints a value
-func TestHeldIgnoredNamesOnlyWhatTheMainCheckoutLacks(t *testing.T) {
+func TestReadIgnoredHoldsOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 	t.Parallel()
 	const key = "KEY=\"-----BEGIN\nAAAA\nQx3k9==\n-----END\"\nNEXT=1\n"
 	for _, c := range []struct {
@@ -31,7 +31,8 @@ func TestHeldIgnoredNamesOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			main, tree := t.TempDir(), t.TempDir()
+			main, tree := repo(t), t.TempDir()
+			gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
 			if c.main != "" {
 				write(t, filepath.Join(main, c.file), c.main)
 			}
@@ -41,11 +42,83 @@ func TestHeldIgnoredNamesOnlyWhatTheMainCheckoutLacks(t *testing.T) {
 				listed = dir + "/"
 			}
 
-			got := strings.Join(heldIgnored(tree, main, []string{listed}), ", ")
+			got := strings.Join(readIgnored(tree, main, []string{listed}).held, ", ")
 
 			if got != c.want {
 				t.Errorf("held %q, want %q", got, c.want)
 			}
 		})
+	}
+}
+
+// FRM-788: a file the repo's list names, a log or a cache is in the Trash under the tree's name before the tree goes, and only
+// origin/main's list counts
+func TestDecampSweepTrashesWhatAnAppMakesAgainBeforeTheTreeGoes(t *testing.T) {
+	t.Parallel()
+	const takes, refuses = "mv \"$2\" \"$TRASHED/\"", "exit 0"
+	const list = `[{"path":"app/boards/","remake":"bun boards"},{"path":"**/.tool/hook.json","remake":"the tool's hook"}]`
+	for _, c := range []struct {
+		name, onMain, inTree, trash, file string
+		stays                             string // "" when the tree goes
+	}{
+		{"a folder on the list", list, "", takes, "app/boards/a/b.png", ""},
+		{"a file on the list at any depth", list, "", takes, "app/deep/.tool/hook.json", ""},
+		{"a log", "", "", takes, "app/run.log", ""},
+		{"a cache folder", "", "", takes, "app/.ruff_cache/x", ""},
+		{"the Trash refuses, its exit still 0", list, "", refuses, "app/boards/a/b.png", "the Trash did not take 1 file"},
+		{"no list", "", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png"},
+		{"only the tree's own list", "", list, takes, "app/boards/a/b.png", "changes in worktree-remade-files.json, ignored files no build or seed makes: app/boards/a/b.png"},
+		{"a list that does not parse", "[{", "", takes, "app/boards/a/b.png", "ignored files no build or seed makes: app/boards/a/b.png, (worktree-remade-files.json did not read on origin/main)"},
+		{"a list that names the whole tree", `[{"path":"**/","remake":"x"}]`, "", takes, "key.json", "ignored files no build or seed makes: key.json, (worktree-remade-files.json on origin/main holds a row that names no path or no remake: **/)"},
+		{"a name close to a listed one", list, "", takes, "app/deep/my.tool/hook.json", "ignored files no build or seed makes: app/deep/my.tool/hook.json"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main, tree := sweepWorld(t)
+			if c.onMain != "" {
+				write(t, filepath.Join(main, remadeFile), c.onMain)
+				gitT(t, main, "add", remadeFile)
+				gitT(t, main, "commit", "-q", "-m", "the list")
+				gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+			}
+			if c.inTree != "" {
+				write(t, filepath.Join(tree, remadeFile), c.inTree)
+			}
+			write(t, filepath.Join(main, ".git/info/exclude"), "app/\nkey.json\n")
+			write(t, filepath.Join(tree, c.file), "made at a run\n")
+			ageTree(t, tree)
+			bin, trashed := t.TempDir(), t.TempDir()
+			write(t, filepath.Join(bin, "trash"), "#!/bin/sh\n[ -e \"$TREE/.git\" ] || exit 1\n"+c.trash+"\n")
+
+			got := xIn(t, main, []string{strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1), "TRASHED=" + trashed, "TREE=" + tree}, "lane", "decamp", "--sweep", "--apply")
+
+			inTrash := readOr(filepath.Join(trashed, "done", c.file), "")
+			if c.stays == "" {
+				if exists(tree) || inTrash != "made at a run\n" {
+					t.Errorf("tree there %v, in the Trash %q, exit %d\n%s", exists(tree), inTrash, got.code, got.stdout)
+				}
+				return
+			}
+			if !exists(filepath.Join(tree, c.file)) || inTrash != "" || !strings.Contains(got.stdout, c.stays) {
+				t.Errorf("want the tree kept, named «%s»: there %v, in the Trash %q, exit %d\n%s", c.stays, exists(tree), inTrash, got.code, got.stdout)
+			}
+		})
+	}
+}
+
+// git deletes an ignored file without a word, so one that comes while the Trash works keeps the tree
+func TestRemoveTreeKeepsATreeAnIgnoredFileCameTo(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	write(t, filepath.Join(main, ".git/info/exclude"), "*.log\nkey.json\n")
+	write(t, filepath.Join(tree, "run.log"), "a run\n")
+	ageTree(t, tree)
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "trash"), "#!/bin/sh\nmv \"$2\" "+t.TempDir()+"/ && echo his > "+tree+"/key.json\n")
+
+	got := xIn(t, main, []string{strings.Replace(stubPackageManager(t), "PATH=", "PATH="+bin+":", 1)}, "lane", "decamp", tree, "--apply")
+
+	if !exists(filepath.Join(tree, "key.json")) || !exists(filepath.Join(tree, "run.log")) || !strings.Contains(got.stdout, "written to while it was read: key.json") {
+		t.Errorf("want the tree whole, key.json named: exit %d\n%s", got.code, got.stdout)
 	}
 }

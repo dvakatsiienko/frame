@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -59,7 +60,25 @@ func hooksHome(main, tree string) (string, error) {
 	return "the shims point at " + home(main), nil
 }
 
+// every door removes through here. git deletes ignored files without a word, so what is neither built nor a seed's copy goes
+// to the Trash first, then the ignored files are read once more: one that came meanwhile keeps the tree
 func removeTree(main, tree string) error {
+	_, _, ignored := treeStatus(tree)
+	first := readIgnored(tree, main, ignored)
+	if len(first.trashed) > 0 {
+		if err := trashCopies(tree, first.trashed); err != nil {
+			return &Fail{Msg: err.Error(), Next: "x lane decamp " + home(tree) + " --apply"}
+		}
+	}
+	isRead, _, ignored := treeStatus(tree)
+	last := readIgnored(tree, main, ignored)
+	came := append(last.held, slices.DeleteFunc(last.trashed, func(file string) bool { return slices.Contains(first.trashed, file) })...)
+	if holdsAFile(filepath.Join(tree, ".scratch")) {
+		came = append(came, "a file in .scratch/")
+	}
+	if !isRead || len(came) > 0 {
+		return &Fail{Refused: true, Msg: "it was written to while it was read: " + strings.Join(came, ", "), Next: "x lane decamp " + home(tree) + " --apply"}
+	}
 	// no --force: git refuses a tree with changes, and that refusal is the answer
 	removed, _ := gitIn(main, "worktree", "remove", tree)
 	if !removed.ok {
