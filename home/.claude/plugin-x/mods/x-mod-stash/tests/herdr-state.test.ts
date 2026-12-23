@@ -1154,7 +1154,10 @@ test('the file says whether the thread left a handoff: until work, a later turn,
   const talked = await has();
   await say($);
   await write('lane-2');
-  await $.tool.call({ command: 'git commit -m a', tool: 'Bash' });
+  await $.tool.call({
+    command: 'git commit -m "the handoff write door"',
+    tool:    'Bash',
+  });
   const worked = await has();
   await write('lane-3');
   s.files.delete(
@@ -1162,6 +1165,8 @@ test('the file says whether the thread left a handoff: until work, a later turn,
   );
   const taken = await has();
   await write('lane-4', 'another-thread');
+  await s.clock.advance(3_600_000);
+  await $.tool.call({ command: 'x handoff write --slug lane-1', tool: 'Bash' });
   expect([ none, written, rested, talked, worked, taken, await has() ]).toEqual([
     false,
     true,

@@ -128,10 +128,10 @@ async function started(
   // how many of the next pings the engine answers as dropped
   const drops = { n: 0 };
   // a thread asked for its handoff leaves one, unless a row says it fails
-  const handoffs = { isFailing: false };
+  const handoffs = { isFailing: false, isTaken: false };
   on('fs.exists', (_$, e, next) =>
     e.path.startsWith('/home/.claude/shelf/handoffs/')
-      ? { value: true }
+      ? { value: !handoffs.isTaken }
       : next(e),
   );
   on('session.id', () => ({ value: SID }));
@@ -151,7 +151,11 @@ async function started(
     pings.push(e.text);
     if (drops.n <= 0) {
       if (isAsk(e.text) && !handoffs.isFailing)
-        store[ HANDOFF ] = { at: clock.now(), file: 'it.md' };
+        store[ HANDOFF ] = {
+          ...(store[ HANDOFF ] as object),
+          at:   clock.now(),
+          file: 'it.md',
+        };
 
       return { text: e.text };
     }
@@ -420,6 +424,58 @@ test(
     ]);
   },
 );
+
+test(
+  'a handoff somebody took over is asked for no more',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    const s = await started($, on, { 'hot-hours': 1 }, undefined, HOURS_POLL);
+    s.handoffs.isTaken = true;
+    await s.ui.press({ key: 'hot' });
+    await endTurn($);
+    expect(await pingOnly(s, $, 50 * MIN, 150 * MIN)).toBe(1);
+  },
+);
+
+test(
+  'his longer limit after an ask that failed goes back to a ping every 50 minutes',
+  { timeoutMs: 20_000 },
+  async ($, on) => {
+    const store: Record<string, unknown> = { 'hot-hours': 1 };
+    const s = await started($, on, store, undefined, HOURS_POLL);
+    await s.ui.press({ key: 'hot' });
+    s.handoffs.isFailing = true;
+    await endTurn($);
+    await s.clock.advance(50 * MIN);
+    store[ 'hot-hours' ] = 24;
+    await endTurn($);
+    await s.clock.advance(49 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ true ]);
+  },
+);
+
+for (const [ what, asks, sent ] of [
+  [ 'asks for the handoff a cooling thread owes', undefined, [ true ]],
+  [
+    'never follows the one that asked for it',
+    { asks: 1, at: 1, file: 'it.md' },
+    [],
+  ],
+] as const)
+  test(`the last ping before a 5h reset ${ what }`, async ($, on) => {
+    usageResetsIn(on, 55 * MIN);
+    const s = await started(
+      $,
+      on,
+      {
+        [ `hot:${ SID }` ]: { since: NOW },
+        ...(asks ? { [ HANDOFF ]: asks } : {}),
+      },
+      { ended: NOW - 10 * MIN, hotRealEnd: NOW - 4.4 * 60 * MIN },
+    );
+    await s.clock.advance(30 * MIN);
+    expect(s.pings.map(isAsk)).toEqual([ ...sent ]);
+  });
 
 // the seat a thread holds, as x writes it in threads.json
 function seatOf(on: On, role: string | undefined) {

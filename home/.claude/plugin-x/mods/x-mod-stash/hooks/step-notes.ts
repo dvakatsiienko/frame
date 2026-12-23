@@ -217,9 +217,11 @@ export async function onToolCall(
     markWrapAsked();
   const isWorkStep = isWork(e.tool as string, command);
   if (isWorkStep) markWork();
-  if (command && handoffFrom !== undefined)
-    await noteHandoff($, command, handoffFrom).catch(() => undefined);
-  else if (isWorkStep) await dropHandoff($).catch(() => undefined);
+  const isHandoff =
+    command !== undefined &&
+    handoffFrom !== undefined &&
+    (await noteHandoff($, command, handoffFrom).catch(() => false));
+  if (isWorkStep && !isHandoff) await dropHandoff($).catch(() => undefined);
   const notes: string[] = cold.note ? [ cold.note ] : [];
   const sent = send
     ? await quietSendEnd($, send, r.result).catch(() => undefined)

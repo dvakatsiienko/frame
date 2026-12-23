@@ -29,13 +29,15 @@ export async function hasHandoff($: EngineInterface) {
 
   return file !== undefined && (await $.fs.exists(`${ await dirOf($) }/${ file }`));
 }
-/** the last ping asks for one */
+/** the last ping asks for one; one somebody took over since was still left */
 export async function isHandoffDue($: EngineInterface) {
-  return ((await kept($)).handoff.asks ?? 0) < ASKS && !(await hasHandoff($));
+  const { asks = 0, file } = (await kept($)).handoff;
+
+  return file === undefined && asks < ASKS;
 }
-/** asked, and none came: the second ask waits minutes, never the ping's whole hour */
-export async function isHandoffLate($: EngineInterface) {
-  return Boolean((await kept($)).handoff.asks) && (await isHandoffDue($));
+/** a last ping asked for one since the last real turn, whatever came of it */
+export async function isHandoffAsked($: EngineInterface) {
+  return Boolean((await kept($)).handoff.asks);
 }
 /** counted before the ask goes, since its submit may resolve only at that turn's end; taken back when it never went in */
 export async function countHandoffAsk($: EngineInterface, by: -1 | 1) {
@@ -64,29 +66,43 @@ const kebab = (words: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-/** a command that wrote one, by the file it left since `since`: what it printed may be cut, and another thread writes too */
+/**
+ * whether the command wrote one, by the file it left since `since`: what it printed may be cut, and another thread writes
+ * too
+ */
 export async function noteHandoff(
   $: EngineInterface,
   command: string,
   since: number,
 ) {
-  const { sid } = await kept($);
-  if (!sid) return;
-  const slug = command.match(/--slug[\s=]+["']?([\w.-]+)/)?.[ 1 ];
+  const { handoff, sid } = await kept($);
+  if (!sid) return false;
+  const said = (flag: string) =>
+    command
+      .match(new RegExp(`--${ flag }[\\s=]+("[^"$]+"|'[^']+'|[\\w.-]+)`))?.[ 1 ]
+      ?.replace(/["']/g, '');
+  const [ slug, author ] = [ said('slug'), said('author') ];
   const [ newest ] = (await $.fs.list(await dirOf($)))
     .map(({ name }) => ({ at: writtenAt(name), file: name }))
     .filter(
       (f) =>
         f.at >= Math.floor(since / 1000) * 1000 &&
-        (!slug || f.file.includes(`--${ kebab(slug) }--by-`)),
+        (!slug || f.file.includes(`--${ kebab(slug) }--by-`)) &&
+        (!author || f.file.includes(`--by-${ kebab(author) }--`)),
     )
     .sort((a, b) => b.at - a.at);
-  if (newest) await $.store.set(HANDOFF + sid, newest satisfies Handoff);
+  if (!newest || newest.file === handoff.file) return false;
+  await $.store.set(HANDOFF + sid, { ...handoff, ...newest } satisfies Handoff);
+
+  return true;
 }
-/** work done after it makes it old */
+/** work done after it makes it old; the asks stay counted, or a ping's own turn that worked would be asked for ever */
 export async function dropHandoff($: EngineInterface) {
   const { handoff, sid } = await kept($);
-  if (sid && handoff.file) await $.store.delete(HANDOFF + sid);
+  if (sid && handoff.file)
+    await $.store.set(HANDOFF + sid, {
+      asks: handoff.asks ?? 0,
+    } satisfies Handoff);
 }
 /** a real turn ended: one from before that turn is old, and the asks start over */
 export async function settleHandoff(

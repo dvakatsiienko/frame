@@ -2,8 +2,8 @@ import type { EngineInterface } from 'claude-code';
 
 import {
   countHandoffAsk,
+  isHandoffAsked,
   isHandoffDue,
-  isHandoffLate,
 } from './last-handoff.ts';
 import { isSeated, registry } from './roster.ts';
 import {
@@ -854,7 +854,11 @@ export async function armHot($: EngineInterface, view: ViewDoors) {
   if (since === undefined) return;
   // a cache past its hour is gone: a ping would pay a whole rewrite he never chose, so the next real turn re-arms
   if (now - since >= CACHE_MS) return;
-  const everyMs = (await isHandoffLate($).catch(() => false))
+  // asked and none came: the second ask waits minutes, never the ping's whole hour
+  const isLate =
+    (await isHandoffAsked($).catch(() => false)) &&
+    (await isHandoffOwed($, now));
+  const everyMs = isLate
     ? HOT_RETRY_MS
     : (await readNumber($, 'hot-minutes')) * MINUTE_MS;
   $.clock.after(Math.max(0, since + everyMs - now), () =>
@@ -889,7 +893,7 @@ async function fireHot(
   const outcome = await sendPing($, view, owesHandoff);
   // a ping that never went in tries again a few minutes on, never in a loop at once; its clock stays the last real
   // turn's end, so a cache that died meanwhile gets none
-  if (outcome === 'landed' || !state.hot) return;
+  if (outcome === 'landed' || (!state.hot && !(await isAfkWarm($)))) return;
   // the ping's own turn start took the token, so the retry holds a new one
   const retry = {};
   state.hotRun = retry;
@@ -929,9 +933,12 @@ export async function hotLate($: EngineInterface, view: ViewDoors) {
   if (m.now - turn.endedAt >= CACHE_MS) return;
   if (await isCooled($, m.now)) return;
   if (lateWindow === m.resetsAt) return;
+  const owesHandoff = await isHandoffOwed($, m.now);
+  // the handoff's own ping was the last one
+  if (!owesHandoff && (await isHandoffAsked($).catch(() => false))) return;
   lateWindow = m.resetsAt;
   $.ui.log('x-mod-stash keep-hot: the last ping before the reset');
-  const outcome = await sendPing($, view, await isHandoffOwed($, m.now));
+  const outcome = await sendPing($, view, owesHandoff);
   if (outcome !== 'landed') await armHot($, view);
 }
 

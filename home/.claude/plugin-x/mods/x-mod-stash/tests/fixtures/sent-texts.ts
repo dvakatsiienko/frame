@@ -15,6 +15,8 @@ export const SENT_TEXTS = {
     'line 0\nline 1\n🔥 dima graded 2 replies hot: open this reply on those cases, fix each this turn, then write its comms case.',
   'joined 2 typed':
     '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«line 0»\n«line 1»',
+  'keep-hot last ping':
+    'x-mod-stash keep-hot ping, the last one before this thread goes cold: write your handoff now with x:handoff, or `x handoff write` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with one emoji.',
   'keep-hot ping':
     'x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: 🐋 🐬 🐠 🫍 🦈 🐆 🪶 🐉 🐦‍🔥 🪸 🌼 🌻 🌞 🌘 🌗 🌔 🪐 💫 💨 🛼 🫟 🎑 🌠 🌌 🧞‍♂️ 🦅 🌈',
   'kind annotation':

@@ -2,7 +2,7 @@
 // `fixtures/sent-texts.ts` holds what they read before the emoji came from the store; a text changed on purpose moves its
 // line there
 import { steerHoldNote, steerLines } from '../hooks/held.ts';
-import { PING } from '../hooks/keep-warm.ts';
+import { LAST_PING, PING } from '../hooks/keep-warm.ts';
 import { orbitAbout } from '../hooks/orbit-tool.ts';
 import { planText, tickLines } from '../hooks/orbit.ts';
 import { backgroundWait } from '../hooks/parse.ts';
@@ -92,6 +92,7 @@ export function sentTexts(): Record<string, string> {
     ),
     held:                 steerLines([ held ] as never).join('\n'),
     'held past the wind': steerHoldNote('clio', 57),
+    'keep-hot last ping': LAST_PING,
     'keep-hot ping':      PING,
     'orbit tool':         orbitAbout([]),
     'phases ticked':      planText({ at: 0, lines: [ 'a' ], mark: 'accepted' }),
