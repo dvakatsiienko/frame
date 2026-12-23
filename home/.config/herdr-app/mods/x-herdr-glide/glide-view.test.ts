@@ -137,6 +137,7 @@ const dragBy = (
 
 beforeEach(() => {
   at.lanes = [ lane('l1'), lane('l2'), lane('l3') ];
+  at.listen = '';
   at.opened.length = 0;
   at.shared = null;
 });
@@ -246,6 +247,24 @@ describe("a card links the app its lane's member serves", () => {
     at.listen = 'p999\nf3\nn*:5180\n';
     await click();
     expect(at.opened).toEqual([[ 'http://localhost:5180' ]]);
+  });
+
+  test('and a click on one that stopped takes it off, a beat after its draw too', async () => {
+    const { glide } = await started();
+    await links(glide, ATELIER);
+    const row = byId(glide.render(), 'lane-app-l1');
+    await links(glide, ATELIER);
+    at.listen = '';
+    row.handler('on_click')?.({}, cx());
+    await new Promise((done) => setTimeout(done, 0));
+    expect(drawn(glide).some((e) => e.id === 'lane-app-l1')).toBe(false);
+  });
+
+  test('from its load on, before the first beat', async () => {
+    at.listen = ATELIER;
+    const { glide } = await started();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(drawn(glide).some((e) => e.id === 'lane-app-l1')).toBe(true);
   });
 
   test('and a new card draws none that stopped while no card was shown', async () => {

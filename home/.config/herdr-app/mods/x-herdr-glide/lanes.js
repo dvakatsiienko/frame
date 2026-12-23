@@ -92,3 +92,25 @@ export function waitLine(published, sid, now) {
 
   return `waiting on **${ who }** since ${ clock }`;
 }
+
+/**
+ * the title a card draws: x writes «<scope> — <ticket> <what>», the pill beside it already says the ticket, and a what that
+ * opens with the scope says it twice, so both leave their room to the card's app
+ * @param {string} title @param {string | undefined} ticket the pill's
+ */
+export function titleShown(title, ticket) {
+  const cut = title.indexOf(' — ');
+  if (cut < 0) return title;
+  const scope = title.slice(0, cut);
+  const rest = title.slice(cut + 3);
+  const words =
+    ticket && rest.startsWith(`${ ticket } `)
+      ? rest.slice(ticket.length + 1)
+      : rest;
+  const after = words.slice(scope.length);
+
+  return words.toLowerCase().startsWith(scope.toLowerCase()) &&
+    /^(?![\p{L}\d-])/u.test(after)
+    ? words
+    : `${ scope } — ${ words }`;
+}

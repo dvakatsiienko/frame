@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'vitest';
 
 import { LANES_SHELF } from '../../../../.claude/plugin-x/mods/x-mod-stash/tests/lanes-shelf.ts';
-import { lanesShown, laneTicket, stepMark, waitLine } from './lanes.js';
+import {
+  lanesShown,
+  laneTicket,
+  stepMark,
+  titleShown,
+  waitLine,
+} from './lanes.js';
 
 // the reader's half of the lanes.json contract (FRM-659): every field the deck reads is in the fixture the stash's
 // writer test holds to
@@ -157,4 +163,25 @@ describe('the wait line of a lane whose codie waits (FRM-591 H)', () => {
     const old = published('waiting', 'codie-1', now - 3 * 60_000);
     expect(waitLine(old, 'codie-1', now)).toBeNull();
   });
+});
+
+// FRM-784: the pill beside the title already says the ticket
+test.each([
+  [
+    'herdr — FRM-784 herdr round: a cold thread',
+    'FRM-784',
+    'herdr round: a cold thread',
+  ],
+  [
+    'vellum — FRM-614 vellum (blueprint v2)',
+    'FRM-614',
+    'vellum (blueprint v2)',
+  ],
+  [ 'mods — FRM-9 the idle poll', 'FRM-9', 'mods — the idle poll' ],
+  [ 'pm — FRM-9 pmset on battery', 'FRM-9', 'pm — pmset on battery' ],
+  [ 'mods — FRM-9 the idle poll', undefined, 'mods — FRM-9 the idle poll' ],
+  [ 'mods — FRM-90 the idle poll', 'FRM-9', 'mods — FRM-90 the idle poll' ],
+  [ 'mods settings', 'FRM-9', 'mods settings' ],
+])('the title «%s» beside the pill %s reads «%s»', (title, ticket, want) => {
+  expect(titleShown(title, ticket)).toBe(want);
 });
