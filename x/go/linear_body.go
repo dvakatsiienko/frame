@@ -96,6 +96,46 @@ func withUnsetEdits(out ordered, edited []string) ordered {
 	return append(out, kv{"unsetEdits", edited})
 }
 
+// a clio writing the body of a ticket no clio holds claims it; one another clio holds stays hers (FRM-572:W1, o77). tilde holds no
+// linear label: clio keeps the ticket bodies (FRM-368). why says what stopped a claim that was due
+func bodyClaim(actor, id string) (adds, removes []idName, why string) {
+	owner := callerOwnerLabel()
+	if !isOwnerLabel(owner) {
+		return nil, nil, ""
+	}
+	found, errs, err := gql(actor, `query($id: String!, $owner: String!) { issue(id: $id) { labels(first: 100) { nodes { id name } } team { id } }
+		ownerLabels: issueLabels(first: 20, filter: { name: { eqIgnoreCase: $owner } }) { nodes { id name team { id } } } }`, map[string]any{"id": id, "owner": owner})
+	if err != nil {
+		return nil, nil, "the labels did not read: " + err.Error()
+	}
+	if len(errs) > 0 {
+		return nil, nil, "the labels did not read: " + errs[0].Message
+	}
+	var labels struct {
+		Issue struct {
+			Labels connection[idName] `json:"labels"`
+			Team   struct {
+				ID string `json:"id"`
+			} `json:"team"`
+		} `json:"issue"`
+		OwnerLabels connection[ownerLabelNode] `json:"ownerLabels"`
+	}
+	raw, err := json.Marshal(found)
+	if err == nil {
+		err = json.Unmarshal(raw, &labels)
+	}
+	if err != nil {
+		return nil, nil, "the labels did not read: " + err.Error()
+	}
+	if slices.ContainsFunc(labels.Issue.Labels.Nodes, func(label idName) bool { return isOwnerLabel(label.Name) }) {
+		return nil, nil, ""
+	}
+	if adds, removes = ownerDelta(owner, labels.Issue.Labels.Nodes, labels.OwnerLabels.Nodes, labels.Issue.Team.ID); len(adds) == 0 {
+		return nil, nil, "linear has no label " + owner
+	}
+	return adds, removes, ""
+}
+
 func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error) {
 	text, err := os.ReadFile(source)
 	if err != nil {
@@ -108,6 +148,8 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	if unknown != nil {
 		return nil, unknown
 	}
+	// before the check: a call between the check and the write is a gap a line dima types would fall into
+	adds, removes, unclaimed := bodyClaim(actor, id)
 	var current bodyIssue
 	r.Wait("checking "+id, func() { current, err = fetchBody(actor, id) })
 	if err != nil {
@@ -126,30 +168,7 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 		return nil, damage
 	}
 	input := map[string]any{"description": string(text)}
-	// a clio writing the body of a ticket no clio holds claims it; one another clio holds stays hers (FRM-572:W1, o77)
-	// tilde holds no linear label: clio keeps the ticket bodies (FRM-368)
-	if owner := callerOwnerLabel(); isOwnerLabel(owner) {
-		var labels struct {
-			Issue struct {
-				Labels connection[idName] `json:"labels"`
-				Team   struct {
-					ID string `json:"id"`
-				} `json:"team"`
-			} `json:"issue"`
-			OwnerLabels connection[ownerLabelNode] `json:"ownerLabels"`
-		}
-		found, _, lookupErr := gql(actor, `query($id: String!, $owner: String!) { issue(id: $id) { labels(first: 100) { nodes { id name } } team { id } }
-			ownerLabels: issueLabels(first: 20, filter: { name: { eqIgnoreCase: $owner } }) { nodes { id name team { id } } } }`, map[string]any{"id": id, "owner": owner})
-		if lookupErr == nil {
-			raw, _ := json.Marshal(found)
-			_ = json.Unmarshal(raw, &labels)
-			isHeld := slices.ContainsFunc(labels.Issue.Labels.Nodes, func(label idName) bool { return isOwnerLabel(label.Name) })
-			if !isHeld {
-				adds, removes := ownerDelta(owner, labels.Issue.Labels.Nodes, labels.OwnerLabels.Nodes, labels.Issue.Team.ID)
-				mergeOwner(input, adds, removes)
-			}
-		}
-	}
+	mergeOwner(input, adds, removes)
 	// one write: the description input, the updatedAt linear answers with
 	write := func(input map[string]any) (updatedAt string, err error) {
 		var data map[string]json.RawMessage
@@ -184,6 +203,10 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	}
 	r.Board(ui.ok.Render("✓ ") + ui.fg.Render("wrote "+id+"'s body as "+actor))
 	out := ordered{{"actor", actor}, {"id", id}, {"updatedAt", updatedAt}, {"sign", saved.state}, {"restamped", saved.restamped}}
+	if unclaimed != "" {
+		out = append(out, kv{"unclaimed", unclaimed})
+		fmt.Fprintln(os.Stderr, "no owner label was set on "+id+": "+unclaimed)
+	}
 	if saved.why != "" {
 		out = append(out, kv{"reason", saved.why})
 		r.Board(ui.er.Render("✗ ") + ui.fg.Render(id+"'s sign reads "+saved.state+": "+saved.why))

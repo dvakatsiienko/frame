@@ -19,6 +19,8 @@ type ticketWorld struct {
 	stamps int
 	// run once, right after the next write lands and before its read-back
 	afterWrite func()
+	// what linear answers the owner label lookup of a set, when a test cares
+	onLabels func() string
 }
 
 func movingTicket(t *testing.T, text string) *ticketWorld {
@@ -33,6 +35,9 @@ func movingTicket(t *testing.T, text string) *ticketWorld {
 				then()
 			}
 			return answer
+		}
+		if strings.Contains(call.Query, "ownerLabels") && w.onLabels != nil {
+			return w.onLabels()
 		}
 		w.mu.Lock()
 		defer w.mu.Unlock()

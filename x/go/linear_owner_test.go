@@ -116,6 +116,43 @@ func TestABodyWriteLabelsOnlyAnUnheldTicket(t *testing.T) {
 	}
 }
 
+// dima types while x reads the labels: the check of the text comes after, so his line is seen
+func TestALineTypedDuringTheLabelLookupStopsTheSet(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	w.must("--to", w.at("a.md"))
+	write(t, w.at("a.md"), "one, edited")
+	w.onLabels = func() string {
+		w.move("one\ndima's line")
+		return `{"data":{"issue":{"labels":{"nodes":[]},"team":{"id":"t"}},"ownerLabels":{"nodes":[{"id":"l-main","name":"clio-main"}]}}}`
+	}
+	w.refused(w.at("a.md"), "--set", w.at("a.md"))
+	if w.body() != "one\ndima's line" {
+		t.Errorf("linear holds %q", w.body())
+	}
+}
+
+func TestAClaimNotMadeIsSaid(t *testing.T) {
+	t.Parallel()
+	for name, answer := range map[string]string{
+		"the labels fail to read": `{"errors":[{"message":"rate limited"}]}`,
+		"linear lacks the label":  `{"data":{"issue":{"labels":{"nodes":[]},"team":{"id":"t"}},"ownerLabels":{"nodes":[]}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			w := newPullWorld(t, "one")
+			w.t = t
+			w.must("--to", w.at("a.md"))
+			write(t, w.at("a.md"), "one, edited")
+			w.onLabels = func() string { return answer }
+			data, _ := w.must("--set", w.at("a.md"))["data"].(map[string]any)
+			if data["unclaimed"] == nil {
+				t.Errorf("the answer never says the claim was not made: %v", data)
+			}
+		})
+	}
+}
+
 // FRM-572 exit 13: an explicit owner label is the claim out loud, so it drops every other clio's
 func TestAnExplicitOwnerLabelSwapsTheHolder(t *testing.T) {
 	t.Parallel()

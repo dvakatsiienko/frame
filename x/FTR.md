@@ -775,6 +775,7 @@
   - given a name the ticket's team or the workspace lacks, then exit 1 listing the valid names, and nothing is written; given no field at all, exit 2
   - given a clio thread by its record (`coordinator` → `clio-main`, `wing` N → `clio-wing-N`), when it moves a ticket to In Progress or sets its delegate, then the same write adds its owner label and drops any other clio's, so a handover swaps it; a member's write, a seat only the name fallback found, or a label linear lacks, changes no owner label; the words live once, in `linear_set.go` (FRM-572)
   - given a body write (`x linear body --set`) by a clio, then it adds her owner label only to a ticket no `clio-*` label holds, so it never takes another clio's; `x linear set <id> --add-label <owner label>` is the claim out loud: that label in, every other clio's out (FRM-572, dima's o77)
+  - given that body write, then the label is looked up before the last read of the text, so nothing sits between that read and the write; a claim that was due and not made is said in `unclaimed` (FRM-785)
   - given `x linear set <id> --state Done` on a ticket a lane spec holds, then the reds `x lane landed <id>` would print go to stderr and the envelope's `landedReds` before the move, which still lands: a warning, never a refusal (FRM-572 exit 7)
 - ✅ `x linear set <id> --state Done|Canceled` refuses a closing word that gives a wish line or a done-test line no verdict
   - given a ticket whose `## wish` holds W-lines (`FRM-N:Wn`, or a bare `Wn` of its own) and whose `## 🎯 done test` holds bullets
