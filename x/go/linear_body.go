@@ -68,12 +68,19 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 		return insertSection(r, actor, id, source, before)
 	}
 	if source, _ := flags["set"].(string); source != "" {
+		// a pipe is read before the wait for the ticket's turn, or one left open would hold every other set of it
+		var piped []byte
+		if isStream(source) {
+			if piped, err = os.ReadFile(source); err != nil {
+				return nil, usageFail("cannot read "+source, "x linear body "+id+" --set <file>")
+			}
+		}
 		release, err := lockTicket(id)
 		if err != nil {
 			return nil, err
 		}
 		defer release()
-		return setBody(r, actor, id, source, flags["shrink"] == true, flags["restamp-sign"] == true)
+		return setBody(r, actor, id, source, piped, flags["shrink"] == true, flags["restamp-sign"] == true)
 	}
 	if before != "" {
 		return nil, usageFail("--before belongs to --insert: it names the line the inserted text goes above", "x linear body "+id+" --insert <file> --before '<line>'")
@@ -150,8 +157,11 @@ func bodyClaim(actor, id string) (adds, removes []idName, why string) {
 	return adds, removes, ""
 }
 
-func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error) {
-	text, err := os.ReadFile(source)
+func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp bool) (any, error) {
+	text, err := piped, error(nil)
+	if !isStream(source) {
+		text, err = os.ReadFile(source)
+	}
 	if err != nil {
 		return nil, usageFail("cannot read "+source, "x linear body "+id+" --set <file>")
 	}
@@ -270,7 +280,7 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	if isEdit {
 		return nil, editFail(id, file)
 	}
-	return setBody(r, actor, id, file, false, false)
+	return setBody(r, actor, id, file, nil, false, false)
 }
 
 func deref(text *string) string {
@@ -310,7 +320,8 @@ func bodyDamage(id, source, held, edit string, pulledSize int, shrink bool) *Fai
 		return nil
 	}
 	next := signNext(id)
-	if !isOwnPull(id, source) {
+	// a stamp adds a line and brings none back
+	if !isOwnPull(id, source) || what != "gained no line" {
 		next = freshNext(id, source, edit, held)
 	}
 	return &Fail{Refused: true,

@@ -749,6 +749,7 @@
   - given a file this session never pulled or set for the ticket (a scratch file, one another session or another ticket used, a pipe), then the session's own pull judges it, unless the file is the older of the two or lacks a line somebody else added since; else nothing is written and `next` is the same `.theirs` road
   - given a scratch file pulled from another ticket whose text reads more like that ticket, then it is not set on this one
   - given a signed ticket, then each `next` ends in the session's own pull and its stamp, since `ticket-sign.ts` stamps that file alone
+  - decision: a line this session itself set never makes its own later scratch «old», so a subagent and its parent that both edit one ticket from one text can still drop each other's line: refusing it would stop every reworded line of a session's next draft (24 Dec)
   - given two sets or inserts of one ticket at once on this mac, then the second waits and finds the ticket moved
   - given a line typed between a set and its read-back, then the next set of that file refuses
   - given a pulled file that holds an unset edit, or a file x has no whole record of, when a pull, `--to` or `--insert` would write over it, then it refuses naming the file; the refresh after another file's set and the 14-day prune leave it and name it in `unsetEdits`

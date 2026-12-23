@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -204,7 +205,7 @@ func TestEachWayOutOnASignedTicketEndsInTheOwnPull(t *testing.T) {
 	t.Parallel()
 	signed := "one\n\n## signed\n\n✍️ signed 2026-12-23 · body 00000000\n"
 	for name, own := range map[string]bool{"the own pull": true, "a scratch file": false} {
-		for how, move := range map[string]bool{"moved": true, "not stamped": false} {
+		for how, again := range map[string]bool{"moved": true, "a line of the block lost": true, "not stamped": false} {
 			t.Run(name+", "+how, func(t *testing.T) {
 				t.Parallel()
 				w := newPullWorld(t, signed)
@@ -215,11 +216,14 @@ func TestEachWayOutOnASignedTicketEndsInTheOwnPull(t *testing.T) {
 					file = w.cache()
 				}
 				write(t, file, "an edit\n"+signed)
-				if move {
+				switch how {
+				case "moved":
 					w.move("dima's line\n" + signed)
+				case "a line of the block lost":
+					write(t, file, "an edit\n\n## signed\n\n✏️ another line\n")
 				}
 				next := fmt.Sprint(w.refused(file, "--set", file)["next"])
-				if strings.Contains(next, ".theirs") || !strings.HasSuffix(next, "ticket-sign.ts changed, then x linear body FRM-1 --set "+w.cache()) || strings.Contains(next, "trash") != (own && move) {
+				if strings.Contains(next, ".theirs") || !strings.HasSuffix(next, "ticket-sign.ts changed, then x linear body FRM-1 --set "+w.cache()) || strings.Contains(next, "trash") != (own && again) {
 					t.Errorf("next %q", next)
 				}
 			})
@@ -328,14 +332,82 @@ func TestAnotherSessionsRecordNeverJudgesMyEdit(t *testing.T) {
 	}
 }
 
+// after a /clear the file's record is the old session's: it still knows the text the edit stems from
+func TestAnEditFromBeforeAClearIsRefusedWhenItMissesALine(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one\ntwo")
+	as := func(session string, argv ...string) int {
+		_, got := runLinear(t, w.fakeLinear, []string{"X_STATE=" + w.state, "CLAUDE_CODE_SESSION_ID=" + session}, append([]string{"linear", "body", "FRM-1"}, argv...)...)
+		return got.code
+	}
+	file := w.at("a.md")
+	if as("before", "--to", file) != 0 {
+		t.Fatal("the pull failed")
+	}
+	w.move("one\ntwo\ndima's line")
+	if as("after") != 0 {
+		t.Fatal("the second pull failed")
+	}
+	write(t, file, "one\ntwo\nmy edit")
+	if code := as("after", "--set", file); code != 1 {
+		t.Errorf("exit %d over a line the edit never saw", code)
+	}
+	write(t, file, "one\ntwo\ndima's line\nmy edit")
+	if code := as("after", "--set", file); code != 0 {
+		t.Errorf("exit %d, want the edit that holds his line set", code)
+	}
+}
+
+func TestAnEditMovedAsideIsStillKnownAsOld(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	w.must()
+	write(t, w.cache(), "one\nmine")
+	w.move("one\ndima's line")
+	w.refused(w.cache())
+	if err := os.Rename(w.cache(), w.at("aside")); err != nil {
+		t.Fatal(err)
+	}
+	w.must()
+	write(t, w.at("aside"), "one\nmine, more")
+	w.refused(w.at("aside"), "--set", w.at("aside"))
+}
+
+func TestAScratchWrittenAgainFromAFreshPullIsSet(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	w.must()
+	write(t, w.at("s.md"), "one\nmine")
+	w.must("--set", w.at("s.md"))
+	w.move("one\nmine\na peer's")
+	w.must()
+	write(t, w.at("s.md"), "one\nmine\na peer's\nmore")
+	w.must("--set", w.at("s.md"))
+}
+
+// zsh and bash hand a heredoc over as a plain file behind /dev/stdin
+func TestAHeredocIsAPipe(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	w.must()
+	w.move("two")
+	c := exec.Command("bash", "-c", `"$0" linear body FRM-1 --set /dev/stdin <<<"three"`, xbin)
+	c.Env = append(asCaller(t, append(cleanEnv(), "X_TEST=1", "X_STATE="+w.state, "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+w.URL), "coordinator"), "CLAUDECODE=1")
+	out, _ := c.Output()
+	if !strings.Contains(string(out), "--to "+w.cache()+".theirs") {
+		t.Errorf("no file stands beside /dev/stdin: %s", out)
+	}
+}
+
 func TestOneScratchFileServesTwoTickets(t *testing.T) {
 	t.Parallel()
-	first, second := "# speak\n\nthe daemon says each line\n", "# chords\n\nthe board names each key\n"
+	first, second := "# speak\n\n## wish\n\n## out\n\nthe daemon says each line\n", "# chords\n\nthe board names each key\n"
 	for _, c := range []struct {
 		name, edit string
 		code       int
 	}{
 		{"the second's own edit", second + "one more\n", 0},
+		{"a whole new body with the same headings", "## wish\n\n* another\n\n## out\n", 0},
 		{"the first's body by mistake", first + "one more\n", 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
