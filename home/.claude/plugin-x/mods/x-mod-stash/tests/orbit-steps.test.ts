@@ -94,7 +94,7 @@ test('a turn end drops the answered asks and unlocks the rest', () => {
 
 test('an unknown op is told every op the tool takes', () => {
   expect(orbitOp(orbitOf(), { op: 'nope' }, false)).toEqual({
-    deny: "orbit: op is add, resolve, follow, plan or glide, got «nope»; a guess goes into an ask's body",
+    deny: "orbit: op is add, resolve, follow, plan, glide or second-wind, got «nope»; a guess goes into an ask's body",
   });
 });
 
@@ -102,7 +102,7 @@ test('an op the tool no longer has is denied with the ops left', () => {
   expect(
     orbitOp(orbitOf(), { op: 'assume', texts: [ 'kept the old port' ] }, false),
   ).toEqual({
-    deny: "orbit: op is add, resolve, follow, plan or glide, got «assume»; a guess goes into an ask's body",
+    deny: "orbit: op is add, resolve, follow, plan, glide or second-wind, got «assume»; a guess goes into an ask's body",
   });
 });
 

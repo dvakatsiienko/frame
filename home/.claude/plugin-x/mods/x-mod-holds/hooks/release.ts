@@ -85,10 +85,18 @@ export async function claimsOn($: EngineInterface, path: string) {
   return claims;
 }
 
-export function refusal(file: string, sid: string, hold: Hold, now: number) {
-  const mins = Math.round((now - hold.at) / 60000);
+// x says the same of a held path at a commit (`x/go/holds.go` heldFail)
+export function refusal(
+  file: string,
+  { hold, holder, sid }: { hold: Hold; holder: Holder | null; sid: string },
+  now: number,
+) {
+  const minsSince = (at: number) => Math.round((now - at) / 60000);
+  const idleSince = holder?.idleSince ?? null;
+  const doing =
+    idleSince === null ? 'working now' : `idle ${ minsSince(idleSince) } min`;
 
-  return `x-mod-holds: ${ file } is held by session ${ short(sid) }, which took it ${ mins } min ago. wait, or ask it to commit the file.`;
+  return `x-mod-holds: ${ file } is held by session ${ short(sid) }, which took it ${ minsSince(hold.at) } min ago, ${ doing }. wait, ask it or the coordinator to commit the file, or raise an orbit ask quoting \`${ file }\` for dima's tick.`;
 }
 
 // the main seat moved to this session from the holder, after its last edit of the file: the hold follows the seat, never one
@@ -150,7 +158,7 @@ export async function heldBy(
     if (await isTakenOver($, c, claims)) continue;
 
     return {
-      deny:   refusal(file, c.sid, c.hold, now),
+      deny:   refusal(file, c, now),
       follows,
       holder: c.sid,
     };

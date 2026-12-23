@@ -623,7 +623,7 @@ async function wakerDue(
       },
     };
   const numbers = await wakerNumbers($);
-  const lanes = await parkedLanes($, meter.resetsAt);
+  const lanes = await parkedLanes($, meter.resetsAt, told?.at);
   // a park called in words since the last line stands like the waker's own
   const isCalled = (lanes.calledAt ?? 0) > (told?.at ?? 0);
   const rung = wakerRung(
@@ -631,7 +631,7 @@ async function wakerDue(
     isCalled ? 'park-over' : told?.rung,
     numbers,
     lanes.calledAt !== undefined ||
-      (lanes.isRunning && isRungParked(told?.rung)),
+      (lanes.isUnderRung && isRungParked(told?.rung)),
   );
   // a held rung waits for the clock's reset, whatever a meter a few seconds off says
   const isPastReset = meter.resetsAt <= meter.now;

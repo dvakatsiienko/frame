@@ -777,7 +777,7 @@ export function orbitOp(
     }
     default:
       return {
-        deny: `orbit: op is add, resolve, follow, plan or glide, got «${ String(input.op) }»; a guess goes into an ask's body`,
+        deny: `orbit: op is add, resolve, follow, plan, glide or second-wind, got «${ String(input.op) }»; a guess goes into an ask's body`,
       };
   }
 }

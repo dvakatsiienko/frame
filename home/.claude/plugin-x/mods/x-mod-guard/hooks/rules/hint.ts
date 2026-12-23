@@ -35,7 +35,7 @@ const LOOP_HINT =
   "x-mod-guard hint: `claude -p` inside `while read` eats the loop's stdin — end it with `</dev/null`";
 // a commit or push chain held a coder 71 of 371 minutes on mods lane 4, a steer waiting behind it (FRM-470, dima's o72)
 const CHAIN_HINT =
-  'x-mod-guard hint: `x lane commit` and `x lane push` run hooks for minutes — run them with run_in_background: true, alone in their message, and wait on the notification';
+  'x-mod-guard hint: `x lane commit` and `x lane push` run hooks for minutes — run them with run_in_background: true, alone in their message, and wait on the notification; a real need ends the line with `# fg-ok: <why>`';
 // rg skips dot dirs: a «0 left» proof over frame missed 4 live pointers under home/.claude (PK-139, 2026-10-14)
 const RG_HINT =
   'x-mod-guard hint: `rg` skips dot dirs like `home/.claude` — add `--hidden` when the search must reach them';
@@ -94,7 +94,7 @@ export function helpScripts(command: string, cwd: string, ctx: Context) {
   return out;
 }
 // cobra, commander or our own: every verb parses --help and only prints
-const HELP_SAFE = new Set([ 'x', 'gh', 'git', 'claude', 'obsidian' ]);
+const HELP_SAFE = new Set([ 'x', 'gh', 'git', 'claude' ]);
 const SHELL_WORDS = new Set([ 'for', 'case', 'select', 'function', 'in' ]);
 // a package runner hands the words after the package to the package's own cli, so that cli is the one a hint names
 // (FRM-426: `pnpm dlx eslint check --help` hinted `pnpm --help`)
@@ -284,6 +284,13 @@ export function stashDirs(command: string, cwd: string, ctx: Context) {
     .filter(isStashSet)
     .map((c) => gitDir(c, ctx));
 }
+// the hints a session hears once
+export const ONCE_HINTS: readonly string[] = [
+  PR_HINT,
+  EDIT_HINT,
+  CHAIN_HINT,
+  JQ_HINT,
+];
 // a hint, never a rewrite: the raw command runs as typed, one context line names the x verb that covers it
 export function hints(command: string, cwd: string, ctx: Context) {
   const found = new Set<string>();

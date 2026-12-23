@@ -11,16 +11,22 @@ import { text } from './util.ts';
 import { isSameWindow } from './waker.ts';
 
 export const CALLED_PARK = 'called-park:';
-type CalledPark = { at: number; resetsAt: number };
+// a lifted one says since when, so a park the waker called ends for this member too
+type CalledPark = { at: number; isLifted?: true; resetsAt: number };
 
 const QUOTED = /«[^»\n]*»|`[^`\n]*`|^[ \t]*>.*$/gmu;
 // the order itself, «stay parked» too: never a told or a past one, a negated or an «if» one
 const ORDER =
   /(?<!\b(?:a|before|never|no|nobody|not|the|told|until|need to)[ \t]+(?:pace[ \t]+)?|n['’]t[ \t]+|\bif\b[^.\n]{0,60})\bpark\b|\bstay parked\b/iu;
 const PARK_WORD = /\bpark(?:s|ed|ing)?\b/iu;
-const GO = /\b(?:continue|go|next|resume|start|take)\b/iu;
+const GO =
+  /\b(?:build|continue|fix|go|next|resume|run|ship|start|take|write)\b/iu;
+// work sent beside a word on the park: «you are parked, go on with B», never «parked until I resume you»
+const GO_ON =
+  /(?<!\b(?:until|till|nothing|before)\b[^.\n]{0,20})\b(?:continue|go (?:ahead|on)|resume|start|take)\b/iu;
 const PACE = /\b(?:5h|pace)\b/iu;
-const LIFTED = /\bback on pace\b|\bno (?:more |pace |need to )park/iu;
+const LIFTED =
+  /\bback on pace\b|\bno (?:more |pace |(?:need|reason) to (?:stay )?)park|(?:\bnot|n['’]t) (?:have|need) to (?:stay )?park|\bneedn['’]t (?:stay )?park|\bpark(?: is|['’]s) (?:done|lifted|off|over)\b|\b(?:cancel(?:led|s)?|ended|lift(?:ed|s)?) the (?:pace )?park\b/iu;
 // a park of his own stays until he lifts it
 const HIS =
   /\bdima['’]s word\b|\b(?:from|by) dima\b|\bdima (?:asked|called|cancelled|said|says|wants)\b/iu;
@@ -37,10 +43,10 @@ export function parkCallOf(message: string) {
       .some((s) => HIS.test(s) && (ORDER.test(s) || PACE.test(s)))
       ? 'lift'
       : 'park';
-  const isStill =
-    isAck(message) || (quietTag(message) === 'answer' && !GO.test(own));
+  if (isAck(message) || ORDER.test(own)) return 'keep';
+  if (quietTag(message) === 'answer' && !GO.test(own)) return 'keep';
 
-  return isStill || PARK_WORD.test(own) ? 'keep' : 'lift';
+  return PARK_WORD.test(own) && !GO_ON.test(own) ? 'keep' : 'lift';
 }
 
 // a clio's or tilde's message that landed: it parks its member for the pace, or ends the park
@@ -52,37 +58,45 @@ export async function notePaceParkCall(
   if (!to || !message?.trim() || !ownerOf(await selfRecord($))) return;
   const call = parkCallOf(message);
   if (call === 'keep') return;
-  const meter = call === 'park' ? await paceMeterOf($) : undefined;
+  const meter = await paceMeterOf($);
 
   for (const { base } of rowsOfTo(await registry($), to))
     if (meter)
       await $.store.set(CALLED_PARK + base.sid, {
         at:       meter.now,
+        ...(call === 'lift' ? { isLifted: true } : {}),
         resetsAt: meter.resetsAt,
       } satisfies CalledPark);
     else await $.store.delete(CALLED_PARK + base.sid);
 }
 
-// is any lane running, and the newest park called on a member of one in this window. a member's own state is never asked:
-// a keep-hot ping makes a parked one busy, and the coordinator's next word is what ends its park
-export async function parkedLanes($: EngineInterface, resetsAt: number) {
+// the newest park called on a member of a running lane in this window, and whether a lane still stands under the park the
+// waker called at `rungAt`: one whose member was sent on since is working. a member's own state is never asked: a keep-hot
+// ping makes a parked one busy, and the coordinator's next word is what ends its park
+export async function parkedLanes(
+  $: EngineInterface,
+  resetsAt: number,
+  rungAt = 0,
+) {
   const rows = await registry($).catch(() => []);
   let calledAt: number | undefined;
-  let isRunning = false;
+  let isUnderRung = false;
 
   for (const card of await readLanes($)) {
     if (card.endedAt) continue;
-    isRunning = true;
+    let isSentOn = false;
 
     for (const role of [ 'codie', 'sixth-sense' ] as const) {
       const { sid } = await laneMember($, rows, card, role);
       const park = sid
         ? ((await $.store.get(CALLED_PARK + sid)) as CalledPark | undefined)
         : undefined;
-      if (park && isSameWindow(park.resetsAt, resetsAt))
-        calledAt = Math.max(calledAt ?? 0, park.at);
+      if (!park || !isSameWindow(park.resetsAt, resetsAt)) continue;
+      if (park.isLifted) isSentOn ||= park.at > rungAt;
+      else calledAt = Math.max(calledAt ?? 0, park.at);
     }
+    isUnderRung ||= !isSentOn;
   }
 
-  return { calledAt, isRunning };
+  return { calledAt, isUnderRung };
 }

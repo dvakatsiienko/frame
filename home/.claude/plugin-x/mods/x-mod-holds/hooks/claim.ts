@@ -66,7 +66,7 @@ async function claim(
     if (await isTakenOver($, rival, claims)) continue;
     await dropHold($, sid, path);
 
-    return { deny: refusal(file, rival.sid, rival.hold, now) };
+    return { deny: refusal(file, rival, now) };
   }
 
   return { key: path };

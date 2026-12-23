@@ -19,7 +19,7 @@ two sessions, A and B, in one checkout.
 - ✅ a first edit takes the hold
   - given A edited `x.ts`
   - when B edits `x.ts`
-  - then B is refused, and the message names A and when A took the hold
+  - then B is refused, and the message names A, when A took the hold, how long A sits idle or «working now», and every door: wait, ask A or the coordinator to commit, an orbit ask quoting the path
   - decision: no override in v0 — the deny names who to ask; dima's tick is the one door since FRM-544 slice 2d (the pass, below)
   - decision: the holder is named by the first 8 characters of its session id; every session in one checkout shares the repo name
   - decision: the hold keeps the real path in its own case and git runs on it, so a symlinked leaf (`~/.claude/CLAUDE.md`) is held like its target

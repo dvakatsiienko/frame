@@ -40,8 +40,8 @@ type holdsFile struct {
 
 // named is the path the caller passed, file the held file under it (the same path unless named is a dir)
 type heldPath struct {
-	named, file, session string
-	since                time.Duration
+	named, file, session, doing string
+	since                       time.Duration
 }
 
 // the holds dir: X_HOLDS in a test, none under X_TEST without it, the shelf's otherwise
@@ -86,7 +86,7 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 				if err != nil {
 					rel = hold.File
 				}
-				held = append(held, heldPath{path, rel, session, now.Sub(time.UnixMilli(hold.At))})
+				held = append(held, heldPath{path, rel, session, holderDoing(f.Holder, now), now.Sub(time.UnixMilli(hold.At))})
 			}
 		}
 	}
@@ -130,6 +130,14 @@ func heldKey(path string) string {
 	return strings.ToLower(path)
 }
 
+// the holds mod says the same in its refusal (`x-mod-holds/hooks/release.ts` refusal)
+func holderDoing(holder *modHolder, now time.Time) string {
+	if holder == nil || holder.IdleSince == nil {
+		return "working now"
+	}
+	return fmt.Sprintf("idle %d min", int(math.Round(now.Sub(time.UnixMilli(*holder.IdleSince)).Minutes())))
+}
+
 func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
 	if holder == nil {
 		return true
@@ -157,7 +165,7 @@ func heldFail(held []heldPath, msgFile string, paths []string) *Fail {
 	taken := map[string]bool{}
 	for _, h := range held {
 		taken[h.named] = true
-		msg = append(msg, fmt.Sprintf("%s is held by session %s, which took it %d min ago", h.file, h.session[:min(8, len(h.session))], int(math.Round(h.since.Minutes()))))
+		msg = append(msg, fmt.Sprintf("%s is held by session %s, which took it %d min ago, %s", h.file, h.session[:min(8, len(h.session))], int(math.Round(h.since.Minutes())), h.doing))
 	}
 	var free []string
 	for _, path := range paths {

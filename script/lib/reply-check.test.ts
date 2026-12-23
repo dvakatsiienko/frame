@@ -153,6 +153,12 @@ describe('reply-check: clio names dima in her 🔭 while his ask is open', () =>
         session: 'sid-1',
       });
     expect(rules('go on')).toContain('wait-without-dima');
+    // his tick rides a plugin message: still his turn
+    expect(
+      rules(
+        'The x-mod-stash plugin sent a message:\norbit: dima marked an ask',
+      ),
+    ).toContain('wait-without-dima');
     expect(rules('<task-notification> done')).not.toContain(
       'wait-without-dima',
     );

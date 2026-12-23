@@ -114,7 +114,7 @@ export async function settleTask(
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
 // what the band and the board draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
-// a 📄 line's HH:MM — the same shape reply-check.py reads
+// a 📄 line's HH:MM
 const STAMP = /(📄[^\n]*?\b)(\d{1,2}:\d{2})\b/g;
 // the stored reply: its ·-list as bullets, fleet words bold, its 📄 stamp the time it was written
 export async function fixStoredReply(
@@ -132,7 +132,6 @@ export async function fixStoredReply(
   let isChanged = false;
   const content = e.message.content.map((b) => {
     if (b.type !== 'text' || typeof b.text !== 'string') return b;
-    // the stored row is what the Stop hooks read: a ·-list fixed here never trips reply-check
     const dotted = isOn.bullets ? bulletDots(b.text) : b.text;
     const bulleted = isOn.bold ? boldFleetWords(dotted, badge) : dotted;
     if (bulleted !== b.text) isChanged = true;

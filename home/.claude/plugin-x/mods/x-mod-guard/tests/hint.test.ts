@@ -167,6 +167,32 @@ test('two raw pr reads in one session hint once', async ($, on) => {
   ]).toEqual([ 1, 0 ]);
 });
 
+// FRM-729: the edit, chain and gojq hints follow the pr hint's way; one heard never quiets another
+for (const [ typed, words ] of [
+  [ "sd -F 'a' 'b' x.ts", 'goes through `Edit`' ],
+  [ 'x lane push', 'run_in_background' ],
+  [ "gh api user --jq '.login'", 'gojq' ],
+] as const)
+  test(`a hint heard once stays quiet for the session: ${ typed }`, async ($, on) => {
+    world(on, '/home/frame');
+    await bash($, 'gh pr view 12');
+    const count = async () =>
+      ((await bash($, typed)).context ?? []).filter((l) => l.includes(words))
+        .length;
+    expect([ await count(), await count() ]).toEqual([ 1, 0 ]);
+  });
+
+test("a subagent's hint leaves the main thread its own", async ($, on) => {
+  world(on);
+  await $.tool.call({
+    agentId: 'a1',
+    command: 'gh pr view 12',
+    tool:    'Bash',
+  } as never);
+  const main = await bash($, 'gh pr view 12');
+  expect(hinted(main.context, 'x gh pr')).toHaveLength(1);
+});
+
 // the hunt's A4-14: a mark per session piled up in the shared store, pruned by nothing
 test('the pr hint leaves nothing in the shared store', async ($, on) => {
   const store = liveStore(on);

@@ -69,7 +69,7 @@ test('a linear api rewrite is named in one line', async ($, on) => {
   world(on);
   const r = await bash($, "linear api 'q'");
   expect(r.context?.join()).toContain(
-    "`linear` → `x linear` (a raw linear api skips x's actor, ids and trace). it ran: x linear api 'q'",
+    "`linear` → `x linear` (a raw linear api skips x's actor, ids and trace)",
   );
 });
 
@@ -77,7 +77,7 @@ test('a rewrite tells the model what ran', async ($, on) => {
   world(on);
   const r = await bash($, 'pnpm -s x');
   expect(r.context?.join()).toContain(
-    '`-s` → `--silent` (pnpm 12 reads -s as --sequential). it ran: pnpm --silent x',
+    '`-s` → `--silent` (pnpm 12 reads -s as --sequential)',
   );
 });
 

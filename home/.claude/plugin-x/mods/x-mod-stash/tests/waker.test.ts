@@ -409,6 +409,14 @@ for (const [ what, used, stored, called, card, heard ] of [
     [ 'resume' ],
   ],
   [ 'never parked', 91, undefined, undefined, {}, [ 'burn' ]],
+  [
+    'parked by the waker, then sent on by its coordinator',
+    91,
+    kept('park-used'),
+    { ...CALLED, isLifted: true },
+    {},
+    [ 'burn' ],
+  ],
 ] as const)
   test(`14 min left, a lane ${ what }: ${ heard.join() || 'nothing' }, once`, async ($, on) => {
     const w = world(on, {
@@ -465,6 +473,7 @@ test('a park is read from its order and its reason: his own, a lifted or a told 
       '[answer] good, stay parked until I wake you.',
       '[answer] yes, that sha is the one',
       'ok, noted',
+      '[ask] you are parked until I resume you, nothing else',
     ]),
     of('lift', [
       "tilde: pace park, on dima's word at 13:09: the 5h usage window is ahead of pace. stay parked",
@@ -472,6 +481,11 @@ test('a park is read from its order and its reason: his own, a lifted or a told 
       "[ask] back on pace, no more parking: the night's order for you",
       'no need to park, the 5h window has room: go on with slice C',
       '[answer] yes, go on with B',
+      '[answer] yes, build B',
+      'the park is over, go on with slice C',
+      'dima cancelled the pace park at 16:45. if the 5h cap stops you, park at a clean point',
+      'no reason to stay parked, the 5h window has room: go on with slice C',
+      'you were parked for the pace: go on with slice C',
       'go on with slice C',
     ]),
   ]).toEqual([[], [], []]);

@@ -102,6 +102,13 @@ test('a cli hinted once gets no second verb hint this session', async ($, on) =>
   expect(lines(r.context, '`railway --help`')).toEqual([]);
 });
 
+// `obsidian delete --help` deleted a note: the cli the hint is for sat in the list of safe ones (FRM-729)
+test('obsidian gets the verb hint like any new cli', async ($, on) => {
+  world(on);
+  const r = await bash($, 'obsidian x --help');
+  expect(lines(r.context, '`obsidian --help`')).toHaveLength(1);
+});
+
 // cobra, commander or our own: every verb parses --help, so it only prints
 const HELP_SAFE = [
   'x lane merge-auto --help',
@@ -110,8 +117,6 @@ const HELP_SAFE = [
   'claude plugin --help',
   'for f in a b; do x $f --help; done',
   '$R sync --help',
-  'obsidian --help',
-  'obsidian x --help',
 ] as const;
 
 for (const typed of HELP_SAFE)

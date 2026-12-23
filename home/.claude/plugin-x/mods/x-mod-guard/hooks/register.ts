@@ -138,7 +138,7 @@ function unjudgedStop(typed: string): Refusal | undefined {
         door:    TRASH,
         rule:    'rm',
         targets: [ 'rm' ],
-        why:     'rm deletes for good',
+        why:     'rm deletes for good; rerun the rest of the line without the rm',
       };
 
     return MERGE_WORD.test(typed) ? RELEASE_BRAKE : undefined;
@@ -404,9 +404,7 @@ export const register: Register = (on) => {
 
       return withContext(result, [
         ...(notes.length && !isQuiet
-          ? [
-              `x-mod-guard rewrote this call before it ran: ${ notes.join('; ') }. it ran: ${ run }`,
-            ]
+          ? [ `x-mod-guard rewrote this call before it ran: ${ notes.join('; ') }` ]
           : []),
         ...warns,
         ...(unmarked ? [ unmarked ] : []),
@@ -416,6 +414,7 @@ export const register: Register = (on) => {
           command,
           cwd,
           e.tool === 'Bash' && e.run_in_background !== true,
+          e.agentId,
         )),
       ]);
     } catch (err) {

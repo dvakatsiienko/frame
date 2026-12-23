@@ -258,7 +258,7 @@ test("a refusal's event keeps why it was refused", async ($, on) => {
   world(on);
   await bash($, 'rm -rf build');
   expect([ ...store.values() ][ 0 ]).toMatchObject({
-    why: 'rm deletes for good',
+    why: 'rm deletes for good; rerun the rest of the line without the rm',
   });
 });
 

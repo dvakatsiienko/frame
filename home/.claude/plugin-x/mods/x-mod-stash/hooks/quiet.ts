@@ -196,7 +196,7 @@ export const MESSAGE_KINDS = [
   {
     does: 'his emoji on a bubble: a yes on the step it names, a replay, or mood (the emoji kinds, reactions.ts)',
     example:
-      '🫟 dima reacted 👍 «good, go on» (yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask) to: «I can push the two riders now»',
+      '🫟 dima reacted 👍 «good, go on» (yes: that proposal only; a push, delete, merge, post or payment needs its orbit ask, or your message quoting that one command) to: «I can push the two riders now»',
     joined:
       'one line per message, outside his words: herdr draws the reaction on the bubble from its own row, joined by `join-done`',
     kind:  'reaction',
@@ -400,9 +400,11 @@ const LANDED_ID =
   /\b[a-z]{2,5}-\d+\b|#\d+\b|\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/iu;
 // what makes it untrue yet: a condition or a future anywhere before it in its clause, a refusing word in its own part
 const NOT_LANDED_YET =
-  /\b(?:after (?:it|that|they|both|#\d+|[a-z]{2,5}-\d+)|before|can|could|expect|going to|hope|if|may|might|moment|must|once|should|soon|till|to be|unless|until|waits?|when|whenever|will|would)\b|['’]ll\b/iu;
+  /\b(?:after (?:it|that|they|both|#\d+|[a-z]{2,5}-\d+)|before|expect|going to|hope|if|may|might|moment|must|once|should|soon|till|to be|unless|until|waits?|when|whenever|will|would)\b|['’]ll\b/iu;
 const NOT_LANDED =
-  /\b(?:\d+ of \d+|almost|being|cannot|close to|far|nearly|never|no|nobody|not|nothing|nowhere|red|refuted|whose|without)\b|n['’]t\b|\bhalf[ \t]*$/iu;
+  /\b(?:\d+ of \d+|almost|being|can|cannot|could|close to|far|nearly|never|no|nobody|not|nothing|nowhere|red|refuted|whose|without)\b|n['’]t\b|\b(?:half|gets?|(?:re)?based)[ \t]*$/iu;
+// «not reviewed and merged yet»: a part that opens with its landing word has no subject, so the refusal before «and» reaches it
+const NOT_CARRIED = /\b(?:can|cannot|could|never|not)\b|n['’]t\b/iu;
 const NOT_LANDED_AFTER =
   /\b(?:except|if|not yet|once|tomorrow|tonight|unless|until|when)\b/iu;
 const isToldIn = (clause: string, words: RegExp) => {
@@ -415,6 +417,7 @@ const isToldIn = (clause: string, words: RegExp) => {
       !!m &&
       !NOT_LANDED_YET.test(before + head) &&
       !NOT_LANDED.test(head) &&
+      !(!head.trim() && NOT_CARRIED.test(before)) &&
       !NOT_LANDED_AFTER.test(part.slice((m.index ?? 0) + m[ 0 ].length));
     before += `${ part } `;
 

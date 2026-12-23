@@ -129,14 +129,14 @@ func TestCommitReadsWhoHoldsAFileFromItsHoldsFile(t *testing.T) {
 		name      string
 		landed    bool
 		holder    any
-		isRefused bool
+		refusedAs string
 	}{
-		{"a live holder", false, map[string]any{"pid": self, "start": start, "idleSince": nil}, true},
-		{"a holder idle 29 min", false, idleFor(29 * time.Minute), true},
-		{"a holder idle 31 min", false, idleFor(31 * time.Minute), false},
-		{"a holder whose pid is gone", false, map[string]any{"pid": 999999, "start": start, "idleSince": nil}, false},
-		{"a reused pid with another start", false, map[string]any{"pid": self, "start": "Thu Jan  1 00:00:00 1970", "idleSince": nil}, false},
-		{"a landed hold clean in git", true, map[string]any{"pid": self, "start": start, "idleSince": nil}, false},
+		{"a live holder", false, map[string]any{"pid": self, "start": start, "idleSince": nil}, "working now"},
+		{"a holder idle 29 min", false, idleFor(29 * time.Minute), "idle 29 min"},
+		{"a holder idle 31 min", false, idleFor(31 * time.Minute), ""},
+		{"a holder whose pid is gone", false, map[string]any{"pid": 999999, "start": start, "idleSince": nil}, ""},
+		{"a reused pid with another start", false, map[string]any{"pid": self, "start": "Thu Jan  1 00:00:00 1970", "idleSince": nil}, ""},
+		{"a landed hold clean in git", true, map[string]any{"pid": self, "start": start, "idleSince": nil}, ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -151,9 +151,9 @@ func TestCommitReadsWhoHoldsAFileFromItsHoldsFile(t *testing.T) {
 
 			got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", message(t), "--", ".")
 
-			refused := got.code == 1 && strings.Contains(got.stdout, file+" is held by session other-se, which took it 4 min ago")
-			if refused != c.isRefused {
-				t.Fatalf("refused %v, want %v; exit %d: %s", refused, c.isRefused, got.code, got.stdout)
+			refused := got.code == 1 && strings.Contains(got.stdout, file+" is held by session other-se, which took it 4 min ago, "+c.refusedAs)
+			if refused != (c.refusedAs != "") {
+				t.Fatalf("refused %v, want %q; exit %d: %s", refused, c.refusedAs, got.code, got.stdout)
 			}
 		})
 	}

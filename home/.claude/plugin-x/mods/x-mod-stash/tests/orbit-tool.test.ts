@@ -131,7 +131,7 @@ test('op assume through the tool gets the deny with the ops left', async ($, on)
     deny?: string;
   };
   expect(r.deny).toBe(
-    "orbit: op is add, resolve, follow, plan or glide, got «assume»; a guess goes into an ask's body",
+    "orbit: op is add, resolve, follow, plan, glide or second-wind, got «assume»; a guess goes into an ask's body",
   );
 });
 
@@ -458,7 +458,7 @@ test("orbit's description fits the 4096 chars cc shows the model, every op named
       .join('\n'),
   });
   await start($);
-  const ops = [ ...registered.described.matchAll(/^op (\w+)/gmu) ].map(
+  const ops = [ ...registered.described.matchAll(/^op ([\w-]+)/gmu) ].map(
     (m) => m[ 1 ],
   );
   expect([
@@ -466,7 +466,11 @@ test("orbit's description fits the 4096 chars cc shows the model, every op named
     // the retired name is in no line of its own; the glide line's items keep theirs
     /\btext\b/u.test(registered.described.split('\nop glide')[ 0 ] ?? ''),
     ops,
-  ]).toEqual([ true, false, [ 'add', 'resolve', 'follow', 'plan', 'glide' ]]);
+  ]).toEqual([
+    true,
+    false,
+    [ 'add', 'resolve', 'follow', 'plan', 'second-wind', 'glide' ],
+  ]);
 });
 
 test("orbit's text names the required area and why, and from with every starter", async ($, on) => {

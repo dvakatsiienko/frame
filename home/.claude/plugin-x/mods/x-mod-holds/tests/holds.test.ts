@@ -249,7 +249,8 @@ test('a first edit takes the hold', async ($, on) => {
   const r = await edit($, w, '/repo/x.ts');
   expect(r.deny).toBeDefined();
   expect(r.deny).toContain(`held by session ${ A.slice(0, 8) }`);
-  expect(r.deny).toContain('3 min ago');
+  expect(r.deny).toContain('3 min ago, working now');
+  expect(r.deny).toContain('quoting `/repo/x.ts`');
 });
 
 test('the holder keeps editing', async ($, on) => {
@@ -437,7 +438,9 @@ test('a holder idle under 30 min keeps the hold', async ($, on) => {
   await endTurn($);
   await w.clock.advance(29 * MIN);
   await w.as($, B);
-  expect((await edit($, w, '/repo/x.ts')).deny).toBeDefined();
+  expect((await edit($, w, '/repo/x.ts')).deny).toContain(
+    '29 min ago, idle 29 min',
+  );
 });
 
 test('one winner when two sessions take a new file in the same second', async ($, on) => {

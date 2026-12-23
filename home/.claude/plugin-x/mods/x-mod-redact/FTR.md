@@ -16,6 +16,7 @@
   - proven live 2026-10-05 for the one-way mask: a headless `claude --plugin-dir` run echoed a planted `sk-ant-…` fake; 8 rows came out masked, the reply too
   - and a prompt is masked as it is submitted: a `prompt.submit` hook rewrites its text before the engine queues it, so a prompt typed mid-turn reads the placeholder in its `queue-operation` and `queued_command` records too, which `session.append` never sees (todo 24)
   - proven live 2026-10-13 18:40 on cc 2.1.296: a stream-json `claude -p` got a fake `sk-ant-…` key 5 s into a sleeping turn; the jsonl held it 0 times raw, 3 times as the placeholder, the queue's `remove` row and the `queued_command` attachment included (clio's 18:35 probe, before the hook: raw in 3 records)
+  - 📌 text only: an image a tool returns (a screenshot of a key) is never masked, so a key is read as text or by its `op://` reference, never shot
 - ✅ one value reads as one placeholder
   - given the same key appears in two rows
   - then both read the same placeholder, so the model can tell two keys apart and name the one it means

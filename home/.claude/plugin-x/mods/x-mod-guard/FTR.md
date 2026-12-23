@@ -41,12 +41,12 @@
   - proof: tests/floor.test.ts::<family> in a skill's load is blocked with its door (one per floor family); ::a plain command in a skill's load runs; tests/override.test.ts::with the switch on a skill's load runs a floor command, and a delete stays blocked
 - ✅ a shape with one right spelling is rewritten, never refused
   - given a Bash call holds `pnpm -s` (before the script's name: `pnpm build -s` hands it to the script), an unquoted word led by `=` (`===`, `==q`) outside `[[ … ]]`, or an unquoted option glob (`--include=*.ts`, `--glob=!*.md`) that zsh would abort on
-  - then it runs as `pnpm --silent` / `'==='`, every rule reads the fixed command, and the model gets one context line: «x-mod-guard rewrote this call before it ran: `-s` → `--silent` (…). it ran: <command>»
+  - then it runs as `pnpm --silent` / `'==='`, every rule reads the fixed command, and the model gets one context line: «x-mod-guard rewrote this call before it ran: `-s` → `--silent` (…)»
   - then quoted text, heredoc bodies, a `-s` after `--` and `a=b` run as typed
   - ✅ given a command `linear api …`, then it runs as `x linear api …` with the one context line `` `linear` → `x linear` ``; `x linear api`, `x as <member> -- linear api`, `gh api`, quoted text and a heredoc body run as typed (FRM-370: 60 raw calls against 15 through x on 10-08, each skipping x's actor, ids and trace)
   - proof: tests/rewrite.test.ts::a raw linear api / a raw linear api after a cd / a linear api rewrite is named in one line; tests/linear.test.ts::clio's raw linear api still takes the x linear rewrite
   - decision: x-mod-guard alone covers `=word`: its `tool.call` rewrite runs before any classic PreToolUse hook, so the classic `zsh-equals-guard.py` backstop was dropped (dima's o286, 2026-10-11); 12 `pnpm -s` refusals on 10-07 were a hand rewrite each
-- ⬜ a foreground `x lane commit` or `x lane push` gets one hint naming `run_in_background` (FRM-470)
+- ⬜ a foreground `x lane commit` or `x lane push` gets one hint naming `run_in_background` and `# fg-ok: <why>`, once a session (FRM-470, FRM-729)
   - given the same call in the background, or ending in `# fg-ok: <why>`, then no hint
   - decision: a hint, never a refusal — a one-file doc commit may well stay foreground
   - proof: tests/hint.test.ts::a foreground chain runs with one hint naming run_in_background (x3 forms); no chain hint: …; a chain already in the background gets no hint
@@ -55,7 +55,7 @@
   - proof: tests/hint.test.ts::a lane call cut short gets the pipe hint alone … (8 rows); no pipe hint: … (6 rows)
 - ✅ a raw pr read or a raw git add or commit gets a hint toward its x verb (FRM-374)
   - given a Bash call reads a pr with `gh pr view`, `gh pr checks`, or a `gh api` GET on a `pulls` path
-  - then it runs as typed, and the model gets one context line naming `x gh pr <n>`, once a session (a `/clear` hears it again); a `--json` read gets none (FRM-519 item 11: 187 in one session; proof: tests/hint.test.ts::two raw pr reads in one session hint once; no hint for: …--json…)
+  - then it runs as typed, and the model gets one context line naming `x gh pr <n>`, once a session (a `/clear` hears it again, a subagent hears its own); a `--json` read gets none (FRM-519 item 11: 187 in one session; proof: tests/hint.test.ts::two raw pr reads in one session hint once; no hint for: …--json…)
   - given a `git add` or `git commit` whose repo is frame or bytes (the cwd, a `cd`, or `-C`), then it runs with one line naming `x lane commit`; in any other repo no line is added
   - then `x gh pr`, `x lane commit`, `x as <member> -- gh …`, a `gh api` with a body or a non-GET method, quoted text and a heredoc body get no line
   - decision: a hint, never a rewrite — `x gh pr` covers only reads, and `x lane commit` adds a format step a raw commit lacks
@@ -66,7 +66,11 @@
   - given his tick on an ask quoting the whole merge, or the off switch on, then it runs once the brake reads off; a brake that reads on, or does not read, refuses
   - given `x lane merge-auto … --release-brake`, then it is refused unless his tick quotes the whole command; the off switch never takes the brake off
   - proof: tests/ticks.test.ts::his tick on a raw merge runs it while the brake is off; his tick on a raw merge stops at a brake that reads on; his tick on a release of the brake takes it off; tests/override.test.ts::on, the brake still stops a raw merge; on, a release of the brake stays refused
-- ✅ a `gh --jq` call gets a gojq hint (FRM-394)
+- ✅ a scripted replace into a repo file gets a hint naming `Edit`, once a session (PK-67, FRM-729)
+  - given `sd`, `sed -i`, `perl -pi` or a python write into a file of frame or bytes, then it runs as typed and the model reads that `Edit` fires the format and hold hooks a script skips, and that a bulk change may stay one script
+  - given a replacer that only reads, an append, or a file outside the repos, then no hint
+  - proof: tests/hint.test.ts::a scripted replace into a repo file names Edit: …; a hint heard once stays quiet for the session: …
+- ✅ a `gh --jq` call gets a gojq hint, once a session (FRM-394, FRM-729)
   - given a Bash call runs `gh … --jq <program>` (also `--jq=…` or `-q`), then it runs as typed and the model reads: `gh --jq` runs gojq, not jq — prove the program through gh itself, or pipe `gh --json …` into `jq`
   - given `gh … --json f | jq …`, then no hint
   - decision: a hint, never a refusal — the program may well be right; the `fleet-hazards.md` line goes to its holder's commit
@@ -90,9 +94,9 @@
 - ✅ a cli's `<verb> --help` gets a bare-help hint, once per cli per session (FRM-428; fleet-hazards § the bash tool)
   - given `railway logs --help` and no bare `railway --help` this session, then it runs as typed and the model reads: `railway --help`, bare, lists its verbs — some clis run the verb under `<verb> --help`
   - given the cli's bare `--help` already ran, or its verb hint already fired this session, then no hint
-  - given `x`, `gh`, `git` or `claude` (every verb parses `--help`), `obsidian` (refused instead), a script runner, or a shell word, then no hint
+  - given `x`, `gh`, `git` or `claude` (every verb parses `--help`), a script runner, or a shell word, then no hint
   - given `pnpm dlx eslint check --help`, `npx eslint check --help` or `pnpx eslint check --help` (also `bunx`, `pnpm exec`), then the hint names the package's own cli — `eslint --help`, bare — never the runner (FRM-426)
-  - proof: tests/help.test.ts (every other clause, and `obsidian --help` / `obsidian x --help` in the no-hint list)
+  - proof: tests/help.test.ts (every other clause); ::obsidian gets the verb hint like any new cli
 - ⬜ a whole-tree `git stash` in a checkout another live session works in gets a hint, nothing refused (FRM-729:W23, dima's o13 pick a: codie's 11:02 stash in ~/frame set aside ~10 files of other sessions)
   - given `git stash`, `stash -u`, `stash push` or `stash save`, and another session whose process runs and whose registry record (`~/.claude/sessions/<pid>.json`, its `cwd`) sits in the same checkout by `git rev-parse --show-toplevel`, then it runs as typed and the model reads: another live session works in this checkout, so `git stash` sets its uncommitted work aside too; `git stash push -- <your paths>` takes only yours
   - given `list`, `show`, `pop`, `apply`, a stash limited to paths (a pathspec with or without `--`, `--staged`, `--patch`), a session outside the checkout or only in a worktree of its own, or a dead session's record, then no hint; only a cwd inside the checkout is asked of git, the first 64 records read; `drop` and `clear` keep their floor refusal

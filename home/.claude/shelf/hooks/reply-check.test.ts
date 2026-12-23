@@ -717,15 +717,15 @@ describe('the comms batch hints (FRM-721)', () => {
         expect(loggedAfter('- committed the fix\n- pushed, so you can try it', turnOpenedBy('go'))).not.toContain('chore-news');
     });
 
-    // dima's prompt, then two woken turns in a row
-    const pile = () => {
+    // dima's prompt, then two woken turns in a row, opened by `first` and `last`
+    const pile = (first = taskWake, last = peerWake) => {
         const path = join(mkdtempSync(join(tmpdir(), 'rc-')), 't.jsonl');
         const lines = [
             { message: { content: 'how are the lanes?', role: 'user' }, type: 'user' },
             { message: { content: [{ text: 'all three run.', type: 'text' }], id: 'a1' }, type: 'assistant' },
-            { message: { content: taskWake, role: 'user' }, type: 'user' },
+            { message: { content: first, role: 'user' }, type: 'user' },
             { message: { content: [{ text: 'the deploy is ready.', type: 'text' }], id: 'a2' }, type: 'assistant' },
-            { message: { content: peerWake, role: 'user' }, type: 'user' },
+            { message: { content: last, role: 'user' }, type: 'user' },
         ];
         writeFileSync(path, `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
         return path;
@@ -738,12 +738,23 @@ describe('the comms batch hints (FRM-721)', () => {
         expect(loggedAs('wing', long, turnOpenedBy(peerWake))).not.toContain('woken-pile');
     });
 
+    it('starts the pile over at his tick carried by the plugin (P4)', () => {
+        const ticked = 'The x-mod-stash plugin sent a message:\norbit: dima marked an ask. answer each in this reply';
+        expect(loggedAs('wing', 'the round is clean and the next one starts. '.repeat(5), pile(ticked))).not.toContain('woken-pile');
+    });
+
     // the third woken turn in a row since dima's prompt, its one reply breaking two woken rules
     it.each([
         ['coordinator', 1],
         ['codie', 0],
     ])('gives one reply of a %s that breaks two woken rules %i flag', (role, flags) => {
         expect(loggedAs(role, chatter, pile()).split('\n').filter((line) => /woken-|quiet-wake/.test(line))).toHaveLength(flags);
+    });
+
+    it('names the first of the three woken rules a reply breaks: quiet-wake, then woken-noise', () => {
+        const rule = (reply: string, last: string) => /woken-\w+|quiet-wake/.exec(loggedAs('wing', reply, pile(taskWake, last)))?.[0];
+        const commitNews = `committed and pushed. ${'the member read its spec and went on. '.repeat(8)}`;
+        expect([rule(commitNews, taskWake), rule(chatter, peerWake)]).toEqual(['quiet-wake', 'woken-noise']);
     });
 });
 

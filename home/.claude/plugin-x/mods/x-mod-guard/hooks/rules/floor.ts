@@ -94,7 +94,7 @@ export function floor(c: Command): Refusal | undefined {
       door:    TRASH,
       rule:    'rm',
       targets: or(ops, 'rm'),
-      why:     'rm deletes for good',
+      why:     'rm deletes for good; rerun the rest of the line without the rm',
     };
   if (c.name === 'find') {
     const exec = c.args.findIndex((w) => /^-(exec|execdir|ok)$/.test(w.text));

@@ -1,4 +1,4 @@
-// a ·-joined list in prose, rewritten as bullets the way the output rules want it (reply-check blocks the dot);
+// a ·-joined list in prose, rewritten as bullets the way the output rules want it;
 // fences, inline code, headings, tables, quotes and the 📄 stamp line keep theirs; a numbered item keeps its number
 
 import { badge } from './emoji-names.ts';

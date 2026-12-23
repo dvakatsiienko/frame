@@ -78,7 +78,6 @@
 - ✅ a ·-joined list in a reply becomes bullets before dima sees it
   - given a reply line in prose like `the crew: a · b · c` (outside a fence, inline code, a heading, a table row, a quote and the 📄 line, whose markdown bullets would break)
   - then the drawing (`ui.render` on `AssistantMessage`, every surface) and the stored row (`session.append`, the response door) both read `the crew:` and one `- ` line per item; a `·` list inside a bullet or a numbered item nests under it, the number kept
-  - then `reply-check.py` never sees the dot, so its block and the «Hook re-prompted Claude» second reply never happen; it stays as the net
   - proven live 2026-10-08: a headless reply told to print `the crew: chores · researcher · retro` came out as bullets in one turn; the Stop hook reads the rewritten row (a probe mod saw it)
 - ✅ a bare fleet word or member in a reply prints bold with its badge before dima sees it
   - given a reply in prose names a fleet word plain: `wisp`, `siesta`, `wish` after a determiner (`a`, `the`, `his` …), `freebie`, or their plurals
@@ -508,13 +507,13 @@
   - then the note the session reads carries dima's words whole (W4, FRM-431), for codie and for clio alike
   - decision: a watch holds the wind, a background command does not (clio's pick, 2026-11-12, reconciling the 11-07 «a background run survives a wind» with «the gate refuses or stops a live watch»)
   - proof: tests/wind-knobs.test.ts::the op refuses with no pending field / refuses a pending that names work / an agent or a watch started after pending: none makes the wind refuse / both notes carry dima's words / a watch the last turn left running refuses the op at the call, naming it, and no wind is kept / a watch stopped in the same turn lets the second call through, and the wind fires at its end / another task stopped leaves the watch holding the op / a refused wind keeps the handoff it named (+ a background command does not hold it, a watch the turn's Stop lists holds it, a named pending's line)
-- ✅ a session hears its second wind coming at 55 %, and the mod asks for it at 65 % (FRM-505, W1, W2, W1947, W1948)
+- ✅ a session hears its second wind coming at the 🎛️ notice line, and the mod asks for it at the wind line (55 % and 65 % until he sets them; FRM-505, W1, W2, W1947, W1948)
   - makes: a `fill:<session id>` key in the store, the crossings this session has heard
-  - given a session's context crosses 55 %, read at its next prompt from the fill the board shows, or at its next tool step from the live fill, then it reads one line, once per crossing: nothing planned and nothing pending, take the wind now; work in hand, a good point of its own up to 65 %, nothing urgent: finish the meaningful part, commit, write the handoff, then wind, never mid-build or mid-step (dima, 2026-11-25); a text dima wrote in settings stands
-  - and a fill 10 under the line, or a compact, re-arms it, so 54, 56, 54, 56 draws one line
-  - given a later turn past 65 %, then the mod writes the session's own 🐦‍🔥 ask, only where no wind key stands, and its note says the mod asked, a must that lets the step on hand finish
-  - and one step crossing both lines gives the line first and the ask a turn later; a session first seen past 65 % gets one line, then one ask
-  - and dima's ↩️ on the mod's ask holds until the fill drops under 65 %, and the next crossing asks again
+  - given a session's context crosses the notice line, read at its next prompt from the fill the board shows, or at its next tool step from the live fill, then it reads one line, once per crossing: nothing planned and nothing pending, take the wind now; work in hand, a good point of its own up to the wind line, nothing urgent: finish the meaningful part, commit, write the handoff, then wind, never mid-build or mid-step (dima, 2026-11-25); a text dima wrote in settings stands
+  - and a fill 10 under the line, or a compact, re-arms it, so a fill going back and forth over it draws one line
+  - given a later turn past the wind line, then the mod writes the session's own 🐦‍🔥 ask, only where no wind key stands, and its note says the mod asked, a must that lets the step on hand finish
+  - and one step crossing both lines gives the line first and the ask a turn later; a session first seen past the wind line gets one line, then one ask
+  - and dima's ↩️ on the mod's ask holds until the fill drops under the wind line, and the next crossing asks again
   - given `🐦‍🔥 second wind` switched off, then no line and no ask
   - and the coordinator's mod ask carries her own steps: finish the topic, clio:checkpoint, the pickup ask in orbit
   - and a hot reload after the notice turn still asks at the next turn
@@ -530,7 +529,7 @@
   - makes: a `second-wind-auto:<session id>` key in the store, `{ on, at }` from the last press
   - given a session's band, then 🍃 sits beside 🐦‍🔥, its hover names `second wind auto` and no state, lit while on
   - given no press, then every thread is on, the coordinator's too, so her thread hears the notice at the notice line and the mod's ask at the wind line (FRM-634, dima's tick 2026-11-16; before it hers was off, and clio main passed 59 % on 11-15 with no line, FRM-625:W11); a press flips only that session
-  - given 🍃 pressed off, then no 55 % line, no ask; the coordinator's thread at the keyboard hears one line at 65 %, telling it to propose the wind to dima, and afk on past it still gives her the line, then the ask a turn later
+  - given 🍃 pressed off, then no notice, no ask; the coordinator's thread at the keyboard hears one line at the wind line, telling it to propose the wind to dima, and afk on past it still gives her the line, then the ask a turn later
   - given `stash.second-wind-auto` switched off in 🎛️, then nothing: no line, no ask, no propose line
   - given the session quits, then its press stays for a resume
   - given his own 💨 afk on or a shift (`pnpm mods:set waker on|end`), then a coordinator's 🍃 pressed off reads on at read time, never by a write, so afk off or the shift's end shows the stored value again; a press after the override's start wins until the next afk on or shift start
@@ -681,7 +680,7 @@
 - ✅ the model reads orbit's whole tool description (dima's o50)
   - given cc shows a model only the first 4096 chars of a tool's description (cc's cap from 2.1.296; 2048 before it)
   - when a session loads orbit
-  - then its description fits in 4096 with ten areas and names every op — add, resolve, follow, plan, glide — with its rule; glide stays whole
+  - then its description fits in 4096 with ten areas and names every op — add, resolve, follow, plan, second-wind, glide — with its rule; glide stays whole
   - and a call with an op it no longer has (`assume`, cut by FRM-708) is denied, naming the ops left and «a guess goes into an ask's body»; an orbit or a 🎛️ store still holding the cut list or its switch loads, and the next write drops them
   - proof: tests/orbit-steps.test.ts::an op the tool no longer has is denied with the ops left; tests/board-orbit.test.ts::a kept orbit with the cut assumed list loads and writes back without it; tests/orbit-tool.test.ts::op assume through the tool gets the deny with the ops left; tests/settings.test.ts::a stored assumed switch loads and writes back without it
   - and it holds every how-to rule of an ask, which left `rules/fleet-mods.md` § orbit for it (FRM-640): when an ask goes up, who a member asks, what a pick names, how a reply names an ask, a guard-refused command; with the mod off no orbit rule is left in memory beyond the reply shape
@@ -959,7 +958,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - proof: tests/herdr-state.test.ts::exit 1: two joins written before a turn …; exit 1 twin: a join written mid-turn …; exit 1 twins: a broken line, a row with no id …; a slash row joins the turn like words …; a grade row joins as its own entry …; a grade row between two word rows …; two grades get one nudge …; exit 2: an Esc after the hand-in …; exit 3: a join into an idle thread …; exit 4: a thread that ends hands its waiting joins back …; exit 4: a killed thread hands its joins back at the sweep …
 - ⬜ his emoji on a bubble join the thread's next turn as their own line (FRM-582, 🎛️ `🍕 herdr joins`)
   - given herdr appended a reaction row `{id, kind: "reaction", op, emoji, messageId, firstWords, at}` to the join file (the golden row: `tests/fixtures/reaction-join-row.ts`), when the thread's next turn or tool step takes it, then it joins as «🫟 dima reacted <emoji> «<his word, herdr's draft while his row is empty>» (<kind>) to: «<first words>»», outside his words and never a wake; a row missing its op, emoji or message is skipped
-  - and the kind is the mod's, whatever he calls the emoji: 🚄 👍 ✅ yes, carrying its limit on the line («yes: that proposal only; a push, delete, merge, post or payment still needs its orbit ask»), 👎 replay («ask him why if he gave none»), every other emoji mood
+  - and the kind is the mod's, whatever he calls the emoji: 🚄 👍 ✅ yes, carrying its limit on the line («yes: that proposal only; a push, delete, merge, post or payment needs its orbit ask, or your message quoting that one command»), 👎 replay («ask him why if he gave none»), every other emoji mood
   - and several on one message join as one line, strongest kind first; a 👍 beside a 👎 counts for neither and the line says «both 👍 and 👎: neither counts, ask him»; an add, its removal and a re-add in one take join once; a reaction written before his typed line in the same take says «reacted before your message», his words first
   - and a reaction a landed turn delivered stays delivered: its later removal and re-add join nothing; a removal before any turn read the add cancels it, silently; a turn that read an add and ended in an error or an Esc hands it in again, and a removal after it joins «🫟 dima took back <emoji> on: «<first words>»», never a yes
   - and a thread that ends drops its reaction rows: they never reach a successor through `back/`
@@ -1038,7 +1037,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given a running card parked by the waker's own line or by a clio's or tilde's message, and `waker-burn` minutes or fewer left, when the pace reads `waker-under` or more under and the window under `waker-stop`, then main clio and tilde each get `🔋 back on pace: …` once a park, dima here or not; till then no burn line tells a parked lane to spend, and none follows the resume
   - and a member's own state is never asked, so a keep-hot ping's turn ends no park
   - given no lane parked, an ended card or a park of another window, then the burn line stands as before
-  - and a message parks its member when it orders a park and names the 5h window or the pace, kept as `called-park:<session>` for that window; a later message with new work ends it, while an ack, a word about the park or an [answer] that sends it nowhere leaves it; a park on dima's word is his to lift and is never kept; earlier in the window a called park hears its resume as the waker's own does
+  - and a message parks its member when it orders a park and names the 5h window or the pace, kept as `called-park:<session>` for that window; a later message with new work ends it, while an ack, a word about the park or an [answer] that sends it nowhere leaves it; a park on dima's word is his to lift and is never kept; work sent to a member after the waker's own park ends that park for its lane too; earlier in the window a called park hears its resume as the waker's own does
   - proof: tests/waker.test.ts::14 min left, a lane …: …, once (a row per lane); ::a coordinator's park in words is woken once the pace is back, and its wake brings no second burn; ::a park is read from its order and its reason: his own, a lifted or a told one is none
 - ✅ the parks and the 95 % alarm speak only while dima is away (FRM-765)
   - given 💨 in effect, his press or the clock's, and the meter at `waker-stop` or more, whatever time is left, then `🚨 95 % of the 5h window, dima is AFK: park everyone but tilde's members NOW, …` goes to main clio, tilde's naming her own: into a running turn at its next tool call, as a turn of its own in an idle thread; a member hears nothing from the mod
