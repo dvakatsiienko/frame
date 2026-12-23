@@ -122,6 +122,35 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
     expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(linked);
   });
 
+  // dima, 23 Dec 13:31: his «tail-free» reaches the chat as «tail\-free», and a cut at the backslash drew the link raw
+  test.each([
+    [
+      'over an escaped hyphen',
+      [ 'fully', 'free' ],
+      '[fully tail\\-free](note:n1) \\[ok\\] 2\\*3',
+    ],
+    [
+      'from the hyphen on',
+      [ '-free', 'free' ],
+      'fully tail[\\-free](note:n1) \\[ok\\] 2\\*3',
+    ],
+    [
+      'up to the hyphen',
+      [ 'fully', 'tail\\' ],
+      '[fully tail](note:n1)\\-free \\[ok\\] 2\\*3',
+    ],
+    [
+      'over escaped brackets and a star',
+      [ '[ok', '*3' ],
+      'fully tail\\-free [\\[ok\\] 2\\*3](note:n1)',
+    ],
+  ] as const)('an escape stays whole %s', (_where, [ first, last ], drawn) => {
+    const source = 'fully tail\\-free \\[ok\\] 2\\*3';
+    const start = source.indexOf(first);
+    const end = source.indexOf(last) + last.length;
+    expect(linkNotes(source, [{ end, id: 'n1', start }]).source).toBe(drawn);
+  });
+
   // FRM-768:W17: herdr reads a pair of dollars as a formula and draws the bold and the links between them raw
   test.each([
     [
