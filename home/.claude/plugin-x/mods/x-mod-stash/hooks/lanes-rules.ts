@@ -262,8 +262,8 @@ type PlanSteps = {
 // the one step of a card whose plan file is not written yet; the file's steps take its place
 export const PLAN_UNWRITTEN = 'the lane plan';
 // the ticket a member's record holds by its lane's plan (FRM-784): its own while the plan has an open step of it, or names it
-// nowhere (a dispatch the plan has not caught up with), else the first open step's past the ticket's first one, unless that
-// is held: a fix line of the ticket stands at the plan's end, past the steps still to come.
+// nowhere (a dispatch the plan has not caught up with), else the first open step's past the ticket's first one, a held step
+// passed over: a fix line of the ticket stands at the plan's end, past the steps still to come.
 // an older chunk's open close line is behind it, so it is passed over, as the card's pointer does
 export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
   const own = ticket ? steps.filter((s) => s.ticket === ticket) : [];
@@ -271,9 +271,9 @@ export function ticketByPlan(steps: PlanSteps, ticket: string | undefined) {
   const from = ticket
     ? steps.findIndex((s) => s.ticket === ticket)
     : steps.findLastIndex((s) => s.done) + 1;
-  const next = steps.slice(from).find((s) => !s.done);
+  const next = steps.slice(from).find((s) => !s.done && !s.held);
 
-  return next && !next.held ? next.ticket : ticket;
+  return next ? next.ticket : ticket;
 }
 // changedAt: the plan file's mtime
 export type PlanRead =

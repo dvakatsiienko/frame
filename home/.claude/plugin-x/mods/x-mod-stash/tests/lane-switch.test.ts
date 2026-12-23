@@ -698,6 +698,30 @@ test('a held next step moves no record, and a failed move is tried again after a
   ]);
 });
 
+for (const [ name, codie, held ] of [
+  [ 'one held step', 'FRM-1', [ 'FRM-605' ]],
+  [ 'two held chunks', 'FRM-1', [ 'FRM-605', 'FRM-607' ]],
+  [ 'a held step without a ticket', 'FRM-1', [ '' ]],
+  [ 'a held step, with a landed codie', '', [ 'FRM-605' ]],
+] as [string, string, string[]][])
+  test(`a lane plan moves the pair past ${ name } to the greenlit step below`, async ($, on) => {
+    const w = pairWorld(on, { codie, sixth: codie });
+    await start($);
+    await ticked(w, NEXT);
+    const plan = Object.keys(w.steps)[ 0 ] ?? '';
+    const [ done, next ] = w.steps[ plan ] as Record<string, unknown>[];
+    w.ticketRuns.length = 0;
+    w.steps[ plan ] = [
+      done,
+      ...held.map((ticket) => ({ ...next, held: true, text: 'held', ticket })),
+      { ...next, ticket: 'FRM-606' },
+    ];
+    w.files[ plan ] += '\n';
+    await poll(w);
+    await poll(w);
+    expect(w.ticketRuns).toEqual([ `${ CODIE } FRM-606`, `${ PAIR_SIXTH } FRM-606` ]);
+  });
+
 const finishedCard = (over: Partial<KeptLane> = {}) =>
   shelf(
     keptLane({
