@@ -302,14 +302,19 @@
           "type": "boolean"
         },
         "sweep": {
-          "description": "every tree under .claude/worktrees/ that landed's clean read passes, each that stays named with why; a clio-wing-* tree is never read; --apply removes them",
+          "description": "every tree under .claude/worktrees/ and every local codie/* and scratch/* branch whose work is on main or in a merged pr, each that stays named with why; a clio-wing-* tree is never read; --apply removes them, an app's own leftovers to the Trash first",
           "type": "boolean"
         }
       },
       "name": "lane decamp",
       "needsApply": true,
       "purpose": "remove a linked worktree and a fork's branch main holds, then point the shared lefthook shims back at the main checkout",
-      "steps": ["tree", "remove", "decamp", "hooks", "branch", "read"]
+      "steps": ["tree", "remove", "decamp", "hooks", "branch", "read"],
+      "touches": [
+        "~/.claude/sessions/ — who sits in a tree, read",
+        "~/.Trash — an app's own leftovers, a log or a cache, before their tree goes",
+        "github — a commit's prs, read; a merged codie/* branch on origin, deleted"
+      ]
     },
     {
       "args": [

@@ -5,14 +5,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 )
 
-// a tree whose git admin dir last changed 3 h ago, past landed's 2 h touch fence
+// a tree whose git admin dir last changed 49 h ago, past every fence of the sweep
 func ageTree(t *testing.T, tree string) {
 	t.Helper()
 	pointer, err := os.ReadFile(filepath.Join(tree, ".git"))
@@ -20,7 +19,7 @@ func ageTree(t *testing.T, tree string) {
 		t.Fatal(err)
 	}
 	admin := strings.TrimPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
-	old := time.Now().Add(-3 * time.Hour)
+	old := time.Now().Add(-49 * time.Hour)
 	if err := filepath.WalkDir(admin, func(path string, _ fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -31,52 +30,114 @@ func ageTree(t *testing.T, tree string) {
 	}
 }
 
-// FRM-729 F: the sweep removes a tree only when landed's own clean read passes it, and never reads a wing's home
-func TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses(t *testing.T) {
+// FRM-729 F, FRM-788: the sweep takes only a tree whose work is finished, names the one cause each other stays for, and never
+// reads a wing's home
+func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T) {
 	t.Parallel()
 	main := repo(t)
 	write(t, filepath.Join(main, ".gitignore"), "*.secret\n.claude/\n.scratch/\n")
 	gitT(t, main, "add", ".gitignore")
 	gitT(t, main, "commit", "-q", "-m", "ignore")
-	gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
 	at := func(name string) string { return filepath.Join(main, ".claude/worktrees", name) }
-	branch := func(name, ref string, isPushed bool) string {
-		tree := at(name)
-		gitT(t, main, "worktree", "add", "-q", tree, "-b", ref)
+	commitIn := func(tree, name string) {
 		write(t, filepath.Join(tree, name+".txt"), name+"\n")
 		gitT(t, tree, "add", name+".txt")
 		gitT(t, tree, "commit", "-q", "-m", name)
-		if isPushed {
-			gitT(t, tree, "update-ref", "refs/remotes/origin/"+ref, "HEAD")
-		}
-		return tree
 	}
-	detached := func(name string) string {
-		tree := at(name)
-		gitT(t, main, "worktree", "add", "-q", "--detach", tree, "origin/main")
-		return tree
+	branch := func(name string) string {
+		gitT(t, main, "worktree", "add", "-q", at(name), "-b", "codie/"+name)
+		commitIn(at(name), name)
+		return at(name)
 	}
-	merged := branch("merged", "codie/FRM-1-merged", true)
-	// a spent verify tree: named for the sha origin/main holds; one named for a pr is under review, another lane's
-	verify := detached("verify-" + gitT(t, main, "rev-parse", "--short=8", "origin/main"))
-	review := detached("verify-pr-9")
-	dirty := detached("dirty")
+	merged := branch("merged")
+	gitT(t, main, "update-ref", "refs/remotes/origin/main", "codie/merged")
+	detached := func(name, sha string) string {
+		gitT(t, main, "worktree", "add", "-q", "--detach", at(name), sha)
+		return at(name)
+	}
+	// a verify tree is judged by the commit it sits at, whatever its name says
+	verify := detached("verify-pr-9", "origin/main")
+	loose := detached("loose", "origin/main")
+	pushed := branch("pushed")
+	gitT(t, main, "update-ref", "refs/remotes/origin/codie/pushed", "codie/pushed")
+	review := detached("verify-"+gitT(t, main, "rev-parse", "--short=8", "codie/pushed"), "codie/pushed")
+	local := branch("local")
+	stashed := filepath.Join(main, ".claude/worktrees/stashed")
+	gitT(t, main, "worktree", "add", "-q", stashed, "-b", "codie/stashed", "origin/main")
+	write(t, filepath.Join(stashed, "merged.txt"), "half done\n")
+	gitT(t, stashed, "stash", "push", "-q", "-m", "half")
+	unbegun := filepath.Join(main, ".claude/worktrees/unbegun")
+	gitT(t, main, "worktree", "add", "-q", unbegun, "-b", "codie/unbegun", "origin/main")
+	locked := detached("locked", "origin/main")
+	gitT(t, main, "worktree", "lock", "--reason", "tilde's swaps", locked)
+	dirty := detached("dirty", "origin/main")
 	write(t, filepath.Join(dirty, "left.txt"), "uncommitted\n")
-	local := branch("local", "codie/FRM-2-local", false)
-	scratch := detached("scratch")
+	edited := detached("edited", "origin/main")
+	write(t, filepath.Join(edited, "merged.txt"), "an unsaved edit\n")
+	scratch := detached("scratch", "origin/main")
 	write(t, filepath.Join(scratch, ".scratch/plan.md"), "a plan\n")
-	ignored := detached("ignored")
+	ignored := detached("ignored", "origin/main")
 	write(t, filepath.Join(ignored, "key.secret"), "his\n")
-	live := detached("live")
-	wing := branch("clio-wing-1", "clio-wing-1", true)
-	// touched inside the 2 h fence: every other tree is aged past it
-	fresh := detached("fresh")
-	for _, tree := range []string{merged, verify, review, dirty, local, scratch, ignored, live, wing} {
+	live := detached("live", "origin/main")
+	worked := detached("worked", "origin/main")
+	young := detached("young", "origin/main")
+	fresh := detached("verify-fresh", "origin/main")
+	wing := at("clio-wing-1")
+	gitT(t, main, "worktree", "add", "-q", wing, "-b", "clio-wing-1", "origin/main")
+	for _, tree := range []string{merged, verify, loose, pushed, review, local, stashed, unbegun, locked, dirty, edited, scratch, ignored, live, worked, wing} {
 		ageTree(t, tree)
 	}
-	// a live session whose working folder is the tree: a git that waits on its stdin until the test ends
+	setGitDirTimes(t, verify, time.Now().Add(-3*time.Hour))
+	setGitDirTimes(t, young, time.Now().Add(-47*time.Hour))
+	setGitDirTimes(t, fresh, time.Now().Add(-1*time.Hour))
+	livePid, workedPid := sitIn(t, live), sitIn(t, worked)
+	sessions := t.TempDir()
+	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+livePid+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
+	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions}
+
+	planned := xIn(t, main, env, "lane", "decamp", "--sweep")
+	if !exists(merged) || !exists(verify) || !exists(loose) {
+		t.Fatalf("--sweep with no --apply removed a tree, exit %d\n%s", planned.code, planned.stdout)
+	}
+
+	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
+
+	for _, tree := range []string{merged, verify, loose} {
+		if exists(tree) || !strings.Contains(got.stdout, home(tree)+` gone"`) {
+			t.Errorf("%s must go, named, exit %d\n%s", filepath.Base(tree), got.code, got.stdout)
+		}
+	}
+	for tree, why := range map[string]string{
+		pushed:  "1 commit pushed, not merged",
+		review:  "1 commit pushed, not merged",
+		local:   "1 commit on no remote",
+		stashed: "a stash names its branch",
+		unbegun: "its lane has not begun: no commit of its own",
+		locked:  "a live session holds it",
+		dirty:   "changes in left.txt",
+		edited:  "changes in merged.txt",
+		scratch: "holds a file in .scratch/",
+		ignored: "ignored files no build or seed makes: key.secret",
+		live:    "a live session sits in it: ⚡ 🔧 probe (pid " + livePid + ")",
+		worked:  "a process works in it: git (pid " + workedPid + ")",
+		young:   "recently touched: its git dir changed 47h0m0s ago, inside 48h0m0s",
+		fresh:   "recently touched: its git dir changed 1h0m0s ago, inside 2h0m0s",
+	} {
+		// the whole line, so no second cause hides behind the first
+		if !exists(tree) || !strings.Contains(got.stdout, home(tree)+" stays: "+why+`"`) {
+			t.Errorf("%s must stay, named with «%s» alone:\n%s", filepath.Base(tree), why, got.stdout)
+		}
+	}
+	if !exists(wing) || strings.Contains(got.stdout, filepath.Base(wing)) {
+		t.Errorf("a wing's home must stay unread and unnamed:\n%s", got.stdout)
+	}
+}
+
+// a process whose working folder is the tree: a git that waits on its stdin until the test ends
+func sitIn(t *testing.T, tree string) (pid string) {
+	t.Helper()
 	sleeper := exec.Command("git", "cat-file", "--batch")
-	sleeper.Dir = live
+	sleeper.Dir = tree
 	stdin, err := sleeper.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -85,44 +146,15 @@ func TestDecampSweepRemovesOnlyTreesLandedsCleanReadPasses(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = stdin.Close(); _ = sleeper.Wait() })
-	sessions := t.TempDir()
-	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+strconv.Itoa(sleeper.Process.Pid)+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
-	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions}
-
-	planned := xIn(t, main, env, "lane", "decamp", "--sweep")
-	if !exists(merged) || !exists(verify) {
-		t.Fatalf("--sweep with no --apply removed a tree, exit %d\n%s", planned.code, planned.stdout)
-	}
-
-	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
-
-	if exists(merged) || exists(verify) {
-		t.Errorf("the merged tree gone: %v, the detached tree on origin/main gone: %v, exit %d\n%s", !exists(merged), !exists(verify), got.code, got.stdout)
-	}
-	for tree, why := range map[string]string{
-		dirty:   "changes in left.txt",
-		local:   "1 commit on no remote",
-		scratch: "holds a file in .scratch/",
-		ignored: "ignored files no build or seed makes: key.secret",
-		live:    "a live session sits in it: ⚡ 🔧 probe",
-		fresh:   "recently touched: its git dir changed",
-		review:  "a verify tree still under review",
-	} {
-		if !exists(tree) || !strings.Contains(got.stdout, filepath.Base(tree)+" stays: "+why) {
-			t.Errorf("%s must stay, named with «%s»:\n%s", filepath.Base(tree), why, got.stdout)
-		}
-	}
-	for _, tree := range []string{wing} {
-		if !exists(tree) || strings.Contains(got.stdout, filepath.Base(tree)) {
-			t.Errorf("%s must stay unread and unnamed:\n%s", filepath.Base(tree), got.stdout)
-		}
-	}
+	return strconv.Itoa(sleeper.Process.Pid)
 }
 
 func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 	t.Parallel()
 	w := newLandedWorld(t)
 	gitT(t, w.repo, "remote", "add", "origin", "https://github.com/o/r.git")
+	// the sweep fetches first: origin answers from the repo itself
+	gitT(t, w.repo, "config", "url."+w.repo+".insteadOf", "https://github.com/o/r.git")
 	squashed := w.laneTree(t, "squashed")
 	write(t, filepath.Join(squashed, "y.txt"), "the pr\n")
 	gitT(t, squashed, "add", "y.txt")
@@ -175,10 +207,72 @@ func TestDecampSweepTakesASquashMergedTreeOnlyWhenItsPrIsMerged(t *testing.T) {
 
 			got := xIn(t, w.clone, w.env, "lane", "decamp", "--sweep", "--apply")
 
+			branch := "codie/FRM-1-old gone, its tip " + short(tip)
+			if isMerged && (w.onClone(t, "codie/FRM-1-old") || !strings.Contains(got.stdout, branch)) {
+				t.Errorf("want its local branch gone too, named «%s»\n%s", branch, got.stdout)
+			}
 			if exists(tree) == isMerged || (!isMerged && !strings.Contains(got.stdout, "old stays: 2 commits on no remote")) {
 				t.Fatalf("merged pr %v: tree kept %v, exit %d\n%s", isMerged, exists(tree), got.code, got.stdout)
 			}
 		})
+	}
+}
+
+// FRM-788: a finished lane's local branch goes with its tip printed; one with work of its own, one github could not judge and
+// one whose lane has not begun stay, named; any other name is never touched, nor a scratch branch on origin
+func TestDecampSweepTakesOnlyFinishedLaneAndScratchBranches(t *testing.T) {
+	t.Parallel()
+	w := newMergeWorld(t, "script/foo.ts")
+	w.withPackageManager(t, "exit 0")
+	done := w.sideBranch(t, "codie/done", "one")
+	w.squashOntoMain(t, "codie/done")
+	spike := w.sideBranch(t, "scratch/done", "two")
+	w.squashOntoMain(t, "scratch/done")
+	for ref, answer := range map[string]string{"codie/mine": "<status 422>", "scratch/mine": "[]", "codie/unread": "<status 502>"} {
+		tip := w.sideBranch(t, ref, ref)
+		w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = answer
+	}
+	for _, ref := range []string{"codie/unbegun", "clio-wing-1", "keep/x", "feature"} {
+		gitT(t, w.clone, "branch", ref, "origin/main")
+	}
+
+	got := xIn(t, w.clone, w.env, "lane", "decamp", "--sweep", "--apply")
+
+	for ref, tip := range map[string]string{"codie/done": done, "scratch/done": spike} {
+		if w.onClone(t, ref) || !strings.Contains(got.stdout, ref+" gone, its tip "+short(tip)) {
+			t.Errorf("%s must go, its tip named\n%s", ref, got.stdout)
+		}
+	}
+	if !w.onOrigin(t, "scratch/done") {
+		t.Errorf("a scratch branch on origin was deleted\n%s", got.stdout)
+	}
+	for ref, why := range map[string]string{
+		"codie/mine":    "the local branch holds a commit main lacks, and no merged pr carries",
+		"scratch/mine":  "the local branch holds a commit main lacks, and no merged pr carries",
+		"codie/unread":  "the local branch holds a commit main lacks, and its prs did not read",
+		"codie/unbegun": "its lane has not begun",
+	} {
+		if !w.onClone(t, ref) || !strings.Contains(got.stdout, ref+" stays: "+why) {
+			t.Errorf("%s must stay, named with «%s»\n%s", ref, why, got.stdout)
+		}
+	}
+	for _, ref := range []string{"main", "clio-wing-1", "keep/x", "feature"} {
+		if !w.onClone(t, ref) || strings.Contains(got.stdout, `"`+ref+" ") {
+			t.Errorf("%s is no lane's: never touched, never named\n%s", ref, got.stdout)
+		}
+	}
+}
+
+// a failed fetch leaves origin/main as old as it was, so nothing is judged by it
+func TestDecampSweepRemovesNothingWhenOriginDoesNotFetch(t *testing.T) {
+	t.Parallel()
+	main, tree := sweepWorld(t)
+	gitT(t, main, "remote", "add", "origin", filepath.Join(main, "gone.git"))
+
+	got := xIn(t, main, []string{stubPackageManager(t)}, "lane", "decamp", "--sweep", "--apply")
+
+	if got.code != 1 || !exists(tree) || !strings.Contains(got.stdout, "git fetch failed") {
+		t.Errorf("want the sweep red and the tree kept: exit %d, kept %v\n%s", got.code, exists(tree), got.stdout)
 	}
 }
 
@@ -197,7 +291,7 @@ func sweepWorld(t *testing.T) (main, tree string) {
 }
 
 // FRM-729 F: decamp's yes can come long after its plan; a tree written to in between is read again and stays
-func TestSweepRemoveKeepsATreeWrittenToAfterThePlan(t *testing.T) {
+func TestTakeSweepKeepsATreeWrittenToAfterThePlan(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		name, why string
@@ -213,16 +307,16 @@ func TestSweepRemoveKeepsATreeWrittenToAfterThePlan(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			main, tree := sweepWorld(t)
-			planned, _, err := sweepTrees(main)
-			if err != nil || !slices.Contains(planned, tree) {
+			planned, err := sweptTrees(main)
+			if err != nil || len(planned) != 1 || planned[0].reason != "" {
 				t.Fatalf("the plan must pass the done tree: %v, %v", planned, err)
 			}
 			c.write(t, tree)
 
-			removed, held, err := sweepRemove(main, planned)
+			taken, err := takeSweep(main, sweepRows{trees: planned})
 
-			if !exists(tree) || len(removed) > 0 || len(held) != 1 || !strings.Contains(held[0].reason, c.why) {
-				t.Errorf("the tree must stay, named «%s»: kept %v, removed %v, held %v, err %v", c.why, exists(tree), removed, held, err)
+			if !exists(tree) || len(taken.trees) != 1 || !strings.Contains(taken.trees[0].reason, c.why) {
+				t.Errorf("the tree must stay, named «%s»: kept %v, %+v, err %v", c.why, exists(tree), taken, err)
 			}
 		})
 	}
@@ -260,18 +354,8 @@ func TestDecampSweepKeepsTreesWhenTheSessionRegistryDoesNotRead(t *testing.T) {
 func TestDecampSweepReadsASessionRowsPidFromItsFileName(t *testing.T) {
 	t.Parallel()
 	main, tree := sweepWorld(t)
-	sleeper := exec.Command("git", "cat-file", "--batch")
-	sleeper.Dir = tree
-	stdin, err := sleeper.StdinPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := sleeper.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = stdin.Close(); _ = sleeper.Wait() })
 	sessions := t.TempDir()
-	write(t, filepath.Join(sessions, strconv.Itoa(sleeper.Process.Pid)+".json"), `{"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
+	write(t, filepath.Join(sessions, sitIn(t, tree)+".json"), `{"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
 
 	got := xIn(t, main, []string{stubPackageManager(t), "X_SESSIONS=" + sessions}, "lane", "decamp", "--sweep", "--apply")
 

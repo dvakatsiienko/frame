@@ -2,13 +2,17 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 )
 
 // the branch families a lane leaves behind; a squash merge leaves each with no ancestor on main (FRM-660)
-var laneBranchRefs = []string{"refs/heads/worktree-*", "refs/heads/codie/", "refs/heads/strays-*", "refs/heads/keep/"}
+var laneBranchRefs = []string{"refs/heads/worktree-*", "refs/heads/codie/", "refs/heads/strays-*", "refs/heads/keep/", "refs/heads/scratch/"}
+
+// a scratch branch is this mac's alone: one of that name on origin is somebody else's, never read or deleted
+func isLocalBranch(ref string) bool { return strings.HasPrefix(ref, "scratch/") }
 
 // the shas a branch was judged at: its delete leases on them, so a push since the read survives
 type branchTips struct{ local, remote string }
@@ -30,6 +34,9 @@ func branchStayUnless(main, ref, uncarried string, carried func(sha string) bool
 			return "the local branch holds a commit " + uncarried, tips
 		}
 		tips.local = local.out
+	}
+	if isLocalBranch(ref) {
+		return "", tips
 	}
 	sha, err := remoteBranch(main, ref)
 	if err != nil {
@@ -80,11 +87,23 @@ type prOfSha struct {
 	} `json:"head"`
 }
 
+// the prs github names for a commit; 422 is its word for one it never saw, a local one, so no pr holds it
+func prsHolding(as, slug, sha string) (prs []prOfSha, err error) {
+	status, _, err := ghSend(as, http.MethodGet, githubBase()+"/repos/"+slug+"/commits/"+sha+"/pulls", nil, &prs)
+	if status == http.StatusUnprocessableEntity {
+		return nil, nil
+	}
+	return prs, err
+}
+
 // the branch's tip when a merged pr has the branch as its head, else "" and why: github names the prs holding a sha
 func mergedPrTip(as, main, ref string) (string, string) {
-	tip, err := remoteBranch(main, ref)
-	if err != nil {
-		return "", "origin did not read"
+	tip := ""
+	if !isLocalBranch(ref) {
+		var err error
+		if tip, err = remoteBranch(main, ref); err != nil {
+			return "", "origin did not read"
+		}
 	}
 	if tip == "" {
 		if local, _ := gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+ref); local.ok {
@@ -95,8 +114,8 @@ func mergedPrTip(as, main, ref string) (string, string) {
 	if tip == "" || slug == "" {
 		return "", "no tip or no github origin to find its pr"
 	}
-	var prs []prOfSha
-	if _, err := ghFetch(as, githubBase()+"/repos/"+slug+"/commits/"+tip+"/pulls", &prs); err != nil {
+	prs, err := prsHolding(as, slug, tip)
+	if err != nil {
 		return "", "its prs did not read"
 	}
 	if slices.ContainsFunc(prs, func(pr prOfSha) bool { return pr.MergedAt != nil && pr.Head.Ref == ref }) {
@@ -122,12 +141,20 @@ func mergedBranchStay(as, main, ref string, freed func(tree string) bool) (strin
 		return why, tips
 	}
 	// a repo with no github origin has no pr to close
-	if slug := originSlugIn(main); slug != "" {
+	if slug := originSlugIn(main); slug != "" && !isLocalBranch(ref) {
 		if open := openPrOnBase(as, slug, ref); open != "" {
 			return open, branchTips{}
 		}
 	}
 	return "", tips
+}
+
+// what both doors that drop a branch nobody named ask of it: landed's branches line and the sweep
+func finishedBranchStay(as, main, ref string, freed func(tree string) bool) (string, branchTips) {
+	if why := unendedBranchStay(main, ref); why != "" {
+		return why, branchTips{}
+	}
+	return mergedBranchStay(as, main, ref, freed)
 }
 
 func laneFamilyBranches(main string) ([]string, error) {
@@ -151,7 +178,7 @@ func mergedBranchesLine(main, id, headRef string, plan *landedPlan) landedLine {
 		if ref == headRef {
 			continue
 		}
-		why, tips := mergedBranchStay(asCodie, main, ref, freed)
+		why, tips := finishedBranchStay(asCodie, main, ref, freed)
 		if why != "" {
 			staying = append(staying, ref+" stays: "+why)
 			continue

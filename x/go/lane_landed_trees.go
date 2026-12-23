@@ -10,6 +10,9 @@ import (
 // it never holds this landing. a verify tree whose sha is not on main is another lane's under review, and is never read (FRM-649)
 type laneTree struct {
 	path, reason string
+	// what the sweep's lines and its branch step read: the branch it holds, what goes to the Trash before it
+	branch  string
+	trashed []string
 	// another lane's spent verify tree: it never holds this ticket's landing, only named when it stays
 	other bool
 	// why the tree's lock is stale, when that lock alone held it: unlocked on --apply

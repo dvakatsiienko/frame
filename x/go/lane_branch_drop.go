@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"os"
 	"strings"
 )
@@ -45,7 +46,7 @@ func branchDrop(main, ref string, tips branchTips) (note string, gone bool) {
 			return "⚠ " + ref + " stays on origin: the delete failed or it moved since the read", false
 		}
 	}
-	return ref + " gone", true
+	return ref + " gone, its tip " + short(cmp.Or(tips.local, tips.remote)), true
 }
 
 // an open pr based on the branch would close with it

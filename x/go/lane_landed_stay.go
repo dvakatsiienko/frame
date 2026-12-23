@@ -12,7 +12,12 @@ import (
 
 // why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session in it
 func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) string {
-	reason := treeDirt(e.path, e.branch, main, selves, mergedHead)
+	return treeStayBy(e, main, selves, func() string { return unsavedStay(e.path, e.branch, main, mergedHead) })
+}
+
+// workStay answers why the tree's commits hold it: a named tree asks that they are saved, a swept one that they are merged
+func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() string) string {
+	reason := treeDirt(e.path, main, selves, workStay)
 	if e.locked {
 		// git worktree lock: a session working in it, git refuses to remove it either way
 		reason = strings.TrimPrefix(reason+", "+lockSays(e), ", ")
@@ -59,7 +64,7 @@ func treeStatus(tree string) (isRead bool, changed, ignored []string) {
 	return status.ok, changed, ignored
 }
 
-func treeDirt(tree, branch, main string, selves []string, mergedHead string) string {
+func treeDirt(tree, main string, selves []string, workStay func() string) string {
 	var reasons []string
 	if slices.Contains(selves, resolved(tree)) {
 		reasons = append(reasons, "x runs from it")
@@ -82,45 +87,49 @@ func treeDirt(tree, branch, main string, selves []string, mergedHead string) str
 	if stoppedOn(tree) != "" {
 		reasons = append(reasons, "a rebase or bisect is stopped in it")
 	}
-	// a squash merge leaves the branch's commits off main, and a deleted branch leaves them on no remote:
-	// a tree at the merged pr's head, or at an earlier one, holds nothing the pr did not carry
-	carried := false
-	if mergedHead != "" {
-		carried = isAncestor(tree, "HEAD", mergedHead)
-	}
-	if !carried {
-		ahead, _ := gitIn(tree, "rev-list", "HEAD", "--not", "--remotes=origin")
-		switch {
-		case !ahead.ok:
-			reasons = append(reasons, "git rev-list failed")
-		// commits on no remote that origin/main holds by a squash are landed: nothing would be lost (PK-404)
-		case ahead.out == "" || onMain(main, strings.SplitN(ahead.out, "\n", 2)[0]):
-		default:
-			if why := mergedPrStay(tree, branch, main, strings.Split(ahead.out, "\n")); why != "" {
-				reasons = append(reasons, why)
-			}
-		}
+	if why := workStay(); why != "" {
+		reasons = append(reasons, why)
 	}
 	return strings.Join(reasons, ", ")
 }
 
+func unsavedStay(tree, branch, main, mergedHead string) string {
+	// a squash merge leaves the branch's commits off main, and a deleted branch leaves them on no remote:
+	// a tree at the merged pr's head, or at an earlier one, holds nothing the pr did not carry
+	if mergedHead != "" && isAncestor(tree, "HEAD", mergedHead) {
+		return ""
+	}
+	ahead, _ := gitIn(tree, "rev-list", "HEAD", "--not", "--remotes=origin")
+	commits := strings.Split(ahead.out, "\n")
+	switch {
+	case !ahead.ok:
+		return "git rev-list failed"
+	// commits on no remote that origin/main holds by a squash are landed: nothing would be lost (PK-404)
+	case ahead.out == "" || onMain(main, commits[0]):
+		return ""
+	}
+	return mergedPrStay(tree, branch, main, commits, plural(len(commits), "commit")+" on no remote")
+}
+
 // a squash merge whose branch github deleted leaves the tree's commits on no remote: the merged pr github names for one
-// of them, the newest first and five at most, vouches for its head. why the tree stays, "" when that pr carries its head
-func mergedPrStay(tree, branch, main string, commits []string) string {
-	why := plural(len(commits), "commit") + " on no remote"
+// of them, the newest first and five at most, vouches for its head; a detached tree names no branch, so any merged pr may.
+// why the tree stays, "" when that pr carries its head
+func mergedPrStay(tree, branch, main string, commits []string, why string) string {
 	slug := originSlugIn(main)
-	if branch == "" || slug == "" {
+	if slug == "" {
 		return why
 	}
 	unread := ""
 	for _, sha := range commits[:min(len(commits), 5)] {
-		var prs []prOfSha
-		// github answers 422 for a commit it never saw, a local one: the next one down may be the pr's
-		if _, err := ghFetch(asDima, githubBase()+"/repos/"+slug+"/commits/"+sha+"/pulls", &prs); err != nil {
+		// a local commit has no pr: the next one down may be the pr's
+		prs, err := prsHolding(asDima, slug, sha)
+		if err != nil {
 			unread = ", its prs did not read"
 			continue
 		}
-		i := slices.IndexFunc(prs, func(pr prOfSha) bool { return pr.MergedAt != nil && pr.Head.Ref == branch && pr.Head.Sha != "" })
+		i := slices.IndexFunc(prs, func(pr prOfSha) bool {
+			return pr.MergedAt != nil && (branch == "" || pr.Head.Ref == branch) && pr.Head.Sha != ""
+		})
 		if i < 0 {
 			continue
 		}

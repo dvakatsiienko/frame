@@ -26,14 +26,14 @@ func spentVerifyTree(main, name, sha string, detached bool) bool {
 func treeStayAged(e worktreeEntry, other bool, main string, selves []string, mergedHead string) string {
 	touched := ""
 	if other {
-		touched = recentlyTouched(e.path)
+		touched = recentlyTouched(e.path, touchFence)
 	}
 	return cmp.Or(treeStay(e, main, selves, mergedHead), touched)
 }
 
 // why a spent tree stays on its age: its git admin dir, which creation, a checkout and any git run in the tree write to, has a
 // file changed inside the fence. a dir that does not read holds the tree, since what cannot be read says nothing
-func recentlyTouched(tree string) string {
+func recentlyTouched(tree string, fence time.Duration) string {
 	pointer, err := os.ReadFile(filepath.Join(tree, ".git"))
 	admin, found := strings.CutPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
 	if err != nil || !found {
@@ -53,8 +53,8 @@ func recentlyTouched(tree string) string {
 	if err != nil {
 		return "recently touched: its git dir did not read"
 	}
-	if age := clock().Sub(newest); age < touchFence {
-		return "recently touched: its git dir changed " + age.Round(time.Minute).String() + " ago, inside " + touchFence.String()
+	if age := clock().Sub(newest); age < fence {
+		return "recently touched: its git dir changed " + age.Round(time.Minute).String() + " ago, inside " + fence.String()
 	}
 	return ""
 }

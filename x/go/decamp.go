@@ -91,12 +91,11 @@ const forkBranch = "worktree-fork-"
 
 func listingStale(flags Flags) bool { return flags["list-stale"] == true }
 
-// the sweep's plan: the trees landed's clean read passes, and each that stays with why
+// the sweep's plan: the trees and branches of finished work, and each that stays with why
 type sweepPlan struct {
 	Lines []string `json:"lines"`
 	main  string
-	gone  []string
-	stays []laneTree
+	rows  sweepRows
 }
 
 func decampPlan(r *Run, args []string, flags Flags) (any, error) {
@@ -228,14 +227,25 @@ func planSweep(r *Run) (any, error) {
 		return nil, err
 	}
 	main := mainCheckout(repo)
-	r.Open(home(main) + "'s worktrees")
-	var plan sweepPlan
+	r.Open(home(main) + "'s worktrees and lane branches")
+	plan := sweepPlan{main: main}
 	if err := r.Step("tree", "each worktree by landed's clean read", func() (string, error) {
-		gone, stays, err := sweepTrees(main)
-		plan = sweepPlan{Lines: sweepLines(gone, stays), main: main, gone: gone, stays: stays}
-		return plural(len(gone), "tree") + " to remove, " + plural(len(stays), "tree") + " stay", err
+		var err error
+		plan.rows.trees, err = sweptTrees(main)
+		return plural(len(plan.rows.trees), "tree") + " read", err
 	}); err != nil {
 		return nil, err
+	}
+	if err := r.Step("branch", "each lane branch no tree holds", func() (string, error) {
+		var err error
+		plan.rows.branches, err = sweptBranches(main, plan.rows.trees)
+		return plural(len(plan.rows.branches), "branch") + " read", err
+	}); err != nil {
+		return nil, err
+	}
+	plan.Lines = plan.rows.lines("goes")
+	if trees, _ := plan.rows.going(); len(trees) > 0 {
+		plan.Lines = append(plan.Lines, "to keep a tree longer: git worktree lock <path>")
 	}
 	r.Done(strings.Join(plan.Lines, "\n"), "")
 	return plan, nil
@@ -243,22 +253,24 @@ func planSweep(r *Run) (any, error) {
 
 func askDecamp(plan any) string {
 	if sweep, ok := plan.(sweepPlan); ok {
-		return "remove " + plural(len(sweep.gone), "worktree") + " landed's clean read passes?"
+		trees, branches := sweep.rows.going()
+		return "remove " + plural(len(trees), "finished worktree") + " and " + plural(len(branches), "merged branch") + "?"
 	}
 	return "remove the worktree " + home(plan.(ordered)[0].value.(string)) + "?"
 }
 
 func decamp(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	if sweep, ok := plan.(sweepPlan); ok {
-		var removed []string
-		var held []laneTree
-		err := r.Step("decamp", plural(len(sweep.gone), "tree"), func() (string, error) {
+		var taken sweepRows
+		trees, branches := sweep.rows.going()
+		err := r.Step("decamp", plural(len(trees), "tree")+", "+plural(len(branches), "branch"), func() (string, error) {
 			var err error
-			removed, held, err = sweepRemove(sweep.main, sweep.gone)
-			return plural(len(removed), "tree") + " removed", err
+			taken, err = takeSweep(sweep.main, sweep.rows)
+			trees, branches := taken.going()
+			return plural(len(trees), "tree") + ", " + plural(len(branches), "branch") + " removed", err
 		})
 		// a tree that failed to go still leaves every stay named
-		sweep.Lines = sweepLines(removed, append(held, sweep.stays...))
+		sweep.Lines = append(taken.lines("gone"), sweep.rows.staying().lines("")...)
 		if err != nil {
 			return nil, &Fail{Msg: err.Error() + "\n" + strings.Join(sweep.Lines, "\n"), Next: "x lane decamp --sweep"}
 		}

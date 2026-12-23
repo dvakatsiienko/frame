@@ -192,10 +192,10 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 		}
 	}
 	// the plan names what the sweep takes on --apply, so his yes covers every tree it removes (FRM-729 F)
-	if gone, _, serr := sweepTrees(main); serr == nil {
-		for _, tree := range gone {
-			if !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree }) {
-				infos = append(infos, home(tree)+" is done, swept on --apply")
+	if swept, serr := sweptTrees(main); serr == nil {
+		for _, tree := range swept {
+			if tree.reason == "" && !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree.path }) {
+				infos = append(infos, home(tree.path)+" is done, swept on --apply")
 				plan.swept = append(plan.swept, tree)
 			}
 		}
