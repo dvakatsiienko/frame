@@ -139,32 +139,46 @@ func TestUnreadKeepsWhatTheOldCoordinatorReadItself(t *testing.T) {
 	t.Parallel()
 	const takenAt = unreadAt + 10_000
 	delivered := `{"at":` + itoa64(unreadAt+500) + `,"from":"🔧 codie","heldAt":` + itoa64(unreadAt) + `,"tag":"[ask]","verdict":"delivered"}`
+	passedToOldID := `{"at":` + itoa64(unreadAt) + `,"from":"🔧 codie","tag":"[ask]","verdict":"passed","to":"sid-before-clear","toName":"🪼 tilde"}`
+	type turn struct {
+		sid string
+		end int64
+	}
 	for _, c := range []struct {
 		name    string
 		lines   []string
-		turn    int64 // when the old coordinator's one turn ended
+		old     string // a line in the file of the id it had before a /clear
+		turn    turn
 		waiting int
 	}{
-		{"its turn before the takeover", []string{heldLine(unreadAt), delivered}, takenAt - 5000, 0},
-		{"its turn after the takeover", []string{heldLine(unreadAt), delivered}, takenAt + 5000, 0},
-		{"a message that came after its last turn", []string{heldLine(unreadAt), delivered}, unreadAt + 400, 1},
-		{"a held message was never shown to it", []string{heldLine(unreadAt)}, takenAt + 5000, 1},
+		{"its turn before the takeover", []string{heldLine(unreadAt), delivered}, "", turn{"sid-tilde", takenAt - 5000}, 0},
+		{"its turn after the takeover", []string{heldLine(unreadAt), delivered}, "", turn{"sid-tilde", takenAt + 5000}, 0},
+		{"a message that came after its last turn", []string{heldLine(unreadAt), delivered}, "", turn{"sid-tilde", unreadAt + 400}, 1},
+		{"a held message was never shown to it", []string{heldLine(unreadAt)}, "", turn{"sid-tilde", takenAt + 5000}, 1},
+		{"the new coordinator's turn before the takeover", []string{heldLine(unreadAt), delivered}, "", turn{"sid-main", takenAt - 5000}, 1},
+		{"the new coordinator's turn after the takeover", []string{heldLine(unreadAt), delivered}, "", turn{"sid-main", takenAt + 5000}, 0},
+		{"shown to its id before a /clear, whose turn never ended", nil, passedToOldID, turn{"sid-tilde", takenAt - 5000}, 1},
+		{"shown to its id before a /clear, which answered", nil, passedToOldID, turn{"sid-before-clear", takenAt - 5000}, 0},
 	} {
 		for _, isAlive := range []bool{true, false} {
 			t.Run(c.name+", alive "+strconv.FormatBool(isAlive), func(t *testing.T) {
 				t.Parallel()
-				records := []thread{
+				tilde := thread{SessionID: "sid-tilde", Name: "🪼 tilde", Role: "tilde"}
+				threads := []thread{
 					{SessionID: "sid-codie", Role: "codie", Ticket: "FRM-1", Coordinator: "clio-main", CoordinatorFrom: "sid-tilde", CoordinatorTakenAt: takenAt},
 					{SessionID: "sid-main", Role: "coordinator"},
 				}
-				threads := records
+				records := append(slices.Clone(threads), tilde)
 				if isAlive {
-					threads = append(threads, thread{SessionID: "sid-tilde", Role: "coordinator", Lane: "other"})
+					threads = records
 				}
 				reads, _ := unreadSessions("sid-main", "FRM-1", records, threads)
 				old := reads[slices.IndexFunc(reads, func(u unreadRead) bool { return u.sid == "sid-tilde" })]
 				ledger, events := ledgerOf(t, "sid-tilde", c.lines...), t.TempDir()
-				turnRowIn(t, events, "sid-tilde", "answer", c.turn)
+				if c.old != "" {
+					write(t, filepath.Join(ledger, "sid-before-clear.jsonl"), c.old+"\n")
+				}
+				turnRowIn(t, events, c.turn.sid, "answer", c.turn.end)
 
 				waiting, err := unreadOf(ledger, events, old, nil, time.UnixMilli(takenAt+60_000))
 

@@ -105,17 +105,18 @@ func unreadOf(ledger, events string, u unreadRead, from *laneSenders, now time.T
 		from, tag string
 	}
 	keyOf := func(at int64, l ledgerLine) heldKey { return heldKey{at, l.From, l.Tag} }
-	released := map[heldKey][]int64{}
+	released := map[heldKey][]ledgerLine{}
 	for _, l := range lines {
 		if l.Verdict == "delivered" {
 			k := keyOf(l.HeldAt, l)
-			released[k] = append(released[k], l.At)
+			released[k] = append(released[k], l)
 		}
 	}
 	type reached struct {
 		line ledgerLine
 		// when it was shown to its own session, 0 for never, and when to the one that took the lane over, 0 with no takeover
 		own, taken int64
+		shownTo    string
 	}
 	taken := func(at int64) int64 {
 		if u.reader == sid {
@@ -132,17 +133,18 @@ func unreadOf(ledger, events string, u unreadRead, from *laneSenders, now time.T
 		switch l.Verdict {
 		case "held":
 			if k := keyOf(l.At, l); len(released[k]) > 0 {
-				reachedTurn = append(reachedTurn, reached{l, released[k][0], taken(released[k][0])})
+				shown := released[k][0]
+				reachedTurn = append(reachedTurn, reached{l, shown.At, taken(shown.At), cmp.Or(shown.receiver, sid)})
 				released[k] = released[k][1:]
 				continue
 			}
 			if u.reader != sid {
-				reachedTurn = append(reachedTurn, reached{l, 0, taken(l.At)})
+				reachedTurn = append(reachedTurn, reached{l, 0, taken(l.At), ""})
 				continue
 			}
 			waiting = append(waiting, l)
 		case "passed":
-			reachedTurn = append(reachedTurn, reached{l, l.At, taken(l.At)})
+			reachedTurn = append(reachedTurn, reached{l, l.At, taken(l.At), cmp.Or(l.receiver, sid)})
 		}
 	}
 	if len(reachedTurn) > 0 {
@@ -151,21 +153,26 @@ func unreadOf(ledger, events string, u unreadRead, from *laneSenders, now time.T
 			first = min(first, r.line.At)
 		}
 		rows, _, _ := statsRows(events, time.UnixMilli(first), now)
-		var ownEnd, takerEnd int64
+		lastEnd := map[string]int64{}
+		var threadEnd int64
 		for _, row := range rows {
 			if row.Ended != "answer" && row.Ended != "refusal" {
 				continue
 			}
+			lastEnd[row.Sid] = max(lastEnd[row.Sid], row.End)
 			if readers[row.Sid] {
-				ownEnd = max(ownEnd, row.End)
-			}
-			if row.Sid == u.reader {
-				takerEnd = max(takerEnd, row.End)
+				threadEnd = max(threadEnd, row.End)
 			}
 		}
 		isRead := func(at, end int64) bool { return at > 0 && end > at }
 		for _, r := range reachedTurn {
-			if !isRead(r.own, ownEnd) && !isRead(r.taken, takerEnd) {
+			// a /clear's new id reads for the old one only while the thread still runs the lane: after a takeover a message counts
+			// as read by the very session it was shown to, or by the new coordinator
+			ownEnd := threadEnd
+			if u.reader != sid {
+				ownEnd = lastEnd[r.shownTo]
+			}
+			if !isRead(r.own, ownEnd) && !isRead(r.taken, lastEnd[u.reader]) {
 				waiting = append(waiting, r.line)
 			}
 		}
