@@ -1,12 +1,9 @@
 #!/bin/bash
-# index-run [--stage | --same-path] <command…> — runs a pre-commit gate against what the commit holds: a temp copy of the index,
+# index-run [--stage] <command…> — runs a pre-commit gate against what the commit holds: a temp copy of the index,
 # so a peer session's half-done edit in the shared checkout never blocks another session's commit.
 # --stage owns the one checkout a commit's gates share: it makes it, runs the command (a hook, or x's hold) with INDEX_RUN_STAGE naming
 # it, and removes it at the end. each gate inside clones it, so a gate that writes changes no other's tree; a gate with no stage, or
 # whose index holds another tree, checks out its own (FRM-741).
-# --same-path gives the command the one path this checkout keeps for it, and the vitest cache kept beside it: vitest knows a cached module
-# by its full path, so at a new path it read all ~640 modules again only to learn that no test is related (1.8 s of cpu against 0.6, FRM-741).
-# a second run at the same time gets a path of its own, as without the flag.
 # git exports GIT_INDEX_FILE to a hook, so a pathspec commit's temp index is the one copied.
 # node_modules entries are symlinked from the tree, workspace packages to their copy; the mods' ignored
 # tsconfig and engine types are copied in. the copy holds git-crypt ciphertext, and a peer's unstaged edit never reaches it.
@@ -17,12 +14,13 @@ set -euo pipefail
 # a failed step names itself: under set -e it exited 1 with no word, and x lane commit's go step read «red» with nothing above
 trap 'echo "index-run: line $LINENO failed: $BASH_COMMAND" >&2' ERR
 is_stage=
-is_same_path=
+# x takes a script for one that shares its checkout by the text `--stage)` (x/go/gate_copy.go)
 case ${1-} in
---stage) is_stage=1 ;;
---same-path) is_same_path=1 ;;
+--stage)
+    is_stage=1
+    shift
+    ;;
 esac
-[ -z "$is_stage$is_same_path" ] || shift
 repo=$(git rev-parse --show-toplevel)
 # checkout-index -a copies only the cwd's subtree, so a gate started in x/go got a copy of x/ alone
 cd "$repo"
@@ -84,9 +82,6 @@ checkout_copy() {
         for entry in "$repo/$dir/node_modules"/* "$repo/$dir/node_modules"/.[!.]*; do
             name=${entry##*/}
             [ -e "$entry" ] || continue
-            # vitest's caches stay out: a vitest with another lockfile wipes the tree's, and a commit that read it through a link was
-            # refused, ENOENT on a module (2026-12-10). with none to link, each copy makes its own
-            case $name in .vite | .vite-temp | .vitest-cache) continue ;; esac
             if [[ $name == @* ]] && [ -d "$entry" ] && [ ! -L "$entry" ]; then
                 mkdir "$copy/$dir/node_modules/$name"
                 for scoped in "$entry"/*; do link "$scoped" "$copy/$dir/node_modules/$name/"; done
@@ -126,38 +121,6 @@ clone_stage() {
     return 1
 }
 
-# the kernel drops the lock with its holder, so a killed run blocks nobody; its tree is moved away, as a child it left may still write there
-take_same_path() {
-    local kept
-    kept=$temp/index-run-same-path.$(printf %s "$repo" | git hash-object --stdin | cut -c1-12)
-    mkdir -p "$kept"
-    exec 9>"$kept/lock"
-    if ! perl -MFcntl=:flock -e 'open(my $lock, ">&=", 9) or exit 1; flock($lock, LOCK_EX | LOCK_NB) or exit 1'; then
-        exec 9>&-
-        return
-    fi
-    [ ! -e "$kept/tree" ] || mv "$kept/tree" "$tmp/left"
-    copy=$kept/tree
-    same_path=$kept
-}
-# a cached module keeps the paths its imports resolved to, so the cache holds for one set of code paths, manifests and lockfile: a new file
-# may be what an unchanged import now means
-link_vitest_cache() {
-    local resolves held=
-    [ -d "$copy/node_modules" ] || return 0
-    resolves=$({
-        git ls-files -- '*.ts' '*.tsx' '*.mts' '*.cts' '*.js' '*.jsx' '*.mjs' '*.cjs' '*.json'
-        git ls-files -s -- '*package.json' '*tsconfig*.json' '*bun.lock' '*vitest.config.*' '*vite.config.*'
-    } | git hash-object --stdin)
-    [ ! -r "$same_path/resolves" ] || read -r held <"$same_path/resolves" || true
-    if [ "$held" != "$resolves" ]; then
-        rm -rf "$same_path/vitest-cache"
-        echo "$resolves" >"$same_path/resolves"
-    fi
-    mkdir -p "$same_path/vitest-cache"
-    ln -s "$same_path/vitest-cache" "$copy/node_modules/.vitest-cache"
-}
-
 if [ -n "$is_stage" ]; then
     # an index with no tree (a conflict) has no copy to share: each gate says what is wrong with its own
     export INDEX_RUN_STAGE=none
@@ -173,10 +136,7 @@ if [ -n "$is_stage" ]; then
 fi
 # a gate's own children are no part of this stage
 unset INDEX_RUN_STAGE
-same_path=
-[ -z "$is_same_path" ] || take_same_path
 clone_stage || checkout_copy
-[ -z "$same_path" ] || GIT_INDEX_FILE=$admin/index link_vitest_cache
 git rev-parse --path-format=absolute --git-common-dir >"$admin/commondir"
 git rev-parse HEAD >"$admin/HEAD"
 # the copy's HEAD is detached, so a gate that depends on the branch reads it here
@@ -216,8 +176,7 @@ children_ms() {
 export INDEX_RUN_WHOLE_MARK=$tmp/whole
 children_ms
 step_before=$step_ms
-# a child that outlives the gate must not keep the path's lock
-"$@" 9>&- || step_code=$?
+"$@" || step_code=$?
 children_ms
 step_cpu=-
 if [ -e "$INDEX_RUN_WHOLE_MARK" ]; then
@@ -230,8 +189,8 @@ if [ "$(git config --local core.bare)" = true ]; then
     echo "index-run: a gate in this commit set core.bare=true in the shared repo, put back; seen after: $*" >&2
     step_code=1
 fi
-# a nested run under vitest is a fixture, not a gate
-if [ -z "${VITEST:-}" ]; then
+# a nested run under a test is a fixture, not a gate; X_TEST is set in every test worker, whichever runner starts it
+if [ -z "${X_TEST:-}" ]; then
     step_state=${X_STATE:-$HOME/.local/state/x}
     mkdir -p "$step_state"
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$step_start" "$step_load" "$step_source" "$INDEX_RUN_BRANCH" "$step_head" "$SECONDS" "$step_code" "$*" "$step_cpu" >>"$step_state/gate-steps.log"

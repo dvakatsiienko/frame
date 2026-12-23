@@ -87,7 +87,7 @@ func TestCIJobsLeaveAModuleAPushTaskRuns(t *testing.T) {
 			tree := t.TempDir()
 			write(t, filepath.Join(tree, "a/go.mod"), "module a\n")
 			write(t, filepath.Join(tree, "m/go.mod"), "module m\n")
-			write(t, filepath.Join(tree, "package.json"), `{"scripts":{"t":"bash script/turbo-go.sh a","v":"bun script/turbo-vitest.ts v"}}`)
+			write(t, filepath.Join(tree, "package.json"), `{"scripts":{"t":"bash script/turbo-go.sh a","v":"bun script/turbo-test.ts v"}}`)
 			if c.turbo != "" {
 				write(t, filepath.Join(tree, "turbo.json"), c.turbo)
 			}

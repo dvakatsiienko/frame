@@ -81,7 +81,7 @@ export function bareGitSpawns(source: string) {
 }
 
 // the 1-based line of every spawnSync or execFileSync whose own arguments name no timeout: a child that never ends
-// blocks the event loop, so vitest's own test timeout never fires and the run hangs (a reply-check.py on stdin, 18 min)
+// blocks the event loop, so the runner's own test timeout never fires and the run hangs (a reply-check.py on stdin, 18 min)
 // any spelling counts: a method (`cp.spawnSync`) or an import alias (`spawnSync as run`); only an options key `timeout:` passes
 export function untimedSpawns(source: string) {
   const names = [ 'spawnSync', 'execFileSync' ];

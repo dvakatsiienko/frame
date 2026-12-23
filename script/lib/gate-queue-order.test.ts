@@ -80,7 +80,8 @@ describe('gate-queue --long', () => {
 
   // the class of a command alone, read by the script's own functions: no queue, no wait
   test.each([
-    // what `pnpm mods:test` queues itself as
+    // what `bun mods:test` queues itself as; a tree not yet on bun still says node
+    [ 'suite', [ '/opt/x/bin/bun', '/f/mods/test.ts', 'x-mod-stash' ]],
     [ 'suite', [ '/opt/x/bin/node', '/f/mods/test.ts', 'x-mod-stash' ]],
     [ 'suite', [ 'claude', 'plugin', 'test', '/f/x-mod-stash' ]],
     [

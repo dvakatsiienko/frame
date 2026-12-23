@@ -32,11 +32,11 @@ type newTest struct {
 }
 
 type failedTest struct {
-	name, file, output string
-	isGo, isVitest     bool
+	name, file, output    string
+	isGo, isVitest, isBun bool
 }
 
-// one run's output as the runners word it: claude plugin test, pnpm mods:test, go test, vitest
+// one run's output as the runners word it: claude plugin test, pnpm mods:test, go test, vitest, bun test
 type testOutput struct {
 	failed []failedTest
 	// a line that says the tests never loaded, whatever they would have read
@@ -50,6 +50,8 @@ type testOutput struct {
 	// the rows a runner printed as skipped, and whether its tally counts a skip it may not name
 	skipped  []failedTest
 	hasSkips bool
+	// bun test's own rows: a failure's words come before its row, and only bun's own header says a file did not load
+	isBun bool
 }
 
 var (
@@ -67,7 +69,15 @@ var (
 	testsNone   = regexp.MustCompile(`no tests to run|no test files|No test files found|^Ran 0 tests|^mods:test: .*, 0 pass, 0 fail|^\s*Tests\s+no tests`)
 	// vitest's and claude plugin test's words for a failed expect, at a line's start so a throw's own message cannot claim them
 	assertionWord = regexp.MustCompile(`(?m)^\s*(?:AssertionError\b|Error: Snapshot .* mismatched)`)
-	goPanic       = regexp.MustCompile(`(?m)^\s*panic: `)
+	// bun words a failed expect as its call, or as the test's own message over a blank line and the two values
+	bunAssertion = regexp.MustCompile(`(?m)^(?:AssertionError|UnreachableError)\b|^error: expect\([^)]*\)\.|\n\n(?:Expected|Received|- Expected)\b`)
+	bunErrorHead = regexp.MustCompile(`(?m)^(?:error|[A-Z]\w*Error): `)
+	bunErrorLine = regexp.MustCompile(`(?m)^(?:error|[A-Z]\w*Error): .*$`)
+	bunBanner    = regexp.MustCompile(`(?m)^bun test v\d.*$`)
+	bunFileLine  = regexp.MustCompile(`^(\S.*\.(?:test|spec)\.[cm]?[jt]sx?):$`)
+	bunSkips     = regexp.MustCompile(`^ [1-9]\d* (?:skip|todo)$`)
+	bunNone      = regexp.MustCompile(`^error: regex .* matched 0 tests\.`)
+	goPanic      = regexp.MustCompile(`(?m)^\s*panic: `)
 	// a call opens with its optional `.each(rows)`; the title is one of three quotes, each a group since a placeholder can
 	// hold the other two and go's regexp has no backreference, or anything else, which only a run knows
 	addedJSTest = regexp.MustCompile("(?:^|[^.\\w$])(?:it|test)((?:\\.\\w+)*)(?:\\([^()]*\\)|`[^`]*`)?\\(\\s*(?:'((?:[^'\\\\]|\\\\.)+)'|\"((?:[^\"\\\\]|\\\\.)+)\"|`((?:[^`\\\\]|\\\\.)+)`|([^'\"`\\s)][^,\\n]*),)")
@@ -114,9 +124,13 @@ func addedTestNames(added, file string) []newTest {
 }
 
 func readTestOutput(log string) testOutput {
+	log = ansiColor.ReplaceAllString(log, "")
+	if at := bunBanner.FindStringIndex(log); at != nil {
+		return readBunOutput(log[at[1]:])
+	}
 	var read testOutput
 	file := ""
-	for line := range strings.SplitSeq(ansiColor.ReplaceAllString(log, ""), "\n") {
+	for line := range strings.SplitSeq(log, "\n") {
 		// a title holding a load word is a test's name, never the runner's report; the two rows below are the runner's
 		name := failedName(line)
 		passedName := firstRowName(passedRows, line)
@@ -157,6 +171,75 @@ func readTestOutput(log string) testOutput {
 	for i := len(read.failed) - 2; i >= 0; i-- {
 		if read.failed[i].isVitest && read.failed[i].output == "" {
 			read.failed[i].output = read.failed[i+1].output
+		}
+	}
+	return read
+}
+
+// bun prints a failure's words before its row, a timeout's one line after it, and a load error under a header of its own. in a
+// run of many files the rows lag behind the words, so within a file the words and the rows pair by order where their counts agree
+func readBunOutput(log string) testOutput {
+	type bunFile struct {
+		words []string
+		rows  []int
+	}
+	read := testOutput{isBun: true}
+	files := map[string]*bunFile{}
+	file, before, rules := "", "", 0
+	for line := range strings.SplitSeq(log, "\n") {
+		if m := bunFileLine.FindStringSubmatch(line); m != nil {
+			file = m[1]
+			continue
+		}
+		in := files[file]
+		if in == nil {
+			in = &bunFile{}
+			files[file] = in
+		}
+		last := len(read.failed) - 1
+		switch name, passed := failedName(line), firstRowName(passedRows[:1], line); {
+		case line == "# Unhandled error between tests":
+			rules = 2
+		case rules > 0:
+			if strings.HasPrefix(line, "-----") {
+				rules--
+			} else if read.load == "" && bunErrorHead.MatchString(line) {
+				read.load = file + ": " + line
+			}
+		case name != "":
+			failed := rowIn(name, file)
+			failed.isBun, failed.output = true, before
+			read.failed, read.ran = append(read.failed, failed), true
+			in.rows = append(in.rows, last+1)
+			before = ""
+		case last >= 0 && before == "" && strings.HasPrefix(line, "  ^ "):
+			read.failed[last].output += line + "\n"
+			// a timeout has no words of its own to pair
+			in.rows = slices.DeleteFunc(in.rows, func(row int) bool { return row == last })
+		case passed != "":
+			read.passed, read.ran = append(read.passed, rowIn(passed, file)), true
+		default:
+			if skipped := firstRowName(skippedRows[:1], line); skipped != "" {
+				read.skipped = append(read.skipped, rowIn(skipped, file))
+			}
+			read.hasSkips = read.hasSkips || bunSkips.MatchString(line)
+			read.none = read.none || bunNone.MatchString(line) || testsNone.MatchString(line)
+			read.ran = read.ran || testsRan.MatchString(line)
+			if bunErrorHead.MatchString(line) {
+				in.words = append(in.words, "")
+			}
+			if n := len(in.words); n > 0 {
+				in.words[n-1] += line + "\n"
+			}
+			before += line + "\n"
+		}
+	}
+	for _, in := range files {
+		if len(in.words) != len(in.rows) {
+			continue
+		}
+		for i, row := range in.rows {
+			read.failed[row].output = in.words[i]
 		}
 	}
 	return read
@@ -219,6 +302,9 @@ func failedOnAssertion(failed failedTest) bool {
 	if failed.isGo {
 		return !goPanic.MatchString(failed.output)
 	}
+	if failed.isBun {
+		return bunAssertion.MatchString(failed.output)
+	}
 	return assertionWord.MatchString(failed.output)
 }
 
@@ -237,6 +323,10 @@ func judgedOnBase(failed failedTest) testRow {
 }
 
 func firstErrorOf(output string) string {
+	// bun prints the source above the error
+	if head := bunErrorLine.FindString(output); head != "" {
+		return head
+	}
 	for line := range strings.SplitSeq(output, "\n") {
 		if line = strings.TrimSpace(line); line != "" {
 			return line
@@ -300,7 +390,7 @@ func judgeRun(log string, exitedOK bool, newTests []newTest, head testOutput) (s
 			// a failure can stop a run however it was asked to: a config, an env, an exit
 			return testRow{name, verdictBroken, "head failed elsewhere and no line says this test passed there, so the run may never have reached it"}, true
 		case head.hasSkips:
-			return testRow{name, verdictUnread, "head's tally counts skips its reporter does not name, so this may be one; vitest's --reporter=verbose names them"}, true
+			return testRow{name, verdictUnread, "head's tally counts skips its reporter does not name, so this may be one; vitest names them with --reporter=verbose, bun test with CLAUDECODE unset"}, true
 		}
 		return testRow{}, false
 	}

@@ -1756,7 +1756,7 @@
           "name": "replacement"
         },
         {
-          "description": "the test file that should read the line; it picks the runner: go test, vitest, or claude plugin test for a mod",
+          "description": "the test file that should read the line; it picks the runner: go test, frame's bun runner or vitest, or claude plugin test for a mod",
           "isOptional": true,
           "name": "test"
         },
@@ -1775,7 +1775,7 @@
           "value": "file"
         },
         "run": {
-          "description": "run only the tests of this name: go -run, vitest -t",
+          "description": "run only the tests of this name: go -run, vitest and bun -t",
           "type": "string",
           "value": "name"
         }

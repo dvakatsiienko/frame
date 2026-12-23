@@ -45,7 +45,7 @@ describe('isQueueMove, a run that leaves the queue alone', () => {
     [ 'a read of a ticket', 'x linear read FRM-1 --relations' ],
     [
       'the sign stamp, a file only',
-      'node _clio/script/ticket-sign.ts FRM-1 signed',
+      'bun _clio/script/ticket-sign.ts FRM-1 signed',
     ],
     [ 'a grep naming a move', 'grep -n "x linear set --state" _clio/memory' ],
     [ 'an rg naming a move', "rg 'x lane dispatch FRM-1 --apply' _clio" ],
@@ -90,7 +90,7 @@ describe('the entry', () => {
   const run = (event: unknown) => {
     const home = mkdtempSync(join(tmpdir(), 'queue-moved-'));
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'queue-moved.ts') ],
       {
         encoding: 'utf8',

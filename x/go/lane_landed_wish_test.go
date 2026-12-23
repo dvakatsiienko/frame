@@ -15,7 +15,7 @@ const (
 	wishCoverRed   = wishCoverArgs + "echo '✗ FRM-1:W2 uncited: another'\necho 'FRM-1: 0 W-line(s) reworded or dropped, 1 uncited — copy the wish'\"'\"'s words verbatim'\nexit 1\n"
 )
 
-// the stub node reds until the ticket's line carries a settled-elsewhere note, which a marker file stands for here: the rule is
+// the stub bun reds until the ticket's line carries a settled-elsewhere note, which a marker file stands for here: the rule is
 // the script's own (`uncovered`'s «→ <home>», proven in wish-cover.test.ts)
 func wishCoverRedUntil(marker string) string {
 	return wishCoverArgs + "[ -e " + marker + " ] && exit 0\n" + wishCoverRed

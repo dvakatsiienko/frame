@@ -16,7 +16,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - then x-herdr-chat exits 0, its test files included
 - ⬜ the chat mod has tests
   - given its pure modules (the reader, the row model, the quill, joins, find, the fold)
-  - then each has a vitest file beside it, run by the commit gate
+  - then each has a test file beside it, run by the commit gate
 - ⬜ a transcript past 64 MB draws
   - then the chat reads it a slice at a time with `tail | head`, since herdr's readFile refuses a bigger file (a 93 MB thread drew empty under the old chat, 21:02)
 

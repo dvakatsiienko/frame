@@ -46,7 +46,7 @@ function runLanes(
     mkdirSync(path.join(root, 'script'));
     copyFileSync(builder, path.join(root, 'script/recipe-brief.ts'));
     spawnSync(
-      'node',
+      'bun',
       [ path.join(root, 'script/recipe-brief.ts'), 'refresh-probe' ],
       { timeout: 10_000 },
     );

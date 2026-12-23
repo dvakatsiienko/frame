@@ -202,8 +202,8 @@ describe('gate-queue --long', () => {
     const { state } = fixture();
     const bin = join(state, 'bin');
     mkdirSync(bin);
-    // the line's sleep ignores TERM, so its group lives on until the sleep ends by itself, at the 3 s line; the batch
-    // ends only once that sleep runs, or the kill lands before it and nothing outlives it
+    // the line's sleep ignores TERM, so its group outlives every kill: its 60 s are far past them, since a loaded mac once took
+    // over 3 s for the 40. the batch ends only once that sleep runs, or the kill lands before it and nothing outlives it
     const started = join(state, 'line-started');
     writeFileSync(
       join(bin, 'sleep'),
@@ -216,15 +216,17 @@ describe('gate-queue --long', () => {
       { mode: 0o755 },
     );
     const r = queue(state, [ '--long', 'mut.py' ], '20', {
-      GATE_QUEUE_BATCH_MAX: '3',
+      GATE_QUEUE_BATCH_MAX: '60',
       PATH:                 `${ bin }:${ process.env.PATH }`,
     });
-    expect([
-      r.status,
-      /the batch line's group \d+ still lives after 2 s of kills; going on/.test(
-        r.stderr,
-      ),
-    ]).toEqual([ 0, true ]);
+    const group = Number(
+      r.stderr.match(
+        /the batch line's group (\d+) still lives after 2 s of kills; going on/,
+      )?.[ 1 ],
+    );
+    expect(r.status).toBe(0);
+    expect(group).toBeGreaterThan(1);
+    process.kill(-group, 'SIGKILL');
   });
 
   test('a signal while the batch and its line start leaves neither behind', async () => {

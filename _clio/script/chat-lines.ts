@@ -1,4 +1,4 @@
-// dima's own typed lines (and orbit steers) from a session transcript: node chat-lines.ts [--transcript <jsonl>] [--since-stamp]
+// dima's own typed lines (and orbit steers) from a session transcript: bun chat-lines.ts [--transcript <jsonl>] [--since-stamp]
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

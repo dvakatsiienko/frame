@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const HOOK = join(import.meta.dirname, 'reply-check.py');
-const REMIND = mkdtempSync(join(tmpdir(), 'rc-remind-'));
+let REMIND = '';
 const SESSION = 'rc-test';
 
 // the line the next prompt carries after a style miss; reading it consumes it, as the real prompt does
@@ -31,6 +31,11 @@ const stop = (reply: string) =>
             session_id: SESSION,
         }),
     });
+
+// a line one test left unread is the next prompt's in another
+beforeEach(() => {
+    REMIND = mkdtempSync(join(tmpdir(), 'rc-remind-'));
+});
 
 describe('the · rule', () => {
     it('lets a ·-joined list through and reminds at the next prompt, once', () => {

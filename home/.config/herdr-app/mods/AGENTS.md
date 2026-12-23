@@ -60,7 +60,7 @@ dima's values are standing rules here (PRODUCT.md § the values quotes them). a 
 
 - `init`'s own awaits can run under another mod's store: start async work from `cx.timer.after(0)`
 - vim normal mode has no screen marker: empty Claude's prompt via `clearKeys` (`_shared/queued.js`)
-- a helper green in vitest can lack a herdr global (`TextEncoder`); `check` renders one frame: shoot a view that ran it
+- a helper green in a test can lack a herdr global (`TextEncoder`); `check` renders one frame: shoot a view that ran it
 - a locked screen draws nothing, a land looks dead: `ioreg -n Root -d1 -a | grep -A1 ScreenIsLocked`
 - a land never removes a file the build dropped: trash it from the live mod by hand
 - a `_shared` file goes in mod.json `shared` with its imports, imported `./x.js`: `../_shared/` fails

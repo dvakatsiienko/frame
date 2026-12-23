@@ -133,6 +133,16 @@ function stoppedThread({
   return { keys, order, sends: () => sends };
 }
 
+// a refusal or a stopped call one test planted never answers the next
+beforeEach(() => {
+  for (const door of [ hc, exec ])
+    vi.mocked(door)
+      .mockReset()
+      .mockImplementation(
+        async () => ({ code: 0, stderr: '', stdout: '' }) as never,
+      );
+});
+
 test('a pushed / command leaves no note under the quill', async () => {
   const said = sent('/clio:halt wire+');
   await vi.waitFor(() => expect(said.length).toBeGreaterThan(0));

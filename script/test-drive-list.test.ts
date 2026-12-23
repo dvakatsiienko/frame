@@ -23,7 +23,7 @@ beforeAll(() => {
 });
 
 const gate = (command: string) =>
-  execFileSync('node', [ copy, '--spawn-hook' ], {
+  execFileSync('bun', [ copy, '--spawn-hook' ], {
     encoding: 'utf8',
     input:    JSON.stringify({ tool_input: { command } }),
     timeout:  10_000,
@@ -99,7 +99,7 @@ describe('--check', () => {
       `---\nstatus: live\nuntil: 2099-01-01\n${ head }---\nright if\n`,
     );
 
-    return spawnSync('node', [ copy, '--check' ], {
+    return spawnSync('bun', [ copy, '--check' ], {
       encoding: 'utf8',
       timeout:  10_000,
     }).stdout;

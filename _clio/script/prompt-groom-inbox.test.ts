@@ -96,7 +96,7 @@ describe('--check on an inbox stamp', () => {
     const out = check(undefined);
     expect(out.status).toBe(1);
     expect(out.stdout).toContain('inbox-groomed.md');
-    expect(out.stdout).not.toContain('node script/prompt-groom.ts inbox');
+    expect(out.stdout).not.toContain('bun script/prompt-groom.ts inbox');
   });
 
   test('a prep copy that quotes the item’s raw drop passes', () => {

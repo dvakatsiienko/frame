@@ -31,6 +31,8 @@ owed_mark() {
     printf '%s' "$state/owed-trees/$tree"
 }
 log_row() {
+    # a test that runs this script is a fixture, no commit
+    [ -z "${X_TEST:-}" ] || return 0
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "${branch:-detached}" "$mode" "$staged" "$(git rev-parse --short HEAD)" "$SECONDS" "$code" "${INDEX_RUN_SOURCE:-other}" "code=$n_code,config=$n_config,asset=$n_asset,other=$n_other" "$was" >>"$state/test-commit.log"
 }
 
@@ -42,7 +44,7 @@ n_code=0 n_config=0 n_asset=0 n_other=0
 path_kind() {
     case $1 in
     # what every test leans on: the import graph cannot name them
-    package.json | bun.lock | bunfig.toml | vitest.config.ts | tsconfig*.json | lefthook.yaml | script/lib/test-temp-dir.ts) kind_of=config ;;
+    package.json | bun.lock | bunfig.toml | tsconfig*.json | lefthook.yaml | script/lib/test-temp-dir.ts) kind_of=config ;;
     *.ts | *.tsx | *.js | *.mjs) kind_of=code ;;
     # the no-test list: no test reads these kinds by path (a grep, 2026-11-09); the pocket runs none on its own too
     *.svg | *.png | *.jpg | *.jpeg | *.gif | *.webp | *.avif | *.ico | *.mp4 | *.mov | _clio/pocket/*) kind_of=asset ;;
@@ -141,6 +143,9 @@ fi
 # the cap, over the whole step: a commit waits this long for its tests at most (FRM-780). past it the step stops, says what it cut, and
 # the commit is owed: the piece's end runs those suites whole. a test already red reds the commit, cap or not
 cap=${TEST_COMMIT_CAP:-10}
+# what the tests printed, read for the red ones, and each file's start, end and skip (script/lib/test-bun-preload.ts): a run of one
+# file has no worker, so stopped it never says what it was on
+printed=$(mktemp "${TMPDIR:-/tmp}/test-commit-printed.XXXX")
 running=$(mktemp "${TMPDIR:-/tmp}/test-commit-running.XXXX")
 # a file cut after most of the cap in its own run, on a mac that is not busy, goes on this list, `<file> <time>`; cut twice in a week it is
 # left out without starting until the week is over, so no commit burns its 10 s on it again. a commit that edits the file still starts it
@@ -148,58 +153,69 @@ slow_list=$state/slow-test-files.tsv
 slow=$(mktemp "${TMPDIR:-/tmp}/test-commit-slow.XXXX")
 [ ! -r "$slow_list" ] || awk -F'\t' -v since="$(($(date +%s) - 604800))" '$2 > since && ++cuts[$1] == 2 { print $1 }' "$slow_list" |
     grep -vxF -f <(printf '%s\n' "${code_paths[@]:-}" | grep .) >"$slow"
-reporters=(--reporter=default "--reporter=$(cd "$(dirname "$0")" && pwd)/lib/vitest-running.ts")
 capped() {
-    local left=$((cap - SECONDS))
+    local left=$((cap - SECONDS)) got=0
     [ "$left" -gt 0 ] || return 124
-    TEST_COMMIT_RUNNING=$running TEST_COMMIT_SLOW=$slow timeout -k 1 "$left" "$@"
+    # into a file, never a pipe: a child a cut test leaves behind would hold the pipe open past the cap
+    TEST_COMMIT_SLOW=$slow TEST_COMMIT_RUNNING=$running timeout -k 1 "$left" "$@" >"$printed.now" 2>&1 || got=$?
+    tee -a "$printed" <"$printed.now"
+    return "$got"
 }
+# the red tests by name: a failed one, or a file red outside its tests (an import, a syntax error)
+reds() {
+    awk '{ gsub(/\033\[[0-9;]*m/, "") }
+        /^[^ ].*\.(test|spec)\.[cm]?[jt]sx?:$/ { file = substr($0, 1, length($0) - 1) }
+        /^\(fail\) / { sub(/^\(fail\) /, ""); sub(/ \[[0-9.]+ms\]$/, ""); print file " > " $0 }
+        /^# Unhandled error between tests$/ { print file }' "$printed"
+}
+# the files that started and never ended, and for how many seconds
+cut_files() {
+    awk -F'\t' -v now="$(date +%s)" '$1 == "start" { at[$2] = $3 } $1 == "end" { delete at[$2] }
+        END { for (file in at) print file "\t" now - at[file] }' "$running"
+}
+skipped() { awk -F'\t' '$1 == "skip" { print $2 }' "$running"; }
+joined() { awk '{ printf "%s%s", sep, $0; sep = ", " }'; }
 owe() {
-    local mark now
+    local mark
     mark=$(owed_mark)
     [ -z "$mark" ] || printf '%s\n' "$1" >"$mark"
-    now=$(date +%s)
     # the load at the start: at 20, one run put 8 files here and 4 of them fit the cap at load 6
-    [ "${load%%.*}" -ge 12 ] || awk -F'\t' -v now="$now" -v most="$((cap * 7 / 10))" '$1 == "start" && $3 { at[$2] = $3 } $1 == "end" { delete at[$2] }
-        END { for (file in at) if (now - at[file] >= most) print file "\t" now }' "$running" >>"$slow_list"
+    [ "${load%%.*}" -ge 12 ] || cut_files | awk -F'\t' -v now="$(date +%s)" -v most="$((cap * 7 / 10))" '$2 >= most { print $1 "\t" now }' >>"$slow_list"
     echo "test-commit: $1; the commit is owed to the piece's end (bun run test:piece)"
 }
 over_cap() { case $1 in 124 | 137) ;; *) return 1 ;; esac; }
 
 code=0
 if [ "$mode" = related ]; then
-    out=$(mktemp "${TMPDIR:-/tmp}/test-commit.XXXX")
-    capped bun --bun x --no-install vitest related --run --passWithNoTests "${reporters[@]}" "${code_paths[@]}" 2>&1 | tee "$out"
-    code=${PIPESTATUS[0]}
-    # code no test imports may still be one a test spawns by path: the piece's end and ci read it
-    if grep -q 'No affected test files found' "$out"; then
+    # the import graph of what this copy changes: the staged paths
+    capped "$@" --changed || code=$?
+    # 4: no test imports the code (script/test-bun.ts). one may still spawn it by path: the piece's end and ci read it
+    if [ "$code" -eq 4 ]; then
         mode=none was=whole
         code=0
     fi
-    rm -f "$out"
 fi
 [ "$mode" != none ] || [ "$was" != whole ] || echo "test-commit: no related tests, the piece's end and ci run the suite"
 case $mode in
 whole)
-    # the whole command is bun run test, which hands the reporters on to vitest run
-    capped "$@" "${reporters[@]}" || code=$?
-    # index-run logs user + sys for a run marked whole; a run nested under vitest is a fixture, and it would mark a related run
-    [ -n "${VITEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
+    capped "$@" || code=$?
+    # index-run logs user + sys for a run marked whole; a run nested under a test is a fixture, and it would mark a related run
+    [ -n "${X_TEST:-}" ] || [ -z "${INDEX_RUN_WHOLE_MARK:-}" ] || : >"$INDEX_RUN_WHOLE_MARK"
     ;;
-memory) capped bun --bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$? ;;
+memory) capped "$@" "${MEMORY_TESTS[@]}" || code=$? ;;
 esac
 # the row's mode column stays as the replays read it: the memory run rides beside the related or the none
 if [ -n "$any_memory" ] && [ "$code" -eq 0 ] && { [ "$mode" = related ] || [ "$mode" = none ]; }; then
-    capped bun --bun x --no-install vitest run "${reporters[@]}" "${MEMORY_TESTS[@]}" || code=$?
+    capped "$@" "${MEMORY_TESTS[@]}" || code=$?
 fi
 log_row
-[ "$code" -eq 0 ] || ! grep -q '^fail' "$running" || echo "test-commit: red: $(awk -F'\t' '$1 == "fail" { printf "%s%s", sep, $2; sep = ", " }' "$running")"
-if over_cap "$code" && ! grep -q '^fail' "$running"; then
-    owe "the tests passed the ${cap} s cap; cut: $(awk -F'\t' '$1 == "start" && $3 { open[$2] = 1 } $1 == "end" { delete open[$2] }
-        END { for (file in open) { printf "%s%s", sep, file; sep = ", " } }' "$running")"
-elif [ "$code" -eq 0 ] && grep -q '^skip' "$running"; then
-    owe "left out, slower than the ${cap} s cap: $(awk -F'\t' '$1 == "skip" { printf "%s%s", sep, $2; sep = ", " }' "$running")"
+red=$(reds | joined)
+[ "$code" -eq 0 ] || [ -z "$red" ] || echo "test-commit: red: $red"
+if over_cap "$code" && [ -z "$red" ]; then
+    owe "the tests passed the ${cap} s cap; cut: $(cut_files | cut -f1 | joined)"
+elif [ "$code" -eq 0 ] && [ -n "$(skipped)" ]; then
+    owe "left out, slower than the ${cap} s cap: $(skipped | joined)"
     code=124
 fi
-rm -f "$running" "$slow"
+rm -f "$printed" "$printed.now" "$running" "$slow"
 exit "$code"

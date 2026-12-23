@@ -21,9 +21,10 @@
         "home/.claude/**",
         "schedule/jobs/**",
         "x/go/scopes.json",
-        "vitest.config.ts",
+        "bunfig.toml",
+        "script/test-bun.ts",
         "tsconfig.json",
-        "script/turbo-vitest.ts",
+        "script/turbo-test.ts",
         "script/lib/turbo-tasks.ts",
         "package.json",
         "!**/node_modules/**",
@@ -35,7 +36,7 @@
       "description": "the gate scripts' own tests: the gate queue, the vm runner, the cpu budget, the index copy, the clean clone",
       "inputs": [
         "script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,suites-in-clean-clone,git-slim}.test.ts",
-        "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,vitest-running,vitest-skip-slow}.ts",
+        "script/lib/{gate-queue-kit,test-vm-go-kit,git-fixture,test-temp-dir,test-bun-preload,test-files}.ts",
         "script/lib/{memory-only,lefthook-rc}.sh",
         "script/{gate-queue,test-vm-go,test-cpu-budget,test-commit,index-run,suites-in-clean-clone,git-slim}.sh",
         "script/test-cpu-budget.tsv",
@@ -44,10 +45,11 @@
         "home/.zshenv",
         "home/.zprofile",
         "lefthook.yaml",
-        "vitest.config.ts",
+        "bunfig.toml",
+        "script/test-bun.ts",
         "tsconfig.json",
         "!**/__pycache__/**",
-        "script/turbo-vitest.ts",
+        "script/turbo-test.ts",
         "script/lib/turbo-tasks.ts",
         "script/turbo.sh",
         "package.json"
@@ -63,9 +65,10 @@
         "_clio/script/clio-revive.sh",
         "home/.config/zsh-custom/aliases.zsh",
         "script/lib/**",
-        "vitest.config.ts",
+        "bunfig.toml",
+        "script/test-bun.ts",
         "tsconfig.json",
-        "script/turbo-vitest.ts",
+        "script/turbo-test.ts",
         "script/lib/turbo-tasks.ts",
         "package.json",
         "!**/node_modules/**",
@@ -78,15 +81,16 @@
       "inputs": ["schedule/jobs/x-monitor-hotkey-stats/*.swift", "package.json"]
     },
     "//#gate:test-mods": {
-      "description": "the vitest files beside the cc mods, which read the mods by path",
+      "description": "the test files beside the cc mods, which read the mods by path",
       "inputs": [
         "home/.claude/plugin-x/mods/**",
         "home/.claude/plugin-x/skills/herdr/scripts/thread-stop.ts",
         "x/go/testdata/holds/**",
         "script/**",
-        "vitest.config.ts",
+        "bunfig.toml",
+        "script/test-bun.ts",
         "tsconfig.json",
-        "script/turbo-vitest.ts",
+        "script/turbo-test.ts",
         "script/lib/turbo-tasks.ts",
         "package.json",
         "!**/node_modules/**",
@@ -95,7 +99,7 @@
       ]
     },
     "//#gate:test-rest": {
-      "description": "every vitest file no other push task names; its inputs every tracked file, so any change runs it and a repeat run replays"
+      "description": "every test file no other push task names; its inputs every tracked file, so any change runs it and a repeat run replays"
     },
     "//#gate:test-sline": {
       "description": "sline's go tests, on the mac",
@@ -113,6 +117,7 @@
         "!x/go/bin/**",
         "script/lib/**",
         "script/turbo-go.sh",
+        "bunfig.toml",
         "lefthook.yaml",
         "_clio/script/quote-diff.py",
         "home/.claude/plugin-x/mods/plugin-test-timeout.sample.txt",
@@ -131,6 +136,7 @@
         "script/gate-queue.sh",
         "script/index-run.sh",
         "script/research-lanes.sh",
+        "script/test-bun.ts",
         "script/test-cpu-budget.sh",
         "script/test-vm-go.sh",
         "script/test-drive-list.ts",

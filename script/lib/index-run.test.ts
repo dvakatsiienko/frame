@@ -1,7 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -138,6 +137,7 @@ test("the hook's typecheck misses once herdr's own types change", () => {
 
 test("the hook's related tests miss on the same tree once its staged list differs", () => {
   const repo = typecheckRepo();
+  const own = { X_STATE: mkdtempSync(join(tmpdir(), 'index-run-state-')) };
   writeFileSync(join(repo, 'next.ts'), 'export const next = 1;\n');
   execFileSync('git', [ 'add', 'next.ts' ], {
     cwd:     repo,
@@ -149,14 +149,14 @@ test("the hook's related tests miss on the same tree once its staged list differ
     env,
     timeout: 10_000,
   });
-  hookGate('test', repo);
+  hookGate('test', repo, own);
   execFileSync('git', [ 'reset', '-q', '--soft', 'HEAD~1' ], {
     cwd:     repo,
     env,
     timeout: 10_000,
   });
 
-  const run = hookGate('test', repo);
+  const run = hookGate('test', repo, own);
 
   expect(run.stdout, run.stderr).toContain('cache miss');
 });
@@ -164,9 +164,9 @@ test("the hook's related tests miss on the same tree once its staged list differ
 test('a replayed test step still writes its test-commit.log row, marked replayed', () => {
   const repo = typecheckRepo();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
-  hookGate('test', repo, { X_STATE: state });
+  hookGate('test', repo, { X_STATE: state, X_TEST: '' });
 
-  hookGate('test', repo, { X_STATE: state });
+  hookGate('test', repo, { X_STATE: state, X_TEST: '' });
 
   const modes = readFileSync(join(state, 'test-commit.log'), 'utf8')
     .trim()
@@ -439,8 +439,8 @@ test.each([
     const run = gate('sh -c "exit 7"', {
       ...extra,
       ...(hasIndex ? { GIT_INDEX_FILE: commitIndex } : {}),
-      VITEST:  '',
       X_STATE: state,
+      X_TEST:  '',
     });
 
     expect(run.status, run.stderr).toBe(7);
@@ -472,7 +472,7 @@ function wholeTestCommit() {
   return join(dir, 'test-commit.sh');
 }
 
-// a bun whose vitest finds the peer's staged test related, as the real one would, so the related step runs green
+// a bun whose runner finds the peer's staged test related, as the real one would, so the related step runs green
 function bunStub() {
   const bin = mkdtempSync(join(tmpdir(), 'index-run-bin-'));
   writeFileSync(join(bin, 'bun'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
@@ -498,8 +498,8 @@ test.each([
 
   const run = gate(`bash ${ testCommit() } true`, {
     PATH:    bunStub(),
-    VITEST:  '',
     X_STATE: state,
+    X_TEST:  '',
   });
 
   expect(run.status, run.stderr).toBe(0);
@@ -509,12 +509,12 @@ test.each([
   expect(row[ 8 ]).toMatch(want);
 });
 
-test('a whole step nested under vitest leaves its parent row a dash', () => {
+test('a whole step nested under a test leaves its parent row a dash', () => {
   const { gate } = peerStaged();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
 
-  const nested = `VITEST=1 bash ${ wholeTestCommit() } true`;
-  const run = gate(`sh -c '${ nested }'`, { VITEST: '', X_STATE: state });
+  const nested = `X_TEST=1 bash ${ wholeTestCommit() } true`;
+  const run = gate(`sh -c '${ nested }'`, { X_STATE: state, X_TEST: '' });
 
   expect(run.status, run.stderr).toBe(0);
   const row = readFileSync(join(state, 'gate-steps.log'), 'utf8')
@@ -530,8 +530,8 @@ test('the test step logs the source its gate row logs', () => {
   const run = gate(`bash ${ join(root, 'script/test-commit.sh') } true`, {
     GIT_EXEC_PATH:  execPath,
     GIT_INDEX_FILE: commitIndex,
-    VITEST:         '',
     X_STATE:        state,
+    X_TEST:         '',
   });
 
   expect(run.status, run.stderr).toBe(0);
@@ -541,12 +541,17 @@ test('the test step logs the source its gate row logs', () => {
   expect(row('test-commit.log')[ 8 ]).toBe('commit');
 });
 
-test('a gate under vitest writes no step row', () => {
+test('a gate under a test writes no row, its test step neither', () => {
   const { gate } = peerStaged();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
 
-  gate('true', { VITEST: 'true', X_STATE: state });
+  const run = gate(`bash ${ join(root, 'script/test-commit.sh') } true`, {
+    PATH:    bunStub(),
+    X_STATE: state,
+    X_TEST:  '1',
+  });
 
+  expect(run.status, run.stderr).toBe(0);
   expect(readdirSync(state)).toEqual([]);
 });
 
@@ -664,81 +669,6 @@ test("a stage's gates read one checkout, and a gate that writes changes no other
     'a\nstaged\na.txt\nmine.txt\n',
   ]);
   expect([ s.checkouts(), s.left() ]).toEqual([ 1, []]);
-});
-
-test("a gate's copy links no vitest cache of the tree", () => {
-  const s = stageRepo();
-
-  for (const name of [ '.vite', '.vite-temp', '.vitest-cache', '.kept' ])
-    mkdirSync(join(s.repo, 'node_modules', name));
-
-  const run = s.stage(gateRun('ls -A node_modules'));
-
-  expect(run.stdout.split('\n').filter(Boolean), run.stderr).toEqual([
-    '.kept',
-    '@fixture',
-  ]);
-});
-
-// what one run on the kept path shows: where it ran, and what the run before left in its vitest cache
-const keptRun = (mark: string, more = '') =>
-  `script/index-run.sh --same-path sh -c 'pwd; ls node_modules/.vitest-cache; touch node_modules/.vitest-cache/${ mark }; ${ more }'`;
-
-test('a run on the kept path finds the last one there, its cache kept and its tree gone', () => {
-  const s = stageRepo();
-
-  const [ path, again, cached ] = s
-    .stage(`${ keptRun('one', 'touch stray') } && ${ keptRun('two', 'ls') }`)
-    .stdout.split('\n');
-
-  expect([ again, cached ]).toEqual([ path, 'one' ]);
-  expect(existsSync(path ?? '')).toBe(false);
-  expect(s.left()).toEqual([ expect.stringMatching(/^index-run-same-path\./) ]);
-});
-
-test('two runs at once: the second has a path and a cache of its own', () => {
-  const s = stageRepo();
-
-  const inner = `cd ${ s.repo } && ${ keptRun('two').replaceAll("'", '"') }`;
-  const run = s.stage(keptRun('one', inner));
-
-  const [ first, second, ...rest ] = run.stdout.split('\n').filter(Boolean);
-  expect(second, run.stderr).not.toBe(first);
-  expect(second).toMatch(/\/index-run\.\d+\./);
-  expect(rest).toEqual([]);
-});
-
-test('a killed run leaves the kept path free', () => {
-  const s = stageRepo();
-
-  const run = s.stage(
-    `${ keptRun('one', 'touch stray; kill -KILL $PPID') }; INDEX_RUN_STAGE=none ${ keptRun('two', 'ls stray') }`,
-  );
-
-  const [ first, second, cached, stray ] = run.stdout.split('\n');
-  expect([ second, cached, stray ], run.stderr).toEqual([ first, 'one', '' ]);
-});
-
-test.each([
-  [ 'new.ts', []],
-  // in the fixture already: its content alone changes
-  [ 'package.json', []],
-  [ 'new.md', [ 'one' ]],
-])('a staged %s leaves the cache %j', (path, kept) => {
-  const s = stageRepo();
-  s.stage(keptRun('one'));
-  writeFileSync(join(s.repo, path), '{ "name": "changed" }\n');
-  execFileSync('git', [ 'add', path ], {
-    cwd:     s.repo,
-    env:     { ...gitEnv(), ...s.stageEnv },
-    timeout: 10_000,
-  });
-
-  const run = s.stage(keptRun('two'));
-
-  expect(run.stdout.split('\n').filter(Boolean).slice(1), run.stderr).toEqual(
-    kept,
-  );
 });
 
 test("a workspace package resolves inside the gate's own clone", () => {

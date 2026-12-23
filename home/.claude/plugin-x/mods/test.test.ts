@@ -73,7 +73,7 @@ describe('a whole run of the script, a fake claude listing what it was handed', 
     );
     chmodSync(claude, 0o755);
 
-    return spawnSync('node', [ script, ...args ], {
+    return spawnSync('bun', [ script, ...args ], {
       encoding: 'utf8',
       env:      { ...queueEnv(bin), ...env },
       timeout:  10_000,
@@ -151,7 +151,7 @@ describe('a whole run of the script, a fake claude listing what it was handed', 
       `#!/bin/sh\necho "tests/${ file }:"\nif [ -e ${ seen } ]; then ls "$3"/tests/*.test.ts* | wc -l | tr -d ' ' >> ${ seen }; echo "(pass) one"; exit 0; fi\ntouch ${ seen }\necho "(fail) one [5001ms]"\necho "  Error: timed out after 5000 ms"\necho "Ran 1 test across 1 file."\nexit 1\n`,
     );
     chmodSync(claude, 0o755);
-    const r = spawnSync('node', [ script, 'x-mod-guard' ], {
+    const r = spawnSync('bun', [ script, 'x-mod-guard' ], {
       encoding: 'utf8',
       env:      { ...queueEnv(bin), X_TEST: '1' },
       timeout:  10_000,
@@ -292,7 +292,7 @@ describe('the script in a scratch repo', () => {
     git('add', '.');
     git('commit', '-q', '-m', 'world');
     const mods = (...args: string[]) =>
-      spawnSync('node', [ join(dir, MODS, 'test.ts'), ...args ], {
+      spawnSync('bun', [ join(dir, MODS, 'test.ts'), ...args ], {
         cwd:      dir,
         encoding: 'utf8',
         env,

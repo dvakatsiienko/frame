@@ -167,7 +167,7 @@ func TestHookJobsSkipBunsOwnRunner(t *testing.T) {
 		{"      run: pnpm test", []string{"test"}},
 		{"      run: bunx turbo test", []string{"test"}},
 		{"      run: script/index-run.sh bun run turbo run typecheck --env-mode=loose", []string{"typecheck"}},
-		{"      run: script/index-run.sh --same-path bun run turbo run test:commit --env-mode=loose", []string{"test"}},
+		{"      run: script/index-run.sh --stage bun run turbo run test:commit --env-mode=loose", []string{"test"}},
 		{"      run: bun run test:pushed", nil},
 	} {
 		t.Run(c.line, func(t *testing.T) {

@@ -1,5 +1,5 @@
 // the halt half of FRM-693: every open Todo or In Progress ticket of FRM and BYT is signed or carries dima's «grill postponed»
-// usage: node unsigned-tickets.ts [--json]; exit 0 none red, 1 some red or a read failed
+// usage: bun unsigned-tickets.ts [--json]; exit 0 none red, 1 some red or a read failed
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';

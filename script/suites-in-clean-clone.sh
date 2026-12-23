@@ -23,12 +23,12 @@ done
 
 cd "$tmp/frame"
 code=0
-# through turbo: a task whose files a green run already read replays; each task takes its own empty HOME, CI=1 and vitest module
-# cache (script/turbo-vitest.ts), and a red is never stored
+# through turbo: a task whose files a green run already read replays; each task takes its own empty HOME and CI=1
+# (script/turbo-test.ts), and a red is never stored
 bash script/turbo.sh run "$@" --continue --output-logs=errors-only --concurrency=2 --summarize || code=$?
 # turbo's run summary sits inside this copy, which dies at exit: it moves to the state dir, named by its time and the tested sha, so
 # `bun run turbo:report` reads each task's hit and seconds
-if [ -z "${VITEST:-}" ]; then
+if [ -z "${X_TEST:-}" ]; then
     state=${X_STATE:-$HOME/.local/state/x}
     mkdir -p "$state/turbo-runs"
     for summary in .turbo/runs/*.json; do

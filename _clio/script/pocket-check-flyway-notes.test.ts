@@ -76,7 +76,7 @@ describe('a flyway whose notes moved to its archive', () => {
 
   test('a flyway file over 300 lines is red, naming the sweep', () => {
     expect(flyway({}, 'note\n'.repeat(300))).toMatch(
-      /^PK-1: flyway is 3\d\d lines, the cap is 300: node script\/flyway-done\.ts --sweep$/m,
+      /^PK-1: flyway is 3\d\d lines, the cap is 300: bun script\/flyway-done\.ts --sweep$/m,
     );
     expect(flyway({}, 'note\n'.repeat(100))).toBe('');
   });

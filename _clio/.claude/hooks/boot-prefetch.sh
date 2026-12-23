@@ -25,7 +25,7 @@ probe_run() {
   (cd "$(dirname "$0")/../.." && BOOT_PROBE=1 timeout 60 claude -p 'reply with only the commit hash named in the sys-settings-drift memory leaf, or NONE' --model haiku --output-format json 2>/dev/null) \
     | jq -r '[(.result // "nothing"), ((.usage.input_tokens // 0) + (.usage.cache_read_input_tokens // 0) + (.usage.cache_creation_input_tokens // 0))] | @tsv'
 }
-(cd "$HOME/frame" && node "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
+(cd "$HOME/frame" && bun "$HOME/frame/_clio/script/wish-cover.ts" --audit-week > "$EARLY/audit" 2>&1; echo $? > "$EARLY/audit-exit") & audit_pid=$!
 if [ -z "$COMPACT" ]; then
   probe_run > "$EARLY/probe" & probe_pid=$!
   "$(dirname "$0")/watch-ci.sh" --boot > "$EARLY/ci" 2> "$EARLY/ci-err" & ci_pid=$!
@@ -78,8 +78,8 @@ fi
 if [ -z "${COMPACT:-}" ]; then
 # jev is snoozed: its vet and health read return with it (until: FRM-681)
 # echo "-- jev vet (bun run jev:vet ok|miss <flow> <note> records a verdict; a miss restarts the window) --"
-# node "$HOME/frame/script/jev-vet.ts" 2>/dev/null || fail "jev vet registry unreadable"
-# health=$(timeout 15 "$HOME/frame/script/op-run.sh" node "$HOME/frame/script/jev-report.ts" --health 2>&1) && echo "jev health: $health" || fail "jev: ${health:-probe did not run}"
+# bun "$HOME/frame/script/jev-vet.ts" 2>/dev/null || fail "jev vet registry unreadable"
+# health=$(timeout 15 "$HOME/frame/script/op-run.sh" bun "$HOME/frame/script/jev-report.ts" --health 2>&1) && echo "jev health: $health" || fail "jev: ${health:-probe did not run}"
 
 
 roadmap=$("$HOME/frame/_clio/.claude/hooks/roadmap-prefetch.sh")
@@ -186,7 +186,7 @@ elif [[ "$apps_line" == *"DUE today"* ]]; then
     echo "🧬 evergreen turn: first under the flyways — turn 2 is evergreen (clio:evergreen)"
   else
     # pocket-add exits 1 when its trailing pocket-check is red for any item, so the seed is judged by the pocket
-    node "$HOME/frame/_clio/script/pocket-add.ts" "🧬 evergreen turn — $(date +%Y-%m-%d)" --priority now --top --size xs --due "$(date +%Y-%m-%d)" -d "seeded by the boot digest: the apps lane due. run clio:evergreen; done when its § the day completes." >/dev/null 2>&1
+    bun "$HOME/frame/_clio/script/pocket-add.ts" "🧬 evergreen turn — $(date +%Y-%m-%d)" --priority now --top --size xs --due "$(date +%Y-%m-%d)" -d "seeded by the boot digest: the apps lane due. run clio:evergreen; done when its § the day completes." >/dev/null 2>&1
     seeded && echo "🧬 evergreen turn: seeded first under the flyways — turn 2 is evergreen (clio:evergreen)" || fail "evergreen turn: pocket-add wrote nothing"
   fi
 fi
@@ -421,7 +421,7 @@ if [ "$audit_exit" != 0 ] && [ -z "$audit" ]; then fail "wish-loss audit did not
 elif [ -n "$audit" ]; then printf '%s\n' "$audit" | sed 's/^/🔴 /'; else echo "no reds"; fi
 
 echo "-- test drives (bun run test-drive:check; a red runs clio:shape-test-drive § 4) --"
-if out=$(node "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then
+if out=$(bun "$HOME/frame/script/test-drive-list.ts" --check 2>&1); then
   echo "$out"
 elif printf '%s\n' "$out" | head -1 | grep -q '^test-drive:check:'; then
   printf '%s\n' "$out" | head -1
@@ -445,11 +445,11 @@ for f in "$HOME"/frame/_clio/pocket/tasks/pk-*.md; do
   id=$(sed -n 's/^id: //p' "$f")
   (cd "$HOME/frame/_clio" && backlog task archive "$id" >/dev/null 2>&1) && echo "📦 $id archived: done $day, missed by the halt"
 done
-if out=$(node "$HOME/frame/_clio/script/pocket-check.ts" 2>&1); then
+if out=$(bun "$HOME/frame/_clio/script/pocket-check.ts" 2>&1); then
   echo "$out"
 elif [ -n "$out" ] && [ -z "$(printf '%s\n' "$out" | grep -vE '^(🔴|🟡) ')" ]; then
   # a 🟡 line is a note beside the reds (linear not read), never a red of its own
-  echo "🔴 $(printf '%s\n' "$out" | grep -c '^🔴 ') items off contract — \`node ~/frame/_clio/script/pocket-check.ts\` lists them"
+  echo "🔴 $(printf '%s\n' "$out" | grep -c '^🔴 ') items off contract — \`bun ~/frame/_clio/script/pocket-check.ts\` lists them"
   printf '%s\n' "$out" | head -5
 else
   fail "pocket-check could not run: $(printf '%s' "$out" | head -1)"

@@ -253,7 +253,7 @@ func redClockReads(repo string, gates []hookGate, verdicts []gateVerdict, change
 		if verdicts[i].Verdict != gateCommits {
 			continue
 		}
-		args := append([]string{gateCopyRun, "node", suite, "--clock-only"}, touchedMods(changed)...)
+		args := append([]string{gateCopyRun, "bun", suite, "--clock-only"}, touchedMods(changed)...)
 		if got, _ := run(repo, env, "", args[0], args[1:]...); !got.ok {
 			verdicts[i].Verdict, verdicts[i].log = gateRed, got.log
 		}

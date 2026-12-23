@@ -10,7 +10,7 @@ Shared files are Dima's living space.
 
 ## the pocket — clio's local work pool (Backlog.md in `~/frame/_clio/pocket/`)
 
-one `pk-N` task per item, born by `node script/pocket-add.ts`, its `ordinal` the order; the commands, statuses and note syntax: `clio:boot` `references/pocket.md`.
+one `pk-N` task per item, born by `bun script/pocket-add.ts`, its `ordinal` the order; the commands, statuses and note syntax: `clio:boot` `references/pocket.md`.
 **a note is appended, never replaced**: `pocket-check` reds a note line lost since HEAD (dima's o37).
 <!-- failure: a `--notes` close replaced PK-90's and PK-141's notes, dima's quoted steers (memory-sweep log, wishkeeper siesta rounds 7–13); `--notes` replaces every note -->
 
@@ -27,9 +27,9 @@ one `pk-N` task per item, born by `node script/pocket-add.ts`, its `ordinal` the
 
 ## the flyway — a clio lane's live plan
 
-- one pocket item per live thread (a wing's is archived when no wing runs): `flyway: main` + `clio-main`, `flyway: wing 2` + `clio-wing-2`; none yet: `node script/pocket-add.ts "flyway: wing 2" --wing 2`
+- one pocket item per live thread (a wing's is archived when no wing runs): `flyway: main` + `clio-main`, `flyway: wing 2` + `clio-wing-2`; none yet: `bun script/pocket-add.ts "flyway: wing 2" --wing 2`
 - order: open lines (most important first; one that needs him ends `— with: dima`), then ⏳ near (`— waits for: <one thing>`), then 📅 dated (`— on: YYYY-MM-DD`, by date), then 🦥 (`— later: dima <time>`); a cleared wait moves up
-- a finished line leaves in the same step as its solve, before the reply that says so, never at a siesta or a handoff (dima, 2026-12-11: «always cleaned up immediately … never postponed»): `node script/flyway-done.ts <PK> <fN>`, its note to `pocket/archive/notes/`, where a hook sweeps every older note; a line joins by `--add '<line>'`, a stray order by `--sort`; the pass: `clio:lowtide-flyway-sync`
+- a finished line leaves in the same step as its solve, before the reply that says so, never at a siesta or a handoff (dima, 2026-12-11: «always cleaned up immediately … never postponed»): `bun script/flyway-done.ts <PK> <fN>`, its note to `pocket/archive/notes/`, where a hook sweeps every older note; a line joins by `--add '<line>'`, a stray order by `--sort`; the pass: `clio:lowtide-flyway-sync`
 - **a line reads in one glance** (dima, 2026-11-12: «make flyway more readable for me»): ≤120 chars, subject first, one outcome, the detail in the item's notes; a dima wait ends `— waits for: dima oN`; chores go to a wing's flyway. pocket-check reds the breaks each prompt
 - an action that folds an item into another area reads every flyway for its id and yanks the line that turn (dima, 2026-11-07: «sanity check across flyways, yank it out of flyway plan so no confusions»); `pocket-check` reds a PK id left behind
 - **main delegates operational work to a wing by slipstream**: the wing puts main's ask in its flyway right after the line it is solving, finishes that line, then takes it; unless it is urgent, or dima says otherwise

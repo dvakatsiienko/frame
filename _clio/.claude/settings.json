@@ -18,7 +18,7 @@
           },
           {
             "type": "command",
-            "command": "node /Users/dima/frame/_clio/script/clio-lanes-radar.ts --hook",
+            "command": "bun /Users/dima/frame/_clio/script/clio-lanes-radar.ts --hook",
             "timeout": 10
           },
           {
@@ -66,7 +66,7 @@
           },
           {
             "type": "command",
-            "command": "node /Users/dima/frame/script/test-drive-list.ts --spawn-hook",
+            "command": "bun /Users/dima/frame/script/test-drive-list.ts --spawn-hook",
             "if": "Bash(claude *)",
             "timeout": 10
           }
@@ -139,7 +139,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node /Users/dima/frame/_clio/script/queue-moved.ts",
+            "command": "bun /Users/dima/frame/_clio/script/queue-moved.ts",
             "async": true,
             "timeout": 150
           }
@@ -156,17 +156,17 @@
           },
           {
             "type": "command",
-            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'node /Users/dima/frame/schedule/jobs/x-changedetector/watch-nudge.ts'",
+            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'bun /Users/dima/frame/schedule/jobs/x-changedetector/watch-nudge.ts'",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "node /Users/dima/frame/_clio/script/prompt-raw-save.ts",
+            "command": "bun /Users/dima/frame/_clio/script/prompt-raw-save.ts",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'node /Users/dima/frame/_clio/script/prompt-groom.ts --standing'",
+            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'bun /Users/dima/frame/_clio/script/prompt-groom.ts --standing'",
             "timeout": 5
           },
           {
@@ -186,7 +186,7 @@
           },
           {
             "type": "command",
-            "command": "node /Users/dima/frame/_clio/script/siesta-gate.ts prompt",
+            "command": "bun /Users/dima/frame/_clio/script/siesta-gate.ts prompt",
             "timeout": 5
           }
         ]
@@ -207,12 +207,12 @@
           },
           {
             "type": "command",
-            "command": "node /Users/dima/frame/_clio/script/siesta-gate.ts stop",
+            "command": "bun /Users/dima/frame/_clio/script/siesta-gate.ts stop",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "node /Users/dima/frame/_clio/script/prompt-raw-save.ts --stop",
+            "command": "bun /Users/dima/frame/_clio/script/prompt-raw-save.ts --stop",
             "timeout": 10
           }
         ]
@@ -228,7 +228,7 @@
           },
           {
             "type": "command",
-            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'node /Users/dima/frame/_clio/script/siesta-gate.ts compact'",
+            "command": "/Users/dima/frame/_clio/.claude/hooks/fork-guard.sh main-only -- 'bun /Users/dima/frame/_clio/script/siesta-gate.ts compact'",
             "timeout": 5
           }
         ]

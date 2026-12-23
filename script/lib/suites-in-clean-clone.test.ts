@@ -24,18 +24,18 @@ function run(turbo: (dir: string) => string, extra: NodeJS.ProcessEnv = {}) {
   );
   const repo = join(dir, 'repo');
   mkdirSync(join(repo, 'script'), { recursive: true });
-  mkdirSync(join(repo, 'node_modules/.bin'), { recursive: true });
+  mkdirSync(join(repo, 'node_modules/turbo'), { recursive: true });
+  const cpu = process.arch === 'arm64' ? 'arm64' : '64';
+  const bin = join(repo, `node_modules/@turbo/${ process.platform }-${ cpu }/bin`);
+  mkdirSync(bin, { recursive: true });
   mkdirSync(join(dir, 'scratch'));
 
   for (const script of [ 'suites-in-clean-clone.sh', 'turbo.sh' ])
     copyFileSync(join(root, 'script', script), join(repo, 'script', script));
   writeFileSync(join(repo, 'package.json'), '{}');
   writeFileSync(join(repo, '.gitignore'), 'node_modules\n');
-  writeFileSync(
-    join(repo, 'node_modules/.bin/turbo'),
-    `#!/bin/sh\n${ turbo(dir) }\n`,
-  );
-  chmodSync(join(repo, 'node_modules/.bin/turbo'), 0o755);
+  writeFileSync(join(bin, 'turbo'), `#!/bin/sh\n${ turbo(dir) }\n`);
+  chmodSync(join(bin, 'turbo'), 0o755);
   const git = (...args: string[]) =>
     execFileSync('git', args, {
       cwd:      repo,
@@ -60,8 +60,8 @@ function run(turbo: (dir: string) => string, extra: NodeJS.ProcessEnv = {}) {
         PATH:            process.env.PATH,
         TMPDIR:          join(dir, 'scratch'),
         TURBO_CACHE_DIR: '',
-        VITEST:          '',
         X_STATE:         join(dir, 'state'),
+        X_TEST:          '',
         X_TURBO_BUN:     'b',
         X_TURBO_CLAUDE:  'c',
         X_TURBO_GIT:     'git',

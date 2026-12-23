@@ -4,7 +4,8 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "esnext",
-    "types": ["node", "bun"],
+    // bun serves `vitest` itself, and types it itself
+    "types": ["node", "bun-types", "bun-types/vitest"],
 
     "strict": true,
     "noUncheckedIndexedAccess": true,

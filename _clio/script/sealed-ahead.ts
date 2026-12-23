@@ -1,7 +1,7 @@
 // a lane's health at a glance, per lane (FRM-693, grown for PK-349:W2046–W2058): are the running chunk and the one ahead of it
 // ready (a lane with no running chunk: its first two queued), and does it have a member to run them? a lane parks into a chunk
 // nobody sealed, and the idle alarm only rings after the stall
-// usage: node sealed-ahead.ts [--lanes mods herdr speak] [--json]    (no names: every lane with a member or a signed chunk queued)
+// usage: bun sealed-ahead.ts [--lanes mods herdr speak] [--json]    (no names: every lane with a member or a signed chunk queued)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';

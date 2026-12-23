@@ -87,14 +87,10 @@ test('counts the floor beside the hints', () => {
 test.each([ 'abc', '0', '1.5' ])(
   'a days argument of %s is a usage error, never a NaN-day replay',
   (days) => {
-    const r = spawnSync(
-      'node',
-      [ join(import.meta.dirname, 'replay.ts'), days ],
-      {
-        encoding: 'utf8',
-        timeout:  10_000,
-      },
-    );
+    const r = spawnSync('bun', [ join(import.meta.dirname, 'replay.ts'), days ], {
+      encoding: 'utf8',
+      timeout:  10_000,
+    });
     expect([ r.status, r.stderr ]).toEqual([
       2,
       expect.stringContaining('usage: bun run mods:replay'),

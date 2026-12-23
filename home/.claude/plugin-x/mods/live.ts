@@ -7,21 +7,17 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
   renameSync,
   rmSync,
-  statSync,
   watch,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import xterm from '@xterm/headless';
-import pty from 'node-pty';
 
 import { watchLive } from './live-archive.ts';
 import {
@@ -180,13 +176,6 @@ async function serve() {
   writeFileSync(debugLog, '');
   // a run starts on an empty store, never the last run's
   rmSync(join(dir, 'plugin-cache'), { force: true, recursive: true });
-  // the tarball drops the prebuilt helper's exec bit, and node-pty cannot spawn without it
-  const helper = join(
-    dirname(createRequire(import.meta.url).resolve('node-pty')),
-    `../prebuilds/${ process.platform }-${ process.arch }/spawn-helper`,
-  );
-  if (existsSync(helper) && !(statSync(helper).mode & 0o100))
-    chmodSync(helper, 0o755);
 
   const term = new xterm.Terminal({
     allowProposedApi: true,
@@ -210,11 +199,37 @@ async function serve() {
     ))
       console.error(line);
   };
+  // empty until the spawn, so a throw before it still cleans up
+  const child: { archive?: () => void; kill?: () => void } = {};
+  const stop = (code: number) => {
+    child.kill?.();
+    child.archive?.();
+    putBack();
+    rmSync(pidFile, { force: true });
+    rmSync(`${ pidFile }.start`, { force: true });
+    rmSync(slotFile, { force: true });
+    if (plantRoot) rmSync(plantRoot, { force: true, recursive: true });
+    process.exit(code);
+  };
+  process.on('SIGINT', () => stop(0));
+  process.on('SIGTERM', () => stop(0));
+  // a closed tab, or a throw in a watch or at the spawn, leaves no pid file behind for a stranger to reuse (the hunt's B2-10)
+  process.on('SIGHUP', () => stop(1));
+  const stopOnThrow = (err: unknown) => {
+    console.error(
+      `mods:live: ${ err instanceof Error ? (err.stack ?? err.message) : String(err) }`,
+    );
+    stop(1);
+  };
+  process.on('uncaughtException', stopOnThrow);
+  // bun sends an async throw here alone, never to uncaughtException
+  process.on('unhandledRejection', stopOnThrow);
   const sessionId = randomUUID();
+  let lastData = Date.now();
   // named, so the fleet board reads what it is
-  const session = pty.spawn(
-    'claude',
+  const session = Bun.spawn(
     [
+      'claude',
       '-n',
       `mods-live: ${ name }`,
       '--session-id',
@@ -228,18 +243,26 @@ async function serve() {
       'bypassPermissions',
     ],
     {
-      cols: COLS,
-      cwd:  process.cwd(),
+      cwd: process.cwd(),
       // the watch var also came from the user settings' env
-      env:  {
+      env: {
         ...childEnv(process.env, dirs, dir, home),
         CLAUDE_CODE_PLUGIN_DIR_WATCH: '1',
+        TERM:                         'xterm-256color',
       },
-      name: 'xterm-256color',
-      rows: ROWS,
+      terminal: {
+        cols: COLS,
+        data: (_terminal, bytes) => {
+          lastData = Date.now();
+          term.write(bytes);
+        },
+        rows: ROWS,
+      },
     },
   );
   const conversations = watchLive(session.pid, sessionId, home);
+  child.archive = conversations.archive;
+  child.kill = () => session.kill('SIGHUP');
   setInterval(conversations.note, 1000).unref();
   writeFileSync(
     slotFile,
@@ -249,38 +272,9 @@ async function serve() {
       since:   new Date().toISOString(),
     }),
   );
-  let lastData = Date.now();
-  session.onData((d) => {
-    lastData = Date.now();
-    term.write(d);
-  });
   let frames = 0;
-  const stop = (code: number) => {
-    session.kill();
-    conversations.archive();
-    putBack();
-    rmSync(pidFile, { force: true });
-    rmSync(`${ pidFile }.start`, { force: true });
-    rmSync(slotFile, { force: true });
-    if (plantRoot) rmSync(plantRoot, { force: true, recursive: true });
-    process.exit(code);
-  };
-  session.onExit(() => {
+  void session.exited.then(() => {
     console.error('mods:live: the session ended');
-    conversations.archive();
-    putBack();
-    rmSync(pidFile, { force: true });
-    rmSync(`${ pidFile }.start`, { force: true });
-    rmSync(slotFile, { force: true });
-    if (plantRoot) rmSync(plantRoot, { force: true, recursive: true });
-    process.exit(1);
-  });
-  process.on('SIGINT', () => stop(0));
-  process.on('SIGTERM', () => stop(0));
-  // a closed tab or a throw in a watch leaves no pid file behind for a stranger to reuse (the hunt's B2-10)
-  process.on('SIGHUP', () => stop(1));
-  process.on('uncaughtException', (err) => {
-    console.error(`mods:live: ${ err.stack ?? err }`);
     stop(1);
   });
 
@@ -417,13 +411,13 @@ async function serve() {
     const isTyped = what === 'type' || what === 'fill';
     const at = isTyped ? undefined : cellOf(term, label);
     const cell = at && `${ at.x + 1 };${ at.y + 1 }`;
-    if (what === 'hover' && cell) session.write(`\x1b[<35;${ cell }M`);
+    if (what === 'hover' && cell) session.terminal?.write(`\x1b[<35;${ cell }M`);
     if (what === 'click' && cell)
-      session.write(`\x1b[<0;${ cell }M\x1b[<0;${ cell }m`);
-    if (isTyped) session.write(label);
+      session.terminal?.write(`\x1b[<0;${ cell }M\x1b[<0;${ cell }m`);
+    if (isTyped) session.terminal?.write(label);
     if (what === 'type') {
       await sleep(300);
-      session.write('\r');
+      session.terminal?.write('\r');
     }
     lastData = Date.now();
     await settle();

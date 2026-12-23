@@ -411,7 +411,7 @@ func cleanHolds(file string, got redRun, picked bool) error {
 	switch {
 	case got.broken != "":
 		return &Fail{Refused: true, Msg: "the clean run is broken, nothing mutated: " + got.broken, Next: "fix " + file + " until its own check passes", Log: nonBlank(got.log)}
-	case !got.ok:
+	case !got.ok && !(read.none && !read.ran):
 		names := failedNames(read)
 		msg := "the clean run is red, nothing mutated: " + strings.Join(names, ", ")
 		if len(names) == 0 {
@@ -454,7 +454,9 @@ func judgeMutant(got redRun) pairRow {
 	}
 	// a load word inside an assertion's own output is what the test compared, never the runner saying a file did not load
 	load := ""
-	if read.load != "" {
+	if read.isBun {
+		load = read.load
+	} else if read.load != "" {
 		inLog := false
 		for line := range strings.SplitSeq(ansiColor.ReplaceAllString(got.log, ""), "\n") {
 			// a t.Fatalf message runs on over indented lines until the runner's next row
@@ -553,14 +555,20 @@ func pickHarness(file, test string, command []string, flags Flags) (redHarness, 
 	case isModTest(test):
 		return newModHarness(abs, test)
 	case testFile.MatchString(test):
-		vitest := []string{"vitest", "run", "--bail=1"}
+		runner := []string{"vitest", "run", "--bail=1"}
 		if testsOnBun(filepath.Dir(abs)) {
-			vitest = append([]string{"bun", "--bun", "x", "--no-install"}, vitest...)
+			runner = []string{"bun", "run", "test", "--bail=1"}
+			// the runner takes part of a path, and a whole one names this file alone; the copy's twin replaces it at the run
+			if whole, err := filepath.Abs(test); err == nil {
+				if test, err = filepath.EvalSymlinks(whole); err != nil {
+					test = whole
+				}
+			}
 		}
 		if name != "" {
-			vitest = append(vitest, "-t", name)
+			runner = append(runner, "-t", name)
 		}
-		return newCopyHarness(abs, append(vitest, test), "", false)
+		return newCopyHarness(abs, append(runner, test), "", false)
 	}
 	return nil, usageFail("x picks no runner for "+test+": a _test.go, a mod's test or a .test.ts", "x verify red <file> <anchor> <replacement> -- <command>")
 }
@@ -899,7 +907,7 @@ func (h *copyHarness) typeErrorsNow() []string {
 	return nil
 }
 
-// whether the nearest package.json with a test script runs vitest on the bun runtime, as frame's does; bytes' stays on node
+// whether the nearest package.json with a test script starts frame's own runner on bun; bytes' vitest stays on node
 func testsOnBun(dir string) bool {
 	for ; ; dir = filepath.Dir(dir) {
 		var manifest struct {
@@ -907,7 +915,7 @@ func testsOnBun(dir string) bool {
 		}
 		if data, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil && json.Unmarshal(data, &manifest) == nil {
 			if test, ok := manifest.Scripts["test"]; ok {
-				return strings.HasPrefix(test, "bun --bun ")
+				return strings.HasPrefix(test, "bun script/test-bun.ts")
 			}
 		}
 		if dir == filepath.Dir(dir) {

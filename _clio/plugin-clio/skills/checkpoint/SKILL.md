@@ -51,7 +51,7 @@ the same guarantees as a halt, minus the goodbye. dima's spec: as few steps as p
   dropped topic is reachable, never remembered
 - the codie roster with ids and status
 - the orbit asks as they last stood (orbit itself survives the compact in the mod's state)
-- **his chat lines since the last report**, each with its answer or «open», under the CST heading `## his lines`, at every checkpoint, the night's last too: `node ~/frame/_clio/script/chat-lines.ts --since-stamp` prints his typed lines and orbit steers since the last `📄 last report` stamp; an «open» line becomes a first-act, and the pickup answers each
+- **his chat lines since the last report**, each with its answer or «open», under the CST heading `## his lines`, at every checkpoint, the night's last too: `bun ~/frame/_clio/script/chat-lines.ts --since-stamp` prints his typed lines and orbit steers since the last `📄 last report` stamp; an «open» line becomes a first-act, and the pickup answers each
 - **his «now», «tonight», «today» stay his**: such a line is carried in his words, as a first-act above any wind-down line; only his word moves it to a later day (11-13 22:14 «take care of this now» left checkpoint-4 as «Monday»)
 - **a running recipe** (a memory sweep above all): META first-act 1 is its re-entry rule, «read `recipes/<name>/recipe.md` whole and follow its re-entry»; it also names the brief the recipe was born from, and a step that needs its own session names that session
 

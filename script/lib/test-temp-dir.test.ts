@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
   chmodSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -13,17 +14,29 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 
+import { gitEnv } from './git-fixture.ts';
+
 const root = join(import.meta.dirname, '../..');
-const vitest = join(root, 'node_modules/vitest/vitest.mjs');
+// what a run of our tests is made of
+const RUNNER = [
+  'bunfig.toml',
+  'script/test-bun.ts',
+  'script/lib/test-bun-preload.ts',
+  'script/lib/test-files.ts',
+  'script/lib/test-temp-dir.ts',
+];
 const RUN_DIR = /^ftr-\d+-[0-9a-f]{4}$/;
 const CHILD_RUN_TIMEOUT = 120_000;
 
-// the parent run's own marks would turn the child into a worker of this run
+// a child's file is no file of the commit this run may be the step of (script/test-commit.sh)
 function childEnv(temp: string) {
-  const env: NodeJS.ProcessEnv = { ...process.env, TMPDIR: temp };
-
-  for (const key of Object.keys(env))
-    if (key.startsWith('VITEST')) delete env[ key ];
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    TMPDIR:  temp,
+    X_STATE: ownTempDir(),
+  };
+  delete env.TEST_COMMIT_RUNNING;
+  delete env.TEST_COMMIT_SLOW;
 
   return env;
 }
@@ -32,21 +45,25 @@ function ownTempDir() {
   return mkdtempSync(join(tmpdir(), 'temp-dir-own-'));
 }
 
+// a repo of one test and the real runner, so a row reads the seam every run goes through
 function fixtureDir(testSource: string) {
   const dir = mkdtempSync(join(tmpdir(), 'temp-dir-fixture-'));
+  mkdirSync(join(dir, 'script/lib'), { recursive: true });
+
+  for (const path of RUNNER) copyFileSync(join(root, path), join(dir, path));
   writeFileSync(join(dir, 'fixture.test.ts'), testSource);
+  spawnSync('git', [ 'init', '-q' ], {
+    cwd:     dir,
+    env:     gitEnv(),
+    timeout: 10_000,
+  });
 
   return dir;
 }
 
-// the real config, so a row reads the seam every run goes through; --globals since a fixture sits outside the repo's node_modules
-function childArgs(fixture: string) {
-  return [ vitest, 'run', '--dir', fixture, '--globals' ];
-}
-
 function runChild(fixture: string, temp: string) {
-  return spawnSync(process.execPath, childArgs(fixture), {
-    cwd:      root,
+  return spawnSync('bun', [ 'script/test-bun.ts' ], {
+    cwd:      fixture,
     encoding: 'utf8',
     env:      childEnv(temp),
     timeout:  10_000,
@@ -166,7 +183,7 @@ function runModsChild(temp: string) {
 
 const runners = [
   {
-    name: 'vitest',
+    name: 'bun run test',
     run:  (temp: string) => runChild(fixtureDir(LEAKY_TEST), temp),
   },
   { name: 'mods:test', run: runModsChild },
@@ -231,8 +248,8 @@ test('waits to be killed', async () => {
     await new Promise((resolve) => setTimeout(resolve, 20_000));
 }, 30_000);
 `);
-    const child = spawn(process.execPath, childArgs(fixture), {
-      cwd:   root,
+    const child = spawn('bun', [ 'script/test-bun.ts' ], {
+      cwd:   fixture,
       env:   { ...childEnv(temp), STARTED: started },
       stdio: 'ignore',
     });
@@ -250,7 +267,7 @@ test('waits to be killed', async () => {
 
     child.kill('SIGKILL');
     await exited;
-    // the orphaned worker may already have left on the lost ipc channel
+    // the orphan goes on past its runner
     try {
       process.kill(workerPid, 'SIGKILL');
     } catch {}
@@ -258,7 +275,11 @@ test('waits to be killed', async () => {
     const leftovers = readdirSync(temp);
     expect(leftovers).toEqual([ expect.stringMatching(RUN_DIR) ]);
     const killedDir = join(temp, leftovers[ 0 ] ?? '');
-    expect(readdirSync(killedDir)).toEqual([ expect.stringMatching(/^leak-/) ]);
+    // the runner's list of files, and what the test left
+    expect(readdirSync(killedDir).sort()).toEqual([
+      'files',
+      expect.stringMatching(/^leak-/),
+    ]);
 
     const past = new Date(Date.now() - 2 * HOUR);
     utimesSync(killedDir, past, past);

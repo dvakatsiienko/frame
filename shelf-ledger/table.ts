@@ -281,6 +281,13 @@ const STATE_PLACES: readonly Place[] = [
   place(`${ X }/briefs`, 'the brief each member was started with', 50, LIVE, [
     'x/go/brief.go',
   ]),
+  place(
+    `${ X }/bun-test-timings.json`,
+    'how long each test file takes, so the slowest start first',
+    1,
+    LIVE,
+    [ 'script/test-bun.ts' ],
+  ),
   place(`${ X }/commit-logs`, 'the output of refused commits', 20, age(30), [
     'x/go/lane_commit_refusal.go',
   ]),
@@ -361,7 +368,6 @@ const FRAME_PLACES: readonly Place[] = [
     'renovate.json',
     'tsconfig.json',
     'turbo.json',
-    'vitest.config.ts',
   ),
   ...frame(
     'what a reader opens first',
@@ -425,6 +431,7 @@ const SCRIPT_PLACES: readonly Place[] = [
   ...frame(
     'what runs the tests and counts their cost',
     'script/suites-in-clean-clone.sh',
+    'script/test-bun.ts',
     'script/test-commit.sh',
     'script/test-cpu-budget.sh',
     'script/test-cpu-budget.tsv',
@@ -434,7 +441,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/turbo-go.sh',
     'script/turbo-proof.ts',
     'script/turbo-report.ts',
-    'script/turbo-vitest.ts',
+    'script/turbo-test.ts',
     'script/turbo.sh',
   ),
   ...frame(
@@ -496,11 +503,11 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/piece-suites.ts',
     'script/lib/print.ts',
     'script/lib/sign.sh',
+    'script/lib/test-bun-preload.ts',
+    'script/lib/test-files.ts',
     'script/lib/test-temp-dir.ts',
     'script/lib/test-vm-go-kit.ts',
     'script/lib/turbo-tasks.ts',
-    'script/lib/vitest-running.ts',
-    'script/lib/vitest-skip-slow.ts',
     'script/lib/x-go-reads.txt',
   ),
   ...frame(
@@ -525,6 +532,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/memory-load-agents-md.test.ts',
     'script/lib/memory-load-rule-lazy.test.ts',
     'script/lib/model-cards-cap.test.ts',
+    'script/lib/node-starts.test.ts',
     'script/lib/output-styles.test.ts',
     'script/lib/package-json-shape.test.ts',
     'script/lib/plugin-bin-imports.test.ts',
@@ -535,6 +543,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/skill-size.test.ts',
     'script/lib/stash-resets.test.ts',
     'script/lib/suites-in-clean-clone.test.ts',
+    'script/lib/test-bun.test.ts',
     'script/lib/test-commit-repo.test.ts',
     'script/lib/test-commit.test.ts',
     'script/lib/test-cpu-budget.test.ts',
@@ -543,7 +552,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/test-vm-go-leg.test.ts',
     'script/lib/test-vm-go.test.ts',
     'script/lib/turbo-report.test.ts',
-    'script/lib/turbo-vitest.test.ts',
+    'script/lib/turbo-test.test.ts',
     'script/lib/vibe-contract.test.ts',
     'script/lib/wind-threshold.test.ts',
   ),

@@ -22,6 +22,7 @@ const COPIED =
   /(?:test[- ]drive|on trial|trial runs?)[^.\n]{0,40}?\b(?:to|until) (?:20\d\d-)?[01]\d-[0-3]\d/i;
 
 const drives = readdirSync(dir)
+  .sort()
   .filter((f) => f.endsWith('.md'))
   .map((f) => {
     const text = readFileSync(path.join(dir, f), 'utf8');
@@ -57,7 +58,8 @@ const markdownUnder = (p: string): string[] => {
   return readdirSync(abs, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && e.name.endsWith('.md'))
     .map((e) => path.relative(root, path.join(e.parentPath, e.name)))
-    .filter((f) => !/\/last\/|\/log[^/]*\.md$/.test(f));
+    .filter((f) => !/\/last\/|\/log[^/]*\.md$/.test(f))
+    .sort();
 };
 
 // --spawn-hook (clio PreToolUse on Bash): a `claude --bg` member spawn is refused until its brief names every live trial

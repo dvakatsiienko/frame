@@ -1,6 +1,6 @@
 #!/bin/sh
 # Cloud sessions clone the repo and stop there: no node_modules, so no oxlint, no
-# tsc, no vitest. An agent then commits and pushes with every local gate skipped.
+# tsc, no test types. An agent then commits and pushes with every local gate skipped.
 # This puts the tools back within reach. It does not install git hooks — see below.
 #
 # Runs on every session start, cloud or local. Locally it is a no-op after the

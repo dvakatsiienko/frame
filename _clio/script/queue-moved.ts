@@ -69,7 +69,7 @@ async function main() {
   if (Number(readFileSync(stateFile, 'utf8')) > Number(stamp)) return;
   // exit 0, 1 and 2 are all a normal read; only the lines matter
   const read = spawnSync(
-    'node',
+    'bun',
     [ path.join(import.meta.dirname, 'sealed-ahead.ts') ],
     { encoding: 'utf8', timeout: READ_TIMEOUT_MS },
   );

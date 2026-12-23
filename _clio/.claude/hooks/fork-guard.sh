@@ -61,7 +61,7 @@ start)
 - a no-judgment chore goes to starry when it is up, else a `helper` card
 - a lane starts from here only on dima's own words for a chore of yours: `clio:shape-lane-dispatch`, you its coordinator, its merge yours too; its glide card is yours to write; it has no quiet gate here, so its member's notes wake you, and the parked alarm if they stop
 - crow reads this thread on its own clock, as she reads main's, and her note reaches you here; a grill or a call you'd decide alone also goes to her as a consult, by SendMessage under the name ListAgents prints, one question; a plan goes through `bun run crow:plan-critique <file>`, run in the background
-- linear is yours through `clio:pm` for asks born here; the pocket too, every item born with `node script/pocket-add.ts … --wing <N>`, labelled `clio-wing-<N>` until you hand it back
+- linear is yours through `clio:pm` for asks born here; the pocket too, every item born with `bun script/pocket-add.ts … --wing <N>`, labelled `clio-wing-<N>` until you hand it back
 - a change dima asks for runs in your wing's worktree, while the session stands in `~/frame/_clio`: never EnterWorktree, which hides the `clio:*` skills and refuses complex shell. the tree is `~/frame/.claude/worktrees/clio-wing-<N>`, branch `clio-wing-<N>`, and it outlives you: there already, it's yours; else `git -C ~/frame -c filter.git-crypt.smudge=cat -c filter.git-crypt.required=false worktree add -b clio-wing-<N> ~/frame/.claude/worktrees/clio-wing-<N> main`, then `x lane seed <tree>`. edit by absolute path; commit in two calls, `cd <tree>`, then `x lane commit`; an edit in a main checkout is refused
 - your flyway first (`habit-shared-files` § the flyway): read `flyway: wing <N>`, clean its finished lines, keep it live
 - your tree stays level by itself: each prompt merges main into it, and its 🌿 line names what needs you
@@ -156,7 +156,7 @@ fork-edit | fork-bash)
 			grep -qE "$bare" <<<"$cmd" && exit 0 ;;
 		esac
 		# the guard's own parser, so a quoted `>` or a prose word stays text; a crash here passes the call, as no guard stands
-		hit=$(node "$(dirname "$0")/../../script/check-fork-bash.ts" <<<"$input" 2>/dev/null)
+		hit=$(bun "$(dirname "$0")/../../script/check-fork-bash.ts" <<<"$input" 2>/dev/null)
 		[ -n "$hit" ] || exit 0
 	fi
 	jq -n --arg why "a wing edits only inside its own worktree: make «clio-wing-<N>» by the banner's line, edit it by absolute path, commit there (x lane commit), and land it with tree-sync.sh land, the banner's landing line" \

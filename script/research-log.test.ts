@@ -23,7 +23,7 @@ function setup() {
     '# ui sdk refresh\n\nwish: PK-9\ntopics: ui-sdk, shadcn\n',
   );
   const run = (...args: string[]) =>
-    execFileSync('node', [ script, ...args ], {
+    execFileSync('bun', [ script, ...args ], {
       encoding: 'utf8',
       env:      { ...process.env, RESEARCH_LOG_DIR: logDir },
       timeout:  10_000,

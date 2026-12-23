@@ -1151,7 +1151,7 @@ describe('the entry', () => {
   test('with no x to read the tracker it prints one yellow line and exits 2, never a ready 0', () => {
     const home = mkdtempSync(join(tmpdir(), 'sealed-ahead-bare-'));
     const out = spawnSync(
-      'node',
+      'bun',
       [ join(import.meta.dirname, 'sealed-ahead.ts'), '--lanes', 'mods' ],
       {
         encoding: 'utf8',

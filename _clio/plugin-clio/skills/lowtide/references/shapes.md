@@ -12,7 +12,7 @@ one home for shared parts (PK-387:W23, W25): every lowtide skill points here, no
 
 ## the lane header
 
-one line, `**<mode emoji> <area>** — <coordinator>, with <member registry names, bold>`, then a blank line, never one bullet per part; the mode emoji is the lane's (`fleet-vibe` § lane), the members from `node ~/frame/_clio/script/clio-lanes-radar.ts`
+one line, `**<mode emoji> <area>** — <coordinator>, with <member registry names, bold>`, then a blank line, never one bullet per part; the mode emoji is the lane's (`fleet-vibe` § lane), the members from `bun ~/frame/_clio/script/clio-lanes-radar.ts`
 
 ## the chunk line
 

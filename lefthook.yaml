@@ -34,14 +34,14 @@ pre-commit:
       # every branch kind (main, codie/*, clio-wing-*, worktree-*, any other): only the tests related to the staged code, or none when the
       # import graph cannot judge; the whole suite stays at the piece's end and on ci. the kill rule's lever, related_kinds in script/test-commit.sh,
       # is the one whole run left at commit. it stops at 10 s: the commit lands, owed to the piece's end (FRM-780)
-      run: script/index-run.sh --same-path script/test-commit.sh --turbo bun run turbo run test:commit --env-mode=loose --output-logs=new-only
+      run: script/index-run.sh script/test-commit.sh --turbo bun run turbo run test:commit --env-mode=loose --output-logs=new-only
     cited-docs:
       # a memory file that cites a doc the review tiers read as light reds main after the push (9 runs, 11-11 and 11-18, FRM-704).
       # only an added cite can, so a commit with none pays nothing; the test runs alone, uncached; the whole suite runs at the piece's end (FRM-780).
       # -trimpath: a fresh index copy's path never misses go's build cache. no glob: lefthook's staged list drops a deleted file
       run: git diff --cached --no-renames -- home/.claude _clio _crow ':(exclude)_clio/pocket' ':(exclude)_clio/gazette' ':(exclude)**/.scratch/**' | grep -qE '^\+.*docs/(research|test-drive)/' || exit 0; script/index-run.sh sh -c 'cd x/go && GIT_CONFIG_GLOBAL=/dev/null GOFLAGS=-buildvcs=false go test -trimpath -count=1 -run "^TestMergeAutoReadsEveryCitedDocAsMemory$" .'
     mods:
-      # the mods sit outside vitest and the root tsconfig: their own runner and their engine-written types gate them.
+      # the mods sit outside `bun run test` and the root tsconfig: their own runner and their engine-written types gate them.
       # a cc bump made fields required and 11 test fixtures went untyped for days before this ran (2026-10-08)
       # no mods test, typecheck or skew reads an .md: a doc-only commit runs no suite (W211)
       glob: "home/.claude/plugin-x/mods/**"
@@ -82,22 +82,22 @@ pre-commit:
       # each code file's line cap (x:guide-code § file size): no import ties a file to its size test, so the related
       # test run never picks it; on a month's test drive, docs/test-drive/size-cap.md. no glob: lefthook's staged list
       # drops a deleted file, and a deleted giant must meet its dead row in the commit that deletes it
-      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh bun --bun x --no-install vitest run script/lib/code-size.test.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '\.(ts|tsx|js|go|sh)$' || exit 0; script/index-run.sh bun run test script/lib/code-size.test.ts
     mods-boots:
       # a mods test file starts more hosts than its row in boots.tsv, counted from the file with no run, and a cpu cap in
       # test-cpu-budget.tsv raised with no tick of dima's (FRM-678). no glob:
       # lefthook's staged list drops a deleted file, and a deleted test leaves a dead row. commit-only: `x mods edit test` lays
       # no table, so a new file's row is not there yet
       tags: [commit-only]
-      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/|^script/test-cpu-budget\.tsv$' || exit 0; script/index-run.sh node home/.claude/plugin-x/mods/boots.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '^home/\.claude/plugin-x/mods/|^script/test-cpu-budget\.tsv$' || exit 0; script/index-run.sh bun home/.claude/plugin-x/mods/boots.ts
     stash-resets:
       # a stash module variable no quit gives back (FRM-678); the test reads the hooks by path, so the related test run
       # never picks it. no glob: lefthook's staged list drops a deleted file
-      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh bun --bun x --no-install vitest run script/lib/stash-resets.test.ts
+      run: git diff --cached --name-only --no-renames | grep -qE '^(home/\.claude/plugin-x/mods/x-mod-stash/hooks/|script/lib/stash-resets\.test\.ts)' || exit 0; script/index-run.sh bun run test script/lib/stash-resets.test.ts
     surface-mirror:
       # the herdr and desktop leaves keep one heading list in one order. no glob: lefthook's staged list drops a deleted
       # file, so the script reads the index itself and passes at once when neither leaf nor it is staged
-      run: node _clio/script/check-surface-mirror.ts
+      run: bun _clio/script/check-surface-mirror.ts
     git-crypt-rename:
       # a git-crypt file moved to a path no filter line covers ships plaintext — d1bddfb5 put one on
       # public main (2026-10-07). no glob: the moved file can live anywhere
@@ -115,7 +115,7 @@ pre-push:
     mods-boots-raises:
       # every raised row prints at the push, so dima and the coordinator read it (FRM-678)
       use_stdin: true
-      run: node home/.claude/plugin-x/mods/boots.ts --raises
+      run: bun home/.claude/plugin-x/mods/boots.ts --raises
     mirror:
       # The engine's own dogfood: if the manifest stops deriving, catch it here
       # rather than on the next machine. it reads the live checkout, so it waits out a commit there: x lane push runs it by this

@@ -1,5 +1,5 @@
-// usage: node script/wish-cover.ts --audit-week   the weekly wish-loss audit: every grill, brief and spec under a .scratch of frame and bytes touched in 7 days, checked against each home its wish: line names; exits 1 on a red
-//        node script/wish-cover.ts <PK-N|FRM-N|BYT-N> [--all] <draft…> — an FRM id resolves to the ticket's «## wish» block (x linear read), else to the one pocket item whose «ticket:» or «moved to linear:» line names it; a block with no W-lines exits 2; reds every cited W-line whose text no draft carries; --all also reds a W-line no draft cites; --since <YYYY-MM-DD> instead prints one «• not in the draft: <ids>» line for the uncited, unsettled W-lines stamped «(YYYY-MM-DD» on or after the date, and exits 0
+// usage: bun script/wish-cover.ts --audit-week   the weekly wish-loss audit: every grill, brief and spec under a .scratch of frame and bytes touched in 7 days, checked against each home its wish: line names; exits 1 on a red
+//        bun script/wish-cover.ts <PK-N|FRM-N|BYT-N> [--all] <draft…> — an FRM id resolves to the ticket's «## wish» block (x linear read), else to the one pocket item whose «ticket:» or «moved to linear:» line names it; a block with no W-lines exits 2; reds every cited W-line whose text no draft carries; --all also reds a W-line no draft cites; --since <YYYY-MM-DD> instead prints one «• not in the draft: <ids>» line for the uncited, unsettled W-lines stamped «(YYYY-MM-DD» on or after the date, and exits 0
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -439,7 +439,7 @@ if (import.meta.main) {
   );
   if (!id || draftPaths.length === 0) {
     console.error(
-      'usage: node script/wish-cover.ts <PK-N|FRM-N> [--all] [--since <YYYY-MM-DD>] <draft…>',
+      'usage: bun script/wish-cover.ts <PK-N|FRM-N> [--all] [--since <YYYY-MM-DD>] <draft…>',
     );
     process.exit(2);
   }

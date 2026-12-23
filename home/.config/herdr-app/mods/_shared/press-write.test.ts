@@ -1,5 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
+import type { appendPress as AppendPress } from './press-write.js';
+
 const at = vi.hoisted(() => ({
   file:      null as string | null,
   /** herdr drops what a reloaded copy awaits: its next write never answers */
@@ -26,12 +28,15 @@ vi.mock('herdr', () => ({
     at.file = text;
   },
 }));
-const { appendPress } = await import('./press-write.js');
+let appendPress: typeof AppendPress;
 const LINE = { at: 5, button: 'hot', on: true, sid: 'a' } as const;
 const theirs = (n: number) => `{"at":5,"button":"afk","on":true,"n":${ n }}\n`;
 const mine = `${ JSON.stringify(LINE) }\n`;
 
-beforeEach(() => {
+// the module keeps a cut press for the next one: each test takes a fresh copy, or it starts with another's
+beforeEach(async () => {
+  vi.resetModules();
+  ({ appendPress } = await import('./press-write.js'));
   Object.assign(at, {
     file:      null,
     isDropped: false,

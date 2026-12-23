@@ -16,12 +16,35 @@ type redFixture struct {
 	env                                  []string
 }
 
-func frameNodeModules(t *testing.T) string {
+// a tree's node_modules: frame's tsc, and a stand-in for vitest, which bytes has and frame does not
+func standInNodeModules(t *testing.T) string {
 	t.Helper()
 	// the trailing slash marks a tool dir to the reads list test, never a repo file
-	dir, err := filepath.Abs("../../node_modules/")
-	if err != nil || !exists(filepath.Join(dir, ".bin/vitest")) {
-		t.Fatalf("no vitest under %s: run the tree's install", dir)
+	frame, err := filepath.Abs("../../node_modules/")
+	if err != nil || !exists(filepath.Join(frame, ".bin/tsc")) {
+		t.Fatalf("no tsc under %s: run the tree's install", frame)
+	}
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"index.js", "package.json", "run.js"} {
+		body, err := os.ReadFile(filepath.Join("testdata/vitest-stand-in", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(dir, "vitest", name), string(body))
+	}
+	// on node, as vitest's own shim starts it: x lets no runner call bun, which can write the store under node_modules
+	shim := filepath.Join(dir, ".bin/vitest")
+	write(t, shim, "#!/bin/sh\nexec node \"$(dirname \"$0\")/../vitest/run.js\" \"$@\"\n")
+	if err := os.Chmod(shim, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{".bin/tsc", "typescript"} {
+		if err := os.Symlink(filepath.Join(frame, name), filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return dir
 }
@@ -60,7 +83,7 @@ func TestLimit(t *testing.T) {
 // node_modules as pnpm leaves it, a real dir of links into the store
 func vitestRedFixture(t *testing.T) redFixture {
 	t.Helper()
-	real := frameNodeModules(t)
+	real := standInNodeModules(t)
 	f := vitestFixtureOn(t, func(modules string) {
 		entries, err := os.ReadDir(real)
 		if err != nil {
@@ -82,7 +105,7 @@ func vitestRedFixture(t *testing.T) redFixture {
 func vitestLinkedFixture(t *testing.T) redFixture {
 	t.Helper()
 	return vitestFixtureOn(t, func(modules string) {
-		if err := os.Symlink(frameNodeModules(t), modules); err != nil {
+		if err := os.Symlink(standInNodeModules(t), modules); err != nil {
 			t.Fatal(err)
 		}
 	})

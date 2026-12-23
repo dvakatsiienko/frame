@@ -146,7 +146,10 @@ func TestGateStepRowSaysCommitOnlyUnderARealHook(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			dir, env, msg, _ := dryOnRealLefthook(t)
-			if got := xIn(t, dir, append(env, "GIT_EDITOR=true"), c.args(msg)...); got.code != 0 {
+			// a gate under X_TEST writes no row: bash alone forgets the mark, x keeps it
+			unmark := filepath.Join(t.TempDir(), "unmark.sh")
+			write(t, unmark, "unset X_TEST\n")
+			if got := xIn(t, dir, append(env, "GIT_EDITOR=true", "BASH_ENV="+unmark), c.args(msg)...); got.code != 0 {
 				t.Fatalf("exit %d\n%s", got.code, got.stdout)
 			}
 			rows := nonBlank(readFile(t, filepath.Join(envValue(env, "X_STATE"), "gate-steps.log")))

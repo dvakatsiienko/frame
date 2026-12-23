@@ -19,7 +19,7 @@ describe('checkPocket', () => {
   test('the 3-day triage names items untouched for 2+ days', () => {
     const old = task({ updated_date: '2026-10-07 09:00' });
     expect(checkPocket(config, [ old ], today, '2026-10-06')).toEqual([
-      '3-day triage due (last 2026-10-06): PK-1 untouched 2+ days — revalidate each by hand: a stayer gets «kept: <date> — <why>», the rest move to linear; then `node script/pocket-check.ts --triaged`',
+      '3-day triage due (last 2026-10-06): PK-1 untouched 2+ days — revalidate each by hand: a stayer gets «kept: <date> — <why>», the rest move to linear; then `bun script/pocket-check.ts --triaged`',
     ]);
     expect(checkPocket(config, [ old ], today, '2026-10-08')).toEqual([]);
   });
