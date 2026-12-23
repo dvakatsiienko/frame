@@ -96,15 +96,6 @@
   - then the commit is refused with the validator's output, nothing is staged, and HEAD does not move
   - given the validate passes, then the commit goes through as before
   - decision: in the commit verb, not a lefthook job — a mod round chained `validate && commit` by hand and still committed past a red (FRM-307's first commit, 2026-10-05)
-- ✅ `x lane commit --hold-unstaged` keeps other work out of the hooks
-  - given unstaged edits and untracked files outside the named paths
-  - when `x lane commit --hold-unstaged <msg-file> -- <paths>` runs
-  - then the hooks see only the index version of the tree, the commit lands, and every held file is back byte for byte — also when a hook refuses
-  - decision: the files move into the git dir, never the shared stash stack another session could pop
-- ✅ `x lane commit --hold-unstaged` never takes or overwrites a peer's live work
-  - given a dirty path a live peer holds in x-mod-holds, then it stays in the tree, and the envelope names it in `leftForPeers`
-  - given a held path written while the hooks run, then the newer write stays, the held version waits in the held dir, and the run exits 1 naming the path
-  - proof: go/verbs_test.go::TestHoldUnstagedLeavesAPathALivePeerHolds, TestHoldUnstagedKeepsAWriteThatLandedDuringTheHold
 - ⬜ `x lane commit --bump <plugin>` lands a change and its plugin bump in one commit (FRM-436)
   - given a changed plugin, when `x lane commit --bump <plugin> <msg-file> -- <paths>` runs, then one commit holds the change and the patch step of its `plugin.json`, and `plugin.json` is clean after; the flag alone makes a bump-only commit
   - given a red gate, then `plugin.json` is byte for byte as before and unstaged, so a green re-run steps the version once
@@ -149,7 +140,7 @@
   - given it is wrapped in `script/gate-queue.sh`, or x dies while it holds, then one turn, never a wait on itself, and a dead x frees it
   - given a chain or a script wrapped in `script/gate-queue.sh` with no `--long`, then it takes no turn and says so, and a peer's commit runs beside it; inside a held run it says nothing and logs no row
   - given a hook that hangs past 600 s, then the turn frees with x still running, its row logs exit 124 and stderr names the cap
-  - given two commits in one checkout, then both land, the second waiting its turn; an edit made during the wait is formatted, read by the quote check and committed; a `--dry` reads the HEAD after the wait; `--hold-unstaged` moves nothing aside before its turn
+  - given two commits in one checkout, then both land, the second waiting its turn; an edit made during the wait is formatted, read by the quote check and committed; a `--dry` reads the HEAD after the wait
   - given `X_TEST`, then no turn is taken unless `X_GATE_TURN` asks, in its own `X_STATE`; `x lane rebase-main` and the stack push take none
   - decision: the turn belongs to the gate, never to whoever wraps it; a landing script held the line 993 s (FRM-521:W8)
 - ⬜ `x lane commit` stops a changed quote of dima's in a memory, skill or rules file

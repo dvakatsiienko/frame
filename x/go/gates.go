@@ -262,7 +262,7 @@ func redClockReads(repo string, gates []hookGate, verdicts []gateVerdict, change
 
 // a dry run's gates on the temp index the run's git already reads; a green records its tree for the real commit
 func dryCommit(r *Run, tree, message string, env []string, treeOf func() (string, error), again, next string) (any, error) {
-	r.skip("hold", "ci", "commit", "restore")
+	r.skip("ci", "commit")
 	var verdicts []gateVerdict
 	var pre []hookGate
 	if err := r.Step("gates", "the commit hook's gates on a temp index", func() (string, error) {

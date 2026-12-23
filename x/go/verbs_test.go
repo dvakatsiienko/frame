@@ -58,20 +58,6 @@ func TestBareHiddenFamilyPrintsItsHelp(t *testing.T) {
 	}
 }
 
-// a repo whose pre-commit hook fails while the untracked wip file exists, and records what it saw
-func gatedRepo(t *testing.T, hook string) (dir, seen string) {
-	dir = repo(t)
-	write(t, filepath.Join(dir, "tracked.txt"), "committed\n")
-	gitT(t, dir, "add", ".")
-	gitT(t, dir, "commit", "-q", "-m", "tracked")
-	write(t, filepath.Join(dir, "tracked.txt"), "wip edit\n")
-	write(t, filepath.Join(dir, "wip/draft.txt"), "wip\n")
-	write(t, filepath.Join(dir, "readme.txt"), "the change\n")
-	seen = filepath.Join(t.TempDir(), "seen")
-	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), "#!/bin/sh\ncat tracked.txt > "+seen+"\n"+hook+"\n")
-	return dir, seen
-}
-
 func read(t *testing.T, path string) string {
 	t.Helper()
 	body, err := os.ReadFile(path)
@@ -79,91 +65,6 @@ func read(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(body)
-}
-
-func TestHoldUnstagedHidesOtherWorkFromTheHooks(t *testing.T) {
-	t.Parallel()
-	gate := "test -e wip/draft.txt && exit 1; exit 0"
-	without, _ := gatedRepo(t, gate)
-	if got := xIn(t, without, nil, "lane", "commit", message(t), "--", "readme.txt"); got.code != 1 {
-		t.Fatalf("the gate should refuse while the wip file is in the tree: exit %d", got.code)
-	}
-
-	dir, seen := gatedRepo(t, gate)
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 {
-		t.Fatalf("exit %d", got.code)
-	}
-	if read(t, seen) != "committed\n" {
-		t.Errorf("the hook saw %q, want the index version", read(t, seen))
-	}
-	if read(t, filepath.Join(dir, "tracked.txt")) != "wip edit\n" || read(t, filepath.Join(dir, "wip/draft.txt")) != "wip\n" {
-		t.Error("the held files did not come back")
-	}
-	if status := gitT(t, dir, "status", "--porcelain"); status != " M tracked.txt\n?? wip/" && status != "M tracked.txt\n?? wip/" {
-		t.Errorf("status after: %q", status)
-	}
-}
-
-func TestHoldUnstagedPutsFilesBackWhenTheHookRefuses(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "exit 1")
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 1 {
-		t.Fatalf("exit %d, want the refusal", got.code)
-	}
-	if read(t, filepath.Join(dir, "tracked.txt")) != "wip edit\n" || read(t, filepath.Join(dir, "wip/draft.txt")) != "wip\n" {
-		t.Error("a refused commit left the held files aside")
-	}
-}
-
-// git status lists paths sorted; an unstaged edit that sorts first starts the output with a space
-func TestHoldUnstagedReadsAnEditThatSortsFirst(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "grep -q wip a-first.txt && exit 1; exit 0")
-	write(t, filepath.Join(dir, "a-first.txt"), "committed\n")
-	gitT(t, dir, "add", "a-first.txt")
-	gitT(t, dir, "commit", "-q", "-m", "first")
-	write(t, filepath.Join(dir, "a-first.txt"), "wip edit\n")
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, filepath.Join(dir, "a-first.txt")) != "wip edit\n" {
-		t.Fatalf("exit %d: %s", got.code, got.stdout)
-	}
-}
-
-func TestHoldThatFailsMidwayLeavesUntakenFilesAlone(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "exit 0")
-	// porcelain lists tracked edits first, sorted: tracked.txt is taken, m/locked.txt cannot move (its dir is
-	// read-only), and zz-later.txt is never taken
-	for _, name := range []string{"m/locked.txt", "zz-later.txt"} {
-		write(t, filepath.Join(dir, name), "committed\n")
-	}
-	gitT(t, dir, "add", "m/locked.txt", "zz-later.txt")
-	gitT(t, dir, "commit", "-q", "-m", "two more")
-	write(t, filepath.Join(dir, "zz-later.txt"), "wip that must survive\n")
-	write(t, filepath.Join(dir, "m/locked.txt"), "locked wip\n")
-	if err := os.Chmod(filepath.Join(dir, "m"), 0o555); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "m"), 0o755) })
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code == 0 {
-		t.Fatalf("the hold should fail on an unreadable file: %s", got.stdout)
-	}
-	if body, err := os.ReadFile(filepath.Join(dir, "zz-later.txt")); err != nil || string(body) != "wip that must survive\n" {
-		t.Fatalf("an untaken file was touched: %q, %v", body, err)
-	}
-	if read(t, filepath.Join(dir, "tracked.txt")) != "wip edit\n" {
-		t.Error("a taken file did not come back")
-	}
 }
 
 func TestBriefCheckSkipsAnEmptyCodeSpan(t *testing.T) {
@@ -199,78 +100,6 @@ func TestBriefCheckReadsASlashCommandAsNoPath(t *testing.T) {
 	}
 	if kind, _ := missing("/no/such/dir", dir, nil); kind != "path" {
 		t.Errorf("a missing absolute path must still red, got %q", kind)
-	}
-}
-
-func TestHoldUnstagedHoldsANestedRepo(t *testing.T) {
-	t.Parallel()
-	dir, _ := gatedRepo(t, "test -e sub && exit 1; exit 0")
-	write(t, filepath.Join(dir, "sub/inner.txt"), "nested\n")
-	gitT(t, filepath.Join(dir, "sub"), "init", "-q")
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, filepath.Join(dir, "sub/inner.txt")) != "nested\n" || !exists(filepath.Join(dir, "sub/.git")) {
-		t.Fatalf("exit %d: %s", got.code, got.stdout)
-	}
-}
-
-// a peer that writes a held path while the hooks run keeps its write; the held version waits in the held dir
-func TestHoldUnstagedKeepsAWriteThatLandedDuringTheHold(t *testing.T) {
-	t.Parallel()
-	for _, path := range []string{"tracked.txt", "wip/draft.txt"} {
-		t.Run(path, func(t *testing.T) {
-			dir, _ := gatedRepo(t, "mkdir -p wip && echo peer > "+path)
-
-			got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-			if body := read(t, filepath.Join(dir, path)); body != "peer\n" {
-				t.Fatalf("the restore wrote %q over the peer's write", body)
-			}
-			if got.code != 1 || !strings.Contains(got.stdout, "committed ") || !strings.Contains(got.stdout, path+" changed during the hold") {
-				t.Errorf("exit %d, want the kept write named: %s", got.code, got.stdout)
-			}
-			held, _ := filepath.Glob(filepath.Join(dir, ".git/x-held/*", path))
-			if len(held) != 1 || read(t, held[0]) == "peer\n" {
-				t.Errorf("held copies %v, want the held version kept in the held dir", held)
-			}
-		})
-	}
-}
-
-// a path a live peer holds in x-mod-holds stays in the tree: its holder may write it at any moment
-func TestHoldUnstagedLeavesAPathALivePeerHolds(t *testing.T) {
-	t.Parallel()
-	dir, seen := gatedRepo(t, "exit 0")
-	holds := plantHoldsOf(t, filepath.Join(dir, "tracked.txt"), false, map[string]any{"idleSince": nil})
-
-	got := xIn(t, dir, []string{"X_HOLDS=" + holds, "CLAUDE_CODE_SESSION_ID=mine"}, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, seen) != "wip edit\n" {
-		t.Fatalf("exit %d, the hook saw %q: want the peer's file left in place: %s", got.code, read(t, seen), got.stdout)
-	}
-	if left := fmt.Sprint(got.data["leftForPeers"]); left != "[tracked.txt]" || read(t, filepath.Join(dir, "wip/draft.txt")) != "wip\n" {
-		t.Errorf("left %s: want the peer's path named and the free one held and restored: %s", left, got.stdout)
-	}
-}
-
-func TestHoldUnstagedKeepsADeletionDeleted(t *testing.T) {
-	t.Parallel()
-	dir, seen := gatedRepo(t, "test -e gone.txt || exit 1; exit 0")
-	write(t, filepath.Join(dir, "gone.txt"), "tracked\n")
-	gitT(t, dir, "add", "gone.txt")
-	gitT(t, dir, "commit", "-q", "-m", "gone")
-	if err := os.Remove(filepath.Join(dir, "gone.txt")); err != nil {
-		t.Fatal(err)
-	}
-
-	got := xIn(t, dir, nil, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 0 || read(t, seen) == "" {
-		t.Fatalf("the hooks should see gone.txt's index version: exit %d", got.code)
-	}
-	if exists(filepath.Join(dir, "gone.txt")) {
-		t.Error("the deletion came back undone")
 	}
 }
 

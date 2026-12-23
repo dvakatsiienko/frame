@@ -107,15 +107,11 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		return dryCommit(r, tree, message, dryIndex, dryTree, "x lane commit --dry "+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	aside, err := holdUnstaged(r, tree, call.hold, paths)
-	if err != nil {
-		return nil, err
-	}
 	sha, took, stopped := commitHooked(r, tree, name.out, message, "x lane commit "+retry.rest(), paths)
-	// from here the bump is in HEAD: a failed restore of the held files must not take it back
+	// from here the bump is in HEAD: a refresh that fails must not take it back
 	landed = stopped == nil
-	if err := restoreUnstaged(r, tree, sha, aside, stopped); err != nil {
-		return nil, err
+	if stopped != nil {
+		return nil, stopped
 	}
-	return reportCommit(r, commitDone{sha, tree, present, aside, bumped, waited + took})
+	return reportCommit(r, commitDone{sha, tree, present, bumped, waited + took})
 }

@@ -16,14 +16,14 @@ import (
 type commitCall struct {
 	msgFile, message, startCwd, repo, bumpName string
 	// the message taken on stdin, the caller's to remove, a refusal's too
-	piped     string
-	paths     []string
-	dry, hold bool
+	piped string
+	paths []string
+	dry   bool
 }
 
 // with --repo it enters that repo, so top() after it reads that tree
 func readCommitCall(args []string, flags Flags) (call commitCall, err error) {
-	call = commitCall{msgFile: args[0], paths: args[1:], dry: flags["dry"] == true, hold: flags["hold-unstaged"] == true}
+	call = commitCall{msgFile: args[0], paths: args[1:], dry: flags["dry"] == true}
 	// `-` takes the message on stdin, so no message file is kept or reused (a reused one glued two messages, 2026-10-14)
 	if call.msgFile == "-" {
 		piped, err := stdinMessage()
@@ -65,11 +65,8 @@ func commitRetryLines(call commitCall) commitRetry {
 		bumpFlag = "--bump " + call.bumpName + " "
 	}
 	verb := "x lane commit "
-	switch {
-	case call.dry:
+	if call.dry {
 		verb += "--dry "
-	case call.hold:
-		verb += "--hold-unstaged "
 	}
 	return commitRetry{verb: verb, head: bumpFlag + call.msgFile, paths: strings.Join(call.paths, " ")}
 }

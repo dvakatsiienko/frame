@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -117,9 +118,7 @@ func TestSmnStartsNothing(t *testing.T) {
 			t.Parallel()
 			dir := world(t)
 			env, calls := smnStub(t)
-			for k, v := range c.call.Env {
-				env[k] = v
-			}
+			maps.Copy(env, c.call.Env)
 			c.call.Env = env
 
 			var screen string

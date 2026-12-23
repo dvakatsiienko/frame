@@ -10,7 +10,6 @@ import (
 type commitDone struct {
 	sha, tree string
 	present   []string
-	aside     *held
 	bumped    *bumpTarget
 	waited    time.Duration
 }
@@ -18,7 +17,7 @@ type commitDone struct {
 func reportCommit(r *Run, done commitDone) (any, error) {
 	branch, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
 	r.Done(fmt.Sprintf("%s on %s, %s", short(done.sha), branch.out, plural(len(done.present), "path")), "x lane push --apply")
-	data := append(ordered{{"branch", branch.out}, {"sha", done.sha}, {"tree", done.tree}}, done.aside.leftForPeers()...)
+	data := ordered{{"branch", branch.out}, {"sha", done.sha}, {"tree", done.tree}}
 	if said := withWait(done.waited, ""); said != "" {
 		data = append(data, kv{"waited", said})
 	}

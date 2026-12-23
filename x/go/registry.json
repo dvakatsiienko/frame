@@ -145,10 +145,6 @@
           "description": "format, then run the commit's pre-commit and commit-msg gates on a temp index of HEAD plus the paths; HEAD and the index stay; a real commit on those bytes runs its index-copy gates no second time",
           "type": "boolean"
         },
-        "hold-unstaged": {
-          "description": "hold the unstaged and untracked files outside the named paths aside while the hooks run, then put them back byte for byte; a path a live peer holds stays in place, and a write that landed during the hold is never overwritten",
-          "type": "boolean"
-        },
         "repo": {
           "description": "commit in that repo instead, only on its main and never mid-merge; paths are relative to its root",
           "type": "string",
@@ -170,10 +166,8 @@
         "quotes",
         "ftr",
         "gates",
-        "hold",
         "ci",
         "commit",
-        "restore",
         "refresh"
       ],
       "touches": [

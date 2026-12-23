@@ -429,44 +429,6 @@
       "status": "usage"
     },
     {
-      "argv": [
-        "lane",
-        "commit",
-        "--hold-unstaged",
-        "{world}/msg.txt",
-        "--",
-        "notes.txt"
-      ],
-      "cols": 120,
-      "cwd": "{world}/repo",
-      "env": {
-        "X_STATE": "{world}/state"
-      },
-      "exit": 0,
-      "id": "commit-hold-run",
-      "matrix": "v1.1: hold the other changes aside",
-      "mode": "tty",
-      "note": "draft.txt is held while the hooks run, then back; the board shows hold and restore"
-    },
-    {
-      "argv": [
-        "lane",
-        "commit",
-        "--hold-unstaged",
-        "{world}/msg.txt",
-        "--",
-        "notes.txt"
-      ],
-      "cwd": "{world}/repo",
-      "data": {
-        "branch": "codie/demo"
-      },
-      "exit": 0,
-      "id": "commit-hold-json",
-      "mode": "pipe",
-      "status": "ok"
-    },
-    {
       "argv": ["brief", "check", "{world}/brief.md"],
       "cols": 120,
       "cwd": "{world}/repo",
@@ -600,7 +562,6 @@
     "knowledge list": "{ files: [{ name, purpose, verified, refreshWhen, bytes }], root }",
     "knowledge read": "{ body, name, path, verified } — the read is logged to $X_STATE/knowledge-reads.jsonl",
     "lane commit": "{ branch, sha, tree }",
-    "lane commit --hold-unstaged": "{ branch, sha, tree } — the files outside the paths are back byte for byte",
     "lane merge-main": "{ sha }",
     "lane pr-open plan": "{ branch, argv }",
     "lane push": "{ branch, sha, remote, from } — with --wait-ci also ci: { cleared, conclusion, head, url }",

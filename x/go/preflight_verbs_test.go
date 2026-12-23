@@ -21,7 +21,7 @@ func TestXCommandFindingsChecksEachNamedVerbAndFlag(t *testing.T) {
 		{"a mistyped family", exitSection("1. `x lanee gate` prints ok"), []string{"verb x lanee"}},
 		{"a flag the verb lacks", exitSection("1. `x lane gate --dry` prints ok"), []string{"flag --dry"}},
 		{"a flag on a verb with own flags", exitSection("1. `x lane commit --repo . --nope` prints ok"), []string{"flag --nope"}},
-		{"verb and flags that exist", exitSection("1. `x lane commit --repo . --hold-unstaged` prints ok"), nil},
+		{"verb and flags that exist", exitSection("1. `x lane commit --repo . --bump demo` prints ok"), nil},
 		{"help, global and value forms", exitSection("1. `x lane gate -h`", "2. `x lane gate --help`", "3. `x lane gate --json`", "4. `x lane commit --repo=.`"), nil},
 		{"a verb the ticket declares new", exitSection("1. `x lane brand-new --x` (new) prints ok"), nil},
 		{"a flag declared new on an existing verb", "## want\n\n`--dry` (new) on the gate\n\n" + exitSection("1. `x lane gate --dry` prints ok"), nil},

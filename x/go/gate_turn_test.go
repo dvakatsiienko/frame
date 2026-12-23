@@ -166,9 +166,6 @@ func TestGateTurnWaitsBehindALiveHolder(t *testing.T) {
 		{"a commit", "x lane commit readme.txt", func(t *testing.T) (string, []string) {
 			return turnRepo(t, "true"), []string{"lane", "commit", message(t), "--", "readme.txt"}
 		}},
-		{"a held commit", "x lane commit --hold-unstaged readme.txt", func(t *testing.T) (string, []string) {
-			return turnRepo(t, "true"), []string{"lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt"}
-		}},
 		{"a dry commit", "x lane commit --dry " + dryNamed, func(t *testing.T) (string, []string) {
 			dir, _, msg := dryFixture(t, "pre-commit:\n  commands:\n    fine:\n      run: exit 0\n")
 			gitT(t, dir, "rm", "-q", gateQueueScript)
@@ -206,26 +203,6 @@ func TestGateTurnWaitsBehindALiveHolder(t *testing.T) {
 				t.Errorf("rows %v, want one gate row at exit 75 labelled %q", rows, c.label)
 			}
 		})
-	}
-}
-
-func TestHeldCommitLeavesOtherFilesInTheTreeWhileItWaits(t *testing.T) {
-	t.Parallel()
-	state, env := turnOn(t)
-	plantLiveHolder(t, state)
-	dir := turnRepo(t, "true")
-	write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
-
-	got := xIn(t, dir, append(env, "GATE_QUEUE_WAIT=1"), "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 1 {
-		t.Fatalf("exit %d, want 1:\n%s", got.code, got.stdout)
-	}
-	if !exists(filepath.Join(dir, "peer.txt")) {
-		t.Error("a peer's file sat aside through the wait")
-	}
-	if !strings.Contains(queueRows(t, state)[0][7], "--hold-unstaged") {
-		t.Errorf("rows %v", queueRows(t, state))
 	}
 }
 
@@ -532,24 +509,6 @@ func TestAnEditDuringTheWaitIsReadByTheQuoteCheck(t *testing.T) {
 	}
 	if gitT(t, dir, "rev-parse", "HEAD") != head {
 		t.Error("HEAD moved past the quote check")
-	}
-}
-
-func TestAFailedHoldStepLogsItsExit(t *testing.T) {
-	t.Parallel()
-	state, env := turnOn(t)
-	dir := turnRepo(t, "true")
-	write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
-	// a file where the held dir goes: the move aside cannot start
-	write(t, filepath.Join(dir, ".git/x-held"), "")
-
-	got := xIn(t, dir, env, "lane", "commit", "--hold-unstaged", message(t), "--", "readme.txt")
-
-	if got.code != 1 {
-		t.Fatalf("exit %d, want the hold step's red:\n%s", got.code, got.stdout)
-	}
-	if rows := queueRows(t, state); len(rows) != 1 || rows[0][5] != "1" {
-		t.Errorf("rows %v, want one at exit 1", rows)
 	}
 }
 
