@@ -28,3 +28,4 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 ## parked
 
 - chords v2, snoozed (his o15 tick, PK-416:W8; off the roadmap and queues 3 Dec 17:09: «there is better stuff to do currently»)
+- x-com-chat, snoozed whole, its ideas never proposed (dima, 23 Dec 12:20: a temporary pet app, no plans for it)
