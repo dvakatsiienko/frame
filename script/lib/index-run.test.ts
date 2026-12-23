@@ -544,15 +544,22 @@ test('the test step logs the source its gate row logs', () => {
 test('a gate under a test writes no row, its test step neither', () => {
   const { gate } = peerStaged();
   const state = mkdtempSync(join(tmpdir(), 'index-run-state-'));
+  const step = `bash ${ join(root, 'script/test-commit.sh') } true`;
 
-  const run = gate(`bash ${ join(root, 'script/test-commit.sh') } true`, {
-    PATH:    bunStub(),
-    X_STATE: state,
-    X_TEST:  '1',
+  const run = gate(step, { PATH: bunStub(), X_STATE: state, X_TEST: '1' });
+  // another runner, with no mark of ours: the live log is the one under HOME
+  const other = gate(step, {
+    HOME:     state,
+    NODE_ENV: 'test',
+    PATH:     bunStub(),
+    X_STATE:  '',
+    X_TEST:   '',
   });
 
   expect(run.status, run.stderr).toBe(0);
-  expect(readdirSync(state)).toEqual([]);
+  expect(other.status, other.stderr).toBe(0);
+  const rows = readdirSync(state, { encoding: 'utf8', recursive: true });
+  expect(rows.filter((file) => file.endsWith('.log'))).toEqual([]);
 });
 
 test("a gate's staged diff names only the commit's files", () => {

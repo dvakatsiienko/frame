@@ -21,11 +21,11 @@ var modDir = regexp.MustCompile(`^home/\.claude/plugin-x/mods/[^/]+/`)
 // the commit hook only reports (lefthook must never rewrite files it holds aside), so the
 // format runs here, before staging, on the named paths alone; a failure is left for the hook to name
 func format(tree string, paths []string) string {
-	polish := filepath.Join(tree, polishBin)
-	if len(paths) == 0 || !exists(filepath.Join(tree, polishConfig)) || !exists(polish) {
+	if len(paths) == 0 || !exists(filepath.Join(tree, polishConfig)) || !exists(filepath.Join(tree, polishBin)) {
 		return "no oxc-polish here, skipped"
 	}
-	_, _ = run(tree, nil, "", polish, paths...)
+	// `bun x --bun` reaches the oxfmt it starts, whose shebang names node; the bin run by its path does not
+	_, _ = run(tree, nil, "", "bun", append([]string{"x", "--bun", "--no-install", "oxc-polish"}, paths...)...)
 	return "oxc-polish on " + plural(len(paths), "path")
 }
 

@@ -11,9 +11,9 @@ minimumReleaseAgeExcludes = ["oxc-config-polished"]
 
 [run]
 shell = "system"
-# frame's scripts name bun themselves. 📌 true here broke the push: bun's stand-in has no `node --version` (bun 1.5.0, 19 Dec), which
-# turbo.sh and toolchain-sync read
-bun = false
+# a package's launcher that names node (`#!/usr/bin/env node`) runs on bun too, under `bun run`; frame's own scripts name bun themselves.
+# 📌 bun's stand-in for node has no `node --version` (bun 1.5.0): a script that asks node its version looks past it (toolchain-sync.ts)
+bun = true
 silent = true
 
 [test]

@@ -25,16 +25,6 @@ const kept: readonly Kept[] = [
     why: 'installs node on a cloud machine and reports it',
   },
   {
-    at:  'script/toolchain-sync.ts',
-    has: "'node', '--version'",
-    why: 'pins the node version, so it asks node',
-  },
-  {
-    at:  'script/turbo.sh',
-    has: 'X_TURBO_NODE:-',
-    why: 'node’s version is in turbo’s key until slice B drops it',
-  },
-  {
     at:  'home/.claude/sline/model.go',
     has: 'runCommand("node", "--version")',
     why: 'shows the version',
@@ -127,9 +117,12 @@ const spawnInPython = new RegExp(String.raw`\[\s*["']${ word }["']\s*,`);
 const spawnInGo = new RegExp(
   String.raw`\b(?:Command|CommandContext|LookPath|runCommand|runCmd|cmdIn|run)\((?:(?:[\w.]+|"[^"]*"),\s*)*"${ word }"|\[\]string\{(?:[\w.]+,\s*)*"${ word }",\s*(?:[a-zA-Z]|"[^"]*\.[cm]?[jt]s")`,
 );
-// oxc-polish opens with a bun shebang; every other shim we install opens with node's
+// oxc-polish opens with a bun shebang; every other shim we install opens with node's. 📌 the oxfmt it starts names node: its two
+// callers here, x lane commit and the edit hook, say `bun x --bun`
 const launcher =
   /(?<!bun (?:--bun )?(?:\S*\/)?)node_modules\/\.bin\/(?!oxc-polish\b)[\w-]+/;
+// `bun x` starts that shim on node too, `run.bun` or not: only its own --bun keeps it on bun
+const packageRun = /\bbun(?:x| x)\s+(?!(?:-\S+\s+)*--bun\b)[\w@$"'-]/;
 // a pattern that knows a command by the word node alone misses it once it says bun
 const recogniser = /^(?!.*\bbun\b).*(?:\\b|\\s|[(|^])node(?:\\s|\\b|\|)/;
 const shebang = /^#!.*\b(?:node|npx|tsx)\b/;
@@ -178,7 +171,10 @@ function rulesOf(
     return /(?:^|\/)(?:package|settings[\w.-]*|hooks|programs|keys|\.?mcp)\.json$/.test(
       file,
     )
-      ? { comment: slashes, rules: [ /"(?:command|[\w:.-]+)":\s*".*/, launcher ] }
+      ? {
+          comment: slashes,
+          rules:   [ /"(?:command|[\w:.-]+)":\s*".*/, launcher, packageRun ],
+        }
       : null;
   if (file.endsWith('.py'))
     return { comment: hash, rules: [ spawnInPython, launcher, recogniser ] };
@@ -204,6 +200,7 @@ function rulesOf(
         shellQuotedPath,
         /:\s+(?:['"])?(?:\S*\/)?(?:node|npx)\s+\S/,
         launcher,
+        packageRun,
         recogniser,
       ],
     };
@@ -237,7 +234,7 @@ export function nodeStarts(file: string, text: string): string[] {
       : line;
     if (
       isJson
-        ? jsonStarts(line) || launcher.test(line)
+        ? jsonStarts(line) || launcher.test(line) || packageRun.test(line)
         : read.rules.some((rule) => rule.test(call))
     )
       found.push(call.trim());
@@ -331,6 +328,17 @@ const planted: readonly (readonly [
     'exec "$dir/node_modules/.bin/turbo" "$@"',
   ],
   [ 'a launcher in go', 'a.go', '\tbin := "node_modules/.bin/biome"' ],
+  [
+    'a package run with no --bun',
+    'lefthook.yaml',
+    '      run: bun x --no-install oxlint --quiet {staged_files}',
+  ],
+  [
+    'a package with a bun shebang, run with no --bun',
+    'lefthook.yaml',
+    '      run: bun x --no-install oxc-polish --check {staged_files}',
+  ],
+  [ 'a package run by a variable', 'a.sh', 'bunx "$tool" --fix' ],
   [ 'a variable’s default', 'a.sh', 'cmd=${RUN:-node a.ts}' ],
   [ 'a wrapper with flags', 'a.sh', 'timeout -k 5 20 node a.ts' ],
   [ 'env with a flag', 'a.sh', 'env -u X node a.ts' ],
@@ -414,6 +422,12 @@ test.each([
   ],
   [ 'the engines field', 'package.json', '    "node": ">=26.15.0"' ],
   [ 'bun', 'package.json', '    "a": "bun ./a.ts",' ],
+  [
+    'a package run under bun',
+    'lefthook.yaml',
+    '      run: bun x --bun --no-install oxlint --quiet {staged_files}',
+  ],
+  [ 'its flags the other way', 'a.sh', 'bun x --no-install --bun oxlint' ],
   [ 'a launcher under bun', 'a.sh', 'bun --bun node_modules/.bin/turbo run' ],
   [
     'a launcher with a bun shebang',

@@ -284,56 +284,55 @@ else
   echo "bytes checker not found — skipped"
 fi
 
-echo "-- gh watch (every github issue/pr link in _reminders.md and mods/workarounds.md + every issue dima filed outside his repos; a change prints once, state in gh-watch-seen.tsv) --"
-GH_SEEN="$HOME/.claude/shelf/gh-watch-seen.tsv"
-touch "$GH_SEEN"
-# an authored issue is watched while open, plus the one boot that sees it close
-authored=$(timeout 15 gh search issues --author dvakatsiienko --limit 100 --json url,state \
-  --jq '.[] | select(.url | test("github.com/dvakatsiienko/") | not) | "\(.url) \(.state)"' 2>/dev/null |
-  while read -r u s; do
-    if [ "$s" = "open" ] || awk -F'\t' -v u="$u" '$1 == u && $2 ~ /^open/ { f = 1 } END { exit !f }' "$GH_SEEN"; then
-      printf '%s\n' "$u"
-    fi
-  done)
+echo "-- gh watch (every github issue/pr link in _reminders.md and mods/workarounds.md + every issue dima filed outside his repos: an open one gets a changedetector watch) --"
 CD_STORE="$HOME/.local/share/x-changedetector/data/changedetection.json"
 cd_key=$(jq -r '.settings.application.api_access_token // empty' "$CD_STORE" 2>/dev/null)
 cd_json=$(timeout 10 curl -sf -H "x-api-key: $cd_key" http://127.0.0.1:7390/api/v1/watch) || cd_json=""
-# one watcher per url: an issue changedetector watches is its alone, never pinged twice
 cd_issue_urls=$(printf '%s' "$cd_json" | jq -r '.[]?.url | sub("api.github.com/repos/"; "github.com/")' 2>/dev/null | grep -o 'https://github.com/[^/]*/[^/]*/\(issues\|pull\)/[0-9]*' | sort -u)
-gh_urls=$( { grep -ho 'https://github.com/[^/)]*/[^/)]*/\(issues\|pull\)/[0-9]*' "$HOME/frame/_clio/memory/_reminders.md" "$HOME/frame/home/.claude/plugin-x/mods/workarounds.md"; printf '%s\n' "$authored"; } | grep . | sort -u | comm -23 - <(printf '%s\n' "$cd_issue_urls"))
-gh_ok=0 gh_changed=0 gh_state=""
-# the fetches run 8 at a time (27 links one by one took 17 s of a 44 s boot, first system checkup 10-19)
-gh_now=$(printf '%s\n' "$gh_urls" | grep . | xargs -P 8 -I{} sh -c '
-  api=$(printf "%s" "$1" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
-  now=$(timeout 10 gh api "$api" --jq "[.state, (.state_reason // \"\"), (.pull_request.merged_at // \"\"), ([.labels[].name] | join(\",\")), (.comments | tostring)] | join(\" · \")" 2>/dev/null) && printf "%s\t%s\n" "$1" "$now"
-' _ {})
-while IFS=$'\t' read -r url now; do
-  [ -z "$url" ] && continue
-  gh_ok=$((gh_ok + 1))
-  gh_state="$gh_state$url	$now
-"
-  before=$(awk -F'\t' -v u="$url" '$1 == u { print $2 }' "$GH_SEEN")
-  if [ "$before" != "$now" ]; then
-    gh_changed=$((gh_changed + 1))
-    echo "🐙 $url — ${before:-new} → $now"
+if [ -z "$cd_json" ]; then
+  fail "gh watch: changedetector did not answer, no link was checked"
+else
+  gh_fails=$fails
+  authored=$(timeout 15 gh search issues --author dvakatsiienko --state open --limit 100 --json url \
+    --jq '.[].url | select(test("github.com/dvakatsiienko/") | not)' 2>/dev/null) ||
+    fail "gh watch: the search for dima's issues did not answer"
+  # «url reason» per unwatched url; a /pull/ link is watched under its /issues/ form
+  gh_want=$( {
+    grep -o 'https://github.com/[^/)]*/[^/)]*/\(issues\|pull\)/[0-9]*' "$HOME/frame/_clio/memory/_reminders.md" "$HOME/frame/home/.claude/plugin-x/mods/workarounds.md" |
+      sed -E 's#^.*/([^/:]+):(https:.*)$#\2 linked from \1#'
+    printf '%s\n' "$authored" | sed '/./!d; s/$/ filed by dima/'
+  } | awk 'NR == FNR { seen[$1] = 1; next } { key = $1; sub("/pull/", "/issues/", key) } !seen[key]++' <(printf '%s\n' "$cd_issue_urls" | sed 's#/pull/#/issues/#') -)
+  # 8 at a time; only a linked url needs a state read, the search returned open ones; a closed one is silent
+  gh_out=$(printf '%s\n' "$gh_want" | grep . | xargs -P 8 -I{} sh -c '
+    url=${1%% *} why=${1#* }
+    if [ "$why" != "filed by dima" ]; then
+      api=$(printf "%s" "$url" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
+      state=$(timeout 10 gh api "$api" --jq .state 2>/dev/null) || { echo "no state from github: $url"; exit 0; }
+      [ "$state" = open ] || exit 0
+    fi
+    if timeout 20 bun run --cwd "$HOME/frame" --silent x-changedetector:watch-add "$url" --why "$why" >/dev/null 2>&1; then
+      echo "👀 watch added: $url"
+    else
+      echo "watch-add failed: $url"
+    fi
+  ' _ {})
+  while read -r line; do
+    case "$line" in
+      "") ;;
+      "👀 "*) echo "$line" ;;
+      *) fail "gh watch: $line" ;;
+    esac
+  done <<< "$gh_out"
+  if [ -z "$gh_out" ] && [ "$fails" = "$gh_fails" ]; then
+    echo "every followed issue is in changedetector"
   fi
-done <<< "$gh_now"
-gh_total=$(printf '%s\n' "$gh_urls" | grep -c .)
-if [ "$gh_ok" -lt "$gh_total" ]; then
-  fail "gh watch: $gh_ok of $gh_total links answered"
-fi
-if [ "$gh_ok" -gt 0 ]; then
-  # a link that did not answer keeps its last known state, or its next answer reads as new
-  gh_missed=$(awk -F'\t' 'NR == FNR { got[$1] = 1; next } !($1 in got)' <(printf '%s' "$gh_state") "$GH_SEEN" | grep -F -f <(printf '%s\n' "$gh_urls" | grep .))
-  printf '%s%s\n' "$gh_state" "$gh_missed" > "$GH_SEEN"
-  if [ "$gh_changed" -eq 0 ]; then echo "$gh_ok watched, no change"; fi
 fi
 
 echo "-- x-changedetector (changed since last viewed; the key is the app's own, read from its datastore) --"
 if [ -n "$cd_json" ]; then
   # a watched issue fixed upstream (closed completed, or a merged pr) leaves the list, named once;
   # a duplicate or an unmerged close stays: the problem is not solved
-  # the checks run 8 at a time, like the gh watch above
+  # the checks run 8 at a time, like the watch adds above
   printf '%s\n' "$cd_issue_urls" | grep . | xargs -P 8 -I{} sh -c '
     api=$(printf "%s" "$1" | sed -E "s#https://github.com/([^/]+)/([^/]+)/(issues|pull)/([0-9]+)#repos/\1/\2/issues/\4#")
     [ "$(timeout 10 gh api "$api" --jq "if .pull_request then (.pull_request.merged_at != null) else (.state_reason == \"completed\") end" 2>/dev/null)" = "true" ] &&

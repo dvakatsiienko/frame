@@ -9,9 +9,8 @@ export TURBO_TELEMETRY_DISABLED=1 TURBO_NO_UPDATE_NOTIFIER=1
 X_TURBO_GIT=${X_TURBO_GIT:-$(git --version 2>/dev/null || true)}
 X_TURBO_GO=${X_TURBO_GO:-$(go env GOVERSION 2>/dev/null || true)}
 X_TURBO_BUN=${X_TURBO_BUN:-$(bun --version 2>/dev/null || true)}
-X_TURBO_NODE=${X_TURBO_NODE:-$(node --version 2>/dev/null || true)}
 X_TURBO_CLAUDE=${X_TURBO_CLAUDE:-$(claude --version 2>/dev/null | awk 'NR == 1 { print $1 }' || true)}
-export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE
+export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_CLAUDE
 # keys of one task each, never global: herdr's types the typecheck reads from outside the repo, and the staged list that picks a commit's
 # related tests
 # with no herdr (an empty HOME, ci) or no index each hashes nothing, never a failed run under pipefail

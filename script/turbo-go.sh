@@ -2,7 +2,7 @@
 # one piece task's go suite: x's in the vm `vm-go-test` through the cpu budget, which logs its row and its leg in x's own log,
 # sline's on the mac in an empty HOME; extra args after the suite reach go test; refused with a version turbo keys on unset, so no run stores a green under none (FRM-740)
 set -euo pipefail
-for key in X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_NODE X_TURBO_CLAUDE; do
+for key in X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_CLAUDE; do
     [ -n "${!key:-}" ] || {
         echo "turbo-go: $key unset; run through \`bun run turbo\`, which keys the cache on it" >&2
         exit 2

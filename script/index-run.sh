@@ -189,8 +189,9 @@ if [ "$(git config --local core.bare)" = true ]; then
     echo "index-run: a gate in this commit set core.bare=true in the shared repo, put back; seen after: $*" >&2
     step_code=1
 fi
-# a nested run under a test is a fixture, not a gate; X_TEST is set in every test worker, whichever runner starts it
-if [ -z "${X_TEST:-}" ]; then
+# a nested run under a test is a fixture, not a gate: our runner sets X_TEST, and any other test runner sets NODE_ENV=test, kept out of
+# the live log unless the test names a state dir of its own
+if [ -z "${X_TEST:-}" ] && { [ "${NODE_ENV:-}" != test ] || [ -n "${X_STATE:-}" ]; }; then
     step_state=${X_STATE:-$HOME/.local/state/x}
     mkdir -p "$step_state"
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$step_start" "$step_load" "$step_source" "$INDEX_RUN_BRANCH" "$step_head" "$SECONDS" "$step_code" "$*" "$step_cpu" >>"$step_state/gate-steps.log"

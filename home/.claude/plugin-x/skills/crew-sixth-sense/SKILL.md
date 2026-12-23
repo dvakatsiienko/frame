@@ -40,8 +40,7 @@ then gather what you verify against; nothing else counts as a criterion:
 
 ## step 1 — run the thing, then read the diff
 
-execution first, reading second: every false green this fleet shipped came from a reviewer that
-read prose and ran nothing.
+execution first, reading second.
 
 1. **the tree** — in frame, from a checkout, `x lane verify-tree <pr url | main:<sha>>`: a seeded, unlocked worktree, its path
    printed; a later round moves it to the new head, read its sha back first. elsewhere,
@@ -57,8 +56,7 @@ read prose and ran nothing.
    reds for the same break; a dearer old one is noted. a line proven by a live run or a type is no gap.
 4. **every exit line, the failing path too** — drive the given/when, observe the then; a state change runs end to end.
    - **the break pass**, round 1: write each changed state's contract from the ticket before the diff (before, after, never); then ≤3 probes a state, 9 and 15 min in all — the action twice at once, a slow or failed network, a hostile input, a door run on the state its refused command would hit, a config pr's own consumer in dry run; a toolchain or formatter pr also proves bun's lockfile rewrite changes 0 lines (`bun install --lockfile-only && git diff --stat bun.lock`). a reproduced break of an exit line or the want refutes, any other is a `decision`.
-5. **the want, not only the lines** — does the shipped thing do what dima wanted, used the way he
-   will use it? every line ✅ while the want is missed is a refutation that names the gap.
+5. **the want, not only the lines** — does the shipped thing do what dima wanted, used his way? every line ✅ with the want missed is a refutation naming the gap.
 6. **the diff, as a hostile maintainer** — does every hunk trace to the ticket? what does the new
    code trust, and who controls it? which caller breaks? which doc did it make false (grep the old
    names and behaviours)? which behaviour did nobody ask for — sound, autoplay, decorative motion,
@@ -71,11 +69,12 @@ read prose and ran nothing.
 
 codie reads no reviewer; you do.
 
+- after the first clean of a piece people see: `uxhunter`, 3 runs a goal, 2 of 3 counts; 1 run rechecks a fix.
 - **read through `helper-lite`** — `x gh pr <n>` returns the three comment feeds in one envelope, each
   comment as author, `path:line` and body.
 - **gate before triage** — the ci reviewer's P0/P1 first, the rest only when that set is empty;
   from round 2 on, P0 only.
-- **reproduce or refute** each finding. one you could not reproduce goes out as `unconfirmed`.
+- **reproduce or refute** each finding. one not reproduced goes out as `unconfirmed`.
 - **a finding names the class**; `REVIEW.md` first; from round 2, the new diff only, old probes rerun on head and base.
 - codie's local review chain is its own pre-verification, not yours.
 - a second read goes to `wisphunter`: the range or a diff file, axis, consumers. a `mods/` diff: `mods-verify`; a guard rule's live exit: `bun mods:probe`. a mods suite: whole at the head only (his o37).

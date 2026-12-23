@@ -28,7 +28,6 @@ const DAY_MS = 86_400_000;
 // the cards the fleet spawns by name; any other type counts as `other`
 const CARDS = [
   'fork',
-  'fresh-eyes',
   'general-purpose',
   'helper',
   'helper-lite',
@@ -36,6 +35,7 @@ const CARDS = [
   'researcher',
   'retro',
   'scout',
+  'uxhunter',
   'wishkeeper',
   'wisphunter',
   'workflow-subagent',

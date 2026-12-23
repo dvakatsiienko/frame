@@ -10,7 +10,6 @@ const keys = {
   X_TURBO_CLAUDE: 'c',
   X_TURBO_GIT:    'git',
   X_TURBO_GO:     'g',
-  X_TURBO_NODE:   'n',
 };
 
 function run(task: string, env: NodeJS.ProcessEnv) {

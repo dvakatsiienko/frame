@@ -31,8 +31,9 @@ owed_mark() {
     printf '%s' "$state/owed-trees/$tree"
 }
 log_row() {
-    # a test that runs this script is a fixture, no commit
+    # a test that runs this script is a fixture, no commit; the same two marks as index-run.sh's row
     [ -z "${X_TEST:-}" ] || return 0
+    [ "${NODE_ENV:-}" != test ] || [ -n "${X_STATE:-}" ] || return 0
     printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$start" "$load" "${branch:-detached}" "$mode" "$staged" "$(git rev-parse --short HEAD)" "$SECONDS" "$code" "${INDEX_RUN_SOURCE:-other}" "code=$n_code,config=$n_config,asset=$n_asset,other=$n_other" "$was" >>"$state/test-commit.log"
 }
 

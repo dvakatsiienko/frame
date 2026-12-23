@@ -33,7 +33,6 @@ const STARTERS = {
   crow:          'crow',
   designer:      'designer',
   "dima's rule": 'dima',
-  'fresh-eyes':  'fresh-eyes',
   helper:        'helper',
   'helper-lite': 'helper-lite',
   'main clio':   'clio',
@@ -44,6 +43,7 @@ const STARTERS = {
   scout:         'scout',
   'sixth sense': 'sixth-sense',
   starry:        'starry',
+  uxhunter:      'uxhunter',
   wishkeeper:    'wishkeeper',
   wisphunter:    'wisphunter',
 } as const;
@@ -54,7 +54,7 @@ export const STARTER_WORDS =
   "crow, wishkeeper, codie, sixth sense, wing N, main clio, designer, dima's rule, plain cc, starry, a card";
 // the cards a refusal spells out; the tool's text names them only as «a card», its 4096 chars being full
 const CARD_WORDS =
-  'researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, fresh-eyes';
+  'researcher, retro, scout, wisphunter, messhunter, helper, helper-lite, uxhunter';
 const isStarter = (who: string): who is Starter => Object.hasOwn(STARTERS, who);
 // the two a relay must say which one of
 const isMember = (who: string) => who === 'codie' || who === 'sixth sense';

@@ -974,9 +974,9 @@ test('a starter off the list, with no which-one, or with a lane it cannot have i
   const refused: [unknown, RegExp][] = [
     [
       { who: 'gardener' },
-      new RegExp(`use ${ STARTER_WORDS } \\(researcher, .*fresh-eyes\\)$`),
+      new RegExp(`use ${ STARTER_WORDS } \\(researcher, .*uxhunter\\)$`),
     ],
-    [ 'crow', /from is an object.*a card \(researcher, .*fresh-eyes\)$/ ],
+    [ 'crow', /from is an object.*a card \(researcher, .*uxhunter\)$/ ],
     [{ who: 'codie' }, /lane and ticket, or a topic/ ],
     [{ lane: 'mods', who: 'codie' }, /lane and ticket, or a topic/ ],
     [{ ticket: 'FRM-1', topic: 'x', who: 'sixth sense' }, /never both/ ],

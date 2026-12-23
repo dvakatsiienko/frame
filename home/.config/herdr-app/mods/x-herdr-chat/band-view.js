@@ -400,7 +400,7 @@ export function createBand({
 
   /**
    * a band button as T11's toggles: off, an ink 16 % edge on no ground and a faded emoji; on, white with a 1.5 px ink
-   * edge; the override on is lime (dima, 23 Dec); near its second wind, a still blue edge (FRM-620:W47)
+   * edge; the override on is pink (dima, 23 Dec); near its second wind, a still blue edge (FRM-620:W47)
    * @param {import('./band.js').BandButton} btn @param {Theme} t
    */
   function bandChip(btn, t) {

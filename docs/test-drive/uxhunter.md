@@ -6,17 +6,17 @@ dies-when: the verdict line below is written
 fits: sixth-sense
 ---
 
-# fresh-eyes — the blind first-time-user subagent card 🐠
+# uxhunter — the blind first-time-user subagent card 🐠
 
 Ticket: FRM-407
 
 **built:** 2026-10-21, [FRM-407](https://linear.app/x-com/issue/FRM-407) (the shape lives in the ticket); `until:` is 14 days from the build. until moved 2026-10-29 (dima o36): the trial resumes on speak v2's first screen PR, the next web lane. open: the planted-confusion run and a first real app run.
 
-**test card:** we believe fresh-eyes finds where a first-time user gets lost that sixth sense and dima's own look miss · we test it by on-demand runs on apps without a login (chords, speak, atelier) whenever a screen changes · we measure per goal: stuck spots, true or false by dima's call, the 2-of-3 agreement rate, the control run's false spots, tokens and dollars for the 3 parallel runs, wall time · we're right if at least 1 true stumble sixth sense missed turns up per 3 goals, at most 1 in 3 reported spots is false, and one goal costs under 10 minutes of wall time
-**the habit until the verdict** (dima, 2026-12-02: «lets keep habit of running fresh eyes so we collect evidence and decide keep it or not»): every merged change to a web screen of speak, chords or atelier gets one fresh-eyes round that turn, 3 runs per goal, the shots dir made first; clio grades each spot true or false, folds the true ones into the app's wisps stash, and logs the round here
+**test card:** we believe uxhunter finds where a first-time user gets lost that sixth sense and dima's own look miss · we test it by on-demand runs on apps without a login (chords, speak, atelier) whenever a screen changes · we measure per goal: stuck spots, true or false by dima's call, the 2-of-3 agreement rate, the control run's false spots, tokens and dollars for the 3 parallel runs, wall time · we're right if at least 1 true stumble sixth sense missed turns up per 3 goals, at most 1 in 3 reported spots is false, and one goal costs under 10 minutes of wall time
+**the habit until the verdict** (dima, 2026-12-02: «lets keep habit of running fresh eyes so we collect evidence and decide keep it or not»): every merged change to a web screen of speak, chords or atelier gets one uxhunter round that turn, 3 runs per goal, the shots dir made first; clio grades each spot true or false, folds the true ones into the app's wisps stash, and logs the round here
 **widened** (dima, 2026-12-23: «run Fresh Eyes more frequently, maybe before each meaningful chunk or even slice is merged as a part of verification rounds»): a piece that changes what a person sees in a web app, vellum too, gets its round before its merge, after the sixth sense's first clean read; true spots go back to codie in the same round, a piece with nothing to see gets none
 **kill rule:** 3 goals in a row with no true spot, or the control run flags a false spot twice
-**at the verdict:** adopted → rethink the code-review card's name, wisphunter vs sharp-eyes as fresh-eyes' pair (dima, 2026-10-29, FRM-455)
+**at the verdict:** adopted → rethink the code-review card's name, wisphunter vs sharp-eyes as uxhunter's pair (dima, 2026-10-29, FRM-455)
 
 ## stress list
 - the blind door (a PreToolUse hook on `agent_type`) — its first run — `cat`, the Read tool off its shots dir, `view-source:`, `/src/…`, a source map, `file://`: each refused, yes or no
@@ -43,5 +43,6 @@ Ticket: FRM-407
 - 2026-12-23 02:50 · vellum's canvas, its first page on a test server (6a's branch), run by clio on dima's word · 5 goals, phone and keyboard among them, 3 runs, 15 of 15 reached, 5 dead ends · ~90 s wall for all three, 52k + 44k + 50k tokens · 3 spots hit by 3 of 3: a return arrow drawn on top of the forward ones, arrows that start from nothing, a phone view too small to read before a tap · clio's grade, dima's call open: 3 true, 0 false; the coder knew of the overlapping words, not that the way back can't be read · harness slip: the brief named the wrong pair of arrows as the known mistake, all three said so and went on
 - 2026-12-23 05:27 · vellum's canvas, a drawing made by one command and remarks on it (6b's branch), run by clio on dima's word · 6 goals, 3 runs on three practice servers, 18 of 18 reached, 0 dead ends · ~95 s wall for all three, 55k + 66k + 59k tokens · 2 spots hit by 3 of 3: whether a remark has arrived before «send», and a press on «send» that answers nothing · clio's grade, dima's call open: 2 true, 0 false; the first is round 2's «did it arrive» again, on a new page: the words of that state are one place's job, not each page's
 - 2026-12-23 07:29 · vellum, a real design page inside a drawing (#255, 2e00402c), run by clio on dima's word · 6 goals, 3 runs on three practice servers, 18 of 18 reached, 1 dead end · ~2 min wall for all three, 56k + 64k + 65k tokens · 4 spots hit by 3 of 3: no way back from the loupe to the drawing, a change in the woken page that is gone without a word, a comment the loupe doesn't know of, who «any agent» is · clio's grade, dima's call open: 3 true, 1 false for his eyes (he knows what an agent is) · the sixth sense's clean on the same head an hour before had none of the four
+- 2026-12-23 · renamed from fresh-eyes to uxhunter on dima's tick, and it now also hunts by keyboard, at phone width and for text that is hard to read; the sixth sense runs it, clio too
 
 ## verdict

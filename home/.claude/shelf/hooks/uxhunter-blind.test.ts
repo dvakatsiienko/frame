@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 
-import { verdict } from './fresh-eyes-blind.ts';
+import { verdict } from './uxhunter-blind.ts';
 
 const shots = '/tmp/fe/shots';
 const bash = (command: string) => verdict('Bash', { command }, shots);
 
-describe('fresh-eyes-blind', () => {
+describe('uxhunter-blind', () => {
     test('lets a plain agent-browser call on the local build through', () => {
         expect(bash('agent-browser open http://localhost:7373/')).toBeUndefined();
         expect(bash('agent-browser click @e3')).toBeUndefined();
