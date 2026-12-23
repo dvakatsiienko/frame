@@ -4,9 +4,9 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: open
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-21T17:05:00Z'
+updated_date: '2026-12-23T22:00:30Z'
 field_updated_at:
-  content: '2026-12-21T17:05:00.646Z'
+  content: '2026-12-23T22:00:30.762Z'
 labels:
   - s
 dependencies: []
@@ -81,4 +81,6 @@ kept: 2026-12-19 — the order today: herdr's rest → Bun whole → one visit t
 kept: 2026-12-21 — the order stands: herdr's rest runs since 07:06, then Bun whole, bytes once, cc mods, cli, the home folder
 
 19:10 the order, his words (PK-349:W3170): iTrout whole (FRM-768) → frame on Oxc (FRM-766) → frame tests on Bun (FRM-763) → bytes (BYT-137) → cc mods, the guard fix first (FRM-773). replaces 19 Dec
+
+kept: 2026-12-24 — the summon plan his planning day of 25 Dec reads beside PK-509
 <!-- SECTION:NOTES:END -->

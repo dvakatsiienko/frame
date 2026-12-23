@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-22T05:33:44Z'
+updated_date: '2026-12-23T22:00:31Z'
 field_updated_at:
-  content: '2026-12-22T05:33:44.839Z'
+  content: '2026-12-23T22:00:31.216Z'
 labels:
   - xs
 dependencies: []
@@ -46,4 +46,6 @@ PK-506:W3 (2026-12-21 19:04, dima): A wisp: someone left a bunch of probes in th
 
 PK-506:W4 (2026-12-22 07:31, dima): Yesterday I closed your tab in herdr and you were properly gone from the Claude desktop app too: log one attempt that worked. Keep it open one more day; I close you this evening, and if you are removed properly again, it is fixed.
 attempt 1 that worked: his close of the main clio on 21 Dec evening, confirmed by him
+
+kept: 2026-12-24 — W4 waits for his word on a second clean close
 <!-- SECTION:NOTES:END -->
