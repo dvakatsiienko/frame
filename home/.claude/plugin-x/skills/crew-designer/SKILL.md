@@ -100,16 +100,16 @@ For each take, before any render:
 - start one canvas per job from the Design artifact type (`Artifact` quickstart, intent
   `design`); its own instructions win on how the canvas is filled — read them on the first run.
 - **one artboard per take, the key view only**, with real content from the brief, labelled by
-  axis position. states come later, on the pick.
+  axis position.
 - **board titles follow one scheme, the brief's own words**: `T<n> <take> · <view> · <state>`, the
   view and state names copied from the brief's View and States lines — `T1 columns-sound · admin ·
   1440 ideal`. dima points at a board by its title;
   a number is never reused.
 - **a title leads with its state** (dima, 2026-12-10: «it should be easy to spot»): 🟢 final, what the build follows, or ⚪ history, set
-  the moment a later board replaces it; one legend note on top lists the finals. the canvas keeps its whole history.
-- **the canvas reads like a magazine** (dima, 2026-12-23): what he compares stands side by side on one line; each look is a column, its
-  next pages under it in order, old versions far right. a new board joins its own column, never the next free spot; one he moved stays
-  there. before a round look at it whole: no board or title is covered.
+  the moment a later board replaces it; one legend note on top lists the finals.
+- **the canvas reads like a magazine and a timeline** (dima, 2026-12-23): the middle holds only what is live, compared screens side by side,
+  each look a column with its next pages under it. the round a board is superseded it moves aside, into one row from oldest to newest.
+  a new board joins its own column, never the next free spot; a live one he moved stays. before a round look at it whole: nothing covered.
 - author each take as a file in `jobs/<app>/takes/` and publish from there.
 - a label says what it does, a caption what to look at, in one short line. the board's copy is what ships.
 

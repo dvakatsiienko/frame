@@ -322,7 +322,7 @@ const planted: readonly (readonly [
     'a.sh',
     'exec "$dir/node_modules/.bin/turbo" "$@"',
   ],
-  [ 'a launcher in go', 'a.go', '\tbin := "node_modules/.bin/biome"' ],
+  [ 'a launcher in go', 'a.go', '\tbin := "node_modules/.bin/eslint"' ],
   [
     'a package run with no --bun',
     'lefthook.yaml',

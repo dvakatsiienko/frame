@@ -9,7 +9,7 @@ draft: true
 
 # refresh-lint-format
 
-keeps the fleet's linter and formatter choice true: Biome, oxlint + oxfmt, ESLint + Prettier, and Bun's own `bun lint` and `bun fmt`. born 2026-12-21 from BYT-38.
+keeps the fleet's linter and formatter choice true: oxlint + oxfmt, our pick, ESLint + Prettier, and Bun's own `bun lint` and `bun fmt`. born 2026-12-21 from BYT-38.
 
 ## the want
 

@@ -191,14 +191,14 @@ describe('receiptsOf', () => {
       toolUse('a', 'Bash', { command: 'pnpm test' }),
       toolResult('a', 'all green'),
       toolUse('b', 'Bash', { command: 'x lane commit' }),
-      toolResult('b', 'Exit code 1\nbiome refused\nmore', true),
+      toolResult('b', 'Exit code 1\nlint refused\nmore', true),
       toolUse('c', 'Read', { file_path: '/tmp/shot.png' }),
       toolResult('c', [{ source: {}, type: 'image' }]),
       toolUse('d', 'Edit', { file_path: '/tmp/a.ts' }),
     ]);
     expect(receipts.split('\n')).toEqual([
       '- Bash exit 0 · pnpm test',
-      '- Bash exit 1 · x lane commit · biome refused',
+      '- Bash exit 1 · x lane commit · lint refused',
       '- Read ok · /tmp/shot.png · [image: /tmp/shot.png]',
       '- Edit pending · /tmp/a.ts',
     ]);
@@ -221,13 +221,13 @@ describe('receiptsOf', () => {
     const receipts = receiptsOf([
       prompt('go'),
       toolUse('a', 'Bash', { command: `${ prefix } && x lane commit` }),
-      toolResult('a', 'exit 1\nbiome refused'),
+      toolResult('a', 'exit 1\nlint refused'),
       toolUse('b', 'Bash', { command: 'pnpm test; echo "exit $?"' }),
       toolResult('b', 'ok\nexit 0'),
     ]).split('\n');
     expect(receipts[ 0 ]).toContain('exit 1');
     expect(receipts[ 0 ]).toContain('x lane commit');
-    expect(receipts[ 0 ]).toContain('biome refused');
+    expect(receipts[ 0 ]).toContain('lint refused');
     expect(receipts[ 1 ]).toBe('- Bash exit 0 · pnpm test; echo "exit $?"');
   });
 

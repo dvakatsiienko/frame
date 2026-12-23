@@ -88,7 +88,7 @@
   - given `railway logs --help` and no bare `railway --help` this session, then it runs as typed and the model reads: `railway --help`, bare, lists its verbs — some clis run the verb under `<verb> --help`
   - given the cli's bare `--help` already ran, or its verb hint already fired this session, then no hint
   - given `x`, `gh`, `git` or `claude` (every verb parses `--help`), `obsidian` (refused instead), a script runner, or a shell word, then no hint
-  - given `pnpm dlx biome check --help`, `npx biome check --help` or `pnpx biome check --help` (also `bunx`, `pnpm exec`), then the hint names the package's own cli — `biome --help`, bare — never the runner (FRM-426)
+  - given `pnpm dlx eslint check --help`, `npx eslint check --help` or `pnpx eslint check --help` (also `bunx`, `pnpm exec`), then the hint names the package's own cli — `eslint --help`, bare — never the runner (FRM-426)
   - proof: tests/help.test.ts (every other clause, and `obsidian --help` / `obsidian x --help` in the no-hint list)
 - ⬜ a whole-tree `git stash` in a checkout another live session works in gets a hint, nothing refused (FRM-729:W23, dima's o13 pick a: codie's 11:02 stash in ~/frame set aside ~10 files of other sessions)
   - given `git stash`, `stash -u`, `stash push` or `stash save`, and another session whose process runs and whose registry record (`~/.claude/sessions/<pid>.json`, its `cwd`) sits in the same checkout by `git rev-parse --show-toplevel`, then it runs as typed and the model reads: another live session works in this checkout, so `git stash` sets its uncommitted work aside too; `git stash push -- <your paths>` takes only yours

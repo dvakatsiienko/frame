@@ -156,4 +156,4 @@ next to an id in the body. Say the hash.
   `git commit -- <paths>`, which also takes those files' unstaged hunks: it formats exactly those
   paths before staging, so a Bash-written file never meets the hook's format refusal.
 
-<!-- >/dev/null turned a biome refusal into a bare «exit 1» (2026-09-27). a peer's commit landed 18 s before a push and went out unchecked (2026-09-26). the format refusal: 19 flawlog sightings by 2026-10-04. -->
+<!-- >/dev/null turned a lint refusal into a bare «exit 1» (2026-09-27). a peer's commit landed 18 s before a push and went out unchecked (2026-09-26). the format refusal: 19 flawlog sightings by 2026-10-04. -->

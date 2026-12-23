@@ -28,17 +28,17 @@ LazyVim auto-loads exactly `config.options`, `config.keymaps`, `config.autocmds`
 - No dead code: no commented-out blocks, no unused specs.
 - `lazy-lock.json` is always committed together with plugin changes.
 
-## Formatting/linting policy (biome + prettier)
+## Formatting/linting policy (oxc + prettier)
 
-- **biome** owns: js, jsx, ts, tsx, json, jsonc, css, graphql — via conform's `biome-check` (format + organize imports + safe fixes) and the biome LSP for diagnostics. Config resolves per-project `biome.jsonc`, which extends the shared `biome-config-polished` npm package. No global biome config lives in this repo.
-- **prettier** owns only what biome can't: markdown, mdx, yaml, html, scss, less.
+- **oxc** owns: js, jsx, ts, tsx, json, jsonc, css. conform runs the project's own `oxc-polish`, never bare `oxfmt`, which wipes our look; the oxlint LSP gives diagnostics. No `oxfmt.config.ts` in the repo, or the file ignored: no format.
+- **prettier** owns the rest: graphql, markdown, mdx, yaml, html, scss, less.
 - The per-filetype lists in `lua/plugins/formatting.lua` intentionally *replace* the extras' appended defaults to prevent double-formatting.
 
 ## External dependencies
 
 - `tree-sitter-cli` and `stylua` come from the root `Brewfile`; nvim-treesitter's `main` branch needs the cli to compile parsers
 - node via fnm — mason package installs
-- Mason-managed: vtsls, tailwindcss-language-server, biome, prettier, lua-language-server
+- Mason-managed: vtsls, tailwindcss-language-server, oxfmt (the extra's, unused), prettier, lua-language-server
 
 ## Verification
 

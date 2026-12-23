@@ -87,7 +87,7 @@ export function helpScripts(command: string, cwd: string, ctx: Context) {
 const HELP_SAFE = new Set([ 'x', 'gh', 'git', 'claude', 'obsidian' ]);
 const SHELL_WORDS = new Set([ 'for', 'case', 'select', 'function', 'in' ]);
 // a package runner hands the words after the package to the package's own cli, so that cli is the one a hint names
-// (FRM-426: `pnpm dlx biome check --help` hinted `pnpm --help`)
+// (FRM-426: `pnpm dlx eslint check --help` hinted `pnpm --help`)
 const PKG_RUNNERS = new Set([ 'npx', 'bunx', 'pnpx' ]);
 function ranCli(c: Command) {
   const ops = operands(c.args);
