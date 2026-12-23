@@ -18,7 +18,13 @@ import {
   TOUCH_READ,
   touchedAtOf,
 } from './idle-clock.js';
-import { createMacHold, HOLD_ARGS, HOLD_TICK_MS } from './mac-hold.js';
+import {
+  createMacHold,
+  HOLD_ARGS,
+  HOLD_TICK_MS,
+  isPowerOf,
+  POWER_ARGS,
+} from './mac-hold.js';
 import { appendPress } from './press-write.js';
 import { createStatsRunner } from './runner.js';
 import {
@@ -272,10 +278,12 @@ export default class FleetStats extends View {
       const holdMac = createMacHold({
         afk,
         clock,
-        file: () => json(SETTINGS()),
-        hold: () => exec('/usr/bin/caffeinate', HOLD_ARGS),
-        log:  (reason) => console.error(`${ MOD }: ${ reason }`),
-        now:  Date.now,
+        file:      () => json(SETTINGS()),
+        hold:      () => exec('/usr/bin/caffeinate', HOLD_ARGS),
+        isOnPower: async () =>
+          isPowerOf((await exec('/usr/bin/pmset', POWER_ARGS)).stdout),
+        log: (reason) => console.error(`${ MOD }: ${ reason }`),
+        now: Date.now,
       });
       // at once too: a reload may come as the last hold is about to end
       cx.timer.after(0, holdMac);

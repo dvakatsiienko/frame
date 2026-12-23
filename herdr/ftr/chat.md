@@ -557,6 +557,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the row off, or a settings file that does not read, then AFK changes nothing about the lock; a lock by hand (⌃⌘Q) stays his
   - given a restart of herdr or a landing while 💨 is on, then the hold is taken up again by itself
   - and with «turns on by itself» on, then the hold starts 2 minutes before 💨 may come, since the Mac's own lock is set to the same 10 minutes and would win; a Mac set to lock sooner than «turns on after» is locked by then
+  - given the Mac on battery, or a read of its power that fails, then nothing holds it: unplugged, the hold is gone within 10 s and it sleeps and locks as ever (tilde, 23 Dec)
   - and a 💨 no open thread is left to end is over for the hold once he touches the Mac
   - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 4 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
 - ⬜ Tab walks a settings page (FRM-767)

@@ -451,7 +451,7 @@ export const pages = [
             default: false,
             key:     'stash.afk.holds-mac',
             title:   'keeps the Mac open',
-            why:     'it never sleeps or locks by itself while AFK is on, so anyone at it can use it',
+            why:     'on power, AFK stops sleep and the lock, so anyone at the Mac can use it',
           },
         ],
       },

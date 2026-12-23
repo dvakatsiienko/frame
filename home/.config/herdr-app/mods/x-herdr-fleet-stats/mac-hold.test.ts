@@ -6,6 +6,7 @@ import {
   HOLD_ARGS,
   HOLD_ROW,
   HOLD_TICK_MS,
+  isPowerOf,
 } from './mac-hold.js';
 
 // FRM-784: a Mac left open while he is not away, or one that locks before 💨 comes by itself, is the break only these catch
@@ -23,6 +24,7 @@ function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
     afk,
     isUnread:  false,
     now:       FROM,
+    power:     async () => "Now drawing from 'AC Power'\n -InternalBattery-0 80%",
     pressed:   [] as boolean[],
     rows,
     touchedAt: FROM,
@@ -60,8 +62,9 @@ function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
 
       return { code: codes.shift() ?? 0, stderr: 'refused' };
     },
-    log: (reason) => logs.push(reason),
-    now: () => at.now,
+    isOnPower: async () => isPowerOf(await at.power()),
+    log:       (reason) => logs.push(reason),
+    now:       () => at.now,
   });
   clock.start();
   /** time passes, the clock and the hold looking every 4 s */
@@ -93,6 +96,31 @@ test.each<[string, Afk | null, Record<string, unknown> | null, boolean]>([
   await r.pass(1);
   expect(r.holds.length > 0).toBe(isHeld);
 });
+
+test.each<[string, () => Promise<string>]>([
+  [ 'on battery', async () => "Now drawing from 'Battery Power'\n 80%" ],
+  [ 'with an answer that names no source', async () => '' ],
+  [ 'with a power read that fails', () => Promise.reject(new Error('no pmset')) ],
+])(
+  '%s the hold is let go at once, and taken up on power again',
+  async (_name, power) => {
+    const r = rig(ROW, ON);
+    const onPower = r.at.power;
+    r.at.touchedAt = FROM - MIN;
+    await r.pass(1);
+    const before = r.holds.length;
+    r.at.power = power;
+    await r.pass(1);
+    const without = r.holds.length;
+    r.at.power = onPower;
+    await r.pass(1);
+    expect([ before > 0, without, r.holds.length > without ]).toEqual([
+      true,
+      before,
+      true,
+    ]);
+  },
+);
 
 test('a hold ends by itself, and outlives a tick that failed', () => {
   expect(HOLD_ARGS.slice(0, 3)).toEqual([ '-d', '-i', '-t' ]);

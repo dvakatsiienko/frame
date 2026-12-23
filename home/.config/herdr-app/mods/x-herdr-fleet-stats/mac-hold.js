@@ -1,4 +1,4 @@
-// AFK keeps the Mac open (FRM-784): while his row is on and 💨 is in effect, each tick starts a hold on the display and on
+// AFK keeps the Mac open (FRM-784): on power, while his row is on and 💨 is in effect, each tick starts a hold on the display and on
 // sleep that ends by itself, the next one starting before it does. nothing is kept or stopped, so a herdr that quits, a
 // reload or a 💨 that ends leaves no hold behind
 
@@ -13,7 +13,11 @@ export const HOLD_TICK_MS = 4000;
 // no longer than his Mac may stay open once 💨 ends
 const HOLD_S = 10;
 export const HOLD_ARGS = [ '-d', '-i', '-t', String(HOLD_S) ];
+export const POWER_ARGS = [ '-g', 'batt' ];
 export const HOLD_ROW = 'stash.afk.holds-mac';
+
+/** what `pmset -g batt` says the Mac runs on; an answer it cannot read is no power @param {string} said */
+export const isPowerOf = (said) => said.includes("drawing from 'AC Power'");
 
 /** @param {Afk | null | undefined} afk @param {SettingsFile} file @param {Clock} clock @param {number} now */
 export function isHoldDue(afk, file, clock, now) {
@@ -28,16 +32,16 @@ export function isHoldDue(afk, file, clock, now) {
 
 /**
  * @param {{ afk: () => Promise<Afk | null | undefined>, clock: Clock, file: () => Promise<SettingsFile>,
- *   hold: () => Promise<{ code: number | null, stderr: string }>, log: (reason: string) => void, now: () => number }} deps
+ *   hold: () => Promise<{ code: number | null, stderr: string }>, isOnPower: () => Promise<boolean>, log: (reason: string) => void, now: () => number }} deps
  * @returns {() => Promise<void>} one tick
  */
-export function createMacHold({ afk, clock, file, hold, log, now }) {
+export function createMacHold({ afk, clock, file, hold, isOnPower, log, now }) {
   let hasLogged = false;
 
   return async () => {
     try {
       const [ is, set ] = await Promise.all([ afk(), file() ]);
-      if (!isHoldDue(is, set, clock, now())) return;
+      if (!isHoldDue(is, set, clock, now()) || !(await isOnPower())) return;
       const { code, stderr } = await hold();
       if (code !== 0) throw new Error(stderr.trim() || `exit ${ code }`);
       hasLogged = false;
