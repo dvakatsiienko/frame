@@ -121,8 +121,7 @@ const spawnInGo = new RegExp(
 const launcher =
   /(?<!bun (?:--bun )?(?:\S*\/)?)node_modules\/\.bin\/(?!oxc-polish\b)[\w-]+/;
 // `bun x` starts that shim on node too, `run.bun` or not: only its own --bun keeps it on bun
-const packageRun =
-  /\bbun(?:x| x)\s+(?!(?:-\S+\s+)*(?:--bun|oxc-polish)\b)[\w@$"'-]/;
+const packageRun = /\bbun(?:x| x)\s+(?!(?:-\S+\s+)*--bun\b)[\w@$"'-]/;
 // a pattern that knows a command by the word node alone misses it once it says bun
 const recogniser = /^(?!.*\bbun\b).*(?:\\b|\\s|[(|^])node(?:\\s|\\b|\|)/;
 const shebang = /^#!.*\b(?:node|npx|tsx)\b/;
@@ -332,6 +331,11 @@ const planted: readonly (readonly [
     'a package run with no --bun',
     'lefthook.yaml',
     '      run: bun x --no-install oxlint --quiet {staged_files}',
+  ],
+  [
+    'a package with a bun shebang, run with no --bun',
+    'lefthook.yaml',
+    '      run: bun x --no-install oxc-polish --check {staged_files}',
   ],
   [ 'a package run by a variable', 'a.sh', 'bunx "$tool" --fix' ],
   [ 'a variable’s default', 'a.sh', 'cmd=${RUN:-node a.ts}' ],
