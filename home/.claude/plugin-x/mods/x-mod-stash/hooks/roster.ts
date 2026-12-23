@@ -55,10 +55,9 @@ export type Registered = {
 // a lane's member as the registry knows it now: by its name first — a /clear mints a new session id under the same
 // name — the newest live one when two share it; else by its session id, an 8-char prefix of it, or its desktop id
 // (clio's wisp, 18:01: a linked `local_` id and a /clear both left the subcard at «0 asks»)
-export function memberOf(
-  rows: Pick<Registered, 'base' | 'hostId' | 'isAlive' | 'startedAt'>[],
-  member: string,
-) {
+export function memberOf<
+  R extends Pick<Registered, 'base' | 'hostId' | 'isAlive' | 'startedAt'>,
+>(rows: R[], member: string) {
   const live = rows.filter((r) => r.isAlive);
   const named = live
     .filter((r) => bare(r.base.name) === bare(member))
@@ -268,14 +267,18 @@ export async function openBoard($: EngineInterface) {
 export const bareTo = (to: string) => to.replace(/\s*\[[^\]]*\]$/, '');
 // the registry row a SendMessage `to` names: a name with or without its ref, a session id, a host id or a socket
 export function rowOfTo(rows: Registered[], to: string) {
+  return rowsOfTo(rows, to)[ 0 ];
+}
+// every live one: two threads may share a name, and the ref that parts them is on no registry row
+export function rowsOfTo(rows: Registered[], to: string) {
+  const live = rows.filter((r) => r.isAlive);
   const socket = to.match(/cc-socks\/(\d+)\.sock$/)?.[ 1 ];
-  if (socket) return rows.find((r) => r.isAlive && r.pid === Number(socket));
+  if (socket) return live.filter((r) => r.pid === Number(socket));
   const key = memberKey(bareTo(to));
+  const named = live.filter((r) => memberKey(r.base.name) === key);
+  const other = named.length ? undefined : memberOf(rows, bareTo(to));
 
-  return (
-    rows.find((r) => r.isAlive && memberKey(r.base.name) === key) ??
-    memberOf(rows, bareTo(to))
-  );
+  return other ? [ other ] : named;
 }
 // main clio or tilde by the record of the session the `to` names, never by the name it says
 export async function isToCoordinator($: EngineInterface, to: string) {

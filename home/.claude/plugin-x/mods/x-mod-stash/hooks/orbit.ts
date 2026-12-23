@@ -75,6 +75,7 @@ const isCommand = (q: string) => /[\s/]|^(?:pbcopy$|mcp__)/.test(q.trim());
 const quoted = (s: string) =>
   [ ...s.matchAll(/`([^`\n]+)`/g) ].map((m) => m[ 1 ] as string);
 // twin end
+export const pickSpans = (a: Pick<OrbitAsk, 'pick'>) => quoted(a.pick);
 
 // the one command a message asks to run (FRM-742): the single backtick span it holds, spacing aside; two spans, a fence or
 // none leave a yes nothing to tick, so a message asking several things still goes to orbit
@@ -94,10 +95,12 @@ export function onlyQuoted(text: string) {
 // quotes, a command of any length (FRM-661), so one the body turns down is no word of his (his o9 tick, 25 Nov); a pick
 // with none leaves what both quote. a path the text quotes stays, for x-mod-holds' pass: the guard stops no bare path
 export const allAsksTicks = (
-  asks: (Pick<OrbitAsk, 'id' | 'pick' | 'text'> & { herdrAt?: number })[],
+  asks: (Pick<OrbitAsk, 'id' | 'pick' | 'text' | 'wakes'> & {
+    herdrAt?: number;
+  })[],
   at: number,
 ): StashTick[] =>
-  asks.map(({ herdrAt, id, pick, text }) => ({
+  asks.map(({ herdrAt, id, pick, text, wakes }) => ({
     at,
     id,
     ...(herdrAt === undefined ? {} : { pressedAt: herdrAt }),
@@ -108,6 +111,7 @@ export const allAsksTicks = (
       ...quoted(pick),
     ],
     text,
+    ...(wakes?.length ? { wakes } : {}),
   }));
 
 // herdr's board writes one press per line of `~/.claude/shelf/orbit-ticks/<sid>.jsonl`, each `at` above the line before:

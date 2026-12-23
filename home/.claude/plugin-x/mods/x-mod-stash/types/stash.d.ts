@@ -249,6 +249,8 @@ export type OrbitAsk = AskOrigin & {
   text:         string;
   pick:         string;
   hiddenNote?:  string;
+  // the sessions behind the thread names its pick quotes, as they stood when it went up: a later rename or a twin is none
+  wakes?:       string[];
   // one https url or file path dima opens in a click (brief 8: proposals sat in scratch files he dug for)
   link?:        string;
   mark?:        'accepted' | 'rejected';
@@ -356,6 +358,8 @@ export type StashTick = {
   text:       string;
   targets:    string[];
   at:         number;
+  // the sessions its pick named when the ask went up: each takes one message while it is cold (FRM-784)
+  wakes?:     string[];
   // when he pressed it in herdr, the time x-mod-guard reads that same press by in herdr's own file
   pressedAt?: number;
 };

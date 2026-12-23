@@ -3,8 +3,9 @@ import type { On } from 'claude-code';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
 import { PARTS } from '../hooks/settings-store.ts';
 import { storeRead } from './emoji-store.ts';
-import { hostStore, processAnswer } from './fake-host.ts';
+import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { HIS_TRANSCRIPT } from './fixtures/his-transcript.ts';
+import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
@@ -35,6 +36,7 @@ function world(on: On, name = '🦉 clio') {
     ]),
   };
   hostStore(on, store);
+  heldReader(on, () => `${ PID }`);
   on('session.id', () => ({ value: SID }));
   on('env.get', () => ({ value: '/home' }));
   on('process.run', (_$, e) => {
@@ -57,7 +59,11 @@ function world(on: On, name = '🦉 clio') {
 
     return { value: undefined };
   });
-  on('fs.list', () => ({ value: [] }));
+  on('fs.list', (_$, e) => ({
+    value: Object.keys(files)
+      .filter((f) => f.startsWith(`${ e.path }/`) && f.endsWith('77.json'))
+      .map((f) => fileRow(f.slice(e.path.length + 1))),
+  }));
   on('ui.log', () => ({ value: undefined }));
   on('ui.render', ($, e) => $.ui.resolve(e).Box({}));
   on('session.start', (_$, e) => ({ cwd: e.cwd }));
@@ -191,6 +197,32 @@ const SCENARIOS: Record<string, Scenario> = {
     arm:   async () => undefined,
     fire:  ($) => say($, 'what does a cache read cost on opus?'),
     trace: /a cost question/,
+  },
+  'stash.cold': {
+    // a peer whose last turn is two hours old, by the mod's record and by its transcript
+    arm: async (_$, w) => {
+      w.files[ '/home/.claude/sessions/77.json' ] = JSON.stringify({
+        cwd:       '/work',
+        name:      '⚡ 🔧 cold',
+        // the one process this world says is alive
+        pid:       PID,
+        sessionId: 'cold-sid',
+        status:    'idle',
+      });
+      w.store.set('reply:cold-sid', { at: NOW - 120 * MIN });
+    },
+    fire: async ($, w) => {
+      const r = await $.tool.call({
+        message: 'go on',
+        to:      '⚡ 🔧 cold',
+        tool:    'SendMessage',
+      } as never);
+      w.lines.push(
+        (r as { deny?: string }).deny ?? '',
+        ...((r as { context?: string[] }).context ?? []),
+      );
+    },
+    trace: /⚡ 🔧 cold/u,
   },
   'stash.glide': {
     arm: async ($) => {
