@@ -52,6 +52,8 @@ type laneFacts struct {
 	quiet []quietLogLine
 	// what each thread says of itself, by session id
 	threads map[string]threadSays
+	// when each coordinator, by its owner label, last reached a thread, by the thread's session id
+	spokeTo map[string]map[string]int64
 	// when `thread:stop` was told to end each thread, by session id
 	stopped map[string]int64
 }
@@ -130,10 +132,11 @@ func stuckPings(lines []quietLogLine) []quietLogLine {
 	return stuck
 }
 
-// a member's newest [ask] or [done], while it took no turn since; a reviewer's [done] is its clean, which nobody answers
-func openPing(r hangRow, lines []quietLogLine) (quietLogLine, bool) {
+// a member's newest [ask] or [done], while it took no turn since and no word of its coordinator's reached it, which may
+// start none; a reviewer's [done] is its clean, which nobody answers
+func openPing(r hangRow, f laneFacts) (quietLogLine, bool) {
 	var ping quietLogLine
-	for _, l := range lines {
+	for _, l := range f.quiet {
 		isPing := l.Tag == "ask" || l.Tag == "done" && r.Role != "sixth-sense"
 		if l.SID == r.SID && isPing && l.At > ping.At && l.Verdict != "flushed" && l.Verdict != "push-failed" {
 			ping = l
@@ -142,6 +145,12 @@ func openPing(r hangRow, lines []quietLogLine) (quietLogLine, bool) {
 	// a [done] handed over to a review or a merge stands until real work follows it, never only a keep-hot ping
 	if ping.HandedOver {
 		return ping, r.Worked <= ping.At
+	}
+	// main speaks for every coordinator
+	for _, owner := range []string{hangTo(r), ping.To, ownerMain} {
+		if f.spokeTo[r.SID][owner] > ping.At {
+			return ping, false
+		}
 	}
 	return ping, ping.At > 0 && r.Began <= ping.At
 }
@@ -157,7 +166,7 @@ func isAtWork(r hangRow) bool { return r.State == "working" || r.State == "tool"
 // what an idle member's lane says of it: the minutes its idle may last and the words told past them; no words, no alarm
 func parkOf(r hangRow, rows []hangRow, f laneFacts, k hangKnobs) (int, string) {
 	card, isCarded := cardOf(r, f.cards)
-	if ping, isOpen := openPing(r, f.quiet); isOpen {
+	if ping, isOpen := openPing(r, f); isOpen {
 		if ping.HandedOver {
 			return 0, ""
 		}
@@ -264,7 +273,7 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 	// a member's standing reasons, whoever says them: its open ping first, since one sent after a park was told is news
 	keysOf := func(r hangRow) []string {
 		var keys []string
-		if ping, ok := openPing(r, f.quiet); ok {
+		if ping, ok := openPing(r, f); ok {
 			keys = append(keys, fmt.Sprintf("ping|%s|%d", r.SID, ping.At))
 		}
 		if card, ok := cardOf(r, f.cards); ok {
@@ -347,6 +356,35 @@ func standingOf(keys []string, sid string) []string {
 		}
 	}
 	return found
+}
+
+// the words of each coordinator that reached a thread, off the delivery ledger; one that restarted since is known by its
+// name, and a held line reached nobody yet
+func readSpokeTo(seen []hangSeen) map[string]map[string]int64 {
+	dir := ledgerDir()
+	if dir == "" {
+		return nil
+	}
+	owners := map[string]string{}
+	for _, s := range seen {
+		if s.Record != nil && ownerLabel(*s.Record) != "" {
+			owners[s.SID], owners[nameKey(s.Name)], owners[nameKey(s.Record.Display)] = ownerLabel(*s.Record), ownerLabel(*s.Record), ownerLabel(*s.Record)
+		}
+	}
+	delete(owners, "")
+	spokeTo := map[string]map[string]int64{}
+	for _, s := range seen {
+		lines, _ := ledgerLines(filepath.Join(dir, s.SID+".jsonl"))
+		last := map[string]int64{}
+		for _, l := range lines {
+			owner := cmp.Or(owners[l.FromSid], owners[nameKey(l.From)])
+			if owner != "" && l.Verdict != "held" && l.Tag != "notice" {
+				last[owner] = max(last[owner], l.At)
+			}
+		}
+		spokeTo[s.SID] = last
+	}
+	return spokeTo
 }
 
 func readThreadSays(seen []hangSeen) map[string]threadSays {

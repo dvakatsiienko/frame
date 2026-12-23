@@ -692,7 +692,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/lanes.json"}
 	}
-	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), stopped: readStopped(dir)}
+	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir)}
 	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
