@@ -2,6 +2,7 @@ import type { On } from 'claude-code';
 import { type Engine, mock } from 'claude-code/testing';
 
 import { QUIET_LOG_APPEND } from '../hooks/parse.ts';
+import { storeRead } from './emoji-store.ts';
 import { fileRow, hostStore, processAnswer } from './fake-host.ts';
 import { heldReader } from './held-reader.ts';
 import { movedFile } from './moved-file.ts';
@@ -156,7 +157,7 @@ export function world(
         ? { value: JSON.stringify({ name, pid: PID, sessionId: SID }) }
         : e.path in files
           ? { value: files[ e.path ] ?? '' }
-          : { deny: 'no such file' },
+          : storeRead(e.path),
   );
   on('env.get', (_$, e) => ({
     value:

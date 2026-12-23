@@ -20,7 +20,7 @@ import {
   numberCircled,
   parseWait,
 } from './parse.ts';
-import { isBgSelf, sessionName } from './session-identity.ts';
+import { currentId, isBgSelf, sessionName } from './session-identity.ts';
 import { partsShown, SHOWN, shownOf } from './settings-store.ts';
 import { REPLY, type Reply } from './store-keys.ts';
 import { clearWrap, endUserTurn, turn } from './turn.ts';
@@ -251,8 +251,11 @@ export async function forgetReply(
 }
 
 export async function pruneReplies($: EngineInterface, now: number) {
+  // a thread resumed a day after its exit is back: its own last reply is its clock
+  const own = REPLY + (await currentId($));
+
   for (const key of await $.store.keys()) {
-    if (!key.startsWith(REPLY)) continue;
+    if (!key.startsWith(REPLY) || key === own) continue;
     const v = (await $.store.get(key)) as Reply | undefined;
     if (v?.ended !== undefined && now - v.ended >= STALE_MS)
       await $.store.delete(key);

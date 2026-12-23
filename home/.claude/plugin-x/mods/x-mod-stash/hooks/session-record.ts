@@ -20,7 +20,7 @@ import {
 } from './orbit-store.ts';
 import { backgroundWaits } from './parse.ts';
 import { alivePids } from './pids.ts';
-import { modelLabel } from './roster.ts';
+import { modelLabel, registry } from './roster.ts';
 import {
   currentId,
   homeDir,
@@ -87,9 +87,12 @@ async function roundWaitOf($: EngineInterface, sid: string) {
     | RoundWait
     | undefined;
 
-  return wait && (await alivePids($, [ wait.pid ])).has(wait.pid)
-    ? `waiting on **${ wait.name }**`
-    : undefined;
+  if (!wait) return undefined;
+  const isLive = (await registry($)).some(
+    (r) => r.isAlive && r.base.sid === wait.sid,
+  );
+
+  return isLive ? `waiting on **${ wait.name }**` : undefined;
 }
 // kept in `$.state`, read where it is written: a module copy reset at a reload and moved idle's since back (engine.md)
 const ACTIVITY = { key: 'activity', plugin: 'x-mod-stash' } as const;

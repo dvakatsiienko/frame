@@ -207,7 +207,7 @@
       "type": "number"
     },
     "state": {
-      "description": "working: a turn runs; waiting: no turn, a background watch or agent alive the last reply's 🔭 line names a wait, or its sixth sense has its round; idle: neither",
+      "description": "working: a turn runs; waiting: no turn, a background watch or agent alive, the last reply's 🔭 line names a wait, or its sixth sense has its round; idle: neither",
       "enum": ["working", "waiting", "idle"]
     },
     "succ": {

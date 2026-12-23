@@ -5,6 +5,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+import { emoji } from './emoji-names.ts';
 import { afkInEffect } from './keep-warm.ts';
 import { isColdCache, span } from './look.ts';
 import { giveWakeBack, takeWake } from './orbit-store.ts';
@@ -54,13 +55,13 @@ export async function coldSend(
   if (caches.every((c) => c.state === 'warm')) return {};
   if (caches.length > 1 && caches.some((c) => c.state !== 'cold'))
     return {
-      note: `❄️ ${ caches.length } live threads are called ${ name }, not all of them cold; sent`,
+      note: `${ emoji('cold-cache') } ${ caches.length } live threads are called ${ name }, not all of them cold; sent`,
     };
   const cache = caches[ 0 ] as Cache;
   if (cache.state === 'warm') return {};
   if (cache.state === 'unknown')
     return {
-      note: `❄️ ${ name }: ${ cache.why }, so nobody can say if it is cold; sent`,
+      note: `${ emoji('cold-cache') } ${ name }: ${ cache.why }, so nobody can say if it is cold; sent`,
     };
   const sids = named.map((r) => r.base.sid);
   const id = await takeWake($, sids);
@@ -75,7 +76,7 @@ export async function coldSend(
   const door = await leadDoor($, rows, records, target);
   if (door.shutWhy)
     return {
-      note: `❄️ ${ name } was cold: ${ cost }; sent, since ${ door.shutWhy }`,
+      note: `${ emoji('cold-cache') } ${ name } was cold: ${ cost }; sent, since ${ door.shutWhy }`,
     };
 
   return {

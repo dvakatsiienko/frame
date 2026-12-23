@@ -5,6 +5,7 @@ import type { Args, EngineInterface, Next } from 'claude-code';
 
 import { bootNote } from './boot.ts';
 import { type ColdSend, coldSend, coldSendEnd } from './cold-send.ts';
+import { emoji } from './emoji-names.ts';
 import { flushFields, isTypedHere } from './fields.ts';
 import { joinStep, turnAlive, whileCalling } from './joins-send.ts';
 import { typedJoinAt } from './joins.ts';
@@ -171,7 +172,7 @@ export async function onToolCall(
     (e.tool as string) === SEND_TOOL
       ? await coldSend($, e as Record<string, unknown>).catch(
           (err: unknown) => ({
-            note: `❄️ whether it is cold could not be read (${ errorText(err) }); sent`,
+            note: `${ emoji('cold-cache') } whether it is cold could not be read (${ errorText(err) }); sent`,
           }),
         )
       : {};

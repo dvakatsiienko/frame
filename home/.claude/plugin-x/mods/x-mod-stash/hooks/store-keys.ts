@@ -27,7 +27,7 @@ export const warmSinceOf = (reply: Partial<Reply> | undefined) =>
     : Math.max(reply.at, reply.turnAt ?? 0, reply.pingedAt ?? 0);
 // a codie's round out at its sixth sense, unanswered: written at the send (round-wait.ts), read by session-record.ts below it
 export const ROUND_WAIT = 'round-wait:';
-export type RoundWait = { name: string; pid: number };
+export type RoundWait = { name: string; sid: string };
 // how far this session read herdr's ticks file for it: the `at` of the newest press taken, one key per session id
 export const HERDR_READ = 'herdr-read:';
 // how far this session read the band's presses: the `at` of the newest line taken, from its start on; written by

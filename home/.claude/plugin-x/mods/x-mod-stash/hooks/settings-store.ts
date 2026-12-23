@@ -146,7 +146,9 @@ export const PARTS = [
   {
     group: 'stash · board',
     key:   'stash.cold',
-    label: '❄️ a message to a cold thread comes back',
+    get label() {
+      return `${ emoji('cold-cache') } a message to a cold thread comes back`;
+    },
   },
   { group: 'stash · board', key: 'stash.phases', label: '🌔 phases' },
   { group: 'stash · board', key: 'stash.glide', label: '🛼 glide' },

@@ -392,7 +392,12 @@ export const markOf = (m: {
   isOffPattern: boolean;
   ms:           number;
   status:       string | undefined;
-}) => (m.isOffPattern ? '⚠' : isColdCache(m.status, m.ms) ? '❄️' : undefined);
+}) =>
+  m.isOffPattern
+    ? '⚠'
+    : isColdCache(m.status, m.ms)
+      ? emoji('cold-cache')
+      : undefined;
 
 export const span = (ms: number) => {
   // a status stamped a moment ahead of this clock reads 0m, never -1m

@@ -759,8 +759,20 @@ export async function compactSession(
     // fill from before the compact would stand on the band and every board
     await drawFill($, undefined).catch(() => undefined);
     const compacted = await currentId($);
-    if (compacted)
+    if (compacted) {
       await $.store.delete(FILL + compacted).catch(() => undefined);
+      // the compact read the cache: ❄️ goes, as a cold send reads it too
+      const reply = (await $.store
+        .get(REPLY + compacted)
+        .catch(() => undefined)) as Reply | undefined;
+      if (reply)
+        await $.store
+          .set(REPLY + compacted, {
+            ...reply,
+            pingedAt: await $.clock.now(),
+          } satisfies Reply)
+          .catch(() => undefined);
+    }
     $.clock.after(COMPACT_SETTLE_MS, () =>
       drawFillAfterCompact($).catch(() => undefined),
     );

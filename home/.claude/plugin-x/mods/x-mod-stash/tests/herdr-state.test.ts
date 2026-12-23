@@ -1067,41 +1067,110 @@ test('the state file says when the cache is gone, by the newest of its replies a
   const none = await at();
   s.store.set(`reply:${ A }`, { at: 1000, pingedAt: 5000 });
   const rested = await at();
+  s.store.set('shown', { 'stash.cold': false });
+  const off = await at();
+  s.store.delete('shown');
   await say($);
-  expect([ none, rested, s.read(A).coldAt ]).toEqual([
+  expect([ none, rested, off, s.read(A).coldAt ]).toEqual([
     null,
     5000 + 3_600_000,
+    null,
     null,
   ]);
 });
 
-const FINAL = 'next: FRM-1 main:31d9ae1c final: 19bb3051 spec: a';
+const DAY = 86_400_000;
+test('a thread resumed two days after its quit is cold from its last reply on', async ($, on) => {
+  const s = await session($, on, { now: 3 * DAY });
+  s.store.set(`reply:${ A }`, { at: DAY, ended: DAY });
+  await $.session.start({
+    cwd:           '/tmp',
+    isInteractive: true,
+    surface:       'terminal',
+  });
+  await orbit($, { lines: [ 'now: a' ], op: 'plan' });
+  expect(s.read(A).coldAt).toBe(DAY + 3_600_000);
+});
 
-for (const [ what, message, role, end ] of [
-  [ 'until its answer', FINAL, 'sixth-sense', 'answer' ],
-  [ 'until it dies', FINAL, 'sixth-sense', 'die' ],
-  [ 'never after a plain word', 'one more commit lands', 'sixth-sense', '' ],
-  [ 'never for a round sent to clio', FINAL, 'coordinator', '' ],
-] as const)
+test('a compact warms a cold thread', async ($, on) => {
+  on('session.compact', (_$, e) => ({ messages: e.messages }) as never);
+  const s = await session($, on, { now: DAY });
+  s.store.set(`reply:${ A }`, { at: 1000 });
+  await $.session.compact({
+    messages: [{ role: 'user', text: 'the talk so far', toolUses: [] }],
+    trigger:  'manual',
+  } as never);
+  await orbit($, { lines: [ 'now: a' ], op: 'plan' });
+  expect(s.read(A).coldAt).toBe(DAY + 3_600_000);
+});
+
+const FINAL = 'next: FRM-1 main:31d9ae1c final: 19bb3051 spec: a';
+const WAITS = [ 'waiting', 'waiting on **🔎 it**' ];
+const RESTS = [ 'idle', null ];
+type RoundRow = {
+  // what comes after the send, and what the row says then
+  after?:    'answer' | 'clio' | 'die' | 'quit' | 'reopen';
+  isFailed?: boolean;
+  message?:  string;
+  // the sender's role, and the receiver's
+  roles?:    readonly [string, string];
+  says?:     readonly unknown[];
+  waits?:    boolean;
+};
+const rounds: Record<string, RoundRow> = {
+  'at a round, until its answer': {
+    after:   'answer',
+    message: 'round 2 on 19bb3051',
+    says:    RESTS,
+  },
+  "at a pr lane's final": {
+    message: 'final: https://github.com/a/b/pull/7 19bb3051',
+  },
+  'until it dies':                    { after: 'die', says: RESTS },
+  "through clio's word":              { after: 'clio', says: WAITS },
+  'through its own quit':             { after: 'quit', says: WAITS },
+  'when it resumed as a new process': { after: 'reopen', says: WAITS },
+  'never after a plain word':         {
+    message: 'one more commit, then the final',
+    waits:   false,
+  },
+  'never for a round sent to clio': {
+    roles: [ 'codie', 'coordinator' ],
+    waits: false,
+  },
+  'never for a sender that is no codie': {
+    roles: [ 'coordinator', 'sixth-sense' ],
+    waits: false,
+  },
+  'never for a send that failed': { isFailed: true, waits: false },
+};
+
+for (const [ what, r ] of Object.entries(rounds))
   test(`a codie waits on its sixth sense ${ what }`, async ($, on) => {
     on('session.receive', (_$, e) => ({ text: e.text }));
+    if (r.isFailed)
+      on(
+        'tool.call',
+        () => ({ result: { success: false }, text: '' }) as never,
+      );
     const s = await session($, on);
-    s.alive.add(200);
-
-    for (const [ pid, name, sessionId ] of [
-      [ 100, '🔧 it', A ],
-      [ 200, '🔎 it', B ],
-    ] as const)
+    const [ mine, its ] = r.roles ?? [ 'codie', 'sixth-sense' ];
+    const live = (pid: number, name: string, sessionId: string) => {
+      s.alive.add(pid);
       s.files.set(
         `/home/.claude/sessions/${ pid }.json`,
         JSON.stringify({ name, pid, sessionId, status: 'idle' }),
       );
+    };
+    live(100, '🔧 it', A);
+    live(200, '🔎 it', B);
+    live(300, '🦉 clio', 'c3c3c3c3-0000');
     s.files.set(
       '/home/.claude/shelf/threads.json',
       JSON.stringify({
         threads: [
-          { display: '🔧 it', role: 'codie', sessionId: A },
-          { display: '🔎 it', role, sessionId: B },
+          { display: '🔧 it', role: mine, sessionId: A },
+          { display: '🔎 it', role: its, sessionId: B },
         ],
       }),
     );
@@ -1111,18 +1180,24 @@ for (const [ what, message, role, end ] of [
 
       return [ state, wait ];
     };
-    const to = 'uds:/tmp/cc-socks/200.sock';
-    await $.tool.call({ message, to, tool: 'SendMessage' } as never);
-    expect(await now()).toEqual(
-      end ? [ 'waiting', 'waiting on **🔎 it**' ] : [ 'idle', null ],
-    );
-    if (end === 'die') s.alive.delete(200);
-    else
+    const at = (pid: number) => `uds:/tmp/cc-socks/${ pid }.sock`;
+    await $.tool.call({
+      message: r.message ?? FINAL,
+      to:      at(200),
+      tool:    'SendMessage',
+    } as never);
+    expect(await now()).toEqual(r.waits === false ? RESTS : WAITS);
+    if (!r.after) return;
+    if (r.after === 'die' || r.after === 'reopen') s.alive.delete(200);
+    if (r.after === 'reopen') live(400, '🔎 it', B);
+    if (r.after === 'quit')
+      await $.session.end({ reason: 'other', sessionId: A } as never);
+    if (r.after === 'answer' || r.after === 'clio')
       await $.session.receive({
         origin: { kind: 'peer' },
-        text:   `<cross-session-message from="${ to }" from-name="🔎 it">\nround 1 on 19bb3051\n</cross-session-message>`,
+        text:   `<cross-session-message from="${ at(r.after === 'clio' ? 300 : 200) }" from-name="x">\nround 1 on 19bb3051\n</cross-session-message>`,
       });
-    expect(await now()).toEqual([ 'idle', null ]);
+    expect(await now()).toEqual(r.says);
   });
 
 test('a kept idle state keeps its since through a reload', async ($, on) => {

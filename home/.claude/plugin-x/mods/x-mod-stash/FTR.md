@@ -911,7 +911,7 @@ the session's asks to dima, ticked instead of copy-pasted; one orbit per session
   - given orbit's `add` or `follow` with a sign or merge verb in its pick, on any text, then it lands: the guard reads no ask's shape any more, so his tick needs none
   - proof: tests/orbit.test.ts::add takes …; ::follow takes a sign pick on a text without the shape; ::add passes …
 - ✅ every thread keeps its own state file on the shelf
-  - makes: `~/.claude/shelf/herdr-state/<sid>.json`: `v`, `sid`, `pid` (the `claude` process the registry file is named for), `at`, `name`, `label`, the open asks as `asks:<sid>` holds them (mark, lock), `hiddenAsks`, the plan lines, the wait, taken (the herdr-read watermark), `succ` (the id a /clear continued from), `coldAt`, ctx, model, hot, wind; the wait of a codie whose round its living sixth sense has not answered names that sixth sense (FRM-784:W6); every field is in `herdr/contracts/herdr-state.schema.json`
+  - makes: `~/.claude/shelf/herdr-state/<sid>.json`: `v`, `sid`, `pid` (the `claude` process the registry file is named for), `at`, `name`, `label`, the open asks as `asks:<sid>` holds them (mark, lock), `hiddenAsks`, the plan lines, the wait, taken (the herdr-read watermark), `succ` (the id a /clear continued from), `coldAt`, ctx, model, hot, wind; the wait of a codie whose round its living sixth sense has not answered names that sixth sense, through a quit or a resume of either (FRM-784:W6); every field is in `herdr/contracts/herdr-state.schema.json`
   - given a running thread with an open ask and a plan, then its file holds them, written whole through a temp file and a rename, so a reader beside a tight write loop never meets half a file; it is rewritten when its asks change and every third poll, and an unchanged state costs no write
   - given a prompt queued behind a running turn, when its own turn begins, then the file reads working from that turn's start; a subagent's start changes nothing
   - given a thread ran `/clear` or ended, then its old id's file is gone and the new id's names the old one as `succ`; given a state file whose pid is dead, then the sweep (every 15th poll) removes it
@@ -1450,7 +1450,7 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given a clock that cannot be read (no turn on record, no transcript, a failed read), then the message goes and the sender is told; a running turn, its first one included, a thread that never took one, and a subscribe with no words go in silence
   - and his own line, his ticks and a thread's own timer pass this door by; no override lifts it, 🔓 or typed: his tick on that thread is the one way through (tilde, 23 Dec: 🔓 stands for days, so it left no guard)
   - decision: two clocks, since a warm thread refused stalls a lane in the night, the worse mistake (tilde, 23 Dec)
-  - and the thread's state file names when its cache goes, `coldAt`, so herdr draws ❄️ by its name from the same hour (tests/herdr-state.test.ts)
+  - and the thread's state file names when its cache goes, `coldAt`, so herdr draws ❄️ by its name from the same hour; a compact warms it, a resume days later still reads its last reply (tests/herdr-state.test.ts)
   - decision: a refusal, not a hint, on his words of 23 Dec 11:49, after two cold wakes in one morning ($4.47); trial until 2027-01-06
   - proof: tests/cold-send.test.ts; tests/switches.test.ts::stash.cold on
 

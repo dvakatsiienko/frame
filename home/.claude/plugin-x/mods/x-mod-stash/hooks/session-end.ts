@@ -62,7 +62,8 @@ export async function forget($: EngineInterface, sid: string, isExit = false) {
   await forgetReply($, sid, isExit);
   await forgetContext($, sid);
   await forgetModel($, sid);
-  await $.store.delete(ROUND_WAIT + sid);
+  // a codie resumed after its quit still waits for that verdict
+  if (!isExit) await $.store.delete(ROUND_WAIT + sid);
   await forgetWind($, sid);
   await forgetFill($, sid);
 }

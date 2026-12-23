@@ -24,6 +24,7 @@ export const EMOJI_STORE = JSON.stringify({
   'badge-wisphunter':  '🐆',
   'board-colour':      '🎨',
   busy:                '🐆',
+  'cold-cache':        '❄️',
   'grade-hot':         '🔥',
   'keep-hot':          '🔥',
   'pitcher-catch':     '😋',
