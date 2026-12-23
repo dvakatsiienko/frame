@@ -9,7 +9,8 @@ import { REACT_PRESS } from './his-reactions.js';
 import { ICONS } from './icons.js';
 import { noteDots, numberedNotes } from './note-dots.js';
 import { toneOf } from './note-states.js';
-import { isSentRow, isUnsendRow, itemRow } from './row-id.js';
+import { PITCH } from './pitcher.js';
+import { isSentRow, isUnsendRow, itemRow, unloadedIdOf } from './row-id.js';
 import { themeStamp } from './theme-stamp.js';
 
 /** @typedef {import('./row-model.js').Row} Row */
@@ -173,7 +174,11 @@ export function createMessageRowFiles(deps) {
       .text_size(12)
       .text_color(t.dim);
     // a waiting message has no reactions yet, and its ↩️ stands beside its time
-    if (isUnsendRow(row.id)) return line.children(state);
+    if (isUnsendRow(row.id))
+      return line.children([
+        ...(unloadedIdOf(row.id) ? [ PITCH.pitch.emoji ] : []),
+        ...state,
+      ]);
     // under a reply T7 draws the time, the button, then the reactions: one landing goes at the end, nothing moves
     if (isReply) return line.children([ ...dots, ...state, react, ...given ]);
 

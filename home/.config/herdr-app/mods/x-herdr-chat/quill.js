@@ -197,6 +197,20 @@ export function createQuills(store, onWrite = () => {}) {
 
       return now;
     },
+    /**
+     * words that come back from a place of their own, which lets go of them only once the draft that holds them is on disk
+     * @param {string} thread @param {string} said
+     * @returns {boolean} false: the store refused the draft, so the quill stays as it was
+     */
+    takeKept(thread, said) {
+      const event = /** @type {const} */ ({ said, type: 'returned' });
+      const { text } = next(get(thread), event);
+      keepDraft(thread, text);
+      if (readDraft(thread) !== text) return false;
+      this.apply(thread, event);
+
+      return true;
+    },
     get,
     /** @param {string | null} thread @returns {Mark | null} */
     markOf: (thread) => (thread === null ? null : get(thread).mark),

@@ -39,6 +39,31 @@ export async function linesWith(path, words) {
   return out.stdout.split('\n').filter(Boolean);
 }
 
+// a tool's answer may hold any words and a long thread is hundreds of megabytes, past what herdr reads: only what may be
+// a message of his since then leaves the shell. plain bytes, or a grep of a long thread takes 16 s for 1
+const HIS_LINES = `[ -e "$1" ] || exit 0
+export LC_ALL=C
+found=$(/usr/bin/grep -vF '"type":"tool_result"' "$1" | /usr/bin/grep -F -- "$2" | /usr/bin/grep -E '"type":"(user|attachment)"' | /usr/bin/awk -v since="$3" 'match($0, /"timestamp":"[^"]*"/) && substr($0, RSTART + 13, 24) >= since')
+[ $? -eq 0 ] && [ -r "$1" ] || exit 2
+printf '%s\\n' "$found"`;
+/**
+ * the lines of a transcript that may be a message of his and hold the words, none when it is not there; null when it
+ * could not be searched
+ * @param {string} path @param {string} words @param {number} since in ms
+ */
+export async function linesOfHis(path, words, since) {
+  const out = await exec('/bin/sh', [
+    '-c',
+    HIS_LINES,
+    'sh',
+    path,
+    words,
+    new Date(since).toISOString(),
+  ]).catch(() => null);
+
+  return out?.code === 0 ? out.stdout.split('\n').filter(Boolean) : null;
+}
+
 /** @param {string} line */
 export function logTrial(line) {
   exec('/bin/sh', [

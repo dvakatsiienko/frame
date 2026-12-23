@@ -3,6 +3,7 @@
 
 import type { EngineInterface } from 'claude-code';
 
+// twin his-touch — a copy lives in x-mod-guard; the twins lint keeps them equal
 // herdr's own wrapper on a line another terminal's agent sent
 export const isHcLine = (text: string) => /^\s*<hc from="/.test(text);
 
@@ -27,9 +28,10 @@ function lastTouchOf(stdout: string) {
 
   return times.length ? Math.max(...times) : undefined;
 }
-
 // his Enter is the touch that sends a line, so one this old sent nothing
 const TOUCH_MS = 10_000;
+// twin end
+
 // a line from his phone never comes as `composer`; a read that names no device says nothing, and the line stays his
 export async function isScriptLine(
   $: EngineInterface,

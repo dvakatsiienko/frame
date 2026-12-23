@@ -329,8 +329,12 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the ↩️ on a message that waits in Claude's queue, then it is back in the quill with no line under it; a take-back that fails says «not taken back, press × again», never the error itself, and a line like it stands in the quill's column (dima, 22 Dec 10:57; proof: x-herdr-chat/send-path.test.ts::a pull that breaks ends with the message shown again)
   - ⬜ and words marked 🍕 that he edits are the ones the thread gets, a quick switch to another thread or not; words that come back while others wait as 🍕 stand after them, so nothing goes twice (FRM-768)
   - when he presses Enter or clicks the send button, then his words are marked to join the thread's turn and stay in the quill, the caret where it was, the button reading 🍕; a second press takes the mark off; once a turn took them they leave the quill and the button reads 😋 for a moment, then 🛎️ again
+  - ⬜ when he presses ⌥ + Enter, then the words and files leave the quill at once and wait in the chat for the thread's next turn, each press a dashed bubble of its own with 🍕, its time and ↩️, after everything else, in his order; it wakes nobody, and a turn that takes one draws it as his message (FRM-768:W14; draws x-mod-stash's `joins` state; proof: x-herdr-chat/waiting-words.test.ts::two unloads wait in his order with their files, the quill empty)
+  - ⬜ and his notes stay where he wrote them and join the turn on their own; only the words and files go into the bubble (tilde, 23 Dec)
+  - ⬜ and the ↩️ puts the words and files back in the quill, before anything typed since; one a turn has says «it joined the turn first», one the quill could not keep on disk says «not kept, still waiting here» and waits on
+  - ⬜ and none is ever lost: each is on disk before it leaves the quill, back after a reload of the chat; one the join file refuses, a thread that ended before a turn took it, or a /clear brings back to the quill with a line saying so, unless the transcript holds it; a thread that takes no joins keeps the words in the quill and says so, never a push
   - and each thread keeps its own mark, settled from its thread's state whether that thread is open or not
-  - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark no turn took in a minute comes off, «Not taken, still in the box»
+  - ⬜ and words typed on, or a file added or taken off, under 🍕 join with it; an emptied quill takes the mark off at once; a mark the thread's state lists nowhere for a minute comes off, «not taken, still in the box»
   - when he holds the send button or Enter, then after a 100 ms pause a disc fills the button over 1 s and the words go now: a turn starts; a release after the disc shows sends nothing; x-herdr-settings sets both timings
   - ⬜ and a let-go before the disc is 15 % full still counts as a press; the hold is cut and nothing goes when the pointer leaves the button, herdr loses focus or the quill loses the keyboard
   - when he presses cmd+Enter in the focused quill, then the words go now, no disc (dima, 20:41: «cmd+enter — sends immediately»)
@@ -341,7 +345,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a picture waiting over the quill joins as its path and stays, as the words do, until a turn takes it
   - and with the quill empty the button keeps its face: a click, Enter or a hold there does nothing, no disc (dima, 20:30)
   - Shift+Enter breaks the line
-  - ⬜ and the send button's hint card, above it, says «join the turn ⏎ · hold to send now ⌘ + ⏎», «your words join the running turn …» mid-turn, and «take it back ⏎ · hold to send now» under 🍕, each key a cap (T11 «hints»)
+  - ⬜ and the send button's hint card, above it, says «join the turn ⏎ · wait in the chat ⌥ + ⏎ · hold to send now ⌘ + ⏎», «your words join the running turn …» mid-turn, and «take it back ⏎ · hold to send now» under 🍕, each key a cap (T11 «hints»)
   - ⬜ and the text card's border is the accent while the quill has the keyboard; a press outside it, or Esc with nothing open to close, takes the keyboard out
   - ⬜ and what became of a send is one dim line between the list and the meters, a refusal and a success alike, until the next send or a thread switch
   - and one press of Enter acts once: a held Enter, or one press herdr reports twice, marks once (FRM-628), whatever ⇧ or ⌥ he taps under it; the phases' steer box and the annotation box alike
@@ -443,7 +447,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and each bar ends in its number, «—» while it is not read; a hover says what it measures, «usage: 5-hour window», «thread context», «usage: weekly», or that it is old; the 5h bar is missing until its file is read
 - ⬜ the band's buttons (FRM-565, FRM-568, FRM-625)
   - makes: one line `{at, button, on, sid?}` per press in `~/.claude/shelf/band-presses/band.jsonl`
-  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 orange when on
+  - then 🐦‍🔥 🍃 🔥 ⏰ 💨 🔓 🎛️ 🚦 sit on the ledge as T11's toggles, emoji only, each named in its tooltip, a lit 🔥 with «on since HH:MM»; off a faint edge and a faded emoji, on white with an ink edge, 🔓 lime when on (dima, 23 Dec: «go with lime»)
   - and 🐦‍🔥, 🍃 or 🔥 is taken by that thread alone; ⏰, 💨 and 🔓 set every thread; a press draws the state it asked for at once, until the thread says it read the press (`bandTaken` in its state file); a stash that never answers gives the button back after a minute (FRM-768)
   - and 🍃 draws what the stash applies (`applied.sessions` in `~/.claude/shelf/second-wind.json`), so his AFK turns clio's on here as it does for her, and it is gone with «auto second wind» off, in herdr's settings or in cc's 🎛️ (FRM-768)
   - and a second wind that stopped before its compact draws ⚠️, «second wind: stopped», as cc's band does (FRM-768)
@@ -551,6 +555,15 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch is the newest event in the Mac's own log of its mice, keyboards and trackpads (`hidutil dump services`), which a posted event never enters
   - given letters, a fraction or a number past 1–120 in the minutes box, then the row says «not saved: a whole number from 1 to 120, so it stays 10» and the box takes the kept number back; an empty box takes it back in silence
   - decision: the clock runs in herdr's status bar (`x-herdr-fleet-stats/idle-clock.js`), once a window, never in a probe window; herdr closed, nothing turns by itself. the stash stays 💨's owner (x-mod-stash `FTR.md`, «💨 knows who turned it on»)
+- ⬜ AFK keeps the Mac open, the «keeps the Mac open» row under AFK's others (FRM-784)
+  - makes: `stash.afk.holds-mac` in `settings.json`, off by default
+  - given the row on and 💨 in effect, by his press or by the clock, when nobody touches the Mac past its own lock time, then the screen is on and unlocked; when 💨 ends, the row goes off or herdr quits, the hold is gone within 10 s and the Mac locks by its own clock
+  - given the row off, or a settings file that does not read, then AFK changes nothing about the lock; a lock by hand (⌃⌘Q) stays his
+  - given a restart of herdr or a landing while 💨 is on, then the hold is taken up again by itself
+  - and with «turns on by itself» on, then the hold starts 2 minutes before 💨 may come, since the Mac's own lock is set to the same 10 minutes and would win; a Mac set to lock sooner than «turns on after» is locked by then
+  - given the Mac on battery, or a read of its power that fails, then nothing holds it: unplugged, the hold is gone within 10 s and it sleeps and locks as ever (tilde, 23 Dec)
+  - and a 💨 no open thread is left to end is over for the hold once he touches the Mac
+  - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 4 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
 - ⬜ Tab walks a settings page (FRM-767)
   - given the settings window open, when he presses Tab or ⇧Tab, then the next or the last row's control holds the keyboard, scrolled into view, a ring round it, and past the page's end it goes round; Space or Enter flips a switch, the arrows step a number or a choice, a box takes his typing; each page keeps its own scroll place, and a row changed elsewhere shows in its box
   - and a click draws no ring; the keys page keeps its own keys, Tab included while a shortcut is recorded

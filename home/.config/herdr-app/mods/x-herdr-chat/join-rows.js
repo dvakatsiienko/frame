@@ -2,7 +2,13 @@
 // it. the quill's mark (magic.js) and a note (notes.js) are both such a row, by its join id (FRM-768:W9). what the words
 // are, and what each answer means to him, stay theirs
 
-import { appendJoin, hasTurn, retextJoin, takeOutJoin } from './joins.js';
+import {
+  appendJoin,
+  hasTurn,
+  putJoin,
+  retextJoin,
+  takeOutJoin,
+} from './joins.js';
 
 /** @typedef {import('./joins.js').JoinIo} JoinIo */
 /** @typedef {import('./joins.js').JoinKind} JoinKind */
@@ -60,6 +66,9 @@ export function createJoinRows({ io, dir }) {
           unwritten.delete(id) ||
           (await takeOutJoin(io, fileOf(sid), id)) !== 'held',
       ),
+    /** its row in the file once, asked for again after a reload or not @param {string} sid @param {string} id @param {string} text @returns {Promise<boolean>} */
+    put: (sid, id, text) =>
+      turns.run(id, () => putJoin(io, fileOf(sid), id, text)),
     /**
      * its words replaced, asked for once its turn comes: an edit behind another one never writes what he has changed since
      * @param {string} sid @param {string} id
