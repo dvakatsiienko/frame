@@ -1,3 +1,4 @@
+// size: every row runs on the one mocked git, disk and clock below, and a second file would pay another host start
 import type { On } from 'claude-code';
 
 import { type Engine, expect, mock, test } from './shared-boot.ts';
@@ -21,6 +22,9 @@ function world(on: On) {
   const clock = mock.clock(on, { now: 1_000_000 });
   const files = new Map<string, GitState>();
   const dead = new Set<number>();
+  // a command that fails to run: 'exit' answers an error, 'throw' never starts
+  const broken: { git?: 'exit' | 'throw'; ps?: 'exit' | 'throw' } = {};
+  const gone = new Set<string>();
   const links = new Map<string, string>();
   const logs: string[] = [];
   // the disk under the mocked home: a write, move or removal outside it fails the row that made it
@@ -96,6 +100,7 @@ function world(on: On) {
         size:    1,
       })),
   }));
+  on('fs.exists', (_$, e) => ({ value: !gone.has(e.path) }));
   on('fs.stat', (_$, e) => ({
     value: {
       isLink:   false,
@@ -116,6 +121,11 @@ function world(on: On) {
         stdout,
       },
     });
+    const how =
+      cmd === 'ps' || args[ 0 ] === 'status' ? broken[ cmd as 'git' ] : undefined;
+    if (how === 'throw') throw new Error(`spawn ${ cmd } failed`);
+    if (how === 'exit')
+      return out('', cmd === 'ps' ? 1 : 128, `${ cmd }: cannot run`);
     if (cmd === 'sh') return out(`${ PIDS[ sid ] }\n${ START }\n`);
     if (cmd === 'mv') {
       const [ , from = '', to = '' ] = args;
@@ -191,7 +201,9 @@ function world(on: On) {
       sid = who;
     },
     clock,
+    broken,
     dead,
+    gone,
     disk,
     during,
     fails,
@@ -365,6 +377,43 @@ test('a dead holder releases', async ($, on) => {
   w.dead.add(PIDS[ A ] ?? 0);
   await w.as($, B);
   expect((await edit($, w, '/repo/x.ts')).deny).toBeUndefined();
+});
+
+for (const how of [ 'exit', 'throw' ] as const) {
+  test(`a ps that fails (${ how }) frees no file and removes no holds file`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    const temp = `${ SHELF }/.${ C }.json.4242.tmp`;
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.disk.set(temp, '{"holder":null,"holds":[]}');
+    w.broken.ps = how;
+    await w.as($, B);
+    expect((await edit($, w, '/repo/x.ts')).deny).toBeDefined();
+    expect([ w.shelf(A)?.holds.length, w.disk.has(temp) ]).toEqual([ 1, true ]);
+  });
+
+  test(`a git status that fails (${ how }) frees no file`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    w.files.delete('/repo/x.ts');
+    w.broken.git = how;
+    await w.as($, B);
+    expect((await edit($, w, '/repo/x.ts')).deny).toBeDefined();
+  });
+}
+
+test('a folder that is gone frees its file', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  await w.as($, A);
+  await edit($, w, '/repo/sub/x.ts');
+  w.gone.add('/repo/sub');
+  w.broken.git = 'throw';
+  await w.as($, B);
+  expect((await edit($, w, '/repo/sub/x.ts')).deny).toBeUndefined();
 });
 
 test('a holder idle for 30 min releases', async ($, on) => {

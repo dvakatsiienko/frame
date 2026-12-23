@@ -79,7 +79,8 @@ two sessions, A and B, in one checkout.
   - when B edits A's file
   - then the edit goes through
   - decision: the pid is the `$PPID` a mod's child sees (measured: the `claude` process), kept with its start time, so a reused pid reads as dead
-  - proof: tests/holds.test.ts::a dead holder releases
+  - given a `ps` or a `git status` that fails to run, then the hold stands and no holds file or temp file is removed: dead means `ps` ran, exited 1 and said nothing on stderr; a folder gone or outside git still frees its file (FRM-785)
+  - proof: tests/holds.test.ts::a dead holder releases; a ps that fails (exit) frees no file and removes no holds file; a git status that fails (exit) frees no file; a folder that is gone frees its file
 - ✅ an idle holder releases
   - given A's last turn ended over 30 minutes ago
   - when B edits A's file

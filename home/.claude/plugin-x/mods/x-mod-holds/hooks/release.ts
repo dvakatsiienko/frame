@@ -13,6 +13,17 @@ import {
 } from './holds-file.ts';
 import { isClean, short } from './paths.ts';
 
+// gone only when ps ran, found no such pid and complained of nothing; a ps that failed to run says nothing about a process
+async function startOf($: EngineInterface, pid: number | string) {
+  const ps = await $.process
+    .run([ 'ps', '-o', 'lstart=', '-p', String(pid) ])
+    .catch(() => null);
+  if (!ps) return 'unknown';
+  if (ps.stdout.trim()) return ps.stdout.trim();
+
+  return ps.exitCode === 1 && !ps.stderr.trim() ? 'gone' : 'unknown';
+}
+
 // a holder that ended, went idle or died holds nothing
 async function isGone(
   $: EngineInterface,
@@ -23,15 +34,9 @@ async function isGone(
   if (holder.idleSince !== null && now - holder.idleSince >= IDLE_MS)
     return true;
   if (holder.pid && holder.start) {
-    const ps = await $.process.run([
-      'ps',
-      '-o',
-      'lstart=',
-      '-p',
-      String(holder.pid),
-    ]);
+    const start = await startOf($, holder.pid);
     // a reused pid starts at another time
-    if (ps.stdout.trim() !== holder.start) return true;
+    if (start !== 'unknown' && start !== holder.start) return true;
   }
 
   return false;
@@ -47,8 +52,7 @@ export async function pruneHolds($: EngineInterface, self: string) {
     // a writer that died between its write and its move leaves `.<sid>.json.<pid>.tmp` (holds-file.ts writeWhole)
     const writer = /^\..+\.(\d+)\.tmp$/.exec(f.name)?.[ 1 ];
     if (writer) {
-      const ps = await $.process.run([ 'ps', '-o', 'pid=', '-p', writer ]);
-      if (!ps.stdout.trim())
+      if ((await startOf($, writer)) === 'gone')
         await $.process.run([ 'rm', '-f', `${ dir }/${ f.name }` ]);
       continue;
     }
