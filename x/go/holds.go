@@ -10,14 +10,16 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // x-mod-holds (the cc mod) holds a file from a session's first edit until it is committed; lane commit
 // reads the holds and refuses a named path another live session holds, so a coordinator's commit never
 // sweeps a codie's hunk (clio took a live codie's package.json, 2026-10-06). the mod writes each session's
 // holder and holds to its own file on the shelf, `holds/<sid>.json`, the one door x reads. the release
-// checks are the mod's own: an idle holder, a dead pid, a landed hold that is clean in git. an unreadable
-// file reads as no holds, so it never blocks
+// checks are the mod's own: an idle holder, a dead pid, a landed hold that is clean in git. a torn file
+// holds nothing, so it never blocks
 
 const holdsIdle = 30 * time.Minute
 
@@ -60,7 +62,10 @@ func holdsDir() string {
 // heldByOthers also asks git which changed files a glob takes, or an absolute path it could not place in the tree. a real name
 // with brackets is both: git takes it as the name and as the glob
 func heldByOthers(tree string, paths []string) ([]heldPath, error) {
-	held := heldBy(tree, paths, false)
+	held, err := heldBy(tree, paths, false)
+	if err != nil {
+		return nil, err
+	}
 	for _, path := range paths {
 		if !filepath.IsAbs(path) && !strings.ContainsAny(path, `*?[\`) {
 			continue
@@ -75,7 +80,11 @@ func heldByOthers(tree string, paths []string) ([]heldPath, error) {
 				files = append(files, entry[3:])
 			}
 		}
-		for _, h := range heldBy(tree, files, false) {
+		under, err := heldBy(tree, files, false)
+		if err != nil {
+			return nil, err
+		}
+		for _, h := range under {
 			h.named = path
 			held = append(held, h)
 		}
@@ -84,12 +93,15 @@ func heldByOthers(tree string, paths []string) ([]heldPath, error) {
 }
 
 // heldBy lists the live holds on the paths that belong to this session (mine) or to any other
-func heldBy(tree string, paths []string, mine bool) []heldPath {
+func heldBy(tree string, paths []string, mine bool) ([]heldPath, error) {
 	dir := holdsDir()
 	if dir == "" {
-		return nil
+		return nil, nil
 	}
-	sessions := readHoldsFiles(dir)
+	sessions, err := readHoldsFiles(dir)
+	if err != nil {
+		return nil, &Fail{Refused: true, Msg: "the holds of the other sessions do not read, so whether one holds a file is not known: " + err.Error(), Next: "ls -la " + quote(dir)}
+	}
 	self, now := os.Getenv("CLAUDE_CODE_SESSION_ID"), time.Now()
 	var held []heldPath
 	for _, path := range paths {
@@ -99,7 +111,7 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 				continue
 			}
 			for _, hold := range f.Holds {
-				file := strings.ToLower(hold.File)
+				file := foldName(hold.File)
 				// a named dir takes every held file under it
 				if file != key && !strings.HasPrefix(file, key+"/") {
 					continue
@@ -115,22 +127,28 @@ func heldBy(tree string, paths []string, mine bool) []heldPath {
 			}
 		}
 	}
-	return held
+	return held, nil
 }
 
-// every `<sid>.json` in the holds dir, by session id; one that does not parse holds nothing
-func readHoldsFiles(dir string) map[string]holdsFile {
+// every `<sid>.json` in the holds dir, by session id; one that does not parse holds nothing, one gone since the listing
+// neither; a dir or a file that does not open is an error
+func readHoldsFiles(dir string) (map[string]holdsFile, error) {
 	sessions := map[string]holdsFile{}
-	entries, _ := os.ReadDir(dir)
+	entries, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
 	for _, entry := range entries {
 		session, ok := strings.CutSuffix(entry.Name(), ".json")
 		if !ok || entry.IsDir() || strings.HasPrefix(session, ".") {
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(dir, entry.Name()))
-		if err != nil {
-			sessions[session] = holdsFile{}
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
+		}
+		if err != nil {
+			return nil, err
 		}
 		var f holdsFile
 		if json.Unmarshal(raw, &f) != nil {
@@ -138,11 +156,14 @@ func readHoldsFiles(dir string) map[string]holdsFile {
 		}
 		sessions[session] = f
 	}
-	return sessions
+	return sessions, nil
 }
 
 // the mod keys a hold by the real path, lowercased (apfs is case-insensitive); a new file by its nearest real dir
-func heldKey(path string) string { return strings.ToLower(realPathOf(path)) }
+func heldKey(path string) string { return foldName(realPathOf(path)) }
+
+// apfs takes a name in any case, and an accent as one letter or as two
+func foldName(name string) string { return strings.ToLower(norm.NFC.String(name)) }
 
 // a path's real path; one not on disk is read by its nearest folder that is
 func realPathOf(path string) string {

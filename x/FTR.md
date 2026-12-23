@@ -169,7 +169,7 @@
   - given a named dir with a held file under it, then the same refusal
   - given the held file named by any spelling git takes (from the root, from a subfolder, absolute, through a symlinked folder, `:/`, a quoted glob), then the same refusal; `:(…)`, `:!…` and a bare `:` exit 2 (FRM-785)
   - given the holder idle 30 min, its pid dead or reused by a process started at another time, or the hold landed and clean, then the path is free — the mod's own release checks
-  - given a `ps` or a `git status` that fails to run, then the hold stands: only a process that is gone, or a folder gone or outside git, frees it (FRM-785)
+  - given a `ps` or a `git status` that fails to run, then the hold stands: only a process that is gone, or a folder gone or outside git, frees it; a holds folder or file that does not open stops the commit, a torn one holds nothing (FRM-785)
   - given the mod's private store renamed away, then the same verdicts: the holds file is the one door
   - given a session with no holds file (it started on the old mod), then its holds are read from the mod's store keys; a session with a holds file never is (until: the release after FRM-571)
   - decision: reads the mod's holds files instead of a diff snapshot (grill 2026-10-09; the store until FRM-571); this session's own holds (`CLAUDE_CODE_SESSION_ID`) never refuse
@@ -516,8 +516,8 @@
 - ⬜ a handoff store that does not read is never called clean (FRM-785)
   - given a store folder with no right to read, or a store or a shelf that is a link to nothing, when `list`, `peek`, `ingest`, `write --replaces` or `delete --all` runs, then exit 1 with the reason; a store not made yet under a shelf that stands is empty
 - ⬜ two ingests of one file at once have one winner (FRM-785)
-  - given both read the file, then the one whose removal went through prints it; the other exits 1 saying it vanished, and prints nothing of it
-  - decision: no claim by rename: a process killed after a claim would leave a handoff no list shows
+  - given both picked the file, then one reads, removes and prints it under a lock on the file itself; the other exits 1 saying it vanished, and prints nothing of it
+  - decision: no claim by rename: a process killed after a claim would leave a handoff no list shows, and a lock dies with its process. the removal alone picks no winner: apfs answered two at one moment with success, 7 of 12 tries (24 Dec)
 - ✅ `x handoff delete` removes one CST or all of them
   - given pending handoffs, shared ones among them
   - when `x handoff delete <slug>` or `x handoff delete --all` runs
@@ -746,8 +746,10 @@
   - when `x linear body <id>` runs, then its description lands in the file, byte for byte
   - when `x linear body <id> --set <file>` runs after a pull and the ticket is unchanged, then the file becomes the description, and the envelope names the actor
   - given the ticket's text changed since this very file was pulled (a peer's edit, dima's words), whatever was pulled to other files since, then nothing is written: exit 1, and `next` pulls to `<file>.theirs`, where the edit goes, and sets that file, so both texts stay; a ticket whose label or state alone moved is set (FRM-785)
-  - given a pull that `ticket-sign.ts` stamped and the ticket moved, then `next` is to pull again, redo the edit and sign again
-  - given a file x never pulled, then the session's own pull judges it when the file is the younger of the two; else nothing is written and `next` is the same `.theirs` road
+  - given a file this session never pulled or set for the ticket (a scratch file, one another session or another ticket used, a pipe), then the session's own pull judges it, unless the file is the older of the two or lacks a line somebody else added since; else nothing is written and `next` is the same `.theirs` road
+  - given a scratch file pulled from another ticket whose text reads more like that ticket, then it is not set on this one
+  - given a signed ticket, then each `next` ends in the session's own pull and its stamp, since `ticket-sign.ts` stamps that file alone
+  - given two sets or inserts of one ticket at once on this mac, then the second waits and finds the ticket moved
   - given a line typed between a set and its read-back, then the next set of that file refuses
   - given a pulled file that holds an unset edit, or a file x has no whole record of, when a pull, `--to` or `--insert` would write over it, then it refuses naming the file; the refresh after another file's set and the 14-day prune leave it and name it in `unsetEdits`
   - decision: an answer that did not come holds, so a missing or broken record counts as an edit; an empty file, or one that already holds the text, does not

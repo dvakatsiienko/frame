@@ -61,7 +61,7 @@ func storeRoot() string {
 	if home := passwdHome(); os.Getenv("X_TEST") != "" && (home == "" || dirHolds(root, filepath.Join(home, ".claude", "shelf", "handoffs"))) {
 		panic("the real handoff store under X_TEST: set HANDOFF_STORE_ROOT or HOME to a temp dir")
 	}
-	return root
+	return filepath.Clean(root)
 }
 
 // the home the account owns, read from the user database, so a test's HOME cannot stand in for it
@@ -325,10 +325,11 @@ func utcStamp(at time.Time) string { return at.UTC().Format("20060102T150405Z") 
 
 // a file another thread already pulled is gone, which is all a removal wanted
 func discardIfThere(path string) error {
-	if _, err := os.Stat(path); os.IsNotExist(err) {
+	err := discard(path)
+	if _, gone := os.Lstat(path); errors.Is(gone, fs.ErrNotExist) {
 		return nil
 	}
-	return discard(path)
+	return err
 }
 
 // a pulled CST goes to the macos trash, so it stays recoverable; a test run never fills the trash

@@ -977,10 +977,10 @@
       },
       "name": "linear body",
       "needsApply": false,
-      "purpose": "pull a ticket's description to a file, or write it back only if the ticket is unchanged since",
+      "purpose": "pull a ticket's description to a file, or write it back only if its text is unchanged since",
       "touches": [
         "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
-        "~/.local/state/x/linear/ — the pulled bodies, a dir per session, and pulls.json, each session's pull with its updatedAt and size ($X_STATE in tests)"
+        "~/.local/state/x/linear/ — the pulled bodies, a dir per session, and pulls/, one record a pulled file; the old pulls.json is read until 6 Jan 2027 ($X_STATE in tests)"
       ]
     },
     {

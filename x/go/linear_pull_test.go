@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -161,8 +162,29 @@ func TestAScratchEditIsJudgedByThePullItWasWrittenAfter(t *testing.T) {
 	if next := fmt.Sprint(w.refused(scratch, "--set", scratch)["next"]); !strings.Contains(next, "--to "+scratch+".theirs") {
 		t.Errorf("next %q", next)
 	}
-	write(t, scratch, "one\ndima's line, edited")
+	// the same edit saved once more is young now, and still lacks his line
+	write(t, scratch, "one, edited more")
+	w.refused(scratch, "--set", scratch)
+	write(t, scratch, "one\ndima's line\nand my edit")
 	w.must("--set", scratch)
+}
+
+// a line of his the session dropped on purpose, on a text that held it, is no sign of an old edit later
+func TestALineDroppedKnowinglyStopsNoLaterScratch(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one\nan old line")
+	w.must()
+	w.move("one\ndima's line")
+	w.must()
+	write(t, w.cache(), "one\nmine")
+	w.must("--set", w.cache())
+	for i, text := range []string{"one\nmine\nmore", "one\nmore"} {
+		scratch := w.at(fmt.Sprint("scratch", i))
+		write(t, scratch, text)
+		w.must("--set", scratch)
+	}
+	write(t, w.at("stale"), "one\nan old line")
+	w.refused(w.at("stale"), "--set", w.at("stale"))
 }
 
 // dima types between a set and its read-back: the next edit was made without his line
@@ -177,14 +199,31 @@ func TestALineTypedBeforeTheReadBackIsNotTheNewBase(t *testing.T) {
 	w.refused(w.at("a.md"), "--set", w.at("a.md"))
 }
 
-func TestAStampedPullThatMovedIsPulledAndSignedAgain(t *testing.T) {
+// ticket-sign.ts stamps the session's own pull alone: each way out on a signed ticket ends there, never at a `.theirs`
+func TestEachWayOutOnASignedTicketEndsInTheOwnPull(t *testing.T) {
 	t.Parallel()
-	w := newPullWorld(t, "one")
-	w.must()
-	write(t, w.cache(), "one\n\n## signed\n\n✍️ signed 2026-12-23 · body 00000000\n")
-	w.move("one\ndima's line")
-	if next := fmt.Sprint(w.refused(w.cache(), "--set", w.cache())["next"]); !strings.Contains(next, "trash "+w.cache()) || !strings.Contains(next, "sign again") {
-		t.Errorf("next %q", next)
+	signed := "one\n\n## signed\n\n✍️ signed 2026-12-23 · body 00000000\n"
+	for name, own := range map[string]bool{"the own pull": true, "a scratch file": false} {
+		for how, move := range map[string]bool{"moved": true, "not stamped": false} {
+			t.Run(name+", "+how, func(t *testing.T) {
+				t.Parallel()
+				w := newPullWorld(t, signed)
+				w.t = t
+				w.must()
+				file := w.at("scratch.md")
+				if own {
+					file = w.cache()
+				}
+				write(t, file, "an edit\n"+signed)
+				if move {
+					w.move("dima's line\n" + signed)
+				}
+				next := fmt.Sprint(w.refused(file, "--set", file)["next"])
+				if strings.Contains(next, ".theirs") || !strings.HasSuffix(next, "ticket-sign.ts changed, then x linear body FRM-1 --set "+w.cache()) || strings.Contains(next, "trash") != (own && move) {
+					t.Errorf("next %q", next)
+				}
+			})
+		}
 	}
 }
 
@@ -255,7 +294,7 @@ func TestPullsOfOneFileAtOnceLeaveItsOwnRecord(t *testing.T) {
 		var all sync.WaitGroup
 		for n := range 8 {
 			all.Go(func() {
-				if _, err := writePull(pull{ID: "FRM-1", File: file}, strings.Repeat(fmt.Sprint(n), 5000)); err != nil {
+				if _, err := writePull(pull{ID: "FRM-1", File: file}, "", strings.Repeat(fmt.Sprint(n), 5000)); err != nil {
 					t.Error(err)
 				}
 			})
@@ -267,14 +306,110 @@ func TestPullsOfOneFileAtOnceLeaveItsOwnRecord(t *testing.T) {
 	}
 }
 
-func TestAFilePulledFromAnotherTicketIsNotSet(t *testing.T) {
+// two sessions write their edits to one path: the record the first left says nothing of the text the second edited
+func TestAnotherSessionsRecordNeverJudgesMyEdit(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	as := func(session string, argv ...string) int {
+		_, got := runLinear(t, w.fakeLinear, []string{"X_STATE=" + w.state, "CLAUDE_CODE_SESSION_ID=" + session}, append([]string{"linear", "body", "FRM-1"}, argv...)...)
+		return got.code
+	}
+	shared := w.at("body.md")
+	if as("b") != 0 || as("a") != 0 {
+		t.Fatal("the pulls failed")
+	}
+	write(t, shared, "one\na's line")
+	if as("a", "--set", shared) != 0 {
+		t.Fatal("the first set failed")
+	}
+	write(t, shared, "one\nb's line")
+	if code := as("b", "--set", shared); code != 1 || w.body() != "one\na's line" {
+		t.Errorf("exit %d, linear holds %q, want the second refused", code, w.body())
+	}
+}
+
+func TestOneScratchFileServesTwoTickets(t *testing.T) {
+	t.Parallel()
+	first, second := "# speak\n\nthe daemon says each line\n", "# chords\n\nthe board names each key\n"
+	for _, c := range []struct {
+		name, edit string
+		code       int
+	}{
+		{"the second's own edit", second + "one more\n", 0},
+		{"the first's body by mistake", first + "one more\n", 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newPullWorld(t, first)
+			w.t = t
+			scratch := w.at("body.md")
+			w.must("--to", scratch)
+			w.move(second)
+			if _, got := runBody(t, w.fakeLinear, w.state, "FRM-2"); got.code != 0 {
+				t.Fatal(got.stdout)
+			}
+			write(t, scratch, c.edit)
+			envelope, got := runBody(t, w.fakeLinear, w.state, "FRM-2", "--set", scratch)
+			if got.code != c.code || strings.Contains(fmt.Sprint(envelope["next"]), "FRM-1") {
+				t.Errorf("exit %d, want %d and no set of the first ticket: %v", got.code, c.code, envelope)
+			}
+		})
+	}
+}
+
+func TestAnUnsetEditIsNamedByItsOwnTicket(t *testing.T) {
 	t.Parallel()
 	w := newPullWorld(t, "one")
 	w.must("--to", w.at("a.md"))
-	before := read(t, w.at("a.md"))
-	envelope, got := runBody(t, w.fakeLinear, w.state, "FRM-2", "--set", w.at("a.md"))
-	if got.code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "pulled from FRM-1") || read(t, w.at("a.md")) != before {
-		t.Errorf("exit %d: %v", got.code, envelope)
+	write(t, w.at("a.md"), "one, edited")
+	envelope, _ := runBody(t, w.fakeLinear, w.state, "FRM-2", "--to", w.at("a.md"))
+	if next := fmt.Sprint(envelope["next"]); !strings.Contains(next, "x linear body FRM-1 --set") {
+		t.Errorf("next %q sets the edit on another ticket", next)
+	}
+}
+
+// a pipe is judged by the session's own pull, read once, and leaves no record a later prune would read
+func TestASetFromAPipeWorksEachTime(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	w.must()
+	pipe := w.at("pipe")
+	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	set := func(text string) (map[string]any, int) {
+		go func() { _ = os.WriteFile(pipe, []byte(text), 0o600) }()
+		return w.call("--set", pipe)
+	}
+	for _, text := range []string{"two", "three"} {
+		if envelope, code := set(text); code != 0 || w.body() != text {
+			t.Fatalf("exit %d, linear holds %q: %v", code, w.body(), envelope)
+		}
+	}
+	w.move("three\ndima's line")
+	if envelope, code := set("four"); code != 1 || strings.Contains(fmt.Sprint(envelope["next"]), "pipe") {
+		t.Errorf("exit %d, next %v, want a refusal and no file beside a pipe", code, envelope["next"])
+	}
+	if records, _ := filepath.Glob(filepath.Join(w.state, "linear", "pulls", "*.json")); len(records) != 1 {
+		t.Errorf("records %v, want the session's own pull alone", records)
+	}
+}
+
+func TestTwoInsertsAtOnceLoseNone(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one\nend")
+	var all sync.WaitGroup
+	codes := make([]int, 4)
+	for i := range codes {
+		block := w.at(fmt.Sprint("block", i))
+		write(t, block, fmt.Sprintf("line %d\n", i))
+		all.Go(func() { _, codes[i] = w.call("--insert", block, "--before", "end") })
+	}
+	all.Wait()
+	for i, code := range codes {
+		if landed := strings.Contains(w.body(), fmt.Sprintf("line %d", i)); landed != (code == 0) {
+			t.Errorf("insert %d: exit %d, in linear %v", i, code, landed)
+		}
 	}
 }
 
@@ -287,7 +422,7 @@ func TestThePruneLeavesAnUnsetEdit(t *testing.T) {
 	outside, keep, gone := filepath.Join(t.TempDir(), "mine.md"), filepath.Join(bodies, "s-4", "FRM-5.md"), filepath.Join(bodies, "s-5", "FRM-6.md")
 	oldPlain, oldEdited := filepath.Join(bodies, "s-6", "FRM-7.md"), filepath.Join(bodies, "s-7", "FRM-8.md")
 	for _, file := range []string{fresh, stale, edited, outside, keep, gone} {
-		if isEdit, err := writePull(pull{ID: "FRM-1", File: file}, "x"); isEdit || err != nil {
+		if isEdit, err := writePull(pull{ID: "FRM-1", File: file}, "x", "x"); isEdit || err != nil {
 			t.Fatal(isEdit, err)
 		}
 	}

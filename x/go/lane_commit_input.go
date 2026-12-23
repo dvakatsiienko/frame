@@ -103,9 +103,11 @@ func refuseMergeOnMain(root, branch string) error {
 }
 
 func mergeOnMainFail(root string) *Fail {
+	var unread error
 	files := func(args ...string) []string {
-		listed, _ := gitIn(root, append([]string{"diff", "--name-only", "-z"}, args...)...)
-		return strings.FieldsFunc(listed.out, func(r rune) bool { return r == 0 })
+		listed, err := gitBytes(root, append([]string{"diff", "--name-only", "--no-renames", "-z"}, args...)...)
+		unread = errors.Join(unread, err)
+		return strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
 	}
 	at := "git -C " + quote(root) + " "
 	conflicts := files("--diff-filter=U")
@@ -118,6 +120,9 @@ func mergeOnMainFail(root string) *Fail {
 		msg, resolve = "; conflicts: "+strings.Join(conflicts, ", "), "resolve the conflicts, `"+at+"add "+strings.Join(quoted, " ")+"`, then "
 	}
 	staged := slices.DeleteFunc(files("--cached"), func(file string) bool { return slices.Contains(conflicts, file) })
+	if unread != nil {
+		return &Fail{Refused: true, Msg: root + " is mid-merge on main, and git could not list what is staged there: " + unread.Error(), Next: at + "status"}
+	}
 	return &Fail{Refused: true, Msg: root + " is mid-merge on main, and only the merge's owner ends it" + msg + "; staged there, all of it goes into the merge: " + cmp.Or(strings.Join(staged, ", "), "nothing"),
 		Next: "its owner: " + resolve + "`" + at + "commit --no-edit`; anyone else: wait for it or ask them, then rerun"}
 }

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/charmbracelet/x/term"
@@ -202,7 +203,8 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	vanished := &Fail{Msg: picked.file + " vanished before it was read — another thread pulled it", Next: "x handoff list"}
-	body, err := os.ReadFile(picked.path)
+	body, release, err := takeHandoff(picked.path)
+	defer release()
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, vanished
 	}
@@ -213,7 +215,6 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 	kept := picked.Shared
 	if !kept {
 		if err := discard(picked.path); err != nil {
-			// the removal picks the one winner of two pulls at once, and nothing was printed yet
 			if _, gone := os.Lstat(picked.path); errors.Is(gone, fs.ErrNotExist) {
 				return nil, vanished
 			}
@@ -232,6 +233,25 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 		r.Page(b)
 	}
 	return ordered{{"body", string(body)}, {"kept", kept}, {"name", picked.file}, {"slug", picked.Slug}}, nil
+}
+
+// takeHandoff reads a file under a lock on the file itself, held to its removal, so two pulls at once have one winner: apfs answers
+// two removals of one file at the same moment with success both times. the lock dies with its process, so nothing is ever stranded
+func takeHandoff(path string) (body []byte, release func(), err error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, func() {}, err
+	}
+	release = func() { _ = file.Close() }
+	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX); err != nil {
+		return nil, release, err
+	}
+	// a winner may have removed it while this one waited
+	if _, err := os.Lstat(path); err != nil {
+		return nil, release, err
+	}
+	body, err = io.ReadAll(file)
+	return body, release, err
 }
 
 func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
@@ -308,7 +328,10 @@ func landWhole(path, body string) error {
 	if err := os.WriteFile(temp, []byte(body), 0o600); err != nil {
 		return errors.Join(err, removeIfThere(temp))
 	}
-	return errors.Join(os.Link(temp, path), os.Remove(temp))
+	err := os.Link(temp, path)
+	// a temp that stays is no handoff to any list, so it never turns a landed write into a failed one
+	_ = os.Remove(temp)
+	return err
 }
 
 // an explicit delete takes -shared files too: the suffix means the file survives a pull, not a delete

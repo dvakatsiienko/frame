@@ -966,6 +966,22 @@ func TestCommitPassesASpacedFileARacingCommitAlreadyRemoved(t *testing.T) {
 	}
 }
 
+func TestCommitTakesTheDeletesStagedUnderAGlob(t *testing.T) {
+	t.Parallel()
+	target := repo(t)
+	write(t, filepath.Join(target, "old/a.md"), "a\n")
+	write(t, filepath.Join(target, "old/b.md"), "b\n")
+	gitT(t, target, "add", ".")
+	gitT(t, target, "commit", "-q", "-m", "old")
+	gitT(t, target, "rm", "-rq", "old")
+
+	got := xIn(t, target, nil, "lane", "commit", message(t), "--", "old/*")
+
+	if got.code != 0 || gitT(t, target, "ls-tree", "-r", "--name-only", "HEAD", "old") != "" {
+		t.Errorf("exit %d, want both deletes in HEAD: %s", got.code, got.stdout)
+	}
+}
+
 func TestCommitWithEveryPathGoneLeavesAPeersStagedFile(t *testing.T) {
 	t.Parallel()
 	for name, call := range map[string]func(target string) (cwd string, args []string){

@@ -101,8 +101,9 @@ func sortCommitPaths(call commitCall, paths []string) (present, named []string, 
 		named = append(named, path)
 		if exists(path) || ok(git("ls-files", "--error-unmatch", "--", path)) {
 			present = append(present, path)
-		} else if logged, _ := git("log", "-1", "--format=%h", "--", path); !ok(git("cat-file", "-e", "HEAD:"+path)) && logged.out != "" {
-			// a racing commit (the pocket hook's) already landed this delete: nothing is left to commit for it
+		} else if logged, _ := git("log", "-1", "--format=%h", "--", path); !ok(git("cat-file", "-e", "HEAD:"+path)) && logged.out != "" && ok(git("diff", "--cached", "--quiet", "--", path)) {
+			// a racing commit (the pocket hook's) already landed this delete: nothing is left to commit for it. HEAD can't be
+			// asked for a glob, so a delete staged under one is read off the index
 			named = named[:len(named)-1]
 		} else if words := strings.Fields(path); len(words) > 1 && !ok(git("cat-file", "-e", "HEAD:"+path)) {
 			// zsh hands a quoted "$paths" over as one argument; «nothing staged» hid that (2026-10-18)

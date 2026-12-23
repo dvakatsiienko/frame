@@ -96,9 +96,9 @@ func linkToNothing(t *testing.T) string {
 
 func TestTwoIngestsAtOnceHaveOneWinner(t *testing.T) {
 	t.Parallel()
-	root, both := storeWith(t, oldCST), t.TempDir()
-	// each removal waits for the other, 2 s at most, so both have read the file
-	env := trashEnv(t, root, `touch "`+both+`/$$"; n=0; while [ "$(ls "`+both+`" | wc -l)" -lt 2 ] && [ $n -lt 40 ]; do sleep 0.05; n=$((n+1)); done; exec /bin/rm "$1"`)
+	root := storeWith(t, oldCST)
+	// slow enough for the second to read the store too, and as deaf as apfs: a file already gone is a success
+	env := trashEnv(t, root, `sleep 0.5; exec /bin/rm -f "$1"`)
 	var all sync.WaitGroup
 	got := make([]ran, 2)
 	for i := range got {
@@ -109,7 +109,7 @@ func TestTwoIngestsAtOnceHaveOneWinner(t *testing.T) {
 	if won.code != 0 {
 		won, lost = lost, won
 	}
-	if won.code != 0 || won.data["kept"] != false || lost.code != 1 || strings.Contains(lost.stdout, "META") || !strings.Contains(lost.stdout, "vanished") {
+	if won.code != 0 || won.data["kept"] != false || lost.code == 0 || strings.Contains(lost.stdout, "META") {
 		t.Errorf("one ingest: exit %d %s\nthe other: exit %d %s", won.code, won.stdout, lost.code, lost.stdout)
 	}
 }

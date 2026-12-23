@@ -60,9 +60,19 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 				return nil, usageFail("--insert takes no --"+other+": it pulls, inserts and writes in one call", "x linear body "+id+" --insert "+source+" --before '<line>'")
 			}
 		}
+		release, err := lockTicket(id)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
 		return insertSection(r, actor, id, source, before)
 	}
 	if source, _ := flags["set"].(string); source != "" {
+		release, err := lockTicket(id)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
 		return setBody(r, actor, id, source, flags["shrink"] == true, flags["restamp-sign"] == true)
 	}
 	if before != "" {
@@ -80,7 +90,7 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	file := cmp.Or(to, pullFile(id))
 	text := deref(issue.Description)
 	edited := prunePulls(time.Now(), file)
-	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(text), Base: &text}, text)
+	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(text), Base: &text}, text, text)
 	if err != nil {
 		return nil, usageFail("cannot write "+file+": "+err.Error(), "x linear body "+id+" --to <file>")
 	}
@@ -148,7 +158,7 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	if strings.TrimSpace(string(text)) == "" {
 		return nil, &Fail{Refused: true, Msg: source + " is empty: a body is never blanked through --set; nothing was written", Next: "x linear body " + id}
 	}
-	pulled, unknown := pullOf(id, source)
+	pulled, unknown := pullOf(id, source, string(text))
 	if unknown != nil {
 		return nil, unknown
 	}
@@ -162,7 +172,7 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	if pulled.movedTo(current) {
 		return nil, &Fail{Refused: true,
 			Msg:  id + " changed since the pull (" + pulled.UpdatedAt + " → " + current.UpdatedAt + "); nothing was written",
-			Next: movedNext(id, source, string(text), pulled)}
+			Next: freshNext(id, source, string(text), deref(current.Description))}
 	}
 	// the size to hold a set against is the largest since the pull: a record older than its size field reads 0, and a
 	// run of sets each just over a fifth of the last would otherwise walk a body down unasked
@@ -201,7 +211,7 @@ func setBody(r *Run, actor, id, source string, shrink, restamp bool) (any, error
 	sent := string(text)
 	saved := readBack(r, actor, id, sent, restamp, write, &updatedAt)
 	pulled.UpdatedAt, pulled.Size = updatedAt, largest
-	edited, recordErr := recordSet(id, source, sent, pulled, saved)
+	edited, recordErr := recordSet(id, source, held, sent, pulled, saved)
 	if recordErr != nil {
 		fmt.Fprintln(os.Stderr, "the write landed, but its record did not: "+recordErr.Error())
 	}
@@ -253,7 +263,7 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
 	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
 	was := deref(issue.Description)
-	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, text)
+	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, was, text)
 	if err != nil {
 		return nil, err
 	}
@@ -282,7 +292,7 @@ func bodyDamage(id, source, held, edit string, pulledSize int, shrink bool) *Fai
 	if lost := slices.DeleteFunc(wishIDs(id, held), func(n string) bool { return slices.Contains(kept, n) }); len(lost) > 0 {
 		return &Fail{Refused: true,
 			Msg:  fmt.Sprintf("%s lost %s of %s's wish: a W-line is dima's words, reworded but never dropped; nothing was written", source, strings.Join(lost, ", "), id),
-			Next: theirsNext(id, source)}
+			Next: freshNext(id, source, edit, held)}
 	}
 	_, block, signed := signedBlock(held)
 	if !signed {
@@ -299,9 +309,13 @@ func bodyDamage(id, source, held, edit string, pulledSize int, shrink bool) *Fai
 	if what == "" {
 		return nil
 	}
+	next := signNext(id)
+	if !isOwnPull(id, source) {
+		next = freshNext(id, source, edit, held)
+	}
 	return &Fail{Refused: true,
 		Msg:  id + " is signed and its ## signed block " + what + ": a change to a signed ticket goes through `ticket-sign.ts changed`, which adds its ✏️ line; nothing was written",
-		Next: "x linear read " + id}
+		Next: next}
 }
 
 // a W-line's whole id, the wish it came from and its number: a body quotes other wishes beside its own, and two of

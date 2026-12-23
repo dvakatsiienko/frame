@@ -43,11 +43,13 @@ func mergeMain(r *Run, _ []string, _ Flags) (any, error) {
 		merged, _ := git("merge", "--no-edit", "origin/main")
 		if !merged.ok {
 			conflicts, _ := git("diff", "--name-only", "--diff-filter=U")
+			if name == "main" && midMerge("") {
+				stopped := mergeOnMainFail(root)
+				stopped.Msg = gitReason(merged.log) + "; " + stopped.Msg
+				return "", stopped
+			}
 			if conflicts.out == "" {
 				return "", &Fail{Msg: "merge failed without conflicts: " + gitReason(merged.log), Next: "git status", Log: nonBlank(merged.log)}
-			}
-			if name == "main" {
-				return "", mergeOnMainFail(root)
 			}
 			files := strings.Split(conflicts.out, "\n")
 			return "", &Fail{Msg: "conflicts: " + strings.Join(files, ", "),

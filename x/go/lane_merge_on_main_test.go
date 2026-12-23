@@ -123,6 +123,37 @@ func TestMergeMainStoppedOnMainNeverNamesLaneCommit(t *testing.T) {
 	}
 }
 
+func TestAMergeOnMainWhoseFilesDoNotListSaysSo(t *testing.T) {
+	t.Parallel()
+	dir := mergeStoppedOn(t, "main", false)
+	write(t, filepath.Join(dir, ".git/index"), "torn")
+
+	if fail := mergeOnMainFail(dir); strings.Contains(fail.Msg, "nothing") || strings.Contains(fail.Next, "commit") {
+		t.Errorf("%s · %s", fail.Msg, fail.Next)
+	}
+}
+
+// a red commit-msg hook leaves the merge standing with no conflict
+func TestAMergeAHookStoppedOnMainNamesTheOwnersCommand(t *testing.T) {
+	t.Parallel()
+	clone := mainAhead(t)
+	gitT(t, clone, "switch", "-q", "main")
+	write(t, filepath.Join(clone, "ours.txt"), "ours\n")
+	gitT(t, clone, "add", ".")
+	gitT(t, clone, "commit", "-q", "-m", "ours")
+	hook := filepath.Join(clone, ".git/hooks/commit-msg")
+	write(t, hook, "#!/bin/sh\necho the hook said no >&2\nexit 1\n")
+	if err := os.Chmod(hook, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	got := xIn(t, clone, nil, "lane", "merge-main")
+
+	if got.code != 1 || !strings.Contains(got.next, "commit --no-edit`") || !strings.Contains(envelopeOf(got).Error, "new.txt") {
+		t.Errorf("exit %d, error %q, next %q", got.code, envelopeOf(got).Error, got.next)
+	}
+}
+
 func TestAMergeOnALanesBranchIsConcludedByLaneCommit(t *testing.T) {
 	t.Parallel()
 	dir := mergeStoppedOn(t, "side", false)

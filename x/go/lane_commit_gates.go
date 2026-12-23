@@ -64,7 +64,7 @@ type ciJob struct {
 // touched paths run here first: main went red twice on 10-07 from commits ci never saw
 func runCI(tree string, paths, indexEnv []string) (string, error) {
 	// a folder or a glob owes the suites of the files it takes; a path is read as named too
-	changed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "-z", "--"}, paths...)...)
+	changed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, paths...)...)
 	if err != nil {
 		return "", &Fail{Msg: "git could not list the staged files, so the suites they owe are not known: " + err.Error(), Next: "git status"}
 	}
