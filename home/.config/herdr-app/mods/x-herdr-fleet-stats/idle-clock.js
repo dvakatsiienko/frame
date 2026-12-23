@@ -11,6 +11,7 @@ export const TICK_MS = 3000;
 const MINUTE_MS = 60 * 1000;
 // a press nobody has answered by then goes again: a thread's stash reads the file every 4 s
 const RETRY_MS = 30 * 1000;
+const NEAR_MS = 2 * MINUTE_MS;
 // 💨 that went off this soon after a touch went off by it: his line, his click
 const OFF_BY_TOUCH_MS = 5000;
 
@@ -149,5 +150,19 @@ export function createIdleClock({
       .finally(() => after(TICK_MS, tick));
   }
 
-  return { start: tick };
+  return {
+    /** whether it asked for this 💨 to go off, so one no thread is left to end is over all the same @param {Afk} is */
+    isOffAsked: (is) => pressed?.on === false && pressed.afkAt === is.at,
+    /**
+     * whether its next on may come in the next moments: the Mac's own lock is set to the same minutes, and would win. a
+     * clock that cannot read the Mac is waited for no longer than a minute @param {Rows} set
+     */
+    isOnNear(set) {
+      if (!set.turnsOn || !last || last.isSpent) return false;
+      const due = last.touchedAt + set.minutes * MINUTE_MS;
+
+      return now() >= due - NEAR_MS && now() < due + MINUTE_MS;
+    },
+    start: tick,
+  };
 }

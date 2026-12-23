@@ -92,6 +92,7 @@ exports[`every settings word, state and pushed line reads as it did before the e
     "stash.afk.clock.on: turns on by itself | once nobody has touched the Mac for the minutes below",
     "stash.afk.clock.minutes: turns on after | ",
     "stash.afk.clock.off: turns off by itself | at your first key, mouse move or message; off, only your own press ends it",
+    "stash.afk.holds-mac: keeps the Mac open | on power, AFK stops sleep and the lock, so anyone at the Mac can use it",
     "🔥 keep hot",
     "stash.hot.hours: stop pinging after | hours of pings only; Clio stays 24 h, a thread’s own menu sets its own",
     "🪐 orbit",
