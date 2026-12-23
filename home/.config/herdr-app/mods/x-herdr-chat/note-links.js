@@ -65,13 +65,12 @@ function piecesOf(source, span) {
   return pieces;
 }
 
-// a dollar stands for itself in these: a code span or a fence, an indented line of code, an autolink, an address, a
-// link's url, an escape
+// a dollar stands for itself in these: a code span or a fence, an indented line of code, an address, a link's url,
+// an escape
 const DOLLAR = new RegExp(
   [
     '(?<!`)(`+)(?!`)[\\s\\S]*?(?<!`)\\1(?!`)',
     `^(?: {4,}|\\t)(?![ \\t]*${ LIST_MARKER }\\s)[^\\n]*`,
-    '<[^>\\s]+>',
     'https?:\\/\\/[^\\s<>)]+',
     '\\]\\([^)\\n]*\\)',
     '\\\\[\\s\\S]',

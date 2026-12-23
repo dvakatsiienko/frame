@@ -143,7 +143,12 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
       [ '$2', 'now' ],
       '- costs [\\$2 now](note:n1) and \\$3 then',
     ],
-    [ 'one dollar', '**$2** in pings', null, '**$2** in pings' ],
+    [
+      'a note on one price',
+      'costs **$2** now',
+      [ '$2', 'now' ],
+      'costs **[$2](note:n1)** [now](note:n1)',
+    ],
     [ 'no markup between', 'from $2 to $3', null, 'from $2 to $3' ],
     [
       'dollars in code',
