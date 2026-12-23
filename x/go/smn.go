@@ -21,7 +21,7 @@ type smnChoice struct{ key, label string }
 
 var (
 	smnWho   = []smnChoice{{"c", "🦉 clio"}, {"k", "💻 cc"}, {"l", "🫧 lean"}, {"t", "🪼 tilde"}}
-	smnWhere = []smnChoice{{"t", "terminal"}, {"h", "herdr"}}
+	smnWhere = []smnChoice{{"t", "this terminal"}, {"h", "herdr"}}
 )
 
 type smnAnswers struct {

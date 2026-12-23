@@ -1899,7 +1899,7 @@
       ],
       "name": "smn",
       "needsApply": false,
-      "purpose": "start a fleet member's thread from this terminal, one key a question; the shell smn runs the start",
+      "purpose": "start a Claude Code thread, one key a question: clio, a cc, a lean one or tilde; the shell smn runs the start",
       "steps": ["start"],
       "touches": [
         "home/.config/zsh-custom/aliases.zsh — the smn function, called"

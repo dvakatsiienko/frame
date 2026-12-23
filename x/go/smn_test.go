@@ -62,12 +62,13 @@ func TestSmnHandsEachAnswerToTheShellAsItsOwnArgument(t *testing.T) {
 		{"both keys at once", []string{"ch"}, nil, []string{"c", "h"}},
 		{"cc in this terminal", []string{"k", "t", hostileName, "Enter", "~/my dir", "Enter"}, []string{"k", "t", hostileName, "~/my dir"}, []string{"k", "t", hostileName, "~/my dir"}},
 		{"cc with every default", []string{"k", "h", "Enter", "Enter"}, nil, []string{"k", "h", "💻 cc", ""}},
+		{"a typed name skips the folder", nil, []string{"k", "h", "x"}, []string{"k", "h", "x", ""}},
 		{"lean in herdr", []string{"l", "h", "Enter"}, nil, []string{"l", "h", "💻 cc", ""}},
 		{"tilde, whose where is never asked", []string{"t"}, []string{"t"}, []string{"t", "h"}},
 		{"a wrong key first", []string{"z", "C", "h"}, nil, []string{"c", "h"}},
 	} {
 		for how, asked := range map[string]call{"by keys": {Argv: []string{"smn"}, Keys: c.keys}, "by words": {Argv: append([]string{"smn"}, c.words...)}} {
-			if how == "by words" && c.words == nil {
+			if how == "by words" && c.words == nil || how == "by keys" && c.keys == nil {
 				continue
 			}
 			t.Run(c.name+" "+how, func(t *testing.T) {

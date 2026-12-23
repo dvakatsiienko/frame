@@ -511,6 +511,13 @@
   - given a pending handoff of the same thread
   - when `write --replaces <slug>` runs
   - then the sibling is gone, the new file stands alone and inherits its `-shared`; a slug matching nothing is exit 2 and writes nothing
+  - given the write fails, then the sibling stays; given its removal fails, or the process dies before it, then both stand (FRM-785)
+  - decision: the new file lands whole first and the old one goes after: the window is two files, never none
+- ⬜ a handoff store that does not read is never called clean (FRM-785)
+  - given a store folder with no right to read, or a store or a shelf that is a link to nothing, when `list`, `peek`, `ingest`, `write --replaces` or `delete --all` runs, then exit 1 with the reason; a store not made yet under a shelf that stands is empty
+- ⬜ two ingests of one file at once have one winner (FRM-785)
+  - given both read the file, then the one whose removal went through prints it; the other exits 1 saying it vanished, and prints nothing of it
+  - decision: no claim by rename: a process killed after a claim would leave a handoff no list shows
 - ✅ `x handoff delete` removes one CST or all of them
   - given pending handoffs, shared ones among them
   - when `x handoff delete <slug>` or `x handoff delete --all` runs
@@ -590,7 +597,7 @@
 
 ## smn
 
-- ✅ `x smn` starts a fleet member's thread from dima's terminal, one key a question
+- ✅ `x smn` starts a Claude Code thread from dima's terminal, one key a question
   - given a terminal, when bare `x smn` runs, then one view asks who (`c` 🦉 clio, `k` 💻 cc, `l` 🫧 lean, `t` 🪼 tilde) and where (`t` this terminal, `h` herdr), one key each, no enter; a cc's name and a cc's or lean's folder keep a default on enter; tilde is always in herdr
   - given a word typed after it (`x smn k h '🔥 firelink' ~/projects/bytes`), then its question is skipped, and a typed name skips the folder's too
   - then the shell function `smn` gets each answer as its own argument and runs the start: in this terminal x becomes the thread once its trace is written; in herdr x waits and prints the start script's last line, exit 1 with that line when it failed, `hc ls` the way on, never a rerun, since its thread may stand already
