@@ -306,3 +306,4 @@ Ticket: none
 - 2026-12-23 08:02, main, checkpoint 9's draft, medium on the plan, narrowed to his lines and the night's log · ~73k tokens · 0 high, 5 medium, 1 low · 5 of 5 acted: a land order that hid its gate, a yes or no of his left out, a red check with no word
 - 2026-12-23 11:29, main, the morning's talk, the canvas merges and vellum's next piece, medium on the plan · ~174k tokens · 1 high, 5 medium, 1 low · the high real (a yes to him that no piece carried) · 5 of 6 acted, 1 false: crow had answered in a held ping
 - 2026-12-23 12:17, main, checkpoint 10's draft, medium on the plan · ~79k tokens · 0 high, 7 medium, 3 low · 7 of 7 acted
+- 2026-12-23 15:27, main, the restart, the CV design talk and FRM-787's close, medium on the plan · ~173k tokens · 1 high, 3 medium, 2 low · the high real (a rule edit dropped the later newcomer rounds) · 4 of 4 acted, the lows not read
