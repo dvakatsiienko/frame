@@ -16,26 +16,52 @@ type homeIssue struct {
 	Description *string `json:"description"`
 }
 
-// closingMoves is what a ticket's closing word says went elsewhere: the wishes with a home x read, and those that name a ticket on
-// each line of theirs and give no verdict x can read
+// closingMoves is what a ticket's closing word says went elsewhere: the wishes with a home x read, and those x read no verdict for where
+// a ticket is named, unless another line of the closing word ends the wish or tells its home
 func closingMoves(id, body string) (moved, unread []wishVerdict) {
 	own := wishIDs(id, strings.Join(section(body, "wish"), "\n"))
-	settled := map[string]bool{}
-	for _, item := range closingItems(section(body, "closing word")) {
-		for _, said := range wishVerdicts(id, item) {
+	// the lines that settle a wish: a range's «met» says nothing for the one its own line then takes out
+	items, settled := closingItems(closingLines(body)), map[string][]string{}
+	var about ticketsAbout
+	about.isBeside = slices.ContainsFunc(items, func(item string) bool {
+		line := plainLine(item)
+		return !wishCited.MatchString(line) && !doneTestLine.MatchString(line) && namesHome(id, id, line)
+	})
+	for _, item := range items {
+		if line := strings.TrimSpace(plainLine(item)); heading.MatchString(item) || strings.HasSuffix(line, ":") && !wishCited.MatchString(line) {
+			about.isOver = namesHome(id, id, line)
+		}
+		said := wishVerdicts(id, item, about)
+		// a wish the reader passed over, as another ticket's in `FRM-9 (W2)`, is one it did not read
+		for wish := range citedIDs(id, item) {
+			if slices.Contains(own, wish) && namesHome(id, wish, plainLine(item)) && !slices.ContainsFunc(said, func(v wishVerdict) bool { return v.wish == wish }) {
+				unread = append(unread, wishVerdict{line: strings.TrimSpace(item), ticket: id, wish: wish})
+			}
+		}
+		for _, said := range said {
 			switch {
 			case !slices.Contains(own, said.wish):
 			case said.isUnread:
 				unread = append(unread, said)
-			default:
-				settled[said.wish] = settled[said.wish] || said.word != ""
-				if said.homes != nil {
-					moved = append(moved, said)
-				}
+			case said.homes != nil:
+				moved, settled[said.wish] = append(moved, said), append(settled[said.wish], said.line)
+			case endsWish.MatchString(said.word):
+				settled[said.wish] = append(settled[said.wish], said.line)
 			}
 		}
 	}
-	return moved, slices.DeleteFunc(unread, func(said wishVerdict) bool { return settled[said.wish] })
+	return moved, slices.DeleteFunc(unread, func(said wishVerdict) bool {
+		return slices.ContainsFunc(settled[said.wish], func(line string) bool { return line != said.line })
+	})
+}
+
+// closingLines is the closing word with its headings, for one may name the home of all under it
+func closingLines(body string) (under []string) {
+	lines := strings.Split(body, "\n")
+	for _, i := range sectionWithHeadings(body, "closing word") {
+		under = append(under, lines[max(i, ^i)])
+	}
+	return under
 }
 
 // homesHold opens each ticket a wish of this one moved to, once: the wish stands there, or the close would lose it. a wish x cannot
@@ -51,7 +77,7 @@ func homesHold(r *Run, actor, id, body, again string) error {
 		}
 	}
 	for _, said := range unread {
-		lost = append(lost, "«"+said.line+"»: x cannot read where "+said.wish+" went; write «* "+strings.TrimPrefix(said.wish, id+":")+" moved → <ticket>», or its verdict right after its id")
+		lost = append(lost, "«"+said.line+"»: x cannot read where "+said.wish+" went; write it as one of these: "+shapesFor(strings.TrimPrefix(said.wish, id+":")))
 	}
 	homes, err := readHomes(r, actor, asked)
 	if err != nil {
@@ -67,6 +93,22 @@ func homesHold(r *Run, actor, id, body, again string) error {
 	}
 	return &Fail{Refused: true, Msg: id + " cannot close, a wish that moved does not stand in its new home:\n" + strings.Join(slices.Compact(lost), "\n"),
 		Next: "put the wish there with its old id, or correct the verdict under ## closing word, then " + again}
+}
+
+// shapesFor writes out the lines x reads for a wish
+func shapesFor(wish string) string {
+	return "«* " + wish + " met», or answered, dropped, superseded, canceled; «* " + wish + " moved → FRM-9», or FRM-9:W5 where it got a new number; «* " + wish + " open → <who has it>», with no ticket named"
+}
+
+// endedIn is each wish a home's own closing word ends or sends on
+func endedIn(id, body string) map[string]bool {
+	ended := map[string]bool{}
+	for _, item := range closingItems(closingLines(body)) {
+		for _, said := range wishVerdicts(id, item, ticketsAbout{}) {
+			ended[said.wish] = ended[said.wish] || said.word == "moved" || endsWish.MatchString(said.word)
+		}
+	}
+	return ended
 }
 
 func readHomes(r *Run, actor string, ids []string) (map[string]homeIssue, error) {
@@ -123,11 +165,11 @@ func (v wishVerdict) lostIn(homes map[string]homeIssue) string {
 		}
 		text := deref(held.Description)
 		stand := v.standingIn(ticket, text)
-		closing := citedIDs(ticket, strings.Join(section(text, "closing word"), "\n"))
+		closing := endedIn(ticket, text)
 		state := held.State.Name
 		switch {
 		case len(stand.names) == 0:
-			reason := ticket + " holds no " + v.wish + " in its wish, by its old id or a new one"
+			reason := ticket + " holds no " + v.wish + " in its wish by its old id, and the line gives no new one, typed whole: " + ticket + ":W5"
 			if stand.lacks != nil {
 				reason += "; " + strings.Join(stand.lacks, ", ") + " is not there"
 			}
@@ -141,7 +183,7 @@ func (v wishVerdict) lostIn(homes map[string]homeIssue) string {
 		case strings.EqualFold(state, "Done") && !slices.ContainsFunc(stand.names, func(all []string) bool {
 			return !slices.ContainsFunc(all, func(name string) bool { return !closing[name] })
 		}):
-			why = append(why, ticket+" is Done and its closing word says nothing of "+v.wish)
+			why = append(why, ticket+" is Done and its closing word ends no "+v.wish)
 		default:
 			return ""
 		}
@@ -161,12 +203,13 @@ var takenFrom = regexp.MustCompile(`\b(?:from|was) \[?(?:FRM|BYT|PK)-\d+\b`)
 // standingIn looks for the old id on a wish line, or on an item anywhere else that says it took the wish, and for the new numbers in the
 // wish: numbers typed for a home must all stand, or a range would close over the wishes its end lost
 func (v wishVerdict) standingIn(ticket, text string) (stand standing) {
-	inWish, inClosing, fenced := sectionAt(text, "wish"), sectionAt(text, "closing word"), fencedLines(text)
+	inWish, fenced := sectionAt(text, "wish"), fencedLines(text)
+	keepsNone := slices.Concat(sectionAt(text, "closing word"), sectionAt(text, "not in scope"), sectionAt(text, "out of scope"))
 	numbers := map[string]bool{}
 	for i, line := range strings.Split(text, "\n") {
 		isWish := slices.Contains(inWish, i)
-		isTaken := bulletRow.MatchString(line) && (wishItem.MatchString(line) || takenFrom.MatchString(line))
-		if fenced[i] || slices.Contains(inClosing, i) || !isWish && !isTaken {
+		isTaken := bulletRow.MatchString(line) && (itemStamp.MatchString(plainLine(line)) || takenFrom.MatchString(line))
+		if fenced[i] || slices.Contains(keepsNone, i) || !isWish && !isTaken {
 			continue
 		}
 		own := wishIDs(ticket, line)

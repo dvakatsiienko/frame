@@ -20,7 +20,8 @@
       "FRM-686:W6": ["FRM-727", "FRM-729:W28"],
       "FRM-686:W21": ["FRM-712"],
       "FRM-686:W22": ["FRM-712"]
-    }
+    },
+    "unread": ["FRM-686:W10", "FRM-686:W40"]
   },
   {
     "ticket": "FRM-762",
@@ -182,7 +183,9 @@
   {
     "ticket": "FRM-1",
     "line": "* W2 not moved to FRM-9, met here",
-    "moved": {}
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
   },
   {
     "ticket": "FRM-1",
@@ -232,7 +235,8 @@
   {
     "ticket": "FRM-1",
     "line": "* W1 moved to PK-5, out of FRM-9",
-    "moved": {}
+    "moved": {},
+    "unread": ["FRM-1:W1"]
   },
   {
     "ticket": "FRM-1",
@@ -272,8 +276,9 @@
   {
     "ticket": "FRM-1",
     "line": "* W2 the door → FRM-9",
-    "moved": {},
-    "unread": ["FRM-1:W2"]
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
   },
   {
     "ticket": "FRM-1",
@@ -294,7 +299,8 @@
     "line": "* W2 open → moved to FRM-9, W3 open → Todo, FRM-8 waits",
     "moved": {
       "FRM-1:W2": ["FRM-9"]
-    }
+    },
+    "unread": ["FRM-1:W3"]
   },
   {
     "ticket": "FRM-1",
@@ -306,5 +312,145 @@
     "ticket": "FRM-620",
     "line": "* done test 12 met as re-signed (W42–W45): every stop shows a ring; herdr's own hidden stops stay upstream's (FRM-655)",
     "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 not met but moved to FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 never built and moved to FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 moved to [a quieter door](https://linear.app/x-com/issue/FRM-9/a-quieter-door)",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 open → FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 partly met, the rest → FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 met, moved to FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 partly, moved with PK-5:W3 to FRM-9",
+    "moved": {},
+    "unread": ["FRM-1:W2", "PK-5:W3"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 lives in FRM-9 now",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 will be met by FRM-9",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 half done, see FRM\\-9",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 open, FRM-9 has it",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 the door: not met, FRM-9 has it",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 of FRM-9: met",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 went to DOT-9",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 met by FRM-9",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 open → Todo",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2, the emoji store and its look: met by slices B and D",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 met? FRM-9 says so",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 ~~met~~, FRM-9 has it",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2, the door: done, moved to FRM-9",
+    "moved": { "FRM-1:W2": ["FRM-9"] }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2, the door: met? FRM-9 says so",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* done test 3 met; W2 open, FRM-9 has it",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 met, moved to the new one, FRM-9",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
   }
 ]

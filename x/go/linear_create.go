@@ -105,6 +105,7 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 			return nil, &Fail{Msg: "an earlier try of this call may have made the ticket, and linear did not say: " + err.Error(), Next: again}
 		}
 	}
+	wasTried := isRepeat
 	isRepeat = born.Identifier != ""
 	if state := born.State.Name; isRepeat && (born.Trashed || strings.EqualFold(state, "Canceled") || strings.EqualFold(state, "Duplicate")) {
 		if born.Trashed {
@@ -113,20 +114,27 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 		return nil, &Fail{Refused: true, Msg: "an earlier try of this call made " + born.Identifier + ", and it is " + state + " now; no second one was made", Next: "x linear read " + born.Identifier + ", then bring it back, or give a new ticket another title"}
 	}
 	if !isRepeat {
-		if record.Fields != fields {
-			record.Fields = fields
+		// with two tries out, a ticket found later may hold the fields of either: no call's own sum is kept until linear answers one
+		if wasTried && record.Fields != fields {
+			record.Fields = "of several tries"
 			if err := writeCreateRecord(key, record); err != nil {
 				return nil, &Fail{Msg: "the new ticket's fields could not be kept on disk, so nothing was sent: " + err.Error(), Next: again}
 			}
 		}
 		input["id"] = record.ID
-		if born, err = sendCreate(r, actor, input, again); err != nil {
+		var isFound bool
+		if born, isFound, err = sendCreate(r, actor, input, again); err != nil {
 			return nil, err
+		}
+		// a ticket found and not answered may be the earlier try's, come late
+		if isRepeat = isFound && wasTried; !isRepeat && record.Fields != fields {
+			record.Fields = fields
+			_ = writeCreateRecord(key, record)
 		}
 	}
 	out, err := finishCreate(r, actor, body, born, isRepeat, again)
 	if err == nil && isRepeat && record.Fields != "" && record.Fields != fields {
-		out = append(out, kv{"fieldsNotSet", "the earlier try had other fields, and this call's were not set: x linear set " + born.Identifier + " with each that should change"})
+		out = append(out, kv{"fieldsNotSet", "an earlier try had other fields, and its ticket may be the one that stands: x linear set " + born.Identifier + " with each that should change"})
 	}
 	return out, err
 }
@@ -375,10 +383,9 @@ func issueByUUID(r *Run, actor, uuid string) (issue createdIssue, err error) {
 	return issue, nil
 }
 
-func sendCreate(r *Run, actor string, input map[string]any, again string) (createdIssue, error) {
+func sendCreate(r *Run, actor string, input map[string]any, again string) (born createdIssue, isFound bool, err error) {
 	var data map[string]json.RawMessage
 	var errs []gqlError
-	var err error
 	r.Wait("creating the ticket as "+actor, func() {
 		data, errs, err = gql(actor, "mutation($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { "+createdFields+" } } }", map[string]any{"input": input})
 	})
@@ -387,12 +394,12 @@ func sendCreate(r *Run, actor string, input map[string]any, again string) (creat
 		Issue   createdIssue `json:"issue"`
 	}
 	if err == nil && json.Unmarshal(data["issueCreate"], &result) == nil && result.Success && result.Issue.Identifier != "" {
-		return result.Issue, nil
+		return result.Issue, false, nil
 	}
 	// the answer may be what was lost, never the ticket
 	born, lookErr := issueByUUID(r, actor, input["id"].(string))
 	if lookErr == nil && born.Identifier != "" {
-		return born, nil
+		return born, true, nil
 	}
 	why := "linear took no ticket"
 	if err != nil {
@@ -401,9 +408,9 @@ func sendCreate(r *Run, actor string, input map[string]any, again string) (creat
 		why = "linear: " + errs[0].Message
 	}
 	if lookErr != nil {
-		return createdIssue{}, &Fail{Msg: why + "; linear did not say whether the ticket is there: the same call again finds it, or makes it, never a second one", Next: again}
+		return createdIssue{}, false, &Fail{Msg: why + "; linear did not say whether the ticket is there: the same call again finds it, or makes it, never a second one", Next: again}
 	}
-	return createdIssue{}, &Fail{Msg: why + "; the ticket is not there as far as x can see, and the same call again makes no second one", Next: again}
+	return createdIssue{}, false, &Fail{Msg: why + "; the ticket is not there as far as x can see, and the same call again makes no second one", Next: again}
 }
 
 // finishCreate gives the wish lines the ticket's own number, and leaves the text pulled for the next edit

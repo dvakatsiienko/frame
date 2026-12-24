@@ -290,6 +290,35 @@ func TestCreateRepeatedMakesNoTwin(t *testing.T) {
 	}
 }
 
+// linear commits a first try late: a repeat with other fields looks too early, and then its own send is refused for an id that stands
+func TestCreateSaysWhoseFieldsALateTicketMayHold(t *testing.T) {
+	t.Parallel()
+	server, file := newCreateLinear(t), filepath.Join(t.TempDir(), "body.md")
+	write(t, file, newTicketBody)
+	env := []string{"X_STATE=" + t.TempDir()}
+	isLook := func(call gqlCall) bool { return strings.Contains(call.Query, "issue(id") }
+	isSend := func(call gqlCall) bool { return strings.Contains(call.Query, "issueCreate") }
+	server.lose(func(call gqlCall) bool { return isLook(call) || isSend(call) })
+	_, _ = runLinear(t, server.fakeLinear, env, createArgs(file, wholeTicket...)...)
+	looks := 0
+	server.lose(func(call gqlCall) bool {
+		if isLook(call) {
+			looks++
+		}
+		return isLook(call) && looks == 1 || isSend(call)
+	})
+	server.mu.Lock()
+	server.lost = `{"data":{"issue":null},"errors":[{"message":"Entity not found: Issue","path":["issue"]}]}`
+	server.mu.Unlock()
+	for _, try := range []string{"the late one", "one more"} {
+		envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, "--project", "cli", "--milestone", "v1", "--priority", "1", "--estimate", "S", "--label", "agent,feature")...)
+		data, _ := envelope["data"].(map[string]any)
+		if said, _ := data["fieldsNotSet"].(string); got.code != 0 || data["isRepeat"] != true || !strings.Contains(said, "x linear set FRM-800") {
+			t.Errorf("%s: exit %d, %s", try, got.code, got.stdout)
+		}
+	}
+}
+
 // a repeat finds the ticket of the first try: what it asks beside that is told, and a ticket that is gone is no answer
 func TestCreateRepeatedTellsWhatItDidNotDo(t *testing.T) {
 	t.Parallel()

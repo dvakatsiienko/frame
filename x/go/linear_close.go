@@ -9,8 +9,8 @@ import (
 )
 
 // a ticket goes Done or Canceled only when its closing word gives each wish W-line a verdict (met, moved FRM-N, open → Todo) and each
-// done-test line a line of its own: crow's catch, four bad closes on 3 Dec. a verdict is the id standing in the closing word, the
-// reading of «met» or «moved» is clio's
+// done-test line a line of its own: crow's catch, four bad closes on 3 Dec. here a verdict is the id
+// standing in the closing word; where a ticket is named beside it, linear_close_homes.go reads it too
 
 var (
 	// an id in the closing word, alone or the first of a range: `W3`, `FRM-8:W1`, `W1–W4`, `FRM-5:W1–3`, its ticket plain or as the
@@ -36,6 +36,11 @@ func section(body, key string) []string {
 // sectionAt is where those lines stand. a whole bold line heads a section only outside a `#` one, a title's own ends at the first
 // `##`, and a heading shown in a fence is none
 func sectionAt(body, key string) []int {
+	return slices.DeleteFunc(sectionWithHeadings(body, key), func(i int) bool { return i < 0 })
+}
+
+// sectionWithHeadings is the same with each heading of the section too, as the bitwise complement of its line's number
+func sectionWithHeadings(body, key string) []int {
 	var at []int
 	fenced, level := fencedLines(body), 0
 	for i, line := range strings.Split(body, "\n") {
@@ -50,6 +55,9 @@ func sectionAt(body, key string) []int {
 				level = own
 			case level > 0 && own <= max(level, 2):
 				level = 0
+			}
+			if level > 0 {
+				at = append(at, ^i)
 			}
 			continue
 		}
