@@ -13,5 +13,4 @@ kind=$(jq -r --arg s "$session" 'select(.sessionId == $s) | .kind' \
 	"$HOME"/.claude/sessions/*.json 2>/dev/null | head -1)
 [[ $kind == bg ]] && exit 0
 
-[[ -e $HOME/.local/state/x/sounds-off ]] && exit 0
-afplay "$HOME/.claude/shelf/sounds/steam-message.wav" 2>/dev/null &
+"$HOME/.local/bin/sounds-toggle" play "$HOME/.claude/shelf/sounds/steam-message.wav" 2>/dev/null &

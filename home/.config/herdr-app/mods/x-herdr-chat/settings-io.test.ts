@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -82,20 +83,25 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
   const files = fileURLToPath(new URL('../../../../', import.meta.url));
   const played = join(HOME, 'played');
   mkdirSync(join(HOME, 'bin'));
+  mkdirSync(join(HOME, '.local/bin'), { recursive: true });
+  symlinkSync(
+    join(files, '.local/bin/sounds-toggle'),
+    join(HOME, '.local/bin/sounds-toggle'),
+  );
   writeFileSync(join(HOME, 'bin/afplay'), `#!/bin/sh\necho x >> "${ played }"\n`);
   chmodSync(join(HOME, 'bin/afplay'), 0o755);
-  const run = (path: string, ...args: string[]) => {
+  const run = (path: string, args: string[] = [], input = '{}') => {
     const r = spawnSync(join(files, path), args, {
       encoding: 'utf8',
       env:      { HOME, PATH: `${ HOME }/bin:${ process.env.PATH }` },
-      input:    '{}',
+      input,
       timeout:  10_000,
     });
 
     return { code: r.status ?? 1, stderr: r.stderr, stdout: r.stdout.trim() };
   };
   const { exec, read } = at;
-  at.exec = async (_program, args) => run('.local/bin/sounds-toggle', ...args);
+  at.exec = async (_program, args) => run('.local/bin/sounds-toggle', args);
   at.read = (path) => {
     const real = path.replace('/Users/me', HOME);
 
@@ -113,20 +119,40 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
     expect([ await row(), reply() ]).toEqual([ false, false ]);
     await setSounds(true);
     expect(await row()).toBe(true);
-    expect(run('.local/bin/sounds-toggle', 'status').stdout).toBe(
+    expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
       '🔊 sounds on',
     );
     await setSounds(false);
-    expect(run('.local/bin/sounds-toggle', 'status').stdout).toBe(
+    expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
       '🔇 sounds off',
     );
-    expect(run('.local/bin/sounds-toggle', 'loud').code).toBe(2);
+    expect(run('.local/bin/sounds-toggle', [ 'loud' ]).code).toBe(2);
     at.exec = async () => ({ code: 1, stderr: 'no room', stdout: '' });
     await expect(setSounds(true)).rejects.toThrow('no room');
     run('.local/bin/sounds-toggle');
     expect(existsSync(played)).toBe(false);
-    reply();
-    await vi.waitFor(() => expect(existsSync(played)).toBe(true));
+    // FRM-795: dark screens hold every sound and never touch the switch; a herdr that died in the dark holds none for long
+    const dark = join(HOME, '.local/state/x/sounds-quiet-in-the-dark');
+    const allThree = (secondsAgo: number) => {
+      writeFileSync(dark, `${ Math.floor(Date.now() / 1000) - secondsAgo }\n`);
+      // each hook rings once in a while: a home that never rang
+      const rang = join(HOME, '.claude/shelf/sounds');
+      rmSync(rang, { force: true, recursive: true });
+      mkdirSync(rang, { recursive: true });
+      const agent = '{"agent_id":"a","agent_type":"scout"}';
+      const hooks = '.claude/shelf/hooks/notification-';
+      run(`${ hooks }host-reply.sh`);
+      run(`${ hooks }spawn-init.sh`, [], agent);
+      run(`${ hooks }spawn-reply.sh`, [], agent);
+    };
+    allThree(1);
+    expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
+      '🔊 sounds on',
+    );
+    allThree(20);
+    await vi.waitFor(() =>
+      expect(readFileSync(played, 'utf8')).toBe('x\nx\nx\n'),
+    );
   } finally {
     Object.assign(at, { exec, read });
     rmSync(HOME, { force: true, recursive: true });

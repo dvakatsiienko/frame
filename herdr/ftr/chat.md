@@ -568,9 +568,13 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a 💨 no open thread is left to end is over for the hold once he touches the Mac
   - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 4 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
 - ⬜ AFK darkens the screens, the «darkens the screens» row under «keeps the Mac open» (FRM-791)
-  - makes: `stash.afk.darkens-screens` in `settings.json`, off by default; `data/x-herdr-fleet-stats/dark-screens.json`, each screen's light and room control before the dark, there from the first dark to the end of that 💨
-  - given the row on and the Mac held open, when 💨 takes effect, by his press or by the clock, then each screen's own light is at nothing within 10 s, none asleep and nothing locked; a screenshot stays as bright as before
+  - makes: `stash.afk.darkens-screens` in `settings.json`, off by default; `data/x-herdr-fleet-stats/dark-screens.json`, each screen's light and room control before the dark, there from the first dark to the end of that 💨; `stash.afk.darkens-after`, seconds, 30 by default, 5 to 600 (FRM-795:W5); `~/.local/state/x/sounds-quiet-in-the-dark`, the time it was last dark
+  - given the row on and the Mac held open, when the seconds of «darkens them after» are over since 💨 went on, by his press or by the clock, then each screen's own light is at nothing within 10 s, none asleep and nothing locked; a screenshot stays as bright as before
   - given it is dark, when 💨 ends, the row or «keeps the Mac open» goes off, or the Mac goes on battery, then each screen has the light and the room control it had within 10 s
+  - given fewer seconds than «AFK grace», then it goes dark once he touched nothing for that long, 💨 itself starting where it did; until 30 s into 💨 a touch lights the screens and the same seconds untouched darken them again
+  - given a word, a zero, a fraction or a number past 5–600 in the file, then 30 holds
+  - given it is dark, when a thread's hook would play a sound, then none plays; at his first touch, or the dark's end, they play again within 10 s as his sounds switch says, which nothing here writes; herdr gone in the dark, they play again after 15 s (FRM-795:W3)
+  - 📌 herdr's own two sounds follow its own setting alone, off today: no mod can hold them for a while
   - given a light he raises by a key while it is dark, then it stays, through the rest of 💨 and after it; the room control comes back at his touch or the end
   - given it is dark, when he touches the Mac, then the light and the room control come back within 10 s while 💨 and the hold stay; a touch in 💨's first 30 s is his leaving and changes nothing; a touch that stays unread, or a clock set back, lights the screens within 20 s too
   - given his touch lit it and 💨 stays on, when nobody touches the Mac for 10 minutes, then it goes dark again, the light he had by then the one to come back
@@ -588,7 +592,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ⬜ claude code's sounds on and off, `snd` in a terminal and the «claude code sounds» row on the general page (FRM-784:W7)
   - given either, then both flip one state both show: the row reads it within 2 s of a flip made in a terminal, `snd` prints «🔊 sounds on» or «🔇 sounds off», and `sounds-toggle on|off|status` sets or tells it
   - given it off, then none of the three sounds plays: a reply that ended, a helper that starts, one that reports back
-  - decision: the state is a file that exists, `~/.local/state/x/sounds-off`, written by `sounds-toggle` alone; the settings file holds no copy
+  - decision: the state is a file that exists, `~/.local/state/x/sounds-off`, written by `sounds-toggle` alone; the settings file holds no copy; the three hooks play through `sounds-toggle play <file>`, which also keeps still while AFK holds the screens dark
   - proof: settings-io.test.ts::the sounds row and sounds-toggle flip one switch, and nothing plays while it is off
 - ⬜ Apple's Metal HUD from x-herdr-settings' general page
   - when he turns «metal hud» on, then herdr's bundle default `MetalForceHudEnabled` turns on and macOS draws its frame-rate meter over herdr; off turns it off

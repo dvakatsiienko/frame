@@ -21,6 +21,7 @@ import {
   createDarkScreens,
   createKeptFile,
   DARK_TICK_MS,
+  QUIET_FILE,
   wayBackArgs,
 } from './dark-screens.js';
 import { isBlockShown } from './deck-commands.js';
@@ -336,6 +337,15 @@ export default class FleetStats extends View {
             await writeTextFile(path, text, expected);
           },
         }),
+        quiet: async (isDark) => {
+          const path = `${ home() }/${ QUIET_FILE }`;
+          if (!isDark) return unlink(path).catch(() => {});
+          await mkdir(path.slice(0, path.lastIndexOf('/')), {
+            recursive: true,
+          });
+          const now = `${ Math.floor(Date.now() / 1000) }\n`;
+          await writeTextFile(path, now, await readTextFile(path));
+        },
         touchedAt,
         wayBack: (screens) =>
           exec('/bin/sh', wayBackArgs(beat, screens)).catch((error) =>

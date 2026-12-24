@@ -2,8 +2,23 @@
 # claude code's sounds, on or off (FRM-784): the switch is a file that exists. the sound hooks read it
 # (~/.claude/shelf/hooks/notification-*.sh), this alone writes it, herdr's settings row runs it too
 # usage: sounds-toggle [on|off|status]   bare, it flips
+#        sounds-toggle play <file>       plays it, unless they are off or AFK holds the screens dark (FRM-795)
 off="$HOME/.local/state/x/sounds-off"
+quiet="$HOME/.local/state/x/sounds-quiet-in-the-dark"
 is() { if [ -e "$off" ]; then echo off; else echo on; fi; }
+
+# herdr writes the time there every 4 s while the screens are dark, so one that died silences nothing for long
+is_dark() {
+  at=$(cat "$quiet" 2>/dev/null)
+  case $at in '' | *[!0-9]*) return 1 ;; esac
+  age=$(($(date +%s) - at))
+  [ "$age" -ge 0 ] && [ "$age" -lt 15 ]
+}
+
+if [ "${1:-}" = play ] && [ $# = 2 ]; then
+  [ "$(is)" = off ] || is_dark || exec afplay "$2"
+  exit 0
+fi
 
 want=${1:-flip}
 [ "$want" = flip ] && { [ "$(is)" = on ] && want=off || want=on; }
@@ -11,6 +26,6 @@ case $want in
 on) rm -f "$off" ;;
 off) mkdir -p "${off%/*}" && : >"$off" ;;
 status) ;;
-*) echo "usage: sounds-toggle [on|off|status]" >&2; exit 2 ;;
+*) echo "usage: sounds-toggle [on|off|status|play <file>]" >&2; exit 2 ;;
 esac || exit 1
 [ "$(is)" = on ] && echo "🔊 sounds on" || echo "🔇 sounds off"

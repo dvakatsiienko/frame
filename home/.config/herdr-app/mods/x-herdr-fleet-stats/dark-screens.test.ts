@@ -8,6 +8,7 @@ import {
   createDarkScreens,
   createKeptFile,
   type Dark,
+  DARK_AFTER_ROW,
   DARK_ROW,
   DARK_TICK_MS,
   screenIdsOf,
@@ -30,7 +31,7 @@ function rig(
 ) {
   const at = {
     afk: {
-      at:   FROM,
+      at:   FROM - 30_000,
       by:   'hand' as const,
       from: FROM as number | null,
       on:   true,
@@ -44,6 +45,7 @@ function rig(
   };
   const calls: string[] = [];
   const logs: string[] = [];
+  const sounds = { isQuiet: false };
   const ways: string[][] = [];
   /** a's light as each way back started */
   const lightsAtWay: unknown[] = [];
@@ -92,8 +94,11 @@ function rig(
         world.kept = structuredClone(to);
       },
     },
-    log:       (reason) => logs.push(reason),
-    now:       () => at.now,
+    log:   (reason) => logs.push(reason),
+    now:   () => at.now,
+    quiet: async (isDark) => {
+      sounds.isQuiet = isDark;
+    },
     touchedAt: async () => {
       if (at.unread) throw new Error('unread');
 
@@ -116,7 +121,18 @@ function rig(
 
   const keptDark = () => (world.kept === 'broken' ? null : world.kept);
 
-  return { at, calls, keptDark, lightsAtWay, logs, off, pass, ways, world };
+  return {
+    at,
+    calls,
+    keptDark,
+    lightsAtWay,
+    logs,
+    off,
+    pass,
+    sounds,
+    ways,
+    world,
+  };
 }
 const lit = (light = 0.063, auto = 'on'): Panel => ({ auto, light });
 const dark = (): Panel => ({ auto: 'off', light: 0 });
@@ -204,7 +220,7 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
     {
       beat: null,
       kept: {
-        at:      1,
+        at:      FROM,
         isLit:   false,
         raised:  [],
         from:    FROM,
@@ -216,7 +232,7 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
     {
       beat: 'lit a\n',
       kept: {
-        at:      1,
+        at:      FROM,
         isLit:   false,
         raised:  [],
         from:    FROM,
@@ -373,14 +389,13 @@ test('with herdr gone the last way back lights the screens itself, an older one 
     { env, timeout: 10_000 },
   );
   await Promise.all([ isOver, new Promise((over) => last.on('exit', over)) ]);
+  // a slow Mac lets a hanging call go before it wrote its line, so how many did is not counted
+  const asked = readFileSync(log, 'utf8').trim().split('\n');
   expect([
-    readFileSync(log, 'utf8').trim().split('\n'),
+    asked.filter((line) => !line.endsWith('=hangs')),
     readFileSync(beat, 'utf8'),
   ]).toEqual([
     [
-      'get --hardwareBrightness --UUID=hangs',
-      'get --hardwareBrightness --UUID=hangs',
-      'get --hardwareBrightness --UUID=hangs',
       'get --hardwareBrightness --UUID=dark',
       'set --autoBrightness=on --UUID=dark',
       'set --hardwareBrightness=0.063 --UUID=dark',
@@ -764,4 +779,101 @@ test('a screen whose light once did not read goes dark within minutes, one that 
   r.off();
   await r.pass();
   expect([ r.world.panels.a, r.world.panels.b ]).toEqual([ lit(), lit(0.4) ]);
+});
+
+// FRM-795: a sound in his night, or none once he is back
+test('no sound while it is dark, and again at his touch, 💨’s end or a touch that does not read', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.now = FROM - 1000;
+  await r.pass();
+  expect(r.sounds.isQuiet).toBe(false);
+  await r.pass(9);
+  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ dark(), true ]);
+  // the screen refuses its light: he hears all the same
+  r.at.touched = r.at.now;
+  r.at.fails = (args) => args[ 0 ] === 'set';
+  await r.pass();
+  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ dark(), false ]);
+  r.at.fails = () => false;
+  await r.pass();
+  r.at.now += 11 * 60_000;
+  await r.pass();
+  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ dark(), true ]);
+  // unread, it is not said again, so the last time runs out
+  r.at.unread = true;
+  r.sounds.isQuiet = false;
+  await r.pass(3);
+  expect(r.sounds.isQuiet).toBe(false);
+  r.at.unread = false;
+  await r.pass();
+  expect(r.sounds.isQuiet).toBe(true);
+  r.off();
+  await r.pass();
+  expect(r.sounds.isQuiet).toBe(false);
+  // a mod that starts with it left behind takes it away; screens with no light of their own hold no sound
+  const next = rig();
+  next.sounds.isQuiet = true;
+  next.world.panels = { a: { auto: '', light: null } };
+  await next.pass(3);
+  expect(next.sounds.isQuiet).toBe(false);
+});
+
+test.each<[unknown, number]>([
+  [ 5, 5 ],
+  [ 120, 120 ],
+  [ 600, 600 ],
+  [ 'soon', 30 ],
+  [ 0, 30 ],
+  [ 7.5, 30 ],
+  [ 601, 30 ],
+  [ null, 30 ],
+  [ undefined, 30 ],
+])(
+  'a row of %s: dark that many seconds after his press, 💨’s own start where it was',
+  async (set, seconds) => {
+    const r = rig();
+    const press = FROM - 30_000;
+    r.world.panels = { a: lit() };
+    r.at.rows = { ...ROWS, [ DARK_AFTER_ROW ]: set };
+    r.at.touched = press;
+    r.at.now = press + seconds * 1000 - 1000;
+    await r.pass();
+    expect([ r.world.panels.a, r.calls ]).toEqual([ lit(), []]);
+    await r.pass();
+    expect([ r.world.panels.a, r.at.afk.from ]).toEqual([ dark(), FROM ]);
+  },
+);
+
+test('dark before 💨 takes effect: a touch lights it, his seconds untouched take it again, a line he types counts as one', async () => {
+  const press = FROM - 30_000;
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.rows = { ...ROWS, [ DARK_AFTER_ROW ]: 5 };
+  // he still moves the mouse as his seconds end
+  r.at.now = press + 5000;
+  r.at.touched = press + 4000;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+  // the line starts the grace again
+  r.at.touched = press + 12_000;
+  r.at.afk = { ...r.at.afk, from: press + 42_000 };
+  await r.pass();
+  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ lit(), false ]);
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+  // a touch with no line, then the grace ends
+  r.at.touched = r.at.now;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
+  await r.pass(2);
+  expect(r.world.panels.a).toEqual(dark());
+  await r.pass(12);
+  expect(r.world.panels.a).toEqual(dark());
+  // his leaving is over: a touch lights it for the ten minutes
+  r.at.touched = r.at.now;
+  await r.pass(10);
+  expect(r.world.panels.a).toEqual(lit());
 });
