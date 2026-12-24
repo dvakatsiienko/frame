@@ -251,7 +251,7 @@ func seatTold(sid, line string, noteErr error) ordered {
 	if _, idle, _ := herdrTerminalOf(registeredSession(sid)); !idle || noteErr == nil && strings.TrimSpace(string(kept)) != line {
 		return append(row, kv{"sent", false})
 	}
-	sent, command := tellThread(sid, line)
+	sent, command, _ := tellThread(sid, line)
 	row = append(row, kv{"sent", sent})
 	if !sent {
 		row = append(row, kv{"command", command})

@@ -481,7 +481,11 @@ func TestARerunNamesACommitMainTookBack(t *testing.T) {
 func TestARerunRefusesAResetInsideThePausedRebase(t *testing.T) {
 	t.Parallel()
 	// a reset to where the pause stands takes back the conflict alone, as a skip does
-	for to, isLost := range map[string]bool{"origin/main": true, "HEAD": false} {
+	for _, c := range []struct {
+		to                string
+		isLost, isAmended bool
+	}{{"origin/main", true, false}, {"origin/main", true, true}, {"HEAD", false, false}} {
+		to, isLost := c.to, c.isLost
 		w, _ := layerOffSquash(t)
 		commitT(t, w, "clash.txt", "the layer's line\n", "clashes")
 		commitT(t, w, "own.txt", "own\n", "its own")
@@ -491,6 +495,10 @@ func TestARerunRefusesAResetInsideThePausedRebase(t *testing.T) {
 		w.run(t, "--apply")
 		gitT(t, w.clone, "reset", "-q", "--hard", to)
 		gitT(t, w.clone, "-c", "core.editor=true", "rebase", "--continue")
+		// git's finished head leaves the branch, and the reset stays what it was
+		if c.isAmended {
+			gitT(t, w.clone, "commit", "-q", "--amend", "-m", "its own, said better")
+		}
 
 		got := w.run(t, "--apply")
 

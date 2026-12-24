@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -312,6 +313,19 @@ func TestALostWriteThroughGhLooksFirst(t *testing.T) {
 		if got.code != 1 || got.next != c.next || !strings.Contains(got.stdout, "it may have landed") {
 			t.Errorf("%s: exit %d, next %q, want %q\n%s", c.fails, got.code, got.next, c.next, got.stdout)
 		}
+	}
+}
+
+// a token that never came sent no write, so the way on is the token's own
+func TestAWriteWithNoTokenClaimsNoLanding(t *testing.T) {
+	// serial: the write reads its keys from the env
+	t.Setenv("X_TEST", "1")
+	t.Setenv("X_KEYS", keysFixture(t, map[string]string{}))
+
+	fail, ok := errors.AsType[*Fail](ghCodieWrite("a look", "pr", "edit", "7"))
+
+	if !ok || fail.Next == "a look" || strings.Contains(fail.Msg, "may have landed") {
+		t.Errorf("got %+v, want the token's own failure", fail)
 	}
 }
 

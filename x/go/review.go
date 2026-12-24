@@ -376,10 +376,10 @@ func ghCodie(args ...string) (result, error) {
 
 // ghCodieWrite is a write through gh, whose lost answer reads like a refusal, so its next is a look at what stands
 func ghCodieWrite(look string, args ...string) error {
-	_, err := ghCodie(args...)
-	if fail, ok := errors.AsType[*Fail](err); ok {
-		fail.Msg += "; it may have landed all the same, so look before a second try"
-		fail.Next = look
+	got, err := ghRaw(args...)
+	if err == nil && !got.ok {
+		return &Fail{Msg: "gh " + strings.Join(args[:min(2, len(args))], " ") + " failed — its output is above; it may have landed all the same, so look before a second try",
+			Next: look, Log: nonBlank(got.log)}
 	}
 	return err
 }

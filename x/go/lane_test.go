@@ -918,8 +918,13 @@ func TestCommitNamesAPathListThatArrivedAsOneWord(t *testing.T) {
 
 	got := xIn(t, target, nil, "lane", "commit", message(t), "--", "a.ts b.ts")
 
-	if got.code != 2 || !strings.Contains(got.stdout, "arrived as one word") || !strings.Contains(got.next, "-- a.ts b.ts") {
+	if got.code != 2 || !strings.Contains(got.stdout, "arrived as one word") || !strings.HasSuffix(got.next, "-- a.ts b.ts") {
 		t.Fatalf("exit %d, next %q, want a usage error naming the one-word list\n%s", got.code, got.next, got.stdout)
+	}
+	// the same line with the flag gone would commit in the caller's own repo
+	other := xIn(t, repo(t), nil, "lane", "commit", "--repo", target, message(t), "--", "a.ts b.ts", "readme.txt")
+	if want := "x lane commit --repo " + quote(target) + " "; other.code != 2 || !strings.HasPrefix(other.next, want) || !strings.HasSuffix(other.next, " -- a.ts b.ts readme.txt") {
+		t.Errorf("exit %d, next %q, want it to open %q and keep each path", other.code, other.next, want)
 	}
 }
 

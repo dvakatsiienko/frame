@@ -216,8 +216,9 @@ func (note rebaseRecord) read(main string) (isWhole bool, dropped []string, err 
 		if isAncestor("", "HEAD", main) || isResetMidway(note.Branch, landed) {
 			lost = dropped
 		}
-	// off the main it was rebased onto, the branch is back on its old side, and that rebase says nothing of it
-	case landed != "" && isAncestor("", note.Main, "HEAD"):
+	// off the main it was rebased onto, the branch is back on its old side, and that rebase says nothing of it; nor does one that a
+	// reset in its middle cut
+	case landed != "" && isAncestor("", note.Main, "HEAD") && !isResetMidway(note.Branch, landed):
 		from = landed
 		if dropped, err = note.lost(note.Head, landed); err == nil {
 			lost, err = note.lost(landed, "HEAD")

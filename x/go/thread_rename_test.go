@@ -164,7 +164,7 @@ func TestThreadRenameAsksABusyThreadToEndItsTurn(t *testing.T) {
 			t.Parallel()
 			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, c.busy)
 
-			got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "X_RENAME_WAIT=1", "X_RENAME_NUDGE=0.1"), "coordinator"), "thread", "rename", "s1", name)
+			got := xIn(t, t.TempDir(), asCaller(t, append(w.env, "X_RENAME_WAIT="+map[int]string{0: "20", 1: "1"}[c.wantCode], "X_RENAME_NUDGE=0.1"), "coordinator"), "thread", "rename", "s1", name)
 
 			sent, _ := os.ReadFile(w.hcLog)
 			if got.code != c.wantCode || string(sent) != c.wantSent {
@@ -182,8 +182,9 @@ func TestThreadRenameResumesANudgedThreadWhateverBecameOfTheRename(t *testing.T)
 		name, wantSent, wantSay string
 		knobs                   []string
 	}{
-		{"the /rename send fails", "send t9 end your turn at your next step\nsend t9 /rename " + name + "\nsend t9 resume\n", "", []string{"FAIL_RENAME=1"}},
+		{"the /rename send fails", "send t9 end your turn at your next step\nsend t9 /rename " + name + "\nsend t9 resume\n", "", []string{"FAIL_RENAME=1", "X_RENAME_WAIT=20"}},
 		{"a draft sits in its box all along: nobody is nudged", "", "", []string{"DRAFT=1"}},
+		{"the nudge is cut and may have arrived: it goes once", "send t9 end your turn at your next step\nsend t9 /rename " + name + "\nsend t9 resume\n", "", []string{"HANG_ON=end your turn", "X_HERDR_DEADLINE=0.4", "X_RENAME_WAIT=30", "FAIL_RENAME=1"}},
 		{"a draft appears after the nudge: resume is left to send", "send t9 end your turn at your next step\n", "«resume» left to send: env -u HC_TERMINAL_ID hc send t9 resume", []string{"DRAFT=1", "DRAFT_AFTER=1"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

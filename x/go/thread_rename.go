@@ -57,12 +57,12 @@ func herdrDeadline() time.Duration {
 	return 10 * time.Second
 }
 
-// herdrCall is one call of hc or herdr-app: its stdout, and on a failure an error in herdr's own words. a send waits out dima's
-// typing first, so it gets longer
+// herdrCall is one call of hc or herdr-app: its stdout, and on a failure an error in herdr's own words. a send waits up to a minute
+// for dima's draft, so it gets longer than that
 func herdrCall(bin string, env []string, args ...string) ([]byte, error) {
 	limit := herdrDeadline()
 	if args[0] == "send" {
-		limit *= 6
+		limit *= 9
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
@@ -74,7 +74,7 @@ func herdrCall(bin string, env []string, args ...string) ([]byte, error) {
 	call.Stdout, call.Stderr = &out, &said
 	err := call.Run()
 	switch {
-	case err == nil:
+	case err == nil || errors.Is(err, exec.ErrWaitDelay):
 		return out.Bytes(), nil
 	case ctx.Err() != nil:
 		return nil, fmt.Errorf("%w in %s", errHerdrLate, limit)
@@ -164,7 +164,7 @@ func renameTab(terminal, name string) ordered {
 			return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "the terminal is in no tab, and no herdr space or hc answered to make one"})
 		}
 		if _, err := herdrCall(hc, nil, label...); err != nil {
-			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab: " + err.Error()})
+			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab: " + err.Error()}, kv{"isSilent", errors.Is(err, errHerdrLate)})
 		}
 	}
 	// the window learns of a new tab a moment after its label (live 2026-12-10, thread-tab.ts): retry up to 4 s
@@ -197,7 +197,7 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, silence, 
 	// a thread that was asked to end its turn is told to resume however the rename ended: landed, failed or timed out
 	finish := func(row ordered) ordered {
 		if isNudged {
-			sent, command := tellThread(sid, "resume")
+			sent, command, _ := tellThread(sid, "resume")
 			row = append(row, kv{"nudged", true}, kv{"resumed", sent})
 			if !sent {
 				row = append(row, kv{"resumeCommand", command})
@@ -230,7 +230,9 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, silence, 
 			fmt.Fprintf(os.Stderr, "x: %s has %s, so its name waits%s\n", sid, map[string]string{"busy": "a turn running", "draft": "a draft in its box", "silent": "no answer from herdr"}[blocked], limit)
 		}
 		if blocked == "busy" && !isNudged && time.Since(start) >= nudgeAfter {
-			isNudged, _ = tellThread(sid, "end your turn at your next step")
+			sent, _, err := tellThread(sid, "end your turn at your next step")
+			// a send that was cut may have arrived: never twice, and its resume is still due
+			isNudged = sent || errors.Is(err, errHerdrLate)
 		}
 		time.Sleep(poll)
 		// cc's own file says a turn still runs: one read each tick, where a try starts herdr's cli several times
@@ -242,17 +244,17 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, silence, 
 
 // a plain message to a thread's herdr terminal, as one member writes to another: whether it was sent, and the exact
 // command that sends it. a message waits for an empty input box, or it would join dima's draft and send it
-func tellThread(sid, text string) (bool, string) {
+func tellThread(sid, text string) (isSent bool, command string, err error) {
 	terminal, _, _ := herdrTerminalOf(registeredSession(sid))
 	if terminal == "" {
-		return false, ""
+		return false, "", nil
 	}
-	command := "env -u HC_TERMINAL_ID hc send " + terminal + " " + quote(text)
-	if !isInputBoxEmpty(terminal) {
-		return false, command
+	command = "env -u HC_TERMINAL_ID hc send " + terminal + " " + quote(text)
+	if isEmpty, err := isInputBoxEmpty(terminal); !isEmpty {
+		return false, command, err
 	}
-	_, err := herdrCall(hcBin(), nil, "send", terminal, text)
-	return err == nil, command
+	_, err = herdrCall(hcBin(), nil, "send", terminal, text)
+	return err == nil, command, err
 }
 
 // how long a thread rename waits for an idle terminal, and how long before it asks the thread to end its turn;
@@ -293,7 +295,11 @@ func renameOnce(sid, display string) (ordered, string) {
 		return append(row, kv{"renamed", false}, kv{"command", command}), "busy"
 	}
 	// a send waits out a typing pause, then lands in the box after the draft: dima's half-typed prompt would carry it
-	if !isInputBoxEmpty(terminal) {
+	isEmpty, err := isInputBoxEmpty(terminal)
+	if err != nil {
+		return append(row, kv{"renamed", false}, kv{"command", command}, kv{"error", "herdr did not answer hc read: " + oneLine(err.Error())}), "silent"
+	}
+	if !isEmpty {
 		return append(row, kv{"renamed", false}, kv{"command", command}, kv{"why", "its input box holds text, or did not read"}), "draft"
 	}
 	env := slices.DeleteFunc(os.Environ(), func(pair string) bool { return len(pair) > 15 && pair[:15] == "HC_TERMINAL_ID=" })
@@ -665,10 +671,10 @@ func threadRenameRun(r *Run, args []string, flags Flags) (any, error) {
 
 // cc's input box on a terminal's screen: the lines between its last two rules, the first led by ❯; true only when that
 // box reads and holds nothing past the ❯
-func isInputBoxEmpty(terminal string) bool {
+func isInputBoxEmpty(terminal string) (bool, error) {
 	screen, err := herdrCall(hcBin(), nil, "read", terminal, "--lines", "0")
 	if err != nil {
-		return false
+		return false, err
 	}
 	var rules []int
 	lines := strings.Split(string(screen), "\n")
@@ -678,11 +684,11 @@ func isInputBoxEmpty(terminal string) bool {
 		}
 	}
 	if len(rules) < 2 {
-		return false
+		return false, nil
 	}
 	box := lines[rules[len(rules)-2]+1 : rules[len(rules)-1]]
 	first, isPrompt := strings.CutPrefix(strings.TrimSpace(strings.Join(box, "\n")), "❯")
-	return isPrompt && strings.TrimSpace(first) == ""
+	return isPrompt && strings.TrimSpace(first) == "", nil
 }
 
 // the herdr terminal a session runs in, and whether its claude is between turns; "" when herdr holds none. a turn that ended

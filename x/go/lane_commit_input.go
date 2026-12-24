@@ -74,6 +74,19 @@ func commitRetryLines(call commitCall) commitRetry {
 	return commitRetry{verb: verb, head: bumpFlag + quote(call.msgFile), paths: quoteAll(call.paths), typed: call.paths, typedAs: map[string]string{}}
 }
 
+// the call with other words in one path's place, as the caller types it
+func (retry commitRetry) with(typed string, words ...string) string {
+	var paths []string
+	for _, path := range retry.typed {
+		if path == typed {
+			paths = append(paths, words...)
+		} else {
+			paths = append(paths, path)
+		}
+	}
+	return retry.verb + retry.head + " -- " + quoteAll(paths)
+}
+
 // all after the verb
 func (retry commitRetry) rest() string {
 	return strings.TrimSuffix(retry.head+" -- "+retry.paths, " -- ")

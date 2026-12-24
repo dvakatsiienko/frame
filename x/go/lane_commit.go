@@ -86,7 +86,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	if err := peerHoldsStep(r, tree, paths, retry); err != nil {
 		return nil, err
 	}
-	present, paths, err := sortCommitPaths(call, paths)
+	present, paths, err := sortCommitPaths(call, retry, paths)
 	if err != nil {
 		return nil, err
 	}
