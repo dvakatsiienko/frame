@@ -10,7 +10,13 @@ import { placeOf } from './follow.js';
 import { guessHeight } from './heights.js';
 import { reactionRowsOf } from './his-reactions.js';
 import { keep, kept } from './kept-store.js';
-import { askTwice, isAnswered, logLostRead, lookAgain } from './lost-reads.js';
+import {
+  askTwice,
+  isAnswered,
+  logLostRead,
+  lookAgain,
+  SLOW_READ_WAIT_MS,
+} from './lost-reads.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
 import { reactionsOf } from './reactions.js';
@@ -475,7 +481,12 @@ export function createThreadFeed(deps) {
     for (let lost = 0; lost < 2;) {
       const { reader } = feed;
       if (!reader) return;
-      const isIn = await isAnswered(cx, pull(reader, cx));
+      // a first loss shows fast; once it is on screen a slow answer is waited for
+      const isIn = await isAnswered(
+        cx,
+        pull(reader, cx),
+        feed.error ? SLOW_READ_WAIT_MS : undefined,
+      );
       if (feed.stateTurn !== turn) return;
       // a page lost meanwhile brought a fresh reader: this read was dropped or stuck behind it, so it is asked again
       if (feed.reader !== reader) continue;

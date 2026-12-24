@@ -6,6 +6,8 @@ const at = vi.hoisted(() => ({
   isPsDown:    false,
   /** the next read of a thread's state never answers */
   isStateLost: false,
+  /** the long wait of a chat that says it could not read runs out at once too */
+  isLongOver:  false,
   /** a wait for the read's answer runs out at once; otherwise it never does */
   isWaitOver:  false,
   joined:      null as string | null,
@@ -25,6 +27,10 @@ const at = vi.hoisted(() => ({
   lostRecords: 0,
   /** what the log of lost reads was told, and of which file */
   logged:      [] as [string, string][],
+  /** the made-up time while each read is slow, and what is due on it */
+  clock:       { due: [] as { at: number; run: () => void }[], now: 0 },
+  /** how long each read of a transcript takes on that clock, and the lines it brings; null reads at once */
+  slow:        null as { lines: { id: string; text: string }[]; ms: number } | null,
   /** folders not made yet: herdr's watch of one rejects */
   missing:     new Set<string>(),
   /** the older pages left, next first: the rows each draws above */
@@ -116,6 +122,16 @@ vi.mock('./reader.js', () => {
     take:    () => {},
     made:    ++at.readers,
     readNew: () => {
+      if (at.slow) {
+        const { lines, ms } = at.slow;
+
+        return new Promise((done) =>
+          at.clock.due.push({
+            at:  at.clock.now + ms,
+            run: () => done({ isRestart: false, lines }),
+          }),
+        );
+      }
       if (at.lost > 0) {
         at.lost -= 1;
 
@@ -162,15 +178,35 @@ const pauses: (() => void)[] = [];
 /** lost-reads.js's look with no change told, each ended by a test */
 const LOOK_MS = 5000;
 let looks: (() => void)[] = [];
+/** lost-reads.js's wait once the chat says it could not read */
+const LONG_WAIT_MS = 60_000;
 /** the 2 s look at the shown thread */
 let lookAgain = () => {};
+/** lets the made-up time run */
+async function pass(ms: number) {
+  const { clock } = at;
+  const end = clock.now + ms;
+
+  for (;;) {
+    clock.due.sort((a, b) => a.at - b.at);
+    if (!clock.due[ 0 ] || clock.due[ 0 ].at > end) break;
+    const next = clock.due.shift();
+    clock.now = next?.at ?? end;
+    next?.run();
+    await tick();
+  }
+  clock.now = end;
+}
 const cx = {
   notify: () => {},
   // the wait runs out a macrotask later, past every read that answers
   sleep:  (ms: number) =>
     new Promise((done) => {
-      if (ms === LOOK_MS) looks.push(() => done(null));
-      else if (at.isWaitOver) setTimeout(done, 0);
+      if (at.slow)
+        at.clock.due.push({ at: at.clock.now + ms, run: () => done(null) });
+      else if (ms === LOOK_MS) looks.push(() => done(null));
+      else if (ms === LONG_WAIT_MS ? at.isLongOver : at.isWaitOver)
+        setTimeout(done, 0);
     }),
   spawn: (job: (c: unknown) => unknown) => job(cx),
   timer: {
@@ -306,6 +342,9 @@ beforeEach(() => {
   at.logged = [];
   at.late = [];
   at.readers = 0;
+  at.clock = { due: [], now: 0 };
+  at.slow = null;
+  at.isLongOver = false;
   at.isWaitOver = false;
   at.joined = null;
   at.lines = [];
@@ -448,6 +487,59 @@ test('a first read lost twice opens the thread at its next line', async () => {
   say('a');
   await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
   expect([ w.feed.error(), drawn(w) ]).toEqual([ null, [ 'line a' ]]);
+});
+
+// 24 Dec: behind a game each answer took herdr 10 to 15 s, and a chat that dropped it at 10 s stayed unread for good
+// a read is three commands: the size, the first line's start, the lines
+const SLOW_MS = 3 * 12_000;
+
+test('a chat that could not be read waits for a slow answer, and opens with it', async () => {
+  at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+  const w = world();
+  await open(w, 't1');
+  // a first read keeps its short wait, so a real fault shows fast
+  await pass(20_000);
+  expect(w.feed.error()).toMatch(/no answer/);
+  await pass(5000 + SLOW_MS - 1);
+  expect([ w.feed.error(), drawn(w) ]).toEqual([
+    expect.stringMatching(/no answer/),
+    [],
+  ]);
+  await pass(1);
+  expect([ w.feed.error(), w.feed.isRead(), drawn(w) ]).toEqual([
+    null,
+    true,
+    [ 'slow' ],
+  ]);
+});
+
+test('a slow answer for a thread he left meanwhile draws nothing in the next one', async () => {
+  at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+  const w = world();
+  await open(w, 't1');
+  await pass(30_000);
+  at.slow = { lines: [{ id: 'b', text: 'next' }], ms: 1 };
+  await open(w, 't2');
+  await pass(SLOW_MS);
+  expect([
+    w.feed.error(),
+    w.feed.file()?.split('/').at(-1),
+    drawn(w).includes('slow'),
+  ]).toEqual([ null, 's-22.jsonl', false ]);
+  expect(drawn(w)).toContain('next');
+});
+
+test('a chat that could not be read asks again when its long wait runs out too', async () => {
+  at.lost = 3;
+  at.isWaitOver = true;
+  at.isLongOver = true;
+  const w = world();
+  await open(w, 't1');
+  await vi.waitFor(() => expect(w.feed.error()).toMatch(/no answer/));
+
+  for (const look of looks.splice(0)) look();
+  await vi.waitFor(() => expect(w.feed.isRead()).toBe(true));
+  expect(at.logged).toHaveLength(3);
 });
 
 test('a new line shows though the watch never told of it', async () => {
