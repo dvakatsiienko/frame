@@ -596,7 +596,8 @@
   - given more than 9,000 characters, then the newest stand whole, one too long for its room shows its first and last 300 characters, and all of them stand whole in `~/.claude/shelf/handoffs/his-lines/<handoff>.md`
   - given a line that stood in two handoffs, when the thread writes its third, then the line is out and the answer prints it under `leaving`, with the limits file a limit among those goes into
   - given `--replaces` of one nobody took yet, then no line in it grows older; each stands once, however often it is rewritten
-  - given another session that ingests, then it takes the lines over with their age, and its own next handoff holds them
+  - given a session that ingests a handoff for `any` or its own audience, then it takes the lines over with their age, and its own next handoff holds them; two at once lose none, a lock stands round each change of a mark
+  - given lines the thread typed there itself while his words were read, then those not among his are out and `notRead` prints them
   - decision: the mark keeps the lines whole (`new`, `carried`), so a handoff's cut text is read back only when no mark names it
   - given `x thread search <thread> --since last-handoff`, then its rows start where that thread's last own handoff left off and `handoff` names it; with none written it reads from the start
   - decision: where the last one left off is a byte of the transcript (`threads/handoff-marks/<session>.json`), never a time: a line he typed while a turn ran is written up to half a minute after its own stamp (measured, 24 Dec). it is trusted while the same bytes stand before it, else its time less a minute is; one that does not read → his lines from the start, said so. a refused write moves no mark

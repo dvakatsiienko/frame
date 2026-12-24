@@ -175,6 +175,8 @@ type joinedHandoff struct {
 	session string
 	mark    handoffMark
 	isOwn   bool
+	// what of its mark's taken lines this handoff holds or lets go
+	taken heldLines
 }
 
 // the thread a handoff continues: this one when both its names are this one's, else the seat the replaced handoff or the audience names
@@ -201,7 +203,7 @@ func continuedBy(n name, replaced *stored) (continuedThread, error) {
 		holder, held = markOfHandoff(replaced.file)
 	}
 	// a write that names nobody goes to the thread whose handoff it replaces
-	isAnothers := n.Audience == "any" && cmp.Or(n.Author, "any") == "any" && holder != "" && holder != session && held.Limits != limitsPath(self)
+	isAnothers := n.Audience == "any" && cmp.Or(n.Author, "any") == "any" && holder != "" && holder != session && (held.Limits == "" || held.Limits != limitsPath(self))
 	if session != "" && isMine(n.Audience) && isMine(n.Author) && !isAnothers {
 		return continuedThread{thread: self, Limits: limitsPath(self), IsOwn: true}, nil
 	}

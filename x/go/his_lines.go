@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 )
@@ -57,6 +58,8 @@ type handoffMark struct {
 	// his lines as the last handoff held them: those that were new in it, and those it carried from the one before
 	New     []string `json:"new,omitempty"`
 	Carried []string `json:"carried,omitempty"`
+	// the lines of handoffs this session ingested, till its own next one holds them: no handoff that stands has them by this mark
+	Taken heldLines `json:"taken,omitzero"`
 }
 
 func (m handoffMark) names(file string) bool {
@@ -108,11 +111,22 @@ func readHandoffMark(session string) (handoffMark, error) {
 	return mark, nil
 }
 
-func writeHandoffMark(session string, mark handoffMark) error {
+// changeHandoffMark reads and writes a mark under one lock: a thread may take two handoffs at once. one that does not read is written anew,
+// since nothing can be told from it
+func changeHandoffMark(session string, change func(handoffMark) handoffMark) error {
 	if err := os.MkdirAll(handoffMarksDir(), 0o700); err != nil {
 		return err
 	}
-	return writeWhole(filepath.Join(handoffMarksDir(), session+".json"), []byte(marshal(mark)))
+	lock, err := os.OpenFile(filepath.Join(handoffMarksDir(), session+".lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	mark, _ := readHandoffMark(session)
+	return writeWhole(filepath.Join(handoffMarksDir(), session+".json"), []byte(marshal(change(mark))))
 }
 
 // readHisLines reads a transcript back to the mark, or to its start when the mark is another file's
