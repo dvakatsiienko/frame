@@ -57,7 +57,7 @@ var (
 	typedLink   = regexp.MustCompile(`\[([^\]]*)\]\(([^)\s]*)[^)]*\)`)
 	issueInURL  = regexp.MustCompile(`\b(?:FRM|BYT|PK)-\d+\b`)
 	linkedID    = regexp.MustCompile(`^(?:FRM|BYT|PK)-\d+(?::W\d+)?\b`)
-	struckText  = regexp.MustCompile(`(?s)~~.+?~~`)
+	struckText  = regexp.MustCompile(`(?is)~~.+?~~|<del>.+?</del>|<s>.+?</s>`)
 	anyBlock    = regexp.MustCompile(`^\s*(?:#{1,6}\s|\|)`)
 	looseMark   = regexp.MustCompile(`(^|\W)_+|_+(\W|$)`)
 	idList      = `W\d+(?:\s?[–—-]\s?W?\d+)?(?:(?:\s*[,&+/]\s*|\s+)(?:(?:and|or)\s+)?W\d+(?:\s?[–—-]\s?W?\d+)?)*`
@@ -68,7 +68,7 @@ var (
 	idAhead     = regexp.MustCompile(`^\W*(?:\[?(?:FRM|BYT|PK)-\d+\]?(?:\([^)\s]*\))?:)?W\d+\b`)
 )
 
-// withoutStruck drops what is struck out: a strike runs to the next mark, one lone ~ inside it, over a line its bullet wrapped too, never
+// withoutStruck drops what is struck out: a strike, in html's tags too, runs to the next mark, one lone ~ inside it, over a line its bullet wrapped too, never
 // past a blank line or into the next bullet, heading or row
 func withoutStruck(text string) string { return struckBy(text, "") }
 
