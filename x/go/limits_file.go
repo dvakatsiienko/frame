@@ -48,6 +48,8 @@ type limitLine struct {
 	Words    string
 	IsStruck bool
 	LiftedAt time.Time
+	// a struck line's words with the rows under its strike, which stood under it before the lift too
+	WordsBelow string
 }
 
 // the hour of a lift stands within this much of its day: `15:15 on 24 Dec`, `24 Dec, dima, 15:15`
@@ -71,42 +73,77 @@ func sameWords(text string) string {
 	return strings.TrimRight(strings.ToLower(strings.Join(strings.Fields(text), " ")), ".")
 }
 
+// a row of the limits as they are read; isBlock: it stood in a code block
+type limitRow struct {
+	Text    string
+	isBlock bool
+}
+
+// plainRows takes the marks off each code block and leaves its rows as indented text: a day, a strike or a cut beside a mark opened a
+// block nobody closed, and every limit below stood in it. a mark with no closing one is dropped alone
+func plainRows(text string) (plain []limitRow) {
+	rows := strings.Split(text, "\n")
+	for i := 0; i < len(rows); i++ {
+		row := strings.TrimRight(rows[i], " \t\r")
+		mark, isItem := fenceLine.FindStringSubmatch(row), false
+		if mark == nil {
+			mark = fenceOnItem.FindStringSubmatch(row)
+			isItem = mark != nil
+		}
+		if mark == nil || mark[1][0] == '`' && strings.Contains(mark[2], "`") {
+			plain = append(plain, limitRow{Text: row})
+			continue
+		}
+		end := slices.IndexFunc(rows[i+1:], func(row string) bool {
+			close := fenceLine.FindStringSubmatch(strings.TrimRight(row, " \t\r"))
+			return close != nil && close[1][0] == mark[1][0] && len(close[1]) >= len(mark[1]) && close[2] == ""
+		})
+		if end < 0 {
+			// a language is no loss, a sentence behind the mark is
+			if said := strings.TrimSpace(mark[2]); strings.Contains(said, " ") {
+				plain = append(plain, limitRow{Text: "- " + said})
+			}
+			continue
+		}
+		for _, row := range rows[i+1 : i+1+end] {
+			row = strings.TrimRight(row, " \t\r")
+			switch {
+			case row == "" || fenceLine.MatchString(row) || fenceOnItem.MatchString(row):
+			case isItem:
+				// the bullet's own text is the block
+				plain, isItem = append(plain, limitRow{Text: "- " + strings.TrimSpace(row)}), false
+			default:
+				plain = append(plain, limitRow{Text: "  " + row, isBlock: true})
+			}
+		}
+		i += 1 + end
+	}
+	return plain
+}
+
 // readLimits takes the lines of a file or of a section: a bullet opens one; a row under it, or a code block there, belongs to it, and so
 // does the wrapped end of its sentence. a bare row is one of its own; a heading and a row with no letter or digit are none
 func readLimits(text string, now time.Time) (lines []limitLine) {
 	var raws []string
-	// isOpen: an indented row belongs to the last limit; canWrap: a plain one may too, no block between; canHold: a code block does, no
-	// heading between
-	isOpen, canWrap, canHold, pad := false, false, false, ""
-	rows := strings.Split(text, "\n")
-	fenced, unclosed := readFences(text)
+	// isOpen: an indented row belongs to the last limit; canWrap: a plain one may too, no block between; canHold: a code block does past
+	// a blank row, no heading between
+	isOpen, canWrap, canHold := false, false, false
 	under := func(row string) { raws[len(raws)-1] += "\n" + row }
-	for i, row := range rows {
-		row = strings.TrimRight(row, " \t\r")
-		if fenced[i] && (unclosed < 0 || i <= unclosed) {
-			isFirst := i == 0 || !fenced[i-1]
-			switch {
-			case isFirst && (bulletHead.MatchString(row) || !canHold):
-				raws, pad = append(raws, "- "+bulletHead.ReplaceAllString(strings.TrimSpace(row), "")), ""
-				if !bulletHead.MatchString(row) {
-					pad = "  "
-				}
-			case isFirst:
-				if pad = "  "; row[0] == ' ' || row[0] == '\t' {
-					pad = ""
-				}
-				fallthrough
-			default:
-				under(strings.TrimRight(pad+row, " "))
-			}
-			// a block nobody closed ends on its first row, or it would take every limit below it
-			if i == unclosed {
-				under("  " + fenceOf(row))
-			}
-			isOpen, canWrap, canHold = i != unclosed, false, true
-			continue
-		}
+	// under a lifted line or a «none» what stands apart would be a limit lost, so there it is one of its own
+	isPlain := func() bool {
+		last := readLimit(raws[len(raws)-1], now)
+		return !last.IsStruck && !noneLine.MatchString(last.Words)
+	}
+	for _, at := range plainRows(text) {
+		row := at.Text
 		switch {
+		case at.isBlock:
+			if isOpen && !noneLine.MatchString(limitText(raws[len(raws)-1])) || canHold && isPlain() {
+				under(row)
+			} else {
+				raws = append(raws, "- "+strings.TrimSpace(row))
+			}
+			isOpen, canWrap, canHold = true, false, true
 		case strings.TrimSpace(row) == "":
 			isOpen = false
 		case anyHeading.MatchString(row):
@@ -115,7 +152,7 @@ func readLimits(text string, now time.Time) (lines []limitLine) {
 			under(row)
 		case !hasWords(row):
 			isOpen = false
-		case isOpen && canWrap && isWrapped(raws[len(raws)-1], row, now):
+		case isOpen && canWrap && bulletHead.MatchString(raws[len(raws)-1]) && !bulletHead.MatchString(row) && !limitStamp.MatchString(row) && isPlain():
 			under("  " + row)
 		default:
 			raws, isOpen, canWrap, canHold = append(raws, strings.TrimSpace(row)), true, true, true
@@ -130,28 +167,14 @@ func readLimits(text string, now time.Time) (lines []limitLine) {
 	return lines
 }
 
-// isWrapped says a row with no indent goes on with the bullet above it, as markdown reads it; under a lifted line or a «none» it would
-// be a limit lost, so there it is one of its own
-func isWrapped(above, row string, now time.Time) bool {
-	if !bulletHead.MatchString(above) || bulletHead.MatchString(row) || limitStamp.MatchString(row) {
-		return false
-	}
-	last := readLimit(above, now)
-	return !last.IsStruck && !noneLine.MatchString(last.Words)
-}
-
-// fenceOf is the row that closes the code block a row opens
-func fenceOf(row string) string {
-	row = bulletHead.ReplaceAllString(strings.TrimSpace(row), "")
-	return row[:len(row)-len(strings.TrimLeft(row, row[:1]))]
-}
-
 func readLimit(raw string, now time.Time) limitLine {
 	line := limitLine{Raw: raw}
 	text := strings.TrimSuffix(limitText(raw), unreadLift)
 	if struck := limitStrike.FindStringSubmatch(text); struck != nil && !strings.Contains(struck[2], "~~") {
 		line.IsStruck, text = true, limitText(struck[1])
 		line.LiftedAt = liftedAt(struck[2], now)
+		_, below, _ := strings.Cut(struck[2], "\n")
+		line.WordsBelow = sameWords(text + " " + below)
 	}
 	line.Words = sameWords(text)
 	return line
@@ -228,8 +251,10 @@ func joinLimits(section, file string, writer string, now time.Time, saidAgain fu
 	open, struck := map[string]bool{}, map[string]limitLine{}
 	for _, line := range readLimits(file, now) {
 		if line.IsStruck {
-			if last, ok := struck[line.Words]; !ok || last.LiftedAt.Before(line.LiftedAt) {
-				struck[line.Words] = line
+			for _, words := range []string{line.Words, line.WordsBelow} {
+				if last, ok := struck[words]; !ok || last.LiftedAt.Before(line.LiftedAt) {
+					struck[words] = line
+				}
 			}
 		} else if !open[line.Words] {
 			open[line.Words] = true

@@ -124,6 +124,13 @@ func withOneOfEach(body string) string {
 				break
 			}
 			own, lower := rows[later.Start+1:later.End], rows[later.End:partEnd(rows, later)]
+			// what stood lower than its own heading stands lower than the first one too
+			lower = slices.Clone(lower)
+			for i, row := range lower {
+				if depth, _ := headingTitle(row); depth != "" && len(depth) <= len(first.Depth) {
+					lower[i] = first.Depth + row
+				}
+			}
 			end := partEnd(rows, first)
 			rows = slices.Concat(rows[:first.End], []string{""}, own, rows[first.End:end], lower, rows[end:later.Start], rows[later.End+len(lower):])
 		}
