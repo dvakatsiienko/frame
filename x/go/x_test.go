@@ -76,6 +76,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	_ = os.Setenv("X_SESSIONS", sessions)
+	standInLsof(filepath.Join(dir, "bin"))
 	// the child carries this test binary's own tags, so `go test -tags nostacks` tests a binary without the add-on
 	tags := "xpanic"
 	if info, ok := debug.ReadBuildInfo(); ok {
@@ -91,6 +92,21 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	_ = os.RemoveAll(dir)
 	os.Exit(code)
+}
+
+// readsRealProcesses is for a test that plants a process in a tree: only the mac's own lsof sees it
+const readsRealProcesses = "X_TEST_REAL_LSOF=1"
+
+// a mac's lsof reads every process there is for each door that asks who sits in a tree, so by default a stand-in names the caller alone
+func standInLsof(bin string) {
+	err := os.MkdirAll(bin, 0o755)
+	if err == nil {
+		err = os.WriteFile(filepath.Join(bin, "lsof"), []byte("#!/bin/sh\n[ \"$*\" = '-w -d cwd -Fpcn' ] && [ -z \"$X_TEST_REAL_LSOF\" ] && { printf 'p%s\\ncx\\nfcwd\\nn/\\n' \"$PPID\"; exit; }\nexec /usr/sbin/lsof \"$@\"\n"), 0o755)
+	}
+	if err != nil {
+		panic(err)
+	}
+	_ = os.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 func world(t *testing.T) string {

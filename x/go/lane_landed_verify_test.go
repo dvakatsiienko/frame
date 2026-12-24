@@ -73,6 +73,7 @@ func landedOverAnotherLanesTree(t *testing.T, isWorkedIn bool) {
 
 	if isWorkedIn {
 		sitIn(t, verify)
+		w.env = append(w.env, readsRealProcesses)
 	}
 
 	envelope, _ := w.landed(t, "--apply")
