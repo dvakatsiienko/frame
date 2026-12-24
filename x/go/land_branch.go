@@ -82,6 +82,8 @@ func (l *branchLanding) readBranch() (string, error) {
 	switch {
 	case l.Branch == "main":
 		return "", usageFail("main is where a branch lands, name the branch", landDoor+" <branch>")
+	case isForkBranch(l.Branch, true):
+		return "", forkBranchFail(l.Branch)
 	case l.slug == "":
 		return "", refuseLanding("origin names no github repo, so nobody can say whether an open pull request holds "+l.Branch, "git remote get-url origin")
 	case deployGated(l.slug):
@@ -97,7 +99,15 @@ func (l *branchLanding) readBranch() (string, error) {
 	if _, err := mustGitIn(l.home, "fetch", "fetch", "-q", "origin", "main"); err != nil {
 		return "", err
 	}
+	if by := stillTakenBackBy(l.home, l.Sha, l.Branch); by != nil {
+		tree, _ := l.tree()
+		return "", refuseLanding("origin's main took "+l.Branch+" back by the revert "+shorts(by, ", ")+": landing it again starts by reverting that revert, and work that goes on without it lands from a branch of another name",
+			"cd "+quote(cmp.Or(tree, "<a tree of "+l.Branch+">"))+" && git merge origin/main && git revert --no-edit "+shorts(by, " ")+", then "+l.again)
+	}
 	if l.has("origin/main", l.Sha) {
+		if err := l.treeIsClean(); err != nil {
+			return "", err
+		}
 		l.Decision = landedAlready
 		return "origin's main holds it already", nil
 	}
@@ -128,6 +138,18 @@ func (l *branchLanding) tree() (string, error) {
 		return "", nil
 	}
 	return trees[i].path, err
+}
+
+// isAsRead is the last look before the merge: the lane may have worked on while the landing waited for its turn
+func (l *branchLanding) isAsRead() error {
+	if err := l.treeIsClean(); err != nil {
+		return err
+	}
+	tip, err := mustGitIn(l.home, "rev-parse", "rev-parse", "--verify", "refs/heads/"+l.Branch)
+	if err == nil && tip != l.Sha {
+		err = refuseLanding(l.Branch+" moved while it waited for its turn, from "+short(l.Sha)+" to "+short(tip)+": nothing landed", l.again)
+	}
+	return err
 }
 
 func (l *branchLanding) treeIsClean() error {
@@ -417,6 +439,9 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 		return "", err
 	}
 	if err := l.mainIsFree(); err != nil {
+		return "", err
+	}
+	if err := l.isAsRead(); err != nil {
 		return "", err
 	}
 	// main's reflog says whose landing each step was, for the undo of a later try

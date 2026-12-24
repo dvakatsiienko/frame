@@ -15,6 +15,7 @@ var (
 	ticketOfBranch = regexp.MustCompile(`(?i)^codie/((?:FRM|BYT|PK)-\d+)(?:-|$)`)
 	ticketOfBody   = regexp.MustCompile(`(?m)^[ \t*-]*ticket:[ \t]*([A-Z]+-\d+)\b`)
 	fenceLine      = regexp.MustCompile("^[ \t]*(`{3,}|~{3,})(.*)$") // any indent: a fence nested in a list is a fence
+	fenceOnItem    = regexp.MustCompile("^[ \t]*(?:(?:[*+-]|\\d+[.)])[ \t]+)+(`{3,}|~{3,})(.*)$")
 	signedHeading  = regexp.MustCompile(`(?m)^## signed\s*$`)
 	nextHeading    = regexp.MustCompile(`(?m)^## `)
 	signedBodyHash = regexp.MustCompile(`· body ([0-9a-f]{8})\s*$`)
@@ -42,22 +43,31 @@ func ticketsOfPr(branch, body string) (tickets []string) {
 }
 
 // fencedLines says of each line, as strings.Split cuts them, whether it stands in a fence or draws one. markdown's own rule: a line of
-// three or more backticks or tildes opens one, a bare run of the same mark as long closes it, an unclosed one runs to the end
+// three or more backticks or tildes opens one, on a bullet's own line too, a bare run of the same mark as long closes it, an unclosed one runs to the end
 func fencedLines(body string) []bool {
-	var fenced []bool
-	open := ""
+	fenced, _ := readFences(body)
+	return fenced
+}
+
+// readFences also names the line a fence nobody closed opens on, -1 when each is closed
+func readFences(body string) (fenced []bool, unclosed int) {
+	open, unclosed := "", -1
 	for line := range strings.SplitSeq(body, "\n") {
-		m := fenceLine.FindStringSubmatch(strings.TrimRight(line, "\r"))
+		line = strings.TrimRight(line, "\r")
+		m := fenceLine.FindStringSubmatch(line)
+		if m == nil && open == "" {
+			m = fenceOnItem.FindStringSubmatch(line)
+		}
 		opens := open == "" && m != nil && !(m[1][0] == '`' && strings.Contains(m[2], "`"))
 		fenced = append(fenced, open != "" || opens)
 		switch {
 		case opens:
-			open = m[1]
+			open, unclosed = m[1], len(fenced)-1
 		case open != "" && m != nil && m[1][0] == open[0] && len(m[1]) >= len(open) && strings.TrimSpace(m[2]) == "":
-			open = ""
+			open, unclosed = "", -1
 		}
 	}
-	return fenced
+	return fenced, unclosed
 }
 
 func outsideFences(body string) string {

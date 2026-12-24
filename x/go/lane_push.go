@@ -46,7 +46,7 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 		return nil, err
 	}
 	if isForkBranch(name, linked) {
-		return nil, &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
+		return nil, forkBranchFail(name)
 	}
 	r.Open(name)
 	target := pushTarget{Own: linked && strings.HasPrefix(name, "codie/")}
@@ -79,7 +79,11 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 }
 
 func isForkBranch(name string, linked bool) bool {
-	return linked && strings.HasPrefix(name, "worktree-fork-")
+	return linked && strings.HasPrefix(name, forkBranch)
+}
+
+func forkBranchFail(name string) *Fail {
+	return &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
 }
 
 // the lane's own branch from its own tree: the push sends that tree's HEAD to that branch only, never forced, and the

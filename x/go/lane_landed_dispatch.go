@@ -70,6 +70,11 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 		merged.detail = short(tip) + " is not on origin/main"
 		return nil, merged
 	}
+	if by := takenBackBy(repo, tip, ""); by != nil {
+		merged.detail = "main took " + short(tip) + " back by the revert " + shorts(by, ", ")
+		merged.fix = "land " + id + " again: it starts by reverting " + shorts(by, ", then ") + " on its branch"
+		return nil, merged
+	}
 	got, _ := gitIn(repo, "log", base+".."+tip, "--format=%h %s")
 	named, _ := gitIn(repo, "log", base+".."+tip, "-E", "--grep=^"+stepLinePrefix+id+"([^0-9]|$)", "--format=%h %s")
 	var commits []string

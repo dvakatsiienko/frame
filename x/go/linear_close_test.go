@@ -149,6 +149,86 @@ func TestSetToDoneOrCanceledRefusesAClosingWordWithGaps(t *testing.T) {
 	}
 }
 
+// FRM-786 exits 41 and 42: a wish of the ticket's own under any heading, and what gives it no verdict
+func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
+	t.Parallel()
+	const fence = "```"
+	for _, c := range []struct {
+		name, body string
+		want       []string
+	}{
+		{"in the scope", "## in scope\n\n* W3 (24 Dec, dima): the door\n\n## closing word\n\ndone\n", []string{"W3"}},
+		{"by the ticket's id, a bold line, two at once", "## notes\n\n- FRM-5:W4 (dima): a\n**W5 (dima): b**\n\n## closing word\n\n* W3 met\n", []string{"W4", "W5"}},
+		{"with a verdict", "## in scope\n\n* W3 (dima): the door\n\n## closing word\n\n* W3 met\n", nil},
+		{"another ticket's", "## in scope\n\n* FRM-8:W3 (dima): theirs\n* see W4 (dima)\n* W6 with no stamp\n", nil},
+		{"struck, fenced, or in the closing word", "## in scope\n\n* ~~W3 (dima): gone~~\n\n" + fence + "\n* W4 (dima): shown\n" + fence + "\n\n## closing word\n\n* W5 (dima) met\n", nil},
+		{"a struck verdict", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met~~\n* W2 met ~~W1 met~~\n", []string{"W1"}},
+		{"a struck verdict with a ~ inside", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met in ~/frame~~\n* ~~old ~/x~~ W2 met ~~gone~~\n", []string{"W1"}},
+		{"a strike its bullet wrapped, and marks of two bullets", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~the door,\n  W1 met~~\n* a lone ~~ here\n* W2 met, and ~~ there\n", []string{"W1"}},
+		{"a fenced verdict", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n" + fence + "\n* W1 met\n" + fence + "\n", []string{"W1"}},
+		{"a fence on a bullet's own line over the wish", "## how\n\n* " + fence + "sh\n  x\n  " + fence + "\n\n## wish\n\n* W1 (dima): a\n\n## closing word\n\ndone\n", []string{"W1"}},
+	} {
+		if got := closeGaps("FRM-5", c.body).wishes; !slices.Equal(got, c.want) {
+			t.Errorf("%s: owed %v, want %v", c.name, got, c.want)
+		}
+	}
+	for name, c := range map[string]struct{ body, says string }{
+		"a fence nobody closed":                 {"## wish\n\n* W1 (dima): a\n\n" + fence + "sh\nx\n\n## closing word\n\n* W1 met\n", "line 5"},
+		"one number in two parts, both stamped": {"## wish\n\n* W1 (dima): a\n\n## in scope\n\n* W1 (24 Dec, dima): b\n\n## closing word\n\n* W1 met\n", "W1"},
+		"one number twice":                      {"## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W2 (dima): c\n\n## closing word\n\n* W1, W2 met\n", "W2"},
+	} {
+		if err := closeRefusal("FRM-5", "Done", c.body); err == nil || !strings.Contains(err.Error(), c.says) {
+			t.Errorf("%s: %v, want it to name %s", name, err, c.says)
+		}
+	}
+}
+
+func TestAWishNamedAgainIsNoSecondWish(t *testing.T) {
+	t.Parallel()
+	body := "## wish\n\n* W1 (dima): the door\n\n## in scope\n\n* W1 (the door): built\n\n## closing word\n\n* W1 met\n"
+	if err := closeRefusal("FRM-5", "Done", body); err != nil {
+		t.Error(err)
+	}
+}
+
+// a text linear did not give is no empty text: a close waits for it
+func TestACloseNeedsTheTicketsText(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		body    string
+		refused bool
+	}{
+		"null":                     {`"body":{"description":null}}`, true},
+		"an error beside the data": {`"body":null},"errors":[{"message":"timed out","path":["body"]}]`, true},
+		"no text field":            {`"body":{}}`, true},
+		"a text and a late error":  {`"body":{"description":""}},"errors":[{"message":"timed out","path":["body","description"]}]`, true},
+		"an empty text":            {`"body":{"description":""}}`, false},
+	} {
+		state := "Done"
+		if !c.refused {
+			state = "Canceled"
+		}
+		{
+			server := newFakeLinear(t, func(call gqlCall) string {
+				if strings.Contains(call.Query, "mutation") {
+					return `{"data":{"issueUpdate":{"success":true}}}`
+				}
+				return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"t","priority":3,"state":{"name":"In Progress"},"labels":{"nodes":[]},
+					"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"},{"id":"s-canceled","name":"Canceled"}]}},"projectMilestone":null},` + c.body + `}`
+			})
+
+			_, got := runLinear(t, server, nil, "linear", "set", "FRM-1", "--state", state)
+
+			if (got.code != 0) != c.refused || (len(mutations(server)) == 0) != c.refused {
+				t.Errorf("%s, %s: exit %d, %d mutations: %s", name, state, got.code, len(mutations(server)), got.stdout)
+			}
+			if c.refused && !strings.Contains(got.stdout, `"next":"x linear set --state `+state+` FRM-1"`) {
+				t.Errorf("%s: the next is not the same call: %s", name, got.stdout)
+			}
+		}
+	}
+}
+
 func TestSetToAnyOtherStateNeverReadsTheBody(t *testing.T) {
 	t.Parallel()
 	server := setServer(t)

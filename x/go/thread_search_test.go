@@ -38,6 +38,71 @@ func newSearchWorld(t *testing.T, lines ...string) searchWorld {
 	return w
 }
 
+// FRM-786 exit 50: his words whole, however they quote, and an app's block never among them
+func TestThreadSearchKeepsHisWordsWhole(t *testing.T) {
+	t.Parallel()
+	const herdr = "in herdr while you worked; it joins this turn as his own words:\n"
+	hook := func(text string) string {
+		return fmt.Sprintf(`"type":"attachment","attachment":{"type":"hook_additional_context","content":[%q]}`, text)
+	}
+	typed := func(blocks ...string) string {
+		for i := range blocks {
+			blocks[i] = fmt.Sprintf(`{"type":"text","text":%q}`, blocks[i])
+		}
+		return `"type":"user","message":{"content":[` + strings.Join(blocks, ",") + `]},"origin":{"kind":"human"}`
+	}
+	const quoting = "say «one»\n\nthen «two»\n«three» and end»\n\nlast"
+	w := newSearchWorld(t,
+		spoken(1, hook("🥎 dima wrote this "+herdr+"«"+quoting+"»")),
+		spoken(2, hook("🥎 dima wrote these 2, in order, "+herdr+"«first»\n«second»")),
+		spoken(3, hook("🥎 dima wrote these 2, in order, "+herdr+"«a»\n«b»\n«c»")),
+		spoken(4, `"type":"user","message":{"content":`+fmt.Sprintf("%q", "The x-mod-stash plugin sent a message:\n🥎 dima wrote this "+herdr+"«"+quoting+"»\n\nThis is how Claude Code surfaces a prompt a plugin submits")+`},"origin":{"kind":"plugin","name":"x-mod-stash"}`),
+		spoken(5, typed("before", "<system-reminder>\nthe app's\n</system-reminder>", "after")),
+		spoken(6, typed("words\n<system-reminder>\nthe app's\n</system-reminder>")),
+		spoken(7, typed("the `<system-reminder>` tag and its `</system-reminder>` end")),
+		spoken(8, hook("orbit: dima marked an ask. answer each\n- a51 wrong assumption: the vm is small · his steer: «it is not»")),
+	)
+	data, _, failed := w.search(searchedSID, "--who", "dima", "--full")
+	var texts []string
+	for _, row := range data.Rows {
+		texts = append(texts, row.Text)
+	}
+	want := []string{quoting, "first", "second", "a»\n«b»\n«c", quoting, "before\nafter", "words", "the `<system-reminder>` tag and its `</system-reminder>` end", "a51 wrong assumption · «it is not»"}
+	if !slices.Equal(texts, want) || data.Rows[len(want)-1].About != "the vm is small" {
+		t.Errorf("%s\n got %q\nwant %q\nabout %+v", failed, texts, want, data.Rows[len(data.Rows)-1])
+	}
+}
+
+// what the board and the apps say around his words, near what he types himself
+func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
+	t.Parallel()
+	const head, note = "🥎 dima wrote this in herdr while you worked; it joins this turn as his own words:\n", "🥎 the line above opening «dima on» is his note on words he selected: answer it in this reply."
+	e := transcriptEntry{UUID: "u"}
+	for name, c := range map[string]struct{ said, want string }{
+		"a note's line, a paragraph below": {"«dima on \"x\": why?»\n\n" + note, "dima on \"x\": why?"},
+		"a note's line, right below":       {"«ship it»\n" + note, "ship it"},
+		"many notes, a grade, a reaction":  {"«ship it»\n\n🥎 2 of the lines above opening «dima on» are his notes.\n\n🎚️ grade: dima graded 👍 \"x\": keep «this»\nshape\n\n🎚️ dima graded a reply: name it «so».\n\n🫟 dima reacted 👍 «good» to: «I can push»", "ship it"},
+		"a kind it does not know":          {"«ship it»\n\n❓ unknown kind «x»: a row from herdr:\n«the row»", "ship it"},
+		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
+	} {
+		if rows := e.joinedIn(head + c.said); len(rows) != 1 || rows[0].Text != c.want {
+			t.Errorf("%s: %+v, want %q", name, rows, c.want)
+		}
+	}
+	const block = "<system-reminder>\nthe app's `</system-reminder>` and <system-reminder> words\n</system-reminder>"
+	for name, c := range map[string]struct{ typed, want string }{
+		"he names the tag bare":            {"what does <system-reminder> do? fix the door\n" + block, "what does <system-reminder> do? fix the door"},
+		"he opens a line with it":          {"<system-reminder> is what?\n" + block + "\nand go", "<system-reminder> is what?\nand go"},
+		"he shows one in a fence":          {"```\n" + block + "\n```\n" + block, "```\n" + block + "\n```"},
+		"a fence he left open":             {"```\nx\n" + block, "```\nx"},
+		"two blocks, one of another app's": {block + "\nmine\n<artifact-view-context id=\"1\">\nx\n</artifact-view-context>\n", "mine"},
+	} {
+		if rows := e.promptRows(c.typed, &saidOrigin{Kind: "human"}, false); len(rows) != 1 || rows[0].Text != c.want {
+			t.Errorf("%s: %+v, want %q", name, rows, c.want)
+		}
+	}
+}
+
 // one transcript record at that minute of the last hour
 func spoken(minute int, fields string) string {
 	at := time.Now().Add(-time.Hour).Truncate(time.Minute).Add(time.Duration(minute) * time.Minute)

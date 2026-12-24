@@ -16,6 +16,10 @@ var (
 	// an id in the closing word, alone or the first of a range: `W3`, `FRM-8:W1`, `W1–W4`, `FRM-5:W1–3`, its ticket plain or as the
 	// link linear makes of it, `[FRM-8](…):W1`
 	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:(?:–|—|-|\.\.|…)W?(\d+)\b|\s?(?:–|—|-|\.\.|…)\s?W(\d+)\b)?`)
+	// a wish line of the ticket's own, wherever it stands: `* W3 (24 Dec, dima): …`, `**FRM-8:W3 (…`
+	ownWish = regexp.MustCompile(`^\s*(?:(?:[*+-]|\d+[.)])\s+\**|\*\*)(?:\[?((?:FRM|BYT)-\d+)\]?(?:\([^)\s]*\))?:)?W(\d+) \(`)
+	// how a wish line's stamp opens, whoever wrote it: a day, dima, or the id it had before
+	wishStamp = regexp.MustCompile(`^(?:\d{4}-\d\d-\d\d\b|\d{1,2} [A-Z][a-z]{2}\b|dima\b|(?:was|from) (?:PK|FRM|BYT)-\d)`)
 	bulletRow = regexp.MustCompile(`^\s*(?:[*+-]|\d+[.)])\s+`)
 )
 
@@ -68,13 +72,52 @@ func sectionWithHeadings(body, key string) []int {
 	return at
 }
 
+// ownWishes is the number of each wish line a ticket holds of its own, in the order they stand, under any heading but the closing word
+func ownWishes(id, body string) (names []string) {
+	eachOwnWish(id, body, func(_ int, name, _ string) { names = append(names, name) })
+	return names
+}
+
+// wishHolders counts the lines that hold each number: one in the wish part, or one with a stamp anywhere. a line of another part that
+// names a wish again, `W1 (the door): built`, holds none
+func wishHolders(id, body string) map[string]int {
+	wish, holders := sectionAt(body, "wish"), map[string]int{}
+	eachOwnWish(id, body, func(i int, name, inParens string) {
+		if slices.Contains(wish, i) || wishStamp.MatchString(inParens) {
+			holders[name]++
+		}
+	})
+	return holders
+}
+
+func eachOwnWish(id, body string, found func(line int, name, inParens string)) {
+	closing, fenced := sectionAt(body, "closing word"), fencedLines(body)
+	for i, line := range strings.Split(body, "\n") {
+		at := ownWish.FindStringSubmatchIndex(line)
+		if at == nil || at[2] >= 0 && line[at[2]:at[3]] != id || fenced[i] || slices.Contains(closing, i) {
+			continue
+		}
+		found(i, "W"+line[at[4]:at[5]], line[at[1]:])
+	}
+}
+
+// verdictLines is the closing word with nothing struck out or shown in a fence: what a verdict may stand in
+func verdictLines(body string) []string {
+	return strings.Split(struckText.ReplaceAllString(strings.Join(section(outsideFences(body), "closing word"), "\n"), ""), "\n")
+}
+
 // closeGaps reads what a close still owes: every wish id the closing word never names, and how many done-test lines it has no line for
 func closeGaps(id, body string) closeGap {
-	closing, closingAt := section(body, "closing word"), sectionAt(body, "closing word")
+	closing, closingAt := verdictLines(body), sectionAt(body, "closing word")
 	cited := citedIDs(id, strings.Join(closing, "\n"))
 	var gap closeGap
 	for _, wish := range wishIDs(id, strings.Join(section(body, "wish"), "\n")) {
 		if name := strings.TrimPrefix(wish, id+":"); !cited[wish] && !slices.Contains(gap.wishes, name) {
+			gap.wishes = append(gap.wishes, name)
+		}
+	}
+	for _, name := range ownWishes(id, body) {
+		if !cited[id+":"+name] && !slices.Contains(gap.wishes, name) {
 			gap.wishes = append(gap.wishes, name)
 		}
 	}
@@ -110,15 +153,20 @@ func closeFields(state string) []string {
 
 // closeChecks runs what a close owes before it moves: the verdict check refuses, and a close to Done past a red landed warns first,
 // never refuses (FRM-572 exit 7); reds are the warnings printed
-func closeChecks(r *Run, actor string, found setLookup, state, again string) (reds []string, err error) {
+func closeChecks(r *Run, actor string, found setLookup, errs []gqlError, state, again string) (reds []string, err error) {
 	id := found.Issue.Identifier
 	if !closes(state) {
 		return nil, nil
 	}
-	if err := closeRefusal(id, state, found.Body.Description); err != nil {
+	isUnread := slices.ContainsFunc(errs, func(e gqlError) bool { return len(e.Path) > 0 && fmt.Sprint(e.Path[0]) == "body" })
+	if found.Body.Description == nil || isUnread {
+		return nil, &Fail{Refused: true, Msg: id + " cannot go " + state + ": linear did not give its text, so its wishes were not read", Next: again}
+	}
+	body := *found.Body.Description
+	if err := closeRefusal(id, state, body); err != nil {
 		return nil, err
 	}
-	if err := homesHold(r, actor, id, found.Body.Description, again); err != nil {
+	if err := homesHold(r, actor, id, body, again); err != nil {
 		return nil, err
 	}
 	if strings.EqualFold(state, "Done") {
@@ -132,6 +180,22 @@ func closeChecks(r *Run, actor string, found setLookup, state, again string) (re
 
 // closeRefusal is the refusal for a close with gaps, nil when it has none
 func closeRefusal(id, state, body string) error {
+	const thenClose = ", then x linear set "
+	if _, at := readFences(body); at >= 0 {
+		return &Fail{Refused: true, Msg: fmt.Sprintf("%s cannot go %s: the code fence on line %d of its text is never closed, so nothing below it reads", id, state, at+1),
+			Next: "x linear body " + id + ", close the fence" + thenClose + id + " --state " + state}
+	}
+	var twice []string
+	holders := wishHolders(id, body)
+	for _, name := range ownWishes(id, body) {
+		if holders[name] > 1 && !slices.Contains(twice, name) {
+			twice = append(twice, name)
+		}
+	}
+	if len(twice) > 0 {
+		return &Fail{Refused: true, Msg: id + " cannot go " + state + ": two of its wish lines share a number, " + strings.Join(twice, ", ") + ", so one verdict would close both",
+			Next: "x linear body " + id + ", give one of the two a free number" + thenClose + id + " --state " + state}
+	}
 	gap := closeGaps(id, body)
 	if len(gap.wishes) == 0 && gap.doneTestLines == 0 {
 		return nil

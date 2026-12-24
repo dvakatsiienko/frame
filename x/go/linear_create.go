@@ -107,11 +107,8 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 	}
 	wasTried := isRepeat
 	isRepeat = born.Identifier != ""
-	if state := born.State.Name; isRepeat && (born.Trashed || strings.EqualFold(state, "Canceled") || strings.EqualFold(state, "Duplicate")) {
-		if born.Trashed {
-			state = "in linear's trash"
-		}
-		return nil, &Fail{Refused: true, Msg: "an earlier try of this call made " + born.Identifier + ", and it is " + state + " now; no second one was made", Next: "x linear read " + born.Identifier + ", then bring it back, or give a new ticket another title"}
+	if err := born.endedFail(); err != nil {
+		return nil, err
 	}
 	if !isRepeat {
 		// with two tries out, a ticket found later may hold the fields of either: no call's own sum is kept until linear answers one
@@ -137,6 +134,18 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 		out = append(out, kv{"fieldsNotSet", "an earlier try had other fields, and its ticket may be the one that stands: x linear set " + born.Identifier + " with each that should change"})
 	}
 	return out, err
+}
+
+// endedFail refuses to answer a repeat with a ticket nobody works on any more: Done, given up, or in the trash
+func (born createdIssue) endedFail() error {
+	state := born.State.Name
+	isEnded := slices.ContainsFunc([]string{"Done", "Canceled", "Duplicate"}, func(end string) bool { return strings.EqualFold(state, end) })
+	if born.Trashed {
+		state = "in linear's trash"
+	} else if !isEnded {
+		return nil
+	}
+	return &Fail{Refused: true, Msg: "an earlier try of this call made " + born.Identifier + ", and it is " + state + " now; no second one was made", Next: "x linear read " + born.Identifier + ", then bring it back, or give a new ticket another title"}
 }
 
 // fieldsSum tells two calls apart by what they set, whatever order their labels came in
