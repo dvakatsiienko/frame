@@ -4,10 +4,10 @@ title: AFK keeps the Mac open when dima turns the screens off
 status: done
 assignee: []
 created_date: '2026-12-23T23:08:36Z'
-updated_date: '2026-12-24T09:34:10Z'
+updated_date: '2026-12-24T09:34:18Z'
 field_updated_at:
-  content: '2026-12-24T09:34:10.540Z'
   status: '2026-12-24T09:34:10.540Z'
+  content: '2026-12-24T09:34:18.794Z'
 labels:
   - s
 dependencies: []
@@ -38,4 +38,6 @@ ticket: FRM-791
 held: 2026-12-24 — FRM-791 his first real touch lights the screens
 
 close: FRM-791 closed 24 Dec 11:34 on his «yes»
+
+close: PK-510:W1 done → FRM-791:W1, closed 24 Dec
 <!-- SECTION:NOTES:END -->
