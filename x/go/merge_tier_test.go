@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -83,34 +84,91 @@ func TestMergeAutoLandsARiskyPrOnItsSecurityPass(t *testing.T) {
 // code refuses
 func TestMergeAutoRefusesASecurityPassOnOtherCode(t *testing.T) {
 	t.Parallel()
+	const risky = ".github/workflows/ci.yml"
+	onHead := func(_ *testing.T, w *mergeWorld) string { return w.head }
 	for _, c := range []struct {
-		name  string
-		lands bool
-		pass  func(t *testing.T, w *mergeWorld) string
+		name string
+		pass func(t *testing.T, w *mergeWorld) string
+		// what the branch does after the pass, a plain file changed when it is nil
+		late func(t *testing.T, w *mergeWorld)
+		// "" lands
+		wait string
 	}{
-		{"a pass on an ancestor", true, func(_ *testing.T, w *mergeWorld) string { return w.head }},
-		{"a pass on other code", false, func(*testing.T, *mergeWorld) string { return runSha(5) }},
-		{"a pass on the base, in every pr's history", false, func(t *testing.T, w *mergeWorld) string { return gitT(t, w.seed, "rev-parse", "main") }},
-		{"a pass that is a ref name, not a sha", false, func(*testing.T, *mergeWorld) string { return "origin/codie/x" }},
+		{"a pass on an ancestor", onHead, nil, ""},
+		{"a pass on other code", func(*testing.T, *mergeWorld) string { return runSha(5) }, nil, "security pass"},
+		{"a pass on the base, in every pr's history", func(t *testing.T, w *mergeWorld) string { return gitT(t, w.seed, "rev-parse", "main") }, nil, "security pass"},
+		{"a pass that is a ref name, not a sha", func(*testing.T, *mergeWorld) string { return "origin/codie/x" }, nil, "security pass"},
+		// FRM-792 exit 9
+		{"a risky file changed since", onHead, func(t *testing.T, w *mergeWorld) { w.commits(t, risky, "late\n") }, "1 risky file changed since: " + risky},
+		{"a risky file moved away since", onHead, func(t *testing.T, w *mergeWorld) {
+			gitT(t, w.seed, "mv", risky, "old.yml")
+			gitT(t, w.seed, "commit", "-q", "-m", "moved")
+		}, "1 risky file changed since: " + risky},
+		{"main's own risky change merged in", onHead, func(t *testing.T, w *mergeWorld) {
+			w.mainTakes(t, ".github/workflows/new.yml", "main's\n")
+			gitT(t, w.seed, "merge", "-q", "--no-edit", "main")
+		}, ""},
+		{"a risky line typed into a merge", onHead, func(t *testing.T, w *mergeWorld) {
+			w.mainTakes(t, ".github/workflows/new.yml", "main's\n")
+			gitT(t, w.seed, "merge", "-q", "--no-commit", "main")
+			w.commits(t, risky, "typed\n")
+		}, "1 risky file changed since: " + risky},
+		{"a risky conflict solved by hand", onHead, func(t *testing.T, w *mergeWorld) {
+			w.mainTakes(t, risky, "main's\n")
+			_ = exec.Command("git", "-C", w.seed, "merge", "-q", "main").Run()
+			w.commits(t, risky, "both\n")
+		}, "1 risky file changed since: " + risky},
+		{"a risky commit beside a clean merge", onHead, func(t *testing.T, w *mergeWorld) {
+			w.commits(t, risky, "late\n")
+			w.mainTakes(t, "one.txt", "main's\n")
+			gitT(t, w.seed, "merge", "-q", "--no-edit", "main")
+		}, "1 risky file changed since: " + risky},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			w := newMergeWorld(t, ".github/workflows/ci.yml")
+			w := newMergeWorld(t, risky)
 			passed := c.pass(t, w)
-			write(t, filepath.Join(w.seed, "fix.ts"), "a change after the pass\n")
-			gitT(t, w.seed, "add", ".")
-			gitT(t, w.seed, "commit", "-q", "-m", "a change after the pass")
+			if c.late == nil {
+				w.commits(t, "fix.ts", "a change after the pass\n")
+			} else {
+				c.late(t, w)
+			}
 			w.moveHead(t)
 			write(t, w.store, `{"o/r#7":"`+w.head+`","o/r#7:security":"`+passed+`"}`)
 
 			got := w.run(t, "7", "--apply")
 
 			landed := got.code == 0 && len(w.hub.sent("PUT ")) == 1
-			if wait := tierRead(got).Wait; landed != c.lands || (!c.lands && !strings.Contains(wait, "security pass")) {
-				t.Fatalf("exit %d, landed %v, wait %q, want landed %v:\n%s", got.code, landed, wait, c.lands, got.stdout)
+			wait := tierRead(got).Wait
+			if landed != (c.wait == "") || !strings.Contains(wait, c.wait) {
+				t.Fatalf("exit %d, landed %v, wait %q, want %q:\n%s", got.code, landed, wait, c.wait, got.stdout)
+			}
+			// the one command it names reads that difference
+			if _, command, found := strings.Cut(wait, "difference alone: git "); found {
+				command, _, _ = strings.Cut(command, "; ")
+				if read := gitT(t, w.seed, strings.Fields(command)...); !strings.Contains(read, "a/"+risky) || !strings.Contains(wait, "--security "+w.head) {
+					t.Fatalf("git %s shows no late change, or the stamp names another head: %s\n%s", command, wait, read)
+				}
 			}
 		})
 	}
+}
+
+// commits writes one file on seed's branch and commits it, a merge under way included
+func (w *mergeWorld) commits(t *testing.T, name, body string) {
+	t.Helper()
+	write(t, filepath.Join(w.seed, name), body)
+	gitT(t, w.seed, "add", ".")
+	gitT(t, w.seed, "commit", "-q", "-m", "change "+name)
+}
+
+// mainTakes lands one commit on origin's main, seed's branch left where it was
+func (w *mergeWorld) mainTakes(t *testing.T, name, body string) {
+	t.Helper()
+	gitT(t, w.seed, "switch", "-q", "main")
+	w.commits(t, name, body)
+	gitT(t, w.seed, "push", "-q", "origin", "main")
+	gitT(t, w.seed, "switch", "-q", "codie/x")
 }
 
 // FRM-548 exit 3: a pr that grew past docs into code asks the clean it needs today
