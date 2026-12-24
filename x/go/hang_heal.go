@@ -102,6 +102,7 @@ type hangEvent struct {
 	SID  string `json:"sid,omitempty"`
 	Name string `json:"name,omitempty"`
 	Role string `json:"role,omitempty"`
+	Lane string `json:"lane,omitempty"`
 	// who hears it: the member's coordinator label, or dima for a thread no coordinator watches
 	To   string `json:"to"`
 	Text string `json:"text"`
@@ -171,7 +172,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		if (strings.HasPrefix(to, ownerWingPrefix) || to == ownerTilde) && (!isOwnerLive[to] || kind == "dialog" && isOwnerOnDialog[to]) {
 			to = ownerMain
 		}
-		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: to, Text: text})
+		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, Lane: r.Lane, To: to, Text: text})
 	}
 	// a boot after the last tick, never a boot time that moved: the kernel shifts it when the clock is stepped
 	rebooted := prev.Stamp != 0 && boot > prev.Stamp

@@ -54,33 +54,62 @@ type restReason struct {
 	onDima bool
 }
 
-// the plain words of a wait
-func waitWords(wait string) []string {
-	return strings.FieldsFunc(wait, func(c rune) bool { return !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9') })
+// whom a wait names, how it is meant left out: «waiting on 🪼 tilde, 🙋‍♂️ dima — his word» names two
+func holdersOf(wait string) []string {
+	wait, _, _ = strings.Cut(strings.TrimPrefix(wait, "waiting on "), " — ")
+	return slices.DeleteFunc(strings.Split(wait, ","), func(h string) bool { return strings.TrimSpace(h) == "" })
 }
 
-func namesOneOf(wait string, names ...string) bool {
-	return slices.ContainsFunc(waitWords(wait), func(w string) bool { return slices.Contains(names, w) })
+func holderWords(text string) []string {
+	return strings.FieldsFunc(text, func(c rune) bool { return !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9') })
 }
 
-// a wait is what the member's last reply said it waits on, or what still runs in its background; one no rule reads comes back with
-// its words alone. `waitSince` is when that wait was first read
+func isDima(holder string) bool {
+	words := holderWords(holder)
+	return len(words) > 0 && words[0] == "dima"
+}
+
+// the other half of a pair, by its badge or its name
+func isPartner(holder string) bool {
+	words := holderWords(holder)
+	return strings.ContainsAny(holder, "🔧🔎") || slices.Contains(words, "codie") || slices.Contains(words, "sense")
+}
+
+// is every holder of that kind, and is there one
+func holdsOnly(wait string, is func(string) bool) bool {
+	holders := holdersOf(wait)
+	return len(holders) > 0 && !slices.ContainsFunc(holders, func(h string) bool { return !is(h) })
+}
+
+// a wait is what the member's last reply said it waits on, or what still runs in its background. of the reasons that end by
+// themselves the one that stands longest counts; dima's comes once none is young; a wait no rule reads comes back with its words
+// alone. `waitSince` is when that wait was first read
 func restReasonOf(says threadSays, since, waitSince, now int64) (restReason, bool) {
 	wait := strings.ToLower(strings.ReplaceAll(says.Wait, "**", ""))
-	jobEnd := cmp.Or(says.JobSince, waitSince) + jobWaitMin*minuteMs
+	var ends []restReason
+	if says.ParkedUntil >= since {
+		ends = append(ends, restReason{words: "a usage park until " + time.UnixMilli(says.ParkedUntil).Format("15:04"), until: says.ParkedUntil + parkGraceMin*minuteMs})
+	}
+	if says.JobSince > 0 || strings.HasPrefix(wait, "waiting on a background run") {
+		ends = append(ends, restReason{words: cmp.Or(wait, "a job of its own"), until: cmp.Or(says.JobSince, waitSince) + jobWaitMin*minuteMs})
+	}
+	if slices.ContainsFunc(holdersOf(wait), func(h string) bool { return slices.Contains(holderWords(h), "ci") }) {
+		ends = append(ends, restReason{words: wait, until: waitSince + ciWaitMin*minuteMs})
+	}
+	if says.Round != "" {
+		ends = append(ends, restReason{words: "a round out at its checker", until: cmp.Or(says.RoundSince, waitSince) + jobWaitMin*minuteMs})
+	}
+	last := restReason{}
+	if len(ends) > 0 {
+		last = slices.MaxFunc(ends, func(a, b restReason) int { return cmp.Compare(a.until, b.until) })
+	}
 	switch {
-	case says.ParkedUntil >= since:
-		return restReason{words: "a usage park until " + time.UnixMilli(says.ParkedUntil).Format("15:04"), until: says.ParkedUntil + parkGraceMin*minuteMs}, true
-	// a young job counts whatever the reply says it waits on
-	case says.JobSince > 0 && jobEnd > now, strings.HasPrefix(wait, "waiting on a background run"):
-		return restReason{words: wait, until: jobEnd}, true
-	case namesOneOf(wait, "ci"):
-		return restReason{words: wait, until: waitSince + ciWaitMin*minuteMs}, true
-	case says.Round != "":
-		return restReason{words: "a round out at its checker", until: cmp.Or(says.RoundSince, waitSince) + jobWaitMin*minuteMs}, true
-	// whoever else it names can move the lane without him
-	case namesOneOf(wait, "dima") && !namesOneOf(wait, "tilde", "clio", "wing", "crow", "codie", "sense"):
+	case last.until > now:
+		return last, true
+	case holdsOnly(wait, isDima):
 		return restReason{words: wait, onDima: true}, true
+	case len(ends) > 0:
+		return last, true
 	}
 	return restReason{words: wait}, false
 }
@@ -205,7 +234,7 @@ func restDue(rest laneRest, rows []hangRow, f laneFacts, awake, now int64) (*res
 		} else if reason.words != "" {
 			unread = append(unread, r.Name+": "+reason.words)
 		}
-		told.onDima = told.onDima && (reason.onDima || !ok && !namesOneOf(reason.words, "tilde", "clio", "wing"))
+		told.onDima = told.onDima && (reason.onDima || !ok && (reason.words == "" || holdsOnly(reason.words, isPartner)))
 	}
 	told.onDima = told.onDima && len(said) > 0
 	if told.onDima && rest.OnDima || rest.OnDima && now-rest.ToldAt < laneRepeatMin*minuteMs {
