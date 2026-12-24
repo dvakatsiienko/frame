@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:30:16Z'
+updated_date: '2026-12-24T11:37:56Z'
 field_updated_at:
-  content: '2026-12-24T11:30:16.359Z'
+  content: '2026-12-24T11:37:56.578Z'
 labels:
   - m
 dependencies: []
@@ -125,4 +125,8 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W28 (2026-12-24 13:27, dima): what I want when I check in after a long time of autonomous work: you solve a very large amount of stuff, so there are a lot of updates. The worst thing you can do with me is to unload the entire list of updates in a large reply: I usually check in in the morning, sleepy, and I don't want any overloading while I'm waking up. I usually need at least a couple of hours to wake up.
 - PK-511:W29 (2026-12-24 13:27, dima): the updates should come smoothly, in a lightweight way; roughly today's pace is okay. One update per turn is too low, you would update me for 2 hours. The right quantity is somewhere between 3 and 5 per turn, maybe. The most important go first, the least important last.
 - PK-511:W30 (2026-12-24 13:27, dima): updates that need my actions or more of my attention (looking at cards, clicking around, checking websites) are limited to 2 items per batch. Everything smaller can go in 5 or even 7: notices, just to let me know, up to 7 items per batch.
+
+- PK-511:W31 (2026-12-24 13:36, dima): while the research is going, tell me about all the other stuff too. ❓ did you update me with everything from the 24/7 run, am I synced? ❓ what about all your other chores and tails? Continue solving them: I want you fully tail-free, because I plan to go AFK for about 2 to 3 hours soon.
+- PK-511:W32 (2026-12-24 13:36, dima): peek the lanes, and tell the scope for both lanes with roughly our estimate for each: ❓ how many hours can each lane be kept busy while doing something useful? I want to plan when to check in with you for more planning for all of them.
+- PK-511:W33 (2026-12-24 13:36, dima): do this lane peek after the research findings are turned into actionable items, since the research will most likely steer the scope; then peek the lanes with estimates.
 <!-- SECTION:NOTES:END -->
