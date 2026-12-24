@@ -105,6 +105,13 @@
   - given a red test, then nothing is committed and the tests' own lines are the answer, a turn that never came said as that; given another red check beside it, the message's too, or a clock read or a cpu cap in that check, then no test runs
   - given the mod changed while its tests ran, then the second refusal is final and says so; a peer's commit meanwhile is only the new HEAD
   - given `--bump`, then the bump stays on the disk through the tests, so the bytes tested are the ones committed; any stop takes it back, a cut call while the tests run too, unless a peer's version of that manifest stands there or in HEAD by then; other fields changed meanwhile stay
+- ⬜ `x lane commit --push` commits, pushes that sha and gives github's verdict in one call (FRM-786)
+  - given a peer that commits right after it, then the pushed sha is the one this call made; the commit's turn is given back before the push, and none is held in the wait for ci
+  - given commits that stood unpushed below it, a peer's on main too, then they go with it and `below` names each
+  - given a branch no open pull request holds, or an origin off github, then it exits 0 and says that no ci runs
+  - given a push that fails, then the answer opens «committed <sha>, not pushed»; given a red or a silent ci, «committed <sha> and pushed», with exit 1 or 3; `next` is never the commit again
+  - given `--dry`, a fork's branch, no branch, or main of a repo that deploys from it, then it refuses before the commit, and `next` is the same call without `--push`
+  - proof: go/lane_commit_push_test.go
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
   - when `x lane commit <msg> -- "a.ts b.ts"` runs

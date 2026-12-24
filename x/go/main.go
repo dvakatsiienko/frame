@@ -466,7 +466,7 @@ func finishFail(m mode, name string, r *Run, err error) int {
 	if r != nil && r.opened {
 		// a step that failed names itself; a verb that fails after its steps passed names why
 		head, _, _ := strings.Cut(fail.Msg, "\n")
-		r.close("failed", ui.er, cmp.Or(r.failed, head)+"; "+impls[name].Undone, code, ui.dim.Render("fix, then")+" "+cmd(fail.Next))
+		r.close("failed", ui.er, cmp.Or(r.failed, head)+"; "+cmp.Or(r.stands, impls[name].Undone), code, ui.dim.Render("fix, then")+" "+cmd(fail.Next))
 		return exits[status]
 	}
 	title := ui.bold.Render("x")

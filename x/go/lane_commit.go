@@ -1,16 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"os"
 	"strings"
 )
 
-func commit(r *Run, args []string, flags Flags) (any, error) {
-	call, err := readCommitCall(args, flags)
-	if err != nil {
-		return nil, err
-	}
+// commitOwed is one commit, tried again once when all it lacked was a mod's own test run
+func commitOwed(r *Run, call commitCall) (any, error) {
 	traced.Ids = commitIDs(call.message)
 	from, err := os.Getwd()
 	if err != nil {
@@ -64,10 +62,10 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	}
 	name, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
 	r.Open(name.out)
-	if err := refuseStandingOnMain(tree, name.out); err != nil {
-		return nil, err
+	if !call.push {
+		r.skip("push", "verify", "github")
 	}
-	if err := dryRefusal(tree, call); err != nil {
+	if err := cmp.Or(refuseCommitPush(tree, name.out, call), refuseStandingOnMain(tree, name.out), dryRefusal(tree, call)); err != nil {
 		return nil, err
 	}
 
@@ -155,7 +153,8 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths)
 	// from here the bump is in HEAD: a refresh that fails must not take it back
 	if landed = stopped == nil; landed {
-		bump.drop = nil
+		bump.drop, r.stands, *call.landed = nil, "the commit stands", landedCommit{name.out, sha, tree}
+		r.skip("owed-tests")
 	}
 	if landed && isKeptMessage(call.message) {
 		_ = os.Remove(call.message)

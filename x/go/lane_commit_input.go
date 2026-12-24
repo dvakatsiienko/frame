@@ -17,12 +17,17 @@ import (
 type commitCall struct {
 	msgFile, message, startCwd, repo, bumpName string
 	paths                                      []string
-	dry                                        bool
+	dry, push                                  bool
+	// filled once the commit is made
+	landed *landedCommit
 }
 
 // with --repo it enters that repo, so top() after it reads that tree
 func readCommitCall(args []string, flags Flags) (call commitCall, err error) {
-	call = commitCall{msgFile: args[0], paths: args[1:], dry: flags["dry"] == true}
+	call = commitCall{msgFile: args[0], paths: args[1:], dry: flags["dry"] == true, push: flags["push"] == true, landed: &landedCommit{}}
+	if call.dry && call.push {
+		return call, usageFail("--dry commits nothing, so --push has nothing to push", "x lane commit --dry <msg-file> -- <paths…>")
+	}
 	// `-` takes the message on stdin, so no message file is kept or reused (a reused one glued two messages, 2026-10-14)
 	if call.msgFile == "-" {
 		if call.msgFile, err = stdinMessage(); err != nil {
@@ -70,6 +75,9 @@ func commitRetryLines(call commitCall) commitRetry {
 	}
 	if call.dry {
 		verb += "--dry "
+	}
+	if call.push {
+		verb += "--push "
 	}
 	return commitRetry{verb: verb, head: bumpFlag + quote(call.msgFile), paths: quoteAll(call.paths), typed: call.paths, typedAs: map[string]string{}}
 }

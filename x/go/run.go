@@ -55,10 +55,12 @@ type Run struct {
 	ran         int
 	started     time.Time
 	failed      string
-	result      string
-	next        string
-	output      string
-	long        *frame
+	// what a failure left done, in place of the verb's own «nothing was …»
+	stands string
+	result string
+	next   string
+	output string
+	long   *frame
 	// a passthrough verb's stdout is its child's: no envelope, no board, the child's exit code
 	passthrough bool
 	code        int

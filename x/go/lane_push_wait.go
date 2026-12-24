@@ -23,18 +23,22 @@ type ciRun struct {
 	URL        string `json:"html_url"`
 }
 
+// the push stands and github starts no run for it
+type noCIRun struct{ *Fail }
+
+func (n noCIRun) Unwrap() error { return n.Fail }
+
 // waitForCI waits for github's first answer on a run that holds the sha, never for the sha's own run: main finishes a running check and
 // keeps only the newest waiting one, so a sha between two pushes is answered by a later head's run (FRM-780). green, red with its
 // failed jobs named, or no answer by the deadline: three exits
-func waitForCI(from, branch, sha string) (string, *ciRun, error) {
-	again := "x lane push --wait-ci --apply"
+func waitForCI(from, branch, sha, again string) (string, *ciRun, error) {
 	slug := originSlugIn(from)
 	if slug == "" {
-		return "", nil, &Fail{Msg: "origin names no github repo, so there is no ci to wait for", Next: "git remote get-url origin"}
+		return "", nil, noCIRun{&Fail{Msg: "origin names no github repo, so there is no ci to wait for", Next: "git remote get-url origin"}}
 	}
 	api := githubBase() + "/repos/" + slug
 	if fires, err := branchFiresCI(api, slug, branch); err == nil && !fires {
-		return "", nil, &Fail{Msg: branch + " is pushed, and no open pull request holds it, so github starts no ci run", Next: "x lane pr-open <title> <body-file>"}
+		return "", nil, noCIRun{&Fail{Msg: branch + " is pushed, and no open pull request holds it, so github starts no ci run", Next: "x lane pr-open <title> <body-file>"}}
 	}
 	started := time.Now()
 	deadline := started.Add(durationEnv("X_CI_WAIT", ciWait))

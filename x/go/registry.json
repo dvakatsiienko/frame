@@ -145,6 +145,10 @@
           "description": "format, then run the commit's pre-commit and commit-msg gates on a temp index of HEAD plus the paths; HEAD and the index stay",
           "type": "boolean"
         },
+        "push": {
+          "description": "then push the sha this call made and wait for github's verdict: exit 0 green or no ci for it, 1 red or not pushed, 3 no answer; not with --dry, nor on a main that deploys",
+          "type": "boolean"
+        },
         "repo": {
           "description": "commit in that repo instead, only on its main and never mid-merge; paths are relative to its root",
           "type": "string",
@@ -169,7 +173,10 @@
         "ci",
         "commit",
         "owed-tests",
-        "refresh"
+        "refresh",
+        "push",
+        "verify",
+        "github"
       ],
       "touches": [
         "the installed plugins and the plugin cache under --bump on main, through claude plugin marketplace update and update",

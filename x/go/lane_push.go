@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,7 +45,7 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if linked && strings.HasPrefix(name, "worktree-fork-") {
+	if isForkBranch(name, linked) {
 		return nil, &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
 	}
 	r.Open(name)
@@ -77,6 +78,10 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 	return target, nil
 }
 
+func isForkBranch(name string, linked bool) bool {
+	return linked && strings.HasPrefix(name, "worktree-fork-")
+}
+
 // the lane's own branch from its own tree: the push sends that tree's HEAD to that branch only, never forced, and the
 // pr's gates sit between it and main, so the plan stop guards nothing there
 func ownBranchPush(plan any) bool { return plan.(pushTarget).Own }
@@ -89,7 +94,11 @@ func askPush(plan any) string {
 func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	t := plan.(pushTarget)
 	waits := flags["wait-ci"] == true
-	pushed, err := pushSha(r, shaPush{branch: t.Branch, sha: t.Sha, from: t.From, waits: waits, ciStep: "ci", again: "x lane push --apply"})
+	again := "x lane push --apply"
+	if waits {
+		again = "x lane push --wait-ci --apply"
+	}
+	pushed, err := pushSha(r, shaPush{branch: t.Branch, sha: t.Sha, from: t.From, waits: waits, ciStep: "ci", again: again})
 	if err != nil {
 		return nil, err
 	}
@@ -105,12 +114,15 @@ func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 type shaPush struct {
 	branch, sha, from string
 	// a wait for github's verdict after it; a remote a peer's later push took past the sha is then as good
-	waits  bool
-	ciStep string
+	waits bool
+	// a push github starts no ci for is an answer, not a failure
+	goodWithoutRun bool
+	ciStep         string
 	// the same push again, for the retry line
 	again string
 }
 
+// a failure with the pushed fields beside it came after the push stood
 func pushSha(r *Run, p shaPush) (ordered, error) {
 	// asked again after a peer's push, the remote is past the sha: nothing to push, and its run still answers
 	holds := func(remote string) bool {
@@ -122,7 +134,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 				return "origin/" + p.branch + " holds it already", nil
 			}
 		}
-		done, err := checkoutGates(p.from)
+		done, err := checkoutGates(p.from, p.again)
 		if err != nil {
 			return "", err
 		}
@@ -162,7 +174,11 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 		return pushed, nil
 	}
 	if err := r.Step(p.ciStep, "waiting for github", func() (string, error) {
-		said, answered, err := waitForCI(p.from, p.branch, p.sha)
+		said, answered, err := waitForCI(p.from, p.branch, p.sha, p.again)
+		if none, isNone := errors.AsType[noCIRun](err); isNone && p.goodWithoutRun {
+			pushed = append(pushed, kv{"ci", ordered{{"conclusion", "none"}, {"said", none.Msg}}})
+			return none.Msg, nil
+		}
 		if err != nil {
 			return "", err
 		}
@@ -170,7 +186,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 		pushed = append(pushed, kv{"ci", ordered{{"cleared", cleared}, {"conclusion", answered.Conclusion}, {"head", answered.HeadSha}, {"url", answered.URL}}})
 		return said, nil
 	}); err != nil {
-		return nil, err
+		return pushed, err
 	}
 	return pushed, nil
 }
@@ -178,7 +194,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 // checkoutGates runs the pre-push gates that read the live checkout, each under that checkout's turn, before the push takes the gate turn:
 // waiting for a checkout with the gate turn held would deadlock with a commit there that waits for the gate turn to run its go suite.
 // the push's own hook then skips them; a plain git push holds no turn and runs them itself
-func checkoutGates(from string) (func(), error) {
+func checkoutGates(from, again string) (func(), error) {
 	gates, err := readHookGates(from, "pre-push")
 	if err != nil {
 		return nil, err
@@ -191,7 +207,7 @@ func checkoutGates(from string) (func(), error) {
 			continue
 		}
 		if got, _ := run(from, nil, "", "sh", "-c", g.run); !got.ok {
-			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: "fix what " + g.name + " names, then x lane push --apply", Log: nonBlank(got.log)}
+			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: "fix what " + g.name + " names, then " + again, Log: nonBlank(got.log)}
 		}
 		passed = append(passed, g.name)
 	}

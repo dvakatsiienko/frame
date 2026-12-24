@@ -1,0 +1,145 @@
+package main
+
+import (
+	"cmp"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// pushWorld is a repo on the branch with one edit to commit, its origin a bare repo that answers under a github name
+func pushWorld(t *testing.T, branch string, linked bool) (cwd, origin string) {
+	t.Helper()
+	cwd, origin = pushTree(t, branch, linked)
+	gitT(t, cwd, "push", "-q", "origin", "HEAD:"+branch)
+	gitT(t, cwd, "config", "remote.origin.url", "https://github.com/o/r.git")
+	gitT(t, cwd, "config", "url."+origin+".insteadOf", "https://github.com/o/r.git")
+	gitT(t, cwd, "config", "url."+origin+".pushInsteadOf", "https://github.com/o/r.git")
+	write(t, filepath.Join(cwd, "readme.txt"), "the lane's second edit\n")
+	return cwd, origin
+}
+
+// ciAnswers is github holding these pull requests and runs
+func ciAnswers(t *testing.T, pulls, runs string) []string {
+	t.Helper()
+	server, _ := fakeGithub(t, map[string]string{
+		repoPath + "/pulls":                         pulls,
+		repoPath + "/actions/workflows/ci.yml/runs": `{"workflow_runs":[` + runs + `]}`,
+		repoPath + "/actions/runs/7/jobs":           `{"jobs":[{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"Test x","conclusion":"failure"}]}]}`,
+	})
+	return []string{"X_GITHUB_URL=" + server.URL, "X_KEYS=" + keysFixture(t, map[string]string{"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder"}), "X_CI_WAIT=50ms", "X_CI_POLL=10ms"}
+}
+
+// the queue's stand-in commits as a peer the moment the commit's turn comes back, so HEAD is the peer's before the push
+func TestCommitPushSendsTheShaItMadeOnceItsTurnIsBack(t *testing.T) {
+	t.Parallel()
+	cwd, origin := pushWorld(t, "side", false)
+	gitT(t, cwd, "commit", "-q", "--allow-empty", "-m", "a peer's older one")
+	root, events := t.TempDir(), filepath.Join(t.TempDir(), "events")
+	write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\necho "+gateQueueReady+"\nread code\n[ -e "+events+" ] || git -C "+cwd+" -c user.name=peer -c user.email=p@example.com commit -q --allow-empty --no-verify -m 'a peer right after' >&2\necho left >> "+events+"\n")
+	write(t, filepath.Join(cwd, ".git/hooks/pre-push"), "#!/bin/sh\necho pushing >> "+events+"\n")
+	env := append(ciAnswers(t, `[]`, ""), "X_FRAME_ROOT="+root, "X_GATE_TURN=1", "GATE_QUEUE_HELD=", "X_STATE="+t.TempDir())
+
+	got := xIn(t, cwd, env, "lane", "commit", "--push", message(t), "--", "readme.txt")
+
+	if got.code != 0 {
+		t.Fatalf("exit %d:\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	sha, below := got.data["sha"], fmt.Sprint(got.data["below"])
+	if holds := originHolds(t, origin, "side"); holds != sha || gitT(t, cwd, "log", "-1", "--format=%s") != "a peer right after" || gitT(t, cwd, "rev-parse", "HEAD~1") != holds {
+		t.Errorf("origin holds %s, the commit made %s:\n%s", holds, sha, got.stdout)
+	}
+	if strings.Contains(below, "edit") || !strings.Contains(below, "a peer's older one") || strings.Contains(below, "right after") {
+		t.Errorf("names below it: %s", below)
+	}
+	if saw := read(t, events); saw != "left\npushing\nleft\n" {
+		t.Errorf("the commit's turn and the push went %q", saw)
+	}
+	if !strings.Contains(got.stdout, "no open pull request holds it, so github starts no ci run") {
+		t.Errorf("does not say why no ci ran:\n%s", got.stdout)
+	}
+}
+
+func TestCommitPushThatFailsNeverAsksForTheCommitAgain(t *testing.T) {
+	t.Parallel()
+	const push = "x lane push --wait-ci --apply"
+	for _, c := range []struct {
+		name, hook, run   string
+		code              int
+		opens, says, next string
+	}{
+		{"a hook says no", "echo no such push; exit 1", "", 1, "committed %s, not pushed: ", "push failed", push},
+		{"ci is red", "", `"status":"completed","conclusion":"failure"`, 1, "committed %s and pushed: ", "ci is red", "gh run view 7 --log-failed"},
+		{"ci never answers", "", `"status":"in_progress","conclusion":""`, 3, "committed %s and pushed: ", "neither green nor red", push},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			cwd, origin := pushWorld(t, "side", false)
+			before := originHolds(t, origin, "side")
+			write(t, filepath.Join(cwd, ".git/hooks/pre-push"), "#!/bin/sh\n"+c.hook+"\n")
+			// the run's head is read from origin once the push stands
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case strings.HasSuffix(r.URL.Path, "/pulls"):
+					fmt.Fprint(w, `[{"number":4}]`)
+				case strings.HasSuffix(r.URL.Path, "/runs"):
+					fmt.Fprintf(w, `{"workflow_runs":[{"id":7,"head_sha":%q,%s}]}`, originHolds(t, origin, "side"), c.run)
+				default:
+					fmt.Fprint(w, `{"jobs":[]}`)
+				}
+			}))
+			t.Cleanup(server.Close)
+			env := append(ciAnswers(t, "[]", ""), "X_GITHUB_URL="+server.URL)
+
+			got := xIn(t, cwd, env, "lane", "commit", "--push", message(t), "--", "readme.txt")
+
+			sha := gitT(t, cwd, "rev-parse", "HEAD")
+			if got.code != c.code || !strings.Contains(got.stdout, `"error":"`+fmt.Sprintf(c.opens, short(sha))) || !strings.Contains(got.stdout, c.says) || !strings.HasSuffix(got.next, c.next) || got.data["sha"] != sha {
+				t.Errorf("exit %d, want %d; next %q:\n%s", got.code, c.code, got.next, got.stdout)
+			}
+			if isPushed := originHolds(t, origin, "side") != before; isPushed != (c.hook == "") {
+				t.Errorf("pushed: %v", isPushed)
+			}
+		})
+	}
+}
+
+func TestCommitPushIsRefusedBeforeTheCommit(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, branch, deploys string
+		linked                bool
+		flags                 []string
+		code                  int
+		says                  string
+	}{
+		{"beside --dry", "side", "", false, []string{"--dry"}, 2, "--dry commits nothing"},
+		{"a fork's branch", "worktree-fork-a", "", true, nil, 1, "a fork's branch"},
+		{"main of a repo that deploys", "main", "o/r", false, nil, 1, "deploys from main"},
+		{"a lane branch of that repo", "side", "o/r", false, nil, 0, "no open pull request"},
+		{"main of any other repo", "main", "o/other", false, nil, 3, "and pushed"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			cwd, origin := pushWorld(t, cmp.Or(strings.TrimPrefix(c.branch, "main"), "side"), c.linked)
+			if c.branch == "main" {
+				gitT(t, cwd, "checkout", "-q", "-B", "main")
+			}
+			head, held := gitT(t, cwd, "rev-parse", "HEAD"), originHolds(t, origin, c.branch)
+			args := append(append([]string{"lane", "commit", "--push"}, c.flags...), message(t), "--", "readme.txt")
+
+			got := xIn(t, cwd, append(ciAnswers(t, `[]`, ""), "X_DEPLOY_REPO="+c.deploys), args...)
+
+			isRefused := c.code == 1 || c.code == 2
+			if got.code != c.code || !strings.Contains(got.stdout, c.says) || strings.Contains(got.next, "--push") {
+				t.Errorf("exit %d, want %d saying %q, next %q:\n%s", got.code, c.code, c.says, got.next, got.stdout)
+			}
+			if stood := gitT(t, cwd, "rev-parse", "HEAD") == head && originHolds(t, origin, c.branch) == held; stood != isRefused {
+				t.Errorf("nothing moved: %v", stood)
+			}
+		})
+	}
+}

@@ -14,7 +14,7 @@ source file is newer. in the main checkout, while `x/go` reads dev, it runs `bin
   global flags, the exit codes and the usage line are derived (`go/registry.go`).
 - its run binds by name in `impls` (`go/main.go`); a verb in one and not the other fails a test.
 - `needsApply: true` for a verb that publishes or destroys: it splits into `Plan` and `Apply`; dispatch
-  exits 4 with the exact confirm command until `--apply`, or asks a yes/no on a terminal. five skip it, each with a guard: the `handoff` verbs, the `linear` writes (`linear archive` keeps `--apply`), `gh pr-review-comments-reply`, `gh pr --rerun`, and `lane push` of a `codie/*` branch from its own linked tree (`Unasked` in `go/main.go`; the pr's gates stand before main); why: `x/docs/adr/X-0003-apply-gate-and-its-exceptions.md`.
+  exits 4 with the exact confirm command until `--apply`, or asks on a terminal. six skip it, each guarded: `lane commit --push`, the `handoff` verbs, the `linear` writes (`linear archive` keeps `--apply`), `gh pr-review-comments-reply`, `gh pr --rerun`, and `lane push` of a `codie/*` branch from its own tree (`Unasked` in `go/main.go`; the pr's gates stand before main); why: `x/docs/adr/X-0003-apply-gate-and-its-exceptions.md`.
 - a verb that took over a script names it in `replaces:`; `replaces_test.go` stays red while that
   file exists or any tracked file outside history names it. `touches:` names what the verb reads or
   writes outside the repo; `x schema` prints both.
