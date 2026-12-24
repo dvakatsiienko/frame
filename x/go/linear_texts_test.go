@@ -346,9 +346,10 @@ func TestTwoCopiesDroppedInTwoSetsNameHisOnce(t *testing.T) {
 
 func TestALineOlderThanTwoWeeksIsNobodys(t *testing.T) {
 	t.Parallel()
-	w := newPullWorld(t, "one")
+	const text = "one long line of text"
+	w := newPullWorld(t, text)
 	w.must()
-	w.move("one\n* call the bank")
+	w.move(text + "\n* call the bank")
 	w.must()
 	logs, _ := filepath.Glob(filepath.Join(w.state, "linear", "changes", "*.json"))
 	if len(logs) != 1 {
@@ -361,7 +362,7 @@ func TestALineOlderThanTwoWeeksIsNobodys(t *testing.T) {
 	log.Owners[1] = lineOwner{At: time.Now().Add(-pullKept - time.Hour)}
 	raw, _ := json.Marshal(log)
 	write(t, logs[0], string(raw))
-	write(t, w.cache(), "one")
+	write(t, w.cache(), text)
 	data, _ := w.must("--set", w.cache())["data"].(map[string]any)
 	if said := data["othersLinesDropped"]; said != nil {
 		t.Errorf("the answer names %v", said)
