@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -43,6 +45,50 @@ func herdrAppBin() string {
 	return "herdr-app"
 }
 
+var errHerdrLate = errors.New("no answer")
+
+// how long one herdr call may take; X_HERDR_DEADLINE (seconds) shortens it under X_TEST only
+func herdrDeadline() time.Duration {
+	if os.Getenv("X_TEST") != "" {
+		if seconds, err := strconv.ParseFloat(os.Getenv("X_HERDR_DEADLINE"), 64); err == nil {
+			return time.Duration(seconds * float64(time.Second))
+		}
+	}
+	return 10 * time.Second
+}
+
+// herdrCall is one call of hc or herdr-app: its stdout, and on a failure an error in herdr's own words. a send waits out dima's
+// typing first, so it gets longer
+func herdrCall(bin string, env []string, args ...string) ([]byte, error) {
+	limit := herdrDeadline()
+	if args[0] == "send" {
+		limit *= 6
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	call := exec.CommandContext(ctx, bin, args...)
+	// a child of it may hold the pipe past its own end
+	call.WaitDelay = time.Second
+	call.Env = env
+	var out, said bytes.Buffer
+	call.Stdout, call.Stderr = &out, &said
+	err := call.Run()
+	switch {
+	case err == nil:
+		return out.Bytes(), nil
+	case ctx.Err() != nil:
+		return nil, fmt.Errorf("%w in %s", errHerdrLate, limit)
+	}
+	if words := strings.TrimSpace(said.String() + out.String()); words != "" {
+		return nil, fmt.Errorf("%s (%w)", words, err)
+	}
+	return nil, err
+}
+
+func hasNoHerdr(err error) bool {
+	return errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist)
+}
+
 // a follow lives as long as its thread, but a herdr that stays silent this long is off, and asking on would only start processes
 func herdrSilence() time.Duration {
 	if os.Getenv("X_TEST") != "" {
@@ -77,7 +123,7 @@ func renameTab(terminal, name string) ordered {
 	if bin == "" {
 		return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "no herdr-app to ask"})
 	}
-	listed, err := exec.Command(bin, "ls").Output()
+	listed, err := herdrCall(bin, nil, "ls")
 	var window struct {
 		Spaces []struct {
 			ID     string `json:"id"`
@@ -91,7 +137,7 @@ func renameTab(terminal, name string) ordered {
 		} `json:"spaces"`
 	}
 	if err != nil || json.Unmarshal(listed, &window) != nil {
-		return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "herdr-app ls did not answer"})
+		return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "herdr-app ls did not answer"}, kv{"isSilent", !hasNoHerdr(err)})
 	}
 	tab, space, isNew := "", "", false
 	for _, s := range window.Spaces {
@@ -117,23 +163,25 @@ func renameTab(terminal, name string) ordered {
 		if space == "" || hc == "" {
 			return append(row, kv{"renamed", false}, kv{"command", rename("<tab>")}, kv{"error", "the terminal is in no tab, and no herdr space or hc answered to make one"})
 		}
-		if out, err := exec.Command(hc, label...).CombinedOutput(); err != nil {
-			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab: " + cmp.Or(strings.TrimSpace(string(out)), err.Error())})
+		if _, err := herdrCall(hc, nil, label...); err != nil {
+			return append(row, kv{"renamed", false}, kv{"command", "hc " + strings.Join(label, " ") + ", then " + rename(tab)}, kv{"error", "the terminal got no tab: " + err.Error()})
 		}
 	}
 	// the window learns of a new tab a moment after its label (live 2026-12-10, thread-tab.ts): retry up to 4 s
-	var out []byte
 	tries := 1
 	if isNew {
 		tries = 20
 	}
 	for ; tries > 0; tries-- {
-		if out, err = exec.Command(bin, "do", "tab.rename", `{"id":"`+tab+`","name":`+marshal(name)+`}`).CombinedOutput(); err == nil {
+		if _, err = herdrCall(bin, nil, "do", "tab.rename", `{"id":"`+tab+`","name":`+marshal(name)+`}`); err == nil {
 			return append(row, kv{"renamed", true}, kv{"command", rename(tab)})
+		}
+		if errors.Is(err, errHerdrLate) {
+			break
 		}
 		time.Sleep(renamePoll() / 5)
 	}
-	return append(row, kv{"renamed", false}, kv{"command", rename(tab)}, kv{"error", strings.TrimSpace(string(out))})
+	return append(row, kv{"renamed", false}, kv{"command", rename(tab)}, kv{"error", err.Error()}, kv{"isSilent", errors.Is(err, errHerdrLate)})
 }
 
 // renameThread gives a live session the display its record now draws: typed as a /rename into its herdr terminal when
@@ -203,7 +251,8 @@ func tellThread(sid, text string) (bool, string) {
 	if !isInputBoxEmpty(terminal) {
 		return false, command
 	}
-	return exec.Command(hcBin(), "send", terminal, text).Run() == nil, command
+	_, err := herdrCall(hcBin(), nil, "send", terminal, text)
+	return err == nil, command
 }
 
 // how long a thread rename waits for an idle terminal, and how long before it asks the thread to end its turn;
@@ -247,10 +296,9 @@ func renameOnce(sid, display string) (ordered, string) {
 	if !isInputBoxEmpty(terminal) {
 		return append(row, kv{"renamed", false}, kv{"command", command}, kv{"why", "its input box holds text, or did not read"}), "draft"
 	}
-	send := exec.Command(hcBin(), "send", terminal, "/rename "+display)
-	send.Env = slices.DeleteFunc(os.Environ(), func(pair string) bool { return len(pair) > 15 && pair[:15] == "HC_TERMINAL_ID=" })
-	if out, err := send.CombinedOutput(); err != nil {
-		return append(row, kv{"renamed", false}, kv{"command", command}, kv{"error", string(out)}), ""
+	env := slices.DeleteFunc(os.Environ(), func(pair string) bool { return len(pair) > 15 && pair[:15] == "HC_TERMINAL_ID=" })
+	if _, err := herdrCall(hcBin(), env, "send", terminal, "/rename "+display); err != nil {
+		return append(row, kv{"renamed", false}, kv{"command", command}, kv{"error", err.Error()}), ""
 	}
 	return append(row, kv{"renamed", true}, kv{"command", command}), ""
 }
@@ -618,7 +666,7 @@ func threadRenameRun(r *Run, args []string, flags Flags) (any, error) {
 // cc's input box on a terminal's screen: the lines between its last two rules, the first led by ❯; true only when that
 // box reads and holds nothing past the ❯
 func isInputBoxEmpty(terminal string) bool {
-	screen, err := exec.Command(hcBin(), "read", terminal, "--lines", "0").Output()
+	screen, err := herdrCall(hcBin(), nil, "read", terminal, "--lines", "0")
 	if err != nil {
 		return false
 	}
@@ -645,8 +693,8 @@ func herdrTerminalOf(session sessionEntry) (address string, isIdle bool, err err
 	if session.Pid == 0 || bin == "" {
 		return "", false, nil
 	}
-	listed, err := exec.Command(bin, "ls", "--json").Output()
-	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
+	listed, err := herdrCall(bin, nil, "ls", "--json")
+	if hasNoHerdr(err) {
 		return "", false, nil
 	}
 	var all struct {
@@ -663,7 +711,7 @@ func herdrTerminalOf(session sessionEntry) (address string, isIdle bool, err err
 		if t.Agent != "claude-code" {
 			continue
 		}
-		got, err := exec.Command(bin, "get", t.Address, "--json").Output()
+		got, err := herdrCall(bin, nil, "get", t.Address, "--json")
 		var one struct {
 			Pid    int `json:"pid"`
 			Status struct {
@@ -672,6 +720,9 @@ func herdrTerminalOf(session sessionEntry) (address string, isIdle bool, err err
 		}
 		if err := errors.Join(err, json.Unmarshal(got, &one)); err != nil {
 			unread = fmt.Errorf("herdr did not answer hc get %s: %s", t.Address, oneLine(err.Error()))
+			if errors.Is(err, errHerdrLate) {
+				break
+			}
 			continue
 		}
 		if one.Pid == session.Pid {

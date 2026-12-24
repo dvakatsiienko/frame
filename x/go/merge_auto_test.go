@@ -246,6 +246,21 @@ func (w *mergeWorld) run(t *testing.T, args ...string) ran {
 	return xIn(t, w.clone, w.env, append([]string{"lane", "merge-auto"}, args...)...)
 }
 
+// gh answers a locked keychain and a missing login in the same words, so x claims neither
+func TestMergeAutoClaimsNoMissingLoginWhenGhGivesNoToken(t *testing.T) {
+	t.Parallel()
+	w := newMergeWorld(t, "script/foo.ts")
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "gh"), "#!/bin/sh\necho 'no oauth token found for github.com' >&2\nexit 1\n")
+	w.env = append(w.env, "PATH="+bin+":"+os.Getenv("PATH"))
+
+	got := w.run(t, "7")
+
+	if got.code != 1 || got.next != "gh auth status" || !strings.Contains(got.stdout, "no oauth token found for github.com") || !strings.Contains(got.stdout, "locked keychain") {
+		t.Fatalf("exit %d, next %q, want gh's own words and a look\n%s", got.code, got.next, got.stdout)
+	}
+}
+
 type mergeEnvelope struct {
 	Data  mergeDecision `json:"data"`
 	Error string        `json:"error"`

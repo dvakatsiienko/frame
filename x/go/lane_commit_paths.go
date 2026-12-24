@@ -111,10 +111,10 @@ func sortCommitPaths(call commitCall, paths []string) (present, named []string, 
 		} else if words := strings.Fields(path); len(words) > 1 && !ok(git("cat-file", "-e", "HEAD:"+path)) {
 			// zsh hands a quoted "$paths" over as one argument; «nothing staged» hid that (2026-10-18)
 			return nil, nil, usageFail(fmt.Sprintf("%q names no file: the path list arrived as one word", path),
-				"x lane commit "+call.msgFile+" -- "+strings.Join(words, " "))
+				"x lane commit "+quote(call.msgFile)+" -- "+quoteAll(words))
 		} else if call.dry {
 			// a dry run's index holds HEAD, so a path it cannot find matches nothing a real commit could take
-			return nil, nil, &Fail{Refused: true, Msg: "pathspec " + path + " matches no file: a real commit refuses it", Next: "x lane commit --dry " + call.msgFile + " -- <paths that exist>"}
+			return nil, nil, &Fail{Refused: true, Msg: "pathspec " + path + " matches no file: a real commit refuses it", Next: "x lane commit --dry " + quote(call.msgFile) + " -- <paths that exist>"}
 		}
 	}
 	// with no path after it git reads the whole index, a peer's staged file too; a merge is concluded with no path on purpose

@@ -57,7 +57,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 		if !merging {
 			// `git commit --` with no path after it takes the whole index, a peer's staged file too
 			if len(files) == 0 {
-				return "", nothingStaged(paths)
+				return "", nothingStaged(paths, retry)
 			}
 			commitArgs = append(append(commitArgs, "--"), files...)
 		}

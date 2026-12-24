@@ -122,6 +122,39 @@ func TestARenameWaitsForAHerdrThatDidNotAnswer(t *testing.T) {
 	}
 }
 
+// herdr-app silent is asked again like hc, and a call that never ends is cut, so neither leaves a name behind nor holds the sync
+func TestASyncOutlivesASilentWindowAndAHangingCall(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, cli, bin, first string }{
+		{"herdr-app is silent", "X_HERDR_APP", "herdr-app", "exit 1"},
+		{"herdr-app hangs", "X_HERDR_APP", "herdr-app", "sleep 30"},
+		{"hc hangs", "X_HC", "hc", "sleep 30"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
+			real := filepath.Join(filepath.Dir(w.tabs), c.bin)
+			late := filepath.Join(t.TempDir(), "late")
+			write(t, late, `#!/bin/sh
+n=$(cat "$0.n" 2>/dev/null || echo 0); echo $((n+1)) > "$0.n"
+[ "$n" -lt 2 ] && `+c.first+`
+exec "`+real+`" "$@"
+`)
+			if err := os.Chmod(late, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+
+			got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), c.cli+"="+late, "X_HERDR_DEADLINE=1", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+			sent, tabs := readOr(w.hcLog, ""), readOr(w.tabs, "")
+			if took := time.Since(start); got.code != 0 || took > 15*time.Second || !strings.Contains(sent, "send t9 /rename ") || !strings.Contains(tabs, `"name":"⚡ ⭐ starry | chores"`) {
+				t.Errorf("exit %d in %s, hc told %q, herdr-app %q: want both names once herdr answered\n%s", got.code, took, sent, tabs, got.stdout)
+			}
+		})
+	}
+}
+
 // a follow that waited out a long turn asks again when herdr then misses one call: the silence is counted from its own start
 func TestASyncOutlivesASilenceAfterALongTurn(t *testing.T) {
 	t.Parallel()

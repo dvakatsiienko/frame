@@ -392,7 +392,7 @@ func githubToken(as string) (string, error) {
 	}
 	got, _ := run("", nil, "", "gh", "auth", "token")
 	if !got.ok || got.out == "" {
-		return "", &Fail{Msg: "gh holds no login to act as dima", Next: "gh auth login", Log: nonBlank(got.log)}
+		return "", &Fail{Msg: "gh gave no token to act as dima: " + cmp.Or(oneLine(got.log), "it said nothing") + "; gh says the same with no login and with a locked keychain", Next: "gh auth status", Log: nonBlank(got.log)}
 	}
 	return got.out, nil
 }

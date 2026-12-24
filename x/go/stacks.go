@@ -694,7 +694,7 @@ func stackCall(args ...string) (result, error) {
 			return got, &Fail{Refused: true, Msg: "stacked prs are not enabled for " + cmp.Or(repo, "this repo") + " (the stacks api answered 404)",
 				Next: "x lane pr-open --apply <title> <body-file>, a plain pr", Log: nonBlank(got.log)}
 		}
-		return got, &Fail{Msg: "gh stack " + args[0] + " failed — its output is above", Next: "gh stack " + args[0], Log: nonBlank(got.log)}
+		return got, &Fail{Msg: "gh stack " + args[0] + " failed — its output is above; it may have landed all the same, so look before a second try", Next: "x lane stack view", Log: nonBlank(got.log)}
 	}
 }
 

@@ -249,7 +249,7 @@ func quotesKept(message, msgFile, again string, paths []string) (string, error) 
 		return "quotes: shown — " + summary[1] + " gone quotes passed", nil
 	}
 	return "", &Fail{Refused: true, Msg: "a quote of dima's changed or went; show him each line, then add a line holding only quotes: shown to the message file:\n" + checked.out,
-		Next: "printf '\\nquotes: shown\\n' >> " + msgFile + " && " + again}
+		Next: "printf '\\nquotes: shown\\n' >> " + quote(msgFile) + " && " + again}
 }
 
 // a bun, pnpm or turbo typecheck/test call on a run line, frame's `test:commit` its test; a comment or a `mods:test` never matches

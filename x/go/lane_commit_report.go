@@ -9,14 +9,21 @@ import (
 
 type commitDone struct {
 	sha, tree string
-	present   []string
-	bumped    *bumpTarget
-	waited    time.Duration
+	// the --repo asked, "" for the tree x stands in
+	repo    string
+	present []string
+	bumped  *bumpTarget
+	waited  time.Duration
 }
 
 func reportCommit(r *Run, done commitDone) (any, error) {
 	branch, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
-	r.Done(fmt.Sprintf("%s on %s, %s", short(done.sha), branch.out, plural(len(done.present), "path")), "x lane push --apply")
+	// a push takes no --repo: run where the caller stands, it would send the caller's own branch
+	push := "x lane push --apply"
+	if done.repo != "" {
+		push = "cd " + quote(done.tree) + " && " + push
+	}
+	r.Done(fmt.Sprintf("%s on %s, %s", short(done.sha), branch.out, plural(len(done.present), "path")), push)
 	data := ordered{{"branch", branch.out}, {"sha", done.sha}, {"tree", done.tree}}
 	if said := withWait(done.waited, ""); said != "" {
 		data = append(data, kv{"waited", said})
@@ -29,7 +36,7 @@ func reportCommit(r *Run, done commitDone) (any, error) {
 				bumps = append(bumps, "x plugin bump "+plugin+" --apply")
 			}
 			reminder := strings.Join(plugins, ", ") + " changed without --bump; the install keeps the old copy until a bump: " + strings.Join(bumps, ", ")
-			r.Done(fmt.Sprintf("%s on %s, %s; %s", short(done.sha), branch.out, plural(len(done.present), "path"), reminder), "x lane push --apply")
+			r.Done(fmt.Sprintf("%s on %s, %s; %s", short(done.sha), branch.out, plural(len(done.present), "path"), reminder), push)
 			data = append(data, kv{"reminder", reminder})
 		}
 		return data, nil

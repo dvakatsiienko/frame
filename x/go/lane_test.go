@@ -161,6 +161,9 @@ func TestCommitOnRepoMainTakesOnlyTheNamedPaths(t *testing.T) {
 	if got.code != 0 || got.data["sha"] != gitT(t, target, "rev-parse", "HEAD") {
 		t.Fatalf("exit %d, data %v", got.code, got.data)
 	}
+	if want := "cd " + quote(gitT(t, target, "rev-parse", "--show-toplevel")) + " && x lane push --apply"; got.next != want {
+		t.Errorf("next %q, want %q: a push where the caller stands sends another branch", got.next, want)
+	}
 	if status := gitT(t, target, "status", "--porcelain"); status != "?? other.txt" {
 		t.Errorf("status %q, want only other.txt left", status)
 	}
