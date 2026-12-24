@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:54:02Z'
+updated_date: '2026-12-24T11:57:54Z'
 field_updated_at:
-  content: '2026-12-24T11:54:02.270Z'
+  content: '2026-12-24T11:57:54.517Z'
 labels:
   - m
 dependencies: []
@@ -142,4 +142,8 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W40 (2026-12-24 13:48, dima, o1 steer): ❓ okay, did you fold all my wishes about this part, my return: the pace of you unfolding the updates on me? The idea is to not overload me.
 
 - PK-511:W41 (2026-12-24 13:54, dima, on «a summary drops the don'ts»): ❓ how does the drop happen, in a simple description? ❓ by «summary» do you mean the compaction summary?
+
+- PK-511:W42 (2026-12-24 13:57, dima, on «reading a claim proves little»): I think we have enough tools and habits to prove the claims: a verifier, agents, a browser, uxhunter and a lot more. It is an infinite area, we can sharpen it infinitely. I think we're fine, but I am open to any ideas on how to improve the verification process.
+- PK-511:W43 (2026-12-24 13:57, dima, on his return): then we tailor this part ourselves. We already started, so let's move on.
+- PK-511:W44 (2026-12-24 13:57, dima, on the heavy tests): an idea: drop a short link to the fleet story about CPU roasting there too, so everyone is much more aware of why this topic is important: not to roast the CPU, and to prevent the causes whenever possible.
 <!-- SECTION:NOTES:END -->
