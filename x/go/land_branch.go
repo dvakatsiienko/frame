@@ -118,15 +118,23 @@ func (l *branchLanding) readBranch() (string, error) {
 	if err := l.brakeIsOff(); err != nil {
 		return "", err
 	}
-	// a landing typed at a terminal by hand is no thread's, so there is no mail of its own to read
-	if merger := os.Getenv("CLAUDE_CODE_SESSION_ID"); merger != "" {
-		ticket := strings.Join(ticketsOfPr(l.Branch, ""), "")
-		mail := unreadCheck(merger, ticket, isMergeCheck, time.Now())
-		if l.Mail = mail.Detail; !mail.OK {
-			return "", refuseLanding(mail.Detail, l.again)
-		}
+	if err := l.noMailHolds(); err != nil {
+		return "", err
 	}
 	return short(l.Sha) + ", no open pull request", l.treeIsClean()
+}
+
+// a landing typed at a terminal by hand is no thread's, so there is no mail of its own to read
+func (l *branchLanding) noMailHolds() error {
+	merger := os.Getenv("CLAUDE_CODE_SESSION_ID")
+	if merger == "" {
+		return nil
+	}
+	mail := unreadCheck(merger, strings.Join(ticketsOfPr(l.Branch, ""), ""), isMergeCheck, time.Now())
+	if l.Mail = mail.Detail; !mail.OK {
+		return refuseLanding(mail.Detail, l.again)
+	}
+	return nil
 }
 
 // has says whether the newer commit holds the older one
@@ -451,6 +459,9 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 		return "", err
 	}
 	if err := l.isAsRead(); err != nil {
+		return "", err
+	}
+	if err := l.noMailHolds(); err != nil {
 		return "", err
 	}
 	// main's reflog says whose landing each step was, for the undo of a later try

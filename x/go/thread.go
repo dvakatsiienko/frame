@@ -45,6 +45,8 @@ type thread struct {
 	// the time a summon or a dispatch last wrote this record: `at` is the heartbeat each sync moves, so a reader asking
 	// «did this lane's card end after its dispatch» compares against this one
 	DispatchedAt int64 `json:"dispatchedAt,omitempty"`
+	// when its lane began: a dispatch to the lane's next ticket leaves it, a member that joins takes the lane's
+	LaneSince int64 `json:"laneSince,omitempty"`
 	// the main whose seat this coordinator took and when, in ms: x-mod-holds gives it that session's older holds
 	SeatTakenFrom string `json:"seatTakenFrom,omitempty"`
 	// a lane takeover (FRM-368): the stopped coordinator's session and when, ms; its unread messages count for the new one
@@ -464,7 +466,7 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 		}
 	}
 	// only a write naming a lane dispatches into it: one naming none keeps the summon's lane and its dispatch time
-	named := record.Lane
+	named, before := record.Lane, slices.Clone(store.Threads)
 	// a record for a live thread keeps what the registry gave it, and a dispatch naming no lane keeps the summon's
 	if i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.SessionID == record.SessionID }); i >= 0 {
 		live := store.Threads[i]
@@ -495,6 +497,7 @@ func writeThreadRecord(record thread, now time.Time, isMinted bool) error {
 	if isMinted || named != "" && record.Lane == named {
 		record.DispatchedAt = now.UnixMilli()
 	}
+	record.LaneSince = laneSince(record, before, now.UnixMilli())
 	drawNames(&record)
 	store.Threads = append(store.Threads, record)
 	return writeThreadStore(path, now, store.Threads)

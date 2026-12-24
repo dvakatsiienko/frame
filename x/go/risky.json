@@ -143,6 +143,8 @@
     "x/go/merge_wishkeeper.go",
     "x/go/merge_carry.go",
     "x/go/merge_mergeable.go",
+    "x/go/merge_unread.go",
+    "x/go/merge_lane_mail.go",
     "x/go/merge_ci.go",
     "x/go/merge_deploy.go",
     "x/go/merge_round.go",

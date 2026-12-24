@@ -24,7 +24,10 @@ type ledgerLine struct {
 	HeldAt  int64  `json:"heldAt"`
 	Tag     string `json:"tag"`
 	// the receiving session and its registry name: a /clear moves a thread to a new id, and the name joins its files
-	To      string `json:"to"`
+	To string `json:"to"`
+	// the sender's lane and role as it was sent, the receiver's lane when the sender runs none: a sender gone since still counts
+	Lane    string `json:"lane"`
+	Role    string `json:"role"`
 	ToName  string `json:"toName"`
 	Verdict string `json:"verdict"`
 	// the session a line joined from another file addressed, set by threadLedger; empty on the reader's own file
@@ -328,7 +331,7 @@ func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, thr
 				continue
 			}
 			switch {
-			case l.tag() == holdTag && members != nil && l.At >= start:
+			case l.tag() == holdTag:
 				// it ends by an answer, asked below
 			case l.holdsBack(start):
 				said = append(said, l.said("15:04")+" to "+sid[:min(8, len(sid))])
@@ -341,7 +344,7 @@ func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, thr
 	for _, t := range threads {
 		live[t.SessionID] = t.SessionID != ""
 	}
-	holds, err := standingHolds(ledger, start, members, live)
+	holds, err := standingHolds(ledger, ticket, reads, records, live)
 	if err != nil {
 		c.Detail = err.Error() + ", so a hold on this lane cannot be read"
 		return c

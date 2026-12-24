@@ -234,7 +234,14 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 	const now = unreadAt + 3_600_000
 	const start = unreadAt
 	line := func(at int64, fromSid, from, tag, verdict, to, toName string) string {
-		return `{"at":` + itoa64(at) + `,"from":"` + from + `","fromSid":"` + fromSid + `","tag":"` + tag + `","verdict":"` + verdict + `","to":"` + to + `","toName":"` + toName + `"}`
+		lane, role := "one", map[string]string{"sid-main": "coordinator", "sid-old": "tilde", "sid-codie": "codie"}[fromSid]
+		if fromSid == "sid-far" {
+			lane = "far"
+		}
+		if role != "" && to == "sid-main" {
+			lane = ""
+		}
+		return `{"at":` + itoa64(at) + `,"from":"` + from + `","fromSid":"` + fromSid + `","lane":"` + lane + `","role":"` + role + `","tag":"` + tag + `","verdict":"` + verdict + `","to":"` + to + `","toName":"` + toName + `"}`
 	}
 	const codie, checker, main = "🔧 codie", "🔎 checker", "🦉 clio"
 	fresh := start + 60_000
@@ -261,12 +268,18 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 		{"mail of another lane alone", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "no unread message", false},
 		{"a coordinator lands a ticket none of its lanes stands on", "sid-main", "FRM-9", map[string][]string{"sid-main": {mail("ask", "held", fresh)}}, false, "ask from " + checker, true},
 		{"mail older than every lane of that coordinator", "sid-main", "FRM-9", map[string][]string{"sid-main": {mail("ask", "held", start-60_000), line(start-60_000, "sid-far", "🔧 far", "ask", "held", "sid-main", main)}}, false, "still unread: ask from " + checker, false},
-		{"a hold that was read", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}}, true, "it ends by an answer alone", true},
+		{"a hold that was read", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}}, true, "it ends by an answer", true},
 		{"a hold sent to a coordinator long gone", "sid-main", "FRM-1", map[string][]string{"sid-gone": {strings.ReplaceAll(hold, "sid-main", "sid-gone")}}, false, "[answer] to " + checker, true},
 		{"a hold answered to the one who holds", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "no unread message", false},
-		{"a hold answered to somebody else", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer alone", true},
-		{"an answer from before the hold", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh-1000)}}, true, "it ends by an answer alone", true},
-		{"a hold older than the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("hold", "passed", start-60_000)}}, true, "no unread message", false},
+		{"a hold answered to somebody else", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"an answer from before the hold", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh-1000)}}, true, "it ends by an answer", true},
+		{"a hold from before the last dispatch", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("hold", "passed", start-60_000)}}, true, "it ends by an answer", true},
+		{"a hold whose sender left the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main)}}, true, "[answer] to 🔎 gone", true},
+		{"a hold whose sender is gone, answered to its lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main)}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "no unread message", false},
+		{"a builder's own answer to the one who holds", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {line(fresh+1000, "sid-codie", codie, "answer", "passed", "sid-check", checker)}}, true, "it ends by an answer", true},
+		{"a coordinator's hold on another lane she runs", "sid-main", "FRM-1", map[string][]string{"sid-far": {strings.Replace(line(fresh, "sid-main", main, "hold", "passed", "sid-far", "🔧 far"), `"one"`, `"far"`, 1)}}, true, "no unread message", false},
+		{"a coordinator's hold she lifts herself", "sid-codie", "FRM-1", map[string][]string{"sid-codie": {line(fresh, "sid-main", main, "hold", "passed", "sid-codie", codie), answerTo("sid-codie", codie, fresh+1000)}}, true, "no unread message", false},
+		{"a hold from one coordinator to the next", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-old", "🪼 tilde", "hold", "passed", "sid-main", main)}}, true, "[answer] to 🪼 tilde", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -276,6 +289,7 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 			}
 			if c.read {
 				turnRowIn(t, events, "sid-main", "answer", now-1000)
+				turnRowIn(t, events, "sid-codie", "answer", now-1000)
 			}
 			threads := []thread{{SessionID: "sid-main", Name: main, Role: "coordinator"}}
 			for sid, name := range map[string]string{"sid-codie": codie, "sid-check": checker} {
@@ -441,5 +455,31 @@ func TestUnreadOfNeverJoinsALiveTwinsFile(t *testing.T) {
 	read := unreadRead{sid: "sid-new", reader: "sid-new", name: name, live: map[string]bool{"sid-new": true, "sid-twin": true}}
 	if waiting, err := unreadOf(ledger, events, read, nil, now); err != nil || len(waiting) != 1 {
 		t.Errorf("waiting %v, err %v; want the ask unread, the twin's turn reading nothing for it", waiting, err)
+	}
+}
+
+// a second dispatch into a lane once moved its start, so mail from before it stopped nothing (FRM-792)
+func TestALanesStartOutlivesALaterDispatch(t *testing.T) {
+	// serial: t.Setenv, the store is the writer's env
+	store := filepath.Join(t.TempDir(), "threads.json")
+	t.Setenv("X_THREADS", store)
+	at := func(minute int64) time.Time { return time.UnixMilli(unreadAt + minute*60_000) }
+	for _, d := range []struct {
+		sid, lane string
+		minute    int64
+	}{{"sid-a", "one", 1}, {"sid-a", "one", 5}, {"sid-b", "one", 9}, {"sid-c", "two", 12}} {
+		if err := writeThreadRecord(thread{SessionID: d.sid, Role: "codie", Lane: d.lane, Ticket: "FRM-1"}, at(d.minute), true); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := readThreadStore(store)
+
+	began := map[string]int64{}
+	for _, one := range got.Threads {
+		began[one.SessionID] = (one.LaneSince - unreadAt) / 60_000
+	}
+	if err != nil || began["sid-a"] != 1 || began["sid-b"] != 1 || began["sid-c"] != 12 {
+		t.Errorf("err %v, lanes began at minutes %v; want one at 1 for both of its members, two at 12", err, began)
 	}
 }

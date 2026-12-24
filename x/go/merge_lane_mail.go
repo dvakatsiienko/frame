@@ -51,38 +51,80 @@ func laneOnRecord(ticket, merger string, records []thread) (string, []thread) {
 	return ticket, run
 }
 
-// laneStart is when the lane's first member was dispatched, 0 when nobody wrote it down, so every message counts
+// laneSince is when the lane a record joins began: by the oldest of the threads that stand on it already
+func laneSince(joins thread, threads []thread, now int64) int64 {
+	if joins.Lane == "" {
+		return 0
+	}
+	since := now
+	for _, t := range threads {
+		if t.Lane == joins.Lane {
+			since = min(since, cmp.Or(t.LaneSince, t.DispatchedAt, now))
+		}
+	}
+	return since
+}
+
+// laneStart is when the lane began, 0 when nobody wrote it down, so every message counts
 func laneStart(ticket string, records []thread) (start int64) {
 	for _, t := range records {
-		if ticket != "" && t.Ticket == ticket && t.DispatchedAt > 0 && (start == 0 || t.DispatchedAt < start) {
-			start = t.DispatchedAt
+		began := cmp.Or(t.LaneSince, t.DispatchedAt)
+		if ticket != "" && t.Ticket == ticket && began > 0 && (start == 0 || began < start) {
+			start = began
 		}
 	}
 	return start
 }
 
-// standingHolds are the lane's `[hold]` messages nobody has answered, whoever they were sent to and whether or not they were read. an
-// `[answer]` to the one who holds clears it; to any member of the lane, once that one is gone
-func standingHolds(ledger string, start int64, members *laneSenders, live map[string]bool) ([]ledgerLine, error) {
+// a message with the session it reached
+type reachedLine struct {
+	ledgerLine
+	sid string
+}
+
+func (l reachedLine) isTo(sid, name string) bool {
+	return l.sid == sid || l.ToName != "" && name != "" && nameKey(l.ToName) == nameKey(name)
+}
+
+// ends says a coordinator's answer ends a hold: to the one who holds, or, for a hold of her own, to the one she held; once the one
+// who holds is gone, to anybody of its lane. a member's answer is talk between the two builders
+func (l reachedLine) ends(hold reachedLine, live map[string]bool) bool {
+	if l.At <= hold.At || !slices.Contains([]string{"coordinator", "wing", ownerTilde}, l.Role) {
+		return false
+	}
+	if l.FromSid == hold.FromSid || nameKey(l.From) == nameKey(hold.From) {
+		return l.isTo(hold.sid, hold.ToName)
+	}
+	return l.isTo(hold.FromSid, hold.From) || !live[hold.FromSid] && hold.Lane != "" && l.Lane == hold.Lane
+}
+
+// standingHolds are the `[hold]` messages of the lane that lands nobody has answered, whoever they were sent to and whether or not they
+// were read. one between two coordinators names no lane, so it holds all its receiver lands
+func standingHolds(ledger, ticket string, reads []unreadRead, records []thread, live map[string]bool) ([]ledgerLine, error) {
 	files, err := filepath.Glob(filepath.Join(ledger, "*.jsonl"))
-	if err != nil || members == nil {
+	if err != nil {
 		return nil, err
 	}
-	type reached struct {
-		ledgerLine
-		sid string
+	lanes := map[string]bool{}
+	for _, t := range records {
+		if ticket != "" && t.Ticket == ticket && t.Lane != "" {
+			lanes[t.Lane] = true
+		}
 	}
-	var holds, answers []reached
+	isOurs := func(l reachedLine) bool {
+		return lanes[l.Lane] || l.Lane == "" && slices.ContainsFunc(reads, func(u unreadRead) bool { return l.isTo(u.sid, u.name) })
+	}
+	var holds, answers []reachedLine
 	for _, f := range files {
 		lines, err := ledgerLines(f)
 		if err != nil {
 			return nil, err
 		}
 		for _, l := range lines {
-			at := reached{l, cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))}
+			at := reachedLine{l, cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))}
 			switch {
-			case l.Verdict != "held" && l.Verdict != "passed" || l.At < start || !members.has(l):
-			case l.tag() == holdTag:
+			case l.Verdict != "held" && l.Verdict != "passed":
+			case l.tag() == holdTag && isOurs(at):
 				holds = append(holds, at)
 			case l.tag() == "answer":
 				answers = append(answers, at)
@@ -91,14 +133,7 @@ func standingHolds(ledger string, start int64, members *laneSenders, live map[st
 	}
 	var standing []ledgerLine
 	for _, hold := range holds {
-		isAnswered := slices.ContainsFunc(answers, func(a reached) bool {
-			if a.At <= hold.At || a.FromSid == hold.FromSid {
-				return false
-			}
-			isToHolder := a.sid == hold.FromSid || a.ToName != "" && nameKey(a.ToName) == nameKey(hold.From)
-			return isToHolder || !live[hold.FromSid] && members.sids[a.sid]
-		})
-		if !isAnswered {
+		if !slices.ContainsFunc(answers, func(a reachedLine) bool { return a.ends(hold, live) }) {
 			standing = append(standing, hold.ledgerLine)
 		}
 	}
@@ -111,6 +146,6 @@ func holdsSaid(holds []ledgerLine) string {
 	for _, l := range holds {
 		said = append(said, l.said("15:04"))
 	}
-	return fmt.Sprintf("%s: it ends by an answer alone, whoever runs the lane now: [answer] to %s, go, or what must change first",
+	return fmt.Sprintf("%s: it ends by an answer of the coordinator who runs the lane now: [answer] to %s, go, or what must change first",
 		strings.Join(said, "; "), cmp.Or(holds[0].From, holds[0].FromSid))
 }
