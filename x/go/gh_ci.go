@@ -82,13 +82,14 @@ func nameReds(as, api string, checks []prCheck) {
 			continue
 		}
 		var job runJob
-		if _, err := ghFetch(as, fmt.Sprintf("%s/actions/jobs/%d", api, check.job), &job); err == nil {
-			checks[i].Step, _ = job.failedStep()
-		}
+		_, unread := ghFetch(as, fmt.Sprintf("%s/actions/jobs/%d", api, check.job), &job)
+		checks[i].Step, _ = job.failedStep()
 		job.ID = check.job
 		lines, err := failedJobLines(as, api, job)
 		if err != nil {
 			lines = []string{"its log did not read: " + oneLine(err.Error())}
+		} else if unread != nil {
+			lines = append([]string{"its steps did not read (" + oneLine(unread.Error()) + "), so these are the log's last red step's:"}, lines[:min(len(lines), ciLinesKept-1)]...)
 		}
 		checks[i].Lines = lines
 	}
@@ -117,7 +118,7 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 		return nil, err
 	}
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {
-		return run.Sha != sha || run.Branch != branch || !strings.HasPrefix(run.Event, "pull_request") || run.Conclusion == "skipped"
+		return run.Sha != sha || run.Branch != branch || run.Conclusion == "skipped"
 	})
 	// a head reopened or run by hand holds two runs of one workflow: the newest is its word, and the older one's red is past;
 	// one a label started and its own rule skipped says nothing of either
@@ -141,10 +142,22 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 	if len(red) == 0 {
 		return nothing("no actions job of " + short(sha) + " failed")
 	}
+	// a push may have landed while the runs were read, and the old head's rerun would say nothing of the new one
+	var now struct {
+		Head struct {
+			Sha string `json:"sha"`
+		} `json:"head"`
+	}
+	if _, err := ghFetch(asCodie, api+"/pulls/"+pr, &now); err != nil {
+		return nil, err
+	}
+	if now.Head.Sha != sha {
+		return nothing("a push moved the head from " + short(sha) + " to " + short(now.Head.Sha) + " meanwhile")
+	}
 	started := []string{}
 	for _, run := range red {
-		var answer runJobs
-		if _, err := ghFetch(asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs?per_page=100", api, run.ID), &answer); err != nil {
+		jobs, err := ghPages[runJob](asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs", api, run.ID), "jobs")
+		if err != nil {
 			return nil, err
 		}
 		look := "x gh pr " + pr + " --repo " + strings.TrimPrefix(api, githubBase()+"/repos/")
@@ -154,7 +167,7 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 			}
 			return nil, err
 		}
-		for _, job := range answer.Jobs {
+		for _, job := range jobs {
 			if isRedConclusion(job.Conclusion) {
 				started = append(started, job.Name)
 			}

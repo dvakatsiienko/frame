@@ -15,40 +15,54 @@ import (
 // commit lands: the manifest, and its index entry too past a dry run, which staged nothing in the shared index
 // a commit that stops for its mod's tests keeps its bump on the disk, and its second try takes that one up, never a second step
 type heldBump struct {
-	target *bumpTarget
-	rel    string
-	drop   func()
-	// a signal takes the bump back from a goroutine of its own
-	dropping sync.Mutex
+	target      *bumpTarget
+	rel, inHead string
+	drop        func()
+	dropping    sync.Mutex // a signal takes the bump back from a goroutine of its own
+	committing  sync.Mutex // held while git makes the commit: only its end says whether the bump landed
 }
 
 func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, err error) {
+	h.dropping.Lock()
+	defer h.dropping.Unlock()
 	if h.target != nil {
-		if !slices.Contains(paths, h.rel) {
-			paths = append(paths, h.rel)
+		if h.stands(tree) {
+			if !slices.Contains(paths, h.rel) {
+				paths = append(paths, h.rel)
+			}
+			return h.target, paths, nil
 		}
-		return h.target, paths, nil
+		// a peer's version stands there now, or a peer's commit took ours along: this commit steps from what stands
+		h.target, h.drop = nil, nil
 	}
 	bumped, paths, undo, err := bumpForCommit(r, tree, call, paths)
 	if err == nil && bumped != nil {
 		h.target, h.drop = bumped, undo
 		h.rel, _ = filepath.Rel(tree, bumped.manifest)
+		h.inHead = headBlob(tree, bumped.manifest)
 	}
 	return bumped, paths, err
 }
 
-// undoOnCut takes the bump back when a call is cut while its tests wait and run, minutes in which no commit of its own can land; stop
-// ends the watch
-func (h *heldBump) undoOnCut() (stop func()) {
-	if h.drop == nil {
-		return func() {}
+func (h *heldBump) stands(tree string) bool {
+	raw, err := os.ReadFile(h.target.manifest)
+	if err != nil || headBlob(tree, h.target.manifest) != h.inHead {
+		return false
 	}
+	found := versionLine.FindSubmatch(raw)
+	return found != nil && string(found[2]) == h.target.to
+}
+
+// undoOnCut takes the bump back when the call is cut, its waits and its tests minutes long; a cut inside git's own commit waits for its
+// end. stop ends the watch
+func (h *heldBump) undoOnCut() (stop func()) {
 	cut := make(chan os.Signal, 1)
-	signal.Notify(cut, os.Interrupt, syscall.SIGTERM)
+	signal.Notify(cut, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	ended := make(chan struct{})
 	go func() {
 		defer close(ended)
 		if _, isCut := <-cut; isCut {
+			h.committing.Lock()
 			h.undo()
 			os.Exit(130)
 		}
@@ -61,7 +75,7 @@ func (h *heldBump) undoOnCut() (stop func()) {
 	}
 }
 
-// undo takes the bump back once; a landed one is in HEAD and stays
+// undo takes the bump back once; a landed one is in HEAD, so its drop leaves it there
 func (h *heldBump) undo() {
 	h.dropping.Lock()
 	defer h.dropping.Unlock()

@@ -83,6 +83,8 @@ func TestTimeoutOnlyReadsTheRunnersLog(t *testing.T) {
 		only      bool
 	}{
 		{"one timed-out row", head + "│ test › exit status 1\n" + timeout + tally + "✗ 1 failed · 1 passed · 9s\n  ✓ lint · 1ms\n  ✗ test · 9s\n", true},
+		{"both test gates timed out", head + "│ test › exit status 1\n" + timeout + "│ mods-test › exit status 1\n" + timeout + tally, true},
+		{"a timed-out row beside a mod with no stamp", head + "│ test › exit status 1\n" + timeout + "│ mods-test › exit status 1\n  m: no tested stamp on these bytes\n" + tally, false},
 		{"a green check's timeout row, nothing red", head + "│ test\n" + timeout, false},
 	} {
 		if got := timeoutOnly(c.log); got != c.only {

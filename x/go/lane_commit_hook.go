@@ -3,7 +3,9 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -23,7 +25,7 @@ func stagedFiles(tree string, paths []string) ([]string, error) {
 }
 
 // the ci jobs, the hooks and the commit, once more on a red of timeouts alone; stopped is what ended it, ci or the hooks
-func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths []string) (sha string, waited time.Duration, stopped error) {
+func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths []string, committing sync.Locker) (sha string, waited time.Duration, stopped error) {
 	// a folder or a glob takes the files staged now, never one a peer edits under it while the gates run
 	files, err := stagedFiles(tree, paths)
 	if err != nil {
@@ -76,6 +78,8 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			committed, again, err := lockedGitFed(listed, commitArgs...)
 			return committed, took + again, err
 		}
+		committing.Lock()
+		defer committing.Unlock()
 		committed, took, err := commitFree()
 		waited = took
 		if err != nil {
@@ -97,6 +101,9 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			said := messageReds(tree, message, committed.log)
 			refused.Log = append(refused.Log, said...)
 			if reds, _ := redChecks(committed.log); len(said) == 0 && owesModTestsAlone(reds) {
+				if merging {
+					paths = slices.Concat(paths, mergedModFiles(tree))
+				}
 				return "", owedModTests{refused, tree, paths, retry.verb + retry.rest()}
 			}
 			return "", refused
