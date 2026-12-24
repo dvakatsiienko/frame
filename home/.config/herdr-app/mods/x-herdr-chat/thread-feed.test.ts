@@ -159,6 +159,13 @@ vi.mock('./pages.js', () => ({
         return new Promise(() => {});
       }
       const page = at.pages.shift();
+      if (page && at.slow) {
+        const { ms } = at.slow;
+
+        return new Promise((done) =>
+          at.clock.due.push({ at: at.clock.now + ms, run: () => done(page) }),
+        );
+      }
 
       return page ? Promise.resolve(page) : null;
     },
@@ -178,8 +185,8 @@ const pauses: (() => void)[] = [];
 /** lost-reads.js's look with no change told, each ended by a test */
 const LOOK_MS = 5000;
 let looks: (() => void)[] = [];
-/** lost-reads.js's wait once the chat says it could not read */
-const LONG_WAIT_MS = 60_000;
+/** lost-reads.js's wait on top of the first, in a chat that said it could not read */
+const LONG_WAIT_MS = 50_000;
 /** the 2 s look at the shown thread */
 let lookAgain = () => {};
 /** lets the made-up time run */
@@ -511,6 +518,55 @@ test('a chat that could not be read waits for a slow answer, and opens with it',
     true,
     [ 'slow' ],
   ]);
+});
+
+test('the older pages of a slow thread are waited for too', async () => {
+  at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+  at.pages = [[{ id: 'old', kind: 'mine', text: 'older' }]];
+  const w = world();
+  await open(w, 't1');
+  await pass(25_000 + SLOW_MS);
+  expect(w.feed.isRead()).toBe(true);
+  await pass(SLOW_MS);
+  expect(drawn(w)).toContain('older');
+});
+
+test('a thread that reads fast again gives a lost read up after the short wait', async () => {
+  at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+  const w = world();
+  await open(w, 't1');
+  await pass(25_000 + SLOW_MS);
+  at.slow = { lines: [{ id: 'b', text: 'fast' }], ms: 1 };
+  await pass(5002);
+  expect(drawn(w)).toContain('fast');
+  at.logged = [];
+  at.slow = { lines: [], ms: SLOW_MS };
+  await pass(5000 + 10_000);
+  expect(at.logged).toHaveLength(1);
+});
+
+test('a quick look that brings no line leaves a slow thread its long wait', async () => {
+  at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+  const w = world();
+  await open(w, 't1');
+  await pass(25_000 + SLOW_MS);
+  at.slow = { lines: [], ms: 1 };
+  await pass(5002);
+  at.logged = [];
+  at.slow = { lines: [{ id: 'b', text: 'slow too' }], ms: SLOW_MS };
+  await pass(5000 + SLOW_MS);
+  expect([ at.logged, drawn(w).includes('slow too') ]).toEqual([[], true ]);
+});
+
+test('a thread opened after a slow one says a lost read as fast as any', async () => {
+  at.slow = { lines: [], ms: SLOW_MS };
+  const w = world();
+  await open(w, 't1');
+  await pass(20_000);
+  await open(w, 't2');
+  expect(w.feed.error()).toBe(null);
+  await pass(20_000);
+  expect(w.feed.error()).toMatch(/no answer/);
 });
 
 test('a slow answer for a thread he left meanwhile draws nothing in the next one', async () => {

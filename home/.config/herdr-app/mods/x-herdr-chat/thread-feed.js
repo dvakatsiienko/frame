@@ -15,7 +15,7 @@ import {
   isAnswered,
   logLostRead,
   lookAgain,
-  SLOW_READ_WAIT_MS,
+  SLOW_READ_MORE_MS,
 } from './lost-reads.js';
 import { placeKey } from './message-list.js';
 import { createPages } from './pages.js';
@@ -220,6 +220,8 @@ export function createThreadFeed(deps) {
     isOpening:      false,
     /** the open thread's transcript has been read once */
     isRead:         false,
+    /** the open thread lost a read twice, and none brought lines in time since: its reads are waited for longer */
+    isSlow:         false,
     /** the open thread's state has been read once: what it lists nowhere is missing, not unread */
     isStateRead:    false,
     /** the thread last opened; undefined before the first */
@@ -360,6 +362,7 @@ export function createThreadFeed(deps) {
     feed.stateTurn += 1;
     feed.error = null;
     feed.isRead = false;
+    feed.isSlow = false;
     feed.isStateRead = false;
     // nothing the views hold of the old thread may act on the new one; read after the fields above, so the
     // draft shown is the new one's
@@ -474,6 +477,18 @@ export function createThreadFeed(deps) {
   }
 
   /**
+   * whether a read came: soon, late in a thread that is slow, or not at all
+   * @param {Context} cx @param {Promise<unknown>} read
+   * @returns {Promise<'late' | 'soon' | null>}
+   */
+  async function answerOf(cx, read) {
+    if (await isAnswered(cx, read)) return 'soon';
+    if (!feed.isSlow) return null;
+
+    return (await isAnswered(cx, read, SLOW_READ_MORE_MS)) ? 'late' : null;
+  }
+
+  /**
    * the new lines, through a fresh reader when herdr never answers one; lost twice, it throws in his words
    * @param {string} file @param {number} turn the opening it reads for @param {Context} cx
    */
@@ -481,19 +496,21 @@ export function createThreadFeed(deps) {
     for (let lost = 0; lost < 2;) {
       const { reader } = feed;
       if (!reader) return;
-      // a first loss shows fast; once it is on screen a slow answer is waited for
-      const isIn = await isAnswered(
-        cx,
-        pull(reader, cx),
-        feed.error ? SLOW_READ_WAIT_MS : undefined,
-      );
+      const read = pull(reader, cx);
+      const answer = await answerOf(cx, read);
       if (feed.stateTurn !== turn) return;
       // a page lost meanwhile brought a fresh reader: this read was dropped or stuck behind it, so it is asked again
       if (feed.reader !== reader) continue;
-      if (isIn) return;
+      if (answer) {
+        // a look alone is one command, no sign that a whole read is quick again
+        if (answer === 'soon' && (await read)) feed.isSlow = false;
+
+        return;
+      }
       lost += 1;
       replaceReader(reader, 'new lines', file);
     }
+    feed.isSlow = true;
     throw new Error('herdr gave no answer to the read, twice');
   }
 
@@ -508,10 +525,10 @@ export function createThreadFeed(deps) {
       const { pages, reader } = feed;
       const read = pages?.next()?.catch(() => null);
       if (!file || !reader || !read) return null;
-      const isIn = await isAnswered(cx, read);
+      const answer = await answerOf(cx, read);
       if (feed.stateTurn !== turn) return null;
       if (feed.pages !== pages) continue;
-      if (isIn) {
+      if (answer) {
         reader.take();
 
         return read;
@@ -526,10 +543,11 @@ export function createThreadFeed(deps) {
   /**
    * @param {ReturnType<typeof createReader>} reader
    * @param {Context} cx
+   * @returns {Promise<boolean>} whether it brought lines
    */
   async function pull(reader, cx) {
     const { lines, isRestart } = await reader.readNew();
-    if (feed.reader !== reader) return;
+    if (feed.reader !== reader) return false;
     reader.take();
     if (isRestart) {
       // a replaced transcript names its own model and effort, or none yet: never the removed one's
@@ -565,6 +583,8 @@ export function createThreadFeed(deps) {
     )
       deps.findBar.find.recount(deps.rows.shown(deps.model.rows, deps.look()));
     if (changed.length || removed || isRestart || hadError) cx.notify();
+
+    return lines.length > 0;
   }
 
   /** his messages the transcript holds, as the notes and the mark read them @param {readonly import('./row-model.js').Row[]} rows */
