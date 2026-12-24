@@ -12,41 +12,46 @@ import (
 type homeIssue struct {
 	Identifier  string  `json:"identifier"`
 	State       named   `json:"state"`
+	Trashed     bool    `json:"trashed"`
 	Description *string `json:"description"`
 }
 
-// homesHold opens each ticket a wish of this one moved to, once: the wish stands there, or the close would lose it. a move x cannot
-// read is refused too, since nobody would look
-func homesHold(r *Run, actor, id, body, again string) error {
+// closingMoves is what a ticket's closing word says went elsewhere: the wishes with a home x read, and those that name a ticket on
+// each line of theirs and give no verdict x can read
+func closingMoves(id, body string) (moved, unread []wishVerdict) {
 	own := wishIDs(id, strings.Join(section(body, "wish"), "\n"))
-	var moved, unread []wishVerdict
-	var asked []string
 	settled := map[string]bool{}
-	for _, line := range closingItems(section(body, "closing word")) {
-		for _, said := range wishVerdicts(id, line) {
+	for _, item := range closingItems(section(body, "closing word")) {
+		for _, said := range wishVerdicts(id, item) {
 			switch {
 			case !slices.Contains(own, said.wish):
 			case said.isUnread:
 				unread = append(unread, said)
-			case said.homes != nil:
-				moved = append(moved, said)
-				settled[said.wish] = true
-				for _, home := range said.homes {
-					if ticket := ticketOf(home); ticket != id && !slices.Contains(asked, ticket) {
-						asked = append(asked, ticket)
-					}
+			default:
+				settled[said.wish] = settled[said.wish] || said.word != ""
+				if said.homes != nil {
+					moved = append(moved, said)
 				}
-			case said.word != "":
-				settled[said.wish] = true
 			}
 		}
 	}
-	var lost []string
-	for _, said := range unread {
-		if !settled[said.wish] {
-			_, number, _ := strings.Cut(said.wish, ":")
-			lost = append(lost, "«"+said.line+"»: x cannot read where "+said.wish+" went; write «* "+number+" moved → <ticket>», or its verdict right after its id, a note or a reminder with no ticket beside it")
+	return moved, slices.DeleteFunc(unread, func(said wishVerdict) bool { return settled[said.wish] })
+}
+
+// homesHold opens each ticket a wish of this one moved to, once: the wish stands there, or the close would lose it. a wish x cannot
+// follow is refused too, since nobody would look
+func homesHold(r *Run, actor, id, body, again string) error {
+	moved, unread := closingMoves(id, body)
+	var asked, lost []string
+	for _, said := range moved {
+		for _, home := range said.homes {
+			if ticket := ticketOf(home); ticket != id && !slices.Contains(asked, ticket) {
+				asked = append(asked, ticket)
+			}
 		}
+	}
+	for _, said := range unread {
+		lost = append(lost, "«"+said.line+"»: x cannot read where "+said.wish+" went; write «* "+strings.TrimPrefix(said.wish, id+":")+" moved → <ticket>», or its verdict right after its id")
 	}
 	homes, err := readHomes(r, actor, asked)
 	if err != nil {
@@ -74,7 +79,7 @@ func readHomes(r *Run, actor string, ids []string) (map[string]homeIssue, error)
 	for i, id := range ids {
 		alias := "h" + strconv.Itoa(i)
 		params, vars[alias] = append(params, "$"+alias+": String!"), id
-		fields = append(fields, alias+": issue(id: $"+alias+") { identifier state { name } description }")
+		fields = append(fields, alias+": issue(id: $"+alias+") { identifier trashed state { name } description }")
 	}
 	var data map[string]json.RawMessage
 	var errs []gqlError
@@ -127,6 +132,10 @@ func (v wishVerdict) lostIn(homes map[string]homeIssue) string {
 				reason += "; " + strings.Join(stand.lacks, ", ") + " is not there"
 			}
 			why = append(why, reason)
+		case stand.lacks != nil:
+			why = append(why, ticket+" holds "+v.wish+", and no "+strings.Join(stand.lacks, ", "))
+		case held.Trashed:
+			why = append(why, ticket+" is in linear's trash")
 		case strings.EqualFold(state, "Canceled") || strings.EqualFold(state, "Duplicate"):
 			why = append(why, ticket+" is "+state)
 		case strings.EqualFold(state, "Done") && !slices.ContainsFunc(stand.names, func(all []string) bool {
@@ -161,14 +170,15 @@ func (v wishVerdict) standingIn(ticket, text string) (stand standing) {
 			continue
 		}
 		own := wishIDs(ticket, line)
-		if citesOld(ticket, line, v.wish) {
+		isOld := citesOld(ticket, line, v.wish)
+		if isOld {
 			stand.names = append(stand.names, []string{v.wish})
 			for _, name := range own {
 				stand.names = append(stand.names, []string{name})
 			}
 		}
 		for _, name := range own {
-			numbers[name] = numbers[name] || isWish
+			numbers[name] = numbers[name] || isWish || isOld
 		}
 	}
 	isTyped := func(home string) bool { return strings.HasPrefix(home, ticket+":") }
@@ -187,13 +197,35 @@ func (v wishVerdict) standingIn(ticket, text string) (stand standing) {
 	return stand
 }
 
-// citesOld reads an old id on a home's line. past a mention of the old ticket a bare number is that ticket's: `(was FRM-1:W2, W3)`
+// the ids a parenthesis opens with, and an item's stamp, the parenthesis right after its id
+var (
+	idsOpenParens = regexp.MustCompile(`\((` + idList + `)`)
+	itemStamp     = regexp.MustCompile(`^\W*(?:(?:FRM|BYT|PK)-\d+:)?W\d+\s*\(([^)]*)\)`)
+)
+
+// citesOld says a home's line took the wish: it opens with the old id, its stamp holds it, or it says so by «was» or «from», the bare
+// numbers beside that id the old ticket's too: `(was FRM-1:W2, W3)`, `from FRM-1's re-sign … (W2)`. a mention elsewhere is talk
 func citesOld(ticket, line, wish string) bool {
 	line = plainLine(line)
-	if citedIDs(ticket, line)[wish] {
+	if slices.Contains(wishIDs(ticket, line), wish) {
+		return true
+	}
+	if stamp := itemStamp.FindStringSubmatch(line); stamp != nil && citedIDs(ticket, stamp[1])[wish] {
 		return true
 	}
 	old := ticketOf(wish)
-	at := regexp.MustCompile(`\b` + old + `\b`).FindStringIndex(line)
-	return at != nil && old != ticket && citedIDs(old, line[at[0]:])[wish]
+	for _, at := range regexp.MustCompile(`(?i)\b(?:was|from)\s+`+old+`\b`).FindAllStringIndex(line, -1) {
+		tail := line[at[1]-len(old):]
+		if strings.HasPrefix(tail, old+":W") {
+			if ids, _ := idRun(old, tail); slices.Contains(ids, wish) {
+				return true
+			}
+		}
+		for _, held := range idsOpenParens.FindAllStringSubmatch(tail, -1) {
+			if citedIDs(old, held[1])[wish] {
+				return true
+			}
+		}
+	}
+	return false
 }
