@@ -99,9 +99,10 @@ const skillsDir = "home/.claude/plugin-x/skills"
 type skillInFile struct{ file, skill string }
 
 var skillsNamedAsData = map[skillInFile]bool{
-	{"fleet_test.go", "crew-dna"}: true, // the TestAuditCodie* rows match transcript paths, never read the skill
-	{"verbs_test.go", "crew-dna"}: true, // TestBriefLintRules runs lint on a stub skill reader
-	{"gates_test.go", "crew-dna"}: true, // this map
+	{"fleet_test.go", "crew-dna"}:     true, // the TestAuditCodie* rows match transcript paths, never read the skill
+	{"verbs_test.go", "crew-dna"}:     true, // TestBriefLintRules runs lint on a stub skill reader
+	{"gates_test.go", "crew-dna"}:     true, // this map
+	{"gates_test.go", "crew-adviser"}: true, // a script of hers in the map above
 }
 
 func TestXGoReadsNamesWhatTheBuiltXReadsFromTheFrameTree(t *testing.T) {

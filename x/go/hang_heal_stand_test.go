@@ -142,8 +142,8 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 	}
 }
 
-// serial: t.Setenv; an empty home keeps the live crow out of reach should the gate ever go
 func TestATryNeverWakesCrow(t *testing.T) {
+	// serial: t.Setenv; an empty home keeps the live crow out of reach should the gate ever go
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("X_TEST", "1")
 	t.Setenv("X_FRAME_ROOT", "")
