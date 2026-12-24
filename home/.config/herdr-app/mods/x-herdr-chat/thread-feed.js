@@ -740,9 +740,9 @@ export function createThreadFeed(deps) {
    * @param {Context} cx
    */
   async function restorePlace(cx) {
-    const place = placeOf(
-      feed.file && localStorage.getItem(placeKey(feed.file)),
-    );
+    const { file } = feed;
+    const saved = file && localStorage.getItem(placeKey(file));
+    const place = placeOf(saved);
     // a place on the start row would read every page back to it: the thread opens at its newest instead
     if (!place || place.id === START_ROW.id) return;
     // nor does the transcript hold a message that waited in the queue: it stood at the newest
@@ -765,6 +765,8 @@ export function createThreadFeed(deps) {
     }
     makePictures(cx);
     linkPaths(cx);
+    // his scroll while a page was on its way saved another place, or none at the end: he stays where he went
+    if (file && localStorage.getItem(placeKey(file)) !== saved) return;
     // the saved line may sit inside a folded row: the place is that row
     const at = deps.model.indexOf(lineId);
     const row = deps.model.rows[ at ];

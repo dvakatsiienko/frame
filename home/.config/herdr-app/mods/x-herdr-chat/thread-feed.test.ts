@@ -285,7 +285,12 @@ function world() {
 
         return { added: page === JOINING ? 0 : page.length };
       },
-      indexOf: (id: string) => (id === 'l2' ? 0 : -1),
+      indexOf: (id: string) =>
+        id === 'placed'
+          ? rows.findIndex((row) => (row as { id: string }).id === id)
+          : id === 'l2'
+            ? 0
+            : -1,
       get rows() {
         if (at.joined) return [{ id: at.joined, text: at.joinedText }];
 
@@ -544,6 +549,24 @@ test('a thread that reads fast again gives a lost read up after the short wait',
   await pass(5000 + 10_000);
   expect(at.logged).toHaveLength(1);
 });
+
+test.each([
+  [ 'he stayed at the newest: his place comes back', false, [[ 'placed', 4 ]]],
+  [ 'he scrolled meanwhile: he is left where he went', true, []],
+])(
+  'his old place comes in with a slow page, %s',
+  async (_name, isMoved, landed) => {
+    at.saved = JSON.stringify({ id: 'placed', offset: 4 });
+    at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+    at.pages = [[{ id: 'placed', kind: 'mine', text: 'older' }]];
+    const w = world();
+    await open(w, 't1');
+    await pass(25_000 + SLOW_MS);
+    if (isMoved) at.saved = JSON.stringify({ id: 'a', offset: 0 });
+    await pass(SLOW_MS);
+    expect([ drawn(w).includes('older'), w.said.landed ]).toEqual([ true, landed ]);
+  },
+);
 
 test('a quick look that brings no line leaves a slow thread its long wait', async () => {
   at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
