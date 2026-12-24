@@ -308,7 +308,11 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 				taken, replaced = replaced.file, nil
 				return file + "; another thread took " + taken + " first", nil
 			}
-			if err := errors.Join(err, discardIfThere(replaced.path)); err != nil {
+			// one that does not open was read by nobody, so it stays
+			if err == nil {
+				err = discardIfThere(replaced.path)
+			}
+			if err != nil {
 				return "", &Fail{Msg: file + " is written, but the one it replaces did not go: " + err.Error() + " — both stand", Next: "x handoff delete " + replaced.file}
 			}
 		}

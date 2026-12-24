@@ -237,14 +237,18 @@ func TestASessionsTranscriptKeepsTheTreeItNames(t *testing.T) {
 	isOneCase := exists(filepath.Join(filepath.Dir(tree), "tREE"))
 	for _, c := range []struct {
 		name, cwd, want string
-		isUnreadable    bool
+		shut            string
+		tail            string
 	}{
-		{"its last folder is in the tree", filepath.Join(tree, "app"), "sits", false},
-		{"a folder of the tree that is gone", filepath.Join(tree, "gone/deep"), "sits", false},
-		{"the tree in another letter case", filepath.Join(filepath.Dir(tree), "tREE", "app"), "sits", false},
-		{"another tree of a longer name", tree + "-2", "", false},
-		{"it does not read", "/", "the transcript of n (pid", true},
-		{"none yet", "", "", false},
+		{name: "its last folder is in the tree", cwd: filepath.Join(tree, "app"), want: "sits"},
+		{name: "a folder of the tree that is gone", cwd: filepath.Join(tree, "gone/deep"), want: "sits"},
+		{name: "the tree in another letter case", cwd: filepath.Join(filepath.Dir(tree), "tREE", "app"), want: "sits"},
+		{name: "another tree of a longer name", cwd: tree + "-2", want: ""},
+		{name: "it does not read", cwd: "/", want: "the transcript of n (pid", shut: "p/s.jsonl"},
+		{name: "its folder does not open", cwd: "/", want: "the transcript of n (pid", shut: "p"},
+		{name: "a row caught halfway", want: "the transcript of n (pid", tail: `{"cwd":"/els`},
+		{name: "a row caught halfway after a whole one", cwd: "/", want: "the transcript of n (pid", tail: `{"cwd":"/els`},
+		{name: "none yet"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if strings.Contains(c.name, "letter case") && !isOneCase {
@@ -254,12 +258,17 @@ func TestASessionsTranscriptKeepsTheTreeItNames(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
 			transcript := filepath.Join(projectsDir(), "p", "s.jsonl")
 			if c.cwd != "" {
-				write(t, transcript, fmt.Sprintf("{\"cwd\":%q}\n", c.cwd))
+				c.tail = fmt.Sprintf("{\"cwd\":%q}\n", c.cwd) + c.tail
 			}
-			if c.isUnreadable {
-				if err := os.Chmod(transcript, 0); err != nil {
+			if c.tail != "" {
+				write(t, transcript, c.tail)
+			}
+			if c.shut != "" {
+				shut := filepath.Join(projectsDir(), c.shut)
+				if err := os.Chmod(shut, 0); err != nil {
 					t.Fatal(err)
 				}
+				t.Cleanup(func() { _ = os.Chmod(shut, 0o755) })
 				if _, err := os.ReadFile(transcript); err == nil {
 					t.Skip("root reads every file")
 				}

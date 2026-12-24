@@ -79,6 +79,60 @@ func TestCommitTakesATypedNameWithBracketsAsAPlainName(t *testing.T) {
 	}
 }
 
+// FRM-785 round 2: a name that stands nowhere any more, a folder with a glob after it and a link that leads nowhere are read as named too
+func TestCommitReadsAStandingFolderAndAnOldNameAsNamed(t *testing.T) {
+	t.Parallel()
+	const mine, peers = "app/[id]/p.tsx", "app/i/p.tsx"
+	for _, c := range []struct{ name, from, typed, do, want string }{
+		{"its delete has landed", "", mine, "landed", ""},
+		{"its folder's delete has landed", "", "app/[id]", "landed", ""},
+		{"a glob typed in the folder", "app/[id]", "*.tsx", "edited", mine},
+		{"a glob after the folder", "", "app/[id]/*.tsx", "edited", mine},
+		{"a glob over a delete in the folder", "", "app/[id]/*.tsx", "gone", mine},
+		{"a glob to the folder beside", "app/[id]", "../i/*.tsx", "edited", "app/i/n.tsx\n" + peers},
+		{"a name the folder never had", "", "app/[id]/n.tsx", "edited", ""},
+		{"a new link to nowhere", "", "app/[i].tsx", "link", "app/[i].tsx"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := repo(t)
+			gitT(t, dir, "checkout", "-q", "-b", "codie/x")
+			for _, path := range []string{mine, peers, "app/i.tsx"} {
+				write(t, filepath.Join(dir, path), "before\n")
+			}
+			gitT(t, dir, "add", ".")
+			gitT(t, dir, "commit", "-q", "-m", "base")
+			switch c.do {
+			case "landed", "gone":
+				gitT(t, dir, "rm", "-q", "--", ":(literal)"+mine)
+				if c.do == "landed" {
+					gitT(t, dir, "commit", "-q", "-m", "a peer took the delete")
+				}
+			case "link":
+				if err := os.Symlink("nowhere", filepath.Join(dir, "app/[i].tsx")); err != nil {
+					t.Fatal(err)
+				}
+			default:
+				write(t, filepath.Join(dir, mine), "after\n")
+			}
+			for _, path := range []string{peers, "app/i.tsx", "app/i/n.tsx"} {
+				write(t, filepath.Join(dir, path), "after\n")
+			}
+			before := gitT(t, dir, "rev-parse", "HEAD")
+
+			got := xIn(t, filepath.Join(dir, c.from), nil, "lane", "commit", message(t), "--", c.typed)
+
+			took := strings.TrimSpace(gitT(t, dir, "diff", "--name-only", before, "HEAD"))
+			if (got.code == 0) != (c.want != "") || took != c.want {
+				t.Errorf("exit %d, the commit holds %q, want %q\n%s", got.code, took, c.want, got.stdout)
+			}
+			if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "" {
+				t.Errorf("left staged: %s", staged)
+			}
+		})
+	}
+}
+
 // each check a commit runs before git reads the typed names as plain too: a peer's staged files a glob would match hold his quote's
 // loss, an app's code with no FTR.md, a broken go suite and a live hold, and none of them is this commit's
 func TestACommitsChecksReadNoPeersFileThroughABracket(t *testing.T) {

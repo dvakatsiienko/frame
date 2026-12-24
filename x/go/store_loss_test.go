@@ -43,6 +43,19 @@ func TestAReplaceNeverLeavesNoHandoff(t *testing.T) {
 			t.Errorf("exit %d, left %v: %s", got.code, storeFiles(root), got.stdout)
 		}
 	})
+	t.Run("the old one does not open", func(t *testing.T) {
+		root, trashed := storeWith(t, oldCST), t.TempDir()
+		if err := os.Chmod(filepath.Join(root, oldCST), 0); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.ReadFile(filepath.Join(root, oldCST)); err == nil {
+			t.Skip("root reads every file")
+		}
+		got := xStoreEnv(t, trashEnv(t, root, `mv "$1" `+trashed+`/`), "# META\nnew\n", replace...)
+		if files := storeFiles(root); got.code != 1 || !strings.Contains(got.stdout, "both stand") || len(files) != 2 {
+			t.Errorf("exit %d, left %v, want both: %s", got.code, files, got.stdout)
+		}
+	})
 	for name, c := range map[string]struct{ trash, says string }{
 		"the trash fails":                      {"echo no >&2; exit 1", "both stand"},
 		"the trash says yes and moves nothing": {"exit 0", "both stand"},

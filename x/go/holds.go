@@ -205,7 +205,7 @@ func holdReleased(holder *modHolder, hold modHold, now time.Time) bool {
 	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
 		return true
 	}
-	clean, _ := run(dir, []string{"LC_ALL=C"}, "", "git", "status", "--porcelain", "--", hold.File)
+	clean, _ := run(dir, []string{"LC_ALL=C"}, "", "git", "status", "--porcelain", "--", ":(literal)"+hold.File)
 	if !clean.ok {
 		return strings.Contains(clean.log, "not a git repository")
 	}

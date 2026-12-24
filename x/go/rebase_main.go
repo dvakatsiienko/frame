@@ -107,6 +107,11 @@ func patchOf(sha string) string {
 	return patch
 }
 
+func filesOf(sha string) []string {
+	listed, _ := git("diff", "--name-only", "--no-renames", baseOf(sha), sha)
+	return nonBlank(listed.out)
+}
+
 func commitsOf(revs ...string) ([]keptCommit, error) {
 	log, err := mustGit("log", append([]string{"log", "--format=%H%x00%an <%ae>%x00%at%x00%s"}, revs...)...)
 	if err != nil || log == "" {
@@ -139,6 +144,10 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	held, err := commitsOf(to, "^"+from, "^origin/main")
 	if err != nil {
 		return nil, err
+	}
+	names := map[string]bool{}
+	for _, a := range was {
+		names[a.made] = true
 	}
 	take := func(isTwin func(keptCommit) bool) bool {
 		at := slices.IndexFunc(held, func(c keptCommit) bool { return !c.isTaken && isTwin(c) })
@@ -174,19 +183,23 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	})
 	was = slices.DeleteFunc(was, sameMade)
 	// an amend may put another message on the lines it changed, and keeps the author and the second. where fewer of those stand than are
-	// asked for, nothing says which one is gone, so each is named
+	// asked for, nothing says which one is gone, so each is named. a second commit under a name the old side had is a part of that one,
+	// and one that touches none of a commit's files is no amend of it
+	reworded := slices.DeleteFunc(slices.Clone(held), func(b keptCommit) bool { return b.isTaken || names[b.made] })
 	standing := map[string]int{}
-	for _, b := range held {
-		if !b.isTaken {
-			standing[b.author]++
-		}
+	for _, b := range reworded {
+		standing[b.author]++
 	}
 	for _, a := range was {
 		claims[a.author]++
 	}
 	var lost []string
 	for _, a := range was {
-		if standing[a.author] < claims[a.author] {
+		files := filesOf(a.sha)
+		isAmended := slices.ContainsFunc(reworded, func(b keptCommit) bool {
+			return b.author == a.author && slices.ContainsFunc(filesOf(b.sha), func(file string) bool { return slices.Contains(files, file) })
+		})
+		if standing[a.author] < claims[a.author] || !isAmended {
 			lost = append(lost, a.sha)
 		}
 	}
@@ -213,8 +226,45 @@ func isResetMidway(branch, landed string) bool {
 	return false
 }
 
+// whether main took the recorded branch as one squash: a branch never pushed at the record has no lease to tell that by, once it was
+// pushed by hand and its remote is gone. each place the branch stood at since is held against the commits main made on its files
+func (note rebaseRecord) isSquashed() bool {
+	log, _ := git("reflog", "show", "--format=%H", "refs/heads/"+note.Branch)
+	stood := strings.Split(log.out, "\n")
+	if at := slices.Index(stood, note.Head); at >= 0 {
+		stood = stood[:at+1]
+	}
+	whole := cmp.Or(note.landed(), note.Head)
+	for _, sha := range slices.Compact(stood) {
+		if sha != whole && !isAncestor("", whole, sha) || isAncestor("", sha, "HEAD") {
+			continue
+		}
+		base, _ := git("merge-base", "origin/main", sha)
+		files, _ := git("diff", "--name-only", "--no-renames", base.out, sha)
+		if !base.ok || files.out == "" {
+			continue
+		}
+		since, _ := gitIn("", append([]string{"rev-list", "-50", base.out + "..origin/main", "--"}, literals(nonBlank(files.out))...)...)
+		if slices.ContainsFunc(nonBlank(since.out), func(by string) bool { isHeld, _ := commitHeldBy(by, base.out, sha); return isHeld }) {
+			return true
+		}
+	}
+	return false
+}
+
+func literals(names []string) []string {
+	specs := make([]string, len(names))
+	for i, name := range names {
+		specs[i] = ":(top,literal)" + name
+	}
+	return specs
+}
+
 // whether the record still speaks of this branch: a push that landed since, or a new branch of the same name, makes it another's story
 func (note rebaseRecord) isCurrent(remote string) bool {
+	if remote == "" && note.Lease == "" && note.isSquashed() {
+		return false
+	}
 	log, _ := git("reflog", "show", "--format=%H", "refs/heads/"+note.Branch)
 	return (remote == note.Lease || remote != "" && remote == note.landed()) && (log.out == "" || slices.Contains(strings.Split(log.out, "\n"), note.Head))
 }

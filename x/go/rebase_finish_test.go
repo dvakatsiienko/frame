@@ -625,3 +625,81 @@ func TestAnAmendNeverVouchesForALostCommitOfItsSecond(t *testing.T) {
 		t.Fatalf("exit %d, %q: want the lost commit named", got.code, msg)
 	}
 }
+
+// two commits of one second, the first redone as two: neither half stands for the second one, under any name
+func TestACommitRedoneAsTwoNeverVouchesForALostOne(t *testing.T) {
+	t.Parallel()
+	for half, lostIn := range map[string]string{"its own name": "clash.txt", "a new name": "more.txt"} {
+		t.Run(half, func(t *testing.T) {
+			t.Parallel()
+			w, _ := conflictingLayer(t)
+			const second = "2026-01-02T03:04:05Z"
+			write(t, filepath.Join(w.clone, "beside.txt"), "beside\n")
+			gitT(t, w.clone, "add", "beside.txt")
+			gitT(t, w.clone, "commit", "-q", "--amend", "--no-edit", "--date="+second)
+			first := gitT(t, w.clone, "rev-parse", "HEAD")
+			write(t, filepath.Join(w.clone, lostIn), "beside\nmore\n")
+			gitT(t, w.clone, "add", lostIn)
+			gitT(t, w.clone, "commit", "-q", "-m", "one more", "--date="+second)
+			gitT(t, w.clone, "push", "-q", "--force", "origin", "codie/x-2")
+			was := remoteHead(t, w, "codie/x-2")
+			w.run(t, "--apply")
+			gitT(t, w.clone, "rebase", "--abort")
+			gitT(t, w.clone, "reset", "-q", "--hard", "origin/main")
+			write(t, filepath.Join(w.clone, "clash.txt"), "resolved\n")
+			gitT(t, w.clone, "commit", "-q", "-a", "-C", first)
+			write(t, filepath.Join(w.clone, "beside.txt"), "beside\n")
+			gitT(t, w.clone, "add", "beside.txt")
+			gitT(t, w.clone, "commit", "-q", "-C", first)
+			if half == "a new name" {
+				gitT(t, w.clone, "commit", "-q", "--amend", "-m", "the rest of it")
+			}
+
+			got := w.run(t, "--apply")
+
+			if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "«one more»") || remoteHead(t, w, "codie/x-2") != was {
+				t.Fatalf("exit %d, %q: want the lost commit named and no push", got.code, msg)
+			}
+		})
+	}
+}
+
+// a branch no remote had at the record, pushed by hand since and squashed into main: the same name anew is another branch. one whose
+// commit main never took is still the recorded one
+func TestARecordOfABranchNeverPushedEndsWithItsSquash(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name               string
+		isSquashed, isLate bool
+	}{{"squashed", true, false}, {"squashed, and main wrote over it since", true, true}, {"never landed", false, false}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w, _ := conflictingLayer(t)
+			gitT(t, w.clone, "push", "-q", "origin", ":codie/x-2")
+			// main holds the last text of two.txt alone, never the first one
+			commitT(t, w, "two.txt", "one\n", "a first text")
+			commitT(t, w, "two.txt", "two\n", "a second text")
+			w.run(t, "--apply")
+			continueByHand(t, w)
+			if c.isSquashed {
+				gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+				gitT(t, w.clone, "switch", "-q", "--detach", "origin/main")
+				gitT(t, w.clone, "merge", "-q", "--squash", "codie/x-2")
+				gitT(t, w.clone, "commit", "-q", "-m", "the layer, squashed")
+				gitT(t, w.clone, "push", "-q", "origin", "HEAD:main", ":codie/x-2")
+			}
+			if c.isLate {
+				w.mainMoves(t, "two.txt", "main's later text\n")
+			}
+			gitT(t, w.clone, "fetch", "-q", "origin")
+			gitT(t, w.clone, "switch", "-q", "-C", "codie/x-2", "origin/main")
+			commitT(t, w, "new.txt", "new\n", "new work")
+
+			got := w.run(t, "--apply")
+
+			if c.isSquashed != (got.code == 0 && isPushed(t, w)) || !c.isSquashed && !strings.Contains(got.stdout, "the head this verb rewrote") {
+				t.Fatalf("exit %d, want it taken as a new branch %v:\n%s", got.code, c.isSquashed, got.stdout)
+			}
+		})
+	}
+}
