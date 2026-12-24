@@ -483,7 +483,7 @@ export const pages = [
             default: 30,
             key:     'stash.afk.darkens-after',
             title:   'darkens them after',
-            why:     'counted from the press that turned AFK on; AFK itself still starts by its grace',
+            why:     'counted from AFK turning on, by you or by itself; its grace stays as it is',
           },
           {
             control: { kind: 'toggle' },
