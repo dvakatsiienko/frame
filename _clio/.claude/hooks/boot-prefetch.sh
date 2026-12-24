@@ -72,6 +72,8 @@ else
   fail "inbox unreadable (icloud not mounted?)"
 fi
 
+echo "-- news for dima: his return opens with \`x operator-updates --check\`, marked seen on his answer --"
+
 # the resident roadmap outline, refreshed in both modes: memory/_roadmap.md rides the barrel import
 "$HOME/frame/_clio/.claude/hooks/roadmap-prefetch.sh" --outline > /dev/null
 

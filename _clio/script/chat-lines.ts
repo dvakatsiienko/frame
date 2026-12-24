@@ -1,7 +1,9 @@
 // dima's own typed lines (and orbit steers) from a session transcript: bun chat-lines.ts [--transcript <jsonl>] [--since-stamp]
+// who said a line is decided in x alone (`x thread search`), so the transcript is named by its session id
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { liveSessions, transcriptOf } from './session-registry.ts';
@@ -11,6 +13,8 @@ const OLD_CLIO_NAME = '🦉 cclio'; // read-both
 const MAX_CHARS = 300;
 const STAMP = '📄 last report:';
 const STEER = /^- (o\d+) .*his steer: «(.*?)»(?: ·|$)/;
+// x's row of an orbit answer: `o2 🛎️ accepted from herdr · «his steer»`, one ask a row
+const ORBIT_STEER = /^(o\d+) [^«\n]*· «([\s\S]*)»$/gm;
 
 // «Side chat» sessions write to the same project dir, so the live «🦉 clio» session is asked first
 function defaultTranscript(): string {
@@ -39,33 +43,10 @@ function textOf(entry: Entry): string {
   return blocksText(entry.message?.content ?? '');
 }
 
-// a prompt carrying an image arrives as content blocks, not a string
 function blocksText(content: string | Block[]): string {
   if (typeof content === 'string') return content;
 
   return content.map((block) => block.text ?? '').join('\n');
-}
-
-// his own queued line, or one he wrote in herdr that x-mod-stash sent into the turn as his (FRM-764)
-const isHis = (origin?: Origin) =>
-  origin?.kind === 'human' ||
-  (origin?.kind === 'plugin' &&
-    origin.name === 'x-mod-stash' &&
-    origin.asUser === true);
-
-// the human's own words: a typed turn, or a line typed while a turn ran (a queued command)
-export function typedOf(entry: Entry): string {
-  const queued = entry.attachment;
-  const raw =
-    entry.type === 'user' && entry.origin?.kind === 'human'
-      ? textOf(entry)
-      : queued?.type === 'queued_command' && isHis(queued.origin)
-        ? blocksText(queued.prompt ?? '')
-        : '';
-  const args = raw.match(/<command-args>([\s\S]*?)<\/command-args>/);
-  if (args) return (args[ 1 ] ?? '').trim();
-
-  return /^<(command-|local-command)/.test(raw) ? '' : raw.trim();
 }
 
 export function steersOf(entry: Entry): { id: string; text: string }[] {
@@ -101,6 +82,52 @@ function show(iso: string, text: string, isFull: boolean): string {
   return `${ clock(iso) } · ${ isFull || flat.length <= MAX_CHARS ? flat : `${ flat.slice(0, MAX_CHARS) }…` }`;
 }
 
+function saidByHim(transcript: string, since: string): Said[] {
+  const id = basename(transcript, '.jsonl');
+  const out = spawnSync(
+    'x',
+    [
+      'thread',
+      'search',
+      id,
+      '--who',
+      'dima',
+      '--full',
+      '--limit',
+      '5000',
+      ...(since ? [ '--since', since ] : []),
+      '--json',
+    ],
+    { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+  );
+  if (out.status !== 0)
+    throw new Error(
+      `x thread search ${ id } failed: ${ out.stdout || out.stderr || out.error }`,
+    );
+
+  return (JSON.parse(out.stdout) as { data: { rows: Said[] } }).data.rows;
+}
+
+export function linesOf(rows: Said[], isFull: boolean): string[] {
+  const seen = new Set<string>();
+
+  return rows.flatMap(({ at, text, via }) => {
+    // an orbit answer holds ticks and steers together: only the steers are lines of his
+    if (via === 'orbit')
+      return [ ...text.matchAll(ORBIT_STEER) ]
+        .filter(([ , id, steer ]) => !seen.has(`${ id }${ steer }`))
+        .map(([ , id, steer ]) => {
+          seen.add(`${ id }${ steer }`);
+
+          return show(at, `[${ id } steer] ${ steer }`, isFull);
+        });
+    // x names a slash command before its args, and the line printed here is the args
+    const said = via ? text : text.replace(/^\/[\w:.-]+(?=\s|$)/, '').trim();
+
+    return said ? [ show(at, said, isFull) ] : [];
+  });
+}
+
 if (import.meta.main) {
   const { values } = parseArgs({
     options: {
@@ -110,25 +137,16 @@ if (import.meta.main) {
   });
   const isFull = values[ 'since-stamp' ] ?? false;
   const path = values.transcript ?? defaultTranscript();
-  const entries = readFileSync(path, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((row) => JSON.parse(row) as Entry);
-  const after = values[ 'since-stamp' ] ? lastStamp(entries) : '';
-  const seen = new Set<string>();
+  const after = values[ 'since-stamp' ]
+    ? lastStamp(
+        readFileSync(path, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((row) => JSON.parse(row) as Entry),
+      )
+    : '';
 
-  for (const entry of entries) {
-    const at = entry.timestamp ?? '';
-    if (!at || at <= after) continue;
-    const typed = typedOf(entry);
-    if (typed) console.log(show(at, typed, isFull));
-
-    for (const { id, text } of steersOf(entry)) {
-      if (seen.has(id + text)) continue;
-      seen.add(id + text);
-      console.log(show(at, `[${ id } steer] ${ text }`, isFull));
-    }
-  }
+  for (const line of linesOf(saidByHim(path, after), isFull)) console.log(line);
 }
 
 /* Types */
@@ -138,21 +156,16 @@ interface Block {
   type:  string;
 }
 
-interface Origin {
-  asUser?: boolean;
-  kind?:   string;
-  name?:   string;
+// one row of `x thread search --who dima`; `via` is the door that brought words which were not his prompt
+interface Said {
+  at:   string;
+  text: string;
+  via?: 'herdr' | 'orbit';
 }
 
 interface Entry {
-  attachment?: {
-    content?: string | string[];
-    origin?:  Origin;
-    prompt?:  string | Block[];
-    type?:    string;
-  };
-  message?:   { content?: string | Block[] };
-  origin?:    Origin;
-  timestamp?: string;
-  type:       string;
+  attachment?: { content?: string | string[] };
+  message?:    { content?: string | Block[] };
+  timestamp?:  string;
+  type:        string;
 }

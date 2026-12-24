@@ -34,7 +34,7 @@ pace = the elapsed share of the 5h window; over = used − pace. read after ever
 ## comms while he is away
 
 - the main thread is clio's own log: only what a post-compaction clio or a returning dima needs.
-- when he returns: [references/return.md](references/return.md), small batches; the lanes keep running.
+- his return opens with `x operator-updates --check` ([how](references/return.md)); the lanes run on.
 
 ## surviving a compaction
 
