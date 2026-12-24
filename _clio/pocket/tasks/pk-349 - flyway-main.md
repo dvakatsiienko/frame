@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T14:07:38Z'
+updated_date: '2026-12-24T15:52:55Z'
 field_updated_at:
-  content: '2026-12-24T14:07:38.410Z'
+  content: '2026-12-24T15:52:55.045Z'
 labels:
   - s
   - clio-main
@@ -32,9 +32,10 @@ Answered 2026-12-22T06:02:52Z
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
-- [ ] #2 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
-- [ ] #3 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #1 f291 the week: vellum finishes first, frame up to 93–94 %, «stop soon» at 92, then the halt — parked: 2026-12-24
+- [ ] #2 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
+- [ ] #3 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
+- [ ] #4 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,4 +56,6 @@ Answered 2026-12-22T06:02:52Z
 - PK-349:W3308 (2026-12-24 13:20, dima, o37 steer): let's fix the wishkeeper pace, let's try it.
 - PK-349:W3309 (2026-12-24 13:20, dima, o37 steer): ❓ remind me: do we have any test drive for wishkeeper? I remember that we tweaked it, and I suppose we have a test drive to measure after some date. Did we just measure ahead of time, or don't we have a test drive for it?
 - PK-349:W3310 (2026-12-24 13:20, dima, o37 steer): it seems we found a wisp with a drifted habit: we just cut your very important safety net, and it's currently underused, it seems. Not good.
+
+PK-349:W3311 (2026-12-24 17:49, dima): I want some planning with you, for that keep 5 to 6 % of the week, so about 94 % goes to the lanes. The vellum lane finishes first and stops when all of its scope is solved with no tails left, the ones that want my attention too. The frame lane does as much as fits into 93 to 94 %, then stops gracefully by a wind-down: let codie know 1 to 2 % before. Then you do the halt yourself if it is night; if I am here, I drive it.
 <!-- SECTION:NOTES:END -->
