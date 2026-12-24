@@ -90,6 +90,7 @@ var impls = map[string]Impl{
 	"operator-updates seen":       {Run: onHisList(operatorUpdatesSeen)},
 	"thread list":                 {Run: threadList},
 	"thread search":               {Run: threadSearchRun},
+	"thread after-compaction":     {Run: threadAfterCompaction},
 	"thread rename":               {Run: threadRenameRun, Undone: "the record keeps its name"},
 	"thread sync":                 {Run: threadSyncRun},
 	"gh pr-review-comments-list":  {Run: ghReviewCommentsList},

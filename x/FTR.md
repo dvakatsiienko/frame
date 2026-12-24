@@ -598,6 +598,11 @@
   - given `x thread search <thread> --since last-handoff`, then its rows start where that thread's last own handoff left off and `handoff` names it; with none written it reads from the start
   - decision: where the last one left off is a byte of the transcript (`threads/handoff-marks/<session>.json`), never a time: a line he typed while a turn ran is written up to half a minute after its own stamp (measured, 24 Dec). it is trusted while the same bytes stand before it, else its time less a minute is; one that does not read → his lines from the start, said so. a refused write, or one for another thread, moves no mark
   - given a transcript that takes over 5 s or does not read, then the section says so and the mark stays
+- ⬜ after a compaction a thread meets what binds it and what dima said, from disk (FRM-793)
+  - given `crew-recompact.sh` with a session, then a member's contract line comes first, then the open lines of the seat's limits file, then dima's lines since its last own handoff, then the transcript's path; a thread with no role gets his lines and the path
+  - given more than fits under 9,000 characters, then the newest limits and lines stand whole, and his lines stand whole in `his-lines-after-compaction.md` in the session's folder; limits past the room name how many stand and where the rest is
+  - given a transcript, a limits file or `threads.json` that does not read, or an x that does not answer, then the hook still ends with exit 0 and says what was not read
+  - decision: `x thread after-compaction` is hidden, the hook alone calls it. claude code cuts each hook's text at 10,000 characters, each hook on its own (measured, 24 Dec)
 - ✅ `x handoff write --replaces` folds a thread into one file
   - given a pending handoff of the same thread
   - when `write --replaces <slug>` runs

@@ -386,21 +386,12 @@ func (j *joinedHandoff) fitted(lines []string, file string) []string {
 	if len(lines) == 0 {
 		return []string{"none"}
 	}
-	shown, isAll := fitLines(lines, hisLinesRoom)
-	if isAll {
-		return shown
-	}
-	path := filepath.Join(storeRoot(), "his-lines", file)
-	err := os.MkdirAll(filepath.Dir(path), 0o700)
-	if err == nil {
-		err = os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600)
-	}
+	shown, err := fittedInFile(lines, filepath.Join(storeRoot(), "his-lines", file), hisLinesRoom)
 	if err != nil {
 		j.Unread = append(j.Unread, "dima's older lines found no file, so all of them stand in the handoff: "+err.Error())
 		return lines
 	}
-	shown, _ = fitLines(lines, hisLinesRoom-len(path)-80)
-	return append([]string{fmt.Sprintf("- all %d of them stand whole in %s", len(lines), path)}, shown...)
+	return shown
 }
 
 // settle moves the mark and adds the new limits, only once the handoff stands

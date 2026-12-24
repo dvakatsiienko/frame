@@ -1745,6 +1745,29 @@
     {
       "args": [
         {
+          "description": "the thread's session id, as the hook gets it",
+          "name": "session"
+        }
+      ],
+      "flags": {
+        "transcript": {
+          "description": "its transcript, as the hook gets it, for a thread whose own is not found",
+          "type": "string",
+          "value": "path"
+        }
+      },
+      "hidden": true,
+      "name": "thread after-compaction",
+      "needsApply": false,
+      "purpose": "a thread's open limits and dima's lines since its last handoff; only the compaction hook calls it, so help hides it",
+      "touches": [
+        "~/.local/state/x — the seat's limits file and the thread's handoff mark, read",
+        "~/.claude/projects — the transcript, read; his lines past the room, whole in the session's folder"
+      ]
+    },
+    {
+      "args": [
+        {
           "description": "the session id of a thread with a record",
           "name": "id"
         }

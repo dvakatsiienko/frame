@@ -1,0 +1,145 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"unicode/utf16"
+)
+
+// recompacts runs the real hook of this tree as claude code does, with this test's x on its path
+func (w handoffWorld) recompacts(sid, transcript string) string {
+	w.t.Helper()
+	hook, err := filepath.Abs("../../home/.claude/shelf/hooks/crew-recompact.sh")
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	bin := filepath.Join(w.home, "bin")
+	if !exists(bin) {
+		if err := os.Mkdir(bin, 0o755); err != nil {
+			w.t.Fatal(err)
+		}
+		if err := os.Symlink(xbin, filepath.Join(bin, "x")); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+	input, _ := json.Marshal(map[string]string{"session_id": sid, "transcript_path": transcript})
+	c := exec.Command("bash", hook)
+	c.Stdin = strings.NewReader(string(input))
+	c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
+	c.Env = append(c.Env, "PATH="+bin+":"+os.Getenv("PATH"))
+	out, err := c.Output()
+	if err != nil {
+		w.t.Errorf("the hook failed a compaction: %v", err)
+	}
+	return string(out)
+}
+
+// FRM-793 exits 10, 11 and 13
+func TestAfterACompactionEachSeatMeetsWhatBindsIt(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	for sid, seat := range map[string]struct{ file, opening string }{
+		clioSID:   {"threads/limits-coordinator.md", ""},
+		wingSID:   {"threads/limits-wing-2.md", ""},
+		tildeSID:  {"threads/limits-tilde.md", ""},
+		codieSID:  {"lanes/l1/limits-codie.md", "codie"},
+		senseSID:  {"lanes/l1/limits-sixth-sense.md", "sixth-sense"},
+		noRoleSID: {"", ""},
+	} {
+		if seat.file != "" {
+			write(t, filepath.Join(w.state, seat.file), "- 24 Dec 14:26, dima: only for "+sid+"\n- ~~24 Dec 10:00, dima: gone by now~~ lifted 24 Dec 11:00, dima\n")
+		}
+		if seat.opening != "" {
+			w.says(sid, spoken(0, fmt.Sprintf(`"type":"user","message":{"content":"<command-name>/x:crew-%s</command-name>"},"origin":{"kind":"human"}`, seat.opening)))
+		}
+		w.says(sid, typedLine(1, "before the handoff"))
+		w.writes(sid, handoffToken(map[string]string{clioSID: "coordinator", wingSID: "wing", tildeSID: "tilde", codieSID: "codie", senseSID: "sixth-sense"}[sid]), newCST)
+		w.writes(sid, "designer", newCST, "--author", "crow")
+		w.says(sid, typedLine(2, "after it, never on friday"))
+
+		said := w.recompacts(sid, w.transcript(sid))
+		if strings.HasPrefix(said, "🛑 STOP") != (seat.opening != "") || strings.Contains(said, "only for "+sid) != (seat.file != "") {
+			t.Errorf("%s: its contract line or its limits:\n%s", sid, said)
+		}
+		limits, his := strings.Index(said, "limits that bind now"), strings.Index(said, ": after it, never on friday")
+		if his < 0 || limits > his || strings.Contains(said, "before the handoff") || strings.Contains(said, "gone by now") || !strings.Contains(said, "\n\nthe transcript: "+w.transcript(sid)) {
+			t.Errorf("%s: what binds, then his lines since the handoff, then the transcript:\n%s", sid, said)
+		}
+	}
+}
+
+// FRM-793 exit 12
+func TestAfterACompactionThePrintStaysUnderItsCap(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	file := filepath.Join(w.state, "lanes", "l1", "limits-codie.md")
+	write(t, file, "- 24 Dec 14:26, dima: build nothing\n- 24 Dec 14:27, dima: touch no light\n")
+	w.says(codieSID, spoken(0, `"type":"user","message":{"content":"<command-name>/x:crew-codie</command-name>"},"origin":{"kind":"human"}`))
+	for i := range 17 {
+		text := fmt.Sprintf("line %02d %s", i, strings.Repeat("слово ", 80))
+		if i == 9 {
+			text = "paste " + strings.Repeat("щось ", 600) + "end of paste"
+		}
+		w.says(codieSID, typedLine(i, text))
+	}
+	said := w.recompacts(codieSID, w.transcript(codieSID))
+	whole := read(t, regexpFind(`/\S+his-lines-after-compaction\.md`, said))
+	if n := len(utf16.Encode([]rune(said))); n >= 9000 || !strings.Contains(said, "build nothing") || !strings.Contains(said, "touch no light") {
+		t.Errorf("%d characters, every open limit among them:\n%s", n, said)
+	}
+	if strings.Contains(said, ": line 00 ") || !strings.Contains(said, ": line 16 "+strings.TrimSpace(strings.Repeat("слово ", 80))) || !strings.Contains(whole, ": line 00 ") || !strings.Contains(whole, strings.Repeat("щось ", 600)+"end of paste") {
+		t.Errorf("the newest whole in the print, all whole in the file:\n%s", said)
+	}
+
+	var many strings.Builder
+	for i := range 300 {
+		fmt.Fprintf(&many, "- 24 Dec 14:26, dima: limit %03d %s\n", i, strings.Repeat("word ", 10))
+	}
+	write(t, file, many.String())
+	said = w.recompacts(codieSID, w.transcript(codieSID))
+	if n := len(utf16.Encode([]rune(said))); n >= 9000 || !strings.Contains(said, "limit 299 ") || strings.Contains(said, "limit 000 ") || !strings.Contains(said, "of the 300 stand here, the newest; read the rest in "+file) || !strings.Contains(said, "stand whole in") {
+		t.Errorf("%d characters, limits past the cap:\n%s", n, said)
+	}
+}
+
+// FRM-793 exit 14's faults: the limits stand whatever else does not read
+func TestAfterACompactionAFaultIsSaid(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	file := filepath.Join(w.state, "lanes", "l1", "limits-codie.md")
+	write(t, file, "- 24 Dec 14:26, dima: build nothing\n")
+	if said := w.recompacts(codieSID, "/gone.jsonl"); !strings.Contains(said, "build nothing") || !strings.Contains(said, "were not read") {
+		t.Errorf("no transcript:\n%s", said)
+	}
+	w.says(codieSID, typedLine(1, "his line"), `{"type":"user","mess`)
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, ": his line") || !strings.Contains(said, "build nothing") {
+		t.Errorf("a last line cut in half:\n%s", said)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(file, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "the limits that bind this seat were not read") || !strings.Contains(said, ": his line") {
+		t.Errorf("no limits file to read:\n%s", said)
+	}
+	write(t, filepath.Join(w.home, "threads.json"), "{half")
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "which seat this thread holds was not read") || !strings.Contains(said, ": his line") {
+		t.Errorf("no threads to read:\n%s", said)
+	}
+	broken := filepath.Join(w.home, "bin", "x")
+	_ = os.Remove(broken)
+	write(t, broken, "#!/bin/sh\nexit 3\n")
+	if err := os.Chmod(broken, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "x did not answer") || !strings.Contains(said, w.transcript(codieSID)) {
+		t.Errorf("an x that fails:\n%s", said)
+	}
+}
