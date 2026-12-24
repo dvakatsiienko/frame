@@ -34,6 +34,8 @@ type textChange struct {
 	At time.Time `json:"at"`
 	// the setterName whose set made it, "" for a change x only found
 	Session string `json:"session,omitempty"`
+	// one line written past every pulled file: an edit of the same session that lacks it is older than it, as with a peer's
+	IsPatch bool `json:"isPatch,omitempty"`
 	textDelta
 }
 
@@ -64,6 +66,10 @@ func readTextLog(id string) (log textLog, err error) {
 
 // noteText puts a text of the ticket into its log, inside the lock; session made it with a set, "" when x only read it
 func noteText(id, updatedAt, text, session string) error {
+	return noteChange(id, updatedAt, text, session, false)
+}
+
+func noteChange(id, updatedAt, text, session string, isPatch bool) error {
 	// a test that names no state dir never writes to the real one
 	if os.Getenv("X_TEST") != "" && os.Getenv("X_STATE") == "" {
 		return nil
@@ -80,7 +86,7 @@ func noteText(id, updatedAt, text, session string) error {
 		return nil
 	}
 	if delta := changeBetween(log.Text, text); !isFirst && !delta.isEmpty() {
-		log.Changes = append(log.Changes, textChange{At: now, Session: session, textDelta: delta})
+		log.Changes = append(log.Changes, textChange{At: now, Session: session, IsPatch: isPatch, textDelta: delta})
 	}
 	if !isFirst {
 		log.Owners = log.ownersIn(textLines(text), lineOwner{session, now})
@@ -117,7 +123,7 @@ func isStampBefore(a, b string) bool {
 	return errA == nil && errB == nil && at.Before(last)
 }
 
-// lacksOthers says the text drops a line of the pull's text that somebody else put there, or brings back one somebody else took out
+// lacksOthers says the text drops a line of the pull's text that somebody else or a patch put there, or brings back one they took out
 func (p pull) lacksOthers(text string) (bool, error) {
 	log, err := readTextLog(p.ID)
 	if err != nil {
@@ -125,7 +131,7 @@ func (p pull) lacksOthers(text string) (bool, error) {
 	}
 	edit, _, _ := deltaOf(*p.Base, text)
 	return slices.ContainsFunc(log.Changes, func(c textChange) bool {
-		return c.Session != setterName() && edit.undoes(c.textDelta)
+		return (c.Session != setterName() || c.IsPatch) && edit.undoes(c.textDelta)
 	}), nil
 }
 
