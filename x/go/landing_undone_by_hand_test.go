@@ -248,10 +248,12 @@ func TestTheByHandListNamesTheBranchsOwnCommits(t *testing.T) {
 func TestABranchWithNoStartOfItsReflogIsRefused(t *testing.T) {
 	t.Parallel()
 	w := newLandWorld(t, `[]`)
-	a, _ := w.landsTwo(t)
-	by := w.onMain(t, "revert", "--no-edit", a)
+	// main's log names no branch for it
+	gitT(t, w.main, "merge", "-q", "--ff-only", w.tip)
+	gitT(t, w.main, "push", "-q", "origin", "main")
 	gitT(t, w.main, "reflog", "expire", "--expire=now", "refs/heads/"+landed)
-	gitT(t, w.tree, "commit", "-q", "--allow-empty", "-m", "its log goes on")
+	aMinuteLater(t, w.tree, "commit", "-q", "--allow-empty", "-m", "its log goes on")
+	by := w.onMain(t, "revert", "--no-edit", w.tip)
 	if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
 		t.Errorf("taken back by %v, want %s", got, by)
 	}
