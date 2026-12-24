@@ -63,7 +63,7 @@ after a frame → bytes merge, x is one workspace package beside turbo: turbo ow
 ## the cut — v1 (2026-10-05)
 
 - `lane` (shipped in v0) · `handoff` (list, peek, ingest, write, delete — the store raycast calls) · `x schema` at two detail levels
-- one resident line, never a per-verb index: «`x` is the fleet cli; `x` lists families, `x schema <family>` the verbs» (~30 tokens, against ~1.5k for 60 verbs, dima 2026-10-07); an `x-mod-guard` hint answers a call to a replaced script with its verb
+- one resident line, never a per-verb index: «`x` is the fleet cli; bare `x` lists the families and their verbs, `x <verb> --help` prints one whole» (~30 tokens, against ~1.5k for 60 verbs, dima 2026-10-07); an `x-mod-guard` hint answers a call to a replaced script with its verb
 - the look: the FRM-284 a/b/c winner, built to the T2 design
 - every new verb passes the admission rule first
 

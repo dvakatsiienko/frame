@@ -14,7 +14,7 @@ door live in `rules/fleet-tooling.md`.
 
 ## doors
 
-- fleet ops (commit, push, pr, merge, unlock, …) → `x`, the fleet cli on dima's mac; bare `x` lists the families, `x schema <family>` the verbs · cc runs it natively; a project cloud thread runs `~/.local/bin/x` through the mac's Desktop Commander; a project coordinator cannot reach the mac — it routes the job to a thread
+- fleet ops (commit, push, pr, merge, unlock, …) → `x`, the fleet cli on dima's mac; bare `x` lists the families and their verbs, `x <verb> --help` prints one whole · cc runs it natively; a project cloud thread runs `~/.local/bin/x` through the mac's Desktop Commander; a project coordinator cannot reach the mac — it routes the job to a thread
 - dima's mac (shell, files, local clis) from a project → Desktop Commander under the `mcp__remote-devices__` prefix, present whenever the desktop app is open; a Desktop Commander without that prefix runs inside the cloud VM, not the mac · a «no Desktop Commander» answer means the prefixed list was not searched
 - gmail, slack, notion, api keys, the obsidian vault → `rules/fleet-tooling.md` § doors and clis
 - web search / extract / deep research → `parallel-cli` (key `op://dev/parallel-golden/credential`), a standing lane beside exa and the built-in WebSearch
