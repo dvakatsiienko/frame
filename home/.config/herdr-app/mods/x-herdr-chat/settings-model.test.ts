@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
 
-import { DARK_ROW } from '../x-herdr-fleet-stats/dark-screens.js';
+import {
+  DARK_AFTER_ROW,
+  DARK_ROW,
+} from '../x-herdr-fleet-stats/dark-screens.js';
 import { HOLD_ROW } from '../x-herdr-fleet-stats/mac-hold.js';
 import { orbitNoteDefaults, pages, rowWords } from './settings-model.js';
 import { settingsText } from './settings-store.js';
@@ -102,6 +105,8 @@ test('the AFK rows: its grace, on by itself and after how long, off by itself, t
     [ 'stash.afk.clock.off', 'toggle', true ],
     [ HOLD_ROW, 'toggle', false ],
     [ DARK_ROW, 'toggle', false ],
+    [ DARK_AFTER_ROW, 'number', 30 ],
+    [ 'stash.afk.sounds-follow', 'toggle', true ],
   ]);
 });
 

@@ -3,12 +3,13 @@ id: PK-512
 title: >-
   idea, with dima when he has time: something more interesting than one emoji
   for a turn with nothing new
-status: open
+status: done
 assignee: []
 created_date: '2026-12-24T12:44:43Z'
-updated_date: '2026-12-24T15:41:41Z'
+updated_date: '2026-12-24T16:34:03Z'
 field_updated_at:
-  content: '2026-12-24T15:41:41.038Z'
+  status: '2026-12-24T16:33:37.908Z'
+  content: '2026-12-24T16:34:03.425Z'
 labels:
   - xs
 dependencies: []
@@ -18,6 +19,9 @@ ordinal: 100500
 workflow_history:
   - at: '2026-12-24T12:44:46Z'
     status: open
+  - at: '2026-12-24T16:33:37Z'
+    from: open
+    status: done
 ---
 
 ## Description
@@ -34,4 +38,10 @@ to offer: one fixed emoji for «nothing new», never one of the keep hot set (ke
 
 <!-- SECTION:NOTES:BEGIN -->
 PK-512:W3 (2026-12-24 17:36, dima, o1 steer): fold it as an idea for this case, let's do something more interesting when I have time to get there. — later: dima, his time; emojis stay as they are until then
+
+PK-512:W4 (2026-12-24 18:12, dima): I'm fine with the 💤 emoji, it is just a little boring. When you have to print a message and there is really nothing for me, you could print something interesting. Propose a few other ideas; if nothing interesting is invented, 💤 is okay.
+
+close: 2026-12-24 — his pick at 18:29: 💤 plus one small true surprise, in the output rule, the overnight habit and the woken turn's hint
+
+close: PK-512:W1 done (no wisp, told 14:44), PK-512:W2 done (emojis stay), PK-512:W3 done (asked again when he had time), PK-512:W4 done (his pick of 18:29 stands in the output rule)
 <!-- SECTION:NOTES:END -->

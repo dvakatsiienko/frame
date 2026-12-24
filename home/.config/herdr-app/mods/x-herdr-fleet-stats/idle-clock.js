@@ -57,8 +57,6 @@ export function touchedAtOf(out, now = Date.now()) {
   return Math.max(...times);
 }
 
-// the dump above holds every mouse move and key back for about 0.6 s, so while he works it runs this rarely
-const ROUGH_MS = 10 * MINUTE_MS;
 export const IDLE_ARGS = [
   '-c',
   'IOHIDSystem',
@@ -77,22 +75,24 @@ export function idleMsOf(out) {
 }
 
 /**
- * his last touch with as few dumps as it takes: none while nothing at all moved since the last one. `isRough`: right after a touch
- * of his, any event passes for his until the next dump
+ * his last touch with as few dumps as it takes: none while nothing at all moved since the last one, or since `after`, the time
+ * that decides for who asks, or once a touch of his past that time is known
  * @param {{ dump: () => Promise<number>, idleMs: () => Promise<number>, now: () => number }} deps
- * @returns {(how?: { isRough?: boolean }) => Promise<number>}
+ * @returns {(how?: { after?: number }) => Promise<number>}
  */
 export function createTouchRead({ dump, idleMs, now }) {
   /** @type {{ at: number, touchedAt: number } | null} */
   let last = null;
 
-  return async ({ isRough = false } = {}) => {
+  return async ({ after } = {}) => {
     const at = now();
+    const movedAt =
+      last || after !== undefined ? at - (await idleMs().catch(() => 0)) : at;
+    if (after !== undefined && movedAt <= after) return movedAt;
     if (last && at >= last.at) {
-      const movedAt = at - (await idleMs().catch(() => 0));
+      // a newer touch would change nothing
+      if (after !== undefined && last.touchedAt > after) return last.touchedAt;
       if (movedAt <= last.at) return last.touchedAt;
-      const wasHis = last.at - last.touchedAt < ROUGH_MS;
-      if (isRough && wasHis && at - last.at < ROUGH_MS) return movedAt;
     }
     const touchedAt = await dump();
     last = { at, touchedAt };
@@ -150,7 +150,7 @@ export function pressDue(afk, rows, touchedAt, now) {
 
 /**
  * @param {{ after: (ms: number, run: () => void) => void, now: () => number, afk: () => Promise<Afk | null>,
- *   rows: () => Promise<Rows | null>, touchedAt: () => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
+ *   rows: () => Promise<Rows | null>, touchedAt: (how?: { after?: number }) => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
  *   log: (reason: string) => void }} deps
  */
 export function createIdleClock({
@@ -173,7 +173,10 @@ export function createIdleClock({
     if (!is || !set) return;
     if (!isReadDue(is, set, last, now())) return;
     const at = now();
-    const touchedAt = await readTouch();
+    // on, the one question is a touch since it took effect
+    const touchedAt = await readTouch(
+      is.on ? { after: Number(is.from) - 1 } : undefined,
+    );
     const on = pressDue(is, set, touchedAt, at);
     const isAsking = on !== null && !isAsked(is, on, touchedAt, at);
     last = {

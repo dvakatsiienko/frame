@@ -19,8 +19,11 @@ import { isHoldDue } from './mac-hold.js';
  */
 
 export const DARK_ROW = 'stash.afk.darkens-screens';
+export const DARK_AFTER_ROW = 'stash.afk.darkens-after';
 export const DARK_TICK_MS = 4000;
-/** a touch this soon after 💨 is his leaving */
+/** the seconds from his press to the dark; the settings row takes the same ends */
+const DARK_AFTER_S = { default: 30, max: 600, min: 5 };
+/** a touch this soon after 💨 took effect is his leaving */
 const LEAVING_MS = 30_000;
 /** lit by his touch, it goes dark again once nobody touched the Mac for this long */
 const UNTOUCHED_MS = 10 * 60_000;
@@ -69,6 +72,15 @@ while [ $# -ge 3 ]; do
   shift 3
 done
 echo "$lit" > "$beat"`;
+
+/** how long after his press the screens go dark; a value the row could not hold reads as its default @param {SettingsFile} file */
+export function darkAfterMs(file) {
+  const set = Number(file?.rows?.[ DARK_AFTER_ROW ]);
+  const isFit =
+    Number.isInteger(set) && set >= DARK_AFTER_S.min && set <= DARK_AFTER_S.max;
+
+  return (isFit ? set : DARK_AFTER_S.default) * 1000;
+}
 
 /** a screen's lowest may read a hair above nothing @param {number} light */
 const isZero = (light) => light < 0.01;
@@ -134,7 +146,7 @@ export const screenIdsOf = (said) =>
  * @param {{ afk: () => Promise<Afk | null | undefined>, beat: { clear: () => Promise<unknown>, read: () => Promise<string | null> },
  *   cli: (args: string[]) => Promise<{ code: number | null, stdout: string }>, clock: Clock, file: () => Promise<SettingsFile>,
  *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<'broken' | Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
- *   log: (reason: string) => void, now: () => number, touchedAt: (how?: { isRough?: boolean }) => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
+ *   log: (reason: string) => void, now: () => number, touchedAt: (how?: { after?: number }) => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
  * @returns {() => Promise<void>} one tick
  */
 export function createDarkScreens({
@@ -186,23 +198,33 @@ export function createDarkScreens({
     ask([ 'set', `--autoBrightness=${ to }`, `--UUID=${ id }` ]);
 
   /**
-   * `from`: the 💨 in effect, null with none, undefined when that did not read; `isDue`: the screens are to be dark for it. what is
-   * not known is never due, so no failed read keeps him in the dark
+   * `from`: when the 💨 that is on takes effect, null with none, undefined when that did not read; `isShort`: its seconds end before
+   * that; `isDue`: they are over and the screens are to be dark for it. what is not known is never due, so no failed read keeps him in the dark
    */
   async function readAfk() {
     const is = await afk().catch(() => null);
     const from = is ? (is.on ? Number(is.from) : null) : undefined;
     try {
       const set = await file();
+      const afterMs = darkAfterMs(set);
+      if (!is?.on || typeof is.from !== 'number')
+        return { afterMs, from, isDue: false, isShort: false };
+      const goesAt = (is.at ?? is.from) + afterMs;
       const isDue =
-        Boolean(is?.on) &&
         set?.rows?.[ DARK_ROW ] === true &&
-        isHoldDue(is, set, clock, now()) &&
+        now() >= goesAt &&
+        // fewer seconds than the grace: dark before 💨 takes effect, which itself moves for nobody
+        isHoldDue(
+          { ...is, from: Math.min(is.from, goesAt) },
+          set,
+          clock,
+          now(),
+        ) &&
         (await isOnPower());
 
-      return { from, isDue };
+      return { afterMs, from, isDue, isShort: goesAt < is.from };
     } catch {
-      return { from, isDue: false };
+      return { afterMs: 0, from, isDue: false, isShort: false };
     }
   }
 
@@ -424,7 +446,7 @@ export function createDarkScreens({
   }
 
   async function look() {
-    const { from, isDue } = await readAfk();
+    const { afterMs, from, isDue, isShort } = await readAfk();
     const read = await kept.read();
     if (read === 'broken') return lightenBlind();
     const lit = read && (await litByWayBack());
@@ -457,9 +479,21 @@ export function createDarkScreens({
     }
     if (!dark || isOver || dark.isLit) {
       const at = now();
-      const touchedAgo = at - (await touchedAt({ isRough: true }));
-      const isLeaving = isOver && at - touchedAgo <= from + LEAVING_MS;
-      if (isLeaving || touchedAgo >= UNTOUCHED_MS) {
+      const isInHisLeaving = at <= from + LEAVING_MS;
+      const touchedAgo =
+        at -
+        (await touchedAt({
+          after: isInHisLeaving
+            ? Infinity
+            : Math.max(from + LEAVING_MS, at - UNTOUCHED_MS),
+        }));
+      // dark before 💨 takes effect he may still be here, so its seconds count from his last touch, and again once one lit the screens
+      const isLeaving =
+        at - touchedAgo <= from + LEAVING_MS &&
+        (isShort ? touchedAgo >= afterMs : isOver);
+      const isGone = isLeaving || touchedAgo >= UNTOUCHED_MS;
+      if (!isGone) darkRestsUntil = 0;
+      if (isGone) {
         if (now() < darkRestsUntil) return;
         darkRestsUntil = now() + REST_MS;
         await darken(from, at, left, isOver ? [] : dark?.raised);
@@ -472,7 +506,14 @@ export function createDarkScreens({
     const isNew = !dark.isSet || lit !== null;
     /** @type {unknown} */
     let untold;
-    const touched = await touchedAt().catch((error) => {
+    const isInHisLeaving = now() <= from + LEAVING_MS;
+    // his seconds untouched, he was gone already and any touch lights it; else one in 💨's first moments is his leaving
+    const lightsAfter = isShort
+      ? dark.at
+      : Math.max(dark.at, from + LEAVING_MS);
+    const touched = await touchedAt({
+      after: isInHisLeaving ? Infinity : lightsAfter,
+    }).catch((error) => {
       untold = error;
 
       return 0;
@@ -480,7 +521,8 @@ export function createDarkScreens({
     // he is back and 💨 may well stay on: a black Mac is no way to meet him. no new way back meanwhile, or one that fails here at each
     // tick would hold off the last one too
     // a clock set back since makes each touch older than the dark
-    if (touched > Math.max(dark.at, from + LEAVING_MS) || now() < dark.at) {
+    if (touched > lightsAfter || now() < dark.at) {
+      darkRestsUntil = 0;
       await lighten(dark, whileOn);
 
       return;

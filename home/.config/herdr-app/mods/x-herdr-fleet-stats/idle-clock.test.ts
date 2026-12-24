@@ -97,6 +97,12 @@ describe('💨 on by itself', () => {
     ]);
   });
 
+  test('once on it asks only for a touch since it took effect, so a still Mac is not read', async () => {
+    const r = rig({}, { from: T0, on: true });
+    await r.pass(TICK_MS);
+    expect(r.readTouch.mock.calls).toEqual([[{ after: T0 - 1 }]]);
+  });
+
   test('never while its row is off, which is how it lands', async () => {
     const r = rig({});
     await r.pass(60 * MIN);
@@ -335,7 +341,8 @@ describe('his last touch, with few dumps', () => {
 
     for (; s.now < T0 + 30 * MIN; s.now += 4000) {
       s.movedAt = s.touchedAt = s.now - 100;
-      expect(await read({ isRough: true })).toBe(s.touchedAt);
+      const after = s.now - 10 * MIN;
+      expect(await read({ after })).toBeGreaterThan(after);
     }
     expect(dump).toHaveBeenCalledTimes(3);
   });
@@ -347,7 +354,7 @@ describe('his last touch, with few dumps', () => {
     expect(dump).toHaveBeenCalledTimes(1);
   });
 
-  test('a program’s click is no touch, asked exactly or after his ten minutes', async () => {
+  test('a program’s click is no touch, asked exactly or since a time', async () => {
     const { read, s } = touches();
     await read();
     s.now = s.movedAt = T0 + MIN;
@@ -355,7 +362,7 @@ describe('his last touch, with few dumps', () => {
     s.now = s.movedAt = T0 + 11 * MIN;
     expect(await read()).toBe(T0);
     s.now = s.movedAt = T0 + 12 * MIN;
-    expect(await read({ isRough: true })).toBe(T0);
+    expect(await read({ after: T0 })).toBe(T0);
   });
 
   test('an idle time that does not read, or a clock set back, asks the devices', async () => {
@@ -367,6 +374,19 @@ describe('his last touch, with few dumps', () => {
     s.now -= MIN;
     await read();
     expect(dump).toHaveBeenCalledTimes(3);
+  });
+
+  test('a time that decides is answered with no dump by a still Mac, and with one by a hand past it', async () => {
+    const { dump, read, s } = touches();
+    s.now = T0 + MIN;
+    expect(await read({ after: T0 })).toBe(T0);
+    expect(dump).not.toHaveBeenCalled();
+
+    for (; s.now < T0 + 3 * MIN; s.now += 4000) {
+      s.movedAt = s.touchedAt = s.now - 10;
+      expect(await read({ after: T0 })).toBeGreaterThan(T0);
+    }
+    expect(dump).toHaveBeenCalledTimes(1);
   });
 
   test('the idle time is read in milliseconds, and never guessed', () => {

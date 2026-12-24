@@ -473,6 +473,25 @@ export const pages = [
             title:   'darkens the screens',
             why:     'with the Mac kept open, each screen goes black; its light comes back as it was',
           },
+          {
+            control: {
+              kind: 'number',
+              max:  600,
+              min:  5,
+              unit: 's',
+            },
+            default: 30,
+            key:     'stash.afk.darkens-after',
+            title:   'darkens them after',
+            why:     'counted from the press that turned AFK on; AFK itself still starts by its grace',
+          },
+          {
+            control: { kind: 'toggle' },
+            default: true,
+            key:     'stash.afk.sounds-follow',
+            title:   'sounds follow AFK',
+            why:     'no sound while AFK is on; off again, they play as your sounds switch says',
+          },
         ],
       },
       {
