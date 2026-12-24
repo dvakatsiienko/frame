@@ -214,9 +214,9 @@ describe('a guest disk that fills with go builds', () => {
     const { calls, guest, leg, run } = fixture({ guestFreeGb });
     mkdirSync(join(guest, 'runs'));
     const holder = busySlot
-      ? spawn('perl', [
-          '-e',
-          `use Fcntl ':flock'; $| = 1; open(my $f, '>', $ARGV[0]); flock($f, LOCK_EX); print "held"; sleep 20`,
+      ? spawn('python3', [
+          '-c',
+          'import fcntl, sys, time; f = open(sys.argv[1], "w"); fcntl.flock(f, fcntl.LOCK_EX); print("held", flush=True); time.sleep(20)',
           join(guest, `runs/slot-${ busySlot }.lock`),
         ])
       : undefined;

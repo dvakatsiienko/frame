@@ -265,18 +265,26 @@ func TestAnOlderReadIsNoChange(t *testing.T) {
 
 func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ name, theirs, edit, dropped string }{
-		{"dropped", "dima's own new line here", "one\nmy line", "dima's own new line here"},
-		{"kept", "dima's own new line here", "one\ndima's own new line here\nmy line", ""},
-		{"reworded", "dima's own new line here", "one\ndima's own new line, there\nmy line", ""},
-		{"moved", "two\ncall mum", "call mum\none\ntwo", ""},
-		{"my own line cut", "dima's own new line here", "dima's own new line here", ""},
+	for _, c := range []struct{ name, start, theirs, edit, dropped string }{
+		{"dropped", "one", "one\ndima's own new line here", "one\nmy line", "dima's own new line here"},
+		{"kept", "one", "one\ndima's own new line here", "one\ndima's own new line here\nmy line", ""},
+		{"reworded", "one", "one\ndima's own new line here", "one\ndima's own new line, there\nmy line", ""},
+		{"made longer", "one", "one\n* test the login flow", "one\n* test the login flow on a phone, a tablet, the mac and a tv", ""},
+		{"moved", "one", "one\ntwo\ncall mum", "call mum\none\ntwo", ""},
+		{"my own line cut", "one", "one\ndima's own new line here", "dima's own new line here", ""},
+		{"two common words are no reword", "one", "one\n* test the login flow", "one\n* write the docs and test the export", "* test the login flow"},
+		{"nor are they in a shorter line", "one", "one\n* write the docs and test the export", "one\n* test the login flow", "* write the docs and test the export"},
+		{"nor half of a line as long", "one", "one\n* test the login flow", "one\n* test the new export", "* test the login flow"},
+		{"nor most of a short line in a long one", "one", "one\n* test the login flow", "one\n* test the whole app and the flow of each page", "* test the login flow"},
+		{"my own lines, cut after he moved one", "one\ntwo\nthree\nfour", "two\nthree\none\nfour", "one\nfour", ""},
+		{"one of two copies, one of them mine", "one\n* call the bank\ntwo", "one\n* call the bank\ntwo\n* call the bank", "one\ntwo\n* call the bank", ""},
+		{"both copies", "one\n* call the bank\ntwo", "one\n* call the bank\ntwo\n* call the bank", "one\ntwo\nmy line", "* call the bank"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			w := newPullWorld(t, "one")
+			w := newPullWorld(t, c.start)
 			w.must()
-			w.move("one\n" + c.theirs)
+			w.move(c.theirs)
 			w.must()
 			write(t, w.cache(), c.edit)
 
@@ -287,5 +295,52 @@ func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 				t.Errorf("linear holds %q, the answer names %v, want %q", w.body(), said, c.dropped)
 			}
 		})
+	}
+}
+
+func TestASetThatDropsItsOwnEarlierLineNamesNothing(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	for _, edit := range []string{"one\nmine", "one\nand two"} {
+		w.must()
+		write(t, w.cache(), edit)
+		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+		if said := data["othersLinesDropped"]; w.body() != edit || said != nil {
+			t.Errorf("linear holds %q, the answer names %v, want %q and none", w.body(), said, edit)
+		}
+	}
+}
+
+// one copy mine, one his: my first cut takes mine, my second one his
+func TestTwoCopiesDroppedInTwoSetsNameHisOnce(t *testing.T) {
+	t.Parallel()
+	const line = "* call the bank"
+	w := newPullWorld(t, "one\n"+line+"\ntwo")
+	w.must()
+	w.move("one\n" + line + "\ntwo\n" + line)
+	for _, c := range []struct{ edit, want string }{{"one\n" + line + "\ntwo", "<nil>"}, {"one\ntwo", "[" + line + "]"}} {
+		w.must()
+		write(t, w.cache(), c.edit)
+		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+		if said := fmt.Sprint(data["othersLinesDropped"]); said != c.want {
+			t.Errorf("set to %q, the answer names %s, want %s", c.edit, said, c.want)
+		}
+	}
+}
+
+// his line that I cut and put back is mine from then on
+func TestALineIPutBackIsMine(t *testing.T) {
+	t.Parallel()
+	const text, line = "one long line of text", "* call the bank"
+	w := newPullWorld(t, text)
+	w.must()
+	w.move(text + "\n" + line)
+	for _, c := range []struct{ edit, want string }{{text, "[" + line + "]"}, {text + "\n" + line, "<nil>"}, {text, "<nil>"}} {
+		w.must()
+		write(t, w.cache(), c.edit)
+		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+		if said := fmt.Sprint(data["othersLinesDropped"]); said != c.want {
+			t.Errorf("set to %q, the answer names %s, want %s", c.edit, said, c.want)
+		}
 	}
 }

@@ -124,6 +124,28 @@ func TestCommitOfAFolderTakesNoFileEditedWhileTheGatesRun(t *testing.T) {
 	}
 }
 
+// a landed hold is free once its file is clean, and a name with brackets is asked about as that file alone
+func TestALandedHoldOnANameWithBracketsReadsItsOwnFile(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	for _, file := range []string{"sub/i.txt", "sub/[id].txt"} {
+		write(t, filepath.Join(dir, file), "one\n")
+	}
+	gitT(t, dir, "add", "sub")
+	gitT(t, dir, "commit", "-q", "-m", "both")
+	write(t, filepath.Join(dir, "sub/i.txt"), "two\n")
+	env := []string{"X_HOLDS=" + plantHoldsOf(t, filepath.Join(dir, "sub/[id].txt"), true, map[string]any{"idleSince": nil}), "CLAUDE_CODE_SESSION_ID=mine"}
+
+	if got := xIn(t, dir, env, "lane", "commit", message(t), "--", "sub"); got.code != 0 {
+		t.Errorf("exit %d, want the clean file's hold free:\n%s", got.code, got.stdout)
+	}
+	write(t, filepath.Join(dir, "sub/[id].txt"), "a peer's\n")
+	write(t, filepath.Join(dir, "sub/i.txt"), "three\n")
+	if got := xIn(t, dir, env, "lane", "commit", message(t), "--", "sub"); got.code != 1 || !strings.Contains(got.stdout, "sub/[id].txt is held by") {
+		t.Errorf("exit %d, want the edited file's hold to stand:\n%s", got.code, got.stdout)
+	}
+}
+
 // a peer's commit lands the named file between the stage and the list of what is staged: an empty list is no «everything»
 func TestCommitTakesNoPeersFileWhenItsOwnLandedMeanwhile(t *testing.T) {
 	t.Parallel()
@@ -246,7 +268,7 @@ func TestAHoldStandsWhenItsHolderCannotBeChecked(t *testing.T) {
 		holder           any
 	}{
 		{"ps fails", "ps", "exit 1\n", false, mine},
-		{"git status fails", "git", `case "$*" in "status --porcelain -- /"*) echo "fatal: index file corrupt" >&2; exit 128 ;; esac` + "\nexec REAL \"$@\"\n", true, map[string]any{"idleSince": nil}},
+		{"git status fails", "git", `case "$*" in "status --porcelain -- :(literal)/"*) echo "fatal: index file corrupt" >&2; exit 128 ;; esac` + "\nexec REAL \"$@\"\n", true, map[string]any{"idleSince": nil}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

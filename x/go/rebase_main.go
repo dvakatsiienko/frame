@@ -107,6 +107,49 @@ func patchOf(sha string) string {
 	return patch
 }
 
+func filesBetween(from, to string) []string {
+	listed, _ := gitBytes("", "diff", "--name-only", "--no-renames", "-z", from, to)
+	return strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
+}
+
+// the lines a commit puts in or takes out
+func changedLinesOf(sha string) []string {
+	diff, _ := git("diff", "-U0", "--no-ext-diff", baseOf(sha), sha)
+	var lines []string
+	isInside := false
+	for line := range strings.SplitSeq(diff.out, "\n") {
+		if strings.HasPrefix(line, "diff --git ") {
+			isInside = false
+		} else if strings.HasPrefix(line, "@@ ") {
+			isInside = true
+		} else if isInside && strings.TrimSpace(line[min(1, len(line)):]) != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
+// isAmendOf says b may be a under another message: it touches a file of a's, and no other commit of the old side is nearer to its lines,
+// as the one a hand redid in parts is to each part
+func isAmendOf(b, a keptCommit, old []keptCommit) bool {
+	files := filesBetween(baseOf(a.sha), a.sha)
+	if b.author != a.author || !slices.ContainsFunc(filesBetween(baseOf(b.sha), b.sha), func(file string) bool { return slices.Contains(files, file) }) {
+		return false
+	}
+	lines := changedLinesOf(b.sha)
+	shared := func(sha string) (n int) {
+		of := changedLinesOf(sha)
+		for _, line := range lines {
+			if slices.Contains(of, line) {
+				n++
+			}
+		}
+		return n
+	}
+	own := shared(a.sha)
+	return !slices.ContainsFunc(old, func(c keptCommit) bool { return c.author == a.author && c.sha != a.sha && shared(c.sha) > own })
+}
+
 func commitsOf(revs ...string) ([]keptCommit, error) {
 	log, err := mustGit("log", append([]string{"log", "--format=%H%x00%an <%ae>%x00%at%x00%s"}, revs...)...)
 	if err != nil || log == "" {
@@ -139,6 +182,10 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	held, err := commitsOf(to, "^"+from, "^origin/main")
 	if err != nil {
 		return nil, err
+	}
+	old, names := slices.Clone(was), map[string]bool{}
+	for _, a := range was {
+		names[a.made] = true
 	}
 	take := func(isTwin func(keptCommit) bool) bool {
 		at := slices.IndexFunc(held, func(c keptCommit) bool { return !c.isTaken && isTwin(c) })
@@ -174,19 +221,19 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	})
 	was = slices.DeleteFunc(was, sameMade)
 	// an amend may put another message on the lines it changed, and keeps the author and the second. where fewer of those stand than are
-	// asked for, nothing says which one is gone, so each is named
+	// asked for, nothing says which one is gone, so each is named. a second commit under a name the old side had is a part of that one
+	reworded := slices.DeleteFunc(slices.Clone(held), func(b keptCommit) bool { return b.isTaken || names[b.made] })
 	standing := map[string]int{}
-	for _, b := range held {
-		if !b.isTaken {
-			standing[b.author]++
-		}
+	for _, b := range reworded {
+		standing[b.author]++
 	}
 	for _, a := range was {
 		claims[a.author]++
 	}
 	var lost []string
 	for _, a := range was {
-		if standing[a.author] < claims[a.author] {
+		isAmended := slices.ContainsFunc(reworded, func(b keptCommit) bool { return isAmendOf(b, a, old) })
+		if standing[a.author] < claims[a.author] || !isAmended {
 			lost = append(lost, a.sha)
 		}
 	}
@@ -213,8 +260,50 @@ func isResetMidway(branch, landed string) bool {
 	return false
 }
 
+// whether main took the recorded branch as one squash: a branch never pushed at the record has no lease to tell that by, once it was
+// pushed by hand and its remote is gone. each place the branch stood at since is held against the commits main made on its files
+func (note rebaseRecord) isSquashed() bool {
+	log, _ := git("reflog", "show", "--format=%H", "refs/heads/"+note.Branch)
+	stood := strings.Split(log.out, "\n")
+	if at := slices.Index(stood, note.Head); at >= 0 {
+		stood = stood[:at+1]
+	}
+	landed := note.landed()
+	// what the rewrite left out on its way there no squash of the rest answers for
+	if lost, err := note.lost(note.Head, cmp.Or(landed, note.Head)); err != nil || len(lost)+len(note.Dropped) > 0 {
+		return false
+	}
+	whole := cmp.Or(landed, note.Head)
+	for _, sha := range slices.Compact(stood) {
+		if sha != whole && !isAncestor("", whole, sha) || isAncestor("", sha, "HEAD") {
+			continue
+		}
+		base, _ := git("merge-base", "origin/main", sha)
+		files := filesBetween(base.out, sha)
+		if !base.ok || len(files) == 0 {
+			continue
+		}
+		since, _ := gitIn("", append([]string{"rev-list", "-50", base.out + "..origin/main", "--"}, literals(files)...)...)
+		if slices.ContainsFunc(nonBlank(since.out), func(by string) bool { isHeld, _ := commitHeldBy(by, base.out, sha); return isHeld }) {
+			return true
+		}
+	}
+	return false
+}
+
+func literals(names []string) []string {
+	specs := make([]string, len(names))
+	for i, name := range names {
+		specs[i] = ":(top,literal)" + name
+	}
+	return specs
+}
+
 // whether the record still speaks of this branch: a push that landed since, or a new branch of the same name, makes it another's story
 func (note rebaseRecord) isCurrent(remote string) bool {
+	if remote == "" && note.Lease == "" && note.isSquashed() {
+		return false
+	}
 	log, _ := git("reflog", "show", "--format=%H", "refs/heads/"+note.Branch)
 	return (remote == note.Lease || remote != "" && remote == note.landed()) && (log.out == "" || slices.Contains(strings.Split(log.out, "\n"), note.Head))
 }

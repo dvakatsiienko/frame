@@ -82,32 +82,67 @@ func pathspecOf(path string) string {
 	return path
 }
 
-// gitSpecs is how the named paths go to git: a name that stands on the disk, in the index or in HEAD is that file or folder alone, though
-// it holds a glob's signs (next's app/[id]), or it would take a peer's app/i along; any other name with them stays a glob. what
-// was a plain name once stays one for the call: a stage of a file added and gone from the disk leaves its name standing nowhere
+const globSigns = `*?[\\`
+
+// gitSpecs is how the named paths go to git: a name that stands is that file or folder alone, though it holds a glob's signs (next's
+// app/[id]), or it would take a peer's app/i along. a folder that stands is read as named too, so app/[id]/*.tsx takes that folder's
+// files; any other name with the signs stays a glob
 func gitSpecs(tree string, paths ...string) []string {
 	specs := make([]string, len(paths))
 	for i, path := range paths {
-		specs[i] = path
-		if !strings.ContainsAny(path, `*?[\`) {
-			continue
-		}
-		literal, root := ":(literal)"+path, tree
-		if root == "" {
-			root, _ = os.Getwd()
-		}
-		key := [2]string{resolved(root), path}
-		if _, isKnown := plainNames.Load(key); isKnown {
-			specs[i] = literal
-		} else if exists(filepath.Join(tree, path)) || ok(gitIn(tree, "ls-files", "--error-unmatch", "--", literal)) || ok(gitIn(tree, "cat-file", "-e", "HEAD:"+path)) {
-			plainNames.Store(key, true)
-			specs[i] = literal
+		switch plain := plainPartOf(tree, path); {
+		case !strings.ContainsAny(plain, globSigns):
+			specs[i] = path
+		case plain == path:
+			specs[i] = ":(literal)" + path
+		default:
+			specs[i] = globEscaper.Replace(plain) + path[len(plain):]
 		}
 	}
 	return specs
 }
 
+var globEscaper = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`)
+
+// plainPartOf is as much of the path as names a file or a folder: all before the first part with a glob's signs that stands nowhere
+func plainPartOf(tree, path string) string {
+	end := 0
+	for part := range strings.SplitAfterSeq(path, "/") {
+		next := end + len(part)
+		if strings.ContainsAny(part, globSigns) && !isStanding(tree, strings.TrimSuffix(path[:next], "/")) {
+			return path[:end]
+		}
+		end = next
+	}
+	return path
+}
+
+// isStanding says the name is on the disk, in the index or in HEAD, or was once in HEAD's history: a delete another commit already took
+// leaves it nowhere else. what stood once in a call stands to its end: a stage of a file added and gone from the disk leaves no trace
+func isStanding(tree, name string) bool {
+	root := tree
+	if root == "" {
+		root, _ = os.Getwd()
+	}
+	key, literal := [2]string{resolved(root), name}, ":(literal)"+name
+	stood, isAsked := plainNames.Load(key)
+	if isAsked && stood.(bool) {
+		return true
+	}
+	isFound := isOnDisk(filepath.Join(tree, name)) || ok(gitIn(tree, "ls-files", "--error-unmatch", "--", literal)) || ok(gitIn(tree, "cat-file", "-e", "HEAD:"+name))
+	if !isFound && !isAsked {
+		logged, _ := gitIn(tree, "log", "-1", "--full-history", "--format=%h", "--", literal)
+		isFound = logged.ok && logged.out != ""
+	}
+	plainNames.Store(key, isFound)
+	return isFound
+}
+
+// by tree and name; false once the history was asked in vain, the slow part of the question
 var plainNames sync.Map
+
+// a link that leads nowhere is on the disk too
+func isOnDisk(path string) bool { _, err := os.Lstat(path); return err == nil }
 
 // absoluteToRoot reads the folder's real path, never the file's: a deleted file has none, and a named symlink stays the link. a
 // path outside the tree stays as typed, for git to refuse in its own words
@@ -133,7 +168,7 @@ func sortCommitPaths(call commitCall, retry commitRetry, paths []string) (presen
 	for _, path := range paths {
 		named = append(named, path)
 		spec := gitSpecs("", path)[0]
-		if exists(path) || ok(git("ls-files", "--error-unmatch", "--", spec)) {
+		if isOnDisk(path) || ok(git("ls-files", "--error-unmatch", "--", spec)) {
 			present = append(present, path)
 		} else if logged, _ := git("log", "-1", "--format=%h", "--", spec); !ok(git("cat-file", "-e", "HEAD:"+path)) && logged.out != "" && ok(git("diff", "--cached", "--quiet", "--", spec)) {
 			// a racing commit (the pocket hook's) already landed this delete: nothing is left to commit for it. HEAD can't be
