@@ -2,7 +2,12 @@ package main
 
 import (
 	"cmp"
+	"context"
+	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -20,11 +25,22 @@ type laneRest struct {
 	ToldAt int64 `json:"toldAt,omitempty"`
 	// told as waiting on dima: said once, until somebody works on it again
 	OnDima bool `json:"onDima,omitempty"`
+	// when crow was asked who can feed it, and the event as it was told: main hears it itself when she says nothing
+	AskedAt int64  `json:"askedAt,omitempty"`
+	Said    string `json:"said,omitempty"`
+	// what each member waits on, and the tick that first read it: a short turn that names a new wait makes a young reason
+	Waits map[string]laneWait `json:"waits,omitempty"`
+}
+
+type laneWait struct {
+	Words string `json:"words"`
+	At    int64  `json:"at"`
 }
 
 const (
 	laneRestMin   = 20
 	laneRepeatMin = 120
+	crowAnswerMin = 10
 	// how long a reason that ends by itself is believed
 	parkGraceMin = 20
 	ciWaitMin    = 40
@@ -38,23 +54,35 @@ type restReason struct {
 	onDima bool
 }
 
-// a wait is what the member's last reply said it waits on, or what still runs in its background
-func restReasonOf(r hangRow, says threadSays, since int64) (restReason, bool) {
+// the plain words of a wait
+func waitWords(wait string) []string {
+	return strings.FieldsFunc(wait, func(c rune) bool { return !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9') })
+}
+
+func namesOneOf(wait string, names ...string) bool {
+	return slices.ContainsFunc(waitWords(wait), func(w string) bool { return slices.Contains(names, w) })
+}
+
+// a wait is what the member's last reply said it waits on, or what still runs in its background; one no rule reads comes back with
+// its words alone. `waitSince` is when that wait was first read
+func restReasonOf(says threadSays, since, waitSince, now int64) (restReason, bool) {
 	wait := strings.ToLower(strings.ReplaceAll(says.Wait, "**", ""))
-	words := strings.FieldsFunc(wait, func(c rune) bool { return !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9') })
+	jobEnd := cmp.Or(says.JobSince, waitSince) + jobWaitMin*minuteMs
 	switch {
 	case says.ParkedUntil >= since:
 		return restReason{words: "a usage park until " + time.UnixMilli(says.ParkedUntil).Format("15:04"), until: says.ParkedUntil + parkGraceMin*minuteMs}, true
-	case slices.Contains(words, "ci"):
-		return restReason{words: wait, until: since + ciWaitMin*minuteMs}, true
-	case strings.HasPrefix(wait, "waiting on a background run"):
-		return restReason{words: wait, until: cmp.Or(says.JobSince, since) + jobWaitMin*minuteMs}, true
+	// a young job counts whatever the reply says it waits on
+	case says.JobSince > 0 && jobEnd > now, strings.HasPrefix(wait, "waiting on a background run"):
+		return restReason{words: wait, until: jobEnd}, true
+	case namesOneOf(wait, "ci"):
+		return restReason{words: wait, until: waitSince + ciWaitMin*minuteMs}, true
 	case says.Round != "":
-		return restReason{words: "a round out at its checker", until: cmp.Or(says.RoundSince, since) + jobWaitMin*minuteMs}, true
-	case slices.Contains(words, "dima"):
+		return restReason{words: "a round out at its checker", until: cmp.Or(says.RoundSince, waitSince) + jobWaitMin*minuteMs}, true
+	// whoever else it names can move the lane without him
+	case namesOneOf(wait, "dima") && !namesOneOf(wait, "tilde", "clio", "wing", "crow", "codie", "sense"):
 		return restReason{words: wait, onDima: true}, true
 	}
-	return restReason{}, false
+	return restReason{words: wait}, false
 }
 
 // the lanes at rest after this tick, each told when it is due; a lane with a row read torn, or a turn too young to be called work,
@@ -89,37 +117,104 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 		}
 		last := slices.MaxFunc(rows, func(a, b hangRow) int { return cmp.Compare(a.Since, b.Since) })
 		rest.Since = cmp.Or(rest.Since, last.Since)
+		waits := map[string]laneWait{}
+		for _, r := range rows {
+			said := f.threads[r.SID]
+			words := said.Wait + "|" + said.Round
+			if waits[r.SID] = rest.Waits[r.SID]; waits[r.SID].Words != words {
+				waits[r.SID] = laneWait{Words: words, At: now}
+			}
+		}
+		rest.Waits = waits
+		if rest.AskedAt != 0 && now-max(rest.AskedAt, next.Awake) >= crowAnswerMin*minuteMs {
+			if hangTo(last) != ownerMain && crowSpokeAt(next.Rows, f) <= rest.AskedAt {
+				teller := last
+				teller.Coordinator = ownerMain
+				say("lane-rests", false, teller, fmt.Sprintf("%s. no word of crow's in %d min", rest.Said, crowAnswerMin))
+			}
+			rest.AskedAt, rest.Said = 0, ""
+		}
 		if due, words := restDue(rest, rows, f, next.Awake, now); due != nil {
 			rest.ToldAt, rest.OnDima = now, due.onDima
 			teller := last
 			if due.onDima {
 				teller.Coordinator = ownerMain
 			}
-			say("lane-rests", false, teller, fmt.Sprintf("%s: nobody has worked on it for %s, %s", lane, spanOf(now-rest.Since), words))
+			text := fmt.Sprintf("%s: nobody has worked on it for %s, %s", lane, spanOf(now-rest.Since), words)
+			if !due.onDima && next.Deliver && f.wakeCrow != nil {
+				if why := f.wakeCrow(lane, hangTo(teller), text); why != "" {
+					text += ". crow was not asked: " + why
+				} else {
+					text += ". crow is asked who can feed it"
+				}
+				rest.AskedAt, rest.Said = now, text
+			}
+			say("lane-rests", false, teller, text)
 		}
 		next.Rests = append(next.Rests, rest)
 	}
 }
 
+// when crow last reached main; the ledger holds no text, so any word of hers counts
+func crowSpokeAt(rows []hangRow, f laneFacts) int64 {
+	at := int64(0)
+	for _, r := range rows {
+		if r.Role == "coordinator" {
+			at = max(at, f.spokeTo[r.SID][speakerCrow])
+		}
+	}
+	return at
+}
+
+const wakeLaneScript = "home/.claude/plugin-x/skills/crew-adviser/scripts/wake-lane.ts"
+
+// a try never reaches the live crow: under X_TEST the script runs only from a fixture's own frame
+func wakeCrowOf(lane, coordinator, event string) string {
+	if os.Getenv("X_TEST") != "" && os.Getenv("X_FRAME_ROOT") == "" {
+		return "a test asks nobody"
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "bun", filepath.Join(frameRoot(), wakeLaneScript), "--lane", lane, "--coordinator", coordinator, "--event", event)
+	cmd.WaitDelay = time.Second
+	out, err := cmd.CombinedOutput()
+	if err == nil || errors.Is(err, exec.ErrWaitDelay) {
+		return ""
+	}
+	if ctx.Err() != nil {
+		return "her wake did not answer in 10 s"
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	return cmp.Or(strings.TrimSpace(lines[len(lines)-1]), err.Error())
+}
+
 // what a resting lane tells now, nil for nothing: no reason is young, and it was not told inside the repeat
 func restDue(rest laneRest, rows []hangRow, f laneFacts, awake, now int64) (*restReason, string) {
-	if now-max(rest.Since, awake) < laneRestMin*minuteMs || rest.ToldAt != 0 && (rest.OnDima || now-rest.ToldAt < laneRepeatMin*minuteMs) {
+	if now-max(rest.Since, awake) < laneRestMin*minuteMs || rest.ToldAt != 0 && !rest.OnDima && now-rest.ToldAt < laneRepeatMin*minuteMs {
 		return nil, ""
 	}
 	told := restReason{onDima: true}
-	var said []string
+	var said, unread []string
 	for _, r := range rows {
-		reason, ok := restReasonOf(r, f.threads[r.SID], rest.Since)
+		reason, ok := restReasonOf(f.threads[r.SID], rest.Since, rest.Waits[r.SID].At, now)
 		if ok && reason.until > now {
 			return nil, ""
 		}
 		if ok {
 			said = append(said, r.Name+": "+reason.words)
+		} else if reason.words != "" {
+			unread = append(unread, r.Name+": "+reason.words)
 		}
-		told.onDima = told.onDima && (!ok || reason.onDima)
+		told.onDima = told.onDima && (reason.onDima || !ok && !namesOneOf(reason.words, "tilde", "clio", "wing"))
 	}
 	told.onDima = told.onDima && len(said) > 0
+	if told.onDima && rest.OnDima || rest.OnDima && now-rest.ToldAt < laneRepeatMin*minuteMs {
+		return nil, ""
+	}
 	words := "nothing is queued and no reason is named"
+	if len(unread) > 0 {
+		words = "it names a wait with no end: " + strings.Join(unread, "; ")
+	}
 	if len(said) > 0 {
 		words = "the reason it named is old: " + strings.Join(said, "; ")
 	}

@@ -148,7 +148,7 @@ var hangDialogs = map[string]string{
 
 const minuteMs = int64(time.Minute / time.Millisecond)
 
-// the tick's whole decision, no io: the last status and what this tick saw in, the new status and its events out
+// the tick's whole decision, no io but `lanes.wakeCrow`: the last status and what this tick saw in, the new status and its events out
 func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
 	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, Deliver: k.Deliver}
 	var events []hangEvent
@@ -721,7 +721,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/lanes.json"}
 	}
-	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir)}
+	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir), wakeCrow: wakeCrowOf}
 	next, events := hangStep(prev, hangVanished(prev, seen, hangRow.isGone), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err

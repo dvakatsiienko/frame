@@ -52,10 +52,12 @@ type laneFacts struct {
 	quiet []quietLogLine
 	// what each thread says of itself, by session id
 	threads map[string]threadSays
-	// when each coordinator, by its owner label, last reached a thread, by the thread's session id
+	// when each coordinator, by its owner label, and crow last reached a thread, by the thread's session id
 	spokeTo map[string]map[string]int64
 	// when `thread:stop` was told to end each thread, by session id
 	stopped map[string]int64
+	// asks crow who can feed a lane that stands: "" once she is woken, else why she was not; nil asks nobody
+	wakeCrow func(lane, coordinator, event string) string
 }
 
 // a thread's own file for herdr (`herdr-state/<sid>.json`): what it waits on, and the sixth sense whose answer its last
@@ -381,7 +383,10 @@ func standingOf(keys []string, sid string) []string {
 	return found
 }
 
-// the words of each coordinator that reached a thread, off the delivery ledger; one that restarted since is known by its
+// crow among the speakers of the ledger; no owner label, since nothing is hers to run
+const speakerCrow = "crow"
+
+// the words of each coordinator, and crow's, that reached a thread, off the delivery ledger; one that restarted since is known by its
 // name, and a held line reached nobody yet
 func readSpokeTo(seen []hangSeen) map[string]map[string]int64 {
 	dir := ledgerDir()
@@ -390,8 +395,15 @@ func readSpokeTo(seen []hangSeen) map[string]map[string]int64 {
 	}
 	owners := map[string]string{}
 	for _, s := range seen {
-		if s.Record != nil && ownerLabel(*s.Record) != "" {
-			owners[s.SID], owners[nameKey(s.Name)], owners[nameKey(s.Record.Display)] = ownerLabel(*s.Record), ownerLabel(*s.Record), ownerLabel(*s.Record)
+		if s.Record == nil {
+			continue
+		}
+		label := ownerLabel(*s.Record)
+		if s.Record.Role == "adviser" {
+			label = speakerCrow
+		}
+		if label != "" {
+			owners[s.SID], owners[nameKey(s.Name)], owners[nameKey(s.Record.Display)] = label, label, label
 		}
 	}
 	delete(owners, "")

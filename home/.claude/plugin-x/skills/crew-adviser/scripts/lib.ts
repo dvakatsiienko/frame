@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  existsSync,
   globSync,
   mkdirSync,
   readdirSync,
@@ -41,7 +42,7 @@ const SESSIONS_DIR = join(homedir(), '.claude/sessions');
 
 export const changedList = [ 'file', 'reply', 'ask', 'ticket', 'none' ] as const;
 export const armList = [ 'opus', 'fable' ] as const;
-export const modeList = [ 'day', 'systematic', 'decision' ] as const;
+export const modeList = [ 'day', 'systematic', 'decision', 'lane' ] as const;
 
 export const armModels = {
   fable: 'claude-fable-5-2',
@@ -275,6 +276,16 @@ export function oneCrow(): LiveSession | undefined {
     );
 
   return live[ 0 ];
+}
+
+// the one crow a wake may go to, or why there is none; oneCrow exits on two, which would block a hook's caller
+export function liveCrow(): { crow: LiveSession } | { skip: string } {
+  if (existsSync(join(STATE_DIR, 'paused'))) return { skip: 'crow is paused' };
+  const [ crow, ...more ] = findSessions();
+  if (!crow) return { skip: 'crow is not running' };
+  if (more.length) return { skip: 'two crows are live, none was woken' };
+
+  return { crow };
 }
 
 export function findSessions(): LiveSession[] {

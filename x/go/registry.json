@@ -2177,7 +2177,8 @@
         "~/.claude/shelf/herdr-settings/settings.json — his «lane idle alarm after» row, read ($X_HERDR_SETTINGS in tests)",
         "~/.claude/shelf/lanes.json — the glide cards, read ($X_LANES in tests)",
         "~/.claude/shelf/quiet-log/<day>.jsonl — the tagged, held and flushed pings, read ($X_QUIET_LOG in tests)",
-        "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read"
+        "schedule/jobs/x-hang-heal/knobs.json — the thresholds, read",
+        "crow's inbox socket and ~/.local/state/crow/ — one wake a standing lane, by crew-adviser's wake-lane.ts (never under X_TEST without X_FRAME_ROOT)"
       ]
     },
     {

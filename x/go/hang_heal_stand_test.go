@@ -25,8 +25,12 @@ func TestALaneAtRestIsToldUntilSomebodyWorks(t *testing.T) {
 		{"its own job, begun 50 minutes before it stopped", says(threadSays{Wait: "waiting on a background run", JobSince: t0 - 50*minuteMs}), nil, "40 160 280"},
 		{"a round sent 80 minutes before it stopped", says(threadSays{Round: "s2", RoundSince: t0 - 80*minuteMs}), nil, "20 140 260"},
 		{"a round nobody reads", says(threadSays{Round: "s2"}), nil, "90 210 330"},
+		{"a job a 🔭 line does not name", says(threadSays{Wait: "waiting on **🙋‍♂️ dima**", JobSince: t0 - 10*minuteMs}), nil, "80→clio-main"},
+		{"dima and one who can act", says(threadSays{Wait: "waiting on **🪼 tilde**, **🙋‍♂️ dima**"}), nil, "20 140 260"},
 		{"dima alone", says(threadSays{Wait: "waiting on **🙋‍♂️ dima**"}), nil, "20→clio-main"},
 		{"its coordinator", says(threadSays{Wait: "waiting on 🪼 tilde"}), nil, "20 140 260"},
+		{"dima, then after a short turn nothing named", nil, func(m int64) string { return map[bool]string{true: "dima"}[m < 60] }, "20→clio-main 140 260"},
+		{"a ci run it names after a short turn", nil, func(m int64) string { return map[bool]string{true: "ci"}[m >= 135] }, "20 175 295"},
 		{"a keep-hot turn at 100", nil, func(m int64) string { return map[bool]string{true: "blip"}[m == 100] }, "20 140 260"},
 		{"real work from 100 to 130", nil, func(m int64) string { return map[bool]string{true: "work"}[m >= 100 && m < 130] }, "20 150 270"},
 		{"its file torn at 20", nil, func(m int64) string { return map[bool]string{true: "torn"}[m == 20] }, "21 141 261"},
@@ -50,8 +54,12 @@ func TestALaneAtRestIsToldUntilSomebodyWorks(t *testing.T) {
 				case "torn":
 					builder.isTorn = true
 				}
+				said := c.says
+				if does == "dima" || does == "ci" {
+					said = says(threadSays{Wait: "waiting on " + does})
+				}
 				next := hangStatus{Awake: prev.Awake, Rows: []hangRow{builder, checker}}
-				hangTellRests(prev, &next, laneFacts{threads: c.says}, now, func(_ string, _ bool, r hangRow, text string) {
+				hangTellRests(prev, &next, laneFacts{threads: said}, now, func(_ string, _ bool, r hangRow, text string) {
 					line := fmt.Sprint(m)
 					if hangTo(r) != "tilde" {
 						line += "→" + hangTo(r)
@@ -65,6 +73,67 @@ func TestALaneAtRestIsToldUntilSomebodyWorks(t *testing.T) {
 			}
 			if got := strings.Join(told, " "); got != c.want {
 				t.Errorf("told at %s, want %s", got, c.want)
+			}
+		})
+	}
+}
+
+// FRM-792 exits 4 and 7: what crow's side of a standing lane reads, by the minute; her ledger is what reached main
+func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name        string
+		why         string
+		coordinator string
+		spokeAt     int64
+		wait        string
+		isMuted     bool
+		want        string
+	}{
+		{"she says nothing", "", "tilde", 0, "", false, "ask@20 20→tilde:asked 30→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
+		{"she answers main", "", "tilde", 23, "", false, "ask@20 20→tilde:asked ask@140 140→tilde:asked 150→clio-main:silent"},
+		{"her word is older than the question", "", "tilde", 19, "", false, "ask@20 20→tilde:asked 30→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
+		{"she is paused", "crow is paused", "tilde", 0, "", false, "ask@20 20→tilde:crow is paused 30→clio-main:silent ask@140 140→tilde:crow is paused 150→clio-main:silent"},
+		{"main runs the lane", "", "clio-main", 0, "", false, "ask@20 20→clio-main:asked ask@140 140→clio-main:asked"},
+		{"it waits on dima", "", "tilde", 0, "waiting on dima", false, "20→clio-main:"},
+		{"nothing is delivered yet", "", "tilde", 0, "", true, "20→tilde: 140→tilde:"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			prev := hangStatus{Awake: t0 - hourMs}
+			var got []string
+			for m := int64(0); m <= 200; m++ {
+				facts := laneFacts{threads: map[string]threadSays{"s1": {Wait: c.wait}}, spokeTo: map[string]map[string]int64{}}
+				if c.spokeAt > 0 && m >= c.spokeAt {
+					facts.spokeTo["main"] = map[string]int64{speakerCrow: t0 + c.spokeAt*minuteMs}
+				}
+				facts.wakeCrow = func(lane, coordinator, event string) string {
+					if lane != "one" || coordinator != c.coordinator || !strings.Contains(event, "nobody has worked on it") {
+						t.Errorf("asked with %q %q %q", lane, coordinator, event)
+					}
+					got = append(got, fmt.Sprintf("ask@%d", m))
+					return c.why
+				}
+				next := hangStatus{Awake: prev.Awake, Deliver: !c.isMuted, Rows: []hangRow{
+					{SID: "s1", Name: "🔧 one", Role: "codie", Lane: "one", Coordinator: c.coordinator, State: "idle", Since: t0},
+					{SID: "main", Name: "🦉 clio", Role: "coordinator", State: "idle", Since: t0},
+				}}
+				hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, text string) {
+					said := ""
+					switch {
+					case strings.HasSuffix(text, ". no word of crow's in 10 min"):
+						said = "silent"
+					case strings.HasSuffix(text, ". crow is asked who can feed it"):
+						said = "asked"
+					case strings.Contains(text, ". crow was not asked: "):
+						_, said, _ = strings.Cut(text, ". crow was not asked: ")
+					}
+					got = append(got, fmt.Sprintf("%d→%s:%s", m, hangTo(r), said))
+				})
+				prev = next
+			}
+			if line := strings.Join(got, " "); line != c.want {
+				t.Errorf("got  %s\nwant %s", line, c.want)
 			}
 		})
 	}

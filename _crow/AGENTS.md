@@ -15,7 +15,6 @@
 
 - contract and scripts: `home/.claude/plugin-x/skills/crew-adviser/` — `SKILL.md`, `scripts/` (every `crow:*` verb below, its tests and fixtures)
 - session cwd and state: `~/.local/state/crow/` (`notes.jsonl`, `verdicts.jsonl`, `packets/`, `harvest.log`), outside frame on purpose
-- dima's steers: `steers.md` beside this file
 
 ## how it runs
 
@@ -46,7 +45,7 @@
   turn by clio's last prompt line, so a draft's later Edits stay quiet until her next prompt. a proposal wake that ends `none` sends
   nothing: clio's wait reads the wake id in `notes.jsonl` (a script's socket line stood behind cc's Deliver/Deny dialog, dima o7, 2 Dec).
 - every wake line carries `charter <sha8> <path>`; a hash off the one in `state.json` puts the fresh text under `## charter changed` in that packet (`readCharter`)
-- a cadence wake skips while the 5h ladder parks, a `skipped: park` line in `harvest.log` (`isParked`); decision wakes still go
+- a cadence wake skips while the 5h ladder parks, a `skipped: park` line in `harvest.log` (`isParked`); decision wakes and `x hang-heal`'s lane wakes (`wake-lane.ts`) go
 - every packet opens with crow's ledger line: notes sent today, the last send's time, today's ok verdicts — `ledgerLine` in `lib.ts`
 - every packet whose delta lost older blocks or capped a tool output opens with one `cut:` line naming the
   transcript; crow reads its tail only then.
