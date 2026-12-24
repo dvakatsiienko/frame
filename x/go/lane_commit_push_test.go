@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -177,20 +178,35 @@ func TestACommitNeverFollowsAPeersSwitch(t *testing.T) {
 	const peer = "git -c user.name=p -c user.email=p@example.com commit -q --allow-empty --no-verify -m 'peer wip'"
 	for _, c := range []struct{ name, turn, hook, says string }{
 		{"in the wait", "git switch -q -c peer-wip; " + peer, "", "went from side to peer-wip while the commit waited"},
+		{"in the wait, no --push", "git switch -q -c peer-wip; " + peer, "", "went from side to peer-wip while the commit waited"},
+		{"in the ci jobs of main", "", "", "went from main to peer-wip while the commit waited"},
 		{"in the hooks", "", "git branch peer-wip; git symbolic-ref HEAD refs/heads/peer-wip", "the checkout left side while the hooks ran"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			cwd, origin := pushWorld(t, "side", false)
-			held, root := originHolds(t, origin, "side"), t.TempDir()
+			held, root, args := originHolds(t, origin, "side"), t.TempDir(), []string{"lane", "commit", "--push"}
+			if strings.HasSuffix(c.name, "no --push") {
+				args = args[:2]
+			}
+			paths := []string{"readme.txt"}
+			if strings.HasSuffix(c.name, "of main") {
+				gitT(t, cwd, "checkout", "-q", "-B", "main")
+				write(t, filepath.Join(cwd, "mod/go.mod"), "module m\n\ngo 1.27\n")
+				write(t, filepath.Join(cwd, "mod/m_test.go"), "package m\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestM(t *testing.T) {\n\tif out, err := exec.Command(\"git\", \"-C\", \""+cwd+"\", \"switch\", \"-q\", \"-c\", \"peer-wip\").CombinedOutput(); err != nil {\n\t\tt.Fatal(string(out))\n\t}\n}\n")
+				paths = append(paths, "mod/go.mod", "mod/m_test.go")
+			}
 			write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\n[ -e "+root+"/once ] || { : > "+root+"/once; cd "+cwd+"; "+cmp.Or(c.turn, ":")+"; } >&2\necho "+gateQueueReady+"\nread code\n")
 			write(t, filepath.Join(cwd, ".git/hooks/pre-commit"), "#!/bin/sh\n"+c.hook+"\n")
 			env := append(ciAnswers(t, `[]`, ""), "X_FRAME_ROOT="+root, "X_GATE_TURN=1", "GATE_QUEUE_HELD=", "X_STATE="+t.TempDir())
+			if c.turn+c.hook == "" {
+				env = append(ciAnswers(t, `[]`, ""), "X_STATE="+t.TempDir())
+			}
 
-			got := xIn(t, cwd, env, "lane", "commit", "--push", message(t), "--", "readme.txt")
+			got := xIn(t, cwd, env, slices.Concat(args, []string{message(t), "--"}, paths)...)
 
 			if got.code != 1 || !strings.Contains(got.stdout, c.says) || originHolds(t, origin, "side") != held {
-				t.Errorf("exit %d, side on origin stands: %v\n%s", got.code, originHolds(t, origin, "side") == held, got.stdout)
+				t.Errorf("exit %d, side on origin stands: %v\n%s%s", got.code, originHolds(t, origin, "side") == held, got.stdout, got.stderr)
 			}
 		})
 	}
@@ -218,5 +234,22 @@ func TestCommitPushToAnotherRepo(t *testing.T) {
 	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls": `[]`})
 	if got := commitIt(append(ciAnswers(t, `[]`, ""), "X_GITHUB_URL="+server.URL)); got.code != 0 || !strings.Contains(got.stdout, "no ci.yml") {
 		t.Errorf("no ci.yml: exit %d\n%s", got.code, got.stdout)
+	}
+}
+
+// codie's app reads 404 for a repo it is not installed on too
+func TestOnlyACommitThatIsHereCanLackCI(t *testing.T) {
+	t.Parallel()
+	cwd, origin := pushWorld(t, "side", false)
+	head := gitT(t, cwd, "rev-parse", "HEAD")
+	other := filepath.Join(t.TempDir(), "other")
+	gitT(t, cwd, "clone", "-q", "-b", "side", origin, other)
+	write(t, filepath.Join(other, ".github/workflows/ci.yml"), "on: push\n")
+	commitAll(t, other)
+	gitT(t, other, "push", "-q", origin, "HEAD:side")
+	for sha, want := range map[string]bool{head: true, gitT(t, other, "rev-parse", "HEAD"): false, strings.Repeat("1", 40): false} {
+		if got := lacksCI(cwd, "side", sha); got != want {
+			t.Errorf("%s: %v, want %v", short(sha), got, want)
+		}
 	}
 }

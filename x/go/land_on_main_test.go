@@ -82,7 +82,7 @@ func TestLandingAPullRequestOnAnotherBase(t *testing.T) {
 
 	got := w.run(t, "7", "--apply", "--wait-ci")
 
-	if undo := envelopeOf(got).Data.Undo; got.code != 0 || !strings.Contains(undo, "origin release && ") || strings.Contains(got.stdout, `"deploy":"`) {
+	if undo := envelopeOf(got).Data.Undo; got.code != 0 || !strings.HasPrefix(undo, "in a tree of release: git pull --ff-only origin release && ") || strings.Contains(got.stdout, `"deploy":"`) {
 		t.Errorf("exit %d, undo %q\n%s", got.code, undo, got.stdout)
 	}
 }

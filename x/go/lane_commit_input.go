@@ -119,18 +119,18 @@ func enterMain(repo string) error {
 	return os.Chdir(root.out)
 }
 
-// a commit mid-merge takes no paths, so on the shared main it would conclude somebody's merge under this message, and git refuses
-// one beside a cherry-pick or a revert only once this commit's files are staged into it; x cannot tell whose it is, so its owner ends it with git. a merge on a lane's own branch is that lane's, and lane commit concludes it
 // refuseSwitched stops a commit that would land on the branch a peer switched the checkout to
-func refuseSwitched(call commitCall, retry string) error {
+func refuseSwitched(branch, retry string) error {
 	on, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
-	if on.out == call.branch {
+	if on.out == branch {
 		return nil
 	}
-	return &Fail{Refused: true, Msg: "this checkout went from " + cmp.Or(call.branch, "a detached HEAD") + " to " + cmp.Or(on.out, "a detached HEAD") + " while the commit waited — nothing was committed",
-		Next: "whoever switched it brings it back, or commit from a tree of " + cmp.Or(call.branch, "your own") + ", then " + retry}
+	return &Fail{Refused: true, Msg: "this checkout went from " + cmp.Or(branch, "a detached HEAD") + " to " + cmp.Or(on.out, "a detached HEAD") + " while the commit waited — nothing was committed",
+		Next: "whoever switched it brings it back, or commit from a tree of " + cmp.Or(branch, "your own") + ", then " + retry}
 }
 
+// a commit mid-merge takes no paths, so on the shared main it would conclude somebody's merge under this message, and git refuses
+// one beside a cherry-pick or a revert only once this commit's files are staged into it; x cannot tell whose it is, so its owner ends it with git. a merge on a lane's own branch is that lane's, and lane commit concludes it
 func refuseStandingOnMain(root, branch string) error {
 	if branch != "main" {
 		return nil

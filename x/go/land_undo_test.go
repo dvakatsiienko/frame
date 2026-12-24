@@ -127,6 +127,43 @@ func TestTheUndoOfABranch(t *testing.T) {
 			gitT(t, w.tree, "merge", "-q", "--no-edit", "origin/main")
 			return rival
 		},
+		"main taken back, and landed on again": func(t *testing.T, w landWorld) string {
+			back := w.cutOff(t)
+			w.land(t, "--apply")
+			back()
+			gitT(t, w.main, "reset", "-q", "--hard", w.old)
+			w.commits(t, w.tree, "fix.txt", "the fix\n")
+			return w.old
+		},
+		"github's main in the first try, and more of it later": func(t *testing.T, w landWorld) string {
+			takeIn := func() {
+				gitT(t, w.tree, "fetch", "-q", "origin", "main")
+				gitT(t, w.tree, "merge", "-q", "--no-edit", "origin/main")
+			}
+			w.rivalPushes(t, "first.txt", "a rival's\n")
+			takeIn()
+			back := w.cutOff(t)
+			w.land(t, "--apply")
+			back()
+			w.commits(t, w.main, "between.txt", "a peer's\n")
+			gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
+			rival := w.rivalPushes(t, "second.txt", "a rival's\n")
+			takeIn()
+			w.commits(t, w.tree, "fix.txt", "the fix\n")
+			want := filepath.Join(t.TempDir(), "want")
+			gitT(t, w.main, "worktree", "add", "-q", "-b", "want", want, rival)
+			w.commits(t, want, "between.txt", "a peer's\n")
+			gitT(t, want, "push", "-q", w.origin, "want")
+			return "origin/want"
+		},
+		"a reflog that was cleared": func(t *testing.T, w landWorld) string {
+			gitT(t, w.main, "config", "core.logAllRefUpdates", "false")
+			gitT(t, w.main, "reflog", "expire", "--expire=now", "--all")
+			if err := os.Remove(filepath.Join(w.main, ".git/logs/refs/heads/main")); err != nil {
+				t.Fatal(err)
+			}
+			return "main"
+		},
 		"main ahead here and on github": func(t *testing.T, w landWorld) string {
 			w.rivalPushes(t, "rival.txt", "a rival's\n")
 			w.commits(t, w.main, "waits.txt", "a peer's\n")
@@ -155,7 +192,7 @@ func TestTheUndoOfABranch(t *testing.T) {
 				t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
 			}
 			w.undone(t, fmt.Sprint(got.data["undo"]), back)
-			if waited, _ := got.data["waiting"].([]any); len(waited) != map[string]int{"a peer's commit between two tries": 1, "main ahead here and on github": 1}[name] {
+			if waited, _ := got.data["waiting"].([]any); len(waited) != map[string]int{"a peer's commit between two tries": 1, "github's main in the first try, and more of it later": 1, "main ahead here and on github": 1}[name] {
 				t.Errorf("waiting names %v", waited)
 			}
 			if brings, _ := got.data["commits"].([]any); name == "a fix after a hook's red" && len(brings) != 3 {
@@ -173,6 +210,39 @@ func TestALandingThatChangesNoFileHasNoUndo(t *testing.T) {
 	if got := w.land(t, "--apply"); got.code != 0 || got.data["undo"] != nil {
 		t.Errorf("exit %d, undo %v", got.code, got.data["undo"])
 	}
+	// it only joins the two mains
+	w.rivalPushes(t, "rival.txt", "a rival's\n")
+	w.commits(t, w.main, "waits.txt", "a peer's\n")
+	gitT(t, w.tree, "fetch", "-q", "origin", "main")
+	gitT(t, w.tree, "merge", "-q", "--no-edit", "main", "origin/main")
+	if got := w.land(t, "--apply"); got.code != 0 || got.data["undo"] != nil {
+		t.Errorf("the two mains joined: exit %d, undo %v", got.code, got.data["undo"])
+	}
+}
+
+// a peer wrote over the first try's file before the second one landed: half the reverts would run
+func TestTheUndoNeverStopsHalfWay(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	back := w.cutOff(t)
+	w.land(t, "--apply")
+	back()
+	first := gitT(t, w.tree, "log", "--no-merges", "--format=%h", w.old+"..HEAD")
+	w.commits(t, w.main, "one.txt", "a peer's\n")
+	gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
+	w.commits(t, w.tree, "fix.txt", "the fix\n")
+
+	got := w.land(t, "--apply")
+
+	undo := fmt.Sprint(got.data["undo"])
+	if got.code != 0 || !strings.HasPrefix(undo, undoneByHand+gitT(t, w.tree, "rev-parse", "--short", "HEAD")) {
+		t.Errorf("exit %d, undo %s", got.code, undo)
+	}
+	for sha := range strings.FieldsSeq(first) {
+		if !strings.Contains(undo, sha) {
+			t.Errorf("%s goes unnamed: %s", sha, undo)
+		}
+	}
 }
 
 func TestTheUndoSaysWhenNoOneRevertDoes(t *testing.T) {
@@ -186,7 +256,7 @@ func TestTheUndoSaysWhenNoOneRevertDoes(t *testing.T) {
 
 	got := w.land(t, "--apply")
 
-	if undo := fmt.Sprint(got.data["undo"]); got.code != 0 || !strings.HasPrefix(undo, "no one revert undoes it") {
+	if undo := fmt.Sprint(got.data["undo"]); got.code != 0 || !strings.HasPrefix(undo, undoneByHand) {
 		t.Errorf("exit %d, undo %s", got.code, undo)
 	}
 }

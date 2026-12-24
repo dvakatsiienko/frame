@@ -49,7 +49,7 @@ func waitForCI(from, branch, sha, again string) (string, *ciRun, error) {
 			Runs []ciRun `json:"workflow_runs"`
 		}
 		status, _, err := ghGet(asCodie, api+"/actions/workflows/ci.yml/runs?branch="+url.QueryEscape(branch)+"&per_page=20", &answer)
-		if status == http.StatusNotFound && !ok(gitIn(from, "cat-file", "-e", sha+":.github/workflows/ci.yml")) {
+		if status == http.StatusNotFound && lacksCI(from, branch, sha) {
 			return "", nil, noCIRun{&Fail{Msg: branch + " is pushed, and " + slug + " has no ci.yml, so github starts no ci run", Next: "git ls-tree --name-only " + short(sha) + " .github/workflows/"}}
 		}
 		if err != nil {
@@ -68,6 +68,15 @@ func waitForCI(from, branch, sha, again string) (string, *ciRun, error) {
 		}
 		return "", nil, &Fail{IsLate: true, Msg: fmt.Sprintf("no finished ci run holds %s after %s, neither green nor red: %s", short(sha), durationEnv("X_CI_WAIT", ciWait), seen), Next: again}
 	}
+}
+
+// lacksCI: github's 404 is said of a repo codie's app may not read too, so the commit itself says whether there is a ci.yml
+func lacksCI(from, branch, sha string) bool {
+	holds := func(what string) bool { return ok(gitIn(from, "cat-file", "-e", what)) }
+	if !holds(sha + "^{commit}") {
+		_, _ = gitIn(from, "fetch", "-q", "origin", branch)
+	}
+	return holds(sha+"^{commit}") && !holds(sha+":.github/workflows/ci.yml")
 }
 
 // a push to main or a renovate branch starts ci.yml by itself; any other branch only through its open pull request

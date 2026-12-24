@@ -333,11 +333,7 @@ func TestLandABranchNamesWhatWaitedOnMain(t *testing.T) {
 	if got.code != 4 || !strings.Contains(got.stdout, "a peer's waiting one") {
 		t.Errorf("exit %d:\n%s", got.code, got.stdout)
 	}
-	undo := fmt.Sprint(w.land(t, "--apply").data["undo"])
-	if !strings.HasSuffix(undo, "stays: "+short(peers)) {
-		t.Errorf("the undo must say the peer's commit stays: %s", undo)
-	}
-	w.undone(t, undo, peers)
+	w.undone(t, fmt.Sprint(w.land(t, "--apply").data["undo"]), peers)
 }
 
 func TestLandABranchTakesNoPullRequestFlag(t *testing.T) {

@@ -372,6 +372,9 @@ func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
 	l.Undo, l.already = l.undo(), l.Main == l.Sha
 	if l.Undo != "" {
 		r.Show(wrapped("undo: "+l.Undo, frameWidth()-6), 0)
+		if len(l.Waiting) > 0 {
+			r.Show(wrapped("what waited on main here went out with it and stays: "+strings.Join(l.Waiting, ", "), frameWidth()-6), 0)
+		}
 	}
 	push := "cd " + quote(l.home) + " && x lane push --wait-ci --apply"
 	pushed, err := pushSha(r, shaPush{branch: "main", sha: l.Sha, from: l.home, waits: waits, laterIsGood: true, ciStep: "github", again: push,

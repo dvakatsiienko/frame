@@ -159,7 +159,11 @@ func undoOfMerge(d *mergeDecision) string {
 	if d.layered && len(d.heads) > 1 {
 		what = fmt.Sprintf("%s~%d..%s", what, len(d.heads), what)
 	}
-	return "git pull --ff-only origin " + d.base + " && git revert --no-edit " + what + ", then x lane push --apply; the revert puts the merge brake on, and every merge waits until dima lifts it"
+	where := ""
+	if d.base != "main" {
+		where = "in a tree of " + d.base + ": "
+	}
+	return where + "git pull --ff-only origin " + d.base + " && git revert --no-edit " + what + ", then x lane push --apply; the revert puts the merge brake on, and every merge waits until dima lifts it"
 }
 
 func landedNext(branch, pr string) string {

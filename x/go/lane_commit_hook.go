@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -81,7 +82,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 		commitFree := func() (result, time.Duration, error) {
 			took, err := waitIndexLock()
 			if err == nil {
-				err = refuseHeld(tree, paths, retry)
+				err = cmp.Or(refuseSwitched(branch, retry.verb+retry.rest()), refuseHeld(tree, paths, retry))
 			}
 			if err != nil {
 				return result{}, took, err

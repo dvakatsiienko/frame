@@ -9,6 +9,8 @@ import (
 // the fast-forwards a branch gave main: what main held before one, and the tip it left
 type landedPiece struct{ base, tip string }
 
+const undoneByHand = "no one line undoes it, what others landed around it is in the way. its own commits, to revert by hand: "
+
 func (l *branchLanding) reflogAction() string { return landDoor + " " + l.Branch }
 
 // pieces are this branch's landings origin does not hold yet, oldest first, read off main's reflog, where each signs itself: a first
@@ -26,50 +28,64 @@ func (l *branchLanding) pieces() []landedPiece {
 		if len(pieces) > 0 && pieces[0].base == tip {
 			pieces[0].base = base
 		} else {
-			pieces = slices.Insert(pieces, 0, landedPiece{base, tip})
+			// main was taken back and the branch landed over the same ground again
+			isCovered := slices.ContainsFunc(pieces, func(newer landedPiece) bool { return l.has(newer.tip, tip) && !l.has(newer.base, tip) })
+			if !isCovered {
+				pieces = slices.Insert(pieces, 0, landedPiece{base, tip})
+			}
 		}
+	}
+	// a reflog that was cleared, or is kept off
+	if l.Main != "" && l.Main != l.Sha && l.has("main", l.Sha) && !slices.ContainsFunc(pieces, func(p landedPiece) bool { return p.tip == l.Sha }) {
+		pieces = append(pieces, landedPiece{l.Main, l.Sha})
 	}
 	return pieces
 }
 
-// undo is one line for any shell, its folder aside for any clone: each piece of the landing as a single commit made on the spot, reverted whole, so a
-// conflict its merge settled, an empty commit or a fix main had anyway stop nothing. "" when it changed no file
+// undo is one line for any shell, its folder aside for any clone: each piece of the landing as a single commit made on the spot,
+// reverted whole, so a conflict its merge settled, an empty commit or a fix main had anyway stop nothing. the reverts are tried on
+// trees first, and a line that would stop half-way is never given. "" when the landing changed no file
 func (l *branchLanding) undo() string {
-	var made, own []string
+	say := func(args ...string) string {
+		got, _ := gitIn(l.home, args...)
+		return got.out
+	}
+	byHand := func() string {
+		listed := say("log", "--no-merges", "--format=%h", l.Sha, "--not", l.pieces()[0].base, "origin/main")
+		return undoneByHand + strings.Join(nonBlank(listed), " ")
+	}
+	var made []string
+	left := say("rev-parse", l.Sha+"^{tree}")
 	for _, piece := range slices.Backward(l.pieces()) {
-		base := piece.base
-		if l.has(piece.tip, "origin/main") && !l.has(base, "origin/main") {
-			// what github's main held came in with the branch, and stays
-			remote, _ := gitIn(l.home, "rev-parse", "origin/main")
-			if l.has("origin/main", base) {
-				base = remote.out
-			} else if both, _ := gitIn(l.home, "merge-tree", "--write-tree", base, remote.out); both.ok {
-				base = fmt.Sprintf(`"$(git commit-tree -p %s -m main "$(git merge-tree --write-tree %s %s)")"`, short(base), short(base), short(remote.out))
-			} else {
-				return "no one revert undoes it: main here and github's main met in the branch with a conflict. revert its own commits by hand: git log --no-merges --oneline " +
-					short(piece.tip) + " --not " + short(piece.base) + " " + short(remote.out)
+		// what github's main held came in with the branch, and stays; the main of then, not the one of now
+		base, github := piece.base, say("merge-base", piece.tip, "origin/main")
+		parent, tree := short(base), ""
+		switch {
+		case l.has(base, github):
+		case l.has(github, base):
+			base, parent = github, short(github)
+		default:
+			both, _ := gitIn(l.home, "merge-tree", "--write-tree", base, github)
+			if !both.ok {
+				return byHand()
 			}
+			parent, tree = fmt.Sprintf(`"$(git commit-tree -p %s -m main "$(git merge-tree --write-tree %s %s)")"`, short(base), short(base), short(github)), both.out
 		}
-		if same, _ := gitIn(l.home, "diff", "--quiet", base, piece.tip); same.ok {
+		if tree == "" {
+			tree = say("rev-parse", base+"^{tree}")
+		}
+		if tree == say("rev-parse", piece.tip+"^{tree}") {
 			continue
 		}
-		if !strings.HasPrefix(base, `"`) {
-			base = short(base)
+		reverted, _ := gitIn(l.home, "merge-tree", "--write-tree", "--merge-base="+piece.tip, left, tree)
+		if !reverted.ok || reverted.out == left {
+			return byHand()
 		}
-		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, base, quote(l.Branch+" at "+short(piece.tip)), short(piece.tip)))
-		own = append(own, short(piece.tip))
+		left = reverted.out
+		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)), short(piece.tip)))
 	}
 	if len(made) == 0 {
 		return ""
 	}
-	said := "cd " + quote(l.home) + " && git revert --no-edit " + strings.Join(made, " ") + " && x lane push --apply"
-	if len(l.Waiting) > 0 {
-		var stays []string
-		for _, commit := range l.Waiting {
-			sha, _, _ := strings.Cut(commit, " ")
-			stays = append(stays, sha)
-		}
-		said += "  # what waited on main here went out with it and stays: " + strings.Join(stays, " ")
-	}
-	return said
+	return "cd " + quote(l.home) + " && git revert --no-edit " + strings.Join(made, " ") + " && x lane push --apply"
 }

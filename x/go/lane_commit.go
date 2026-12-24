@@ -88,7 +88,7 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 		return nil, err
 	}
 	// a merge, a cherry-pick or a switch may have come in the wait
-	if err := cmp.Or(refuseSwitched(call, retry.verb+retry.rest()), refuseStandingOnMain(tree, call.branch)); err != nil {
+	if err := cmp.Or(refuseSwitched(call.branch, retry.verb+retry.rest()), refuseStandingOnMain(tree, call.branch)); err != nil {
 		return nil, err
 	}
 	var dryIndex []string

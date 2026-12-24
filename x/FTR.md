@@ -112,8 +112,8 @@
   - given a branch no open pull request holds, or an origin off github, then it exits 0 and says that no ci runs
   - given a push that fails, then the answer opens «committed <sha>, not pushed»; given a red or a silent ci, «committed <sha> and pushed», with exit 1 or 3; `next` is never the commit again
   - given `--dry`, a fork's branch, no branch, or main of a repo that deploys from it or has no github name, then it refuses before the commit, and `next` is the same call without `--push`
-  - given a peer who switches the checkout while the commit waits, then nothing is committed, with or without `--push`; while its hooks run, then the commit stands where it fell and nothing is pushed
-  - given `--repo`, then each `next` enters that repo or names it; a repo with no ci.yml ends with exit 0 and says so
+  - given a peer who switches the checkout while the commit waits or its ci jobs run, then nothing is committed, with or without `--push`; while its hooks run, then the commit stands where it fell and nothing is pushed
+  - given `--repo`, then each `next` enters that repo or names it; a commit with no ci.yml ends with exit 0 and says so, a 404 for one that is not here waits on
   - proof: go/lane_commit_push_test.go
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
@@ -318,12 +318,12 @@
   - given github or origin not read, a repo that deploys from main, work not committed or a rebase that moves the branch unfinished in any tree, a commit of main's the branch lacks, a merge standing in the main checkout, or a file there the landing would write over (new, ignored or overlooked by git too, also one where a folder goes), then nothing moves and the answer names it; all is read again once the turn comes
   - given a branch origin's main holds, then «landed already», exit 0
   - given the push fails after the fast-forward, then the answer opens with what landed here: a lost connection's `next` pushes main, a hook's or github's no is fixed on the branch, and an origin that moved on is taken in by the same landing again
-  - given it landed, then the undo is one shell line that enters the main checkout and brings back all but the branch's work: its landings origin did not hold, a first try's too, each made one commit on the spot and reverted whole, so a conflict its merge settled, an empty commit or a fix main took too stop nothing; what waited on main or came from github's main stays, named; main and github's main that met in the branch with a conflict have no one line, and it says so
+  - given it landed, then the undo is one shell line that enters the main checkout and brings back all but the branch's work: its landings origin did not hold, a first try's too, each made one commit on the spot and reverted whole, so a conflict its merge settled, an empty commit or a fix main took too stop nothing; what waited on main (`waiting`) or came from github's main stays. the reverts are tried on trees first: where a peer's later work is in their way, the line says so and names the commits to revert by hand; no file changed, no undo
   - decision: main's reflog holds whose landing each step was (`x lane land-on-main <branch>:`), so no file of x's own does; the brake reads such a revert as no pull request's
   - decision: a branch's commits skip the ci jobs a commit on main runs first; the pre-push gates and main's ci read them
   - proof: go/land_branch_test.go
 - ⬜ `x lane land-on-main … --wait-ci` tells main's verdict on what landed (FRM-786)
-  - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request on another base is told, awaited and undone there, with no deploy; a pull request's undo starts with a pull of main, and says its revert puts the brake on
+  - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request on another base is told, awaited and undone there, with no deploy, its undo run in a tree of that base; a pull request's undo starts with a pull of main, and says its revert puts the brake on
   - given the old name `x lane merge-auto`, then the same json, the new name on stderr alone (until: the release after the installed x-mod-guard calls the new one)
   - proof: go/land_on_main_test.go
 - ✅ `x lane land-on-main <pr>` merges a pr once its head is verifier-clean, its required checks green and its threads closed
