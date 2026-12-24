@@ -3,6 +3,9 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -30,7 +33,7 @@ func refuseHeld(tree string, paths []string, retry commitRetry) error {
 }
 
 // the named paths formatted, a mod among them validated, then staged
-func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string) (waited time.Duration, err error) {
+func stageCommit(r *Run, tree string, retry commitRetry, note *indexNote, present, paths []string) (waited time.Duration, err error) {
 	if err := r.Step("format", "oxc-polish on the named paths", func() (string, error) {
 		return format(tree, onDisk(present)), nil
 	}); err != nil {
@@ -43,8 +46,15 @@ func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string
 	}
 	err = r.Step("stage", "git add", func() (string, error) {
 		if len(present) > 0 {
+			// a peer's git may still write its own entries: the note is read once it is done
+			held, err := waitIndexLock()
+			if err != nil {
+				return "", err
+			}
+			note.noteBefore()
 			added, took, err := lockedGit(append([]string{"add", "-A", "--"}, gitSpecs(tree, present...)...)...)
-			waited = took
+			note.noteStaged()
+			waited = held + took
 			if err != nil {
 				return "", err
 			}
@@ -63,52 +73,129 @@ func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string
 // git's name for a file of no bytes
 const emptyBlob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
-// the index entries under the paths as they stand; the func puts them back as they were, a conflict's stages too, and no other path's. once a
-// peer's commit moved HEAD they stay: an older entry over a newer HEAD reads as a staged revert
-func savedEntries(tree string, paths []string) (putBack func()) {
-	// a merge's commit may name no path, and none here would read as the whole index
-	if len(paths) == 0 {
-		return func() {}
-	}
-	entries := func() (string, error) {
-		listed, err := gitBytes(tree, append([]string{"ls-files", "-s", "-z", "--"}, gitSpecs(tree, paths...)...)...)
-		return string(listed), err
-	}
-	before, err := entries()
+// indexNote holds the index entries under the paths right before this call's own `git add` and right after it
+type indexNote struct {
+	tree, head     string
+	paths          []string
+	before, staged map[string]string
+	intended       []string
+}
+
+// each path's entry, a conflict's stages as one text
+func (n *indexNote) entries() (map[string]string, error) {
+	listed, err := gitBytes(n.tree, append([]string{"ls-files", "-s", "-z", "--"}, gitSpecs(n.tree, n.paths...)...)...)
 	if err != nil {
-		return func() {}
+		return nil, err
 	}
-	was, _ := head()
-	// a `git add -N` entry reads as an empty file here, and put back as one it would be staged
+	byPath := map[string]string{}
+	for entry := range strings.SplitSeq(string(listed), "\x00") {
+		if _, path, isEntry := strings.Cut(entry, "\t"); isEntry {
+			byPath[path] += entry + "\x00"
+		}
+	}
+	return byPath, nil
+}
+
+func (n *indexNote) noteBefore() {
+	// a merge's commit may name no path, and none here would read as the whole index
+	if len(n.paths) == 0 {
+		return
+	}
+	before, err := n.entries()
+	if err != nil {
+		return
+	}
+	n.before = before
+	n.head, _ = head()
+	for _, entry := range before {
+		if strings.Contains(entry, emptyBlob) {
+			n.intended = intentsToAdd(n.tree, n.paths)
+			return
+		}
+	}
+}
+
+func (n *indexNote) noteStaged() {
+	if n.before != nil {
+		n.staged, _ = n.entries()
+	}
+}
+
+// a `git add -N` entry reads as an empty file, its own file there or gone: the plumbing calls it added, `git diff` does not
+func intentsToAdd(tree string, paths []string) []string {
+	added := func(args ...string) []string {
+		listed, _ := gitBytes(tree, slices.Concat(args, []string{"--no-renames", "--diff-filter=A", "--name-only", "-z", "HEAD", "--"}, gitSpecs(tree, paths...))...)
+		return strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
+	}
+	staged := added("diff", "--cached")
+	return slices.DeleteFunc(added("diff-index", "--cached"), func(path string) bool { return slices.Contains(staged, path) })
+}
+
+// a path goes back to its entry of before only while the index holds what this call staged there, so a peer's later staging, and a
+// flag on an entry this call never moved, stay. a path a peer's commit moved in HEAD stays too: an older entry over it reads as a staged revert
+func (n *indexNote) putBack() {
+	if n.staged == nil {
+		return
+	}
+	if _, err := waitIndexLock(); err != nil {
+		return
+	}
+	now, err := n.entries()
+	if err != nil {
+		return
+	}
+	moved := ""
+	if at, _ := head(); at != n.head {
+		listed, err := gitBytes(n.tree, append([]string{"diff", "--no-renames", "--name-only", "-z", n.head, at, "--"}, gitSpecs(n.tree, n.paths...)...)...)
+		if err != nil {
+			return
+		}
+		moved = "\x00" + string(listed)
+	}
+	var drops, adds strings.Builder
 	var intended []string
-	if strings.Contains(before, emptyBlob) {
-		if listed, err := gitBytes(tree, append([]string{"diff-files", "--diff-filter=A", "--name-only", "-z", "--"}, gitSpecs(tree, paths...)...)...); err == nil {
-			intended = strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
+	touched := maps.Clone(n.before)
+	maps.Copy(touched, n.staged)
+	for path := range touched {
+		isIntent := slices.Contains(n.intended, path)
+		if n.before[path] == n.staged[path] && !isIntent || now[path] != n.staged[path] || strings.Contains(moved, "\x00"+path+"\x00") {
+			continue
+		}
+		drops.WriteString("0 " + strings.Repeat("0", 40) + "\t" + path + "\x00")
+		if isIntent {
+			intended = append(intended, path)
+		} else {
+			adds.WriteString(n.before[path])
 		}
 	}
-	return func() {
-		now, err := entries()
-		if at, _ := head(); err != nil || now == before && intended == nil || at != was {
-			return
-		}
-		var lines strings.Builder
-		for entry := range strings.SplitSeq(now, "\x00") {
-			if _, path, isEntry := strings.Cut(entry, "\t"); isEntry {
-				lines.WriteString("0 " + strings.Repeat("0", 40) + "\t" + path + "\x00")
-			}
-		}
-		for entry := range strings.SplitSeq(before, "\x00") {
-			if _, path, isEntry := strings.Cut(entry, "\t"); isEntry && !slices.Contains(intended, path) {
-				lines.WriteString(entry + "\x00")
-			}
-		}
-		if _, err := waitIndexLock(); err != nil {
-			return
-		}
-		_, _ = run(tree, nil, lines.String(), "git", "update-index", "-z", "--index-info")
-		for _, path := range intended {
-			_, _ = gitIn(tree, "add", "-f", "-N", "--", ":(literal)"+path)
-		}
+	if drops.Len() == 0 {
+		return
+	}
+	_, _ = run(n.tree, nil, drops.String()+adds.String(), "git", "update-index", "-z", "--index-info")
+	for _, path := range intended {
+		intendToAdd(n.tree, path)
+	}
+}
+
+// git takes an intent to add from a file alone, so one whose file is gone is read from a stand-in tree
+func intendToAdd(tree, path string) {
+	add := []string{"add", "-f", "-N", "--", ":(literal)" + path}
+	if exists(filepath.Join(tree, path)) {
+		_, _ = gitIn(tree, add...)
+		return
+	}
+	gitDir, err := gitIn(tree, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return
+	}
+	standIn, err := os.MkdirTemp("", "x-intent-")
+	if err != nil {
+		return
+	}
+	defer os.RemoveAll(standIn)
+	file := filepath.Join(standIn, path)
+	if os.MkdirAll(filepath.Dir(file), 0o700) == nil && os.WriteFile(file, nil, 0o600) == nil {
+		_, _ = run(tree, []string{"GIT_DIR=" + gitDir.out, "GIT_WORK_TREE=" + standIn}, "", "git", add...)
 	}
 }
 

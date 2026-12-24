@@ -130,8 +130,9 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	unstage = savedEntries(tree, paths)
-	waited, err := stageCommit(r, tree, retry, present, paths)
+	note := &indexNote{tree: tree, paths: paths}
+	unstage = note.putBack
+	waited, err := stageCommit(r, tree, retry, note, present, paths)
 	if err != nil {
 		return nil, err
 	}
