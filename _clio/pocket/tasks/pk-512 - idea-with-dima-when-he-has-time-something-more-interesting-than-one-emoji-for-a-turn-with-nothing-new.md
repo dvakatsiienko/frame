@@ -1,15 +1,18 @@
 ---
 id: PK-512
 title: >-
-  first small item at his return: a no-news turn and a keep hot reply look the
-  same
+  idea, with dima when he has time: something more interesting than one emoji
+  for a turn with nothing new
 status: open
 assignee: []
 created_date: '2026-12-24T12:44:43Z'
+updated_date: '2026-12-24T15:41:41Z'
+field_updated_at:
+  content: '2026-12-24T15:41:41.038Z'
 labels:
   - xs
 dependencies: []
-priority: now
+priority: later
 type: task
 ordinal: 2099
 workflow_history:
@@ -26,3 +29,9 @@ PK-512:W2 (2026-12-24 14:44, dima, o1 steer): no to words, I like emojis. It's c
 clio: no wisp in the mod. a woken turn while he is away prints one emoji by the rule in rules/fleet-output-format.md, since cc refuses an empty reply.
 to offer: one fixed emoji for «nothing new», never one of the keep hot set (keep-warm.ts KEEP_HOT_EMOJI).
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PK-512:W3 (2026-12-24 17:36, dima, o1 steer): fold it as an idea for this case, let's do something more interesting when I have time to get there. — later: dima, his time; emojis stay as they are until then
+<!-- SECTION:NOTES:END -->
