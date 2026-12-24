@@ -367,7 +367,7 @@ func TestWhatAMarkHoldsIsReadFromNoCutText(t *testing.T) {
 
 	// what the session holds already is not taken a second time
 	body = "# " + hisLinesHeading + "\n- one, whole and long\n- two"
-	if err := takeOverLines(stored{file: "other.md", name: name{Audience: "codie"}}, body, "codie"); err != nil {
+	if err := takeOverLines(stored{file: "other.md", Audience: "codie"}, body, "codie"); err != nil {
 		t.Fatal(err)
 	}
 	if now, err := readHandoffMark(codieSID); err != nil || !slices.Equal(now.Taken.New, []string{"- two"}) {
