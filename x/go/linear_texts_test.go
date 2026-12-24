@@ -265,17 +265,18 @@ func TestAnOlderReadIsNoChange(t *testing.T) {
 
 func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ name, edit, dropped string }{
-		{"dropped", "one\nmy line", "dima's own new line here"},
-		{"kept", "one\ndima's own new line here\nmy line", ""},
-		{"reworded", "one\ndima's own new line, there\nmy line", ""},
-		{"my own line cut", "dima's own new line here", ""},
+	for _, c := range []struct{ name, theirs, edit, dropped string }{
+		{"dropped", "dima's own new line here", "one\nmy line", "dima's own new line here"},
+		{"kept", "dima's own new line here", "one\ndima's own new line here\nmy line", ""},
+		{"reworded", "dima's own new line here", "one\ndima's own new line, there\nmy line", ""},
+		{"moved", "call mum", "call mum\none", ""},
+		{"my own line cut", "dima's own new line here", "dima's own new line here", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newPullWorld(t, "one")
 			w.must()
-			w.move("one\ndima's own new line here")
+			w.move("one\n" + c.theirs)
 			w.must()
 			write(t, w.cache(), c.edit)
 

@@ -27,7 +27,7 @@ func lockedGitFed(input string, args ...string) (result, time.Duration, error) {
 	}
 	got, err := run("", nil, input, "git", args...)
 	if didNotStart(err) {
-		return result{}, took, &Fail{Msg: "git " + args[0] + " did not start: " + err.Error(), Next: "git status"}
+		return result{}, took, notStarted(args[0], err)
 	}
 	if got.ok || !strings.Contains(got.log, "index.lock': File exists") {
 		return got, took, nil
@@ -36,7 +36,10 @@ func lockedGitFed(input string, args ...string) (result, time.Duration, error) {
 	if err != nil {
 		return result{}, took + again, err
 	}
-	got, _ = run("", nil, input, "git", args...)
+	got, err = run("", nil, input, "git", args...)
+	if didNotStart(err) {
+		return result{}, took + again, notStarted(args[0], err)
+	}
 	return got, took + again, nil
 }
 
@@ -44,6 +47,10 @@ func lockedGitFed(input string, args ...string) (result, time.Duration, error) {
 func didNotStart(err error) bool {
 	_, isExit := errors.AsType[*exec.ExitError](err)
 	return err != nil && !isExit
+}
+
+func notStarted(verb string, err error) *Fail {
+	return &Fail{Msg: "git " + verb + " did not start: " + err.Error(), Next: "git status"}
 }
 
 // a wait or a poll an env var shortens, under X_TEST only

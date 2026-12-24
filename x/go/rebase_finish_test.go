@@ -600,3 +600,28 @@ func TestAnOldRecordIsNotAskedOnceItsRemoteBranchIsGone(t *testing.T) {
 		t.Fatalf("exit %d, want the new branch pushed:\n%s", got.code, got.stdout)
 	}
 }
+
+// two commits of one second: the amend that stands under a new name is one of them, and says nothing for the other
+func TestAnAmendNeverVouchesForALostCommitOfItsSecond(t *testing.T) {
+	t.Parallel()
+	w, _ := conflictingLayer(t)
+	const second = "2026-01-02T03:04:05Z"
+	gitT(t, w.clone, "commit", "-q", "--amend", "--no-edit", "--date="+second)
+	write(t, filepath.Join(w.clone, "more.txt"), "more\n")
+	gitT(t, w.clone, "add", "more.txt")
+	gitT(t, w.clone, "commit", "-q", "-m", "one more", "--date="+second)
+	gitT(t, w.clone, "push", "-q", "--force", "origin", "codie/x-2")
+	w.run(t, "--apply")
+	gitT(t, w.clone, "rebase", "--abort")
+	gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+	// the first one's change whole, one file more, another message
+	write(t, filepath.Join(w.clone, "beside.txt"), "beside\n")
+	gitT(t, w.clone, "add", "beside.txt")
+	gitT(t, w.clone, "commit", "-q", "--amend", "-m", "another name for it")
+
+	got := w.run(t, "--apply")
+
+	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "«one more»") {
+		t.Fatalf("exit %d, %q: want the lost commit named", got.code, msg)
+	}
+}

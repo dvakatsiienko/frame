@@ -289,4 +289,7 @@ func TestATreeMovedAwaySaysItsFolderIsGone(t *testing.T) {
 	if got := decampIn(t, w.repo, tree); got.code != 2 || !strings.Contains(got.stdout, folderGoneStay[:18]) {
 		t.Errorf("decamp: exit %d\n%s", got.code, got.stdout)
 	}
+	if got := decampIn(t, w.repo, tree+"-typo"); got.code != 2 || !strings.Contains(got.stdout, "no such folder") {
+		t.Errorf("a name no tree had: exit %d\n%s", got.code, got.stdout)
+	}
 }

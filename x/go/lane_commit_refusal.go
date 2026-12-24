@@ -110,7 +110,7 @@ func hookFail(log, next string) *Fail {
 		why = nonBlank(log)
 		why = why[max(0, len(why)-20):]
 	}
-	msg := "commit failed — the hook's own lines are below"
+	msg := "git commit failed — the lines that say why, git's or its hook's, are below"
 	if saved {
 		msg += ", the whole log at " + full
 	}

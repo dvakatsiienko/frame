@@ -162,22 +162,33 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 		return a.patch != "" && isHeld && onMain.ok && strings.HasPrefix(onMain.out, "-")
 	})
 	sameMade := func(a keptCommit) bool { return take(func(b keptCommit) bool { return a.made == b.made }) }
-	// a held change uses its twin up, or that twin would vouch for a lost commit of the same name
+	// a held change uses its twin up, or that twin would vouch for a lost commit of the same name; one with no twin of its own name may
+	// stand under another
+	claims := map[string]int{}
 	was = slices.DeleteFunc(was, func(a keptCommit) bool {
 		isHeld, _ := headHoldsChange(a.sha)
-		if isHeld {
-			sameMade(a)
+		if isHeld && !sameMade(a) {
+			claims[a.author]++
 		}
 		return isHeld
 	})
 	was = slices.DeleteFunc(was, sameMade)
-	// an amend may put another message on the lines it changed, and keeps the author and the second
-	was = slices.DeleteFunc(was, func(a keptCommit) bool {
-		return take(func(b keptCommit) bool { return a.author == b.author })
-	})
+	// an amend may put another message on the lines it changed, and keeps the author and the second. where fewer of those stand than are
+	// asked for, nothing says which one is gone, so each is named
+	standing := map[string]int{}
+	for _, b := range held {
+		if !b.isTaken {
+			standing[b.author]++
+		}
+	}
+	for _, a := range was {
+		claims[a.author]++
+	}
 	var lost []string
 	for _, a := range was {
-		lost = append(lost, a.sha)
+		if standing[a.author] < claims[a.author] {
+			lost = append(lost, a.sha)
+		}
 	}
 	return lost, nil
 }

@@ -19,7 +19,11 @@ func linkedWorktree(path string) (tree, main string, err error) {
 		return "", "", err
 	}
 	if _, err := os.Stat(abs); errors.Is(err, fs.ErrNotExist) {
-		return "", "", &Fail{IsUsage: true, Msg: home(abs) + ": " + folderGoneStay, Next: "git worktree list"}
+		why := "no such folder"
+		if trees, _ := treesOf(""); slices.ContainsFunc(trees, func(e worktreeEntry) bool { return e.path == abs || e.path == realPathOf(abs) }) {
+			why = folderGoneStay
+		}
+		return "", "", &Fail{IsUsage: true, Msg: home(abs) + ": " + why, Next: "git worktree list"}
 	}
 	common, err := mustGitIn(abs, "rev-parse", "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
