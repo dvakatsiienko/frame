@@ -46,6 +46,11 @@ func pushTold(r *Run, pushed ordered) string {
 
 func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, error) {
 	opened := "committed " + short(landed.sha)
+	// its hooks ran for minutes, and git commits onto whatever HEAD names at the end
+	if !ok(gitIn(landed.tree, "merge-base", "--is-ancestor", landed.sha, "refs/heads/"+landed.branch)) {
+		return nil, stoodFail(&Fail{Refused: true, Msg: "the checkout left " + landed.branch + " while the hooks ran, so the commit is on another branch"}, opened+", not pushed: ", done,
+			"git -C "+quote(landed.tree)+" branch --contains "+short(landed.sha))
+	}
 	from, _, err := pushHome()
 	if err != nil {
 		return nil, stoodFail(err, opened+", not pushed: ", done, again)

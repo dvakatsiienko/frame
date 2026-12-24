@@ -92,7 +92,7 @@ function world(on: On, opts: World = {}) {
     // ps -o lstart= -p 9: the session's start, or nothing for a pid that no longer runs
     if (e.argv[ 0 ] === 'ps')
       return opts.isPidGone ? answer(1) : answer(0, `${ START }\n`);
-    if (e.argv.includes('--brake-check'))
+    if (e.argv.includes('land-on-main') && e.argv.includes('--brake-check'))
       return answer(
         0,
         JSON.stringify({

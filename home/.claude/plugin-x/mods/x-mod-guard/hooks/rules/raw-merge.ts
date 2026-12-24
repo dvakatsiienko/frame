@@ -139,7 +139,7 @@ function rawMerge(c: Command) {
 export const rawMerges = (command: string, cwd: string) =>
   commandsDeep(command, cwd).flatMap((c) => rawMerge(c) ?? []);
 
-// after the required check went, nothing on github stops a raw merge reaching production (dima's o48, BYT-94); merge-auto
+// after the required check went, nothing on github stops a raw merge reaching production (dima's o48, BYT-94); land-on-main
 // lands a linked stack itself, so his tick on an ask quoting `gh stack merge <n>` is that door
 export function rawMergeRefused(
   merges: { isStack?: boolean; isUnread?: boolean; pr: string | undefined }[],
@@ -149,8 +149,8 @@ export function rawMergeRefused(
 
   return {
     door: isAllUnread
-      ? `write the query or the endpoint inline in the call, if it merges nothing; a merge goes through x lane merge-auto <pr>, or ${ TICK_DOOR }`
-      : `x lane merge-auto <pr>, or ${ TICK_DOOR }`,
+      ? `write the query or the endpoint inline in the call, if it merges nothing; a merge goes through x lane land-on-main <pr>, or ${ TICK_DOOR }`
+      : `x lane land-on-main <pr>, or ${ TICK_DOOR }`,
     rule:    'raw-merge',
     targets: merges.map((m) => m.pr ?? 'gh merge'),
     why:     isAllUnread

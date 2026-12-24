@@ -144,7 +144,7 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	livePid, workedPid := sitIn(t, live), sitIn(t, worked)
 	sessions := t.TempDir()
 	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+livePid+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
-	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions}
+	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions, readsRealProcesses}
 
 	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
 

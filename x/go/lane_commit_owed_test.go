@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // owedWorld is a repo whose hook asks for a stamp of plug/skill.md's bytes, and a bun that runs the owed tests by writing it
@@ -189,6 +190,12 @@ func TestACutCommitTakesItsBumpBack(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			dir, _, _, env := pluginFixture(t)
+			// a read the cut call had begun may still write git's folder for a moment after it
+			t.Cleanup(func() {
+				for i := 0; i < 40 && os.RemoveAll(dir) != nil; i++ {
+					time.Sleep(50 * time.Millisecond)
+				}
+			})
 			w := newOwedWorld(t, dir, env("1.2.4"), c.tests+"\n: > .git/tested")
 			for file, then := range map[string]string{w.queue: c.turn, filepath.Join(dir, ".git/hooks/pre-commit"): c.hook} {
 				if then != "" {

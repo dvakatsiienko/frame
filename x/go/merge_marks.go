@@ -41,7 +41,8 @@ func mergedByX(api string, trailered map[string]bool, key, path string) (bool, e
 	}
 	status, _, err := ghGet(asDima, api+path, target)
 	switch {
-	case status == http.StatusNotFound:
+	// 422: github holds no such commit, as one a branch landing's undo made on the spot
+	case status == http.StatusNotFound, status == http.StatusUnprocessableEntity:
 		return false, nil
 	case err != nil:
 		return false, err

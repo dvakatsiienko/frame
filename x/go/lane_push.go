@@ -110,6 +110,9 @@ func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	return pushed, nil
 }
 
+// git's own word for a push that lacks what the remote holds, no hook's
+var remoteMoved = regexp.MustCompile(`(?m)^ ! \[(?:remote )?rejected\] .*\((?:fetch first|non-fast-forward|cannot lock ref .*|incorrect old value provided)\)?$`)
+
 // one sha to one branch, never forced, whatever HEAD is by then: the push of each door that sends one
 type shaPush struct {
 	branch, sha, from string
@@ -122,6 +125,8 @@ type shaPush struct {
 	ciStep         string
 	// the same push again, for the retry line; fix is the whole next step once a hook or github said no
 	again, fix string
+	// the next step once the remote moved past what the sha holds, "" for a merge of it
+	moved string
 }
 
 // a failure with the pushed fields beside it came after the push stood
@@ -136,7 +141,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 				return "origin/" + p.branch + " holds it already", nil
 			}
 		}
-		done, err := checkoutGates(p.from, p.fix)
+		done, err := checkoutGates(p.from, p.fix, p.again)
 		if err != nil {
 			return "", err
 		}
@@ -152,6 +157,9 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 			// a no of a hook or of github ends on this line of git's; a connection that broke does not, and a 5xx is no answer
 			if !strings.Contains(pushed.log, "failed to push some refs") || serverError.MatchString(pushed.log) {
 				next = p.again
+			}
+			if remoteMoved.MatchString(pushed.log) {
+				return "", &Fail{Msg: "origin's " + p.branch + " moved on meanwhile, so it took nothing", Next: cmp.Or(p.moved, "git fetch origin "+p.branch+" && git merge origin/"+p.branch+", then "+p.again), Log: nonBlank(pushed.log)}
 			}
 			return "", &Fail{Msg: fmt.Sprintf("push failed after %s — the git and hook output is above", plural(tries, "try")), Next: next, Log: nonBlank(pushed.log)}
 		}
@@ -200,7 +208,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 // checkoutGates runs the pre-push gates that read the live checkout, each under that checkout's turn, before the push takes the gate turn:
 // waiting for a checkout with the gate turn held would deadlock with a commit there that waits for the gate turn to run its go suite.
 // the push's own hook then skips them; a plain git push holds no turn and runs them itself
-func checkoutGates(from, fix string) (func(), error) {
+func checkoutGates(from, fix, again string) (func(), error) {
 	gates, err := readHookGates(from, "pre-push")
 	if err != nil {
 		return nil, err
@@ -213,7 +221,7 @@ func checkoutGates(from, fix string) (func(), error) {
 			continue
 		}
 		if got, _ := run(from, nil, "", "sh", "-c", g.run); !got.ok {
-			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: cmp.Or(fix, "fix what "+g.name+" names, then x lane push --apply"), Log: nonBlank(got.log)}
+			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: cmp.Or(fix, "fix what "+g.name+" names, then "+again), Log: nonBlank(got.log)}
 		}
 		passed = append(passed, g.name)
 	}

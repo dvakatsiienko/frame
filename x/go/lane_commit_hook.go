@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,7 +11,7 @@ import (
 	"time"
 )
 
-var committedAs = regexp.MustCompile(`(?m)^\[[^\]\n]* ([0-9a-f]{7,40})\] `)
+var committedAs = regexp.MustCompile(`(?m)^\[[^\]\n]* ([0-9a-f]{4,40})\] `)
 
 // madeCommit is the commit git says it made: HEAD may be a peer's a moment later
 func madeCommit(said string) (string, error) {
@@ -81,7 +82,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 		commitFree := func() (result, time.Duration, error) {
 			took, err := waitIndexLock()
 			if err == nil {
-				err = refuseHeld(tree, paths, retry)
+				err = cmp.Or(refuseSwitched(branch, retry.verb+retry.rest()), refuseHeld(tree, paths, retry))
 			}
 			if err != nil {
 				return result{}, took, err

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -74,7 +75,9 @@ func TestTheCommitMadeIsTheOneGitNames(t *testing.T) {
 	said := gitT(t, cwd, "commit", "--allow-empty", "-m", "[main 1234567] ours")
 	ours := gitT(t, cwd, "rev-parse", "HEAD")
 	gitT(t, cwd, "commit", "--allow-empty", "-q", "-m", "a peer's")
-	for _, out := range []string{said, "a hook's words\n" + said} {
+	gitT(t, cwd, "config", "core.abbrev", "5")
+	brief := gitT(t, cwd, "log", "-1", "--format=[main %h] ours", ours)
+	for _, out := range []string{said, "a hook's words\n" + said, brief} {
 		if made, err := madeCommit(out); err != nil || made != ours {
 			t.Errorf("%q: %s (%v), want %s", out, made, err, ours)
 		}
@@ -93,7 +96,7 @@ func TestCommitPushThatFailsNeverAsksForTheCommitAgain(t *testing.T) {
 		opens, says, next string
 	}{
 		{"a hook says no", "echo no such push; exit 1", "", 1, "committed %s, not pushed to github: ", "push failed", push},
-		{"ci is red", "", `"status":"completed","conclusion":"failure"`, 1, "committed %s and pushed: ", "ci is red", "gh run view 7 --log-failed"},
+		{"ci is red", "", `"status":"completed","conclusion":"failure"`, 1, "committed %s and pushed: ", "ci is red", "gh run view 7 --repo o/r --log-failed"},
 		{"ci never answers", "", `"status":"in_progress","conclusion":""`, 3, "committed %s and pushed: ", "neither green nor red", push},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -166,5 +169,87 @@ func TestCommitPushIsRefusedBeforeTheCommit(t *testing.T) {
 				t.Errorf("nothing moved: %v", stood)
 			}
 		})
+	}
+}
+
+// a peer switches the checkout while the commit waits for its turn, or while its hooks run
+func TestACommitNeverFollowsAPeersSwitch(t *testing.T) {
+	t.Parallel()
+	const peer = "git -c user.name=p -c user.email=p@example.com commit -q --allow-empty --no-verify -m 'peer wip'"
+	for _, c := range []struct{ name, turn, hook, says string }{
+		{"in the wait", "git switch -q -c peer-wip; " + peer, "", "went from side to peer-wip while the commit waited"},
+		{"in the wait, no --push", "git switch -q -c peer-wip; " + peer, "", "went from side to peer-wip while the commit waited"},
+		{"in the ci jobs of main", "", "", "went from main to peer-wip while the commit waited"},
+		{"in the hooks", "", "git branch peer-wip; git symbolic-ref HEAD refs/heads/peer-wip", "the checkout left side while the hooks ran"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			cwd, origin := pushWorld(t, "side", false)
+			held, root, args := originHolds(t, origin, "side"), t.TempDir(), []string{"lane", "commit", "--push"}
+			if strings.HasSuffix(c.name, "no --push") {
+				args = args[:2]
+			}
+			paths := []string{"readme.txt"}
+			if strings.HasSuffix(c.name, "of main") {
+				gitT(t, cwd, "checkout", "-q", "-B", "main")
+				write(t, filepath.Join(cwd, "mod/go.mod"), "module m\n\ngo 1.27\n")
+				write(t, filepath.Join(cwd, "mod/m_test.go"), "package m\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestM(t *testing.T) {\n\tif out, err := exec.Command(\"git\", \"-C\", \""+cwd+"\", \"switch\", \"-q\", \"-c\", \"peer-wip\").CombinedOutput(); err != nil {\n\t\tt.Fatal(string(out))\n\t}\n}\n")
+				paths = append(paths, "mod/go.mod", "mod/m_test.go")
+			}
+			write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\n[ -e "+root+"/once ] || { : > "+root+"/once; cd "+cwd+"; "+cmp.Or(c.turn, ":")+"; } >&2\necho "+gateQueueReady+"\nread code\n")
+			write(t, filepath.Join(cwd, ".git/hooks/pre-commit"), "#!/bin/sh\n"+c.hook+"\n")
+			env := append(ciAnswers(t, `[]`, ""), "X_FRAME_ROOT="+root, "X_GATE_TURN=1", "GATE_QUEUE_HELD=", "X_STATE="+t.TempDir())
+			if c.turn+c.hook == "" {
+				env = append(ciAnswers(t, `[]`, ""), "X_STATE="+t.TempDir())
+			}
+
+			got := xIn(t, cwd, env, slices.Concat(args, []string{message(t), "--"}, paths)...)
+
+			if got.code != 1 || !strings.Contains(got.stdout, c.says) || originHolds(t, origin, "side") != held {
+				t.Errorf("exit %d, side on origin stands: %v\n%s%s", got.code, originHolds(t, origin, "side") == held, got.stdout, got.stderr)
+			}
+		})
+	}
+}
+
+// under --repo each next names that repo, never the folder the caller stands in; a repo with no ci.yml has no run to wait for
+func TestCommitPushToAnotherRepo(t *testing.T) {
+	t.Parallel()
+	cwd, _ := pushWorld(t, "side", false)
+	gitT(t, cwd, "checkout", "-q", "-B", "main")
+	hooks := func(gate string) {
+		write(t, filepath.Join(cwd, gateQueueScript), "#!/bin/sh\n"+gate+"\n")
+		write(t, filepath.Join(cwd, "lefthook.yaml"), "pre-push:\n  commands:\n    link:\n      run: "+gateQueueScript+" --checkout true\n")
+	}
+	other := repo(t)
+	commitIt := func(env []string) ran {
+		return xIn(t, other, env, "lane", "commit", "--repo", cwd, "--push", message(t), "--", "readme.txt")
+	}
+	hooks("exit 1")
+	if got := commitIt(ciAnswers(t, `[]`, "")); got.code != 1 || !strings.HasSuffix(got.next, "then cd "+quote(realPath(t, cwd))+" && x lane push --wait-ci --apply") {
+		t.Errorf("a red gate: exit %d, next %q\n%s", got.code, got.next, got.stdout)
+	}
+	hooks("exit 0")
+	write(t, filepath.Join(cwd, "readme.txt"), "third\n")
+	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls": `[]`})
+	if got := commitIt(append(ciAnswers(t, `[]`, ""), "X_GITHUB_URL="+server.URL)); got.code != 0 || !strings.Contains(got.stdout, "no ci.yml") {
+		t.Errorf("no ci.yml: exit %d\n%s", got.code, got.stdout)
+	}
+}
+
+// codie's app reads 404 for a repo it is not installed on too
+func TestOnlyACommitThatIsHereCanLackCI(t *testing.T) {
+	t.Parallel()
+	cwd, origin := pushWorld(t, "side", false)
+	head := gitT(t, cwd, "rev-parse", "HEAD")
+	other := filepath.Join(t.TempDir(), "other")
+	gitT(t, cwd, "clone", "-q", "-b", "side", origin, other)
+	write(t, filepath.Join(other, ".github/workflows/ci.yml"), "on: push\n")
+	commitAll(t, other)
+	gitT(t, other, "push", "-q", origin, "HEAD:side")
+	for sha, want := range map[string]bool{head: true, gitT(t, other, "rev-parse", "HEAD"): false, strings.Repeat("1", 40): false} {
+		if got := lacksCI(cwd, "side", sha); got != want {
+			t.Errorf("%s: %v, want %v", short(sha), got, want)
+		}
 	}
 }
