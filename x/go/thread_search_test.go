@@ -46,8 +46,8 @@ func spoken(minute int, fields string) string {
 
 func (w searchWorld) search(args ...string) (data struct {
 	Rows []struct {
-		At, Who, Via, Text, Session string
-		IsCut                       bool
+		At, Who, Via, Text, About, Session string
+		IsCut                              bool
 	}
 	Found    int
 	IsCapped bool
@@ -74,7 +74,7 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 		spoken(1, `"type":"user","message":{"content":"Plum, typed"},"origin":{"kind":"human"}`),
 		spoken(2, `"type":"attachment","attachment":{"type":"queued_command","prompt":"plum, sent by the stash as his","origin":{"kind":"plugin","name":"x-mod-stash","asUser":true}}`),
 		spoken(3, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["now 10:00","🥎 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«plum one»\n«plum two»"]}`),
-		spoken(4, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked an ask. answer each\n- o2 🛎️ accepted · your note: «plum»"]}`),
+		spoken(4, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked 2 asks. answer each\n- o2 🛎️ accepted from herdr: the thread's plum ask (your pick: a plum) · his steer: «a ripe\nplum» · your note: «plum note»\n- o3 ↩️ rejected: b (your pick: plum c)"]}`),
 		spoken(5, plumCall), spoken(5, plumCall), spoken(6, plumCall),
 		spoken(7, `"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"dima wrote: plum, typed"}]},"toolUseResult":{}`),
 		spoken(8, `"type":"assistant","message":{"id":"m3","content":[{"type":"text","text":"your plum is in"},{"type":"tool_use","id":"toolu_2","name":"SendMessage","input":{"to":"clio","message":"the plum landed"}}]}`),
@@ -88,13 +88,20 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 		spoken(16, `"type":"user","promptSource":"sdk","message":{"content":"a plum a script asked claude -p"}`),
 		spoken(17, `"type":"user","entrypoint":"sdk-cli","message":{"content":"an older script's plum"}`),
 		spoken(18, `"type":"user","entrypoint":"cli","message":{"content":"a plum typed before origins"}`),
+		spoken(19, `"type":"user","message":{"content":"The x-mod-stash plugin sent a message:\norbit: dima marked an ask. answer each\n- o4 🛎️ accepted: x (your pick: y) · his steer: «plum again»\n\n🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:\n«plum three»\n\nThis is how Claude Code surfaces a prompt a plugin submits, no plum"},"origin":{"kind":"plugin","name":"x-mod-stash"}`),
+		spoken(20, `"type":"user","message":{"content":"The x-mod-stash plugin sent a message:\nkeep-hot plum"},"origin":{"kind":"plugin","name":"x-mod-stash"}`),
+		spoken(21, `"type":"user","message":{"content":[{"type":"text","text":"<system-reminder>\na plum link\n</system-reminder>"},{"type":"text","text":"plum on the desktop"}]},"origin":{"kind":"human"}`),
+		spoken(22, `"type":"user","message":{"content":"<bash-input>eat plum</bash-input><bash-stdout>plum gone</bash-stdout>"},"origin":{"kind":"human"}`),
+		spoken(23, `"type":"user","message":{"content":"<plum>@a.b"},"origin":{"kind":"human"}`),
+		spoken(24, `"type":"user","message":{"content":"<wake reason=\"plum\">"},"origin":{"kind":"human"}`),
+		spoken(25, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["🌔 phases: dima left a steer on your phases; take it into account in this reply.\nhis steer: «plum first»"]}`),
 		`{"type":"assistant","message":{"id":"m4","content":[{"type":"text","text":"half a plum`,
 	)
 	for _, c := range []struct {
 		who  string
 		want []string
 	}{
-		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "- o2 🛎️ accepted · your note: «plum»", "/rename plum", "a plum typed before origins"}},
+		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "o2 🛎️ accepted from herdr · «a ripe\nplum»", "/rename plum", "a plum typed before origins", "o4 🛎️ accepted · «plum again»", "plum three", "plum on the desktop", "! eat plum", "<plum>@a.b", "plum first"}},
 		{"thread", []string{"your plum is in"}},
 		{"sent", []string{"to clio: the plum landed"}},
 		{"tool", []string{`Bash grep "plum" a.txt`, "→ dima wrote: plum, typed"}},
@@ -110,13 +117,18 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 			texts = append(texts, row.Text)
 		}
 		if c.who == "" {
-			if len(texts) != 12 || !slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, "plum from a peer") }) {
-				t.Errorf("no --who: %d rows, want the eleven and the peer's: %q", len(texts), texts)
+			if len(texts) != 18 || !slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, "plum from a peer") }) {
+				t.Errorf("no --who: %d rows, want the seventeen and the peer's: %q", len(texts), texts)
 			}
 			continue
 		}
 		if code != 0 || !slices.Equal(texts, c.want) {
 			t.Errorf("--who %s: exit %d %s\n got %q\nwant %q", c.who, code, failed, texts, c.want)
+		}
+	}
+	for words, about := range map[string]string{"o2 🛎️ accepted": "the thread's plum ask", "o3 ↩️ rejected": "b", "/rename plum": "", "to clio: the plum": ""} {
+		if data, _, _ := w.search(searchedSID, words); len(data.Rows) != 1 || data.Rows[0].About != about {
+			t.Errorf("a row's own words find it, %s: %+v", words, data.Rows)
 		}
 	}
 	if data, _, _ := w.search(searchedSID, `"plum"`); len(data.Rows) != 1 || data.Rows[0].Who != "tool" {
@@ -168,6 +180,7 @@ func TestThreadSearchLeavesNoWordInTheTrace(t *testing.T) {
 			t.Fatalf("%q: exit %d %s, %+v", argv, code, failed, data.Rows)
 		}
 	}
+	xIn(t, w.home, w.env, "as", "codie", "thread", "search", searchedSID, "FRM-9876")
 	files, _ := filepath.Glob(filepath.Join(w.home, "state", "traces", "*"))
 	if len(files) != 1 {
 		t.Fatalf("no trace to read: %q", files)
@@ -195,6 +208,7 @@ func TestThreadSearchRefusals(t *testing.T) {
 		{[]string{searchedSID, "--who", "clio"}, 2, "dima, thread, sent, tool"},
 		{[]string{searchedSID, "--since", "soon"}, 2, "14:30"},
 		{[]string{searchedSID, "--limit", "0"}, 2, "1 or more"},
+		{[]string{searchedSID, "--since", "1h", "--until", "2h"}, 2, "before --since"},
 		{[]string{"aaaaaaaa"}, 1, siblingSID},
 		{[]string{"bbbbbbbb"}, 1, "no transcript"},
 		{[]string{"a stopped thread"}, 1, "by its session id"},
@@ -205,6 +219,41 @@ func TestThreadSearchRefusals(t *testing.T) {
 	}
 	if data, _, failed := w.search("aaaaaaaa-2222"); len(data.Rows) != 1 {
 		t.Errorf("a stopped thread by its id's start: %s", failed)
+	}
+}
+
+// a forked thread carries its parent's lines, and a call's list its quotes
+func TestThreadSearchCountsAForksLineOnce(t *testing.T) {
+	t.Parallel()
+	asked := spoken(2, `"type":"assistant","message":{"id":"m2","content":[{"type":"tool_use","id":"toolu_9","name":"Ask","input":{"list":[{"q":"say \"fig\" twice"}]}}]}`)
+	w := newSearchWorld(t, spoken(1, `"type":"user","message":{"content":"a fig"},"origin":{"kind":"human"}`), asked)
+	write(t, filepath.Join(w.projects, "-c", "cccccccc-1111-4111-8111-111111111111.jsonl"), strings.Replace(read(t, filepath.Join(w.projects, "-a", searchedSID+".jsonl")), "u-1", "u-9", 1))
+	if data, _, _ := w.search("--all", "fig"); len(data.Rows) != 2 || data.Found != 0 {
+		t.Errorf("want the line and the call once each: %+v", data)
+	}
+	if data, _, _ := w.search(searchedSID, `say "fig" twice`); len(data.Rows) != 1 {
+		t.Errorf("quoted words inside a list: %+v", data)
+	}
+}
+
+// a clock time after --until ends the window that --since began, or today
+func TestSearchWindowByTheClock(t *testing.T) {
+	t.Parallel()
+	noon := time.Date(2026, 12, 24, 12, 0, 0, 0, time.Local)
+	for _, c := range []struct{ since, until, from, to string }{
+		{"", "23:57", "", "24 23:57"}, {"", "9:00", "", "24 09:00"}, {"10:00", "11:00", "24 10:00", "24 11:00"},
+		{"22:00", "23:57", "23 22:00", "23 23:57"}, {"22:00", "9:00", "23 22:00", "24 09:00"}, {"10:00", "23:57", "24 10:00", "24 23:57"},
+	} {
+		s, _, _ := readThreadSearch([]string{"none", "x"}, Flags{"since": c.since, "until": c.until}, noon)
+		at := func(at time.Time) string {
+			if at.IsZero() {
+				return ""
+			}
+			return at.Format("2 15:04")
+		}
+		if at(s.since) != c.from || at(s.until) != c.to {
+			t.Errorf("--since %q --until %q: %q to %q, want %q to %q", c.since, c.until, at(s.since), at(s.until), c.from, c.to)
+		}
 	}
 }
 

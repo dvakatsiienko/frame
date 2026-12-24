@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"path/filepath"
 	"regexp"
@@ -32,7 +33,7 @@ type threadSearch struct {
 	since, until time.Time
 	limit        int
 	isFull       bool
-	// the words as a transcript's json holds them, lower case
+	// the longest run of letters and digits in the words, lower case: what a line's bytes must hold, however a row joins or unescapes them
 	raw []byte
 }
 
@@ -48,9 +49,9 @@ func threadSearchRun(r *Run, args []string, flags Flags) (any, error) {
 	}
 	r.Open(plural(len(files), "transcript"))
 	var hits []searchHit
-	found := 0
+	found, seen := 0, map[string]bool{}
 	for _, file := range files {
-		rows, count, err := search.in(file)
+		rows, count, err := search.in(file, seen)
 		if err != nil {
 			return nil, &Fail{Msg: home(file) + " did not read: " + err.Error(), Next: "ls -la " + quote(file)}
 		}
@@ -68,6 +69,10 @@ func threadSearchRun(r *Run, args []string, flags Flags) (any, error) {
 		row := ordered{{"at", sinceStamp(hit.At)}, {"who", hit.Who}, {"text", text}}
 		if hit.Via != "" {
 			row = append(row, kv{"via", hit.Via})
+		}
+		if hit.About != "" {
+			about := []rune(oneLine(hit.About))
+			row = append(row, kv{"about", string(about[:min(len(about), searchCut)])})
 		}
 		if isCut {
 			row = append(row, kv{"isCut", true})
@@ -116,10 +121,25 @@ func readThreadSearch(args []string, flags Flags, now time.Time) (threadSearch, 
 			continue
 		}
 		at, ok := searchTime(raw, now)
+		// a clock time ends the window that began before it: the first one after --since, or today's
+		if clock, err := time.Parse("15:04", raw); err == nil && edge.flag == "until" {
+			from := s.since.Local()
+			if s.since.IsZero() {
+				from = now.Local().Truncate(0)
+				from = time.Date(from.Year(), from.Month(), from.Day(), 0, 0, 0, 0, time.Local)
+			}
+			at = time.Date(from.Year(), from.Month(), from.Day(), clock.Hour(), clock.Minute(), 0, 0, time.Local)
+			if at.Before(from) {
+				at = at.AddDate(0, 0, 1)
+			}
+		}
 		if !ok {
 			return s, nil, usageFail("--"+edge.flag+" takes a clock time like 14:30, "+sinceForms, verb+" --help")
 		}
 		*edge.at = at
+	}
+	if !s.until.IsZero() && s.until.Before(s.since) {
+		return s, nil, usageFail("--until is before --since", verb+" --help")
 	}
 	isAll := flags["all"] == true
 	var words []string
@@ -138,8 +158,8 @@ func readThreadSearch(args []string, flags Flags, now time.Time) (threadSearch, 
 	}
 	if len(words) == 1 {
 		s.words = words[0]
-		quoted := marshal(s.words)
-		s.raw = bytes.ToLower([]byte(quoted[1 : len(quoted)-1]))
+		runs := strings.FieldsFunc(s.words, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+		s.raw = []byte(strings.ToLower(slices.MaxFunc(append(runs, ""), func(a, b string) int { return cmp.Compare(len(a), len(b)) })))
 	}
 	if isAll {
 		if s.since.IsZero() {
@@ -206,9 +226,9 @@ func threadTranscript(key string, now time.Time) (string, error) {
 	return "", &Fail{Refused: true, Msg: "that name is worn by " + strings.Join(ids, " and ") + ": name one by its session id", Next: "x thread search " + ids[0]}
 }
 
-// the newest hits of one file, newest first, and how many there are; with no words it stops once it holds the limit
-func (s threadSearch) in(file string) (hits []saidRow, found int, err error) {
-	seen := map[string]bool{}
+// the newest hits of one file, newest first, and how many there are; with no words it stops once it holds the limit. seen holds every row
+// a search took, by its block and by its moment: a forked thread carries its parent's lines
+func (s threadSearch) in(file string, seen map[string]bool) (hits []saidRow, found int, err error) {
 	err = linesBackward(file, func(line []byte) bool {
 		if !s.mayHold(line) {
 			return true
@@ -219,10 +239,11 @@ func (s threadSearch) in(file string) (hits []saidRow, found int, err error) {
 			return true
 		}
 		for _, row := range slices.Backward(saidIn(entry)) {
-			if !s.isHit(row) || seen[row.Key] {
+			moment := row.At.Format(time.RFC3339Nano) + " " + row.Who + " " + row.Text
+			if !s.isHit(row) || seen[row.Key] || seen[moment] {
 				continue
 			}
-			seen[row.Key] = true
+			seen[row.Key], seen[moment] = true, true
 			if found++; len(hits) < s.limit {
 				hits = append(hits, row)
 			}
@@ -243,7 +264,7 @@ func (s threadSearch) mayHold(line []byte) bool {
 			return false
 		}
 	}
-	return s.words == "" || bytes.Contains(bytes.ToLower(line), s.raw)
+	return len(s.raw) == 0 || bytes.Contains(bytes.ToLower(line), s.raw)
 }
 
 func (s threadSearch) isInWindow(at time.Time) bool {

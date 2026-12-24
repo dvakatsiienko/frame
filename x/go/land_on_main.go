@@ -40,7 +40,8 @@ func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 		}
 		landed, err := landBranch(r, branch, waits)
 		// github's main holds it, whatever ci said after
-		if branch.Pushed != nil {
+		hasWords := flagString(flags, "tell") != "" || flags["needs-him"] == true
+		if branch.Pushed != nil || err == nil && landsNothing(plan) && hasWords {
 			tellOperator(flags, news, func() string { return cmp.Or(ticketTitle(news.Ticket), branch.Branch) })
 		}
 		return landed, err

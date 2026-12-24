@@ -64,12 +64,13 @@ func checkUpdates(r *Run, flags Flags) (ordered, error) {
 	if err != nil {
 		return nil, updatesUnread(err)
 	}
-	since := began.Add(-checkFirst)
+	since, isFirst := began.Add(-checkFirst), true
 	for _, event := range events {
 		if event.Kind == "checked" {
-			since = time.UnixMilli(event.At)
+			since, isFirst = time.UnixMilli(event.At), false
 		}
 	}
+	from := since
 	since = since.Add(-checkSlack)
 
 	var happened []updateEvent
@@ -109,6 +110,9 @@ func checkUpdates(r *Run, flags Flags) (ordered, error) {
 	notes := slices.Clone(added)
 	if len(unread) == 0 {
 		notes = append(notes, updateEvent{Kind: "checked", At: began.UnixMilli()})
+	} else if isFirst {
+		// the next check looks from here again, not from its own day before
+		notes = append(notes, updateEvent{Kind: "checked", At: from.UnixMilli()})
 	}
 	if err := appendEvents(updatesPath(), notes...); err != nil {
 		return nil, updatesUnread(err)
@@ -123,8 +127,8 @@ func (u updateEvent) isSameNews(old updateEvent) bool {
 	if u.Sha != "" {
 		return old.Sha == u.Sha && old.holdsWordsOf(u)
 	}
-	gap := time.Duration(max(old.At-u.At, u.At-old.At)) * time.Millisecond
-	return old.Ticket == u.Ticket && gap <= checkSlack
+	// a door may tell a close long after it: any telling since then holds it
+	return old.Ticket == u.Ticket && old.At >= u.At-checkSlack.Milliseconds()
 }
 
 // landingsSince is what the doors' own record holds that is on github and not on the list yet. a checkout that does not read is named,

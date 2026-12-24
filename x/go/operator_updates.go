@@ -12,6 +12,9 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 // what dima has not seen yet: one file of events, added, shown and seen, that no thread's reset loses
@@ -57,6 +60,8 @@ type updateEvent struct {
 	Home string `json:"home,omitempty"`
 	// the branch that landed, on the same record: what it lands later says what a refused push of it could not
 	Branch string `json:"branch,omitempty"`
+	// it happened now, whatever the same words told before: a ticket closed again after it was opened
+	isNews bool
 	// a print or a «seen»: whose session, whether it began the list anew, and the events of each number it covered
 	Session string        `json:"session,omitempty"`
 	IsFirst bool          `json:"isFirst,omitempty"`
@@ -237,13 +242,13 @@ type updateList struct {
 	entries []updateEntry
 	// the events each number stood for at this session's last print of it
 	printed map[int][]string
-	// the numbers this session printed since it last began the list
-	paged map[int]bool
+	// the events this session printed since it last began the list
+	paged map[string]bool
 }
 
 func readUpdates(session string) (updateList, error) {
 	events, err := readEvents(updatesPath())
-	list := updateList{events: events, printed: map[int][]string{}, paged: map[int]bool{}}
+	list := updateList{events: events, printed: map[int][]string{}, paged: map[string]bool{}}
 	numbers, seen := map[string]int{}, map[string]bool{}
 	for _, event := range events {
 		switch event.Kind {
@@ -263,7 +268,10 @@ func readUpdates(session string) (updateList, error) {
 				clear(list.paged)
 			}
 			for _, one := range event.Entries {
-				list.printed[one.N], list.paged[one.N] = one.Events, true
+				list.printed[one.N] = one.Events
+				for _, id := range one.Events {
+					list.paged[id] = true
+				}
 			}
 		case "seen":
 			for _, one := range event.Entries {
@@ -333,7 +341,10 @@ func isOperatorAway() bool {
 	return fleet.Afk.On
 }
 
-func printSession() string { return os.Getenv("CLAUDE_CODE_SESSION_ID") }
+// printSession is whose prints a «seen» may cover: a session, or the shell a call came from
+func printSession() string {
+	return cmp.Or(os.Getenv("CLAUDE_CODE_SESSION_ID"), "shell "+strconv.Itoa(os.Getppid()))
+}
 
 func callerName() string {
 	store, _ := readThreadStore(threadStorePath())
@@ -367,7 +378,7 @@ func addUpdate(u updateEvent) (added updateEvent, isNew bool, err error) {
 	}
 	defer release()
 	u.Kind, u.ID, u.At, u.By, u.Away = "added", randomUUID()[:13], time.Now().UnixMilli(), callerName(), isOperatorAway()
-	if u.Source != "add" {
+	if u.Source != "add" && !u.isNews {
 		events, err := readEvents(updatesPath())
 		if err != nil {
 			return u, false, err
@@ -384,7 +395,7 @@ func tellOperator(flags Flags, u updateEvent, title func() string) {
 	if updatesPath() == "" {
 		return
 	}
-	u.Text, u.NeedsHim = strings.TrimSpace(flagString(flags, "tell")), flags["needs-him"] == true
+	u.Text, u.NeedsHim = plainWords(flagString(flags, "tell")), flags["needs-him"] == true
 	if u.Text == "" {
 		u.Text, u.NoWords = cmp.Or(title(), u.Ticket), true
 	}
@@ -403,7 +414,7 @@ func recordLanding(flags Flags, u updateEvent) {
 		return
 	}
 	u.Kind, u.At, u.Source, u.NeedsHim = "landing", time.Now().UnixMilli(), "landing", flags["needs-him"] == true
-	if told := strings.TrimSpace(flagString(flags, "tell")); told != "" {
+	if told := plainWords(flagString(flags, "tell")); told != "" {
 		u.Text = told
 	} else {
 		u.NoWords = true
@@ -413,15 +424,25 @@ func recordLanding(flags Flags, u updateEvent) {
 	}
 }
 
-// his own close is no news to him
-func tellOfClose(flags Flags, actor, state, id, title string) {
+// plainWords is one line with no color codes or other marks of a terminal
+func plainWords(text string) string {
+	return oneLine(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, ansi.Strip(text)))
+}
+
+// his own close is no news to him; was is the state the ticket left
+func tellOfClose(flags Flags, actor, was, state, id, title string) {
 	if closes(state) && actor != "dima" {
-		tellOperator(flags, updateEvent{Ticket: id, Source: "close"}, func() string { return title })
+		tellOperator(flags, updateEvent{Ticket: id, Source: "close", isNews: !closes(was)}, func() string { return title })
 	}
 }
 
 func operatorUpdatesAdd(r *Run, args []string, flags Flags) (any, error) {
-	text, ticket := oneLine(args[0]), strings.ToUpper(flagString(flags, "ticket"))
+	text, ticket := plainWords(args[0]), strings.ToUpper(flagString(flags, "ticket"))
 	if text == "" {
 		return nil, usageFail("the line is empty", "x operator-updates add --help")
 	}
@@ -466,7 +487,10 @@ func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 	away, here := list.waiting()
 	left, later := away, 0
 	if isMore {
-		isPaged := func(e updateEntry) bool { return list.paged[e.n] }
+		// fresh news of a number he was shown brings it again
+		isPaged := func(e updateEntry) bool {
+			return !slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return !list.paged[u.ID] })
+		}
 		away, here = slices.DeleteFunc(away, isPaged), slices.DeleteFunc(here, isPaged)
 		// what was told while he was here waits until the away ones are through
 		if left, later = away, len(here); len(away) == 0 {

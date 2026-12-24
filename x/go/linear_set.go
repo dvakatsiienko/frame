@@ -320,7 +320,7 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
 		return nil, &Fail{Msg: "linear did not take the update to " + id, Next: "x linear read " + id}
 	}
-	tellOfClose(flags, actor, given["state"], issue.Identifier, issue.Title)
+	tellOfClose(flags, actor, issue.State.Name, given["state"], issue.Identifier, issue.Title)
 	if r.human {
 		lines := []string{ui.ok.Render("✓ ") + ui.fg.Render("set "+id+" as "+actor)}
 		for _, c := range changes {

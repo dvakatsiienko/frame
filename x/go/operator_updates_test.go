@@ -124,6 +124,12 @@ func TestUpdatesComeUntilHeSawThem(t *testing.T) {
 	wantLines(t, "after seen", after, "10 line 10!", "15 a fifteenth!", "7 line 7", "8 line 8", "11 line 11")
 	rest, _ := w.lines("a", "--more")
 	wantLines(t, "news of a ticket he saw", rest, "4 line 4, and more", "1 line 1", "5 line 5", "9 line 9")
+	// fresh news of a number this session was shown, seen or not, comes by its next --more
+	w.run("a", "seen", "4")
+	w.run("writer", "add", "line 4, once more", "--ticket", "FRM-4", "--needs-him")
+	w.run("writer", "add", "line 1, louder", "--ticket", "FRM-1")
+	rest, _ = w.lines("a", "--more")
+	wantLines(t, "fresh news of old numbers", rest, "4 line 4, once more!", "1 line 1, louder + line 1")
 	if got := w.run("writer", "add", "x", "--notice", "--needs-him"); got.code != 2 {
 		t.Errorf("a notice that needs him: exit %d", got.code)
 	}
@@ -192,13 +198,13 @@ func TestALandingAndItsCloseAreOneUpdate(t *testing.T) {
 		t.Fatalf("exit %d, want ci's red after the landing\n%s", got.code, got.stdout)
 	}
 	// a close reads its lane's landing: never the real checkout's
-	root := t.TempDir()
+	root, state := t.TempDir(), "In Progress"
 	closeIt := func(more ...string) ran {
 		server := newFakeLinear(t, func(call gqlCall) string {
 			if strings.Contains(call.Query, "mutation") {
 				return `{"data":{"issueUpdate":{"success":true}}}`
 			}
-			return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"the ticket's title","priority":3,"state":{"name":"In Progress"},"labels":{"nodes":[]},
+			return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"the ticket's title","priority":3,"state":{"name":"` + state + `"},"labels":{"nodes":[]},
 				"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"}]}},"projectMilestone":null},"body":{"description":"no wish"}}}`
 		})
 		_, got := runLinear(t, server, append(slices.Clone(w.env), "X_FRAME_ROOT="+root), append([]string{"linear", "set", "FRM-1", "--state", "Done"}, more...)...)
@@ -209,7 +215,8 @@ func TestALandingAndItsCloseAreOneUpdate(t *testing.T) {
 	}
 	lines, _ := w.lines("a")
 	wantLines(t, "a close with no words is told beside them", lines, "1 closed: the ticket's title + the search works!")
-	closeIt("--tell", "and its ticket is closed")
+	state = "Done"
+	closeIt("--tell", "\x1b[31mand its\x1b[0m ticket\nis closed")
 	lines, _ = w.lines("a")
 	wantLines(t, "one entry, the newest first", lines, "1 and its ticket is closed + closed: the ticket's title + the search works!")
 	w.run("a", "seen", "1")
@@ -217,9 +224,20 @@ func TestALandingAndItsCloseAreOneUpdate(t *testing.T) {
 	if lines, _ = w.lines("a"); len(lines) != 0 {
 		t.Errorf("the same words again are no news: %q", lines)
 	}
-	closeIt("--tell", "a second door")
+	state = "In Progress"
+	closeIt("--tell", "and its ticket is closed")
 	lines, _ = w.lines("a")
-	wantLines(t, "new words after seen", lines, "1 a second door")
+	wantLines(t, "opened and closed again, with the same words", lines, "1 and its ticket is closed")
+	w.run("a", "seen", "1")
+	if got := lane.land(t, "--apply"); got.data["decision"] != landedAlready {
+		t.Fatalf("want it landed already: %s", got.stdout)
+	}
+	if lines, _ = w.lines("a"); len(lines) != 0 {
+		t.Errorf("landed already, with no words: %q", lines)
+	}
+	lane.land(t, "--apply", "--tell", "a second door")
+	lines, _ = w.lines("a")
+	wantLines(t, "landed already, with new words", lines, "1 a second door")
 
 	if got := closeIt("--as", "dima", "--tell", "his own"); got.code != 0 || strings.Contains(read(t, w.list()), "his own") {
 		t.Errorf("his own close is no news to him: exit %d", got.code)
@@ -255,8 +273,8 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 	if err := os.Remove(w.list()); err != nil {
 		t.Fatal(err)
 	}
-	// a close a door told, its clock two minutes off linear's, and he saw it
-	told := updateEvent{Kind: "added", ID: "told", At: time.Now().Add(-38 * time.Minute).UnixMilli(), Ticket: "FRM-5", Text: "told", Source: "close"}
+	// a close a door told half an hour after it, and he saw it
+	told := updateEvent{Kind: "added", ID: "told", At: time.Now().Add(-8 * time.Minute).UnixMilli(), Ticket: "FRM-5", Text: "told", Source: "close"}
 	if err := appendEvents(w.list(), told, updateEvent{Kind: "seen", Entries: []shownUpdate{{1, []string{"told"}}}}); err != nil {
 		t.Fatal(err)
 	}
@@ -277,6 +295,8 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 
 	write(t, filepath.Join(bin, "silent"), "")
 	lines, got := w.lines("a", "--check")
+	firstFrom := got.data["checkedSince"]
+	time.Sleep(1100 * time.Millisecond)
 	wantLines(t, "github silent", lines, "2 told into the void + closed: by hand", "3 closed: given up")
 	if unread := fmt.Sprint(got.data["unread"]); !strings.Contains(unread, "github frame: gh: no route") || !strings.Contains(unread, "github bytes: no answer in 700ms") || got.data["found"] != float64(3) {
 		t.Errorf("%v", got.data)
@@ -286,6 +306,9 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 	}
 	lines, got = w.lines("a", "--check")
 	wantLines(t, "github answers", lines, "4 landed: a page", "2 told into the void + closed: by hand", "3 closed: given up")
+	if got.data["checkedSince"] != firstFrom {
+		t.Errorf("the first checks look from %v, then %v: news slides out between them", firstFrom, got.data["checkedSince"])
+	}
 	if since, _ := sinceTime(got.data["checkedSince"].(string), time.Now()); time.Since(since) < 23*time.Hour {
 		t.Errorf("a check that missed a source moved the start on: %v", got.data["checkedSince"])
 	}

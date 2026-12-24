@@ -19,6 +19,8 @@ type saidRow struct {
 	Who  string
 	Via  string
 	Text string
+	// what an answer of his answers, in the thread's words
+	About string
 	// the block's own id, the same in every record that repeats it
 	Key string
 }
@@ -63,8 +65,12 @@ type saidBlock struct {
 }
 
 var (
-	// a hook's text, a command's caveat or an interrupt: never words he typed
-	notHisWords  = regexp.MustCompile(`^\s*(?:<[\w-]+>|\[Request interrupted)`)
+	// a hook's text, a command's caveat or an interrupt: never words he typed. a prompt that says it is his may open with any other tag
+	notHisWords  = regexp.MustCompile(`^\s*(?:<[\w-]+[ >]|\[Request interrupted)`)
+	machineWords = regexp.MustCompile(`^\s*(?:<(?:task-notification|local-command-[\w-]+|bash-(?:stdout|stderr)|wake|relay|project_claude_message|scheduled-task|herdr-setting|user-prompt-submit-hook)[ >]|\[Request interrupted)`)
+	// what an app puts before his words in the same prompt
+	appPreface   = regexp.MustCompile(`(?s)^\s*(?:<system-reminder>.*?</system-reminder>|<artifact-view-context\b.*?</artifact-view-context>)\s*`)
+	shellInput   = regexp.MustCompile(`(?s)^\s*<bash-input>(.*?)</bash-input>`)
 	pastedWords  = regexp.MustCompile(`^\s*<pasted_content\b`)
 	scriptedLine = regexp.MustCompile(`^\s*<hc from="`)
 	peerMessage  = regexp.MustCompile(`^\s*(?:Another Claude session sent a message[^\n]*\n)?\s*<cross-session-message\b`)
@@ -72,7 +78,15 @@ var (
 	commandName  = regexp.MustCompile(`<command-name>([^<]*)</command-name>`)
 	commandArgs  = regexp.MustCompile(`(?s)<command-args>(.*?)</command-args>`)
 	// his herdr words that joined a running turn, under whatever emoji the head has now (x-mod-stash's HERDR_WORDS_HEAD)
-	joinedHead = regexp.MustCompile(`^[^\s\w]+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n`)
+	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n`)
+	// his marks on orbit's asks (x-mod-stash's tickLines): the id and the mark are his, then the ask and the thread's own pick, his steer,
+	// the thread's own note
+	orbitHead   = regexp.MustCompile(`(?m)^(?:orbit: dima marked|[^\s\w]+ phases: dima) [^\n]*\n?`)
+	orbitAnswer = regexp.MustCompile(`(?m)^- (\w+) ([^\s\w]+ (?:accepted|rejected)(?: from herdr)?|wrong)(?:: |$)`)
+	hisSteer    = regexp.MustCompile(`(?s)(?:^|\) · |\n)his steer: «(.*?)»(?: · your note: «|\s*$)`)
+	// how claude code wraps a prompt a plugin sent
+	pluginHead = regexp.MustCompile(`^The [\w-]+ plugin sent a message:\n`)
+	pluginTail = "\n\nThis is how Claude Code surfaces a prompt"
 )
 
 // his own words: typed at the prompt, or typed in herdr and handed over by x-mod-stash as his prompt; a claude code before
@@ -122,6 +136,13 @@ func (e transcriptEntry) userRows() []saidRow {
 }
 
 func (e transcriptEntry) promptRows(text string, origin *saidOrigin, whenNone bool) []saidRow {
+	for preface := appPreface.FindString(text); preface != ""; preface = appPreface.FindString(text) {
+		text = text[len(preface):]
+	}
+	if origin != nil && origin.Kind == "plugin" && origin.Name == "x-mod-stash" && !origin.AsUser {
+		text, _, _ = strings.Cut(pluginHead.ReplaceAllString(text, ""), pluginTail)
+		return e.joinedIn(text)
+	}
 	if peerMessage.MatchString(text) {
 		return []saidRow{e.row("peer", text, e.UUID)}
 	}
@@ -136,7 +157,14 @@ func (e transcriptEntry) promptRows(text string, origin *saidOrigin, whenNone bo
 		}
 		text = name[1]
 	}
-	isNotHis := notHisWords.MatchString(text) && !pastedWords.MatchString(text) || scriptedLine.MatchString(text)
+	if typed := shellInput.FindStringSubmatch(text); typed != nil {
+		text = "! " + typed[1]
+	}
+	notHis := notHisWords
+	if origin != nil && origin.Kind == "human" {
+		notHis = machineWords
+	}
+	isNotHis := notHis.MatchString(text) && !pastedWords.MatchString(text) || scriptedLine.MatchString(text)
 	if strings.TrimSpace(text) == "" || isNotHis || !origin.isHis(whenNone) {
 		return nil
 	}
@@ -181,21 +209,45 @@ func (e transcriptEntry) joinedRows() []saidRow {
 		lines = []string{line}
 	}
 	var rows []saidRow
-	add := func(via, text string) {
-		row := e.row("dima", text, e.UUID+" "+via+" "+text)
-		row.Via = via
+	for _, line := range lines {
+		rows = append(rows, e.joinedIn(line)...)
+	}
+	return rows
+}
+
+// joinedIn reads x-mod-stash's own text for what is his in it
+func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
+	add := func(via, said, about string) {
+		row := e.row("dima", said, e.UUID+" "+via+" "+said)
+		row.Via, row.About = via, about
 		rows = append(rows, row)
 	}
-	for _, line := range lines {
-		if head := joinedHead.FindString(line); head != "" {
-			said := strings.TrimSuffix(strings.TrimPrefix(line[len(head):], "«"), "»")
-			for one := range strings.SplitSeq(said, "»\n«") {
-				add("herdr", one)
-			}
+	if at := orbitHead.FindStringIndex(text); at != nil {
+		answers := text[at[1]:]
+		if joined := joinedHead.FindStringIndex(answers); joined != nil {
+			answers = answers[:joined[0]]
 		}
-		if strings.HasPrefix(line, "orbit: dima marked") {
-			_, answers, _ := strings.Cut(line, "\n")
-			add("orbit", answers)
+		starts := orbitAnswer.FindAllStringSubmatchIndex(answers, -1)
+		for i, start := range starts {
+			end := len(answers)
+			if i+1 < len(starts) {
+				end = starts[i+1][0]
+			}
+			said, rest := answers[start[2]:start[3]]+" "+answers[start[4]:start[5]], strings.TrimSpace(answers[start[1]:end])
+			if steer := hisSteer.FindStringSubmatch(rest); steer != nil {
+				said += " · «" + steer[1] + "»"
+			}
+			about, _, _ := strings.Cut(rest, " (your pick: ")
+			add("orbit", said, about)
+		}
+		if steer := hisSteer.FindStringSubmatch(answers); len(starts) == 0 && steer != nil {
+			add("orbit", steer[1], "phases")
+		}
+	}
+	if head := joinedHead.FindStringIndex(text); head != nil {
+		said, _, _ := strings.Cut(strings.TrimPrefix(text[head[1]:], "«"), "»\n\n")
+		for one := range strings.SplitSeq(strings.TrimSuffix(strings.TrimSpace(said), "»"), "»\n«") {
+			add("herdr", one, "")
 		}
 	}
 	return rows
@@ -224,20 +276,28 @@ func textOfBlocks(content json.RawMessage) string {
 	return strings.Join(texts, "\n")
 }
 
-// a call's arguments as a reader wants them: its strings unescaped, a lone command bare
+// a call's arguments as a reader wants them: its strings unescaped, inside a list too, a lone command bare
 func toolInput(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	var list []json.RawMessage
+	if json.Unmarshal(raw, &list) == nil {
+		parts := make([]string, len(list))
+		for i, one := range list {
+			parts[i] = toolInput(one)
+		}
+		return strings.Join(parts, ", ")
+	}
 	keys, values, err := orderedKeys(raw)
-	if err != nil {
+	if err != nil || len(keys) == 0 {
 		return string(raw)
 	}
 	parts := make([]string, len(keys))
 	for i, key := range keys {
-		var text string
-		if json.Unmarshal(values[key], &text) != nil {
-			text = string(values[key])
-		}
-		if parts[i] = key + ": " + text; key == "command" {
-			parts[i] = text
+		if parts[i] = key + ": " + toolInput(values[key]); key == "command" {
+			parts[i] = toolInput(values[key])
 		}
 	}
 	return strings.Join(parts, " · ")
