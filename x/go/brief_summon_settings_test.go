@@ -121,3 +121,43 @@ func TestBriefSummonSwitchesPromptSuggestionsOffForCrowOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, command, flag, want string }{
+		{"after a settings json that holds it", `--settings '{"run":"tail -n 5"}' -n 'a name' --model opus`, "-n", `'a name'`},
+		{"inside a quoted prompt alone", `-n x "run tail -n 5 --settings y" --remote-control`, "--settings", ""},
+		{"past a nested quote", `"$(cat "a -n b.md")" -n 'a name'`, "-n", `'a name'`},
+		{"past a substitution", `$(cat a -n b) -n "a name"`, "-n", `"a name"`},
+		{"past an escaped quote", `"say \"-n b" -n z`, "-n", "z"},
+		{"an apostrophe in double quotes", `"it's -n b" -n z`, "-n", "z"},
+		{"on a joined line", "--model opus \\\n-n z", "-n", "z"},
+		{"a value glued of two quotes", `-n 'a '"b" --model opus`, "-n", `'a '"b"`},
+		{"no value", "--model opus -n", "-n", ""},
+		{"a value that never closes", `-n 'a name`, "-n", "unclosed"},
+	} {
+		start, end := flagValueAt(c.command, 0, c.flag)
+		got := ""
+		if start >= 0 && end < 0 {
+			got = "unclosed"
+		} else if start >= 0 {
+			got = c.command[start:end]
+		}
+		if got != c.want {
+			t.Errorf("%s: read %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+// FRM-785 B9: « -n » in the json was read as the name, so the summon was refused with a cut command as its next
+func TestBriefSummonReadsTheNamePastASettingsJsonThatHoldsTheFlag(t *testing.T) {
+	t.Parallel()
+	w := newSummonWorld(t)
+	command := strings.Replace(codieArgv(w.repo, w.brief(t, goodBrief, true)), "claude ", `claude --settings '{"statusLine":{"command":"tail -n 5 x"}}' `, 1)
+
+	got := w.summon(t, command, "X_THREADS="+filepath.Join(t.TempDir(), "threads.json"), "X_SESSIONS="+t.TempDir())
+
+	if argv, _ := got.data["argv"].(string); got.code != 0 || !strings.Contains(argv, "tail -n 5 x") || !strings.Contains(argv, `"promptSuggestionEnabled":false`) {
+		t.Errorf("exit %d, want the summon planned with both settings:\n%s", got.code, got.stdout)
+	}
+}

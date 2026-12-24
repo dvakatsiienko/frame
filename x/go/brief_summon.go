@@ -422,7 +422,7 @@ func summonArgv(command string, record thread) (string, thread, error) {
 	if at == nil {
 		return "", record, usageFail("the claude call is quoted, so x cannot add its --session-id", "x brief summon "+quote(herdrClaude(command)))
 	}
-	if from, to := nameValueAt(command, at[1]); from >= 0 {
+	if from, to := flagValueAt(command, at[1], "-n"); to >= 0 {
 		typed, display := unquoted(command[from:to]), threadDisplay(record)
 		if typed != display {
 			fixed := command[:from] + quote(display) + command[to:]
@@ -457,26 +457,87 @@ func unquoted(word string) string {
 	return word
 }
 
-// nameValueAt is the byte span of the word after the claude call's first -n, quotes included; -1 when it has none
-func nameValueAt(command string, from int) (int, int) {
-	// from sits right after `claude `, so a space before it makes the first flag findable like any other
-	i := strings.Index(" "+command[from:], " -n ")
-	if i < 0 || from+i+3 >= len(command) {
-		return -1, -1
-	}
-	start := from + i + 3
-	if q := command[start]; q == '\'' || q == '"' {
-		end := strings.IndexByte(command[start+1:], q)
-		if end < 0 {
+// flagValueAt is the byte span of the word after the first flag of that name past from, quotes included; a flag named inside a quoted
+// word or a $( ) is text. -1 for start when there is none, for end when the word's quote never closes
+func flagValueAt(command string, from int, flag string) (start, end int) {
+	isValue := false
+	for at := from; ; {
+		at = wordStart(command, at)
+		if at == len(command) {
 			return -1, -1
 		}
-		return start, start + end + 2
+		stop := wordEnd(command, at)
+		if isValue {
+			return at, stop
+		}
+		if stop < 0 {
+			return -1, -1
+		}
+		isValue = command[at:stop] == flag
+		at = stop
 	}
-	end := strings.IndexAny(command[start:], " \t\n")
-	if end < 0 {
-		return start, len(command)
+}
+
+// the next word's first byte, a line the shell joins with a backslash read as a blank
+func wordStart(command string, at int) int {
+	for at < len(command) {
+		switch {
+		case strings.IndexByte(" \t\n", command[at]) >= 0:
+			at++
+		case strings.HasPrefix(command[at:], "\\\n"):
+			at += 2
+		default:
+			return at
+		}
 	}
-	return start, start + end
+	return at
+}
+
+// where the shell word that starts at at ends; -1 when a quote or a $( ) in it never closes
+func wordEnd(command string, at int) int {
+	for at >= 0 && at < len(command) {
+		switch c := command[at]; {
+		case strings.IndexByte(" \t\n", c) >= 0 || strings.HasPrefix(command[at:], "\\\n"):
+			return at
+		default:
+			at = pastUnit(command, at)
+		}
+	}
+	return at
+}
+
+// past one byte of shell text, or past the whole quote, backtick or $( ) that opens there; -1 when it never closes
+func pastUnit(command string, at int) int {
+	switch c := command[at]; {
+	case c == '\\':
+		return min(at+2, len(command))
+	case c == '\'' || c == '`':
+		if end := strings.IndexByte(command[at+1:], c); end >= 0 {
+			return at + end + 2
+		}
+		return -1
+	case c == '"':
+		for at++; at >= 0 && at < len(command); {
+			switch command[at] {
+			case '"':
+				return at + 1
+			case '\'':
+				at++
+			default:
+				at = pastUnit(command, at)
+			}
+		}
+		return -1
+	case strings.HasPrefix(command[at:], "$("):
+		for at += 2; at >= 0 && at < len(command); {
+			if command[at] == ')' {
+				return at + 1
+			}
+			at = pastUnit(command, at)
+		}
+		return -1
+	}
+	return at + 1
 }
 
 func summonRefused(failed []summonCheck, command string) error {
@@ -602,15 +663,10 @@ func withResumeFlags(command string) (string, error) {
 	if call == nil || at < 0 || at > call[0] {
 		return command, nil
 	}
-	start, end := at+len(resumeFlagsKey), len(command)
-	if start < len(command) && (command[start] == '\'' || command[start] == '"') {
-		close := strings.IndexByte(command[start+1:], command[start])
-		if close < 0 {
-			return command, nil
-		}
-		end = start + close + 2
-	} else if space := strings.IndexAny(command[start:], " \t\n"); space >= 0 {
-		end = start + space
+	start := at + len(resumeFlagsKey)
+	end := wordEnd(command, start)
+	if end < 0 {
+		return command, nil
 	}
 	argv := shellWords(command[call[0]:])
 	flags := resumeFlagList(argv, slices.IndexFunc(argv, isSummonPrompt))
@@ -729,22 +785,12 @@ func withoutPromptSuggestions(command string) (string, error) {
 		return command, nil
 	}
 	const key = "promptSuggestionEnabled"
-	flagAt := strings.Index(" "+command[at[1]:], " --settings ")
-	if flagAt < 0 {
+	from, to := flagValueAt(command, at[1], "--settings")
+	if from < 0 {
 		return command[:at[1]] + `--settings '{"` + key + `":false}' ` + command[at[1]:], nil
 	}
-	start := at[1] + flagAt + len(" --settings ") - 1
-	from, to := start, start
-	if start < len(command) && (command[start] == '\'' || command[start] == '"') {
-		end := strings.IndexByte(command[start+1:], command[start])
-		if end < 0 {
-			return "", usageFail("the --settings json is not closed", "x brief summon … --settings '{…}'")
-		}
-		to = start + end + 2
-	} else if end := strings.IndexAny(command[start:], " \t\n"); end >= 0 {
-		to = start + end
-	} else {
-		to = len(command)
+	if to < 0 {
+		return "", usageFail("the --settings json is not closed", "x brief summon … --settings '{…}'")
 	}
 	// a value not opening with { is a settings file: its json is read and merged into the one inline flag that replaces it
 	value := unquoted(command[from:to])
