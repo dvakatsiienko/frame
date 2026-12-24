@@ -1594,7 +1594,7 @@
       },
       "name": "operator-updates",
       "needsApply": false,
-      "purpose": "the first three things dima has not seen yet, what needs him first; printing marks nothing as seen",
+      "purpose": "the first three updates dima has not seen yet, what needs him first; printing marks nothing as seen",
       "touches": [
         "~/.local/state/x/operator-updates.jsonl — the list, a line added for each print",
         "~/.local/state/x/landings/landings.jsonl — the landing doors' own record, read by --check",
