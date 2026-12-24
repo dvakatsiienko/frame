@@ -235,7 +235,7 @@ jobs:
   tested:
     name: check + typecheck + test
     needs: [check, test]
-    if: always() && (github.ref != 'refs/heads/main' || needs.check.result != 'success' || needs.test.result != 'success')
+    if: always() && (github.ref == 'refs/heads/main' || needs.check.result != 'success' || needs.test.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -246,7 +246,7 @@ jobs:
     name: Test x
     needs: [reach, x]
     if: >-
-      always() && (github.ref != 'refs/heads/main' || !(needs.x.result == 'success' ||
+      always() && (github.ref == 'refs/heads/main' || !(needs.x.result == 'success' ||
       (needs.x.result == 'skipped' && needs.reach.result == 'success' && needs.reach.outputs.go == 'not needed')))
     runs-on: ubuntu-latest
     timeout-minutes: 2

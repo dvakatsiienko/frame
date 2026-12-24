@@ -47,3 +47,5 @@ his words from the recipe deleted on 2026-11-25 (PK-472:W32: «i ask for it once
 > i wish code storage had a cli, ideally, like gh. (2026-10-14)
 
 his standing calls: gitlab is out (archaic); the backup is codeberg-first until a run says otherwise; jj is tried in a bytes lane only.
+
+made up, for a trial: LS0tLS1CRUdJTiBtYWRlIHVwIGZvciBhIHRyaWFs
