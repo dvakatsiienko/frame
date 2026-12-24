@@ -513,14 +513,11 @@ type commandRef struct {
 // declared by the ticket anywhere in its body, not only under exit
 func exitCommands(body string) (refs []commandRef, newSpans, newFlags map[string]bool) {
 	newSpans, newFlags = map[string]bool{}, map[string]bool{}
-	fenced, inExit := false, false
+	inExit := false
+	fenced := fencedLines(body)
 	for i, line := range strings.Split(body, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "```") {
-			fenced = !fenced
-			continue
-		}
-		if fenced {
-			if inExit {
+		if fenced[i] {
+			if inExit && !fenceLine.MatchString(line) {
 				refs = append(refs, commandRef{i + 1, strings.TrimPrefix(strings.TrimSpace(line), "$ ")})
 			}
 			continue

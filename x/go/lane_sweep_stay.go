@@ -111,15 +111,8 @@ func isCommitEntry(did string) bool {
 // commit of its own. a branch past main holds commits, whatever its reflog says; at main, its reflog is the one witness, and
 // one that does not read says it has not begun
 func unendedBranchStay(main, ref string) string {
-	stashes, _ := gitIn(main, "stash", "list", "--format=%gs")
-	if !stashes.ok {
-		return "the stashes did not read"
-	}
-	for stash := range strings.SplitSeq(stashes.out, "\n") {
-		on, _, _ := strings.Cut(stash, ": ")
-		if on == "WIP on "+ref || on == "On "+ref {
-			return "a stash names its branch"
-		}
+	if why := stashStay(main, ref); why != "" {
+		return why
 	}
 	if !isLaneBranch(ref) || !isAncestor(main, "refs/heads/"+ref, "origin/main") {
 		return ""
@@ -131,6 +124,21 @@ func unendedBranchStay(main, ref string) string {
 		}
 	}
 	return "its lane has not begun: no commit of its own"
+}
+
+// a stash outlives its branch, but only the branch says what it was made on
+func stashStay(main, ref string) string {
+	stashes, _ := gitIn(main, "stash", "list", "--format=%gs")
+	if !stashes.ok {
+		return "the stashes did not read"
+	}
+	for stash := range strings.SplitSeq(stashes.out, "\n") {
+		on, _, _ := strings.Cut(stash, ": ")
+		if on == "WIP on "+ref || on == "On "+ref {
+			return "a stash names its branch"
+		}
+	}
+	return ""
 }
 
 // every process this user runs and the folder it works in, one read a sweep

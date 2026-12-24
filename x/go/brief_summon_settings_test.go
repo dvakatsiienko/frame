@@ -133,6 +133,8 @@ func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
 		{"an apostrophe in double quotes", `"it's -n b" -n z`, "-n", "z"},
 		{"on a joined line", "--model opus \\\n-n z", "-n", "z"},
 		{"a value glued of two quotes", `-n 'a '"b" --model opus`, "-n", `'a '"b"`},
+		{"past a heredoc with an apostrophe", "\"$(cat <<'EOF'\nit's -n b\nEOF\n)\" -n z", "-n", "z"},
+		{"joined by an equals sign", `--model opus --settings='{"a":1}'`, "--settings", `'{"a":1}'`},
 		{"no value", "--model opus -n", "-n", ""},
 		{"a value that never closes", `-n 'a name`, "-n", "unclosed"},
 	} {
@@ -145,6 +147,17 @@ func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
 		}
 		if got != c.want {
 			t.Errorf("%s: read %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestUnquotedReadsAWordAsTheProgramGetsIt(t *testing.T) {
+	t.Parallel()
+	for word, want := range map[string]string{
+		`'{"a":1}'`: `{"a":1}`, `"{\"a\":1}"`: `{"a":1}`, `'{"a":"it'\''s"}'`: `{"a":"it's"}`, `'a\b'`: `a\b`, `"a\b"`: `a\b`, `a\ b`: "a b", `plain`: "plain", ``: "", `'open`: "open",
+	} {
+		if got := unquoted(word); got != want {
+			t.Errorf("%s reads as %q, want %q", word, got, want)
 		}
 	}
 }

@@ -228,6 +228,7 @@ func TestBriefLintRules(t *testing.T) {
 		{"a rate with no n", "- passes in 95% of runs\n", true},
 		{"a rate with its n", "- passes in 95% of 40 runs\n", false},
 		{"an exit line with no surface", "## exit\n\n- the board looks right\n", true},
+		{"a list item in a tilde fence is no exit line", "## exit\n\n~~~\n- the board looks right\n~~~\n", false},
 		{"an exit line read after the merge", "## exit\n\n2. post-merge: dima sees the band\n", false},
 		{"an exit line naming a file", "## exit\n\n- the board in `x/go/boards.go` looks right\n", false},
 		{"an exit line naming a port", "## exit lines\n\n- localhost:7373 serves the map\n", false},

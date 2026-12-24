@@ -278,6 +278,10 @@ func TestKnownNamesAreCappedAndSayIt(t *testing.T) {
 	if got := knownNames("label", names, false); !strings.HasPrefix(got, "the labels are: label-00, ") || !strings.HasSuffix(got, "label-59, and more: these are the first 60") {
 		t.Errorf("said %q", got)
 	}
+	// linear holds «Todo» once a team
+	if got := knownNames("state", []string{"Todo", "Done", "Todo"}, false); got != "the states are: Done, Todo" {
+		t.Errorf("said %q, want each name once", got)
+	}
 }
 
 func TestAnUnknownLabelLeavesTheKnownOneInTheNext(t *testing.T) {

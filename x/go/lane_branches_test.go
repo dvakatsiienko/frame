@@ -112,7 +112,7 @@ func TestLandedApplyTakesATreeAtAMergedPrsHeadWhoseBranchGithubDeleted(t *testin
 // FRM-785 A13: what came to a merged branch between the landing's plan and its own turn keeps it, and the landing goes on
 func TestLandedApplyKeepsABranchTakenUpSinceItsPlan(t *testing.T) {
 	t.Parallel()
-	for _, c := range []struct{ name, says string }{{"a stash", "a stash names its branch"}, {"an open pr on it", "#9 is based on it"}, {"nothing", ""}} {
+	for _, c := range []struct{ name, says string }{{"a stash", "a stash names its branch"}, {"an open pr on it", "#9 is based on it"}, {"nothing", ""}, {"its delete by someone else", ""}} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w := newMergeWorld(t, "script/foo.ts")
@@ -121,6 +121,9 @@ func TestLandedApplyKeepsABranchTakenUpSinceItsPlan(t *testing.T) {
 			script := "touch " + planned
 			if c.name == "a stash" {
 				script += "; cd " + w.clone + " && echo kept > readme.txt && git stash store -m 'On codie/FRM-2-kept: mine' $(git stash create) && git checkout -q -- readme.txt"
+			}
+			if strings.HasPrefix(c.name, "its delete") {
+				script += "; cd " + w.clone + " && git push -q origin --delete codie/FRM-2-kept; git branch -q -D codie/FRM-2-kept"
 			}
 			w.withPackageManager(t, script)
 			w.hub.onRead = func(string) {
@@ -137,7 +140,7 @@ func TestLandedApplyKeepsABranchTakenUpSinceItsPlan(t *testing.T) {
 			got := w.landedAfterMerge(t, "--apply")
 
 			isKept := w.onClone(t, "codie/FRM-2-kept") && w.onOrigin(t, "codie/FRM-2-kept")
-			if !exists(planned) || isKept != (c.says != "") || (isKept && !strings.Contains(got.stdout, "codie/FRM-2-kept stays: "+c.says)) {
+			if !exists(planned) || isKept != (c.says != "") || (isKept && !strings.Contains(got.stdout, "codie/FRM-2-kept stays: "+c.says)) || (!isKept && strings.Contains(got.stdout, "codie/FRM-2-kept stays")) {
 				t.Errorf("exit %d, kept %v, want it to say %q\n%s", got.code, isKept, c.says, got.stdout)
 			}
 		})
