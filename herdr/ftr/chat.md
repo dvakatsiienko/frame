@@ -568,14 +568,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and a 💨 no open thread is left to end is over for the hold once he touches the Mac
   - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 4 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
 - ⬜ AFK darkens the screens, the «darkens the screens» row under «keeps the Mac open» (FRM-791)
-  - makes: `stash.afk.darkens-screens` in `settings.json`, off by default; `data/x-herdr-fleet-stats/dark-screens.json`, each screen's light and room control before the dark, there only while one is to be put back
+  - makes: `stash.afk.darkens-screens` in `settings.json`, off by default; `data/x-herdr-fleet-stats/dark-screens.json`, each screen's light and room control before the dark, there from the first dark to the end of that 💨
   - given the row on and the Mac held open, when 💨 takes effect, by his press or by the clock, then each screen's own light is at nothing within 10 s, none asleep and nothing locked; a screenshot stays as bright as before
   - given it is dark, when 💨 ends, the row or «keeps the Mac open» goes off, or the Mac goes on battery, then each screen has the light and the room control it had within 10 s
   - given a light he raises by a key while it is dark, then it stays, through the rest of 💨 and after it; the room control comes back at his touch or the end
   - given it is dark, when he touches the Mac, then the light and the room control come back within 10 s while 💨 and the hold stay; a touch in 💨's first 30 s is his leaving and changes nothing
   - given his touch lit it and 💨 stays on, when nobody touches the Mac for 10 minutes, then it goes dark again, the light he had by then the one to come back
   - given an agent's own click or key, then it is no touch: the same read as «turns off by itself», the log of the Mac's own mice, keyboards and trackpads
-  - given a landing or a herdr that is gone and back while it is dark, then the light put back is still the first one, never a zero; a file an older 💨 left is put back before today's light is written
+  - given a landing or a herdr that is gone and back while it is dark, then the light put back is still the first one, never a zero; a file an older 💨 left is put back before today's light is written; a kept file that no longer reads gives a black screen half its light
+  - given the power, the row or a file that did not read comes back within one 💨, or a herdr that starts while he works, then it goes dark only once nobody touched the Mac for 10 minutes, a light he raised left alone
+  - given one screen that fails to light, then the others are lit all the same, and it is tried again each tick with the light it had
   - given herdr gone while it is dark, then the light comes back by itself within 20 s, and it is dark again once herdr is back while 💨 lasts; by hand it is `betterdisplaycli set --hardwareBrightness=0.5 --name="Built-in Display"`, or the Mac's own brightness key
   - given a screen unplugged while dark, then it gets its light back within a minute of being seen again with 💨 over; one plugged in meanwhile, or one with no light of its own to set, is left alone
   - given BetterDisplay missing, closed, failing or hanging, then no light changes, one line says so in the mod's log, and the Mac is held open as before

@@ -7,10 +7,14 @@ import { isHoldDue } from './mac-hold.js';
 /** @typedef {import('./mac-hold.js').Clock} Clock */
 /** @typedef {import('./idle-clock.js').Afk} Afk */
 /** @typedef {import('./mac-hold.js').SettingsFile} SettingsFile */
-/** @typedef {{ auto: boolean, from: number, id: string, light: number }} Screen `auto`: the room sets its light; `from`: the 💨 that darkened it */
 /**
- * `at`: when it went dark; `isSet`: every screen of this 💨 had its zero; `isLit`: his touch brought the light back while 💨 stays;
- * `raised`: the screens he lit by a key, left alone for the rest of this 💨
+ * `auto`: the room sets its light; `from`: the 💨 that darkened it; `back`: its way back has begun, `light` until its light is set
+ * and `auto` with only the room control left, so a light that moves halfway is never taken for his key
+ * @typedef {{ auto: boolean, back?: 'auto' | 'light', from: number, id: string, light: number }} Screen
+ */
+/**
+ * `at`: when it went dark; `isSet`: every screen of this 💨 had its zero; `isLit`: the light came back while 💨 stays, by his touch or
+ * as the dark was not due for a while; `raised`: the screens he lit by a key, left alone for the rest of this 💨
  * @typedef {{ at: number, from: number, isLit: boolean, isSet: boolean, raised: string[], screens: Screen[] }} Dark
  */
 
@@ -24,22 +28,79 @@ const UNTOUCHED_MS = 10 * 60_000;
 export const CLI_LIMIT_MS = 3000;
 /** how long a dark that failed, or a light whose screen is unplugged, waits for its next try */
 const REST_MS = 60_000;
+/** the light of a screen left black by a file that no longer reads */
+const SAFE_LIGHT = 0.5;
 // longer than two ticks, so a slow one is no dead herdr
 const WAY_BACK_S = 12;
 
 /**
  * the way back with herdr gone: each tick starts one, and the last finds no newer and puts the light back itself. it ends by itself
- * and says so in its beat file, so a herdr that comes back while 💨 lasts darkens again. $1 its beat, then id, light, auto a screen
+ * and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens those again and no other. $1 its
+ * beat, then id, light, auto a screen
  */
 const WAY_BACK = `beat=$1; shift; own=$$-$(date +%s); echo "$own" > "$beat"; sleep ${ WAY_BACK_S }
 [ "$(cat "$beat")" = "$own" ] || exit 0
+lit=lit
 while [ $# -ge 3 ]; do
-  light=$(betterdisplaycli get --hardwareBrightness --UUID="$1")
+  for try in 1 2 3; do
+    light=$(betterdisplaycli get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
+    sleep 1
+  done
   [ "$3" = on ] && betterdisplaycli set --autoBrightness=on --UUID="$1"
-  case "$light" in 0|0.0) betterdisplaycli set --hardwareBrightness="$2" --UUID="$1" ;; esac
+  case "$light" in 0|0.0|0.00*)
+    for try in 1 2 3; do
+      betterdisplaycli set --hardwareBrightness="$2" --UUID="$1" && lit="$lit $1" && break
+      sleep 1
+    done ;;
+  esac
   shift 3
 done
-echo lit > "$beat"`;
+echo "$lit" > "$beat"`;
+
+/** a screen's lowest may read a hair above nothing @param {number} light */
+const isZero = (light) => light < 0.01;
+
+/**
+ * the file each screen's light is kept in. a write lands only on the text its look read, so of two copies of the mod, as at a
+ * reload, the late one never takes the other's zeros for his light
+ * @param {{ path: string, read: (path: string) => Promise<string | null>, remove: (path: string) => Promise<unknown>,
+ *   write: (path: string, text: string, expected: string | null) => Promise<unknown> }} deps
+ */
+export function createKeptFile({ path, read, remove, write }) {
+  /** @type {string | null} */
+  let seen = null;
+
+  return {
+    /** @returns {Promise<'broken' | Dark | null>} null with no file; a read that fails rejects */
+    async read() {
+      seen = await read(path);
+      if (seen === null) return null;
+      try {
+        const dark = JSON.parse(seen);
+
+        return Array.isArray(dark?.screens) && Array.isArray(dark.raised)
+          ? dark
+          : 'broken';
+      } catch {
+        return 'broken';
+      }
+    },
+    /** @param {Dark | null} dark null takes the file away */
+    async write(dark) {
+      if (dark) {
+        const text = `${ JSON.stringify(dark, null, 2) }\n`;
+        await write(path, text, seen);
+        seen = text;
+
+        return;
+      }
+      if ((await read(path)) !== seen)
+        throw new Error('another copy wrote the kept light');
+      if (seen !== null) await remove(path);
+      seen = null;
+    },
+  };
+}
 
 /** @param {string} beat @param {Screen[]} screens */
 export const wayBackArgs = (beat, screens) => [
@@ -59,7 +120,7 @@ export const screenIdsOf = (said) =>
 /**
  * @param {{ afk: () => Promise<Afk | null | undefined>, beat: { clear: () => Promise<unknown>, read: () => Promise<string | null> },
  *   cli: (args: string[]) => Promise<{ code: number | null, stdout: string }>, clock: Clock, file: () => Promise<SettingsFile>,
- *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
+ *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<'broken' | Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
  *   log: (reason: string) => void, now: () => number, touchedAt: () => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
  * @returns {() => Promise<void>} one tick
  */
@@ -108,64 +169,92 @@ export function createDarkScreens({
   const setAuto = (id, to) =>
     ask([ 'set', `--autoBrightness=${ to }`, `--UUID=${ id }` ]);
 
-  /** the 💨 the screens are dark for, null with none; a read that fails is none, so what is not known never keeps him in the dark */
-  async function darkFrom() {
+  /**
+   * `from`: the 💨 in effect, null with none, undefined when that did not read; `isDue`: the screens are to be dark for it. what is
+   * not known is never due, so no failed read keeps him in the dark
+   */
+  async function readAfk() {
+    const is = await afk().catch(() => null);
+    const from = is ? (is.on ? Number(is.from) : null) : undefined;
     try {
-      const [ is, set ] = await Promise.all([ afk(), file() ]);
+      const set = await file();
       const isDue =
-        is?.on &&
+        Boolean(is?.on) &&
         set?.rows?.[ DARK_ROW ] === true &&
-        isHoldDue(is, set, clock, now());
+        isHoldDue(is, set, clock, now()) &&
+        (await isOnPower());
 
-      return isDue && (await isOnPower()) ? Number(is.from) : null;
+      return { from, isDue };
     } catch {
-      return null;
+      return { from, isDue: false };
     }
   }
 
   /**
-   * puts each screen's light back, unless it is no longer the zero set here
-   * @param {Dark} dark @param {(raised: string[], left: Screen[]) => Dark | null} [after] what is kept once they are lit
-   * @returns {Promise<{ isAway: boolean, left: Screen[] }>} the lines that stay, and whether only for screens that are away
+   * puts each screen's light back, unless it is no longer the zero set here. one that fails holds no other, and keeps its line
+   * @param {Dark} dark @param {(raised: string[], left: Screen[]) => Dark | null} after what is kept once every screen there is lit
+   * @returns {Promise<Screen[]>} the lines of the screens that are away
    */
-  async function lighten(
-    dark,
-    after = (
-      /** @type {string[]} */ _raised,
-      /** @type {Screen[]} */ screens,
-    ) => (screens.length ? { ...dark, screens } : null),
-  ) {
+  async function lighten(dark, after) {
     const there = await idsNow();
-    /** @type {string[]} */
     const raised = [ ...dark.raised ];
-    let left = dark.screens;
+    let { screens } = dark;
+    /** @type {unknown[]} */
+    const refused = [];
+    /** @param {Screen} screen @param {Screen[]} line */
+    const put = (screen, line) => {
+      screens = screens.flatMap((s) => (s.id === screen.id ? line : [ s ]));
+    };
 
     for (const screen of dark.screens.filter((s) => there.includes(s.id))) {
-      const light = await lightOf(screen.id);
-      if (light === null) continue;
-      // the room's control first: taken up again after the light, it once moved it, 0.063 to 0.416 (24 Dec)
-      if (screen.auto) await setAuto(screen.id, 'on');
-      if (light === 0) await setLight(screen.id, screen.light);
-      if (light !== 0) raised.push(screen.id);
-      left = left.filter((s) => s !== screen);
-      if (left.length) await kept.write({ ...dark, raised, screens: left });
+      try {
+        let { back } = screen;
+        if (!back) {
+          const light = await lightOf(screen.id);
+          if (light === null) throw new Error(`${ screen.id } reads no light`);
+          back = isZero(light) ? 'light' : 'auto';
+          if (back === 'auto') raised.push(screen.id);
+          put(screen, [{ ...screen, back }]);
+          // a file that takes no write keeps nobody in the dark
+          await kept
+            .write({ ...dark, raised, screens })
+            .catch((error) => refused.push(error));
+        }
+        /** @type {Screen[]} */
+        let line = [];
+        // the room's control first: taken up again after the light, it once moved it, 0.063 to 0.416 (24 Dec)
+        if (screen.auto)
+          await setAuto(screen.id, 'on').catch((error) => {
+            refused.push(error);
+            line = [{ ...screen, back: 'auto' }];
+          });
+        if (back === 'light') await setLight(screen.id, screen.light);
+        put(screen, line);
+      } catch (error) {
+        refused.push(error);
+      }
     }
-    const isAway = !left.some((s) => there.includes(s.id));
-    if (isAway) await kept.write(after(raised, left));
+    const isDone = !screens.some((s) => there.includes(s.id));
+    await kept.write(
+      isDone ? after(raised, screens) : { ...dark, raised, screens },
+    );
+    if (isDone && screens.length) awayRestsUntil = now() + REST_MS;
+    if (refused.length) throw refused[ 0 ];
 
-    return { isAway, left };
+    return screens;
   }
 
-  /** @param {number} from @param {Screen[]} left lines whose screens are away @param {string[]} raised */
+  /** @param {number} from @param {Screen[]} left lines whose screens were away @param {string[]} raised */
   async function darken(from, left, raised = []) {
     /** @type {Screen[]} */
     const screens = [];
+    const there = await idsNow();
 
-    for (const id of await idsNow()) {
+    for (const id of there) {
       const light = await lightOf(id);
       // a zero is no light to put back
-      if (!light || raised.includes(id) || left.some((s) => s.id === id))
-        continue;
+      if (light === null || isZero(light)) continue;
+      if (raised.includes(id) || left.some((s) => s.id === id)) continue;
       const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
       screens.push({ auto: auto.stdout.trim() === 'on', from, id, light });
     }
@@ -178,16 +267,27 @@ export function createDarkScreens({
       screens: [ ...left, ...screens ],
     };
     await kept.write(dark);
-    await setZero(dark);
+    awayRestsUntil = 0;
+    await setZero(
+      dark,
+      dark.screens.filter((s) => there.includes(s.id)),
+    );
   }
 
-  /** once a 💨: a screen that refuses is logged and left, or each try would take a light he raised since @param {Dark} dark */
-  async function setZero(dark) {
+  /**
+   * once a 💨, and once more for what a way back lit: a screen that refuses is logged and left, or each try would take a light he
+   * raised since
+   * @param {Dark} dark @param {Screen[]} own
+   */
+  async function setZero(dark, own) {
     /** @type {unknown[]} */
     const refused = [];
+    const screens = dark.screens.map(({ back: _, ...s }) => s);
     await beat.clear();
+    // before the first zero: a herdr that dies right after it leaves a way back
+    startWayBack(screens);
 
-    for (const screen of dark.screens.filter((s) => s.from === dark.from)) {
+    for (const screen of own) {
       try {
         if (screen.auto) await setAuto(screen.id, 'off');
         await setLight(screen.id, 0);
@@ -195,48 +295,98 @@ export function createDarkScreens({
         refused.push(error);
       }
     }
-    await kept.write({ ...dark, isSet: true });
+    await kept.write({ ...dark, isSet: true, screens });
     if (refused.length) throw refused[ 0 ];
   }
 
+  /** @param {Screen[]} screens */
+  function startWayBack(screens) {
+    if (screens.length) wayBack(screens);
+  }
+
+  /** a kept file that no longer reads: his light is not known, so a black screen gets a safe one */
+  async function lightenBlind() {
+    /** @type {unknown[]} */
+    const refused = [];
+
+    for (const id of await idsNow()) {
+      try {
+        const light = await lightOf(id);
+        if (light === null || !isZero(light)) continue;
+        await setAuto(id, 'on').catch((error) => refused.push(error));
+        await setLight(id, SAFE_LIGHT);
+      } catch (error) {
+        refused.push(error);
+      }
+    }
+    if (refused.length) throw refused[ 0 ];
+    await kept.write(null);
+  }
+
+  /** the screens the last way back lit; null when none ended since the last zero @returns {Promise<string[] | null>} */
+  async function litByWayBack() {
+    const [ word, ...ids ] = ((await beat.read()) ?? '').trim().split(' ');
+
+    return word === 'lit' ? ids : null;
+  }
+
   async function look() {
-    const from = await darkFrom();
-    const dark = await kept.read();
-    if (from === null) {
+    const { from, isDue } = await readAfk();
+    const read = await kept.read();
+    if (read === 'broken') return lightenBlind();
+    const lit = read && (await litByWayBack());
+    /** @type {Dark | null} */
+    const dark = read && {
+      ...read,
+      screens: read.screens.map((s) =>
+        lit?.includes(s.id) ? { ...s, back: 'light' } : s,
+      ),
+    };
+    /** @param {string[]} raised @param {Screen[]} screens @returns {Dark | null} */
+    const whileOn = (raised, screens) =>
+      dark && { ...dark, isLit: true, raised, screens };
+    /** @param {string[]} _ @param {Screen[]} screens @returns {Dark | null} */
+    const onceOver = (_, screens) =>
+      dark && screens.length ? { ...dark, screens } : null;
+    const isOver = from === null || (from !== undefined && from !== dark?.from);
+    let left = dark?.screens ?? [];
+
+    if (dark && (isOver || !isDue)) {
+      if (!dark.isLit && !isOver) awayRestsUntil = 0;
+      if (left.length && now() >= awayRestsUntil)
+        left = await lighten(dark, isOver ? onceOver : whileOn);
+      else if (!left.length && isOver) await kept.write(null);
+    }
+    if (!isDue || typeof from !== 'number') {
       darkRestsUntil = 0;
-      if (!dark || now() < awayRestsUntil) return;
-      const { isAway, left } = await lighten(dark);
-      if (left.length && isAway) awayRestsUntil = now() + REST_MS;
+
+      return;
+    }
+    if (!dark || isOver || dark.isLit) {
+      const touchedAgo = now() - (await touchedAt());
+      const isLeaving = isOver && now() - touchedAgo <= from + LEAVING_MS;
+      if (isLeaving || touchedAgo >= UNTOUCHED_MS) {
+        if (now() < darkRestsUntil) return;
+        darkRestsUntil = now() + REST_MS;
+        await darken(from, left, isOver ? [] : dark?.raised);
+      } else if (dark && !isOver && left.length && now() >= awayRestsUntil)
+        await lighten(dark, whileOn);
 
       return;
     }
     awayRestsUntil = 0;
-    if (dark?.from !== from) {
-      if (now() < darkRestsUntil) return;
-      darkRestsUntil = now() + REST_MS;
-      await darken(from, dark ? (await lighten(dark)).left : []);
-
-      return;
-    }
-    if (dark.isLit) {
-      if (now() - (await touchedAt()) >= UNTOUCHED_MS)
-        await darken(from, dark.screens, dark.raised);
-
-      return;
-    }
-    if (!dark.isSet || (await beat.read())?.trim() === 'lit')
-      await setZero(dark);
-    const own = dark.screens.filter((s) => s.from === from);
-    if (!own.length) return;
-    wayBack(own);
+    const isNew = !dark.isSet || lit !== null;
+    if (!isNew) startWayBack(dark.screens);
     // he is back and 💨 may well stay on: a black Mac is no way to meet him
     if ((await touchedAt()) > Math.max(dark.at, from + LEAVING_MS))
-      await lighten(dark, (raised, screens) => ({
-        ...dark,
-        isLit: true,
-        raised,
-        screens,
-      }));
+      await lighten(dark, whileOn);
+    else if (isNew)
+      await setZero(
+        dark,
+        dark.screens.filter((s) =>
+          dark.isSet ? lit?.includes(s.id) : s.from === from,
+        ),
+      );
   }
 
   return async () => {

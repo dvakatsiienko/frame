@@ -19,6 +19,7 @@ import { clockPressLine } from './band-press.js';
 import {
   CLI_LIMIT_MS,
   createDarkScreens,
+  createKeptFile,
   DARK_TICK_MS,
   wayBackArgs,
 } from './dark-screens.js';
@@ -312,22 +313,23 @@ export default class FleetStats extends View {
       const dir = `${ appHome() }/data/${ MOD }`;
       const kept = `${ dir }/dark-screens.json`;
       const beat = `${ dir }/dark-screens.beat`;
-      /** @param {string} path */
-      const remove = (path) => unlink(path).catch(() => {});
       const darkenScreens = createDarkScreens({
         ...held,
-        beat: { clear: () => remove(beat), read: () => readTextFile(beat) },
-        cli:  (args) =>
-          exec('betterdisplaycli', args, { timeout: CLI_LIMIT_MS }),
-        kept: {
-          read:  () => json(kept),
-          write: async (dark) => {
-            if (!dark) return remove(kept);
-            await mkdir(dir, { recursive: true });
-            const text = `${ JSON.stringify(dark, null, 2) }\n`;
-            await writeTextFile(kept, text, await readTextFile(kept));
-          },
+        beat: {
+          clear: () => unlink(beat).catch(() => {}),
+          read:  () => readTextFile(beat),
         },
+        cli: (args) =>
+          exec('betterdisplaycli', args, { timeout: CLI_LIMIT_MS }),
+        kept: createKeptFile({
+          path:   kept,
+          read:   readTextFile,
+          remove: unlink,
+          write:  async (path, text, expected) => {
+            await mkdir(dir, { recursive: true });
+            await writeTextFile(path, text, expected);
+          },
+        }),
         touchedAt,
         wayBack: (screens) =>
           exec('/bin/sh', wayBackArgs(beat, screens)).catch((error) =>

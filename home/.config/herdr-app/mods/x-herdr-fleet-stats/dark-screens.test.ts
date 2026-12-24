@@ -6,6 +6,7 @@ import { expect, test } from 'vitest';
 
 import {
   createDarkScreens,
+  createKeptFile,
   type Dark,
   DARK_ROW,
   DARK_TICK_MS,
@@ -23,7 +24,7 @@ type Panel = { auto: string; light: number | null };
 function rig(
   world = {
     beat:   null as string | null,
-    kept:   null as Dark | null,
+    kept:   null as 'broken' | Dark | null,
     panels: {} as Record<string, Panel>,
   },
 ) {
@@ -44,6 +45,8 @@ function rig(
   const calls: string[] = [];
   const logs: string[] = [];
   const ways: string[][] = [];
+  /** a's light as each way back started */
+  const lightsAtWay: unknown[] = [];
   const done = (stdout: string) => ({ code: 0, stdout });
   const cli = async (args: string[]) => {
     calls.push(args.join(' '));
@@ -96,7 +99,10 @@ function rig(
 
       return at.touched;
     },
-    wayBack: (screens) => ways.push(screens.map((s) => s.id)),
+    wayBack: (screens) => {
+      ways.push(screens.map((s) => s.id));
+      lightsAtWay.push(world.panels.a?.light);
+    },
   });
   const pass = async (ticks = 1) => {
     for (let i = 0; i < ticks; i += 1) {
@@ -108,7 +114,9 @@ function rig(
     at.afk = { ...at.afk, from: null, on: false };
   };
 
-  return { at, calls, logs, off, pass, ways, world };
+  const keptDark = () => (world.kept === 'broken' ? null : world.kept);
+
+  return { at, calls, keptDark, lightsAtWay, logs, off, pass, ways, world };
 }
 const lit = (light = 0.063, auto = 'on'): Panel => ({ auto, light });
 const dark = (): Panel => ({ auto: 'off', light: 0 });
@@ -127,7 +135,9 @@ test('dark with 💨, and each screen back as it was when it ends', async () => 
     c: { light: null },
   });
   await r.pass(3);
-  expect(r.ways).toEqual(Array.from({ length: 3 }, () => [ 'a', 'b' ]));
+  expect(r.ways).toEqual(Array.from({ length: 4 }, () => [ 'a', 'b' ]));
+  // the first way back stands before the first zero
+  expect(r.lightsAtWay[ 0 ]).toBe(0.063);
   r.off();
   await r.pass();
   expect([ r.world.panels.a, r.world.panels.b, r.world.kept ]).toEqual([
@@ -204,7 +214,7 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
       panels: { a: lit() },
     },
     {
-      beat: 'lit\n',
+      beat: 'lit a\n',
       kept: {
         at:      1,
         isLit:   false,
@@ -221,7 +231,7 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
     expect([
       r.world.panels.a,
       r.world.beat,
-      r.world.kept?.screens[ 0 ]?.light,
+      r.keptDark()?.screens[ 0 ]?.light,
     ]).toEqual([ dark(), null, 0.063 ]);
     r.off();
     await r.pass();
@@ -247,7 +257,7 @@ test('an older 💨’s file never gives today’s light away, and a zero is nev
     panels: { a: lit(), b: dark(), z: dark() },
   });
   await r.pass();
-  expect(r.world.kept?.screens.map((s) => [ s.id, s.light ])).toEqual([
+  expect(r.keptDark()?.screens.map((s) => [ s.id, s.light ])).toEqual([
     [ 'a', 0.063 ],
     [ 'b', 0.7 ],
   ]);
@@ -362,7 +372,7 @@ test('with herdr gone the last way back lights the screens itself, an older one 
       'set --hardwareBrightness=0.063 --UUID=dark',
       'get --hardwareBrightness --UUID=raised',
     ],
-    'lit\n',
+    'lit dark\n',
   ]);
 });
 
@@ -404,10 +414,172 @@ test('a touch that does not read leaves it dark with its way back, and 💨’s 
   await r.pass(3);
   expect([ r.world.panels.a, r.ways.length, r.logs.length ]).toEqual([
     dark(),
-    3,
+    4,
     1,
   ]);
   r.off();
   await r.pass();
   expect(r.world.panels.a).toEqual(lit());
+});
+
+test('one screen that will not light, or whose room control fails, holds no other', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4), c: lit(0.7) };
+  await r.pass();
+  r.at.fails = (args) =>
+    args[ 0 ] === 'set' &&
+    (args.join().includes('--autoBrightness=on,--UUID=b') ||
+      args.join().includes('Brightness=0.063,--UUID=a'));
+  r.off();
+  await r.pass();
+  expect(r.world.panels).toEqual({
+    a: { auto: 'on', light: 0 },
+    b: { auto: 'off', light: 0.4 },
+    c: lit(0.7),
+  });
+  // the room moved a's light meanwhile, his key b's: a gets its own all the same, b only its control
+  r.world.panels.a = lit(0.02);
+  r.world.panels.b = { auto: 'off', light: 0.9 };
+  r.at.fails = () => false;
+  await r.pass();
+  expect([ r.world.panels, r.world.kept ]).toEqual([
+    { a: lit(), b: lit(0.9), c: lit(0.7) },
+    null,
+  ]);
+});
+
+test.each<[string, (r: ReturnType<typeof rig>) => () => void]>([
+  [
+    'power lost and back',
+    (r) => {
+      r.at.isPower = false;
+
+      return () => (r.at.isPower = true);
+    },
+  ],
+  [
+    'a settings file that once did not read',
+    (r) => {
+      r.at.rows = null;
+
+      return () => (r.at.rows = ROWS);
+    },
+  ],
+  [
+    '💨’s own file that once did not read',
+    (r) => {
+      const was = r.at.afk;
+      r.at.afk = null as never;
+
+      return () => (r.at.afk = was);
+    },
+  ],
+])(
+  'after %s a light he raised stays, and the other goes dark again',
+  async (_name, breakIt) => {
+    const r = rig();
+    r.world.panels = { a: lit(), b: lit(0.4, 'off') };
+    await r.pass();
+    r.world.panels.b = { auto: 'off', light: 0.9 };
+    r.at.now += 11 * 60_000;
+    const mend = breakIt(r);
+    await r.pass();
+    expect(r.world.panels.a).toEqual(lit());
+    mend();
+    await r.pass();
+    expect(r.world.panels).toEqual({
+      a: dark(),
+      b: { auto: 'off', light: 0.9 },
+    });
+  },
+);
+
+test('a herdr back after its way back darkens what that lit, never a light he raised', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4, 'off') };
+  await r.pass();
+  r.world.panels = { a: lit(), b: { auto: 'off', light: 0.9 } };
+  r.world.beat = 'lit a\n';
+  const again = rig(r.world);
+  await again.pass(2);
+  expect(r.world.panels).toEqual({ a: dark(), b: { auto: 'off', light: 0.9 } });
+
+  // he came while herdr was gone: nothing goes black in front of him
+  r.world.panels.a = lit();
+  r.world.beat = 'lit a\n';
+  const met = rig(r.world);
+  met.at.now = FROM + 60_000;
+  met.at.touched = FROM + 50_000;
+  await met.pass(2);
+  expect([
+    r.world.panels.a,
+    met.calls.filter((c) => c.includes('ness=0 ')),
+  ]).toEqual([ lit(), []]);
+});
+
+test('a reload while he works under a 💨 darkens nothing until he is gone ten minutes', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.now = FROM + 20 * 60_000;
+  r.at.touched = r.at.now - 60_000;
+  await r.pass(2);
+  expect([ r.world.panels.a, r.calls ]).toEqual([ lit(), []]);
+  r.at.unread = true;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
+  r.at.unread = false;
+  r.at.now = r.at.touched + 10 * 60_000;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+});
+
+test('a kept file that no longer reads leaves no screen black', async () => {
+  const r = rig({
+    beat:   null,
+    kept:   'broken',
+    panels: { a: dark(), b: lit(0.4, 'off') },
+  });
+  r.off();
+  await r.pass();
+  expect([ r.world.panels, r.world.kept ]).toEqual([
+    { a: lit(0.5), b: lit(0.4, 'off') },
+    null,
+  ]);
+});
+
+test('of two copies of the mod the late one writes nothing over the first light, a cut file is told from none', async () => {
+  const path = '/kept';
+  const files = new Map<string, string>();
+  const copy = () =>
+    createKeptFile({
+      path,
+      read:   async (at) => files.get(at) ?? null,
+      remove: async (at) => files.delete(at),
+      write:  async (at, text, expected) => {
+        if ((files.get(at) ?? null) !== expected) throw new Error('stale');
+        files.set(at, text);
+      },
+    });
+  const [ first, late ] = [ copy(), copy() ];
+  const kept = (light: number): Dark => ({
+    at:      1,
+    from:    FROM,
+    isLit:   false,
+    isSet:   false,
+    raised:  [],
+    screens: [{ auto: true, from: FROM, id: 'a', light }],
+  });
+  expect([ await first.read(), await late.read() ]).toEqual([ null, null ]);
+  await first.write(kept(0.063));
+  await expect(late.write(kept(0))).rejects.toThrow('stale');
+  await expect(late.write(null)).rejects.toThrow('another copy');
+  expect(await late.read()).toEqual(kept(0.063));
+  await first.write({ ...kept(0.063), isSet: true });
+  await first.write(null);
+  expect(await first.read()).toBe(null);
+
+  for (const cut of [ '', '{"at":1,"scr', '[]', 'null' ]) {
+    files.set(path, cut);
+    expect(await first.read()).toBe('broken');
+  }
 });
