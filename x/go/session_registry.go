@@ -98,8 +98,8 @@ func readSessions(dir string, isAsked func(registryEntry) bool) []registryEntry 
 // a write takes milliseconds, so a file torn for longer was cut by the end of its session
 const tornFresh = time.Minute
 
-// the desktop app is «Claude.app», and no session of cc's
-var claudeProgram = regexp.MustCompile(`(?i)(^|/)claude($|[^.a-z0-9])`)
+// lower case alone: the desktop app's programs are «Claude» and «Claude Helper», and no session of cc's
+var claudeProgram = regexp.MustCompile(`(^|/)claude($|[^.a-zA-Z0-9])`)
 
 // isLeftover says a torn file is a dead session's: it is old, and its pid runs something else than claude now. age alone says
 // nothing, and neither does a ps that did not answer

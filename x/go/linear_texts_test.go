@@ -288,6 +288,11 @@ func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 		{"my copy, under another heading", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# b\n* call the bank\ntwo", ""},
 		{"both copies, under two headings", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# b\ntwo", "* call the bank"},
 		{"his copy, moved under a third heading", "# a\n* call the bank\n# b\ntwo\n# c", "# a\n* call the bank\n# b\n* call the bank\ntwo\n# c", "# a\n* call the bank\n# b\ntwo\n# c\n* call the bank", ""},
+		{"his copy cut, its heading renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# c\ntwo", "* call the bank"},
+		{"my copy cut, his heading renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# c\n* call the bank\ntwo", ""},
+		{"a row of a table is no reword of another", "one", "one\n| FRM-1 | open | dima |", "one\n| FRM-9 | done | clio |", "| FRM-1 | open | dima |"},
+		{"nor is one checkbox of another", "one", "one\n* [ ] fix login", "one\n* [ ] fix export", "* [ ] fix login"},
+		{"my short line, moved past his like it", "door stays shut\none", "door stays shut\none\nthe door stays shut", "one\ndoor stays shut", "the door stays shut"},
 		{"a heading over two copies renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# c\n* call the bank\ntwo", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -321,20 +326,44 @@ func TestASetThatDropsItsOwnEarlierLineNamesNothing(t *testing.T) {
 	}
 }
 
-// one copy mine, one his: my first cut takes mine, my second one his
+// one copy mine, one his below it: the cut that takes his names it, and the later one of mine names nothing
 func TestTwoCopiesDroppedInTwoSetsNameHisOnce(t *testing.T) {
 	t.Parallel()
 	const line = "* call the bank"
 	w := newPullWorld(t, "one\n"+line+"\ntwo")
 	w.must()
 	w.move("one\n" + line + "\ntwo\n" + line)
-	for _, c := range []struct{ edit, want string }{{"one\n" + line + "\ntwo", "<nil>"}, {"one\ntwo", "[" + line + "]"}} {
+	for _, c := range []struct{ edit, want string }{{"one\n" + line + "\ntwo", "[" + line + "]"}, {"one\ntwo", "<nil>"}} {
 		w.must()
 		write(t, w.cache(), c.edit)
 		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
 		if said := fmt.Sprint(data["othersLinesDropped"]); said != c.want {
 			t.Errorf("set to %q, the answer names %s, want %s", c.edit, said, c.want)
 		}
+	}
+}
+
+func TestALineOlderThanTwoWeeksIsNobodys(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one")
+	w.must()
+	w.move("one\n* call the bank")
+	w.must()
+	logs, _ := filepath.Glob(filepath.Join(w.state, "linear", "changes", "*.json"))
+	if len(logs) != 1 {
+		t.Fatalf("logs: %v", logs)
+	}
+	var log textLog
+	if err := json.Unmarshal([]byte(read(t, logs[0])), &log); err != nil || len(log.Owners) != 1 {
+		t.Fatalf("%v, owners %v", err, log.Owners)
+	}
+	log.Owners[1] = lineOwner{At: time.Now().Add(-pullKept - time.Hour)}
+	raw, _ := json.Marshal(log)
+	write(t, logs[0], string(raw))
+	write(t, w.cache(), "one")
+	data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+	if said := data["othersLinesDropped"]; said != nil {
+		t.Errorf("the answer names %v", said)
 	}
 }
 
