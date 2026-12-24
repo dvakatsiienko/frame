@@ -28,14 +28,26 @@ export const TOUCH_READ = [
 ];
 // a mouse, a keyboard, a trackpad; never the light sensor, a headset's button or a lid
 const HANDS = /^(?:1 2|1 6|13 12) (\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d{3})/;
+const HOUR_MS = 60 * MINUTE_MS;
+/**
+ * the log's stamps are local with no zone, so in the hour the clocks run twice one names two moments: the later, once it has come
+ * @param {number} at @param {number} now
+ */
+const inItsHour = (at, now) =>
+  at + HOUR_MS <= now &&
+  new Date(at).getHours() === new Date(at + HOUR_MS).getHours()
+    ? at + HOUR_MS
+    : at;
 /** when his hands last touched the Mac @param {{ code: number | null, stdout: string, stderr: string }} out */
-export function touchedAtOf(out) {
+export function touchedAtOf(out, now = Date.now()) {
   const times = out.stdout.split('\n').flatMap((line) => {
     const [ y, mo, d, h, mi, s, ms ] = (HANDS.exec(line) ?? [])
       .slice(1)
       .map(Number);
 
-    return y && mo ? [ new Date(y, mo - 1, d, h, mi, s, ms).getTime() ] : [];
+    return y && mo
+      ? [ inItsHour(new Date(y, mo - 1, d, h, mi, s, ms).getTime(), now) ]
+      : [];
   });
   if (!times.length)
     throw new Error(

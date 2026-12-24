@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -361,11 +361,18 @@ test('with herdr gone the last way back lights the screens itself, an older one 
       }
     })
     .not.toBe('');
-  execFileSync('/bin/sh', wayBackArgs(beat, screens), {
-    env,
-    timeout: 10_000,
-  });
-  await isOver;
+  // herdr is gone, so nobody reads its pipes: perl makes such a pipe, since bun holds the ends of its own
+  const last = spawn(
+    'perl',
+    [
+      '-e',
+      '$SIG{PIPE} = "DEFAULT"; pipe(R, W); close R; open(STDOUT, ">&W"); open(STDERR, ">&W"); close W; exec @ARGV',
+      '/bin/sh',
+      ...wayBackArgs(beat, screens),
+    ],
+    { env, timeout: 10_000 },
+  );
+  await Promise.all([ isOver, new Promise((over) => last.on('exit', over)) ]);
   expect([
     readFileSync(log, 'utf8').trim().split('\n'),
     readFileSync(beat, 'utf8'),
@@ -419,9 +426,10 @@ test('a touch that does not read leaves it dark with its way back, and 💨’s 
   await r.pass();
   r.at.unread = true;
   await r.pass(3);
+  // no new way back: a touch unread for good leaves the last one to light the screens
   expect([ r.world.panels.a, r.ways.length, r.logs.length ]).toEqual([
     dark(),
-    4,
+    1,
     1,
   ]);
   r.off();
@@ -440,12 +448,11 @@ test('one screen that will not light, or whose room control fails, holds no othe
   r.off();
   await r.pass();
   expect(r.world.panels).toEqual({
-    a: { auto: 'on', light: 0 },
+    a: dark(),
     b: { auto: 'off', light: 0.4 },
     c: lit(0.7),
   });
-  // the room moved a's light meanwhile, his key b's: a gets its own all the same, b only its control
-  r.world.panels.a = lit(0.02);
+  // his key moved b's light meanwhile: b gets only its control
   r.world.panels.b = { auto: 'off', light: 0.9 };
   r.at.fails = () => false;
   await r.pass();
@@ -544,6 +551,97 @@ test('a reload while he works under a 💨 darkens nothing until he is gone ten 
   r.at.now = r.at.touched + 10 * 60_000;
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
+});
+
+test('a light he sets while the way back fails is his', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4, 'off') };
+  await r.pass(9);
+  r.at.touched = r.at.now;
+  r.at.fails = (args) => args[ 0 ] === 'set' && args.join().includes('hardware');
+  await r.pass(2);
+  r.world.panels.a = { auto: 'off', light: 0.8 };
+  r.at.fails = () => false;
+  await r.pass();
+  expect(r.world.panels).toEqual({ a: lit(0.8), b: lit(0.4, 'off') });
+  // raised, so the rest of this 💨 leaves it alone; b goes dark again
+  r.at.now += 11 * 60_000;
+  await r.pass(2);
+  expect(r.world.panels).toEqual({ a: lit(0.8), b: dark() });
+});
+
+test('a set that fails after it landed is no key of his', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass(9);
+  r.at.touched = r.at.now;
+  r.at.fails = (args) => args[ 0 ] === 'set' && args.join().includes('hardware');
+  await r.pass();
+  r.world.panels.a = { auto: 'off', light: 0.0631 };
+  r.at.fails = () => false;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit(0.0631));
+  r.at.now += 11 * 60_000;
+  await r.pass(2);
+  expect(r.world.panels.a).toEqual(dark());
+});
+
+test('a screen back since an older 💨 keeps the light he set, one still black its old line', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4), c: lit(0.7, 'off') };
+  await r.pass();
+  const { a = lit() } = r.world.panels;
+  r.world.panels = { a };
+  r.off();
+  await r.pass();
+  // both plugged in again inside the minute's rest, b set by him, and the next 💨 comes at once
+  r.world.panels = { a, b: { auto: 'off', light: 0.8 }, c: dark() };
+  r.at.afk = { ...r.at.afk, from: r.at.now, on: true };
+  await r.pass();
+  expect(r.world.panels).toEqual({ a: dark(), b: dark(), c: dark() });
+  expect(r.keptDark()?.screens).toHaveLength(3);
+  r.off();
+  await r.pass();
+  expect(r.world.panels).toEqual({ a: lit(), b: lit(0.8), c: lit(0.7, 'off') });
+});
+
+test('a kept file gone in the dark leaves the light to the last way back, and an old beat holds nothing', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass(60_000 / DARK_TICK_MS);
+  r.world.kept = null;
+  r.world.beat = `77-${ Math.floor(r.at.now / 1000) }\n`;
+  const { beat } = r.world;
+  await r.pass(2);
+  expect([ r.world.beat, r.world.kept ]).toEqual([ beat, null ]);
+  r.world.panels.a = lit();
+  r.world.beat = 'lit a\n';
+  await r.pass();
+  expect([ r.world.panels.a, r.keptDark()?.screens[ 0 ]?.light ]).toEqual([
+    dark(),
+    0.063,
+  ]);
+
+  // the Mac went down with that one: a beat of before it holds nothing
+  const late = rig();
+  late.world.panels = { a: dark(), b: lit() };
+  late.world.beat = `77-${ Math.floor(late.at.now / 1000) - 600 }\n`;
+  await late.pass();
+  expect(late.world.panels.b).toEqual(dark());
+});
+
+test('a clock set back lights the screens, since no touch can be told from before the dark', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  // 💨 stood a while before the dark
+  r.at.isPower = false;
+  await r.pass(10);
+  r.at.isPower = true;
+  await r.pass(2);
+  expect(r.world.panels.a).toEqual(dark());
+  r.at.now -= 20_000;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
 });
 
 test('a kept file that no longer reads leaves no screen black', async () => {

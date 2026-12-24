@@ -9,8 +9,7 @@ import { isHoldDue } from './mac-hold.js';
 /** @typedef {import('./mac-hold.js').SettingsFile} SettingsFile */
 /**
  * `auto`: the room sets its light; `from`: the 💨 that darkened it; `back`: its way back has begun, `light` until its light is set
- * and `auto` with only the room control left, so a light that moves halfway is never taken for his key; `shell`: the way back with
- * herdr gone lit it, so what it reads now is his own
+ * and `auto` with only the room control left; `shell`: the way back with herdr gone lit it, so what it reads now is his own
  * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number }} Screen
  */
 /**
@@ -41,9 +40,11 @@ const WAY_BACK_S = 12;
 /**
  * the way back with herdr gone: each tick starts one, and the last finds no newer and puts the light back itself. it ends by itself
  * and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens those again and no other. $1 its
- * beat, then id, light, auto a screen. a call that hangs is let go after 3 s, or the screens after it stayed black
+ * beat, then id, light, auto a screen. a call that hangs is let go after 3 s, or the screens after it stayed black. it says nothing:
+ * with herdr gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
  */
-const WAY_BACK = `ask() {
+const WAY_BACK = `exec >/dev/null 2>&1
+ask() {
   betterdisplaycli "$@" 2>/dev/null & call=$!
   { sleep 3; kill $call; } >/dev/null 2>&1 & limit=$!
   wait $call; code=$?
@@ -229,11 +230,15 @@ export function createDarkScreens({
     for (const screen of dark.screens.filter((s) => there.includes(s.id))) {
       try {
         let { back } = screen;
-        if (!back || back === 'shell') {
+        if (back !== 'auto') {
           const light = await lightOf(screen.id);
           if (light === null) throw new Error(`${ screen.id } reads no light`);
           back = isZero(light) ? 'light' : 'auto';
-          if (back === 'auto' && !screen.back) raised.push(screen.id);
+          // a set that failed may have landed all the same: that light is no key of his
+          const isOwn =
+            screen.back === 'light' && Math.abs(light - screen.light) < 0.01;
+          if (back === 'auto' && screen.back !== 'shell' && !isOwn)
+            raised.push(screen.id);
           put(screen, [{ ...screen, back }]);
           // a file that takes no write keeps nobody in the dark
           await kept
@@ -248,7 +253,12 @@ export function createDarkScreens({
             refused.push(error);
             line = [{ ...screen, back: 'auto' }];
           });
-        if (back === 'light') await setLight(screen.id, screen.light);
+        if (back === 'light')
+          await setLight(screen.id, screen.light).catch(async (error) => {
+            // the room would move it before the next try, and a light that moved reads as his key
+            if (screen.auto) await setAuto(screen.id, 'off').catch(() => {});
+            throw error;
+          });
         put(screen, line);
       } catch (error) {
         refused.push(error);
@@ -276,19 +286,35 @@ export function createDarkScreens({
 
   /**
    * @param {number} from @param {number} at read before his last touch was, so a touch that lands meanwhile is after it
-   * @param {Screen[]} left lines whose screens were away @param {string[]} raised
+   * @param {Screen[]} away lines whose screens were away @param {string[]} raised
    */
-  async function darken(from, at, left, raised = []) {
+  async function darken(from, at, away, raised = []) {
     /** @type {Screen[]} */
     const screens = [];
+    let left = away;
+    let isBlack = false;
     const there = await idsNow();
     unread = { ids: [], tries: 0 };
 
     for (const id of there) {
-      if (raised.includes(id) || left.some((l) => l.id === id)) continue;
+      const old = left.find((l) => l.id === id);
+      if (raised.includes(id) && !old) continue;
       const screen = await screenOf(id, from);
+      // back since and lit by him: today's light is the one to keep, the room's control as the old line knew it
+      if (old && screen)
+        left = left.map((l) =>
+          l === old ? { ...screen, auto: old.auto || screen.auto } : l,
+        );
+      if (old) continue;
       if (screen) screens.push(screen);
+      if (screen === null) isBlack = true;
       if (screen === undefined) unread.ids.push(id);
+    }
+    // black with no line of it: the kept file went, and the last way back alone still knows its light
+    if (isBlack && (await isWayBackDue())) {
+      darkRestsUntil = 0;
+
+      return;
     }
     const dark = {
       at,
@@ -383,6 +409,13 @@ export function createDarkScreens({
     await kept.write(null);
   }
 
+  /** a way back that waits for its time or lights the screens now; its beat holds when it began */
+  async function isWayBackDue() {
+    const began = /^\d+-(\d+)$/.exec(((await beat.read()) ?? '').trim())?.[ 1 ];
+
+    return Boolean(began) && now() - Number(began) * 1000 < REST_MS;
+  }
+
   /** the screens the last way back lit; null when none ended since the last zero @returns {Promise<string[] | null>} */
   async function litByWayBack() {
     const [ word, ...ids ] = ((await beat.read()) ?? '').trim().split(' ');
@@ -446,13 +479,15 @@ export function createDarkScreens({
     });
     // he is back and 💨 may well stay on: a black Mac is no way to meet him. no new way back meanwhile, or one that fails here at each
     // tick would hold off the last one too
-    if (touched > Math.max(dark.at, from + LEAVING_MS)) {
+    // a clock set back since makes each touch older than the dark
+    if (touched > Math.max(dark.at, from + LEAVING_MS) || now() < dark.at) {
       await lighten(dark, whileOn);
 
       return;
     }
-    if (!isNew) startWayBack(dark.screens);
+    // a touch that stays unread is not known, so not due: the last way back lights the screens
     if (untold) throw untold;
+    if (!isNew) startWayBack(dark.screens);
     if (isNew)
       await setZero(
         dark,

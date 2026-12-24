@@ -355,6 +355,31 @@ describe('the Mac’s log of its devices', () => {
     expect(at).toBe(new Date(2026, 11, 21, 16, 4, 14, 401).getTime());
   });
 
+  test('in the hour the clocks run twice a touch is the later of its two moments, once that has come', () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'Europe/Kyiv';
+
+    try {
+      const first = Date.UTC(2026, 9, 25, 0, 30);
+      const said = {
+        code:   0,
+        stderr: '',
+        stdout: '1 6 2026-10-25 03:30:00.000000',
+      };
+      expect([
+        touchedAtOf(said, first + 60_000),
+        touchedAtOf(said, first + 3_660_000),
+      ]).toEqual([ first, first + 3_600_000 ]);
+      const plain = { ...said, stdout: '1 6 2026-12-23 03:30:00.000000' };
+      expect(touchedAtOf(plain, Date.UTC(2026, 11, 24))).toBe(
+        Date.UTC(2026, 11, 23, 1, 30),
+      );
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   // the cc mod asks the same of the Mac before it takes a line as typed by him, and neither can import the other
   test('the stash asks the Mac for his last touch as this clock does', () => {
     const partsOf = (path: string) => {
