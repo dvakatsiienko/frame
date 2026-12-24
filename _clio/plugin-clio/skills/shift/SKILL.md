@@ -61,7 +61,7 @@ dima, 2026-11-03: «to keep everyone's cache hot and never let it go cold, any t
 - read every queued chunk for a call only he can make, then ask him at most 3 questions, each one that would stop a lane; the rest take my default (dima, 2026-12-24)
 - write `status: running`, `afk:` (on/off at the start), the members and each lane's merge rule into the plan file; no weekly budget line: the week is his, the ladder paces
 - `/clio:shift` itself sets `operator-override prs`, `by: shift` (FRM-524): every pr chunk lands with him fully afk, a self-edit or a re-signed chunk too; his hold and the brake still stop it (a shift's grant never lifts the brake; only his own typing or press does, FRM-631)
-- a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set waker on`
+- a wing parks with the shift, its wishes queue on its branch; `bun --cwd ~/frame mods:set waker on`, kept on
 - one message to dima: mode, members, when the report lands. **from here the shift is on.**
 
 ## 2 · run — no asks
