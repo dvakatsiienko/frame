@@ -83,6 +83,7 @@
 - ⬜ `x lane commit` resolves its paths from the cwd, as git resolves a pathspec (FRM-606)
   - given a changed `sub/a.txt` and the cwd `sub/`, when `x lane commit <msg> -- a.txt` runs, then the commit holds `sub/a.txt`; a deleted `sub/old.txt` commits as a deletion; an absolute path and a cwd entered through a symlink work
   - given the cwd `sub/`, no change at `sub/AGENTS.md` and a change at the root `AGENTS.md`, when `-- AGENTS.md` runs, then it refuses (exit 1) naming `sub/AGENTS.md` and `AGENTS.md` and commits nothing, never reading either silently; the same when `sub/b.txt` does not exist
+  - given `app/[id]/p.tsx` typed, a name that stands on the disk, in the index or in HEAD, then every git call reads it as that file alone, so a peer's `app/i/p.tsx` stays as it was, staged, held or new; a name that stands nowhere stays a glob (FRM-785)
   - given a «nothing staged», then it names each repo-root path it looked at
   - given every named path already gone from HEAD and the disk, then it refuses (exit 1), HEAD stays and a peer's staged file stays staged; the same with `--dry` and `--repo`, and when a peer's commit takes every named path between the stage and the commit (FRM-785)
 - ⬜ a refused `x lane commit` keeps its whole hook log under the state dir
@@ -232,6 +233,10 @@
   - given `--lane <lane>` and `--session <sid>`, then its `glide` field names the plan file x-mod-stash opens the card from, `~/.local/state/x/lanes/<lane>/lane-plan.md`, and its done line asks no glide link by hand; each record it writes with a lane carries `coordinator` and `dispatchedBy`, the dispatching clio's owner label (`clio-main`, `clio-wing-<n>`), and the stash opens the card in the session `dispatchedBy` names (FRM-602, FRM-698)
   - given a ticket with no `## signed` block, then In Progress, the codie delegate and a 🚀 line with `main:<base>` land; `--sixth-sense <sid>` names one on the line; without `--quick` the sign refusal stands
   - given a ticket already dispatched, when a re-run names a new lane, session or sixth sense, then it writes its own 🚀 line below the old one, the same lane keeping its base and sixth sense; a bare re-run reports the marks set; a held line no field reads refuses a flag
+- ⬜ `x lane dispatch --apply` never writes over a ticket text it did not read (FRM-785)
+  - given a ticket whose text changed after the plan read it, then nothing is written to it and the refusal names it: every ticket is read again before the first write, and each once more right before its own, under the lock `x linear body` takes
+  - given a stop between two tickets, then the refusal names those written, and the same call writes only what is missing
+  - known gap: linear has no conditional write, so a line typed in the moment between that last read and the send can still be lost
 - ⬜ `x lane dispatch` refuses a chunk whose spec is not sealed on the ticket's text (FRM-700)
   - given a ticket with no spec section, when `x lane dispatch <id> --session s --lane l` runs, dry or with `--apply`, then it exits 1, names the missing spec and its fix, and writes no mark; given two unsealed tickets in one call, then one refusal names both; given a sealed ticket with any other preflight finding, then it starts and prints the finding under `warnings`
   - given a ticket with a 🚀 line for lane A and no spec section, when a dispatch names lane B, then it refuses; given a sealed ticket, `--apply` writes the same marks as before; given it dispatched already, a re-run for the same lane passes after an edit and after a ↩️ line it is checked whole

@@ -9,7 +9,7 @@ import (
 
 // stagedFiles names each file staged under the paths, as a pathspec that reads as that name alone
 func stagedFiles(tree string, paths []string) ([]string, error) {
-	listed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, paths...)...)
+	listed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, gitSpecs(tree, paths...)...)...)
 	if err != nil {
 		return nil, &Fail{Msg: "git could not list what is staged: " + err.Error(), Next: "git status"}
 	}

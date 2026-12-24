@@ -67,7 +67,7 @@ func pathsIndex(tree string, paths []string) (env []string, done func(), err err
 	if err != nil {
 		return nil, nil, err
 	}
-	if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, paths...)...); !added.ok {
+	if added, _ := run(tree, env, "", "git", append([]string{"add", "-A", "--"}, gitSpecs(tree, paths...)...)...); !added.ok {
 		done()
 		return nil, nil, &Fail{Msg: "staging the paths into the ci copy's index failed: " + added.log, Next: "git status"}
 	}

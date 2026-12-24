@@ -3,8 +3,10 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // a path resolves from the cwd, as git resolves a pathspec; every later step reads the root form, and a retry hint keeps
@@ -42,7 +44,7 @@ func prefixInside(tree, cwd string) string {
 // naming both: the caller wrote a root path from a subfolder, and neither reading is picked silently
 func rootPaths(tree, prefix string, retry commitRetry) ([]string, error) {
 	changed := func(path string) bool {
-		status, _ := gitIn(tree, "status", "--porcelain", "--untracked-files=all", "--", path)
+		status, _ := gitIn(tree, "status", "--porcelain", "--untracked-files=all", "--", gitSpecs(tree, path)[0])
 		return status.out != ""
 	}
 	out := make([]string, len(retry.typed))
@@ -80,6 +82,33 @@ func pathspecOf(path string) string {
 	return path
 }
 
+// gitSpecs is how the named paths go to git: a name that stands on the disk, in the index or in HEAD is that file or folder alone, though
+// it holds a glob's signs (next's app/[id]), or it would take a peer's app/i along; any other name with them stays a glob. what
+// was a plain name once stays one for the call: a stage of a file added and gone from the disk leaves its name standing nowhere
+func gitSpecs(tree string, paths ...string) []string {
+	specs := make([]string, len(paths))
+	for i, path := range paths {
+		specs[i] = path
+		if !strings.ContainsAny(path, `*?[\`) {
+			continue
+		}
+		literal, root := ":(literal)"+path, tree
+		if root == "" {
+			root, _ = os.Getwd()
+		}
+		key := [2]string{resolved(root), path}
+		if _, isKnown := plainNames.Load(key); isKnown {
+			specs[i] = literal
+		} else if exists(filepath.Join(tree, path)) || ok(gitIn(tree, "ls-files", "--error-unmatch", "--", literal)) || ok(gitIn(tree, "cat-file", "-e", "HEAD:"+path)) {
+			plainNames.Store(key, true)
+			specs[i] = literal
+		}
+	}
+	return specs
+}
+
+var plainNames sync.Map
+
 // absoluteToRoot reads the folder's real path, never the file's: a deleted file has none, and a named symlink stays the link. a
 // path outside the tree stays as typed, for git to refuse in its own words
 func absoluteToRoot(tree, typed string) string {
@@ -103,9 +132,10 @@ func absoluteToRoot(tree, typed string) string {
 func sortCommitPaths(call commitCall, retry commitRetry, paths []string) (present, named []string, err error) {
 	for _, path := range paths {
 		named = append(named, path)
-		if exists(path) || ok(git("ls-files", "--error-unmatch", "--", path)) {
+		spec := gitSpecs("", path)[0]
+		if exists(path) || ok(git("ls-files", "--error-unmatch", "--", spec)) {
 			present = append(present, path)
-		} else if logged, _ := git("log", "-1", "--format=%h", "--", path); !ok(git("cat-file", "-e", "HEAD:"+path)) && logged.out != "" && ok(git("diff", "--cached", "--quiet", "--", path)) {
+		} else if logged, _ := git("log", "-1", "--format=%h", "--", spec); !ok(git("cat-file", "-e", "HEAD:"+path)) && logged.out != "" && ok(git("diff", "--cached", "--quiet", "--", spec)) {
 			// a racing commit (the pocket hook's) already landed this delete: nothing is left to commit for it. HEAD can't be
 			// asked for a glob, so a delete staged under one is read off the index
 			named = named[:len(named)-1]

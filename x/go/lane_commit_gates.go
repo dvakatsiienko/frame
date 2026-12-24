@@ -64,7 +64,7 @@ type ciJob struct {
 // touched paths run here first: main went red twice on 10-07 from commits ci never saw
 func runCI(tree string, paths, indexEnv []string) (string, error) {
 	// a folder or a glob owes the suites of the files it takes; a path is read as named too
-	changed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, paths...)...)
+	changed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, gitSpecs(tree, paths...)...)...)
 	if err != nil {
 		return "", &Fail{Msg: "git could not list the staged files, so the suites they owe are not known: " + err.Error(), Next: "git status"}
 	}
@@ -211,7 +211,7 @@ func quoteOnlyInCode(text, quote string) bool {
 // a «» line of dima's in a memory file twice went through as «not his» (2026-10-15), so a gone one stops the commit
 func quotesKept(message, msgFile, again string, paths []string) (string, error) {
 	// the named paths, never only those on disk: a moved file's old path carries the quotes HEAD holds
-	staged, err := mustGit("quotes", append([]string{"diff", "--cached", "--name-only", "--"}, paths...)...)
+	staged, err := mustGit("quotes", append([]string{"diff", "--cached", "--name-only", "--"}, gitSpecs("", paths...)...)...)
 	if err != nil {
 		return "", err
 	}

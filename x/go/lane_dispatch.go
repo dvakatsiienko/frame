@@ -525,6 +525,62 @@ func askDispatch(planned any) string {
 	return strings.Join(lines, "\n")
 }
 
+// asPlanned refuses a ticket whose text is no longer the one its plan read: the write sends that text whole, so a line somebody
+// typed meanwhile would be gone
+func (t dispatchTicket) asPlanned(actor string) error {
+	if t.input["description"] == nil {
+		return nil
+	}
+	now, err := fetchBody(actor, t.ID)
+	if err != nil || deref(now.Description) == t.body {
+		return err
+	}
+	return &Fail{Refused: true, Msg: t.ID + " changed since the plan read it, so its text stands and nothing was written to it", Next: "x linear read " + t.ID + ", then the same x lane dispatch"}
+}
+
+// writeDispatches reads every ticket again before the first write, and each once more right before its own, under the lock its
+// body's other writers take. a stop in the middle names what is written, and the same call goes on with the rest
+func writeDispatches(r *Run, actor string, tickets []dispatchTicket) error {
+	tickets = slices.DeleteFunc(slices.Clone(tickets), func(t dispatchTicket) bool { return len(t.input) == 0 })
+	for _, ticket := range tickets {
+		if err := ticket.asPlanned(actor); err != nil {
+			return err
+		}
+	}
+	var written []string
+	for _, ticket := range tickets {
+		if err := r.Step("write "+ticket.ID, "every missing mark in one update", func() (string, error) {
+			release, err := lockTicket(ticket.ID)
+			if err != nil {
+				return "", err
+			}
+			defer release()
+			if err := ticket.asPlanned(actor); err != nil {
+				return "", err
+			}
+			data, _, err := gql(actor, "mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }",
+				map[string]any{"id": ticket.uuid, "input": ticket.input})
+			if err != nil {
+				return "", err
+			}
+			var result struct {
+				Success bool `json:"success"`
+			}
+			if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
+				return "", &Fail{Msg: "linear did not take the dispatch of " + ticket.ID, Next: "x linear read " + ticket.ID}
+			}
+			return plural(len(ticket.input), "field"), nil
+		}); err != nil {
+			if fail, isFail := errors.AsType[*Fail](err); isFail && len(written) > 0 {
+				fail.Msg += "; written already: " + strings.Join(written, ", ") + ", and the same call writes only what is missing"
+			}
+			return err
+		}
+		written = append(written, ticket.ID)
+	}
+	return nil
+}
+
 func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	plan := planned.(dispatchPlan)
 	if flagString(flags, "session") != "" || flagString(flags, "sixth-sense") != "" {
@@ -551,26 +607,8 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, ticket := range plan.Tickets {
-		if len(ticket.input) == 0 {
-			continue
-		}
-		if err := r.Step("write "+ticket.ID, "every missing mark in one update", func() (string, error) {
-			data, _, err := gql(actor, "mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }",
-				map[string]any{"id": ticket.uuid, "input": ticket.input})
-			if err != nil {
-				return "", err
-			}
-			var result struct {
-				Success bool `json:"success"`
-			}
-			if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
-				return "", &Fail{Msg: "linear did not take the dispatch of " + ticket.ID, Next: "x linear read " + ticket.ID}
-			}
-			return plural(len(ticket.input), "field"), nil
-		}); err != nil {
-			return nil, err
-		}
+	if err := writeDispatches(r, actor, plan.Tickets); err != nil {
+		return nil, err
 	}
 	// the threads it names get their record, so a reader asks x by session id and never parses a name
 	kind := dispatchLaneKind(flags, plan.Tickets)
