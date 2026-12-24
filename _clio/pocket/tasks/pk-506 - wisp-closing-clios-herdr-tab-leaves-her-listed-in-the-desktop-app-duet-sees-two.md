@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-23T22:00:31Z'
+updated_date: '2026-12-24T16:33:35Z'
 field_updated_at:
-  content: '2026-12-23T22:00:31.216Z'
+  content: '2026-12-24T16:33:35.832Z'
 labels:
   - xs
 dependencies: []
@@ -48,4 +48,6 @@ PK-506:W4 (2026-12-22 07:31, dima): Yesterday I closed your tab in herdr and you
 attempt 1 that worked: his close of the main clio on 21 Dec evening, confirmed by him
 
 kept: 2026-12-24 — W4 waits for his word on a second clean close
+
+closes when: dima says whether a second clean close of the tab is wanted
 <!-- SECTION:NOTES:END -->
