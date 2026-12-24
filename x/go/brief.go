@@ -215,13 +215,10 @@ func repoRoot(flags Flags, usage string) (string, error) {
 // fenced blocks are code, not names; a list item under a heading that says exit is an exit line
 func briefLines(text string) []briefLine {
 	var lines []briefLine
-	fenced, inExit, exitAt := false, false, -1
+	inExit, exitAt := false, -1
+	fenced := fencedLines(text)
 	for i, line := range strings.Split(text, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "```") {
-			fenced = !fenced
-			continue
-		}
-		if fenced {
+		if fenced[i] {
 			continue
 		}
 		if heading.MatchString(line) {

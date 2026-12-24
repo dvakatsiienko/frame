@@ -466,6 +466,13 @@ export const pages = [
             title:   'keeps the Mac open',
             why:     'on power, AFK stops sleep and the lock, so anyone at the Mac can use it',
           },
+          {
+            control: { kind: 'toggle' },
+            default: false,
+            key:     'stash.afk.darkens-screens',
+            title:   'darkens the screens',
+            why:     'with the Mac kept open, each screen goes black; its light comes back as it was',
+          },
         ],
       },
       {

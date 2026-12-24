@@ -430,8 +430,8 @@ func summonArgv(command string, record thread) (string, thread, error) {
 		}
 	}
 	// the id the command carries, else a fresh one
-	if m := sessionIDFlag.FindStringSubmatch(command); m != nil {
-		record.SessionID = m[1]
+	if from, to := flagValueAt(command, at[1], "--session-id"); to >= 0 && sessionID.MatchString(unquoted(command[from:to])) {
+		record.SessionID = unquoted(command[from:to])
 	} else {
 		record.SessionID = randomUUID()
 		command = command[:at[1]] + "--session-id " + record.SessionID + " " + command[at[1]:]
@@ -439,7 +439,7 @@ func summonArgv(command string, record thread) (string, thread, error) {
 	return command, record, nil
 }
 
-var sessionIDFlag = regexp.MustCompile(`--session-id\s+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})`)
+var sessionID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 func randomUUID() string {
 	var b [16]byte
@@ -449,12 +449,28 @@ func randomUUID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
-// a shell word without the quotes that held it
+// a shell word as the program gets it: its quotes gone, its escapes read; a $NAME or a $( ) in it stays as typed
 func unquoted(word string) string {
-	if len(word) >= 2 && (word[0] == '\'' || word[0] == '"') && word[len(word)-1] == word[0] {
-		return word[1 : len(word)-1]
+	var out strings.Builder
+	var quote byte
+	for i := 0; i < len(word); i++ {
+		c := word[i]
+		isEscape := c == '\\' && i+1 < len(word) && (quote == 0 || quote == '"' && strings.IndexByte("$`\"\\\n", word[i+1]) >= 0)
+		switch {
+		case isEscape:
+			i++
+			if word[i] != '\n' {
+				out.WriteByte(word[i])
+			}
+		case quote != 0 && c == quote:
+			quote = 0
+		case quote == 0 && (c == '\'' || c == '"'):
+			quote = c
+		default:
+			out.WriteByte(c)
+		}
 	}
-	return word
+	return out.String()
 }
 
 // flagValueAt is the byte span of the word after the first flag of that name past from, quotes included; a flag named inside a quoted
@@ -472,6 +488,9 @@ func flagValueAt(command string, from int, flag string) (start, end int) {
 		}
 		if stop < 0 {
 			return -1, -1
+		}
+		if strings.HasPrefix(command[at:stop], flag+"=") {
+			return at + len(flag) + 1, stop
 		}
 		isValue = command[at:stop] == flag
 		at = stop
@@ -506,6 +525,24 @@ func wordEnd(command string, at int) int {
 	return at
 }
 
+var heredocOpen = regexp.MustCompile(`^<<-?[ \t]*['"\\]?(\w+)['"]?`)
+
+// past a heredoc's body, whose quotes are text, from the end of its opening word; -1 when its closing line is missing
+func pastHeredoc(command string, at int, word string) int {
+	for at < len(command) {
+		next := strings.IndexByte(command[at:], '\n')
+		if next < 0 {
+			return -1
+		}
+		at += next + 1
+		line, _, _ := strings.Cut(command[at:], "\n")
+		if strings.TrimLeft(line, "\t") == word {
+			return at + len(line)
+		}
+	}
+	return -1
+}
+
 // past one byte of shell text, or past the whole quote, backtick or $( ) that opens there; -1 when it never closes
 func pastUnit(command string, at int) int {
 	switch c := command[at]; {
@@ -532,6 +569,10 @@ func pastUnit(command string, at int) int {
 		for at += 2; at >= 0 && at < len(command); {
 			if command[at] == ')' {
 				return at + 1
+			}
+			if m := heredocOpen.FindStringSubmatchIndex(command[at:]); m != nil {
+				at = pastHeredoc(command, at+m[1], command[at+m[2]:at+m[3]])
+				continue
 			}
 			at = pastUnit(command, at)
 		}

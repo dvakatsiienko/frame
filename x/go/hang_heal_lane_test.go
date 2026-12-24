@@ -362,6 +362,26 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 	}
 }
 
+// an [ask] sent in a turn that a torn read hid still waits for its answer: the turn is dated from the last whole read
+func TestHangLaneAnAskSentBeforeATornReadStillWaits(t *testing.T) {
+	t.Parallel()
+	const asked = t0 + 5*minuteMs + 40_000
+	facts := laneFacts{quiet: []quietLogLine{{At: asked, From: "s1", SID: "s1", Tag: "ask", Verdict: "passed"}}}
+	got := laneTicks(30, func(m int64) ([]hangSeen, laneFacts) {
+		s := laneThread("s1", "codie", m, 0, -1)
+		switch {
+		case m == 6:
+			s = hangSeen{SID: "s1", Pid: 7, IsTorn: true, Record: s.Record}
+		case m > 6:
+			s.StatusAt, s.Tail.LastWrite = asked+10_000, asked+10_000
+		}
+		return []hangSeen{s}, facts
+	})
+	if got != "16 parked→clio-main" {
+		t.Fatalf("told %q, want the park once", got)
+	}
+}
+
 // the codie's file read torn as its turn began says nothing of the codie, so its reviewer is not told as waiting on an idle one
 func TestHangLaneReviewerOfATornCodieIsNotTold(t *testing.T) {
 	t.Parallel()
