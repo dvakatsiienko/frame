@@ -91,15 +91,18 @@ func TestATornSessionFileTellsNoAlarmTwice(t *testing.T) {
 		name, left  string
 		isDropped   bool
 		pid, stored int
+		// the pid the watcher saw alive before every read turned torn; 0: one read is torn, in the middle
+		lastPid     int
 		start, want string
 	}{
-		{"its process runs", "", false, pid, pid, start, "dialog→clio-main"},
-		{"a resumed one, its old file left behind", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, pid, start, "dialog→clio-main"},
-		{"a resumed one, its record still on the old pid", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, 99999999, start, "dialog→clio-main"},
-		{"a summoned one, its record with no pid yet", "", false, pid, 0, start, "dialog→clio-main"},
-		{"its process ended", "", false, 99999999, 99999999, start, "crash→clio-main"},
-		{"another process took its pid", "", false, pid, pid, reused, "crash→clio-main"},
-		{"another process took its pid, its record dropped", "", true, pid, pid, reused, "crash→clio-main"},
+		{"its process runs", "", false, pid, pid, 0, start, "dialog→clio-main"},
+		{"a resumed one, its old file left behind", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, pid, 0, start, "dialog→clio-main"},
+		{"a resumed one, its record still on the old pid", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, 99999999, 0, start, "dialog→clio-main"},
+		{"a summoned one, its record with no pid yet", "", false, pid, 0, 0, start, "dialog→clio-main"},
+		{"its process ended", "", false, 99999999, 99999999, 99999999, start, "crash→clio-main"},
+		{"another process took its pid", "", false, pid, pid, pid, reused, "crash→clio-main"},
+		{"another process took its pid, its record dropped", "", true, pid, pid, pid, reused, "crash→clio-main"},
+		{"resumed since the last tick, its record on the new pid", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, pid, 99999999, start, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			record := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"procStart":%q,"role":"codie","coordinator":"clio-main","display":"⚡ 🔧 mods | FRM-9"}`, c.stored, c.start)
@@ -111,9 +114,8 @@ func TestATornSessionFileTellsNoAlarmTwice(t *testing.T) {
 			whole := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"procStart":%q,"status":"waiting","waitingFor":"permission prompt","statusUpdatedAt":%d}`, c.pid, c.start, t0)
 			status, told := hangStatus{Stamp: t0, Awake: t0 - 60*minuteMs, Boot: 1}, ""
 			bodies := []string{whole, whole, whole, whole, whole[:40], whole, whole}
-			if c.want != "dialog→clio-main" {
-				// it was seen alive before its end, then every read is torn
-				status.Rows = []hangRow{{SID: "s1", Pid: c.pid, ProcStart: c.start, Role: "codie", Coordinator: "clio-main", Name: "n", State: "idle", Since: t0}}
+			if c.lastPid != 0 {
+				status.Rows = []hangRow{{SID: "s1", Pid: c.lastPid, ProcStart: c.start, Role: "codie", Coordinator: "clio-main", Name: "n", State: "idle", Since: t0}}
 				bodies = []string{whole[:40], whole[:40]}
 			}
 			for m, body := range bodies {
@@ -157,5 +159,29 @@ func TestAFailedPsLeavesALiveThreadAlive(t *testing.T) {
 	}
 	if (thread{Pid: pid, ProcStart: start}).isGone() {
 		t.Error("the record reads gone")
+	}
+}
+
+// FRM-785 round 1: a dispatch beside eight other lanes started twenty
+func TestADispatchStartsNoPsAThread(t *testing.T) {
+	// serial: t.Setenv points the registry, the store and PATH at fixtures
+	pid, start, bin := os.Getpid(), ownProcStart(t), t.TempDir()
+	var rows []string
+	for i := range 8 {
+		for _, role := range []string{"codie", "sixth-sense"} {
+			rows = append(rows, fmt.Sprintf(`{"sessionId":"%s-%d","pid":%d,"procStart":%q,"role":%q,"lane":"l%d"}`, role, i, pid, start, role, i))
+		}
+	}
+	registryWorld(t, strings.Join(rows, ","), map[string]string{"1.json": fmt.Sprintf(`{"sessionId":"me","pid":%d,"procStart":%q}`, pid, start)})
+	write(t, filepath.Join(bin, "ps"), "#!/bin/sh\necho >> "+bin+"/starts\nexec /bin/ps \"$@\"\n")
+	if err := os.Chmod(filepath.Join(bin, "ps"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+
+	left := dispatchLeftBehind(Flags{"session": "me"}, []dispatchTicket{{ID: "FRM-1", lane: "new"}})
+
+	if starts := strings.Count(read(t, filepath.Join(bin, "starts")), "\n"); starts >= len(rows) || len(left) != 0 {
+		t.Errorf("%d ps for %d threads, left behind %v; want one a reader, none left", starts, len(rows), left)
 	}
 }

@@ -680,8 +680,10 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 	}
 	// a resummoned one leaves two for a while: the newest that still runs is the lane's
 	var newest thread
-	for _, t := range laneSixthSenses(named[0][1], tickets[0].lane) {
-		if !t.isGone() && t.DispatchedAt >= newest.DispatchedAt {
+	sixthSenses := laneSixthSenses(named[0][1], tickets[0].lane)
+	gone := goneThreads(sixthSenses)
+	for _, t := range sixthSenses {
+		if !gone[t.SessionID] && t.DispatchedAt >= newest.DispatchedAt {
 			newest = t
 		}
 	}
@@ -697,9 +699,10 @@ func dispatchNamed(flags Flags, tickets []dispatchTicket) [][2]string {
 func laneSixthSenses(session, lane string) []thread {
 	store, _ := readThreadStore(threadStorePath())
 	last, ticket := recordOf(session).Lane, lastTicket(session)
+	gone := goneThreads(store.Threads)
 	isHeld := func(name string) bool {
 		return name != "" && slices.ContainsFunc(store.Threads, func(t thread) bool {
-			return t.Role == "codie" && t.Lane == name && t.SessionID != session && !t.isGone()
+			return t.Role == "codie" && t.Lane == name && t.SessionID != session && !gone[t.SessionID]
 		})
 	}
 	var found []thread
@@ -766,8 +769,9 @@ func dispatchLeftBehind(flags Flags, tickets []dispatchTicket) []string {
 		return left
 	}
 	store, _ := readThreadStore(threadStorePath())
+	gone := goneThreads(store.Threads)
 	for _, t := range store.Threads {
-		if t.Role == "sixth-sense" && !t.isGone() && !slices.ContainsFunc(store.Threads, func(c thread) bool { return c.Role == "codie" && c.Lane == t.Lane && !c.isGone() }) {
+		if t.Role == "sixth-sense" && !gone[t.SessionID] && !slices.ContainsFunc(store.Threads, func(c thread) bool { return c.Role == "codie" && c.Lane == t.Lane && !gone[c.SessionID] }) {
 			left = append(left, t.SessionID+" («"+threadDisplay(t)+"») has no codie, and the record of "+session+" named no lane: if it is this lane's, name it by --sixth-sense")
 		}
 	}

@@ -416,12 +416,27 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 }
 
 // a thread once seen running whose process ended; a summon's record waiting for its session has no pid yet
-func (t thread) isGone() bool {
-	if t.Pid <= 0 || !pidAlive(t.Pid) || t.ProcStart == "" {
-		return t.Pid > 0 && !pidAlive(t.Pid)
+func (t thread) isGone() bool { return goneThreads([]thread{t})[t.SessionID] }
+
+// which of the threads are gone, by session id, one ps for them all
+func goneThreads(threads []thread) map[string]bool {
+	gone := map[string]bool{}
+	var claimed []registryEntry
+	for _, t := range threads {
+		switch {
+		case t.Pid > 0 && !pidAlive(t.Pid):
+			gone[t.SessionID] = true
+		case t.Pid > 0 && t.ProcStart != "":
+			claimed = append(claimed, registryEntry{SessionID: t.SessionID, Pid: t.Pid, ProcStart: t.ProcStart})
+		}
 	}
-	running := procStarts([]registryEntry{{Pid: t.Pid}})
-	return running != nil && running[t.Pid] != t.ProcStart
+	running := procStarts(claimed)
+	for _, t := range claimed {
+		if running != nil && running[t.Pid] != t.ProcStart {
+			gone[t.SessionID] = true
+		}
+	}
+	return gone
 }
 
 // brief summon and lane dispatch write a thread's role, lane and ticket under its session id, before it runs; a summon's id

@@ -38,6 +38,10 @@ func laneTicks(minutes int64, at func(m int64) ([]hangSeen, laneFacts)) string {
 		facts.quiet = slices.DeleteFunc(slices.Clone(facts.quiet), func(l quietLogLine) bool { return l.At > t0+m*minuteMs })
 		var events []hangEvent
 		status, events = hangStep(status, seen, facts, t0+m*minuteMs, 1, testKnobs)
+		// the next tick knows what the file keeps
+		raw, _ := json.Marshal(status)
+		status = hangStatus{}
+		_ = json.Unmarshal(raw, &status)
 		for _, e := range events {
 			lines = append(lines, fmt.Sprintf("%d %s→%s", m, e.Kind, e.To))
 		}
@@ -359,6 +363,37 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 				t.Fatalf("told %q, want %q", got, c.want)
 			}
 		})
+	}
+}
+
+// a held ping due on a torn tick waits for the next whole read: told there, it would count the sender's later park as told
+func TestHangLaneAHeldPingDueOnATornTickMutesNoPark(t *testing.T) {
+	t.Parallel()
+	held := quietLogLine{At: t0, From: "s1", SID: "s1", Tag: "progress", Verdict: "held", NeedsHer: true}
+	flushed := quietLogLine{At: t0 + 12*minuteMs + 40_000, From: "s1", Verdict: "flushed"}
+	for _, c := range []struct {
+		name string
+		log  []quietLogLine
+		want string
+	}{
+		{"flushed right after", []quietLogLine{held, flushed}, "23 parked→clio-main"},
+		{"still held", []quietLogLine{held}, "13 held-ping→clio-main"},
+	} {
+		got := laneTicks(40, func(m int64) ([]hangSeen, laneFacts) {
+			s := laneThread("s1", "codie", m, 5, -1)
+			switch {
+			case m < 5:
+				s.Status, s.StatusAt, s.Tail.LastWrite = "busy", t0-minuteMs, t0+m*minuteMs
+			case m == 12:
+				s = hangSeen{SID: "s1", Pid: 7, IsTorn: true, Record: s.Record}
+			case m > 12:
+				s.StatusAt, s.Tail.LastWrite = t0+12*minuteMs+30_000, t0+12*minuteMs+30_000
+			}
+			return []hangSeen{s}, laneFacts{cards: []laneCard{card("l1", 1, 3, pairOn)}, quiet: c.log}
+		})
+		if got != c.want {
+			t.Errorf("%s: told %q, want %q", c.name, got, c.want)
+		}
 	}
 }
 

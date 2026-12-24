@@ -348,6 +348,13 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 			sender = next.Rows[i]
 			sender.Coordinator = cmp.Or(sender.Coordinator, ownerMain)
 		}
+		// what else stands on a torn sender is an earlier tick's: a ping not told yet waits for the next whole read
+		if sender.isTorn {
+			if isTold(key) {
+				stand(key)
+			}
+			continue
+		}
 		isSaid := isTold(key) || len(standingOf(standing, sender.SID)) > 0
 		stand(key)
 		if sender.State == "idle" {
