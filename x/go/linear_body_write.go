@@ -71,7 +71,7 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	// a record older than its size field reads 0, and a run of sets each just over a fifth of the last would otherwise walk a
 	// body down unasked
 	largest := max(w.pulledSize, len(was))
-	isMarkAlone := w.isMark && stripDispatchMarks(was) == stripDispatchMarks(text)
+	isMarkAlone := w.isMark && slices.Equal(nonBlank(stripDispatchMarks(was)), nonBlank(stripDispatchMarks(text)))
 	if damage := bodyDamage(w.id, w.source, was, text, largest, w.shrink); damage != nil && !isMarkAlone {
 		damage.Next = cmp.Or(w.next, damage.Next)
 		return writtenBody{}, damage
@@ -91,10 +91,11 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 		// the answer may be what was lost, never the write
 		now, lookErr := fetchBody(w.actor, w.id)
 		switch {
-		case lookErr != nil:
-			return writtenBody{}, &Fail{Msg: err.Error() + "; the write may have landed all the same: linear did not say", Next: "x linear read " + w.id + ", then the same call only if its text is not there"}
-		case text == was || !slices.Equal(textLines(text), textLines(deref(now.Description))):
+		case lookErr == nil && now.UpdatedAt == held.UpdatedAt:
 			return writtenBody{}, err
+		// the ticket moved, by this write or a peer's: only its text can say, and one linear redrew cannot
+		case lookErr != nil || !slices.Equal(textLines(text), textLines(deref(now.Description))):
+			return writtenBody{}, &Fail{Msg: err.Error() + "; the write may have landed all the same", Next: "x linear read " + w.id + ", then the same call only if its text is not there"}
 		}
 		stamp = now.UpdatedAt
 	}

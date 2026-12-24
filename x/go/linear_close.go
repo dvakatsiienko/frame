@@ -24,7 +24,7 @@ type closeGap struct {
 	doneTestLines int
 }
 
-// section is the lines under the heading that names key, what stands under its sub-headings too
+// section is the lines under the heading that opens with key, what stands under its sub-headings too
 func section(body, key string) []string {
 	lines, under := strings.Split(body, "\n"), []string{}
 	for _, i := range sectionAt(body, key) {
@@ -44,7 +44,7 @@ func sectionAt(body, key string) []int {
 			if m := partHeading.FindStringSubmatch(line); m != nil {
 				own = len(m[1])
 			}
-			isNamed := strings.Contains(strings.ToLower(line), key)
+			isNamed := strings.HasPrefix(headingWords(line), key)
 			switch {
 			case isNamed && (level == 0 || own <= max(level, 2)):
 				level = own
@@ -62,7 +62,7 @@ func sectionAt(body, key string) []int {
 
 // closeGaps reads what a close still owes: every wish id the closing word never names, and how many done-test lines it has no line for
 func closeGaps(id, body string) closeGap {
-	closing := section(body, "closing word")
+	closing, closingAt := section(body, "closing word"), sectionAt(body, "closing word")
 	cited := citedIDs(id, strings.Join(closing, "\n"))
 	var gap closeGap
 	for _, wish := range wishIDs(id, strings.Join(section(body, "wish"), "\n")) {
@@ -76,8 +76,10 @@ func closeGaps(id, body string) closeGap {
 			answers++
 		}
 	}
-	for _, line := range section(body, "done test") {
-		if bulletRow.MatchString(line) {
+	lines := strings.Split(body, "\n")
+	for _, i := range sectionAt(body, "done test") {
+		// the closing word may answer it under a sub-heading of that name
+		if bulletRow.MatchString(lines[i]) && !slices.Contains(closingAt, i) {
 			asked++
 		}
 	}

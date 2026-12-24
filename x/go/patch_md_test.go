@@ -224,27 +224,40 @@ func TestPatchesOfOneTicketLoseNone(t *testing.T) {
 // the write landed and its answer was lost: the line stands once, and the call says it is there
 func TestAPatchWhoseAnswerWasLostIsNotMadeTwice(t *testing.T) {
 	t.Parallel()
-	body, isLost, isMute := patchWish, true, false
+	body, stamp, isMute, saves := patchWish, 0, false, func(text string) string { return text }
 	var mu sync.Mutex
 	server := newFakeLinear(t, func(call gqlCall) string {
 		mu.Lock()
 		defer mu.Unlock()
-		if strings.Contains(call.Query, "issueUpdate") && isLost {
-			body = call.Variables["input"].(map[string]any)["description"].(string)
+		if strings.Contains(call.Query, "issueUpdate") {
+			if text := saves(call.Variables["input"].(map[string]any)["description"].(string)); text != "" {
+				body, stamp = text, stamp+1
+			}
 			return "the line broke"
 		}
-		if isMute && strings.Contains(body, "a new line") {
+		if isMute && stamp > 0 {
 			return "the line broke"
 		}
-		return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","description":` + jsonOf(body) + `,"updatedAt":"t1"}}}`
+		return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","description":` + jsonOf(body) + `,"updatedAt":"t` + fmt.Sprint(stamp) + `"}}}`
 	})
 	w := pullWorld{&ticketWorld{fakeLinear: server}, t, t.TempDir(), t.TempDir()}
 	if envelope, code := w.patch("a new line", "add-line", "FRM-1", "--part", "wish"); code != 0 || strings.Count(body, "a new line\n") != 1 {
 		t.Errorf("exit %d, %v", code, envelope)
 	}
-	body, isMute = patchWish, true
-	if envelope, code := w.patch("a new line", "add-line", "FRM-1", "--part", "wish"); code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "may have landed") || !strings.HasPrefix(fmt.Sprint(envelope["next"]), "x linear read FRM-1") {
-		t.Errorf("a look that fails too: exit %d, %v", code, envelope)
+	for name, c := range map[string]struct {
+		saves  func(string) string
+		isMute bool
+		says   bool
+	}{
+		"a look that fails too":    {func(text string) string { return text }, true, true},
+		"linear saved other words": {func(text string) string { return strings.Replace(text, "a new line", "another line", 1) }, false, true},
+		"no write at all":          {func(string) string { return "" }, false, false},
+	} {
+		body, stamp, isMute, saves = patchWish, 0, c.isMute, c.saves
+		envelope, code := w.patch("a new line", "add-line", "FRM-1", "--part", "wish")
+		if said := fmt.Sprint(envelope["error"], envelope["next"]); code != 1 || strings.Contains(said, "may have landed") != c.says || strings.Contains(said, "x linear read FRM-1") != c.says {
+			t.Errorf("%s: exit %d, %v", name, code, envelope)
+		}
 	}
 }
 

@@ -66,8 +66,13 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 			}
 		}
 	}
+	verb, _, _ := findVerb([]string{"linear", "create"})
+	again := callAsTyped(verb, args, flags)
 	input, lacks, err := createInput(r, actor, given, flags, body)
 	if err != nil {
+		if isStream(source) {
+			return nil, &Fail{Msg: err.Error() + "; nothing was created, and the piped text is kept in " + given("body-file"), Next: again}
+		}
 		return nil, err
 	}
 	if len(lacks) > 0 {
@@ -84,9 +89,6 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the new ticket's id could not be kept on disk, so nothing was sent: " + err.Error(), Next: "x stats"}
 	}
-	verb, _, _ := findVerb([]string{"linear", "create"})
-	again := callAsTyped(verb, args, flags)
-
 	var born createdIssue
 	if isRepeat {
 		if born, err = issueByUUID(r, actor, record.ID); err != nil {

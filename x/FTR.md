@@ -845,7 +845,7 @@
 - ⬜ every write of a ticket's text goes through one writer (FRM-786)
   - given `x linear body --set`, `x patch-md` or `x lane dispatch --apply`, then the ticket's turn is held, and the last request before the write is the read its text is judged by; a text that moved is refused
   - given a write, then the text it replaces stands on disk first, `<state>/linear/replaced/<id>-<time>.md`, kept 14 days and named in the answer as `replaced`
-  - given a write whose answer was lost, then x reads the ticket once: the sent text there is a write that landed, so no call makes a line twice; a read that fails too says the write may have landed
+  - given a write whose answer was lost, then x reads the ticket once: a ticket that did not move is a write that failed, one that moved and holds the sent text a write that landed; a moved one with another text, or a read that fails, says the write may have landed and never offers the same call bare
   - given a dispatch's 🚀 line on a ticket whose `## signed` block stands below it, then no ✏️ line is owed, since no sign covers a dispatch mark
   - given linear saved other words than were sent, its own rewrites aside (escapes, links, bullets, list numbers, blank lines), then the answer says so under `differs`
   - known limit: linear knows no conditional write, so a line typed in linear in the moment between that last read and the write is lost, and `replaced` does not hold it
@@ -892,7 +892,7 @@
   - given a closing word whose line gives a wish «moved» and a ticket (`moved FRM-N`, `moved (FRM-N)`, `moved to`, `moved →` or `->`, `moved: … → FRM-N`, plain or as linear's link, with its new number or without), when `x linear set <id> --state Done|Canceled` runs, then each such ticket is read once, all in one request, and the wish must stand in its wish section by the old id or the new one; an id takes the first verdict word after it, so a «met» that tells of a move opens nothing, and ids in a row share theirs
   - given a home that lacks the wish, is Canceled, or is Done with no word on it in its own closing word, then the close is refused naming the line and the home, and nothing is written; one of two homes named is enough
   - given homes that do not read, then the close stops with the same call as `next`
-  - given wishes, a closing word or a done test under sub-headings, then they are read with their part, for this check and the one above; a title that says «wish» heads only what stands before the first `##`
+  - given wishes, a closing word or a done test under sub-headings, then they are read with their part, for this check and the one above; a heading counts by its first words, never by a mention, and a title's part ends at the first `##`
   - limit: a `PK-` note, a reminder or a file as the home is not checked
 - ⬜ `x linear set --title` changes a ticket's title
   - given `--title <text>`, alone or beside other fields, then the same one write carries it and the change prints as `title: old → new`

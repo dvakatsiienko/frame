@@ -88,9 +88,9 @@ func movedWishes(id, line string) (moved []movedWish) {
 			continue
 		}
 		rest := line[end+verdict[1]:]
-		// the arrow is this wish's own only before the next id
-		mark := moveArrow.FindString(said[verdict[1]:])
-		if mark == "" {
+		// past the next id the arrow is this wish's own only while no other verdict stands before it
+		mark := moveArrow.FindString(rest)
+		if next := wishCited.FindStringIndex(mark); mark == "" || next != nil && verdictWord.MatchString(mark[next[1]:]) {
 			mark = moveMark.FindString(rest)
 		}
 		rest = rest[len(mark):]

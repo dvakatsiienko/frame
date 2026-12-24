@@ -141,5 +141,12 @@
       "FRM-1:W1": ["FRM-8"],
       "FRM-1:W2": ["FRM-9"]
     }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W8 moved: the door of FRM-5:W3 → FRM-9",
+    "moved": {
+      "FRM-1:W8": ["FRM-9"]
+    }
   }
 ]
