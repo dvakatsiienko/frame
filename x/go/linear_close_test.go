@@ -165,6 +165,7 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		{"a struck verdict", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met~~\n* W2 met ~~W1 met~~\n", []string{"W1"}},
 		{"a struck verdict with a ~ inside", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met in ~/frame~~\n* ~~old ~/x~~ W2 met ~~gone~~\n", []string{"W1"}},
 		{"a strike its bullet wrapped, and marks of two bullets", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~the door,\n  W1 met~~\n* a lone ~~ here\n* W2 met, and ~~ there\n", []string{"W1"}},
+		{"a strike over a wrapped bold id, and one into a numbered row", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* ~~the door,\n  **W1** met~~\n\n1. W2 met ~~x\n2. W3 met ~~old~~\n", []string{"W1"}},
 		{"a fenced verdict", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n" + fence + "\n* W1 met\n" + fence + "\n", []string{"W1"}},
 		{"a fence on a bullet's own line over the wish", "## how\n\n* " + fence + "sh\n  x\n  " + fence + "\n\n## wish\n\n* W1 (dima): a\n\n## closing word\n\ndone\n", []string{"W1"}},
 	} {
@@ -175,6 +176,8 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 	for name, c := range map[string]struct{ body, says string }{
 		"a fence nobody closed":                 {"## wish\n\n* W1 (dima): a\n\n" + fence + "sh\nx\n\n## closing word\n\n* W1 met\n", "line 5"},
 		"one number in two parts, both stamped": {"## wish\n\n* W1 (dima): a\n\n## in scope\n\n* W1 (24 Dec, dima): b\n\n## closing word\n\n* W1 met\n", "W1"},
+		"two unstamped lines, no other":         {"## what\n\n* W2 (the door): a\n* W2 (the bell): b\n\n## closing word\n\n* W2 met\n", "W2"},
+		"stamped by another":                    {"## wish\n\n* W1 (dima): a\n\n## what\n\n* W1 (clio, 24 Dec): b\n\n## closing word\n\n* W1 met\n", "W1"},
 		"one number twice":                      {"## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W2 (dima): c\n\n## closing word\n\n* W1, W2 met\n", "W2"},
 	} {
 		if err := closeRefusal("FRM-5", "Done", c.body); err == nil || !strings.Contains(err.Error(), c.says) {

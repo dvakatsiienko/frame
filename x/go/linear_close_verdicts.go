@@ -57,8 +57,8 @@ var (
 	typedLink   = regexp.MustCompile(`\[([^\]]*)\]\(([^)\s]*)[^)]*\)`)
 	issueInURL  = regexp.MustCompile(`\b(?:FRM|BYT|PK)-\d+\b`)
 	linkedID    = regexp.MustCompile(`^(?:FRM|BYT|PK)-\d+(?::W\d+)?\b`)
-	// a strike runs to the next mark, one lone ~ inside it, over a line its bullet wrapped too, never into another bullet
-	struckText  = regexp.MustCompile(`~~(?:[^\n]|\n[ \t]*[^\s*+\-|#])+?~~`)
+	struckText  = regexp.MustCompile(`(?s)~~.+?~~`)
+	anyBlock    = regexp.MustCompile(`^\s*(?:#{1,6}\s|\|)`)
 	looseMark   = regexp.MustCompile(`(^|\W)_+|_+(\W|$)`)
 	idList      = `W\d+(?:\s?[–—-]\s?W?\d+)?(?:(?:\s*[,&+/]\s*|\s+)(?:(?:and|or)\s+)?W\d+(?:\s?[–—-]\s?W?\d+)?)*`
 	movedAhead  = regexp.MustCompile(`(?i)^(\W*)moved\s*(?:(?:to|into)\s+|→\s*|->\s*|:\s*)?((?:FRM|BYT)-\d+)\s*(?::\s+|—\s*|\(\s*)(` + idList + `)\)?(\s*(?:[;.].*)?)$`)
@@ -67,6 +67,24 @@ var (
 	rangeInWord = regexp.MustCompile(`\b(W\d+) to (W\d+)\b`)
 	idAhead     = regexp.MustCompile(`^\W*(?:\[?(?:FRM|BYT|PK)-\d+\]?(?:\([^)\s]*\))?:)?W\d+\b`)
 )
+
+// withoutStruck drops what is struck out: a strike runs to the next mark, one lone ~ inside it, over a line its bullet wrapped too, never
+// past a blank line or into the next bullet, heading or row
+func withoutStruck(text string) string {
+	var blocks []string
+	for i, line := range strings.Split(text, "\n") {
+		opens := strings.TrimSpace(line) == "" || bulletRow.MatchString(line) || anyBlock.MatchString(line)
+		if i == 0 || opens || strings.TrimSpace(blocks[len(blocks)-1]) == "" {
+			blocks = append(blocks, line)
+		} else {
+			blocks[len(blocks)-1] += "\n" + line
+		}
+	}
+	for i := range blocks {
+		blocks[i] = struckText.ReplaceAllString(blocks[i], "")
+	}
+	return strings.Join(blocks, "\n")
+}
 
 func wishRange(prefix, from, to string) []string {
 	first, _ := strconv.Atoi(from)
@@ -126,7 +144,7 @@ func plainLine(line string) string {
 		}
 		return strings.TrimSpace(issueInURL.FindString(parts[2]) + " " + parts[1])
 	})
-	line = struckText.ReplaceAllString(line, "")
+	line = withoutStruck(line)
 	line = strings.NewReplacer("*", "", "`", "").Replace(line)
 	line = typedTicket.ReplaceAllStringFunc(line, strings.ToUpper)
 	line = looseMark.ReplaceAllString(line, "$1$2")

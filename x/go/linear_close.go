@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"regexp"
@@ -18,8 +19,8 @@ var (
 	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:(?:–|—|-|\.\.|…)W?(\d+)\b|\s?(?:–|—|-|\.\.|…)\s?W(\d+)\b)?`)
 	// a wish line of the ticket's own, wherever it stands: `* W3 (24 Dec, dima): …`, `**FRM-8:W3 (…`
 	ownWish = regexp.MustCompile(`^\s*(?:(?:[*+-]|\d+[.)])\s+\**|\*\*)(?:\[?((?:FRM|BYT)-\d+)\]?(?:\([^)\s]*\))?:)?W(\d+) \(`)
-	// how a wish line's stamp opens, whoever wrote it: a day, dima, or the id it had before
-	wishStamp = regexp.MustCompile(`^(?:\d{4}-\d\d-\d\d\b|\d{1,2} [A-Z][a-z]{2}\b|dima\b|(?:was|from) (?:PK|FRM|BYT)-\d)`)
+	// how a wish line's stamp opens: a day, dima, somebody and a day, or the id it had before
+	wishStamp = regexp.MustCompile(`^(?:\pL[^,()]{0,30}, (?:\d{4}-\d\d-\d\d|\d{1,2} [A-Z][a-z]{2})\b|\d{4}-\d\d-\d\d\b|\d{1,2} [A-Z][a-z]{2}\b|dima\b|(?:was|from) (?:PK|FRM|BYT)-\d)`)
 	bulletRow = regexp.MustCompile(`^\s*(?:[*+-]|\d+[.)])\s+`)
 )
 
@@ -79,14 +80,19 @@ func ownWishes(id, body string) (names []string) {
 }
 
 // wishHolders counts the lines that hold each number: one in the wish part, or one with a stamp anywhere. a line of another part that
-// names a wish again, `W1 (the door): built`, holds none
+// names a wish again, `W1 (the door): built`, holds none, unless the number has no such line at all
 func wishHolders(id, body string) map[string]int {
-	wish, holders := sectionAt(body, "wish"), map[string]int{}
+	wish, holders, unstamped := sectionAt(body, "wish"), map[string]int{}, map[string]int{}
 	eachOwnWish(id, body, func(i int, name, inParens string) {
 		if slices.Contains(wish, i) || wishStamp.MatchString(inParens) {
 			holders[name]++
+		} else {
+			unstamped[name]++
 		}
 	})
+	for name, n := range unstamped {
+		holders[name] = cmp.Or(holders[name], n)
+	}
 	return holders
 }
 
@@ -103,7 +109,7 @@ func eachOwnWish(id, body string, found func(line int, name, inParens string)) {
 
 // verdictLines is the closing word with nothing struck out or shown in a fence: what a verdict may stand in
 func verdictLines(body string) []string {
-	return strings.Split(struckText.ReplaceAllString(strings.Join(section(outsideFences(body), "closing word"), "\n"), ""), "\n")
+	return strings.Split(withoutStruck(strings.Join(section(outsideFences(body), "closing word"), "\n")), "\n")
 }
 
 // closeGaps reads what a close still owes: every wish id the closing word never names, and how many done-test lines it has no line for

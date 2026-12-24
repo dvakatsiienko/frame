@@ -83,6 +83,10 @@ func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
 		"a note's line, right below":       {"«ship it»\n" + note, "ship it"},
 		"many notes, a grade, a reaction":  {"«ship it»\n\n🥎 2 of the lines above opening «dima on» are his notes.\n\n🎚️ grade: dima graded 👍 \"x\": keep «this»\nshape\n\n🎚️ dima graded a reply: name it «so».\n\n🫟 dima reacted 👍 «good» to: «I can push»", "ship it"},
 		"a kind it does not know":          {"«ship it»\n\n❓ unknown kind «x»: a row from herdr:\n«the row»", "ship it"},
+		"a reaction whose quote runs on":   {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can\n\npush» · reacted before your message", "ship it"},
+		"a reaction he took back":          {"«ship it»\n\n" + note + "\n\n🫟 dima took back 👍 on: «I can»", "ship it"},
+		"his own ends with such a line":    {"«cut this:\n" + note + "»", "cut this:\n" + note},
+		"his own holds one":                {"«what is\n❓ unknown kind «x»: a row\nand fix the door»\n" + note, "what is\n❓ unknown kind «x»: a row\nand fix the door"},
 		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
 	} {
 		if rows := e.joinedIn(head + c.said); len(rows) != 1 || rows[0].Text != c.want {

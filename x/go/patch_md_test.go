@@ -243,6 +243,12 @@ func TestPatchTellsAWishNamedAgainFromASecondOne(t *testing.T) {
 		{"wish", "* W1 (the door): another", true},
 		{"wish", "* W2 (dima): b\n* W2 (dima): c", true},
 	} {
+		if c.part == "closing word" {
+			// a ticket that holds a number twice already may still be written to
+			if _, err := patchBody("FRM-5", strings.Replace(body, "## in scope\n", "* W1 (dima): again\n\n## in scope\n", 1), "", linePatch{add: []string{c.line}, part: c.part}); err != nil {
+				t.Errorf("beside a double: %v", err)
+			}
+		}
 		_, err := patchBody("FRM-5", body, "", linePatch{add: strings.Split(c.line, "\n"), part: c.part})
 		if (err != nil) != c.isTaken || c.isTaken && !strings.Contains(err.Error(), "the next free number is W2") {
 			t.Errorf("%s under %s: %v", c.line, c.part, err)
