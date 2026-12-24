@@ -371,3 +371,18 @@ func TestAnEditOlderThanAPatchIsRefused(t *testing.T) {
 		}
 	}
 }
+
+func TestASetNamesHisLineAPatchPassedOver(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, patchWish)
+	w.must()
+	w.move(strings.Replace(w.body(), "it runs\n", "it runs\nhis line\n", 1))
+	if envelope, code := w.patch("the patch", "add-line", "FRM-1", "--part", "wish"); code != 0 {
+		t.Fatalf("exit %d, %v", code, envelope)
+	}
+	write(t, w.cache(), strings.NewReplacer("his line\n", "", "the patch\n", "").Replace(read(t, w.cache())))
+	data := w.must("--set", w.cache())["data"].(map[string]any)
+	if dropped := fmt.Sprint(data["othersLinesDropped"]); dropped != "[his line]" {
+		t.Errorf("the set names %s as dropped, want his line alone", dropped)
+	}
+}
