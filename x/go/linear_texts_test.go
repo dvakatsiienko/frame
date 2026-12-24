@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -279,6 +280,21 @@ func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 		{"my own lines, cut after he moved one", "one\ntwo\nthree\nfour", "two\nthree\none\nfour", "one\nfour", ""},
 		{"one of two copies, one of them mine", "one\n* call the bank\ntwo", "one\n* call the bank\ntwo\n* call the bank", "one\ntwo\n* call the bank", ""},
 		{"both copies", "one\n* call the bank\ntwo", "one\n* call the bank\ntwo\n* call the bank", "one\ntwo\nmy line", "* call the bank"},
+		{"two lines like the one I add", "one", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays there", "the door is blue and stays shut"},
+		{"two lines like it, one closer", "one", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays shut now", "the door is blue and stays open"},
+		{"my own line reworded beside a line like it", "one\nthe door is blue and stays shut", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays there", "the door is blue and stays open"},
+		{"two lines, both in the one I add", "one", "one\n* call the bank today\n* write to the school", "one\n* call the bank today and write to the school", ""},
+		{"two lines, each with its new wording", "one", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays ajar\nthe door is blue and stays there", ""},
+		{"his copy, under another heading", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# b\ntwo", "* call the bank"},
+		{"my copy, under another heading", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# b\n* call the bank\ntwo", ""},
+		{"both copies, under two headings", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# b\ntwo", "* call the bank"},
+		{"his copy, moved under a third heading", "# a\n* call the bank\n# b\ntwo\n# c", "# a\n* call the bank\n# b\n* call the bank\ntwo\n# c", "# a\n* call the bank\n# b\ntwo\n# c\n* call the bank", ""},
+		{"his copy cut, its heading renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# c\ntwo", "* call the bank"},
+		{"my copy cut, his heading renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# c\n* call the bank\ntwo", ""},
+		{"a row of a table is no reword of another", "one", "one\n| FRM-1 | open | dima |", "one\n| FRM-9 | done | clio |", "| FRM-1 | open | dima |"},
+		{"nor is one checkbox of another", "one", "one\n* [ ] fix login", "one\n* [ ] fix export", "* [ ] fix login"},
+		{"my short line, moved past his like it", "door stays shut\none", "door stays shut\none\nthe door stays shut", "one\ndoor stays shut", "the door stays shut"},
+		{"a heading over two copies renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# c\n* call the bank\ntwo", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -311,20 +327,45 @@ func TestASetThatDropsItsOwnEarlierLineNamesNothing(t *testing.T) {
 	}
 }
 
-// one copy mine, one his: my first cut takes mine, my second one his
+// one copy mine, one his below it: the cut that takes his names it, and the later one of mine names nothing
 func TestTwoCopiesDroppedInTwoSetsNameHisOnce(t *testing.T) {
 	t.Parallel()
 	const line = "* call the bank"
 	w := newPullWorld(t, "one\n"+line+"\ntwo")
 	w.must()
 	w.move("one\n" + line + "\ntwo\n" + line)
-	for _, c := range []struct{ edit, want string }{{"one\n" + line + "\ntwo", "<nil>"}, {"one\ntwo", "[" + line + "]"}} {
+	for _, c := range []struct{ edit, want string }{{"one\n" + line + "\ntwo", "[" + line + "]"}, {"one\ntwo", "<nil>"}} {
 		w.must()
 		write(t, w.cache(), c.edit)
 		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
 		if said := fmt.Sprint(data["othersLinesDropped"]); said != c.want {
 			t.Errorf("set to %q, the answer names %s, want %s", c.edit, said, c.want)
 		}
+	}
+}
+
+func TestALineOlderThanTwoWeeksIsNobodys(t *testing.T) {
+	t.Parallel()
+	const text = "one long line of text"
+	w := newPullWorld(t, text)
+	w.must()
+	w.move(text + "\n* call the bank")
+	w.must()
+	logs, _ := filepath.Glob(filepath.Join(w.state, "linear", "changes", "*.json"))
+	if len(logs) != 1 {
+		t.Fatalf("logs: %v", logs)
+	}
+	var log textLog
+	if err := json.Unmarshal([]byte(read(t, logs[0])), &log); err != nil || len(log.Owners) != 1 {
+		t.Fatalf("%v, owners %v", err, log.Owners)
+	}
+	log.Owners[1] = lineOwner{At: time.Now().Add(-pullKept - time.Hour)}
+	raw, _ := json.Marshal(log)
+	write(t, logs[0], string(raw))
+	write(t, w.cache(), text)
+	data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+	if said := data["othersLinesDropped"]; said != nil {
+		t.Errorf("the answer names %v", said)
 	}
 }
 
