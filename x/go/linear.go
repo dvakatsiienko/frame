@@ -140,7 +140,8 @@ const relationFields = `relations(first: 50) { nodes { type relatedIssue { ident
 type connection[T any] struct {
 	Nodes    []T `json:"nodes"`
 	PageInfo struct {
-		HasNextPage bool `json:"hasNextPage"`
+		HasNextPage bool   `json:"hasNextPage"`
+		EndCursor   string `json:"endCursor"`
 	} `json:"pageInfo"`
 }
 

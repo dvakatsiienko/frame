@@ -750,13 +750,13 @@
   - when it runs
   - then x downloads them with the actor's auth, so no key passes through the caller's shell; the envelope lists each file and its size
   - then an attachment that links elsewhere (a pr, a page) is skipped, and a name never walks out of `<dir>`
-- ✅ `x linear list` finds tickets by name, in one request
+- ✅ `x linear list` finds tickets by name, a request for each 50
   - given `--team`, `--state`, `--label` (comma-separated, all must match), `--project`, `--milestone` — names, never ids
   - when it runs
   - then linear filters by those names in the same request, and each row prints id, state, title, labels, project, priority, estimate
   - given no `--state`, then closed tickets stay out; given `--search <term>`, then linear's full-text search runs, closed tickets included
-  - given a page that hit 50, then the list says `capped` with its count
-  - given an empty list and a name linear does not know (a typo'd state, label, project, milestone or team), then exit 2 naming it
+  - given 51 to 250 matches, then all are printed; past 250 the list says `capped` with its count, and `next` is the same list with one more filter (FRM-785)
+  - given an empty list and a name linear does not know (a typo'd state, label, project, milestone or team), then exit 2 naming it and the names linear knows, 60 at most and saying so: a state's of the team asked, a milestone's of the project (FRM-785)
   - decision: no default team — a bare list covers both teams (dima, 2026-10-07)
 - ✅ `x linear body` pulls a description to a file and writes it back safely
   - makes: the body in `~/.local/state/x/linear/bodies/<session>/<id>.md` (or `--to <file>`), and one record a pulled file in `~/.local/state/x/linear/pulls/`: the ticket, linear's text and `updatedAt` at the pull, the size; what each change between two texts x saw brought and took stays 14 days in `~/.local/state/x/linear/changes/<id>.json`, with the session whose set made it; one that does not parse is named, with its way out

@@ -1,8 +1,11 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -66,6 +69,42 @@ func listFilter(flags Flags) map[string]any {
 	return filter
 }
 
+// a list past this says it is capped: five pages, in the time a boot hook gives it
+const listMost, listPage = 250, 50
+
+type listedIssue struct {
+	Identifier  string   `json:"identifier"`
+	Title       string   `json:"title"`
+	Priority    int      `json:"priority"`
+	Estimate    *float64 `json:"estimate"`
+	Description *string  `json:"description"`
+	State       struct {
+		Name string `json:"name"`
+		Type string `json:"type"`
+	} `json:"state"`
+	Project *named            `json:"project"`
+	Labels  connection[named] `json:"labels"`
+}
+
+// listedIssues reads page after page; one that fails fails the list, since half of one reads like all of it
+func listedIssues(actor, field, query string, vars map[string]any) (issues []listedIssue, capped bool, err error) {
+	for {
+		data, _, err := gql(actor, query, vars)
+		if err != nil {
+			return nil, false, err
+		}
+		var page connection[listedIssue]
+		if err := json.Unmarshal(data[field], &page); err != nil {
+			return nil, false, &Fail{Msg: "linear answered no " + field + " list", Next: "x linear api to see the raw reply"}
+		}
+		issues = append(issues, page.Nodes...)
+		if !page.PageInfo.HasNextPage || page.PageInfo.EndCursor == "" || len(issues) >= listMost {
+			return issues, page.PageInfo.HasNextPage, nil
+		}
+		vars["after"] = page.PageInfo.EndCursor
+	}
+}
+
 func linearList(r *Run, _ []string, flags Flags) (any, error) {
 	actor, err := actorOf(flags)
 	if err != nil {
@@ -76,34 +115,21 @@ func linearList(r *Run, _ []string, flags Flags) (any, error) {
 	if signed {
 		fields += " description"
 	}
-	field, query := "issues", "query($filter: IssueFilter) { issues(first: 50, filter: $filter) { nodes { "+fields+" } pageInfo { hasNextPage } } }"
+	const paged = "first: $first, after: $after, filter: $filter"
+	vars["first"] = listPage
+	field, query := "issues", "query($first: Int!, $after: String, $filter: IssueFilter) { issues("+paged+") { nodes { "+fields+" } pageInfo { hasNextPage endCursor } } }"
 	if search, _ := flags["search"].(string); search != "" {
 		vars["term"] = search
-		field, query = "searchIssues", "query($term: String!, $filter: IssueFilter) { searchIssues(term: $term, first: 50, filter: $filter) { nodes { "+fields+" } pageInfo { hasNextPage } } }"
+		field, query = "searchIssues", "query($term: String!, $first: Int!, $after: String, $filter: IssueFilter) { searchIssues(term: $term, "+paged+") { nodes { "+fields+" } pageInfo { hasNextPage endCursor } } }"
 	}
-	var data map[string]json.RawMessage
-	r.Wait("listing as "+actor, func() { data, _, err = gql(actor, query, vars) })
+	var issues []listedIssue
+	var capped bool
+	r.Wait("listing as "+actor, func() { issues, capped, err = listedIssues(actor, field, query, vars) })
 	if err != nil {
 		return nil, err
 	}
-	var page connection[struct {
-		Identifier  string   `json:"identifier"`
-		Title       string   `json:"title"`
-		Priority    int      `json:"priority"`
-		Estimate    *float64 `json:"estimate"`
-		Description *string  `json:"description"`
-		State       struct {
-			Name string `json:"name"`
-			Type string `json:"type"`
-		} `json:"state"`
-		Project *named            `json:"project"`
-		Labels  connection[named] `json:"labels"`
-	}]
-	if err := json.Unmarshal(data[field], &page); err != nil {
-		return nil, &Fail{Msg: "linear answered no " + field + " list", Next: "x linear api to see the raw reply"}
-	}
-	rows := make([]listRow, 0, len(page.Nodes))
-	for _, node := range page.Nodes {
+	rows := make([]listRow, 0, len(issues))
+	for _, node := range issues {
 		row := listRow{ID: node.Identifier, Title: node.Title, State: node.State.Name, StateType: node.State.Type,
 			Priority: node.Priority, Estimate: node.Estimate, Labels: []string{}}
 		if node.Project != nil {
@@ -121,12 +147,14 @@ func linearList(r *Run, _ []string, flags Flags) (any, error) {
 		}
 		rows = append(rows, row)
 	}
-	capped := page.PageInfo.HasNextPage
 	// a typo filters to nothing exactly like a real empty result; only an empty list pays for the check
 	if len(rows) == 0 {
-		if err := unknownName(actor, flags); err != nil {
+		if err := unknownName(r.verb, actor, flags); err != nil {
 			return nil, err
 		}
+	}
+	if capped {
+		r.next = narrowerList(r.verb, flags)
 	}
 	if r.human {
 		r.Page(listBoardOf(rows, capped, actor))
@@ -134,38 +162,47 @@ func linearList(r *Run, _ []string, flags Flags) (any, error) {
 	return ordered{{"actor", actor}, {"capped", capped}, {"count", len(rows)}, {"tickets", rows}}, nil
 }
 
-// the root query that finds each kind of name, and the comparator its filter takes
+// the same list with one more filter
+func narrowerList(verb Verb, flags Flags) string {
+	for _, flag := range []string{"state", "project", "label", "milestone"} {
+		if flagString(flags, flag) == "" {
+			return callAsTyped(verb, nil, flags) + " --" + flag + " <name>"
+		}
+	}
+	return callAsTyped(verb, nil, flags) + " --search <words>"
+}
+
+// the root query that finds each kind of name, the comparator its filter takes, and the filter its known names are read with
 var nameKinds = []struct{ flag, kind, root, field string }{
 	{"team", "team", "teams", "key"},
 	{"state", "state", "workflowStates", "name"},
 	{"project", "project", "projects", "name"},
 	{"milestone", "milestone", "projectMilestones", "name"},
+	{"label", "label", "issueLabels", "name"},
 }
 
-// unknownName asks linear for every name the flags gave, one alias each, in one request
-func unknownName(actor string, flags Flags) error {
-	type asked struct{ alias, kind, name string }
-	var questions []asked
+type unknown struct{ flag, kind, root, field, name string }
+
+// unknownName asks linear for every name the flags gave, one alias each, in one request; a name it does not know is refused with the
+// ones it does
+func unknownName(verb Verb, actor string, flags Flags) error {
+	var questions []unknown
 	var params, fields []string
 	vars := map[string]any{}
-	ask := func(alias, kind, root, field, name string) {
-		questions = append(questions, asked{alias, kind, name})
-		params = append(params, "$"+alias+": String!")
-		fields = append(fields, fmt.Sprintf("%s: %s(first: 1, filter: { %s: { eqIgnoreCase: $%s } }) { nodes { id } }", alias, root, field, alias))
-		vars[alias] = name
-	}
 	for _, k := range nameKinds {
-		if name, _ := flags[k.flag].(string); name != "" {
-			ask(k.kind, k.kind, k.root, k.field, name)
+		names := []string{flagString(flags, k.flag)}
+		if k.flag == "label" {
+			names = splitNames(flags[k.flag])
 		}
-	}
-	if labels, _ := flags["label"].(string); labels != "" {
-		i := 0
-		for label := range strings.SplitSeq(labels, ",") {
-			if label = strings.TrimSpace(label); label != "" {
-				ask(fmt.Sprintf("label%d", i), "label", "issueLabels", "name", label)
-				i++
+		for _, name := range names {
+			if name == "" {
+				continue
 			}
+			alias := fmt.Sprintf("q%d", len(questions))
+			questions = append(questions, unknown{k.flag, k.kind, k.root, k.field, name})
+			params = append(params, "$"+alias+": String!")
+			fields = append(fields, fmt.Sprintf("%s: %s(first: 1, filter: { %s: { eqIgnoreCase: $%s } }) { nodes { id } }", alias, k.root, k.field, alias))
+			vars[alias] = name
 		}
 	}
 	if questions == nil {
@@ -175,15 +212,84 @@ func unknownName(actor string, flags Flags) error {
 	if err != nil {
 		return err
 	}
-	for _, q := range questions {
+	var missed []unknown
+	for i, q := range questions {
 		var found connection[struct {
 			ID string `json:"id"`
 		}]
-		if json.Unmarshal(data[q.alias], &found) == nil && len(found.Nodes) == 0 {
-			return usageFail(fmt.Sprintf("no %s named %q in linear", q.kind, q.name), "x linear list --search <words>")
+		if json.Unmarshal(data[fmt.Sprintf("q%d", i)], &found) == nil && len(found.Nodes) == 0 {
+			missed = append(missed, q)
 		}
 	}
-	return nil
+	if missed == nil {
+		return nil
+	}
+	return unknownFail(verb, actor, flags, missed)
+}
+
+// the refusal of names linear does not know: each with the names of its kind, a state's of the team asked and a milestone's of the project
+func unknownFail(verb Verb, actor string, flags Flags, missed []unknown) error {
+	var params, fields []string
+	vars, asked := map[string]any{}, map[string]bool{}
+	for _, m := range missed {
+		if asked[m.kind] {
+			continue
+		}
+		asked[m.kind] = true
+		filter := ""
+		switch {
+		case m.kind == "state" && flagString(flags, "team") != "" && missed[0].kind != "team":
+			filter = ", filter: { team: { key: { eqIgnoreCase: $team } } }"
+			params, vars["team"] = append(params, "$team: String!"), flagString(flags, "team")
+		case m.kind == "milestone" && flagString(flags, "project") != "":
+			filter = ", filter: { project: { name: { eqIgnoreCase: $project } } }"
+			params, vars["project"] = append(params, "$project: String!"), flagString(flags, "project")
+		}
+		fields = append(fields, fmt.Sprintf("%s: %s(first: 250%s) { nodes { name: %s } pageInfo { hasNextPage } }", m.kind, m.root, filter, m.field))
+	}
+	query := "{ " + strings.Join(fields, " ") + " }"
+	if params != nil {
+		query = "query(" + strings.Join(params, ", ") + ") " + query
+	}
+	// the names are a help: a miss is said without them too
+	data, _, _ := gql(actor, query, vars)
+	left := maps.Clone(flags)
+	var said, again []string
+	for _, m := range missed {
+		var known connection[named]
+		_ = json.Unmarshal(data[m.kind], &known)
+		var names []string
+		for _, node := range known.Nodes {
+			names = append(names, node.Name)
+		}
+		line := fmt.Sprintf("no %s named %q in linear", m.kind, m.name)
+		if names != nil {
+			line += " — " + knownNames(m.kind, names, known.PageInfo.HasNextPage)
+		}
+		said = append(said, line)
+		// the last of two --label wins, so the labels it does know stay in the one flag
+		rest := slices.DeleteFunc(splitNames(flags[m.flag]), func(name string) bool {
+			return slices.ContainsFunc(missed, func(q unknown) bool { return q.flag == m.flag && q.name == name })
+		})
+		delete(left, m.flag)
+		again = append(again, "--"+m.flag+" "+strings.Join(append(rest, "<one of them>"), ","))
+	}
+	return usageFail(strings.Join(said, "\n"), callAsTyped(verb, nil, left)+" "+strings.Join(slices.Compact(again), " "))
+}
+
+const namesShown = 60
+
+// «the states are: …», each name once, a long list cut and saying so
+func knownNames(kind string, names []string, hasMore bool) string {
+	names = slices.Clone(names)
+	slices.SortFunc(names, func(a, b string) int { return cmp.Compare(strings.ToLower(a), strings.ToLower(b)) })
+	names = slices.Compact(names)
+	tail := ""
+	if len(names) > namesShown || hasMore {
+		tail = ", and more: these are the first " + fmt.Sprint(min(len(names), namesShown))
+		names = names[:min(len(names), namesShown)]
+	}
+	return "the " + kind + "s are: " + strings.Join(names, ", ") + tail
 }
 
 func signStyle(sign string) lipgloss.Style {

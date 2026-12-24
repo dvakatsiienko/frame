@@ -74,7 +74,7 @@ func pickByName(options []idName, name, kind string) (idName, error) {
 	for _, option := range options {
 		valid = append(valid, option.Name)
 	}
-	return idName{}, &Fail{Refused: true, Msg: fmt.Sprintf("no %s named %q — the %ss are: %s", kind, name, kind, strings.Join(valid, ", ")),
+	return idName{}, &Fail{Refused: true, Msg: fmt.Sprintf("no %s named %q — %s", kind, name, knownNames(kind, valid, false)),
 		Next: "x linear set <id> --" + kind + " <one of them>"}
 }
 

@@ -89,12 +89,18 @@ func TestAnEmptyListNamesTheNameLinearDoesNotKnow(t *testing.T) {
 	t.Parallel()
 	server := newFakeLinear(t, func(call gqlCall) string {
 		if strings.Contains(call.Query, "workflowStates") {
-			return `{"data":{"state":{"nodes":[]},"label0":{"nodes":[{"id":"l1"}]}}}`
+			if strings.Contains(call.Query, "first: 250") {
+				if call.Variables["team"] != "FRM" {
+					t.Errorf("the states were asked for team %v, want FRM's alone", call.Variables["team"])
+				}
+				return `{"data":{"state":{"nodes":[{"name":"Todo"},{"name":"In Progress"},{"name":"Todo"}]}}}`
+			}
+			return `{"data":{"q0":{"nodes":[{"id":"t1"}]},"q1":{"nodes":[]},"q2":{"nodes":[{"id":"l1"}]}}}`
 		}
 		return `{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}`
 	})
-	envelope, got := runLinear(t, server, nil, "linear", "list", "--state", "Im Progress", "--label", "agent")
-	if got.code != 2 || !strings.Contains(fmt.Sprint(envelope["error"]), `no state named "Im Progress"`) {
+	envelope, got := runLinear(t, server, nil, "linear", "list", "--team", "FRM", "--state", "Im Progress", "--label", "agent")
+	if got.code != 2 || !strings.Contains(fmt.Sprint(envelope["error"]), `no state named "Im Progress" in linear — the states are: In Progress, Todo`) || envelope["next"] != "x linear list --label agent --team FRM --state <one of them>" {
 		t.Errorf("exit %d, want 2 naming the unknown state: %s", got.code, got.stdout)
 	}
 	if strings.Contains(fmt.Sprint(envelope["error"]), "label") {
@@ -106,7 +112,7 @@ func TestAnEmptyListOfKnownNamesIsJustEmpty(t *testing.T) {
 	t.Parallel()
 	server := newFakeLinear(t, func(call gqlCall) string {
 		if strings.Contains(call.Query, "workflowStates") {
-			return `{"data":{"state":{"nodes":[{"id":"s1"}]}}}`
+			return `{"data":{"q0":{"nodes":[{"id":"s1"}]}}}`
 		}
 		return `{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}`
 	})
@@ -174,13 +180,35 @@ func TestAListWithoutTheSignedLabelCarriesNoSign(t *testing.T) {
 
 func TestListMarksACappedPage(t *testing.T) {
 	t.Parallel()
-	server := newFakeLinear(t, listAnswer("true"))
-	envelope, got := runLinear(t, server, nil, "linear", "list", "--team", "FRM")
-	if got.code != 0 {
-		t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
+	// each page holds 50, the cursor the number of the next
+	pagesOf := func(all int) func(gqlCall) string {
+		return func(call gqlCall) string {
+			from := 0
+			_, _ = fmt.Sscan(fmt.Sprint(call.Variables["after"]), &from)
+			var nodes []string
+			for i := from; i < min(from+50, all); i++ {
+				nodes = append(nodes, fmt.Sprintf(`{"identifier":"FRM-%d","title":"t","state":{"name":"Todo","type":"unstarted"},"labels":{"nodes":[]}}`, i+1))
+			}
+			return fmt.Sprintf(`{"data":{"issues":{"nodes":[%s],"pageInfo":{"hasNextPage":%t,"endCursor":"%d"}}}}`, strings.Join(nodes, ","), from+50 < all, from+50)
+		}
 	}
-	if data, _ := envelope["data"].(map[string]any); data["capped"] != true {
-		t.Errorf("a full page is not marked capped: %s", got.stdout)
+	for _, c := range []struct {
+		all, want int
+		isCapped  bool
+		next      any
+	}{
+		{51, 51, false, nil},
+		{250, 250, false, nil},
+		{300, 250, true, "x linear list --team FRM --state <name>"},
+	} {
+		envelope, got := runLinear(t, newFakeLinear(t, pagesOf(c.all)), nil, "linear", "list", "--team", "FRM")
+		if got.code != 0 {
+			t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
+		}
+		listed := tickets(t, envelope)
+		if data, _ := envelope["data"].(map[string]any); len(listed) != c.want || listed[c.want-1]["id"] != fmt.Sprintf("FRM-%d", c.want) || data["capped"] != c.isCapped || envelope["next"] != c.next {
+			t.Errorf("of %d: %d listed, capped %v, next %v", c.all, len(listed), data["capped"], envelope["next"])
+		}
 	}
 }
 
@@ -210,5 +238,46 @@ func TestTheSignedListReadsTheLegacyStampOfItsBody(t *testing.T) {
 	edited := strings.Replace(stored, "cost", "price", 1)
 	if got := signedListRow(t, signedBody(edited, "", legacy))["sign"]; got != signDrifted {
 		t.Errorf("sign %v, want %q for a body changed after the sign", got, signDrifted)
+	}
+}
+
+func TestKnownNamesAreCappedAndSayIt(t *testing.T) {
+	t.Parallel()
+	var names []string
+	for i := range namesShown + 5 {
+		names = append(names, fmt.Sprintf("label-%02d", i))
+	}
+	if got := knownNames("label", names, false); !strings.HasPrefix(got, "the labels are: label-00, ") || !strings.HasSuffix(got, "label-59, and more: these are the first 60") {
+		t.Errorf("said %q", got)
+	}
+}
+
+func TestAnUnknownLabelLeavesTheKnownOneInTheNext(t *testing.T) {
+	t.Parallel()
+	server := newFakeLinear(t, func(call gqlCall) string {
+		switch {
+		case strings.Contains(call.Query, "first: 250"):
+			return `{"data":{"label":{"nodes":[{"name":"agent"}]},"team":{"nodes":[{"name":"FRM"}]},"state":{"nodes":[{"name":"Todo"}]}}}`
+		case strings.Contains(call.Query, "issueLabels"):
+			return `{"data":{"q0":{"nodes":[]},"q1":{"nodes":[{"id":"l1"}]}}}`
+		case strings.Contains(call.Query, "workflowStates"):
+			return `{"data":{"q0":{"nodes":[]},"q1":{"nodes":[]}}}`
+		}
+		return `{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}`
+	})
+	for want, args := range map[string][]string{
+		"x linear list --label agent,<one of them>":                {"--label", "nope,agent"},
+		"x linear list --team <one of them> --state <one of them>": {"--team", "XX", "--state", "Doing"},
+	} {
+		envelope, got := runLinear(t, server, nil, append([]string{"linear", "list"}, args...)...)
+		if got.code != 2 || envelope["next"] != want {
+			t.Errorf("exit %d, next %v, want %q\n%s", got.code, envelope["next"], want, got.stdout)
+		}
+	}
+	// a state of a team that is not there is looked for in every team
+	for _, call := range server.calls {
+		if strings.Contains(call.Query, "first: 250") && call.Variables["team"] != nil {
+			t.Errorf("the states of the unknown team %v were asked", call.Variables["team"])
+		}
 	}
 }
