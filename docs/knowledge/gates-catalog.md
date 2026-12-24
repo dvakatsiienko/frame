@@ -69,6 +69,8 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 - **lane-gate**, **no-ci-skip-marker**: as in frame
 - **typecheck-changed**: the changed apps' types fit, at push
+- **cv-content**: the words on the cv site match dima's private cv source, at a push that touches it, on this mac only
+- **cv-paper**: the pdf on the cv site holds today's words and years, read back at the same push
 
 ## bytes — on github
 
