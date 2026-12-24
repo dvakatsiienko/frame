@@ -57,6 +57,50 @@ export function touchedAtOf(out, now = Date.now()) {
   return Math.max(...times);
 }
 
+export const IDLE_ARGS = [
+  '-c',
+  'IOHIDSystem',
+  '-r',
+  '-k',
+  'HIDIdleTime',
+  '-d',
+  '1',
+];
+/** how long the Mac had no event at all, a program's own too @param {{ stdout: string }} out */
+export function idleMsOf(out) {
+  const ns = /"HIDIdleTime" = (\d+)/.exec(out.stdout)?.[ 1 ];
+  if (!ns) throw new Error('idle time unread');
+
+  return Number(ns) / 1e6;
+}
+
+/**
+ * his last touch with as few dumps as it takes: none while nothing at all moved since the last one, or since `after`, the time
+ * that decides for who asks, or once a touch of his past that time is known
+ * @param {{ dump: () => Promise<number>, idleMs: () => Promise<number>, now: () => number }} deps
+ * @returns {(how?: { after?: number }) => Promise<number>}
+ */
+export function createTouchRead({ dump, idleMs, now }) {
+  /** @type {{ at: number, touchedAt: number } | null} */
+  let last = null;
+
+  return async ({ after } = {}) => {
+    const at = now();
+    const movedAt =
+      last || after !== undefined ? at - (await idleMs().catch(() => 0)) : at;
+    if (after !== undefined && movedAt <= after) return movedAt;
+    if (last && at >= last.at) {
+      // a newer touch would change nothing
+      if (after !== undefined && last.touchedAt > after) return last.touchedAt;
+      if (movedAt <= last.at) return last.touchedAt;
+    }
+    const touchedAt = await dump();
+    last = { at, touchedAt };
+
+    return touchedAt;
+  };
+}
+
 /** his three rows; null when the file did not read, since a row he turned off must never read as on
  * @param {{ rows?: Record<string, unknown> } | null} file @returns {Rows | null} */
 export function clockRows(file) {
@@ -106,7 +150,7 @@ export function pressDue(afk, rows, touchedAt, now) {
 
 /**
  * @param {{ after: (ms: number, run: () => void) => void, now: () => number, afk: () => Promise<Afk | null>,
- *   rows: () => Promise<Rows | null>, touchedAt: () => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
+ *   rows: () => Promise<Rows | null>, touchedAt: (how?: { after?: number }) => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
  *   log: (reason: string) => void }} deps
  */
 export function createIdleClock({
@@ -129,7 +173,10 @@ export function createIdleClock({
     if (!is || !set) return;
     if (!isReadDue(is, set, last, now())) return;
     const at = now();
-    const touchedAt = await readTouch();
+    // on, the one question is a touch since it took effect
+    const touchedAt = await readTouch(
+      is.on ? { after: Number(is.from) - 1 } : undefined,
+    );
     const on = pressDue(is, set, touchedAt, at);
     const isAsking = on !== null && !isAsked(is, on, touchedAt, at);
     last = {

@@ -1,0 +1,56 @@
+name: turbo proof night
+
+# the whole `turbo:proof` on main, whatever changed: a commit proves only the test groups its edit can leave short of a file (FRM-790).
+# a branch that changes turbo.json asks for its own run before it lands: gh workflow run turbo-proof-night.yml --ref <branch>.
+# never a job of x-go-night.yml: a red there starts the Go tests at every landing.
+on:
+  schedule:
+    - cron: '13 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: turbo-proof-night-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DO_NOT_TRACK: 1
+
+jobs:
+  turbo-proof-night:
+    name: turbo proof, whole
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Install
+        run: bun ci
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: x/go/go.mod
+
+      # the same tools as ci.yml's job `test`: what is added there is added here
+      - name: Install duckdb
+        run: curl -fsSL https://github.com/duckdb/duckdb/releases/download/v1.5.6/duckdb_cli-linux-amd64.gz | gunzip | sudo tee /usr/local/bin/duckdb > /dev/null && sudo chmod +x /usr/local/bin/duckdb
+
+      - name: Install zsh
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends zsh
+
+      # no claude here, and a group refuses to run with that version unset
+      - name: Prove every cached group
+        env:
+          X_TURBO_CLAUDE: none
+        run: bun run turbo:proof
