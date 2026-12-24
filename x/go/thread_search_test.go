@@ -96,6 +96,7 @@ func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
 		"his line right under his paste":   {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\nwhat is « this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\nwhat is « this line?"},
 		"a quote over two lines, then one": {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can\npush»\n🫟 dima reacted 👍 «good» to: «z»", "ship it"},
 		"his paste ends on a reaction":     {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»"},
+		"his line goes on past a quote":    {"«see «x» and « now\n\n🫟 dima reacted 👍 «good» to: «y»»", "see «x» and « now\n\n🫟 dima reacted 👍 «good» to: «y»"},
 		"a quote the board cut open":       {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»", "ship it"},
 		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
 	} {
