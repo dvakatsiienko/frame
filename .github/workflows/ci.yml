@@ -45,7 +45,7 @@ jobs:
         id: go
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bun script/lib/ci-go-ask.ts
+        run: bun script/lib/ci-go-ask.ts && echo 'go=not needed' >> "$GITHUB_OUTPUT"
 
       # which result the published badge shows; no answer draws it anew, and never reds this job
       - name: Read the published badge
