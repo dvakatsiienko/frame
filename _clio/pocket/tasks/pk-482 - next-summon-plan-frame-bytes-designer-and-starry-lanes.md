@@ -4,10 +4,10 @@ title: 'next summon plan: frame, bytes, designer and starry lanes'
 status: done
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-24T11:07:49Z'
+updated_date: '2026-12-24T11:08:09Z'
 field_updated_at:
-  content: '2026-12-24T11:07:49.696Z'
   status: '2026-12-24T11:07:49.912Z'
+  content: '2026-12-24T11:08:09.259Z'
 labels:
   - s
 dependencies: []
@@ -90,4 +90,6 @@ kept: 2026-12-21 — the order stands: herdr's rest runs since 07:06, then Bun w
 kept: 2026-12-24 — the summon plan his planning day of 25 Dec reads beside PK-509
 
 close: 24 Dec, joined PK-509 on his word (PK-509:W21); W1 to W3 are built, what is open of the old plan stands there
+
+close: PK-482:W1 done (the keep-hot edges, the cc mods sweep and herdr redesign are built), PK-482:W2 done (FRM-686 closed), PK-482:W3 done (cc mods finished first)
 <!-- SECTION:NOTES:END -->
