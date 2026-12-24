@@ -580,7 +580,6 @@ export function createDarkScreens({
     // his touch came after the one read here
     if (lightingSince !== null) return look();
     black = { after: lightsAfter(dark.at), screens: dark.screens };
-    if (!isNew) startWayBack(dark.screens);
     if (isNew)
       await setZero(
         dark,
@@ -592,6 +591,8 @@ export function createDarkScreens({
   }
 
   async function tick() {
+    // before anything is asked, and though the last look still waits: behind a game an answer comes later than the way back's 12 s
+    if (black) startWayBack(black.screens);
     if (isBusy) return;
     isBusy = true;
 

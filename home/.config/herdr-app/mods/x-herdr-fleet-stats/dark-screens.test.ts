@@ -814,7 +814,8 @@ test('he is back and the screens do not list: each kept one is lit all the same,
   expect([ r.world.panels.a, r.world.panels.b, r.ways.length ]).toEqual([
     dark(),
     lit(0.4),
-    ways,
+    // the tick that finds his touch began one, none after it
+    ways + 1,
   ]);
 });
 
@@ -1107,6 +1108,21 @@ test('a screen still black from before, plugged in as he comes back, gets its li
   touchAt(r, 'get --hardwareBrightness --UUID=a');
   await r.pass();
   expect(r.world.panels).toEqual({ a: lit(), b: lit(0.4) });
+});
+
+test('behind a game the way back is held off at each tick, though no look comes to its end', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  const ways = r.ways.length;
+  let say = () => {};
+  r.at.powerSays = new Promise((done) => {
+    say = () => done();
+  });
+  const looks = [ r.pass(), r.pass(), r.pass() ];
+  expect(r.ways.length).toBe(ways + 3);
+  say();
+  await Promise.all(looks);
 });
 
 test('a look that read an older touch leaves the light to the command', async () => {
