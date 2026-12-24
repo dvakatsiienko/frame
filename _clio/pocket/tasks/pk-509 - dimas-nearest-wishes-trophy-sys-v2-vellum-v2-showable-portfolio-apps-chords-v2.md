@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T11:07:49Z'
+updated_date: '2026-12-24T12:25:39Z'
 field_updated_at:
-  content: '2026-12-24T11:07:49.441Z'
+  content: '2026-12-24T12:25:39.385Z'
 labels:
   - m
 dependencies: []
@@ -87,4 +87,6 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 
 - PK-509:W20 (2026-12-24 13:00, dima): I suppose the summon plan went slightly stale, since we solved a large amount of stuff in recent days. Refresh it; I told you about my plans yesterday evening.
 - PK-509:W21 (2026-12-24 13:00, dima): maybe PK-482 and PK-509 can be merged: they are about the same stuff, what I want to do in the nearest observable future.
+
+- 24 Dec 14:25, dima: the gallery (BYT-123) is an idea again, out of the frame lane; we groom it together when he is back, maybe today
 <!-- SECTION:NOTES:END -->

@@ -18,7 +18,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-20
 ⏰ 🦉 rerun the 5.6 model refresh: real usage — due: 2026-12-29
 ⏰ 🦉 rerun it again, at normal limits — due: 2027-01-05
-⏰ the shelf's folder move, at the very end of the nearest halt: every thread stopped, me too, dima runs it in a plain terminal (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
+⏰ the shelf's folder move, at a boot before the summons, or on a call: every thread stopped, me too, dima runs it (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
 ⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — due: 2026-12-24
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-30
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-02

@@ -4,7 +4,7 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## now — from wednesday 2026-12-23
 
-- frame lane (his ticks, 23 Dec): small bugs (FRM-572) → the cli's six packs (FRM-785) → its daily pains (FRM-786) → FRM-790, 760, BYT-123
+- frame lane (his ticks, 23 Dec): small bugs (FRM-572) → the cli's six packs (FRM-785) → its daily pains (FRM-786) → FRM-790, 760
 - bytes lane: vellum (dig deeper and the mods map, 7) → the cv website (BYT-36) → vellum's hunt fixes (FRM-789) → its drawing (8); vellum never interrupted (dima, 23 Dec 17:51)
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
 - after both lists (his go, 24 Dec 00:11, PK-509:W8–W18): atelier and vellum get a sample-data mode, nothing online; trophy-sys, then chords, get homework for his grills, no code

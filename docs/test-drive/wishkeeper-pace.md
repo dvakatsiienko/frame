@@ -21,5 +21,6 @@ Ticket: none
 
 ## rounds
 - 2026-12-24 13:20 · main, the retro, the CV links and the seals, 09:30 to 13:20 · 3.8 h covered, ~224k tokens · 2 high, 6 medium, both highs real, found before dima
+- 2026-12-24 14:10 · main, 13:13 to 14:10, the research ticks and the favicon · 1 h covered, ~292k tokens · 2 high, 9 medium, both highs real, found before dima
 
 ## verdict

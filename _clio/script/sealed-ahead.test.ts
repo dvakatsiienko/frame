@@ -1,3 +1,4 @@
+// size: every row reads one made-up world of lanes, tickets and plans, defined here once
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,6 +8,7 @@ import { describe, expect, test } from 'vitest';
 import {
   type Ahead,
   blockedIds,
+  type GhRun,
   isBuilt,
   type LaneAhead,
   lanesArg,
@@ -419,6 +421,8 @@ type World = {
     sign?:      string;
     stateType?: string;
   }[];
+  // each ticket's lane plan steps, 'down' when x gives no answer; absent: no plan names it
+  steps?:  readonly { done: boolean; ticket: string }[] | 'down';
   tickets: Record<string, Partial<TicketRead>>;
 };
 
@@ -489,6 +493,11 @@ const world = (home: string, w: World): XRun => {
       },
       ok: true,
     };
+    answers[ `lane plan-steps ${ id }` ] = !w.steps
+      ? { error: `no lane plan names ${ id }`, ok: false }
+      : w.steps === 'down'
+        ? { error: 'no answer', ok: false }
+        : { data: { steps: w.steps }, ok: true };
     const verdict = w.preflight?.[ id ] ?? 'ok';
     answers[ `brief preflight --repo ${ join(home, 'frame') } ${ id }` ] =
       verdict === 'ok' ? { data: {}, ok: true } : { error: verdict, ok: false };
@@ -686,35 +695,121 @@ describe('readLaneAhead, a chunk whose first step already landed', () => {
   const landed =
     'main commit 0ac1690 x — main already carries a commit for FRM-2';
 
+  const only = `1 problem in spec\n${ landed }`;
+  const step = (done: boolean, ticket = 'FRM-2') => ({ done, ticket });
+  const noPulls: GhRun = () => [];
+  const pulled: GhRun = () => [{ headRefName: 'codie/FRM-2-kiwi' }];
+  const down: GhRun = (repo) => {
+    throw new Error(`gh pr list in ${ repo }`);
+  };
+  const laneFor = (error: string, gh: GhRun, steps?: World[ 'steps' ]) => {
+    const home = homeWith();
+
+    return sealedAhead(
+      readLaneAhead(
+        home,
+        [ 'mods' ],
+        world(home, {
+          preflight: { 'FRM-2': error },
+          running:   modsRunning,
+          steps,
+          tickets:   {
+            'FRM-1': {
+              ...running,
+              relations: [ rel('blocks', 'FRM-2') ],
+            },
+            'FRM-2': { relations: [] },
+          },
+        }),
+        gh,
+      ),
+    );
+  };
+  const lineFor = (...args: Parameters<typeof laneFor>) =>
+    laneFor(...args).lines[ 0 ];
+
+  test('a landed chunk owes one move, its close, never a seal', () => {
+    const slotOf = (gh: GhRun) => laneFor(only, gh).lanes[ 0 ]?.slots?.[ 0 ];
+    expect(slotOf(pulled)?.moves).toEqual([ 'close (clio)' ]);
+    expect(slotOf(noPulls)?.moves).toEqual([]);
+  });
+
   test.each([
-    [ 'its own commit alone', `1 problem in spec\n${ landed }`, 'sealed' ],
+    [ 'its own commit alone', only, noPulls, undefined, '1 FRM-2 sealed' ],
     [
       'its own commit beside a real problem',
       `2 problems in spec\n${ landed }\nno numbered exit lines`,
-      'signed, not sealed',
+      pulled,
+      undefined,
+      '1 FRM-2 signed, not sealed',
     ],
-    [ 'an error with no problem list', landed, 'signed, not sealed' ],
-  ])('%s', (_name, error, state) => {
+    [
+      'an error with no problem list',
+      landed,
+      pulled,
+      undefined,
+      '1 FRM-2 signed, not sealed',
+    ],
+    [
+      'landed whole, never closed',
+      only,
+      down,
+      [ step(true), step(false, 'FRM-7') ],
+      '1 FRM-2 landed, not closed',
+    ],
+    [
+      'its pull request merged',
+      only,
+      pulled,
+      undefined,
+      '1 FRM-2 landed, not closed',
+    ],
+    [
+      'only its first step landed',
+      only,
+      noPulls,
+      [ step(true), step(false) ],
+      '1 FRM-2 sealed',
+    ],
+    [
+      'github not answering',
+      only,
+      down,
+      [ step(false) ],
+      'mods — not checked: gh pr list in frame',
+    ],
+    [
+      'x not answering for the plan',
+      only,
+      noPulls,
+      'down',
+      'mods — not checked: x lane plan-steps FRM-2',
+    ],
+  ] as const)('%s', (_name, error, gh, steps, said) => {
+    expect(lineFor(error, gh, steps)).toContain(said);
+  });
+
+  test('github is asked once a repo, whatever the number of chunks', () => {
     const home = homeWith();
-    const lanes = readLaneAhead(
+    const asked: string[] = [];
+    readLaneAhead(
       home,
       [ 'mods' ],
       world(home, {
-        preflight: { 'FRM-2': error },
-        running:   modsRunning,
-        tickets:   {
-          'FRM-1': {
-            ...running,
-            relations: [ rel('blocks', 'FRM-2') ],
-          },
-          'FRM-2': { relations: [] },
-        },
+        preflight: { 'FRM-2': only, 'FRM-3': only },
+        signed:    [
+          { id: 'FRM-2', project: 'mods: cc' },
+          { id: 'FRM-3', project: 'mods: cc' },
+        ],
+        tickets: { 'FRM-2': {}, 'FRM-3': {} },
       }),
+      (repo) => {
+        asked.push(repo);
+
+        return [];
+      },
     );
-    expect(sealedAhead(lanes).lanes[ 0 ]?.slots?.[ 0 ]).toMatchObject({
-      id: 'FRM-2',
-      state,
-    });
+    expect(asked).toEqual([ 'frame' ]);
   });
 });
 
