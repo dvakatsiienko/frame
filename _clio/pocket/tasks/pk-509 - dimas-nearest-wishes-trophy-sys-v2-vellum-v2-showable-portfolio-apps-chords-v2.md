@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T12:25:39Z'
+updated_date: '2026-12-24T16:14:32Z'
 field_updated_at:
-  content: '2026-12-24T12:25:39.385Z'
+  content: '2026-12-24T16:14:32.621Z'
 labels:
   - m
 dependencies: []
@@ -90,4 +90,8 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 - PK-509:W21 (2026-12-24 13:00, dima): maybe PK-482 and PK-509 can be merged: they are about the same stuff, what I want to do in the nearest observable future.
 
 - 24 Dec 14:25, dima: the gallery (BYT-123) is an idea again, out of the frame lane; we groom it together when he is back, maybe today
+
+PK-509:W22 (2026-12-24 18:12, dima): for the vellum redesign it would be good to have a fully synced FTR file, so the designer knows what I have there and draws all of it correctly. Does the lane maintain the FTR, is it synced? ❓ And the other essentials too, like domain modeling.
+
+PK-509:W23 (2026-12-24 18:12, dima): find all possible old attempts to draw me a CV: at least a design battle in the app we use for prototypes, maybe other places. Only the «cv website v2» canvas (hi tech, red) is relevant, everything before it is obsolete; I cleared all the artifacts on my side.
 <!-- SECTION:NOTES:END -->
