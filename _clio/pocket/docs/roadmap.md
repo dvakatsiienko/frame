@@ -1,19 +1,19 @@
-# 🧭 roadmap, as of the last boot (23 Dec 14:10)
+# 🧭 roadmap, as of the last boot (24 Dec 03:28)
 
 ⚠️ health at risk — open milestones missing from the queue: 🐉 the cli hunted, daily pains gone · cli
 🌔 now: step 4, speak (v2, the redesign build FRM-288; its move into bytes and the fleet-privacy call FRM-481 decided at its turn; the designer sharpens here); next: portfolio → trophy-sys
 
 **the main road**
 
-1. 🪸 fleet runs in herdr 20/24
-2. 🐋 safer, quieter mods 21/28
+1. 🪸 fleet runs in herdr 21/25
+2. 🐋 safer, quieter mods 21/26
 3. 🌞 speak v2 shipped 9/11
 4. 🌞 site + cv shipped 0/4
 5. 🌞 showcase live 0/4
 
 **the side tracks**
 
-1. 🐉 the mac runs tests cheaper 6/12
+1. 🐉 the mac runs tests cheaper 8/13
 2. 🐉 review loop gets verbs 3/4
 3. 🧞 toolchain picks judged 3/6
 4. 🌞 vellum in your hands 0/3
