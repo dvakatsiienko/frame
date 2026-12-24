@@ -338,10 +338,11 @@ test('with herdr gone the last way back lights the screens itself, an older one 
   fake('sleep', 'exec /bin/sleep 0.3');
   fake(
     'betterdisplaycli',
-    `echo "$*" >> "${ log }"; case "$*" in "get --hardwareBrightness --UUID=dark") echo 0.0 ;; get*) echo 0.5 ;; esac`,
+    `echo "$*" >> "${ log }"; case "$*" in *=hangs) exec /bin/sleep 20 ;; "get --hardwareBrightness --UUID=dark") echo 0.0 ;; get*) echo 0.5 ;; esac`,
   );
   const env = { ...process.env, PATH: `${ dir }:${ process.env.PATH }` };
   const screens = [
+    { auto: false, from: 1, id: 'hangs', light: 0.1 },
     { auto: true, from: 1, id: 'dark', light: 0.063 },
     { auto: false, from: 1, id: 'raised', light: 0.2 },
   ];
@@ -367,6 +368,9 @@ test('with herdr gone the last way back lights the screens itself, an older one 
     readFileSync(beat, 'utf8'),
   ]).toEqual([
     [
+      'get --hardwareBrightness --UUID=hangs',
+      'get --hardwareBrightness --UUID=hangs',
+      'get --hardwareBrightness --UUID=hangs',
       'get --hardwareBrightness --UUID=dark',
       'set --autoBrightness=on --UUID=dark',
       'set --hardwareBrightness=0.063 --UUID=dark',
@@ -504,8 +508,8 @@ test('a herdr back after its way back darkens what that lit, never a light he ra
   await again.pass(2);
   expect(r.world.panels).toEqual({ a: dark(), b: { auto: 'off', light: 0.9 } });
 
-  // he came while herdr was gone: nothing goes black in front of him
-  r.world.panels.a = lit();
+  // he came while herdr was gone: nothing goes black in front of him, and the light he chose since is his
+  r.world.panels.a = lit(0.8);
   r.world.beat = 'lit a\n';
   const met = rig(r.world);
   met.at.now = FROM + 60_000;
@@ -513,8 +517,14 @@ test('a herdr back after its way back darkens what that lit, never a light he ra
   await met.pass(2);
   expect([
     r.world.panels.a,
-    met.calls.filter((c) => c.includes('ness=0 ')),
-  ]).toEqual([ lit(), []]);
+    met.calls.filter((c) => c.startsWith('set --hardware')),
+  ]).toEqual([ lit(0.8), []]);
+  met.at.now = met.at.touched + 10 * 60_000;
+  await met.pass();
+  expect(r.world.panels.a).toEqual(dark());
+  met.off();
+  await met.pass();
+  expect(r.world.panels.a).toEqual(lit(0.8));
 });
 
 test('a reload while he works under a 💨 darkens nothing until he is gone ten minutes', async () => {
@@ -582,4 +592,75 @@ test('of two copies of the mod the late one writes nothing over the first light,
     files.set(path, cut);
     expect(await first.read()).toBe('broken');
   }
+});
+
+test('he is back and the screens do not list: each kept one is lit all the same, and no new way back holds off the last', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4) };
+  await r.pass(2);
+  const ways = r.ways.length;
+  r.at.now = FROM + 60_000;
+  r.at.touched = r.at.now - 1000;
+  r.at.fails = (args) =>
+    args[ 1 ] === '--identifiers' ||
+    (args[ 0 ] === 'set' && args.at(-1) === '--UUID=a');
+  await r.pass(3);
+  expect([ r.world.panels.a, r.world.panels.b, r.ways.length ]).toEqual([
+    dark(),
+    lit(0.4),
+    ways,
+  ]);
+});
+
+test('a broken file stays until its black screen is lit, a minute at most', async () => {
+  const r = rig({ beat: null, kept: 'broken', panels: { a: dark() } });
+  r.off();
+  r.at.fails = (args) => args[ 1 ] === '--hardwareBrightness';
+  await r.pass(3);
+  expect(r.world.kept).toBe('broken');
+  r.at.fails = () => false;
+  await r.pass();
+  expect([ r.world.panels.a, r.world.kept ]).toEqual([ lit(0.5), null ]);
+
+  const never = rig({ beat: null, kept: 'broken', panels: { a: dark() } });
+  never.off();
+  never.at.fails = (args) => args[ 1 ] === '--hardwareBrightness';
+  await never.pass(20);
+  expect(never.world.kept).toBe(null);
+});
+
+test('a touch as the screens go dark counts', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.now = FROM + 20 * 60_000;
+  r.at.fails = (args) => {
+    if (args[ 0 ] === 'get' && r.at.touched < FROM) {
+      r.at.now += 2000;
+      r.at.touched = r.at.now - 1000;
+    }
+
+    return false;
+  };
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
+});
+
+test('a screen whose light once did not read goes dark within minutes, one that never does is asked three times', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4), c: { auto: '', light: null } };
+  r.at.fails = (args) => args[ 0 ] === 'get' && args.at(-1) === '--UUID=b';
+  await r.pass();
+  expect(r.world.panels.b).toEqual(lit(0.4));
+  r.at.fails = () => false;
+  await r.pass(100);
+  expect([
+    r.world.panels.b,
+    r.calls.filter((c) => c.endsWith('=c')).length,
+    r.logs.length,
+  ]).toEqual([ dark(), 4, 3 ]);
+  r.off();
+  await r.pass();
+  expect([ r.world.panels.a, r.world.panels.b ]).toEqual([ lit(), lit(0.4) ]);
 });

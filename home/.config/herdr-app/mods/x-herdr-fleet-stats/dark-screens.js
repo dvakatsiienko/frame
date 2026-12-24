@@ -9,8 +9,9 @@ import { isHoldDue } from './mac-hold.js';
 /** @typedef {import('./mac-hold.js').SettingsFile} SettingsFile */
 /**
  * `auto`: the room sets its light; `from`: the 💨 that darkened it; `back`: its way back has begun, `light` until its light is set
- * and `auto` with only the room control left, so a light that moves halfway is never taken for his key
- * @typedef {{ auto: boolean, back?: 'auto' | 'light', from: number, id: string, light: number }} Screen
+ * and `auto` with only the room control left, so a light that moves halfway is never taken for his key; `shell`: the way back with
+ * herdr gone lit it, so what it reads now is his own
+ * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number }} Screen
  */
 /**
  * `at`: when it went dark; `isSet`: every screen of this 💨 had its zero; `isLit`: the light came back while 💨 stays, by his touch or
@@ -30,26 +31,37 @@ export const CLI_LIMIT_MS = 3000;
 const REST_MS = 60_000;
 /** the light of a screen left black by a file that no longer reads */
 const SAFE_LIGHT = 0.5;
+/** a black screen that never reads holds that file no longer than a minute */
+const BLIND_TRIES = 15;
+/** a screen that read no light as the dark began is asked again, once a minute */
+const UNREAD_TRIES = 3;
 // longer than two ticks, so a slow one is no dead herdr
 const WAY_BACK_S = 12;
 
 /**
  * the way back with herdr gone: each tick starts one, and the last finds no newer and puts the light back itself. it ends by itself
  * and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens those again and no other. $1 its
- * beat, then id, light, auto a screen
+ * beat, then id, light, auto a screen. a call that hangs is let go after 3 s, or the screens after it stayed black
  */
-const WAY_BACK = `beat=$1; shift; own=$$-$(date +%s); echo "$own" > "$beat"; sleep ${ WAY_BACK_S }
+const WAY_BACK = `ask() {
+  betterdisplaycli "$@" 2>/dev/null & call=$!
+  { sleep 3; kill $call; } >/dev/null 2>&1 & limit=$!
+  wait $call; code=$?
+  kill $limit 2>/dev/null
+  return $code
+}
+beat=$1; shift; own=$$-$(date +%s); echo "$own" > "$beat"; sleep ${ WAY_BACK_S }
 [ "$(cat "$beat")" = "$own" ] || exit 0
 lit=lit
 while [ $# -ge 3 ]; do
   for try in 1 2 3; do
-    light=$(betterdisplaycli get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
+    light=$(ask get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
     sleep 1
   done
-  [ "$3" = on ] && betterdisplaycli set --autoBrightness=on --UUID="$1"
+  [ "$3" = on ] && ask set --autoBrightness=on --UUID="$1" >/dev/null
   case "$light" in 0|0.0|0.00*)
     for try in 1 2 3; do
-      betterdisplaycli set --hardwareBrightness="$2" --UUID="$1" && lit="$lit $1" && break
+      ask set --hardwareBrightness="$2" --UUID="$1" >/dev/null && lit="$lit $1" && break
       sleep 1
     done ;;
   esac
@@ -141,6 +153,9 @@ export function createDarkScreens({
   let hasLogged = false;
   let darkRestsUntil = 0;
   let awayRestsUntil = 0;
+  let blindTries = 0;
+  /** the screens that read no light as this dark began, and how often they were asked since */
+  let unread = { ids: /** @type {string[]} */ ([]), tries: 0 };
 
   /** @param {string[]} args */
   const ask = async (args) => {
@@ -196,11 +211,16 @@ export function createDarkScreens({
    * @returns {Promise<Screen[]>} the lines of the screens that are away
    */
   async function lighten(dark, after) {
-    const there = await idsNow();
     const raised = [ ...dark.raised ];
     let { screens } = dark;
     /** @type {unknown[]} */
     const refused = [];
+    // a list that does not read hides no kept screen
+    const there = await idsNow().catch((error) => {
+      refused.push(error);
+
+      return screens.map((s) => s.id);
+    });
     /** @param {Screen} screen @param {Screen[]} line */
     const put = (screen, line) => {
       screens = screens.flatMap((s) => (s.id === screen.id ? line : [ s ]));
@@ -209,11 +229,11 @@ export function createDarkScreens({
     for (const screen of dark.screens.filter((s) => there.includes(s.id))) {
       try {
         let { back } = screen;
-        if (!back) {
+        if (!back || back === 'shell') {
           const light = await lightOf(screen.id);
           if (light === null) throw new Error(`${ screen.id } reads no light`);
           back = isZero(light) ? 'light' : 'auto';
-          if (back === 'auto') raised.push(screen.id);
+          if (back === 'auto' && !screen.back) raised.push(screen.id);
           put(screen, [{ ...screen, back }]);
           // a file that takes no write keeps nobody in the dark
           await kept
@@ -244,22 +264,34 @@ export function createDarkScreens({
     return screens;
   }
 
-  /** @param {number} from @param {Screen[]} left lines whose screens were away @param {string[]} raised */
-  async function darken(from, left, raised = []) {
+  /** @param {string} id @param {number} from @returns {Promise<Screen | null | undefined>} null for a zero, no light to put back; undefined when it read none */
+  async function screenOf(id, from) {
+    const light = await lightOf(id);
+    if (light === null) return undefined;
+    if (isZero(light)) return null;
+    const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
+
+    return { auto: auto.stdout.trim() === 'on', from, id, light };
+  }
+
+  /**
+   * @param {number} from @param {number} at read before his last touch was, so a touch that lands meanwhile is after it
+   * @param {Screen[]} left lines whose screens were away @param {string[]} raised
+   */
+  async function darken(from, at, left, raised = []) {
     /** @type {Screen[]} */
     const screens = [];
     const there = await idsNow();
+    unread = { ids: [], tries: 0 };
 
     for (const id of there) {
-      const light = await lightOf(id);
-      // a zero is no light to put back
-      if (light === null || isZero(light)) continue;
-      if (raised.includes(id) || left.some((s) => s.id === id)) continue;
-      const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
-      screens.push({ auto: auto.stdout.trim() === 'on', from, id, light });
+      if (raised.includes(id) || left.some((l) => l.id === id)) continue;
+      const screen = await screenOf(id, from);
+      if (screen) screens.push(screen);
+      if (screen === undefined) unread.ids.push(id);
     }
     const dark = {
-      at:      now(),
+      at,
       from,
       isLit:   false,
       isSet:   false,
@@ -272,6 +304,31 @@ export function createDarkScreens({
       dark,
       dark.screens.filter((s) => there.includes(s.id)),
     );
+  }
+
+  /** a screen whose light did not read as the dark began follows once it does @param {Dark} dark */
+  async function darkenUnread(dark) {
+    if (!unread.ids.length || unread.tries >= UNREAD_TRIES) return;
+    if (now() < darkRestsUntil) return;
+    darkRestsUntil = now() + REST_MS;
+    unread.tries += 1;
+    /** @type {Screen[]} */
+    const found = [];
+    /** @type {string[]} */
+    const still = [];
+
+    for (const id of unread.ids) {
+      const screen = await screenOf(id, dark.from);
+      if (screen) found.push(screen);
+      if (screen === undefined) still.push(id);
+    }
+    unread.ids = still;
+    if (found.length) {
+      const next = { ...dark, screens: [ ...dark.screens, ...found ] };
+      await kept.write(next);
+      await setZero(next, found);
+    }
+    if (still.length) throw new Error(`no light reads for ${ still.join(', ') }`);
   }
 
   /**
@@ -312,14 +369,17 @@ export function createDarkScreens({
     for (const id of await idsNow()) {
       try {
         const light = await lightOf(id);
-        if (light === null || !isZero(light)) continue;
+        if (light === null) throw new Error(`${ id } reads no light`);
+        if (!isZero(light)) continue;
         await setAuto(id, 'on').catch((error) => refused.push(error));
         await setLight(id, SAFE_LIGHT);
       } catch (error) {
         refused.push(error);
       }
     }
-    if (refused.length) throw refused[ 0 ];
+    blindTries += 1;
+    if (refused.length && blindTries < BLIND_TRIES) throw refused[ 0 ];
+    blindTries = 0;
     await kept.write(null);
   }
 
@@ -339,7 +399,7 @@ export function createDarkScreens({
     const dark = read && {
       ...read,
       screens: read.screens.map((s) =>
-        lit?.includes(s.id) ? { ...s, back: 'light' } : s,
+        lit?.includes(s.id) ? { ...s, back: 'shell' } : s,
       ),
     };
     /** @param {string[]} raised @param {Screen[]} screens @returns {Dark | null} */
@@ -363,12 +423,13 @@ export function createDarkScreens({
       return;
     }
     if (!dark || isOver || dark.isLit) {
-      const touchedAgo = now() - (await touchedAt());
-      const isLeaving = isOver && now() - touchedAgo <= from + LEAVING_MS;
+      const at = now();
+      const touchedAgo = at - (await touchedAt());
+      const isLeaving = isOver && at - touchedAgo <= from + LEAVING_MS;
       if (isLeaving || touchedAgo >= UNTOUCHED_MS) {
         if (now() < darkRestsUntil) return;
         darkRestsUntil = now() + REST_MS;
-        await darken(from, left, isOver ? [] : dark?.raised);
+        await darken(from, at, left, isOver ? [] : dark?.raised);
       } else if (dark && !isOver && left.length && now() >= awayRestsUntil)
         await lighten(dark, whileOn);
 
@@ -376,17 +437,30 @@ export function createDarkScreens({
     }
     awayRestsUntil = 0;
     const isNew = !dark.isSet || lit !== null;
-    if (!isNew) startWayBack(dark.screens);
-    // he is back and 💨 may well stay on: a black Mac is no way to meet him
-    if ((await touchedAt()) > Math.max(dark.at, from + LEAVING_MS))
+    /** @type {unknown} */
+    let untold;
+    const touched = await touchedAt().catch((error) => {
+      untold = error;
+
+      return 0;
+    });
+    // he is back and 💨 may well stay on: a black Mac is no way to meet him. no new way back meanwhile, or one that fails here at each
+    // tick would hold off the last one too
+    if (touched > Math.max(dark.at, from + LEAVING_MS)) {
       await lighten(dark, whileOn);
-    else if (isNew)
+
+      return;
+    }
+    if (!isNew) startWayBack(dark.screens);
+    if (untold) throw untold;
+    if (isNew)
       await setZero(
         dark,
         dark.screens.filter((s) =>
           dark.isSet ? lit?.includes(s.id) : s.from === from,
         ),
       );
+    else await darkenUnread(dark);
   }
 
   return async () => {
