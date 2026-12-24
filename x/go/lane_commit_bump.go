@@ -9,6 +9,36 @@ import (
 
 // the bump is written before the holds and the gates read the paths, and its undo puts it back on any stop before the
 // commit lands: the manifest, and its index entry too past a dry run, which staged nothing in the shared index
+// a commit that stops for its mod's tests keeps its bump on the disk, and its second try takes that one up, never a second step
+type heldBump struct {
+	target *bumpTarget
+	rel    string
+	drop   func()
+}
+
+func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, err error) {
+	if h.target != nil {
+		if !slices.Contains(paths, h.rel) {
+			paths = append(paths, h.rel)
+		}
+		return h.target, paths, nil
+	}
+	bumped, paths, undo, err := bumpForCommit(r, tree, call, paths)
+	if err == nil && bumped != nil {
+		h.target, h.drop = bumped, undo
+		h.rel, _ = filepath.Rel(tree, bumped.manifest)
+	}
+	return bumped, paths, err
+}
+
+// undo takes the bump back once; a landed one is in HEAD and stays
+func (h *heldBump) undo() {
+	if h.drop != nil {
+		h.drop()
+		h.drop = nil
+	}
+}
+
 func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, undo func(), err error) {
 	if call.bumpName == "" {
 		r.skip("bump", "refresh")

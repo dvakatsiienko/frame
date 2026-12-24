@@ -98,6 +98,11 @@
   - given a memory file that lost a quote of his, when it runs, then the hook's checks and the message's run too, each red one named with its own lines in the same answer; `next` names them before the call that marks the quote as shown
   - given a tree whose hook takes no copy of the index (bytes), or a merge under way, then the message's reds alone join and the answer says the hook's checks were not read
   - given any refusal, then HEAD and the named paths' index entries are as they were, a half-staged one and a conflict's stages too, and no other path's entry is touched; once a peer's commit moved HEAD they stay as staged, since an older entry over a newer HEAD reads as a staged revert
+- ⬜ `x lane commit` runs the mod tests it owes by itself (FRM-786)
+  - given a changed mod whose bytes no green read, the one thing any check says no to, when it runs, then it leaves its turn, runs that mod's tests once through the queue's long turn, and a green run starts the whole commit again from its first check in the same call
+  - given a red test, then nothing is committed and the tests' own lines are the answer; given another red check beside it, the message's too, or a clock read or a cpu cap in that check, then no test runs
+  - given the mod changed while its tests ran, then the second refusal is final and says so; a peer's commit meanwhile is only the new HEAD
+  - given `--bump`, then the bump stays on the disk through the tests, so the bytes tested are the ones committed; any stop takes it back
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
   - when `x lane commit <msg> -- "a.ts b.ts"` runs
@@ -932,7 +937,7 @@
   - given a tree with no `script/index-run.sh`, then it refuses, exit 2: it reads a frame-shaped hook
 - ⬜ a mod's tests run once across `x mods edit test`, `push` and `x lane commit` (FRM-473)
   - given a green overlay, when the commit's index holds the same bytes of that mod, `.md` aside and however old the green, then the commit's `mods:test` passes it and runs nothing; other bytes refuse the commit, naming the mod, why (`no green yet`, `a green read others`), `x mods edit test` and `bun run mods:test --commit <paths>`; a script beside the mods reaches no mod
-  - decision: the hook refuses and never runs a suite — a whole suite in a commit's gate slot roasted the mac (FRM-678)
+  - decision: the hook refuses and never runs a suite, `x lane commit` runs the owed one outside it (FRM-786) — a whole suite in a commit's gate slot roasted the mac (FRM-678)
   - given a copy the commit's format step rewrites, then the overlay's tests read and record the bytes that step leaves and `push` writes them, so the commit still skips, across two overlays of one mod too
   - given a green `bun run mods:test --commit <paths>`, then the bytes a commit of those paths would hold are tested and recorded, the door for a change made outside `x mods edit`; a red one and any other hand run record nothing, and no hand run skips; given a clock read in a mod's hooks, then the commit reds it whatever was tested
 - ⬜ `x mods edit test` runs the commit hook's pre-commit gates on the overlay's bytes (FRM-473)

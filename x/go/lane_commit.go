@@ -1,19 +1,51 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"strings"
 )
 
-func commit(r *Run, args []string, flags Flags) (_ any, err error) {
-	leaveTurn := func(error) {}
-	defer func() { leaveTurn(err) }()
+func commit(r *Run, args []string, flags Flags) (any, error) {
 	call, err := readCommitCall(args, flags)
 	if err != nil {
 		return nil, err
 	}
-
 	traced.Ids = commitIDs(call.message)
+	from, err := os.Getwd()
+	if err != nil {
+		return nil, err
+	}
+	bump := &heldBump{}
+	done, err := commitOnce(r, call, bump)
+	owed, isOwed := errors.AsType[owedModTests](err)
+	if !isOwed {
+		return done, err
+	}
+	if err := runOwedTests(r, owed); err != nil {
+		bump.undo()
+		return nil, err
+	}
+	// every check is read again from the first one: HEAD, the holds and the files may have moved while the tests ran
+	if err := os.Chdir(from); err != nil {
+		bump.undo()
+		return nil, err
+	}
+	r.failed = ""
+	done, err = commitOnce(r, call, bump)
+	if err != nil {
+		bump.undo()
+	}
+	if again, isOwed := errors.AsType[owedModTests](err); isOwed {
+		again.Msg = "the mod changed while its tests ran, so their green says nothing of it now — nothing was committed\n" + again.Msg
+		return nil, again.Fail
+	}
+	return done, err
+}
+
+func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
+	leaveTurn := func(error) {}
+	defer func() { leaveTurn(err) }()
 
 	tree, err := top()
 	if err != nil {
@@ -73,7 +105,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	} else {
 		r.skip("gates")
 	}
-	bumped, paths, undoBump, err := bumpForCommit(r, tree, call, paths)
+	bumped, paths, err := bump.take(r, tree, call, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +113,10 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	defer func() {
 		if !landed && (err != nil || call.dry) {
 			unstage()
-			undoBump()
+			// the bytes the tests read are the bytes the second try commits
+			if _, isOwed := errors.AsType[owedModTests](err); !isOwed {
+				bump.undo()
+			}
 		}
 	}()
 	if err := peerHoldsStep(r, tree, paths, retry); err != nil {
@@ -115,7 +150,9 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 
 	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths)
 	// from here the bump is in HEAD: a refresh that fails must not take it back
-	landed = stopped == nil
+	if landed = stopped == nil; landed {
+		bump.drop = nil
+	}
 	if landed && isKeptMessage(call.message) {
 		_ = os.Remove(call.message)
 	}

@@ -93,7 +93,11 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 		}
 		if !committed.ok {
 			refused := hookFail(committed.log, retry.verb+retry.rest())
-			refused.Log = append(refused.Log, messageReds(tree, message, committed.log)...)
+			said := messageReds(tree, message, committed.log)
+			refused.Log = append(refused.Log, said...)
+			if reds, _ := redChecks(committed.log); len(said) == 0 && owesModTestsAlone(reds) {
+				return "", owedModTests{refused, tree, paths, retry.verb + retry.rest()}
+			}
 			return "", refused
 		}
 		sha, err = head()

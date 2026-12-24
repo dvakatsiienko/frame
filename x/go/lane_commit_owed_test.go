@@ -1,0 +1,113 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// owedWorld is a repo whose hook asks for a stamp of plug/skill.md's bytes, and a bun that runs the owed tests by writing it
+type owedWorld struct {
+	dir, events, hookSays string
+	env                   []string
+}
+
+func newOwedWorld(t *testing.T, dir string, env []string, tests string) owedWorld {
+	t.Helper()
+	scratch, bin, root := t.TempDir(), t.TempDir(), t.TempDir()
+	w := owedWorld{dir: dir, events: filepath.Join(scratch, "events"), hookSays: filepath.Join(scratch, "says")}
+	stamp := filepath.Join(scratch, "stamp")
+	write(t, w.events, "")
+	write(t, w.hookSays, hookLog("mods-test", "test temp dir left behind: /t/x: Error: ENOTEMPTY\nplug: no tested stamp on these bytes (no green yet), so the commit is refused: run x mods edit test\n"))
+	write(t, filepath.Join(dir, ".git/hooks/pre-commit"), fmt.Sprintf("#!/bin/sh\n[ \"$(cat plug/skill.md plug/.claude-plugin/plugin.json 2>/dev/null | git hash-object --stdin)\" = \"$(cat %s 2>/dev/null)\" ] && exit 0\ncat %s\nexit 1\n", stamp, w.hookSays))
+	write(t, filepath.Join(bin, "bun"), fmt.Sprintf("#!/bin/sh\ncase \"$*\" in *mods/test.ts*) ;; *) exit 0 ;; esac\necho \"tests $*\" >> %s\ncat plug/skill.md plug/.claude-plugin/plugin.json 2>/dev/null | git hash-object --stdin > %s\n%s\n", w.events, stamp, tests))
+	if err := os.Chmod(filepath.Join(bin, "bun"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\necho "+gateQueueReady+"\nread code\necho left >> "+w.events+"\n")
+	path := os.Getenv("PATH")
+	for _, pair := range env {
+		if held, isPath := strings.CutPrefix(pair, "PATH="); isPath {
+			path = held
+		}
+	}
+	w.env = append(env, "PATH="+bin+":"+path, "X_FRAME_ROOT="+root, "X_GATE_TURN=1", "GATE_QUEUE_HELD=", "X_STATE="+t.TempDir(), "GIT_CONFIG_GLOBAL=/dev/null")
+	return w
+}
+
+func (w owedWorld) saw(t *testing.T) string {
+	t.Helper()
+	return strings.ReplaceAll(strings.TrimSpace(read(t, w.events)), w.dir, "")
+}
+
+func TestCommitRunsTheModTestsItOwesOnce(t *testing.T) {
+	t.Parallel()
+	const ranOnce = "left\ntests /" + modsTests + " --commit plug/skill.md\nleft"
+	for _, c := range []struct {
+		name, beside, tests, messageHook string
+		lands                            bool
+		saw, says                        string
+	}{
+		{"green", "", "", "", true, ranOnce, ""},
+		{"red", "", "echo '(fail) a row that broke'; exit 1", "", false, "left\ntests /" + modsTests + " --commit plug/skill.md", "(fail) a row that broke"},
+		{"another check is red", "│ typecheck › exit status 1\n  no", "", "", false, "left", "typecheck"},
+		{"a clock read beside it", "plug: a clock read outside $.clock", "", "", false, "left", "a clock read"},
+		{"the message is red too", "", "", "#!/bin/sh\necho no such words\nexit 1\n", false, "left", "no such words"},
+		{"the mod changes meanwhile", "", "echo later >> plug/skill.md", "", false, ranOnce, "the mod changed while its tests ran"},
+		{"a peer commits meanwhile", "", "git add peer.txt; git commit -q --no-verify -m peer -- peer.txt", "", true, ranOnce, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir := repo(t)
+			w := newOwedWorld(t, dir, nil, c.tests)
+			if strings.HasPrefix(c.beside, "│") {
+				write(t, w.hookSays, read(t, w.hookSays)+c.beside+"\n")
+			} else if c.beside != "" {
+				write(t, w.hookSays, read(t, w.hookSays)+"  "+c.beside+"\n")
+			}
+			if c.messageHook != "" {
+				write(t, filepath.Join(dir, ".git/hooks/commit-msg"), c.messageHook)
+			}
+			write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
+			write(t, filepath.Join(dir, "peer.txt"), "a peer's\n")
+
+			got := xIn(t, dir, w.env, "lane", "commit", message(t), "--", "plug/skill.md")
+
+			isLanded := strings.Contains(gitT(t, dir, "ls-tree", "-r", "--name-only", "HEAD"), "plug/skill.md")
+			if (got.code == 0) != c.lands || isLanded != c.lands || w.saw(t) != c.saw || !strings.Contains(got.stdout+got.stderr, c.says) {
+				t.Errorf("exit %d, landed %v, saw %q\nwant landed %v, %q, saying %q\n%s", got.code, isLanded, w.saw(t), c.lands, c.saw, c.says, got.stdout+got.stderr)
+			}
+			if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "" {
+				t.Errorf("left staged: %q", staged)
+			}
+		})
+	}
+}
+
+func TestCommitKeepsItsBumpThroughTheTestsItOwes(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ tests, version string }{
+		"green":                     {"", "1.2.4"},
+		"red":                       {"exit 1", "1.2.3"},
+		"the mod changes meanwhile": {"echo later >> plug/skill.md", "1.2.3"},
+		// the second try stops ahead of its own bump step
+		"a lock file appears meanwhile": {"touch .git/index.lock", "1.2.3"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir, _, _, env := pluginFixture(t)
+			w := newOwedWorld(t, dir, env("1.2.4"), c.tests)
+			write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
+
+			got := xIn(t, dir, w.env, "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
+
+			want := `"version": "` + c.version + `"`
+			held := gitT(t, dir, "show", "HEAD:plug/.claude-plugin/plugin.json")
+			if (got.code == 0) != (name == "green") || !strings.Contains(read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")), want) || !strings.Contains(held, want) || !strings.Contains(w.saw(t), "tests ") {
+				t.Errorf("exit %d, want version %s on the disk and in HEAD\n%s\n%s", got.code, c.version, held, got.stdout)
+			}
+		})
+	}
+}
