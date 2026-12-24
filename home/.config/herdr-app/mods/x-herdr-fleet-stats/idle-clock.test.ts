@@ -6,7 +6,9 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   clockRows,
   createIdleClock,
+  createTouchRead,
   DEVICE_EVENTS,
+  idleMsOf,
   TICK_MS,
   touchedAtOf,
 } from './idle-clock.js';
@@ -311,6 +313,66 @@ test.each([
   expect(clockRows({ rows: { 'stash.afk.clock.minutes': set } })?.minutes).toBe(
     minutes,
   );
+});
+
+// the dump stalls the mouse and the keys, so each one is counted
+describe('his last touch, with few dumps', () => {
+  function touches() {
+    const s = { movedAt: T0, now: T0, touchedAt: T0 };
+    const dump = vi.fn(async () => s.touchedAt);
+    const idleMs = vi.fn(async () => s.now - s.movedAt);
+
+    return {
+      dump,
+      idleMs,
+      read: createTouchRead({ dump, idleMs, now: () => s.now }),
+      s,
+    };
+  }
+
+  test('while he works, a tick every 4 s dumps once in 10 minutes', async () => {
+    const { dump, read, s } = touches();
+
+    for (; s.now < T0 + 30 * MIN; s.now += 4000) {
+      s.movedAt = s.touchedAt = s.now - 100;
+      expect(await read({ isRough: true })).toBe(s.touchedAt);
+    }
+    expect(dump).toHaveBeenCalledTimes(3);
+  });
+
+  test('a Mac nobody moves is dumped once, and his touch stays where it was', async () => {
+    const { dump, read, s } = touches();
+
+    for (; s.now < T0 + 30 * MIN; s.now += 4000) expect(await read()).toBe(T0);
+    expect(dump).toHaveBeenCalledTimes(1);
+  });
+
+  test('a program’s click is no touch, asked exactly or after his ten minutes', async () => {
+    const { read, s } = touches();
+    await read();
+    s.now = s.movedAt = T0 + MIN;
+    expect(await read()).toBe(T0);
+    s.now = s.movedAt = T0 + 11 * MIN;
+    expect(await read()).toBe(T0);
+    s.now = s.movedAt = T0 + 12 * MIN;
+    expect(await read({ isRough: true })).toBe(T0);
+  });
+
+  test('an idle time that does not read, or a clock set back, asks the devices', async () => {
+    const { dump, idleMs, read, s } = touches();
+    await read();
+    idleMs.mockRejectedValueOnce(new Error('gone'));
+    s.now += 4000;
+    await read();
+    s.now -= MIN;
+    await read();
+    expect(dump).toHaveBeenCalledTimes(3);
+  });
+
+  test('the idle time is read in milliseconds, and never guessed', () => {
+    expect(idleMsOf({ stdout: '      "HIDIdleTime" = 2500000000' })).toBe(2500);
+    expect(() => idleMsOf({ stdout: '' })).toThrow('idle time unread');
+  });
 });
 
 describe('the Mac’s log of its devices', () => {

@@ -31,6 +31,9 @@ import { onFolderChange } from './folder-change.js';
 import {
   clockRows,
   createIdleClock,
+  createTouchRead,
+  IDLE_ARGS,
+  idleMsOf,
   TOUCH_READ,
   touchedAtOf,
 } from './idle-clock.js';
@@ -280,8 +283,11 @@ export default class FleetStats extends View {
     // his own herdr alone runs AFK's clock: a probe window would press his real 💨
     if (appHome() === `${ home() }/.config/herdr-app`) {
       const afk = async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk;
-      const touchedAt = async () =>
-        touchedAtOf(await exec('/bin/sh', TOUCH_READ));
+      const touchedAt = createTouchRead({
+        dump:   async () => touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
+        idleMs: async () => idleMsOf(await exec('/usr/sbin/ioreg', IDLE_ARGS)),
+        now:    Date.now,
+      });
       const clock = createIdleClock({
         afk,
         after: (ms, run) => cx.timer.after(ms, run),

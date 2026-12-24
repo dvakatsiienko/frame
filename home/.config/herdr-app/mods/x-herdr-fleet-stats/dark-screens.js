@@ -134,7 +134,7 @@ export const screenIdsOf = (said) =>
  * @param {{ afk: () => Promise<Afk | null | undefined>, beat: { clear: () => Promise<unknown>, read: () => Promise<string | null> },
  *   cli: (args: string[]) => Promise<{ code: number | null, stdout: string }>, clock: Clock, file: () => Promise<SettingsFile>,
  *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<'broken' | Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
- *   log: (reason: string) => void, now: () => number, touchedAt: () => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
+ *   log: (reason: string) => void, now: () => number, touchedAt: (how?: { isRough?: boolean }) => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
  * @returns {() => Promise<void>} one tick
  */
 export function createDarkScreens({
@@ -457,7 +457,7 @@ export function createDarkScreens({
     }
     if (!dark || isOver || dark.isLit) {
       const at = now();
-      const touchedAgo = at - (await touchedAt());
+      const touchedAgo = at - (await touchedAt({ isRough: true }));
       const isLeaving = isOver && at - touchedAgo <= from + LEAVING_MS;
       if (isLeaving || touchedAgo >= UNTOUCHED_MS) {
         if (now() < darkRestsUntil) return;

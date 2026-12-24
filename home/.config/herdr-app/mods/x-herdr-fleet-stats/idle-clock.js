@@ -57,6 +57,50 @@ export function touchedAtOf(out, now = Date.now()) {
   return Math.max(...times);
 }
 
+// the dump above holds every mouse move and key back for about 0.6 s, so while he works it runs this rarely
+const ROUGH_MS = 10 * MINUTE_MS;
+export const IDLE_ARGS = [
+  '-c',
+  'IOHIDSystem',
+  '-r',
+  '-k',
+  'HIDIdleTime',
+  '-d',
+  '1',
+];
+/** how long the Mac had no event at all, a program's own too @param {{ stdout: string }} out */
+export function idleMsOf(out) {
+  const ns = /"HIDIdleTime" = (\d+)/.exec(out.stdout)?.[ 1 ];
+  if (!ns) throw new Error('idle time unread');
+
+  return Number(ns) / 1e6;
+}
+
+/**
+ * his last touch with as few dumps as it takes: none while nothing at all moved since the last one. `isRough`: right after a touch
+ * of his, any event passes for his until the next dump
+ * @param {{ dump: () => Promise<number>, idleMs: () => Promise<number>, now: () => number }} deps
+ * @returns {(how?: { isRough?: boolean }) => Promise<number>}
+ */
+export function createTouchRead({ dump, idleMs, now }) {
+  /** @type {{ at: number, touchedAt: number } | null} */
+  let last = null;
+
+  return async ({ isRough = false } = {}) => {
+    const at = now();
+    if (last && at >= last.at) {
+      const movedAt = at - (await idleMs().catch(() => 0));
+      if (movedAt <= last.at) return last.touchedAt;
+      const wasHis = last.at - last.touchedAt < ROUGH_MS;
+      if (isRough && wasHis && at - last.at < ROUGH_MS) return movedAt;
+    }
+    const touchedAt = await dump();
+    last = { at, touchedAt };
+
+    return touchedAt;
+  };
+}
+
 /** his three rows; null when the file did not read, since a row he turned off must never read as on
  * @param {{ rows?: Record<string, unknown> } | null} file @returns {Rows | null} */
 export function clockRows(file) {
