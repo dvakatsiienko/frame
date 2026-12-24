@@ -1,8 +1,9 @@
 # pocket — the commands and syntax
 
-the rules stay resident in `habit-shared-files` § the pocket; this is the how.
+rules: `habit-shared-files` § the pocket.
 
-- **items**: one `pk-N` task per item, born green by `bun script/pocket-add.ts`, moved between priorities by `bun script/pocket-move.ts <PK-N> now|next|later`, both picking the band's ordinal; else `backlog task edit|list --plain --sort ordinal`, from a script `BACKLOG_CWD=~/frame/_clio`. status open · claimed · waiting · done, the `ordinal` is the order, a size label xs · s · m; a spec-sized item gets its spec in the target repo's `.scratch/`
-- **notes**: `backlog task edit <id> --append-notes "…"`, its clock `$(date +%H:%M)` in the command; the pocket hook commits every pocket write in the background, so HEAD is the last write
-- **staleness**: each item untouched for 2 days is revalidated — still main lane, or out to linear; a stayer carries `kept: <date> — <why>`. a done item is set `done` the turn it closes and filed by the halt (`backlog task archive`) after the day's gazette carries it. `pocket-check` runs on every status move (`onStatusChange`, a notification when red)
-- **held**: an open item with a `ticket: FRM-N` line passes only with `held: <date> — FRM-N <step>` dated within 3 days, naming its own ticket and the step it waits for (dima o80); `kept:` is only a stale item that stays
+- **items**: one `pk-N` task each, born green by `bun script/pocket-add.ts`, re-prioritised by `bun script/pocket-move.ts <PK-N> now|next|later`, both picking the band's ordinal; else `backlog task edit|list --plain --sort ordinal`, from a script `BACKLOG_CWD=~/frame/_clio`. status open · claimed · waiting · done, `ordinal` orders, size label xs · s · m; a spec-sized item's spec goes in the target repo's `.scratch/`
+- **notes**: `backlog task edit <id> --append-notes "…"`, clock `$(date +%H:%M)` in the command; the pocket hook background-commits every write, so HEAD is the last
+- **staleness**: an item untouched 2 days is rechecked: main lane, or linear; a stayer carries `kept: <date> — <why>`. set `done` the turn it closes; the halt files it (`backlog task archive`) once the day's gazette carries it. `pocket-check` runs on every status move (`onStatusChange`, notifies when red)
+- **closes when**: open items hold a `closes when: <end>` line (10+ chars), flyways and today's drops exempt; close that turn once true
+- **held**: an open item with a `ticket: FRM-N` line passes only with `held: <date> — FRM-N <step>` dated within 3 days, naming its ticket and awaited step (dima o80); `kept:` is only for a stale item that stays

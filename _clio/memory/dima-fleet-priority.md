@@ -7,7 +7,7 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 - frame lane (his ticks, 23 Dec): small bugs (FRM-572) → the cli's six packs (FRM-785) → its daily pains (FRM-786) → FRM-790, 760
 - bytes lane: vellum (dig deeper and the mods map, 7) → the cv website (BYT-36) → vellum's hunt fixes (FRM-789) → its drawing (8); vellum never interrupted (dima, 23 Dec 17:51)
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
-- after both lists (his go, 24 Dec 00:11, PK-509:W8–W18): atelier and vellum get a sample-data mode, nothing online; trophy-sys, then chords, get homework for his grills, no code
+- after both lists (his go, 24 Dec, PK-509:W8–W18): atelier and vellum get a sample-data mode, nothing online; trophy-sys, then chords, get homework for his grills, no code
 - the backup, only when a lane would stand still: trophy-sys's wisps and hunt (BYT-88, BYT-138, BYT-85, BYT-87), then chords' (FRM-277); vellum's redesign starts on his word alone
 
 - still held: no new features, herdr gets stable (PK-416:W8)
@@ -22,11 +22,12 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## then
 
-- «We finish up with mod scope and finish Speak fully and then think about what we build next» (his o3 steer, 3 Dec 18:26)
-- «in parallel, we finish up Herdr and at some point do the redesign for Herdr» (o3)
-- trophy-sys after the cv (dima, 10 Dec 12:45, on vellum: «later, cv website first, maybe after cv. or sys app goes after cv»; vellum moved up on his 22 Dec tick)
+- «We finish up with mod scope and finish Speak fully and then think about what we build next» (his o3, 3 Dec)
+- «in parallel, we finish up Herdr and at some point do the redesign for Herdr»
+- trophy-sys after the cv (dima, 10 Dec, on vellum: «later, cv website first, maybe after cv. or sys app goes after cv»)
+- next: «show & tell» (BYT-141), its steps in order (his o1, 25 Dec)
 
 ## parked
 
 - chords v2, snoozed (his o15 tick, PK-416:W8; off the roadmap and queues 3 Dec 17:09: «there is better stuff to do currently»); a grill first, 24 Dec
-- x-com-chat, snoozed whole, its ideas never proposed (dima, 23 Dec 12:20: a temporary pet app, no plans for it)
+- x-com-chat, snoozed whole, its ideas never proposed (dima, 23 Dec: a temporary pet app, no plans for it)

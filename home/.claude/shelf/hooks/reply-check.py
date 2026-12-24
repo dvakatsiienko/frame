@@ -462,7 +462,7 @@ def is_woken(opener: str) -> bool:
     return opener.startswith(WOKEN_OPENERS) and not DIMA_VIA_PLUGIN.search(opener)
 
 
-WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores, or one emoji alone when a line here says he is afk (cc refuses an empty turn); more only for a question, a ⚠️/📌 hazard, an orbit ask or a thing of his that went live; a commit, push, memory edit or plan line goes to phases."
+WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores, or, with nothing at all for him, 💤 plus one small true surprise under 12 words, never a question (cc refuses an empty turn); more only for a question, a ⚠️/📌 hazard, an orbit ask or a thing of his that went live; a commit, push, memory edit or plan line goes to phases."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
 

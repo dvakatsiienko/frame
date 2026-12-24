@@ -2,8 +2,25 @@
 # claude code's sounds, on or off (FRM-784): the switch is a file that exists. the sound hooks read it
 # (~/.claude/shelf/hooks/notification-*.sh), this alone writes it, herdr's settings row runs it too
 # usage: sounds-toggle [on|off|status]   bare, it flips
+#        sounds-toggle play <file>       plays it, unless they are off or AFK quiets them (FRM-795)
 off="$HOME/.local/state/x/sounds-off"
+shelf="$HOME/.claude/shelf"
 is() { if [ -e "$off" ]; then echo off; else echo on; fi; }
+
+# AFK on for the seconds of his row «quiets them after», 30 with none that fits; a settings file that does not read follows too. an
+# AFK that does not read is off
+is_afk_quiet() {
+  after=$(jq -r 'if .rows["stash.afk.sounds-follow"] == false then "never" else
+    (.rows["stash.afk.quiets-after"] | if type == "number" then . else 30 end) as $s |
+    if $s == ($s | floor) and $s >= 0 and $s <= 600 then $s else 30 end end' "$shelf/herdr-settings/settings.json" 2>/dev/null)
+  [ "$after" != never ] && jq -e --argjson after "${after:-30}" \
+    '.afk.on == true and now * 1000 >= (.afk.at // .afk.from // 0) + $after * 1000' "$shelf/herdr-state/fleet.json" >/dev/null 2>&1
+}
+
+if [ "${1:-}" = play ] && [ $# = 2 ]; then
+  [ "$(is)" = off ] || is_afk_quiet || exec afplay "$2"
+  exit 0
+fi
 
 want=${1:-flip}
 [ "$want" = flip ] && { [ "$(is)" = on ] && want=off || want=on; }
@@ -11,6 +28,6 @@ case $want in
 on) rm -f "$off" ;;
 off) mkdir -p "${off%/*}" && : >"$off" ;;
 status) ;;
-*) echo "usage: sounds-toggle [on|off|status]" >&2; exit 2 ;;
+*) echo "usage: sounds-toggle [on|off|status|play <file>]" >&2; exit 2 ;;
 esac || exit 1
 [ "$(is)" = on ] && echo "🔊 sounds on" || echo "🔇 sounds off"

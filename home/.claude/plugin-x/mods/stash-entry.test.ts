@@ -8,7 +8,7 @@ const MOD = join(import.meta.dirname, 'x-mod-stash');
 // cc's validator runs on this mac only: the ci runner has no claude, and every move lands through the local commit
 // gate, which runs this file; so the run reads its binary from a list, and ci skips it
 const VALIDATE = [ 'claude', 'plugin', 'validate' ] as const;
-const isOnCi = process.env.CI === 'true';
+const isOnCi = process.env.GITHUB_ACTIONS === 'true';
 const HOOKS = [
   'session.start',
   'skill.prompt',
