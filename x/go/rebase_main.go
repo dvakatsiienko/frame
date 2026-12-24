@@ -19,12 +19,14 @@ type rebaseTarget struct {
 	Onto   string `json:"onto,omitempty"`
 	// a low sha reads like a true old base, and no shape tells them apart: the plan shows what stays
 	Replays string `json:"replays,omitempty"`
-	// commits the finished rebase left out that nothing else holds: its own doing, so said and never refused
-	Dropped []string `json:"dropped,omitempty"`
 	// a rerun after a conflict and git rebase --continue, or after a push that failed: the rewrite is done. finished while it sits on the
 	// newest main too, so only the push is left
 	rewritten, finished bool
-	record              string
+	// commits the rewrites so far left out that nothing else holds: their own doing, so said and never refused
+	dropped []string
+	// the head before the first rewrite, once the branch is off its old base
+	first  string
+	record string
 }
 
 // beside the tree's own git state, so a rerun can tell the head this verb rewrote from a rival's commit on the remote
@@ -38,6 +40,9 @@ type rebaseRecord struct {
 	Onto  string `json:"onto,omitempty"`
 	// the main the rewrite goes onto
 	Main string `json:"main"`
+	// a rewrite of a branch already off its old base: the head it had there, and what its rewrites left out so far
+	First   string   `json:"first,omitempty"`
+	Dropped []string `json:"dropped,omitempty"`
 }
 
 func (note rebaseRecord) write(path string) error {
@@ -56,69 +61,127 @@ func (note rebaseRecord) landed() string {
 	for i, move := range moves[:len(moves)-1] {
 		sha, said, _ := strings.Cut(move, "\x00")
 		was, _, _ := strings.Cut(moves[i+1], "\x00")
-		if was == note.Head && said == "rebase (finish): refs/heads/"+note.Branch+" onto "+note.Main {
+		if was == note.Head && strings.HasSuffix(said, " (finish): refs/heads/"+note.Branch+" onto "+note.Main) {
 			return sha
 		}
 	}
 	return ""
 }
 
-// whether by already holds what the commit changed: merged onto it, the commit changes nothing. isClean says it would merge with no conflict
-func commitHeldBy(by, sha string) (isHeld, isClean bool) {
-	merged, _ := git("merge-tree", "--write-tree", "--merge-base="+sha+"^", by, sha)
-	tree, _ := git("rev-parse", by+"^{tree}")
+// whether HEAD already holds what the commit changed: merged onto it, the commit changes nothing. isClean says it merges with no conflict.
+// asked of HEAD alone: a lost revert changes nothing on a main that never had what it reverts
+func headHoldsChange(sha string) (isHeld, isClean bool) {
+	merged, _ := git("merge-tree", "--write-tree", "--merge-base="+sha+"^", "HEAD", sha)
+	tree, _ := git("rev-parse", "HEAD^{tree}")
 	return merged.ok && merged.out == tree.out, merged.ok
 }
 
-// the commits of from that neither HEAD nor main holds. held is its change, its patch, or a commit of HEAD made by the same author at
-// the same second under the same subject, which a rebase keeps: one such commit stands for one, never for two
-func (note rebaseRecord) lost(from string) ([]string, error) {
-	const identity = "%H%x00%an <%ae>%x00%at%x00%s"
-	gone := []string{"log", "--no-merges", "--format=" + identity, from, "^HEAD", "^origin/main"}
+// a commit as a rewrite may keep it: by the author, second and subject a rebase leaves alone, and by its patch
+type keptCommit struct {
+	sha, made, patch string
+	isTaken          bool
+}
+
+// the patch id of a change made of text lines alone, "" otherwise: git's id tells no two binaries and no two modes apart
+func patchOf(sha string) string {
+	diff, _ := git("diff-tree", "-p", "--no-commit-id", sha)
+	if !strings.Contains(diff.out, "\n@@ ") || strings.Contains(diff.out, "\nBinary files ") || strings.Contains(diff.out, "\nold mode ") {
+		return ""
+	}
+	id, _ := run("", nil, diff.out+"\n", "git", "patch-id", "--stable")
+	patch, _, _ := strings.Cut(id.out, " ")
+	return patch
+}
+
+func commitsOf(revs ...string) ([]keptCommit, error) {
+	log, err := mustGit("log", append([]string{"log", "--no-merges", "--format=%H%x00%an <%ae>%x00%at%x00%s"}, revs...)...)
+	if err != nil || log == "" {
+		return nil, err
+	}
+	var commits []keptCommit
+	for line := range strings.SplitSeq(log, "\n") {
+		sha, made, _ := strings.Cut(line, "\x00")
+		commits = append(commits, keptCommit{sha: sha, made: made, patch: patchOf(sha)})
+	}
+	return commits, nil
+}
+
+// the commits of from that neither to nor main holds. each commit of to stands for one of from, never for two: by its patch first, then
+// by its author, second and subject. a change HEAD holds anyway is held too
+func (note rebaseRecord) lost(from, to string) ([]string, error) {
+	gone := []string{from, "^" + to, "^origin/main"}
 	if note.Onto != "" {
 		gone = append(gone, "^"+note.Onto)
 	}
-	was, err := mustGit("log", gone...)
+	was, err := commitsOf(gone...)
 	if err != nil {
 		return nil, err
 	}
-	held, err := mustGit("log", "log", "--format="+identity, "HEAD", "^"+from, "^origin/main")
+	held, err := commitsOf(to, "^"+from, "^origin/main")
 	if err != nil {
 		return nil, err
 	}
-	// a commit both hold is no twin of a lost one
-	twins := map[string]int{}
-	for line := range strings.SplitSeq(held, "\n") {
-		_, made, _ := strings.Cut(line, "\x00")
-		twins[made]++
-	}
-	var unheld [][2]string
-	for line := range strings.SplitSeq(was, "\n") {
-		sha, made, _ := strings.Cut(line, "\x00")
-		if sha == "" {
-			continue
+	take := func(isTwin func(keptCommit) bool) bool {
+		at := slices.IndexFunc(held, func(c keptCommit) bool { return !c.isTaken && isTwin(c) })
+		if at >= 0 {
+			held[at].isTaken = true
 		}
-		isHeld := slices.ContainsFunc([]string{"HEAD", "origin/main"}, func(by string) bool {
-			// a later commit may have changed the same lines since, where the patch alone still tells
-			patch, _ := git("cherry", by, sha, sha+"^")
-			held, _ := commitHeldBy(by, sha)
-			return held || patch.ok && strings.HasPrefix(patch.out, "-")
+		return at >= 0
+	}
+	for _, isTwin := range []func(a, b keptCommit) bool{
+		func(a, b keptCommit) bool { return a.patch == b.patch && a.made == b.made },
+		func(a, b keptCommit) bool { return a.patch == b.patch },
+	} {
+		was = slices.DeleteFunc(was, func(a keptCommit) bool {
+			return a.patch != "" && take(func(b keptCommit) bool { return isTwin(a, b) })
 		})
-		if isHeld || mainCarries("")(sha) {
-			twins[made]--
-			continue
-		}
-		unheld = append(unheld, [2]string{sha, made})
 	}
-	var lost []string
-	for _, commit := range unheld {
-		if twins[commit[1]] > 0 {
-			twins[commit[1]]--
-			continue
+	was = slices.DeleteFunc(was, func(a keptCommit) bool {
+		onMain, _ := git("cherry", "origin/main", a.sha, a.sha+"^")
+		return a.patch != "" && onMain.ok && strings.HasPrefix(onMain.out, "-")
+	})
+	sameMade := func(a keptCommit) bool { return take(func(b keptCommit) bool { return a.made == b.made }) }
+	// a held change uses its twin up, or that twin would vouch for a lost commit of the same name
+	was = slices.DeleteFunc(was, func(a keptCommit) bool {
+		isHeld, _ := headHoldsChange(a.sha)
+		if isHeld {
+			sameMade(a)
 		}
-		lost = append(lost, commit[0])
+		return isHeld
+	})
+	var lost []string
+	for _, a := range was {
+		if !sameMade(a) {
+			lost = append(lost, a.sha)
+		}
 	}
 	return lost, nil
+}
+
+// what the recorded rewrite did to the branch: whether HEAD holds git's own finished rebase, and what that rebase left out. a commit gone
+// since, by a reset, is refused, and so is a branch left with nothing over main: a reset in the middle of a rebase ends the same way
+func (note rebaseRecord) read(main string) (isWhole bool, dropped []string, err error) {
+	landed := note.landed()
+	isWhole = landed != "" && isAncestor("", landed, "HEAD")
+	lost, from := []string(nil), note.Head
+	switch {
+	case isWhole:
+		dropped, err = note.lost(note.Head, "HEAD")
+		if isAncestor("", "HEAD", main) {
+			lost = dropped
+		}
+	case landed != "":
+		from = landed
+		if dropped, err = note.lost(note.Head, landed); err == nil {
+			lost, err = note.lost(landed, "HEAD")
+		}
+	default:
+		lost, err = note.lost(note.Head, "HEAD")
+	}
+	if err == nil && len(lost) > 0 {
+		err = lostCommits(from, lost)
+	}
+	return isWhole, dropped, err
 }
 
 func readRebaseRecord(path, branch string) (rebaseRecord, bool) {
@@ -186,25 +249,21 @@ func rebasePlan(r *Run, _ []string, flags Flags) (any, error) {
 		// the recorded head off HEAD's history is a rewrite done since, or a reset, which would leave the remote with less
 		isMoved := recorded && !isAncestor("", note.Head, "HEAD")
 		if isMoved {
-			landed := note.landed()
-			isWhole := landed != "" && isAncestor("", landed, "HEAD")
-			from := note.Head
-			if landed != "" && !isWhole {
-				from = landed
-			}
-			lost, err := note.lost(from)
+			isWhole, dropped, err := note.read(t.Main)
 			if err != nil {
 				return "", err
 			}
-			// a branch with nothing left over main is refused even then: a reset in the middle of a rebase ends the same way
-			if len(lost) > 0 && (!isWhole || isAncestor("", "HEAD", t.Main)) {
-				return "", lostCommits(from, lost)
-			}
-			t.Dropped = namedCommits(lost)
+			t.dropped = dropped
 			// a later commit or an amend after an abort still sits on the old base, and there the old main may lie under it already
 			isOnNote := note.Main != "" && isAncestor("", note.Main, "HEAD") && !isAncestor("", note.Main, note.Head)
 			t.rewritten = isWhole || isOnNote || t.Onto != "" && !isAncestor("", t.Onto, "HEAD")
-			t.finished = t.rewritten && isAncestor("", t.Main, "HEAD")
+		}
+		if recorded {
+			t.dropped = append(note.Dropped, t.dropped...)
+			t.dropped = slices.DeleteFunc(t.dropped, func(sha string) bool { isHeld, _ := headHoldsChange(sha); return isHeld })
+			t.rewritten = t.rewritten || note.First != "" && !isAncestor("", note.First, "HEAD")
+			t.finished = isMoved && t.rewritten && isAncestor("", t.Main, "HEAD")
+			t.first = cmp.Or(note.First, note.Head)
 		}
 		if t.Lease, err = remoteBranch(".", name); err != nil {
 			return "", err
@@ -284,7 +343,7 @@ func lostCommits(from string, lost []string) error {
 	named := namedCommits(lost)
 	slices.Reverse(lost)
 	next := "git cherry-pick " + strings.Join(lost, " ")
-	if slices.ContainsFunc(lost, func(sha string) bool { _, isClean := commitHeldBy("HEAD", sha); return !isClean }) {
+	if slices.ContainsFunc(lost, func(sha string) bool { _, isClean := headHoldsChange(sha); return !isClean }) {
 		next = "git range-diff origin/main " + short(from) + " HEAD"
 	}
 	return &Fail{Refused: true, Msg: plural(len(lost), "commit") + " of " + short(from) + ", the head this verb rewrote, neither HEAD nor main holds, so nothing was pushed: " + strings.Join(named, ", ") +
@@ -312,7 +371,10 @@ func rebaseMain(r *Run, _ []string, _ Flags, plan any) (any, error) {
 		if err != nil {
 			return "", err
 		}
-		note := rebaseRecord{Branch: t.Branch, Head: was, Lease: t.Lease, Onto: t.Onto, Main: t.Main}
+		note := rebaseRecord{Branch: t.Branch, Head: was, Lease: t.Lease, Onto: t.Onto, Main: t.Main, Dropped: t.dropped}
+		if t.rewritten {
+			note.First = t.first
+		}
 		if err := note.write(t.record); err != nil {
 			return "", err
 		}
@@ -372,9 +434,9 @@ func rebaseMain(r *Run, _ []string, _ Flags, plan any) (any, error) {
 		said = fmt.Sprintf("%s on origin/%s, the rewrite of an earlier run", short(sha), t.Branch)
 	}
 	answer := ordered{{"branch", t.Branch}, {"main", t.Main}, {"sha", sha}}
-	if len(t.Dropped) > 0 {
-		said += "; the rebase left out " + strings.Join(t.Dropped, ", ")
-		answer = append(answer, kv{"dropped", t.Dropped})
+	if named := namedCommits(t.dropped); len(named) > 0 {
+		said += "; the rebase left out " + strings.Join(named, ", ")
+		answer = append(answer, kv{"dropped", named})
 	}
 	r.Done(said, "")
 	return answer, nil

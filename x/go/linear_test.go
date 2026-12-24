@@ -361,14 +361,15 @@ func TestOnlyDimasOwnTerminalActsAsDima(t *testing.T) {
 	t.Parallel()
 	server := newFakeLinear(t, readAnswer(map[string]issue{"FRM-1": {id: "FRM-1", title: "t"}}))
 	dir := world(t)
-	_, code := runTTY(t, xbin, dir, call{ID: "linear-read-dima", Mode: "tty", Cols: 100,
+	screen, code := runTTY(t, xbin, dir, call{ID: "linear-read-dima", Mode: "tty", Cols: 100,
 		Argv: []string{"linear", "read", "FRM-1"},
 		Env:  map[string]string{"X_KEYS": linearKeys(t), "X_LINEAR_URL": server.URL, "X_TEST": "1"}})
 	if code != 0 || len(server.requests()) != 1 {
 		t.Fatalf("exit %d, %d requests", code, len(server.requests()))
 	}
 	if auth := server.requests()[0].Auth; auth != "lin_api_dima" {
-		t.Errorf("a read on dima's terminal went out as %q", auth)
+		registered, _ := os.ReadDir(os.Getenv("X_SESSIONS"))
+		t.Errorf("a read on dima's terminal went out as %q; the registry holds %v, it said:\n%s", auth, registered, screen)
 	}
 }
 

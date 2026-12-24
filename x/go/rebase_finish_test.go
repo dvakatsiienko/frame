@@ -210,21 +210,32 @@ func commitT(t *testing.T, w *rebaseWorld, file, body, said string, as ...string
 // two commits split from one share its author, second and subject: the half that stayed vouches for itself alone
 func TestARerunTellsTwoCommitsOfOneNameApart(t *testing.T) {
 	t.Parallel()
-	w, _ := layerOffSquash(t)
-	commitT(t, w, "a.txt", "a\n", "split")
-	commitT(t, w, "b.txt", "b\n", "", "HEAD")
-	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
-	was := remoteHead(t, w, "codie/x-2")
-	failPushOnce(t, w)
-	w.run(t, "--apply")
-	gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+	for _, isAmended := range []bool{false, true} {
+		w, _ := layerOffSquash(t)
+		commitT(t, w, "a.txt", "a\n", "split")
+		commitT(t, w, "b.txt", "b\n", "", "HEAD")
+		gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+		was := remoteHead(t, w, "codie/x-2")
+		failPushOnce(t, w)
+		w.run(t, "--apply")
+		gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+		// the half that stayed holds more now, so its patch is no longer the recorded one
+		if isAmended {
+			write(t, filepath.Join(w.clone, "beside.txt"), "beside\n")
+			gitT(t, w.clone, "add", "beside.txt")
+			gitT(t, w.clone, "commit", "-q", "--amend", "--no-edit")
+		}
 
-	got := w.run(t, "--apply")
-	gitT(t, w.clone, strings.Fields(got.next)[1:]...)
-	again := w.run(t, "--apply")
+		got := w.run(t, "--apply")
+		isKept := remoteHead(t, w, "codie/x-2") == was
+		if got.code != 1 || !isKept || !strings.HasPrefix(got.next, "git cherry-pick ") {
+			t.Fatalf("amended %v: exit %d, remote kept %v, want the lost half refused:\n%s", isAmended, got.code, isKept, got.stdout)
+		}
+		gitT(t, w.clone, strings.Fields(got.next)[1:]...)
 
-	if got.code != 1 || remoteHead(t, w, "codie/x-2") == was || again.code != 0 || gitT(t, w.clone, "show", "origin/codie/x-2:b.txt") != "b" {
-		t.Fatalf("exits %d then %d, want the lost half refused, and pushed once its next brought it back:\n%s", got.code, again.code, got.stdout)
+		if again := w.run(t, "--apply"); again.code != 0 || gitT(t, w.clone, "show", "origin/codie/x-2:b.txt") != "b" {
+			t.Fatalf("amended %v: exit %d, want it pushed once its next brought the half back:\n%s", isAmended, again.code, again.stdout)
+		}
 	}
 }
 
@@ -317,5 +328,85 @@ func TestAPushThatLostItsAnswerIsALandedOne(t *testing.T) {
 
 	if got := w.run(t, "--apply"); got.code != 0 || !isPushed(t, w) {
 		t.Fatalf("exit %d, want the landed push read as landed:\n%s", got.code, got.stdout)
+	}
+}
+
+// a revert changes nothing on a main that never had what it reverts, and it is lost all the same once HEAD has that back
+func TestARerunNamesALostRevert(t *testing.T) {
+	t.Parallel()
+	w, _ := layerOffSquash(t)
+	commitT(t, w, "a.txt", "a\n", "add a")
+	gitT(t, w.clone, "revert", "--no-edit", "HEAD")
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	was := remoteHead(t, w, "codie/x-2")
+	failPushOnce(t, w)
+	w.run(t, "--apply")
+	gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+
+	got := w.run(t, "--apply")
+
+	if msg := envelopeOf(got).Error; got.code != 1 || remoteHead(t, w, "codie/x-2") != was || !strings.Contains(msg, `«Revert "add a"»`) {
+		t.Fatalf("exit %d, want the revert named and the remote kept:\n%s", got.code, got.stdout)
+	}
+}
+
+// one patch in HEAD stands for one commit: the same change made again after its revert is lost when only the first is back
+func TestARerunCountsAPatchOnce(t *testing.T) {
+	t.Parallel()
+	w, _ := conflictingLayer(t)
+	commitT(t, w, "a.txt", "a\n", "add a")
+	commitT(t, w, "a.txt", "b\n", "a to b")
+	first := gitT(t, w.clone, "rev-parse", "HEAD")
+	gitT(t, w.clone, "revert", "--no-edit", "HEAD")
+	revert := gitT(t, w.clone, "rev-parse", "HEAD")
+	commitT(t, w, "a.txt", "b\n", "a to b again")
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	w.run(t, "--apply")
+	gitT(t, w.clone, "rebase", "--abort")
+	gitT(t, w.clone, "reset", "-q", "--hard", "origin/main")
+	gitT(t, w.clone, "cherry-pick", first+"~1", first, revert)
+
+	got := w.run(t, "--apply")
+
+	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "«a to b again»") || strings.Contains(msg, "«a to b»") {
+		t.Fatalf("exit %d, want the second of the two named alone:\n%s", got.code, got.stdout)
+	}
+}
+
+// what a rebase left out stays named through an amend, a main that moved and a push that failed, until the push that takes it away
+func TestARerunKeepsNamingWhatWasLeftOut(t *testing.T) {
+	t.Parallel()
+	w, _ := conflictingLayer(t)
+	commitT(t, w, "own.txt", "own\n", "its own")
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	w.run(t, "--apply")
+	gitT(t, w.clone, "rebase", "--skip")
+	gitT(t, w.clone, "commit", "-q", "--amend", "-m", "its own, reworded")
+	w.mainMoves(t, "later.txt", "later\n")
+	failPushOnce(t, w)
+
+	red := w.run(t, "--apply")
+	got := w.run(t, "--apply")
+
+	if red.code != 1 || got.code != 0 || !isPushed(t, w) || !strings.Contains(jsonOf(got.data["dropped"]), "«the layer's change»") {
+		t.Fatalf("exits %d then %d, want it pushed with the skipped commit named:\n%s", red.code, got.code, got.stdout)
+	}
+}
+
+// a layer already off its old base stays so when the rebase that follows main does not start
+func TestAnOntoRerunOutlivesAFollowThatDidNotStart(t *testing.T) {
+	t.Parallel()
+	w, base := layerOffSquash(t)
+	failPushOnce(t, w)
+	w.run(t, "--onto", base, "--apply")
+	w.mainMoves(t, "later.txt", "later\n")
+	write(t, filepath.Join(w.clone, "layer.txt"), "half an edit\n")
+	dirty := w.run(t, "--onto", base, "--apply")
+	gitT(t, w.clone, "checkout", "-q", "--", "layer.txt")
+
+	got := w.run(t, "--onto", base, "--apply")
+
+	if dirty.code != 1 || got.code != 0 || !isPushed(t, w) || subjectsAboveMain(t, w) != "the layer's change" {
+		t.Fatalf("exits %d then %d, above main %q:\n%s", dirty.code, got.code, subjectsAboveMain(t, w), got.stdout)
 	}
 }

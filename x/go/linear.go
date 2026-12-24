@@ -36,6 +36,7 @@ func actorOf(flags Flags) (string, error) {
 	// session found fails closed to codie
 	table, err := readProcessTable()
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "x: acting as codie, since who asks is not known: "+err.Error())
 		return "codie", nil
 	}
 	chain := callerChain(table, powerSessionsDir())

@@ -79,7 +79,9 @@ func TestAStoreThatDoesNotReadIsNeverClean(t *testing.T) {
 			root := plant(t)
 			for _, argv := range [][]string{{"list"}, {"peek", "old"}, {"ingest", "--for", "cc"}, {"write", "--slug", "n", "--replaces", "old"}, {"delete", "--all"}} {
 				got := xStore(t, root, "# META\n", append([]string{"handoff"}, argv...)...)
-				if got.code != 1 || strings.Contains(got.stdout, "clean") || !strings.Contains(got.stdout, "does not read") {
+				// its own words alone: a path of the envelope may hold «clean» too, as the clean clone's does
+				said := strings.ReplaceAll(got.stdout, "clean-clone", "")
+				if got.code != 1 || strings.Contains(said, "clean") || !strings.Contains(said, "does not read") {
 					t.Errorf("%v: exit %d: %s", argv, got.code, got.stdout)
 				}
 			}
