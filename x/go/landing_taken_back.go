@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // a branch landing that main took back by its undo line: its commits stay in main's history, its work does not
@@ -55,8 +56,21 @@ func hasNewWork(repo, branch, tip string) bool {
 	return slices.ContainsFunc(made, func(sha string) bool { return !strings.HasPrefix(sha, tip) && isAncestor(repo, tip, sha) })
 }
 
-// standingReverts are the reverts of a landing on origin's main that no later one took back
-func standingReverts(repo string) (standing []revertOnMain) {
+// a sweep asks for every branch and commit it meets, and each read walks main's whole history: one read for each place main stands at
+var revertsRead sync.Map
+
+// standingReverts are the reverts on origin's main that no later one took back
+func standingReverts(repo string) []revertOnMain {
+	at := repo + " " + gitSha(repo, "origin/main")
+	if read, ok := revertsRead.Load(at); ok {
+		return read.([]revertOnMain)
+	}
+	standing := readReverts(repo)
+	revertsRead.Store(at, standing)
+	return standing
+}
+
+func readReverts(repo string) (standing []revertOnMain) {
 	listed, _ := gitIn(repo, "log", "origin/main", "--grep=^This reverts commit", "--format=%H%x00%s%x00%b%x01")
 	takenBack := map[string]bool{}
 	// newest first, so whoever reverts a revert is read before it
