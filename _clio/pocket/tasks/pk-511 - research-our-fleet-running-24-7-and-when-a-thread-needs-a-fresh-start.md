@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T12:01:06Z'
+updated_date: '2026-12-24T12:01:14Z'
 field_updated_at:
-  content: '2026-12-24T12:01:06.758Z'
+  content: '2026-12-24T12:01:14.805Z'
 labels:
   - m
 dependencies: []
@@ -150,4 +150,6 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W45 (2026-12-24 13:58, dima, on the compaction summary): okay, we somewhat fixed this part with the auto second wind: in addition to the auto summary we have a handoff too. ❓ does this solve it, or should the auto second wind's handoff be sharpened to cover this part?
 
 - PK-511:W46 (2026-12-24 14:00, dima, on my thread compacted at 13:20 with no handoff): this is a wisp. ❓ Why did it happen? ❓ Can you measure how many times it happened in other cases? It kind of breaks the idea behind the auto second wind.
+
+- PK-511:W47 (2026-12-24 14:02, dima, o4 steer): the fresh subagent as builder: a test drive.
 <!-- SECTION:NOTES:END -->
