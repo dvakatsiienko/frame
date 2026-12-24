@@ -228,6 +228,67 @@ func TestLandedRefusesAQuickLaneWithAnUnreadMessage(t *testing.T) {
 	}
 }
 
+// FRM-792 exits 11 and 12: only mail that may hold this lane back stops it, the rest is named; a hold ends by an answer, not by a read
+func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
+	t.Parallel()
+	const now = unreadAt + 3_600_000
+	const start = unreadAt
+	line := func(at int64, fromSid, from, tag, verdict, to, toName string) string {
+		return `{"at":` + itoa64(at) + `,"from":"` + from + `","fromSid":"` + fromSid + `","tag":"` + tag + `","verdict":"` + verdict + `","to":"` + to + `","toName":"` + toName + `"}`
+	}
+	const codie, checker, main = "🔧 codie", "🔎 checker", "🦉 clio"
+	fresh := start + 60_000
+	mail := func(tag, verdict string, at int64) string {
+		return line(at, "sid-check", checker, tag, verdict, "sid-main", main)
+	}
+	hold := mail("hold", "passed", fresh)
+	answerTo := func(sid, name string, at int64) string {
+		return line(at, "sid-main", main, "answer", "passed", sid, name)
+	}
+	for _, c := range []struct {
+		name, merger, ticket string
+		// the files of the ledger, each by its receiver
+		files map[string][]string
+		read  bool
+		want  string
+		stops bool
+	}{
+		{"an ask of the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", fresh)}}, false, "ask from " + checker, true},
+		{"a warning with no tag", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("", "held", fresh)}}, false, "a message from " + checker, true},
+		{"work done, or on its way", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("done", "held", fresh), mail("progress", "held", fresh)}}, false, "still unread: done from " + checker, false},
+		{"an ask older than the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", start-60_000)}}, false, "still unread: ask from " + checker, false},
+		{"a branch of a ticket the lane has moved on from", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-check", checker, "ask", "held", "sid-codie", codie), line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "ask from " + checker, true},
+		{"mail of another lane alone", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "no unread message", false},
+		{"a hold that was read", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}}, true, "it ends by an answer alone", true},
+		{"a hold sent to a coordinator long gone", "sid-main", "FRM-1", map[string][]string{"sid-gone": {strings.ReplaceAll(hold, "sid-main", "sid-gone")}}, false, "[answer] to " + checker, true},
+		{"a hold answered to the one who holds", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "no unread message", false},
+		{"a hold answered to somebody else", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer alone", true},
+		{"an answer from before the hold", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh-1000)}}, true, "it ends by an answer alone", true},
+		{"a hold older than the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("hold", "passed", start-60_000)}}, true, "no unread message", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			ledger, events := t.TempDir(), t.TempDir()
+			for sid, lines := range c.files {
+				write(t, filepath.Join(ledger, sid+".jsonl"), strings.Join(lines, "\n")+"\n")
+			}
+			if c.read {
+				turnRowIn(t, events, "sid-main", "answer", now-1000)
+			}
+			threads := []thread{{SessionID: "sid-main", Name: main, Role: "coordinator"}}
+			for sid, name := range map[string]string{"sid-codie": codie, "sid-check": checker} {
+				threads = append(threads, thread{SessionID: sid, Name: name, Lane: "one", Ticket: "FRM-1", Coordinator: "clio-main", DispatchedAt: start})
+			}
+
+			got := unreadIn(ledger, events, c.merger, c.ticket, isMergeCheck, threads, threads, time.UnixMilli(now))
+
+			if got.OK == c.stops || !strings.Contains(got.Detail, c.want) || strings.Contains(got.Detail, "🔧 far") {
+				t.Errorf("ok %v, detail %q; want stops %v and %q", got.OK, got.Detail, c.stops, c.want)
+			}
+		})
+	}
+}
+
 // a message held for a stopped earlier session of the reader's name refuses only a lane with a member on record: with none
 // (its members moved on to the next ticket) nobody can read it, so the check passes and names it; a live receiver always refuses
 func TestUnreadCheckLeavesAMessageForAStoppedSessionOfAnEndedLane(t *testing.T) {

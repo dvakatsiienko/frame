@@ -359,6 +359,9 @@
   - decision: github's own auto-merge is never turned on — a stack cannot take it (gh-stack#504)
 - ⬜ a merge or a quick lane's land waits while a lane's message sits unread (FRM-368)
   - given the merger's session or its lane coordinator's holding a message in x-mod-stash's delivery ledger that is held and never delivered, or delivered or passed with no answered turn of that session after it, when `x lane land-on-main <pr>` runs, then its `unread` check waits naming the tag, sender, time and session; a logged turn-end note never waits, and `operator-override prs` skips his approval only, never this check
+  - given an unread message of this lane, then it waits only when it is newer than the lane's dispatch and no `[progress]` or `[done]`, one with no tag too; an older one, or work done, is named in the answer and stops nothing. the same for a branch landed by its name; a landing typed at a terminal, by no thread, reads none (FRM-792)
+  - given a `[hold]` of a lane member newer than the dispatch, then it waits, read or not and whoever it was sent to, until an `[answer]` reaches the one who holds, or any member once that one is gone
+  - given a branch of a ticket whose lane has moved on to the next, then the merger's own lane is asked
   - given no ledger dir, no `CLAUDE_CODE_SESSION_ID`, or a lane coordinator label no live session holds (a stopped tilde before its takeover), then the check waits naming which, never a pass
   - given a quick lane (a dispatch base, no pr) with such a message, when `x lane landed <ticket> --apply` runs, then it refuses before any tick, archive or decamp, naming the message
   - given a message from a session outside the lane (another lane's held ping), then it never waits; a lane member, or the lane's coordinator, counts by its session id or its name; a delivery pairs with its held line by time, sender and tag; a lane with no ticket or no member on record counts every sender
