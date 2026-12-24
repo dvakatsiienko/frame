@@ -14,6 +14,8 @@ const STARTED_TEXT = 'main already carries a commit for';
 // preflight's words for a fetch that failed, so its main checks read the last one
 const STALE_TEXT = 'main not refreshed';
 const CLOSED_STATES = [ 'Canceled', 'Done', 'Duplicate' ];
+// a lane's branch is named after its ticket, as x reads it
+const BRANCH_TICKET = /^codie\/((?:FRM|BYT|PK)-\d+)(?:-|$)/i;
 const RUN_TIMEOUT_MS = 60_000;
 // siesta-checks' NOT_CHECKED: a read that failed, never «ready»
 const NOT_CHECKED = 2;
@@ -165,6 +167,7 @@ function aheadState(ticket: Ahead | null): string {
   if (!ticket) return 'none queued';
   if (ticket.blockedBy) return `blocked by ${ ticket.blockedBy }`;
   if (ticket.signed && ticket.drifted) return 'drifted';
+  if (ticket.isLanded) return 'landed, not closed';
   if (ticket.preflightOk) return 'sealed';
   if (ticket.preflightError.includes(RESEAL_TEXT)) return 'reseal';
 
@@ -176,6 +179,7 @@ function aheadState(ticket: Ahead | null): string {
 function slotMoves(ticket: Ahead | null) {
   if (!ticket) return [ 'queue one (clio)' ];
   const moves: string[] = [];
+  if (ticket.isLanded) return [ 'close (clio)' ];
   if (ticket.blockedBy) moves.push('unblock (clio)');
   if (ticket.signed && ticket.drifted) moves.push(MOVE_RESIGN);
   else if (!ticket.preflightOk)
@@ -207,10 +211,35 @@ export function xRunner(home: string): XRun {
   };
 }
 
+export function ghRunner(home: string): GhRun {
+  return (repo) => {
+    const out = spawnSync(
+      'gh',
+      [
+        'pr',
+        'list',
+        '--state',
+        'merged',
+        '--search',
+        '-author:app/renovate',
+        '--limit',
+        '500',
+        '--json',
+        'headRefName',
+      ],
+      { cwd: path.join(home, repo), encoding: 'utf8', timeout: RUN_TIMEOUT_MS },
+    );
+    if (out.status !== 0) throw new Error(`gh pr list in ${ repo }`);
+
+    return JSON.parse(out.stdout) as { headRefName: string }[];
+  };
+}
+
 export function readLaneAhead(
   home: string,
   names: string[] = [],
   x: XRun = xRunner(home),
+  gh: GhRun = ghRunner(home),
 ) {
   const list = (team: string, flag: string[]) =>
     (
@@ -253,6 +282,7 @@ export function readLaneAhead(
     const isMainStale =
       (data as { main?: string } | undefined)?.main === STALE_TEXT ||
       (error?.split('\n')[ 0 ]?.includes(STALE_TEXT) ?? false);
+    const isStarted = isOnlyStarted(error ?? '');
 
     return {
       blockedBy:      openBlockers(t.relations, bar)[ 0 ] ?? null,
@@ -260,11 +290,53 @@ export function readLaneAhead(
       id,
       ...(isMainStale && { isMainStale }),
       preflightError: error ?? '',
-      preflightOk:    ok === true || isOnlyStarted(error ?? ''),
+      preflightOk:    ok === true || isStarted,
       relations:      t.relations ?? [],
       signed:         t.labels.includes('signed'),
+      ...(isStarted && { startedIn: repo }),
     };
   };
+  // the ticket's own steps in the last plan that names it; a plan that is the ticket's alone may name it on no step
+  const isPlanDone = (id: string) => {
+    const { data, error, ok } = x([ 'lane', 'plan-steps', id ], true);
+    if (!ok) {
+      if (error?.startsWith('no lane plan names ')) return false;
+      throw new Error(`x lane plan-steps ${ id }`);
+    }
+    const { steps } = data as { steps: { done: boolean; ticket?: string }[] };
+    const own = steps.filter((s) => s.ticket === id);
+    const chunk = own.length ? own : steps;
+
+    return chunk.length > 0 && chunk.every((s) => s.done);
+  };
+  // one ask a repo, its failure kept too
+  const pulls = new Map<string, Set<string> | Error>();
+  const mergedIn = (repo: string) => {
+    let held = pulls.get(repo);
+    if (!held) {
+      try {
+        held = new Set(
+          gh(repo).flatMap(
+            (p) => BRANCH_TICKET.exec(p.headRefName)?.[ 1 ]?.toUpperCase() ?? [],
+          ),
+        );
+      } catch (e) {
+        held = e as Error;
+      }
+      pulls.set(repo, held);
+    }
+    if (held instanceof Error) throw held;
+
+    return held;
+  };
+  const withLanded = (chunk: Ahead | null) =>
+    chunk?.startedIn
+      ? {
+          ...chunk,
+          isLanded:
+            isPlanDone(chunk.id) || mergedIn(chunk.startedIn).has(chunk.id),
+        }
+      : chunk;
   // the chunk a ticket queues next: its open blocked tickets, one picked; one that waits on a sibling is behind it, so the
   // sibling comes first
   const nextOf = (relations: Relation[] | undefined, bar: string[]) => {
@@ -337,7 +409,7 @@ export function readLaneAhead(
           seal,
         )
       : [];
-    const slots = wanted.map((s) => s ?? queue.shift() ?? null);
+    const slots = wanted.map((s) => withLanded(s ?? queue.shift() ?? null));
     // a running chunk whose own seal trails the re-sign owes clio its reseal
     const own = current ? seal(current.id, []) : undefined;
     const runningRow = own
@@ -524,12 +596,17 @@ export type Ahead = {
   blockedBy:      string | null;
   drifted:        boolean;
   id:             string;
+  isLanded?:      boolean;
   isMainStale?:   boolean;
   preflightError: string;
   preflightOk:    boolean;
   relations?:     Relation[];
   signed:         boolean;
+  // the repo whose main already carries its commits, when preflight holds nothing else against it
+  startedIn?:     string;
 };
+
+export type GhRun = (repo: string) => { headRefName: string }[];
 
 export type Relation = { id: string; state: string; type: string };
 
