@@ -1,17 +1,17 @@
 ---
 id: PK-511
 title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T16:34:02Z'
+updated_date: '2026-12-24T16:34:23Z'
 field_updated_at:
-  status: '2026-12-24T16:34:02.154Z'
-  content: '2026-12-24T16:34:02.154Z'
+  status: '2026-12-24T16:34:23.693Z'
+  content: '2026-12-24T16:34:23.693Z'
 labels:
   - m
 dependencies: []
-priority: next
+priority: later
 type: task
 ordinal: 101000
 workflow_history:
@@ -23,6 +23,9 @@ workflow_history:
   - at: '2026-12-24T16:34:02Z'
     from: done
     status: open
+  - at: '2026-12-24T16:34:23Z'
+    from: open
+    status: done
 ---
 
 ## Description
@@ -175,5 +178,6 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - 14:22 crow: the 70 % cut may work only from each thread's next start; running threads count on 60 % until one is seen past it (for dima's return batch)
 
 PK-511:W57 (2026-12-24 18:29, dima): ❓ is PK-511 fully done? I spotted that you keep forgetting to close pocket items; fix your habit please.
-closes when: each of its 57 points is named as done, moved or dropped; the retro, the research and the plan are done, the fixes live in FRM-792, FRM-793 and FRM-794
+
+close: PK-511:W1–W28 done (the retro, the voices and the research ran and were told, 24 Dec 12:11 to 14:03), PK-511:W29 moved to FRM-786, PK-511:W30 moved to FRM-786, PK-511:W31–W44 done (told or folded the same day), PK-511:W45 moved to FRM-793, PK-511:W46–W49 done, PK-511:W50 moved to FRM-794, PK-511:W51–W54 done (the window stays), PK-511:W55 done as an idea: read at the 31 Dec recount of forced cuts, flyway f290, PK-511:W56–W57 done (answered)
 <!-- SECTION:NOTES:END -->
