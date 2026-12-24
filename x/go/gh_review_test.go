@@ -194,11 +194,12 @@ func TestGhReviewCommentsReplyClosesTheThreadAfterItsReply(t *testing.T) {
 	for _, c := range []struct {
 		name, onClose, thread string
 		code, closes          int
+		why                   string
 	}{
-		{"closed", `{"data":{"resolveReviewThread":{"thread":{"isResolved":true}}}}`, "PRRT_open1", 0, 1},
-		{"github refuses the close", `{"data":null,"errors":[{"message":"Resource not accessible"}]}`, "PRRT_open1", 1, 1},
-		{"it stays open", `{"data":{"resolveReviewThread":{"thread":{"isResolved":false}}}}`, "PRRT_open1", 1, 1},
-		{"the reply itself fails", "", "PRRT_refused", 1, 0},
+		{"closed", `{"data":{"resolveReviewThread":{"thread":{"isResolved":true}}}}`, "PRRT_open1", 0, 1, ""},
+		{"github refuses the close", `{"data":null,"errors":[{"message":"Resource not accessible"}]}`, "PRRT_open1", 1, 1, "Resource not accessible"},
+		{"it stays open", `{"data":{"resolveReviewThread":{"thread":{"isResolved":false}}}}`, "PRRT_open1", 1, 1, "github left it open"},
+		{"the reply itself fails", "", "PRRT_refused", 1, 0, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -214,8 +215,8 @@ func TestGhReviewCommentsReplyClosesTheThreadAfterItsReply(t *testing.T) {
 			if got.code != c.code || len(g.closed) != c.closes || c.closes == 1 && g.closed[0] != "PRRT_open1 after 1" {
 				t.Fatalf("exit %d, closes %q, want %d and %d\n%s", got.code, g.closed, c.code, c.closes, got.stdout)
 			}
-			if c.code == 1 && c.closes == 1 && (!strings.Contains(envelope.Error, "the reply is posted, https://github.com/o/r/pull/7#discussion_r9") || envelope.Next != closeThreadLine("PRRT_open1")) {
-				t.Errorf("says %q, next %q: want the reply named and a next that only closes", envelope.Error, envelope.Next)
+			if c.code == 1 && c.closes == 1 && (!strings.Contains(envelope.Error, "the reply is posted, https://github.com/o/r/pull/7#discussion_r9") || !strings.Contains(envelope.Error, c.why) || envelope.Next != closeThreadLine("PRRT_open1")) {
+				t.Errorf("says %q, next %q: want the reply and %q named and a next that only closes", envelope.Error, envelope.Next, c.why)
 			}
 		})
 	}

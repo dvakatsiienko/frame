@@ -218,14 +218,17 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 	mutantOf := func(pair redPair) []byte {
 		return []byte(strings.Replace(string(original), pair.anchor, pair.replacement, 1))
 	}
+	runSwapped := func(pair redPair) aheadRun {
+		started, mutant := time.Now(), mutantOf(pair)
+		got, err := harness.run(mutant)
+		return aheadRun{readBuild(file, original, mutant, got), err, time.Since(started)}
+	}
 	// a mod's runs share no file, so its clean run and its first mutant run side by side: a pair costs one run's wall time
 	var ahead chan aheadRun
 	if _, isMod := harness.(*modHarness); isMod && !saved.Clean && len(saved.Pairs) == 0 && len(pairs) > 0 {
 		ahead = make(chan aheadRun, 1)
 		go func() {
-			started := time.Now()
-			got, err := harness.run(mutantOf(pairs[0]))
-			ahead <- aheadRun{got, err, time.Since(started)}
+			ahead <- runSwapped(pairs[0])
 		}()
 		// a clean run that refuses leaves the mutant running: its claude child ends before the harness is cleaned
 		defer func() {
@@ -262,9 +265,7 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 				if err := turn.next(); err != nil {
 					return "", err
 				}
-				started := time.Now()
-				first.got, first.err = harness.run(mutantOf(pair))
-				first.took = time.Since(started)
+				first = runSwapped(pair)
 			}
 			got, err, took := first.got, first.err, first.took
 			if err != nil {
@@ -588,7 +589,12 @@ func judgeMutant(got redRun) pairRow {
 	}
 	switch {
 	case load != "":
-		if line := goCompileLine.FindString(got.log); line != "" && slices.ContainsFunc(read.loads, goUnbuilt.MatchString) {
+		// a test of another package may print a line of the compiler's shape above the compiler's own
+		said := got.log
+		if at := goBuildHeader.FindStringIndex(said); at != nil {
+			said = said[at[0]:]
+		}
+		if line := goCompileLine.FindString(said); line != "" && slices.ContainsFunc(read.loads, goUnbuilt.MatchString) {
 			if vetted := goVetLine.FindStringSubmatch(got.log); vetted != nil && vetted[1] == line {
 				return pairRow{Verdict: verdictBroken, Why: swapUnvetted + line}
 			}

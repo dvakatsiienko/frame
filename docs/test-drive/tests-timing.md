@@ -22,6 +22,7 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 - a piece's suites sit in the queue's cpu log beside the hand runs, where a push's never did: the read says how much of the total is pieces (`suites-in-clean-clone.sh` in the row), or the old side looks cheaper than it was
 - compare per commit and per active day, never week against week: 16, 18 and 20 Dec were rest days, and the holidays sit inside this window
 - a break first seen on main: a red `CI` run on main whose commit had no green piece, or had one that missed it; which of the two is what the log says
+- for the 29 Dec read: count the pieces beside the whole runs, and say what twenty lanes would do to the commit turn (FRM-780:W2, never proven)
 - dima's own question (W14): the cpu should fall, but does anything get faster?
 
 ## the break log — one line per break first seen on main

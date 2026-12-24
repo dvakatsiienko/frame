@@ -15,17 +15,16 @@ func commitOwed(r *Run, call commitCall) (any, error) {
 		return nil, err
 	}
 	bump := &heldBump{}
+	if call.bumpName != "" {
+		defer bump.undoOnCut()()
+	}
 	done, err := commitOnce(r, call, bump)
 	owed, isOwed := errors.AsType[owedModTests](err)
 	if !isOwed {
 		return done, err
 	}
-	uncut := bump.undoOnCut()
 	if err = runOwedTests(r, owed); err != nil {
 		bump.undo()
-	}
-	uncut()
-	if err != nil {
 		return nil, err
 	}
 	// every check is read again from the first one: HEAD, the holds and the files may have moved while the tests ran
@@ -128,8 +127,10 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	unstage = savedEntries(tree, paths)
-	waited, err := stageCommit(r, tree, retry, present, paths)
+	note := &indexNote{tree: tree, paths: paths, gitRuns: &bump.gitRuns}
+	unstage = note.putBack
+	bump.unstageOnCut(note.putBack)
+	waited, err := stageCommit(r, tree, retry, note, present, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -150,10 +151,9 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 		return dryCommit(r, tree, message, dryIndex, retry.verb+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths)
-	// from here the bump is in HEAD: a refresh that fails must not take it back
+	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths, &bump.gitRuns)
 	if landed = stopped == nil; landed {
-		bump.drop, r.stands, *call.landed = nil, "the commit stands", landedCommit{name.out, sha, tree}
+		r.stands, *call.landed = "the commit stands", landedCommit{name.out, sha, tree}
 		r.skip("owed-tests")
 	}
 	if landed && isKeptMessage(call.message) {
