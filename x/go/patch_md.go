@@ -308,7 +308,9 @@ func patchTicket(r *Run, id string, patch linePatch, flags Flags) (any, error) {
 	input := map[string]any{}
 	mergeOwner(input, adds, removes)
 	var done patched
+	var before bodyIssue
 	wrote, err := writeBody(r, bodyWrite{actor: actor, id: id, source: "the new text", next: "x linear read " + id, input: input, restamp: true, text: func(held bodyIssue) (string, error) {
+		before = held
 		var err error
 		done, err = patchBody(id, deref(held.Description), what, patch)
 		return done.text, err
@@ -316,7 +318,7 @@ func patchTicket(r *Run, id string, patch linePatch, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := recordPatch(id, wrote); err != nil {
+	if err := recordPatch(id, before, wrote); err != nil {
 		fmt.Fprintln(os.Stderr, "the write landed, but its record did not: "+err.Error())
 	}
 	r.Board(done.board(id + ", as " + actor))
@@ -360,8 +362,9 @@ func patchBody(id, body, what string, patch linePatch) (patched, error) {
 	return done, nil
 }
 
-// recordPatch notes the change as this session's, and moves its own pulled file along when that holds no edit
-func recordPatch(id string, wrote writtenBody) error {
+// recordPatch notes the change as this session's, and moves its own pulled file along when that holds no edit. what stood there before
+// goes first, as somebody's: a line dima typed since the last read is his, never a part of the patch
+func recordPatch(id string, before bodyIssue, wrote writtenBody) error {
 	text := wrote.sent
 	if wrote.restamped || wrote.updatedAt == wrote.stamp {
 		text = wrote.savedBody.text
@@ -370,7 +373,9 @@ func recordPatch(id string, wrote writtenBody) error {
 	if err != nil {
 		return err
 	}
-	err = noteText(id, wrote.stamp, text, setterName())
+	if err = noteText(id, before.UpdatedAt, deref(before.Description), ""); err == nil {
+		err = noteChange(id, wrote.stamp, text, setterName(), true)
+	}
 	cache, state := readPull(pullFile(id))
 	release()
 	if err != nil || state != knownPull || cache.ID != id {

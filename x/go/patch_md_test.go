@@ -321,3 +321,68 @@ func TestPatchWaitsBehindNoOpenPipe(t *testing.T) {
 		t.Errorf("%v, linear holds\n%s", err, w.body())
 	}
 }
+
+// FRM-786 exit 24: a patch reads what dima typed since the pull; an edit made from that pull lacks both, and is refused
+func TestAnEditOlderThanAPatchIsRefused(t *testing.T) {
+	t.Parallel()
+	add := []string{"add-line", "FRM-1", "--part", "wish"}
+	for _, c := range []struct {
+		name             string
+		isHis, isPatched bool
+		// the edit holds the patch, or all that stands there
+		hasPatch, isFresh bool
+		patch             []string
+		code              int
+	}{
+		{name: "his line, then a patch", isHis: true, isPatched: true, patch: add, code: 1},
+		{name: "his line, then a patch the edit holds", isHis: true, isPatched: true, hasPatch: true, patch: add, code: 1},
+		{name: "his line alone", isHis: true, code: 1},
+		{name: "a patch alone", isPatched: true, patch: add, code: 1},
+		{name: "a line a patch changed", isPatched: true, patch: []string{"change-line", "FRM-1", "--from-file"}, code: 1},
+		{name: "an edit of the text after both", isHis: true, isPatched: true, isFresh: true, patch: add},
+	} {
+		w := newPullWorld(t, patchWish)
+		w.must()
+		text := w.body()
+		if c.isHis {
+			w.move(strings.Replace(text, "it runs\n", "it runs\nhis line\n", 1))
+		}
+		if c.isPatched {
+			if c.patch[0] == "change-line" {
+				write(t, w.at("old.md"), "it runs\n")
+				c.patch = append(c.patch, w.at("old.md"))
+			}
+			if envelope, code := w.patch("the patch", c.patch...); code != 0 {
+				t.Fatalf("%s: the patch: exit %d, %v", c.name, code, envelope)
+			}
+		}
+		if c.isFresh {
+			text = w.body()
+		}
+		if c.hasPatch {
+			text = strings.Replace(w.body(), "his line\n", "", 1)
+		}
+		held := w.body()
+		time.Sleep(5 * time.Millisecond)
+		write(t, w.at("scratch.md"), strings.Replace(text, "inside\n", "inside, edited\n", 1))
+		envelope, code := w.call("--set", w.at("scratch.md"))
+		if code != c.code || c.code != 0 && w.body() != held {
+			t.Errorf("%s: exit %d, want %d: %v\n%s", c.name, code, c.code, envelope["error"], w.body())
+		}
+	}
+}
+
+func TestASetNamesHisLineAPatchPassedOver(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, patchWish)
+	w.must()
+	w.move(strings.Replace(w.body(), "it runs\n", "it runs\nhis line\n", 1))
+	if envelope, code := w.patch("the patch", "add-line", "FRM-1", "--part", "wish"); code != 0 {
+		t.Fatalf("exit %d, %v", code, envelope)
+	}
+	write(t, w.cache(), strings.NewReplacer("his line\n", "", "the patch\n", "").Replace(read(t, w.cache())))
+	data := w.must("--set", w.cache())["data"].(map[string]any)
+	if dropped := fmt.Sprint(data["othersLinesDropped"]); dropped != "[his line]" {
+		t.Errorf("the set names %s as dropped, want his line alone", dropped)
+	}
+}
