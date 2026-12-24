@@ -2,10 +2,12 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -29,6 +31,9 @@ func (w handoffWorld) recompacts(sid, transcript string) string {
 		}
 	}
 	input, _ := json.Marshal(map[string]string{"session_id": sid, "transcript_path": transcript})
+	if sid == "" {
+		input, _ = json.Marshal(map[string]string{"transcript_path": transcript})
+	}
 	c := exec.Command("bash", hook)
 	c.Stdin = strings.NewReader(string(input))
 	c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
@@ -173,8 +178,53 @@ func TestAfterACompactionTheNewestLineAlwaysShows(t *testing.T) {
 	for i := range 40 {
 		w.says(codieSID, typedLine(2+i%50, fmt.Sprint(i, " ", strings.Repeat("🐞", 300))))
 	}
-	if n := len(utf16.Encode([]rune(w.recompacts(codieSID, w.transcript(codieSID))))); n >= 9000 {
+	// no contract line stands here, so all of it is x's own, and a newline
+	if n := len(utf16.Encode([]rune(w.recompacts(codieSID, w.transcript(codieSID))))); n > compactionRoom+1 {
 		t.Errorf("%d characters with emoji", n)
+	}
+	// the line that names the file takes its room from the lines
+	rows, err := fittedInFile(slices.Repeat([]string{strings.Repeat("a", 99)}, 30), filepath.Join(w.home, "his.md"), 1000)
+	if size := len(strings.Join(rows, "\n")) + 1; err != nil || len(rows) < 2 || size > 1000 {
+		t.Errorf("%d rows, %d characters in a room of 1000, %v", len(rows), size, err)
+	}
+}
+
+// what claude code hands the hook, and what the hook hands on
+func TestTheCompactionHookReadsItsInput(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	command := func(role string) string {
+		return fmt.Sprintf(`"type":"user","message":{"content":"<command-name>/x:crew-%s</command-name>"},"origin":{"kind":"human"}`, role)
+	}
+	elsewhere := filepath.Join(w.home, "elsewhere", codieSID+".jsonl")
+	write(t, elsewhere, typedLine(1, "his line, far off")+"\n")
+	write(t, filepath.Join(w.state, "lanes", "l1", "limits-codie.md"), "- ~~24 Dec 10:00, dima: gone by now~~ lifted 24 Dec 11:00, dima\n")
+	if said := w.recompacts(codieSID, elsewhere); !strings.Contains(said, ": his line, far off") || !strings.Contains(said, "no limit binds this seat now") {
+		t.Errorf("a transcript only the input names, every limit lifted:\n%s", said)
+	}
+	if said := w.recompacts("", elsewhere); !strings.Contains(said, "no limit binds this seat now") {
+		t.Errorf("no session id in the input, so the transcript's name is it:\n%s", said)
+	}
+	w.says(clioSID, typedLine(1, "morning"), spoken(2, command("codie")))
+	if said := w.recompacts(clioSID, w.transcript(clioSID)); strings.Contains(said, "🛑 STOP") {
+		t.Errorf("a later mention of a member's command is no opening:\n%s", said)
+	}
+	w.says(senseSID, spoken(1, command("verifier")))
+	if said := w.recompacts(senseSID, w.transcript(senseSID)); !strings.Contains(said, "you are sixth sense ") || !strings.Contains(said, "/crew-sixth-sense/SKILL.md,") {
+		t.Errorf("the role's old name reads as today's:\n%s", said)
+	}
+	w.says(codieSID, spoken(1, command("codie")))
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "/crew-codie/how-you-work.md, in full") {
+		t.Errorf("codie reads both of its files:\n%s", said)
+	}
+	stub := filepath.Join(w.home, "bin", "x")
+	_ = os.Remove(stub)
+	write(t, stub, "#!/bin/sh\nprintf '{\"data\":{\"text\":\"run in %s\"}}' \"$PWD\"\n")
+	if err := errors.Join(os.Chmod(stub, 0o755), os.Mkdir(filepath.Join(w.home, "frame"), 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "run in "+filepath.Join(w.home, "frame")) {
+		t.Errorf("x runs from the main checkout:\n%s", said)
 	}
 }
 
