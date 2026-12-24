@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T12:20:42Z'
+updated_date: '2026-12-24T12:23:57Z'
 field_updated_at:
-  content: '2026-12-24T12:20:42.192Z'
+  content: '2026-12-24T12:23:57.398Z'
 labels:
   - m
 dependencies: []
@@ -164,4 +164,6 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W54 (2026-12-24 14:19, dima, on my going over 55 %): keep it like this. I remember most of those cases: each time you were meeting something big, like parsing research or solving a big pile of stuff, so it is justified. It is not a wisp.
 - PK-511:W55 (2026-12-24 14:19, dima): it maybe needs a change later, a wider window: the auto second wind starts earlier, at 40 %, or stretches to 60 % instead of 55 %. For now keep it, and we change it if more issues are observed.
 - PK-511:W56 (2026-12-24 14:19, dima): ❓ are you fully tail-free now, and did we plan and solve everything solvable? If yes, tell your state, and whether anything wants me in the nearest time: I go AFK for a couple of hours.
+
+- 14:22 crow: the 70 % cut may work only from each thread's next start; running threads count on 60 % until one is seen past it (for dima's return batch)
 <!-- SECTION:NOTES:END -->
