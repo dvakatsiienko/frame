@@ -916,8 +916,8 @@ func TestLandedClearsTheTicketOffTheThreadsName(t *testing.T) {
 	if shown["s1"] != "🌗 🔧 mods|" || shown["s2"] != "🌗 🔧 cli | FRM-2|FRM-2" {
 		t.Errorf("exit %d, records %v, want FRM-1 off s1's name and FRM-2 left on s2's:\n%s", got.code, shown, got.stdout)
 	}
-	if show := xIn(t, t.TempDir(), []string{"X_THREADS=" + store, "X_SESSIONS=" + sessions}, "thread", "show", "s1"); show.data["display"] != "🌗 🔧 mods" || show.data["role"] != "codie" {
-		t.Errorf("x thread show reads %v, want the cleared name and the role kept", show.data)
+	if show := listedThread(t, []string{"X_THREADS=" + store, "X_SESSIONS=" + sessions}, "s1"); show.data["display"] != "🌗 🔧 mods" || show.data["role"] != "codie" {
+		t.Errorf("x thread list reads %v, want the cleared name and the role kept", show.data)
 	}
 }
 

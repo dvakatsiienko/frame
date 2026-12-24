@@ -105,26 +105,18 @@ func TestThreadListRewritesTheStoreEachCall(t *testing.T) {
 	}
 }
 
-func TestThreadShowFindsASessionByIdOrPid(t *testing.T) {
-	t.Parallel()
-	env, _, live, dead := threadWorld(t)
-	for _, c := range []struct {
-		key, want string
-		code      int
-	}{
-		{key: "sid-codie", want: "🌗 🔧 cli | FRM-570"},
-		{key: "sid-plain", want: "unknown"},
-		{key: strconv.Itoa(dead), code: 1},
-		{key: "sid-nobody", code: 1},
-	} {
-		got := xIn(t, t.TempDir(), env, "thread", "show", c.key)
-		if got.code != c.code || (c.code == 0 && got.data["display"] != c.want) {
-			t.Errorf("%s: exit %d, display %v, want %d %q:\n%s", c.key, got.code, got.data["display"], c.code, c.want, got.stdout)
+// one session's row of `x thread list`, by its id; exit 1 when the list holds none
+func listedThread(t *testing.T, env []string, sid string) ran {
+	t.Helper()
+	got := xIn(t, t.TempDir(), env, "thread", "list")
+	rows, _ := got.data["threads"].([]any)
+	for _, row := range rows {
+		if row, _ := row.(map[string]any); row["sessionId"] == sid {
+			got.data = row
+			return got
 		}
 	}
-	if got := xIn(t, t.TempDir(), env, "thread", "show", strconv.Itoa(live)); got.code != 0 {
-		t.Errorf("by pid %d: exit %d:\n%s", live, got.code, got.stdout)
-	}
+	return ran{code: 1, stdout: got.stdout}
 }
 
 // this test's own start, the way the registry writes procStart and procStarts reads it back

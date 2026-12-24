@@ -88,7 +88,6 @@ var impls = map[string]Impl{
 	"thread list":                 {Run: threadList},
 	"thread rename":               {Run: threadRenameRun, Undone: "the record keeps its name"},
 	"thread sync":                 {Run: threadSyncRun},
-	"thread show":                 {Run: threadShow},
 	"gh pr-review-comments-list":  {Run: ghReviewCommentsList},
 	"gh pr-review-comments-reply": {Run: ghReviewCommentsReply, Undone: "nothing was posted"},
 	"linear read":                 {Run: linearRead},
