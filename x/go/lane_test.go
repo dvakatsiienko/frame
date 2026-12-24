@@ -98,7 +98,16 @@ func xIn(t *testing.T, dir string, env []string, args ...string) ran {
 	return ran{code, stdout.String(), envelope.Data, envelope.Next}
 }
 
-// lefthook's summary and each runner's own words, from real hook logs and a real timed-out row
+// a hook log as lefthook prints it: each red check's heading, then the runner's own words under its indent
+func hookLog(reds ...string) string {
+	log := "› lefthook v2.3.3 · pre-commit\n\n│ lint\n  fine\n"
+	for i := 0; i < len(reds); i += 2 {
+		log += "│ " + reds[i] + " › exit status 1\n  " + strings.ReplaceAll(strings.TrimSuffix(reds[i+1], "\n"), "\n", "\n  ") + "\n"
+	}
+	return log
+}
+
+// each runner's own words, from real hook logs and a real timed-out row
 func TestCommitRetriesATimeoutOnlyRedOnce(t *testing.T) {
 	t.Parallel()
 	const (
@@ -113,17 +122,17 @@ func TestCommitRetriesATimeoutOnlyRedOnce(t *testing.T) {
 		wantRuns   int
 		wantCommit bool
 	}{
-		{"a mods row timed out", pluginTimeout + "🥊 mods-test (40.1 seconds)\n", 1, 2, true},
-		{"a vitest row timed out", vitestTimeout + "\x1b[31m🥊 test (9.2 seconds)\x1b[m\n", 1, 2, true},
-		{"both gates timed out", pluginTimeout + vitestTimeout + "🥊 mods-test (1 seconds)\n🥊 test (1 seconds)\n", 1, 2, true},
-		{"vitest grouped two timed-out rows", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nError: Test timed out in 5000ms.\n🥊 test (1 seconds)\n", 1, 2, true},
-		{"a log that ends on a failed row", pluginTimeout + "(fail) a row with no error line\n", 1, 1, false},
-		{"vitest grouped two real reds", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nAssertionError: no\n🥊 test (1 seconds)\n", 1, 1, false},
-		{"a second timeout stays red", pluginTimeout + "🥊 mods-test (1 seconds)\n", 2, 2, false},
-		{"a real red beside a timeout", pluginTimeout + realRed + "🥊 mods-test (1 seconds)\n", 1, 1, false},
-		{"another gate red beside a timeout", pluginTimeout + "🥊 mods-test (1 seconds)\n🥊 typecheck (1 seconds)\n", 1, 1, false},
-		{"a file that did not load", "(fail) the file did not load\n🥊 mods-test (1 seconds)\n", 1, 1, false},
-		{"a red with no test row", "🥊 format (1 seconds)\n", 1, 1, false},
+		{"a mods row timed out", hookLog("mods-test", pluginTimeout), 1, 2, true},
+		{"a vitest row timed out", "\x1b[31m" + hookLog("test", vitestTimeout) + "\x1b[m", 1, 2, true},
+		{"both gates timed out", hookLog("mods-test", pluginTimeout, "test", vitestTimeout), 1, 2, true},
+		{"vitest grouped two timed-out rows", hookLog("test", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nError: Test timed out in 5000ms.\n"), 1, 2, true},
+		{"a log that ends on a failed row", hookLog("mods-test", pluginTimeout+"(fail) a row with no error line\n"), 1, 1, false},
+		{"vitest grouped two real reds", hookLog("test", " FAIL  a.test.ts > one\n FAIL  a.test.ts > two\nAssertionError: no\n"), 1, 1, false},
+		{"a second timeout stays red", hookLog("mods-test", pluginTimeout), 2, 2, false},
+		{"a real red beside a timeout", hookLog("mods-test", pluginTimeout+realRed), 1, 1, false},
+		{"another gate red beside a timeout", hookLog("mods-test", pluginTimeout, "typecheck", "no"), 1, 1, false},
+		{"a file that did not load", hookLog("mods-test", "(fail) the file did not load\n"), 1, 1, false},
+		{"a red with no test row", hookLog("format", "no"), 1, 1, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

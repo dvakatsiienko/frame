@@ -1,0 +1,9 @@
+› lefthook v2.3.3 · pre-commit
+
+│ slow › signal: killed
+  hi
+  
+[38;2;56;56;56m────────────────────────────────────[m
+✗ 2 failed · 1.00s
+  ✗ slow    · 1.00s · timeout (1s)                   
+  ✗ script  · <1ms · script does not exist: nofile.sh

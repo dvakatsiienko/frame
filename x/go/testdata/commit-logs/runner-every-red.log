@@ -1,0 +1,37 @@
+› lefthook v2.3.3 · pre-commit
+
+│ killed › signal: killed
+│ missing › exit status 127
+  sh: nosuchcommand: command not found
+  
+│ green
+  ok
+    ✗ not a red · 1ms
+  │ fake › exit status 3
+  
+│ told › exit status 1
+  x
+  
+│ grp › in-a › exit status 2
+  a
+  
+│ loud › exit status 1
+  [31mError: bad[0m
+  
+    deep
+  
+│ silent red › exit status 3
+│ grp › echo unnamed; exit 2 › exit status 2
+  unnamed
+  
+[38;2;56;56;56m────────────────────────────────────[m
+✗ 7 failed · 1 passed · 11ms
+  ✓ green                   · 5ms                  
+  ✗ killed                  · 5ms                  
+  ✗ missing                 · 5ms                  
+  ✗ told                    · 6ms · do this instead
+  ✗ loud                    · 8ms                  
+  ✗ silent red              · 8ms                  
+  ✗ grp                     · 11ms                 
+    ✗ in-a                  · 6ms                  
+    ✗ echo unnamed; exit 2  · 4ms                  

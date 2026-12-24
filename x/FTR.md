@@ -86,10 +86,14 @@
   - given a «nothing staged», then it names each repo-root path it looked at
   - given every named path already gone from HEAD and the disk, then it refuses (exit 1), HEAD stays and a peer's staged file stays staged; the same with `--dry` and `--repo`, and when a peer's commit takes every named path between the stage and the commit (FRM-785)
 - ⬜ a refused `x lane commit` keeps its whole hook log under the state dir
-  - makes: `$X_STATE/commit-logs/x-commit-<pid>.log`, mode 0600, the newest 20 kept
-  - given a commit its hooks refuse, then the failure names that file beside the hook's own red lines, and the file exists
+  - makes: `$X_STATE/commit-logs/x-commit-<nanoseconds>.log`, mode 0600, the newest 20 kept
+  - given a commit its hooks refuse, then the failure names that file, and the file exists
   - given a refused commit and a green one, then the temp dir holds no `x-commit-*.log`
   - decision: kept with a cap, not removed once read: x cannot see a read, and an agent opens the log a turn later (FRM-384)
+- ⬜ a refused `x lane commit` names the checks that said no, and nothing else (FRM-786)
+  - given a hook log of the runner frame and bytes use (lefthook 2), then the answer names each check it marks red, each with its own lines under its name: all of a short print, else the lines that read as a red; a line of a check that passed never shows, whatever its words
+  - given that refusal, then `next` names those checks to fix before the command, never the command alone
+  - given such a log with no red mark (git's own error after the hooks), then it says no check named itself red, prints the last 20 lines and guesses no cause; any other log (a plain shell hook, one gate's print) keeps the lines that read as a red
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
   - when `x lane commit <msg> -- "a.ts b.ts"` runs
@@ -122,11 +126,11 @@
   - decision: local, before the commit lands; nothing on github, pr branches untouched (dima, cli grill 2026-10-09)
   - decision: a check runs once, at commit (dima, 2026-10-15: «checks belong at commit, never per edit, and pre-commit stays short»)
 - ⬜ `x lane commit -` keeps a piped message until its commit lands (FRM-785)
-  - given a commit refused with its message on stdin, when the printed `next` runs as it stands, then it commits with the whole message; two refused calls each keep their own, in whatever order they run again; a path with a space, brackets or parentheses stands quoted in `next`, and a refusal that wants other paths names the kept file
+  - given a commit refused with its message on stdin, when the command its `next` holds runs, then it commits with the whole message; two refused calls each keep their own, in whatever order they run again; a path with a space, brackets or parentheses stands quoted in `next`, and a refusal that wants other paths names the kept file
   - given `--repo <other>`, then the landed commit's `next` pushes from that repo, never the caller's own branch
   - given a commit that landed, on the first try or a rerun, then its copy under `~/.local/state/x/commit-messages/` is gone; when none lands, a dry run included, the newest 20 stay; a message file of the caller's own is never removed
 - ⬜ `x lane commit` retries a timeout-only red once (FRM-470)
-  - given the hook reds only `test` or `mods`, every failed row a timeout, when `x lane commit` runs, then the commit runs once more and the step says so
+  - given the hook reds only `test` or `mods-test`, every failed row a timeout, when `x lane commit` runs, then the commit runs once more and the step says so
   - given a real red, another gate red, or a file that did not load, then no retry
 - ⬜ a merge, a cherry-pick or a revert standing on main is ended by its owner alone (FRM-785)
   - given one of the three under way in a checkout on main, when `x lane commit` runs there, with or without `--repo`, then it refuses, names every staged file, and `next` holds the owner's `git -C <root> commit --no-edit`, or `cherry-pick --continue`, `revert --continue`; nothing is staged; read again after the wait for the turn and right before the commit

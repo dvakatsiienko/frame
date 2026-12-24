@@ -6,28 +6,45 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 )
 
 // a refused commit: the whole hook log goes to a file, the reply carries only the lines that say why — the caller
 // never pipes the commit into `tail` (8 guard refusals on 10-14)
-var hookRed = regexp.MustCompile(`(?i)error|fail|refus|✖|×|lane gate|exit status|did not match|not found`)
+var (
+	hookRed  = regexp.MustCompile(`(?i)error|fail|refus|✖|×|lane gate|exit status|did not match|not found`)
+	noneFail = regexp.MustCompile(`(?:^|\s)0 fail(?:ed)?$`)
+)
 
 var (
-	ansiColor    = regexp.MustCompile(`\x1b\[[0-9;]*m`)
-	hookRedGate  = regexp.MustCompile(`(?m)^\s*🥊 (\S+) \(`)
-	hookRedRow   = regexp.MustCompile(`(?m)^\s*(\(fail\) |FAIL )`)
-	hookTimedOut = regexp.MustCompile(`(?m)^\s*(?:Error|TestTimeoutError): (timed out after \d+ ms|Test timed out in \d+ms)|^  \^ (?:this test timed out after \d+ms|a \S+ hook timed out for this test)\.`)
+	ansiColor = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+	// the hook runner's own marks, lefthook 2: its header, a check's heading with its verdict when red, and the closing list's red row
+	runnerHeader   = regexp.MustCompile(`(?m)^› lefthook v\S+ · `)
+	runnerRed      = regexp.MustCompile(`^(.+) › (exit status \d+|signal: .+)$`)
+	runnerTally    = regexp.MustCompile(`^✗ \d+ failed · `)
+	runnerRedRow   = regexp.MustCompile(`^\s+✗ (.+?)\s+· \S+(?: · (.+?))?\s*$`)
+	turboTaskLabel = regexp.MustCompile(`^\S*//:[\w:-]+: ?`)
+	hookRedRow     = regexp.MustCompile(`(?m)^\s*(\(fail\) |FAIL )`)
+	hookTimedOut   = regexp.MustCompile(`(?m)^\s*(?:Error|TestTimeoutError): (timed out after \d+ ms|Test timed out in \d+ms)|^  \^ (?:this test timed out after \d+ms|a \S+ hook timed out for this test)\.`)
 )
 
 // a load flake, never a real red: only the test gates failed, and every row they failed carries the runner's timeout
 // line. 5 s bounds red the gate at load 10–22 on a commit that is fine (FRM-470)
 func timeoutOnly(log string) bool {
 	log = ansiColor.ReplaceAllString(log, "")
-	for _, gate := range hookRedGate.FindAllStringSubmatch(log, -1) {
-		if gate[1] != "test" && gate[1] != "mods-test" {
-			return false
+	if reds, isRunner := redChecks(log); isRunner {
+		var said []string
+		for _, red := range reds {
+			if red.name != "test" && red.name != "mods-test" {
+				return false
+			}
+			for _, line := range red.lines {
+				said = append(said, turboTaskLabel.ReplaceAllString(line, ""))
+			}
 		}
+		log = strings.Join(said, "\n")
 	}
 	// vitest groups rows with one error under several FAIL lines, so a group is read, never a count
 	rows, open := 0, false
@@ -47,6 +64,100 @@ func timeoutOnly(log string) bool {
 		}
 	}
 	return rows > 0 && !open
+}
+
+// one check the hook's runner marked red: its name, how it ended, and what it printed, the runner's indent off
+type redCheck struct {
+	name, ended string
+	lines       []string
+}
+
+// the checks a hook log marks red, in its order; isRunner says the log is the runner's at all, a plain shell hook's is not.
+// what a green check printed is never read, whatever its words
+func redChecks(log string) (reds []redCheck, isRunner bool) {
+	log = ansiColor.ReplaceAllString(log, "")
+	at := runnerHeader.FindStringIndex(log)
+	if at == nil {
+		return nil, false
+	}
+	type section struct {
+		title string
+		lines []string
+	}
+	var sections []section
+	isTally := false
+	for line := range strings.SplitSeq(log[at[0]:], "\n") {
+		line = strings.TrimRight(line, "\r")
+		title, isTitle := strings.CutPrefix(line, "│ ")
+		row := runnerRedRow.FindStringSubmatch(line)
+		switch {
+		case isTitle:
+			sections, isTally = append(sections, section{title: title}), false
+			if m := runnerRed.FindStringSubmatch(title); m != nil {
+				reds = append(reds, redCheck{name: m[1], ended: m[2]})
+			}
+		// a pre-commit's print, then the commit-msg's: each has a header and a tally of its own
+		case strings.HasPrefix(line, "────"), runnerTally.MatchString(line), runnerHeader.MatchString(line):
+			sections, isTally = append(sections, section{}), runnerTally.MatchString(line)
+		case isTally && row != nil:
+			// a group's row stands above its own checks' rows, which the headings named already
+			i := slices.IndexFunc(reds, func(red redCheck) bool {
+				return red.name == row[1] || strings.HasPrefix(red.name, row[1]+" › ") || strings.HasSuffix(red.name, " › "+row[1])
+			})
+			if i < 0 {
+				reds = append(reds, redCheck{name: row[1]})
+				i = len(reds) - 1
+			}
+			if row[2] != "" {
+				reds[i].ended = strings.TrimPrefix(reds[i].ended+", "+row[2], ", ")
+			}
+		case len(sections) > 0:
+			last := &sections[len(sections)-1]
+			last.lines = append(last.lines, strings.TrimPrefix(line, "  "))
+		}
+	}
+	for i, red := range reds {
+		for _, one := range sections {
+			if m := runnerRed.FindStringSubmatch(one.title); m != nil && m[1] == red.name {
+				reds[i].lines = append(reds[i].lines, one.lines...)
+			}
+		}
+	}
+	return reds, true
+}
+
+const redLinesKept = 20
+
+// what one red check says of its red: all of a short print, else the lines that read as a red, else its last ones
+func (red redCheck) why() []string {
+	lines := nonBlank(strings.Join(red.lines, "\n"))
+	if len(lines) > redLinesKept {
+		if said := saysWhy(lines); len(said) > 0 {
+			return said
+		}
+	}
+	return lines[max(0, len(lines)-redLinesKept):]
+}
+
+func saysWhy(lines []string) (why []string) {
+	for _, line := range lines {
+		if hookRed.MatchString(line) && !noneFail.MatchString(line) && len(why) < redLinesKept {
+			why = append(why, line)
+		}
+	}
+	return why
+}
+
+// the red checks' names, and each one's own lines under its name
+func redReport(reds []redCheck) (names, lines []string) {
+	for _, red := range reds {
+		names = append(names, red.name)
+		lines = append(lines, "✗ "+strings.TrimSuffix(red.name+" › "+red.ended, " › "))
+		for _, line := range red.why() {
+			lines = append(lines, "  "+line)
+		}
+	}
+	return names, lines
 }
 
 const commitLogsKept = 20
@@ -84,33 +195,38 @@ func messageReds(tree, message, log string) []string {
 	if runErr == nil {
 		return nil
 	}
-	lines := []string{"the commit message's own reds, read in the same try:"}
-	for _, line := range nonBlank(string(out)) {
-		if len(lines) > 20 {
-			break
-		}
-		lines = append(lines, line)
+	reds, _ := redChecks(string(out))
+	_, lines := redReport(reds)
+	if len(lines) == 0 {
+		lines = nonBlank(string(out))
+		lines = lines[:min(len(lines), redLinesKept)]
 	}
-	return lines
+	return append([]string{"the commit message's own reds, read in the same try:"}, lines...)
 }
 
 func hookFail(log, next string) *Fail {
 	dir := filepath.Join(stateDir(), "commit-logs")
 	_ = os.MkdirAll(dir, 0o755)
 	keepNewest(dir, commitLogsKept, commitLogName)
-	full := filepath.Join(dir, fmt.Sprintf("x-commit-%d.log", os.Getpid()))
+	full := filepath.Join(dir, fmt.Sprintf("x-commit-%d.log", time.Now().UnixNano()))
 	saved := os.WriteFile(full, []byte(log), 0o600) == nil
-	var why []string
-	for _, line := range nonBlank(log) {
-		if hookRed.MatchString(line) && len(why) < 20 {
-			why = append(why, line)
-		}
+	reds, isRunner := redChecks(log)
+	names, why := redReport(reds)
+	msg := "commit failed — the hook's own lines are below"
+	switch {
+	case len(reds) > 0:
+		msg = "commit refused by " + strings.Join(names, ", ") + " — their own lines are below"
+		next = "fix " + strings.Join(names, ", ") + ", then " + next
+	case isRunner:
+		msg = "commit failed and no check named itself red — the log's last lines are below"
+		next = "settle what the last lines say, then " + next
+	default:
+		why = saysWhy(nonBlank(log))
 	}
 	if len(why) == 0 {
 		why = nonBlank(log)
-		why = why[max(0, len(why)-20):]
+		why = why[max(0, len(why)-redLinesKept):]
 	}
-	msg := "commit failed — the hook's own lines are below"
 	if saved {
 		msg += ", the whole log at " + full
 	}
