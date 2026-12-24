@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T12:01:14Z'
+updated_date: '2026-12-24T12:06:47Z'
 field_updated_at:
-  content: '2026-12-24T12:01:14.805Z'
+  content: '2026-12-24T12:06:47.484Z'
 labels:
   - m
 dependencies: []
@@ -152,4 +152,8 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W46 (2026-12-24 14:00, dima, on my thread compacted at 13:20 with no handoff): this is a wisp. ❓ Why did it happen? ❓ Can you measure how many times it happened in other cases? It kind of breaks the idea behind the auto second wind.
 
 - PK-511:W47 (2026-12-24 14:02, dima, o4 steer): the fresh subagent as builder: a test drive.
+
+- PK-511:W48 (2026-12-24 14:02, dima, o8 steer): the auto second wind starts at 45 %, and at 55 % it asks harder. ❓ Are you sure you read the numbers correctly?
+- PK-511:W49 (2026-12-24 14:03, dima, o8): clarify your proposal first.
+- PK-511:W50 (2026-12-24 14:03, dima, o5 steer): crow judges with fresh eyes: ❓ a test drive?
 <!-- SECTION:NOTES:END -->
