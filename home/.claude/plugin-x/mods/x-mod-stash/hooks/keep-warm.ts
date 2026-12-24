@@ -225,7 +225,7 @@ export async function afkOffByTyping(
 
     return {
       at:   typedAt,
-      line: `${ afkOffLine(typedAt) }${ await shiftParks($) }`,
+      line: `${ afkOffLine(typedAt) }${ await returnTells($) }${ await shiftParks($) }`,
     };
   }
   const owedAt = await takeOffOwed($, typedAt);
@@ -234,7 +234,7 @@ export async function afkOffByTyping(
     ? undefined
     : {
         at:   owedAt,
-        line: `${ afkOffLine(owedAt) }${ await shiftParks($) }`,
+        line: `${ afkOffLine(owedAt) }${ await returnTells($) }${ await shiftParks($) }`,
       };
 }
 export type AfkOff = NonNullable<Awaited<ReturnType<typeof afkOffByTyping>>>;
@@ -246,7 +246,15 @@ export async function afkOffGivenBack($: EngineInterface, off: AfkOff) {
 const BACK_NOTE = 'dima is back from afk: orbit and pings reach him again';
 // a turn that knew him away learns he is back
 export async function backNote($: EngineInterface) {
-  return `${ BACK_NOTE }${ await shiftParks($) }`;
+  return `${ BACK_NOTE }${ await returnTells($) }${ await shiftParks($) }`;
+}
+// what waits for him opens his return, in the seats he talks to alone (FRM-786): the list keeps what he saw, so none is told twice
+export const RETURN_TELLS =
+  '. open with `x operator-updates --check`: tell him what it prints, those lines first, and mark them seen on his answer';
+async function returnTells($: EngineInterface) {
+  const role = (await selfRecord($).catch(() => undefined))?.role;
+
+  return role === MAIN_ROLE || role === WING_ROLE ? RETURN_TELLS : '';
 }
 // a shift idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks
 export async function shiftBackNote($: EngineInterface) {

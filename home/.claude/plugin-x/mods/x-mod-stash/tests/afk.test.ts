@@ -1,3 +1,4 @@
+import { RETURN_TELLS } from '../hooks/keep-warm.ts';
 import { CATCH_UP_HEAD } from '../hooks/prompt-notes.ts';
 import { hostStore } from './fake-host.ts';
 import {
@@ -11,6 +12,7 @@ import {
   TOOL,
 } from './herdr-world.ts';
 import { type Engine, expect, mock, test } from './shared-boot.ts';
+import { THREADS_FILE, threadsFile } from './threads.ts';
 
 const props = {
   bodyColumns: 100,
@@ -598,6 +600,20 @@ for (const [ isShift, by ] of [
       [ back ],
       [],
     ]);
+  });
+
+// FRM-786 exit 35: his list opens his return in the seats he talks to, and no member's turn pays for it
+for (const role of [ 'coordinator', 'wing', 'codie' ] as const)
+  test(`his return opens with his list of updates: ${ role }`, async ($, on) => {
+    const s = await session($, on);
+    s.files.set(THREADS_FILE, threadsFile([{ role, sessionId: A }]));
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await step($);
+    await touched(s, 60_000);
+    const back = (await step($)).split('\n').find((l) => l.startsWith(BACK));
+    expect(back).toBe(`${ BACK }${ role === 'codie' ? '' : RETURN_TELLS }`);
   });
 
 test('a 💨 that passed from his hand to the clock inside one tool call is told once, with no real-pointer yes', async ($, on) => {
