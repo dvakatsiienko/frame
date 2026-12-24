@@ -85,6 +85,42 @@ func TestAFollowStartsOnlyForAPlaceThatDidNotTakeTheName(t *testing.T) {
 	}
 }
 
+// a herdr that did not answer one call may well hold the thread, so a follow starts and the name lands once it answers; a machine
+// with no herdr holds none, and starts none
+func TestARenameWaitsForAHerdrThatDidNotAnswer(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, verb string
+		hasNone    bool
+	}{
+		{"hc ls is silent", "ls", false},
+		{"hc get is silent", "get", false},
+		{"no hc on this machine", "", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
+			follow := filepath.Join(t.TempDir(), "follow.log")
+			// two calls of a rename ask herdr, the tab's and the name's: both silent, and a try of the sync after them
+			env := append(w.env, "X_RENAME_FOLLOW="+follow, "SILENT_VERB="+c.verb, "SILENT=3", "X_RENAME_WAIT=0", "X_SYNC_WAIT=5")
+			if c.hasNone {
+				env = append(env, "X_HC=/nowhere/hc")
+			}
+
+			renamed := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "rename", "s1", "a new name")
+			started := readOr(follow, "")
+			synced := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "sync", "s1")
+
+			if want := map[bool]string{false: "thread sync s1\n", true: ""}[c.hasNone]; started != want {
+				t.Fatalf("follow log %q, want %q\n%s", started, want, renamed.stdout)
+			}
+			if sent := readOr(w.hcLog, ""); !c.hasNone && (synced.code != 0 || !strings.Contains(sent, "send t9 /rename a new name\n") || !strings.Contains(readOr(w.tabs, ""), `"name":"a new name"`)) {
+				t.Errorf("exit %d, hc told %q: want the tab and the name once herdr answered\n%s", synced.code, sent, synced.stdout)
+			}
+		})
+	}
+}
+
 func TestThreadSyncGivesTheLivePlacesTheRecordsName(t *testing.T) {
 	t.Parallel()
 	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 2)

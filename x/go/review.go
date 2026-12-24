@@ -26,6 +26,7 @@ var prNumber = regexp.MustCompile(`^\d+$`)
 
 type prHead struct {
 	Title       string  `json:"title"`
+	State       string  `json:"state"`
 	CreatedAt   string  `json:"createdAt"`
 	HeadRefName string  `json:"headRefName"`
 	HeadRefOid  string  `json:"headRefOid"`
@@ -78,6 +79,9 @@ func reviewPlan(r *Run, args []string, _ Flags) (any, error) {
 	if err := r.Step("pr", "reading the pr head", func() (string, error) {
 		var err error
 		pr, err = readPR(n)
+		if err == nil && (pr.State == "MERGED" || pr.State == "CLOSED") {
+			return "", &Fail{Refused: true, Msg: "#" + n + " is " + strings.ToLower(pr.State) + ": a round judges an open pr", Next: "x gh pr " + n}
+		}
 		return pr.HeadRefName + " at " + short(pr.HeadRefOid), err
 	}); err != nil {
 		return nil, err
@@ -253,7 +257,7 @@ func prBody(r *Run, _ []string, _ Flags, plan any) (any, error) {
 
 /* Github */
 func readPR(n string) (prHead, error) {
-	got, err := ghCodie("pr", "view", n, "--json", "title,createdAt,headRefName,headRefOid,baseRefName,labels")
+	got, err := ghCodie("pr", "view", n, "--json", "title,state,createdAt,headRefName,headRefOid,baseRefName,labels")
 	if err != nil {
 		return prHead{}, err
 	}

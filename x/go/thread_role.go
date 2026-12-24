@@ -248,7 +248,7 @@ func seatTold(sid, line string, noteErr error) ordered {
 		row = append(row, kv{"error", noteErr.Error()})
 	}
 	kept, _ := os.ReadFile(seatNotePath(sid))
-	if _, idle := herdrTerminalOf(registeredSession(sid)); !idle || noteErr == nil && strings.TrimSpace(string(kept)) != line {
+	if _, idle, _ := herdrTerminalOf(registeredSession(sid)); !idle || noteErr == nil && strings.TrimSpace(string(kept)) != line {
 		return append(row, kv{"sent", false})
 	}
 	sent, command := tellThread(sid, line)

@@ -50,6 +50,7 @@ func renameFixture(t *testing.T, records string, herdrFails, noTab bool, busy in
 	write(t, filepath.Join(bin, "screen.txt"), "❯ an old prompt\n\n● an answer\n\n"+rule+"\n❯ \n"+rule+"\n  the status line\n")
 	write(t, filepath.Join(bin, "draft.txt"), "❯ an old prompt\n\n● an answer\n\n"+rule+"\n❯ half a prompt\n"+rule+"\n  the status line\n")
 	write(t, filepath.Join(bin, "hc"), fmt.Sprintf(`#!/bin/sh
+s=$(cat "$0.silent" 2>/dev/null || echo 0); [ "$1" = "${SILENT_VERB:-none}" ] && [ "$s" -lt "${SILENT:-0}" ] && { echo $((s+1)) > "$0.silent"; echo "no daemon" >&2; exit 1; }
 case "$1" in
 ls) echo '{"terminals":[{"address":"t9","agent":"claude-code"}]}' ;;
 get) n=$(cat %s 2>/dev/null || echo 0); echo $((n+1)) > %s; state=done; [ "$n" -lt %d ] && state=${BUSY_STATE:-working}; echo '{"pid":%d,"status":{"state":"'$state'"}}' ;;

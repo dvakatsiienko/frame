@@ -336,7 +336,9 @@ func growthPartOf(file string, families []string) (string, bool) {
 	}
 	best := ""
 	for _, family := range families {
-		if (base == family+".go" || strings.HasPrefix(base, family+"_")) && len(family) > len(best) {
+		// a file's name takes an underscore where its family has a dash
+		file := strings.ReplaceAll(family, "-", "_")
+		if (base == file+".go" || strings.HasPrefix(base, file+"_")) && len(family) > len(best) {
 			best = family
 		}
 	}

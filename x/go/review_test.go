@@ -104,6 +104,25 @@ func TestReviewBareLookAtAStaleVerdictWritesNothing(t *testing.T) {
 	}
 }
 
+// a round on a shut pr judges nothing anyone merges, so the look says so and offers no --apply
+func TestReviewRefusesAPrThatIsShut(t *testing.T) {
+	t.Parallel()
+	for state, code := range map[string]int{"MERGED": 1, "CLOSED": 1, "OPEN": 4} {
+		t.Run(state, func(t *testing.T) {
+			t.Parallel()
+			env, dir := fakeGh(t, []string{runOf(1, oldSha, "completed", "success")})
+			env = append(env, "FAKE_GH_JOB=skipped")
+			write(t, filepath.Join(dir, "pr.json"), `{"title":"a pr","state":"`+state+`","headRefName":"codie/x","headRefOid":"`+headSha+`","labels":[]}`)
+
+			got := xIn(t, t.TempDir(), env, "lane", "review", "7")
+
+			if got.code != code || strings.Contains(got.stdout, "#7 is "+strings.ToLower(state)) != (code == 1) || strings.Contains(got.next, "--apply") != (code == 4) {
+				t.Errorf("exit %d, next %q, want %d:\n%s", got.code, got.next, code, got.stdout)
+			}
+		})
+	}
+}
+
 func TestReviewCountsNoRoundAnOlderPrRanOnTheReusedBranch(t *testing.T) {
 	t.Parallel()
 	env, dir := fakeGh(t, []string{runCreated(1, oldSha, "2026-11-30T10:00:00Z")})

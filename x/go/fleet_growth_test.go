@@ -27,6 +27,7 @@ func growthWorld(t *testing.T) (root string, env []string) {
 		write(t, filepath.Join(root, path), strings.Repeat("x\n", lines))
 	}
 	write(t, filepath.Join(root, "x/go/lane_test.go"), strings.Repeat("x\n", 20))
+	write(t, filepath.Join(root, "x/go/hang_heal.go"), strings.Repeat("x\n", 50))
 	write(t, filepath.Join(root, "_clio/plugin-clio/skills/xq/SKILL.md"), strings.Repeat("x\n", 30))
 	write(t, filepath.Join(root, "home/.claude/plugin-x/skills/gamma/SKILL.md"), strings.Repeat("x\n", 30))
 	gitT(t, root, "add", "-A")
@@ -122,7 +123,7 @@ func TestFleetGrowthSeedsTheBaselineFromTodaysSizesAndNamesNothing(t *testing.T)
 		t.Errorf("seeded %v with %d crossings, want a seed and none", got.Seeded, len(got.Crossings))
 	}
 	baseline := seededLines(t, env)
-	for part, want := range map[string]int{"x-mod-alpha": 100, "x-herdr-gamma": 60, "x:guide-delta": 40, "x lane": 100} {
+	for part, want := range map[string]int{"x-mod-alpha": 100, "x-herdr-gamma": 60, "x:guide-delta": 40, "x lane": 100, "x hang-heal": 50} {
 		if baseline[part] != want {
 			t.Errorf("%s seeded at %d lines, want %d: %v", part, baseline[part], want, baseline)
 		}
