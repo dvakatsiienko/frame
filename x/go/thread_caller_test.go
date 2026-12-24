@@ -83,7 +83,7 @@ func TestTheNameFallbackSeatsClioOnlyWhileNoCoordinatorRecordLives(t *testing.T)
 			write(t, store, c.records)
 			env := []string{"X_SESSIONS=" + sessions, "X_THREADS=" + store}
 
-			show := xIn(t, t.TempDir(), env, "thread", "show", "sid-fork")
+			show := listedThread(t, env, "sid-fork")
 
 			if show.data["role"] != c.want {
 				t.Fatalf("role %v, want %v:\n%s", show.data["role"], c.want, show.stdout)

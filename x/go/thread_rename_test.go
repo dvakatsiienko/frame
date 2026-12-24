@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// exit 5: a rename on dima's word lands in the record, x thread show draws it, and a later refresh keeps it; a member
+// exit 5: a rename on dima's word lands in the record, x thread list draws it, and a later refresh keeps it; a member
 // renames nothing
 func TestThreadRenameSticksAcrossARefresh(t *testing.T) {
 	t.Parallel()
@@ -22,7 +22,7 @@ func TestThreadRenameSticksAcrossARefresh(t *testing.T) {
 	twoLines := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "rename", "sid-wing", "🌌 nova\nship it")
 	byClio := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "rename", "sid-wing", "🌌 nova")
 	_ = xIn(t, t.TempDir(), env, "thread", "list")
-	show := xIn(t, t.TempDir(), env, "thread", "show", "sid-wing")
+	show := listedThread(t, env, "sid-wing")
 
 	if twoLines.code != 2 {
 		t.Errorf("a name with a newline: exit %d, want a usage refusal:\n%s", twoLines.code, twoLines.stdout)
@@ -32,7 +32,7 @@ func TestThreadRenameSticksAcrossARefresh(t *testing.T) {
 	}
 	// no herdr terminal holds the fixture thread, so its cc name is the one place left: the verb fails, the record has taken it
 	if byClio.code != 1 || !strings.Contains(byClio.stdout, "not yet in cc name") || show.data["display"] != "🌌 nova" || show.data["role"] != "wing" || show.data["roleName"] != "🦉🪽 clio: wing 2" {
-		t.Fatalf("exit %d, after a refresh x thread show %v, want «🌌 nova», still a wing, its role's name kept:\n%s", byClio.code, show.data, byClio.stdout)
+		t.Fatalf("exit %d, after a refresh x thread list %v, want «🌌 nova», still a wing, its role's name kept:\n%s", byClio.code, show.data, byClio.stdout)
 	}
 }
 

@@ -23,11 +23,11 @@ func TestBriefSummonStartsEachStandingRoleUnderItsPrettyName(t *testing.T) {
 
 			got := w.summonStanding(t, "coordinator", env, "--role", c.role, paneArgv(w, c.want))
 			sid, _ := got.data["sessionId"].(string)
-			show := xIn(t, t.TempDir(), env, "thread", "show", sid)
+			show := listedThread(t, env, sid)
 
 			argv, _ := got.data["argv"].(string)
 			if got.code != 0 || show.code != 0 || show.data["display"] != c.want {
-				t.Fatalf("exit %d/%d, x thread show draws %v, want %q:\n%s", got.code, show.code, show.data["display"], c.want, got.stdout)
+				t.Fatalf("exit %d/%d, x thread list draws %v, want %q:\n%s", got.code, show.code, show.data["display"], c.want, got.stdout)
 			}
 			if !strings.Contains(argv, "-- claude --session-id "+sid+" ") || !strings.Contains(argv, " -n '"+c.want+"' ") {
 				t.Errorf("argv %q, want the minted id and the pretty name", argv)
@@ -46,7 +46,7 @@ func TestBriefSummonRecordsABgThreadByItsSessionID(t *testing.T) {
 
 	bg := w.summonStanding(t, "coordinator", env, "--role", "adviser", "cd "+w.repo+" && claude --bg -n 'any name' 'boot'")
 	got := w.summonStanding(t, "coordinator", env, "--role", "adviser", "--session", "sid-crow")
-	show := xIn(t, t.TempDir(), env, "thread", "show", "sid-crow")
+	show := listedThread(t, env, "sid-crow")
 
 	write(t, filepath.Join(w.home, ".claude.json"), `{"projects":{}}`)
 	untrusted := w.summonStanding(t, "coordinator", env, "--role", "adviser", paneArgv(w, "🐦‍⬛ crow"))
@@ -59,7 +59,7 @@ func TestBriefSummonRecordsABgThreadByItsSessionID(t *testing.T) {
 		t.Errorf("a --bg argv: exit %d, want a refusal naming the --session form:\n%s", bg.code, bg.stdout)
 	}
 	if got.code != 0 || show.code != 0 || show.data["display"] != "🐦‍⬛ crow" || show.data["role"] != "adviser" {
-		t.Fatalf("exit %d/%d, x thread show %v:\n%s", got.code, show.code, show.data, got.stdout)
+		t.Fatalf("exit %d/%d, x thread list %v:\n%s", got.code, show.code, show.data, got.stdout)
 	}
 }
 
@@ -75,13 +75,13 @@ func TestBriefSummonRecordsAForkAsAWingOnlyFromTheCoordinator(t *testing.T) {
 	write(t, filepath.Join(sessions, "fork.json"), fmt.Sprintf(`{"sessionId":"sid-fork","pid":%d}`, os.Getpid()))
 
 	byClio := w.summonStanding(t, "coordinator", env, "--role", "wing:2", "--session", "sid-fork")
-	show := xIn(t, t.TempDir(), env, "thread", "show", "sid-fork")
+	show := listedThread(t, env, "sid-fork")
 
 	if self.code != 1 || !strings.Contains(self.stdout, "only the coordinator or dima") {
 		t.Errorf("the fork's own call: exit %d, want the coordinator's refusal:\n%s", self.code, self.stdout)
 	}
 	if byClio.code != 0 || show.data["display"] != "🦉🪽 clio: wing 2" {
-		t.Fatalf("exit %d, x thread show %v, want wing 2:\n%s", byClio.code, show.data, byClio.stdout)
+		t.Fatalf("exit %d, x thread list %v, want wing 2:\n%s", byClio.code, show.data, byClio.stdout)
 	}
 }
 

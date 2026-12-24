@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// exit 27: the registry name a summon starts with is the display x thread show draws from the same record; FRM-579
+// exit 27: the registry name a summon starts with is the display x thread list draws from the same record; FRM-579
 // exit 5: its area is the ticket's project (cli), never the lane name's first word (thread)
 func TestBriefSummonNamesTheThreadByItsRecord(t *testing.T) {
 	t.Parallel()
@@ -18,12 +18,12 @@ func TestBriefSummonNamesTheThreadByItsRecord(t *testing.T) {
 
 	got := w.summon(t, codieArgv(w.repo, brief), env...)
 	sid, _ := got.data["sessionId"].(string)
-	show := xIn(t, t.TempDir(), env, "thread", "show", sid)
+	show := listedThread(t, env, sid)
 
 	argv, _ := got.data["argv"].(string)
 	display, _ := show.data["display"].(string)
 	if got.code != 0 || show.code != 0 || display != "🌗 🔧 cli | FRM-1" || !strings.Contains(argv, " -n '"+display+"' ") {
-		t.Fatalf("exit %d/%d, x thread show draws %q, argv %q", got.code, show.code, display, argv)
+		t.Fatalf("exit %d/%d, x thread list draws %q, argv %q", got.code, show.code, display, argv)
 	}
 	if strings.Contains(argv, "codie: FRM-1") {
 		t.Errorf("the argv keeps the name the command typed: %q", argv)

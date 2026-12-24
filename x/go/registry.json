@@ -23,7 +23,7 @@
       "name": "fleet"
     },
     {
-      "example": "x thread show 61711",
+      "example": "x thread list",
       "gist": "a session's role, lane and ticket",
       "name": "thread"
     },
@@ -1305,27 +1305,6 @@
     },
     {
       "flags": {
-        "days": {
-          "description": "transcripts touched in this many days (default 7)",
-          "type": "string",
-          "value": "n"
-        },
-        "min-kb": {
-          "description": "skip transcripts smaller than this many kilobytes (default 200)",
-          "type": "string",
-          "value": "kb"
-        }
-      },
-      "name": "fleet ops",
-      "needsApply": false,
-      "purpose": "agent ops off the transcripts: tokens and wall time per ticket, clio's code edits, boot cost",
-      "replaces": ["script/agent-ops.ts"],
-      "touches": [
-        "~/.claude/projects/ — the session transcripts, one level deep"
-      ]
-    },
-    {
-      "flags": {
         "keep": {
           "description": "answer a crossing of every kind at once: keep this part, re-seeding its size to today and counting fixes and turns from now",
           "type": "string",
@@ -1436,21 +1415,6 @@
         "linear — that ticket's title and project, read by --ticket",
         "herdr-app — the thread's tab, renamed",
         "hc — the thread's herdr terminal, sent /rename when idle"
-      ]
-    },
-    {
-      "args": [
-        {
-          "description": "a session id or a pid",
-          "name": "id"
-        }
-      ],
-      "name": "thread show",
-      "needsApply": false,
-      "purpose": "print one live session's role, lane, ticket and display name, by session id or pid; no record reads as unknown",
-      "touches": [
-        "~/.claude/sessions/ — the registry, read",
-        "~/.claude/shelf/threads.json — the store, rewritten ($X_THREADS in tests)"
       ]
     },
     {
@@ -1575,17 +1539,17 @@
     },
     {
       "name": "knowledge list",
-      "purpose": "list the fleet reference shelf docs/knowledge: each file with its purpose and its verified date"
+      "purpose": "list the fleet reference shelf docs/knowledge, its folders too: each file with its purpose and its verified date"
     },
     {
       "args": [
         {
-          "description": "a word of the file name; completion offers them",
+          "description": "a word of the file name, or its path under the shelf; completion offers them",
           "name": "name"
         }
       ],
       "name": "knowledge read",
-      "purpose": "print one docs/knowledge file and log the read, so the shelf learns which files earn their place"
+      "purpose": "print one docs/knowledge file, by a word of its name or by its path under the shelf"
     },
     {
       "args": [

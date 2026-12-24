@@ -44,7 +44,7 @@ func threadSyncTicket(r *Run, sid, id, dispatchedAt string) (any, error) {
 	// linear answered slower than a dispatch: the newer word stands
 	if dispatchedAt != "" && dispatchedAt != strconv.FormatInt(t.DispatchedAt, 10) {
 		unlock()
-		return nil, &Fail{Refused: true, Msg: sid + " was dispatched since that plan was read, so its record stays", Next: "x thread show " + sid}
+		return nil, &Fail{Refused: true, Msg: sid + " was dispatched since that plan was read, so its record stays", Next: "x thread list --json"}
 	}
 	if isRoleName(*t, t.Title) {
 		t.Title = ""

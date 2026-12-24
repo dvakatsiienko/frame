@@ -406,7 +406,7 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 			if t.Role == role {
 				return nil
 			}
-			return &Fail{Refused: true, Msg: sid + " is already a " + t.Role + ": x keeps a thread's role once it is given", Next: "x thread show " + sid}
+			return &Fail{Refused: true, Msg: sid + " is already a " + t.Role + ": x keeps a thread's role once it is given", Next: "x thread list --json"}
 		}
 	}
 	if !sessionLive(sid) {
@@ -547,20 +547,4 @@ func threadRows(threads []thread, width int) []string {
 		rows[i] = clip(row.String()+cell[3], width)
 	}
 	return rows
-}
-
-// one thread by session id or pid: what a reader asks instead of parsing a name
-func threadShow(r *Run, args []string, _ Flags) (any, error) {
-	key := args[0]
-	threads, err := refreshThreads(time.Now())
-	if err != nil {
-		return nil, &Fail{Msg: "the thread store was not written: " + err.Error(), Next: "x thread list"}
-	}
-	for _, t := range threads {
-		if t.SessionID == key || (t.Pid != 0 && strconv.Itoa(t.Pid) == key) {
-			r.Done(t.Display, "")
-			return t, nil
-		}
-	}
-	return nil, &Fail{Msg: "no live thread " + key, Next: "x thread list"}
 }

@@ -631,14 +631,13 @@
 ## knowledge
 
 - ✅ `x knowledge list` shows the knowledge shelf with each file's verified date
-  - given `docs/knowledge/`
+  - given `docs/knowledge/` and its folders, each markdown file but a folder's own `AGENTS.md` and `CLAUDE.md`
   - when it runs
-  - then each file shows its title and its verified date, and a file with none says unverified
-- ✅ `x knowledge read` prints one file and logs the read
-  - makes: a line in `~/.local/state/x/knowledge-reads.jsonl`
-  - given a word of a file name
+  - then each file shows its path under the shelf, its title and its verified date, and a file with none says unverified
+- ✅ `x knowledge read` prints one file and writes nothing; `x fleet flow` counts the read off the transcripts (FRM-785)
+  - given a word of a file name, or a file's path under the shelf
   - when it runs
-  - then the file renders as markdown; a word matching several files lists them
+  - then the file renders as markdown; a word a file at the top holds never reaches into the folders; a word matching several files lists them
 
 ## as — identity
 
@@ -682,7 +681,7 @@
 
 ## thread
 
-- ⬜ `x thread list` and `x thread show <id>` answer a session's role, lane and ticket from one store (FRM-570)
+- ⬜ `x thread list` answers each session's role, lane and ticket from one store (FRM-570)
   - given the session registry and the records x wrote at a summon or a dispatch, then each live session prints joined to its record by session id, its display name drawn from the record; a session with no record reads `unknown`
   - given a session that `/clear` or `/resume` gave a new id, then its record moves to that id through its pid and start time, the role, lane and ticket kept; a joined record's time moves to the call, so one torn registry read never ages it out
   - given two writers at once (a refresh beside a summon's record), then a lock beside the store lets one write at a time and neither record is lost; a store that does not parse refuses the call (exit 1) and stays as it is
@@ -696,9 +695,8 @@
   - given a pid that died (`kill -9`), a registry file gone (an archived session), or a row whose `procStart` is not its pid's start time as `ps` reads it (a crashed session's pid another process took), then it drops out of the store at the next call, and reads dead in every verb that asks who is alive (`readSessions`: thread, dispatch, hang-heal, fleet stats, plugin); a session standing in two files is one, its live file; a record whose session never started stays 10 minutes, then drops; a thread once seen live stays past its pid or file only while its registry file reads torn
   - given any call, then `~/.claude/shelf/threads.json` is rewritten, so a display reads it with no spawn; x-mod-stash's hooks call `x thread list` at session start, turn end and exit
   - given `x thread list` in a terminal (or `--board`), then the board draws a row a thread: its name (cc's own for a thread with no record), its role (a wing with its number, a fallback seat «by name»), alive or still starting, and its cwd, the path last so a long one clips; `--json` is unchanged (FRM-572, dima 19:02)
-  - given `show` with a session id or a pid no live session holds, then exit 1
   - given a summon that passes `x brief summon --apply`, then its printed argv carries a `--session-id <uuid>` and the store holds that id's role, ticket, lane (the spec's dir) and lane kind (`--lane-kind` if given, else its ticket's `lane:` line, the one `x lane dispatch` reads, else the brief's) before the thread runs; `x lane dispatch --apply` writes the same for its `--session` codie and `--sixth-sense`; its thread's mode is `--quick` if given, else the ticket's first `lane:` line (quick ⚡, side 🌗, shift 🌘), else side, and a dry run prints the names it will draw under `threads` (FRM-600)
-  - and its `-n` must be the display drawn from that record, the one `x thread show <sid>` prints; a command whose `-n` differs is refused (exit 1) naming both names and the command with the right one (FRM-600, once a silent swap, FRM-436 rider, dima o72); the envelope's `display` holds it
+  - and its `-n` must be the display drawn from that record, the one `x thread list` prints; a command whose `-n` differs is refused (exit 1) naming both names and the command with the right one (FRM-600, once a silent swap, FRM-436 rider, dima o72); the envelope's `display` holds it
   - given `x lane dispatch --apply` moves a live thread's record, then its herdr terminal (the one whose pid the registry holds) gets `/rename <display>` when it sits idle, through `env -u HC_TERMINAL_ID hc send`, since a slash command typed from inside a herdr thread arrives tag-wrapped and never runs; a busy one is never waited for or asked to end its turn: `renames` carries that exact command and a `following` field, and `x thread sync` follows in the background (FRM-436 rider, dima o74); so is an idle one whose cc input box holds text, or whose box does not read off `hc read`, since herdr's send lands after a draft (FRM-572 exit 5, dima o76)
   - decision: the store sits beside x-mod-stash's `herdr-state/`, a registry mirror kept separate (wing 1, 2026-11-11)
 - ⬜ `x brief summon` and `x lane dispatch` name a lane's scope, and a summon writes its record only on `--apply` (FRM-600)
@@ -712,7 +710,7 @@
   - given an `hc run` summon line, then it carries `--keep` and runs `env HERDR_RESUME_FLAGS="<its own flags>" claude …` (its claude flags minus `-n` and its name, the prompt and `--bg`; `hc run` has no env flag), so the SessionStart hook can announce its resume to herdr-core; a line missing either, or whose env names other flags, is refused at step herdr naming what is missing and the fixed line (FRM-730)
   - given `x lane landed <ticket> --apply`, then each thread record naming the ticket loses it, so `🌗 🔧 mods | FRM-601` reads `🌗 🔧 mods` until the next dispatch writes one, and the live thread's tab and cc name follow through the rename door with no wait, after the store's lock is let go; a scope with a unit of its own (starry: chores) keeps it
 - ⬜ `x brief summon --role <coordinator|wing:<n>|adviser|copyist>` starts clio, a wing, crow or helga with a record of its standing role (FRM-579)
-  - given a pane start (`hc run … -- claude …`), then the argv carries a fresh `--session-id` and the pretty name as `-n`, and `x thread show <sid>` prints the role and its display before the thread runs
+  - given a pane start (`hc run … -- claude …`), then the argv carries a fresh `--session-id` and the pretty name as `-n`, and `x thread list` prints the role and its display before the thread runs
   - given a `claude --bg` argv, then it refuses (exit 1) naming the `--session` form: cc ignores `--session-id` there, so the door starts the job and records the session id the registry holds for its `jobId`
   - given `--session <sid>` with `--role`, when the sid is a live thread holding no other role, then its record takes the role: a `--bg` start, the cutover's backfill by the sids dima reads
   - given a caller that is no coordinator, a session with no record (a fork) included, then both forms refuse (exit 1) and no record is written
@@ -721,7 +719,7 @@
   - given a sixth sense's summon, whose inline argv names no lane kind, then its record takes its ticket's `lane:` line, and with none the kind of its lane's codie record, so it reads `🌗 🔎 cli | #170` from its first record
   - given `X_THREADS=<copy>` before a real build's call that writes a record, then it is refused naming the variable and nothing is written: only a test build reads it, and in silence the call wrote the live store (FRM-784); a read still goes to the live store; proof: thread_caller_test.go::TestARealBuildNeverWritesTheLiveStoreForANamedOne
   - decision: no signed store; x writes `threads.json`, and a power read takes its fixture env only in a test build (FRM-579); this chunk adds no guard rule, and the guard's refusals are FRM-581's
-  - given `x thread rename <sid or display> '<name>'` from dima's terminal or a coordinator, when it names one record, then its record's `title` takes the name, `x thread show` draws it from then on, a refresh keeps it, its herdr tab is renamed (a terminal in no tab first gets a new one, last in the shown space, his focus untouched, FRM-723:W25), and its terminal gets `/rename <name>`, waiting for its idle up to 5 min: a thread still busy after 2 min is sent one message, «end your turn at your next step», renamed once idle, then sent «resume» however the rename ended, never an Esc or a forced stop (FRM-600, dima 15:28); the wait says on stderr, as it starts, what it waits for and how long; a message waits for an empty input box, and a «resume» that met a draft is left as its exact command, failing the verb; a tab just made is retried for 4 s, a tab that was there once; a display two records draw is refused naming both session ids; a place that did not take the name fails the verb (exit 1) with its exact command, a cc name still busy past the wait reading pending; the claude apps' card is not read, so the verb prints the full name in a copy block; a member's call refuses (exit 1); a change to a role's line in `roles.json` moves every display that has no title, and no reader's power (FRM-579)
+  - given `x thread rename <sid or display> '<name>'` from dima's terminal or a coordinator, when it names one record, then its record's `title` takes the name, `x thread list` draws it from then on, a refresh keeps it, its herdr tab is renamed (a terminal in no tab first gets a new one, last in the shown space, his focus untouched, FRM-723:W25), and its terminal gets `/rename <name>`, waiting for its idle up to 5 min: a thread still busy after 2 min is sent one message, «end your turn at your next step», renamed once idle, then sent «resume» however the rename ended, never an Esc or a forced stop (FRM-600, dima 15:28); the wait says on stderr, as it starts, what it waits for and how long; a message waits for an empty input box, and a «resume» that met a draft is left as its exact command, failing the verb; a tab just made is retried for 4 s, a tab that was there once; a display two records draw is refused naming both session ids; a place that did not take the name fails the verb (exit 1) with its exact command, a cc name still busy past the wait reading pending; the claude apps' card is not read, so the verb prints the full name in a copy block; a member's call refuses (exit 1); a change to a role's line in `roles.json` moves every display that has no title, and no reader's power (FRM-579)
   - given `x thread rename <thread> --role main` (the thread by session id, display or the alias `wing1`) from dima's terminal with the main (a) and wing 1 (b) alive, then `threads.json` shows b the coordinator and a wing 1, `~/.local/state/clio/main-session` names b (`pid=` and `session=`), both herdr tabs and cc names follow, and neither process restarted (FRM-596); each moved thread gets one line, «you are main now» or «you are a wing now», in `~/.local/state/clio/seat-notes/<session id>` for its next prompt, and an idle one in herdr as a message at once, unless its note was read or a later switch wrote over it; `--role wing:<n>` is the same swap read from the main's side; the switch first waits for the main checkout's index lock to clear (an `x lane commit` of the old main holds it), never breaking it, and refuses with nothing written if it stays; it holds the store's lock around both writes, so two at once end with one coordinator and main-session agreeing; a seat file that cannot be written puts the store back as it was and says so; a thread that is not live, not a wing, or already the main is refused naming why, and a name beside `--role` is exit 2
   - given the same switch run from a coordinator or wing thread, then it runs: a thread runs the switch only on dima's word; no code check, no override and no tick needed (FRM-596:W10–W12); a member's thread (a codie) is refused, as every coordinator verb; a busy thread, the caller's own included, never holds the call: its names follow in the background
   - decision: «i see no benefit in protecting the seat switch with a guard … i expect you never to run it unless i say so, and when i say so, to do it without confirmation» (dima, 2026-11-30 13:03)
@@ -946,7 +944,7 @@
 - ✅ `x fleet flow` prints the fleet-flow done test
   - given the flawlog, the session transcripts, x-mod-guard's store and `gh`
   - when `x fleet flow --days 14` runs
-  - then it prints the `#dima-caught` and `#brief` flawlog lines against their baselines, **bare runs**, crew-skill loads (brief-led or a **false fire**), today's guard refusals and escapes by rule, the pr open → merge median of frame and bytes (renovate left out), and Reads per `docs/knowledge` file
+  - then it prints the `#dima-caught` and `#brief` flawlog lines against their baselines, **bare runs**, crew-skill loads (brief-led or a **false fire**), today's guard refusals and escapes by rule, the pr open → merge median of frame and bytes (renovate left out), and reads per `docs/knowledge` file, by a `Read` or by `x knowledge read` as a statement of its own
   - decision: a straight port of the flow script, number for number on the same day; the script died with it (FRM-347)
 - ✅ `x fleet audit-codie` checks each codie read its contract before its first edit
   - given the session transcripts opened in the last `--days` (default 1), or edited past `--since`, read as `x gh pr` reads it, so a compaction's re-read owed after it shows
@@ -954,12 +952,7 @@
   - then the board's last line counts `how-you-work.md` reads (`57 of 58 read before first edit`), `crew-dna` and the ticket read above it, every miss row above those names the file and the session, and a miss exits 1
   - given a session older than a checked file, then that file reads n/a; given a session with no edit, then it is no miss; a transcript row seen twice counts once; a compaction misses only when an edit follows it before a re-read of `how-you-work.md`; a read is a `Read`, a Bash statement opening on a `cat`-like verb, each path read through the `cd`s before it, no heredoc line counting, or a `Skill` load of `x:crew-dna`; a file of that name outside a skills dir credits nothing; the ticket read names a ticket of the brief
   - decision: a retro is a count, never a miss or an edit, since 0 lines is a valid retro; a bare `x fleet audit` stays free for a whole-fleet audit later
-- ✅ `x fleet ops` prices the agents' work
-  - given the session transcripts of the last `--days` (default 7) of at least `--min-kb` (default 200)
-  - when `x fleet ops` runs
-  - then it prints tokens and wall time per ticket (codie + sixth sense, each step once), clio's code edits per session, and the cost of a clio boot (full and mini), each with its median
-  - decision: no size-miss section: its guessed XS 80 and S 400 turn lines sat far under the measured S median, so every halt printed false misses (dima's o42, FRM-572)
-- ✅ a bad `--days` or `--min-kb` exits 2 with the command that works
+- ✅ a bad `--days` exits 2 with the command that works
 - ✅ `x fleet growth` names a part of the fleet that outgrew its sign (FRM-590)
   - given the tracked files of each cc mod, herdr mod, skill and `x` verb family, in lines with their tests, and a baseline under `~/.local/state/x/fleet-growth/`
   - when `x fleet growth --json` runs
