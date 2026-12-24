@@ -164,6 +164,15 @@ func TestStatsVerbPrintsOneVerbsCount(t *testing.T) {
 	}
 }
 
+func TestStatsVerbOfAVerbNobodyCalledSaysZero(t *testing.T) {
+	t.Parallel()
+	got := xIn(t, t.TempDir(), []string{"X_STATE=" + t.TempDir()}, "stats", "--verb", "lane landed")
+
+	if calls, _ := got.data["calls"].(float64); got.code != 0 || calls != 0 {
+		t.Errorf("exit %d, want 0 calls\n%s", got.code, got.stdout)
+	}
+}
+
 func TestStatsVerbRefusesAFlagItDoesNotRead(t *testing.T) {
 	t.Parallel()
 	for _, flag := range []string{"--outside", "--dev"} {

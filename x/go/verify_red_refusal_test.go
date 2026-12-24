@@ -16,6 +16,7 @@ func TestVerifyRedRefusesBeforeAnyMutant(t *testing.T) {
 	}{
 		{name: "a red clean run", anchor: "Limit = 3", breakClean: true, code: 1, runs: 1, says: "TestLimit"},
 		{name: "an anchor not found", anchor: "Limit = 9", code: 2, says: "found 0 times"},
+		{name: "an anchor of blanks alone", anchor: " ", code: 2, says: "no test reads a blank"},
 		{name: "an anchor found twice", anchor: "= 3", twice: true, code: 2, says: "found 2 times"},
 		{name: "a clean run of no test", anchor: "Limit = 3", run: "TestNone", code: 1, says: "ran no test"},
 	} {

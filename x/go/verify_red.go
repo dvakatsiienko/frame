@@ -113,6 +113,10 @@ func anchorsHold(sets ...redSet) error {
 			continue
 		}
 		for _, pair := range set.pairs {
+			if strings.TrimSpace(pair.anchor) == "" {
+				missed, next = append(missed, "an anchor for "+set.file+" is blank, and no test reads a blank"), append(next, "copy the anchor from "+set.file+" as it stands there")
+				continue
+			}
 			at := linesOfText(string(original), pair.anchor)
 			if len(at) == 1 {
 				continue

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -198,7 +199,12 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			}
 		}
 		if err := r.Step("decamp", home(tree.path), func() (string, error) {
-			return removeTreeHooksHome(plan.main, tree)
+			said, err := removeTreeHooksHome(plan.main, tree)
+			// a tree taken up since the plan is the closing read's own chore; the landing goes on
+			if fail, isFail := errors.AsType[*Fail](err); isFail && fail.Refused {
+				return "", notHeld(fail.Msg)
+			}
+			return said, err
 		}); err != nil {
 			return nil, err
 		}
@@ -237,7 +243,9 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			// read afresh: since the plan a stash or an open pr may name it, or a tree the sweep read as finished may have stayed
 			why, tips := finishedBranchStay(asCodie, plan.main, drop.ref, nil, originNow(plan.main))
 			note, isMet := drop.ref+" stays: "+why, true
-			if why == "" {
+			if why == "" && tips == (branchTips{}) {
+				note = drop.ref + " is gone already"
+			} else if why == "" {
 				note, isMet = branchDrop(plan.main, drop.ref, tips)
 			}
 			extra = append(extra, landedLine{name: "branch", ok: isMet, detail: note, fix: "x lane decamp --list-stale"})

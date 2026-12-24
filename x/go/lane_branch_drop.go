@@ -69,6 +69,9 @@ func isGoneFromOrigin(main, ref string) bool {
 
 // an open pr based on the branch would close with it
 func laneBranchWhy(as, main, slug, ref, head string) (string, branchTips) {
+	if why := stashStay(main, ref); why != "" {
+		return why, branchTips{}
+	}
 	if why := openPrOnBase(as, slug, ref); why != "" {
 		return why, branchTips{}
 	}
