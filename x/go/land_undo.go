@@ -42,6 +42,14 @@ func (l *branchLanding) pieces() []landedPiece {
 	return pieces
 }
 
+// undoByHand names the branch's own commits: a peer's that waited on this mac's main came in with it, and stays
+func (l *branchLanding) undoByHand(base string) string {
+	listed, _ := gitIn(l.home, "log", "--no-merges", "--format=%H", l.Sha, "--not", base, "origin/main")
+	own := commitsOfBranch(l.home, l.Branch)
+	shas := slices.DeleteFunc(nonBlank(listed.out), func(sha string) bool { return !own.made[sha] })
+	return undoneByHand + shorts(shas, " ")
+}
+
 // undo is one line for any shell, its folder aside for any clone: each piece of the landing as a single commit made on the spot,
 // reverted whole, so a conflict its merge settled, an empty commit or a fix main had anyway stop nothing. the reverts are tried on
 // trees first, and a line that would stop half-way is never given. "" when the landing changed no file
@@ -49,10 +57,6 @@ func (l *branchLanding) undo() string {
 	say := func(args ...string) string {
 		got, _ := gitIn(l.home, args...)
 		return got.out
-	}
-	byHand := func() string {
-		listed := say("log", "--no-merges", "--format=%h", l.Sha, "--not", l.pieces()[0].base, "origin/main")
-		return undoneByHand + strings.Join(nonBlank(listed), " ")
 	}
 	var made []string
 	left := say("rev-parse", l.Sha+"^{tree}")
@@ -67,7 +71,7 @@ func (l *branchLanding) undo() string {
 		default:
 			both, _ := gitIn(l.home, "merge-tree", "--write-tree", base, github)
 			if !both.ok {
-				return byHand()
+				return l.undoByHand(l.pieces()[0].base)
 			}
 			parent, tree = fmt.Sprintf(`"$(git commit-tree -p %s -m main "$(git merge-tree --write-tree %s %s)")"`, short(base), short(base), short(github)), both.out
 			past += " " + short(github)
@@ -80,7 +84,7 @@ func (l *branchLanding) undo() string {
 		}
 		reverted, _ := gitIn(l.home, "merge-tree", "--write-tree", "--merge-base="+piece.tip, left, tree)
 		if !reverted.ok || reverted.out == left {
-			return byHand()
+			return l.undoByHand(l.pieces()[0].base)
 		}
 		left = reverted.out
 		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)+", past "+past), short(piece.tip)))

@@ -87,6 +87,17 @@ func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
 		"a reaction he took back":          {"«ship it»\n\n" + note + "\n\n🫟 dima took back 👍 on: «I can»", "ship it"},
 		"his own ends with such a line":    {"«cut this:\n" + note + "»", "cut this:\n" + note},
 		"his own holds one":                {"«what is\n❓ unknown kind «x»: a row\nand fix the door»\n" + note, "what is\n❓ unknown kind «x»: a row\nand fix the door"},
+		"his own pastes a reaction":        {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is this line?"},
+		"his paste, then a real one":       {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is it?»\n\n🫟 dima reacted 👍 «good» to: «z»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is it?"},
+		"a tail of a shape nobody knows":   {"«ship it»\n\na line the board never said", "ship it"},
+		"his paste of a quote cut open":    {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»\n\nwhat is this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»\n\nwhat is this line?"},
+		"his own unclosed quote":           {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is « this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is « this line?"},
+		"his paste cut inside its quote":   {"«why «x»\n\n🫟 dima reacted 👍 «good» to: «I can\n\nwhat is this?»", "why «x»\n\n🫟 dima reacted 👍 «good» to: «I can\n\nwhat is this?"},
+		"his line right under his paste":   {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\nwhat is « this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\nwhat is « this line?"},
+		"a quote over two lines, then one": {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can\npush»\n🫟 dima reacted 👍 «good» to: «z»", "ship it"},
+		"his paste ends on a reaction":     {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»"},
+		"his line goes on past a quote":    {"«see «x» and « now\n\n🫟 dima reacted 👍 «good» to: «y»»", "see «x» and « now\n\n🫟 dima reacted 👍 «good» to: «y»"},
+		"a quote the board cut open":       {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»", "ship it"},
 		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
 	} {
 		if rows := e.joinedIn(head + c.said); len(rows) != 1 || rows[0].Text != c.want {

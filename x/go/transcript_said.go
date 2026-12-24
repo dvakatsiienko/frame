@@ -83,9 +83,10 @@ var (
 	commandArgs  = regexp.MustCompile(`(?s)<command-args>(.*?)</command-args>`)
 	// his herdr words that joined a running turn, under whatever emoji the head has now (x-mod-stash's HERDR_WORDS_HEAD)
 	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these (\d+), in order,) in herdr while you worked; it joins this turn as his own words:\n`)
-	// where his words end: the frame's », then what x-mod-stash says itself, the line on his notes first, then his grades, his reactions
-	// and a kind it does not know, each on lines of its own
-	joinedEnd = regexp.MustCompile(`»(?:\n+[^\s\w]+ (?:the line above|\d+ of the lines above) opening «dima on»[^\n]*)?(?:\n+[^\s\w]+ (?:(?:grade: )?dima (?:graded|reacted|took back) |unknown kind «)(?:.|\n)*)?\s*$`)
+	// what x-mod-stash says itself after his words opens each entry so: the line on his notes, his grades, his reactions, a kind it does
+	// not know
+	joinedAfter = regexp.MustCompile(`^[^\s\w]+ (?:(?:the line above|\d+ of the lines above) opening «dima on»|(?:grade: )?dima (?:graded|reacted|took back) |unknown kind «)`)
+	boardRow    = regexp.MustCompile(`^«[^«»]*»$`)
 	// his marks on orbit's asks (x-mod-stash's tickLines): the id and the mark are his, then the ask and the thread's own pick, his steer,
 	// the thread's own note
 	orbitHead   = regexp.MustCompile(`(?m)^(?:orbit: dima marked|[^\s\w]+ phases: dima) [^\n]*\n?`)
@@ -281,9 +282,7 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 	if head := joinedHead.FindStringSubmatchIndex(text); head != nil {
 		// his own text may close and open quotes as the frame does: the frame's last one ends it, and it splits only into the count it names
 		said := strings.TrimPrefix(text[head[1]:], "«")
-		if end := joinedEnd.FindStringIndex(said); end != nil {
-			said = said[:end[0]]
-		} else if end := strings.LastIndex(said, "»\n\n"); end >= 0 {
+		if end := joinedEndAt(said); end >= 0 {
 			said = said[:end]
 		}
 		parts := strings.Split(said, "»\n«")
@@ -295,6 +294,54 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 		}
 	}
 	return rows
+}
+
+// joinedEndAt is where the frame closes his words, -1 for nowhere: the first » with nothing but x-mod-stash's own entries after it, else
+// the last one, so a doubt keeps a line of the board's and never cuts one of his
+func joinedEndAt(said string) int {
+	for from := 0; ; {
+		at := strings.Index(said[from:], "»")
+		if at < 0 {
+			return strings.LastIndex(said, "»")
+		}
+		if from += at + len("»"); isBoardTail(said[from:]) {
+			return from - len("»")
+		}
+	}
+}
+
+// isBoardTail reads a tail line by line: each opens an entry of the board's, stands right under one with no quote of its own, or runs on
+// a quote that entry opened. his own words end on the frame's », so where the last » closes such a quote the tail may be his, and is
+func isBoardTail(tail string) bool {
+	first, rest, _ := strings.Cut(tail, "\n")
+	if strings.TrimSpace(first) != "" || strings.Count(tail, "«") < strings.Count(tail, "»") {
+		return false
+	}
+	isInQuote, isUnder, isRow := false, false, false
+	left := strings.TrimRight(rest, " \n")
+	for line := range strings.SplitSeq(left, "\n") {
+		left = strings.TrimPrefix(left[min(len(line), len(left)):], "\n")
+		opens, closes := strings.LastIndex(line, "«"), strings.LastIndex(line, "»")
+		switch {
+		case strings.TrimSpace(line) == "":
+			isUnder = false
+			continue
+		case joinedAfter.MatchString(line):
+			isRow = strings.Contains(line, " unknown kind «")
+		case isInQuote:
+			isLast := closes >= 0 && !strings.Contains(left, "»") && strings.TrimSpace(line[closes+len("»"):]) == ""
+			if isLast || left == "" && closes < 0 {
+				return false
+			}
+		case !isUnder || opens+closes >= 0 && (!isRow || !boardRow.MatchString(line)):
+			return false
+		}
+		if opens >= 0 || closes >= 0 {
+			isInQuote = opens > closes
+		}
+		isUnder = true
+	}
+	return true
 }
 
 // a message's content is a list of blocks, or one bare string
