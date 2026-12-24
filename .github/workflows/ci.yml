@@ -232,7 +232,7 @@ jobs:
           git apply --index /tmp/790.patch
           git -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -qm 'the lists under trial'
           set +e
-          case  in
+          case $DO in
           proof) bun run turbo:proof gate:test-hooks gate:test-folders gate:test-clio gate:test-gate-tools gate:test-herdr gate:test-mods gate:test-rest 2>&1 | grep -vE '^ *$' | tail -60 ;;
           trace*)
             task=${DO#trace }
