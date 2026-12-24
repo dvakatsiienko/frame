@@ -14,6 +14,7 @@ import {
   screenIdsOf,
   wayBackArgs,
 } from './dark-screens.js';
+import { createTouchRead } from './idle-clock.js';
 import { HOLD_ROW } from './mac-hold.js';
 
 // FRM-791: a screen left black once he is back, or a zero kept as his light, is the break only these catch. no test sets a real light
@@ -38,6 +39,8 @@ function rig(
     },
     fails:   (_args: string[]) => false,
     isPower: true,
+    /** a program's own last event, which no device sent */
+    moved:   0,
     now:     FROM,
     rows:    ROWS as Record<string, unknown> | null,
     touched: FROM - 1,
@@ -45,7 +48,8 @@ function rig(
   };
   const calls: string[] = [];
   const logs: string[] = [];
-  const sounds = { isQuiet: false };
+  /** each read of the devices' log, which holds his mouse and keys back for 0.6 s */
+  const dumps: number[] = [];
   const ways: string[][] = [];
   /** a's light as each way back started */
   const lightsAtWay: unknown[] = [];
@@ -94,16 +98,18 @@ function rig(
         world.kept = structuredClone(to);
       },
     },
-    log:   (reason) => logs.push(reason),
-    now:   () => at.now,
-    quiet: async (isDark) => {
-      sounds.isQuiet = isDark;
-    },
-    touchedAt: async () => {
-      if (at.unread) throw new Error('unread');
+    log:       (reason) => logs.push(reason),
+    now:       () => at.now,
+    touchedAt: createTouchRead({
+      dump: async () => {
+        dumps.push(at.now);
+        if (at.unread) throw new Error('unread');
 
-      return at.touched;
-    },
+        return at.touched;
+      },
+      idleMs: async () => at.now - Math.max(at.touched, at.moved),
+      now:    () => at.now,
+    }),
     wayBack: (screens) => {
       ways.push(screens.map((s) => s.id));
       lightsAtWay.push(world.panels.a?.light);
@@ -124,12 +130,12 @@ function rig(
   return {
     at,
     calls,
+    dumps,
     keptDark,
     lightsAtWay,
     logs,
     off,
     pass,
-    sounds,
     ways,
     world,
   };
@@ -186,9 +192,11 @@ test.each<[string, (r: ReturnType<typeof rig>) => void]>([
     const r = rig();
     r.world.panels = { a: lit() };
     await r.pass();
+    // his mouse moves as he changes it
+    r.at.now = r.at.moved = FROM + 40_000;
     change(r);
     await r.pass();
-    expect(r.world.panels.a).toEqual(lit());
+    expect([ r.world.panels.a, r.dumps ]).toEqual([ lit(), []]);
   },
 );
 
@@ -440,6 +448,8 @@ test('a touch that does not read leaves it dark with its way back, and 💨’s 
   r.world.panels = { a: lit() };
   await r.pass();
   r.at.unread = true;
+  // his leaving is over, and something moved
+  r.at.now = r.at.moved = FROM + 40_000;
   await r.pass(3);
   // no new way back: a touch unread for good leaves the last one to light the screens
   expect([ r.world.panels.a, r.ways.length, r.logs.length ]).toEqual([
@@ -781,44 +791,7 @@ test('a screen whose light once did not read goes dark within minutes, one that 
   expect([ r.world.panels.a, r.world.panels.b ]).toEqual([ lit(), lit(0.4) ]);
 });
 
-// FRM-795: a sound in his night, or none once he is back
-test('no sound while it is dark, and again at his touch, 💨’s end or a touch that does not read', async () => {
-  const r = rig();
-  r.world.panels = { a: lit() };
-  r.at.now = FROM - 1000;
-  await r.pass();
-  expect(r.sounds.isQuiet).toBe(false);
-  await r.pass(9);
-  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ dark(), true ]);
-  // the screen refuses its light: he hears all the same
-  r.at.touched = r.at.now;
-  r.at.fails = (args) => args[ 0 ] === 'set';
-  await r.pass();
-  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ dark(), false ]);
-  r.at.fails = () => false;
-  await r.pass();
-  r.at.now += 11 * 60_000;
-  await r.pass();
-  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ dark(), true ]);
-  // unread, it is not said again, so the last time runs out
-  r.at.unread = true;
-  r.sounds.isQuiet = false;
-  await r.pass(3);
-  expect(r.sounds.isQuiet).toBe(false);
-  r.at.unread = false;
-  await r.pass();
-  expect(r.sounds.isQuiet).toBe(true);
-  r.off();
-  await r.pass();
-  expect(r.sounds.isQuiet).toBe(false);
-  // a mod that starts with it left behind takes it away; screens with no light of their own hold no sound
-  const next = rig();
-  next.sounds.isQuiet = true;
-  next.world.panels = { a: { auto: '', light: null } };
-  await next.pass(3);
-  expect(next.sounds.isQuiet).toBe(false);
-});
-
+// FRM-795: his own seconds before the dark
 test.each<[unknown, number]>([
   [ 5, 5 ],
   [ 120, 120 ],
@@ -861,7 +834,7 @@ test('dark before 💨 takes effect: a touch lights it, his seconds untouched ta
   r.at.touched = press + 12_000;
   r.at.afk = { ...r.at.afk, from: press + 42_000 };
   await r.pass();
-  expect([ r.world.panels.a, r.sounds.isQuiet ]).toEqual([ lit(), false ]);
+  expect(r.world.panels.a).toEqual(lit());
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
   // a touch with no line, then the grace ends
@@ -876,4 +849,41 @@ test('dark before 💨 takes effect: a touch lights it, his seconds untouched ta
   r.at.touched = r.at.now;
   await r.pass(10);
   expect(r.world.panels.a).toEqual(lit());
+});
+
+// FRM-795:W1, his game of 24 Dec: the pointer stood while his mouse moved in the first dark minute
+test.each([
+  [ 30, 1 ],
+  [ 5, 1 ],
+])(
+  'a mouse that never stops, dark %s s after his press: the devices are not asked while he may be leaving, once at most after it',
+  async (seconds, most) => {
+    const r = rig();
+    r.world.panels = { a: lit() };
+    r.at.rows = { ...ROWS, [ DARK_AFTER_ROW ]: seconds };
+    r.at.now = FROM - 30_000;
+    // the first pass finds him gone for his seconds; from then on it moves
+    r.at.touched = r.at.now;
+    const until = async (end: number) => {
+      while (r.at.now < end) {
+        if (r.world.panels.a?.light === 0) r.at.touched = r.at.now - 10;
+        await r.pass();
+      }
+    };
+    await until(FROM + 30_000);
+    expect(r.dumps).toEqual([]);
+    await until(FROM + 90_000);
+    expect(r.dumps.length).toBeLessThanOrEqual(most);
+    expect(r.world.panels.a).toEqual(lit());
+  },
+);
+
+test('nobody there and nothing moving: the devices are never asked, and a program’s click lights nothing', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass(30);
+  expect([ r.world.panels.a, r.dumps ]).toEqual([ dark(), []]);
+  r.at.moved = r.at.now - 10;
+  await r.pass();
+  expect([ r.world.panels.a, r.dumps.length ]).toEqual([ dark(), 1 ]);
 });

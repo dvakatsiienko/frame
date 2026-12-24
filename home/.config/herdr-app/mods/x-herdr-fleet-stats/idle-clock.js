@@ -77,19 +77,21 @@ export function idleMsOf(out) {
 }
 
 /**
- * his last touch with as few dumps as it takes: none while nothing at all moved since the last one. `isRough`: right after a touch
- * of his, any event passes for his until the next dump
+ * his last touch with as few dumps as it takes: none while nothing at all moved since the last one, or since `after`, the time
+ * that decides for who asks. `isRough`: right after a touch of his, any event passes for his until the next dump
  * @param {{ dump: () => Promise<number>, idleMs: () => Promise<number>, now: () => number }} deps
- * @returns {(how?: { isRough?: boolean }) => Promise<number>}
+ * @returns {(how?: { after?: number, isRough?: boolean }) => Promise<number>}
  */
 export function createTouchRead({ dump, idleMs, now }) {
   /** @type {{ at: number, touchedAt: number } | null} */
   let last = null;
 
-  return async ({ isRough = false } = {}) => {
+  return async ({ after, isRough = false } = {}) => {
     const at = now();
+    const movedAt =
+      last || after !== undefined ? at - (await idleMs().catch(() => 0)) : at;
+    if (after !== undefined && movedAt <= after) return movedAt;
     if (last && at >= last.at) {
-      const movedAt = at - (await idleMs().catch(() => 0));
       if (movedAt <= last.at) return last.touchedAt;
       const wasHis = last.at - last.touchedAt < ROUGH_MS;
       if (isRough && wasHis && at - last.at < ROUGH_MS) return movedAt;

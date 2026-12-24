@@ -19,8 +19,6 @@ import { isHoldDue } from './mac-hold.js';
  */
 
 export const DARK_ROW = 'stash.afk.darkens-screens';
-/** when it was last dark, in seconds: `sounds-toggle play` plays nothing while that is young */
-export const QUIET_FILE = '.local/state/x/sounds-quiet-in-the-dark';
 export const DARK_AFTER_ROW = 'stash.afk.darkens-after';
 export const DARK_TICK_MS = 4000;
 /** the seconds from his press to the dark; the settings row takes the same ends */
@@ -148,7 +146,7 @@ export const screenIdsOf = (said) =>
  * @param {{ afk: () => Promise<Afk | null | undefined>, beat: { clear: () => Promise<unknown>, read: () => Promise<string | null> },
  *   cli: (args: string[]) => Promise<{ code: number | null, stdout: string }>, clock: Clock, file: () => Promise<SettingsFile>,
  *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<'broken' | Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
- *   log: (reason: string) => void, now: () => number, quiet: (isDark: boolean) => Promise<unknown>, touchedAt: (how?: { isRough?: boolean }) => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
+ *   log: (reason: string) => void, now: () => number, touchedAt: (how?: { after?: number, isRough?: boolean }) => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
  * @returns {() => Promise<void>} one tick
  */
 export function createDarkScreens({
@@ -161,15 +159,11 @@ export function createDarkScreens({
   kept,
   log,
   now,
-  quiet,
   touchedAt,
   wayBack,
 }) {
   let isBusy = false;
   let hasLogged = false;
-  /** as the last look left the sounds; a mod just started does not know */
-  let isQuiet = true;
-  let hasLoggedQuiet = false;
   let darkRestsUntil = 0;
   let awayRestsUntil = 0;
   let blindTries = 0;
@@ -407,21 +401,7 @@ export function createDarkScreens({
       }
     }
     await kept.write({ ...dark, isSet: true, screens });
-    if (screens.length) await hush(true);
     if (refused.length) throw refused[ 0 ];
-  }
-
-  /** no sound while it is dark: said again at each look, since what a herdr that died left behind runs out @param {boolean} isDark */
-  async function hush(isDark) {
-    if (!isDark && !isQuiet) return;
-    try {
-      await quiet(isDark);
-      isQuiet = isDark;
-      hasLoggedQuiet = false;
-    } catch (error) {
-      if (!hasLoggedQuiet) log(`the sounds do not follow the dark: ${ error }`);
-      hasLoggedQuiet = true;
-    }
   }
 
   /** @param {Screen[]} screens */
@@ -467,13 +447,8 @@ export function createDarkScreens({
 
   async function look() {
     const { afterMs, from, isDue } = await readAfk();
-    if (!isDue) await hush(false);
     const read = await kept.read();
-    if (read === 'broken') {
-      await hush(false);
-
-      return lightenBlind();
-    }
+    if (read === 'broken') return lightenBlind();
     const lit = read && (await litByWayBack());
     /** @type {Dark | null} */
     const dark = read && {
@@ -504,17 +479,20 @@ export function createDarkScreens({
     }
     if (!dark || isOver || dark.isLit) {
       const at = now();
-      const touchedAgo = at - (await touchedAt({ isRough: true }));
+      const isInHisLeaving = at <= from + LEAVING_MS;
+      const touchedAgo =
+        at -
+        (await touchedAt({
+          after:   isInHisLeaving ? at : at - UNTOUCHED_MS,
+          isRough: true,
+        }));
       // before 💨 takes effect he may still be here, so its seconds count from his last touch, and again once one lit the screens
       const isEarly = at < from || (!isOver && Number(dark?.at) < from);
       const isLeaving =
         at - touchedAgo <= from + LEAVING_MS &&
         (isEarly ? touchedAgo >= afterMs : isOver);
       const isGone = isLeaving || touchedAgo >= UNTOUCHED_MS;
-      if (!isGone) {
-        darkRestsUntil = 0;
-        await hush(false);
-      }
+      if (!isGone) darkRestsUntil = 0;
       if (isGone) {
         if (now() < darkRestsUntil) return;
         darkRestsUntil = now() + REST_MS;
@@ -528,7 +506,13 @@ export function createDarkScreens({
     const isNew = !dark.isSet || lit !== null;
     /** @type {unknown} */
     let untold;
-    const touched = await touchedAt().catch((error) => {
+    const isInHisLeaving = now() <= from + LEAVING_MS;
+    // gone dark before 💨 took effect, any touch lights it; after, one in 💨's first moments is his leaving
+    const lightsAfter =
+      dark.at < from ? dark.at : Math.max(dark.at, from + LEAVING_MS);
+    const touched = await touchedAt({
+      after: isInHisLeaving ? now() : lightsAfter,
+    }).catch((error) => {
       untold = error;
 
       return 0;
@@ -536,17 +520,14 @@ export function createDarkScreens({
     // he is back and 💨 may well stay on: a black Mac is no way to meet him. no new way back meanwhile, or one that fails here at each
     // tick would hold off the last one too
     // a clock set back since makes each touch older than the dark
-    const isLeavingUntil = dark.at < from ? dark.at : from + LEAVING_MS;
-    if (touched > Math.max(dark.at, isLeavingUntil) || now() < dark.at) {
+    if (touched > lightsAfter || now() < dark.at) {
       darkRestsUntil = 0;
-      await hush(false);
       await lighten(dark, whileOn);
 
       return;
     }
     // a touch that stays unread is not known, so not due: the last way back lights the screens
     if (untold) throw untold;
-    await hush(dark.screens.length > 0);
     if (!isNew) startWayBack(dark.screens);
     if (isNew)
       await setZero(

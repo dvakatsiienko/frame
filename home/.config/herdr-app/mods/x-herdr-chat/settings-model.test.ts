@@ -106,6 +106,7 @@ test('the AFK rows: its grace, on by itself and after how long, off by itself, t
     [ HOLD_ROW, 'toggle', false ],
     [ DARK_ROW, 'toggle', false ],
     [ DARK_AFTER_ROW, 'number', 30 ],
+    [ 'stash.afk.sounds-follow', 'toggle', true ],
   ]);
 });
 

@@ -131,10 +131,21 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
     await expect(setSounds(true)).rejects.toThrow('no room');
     run('.local/bin/sounds-toggle');
     expect(existsSync(played)).toBe(false);
-    // FRM-795: dark screens hold every sound and never touch the switch; a herdr that died in the dark holds none for long
-    const dark = join(HOME, '.local/state/x/sounds-quiet-in-the-dark');
-    const allThree = (secondsAgo: number) => {
-      writeFileSync(dark, `${ Math.floor(Date.now() / 1000) - secondsAgo }\n`);
+    // FRM-795: an AFK that is on holds every sound and never touches the switch, unless his row says it does not
+    const states = join(HOME, '.claude/shelf/herdr-state');
+    const settings = join(HOME, '.claude/shelf/herdr-settings');
+    mkdirSync(states, { recursive: true });
+    mkdirSync(settings, { recursive: true });
+    const allThree = (isAfk: boolean, rows?: Record<string, unknown>) => {
+      writeFileSync(
+        join(states, 'fleet.json'),
+        JSON.stringify({ afk: { from: Date.now() + 30_000, on: isAfk } }),
+      );
+      if (rows)
+        writeFileSync(
+          join(settings, 'settings.json'),
+          JSON.stringify({ rows }),
+        );
       // each hook rings once in a while: a home that never rang
       const rang = join(HOME, '.claude/shelf/sounds');
       rmSync(rang, { force: true, recursive: true });
@@ -145,13 +156,15 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
       run(`${ hooks }spawn-init.sh`, [], agent);
       run(`${ hooks }spawn-reply.sh`, [], agent);
     };
-    allThree(1);
+    allThree(true);
+    allThree(true, { 'stash.afk.sounds-follow': true });
     expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
       '🔊 sounds on',
     );
-    allThree(20);
+    allThree(true, { 'stash.afk.sounds-follow': false });
+    allThree(false, { 'stash.afk.sounds-follow': true });
     await vi.waitFor(() =>
-      expect(readFileSync(played, 'utf8')).toBe('x\nx\nx\n'),
+      expect(readFileSync(played, 'utf8')).toBe('x\n'.repeat(6)),
     );
   } finally {
     Object.assign(at, { exec, read });
