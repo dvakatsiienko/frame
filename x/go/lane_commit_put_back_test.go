@@ -67,7 +67,7 @@ func TestARefusedMergeCommitKeepsItsConflictOpen(t *testing.T) {
 	write(t, filepath.Join(dir, "a.md"), "main\n")
 	commitAll(t, dir)
 	gitT(t, dir, "checkout", "-q", "codie/x")
-	_, _ = gitIn(dir, "merge", "-q", "main")
+	_, _ = run(dir, cleanEnv(), "", "git", "merge", "-q", "main")
 	write(t, filepath.Join(dir, "a.md"), "both\n")
 	hook := filepath.Join(dir, ".git/hooks/pre-commit")
 	write(t, hook, "#!/bin/sh\nexit 1\n")
