@@ -273,6 +273,9 @@ func TestDispatchApplySetsEveryMarkInOneUpdate(t *testing.T) {
 	if got.code != 0 {
 		t.Fatalf("exit %d\n%s", got.code, got.stdout)
 	}
+	if !strings.Contains(got.stderr, "the text of FRM-1 the dispatch replaced is kept in ") {
+		t.Errorf("the way back to the old text is not told: %s", got.stderr)
+	}
 	input := updateInput(t, server)
 	if input["stateId"] != "s-ip" || input["delegateId"] != "u-codie" || !strings.Contains(jsonOf(input["removedLabelIds"]), "l-signed") {
 		t.Errorf("input %v, want In Progress, the codie delegate and the signed label off", input)

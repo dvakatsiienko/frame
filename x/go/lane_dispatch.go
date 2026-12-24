@@ -565,6 +565,9 @@ func (t dispatchTicket) write(r *Run, actor string) error {
 	wrote, err := writeBody(r, bodyWrite{actor: actor, id: t.ID, source: "the dispatch", input: marks, isMark: true, text: func(held bodyIssue) (string, error) {
 		return text, t.stillReads(held)
 	}})
+	if wrote.kept != "" {
+		fmt.Fprintln(os.Stderr, "the text of "+t.ID+" the dispatch replaced is kept in "+wrote.kept)
+	}
 	if wrote.differs != "" {
 		fmt.Fprintln(os.Stderr, "linear saved "+t.ID+" otherwise than the dispatch sent it: "+wrote.differs)
 	}

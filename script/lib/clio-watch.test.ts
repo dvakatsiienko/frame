@@ -47,12 +47,23 @@ jq -r "$jqp" "$F/$src"`,
   return dir;
 }
 
-const run = (script: string, args: string[], dir: string, cwd = dir) =>
+const run = (
+  script: string,
+  args: string[],
+  dir: string,
+  cwd = dir,
+  standsS = '0',
+) =>
   execFileSync('bash', [ join(HOOKS, script), ...args ], {
     cwd,
     encoding: 'utf8',
-    env:      { ...process.env, HOME: dir, PATH: `${ dir }:${ process.env.PATH }` },
-    timeout:  10_000,
+    env:      {
+      ...process.env,
+      HOME:              dir,
+      PATH:              `${ dir }:${ process.env.PATH }`,
+      WATCH_PR_STANDS_S: standsS,
+    },
+    timeout: 10_000,
   });
 
 describe('watch-pr', () => {
@@ -77,6 +88,66 @@ describe('watch-pr', () => {
       first.includes('frame#7 conflict on abcdef12'),
       second.includes('conflict'),
     ]).toEqual([ true, false ]);
+  });
+
+  it.each([
+    [ 'a conflict', conflicted, undefined ],
+    [
+      'a red check',
+      [
+        {
+          ...conflicted[ 0 ],
+          mergeable:         'MERGEABLE',
+          mergeStateStatus:  'BLOCKED',
+          statusCheckRollup: [{ conclusion: 'FAILURE' }],
+        },
+      ],
+      undefined,
+    ],
+    [
+      'a ready head',
+      [
+        {
+          ...conflicted[ 0 ],
+          mergeable:        'MERGEABLE',
+          mergeStateStatus: 'CLEAN',
+        },
+      ],
+      'abcdef1234567890',
+    ],
+    [
+      'a blocked head',
+      [
+        {
+          ...conflicted[ 0 ],
+          mergeable:        'MERGEABLE',
+          mergeStateStatus: 'BLOCKED',
+        },
+      ],
+      'abcdef1234567890',
+    ],
+  ])('%s is loud only once it stood half an hour', (_, prs, stamp) => {
+    const dir = bin({ 'prs.json': prs });
+    if (stamp)
+      run(
+        'watch-pr.sh',
+        [ '--verified', 'dvakatsiienko/frame', '7', stamp ],
+        dir,
+      );
+    const loud = () =>
+      run('watch-pr.sh', [ '--once' ], dir, dir, '1800')
+        .split('\n')
+        .filter((l) => l.includes('frame#7 ') && !l.startsWith('~ ')).length;
+    const early = [ loud(), loud() ];
+    const file = join(dir, '.claude/shelf/watch-pr-seen.json');
+    writeFileSync(
+      file,
+      readFileSync(file, 'utf8').replaceAll(
+        /@(\d{10})"/g,
+        (_all, at) => `@${ Number(at) - 1801 }"`,
+      ),
+    );
+    expect([ ...early, loud(), loud() ]).toEqual([ 0, 0, 1, 0 ]);
   });
 
   // the stub gh answers every repo with the same pr; the verified record is frame's

@@ -295,10 +295,6 @@ func without(list, taken []string) []string {
 func textLines(text string) []string {
 	lines := nonBlank(cosmeticForm(text))
 	for i, line := range lines {
-		bare := strings.TrimLeft(line, " \t")
-		if strings.HasPrefix(bare, "- ") || strings.HasPrefix(bare, "+ ") {
-			line = line[:len(line)-len(bare)] + "*" + bare[1:]
-		}
 		lines[i] = strings.TrimRight(line, " \t\r")
 	}
 	return lines

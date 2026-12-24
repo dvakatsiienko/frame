@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T10:29:30Z'
+updated_date: '2026-12-24T11:08:41Z'
 field_updated_at:
-  content: '2026-12-24T10:29:30.777Z'
+  content: '2026-12-24T11:08:41.300Z'
 labels:
   - m
 dependencies: []
@@ -93,4 +93,19 @@ a correction to PK-511:W6, 24 Dec 12:28: he said «I like this mode because it o
 - PK-511:W23 (2026-12-24 12:28, dima, on the retros): after the last three items of the night updates, let's do the retro; I tell you when.
 
 12:32, clio: the five briefs stand in ~/frame/.scratch/retro-247/briefs/, a critic read them and its points are in; every thread cut into a readable timeline in ../threads/, with 17 Dec beside it as an ordinary day to compare. the readers start on his word
+
+24 Dec 12:50, clio: the retro is in, the page: ~/frame/.scratch/retro-247/page.md, the five reports beside it; his ticks are on orbit. new research questions stand in § 6 of each report, the first ones: a fair trial of a fresh builder a ticket (6 to 8 tickets, by turns, a checker who is not told); how long-running agents notice «nothing is happening»; does a checker in one long thread get milder; how much of a handoff can be links
+
+- PK-511:W24 (2026-12-24 13:00, dima): based on the retro's findings, how would you sharpen the research query so the researchers bring useful data we could use to improve the fleet even more? Propose the tailoring.
+
+the research query, draft 2 by clio, 24 Dec 13:15, sharpened by the retro (PK-511:W24); waits for his go
+what changed: part A (our own fleet) is answered by the retro and goes. six questions stay, each born from a find of ours. a researcher reads page.md and the report of its question first
+1. noticing nothing: how do long-running agent systems notice that nothing is happening, as opposed to something being wrong? (12 idle hours, both nets silent)
+2. age: measured loss of quality against hours, tokens and number of summaries; at what size it starts; what a fair trial of «a fresh coder per ticket» needs. (our numbers show no sign, and cannot prove it)
+3. «done» before the proof: which methods measurably cut false claims of success, and at what price? (11 in 41 hours, an old habit)
+4. the repair loop: how often does a fix make the next fault, and after how many rounds is a redesign cheaper than another fix? (at least 11 of 27)
+5. the critic: does a checker in one long thread get milder, is a fresh one better, who grades it, and what does each find cost? (crow 0.7M tokens a find, wishkeeper 0.07M)
+6. the return: what does a person need to read after hours away, how much, in what order? (901 lines, about one in seven worth it). with autopilot, FRM-644: what may run with nobody there, and which events should wake whom
+rules for each answer: its number, its source opened and linked, the model and harness it was measured on; an opinion with no measure is one line at the end. each finding ends with «what we would change, in which file, and how we would know in a week». other model families only where somebody measured them. at most five findings a question
+who: three researchers, two questions each; neuroarxiv for 2, 3 and 4. then one page, crow reads the query BEFORE they start
 <!-- SECTION:NOTES:END -->

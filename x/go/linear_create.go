@@ -4,7 +4,10 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,12 +42,15 @@ type createdIssue struct {
 	Identifier string `json:"identifier"`
 	URL        string `json:"url"`
 	State      named  `json:"state"`
+	Trashed    bool   `json:"trashed"`
 }
 
 // what x keeps of a create before it is sent: linear takes the ticket's id from the caller, so the same call again finds that ticket
 type createRecord struct {
 	ID string    `json:"id"`
 	At time.Time `json:"at"`
+	// the sum of every field it was sent with, so a repeat with others is told
+	Fields string `json:"fields"`
 }
 
 // linearCreate is born whole: every field resolves, and every one that lacks is named, before the one request that writes
@@ -73,6 +79,9 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 		if isStream(source) {
 			return nil, &Fail{Msg: err.Error() + "; nothing was created, and the piped text is kept in " + given("body-file"), Next: again}
 		}
+		if fail, isFail := errors.AsType[*Fail](err); isFail && fail.Next == "" {
+			return nil, &Fail{Msg: fail.Msg + "; nothing was created", Next: again}
+		}
 		return nil, err
 	}
 	if len(lacks) > 0 {
@@ -85,9 +94,10 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	defer release()
-	record, isRepeat, err := keepCreate(key)
+	fields := fieldsSum(input)
+	record, isRepeat, err := keepCreate(key, fields)
 	if err != nil {
-		return nil, &Fail{Msg: "the new ticket's id could not be kept on disk, so nothing was sent: " + err.Error(), Next: "x stats"}
+		return nil, &Fail{Msg: "the new ticket's id could not be kept on disk, so nothing was sent: " + err.Error(), Next: "ls -l " + quote(createdDir()) + ", then " + again}
 	}
 	var born createdIssue
 	if isRepeat {
@@ -95,22 +105,57 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 			return nil, &Fail{Msg: "an earlier try of this call may have made the ticket, and linear did not say: " + err.Error(), Next: again}
 		}
 	}
+	wasTried := isRepeat
 	isRepeat = born.Identifier != ""
+	if state := born.State.Name; isRepeat && (born.Trashed || strings.EqualFold(state, "Canceled") || strings.EqualFold(state, "Duplicate")) {
+		if born.Trashed {
+			state = "in linear's trash"
+		}
+		return nil, &Fail{Refused: true, Msg: "an earlier try of this call made " + born.Identifier + ", and it is " + state + " now; no second one was made", Next: "x linear read " + born.Identifier + ", then bring it back, or give a new ticket another title"}
+	}
 	if !isRepeat {
+		// with two tries out, a ticket found later may hold the fields of either: no call's own sum is kept until linear answers one
+		if wasTried && record.Fields != fields {
+			record.Fields = "of several tries"
+			if err := writeCreateRecord(key, record); err != nil {
+				return nil, &Fail{Msg: "the new ticket's fields could not be kept on disk, so nothing was sent: " + err.Error(), Next: again}
+			}
+		}
 		input["id"] = record.ID
-		if born, err = sendCreate(r, actor, input, again); err != nil {
+		var isFound bool
+		if born, isFound, err = sendCreate(r, actor, input, again); err != nil {
 			return nil, err
 		}
+		// a ticket found and not answered may be the earlier try's, come late
+		if isRepeat = isFound && wasTried; !isRepeat && record.Fields != fields {
+			record.Fields = fields
+			_ = writeCreateRecord(key, record)
+		}
 	}
-	return finishCreate(r, actor, body, born, isRepeat, again)
+	out, err := finishCreate(r, actor, body, born, isRepeat, again)
+	if err == nil && isRepeat && record.Fields != "" && record.Fields != fields {
+		out = append(out, kv{"fieldsNotSet", "an earlier try had other fields, and its ticket may be the one that stands: x linear set " + born.Identifier + " with each that should change"})
+	}
+	return out, err
+}
+
+// fieldsSum tells two calls apart by what they set, whatever order their labels came in
+func fieldsSum(input map[string]any) string {
+	fields := maps.Clone(input)
+	if labels, isList := fields["labelIds"].([]string); isList {
+		fields["labelIds"] = slices.Sorted(slices.Values(labels))
+	}
+	raw, _ := json.Marshal(fields)
+	return shortHash(string(raw))
 }
 
 // createInput resolves the names in one read. lacks holds a line for each field that is missing or unknown
 func createInput(r *Run, actor string, given func(string) string, flags Flags, body string) (input map[string]any, lacks []string, err error) {
 	owner := callerOwnerLabel()
 	var data map[string]json.RawMessage
+	var errs []gqlError
 	r.Wait("resolving the new ticket's fields", func() {
-		data, _, err = gql(actor, `query($team: String!, $project: String!) {
+		data, errs, err = gql(actor, `query($team: String!, $project: String!) {
 			teams(filter: { key: { eqIgnoreCase: $team } }) { nodes { id name: key states { nodes { id name } } } }
 			labels: issueLabels(first: 250) { nodes { id name team { id } parent { name } } }
 			projects(first: 5, filter: { name: { eqIgnoreCase: $project } }) { nodes { id name projectMilestones { nodes { id name } } } } }`,
@@ -118,6 +163,10 @@ func createInput(r *Run, actor string, given func(string) string, flags Flags, b
 	})
 	if err != nil {
 		return nil, nil, err
+	}
+	// half an answer would read as «linear has no such label»
+	if len(errs) > 0 {
+		return nil, nil, &Fail{Msg: "linear did not resolve the fields: " + errs[0].Message}
 	}
 	var found createLookup
 	raw, _ := json.Marshal(data)
@@ -257,6 +306,10 @@ func createPlace(given func(string) string, flags Flags, projects []projectRef, 
 		lack("project", "linear has no project «"+name+"»")
 		return
 	}
+	if len(projects) > 1 {
+		lack("project", plural(len(projects), "project")+" of linear read «"+name+"», and x cannot tell which: rename one, or --no-project and set it in linear")
+		return
+	}
 	input["projectId"] = projects[0].ID
 	if milestone != "" {
 		chosen, err := pickByName(projects[0].Milestones.Nodes, milestone, "milestone")
@@ -278,7 +331,7 @@ func keepPipedBody(body string) (string, error) {
 }
 
 // keepCreate gives this text's ticket its id, the one an earlier try kept when there was one in the last pullKept
-func keepCreate(key string) (record createRecord, isRepeat bool, err error) {
+func keepCreate(key, fields string) (record createRecord, isRepeat bool, err error) {
 	if err := os.MkdirAll(createdDir(), 0o755); err != nil {
 		return record, false, err
 	}
@@ -292,19 +345,23 @@ func keepCreate(key string) (record createRecord, isRepeat bool, err error) {
 	raw, err := os.ReadFile(path)
 	if err == nil {
 		if err := json.Unmarshal(raw, &record); err != nil || !sessionID.MatchString(record.ID) {
-			return record, false, fmt.Errorf("%s does not read as x's own record", home(path))
+			return record, false, fmt.Errorf("%s does not read as x's own record: look in linear whether the ticket is there, then trash that file", home(path))
 		}
 		return record, true, nil
 	}
 	if !os.IsNotExist(err) {
 		return record, false, err
 	}
-	record = createRecord{ID: randomUUID(), At: time.Now().UTC()}
-	raw, _ = json.Marshal(record)
-	return record, false, writeWhole(path, raw)
+	record = createRecord{ID: randomUUID(), At: time.Now().UTC(), Fields: fields}
+	return record, false, writeCreateRecord(key, record)
 }
 
-const createdFields = `id identifier url description updatedAt state { name }`
+func writeCreateRecord(key string, record createRecord) error {
+	raw, _ := json.Marshal(record)
+	return writeWhole(filepath.Join(createdDir(), key+".json"), raw)
+}
+
+const createdFields = `id identifier url description updatedAt trashed state { name }`
 
 // issueByUUID answers an empty ticket when linear holds none under the id, and an error when it did not say
 func issueByUUID(r *Run, actor, uuid string) (issue createdIssue, err error) {
@@ -326,10 +383,9 @@ func issueByUUID(r *Run, actor, uuid string) (issue createdIssue, err error) {
 	return issue, nil
 }
 
-func sendCreate(r *Run, actor string, input map[string]any, again string) (createdIssue, error) {
+func sendCreate(r *Run, actor string, input map[string]any, again string) (born createdIssue, isFound bool, err error) {
 	var data map[string]json.RawMessage
 	var errs []gqlError
-	var err error
 	r.Wait("creating the ticket as "+actor, func() {
 		data, errs, err = gql(actor, "mutation($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { "+createdFields+" } } }", map[string]any{"input": input})
 	})
@@ -338,11 +394,12 @@ func sendCreate(r *Run, actor string, input map[string]any, again string) (creat
 		Issue   createdIssue `json:"issue"`
 	}
 	if err == nil && json.Unmarshal(data["issueCreate"], &result) == nil && result.Success && result.Issue.Identifier != "" {
-		return result.Issue, nil
+		return result.Issue, false, nil
 	}
 	// the answer may be what was lost, never the ticket
-	if born, lookErr := issueByUUID(r, actor, input["id"].(string)); lookErr == nil && born.Identifier != "" {
-		return born, nil
+	born, lookErr := issueByUUID(r, actor, input["id"].(string))
+	if lookErr == nil && born.Identifier != "" {
+		return born, true, nil
 	}
 	why := "linear took no ticket"
 	if err != nil {
@@ -350,11 +407,14 @@ func sendCreate(r *Run, actor string, input map[string]any, again string) (creat
 	} else if len(errs) > 0 {
 		why = "linear: " + errs[0].Message
 	}
-	return createdIssue{}, &Fail{Msg: why + "; the ticket is not there as far as x can see, and the same call again makes no second one", Next: again}
+	if lookErr != nil {
+		return createdIssue{}, false, &Fail{Msg: why + "; linear did not say whether the ticket is there: the same call again finds it, or makes it, never a second one", Next: again}
+	}
+	return createdIssue{}, false, &Fail{Msg: why + "; the ticket is not there as far as x can see, and the same call again makes no second one", Next: again}
 }
 
 // finishCreate gives the wish lines the ticket's own number, and leaves the text pulled for the next edit
-func finishCreate(r *Run, actor, body string, born createdIssue, isRepeat bool, again string) (any, error) {
+func finishCreate(r *Run, actor, body string, born createdIssue, isRepeat bool, again string) (ordered, error) {
 	id, text := born.Identifier, deref(born.Description)
 	release, err := lockTicket(id)
 	if err != nil {
@@ -416,7 +476,7 @@ func ticketNumber(field, value string) (float64, error) {
 		return 0, fmt.Errorf("--estimate takes a size, %s, or a number — not %q", strings.Join(sizes, " · "), value)
 	case field == "priority" && (err != nil || number < 0 || number > 4 || number != float64(int(number))):
 		return 0, fmt.Errorf("--priority takes a number 0–4, not %q", value)
-	case number < 0:
+	case number < 0 || math.IsNaN(number) || math.IsInf(number, 0):
 		return 0, fmt.Errorf("--%s takes a number, not %q", field, value)
 	}
 	return number, nil

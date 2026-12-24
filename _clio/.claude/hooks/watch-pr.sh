@@ -5,7 +5,7 @@
 # required one never ran (BLOCKED; #120 sat green 2026-10-02 while review:clean had no run; loud only on a stamped head), and once per head when
 # it conflicts with its base (DIRTY or CONFLICTING; bytes#126 sat conflicted over an hour, FRM-363). a cloud/* branch prints when it gains a commit: a cloud session sends no idle
 # notice, so its brief ends by pushing its report there (x:crew-cloud). silence is the normal state.
-# a line starting «~ » is quiet: watch-once logs it and never wakes on it. clio wakes only on a stamped head that is green or blocked, a red check or a conflict (dima's o42: 14 bare replies in one afternoon); the rest reaches her through the member's own [done].
+# a line starting «~ » is quiet: watch-once logs it and never wakes on it. clio wakes only on a stamped head that is green or blocked, a red check or a conflict (dima's o42: 14 bare replies in one afternoon); the rest reaches her through the member's own [done]. a loud line waits until its state stood 30 min.
 # the watch belongs to the pr, never to the codie that opened it (2026-09-28: #112 sat green 30 min
 # after its codie's watch was stopped). a «ready» needs sixth sense's clean on that very head: a pr whose
 # verified sha (written by sixth sense, or clio on a solo lane: `--verified`) differs prints «unverified delta» instead (#82 merged
@@ -20,6 +20,14 @@ VERIFIED="$HOME/.claude/shelf/pr-verified.json"
 seen() { jq -r --arg k "$1" '.[$k] // ""' "$SEEN"; }
 mark() { jq --arg k "$1" --arg v "$2" '.[$k] = $v' "$SEEN" > "$SEEN.tmp" && mv "$SEEN.tmp" "$SEEN"; }
 verified() { jq -r --arg k "$1" '.[$k] // ""' "$VERIFIED"; }
+
+# clio's net for a lane whose coordinator sleeps: a state is loud only once it has stood half an hour, since tilde
+# lands or fixes it within minutes (the 24/7 retro: 44 wakes, none of the 16 while he was away needed her)
+stands() {
+  local kept; kept=$(seen "$1:since")
+  [ "${kept%@*}" = "$2" ] || { kept="$2@$(date +%s)"; mark "$1:since" "$kept"; }
+  [ $(($(date +%s) - ${kept##*@})) -ge "${WATCH_PR_STANDS_S:-1800}" ]
+}
 
 pass() {
   for r in $REPOS; do
@@ -44,6 +52,8 @@ pass() {
         if [ "$state" = green ] && [ "$(seen "$key:green")" != "$sha@$v" ]; then
           if [ -z "$v" ]; then
             echo "~ 🟢 ${r#*/}#$n green on $sha, no stamp yet · $title · $url"
+          elif [ "${v:0:8}" = "$sha" ] && ! stands "$key:green" "$sha"; then
+            continue
           elif [ "${v:0:8}" != "$sha" ]; then
             echo "~ 🟠 ${r#*/}#$n verified ${v:0:8}, head $sha: unverified delta — sixth sense never saw this head · $title · $url"
           else
@@ -51,16 +61,17 @@ pass() {
           fi
           mark "$key:green" "$sha@$v"
         fi
-        if [ "$state" = red ] && [ "$(seen "$key:red")" != "$sha" ]; then
+        if [ "$state" = red ] && [ "$(seen "$key:red")" != "$sha" ] && stands "$key:red" "$sha"; then
           echo "🔴 ${r#*/}#$n red check on $sha · $title · $url"
           mark "$key:red" "$sha"
         fi
-        if [ "$conflict" = conflict ] && [ "$(seen "$key:conflict")" != "$sha" ]; then
+        if [ "$conflict" = conflict ] && [ "$(seen "$key:conflict")" != "$sha" ] && stands "$key:conflict" "$sha"; then
           echo "🔴 ${r#*/}#$n conflict on $sha — it cannot merge until it is rebased onto its base · $title · $url"
           mark "$key:conflict" "$sha"
         fi
         if [ "$state" = blocked ] && [ "$(seen "$key:blocked")" != "$sha@$v" ]; then
           quiet="~ "; [ "${v:0:8}" = "$sha" ] && quiet=
+          [ -z "$quiet" ] && ! stands "$key:blocked" "$sha" && continue
           echo "${quiet}🟠 ${r#*/}#$n checks green on $sha but merge BLOCKED — a required check never ran on this head · $title · $url"
           mark "$key:blocked" "$sha@$v"
         fi

@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T10:12:22Z'
+updated_date: '2026-12-24T11:07:53Z'
 field_updated_at:
-  content: '2026-12-24T10:12:22.407Z'
+  content: '2026-12-24T11:07:53.080Z'
 labels:
   - s
   - clio-main
@@ -42,4 +42,6 @@ Answered 2026-12-22T06:02:52Z
 
 - PK-349:W3301 (2026-12-24 11:52, dima): ❓ where is it better to fold the rule: when developing frontends, avoid layout shifts? They are tricky to describe and to chase, seen only when something happens, moves or the page changes.
 - PK-349:W3302 (2026-12-24 11:52, dima): ❓ look into the CLI codie's ask on the rules line and tell me your view. My take: knowing the CLI's commands upfront is good, like the tools an MCP lists; if it goes to one line, everyone reads the help later anyway, so what is the gain?
+
+- PK-349:W3303 (2026-12-24 13:00, dima): I want you to be fully tail-free and fully chore-free, so let's solve every single tail of yours.
 <!-- SECTION:NOTES:END -->

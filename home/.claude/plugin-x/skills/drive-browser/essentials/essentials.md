@@ -30,6 +30,7 @@ and again at 390 wide (`agent-browser set viewport 390 844`). `tab-walk.sh` need
 - **cursor** — judged on the element the pointer actually lands on at the control's centre:
   clickables `pointer`, slider thumbs `grab`, slider tracks `pointer`. `guide-ui-ux`: the cursor set.
   it judges only controls inside the viewport: scroll a long panel into view and run it again.
+- **outsideLinks** — a link to another host opens in a new tab. `guide-ui-ux`: links that leave.
 - **console + page errors** — `agent-browser console` and `agent-browser errors`, each cleared
   with `--clear` before the pass; any error line fails it.
 - **tab walk** — real Tab presses until focus cycles (cap 200). flags a stop that is zero-size,
