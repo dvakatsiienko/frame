@@ -88,70 +88,90 @@ func askPush(plan any) string {
 
 func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 	t := plan.(pushTarget)
-	name, sha, from := t.Branch, t.Sha, t.From
 	waits := flags["wait-ci"] == true
+	pushed, err := pushSha(r, shaPush{branch: t.Branch, sha: t.Sha, from: t.From, waits: waits, ciStep: "ci", again: "x lane push --apply"})
+	if err != nil {
+		return nil, err
+	}
+	if waits {
+		r.Done(short(t.Sha)+" is green on github", "")
+	} else {
+		r.Done(fmt.Sprintf("%s on origin/%s", short(t.Sha), t.Branch), "x lane pr-open <title> <body-file>")
+	}
+	return pushed, nil
+}
+
+// one sha to one branch, never forced, whatever HEAD is by then: the push of each door that sends one
+type shaPush struct {
+	branch, sha, from string
+	// a wait for github's verdict after it; a remote a peer's later push took past the sha is then as good
+	waits  bool
+	ciStep string
+	// the same push again, for the retry line
+	again string
+}
+
+func pushSha(r *Run, p shaPush) (ordered, error) {
 	// asked again after a peer's push, the remote is past the sha: nothing to push, and its run still answers
 	holds := func(remote string) bool {
-		return remote == sha || waits && remote != "" && holdsCommit(from, name, remote, sha)
+		return remote == p.sha || p.waits && remote != "" && holdsCommit(p.from, p.branch, remote, p.sha)
 	}
 	if err := r.Step("push", "git push", func() (_ string, err error) {
-		if waits {
-			if remote, _ := remoteBranch(".", name); holds(remote) {
-				return "origin/" + name + " holds it already", nil
+		if p.waits {
+			if remote, _ := remoteBranch(p.from, p.branch); holds(remote) {
+				return "origin/" + p.branch + " holds it already", nil
 			}
 		}
-		done, err := checkoutGates(from)
+		done, err := checkoutGates(p.from)
 		if err != nil {
 			return "", err
 		}
 		defer done()
-		leave, err := takePushTurn(from, "x lane push "+name, "x lane push --apply")
+		leave, err := takePushTurn(p.from, "x lane push "+p.branch, p.again)
 		if err != nil {
 			return "", err
 		}
 		defer func() { leave(err) }()
-		pushed, tries := pushRetrying(from, sha+":refs/heads/"+name)
+		pushed, tries := pushRetrying(p.from, p.sha+":refs/heads/"+p.branch)
 		if !pushed.ok {
 			return "", &Fail{Msg: fmt.Sprintf("push failed after %s — the git and hook output is above", plural(tries, "try")),
-				Next: "fix what the pre-push hooks name, then x lane push --apply", Log: nonBlank(pushed.log)}
+				Next: "fix what the pre-push hooks name, then " + p.again, Log: nonBlank(pushed.log)}
 		}
 		if tries > 1 {
-			return fmt.Sprintf("origin/%s, on try %d of %d", name, tries, pushTries), nil
+			return fmt.Sprintf("origin/%s, on try %d of %d", p.branch, tries, pushTries), nil
 		}
-		return "origin/" + name, nil
+		return "origin/" + p.branch, nil
 	}); err != nil {
 		return nil, err
 	}
 	var remote string
 	if err := r.Step("verify", "reading the remote back", func() (string, error) {
 		var err error
-		if remote, err = remoteBranch(".", name); err != nil {
+		if remote, err = remoteBranch(p.from, p.branch); err != nil {
 			return "", err
 		}
 		if !holds(remote) {
-			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", cmp.Or(remote, "empty"), sha), Next: "x lane push --apply"}
+			return "", &Fail{Msg: fmt.Sprintf("remote is %s, HEAD is %s", cmp.Or(remote, "empty"), p.sha), Next: p.again}
 		}
 		return "the remote holds " + short(remote), nil
 	}); err != nil {
 		return nil, err
 	}
-	pushed := ordered{{"branch", name}, {"from", from}, {"remote", remote}, {"sha", sha}}
-	if !waits {
-		r.Done(fmt.Sprintf("%s on origin/%s", short(sha), name), "x lane pr-open <title> <body-file>")
+	pushed := ordered{{"branch", p.branch}, {"from", p.from}, {"remote", remote}, {"sha", p.sha}}
+	if !p.waits {
 		return pushed, nil
 	}
-	if err := r.Step("ci", "waiting for github", func() (string, error) {
-		said, answered, err := waitForCI(from, name, sha)
+	if err := r.Step(p.ciStep, "waiting for github", func() (string, error) {
+		said, answered, err := waitForCI(p.from, p.branch, p.sha)
 		if err != nil {
 			return "", err
 		}
-		cleared := clearOwed(from, answered.HeadSha)
+		cleared := clearOwed(p.from, answered.HeadSha)
 		pushed = append(pushed, kv{"ci", ordered{{"cleared", cleared}, {"conclusion", answered.Conclusion}, {"head", answered.HeadSha}, {"url", answered.URL}}})
 		return said, nil
 	}); err != nil {
 		return nil, err
 	}
-	r.Done(short(sha)+" is green on github", "")
 	return pushed, nil
 }
 
