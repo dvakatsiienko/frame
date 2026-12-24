@@ -121,6 +121,10 @@ func (l *branchLanding) tree() (string, error) {
 	if i < 0 {
 		return "", err
 	}
+	// git still lists a tree whose folder is gone, and nothing uncommitted is left in it
+	if err == nil && !exists(trees[i].path) {
+		return "", nil
+	}
 	return trees[i].path, err
 }
 
@@ -319,6 +323,12 @@ func (l *branchLanding) readRange() (string, error) {
 		return nonBlank(printable(listed))
 	}
 	l.Commits, l.Waiting = name(l.Sha, "--not", "main", "origin/main"), name("main", "--not", "origin/main")
+	// what a first try of this branch left on main here is its own, no peer's
+	for _, piece := range slices.Backward(l.pieces()) {
+		tried := name(piece.tip, "--not", piece.base, "origin/main")
+		l.Commits = append(l.Commits, tried...)
+		l.Waiting = slices.DeleteFunc(l.Waiting, func(commit string) bool { return slices.Contains(tried, commit) })
+	}
 	changed, readErr := gitBytes(l.home, "diff", "--name-only", "--no-renames", "-z", "origin/main", l.Sha)
 	l.Risky, _ = riskyOf(strings.FieldsFunc(string(changed), func(c rune) bool { return c == 0 }))
 	said := plural(len(l.Commits), "commit") + " to land"
@@ -365,7 +375,7 @@ func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
 	}
 	push := "cd " + quote(l.home) + " && x lane push --wait-ci --apply"
 	pushed, err := pushSha(r, shaPush{branch: "main", sha: l.Sha, from: l.home, waits: waits, laterIsGood: true, ciStep: "github", again: push,
-		fix: "fix what it names on " + l.Branch + ", then " + l.again})
+		fix: "fix what it names on " + l.Branch + ", then " + l.again, moved: l.again})
 	l.Pushed = pushed
 	if err != nil {
 		return nil, stoodFail(err, "landed "+short(l.Sha)+" on main here"+pushTold(r, pushed)+": ", l, "")
@@ -403,7 +413,10 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 	if err := l.mainIsFree(); err != nil {
 		return "", err
 	}
+	// main's reflog says whose landing each step was, for the undo of a later try
+	_ = os.Setenv("GIT_REFLOG_ACTION", l.reflogAction())
 	merged, _, err := lockedGit("merge", "-q", "--ff-only", l.Sha)
+	_ = os.Unsetenv("GIT_REFLOG_ACTION")
 	if err != nil {
 		return "", err
 	}
@@ -411,32 +424,4 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 		return "", &Fail{Refused: true, Msg: "git refused the fast-forward, main has not moved — its words are above", Next: l.again, Log: nonBlank(merged.log)}
 	}
 	return "main " + short(l.Main) + " → " + short(l.Sha), nil
-}
-
-// undo reverts the landing's own commits, newest first: a push over main is refused, and a revert stops at a merge commit
-func (l *branchLanding) undo() string {
-	list := func(kind string) []string {
-		listed, _ := gitIn(l.home, "rev-list", "--topo-order", kind, l.Sha, "--not", l.Main, "origin/main")
-		return nonBlank(listed.out)
-	}
-	own := list("--no-merges")
-	for i, sha := range own {
-		own[i] = short(sha)
-	}
-	if len(own) == 0 {
-		return ""
-	}
-	said := "git revert --no-edit " + strings.Join(own, " ") + ", then x lane push --apply"
-	if len(l.Waiting) > 0 {
-		var stays []string
-		for _, commit := range l.Waiting {
-			sha, _, _ := strings.Cut(commit, " ")
-			stays = append(stays, sha)
-		}
-		said += "; what waited on main here goes out with it and stays: " + strings.Join(stays, " ")
-	}
-	if len(list("--merges")) > 0 {
-		said += "; what a merge commit in the range settled by hand is not undone"
-	}
-	return said
 }

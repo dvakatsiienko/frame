@@ -31,6 +31,7 @@ func TestLandAPullRequestWaitsForMainAndItsDeploy(t *testing.T) {
 		{"frame, red", "", false, []mainRunRow{mainRun(9, "ci.yml", "completed", "failure", mergedSha)}, 1, "ci is red"},
 		{"frame, no answer", "", false, []mainRunRow{mainRun(9, "ci.yml", "in_progress", "", mergedSha)}, 3, "neither green nor red"},
 		{"bytes, live", vercel("hq", "success", "Deployment has completed"), true, []mainRunRow{green, deployed}, 0, `"deploy":"live: hq"`},
+		{"bytes, an older deploy that was skipped", vercel("hq", "success", "Deployment has completed"), true, []mainRunRow{green, deployed, mainRun(9, "deploy.yml", "completed", "skipped", mergedSha)}, 0, `"deploy":"live: hq"`},
 		{"bytes, a build that failed", vercel("hq", "failure", "Deployment has failed"), true, []mainRunRow{green, deployed}, 1, "hq's deploy is failure"},
 		{"bytes, still building", vercel("hq", "pending", "building"), true, []mainRunRow{green, deployed}, 3, "hq is still building"},
 		{"bytes, deployed nothing", "", true, []mainRunRow{green, deployed}, 0, `"deploy":"deployed nothing"`},
@@ -64,6 +65,25 @@ func TestLandAPullRequestWaitsForMainAndItsDeploy(t *testing.T) {
 				t.Errorf("undo %q", undo)
 			}
 		})
+	}
+}
+
+// a pull request onto another branch lands there, and nothing of it is said or awaited on main
+func TestLandingAPullRequestOnAnotherBase(t *testing.T) {
+	t.Parallel()
+	w := newMergeWorld(t, "script/foo.ts")
+	pull := repoPath + "/pulls/7"
+	w.mainHistory(vercel("cv", "success", "Deployment has completed"))
+	w.runsAfterTheMerge(mainRun(9, "ci.yml", "completed", "success", runSha(3)))
+	w.hub.pages[pull] = strings.Replace(w.hub.pages[pull], `"base":{"ref":"main"}`, `"base":{"ref":"release"}`, 1)
+	w.hub.pages[repoPath+"/branches/release/protection/required_status_checks"] = `{"contexts":["test","build"]}`
+	gitT(t, w.origin, "branch", "release", "main")
+	w.env = append(w.env, "X_DEPLOY_REPO=o/r", "X_CI_WAIT=300ms", "X_CI_POLL=10ms", "X_KEYS="+keysFixture(t, map[string]string{"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder"}))
+
+	got := w.run(t, "7", "--apply", "--wait-ci")
+
+	if undo := envelopeOf(got).Data.Undo; got.code != 0 || !strings.Contains(undo, "origin release && ") || strings.Contains(got.stdout, `"deploy":"`) {
+		t.Errorf("exit %d, undo %q\n%s", got.code, undo, got.stdout)
 	}
 }
 

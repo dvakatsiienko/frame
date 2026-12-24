@@ -14,6 +14,8 @@ func commitOwed(r *Run, call commitCall) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	on, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
+	call.branch = on.out
 	bump := &heldBump{}
 	if call.bumpName != "" {
 		defer bump.undoOnCut()()
@@ -59,12 +61,11 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	if err := os.Chdir(tree); err != nil {
 		return nil, err
 	}
-	name, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
-	r.Open(name.out)
+	r.Open(call.branch)
 	if !call.push {
 		r.skip("push", "verify", "github")
 	}
-	if err := cmp.Or(refuseCommitPush(tree, name.out, call), refuseStandingOnMain(tree, name.out), dryRefusal(tree, call)); err != nil {
+	if err := cmp.Or(refuseCommitPush(tree, call.branch, call), refuseStandingOnMain(tree, call.branch), dryRefusal(tree, call)); err != nil {
 		return nil, err
 	}
 
@@ -86,8 +87,8 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	}); err != nil {
 		return nil, err
 	}
-	// a merge or a cherry-pick may have started in the wait
-	if err := refuseStandingOnMain(tree, name.out); err != nil {
+	// a merge, a cherry-pick or a switch may have come in the wait
+	if err := cmp.Or(refuseSwitched(call, retry.verb+retry.rest()), refuseStandingOnMain(tree, call.branch)); err != nil {
 		return nil, err
 	}
 	var dryIndex []string
@@ -151,9 +152,9 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 		return dryCommit(r, tree, message, dryIndex, retry.verb+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths, &bump.gitRuns)
+	sha, took, stopped := commitHooked(r, tree, call.branch, message, retry, paths, &bump.gitRuns)
 	if landed = stopped == nil; landed {
-		r.stands, *call.landed = "the commit stands", landedCommit{name.out, sha, tree}
+		r.stands, *call.landed = "the commit stands", landedCommit{call.branch, sha, tree}
 		r.skip("owed-tests")
 	}
 	if landed && isKeptMessage(call.message) {

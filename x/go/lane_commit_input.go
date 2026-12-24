@@ -16,8 +16,10 @@ import (
 // what the caller asked, and where from
 type commitCall struct {
 	msgFile, message, startCwd, repo, bumpName string
-	paths                                      []string
-	dry, push                                  bool
+	// the branch the caller stood on: a peer may switch the checkout while the call waits
+	branch    string
+	paths     []string
+	dry, push bool
 	// filled once the commit is made
 	landed *landedCommit
 }
@@ -119,6 +121,16 @@ func enterMain(repo string) error {
 
 // a commit mid-merge takes no paths, so on the shared main it would conclude somebody's merge under this message, and git refuses
 // one beside a cherry-pick or a revert only once this commit's files are staged into it; x cannot tell whose it is, so its owner ends it with git. a merge on a lane's own branch is that lane's, and lane commit concludes it
+// refuseSwitched stops a commit that would land on the branch a peer switched the checkout to
+func refuseSwitched(call commitCall, retry string) error {
+	on, _ := git("symbolic-ref", "--quiet", "--short", "HEAD")
+	if on.out == call.branch {
+		return nil
+	}
+	return &Fail{Refused: true, Msg: "this checkout went from " + cmp.Or(call.branch, "a detached HEAD") + " to " + cmp.Or(on.out, "a detached HEAD") + " while the commit waited — nothing was committed",
+		Next: "whoever switched it brings it back, or commit from a tree of " + cmp.Or(call.branch, "your own") + ", then " + retry}
+}
+
 func refuseStandingOnMain(root, branch string) error {
 	if branch != "main" {
 		return nil

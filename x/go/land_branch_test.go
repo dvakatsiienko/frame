@@ -138,12 +138,9 @@ func TestLandABranchAndUndoIt(t *testing.T) {
 		t.Errorf("next %q, ci's verdict missing:\n%s", got.next, got.stdout)
 	}
 	undo, _ := got.data["undo"].(string)
-	revert, _, _ := strings.Cut(strings.TrimPrefix(undo, "git "), ", then ")
-	clone := filepath.Join(t.TempDir(), "clone")
-	gitT(t, w.main, "clone", "-q", w.origin, clone)
-	gitT(t, clone, strings.Fields(revert)...)
-	if gitT(t, clone, "rev-parse", "HEAD^{tree}") != gitT(t, clone, "rev-parse", w.old+"^{tree}") || !strings.Contains(undo, "a merge commit") {
-		t.Errorf("the undo line does not bring the old tree back: %s", undo)
+	w.undone(t, undo, w.old)
+	if !strings.HasPrefix(undo, "cd "+quote(realPath(t, w.main))+" && git revert ") || !strings.HasSuffix(undo, " && x lane push --apply") {
+		t.Errorf("run from the lane's tree it must still revert main: %s", undo)
 	}
 	if again := w.land(t); again.code != 0 || again.data["decision"] != landedAlready {
 		t.Errorf("a landed branch: exit %d\n%s", again.code, again.stdout)
@@ -290,7 +287,7 @@ func TestLandABranchThatDoesNotReachGithub(t *testing.T) {
 	}{
 		{"a hook's red", "echo the hook said no; exit 1", "", false, 1, "on main here, not pushed to github: ", "fix what it names on " + landed + ", then " + landDoor},
 		{"a lost connection", "", "", true, 1, "on main here, not pushed to github: ", " && x lane push --wait-ci --apply"},
-		{"a red ci", "", `"status":"completed","conclusion":"failure"`, false, 1, "on main here and pushed: ", "gh run view 7"},
+		{"a red ci", "", `"status":"completed","conclusion":"failure"`, false, 1, "on main here and pushed: ", "gh run view 7 --repo o/r"},
 		{"a silent ci", "", `"status":"queued","conclusion":""`, false, 3, "on main here and pushed: ", " && x lane push --wait-ci --apply"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -336,9 +333,11 @@ func TestLandABranchNamesWhatWaitedOnMain(t *testing.T) {
 	if got.code != 4 || !strings.Contains(got.stdout, "a peer's waiting one") {
 		t.Errorf("exit %d:\n%s", got.code, got.stdout)
 	}
-	if undo := fmt.Sprint(w.land(t, "--apply").data["undo"]); !strings.Contains(undo, "stays: "+short(peers)) || strings.Contains(undo[:strings.Index(undo, ", then")], short(peers)) {
+	undo := fmt.Sprint(w.land(t, "--apply").data["undo"])
+	if !strings.HasSuffix(undo, "stays: "+short(peers)) {
 		t.Errorf("the undo must say the peer's commit stays: %s", undo)
 	}
+	w.undone(t, undo, peers)
 }
 
 func TestLandABranchTakesNoPullRequestFlag(t *testing.T) {

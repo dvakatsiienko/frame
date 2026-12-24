@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"net/http"
 	"net/url"
 	"path/filepath"
 	"slices"
@@ -47,7 +48,11 @@ func waitForCI(from, branch, sha, again string) (string, *ciRun, error) {
 		var answer struct {
 			Runs []ciRun `json:"workflow_runs"`
 		}
-		if _, err := ghFetch(asCodie, api+"/actions/workflows/ci.yml/runs?branch="+url.QueryEscape(branch)+"&per_page=20", &answer); err != nil {
+		status, _, err := ghGet(asCodie, api+"/actions/workflows/ci.yml/runs?branch="+url.QueryEscape(branch)+"&per_page=20", &answer)
+		if status == http.StatusNotFound && !ok(gitIn(from, "cat-file", "-e", sha+":.github/workflows/ci.yml")) {
+			return "", nil, noCIRun{&Fail{Msg: branch + " is pushed, and " + slug + " has no ci.yml, so github starts no ci run", Next: "git ls-tree --name-only " + short(sha) + " .github/workflows/"}}
+		}
+		if err != nil {
 			// github drops a read now and then; the deadline bounds it
 			seen = "github did not answer: " + err.Error()
 		} else {
@@ -144,7 +149,7 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 		named = "its jobs did not read: " + err.Error()
 	}
 	return "", run, &Fail{Msg: fmt.Sprintf("ci is red (%s) on %s: %s", run.Conclusion, on, cmp.Or(named, "no job says why")),
-		Next: fmt.Sprintf("gh run view %d --log-failed", run.ID), Log: said}
+		Next: fmt.Sprintf("gh run view %d --repo %s --log-failed", run.ID, strings.TrimPrefix(api, githubBase()+"/repos/")), Log: said}
 }
 
 // a green head proves every owed commit it holds, whichever lane waited: a session that ended for good never comes back to clear its own
