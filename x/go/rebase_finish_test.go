@@ -282,6 +282,8 @@ func TestAnOntoRerunFinishesOnTheNewestMain(t *testing.T) {
 			gitT(t, w.clone, "fetch", "-q", "origin")
 			base = gitT(t, w.clone, "merge-base", "origin/main", "HEAD")
 			w.mainMoves(t, "clash.txt", "main's second line\n")
+		} else {
+			w.mainMoves(t, "later.txt", "later\n")
 		}
 		stopped := w.run(t, "--onto", base, "--apply")
 		if isBaseOnMain {
@@ -289,8 +291,8 @@ func TestAnOntoRerunFinishesOnTheNewestMain(t *testing.T) {
 				continueByHand(t, w)
 			}
 		} else {
-			// over the squash itself, so a replay of main's own commits would stop
-			w.mainMoves(t, "mine.txt", "main's newer change\n")
+			// over its own line, so a replay of main's own commits would stop
+			w.mainMoves(t, "later.txt", "newer\n")
 			continueByHand(t, w)
 		}
 
