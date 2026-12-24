@@ -206,6 +206,41 @@ func TestPatchATicketRefusesWhatASignHolds(t *testing.T) {
 	}
 }
 
+// FRM-786 exits 43 and 44
+func TestPatchTakesNoWishNumberTwice(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, patchWish)
+	if envelope, code := w.patch("* W2 (dima): mine", "add-line", "FRM-1", "--part", "wish"); code != 0 {
+		t.Fatalf("exit %d, %v", code, envelope)
+	}
+	body := w.body()
+	for _, line := range []string{"* W2 (dima): a peer's", "* FRM-1:W1 (dima): again"} {
+		if envelope, code := w.patch(line, "add-line", "FRM-1", "--part", "wish"); code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "W3") || w.body() != body {
+			t.Errorf("%s: exit %d, %v", line, code, envelope["error"])
+		}
+	}
+	old := w.at("old.md")
+	write(t, old, "* W2 (dima): mine\n")
+	if envelope, code := w.patch("* W2 (dima): mine, reworded", "change-line", "FRM-1", "--from-file", old); code != 0 {
+		t.Errorf("its own line reworded: exit %d, %v", code, envelope)
+	}
+	if envelope, code := w.patch("* FRM-9:W1 (dima): theirs", "add-line", "FRM-1", "--part", "wish"); code != 0 {
+		t.Errorf("another ticket's number: exit %d, %v", code, envelope)
+	}
+}
+
+func TestPatchChangesNoSignersLine(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"🚀 dispatched 2026-12-24 — a lane", "✍️ signed 2026-12-24", "merge: pre-approved"} {
+		w := newPullWorld(t, patchWish+line+"\n")
+		body, old := w.body(), w.at("old.md")
+		write(t, old, line+"\n")
+		if envelope, code := w.patch("a word", "change-line", "FRM-1", "--from-file", old); code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "belongs to a sign") || w.body() != body {
+			t.Errorf("%s: exit %d, %v", line, code, envelope["error"])
+		}
+	}
+}
+
 func TestPatchNeverDropsAWish(t *testing.T) {
 	t.Parallel()
 	w := newPullWorld(t, patchWish)

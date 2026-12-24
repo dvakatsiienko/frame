@@ -212,7 +212,7 @@ func TestCommitTakesAFolderWithMoreFilesThanACommandLineHolds(t *testing.T) {
 // «the hook's own lines are below» over a commit that never reached a hook sends its reader to the wrong place
 func TestAGitThatDidNotStartIsNoHookRed(t *testing.T) {
 	t.Parallel()
-	_, _, err := lockedGitFed("", &sync.Mutex{}, "status", strings.Repeat("a", 4<<20))
+	_, _, err := lockedGitFed("", &sync.Mutex{}, func(result) {}, "status", strings.Repeat("a", 4<<20))
 	if fail, isFail := errors.AsType[*Fail](err); !isFail || !strings.Contains(fail.Msg, "git status did not start") {
 		t.Errorf("answers %v, want git named as not started", err)
 	}

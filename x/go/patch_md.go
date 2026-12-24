@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -300,8 +301,9 @@ func patchTicket(r *Run, id string, patch linePatch, flags Flags) (any, error) {
 	if strings.ContainsAny(what, "\r\n") {
 		return nil, usageFail("--changed is one line", "x patch-md --help")
 	}
-	if at := slices.IndexFunc(patch.add, signerLine.MatchString); at >= 0 {
-		return nil, &Fail{Refused: true, Msg: "«" + strings.TrimSpace(patch.add[at]) + "» belongs to a sign: this verb never writes one; nothing was written", Next: "ticket-sign.ts signs, x lane dispatch dispatches"}
+	touched := slices.Concat(patch.add, patch.old)
+	if at := slices.IndexFunc(touched, signerLine.MatchString); at >= 0 {
+		return nil, &Fail{Refused: true, Msg: "«" + strings.TrimSpace(touched[at]) + "» belongs to a sign: this verb never writes one, nor changes it; nothing was written", Next: "ticket-sign.ts signs, x lane dispatch dispatches"}
 	}
 	actor, err := actorOf(flags)
 	if err != nil {
@@ -340,10 +342,45 @@ func patchTicket(r *Run, id string, patch linePatch, flags Flags) (any, error) {
 	return append(out, wrote.notes()...), nil
 }
 
+// takesANumber says which wish number a new line would hold beside another line, and the next free one
+func (p linePatch) takesANumber(id, body string) string {
+	stands := ownWishes(id, body)
+	for _, name := range ownWishes(id, strings.Join(p.old, "\n")) {
+		if at := slices.Index(stands, name); at >= 0 {
+			stands = slices.Delete(stands, at, at+1)
+		}
+	}
+	free := 1
+	for _, name := range slices.Concat(ownWishes(id, body), citedOf(id, body)) {
+		n, _ := strconv.Atoi(name[1:])
+		free = max(free, n+1)
+	}
+	for _, name := range ownWishes(id, strings.Join(p.add, "\n")) {
+		if slices.Contains(stands, name) {
+			return fmt.Sprintf("another line holds %s already, the next free number is W%d", name, free)
+		}
+		stands = append(stands, name)
+	}
+	return ""
+}
+
+// citedOf is each of the ticket's own numbers a text names at all: a verdict or a struck line may hold one no wish line does
+func citedOf(id, text string) (names []string) {
+	for wish := range citedIDs(id, text) {
+		if name, isOwn := strings.CutPrefix(wish, id+":"); isOwn {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 // patchBody changes a ticket's text and, on a signed one, adds the ✏️ line that says so with the new text's hash
 func patchBody(id, body, what string, patch linePatch) (patched, error) {
 	refuse := func(why, next string) (patched, error) {
 		return patched{}, &Fail{Refused: true, Msg: id + ": " + why + "; nothing was written", Next: next}
+	}
+	if why := patch.takesANumber(id, body); why != "" {
+		return refuse(why, "the same call with that number")
 	}
 	done, why := patch.apply(body)
 	if why != "" {

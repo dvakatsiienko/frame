@@ -100,9 +100,12 @@ func openPrOnBase(as, slug, ref string) string {
 	return ""
 }
 
-// main carries a commit when git cherry finds its patch there, or merging it would change nothing (onMain)
+// main carries a commit it did not take back when git cherry finds its patch there, or merging it would change nothing (onMain)
 func mainCarries(main string) func(sha string) bool {
 	return func(sha string) bool {
+		if takenBackBy(main, sha, "") != "" {
+			return false
+		}
 		// git cherry skips merge commits, so a branch holding one is read by onMain alone
 		merges, _ := gitIn(main, "rev-list", "--merges", "origin/main.."+sha)
 		cherry, _ := gitIn(main, "cherry", "origin/main", sha)

@@ -21,6 +21,11 @@ func unmergedStay(tree, branch, main string) string {
 	switch {
 	case !head.ok || !ahead.ok || !local.ok:
 		return "git rev-list failed"
+	}
+	if by := takenBackBy(main, head.out, branch); by != "" {
+		return "main took its landing back, " + short(by)
+	}
+	switch {
 	case ahead.out == "" || mainCarries(main)(head.out):
 		return ""
 	}

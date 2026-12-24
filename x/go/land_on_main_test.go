@@ -61,6 +61,9 @@ func TestLandAPullRequestWaitsForMainAndItsDeploy(t *testing.T) {
 				t.Errorf("sends the caller to land it again: %q", got.next)
 			}
 			undo := envelopeOf(got).Data.Undo
+			if !strings.HasPrefix(undo, "cd "+quote(realPath(t, w.clone))+" && ") {
+				t.Errorf("run from any tree it must revert main: %q", undo)
+			}
 			if !strings.Contains(undo, "git pull --ff-only origin main && git revert --no-edit "+short(mergedSha)+",") || !strings.Contains(undo, "until dima lifts it") {
 				t.Errorf("undo %q", undo)
 			}

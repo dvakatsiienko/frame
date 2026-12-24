@@ -203,3 +203,24 @@ func TestCommitDryBumpLeavesNoTrace(t *testing.T) {
 		t.Errorf("a dry run left the manifest %q, the index %q", read(t, manifest), gitT(t, dir, "ls-files", "-s"))
 	}
 }
+
+// a peer's commit of the same manifest, made while this call's tests ran, is not this call's
+func TestACutBumpNamesOnlyItsOwnCommit(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	for name, c := range map[string]struct {
+		ends string
+		says bool
+	}{"cut in its hook, a peer committed": {"exit 1", false}, "cut after its own commit": {"exit 0", true}} {
+		t.Run(name, func(t *testing.T) {
+			write(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json"), name)
+			gitT(t, dir, "add", ".")
+			gitT(t, dir, "commit", "-q", "-m", "a peer's bump")
+			held := &heldBump{tree: dir, target: &bumpTarget{manifest: filepath.Join(dir, "plug/.claude-plugin/plugin.json")}, rel: "plug/.claude-plugin/plugin.json", inHead: "what stood before"}
+			_, _, err := lockedGitFed("", &held.gitRuns, held.commitMade, "-C", dir, "-c", "core.hooksPath=/dev/null", "-c", "alias.end=!git commit --allow-empty -m mine && "+c.ends, "end")
+			if err != nil || (held.made != "") != c.says {
+				t.Errorf("made %q, %v", held.made, err)
+			}
+		})
+	}
+}

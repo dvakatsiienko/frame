@@ -59,17 +59,18 @@ func (l *branchLanding) undo() string {
 	for _, piece := range slices.Backward(l.pieces()) {
 		// what github's main held came in with the branch, and stays; the main of then, not the one of now
 		base, github := piece.base, say("merge-base", piece.tip, "origin/main")
-		parent, tree := short(base), ""
+		parent, tree, past := short(base), "", short(base)
 		switch {
 		case l.has(base, github):
 		case l.has(github, base):
-			base, parent = github, short(github)
+			base, parent, past = github, short(github), short(github)
 		default:
 			both, _ := gitIn(l.home, "merge-tree", "--write-tree", base, github)
 			if !both.ok {
 				return byHand()
 			}
 			parent, tree = fmt.Sprintf(`"$(git commit-tree -p %s -m main "$(git merge-tree --write-tree %s %s)")"`, short(base), short(base), short(github)), both.out
+			past += " " + short(github)
 		}
 		if tree == "" {
 			tree = say("rev-parse", base+"^{tree}")
@@ -82,7 +83,7 @@ func (l *branchLanding) undo() string {
 			return byHand()
 		}
 		left = reverted.out
-		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)), short(piece.tip)))
+		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)+", past "+past), short(piece.tip)))
 	}
 	if len(made) == 0 {
 		return ""
