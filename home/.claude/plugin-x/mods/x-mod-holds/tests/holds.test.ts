@@ -162,8 +162,14 @@ function world(on: On) {
     }
     if (!e.init?.cwd?.startsWith('/repo'))
       return out('', 128, 'fatal: not a git repository');
-    const file = String(args.at(-1));
-    const state = files.get(file);
+    const spec = String(args.at(-1));
+    const file = spec.replace(':(literal)', '');
+    // as git reads a spec: brackets are a glob unless it says literal
+    const glob = new RegExp(`^${ file.replaceAll('.', '\\.') }$`);
+    const state =
+      spec === file
+        ? [ ...files ].find(([ name ]) => glob.test(name))?.[ 1 ]
+        : files.get(file);
     if (args[ 0 ] === 'status') await fire('status');
     if (args[ 0 ] === 'status')
       return out(
@@ -1127,6 +1133,42 @@ test("a holds file that does not open outlives another session's start, one that
 });
 
 // two subagents of one session: the second edit runs whole while the first one's write is in flight
+for (const how of [ 'prompt', 'turn', 'edit', 'commit', '/clear' ] as const)
+  test(`a session's own holds file that does not open outlives its ${ how }`, async ($, on) => {
+    mock.store(on);
+    const w = world(on);
+    await w.as($, A);
+    await edit($, w, '/repo/x.ts');
+    const own = `${ SHELF }/${ A }.json`;
+    w.shut.add(own);
+    if (how === 'prompt') await $.prompt.submit({ text: 'go on' } as never);
+    if (how === 'turn') await endTurn($);
+    if (how === 'edit') await edit($, w, '/repo/z.ts');
+    if (how === 'commit')
+      await $.tool.call({ command: 'git commit -m x', tool: 'Bash' });
+    if (how === '/clear')
+      await $.command.run({ args: '', command: 'clear' } as never);
+    w.shut.delete(own);
+    const left = held(w, A);
+    await w.as($, B);
+    const rival = await edit($, w, '/repo/x.ts');
+    expect({ isRefused: rival.deny !== undefined, left }).toEqual({
+      isRefused: true,
+      left:      [ '/repo/x.ts' ],
+    });
+  });
+
+test('a committed file with brackets in its path is free, though a peer edits the file a glob of it names', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  await w.as($, A);
+  await edit($, w, '/repo/app/[id]/p.tsx');
+  w.files.delete('/repo/app/[id]/p.tsx');
+  w.files.set('/repo/app/i/p.tsx', 'modified');
+  await endTurn($);
+  expect(w.shelf(A)).toBe(undefined);
+});
+
 test('two edits of one session at once both keep their hold in the file', async ($, on) => {
   mock.store(on);
   const w = world(on);

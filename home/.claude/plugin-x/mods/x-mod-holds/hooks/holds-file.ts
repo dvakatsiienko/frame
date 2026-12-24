@@ -94,7 +94,8 @@ export async function allHolds($: EngineInterface) {
   return files;
 }
 
-// this session's file changed in one step: read, change, written whole; a change that answers undefined removes it
+// this session's file changed in one step: read, change, written whole; a change that answers undefined removes it. a file that stands
+// and does not open is left as it is, its own session's too: what it holds is not known
 export function changeHolds<T>(
   $: EngineInterface,
   sid: string,
@@ -104,12 +105,23 @@ export function changeHolds<T>(
 ) {
   return shelfQueue(async () => {
     const path = `${ await holdsDir($) }/${ sid }.json`;
-    const { file, out } = await change(await readHolds($, path));
+    const text = await $.fs.read(path).catch(() => undefined);
+    if (text === undefined && (await isStanding($, sid)))
+      throw new Error("this session's holds file does not open");
+    const { file, out } = await change(
+      text === undefined ? undefined : parseHolds(text),
+    );
     if (!file) await $.process.run([ 'rm', '-f', path ]);
     else await writeWhole($, proc?.pid ?? 0, path, `${ JSON.stringify(file) }\n`);
 
     return out;
   });
+}
+
+async function isStanding($: EngineInterface, sid: string) {
+  const files = await $.fs.list(await holdsDir($)).catch(() => []);
+
+  return files.some((f) => f.name === `${ sid }.json`);
 }
 
 // the pass keys of the build before A5-4, which kept a session's passes in this store; nothing else prunes them
