@@ -859,6 +859,11 @@
   - given that refusal, then its text and its `next` name clio's `clio:shape-lane` and never send the caller to dima: signing is clio's since his 24 Nov tick (FRM-700)
   - given a file with no sign line and no grant, then exit 0 with no read of linear; a linear that does not read counts the file as new, exit 1
   - decision: the grant is readSign's own (`signGrant`), so the merge door and the guard's judge never disagree
+- ⬜ `x linear create` makes a ticket whole, and never twice (FRM-786)
+  - given a call that lacks a team, title, body, project, milestone, priority, size, the executor or the kind label, or the body's run marker, or names one linear does not know, when it runs, then one refusal names every one with what would pass and nothing that writes is sent; `--no-project` and `--no-milestone` say it on purpose, a size may be left out beside `--label 'needs human'`, and a body with a `## signed` heading is refused
+  - given a whole call, then the ticket is put into the team's Triage state by name, a clio's own label added, and the text stands pulled in the `file` the answer names, so the next edit needs no pull
+  - given a wish section whose lines open with `W1` or a placeholder (`FRM-N`, `FRM-NN`, `FRM-NNN`, `FRM-NEW`, the same for BYT), then a second write puts the ticket's own number there; the same words anywhere else, or in a fence, stay
+  - given the answer of a sent create, or the numbering write, lost, when the same call runs again within 14 days, then it finds that ticket by the id x made and kept before the send, does what was left and says `isRepeat`; a look that does not answer stops it
 - ✅ `x linear set` updates a ticket by names, in one write
   - given `--estimate XS|S|M` (1 · 2 · 3) or a number, then that estimate goes out; any other word is refused naming XS · S · M (FRM-399)
   - given `--state`, `--priority`, `--estimate`, `--parent FRM-N`, `--project`, `--milestone`, `--delegate codie|clio`, `--add-label`, `--remove-label` — names, never ids

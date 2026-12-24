@@ -1051,6 +1051,77 @@
       ]
     },
     {
+      "args": [],
+      "flags": {
+        "as": {
+          "description": "the member to act as; clio's session defaults to clio, any other agent to codie, dima's terminal to dima",
+          "type": "string",
+          "value": "member"
+        },
+        "body-file": {
+          "description": "the ticket's text, its run marker included; a wish line's W1 or FRM-N:W1 gets the new number",
+          "type": "string",
+          "value": "file"
+        },
+        "estimate": {
+          "description": "the size, XS · S · M (1 · 2 · 3), or a number; may be left out with --label 'needs human'",
+          "type": "string",
+          "value": "size"
+        },
+        "label": {
+          "description": "label names, comma-separated or the flag repeated: one of agent or human, one of the kind, any other",
+          "type": "string",
+          "value": "names",
+          "repeats": true
+        },
+        "milestone": {
+          "description": "a milestone of the project, by name",
+          "type": "string",
+          "value": "name"
+        },
+        "no-milestone": {
+          "description": "the ticket has no milestone on purpose",
+          "type": "boolean"
+        },
+        "no-project": {
+          "description": "the ticket has no project on purpose",
+          "type": "boolean"
+        },
+        "parent": {
+          "description": "the parent ticket, FRM-N or BYT-N",
+          "type": "string",
+          "value": "id"
+        },
+        "priority": {
+          "description": "0 none, 1 urgent, 2 high, 3 medium, 4 low",
+          "type": "string",
+          "value": "0-4"
+        },
+        "project": {
+          "description": "a project, by name",
+          "type": "string",
+          "value": "name"
+        },
+        "team": {
+          "description": "the team's key, FRM or BYT",
+          "type": "string",
+          "value": "key"
+        },
+        "title": {
+          "description": "the ticket's title",
+          "type": "string",
+          "value": "text"
+        }
+      },
+      "name": "linear create",
+      "needsApply": false,
+      "purpose": "create a ticket whole, in Triage: every missing or unknown field named before anything is sent; safe to repeat",
+      "touches": [
+        "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
+        "~/.local/state/x/linear/created: each new ticket's id, kept before the send for 14 days"
+      ]
+    },
+    {
       "args": [
         {
           "description": "the ticket id, FRM-N or BYT-N",

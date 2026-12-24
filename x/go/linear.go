@@ -379,7 +379,7 @@ func linearRead(r *Run, args []string, flags Flags) (any, error) {
 	}
 	noteReads(read)
 	data := ordered{{"actor", actor}, {"tickets", read}}
-	if name, isPart := flags["part"].(string); isPart {
+	if name, _ := flags["part"].(string); name != "" {
 		parts, err := readParts(read, name)
 		if err != nil {
 			return nil, err

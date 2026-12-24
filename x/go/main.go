@@ -94,6 +94,7 @@ var impls = map[string]Impl{
 	"linear list":                 {Run: linearList},
 	"linear body":                 {Run: linearBody, Undone: "nothing was written"},
 	"linear sign-check":           {Run: linearSignCheck},
+	"linear create":               {Run: linearCreate, Undone: "nothing was created"},
 	"linear set":                  {Run: linearSet, Undone: "nothing was changed"},
 	"linear link":                 {Run: linearLink, Undone: "no relation was made"},
 	"linear unlink":               {Run: linearUnlink, Undone: "no relation was removed"},
