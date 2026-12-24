@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T12:13:20Z'
+updated_date: '2026-12-24T14:07:38Z'
 field_updated_at:
-  content: '2026-12-24T12:13:20.240Z'
+  content: '2026-12-24T14:07:38.410Z'
 labels:
   - s
   - clio-main
@@ -33,7 +33,8 @@ Answered 2026-12-22T06:02:52Z
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
-- [ ] #2 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #2 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
+- [ ] #3 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes

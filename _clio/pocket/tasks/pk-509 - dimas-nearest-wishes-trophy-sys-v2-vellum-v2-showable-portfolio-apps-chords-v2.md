@@ -26,7 +26,7 @@ workflow_history:
 his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on his word. refreshed 24 Dec 13:15 against the tickets.
 
 ## runs now, needs nothing from him
-1. the CLI lane: its last daily pains (FRM-786), a second hunt over it, two nets from the retro (FRM-792), tests that reuse a green result (FRM-790), fewer GitHub minutes (FRM-760), then atelier as a public gallery (BYT-123)
+1. the CLI lane: its last daily pains (FRM-786), a second hunt over it, two nets from the retro (FRM-792), tests that reuse a green result (FRM-790), fewer GitHub minutes (FRM-760)
 2. the vellum lane: settled asks stay settled and step aside, he moves and resizes, his first own drawing, then his ten ticked fixes (FRM-614)
 3. the CV: two wordings, a favicon of its own, links in a new tab (BYT-36)
 
@@ -35,6 +35,7 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 2. chords, keep or close (W5, W9 to W13): homework ~/frame/.scratch/dima-planning/chords-hotkeys.md. FRM-255, FRM-277
 3. the 24/7 mode and autopilot, one talk (PK-511, FRM-644)
 4. the home folder, frame turning private (FRM-769, FRM-761 first)
+5. atelier's gallery, an idea only: groom what it is with him first, nothing built (BYT-123); today if he likes
 
 ## when he says so
 - vellum's new design (W3, W17)
