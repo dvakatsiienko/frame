@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -108,10 +109,7 @@ func commitsOfBranch(repo, branch string) ownCommits {
 		return len(own.steps) > 0 && step.at >= own.steps[0].at
 	})
 	own.steps = append(onOrigin, own.steps...)
-	at := repo + " " + gitSha(repo, "origin/main") + " " + gitSha(repo, localMain)
-	for _, step := range own.steps {
-		at += " " + step.sha + strconv.FormatInt(step.at, 10)
-	}
+	at := fmt.Sprint(repo, gitSha(repo, "origin/main"), gitSha(repo, localMain), own.steps)
 	if read, ok := ownRead.Load(at); ok {
 		return read.(ownCommits)
 	}
