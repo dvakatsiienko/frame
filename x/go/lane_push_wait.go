@@ -122,10 +122,9 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 	if run.Conclusion == "success" {
 		return fmt.Sprintf("green after %s, %s", took.Round(time.Second), on), run, nil
 	}
-	var answer runJobs
-	_, err := ghFetch(asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs", api, run.ID), &answer)
+	jobs, err := ghPages[runJob](asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs", api, run.ID), "jobs")
 	var failed, said []string
-	for _, job := range answer.Jobs {
+	for _, job := range jobs {
 		if !isRedConclusion(job.Conclusion) {
 			continue
 		}

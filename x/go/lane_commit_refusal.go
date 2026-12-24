@@ -31,25 +31,24 @@ var (
 	hookTimedOut   = regexp.MustCompile(`(?m)^\s*(?:Error|TestTimeoutError): (timed out after \d+ ms|Test timed out in \d+ms)|^  \^ (?:this test timed out after \d+ms|a \S+ hook timed out for this test)\.`)
 )
 
-// a load flake, never a real red: only the test gates failed, and every row they failed carries the runner's timeout
+// a load flake, never a real red: only the test gates failed, and each one's failed rows all carry the runner's timeout
 // line. 5 s bounds red the gate at load 10–22 on a commit that is fine (FRM-470)
 func timeoutOnly(log string) bool {
 	log = ansiColor.ReplaceAllString(log, "")
-	if reds, isRunner := redChecks(log); isRunner {
-		var said []string
-		for _, red := range reds {
-			if red.name != "test" && red.name != "mods-test" {
-				return false
-			}
-			for _, line := range red.lines {
-				said = append(said, turboTaskLabel.ReplaceAllString(line, ""))
-			}
-		}
-		log = strings.Join(said, "\n")
+	reds, isRunner := redChecks(log)
+	if !isRunner {
+		return allRowsTimedOut(strings.Split(log, "\n"))
 	}
+	return len(reds) > 0 && !slices.ContainsFunc(reds, func(red redCheck) bool {
+		return red.name != "test" && red.name != "mods-test" || !allRowsTimedOut(red.lines)
+	})
+}
+
+func allRowsTimedOut(lines []string) bool {
 	// vitest groups rows with one error under several FAIL lines, so a group is read, never a count
 	rows, open := 0, false
-	for line := range strings.SplitSeq(log, "\n") {
+	for _, line := range lines {
+		line = turboTaskLabel.ReplaceAllString(line, "")
 		switch {
 		// bun words each timeout under its own row, and a file that did not load has no row at all
 		case open && strings.HasPrefix(line, "(fail) "), strings.HasPrefix(line, "# Unhandled error between tests"):
@@ -125,32 +124,6 @@ func redChecks(log string) (reds []redCheck, isRunner bool) {
 		}
 	}
 	return reds, true
-}
-
-const (
-	redLinesKept = 20
-	// a test's error line stands above what it expected and what it read
-	redLinesAfter = 7
-)
-
-// what one red check says of its red: all of a short print, else the lines that read as a red and the few under each, else its last ones
-func (red redCheck) why() []string {
-	lines := nonBlank(strings.Join(red.lines, "\n"))
-	if len(lines) > redLinesKept {
-		var said []string
-		for i, until := 0, 0; i < len(lines) && len(said) < 2*redLinesKept; i++ {
-			if isRed(lines[i]) {
-				until = i + redLinesAfter
-			}
-			if until > 0 && i <= until {
-				said = append(said, lines[i])
-			}
-		}
-		if len(said) > 0 {
-			return said
-		}
-	}
-	return lines[max(0, len(lines)-redLinesKept):]
 }
 
 func isRed(line string) bool { return hookRed.MatchString(line) && !noneFail.MatchString(line) }
