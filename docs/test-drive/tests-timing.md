@@ -34,6 +34,7 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 - 2026-12-23 · 3697330e · `TestSmnReachesTheThreadThroughTheRealShell` · «?» · 9 · «?»
 - 2026-12-24 · 392adaf1 · `TestATreeWithAProcessInItStays`, green on the Mac, red on Linux · yes · 15 · a Linux run before the landing
 - 2026-12-24 · e1264e06 · `TestALandingNamesATreeThatStayed`, Linux has no `trash` · yes · 15 · a Linux run before the landing
+- 2026-12-24 · a7e11bec · «every binary a test execs is installed by the ci job», after the test machine's cache clean · «?» · 12 · the same test at the piece's end
 
 ## rounds
 
