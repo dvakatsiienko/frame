@@ -38,6 +38,8 @@ type updateEvent struct {
 	Away     bool `json:"away,omitempty"`
 	// no door told it: the check on his return found it
 	Found bool `json:"foundByCheck,omitempty"`
+	// the checkout a branch landed in, on its own record alone: the news is true once origin holds the sha
+	Home string `json:"home,omitempty"`
 	// a print or a «seen»: whose session, whether it began the list anew, and the events of each number it covered
 	Session string        `json:"session,omitempty"`
 	IsFirst bool          `json:"isFirst,omitempty"`
@@ -68,18 +70,26 @@ func (e updateEntry) needsHim() bool {
 	return slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.NeedsHim })
 }
 
-// words are the entry's unseen lines, the newest first, each once; a title stands only while no line says more
+// said is one line of news; a title alone says what happened to it
+func (u updateEvent) said() string {
+	if happened := map[string]string{"landing": "landed: ", "landed": "its lane is over: ", "close": "closed: "}[u.Source]; u.NoWords {
+		return happened + u.Text
+	}
+	return u.Text
+}
+
+// words are the entry's unseen lines, the newest first, each once. a «seen» covers all of them, so each is printed; only a lane's end
+// with no words goes unsaid beside other news of its ticket
 func (e updateEntry) words() (words []string, noWords bool) {
 	news := slices.Clone(e.unseen)
 	slices.SortStableFunc(news, func(a, b updateEvent) int { return cmp.Compare(b.At, a.At) })
-	if told := slices.DeleteFunc(slices.Clone(news), func(u updateEvent) bool { return u.NoWords }); len(told) > 0 {
-		news = told
-	} else {
-		noWords = true
-	}
+	noWords = true
+	isLaneEnd := func(u updateEvent) bool { return u.NoWords && u.Source == "landed" }
+	isOnlyLaneEnds := !slices.ContainsFunc(news, func(u updateEvent) bool { return !isLaneEnd(u) })
 	for _, u := range news {
-		if !slices.Contains(words, u.Text) {
-			words = append(words, u.Text)
+		noWords = noWords && u.NoWords
+		if said := u.said(); (isOnlyLaneEnds || !isLaneEnd(u)) && !slices.Contains(words, said) {
+			words = append(words, said)
 		}
 	}
 	return words, noWords
@@ -100,7 +110,7 @@ func (e updateEntry) row() ordered {
 	for _, mark := range []struct {
 		key  string
 		isOn bool
-	}{{"needsHim", e.needsHim()}, {"noWords", noWords}, {"foundByCheck", !slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return !u.Found })}} {
+	}{{"needsHim", e.needsHim()}, {"noWords", noWords}, {"foundByCheck", slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.Found })}} {
 		if mark.isOn {
 			row = append(row, kv{mark.key, true})
 		}
@@ -124,6 +134,9 @@ func landingsPath() string {
 	return ""
 }
 
+// a holder writes a few lines and lets go; one that is stopped must not hold a landing or a close with it
+const updatesLockWait = 5 * time.Second
+
 func lockUpdates() (release func(), err error) {
 	path := updatesPath()
 	if path == "" {
@@ -136,8 +149,14 @@ func lockUpdates() (release func(), err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
-		return nil, errors.Join(err, lock.Close())
+	for until := time.Now().Add(durationEnv("X_UPDATES_LOCK_WAIT", updatesLockWait)); ; time.Sleep(20 * time.Millisecond) {
+		err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, syscall.EWOULDBLOCK) && !errors.Is(err, syscall.EINTR) || time.Now().After(until) {
+			return nil, errors.Join(fmt.Errorf("its lock %s: %w", path+".lock", err), lock.Close())
+		}
 	}
 	return func() { _ = lock.Close() }, nil
 }
@@ -280,7 +299,16 @@ func callerName() string {
 	return ""
 }
 
-// addUpdate writes one line of news; a door that runs again with the same words within a day tells nothing new
+// isToldBy: a door that runs again with the same words within a day tells nothing new, nor does one with no words whose landing a
+// check found by its record while the door still waited for ci
+func (u updateEvent) isToldBy(old updateEvent) bool {
+	if old.Kind != "added" || old.Source != u.Source || old.Sha != u.Sha {
+		return false
+	}
+	return u.Sha != "" && u.NoWords || old.Ticket == u.Ticket && old.Text == u.Text && old.NeedsHim == u.NeedsHim && u.At-old.At < (24*time.Hour).Milliseconds()
+}
+
+// addUpdate writes one line of news
 func addUpdate(u updateEvent) (added updateEvent, isNew bool, err error) {
 	release, err := lockUpdates()
 	if err != nil {
@@ -293,11 +321,7 @@ func addUpdate(u updateEvent) (added updateEvent, isNew bool, err error) {
 		if err != nil {
 			return u, false, err
 		}
-		isTold := func(old updateEvent) bool {
-			return old.Kind == "added" && old.Source == u.Source && old.Ticket == u.Ticket && old.Text == u.Text && old.Sha == u.Sha &&
-				old.NeedsHim == u.NeedsHim && u.At-old.At < (24*time.Hour).Milliseconds()
-		}
-		if slices.ContainsFunc(events, isTold) {
+		if slices.ContainsFunc(events, u.isToldBy) {
 			return u, false, nil
 		}
 	}
@@ -313,19 +337,28 @@ func tellOperator(flags Flags, u updateEvent, title func() string) {
 	if u.Text == "" {
 		u.Text, u.NoWords = cmp.Or(title(), u.Ticket), true
 	}
-	if u.Sha != "" {
-		record := u
-		record.Kind, record.At = "landing", time.Now().UnixMilli()
-		if err := appendEvents(landingsPath(), record); err != nil {
-			fmt.Fprintln(os.Stderr, "warning: the landing's own record was not written: "+err.Error())
-		}
-	}
 	if _, _, err := addUpdate(u); err != nil {
 		fmt.Fprintln(os.Stderr, "warning: it stands, but dima's list of updates did not take it: "+err.Error())
 		return
 	}
 	if u.NoWords {
 		fmt.Fprintln(os.Stderr, "dima's list holds this by its title alone: say it in one plain line by --tell '<line>' next time, or now by x operator-updates add")
+	}
+}
+
+// recordLanding is written before anything that waits, so a landing whose call is killed is still found by the check
+func recordLanding(flags Flags, u updateEvent) {
+	if updatesPath() == "" {
+		return
+	}
+	u.Kind, u.At, u.Source, u.NeedsHim = "landing", time.Now().UnixMilli(), "landing", flags["needs-him"] == true
+	if told := strings.TrimSpace(flagString(flags, "tell")); told != "" {
+		u.Text = told
+	} else {
+		u.NoWords = true
+	}
+	if err := appendEvents(landingsPath(), u); err != nil {
+		fmt.Fprintln(os.Stderr, "warning: the landing's own record was not written: "+err.Error())
 	}
 }
 
@@ -392,6 +425,8 @@ func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 	if err := appendEvents(updatesPath(), note); err != nil {
 		return nil, updatesUnread(err)
 	}
+	// a terminal that stopped would keep the list from every other thread
+	release()
 	if r.human && len(lines) > 0 {
 		r.Show(lines, 0)
 	}

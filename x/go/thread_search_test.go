@@ -85,13 +85,16 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 		spoken(13, `"type":"user","message":{"content":"a plum notice"},"origin":{"kind":"task-notification"}`),
 		spoken(14, `"type":"user","isMeta":true,"message":{"content":"a meta plum"}`),
 		spoken(15, `"type":"assistant","isSidechain":true,"message":{"id":"m9","content":[{"type":"text","text":"a card's plum"}]}`),
+		spoken(16, `"type":"user","promptSource":"sdk","message":{"content":"a plum a script asked claude -p"}`),
+		spoken(17, `"type":"user","entrypoint":"sdk-cli","message":{"content":"an older script's plum"}`),
+		spoken(18, `"type":"user","entrypoint":"cli","message":{"content":"a plum typed before origins"}`),
 		`{"type":"assistant","message":{"id":"m4","content":[{"type":"text","text":"half a plum`,
 	)
 	for _, c := range []struct {
 		who  string
 		want []string
 	}{
-		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "- o2 🛎️ accepted · your note: «plum»", "/rename plum"}},
+		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "- o2 🛎️ accepted · your note: «plum»", "/rename plum", "a plum typed before origins"}},
 		{"thread", []string{"your plum is in"}},
 		{"sent", []string{"to clio: the plum landed"}},
 		{"tool", []string{`Bash grep "plum" a.txt`, "→ dima wrote: plum, typed"}},
@@ -107,8 +110,8 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 			texts = append(texts, row.Text)
 		}
 		if c.who == "" {
-			if len(texts) != 11 || !slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, "plum from a peer") }) {
-				t.Errorf("no --who: %d rows, want the ten and the peer's: %q", len(texts), texts)
+			if len(texts) != 12 || !slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, "plum from a peer") }) {
+				t.Errorf("no --who: %d rows, want the eleven and the peer's: %q", len(texts), texts)
 			}
 			continue
 		}

@@ -256,12 +256,14 @@ async function returnTells($: EngineInterface) {
 
   return role === MAIN_ROLE || role === WING_ROLE ? RETURN_TELLS : '';
 }
-// a shift idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks
+// a seat idle between turns when 💨 went off has no step to tell: its next turn, whoever starts it, parks a shift and opens his list
 export async function shiftBackNote($: EngineInterface) {
   // 💨 pressed on again, its grace still running: he is leaving, not back
   if (await awayOf($)) return undefined;
 
-  return (await shiftParks($)) ? await backNote($) : undefined;
+  const isOwed = (await returnTells($)) || (await shiftParks($));
+
+  return isOwed ? await backNote($) : undefined;
 }
 // what a line saying he is back adds in a thread whose shift runs (FRM-755): the step it is in ends first, then it parks.
 // a 💨 the clock had turned on never started the shift, so its end parks nothing; the turn's own memory holds his press

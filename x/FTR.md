@@ -741,22 +741,22 @@
   - given news told while he was here, then it is counted (`toldWhileHere`) and stands at the end of `--more`; away is x-mod-stash's 💨, on by his hand or by the clock, and a switch that does not read counts as away
   - given a print, then nothing is seen: any session, a fresh one too, prints the same first three until `x operator-updates seen <n…>`, on his answer or his reaction; there is no «all»
   - given `seen`, then it covers the news this session's last print of that number showed and none that came since; a number this session never printed is refused
-  - given news of one ticket, then it is one entry with one lasting number: every unseen line, the newest first, the same words once, a title only while no line says more, and `needsHim` until it is seen; news after a `seen` makes the entry unseen again
+  - given news of one ticket, then it is one entry with one lasting number: every unseen line, the newest first, the same words once, one with no words as what happened and a title («closed: …»), a lane's end with no words left out beside other news, and `needsHim` until it is seen; news after a `seen` makes the entry unseen again
   - decision: `~/.local/state/x/operator-updates.jsonl` holds events (added, shown, seen, checked), each a whole line under a lock, and nothing is rewritten, so no reset of a thread loses what he saw
 - ⬜ `x operator-updates add '<line>'` puts one line on the list, `--ticket` its ticket, `--needs-him` first (FRM-786)
 - ⬜ a landing and a close tell the list themselves (FRM-786)
-  - given `x lane land-on-main`, `x lane landed --apply` or `x linear set --state Done|Canceled` that did its own work, then `--tell '<line>'` goes on the list; without it the title does, marked `noWords`, and stderr asks for the words; a landing whose ci is red after it is told too
-  - given a list that does not write, then a warning, and the door keeps its own exit; a door run again with the same words within a day tells nothing new; dima's own close tells nothing
+  - given `x lane land-on-main`, `x lane landed --apply` or `x linear set --state Done|Canceled` that did its own work, then `--tell '<line>'` goes on the list; without it the title does, marked `noWords`, and stderr asks for the words; a landing whose ci is red after it is told too; a merge github only queued is not, and stderr says so when words came with it
+  - given a list that does not write, or one whose lock a stopped print holds past 5 s, then a warning, and the door keeps its own exit; a door run again with the same words within a day tells nothing new; dima's own close tells nothing
 - ⬜ `x operator-updates --check` adds what no door told, then prints the list (FRM-786)
-  - given landings in the doors' own record (`landings/landings.jsonl`), github's merged pull requests of frame and bytes but renovate's, and tickets closed in linear, all since the last whole check (the first: 24 hours), then each that no event holds goes on the list marked `foundByCheck`, a landing matched by its sha, a close by its ticket and time
-  - given a source that does not answer, then `unread` names it and the next check looks from the same time again
+  - given landings in the doors' own record (`landings/landings.jsonl`), github's merged pull requests of frame and bytes but renovate's, and tickets closed in linear, all since the last whole check (the first: 24 hours), then each that no event holds goes on the list marked `foundByCheck`; a branch's record is written before its push and counts once origin holds it, so a landing cut while it waits for ci is found; a landing is matched by its sha, a close by its ticket and time
+  - given a source that does not answer, a `gh` silent for 20 s too, then `unread` names it and the next check looks from the same time again
 
 ## thread
 
 - ⬜ `x thread search <name | session id> ['<words>']` finds what a thread said, did and was told (FRM-786; proof: go/thread_search_test.go)
   - given a session id or its first eight characters, then a stopped thread is found too; a name finds a live one; an id's start two transcripts share, or a name two threads wear, is refused with the ids; the thread store is read, never rewritten
   - given words, then every row that holds them counts, case aside, and the newest `--limit` print, oldest first, each cut to 300 characters around the words; given none, the last rows print and only the file's end is read
-  - given `--who dima`, then only his own words: typed, sent into a running turn, joined from herdr (`via: herdr`), or his answer on orbit (`via: orbit`); a peer's message, a script's line, a notice, a command claude code ran for a mod, or a tool's output that quotes him is not his. `thread` is its text, `sent` its messages to others, `tool` its calls and their output
+  - given `--who dima`, then only his own words: typed, sent into a running turn, joined from herdr (`via: herdr`), or his answer on orbit (`via: orbit`); a peer's message, a script's line, a notice, a command claude code ran for a mod, a prompt a script gave `claude -p`, or a tool's output that quotes him is not his; a brief a thread was started with reads as his, since nothing in the file says who typed it. `thread` is its text, `sent` its messages to others, `tool` its calls and their output
   - given `--since` and `--until`, then a row's own time is inside them: a span back, a date, a time, or a bare 14:30, its last one
   - given `--all` with words, then every transcript touched in the window, 24 hours without `--since`, each row with its `session`; `--full` prints one thread's rows whole, never every thread's
   - given a call that three records repeat, then it prints once; a last line cut in half is skipped

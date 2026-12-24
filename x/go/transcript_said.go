@@ -32,6 +32,8 @@ type transcriptEntry struct {
 	IsCompactSummary bool            `json:"isCompactSummary"`
 	ToolUseResult    json.RawMessage `json:"toolUseResult"`
 	Origin           *saidOrigin     `json:"origin"`
+	PromptSource     string          `json:"promptSource"`
+	Entrypoint       string          `json:"entrypoint"`
 	Message          struct {
 		ID      string          `json:"id"`
 		Content json.RawMessage `json:"content"`
@@ -114,7 +116,9 @@ func (e transcriptEntry) userRows() []saidRow {
 	if len(rows) > 0 || len(e.ToolUseResult) > 0 || e.IsMeta || e.IsCompactSummary {
 		return rows
 	}
-	return append(rows, e.promptRows(strings.Join(texts, "\n"), e.Origin, true)...)
+	// a prompt a script gave to `claude -p` names no origin either
+	isScripted := e.PromptSource == "sdk" || strings.HasPrefix(e.Entrypoint, "sdk")
+	return append(rows, e.promptRows(strings.Join(texts, "\n"), e.Origin, !isScripted)...)
 }
 
 func (e transcriptEntry) promptRows(text string, origin *saidOrigin, whenNone bool) []saidRow {

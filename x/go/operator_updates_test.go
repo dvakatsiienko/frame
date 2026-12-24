@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -172,10 +173,10 @@ func TestALandingAndItsCloseAreOneUpdate(t *testing.T) {
 		t.Fatalf("a close with no words: exit %d, stderr %q", got.code, got.stderr)
 	}
 	lines, _ := w.lines("a")
-	wantLines(t, "a title says nothing beside words", lines, "1 the search works!")
+	wantLines(t, "a close with no words is told beside them", lines, "1 closed: the ticket's title + the search works!")
 	closeIt("--tell", "and its ticket is closed")
 	lines, _ = w.lines("a")
-	wantLines(t, "one entry, the newest first", lines, "1 and its ticket is closed + the search works!")
+	wantLines(t, "one entry, the newest first", lines, "1 and its ticket is closed + closed: the ticket's title + the search works!")
 	w.run("a", "seen", "1")
 	closeIt("--tell", "and its ticket is closed")
 	if lines, _ = w.lines("a"); len(lines) != 0 {
@@ -227,7 +228,7 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 
 	bin, ago := t.TempDir(), func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339) }
 	pull := `{"number":7,"title":"a page","headRefName":"codie/BYT-7-page","mergedAt":"` + ago(time.Hour) + `","mergeCommit":{"oid":"abc"}}`
-	write(t, filepath.Join(bin, "gh"), "#!/bin/sh\n[ -e "+bin+"/silent ] && { echo 'gh: no route' >&2; exit 1; }\ncase \"$*\" in *dvakatsiienko/bytes*) echo '["+pull+"]' ;; *) echo '[]' ;; esac\n")
+	write(t, filepath.Join(bin, "gh"), "#!/bin/sh\n[ -e "+bin+"/silent ] && { case \"$*\" in *bytes*) exec sleep 20 ;; esac; echo 'gh: no route' >&2; exit 1; }\ncase \"$*\" in *dvakatsiienko/bytes*) echo '["+pull+"]' ;; *) echo '[]' ;; esac\n")
 	if err := os.Chmod(filepath.Join(bin, "gh"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -237,19 +238,19 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 		}
 		return `{"data":{"issues":{"nodes":[{"identifier":"FRM-9","title":"given up","canceledAt":"` + ago(20*time.Minute) + `"}],"pageInfo":{"hasNextPage":false}}}}`
 	})
-	w.env = append(w.env, "PATH="+bin+":"+os.Getenv("PATH"), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+	w.env = append(w.env, "PATH="+bin+":"+os.Getenv("PATH"), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL, "X_GITHUB_LIMIT=700ms")
 
 	write(t, filepath.Join(bin, "silent"), "")
 	lines, got := w.lines("a", "--check")
-	wantLines(t, "github silent", lines, "2 told into the void", "3 given up")
-	if unread := fmt.Sprint(got.data["unread"]); !strings.Contains(unread, "github frame: gh: no route") || !strings.Contains(unread, "github bytes") || got.data["found"] != float64(3) {
+	wantLines(t, "github silent", lines, "2 told into the void + closed: by hand", "3 closed: given up")
+	if unread := fmt.Sprint(got.data["unread"]); !strings.Contains(unread, "github frame: gh: no route") || !strings.Contains(unread, "github bytes: no answer in 700ms") || got.data["found"] != float64(3) {
 		t.Errorf("%v", got.data)
 	}
 	if err := os.Remove(filepath.Join(bin, "silent")); err != nil {
 		t.Fatal(err)
 	}
 	lines, got = w.lines("a", "--check")
-	wantLines(t, "github answers", lines, "4 a page", "2 told into the void", "3 given up")
+	wantLines(t, "github answers", lines, "4 landed: a page", "2 told into the void + closed: by hand", "3 closed: given up")
 	if since, _ := sinceTime(got.data["checkedSince"].(string), time.Now()); time.Since(since) < 23*time.Hour {
 		t.Errorf("a check that missed a source moved the start on: %v", got.data["checkedSince"])
 	}
@@ -261,5 +262,71 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 	}
 	if since, _ := sinceTime(got.data["checkedSince"].(string), time.Now()); time.Since(since) > time.Hour {
 		t.Errorf("a whole check moves the start on: %v", got.data["checkedSince"])
+	}
+}
+
+// a landing whose call died before it told the list is still found, once github holds it and no sooner
+func TestTheCheckFindsALandingThatWasCutShort(t *testing.T) {
+	t.Parallel()
+	w, lane := newUpdatesWorld(t), newLandWorld(t, `[]`)
+	lane.env = append(lane.env, w.env...)
+	gitT(t, lane.main, "config", "--unset-all", "url."+lane.origin+".pushInsteadOf")
+	gitT(t, lane.main, "config", "url."+lane.origin+"-gone.pushInsteadOf", "https://github.com/o/r.git")
+	if got := lane.land(t, "--apply", "--tell", "it works", "--needs-him"); got.code != 1 || !strings.Contains(got.stdout, "on main here") {
+		t.Fatalf("exit %d, want a push that failed\n%s", got.code, got.stdout)
+	}
+	server := newFakeLinear(t, func(gqlCall) string {
+		return `{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}`
+	})
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "gh"), "#!/bin/sh\necho '[]'\n")
+	if err := os.Chmod(filepath.Join(bin, "gh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w.env = append(w.env, "PATH="+bin+":"+os.Getenv("PATH"), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+	lines, _ := w.lines("a", "--check")
+	wantLines(t, "on main here alone", lines)
+	gitT(t, lane.main, "push", "-q", lane.origin, "main")
+	gitT(t, lane.main, "fetch", "-q", "origin", "main")
+	for range 2 {
+		lines, _ = w.lines("a", "--check")
+		wantLines(t, "github holds it", lines, "1 it works!")
+	}
+}
+
+func TestAStoppedHolderCostsADoorNoMoreThanItsWait(t *testing.T) {
+	t.Parallel()
+	w := newUpdatesWorld(t)
+	lock, err := os.Create(w.list() + ".lock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	w.env = append(w.env, "X_UPDATES_LOCK_WAIT=100ms")
+	if got := w.run("a", "add", "a line"); got.code != 1 || !strings.Contains(got.stdout, "its lock") {
+		t.Errorf("exit %d\n%s", got.code, got.stdout)
+	}
+}
+
+func TestNewsWithNoWords(t *testing.T) {
+	t.Parallel()
+	landing := updateEvent{Kind: "added", Source: "landing", Sha: "abc", Ticket: "FRM-1", Text: "codie/FRM-1-page", NoWords: true}
+	laneEnd := updateEvent{Kind: "added", Source: "landed", Ticket: "FRM-1", Text: "a page", NoWords: true}
+	for want, unseen := range map[string][]updateEvent{
+		"landed: codie/FRM-1-page": {landing, laneEnd},
+		"its lane is over: a page": {laneEnd},
+	} {
+		if words, noWords := (updateEntry{unseen: unseen}).words(); !noWords || !slices.Equal(words, []string{want}) {
+			t.Errorf("%q, want %q", words, want)
+		}
+	}
+	titled, worded, other := landing, landing, landing
+	titled.Text, other.Sha = "a page", "def"
+	worded.Text, worded.NoWords = "it works", false
+	if !titled.isToldBy(landing) || worded.isToldBy(landing) || other.isToldBy(landing) {
+		t.Error("one landing is told once by its title, and its words are always news")
 	}
 }

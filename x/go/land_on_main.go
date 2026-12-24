@@ -31,11 +31,16 @@ func init() {
 func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 	waits := flags["wait-ci"] == true
 	if branch, isBranch := plan.(*branchLanding); isBranch {
+		news := updateEvent{Ticket: laneTicket(branch.Branch), Source: "landing", Sha: branch.Sha}
+		branch.record = func() {
+			record := news
+			record.Text, record.Home = branch.Branch, branch.home
+			recordLanding(flags, record)
+		}
 		landed, err := landBranch(r, branch, waits)
 		// github's main holds it, whatever ci said after
 		if branch.Pushed != nil {
-			ticket := laneTicket(branch.Branch)
-			tellOperator(flags, updateEvent{Ticket: ticket, Source: "landing", Sha: branch.Sha}, func() string { return cmp.Or(ticketTitle(ticket), branch.Branch) })
+			tellOperator(flags, news, func() string { return cmp.Or(ticketTitle(news.Ticket), branch.Branch) })
 		}
 		return landed, err
 	}
@@ -47,11 +52,16 @@ func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 	r.stands = "the pull request is merged"
 	next := landedNext(d.headRef, d.PR)
 	if d.Merged == "" {
+		if flagString(flags, "tell") != "" || flags["needs-him"] == true {
+			fmt.Fprintln(os.Stderr, "dima's list did not take the words: github still queues the merge. once it is merged: x operator-updates add '<line>'")
+		}
 		r.Done(r.result+"\nstill in github's merge queue, so there is no sha to wait on or to undo yet", next)
 		return d, nil
 	}
 	d.Undo = undoOfMerge(d)
-	tellOperator(flags, updateEvent{Ticket: laneTicket(d.headRef), Source: "landing", Sha: d.Merged}, func() string { return d.title })
+	news := updateEvent{Ticket: laneTicket(d.headRef), Source: "landing", Sha: d.Merged, Text: d.title}
+	recordLanding(flags, news)
+	tellOperator(flags, news, func() string { return d.title })
 	if waits {
 		if err := waitForLanded(r, d); err != nil {
 			return nil, stoodFail(err, "landed #"+d.PR+" on main at "+short(d.Merged)+": ", d, "")

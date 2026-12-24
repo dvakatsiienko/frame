@@ -616,6 +616,25 @@ for (const role of [ 'coordinator', 'wing', 'codie' ] as const)
     expect(back).toBe(`${ BACK }${ role === 'codie' ? '' : RETURN_TELLS }`);
   });
 
+for (const role of [ 'coordinator', 'codie' ] as const)
+  test(`his return to an idle seat is told at its next turn: ${ role }`, async ($, on) => {
+    const s = await session($, on);
+    s.files.set(THREADS_FILE, threadsFile([{ role, sessionId: A }]));
+    afkOn(s);
+    await s.clock.advance(31_000);
+    await prompt($, 'peer');
+    await endTurn($);
+    await touched(s, 60_000);
+    await say($, 'hi');
+    await say($, 'again');
+    const backs = (at: number) =>
+      (s.contexts[ at ] ?? []).filter((l) => l.startsWith(BACK));
+    expect([ backs(1), backs(2) ]).toEqual([
+      role === 'codie' ? [] : [ `${ BACK }${ RETURN_TELLS }` ],
+      [],
+    ]);
+  });
+
 test('a 💨 that passed from his hand to the clock inside one tool call is told once, with no real-pointer yes', async ($, on) => {
   const s = await session($, on);
   shiftOn(s);

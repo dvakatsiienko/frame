@@ -28,6 +28,8 @@ type branchLanding struct {
 	Pushed ordered `json:"pushed,omitempty"`
 
 	home, again, slug string
+	// writes down that main holds it, before the push and the wait for ci
+	record func()
 	// main held it before this call: a landing whose push failed, asked again
 	already bool
 	lifted  *overrideUsed
@@ -359,6 +361,7 @@ func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
 		return nil, err
 	}
 	r.stands = "main holds it here"
+	l.record()
 	l.Undo, l.already = l.undo(), l.Main == l.Sha
 	if l.Undo != "" {
 		r.Show(wrapped("undo: "+l.Undo, frameWidth()-6), 0)
