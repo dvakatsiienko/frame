@@ -155,6 +155,29 @@ func (e updateEntry) row() ordered {
 	return row
 }
 
+// updatesEnvRefusal: X_OPERATOR_UPDATES is a test build's alone, so in a real one the call would read and write dima's own list
+func updatesEnvRefusal(isFixtureOn bool, fixture string) error {
+	if isFixtureOn || fixture == "" {
+		return nil
+	}
+	return &Fail{Refused: true, Msg: "X_OPERATOR_UPDATES=" + fixture + " is read by a test build alone, so this would touch dima's own list: nothing is read or written. X_STATE=<a scratch folder> names another list", Next: "unset X_OPERATOR_UPDATES, or X_STATE=<folder> x operator-updates"}
+}
+
+func updatesEnvOf() error {
+	return updatesEnvRefusal(mergeTestEnvOn() || isInProcessTest, os.Getenv("X_OPERATOR_UPDATES"))
+}
+
+type verbRun = func(r *Run, args []string, flags Flags) (any, error)
+
+func onHisList(run verbRun) verbRun {
+	return func(r *Run, args []string, flags Flags) (any, error) {
+		if err := updatesEnvOf(); err != nil {
+			return nil, err
+		}
+		return run(r, args, flags)
+	}
+}
+
 // under X_TEST with no X_STATE there is no list, so no test writes into dima's own
 func updatesPath() string {
 	if os.Getenv("X_STATE") != "" {
@@ -175,6 +198,9 @@ func landingsPath() string {
 const updatesLockWait = 5 * time.Second
 
 func lockUpdates() (release func(), err error) {
+	if err := updatesEnvOf(); err != nil {
+		return nil, err
+	}
 	path := updatesPath()
 	if path == "" {
 		return nil, errors.New("a test names no state folder")

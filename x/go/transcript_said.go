@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -68,8 +69,8 @@ var (
 	// a hook's text, a command's caveat or an interrupt: never words he typed. a prompt that says it is his may open with any other tag
 	notHisWords  = regexp.MustCompile(`^\s*(?:<[\w-]+[ >]|\[Request interrupted)`)
 	machineWords = regexp.MustCompile(`^\s*(?:<(?:task-notification|local-command-[\w-]+|bash-(?:stdout|stderr)|wake|relay|project_claude_message|scheduled-task|herdr-setting|user-prompt-submit-hook)[ >]|\[Request interrupted)`)
-	// what an app puts before his words in the same prompt
-	appPreface   = regexp.MustCompile(`(?s)^\s*(?:<system-reminder>.*?</system-reminder>|<artifact-view-context\b.*?</artifact-view-context>)\s*`)
+	// what an app puts before, between or after his words in the same prompt; in backticks he writes of the tag himself
+	appBlock     = regexp.MustCompile("(?s)(^|[^`])(?:<system-reminder>.*?</system-reminder>|<artifact-view-context\\b.*?</artifact-view-context>)\\s*")
 	shellInput   = regexp.MustCompile(`(?s)^\s*<bash-input>(.*?)</bash-input>`)
 	pastedWords  = regexp.MustCompile(`^\s*<pasted_content\b`)
 	scriptedLine = regexp.MustCompile(`^\s*<hc from="`)
@@ -78,12 +79,14 @@ var (
 	commandName  = regexp.MustCompile(`<command-name>([^<]*)</command-name>`)
 	commandArgs  = regexp.MustCompile(`(?s)<command-args>(.*?)</command-args>`)
 	// his herdr words that joined a running turn, under whatever emoji the head has now (x-mod-stash's HERDR_WORDS_HEAD)
-	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n`)
+	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these (\d+), in order,) in herdr while you worked; it joins this turn as his own words:\n`)
 	// his marks on orbit's asks (x-mod-stash's tickLines): the id and the mark are his, then the ask and the thread's own pick, his steer,
 	// the thread's own note
 	orbitHead   = regexp.MustCompile(`(?m)^(?:orbit: dima marked|[^\s\w]+ phases: dima) [^\n]*\n?`)
-	orbitAnswer = regexp.MustCompile(`(?m)^- (\w+) ([^\s\w]+ (?:accepted|rejected)(?: from herdr)?|wrong)(?:: |$)`)
+	orbitAnswer = regexp.MustCompile(`(?m)^- (\w+) ([^\s\w]+ (?:accepted|rejected)(?: from herdr)?|wrong(?: assumption)?)(?:: |$)`)
 	hisSteer    = regexp.MustCompile(`(?s)(?:^|\) · |\n)his steer: «(.*?)»(?: · your note: «|\s*$)`)
+	// an old answer named no pick, so its steer follows the ask itself
+	oldSteer = regexp.MustCompile(`(?s) · (his steer: «.*?»(?: · your note: «.*)?\s*)$`)
 	// how claude code wraps a prompt a plugin sent
 	pluginHead = regexp.MustCompile(`^The [\w-]+ plugin sent a message:\n`)
 	pluginTail = "\n\nThis is how Claude Code surfaces a prompt"
@@ -136,9 +139,10 @@ func (e transcriptEntry) userRows() []saidRow {
 }
 
 func (e transcriptEntry) promptRows(text string, origin *saidOrigin, whenNone bool) []saidRow {
-	for preface := appPreface.FindString(text); preface != ""; preface = appPreface.FindString(text) {
-		text = text[len(preface):]
+	for at := appBlock.FindStringSubmatchIndex(text); at != nil; at = appBlock.FindStringSubmatchIndex(text) {
+		text = strings.TrimRight(text[:at[3]], " \t\n") + "\n" + text[at[1]:]
 	}
+	text = strings.TrimPrefix(text, "\n")
 	if origin != nil && origin.Kind == "plugin" && origin.Name == "x-mod-stash" && !origin.AsUser {
 		text, _, _ = strings.Cut(pluginHead.ReplaceAllString(text, ""), pluginTail)
 		return e.joinedIn(text)
@@ -234,19 +238,31 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 				end = starts[i+1][0]
 			}
 			said, rest := answers[start[2]:start[3]]+" "+answers[start[4]:start[5]], strings.TrimSpace(answers[start[1]:end])
+			if at := oldSteer.FindStringSubmatchIndex(rest); at != nil && !strings.Contains(rest, " (your pick: ") {
+				rest = rest[:at[0]] + "\n" + rest[at[2]:]
+			}
 			if steer := hisSteer.FindStringSubmatch(rest); steer != nil {
 				said += " · «" + steer[1] + "»"
 			}
 			about, _, _ := strings.Cut(rest, " (your pick: ")
+			about, _, _ = strings.Cut(about, "\nhis steer: «")
 			add("orbit", said, about)
 		}
 		if steer := hisSteer.FindStringSubmatch(answers); len(starts) == 0 && steer != nil {
 			add("orbit", steer[1], "phases")
 		}
 	}
-	if head := joinedHead.FindStringIndex(text); head != nil {
-		said, _, _ := strings.Cut(strings.TrimPrefix(text[head[1]:], "«"), "»\n\n")
-		for one := range strings.SplitSeq(strings.TrimSuffix(strings.TrimSpace(said), "»"), "»\n«") {
+	if head := joinedHead.FindStringSubmatchIndex(text); head != nil {
+		// his own text may close and open quotes as the frame does: the frame's last one ends it, and it splits only into the count it names
+		said := strings.TrimPrefix(text[head[1]:], "«")
+		if end := max(strings.LastIndex(said, "»\n\n"), strings.LastIndex(strings.TrimRight(said, " \n"), "»")); end >= 0 {
+			said = said[:end]
+		}
+		parts := strings.Split(said, "»\n«")
+		if head[2] < 0 || strconv.Itoa(len(parts)) != text[head[2]:head[3]] {
+			parts = []string{said}
+		}
+		for _, one := range parts {
 			add("herdr", one, "")
 		}
 	}
