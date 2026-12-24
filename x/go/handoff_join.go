@@ -98,6 +98,46 @@ func missingSections(body string) (missing []string) {
 	return missing
 }
 
+// partEnd is the row after everything under a heading, the parts that stand lower with it; x's own sections end it at any depth
+func partEnd(rows []string, section cstSection) int {
+	fenced, _ := shownRows(rows)
+	for i := section.End; i < len(rows); i++ {
+		depth, title := headingTitle(rows[i])
+		if depth != "" && !fenced[i] && (len(depth) <= len(section.Depth) || slices.Contains([]string{limitsHeading, doubtsHeading, hisLinesHeading}, title)) {
+			return i
+		}
+	}
+	return len(rows)
+}
+
+// withOneOfEach moves what stands under a second heading of the same name to the first, since a section is read once
+func withOneOfEach(body string) string {
+	rows := strings.Split(body, "\n")
+	for _, heading := range []string{limitsHeading, doubtsHeading} {
+		for {
+			first, ok := sectionOf(rows, heading)
+			if !ok {
+				break
+			}
+			later, isTwice := sectionOf(slices.Concat(make([]string, first.End), rows[first.End:]), heading)
+			if !isTwice {
+				break
+			}
+			own, lower := rows[later.Start+1:later.End], rows[later.End:partEnd(rows, later)]
+			// what stood lower than its own heading stands lower than the first one too
+			lower = slices.Clone(lower)
+			for i, row := range lower {
+				if depth, _ := headingTitle(row); depth != "" && len(depth) <= len(first.Depth) {
+					lower[i] = first.Depth + row
+				}
+			}
+			end := partEnd(rows, first)
+			rows = slices.Concat(rows[:first.End], []string{""}, own, rows[first.End:end], lower, rows[end:later.Start], rows[later.End+len(lower):])
+		}
+	}
+	return strings.Join(rows, "\n")
+}
+
 // topOf is what stands above the first heading, and that heading's depth
 func topOf(body string) (top, depth string) {
 	rows := strings.Split(body, "\n")
@@ -184,6 +224,8 @@ type continuedThread struct {
 	thread
 	Limits string
 	IsOwn  bool
+	// nothing but its audience says whose it is, and one live thread answers to that
+	IsGuess bool
 }
 
 func continuedBy(n name, replaced *stored) (continuedThread, error) {
@@ -227,7 +269,7 @@ func continuedBy(n name, replaced *stored) (continuedThread, error) {
 		}
 	}
 	if len(seats) == 1 {
-		return continuedThread{thread: seats[0], Limits: limitsPath(seats[0])}, nil
+		return continuedThread{thread: seats[0], Limits: limitsPath(seats[0]), IsGuess: true}, nil
 	}
 	return continuedThread{}, fmt.Errorf("%s for «%s»", plural(len(seats), "live seat"), reader)
 }
@@ -297,13 +339,24 @@ func (j *joinedHandoff) joinLimitsOf(from continuedThread, n name, transcript st
 		if err != nil {
 			return time.Time{}, false, err
 		}
-		for _, row := range slices.Backward(all.Rows) {
+		for i, row := range slices.Backward(all.Rows) {
 			if row.At.After(after) && !fromDuet.MatchString(row.Text) && strings.Contains(sameWords(row.Text), words) {
+				// a member's first prompt is its brief, typed by nobody
+				if i == 0 && all.HasOpening {
+					j.Unread = append(j.Unread, "a lifted limit named again binds in this handoff alone: only the prompt that started the thread says it")
+					return time.Time{}, false, errors.New("said by the first prompt alone")
+				}
 				return row.At, true, nil
 			}
 		}
 		return time.Time{}, false, nil
 	})
+	if still := j.limits.StillOpen; len(still) > 0 {
+		j.Unread = append(j.Unread, "struck here, and still binding: a limit is lifted in "+from.Limits+" alone:\n"+strings.Join(still, "\n"))
+	}
+	if from.IsGuess && len(j.limits.Added) > 0 {
+		j.Unread = append(j.Unread, "its limits went to "+cmp.Or(from.Display, from.Name, from.Role)+", the one live thread «"+n.Audience+"» names, into "+from.Limits+": meant for another, they move by hand:\n"+strings.Join(j.limits.Added, "\n"))
+	}
 	lines := j.limits.Section
 	if len(lines) == 0 {
 		lines = []string{"none"}

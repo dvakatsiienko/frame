@@ -163,6 +163,7 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		{"another ticket's", "## in scope\n\n* FRM-8:W3 (dima): theirs\n* see W4 (dima)\n* W6 with no stamp\n", nil},
 		{"struck, fenced, or in the closing word", "## in scope\n\n* ~~W3 (dima): gone~~\n\n" + fence + "\n* W4 (dima): shown\n" + fence + "\n\n## closing word\n\n* W5 (dima) met\n", nil},
 		{"a struck verdict", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met~~\n* W2 met ~~W1 met~~\n", []string{"W1"}},
+		{"a verdict struck out in html", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* W1 <del>met</del>\n* W2 <s>met</s> not yet\n* W3 met <del>open</del>\n", []string{"W1", "W2"}},
 		{"a struck verdict with a ~ inside", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met in ~/frame~~\n* ~~old ~/x~~ W2 met ~~gone~~\n", []string{"W1"}},
 		{"a strike its bullet wrapped, and marks of two bullets", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~the door,\n  W1 met~~\n* a lone ~~ here\n* W2 met, and ~~ there\n", []string{"W1"}},
 		{"a strike over a wrapped bold id, and one into a numbered row", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* ~~the door,\n  **W1** met~~\n\n1. W2 met ~~x\n2. W3 met ~~old~~\n", []string{"W1"}},

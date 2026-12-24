@@ -123,8 +123,33 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 	} else {
 		merged.commits = ticketCommits(repo, id)
 		line.ok, line.detail, line.fix = len(merged.commits) > 0, plural(len(merged.commits), "commit")+" for "+id+" on origin/main", "land "+id+"'s commits on main, or pass --pr <n>"
+		if line.ok {
+			brought := broughtFor(repo, merged.commits)
+			if line.ok = standsOnMain(repo, id, brought, cmp.Or(issue.verified(), brought[0]), line); !line.ok {
+				merged.commits = nil
+			}
+		}
 	}
 	return merged, nil
+}
+
+// broughtFor is what a ticket's rows brought main, the newest first. git's revert repeats the subject it takes back, the ticket's id
+// too, so a revert is asked about and is no work of the ticket, unless it is all the ticket has
+func broughtFor(repo string, rows []string) (brought []string) {
+	var all []string
+	mentions, _ := mentionsIn(repo, gitSha(repo, "origin/main"))
+	for _, row := range rows {
+		name, _, _ := strings.Cut(row, " ")
+		sha := gitSha(repo, name)
+		all = append(all, sha)
+		if !slices.ContainsFunc(mentions, func(m mention) bool { return m.isUndo && m.sha == sha }) {
+			brought = append(brought, sha)
+		}
+	}
+	if len(brought) == 0 {
+		return all
+	}
+	return brought
 }
 
 // the line and the spec files it read

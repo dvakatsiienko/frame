@@ -104,13 +104,13 @@ func openPrOnBase(as, slug, ref string) string {
 // is the one the commit is asked for, "" for none
 func mainCarries(main, branch string) func(sha string) bool {
 	return func(sha string) bool {
-		if takenBackBy(main, sha, branch) != nil {
+		if doubtOf(main, sha, branch) != nil {
 			return false
 		}
 		// git cherry skips merge commits, so a branch holding one is read by onMain alone
 		merges, _ := gitIn(main, "rev-list", "--merges", "origin/main.."+sha)
 		cherry, _ := gitIn(main, "cherry", "origin/main", sha)
-		if merges.ok && merges.out == "" && cherry.ok && !strings.Contains("\n"+cherry.out, "\n+") && !isTwinTakenBack(main, sha) {
+		if merges.ok && merges.out == "" && cherry.ok && !strings.Contains("\n"+cherry.out, "\n+") && twinDoubt(main, sha) == nil {
 			return true
 		}
 		return onMain(main, sha)
@@ -167,8 +167,8 @@ func mergedPrTip(as, main, ref string, origin originRead) (string, string) {
 // why a lane-family branch stays, "" when it may go: main carries every commit, or its merged pr does, and no open
 // pr is based on it either way; a tree freed names does not hold it
 func mergedBranchStay(as, main, ref string, freed func(tree string) bool, origin originRead) (string, branchTips) {
-	if by := takenBackBy(main, "refs/heads/"+ref, ref); by != nil {
-		return "main took its landing back, " + shorts(by, ", "), branchTips{}
+	if doubt := doubtOf(main, "refs/heads/"+ref, ref); doubt != nil {
+		return doubt.why(), branchTips{}
 	}
 	why, tips := branchStayUnless(main, ref, "main lacks", mainCarries(main, ref), freed, origin)
 	if strings.HasSuffix(why, "a commit main lacks") {

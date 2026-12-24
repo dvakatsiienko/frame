@@ -94,13 +94,13 @@ func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced
 		return
 	}
 	limits, _ := sectionOf(rows, limitsHeading)
-	added := append([]string{limits.Depth + " " + hisLinesHeading}, shown...)
-	if limits.End < len(rows) {
+	added, end := append([]string{limits.Depth + " " + hisLinesHeading}, shown...), partEnd(rows, limits)
+	if end < len(rows) {
 		added = append(added, "")
 	} else {
 		added = append([]string{""}, added...)
 	}
-	j.Body = strings.Join(slices.Concat(rows[:limits.End], added, rows[limits.End:]), "\n")
+	j.Body = strings.Join(slices.Concat(rows[:end], added, rows[end:]), "\n")
 }
 
 type heldLines struct {
