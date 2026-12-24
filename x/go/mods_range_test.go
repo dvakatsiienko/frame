@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -91,6 +92,33 @@ func TestModsEditTestRangeRefusesWhatItCannotRun(t *testing.T) {
 				t.Fatalf("exit %d, want %d\n%s", got.code, c.code, got.stdout)
 			}
 		})
+	}
+}
+
+// a commit that carries no test is told from a green one: it is named skipped, counted apart, and a range of such alone proves nothing
+func TestModsEditTestRangeCountsOnlyTheCommitsItTested(t *testing.T) {
+	t.Parallel()
+	dir, env := modsFixture(t)
+	const hook = modsDir + "m/hooks/lib.ts"
+	base := strings.TrimSpace(gitT(t, dir, "rev-parse", "HEAD"))
+	commitFile(t, dir, hook, "one\n")
+	gitT(t, dir, "rm", "-q", hook)
+	gitT(t, dir, "commit", "-q", "-m", "and back")
+	bare := strings.TrimSpace(gitT(t, dir, "rev-parse", "HEAD"))
+	commitFile(t, dir, modTestA, "green, edited\n")
+
+	mixed := xIn(t, dir, env, "mods", "edit", "test", "--range", base+"..HEAD", "--board")
+	none := xIn(t, dir, env, "mods", "edit", "test", "--range", base+".."+bare)
+	rows := xIn(t, dir, env, "mods", "edit", "test", "--range", base+"..HEAD")
+
+	if mixed.code != 0 || !strings.Contains(mixed.stdout, "1 of 3 commits tested, green") {
+		t.Errorf("exit %d, want the one tested commit counted of three\n%s", mixed.code, mixed.stdout)
+	}
+	if !strings.Contains(jsonOf(rows.data["commits"]), `"validate":"skipped"`) {
+		t.Errorf("an untested commit reads as validated\n%s", rows.stdout)
+	}
+	if none.code != 1 || !strings.Contains(none.stdout, "nothing was tested") {
+		t.Errorf("exit %d, want a range with no test refused\n%s", none.code, none.stdout)
 	}
 }
 
@@ -231,11 +259,16 @@ func TestModsEditTestTakesTheLongTurnForAWholeSuiteOnly(t *testing.T) {
 			turns := filepath.Join(t.TempDir(), "turns")
 			write(t, filepath.Join(dir, "script/gate-queue.sh"), "#!/bin/sh\necho \"$*\" >> "+turns+"\necho 'gate-queue: waiting 30s, holder: x lane commit other.txt' >&2\n[ \"$1\" = --long ] && shift\nexec \"$@\"\n")
 			env = append(env, "X_FRAME_ROOT="+dir, "X_STATE="+t.TempDir())
+			args := c.args(base, wide)
+			text := "green, pulled\n"
+			if slices.Contains(args, "--against") {
+				text = "RED, pulled\n"
+			}
 			for _, path := range c.pulls {
-				write(t, pullCopy(t, dir, env, path), "green, pulled\n")
+				write(t, pullCopy(t, dir, env, path), text)
 			}
 
-			out, errs, code := xStderr(t, dir, env, append([]string{"mods", "edit", "test"}, c.args(base, wide)...)...)
+			out, errs, code := xStderr(t, dir, env, append([]string{"mods", "edit", "test"}, args...)...)
 
 			queued := strings.Count(readFile0(turns), "--long claude plugin test")
 			if code != 0 || queued != c.turns {

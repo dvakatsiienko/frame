@@ -35,6 +35,8 @@ func testRange(r *Run, repo, spec string) (any, error) {
 	rangeMods := touchedMods(strings.Split(spanned.out, "\n"))
 	var rows []rangeRow
 	var lines, red []string
+	tested := 0
+	green := func() string { return fmt.Sprintf("%d of %d commits tested, green", tested, len(rows)) }
 	if err := r.Step("test", "the head's suite and each commit's own tests in "+spec, func() (string, error) {
 		for i, sha := range commits {
 			var whole []string
@@ -54,6 +56,9 @@ func testRange(r *Run, repo, spec string) (any, error) {
 			if len(redReports(reports)) > 0 {
 				red = append(red, line)
 			}
+			if slices.ContainsFunc(reports, modReport.hasRun) {
+				tested++
+			}
 			if !r.human {
 				fmt.Fprintln(os.Stderr, line)
 			}
@@ -64,14 +69,17 @@ func testRange(r *Run, repo, spec string) (any, error) {
 		if len(red) > 0 {
 			return "", &Fail{Msg: fmt.Sprintf("red at %d of %d commits: %s", len(red), len(rows), strings.Join(red, "; ")), Next: "x mods edit test --range " + spec, Log: lines}
 		}
-		return fmt.Sprintf("%d commits green", len(rows)), nil
+		if tested == 0 {
+			return "", &Fail{Refused: true, Msg: fmt.Sprintf("nothing was tested: none of the %d commits in %s that touch a mod carries a test", len(rows), spec), Next: "x mods edit test --whole", Log: lines}
+		}
+		return green(), nil
 	}); err != nil {
 		return nil, err
 	}
 	if r.human {
 		r.Show(lines, inset)
 	}
-	r.Done(fmt.Sprintf("%d commits green", len(rows)), "")
+	r.Done(green(), "")
 	return ordered{{"range", spec}, {"commits", rows}}, nil
 }
 
@@ -126,7 +134,7 @@ func testCommit(repo, sha string, whole []string) ([]modReport, error) {
 		}
 		picked := testsOfDiff(paths, mod, overlay)
 		if len(picked) == 0 {
-			reports = append(reports, modReport{Mod: mod, Validate: "ok", NoTests: true})
+			reports = append(reports, modReport{Mod: mod, Validate: "skipped", NoTests: true})
 			continue
 		}
 		scope := suiteScopeOf(len(picked), overlay)

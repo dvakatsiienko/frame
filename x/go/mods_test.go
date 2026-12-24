@@ -23,7 +23,7 @@ func modsFixture(t *testing.T) (dir string, env []string) {
 d="$3"
 [ -n "$CLAUDE_CALLS" ] && echo "$2" >> "$CLAUDE_CALLS"
 [ "$2" = test ] && [ -n "$CLAUDE_CALLS" ] && ls "$d"/tests/*.test.ts 2>/dev/null | wc -l | tr -d ' ' >> "$CLAUDE_CALLS.files"
-[ "$2" = test ] && [ -n "$CLAUDE_MID_TEST" ] && sh -c "$CLAUDE_MID_TEST"
+[ "$2" = test ] && [ -n "$CLAUDE_MID_TEST" ] && d="$d" sh -c "$CLAUDE_MID_TEST"
 [ "$2" = test ] && [ -n "$CLAUDE_SAW" ] && cat "$d"/hooks/* >> "$CLAUDE_SAW"
 if [ "$2" = validate ]; then
   if grep -q PARSE-ERROR "$d"/hooks/* 2>/dev/null; then echo "  ❯ modules../register.ts: m: does not parse: PARSE-ERROR (line 1)"; echo "✘ Validation failed"; exit 1; fi
@@ -325,14 +325,56 @@ func TestModsEditTestOnlyRefusesAFileDeletedInScratch(t *testing.T) {
 	}
 }
 
-func TestModsEditTestOnlyRefusesBesideAgainst(t *testing.T) {
+// --against is a proof: it is red unless an edited test failed on that ref, and says which way it proved nothing
+func TestModsEditTestAgainstIsGreenOnlyWhenAnEditedTestFailsThere(t *testing.T) {
 	t.Parallel()
-	dir, env := modsFixture(t)
+	const helper = modsDir + "m/tests/world.ts"
+	for _, c := range []struct {
+		name    string
+		a, b    string // the two edited tests, "" when left alone
+		args    []string
+		code    int
+		want    string
+		failed  string
+		helpers bool
+	}{
+		{name: "one fails", a: "RED\n", b: "green, edited\n", code: 0, failed: "a.test.ts is red"},
+		{name: "every one passes", a: "green, edited\n", code: 1, want: "every edited test passes on HEAD's mod (1)"},
+		{name: "one does not load", a: "NO-IMPORT\n", b: "green, edited\n", code: 1, want: "tests/a.test.ts did not load on HEAD's mod"},
+		{name: "no test ran", a: "NO-TESTS\n", code: 1, want: "no test ran to its end on HEAD's mod"},
+		{name: "the runner died after a pass", a: "DIES-QUIET\n", code: 1, want: "no test ran to its end on HEAD's mod"},
+		{name: "one file asked, the red one beside it left out", a: "green, edited\n", b: "RED\n", args: []string{"--only", modTestA}, code: 1, want: "every edited test passes on HEAD's mod (1)"},
+		{name: "one file asked, its helper beside it", a: "RED\n", b: "NO-IMPORT\n", args: []string{"--only", modTestA}, code: 0, failed: "a.test.ts is red", helpers: true},
+		{name: "a file nobody edited", b: "RED\n", args: []string{"--only", modTestA}, code: 2, want: "is not edited, so HEAD is asked nothing"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			dir, env := modsFixture(t)
+			for path, text := range map[string]string{modTestA: c.a, modTestB: c.b} {
+				if text != "" {
+					write(t, pullCopy(t, dir, env, path), text)
+				}
+			}
+			saw := filepath.Join(t.TempDir(), "saw")
+			if c.helpers {
+				write(t, filepath.Join(dir, helper), "old\n")
+				commitAll(t, dir)
+				write(t, pullCopy(t, dir, env, helper), "new helper\n")
+				env = append(env, "CLAUDE_MID_TEST=cat \"$d\"/tests/world.ts > "+saw)
+			}
 
-	got := xIn(t, dir, env, "mods", "edit", "test", "--only", modTestA, "--against", "HEAD")
+			got := xIn(t, dir, env, append([]string{"mods", "edit", "test", "--against", "HEAD"}, c.args...)...)
 
-	if got.code != 2 {
-		t.Fatalf("exit %d, want the usage exit\n%s", got.code, got.stdout)
+			if got.code != c.code || !strings.Contains(got.stdout, c.want) {
+				t.Fatalf("exit %d, want %d and «%s»\n%s", got.code, c.code, c.want, got.stdout)
+			}
+			if c.failed != "" && jsonOf(got.data["mods"].([]any)[0].(map[string]any)["failed"]) != `["`+c.failed+`"]` {
+				t.Errorf("want «%s» alone failed\n%s", c.failed, got.stdout)
+			}
+			if c.helpers && readFile0(saw) != "new helper\n" {
+				t.Errorf("the run saw the helper as %q, want the edited one", readFile0(saw))
+			}
+		})
 	}
 }
 

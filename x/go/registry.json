@@ -1722,7 +1722,7 @@
       "args": [],
       "flags": {
         "against": {
-          "description": "run only the edited tests on that ref's mod, naming which fail there and which errored",
+          "description": "run only the edited tests on that ref's mod: green when one fails there, so it proves it reads the change; --only narrows it to one file",
           "type": "string",
           "value": "ref"
         },

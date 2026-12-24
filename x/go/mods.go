@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -150,14 +151,8 @@ func modsEditTest(r *Run, _ []string, flags Flags) (any, error) {
 	only, _ := flags["only"].(string)
 	span, _ := flags["range"].(string)
 	whole, _ := flags["whole"].(bool)
-	picked := 0
-	for _, flag := range []string{against, only, span} {
-		if flag != "" {
-			picked++
-		}
-	}
-	if picked > 1 {
-		return nil, usageFail("--only, --against and --range each pick what runs; name one", "x mods edit test --only <test file>")
+	if span != "" && (against != "" || only != "") {
+		return nil, usageFail("--range picks what runs by itself: --only and --against go without it", "x mods edit test --range "+quote(span))
 	}
 	if strings.HasPrefix(against, "-") {
 		return nil, usageFail("--against reads a ref, never an option; got "+against, "x mods edit test --against <ref>")
@@ -169,13 +164,13 @@ func modsEditTest(r *Run, _ []string, flags Flags) (any, error) {
 	}
 	r.Open(fmt.Sprintf("%d edited", len(changed)))
 	printOverlayHeader(r, scratch, changed)
+	if against != "" {
+		r.skip("gates")
+		return againstRef(r, repo, scratch, changed, against, only)
+	}
 	if only != "" {
 		r.skip("gates")
 		return testOneFile(r, repo, scratch, changed, only)
-	}
-	if against != "" {
-		r.skip("gates")
-		return againstRef(r, repo, scratch, changed, against)
 	}
 	if len(changed) == 0 {
 		return nil, &Fail{Refused: true, Msg: "nothing edited in " + scratch + ": no test ran", Next: "x mods edit status"}
@@ -541,7 +536,12 @@ type modReport struct {
 	log     string
 }
 
-func (m modReport) isRed() bool { return m.Validate != "ok" || len(m.Failed)+len(m.Errored) > 0 }
+// a skipped one asked nothing, so it is no red; hasRun tells it from a green
+func (m modReport) isRed() bool {
+	return m.Validate != "ok" && m.Validate != "skipped" || len(m.Failed)+len(m.Errored) > 0
+}
+
+func (m modReport) hasRun() bool { return m.isRed() || m.Passed > 0 }
 
 // each touched mod is copied to the job tmp with the edited copies laid over it as the commit's format step leaves them, then
 // validated, then tested, so its green proves the bytes a commit holds; a named test file narrows the run to its mod and that one file.
@@ -777,8 +777,9 @@ func setAsideTestsBut(overlay string, keep func(rel string) bool) error {
 	})
 }
 
-// --against <ref>: the edited test files on the ref's mod, so a test that fails there proves it reads the change
-func againstRef(r *Run, repo, scratch string, changed []string, ref string) (any, error) {
+// --against <ref>: the edited test files on the ref's mod, so a test that fails there proves it reads the change; with --only that one file is
+// asked, the edited helpers of its mod beside it
+func againstRef(r *Run, repo, scratch string, changed []string, ref, only string) (any, error) {
 	var tests []string
 	for _, path := range changed {
 		if _, ok := modOf(path); ok && strings.Contains(filepath.ToSlash(path), "/tests/") {
@@ -788,7 +789,22 @@ func againstRef(r *Run, repo, scratch string, changed []string, ref string) (any
 	if len(tests) == 0 {
 		return nil, &Fail{IsUsage: true, Msg: "no edited test file to run against " + ref, Next: "x mods edit status"}
 	}
+	if only != "" {
+		path, err := onlyTestFile(repo, scratch, only)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(tests, path) {
+			return nil, usageFail(only+" is not edited, so "+ref+" is asked nothing about it", "x mods edit status")
+		}
+		mod, _ := modOf(path)
+		tests = slices.DeleteFunc(tests, func(test string) bool {
+			m, _ := modOf(test)
+			return m != mod || isTestFile(test) && test != path
+		})
+	}
 	var reports []modReport
+	gap := ""
 	if err := r.Step("test", "the edited tests on "+ref+"'s mod", func() (string, error) {
 		for _, mod := range touchedMods(tests) {
 			dir, err := os.MkdirTemp("", "x-mods-against-")
@@ -822,7 +838,14 @@ func againstRef(r *Run, repo, scratch string, changed []string, ref string) (any
 			}
 			report := modReport{Mod: mod, Validate: "skipped"}
 			report.Passed, report.Failed, report.Errored = testOutcome(got.log)
+			report.log = got.log
 			reports = append(reports, report)
+			if gap == "" {
+				gap = againstGap(report, ref, got.ok)
+			}
+		}
+		if gap != "" {
+			return "", &Fail{Msg: gap, Next: "x verify red --help", Log: nonBlank(redLog(reports)), Data: ordered{{"against", ref}, {"mods", reports}}}
 		}
 		return reportLine(reports), nil
 	}); err != nil {
@@ -830,6 +853,21 @@ func againstRef(r *Run, repo, scratch string, changed []string, ref string) (any
 	}
 	r.Done(reportLine(reports), "")
 	return ordered{{"against", ref}, {"mods", reports}}, nil
+}
+
+// why a run on the ref's mod proves nothing about the edited tests, "" when one of them failed there: a file that did not load is no
+// assertion, as in `x verify red`
+func againstGap(report modReport, ref string, isGreen bool) string {
+	switch {
+	case len(report.Failed) > 0:
+		return ""
+	case len(report.Errored) > 0:
+		return report.Mod + ": " + strings.Join(report.Errored, ", ") + " did not load on " + ref + "'s mod, so no assertion of it was asked"
+	case report.Passed == 0 || !isGreen:
+		return report.Mod + ": no test ran to its end on " + ref + "'s mod: " + cmp.Or(firstNonBlank(report.log), "the runner said nothing")
+	default:
+		return fmt.Sprintf("%s: every edited test passes on %s's mod (%d), so none proves it reads the change", report.Mod, ref, report.Passed)
+	}
 }
 
 // the changed paths of one mod, relative to it
