@@ -107,9 +107,47 @@ func patchOf(sha string) string {
 	return patch
 }
 
-func filesOf(sha string) []string {
-	listed, _ := git("diff", "--name-only", "--no-renames", baseOf(sha), sha)
-	return nonBlank(listed.out)
+func filesBetween(from, to string) []string {
+	listed, _ := gitBytes("", "diff", "--name-only", "--no-renames", "-z", from, to)
+	return strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
+}
+
+// the lines a commit puts in or takes out
+func changedLinesOf(sha string) []string {
+	diff, _ := git("diff", "-U0", "--no-ext-diff", baseOf(sha), sha)
+	var lines []string
+	isInside := false
+	for line := range strings.SplitSeq(diff.out, "\n") {
+		if strings.HasPrefix(line, "diff --git ") {
+			isInside = false
+		} else if strings.HasPrefix(line, "@@ ") {
+			isInside = true
+		} else if isInside && strings.TrimSpace(line[min(1, len(line)):]) != "" {
+			lines = append(lines, line)
+		}
+	}
+	return lines
+}
+
+// isAmendOf says b may be a under another message: it touches a file of a's, and no other commit of the old side is nearer to its lines,
+// as the one a hand redid in parts is to each part
+func isAmendOf(b, a keptCommit, old []keptCommit) bool {
+	files := filesBetween(baseOf(a.sha), a.sha)
+	if b.author != a.author || !slices.ContainsFunc(filesBetween(baseOf(b.sha), b.sha), func(file string) bool { return slices.Contains(files, file) }) {
+		return false
+	}
+	lines := changedLinesOf(b.sha)
+	shared := func(sha string) (n int) {
+		of := changedLinesOf(sha)
+		for _, line := range lines {
+			if slices.Contains(of, line) {
+				n++
+			}
+		}
+		return n
+	}
+	own := shared(a.sha)
+	return !slices.ContainsFunc(old, func(c keptCommit) bool { return c.author == a.author && c.sha != a.sha && shared(c.sha) > own })
 }
 
 func commitsOf(revs ...string) ([]keptCommit, error) {
@@ -145,7 +183,7 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	names := map[string]bool{}
+	old, names := slices.Clone(was), map[string]bool{}
 	for _, a := range was {
 		names[a.made] = true
 	}
@@ -183,8 +221,7 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	})
 	was = slices.DeleteFunc(was, sameMade)
 	// an amend may put another message on the lines it changed, and keeps the author and the second. where fewer of those stand than are
-	// asked for, nothing says which one is gone, so each is named. a second commit under a name the old side had is a part of that one,
-	// and one that touches none of a commit's files is no amend of it
+	// asked for, nothing says which one is gone, so each is named. a second commit under a name the old side had is a part of that one
 	reworded := slices.DeleteFunc(slices.Clone(held), func(b keptCommit) bool { return b.isTaken || names[b.made] })
 	standing := map[string]int{}
 	for _, b := range reworded {
@@ -195,10 +232,7 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	}
 	var lost []string
 	for _, a := range was {
-		files := filesOf(a.sha)
-		isAmended := slices.ContainsFunc(reworded, func(b keptCommit) bool {
-			return b.author == a.author && slices.ContainsFunc(filesOf(b.sha), func(file string) bool { return slices.Contains(files, file) })
-		})
+		isAmended := slices.ContainsFunc(reworded, func(b keptCommit) bool { return isAmendOf(b, a, old) })
 		if standing[a.author] < claims[a.author] || !isAmended {
 			lost = append(lost, a.sha)
 		}
@@ -234,17 +268,22 @@ func (note rebaseRecord) isSquashed() bool {
 	if at := slices.Index(stood, note.Head); at >= 0 {
 		stood = stood[:at+1]
 	}
-	whole := cmp.Or(note.landed(), note.Head)
+	landed := note.landed()
+	// what the rewrite left out on its way there no squash of the rest answers for
+	if lost, err := note.lost(note.Head, cmp.Or(landed, note.Head)); err != nil || len(lost)+len(note.Dropped) > 0 {
+		return false
+	}
+	whole := cmp.Or(landed, note.Head)
 	for _, sha := range slices.Compact(stood) {
 		if sha != whole && !isAncestor("", whole, sha) || isAncestor("", sha, "HEAD") {
 			continue
 		}
 		base, _ := git("merge-base", "origin/main", sha)
-		files, _ := git("diff", "--name-only", "--no-renames", base.out, sha)
-		if !base.ok || files.out == "" {
+		files := filesBetween(base.out, sha)
+		if !base.ok || len(files) == 0 {
 			continue
 		}
-		since, _ := gitIn("", append([]string{"rev-list", "-50", base.out + "..origin/main", "--"}, literals(nonBlank(files.out))...)...)
+		since, _ := gitIn("", append([]string{"rev-list", "-50", base.out + "..origin/main", "--"}, literals(files)...)...)
 		if slices.ContainsFunc(nonBlank(since.out), func(by string) bool { isHeld, _ := commitHeldBy(by, base.out, sha); return isHeld }) {
 			return true
 		}

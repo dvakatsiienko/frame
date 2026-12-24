@@ -126,26 +126,33 @@ func othersLinesDropped(id, held, text string) []string {
 	}
 	edit, _, _ := deltaOf(held, text)
 	var dropped []string
-	kept := textLines(text)
+	kept, was := textLines(text), textLines(held)
 	for _, line := range edit.Lost {
-		if countOf(kept, line)+countOf(dropped, line) < othersCopies(log.Changes, line) && !slices.ContainsFunc(edit.Gained, func(mine string) bool { return isRewordOf(mine, line) }) {
+		if countOf(kept, line)+countOf(dropped, line) < othersCopies(log.Changes, countOf(was, line), line) && !slices.ContainsFunc(edit.Gained, func(mine string) bool { return isRewordOf(mine, line) }) {
 			dropped = append(dropped, line)
 		}
 	}
 	return dropped
 }
 
-// how many copies of a line stand by somebody else's hand
-func othersCopies(changes []textChange, line string) int {
-	copies := 0
+// how many of the held copies of a line stand by somebody else's hand; a side takes out its own copies first
+func othersCopies(changes []textChange, held int, line string) (others int) {
+	own := held
 	for _, c := range changes {
-		put := countOf(c.Gained, line) - countOf(c.Lost, line)
-		if c.Session == setterName() {
-			put = min(put, 0)
-		}
-		copies = max(0, copies+put)
+		own -= countOf(c.Gained, line) - countOf(c.Lost, line)
 	}
-	return copies
+	own = max(0, own)
+	for _, c := range changes {
+		mine, theirs := &own, &others
+		if c.Session != setterName() {
+			mine, theirs = theirs, mine
+		}
+		*mine += countOf(c.Gained, line) - countOf(c.Lost, line)
+		if *mine < 0 {
+			*theirs, *mine = max(0, *theirs+*mine), 0
+		}
+	}
+	return others
 }
 
 func countOf(lines []string, line string) (n int) {

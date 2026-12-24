@@ -59,8 +59,7 @@ func holdsDir() string {
 	return filepath.Join(userHome, ".claude", "shelf", "holds")
 }
 
-// heldByOthers also asks git which changed files a glob takes, or an absolute path it could not place in the tree. a real name
-// with brackets is both: git takes it as the name and as the glob
+// heldByOthers also asks git which changed files a glob takes, or an absolute path it could not place in the tree
 func heldByOthers(tree string, paths []string) ([]heldPath, error) {
 	held, err := heldBy(tree, paths, false)
 	if err != nil {

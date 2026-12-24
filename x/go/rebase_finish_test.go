@@ -629,7 +629,7 @@ func TestAnAmendNeverVouchesForALostCommitOfItsSecond(t *testing.T) {
 // two commits of one second, the first redone as two: neither half stands for the second one, under any name
 func TestACommitRedoneAsTwoNeverVouchesForALostOne(t *testing.T) {
 	t.Parallel()
-	for half, lostIn := range map[string]string{"its own name": "clash.txt", "a new name": "more.txt"} {
+	for half, lostIn := range map[string]string{"its own name": "clash.txt", "a new name": "more.txt", "a new name, the lost one's file": "beside.txt"} {
 		t.Run(half, func(t *testing.T) {
 			t.Parallel()
 			w, _ := conflictingLayer(t)
@@ -651,7 +651,7 @@ func TestACommitRedoneAsTwoNeverVouchesForALostOne(t *testing.T) {
 			write(t, filepath.Join(w.clone, "beside.txt"), "beside\n")
 			gitT(t, w.clone, "add", "beside.txt")
 			gitT(t, w.clone, "commit", "-q", "-C", first)
-			if half == "a new name" {
+			if half != "its own name" {
 				gitT(t, w.clone, "commit", "-q", "--amend", "-m", "the rest of it")
 			}
 
@@ -671,17 +671,23 @@ func TestARecordOfABranchNeverPushedEndsWithItsSquash(t *testing.T) {
 	for _, c := range []struct {
 		name               string
 		isSquashed, isLate bool
-	}{{"squashed", true, false}, {"squashed, and main wrote over it since", true, true}, {"never landed", false, false}} {
+	}{{"squashed", true, false}, {"squashed, and main wrote over it since", true, true}, {"never landed", false, false}, {"a commit reset away before the squash", false, false}} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			w, _ := conflictingLayer(t)
 			gitT(t, w.clone, "push", "-q", "origin", ":codie/x-2")
-			// main holds the last text of two.txt alone, never the first one
-			commitT(t, w, "two.txt", "one\n", "a first text")
-			commitT(t, w, "two.txt", "two\n", "a second text")
+			// main holds the last text of é.txt alone, never the first one
+			commitT(t, w, "é.txt", "one\n", "a first text")
+			commitT(t, w, "é.txt", "two\n", "a second text")
 			w.run(t, "--apply")
-			continueByHand(t, w)
-			if c.isSquashed {
+			isReset := strings.Contains(c.name, "reset away")
+			if isReset {
+				gitT(t, w.clone, "reset", "-q", "--hard", "origin/main")
+				gitT(t, w.clone, "-c", "core.editor=true", "rebase", "--continue")
+			} else {
+				continueByHand(t, w)
+			}
+			if c.isSquashed || isReset {
 				gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
 				gitT(t, w.clone, "switch", "-q", "--detach", "origin/main")
 				gitT(t, w.clone, "merge", "-q", "--squash", "codie/x-2")
@@ -689,7 +695,7 @@ func TestARecordOfABranchNeverPushedEndsWithItsSquash(t *testing.T) {
 				gitT(t, w.clone, "push", "-q", "origin", "HEAD:main", ":codie/x-2")
 			}
 			if c.isLate {
-				w.mainMoves(t, "two.txt", "main's later text\n")
+				w.mainMoves(t, "é.txt", "main's later text\n")
 			}
 			gitT(t, w.clone, "fetch", "-q", "origin")
 			gitT(t, w.clone, "switch", "-q", "-C", "codie/x-2", "origin/main")

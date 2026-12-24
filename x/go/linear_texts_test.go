@@ -310,3 +310,37 @@ func TestASetThatDropsItsOwnEarlierLineNamesNothing(t *testing.T) {
 		}
 	}
 }
+
+// one copy mine, one his: my first cut takes mine, my second one his
+func TestTwoCopiesDroppedInTwoSetsNameHisOnce(t *testing.T) {
+	t.Parallel()
+	const line = "* call the bank"
+	w := newPullWorld(t, "one\n"+line+"\ntwo")
+	w.must()
+	w.move("one\n" + line + "\ntwo\n" + line)
+	for _, c := range []struct{ edit, want string }{{"one\n" + line + "\ntwo", "<nil>"}, {"one\ntwo", "[" + line + "]"}} {
+		w.must()
+		write(t, w.cache(), c.edit)
+		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+		if said := fmt.Sprint(data["othersLinesDropped"]); said != c.want {
+			t.Errorf("set to %q, the answer names %s, want %s", c.edit, said, c.want)
+		}
+	}
+}
+
+// his line that I cut and put back is mine from then on
+func TestALineIPutBackIsMine(t *testing.T) {
+	t.Parallel()
+	const text, line = "one long line of text", "* call the bank"
+	w := newPullWorld(t, text)
+	w.must()
+	w.move(text + "\n" + line)
+	for _, c := range []struct{ edit, want string }{{text, "[" + line + "]"}, {text + "\n" + line, "<nil>"}, {text, "<nil>"}} {
+		w.must()
+		write(t, w.cache(), c.edit)
+		data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+		if said := fmt.Sprint(data["othersLinesDropped"]); said != c.want {
+			t.Errorf("set to %q, the answer names %s, want %s", c.edit, said, c.want)
+		}
+	}
+}
