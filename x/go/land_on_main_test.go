@@ -60,7 +60,7 @@ func TestLandAPullRequestWaitsForMainAndItsDeploy(t *testing.T) {
 				t.Errorf("sends the caller to land it again: %q", got.next)
 			}
 			undo := envelopeOf(got).Data.Undo
-			if !strings.Contains(undo, "git revert --no-edit "+short(mergedSha)+",") || !strings.Contains(undo, "until dima lifts it") {
+			if !strings.Contains(undo, "git pull --ff-only origin main && git revert --no-edit "+short(mergedSha)+",") || !strings.Contains(undo, "until dima lifts it") {
 				t.Errorf("undo %q", undo)
 			}
 		})

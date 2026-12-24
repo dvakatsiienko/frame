@@ -11,7 +11,7 @@ func deployGated(repo string) bool {
 	if mergeTestEnvOn() {
 		return repo == os.Getenv("X_DEPLOY_REPO")
 	}
-	return repo == "dvakatsiienko/bytes"
+	return strings.EqualFold(repo, "dvakatsiienko/bytes")
 }
 
 // main's tip, never the pr head: bytes pr heads carry no deploy, since production deploys run from ci after a merge

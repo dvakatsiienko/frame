@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,7 +25,9 @@ type branchLanding struct {
 	Undo    string   `json:"undo,omitempty"`
 	Pushed  ordered  `json:"pushed,omitempty"`
 
-	home, again string
+	home, again, slug string
+	// main held it before this call: a landing whose push failed, asked again
+	already bool
 }
 
 const landedAlready = "landed already"
@@ -44,7 +47,7 @@ func landBranchPlan(r *Run, name string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	l := &branchLanding{Decision: "land", Branch: name, home: mainCheckout(tree), again: landDoor + " " + quote(name) + " --apply"}
+	l := &branchLanding{Decision: "land", Branch: name, home: mainCheckout(tree), slug: originSlugIn(mainCheckout(tree)), again: landDoor + " " + quote(name) + " --apply"}
 	if flags["wait-ci"] == true {
 		l.again += " --wait-ci"
 	}
@@ -56,31 +59,36 @@ func landBranchPlan(r *Run, name string, flags Flags) (any, error) {
 	if err := r.Step("branch", "reading the branch and its pull requests", func() (string, error) { return l.readBranch() }); err != nil || l.Decision == landedAlready {
 		return l, err
 	}
-	return l, r.Step("main", "reading the main checkout", func() (string, error) {
+	if err := r.Step("main", "reading the main checkout", func() (string, error) {
 		if err := l.mainIsFree(); err != nil {
 			return "", err
 		}
 		return l.readRange()
-	})
+	}); err != nil {
+		return l, err
+	}
+	r.Show(l.rows(), 0)
+	return l, nil
 }
 
 func refuseLanding(msg, next string) *Fail { return &Fail{Refused: true, Msg: msg, Next: next} }
 
 func (l *branchLanding) readBranch() (string, error) {
-	slug := originSlugIn(l.home)
 	switch {
 	case l.Branch == "main":
 		return "", usageFail("main is where a branch lands, name the branch", landDoor+" <branch>")
-	case slug == "":
+	case l.slug == "":
 		return "", refuseLanding("origin names no github repo, so nobody can say whether an open pull request holds "+l.Branch, "git remote get-url origin")
-	case deployGated(slug):
-		return "", refuseLanding(slug+" deploys from main, so its work lands by a pull request", "x lane pr-open <title> <body-file>")
+	case deployGated(l.slug):
+		return "", refuseLanding(l.slug+" deploys from main, so its work lands by a pull request", "x lane pr-open <title> <body-file>")
 	}
-	tip, _ := gitIn(l.home, "rev-parse", "-q", "--verify", "refs/heads/"+l.Branch+"^{commit}")
-	if !tip.ok {
+	// git's own spelling, letter for letter: `x~0` and, on this disk, `X` name the same tip, and no pull request answers to either
+	listed, _ := gitIn(l.home, "for-each-ref", "--format=%(objectname) %(refname)", "refs/heads/")
+	at := slices.IndexFunc(nonBlank(listed.out), func(line string) bool { return strings.HasSuffix(line, " refs/heads/"+l.Branch) })
+	if at < 0 {
 		return "", refuseLanding("no branch "+l.Branch+" here", "git branch --list "+quote("*"+filepath.Base(l.Branch)+"*"))
 	}
-	l.Sha = tip.out
+	l.Sha, _, _ = strings.Cut(nonBlank(listed.out)[at], " ")
 	if _, err := mustGitIn(l.home, "fetch", "fetch", "-q", "origin", "main"); err != nil {
 		return "", err
 	}
@@ -88,12 +96,14 @@ func (l *branchLanding) readBranch() (string, error) {
 		l.Decision = landedAlready
 		return "origin's main holds it already", nil
 	}
-	pull, err := openPullOf(githubBase()+"/repos/"+slug, slug, l.Branch)
-	switch {
+	if err := l.noPullHolds(); err != nil {
+		return "", err
+	}
+	switch brake, _, err := brakeOn(l.slug, "main", ""); {
 	case err != nil:
-		return "", refuseLanding("github was not read, so nobody can say whether an open pull request holds "+l.Branch+": "+oneLine(err.Error()), l.again)
-	case pull != 0:
-		return "", refuseLanding(fmt.Sprintf("#%d is open on %s, and its gates stand before main", pull, l.Branch), fmt.Sprintf("%s %d", landDoor, pull))
+		return "", brakeReadFail(err)
+	case brake != "":
+		return "", refuseLanding("the merge brake is on: "+brake, "dima looks and lifts it, then "+l.again)
 	}
 	return short(l.Sha) + ", no open pull request", l.treeIsClean()
 }
@@ -116,7 +126,10 @@ func (l *branchLanding) tree() (string, error) {
 
 func (l *branchLanding) treeIsClean() error {
 	tree, err := l.tree()
-	if err != nil || tree == "" {
+	if err == nil && tree == "" {
+		return l.noRebaseStands()
+	}
+	if err != nil {
 		return err
 	}
 	if standing := standingIn(tree); standing != "" {
@@ -127,7 +140,26 @@ func (l *branchLanding) treeIsClean() error {
 		return err
 	}
 	if len(left) > 0 {
-		return refuseLanding(home(tree)+" holds work that is not committed: "+strings.Join(left, ", "), "x lane commit <msg-file> -- <paths…>, then "+l.again)
+		return refuseLanding(home(tree)+" holds work that is not committed: "+printable(strings.Join(left, ", ")), "x lane commit <msg-file> -- <paths…>, then "+l.again)
+	}
+	return nil
+}
+
+// noRebaseStands: git lists a tree that stopped in a rebase on no branch, while the branch still points at the tip from before it
+func (l *branchLanding) noRebaseStands() error {
+	trees, err := treesOf(l.home)
+	if err != nil {
+		return err
+	}
+	for _, tree := range trees {
+		if tree.branch != "" {
+			continue
+		}
+		for _, path := range gitPaths(tree.path, "rebase-merge/head-name", "rebase-apply/head-name") {
+			if name, _ := os.ReadFile(path); strings.TrimSpace(string(name)) == "refs/heads/"+l.Branch {
+				return refuseLanding("a rebase of "+l.Branch+" stands unfinished in "+home(tree.path), "git -C "+quote(tree.path)+" status")
+			}
+		}
 	}
 	return nil
 }
@@ -184,7 +216,7 @@ func (l *branchLanding) mainIsFree() error {
 	}
 	inWay, err := l.filesInWay()
 	if err == nil && len(inWay) > 0 {
-		err = refuseLanding(home(l.home)+" holds an uncommitted change in what the landing writes: "+strings.Join(inWay, ", "), "whoever edits it commits or moves it, then "+l.again)
+		err = refuseLanding(home(l.home)+" holds an uncommitted change in what the landing writes: "+printable(strings.Join(inWay, ", ")), "whoever edits it commits or moves it, then "+l.again)
 	}
 	return err
 }
@@ -195,6 +227,10 @@ func (l *branchLanding) filesInWay() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	tracked, err := trackedIn(l.home)
+	if err != nil {
+		return nil, err
+	}
 	var inWay []string
 	for _, kind := range []string{"--diff-filter=A", "--diff-filter=a"} {
 		listed, err := gitBytes(l.home, "diff", "--name-only", "--no-renames", "-z", kind, l.Main, l.Sha)
@@ -202,13 +238,51 @@ func (l *branchLanding) filesInWay() ([]string, error) {
 			return nil, err
 		}
 		for file := range strings.SplitSeq(strings.TrimSuffix(string(listed), "\x00"), "\x00") {
-			_, statErr := os.Lstat(filepath.Join(l.home, file))
-			if file != "" && (slices.Contains(changed, file) || kind == "--diff-filter=A" && statErr == nil) {
+			if file == "" {
+				continue
+			}
+			if slices.Contains(changed, file) {
 				inWay = append(inWay, file)
+			} else if kind == "--diff-filter=A" {
+				inWay = append(inWay, untrackedAt(l.home, file, tracked)...)
 			}
 		}
 	}
-	return inWay, nil
+	slices.Sort(inWay)
+	return slices.Compact(inWay), nil
+}
+
+// trackedIn holds each file git keeps in the tree, folded to lower case as this disk reads a name
+func trackedIn(tree string) (map[string]bool, error) {
+	listed, err := gitBytes(tree, "ls-files", "-z")
+	tracked := map[string]bool{}
+	for file := range strings.SplitSeq(string(listed), "\x00") {
+		tracked[strings.ToLower(file)] = true
+	}
+	return tracked, err
+}
+
+// untrackedAt names what git holds no copy of where a new file goes: the file itself, each one in a folder of its name, or a file
+// that stands where one of its folders goes. a tracked one is the landing's to move, and its own edits are read as changed
+func untrackedAt(root, file string, tracked map[string]bool) []string {
+	for at := filepath.Dir(file); at != "."; at = filepath.Dir(at) {
+		if info, err := os.Lstat(filepath.Join(root, at)); err == nil && !info.IsDir() {
+			if tracked[strings.ToLower(at)] {
+				return nil
+			}
+			return []string{at}
+		}
+	}
+	var found []string
+	_ = filepath.WalkDir(filepath.Join(root, file), func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() {
+			if name, _ := filepath.Rel(root, path); !tracked[strings.ToLower(name)] {
+				found = append(found, name)
+			}
+		}
+		return nil
+	})
+	return found
 }
 
 func (l *branchLanding) readRange() (string, error) {
@@ -216,7 +290,7 @@ func (l *branchLanding) readRange() (string, error) {
 	name := func(args ...string) []string {
 		listed, readErr := mustGitIn(l.home, "log", append([]string{"log", "--no-merges", "--format=%h %s"}, args...)...)
 		err = errors.Join(err, readErr)
-		return nonBlank(listed)
+		return nonBlank(printable(listed))
 	}
 	l.Commits, l.Waiting = name(l.Sha, "--not", "main", "origin/main"), name("main", "--not", "origin/main")
 	changed, readErr := gitBytes(l.home, "diff", "--name-only", "--no-renames", "-z", "origin/main", l.Sha)
@@ -226,9 +300,26 @@ func (l *branchLanding) readRange() (string, error) {
 		said += ", " + plural(len(l.Waiting), "commit") + " of main's own waiting to go with it"
 	}
 	if len(l.Risky) > 0 {
-		said += "; risky: " + strings.Join(l.Risky, ", ")
+		said += "; risky: " + printable(strings.Join(l.Risky, ", "))
 	}
 	return said, errors.Join(err, readErr)
+}
+
+// rows are what the yes on a terminal is asked about
+func (l *branchLanding) rows() []string {
+	var rows []string
+	for _, part := range []struct {
+		title   string
+		commits []string
+	}{{"lands", l.Commits}, {"waits on main here, goes out with it", l.Waiting}} {
+		for i, commit := range part.commits {
+			if i == 0 {
+				rows = append(rows, ui.label.Render(part.title))
+			}
+			rows = append(rows, clip("  "+commit, frameWidth()-6))
+		}
+	}
+	return rows
 }
 
 func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
@@ -242,7 +333,10 @@ func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
 		return nil, err
 	}
 	r.stands = "main holds it here"
-	l.Undo = l.undo()
+	l.Undo, l.already = l.undo(), l.Main == l.Sha
+	if l.Undo != "" {
+		r.Show(wrapped("undo: "+l.Undo, frameWidth()-6), 0)
+	}
 	push := "cd " + quote(l.home) + " && x lane push --wait-ci --apply"
 	pushed, err := pushSha(r, shaPush{branch: "main", sha: l.Sha, from: l.home, waits: waits, laterIsGood: true, ciStep: "github", again: push,
 		fix: "fix what it names on " + l.Branch + ", then " + l.again})
@@ -251,12 +345,8 @@ func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
 		return nil, stoodFail(err, "landed "+short(l.Sha)+" on main here"+pushTold(r, pushed)+": ", l, "")
 	}
 	said := plural(len(l.Commits), "commit")
-	if l.Main == l.Sha {
-		// a landing whose push failed, asked again: the first call named the undo
+	if l.already {
 		said = "main here held it already"
-	}
-	if l.Undo != "" {
-		r.Show([]string{clip("undo: "+l.Undo, frameWidth()-6)}, 0)
 	}
 	r.Done(fmt.Sprintf("landed %s on main at %s, %s", l.Branch, short(l.Sha), said), next)
 	return l, nil
@@ -272,6 +362,9 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 		return "", err
 	}
 	defer func() { leave(err) }()
+	if err := l.noPullHolds(); err != nil {
+		return "", err
+	}
 	if err := l.mainIsFree(); err != nil {
 		return "", err
 	}
@@ -299,6 +392,14 @@ func (l *branchLanding) undo() string {
 		return ""
 	}
 	said := "git revert --no-edit " + strings.Join(own, " ") + ", then x lane push --apply"
+	if len(l.Waiting) > 0 {
+		var stays []string
+		for _, commit := range l.Waiting {
+			sha, _, _ := strings.Cut(commit, " ")
+			stays = append(stays, sha)
+		}
+		said += "; what waited on main here goes out with it and stays: " + strings.Join(stays, " ")
+	}
 	if len(list("--merges")) > 0 {
 		said += "; what a merge commit in the range settled by hand is not undone"
 	}

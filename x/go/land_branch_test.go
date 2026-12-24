@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ const landed = "codie/FRM-1-x"
 
 type landWorld struct {
 	main, tree, origin, old, tip string
+	branch                       string
 	env                          []string
 }
 
@@ -56,7 +58,7 @@ func newLandWorld(t *testing.T, pulls string) landWorld {
 
 func (w landWorld) land(t *testing.T, flags ...string) ran {
 	t.Helper()
-	return xIn(t, w.tree, w.env, append([]string{"lane", "land-on-main", landed}, flags...)...)
+	return xIn(t, w.tree, w.env, append([]string{"lane", "land-on-main", cmp.Or(w.branch, landed)}, flags...)...)
 }
 
 // a commit of a peer's in the main checkout, on local main alone
@@ -66,12 +68,29 @@ func (w landWorld) peerCommits(t *testing.T) string {
 	return gitT(t, w.main, "rev-parse", "HEAD")
 }
 
+// openPull is #5 on the lane's branch, TIP its commit
+const openPull = `[{"number":5,"head":{"ref":"` + landed + `","sha":"TIP","repo":{"full_name":"o/r"}}}]`
+
+// github's pull requests over the branch as it stands now, #5 readable by its number too
+func (w landWorld) pullsAt(t *testing.T, pulls string) []string {
+	t.Helper()
+	atTip := func(text string) string {
+		return strings.NewReplacer("TIP", gitT(t, w.tree, "rev-parse", "HEAD"), "OLD", w.old).Replace(text)
+	}
+	server, _ := fakeGithub(t, map[string]string{
+		repoPath + "/pulls":   atTip(pulls),
+		repoPath + "/pulls/5": atTip(strings.Trim(openPull, "[]")),
+		repoPath + "/issues":  `[]`,
+	})
+	return append(w.env, "X_GITHUB_URL="+server.URL)
+}
+
 // github with one ci run on origin's main, and no open pull request
 func (w landWorld) ciOnMain(t *testing.T, run string) []string {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		switch {
-		case strings.HasSuffix(r.URL.Path, "/pulls"):
+		case strings.HasSuffix(r.URL.Path, "/pulls"), strings.HasSuffix(r.URL.Path, "/issues"):
 			fmt.Fprint(rw, `[]`)
 		case strings.HasSuffix(r.URL.Path, "/runs"):
 			fmt.Fprintf(rw, `{"workflow_runs":[{"id":7,"head_sha":%q,"html_url":"https://ci/7",%s}]}`, originHolds(t, w.origin, "main"), run)
@@ -89,7 +108,7 @@ func TestLandABranchAndUndoIt(t *testing.T) {
 	w.env = w.ciOnMain(t, `"status":"completed","conclusion":"success"`)
 
 	plan := w.land(t)
-	if commits := fmt.Sprint(plan.data["commits"]); plan.code != 4 && commits == "" || gitT(t, w.main, "rev-parse", "main") != w.old {
+	if plan.code != 4 || gitT(t, w.main, "rev-parse", "main") != w.old {
 		t.Fatalf("the plan: exit %d, main moved or no commits:\n%s", plan.code, plan.stdout)
 	}
 	if !strings.Contains(plan.stdout, "the lane's first") || strings.Contains(plan.stdout, "a peer's landed one") || !strings.Contains(plan.stdout, `"risky":["x/go/risky.json"]`) {
@@ -127,7 +146,34 @@ func TestLandABranchIsRefusedBeforeMainMoves(t *testing.T) {
 		// what the caller does about it, nil when nothing of his helps
 		after func(t *testing.T, w *landWorld)
 	}{
-		{"an open pull request", `[{"number":5}]`, nil, "#5 is open", landDoor + " 5", nil},
+		{"an open pull request", openPull, nil, "#5 is open and is on " + landed, landDoor + " 5", nil},
+		{"an open pull request main holds all of", strings.Replace(openPull, "TIP", "OLD", 1), nil, "#5 is open and is on " + landed, landDoor + " 5", nil},
+		{"a pull request of another name on its work", openPull, func(t *testing.T, w *landWorld) {
+			gitT(t, w.tree, "branch", "-m", "other")
+			w.branch = "other"
+		}, "#5 is open and holds work of other", landDoor + " 5", nil},
+		{"a held pull request, closed", `[]`, func(t *testing.T, w *landWorld) {
+			state := t.TempDir()
+			write(t, filepath.Join(state, "merge-hold/o_r.json"), `{"prs":["5"]}`)
+			w.env = append(w.env, "X_STATE="+state)
+		}, "#5 is held", landDoor + " 5", nil},
+		{"a revision in place of a name", openPull, func(_ *testing.T, w *landWorld) { w.branch = landed + "~0" }, "no branch " + landed + "~0", "git branch --list", nil},
+		{"the merge brake on", `[]`, func(t *testing.T, w *landWorld) {
+			state := t.TempDir()
+			write(t, filepath.Join(state, "merge-brake/o_r.json"), `{"pr":"9","why":"a head its gate never read"}`)
+			w.env = append(w.env, "X_STATE="+state)
+		}, "the merge brake is on", "dima", nil},
+		{"a rebase stopped in its tree", `[]`, func(t *testing.T, w *landWorld) {
+			gitT(t, w.tree, "switch", "-q", "--detach")
+			at := gitT(t, w.tree, "rev-parse", "--path-format=absolute", "--git-path", "rebase-merge/head-name")
+			write(t, at, "refs/heads/"+landed+"\n")
+		}, "a rebase of " + landed, "status", nil},
+		{"an ignored file where a folder goes", `[]`, func(t *testing.T, w *landWorld) {
+			write(t, filepath.Join(w.main, "run.log"), "a peer's\n")
+			write(t, filepath.Join(w.tree, "run.log/a.txt"), "the lane's\n")
+			gitT(t, w.tree, "add", "-f", "run.log/a.txt")
+			gitT(t, w.tree, "commit", "-q", "-m", "a folder")
+		}, "in what the landing writes: run.log", "", nil},
 		{"github silent", `not json`, nil, "github was not read", landDoor, nil},
 		{"a peer's commit on local main", `[]`, func(t *testing.T, w *landWorld) { w.old = w.peerCommits(t) }, "lacks commits", "git merge main, then", func(t *testing.T, w *landWorld) { gitT(t, w.tree, "merge", "-q", "--no-edit", "main") }},
 		{"github's main is ahead", `[]`, func(t *testing.T, w *landWorld) {
@@ -167,6 +213,7 @@ func TestLandABranchIsRefusedBeforeMainMoves(t *testing.T) {
 				c.before(t, &w)
 			}
 			held := originHolds(t, w.origin, "main")
+			w.env = w.pullsAt(t, c.pulls)
 
 			got := w.land(t, "--apply")
 
@@ -238,13 +285,16 @@ func TestLandABranchThatDoesNotReachGithub(t *testing.T) {
 func TestLandABranchNamesWhatWaitedOnMain(t *testing.T) {
 	t.Parallel()
 	w := newLandWorld(t, `[]`)
-	w.peerCommits(t)
+	peers := w.peerCommits(t)
 	gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
 
 	got := w.land(t)
 
-	if waiting := fmt.Sprint(got.data["waiting"]); got.code != 4 && waiting == "" || !strings.Contains(got.stdout, "a peer's waiting one") {
+	if got.code != 4 || !strings.Contains(got.stdout, "a peer's waiting one") {
 		t.Errorf("exit %d:\n%s", got.code, got.stdout)
+	}
+	if undo := fmt.Sprint(w.land(t, "--apply").data["undo"]); !strings.Contains(undo, "stays: "+short(peers)) || strings.Contains(undo[:strings.Index(undo, ", then")], short(peers)) {
+		t.Errorf("the undo must say the peer's commit stays: %s", undo)
 	}
 }
 
@@ -269,6 +319,33 @@ func TestLandABranchReadsMainAgainOnceItsTurnComes(t *testing.T) {
 
 	if got.code != 1 || !strings.Contains(got.next, "git merge main, then") || originHolds(t, w.origin, "main") != w.old {
 		t.Errorf("exit %d, next %q:\n%s", got.code, got.next, got.stdout)
+	}
+}
+
+// a new spelling of a name git holds, and a folder of tracked files that turns into a file, are the landing's own to move
+func TestLandABranchMovesWhatGitHolds(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "mv", "peer.txt", "held")
+	gitT(t, w.tree, "mv", "held", "Peer.txt")
+	gitT(t, w.tree, "commit", "-q", "-m", "a new spelling")
+
+	if got := w.land(t, "--apply"); got.code != 0 || originHolds(t, w.origin, "main") != gitT(t, w.tree, "rev-parse", "HEAD") {
+		t.Errorf("exit %d:\n%s", got.code, got.stdout)
+	}
+}
+
+func TestUntrackedAt(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	for _, file := range []string{"dir/held.txt", "dir/own.txt", "plain", "Spelled.md"} {
+		write(t, filepath.Join(root, file), "x")
+	}
+	tracked := map[string]bool{"dir/held.txt": true, "spelled.md": true}
+	for file, want := range map[string]string{"dir": "dir/own.txt", "plain/a/b": "plain", "Spelled.md": "", "Spelled.md/a": "", "new/a": ""} {
+		if got := strings.Join(untrackedAt(root, file, tracked), " "); got != want {
+			t.Errorf("%s: %q, want %q", file, got, want)
+		}
 	}
 }
 

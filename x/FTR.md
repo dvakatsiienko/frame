@@ -111,7 +111,7 @@
   - given commits that stood unpushed below it, a peer's on main too, then they go with it and `below` names each
   - given a branch no open pull request holds, or an origin off github, then it exits 0 and says that no ci runs
   - given a push that fails, then the answer opens «committed <sha>, not pushed»; given a red or a silent ci, «committed <sha> and pushed», with exit 1 or 3; `next` is never the commit again
-  - given `--dry`, a fork's branch, no branch, or main of a repo that deploys from it, then it refuses before the commit, and `next` is the same call without `--push`
+  - given `--dry`, a fork's branch, no branch, or main of a repo that deploys from it or has no github name, then it refuses before the commit, and `next` is the same call without `--push`
   - proof: go/lane_commit_push_test.go
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
@@ -310,14 +310,15 @@
 - ⬜ `x lane land-on-main <branch>` lands a branch with no pull request (FRM-786)
   - given digits, then it is a pull request, else a branch; a pull request's flags beside a branch exit 2
   - given a clean branch that holds local main and origin's, when it runs with `--apply`, then main fast-forwards to the tip the plan read, in the checkout's turn alone, and that sha is pushed; the plan names the commits, main's own waiting ones that go too, and each risky path, and asks no yes for them
-  - given an open pull request on the branch, github or origin not read, a repo that deploys from main, work not committed in the branch's tree, a commit of main's the branch lacks, a merge standing in the main checkout, or a file there the landing would write over (new, ignored or overlooked by git too), then nothing moves and the answer names it; all is read again once the turn comes
+  - given a pull request open or held by dima, on the branch or sharing one commit the landing brings (a lane merged in, a copy under another name), or the merge brake on, then it refuses: that work lands by its own gates; a name is git's own, letter for letter, never `<branch>~0`
+  - given github or origin not read, a repo that deploys from main, work not committed or a rebase unfinished in the branch's tree, a commit of main's the branch lacks, a merge standing in the main checkout, or a file there the landing would write over (new, ignored or overlooked by git too, also one where a folder goes), then nothing moves and the answer names it; all is read again once the turn comes
   - given a branch origin's main holds, then «landed already», exit 0
   - given the push fails after the fast-forward, then the answer opens with what landed here: a lost connection's `next` pushes main, a hook's or github's no is fixed on the branch
-  - given it landed, then the undo reverts its own commits, newest first, and says when a merge commit's hand-made fix stays
+  - given it landed, then the undo reverts its own commits, newest first, and names what waited on main and stays, a first try's commits too when the push failed then; it says when a merge commit's hand-made fix stays
   - decision: a branch's commits skip the ci jobs a commit on main runs first; the pre-push gates and main's ci read them
   - proof: go/land_branch_test.go
 - ⬜ `x lane land-on-main … --wait-ci` tells main's verdict on what landed (FRM-786)
-  - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request's undo says its revert puts the brake on
+  - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request's undo starts with a pull of main, and says its revert puts the brake on
   - given the old name `x lane merge-auto`, then the same json, the new name on stderr alone (until: the release after the installed x-mod-guard calls the new one)
   - proof: go/land_on_main_test.go
 - ✅ `x lane land-on-main <pr>` merges a pr once its head is verifier-clean, its required checks green and its threads closed
@@ -466,7 +467,7 @@
   - given a stack merge submit github answers with no 2xx, or never answers, when land-on-main sends it, then it calls the gated head unverified on stderr, exits 1 naming the release and turns the brake on the same way; only a 404 (no async merge in the repo) refuses with no brake (dima, o195)
   - given github refuses the `merge-brake` label, then the brake goes on from this mac's own record (`<state>/merge-brake/<owner>_<repo>.json`), which every land-on-main run reads beside the label, and the run exits 1 naming the hand label step; a record it cannot read holds the brake on
   - decision: both spots fail closed — a refused label or a result with no head never leaves the brake off (dima, o194)
-  - given dima looked, when `x lane land-on-main <pr> --release-brake --dima-ok <pr>` runs, then the label and this mac's record for that pr come off and nothing merges; without `--dima-ok` it exits 2, and x-mod-guard runs it only on his tick quoting the whole command (FRM-423 grill, o142)
+  - given dima looked, when `x lane land-on-main <pr> --release-brake --dima-ok <pr>` runs, then the label and this mac's record for that pr come off and nothing merges; without `--dima-ok`, or with a flag's value before the verb, where the guard would not see the release, it exits 2, and x-mod-guard runs it only on his tick quoting the whole command (FRM-423 grill, o142)
   - given `-tags nostacks`, then `go build` and `go vet` pass, which `bun x-go:gate` proves on every run (FRM-422)
   - decision: an add-on behind `//go:build !nostacks`, reaching core only through `laneAddOn`, its verbs hidden from the overview (FRM-404)
   - given a stack whose lower layer moved, when `x lane restack --apply` runs on any layer, then each lower layer is merged up into the next, bottom-up, and every moved layer is pushed as a fast-forward of the sha read, never forced; a conflict pushes the layers under it, then stops on that layer mid-merge naming the files and the rerun; a dirty tree, a stopped rebase or merge, a bottom layer whose local copy differs from origin, or an upper layer another worktree holds refuses before any merge

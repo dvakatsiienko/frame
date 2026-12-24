@@ -93,6 +93,18 @@ func plannedForm(plan any, err error) (mergeForm, error) {
 	return mergeForm{plan: plan, isPlanned: true}, err
 }
 
+// isLandNamedFirst reads the words as x-mod-guard does, whose tick a brake release needs: cobra also finds the verb past a flag's value,
+// where the guard sees no release
+func isLandNamedFirst(words []string) bool {
+	isFlag := func(word string) bool { return strings.HasPrefix(word, "-") }
+	lane := slices.Index(words, "lane")
+	if lane < 0 || slices.ContainsFunc(words[:lane], func(word string) bool { return !isFlag(word) }) {
+		return false
+	}
+	verb := slices.IndexFunc(words[lane+1:], func(word string) bool { return !isFlag(word) })
+	return verb >= 0 && slices.Contains([]string{"land-on-main", "merge-auto"}, words[lane+1+verb])
+}
+
 func mergeAutoForm(r *Run, args []string, flags Flags) (mergeForm, error) {
 	off, _ := flags["override-off"].(bool)
 	shiftOnly, _ := flags["shift-only"].(bool)
@@ -141,8 +153,8 @@ func mergeAutoForm(r *Run, args []string, flags Flags) (mergeForm, error) {
 		return plannedForm(holdPlan(r, n, "release-hold", flags))
 	}
 	if release, _ := flags["release-brake"].(bool); release {
-		if word == "" {
-			return mergeForm{}, usageFail("the brake is released only on dima's typed word", releaseBrake(n))
+		if word == "" || !isLandNamedFirst(os.Args[1:]) {
+			return mergeForm{}, usageFail("the brake is released only on dima's typed word, every flag after the verb", releaseBrake(n))
 		}
 		repo, err := repoOf(flags, "git remote -v")
 		if err != nil {
@@ -246,11 +258,11 @@ func riskyStep(r *Run, d *mergeDecision, read mergeRead) (selfWait string, err e
 		case selfWait != "":
 			return "", notHeld(selfWait)
 		case len(ownSelf) > 0:
-			return strings.Join(d.Risky, ", ") + " — " + d.Sign, nil
+			return printable(strings.Join(d.Risky, ", ")) + " — " + d.Sign, nil
 		case len(d.Risky) == 0:
 			return "none touched", nil
 		}
-		return strings.Join(d.Risky, ", "), nil
+		return printable(strings.Join(d.Risky, ", ")), nil
 	})
 	return selfWait, err
 }

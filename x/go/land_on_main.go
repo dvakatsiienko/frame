@@ -8,11 +8,7 @@ import (
 	"time"
 )
 
-const (
-	landDoor = "x lane land-on-main"
-	// the door's name until 24 Dec 2026: a hidden row that dies one release later, once the installed x-mod-guard calls the new one
-	oldLandDoor = "x lane merge-auto"
-)
+const landDoor = "x lane land-on-main"
 
 // a renamed verb answers as the verb it became, and says the new name on stderr alone, so its json stays whole
 func init() {
@@ -53,7 +49,8 @@ func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 			return nil, stoodFail(err, "landed #"+d.PR+" on main at "+short(d.Merged)+": ", d, "")
 		}
 	}
-	r.Done(r.result+"\nundo: "+d.Undo, next)
+	r.Show(wrapped("undo: "+d.Undo, frameWidth()-6), 0)
+	r.Done(r.result, next)
 	return d, nil
 }
 
@@ -158,7 +155,7 @@ func undoOfMerge(d *mergeDecision) string {
 	if d.layered && len(d.heads) > 1 {
 		what = fmt.Sprintf("%s~%d..%s", what, len(d.heads), what)
 	}
-	return "git revert --no-edit " + what + ", then x lane push --apply; the revert puts the merge brake on, and every merge waits until dima lifts it"
+	return "git pull --ff-only origin main && git revert --no-edit " + what + ", then x lane push --apply; the revert puts the merge brake on, and every merge waits until dima lifts it"
 }
 
 func landedNext(branch, pr string) string {

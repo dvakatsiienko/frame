@@ -27,6 +27,7 @@ func ciAnswers(t *testing.T, pulls, runs string) []string {
 	t.Helper()
 	server, _ := fakeGithub(t, map[string]string{
 		repoPath + "/pulls":                         pulls,
+		repoPath + "/issues":                        `[]`,
 		repoPath + "/actions/workflows/ci.yml/runs": `{"workflow_runs":[` + runs + `]}`,
 		repoPath + "/actions/runs/7/jobs":           `{"jobs":[{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"Test x","conclusion":"failure"}]}]}`,
 	})
@@ -119,6 +120,7 @@ func TestCommitPushIsRefusedBeforeTheCommit(t *testing.T) {
 		{"beside --dry", "side", "", false, []string{"--dry"}, 2, "--dry commits nothing"},
 		{"a fork's branch", "worktree-fork-a", "", true, nil, 1, "a fork's branch"},
 		{"main of a repo that deploys", "main", "o/r", false, nil, 1, "deploys from main"},
+		{"main of a repo x cannot name", "main", "", false, nil, 1, "names no github repo"},
 		{"a lane branch of that repo", "side", "o/r", false, nil, 0, "no open pull request"},
 		{"main of any other repo", "main", "o/other", false, nil, 3, "and pushed"},
 	} {
@@ -127,6 +129,9 @@ func TestCommitPushIsRefusedBeforeTheCommit(t *testing.T) {
 			cwd, origin := pushWorld(t, cmp.Or(strings.TrimPrefix(c.branch, "main"), "side"), c.linked)
 			if c.branch == "main" {
 				gitT(t, cwd, "checkout", "-q", "-B", "main")
+			}
+			if c.says == "names no github repo" {
+				gitT(t, cwd, "config", "remote.origin.url", origin)
 			}
 			head, held := gitT(t, cwd, "rev-parse", "HEAD"), originHolds(t, origin, c.branch)
 			args := append(append([]string{"lane", "commit", "--push"}, c.flags...), message(t), "--", "readme.txt")
