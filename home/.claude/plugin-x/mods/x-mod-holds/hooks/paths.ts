@@ -70,7 +70,8 @@ export async function topOf($: EngineInterface, cwd: string) {
 
 export async function isClean($: EngineInterface, file: string) {
   const r = await $.process
-    .run([ 'git', 'status', '--porcelain', '--', file ], {
+    // a name with brackets is a glob to git, and would read a peer's file
+    .run([ 'git', 'status', '--porcelain', '--', `:(literal)${ file }` ], {
       cwd: dirname(file),
     })
     .catch(() => null);
