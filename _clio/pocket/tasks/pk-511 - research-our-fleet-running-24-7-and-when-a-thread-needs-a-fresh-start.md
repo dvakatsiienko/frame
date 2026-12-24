@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:41:09Z'
+updated_date: '2026-12-24T11:42:36Z'
 field_updated_at:
-  content: '2026-12-24T11:41:09.023Z'
+  content: '2026-12-24T11:42:36.898Z'
 labels:
   - m
 dependencies: []
@@ -131,4 +131,6 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W33 (2026-12-24 13:36, dima): do this lane peek after the research findings are turned into actionable items, since the research will most likely steer the scope; then peek the lanes with estimates.
 
 - PK-511:W34 (2026-12-24 13:40, dima, on «a fresh coder for each ticket»): I think this can be solved via subagents or forks. Any thread has all the necessary tooling for a kind of semi-fresh mode; a fully fresh thread is a bold move for each piece of stuff. ❓ Why couldn't it be solved via subagents or forks?
+
+- PK-511:W35 (2026-12-24 13:43, dima, on «one queue for heavy test runs»): agree, overloading the CPU with everyone doing test stuff is too much, but I think it's your part to plan and coordinate the lanes in this case. It's your part to tell the lanes what to do, so the heavy jobs that roast the CPU are not overcrowded, with everyone doing them at once.
 <!-- SECTION:NOTES:END -->
