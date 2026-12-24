@@ -430,7 +430,7 @@ func TestResetAwayNamesOnlyACommitWhosePatchIsNowhereElse(t *testing.T) {
 func TestSittingReadNamesAProcessInTheTreeAndHoldsAllWhenItIsBlind(t *testing.T) {
 	t.Parallel()
 	self := strconv.Itoa(os.Getpid())
-	rows := lsofCwds("p" + self + "\ncx\nfcwd\nn/r\np7\ncnode\nfcwd\nn/r/tree/app\np8\ncbash\nfcwd\nn/r/tree-2\n")
+	rows := lsofCwds("p" + self + "\ncx\nfcwd\nn/r\np7\ncnode\nfcwd\nn/r/tree/app\np8\ncbash\nfcwd\nn/r/Tree-2\n")
 	for _, c := range []struct {
 		tree, want string
 		isUnread   bool
