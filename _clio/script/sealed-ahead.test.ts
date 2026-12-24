@@ -41,7 +41,7 @@ const blocked = (id: string, by: string): Ahead => ({
 const noExits =
   '1 problem in FRM-2\nline 1: lint ## exit — the ticket has no exit lines';
 const hashDrift =
-  "line 1: lint wish: line — records body a1, the ticket's newest ✍️ line holds body b2: sync the section to the re-sign";
+  "line 1: lint wish: line — records body a1, the ticket's text hashes to body b2: the ticket's text moved since the seal";
 const live: Member = { kind: 'live', name: 'speak-hunt' };
 const lane = (
   name: string,
