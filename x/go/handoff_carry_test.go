@@ -1,0 +1,208 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+func (w handoffWorld) his(sid, role string, more ...string) (string, ran) {
+	w.t.Helper()
+	body, got := w.writes(sid, role, newCST, more...)
+	if got.code != 0 {
+		w.t.Fatalf("exit %d: %s", got.code, got.stdout)
+	}
+	return sectionText(body, hisLinesHeading), got
+}
+
+func (w handoffWorld) ingests(sid, role, file string) {
+	w.t.Helper()
+	if got := xStoreEnv(w.t, append(w.env, "CLAUDE_CODE_SESSION_ID="+sid), "", "handoff", "ingest", file, "--for", role); got.code != 0 {
+		w.t.Fatalf("ingest: %s", got.stdout)
+	}
+}
+
+// FRM-793 exit 17: a line stands in two handoffs, and the third write names it as it goes. the taker is the same thread after a cut, or
+// another session on its seat
+func TestALineOutlivesTwoRefreshesAndLeavesByName(t *testing.T) {
+	t.Parallel()
+	const limit = "build nothing for BYT-123"
+	const nextSID = "c0d1e000-0000-4000-8000-0000000000bb"
+	for name, sids := range map[string][3]string{
+		"one session":      {codieSID, codieSID, codieSID},
+		"a new one each":   {codieSID, nextSID, senseSID},
+		"swapped at first": {codieSID, nextSID, nextSID},
+	} {
+		w := newHandoffWorld(t)
+		write(t, filepath.Join(w.home, "threads.json"), fmt.Sprintf(`{"v":1,"threads":[{"sessionId":%q,"role":"codie","lane":"l1"},{"sessionId":%q,"role":"codie","lane":"l1"},{"sessionId":%q,"role":"codie","lane":"l1"}]}`, codieSID, nextSID, senseSID))
+		w.says(sids[0], typedLine(1, limit))
+		for i, sid := range sids {
+			w.says(sid, typedLine(10+i, fmt.Sprint("later ", i)))
+			his, got := w.his(sid, "codie")
+			leaving, _ := got.data["leaving"].(string)
+			if i < 2 {
+				if strings.Count(his, limit) != 1 || leaving != "" {
+					t.Errorf("%s, handoff %d holds it once:\n%s\n%s", name, i+1, his, leaving)
+				}
+				w.ingests(sids[i+1], "codie", fileOfHandoff(t, got))
+				continue
+			}
+			if strings.Contains(his, limit) || !strings.Contains(his, "later 1") || !strings.Contains(his, "later 2") {
+				t.Errorf("%s, the third:\n%s", name, his)
+			}
+			if !strings.Contains(leaving, limit) || strings.Contains(leaving, "later 1") || !strings.Contains(leaving, filepath.Join(w.state, "lanes", "l1", "limits-codie.md")) {
+				t.Errorf("%s, the third names what leaves and where it belongs: %q", name, leaving)
+			}
+		}
+	}
+}
+
+// a handoff rewritten while it waits makes nothing older, however often, and says each line once
+func TestARewriteAgesNoLine(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	w.says(codieSID, typedLine(1, "one"))
+	_, got := w.his(codieSID, "codie")
+	w.says(codieSID, typedLine(2, "two"))
+	_, got = w.his(codieSID, "codie")
+	for i := range 3 {
+		w.says(codieSID, typedLine(3+i, fmt.Sprint("later ", i)))
+		sid, author := codieSID, "codie"
+		if i == 1 {
+			sid, author = clioSID, "clio"
+		}
+		var his string
+		his, got = w.his(sid, "codie", "--author", author, "--replaces", fileOfHandoff(t, got))
+		for _, said := range []string{": one", ": two", ": later 0", fmt.Sprint(": later ", i)} {
+			if strings.Count(his, said) != 1 {
+				t.Errorf("rewrite %d says «%s» %d times:\n%s", i, said, strings.Count(his, said), his)
+			}
+		}
+		if got.data["leaving"] != nil {
+			t.Errorf("rewrite %d lets a line go: %v", i, got.data["leaving"])
+		}
+	}
+
+	// past the room, the file named holds every line whole after each rewrite
+	for i := range 20 {
+		w.says(codieSID, typedLine(10+i, fmt.Sprintf("long %02d %s", i, strings.Repeat("word ", 130))))
+	}
+	for range 3 {
+		var his string
+		his, got = w.his(clioSID, "codie", "--author", "clio", "--replaces", fileOfHandoff(t, got))
+		whole := read(t, regexpFind(`/\S+\.md`, his))
+		if strings.Count(whole, "\n- ")+1 != 25 || !strings.HasPrefix(his, "- all 25 of them") || strings.Count(whole, ": long 00 ") != 1 || strings.Contains(whole, "(cut, ") || strings.Contains(whole, "stand whole in") {
+			t.Fatalf("%d lines in the file:\n%s", strings.Count(whole, "\n- ")+1, his)
+		}
+	}
+	// a handoff no mark names any more is read by its own text, its file of whole lines too
+	marks, _ := filepath.Glob(filepath.Join(w.state, "threads", "handoff-marks", "*.json"))
+	for _, mark := range marks {
+		if err := os.Remove(mark); err != nil {
+			t.Fatal(err)
+		}
+	}
+	his, _ := w.his(clioSID, "codie", "--author", "clio", "--replaces", fileOfHandoff(t, got))
+	if whole := read(t, regexpFind(`/\S+\.md`, his)); strings.Count(whole, "\n- ")+1 != 25 || strings.Contains(whole, "(cut, ") {
+		t.Errorf("by its text alone, %d lines", strings.Count(whole, "\n- ")+1)
+	}
+}
+
+func TestAnUnreadTranscriptIsSaidOnceAndDoublesNothing(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	w.says(codieSID, typedLine(1, "one"))
+	body, got := w.writes(codieSID, "codie", newCST)
+	if err := os.Remove(w.transcript(codieSID)); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 2 {
+		body, got = w.writes(codieSID, "codie", body, "--replaces", fileOfHandoff(t, got))
+		his := sectionText(body, hisLinesHeading)
+		if strings.Count(his, ": one") != 1 || strings.Count(his, notReadRow) != 1 || got.data["hisLines"] != float64(1) {
+			t.Errorf("write %d, fed back whole:\n%s\n%v", i, his, got.data["hisLines"])
+		}
+	}
+	// the mark names the newest though nothing was read, so another thread still finds whose it is
+	limits := filepath.Join(w.state, "lanes", "l1", "limits-codie.md")
+	write(t, limits, "- 24 Dec 14:26, dima: codie's own\n")
+	body, _ = w.writes(clioSID, "codie", newCST, "--author", "clio", "--replaces", fileOfHandoff(t, got))
+	if !strings.Contains(body, "codie's own") || strings.Count(body, ": one") != 1 {
+		t.Errorf("clio's rewrite:\n%s", body)
+	}
+}
+
+func TestAWriteForAnotherThreadFindsItAgain(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	write(t, filepath.Join(w.state, "lanes", "l1", "limits-codie.md"), "- 24 Dec 14:26, dima: codie's own\n")
+	w.says(codieSID, typedLine(1, "to codie"))
+	_, got := w.his(clioSID, "codie", "--author", "clio")
+	// the seat is gone by now
+	write(t, filepath.Join(w.home, "threads.json"), fmt.Sprintf(`{"v":1,"threads":[{"sessionId":%q,"role":"coordinator"}]}`, clioSID))
+	body, got := w.writes(clioSID, "codie", newCST, "--author", "clio", "--replaces", fileOfHandoff(t, got))
+	if !strings.Contains(body, "codie's own") || strings.Count(body, ": to codie") != 1 {
+		t.Errorf("the first write told whose it is:\n%s\n%s", body, got.stdout)
+	}
+	// one that names nobody goes where the handoff it replaces belongs
+	unnamed := xStoreEnv(t, append(w.env, "CLAUDE_CODE_SESSION_ID="+clioSID), newCST, "handoff", "write", "--slug", "unnamed", "--replaces", fileOfHandoff(t, got))
+	if body := read(t, unnamed.data["path"].(string)); !strings.Contains(body, "codie's own") {
+		t.Errorf("named nobody:\n%s", body)
+	}
+
+	// a thread with no role, rewritten by another
+	w.says(noRoleSID, typedLine(1, "to a plain one"))
+	_, got = w.his(noRoleSID, "cc")
+	if _, got = w.his(clioSID, "cc", "--author", "clio", "--replaces", fileOfHandoff(t, got)); !strings.Contains(got.stdout, "no limits were joined") {
+		t.Errorf("no word on the limits: %s", got.stdout)
+	}
+}
+
+// that thread may write its own between the read and the end of a rewrite
+func TestARewriteNeverRollsAMarkBack(t *testing.T) {
+	t.Setenv("X_STATE", t.TempDir()) // serial: the state folder
+	stale := joinedHandoff{session: codieSID, mark: handoffMark{Bytes: 1, New: []string{"- old"}, Limits: "l"}}
+	if err := writeHandoffMark(codieSID, handoffMark{Bytes: 9, Handoff: "own.md", New: []string{"- new"}}); err != nil {
+		t.Fatal(err)
+	}
+	stale.settle("theirs.md")
+	mark, err := readHandoffMark(codieSID)
+	if err != nil || mark.Bytes != 9 || !slices.Equal(mark.New, []string{"- new"}) || !mark.names("own.md") || !mark.names("theirs.md") {
+		t.Errorf("%+v %v %v", mark, err, stale.Unread)
+	}
+}
+
+func TestLimitsUnderALowerHeadingAreNamed(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	_, got := w.writes(codieSID, "codie", "# META\nx\n# limits that bind now\nnone\n## the vm\n- one suite\n### empty\n# doubts and dropped ways\nnone\n## why\n- slow\n")
+	if !strings.Contains(got.stdout, "under «the vm» are not in") || strings.Contains(got.stdout, "«empty»") || strings.Contains(got.stdout, "«why»") {
+		t.Errorf("%s", got.stdout)
+	}
+}
+
+func TestDuetNeverBindsALiftedLimitAgain(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	file := filepath.Join(w.state, "lanes", "l1", "limits-codie.md")
+	write(t, file, "- ~~never push~~ lifted "+time.Now().Add(-40*time.Minute).Format("2 Jan 15:04")+", dima\n")
+	w.says(codieSID, typedLine(50, "[ask] from Duet: never push, still so?"))
+	if body, _ := w.writes(codieSID, "codie", cstWith("- never push")); sectionText(body, limitsHeading) != "none" {
+		t.Errorf("%s", body)
+	}
+}
+
+func TestTheOldOneThatStaysIsNeverOfferedForDeletionUnread(t *testing.T) {
+	t.Parallel()
+	joined := joinedHandoff{}
+	read, _ := joined.failBothStand("new.md", "old.md", os.ErrPermission).(*Fail)
+	joined.Unread = []string{"his lines were not read"}
+	unread, _ := joined.failBothStand("new.md", "old.md", os.ErrPermission).(*Fail)
+	if read.Next != "x handoff delete old.md" || strings.Contains(unread.Next, "delete") || !strings.Contains(unread.Msg, "his lines were not read") {
+		t.Errorf("%+v\n%+v", read, unread)
+	}
+}

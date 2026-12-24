@@ -210,8 +210,8 @@ func TestEachSeatHasItsOwnLimits(t *testing.T) {
 		t.Errorf("clio's mark moved: %s", after)
 	}
 	next, _ := w.writes(clioSID, "clio", newCST)
-	if his := sectionText(next, hisLinesHeading); !strings.HasSuffix(his, ": to clio, two") || strings.Contains(his, "one") {
-		t.Errorf("clio's next holds her lines since her own last one:\n%s", his)
+	if his := sectionText(next, hisLinesHeading); !strings.Contains(his, ": to clio, one\n") || !strings.HasSuffix(his, ": to clio, two") {
+		t.Errorf("clio's next holds her last one's lines and the newer:\n%s", his)
 	}
 
 	tilde, got := w.writes(tildeSID, "tilde", newCST)
@@ -268,8 +268,8 @@ func TestHisLinesStandInTheHandoffWordForWord(t *testing.T) {
 	w.writes(codieSID, "codie", "# META\n")
 	w.writes(codieSID, "sixth-sense", newCST)
 	body, _ = w.writes(codieSID, "codie", newCST)
-	if his := sectionText(body, hisLinesHeading); !strings.HasSuffix(his, ": stamped before, written after") || strings.Contains(his, "\n") {
-		t.Errorf("since the last own one:\n%s", his)
+	if his := sectionText(body, hisLinesHeading); !strings.HasSuffix(his, "\n- "+regexpFind(`\d+ \w+ \d\d:\d\d: stamped before, written after`, his)) || strings.Count(his, ": sent from herdr") != 1 {
+		t.Errorf("the last own one's lines once more, then the new:\n%s", his)
 	}
 	w.says(codieSID, typedLine(20, "after the handoff"))
 	for sid, want := range map[string]string{codieSID: "after the handoff", clioSID: "none written yet"} {
@@ -284,7 +284,9 @@ func TestHisLinesStandInTheHandoffWordForWord(t *testing.T) {
 	if all := xIn(t, w.home, append(w.env, "X_SESSIONS="+w.home), "thread", "search", "--all", "plum", "--since", "last-handoff"); all.code != 2 {
 		t.Errorf("every thread's last handoff is no window: %s", all.stdout)
 	}
-	w.writes(codieSID, "codie", newCST)
+	for range 2 {
+		w.writes(codieSID, "codie", newCST)
+	}
 	if body, _ = w.writes(codieSID, "codie", newCST); sectionText(body, hisLinesHeading) != "none" {
 		t.Errorf("nothing new:\n%s", body)
 	}

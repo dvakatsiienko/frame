@@ -207,6 +207,9 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: picked.file + " does not read: " + err.Error() + " — it stays in the store", Next: "x handoff list"}
 	}
+	if err := takeOverLines(picked, string(body)); err != nil {
+		fmt.Fprintln(os.Stderr, "x: this thread's next handoff may lack dima's lines of this one, so put them in it by hand: "+err.Error())
+	}
 	// a file that could not be trashed stays for the next puller, and the envelope says so
 	kept := picked.Shared
 	if !kept {
