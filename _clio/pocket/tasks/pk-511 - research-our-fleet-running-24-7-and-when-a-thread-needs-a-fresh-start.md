@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:53:18Z'
+updated_date: '2026-12-24T11:54:02Z'
 field_updated_at:
-  content: '2026-12-24T11:53:18.822Z'
+  content: '2026-12-24T11:54:02.270Z'
 labels:
   - m
 dependencies: []
@@ -140,4 +140,6 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W38 (2026-12-24 13:50, dima): let's finish parsing the research. I want to plan out the fixes from its findings with you, and I'm actually interested in what the research brings: tell me the details, the interesting parts.
 - PK-511:W39 (2026-12-24 13:49, dima, on the heavy tests): ❓ is this set into habits, or only for this thread? ❓ will you remember this when I boot everyone from scratch?
 - PK-511:W40 (2026-12-24 13:48, dima, o1 steer): ❓ okay, did you fold all my wishes about this part, my return: the pace of you unfolding the updates on me? The idea is to not overload me.
+
+- PK-511:W41 (2026-12-24 13:54, dima, on «a summary drops the don'ts»): ❓ how does the drop happen, in a simple description? ❓ by «summary» do you mean the compaction summary?
 <!-- SECTION:NOTES:END -->
