@@ -222,6 +222,8 @@ for repo in "$HOME/frame" "$HOME/projects/bytes"; do
     [ "$ahead" = 0 ] && echo "$name: in sync" || echo "$name: ahead $ahead, push pending"
     continue
   fi
+  # a lane swaps its running apps on its own hour; a pull here put newer files under a live server (24 Dec)
+  [ -n "${COMPACT:-}" ] && { echo "$name: behind $behind, NOT pulled — a compact never pulls"; continue; }
   branch=$(git -C "$repo" branch --show-current)
   if [ "$branch" != main ] || [ "$ahead" != 0 ] || [ -n "$(git -C "$repo" status --porcelain --untracked-files=no)" ]; then
     echo "$name: behind $behind, NOT pulled — branch $branch · ahead $ahead · tracked changes: $(git -C "$repo" status --porcelain --untracked-files=no | wc -l | tr -d ' ')"
