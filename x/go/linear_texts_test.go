@@ -269,7 +269,7 @@ func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 		{"dropped", "dima's own new line here", "one\nmy line", "dima's own new line here"},
 		{"kept", "dima's own new line here", "one\ndima's own new line here\nmy line", ""},
 		{"reworded", "dima's own new line here", "one\ndima's own new line, there\nmy line", ""},
-		{"moved", "call mum", "call mum\none", ""},
+		{"moved", "two\ncall mum", "call mum\none\ntwo", ""},
 		{"my own line cut", "dima's own new line here", "dima's own new line here", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
