@@ -24,7 +24,7 @@ recipes are [references/workspace.md](references/workspace.md).
 - `link FRM-N blocks FRM-M` · `comment FRM-N --body-file f` · `update <project> --body-file f --health onTrack`
 - `archive --days 14`, then `--apply`
 - `api '<graphql>'` for the rest; `x schema linear` holds every flag
-- create has no verb: `x as clio -- linear issue create … --project <name> --milestone <name> --description-file f`, never `--state` —
+- `create --team FRM --title … --body-file f --label agent,<kind> --project … --milestone …`; one line: `x patch-md` —
   a new ticket is born in Triage, and promotion out of it is dima's (2026-08-31)
 - every call acts as the clio app (`viewer` answers `clio, app: true`); `--as codie` writes as the codie app
 

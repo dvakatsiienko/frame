@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:08:41Z'
+updated_date: '2026-12-24T11:42:36Z'
 field_updated_at:
-  content: '2026-12-24T11:08:41.300Z'
+  content: '2026-12-24T11:42:36.898Z'
 labels:
   - m
 dependencies: []
@@ -108,4 +108,29 @@ what changed: part A (our own fleet) is answered by the retro and goes. six ques
 6. the return: what does a person need to read after hours away, how much, in what order? (901 lines, about one in seven worth it). with autopilot, FRM-644: what may run with nobody there, and which events should wake whom
 rules for each answer: its number, its source opened and linked, the model and harness it was measured on; an opinion with no measure is one line at the end. each finding ends with «what we would change, in which file, and how we would know in a week». other model families only where somebody measured them. at most five findings a question
 who: three researchers, two questions each; neuroarxiv for 2, 3 and 4. then one page, crow reads the query BEFORE they start
+
+the research query, draft 3 by clio, 24 Dec 13:30, after wishkeeper's read; it replaces draft 2; waits for his go
+what changed: our own part is only partly answered: whether age hurts a thread, and what a refresh loses, stay unproven. his first question leads again, and each question names his lines
+1. the fresh start (PK-511:W2, PK-511:W4, PK-511:W5, PK-511:W7): when and why to restart a thread fresh, how long others run without it, their dos and don'ts, per model family where known, and what to change in our memories and skills. with it: measured loss against hours, tokens and number of summaries, what a refresh itself loses, and what a fair trial of «a fresh coder per ticket» needs
+2. noticing nothing: as in draft 2, question 1 (PK-511:W24)
+3. «done» before the proof: as in draft 2, question 3 (PK-511:W24)
+4. the repair loop: as in draft 2, question 4 (PK-511:W24)
+5. the critic: as in draft 2, question 5 (PK-511:W24)
+6. the return, with autopilot: as in draft 2, question 6 (PK-511:W24, FRM-644)
+rules and who: as in draft 2, question 1 alone gets its own researcher
+
+- PK-511:W25 (2026-12-24 13:27, dima, o38 steer): go ahead, summon a full-scale research lane. Once it's back, we parse the results and formulate the scope of fixes and corrections for all surfaces.
+- PK-511:W26 (2026-12-24 13:27, dima, o38 steer): ❓ remind me: you already gathered feedback from all threads, right? I didn't see you tell what they replied.
+- PK-511:W27 (2026-12-24 13:27, dima): yes, research what I should read when I come back and what may run without me, and also tell me yourself. Now, when I wake up and check in, I tell you the same few key things each time; today I told you things I already told you yesterday, and I'm starting to repeat myself. Fold it into a skill, a habit or something like this: I want some trigger or skill for «returning from autonomous mode».
+- PK-511:W28 (2026-12-24 13:27, dima): what I want when I check in after a long time of autonomous work: you solve a very large amount of stuff, so there are a lot of updates. The worst thing you can do with me is to unload the entire list of updates in a large reply: I usually check in in the morning, sleepy, and I don't want any overloading while I'm waking up. I usually need at least a couple of hours to wake up.
+- PK-511:W29 (2026-12-24 13:27, dima): the updates should come smoothly, in a lightweight way; roughly today's pace is okay. One update per turn is too low, you would update me for 2 hours. The right quantity is somewhere between 3 and 5 per turn, maybe. The most important go first, the least important last.
+- PK-511:W30 (2026-12-24 13:27, dima): updates that need my actions or more of my attention (looking at cards, clicking around, checking websites) are limited to 2 items per batch. Everything smaller can go in 5 or even 7: notices, just to let me know, up to 7 items per batch.
+
+- PK-511:W31 (2026-12-24 13:36, dima): while the research is going, tell me about all the other stuff too. ❓ did you update me with everything from the 24/7 run, am I synced? ❓ what about all your other chores and tails? Continue solving them: I want you fully tail-free, because I plan to go AFK for about 2 to 3 hours soon.
+- PK-511:W32 (2026-12-24 13:36, dima): peek the lanes, and tell the scope for both lanes with roughly our estimate for each: ❓ how many hours can each lane be kept busy while doing something useful? I want to plan when to check in with you for more planning for all of them.
+- PK-511:W33 (2026-12-24 13:36, dima): do this lane peek after the research findings are turned into actionable items, since the research will most likely steer the scope; then peek the lanes with estimates.
+
+- PK-511:W34 (2026-12-24 13:40, dima, on «a fresh coder for each ticket»): I think this can be solved via subagents or forks. Any thread has all the necessary tooling for a kind of semi-fresh mode; a fully fresh thread is a bold move for each piece of stuff. ❓ Why couldn't it be solved via subagents or forks?
+
+- PK-511:W35 (2026-12-24 13:43, dima, on «one queue for heavy test runs»): agree, overloading the CPU with everyone doing test stuff is too much, but I think it's your part to plan and coordinate the lanes in this case. It's your part to tell the lanes what to do, so the heavy jobs that roast the CPU are not overcrowded, with everyone doing them at once.
 <!-- SECTION:NOTES:END -->

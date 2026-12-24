@@ -15,7 +15,7 @@ import path from 'node:path';
 
 // the siesta check blocks the epoch's first stop and again each hour it is ignored (dima's o78, after sixth sense's clean); false makes it a warn
 export const gate = { isBlocking: true };
-const UNREAD_CAP_MS = 4 * 3_600_000;
+const UNREAD_CAP_MS = 2 * 3_600_000;
 const MAIN: Thread = { dir: '', role: 'clio' };
 // a backstop only since FRM-680: a siesta fires on what changed, not how much
 const FILES_DUE = 40;
@@ -683,7 +683,7 @@ function readSiesta(home: string, thread: Thread): Siesta {
 }
 
 // the door runs from clio's own shell, so its session's transcript is found by the session id cc exports
-function spawnedWishkeeper(home: string, since: Date) {
+function wishkeepersSince(home: string, since: Date) {
   const sid = process.env.CLAUDE_CODE_SESSION_ID;
   const projects = path.join(home, '.claude/projects');
   const file =
@@ -696,7 +696,14 @@ function spawnedWishkeeper(home: string, since: Date) {
   return transcriptRows(file)
     .filter((r) => new Date(r.timestamp ?? 0).getTime() >= since.getTime())
     .flatMap((r) => toolUses([ r ]))
-    .some((u) => u.name === 'Agent' && u.input?.subagent_type === 'wishkeeper');
+    .filter(
+      (u) => u.name === 'Agent' && u.input?.subagent_type === 'wishkeeper',
+    );
+}
+
+// a handoff check or a read of one chunk covers no window, so neither moves the full-read stamp
+function isFullRead(prompt: unknown) {
+  return /^(mode: )?siesta\b(?! mode, targeted)/i.test(String(prompt ?? ''));
 }
 
 function writeSiesta(home: string, state: Siesta, thread: Thread) {
@@ -725,7 +732,7 @@ function door(home: string, [ verb, ...args ]: string[]) {
       console.log(
         `last full read: ${ read ?? 'none kept' }: a wishkeeper's window starts here${
           read && Date.now() - new Date(read).getTime() > UNREAD_CAP_MS
-            ? '; over 4 h unread'
+            ? '; over 2 h unread'
             : ''
         }`,
       );
@@ -758,16 +765,18 @@ function door(home: string, [ verb, ...args ]: string[]) {
       );
       break;
     }
-    case 'card':
-      if (
-        !state.skip &&
-        !spawnedWishkeeper(home, new Date(state.opened_at ?? 0))
-      )
+    case 'card': {
+      const runs = wishkeepersSince(home, new Date(state.opened_at ?? 0));
+      if (!state.skip && !runs.length)
         throw new Error(
           'no wishkeeper ran since this siesta opened: spawn it, or `skip <why>` first',
         );
       // a skipped read leaves this stamp, so the next one covers its hours too (the 24/7 retro: 17 of 41 h were lost)
-      if (!state.skip && state.opened_at) {
+      if (
+        !state.skip &&
+        state.opened_at &&
+        runs.some((u) => isFullRead(u.input?.prompt))
+      ) {
         writeFileSync(
           path.join(threadDir(home, thread), 'siesta-read'),
           `${ new Date(state.opened_at).toLocaleString('sv').replace(' ', 'T') }\n`,
@@ -778,6 +787,7 @@ function door(home: string, [ verb, ...args ]: string[]) {
       state.highs = args.map((text) => ({ state: 'open', text }));
       logHighsToFlawlog(home, args);
       break;
+    }
     case 'high': {
       const [ n = '', mark = '', ...why ] = args;
       const high = state.highs[ Number(n) - 1 ];
@@ -856,6 +866,7 @@ type TranscriptRow = {
             file_path?:     string;
             message?:       string;
             skill?:         string;
+            prompt?:        string;
             subagent_type?: string;
             to?:            string;
           };

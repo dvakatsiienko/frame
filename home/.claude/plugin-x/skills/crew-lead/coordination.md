@@ -60,7 +60,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - the door is `x lane land-on-main <pr | branch>`: it names what it waits on, `--apply --wait-ci` lands → [watching.md](watching.md), `docs/knowledge/pr-flow.md` § core
 - the gate needs: sixth sense clean on the head sha, checks green, mergeable, review threads closed, the deploy Ready (no run is never green)
 - a memory pr needs one wishkeeper read comment on the head: `github-token-wrap pr comment <n> --body "wishkeeper read <head sha>: <n> findings"`
-- the unread check refuses while the merging session, or the lane's coordinator, has a held ask or warning unread from that lane's members, never a logged turn-end note; one turn of that session clears it, and with no ledger or session id it refuses with that reason
+- the unread check refuses while the merging session, or the lane's coordinator, has any held message unread from that lane's members, a `[progress]` too (until FRM-792 B lands), never a logged turn-end note; one turn of that session clears it, and with no ledger or session id it refuses with that reason
 - the override, a self-edit and the brake: `docs/knowledge/pr-flow.md` § core; the unread check holds even under his override; risky paths are named in the look card
 - a quick lane's codie lands its own branch; its close is `x lane landed <ticket> --apply`, with the same unread check
 - a stack lands from its top pr: `x lane land-on-main <top pr> --apply` gates every layer
