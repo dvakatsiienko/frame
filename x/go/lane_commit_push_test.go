@@ -64,6 +64,26 @@ func TestCommitPushSendsTheShaItMadeOnceItsTurnIsBack(t *testing.T) {
 	}
 }
 
+// a peer's commit the moment git made ours: HEAD is the peer's before x reads it
+func TestTheCommitMadeIsTheOneGitNames(t *testing.T) {
+	// serial: t.Chdir
+	cwd := t.TempDir()
+	copyFixture(t, seedRepo(t), cwd)
+	t.Chdir(cwd)
+	gitT(t, cwd, "commit", "--allow-empty", "-q", "-m", "older")
+	said := gitT(t, cwd, "commit", "--allow-empty", "-m", "[main 1234567] ours")
+	ours := gitT(t, cwd, "rev-parse", "HEAD")
+	gitT(t, cwd, "commit", "--allow-empty", "-q", "-m", "a peer's")
+	for _, out := range []string{said, "a hook's words\n" + said} {
+		if made, err := madeCommit(out); err != nil || made != ours {
+			t.Errorf("%q: %s (%v), want %s", out, made, err, ours)
+		}
+	}
+	if made, _ := madeCommit("words alone"); made != gitT(t, cwd, "rev-parse", "HEAD") {
+		t.Errorf("with no line of git's: %s", made)
+	}
+}
+
 func TestCommitPushThatFailsNeverAsksForTheCommitAgain(t *testing.T) {
 	t.Parallel()
 	const push = "x lane push --wait-ci --apply"

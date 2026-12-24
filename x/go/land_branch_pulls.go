@@ -8,7 +8,8 @@ import (
 
 // a pull request that is open, or held by dima whatever its state
 type standingPull struct {
-	Number int `json:"number"`
+	Number int    `json:"number"`
+	State  string `json:"state"`
 	Head   struct {
 		Ref  string `json:"ref"`
 		Sha  string `json:"sha"`
@@ -46,11 +47,11 @@ func (l *branchLanding) noPullHolds() error {
 		pulls[at].isHeld = true
 	}
 	for _, pull := range pulls {
-		isShared, err := l.shares(pull)
+		shared, err := l.sharedWith(pull)
 		if err != nil {
 			return unread(err)
 		}
-		if !isShared && !(pull.Head.Ref == l.Branch && strings.EqualFold(pull.Head.Repo.Slug, l.slug)) {
+		if shared == "" && !(pull.Head.Ref == l.Branch && strings.EqualFold(pull.Head.Repo.Slug, l.slug)) {
 			continue
 		}
 		is, whose := "is open", "holds work of "+l.Branch
@@ -60,18 +61,39 @@ func (l *branchLanding) noPullHolds() error {
 		if pull.Head.Ref == l.Branch {
 			whose = "is on " + l.Branch
 		}
-		return refuseLanding(fmt.Sprintf("#%d %s and %s: its gates stand before main", pull.Number, is, whose), fmt.Sprintf("%s %d", landDoor, pull.Number))
+		next := fmt.Sprintf("%s %d", landDoor, pull.Number)
+		switch {
+		case pull.isHeld && pull.State == "closed":
+			next = fmt.Sprintf("dima's word, then %s --release-hold --dima-ok %d --apply", next, pull.Number)
+		case shared != "" && l.has("refs/heads/main", shared):
+			whose = "holds " + short(shared) + ", which waits on local main"
+			next = "cd " + quote(l.home) + " && x lane push --wait-ci --apply, then " + l.again
+		}
+		return refuseLanding(fmt.Sprintf("#%d %s and %s: its gates stand before main", pull.Number, is, whose), next)
 	}
 	return nil
 }
 
-// shares says the branch and the pull request have a commit in common that origin's main lacks
-func (l *branchLanding) shares(pull standingPull) (bool, error) {
-	if known, _ := gitIn(l.home, "cat-file", "-e", pull.Head.Sha+"^{commit}"); !known.ok {
+// sharedWith is a commit the branch and the pull request have in common that origin's main lacks, "" for none
+func (l *branchLanding) sharedWith(pull standingPull) (string, error) {
+	isKnown := func() bool {
+		known, _ := gitIn(l.home, "cat-file", "-e", pull.Head.Sha+"^{commit}")
+		return known.ok
+	}
+	if !isKnown() {
 		if _, err := mustGitIn(l.home, "fetch", "fetch", "-q", "origin", fmt.Sprintf("refs/pull/%d/head", pull.Number)); err != nil {
-			return false, err
+			return "", err
+		}
+		// pushed over since the list was read
+		if !isKnown() {
+			return "", fmt.Errorf("#%d moved while it was read", pull.Number)
 		}
 	}
 	bases, _ := gitIn(l.home, "merge-base", "--all", l.Sha, pull.Head.Sha)
-	return slices.ContainsFunc(nonBlank(bases.out), func(base string) bool { return !l.has("origin/main", base) }), nil
+	for _, base := range nonBlank(bases.out) {
+		if !l.has("origin/main", base) {
+			return base, nil
+		}
+	}
+	return "", nil
 }
