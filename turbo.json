@@ -59,7 +59,7 @@
         "_clio/script/clio-revive.sh",
         "home/.config/zsh-custom/aliases.zsh",
         "home/.local/bin/sounds-toggle",
-        "home/.claude/shelf/hooks/notification-host-reply.sh",
+        "home/.claude/shelf/hooks/notification-*.sh",
         "script/lib/**",
         "bunfig.toml",
         "script/test-bun.ts",
