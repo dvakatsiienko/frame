@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -37,6 +38,9 @@ func reflogOf(repo, ref string) (steps []refStep) {
 func (s refStep) isMadeHere() bool {
 	return !s.isCut && isCommitEntry(s.did) && !strings.HasPrefix(s.did, "commit (merge)")
 }
+
+// bringsMain says the entry took in main and nothing else
+var bringsMain = regexp.MustCompile(`^(?:merge |branch: Created from )(?:refs/heads/|(?:refs/remotes/)?origin/)?main(?::|$)`)
 
 type mainLog struct {
 	// origin's main and this mac's
@@ -117,7 +121,7 @@ func commitsOfBranch(repo, branch string) ownCommits {
 	var before []string
 	for _, step := range own.steps {
 		switch {
-		case slices.Contains(before, step.sha):
+		case slices.Contains(before, step.sha) || bringsMain.MatchString(step.did):
 		case step.isMadeHere():
 			own.made[step.sha] = true
 		default:

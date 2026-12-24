@@ -151,7 +151,7 @@ func TestOnlyAnExactRevertGivesWorkBack(t *testing.T) {
 		t.Errorf("reverted again: %v, want %s", got, second)
 	}
 	// each branch cut from main since holds that commit, and none of them made it
-	gitT(t, w.main, "branch", "codie/FRM-2-y")
+	aMinuteLater(t, w.main, "branch", "codie/FRM-2-y")
 	if got := takenBackBy(w.main, "codie/FRM-2-y", "codie/FRM-2-y"); got != nil {
 		t.Errorf("a branch cut later: %v", got)
 	}
@@ -519,5 +519,22 @@ func TestARewordedTwinOfARevertedCommitIsNotCarried(t *testing.T) {
 	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "better said")
 	if mainCarries(w.main, "")(landed) {
 		t.Error("it reads as carried")
+	}
+}
+
+// landed, reverted and merged into the next branch, all in one second: what main gave is not that branch's own
+func TestAMergeOfMainInTheSameSecondBringsNothingOwn(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	w.lands(t)
+	gitT(t, w.tree, "switch", "-q", "-c", "codie/FRM-2-y", w.old)
+	c := exec.Command("sh", "-c", "git commit -q --allow-empty -m own && git merge -q --no-edit main")
+	at := gitT(t, w.main, "reflog", "show", "-1", "--date=unix", "--format=%gd", "main")
+	c.Dir, c.Env = w.tree, append(cleanEnv(), "GIT_COMMITTER_DATE=@"+strings.TrimSuffix(strings.TrimPrefix(at, "main@{"), "}")+" +0000")
+	if out, err := c.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if made := commitsOfBranch(w.main, "codie/FRM-2-y").made; made[w.tip] {
+		t.Errorf("the landed tip reads as its own: %v", made)
 	}
 }
