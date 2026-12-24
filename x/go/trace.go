@@ -80,6 +80,10 @@ var (
 
 // an arg the registry names as an id is kept whole; any other arg gives up only the ticket ids inside it
 func idsOf(verb Verb, args []string, flags Flags) []string {
+	// what a search looked for stays out, a ticket id among its words too
+	if verb.Name == "thread search" {
+		return nil
+	}
 	var ids []string
 	for _, name := range idFlags {
 		if value, _ := flags[name].(string); idShape.MatchString(value) {

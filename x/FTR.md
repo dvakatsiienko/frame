@@ -735,6 +735,15 @@
 
 ## thread
 
+- ⬜ `x thread search <name | session id> ['<words>']` finds what a thread said, did and was told (FRM-786; proof: go/thread_search_test.go)
+  - given a session id or its first eight characters, then a stopped thread is found too; a name finds a live one; an id's start two transcripts share, or a name two threads wear, is refused with the ids; the thread store is read, never rewritten
+  - given words, then every row that holds them counts, case aside, and the newest `--limit` print, oldest first, each cut to 300 characters around the words; given none, the last rows print and only the file's end is read
+  - given `--who dima`, then only his own words: typed, sent into a running turn, joined from herdr (`via: herdr`), or his answer on orbit (`via: orbit`); a peer's message, a script's line, a notice, a command claude code ran for a mod, or a tool's output that quotes him is not his. `thread` is its text, `sent` its messages to others, `tool` its calls and their output
+  - given `--since` and `--until`, then a row's own time is inside them: a span back, a date, a time, or a bare 14:30, its last one
+  - given `--all` with words, then every transcript touched in the window, 24 hours without `--since`, each row with its `session`; `--full` prints one thread's rows whole, never every thread's
+  - given a call that three records repeat, then it prints once; a last line cut in half is skipped
+  - decision: the file is read from its end, one line and one megabyte at a time, and a line is parsed only when its bytes hold the words: 380 MB in 2 s and 53 MB of memory (24 Dec)
+  - decision: whose line it is, is decided here alone (`transcript_said.go`), and the words of a search never reach the trace, a ticket id among them neither (ADR X-0004)
 - ⬜ `x thread list` answers each session's role, lane and ticket from one store (FRM-570)
   - given the session registry and the records x wrote at a summon or a dispatch, then each live session prints joined to its record by session id, its display name drawn from the record; a session with no record reads `unknown`
   - given a session that `/clear` or `/resume` gave a new id, then its record moves to that id through its pid and start time, the role, lane and ticket kept; a joined record's time moves to the call, so one torn registry read never ages it out

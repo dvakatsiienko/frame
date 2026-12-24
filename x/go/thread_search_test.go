@@ -1,0 +1,230 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+const (
+	searchedSID = "aaaaaaaa-1111-4111-8111-111111111111"
+	siblingSID  = "aaaaaaaa-2222-4222-8222-222222222222"
+)
+
+type searchWorld struct {
+	t        *testing.T
+	home     string
+	store    string
+	projects string
+	env      []string
+}
+
+// two transcripts of one id start, the first one's thread live and named; a line is `<minute> <json fields>`
+func newSearchWorld(t *testing.T, lines ...string) searchWorld {
+	t.Helper()
+	w := searchWorld{t: t, home: t.TempDir()}
+	w.projects, w.store = filepath.Join(w.home, ".claude", "projects"), filepath.Join(w.home, "threads.json")
+	sessions := t.TempDir()
+	write(t, filepath.Join(sessions, "s.json"), fmt.Sprintf(`{"sessionId":%q,"pid":%d,"name":"⚡ 🔧 cli | FRM-1"}`, searchedSID, os.Getpid()))
+	write(t, w.store, `{"v":1,"threads":[]}`)
+	write(t, filepath.Join(w.projects, "-a", searchedSID+".jsonl"), strings.Join(lines, "\n"))
+	write(t, filepath.Join(w.projects, "-b", siblingSID+".jsonl"), spoken(1, `"type":"user","message":{"content":"a plum in the other thread"},"origin":{"kind":"human"}`)+"\n")
+	w.env = []string{"HOME=" + w.home, "X_PROJECTS=" + w.projects, "X_THREADS=" + w.store, "X_SESSIONS=" + sessions, "X_STATE=" + filepath.Join(w.home, "state"), "X_TRACE=1"}
+	return w
+}
+
+// one transcript record at that minute of the last hour
+func spoken(minute int, fields string) string {
+	at := time.Now().Add(-time.Hour).Truncate(time.Minute).Add(time.Duration(minute) * time.Minute)
+	return fmt.Sprintf(`{"uuid":"u-%d",%s,"timestamp":%q}`, minute, fields, at.UTC().Format("2006-01-02T15:04:05.000Z"))
+}
+
+func (w searchWorld) search(args ...string) (data struct {
+	Rows []struct {
+		At, Who, Via, Text, Session string
+		IsCut                       bool
+	}
+	Found    int
+	IsCapped bool
+}, code int, failed string) {
+	w.t.Helper()
+	got := xIn(w.t, w.home, w.env, append([]string{"thread", "search"}, args...)...)
+	var envelope struct {
+		Data  json.RawMessage
+		Error string
+	}
+	if err := json.Unmarshal([]byte(got.stdout), &envelope); err != nil {
+		w.t.Fatalf("exit %d, no envelope: %s%s", got.code, got.stdout, got.stderr)
+	}
+	_ = json.Unmarshal(envelope.Data, &data)
+	return data, got.code, envelope.Error
+}
+
+const plumCall = `"type":"assistant","message":{"id":"m2","content":[{"type":"tool_use","id":"toolu_1","name":"Bash","input":{"command":"grep \"plum\" a.txt"}}]}`
+
+// FRM-786 exits 29 and 30: whose line it is, each kind once, a call three records repeat too, and a last line cut in half
+func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
+	t.Parallel()
+	w := newSearchWorld(t,
+		spoken(1, `"type":"user","message":{"content":"Plum, typed"},"origin":{"kind":"human"}`),
+		spoken(2, `"type":"attachment","attachment":{"type":"queued_command","prompt":"plum, sent by the stash as his","origin":{"kind":"plugin","name":"x-mod-stash","asUser":true}}`),
+		spoken(3, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["now 10:00","🥎 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«plum one»\n«plum two»"]}`),
+		spoken(4, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked an ask. answer each\n- o2 🛎️ accepted · your note: «plum»"]}`),
+		spoken(5, plumCall), spoken(5, plumCall), spoken(6, plumCall),
+		spoken(7, `"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"dima wrote: plum, typed"}]},"toolUseResult":{}`),
+		spoken(8, `"type":"assistant","message":{"id":"m3","content":[{"type":"text","text":"your plum is in"},{"type":"tool_use","id":"toolu_2","name":"SendMessage","input":{"to":"clio","message":"the plum landed"}}]}`),
+		spoken(9, `"type":"user","message":{"content":"<cross-session-message from=\"a\">plum from a peer</cross-session-message>"},"origin":{"kind":"peer"}`),
+		spoken(10, `"type":"user","message":{"content":"<hc from=\"t1\">plum by a script"},"origin":{"kind":"human"}`),
+		spoken(11, `"type":"user","message":{"content":"<command-name>/compact</command-name><command-args>keep the plum</command-args>"}`),
+		spoken(12, `"type":"user","message":{"content":"<command-name>/rename</command-name><command-args>plum</command-args>"},"origin":{"kind":"human"}`),
+		spoken(13, `"type":"user","message":{"content":"a plum notice"},"origin":{"kind":"task-notification"}`),
+		spoken(14, `"type":"user","isMeta":true,"message":{"content":"a meta plum"}`),
+		spoken(15, `"type":"assistant","isSidechain":true,"message":{"id":"m9","content":[{"type":"text","text":"a card's plum"}]}`),
+		`{"type":"assistant","message":{"id":"m4","content":[{"type":"text","text":"half a plum`,
+	)
+	for _, c := range []struct {
+		who  string
+		want []string
+	}{
+		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "- o2 🛎️ accepted · your note: «plum»", "/rename plum"}},
+		{"thread", []string{"your plum is in"}},
+		{"sent", []string{"to clio: the plum landed"}},
+		{"tool", []string{`Bash grep "plum" a.txt`, "→ dima wrote: plum, typed"}},
+		{"", nil},
+	} {
+		argv := []string{"⚡ 🔧 cli | FRM-1", "plum"}
+		if c.who != "" {
+			argv = append(argv, "--who", c.who)
+		}
+		data, code, failed := w.search(argv...)
+		var texts []string
+		for _, row := range data.Rows {
+			texts = append(texts, row.Text)
+		}
+		if c.who == "" {
+			if len(texts) != 11 || !slices.ContainsFunc(texts, func(s string) bool { return strings.Contains(s, "plum from a peer") }) {
+				t.Errorf("no --who: %d rows, want the ten and the peer's: %q", len(texts), texts)
+			}
+			continue
+		}
+		if code != 0 || !slices.Equal(texts, c.want) {
+			t.Errorf("--who %s: exit %d %s\n got %q\nwant %q", c.who, code, failed, texts, c.want)
+		}
+	}
+	if data, _, _ := w.search(searchedSID, `"plum"`); len(data.Rows) != 1 || data.Rows[0].Who != "tool" {
+		t.Errorf("a word with quotes, escaped in the file: %+v", data.Rows)
+	}
+}
+
+func TestThreadSearchTakesTheNewestAndCutsAroundTheWord(t *testing.T) {
+	t.Parallel()
+	long := strings.Repeat("é", 400) + " PLUM " + strings.Repeat("z", 400)
+	var lines []string
+	for i := range 5 {
+		lines = append(lines, spoken(10*i+1, fmt.Sprintf(`"type":"assistant","message":{"id":"m%d","content":[{"type":"text","text":"plum %d"}]}`, i, i)))
+	}
+	w := newSearchWorld(t, append(lines, spoken(55, `"type":"assistant","message":{"id":"m9","content":[{"type":"text","text":"`+long+`"}]}`))...)
+
+	data, _, _ := w.search(searchedSID, "plum", "--limit", "2")
+	if len(data.Rows) != 2 || data.Found != 6 || !data.IsCapped || data.Rows[0].Text != "plum 4" {
+		t.Fatalf("want the newest two of 6, oldest first: %+v", data)
+	}
+	last := data.Rows[1]
+	if !last.IsCut || !strings.Contains(last.Text, "é PLUM z") || len([]rune(last.Text)) != searchCut+2 {
+		t.Errorf("%d characters: %s", len([]rune(last.Text)), last.Text)
+	}
+	if data, _, _ := w.search(searchedSID, "plum", "--full", "--limit", "1"); data.Rows[0].Text != long || data.Rows[0].IsCut {
+		t.Errorf("--full: %+v", data.Rows)
+	}
+	if data, _, _ := w.search(searchedSID, "--limit", "2"); len(data.Rows) != 2 || data.Rows[0].Text != "plum 4" {
+		t.Errorf("no word is the last rows: %+v", data)
+	}
+	if data, _, _ := w.search(searchedSID, "--since", "45m", "--until", "25m"); len(data.Rows) != 2 || data.Rows[0].Text != "plum 2" || data.Rows[1].Text != "plum 3" {
+		t.Errorf("the window between 45 and 25 minutes back: %+v", data.Rows)
+	}
+}
+
+// FRM-786 exit 30, and ADR X-0004: no word of a search is in the trace, whichever argument holds it
+func TestThreadSearchLeavesNoWordInTheTrace(t *testing.T) {
+	t.Parallel()
+	w := newSearchWorld(t, spoken(1, `"type":"user","message":{"content":"quince FRM-9876"},"origin":{"kind":"human"}`))
+	before := read(t, w.store)
+	for _, argv := range [][]string{
+		{searchedSID, "quince FRM-9876"}, {"--all", "quince FRM-9876"}, {"--all", "FRM-9876"}, {searchedSID, "FRM-9876"},
+	} {
+		data, code, failed := w.search(argv...)
+		if code != 0 || len(data.Rows) != 1 || (argv[0] == "--all") != (data.Rows[0].Session == searchedSID) {
+			t.Fatalf("%q: exit %d %s, %+v", argv, code, failed, data.Rows)
+		}
+	}
+	files, _ := filepath.Glob(filepath.Join(w.home, "state", "traces", "*"))
+	if len(files) != 1 {
+		t.Fatalf("no trace to read: %q", files)
+	}
+	if trace := read(t, files[0]); strings.Count(trace, "thread search") != 4 || strings.Contains(trace, "quince") || strings.Contains(trace, "9876") {
+		t.Errorf("the trace holds\n%s", trace)
+	}
+	if read(t, w.store) != before {
+		t.Error("the thread store was rewritten")
+	}
+}
+
+func TestThreadSearchRefusals(t *testing.T) {
+	t.Parallel()
+	w := newSearchWorld(t, spoken(1, `"type":"user","message":{"content":"a"}`))
+	for _, c := range []struct {
+		argv []string
+		code int
+		says string
+	}{
+		{nil, 2, "name a thread"},
+		{[]string{"--all"}, 2, "needs a word"},
+		{[]string{"--all", "a", "--full"}, 2, "never every thread's"},
+		{[]string{"--all", "a", "word"}, 2, "one quoted argument"},
+		{[]string{searchedSID, "--who", "clio"}, 2, "dima, thread, sent, tool"},
+		{[]string{searchedSID, "--since", "soon"}, 2, "14:30"},
+		{[]string{searchedSID, "--limit", "0"}, 2, "1 or more"},
+		{[]string{"aaaaaaaa"}, 1, siblingSID},
+		{[]string{"bbbbbbbb"}, 1, "no transcript"},
+		{[]string{"a stopped thread"}, 1, "by its session id"},
+	} {
+		if _, code, failed := w.search(c.argv...); code != c.code || !strings.Contains(failed, c.says) {
+			t.Errorf("%q: exit %d «%s», want %d naming «%s»", c.argv, code, failed, c.code, c.says)
+		}
+	}
+	if data, _, failed := w.search("aaaaaaaa-2222"); len(data.Rows) != 1 {
+		t.Errorf("a stopped thread by its id's start: %s", failed)
+	}
+}
+
+func TestLinesBackwardAcrossItsBlocks(t *testing.T) {
+	t.Parallel()
+	lines := []string{"first", strings.Repeat("a", 2*backwardBlock+7), "", "mid", strings.Repeat("b", backwardBlock-5), "last"}
+	for _, end := range []string{"", "\n"} {
+		path := filepath.Join(t.TempDir(), "f")
+		write(t, path, strings.Join(lines, "\n")+end)
+		var got []string
+		if err := linesBackward(path, func(line []byte) bool { got = append(got, string(line)); return true }); err != nil {
+			t.Fatal(err)
+		}
+		slices.Reverse(got)
+		if want := slices.DeleteFunc(slices.Clone(lines), func(s string) bool { return s == "" }); !slices.Equal(got, want) {
+			t.Errorf("%d lines back, want %d", len(got), len(want))
+		}
+	}
+}
+
+func TestSearchTimeTakesTheLastClockTime(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 24, 10, 0, 0, 0, time.Local)
+	for raw, want := range map[string]string{"9:30": "2026-12-24 09:30", "14:30": "2026-12-23 14:30"} {
+		if at, ok := searchTime(raw, now); !ok || at.Format("2006-01-02 15:04") != want {
+			t.Errorf("%s reads %s %v, want %s", raw, at, ok, want)
+		}
+	}
+}

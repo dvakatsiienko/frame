@@ -1561,6 +1561,57 @@
     {
       "args": [
         {
+          "description": "the thread, by its name while it lives, or by its session id or the id's start, running or not; left out with --all",
+          "isOptional": true,
+          "name": "thread"
+        },
+        {
+          "description": "the words to look for, one quoted argument, case aside; without them the last rows print",
+          "isOptional": true,
+          "name": "words"
+        }
+      ],
+      "flags": {
+        "all": {
+          "description": "every thread of the window, the last 24 hours without --since; needs the words",
+          "type": "boolean"
+        },
+        "full": {
+          "description": "each row whole, one thread alone; without it a row is cut to 300 characters around the words",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "how many rows, the newest; 20 without it",
+          "type": "string",
+          "value": "n"
+        },
+        "since": {
+          "description": "from this time on: 90m, 2h, 3d, 14:30, a date, or a time like 2026-11-05T21:04",
+          "type": "string",
+          "value": "time"
+        },
+        "until": {
+          "description": "up to this time, in the same forms",
+          "type": "string",
+          "value": "time"
+        },
+        "who": {
+          "description": "whose rows alone: dima's own words, the thread's text, the messages it sent, or its tool calls and their output",
+          "type": "string",
+          "value": "dima|thread|sent|tool"
+        }
+      },
+      "name": "thread search",
+      "needsApply": false,
+      "purpose": "what a thread said, did and was told, by a word or by time, a stopped one too; dima's own words by --who dima",
+      "touches": [
+        "~/.claude/projects/ — the transcripts, read ($X_PROJECTS in tests)",
+        "~/.claude/shelf/threads.json — the store, read ($X_THREADS in tests)"
+      ]
+    },
+    {
+      "args": [
+        {
           "description": "the session id or the display name of a thread with a record",
           "name": "id"
         },

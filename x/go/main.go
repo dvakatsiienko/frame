@@ -86,6 +86,7 @@ var impls = map[string]Impl{
 	"gh pr":                       {Run: ghPr},
 	"gh repo-slug":                {Run: ghRepoSlug},
 	"thread list":                 {Run: threadList},
+	"thread search":               {Run: threadSearchRun},
 	"thread rename":               {Run: threadRenameRun, Undone: "the record keeps its name"},
 	"thread sync":                 {Run: threadSyncRun},
 	"gh pr-review-comments-list":  {Run: ghReviewCommentsList},

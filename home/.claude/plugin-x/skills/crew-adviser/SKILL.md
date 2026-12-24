@@ -31,8 +31,8 @@ a wake line arrives as a peer message:
 1. read the one `packet.md` the wake line names with a single `Read` call, never Bash (it splits past ~30 KB). it opens with that thread since its last wake
    (dima's lines, member traffic, clio's replies, each block headed with its time), then `## receipts`, one line per tool call of hers since dima's last line (exit, first error), then
    clio's leaves that changed since your last read, each under a `## leaf ·` header (strategy, habits, the pm craft, the day's flawlog, the last handoff); the ones listed as unchanged you already hold.
-   a `cut:` line at its head means the size cap dropped blocks or tool output: read the tail of the
-   transcript it names (`tail -n 400`) for what was hidden. no `cut:` line, the packet is whole and the transcript stays unread.
+   a `cut:` line at its head means the size cap dropped blocks or output: read what it hid by
+   `x thread search <the transcript's id> --since <time>`. no `cut:` line, the packet is whole, the transcript stays unread.
    a field you needed and the packet lacks (an image, the cwd, a diff) goes into the note as one `packet:` line.
 2. read `notes.jsonl` and `verdicts.jsonl` in your home (the current dir): your past notes and
    the verdicts on them. a topic already noted, or marked `miss`, is not raised again unless it
