@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,35 +12,71 @@ import (
 	"testing"
 )
 
-func TestCommitTakesItsMessageOnStdin(t *testing.T) {
-	t.Parallel()
-	dir := repo(t)
-	write(t, filepath.Join(dir, "readme.txt"), "piped\n")
-	c := exec.Command(xbin, "lane", "commit", "-", "--", "readme.txt")
+func pipedCommit(t *testing.T, dir, state, message string, args ...string) ran {
+	t.Helper()
+	c := exec.Command(xbin, append([]string{"lane", "commit"}, args...)...)
 	c.Dir = dir
-	c.Env = append(cleanEnv(), "X_TEST=1")
-	c.Stdin = strings.NewReader("🔧 piped: the message came on stdin\n")
+	c.Env = append(cleanEnv(), "X_TEST=1", "X_STATE="+state)
+	c.Stdin = strings.NewReader(message)
 	var out bytes.Buffer
 	c.Stdout = &out
-
 	code := exitOf(c.Run())
+	var envelope struct{ Next string }
+	_ = json.Unmarshal(out.Bytes(), &envelope)
+	return ran{code: code, stdout: out.String(), next: envelope.Next}
+}
 
-	if subject := gitT(t, dir, "log", "-1", "--format=%s"); code != 0 || subject != "🔧 piped: the message came on stdin" {
-		t.Fatalf("exit %d, subject %q, out %s", code, subject, out.String())
+func TestCommitTakesItsMessageOnStdin(t *testing.T) {
+	t.Parallel()
+	dir, state := repo(t), t.TempDir()
+	write(t, filepath.Join(dir, "readme.txt"), "piped\n")
+
+	got := pipedCommit(t, dir, state, "🔧 piped: the message came on stdin\n", "-", "--", "readme.txt")
+
+	if subject := gitT(t, dir, "log", "-1", "--format=%s"); got.code != 0 || subject != "🔧 piped: the message came on stdin" {
+		t.Fatalf("exit %d, subject %q, out %s", got.code, subject, got.stdout)
+	}
+	if left, _ := os.ReadDir(filepath.Join(state, "commit-messages")); len(left) != 0 {
+		t.Errorf("a landed commit left its message: %v", left)
+	}
+}
+
+// stdin is empty the second time, so a refusal's next names a file that still holds the message: each call its own
+func TestARefusedPipedCommitRunsAgainByItsNext(t *testing.T) {
+	t.Parallel()
+	dir, state := repo(t), t.TempDir()
+	hook := filepath.Join(dir, ".git/hooks/pre-commit")
+	write(t, hook, "#!/bin/sh\necho the hook said no\nexit 1\n")
+	next := map[string]string{}
+	for _, file := range []string{"a.txt", "b.txt"} {
+		write(t, filepath.Join(dir, file), "new\n")
+		got := pipedCommit(t, dir, state, "🔧 "+file+": kept\n\nits body, 'quoted'\n", "-", "--", file)
+		if got.code != 1 || !strings.HasPrefix(got.next, "x lane commit ") {
+			t.Fatalf("exit %d, next %q", got.code, got.next)
+		}
+		next[file] = got.next
+	}
+	write(t, hook, "#!/bin/sh\nexit 0\n")
+
+	for _, file := range []string{"b.txt", "a.txt"} {
+		got := xIn(t, dir, []string{"X_STATE=" + state}, strings.Fields(strings.TrimPrefix(next[file], "x "))...)
+
+		if body := gitT(t, dir, "log", "-1", "--format=%B"); got.code != 0 || !strings.HasPrefix(body, "🔧 "+file+": kept\n\nits body, 'quoted'") {
+			t.Fatalf("%s: exit %d, message %q\n%s", next[file], got.code, body, got.stdout)
+		}
+	}
+	if left, _ := os.ReadDir(filepath.Join(state, "commit-messages")); len(left) != 0 {
+		t.Errorf("landed commits left their messages: %v", left)
 	}
 }
 
 func TestCommitRefusesAnEmptyStdinMessage(t *testing.T) {
 	t.Parallel()
-	dir := repo(t)
+	dir, state := repo(t), t.TempDir()
 	write(t, filepath.Join(dir, "readme.txt"), "piped\n")
-	c := exec.Command(xbin, "lane", "commit", "-", "--", "readme.txt")
-	c.Dir = dir
-	c.Env = append(cleanEnv(), "X_TEST=1")
-	c.Stdin = strings.NewReader("  \n")
 
-	if code := exitOf(c.Run()); code != 2 {
-		t.Fatalf("exit %d, want 2 for an empty message", code)
+	if got := pipedCommit(t, dir, state, "  \n", "-", "--", "readme.txt"); got.code != 2 || exists(filepath.Join(state, "commit-messages")) {
+		t.Fatalf("exit %d, want 2 for an empty message, and no file of it", got.code)
 	}
 }
 

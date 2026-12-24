@@ -118,6 +118,9 @@
   - decision: a red on cost lives at `bun run x-go:gate` and `bun run x-go:test` by hand, never at a commit (dima, FRM-528)
   - decision: local, before the commit lands; nothing on github, pr branches untouched (dima, cli grill 2026-10-09)
   - decision: a check runs once, at commit (dima, 2026-10-15: «checks belong at commit, never per edit, and pre-commit stays short»)
+- ⬜ `x lane commit -` keeps a piped message until its commit lands (FRM-785)
+  - given a commit refused with its message on stdin, when the printed `next` runs as it stands, then it commits with the whole message; two refused calls each keep their own, in whatever order they run again
+  - given a commit that landed, on the first try or a rerun, then its copy under `~/.local/state/x/commit-messages/` is gone; when none lands, a dry run included, the newest 20 stay; a message file of the caller's own is never removed
 - ⬜ `x lane commit` retries a timeout-only red once (FRM-470)
   - given the hook reds only `test` or `mods`, every failed row a timeout, when `x lane commit` runs, then the commit runs once more and the step says so
   - given a real red, another gate red, or a file that did not load, then no retry

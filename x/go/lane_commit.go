@@ -9,9 +9,6 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	leaveTurn := func(error) {}
 	defer func() { leaveTurn(err) }()
 	call, err := readCommitCall(args, flags)
-	if call.piped != "" {
-		defer os.Remove(call.piped)
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -119,6 +116,9 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths)
 	// from here the bump is in HEAD: a refresh that fails must not take it back
 	landed = stopped == nil
+	if landed && isKeptMessage(call.message) {
+		_ = os.Remove(call.message)
+	}
 	if stopped != nil {
 		return nil, stopped
 	}

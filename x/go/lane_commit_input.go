@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -15,10 +16,8 @@ import (
 // what the caller asked, and where from
 type commitCall struct {
 	msgFile, message, startCwd, repo, bumpName string
-	// the message taken on stdin, the caller's to remove, a refusal's too
-	piped string
-	paths []string
-	dry   bool
+	paths                                      []string
+	dry                                        bool
 }
 
 // with --repo it enters that repo, so top() after it reads that tree
@@ -26,11 +25,9 @@ func readCommitCall(args []string, flags Flags) (call commitCall, err error) {
 	call = commitCall{msgFile: args[0], paths: args[1:], dry: flags["dry"] == true}
 	// `-` takes the message on stdin, so no message file is kept or reused (a reused one glued two messages, 2026-10-14)
 	if call.msgFile == "-" {
-		piped, err := stdinMessage()
-		if err != nil {
+		if call.msgFile, err = stdinMessage(); err != nil {
 			return call, err
 		}
-		call.piped, call.msgFile = piped, piped
 	}
 	if _, err := os.Stat(call.msgFile); err != nil {
 		return call, usageFail("no message file at "+call.msgFile, "x lane commit <msg-file> -- <paths…>")
@@ -140,7 +137,19 @@ func standingOnMainFail(root, standing string) *Fail {
 		Next: "its owner: " + resolve + "`" + at + end + "`; anyone else: wait for it or ask them, then rerun"}
 }
 
-// stdinMessage saves the message piped on stdin to a temp file the commit reads, refusing an empty one
+// a message taken on stdin stands in a file of its own until its commit lands, so a refusal's next, which names that file, runs as
+// printed; stdin is empty the second time. the newest stay when none lands, as the commit logs do
+const messagesKept = 20
+
+var keptMessageName = regexp.MustCompile(`^x-msg-\d+\.txt$`)
+
+func keptMessagesDir() string { return filepath.Join(stateDir(), "commit-messages") }
+
+func isKeptMessage(path string) bool {
+	return keptMessageName.MatchString(filepath.Base(path)) && resolved(filepath.Dir(path)) == resolved(keptMessagesDir())
+}
+
+// stdinMessage saves the message piped on stdin to the file the commit reads, refusing an empty one
 func stdinMessage() (string, error) {
 	raw, err := io.ReadAll(os.Stdin)
 	if err != nil {
@@ -149,7 +158,12 @@ func stdinMessage() (string, error) {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return "", usageFail("an empty message on stdin", "x lane commit - -- <paths…> <<'MSG' … MSG")
 	}
-	file, err := os.CreateTemp("", "x-msg-*.txt")
+	dir := keptMessagesDir()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	keepNewest(dir, messagesKept, keptMessageName)
+	file, err := os.CreateTemp(dir, "x-msg-*.txt")
 	if err != nil {
 		return "", err
 	}
