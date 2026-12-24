@@ -81,6 +81,12 @@ func TestASecondSectionOfTheSameNameIsRead(t *testing.T) {
 	if want := "# limits that bind now\n- a\n\n- c\n## git\n- b\n## app\n- d\n" + doubts + "# S\n- e\n"; lower != want {
 		t.Errorf("parts that stand lower:\n%s", lower)
 	}
+
+	w := newHandoffWorld(t)
+	written, _ := w.writes(codieSID, "codie", newCST+"\n# limits that bind now\n- never push\n")
+	if strings.Count(written, limitsHeading) != 1 || !strings.Contains(sectionText(written, limitsHeading), "never push") {
+		t.Errorf("the handoff as written keeps two sections:\n%s", written)
+	}
 }
 
 func TestWhatAHandoffCannotDoWithALimitIsSaid(t *testing.T) {
