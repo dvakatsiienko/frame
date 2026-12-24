@@ -65,6 +65,9 @@ type threadSays struct {
 	Round string `json:"round"`
 	// when the park its coordinator called ends
 	ParkedUntil int64 `json:"parkedUntil"`
+	// when the youngest job still running in its background began, and when its round went out; 0 when not written
+	JobSince   int64 `json:"jobSince"`
+	RoundSince int64 `json:"roundSince"`
 }
 
 // the running card a row is a member of, by the session the card links or the name it shows; one with steps left wins over

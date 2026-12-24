@@ -22,6 +22,8 @@ func TestALaneAtRestIsToldUntilSomebodyWorks(t *testing.T) {
 		{"a park that ended before it stopped", says(threadSays{ParkedUntil: t0 - minuteMs}), nil, "20 140 260"},
 		{"a ci run", says(threadSays{Wait: "waiting on **ci**"}), nil, "40 160 280"},
 		{"its own job", says(threadSays{Wait: "waiting on a background run +2"}), nil, "90 210 330"},
+		{"its own job, begun 50 minutes before it stopped", says(threadSays{Wait: "waiting on a background run", JobSince: t0 - 50*minuteMs}), nil, "40 160 280"},
+		{"a round sent 80 minutes before it stopped", says(threadSays{Round: "s2", RoundSince: t0 - 80*minuteMs}), nil, "20 140 260"},
 		{"a round nobody reads", says(threadSays{Round: "s2"}), nil, "90 210 330"},
 		{"dima alone", says(threadSays{Wait: "waiting on **🙋‍♂️ dima**"}), nil, "20→clio-main"},
 		{"its coordinator", says(threadSays{Wait: "waiting on 🪼 tilde"}), nil, "20 140 260"},

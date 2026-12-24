@@ -48,9 +48,9 @@ func restReasonOf(r hangRow, says threadSays, since int64) (restReason, bool) {
 	case slices.Contains(words, "ci"):
 		return restReason{words: wait, until: since + ciWaitMin*minuteMs}, true
 	case strings.HasPrefix(wait, "waiting on a background run"):
-		return restReason{words: wait, until: since + jobWaitMin*minuteMs}, true
+		return restReason{words: wait, until: cmp.Or(says.JobSince, since) + jobWaitMin*minuteMs}, true
 	case says.Round != "":
-		return restReason{words: "a round out at its checker", until: since + jobWaitMin*minuteMs}, true
+		return restReason{words: "a round out at its checker", until: cmp.Or(says.RoundSince, since) + jobWaitMin*minuteMs}, true
 	case slices.Contains(words, "dima"):
 		return restReason{words: wait, onDima: true}, true
 	}
