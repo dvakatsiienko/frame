@@ -190,6 +190,7 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 	if damage := bodyDamage(id, source, held, string(text), largest, shrink); damage != nil {
 		return nil, damage
 	}
+	dropped := othersLinesDropped(id, held, string(text))
 	input := map[string]any{"description": string(text)}
 	mergeOwner(input, adds, removes)
 	// one write: the description input, the updatedAt linear answers with
@@ -232,6 +233,10 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 	if unclaimed != "" {
 		out = append(out, kv{"unclaimed", unclaimed})
 		fmt.Fprintln(os.Stderr, "no owner label was set on "+id+": "+unclaimed)
+	}
+	if len(dropped) > 0 {
+		out = append(out, kv{"othersLinesDropped", dropped})
+		fmt.Fprintln(os.Stderr, "the set dropped what somebody else wrote: "+strings.Join(dropped, " / ")+"; put it back by a new pull if that was not meant")
 	}
 	if saved.why != "" {
 		out = append(out, kv{"reason", saved.why})
@@ -278,7 +283,7 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
 	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
 	was := deref(issue.Description)
-	isEdit, err := writePull(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, text)
+	isEdit, err := writeEdited(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, was, text)
 	if err != nil {
 		return nil, err
 	}

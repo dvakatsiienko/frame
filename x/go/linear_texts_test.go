@@ -262,3 +262,29 @@ func TestAnOlderReadIsNoChange(t *testing.T) {
 		t.Errorf("%+v, %v, want his one change", log, err)
 	}
 }
+
+func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, edit, dropped string }{
+		{"dropped", "one\nmy line", "dima's own new line here"},
+		{"kept", "one\ndima's own new line here\nmy line", ""},
+		{"reworded", "one\ndima's own new line, there\nmy line", ""},
+		{"my own line cut", "dima's own new line here", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newPullWorld(t, "one")
+			w.must()
+			w.move("one\ndima's own new line here")
+			w.must()
+			write(t, w.cache(), c.edit)
+
+			data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+
+			said, _ := data["othersLinesDropped"].([]any)
+			if w.body() != c.edit || (c.dropped == "") != (len(said) == 0) || c.dropped != "" && fmt.Sprint(said) != "["+c.dropped+"]" {
+				t.Errorf("linear holds %q, the answer names %v, want %q", w.body(), said, c.dropped)
+			}
+		})
+	}
+}

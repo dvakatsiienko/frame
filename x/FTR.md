@@ -769,6 +769,7 @@
   - when `x linear body <id> --set <file>` runs after a pull and the ticket is unchanged, then the file becomes the description, and the envelope names the actor
   - given the ticket's text changed since this very file was pulled (a peer's edit, dima's words), whatever was pulled to other files since, then nothing is written: exit 1, and `next` pulls to `<file>.theirs`, where the edit goes, and sets that file, so both texts stay; a ticket whose label or state alone moved is set (FRM-785)
   - given a file this session never pulled or set for the ticket (a scratch file, one another session or another ticket used, a pipe), then the session's own pull judges it, unless the file is the older of the two, or it drops a line somebody else put into the ticket in the last 14 days, or brings back one somebody else took out (dima's hand, another session's set; linear's own bullets, escapes and links read as no change); an unread log refuses too; so an edit moved aside, renamed or left from before a `/clear` is still known as old; else nothing is written and `next` is the same `.theirs` road
+  - given the session's own pulled file, when a set of it leaves out lines somebody else put there since, then it is set and `othersLinesDropped` names them, a reworded one aside (FRM-785)
   - given a scratch file pulled from another ticket whose text reads more like that ticket, then it is not set on this one
   - given a signed ticket, then each `next` ends in the session's own pull and its stamp, since `ticket-sign.ts` stamps that file alone
   - decision: a line this session itself set never makes its own later scratch «old», so a subagent and its parent that both edit one ticket from one text can still drop each other's line: refusing it would stop every reworded line of a session's next draft (24 Dec)
@@ -782,6 +783,7 @@
   - given a hash that matched neither text, or a save that dropped a line, then nothing is re-stamped and `sign` reads drifted with the reason (the changed lines for a drop; with no flag too, a hash of neither text says «an edit after the sign»); a ticket that moved between the two writes is never re-stamped; a set with no flag changes no sign line
 - ⬜ `x linear body --insert` adds one section above a named line, the rest of the body untouched
   - given a ticket whose body holds exactly one line that reads the `--before` text (trimmed), when `x linear body <id> --insert <file> --before '<line>'` runs, then it pulls fresh, puts the file's text above that line and writes through `--set`'s checks, a signed body refused there as any set is (FRM-572)
+  - given a send linear did not take, the text read from a file or a pipe, then the pulled file holds it as an unset edit, so the next pull refuses to write over it and names its `--set` (FRM-785)
   - given no such line, or two, then nothing is written: exit 1, `next` is the pull; `--before` with no `--insert` is a usage error
 - ⬜ `x linear body --set` refuses a file that would damage the body
   - given a ticket pulled at N bytes
