@@ -91,9 +91,13 @@
   - given a refused commit and a green one, then the temp dir holds no `x-commit-*.log`
   - decision: kept with a cap, not removed once read: x cannot see a read, and an agent opens the log a turn later (FRM-384)
 - ⬜ a refused `x lane commit` names the checks that said no, and nothing else (FRM-786)
-  - given a hook log of the runner frame and bytes use (lefthook 2), then the answer names each check it marks red, each with its own lines under its name: all of a short print, else the lines that read as a red; a line of a check that passed never shows, whatever its words
+  - given a hook log of the runner frame and bytes use (lefthook 2), then the answer names each check it marks red, each with its own lines under its name: all of a short print, else the lines that read as a red and the few under each; a line of a check that passed never shows, whatever its words
   - given that refusal, then `next` names those checks to fix before the command, never the command alone
   - given such a log with no red mark (git's own error after the hooks), then it says no check named itself red, prints the last 20 lines and guesses no cause; any other log (a plain shell hook, one gate's print) keeps the lines that read as a red
+- ⬜ one refused `x lane commit` says everything that is wrong at once (FRM-786)
+  - given a memory file that lost a quote of his, when it runs, then the hook's checks and the message's run too, each red one named with its own lines in the same answer; `next` names them before the call that marks the quote as shown
+  - given a tree whose hook takes no copy of the index (bytes), or a merge under way, then the message's reds alone join and the answer says the hook's checks were not read
+  - given any refusal, then HEAD and the named paths' index entries are as they were, a half-staged one and a conflict's stages too, and no other path's entry is touched; once a peer's commit moved HEAD they stay as staged, since an older entry over a newer HEAD reads as a staged revert
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
   - when `x lane commit <msg> -- "a.ts b.ts"` runs

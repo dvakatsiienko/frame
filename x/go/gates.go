@@ -255,31 +255,36 @@ func dryCommit(r *Run, tree, message string, env []string, again, next string) (
 	r.skip("ci", "commit")
 	var verdicts []gateVerdict
 	if err := r.Step("gates", "the commit hook's gates on a temp index", func() (string, error) {
-		staged, err := indexPaths(tree, env)
-		if err != nil {
+		var err error
+		if verdicts, err = hookVerdicts(tree, message, env); err != nil {
 			return "", err
 		}
-		pre, err := readHookGates(tree, "pre-commit")
-		if err != nil {
-			return "", err
-		}
-		msg, err := readHookGates(tree, "commit-msg")
-		if err != nil {
-			return "", err
-		}
-		defer holdGateCopy(tree, env)()
-		verdicts = runPreCommit(tree, pre, staged, env, nil)
-		onMessage, err := runCommitMsg(tree, msg, staged, env, message)
-		if err != nil {
-			return "", err
-		}
-		verdicts = append(verdicts, onMessage...)
 		return verdictLine(verdicts), gatesFail(verdicts, "red on the dry run", again)
 	}); err != nil {
 		return nil, err
 	}
 	r.Done(verdictLine(verdicts), next)
 	return ordered{{"gates", verdicts}}, nil
+}
+
+// what each check of the commit's hooks says of the index env names and of the message; nothing is printed and nothing refused
+func hookVerdicts(tree, message string, env []string) ([]gateVerdict, error) {
+	staged, err := indexPaths(tree, env)
+	if err != nil {
+		return nil, err
+	}
+	pre, err := readHookGates(tree, "pre-commit")
+	if err != nil {
+		return nil, err
+	}
+	msg, err := readHookGates(tree, "commit-msg")
+	if err != nil {
+		return nil, err
+	}
+	defer holdGateCopy(tree, env)()
+	verdicts := runPreCommit(tree, pre, staged, env, nil)
+	onMessage, err := runCommitMsg(tree, msg, staged, env, message)
+	return append(verdicts, onMessage...), err
 }
 
 // commit-msg gates run in sequence on one copy of the message, since two of them edit it; a hook reads the tree's scripts

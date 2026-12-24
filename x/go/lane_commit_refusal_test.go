@@ -60,12 +60,12 @@ func TestARefusalWithNoRedCheckGuessesNoCause(t *testing.T) {
 	}
 }
 
-// a long print is cut to the lines that read as a red, its count of no failure left out
+// a long print is cut to the lines that read as a red with what stands under each, its count of no failure and the rest left out
 func TestALongRedKeepsTheLinesThatSayWhy(t *testing.T) {
 	t.Parallel()
-	red := redCheck{lines: strings.Split(strings.Repeat("fine\n", 30)+"error: expected 3\n(fail) limit [1ms]\n 0 fail\n"+strings.Repeat("fine\n", 30), "\n")}
+	red := redCheck{lines: strings.Split(strings.Repeat("fine\n", 30)+"error: x\n- Expected\n+ Received\n"+strings.Repeat("after\n", 20)+" 0 fail\n"+strings.Repeat("fine\n", 30), "\n")}
 
-	if got := strings.Join(red.why(), "|"); got != "error: expected 3|(fail) limit [1ms]" {
+	if got := strings.Join(red.why(), "|"); got != "error: x|- Expected|+ Received"+strings.Repeat("|after", redLinesAfter-2) {
 		t.Errorf("kept %q", got)
 	}
 }

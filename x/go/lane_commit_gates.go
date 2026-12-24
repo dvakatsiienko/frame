@@ -208,6 +208,13 @@ func quoteOnlyInCode(text, quote string) bool {
 	return found
 }
 
+func quotesStep(r *Run, tree string, call commitCall, paths, dryIndex []string, again string) error {
+	return r.Step("quotes", "dima's quoted lines in memory, skill and rules files", func() (string, error) {
+		said, err := quotesKept(call.message, call.msgFile, again, paths)
+		return said, withHookReds(err, tree, call.message, paths, dryIndex)
+	})
+}
+
 // a «» line of dima's in a memory file twice went through as «not his» (2026-10-15), so a gone one stops the commit
 func quotesKept(message, msgFile, again string, paths []string) (string, error) {
 	// the named paths, never only those on disk: a moved file's old path carries the quotes HEAD holds
@@ -362,25 +369,30 @@ func packageScripts(tree string) map[string]string {
 
 // the copy the commit reads in the message's place, when it stamps ftr: none; the caller removes it
 func ftrMessage(r *Run, tree, message string, paths []string) (copied string, err error) {
-	err = r.Step("ftr", "an app's code staged without its FTR.md", func() (string, error) {
-		raw, err := os.ReadFile(message)
-		if err != nil {
-			return "", err
-		}
-		missing := ftrMissing(tree, paths)
-		if len(missing) == 0 || ftrNone.Match(raw) {
-			return "nothing to add", nil
-		}
-		// the caller's file stays as written; the commit reads a copy beside the index
-		gitDir, err := mustGitIn(tree, "rev-parse", "rev-parse", "--path-format=absolute", "--git-dir")
-		if err != nil {
-			return "", err
-		}
-		copied = filepath.Join(gitDir, fmt.Sprintf("x-msg-%d", os.Getpid()))
-		if err := os.WriteFile(copied, []byte(withFtrNone(string(raw))), 0o600); err != nil {
-			return "", err
-		}
-		return "ftr: none added, " + strings.Join(missing, ", ") + " unchanged", nil
+	err = r.Step("ftr", "an app's code staged without its FTR.md", func() (said string, err error) {
+		copied, said, err = ftrStamped(tree, message, paths)
+		return said, err
 	})
 	return copied, err
+}
+
+func ftrStamped(tree, message string, paths []string) (copied, said string, err error) {
+	raw, err := os.ReadFile(message)
+	if err != nil {
+		return "", "", err
+	}
+	missing := ftrMissing(tree, paths)
+	if len(missing) == 0 || ftrNone.Match(raw) {
+		return "", "nothing to add", nil
+	}
+	// the caller's file stays as written; the commit reads a copy beside the index
+	gitDir, err := mustGitIn(tree, "rev-parse", "rev-parse", "--path-format=absolute", "--git-dir")
+	if err != nil {
+		return "", "", err
+	}
+	copied = filepath.Join(gitDir, fmt.Sprintf("x-msg-%d", os.Getpid()))
+	if err := os.WriteFile(copied, []byte(withFtrNone(string(raw))), 0o600); err != nil {
+		return "", "", err
+	}
+	return copied, "ftr: none added, " + strings.Join(missing, ", ") + " unchanged", nil
 }

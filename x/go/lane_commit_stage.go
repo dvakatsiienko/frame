@@ -59,6 +59,39 @@ func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string
 	return waited, err
 }
 
+// the index entries under the paths as they stand; the func puts them back as they were, a conflict's stages too, and no other path's. once a
+// peer's commit moved HEAD they stay: an older entry over a newer HEAD reads as a staged revert
+func savedEntries(tree string, paths []string) (putBack func()) {
+	// a merge's commit may name no path, and none here would read as the whole index
+	if len(paths) == 0 {
+		return func() {}
+	}
+	entries := func() (string, error) {
+		listed, err := gitBytes(tree, append([]string{"ls-files", "-s", "-z", "--"}, paths...)...)
+		return string(listed), err
+	}
+	before, err := entries()
+	if err != nil {
+		return func() {}
+	}
+	was, _ := head()
+	return func() {
+		now, err := entries()
+		if at, _ := head(); err != nil || now == before || at != was {
+			return
+		}
+		var lines strings.Builder
+		for entry := range strings.SplitSeq(now, "\x00") {
+			if _, path, isEntry := strings.Cut(entry, "\t"); isEntry {
+				lines.WriteString("0 " + strings.Repeat("0", 40) + "\t" + path + "\x00")
+			}
+		}
+		if _, err := waitIndexLock(); err == nil {
+			_, _ = run(tree, nil, lines.String()+before, "git", "update-index", "-z", "--index-info")
+		}
+	}
+}
+
 func nothingStaged(paths []string, retry commitRetry) *Fail {
 	return &Fail{Refused: true, Msg: "nothing staged under " + strings.Join(paths, ", ") + " (repo-root paths) — empty diff, no commit",
 		Next: retry.verb + retry.head + " -- <paths that changed>"}

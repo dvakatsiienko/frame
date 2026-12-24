@@ -32,7 +32,7 @@ func xStoreEnv(t *testing.T, env []string, stdin string, args ...string) ran {
 		Next string         `json:"next"`
 	}
 	_ = json.Unmarshal(stdout.Bytes(), &envelope)
-	return ran{code, stdout.String(), envelope.Data, envelope.Next}
+	return ran{code: code, stdout: stdout.String(), data: envelope.Data, next: envelope.Next}
 }
 
 func storeFiles(root string) []string {

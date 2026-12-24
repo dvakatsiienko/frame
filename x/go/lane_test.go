@@ -80,6 +80,7 @@ type ran struct {
 	stdout string
 	data   map[string]any
 	next   string
+	stderr string
 }
 
 func xIn(t *testing.T, dir string, env []string, args ...string) ran {
@@ -87,15 +88,15 @@ func xIn(t *testing.T, dir string, env []string, args ...string) ran {
 	c := exec.Command(xbin, args...)
 	c.Dir = dir
 	c.Env = append(append(cleanEnv(), "X_TEST=1"), env...)
-	var stdout bytes.Buffer
-	c.Stdout = &stdout
+	var stdout, stderr bytes.Buffer
+	c.Stdout, c.Stderr = &stdout, &stderr
 	code := exitOf(c.Run())
 	var envelope struct {
 		Data map[string]any `json:"data"`
 		Next string         `json:"next"`
 	}
 	_ = json.Unmarshal(stdout.Bytes(), &envelope)
-	return ran{code, stdout.String(), envelope.Data, envelope.Next}
+	return ran{code, stdout.String(), envelope.Data, envelope.Next, stderr.String()}
 }
 
 // a hook log as lefthook prints it: each red check's heading, then the runner's own words under its indent

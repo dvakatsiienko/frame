@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -126,22 +127,37 @@ func redChecks(log string) (reds []redCheck, isRunner bool) {
 	return reds, true
 }
 
-const redLinesKept = 20
+const (
+	redLinesKept = 20
+	// a test's error line stands above what it expected and what it read
+	redLinesAfter = 7
+)
 
-// what one red check says of its red: all of a short print, else the lines that read as a red, else its last ones
+// what one red check says of its red: all of a short print, else the lines that read as a red and the few under each, else its last ones
 func (red redCheck) why() []string {
 	lines := nonBlank(strings.Join(red.lines, "\n"))
 	if len(lines) > redLinesKept {
-		if said := saysWhy(lines); len(said) > 0 {
+		var said []string
+		for i, until := 0, 0; i < len(lines) && len(said) < 2*redLinesKept; i++ {
+			if isRed(lines[i]) {
+				until = i + redLinesAfter
+			}
+			if until > 0 && i <= until {
+				said = append(said, lines[i])
+			}
+		}
+		if len(said) > 0 {
 			return said
 		}
 	}
 	return lines[max(0, len(lines)-redLinesKept):]
 }
 
+func isRed(line string) bool { return hookRed.MatchString(line) && !noneFail.MatchString(line) }
+
 func saysWhy(lines []string) (why []string) {
 	for _, line := range lines {
-		if hookRed.MatchString(line) && !noneFail.MatchString(line) && len(why) < redLinesKept {
+		if isRed(line) && len(why) < redLinesKept {
 			why = append(why, line)
 		}
 	}
@@ -202,6 +218,60 @@ func messageReds(tree, message, log string) []string {
 		lines = lines[:min(len(lines), redLinesKept)]
 	}
 	return append([]string{"the commit message's own reds, read in the same try:"}, lines...)
+}
+
+// one of x's own checks refused before the hook ran: what the hook's checks say of the same files and message joins that answer.
+// a hook x can't read this way (no index copy, or a merge under way) leaves the message's own reds, and the answer says so
+func withHookReds(refused error, tree, message string, paths, env []string) error {
+	fail, isFail := errors.AsType[*Fail](refused)
+	if !isFail || !fail.Refused {
+		return refused
+	}
+	stamped, _, err := ftrStamped(tree, message, paths)
+	if err != nil {
+		return refused
+	}
+	if stamped != "" {
+		defer os.Remove(stamped)
+		message = stamped
+	}
+	unread := func(why string) error {
+		fail.Log = append(append(fail.Log, "the hook's own checks were not read: "+why), messageReds(tree, message, "")...)
+		return fail
+	}
+	if !exists(filepath.Join(tree, gateCopyRun)) || midOperation() {
+		return unread("this tree's hook takes no copy of the index")
+	}
+	if env == nil {
+		index, done, err := pathsIndex(tree, paths)
+		if err != nil {
+			return unread(err.Error())
+		}
+		defer done()
+		env = index
+	}
+	verdicts, err := hookVerdicts(tree, message, env)
+	if err != nil {
+		return unread(err.Error())
+	}
+	var reds []redCheck
+	for _, v := range verdicts {
+		switch {
+		case v.Verdict == gateRed:
+			reds = append(reds, redCheck{name: v.Gate, lines: strings.Split(v.log, "\n")})
+		case strings.HasPrefix(v.Verdict, cannotRun):
+			fail.Log = append(fail.Log, v.Gate+" was not read: "+v.Verdict)
+		}
+	}
+	if len(reds) == 0 {
+		return fail
+	}
+	names, lines := redReport(reds)
+	said := strings.Join(names, ", ")
+	fail.Msg += "\nand the hook's checks say no too: " + said
+	fail.Next = "fix " + said + ", then " + fail.Next
+	fail.Log = append(fail.Log, lines...)
+	return fail
 }
 
 func hookFail(log, next string) *Fail {

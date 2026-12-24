@@ -77,9 +77,10 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	landed := false
+	landed, unstage := false, func() {}
 	defer func() {
 		if !landed && (err != nil || call.dry) {
+			unstage()
 			undoBump()
 		}
 	}()
@@ -90,13 +91,12 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	if err != nil {
 		return nil, err
 	}
+	unstage = savedEntries(tree, paths)
 	waited, err := stageCommit(r, tree, retry, present, paths)
 	if err != nil {
 		return nil, err
 	}
-	if err := r.Step("quotes", "dima's quoted lines in memory, skill and rules files", func() (string, error) {
-		return quotesKept(call.message, call.msgFile, retry.verb+retry.rest(), paths)
-	}); err != nil {
+	if err := quotesStep(r, tree, call, paths, dryIndex, retry.verb+retry.rest()); err != nil {
 		return nil, err
 	}
 	message := call.message
