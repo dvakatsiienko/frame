@@ -114,6 +114,9 @@ func (verb *verbCount) count(line span) {
 }
 
 func (verb *verbCount) rank() {
+	if len(verb.took) == 0 {
+		return
+	}
 	slices.Sort(verb.took)
 	verb.P50, verb.P95 = percentile(verb.took, 50), percentile(verb.took, 95)
 }
