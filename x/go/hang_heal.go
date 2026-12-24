@@ -87,6 +87,8 @@ type hangStatus struct {
 	Rows   []hangRow `json:"rows"`
 	// what the lane rules said and what still stands, a key each; always written, so a reader sees which rules run
 	ToldRules []string `json:"toldRules"`
+	// the lanes nobody works on (hang_heal_stand.go)
+	Rests []laneRest `json:"rests,omitempty"`
 	// the knob file's cutover switch as this tick read it: a delivery reads it here, never the knob file
 	Deliver bool `json:"deliver"`
 }
@@ -241,6 +243,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		next.Rows = append(next.Rows, r)
 	}
 	hangTellLanes(prev, &next, lanes, now, k, say)
+	hangTellRests(prev, &next, lanes, now, say)
 	return next, events
 }
 
