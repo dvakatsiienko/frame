@@ -45,8 +45,8 @@ Answered 2026-12-22T06:02:52Z
 
 - PK-349:W3303 (2026-12-24 13:00, dima): I want you to be fully tail-free and fully chore-free, so let's solve every single tail of yours.
 
-- PK-349:W3304 (2026-12-24 13:13, dima, on o37): ❓ are you sure this is not too rare a usage of wishkeeper? I was thinking to have it more often, actually. Can you justify why you picked this pace? In 4 hours a pretty large amount of stuff can be changed, moved and happen; if she runs so rarely, she can miss stuff that could be caught. You have the numbers, so you tell me if your pace is justified in 24/7 mode.
-- PK-349:W3305 (2026-12-24 13:13, dima, on o37): during the day I would like wishkeeper to definitely run more often: I ask a lot of stuff in different areas, so there is much more surface for errors. In 24/7 mode I usually don't poke you, so there is less to hunt.
-- PK-349:W3306 (2026-12-24 13:13, dima, on o37): ❓ tell about the recent 12 hours: how many wishkeepers did you run overall, from the point I went to sleep yesterday until now?
-- PK-349:W3307 (2026-12-24 13:13, dima, on o37): I didn't see wishkeeper runs too much recently: I suppose some habit changed or drifted, I don't see any siestas and wishkeepers when I scroll back. ❓ Go peek into your habits about siesta and wishkeeper: are they healthy?
+- PK-349:W3304 (2026-12-24 13:13, dima, o37 steer): ❓ are you sure this is not too rare a usage of wishkeeper? I was thinking to have it more often, actually. Can you justify why you picked this pace? In 4 hours a pretty large amount of stuff can be changed, moved and happen; if she runs so rarely, she can miss stuff that could be caught. You have the numbers, so you tell me if your pace is justified in 24/7 mode.
+- PK-349:W3305 (2026-12-24 13:13, dima, o37 steer): during the day I would like wishkeeper to definitely run more often: I ask a lot of stuff in different areas, so there is much more surface for errors. In 24/7 mode I usually don't poke you, so there is less to hunt.
+- PK-349:W3306 (2026-12-24 13:13, dima, o37 steer): ❓ tell about the recent 12 hours: how many wishkeepers did you run overall, from the point I went to sleep yesterday until now?
+- PK-349:W3307 (2026-12-24 13:13, dima, o37 steer): I didn't see wishkeeper runs too much recently: I suppose some habit changed or drifted, I don't see any siestas and wishkeepers when I scroll back. ❓ Go peek into your habits about siesta and wishkeeper: are they healthy?
 <!-- SECTION:NOTES:END -->
