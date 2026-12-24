@@ -27,6 +27,7 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 	if _, unclosed := shownRows(strings.Split(body, "\n")); unclosed >= 0 {
 		return nil, refuseKept(body, fmt.Sprintf("nothing is written: the code fence on line %d is never closed, so no heading below it reads", unclosed+1), "close it there, ", flags)
 	}
+	body = withOneOfEach(body)
 	if missing := missingSections(body); len(missing) > 0 {
 		return nil, refuseWithoutSections(body, missing, flags)
 	}

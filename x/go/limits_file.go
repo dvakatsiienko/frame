@@ -71,24 +71,54 @@ func sameWords(text string) string {
 	return strings.TrimRight(strings.ToLower(strings.Join(strings.Fields(text), " ")), ".")
 }
 
-// readLimits takes the lines of a file or of a section: a bullet opens one, a row under it belongs to it, a bare row is one of its own
-// a heading and a row with no letter or digit are no limit
+// readLimits takes the lines of a file or of a section: a bullet opens one; a row under it, or a code block there, belongs to it, and so
+// does the wrapped end of its sentence. a bare row is one of its own; a heading and a row with no letter or digit are none
 func readLimits(text string, now time.Time) (lines []limitLine) {
 	var raws []string
-	isOpen := false
-	for row := range strings.Lines(text) {
-		row = strings.TrimRight(row, " \t\r\n")
+	// isOpen: an indented row belongs to the last limit; canWrap: a plain one may too, no block between; canHold: a code block does, no
+	// heading between
+	isOpen, canWrap, canHold, pad := false, false, false, ""
+	rows := strings.Split(text, "\n")
+	fenced, unclosed := readFences(text)
+	under := func(row string) { raws[len(raws)-1] += "\n" + row }
+	for i, row := range rows {
+		row = strings.TrimRight(row, " \t\r")
+		if fenced[i] && (unclosed < 0 || i <= unclosed) {
+			isFirst := i == 0 || !fenced[i-1]
+			switch {
+			case isFirst && (bulletHead.MatchString(row) || !canHold):
+				raws, pad = append(raws, "- "+bulletHead.ReplaceAllString(strings.TrimSpace(row), "")), ""
+				if !bulletHead.MatchString(row) {
+					pad = "  "
+				}
+			case isFirst:
+				if pad = "  "; row[0] == ' ' || row[0] == '\t' {
+					pad = ""
+				}
+				fallthrough
+			default:
+				under(strings.TrimRight(pad+row, " "))
+			}
+			// a block nobody closed ends on its first row, or it would take every limit below it
+			if i == unclosed {
+				under("  " + fenceOf(row))
+			}
+			isOpen, canWrap, canHold = i != unclosed, false, true
+			continue
+		}
 		switch {
 		case strings.TrimSpace(row) == "":
 			isOpen = false
 		case anyHeading.MatchString(row):
-			isOpen = false
+			isOpen, canHold = false, false
 		case isOpen && (row[0] == ' ' || row[0] == '\t'):
-			raws[len(raws)-1] += "\n" + row
+			under(row)
 		case !hasWords(row):
 			isOpen = false
+		case isOpen && canWrap && isWrapped(raws[len(raws)-1], row, now):
+			under("  " + row)
 		default:
-			raws, isOpen = append(raws, strings.TrimSpace(row)), true
+			raws, isOpen, canWrap, canHold = append(raws, strings.TrimSpace(row)), true, true, true
 		}
 	}
 	for _, raw := range raws {
@@ -98,6 +128,22 @@ func readLimits(text string, now time.Time) (lines []limitLine) {
 		lines = append(lines, readLimit(raw, now))
 	}
 	return lines
+}
+
+// isWrapped says a row with no indent goes on with the bullet above it, as markdown reads it; under a lifted line or a «none» it would
+// be a limit lost, so there it is one of its own
+func isWrapped(above, row string, now time.Time) bool {
+	if !bulletHead.MatchString(above) || bulletHead.MatchString(row) || limitStamp.MatchString(row) {
+		return false
+	}
+	last := readLimit(above, now)
+	return !last.IsStruck && !noneLine.MatchString(last.Words)
+}
+
+// fenceOf is the row that closes the code block a row opens
+func fenceOf(row string) string {
+	row = bulletHead.ReplaceAllString(strings.TrimSpace(row), "")
+	return row[:len(row)-len(strings.TrimLeft(row, row[:1]))]
 }
 
 func readLimit(raw string, now time.Time) limitLine {
@@ -169,6 +215,8 @@ type joinedLimits struct {
 	Added []string
 	// lifted lines the section had still named
 	TakenOut []string
+	// lines the section strikes and the file holds open: they bind on, since only the file lifts one
+	StillOpen []string
 }
 
 // what a lifted line ends with when the thread names it again and dima's words did not read: it binds in that handoff, the file takes none
@@ -189,6 +237,9 @@ func joinLimits(section, file string, writer string, now time.Time, saidAgain fu
 		}
 	}
 	for _, line := range readLimits(section, now) {
+		if open[line.Words] && line.IsStruck {
+			joined.StillOpen = append(joined.StillOpen, line.Raw)
+		}
 		if open[line.Words] || noneLine.MatchString(line.Words) {
 			continue
 		}
