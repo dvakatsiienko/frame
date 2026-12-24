@@ -97,7 +97,7 @@ func removeTree(main, tree string, stays func() string) (said []string, err erro
 	// no --force: git refuses a tree with changes, and that refusal is the answer
 	// git's untracked cache stays off for its last read: it names a folder whose files are gone as untracked
 	removed, _ := gitIn(main, "-c", "core.untrackedCache=false", "worktree", "remove", tree)
-	if !removed.ok {
+	if !removed.ok && exists(tree) {
 		return nil, &Fail{Msg: "git kept the worktree: " + removed.log[strings.LastIndex(removed.log, "\n")+1:], Next: "commit or stash in " + home(tree) + ", then x lane decamp " + home(tree) + " --apply", Log: nonBlank(removed.log)}
 	}
 	return first.trashedSaid, nil

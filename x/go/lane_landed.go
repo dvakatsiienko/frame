@@ -266,9 +266,14 @@ func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
 		if err := r.Step("decamp", home(tree.path), func() (string, error) {
 			said, err := removeTreeHooksHome(plan.main, tree)
 			// a tree taken up since the plan stays, by x's own reading or git's; the landing goes on
-			if fail, isFail := errors.AsType[*Fail](err); isFail && exists(tree.path) {
+			fail, isFail := errors.AsType[*Fail](err)
+			switch {
+			case isFail && exists(tree.path):
 				kept = append(kept, landedLine{name: "trees", detail: home(tree.path) + " stays: " + fail.Msg, fix: fail.Next})
 				return "", notHeld(fail.Msg)
+			// another landing or a sweep took it meanwhile; a failure past the removal is no refusal
+			case isFail && fail.Refused:
+				return "gone already", nil
 			}
 			return said, err
 		}); err != nil {
@@ -278,7 +283,7 @@ func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
 	return kept, nil
 }
 
-// the kept trees whose reason the closing read does not say: it reads one as clean when x itself could not take it, and it sees
+// the kept trees that still stand and whose reason the closing read does not say: it reads one as clean when x itself could not take it, and it sees
 // one no longer when git dropped its record of a tree it could not empty
 func keptUnsaid(kept, read []landedLine) (unsaid []landedLine) {
 	for _, line := range kept {
@@ -286,7 +291,7 @@ func keptUnsaid(kept, read []landedLine) (unsaid []landedLine) {
 		says := func(what string) bool {
 			return slices.ContainsFunc(read, func(l landedLine) bool { return strings.Contains(l.detail, path+what) })
 		}
-		if !isTree || line.name != "trees" || says(" stays: ") {
+		if !isTree || line.name != "trees" || says(" stays: ") || !exists(expandHome(path)) {
 			continue
 		}
 		if !says(" is clean, ") {

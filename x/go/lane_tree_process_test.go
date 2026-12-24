@@ -193,3 +193,22 @@ func TestALandingGoesOnPastATreeOrBranchTakenUpSinceItsPlan(t *testing.T) {
 		t.Errorf("exit %d, branch %v: want the lane's own branch kept for its stash\n%s", got.code, w.onClone(t, "codie/x"), got.stdout)
 	}
 }
+
+// another landing or the daily sweep may take a planned tree first: gone is what this one wanted, so its later steps run
+func TestALandingGoesOnPastATreeAPeerTookSinceItsPlan(t *testing.T) {
+	t.Parallel()
+	w := newMergeWorld(t, "script/foo.ts")
+	one, two := filepath.Join(w.clone, ".claude/worktrees/one"), filepath.Join(w.clone, ".claude/worktrees/two")
+	// this script runs as the first tree is gone, ahead of the second
+	w.withPackageManager(t, "cd "+w.clone+"; [ -d "+two+" ] && git worktree remove "+two+"; true")
+	gitT(t, w.clone, "fetch", "-q", "origin", "codie/x:codie/x")
+	gitT(t, w.clone, "worktree", "add", "-q", one, "-b", "codie/FRM-1-one", "origin/main")
+	gitT(t, w.clone, "worktree", "add", "-q", two, "-b", "codie/FRM-1-two", "origin/main")
+
+	got := w.landedAfterMerge(t, "--apply")
+
+	left, _ := json.Marshal(got.data["left"])
+	if got.code != 0 || exists(one) || exists(two) || w.onClone(t, "codie/x") || strings.Contains(string(left), two) {
+		t.Errorf("exit %d, one %v, two %v, branch %v: want all gone and none left\n%s", got.code, exists(one), exists(two), w.onClone(t, "codie/x"), got.stdout)
+	}
+}

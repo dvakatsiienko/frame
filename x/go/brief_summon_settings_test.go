@@ -195,6 +195,7 @@ func TestASummonsNameNeverPassesUnread(t *testing.T) {
 		`(( 1<<2 )); claude -n unknown P`:                                                      true,
 		"claude --append-system-prompt \"$(cat <<'A' <<'B'\nit's\nA\nb's\nB\n)\" -n unknown P": true,
 		`claude --append-system-prompt "${NOTE:-"a -n b"}" -n unknown P`:                       true,
+		`claude --session-id 4453dea7-e13c-4b2c-9820-4cd22a06a89a -n unknown P`:                true, `claude --session-id 4453dea7 -n unknown P`: false, `claude --session-id "$SID" -n unknown P`: false,
 		`claude P`: false, `claude "-n" WRONG P`: false, `claude \-n WRONG P`: false, `claude -n unknown -n WRONG P`: false, `claude -n unknown P --name WRONG`: false,
 		`claude --add-dir ../*(N) -n WRONG P`: false, `claude --settings =(echo '{}') -n WRONG P`: false, "claude 2> \\\n log -n WRONG P": false,
 		"claude --append-system-prompt \"$(cat a;# it's\n)\" -n WRONG P":                false,

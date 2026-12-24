@@ -218,6 +218,9 @@ func TestDecampListStaleSaysWhyABranchIsNotMerged(t *testing.T) {
 			if want := `"merged":false,"why":"the local branch holds a commit main lacks, and ` + c.why; got.code != 0 || !strings.Contains(got.stdout, want) || strings.Contains(got.stdout, `"unfetched":"main did not fetch`) != c.isOffline {
 				t.Errorf("exit %d, want %s\n%s", got.code, want, got.stdout)
 			}
+			if board := xIn(t, w.clone, w.env, "lane", "decamp", "--list-stale", "--board"); !strings.Contains(board.stdout, "codie/FRM-2-open not merged: the local branch holds a commit main lacks") {
+				t.Errorf("the board says no why\n%s", board.stdout)
+			}
 		})
 	}
 }

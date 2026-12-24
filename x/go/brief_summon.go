@@ -434,8 +434,11 @@ func summonArgv(command string, record thread) (string, thread, error) {
 		fixed := command[:from] + quote(display) + command[to:]
 		return "", record, &Fail{Refused: true, Msg: "-n names «" + typed + "», and x draws «" + display + "» for this thread: one thread, one name on every surface. another area word is --area <word>", Next: "x brief summon " + quote(fixed)}
 	}
-	// the id the command carries, else a fresh one
-	if from, to := flagValueAt(command, at[1], "--session-id"); to >= 0 && sessionID.MatchString(unquoted(command[from:to])) {
+	// the id the command carries, else a fresh one; one x can't read would start a thread its record does not know
+	if from, to := flagValueAt(command, at[1], "--session-id"); from >= 0 {
+		if to < 0 || !sessionID.MatchString(unquoted(command[from:to])) {
+			return "", record, &Fail{Refused: true, Msg: "--session-id " + command[from:max(from, to)] + " is no session id x can read: leave it out, x adds one", Next: "x brief summon '…'"}
+		}
 		record.SessionID = unquoted(command[from:to])
 	} else {
 		record.SessionID = randomUUID()
