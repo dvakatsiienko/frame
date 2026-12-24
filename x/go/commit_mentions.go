@@ -30,6 +30,8 @@ type mention struct {
 	names        []string
 	// each subject its own quotes, `Revert "Revert "a""` both of them
 	quotes []string
+	// a revert or a reapply by git's own subject or body, whatever it was made of
+	isUndo bool
 	// the one commit it reverts, when that is all git did in it
 	reverts string
 	// the landing x's own undo line took back, by its tip
@@ -86,6 +88,7 @@ func mentionOf(repo, sha, subject, body string, known func(name string) (namedCo
 		}
 	}
 	exact := revertsExactly.FindAllStringSubmatch(body, -1)
+	m.isUndo = len(exact)+len(m.quotes) > 0
 	if len(exact) != 1 {
 		return m
 	}
