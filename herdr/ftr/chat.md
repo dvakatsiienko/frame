@@ -594,8 +594,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - decision: the state is a file that exists, `~/.local/state/x/sounds-off`, written by `sounds-toggle` alone; the settings file holds no copy; the three hooks play through `sounds-toggle play <file>`
   - proof: settings-io.test.ts::the sounds row and sounds-toggle flip one switch, and nothing plays while it is off
 - ⬜ no sound while AFK is on, the «sounds follow AFK» row under AFK's others (FRM-795:W3, W6, W7)
-  - makes: `stash.afk.sounds-follow` in `settings.json`, on by default
-  - given 💨 on, by his press or by the clock, its grace too, when a hook of claude code would play a sound, then none plays; 💨 off, they play as his sounds switch says, which nothing here writes
+  - makes: `stash.afk.sounds-follow` in `settings.json`, on by default, and under it «quiets them after», `stash.afk.quiets-after`, 0 to 600 s, 30 by default (FRM-795:W10)
+  - given 💨 on, by his press or by the clock, for the seconds of «quiets them after», counted from the press and not from its grace’s end, when a hook of claude code would play a sound, then none plays; before that they play, and at 0 none does from his press on; a value the row could not hold counts as 30; 💨 off, they play as his sounds switch says, which nothing here writes
   - given the row off, then 💨 changes nothing about the sounds; a `fleet.json` that does not read holds none
   - 📌 herdr's own two sounds follow herdr's own setting alone, off today: no mod can hold them for a while
   - decision: `sounds-toggle play` reads 💨 and the row as a sound is due, so nothing has to run while he is away

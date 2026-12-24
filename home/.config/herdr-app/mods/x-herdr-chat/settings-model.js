@@ -492,6 +492,18 @@ export const pages = [
             title:   'sounds follow AFK',
             why:     'no sound while AFK is on; off again, they play as your sounds switch says',
           },
+          {
+            control: {
+              kind: 'number',
+              max:  600,
+              min:  0,
+              unit: 's',
+            },
+            default: 30,
+            key:     'stash.afk.quiets-after',
+            title:   'quiets them after',
+            why:     'counted from AFK turning on, by you or by itself; 0 quiets them at once',
+          },
         ],
       },
       {

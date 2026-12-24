@@ -7,14 +7,18 @@ off="$HOME/.local/state/x/sounds-off"
 shelf="$HOME/.claude/shelf"
 is() { if [ -e "$off" ]; then echo off; else echo on; fi; }
 
-# from its press on, its grace too; a settings file with no such row, or none that reads, follows. an AFK that does not read is off
-is_afk() {
-  [ "$(jq -r '.afk.on' "$shelf/herdr-state/fleet.json" 2>/dev/null)" = true ] &&
-    [ "$(jq -r '.rows["stash.afk.sounds-follow"]' "$shelf/herdr-settings/settings.json" 2>/dev/null)" != false ]
+# AFK on for the seconds of his row «quiets them after», 30 with none that fits; a settings file that does not read follows too. an
+# AFK that does not read is off
+is_afk_quiet() {
+  after=$(jq -r 'if .rows["stash.afk.sounds-follow"] == false then "never" else
+    (.rows["stash.afk.quiets-after"] | try tonumber catch 30) as $s |
+    if $s == ($s | floor) and $s >= 0 and $s <= 600 then $s else 30 end end' "$shelf/herdr-settings/settings.json" 2>/dev/null)
+  [ "$after" != never ] && jq -e --argjson after "${after:-30}" \
+    '.afk.on == true and now * 1000 >= (.afk.at // .afk.from // 0) + $after * 1000' "$shelf/herdr-state/fleet.json" >/dev/null 2>&1
 }
 
 if [ "${1:-}" = play ] && [ $# = 2 ]; then
-  [ "$(is)" = off ] || is_afk || exec afplay "$2"
+  [ "$(is)" = off ] || is_afk_quiet || exec afplay "$2"
   exit 0
 fi
 

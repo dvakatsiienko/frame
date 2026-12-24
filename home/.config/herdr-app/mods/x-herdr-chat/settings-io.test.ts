@@ -149,10 +149,15 @@ echo x >> "${ asked }"
     const settings = join(HOME, '.claude/shelf/herdr-settings');
     mkdirSync(states, { recursive: true });
     mkdirSync(settings, { recursive: true });
-    const allThree = async (isAfk: boolean, rows?: Record<string, unknown>) => {
+    const allThree = async (
+      isAfk: boolean,
+      rows?: Record<string, unknown>,
+      onFor = 31,
+    ) => {
+      const at = Date.now() - onFor * 1000;
       writeFileSync(
         join(states, 'fleet.json'),
-        JSON.stringify({ afk: { from: Date.now() + 30_000, on: isAfk } }),
+        JSON.stringify({ afk: { at, from: at + 30_000, on: isAfk } }),
       );
       if (rows)
         writeFileSync(
@@ -182,6 +187,28 @@ echo x >> "${ asked }"
       await allThree(true, { 'stash.afk.sounds-follow': false }),
       await allThree(false, { 'stash.afk.sounds-follow': true }),
     ]).toEqual([ 3, 6 ]);
+    // and only once AFK was on for the seconds of its row, 30 for a value the row could not hold
+    const quietAfter = (after: unknown, onFor: number) =>
+      allThree(true, { 'stash.afk.quiets-after': after }, onFor);
+    let total = 6;
+
+    for (const [ after, onFor, sounds ] of [
+      [ undefined, 10, 3 ],
+      [ 0, 0, 0 ],
+      [ 100, 90, 3 ],
+      [ 100, 101, 0 ],
+      [ 'soon', 10, 3 ],
+      [ 'soon', 31, 0 ],
+      [ 601, 31, 0 ],
+      [ -1, 10, 3 ],
+    ] as const) {
+      total += sounds;
+      expect([ after, onFor, await quietAfter(after, onFor) ]).toEqual([
+        after,
+        onFor,
+        total,
+      ]);
+    }
   } finally {
     Object.assign(at, { exec, read });
     rmSync(HOME, { force: true, recursive: true });
