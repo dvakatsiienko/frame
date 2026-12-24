@@ -1,0 +1,265 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// dima's list in a folder of its own; his 💨 as the fleet's state file says it
+type updatesWorld struct {
+	t            *testing.T
+	state, fleet string
+	env          []string
+}
+
+func newUpdatesWorld(t *testing.T) updatesWorld {
+	t.Helper()
+	w := updatesWorld{t: t, state: t.TempDir(), fleet: t.TempDir()}
+	w.env = []string{"X_STATE=" + w.state, "X_HERDR_STATE=" + w.fleet}
+	w.away(true)
+	return w
+}
+
+func (w updatesWorld) away(isOn bool) {
+	write(w.t, filepath.Join(w.fleet, "fleet.json"), fmt.Sprintf(`{"v":1,"afk":{"on":%t,"by":"clock"}}`, isOn))
+}
+
+func (w updatesWorld) list() string { return filepath.Join(w.state, "operator-updates.jsonl") }
+
+// run calls the verb as one session
+func (w updatesWorld) run(session string, args ...string) ran {
+	w.t.Helper()
+	return xIn(w.t, w.state, append(slices.Clone(w.env), "CLAUDE_CODE_SESSION_ID="+session), append([]string{"operator-updates"}, args...)...)
+}
+
+// lines is what a print holds, `<n> <its lines, joined>` each, a needing one with a bang
+func (w updatesWorld) lines(session string, args ...string) (lines []string, got ran) {
+	w.t.Helper()
+	got = w.run(session, args...)
+	if got.code != 0 {
+		w.t.Fatalf("%q: exit %d\n%s%s", args, got.code, got.stdout, got.stderr)
+	}
+	rows, _ := got.data["rows"].([]any)
+	for _, one := range rows {
+		row := one.(map[string]any)
+		words := []string{}
+		for _, word := range row["lines"].([]any) {
+			words = append(words, word.(string))
+		}
+		line := fmt.Sprint(row["n"], " ", strings.Join(words, " + "))
+		if row["needsHim"] == true {
+			line += "!"
+		}
+		lines = append(lines, line)
+	}
+	return lines, got
+}
+
+func wantLines(t *testing.T, what string, got []string, want ...string) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Errorf("%s\n got %q\nwant %q", what, got, want)
+	}
+}
+
+// FRM-786 exit 31: every session prints the same first three until he saw them, and what came since a print stays unseen
+func TestUpdatesComeUntilHeSawThem(t *testing.T) {
+	t.Parallel()
+	w := newUpdatesWorld(t)
+	for i := range 7 {
+		args := []string{"add", fmt.Sprint("line ", i+1), "--ticket", fmt.Sprint("FRM-", i+1)}
+		if i == 3 || i == 5 {
+			args = append(args, "--needs-him")
+		}
+		if got := w.run("writer", args...); got.code != 0 {
+			t.Fatalf("exit %d\n%s", got.code, got.stdout)
+		}
+	}
+	first := []string{"4 line 4!", "6 line 6!", "1 line 1"}
+	for _, session := range []string{"a", "b", "b"} {
+		got, answer := w.lines(session)
+		wantLines(t, "the first print of "+session, got, first...)
+		if answer.data["waiting"] != float64(4) {
+			t.Errorf("waiting %v, want 4", answer.data["waiting"])
+		}
+	}
+	more, _ := w.lines("b", "--more")
+	wantLines(t, "--more", more, "2 line 2", "3 line 3", "5 line 5", "7 line 7")
+	more, _ = w.lines("b", "--more")
+	wantLines(t, "--more past the end", more)
+	third, _ := w.lines("c")
+	wantLines(t, "a third session", third, first...)
+
+	if got := w.run("d", "seen", "4"); got.code != 1 || !strings.Contains(got.stdout, "never printed") {
+		t.Errorf("seen by a session that printed nothing: exit %d\n%s", got.code, got.stdout)
+	}
+	w.run("writer", "add", "line 1, and more", "--ticket", "FRM-1")
+	w.run("writer", "add", "an eighth")
+	if got := w.run("c", "seen", "4", "6", "1"); got.code != 0 {
+		t.Fatalf("exit %d\n%s", got.code, got.stdout)
+	}
+	after, _ := w.lines("a")
+	wantLines(t, "after seen", after, "2 line 2", "3 line 3", "5 line 5")
+	rest, _ := w.lines("a", "--more")
+	wantLines(t, "the news that came between a print and its seen", rest, "7 line 7", "1 line 1, and more", "8 an eighth")
+}
+
+func TestUpdatesToldWhileHeWasHereAreCounted(t *testing.T) {
+	t.Parallel()
+	w := newUpdatesWorld(t)
+	w.run("writer", "add", "told away")
+	w.away(false)
+	w.run("writer", "add", "told here", "--needs-him")
+	got, answer := w.lines("a")
+	wantLines(t, "the first screen", got, "1 told away")
+	if answer.data["toldWhileHere"] != float64(1) || !strings.Contains(answer.next, "--more") {
+		t.Errorf("%v, next %q: the other one is counted, with the way to it", answer.data, answer.next)
+	}
+	got, _ = w.lines("a", "--more")
+	wantLines(t, "--more", got, "2 told here!")
+	if err := os.Remove(filepath.Join(w.fleet, "fleet.json")); err != nil {
+		t.Fatal(err)
+	}
+	w.run("writer", "add", "his switch did not read")
+	got, _ = w.lines("b")
+	wantLines(t, "an unread switch", got, "1 told away", "3 his switch did not read")
+}
+
+func TestTwentyUpdatesAtOnce(t *testing.T) {
+	t.Parallel()
+	w := newUpdatesWorld(t)
+	// a crash cut the last line
+	write(t, w.list(), `{"kind":"added","id":"x","text":"ha`)
+	var all sync.WaitGroup
+	for i := range 20 {
+		all.Go(func() { w.run("writer", "add", fmt.Sprint("line ", i)) })
+	}
+	all.Wait()
+	events, err := readEvents(w.list())
+	if err != nil || len(events) != 20 || strings.Count(read(t, w.list()), "\n") != 21 {
+		t.Errorf("%d whole lines (%v):\n%s", len(events), err, read(t, w.list()))
+	}
+}
+
+// FRM-786 exit 32: a landing and its close are one entry, and the list never fails the door
+func TestALandingAndItsCloseAreOneUpdate(t *testing.T) {
+	t.Parallel()
+	w, lane := newUpdatesWorld(t), newLandWorld(t, `[]`)
+	lane.env = append(append(lane.ciOnMain(t, `"status":"completed","conclusion":"failure"`), w.env...), "CLAUDE_CODE_SESSION_ID=lander")
+	if got := lane.land(t, "--apply", "--wait-ci", "--tell", "the search works", "--needs-him"); got.code != 1 || !strings.Contains(got.stdout, "ci is red") {
+		t.Fatalf("exit %d, want ci's red after the landing\n%s", got.code, got.stdout)
+	}
+	// a close reads its lane's landing: never the real checkout's
+	root := t.TempDir()
+	closeIt := func(more ...string) ran {
+		server := newFakeLinear(t, func(call gqlCall) string {
+			if strings.Contains(call.Query, "mutation") {
+				return `{"data":{"issueUpdate":{"success":true}}}`
+			}
+			return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"the ticket's title","priority":3,"state":{"name":"In Progress"},"labels":{"nodes":[]},
+				"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"}]}},"projectMilestone":null},"body":{"description":"no wish"}}}`
+		})
+		_, got := runLinear(t, server, append(slices.Clone(w.env), "X_FRAME_ROOT="+root), append([]string{"linear", "set", "FRM-1", "--state", "Done"}, more...)...)
+		return ran{code: got.code, stdout: got.stdout, stderr: got.stderr}
+	}
+	if got := closeIt(); got.code != 0 || !strings.Contains(got.stderr, "--tell") {
+		t.Fatalf("a close with no words: exit %d, stderr %q", got.code, got.stderr)
+	}
+	lines, _ := w.lines("a")
+	wantLines(t, "a title says nothing beside words", lines, "1 the search works!")
+	closeIt("--tell", "and its ticket is closed")
+	lines, _ = w.lines("a")
+	wantLines(t, "one entry, the newest first", lines, "1 and its ticket is closed + the search works!")
+	w.run("a", "seen", "1")
+	closeIt("--tell", "and its ticket is closed")
+	if lines, _ = w.lines("a"); len(lines) != 0 {
+		t.Errorf("the same words again are no news: %q", lines)
+	}
+	closeIt("--tell", "a second door")
+	lines, _ = w.lines("a")
+	wantLines(t, "new words after seen", lines, "1 a second door")
+
+	if got := closeIt("--as", "dima", "--tell", "his own"); got.code != 0 || strings.Contains(read(t, w.list()), "his own") {
+		t.Errorf("his own close is no news to him: exit %d", got.code)
+	}
+	if got := closeIt("--state", "Todo", "--tell", "x"); got.code != 2 {
+		t.Errorf("--tell with no close: exit %d", got.code)
+	}
+}
+
+func TestLaneLandedTellsHim(t *testing.T) {
+	t.Parallel()
+	w := newLandedWorld(t)
+	w.done(t)
+	_, got := w.landed(t, "--apply", "--tell", "the lane is over")
+	if got.code != 0 || !strings.Contains(read(t, filepath.Join(w.state, "operator-updates.jsonl")), `"text":"the lane is over","source":"landed"`) {
+		t.Errorf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
+	}
+}
+
+// FRM-786 exit 33: what no door told is found once, a source that is silent is named, and its time is looked at again
+func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
+	t.Parallel()
+	w, lane := newUpdatesWorld(t), newLandWorld(t, `[]`)
+	// the list cannot be written at the landing, and he is here
+	w.away(false)
+	if err := os.Mkdir(w.list(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	lane.env = append(append(lane.env, w.env...), "CLAUDE_CODE_SESSION_ID=lander")
+	if got := lane.land(t, "--apply", "--tell", "told into the void"); got.code != 0 || !strings.Contains(got.stderr, "warning: it stands") {
+		t.Fatalf("exit %d, want the landing whole and a warning\n%s%s", got.code, got.stdout, got.stderr)
+	}
+	if err := os.Remove(w.list()); err != nil {
+		t.Fatal(err)
+	}
+	// a close a door told, its clock two minutes off linear's, and he saw it
+	told := updateEvent{Kind: "added", ID: "told", At: time.Now().Add(-38 * time.Minute).UnixMilli(), Ticket: "FRM-5", Text: "told", Source: "close"}
+	if err := appendEvents(w.list(), told, updateEvent{Kind: "seen", Entries: []shownUpdate{{1, []string{"told"}}}}); err != nil {
+		t.Fatal(err)
+	}
+
+	bin, ago := t.TempDir(), func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339) }
+	pull := `{"number":7,"title":"a page","headRefName":"codie/BYT-7-page","mergedAt":"` + ago(time.Hour) + `","mergeCommit":{"oid":"abc"}}`
+	write(t, filepath.Join(bin, "gh"), "#!/bin/sh\n[ -e "+bin+"/silent ] && { echo 'gh: no route' >&2; exit 1; }\ncase \"$*\" in *dvakatsiienko/bytes*) echo '["+pull+"]' ;; *) echo '[]' ;; esac\n")
+	if err := os.Chmod(filepath.Join(bin, "gh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	server := newFakeLinear(t, func(call gqlCall) string {
+		if call.Variables["after"] == nil {
+			return `{"data":{"issues":{"nodes":[{"identifier":"FRM-1","title":"by hand","completedAt":"` + ago(30*time.Minute) + `"},{"identifier":"FRM-5","title":"told","completedAt":"` + ago(40*time.Minute) + `"}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}`
+		}
+		return `{"data":{"issues":{"nodes":[{"identifier":"FRM-9","title":"given up","canceledAt":"` + ago(20*time.Minute) + `"}],"pageInfo":{"hasNextPage":false}}}}`
+	})
+	w.env = append(w.env, "PATH="+bin+":"+os.Getenv("PATH"), "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL)
+
+	write(t, filepath.Join(bin, "silent"), "")
+	lines, got := w.lines("a", "--check")
+	wantLines(t, "github silent", lines, "2 told into the void", "3 given up")
+	if unread := fmt.Sprint(got.data["unread"]); !strings.Contains(unread, "github frame: gh: no route") || !strings.Contains(unread, "github bytes") || got.data["found"] != float64(3) {
+		t.Errorf("%v", got.data)
+	}
+	if err := os.Remove(filepath.Join(bin, "silent")); err != nil {
+		t.Fatal(err)
+	}
+	lines, got = w.lines("a", "--check")
+	wantLines(t, "github answers", lines, "4 a page", "2 told into the void", "3 given up")
+	if since, _ := sinceTime(got.data["checkedSince"].(string), time.Now()); time.Since(since) < 23*time.Hour {
+		t.Errorf("a check that missed a source moved the start on: %v", got.data["checkedSince"])
+	}
+	if rows := got.data["rows"].([]any); rows[0].(map[string]any)["foundByCheck"] != true || got.data["found"] != float64(1) {
+		t.Errorf("%v", got.data)
+	}
+	if _, got = w.lines("a", "--check"); got.data["found"] != float64(0) {
+		t.Errorf("a second check adds %v", got.data["found"])
+	}
+	if since, _ := sinceTime(got.data["checkedSince"].(string), time.Now()); time.Since(since) > time.Hour {
+		t.Errorf("a whole check moves the start on: %v", got.data["checkedSince"])
+	}
+}

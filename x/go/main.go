@@ -85,6 +85,9 @@ var impls = map[string]Impl{
 	"as":                          {Run: as, Undone: "the command did not run"},
 	"gh pr":                       {Run: ghPr},
 	"gh repo-slug":                {Run: ghRepoSlug},
+	"operator-updates":            {Run: operatorUpdates},
+	"operator-updates add":        {Run: operatorUpdatesAdd},
+	"operator-updates seen":       {Run: operatorUpdatesSeen},
 	"thread list":                 {Run: threadList},
 	"thread search":               {Run: threadSearchRun},
 	"thread rename":               {Run: threadRenameRun, Undone: "the record keeps its name"},
@@ -282,7 +285,12 @@ func buildRoot(m mode) *cobra.Command {
 				parent = groups[key]
 			}
 		}
-		parent.AddCommand(leaf(m, verb))
+		command := leaf(m, verb)
+		parent.AddCommand(command)
+		// a family that is a verb itself (`operator-updates`) holds its other verbs under it
+		if verb.Short() == "" {
+			groups[verb.Family()] = command
+		}
 	}
 	return root
 }

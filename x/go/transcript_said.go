@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -184,7 +185,7 @@ func (e transcriptEntry) joinedRows() []saidRow {
 	for _, line := range lines {
 		if head := joinedHead.FindString(line); head != "" {
 			said := strings.TrimSuffix(strings.TrimPrefix(line[len(head):], "«"), "»")
-			for _, one := range strings.Split(said, "»\n«") {
+			for one := range strings.SplitSeq(said, "»\n«") {
 				add("herdr", one)
 			}
 		}
@@ -260,8 +261,8 @@ func linesBackward(path string, keep func(line []byte) bool) error {
 			return head
 		}
 		joined := bytes.Clone(head)
-		for i := len(pieces) - 1; i >= 0; i-- {
-			joined = append(joined, pieces[i]...)
+		for _, piece := range slices.Backward(pieces) {
+			joined = append(joined, piece...)
 		}
 		pieces = pieces[:0]
 		return joined

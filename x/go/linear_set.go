@@ -113,6 +113,9 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 			return nil, usageFail(id+" cannot sit "+side+" itself", "x linear set --help")
 		}
 	}
+	if (flagString(flags, "tell") != "" || flags["needs-him"] == true) && !closes(given["state"]) {
+		return nil, usageFail("--tell and --needs-him tell dima of a close: they go with --state Done or Canceled", "x operator-updates add --help")
+	}
 	actor, err := actorOf(flags)
 	if err != nil {
 		return nil, err
@@ -317,6 +320,7 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
 		return nil, &Fail{Msg: "linear did not take the update to " + id, Next: "x linear read " + id}
 	}
+	tellOfClose(flags, actor, given["state"], issue.Identifier, issue.Title)
 	if r.human {
 		lines := []string{ui.ok.Render("✓ ") + ui.fg.Render("set "+id+" as "+actor)}
 		for _, c := range changes {

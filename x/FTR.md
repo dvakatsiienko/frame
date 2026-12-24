@@ -56,6 +56,7 @@
   - given any family, a hidden one (`trace`) included
   - when `x <family>` runs with no verb
   - then it draws that family's rows of the `x --all` table, titled with its chip and purpose; `x <family> --help` still draws the family help (usage, flags, exit codes, an example); a hidden family still stays out of the overview and completion
+  - exception: `x operator-updates` alone runs, since the list is the family's one use; its `add` and `seen` stand under it (FRM-786)
   - given bare `x lane`, its `--help` or `--json`, then every shown verb stands under one of its family's headings: code to main, review, a lane's record; a lane row with none reds the registry's test, never a call (FRM-786; proof: go/registry_headings_test.go)
 - ✅ a ported verb's old door stays dead
   - given a registry entry whose `replaces:` names a file or a script name
@@ -732,6 +733,23 @@
 - ⬜ `x gh repo-slug [dir]` prints a dir's github owner/name, the one remote parse x-mod-guard calls on a merge line (FRM-570)
   - given an origin as ssh, https or an `insteadOf` alias, then it prints `owner/name` off the configured url or the rewritten one, with no network
   - given no origin or a non-github one, then exit 1 naming it; a dir that is not there, exit 2
+
+## operator-updates
+
+- ⬜ `x operator-updates` prints what dima has not seen yet (FRM-786:W35; proof: go/operator_updates_test.go)
+  - given unseen news, then at most three entries told while he was away print, what needs him first, then the oldest, with how many wait beside them (`waiting`); `--more` prints the next five this session has not printed since it last began the list
+  - given news told while he was here, then it is counted (`toldWhileHere`) and stands at the end of `--more`; away is x-mod-stash's 💨, on by his hand or by the clock, and a switch that does not read counts as away
+  - given a print, then nothing is seen: any session, a fresh one too, prints the same first three until `x operator-updates seen <n…>`, on his answer or his reaction; there is no «all»
+  - given `seen`, then it covers the news this session's last print of that number showed and none that came since; a number this session never printed is refused
+  - given news of one ticket, then it is one entry with one lasting number: every unseen line, the newest first, the same words once, a title only while no line says more, and `needsHim` until it is seen; news after a `seen` makes the entry unseen again
+  - decision: `~/.local/state/x/operator-updates.jsonl` holds events (added, shown, seen, checked), each a whole line under a lock, and nothing is rewritten, so no reset of a thread loses what he saw
+- ⬜ `x operator-updates add '<line>'` puts one line on the list, `--ticket` its ticket, `--needs-him` first (FRM-786)
+- ⬜ a landing and a close tell the list themselves (FRM-786)
+  - given `x lane land-on-main`, `x lane landed --apply` or `x linear set --state Done|Canceled` that did its own work, then `--tell '<line>'` goes on the list; without it the title does, marked `noWords`, and stderr asks for the words; a landing whose ci is red after it is told too
+  - given a list that does not write, then a warning, and the door keeps its own exit; a door run again with the same words within a day tells nothing new; dima's own close tells nothing
+- ⬜ `x operator-updates --check` adds what no door told, then prints the list (FRM-786)
+  - given landings in the doors' own record (`landings/landings.jsonl`), github's merged pull requests of frame and bytes but renovate's, and tickets closed in linear, all since the last whole check (the first: 24 hours), then each that no event holds goes on the list marked `foundByCheck`, a landing matched by its sha, a close by its ticket and time
+  - given a source that does not answer, then `unread` names it and the next check looks from the same time again
 
 ## thread
 

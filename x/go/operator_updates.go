@@ -1,0 +1,460 @@
+package main
+
+import (
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// what dima has not seen yet: one file of events, added, shown and seen, that no thread's reset loses
+
+const (
+	updatesFirst = 3
+	updatesMore  = 5
+)
+
+type updateEvent struct {
+	Kind string `json:"kind"`
+	// milliseconds; an added one's is when its news happened
+	At     int64  `json:"at"`
+	ID     string `json:"id,omitempty"`
+	Ticket string `json:"ticket,omitempty"`
+	Text   string `json:"text,omitempty"`
+	// add, landing, landed or close: the door it came through
+	Source string `json:"source,omitempty"`
+	Sha    string `json:"sha,omitempty"`
+	By     string `json:"by,omitempty"`
+	// a door gave no words, so a title stands in for them
+	NoWords  bool `json:"noWords,omitempty"`
+	NeedsHim bool `json:"needsHim,omitempty"`
+	Away     bool `json:"away,omitempty"`
+	// no door told it: the check on his return found it
+	Found bool `json:"foundByCheck,omitempty"`
+	// a print or a «seen»: whose session, whether it began the list anew, and the events of each number it covered
+	Session string        `json:"session,omitempty"`
+	IsFirst bool          `json:"isFirst,omitempty"`
+	Entries []shownUpdate `json:"entries,omitempty"`
+}
+
+type shownUpdate struct {
+	N      int      `json:"n"`
+	Events []string `json:"events"`
+}
+
+// one number of the list: all the news of a ticket, or one line with none
+type updateEntry struct {
+	n      int
+	unseen []updateEvent
+}
+
+func (e updateEntry) isAway() bool {
+	return slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.Away })
+}
+
+// since is when its oldest unseen news happened
+func (e updateEntry) since() int64 {
+	return slices.MinFunc(e.unseen, func(a, b updateEvent) int { return cmp.Compare(a.At, b.At) }).At
+}
+
+func (e updateEntry) needsHim() bool {
+	return slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.NeedsHim })
+}
+
+// words are the entry's unseen lines, the newest first, each once; a title stands only while no line says more
+func (e updateEntry) words() (words []string, noWords bool) {
+	news := slices.Clone(e.unseen)
+	slices.SortStableFunc(news, func(a, b updateEvent) int { return cmp.Compare(b.At, a.At) })
+	if told := slices.DeleteFunc(slices.Clone(news), func(u updateEvent) bool { return u.NoWords }); len(told) > 0 {
+		news = told
+	} else {
+		noWords = true
+	}
+	for _, u := range news {
+		if !slices.Contains(words, u.Text) {
+			words = append(words, u.Text)
+		}
+	}
+	return words, noWords
+}
+
+func (e updateEntry) row() ordered {
+	words, noWords := e.words()
+	last := slices.MaxFunc(e.unseen, func(a, b updateEvent) int { return cmp.Compare(a.At, b.At) })
+	row := ordered{{"n", e.n}, {"lines", words}, {"at", sinceStamp(time.UnixMilli(last.At))}}
+	for _, extra := range []struct {
+		key   string
+		value string
+	}{{"ticket", last.Ticket}, {"by", last.By}} {
+		if extra.value != "" {
+			row = append(row, kv{extra.key, extra.value})
+		}
+	}
+	for _, mark := range []struct {
+		key  string
+		isOn bool
+	}{{"needsHim", e.needsHim()}, {"noWords", noWords}, {"foundByCheck", !slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return !u.Found })}} {
+		if mark.isOn {
+			row = append(row, kv{mark.key, true})
+		}
+	}
+	return row
+}
+
+// under X_TEST with no X_STATE there is no list, so no test writes into dima's own
+func updatesPath() string {
+	if os.Getenv("X_STATE") != "" {
+		return filepath.Join(stateDir(), "operator-updates.jsonl")
+	}
+	return storePath("X_OPERATOR_UPDATES", ".local/state/x/operator-updates.jsonl")
+}
+
+// the landing doors' own record of what they landed, apart from the list, so a list that did not write loses no landing
+func landingsPath() string {
+	if path := updatesPath(); path != "" {
+		return filepath.Join(filepath.Dir(path), "landings", "landings.jsonl")
+	}
+	return ""
+}
+
+func lockUpdates() (release func(), err error) {
+	path := updatesPath()
+	if path == "" {
+		return nil, errors.New("a test names no state folder")
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	lock, err := os.OpenFile(path+".lock", os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return nil, errors.Join(err, lock.Close())
+	}
+	return func() { _ = lock.Close() }, nil
+}
+
+// appendEvents adds whole lines in one write; a last line some crash cut short is closed first, so it takes no new one with it
+func appendEvents(path string, events ...updateEvent) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	var text strings.Builder
+	if info, err := file.Stat(); err == nil && info.Size() > 0 {
+		last := make([]byte, 1)
+		if _, err := file.ReadAt(last, info.Size()-1); err == nil && last[0] != '\n' {
+			text.WriteByte('\n')
+		}
+	}
+	for _, event := range events {
+		text.WriteString(marshal(event) + "\n")
+	}
+	_, err = file.WriteString(text.String())
+	return errors.Join(err, file.Close())
+}
+
+func readEvents(path string) ([]updateEvent, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	var events []updateEvent
+	for line := range strings.Lines(string(raw)) {
+		var event updateEvent
+		if json.Unmarshal([]byte(line), &event) == nil {
+			events = append(events, event)
+		}
+	}
+	return events, nil
+}
+
+// updateList is the file read whole: each entry with what is unseen of it, and what this session's prints covered
+type updateList struct {
+	events  []updateEvent
+	entries []updateEntry
+	// the events each number stood for at this session's last print of it
+	printed map[int][]string
+	// the numbers this session printed since it last began the list
+	paged map[int]bool
+}
+
+func readUpdates(session string) (updateList, error) {
+	events, err := readEvents(updatesPath())
+	list := updateList{events: events, printed: map[int][]string{}, paged: map[int]bool{}}
+	numbers, seen := map[string]int{}, map[string]bool{}
+	for _, event := range events {
+		switch event.Kind {
+		case "added":
+			key := cmp.Or(event.Ticket, event.ID)
+			if numbers[key] == 0 {
+				list.entries = append(list.entries, updateEntry{n: len(list.entries) + 1})
+				numbers[key] = len(list.entries)
+			}
+			entry := &list.entries[numbers[key]-1]
+			entry.unseen = append(entry.unseen, event)
+		case "shown":
+			if event.Session != session {
+				continue
+			}
+			if event.IsFirst {
+				clear(list.paged)
+			}
+			for _, one := range event.Entries {
+				list.printed[one.N], list.paged[one.N] = one.Events, true
+			}
+		case "seen":
+			for _, one := range event.Entries {
+				for _, id := range one.Events {
+					seen[id] = true
+				}
+			}
+		}
+	}
+	for i := range list.entries {
+		list.entries[i].unseen = slices.DeleteFunc(list.entries[i].unseen, func(u updateEvent) bool { return seen[u.ID] })
+	}
+	return list, err
+}
+
+// waiting is what is unseen: what was told while he was away, what needs him first, then the oldest; and what was told while he was here
+func (l updateList) waiting() (away, here []updateEntry) {
+	for _, entry := range l.entries {
+		switch {
+		case len(entry.unseen) == 0:
+		case entry.isAway():
+			away = append(away, entry)
+		default:
+			here = append(here, entry)
+		}
+	}
+	for _, part := range [][]updateEntry{away, here} {
+		slices.SortStableFunc(part, func(a, b updateEntry) int {
+			if a.needsHim() != b.needsHim() {
+				if a.needsHim() {
+					return -1
+				}
+				return 1
+			}
+			return cmp.Compare(a.since(), b.since())
+		})
+	}
+	return away, here
+}
+
+// isOperatorAway is x-mod-stash's 💨, on by his hand or by the idle clock. a switch that does not read counts as away, so its
+// line is shown to him rather than counted
+func isOperatorAway() bool {
+	var fleet struct {
+		Afk *struct {
+			On bool `json:"on"`
+		} `json:"afk"`
+	}
+	raw, err := os.ReadFile(filepath.Join(storePath("X_HERDR_STATE", ".claude/shelf/herdr-state"), "fleet.json"))
+	if err != nil || json.Unmarshal(raw, &fleet) != nil || fleet.Afk == nil {
+		return true
+	}
+	return fleet.Afk.On
+}
+
+func printSession() string { return os.Getenv("CLAUDE_CODE_SESSION_ID") }
+
+func callerName() string {
+	store, _ := readThreadStore(threadStorePath())
+	for _, t := range store.Threads {
+		if t.SessionID == printSession() && t.SessionID != "" {
+			return cmp.Or(t.Display, t.Name)
+		}
+	}
+	return ""
+}
+
+// addUpdate writes one line of news; a door that runs again with the same words within a day tells nothing new
+func addUpdate(u updateEvent) (added updateEvent, isNew bool, err error) {
+	release, err := lockUpdates()
+	if err != nil {
+		return u, false, err
+	}
+	defer release()
+	u.Kind, u.ID, u.At, u.By, u.Away = "added", randomUUID()[:13], time.Now().UnixMilli(), callerName(), isOperatorAway()
+	if u.Source != "add" {
+		events, err := readEvents(updatesPath())
+		if err != nil {
+			return u, false, err
+		}
+		isTold := func(old updateEvent) bool {
+			return old.Kind == "added" && old.Source == u.Source && old.Ticket == u.Ticket && old.Text == u.Text && old.Sha == u.Sha &&
+				old.NeedsHim == u.NeedsHim && u.At-old.At < (24*time.Hour).Milliseconds()
+		}
+		if slices.ContainsFunc(events, isTold) {
+			return u, false, nil
+		}
+	}
+	return u, true, appendEvents(updatesPath(), u)
+}
+
+// tellOperator is the last step of a door whose own work succeeded: a list that does not write is a warning, never its failure
+func tellOperator(flags Flags, u updateEvent, title func() string) {
+	if updatesPath() == "" {
+		return
+	}
+	u.Text, u.NeedsHim = strings.TrimSpace(flagString(flags, "tell")), flags["needs-him"] == true
+	if u.Text == "" {
+		u.Text, u.NoWords = cmp.Or(title(), u.Ticket), true
+	}
+	if u.Sha != "" {
+		record := u
+		record.Kind, record.At = "landing", time.Now().UnixMilli()
+		if err := appendEvents(landingsPath(), record); err != nil {
+			fmt.Fprintln(os.Stderr, "warning: the landing's own record was not written: "+err.Error())
+		}
+	}
+	if _, _, err := addUpdate(u); err != nil {
+		fmt.Fprintln(os.Stderr, "warning: it stands, but dima's list of updates did not take it: "+err.Error())
+		return
+	}
+	if u.NoWords {
+		fmt.Fprintln(os.Stderr, "dima's list holds this by its title alone: say it in one plain line by --tell '<line>' next time, or now by x operator-updates add")
+	}
+}
+
+// his own close is no news to him
+func tellOfClose(flags Flags, actor, state, id, title string) {
+	if closes(state) && actor != "dima" {
+		tellOperator(flags, updateEvent{Ticket: id, Source: "close"}, func() string { return title })
+	}
+}
+
+func operatorUpdatesAdd(r *Run, args []string, flags Flags) (any, error) {
+	text, ticket := oneLine(args[0]), strings.ToUpper(flagString(flags, "ticket"))
+	if text == "" {
+		return nil, usageFail("the line is empty", "x operator-updates add --help")
+	}
+	if ticket != "" && !ticketShape.MatchString(ticket) {
+		return nil, usageFail(ticket+" is not a ticket id", "x operator-updates add --help")
+	}
+	u, _, err := addUpdate(updateEvent{Text: text, Ticket: ticket, Source: "add", NeedsHim: flags["needs-him"] == true})
+	if err != nil {
+		return nil, &Fail{Msg: "the list did not take the line: " + err.Error(), Next: "ls -la " + quote(filepath.Dir(updatesPath()))}
+	}
+	r.Done("added", "")
+	return ordered{{"text", u.Text}, {"away", u.Away}}, nil
+}
+
+// operatorUpdates prints the first of what is unseen, or the next few; what it printed is noted for this session's own «seen»
+func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
+	isMore := flags["more"] == true
+	var checked ordered
+	if flags["check"] == true {
+		if isMore {
+			return nil, usageFail("--check begins the list anew and --more goes on with it: one of the two", "x operator-updates --check")
+		}
+		found, err := checkUpdates(r, flags)
+		if err != nil {
+			return nil, err
+		}
+		checked = found
+	}
+	release, err := lockUpdates()
+	if err != nil {
+		return nil, updatesUnread(err)
+	}
+	defer release()
+	list, err := readUpdates(printSession())
+	if err != nil {
+		return nil, updatesUnread(err)
+	}
+	away, here := list.waiting()
+	left, size := away, updatesFirst
+	if isMore {
+		isPaged := func(e updateEntry) bool { return list.paged[e.n] }
+		left, size = slices.DeleteFunc(slices.Concat(away, here), isPaged), updatesMore
+		here = slices.DeleteFunc(here, isPaged)
+	}
+	shown := left[:min(size, len(left))]
+	rows, note, lines := []ordered{}, updateEvent{Kind: "shown", At: time.Now().UnixMilli(), Session: printSession(), IsFirst: !isMore}, []string{}
+	for _, entry := range shown {
+		rows, note.Entries = append(rows, entry.row()), append(note.Entries, entry.shown())
+		words, _ := entry.words()
+		lines = append(lines, wrapped(strconv.Itoa(entry.n)+"  "+strings.Join(words, " · "), frameWidth()-6)...)
+	}
+	if err := appendEvents(updatesPath(), note); err != nil {
+		return nil, updatesUnread(err)
+	}
+	if r.human && len(lines) > 0 {
+		r.Show(lines, 0)
+	}
+	answer := append(ordered{{"rows", rows}, {"waiting", len(left) - len(shown)}}, checked...)
+	said := plural(len(shown), "update")
+	if rest := len(left) - len(shown); rest > 0 {
+		said += ", " + strconv.Itoa(rest) + " more"
+	}
+	if !isMore {
+		answer = append(answer, kv{"toldWhileHere", len(here)})
+		if len(here) > 0 {
+			said += ", " + strconv.Itoa(len(here)) + " told while he was here"
+		}
+	}
+	next := ""
+	if len(shown) > 0 {
+		next = "x operator-updates seen <n…>, on his answer"
+	}
+	if len(left) > len(shown) || !isMore && len(here) > 0 {
+		next = strings.TrimPrefix(next+"; x operator-updates --more", "; ")
+	}
+	r.Done(said, next)
+	return answer, nil
+}
+
+func (e updateEntry) shown() shownUpdate {
+	one := shownUpdate{N: e.n}
+	for _, u := range e.unseen {
+		one.Events = append(one.Events, u.ID)
+	}
+	return one
+}
+
+func updatesUnread(err error) *Fail {
+	return &Fail{Msg: "the list of updates did not read or take its note: " + err.Error(), Next: "ls -la " + quote(filepath.Dir(updatesPath()))}
+}
+
+// operatorUpdatesSeen takes the numbers this session printed, each with the news its last print showed and none that came since
+func operatorUpdatesSeen(r *Run, args []string, _ Flags) (any, error) {
+	release, err := lockUpdates()
+	if err != nil {
+		return nil, updatesUnread(err)
+	}
+	defer release()
+	list, err := readUpdates(printSession())
+	if err != nil {
+		return nil, updatesUnread(err)
+	}
+	note, numbers := updateEvent{Kind: "seen", At: time.Now().UnixMilli(), Session: printSession()}, []int{}
+	for _, arg := range args {
+		n, err := strconv.Atoi(arg)
+		if err != nil {
+			return nil, usageFail("«"+arg+"» is no number of the list; there is no «all»", "x operator-updates")
+		}
+		events, wasPrinted := list.printed[n]
+		if !wasPrinted {
+			return nil, &Fail{Refused: true, Msg: "this session never printed update " + arg + ", so he has not seen it here; nothing was marked", Next: "x operator-updates"}
+		}
+		note.Entries, numbers = append(note.Entries, shownUpdate{n, events}), append(numbers, n)
+	}
+	if err := appendEvents(updatesPath(), note); err != nil {
+		return nil, updatesUnread(err)
+	}
+	r.Done("seen: "+strings.Join(args, ", "), "")
+	return ordered{{"seen", numbers}}, nil
+}

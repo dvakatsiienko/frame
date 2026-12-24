@@ -42,7 +42,7 @@ func landsNothing(plan any) bool {
 
 func landBranchPlan(r *Run, name string, flags Flags) (any, error) {
 	for _, flag := range r.verb.OwnFlags() {
-		if word, _ := flags[flag].(string); flag != "wait-ci" && (word != "" || flags[flag] == true) {
+		if word, _ := flags[flag].(string); !slices.Contains([]string{"wait-ci", "tell", "needs-him"}, flag) && (word != "" || flags[flag] == true) {
 			return nil, usageFail("--"+flag+" goes with a pull request's number, and "+name+" is a branch", landDoor+" "+quote(name)+" --apply --wait-ci")
 		}
 	}

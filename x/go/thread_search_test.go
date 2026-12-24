@@ -128,6 +128,9 @@ func TestThreadSearchTakesTheNewestAndCutsAroundTheWord(t *testing.T) {
 	for i := range 5 {
 		lines = append(lines, spoken(10*i+1, fmt.Sprintf(`"type":"assistant","message":{"id":"m%d","content":[{"type":"text","text":"plum %d"}]}`, i, i)))
 	}
+	// an old line that quotes a time inside the window
+	quoted := time.Now().Add(-30 * time.Minute).UTC().Format(time.RFC3339)
+	lines[0] = strings.Replace(lines[0], `"type"`, `"snapshot":{"timestamp":"`+quoted+`"},"type"`, 1)
 	w := newSearchWorld(t, append(lines, spoken(55, `"type":"assistant","message":{"id":"m9","content":[{"type":"text","text":"`+long+`"}]}`))...)
 
 	data, _, _ := w.search(searchedSID, "plum", "--limit", "2")

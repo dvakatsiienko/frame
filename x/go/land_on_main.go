@@ -31,7 +31,13 @@ func init() {
 func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 	waits := flags["wait-ci"] == true
 	if branch, isBranch := plan.(*branchLanding); isBranch {
-		return landBranch(r, branch, waits)
+		landed, err := landBranch(r, branch, waits)
+		// github's main holds it, whatever ci said after
+		if branch.Pushed != nil {
+			ticket := laneTicket(branch.Branch)
+			tellOperator(flags, updateEvent{Ticket: ticket, Source: "landing", Sha: branch.Sha}, func() string { return cmp.Or(ticketTitle(ticket), branch.Branch) })
+		}
+		return landed, err
 	}
 	landed, err := mergeAuto(r, args, flags, plan)
 	d := plan.(*mergeDecision)
@@ -45,6 +51,7 @@ func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 		return d, nil
 	}
 	d.Undo = undoOfMerge(d)
+	tellOperator(flags, updateEvent{Ticket: laneTicket(d.headRef), Source: "landing", Sha: d.Merged}, func() string { return d.title })
 	if waits {
 		if err := waitForLanded(r, d); err != nil {
 			return nil, stoodFail(err, "landed #"+d.PR+" on main at "+short(d.Merged)+": ", d, "")

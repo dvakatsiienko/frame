@@ -29,6 +29,11 @@
       "name": "fleet"
     },
     {
+      "example": "x operator-updates",
+      "gist": "what dima has not seen yet",
+      "name": "operator-updates"
+    },
+    {
       "example": "x thread list",
       "gist": "a session's role, lane and ticket",
       "name": "thread"
@@ -395,6 +400,10 @@
         }
       ],
       "flags": {
+        "needs-him": {
+          "description": "with the line for dima's list: it asks something of him, so it comes first until he saw it",
+          "type": "boolean"
+        },
         "pr": {
           "description": "the lane's pr number; without it the merge reads as the ticket's commits on origin/main",
           "type": "string",
@@ -404,6 +413,11 @@
           "description": "the repo the lane worked in; defaults to the repo of the cwd",
           "type": "string",
           "value": "path"
+        },
+        "tell": {
+          "description": "one plain line of what this gives dima, for his list of updates; without it the title goes in and stderr asks for the words",
+          "type": "string",
+          "value": "line"
         }
       },
       "heading": "a lane's record",
@@ -588,6 +602,10 @@
           "description": "dima's hold: mark the pr and every open layer under it, so no door merges them without his word; nothing merges",
           "type": "boolean"
         },
+        "needs-him": {
+          "description": "with the line for dima's list: it asks something of him, so it comes first until he saw it",
+          "type": "boolean"
+        },
         "override-check": {
           "description": "read every open pr of frame and bytes and name what would stop each one; writes nothing but a ref fetch in each clone; takes no pr",
           "type": "boolean"
@@ -607,6 +625,11 @@
         "shift-only": {
           "description": "with --override-off: clear only a grant a shift set, so his own typed word stays",
           "type": "boolean"
+        },
+        "tell": {
+          "description": "one plain line of what this gives dima, for his list of updates; without it the title goes in and stderr asks for the words",
+          "type": "string",
+          "value": "line"
         },
         "wait-ci": {
           "description": "after the landing wait for main's ci on it, up to 15 min, and in a repo that deploys for its own deploy; exit 0 green, 1 red, 3 no answer, each opening with what landed",
@@ -1165,6 +1188,10 @@
           "type": "string",
           "value": "name"
         },
+        "needs-him": {
+          "description": "with the line for dima's list: it asks something of him, so it comes first until he saw it",
+          "type": "boolean"
+        },
         "parent": {
           "description": "the parent ticket, FRM-N or BYT-N",
           "type": "string",
@@ -1190,6 +1217,11 @@
           "description": "a state of the ticket's team, by name",
           "type": "string",
           "value": "name"
+        },
+        "tell": {
+          "description": "one plain line of what this gives dima, for his list of updates; without it the title goes in and stderr asks for the words",
+          "type": "string",
+          "value": "line"
         },
         "title": {
           "description": "the ticket's new title",
@@ -1546,6 +1578,67 @@
         "~/.local/state/x/tilde/would.jsonl — tilde's would-do log, its kinds and clio–tilde handoffs, read ($X_TILDE_WOULD in tests)",
         "~/.claude/shelf/events/<utc day>/ and events/open/ — x-mod-stash's turn log, read ($X_EVENTS in tests)",
         "~/.claude/shelf/fleet-stats.json — the last default run's answer, served for 30 s and rebuilt one run at a time ($X_FLEET_STATS in tests)"
+      ]
+    },
+    {
+      "args": [],
+      "flags": {
+        "check": {
+          "description": "first add what no door told since the last whole check: landings, github's merged pull requests, tickets closed in linear",
+          "type": "boolean"
+        },
+        "more": {
+          "description": "the next five this session has not printed since it began the list",
+          "type": "boolean"
+        }
+      },
+      "name": "operator-updates",
+      "needsApply": false,
+      "purpose": "the first three things dima has not seen yet, what needs him first; printing marks nothing as seen",
+      "touches": [
+        "~/.local/state/x/operator-updates.jsonl — the list, a line added for each print",
+        "~/.local/state/x/landings/landings.jsonl — the landing doors' own record, read by --check",
+        "github and linear — read by --check"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "one plain line dima reads: what it gives him, quoted",
+          "name": "line"
+        }
+      ],
+      "flags": {
+        "needs-him": {
+          "description": "it asks something of him, so it comes first until he saw it",
+          "type": "boolean"
+        },
+        "ticket": {
+          "description": "the ticket it is about: all unseen news of one ticket prints as one entry",
+          "type": "string",
+          "value": "FRM-N"
+        }
+      },
+      "name": "operator-updates add",
+      "needsApply": false,
+      "purpose": "put one line of news on dima's list, kept until he saw it",
+      "touches": [
+        "~/.local/state/x/operator-updates.jsonl — the list, one line added"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "the numbers he answered, as this session printed them; there is no all",
+          "isVariadic": true,
+          "name": "n"
+        }
+      ],
+      "name": "operator-updates seen",
+      "needsApply": false,
+      "purpose": "mark updates as seen, once dima answered or reacted to them; news that came since the print stays unseen",
+      "touches": [
+        "~/.local/state/x/operator-updates.jsonl — the list, one line added"
       ]
     },
     {

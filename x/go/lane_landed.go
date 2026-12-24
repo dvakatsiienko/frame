@@ -238,6 +238,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			return note, nil
 		})
 	}
+	tellOperator(flags, updateEvent{Ticket: plan.id, Source: "landed"}, func() string { return ticketTitle(plan.id) })
 	again, err := landedPlanOf(r, args, flags)
 	if err != nil {
 		why, _, _ := strings.Cut(err.Error(), "\n")

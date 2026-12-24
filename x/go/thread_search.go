@@ -258,11 +258,11 @@ func (s threadSearch) isHit(row saidRow) bool {
 func (s threadSearch) wordsAt(text []rune) int {
 	fold := func(r []rune) string { return strings.Map(unicode.ToLower, string(r)) }
 	folded, words := fold(text), fold([]rune(s.words))
-	at := strings.Index(folded, words)
-	if at < 0 {
+	before, _, ok := strings.Cut(folded, words)
+	if !ok {
 		return -1
 	}
-	return utf8.RuneCountInString(folded[:at])
+	return utf8.RuneCountInString(before)
 }
 
 // a hit's text: whole with --full, else the characters around the words
