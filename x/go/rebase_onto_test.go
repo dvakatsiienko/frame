@@ -56,7 +56,7 @@ func TestRebaseMainOntoWritesNothingBeforeApply(t *testing.T) {
 
 	got := w.run(t, "--onto", base)
 
-	if after := gitT(t, w.clone, "rev-parse", "HEAD"); got.code != 4 || after != before || exists(filepath.Join(w.clone, ".git", ontoRecordName)) {
+	if after := gitT(t, w.clone, "rev-parse", "HEAD"); got.code != 4 || after != before || exists(filepath.Join(w.clone, ".git", rebaseRecordName)) {
 		t.Fatalf("exit %d, HEAD %s → %s: want exit 4 and nothing touched:\n%s", got.code, short(before), short(after), got.stdout)
 	}
 }
@@ -170,7 +170,7 @@ func TestRebaseMainOntoFinishesThePushOnARerunAfterAConflict(t *testing.T) {
 	if above := subjectsAboveMain(t, w); got.code != 0 || remoteHead(t, w, "codie/x-2") != head || above != "the layer's change" {
 		t.Fatalf("exit %d, above main %q, remote %s, head %s: want the rerun to push the resolved layer:\n%s", got.code, above, short(remoteHead(t, w, "codie/x-2")), short(head), got.stdout)
 	}
-	if exists(filepath.Join(w.clone, ".git", ontoRecordName)) {
+	if exists(filepath.Join(w.clone, ".git", rebaseRecordName)) {
 		t.Errorf("the record stayed after the push landed")
 	}
 }
@@ -202,11 +202,17 @@ func TestRebaseMainOntoRunsAgainAfterAnAbort(t *testing.T) {
 	}
 }
 
+func abortedRecord(t *testing.T, w *rebaseWorld, base string) string {
+	t.Helper()
+	tip := gitT(t, w.clone, "rev-parse", "HEAD")
+	return `{"branch":"codie/x-2","head":"` + tip + `","lease":"` + tip + `","onto":"` + base + `"}`
+}
+
 // the aborted run's record stays; a commit on top of the old head is no finished rewrite, so the rebase still runs
 func TestRebaseMainOntoRebasesACommitMadeAfterAnAbort(t *testing.T) {
 	t.Parallel()
 	w, base := layerOffSquash(t)
-	write(t, filepath.Join(w.clone, ".git", ontoRecordName), `{"branch":"codie/x-2","head":"`+gitT(t, w.clone, "rev-parse", "HEAD")+`"}`)
+	write(t, filepath.Join(w.clone, ".git", rebaseRecordName), abortedRecord(t, w, base))
 	write(t, filepath.Join(w.clone, "more.txt"), "one more\n")
 	gitT(t, w.clone, "add", "more.txt")
 	gitT(t, w.clone, "commit", "-q", "-m", "one more")
@@ -222,7 +228,7 @@ func TestRebaseMainOntoRebasesACommitMadeAfterAnAbort(t *testing.T) {
 func TestRebaseMainOntoRebasesAnAmendMadeAfterAnAbort(t *testing.T) {
 	t.Parallel()
 	w, base := layerOffSquash(t)
-	write(t, filepath.Join(w.clone, ".git", ontoRecordName), `{"branch":"codie/x-2","head":"`+gitT(t, w.clone, "rev-parse", "HEAD")+`"}`)
+	write(t, filepath.Join(w.clone, ".git", rebaseRecordName), abortedRecord(t, w, base))
 	gitT(t, w.clone, "commit", "-q", "--amend", "-m", "the layer's change, amended")
 
 	got := w.run(t, "--onto", base, "--apply")
@@ -246,19 +252,19 @@ func TestRebaseMainOntoRerunTakesItsOwnLandedPush(t *testing.T) {
 
 	got := w.run(t, "--onto", base, "--apply")
 
-	if got.code != 0 || exists(filepath.Join(w.clone, ".git", ontoRecordName)) {
+	if got.code != 0 || exists(filepath.Join(w.clone, ".git", rebaseRecordName)) {
 		t.Fatalf("exit %d: want the rerun to read its own push back and clear the record:\n%s", got.code, got.stdout)
 	}
 }
 
-func TestRebaseMainPlainLeavesNoRecord(t *testing.T) {
+func TestRebaseMainPlainLeavesNoRecordOnceItLanded(t *testing.T) {
 	t.Parallel()
 	w := newRebaseWorld(t, "codie/x")
 	w.mainMoves(t, "one.txt", "one\n")
 
 	got := w.run(t, "--apply")
 
-	if got.code != 0 || exists(filepath.Join(w.clone, ".git", ontoRecordName)) {
+	if got.code != 0 || exists(filepath.Join(w.clone, ".git", rebaseRecordName)) {
 		t.Fatalf("exit %d: want a plain rebase to land with no record:\n%s", got.code, got.stdout)
 	}
 }

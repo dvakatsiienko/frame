@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -18,27 +19,76 @@ type rebaseTarget struct {
 	Onto   string `json:"onto,omitempty"`
 	// a low sha reads like a true old base, and no shape tells them apart: the plan shows what stays
 	Replays string `json:"replays,omitempty"`
-	// a rerun after a conflict and git rebase --continue: the rewrite is done, only the push is left
+	// a rerun after a conflict and git rebase --continue, or after a push that failed: the rewrite is done, only the push is left
 	finished bool
 	record   string
 }
 
 // beside the tree's own git state, so a rerun can tell the head this verb rewrote from a rival's commit on the remote
-const ontoRecordName = "x-rebase-onto.json"
+const rebaseRecordName = "x-rebase-onto.json"
 
-type ontoRecord struct {
+type rebaseRecord struct {
 	Branch string `json:"branch"`
 	Head   string `json:"head"`
+	// the remote sha the rewrite may overwrite, and the old base when --onto named one: a run of one shape never finishes the other's
+	Lease string `json:"lease"`
+	Onto  string `json:"onto,omitempty"`
+	// where git's own rebase left the branch, "" while a conflict holds it
+	Rebased string `json:"rebased,omitempty"`
 }
 
-func readOntoRecord(path, branch string) (ontoRecord, bool) {
+func (note rebaseRecord) write(path string) error {
+	raw, err := json.Marshal(note)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, raw, 0o644)
+}
+
+// what the recorded head held that is gone from HEAD and that main never got: a reset since, never a rebase, which keeps a commit's
+// author, date and subject. what HEAD descends from is not lost, nor is a commit --onto left behind on purpose
+func (note rebaseRecord) lost() ([]string, error) {
+	const identity = "%H%x00%an <%ae>%x00%at%x00%s"
+	gone := []string{"log", "--no-merges", "--format=" + identity, note.Head, "^HEAD", "^origin/main"}
+	if note.Onto != "" {
+		gone = append(gone, "^"+note.Onto)
+	}
+	was, err := mustGit("log", gone...)
+	if err != nil {
+		return nil, err
+	}
+	held, err := mustGit("log", "log", "--format="+identity, "HEAD", "^origin/main")
+	if err != nil {
+		return nil, err
+	}
+	kept := map[string]bool{}
+	for line := range strings.SplitSeq(held, "\n") {
+		_, made, _ := strings.Cut(line, "\x00")
+		kept[made] = true
+	}
+	var lost []string
+	for line := range strings.SplitSeq(was, "\n") {
+		sha, made, _ := strings.Cut(line, "\x00")
+		// an amend of its words alone keeps its patch
+		isHeld := func(by string) bool {
+			twin, _ := git("cherry", by, sha, sha+"^")
+			return twin.ok && strings.HasPrefix(twin.out, "-")
+		}
+		if sha != "" && !kept[made] && !isHeld("HEAD") && !isHeld("origin/main") && !mainCarries("")(sha) {
+			lost = append(lost, sha)
+		}
+	}
+	return lost, nil
+}
+
+func readRebaseRecord(path, branch string) (rebaseRecord, bool) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return ontoRecord{}, false
+		return rebaseRecord{}, false
 	}
-	var note ontoRecord
+	var note rebaseRecord
 	if json.Unmarshal(raw, &note) != nil || note.Branch != branch {
-		return ontoRecord{}, false
+		return rebaseRecord{}, false
 	}
 	return note, true
 }
@@ -57,8 +107,12 @@ func pausedRebase() (name string, paused bool) {
 // the fleet's one force-push door: codie/* only, leased on the sha read before the rebase (dima, o87)
 func rebasePlan(r *Run, _ []string, flags Flags) (any, error) {
 	if name, paused := pausedRebase(); paused {
+		next := "git rebase --continue"
+		if note, recorded := readRebaseRecord(rebaseRecordPath(), name); recorded {
+			next = continueThen(note.Onto)
+		}
 		return nil, &Fail{Refused: true, Msg: "a rebase of " + name + " is stopped here; nothing was touched — resolve, git add, then git rebase --continue, or git rebase --abort",
-			Next: "git rebase --continue"}
+			Next: next}
 	}
 	name, err := branch()
 	if err != nil {
@@ -68,25 +122,44 @@ func rebasePlan(r *Run, _ []string, flags Flags) (any, error) {
 		return nil, usageFail(name+" is not a codie/* branch: rebase-main force-pushes only those", "git switch -c codie/<ticket>-<slug>")
 	}
 	r.Open(name)
-	t := &rebaseTarget{Branch: name}
+	t := &rebaseTarget{Branch: name, record: rebaseRecordPath()}
 	if onto, _ := flags["onto"].(string); onto != "" {
 		sha, err := mustGit("rev-parse", "rev-parse", "--verify", "--quiet", onto+"^{commit}")
 		if err != nil || sha == "" {
 			return nil, usageFail(onto+" is no commit here", "x lane rebase-main --onto <the old base's sha> --apply")
 		}
 		t.Onto = sha
-		if t.record, err = mustGit("rev-parse", "rev-parse", "--path-format=absolute", "--git-path", ontoRecordName); err != nil {
-			return nil, err
-		}
 	}
 	if err := r.Step("plan", "reading the remote branch and origin/main", func() (string, error) {
 		current, err := head()
 		if err != nil {
 			return "", err
 		}
-		note, recorded := readOntoRecord(t.record, name)
-		// a finished rewrite leaves the recorded head and the old base off HEAD's history; a later commit or an amend after an abort does not
-		t.finished = recorded && t.Onto != "" && !isAncestor("", note.Head, "HEAD") && !isAncestor("", t.Onto, "HEAD")
+		if _, err := mustGit("fetch", "fetch", "-q", "origin", "main"); err != nil {
+			return "", err
+		}
+		if t.Main, err = mustGit("rev-parse", "rev-parse", "origin/main"); err != nil {
+			return "", err
+		}
+		note, recorded := readRebaseRecord(t.record, name)
+		recorded = recorded && note.Onto == t.Onto
+		// the recorded head off HEAD's history is a rewrite done since, or a reset, which would leave the remote with less
+		isMoved := recorded && !isAncestor("", note.Head, "HEAD")
+		if isMoved && (note.Rebased == "" || !isAncestor("", note.Rebased, "HEAD")) {
+			lost, err := note.lost()
+			if err != nil {
+				return "", err
+			}
+			if len(lost) > 0 {
+				return "", lostCommits(note, lost)
+			}
+		}
+		// a later commit or an amend after an abort still sits on the old base; a plain one off the newest main is rebased again
+		if t.Onto != "" {
+			t.finished = isMoved && !isAncestor("", t.Onto, "HEAD")
+		} else {
+			t.finished = isMoved && isAncestor("", t.Main, "HEAD")
+		}
 		if t.Lease, err = remoteBranch(".", name); err != nil {
 			return "", err
 		}
@@ -96,12 +169,13 @@ func rebasePlan(r *Run, _ []string, flags Flags) (any, error) {
 			}
 			// a matching lease alone would still overwrite a teammate's push from before this run; the head this
 			// verb recorded before it rewrote is its own, so it is no such push
-			if t.finished {
-				if t.Lease != current && !isAncestor("", t.Lease, note.Head) {
-					return "", &Fail{Refused: true, Msg: "origin/" + name + " holds " + short(t.Lease) + ", past the " + short(note.Head) + " this verb rewrote: a push this branch has not taken in",
-						Next: "git log " + note.Head + ".." + t.Lease}
-				}
-			} else if !(recorded && t.Lease == note.Head) && !isAncestor("", t.Lease, "HEAD") {
+			isOurs := recorded && (t.Lease == note.Lease || isAncestor("", t.Lease, note.Head)) || isAncestor("", t.Lease, "HEAD")
+			switch {
+			case isOurs:
+			case t.finished:
+				return "", &Fail{Refused: true, Msg: "origin/" + name + " holds " + short(t.Lease) + ", past the " + short(note.Head) + " this verb rewrote: a push this branch has not taken in",
+					Next: "git log " + note.Head + ".." + t.Lease}
+			default:
 				return "", &Fail{Refused: true, Msg: "origin/" + name + " holds " + short(t.Lease) + ", a commit HEAD lacks: a push this branch has not taken in",
 					Next: "git log HEAD.." + t.Lease}
 			}
@@ -113,12 +187,6 @@ func rebasePlan(r *Run, _ []string, flags Flags) (any, error) {
 			return "", &Fail{Refused: true, Msg: short(t.Onto) + " is not an ancestor of HEAD, so it is not this layer's old base", Next: "git log --oneline origin/main..HEAD"}
 		}
 		if t.From, _, err = pushHome(); err != nil {
-			return "", err
-		}
-		if _, err := mustGit("fetch", "fetch", "-q", "origin", "main"); err != nil {
-			return "", err
-		}
-		if t.Main, err = mustGit("rev-parse", "rev-parse", "origin/main"); err != nil {
 			return "", err
 		}
 		if t.Onto != "" && !t.finished {
@@ -134,11 +202,37 @@ func rebasePlan(r *Run, _ []string, flags Flags) (any, error) {
 	return t, nil
 }
 
-func (t *rebaseTarget) rerun() string {
-	if t.Onto != "" {
-		return "x lane rebase-main --onto " + t.Onto + " --apply"
+func (t *rebaseTarget) rerun() string { return rebaseRerun(t.Onto) }
+
+func rebaseRerun(onto string) string {
+	if onto != "" {
+		return "x lane rebase-main --onto " + onto + " --apply"
 	}
 	return "x lane rebase-main --apply"
+}
+
+// git's own --continue opens an editor for each message, where an agent has none
+func continueThen(onto string) string {
+	return "git -c core.editor=true rebase --continue && " + rebaseRerun(onto)
+}
+
+func rebaseRecordPath() string {
+	for _, path := range gitPaths("", rebaseRecordName) {
+		return path
+	}
+	return ""
+}
+
+// a commit dropped on purpose is told by an empty one under its own name, so no flag can wave the rest through
+func lostCommits(note rebaseRecord, lost []string) error {
+	named := make([]string, len(lost))
+	for i, sha := range lost {
+		subject, _ := git("log", "-1", "--format=%s", sha)
+		named[i] = short(sha) + " «" + subject.out + "»"
+	}
+	slices.Reverse(lost)
+	return &Fail{Refused: true, Msg: plural(len(lost), "commit") + " of " + short(note.Head) + ", the head this verb rewrote, neither HEAD nor main holds, so nothing was pushed: " + strings.Join(named, ", ") +
+		"; one dropped on purpose: git commit --allow-empty -C <its sha>", Next: "git cherry-pick " + strings.Join(lost, " ")}
 }
 
 func askRebase(plan any) string {
@@ -158,28 +252,27 @@ func rebaseMain(r *Run, _ []string, _ Flags, plan any) (any, error) {
 			sha, err = head()
 			return "finished by git rebase --continue, HEAD is " + short(sha), err
 		}
+		was, err := head()
+		if err != nil {
+			return "", err
+		}
+		note := rebaseRecord{Branch: t.Branch, Head: was, Lease: t.Lease, Onto: t.Onto}
+		if err := note.write(t.record); err != nil {
+			return "", err
+		}
 		args := []string{"rebase", "-q", t.Main}
 		if t.Onto != "" {
-			was, err := head()
-			if err != nil {
-				return "", err
-			}
-			raw, err := json.Marshal(ontoRecord{Branch: t.Branch, Head: was})
-			if err != nil {
-				return "", err
-			}
-			if err := os.WriteFile(t.record, raw, 0o644); err != nil {
-				return "", err
-			}
 			args = []string{"rebase", "-q", "--onto", t.Main, t.Onto}
 		}
 		rebased, _ := git(args...)
 		if !rebased.ok {
-			return "", rebaseFail(rebased)
+			return "", rebaseFail(rebased, t.Onto)
 		}
-		var err error
-		sha, err = head()
-		return "HEAD is " + short(sha), err
+		if sha, err = head(); err != nil {
+			return "", err
+		}
+		note.Rebased = sha
+		return "HEAD is " + short(sha), note.write(t.record)
 	}); err != nil {
 		return nil, err
 	}
@@ -213,10 +306,8 @@ func rebaseMain(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	if t.record != "" {
-		if err := os.Remove(t.record); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return nil, err
-		}
+	if err := os.Remove(t.record); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
 	}
 	said := fmt.Sprintf("%s on origin/%s, rebased onto main %s", short(sha), t.Branch, short(t.Main))
 	if t.finished {
@@ -228,12 +319,12 @@ func rebaseMain(r *Run, _ []string, _ Flags, plan any) (any, error) {
 
 // a conflict leaves the tree mid-rebase for codie; a stop with no conflict is undone only when this
 // run's rebase is the one paused, and the message says what really happened
-func rebaseFail(rebased result) error {
+func rebaseFail(rebased result, onto string) error {
 	conflicts, _ := git("diff", "--name-only", "--diff-filter=U")
 	if conflicts.out != "" {
 		files := strings.Split(conflicts.out, "\n")
 		return &Fail{Msg: "conflicts in " + strings.Join(files, ", ") + " — resolve them, git add, then git rebase --continue, or git rebase --abort",
-			Next: "git rebase --continue", Log: files}
+			Next: continueThen(onto), Log: files}
 	}
 	if _, paused := pausedRebase(); !paused {
 		return &Fail{Msg: "the rebase did not start: " + gitReason(rebased.log), Next: "git status", Log: nonBlank(rebased.log)}

@@ -341,7 +341,8 @@
   - given a rebase already stopped in the tree, when it runs again, then it refuses and touches nothing, naming the branch, `git rebase --continue` and `git rebase --abort`
   - given `--onto <sha>` with no `--apply`, then the plan says how many commits past origin/main replay, so a low sha shows what would leave the branch; no shape tells it from a true old base, so it does not refuse
   - given a layer whose lower layer squash-merged, when `x lane rebase-main --onto <old base> --apply` runs, then only the layer's own commits sit on origin/main, pushed with a lease; its own pre-rebase remote head is no refusal, a rival's commit still is, and a sha that is no ancestor of HEAD refuses naming it (FRM-511)
-  - given a conflict there, then after `git rebase --continue` the same call reads the head it recorded before the rewrite and finishes the push; after `git rebase --abort` it runs the rebase again
+  - given a conflict or a push that failed, plain or `--onto`, then the printed `next` finishes the push: the same call reads the head it recorded before the rewrite, and rebases once more when main moved since; after `git rebase --abort` it runs the rebase again; a run of one shape never finishes the other's (FRM-785)
+  - given the branch was reset meanwhile, to origin/main or to a commit of its own, then nothing is pushed and each commit of the recorded head that neither HEAD nor main holds is named: held is the same author, date and subject, or the same patch; one dropped on purpose is told by an empty commit under its name (FRM-785)
   - decision: the verb never continues or aborts a rebase it finds paused — an abort there wiped a hand resolution in sixth sense's round 2
   - decision: the one force-push door, `codie/*` only, `--force-with-lease` on the read sha (dima, 2026-10-12, o87); `x-mod-guard` names it when it refuses a hand force-push
 - ✅ `x lane verify-tree <pr url | main:<sha>>` gives sixth sense a seeded worktree of a head
