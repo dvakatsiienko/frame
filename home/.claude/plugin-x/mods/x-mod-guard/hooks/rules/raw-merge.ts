@@ -166,6 +166,8 @@ export const RELEASE_BRAKE: Refusal = {
   targets: [ 'merge-brake' ],
   why:     'the brake stops every merge until dima takes it off',
 };
+// the verb's name, and the one it takes with FRM-786
+const LAND_VERBS = new Set([ 'land-on-main', 'merge-auto' ]);
 // x takes its own flags before the family (`x --json lane merge-auto …`), so the words are found past them
 export const releasesBrake = (command: string, cwd: string) =>
   commandsDeep(command, cwd).some((c) => {
@@ -176,7 +178,9 @@ export const releasesBrake = (command: string, cwd: string) =>
     return (
       lane >= 0 &&
       words.slice(0, lane).every((w) => w.startsWith('-')) &&
-      words.slice(lane + 1).find((w) => !w.startsWith('-')) === 'merge-auto' &&
+      LAND_VERBS.has(
+        words.slice(lane + 1).find((w) => !w.startsWith('-')) ?? '',
+      ) &&
       words.some(
         (w) => w === '--release-brake' || w.startsWith('--release-brake='),
       )

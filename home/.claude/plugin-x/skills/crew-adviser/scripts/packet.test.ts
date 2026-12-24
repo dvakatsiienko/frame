@@ -321,15 +321,18 @@ describe('prViewArgs', () => {
   });
 });
 
-test('x lane merge-auto is a merge decision, behind a timeout too', () => {
-  expect(decisionOf('x lane merge-auto 82 --apply')).toMatchObject({
-    args: [ '82', '--apply' ],
-    kind: 'merge',
-  });
-  expect(decisionOf('timeout 280 x lane merge-auto 82 --apply')?.kind).toBe(
-    'merge',
-  );
-  expect(decisionOf('x lane merge-main')?.kind).not.toBe('merge');
+test('a landed pr is a merge under both names, behind a timeout too', () => {
+  const landed = { args: [ '82', '--apply' ], kind: 'merge' };
+
+  for (const verb of [ 'merge-auto', 'land-on-main' ]) {
+    expect(decisionOf(`x lane ${ verb } 82 --apply`)).toMatchObject(landed);
+    expect(decisionOf(`timeout 9 x lane ${ verb } 82 --apply`)?.kind).toBe(
+      'merge',
+    );
+  }
+
+  for (const other of [ 'merge-main', 'land-on-main codie/x --apply' ])
+    expect(decisionOf(`x lane ${ other }`)?.kind).not.toBe('merge');
 });
 
 test('a merge-auto with no pr, a redirect or a pipe is no merge decision', () => {
