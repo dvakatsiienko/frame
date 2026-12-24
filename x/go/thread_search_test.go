@@ -74,7 +74,7 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 		spoken(1, `"type":"user","message":{"content":"Plum, typed"},"origin":{"kind":"human"}`),
 		spoken(2, `"type":"attachment","attachment":{"type":"queued_command","prompt":"plum, sent by the stash as his","origin":{"kind":"plugin","name":"x-mod-stash","asUser":true}}`),
 		spoken(3, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["now 10:00","🥎 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«plum one»\n«plum two»"]}`),
-		spoken(4, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked 2 asks. answer each\n- o2 🛎️ accepted from herdr: the thread's plum ask (your pick: a plum) · his steer: «a ripe\nplum» · your note: «plum note»\n- o3 ↩️ rejected: b (your pick: plum c)"]}`),
+		spoken(4, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked 2 asks. answer each\n- o2 🛎️ accepted from herdr: the thread's plum ask (your pick: a plum) · his steer: «a «ripe»\nplum» · your note: «plum note»\n- o3 ↩️ rejected: b (your pick: plum c)"]}`),
 		spoken(5, plumCall), spoken(5, plumCall), spoken(6, plumCall),
 		spoken(7, `"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"dima wrote: plum, typed"}]},"toolUseResult":{}`),
 		spoken(8, `"type":"assistant","message":{"id":"m3","content":[{"type":"text","text":"your plum is in"},{"type":"tool_use","id":"toolu_2","name":"SendMessage","input":{"to":"clio","message":"the plum landed"}}]}`),
@@ -101,7 +101,7 @@ func TestThreadSearchKnowsWhoSaidIt(t *testing.T) {
 		who  string
 		want []string
 	}{
-		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "o2 🛎️ accepted from herdr · «a ripe\nplum»", "/rename plum", "a plum typed before origins", "o4 🛎️ accepted · «plum again»", "plum three", "plum on the desktop", "! eat plum", "<plum>@a.b", "plum first"}},
+		{"dima", []string{"Plum, typed", "plum, sent by the stash as his", "plum one", "plum two", "o2 🛎️ accepted from herdr · «a «ripe»\nplum»", "/rename plum", "a plum typed before origins", "o4 🛎️ accepted · «plum again»", "plum three", "plum on the desktop", "! eat plum", "<plum>@a.b", "plum first"}},
 		{"thread", []string{"your plum is in"}},
 		{"sent", []string{"to clio: the plum landed"}},
 		{"tool", []string{`Bash grep "plum" a.txt`, "→ dima wrote: plum, typed"}},
