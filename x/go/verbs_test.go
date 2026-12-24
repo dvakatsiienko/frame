@@ -447,6 +447,10 @@ func TestKnowledgeSeesTheWholeShelf(t *testing.T) {
 	for _, path := range []string{"cpu.md", "AGENTS.md", "stories/AGENTS.md", "stories/CLAUDE.md", "stories/cpu-full/story.md", "stories/guard/story.md", "stories/guard/count.py"} {
 		write(t, filepath.Join(root, path), "# "+path+"\n")
 	}
+	// a folder that does not open costs its own files alone
+	if err := os.Mkdir(filepath.Join(root, "closed"), 0); err != nil {
+		t.Fatal(err)
+	}
 	env := []string{"X_STATE=" + state, "X_KNOWLEDGE_ROOT=" + root}
 
 	var names []string

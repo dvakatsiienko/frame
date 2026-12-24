@@ -236,7 +236,11 @@ func shelfReadsIn(command string, knowledge []string) []string {
 		}
 	}
 	for _, statement := range shellStatements(dropHeredocs(command)) {
-		words := slices.DeleteFunc(shellCommandWords(statementWords(statement)), func(w string) bool { return strings.HasPrefix(w, "-") })
+		words := shellCommandWords(statementWords(statement))
+		if slices.Contains(words, "--help") || slices.Contains(words, "-h") {
+			continue
+		}
+		words = slices.DeleteFunc(words, func(w string) bool { return strings.HasPrefix(w, "-") })
 		if len(words) < 4 || filepath.Base(words[0]) != "x" || words[1] != "knowledge" || words[2] != "read" {
 			continue
 		}

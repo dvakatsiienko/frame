@@ -180,13 +180,14 @@ func TestFlowCountsAShelfReadMadeThroughX(t *testing.T) {
 		"x knowledge read pr-flow": 1,
 		"cd /w && X_DEV=1 ~/.local/bin/x knowledge read --json 'pr' | head -5": 1,
 		"x knowledge read pr-flow; x knowledge read pr-flow":                   2,
-		"x knowledge list":                               0,
-		"x knowledge read ow":                            1,
-		"x knowledge read l":                             0,
-		"x knowledge read gone":                          0,
-		"echo x knowledge read pr-flow":                  0,
-		"rg 'x knowledge read pr-flow' docs":             0,
-		"cat > n <<'EOF'\nx knowledge read pr-flow\nEOF": 0,
+		"x knowledge read pr-flow --help":                                      0,
+		"x knowledge list":                                                     0,
+		"x knowledge read ow":                                                  1,
+		"x knowledge read l":                                                   0,
+		"x knowledge read gone":                                                0,
+		"echo x knowledge read pr-flow":                                        0,
+		"rg 'x knowledge read pr-flow' docs":                                   0,
+		"cat > n <<'EOF'\nx knowledge read pr-flow\nEOF":                       0,
 	} {
 		got := 0
 		for _, read := range flowCounts(t, bashCalled(command)).reads {

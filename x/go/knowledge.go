@@ -86,6 +86,10 @@ func shelfPaths(root string) ([]string, error) {
 			rel, _ := filepath.Rel(root, path)
 			paths = append(paths, rel)
 		}
+		// a folder that does not open leaves the rest of the shelf readable
+		if path != root {
+			return nil
+		}
 		return err
 	})
 	return paths, err

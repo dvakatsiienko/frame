@@ -567,7 +567,7 @@
     "HANDOFF_STORE_ROOT": "{world}/store",
     "NO_COLOR": "unset in tty calls, so colour shows",
     "X_KNOWLEDGE_ROOT": "{world}/knowledge in every call, so the shelf is the fixture's",
-    "X_STATE": "{world}/state in every call: stamps, probes and the read log stay in the world"
+    "X_STATE": "{world}/state in every call: stamps and probes stay in the world"
   },
   "envelope": {
     "keys": "key order is not contract: compare parsed json, never bytes",
