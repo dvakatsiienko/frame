@@ -81,7 +81,7 @@ func TestACloseOpensTheNewHome(t *testing.T) {
 					"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"}]}},"projectMilestone":null},"body":{"description":` + jsonOf(wish+strings.Replace(c.closing+"* W4 met\n", "W4 moved to FRM-9\n\n**the rest**\n* W2 met, W3 met\n* W4 met\n", "W4 moved to FRM-9\n\n**the rest**\n* W2 met, W3 met\n", 1)) + `}}}`
 			})
 
-			envelope, got := runLinear(t, server, nil, "linear", "set", "FRM-1", "--state", "Done")
+			envelope, got := runLinear(t, server, []string{"X_FRAME_ROOT=" + t.TempDir()}, "linear", "set", "FRM-1", "--state", "Done")
 
 			said, _ := envelope["error"].(string)
 			if (got.code == 0) != (c.says == "") || (len(mutations(server)) == 0) != (c.says != "") || !strings.Contains(said, c.says) {
