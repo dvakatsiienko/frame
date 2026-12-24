@@ -125,9 +125,12 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 	slices.SortFunc(runs, func(a, b headRun) int { return cmp.Compare(b.ID, a.ID) })
 	seen := map[string]bool{}
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {
-		of := fmt.Sprint(run.Workflow, run.Name, run.Event)
-		defer func() { seen[of] = true }()
-		return seen[of]
+		workflow := fmt.Sprint(run.Workflow, run.Name)
+		of := workflow + run.Event
+		defer func() { seen[workflow], seen[of] = true, true }()
+		// a run started by hand stands in for the workflow until any later one ran
+		isByHand := run.Event != "push" && !strings.HasPrefix(run.Event, "pull_request")
+		return seen[of] || isByHand && seen[workflow]
 	})
 	nothing := func(why string) (ordered, error) { return ordered{{"started", []string{}}, {"why", why}}, nil }
 	red := []headRun{}

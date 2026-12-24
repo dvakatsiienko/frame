@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -51,9 +52,11 @@ func stageCommit(r *Run, tree string, retry commitRetry, note *indexNote, presen
 			if err != nil {
 				return "", err
 			}
+			note.gitRuns.Lock()
 			note.noteBefore()
 			added, took, err := lockedGit(append([]string{"add", "-A", "--"}, gitSpecs(tree, present...)...)...)
 			note.noteStaged()
+			note.gitRuns.Unlock()
 			waited = held + took
 			if err != nil {
 				return "", err
@@ -79,6 +82,8 @@ type indexNote struct {
 	paths          []string
 	before, staged map[string]string
 	intended       []string
+	// held from the first note to the second, so a cut finds both or none
+	gitRuns sync.Locker
 }
 
 // each path's entry, a conflict's stages as one text
@@ -109,7 +114,7 @@ func (n *indexNote) noteBefore() {
 	n.head, _ = head()
 	for _, entry := range before {
 		if strings.Contains(entry, emptyBlob) {
-			n.intended = intentsToAdd(n.tree, n.paths)
+			n.intended = intentsToAdd(n.tree, n.paths, before)
 			return
 		}
 	}
@@ -121,14 +126,16 @@ func (n *indexNote) noteStaged() {
 	}
 }
 
-// a `git add -N` entry reads as an empty file, its own file there or gone: the plumbing calls it added, `git diff` does not
-func intentsToAdd(tree string, paths []string) []string {
-	added := func(args ...string) []string {
-		listed, _ := gitBytes(tree, slices.Concat(args, []string{"--no-renames", "--diff-filter=A", "--name-only", "-z", "HEAD", "--"}, gitSpecs(tree, paths...))...)
+// a `git add -N` entry reads as an empty file, its own file there or gone. to `git diff` it is no entry: a path HEAD lacks shows as
+// nothing, where the plumbing calls it added, and a path of HEAD's shows as deleted, though it has an entry
+func intentsToAdd(tree string, paths []string, entries map[string]string) []string {
+	changed := func(filter string, args ...string) []string {
+		listed, _ := gitBytes(tree, slices.Concat(args, []string{"--cached", "--no-renames", "--diff-filter=" + filter, "--name-only", "-z", "HEAD", "--"}, gitSpecs(tree, paths...))...)
 		return strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
 	}
-	staged := added("diff", "--cached")
-	return slices.DeleteFunc(added("diff-index", "--cached"), func(path string) bool { return slices.Contains(staged, path) })
+	staged := changed("A", "diff")
+	fresh := slices.DeleteFunc(changed("A", "diff-index"), func(path string) bool { return slices.Contains(staged, path) })
+	return slices.Concat(fresh, slices.DeleteFunc(changed("D", "diff"), func(path string) bool { return entries[path] == "" }))
 }
 
 // a path goes back to its entry of before only while the index holds what this call staged there, so a peer's later staging, and a

@@ -129,8 +129,9 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 	if err != nil {
 		return nil, err
 	}
-	note := &indexNote{tree: tree, paths: paths}
+	note := &indexNote{tree: tree, paths: paths, gitRuns: &bump.gitRuns}
 	unstage = note.putBack
+	bump.unstageOnCut(note.putBack)
 	waited, err := stageCommit(r, tree, retry, note, present, paths)
 	if err != nil {
 		return nil, err
@@ -152,7 +153,7 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 		return dryCommit(r, tree, message, dryIndex, retry.verb+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths, &bump.committing)
+	sha, took, stopped := commitHooked(r, tree, name.out, message, retry, paths, &bump.gitRuns)
 	landed = stopped == nil
 	if landed && isKeptMessage(call.message) {
 		_ = os.Remove(call.message)

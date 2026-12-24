@@ -20,6 +20,26 @@ func TestABigRedPrintKeepsItsFailedRows(t *testing.T) {
 				many(60, "(pass) a lane not found is refused [1ms]") + "1 tests failed:\n" + bunRow + "\n 3 pass\n 1 fail\nerror: Process completed with exit code 1.",
 			"expect(got).toBe(1)\nerror: expect(received).toBe(expected)\nExpected: 1\nReceived: 2\n" + bunRow, "error: Process completed with exit code 1.",
 		},
+		"claude plugin test, its error under the row": {
+			many(60, "(pass) a refused call fails [1ms]") + "tests/a.test.ts:\n(pass) a holds [1ms]\n(fail) a breaks [2ms]\n  AssertionError: expected 1 to be 2\n" + many(60, "(pass) an error is told [1ms]"),
+			"(fail) a breaks [2ms]\n  AssertionError: expected 1 to be 2", "  AssertionError: expected 1 to be 2",
+		},
+		"bun, a timeout under the row": {
+			many(60, "(pass) a refused call fails [1ms]") + "(fail) hangs [5001ms]\n  ^ this test timed out after 5000ms.\n" + many(60, "(pass) an error is told [1ms]"),
+			"(fail) hangs [5001ms]\n  ^ this test timed out after 5000ms.", "  ^ this test timed out after 5000ms.",
+		},
+		"bun, a file that did not load beside a failed row": {
+			many(60, "(pass) a refused call fails [1ms]") + "# Unhandled error between tests\n-------------------------------\nSyntaxError: Export named 'x' not found\n-------------------------------\n" + many(60, "(pass) an error is told [1ms]") + "error: no\n" + bunRow,
+			"# Unhandled error between tests\n-------------------------------\nSyntaxError: Export named 'x' not found", bunRow,
+		},
+		"go, dead before it named a test": {
+			many(60, "ok  \tx/errors\t0.1s") + "2026/12/24 no token to test with\nFAIL\tx\t0.3s\n" + many(60, "ok  \tx/fail\t0.1s"),
+			"2026/12/24 no token to test with\nFAIL\tx\t0.3s", "FAIL\tx\t0.3s",
+		},
+		"go, a deadlock": {
+			many(60, "ok  \tx/errors\t0.1s") + "fatal error: all goroutines are asleep - deadlock!\n" + strings.Join(manyRows("goroutine %d [select]:", 20), "\n") + "\nFAIL\tx\t0.3s\n" + many(60, "ok  \tx/fail\t0.1s"),
+			"fatal error: all goroutines are asleep - deadlock!\ngoroutine 0 [select]:", "FAIL\tx\t0.3s",
+		},
 		"go -v": {
 			many(60, "--- PASS: TestARefusedCommitFails (0.00s)") + "--- FAIL: TestB (0.01s)\n    b_test.go:9: got 2, want 1\nFAIL\nFAIL\tx\t0.2s\n" + many(60, "ok  \tx/errors\t0.1s"),
 			"--- FAIL: TestB (0.01s)\n    b_test.go:9: got 2, want 1\nFAIL\nFAIL\tx\t0.2s", "FAIL\tx\t0.2s",

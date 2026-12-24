@@ -12,7 +12,7 @@ func TestARefusedCommitPutsBackItsOwnStagingAlone(t *testing.T) {
 	t.Parallel()
 	dir := repo(t)
 	files := map[string]string{
-		"d/a.ts": "1\n", "d/half.md": "1\n", "d/peer.md": "1\n", "d/taken.md": "1\n", "d/hidden.md": "1\n", "d/old.md": "1\n", "d/kept-empty.md": "", "other.md": "1\n",
+		"d/a.ts": "1\n", "d/half.md": "1\n", "d/peer.md": "1\n", "d/taken.md": "1\n", "d/hidden.md": "1\n", "d/old.md": "1\n", "d/again.md": "1\n", "d/kept-empty.md": "", "other.md": "1\n",
 		"package.json": `{"scripts":{"test":"sh peer.sh"}}`,
 		"peer.sh": `set -e
 echo peer > d/peer.md; git add d/peer.md; echo later > d/peer.md
@@ -29,6 +29,9 @@ exit 1
 	}
 	gitT(t, dir, "add", "d/half.md", "d/empty.md")
 	gitT(t, dir, "add", "-f", "-N", "d/new.md", "d/none.md", "d/gone.md", "d/a.log")
+	// HEAD's own, taken out and said to come again
+	gitT(t, dir, "rm", "-q", "--cached", "d/again.md")
+	gitT(t, dir, "add", "-N", "d/again.md")
 	gitT(t, dir, "mv", "d/old.md", "d/moved.md")
 	gitT(t, dir, "update-index", "--skip-worktree", "d/hidden.md")
 	write(t, filepath.Join(dir, "d/half.md"), "whole\n")

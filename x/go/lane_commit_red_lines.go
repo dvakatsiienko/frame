@@ -15,7 +15,7 @@ const (
 
 var (
 	// the row a runner prints for a test, a package or a file that failed: go's, bun's, vitest's, the go and the typescript compilers'
-	redRow = regexp.MustCompile(`^\s*(?:--- FAIL: |\(fail\) |FAIL(?:\s|$)|panic: |(?:vet: )?\S+\.go:\d+:\d+: )|\berror TS\d+:`)
+	redRow = regexp.MustCompile(`^\s*(?:--- FAIL: |\(fail\) |FAIL(?:\s|$)|panic: |fatal error: |# Unhandled error between tests|(?:vet: )?\S+\.go:\d+:\d+: )|\berror TS\d+:`)
 	// a sign any tool prints, a passing test's own print too: read as a row only where no runner's row stands
 	redSign = regexp.MustCompile(`^\s*[✗✖×] `)
 	// github's own mark of an error, and most tools' words for one
@@ -51,7 +51,7 @@ func (red redCheck) why() []string {
 }
 
 // failedRows keeps every failed row first, a repeat of one aside, then the error marks, then a line beside each row in turn while room
-// is left: bun prints a test's error above its row, the others under it
+// is left: see isWordedAbove
 func failedRows(lines []string, row *regexp.Regexp) []string {
 	const room = 2 * redLinesKept
 	unlabelled := func(i int) string { return turboTaskLabel.ReplaceAllString(lines[i], "") }
@@ -86,11 +86,20 @@ func failedRows(lines []string, row *regexp.Regexp) []string {
 			kept[i] = true
 		}
 	}
+	// a test's words stand under its row, but bun's above it, where nothing indented follows, and so do those of a go package that died
+	// before it named a test
+	isWordedAbove := func(i int) bool {
+		line := unlabelled(i)
+		if strings.HasPrefix(line, "FAIL\t") {
+			return i > 0 && strings.TrimSpace(unlabelled(i-1)) != "FAIL"
+		}
+		return strings.HasPrefix(strings.TrimSpace(line), "(fail) ") && (i+1 == len(lines) || !strings.HasPrefix(unlabelled(i+1), "  "))
+	}
 	beside := slices.Clone(rows)
 	for away := 1; away <= redLinesAfter; away++ {
 		beside = slices.DeleteFunc(beside, func(i int) bool {
 			at := i + away
-			if strings.HasPrefix(strings.TrimSpace(unlabelled(i)), "(fail) ") {
+			if isWordedAbove(i) {
 				at = i - away
 			}
 			if at < 0 || at >= len(lines) || greenRow.MatchString(unlabelled(at)) {

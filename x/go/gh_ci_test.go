@@ -153,6 +153,8 @@ func TestGhPrRerunStartsTheHeadsFailedJobsAlone(t *testing.T) {
 		{"an older head's red", run(5, strings.Repeat("a", 40), "codie/x", "pull_request", "completed", "failure"), `"started":[]`, ""},
 		{"another branch's pr at the same commit", run(5, headSha, "codie/y", "pull_request", "completed", "failure"), `"started":[]`, ""},
 		{"a push's red on its own head", run(5, headSha, "codie/x", "push", "completed", "failure"), `"started":["Test x"]`, repoPath + "/actions/runs/5/rerun-failed-jobs Bearer gho_dima"},
+		{"a hand-started red that a later run of the workflow answered", run(4, headSha, "codie/x", "workflow_dispatch", "completed", "failure") + "," + run(5, headSha, "codie/x", "pull_request", "completed", "success"), `"started":[],"why":"no actions job of`, ""},
+		{"a hand-started red alone", run(5, headSha, "codie/x", "workflow_dispatch", "completed", "failure"), `"started":["Test x"]`, repoPath + "/actions/runs/5/rerun-failed-jobs Bearer gho_dima"},
 		{"a push's red on another branch", run(5, headSha, "main", "push", "completed", "failure"), `"started":[]`, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {

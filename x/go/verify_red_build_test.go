@@ -18,8 +18,10 @@ func TestVerifyRedReadsABuildBreakOutOfTheRunnersSight(t *testing.T) {
 		"main/main_test.go": "package m\n\nimport (\n\t\"os\"\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) {\n\tif _, err := exec.Command(\"go\", \"build\", \"-o\", os.DevNull, \"../cmd/app\").CombinedOutput(); err != nil {\n\t\tos.Exit(1)\n\t}\n\tos.Exit(m.Run())\n}\n\nfunc TestM(t *testing.T) {}\n",
 		"b/b_test.go":       "package b\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestB(t *testing.T) { fmt.Println(\"rules.go:12: a fixture line\"); fmt.Println(\"done\") }\n",
 		"z/z_test.go":       "package z\n\nimport \"testing\"\n\nconst two = 2\n\nfunc TestZ(t *testing.T) {\n\tif two != 2 {\n\t\tt.Fatal(two)\n\t}\n}\n",
-		"main.swift":        "let limit = 3\n",
-		"swiftc.sh":         "echo note\ngrep -q 'limit = 3' main.swift && exit 0\necho \"/tmp/x/main.swift:1:13: error: cannot find 'gone' in scope\" >&2\nexit 1\n",
+		// it never built, and the command run on it never meets that
+		"broke/broke.go": "package broke\n\n// two\nconst Two = gone\n",
+		"main.swift":     "let limit = 3\n",
+		"swiftc.sh":      "echo note\ngrep -q 'limit = 3' main.swift && exit 0\necho \"/tmp/x/main.swift:1:13: error: cannot find 'gone' in scope\" >&2\nexit 1\n",
 	}
 	dir := repo(t)
 	for name, text := range files {
@@ -36,8 +38,9 @@ func TestVerifyRedReadsABuildBreakOutOfTheRunnersSight(t *testing.T) {
 		"a child's go run of what the file breaks":     {[]string{"lib/lib.go", "Limit = 3", "Limited = 3", "run/run_test.go"}, verdictBroken, gone + "cmd/app/main.go:5:27: undefined: lib.Limit"},
 		"a TestMain's go build":                        {[]string{"cmd/app/main.go", "lib.Limit", "lib.Gone", "main/main_test.go"}, verdictBroken, gone + "cmd/app/main.go:5:27: undefined: lib.Gone"},
 		"a child that builds and says another":         {[]string{"lib/lib.go", "Limit = 3", "Limit = 4", "run/run_test.go"}, verdictRed, ""},
-		"go build, no test runner":                     {[]string{"lib/lib.go", "Limit = 3", "Limit = gone", "--", "go", "build", "./..."}, verdictBroken, gone + "lib/lib.go:3:15: undefined: gone"},
+		"go build, no test runner":                     {[]string{"lib/lib.go", "Limit = 3", "Limit = gone", "--", "go", "build", "./lib"}, verdictBroken, gone + "lib/lib.go:3:15: undefined: gone"},
 		"another package's print above a test's break": {[]string{"z/z_test.go", "two = 2", "two = gone", "--", "go", "test", "-v", "-p", "1", "./b", "./z"}, verdictBroken, gone + "z/z_test.go:5:13: undefined: gone"},
+		"a break the file had before, moved a line":    {[]string{"broke/broke.go", "// two", "// two\n// three", "--", "sh", "-c", "! grep -q three broke/broke.go"}, verdictFailed, "the command failed"},
 		"another compiler":                             {[]string{"main.swift", "limit = 3", "limit = gone", "--", "sh", "swiftc.sh"}, verdictBroken, gone + "/tmp/x/main.swift:1:13: error: cannot find 'gone' in scope"},
 	} {
 		t.Run(name, func(t *testing.T) {

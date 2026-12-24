@@ -6,7 +6,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"syscall"
 )
@@ -19,7 +18,8 @@ type heldBump struct {
 	rel, inHead string
 	drop        func()
 	dropping    sync.Mutex // a signal takes the bump back from a goroutine of its own
-	committing  sync.Mutex // held while git makes the commit: only its end says whether the bump landed
+	gitRuns     sync.Mutex // held while git stages or commits: only its end says what stands in the index, and whether the bump landed
+	unstage     func()
 }
 
 func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, err error) {
@@ -53,8 +53,8 @@ func (h *heldBump) stands(tree string) bool {
 	return found != nil && string(found[2]) == h.target.to
 }
 
-// undoOnCut takes the bump back when the call is cut, its waits and its tests minutes long; a cut inside git's own commit waits for its
-// end. stop ends the watch
+// undoOnCut takes the bump back when the call is cut, its waits and its tests minutes long; a cut while git stages or
+// commits waits for its end, and nothing starts after it. stop ends the watch
 func (h *heldBump) undoOnCut() (stop func()) {
 	cut := make(chan os.Signal, 1)
 	signal.Notify(cut, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
@@ -62,7 +62,13 @@ func (h *heldBump) undoOnCut() (stop func()) {
 	go func() {
 		defer close(ended)
 		if _, isCut := <-cut; isCut {
-			h.committing.Lock()
+			h.gitRuns.Lock()
+			h.dropping.Lock()
+			unstage := h.unstage
+			h.dropping.Unlock()
+			if unstage != nil {
+				unstage()
+			}
 			h.undo()
 			os.Exit(130)
 		}
@@ -73,6 +79,12 @@ func (h *heldBump) undoOnCut() (stop func()) {
 		// a cut taken a moment ago ends the call from there
 		<-ended
 	}
+}
+
+func (h *heldBump) unstageOnCut(putBack func()) {
+	h.dropping.Lock()
+	defer h.dropping.Unlock()
+	h.unstage = putBack
 }
 
 // undo takes the bump back once; a landed one is in HEAD, so its drop leaves it there
@@ -91,7 +103,7 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		return nil, paths, func() {}, nil
 	}
 	var was, ours []byte
-	var index, inHead string
+	var inHead string
 	if err := r.Step("bump", "the plugin's patch version", func() (string, error) {
 		b, said, err := planBump(tree, call.bumpName)
 		if err != nil {
@@ -100,9 +112,6 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		if was, err = os.ReadFile(b.manifest); err != nil {
 			return "", err
 		}
-		// the index entry as it stood, so a stop puts back a staged edit too, never only HEAD's
-		staged, _ := git("ls-files", "-s", "--", b.manifest)
-		index = staged.out
 		if err := writeVersion(b.manifest, b.from, b.to); err != nil {
 			return "", err
 		}
@@ -128,20 +137,9 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		}
 		if bytes.Equal(now, ours) {
 			_ = os.WriteFile(bumped.manifest, was, 0o644)
-		} else if writeVersion(bumped.manifest, bumped.to, bumped.from) != nil {
-			return
+		} else {
+			_ = writeVersion(bumped.manifest, bumped.to, bumped.from)
 		}
-		if call.dry {
-			return
-		}
-		// `<mode> <sha> <stage>\t<path>`: the entry before the bump goes back as it was
-		if mode, rest, ok := strings.Cut(index, " "); ok {
-			if sha, _, ok := strings.Cut(rest, " "); ok {
-				_, _ = git("update-index", "--cacheinfo", mode+","+sha+","+rel)
-				return
-			}
-		}
-		_, _ = git("reset", "-q", "--", rel)
 	}, nil
 }
 

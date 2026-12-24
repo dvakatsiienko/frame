@@ -6,9 +6,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 )
+
+var goPosition = regexp.MustCompile(`:\d+(?::\d+)?:`)
 
 // a go compiler's or vet's own lines stand under the package's header
 var goBuildHeader = regexp.MustCompile(`(?m)^# \S+(?: \[\S+\])?$`)
@@ -65,18 +66,27 @@ func goBuildBreak(file string, original, mutant []byte) string {
 		if err == nil {
 			return nil
 		}
+		// go names the overlay's file by its own path, or from the module when that is shorter
 		named, _ := filepath.Rel(module, real)
-		return goCompileLine.FindAllString(strings.ReplaceAll(string(out), swapped, named), -1)
+		scratchReal, _ := filepath.EvalSymlinks(scratch)
+		short, _ := filepath.Rel(module, filepath.Join(scratchReal, "swapped.go"))
+		return goCompileLine.FindAllString(strings.NewReplacer(short, named, swapped, named).Replace(string(out)), -1)
 	}
 	broken := says(mutant)
 	if len(broken) == 0 {
 		return ""
 	}
-	was := says(original)
+	// a swap that moves lines moves every break below it, so breaks compare without their position, counted
+	was := map[string]int{}
+	for _, line := range says(original) {
+		was[goPosition.ReplaceAllString(line, ":")]++
+	}
 	for _, line := range broken {
-		if !slices.Contains(was, line) {
+		key := goPosition.ReplaceAllString(line, ":")
+		if was[key] == 0 {
 			return strings.TrimPrefix(line, "./")
 		}
+		was[key]--
 	}
 	return ""
 }

@@ -154,6 +154,25 @@ func TestCommitLeavesAPeersVersionWhenItsOwedTestsAreRed(t *testing.T) {
 	}
 }
 
+// a peer's git holds the index as the call is cut: nothing starts once it lets go
+func TestACutInTheWaitForTheIndexStartsNoCommit(t *testing.T) {
+	t.Parallel()
+	dir, _, _, env := pluginFixture(t)
+	w := newOwedWorld(t, dir, env("1.2.4"), ": > .git/tested")
+	hook := filepath.Join(dir, ".git/hooks/pre-commit")
+	write(t, hook, strings.Replace(read(t, hook), "#!/bin/sh\n", "#!/bin/sh\n[ -e "+dir+"/.git/tested ] && echo hooked >> "+w.events+"\n", 1))
+	// the queue's second turn is the second try's: from there a lock stands for a second, and the cut comes under it
+	write(t, w.queue, strings.Replace(read(t, w.queue), "#!/bin/sh\n", "#!/bin/sh\n[ -e "+dir+"/.git/tested ] && { : > "+dir+"/.git/index.lock; ( sleep 0.3; kill -TERM $PPID; sleep 1; mv "+dir+"/.git/index.lock "+dir+"/.git/was.lock ) >/dev/null 2>&1 & }\n", 1))
+	write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
+
+	got := xIn(t, dir, w.env, "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
+
+	held := gitT(t, dir, "show", "HEAD:plug/.claude-plugin/plugin.json")
+	if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, "1.2.3") || !strings.Contains(held, "1.2.3") || strings.Contains(w.saw(t), "hooked") {
+		t.Errorf("exit %d, disk %s, HEAD %s, saw %q, want nothing started\n%s", got.code, disk, held, w.saw(t), got.stdout)
+	}
+}
+
 func TestACutCommitTakesItsBumpBack(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
@@ -183,6 +202,9 @@ func TestACutCommitTakesItsBumpBack(t *testing.T) {
 			held := gitT(t, dir, "show", "HEAD:plug/.claude-plugin/plugin.json")
 			if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, c.version) || !strings.Contains(held, c.version) || !strings.Contains(w.saw(t), "tests ") {
 				t.Errorf("exit %d, disk %s, HEAD %s, want 130 and %s on both\n%s", got.code, disk, held, c.version, got.stdout)
+			}
+			if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "" {
+				t.Errorf("left staged: %q", staged)
 			}
 		})
 	}
@@ -215,5 +237,36 @@ func TestAMergeRunsTheTestsOfTheModsItBringsIn(t *testing.T) {
 
 	if want := "--commit note.txt " + mod + "a.ts\n"; got.code != 0 || !strings.Contains(w.saw(t), want) {
 		t.Fatalf("exit %d, saw %q, want %q\n%s", got.code, w.saw(t), want, got.stdout)
+	}
+}
+
+// the manifest's own index entry is one like any other: a refusal leaves its conflict open
+func TestARefusedBumpInAMergeKeepsTheManifestsConflict(t *testing.T) {
+	t.Parallel()
+	const manifest = "plug/.claude-plugin/plugin.json"
+	dir, _, _, env := pluginFixture(t)
+	base := read(t, filepath.Join(dir, manifest))
+	put := func(version string) {
+		write(t, filepath.Join(dir, manifest), strings.Replace(base, "1.2.3", version, 1))
+		gitT(t, dir, "commit", "-q", "-m", version, "--", manifest)
+	}
+	gitT(t, dir, "checkout", "-q", "-b", "codie/x")
+	put("1.2.7")
+	gitT(t, dir, "checkout", "-q", "main")
+	put("1.2.8")
+	gitT(t, dir, "checkout", "-q", "codie/x")
+	_, _ = run(dir, cleanEnv(), "", "git", "merge", "-q", "main")
+	write(t, filepath.Join(dir, manifest), strings.Replace(base, "1.2.3", "1.2.8", 1))
+	hook := filepath.Join(dir, ".git/hooks/pre-commit")
+	write(t, hook, "#!/bin/sh\nexit 1\n")
+	if err := os.Chmod(hook, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	open := gitT(t, dir, "ls-files", "-u")
+
+	got := xIn(t, dir, append(env("1.2.9"), "X_STATE="+t.TempDir()), "lane", "commit", "--bump", "demo", message(t), "--", manifest)
+
+	if now := gitT(t, dir, "ls-files", "-u"); got.code != 1 || now != open || strings.Count(open, manifest) != 3 || !strings.Contains(read(t, filepath.Join(dir, manifest)), "1.2.8") {
+		t.Errorf("exit %d, unmerged\n%s\nwant\n%s\n%s", got.code, now, open, got.stdout)
 	}
 }
