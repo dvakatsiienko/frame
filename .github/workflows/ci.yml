@@ -45,7 +45,7 @@ jobs:
         id: go
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bun script/lib/ci-go-ask.ts && echo 'go=not needed' >> "$GITHUB_OUTPUT"
+        run: bun script/lib/ci-go-ask.ts
 
       # which result the published badge shows; no answer draws it anew, and never reds this job
       - name: Read the published badge
@@ -226,6 +226,7 @@ jobs:
       # one list of every second test: one half runs it, the other skips it, so no test can fall between them
       - name: Test x
         run: |
+          [ '${{ matrix.half }}' = second ] || exit 1
           list=$(grep -rhoE '^func Test[A-Z][A-Za-z0-9_]*' --include='*_test.go' x/go | cut -c6- | sort | awk 'NR % 2' | paste -sd '|' -)
           bun run x-go:test ${{ matrix.flag }} "^($list)\$"
 
