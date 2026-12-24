@@ -25,6 +25,8 @@ type textChange struct {
 	At time.Time `json:"at"`
 	// the setterName whose set made it, "" for a change x only found
 	Session string `json:"session,omitempty"`
+	// each line that is new under its heading, as linePlaces reads them: it tells two copies of a line apart
+	Places []string `json:"places,omitempty"`
 	textDelta
 }
 
@@ -71,7 +73,7 @@ func noteText(id, updatedAt, text, session string) error {
 		return nil
 	}
 	if delta := changeBetween(log.Text, text); !isFirst && !delta.isEmpty() {
-		log.Changes = append(log.Changes, textChange{At: now, Session: session, textDelta: delta})
+		log.Changes = append(log.Changes, textChange{At: now, Session: session, Places: placesGained(log.Text, text), textDelta: delta})
 	}
 	log.Text, log.UpdatedAt = text, updatedAt
 	raw, err := json.Marshal(log)
@@ -127,12 +129,84 @@ func othersLinesDropped(id, held, text string) []string {
 	edit, _, _ := deltaOf(held, text)
 	var dropped []string
 	kept, was := textLines(text), textLines(held)
-	for _, line := range edit.Lost {
-		if countOf(kept, line)+countOf(dropped, line) < othersCopies(log.Changes, countOf(was, line), line) && !slices.ContainsFunc(edit.Gained, func(mine string) bool { return isRewordOf(mine, line) }) {
+	places := linePlaces(held)
+	placesLost := without(places, linePlaces(text))
+	isReworded := rewordedLines(edit, func(line string) bool { return othersCopies(log.Changes, countOf(was, line), line) == 0 })
+	for i, line := range edit.Lost {
+		others, named := othersCopies(log.Changes, countOf(was, line), line), countOf(dropped, line)
+		isTheirs := countOf(kept, line)+named < others || countOf(kept, line) < countOf(was, line) && lostTheirPlace(log.Changes, places, placesLost, line)
+		if isTheirs && named < others && !isReworded[i] {
 			dropped = append(dropped, line)
 		}
 	}
 	return dropped
+}
+
+// rewordedLines says of each lost line whether a gained one is its new wording. a gained line's words count once, so one line I add
+// excuses one line like it, and two only when it holds the words of both; the closest goes first, and of two as close one of my own,
+// for a name too many costs less than a peer's line gone with no word
+func rewordedLines(edit textDelta, isMine func(line string) bool) []bool {
+	type pair struct{ lost, gained, shared, longer, mine int }
+	var pairs []pair
+	for i, line := range edit.Lost {
+		for j, gained := range edit.Gained {
+			if isRewordOf(gained, line) {
+				shared, inGained, inLine := sharedWords(gained, line)
+				p := pair{i, j, shared, max(inGained, inLine), 1}
+				if isMine(line) {
+					p.mine = 0
+				}
+				pairs = append(pairs, p)
+			}
+		}
+	}
+	slices.SortStableFunc(pairs, func(a, b pair) int { return cmp.Or(b.shared*a.longer-a.shared*b.longer, a.mine-b.mine) })
+	isReworded, left := make([]bool, len(edit.Lost)), make([][]string, len(edit.Gained))
+	for j, gained := range edit.Gained {
+		left[j] = bareWords(gained)
+	}
+	for _, p := range pairs {
+		if isReworded[p.lost] {
+			continue
+		}
+		words := bareWords(edit.Lost[p.lost])
+		rest := without(left[p.gained], words)
+		if shared := len(left[p.gained]) - len(rest); shared == len(words) || shared*2 > p.longer {
+			isReworded[p.lost], left[p.gained] = true, rest
+		}
+	}
+	return isReworded
+}
+
+// linePlaces are a text's lines, each with the heading it stands under
+func linePlaces(text string) []string {
+	heading, places := "", textLines(text)
+	for i, line := range places {
+		if strings.HasPrefix(line, "#") {
+			heading = line
+		}
+		places[i] = heading + "\n" + line
+	}
+	return places
+}
+
+func placesGained(was, now string) []string { return without(linePlaces(now), linePlaces(was)) }
+
+// lostTheirPlace says a copy of the line is gone from under a heading where every copy was somebody else's; beside one of mine there
+// nothing tells the two apart, and the count alone decides
+func lostTheirPlace(changes []textChange, held, lost []string, line string) bool {
+	return slices.ContainsFunc(lost, func(place string) bool {
+		if _, placed, _ := strings.Cut(place, "\n"); placed != line {
+			return false
+		}
+		theirs := 0
+		for _, c := range changes {
+			if c.Session != setterName() {
+				theirs += countOf(c.Places, place)
+			}
+		}
+		return theirs >= countOf(held, place)
+	})
 }
 
 // how many of the held copies of a line stand by somebody else's hand; a side takes out its own copies first
@@ -194,16 +268,21 @@ func isRewordOf(line, of string) bool {
 
 // how many of a line's words the other holds, each once, and how many words the two have
 func sharedWords(line, of string) (shared, inLine, inOf int) {
-	bare := func(text string) []string { return strings.Fields(strings.TrimLeft(text, "*# \t")) }
-	held, words := bare(line), bare(of)
-	inLine = len(held)
-	for _, word := range words {
-		if at := slices.Index(held, word); at >= 0 {
-			held = slices.Delete(held, at, at+1)
-			shared++
+	held, words := bareWords(line), bareWords(of)
+	return len(words) - len(without(words, held)), len(held), len(words)
+}
+
+func bareWords(line string) []string { return strings.Fields(strings.TrimLeft(line, "*# \t")) }
+
+// without is a list less the taken entries, each once
+func without(list, taken []string) []string {
+	left := slices.Clone(list)
+	for _, entry := range taken {
+		if at := slices.Index(left, entry); at >= 0 {
+			left = slices.Delete(left, at, at+1)
 		}
 	}
-	return shared, inLine, len(words)
+	return left
 }
 
 // textLines are a text's lines without what linear rewrites on a save: escapes, links, list numbers, bullets, blank lines

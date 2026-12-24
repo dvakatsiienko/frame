@@ -279,6 +279,16 @@ func TestASetThatDropsSomebodyElsesLinesNamesThem(t *testing.T) {
 		{"my own lines, cut after he moved one", "one\ntwo\nthree\nfour", "two\nthree\none\nfour", "one\nfour", ""},
 		{"one of two copies, one of them mine", "one\n* call the bank\ntwo", "one\n* call the bank\ntwo\n* call the bank", "one\ntwo\n* call the bank", ""},
 		{"both copies", "one\n* call the bank\ntwo", "one\n* call the bank\ntwo\n* call the bank", "one\ntwo\nmy line", "* call the bank"},
+		{"two lines like the one I add", "one", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays there", "the door is blue and stays shut"},
+		{"two lines like it, one closer", "one", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays shut now", "the door is blue and stays open"},
+		{"my own line reworded beside a line like it", "one\nthe door is blue and stays shut", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays there", "the door is blue and stays open"},
+		{"two lines, both in the one I add", "one", "one\n* call the bank today\n* write to the school", "one\n* call the bank today and write to the school", ""},
+		{"two lines, each with its new wording", "one", "one\nthe door is blue and stays open\nthe door is blue and stays shut", "one\nthe door is blue and stays ajar\nthe door is blue and stays there", ""},
+		{"his copy, under another heading", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# b\ntwo", "* call the bank"},
+		{"my copy, under another heading", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# b\n* call the bank\ntwo", ""},
+		{"both copies, under two headings", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n# b\ntwo", "* call the bank"},
+		{"his copy, moved under a third heading", "# a\n* call the bank\n# b\ntwo\n# c", "# a\n* call the bank\n# b\n* call the bank\ntwo\n# c", "# a\n* call the bank\n# b\ntwo\n# c\n* call the bank", ""},
+		{"a heading over two copies renamed", "# a\n* call the bank\n# b\ntwo", "# a\n* call the bank\n# b\n* call the bank\ntwo", "# a\n* call the bank\n# c\n* call the bank\ntwo", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

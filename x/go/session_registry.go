@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -97,6 +98,9 @@ func readSessions(dir string, isAsked func(registryEntry) bool) []registryEntry 
 // a write takes milliseconds, so a file torn for longer was cut by the end of its session
 const tornFresh = time.Minute
 
+// the desktop app is «Claude.app», and no session of cc's
+var claudeProgram = regexp.MustCompile(`(?i)(^|/)claude($|[^.a-z0-9])`)
+
 // isLeftover says a torn file is a dead session's: it is old, and its pid runs something else than claude now. age alone says
 // nothing, and neither does a ps that did not answer
 func isLeftover(file string, pid int) bool {
@@ -104,10 +108,11 @@ func isLeftover(file string, pid int) bool {
 	if err != nil || time.Since(info.ModTime()) < tornFresh || !pidAlive(pid) {
 		return false
 	}
-	// the program alone, never its arguments: half of what runs here names a file under ~/.claude
+	// the program alone, never its arguments: half of what runs here names a file under ~/.claude. cc titles its own process, and a
+	// background one adds words («claude bg-spare»)
 	ps, _ := run("", nil, "", "ps", "-o", "comm=", "-p", strconv.Itoa(pid))
-	program := strings.ToLower(strings.TrimSpace(ps.out))
-	return ps.ok && program != "" && filepath.Base(program) != "claude" && !strings.Contains(program, "/claude/")
+	program := strings.TrimSpace(ps.out)
+	return ps.ok && program != "" && !claudeProgram.MatchString(program)
 }
 
 // one field of another shape leaves the others read

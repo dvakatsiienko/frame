@@ -244,6 +244,9 @@ func TestATornFileLeftBehindHoldsNobodyUp(t *testing.T) {
 	}{
 		{"old, its pid another program's", "echo /usr/libexec/other", time.Hour, true},
 		{"old, its pid a claude's", "echo claude", time.Hour, false},
+		{"old, its pid a background claude's", "echo claude bg-spare", time.Hour, false},
+		{"old, its pid a claude's titled with a path", "echo 'claude --add-dir /Users/d/x'", time.Hour, false},
+		{"old, its pid the desktop app's", "echo /Applications/Claude.app/Contents/Helpers/chrome-native-host", time.Hour, true},
 		{"old, its pid a claude's by its versioned path", "echo /Users/d/.local/share/claude/versions/2.1.358", time.Hour, false},
 		{"old, its pid a tool's that names a claude folder", `case "$*" in *comm=*) echo bun ;; *) echo bun /Users/d/claude/x.ts ;; esac`, time.Hour, true},
 		{"old, ps gives no answer", "exit 1", time.Hour, false},
