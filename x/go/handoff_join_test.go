@@ -234,9 +234,10 @@ func TestHisLinesStandInTheHandoffWordForWord(t *testing.T) {
 		spoken(3, `"type":"attachment","attachment":{"type":"queued_command","prompt":"typed while it ran","origin":{"kind":"human"}}`),
 		spoken(4, `"type":"attachment","attachment":{"type":"queued_command","prompt":"sent from herdr","origin":{"kind":"plugin","name":"x-mod-stash","asUser":true}}`),
 		spoken(5, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked 2 asks. answer each\n- o2 🛎️ accepted from herdr: the lime button (your pick: pink) · his steer: «not lime»\n- o3 🛎️ accepted: a mark alone (your pick: c)"]}`),
+		spoken(5, `"type":"user","message":{"content":"💥 o5 is wrong, never merge it"},"origin":{"kind":"human"},"n":2`),
 		typedLine(6, "[ask] from Duet: where is the shelf"),
 		typedLine(7, `<hc from="t1">a peer through herdr`),
-		typedLine(8, "💥 o5 ticked: a notice"),
+		typedLine(8, "💥 o5 ticked"),
 		spoken(9, `"type":"user","message":{"content":"<cross-session-message from=\"a\">dima said «typed, a peer's quote»</cross-session-message>"},"origin":{"kind":"peer"}`),
 		spoken(10, `"type":"user","message":{"content":"a job's notice"},"origin":{"kind":"task-notification"}`),
 		spoken(11, `"type":"user","isMeta":true,"message":{"content":"a skill's body"}`),
@@ -247,7 +248,7 @@ func TestHisLinesStandInTheHandoffWordForWord(t *testing.T) {
 	body, got := w.writes(codieSID, "codie", newCST)
 	want := []string{", the prompt that started this thread: the brief that started codie",
 		": typed, with a # heading\n  # not a section\n  and its end", ": typed while it ran", ": sent from herdr",
-		", on «the lime button»: not lime", ", from Duet: [ask] from Duet: where is the shelf"}
+		", on «the lime button»: not lime", ": 💥 o5 is wrong, never merge it", ", from Duet: [ask] from Duet: where is the shelf"}
 	his := sectionText(body, hisLinesHeading)
 	entries := strings.Split(his, "\n- ")
 	if len(entries) != len(want) || got.data["hisLines"] != float64(len(want)) {
@@ -292,7 +293,7 @@ func TestHisLinesStandInTheHandoffWordForWord(t *testing.T) {
 func TestHisLinesPastTheRoomStandWholeInAFile(t *testing.T) {
 	t.Parallel()
 	w := newHandoffWorld(t)
-	paste := "paste " + strings.Repeat("щось ", 800) + "end of paste"
+	paste := "paste " + strings.Repeat("щось ", 1400) + "end of paste"
 	for i := range 17 {
 		text := fmt.Sprintf("line %02d %s", i, strings.Repeat("word ", 130))
 		if i == 9 {

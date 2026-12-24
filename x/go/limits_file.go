@@ -51,9 +51,11 @@ type limitLine struct {
 }
 
 var (
-	limitStamp  = regexp.MustCompile(`(?s)^\d{1,2} [A-Z][a-z]{2}(?: \d{4})?(?: \d{1,2}:\d{2})?, [^:\n]{1,60}: (.+)$`)
-	limitStrike = regexp.MustCompile(`(?s)^~~(.+)~~(.*)$`)
-	limitLift   = regexp.MustCompile(`lifted (\d{1,2} [A-Z][a-z]{2})(?: (\d{4}))?(?: (\d{1,2}:\d{2}))?`)
+	limitStamp = regexp.MustCompile(`(?s)^\d{1,2} [A-Z][a-z]{2}(?: \d{4})?(?: \d{1,2}:\d{2})?, [^:\n]{1,60}: (.+)$`)
+	// a strike alone takes no limit out: the word stands right after it, `~~…~~ lifted 25 Dec 15:10, dima`
+	limitStrike = regexp.MustCompile(`(?s)^~~(.+?)~~[\s,.:;(—–-]*lifted\b(.*)$`)
+	liftDay     = regexp.MustCompile(`\b(\d{1,2} [A-Z][a-z]{2})\b(?: (\d{4})\b)?(?:,? (\d{1,2}:\d{2}))?`)
+	liftDate    = regexp.MustCompile(`\b(\d{4}-\d{2}-\d{2})\b(?:,? (\d{1,2}:\d{2}))?`)
 	bulletHead  = regexp.MustCompile(`^(?:[-*+]|\d{1,2}[.)]) +`)
 	noneLine    = regexp.MustCompile(`(?i)^«?none»?\.?$`)
 )
@@ -64,6 +66,7 @@ func sameWords(text string) string {
 }
 
 // readLimits takes the lines of a file or of a section: a bullet opens one, a row under it belongs to it, a bare row is one of its own
+// a heading and a row with no letter or digit are no limit
 func readLimits(text string, now time.Time) (lines []limitLine) {
 	var raws []string
 	isOpen := false
@@ -72,10 +75,12 @@ func readLimits(text string, now time.Time) (lines []limitLine) {
 		switch {
 		case strings.TrimSpace(row) == "":
 			isOpen = false
-		case strings.HasPrefix(row, "#") || strings.HasPrefix(row, "<!--"):
+		case anyHeading.MatchString(row):
 			isOpen = false
 		case isOpen && (row[0] == ' ' || row[0] == '\t'):
 			raws[len(raws)-1] += "\n" + row
+		case !hasWords(row):
+			isOpen = false
 		default:
 			raws, isOpen = append(raws, strings.TrimSpace(row)), true
 		}
@@ -91,24 +96,25 @@ func readLimits(text string, now time.Time) (lines []limitLine) {
 
 func readLimit(raw string, now time.Time) limitLine {
 	line := limitLine{Raw: raw}
-	text := bulletHead.ReplaceAllString(raw, "")
+	text := strings.TrimSuffix(limitText(raw), unreadLift)
 	if struck := limitStrike.FindStringSubmatch(text); struck != nil {
-		line.IsStruck, text = true, struck[1]
-		if lift := limitLift.FindStringSubmatch(struck[2]); lift != nil {
+		line.IsStruck, text = true, limitText(struck[1])
+		if lift := liftDate.FindStringSubmatch(struck[2]); lift != nil {
+			if day, err := time.Parse(time.DateOnly, lift[1]); err == nil {
+				line.LiftedAt = liftTime(day.Format("2 Jan"), day.Format("2006"), lift[2], now)
+			}
+		} else if lift := liftDay.FindStringSubmatch(struck[2]); lift != nil {
 			line.LiftedAt = liftTime(lift[1], lift[2], lift[3], now)
 		}
-	}
-	if stamped := limitStamp.FindStringSubmatch(text); stamped != nil {
-		text = stamped[1]
 	}
 	line.Words = sameWords(text)
 	return line
 }
 
-// a lift with no hour holds to the end of its day; one with no year is the last such day
+// a lift holds to the end of its minute, one with no hour to the end of its day; one with no year is the last such day
 func liftTime(day, year, hour string, now time.Time) time.Time {
-	isWholeDay, isYearless := hour == "", year == ""
-	if isWholeDay {
+	isYearless := year == ""
+	if hour == "" {
 		hour = "23:59"
 	}
 	if isYearless {
@@ -121,10 +127,7 @@ func liftTime(day, year, hour string, now time.Time) time.Time {
 	if isYearless && at.After(now.AddDate(0, 0, 1)) {
 		at = at.AddDate(-1, 0, 0)
 	}
-	if isWholeDay {
-		at = at.Add(time.Minute)
-	}
-	return at
+	return at.Add(time.Minute)
 }
 
 // joinedLimits is what a handoff's section and the seat's file make together
@@ -137,8 +140,11 @@ type joinedLimits struct {
 	TakenOut []string
 }
 
+// what a lifted line ends with when the thread names it again and dima's words did not read: it binds in that handoff, the file takes none
+const unreadLift = " (lifted before; whether dima said it again was not read)"
+
 // joinLimits never drops a line that is not struck. saidAgain finds when dima said a struck line's words once more after its strike
-func joinLimits(section, file string, writer string, now time.Time, saidAgain func(words string, after time.Time) (time.Time, bool)) joinedLimits {
+func joinLimits(section, file string, writer string, now time.Time, saidAgain func(words string, after time.Time) (time.Time, bool, error)) joinedLimits {
 	var joined joinedLimits
 	open, struck := map[string]bool{}, map[string]limitLine{}
 	for _, line := range readLimits(file, now) {
@@ -155,25 +161,40 @@ func joinLimits(section, file string, writer string, now time.Time, saidAgain fu
 		if open[line.Words] || noneLine.MatchString(line.Words) {
 			continue
 		}
-		raw, by, at := line.Raw, writer, now
+		raw, by, at := strings.TrimSuffix(line.Raw, unreadLift), writer, now
 		if lifted, ok := struck[line.Words]; ok || line.IsStruck {
-			again, isAgain := time.Time{}, false
-			if ok && !line.IsStruck {
-				again, isAgain = saidAgain(line.Words, lifted.LiftedAt)
+			var again time.Time
+			var isAgain bool
+			var err error
+			// a lift that names no day may be newer than any word of his
+			if ok && !line.IsStruck && !lifted.LiftedAt.IsZero() {
+				again, isAgain, err = saidAgain(line.Words, lifted.LiftedAt)
+			}
+			if err != nil {
+				// a limit too many is cheaper than one lost, and nobody may put it in his mouth
+				open[line.Words] = true
+				joined.Section = append(joined.Section, stampedLimit(raw, writer, now)+unreadLift)
+				continue
 			}
 			if !isAgain {
 				joined.TakenOut = append(joined.TakenOut, line.Raw)
 				continue
 			}
-			by, at, raw = "dima", again, "- "+limitText(line.Raw)
+			by, at, raw = "dima", again, "- "+limitText(raw)
 		}
-		if !limitStamp.MatchString(bulletHead.ReplaceAllString(raw, "")) {
-			raw = "- " + at.Local().Format("2 Jan 15:04") + ", " + by + ": " + bulletHead.ReplaceAllString(raw, "")
-		}
+		raw = stampedLimit(raw, by, at)
 		open[line.Words] = true
 		joined.Section, joined.Added = append(joined.Section, raw), append(joined.Added, raw)
 	}
 	return joined
+}
+
+func stampedLimit(raw, by string, at time.Time) string {
+	text := bulletHead.ReplaceAllString(raw, "")
+	if limitStamp.MatchString(text) {
+		return raw
+	}
+	return "- " + at.Local().Format("2 Jan 15:04") + ", " + by + ": " + text
 }
 
 // a line's words as typed, without its day and name

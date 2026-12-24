@@ -192,11 +192,10 @@ func (s *threadSearch) fromHandoff(file string) error {
 	if err != nil {
 		return &Fail{Msg: "where its last handoff left off does not read: " + err.Error(), Next: "ls -la " + quote(handoffMarksDir())}
 	}
-	info, err := os.Stat(file)
-	if err != nil {
+	if _, err := os.Stat(file); err != nil {
 		return &Fail{Msg: err.Error(), Next: "x thread list"}
 	}
-	s.from, s.since = mark.start(file, info.Size())
+	s.from, s.since = mark.start(file)
 	s.handoff = mark.Handoff
 	return nil
 }

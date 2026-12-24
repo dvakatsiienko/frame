@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,8 +25,8 @@ const hisLinesDeadline = 5 * time.Second
 const cutLineEnd = 300
 
 var (
-	// a board notice sent under his name
-	tickNotice = regexp.MustCompile(`^\s*💥 o\d+ \S+`)
+	// what the board sends under his name for a press, the whole of it: with a word more it is his
+	tickNotice = regexp.MustCompile(`^\s*[^\s\w]+ o\d+ (?:ticked|replay)\s*$`)
 	// another app's hand on his keyboard: its lines open with a fleet tag
 	fromDuet = regexp.MustCompile(`^\s*\[(?:ask|done|answer|progress|escalate)\]`)
 )
@@ -43,23 +44,42 @@ type hisLines struct {
 // where a thread's last own handoff left off. bytes, never a time: a line he typed while a turn ran is written up to half a
 // minute after its own stamp, so a time would skip it
 type handoffMark struct {
-	Transcript string    `json:"transcript"`
-	Bytes      int64     `json:"bytes"`
-	At         time.Time `json:"at"`
-	Handoff    string    `json:"handoff"`
+	Transcript string `json:"transcript"`
+	Bytes      int64  `json:"bytes"`
+	// what stood right before that byte, hashed: another transcript under the same path has other bytes there
+	Before  string    `json:"before"`
+	At      time.Time `json:"at"`
+	Handoff string    `json:"handoff"`
 	// the file of limits the handoff was joined with, for a later writer that knows the handoff alone
 	Limits string `json:"limits,omitempty"`
 }
 
-// start is the byte a read begins at; a mark of another file, or past the end of this one, leaves its time alone
-func (m handoffMark) start(transcript string, size int64) (from int64, after time.Time) {
+// a line of his may be written this long after its own stamp
+const lateStamp = time.Minute
+
+// start is the byte a read begins at; a mark of another file, or of bytes this one does not hold, leaves its time alone
+func (m handoffMark) start(transcript string) (from int64, after time.Time) {
 	switch {
-	case m.Transcript == transcript && m.Bytes <= size:
+	case m.Transcript == transcript && m.Before != "" && m.Before == bytesBefore(transcript, m.Bytes):
 		return m.Bytes, after
 	case m.Transcript != "":
-		return 0, m.At
+		return 0, m.At.Add(-lateStamp)
 	}
 	return 0, after
+}
+
+// bytesBefore hashes what stands right before that byte, "" when the file does not reach it
+func bytesBefore(path string, at int64) string {
+	file, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	last := make([]byte, min(at, 512))
+	if _, err := file.ReadAt(last, at-int64(len(last))); err != nil && (err != io.EOF || at > 0) {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(last))[:16]
 }
 
 func handoffMarksDir() string { return filepath.Join(stateDir(), "threads", "handoff-marks") }
@@ -73,7 +93,10 @@ func readHandoffMark(session string) (handoffMark, error) {
 	if err == nil {
 		err = json.Unmarshal(raw, &mark)
 	}
-	return mark, err
+	if err != nil {
+		return handoffMark{}, err
+	}
+	return mark, nil
 }
 
 func writeHandoffMark(session string, mark handoffMark) error {
@@ -90,7 +113,7 @@ func readHisLines(transcript string, mark handoffMark, deadline time.Time) (hisL
 	if err != nil {
 		return found, err
 	}
-	from, after := mark.start(transcript, info.Size())
+	from, after := mark.start(transcript)
 	if found.End, err = lastLineEnd(transcript, from, info.Size()); err != nil {
 		return found, err
 	}
@@ -172,10 +195,11 @@ func isHisLine(row saidRow) bool {
 	return row.Via != "orbit" || row.Steer != ""
 }
 
-// hisLineTexts are the lines as a handoff and a print show them; a thread with a role was started by a brief, and it is named so
-func hisLineTexts(found hisLines, role string) (lines []string) {
+// hisLineTexts are the lines as a handoff and a print show them; the first prompt may be a brief or a handoff that started the thread, so
+// it is named by that
+func hisLineTexts(found hisLines) (lines []string) {
 	for i, row := range found.Rows {
-		if i == 0 && found.HasOpening && role != "" {
+		if i == 0 && found.HasOpening {
 			row.Via = "opening"
 		}
 		lines = append(lines, hisLineText(row))

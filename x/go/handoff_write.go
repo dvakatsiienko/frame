@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -22,6 +23,9 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 	body := readStdin()
 	if strings.TrimSpace(body) == "" {
 		return nil, usageFail("write takes the CST on stdin, and stdin was empty", "x handoff write --help")
+	}
+	if _, unclosed := shownRows(strings.Split(body, "\n")); unclosed >= 0 {
+		return nil, refuseKept(body, fmt.Sprintf("nothing is written: the code fence on line %d is never closed, so no heading below it reads", unclosed+1), "close it there, ", flags)
 	}
 	if missing := missingSections(body); len(missing) > 0 {
 		return nil, refuseWithoutSections(body, missing, flags)
@@ -71,6 +75,7 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 		} else if err != nil {
 			return "", &Fail{Msg: err.Error() + " — nothing was written", Next: "x handoff list"}
 		}
+		joined.settle(file)
 		// the old one goes only once the new one stands: a write that dies in between leaves two, never none
 		if replaced != nil {
 			_, release, err := takeHandoff(replaced.path)
@@ -92,7 +97,6 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 		return nil, err
 	}
 
-	joined.settle(file)
 	said, answer := writtenAnswer(n, path, replaced, taken, joined)
 	r.Done(said, "x handoff list")
 	return answer, nil

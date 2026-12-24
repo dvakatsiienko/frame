@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 )
@@ -26,7 +27,6 @@ const (
 
 var (
 	anyHeading   = regexp.MustCompile(`^(#{1,6})\s+(.*?)\s*#*\s*$`)
-	codeFence    = regexp.MustCompile("^\\s*(?:```|~~~)")
 	refusedName  = regexp.MustCompile(`^x-handoff-\d+\.md$`)
 	writtenFlags = []string{"audience", "author", "lane", "slug", "replaces"}
 )
@@ -38,26 +38,47 @@ type cstSection struct {
 	Text       string
 }
 
-// sectionOf finds a heading at any depth and in any case, outside a code fence; its section runs to the next heading as high,
-// or to another section of ours at any depth
-func sectionOf(rows []string, heading string) (cstSection, bool) {
-	at, isFenced := cstSection{Start: -1, End: len(rows)}, false
+func headingTitle(row string) (depth, title string) {
+	if found := anyHeading.FindStringSubmatch(row); found != nil {
+		return found[1], strings.ToLower(strings.Trim(found[2], "*`: "))
+	}
+	return "", ""
+}
+
+// shownRows says which rows stand in a code fence, and the row of one nobody closed, -1 for none. x's own section of dima's lines is
+// read as plain rows up to the next heading: a fence he pasted opens nothing there
+func shownRows(rows []string) (fenced []bool, unclosed int) {
+	plain := slices.Clone(rows)
 	for i, row := range rows {
-		if codeFence.MatchString(row) {
-			isFenced = !isFenced
-		}
-		found := anyHeading.FindStringSubmatch(row)
-		if isFenced || found == nil {
+		if _, title := headingTitle(row); title != hisLinesHeading {
 			continue
 		}
-		title := strings.ToLower(strings.Trim(found[2], "*`: "))
-		isOurs := slices.Contains([]string{limitsHeading, doubtsHeading, hisLinesHeading}, title)
-		if at.Start >= 0 && (isOurs || len(found[1]) <= len(at.Depth)) {
+		if above, _ := readFences(strings.Join(plain[:i+1], "\n")); above[i] {
+			continue
+		}
+		for k := i + 1; k < len(rows) && !anyHeading.MatchString(rows[k]); k++ {
+			plain[k] = ""
+		}
+	}
+	return readFences(strings.Join(plain, "\n"))
+}
+
+// sectionOf finds a heading at any depth and in any case, outside a code fence; its section runs to the next heading of any depth, so it
+// never swallows a part that stands lower
+func sectionOf(rows []string, heading string) (cstSection, bool) {
+	at := cstSection{Start: -1, End: len(rows)}
+	fenced, _ := shownRows(rows)
+	for i, row := range rows {
+		depth, title := headingTitle(row)
+		if fenced[i] || depth == "" {
+			continue
+		}
+		if at.Start >= 0 {
 			at.End = i
 			break
 		}
-		if at.Start < 0 && title == heading {
-			at.Start, at.Depth = i, found[1]
+		if title == heading {
+			at.Start, at.Depth = i, depth
 		}
 	}
 	if at.Start < 0 {
@@ -77,6 +98,18 @@ func missingSections(body string) (missing []string) {
 	return missing
 }
 
+// topOf is what stands above the first heading, and that heading's depth
+func topOf(body string) (top, depth string) {
+	rows := strings.Split(body, "\n")
+	fenced, _ := shownRows(rows)
+	for i, row := range rows {
+		if depth, _ := headingTitle(row); depth != "" && !fenced[i] {
+			return strings.Join(rows[:i], "\n"), depth
+		}
+	}
+	return body, "#"
+}
+
 // a bare bullet or a heading alone says nothing
 func hasWords(section string) bool {
 	return slices.ContainsFunc(strings.Split(section, "\n"), func(row string) bool {
@@ -87,15 +120,20 @@ func hasWords(section string) bool {
 // a thread short of context never types its handoff twice: the text waits in a file, and the refusal ends in the command that sends it
 func refuseWithoutSections(body string, missing []string, flags Flags) error {
 	var paste strings.Builder
+	_, depth := topOf(body)
 	for _, heading := range missing {
-		paste.WriteString("# " + heading + "\n- \n")
+		paste.WriteString(depth + " " + heading + "\n- \n")
 	}
-	msg := "nothing is written: the handoff has no line under «" + strings.Join(missing, "» and «") + "»\n" +
+	msg := "nothing is written: the handoff has no line right under «" + strings.Join(missing, "» and «") + "»\n" +
 		"limits: `- <day hour>, <who said it>: <what must not happen>`. doubts and dropped ways: one line of why each. nothing to say → type none under the heading"
-	dir := filepath.Join(stateDir(), "refused-handoffs")
-	file, err := keepRefused(dir, body)
+	return refuseKept(body, msg, "add there, with a line under each:\n"+paste.String(), flags)
+}
+
+// refuseKept: the fix is what to do in the kept text
+func refuseKept(body, msg, fix string, flags Flags) error {
+	file, err := keepRefused(filepath.Join(stateDir(), "refused-handoffs"), body)
 	if err != nil {
-		return usageFail(msg+"\nadd:\n"+paste.String()+"the text could not be kept: "+err.Error(), "x handoff write --help")
+		return usageFail(msg+"\nthe text could not be kept: "+err.Error()+"\n"+fix, "x handoff write --help")
 	}
 	var command strings.Builder
 	command.WriteString("x handoff write")
@@ -107,7 +145,7 @@ func refuseWithoutSections(body string, missing []string, flags Flags) error {
 	if flags["shared"] == true {
 		command.WriteString(" --shared")
 	}
-	return usageFail(msg+"\nyour text is kept in "+file+"; add there, with a line under each:\n"+paste.String()+"then run the next command, nothing is typed again", command.String()+" < "+quote(file))
+	return usageFail(msg+"\nyour text is kept in "+file+"; "+fix+"then run the next command, nothing is typed again", command.String()+" < "+quote(file))
 }
 
 func keepRefused(dir, body string) (string, error) {
@@ -131,7 +169,7 @@ type joinedHandoff struct {
 	Unread []string
 	limits joinedLimits
 	file   string
-	// the thread's own next mark; empty for a handoff written for another thread
+	// the mark to write: the thread's own, moved on, or another thread's, which only names its new file
 	session string
 	mark    handoffMark
 }
@@ -141,6 +179,8 @@ type continuedThread struct {
 	thread
 	Limits string
 	IsOwn  bool
+	// another thread's own mark, found by the handoff this one replaces
+	mark handoffMark
 }
 
 func continuedBy(n name, replaced *stored) (continuedThread, error) {
@@ -156,12 +196,16 @@ func continuedBy(n name, replaced *stored) (continuedThread, error) {
 	token := handoffToken(self.Role)
 	isMine := func(name string) bool { return cmp.Or(name, "any") == "any" || name == token }
 	if session != "" && isMine(n.Audience) && isMine(n.Author) {
-		return continuedThread{self, limitsPath(self), true}, nil
+		return continuedThread{thread: self, Limits: limitsPath(self), IsOwn: true}, nil
 	}
 	if replaced != nil {
 		if session, mark := markOfHandoff(replaced.file); session != "" {
-			return continuedThread{thread{SessionID: session}, mark.Limits, false}, nil
+			return continuedThread{thread: thread{SessionID: session}, Limits: mark.Limits, mark: mark}, nil
 		}
+		return continuedThread{}, fmt.Errorf("no thread's mark names %s", replaced.file)
+	}
+	if self.Role == "" && n.Audience == n.Author {
+		return continuedThread{}, fmt.Errorf("this one has no role, and says it is «%s»", n.Author)
 	}
 	reader := n.Audience
 	if reader == "any" {
@@ -174,7 +218,7 @@ func continuedBy(n name, replaced *stored) (continuedThread, error) {
 		}
 	}
 	if len(seats) == 1 {
-		return continuedThread{seats[0], limitsPath(seats[0]), false}, nil
+		return continuedThread{thread: seats[0], Limits: limitsPath(seats[0])}, nil
 	}
 	return continuedThread{}, fmt.Errorf("%s for «%s»", plural(len(seats), "live seat"), reader)
 }
@@ -204,7 +248,7 @@ func joinHandoff(body string, n name, file string, replaced *stored, now time.Ti
 	}
 	joined.joinLimitsOf(from, n, transcript, now, deadline)
 	joined.joinHisLines(from, file, replaced, transcript, now, deadline)
-	if !strings.Contains(joined.Body, markSentence) {
+	if top, _ := topOf(joined.Body); !strings.Contains(top, markSentence) {
 		joined.Body = markSentence + "\n\n" + joined.Body
 	}
 	return joined
@@ -226,22 +270,27 @@ func (j *joinedHandoff) joinLimitsOf(from continuedThread, n name, transcript st
 	}
 	rows := strings.Split(j.Body, "\n")
 	section, _ := sectionOf(rows, limitsHeading)
-	j.limits = joinLimits(section.Text, text, cmp.Or(n.Author, "any"), now, func(words string, after time.Time) (time.Time, bool) {
-		if transcript == "" {
-			return time.Time{}, false
+	allHis := sync.OnceValues(func() (hisLines, error) {
+		all, err := hisLines{}, errors.New("no transcript here")
+		if transcript != "" {
+			all, err = readHisLines(transcript, handoffMark{}, deadline)
 		}
-		all, err := readHisLines(transcript, handoffMark{}, deadline)
 		if err != nil {
-			// what dima said since is not known, and a limit too many is cheaper than one lost
-			j.Unread = append(j.Unread, "a lifted limit binds again, since dima's words were not read: "+err.Error())
-			return now, true
+			j.Unread = append(j.Unread, "a lifted limit named again binds in this handoff alone, since dima's words were not read: "+err.Error())
+		}
+		return all, err
+	})
+	j.limits = joinLimits(section.Text, text, cmp.Or(n.Author, "any"), now, func(words string, after time.Time) (time.Time, bool, error) {
+		all, err := allHis()
+		if err != nil {
+			return time.Time{}, false, err
 		}
 		for _, row := range slices.Backward(all.Rows) {
 			if row.At.After(after) && strings.Contains(sameWords(row.Text), words) {
-				return row.At, true
+				return row.At, true, nil
 			}
 		}
-		return time.Time{}, false
+		return time.Time{}, false, nil
 	})
 	lines := j.limits.Section
 	if len(lines) == 0 {
@@ -260,31 +309,45 @@ func withSection(rows []string, section cstSection, lines []string) string {
 }
 
 func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced *stored, transcript string, now, deadline time.Time) {
-	if transcript == "" {
-		if from.SessionID != "" {
-			j.Unread = append(j.Unread, "dima's words were not read: this thread has no transcript here")
+	lines, err := carriedLines(replaced)
+	if err != nil {
+		j.Unread = append(j.Unread, "the lines of dima's the replaced handoff held were not read: "+err.Error())
+	}
+	if replaced != nil && !from.IsOwn && from.SessionID != "" {
+		j.session, j.mark = from.SessionID, from.mark
+	}
+	isRead := false
+	switch {
+	case transcript != "":
+		mark, err := readHandoffMark(from.SessionID)
+		if err != nil {
+			j.Unread = append(j.Unread, "where the last handoff left off did not read, so dima's lines stand from the thread's start: "+err.Error())
 		}
+		found, err := readHisLines(transcript, mark, deadline)
+		if err != nil {
+			j.Unread = append(j.Unread, "dima's words were not read: "+err.Error())
+			lines = append(lines, "- not read: "+oneLine(err.Error())+". search "+home(transcript))
+			break
+		}
+		lines, isRead = append(lines, hisLineTexts(found)...), true
+		if from.IsOwn {
+			j.session = from.SessionID
+			j.mark = handoffMark{Transcript: transcript, Bytes: found.End, Before: bytesBefore(transcript, found.End), At: now, Limits: from.Limits}
+		}
+	case from.SessionID != "":
+		j.Unread = append(j.Unread, "dima's words were not read: this thread has no transcript here")
+	}
+	if lines == nil && transcript == "" {
 		return
 	}
-	var lines []string
-	mark, err := readHandoffMark(from.SessionID)
-	var found hisLines
-	if err == nil {
-		found, err = readHisLines(transcript, mark, deadline)
-	}
-	if err != nil {
-		j.Unread = append(j.Unread, "dima's words were not read: "+err.Error())
-		lines = []string{"- not read: " + oneLine(err.Error()) + ". search " + home(transcript)}
-	} else {
-		lines = append(carriedLines(replaced), hisLineTexts(found, from.Role)...)
-		j.HisLines = len(lines)
-		lines = j.fitted(lines, file)
-		if from.IsOwn {
-			j.session, j.mark = from.SessionID, handoffMark{Transcript: transcript, Bytes: found.End, At: now, Limits: from.Limits}
-		}
-	}
+	j.HisLines = len(lines)
+	lines = j.fitted(lines, file)
 	rows := strings.Split(j.Body, "\n")
 	if typed, ok := sectionOf(rows, hisLinesHeading); ok {
+		// what the writer typed there goes only for lines that were read
+		if !isRead && hasWords(typed.Text) {
+			lines = append(lines, typed.Text)
+		}
 		j.Body = withSection(rows, typed, lines)
 		return
 	}
@@ -299,13 +362,13 @@ func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced
 }
 
 // the lines the replaced handoff held and nobody took: it goes, they stay
-func carriedLines(replaced *stored) (lines []string) {
+func carriedLines(replaced *stored) (lines []string, err error) {
 	if replaced == nil {
-		return nil
+		return nil, nil
 	}
 	body, err := os.ReadFile(replaced.path)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	section, _ := sectionOf(strings.Split(string(body), "\n"), hisLinesHeading)
 	for row := range strings.SplitSeq(section.Text, "\n") {
@@ -315,7 +378,7 @@ func carriedLines(replaced *stored) (lines []string) {
 			lines[len(lines)-1] += "\n" + row
 		}
 	}
-	return lines
+	return lines, nil
 }
 
 // past the room every line stands whole in a file beside the handoff, and the section says where
