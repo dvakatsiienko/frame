@@ -482,6 +482,8 @@ const SCRIPT_PLACES: readonly Place[] = [
     'code the scripts share',
     'script/lib/agent-trailer.ts',
     'script/lib/bun-outdated.ts',
+    'script/lib/ci-go-ask.ts',
+    'script/lib/ci-go-reach.ts',
     'script/lib/commit-ledger.ts',
     'script/lib/commit-msg-lint.ts',
     'script/lib/commit-paths.ts',

@@ -1,0 +1,56 @@
+name: x go night
+
+# the whole Go suite on main, whatever changed: ci.yml skips it when a commit touches nothing on turbo.json's list, and a file missing
+# from that list would hide a break there and on the Mac. while the newest night here is not green, script/lib/ci-go-reach.ts runs the
+# suite at every landing.
+# never a job of ci.yml: `x lane push --wait-ci` takes a finished ci.yml run for the answer on lint and tests too.
+on:
+  schedule:
+    - cron: '43 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: x-go-night-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DO_NOT_TRACK: 1
+
+jobs:
+  x-go-night:
+    name: Test x, whole
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Install
+        run: bun ci
+
+      # the same tools as ci.yml's Go halves, job `x`: what is added there is added here
+      - name: Install git-crypt and zsh
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends git-crypt zsh
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.29.0
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: x/go/go.mod
+
+      # -count=1: setup-go brings back go's cache, and a replayed green would prove nothing
+      - name: Test x
+        run: bun run x-go:test -count=1

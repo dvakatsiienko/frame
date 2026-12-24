@@ -20,6 +20,47 @@ env:
   DO_NOT_TRACK: 1
 
 jobs:
+  # what this commit needs, asked before anything runs. no install: the script imports nothing from node_modules
+  reach:
+    name: what this commit reaches
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      actions: read
+      contents: read
+
+    outputs:
+      go: ${{ steps.go.outputs.go }}
+      badge: ${{ steps.badge.outputs.published }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Ask if the Go tests are needed
+        id: go
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun script/lib/ci-go-ask.ts
+
+      # which result the published badge shows; no answer draws it anew, and never reds this job
+      - name: Read the published badge
+        id: badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          git fetch -q --depth=1 origin badges
+          for result in success failure; do
+            bun script/badges-sync.ts --ci "$result" "/tmp/badge-$result"
+            if git show FETCH_HEAD:ci.svg | cmp -s - "/tmp/badge-$result/ci.svg"; then
+              echo "published=$result" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
   check:
     name: lint + typecheck
     runs-on: ubuntu-latest
@@ -126,11 +167,23 @@ jobs:
       - name: Test
         run: bun run test --shard=${{ matrix.shard }}/2
 
+      # they read every tracked file, so no list of changed paths can clear them: a key typed into a note is caught here, though the
+      # Go halves stay home. gates_test.go holds the names
+      - name: Test x, the tests of the whole repo
+        if: matrix.shard == 2
+        run: |
+          names=$(sed -n "s/^whole_repo_tests='\(.*\)'\$/\1/p" script/test-cpu-budget.sh)
+          [ -n "$names" ]
+          bun run x-go:test -run "^($names)\$"
+
   # its own job, so a red step in `check` never skips it: a red test file hid #67's go tests for
   # three verifier rounds. x's tests run every calls.json call, tty ones on a pty, lock a git-crypt
   # fixture worktree and source the zsh trace hook.
+  # skipped on one answer alone, a green first job's «not needed»: a red, cancelled or silent one runs them
   x:
     name: Test x, ${{ matrix.half }} half
+    needs: [reach]
+    if: ${{ !cancelled() && !(needs.reach.result == 'success' && needs.reach.outputs.go == 'not needed') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -176,11 +229,13 @@ jobs:
           list=$(grep -rhoE '^func Test[A-Z][A-Za-z0-9_]*' --include='*_test.go' x/go | cut -c6- | sort | awk 'NR % 2' | paste -sd '|' -)
           bun run x-go:test ${{ matrix.flag }} "^($list)\$"
 
-  # branch protection and x lane land-on-main read these two names; a half that failed, was cancelled or never ran reds its own
+  # branch protection and x lane land-on-main read these two names; a half that failed, was cancelled or never ran reds its own.
+  # off main both always run, since the merge takes only `success`. on main nothing waits for them, so each starts only to say red:
+  # its `if` names what is good, and all else starts it
   tested:
     name: check + typecheck + test
     needs: [check, test]
-    if: always()
+    if: always() && (github.ref != 'refs/heads/main' || needs.check.result != 'success' || needs.test.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -189,21 +244,31 @@ jobs:
 
   x-tested:
     name: Test x
-    needs: [x]
-    if: always()
+    needs: [reach, x]
+    if: >-
+      always() && (github.ref != 'refs/heads/main' || !(needs.x.result == 'success' ||
+      (needs.x.result == 'skipped' && needs.reach.result == 'success' && needs.reach.outputs.go == 'not needed')))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
     steps:
-      - run: '[ "${{ needs.x.result }}" = success ]'
+      - env:
+          HALVES: ${{ needs.x.result }}
+          REACH: ${{ needs.reach.result }}, ${{ needs.reach.outputs.go }}
+        run: |
+          echo "the Go halves: $HALVES; the first job: $REACH"
+          [ "$HALVES" = success ] || [ "$HALVES, $REACH" = 'skipped, success, not needed' ]
 
-  # The readme's ci badge in the repo's own style, redrawn after every main run. It lives on an
-  # orphan `badges` branch, one commit force-replaced each time, so a status never lands in
-  # main's history. A cancelled run is skipped: superseded is not failed.
+  # The readme's ci badge in the repo's own style, redrawn when a main run's result is not the
+  # one it shows. It lives on an orphan `badges` branch, one commit force-replaced each time, so
+  # a status never lands in main's history. A cancelled run is skipped: superseded is not failed.
   badge:
     name: ci badge
-    needs: [check, test, x]
-    if: always() && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [reach, check, test, x]
+    # a re-run of failed jobs keeps the first job's old answer, so any later attempt draws
+    if: >-
+      always() && !contains(needs.*.result, 'cancelled') && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (github.run_attempt != '1' || needs.reach.outputs.badge != (contains(needs.*.result, 'failure') && 'failure' || 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
