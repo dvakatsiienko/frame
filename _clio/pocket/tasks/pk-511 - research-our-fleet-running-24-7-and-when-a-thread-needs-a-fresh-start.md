@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T12:06:47Z'
+updated_date: '2026-12-24T12:14:49Z'
 field_updated_at:
-  content: '2026-12-24T12:06:47.484Z'
+  content: '2026-12-24T12:14:49.671Z'
 labels:
   - m
 dependencies: []
@@ -156,4 +156,8 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W48 (2026-12-24 14:02, dima, o8 steer): the auto second wind starts at 45 %, and at 55 % it asks harder. ❓ Are you sure you read the numbers correctly?
 - PK-511:W49 (2026-12-24 14:03, dima, o8): clarify your proposal first.
 - PK-511:W50 (2026-12-24 14:03, dima, o5 steer): crow judges with fresh eyes: ❓ a test drive?
+
+- PK-511:W51 (2026-12-24 14:14, dima, on the 45 % and 55 % warnings): it was my idea to make the first one a notice, a calm way to tell you that you have to second-wind. Your built-in compaction is immediate and can compact you in the middle of something important, as it did before you could write a handoff. That's why I designed the second wind in a graceful way: it first asks you in a suggestive way and warns you to prep properly, finish all the meaningful stuff, and then go to the second wind.
+- PK-511:W52 (2026-12-24 14:14, dima): the window is large, and that is my intention. You shouldn't rush to the second wind right at 45 %, but you should definitely do it inside this window, up to 55 %.
+- PK-511:W53 (2026-12-24 14:14, dima): going over 55 % is not good, and you even missed some handoffs.
 <!-- SECTION:NOTES:END -->
