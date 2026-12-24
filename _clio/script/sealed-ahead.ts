@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // x brief preflight's own words for a sealed spec whose recorded hash trails the ticket's newest sign
-const RESEAL_TEXT = 'sync the section to the re-sign';
+const RESEAL_TEXT = 'text moved since the seal';
 const STARTED_TEXT = 'main already carries a commit for';
 // preflight's words for a fetch that failed, so its main checks read the last one
 const STALE_TEXT = 'main not refreshed';
