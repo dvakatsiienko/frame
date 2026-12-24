@@ -101,6 +101,7 @@
       "id": "commit-run-json",
       "matrix": "json mode",
       "mode": "pipe",
+      "next": "x lane push --apply",
       "status": "ok"
     },
     {
@@ -580,7 +581,7 @@
   },
   "envelope": {
     "keys": "key order is not contract: compare parsed json, never bytes",
-    "next": "on failed, usage and confirm: the one command that moves the caller forward",
+    "next": "on failed, usage and confirm: the one command that moves the caller forward; on ok: the step that usually follows, when the verb names one",
     "raw": "a verb whose human view is raw text (completion) prints it raw on a pipe; --json or CLAUDECODE/AI_AGENT still give the envelope",
     "shape": "{ verb, x, ok, status, data | plan | error, next? } — one line of json on stdout, nothing else on stdout",
     "status": "ok → exit 0 · failed → exit 1 · usage → exit 2 · confirm → exit 4"

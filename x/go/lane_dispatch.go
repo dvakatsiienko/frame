@@ -614,7 +614,7 @@ func laneDispatch(r *Run, _ []string, flags Flags, planned any) (any, error) {
 	if len(left) > 0 {
 		return nil, &Fail{Msg: "dispatched, but " + strings.Join(left, "; and "), Next: "x thread list"}
 	}
-	r.Done("dispatched", plan.Window)
+	r.Done("dispatched; "+plan.Window, "")
 	if len(renames) == 0 {
 		return plan, nil
 	}

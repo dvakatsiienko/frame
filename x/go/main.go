@@ -385,7 +385,11 @@ func finishOK(m mode, name string, r *Run, data any) int {
 		return r.code
 	}
 	if m.json {
-		emit(name, kv{"data", data}, kv{"ok", true}, kv{"status", "ok"})
+		fields := []kv{{"data", data}}
+		if r.next != "" {
+			fields = append(fields, kv{"next", r.next})
+		}
+		emit(name, append(fields, kv{"ok", true}, kv{"status", "ok"})...)
 		return exits["ok"]
 	}
 	switch {

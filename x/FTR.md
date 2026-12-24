@@ -30,6 +30,7 @@
   - given any verb run with `--json` or into a pipe
   - when it ends
   - then stdout holds one envelope `{verb, ok, status, data}` and the exit code matches `ok`
+  - given a verb that worked and names a next step, then the envelope holds it as `next`, as the human view does
 - ✅ `--board` draws the human board where json is the default
   - given an agent env (`CLAUDECODE` set) or a pipe
   - when a verb runs with `--board`, `x fleet flow --board` among them
