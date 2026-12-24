@@ -203,6 +203,9 @@ func TestACutCommitTakesItsBumpBack(t *testing.T) {
 			if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, c.version) || !strings.Contains(held, c.version) || !strings.Contains(w.saw(t), "tests ") {
 				t.Errorf("exit %d, disk %s, HEAD %s, want 130 and %s on both\n%s", got.code, disk, held, c.version, got.stdout)
 			}
+			if says := strings.Contains(got.stderr, gitT(t, dir, "log", "-1", "--format=%h")+" stands"); says != (c.version == "1.2.4") {
+				t.Errorf("said it landed: %v\n%s", says, got.stderr)
+			}
 			if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "" {
 				t.Errorf("left staged: %q", staged)
 			}
