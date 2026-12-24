@@ -361,12 +361,12 @@ test('with herdr gone the last way back lights the screens itself, an older one 
       }
     })
     .not.toBe('');
-  // herdr is gone, so nobody reads its pipes: perl makes such a pipe, since bun holds the ends of its own
+  // herdr is gone, so nobody reads its pipes: python makes such a pipe, since bun holds the ends of its own
   const last = spawn(
-    'perl',
+    'python3',
     [
-      '-e',
-      '$SIG{PIPE} = "DEFAULT"; pipe(R, W); close R; open(STDOUT, ">&W"); open(STDERR, ">&W"); close W; exec @ARGV',
+      '-c',
+      'import os, signal, sys; signal.signal(signal.SIGPIPE, signal.SIG_DFL); r, w = os.pipe(); os.close(r); os.dup2(w, 1); os.dup2(w, 2); os.execv(sys.argv[1], sys.argv[1:])',
       '/bin/sh',
       ...wayBackArgs(beat, screens),
     ],
