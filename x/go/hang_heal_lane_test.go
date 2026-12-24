@@ -374,17 +374,20 @@ func TestHangLaneAHeldPingDueOnATornTickMutesNoPark(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		log  []quietLogLine
-		want string
+		// the torn tick, and the last minute of the sender's turn
+		torn, busy int64
+		want       string
 	}{
-		{"flushed right after", []quietLogLine{held, flushed}, "23 parked→clio-main"},
-		{"still held", []quietLogLine{held}, "13 held-ping→clio-main"},
+		{"flushed right after", []quietLogLine{held, flushed}, 12, 4, "23 parked→clio-main"},
+		{"still held", []quietLogLine{held}, 12, 4, "13 held-ping→clio-main"},
+		{"told in its turn, before the torn tick", []quietLogLine{held}, 20, 40, "12 held-ping→clio-main"},
 	} {
 		got := laneTicks(40, func(m int64) ([]hangSeen, laneFacts) {
 			s := laneThread("s1", "codie", m, 5, -1)
 			switch {
-			case m < 5:
+			case m != c.torn && m <= c.busy:
 				s.Status, s.StatusAt, s.Tail.LastWrite = "busy", t0-minuteMs, t0+m*minuteMs
-			case m == 12:
+			case m == c.torn:
 				s = hangSeen{SID: "s1", Pid: 7, IsTorn: true, Record: s.Record}
 			case m > 12:
 				s.StatusAt, s.Tail.LastWrite = t0+12*minuteMs+30_000, t0+12*minuteMs+30_000
