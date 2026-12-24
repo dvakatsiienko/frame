@@ -195,12 +195,10 @@ func pidAlive(pid int) bool {
 
 // each pid's start time as one ps reads it, in the registry's own form (utc, the c locale, spaces folded); nil when
 // ps does not answer, so a row stands on its live pid alone
-func procStarts(threads []thread, starts []string) map[int]string {
+func procStarts(entries []registryEntry) map[int]string {
 	pids := []string{}
-	for i, t := range threads {
-		if starts[i] != "" {
-			pids = append(pids, strconv.Itoa(t.Pid))
-		}
+	for _, e := range entries {
+		pids = append(pids, strconv.Itoa(e.Pid))
 	}
 	if len(pids) == 0 {
 		return map[int]string{}
@@ -300,54 +298,29 @@ func joinThreads(now time.Time, stored []thread) []thread {
 			}
 		}
 	}
-	threads, starts, from := []thread{}, []string{}, []string{}
-	// a registry file named by its pid that did not read whole: a torn write, never a gone session
+	threads, seen := []thread{}, map[string]bool{}
 	torn := map[int]bool{}
-	if dir := sessionsDir(); dir != "" {
-		files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-		for _, file := range files {
-			raw, err := os.ReadFile(file)
-			if err != nil || !json.Valid(raw) {
-				if pid, err := strconv.Atoi(strings.TrimSuffix(filepath.Base(file), ".json")); err == nil {
-					torn[pid] = true
-				}
-				continue
-			}
-			var entry struct {
-				SessionID string `json:"sessionId"`
-				Pid       int    `json:"pid"`
-				Name      string `json:"name"`
-				Cwd       string `json:"cwd"`
-				ProcStart string `json:"procStart"`
-			}
-			if json.Unmarshal(raw, &entry) != nil || entry.SessionID == "" || !pidAlive(entry.Pid) {
-				continue
-			}
-			start := strings.Join(strings.Fields(entry.ProcStart), " ")
-			key := entry.SessionID
-			if _, ok := records[key]; !ok && start != "" {
-				if old, ok := byProcess[strconv.Itoa(entry.Pid)+" "+start]; ok {
-					key = old
-				}
-			}
-			t := records[key]
-			t.SessionID, t.Pid, t.Name, t.Cwd, t.ProcStart = entry.SessionID, entry.Pid, entry.Name, entry.Cwd, start
-			if t.Role != "" {
-				t.At = now.UnixMilli()
-			}
-			threads, starts, from = append(threads, t), append(starts, start), append(from, key)
+	for _, entry := range readSessions(sessionsDir(), nil) {
+		if entry.state == sessionTorn {
+			torn[entry.Pid] = true
 		}
-	}
-	// a row outlives a crash and its pid comes back as another process, so a row's start time must be its pid's
-	running := procStarts(threads, starts)
-	kept, seen := threads[:0], map[string]bool{}
-	for i, t := range threads {
-		if starts[i] == "" || running == nil || running[t.Pid] == starts[i] {
-			kept = append(kept, t)
-			seen[t.SessionID], seen[from[i]] = true, true
+		if !entry.isAlive() {
+			continue
 		}
+		key := entry.SessionID
+		if _, ok := records[key]; !ok && entry.ProcStart != "" {
+			if old, ok := byProcess[strconv.Itoa(entry.Pid)+" "+entry.ProcStart]; ok {
+				key = old
+			}
+		}
+		t := records[key]
+		t.SessionID, t.Pid, t.Name, t.Cwd, t.ProcStart = entry.SessionID, entry.Pid, entry.Name, entry.Cwd, entry.ProcStart
+		if t.Role != "" {
+			t.At = now.UnixMilli()
+		}
+		threads = append(threads, t)
+		seen[t.SessionID], seen[key] = true, true
 	}
-	threads = kept
 	// a record never seen live waits out its launch; one seen live (its start known) stays only through a torn read
 	for sid, t := range records {
 		isWaiting := now.Sub(time.UnixMilli(t.At)) < threadLaunchWait
@@ -443,32 +416,12 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 }
 
 // a thread once seen running whose process ended; a summon's record waiting for its session has no pid yet
-func (t thread) isGone() bool { return t.Pid > 0 && !pidAlive(t.Pid) }
-
-func sessionLive(sid string) bool {
-	_, isLive := liveNames()[sid]
-	return isLive
-}
-
-// every live session's own cc name, by its id
-func liveNames() map[string]string {
-	names := map[string]string{}
-	dir := sessionsDir()
-	if dir == "" {
-		return names
+func (t thread) isGone() bool {
+	if t.Pid <= 0 || !pidAlive(t.Pid) || t.ProcStart == "" {
+		return t.Pid > 0 && !pidAlive(t.Pid)
 	}
-	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	for _, file := range files {
-		var entry struct {
-			SessionID string `json:"sessionId"`
-			Pid       int    `json:"pid"`
-			Name      string `json:"name"`
-		}
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID != "" && pidAlive(entry.Pid) {
-			names[entry.SessionID] = entry.Name
-		}
-	}
-	return names
+	running := procStarts([]registryEntry{{Pid: t.Pid}})
+	return running != nil && running[t.Pid] != t.ProcStart
 }
 
 // brief summon and lane dispatch write a thread's role, lane and ticket under its session id, before it runs; a summon's id

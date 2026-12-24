@@ -437,34 +437,15 @@ func statsLiveGap(dir string, live map[string]int, rows []turnRow, now time.Time
 	return last.End
 }
 
-// the live threads, sid → pid, from the session registry: an entry counts while its pid runs and that pid's start time is
-// the one the entry recorded, since this mac reuses a pid within minutes and a kill -9 leaves its entry behind; one ps
-// for them all, and with no ps answer an entry stands on its live pid, as thread list does
+// the live threads, sid → pid, and the name of each whose pid still runs
 func statsLive(sessions string) (map[string]int, map[string]string) {
 	live, names := map[string]int{}, map[string]string{}
-	if sessions == "" {
-		return live, names
-	}
-	files, _ := filepath.Glob(filepath.Join(sessions, "*.json"))
-	threads, starts := []thread{}, []string{}
-	for _, file := range files {
-		var entry struct {
-			SessionID string `json:"sessionId"`
-			Pid       int    `json:"pid"`
-			ProcStart string `json:"procStart"`
-			Name      string `json:"name"`
+	for _, e := range readSessions(sessions, nil) {
+		if e.isAlive() {
+			live[e.SessionID] = e.Pid
 		}
-		if raw, err := os.ReadFile(file); err != nil || json.Unmarshal(raw, &entry) != nil || entry.SessionID == "" || !pidAlive(entry.Pid) {
-			continue
-		}
-		threads = append(threads, thread{Pid: entry.Pid, SessionID: entry.SessionID})
-		names[entry.SessionID] = entry.Name
-		starts = append(starts, strings.Join(strings.Fields(entry.ProcStart), " "))
-	}
-	running := procStarts(threads, starts)
-	for i, t := range threads {
-		if starts[i] == "" || running == nil || running[t.Pid] == starts[i] {
-			live[t.SessionID] = t.Pid
+		if e.state != sessionTorn && pidAlive(e.Pid) {
+			names[e.SessionID] = e.Name
 		}
 	}
 	return live, names

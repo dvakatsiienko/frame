@@ -12,7 +12,6 @@ import (
 	"math"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -453,25 +452,6 @@ func syncWait() time.Duration {
 	return asLongAsItLives
 }
 
-type sessionEntry struct {
-	SessionID string `json:"sessionId"`
-	Name      string `json:"name"`
-	Pid       int    `json:"pid"`
-	Status    string `json:"status"`
-}
-
-// a live session as cc's own registry holds it; empty when none reads
-func registeredSession(sid string) sessionEntry {
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
-	for _, file := range files {
-		var entry sessionEntry
-		if raw, err := os.ReadFile(file); err == nil && json.Unmarshal(raw, &entry) == nil && entry.SessionID == sid && pidAlive(entry.Pid) {
-			return entry
-		}
-	}
-	return sessionEntry{}
-}
-
 // clearThreadTicket takes a landed ticket off each thread record that names it, so its display drops the unit; a title that
 // only spells the role name for a ticket goes with it, or the landed ticket would stay in the name. best effort, since a
 // merged lane stands whatever its store says
@@ -694,7 +674,7 @@ func isInputBoxEmpty(terminal string) (bool, error) {
 // the herdr terminal a session runs in, and whether its claude is between turns; "" when herdr holds none. a turn that ended
 // with background shells running reads as working in herdr, as shell in cc's registry. an error is a herdr that did not answer, so
 // whether it holds the session is not known; a machine with no herdr holds none
-func herdrTerminalOf(session sessionEntry) (address string, isIdle bool, err error) {
+func herdrTerminalOf(session registryEntry) (address string, isIdle bool, err error) {
 	bin := hcBin()
 	if session.Pid == 0 || bin == "" {
 		return "", false, nil

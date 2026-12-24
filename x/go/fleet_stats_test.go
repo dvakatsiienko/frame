@@ -31,7 +31,7 @@ func newStatsWorld(t *testing.T) statsWorld {
 // the session registry's entry for a pid, naming the thread it runs, with the start time ps reads for that pid now
 func (w statsWorld) live(pid int, sid string) {
 	w.t.Helper()
-	start := procStarts([]thread{{Pid: pid}}, []string{"x"})[pid]
+	start := procStarts([]registryEntry{{Pid: pid}})[pid]
 	w.entry(pid, sid, start)
 }
 
@@ -92,7 +92,7 @@ func TestFleetStatsSkip(t *testing.T) {
 	t.Parallel()
 	w := newStatsWorld(t)
 	w.busy()
-	start := procStarts([]thread{{Pid: os.Getpid()}}, []string{"x"})[os.Getpid()]
+	start := procStarts([]registryEntry{{Pid: os.Getpid()}})[os.Getpid()]
 	raw, _ := json.Marshal(map[string]any{"name": "🐦‍⬛ crow", "pid": os.Getpid(), "procStart": start, "sessionId": "crow"})
 	if err := os.WriteFile(filepath.Join(w.sessions, "1.json"), raw, 0o644); err != nil {
 		t.Fatal(err)

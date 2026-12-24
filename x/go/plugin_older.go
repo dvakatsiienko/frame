@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -30,21 +29,12 @@ func olderCopies(cacheDir, to string) []ordered {
 	slices.SortFunc(versions, func(a, b version) int { return a.at.Compare(b.at) })
 
 	older := []ordered{}
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
-	slices.Sort(files)
-	for _, file := range files {
-		var session struct {
-			Name      string `json:"name"`
-			ID        string `json:"sessionId"`
-			Pid       int    `json:"pid"`
-			StartedAt int64  `json:"startedAt"`
-		}
-		raw, err := os.ReadFile(file)
-		if err != nil || json.Unmarshal(raw, &session) != nil || !pidAlive(session.Pid) {
+	for _, session := range readSessions(sessionsDir(), nil) {
+		if !session.isAlive() {
 			continue
 		}
 		loaded := time.UnixMilli(session.StartedAt)
-		reload, read := lastReload(session.ID)
+		reload, read := lastReload(session.SessionID)
 		if reload.After(loaded) {
 			loaded = reload
 		}
@@ -55,7 +45,7 @@ func olderCopies(cacheDir, to string) []ordered {
 			}
 		}
 		if held != to {
-			older = append(older, ordered{{"session", cmp.Or(session.Name, session.ID)}, {"version", held}})
+			older = append(older, ordered{{"session", cmp.Or(session.Name, session.SessionID)}, {"version", held}})
 		}
 	}
 	return older

@@ -107,9 +107,11 @@ type hangSeen struct {
 	WaitingFor string
 	StatusAt   int64
 	Alive      bool
-	Record     *thread
-	Tail       hangTail
-	Words      func() herdrDialog
+	// its file did not read whole, so only its pid is known, and by it its record
+	IsTorn bool
+	Record *thread
+	Tail   hangTail
+	Words  func() herdrDialog
 }
 
 // a blocked herdr terminal: what it asks, its address, its pane name and the tab it sits in ("" for a pane with no tab)
@@ -143,7 +145,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 	// a wing or tilde that is gone reads nothing: its members' events go to main, and their dialogs too while it stands on one
 	isOwnerLive, isOwnerOnDialog := map[string]bool{}, map[string]bool{}
 	for _, s := range seen {
-		if s.Alive && s.Record != nil {
+		if (s.Alive || s.IsTorn) && s.Record != nil {
 			isOwnerLive[ownerLabel(*s.Record)] = true
 			isOwnerOnDialog[ownerLabel(*s.Record)] = s.Status == "waiting" && hangDialogs[s.WaitingFor] != ""
 		}
@@ -182,8 +184,16 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		isLive[s.SID] = isLive[s.SID] || s.Alive
 	}
 	for _, s := range seen {
+		// a torn read says nothing of its thread: the row stands as it was, what it told with it
 		old, had := before[s.SID]
 		if !s.Alive && isLive[s.SID] {
+			continue
+		}
+		// a torn read says nothing of its thread: the row stands as it was, what it told with it
+		if s.IsTorn {
+			if had {
+				next.Rows = append(next.Rows, old)
+			}
 			continue
 		}
 		// x's refresh drops a dead thread's record, so a crash is named from the watcher's own memory of it
@@ -498,43 +508,23 @@ func hangSeeAll() ([]hangSeen, error) {
 	for i := range store.Threads {
 		bySID[store.Threads[i].SessionID] = &store.Threads[i]
 	}
-	files, _ := filepath.Glob(filepath.Join(sessionsDir(), "*.json"))
 	var seen []hangSeen
-	var pids []thread
-	var starts []string
-	for _, file := range files {
-		var reg struct {
-			Pid             int    `json:"pid"`
-			ProcStart       string `json:"procStart"`
-			SessionID       string `json:"sessionId"`
-			Name            string `json:"name"`
-			Status          string `json:"status"`
-			WaitingFor      string `json:"waitingFor"`
-			StatusUpdatedAt int64  `json:"statusUpdatedAt"`
-		}
-		raw, err := os.ReadFile(file)
-		if err != nil || json.Unmarshal(raw, &reg) != nil || reg.SessionID == "" {
-			continue
-		}
-		s := hangSeen{SID: reg.SessionID, Pid: reg.Pid, Name: reg.Name, Status: reg.Status, WaitingFor: reg.WaitingFor,
-			StatusAt: reg.StatusUpdatedAt, Alive: pidAlive(reg.Pid), Record: bySID[reg.SessionID]}
-		seen = append(seen, s)
-		pids, starts = append(pids, thread{Pid: reg.Pid}), append(starts, strings.Join(strings.Fields(reg.ProcStart), " "))
-	}
-	// a pid outlives its session as another process: a live pid whose start is not the entry's is a dead entry
-	running := procStarts(pids, starts)
-	kept := seen[:0]
-	for i, s := range seen {
-		if s.Alive && starts[i] != "" && running != nil && running[s.Pid] != starts[i] {
-			s.Alive = false
-		}
+	for _, e := range readSessions(sessionsDir(), nil) {
+		s := hangSeen{SID: e.SessionID, Pid: e.Pid, Name: e.Name, Status: e.Status, WaitingFor: e.WaitingFor,
+			StatusAt: e.StatusUpdatedAt, Alive: e.isAlive(), IsTorn: e.state == sessionTorn, Record: bySID[e.SessionID]}
 		// a live thread with no record is no fleet member; a dead one is named from the watcher's memory
 		if s.Alive && s.Record == nil {
 			continue
 		}
-		kept = append(kept, s)
+		if s.IsTorn {
+			i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.Pid == e.Pid })
+			if i < 0 || !pidAlive(e.Pid) {
+				continue
+			}
+			s.SID, s.Record = store.Threads[i].SessionID, &store.Threads[i]
+		}
+		seen = append(seen, s)
 	}
-	seen = kept
 	for i := range seen {
 		s := &seen[i]
 		if !s.Alive {
