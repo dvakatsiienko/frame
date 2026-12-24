@@ -91,6 +91,44 @@ describe('a siesta runs wishkeeper or logs why not', () => {
     expect(out.status).toBe(0);
   });
 
+  test('a skipped read leaves the read stamp, a real one moves it to its open', () => {
+    const home = fixtureHome();
+    const read = join(home, '.local/state/clio/siesta-read');
+    const old = new Date(Date.now() - 5 * 3_600_000)
+      .toLocaleString('sv')
+      .replace(' ', 'T');
+    writeFileSync(read, `${ old }\n`);
+    run(home, [ 'open' ]);
+    run(home, [ 'skip', 'known reds' ]);
+    run(home, [ 'card' ]);
+    const next = run(home, [ 'open' ]).stdout;
+    expect(next).toContain(`last full read: ${ old }`);
+    expect(next).toContain('over 4 h unread');
+    const dir = join(home, '.claude/projects/-x');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, `${ SID }.jsonl`),
+      JSON.stringify({
+        message: {
+          content: [
+            {
+              input: { subagent_type: 'wishkeeper' },
+              name:  'Agent',
+              type:  'tool_use',
+            },
+          ],
+        },
+        timestamp: new Date(Date.now() + 1000).toISOString(),
+        type:      'assistant',
+      }),
+    );
+    run(home, [ 'card' ], '', { CLAUDE_CODE_SESSION_ID: SID });
+    expect(
+      new Date(readFileSync(read, 'utf8').trim()).getTime(),
+    ).toBeGreaterThan(Date.now() - 60_000);
+    expect(run(home, [ 'open' ]).stdout).not.toContain('over 4 h unread');
+  });
+
   test('a next open clears the last skip', () => {
     const home = fixtureHome();
     run(home, [ 'open' ]);

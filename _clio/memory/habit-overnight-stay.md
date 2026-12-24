@@ -6,6 +6,6 @@ dima, 2026-12-14 16:52 (PK-496:W9): a small habit for the 24 h clio, v1: wheneve
 - **every member stops before the park, crow included; only clio stays** (dima, 2026-12-14 21:14: «I expected you stopped everyone before going to 24-hour mode»): a lane whose agreed scope is done stops at once, with or without the park
 - **keep hot pings stay on through the night**, capped by the probe's own limit
 - **no question dialog waits on him**: a turn that needs his word parks the ask in orbit and goes on
-- **a woken turn does no day work**: a keep-hot ping or a 🔋 burn nudge gets one emoji, never a sentence; only a ⚠️ hazard earns a line (dima's yes, 2026-12-15)
+- **a woken turn does no day work**: one emoji, never a sentence; a line only when something waits for him, went live or could hurt him (`rules/fleet-output-format.md`)
 - the Mac stays awake by his habit (dima, 17:04: «I almost always keep Mac on»), so no `caffeinate`
 - **next morning**: read the pings and the cache misses, one 🟢/🔴 line to him

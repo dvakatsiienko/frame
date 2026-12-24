@@ -79,7 +79,7 @@ brief says which, and when it does not, ask once, up front.
   the `x:cmt` shape, because the squash commit takes the title and body verbatim. its body follows
   `mattpocock-skills:pr` in ≤ ~25 lines, with `- ticket: <id>` and never a closing keyword (clio closes after the merge, `x:cmt`).
   paste the url in your chat and your ping.
-- **on `main`**: a quick lane commits as it goes, its dispatch pick the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, never a hand merge; «round N» goes to sixth sense alone (dima, 2026-11-03); dima mode commits only on his word. a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
+- **on `main`**: a quick lane commits as it goes, its dispatch pick the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, never a hand merge; a piece that can lose dima's words (a ticket, the vault, a chat) or anyone's commit sends its «final» on the branch and lands after sixth sense's clean, and only a fix for a fault already live lands first (dima, 2026-12-24); «round N» goes to sixth sense alone (dima, 2026-11-03); dima mode commits only on his word. a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
   takes only your paths in a dirty shared checkout; when your change sits on someone's uncommitted hunks
   you cannot separate, carry them and name them in the body.
 - **the merge is clio's**, on sixth sense's clean (dima, 2026-10-22): one merge to main costs 6 prod deploys.
