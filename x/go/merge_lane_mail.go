@@ -92,7 +92,8 @@ type holdJudge struct {
 	lanes   map[string]bool
 	reads   []unreadRead
 	records []thread
-	live    map[string]bool
+	// each live session by its id and by its name: a /clear moves it to a new id
+	live map[string]bool
 }
 
 func newHoldJudge(landing, ticket string, reads []unreadRead, records, threads []thread) holdJudge {
@@ -103,8 +104,9 @@ func newHoldJudge(landing, ticket string, reads []unreadRead, records, threads [
 		}
 	}
 	for _, t := range threads {
-		j.live[t.SessionID] = t.SessionID != ""
+		j.live[t.SessionID], j.live[nameKey(t.Name)] = true, true
 	}
+	delete(j.live, "")
 	return j
 }
 
@@ -143,7 +145,7 @@ func (j holdJudge) ends(l, hold reachedLine) bool {
 	switch {
 	case l.isTo(sid, name):
 		return true
-	case j.live[sid]:
+	case j.live[sid] || j.live[nameKey(name)]:
 		return false
 	case hold.Lane != "":
 		return l.Lane == hold.Lane
