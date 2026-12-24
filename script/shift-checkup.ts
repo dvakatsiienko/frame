@@ -63,7 +63,10 @@ const checks: Check[] = [
       const plain = hookOut(crewHook, transcript('/clio:boot'));
       if (plain.includes('STOP'))
         return 'a STOP line for a non-crew session (red case)';
-      if (!plain.includes('the transcript: '))
+      if (
+        !plain.includes('the transcript: ') ||
+        plain.includes('x did not answer')
+      )
         return 'prints no limits, no lines and no transcript for a non-crew session';
 
       return true;

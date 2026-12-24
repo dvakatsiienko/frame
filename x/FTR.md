@@ -605,8 +605,8 @@
 - ⬜ after a compaction a thread meets what binds it and what dima said, from disk (FRM-793)
   - given `crew-recompact.sh` with a session, then a member's contract line comes first, then the open lines of the seat's limits file, then dima's lines since its last own handoff, then the transcript's path; a thread with no role gets his lines and the path
   - given more than fits under 9,000 characters, then the newest limits and lines stand whole, and his lines stand whole in `his-lines-after-compaction.md` in the session's folder; limits past the room name how many stand and where the rest is
-  - given a transcript, a limits file or `threads.json` that does not read, or an x that does not answer, then the hook still ends with exit 0 and says what was not read
-  - decision: `x thread after-compaction` is hidden, the hook alone calls it. claude code cuts each hook's text at 10,000 characters, each hook on its own (measured, 24 Dec)
+  - given a transcript, its last line, a limits file, a handoff mark or `threads.json` that does not read, a thread with no row there, or an x that does not answer, then the hook still ends with exit 0 and says what was not read
+  - decision: `x thread after-compaction` is hidden, the hook alone calls it, from the main checkout, since a worktree's own x may lack the verb. claude code cuts each hook's text at 10,000 characters, each hook on its own (measured, 24 Dec)
 - ✅ `x handoff write --replaces` folds a thread into one file
   - given a pending handoff of the same thread
   - when `write --replaces <slug>` runs

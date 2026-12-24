@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
 // what a thread meets right after a compaction, straight from disk: what binds its seat, and dima's lines its summary may have lost.
@@ -33,26 +32,29 @@ func afterCompaction(session, transcript string, now time.Time) string {
 		unread = append(unread, "which seat this thread holds was not read, so no limits stand here: "+oneLine(err.Error()))
 	} else if i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.SessionID == session }); i >= 0 {
 		seat = store.Threads[i]
+	} else {
+		unread = append(unread, "this thread has no row in "+home(threadStorePath())+", so nobody knows its seat and no limits stand here")
 	}
 	foot := "the transcript: " + cmp.Or(transcript, "not found") + ". search it before you say why something was chosen."
-	room := compactionRoom - utf8.RuneCountInString(foot) - 1
+	room := compactionRoom - utf16Size(foot) - 1
 
 	var parts []string
 	add := func(rows ...string) {
 		part := strings.Join(rows, "\n")
 		parts = append(parts, part)
-		room -= utf8.RuneCountInString(part) + 2
+		room -= utf16Size(part) + 2
 	}
 	if path := limitsPath(seat); path != "" {
 		text, err := readLimitsFile(path)
 		if err != nil {
 			unread = append(unread, "the limits that bind this seat were not read: "+oneLine(err.Error()))
 		} else {
-			// his lines keep a little room of their own, their place on disk at least
-			add(openLimitRows(text, path, room-900, now)...)
+			// his lines keep a little room of their own: their place on disk, and the newest at least cut
+			add(openLimitRows(text, path, room-1300, now)...)
 		}
 	}
-	his, err := hisLinesSince(session, transcript, now)
+	his, doubts, err := hisLinesSince(session, transcript, now)
+	unread = append(unread, doubts...)
 	switch {
 	case err != nil:
 		unread = append(unread, "dima's words since your last handoff were not read: "+oneLine(err.Error()))
@@ -60,7 +62,7 @@ func afterCompaction(session, transcript string, now time.Time) string {
 		add("no line of dima's was found here since your last handoff.")
 	default:
 		head := "dima's lines since your last handoff, word for word, newer than your summary and any ⏳ block:"
-		rows, err := fittedInFile(his, compactionLinesFile(session, transcript), room-utf8.RuneCountInString(head)-len(strings.Join(unread, ""))-100)
+		rows, err := fittedInFile(his, compactionLinesFile(session, transcript), room-utf16Size(head)-len(strings.Join(unread, ""))-100)
 		if err != nil {
 			unread = append(unread, "his older lines found no file, search the transcript for them: "+oneLine(err.Error()))
 		}
@@ -90,21 +92,27 @@ func openLimitRows(text, path string, room int, now time.Time) []string {
 		return []string{"no limit binds this seat now, by " + path}
 	}
 	head := "limits that bind now, whatever the summary says (" + path + "):"
-	shown, isAll := fitLines(open, room-utf8.RuneCountInString(head)-len(path)-80)
+	shown, isAll := fitLines(open, room-utf16Size(head)-len(path)-80)
 	if !isAll {
 		head += fmt.Sprintf("\n- %d of the %d stand here, the newest; read the rest in %s", len(shown), len(open), path)
 	}
 	return append([]string{head}, shown...)
 }
 
-func hisLinesSince(session, transcript string, now time.Time) ([]string, error) {
+func hisLinesSince(session, transcript string, now time.Time) (lines, doubts []string, err error) {
 	if transcript == "" {
-		return nil, errors.New("this thread has no transcript here")
+		return nil, nil, errors.New("this thread has no transcript here")
 	}
 	// a mark that does not read means from the start: too many of his lines are cheaper than one lost
-	mark, _ := readHandoffMark(session)
+	mark, err := readHandoffMark(session)
+	if err != nil {
+		doubts = append(doubts, "where your last handoff left off did not read, so dima's lines stand from the thread's start: "+oneLine(err.Error()))
+	}
 	found, err := readHisLines(transcript, mark, now.Add(hisLinesDeadline))
-	return hisLineTexts(found), err
+	if found.IsCutShort {
+		doubts = append(doubts, "the transcript's last line is broken: if it was dima's, his words there were not read")
+	}
+	return hisLineTexts(found), doubts, err
 }
 
 func compactionLinesFile(session, transcript string) string {

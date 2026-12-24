@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf16"
 )
 
@@ -117,9 +118,19 @@ func TestAfterACompactionAFaultIsSaid(t *testing.T) {
 		t.Errorf("no transcript:\n%s", said)
 	}
 	w.says(codieSID, typedLine(1, "his line"), `{"type":"user","mess`)
-	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, ": his line") || !strings.Contains(said, "build nothing") {
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, ": his line") || !strings.Contains(said, "build nothing") || !strings.Contains(said, "last line is broken") {
 		t.Errorf("a last line cut in half:\n%s", said)
 	}
+	write(t, filepath.Join(w.state, "threads", "handoff-marks", codieSID+".json"), "{half")
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "where your last handoff left off did not read") || !strings.Contains(said, ": his line") {
+		t.Errorf("a mark that does not read:\n%s", said)
+	}
+	threads := read(t, filepath.Join(w.home, "threads.json"))
+	write(t, filepath.Join(w.home, "threads.json"), `{"v":1,"threads":[]}`)
+	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "nobody knows its seat") || !strings.Contains(said, ": his line") {
+		t.Errorf("a thread with no row:\n%s", said)
+	}
+	write(t, filepath.Join(w.home, "threads.json"), threads)
 	if err := os.Remove(file); err != nil {
 		t.Fatal(err)
 	}
@@ -141,5 +152,37 @@ func TestAfterACompactionAFaultIsSaid(t *testing.T) {
 	}
 	if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, "x did not answer") || !strings.Contains(said, w.transcript(codieSID)) {
 		t.Errorf("an x that fails:\n%s", said)
+	}
+}
+
+// limits that fill the print, and a newest line of any length and script: some of it always stands, under claude code's own count
+func TestAfterACompactionTheNewestLineAlwaysShows(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	var many strings.Builder
+	for i := range 300 {
+		fmt.Fprintf(&many, "- 24 Dec 14:26, dima: limit %03d %s\n", i, strings.Repeat("word ", 10))
+	}
+	write(t, filepath.Join(w.state, "lanes", "l1", "limits-codie.md"), many.String())
+	for _, size := range []int{400, 500, 590, 700, 2000} {
+		w.says(codieSID, typedLine(1, fmt.Sprintf("newest %d %s", size, strings.Repeat("я", size))))
+		if said := w.recompacts(codieSID, w.transcript(codieSID)); !strings.Contains(said, fmt.Sprintf("newest %d ", size)) {
+			t.Errorf("%d characters, none of them shown", size)
+		}
+	}
+	for i := range 40 {
+		w.says(codieSID, typedLine(2+i%50, fmt.Sprint(i, " ", strings.Repeat("🐞", 300))))
+	}
+	if n := len(utf16.Encode([]rune(w.recompacts(codieSID, w.transcript(codieSID))))); n >= 9000 {
+		t.Errorf("%d characters with emoji", n)
+	}
+}
+
+func TestATranscriptPastItsTimeIsNotReadByHalf(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	w.says(codieSID, typedLine(1, "one"))
+	if found, err := readHisLines(w.transcript(codieSID), handoffMark{}, time.Now().Add(-time.Second)); err == nil || len(found.Rows) > 0 {
+		t.Errorf("%v %v", found.Rows, err)
 	}
 }

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"unicode/utf8"
+	"unicode/utf16"
 )
 
 // dima's own lines to one thread, word for word, since its last own handoff: what the next handoff and a compaction's print carry
@@ -245,12 +245,20 @@ func hisLineText(row saidRow) string {
 	return "- " + head + ": " + strings.ReplaceAll(text, "\n", "\n  ")
 }
 
+// utf16Size counts as claude code does, an emoji for two
+func utf16Size(text string) (size int) {
+	for _, r := range text {
+		size += utf16.RuneLen(r)
+	}
+	return size
+}
+
 // fitLines keeps the newest lines whole within the room, cuts one only when it alone passes what is left, and says whether any line is
 // not whole
 func fitLines(lines []string, room int) (shown []string, isAll bool) {
 	isAll = true
 	for _, line := range slices.Backward(lines) {
-		size := utf8.RuneCountInString(line) + 1
+		size := utf16Size(line) + 1
 		if size > room {
 			isAll = false
 			runes := []rune(line)
@@ -258,7 +266,7 @@ func fitLines(lines []string, room int) (shown []string, isAll bool) {
 				break
 			}
 			line = fmt.Sprintf("%s […] %s (cut, %d characters)", string(runes[:cutLineEnd]), string(runes[len(runes)-cutLineEnd:]), len(runes))
-			if size = utf8.RuneCountInString(line) + 1; size > room {
+			if size = utf16Size(line) + 1; size > room {
 				break
 			}
 		}

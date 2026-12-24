@@ -24,8 +24,9 @@ for role in codie sixth-sense coder verifier designer cloud; do
   break
 done
 
-# x gives up on the transcript after 5 s by itself; the alarm is for an x that never answers
-said=$(perl -e 'alarm 15; exec @ARGV' x thread after-compaction "$session" --transcript "$transcript" --json 2>/dev/null | jq -r '.data.text // empty' 2>/dev/null)
+# x gives up on the transcript after 5 s by itself; the alarm is for an x that never answers. from the main checkout: in a worktree the
+# x on the path is that tree's own, older than this verb or half edited
+said=$(cd ~/frame 2>/dev/null; perl -e 'alarm 15; exec @ARGV' x thread after-compaction "$session" --transcript "$transcript" --json 2>/dev/null | jq -r '.data.text // empty' 2>/dev/null)
 if [ -n "$said" ]; then
   printf '%s\n' "$said"
 else
