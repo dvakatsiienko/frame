@@ -64,7 +64,7 @@ jobs:
   check:
     name: lint + typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 10
 
     permissions:
       contents: read
@@ -106,7 +106,6 @@ jobs:
 
       - name: Lint
         run: bun run lint
-      - run: sleep 600
 
       - name: Typecheck
         run: bun run typecheck
@@ -191,8 +190,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { half: first, flag: -run }
-          - { half: second, flag: -skip }
+          - { half: first, flag: -run, more: 'x/bin/x x/fixtures/' }
+          - { half: second, flag: -skip, more: 'x/bin/x x/fixtures/' }
+          - { half: first old, flag: -run, more: '' }
+          - { half: second old, flag: -skip, more: '' }
 
     permissions:
       contents: read
@@ -224,6 +225,32 @@ jobs:
         with:
           go-version-file: x/go/go.mod
 
+      - name: Keep only what the list names
+        env:
+          MORE: ${{ matrix.more }}
+        run: |
+          cat > /tmp/strip.ts <<'TS'
+          import { execFileSync } from 'node:child_process';
+          import { rmSync } from 'node:fs';
+          const root = process.cwd();
+          const { suitesReached, turboAt } = await import(root + '/script/lib/piece-suites.ts');
+          const turbo = turboAt('HEAD');
+          const name = '//#gate:test-x-go';
+          const alone = { ...turbo, tasks: { 'gate:test-x-go': turbo.tasks[name] } };
+          const more = (process.env.MORE ?? '').split(' ').filter(Boolean);
+          const own = ['.github/workflows/ci.yml', '.node-version', 'package.json', 'turbo.json'];
+          const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\0').filter(Boolean);
+          let kept = 0;
+          for (const file of files) {
+            if (own.includes(file) || more.some((path) => file.startsWith(path)) || suitesReached(alone, [file]).length > 0) kept += 1;
+            else rmSync(file, { force: true });
+          }
+          console.log(`kept ${kept} of ${files.length}`);
+          TS
+          bun /tmp/strip.ts
+          git -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -qam 'only what the list names'
+          git ls-files | grep -v '^x/go/' | grep -v '^script/lib/' || true
+
       # one list of every second test: one half runs it, the other skips it, so no test can fall between them
       - name: Test x
         run: |
@@ -236,7 +263,7 @@ jobs:
   tested:
     name: check + typecheck + test
     needs: [check, test]
-    if: always() && (github.ref == 'refs/heads/main' || needs.check.result != 'success' || needs.test.result != 'success')
+    if: always() && (github.ref != 'refs/heads/main' || needs.check.result != 'success' || needs.test.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -247,7 +274,7 @@ jobs:
     name: Test x
     needs: [reach, x]
     if: >-
-      always() && (github.ref == 'refs/heads/main' || !(needs.x.result == 'success' ||
+      always() && (github.ref != 'refs/heads/main' || !(needs.x.result == 'success' ||
       (needs.x.result == 'skipped' && needs.reach.result == 'success' && needs.reach.outputs.go == 'not needed')))
     runs-on: ubuntu-latest
     timeout-minutes: 2
