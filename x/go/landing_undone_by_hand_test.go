@@ -306,70 +306,15 @@ func TestTheByHandListFollowedTakesTheLandingBack(t *testing.T) {
 	}
 }
 
-// however the work got into the branch, it is the branch's own while main lacked it
-func TestWorkIsTheBranchsOwnHoweverItCame(t *testing.T) {
-	t.Parallel()
-	for name, came := range map[string]func(w landWorld){
-		"by a pull that rebased it": func(w landWorld) {
-			w.commits(t, w.tree, "a.txt", "a\n")
-			w.commits(t, w.main, "peers.txt", "a peer's\n")
-			gitT(t, w.main, "push", "-q", "origin", "main")
-			gitT(t, w.tree, "pull", "-q", "--rebase", "origin", "main")
-		},
-		"by a branch it took in": func(w landWorld) {
-			gitT(t, w.tree, "switch", "-q", "-c", "sub")
-			w.commits(t, w.tree, "a.txt", "a\n")
-			gitT(t, w.tree, "switch", "-q", landed)
-			gitT(t, w.tree, "merge", "-q", "--ff-only", "sub")
-		},
-		"by a reset": func(w landWorld) {
-			gitT(t, w.tree, "switch", "-q", "--detach")
-			w.commits(t, w.tree, "a.txt", "a\n")
-			sha := gitT(t, w.tree, "rev-parse", "HEAD")
-			gitT(t, w.tree, "switch", "-q", landed)
-			gitT(t, w.tree, "reset", "-q", "--hard", sha)
-		},
-		"by its copy on origin": func(w landWorld) {
-			w.commits(t, w.tree, "a.txt", "a\n")
-			gitT(t, w.tree, "push", "-q", "-f", "origin", landed)
-			gitT(t, w.tree, "switch", "-q", "--detach")
-			gitT(t, w.tree, "branch", "-q", "-D", landed)
-			gitT(t, w.tree, "switch", "-q", "-c", landed, "origin/"+landed)
-		},
-		"on main by mistake, then moved": func(w landWorld) {
-			w.commits(t, w.main, "a.txt", "a\n")
-			gitT(t, w.tree, "merge", "-q", "--ff-only", "main")
-			gitT(t, w.main, "reset", "-q", "--hard", "origin/main")
-		},
-		"by the name x gave it": func(w landWorld) {
-			gitT(t, w.tree, "switch", "-q", "--detach")
-			w.commits(t, w.tree, "a.txt", "a\n")
-			gitT(t, w.tree, "branch", "-q", "-D", landed)
-			gitT(t, w.tree, "switch", "-q", "-c", landed)
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			w := newLandWorld(t, `[]`)
-			gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
-			came(w)
-			w.lands(t)
-			by := w.onMain(t, "revert", "--no-edit", "HEAD")
-			if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
-				t.Errorf("taken back by %v, want %s", got, by)
-			}
-		})
-	}
-}
-
-// main had it first, though the branch got it in the very second of the fetch
+// origin's main had it first, and this mac's main got it with the landing, in the very second of the fetch
 func TestWhatAFetchBroughtIsNoBranchsOwn(t *testing.T) {
 	t.Parallel()
 	w := newLandWorld(t, `[]`)
 	rivals := w.rivalPushes(t, "rival.txt", "a rival's\n")
-	aMinuteLater(t, w.main, "pull", "-q", "--ff-only", "origin", "main")
-	aMinuteLater(t, w.tree, "rebase", "-q", "origin/main")
-	w.lands(t)
+	aMinuteLater(t, w.main, "fetch", "-q", "origin")
+	aMinuteLater(t, w.tree, "merge", "-q", "--no-edit", "origin/main")
+	aMinuteLater(t, w.main, "merge", "-q", "--ff-only", landed)
+	gitT(t, w.main, "push", "-q", "origin", "main")
 	w.onMain(t, "revert", "--no-edit", rivals)
 	if got := takenBackBy(w.main, landed, landed); got != nil {
 		t.Errorf("taken back by %v", got)
@@ -557,22 +502,6 @@ func TestABranchMadeAgainAfterItsLandingIsKnownByIt(t *testing.T) {
 	}
 }
 
-// a lane's branch made again on another mac's push
-func TestABranchsCopyOnOriginSaysWhatItMade(t *testing.T) {
-	t.Parallel()
-	w := newLandWorld(t, `[]`)
-	gitT(t, w.tree, "push", "-q", "-f", "origin", landed)
-	gitT(t, w.tree, "switch", "-q", "--detach")
-	gitT(t, w.tree, "branch", "-q", "-D", landed)
-	gitT(t, w.main, "merge", "-q", "--ff-only", w.tip)
-	gitT(t, w.main, "push", "-q", "origin", "main")
-	aMinuteLater(t, w.tree, "switch", "-q", "-c", landed, "origin/"+landed)
-	by := w.onMain(t, "revert", "--no-edit", w.tip)
-	if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
-		t.Errorf("taken back by %v, want %s", got, by)
-	}
-}
-
 // the revert of the revert came in with the lane's next piece, and main took that away again
 func TestTheLandedCheckSeesASecondTakingBack(t *testing.T) {
 	t.Parallel()
@@ -747,5 +676,92 @@ func TestAFixOnTheLineItBringsBackLands(t *testing.T) {
 	}
 	if got := takenBackBy(w.main, landed, landed); got != nil {
 		t.Errorf("landed whole, still taken back by %v", got)
+	}
+}
+
+// each way a branch comes into main by a merge of its own: git's revert of that merge names it alone
+func TestAMergeThatTookTheBranchInIsItsOwn(t *testing.T) {
+	t.Parallel()
+	for name, merges := range map[string]func(w landWorld){
+		"by its copy on origin": func(w landWorld) {
+			gitT(t, w.tree, "push", "-q", "-f", "origin", landed)
+			gitT(t, w.main, "fetch", "-q", "origin")
+			gitT(t, w.main, "merge", "-q", "--no-ff", "--no-edit", "origin/"+landed)
+		},
+		"finished by hand": func(w landWorld) {
+			gitT(t, w.main, "merge", "-q", "--no-ff", "--no-commit", landed)
+			gitT(t, w.main, "commit", "-q", "--no-edit")
+		},
+	} {
+		w := newLandWorld(t, `[]`)
+		merges(w)
+		gitT(t, w.main, "push", "-q", "origin", "main")
+		by := w.onMain(t, "revert", "--no-edit", "-m", "1", "HEAD")
+		if got := takenBackBy(w.main, landed, landed); !slices.Equal(got, []string{by}) {
+			t.Errorf("%s: taken back by %v, want %s", name, got, by)
+		}
+	}
+}
+
+// another mac's taking back came in with the lane's next piece, while this mac's main did not know of it yet
+func TestATakingBackThatCameInWithTheBranchCounts(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+	w.commits(t, w.tree, "a.txt", "a\n")
+	w.lands(t)
+	stale := gitT(t, w.main, "rev-parse", "HEAD")
+	by := w.onMain(t, "revert", "--no-edit", stale)
+	gitT(t, w.main, "reset", "-q", "--hard", stale)
+	gitT(t, w.tree, "merge", "-q", "--ff-only", "origin/main")
+	w.commits(t, w.tree, "c.txt", "c\n")
+	aMinuteLater(t, w.main, "merge", "-q", "--ff-only", landed)
+	gitT(t, w.main, "push", "-q", "origin", "main")
+	if got := takenBackBy(w.main, landed, landed); !slices.Equal(got, []string{by}) {
+		t.Errorf("taken back by %v, want %s", got, by)
+	}
+}
+
+// the undo line reverted on this mac alone gives origin's main nothing
+func TestAReturnOnThisMacAloneIsNoReturn(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	first := w.takesBack(t, w.lands(t))
+	gitT(t, w.main, "revert", "--no-edit", first)
+	if got := takenBackBy(w.main, landed, landed); !slices.Contains(got, first) {
+		t.Errorf("origin's main lacks it: %v", got)
+	}
+	w.onMain(t, "rev-parse", "HEAD")
+	if got := takenBackBy(w.main, landed, landed); got != nil {
+		t.Errorf("pushed, still %v", got)
+	}
+}
+
+// how a message names a commit by git's own subjects, and what only looks like the place an undo came in on
+func TestAMentionIsReadOffItsWords(t *testing.T) {
+	t.Parallel()
+	known := func(name string) (namedCommit, bool) { return namedCommit{sha: name}, name == "1a2b3c4" }
+	for subject, want := range map[string]mention{
+		`Reapply "old door"`:                        {quotes: []string{"old door", `Revert "old door"`}},
+		`Revert "a door" (#45)`:                     {quotes: []string{"a door"}},
+		`Revert "Revert "a""`:                       {quotes: []string{`Revert "a"`, "a"}},
+		"main goes back, past 1a2b3c4":              {names: []string{"1a2b3c4"}},
+		`Revert "codie/x at 9999999, past 1a2b3c4"`: {quotes: []string{"codie/x at 9999999, past 1a2b3c4"}},
+		"1A2B3C4 goes":                              {names: []string{"1a2b3c4"}},
+	} {
+		got := mentionOf(".", "", subject, "", known)
+		if !slices.Equal(got.names, want.names) || !slices.Equal(got.quotes, want.quotes) {
+			t.Errorf("%s: names %q quotes %q", subject, got.names, got.quotes)
+		}
+	}
+}
+
+// a git that does not answer is no «landed»
+func TestAGitThatFailsLeavesTheLandingUnknown(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	w.lands(t)
+	if doubt := doubtIn(filepath.Join(w.main, "gone"), landedWork{[]landedPiece{{w.old, w.tip}}, []string{w.tip}}, ""); doubt == nil || !doubt.isUnknown {
+		t.Errorf("%+v", doubt)
 	}
 }

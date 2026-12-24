@@ -80,9 +80,13 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 			brought = append(brought, sha)
 		}
 	}
-	if doubt := doubtIn(repo, piecesOf(repo, brought), ""); doubt != nil {
+	if doubt := doubtIn(repo, landedWork{piecesOf(repo, brought), brought}, ""); doubt != nil {
 		// what stood in the tip was there when the sixth sense read it
 		by := slices.DeleteFunc(doubt.by, func(sha string) bool { return isAncestor(repo, sha, tip) })
+		if doubt.isUnknown {
+			merged.detail = "git did not say whether " + short(tip) + " still stands on main"
+			return nil, merged
+		}
 		if len(by) > 0 {
 			merged.detail = "main took " + short(tip) + " back or changed it, see " + shorts(by, ", ")
 			merged.fix = "land " + id + " again by a revert of that, or, when main is right as it is, say so on " + id + ": verified: " + short(gitSha(repo, "origin/main"))

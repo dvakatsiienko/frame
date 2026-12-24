@@ -14,11 +14,12 @@ import (
 var (
 	// what an undo line calls the one commit it reverts: the branch, its tip, and what the landing came in on
 	undoneLanding  = regexp.MustCompile(`^(.+) at ([0-9a-f]{7,40})(?:, past [0-9a-f ]{7,})?$`)
-	quotedSubject  = regexp.MustCompile(`^(?:Revert|Reapply) "(.+)"$`)
+	quotedSubject  = regexp.MustCompile(`^(Revert|Reapply) "(.+)"(?: \(#\d+\))?$`)
 	revertsExactly = regexp.MustCompile(`(?m)^This reverts commit ([0-9a-f]{7,40})\b`)
 	shaInWords     = regexp.MustCompile(`(?i)\b[0-9a-f]{7,40}\b`)
 	// what an undo came in on, and the side a reverted merge kept, stay where they are
-	namedToStay = regexp.MustCompile(`, past [0-9a-f ]{7,}|, reversing\s+changes made to [0-9a-f]+`)
+	keptSide = regexp.MustCompile(`, reversing\s+changes made to [0-9a-f]+`)
+	cameInOn = regexp.MustCompile(`( at [0-9a-f]{7,40}), past [0-9a-f ]{7,}`)
 )
 
 const mentionGrep = `[0-9a-f]{7}|^(Revert|Reapply) "`
@@ -38,16 +39,18 @@ type mention struct {
 // a sweep asks for every branch and commit it meets, and each read walks the whole history: one read for each place it stands at
 var mentionsRead sync.Map
 
-// mentionsIn are the commits those places hold that name others, the oldest first
-func mentionsIn(repo string, places ...string) []mention {
+// mentionsIn are the commits those places hold that name others, the oldest first; ok is false when git did not answer
+func mentionsIn(repo string, places ...string) (mentions []mention, ok bool) {
 	at := repo + " " + strings.Join(places, " ")
 	if read, ok := mentionsRead.Load(at); ok {
-		return read.([]mention)
+		return read.([]mention), true
 	}
 	listed, _ := gitIn(repo, append(append([]string{"log", "--topo-order", "--reverse", "-E", "-i", "--grep=" + mentionGrep, "--format=%H%x00%s%x00%b%x01"}, places...), "--")...)
+	if !listed.ok {
+		return nil, false
+	}
 	said := strings.NewReplacer("\x00", " ", "\x01", " ").Replace(listed.out)
 	known := knownCommits(repo, shaInWords.FindAllString(strings.ToLower(said), -1))
-	var mentions []mention
 	for entry := range strings.SplitSeq(listed.out, "\x01") {
 		sha, rest, _ := strings.Cut(strings.TrimSpace(entry), "\x00")
 		if sha == "" {
@@ -57,7 +60,7 @@ func mentionsIn(repo string, places ...string) []mention {
 		mentions = append(mentions, mentionOf(repo, sha, subject, body, known))
 	}
 	mentionsRead.Store(at, mentions)
-	return mentions
+	return mentions, true
 }
 
 func mentionOf(repo, sha, subject, body string, known func(name string) (namedCommit, bool)) mention {
@@ -67,7 +70,7 @@ func mentionOf(repo, sha, subject, body string, known func(name string) (namedCo
 			m.names = append(m.names, c.sha)
 		}
 	}
-	for _, name := range shaInWords.FindAllString(strings.ToLower(namedToStay.ReplaceAllString(subject+"\n"+body, "")), -1) {
+	for _, name := range shaInWords.FindAllString(strings.ToLower(cameInOn.ReplaceAllString(keptSide.ReplaceAllString(subject+"\n"+body, ""), "$1")), -1) {
 		add(name)
 	}
 	for said := subject; ; {
@@ -75,8 +78,12 @@ func mentionOf(repo, sha, subject, body string, known func(name string) (namedCo
 		if quoted == nil {
 			break
 		}
-		said = quoted[1]
+		said = quoted[2]
 		m.quotes = append(m.quotes, said)
+		// git calls the revert of a `Revert "a"` by the name of a
+		if quoted[1] == "Reapply" {
+			m.quotes = append(m.quotes, `Revert "`+said+`"`)
+		}
 	}
 	exact := revertsExactly.FindAllStringSubmatch(body, -1)
 	if len(exact) != 1 {

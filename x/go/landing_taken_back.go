@@ -19,9 +19,7 @@ const localMain = "refs/heads/main"
 type landingDoubt struct {
 	// the commits on main that name what it brought, the newest first
 	by []string
-	// what the landing brought, and every commit in it
-	brought []landedPiece
-	own     []string
+	landedWork
 	// each of them is git's own revert, so reverting them may bring it back
 	isByGit bool
 	// main's reflog does not reach back to the landing, so nobody knows what it brought
@@ -41,7 +39,7 @@ type refStep struct {
 	at       int64
 }
 
-func reflogOf(repo, ref string) (steps []refStep) {
+func reflogOf(repo, ref string) (steps []refStep, ok bool) {
 	log, _ := gitIn(repo, "reflog", "show", "--date=unix", "--format=%H %gd %gs", ref, "--")
 	for _, row := range nonBlank(log.out) {
 		sha, rest, _ := strings.Cut(row, " ")
@@ -51,7 +49,7 @@ func reflogOf(repo, ref string) (steps []refStep) {
 		steps = append(steps, refStep{sha: sha, did: strings.TrimSpace(did), at: second})
 	}
 	slices.Reverse(steps)
-	return steps
+	return steps, log.ok
 }
 
 // stoodAt is where a ref stood when that second began: a reflog counts whole seconds, and a fetch goes right before what builds on it
@@ -65,30 +63,56 @@ func stoodAt(steps []refStep, at int64) (sha string) {
 	return sha
 }
 
-// broughtBy lists the pieces main got by a branch, the oldest first, or by the landing that brought a commit. they are read off main's own
-// reflogs: this mac's steps that carry the branch's name, and the step the tip came in by, on this mac or, where it was there before, on
-// origin. a commit made on main itself, which the branch only stands at, is no landing beside those
-func broughtBy(repo, tip, branch string) (pieces []landedPiece) {
-	here, there := reflogOf(repo, localMain), reflogOf(repo, "refs/remotes/origin/main")
+// landedWork is what main got by a branch: its pieces, the oldest first, and every commit in them, with the merge that took one in
+type landedWork struct {
+	pieces []landedPiece
+	own    []string
+}
+
+func (w *landedWork) add(piece landedPiece, commits ...string) {
+	if !slices.Contains(w.pieces, piece) {
+		w.pieces = append(w.pieces, piece)
+	}
+	for _, sha := range commits {
+		if !slices.Contains(w.own, sha) {
+			w.own = append(w.own, sha)
+		}
+	}
+}
+
+// broughtBy reads it off main's own reflogs: this mac's steps that carry the branch's name, and the step the tip came in by, on this mac
+// or, where it was there before, on origin. a commit made on main itself, which the branch only stands at, is no landing beside those.
+// ok is false when git did not answer
+func broughtBy(repo, tip, branch string) (work landedWork, ok bool) {
+	here, isHereRead := reflogOf(repo, localMain)
+	there, isThereRead := reflogOf(repo, "refs/remotes/origin/main")
+	since, _ := gitIn(repo, "rev-list", "--ancestry-path", "origin/main", localMain, "^"+tip, "--")
+	ok = isHereRead && isThereRead && since.ok
 	add := func(end string, steps, others []refStep, i int) bool {
-		base := []string{steps[i-1].sha}
+		base := steps[i-1].sha
+		held := []string{base}
+		met, _ := gitIn(repo, "merge-base", base, end)
+		from := met.out
+		// what origin's main held came in with the branch, a taking back too, and is not its work
 		if other := stoodAt(others, steps[i].at); other != "" {
-			base = append(base, other)
+			held = append(held, other)
+			if theirs, _ := gitIn(repo, "merge-base", other, end); theirs.ok && !isAncestor(repo, theirs.out, from) {
+				from = theirs.out
+			}
 		}
-		came, _ := gitIn(repo, append([]string{"rev-list", end, "--not"}, append(base, "--")...)...)
-		met, _ := gitIn(repo, "merge-base", steps[i-1].sha, end)
-		piece := landedPiece{met.out, end}
-		if came.out != "" && met.ok && !slices.Contains(pieces, piece) {
-			pieces = append(pieces, piece)
+		came, _ := gitIn(repo, append([]string{"rev-list", end, "--not"}, append(held, "--")...)...)
+		ok = ok && came.ok && met.ok
+		if came.out == "" {
+			return false
 		}
-		return came.out != ""
+		work.add(landedPiece{from, end}, append(nonBlank(came.out), mergeOf(repo, end, steps[i].sha)...)...)
+		return true
 	}
 	for i, step := range here {
 		if i > 0 && branch != "" && (strings.HasPrefix(step.did, landDoor+" "+branch+": ") || strings.HasPrefix(step.did, "merge "+branch+": ")) {
 			add(step.sha, here, there, i)
 		}
 	}
-	since, _ := gitIn(repo, "rev-list", "--ancestry-path", "origin/main", localMain, "^"+tip, "--")
 	holders := map[string]bool{tip: true}
 	for _, sha := range nonBlank(since.out) {
 		holders[sha] = true
@@ -100,9 +124,11 @@ func broughtBy(repo, tip, branch string) (pieces []landedPiece) {
 			return false
 		case i == 0:
 			// main held it when this clone began, by no step anyone can read
-			pieces = append(pieces, landedPiece{noFiles, tip})
+			all, _ := gitIn(repo, "rev-list", tip, "--")
+			ok = ok && all.ok
+			work.add(landedPiece{noFiles, tip}, nonBlank(all.out)...)
 			return true
-		case steps[i].sha == tip && len(pieces) > 0 && isMadeOnMain.MatchString(steps[i].did):
+		case steps[i].sha == tip && len(work.pieces) > 0 && isMadeOnMain.MatchString(steps[i].did):
 			return true
 		case isLandingStep.MatchString(steps[i].did) && !strings.HasPrefix(steps[i].did, "merge origin/"):
 			return add(steps[i].sha, steps, others, i)
@@ -112,7 +138,17 @@ func broughtBy(repo, tip, branch string) (pieces []landedPiece) {
 	if !cameIn(here, there) {
 		cameIn(there, here)
 	}
-	return pieces
+	return work, ok
+}
+
+// mergeOf is the merge on main's own line that took a tip in, none when main moved onto it
+func mergeOf(repo, tip, main string) []string {
+	line, _ := gitIn(repo, "rev-list", "--first-parent", "--ancestry-path", tip+".."+main, "--")
+	shas := nonBlank(line.out)
+	if len(shas) == 0 || isAncestor(repo, tip, shas[len(shas)-1]+"^1") {
+		return nil
+	}
+	return shas[len(shas)-1:]
 }
 
 // noFiles is git's own empty tree
@@ -133,19 +169,6 @@ var isLandingStep = regexp.MustCompile(`^(?:x lane land-on-main|merge) `)
 
 var isMadeOnMain = regexp.MustCompile(`^(?:commit|revert|cherry-pick)\b`)
 
-// commitsIn lists all that these pieces hold, merges too
-func commitsIn(repo string, pieces []landedPiece) (shas []string) {
-	for _, piece := range pieces {
-		args := []string{"rev-list", piece.tip}
-		if piece.base != noFiles {
-			args = append(args, "--not", piece.base)
-		}
-		held, _ := gitIn(repo, append(args, "--")...)
-		shas = append(shas, nonBlank(held.out)...)
-	}
-	return shas
-}
-
 // doubtOf asks whether what a branch landed stands on main now; nil when it does, or when it never landed. branch is "" for a bare commit
 func doubtOf(repo, ref, branch string) *landingDoubt {
 	return doubtOnceLanded(repo, ref, branch, false)
@@ -157,56 +180,77 @@ func doubtOnceLanded(repo, ref, branch string, lands bool) *landingDoubt {
 	if tip == "" || branch == "main" {
 		return nil
 	}
-	brought := broughtBy(repo, tip, branch)
-	isLanded := isAncestor(repo, tip, "origin/main")
-	if isLanded && len(brought) == 0 {
+	work, ok := broughtBy(repo, tip, branch)
+	ahead, _ := gitIn(repo, "rev-list", tip, "^origin/main", "--")
+	isLanded := ahead.out == ""
+	if !ok || !ahead.ok || isLanded && len(work.pieces) == 0 {
 		return &landingDoubt{isUnknown: true}
 	}
 	if isLanded || !lands {
 		tip = ""
 	}
-	return doubtIn(repo, brought, tip)
+	return doubtIn(repo, work, tip)
 }
 
-// doubtIn asks it of the pieces a landing brought. ahead is a tip that is to land on top, "" for none
-func doubtIn(repo string, brought []landedPiece, ahead string) *landingDoubt {
-	if len(brought) == 0 {
+// doubtIn asks it of the work a landing brought, on origin's main and, where it stands elsewhere, on this mac's: each by its own history,
+// since a taking back or a return may be on one alone. ahead is a tip that is to land on top, "" for none
+func doubtIn(repo string, work landedWork, ahead string) (doubt *landingDoubt) {
+	if len(work.pieces) == 0 {
 		return nil
 	}
 	mains := []string{gitSha(repo, "origin/main")}
 	if here := gitSha(repo, localMain); here != "" && !isAncestor(repo, here, mains[0]) {
 		mains = append(mains, here)
 	}
-	places := mains
-	if ahead != "" {
-		places = append(slices.Clone(mains), ahead)
+	for _, main := range mains {
+		left, isKnown := doubtsOn(repo, work, main, ahead)
+		if !isKnown {
+			return &landingDoubt{isUnknown: true}
+		}
+		if len(left) > 0 && doubt == nil {
+			doubt = &landingDoubt{landedWork: work, isByGit: true}
+		}
+		for _, m := range slices.Backward(left) {
+			doubt.isByGit = doubt.isByGit && isGitsRevert(repo, m)
+			if !slices.Contains(doubt.by, m.sha) {
+				doubt.by = append(doubt.by, m.sha)
+			}
+		}
 	}
-	mentions, own := mentionsIn(repo, places...), commitsIn(repo, brought)
+	return doubt
+}
+
+// doubtsOn lists the commits one main names the work by, the oldest first, none when it stands there
+func doubtsOn(repo string, work landedWork, main, ahead string) (left []mention, isKnown bool) {
+	onMain, isKnown := mentionsIn(repo, main)
+	mentions := onMain
+	if ahead != "" && isKnown {
+		mentions, isKnown = mentionsIn(repo, main, ahead)
+	}
+	if !isKnown {
+		return nil, false
+	}
 	isOffMain := func(m mention) bool {
-		return !slices.ContainsFunc(mains, func(main string) bool { return isAncestor(repo, m.sha, main) })
+		return !slices.ContainsFunc(onMain, func(on mention) bool { return on.sha == m.sha })
 	}
 	// what the lane itself names on its way is its work
-	doubts := slices.DeleteFunc(naming(repo, mentions, own), isOffMain)
+	doubts := slices.DeleteFunc(naming(repo, mentions, work.own), isOffMain)
 	if len(doubts) == 0 {
-		return nil
+		return nil, true
 	}
 	left, isExact := standingUndos(repo, mentions, doubts)
 	if isExact && len(left) == 0 {
-		return nil
+		return nil, true
 	}
 	// given back by the lane, and taken away once more in the same work
-	isTakenAgain := slices.ContainsFunc(left, func(m mention) bool { return isOffMain(m) || slices.Contains(own, m.sha) })
-	if !isTakenAgain && !slices.ContainsFunc(mains, func(main string) bool { return !standsAt(repo, brought, doubts, main, ahead) }) {
-		return nil
+	isTakenAgain := slices.ContainsFunc(left, func(m mention) bool { return isOffMain(m) || slices.Contains(work.own, m.sha) })
+	if !isTakenAgain && standsAt(repo, work.pieces, doubts, main, ahead) {
+		return nil, true
 	}
 	if len(left) == 0 {
-		left = doubts
+		return doubts, true
 	}
-	doubt := &landingDoubt{brought: brought, own: own, isByGit: !slices.ContainsFunc(left, func(m mention) bool { return !isGitsRevert(repo, m) })}
-	for _, m := range slices.Backward(left) {
-		doubt.by = append(doubt.by, m.sha)
-	}
-	return doubt
+	return left, true
 }
 
 // standsAt says the pieces stand whole on main, or will with the work ahead of it merged in: that work belongs to the same series, since
@@ -382,13 +426,16 @@ func piecesOf(repo string, shas []string) (pieces []landedPiece) {
 // twinDoubt asks it of a commit main lacks and holds the very patch of, under another name
 func twinDoubt(repo, sha string) *landingDoubt {
 	same, _ := gitIn(repo, "rev-list", "--left-only", "--cherry-mark", "--no-merges", "origin/main..."+sha, "--")
+	if !same.ok {
+		return &landingDoubt{isUnknown: true}
+	}
 	var twins []string
 	for _, row := range nonBlank(same.out) {
 		if twin, isSame := strings.CutPrefix(row, "="); isSame {
 			twins = append(twins, twin)
 		}
 	}
-	return doubtIn(repo, piecesOf(repo, twins), "")
+	return doubtIn(repo, landedWork{piecesOf(repo, twins), twins}, "")
 }
 
 // bringsBack says those reverts, reverted on the branch once main is merged in, go through and give the whole work back
@@ -409,27 +456,27 @@ func (d *landingDoubt) bringsBack(repo, sha, trunk string) bool {
 		}
 	}
 	met, _ := gitIn(repo, "merge-base", sha, trunk)
-	return merged.ok && isWorkIn(repo, asOneWhereBack(repo, append(slices.Clone(d.brought), landedPiece{met.out, sha}), taken), merged.out)
+	return merged.ok && isWorkIn(repo, asOneWhereBack(repo, append(slices.Clone(d.pieces), landedPiece{met.out, sha}), taken), merged.out)
 }
 
-// refuse gives the way on where the whole work comes with it: git's own reverts reverted, or a new name for a branch that holds none of
+// refuseDoubted gives the way on where the whole work comes with it: git's own reverts reverted, or a new name for a branch that holds none of
 // what main took. anything else is a person's to look at, and the message holds what to run once they know main is right as it is
 func (l *branchLanding) refuseDoubted(doubt *landingDoubt) error {
 	tree, _ := l.tree()
 	into := "cd " + quote(tree)
 	if tree == "" {
 		at := filepath.Join(l.home, ".claude/worktrees", strings.ReplaceAll(l.Branch, "/", "-"))
-		into = "cd " + quote(l.home) + " && git worktree add " + quote(at) + " " + quote(l.Branch) + " && cd " + quote(at)
+		into = "cd " + quote(l.home) + " && git worktree add -f " + quote(at) + " " + quote(l.Branch) + " && cd " + quote(at)
 	}
 	other := l.freeName()
-	underOther := into + " && git switch -c " + quote(other) + ", then " + strings.Replace(l.again, l.Branch, other, 1)
+	underOther := into + " && git switch -c " + quote(other) + ", then " + strings.Replace(l.again, landDoor+" "+quote(l.Branch), landDoor+" "+quote(other), 1)
 	ahead, _ := gitIn(l.home, "rev-list", "origin/main.."+l.Sha)
 	settled := "if main is right as it is, nothing is left to land"
 	switch {
-	case ahead.out != "":
+	case ahead.out != "" || !ahead.ok:
 		settled = "if main is right as it is, the rest lands by " + underOther
 	case tree != "":
-		settled += ": x lane decamp " + quote(home(tree)) + " --apply"
+		settled += ": x lane decamp " + quote(tree) + " --apply"
 	}
 	if doubt.isUnknown {
 		return refuseLanding("main holds "+l.Branch+"'s commits, and "+doubt.why()+", so nobody knows whether it still stands. "+settled, "git -C "+quote(l.home)+" log --stat -5 "+short(l.Sha))
