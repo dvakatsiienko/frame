@@ -38,6 +38,8 @@ function rig(
     isPower: true,
     now:     FROM,
     rows:    ROWS as Record<string, unknown> | null,
+    touched: FROM - 1,
+    unread:  false,
   };
   const calls: string[] = [];
   const logs: string[] = [];
@@ -87,8 +89,13 @@ function rig(
         world.kept = structuredClone(to);
       },
     },
-    log:     (reason) => logs.push(reason),
-    now:     () => at.now,
+    log:       (reason) => logs.push(reason),
+    now:       () => at.now,
+    touchedAt: async () => {
+      if (at.unread) throw new Error('unread');
+
+      return at.touched;
+    },
     wayBack: (screens) => ways.push(screens.map((s) => s.id)),
   });
   const pass = async (ticks = 1) => {
@@ -187,6 +194,9 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
     {
       beat: null,
       kept: {
+        at:      1,
+        isLit:   false,
+        raised:  [],
         from:    FROM,
         isSet:   false,
         screens: [{ auto: true, from: FROM, id: 'a', light: 0.063 }],
@@ -196,6 +206,9 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
     {
       beat: 'lit\n',
       kept: {
+        at:      1,
+        isLit:   false,
+        raised:  [],
         from:    FROM,
         isSet:   true,
         screens: [{ auto: true, from: FROM, id: 'a', light: 0.063 }],
@@ -218,6 +231,9 @@ test('a herdr that comes back finds the first light, wherever the last one stopp
 
 test('an older 💨’s file never gives today’s light away, and a zero is never kept', async () => {
   const old = {
+    at:      1,
+    isLit:   false,
+    raised:  [],
     from:    1,
     isSet:   true,
     screens: [
@@ -348,4 +364,50 @@ test('with herdr gone the last way back lights the screens itself, an older one 
     ],
     'lit\n',
   ]);
+});
+
+test('his touch brings the light back while 💨 stays, and ten untouched minutes take it again', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4, 'off') };
+  await r.pass();
+  // a touch as he leaves
+  r.at.touched = FROM + 29_000;
+  await r.pass(9);
+  expect(r.world.panels.a).toEqual(dark());
+  // b by its key, then the mouse
+  r.world.panels.b = { auto: 'off', light: 0.7 };
+  r.at.touched = r.at.now;
+  await r.pass(2);
+  expect(r.world.panels.a).toEqual(lit());
+  // the light he works by now is the one to come back
+  r.world.panels.a = lit(0.2);
+  r.at.now = r.at.touched + 10 * 60_000 - 2 * DARK_TICK_MS;
+  await r.pass(2);
+  expect(r.world.panels.a).toEqual(lit(0.2));
+  await r.pass();
+  expect(r.world.panels).toEqual({ a: dark(), b: { auto: 'off', light: 0.7 } });
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+  r.off();
+  await r.pass();
+  expect([ r.world.panels, r.world.kept ]).toEqual([
+    { a: lit(0.2), b: { auto: 'off', light: 0.7 } },
+    null,
+  ]);
+});
+
+test('a touch that does not read leaves it dark with its way back, and 💨’s end lights it all the same', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  r.at.unread = true;
+  await r.pass(3);
+  expect([ r.world.panels.a, r.ways.length, r.logs.length ]).toEqual([
+    dark(),
+    3,
+    1,
+  ]);
+  r.off();
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
 });

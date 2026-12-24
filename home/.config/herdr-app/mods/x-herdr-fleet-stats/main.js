@@ -279,6 +279,8 @@ export default class FleetStats extends View {
     // his own herdr alone runs AFK's clock: a probe window would press his real 💨
     if (appHome() === `${ home() }/.config/herdr-app`) {
       const afk = async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk;
+      const touchedAt = async () =>
+        touchedAtOf(await exec('/bin/sh', TOUCH_READ));
       const clock = createIdleClock({
         afk,
         after: (ms, run) => cx.timer.after(ms, run),
@@ -286,8 +288,8 @@ export default class FleetStats extends View {
         now:   Date.now,
         press: (on, at) =>
           appendPress(`${ home() }/${ PRESS_DIR }`, clockPressLine(on, at)),
-        rows:      async () => clockRows(await json(SETTINGS())),
-        touchedAt: async () => touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
+        rows: async () => clockRows(await json(SETTINGS())),
+        touchedAt,
       });
       clock.start();
       const held = {
@@ -326,6 +328,7 @@ export default class FleetStats extends View {
             await writeTextFile(kept, text, await readTextFile(kept));
           },
         },
+        touchedAt,
         wayBack: (screens) =>
           exec('/bin/sh', wayBackArgs(beat, screens)).catch((error) =>
             held.log(`no way back from the dark: ${ error }`),

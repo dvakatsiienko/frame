@@ -8,10 +8,18 @@ import { isHoldDue } from './mac-hold.js';
 /** @typedef {import('./idle-clock.js').Afk} Afk */
 /** @typedef {import('./mac-hold.js').SettingsFile} SettingsFile */
 /** @typedef {{ auto: boolean, from: number, id: string, light: number }} Screen `auto`: the room sets its light; `from`: the 💨 that darkened it */
-/** @typedef {{ from: number, isSet: boolean, screens: Screen[] }} Dark `isSet`: every screen of this 💨 had its zero */
+/**
+ * `at`: when it went dark; `isSet`: every screen of this 💨 had its zero; `isLit`: his touch brought the light back while 💨 stays;
+ * `raised`: the screens he lit by a key, left alone for the rest of this 💨
+ * @typedef {{ at: number, from: number, isLit: boolean, isSet: boolean, raised: string[], screens: Screen[] }} Dark
+ */
 
 export const DARK_ROW = 'stash.afk.darkens-screens';
 export const DARK_TICK_MS = 4000;
+/** a touch this soon after 💨 is his leaving */
+const LEAVING_MS = 30_000;
+/** lit by his touch, it goes dark again once nobody touched the Mac for this long */
+const UNTOUCHED_MS = 10 * 60_000;
 /** a BetterDisplay that hangs is let go before the next tick */
 export const CLI_LIMIT_MS = 3000;
 /** how long a dark that failed, or a light whose screen is unplugged, waits for its next try */
@@ -52,7 +60,7 @@ export const screenIdsOf = (said) =>
  * @param {{ afk: () => Promise<Afk | null | undefined>, beat: { clear: () => Promise<unknown>, read: () => Promise<string | null> },
  *   cli: (args: string[]) => Promise<{ code: number | null, stdout: string }>, clock: Clock, file: () => Promise<SettingsFile>,
  *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
- *   log: (reason: string) => void, now: () => number, wayBack: (screens: Screen[]) => void }} deps
+ *   log: (reason: string) => void, now: () => number, touchedAt: () => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
  * @returns {() => Promise<void>} one tick
  */
 export function createDarkScreens({
@@ -65,6 +73,7 @@ export function createDarkScreens({
   kept,
   log,
   now,
+  touchedAt,
   wayBack,
 }) {
   let isBusy = false;
@@ -116,10 +125,19 @@ export function createDarkScreens({
 
   /**
    * puts each screen's light back, unless it is no longer the zero set here
-   * @param {Dark} dark @returns {Promise<{ isAway: boolean, left: Screen[] }>} the lines that stay, and whether only for screens that are away
+   * @param {Dark} dark @param {(raised: string[], left: Screen[]) => Dark | null} [after] what is kept once they are lit
+   * @returns {Promise<{ isAway: boolean, left: Screen[] }>} the lines that stay, and whether only for screens that are away
    */
-  async function lighten(dark) {
+  async function lighten(
+    dark,
+    after = (
+      /** @type {string[]} */ _raised,
+      /** @type {Screen[]} */ screens,
+    ) => (screens.length ? { ...dark, screens } : null),
+  ) {
     const there = await idsNow();
+    /** @type {string[]} */
+    const raised = [ ...dark.raised ];
     let left = dark.screens;
 
     for (const screen of dark.screens.filter((s) => there.includes(s.id))) {
@@ -128,27 +146,37 @@ export function createDarkScreens({
       // the room's control first: taken up again after the light, it once moved it, 0.063 to 0.416 (24 Dec)
       if (screen.auto) await setAuto(screen.id, 'on');
       if (light === 0) await setLight(screen.id, screen.light);
+      if (light !== 0) raised.push(screen.id);
       left = left.filter((s) => s !== screen);
-      await kept.write(left.length ? { ...dark, screens: left } : null);
+      if (left.length) await kept.write({ ...dark, raised, screens: left });
     }
-    if (!left.length) await kept.write(null);
+    const isAway = !left.some((s) => there.includes(s.id));
+    if (isAway) await kept.write(after(raised, left));
 
-    return { isAway: !left.some((s) => there.includes(s.id)), left };
+    return { isAway, left };
   }
 
-  /** @param {number} from @param {Screen[]} left lines of an older 💨 whose screens are away */
-  async function darken(from, left) {
+  /** @param {number} from @param {Screen[]} left lines whose screens are away @param {string[]} raised */
+  async function darken(from, left, raised = []) {
     /** @type {Screen[]} */
     const screens = [];
 
     for (const id of await idsNow()) {
       const light = await lightOf(id);
       // a zero is no light to put back
-      if (!light || left.some((s) => s.id === id)) continue;
+      if (!light || raised.includes(id) || left.some((s) => s.id === id))
+        continue;
       const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
       screens.push({ auto: auto.stdout.trim() === 'on', from, id, light });
     }
-    const dark = { from, isSet: false, screens: [ ...left, ...screens ] };
+    const dark = {
+      at:      now(),
+      from,
+      isLit:   false,
+      isSet:   false,
+      raised,
+      screens: [ ...left, ...screens ],
+    };
     await kept.write(dark);
     await setZero(dark);
   }
@@ -190,10 +218,25 @@ export function createDarkScreens({
 
       return;
     }
+    if (dark.isLit) {
+      if (now() - (await touchedAt()) >= UNTOUCHED_MS)
+        await darken(from, dark.screens, dark.raised);
+
+      return;
+    }
     if (!dark.isSet || (await beat.read())?.trim() === 'lit')
       await setZero(dark);
     const own = dark.screens.filter((s) => s.from === from);
-    if (own.length) wayBack(own);
+    if (!own.length) return;
+    wayBack(own);
+    // he is back and 💨 may well stay on: a black Mac is no way to meet him
+    if ((await touchedAt()) > Math.max(dark.at, from + LEAVING_MS))
+      await lighten(dark, (raised, screens) => ({
+        ...dark,
+        isLit: true,
+        raised,
+        screens,
+      }));
   }
 
   return async () => {
