@@ -540,10 +540,35 @@ func (t dispatchTicket) asPlanned(actor string) error {
 		return nil
 	}
 	now, err := fetchBody(actor, t.ID)
-	if err != nil || deref(now.Description) == t.body {
+	if err != nil {
 		return err
 	}
+	return t.stillReads(now)
+}
+
+func (t dispatchTicket) stillReads(now bodyIssue) error {
+	if deref(now.Description) == t.body {
+		return nil
+	}
 	return &Fail{Refused: true, Msg: t.ID + " changed since the plan read it, so its text stands and nothing was written to it", Next: "x linear read " + t.ID + ", then the same x lane dispatch"}
+}
+
+// write sends every missing mark in one update; the 🚀 line goes through the one writer of a ticket's text
+func (t dispatchTicket) write(r *Run, actor string) error {
+	text, hasText := t.input["description"].(string)
+	if !hasText {
+		_, err := updateIssue(actor, t.ID, t.uuid, t.input)
+		return err
+	}
+	marks := maps.Clone(t.input)
+	delete(marks, "description")
+	wrote, err := writeBody(r, bodyWrite{actor: actor, id: t.ID, source: "the dispatch", input: marks, text: func(held bodyIssue) (string, error) {
+		return text, t.stillReads(held)
+	}})
+	if wrote.differs != "" {
+		fmt.Fprintln(os.Stderr, "linear saved "+t.ID+" otherwise than the dispatch sent it: "+wrote.differs)
+	}
+	return err
 }
 
 // writeDispatches reads every ticket again before the first write, and each once more right before its own, under the lock its
@@ -563,19 +588,8 @@ func writeDispatches(r *Run, actor string, tickets []dispatchTicket) error {
 				return "", err
 			}
 			defer release()
-			if err := ticket.asPlanned(actor); err != nil {
+			if err := ticket.write(r, actor); err != nil {
 				return "", err
-			}
-			data, _, err := gql(actor, "mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success } }",
-				map[string]any{"id": ticket.uuid, "input": ticket.input})
-			if err != nil {
-				return "", err
-			}
-			var result struct {
-				Success bool `json:"success"`
-			}
-			if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
-				return "", &Fail{Msg: "linear did not take the dispatch of " + ticket.ID, Next: "x linear read " + ticket.ID}
 			}
 			return plural(len(ticket.input), "field"), nil
 		}); err != nil {

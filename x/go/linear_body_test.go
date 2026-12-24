@@ -71,8 +71,29 @@ func TestBodySetWritesTheFileBackWhenTheTicketIsUnchanged(t *testing.T) {
 	if input, _ := json.Marshal(sent[0].Variables); !strings.Contains(string(input), `"description":"edited body"`) {
 		t.Errorf("the mutation sent %s", input)
 	}
-	if data, _ := envelope["data"].(map[string]any); data["actor"] != "clio" {
+	data, _ := envelope["data"].(map[string]any)
+	if data["actor"] != "clio" {
 		t.Errorf("the write does not print its actor: %s", got.stdout)
+	}
+	// linear keeps no history of a description, so the replaced text stands on disk
+	if kept, _ := data["replaced"].(string); kept == "" || read(t, kept) != "the body\nwith $VAR and `ticks`" {
+		t.Errorf("the replaced text is not kept: %s", got.stdout)
+	}
+	// this linear answers every read with the old text
+	if differs, _ := data["differs"].(string); !strings.Contains(differs, "− edited body") {
+		t.Errorf("a saved text other than the sent one goes unsaid: %s", got.stdout)
+	}
+}
+
+func TestBodySetIsQuietOverLinearsOwnRewrites(t *testing.T) {
+	t.Parallel()
+	server, saved := rewritingServer(t, "the body\n", func(text string, _ int) string { return strings.ReplaceAll(text, "- ", "* ") })
+	state, file := t.TempDir(), filepath.Join(t.TempDir(), "body.md")
+	runBody(t, server, state, "FRM-1", "--to", file)
+	write(t, file, "the body\n\n- one\n")
+	envelope, got := runBody(t, server, state, "FRM-1", "--set", file)
+	if data, _ := envelope["data"].(map[string]any); got.code != 0 || data["differs"] != nil || !strings.Contains(saved(), "* one") {
+		t.Errorf("exit %d, a bullet linear redraws is no difference:\n%s", got.code, got.stdout)
 	}
 }
 

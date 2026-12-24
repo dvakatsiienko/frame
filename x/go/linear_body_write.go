@@ -1,0 +1,124 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+)
+
+// a write of a ticket's whole text. linear knows no conditional write, so the read text judges is the last request before it, and
+// every writer of this mac holds lockTicket around it; a line typed in linear between that read and the write is still lost
+type bodyWrite struct {
+	actor, id string
+	// what holds the new text, as a refusal names it
+	source string
+	// fields of the ticket that go in the same write
+	input map[string]any
+	// the largest size known since the pull, 0 with none
+	pulledSize      int
+	shrink, restamp bool
+	// the new text, made from what linear holds now, or why there is none
+	text func(held bodyIssue) (string, error)
+}
+
+type writtenBody struct {
+	savedBody
+	sent string
+	// the ticket's stamp after the last write
+	stamp   string
+	largest int
+	// the file that keeps the text the write replaced
+	kept string
+	// what linear saved otherwise than it was sent, beyond its own rewrites
+	differs string
+}
+
+func (w writtenBody) notes() ordered {
+	var notes ordered
+	if w.kept != "" {
+		notes = append(notes, kv{"replaced", w.kept})
+	}
+	if w.differs != "" {
+		notes = append(notes, kv{"differs", w.differs})
+		fmt.Fprintln(os.Stderr, "the saved text is not the one sent: "+w.differs)
+	}
+	return notes
+}
+
+// writeBody is the one door a ticket's text goes to linear through; the caller holds lockTicket
+func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
+	var held bodyIssue
+	var err error
+	r.Wait("checking "+w.id, func() { held, err = fetchBody(w.actor, w.id) })
+	if err != nil {
+		return writtenBody{}, err
+	}
+	text, err := w.text(held)
+	if err != nil {
+		return writtenBody{}, err
+	}
+	was := deref(held.Description)
+	// a record older than its size field reads 0, and a run of sets each just over a fifth of the last would otherwise walk a
+	// body down unasked
+	largest := max(w.pulledSize, len(was))
+	if damage := bodyDamage(w.id, w.source, was, text, largest, w.shrink); damage != nil {
+		return writtenBody{}, damage
+	}
+	kept, err := keepReplaced(w.id, was, text)
+	if err != nil {
+		return writtenBody{}, &Fail{Msg: "the text " + w.id + " holds now could not be kept on disk, so nothing was written: " + err.Error(), Next: "x linear read " + w.id}
+	}
+	write := func(input map[string]any) (stamp string, err error) {
+		r.Wait("writing "+w.id+" as "+w.actor, func() { stamp, err = updateIssue(w.actor, w.id, held.ID, input) })
+		return stamp, err
+	}
+	input := map[string]any{"description": text}
+	maps.Copy(input, w.input)
+	stamp, err := write(input)
+	if err != nil {
+		return writtenBody{}, err
+	}
+	saved := readBack(r, w.actor, w.id, text, w.restamp, write, &stamp)
+	out := writtenBody{savedBody: saved, sent: text, stamp: stamp, largest: largest, kept: kept}
+	if sent, now := textLines(text), textLines(saved.text); saved.state != "unread" && !saved.restamped && !slices.Equal(sent, now) {
+		out.differs = linesChanged(strings.Join(sent, "\n"), strings.Join(now, "\n"))
+	}
+	return out, nil
+}
+
+func updateIssue(actor, id, uuid string, input map[string]any) (updatedAt string, err error) {
+	data, _, err := gql(actor, `mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { updatedAt } } }`,
+		map[string]any{"id": uuid, "input": input})
+	if err != nil {
+		return "", err
+	}
+	var result struct {
+		Success bool `json:"success"`
+		Issue   struct {
+			UpdatedAt string `json:"updatedAt"`
+		} `json:"issue"`
+	}
+	if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
+		return "", &Fail{Msg: "linear did not take the write to " + id, Next: "x linear read " + id}
+	}
+	return result.Issue.UpdatedAt, nil
+}
+
+func replacedDir() string { return filepath.Join(stateDir(), "linear", "replaced") }
+
+// keepReplaced puts the text a write replaces on disk first: linear keeps no history of a description. prunePulls drops it after pullKept
+func keepReplaced(id, was, text string) (path string, err error) {
+	if was == "" || was == text {
+		return "", nil
+	}
+	if err := os.MkdirAll(replacedDir(), 0o755); err != nil {
+		return "", err
+	}
+	path = filepath.Join(replacedDir(), id+"-"+time.Now().UTC().Format("20060102T150405.000000")+".md")
+	return path, writeWhole(path, []byte(was))
+}

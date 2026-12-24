@@ -347,7 +347,8 @@ func prunePulls(now time.Time, keep string) (edited []string) {
 		}
 	}
 	logs, _ := filepath.Glob(changesPath("*"))
-	for _, path := range logs {
+	replaced, _ := filepath.Glob(filepath.Join(replacedDir(), "*.md"))
+	for _, path := range slices.Concat(logs, replaced) {
 		if info, err := os.Stat(path); err == nil && now.Sub(info.ModTime()) >= pullKept {
 			_ = os.Remove(path)
 		}

@@ -836,6 +836,11 @@
   - given a ticket whose body holds exactly one line that reads the `--before` text (trimmed), when `x linear body <id> --insert <file> --before '<line>'` runs, then it pulls fresh, puts the file's text above that line and writes through `--set`'s checks, a signed body refused there as any set is (FRM-572)
   - given a send linear did not take, the text read from a file or a pipe, then the pulled file holds it as an unset edit, so the next pull refuses to write over it and names its `--set` (FRM-785)
   - given no such line, or two, then nothing is written: exit 1, `next` is the pull; `--before` with no `--insert` is a usage error
+- ⬜ every write of a ticket's text goes through one writer (FRM-786)
+  - given `x linear body --set`, `--insert` or `x lane dispatch --apply`, then the ticket's turn is held, and the last request before the write is the read its text is judged by; a text that moved is refused
+  - given a write, then the text it replaces stands on disk first, `<state>/linear/replaced/<id>-<time>.md`, kept 14 days and named in the answer as `replaced`
+  - given linear saved other words than were sent, its own rewrites aside (escapes, links, bullets, list numbers, blank lines), then the answer says so under `differs`
+  - known limit: linear knows no conditional write, so a line typed in linear in the moment between that last read and the write is lost, and `replaced` does not hold it
 - ⬜ `x linear body --set` refuses a file that would damage the body
   - given a ticket pulled at N bytes
   - when `--set` gets a file under N/5, then it refuses naming both sizes and writes nothing; `--shrink` lets it through; N stays the largest size since the pull, so a later set is held against it too

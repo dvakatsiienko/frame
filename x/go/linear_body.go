@@ -171,57 +171,27 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 	if unknown != nil {
 		return nil, unknown
 	}
-	// before the check: a call between the check and the write is a gap a line dima types would fall into
+	// before the write's own read: a call between that read and the write is a gap a line dima types would fall into
 	adds, removes, unclaimed := bodyClaim(actor, id)
-	var current bodyIssue
-	r.Wait("checking "+id, func() { current, err = fetchBody(actor, id) })
-	if err != nil {
-		return nil, err
-	}
-	if pulled.movedTo(current) {
-		return nil, &Fail{Refused: true,
-			Msg:  id + " changed since the pull (" + pulled.UpdatedAt + " → " + current.UpdatedAt + "); nothing was written",
-			Next: freshNext(id, source, string(text), deref(current.Description))}
-	}
-	// the size to hold a set against is the largest since the pull: a record older than its size field reads 0, and a
-	// run of sets each just over a fifth of the last would otherwise walk a body down unasked
-	held := deref(current.Description)
-	largest := max(pulled.Size, len(held))
-	if damage := bodyDamage(id, source, held, string(text), largest, shrink); damage != nil {
-		return nil, damage
-	}
-	dropped := othersLinesDropped(id, held, string(text))
-	input := map[string]any{"description": string(text)}
+	input := map[string]any{}
 	mergeOwner(input, adds, removes)
-	// one write: the description input, the updatedAt linear answers with
-	write := func(input map[string]any) (updatedAt string, err error) {
-		var data map[string]json.RawMessage
-		r.Wait("writing "+id+" as "+actor, func() {
-			data, _, err = gql(actor, `mutation($id: String!, $input: IssueUpdateInput!) { issueUpdate(id: $id, input: $input) { success issue { updatedAt } } }`,
-				map[string]any{"id": current.ID, "input": input})
-		})
-		if err != nil {
-			return "", err
-		}
-		var result struct {
-			Success bool `json:"success"`
-			Issue   struct {
-				UpdatedAt string `json:"updatedAt"`
-			} `json:"issue"`
-		}
-		if json.Unmarshal(data["issueUpdate"], &result) != nil || !result.Success {
-			return "", &Fail{Msg: "linear did not take the write to " + id, Next: "x linear read " + id}
-		}
-		return result.Issue.UpdatedAt, nil
-	}
-	updatedAt, err := write(input)
+	var dropped []string
+	wrote, err := writeBody(r, bodyWrite{actor: actor, id: id, source: source, input: input, pulledSize: pulled.Size, shrink: shrink, restamp: restamp,
+		text: func(held bodyIssue) (string, error) {
+			if pulled.movedTo(held) {
+				return "", &Fail{Refused: true,
+					Msg:  id + " changed since the pull (" + pulled.UpdatedAt + " → " + held.UpdatedAt + "); nothing was written",
+					Next: freshNext(id, source, string(text), deref(held.Description))}
+			}
+			dropped = othersLinesDropped(id, deref(held.Description), string(text))
+			return string(text), nil
+		}})
 	if err != nil {
 		return nil, err
 	}
-	sent := string(text)
-	saved := readBack(r, actor, id, sent, restamp, write, &updatedAt)
-	pulled.UpdatedAt, pulled.Size = updatedAt, largest
-	edited, recordErr := recordSet(id, source, sent, pulled, saved)
+	saved, updatedAt := wrote.savedBody, wrote.stamp
+	pulled.UpdatedAt, pulled.Size = updatedAt, wrote.largest
+	edited, recordErr := recordSet(id, source, wrote.sent, pulled, saved)
 	if recordErr != nil {
 		fmt.Fprintln(os.Stderr, "the write landed, but its record did not: "+recordErr.Error())
 		if unread, isFail := errors.AsType[*Fail](recordErr); isFail && unread.Next != "" {
@@ -230,6 +200,7 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 	}
 	r.Board(ui.ok.Render("✓ ") + ui.fg.Render("wrote "+id+"'s body as "+actor))
 	out := ordered{{"actor", actor}, {"id", id}, {"updatedAt", updatedAt}, {"sign", saved.state}, {"restamped", saved.restamped}}
+	out = append(out, wrote.notes()...)
 	if unclaimed != "" {
 		out = append(out, kv{"unclaimed", unclaimed})
 		fmt.Fprintln(os.Stderr, "no owner label was set on "+id+": "+unclaimed)
