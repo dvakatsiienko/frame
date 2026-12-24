@@ -94,6 +94,8 @@ func TestDispatchStartsASealedChunk(t *testing.T) {
 	t.Parallel()
 	rerunBody := signedBody(dispatchAbove, "🚀 dispatched 2026-11-24 — feat, codie s1, main:abc1234\n", dispatchAbove) + "\n⸻ 🪪 stamp"
 	mainBody := "lane: main\n\n" + dispatchAbove
+	twoBlank := strings.Replace(quickTicket, "\n\n⸻", "\n\n\n⸻", 1) + "\n\n"
+	stampThenSign := signedBody(twoBlank, "", twoBlank)
 	for _, c := range []struct {
 		name  string
 		state dispatchState
@@ -103,6 +105,7 @@ func TestDispatchStartsASealedChunk(t *testing.T) {
 	}{
 		{"a sealed ticket, dry", undispatched, map[string]string{"FRM-1": sealedSection(wishOf("FRM-1", dispatchAbove))}, append([]string{"FRM-1"}, sealLane...), 4},
 		{"a sealed ticket, apply", undispatched, map[string]string{"FRM-1": sealedSection(wishOf("FRM-1", dispatchAbove))}, append([]string{"FRM-1", "--apply"}, sealLane...), 0},
+		{"a quick ticket signed below its stamp, apply", dispatchState{body: stampThenSign, state: "Todo", labels: []string{"agent"}}, map[string]string{"FRM-1": sealedSection(wishOf("FRM-1", twoBlank))}, append([]string{"--quick", "FRM-1", "--apply"}, sealLane...), 0},
 		{"a re-run for the lane of its 🚀 line, no spec", dispatchState{body: rerunBody, state: "In Progress", delegate: "codie"}, nil, append([]string{"FRM-1"}, sealLane...), 4},
 		{"a lane: main ticket, no spec", dispatchState{body: signedBody(mainBody, "", mainBody) + "\n⸻ 🪪 stamp", state: "Todo", labels: []string{"agent", "signed"}}, nil, append([]string{"FRM-1"}, sealLane...), 4},
 	} {

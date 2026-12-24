@@ -80,8 +80,12 @@ func (p linePatch) apply(text string) (patched, string) {
 		}
 	default:
 		from = part.to
-		if stamp := slices.IndexFunc(lines[part.from:part.to], func(line string) bool { return strings.HasPrefix(line, runStamp) }); stamp >= 0 {
-			from = part.from + stamp
+		fenced := fencedLines(text)
+		for i := part.to - 1; i >= part.from; i-- {
+			if strings.HasPrefix(lines[i], runStamp) && !fenced[i] {
+				from = i
+				break
+			}
 		}
 		for from > part.from && strings.TrimSpace(lines[from-1]) == "" {
 			from--
@@ -89,8 +93,12 @@ func (p linePatch) apply(text string) (patched, string) {
 		to = from
 	}
 	add := slices.Clone(p.add)
-	// a file with windows line ends keeps them; the last line of a text may carry none
-	if strings.Contains(text, "\r\n") {
+	// a line ends as the one it replaces or stands beside; the last line of a text may carry none
+	beside := from
+	if from == to {
+		beside--
+	}
+	if beside = max(0, min(beside, len(lines)-2)); len(lines) > 1 && strings.HasSuffix(lines[beside], "\r") {
 		for i := range add {
 			add[i] += "\r"
 		}
@@ -333,7 +341,8 @@ func patchBody(id, body, what string, patch linePatch) (patched, error) {
 	}
 	_, was, signed := signedBlock(body)
 	_, now, stillSigned := signedBlock(done.text)
-	switch state, _, _ := bodySign(body); {
+	state, _, _ := bodySign(body)
+	switch {
 	case signed != stillSigned || was != now:
 		return refuse("the line stands in its ## signed block, which only a signer writes", "ticket-sign.ts")
 	case !signed && what != "":
@@ -342,6 +351,8 @@ func patchBody(id, body, what string, patch linePatch) (patched, error) {
 		return done, nil
 	case what == "":
 		return refuse("it is signed, so the change is told beside the sign", "the same call with --changed '<what changed>'")
+	case state == signNoHash:
+		return refuse("its ## signed block names no body hash, so this line would put one over a text nobody signed", "ticket-sign.ts")
 	case state == signDrifted:
 		return refuse("its text moved since its sign, and a new line would cover that too", "x linear sign-check "+id)
 	}

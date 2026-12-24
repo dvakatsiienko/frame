@@ -867,11 +867,13 @@
   - the new line comes from `--line-file` or a pipe, never an argument; the answer shows the old and the new line with two lines around them; no clock is written but the ✏️ line's date
   - given a file, then a link stays a link and its target holds the line, the mode, the line ends and a missing last newline stay, and bytes a peer wrote since the read are never written over: refused, the same call goes on
   - given a ticket, then the text goes through the one writer below, the owner label too; a session's own pulled file follows when it holds no edit, and a pull with one stays judged by its old text, so its later set is refused
-  - given a signed ticket, then `--changed '<what>'` is asked for and writes the ✏️ line with the new text's hash in the same write, stamped again when linear redraws the text; a line in the `## signed` block, a sign, a dispatch or a `merge: pre-approved` line is refused, so is a text that moved since its sign
+  - given a signed ticket, then `--changed '<what>'` is asked for and writes the ✏️ line with the new text's hash in the same write, stamped again when linear redraws the text; a line in the `## signed` block, a sign, a dispatch or a `merge: pre-approved` line is refused, so is a text that moved since its sign, and one whose sign holds no hash
   - given a piped line that did not land, then it is kept on disk and named; `x lane landed`'s tick of a plan goes through the same file door
 - ⬜ every write of a ticket's text goes through one writer (FRM-786)
   - given `x linear body --set`, `x patch-md` or `x lane dispatch --apply`, then the ticket's turn is held, and the last request before the write is the read its text is judged by; a text that moved is refused
   - given a write, then the text it replaces stands on disk first, `<state>/linear/replaced/<id>-<time>.md`, kept 14 days and named in the answer as `replaced`
+  - given a write whose answer was lost, then x reads the ticket once: a ticket that did not move is a write that failed, one that moved and holds the sent text a write that landed; a moved one with another text, or a read that fails, says the write may have landed and never offers the same call bare
+  - given a dispatch's 🚀 line on a ticket whose `## signed` block stands below it, then no ✏️ line is owed, since no sign covers a dispatch mark
   - given linear saved other words than were sent, its own rewrites aside (escapes, links, bullets, list numbers, blank lines), then the answer says so under `differs`
   - known limit: linear knows no conditional write, so a line typed in linear in the moment between that last read and the write is lost, and `replaced` does not hold it
 - ⬜ `x linear body --set` refuses a file that would damage the body
@@ -888,10 +890,10 @@
   - given a file with no sign line and no grant, then exit 0 with no read of linear; a linear that does not read counts the file as new, exit 1
   - decision: the grant is readSign's own (`signGrant`), so the merge door and the guard's judge never disagree
 - ⬜ `x linear create` makes a ticket whole, and never twice (FRM-786)
-  - given a call that lacks a team, title, body, project, milestone, priority, size, the executor or the kind label, or the body's run marker, or names one linear does not know, when it runs, then one refusal names every one with what would pass and nothing that writes is sent; `--no-project` and `--no-milestone` say it on purpose, a size may be left out beside `--label 'needs human'`, and a body with a `## signed` heading is refused
+  - given a call that lacks a team, title, body, project, milestone, priority, size, the executor or the kind label, or the body's run marker, or names one linear does not know, when it runs, then one refusal names every one with what would pass and nothing that writes is sent; `--no-project` and `--no-milestone` say it on purpose, a size may be left out beside `--label 'needs human'`, and a body with a `## signed` heading is refused; a piped body is kept on disk and the refusal names the file
   - given a whole call, then the ticket is put into the team's Triage state by name, a clio's own label added, and the text stands pulled in the `file` the answer names, so the next edit needs no pull
   - given a wish section whose lines open with `W1` or a placeholder (`FRM-N`, `FRM-NN`, `FRM-NNN`, `FRM-NEW`, the same for BYT), then a second write puts the ticket's own number there; the same words anywhere else, or in a fence, stay
-  - given the answer of a sent create, or the numbering write, lost, when the same call runs again within 14 days, then it finds that ticket by the id x made and kept before the send, does what was left and says `isRepeat`; a look that does not answer stops it
+  - given the answer of a sent create, or the numbering write, lost, when the same call runs again within 14 days, then x looks once itself, or the next call finds that ticket by the id x made and kept before the send, does what was left and says `isRepeat`; a look that does not answer stops it
 - ✅ `x linear set` updates a ticket by names, in one write
   - given `--estimate XS|S|M` (1 · 2 · 3) or a number, then that estimate goes out; any other word is refused naming XS · S · M (FRM-399)
   - given `--state`, `--priority`, `--estimate`, `--parent FRM-N`, `--project`, `--milestone`, `--delegate codie|clio`, `--add-label`, `--remove-label` — names, never ids
@@ -914,9 +916,10 @@
   - when it runs, then one request creates a relation per target, and the envelope names the actor
   - given another kind, then exit 2 naming the three
 - ⬜ a close opens the ticket a wish moved to (FRM-786)
-  - given a closing word whose line gives a wish «moved» and a ticket (`moved (FRM-N)`, `moved to`, `moved →`, `moved: … → FRM-N`, plain or as linear's link, with its new number or without), when `x linear set <id> --state Done|Canceled` runs, then each such ticket is read once, all in one request, and the wish must stand in its wish section by the old id or the new one; an id takes the first verdict word after it, so a «met» that tells of a move opens nothing, and ids in a row share theirs
+  - given a closing word whose line gives a wish «moved» and a ticket (`moved FRM-N`, `moved (FRM-N)`, `moved to`, `moved →` or `->`, `moved: … → FRM-N`, plain or as linear's link, with its new number or without), when `x linear set <id> --state Done|Canceled` runs, then each such ticket is read once, all in one request, and the wish must stand in its wish section by the old id or the new one; an id takes the first verdict word after it, so a «met» that tells of a move opens nothing, and ids in a row share theirs
   - given a home that lacks the wish, is Canceled, or is Done with no word on it in its own closing word, then the close is refused naming the line and the home, and nothing is written; one of two homes named is enough
   - given homes that do not read, then the close stops with the same call as `next`
+  - given wishes, a closing word or a done test under sub-headings, then they are read with their part, for this check and the one above; a heading counts by its first words, never by a mention, and a title's part ends at the first `##`
   - limit: a `PK-` note, a reminder or a file as the home is not checked
 - ⬜ `x linear set --title` changes a ticket's title
   - given `--title <text>`, alone or beside other fields, then the same one write carries it and the change prints as `title: old → new`

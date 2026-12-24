@@ -94,5 +94,59 @@
     "moved": {
       "FRM-1:W2": ["FRM-9"]
     }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* FRM-1:W1 moved to FRM-8, FRM-1:W2 moved to FRM-9",
+    "moved": {
+      "FRM-1:W1": ["FRM-8"],
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* FRM-5:W1 moved to FRM-8, FRM-5:W2 and FRM-5:W3: moved to FRM-9:W4",
+    "moved": {
+      "FRM-5:W1": ["FRM-8"],
+      "FRM-5:W2": ["FRM-9:W4"],
+      "FRM-5:W3": ["FRM-9:W4"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 moved: FRM-8, W2 moved → FRM-9",
+    "moved": {
+      "FRM-1:W1": ["FRM-8"],
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 moved FRM-8, W2 moved -> FRM-9:W1, W3 moved: the door -> FRM-9",
+    "moved": {
+      "FRM-1:W1": ["FRM-8"],
+      "FRM-1:W2": ["FRM-9:W1"],
+      "FRM-1:W3": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 moved, FRM-8 holds the rest",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 moved to FRM-8, FRM-1:W2, the second door, moved to FRM-9",
+    "moved": {
+      "FRM-1:W1": ["FRM-8"],
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W8 moved: the door of FRM-5:W3 → FRM-9",
+    "moved": {
+      "FRM-1:W8": ["FRM-9"]
+    }
   }
 ]

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,6 +17,8 @@ type createLinear struct {
 	tickets map[string]map[string]any
 	creates int
 	loses   func(call gqlCall) bool
+	// what linear makes of a text it saves, when a test cares
+	redraws func(text string) string
 	lost    string
 }
 
@@ -41,6 +44,9 @@ func newCreateLinear(t *testing.T) *createLinear {
 		case strings.Contains(call.Query, "issueCreate"):
 			c.creates++
 			input["writes"] = 1
+			if c.redraws != nil {
+				input["description"] = c.redraws(input["description"].(string))
+			}
 			c.tickets[input["id"].(string)] = input
 			answer = `{"data":{"issueCreate":{"success":true,"issue":` + issue(input) + `}}}`
 		case strings.Contains(call.Query, "issueUpdate"):
@@ -166,6 +172,64 @@ func TestCreateTakesWhatIsLeftOutOnPurpose(t *testing.T) {
 	}
 }
 
+func TestCreateSaysWhatLinearSavedOtherwise(t *testing.T) {
+	t.Parallel()
+	server, file := newCreateLinear(t), filepath.Join(t.TempDir(), "body.md")
+	server.redraws = func(text string) string { return strings.Replace(text, "W1 holds", "W1 fails", 1) }
+	write(t, file, newTicketBody)
+	envelope, got := runLinear(t, server.fakeLinear, []string{"X_STATE=" + t.TempDir()}, createArgs(file, wholeTicket...)...)
+	data, _ := envelope["data"].(map[string]any)
+	if differs, _ := data["differs"].(string); got.code != 0 || !strings.Contains(differs, "W1 fails") {
+		t.Errorf("exit %d, %v", got.code, data)
+	}
+}
+
+func TestARefusedCreateKeepsAPipedBody(t *testing.T) {
+	t.Parallel()
+	state := t.TempDir()
+	server := newCreateLinear(t)
+	env := append(append(cleanEnv(), "X_TEST=1", "X_STATE="+state, "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL), asCaller(t, nil, "coordinator")...)
+	c := exec.Command(xbin, createArgs("/dev/stdin", "--project", "cli")...)
+	c.Env, c.Stdin = env, strings.NewReader(newTicketBody)
+	out, _ := c.Output()
+	kept, _ := filepath.Glob(filepath.Join(state, "linear", "created", "*.md"))
+	server.lose(func(gqlCall) bool { return true })
+	c = exec.Command(xbin, createArgs("/dev/stdin", "--project", "cli")...)
+	c.Env, c.Stdin = env, strings.NewReader(newTicketBody)
+	if unread, _ := c.Output(); len(kept) == 1 && !strings.Contains(string(unread), "is kept in "+kept[0]) {
+		t.Errorf("a lookup that did not answer: %s", unread)
+	}
+	if len(kept) != 1 || read(t, kept[0]) != newTicketBody || !strings.Contains(string(out), kept[0]) {
+		t.Errorf("%d texts kept, the answer reads %s", len(kept), out)
+	}
+}
+
+func TestCloseGapsReadsAPartWhole(t *testing.T) {
+	t.Parallel()
+	const done = "## 🎯 done test\n* a\n* b\n\n"
+	for name, c := range map[string]struct {
+		body  string
+		lines int
+	}{
+		"a heading that only mentions it":    {done + "## merged in: its done test is superseded\n* c\n* d\n\n## closing word\n* 1 met\n* 2 met\n", 0},
+		"answered under a sub-heading of it": {done + "## closing word\n### done test\n* 1 met\n* 2 met\n", 0},
+		"a bold one under another heading":   {"## FRM-608\n**🎯 done test**\n* a\n* b\n\n## closing word\n* 1 met\n", 1},
+	} {
+		if gap := closeGaps("FRM-1", c.body); gap.doneTestLines != c.lines {
+			t.Errorf("%s: %d lines with no answer, want %d", name, gap.doneTestLines, c.lines)
+		}
+	}
+}
+
+func TestOnlyTheWishSectionIsNumbered(t *testing.T) {
+	t.Parallel()
+	const body = "# wishes of the cli\n\n## 🌠 wish\n\n### cli\n* W1 a\n\n**more**\n```\n## a shape\n```\n* W2 b\n\n## 🎯 done test\n**each wish holds**\n- W1 holds\n"
+	want := strings.NewReplacer("* W1", "* FRM-8:W1", "* W2", "* FRM-8:W2").Replace(body)
+	if got := numberedWishes("FRM-8", body); got != want {
+		t.Errorf("reads\n%s", got)
+	}
+}
+
 // exit 26: the answer of a sent create lost, the same call again finds that ticket and does the write that was left
 func TestCreateRepeatedMakesNoTwin(t *testing.T) {
 	t.Parallel()
@@ -178,7 +242,8 @@ func TestCreateRepeatedMakesNoTwin(t *testing.T) {
 	}{
 		"the create's answer, the look after it found the ticket": {func(call gqlCall) bool { return strings.Contains(call.Query, "issueCreate") }, 0},
 		"the create's answer and the look":                        {func(call gqlCall) bool { return strings.Contains(call.Query, "issueCreate") || isRead(call) }, 1},
-		"the numbering write":                                     {func(call gqlCall) bool { return strings.Contains(call.Query, "issueUpdate") }, 1},
+		"the numbering write's answer, the look after it read it": {func(call gqlCall) bool { return strings.Contains(call.Query, "issueUpdate") }, 0},
+		"the numbering write and every look":                      {func(call gqlCall) bool { return strings.Contains(call.Query, "issueUpdate") || isRead(call) }, 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

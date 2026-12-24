@@ -24,8 +24,11 @@ var (
 	idJoint = regexp.MustCompile(`^[\s,+/*]*(?:and\s+)?\**$`)
 	// the first of these after an id is its verdict, so a «met» that tells of a move is a met
 	verdictWord = regexp.MustCompile(`(?i)\b(met|moved|open|done|answered|partly|dropped|superseded|built|kept|cancell?ed)\b`)
-	moveMark    = regexp.MustCompile(`^\**(?:\s*:[^;→]*→|\s*(?:\(|→|:|—|to\b))\s*`)
-	homeTicket  = regexp.MustCompile(`^(?:\s*(?:,|and|\+)\s*)?\[?((?:FRM|BYT)-\d+)\]?(?:\(<?https?:[^)\s]*\))?(?::W(\d+)(?:\s?(?:–|—|-|\.\.|…)\s?W?(\d+)\b)?)?`)
+	// the way from «moved» to its ticket: `moved: <what> →`, `moved to`, `moved (`, or nothing between them
+	moveArrow  = regexp.MustCompile(`^\**\s*:[^;→]*?(?:→|->)\s*`)
+	moveMark   = regexp.MustCompile(`^\**\s*(?:\(|→|->|:|—|to\b)?\s*`)
+	bareMark   = regexp.MustCompile(`^[:*\s(—–-]*`)
+	homeTicket = regexp.MustCompile(`^(?:\s*(?:,|and|\+)\s*)?\[?((?:FRM|BYT)-\d+)\]?(?:\(<?https?:[^)\s]*\))?(?::W(\d+)(?:\s?(?:–|—|-|\.\.|…)\s?W?(\d+)\b)?)?`)
 )
 
 func wishRange(prefix, from, to string) []string {
@@ -85,15 +88,16 @@ func movedWishes(id, line string) (moved []movedWish) {
 			continue
 		}
 		rest := line[end+verdict[1]:]
-		mark := moveMark.FindString(rest)
-		if mark == "" {
-			continue
+		// past the next id the arrow is this wish's own only while no other verdict stands before it
+		mark := moveArrow.FindString(rest)
+		if next := wishCited.FindStringIndex(mark); mark == "" || next != nil && verdictWord.MatchString(mark[next[1]:]) {
+			mark = moveMark.FindString(rest)
 		}
 		rest = rest[len(mark):]
 		var homes []string
 		for {
 			home := homeTicket.FindStringSubmatch(rest)
-			if home == nil {
+			if home == nil || homes == nil && !isTicketFirst(home[0]) || homes != nil && home[2] != "" && isNextWish(id, home[1], rest[len(home[0]):]) {
 				break
 			}
 			if home[2] == "" {
@@ -112,6 +116,21 @@ func movedWishes(id, line string) (moved []movedWish) {
 		}
 	}
 	return moved
+}
+
+func isTicketFirst(home string) bool { return !strings.ContainsAny(home[:1], " ,+a") }
+
+// isNextWish tells a second home from the next wish of the line: an id of the closing ticket, or one a verdict of its own follows
+func isNextWish(id, ticket, after string) bool {
+	for {
+		next := wishCited.FindStringIndex(after)
+		if next == nil || !idJoint.MatchString(after[:next[0]]) {
+			break
+		}
+		after = after[next[1]:]
+	}
+	verdict := verdictWord.FindStringIndex(after)
+	return ticket == id || verdict != nil && verdict[0] == len(bareMark.FindString(after))
 }
 
 type homeIssue struct {

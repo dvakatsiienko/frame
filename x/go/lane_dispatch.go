@@ -562,7 +562,7 @@ func (t dispatchTicket) write(r *Run, actor string) error {
 	}
 	marks := maps.Clone(t.input)
 	delete(marks, "description")
-	wrote, err := writeBody(r, bodyWrite{actor: actor, id: t.ID, source: "the dispatch", input: marks, text: func(held bodyIssue) (string, error) {
+	wrote, err := writeBody(r, bodyWrite{actor: actor, id: t.ID, source: "the dispatch", input: marks, isMark: true, text: func(held bodyIssue) (string, error) {
 		return text, t.stillReads(held)
 	}})
 	if wrote.differs != "" {
