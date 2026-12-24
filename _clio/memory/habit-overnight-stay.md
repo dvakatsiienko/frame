@@ -16,9 +16,6 @@ he checks in sleepy and needs a couple of hours to wake up: «The worst thing th
 
 - **the trigger**: his first message, or the mod's «back from afk», after 3 hours or more away; it runs unasked until the list is empty
 - **the list is ready before he is**: `.scratch/return-<date>.md`, every update once, the most important first, kept up through the run
-- **one batch a reply**, its size by the kind:
-  - needs his hands or his attention (a look, a click, a site, a pick): 2
-  - small updates: 3 to 5
-  - notices, just to let him know: up to 7
+- **one batch a reply, 3 to 5 updates**: at most 2 that need his hands or his attention (a look, a click, a site, a pick), filled up with small ones; only notices left → up to 7
 - **the reply answers him first**, then the batch, then how many are left; the next batch comes with his next message, never by a ping
 - he never has to say any of this again: a repeat of it from him is a slip of mine
