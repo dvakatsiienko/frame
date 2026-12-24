@@ -28,7 +28,7 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 ## runs now, needs nothing from him
 1. the CLI lane: its last daily pains (FRM-786), a second hunt over it, two nets from the retro (FRM-792), tests that reuse a green result (FRM-790), fewer GitHub minutes (FRM-760), then atelier as a public gallery (BYT-123)
 2. the vellum lane: settled asks stay settled and step aside, he moves and resizes, his first own drawing, then his ten ticked fixes (FRM-614)
-3. the CV: two wordings, a favicon of its own (BYT-36)
+3. the CV: two wordings, a favicon of its own, links in a new tab (BYT-36)
 
 ## the talks, in the order I'd take them on 25 Dec
 1. trophy-sys v2 (W2, W14, W19): the revisit first, then a new look, no retro terminal. homework: ~/frame/.scratch/dima-planning/trophy-apps.md. tickets BYT-86, BYT-138, BYT-73
@@ -41,11 +41,15 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 - portfolio pieces for the CV site (W4): BYT-119 to BYT-122, FRM-668 snoozed; a bolder record with the designer (BYT-36:W140)
 - the designer's next summon follows the trophy-sys talk
 
+## still open from the old plan
+- mods: FRM-729, FRM-727 · speak's wisps: FRM-281 · turbo's last check: FRM-740
+- job search with the new CV (his 15 Dec words)
+
 ## the backup, only when a lane would stand still (W15, W16)
 - trophy-sys's wisps (BYT-88), then its hunt (BYT-138), then chords'
 
 ## done from the old plan
-- herdr's redesign, the cc mods sweep, hang-heal, frame on Bun and Oxc, bytes once, the CV site and its PDF, commits in seconds
+- herdr's redesign, hang-heal, frame on Bun and Oxc, bytes once, the CV site and its PDF, commits in seconds
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes

@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T11:15:59Z'
+updated_date: '2026-12-24T11:24:49Z'
 field_updated_at:
-  content: '2026-12-24T11:15:59.839Z'
+  content: '2026-12-24T11:24:49.459Z'
 labels:
   - s
   - clio-main
@@ -49,4 +49,8 @@ Answered 2026-12-22T06:02:52Z
 - PK-349:W3305 (2026-12-24 13:13, dima, o37 steer): during the day I would like wishkeeper to definitely run more often: I ask a lot of stuff in different areas, so there is much more surface for errors. In 24/7 mode I usually don't poke you, so there is less to hunt.
 - PK-349:W3306 (2026-12-24 13:13, dima, o37 steer): ❓ tell about the recent 12 hours: how many wishkeepers did you run overall, from the point I went to sleep yesterday until now?
 - PK-349:W3307 (2026-12-24 13:13, dima, o37 steer): I didn't see wishkeeper runs too much recently: I suppose some habit changed or drifted, I don't see any siestas and wishkeepers when I scroll back. ❓ Go peek into your habits about siesta and wishkeeper: are they healthy?
+
+- PK-349:W3308 (2026-12-24 13:20, dima, o37 steer): let's fix the wishkeeper pace, let's try it.
+- PK-349:W3309 (2026-12-24 13:20, dima, o37 steer): ❓ remind me: do we have any test drive for wishkeeper? I remember that we tweaked it, and I suppose we have a test drive to measure after some date. Did we just measure ahead of time, or don't we have a test drive for it?
+- PK-349:W3310 (2026-12-24 13:20, dima, o37 steer): it seems we found a wisp with a drifted habit: we just cut your very important safety net, and it's currently underused, it seems. Not good.
 <!-- SECTION:NOTES:END -->

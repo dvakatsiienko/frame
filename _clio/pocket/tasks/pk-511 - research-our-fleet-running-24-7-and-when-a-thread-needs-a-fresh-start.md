@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:08:41Z'
+updated_date: '2026-12-24T11:24:49Z'
 field_updated_at:
-  content: '2026-12-24T11:08:41.300Z'
+  content: '2026-12-24T11:24:49.204Z'
 labels:
   - m
 dependencies: []
@@ -108,4 +108,14 @@ what changed: part A (our own fleet) is answered by the retro and goes. six ques
 6. the return: what does a person need to read after hours away, how much, in what order? (901 lines, about one in seven worth it). with autopilot, FRM-644: what may run with nobody there, and which events should wake whom
 rules for each answer: its number, its source opened and linked, the model and harness it was measured on; an opinion with no measure is one line at the end. each finding ends with «what we would change, in which file, and how we would know in a week». other model families only where somebody measured them. at most five findings a question
 who: three researchers, two questions each; neuroarxiv for 2, 3 and 4. then one page, crow reads the query BEFORE they start
+
+the research query, draft 3 by clio, 24 Dec 13:30, after wishkeeper's read; it replaces draft 2; waits for his go
+what changed: our own part is only partly answered: whether age hurts a thread, and what a refresh loses, stay unproven. his first question leads again, and each question names his lines
+1. the fresh start (PK-511:W2, PK-511:W4, PK-511:W5, PK-511:W7): when and why to restart a thread fresh, how long others run without it, their dos and don'ts, per model family where known, and what to change in our memories and skills. with it: measured loss against hours, tokens and number of summaries, what a refresh itself loses, and what a fair trial of «a fresh coder per ticket» needs
+2. noticing nothing: as in draft 2, question 1 (PK-511:W24)
+3. «done» before the proof: as in draft 2, question 3 (PK-511:W24)
+4. the repair loop: as in draft 2, question 4 (PK-511:W24)
+5. the critic: as in draft 2, question 5 (PK-511:W24)
+6. the return, with autopilot: as in draft 2, question 6 (PK-511:W24, FRM-644)
+rules and who: as in draft 2, question 1 alone gets its own researcher
 <!-- SECTION:NOTES:END -->
