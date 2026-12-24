@@ -72,18 +72,22 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 	}
 	got, _ := gitIn(repo, "log", base+".."+tip, "--format=%h %s")
 	named, _ := gitIn(repo, "log", base+".."+tip, "-E", "--grep=^"+stepLinePrefix+id+"([^0-9]|$)", "--format=%h %s")
-	// the comment says the tip is the lane's own, and the step lines name the rest, so a revert by hand of any of them counts too
-	own := ownCommits{repo: repo, made: map[string]bool{gitSha(repo, tip): true}}
+	// the comment says the tip is the lane's own, and the step lines name the rest
+	brought := []string{gitSha(repo, tip)}
 	for _, row := range nonBlank(named.out) {
 		sha, _, _ := strings.Cut(row, " ")
-		own.made[gitSha(repo, sha)] = true
+		if sha = gitSha(repo, sha); !slices.Contains(brought, sha) {
+			brought = append(brought, sha)
+		}
 	}
-	// what stood in the tip was there when the sixth sense read it; a revert it had reverted stands again by a later one
-	later := slices.DeleteFunc(onMainNow(repo), func(r revertOnMain) bool { return isAncestor(repo, r.by, tip) })
-	if by := shasBy(revertsOf(repo, tip, "", own, later)); by != nil {
-		merged.detail = "main took " + short(tip) + " back by the revert " + shorts(by, ", ")
-		merged.fix = "land " + id + " again: it starts by reverting " + shorts(by, ", then ") + " on its branch"
-		return nil, merged
+	if doubt := doubtIn(repo, piecesOf(repo, brought), ""); doubt != nil {
+		// what stood in the tip was there when the sixth sense read it
+		by := slices.DeleteFunc(doubt.by, func(sha string) bool { return isAncestor(repo, sha, tip) })
+		if len(by) > 0 {
+			merged.detail = "main took " + short(tip) + " back or changed it, see " + shorts(by, ", ")
+			merged.fix = "land " + id + " again by a revert of that, or, when main is right as it is, say so on " + id + ": verified: " + short(gitSha(repo, "origin/main"))
+			return nil, merged
+		}
 	}
 	var commits []string
 	others := 0

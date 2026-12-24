@@ -46,6 +46,22 @@ func aMinuteLater(t *testing.T, dir string, args ...string) {
 	}
 }
 
+// takenBackBy names the commits that raise the doubt on a landing, nil when it stands
+func takenBackBy(repo, ref, branch string) []string {
+	if doubt := doubtOf(repo, ref, branch); doubt != nil {
+		return doubt.by
+	}
+	return nil
+}
+
+// stillTakenBackBy asks it of a branch that is to land its rest
+func stillTakenBackBy(repo, ref, branch string) []string {
+	if doubt := doubtOnceLanded(repo, ref, branch, true); doubt != nil {
+		return doubt.by
+	}
+	return nil
+}
+
 func (w landWorld) branchStay() string {
 	why, _ := finishedBranchStay(asDima, w.main, landed, func(string) bool { return true }, originNow(w.main))
 	return why
@@ -60,7 +76,7 @@ func TestAnUndoneBranchThatWentOnLandsWhole(t *testing.T) {
 	gitT(t, w.tree, "merge", "-q", "--no-edit", "origin/main")
 
 	got := w.land(t, "--apply")
-	if got.code != 1 || !strings.Contains(got.stdout, short(by)) || !strings.Contains(got.stdout, "a branch of another name") || originHolds(t, w.origin, "main") != by {
+	if got.code != 1 || !strings.Contains(got.stdout, short(by)) || !strings.Contains(got.stdout, "git switch -c "+landed+"-2") || originHolds(t, w.origin, "main") != by {
 		t.Fatalf("exit %d: %s", got.code, got.stdout)
 	}
 	line, _, _ := strings.Cut(got.next, ", then ")
@@ -227,11 +243,13 @@ func TestARevertOfMainsOwnCommitTakesNoBranchBack(t *testing.T) {
 	w.commits(t, w.tree, "own.txt", "own\n")
 	tip := gitT(t, w.tree, "rev-parse", "HEAD")
 	gitT(t, w.main, "merge", "-q", "--ff-only", tip)
-	aMinuteLater(t, w.main, "branch", "codie/FRM-2-y")
 	gitT(t, w.main, "revert", "--no-edit", tip)
 	gitT(t, w.main, "push", "-q", "origin", "main")
-	if by := takenBackBy(w.main, tip, "codie/FRM-2-y"); by != nil {
-		t.Errorf("a branch cut there: %v", by)
+	pick := filepath.Join(w.main, ".claude/worktrees/next")
+	gitT(t, w.main, "worktree", "add", "-q", "-b", "codie/FRM-2-y", pick, tip)
+	w.commits(t, pick, "next.txt", "next\n")
+	if by := takenBackBy(w.main, "codie/FRM-2-y", "codie/FRM-2-y"); by != nil {
+		t.Errorf("a branch cut there, with work of its own: %v", by)
 	}
 	if by := takenBackBy(w.main, tip, landed); len(by) != 1 {
 		t.Errorf("the branch that made it: %v", by)

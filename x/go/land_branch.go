@@ -99,8 +99,8 @@ func (l *branchLanding) readBranch() (string, error) {
 	if _, err := mustGitIn(l.home, "fetch", "fetch", "-q", "origin", "main"); err != nil {
 		return "", err
 	}
-	if reverts := stillTakenBack(l.home, l.Sha, l.Branch); reverts != nil {
-		return "", l.refuseTakenBack(reverts)
+	if doubt := doubtOnceLanded(l.home, l.Sha, l.Branch, true); doubt != nil {
+		return "", l.refuseDoubted(doubt)
 	}
 	if l.has("origin/main", l.Sha) {
 		if err := l.treeIsClean(); err != nil {
