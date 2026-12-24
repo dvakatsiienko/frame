@@ -121,8 +121,8 @@ export function linesOf(rows: Said[], isFull: boolean): string[] {
 
           return show(at, `[${ id } steer] ${ steer }`, isFull);
         });
-    // x names a slash command before its args, and the line printed here is the args
-    const said = via ? text : text.replace(/^\/[\w:.-]+(?=\s|$)/, '').trim();
+    // a bare slash command says nothing; one with words stays whole, since a path he typed first looks the same
+    const said = !via && /^\/[\w:.-]+$/.test(text.trim()) ? '' : text.trim();
 
     return said ? [ show(at, said, isFull) ] : [];
   });

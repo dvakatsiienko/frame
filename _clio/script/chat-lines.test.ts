@@ -16,7 +16,8 @@ test.each([
     { text: '/kiwi stays whole', via: 'herdr' },
     [ '/kiwi stays whole' ],
   ],
-  [ 'a command with args', { text: '/clio:boot mini' }, [ 'mini' ]],
+  [ 'a command with args', { text: '/clio:boot mini' }, [ '/clio:boot mini' ]],
+  [ 'a short path he opened with', { text: '/tmp is full' }, [ '/tmp is full' ]],
   [ 'a bare command', { text: '/clear' }, []],
   [ 'a path he typed', { text: '/Users/kiwi is gone' }, [ '/Users/kiwi is gone' ]],
   [
