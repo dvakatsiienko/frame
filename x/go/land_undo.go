@@ -42,11 +42,13 @@ func (l *branchLanding) pieces() []landedPiece {
 	return pieces
 }
 
-// undoByHand names the branch's own commits: a peer's that waited on this mac's main came in with it, and stays
-func (l *branchLanding) undoByHand(base string) string {
-	listed, _ := gitIn(l.home, "log", "--no-merges", "--format=%H", l.Sha, "--not", base, "origin/main")
-	own := commitsOfBranch(l.home, l.Branch)
-	shas := slices.DeleteFunc(nonBlank(listed.out), func(sha string) bool { return !own.made[sha] })
+// undoByHand names what the branch's own landings brought: a peer's commit that waited on this mac's main was there before, and stays
+func (l *branchLanding) undoByHand(pieces []landedPiece) string {
+	var shas []string
+	for _, piece := range slices.Backward(pieces) {
+		listed, _ := gitIn(l.home, "log", "--no-merges", "--format=%H", piece.tip, "--not", piece.base, "origin/main")
+		shas = append(shas, nonBlank(listed.out)...)
+	}
 	return undoneByHand + shorts(shas, " ")
 }
 
@@ -71,7 +73,7 @@ func (l *branchLanding) undo() string {
 		default:
 			both, _ := gitIn(l.home, "merge-tree", "--write-tree", base, github)
 			if !both.ok {
-				return l.undoByHand(l.pieces()[0].base)
+				return l.undoByHand(l.pieces())
 			}
 			parent, tree = fmt.Sprintf(`"$(git commit-tree -p %s -m main "$(git merge-tree --write-tree %s %s)")"`, short(base), short(base), short(github)), both.out
 			past += " " + short(github)
@@ -84,7 +86,7 @@ func (l *branchLanding) undo() string {
 		}
 		reverted, _ := gitIn(l.home, "merge-tree", "--write-tree", "--merge-base="+piece.tip, left, tree)
 		if !reverted.ok || reverted.out == left {
-			return l.undoByHand(l.pieces()[0].base)
+			return l.undoByHand(l.pieces())
 		}
 		left = reverted.out
 		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)+", past "+past), short(piece.tip)))
