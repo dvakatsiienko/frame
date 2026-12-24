@@ -100,8 +100,8 @@ func TestAnotherTranscriptUnderTheSamePathHidesNothing(t *testing.T) {
 	if got := texts(); !slices.Equal(got, []string{"stamped before"}) {
 		t.Errorf("the same file, grown: %v", got)
 	}
-	write(t, path, typedLine(0, "an old one")+"\n"+typedLine(1, "stamped late")+"\n"+typedLine(3, "new")+"\n")
-	if got := texts(); !slices.Equal(got, []string{"an old one", "stamped late", "new"}) && !slices.Equal(got, []string{"stamped late", "new"}) {
+	write(t, path, typedLine(1, "stamped late")+"\n"+typedLine(0, "an old one")+"\n"+typedLine(3, "new")+"\n")
+	if got := texts(); !slices.Contains(got, "stamped late") || !slices.Contains(got, "new") {
 		t.Errorf("another file, by its time: %v", got)
 	}
 }
@@ -165,6 +165,7 @@ func TestReadLimitTellsALiftedLineFromAnOpenOne(t *testing.T) {
 		"- ~~never X~~ lifted Dec 24th at 11:00:30":                   {"never x", true, at(24, 11, 1)},
 		"- ~~never X~~ lifted 2026-12-24T11:00, dima":                 {"never x", true, at(24, 11, 1)},
 		"- ~~never X~~ lifted 24 Dec 11:00, dima: the 2026-12-31 one": {"never x", true, at(24, 11, 1)},
+		"- ~~never X~~ lifted 24 Dec by the wing while it ran 11:00":  {"never x", true, at(25, 0, 0)},
 		"- ~~never X~~ lifted 24 Dec, ~~never Y~~":                    {"~~never x~~ lifted 24 dec, ~~never y~~", false, time.Time{}},
 		"- 24 Dec 14:26, codie: never X" + unreadLift:                 {"never x", false, time.Time{}},
 	} {

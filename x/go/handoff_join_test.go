@@ -235,6 +235,7 @@ func TestHisLinesStandInTheHandoffWordForWord(t *testing.T) {
 		spoken(4, `"type":"attachment","attachment":{"type":"queued_command","prompt":"sent from herdr","origin":{"kind":"plugin","name":"x-mod-stash","asUser":true}}`),
 		spoken(5, `"type":"attachment","attachment":{"type":"hook_additional_context","content":["orbit: dima marked 2 asks. answer each\n- o2 🛎️ accepted from herdr: the lime button (your pick: pink) · his steer: «not lime»\n- o3 🛎️ accepted: a mark alone (your pick: c)"]}`),
 		spoken(5, `"type":"user","message":{"content":"💥 o5 is wrong, never merge it"},"origin":{"kind":"human"},"n":2`),
+		spoken(5, `"type":"user","message":{"content":"💥 o5 is wrong, never merge it"},"origin":{"kind":"human"},"n":2`),
 		typedLine(6, "[ask] from Duet: where is the shelf"),
 		typedLine(7, `<hc from="t1">a peer through herdr`),
 		typedLine(8, "💥 o5 ticked"),

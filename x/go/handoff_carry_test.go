@@ -191,6 +191,10 @@ func TestLimitsUnderALowerHeadingAreNamed(t *testing.T) {
 	t.Parallel()
 	w := newHandoffWorld(t)
 	_, got := w.writes(codieSID, "codie", "# META\nx\n# limits that bind now\nnone\n## the vm\n- one suite\n### empty\n# doubts and dropped ways\nnone\n## why\n- slow\n")
+	_, own := w.writes(codieSID, "codie", "# limits that bind now\nnone\n## "+hisLinesHeading+"\n- 24 Dec 9:00: x\n## doubts and dropped ways\nnone\n")
+	if own.code != 0 || strings.Contains(own.stdout, "are not in") {
+		t.Errorf("the handoff's own parts: %s", own.stdout)
+	}
 	if !strings.Contains(got.stdout, "under «the vm» are not in") || strings.Contains(got.stdout, "«empty»") || strings.Contains(got.stdout, "«why»") {
 		t.Errorf("%s", got.stdout)
 	}
@@ -308,5 +312,38 @@ func TestTypedLinesAreNamedOrKeptNeverDropped(t *testing.T) {
 	body, got = w.writes(clioSID, "codie", typed, "--author", "clio", "--replaces", stray)
 	if his := sectionText(body, hisLinesHeading); !strings.Contains(his, "typed by hand") || !strings.Contains(his, "held by the old one") {
 		t.Errorf("a thread nobody knows:\n%s\n%s", body, got.stdout)
+	}
+}
+
+// a seat is never guessed
+func TestAWriteWithNoOneSeatToGoToJoinsNothing(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	write(t, filepath.Join(w.home, "threads.json"), fmt.Sprintf(`{"v":1,"threads":[{"sessionId":%q,"role":"codie","lane":"l1"},{"sessionId":%q,"role":"tilde"}]}`, codieSID, tildeSID))
+	if _, got := w.writes(noRoleSID, "codie", newCST); !strings.Contains(got.stdout, "this one has no role, and says it is «codie»") {
+		t.Errorf("a plain thread that calls itself codie: %s", got.stdout)
+	}
+	if _, got := w.writes(tildeSID, "tilde", newCST, "--author", "clio"); !strings.Contains(got.stdout, "0 live seats for «tilde»") {
+		t.Errorf("tilde herself is not whom she writes for: %s", got.stdout)
+	}
+	write(t, filepath.Join(w.home, "threads.json"), fmt.Sprintf(`{"v":1,"threads":[{"sessionId":%q,"role":"codie","lane":"l1"},{"sessionId":%q,"role":"codie","lane":"l2"},{"sessionId":%q,"role":"coordinator"}]}`, codieSID, senseSID, clioSID))
+	if _, got := w.writes(clioSID, "codie", newCST, "--author", "clio"); !strings.Contains(got.stdout, "2 live seats for «codie»") {
+		t.Errorf("two codies: %s", got.stdout)
+	}
+}
+
+func TestRefusedTextsKeepTheNewestTwenty(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	last := ""
+	for i := range refusedKept + 4 {
+		var err error
+		if last, err = keepRefused(dir, fmt.Sprint("text ", i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kept, _ := os.ReadDir(dir)
+	if len(kept) > refusedKept+1 || read(t, last) != fmt.Sprint("text ", refusedKept+3) {
+		t.Errorf("%d kept", len(kept))
 	}
 }
