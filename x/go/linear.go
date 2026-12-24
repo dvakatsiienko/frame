@@ -378,10 +378,20 @@ func linearRead(r *Run, args []string, flags Flags) (any, error) {
 		read[i] = issue.ticket()
 	}
 	noteReads(read)
+	data := ordered{{"actor", actor}, {"tickets", read}}
+	if name, isPart := flags["part"].(string); isPart {
+		parts, err := readParts(read, name)
+		if err != nil {
+			return nil, err
+		}
+		for i, row := range parts {
+			read[i].Description = cmp.Or(deref(row.Part), row.Why)
+		}
+		data = ordered{{"actor", actor}, {"tickets", parts}}
+	}
 	if r.human {
 		r.Page(cards(read, actor))
 	}
-	data := ordered{{"actor", actor}, {"tickets", read}}
 	if dir != "" {
 		data = append(data, kv{"saved", saved})
 	}

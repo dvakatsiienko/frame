@@ -795,6 +795,10 @@
   - given a list that hit its page size, then the ticket lists it under `capped`, and the card marks it
   - given an id linear cannot find, then exit 1 naming that id; a malformed id exits 2 before any request
   - given a terminal, then each ticket is a card: the state in colour, label chips, the body as markdown; a spinner runs while linear answers
+- ✅ `x linear read <ids…> --part '<heading>'` prints one part of a ticket (FRM-786)
+  - given a `#` heading, its `#`, emoji, marks and case not counted, then the one that reads so whole answers, else the one that starts so; the part is its heading, its lines and its sub-headings, and stands under `part`, never under `description`, beside `sections` (every heading) and `updatedAt`
+  - given none or two, then exit 1 with the headings; among several tickets the row says `part: null`, `why` and its `sections`, and the others still print
+  - given a heading inside a code fence, then it is none
 - ✅ `x linear read --attachments <dir>` saves a ticket's files
   - makes: each linear upload the ticket attaches or links in its body, saved once under `<dir>`, named by the link label or the attachment title (the url's last segment when neither has one)
   - given a ticket with uploads

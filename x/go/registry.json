@@ -910,6 +910,11 @@
           "description": "add the comments, oldest first",
           "type": "boolean"
         },
+        "part": {
+          "description": "print one part alone, by its heading: whole, or a start only one heading has; `#`, emoji and case do not count",
+          "type": "string",
+          "value": "heading"
+        },
         "relations": {
           "description": "add the relations, both sides: blocks and blocked by",
           "type": "boolean"
