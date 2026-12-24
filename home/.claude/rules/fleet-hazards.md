@@ -23,6 +23,7 @@ makes the failure impossible, a partial guard is named beside the line, so the f
 ## the shared working tree
 
 - **a parallel agent in a repo with a repo-wide commit gate writes to scratch until it compiles, then moves in** — per-path ownership does not hold against a per-repo typecheck hook. guard: `script/index-run.sh` in frame (the gates run on a private copy that sees only the commit, so a peer's staged file never reds yours — FRM-367, PK-97) and `x lane commit` waits out a peer's index lock; bytes checks staged files only at commit, a push type-checks the changed packages as they sit in the tree
+- **a practice repo loses its real remote first: `git remote remove origin`, or a local bare one** — dima's git config sends every https github push over his ssh key, so a throwaway clone's `git push` went for the real frame (24 Dec). guard: github's refusal alone
 
 ## the bash sandbox
 
