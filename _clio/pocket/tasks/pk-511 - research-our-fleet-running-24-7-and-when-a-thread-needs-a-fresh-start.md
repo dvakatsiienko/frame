@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T10:22:42Z'
+updated_date: '2026-12-24T10:29:30Z'
 field_updated_at:
-  content: '2026-12-24T10:22:42.838Z'
+  content: '2026-12-24T10:29:30.777Z'
 labels:
   - m
 dependencies: []
@@ -89,4 +89,8 @@ new questions go to the research list; FRM-644 (autopilot) and FRM-754 join the 
 - PK-511:W22 (2026-12-24 12:11, dima): you help me with this, and crow too, and the CSTs, the handoffs, are a source as well.
 
 a correction to PK-511:W6, 24 Dec 12:28: he said «I like this mode because it overloads me quite a lot and I'm resting»; read as «offloads»: the mode takes load off him
+
+- PK-511:W23 (2026-12-24 12:28, dima, on the retros): after the last three items of the night updates, let's do the retro; I tell you when.
+
+12:32, clio: the five briefs stand in ~/frame/.scratch/retro-247/briefs/, a critic read them and its points are in; every thread cut into a readable timeline in ../threads/, with 17 Dec beside it as an ordinary day to compare. the readers start on his word
 <!-- SECTION:NOTES:END -->
