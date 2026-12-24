@@ -16,7 +16,7 @@ func followContinue(t *testing.T, w *rebaseWorld, next string) ran {
 	if !isBoth {
 		t.Fatalf("next %q names no run that pushes", next)
 	}
-	gitT(t, w.clone, strings.Fields(git)[1:]...)
+	gitT(t, w.clone, append([]string{"-c", "core.editor=true"}, strings.Fields(strings.TrimPrefix(git, "GIT_EDITOR=true git "))...)...)
 	return xIn(t, w.clone, nil, strings.Fields(x)...)
 }
 
@@ -192,5 +192,128 @@ func TestARerunPushesWhatTheRebaseItselfDropped(t *testing.T) {
 
 	if stopped.code != 1 || got.code != 0 || !isPushed(t, w) || subjectsAboveMain(t, w) != "the layer's change" {
 		t.Fatalf("exits %d then %d, above main %q:\n%s", stopped.code, got.code, subjectsAboveMain(t, w), got.stdout)
+	}
+}
+
+// commitT commits one file of the clone, under another commit's author, date and subject when as names one
+func commitT(t *testing.T, w *rebaseWorld, file, body, said string, as ...string) {
+	t.Helper()
+	write(t, filepath.Join(w.clone, file), body)
+	gitT(t, w.clone, "add", file)
+	if len(as) > 0 {
+		gitT(t, w.clone, "commit", "-q", "-C", as[0])
+		return
+	}
+	gitT(t, w.clone, "commit", "-q", "-m", said)
+}
+
+// two commits split from one share its author, second and subject: the half that stayed vouches for itself alone
+func TestARerunTellsTwoCommitsOfOneNameApart(t *testing.T) {
+	t.Parallel()
+	w, _ := layerOffSquash(t)
+	commitT(t, w, "a.txt", "a\n", "split")
+	commitT(t, w, "b.txt", "b\n", "", "HEAD")
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	was := remoteHead(t, w, "codie/x-2")
+	failPushOnce(t, w)
+	w.run(t, "--apply")
+	gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+
+	got := w.run(t, "--apply")
+	gitT(t, w.clone, strings.Fields(got.next)[1:]...)
+	again := w.run(t, "--apply")
+
+	if got.code != 1 || remoteHead(t, w, "codie/x-2") == was || again.code != 0 || gitT(t, w.clone, "show", "origin/codie/x-2:b.txt") != "b" {
+		t.Fatalf("exits %d then %d, want the lost half refused, and pushed once its next brought it back:\n%s", got.code, again.code, got.stdout)
+	}
+}
+
+// what git or the resolving hand left out of a finished rebase is said, never refused: its next has to end in a push
+func TestARerunPushesWhatTheResolutionLeftOut(t *testing.T) {
+	t.Parallel()
+	for _, isMainsSide := range []bool{false, true} {
+		w, _ := conflictingLayer(t)
+		commitT(t, w, "both.txt", "in both\n", "what main took too")
+		commitT(t, w, "own.txt", "own\n", "its own")
+		gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+		w.mainMoves(t, "both.txt", "in both\n")
+
+		stopped := w.run(t, "--apply")
+		var got ran
+		if isMainsSide {
+			gitT(t, w.clone, "checkout", "-q", "--ours", "clash.txt")
+			gitT(t, w.clone, "add", "clash.txt")
+			gitT(t, w.clone, "-c", "core.editor=true", "rebase", "--continue")
+			got = w.run(t, "--apply")
+		} else {
+			got = followContinue(t, w, stopped.next)
+		}
+
+		want := map[bool]string{true: "its own", false: "its own\nthe layer's change"}[isMainsSide]
+		if got.code != 0 || !isPushed(t, w) || subjectsAboveMain(t, w) != want || strings.Contains(jsonOf(got.data["dropped"]), "«the layer's change»") != isMainsSide {
+			t.Errorf("main's side %v: exit %d, above main %q, want it pushed and only what nothing holds named:\n%s", isMainsSide, got.code, subjectsAboveMain(t, w), got.stdout)
+		}
+	}
+}
+
+// after a rewrite whose push failed, a squash keeps every change, so nothing is lost
+func TestARerunPushesASquashOfTheRewrite(t *testing.T) {
+	t.Parallel()
+	w, _ := layerOffSquash(t)
+	commitT(t, w, "a.txt", "a\n", "one more")
+	failPushOnce(t, w)
+	w.run(t, "--apply")
+	gitT(t, w.clone, "reset", "-q", "--soft", "HEAD~2")
+	gitT(t, w.clone, "commit", "-q", "-m", "both in one")
+
+	got := w.run(t, "--apply")
+
+	if got.code != 0 || !isPushed(t, w) || subjectsAboveMain(t, w) != "both in one" {
+		t.Fatalf("exit %d, above main %q:\n%s", got.code, subjectsAboveMain(t, w), got.stdout)
+	}
+}
+
+// an old base that main itself holds stays under the rewrite, and a main that moved since is followed: neither replays main's commits
+func TestAnOntoRerunFinishesOnTheNewestMain(t *testing.T) {
+	t.Parallel()
+	for _, isBaseOnMain := range []bool{false, true} {
+		w, base := conflictingLayer(t)
+		if isBaseOnMain {
+			gitT(t, w.clone, "fetch", "-q", "origin")
+			base = gitT(t, w.clone, "merge-base", "origin/main", "HEAD")
+			w.mainMoves(t, "clash.txt", "main's second line\n")
+		}
+		stopped := w.run(t, "--onto", base, "--apply")
+		if isBaseOnMain {
+			for strings.Contains(gitT(t, w.clone, "status"), "rebase in progress") {
+				continueByHand(t, w)
+			}
+		} else {
+			// over the squash itself, so a replay of main's own commits would stop
+			w.mainMoves(t, "mine.txt", "main's newer change\n")
+			continueByHand(t, w)
+		}
+
+		got := w.run(t, "--onto", base, "--apply")
+
+		behind := gitT(t, w.clone, "rev-list", "--count", "HEAD..origin/main")
+		if stopped.code != 1 || got.code != 0 || !isPushed(t, w) || behind != "0" || strings.Contains(subjectsAboveMain(t, w), "main: ") {
+			t.Errorf("base on main %v: exits %d then %d, %s behind, above main %q:\n%s", isBaseOnMain, stopped.code, got.code, behind, subjectsAboveMain(t, w), got.stdout)
+		}
+	}
+}
+
+// a push that landed and lost its answer is no rival's: the remote holds the very commit
+func TestAPushThatLostItsAnswerIsALandedOne(t *testing.T) {
+	t.Parallel()
+	w, _ := layerOffSquash(t)
+	hook := filepath.Join(w.clone, ".git/hooks/pre-push")
+	write(t, hook, "#!/bin/sh\n[ -n \"$LANDED\" ] && exit 0\nLANDED=1 git push -q --force origin HEAD:refs/heads/codie/x-2\nexit 1\n")
+	if err := os.Chmod(hook, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := w.run(t, "--apply"); got.code != 0 || !isPushed(t, w) {
+		t.Fatalf("exit %d, want the landed push read as landed:\n%s", got.code, got.stdout)
 	}
 }
