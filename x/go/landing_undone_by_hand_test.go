@@ -250,7 +250,8 @@ func TestABranchWithNoStartOfItsReflogIsRefused(t *testing.T) {
 	w := newLandWorld(t, `[]`)
 	a, _ := w.landsTwo(t)
 	by := w.onMain(t, "revert", "--no-edit", a)
-	gitT(t, w.main, "reflog", "expire", "--expire=now", "--all")
+	gitT(t, w.main, "reflog", "expire", "--expire=now", "refs/heads/"+landed)
+	gitT(t, w.tree, "commit", "-q", "--allow-empty", "-m", "its log goes on")
 	if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
 		t.Errorf("taken back by %v, want %s", got, by)
 	}
@@ -350,6 +351,11 @@ func TestWorkIsTheBranchsOwnHoweverItCame(t *testing.T) {
 			gitT(t, w.tree, "branch", "-q", "-D", landed)
 			gitT(t, w.tree, "switch", "-q", "-c", landed, "origin/"+landed)
 		},
+		"on main by mistake, then moved": func(w landWorld) {
+			w.commits(t, w.main, "a.txt", "a\n")
+			gitT(t, w.tree, "merge", "-q", "--ff-only", "main")
+			gitT(t, w.main, "reset", "-q", "--hard", "origin/main")
+		},
 		"by the name x gave it": func(w landWorld) {
 			gitT(t, w.tree, "switch", "-q", "--detach")
 			w.commits(t, w.tree, "a.txt", "a\n")
@@ -377,7 +383,7 @@ func TestWhatAFetchBroughtIsNoBranchsOwn(t *testing.T) {
 	w := newLandWorld(t, `[]`)
 	rivals := w.rivalPushes(t, "rival.txt", "a rival's\n")
 	aMinuteLater(t, w.main, "pull", "-q", "--ff-only", "origin", "main")
-	aMinuteLater(t, w.tree, "merge", "-q", "--no-edit", "origin/main")
+	aMinuteLater(t, w.tree, "rebase", "-q", "origin/main")
 	w.lands(t)
 	w.onMain(t, "revert", "--no-edit", rivals)
 	if got := takenBackBy(w.main, landed, landed); got != nil {
@@ -391,33 +397,50 @@ func TestAPersonsWordsCountByWhatTheyUndo(t *testing.T) {
 	w := newLandWorld(t, `[]`)
 	gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
 	peer := gitT(t, w.main, "rev-parse", "HEAD")
-	w.commits(t, w.tree, "a.txt", "a\n")
+	w.commits(t, w.tree, "a.txt", "a\n1\n2\n")
 	write(t, filepath.Join(w.tree, "pic.bin"), "\x00\x01")
 	gitT(t, w.tree, "add", "pic.bin")
 	gitT(t, w.tree, "commit", "-q", "--amend", "--no-edit")
 	a := gitT(t, w.tree, "rev-parse", "HEAD")
 	w.lands(t)
-	for _, words := range []string{
-		"the pass goes\n\nReverts:\n- SHA",
-		"the pass goes\n\nthis takes back the landing of\nSHA",
-		"SHA reverted, it broke the box",
-		"undo SHA",
-		"rolled back to before SHA",
-		"the pass goes\n\nThis reverts commit " + peer + ".\nAlso SHA",
+	for words, counts := range map[string][2]bool{
+		// where the revert undoes it whole, and where a peer's commit takes one line of three
+		"the pass goes\n\nReverts:\n- SHA":                                    {true, true},
+		"the pass goes\n\nthis takes back the landing of\nSHA":                {true, true},
+		"SHA reverted, it broke the box":                                      {true, true},
+		"take the pass (SHA) back off main":                                   {true, true},
+		"take it\nback: SHA":                                                  {true, true},
+		"the pass goes\n\nThis reverts commit " + peer + ".\nAlso undoes SHA": {true, true},
+		"put the box back. it stands on SHA":                                  {true, false},
+		"a better a, on top of SHA":                                           {false, false},
 	} {
 		said := strings.ReplaceAll(words, "SHA", a[:8])
-		for undoes, change := range map[bool]func(){
-			true:  func() { gitT(t, w.main, "revert", "--no-edit", a) },
-			false: func() { w.commits(t, w.main, "door.txt", "a peer's door\n") },
+		for i, change := range []func(){
+			func() { gitT(t, w.main, "revert", "--no-edit", a) },
+			func() { w.commits(t, w.main, "a.txt", "a\n2\n") },
+			func() { w.commits(t, w.main, "door.txt", "a peer's door\n") },
 		} {
+			if i == 2 && !counts[1] {
+				continue
+			}
 			change()
 			gitT(t, w.main, "commit", "-q", "--amend", "-m", said)
-			if got := takenBackBy(w.main, landed, landed); (got != nil) != undoes {
-				t.Errorf("%q, undoing it: %v, taken back by %v", said, undoes, got)
+			if got := takenBackBy(w.main, landed, landed); (got != nil) != (i < 2 && counts[i]) {
+				t.Errorf("%q, change %d: taken back by %v", said, i, got)
 			}
 			gitT(t, w.main, "reset", "-q", "--hard", a)
 		}
 	}
+	// a merge that brings the taking back
+	gitT(t, w.main, "switch", "-q", "-c", "side")
+	gitT(t, w.main, "rm", "-q", "a.txt", "pic.bin")
+	gitT(t, w.main, "commit", "-q", "-m", "clean")
+	gitT(t, w.main, "switch", "-q", "main")
+	gitT(t, w.main, "merge", "-q", "--no-ff", "-m", "back out "+a[:8], "side")
+	if takenBackBy(w.main, landed, landed) == nil {
+		t.Error("a merge that backs it out goes unseen")
+	}
+	gitT(t, w.main, "reset", "-q", "--hard", a)
 	// nothing in it to read line by line
 	gitT(t, w.main, "rm", "-q", "pic.bin")
 	gitT(t, w.main, "commit", "-q", "-m", "takes back the picture of "+a[:8])
@@ -536,5 +559,117 @@ func TestAMergeOfMainInTheSameSecondBringsNothingOwn(t *testing.T) {
 	}
 	if made := commitsOfBranch(w.main, "codie/FRM-2-y").made; made[w.tip] {
 		t.Errorf("the landed tip reads as its own: %v", made)
+	}
+}
+
+// lines a commit took away are its work too
+func TestARevertThatPutsLinesBackIsSeen(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+	gitT(t, w.tree, "rm", "-q", "shared.txt")
+	gitT(t, w.tree, "commit", "-q", "-m", "the old words go")
+	w.lands(t)
+	gitT(t, w.main, "revert", "--no-edit", "HEAD")
+	by := w.commitsAs(t, "undo "+gitT(t, w.tree, "rev-parse", "--short", "HEAD"))
+	if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
+		t.Errorf("taken back by %v, want %s", got, by)
+	}
+}
+
+// its reflog starts after main held it all: main's own says who landed what
+func TestABranchMadeAgainAfterItsLandingIsKnownByIt(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	w.lands(t)
+	gitT(t, w.tree, "switch", "-q", "--detach")
+	gitT(t, w.tree, "branch", "-q", "-D", landed)
+	aMinuteLater(t, w.tree, "switch", "-q", "-c", landed)
+	by := w.onMain(t, "revert", "--no-edit", w.tip)
+	if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
+		t.Errorf("taken back by %v, want %s", got, by)
+	}
+}
+
+// a lane's branch made again on another mac's push
+func TestABranchsCopyOnOriginSaysWhatItMade(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "push", "-q", "-f", "origin", landed)
+	gitT(t, w.tree, "switch", "-q", "--detach")
+	gitT(t, w.tree, "branch", "-q", "-D", landed)
+	gitT(t, w.main, "merge", "-q", "--ff-only", w.tip)
+	gitT(t, w.main, "push", "-q", "origin", "main")
+	aMinuteLater(t, w.tree, "switch", "-q", "-c", landed, "origin/"+landed)
+	by := w.onMain(t, "revert", "--no-edit", w.tip)
+	if got := takenBackBy(w.main, landed, landed); len(got) != 1 || got[0] != by {
+		t.Errorf("taken back by %v, want %s", got, by)
+	}
+}
+
+// the revert of the revert came in with the lane's next piece, and main took that away again
+func TestTheLandedCheckSeesASecondTakingBack(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "b\n\nstep 1 of FRM-1")
+	w.tip = gitT(t, w.tree, "rev-parse", "HEAD")
+	w.lands(t)
+	first := w.onMain(t, "revert", "--no-edit", w.tip)
+	gitT(t, w.tree, "merge", "-q", "--ff-only", "main")
+	gitT(t, w.tree, "revert", "--no-edit", first)
+	again := gitT(t, w.tree, "rev-parse", "HEAD")
+	w.commits(t, w.tree, "c.txt", "c\n")
+	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "c\n\nstep 1 of FRM-1")
+	w.lands(t)
+	var issue landedRead
+	issue.Comments.Nodes = []landedComment{{Body: "verified: " + gitT(t, w.tree, "rev-parse", "HEAD")}}
+	if _, line := quickMerged(w.main, "FRM-1", w.old, issue); !line.ok {
+		t.Fatalf("it landed: %+v", line)
+	}
+	by := w.onMain(t, "revert", "--no-edit", again)
+	if takenBackBy(w.main, landed, landed) == nil {
+		t.Error("the branch reads as landed")
+	}
+	if _, line := quickMerged(w.main, "FRM-1", w.old, issue); line.ok || !strings.Contains(line.detail, short(by)) {
+		t.Errorf("%+v", line)
+	}
+}
+
+// a revert in words names one commit and took two: no line x gives lands the other alone
+func TestARevertInWordsGivesNoWayOnByItself(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+	a, b := w.landsTwo(t)
+	gitT(t, w.main, "revert", "-n", b)
+	gitT(t, w.main, "revert", "-n", a)
+	w.onMain(t, "commit", "-q", "-m", "undo the pass, "+b[:8]+" broke the box")
+	write(t, filepath.Join(w.tree, "b.txt"), "b, better\n")
+	gitT(t, w.tree, "commit", "-q", "-a", "--amend", "--no-edit")
+	if got := w.land(t); got.code != 1 || !strings.Contains(got.next, " show --stat ") {
+		t.Errorf("exit %d, next: %s", got.code, got.next)
+	}
+}
+
+// two commits on the same lines, picked back one by one; after x's own undo line too
+func TestASeriesPutBackStands(t *testing.T) {
+	t.Parallel()
+	for name, undo := range map[string]func(w landWorld, line string){
+		"by hand":          func(w landWorld, _ string) { w.onMain(t, "revert", "--no-edit", landed, landed+"~1") },
+		"by the undo line": func(w landWorld, line string) { w.takesBack(t, line) },
+	} {
+		w := newLandWorld(t, `[]`)
+		gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+		w.commits(t, w.tree, "a.txt", "a\n")
+		w.commits(t, w.tree, "a.txt", "a, better\n")
+		undo(w, w.lands(t))
+		w.onMain(t, "cherry-pick", landed+"~1")
+		if takenBackBy(w.main, landed, landed) == nil {
+			t.Errorf("%s: half of it is back, and it reads as landed", name)
+		}
+		w.onMain(t, "cherry-pick", landed)
+		if by := takenBackBy(w.main, landed, landed); by != nil {
+			t.Errorf("%s: whole on main, still taken back by %v", name, by)
+		}
 	}
 }

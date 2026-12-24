@@ -169,6 +169,8 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		{"a verdict struck out after its id", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n* W4 (dima): d\n\n## closing word\n\n* W1: ~~met~~\n* W2 ~~met~~ not met yet\n* **W3**: ~~open~~ met\n* W4 ~~met~~ moved to FRM-9\n", []string{"W1", "W2"}},
 		{"what a strike leaves is no verdict", strings.Join([]string{"## wish\n", "* W1 (dima): a", "* W2 (dima): b", "* W3 (dima): c", "* W4 (dima): d", "* W5 (dima): e", "* W6 (dima): f", "\n## closing word\n",
 			"* W1 ~~met~~ not yet met", "* W2 ~~met~~ no longer met", "* W3 ~~met~~ to be done later", "* W4 ~~met~~ still open?", "* ~~met~~: W5", "* ~~open~~ W6: met\n"}, "\n"), []string{"W1", "W2", "W3", "W4", "W5"}},
+		{"an arrow after a strike", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n* W1: ~~met~~ → FRM-9\n", nil},
+		{"a strike before the second id of a line", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* W1 met · ~~met~~: W2\n* W1 ~~open~~ met, W3 the door\n", []string{"W2"}},
 		{"struck for two at once, wrapped", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* W1, W2:\n  ~~met~~\n* W3 as built: ~~late~~ met\n", []string{"W1", "W2"}},
 		{"a quoted verdict", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n> ```\n> * W1 met\n> ```\n", []string{"W1"}},
 		{"bold, a range, a task box", "## in scope\n\n* **W3** (24 Dec, dima): a\n* W4–W6 (24 Dec, dima): b\n* [ ] W7 (24 Dec, dima): c\n* [x] **FRM-5:W8–W9** (dima): d\n\n## closing word\n\n* W5 met\n", []string{"W3", "W4", "W6", "W7", "W8", "W9"}},

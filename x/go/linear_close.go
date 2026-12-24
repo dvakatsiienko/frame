@@ -149,10 +149,9 @@ func answeredIDs(id string, closing []string) map[string]bool {
 			if ids == nil {
 				break
 			}
-			ahead := ""
-			if at == 0 {
-				ahead = item[:wishCited.FindStringIndex(item)[0]]
-			}
+			// what stands right before the id, past the verdict of the one ahead of it
+			ahead := item[at : at+wishCited.FindStringIndex(item[at:])[0]]
+			ahead = ahead[strings.LastIndexAny(ahead, "·;,|")+1:]
 			at += end
 			part := upToNextWish(item[at:])
 			left := strings.ReplaceAll(part, struckOut, "")

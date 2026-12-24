@@ -92,6 +92,10 @@ func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
 		"a tail of a shape nobody knows":   {"«ship it»\n\na line the board never said", "ship it"},
 		"his paste of a quote cut open":    {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»\n\nwhat is this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»\n\nwhat is this line?"},
 		"his own unclosed quote":           {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is « this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is « this line?"},
+		"his paste cut inside its quote":   {"«why «x»\n\n🫟 dima reacted 👍 «good» to: «I can\n\nwhat is this?»", "why «x»\n\n🫟 dima reacted 👍 «good» to: «I can\n\nwhat is this?"},
+		"his line right under his paste":   {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\nwhat is « this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\nwhat is « this line?"},
+		"a quote over two lines, then one": {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can\npush»\n🫟 dima reacted 👍 «good» to: «z»", "ship it"},
+		"his paste ends on a reaction":     {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»"},
 		"a quote the board cut open":       {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»", "ship it"},
 		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
 	} {

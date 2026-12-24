@@ -84,6 +84,7 @@ var (
 	// what x-mod-stash says itself after his words opens each entry so: the line on his notes, his grades, his reactions, a kind it does
 	// not know
 	joinedAfter = regexp.MustCompile(`^[^\s\w]+ (?:(?:the line above|\d+ of the lines above) opening «dima on»|(?:grade: )?dima (?:graded|reacted|took back) |unknown kind «)`)
+	boardRow    = regexp.MustCompile(`^«[^«»]*»$`)
 	// his marks on orbit's asks (x-mod-stash's tickLines): the id and the mark are his, then the ask and the thread's own pick, his steer,
 	// the thread's own note
 	orbitHead   = regexp.MustCompile(`(?m)^(?:orbit: dima marked|[^\s\w]+ phases: dima) [^\n]*\n?`)
@@ -305,23 +306,36 @@ func joinedEndAt(said string) int {
 	}
 }
 
-// isBoardTail reads a tail entry by entry: a quote may run over lines, and a line right under an entry is still its own. each quote the
-// board closes it opened, so one » too many means words of his
+// isBoardTail reads a tail line by line: each opens an entry of the board's, stands right under one with no quote of its own, or runs on
+// a quote that entry opened. his own words end on the frame's », so where the last » closes such a quote the tail may be his, and is
 func isBoardTail(tail string) bool {
 	first, rest, _ := strings.Cut(tail, "\n")
 	if strings.TrimSpace(first) != "" || strings.Count(tail, "«") < strings.Count(tail, "»") {
 		return false
 	}
-	isInQuote, isUnder := false, false
-	for line := range strings.SplitSeq(rest, "\n") {
-		isBlank := strings.TrimSpace(line) == ""
-		if !isInQuote && !isUnder && !isBlank && !joinedAfter.MatchString(line) {
+	isInQuote, isUnder, isRow := false, false, false
+	left := strings.TrimRight(rest, " \n")
+	for line := range strings.SplitSeq(left, "\n") {
+		left = strings.TrimPrefix(left[min(len(line), len(left)):], "\n")
+		opens, closes := strings.LastIndex(line, "«"), strings.LastIndex(line, "»")
+		switch {
+		case strings.TrimSpace(line) == "":
+			isUnder = false
+			continue
+		case joinedAfter.MatchString(line):
+			isRow = strings.Contains(line, " unknown kind «")
+		case isInQuote:
+			isLast := closes >= 0 && !strings.Contains(left, "»") && strings.TrimSpace(line[closes+len("»"):]) == ""
+			if isLast || left == "" && closes < 0 {
+				return false
+			}
+		case !isUnder || opens+closes >= 0 && (!isRow || !boardRow.MatchString(line)):
 			return false
 		}
-		if strings.ContainsAny(line, "«»") {
-			isInQuote = strings.LastIndex(line, "«") > strings.LastIndex(line, "»")
+		if opens >= 0 || closes >= 0 {
+			isInQuote = opens > closes
 		}
-		isUnder = !isBlank
+		isUnder = true
 	}
 	return true
 }

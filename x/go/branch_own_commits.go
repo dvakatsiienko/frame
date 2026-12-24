@@ -45,8 +45,9 @@ var bringsMain = regexp.MustCompile(`^(?:merge |branch: Created from )(?:refs/he
 type mainLog struct {
 	// origin's main and this mac's
 	refs [][]refStep
-	// what was committed on this mac's main, no branch's own
-	made map[string]bool
+	// what was committed on this mac's main, no branch's own while it stands there, and what main dropped again: a commit made there by
+	// mistake, or a landing taken off by a reset, belongs to the branch that holds it since
+	made, dropped map[string]bool
 }
 
 // each branch and commit a sweep meets asks again: one read for each place main stands at
@@ -57,14 +58,34 @@ func mainLogOf(repo string) mainLog {
 	if read, ok := mainLogRead.Load(at); ok {
 		return read.(mainLog)
 	}
-	log := mainLog{refs: [][]refStep{reflogOf(repo, "refs/remotes/origin/main"), reflogOf(repo, localMain)}, made: map[string]bool{}}
-	for _, step := range log.refs[1] {
+	log := mainLog{refs: [][]refStep{reflogOf(repo, "refs/remotes/origin/main"), reflogOf(repo, localMain)}, made: map[string]bool{}, dropped: map[string]bool{}}
+	for i, step := range log.refs[1] {
 		if step.isMadeHere() {
 			log.made[step.sha] = true
+		}
+		if i > 0 && dropsCommits.MatchString(step.did) {
+			gone, _ := gitIn(repo, "rev-list", "--no-merges", log.refs[1][i-1].sha, "--not", step.sha, "--")
+			for _, sha := range nonBlank(gone.out) {
+				log.dropped[sha] = true
+			}
 		}
 	}
 	mainLogRead.Store(at, log)
 	return log
+}
+
+var dropsCommits = regexp.MustCompile(`^(?:reset|.*\brebase|replay|commit \(amend\))`)
+
+// landedBy is what this mac's main got by that branch's name, whatever became of the branch and its reflog since
+func (l mainLog) landedBy(repo, branch string) (shas []string) {
+	for i, step := range l.refs[1] {
+		if i > 0 && (strings.HasPrefix(step.did, landDoor+" "+branch+": ") || strings.HasPrefix(step.did, "merge "+branch+": ")) {
+			args := append([]string{"rev-list", "--no-merges", step.sha, "--not", l.refs[1][i-1].sha}, l.before(step.at)...)
+			came, _ := gitIn(repo, append(args, "--")...)
+			shas = append(shas, nonBlank(came.out)...)
+		}
+	}
+	return shas
 }
 
 // before is where main stood when that second began, on origin and on this mac. a reflog counts whole seconds, so a landing in that
@@ -89,6 +110,7 @@ type ownCommits struct {
 	repo  string
 	steps []refStep
 	made  map[string]bool
+	main  mainLog
 }
 
 var ownRead sync.Map
@@ -117,7 +139,10 @@ func commitsOfBranch(repo, branch string) ownCommits {
 	if read, ok := ownRead.Load(at); ok {
 		return read.(ownCommits)
 	}
-	main := mainLogOf(repo)
+	own.main = mainLogOf(repo)
+	for _, sha := range own.main.landedBy(repo, branch) {
+		own.made[sha] = !own.main.made[sha]
+	}
 	var before []string
 	for _, step := range own.steps {
 		switch {
@@ -127,17 +152,22 @@ func commitsOfBranch(repo, branch string) ownCommits {
 		default:
 			args := append([]string{"rev-list", "--no-merges", step.sha, "--not"}, before...)
 			if !step.isCut {
-				args = append(args, main.before(step.at)...)
+				args = append(args, own.main.before(step.at)...)
 			}
 			came, _ := gitIn(repo, append(args, "--")...)
 			for _, sha := range nonBlank(came.out) {
-				own.made[sha] = !main.made[sha]
+				own.made[sha] = own.made[sha] || !own.main.made[sha]
 			}
 		}
 		before = append(before, step.sha)
 	}
 	ownRead.Store(at, own)
 	return own
+}
+
+func (own ownCommits) has(sha string) bool {
+	return own.made[sha] || own.main.dropped[sha] &&
+		slices.ContainsFunc(own.steps, func(step refStep) bool { return isAncestor(own.repo, sha, step.sha) })
 }
 
 // wasMadeHere says the branch held a revert before main did: what a lane reverts of its own is its work. in one and the same second it
@@ -155,7 +185,7 @@ func (own ownCommits) wasMadeHere(sha string) bool {
 		if step.isCut || !isAncestor(own.repo, sha, step.sha) {
 			continue
 		}
-		return !slices.ContainsFunc(mainLogOf(own.repo).before(step.at+1), func(main string) bool { return isAncestor(own.repo, sha, main) })
+		return !slices.ContainsFunc(own.main.before(step.at+1), func(main string) bool { return isAncestor(own.repo, sha, main) })
 	}
 	return false
 }
@@ -170,7 +200,8 @@ func linesChangedBy(repo, sha string) changedLines {
 		return read.(changedLines)
 	}
 	change, path := changedLines{map[string]bool{}, map[string]bool{}}, ""
-	shown, _ := gitIn(repo, "diff-tree", "--root", "-r", "-p", "-U0", "--no-renames", "--no-textconv", "--no-ext-diff", "--no-color", "--no-commit-id", sha, "--")
+	// a merge by what it brought its first parent
+	shown, _ := gitIn(repo, "show", "--first-parent", "-m", "--format=", "-p", "-U0", "--no-renames", "--no-textconv", "--no-ext-diff", "--no-color", sha, "--")
 	inHunk := false
 	for line := range strings.SplitSeq(shown.out, "\n") {
 		said := strings.TrimSpace(line[min(1, len(line)):])
@@ -195,26 +226,51 @@ func linesChangedBy(repo, sha string) changedLines {
 	return change
 }
 
-func shareLine(a, b map[string]bool) bool {
-	for line := range a {
-		if b[line] {
-			return true
+// sharedLines counts the lines of a commit's work that another one takes away, or puts back
+func sharedLines(repo, by, sha string) (shared, all int) {
+	undo, work := linesChangedBy(repo, by), linesChangedBy(repo, sha)
+	for line := range work.added {
+		if undo.taken[line] {
+			shared++
 		}
 	}
-	return false
+	for line := range work.taken {
+		if undo.added[line] {
+			shared++
+		}
+	}
+	return shared, len(work.added) + len(work.taken)
 }
 
-// takesAway says a commit undoes some of another one: it takes lines that one added, or puts back lines it took
-func takesAway(repo, by, sha string) bool {
-	undo, work := linesChangedBy(repo, by), linesChangedBy(repo, sha)
-	return shareLine(undo.taken, work.added) || shareLine(undo.added, work.taken)
-}
-
-// isWorkIn says a commit's work stands at that place: put there again it changes nothing
-func isWorkIn(repo, sha, at string) bool {
-	again, _ := gitIn(repo, "merge-tree", "--write-tree", "--merge-base="+sha+"^", at, sha)
+// isWorkIn says some commits' work stands whole at that place: it goes from there, the newest first, and comes back to the very same files
+func isWorkIn(repo string, shas []string, at string) bool {
 	stands, _ := gitIn(repo, "rev-parse", at+"^{tree}")
-	return again.ok && stands.ok && again.out == stands.out
+	left := stands.out
+	apply := func(base, side string) bool {
+		merged, _ := gitIn(repo, "merge-tree", "--write-tree", "--merge-base="+base, left, side)
+		left = merged.out
+		return merged.ok
+	}
+	shas = newestFirst(repo, shas)
+	for _, sha := range shas {
+		if !apply(sha, sha+"^") {
+			return false
+		}
+	}
+	for _, sha := range slices.Backward(shas) {
+		if !apply(sha+"^", sha) {
+			return false
+		}
+	}
+	return stands.ok && left == stands.out
+}
+
+func newestFirst(repo string, shas []string) []string {
+	if len(shas) < 2 {
+		return shas
+	}
+	listed, _ := gitIn(repo, append(append([]string{"rev-list", "--topo-order"}, shas...), "--")...)
+	return slices.DeleteFunc(nonBlank(listed.out), func(sha string) bool { return !slices.Contains(shas, sha) })
 }
 
 // namedCommit is a commit a message names, short or whole

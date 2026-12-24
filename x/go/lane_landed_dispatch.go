@@ -78,8 +78,8 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 		sha, _, _ := strings.Cut(row, " ")
 		own.made[gitSha(repo, sha)] = true
 	}
-	// a revert the tip holds was there when the sixth sense read it
-	later := slices.DeleteFunc(onMainNow(repo), func(r revertOnMain) bool { return isAncestor(repo, r.sha, tip) })
+	// what stood in the tip was there when the sixth sense read it; a revert it had reverted stands again by a later one
+	later := slices.DeleteFunc(onMainNow(repo), func(r revertOnMain) bool { return isAncestor(repo, r.by, tip) })
 	if by := shasBy(revertsOf(repo, tip, "", own, later)); by != nil {
 		merged.detail = "main took " + short(tip) + " back by the revert " + shorts(by, ", ")
 		merged.fix = "land " + id + " again: it starts by reverting " + shorts(by, ", then ") + " on its branch"
