@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const dispatchedLine = "🚀 dispatched "
@@ -473,24 +474,17 @@ func dispatchMarks(id string, found dispatchLookup, session, lane string, note d
 
 // withSignLine adds line after the last line of the closing ## signed block, above a trailing run stamp
 func withSignLine(body, line string) string {
-	lines := strings.Split(body, "\n")
-	head := slices.IndexFunc(lines, func(l string) bool { return signedHeading.MatchString(l) })
-	for i := len(lines) - 1; i > head; i-- {
-		if signedHeading.MatchString(lines[i]) {
-			head = i
-			break
-		}
+	head, _, to, _ := signedSpan(body)
+	if stamp := strings.Index(body[head:to], "\n⸻"); stamp >= 0 {
+		to = head + stamp
 	}
-	last := head
-	for i := head + 1; i < len(lines); i++ {
-		if strings.HasPrefix(lines[i], "## ") || strings.HasPrefix(lines[i], "⸻") {
-			break
-		}
-		if strings.TrimSpace(lines[i]) != "" {
-			last = i
-		}
+	at := head + len(strings.TrimRightFunc(body[head:to], unicode.IsSpace))
+	if rest := strings.IndexByte(body[at:], '\n'); rest >= 0 {
+		at += rest
+	} else {
+		at = len(body)
 	}
-	return strings.Join(slices.Insert(lines, last+1, line), "\n")
+	return body[:at] + "\n" + line + body[at:]
 }
 
 // a quick ticket has no sign block: the line closes the body, above a trailing run stamp

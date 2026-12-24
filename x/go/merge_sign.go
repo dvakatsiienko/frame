@@ -41,18 +41,30 @@ func ticketsOfPr(branch, body string) (tickets []string) {
 	return tickets
 }
 
-// markdown's own fences: a line of three or more backticks or tildes opens one, a bare run as long closes it, an unclosed one runs to the end
-func outsideFences(body string) string {
-	var kept strings.Builder
+// fencedLines says of each line, as strings.Split cuts them, whether it stands in a fence or draws one. markdown's own rule: a line of
+// three or more backticks or tildes opens one, a bare run of the same mark as long closes it, an unclosed one runs to the end
+func fencedLines(body string) []bool {
+	var fenced []bool
 	open := ""
-	for line := range strings.Lines(body) {
-		m := fenceLine.FindStringSubmatch(strings.TrimRight(line, "\r\n"))
+	for line := range strings.SplitSeq(body, "\n") {
+		m := fenceLine.FindStringSubmatch(strings.TrimRight(line, "\r"))
+		opens := open == "" && m != nil && !(m[1][0] == '`' && strings.Contains(m[2], "`"))
+		fenced = append(fenced, open != "" || opens)
 		switch {
-		case open == "" && m != nil && !(m[1][0] == '`' && strings.Contains(m[2], "`")):
+		case opens:
 			open = m[1]
 		case open != "" && m != nil && m[1][0] == open[0] && len(m[1]) >= len(open) && strings.TrimSpace(m[2]) == "":
 			open = ""
-		case open == "":
+		}
+	}
+	return fenced
+}
+
+func outsideFences(body string) string {
+	var kept strings.Builder
+	fenced := fencedLines(body)
+	for i, line := range strings.SplitAfter(body, "\n") {
+		if !fenced[i] {
 			kept.WriteString(line)
 		}
 	}
@@ -175,18 +187,24 @@ var (
 // unescaped takes linear's save-time escapes out, the form ticket-sign.ts hashes
 func unescaped(text string) string { return linearEscape.ReplaceAllString(text, "$1") }
 
-// signedBlock splits a body at the ## signed block that closes it: an earlier heading sits in a quote or a fence
-func signedBlock(body string) (above, block string, ok bool) {
+// signedSpan is where the ## signed block that closes a body stands: its heading's start, then the block's own bytes up to the
+// next heading. an earlier heading sits in a quote or a fence, so the last one counts, for every reader and writer of a sign alike
+func signedSpan(body string) (head, from, to int, ok bool) {
 	all := signedHeading.FindAllStringIndex(body, -1)
 	if all == nil {
-		return "", "", false
+		return 0, 0, 0, false
 	}
 	at := all[len(all)-1]
-	block = body[at[1]:]
-	if next := nextHeading.FindStringIndex(block); next != nil {
-		block = block[:next[0]]
+	to = len(body)
+	if next := nextHeading.FindStringIndex(body[at[1]:]); next != nil {
+		to = at[1] + next[0]
 	}
-	return body[:at[0]], block, true
+	return at[0], at[1], to, true
+}
+
+func signedBlock(body string) (above, block string, ok bool) {
+	head, from, to, ok := signedSpan(body)
+	return body[:head], body[from:to], ok
 }
 
 // asSigned folds linear's link rewrite and escapes back to the bare text and trims trailing blank lines to the one blank

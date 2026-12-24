@@ -158,12 +158,7 @@ func linesChanged(sent, saved string) string {
 
 // withSignHash sets the hash on the last «· body <hash>» line of the closing ## signed block
 func withSignHash(saved, hash string) string {
-	all := signedHeading.FindAllStringIndex(saved, -1)
-	pos := all[len(all)-1][1]
-	end := len(saved)
-	if next := nextHeading.FindStringIndex(saved[pos:]); next != nil {
-		end = pos + next[0]
-	}
+	_, pos, end, _ := signedSpan(saved)
 	hashAt, offset := []int(nil), pos
 	for line := range strings.Lines(saved[pos:end]) {
 		if found := signedBodyHash.FindStringSubmatchIndex(line); found != nil {

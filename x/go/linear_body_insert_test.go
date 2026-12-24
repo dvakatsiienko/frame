@@ -54,16 +54,17 @@ func TestBodyInsertRefusesALineThatIsNotExactlyOnce(t *testing.T) {
 
 func TestBodyInsertSkipsALineInsideAFence(t *testing.T) {
 	t.Parallel()
-	for _, fence := range []string{"```", "~~~"} {
-		t.Run(fence, func(t *testing.T) {
+	for _, c := range []struct{ fence, within string }{{"```", ""}, {"~~~", ""}, {"~~~", "```\n"}, {"````", "```\n"}} {
+		t.Run(c.fence+c.within, func(t *testing.T) {
 			t.Parallel()
-			body := "# title\n\n" + fence + "\n## out\n" + fence + "\n\n## out\n\nbytes\n"
+			drawn := "# title\n\n" + c.fence + "\n" + c.within + "## out\n" + c.fence + "\n\n"
+			body := drawn + "## out\n\nbytes\n"
 			_, got, server := insertRun(t, body, "added\n", "--before", "## out")
 			if got.code != 0 {
 				t.Fatalf("exit %d\n%s%s", got.code, got.stdout, got.stderr)
 			}
 			input, _ := mutations(server)[0].Variables["input"].(map[string]any)
-			if want := "# title\n\n" + fence + "\n## out\n" + fence + "\n\nadded\n\n## out\n\nbytes\n"; input["description"] != want {
+			if want := drawn + "added\n\n## out\n\nbytes\n"; input["description"] != want {
 				t.Errorf("sent %q\nwant %q", input["description"], want)
 			}
 		})
