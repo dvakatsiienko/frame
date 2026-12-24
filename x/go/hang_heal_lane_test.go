@@ -362,6 +362,22 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 	}
 }
 
+// the codie's file read torn as its turn began says nothing of the codie, so its reviewer is not told as waiting on an idle one
+func TestHangLaneReviewerOfATornCodieIsNotTold(t *testing.T) {
+	t.Parallel()
+	facts := laneFacts{cards: []laneCard{card("l1", 1, 3, pairOn)}, threads: map[string]threadSays{"s1": {Round: "s2"}}}
+	got := laneTicks(15, func(m int64) ([]hangSeen, laneFacts) {
+		codie := laneThread("s1", "codie", m, 0, 10)
+		if m == 10 {
+			codie = hangSeen{SID: "s1", Pid: 7, IsTorn: true, Record: codie.Record}
+		}
+		return []hangSeen{codie, laneThread("s2", "sixth-sense", m, 0, -1)}, facts
+	})
+	if got != "" {
+		t.Fatalf("told %q, want nothing", got)
+	}
+}
+
 // a thread cold for an hour is never offered a wake (dima, 23 Dec 11:49)
 func TestHangLaneLineOfAColdThreadAsksDima(t *testing.T) {
 	t.Parallel()

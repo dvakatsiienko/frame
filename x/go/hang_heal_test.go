@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -31,6 +32,8 @@ func tickFor(t *testing.T, minutes int, seen func(now int64) []hangSeen) []hangE
 	}
 	return all
 }
+
+func isEnded(hangRow) bool { return true }
 
 func kinds(events []hangEvent) string {
 	var out []string
@@ -115,15 +118,21 @@ func TestHangStepDialogNamesWhatItAsks(t *testing.T) {
 // a coordinator on a dialog of its own reads nothing until it is answered, so main hears its member's too
 func TestHangStepDialogOfABlockedCoordinatorsMemberGoesToMain(t *testing.T) {
 	t.Parallel()
-	for status, want := range map[string]string{"idle": "dialog→tilde", "waiting": "dialog→clio-main dialog→clio-main"} {
-		got := kinds(tickFor(t, 4, func(int64) []hangSeen {
+	const isTorn = " and its file torn as its member's dialog comes due"
+	for status, want := range map[string]string{"idle": "dialog→tilde", "waiting": "dialog→clio-main dialog→clio-main",
+		"idle" + isTorn: "dialog→tilde", "waiting" + isTorn: "dialog→clio-main dialog→clio-main"} {
+		status, isTorn := strings.CutSuffix(status, isTorn)
+		got := kinds(tickFor(t, 4, func(now int64) []hangSeen {
 			codie, tilde := member("waiting"), member(status)
 			codie.Record.Coordinator, codie.WaitingFor, tilde.WaitingFor = ownerTilde, "permission prompt", "permission prompt"
 			tilde.SID, tilde.Record = "s2", &thread{SessionID: "s2", Role: ownerTilde, Display: "🪼 tilde"}
+			if isTorn && now == t0+3*minuteMs {
+				tilde = hangSeen{SID: "s2", IsTorn: true, Record: tilde.Record}
+			}
 			return []hangSeen{codie, tilde}
 		}))
 		if got != want {
-			t.Fatalf("tilde %s: events %q, want %q", status, got, want)
+			t.Fatalf("tilde %s, torn %v: events %q, want %q", status, isTorn, got, want)
 		}
 	}
 }
@@ -172,7 +181,7 @@ func TestHangStepCountsAVanishedEntryAsGone(t *testing.T) {
 			var all []hangEvent
 			for m := int64(1); m <= 3; m++ {
 				var events []hangEvent
-				seen := hangVanished(status, nil, func(int) bool { return c.isAlive })
+				seen := hangVanished(status, nil, func(hangRow) bool { return !c.isAlive })
 				status, events = hangStep(status, seen, laneFacts{}, t0+m*minuteMs, 1, testKnobs)
 				all = append(all, events...)
 			}
@@ -189,7 +198,7 @@ func TestHangStepAsksNoResumeForAMemberWhoseChunkLanded(t *testing.T) {
 	s := member("idle")
 	s.Record.Ticket, s.Record.Lane = "", "mods"
 	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, laneFacts{}, t0, 1, testKnobs)
-	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), laneFacts{}, t0+minuteMs, 1, testKnobs); kinds(events) != "crash→clio-main" {
+	if _, events := hangStep(status, hangVanished(status, nil, isEnded), laneFacts{}, t0+minuteMs, 1, testKnobs); kinds(events) != "crash→clio-main" {
 		t.Fatalf("a landed member's exit told %q, want its crash alone", kinds(events))
 	}
 }
@@ -219,7 +228,7 @@ func TestHangStepReadsAStopOnPurposeAsNoCrash(t *testing.T) {
 			var all []hangEvent
 			for m := int64(1); m <= 3; m++ {
 				var events []hangEvent
-				status, events = hangStep(status, hangVanished(status, nil, func(int) bool { return false }), lanes, t0+m*minuteMs, 1, testKnobs)
+				status, events = hangStep(status, hangVanished(status, nil, isEnded), lanes, t0+m*minuteMs, 1, testKnobs)
 				all = append(all, events...)
 			}
 			if kinds(all) != c.want {
@@ -268,7 +277,7 @@ func TestHangStepLetsAThreadWithNoCoordinatorLeaveQuietly(t *testing.T) {
 	s := member("idle")
 	s.Record.Coordinator = ""
 	status, _ := hangStep(hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}, []hangSeen{s}, laneFacts{}, t0, 1, testKnobs)
-	if _, events := hangStep(status, hangVanished(status, nil, func(int) bool { return false }), laneFacts{}, t0+minuteMs, 1, testKnobs); len(events) != 0 {
+	if _, events := hangStep(status, hangVanished(status, nil, isEnded), laneFacts{}, t0+minuteMs, 1, testKnobs); len(events) != 0 {
 		t.Fatalf("a wing's clean exit told %+v", events)
 	}
 }
@@ -284,7 +293,7 @@ func TestHangStepCountsAVanishedMembersResumesInsideTheHour(t *testing.T) {
 			seen = []hangSeen{member("idle")}
 		}
 		var events []hangEvent
-		status, events = hangStep(status, hangVanished(status, seen, func(int) bool { return false }), laneFacts{}, t0+m*minuteMs, 1, testKnobs)
+		status, events = hangStep(status, hangVanished(status, seen, isEnded), laneFacts{}, t0+m*minuteMs, 1, testKnobs)
 		all = append(all, events...)
 	}
 	var to []string
@@ -297,7 +306,7 @@ func TestHangStepCountsAVanishedMembersResumesInsideTheHour(t *testing.T) {
 		t.Fatalf("resumes went to %v, want two to clio then dima", to)
 	}
 	for _, m := range []int64{70, 71} {
-		status, _ = hangStep(status, hangVanished(status, nil, func(int) bool { return false }), laneFacts{}, t0+m*minuteMs, 1, testKnobs)
+		status, _ = hangStep(status, hangVanished(status, nil, isEnded), laneFacts{}, t0+m*minuteMs, 1, testKnobs)
 	}
 	if len(status.Rows) != 0 {
 		t.Fatalf("a gone member's row outlived its hour: %+v", status.Rows)
@@ -515,5 +524,55 @@ func TestLastHangEventIDReadsTheLogsEnd(t *testing.T) {
 	}
 	if got := lastHangEventID(dir); got != 7 {
 		t.Fatalf("last id %d, want 7", got)
+	}
+}
+
+// a torn read holds the last tick's facts, so no rule tells anything new of it, and what it stood on still stands
+func TestHangStepTellsNothingNewOfATornRow(t *testing.T) {
+	t.Parallel()
+	card := laneCard{ID: "l1", Title: "L", Items: make([]json.RawMessage, 2), Members: map[string]string{"codie": member("").Record.Display}}
+	longCall := func(int64) hangSeen {
+		s := member("busy")
+		s.Tail.OpenTool, s.Tail.OpenSince = "Bash", t0
+		return s
+	}
+	atWork := func(now int64) hangSeen {
+		s := member("busy")
+		s.StatusAt, s.Tail.LastWrite = now-1000, now
+		return s
+	}
+	idle := func(int64) hangSeen { return member("idle") }
+	cases := []struct {
+		name          string
+		tornAt        int64
+		before, after func(now int64) hangSeen
+		want          string
+	}{
+		{"a turn began as the park came due", 10, idle, atWork, ""},
+		{"a write came as the silence came due", 30, longCall, atWork, ""},
+		{"a park told before it is told once", 12, idle, idle, "parked→clio-main"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+			var all []hangEvent
+			for m := range c.tornAt + 3 {
+				now := t0 + m*minuteMs
+				s := c.before(now)
+				switch {
+				case m == c.tornAt:
+					s = hangSeen{SID: "s1", Pid: 7, IsTorn: true, Record: s.Record}
+				case m > c.tornAt:
+					s = c.after(now)
+				}
+				var events []hangEvent
+				status, events = hangStep(status, []hangSeen{s}, laneFacts{cards: []laneCard{card}}, now, 1, testKnobs)
+				all = append(all, events...)
+			}
+			if got := kinds(all); got != c.want {
+				t.Fatalf("events %q, want %q", got, c.want)
+			}
+		})
 	}
 }

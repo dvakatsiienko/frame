@@ -79,26 +79,77 @@ func TestASessionInTwoFilesIsOneAndItsLiveFileAnswers(t *testing.T) {
 	}
 }
 
-// a file caught halfway through its write says nothing: the row, and what was told of it, stand to the next tick
+// a file caught halfway through its write says nothing: the row, and what was told of it, stand to the next tick, unless its
+// process ended or another took its pid
 func TestATornSessionFileTellsNoAlarmTwice(t *testing.T) {
-	pid := os.Getpid()
-	registryWorld(t, fmt.Sprintf(`{"sessionId":"s1","pid":%d,"role":"codie","coordinator":"clio-main","display":"⚡ 🔧 mods | FRM-9"}`, pid), nil)
-	file := filepath.Join(os.Getenv("X_SESSIONS"), fmt.Sprint(pid)+".json")
-	whole := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"status":"waiting","waitingFor":"permission prompt","statusUpdatedAt":%d}`, pid, t0)
-	status, told := hangStatus{Stamp: t0, Awake: t0 - 60*minuteMs, Boot: 1}, ""
-	for m, body := range []string{whole, whole, whole, whole, whole[:40], whole, whole} {
-		write(t, file, body)
-		seen, err := hangSeeAll()
-		if err != nil {
-			t.Fatal(err)
-		}
-		for i := range seen {
-			seen[i].Words = func() herdrDialog { return herdrDialog{} }
-		}
-		next, events := hangStep(status, hangVanished(status, seen, pidAlive), laneFacts{}, t0+int64(m+1)*minuteMs, 1, testKnobs)
-		status, told = next, told+kinds(events)
+	const reused = "Mon Jan 1 00:00:00 2001"
+	pid, start := os.Getpid(), ownProcStart(t)
+	for _, c := range []struct {
+		name, left  string
+		isDropped   bool
+		pid         int
+		start, want string
+	}{
+		{"its process runs", "", false, pid, start, "dialog→clio-main"},
+		{"a resumed one, its old file left behind", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, start, "dialog→clio-main"},
+		{"its process ended", "", false, 99999999, start, "crash→clio-main"},
+		{"another process took its pid", "", false, pid, reused, "crash→clio-main"},
+		{"another process took its pid, its record dropped", "", true, pid, reused, "crash→clio-main"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			record := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"procStart":%q,"role":"codie","coordinator":"clio-main","display":"⚡ 🔧 mods | FRM-9"}`, c.pid, c.start)
+			if c.isDropped {
+				record = ""
+			}
+			registryWorld(t, record, map[string]string{"1.json": c.left})
+			file := filepath.Join(os.Getenv("X_SESSIONS"), fmt.Sprint(c.pid)+".json")
+			whole := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"procStart":%q,"status":"waiting","waitingFor":"permission prompt","statusUpdatedAt":%d}`, c.pid, c.start, t0)
+			status, told := hangStatus{Stamp: t0, Awake: t0 - 60*minuteMs, Boot: 1}, ""
+			bodies := []string{whole, whole, whole, whole, whole[:40], whole, whole}
+			if c.want != "dialog→clio-main" {
+				// it was seen alive before its end, then every read is torn
+				status.Rows = []hangRow{{SID: "s1", Pid: c.pid, ProcStart: c.start, Role: "codie", Coordinator: "clio-main", Name: "n", State: "idle", Since: t0}}
+				bodies = []string{whole[:40], whole[:40]}
+			}
+			for m, body := range bodies {
+				write(t, file, body)
+				seen, err := hangSeeAll()
+				if err != nil {
+					t.Fatal(err)
+				}
+				for i := range seen {
+					seen[i].Words = func() herdrDialog { return herdrDialog{} }
+				}
+				next, events := hangStep(status, hangVanished(status, seen, hangRow.isGone), laneFacts{}, t0+int64(m+1)*minuteMs, 1, testKnobs)
+				status, told = next, told+kinds(events)
+			}
+			if c.want == "dialog→clio-main" && status.Rows[0].ProcStart != c.start {
+				t.Errorf("the row keeps the start %q, want %q: a pid another process takes would read alive", status.Rows[0].ProcStart, c.start)
+			}
+			if told != c.want {
+				t.Errorf("told %q over a torn read, want %q", told, c.want)
+			}
+		})
 	}
-	if told != "dialog→clio-main" {
-		t.Errorf("told %q over a torn read, want the dialog once", told)
+}
+
+// with no ps answer a live pid is enough: a thread never reads dead because ps failed
+func TestAFailedPsLeavesALiveThreadAlive(t *testing.T) {
+	const start = "Mon Jan 1 00:00:00 2001"
+	pid, bin := os.Getpid(), t.TempDir()
+	registryWorld(t, "", map[string]string{"1.json": fmt.Sprintf(`{"sessionId":"here","pid":%d,"procStart":%q}`, pid, start)})
+	write(t, filepath.Join(bin, "ps"), "#!/bin/sh\nexit 1\n")
+	if err := os.Chmod(filepath.Join(bin, "ps"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	if rows := joinThreads(time.Now(), nil); len(rows) != 1 {
+		t.Errorf("thread list %+v, want the live row", rows)
+	}
+	if registeredSession("here").Pid != pid {
+		t.Error("the rename reads no live session")
+	}
+	if (thread{Pid: pid, ProcStart: start}).isGone() {
+		t.Error("the record reads gone")
 	}
 }

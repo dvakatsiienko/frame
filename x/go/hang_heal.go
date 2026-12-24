@@ -41,6 +41,7 @@ type hangKnobs struct {
 type hangRow struct {
 	SID         string `json:"sid"`
 	Pid         int    `json:"pid"`
+	ProcStart   string `json:"procStart,omitempty"`
 	Name        string `json:"name"`
 	Role        string `json:"role"`
 	Coordinator string `json:"coordinator,omitempty"`
@@ -67,7 +68,11 @@ type hangRow struct {
 	LoopTold string `json:"loopTold,omitempty"`
 	// the resumes asked for this thread inside the last hour, in ms
 	Resumes []int64 `json:"resumes,omitempty"`
+	// this tick read its file torn: the row is the last tick's, so no rule may tell of it
+	isTorn bool
 }
+
+func (r hangRow) isGone() bool { return thread{Pid: r.Pid, ProcStart: r.ProcStart}.isGone() }
 
 type hangStatus struct {
 	V int `json:"v"`
@@ -102,6 +107,7 @@ type hangEvent struct {
 type hangSeen struct {
 	SID        string
 	Pid        int
+	ProcStart  string
 	Name       string
 	Status     string
 	WaitingFor string
@@ -142,12 +148,17 @@ const minuteMs = int64(time.Minute / time.Millisecond)
 func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
 	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, Deliver: k.Deliver}
 	var events []hangEvent
+	before := map[string]hangRow{}
+	for _, r := range prev.Rows {
+		before[r.SID] = r
+	}
+	seen = bestOfEach(seen)
 	// a wing or tilde that is gone reads nothing: its members' events go to main, and their dialogs too while it stands on one
 	isOwnerLive, isOwnerOnDialog := map[string]bool{}, map[string]bool{}
 	for _, s := range seen {
 		if (s.Alive || s.IsTorn) && s.Record != nil {
 			isOwnerLive[ownerLabel(*s.Record)] = true
-			isOwnerOnDialog[ownerLabel(*s.Record)] = s.Status == "waiting" && hangDialogs[s.WaitingFor] != ""
+			isOwnerOnDialog[ownerLabel(*s.Record)] = s.Status == "waiting" && hangDialogs[s.WaitingFor] != "" || s.IsTorn && before[s.SID].State == "dialog"
 		}
 	}
 	say := func(kind string, hint bool, r hangRow, text string) {
@@ -174,24 +185,12 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 			say("reboot", false, hangRow{Name: "the mac"}, "the mac rebooted; the members open before it: "+strings.Join(open, ", ")+"; nothing was resumed")
 		}
 	}
-	before := map[string]hangRow{}
-	for _, r := range prev.Rows {
-		before[r.SID] = r
-	}
-	// a resumed session keeps its id under a new pid, its old entry left behind: the live one is the thread
-	isLive := map[string]bool{}
 	for _, s := range seen {
-		isLive[s.SID] = isLive[s.SID] || s.Alive
-	}
-	for _, s := range seen {
-		// a torn read says nothing of its thread: the row stands as it was, what it told with it
 		old, had := before[s.SID]
-		if !s.Alive && isLive[s.SID] {
-			continue
-		}
 		// a torn read says nothing of its thread: the row stands as it was, what it told with it
 		if s.IsTorn {
 			if had {
+				old.isTorn = true
 				next.Rows = append(next.Rows, old)
 			}
 			continue
@@ -203,7 +202,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		if s.Record == nil {
 			continue
 		}
-		r := hangRow{SID: s.SID, Pid: s.Pid, Name: cmp.Or(s.Record.Display, s.Name), Role: s.Record.Role, Coordinator: s.Record.Coordinator,
+		r := hangRow{SID: s.SID, Pid: s.Pid, ProcStart: s.ProcStart, Name: cmp.Or(s.Record.Display, s.Name), Role: s.Record.Role, Coordinator: s.Record.Coordinator,
 			Lane: s.Record.Lane, Ticket: s.Record.Ticket, LastWrite: max(s.Tail.LastWrite, old.LastWrite), LoopTold: old.LoopTold,
 			Resumes: slices.DeleteFunc(slices.Clone(old.Resumes), func(at int64) bool { return now-at >= hourMs })}
 		if !s.Alive {
@@ -239,6 +238,25 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 	}
 	hangTellLanes(prev, &next, lanes, now, k, say)
 	return next, events
+}
+
+// a resumed session keeps its id under a new pid, its old entry left behind: the live one is the thread, a torn one next, since
+// its pid runs, and a dead one speaks only alone
+func bestOfEach(seen []hangSeen) []hangSeen {
+	rank := func(s hangSeen) int {
+		switch {
+		case s.Alive:
+			return 2
+		case s.IsTorn:
+			return 1
+		}
+		return 0
+	}
+	best := map[string]int{}
+	for _, s := range seen {
+		best[s.SID] = max(best[s.SID], rank(s))
+	}
+	return slices.DeleteFunc(slices.Clone(seen), func(s hangSeen) bool { return rank(s) < best[s.SID] })
 }
 
 const (
@@ -510,15 +528,15 @@ func hangSeeAll() ([]hangSeen, error) {
 	}
 	var seen []hangSeen
 	for _, e := range readSessions(sessionsDir(), nil) {
-		s := hangSeen{SID: e.SessionID, Pid: e.Pid, Name: e.Name, Status: e.Status, WaitingFor: e.WaitingFor,
+		s := hangSeen{SID: e.SessionID, Pid: e.Pid, ProcStart: e.ProcStart, Name: e.Name, Status: e.Status, WaitingFor: e.WaitingFor,
 			StatusAt: e.StatusUpdatedAt, Alive: e.isAlive(), IsTorn: e.state == sessionTorn, Record: bySID[e.SessionID]}
 		// a live thread with no record is no fleet member; a dead one is named from the watcher's memory
 		if s.Alive && s.Record == nil {
 			continue
 		}
 		if s.IsTorn {
-			i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.Pid == e.Pid })
-			if i < 0 || !pidAlive(e.Pid) {
+			i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.Pid == e.Pid && t.Pid > 0 && !t.isGone() })
+			if i < 0 {
 				continue
 			}
 			s.SID, s.Record = store.Threads[i].SessionID, &store.Threads[i]
@@ -540,9 +558,9 @@ func hangSeeAll() ([]hangSeen, error) {
 }
 
 // a thread that exits clean (a SIGTERM, an /exit) takes its registry entry with it: a row the last tick saw alive whose
-// entry is gone and whose pid is dead is seen once more, dead, so it reads as gone; a live pid is a read that missed it.
+// entry is gone and whose process ended is seen once more, dead, so it reads as gone; one still running is a read that missed it.
 // its crash row stays an hour, so a resume and a second exit inside it still count against the 2 an hour
-func hangVanished(prev hangStatus, seen []hangSeen, isAlive func(int) bool) []hangSeen {
+func hangVanished(prev hangStatus, seen []hangSeen, isGone func(hangRow) bool) []hangSeen {
 	listed := map[string]bool{}
 	for _, s := range seen {
 		listed[s.SID] = true
@@ -550,8 +568,8 @@ func hangVanished(prev hangStatus, seen []hangSeen, isAlive func(int) bool) []ha
 	for _, r := range prev.Rows {
 		isFresh := r.State != "crash" || prev.Stamp-r.Since < hourMs
 		// a thread with no coordinator (a wing, a probe) leaving is no stall: only a member is asked after
-		if isFresh && r.Coordinator != "" && !listed[r.SID] && !isAlive(r.Pid) {
-			seen = append(seen, hangSeen{SID: r.SID, Pid: r.Pid, Name: r.Name})
+		if isFresh && r.Coordinator != "" && !listed[r.SID] && isGone(r) {
+			seen = append(seen, hangSeen{SID: r.SID, Pid: r.Pid, ProcStart: r.ProcStart, Name: r.Name})
 		}
 	}
 	return seen
@@ -686,7 +704,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/lanes.json"}
 	}
 	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir)}
-	next, events := hangStep(prev, hangVanished(prev, seen, pidAlive), lanes, now, bootTime(), knobs)
+	next, events := hangStep(prev, hangVanished(prev, seen, hangRow.isGone), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
 	}

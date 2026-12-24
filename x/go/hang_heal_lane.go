@@ -185,7 +185,7 @@ func parkOf(r hangRow, rows []hangRow, f laneFacts, k hangKnobs) (int, string) {
 	// of a pair one is told: the reviewer while its codie's round is out at it, else the codie
 	if i >= 0 && role == "sixth-sense" {
 		switch {
-		case card.isFinished() || f.threads[rows[i].SID].Round != r.SID:
+		case card.isFinished() || f.threads[rows[i].SID].Round != r.SID || rows[i].isTorn:
 			return 0, ""
 		case isAtWork(rows[i]):
 			return k.ReviewerMin, "its codie's round unanswered"
@@ -291,6 +291,10 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 	}
 	hasRow := map[string]bool{}
 	for _, r := range next.Rows {
+		// a torn row holds the last tick's facts: nothing new is told of it, what was told stands below
+		if r.isTorn {
+			continue
+		}
 		hasRow[r.SID] = true
 		// a thread no clio runs (main, a wing, crow) sits idle between dima's messages
 		if hangTo(r) == "dima" {
@@ -328,7 +332,7 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 			}
 		}
 	}
-	// a row one tick missed keeps what was told of it, for that tick
+	// a row one tick missed or read torn keeps what was told of it, for that tick
 	for _, r := range prev.Rows {
 		if !hasRow[r.SID] {
 			stand(standingOf(told, r.SID)...)
