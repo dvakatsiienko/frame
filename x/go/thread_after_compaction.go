@@ -57,7 +57,7 @@ func afterCompaction(session, transcript string, now time.Time) string {
 	case err != nil:
 		unread = append(unread, "dima's words since your last handoff were not read: "+oneLine(err.Error()))
 	case len(his) == 0:
-		add("dima said nothing here since your last handoff.")
+		add("no line of dima's was found here since your last handoff.")
 	default:
 		head := "dima's lines since your last handoff, word for word, newer than your summary and any ⏳ block:"
 		rows, err := fittedInFile(his, compactionLinesFile(session, transcript), room-utf8.RuneCountInString(head)-len(strings.Join(unread, ""))-100)
