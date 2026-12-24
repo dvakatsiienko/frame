@@ -200,7 +200,7 @@ func continuedBy(n name, replaced *stored) (continuedThread, error) {
 	}
 	if replaced != nil {
 		if session, mark := markOfHandoff(replaced.file); session != "" {
-			return continuedThread{thread: thread{SessionID: session}, Limits: mark.Limits, mark: mark}, nil
+			return continuedThread{SessionID: session, Limits: mark.Limits, mark: mark}, nil
 		}
 		return continuedThread{}, fmt.Errorf("no thread's mark names %s", replaced.file)
 	}
