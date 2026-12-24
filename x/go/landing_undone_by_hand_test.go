@@ -314,7 +314,7 @@ func TestWhatAFetchBroughtIsNoBranchsOwn(t *testing.T) {
 	aMinuteLater(t, w.main, "fetch", "-q", "origin")
 	aMinuteLater(t, w.tree, "merge", "-q", "--no-edit", "origin/main")
 	aMinuteLater(t, w.main, "merge", "-q", "--ff-only", landed)
-	gitT(t, w.main, "push", "-q", "origin", "main")
+	aMinuteLater(t, w.main, "push", "-q", "origin", "main")
 	w.onMain(t, "revert", "--no-edit", rivals)
 	if got := takenBackBy(w.main, landed, landed); got != nil {
 		t.Errorf("taken back by %v", got)
@@ -716,7 +716,7 @@ func TestATakingBackThatCameInWithTheBranchCounts(t *testing.T) {
 	gitT(t, w.tree, "merge", "-q", "--ff-only", "origin/main")
 	w.commits(t, w.tree, "c.txt", "c\n")
 	aMinuteLater(t, w.main, "merge", "-q", "--ff-only", landed)
-	gitT(t, w.main, "push", "-q", "origin", "main")
+	aMinuteLater(t, w.main, "push", "-q", "origin", "main")
 	if got := takenBackBy(w.main, landed, landed); !slices.Equal(got, []string{by}) {
 		t.Errorf("taken back by %v, want %s", got, by)
 	}
@@ -763,5 +763,45 @@ func TestAGitThatFailsLeavesTheLandingUnknown(t *testing.T) {
 	w.lands(t)
 	if doubt := doubtIn(filepath.Join(w.main, "gone"), landedWork{[]landedPiece{{w.old, w.tip}}, []string{w.tip}}, ""); doubt == nil || !doubt.isUnknown {
 		t.Errorf("%+v", doubt)
+	}
+}
+
+// x's undo line and git's own revert of it are the whole answer, whatever a peer made of the lines since
+func TestAnUndoRevertedStandsThoughAPeerWorkedOn(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	first := w.takesBack(t, w.lands(t))
+	w.onMain(t, "revert", "--no-edit", first)
+	w.commits(t, w.main, "one.txt", "a peer's\n")
+	w.onMain(t, "rev-parse", "HEAD")
+	if got := takenBackBy(w.main, landed, landed); got != nil {
+		t.Errorf("taken back by %v", got)
+	}
+}
+
+// the piece that brought the first back held work of its own, before that and in a later landing: each may still go
+func TestWorkBesideAReturnIsStillWatched(t *testing.T) {
+	t.Parallel()
+	for name, gone := range map[string]string{"made before the return": "b.txt", "landed after it": "c.txt"} {
+		w := newLandWorld(t, `[]`)
+		gitT(t, w.tree, "reset", "-q", "--hard", "origin/main")
+		w.commits(t, w.tree, "a.txt", "a\n")
+		w.lands(t)
+		by := w.onMain(t, "revert", "--no-edit", "HEAD")
+		gitT(t, w.tree, "merge", "-q", "--ff-only", "main")
+		w.commits(t, w.tree, "b.txt", "b\n")
+		gitT(t, w.tree, "revert", "--no-edit", by)
+		w.lands(t)
+		w.commits(t, w.tree, "c.txt", "c\n")
+		w.lands(t)
+		if got := takenBackBy(w.main, landed, landed); got != nil {
+			t.Fatalf("%s: it stands: %v", name, got)
+		}
+		sha := gitT(t, w.main, "log", "-1", "--format=%h", "--", gone)
+		gitT(t, w.main, "rm", "-q", gone)
+		gitT(t, w.main, "commit", "-q", "-m", sha+" goes")
+		if got := takenBackBy(w.main, landed, landed); got == nil {
+			t.Errorf("%s: its loss goes unseen", name)
+		}
 	}
 }
