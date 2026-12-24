@@ -51,7 +51,10 @@ var outsideReadShapes = map[outsideReadShape]string{
 }
 
 // a read the built x makes only outside X_TEST, where a test names its own root; each has a row proving the gate
-var testRootedReads = map[string]string{"knowledge.go": "docs/knowledge"} // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
+var testRootedReads = map[string]string{
+	"knowledge.go":       "docs/knowledge",                                                 // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
+	"hang_heal_stand.go": "home/.claude/plugin-x/skills/crew-adviser/scripts/wake-lane.ts", // TestATryNeverWakesCrow
+}
 
 var outsideLiteral = regexp.MustCompile(`"\.\./\.\./([^"]+)"`)
 

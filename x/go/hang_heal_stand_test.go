@@ -141,3 +141,13 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 		})
 	}
 }
+
+// serial: t.Setenv; an empty home keeps the live crow out of reach should the gate ever go
+func TestATryNeverWakesCrow(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("X_TEST", "1")
+	t.Setenv("X_FRAME_ROOT", "")
+	if got := wakeCrowOf("one", ownerTilde, "one: nobody has worked on it for 20 min"); got != "a test asks nobody" {
+		t.Errorf("a try ran her wake: %q", got)
+	}
+}

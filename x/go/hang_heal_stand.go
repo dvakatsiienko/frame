@@ -195,8 +195,6 @@ func crowSpokeAt(rows []hangRow, f laneFacts) int64 {
 	return at
 }
 
-const wakeLaneScript = "home/.claude/plugin-x/skills/crew-adviser/scripts/wake-lane.ts"
-
 // a try never reaches the live crow: under X_TEST the script runs only from a fixture's own frame
 func wakeCrowOf(lane, coordinator, event string) string {
 	if os.Getenv("X_TEST") != "" && os.Getenv("X_FRAME_ROOT") == "" {
@@ -204,7 +202,8 @@ func wakeCrowOf(lane, coordinator, event string) string {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "bun", filepath.Join(frameRoot(), wakeLaneScript), "--lane", lane, "--coordinator", coordinator, "--event", event)
+	script := filepath.Join(frameRoot(), "home/.claude/plugin-x/skills/crew-adviser/scripts/wake-lane.ts")
+	cmd := exec.CommandContext(ctx, "bun", script, "--lane", lane, "--coordinator", coordinator, "--event", event)
 	cmd.WaitDelay = time.Second
 	out, err := cmd.CombinedOutput()
 	if err == nil || errors.Is(err, exec.ErrWaitDelay) {
