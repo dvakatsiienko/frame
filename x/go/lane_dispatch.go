@@ -699,7 +699,7 @@ func recordOf(sid string) thread {
 // what still knows it
 func threadEnded(sid string) bool {
 	record := recordOf(sid)
-	return record.isGone() || record.SessionID == "" && !sessionLive(sid) && newestTranscript(sid) != ""
+	return record.isGone() || record.SessionID == "" && !mayBeLive(sid) && newestTranscript(sid) != ""
 }
 
 func endedLine(sid, role string) string {
@@ -760,7 +760,8 @@ func laneSixthSenses(session, lane string) []thread {
 
 // the ticket a thread was on: its record's, else the one its live name spells
 func lastTicket(sid string) string {
-	return cmp.Or(recordOf(sid).Ticket, roleNameTicket("codie", liveNames()[sid]))
+	names, _ := liveNames()
+	return cmp.Or(recordOf(sid).Ticket, roleNameTicket("codie", names[sid]))
 }
 
 // the ticket a member's role name spells, "" for any other name
@@ -789,7 +790,10 @@ func dispatchLeftBehind(flags Flags, tickets []dispatchTicket) []string {
 			left = append(left, endedLine(t.SessionID, t.Role))
 		}
 	}
-	names := liveNames()
+	names, isWhole := liveNames()
+	if !isWhole {
+		left = append(left, errRegistryTorn.Error()+": a member of this lane may be missing here")
+	}
 	last := lastTicket(session)
 	for _, sid := range slices.Sorted(maps.Keys(names)) {
 		if isMoved(sid) || recordOf(sid).Role != "" {

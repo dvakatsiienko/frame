@@ -181,7 +181,12 @@ func threadRoleSwitch(r *Run, key, role string) (any, error) {
 		return nil, err
 	}
 	next := store.Threads[promote]
-	if registeredSession(next.SessionID).Pid == 0 {
+	seated, isKnown := registeredSession(next.SessionID)
+	if !isKnown {
+		unlock()
+		return nil, &Fail{Refused: true, Msg: errRegistryTorn.Error() + ": " + next.SessionID + "; the seat did not move", Next: "x thread rename " + quote(key) + " --role " + role}
+	}
+	if seated.Pid == 0 {
 		unlock()
 		return nil, &Fail{Refused: true, Msg: next.SessionID + " is not a live session, so it cannot take the main seat", Next: "x thread list"}
 	}
@@ -201,7 +206,7 @@ func threadRoleSwitch(r *Run, key, role string) (any, error) {
 	}
 	err = writeThreadStore(path, now, store.Threads)
 	if err == nil {
-		err = writeMainSession(mainSessionPath(), registeredSession(next.SessionID).Pid, next.SessionID)
+		err = writeMainSession(mainSessionPath(), seated.Pid, next.SessionID)
 	}
 	if err != nil && before != nil {
 		// the second write failed after the first took: the store goes back as it was, so no half-moved seat is left
@@ -248,7 +253,7 @@ func seatTold(sid, line string, noteErr error) ordered {
 		row = append(row, kv{"error", noteErr.Error()})
 	}
 	kept, _ := os.ReadFile(seatNotePath(sid))
-	if _, idle, _ := herdrTerminalOf(registeredSession(sid)); !idle || noteErr == nil && strings.TrimSpace(string(kept)) != line {
+	if _, idle, _ := herdrTerminalOfSession(sid); !idle || noteErr == nil && strings.TrimSpace(string(kept)) != line {
 		return append(row, kv{"sent", false})
 	}
 	sent, command, _ := tellThread(sid, line)

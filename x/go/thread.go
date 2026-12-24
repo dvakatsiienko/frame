@@ -324,7 +324,7 @@ func joinThreads(now time.Time, stored []thread) []thread {
 	// a record never seen live waits out its launch; one seen live (its start known) stays only through a torn read
 	for sid, t := range records {
 		isWaiting := now.Sub(time.UnixMilli(t.At)) < threadLaunchWait
-		if !seen[sid] && isWaiting && (t.ProcStart == "" || torn[t.Pid]) {
+		if !seen[sid] && (isWaiting && t.ProcStart == "" || torn[t.Pid] && !t.isGone()) {
 			threads = append(threads, t)
 		}
 	}
@@ -409,7 +409,11 @@ func threadRoleRefusal(stored []thread, sid, role string) error {
 			return &Fail{Refused: true, Msg: sid + " is already a " + t.Role + ": x keeps a thread's role once it is given", Next: "x thread list --json"}
 		}
 	}
-	if !sessionLive(sid) {
+	entry, isKnown := registeredSession(sid)
+	if !isKnown {
+		return &Fail{Refused: true, Msg: errRegistryTorn.Error() + ": " + sid + "; nothing was written", Next: "x thread list, then the same call"}
+	}
+	if !entry.isAlive() {
 		return &Fail{Refused: true, Msg: sid + " names no thread: a role goes to a thread x brief summon started or one already running", Next: "x thread list"}
 	}
 	return nil

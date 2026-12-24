@@ -100,7 +100,7 @@ func herdrSilence() time.Duration {
 
 // renameTabOf is renameTab for a session: a herdr that did not say which terminal is its own leaves the tab behind, never absent
 func renameTabOf(sid, name string) ordered {
-	terminal, _, err := herdrTerminalOf(registeredSession(sid))
+	terminal, _, err := herdrTerminalOfSession(sid)
 	if err != nil {
 		return ordered{{"place", "herdr tab"}, {"renamed", false}, {"command", "x thread sync " + sid}, {"error", err.Error()}, {"isSilent", true}}
 	}
@@ -235,18 +235,23 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, silence, 
 		}
 		time.Sleep(poll)
 		// cc's own file says a turn still runs: one read each tick, where a try starts herdr's cli several times
-		for wait == asLongAsItLives && registeredSession(sid).Status == "busy" {
+		for wait == asLongAsItLives && isBusy(sid) {
 			time.Sleep(renamePoll())
 		}
 	}
 }
 
+func isBusy(sid string) bool {
+	entry, _ := registeredSession(sid)
+	return entry.Status == "busy"
+}
+
 // a plain message to a thread's herdr terminal, as one member writes to another: whether it was sent, and the exact
 // command that sends it. a message waits for an empty input box, or it would join dima's draft and send it
 func tellThread(sid, text string) (isSent bool, command string, err error) {
-	terminal, _, _ := herdrTerminalOf(registeredSession(sid))
+	terminal, _, err := herdrTerminalOfSession(sid)
 	if terminal == "" {
-		return false, "", nil
+		return false, "", err
 	}
 	command = "env -u HC_TERMINAL_ID hc send " + terminal + " " + quote(text)
 	if isEmpty, err := isInputBoxEmpty(terminal); !isEmpty {
@@ -282,7 +287,7 @@ func renamePoll() time.Duration {
 // typed from inside a herdr thread arrives wrapped in an <hc from> tag and never runs, so the send drops HC_TERMINAL_ID
 func renameOnce(sid, display string) (ordered, string) {
 	row := ordered{{"session", sid}, {"display", display}}
-	terminal, idle, err := herdrTerminalOf(registeredSession(sid))
+	terminal, idle, err := herdrTerminalOfSession(sid)
 	if err != nil {
 		return append(row, kv{"renamed", false}, kv{"command", "/rename " + display + " in the thread's own chat"}, kv{"error", err.Error()}), "silent"
 	}
@@ -426,7 +431,7 @@ func threadSyncRun(r *Run, args []string, flags Flags) (any, error) {
 		tab = renameTabOf(sid, current())
 	}
 	places := []ordered{tab}
-	if !sameName(registeredSession(sid).Name, display) {
+	if entry, _ := registeredSession(sid); !sameName(entry.Name, display) {
 		// a slow poll: each try spawns hc several times. it never asks the thread to end its turn: that is due only at the wait's end
 		places = append(places, renameThread(sid, current, wait, wait, herdrSilence(), 5*renamePoll()))
 	}
