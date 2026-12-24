@@ -39,13 +39,8 @@ type setLookup struct {
 			States connection[idName] `json:"states"`
 		} `json:"team"`
 	} `json:"issue"`
-	Labels connection[struct {
-		idName
-		Team *struct {
-			ID string `json:"id"`
-		} `json:"team"`
-	}] `json:"labels"`
-	OwnerLabels connection[ownerLabelNode]       `json:"ownerLabels"`
+	Labels      connection[labelNode]            `json:"labels"`
+	OwnerLabels connection[labelNode]            `json:"ownerLabels"`
 	Parent      *struct{ ID, Identifier string } `json:"parent"`
 	Place       *placedIssue                     `json:"place"`
 	Projects    connection[projectRef]           `json:"projects"`
@@ -373,29 +368,32 @@ func isOwnerLabel(name string) bool {
 	return strings.EqualFold(name, ownerMain) || strings.HasPrefix(strings.ToLower(name), ownerWingPrefix)
 }
 
-type ownerLabelNode struct {
+type labelNode struct {
 	idName
 	Team *struct {
 		ID string `json:"id"`
 	} `json:"team"`
 }
 
-// ownerDelta is a claim's label change: the caller's owner added, every other clio owner dropped (a handover); a owner
-// linear holds no label for changes nothing, so a missing label never stops the write it rides on
-func ownerDelta(owner string, current []idName, found []ownerLabelNode, teamID string) (adds, removes []idName) {
+// the label a name means on a team's ticket: the team's own first, else the workspace's; another team's is never taken
+func labelNamed(name, teamID string, nodes []labelNode) idName {
 	chosen := idName{}
-	for _, label := range found {
-		if !strings.EqualFold(label.Name, owner) {
-			continue
-		}
-		if label.Team != nil && label.Team.ID == teamID {
-			chosen = label.idName
-			break
-		}
-		if label.Team == nil && chosen.ID == "" {
+	for _, label := range nodes {
+		switch {
+		case !strings.EqualFold(label.Name, name):
+		case label.Team != nil && label.Team.ID == teamID:
+			return label.idName
+		case label.Team == nil && chosen.ID == "":
 			chosen = label.idName
 		}
 	}
+	return chosen
+}
+
+// ownerDelta is a claim's label change: the caller's owner added, every other clio owner dropped (a handover); a owner
+// linear holds no label for changes nothing, so a missing label never stops the write it rides on
+func ownerDelta(owner string, current []idName, found []labelNode, teamID string) (adds, removes []idName) {
+	chosen := labelNamed(owner, teamID, found)
 	if owner == "" || chosen.ID == "" {
 		return nil, nil
 	}
@@ -454,19 +452,7 @@ func labelDelta(current []idName, found setLookup, teamID string, adds, removes 
 	}
 	var added []string
 	for _, name := range adds {
-		chosen := ""
-		for _, label := range found.Labels.Nodes {
-			if !strings.EqualFold(label.Name, name) {
-				continue
-			}
-			if label.Team != nil && label.Team.ID == teamID {
-				chosen = label.ID
-				break
-			}
-			if label.Team == nil && chosen == "" {
-				chosen = label.ID
-			}
-		}
+		chosen := labelNamed(name, teamID, found.Labels.Nodes).ID
 		if chosen == "" {
 			return nil, nil, nil, &Fail{Refused: true, Msg: fmt.Sprintf("no label named %q on this ticket's team or the workspace", name),
 				Next: "x linear api 'query { issueLabels(first: 250) { nodes { name } } }'"}

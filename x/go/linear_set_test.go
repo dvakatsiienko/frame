@@ -162,3 +162,27 @@ func TestSetWithNoFieldIsUsage(t *testing.T) {
 		t.Errorf("%d requests for a set with nothing to set", n)
 	}
 }
+
+func TestALabelNameMeansTheTeamsOwnFirst(t *testing.T) {
+	t.Parallel()
+	node := func(id, team string) string {
+		if team == "" {
+			return `{"id":"` + id + `","name":"Agent","team":null}`
+		}
+		return `{"id":"` + id + `","name":"agent","team":{"id":"` + team + `"}}`
+	}
+	for _, c := range []struct{ name, nodes, want string }{
+		{"the team's after the workspace's", node("w", "") + "," + node("t", "frm"), "t"},
+		{"the team's before the workspace's", node("t", "frm") + "," + node("w", ""), "t"},
+		{"the workspace's beside another team's", node("b", "byt") + "," + node("w", ""), "w"},
+		{"another team's alone", node("b", "byt"), ""},
+	} {
+		var nodes []labelNode
+		if err := json.Unmarshal([]byte("["+c.nodes+"]"), &nodes); err != nil {
+			t.Fatal(err)
+		}
+		if got := labelNamed("AGENT", "frm", nodes).ID; got != c.want {
+			t.Errorf("%s: took %q, want %q", c.name, got, c.want)
+		}
+	}
+}

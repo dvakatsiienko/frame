@@ -138,7 +138,7 @@ func bodyClaim(actor, id string) (adds, removes []idName, why string) {
 				ID string `json:"id"`
 			} `json:"team"`
 		} `json:"issue"`
-		OwnerLabels connection[ownerLabelNode] `json:"ownerLabels"`
+		OwnerLabels connection[labelNode] `json:"ownerLabels"`
 	}
 	raw, err := json.Marshal(found)
 	if err == nil {
@@ -264,12 +264,9 @@ func insertSection(r *Run, actor, id, source, before string) (any, error) {
 	file := pullFile(id)
 	lines := strings.Split(deref(issue.Description), "\n")
 	var at []int
-	fenced := false
+	fenced := fencedLines(deref(issue.Description))
 	for i, line := range lines {
-		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~") {
-			fenced = !fenced
-		}
-		if !fenced && strings.TrimSpace(line) == strings.TrimSpace(before) {
+		if !fenced[i] && strings.TrimSpace(line) == strings.TrimSpace(before) {
 			at = append(at, i)
 		}
 	}
