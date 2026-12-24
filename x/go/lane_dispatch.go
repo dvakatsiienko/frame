@@ -192,21 +192,21 @@ func sealChecks(plan *dispatchPlan) error {
 		if ticket.unsigned != "" {
 			refused = append(refused, ticket.unsigned)
 		}
-		if first, _, _ := strings.Cut(ticket.body, "\n"); ticket.rerun || strings.TrimRight(first, " \r") == "lane: main" {
+		if ticket.rerun || isLaneMain(ticket.body) {
 			if ticket.unsigned != "" {
 				next = cmp.Or(next, signCheck)
 			}
 			continue
 		}
 		spec := ticketSpecOf(ticket.ID)
-		if why, preflight := spec.unsealed(ticket.ID, ticket.body); why != "" {
+		if why := spec.unsealed(ticket.ID, ticket.body); why != "" {
 			refused = append(refused, why)
-			// a preflight reds on a moved text and on two specs, and names both; it prints ok for a ticket with no section or
-			// no hash, so those are sent to the command that prints the hash to set
-			if preflight {
-				next = cmp.Or(next, "x brief preflight "+ticket.ID+" --repo "+spec.checkout())
+			// the preflight reds on the same reading, names what would pass and prints the hash to set
+			at := frame
+			if path := spec.path(); path != "" {
+				at = filepath.Dir(filepath.Dir(filepath.Dir(path)))
 			}
-			next = cmp.Or(next, signCheck)
+			next = cmp.Or(next, "x brief preflight "+ticket.ID+" --repo "+at)
 			continue
 		}
 		if ticket.unsigned != "" {
@@ -243,6 +243,15 @@ func sealChecks(plan *dispatchPlan) error {
 	}
 	return nil
 }
+
+// a clio step has no lane, so no spec
+func isLaneMain(body string) bool {
+	first, _, _ := strings.Cut(body, "\n")
+	return strings.TrimRight(first, " \r") == "lane: main"
+}
+
+// a 🚀 mentioned inside a sentence is no start: only a line that opens with it counts
+func opensLine(text, held string) bool { return held != "" && strings.Contains("\n"+text, "\n"+held) }
 
 // a ticket's spec sections as a dispatch reads them: only a section whose wish: line records a hash can bind (a rider or a slice
 // heading with none cannot), the last such in its file does, and one spec binds a ticket
@@ -324,29 +333,24 @@ func (spec ticketSpec) binding() (paths []string, section string) {
 	return paths, section
 }
 
-// the checkout the binding spec sits in
-func (spec ticketSpec) checkout() string {
-	return filepath.Dir(filepath.Dir(filepath.Dir(spec.path())))
-}
-
-// how the sections fail to seal the ticket's text, "" when they seal it; preflight says whether `x brief preflight` reds on it
-func (spec ticketSpec) unsealed(id, body string) (why string, preflight bool) {
+// how the sections fail to seal the ticket's text, "" when they seal it: the one reading of a dispatch and a preflight
+func (spec ticketSpec) unsealed(id, body string) string {
 	switch {
 	case len(spec.sections) == 0:
-		return id + " has no spec section", false
+		return id + " has no spec section"
 	case spec.bound == nil:
-		return id + "'s spec section has no seal hash (a section binds only when its wish: line records one)", false
+		return id + "'s spec section has no seal hash (a section binds only when its wish: line records one)"
 	case len(spec.files) > 1:
 		shown := make([]string, len(spec.files))
 		for i, file := range spec.files {
 			shown[i] = home(file)
 		}
-		return id + " has a sealed section in " + plural(len(spec.files), "lane spec") + ": " + strings.Join(shown, ", ") + " — one spec binds a ticket", true
+		return id + " has a sealed section in " + plural(len(spec.files), "lane spec") + ": " + strings.Join(shown, ", ") + " — one spec binds a ticket"
 	}
 	if _, recorded, signed := sealDrift(spec.bound.section, id, body); recorded != "" {
-		return fmt.Sprintf("%s's text moved since the seal (the spec records body %s, the ticket's text hashes to body %s)", id, recorded, signed), true
+		return fmt.Sprintf("%s's text moved since the seal (the spec records body %s, the ticket's text hashes to body %s)", id, recorded, signed)
 	}
-	return "", false
+	return ""
 }
 
 // what the 🚀 line records past its lane and session, x lane landed reads them back
@@ -423,8 +427,7 @@ func dispatchMarks(id string, found dispatchLookup, session, lane string, note d
 	newLane, newSession := cmp.Or(lane, was[1]), cmp.Or(session, was[2])
 	ticket.lane = newLane
 	ticket.body = body
-	// a 🚀 mentioned inside a sentence is no start to repeat: only a line that opens with it exempts
-	ticket.rerun = dispatched && newLane == was[1] && strings.Contains("\n"+block, "\n"+held)
+	ticket.rerun = newLane == was[1] && opensLine(block, held)
 	// a 🚀 already written stands for its lane: the drift came after the dispatch, and a re-run writes no new mark on it
 	if sign, _, _ := bodySign(body); sign != signMatch && !note.quick && !ticket.rerun {
 		ticket.unsigned = id + "'s sign reads " + sign + ", so its text is signed again before its dispatch"

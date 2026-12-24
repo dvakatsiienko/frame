@@ -407,9 +407,10 @@ func preflightRepo(t *testing.T) string {
 	return dir
 }
 
+// a ticket already sent to its lane, so its own exit lines are what is read and no spec is asked for
 func runPreflight(t *testing.T, body string, id string) (map[string]any, asRun) {
 	t.Helper()
-	raw, _ := json.Marshal(body)
+	raw, _ := json.Marshal(body + "\n🚀 dispatched 2026-11-24 — l, codie s1\n")
 	server := newFakeLinear(t, func(gqlCall) string {
 		return `{"data":{"issue":{"id":"uuid-9","description":` + string(raw) + `,"updatedAt":"2026-10-09T00:00:00.000Z"}}}`
 	})

@@ -793,7 +793,7 @@
         }
       },
       "name": "brief preflight",
-      "purpose": "read a ticket before a lane: numbered exit lines that resolve and match the done test, nothing on main, no redesign",
+      "purpose": "read a ticket before a lane: its spec sealed, exit lines that run and match the done test, none on main, no redesign",
       "steps": ["read", "lint", "verbs", "resolve", "main"]
     },
     {

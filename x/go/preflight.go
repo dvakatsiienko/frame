@@ -60,7 +60,8 @@ func briefPreflight(r *Run, args []string, flags Flags) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	paths, section := ticketSpecOf(id, repo).binding()
+	spec := ticketSpecOf(id, repo)
+	paths, section := spec.binding()
 	if len(paths) > 1 {
 		return nil, &Fail{Refused: true, Msg: id + " has a section in " + specList(paths) + " — one spec binds a ticket",
 			Next: "remove the stale section, then x brief preflight " + id + " --repo " + repo}
@@ -70,6 +71,16 @@ func briefPreflight(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	found, exits, from, fix := read.found, read.exits, read.from, read.fix
+	// a moved text is a finding of its own; a clio step has no spec, and a ticket already sent to its lane was read as it started
+	if why := spec.unsealed(id, body); why != "" && spec.bound == nil && !isLaneMain(body) && !opensLine(body, heldDispatch(body)) {
+		seal := "`wish: " + id + " · body " + bodySignHash(body) + "`"
+		if len(spec.sections) == 0 {
+			fix = "write «## " + id + " — …» in .scratch/<feature>/spec.md, its exit lines and the line " + seal
+		} else {
+			fix = "write the line " + seal + " in " + from
+		}
+		found = append(found, finding{1 + strings.Count(section, "\n") - strings.Count(strings.TrimLeft(section, "\n"), "\n"), "seal", "spec", why + ": " + fix})
+	}
 
 	// a ticket's commit has no line, so it sorts after every line
 	slices.SortStableFunc(found, func(a, b finding) int { return cmp.Compare(lineOrLast(a), lineOrLast(b)) })

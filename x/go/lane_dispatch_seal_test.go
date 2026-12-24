@@ -75,10 +75,10 @@ func TestDispatchRefusesAChunkThatIsNotSealed(t *testing.T) {
 					t.Errorf("the refusal does not name %q:\n%s", want, text)
 				}
 			}
-			// a preflight reds on a moved text and prints ok for no section or no hash, so those name the command that prints the hash
-			wantNext := "x linear sign-check FRM-1 --body-file <the ticket's text, above its ## signed>"
-			if strings.Contains(strings.Join(c.want, " "), "moved since the seal") {
-				wantNext = "x brief preflight FRM-1 --repo " + frame
+			// a sign alone is the sign-check's; every way a seal fails is the preflight's
+			wantNext := "x brief preflight FRM-1 --repo " + frame
+			if said := strings.Join(c.want, " "); strings.Contains(said, "sign reads") && !strings.Contains(said, "moved since the seal") {
+				wantNext = "x linear sign-check FRM-1 --body-file <the ticket's text, above its ## signed>"
 			}
 			if next := envelope["next"]; next != wantNext {
 				t.Errorf("next %q, want %q", next, wantNext)
@@ -322,6 +322,8 @@ func TestThePreflightADispatchNamesShowsItsRefusal(t *testing.T) {
 	for _, c := range []struct{ name, frame, bytes, said string }{
 		{"a moved text in a later hashed section", chunk(good) + chunk(stale), "", "moved since the seal"},
 		{"a hash in two checkouts", chunk(good), chunk(good), "one spec binds a ticket"},
+		{"no section anywhere", "", "", "FRM-1 has no spec section"},
+		{"a section with no hash", chunk(sealedSection("wish: FRM-1")), "", "FRM-1's spec section has no seal hash"},
 		{"a moved text in bytes", "", chunk(stale), "moved since the seal"},
 		{"a moved text in bytes, a rider in frame", chunk(sealedSection("wish: FRM-1")), chunk(stale), "moved since the seal"},
 	} {
