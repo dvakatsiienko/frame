@@ -280,6 +280,9 @@ func TestALineGoesOnlyToWhoContinuesItsThread(t *testing.T) {
 	if his, _ := w.his(clioSID, "clio"); strings.Contains(his, "to codie") {
 		t.Errorf("clio's:\n%s", his)
 	}
+	if his, _ := w.his(clioSID, "codie", "--author", "clio", "--replaces", fileOfHandoff(t, h1)); strings.Count(his, "to clio only") != 1 {
+		t.Errorf("clio's rewrite for codie leaves out what codie took:\n%s", his)
+	}
 	if his, _ := w.his(codieSID, "codie"); strings.Count(his, "to clio only") != 1 {
 		t.Errorf("codie's own next holds what it took:\n%s", his)
 	}
@@ -345,5 +348,45 @@ func TestRefusedTextsKeepTheNewestTwenty(t *testing.T) {
 	kept, _ := os.ReadDir(dir)
 	if len(kept) > refusedKept+1 || read(t, last) != fmt.Sprint("text ", refusedKept+3) {
 		t.Errorf("%d kept", len(kept))
+	}
+}
+
+func TestWhatAMarkHoldsIsReadFromNoCutText(t *testing.T) {
+	state := t.TempDir()
+	t.Setenv("X_STATE", state)                   // serial: the state folder
+	t.Setenv("CLAUDE_CODE_SESSION_ID", codieSID) // and whose session it is
+	mark := handoffMark{Handoff: "h.md", New: []string{"- one, whole and long"}}
+	if err := changeHandoffMark(codieSID, func(handoffMark) handoffMark { return mark }); err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(state, "gone.md")
+	body := "# " + hisLinesHeading + "\n- one, […] long (cut, 21 characters)\n- all 1 of them stand whole in " + gone
+	if held, err := linesHeldIn("h.md", body); err == nil || !slices.Equal(slices.Concat(held.Carried, held.New), mark.New) {
+		t.Errorf("the file of whole lines is gone: %q, %v", held, err)
+	}
+
+	// what the session holds already is not taken a second time
+	body = "# " + hisLinesHeading + "\n- one, whole and long\n- two"
+	if err := takeOverLines(stored{file: "other.md", name: name{Audience: "codie"}}, body, "codie"); err != nil {
+		t.Fatal(err)
+	}
+	if now, err := readHandoffMark(codieSID); err != nil || !slices.Equal(now.Taken.New, []string{"- two"}) {
+		t.Errorf("taken: %q, %v", now.Taken.New, err)
+	}
+
+	var all sync.WaitGroup
+	for i := range 40 {
+		all.Go(func() {
+			if err := changeHandoffMark(senseSID, func(now handoffMark) handoffMark {
+				now.New = append(now.New, fmt.Sprint("- ", i))
+				return now
+			}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	all.Wait()
+	if now, err := readHandoffMark(senseSID); err != nil || len(now.New) != 40 {
+		t.Errorf("40 changes at once left %d lines, %v", len(now.New), err)
 	}
 }
