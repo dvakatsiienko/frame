@@ -452,5 +452,28 @@
     "line": "* W2 met, moved to the new one, FRM-9",
     "moved": {},
     "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* done test 3 met (W2 open, FRM-9 has it)",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* done test 3 met; W2 the door, FRM-9 has it",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* done test 3 met, its lamp moved out (W2), FRM-9 has it",
+    "moved": {},
+    "unread": ["FRM-1:W2"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 → later; it moved to FRM-9",
+    "moved": { "FRM-1:W2": ["FRM-9"] }
   }
 ]

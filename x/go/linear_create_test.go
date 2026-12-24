@@ -310,11 +310,12 @@ func TestCreateSaysWhoseFieldsALateTicketMayHold(t *testing.T) {
 	server.mu.Lock()
 	server.lost = `{"data":{"issue":null},"errors":[{"message":"Entity not found: Issue","path":["issue"]}]}`
 	server.mu.Unlock()
-	for _, try := range []string{"the late one", "one more"} {
-		envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, "--project", "cli", "--milestone", "v1", "--priority", "1", "--estimate", "S", "--label", "agent,feature")...)
+	urgent := []string{"--project", "cli", "--milestone", "v1", "--priority", "1", "--estimate", "S", "--label", "agent,feature"}
+	for try, fields := range [][]string{urgent, urgent, wholeTicket} {
+		envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, fields...)...)
 		data, _ := envelope["data"].(map[string]any)
 		if said, _ := data["fieldsNotSet"].(string); got.code != 0 || data["isRepeat"] != true || !strings.Contains(said, "x linear set FRM-800") {
-			t.Errorf("%s: exit %d, %s", try, got.code, got.stdout)
+			t.Errorf("try %d: exit %d, %s", try+2, got.code, got.stdout)
 		}
 	}
 }

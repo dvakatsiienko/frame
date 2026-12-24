@@ -218,7 +218,7 @@ func verdictIn(id, text string) (said wishVerdict, used int) {
 	own := ownVerdict.FindStringSubmatchIndex(text)
 	if own == nil {
 		label := labelledVerdict.FindStringSubmatchIndex(upToNextWish(text))
-		if label != nil && !namedTicket.MatchString(text[:label[3]]) && !moveAhead.MatchString(text[:label[3]]) {
+		if label != nil && !namedTicket.MatchString(text[:label[3]]) {
 			own = label[2:]
 		}
 	}

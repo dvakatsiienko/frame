@@ -28,7 +28,7 @@ func closingMoves(id, body string) (moved, unread []wishVerdict) {
 		return !wishCited.MatchString(line) && !doneTestLine.MatchString(line) && namesHome(id, id, line)
 	})
 	for _, item := range items {
-		if line := strings.TrimSpace(plainLine(item)); heading.MatchString(item) || strings.HasSuffix(line, ":") && !wishCited.MatchString(line) {
+		if line := strings.TrimSpace(plainLine(item)); heading.MatchString(item) || strings.HasSuffix(line, ":") {
 			about.isOver = namesHome(id, id, line)
 		}
 		said := wishVerdicts(id, item, about)
