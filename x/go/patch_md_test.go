@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -36,6 +37,10 @@ func TestLinePatch(t *testing.T) {
 		{"an old line that never stands", "a\n", linePatch{old: []string{"b"}, add: []string{"c"}}, "", "0 places read «b»"},
 		{"a part of a line is no line", "a word\n", linePatch{old: []string{"word"}, add: []string{"c"}}, "", "0 places"},
 		{"the line in another part", "## a\nx\n## b\ny\n", linePatch{part: "b", old: []string{"x"}, add: []string{"c"}}, "", "0 places"},
+		{"a fence left open above a heading", plan, linePatch{after: "- [ ] one", add: []string{"```sh"}}, "", "would stand in a code fence, from «- [ ] two» on"},
+		{"a fence whose end is taken", "```\na\n```\n## log\n", linePatch{old: []string{"a", "```"}, add: []string{"a"}}, "", "from «## log» on"},
+		{"a whole fence", "a\n## log\n", linePatch{after: "a", add: []string{"```", "b", "```"}}, "a\n```\nb\n```\n## log\n", ""},
+		{"an open fence closed", "```\na\n## log\n", linePatch{after: "a", add: []string{"```"}}, "```\na\n```\n## log\n", ""},
 		{"an indented twin is another line", "- a\n  - a\n", linePatch{old: []string{"- a"}, add: []string{"- b"}}, "- b\n  - a\n", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -153,6 +158,24 @@ func TestPatchASignedTicket(t *testing.T) {
 	}
 	if state, _, _ := bodySign(saved()); state != signMatch || read(t, fmt.Sprint(data["replaced"])) != first {
 		t.Errorf("the sign reads %s, the old text is kept in %v", state, data["replaced"])
+	}
+}
+
+// linear redraws a bullet, a line's end and the blank lines beside a heading: the sign follows, or every later patch is refused
+func TestAPatchLinearRedrewKeepsTheSign(t *testing.T) {
+	t.Parallel()
+	server, saved := rewritingServer(t, stamped(patchWish)+"\n"+runStamp+" 🪪 stamp\n", func(text string, _ int) string {
+		text = regexp.MustCompile(`(?m)^- `).ReplaceAllString(text, "* ")
+		text = regexp.MustCompile(`(?m)[ \t]+$`).ReplaceAllString(text, "")
+		return regexp.MustCompile(`(?m)^(### .*)\n+`).ReplaceAllString(text, "$1\n\n")
+	})
+	w := pullWorld{&ticketWorld{fakeLinear: server}, t, t.TempDir(), t.TempDir()}
+	for _, line := range []string{"- a dash", "a blank at its end  ", "### a head\nwords under it", "- [ ] a box"} {
+		envelope, code := w.patch(line, "add-line", "FRM-1", "--part", "wish", "--changed", "a line")
+		data, _ := envelope["data"].(map[string]any)
+		if state, _, _ := bodySign(saved()); code != 0 || state != signMatch || data["sign"] != signMatch {
+			t.Errorf("%q: exit %d, the sign reads %s, %v", line, code, state, envelope["error"])
+		}
 	}
 }
 

@@ -79,34 +79,41 @@ func signStateName(body string) string {
 	return "none"
 }
 
-// an item with words in it, indented less than code is
-var wordedItem = regexp.MustCompile(`^ {0,3}(?:[-*+]|\d+[.)])[ \t]+\S`)
+var (
+	// an item with words in it, indented less than code is
+	wordedItem  = regexp.MustCompile(`^ {0,3}(?:[-*+]|\d+[.)])[ \t]+\S`)
+	hashHeading = regexp.MustCompile(`^ {0,3}#{1,6}(?:[ \t]|$)`)
+	dashBullet  = regexp.MustCompile(`^([ \t]*)[-+]([ \t]+\S)`)
+)
 
-// tightLists drops the blank lines right before a list item where the drop changes no meaning: a blank line between two
-// paragraphs stays, so does one in a code fence, after an html line and before indented code. an item's number says nothing
-// here: linear renumbers a list's first item too
-func tightLists(text string) string {
-	var kept, blanks []string
-	last, fenced, i := "", fencedLines(text), -1
-	for line := range strings.Lines(text) {
-		i++
-		if strings.TrimSpace(line) == "" {
-			blanks = append(blanks, line)
+// tightLines drops the blank lines before a list item and beside a heading or a code fence, writes every bullet as `*` and trims a
+// line's end: none of it changes a meaning. a blank line between two paragraphs stays, so does one after an html line and before
+// indented code, and a fence's own lines stay as they are. an item's number says nothing here: linear renumbers a list's first item too
+func tightLines(text string) string {
+	var kept []string
+	last, lastAt, fenced := "", -1, fencedLines(text)
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if !fenced[i] {
+			line = dashBullet.ReplaceAllString(strings.TrimRight(line, " \t\r"), "$1*$2")
+		}
+		if line == "" && !fenced[i] && i < len(lines)-1 {
 			continue
 		}
-		if !wordedItem.MatchString(line) || fenced[i] || strings.HasPrefix(strings.TrimSpace(last), "<") {
-			kept = append(kept, blanks...)
+		isBesideFence := fenced[i] || lastAt >= 0 && fenced[lastAt]
+		isTight := isBesideFence || wordedItem.MatchString(line) || hashHeading.MatchString(line) || hashHeading.MatchString(last)
+		if i == len(lines)-1 && line == "" || !isTight || strings.HasPrefix(strings.TrimSpace(last), "<") {
+			kept = append(kept, make([]string, i-lastAt-1)...)
 		}
-		blanks = nil
-		kept, last = append(kept, line), line
+		kept, last, lastAt = append(kept, line), line, i
 	}
-	return strings.Join(append(kept, blanks...), "")
+	return strings.Join(kept, "\n")
 }
 
-// cosmeticForm is a body with linear's save-time rewrites folded away: escapes, link rewrites, list numbers and the blank
-// lines before a list item
+// cosmeticForm is a body with linear's save-time rewrites folded away: escapes, link rewrites, list numbers, bullets, line ends and
+// the blank lines that say nothing
 func cosmeticForm(text string) string {
-	return listNumber.ReplaceAllString(tightLists(asSigned(text)), "${1}1${2} ")
+	return listNumber.ReplaceAllString(tightLines(asSigned(text)), "${1}1${2} ")
 }
 
 // restampedText is the saved body with its newest sign hash set to the saved text's own, or why it must not be: the hash
@@ -119,7 +126,7 @@ func restampedText(sent, saved string) (stamped, why string) {
 		return "", editAfterSign
 	}
 	if cosmeticForm(sent) != cosmeticForm(saved) {
-		return "", "linear's save changed more than escapes, list numbers and blank lines before a list: " + linesChanged(cosmeticForm(sent), cosmeticForm(saved))
+		return "", "linear's save changed more than escapes, bullets, list numbers and blank lines that say nothing: " + linesChanged(cosmeticForm(sent), cosmeticForm(saved))
 	}
 	return withSignHash(saved, bodySignHash(saved)), ""
 }

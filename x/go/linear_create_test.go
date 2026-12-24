@@ -143,6 +143,7 @@ func TestCreateNamesEveryFieldThatLacksInOneAnswer(t *testing.T) {
 		"a milestone of another project": {createArgs(file, "--project", "cli", "--milestone", "v9", "--priority", "2", "--estimate", "S", "--label", "agent,bug"), []string{"milestone: no milestone named \"v9\""}},
 		"a project named and denied":     {createArgs(file, "--project", "cli", "--no-project", "--no-milestone", "--priority", "2", "--estimate", "S", "--label", "agent,bug"), []string{"project: --project and --no-project say two things"}},
 		"a milestone with no project":    {createArgs(file, "--no-project", "--milestone", "v1", "--priority", "2", "--estimate", "S", "--label", "agent,bug"), []string{"milestone: «v1» needs its --project"}},
+		"a size that is no number":       {createArgs(file, "--no-project", "--priority", "2", "--estimate", "NaN", "--label", "agent,bug"), []string{"estimate: --estimate takes a number"}},
 		"a parent that is not there":     {createArgs(file, append(slices.Clone(wholeTicket), "--parent", "FRM-9")...), []string{"parent: FRM-9: Entity not found"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -255,6 +256,9 @@ func TestCreateRepeatedMakesNoTwin(t *testing.T) {
 			if next, _ := envelope["next"].(string); first.code != c.code || c.code == 1 && !strings.HasPrefix(next, "x linear create ") {
 				t.Fatalf("exit %d, next %v, want %d and the same call\n%s", first.code, envelope["next"], c.code, first.stdout)
 			}
+			if said, _ := envelope["error"].(string); name == "the create's answer and the look" && (strings.Contains(said, "is not there") || !strings.Contains(said, "did not say whether")) {
+				t.Errorf("says %q of a ticket nobody could look for", said)
+			}
 			server.lose(func(gqlCall) bool { return false })
 
 			envelope, second := runLinear(t, server.fakeLinear, env, argv...)
@@ -282,6 +286,55 @@ func TestCreateRepeatedMakesNoTwin(t *testing.T) {
 		server.mu.Unlock()
 		if _, got := runLinear(t, server.fakeLinear, env, argv...); got.code != 1 || server.creates != 1 || !strings.Contains(got.stdout, "may have made the ticket") {
 			t.Errorf("exit %d, %d creates, want it stopped at the look\n%s", got.code, server.creates, got.stdout)
+		}
+	}
+}
+
+// a repeat finds the ticket of the first try: what it asks beside that is told, and a ticket that is gone is no answer
+func TestCreateRepeatedTellsWhatItDidNotDo(t *testing.T) {
+	t.Parallel()
+	server, file := newCreateLinear(t), filepath.Join(t.TempDir(), "body.md")
+	write(t, file, newTicketBody)
+	env := []string{"X_STATE=" + t.TempDir()}
+	_, _ = runLinear(t, server.fakeLinear, env, createArgs(file, wholeTicket...)...)
+	for name, c := range map[string]struct {
+		fields []string
+		told   bool
+	}{
+		"the same, its labels turned round": {[]string{"--project", "cli", "--milestone", "v1", "--priority", "2", "--estimate", "S", "--label", "feature,agent"}, false},
+		"another priority":                  {[]string{"--project", "cli", "--milestone", "v1", "--priority", "1", "--estimate", "S", "--label", "agent,feature"}, true},
+	} {
+		envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, c.fields...)...)
+		data, _ := envelope["data"].(map[string]any)
+		if said, _ := data["fieldsNotSet"].(string); got.code != 0 || server.creates != 1 || strings.Contains(said, "x linear set FRM-800") != c.told {
+			t.Errorf("%s: exit %d, %d creates, says %q", name, got.code, server.creates, said)
+		}
+	}
+	for _, gone := range []string{`"state":{"name":"Canceled"}`, `"state":{"name":"Duplicate"}`, `"state":{"name":"Triage"},"trashed":true`} {
+		server.lose(func(call gqlCall) bool { return strings.Contains(call.Query, "issue(id") })
+		server.mu.Lock()
+		server.lost = `{"data":{"issue":{"id":"u","identifier":"FRM-800","url":"u","updatedAt":"t1","description":"",` + gone + `}}}`
+		server.mu.Unlock()
+		if envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, wholeTicket...)...); got.code != 1 || server.creates != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "made FRM-800, and it is") {
+			t.Errorf("%s: exit %d, %d creates, %v", gone, got.code, server.creates, envelope["error"])
+		}
+	}
+}
+
+func TestCreateGuessesNothingFromALookup(t *testing.T) {
+	t.Parallel()
+	const team = `"teams":{"nodes":[{"id":"t-frm","name":"FRM","states":{"nodes":[{"id":"s","name":"Triage"}]}}]}`
+	for name, c := range map[string]struct{ answer, says string }{
+		"half an answer":           {`{"data":{` + team + `,"labels":null,"projects":null},"errors":[{"message":"Rate limit exceeded","path":["labels"]}]}`, "Rate limit exceeded; nothing was created"},
+		"two projects of one name": {`{"data":{` + team + `,"projects":{"nodes":[{"id":"p-1","name":"cli"},{"id":"p-2","name":"cli"}]},"labels":{"nodes":[]}}}`, "project: 2 projects of linear read «cli»"},
+	} {
+		server, file := newCreateLinear(t), filepath.Join(t.TempDir(), "body.md")
+		write(t, file, newTicketBody)
+		server.lost = c.answer
+		server.lose(func(call gqlCall) bool { return strings.Contains(call.Query, "teams(") })
+		envelope, got := runLinear(t, server.fakeLinear, []string{"X_STATE=" + t.TempDir()}, createArgs(file, wholeTicket...)...)
+		if said, _ := envelope["error"].(string); got.code != 1 || server.creates != 0 || !strings.Contains(said, c.says) || strings.Contains(said, "no label") != (name != "half an answer") {
+			t.Errorf("%s: exit %d, %d creates, says %q", name, got.code, server.creates, said)
 		}
 	}
 }

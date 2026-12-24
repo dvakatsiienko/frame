@@ -8,22 +8,29 @@ import (
 )
 
 // real closing lines of October to December, and near ones; clio's wish-cover.ts reads the same file
-func TestMovedWishesReadsTheClosingLines(t *testing.T) {
+func TestWishVerdictsReadsTheClosingLines(t *testing.T) {
 	t.Parallel()
 	var rows []struct {
 		Ticket, Line string
 		Moved        map[string][]string
+		// the wishes whose line tells of a move x cannot follow
+		Unread []string
 	}
 	if err := json.Unmarshal([]byte(read(t, "testdata/closing-lines.json")), &rows); err != nil || len(rows) == 0 {
 		t.Fatalf("%d rows, %v", len(rows), err)
 	}
 	for _, row := range rows {
-		got := map[string][]string{}
-		for _, move := range movedWishes(row.Ticket, row.Line) {
-			got[move.wish] = move.homes
+		got, unread := map[string][]string{}, []string(nil)
+		for _, said := range wishVerdicts(row.Ticket, row.Line) {
+			if said.homes != nil {
+				got[said.wish] = said.homes
+			}
+			if said.isUnread {
+				unread = append(unread, said.wish)
+			}
 		}
-		if jsonOf(got) != jsonOf(row.Moved) {
-			t.Errorf("%s\nreads %s\nwant  %s", row.Line, jsonOf(got), jsonOf(row.Moved))
+		if jsonOf(got) != jsonOf(row.Moved) || !slices.Equal(unread, row.Unread) {
+			t.Errorf("%s\nreads %s, unread %v\nwant  %s, unread %v", row.Line, jsonOf(got), unread, jsonOf(row.Moved), row.Unread)
 		}
 	}
 }
@@ -56,9 +63,27 @@ func TestACloseOpensTheNewHome(t *testing.T) {
 			map[string]string{"FRM-9": home("Done", holds+"\n## closing word\n\n* W5 met\n")}, ""},
 		"a home that is done and never said": {"* W1 met, W2 moved (FRM-9), W3 met\n",
 			map[string]string{"FRM-9": home("Done", holds+"\n## closing word\n\n* W2 met\n")}, "FRM-9 is Done and its closing word says nothing of FRM-1:W2"},
-		"a canceled home":               {"* W1 met, W2 moved (FRM-9), W3 met\n", map[string]string{"FRM-9": home("Canceled", holds)}, "FRM-9 is Canceled"},
-		"a home that does not answer":   {"* W1 met, W2 moved (FRM-9), W3 met\n", map[string]string{}, "did not read"},
-		"a note, a reminder and a file": {"* W1 moved (PK-5:W1), W2 moved → clio's ⏰ reminder, W3 moved: docs/a.md\n", nil, ""},
+		"a range into a range, its end not there": {"* W1–W3 moved: FRM-9:W4–W6\n",
+			map[string]string{"FRM-9": home("Todo", "## wish\n\n* W4 a\n")}, "FRM-9:W5, FRM-9:W6 is not there"},
+		"a done home that settled one of two": {"* W1 met, W2 moved: FRM-9:W4–W5, W3 met\n",
+			map[string]string{"FRM-9": home("Done", "## wish\n\n* W4 a\n* W5 b\n\n## closing word\n\n* W4 met\n")}, "FRM-9 is Done and its closing word says nothing of FRM-1:W2"},
+		"the old numbers share one id there": {"* W1 met\n* W2, W3 moved to FRM-9\n",
+			map[string]string{"FRM-9": home("Todo", "## wish\n\n* W5 (was FRM-1:W2, W3) b\n")}, ""},
+		"the new number comes later on the line": {"* W1 met, W2 moved (FRM-9): the door, now FRM-9:W5; W3 met\n",
+			map[string]string{"FRM-9": home("Todo", "## wish\n\n* W5 b\n")}, ""},
+		"it stands under another heading, as an item": {"* W1 met, W2 moved to FRM-9, W3 moved to FRM-9\n",
+			map[string]string{"FRM-9": home("Todo", "## wish\n\n* W5 b\n\n## the rider\n\n* FRM-1:W2 b\n* from [FRM-1](https://linear.app/x/issue/FRM-1)'s re-sign: c (W3)\n")}, ""},
+		"it stands in a fence and in the home's closing word": {"* W1 met, W2 moved to FRM-9, W3 met\n",
+			map[string]string{"FRM-9": home("Todo", "## wish\n\n```\n* FRM-1:W2 b\n```\n\n## closing word\n\n* FRM-1:W2 met\n")}, "FRM-9 holds no FRM-1:W2"},
+		"the verdict on the wrapped line": {"* W1 met, W3 met\n* W2\n  moved to FRM-9\n",
+			map[string]string{"FRM-9": home("Todo", "## wish\n\n* W5 b\n")}, "FRM-9 holds no FRM-1:W2"},
+		"a move x cannot read":                {"* W1 met, W2 moved to the new one, FRM-9; W3 met\n", nil, "x cannot read where FRM-1:W2 went"},
+		"a move x cannot read, met elsewhere": {"* W1 met, W2 moved to the new one, FRM-9; W3 met\n* W2 met too\n", nil, ""},
+		"the ticket itself":                   {"* W1 met, W2 moved to FRM-1, W3 met\n", nil, "FRM-1 is the ticket that closes"},
+		"a duplicate home":                    {"* W1 met, W2 moved (FRM-9), W3 met\n", map[string]string{"FRM-9": home("Duplicate", holds)}, "FRM-9 is Duplicate"},
+		"a canceled home":                     {"* W1 met, W2 moved (FRM-9), W3 met\n", map[string]string{"FRM-9": home("Canceled", holds)}, "FRM-9 is Canceled"},
+		"a home that does not answer":         {"* W1 met, W2 moved (FRM-9), W3 met\n", map[string]string{}, "did not read"},
+		"a note, a reminder and a file":       {"* W1 moved (PK-5:W1), W2 moved → clio's ⏰ reminder, W3 moved: docs/a.md\n", nil, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

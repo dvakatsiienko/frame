@@ -92,6 +92,7 @@ func (p linePatch) apply(text string) (patched, string) {
 		}
 		to = from
 	}
+	below := fencedLines(text)[to:]
 	add := slices.Clone(p.add)
 	// a line ends as the one it replaces or stands beside; the last line of a text may carry none
 	beside := from
@@ -109,7 +110,14 @@ func (p linePatch) apply(text string) (patched, string) {
 			}
 		}
 	}
-	return patched{text: strings.Join(slices.Concat(lines[:from], add, lines[to:]), "\n"), heading: part.heading, at: from, add: p.add, old: slices.Clone(lines[from:to])}, ""
+	whole := strings.Join(slices.Concat(lines[:from], add, lines[to:]), "\n")
+	// a fence left open would hide each heading below it, a sign's too
+	for i, isFenced := range fencedLines(whole)[from+len(add):] {
+		if isFenced && !below[i] {
+			return patched{}, "the text below would stand in a code fence, from «" + strings.TrimSpace(lines[to+i]) + "» on: a new fence goes in whole, its closing line too"
+		}
+	}
+	return patched{text: whole, heading: part.heading, at: from, add: p.add, old: slices.Clone(lines[from:to])}, ""
 }
 
 // told is the answer: the old and the new lines, with two lines around them

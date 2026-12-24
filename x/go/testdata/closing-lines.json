@@ -132,7 +132,8 @@
   {
     "ticket": "FRM-1",
     "line": "* W1 moved, FRM-8 holds the rest",
-    "moved": {}
+    "moved": {},
+    "unread": ["FRM-1:W1"]
   },
   {
     "ticket": "FRM-1",
@@ -148,5 +149,94 @@
     "moved": {
       "FRM-1:W8": ["FRM-9"]
     }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "| W2 | moved | FRM-9 |",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 met; `W2` *moved* to **FRM-9**",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 not met, moved to FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 the open door, moved to FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 not moved to FRM-9, met here",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* moved to FRM-9: W2, W3",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"],
+      "FRM-1:W3": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 to W3 moved to [FRM-9: a title](https://linear.app/x/issue/FRM-9/a) (W4)",
+    "moved": {
+      "FRM-1:W1": ["FRM-9:W4"],
+      "FRM-1:W2": ["FRM-9:W4"],
+      "FRM-1:W3": ["FRM-9:W4"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 & W2 moved whole to FRM-8 / FRM-9",
+    "moved": {
+      "FRM-1:W1": ["FRM-8", "FRM-9"],
+      "FRM-1:W2": ["FRM-8", "FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W2 → FRM-9, W3 moved, now FRM-9:W3",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"],
+      "FRM-1:W3": ["FRM-9:W3"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 moved to the new one, FRM-9; W2 met",
+    "moved": {},
+    "unread": ["FRM-1:W1"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 FRM-9's now, moved",
+    "moved": {},
+    "unread": ["FRM-1:W1"]
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 moved to PK-5, out of FRM-9",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* moved to FRM-9: W2 the door, W3 the lamp",
+    "moved": {},
+    "unread": ["FRM-1:W2", "FRM-1:W3"]
   }
 ]

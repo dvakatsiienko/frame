@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -10,164 +9,52 @@ import (
 	"strings"
 )
 
-// a wish the closing word says went to other tickets
-type movedWish struct {
-	line string
-	// the wish by the closing ticket, `FRM-1:W2`
-	wish string
-	// each home as it is typed, its new number with it when there is one: `FRM-9`, `FRM-9:W3`
-	homes []string
-}
-
-var (
-	// what may stand between two ids that share a verdict: `W4, W6 and W7: moved …`
-	idJoint = regexp.MustCompile(`^[\s,+/*]*(?:and\s+)?\**$`)
-	// the first of these after an id is its verdict, so a «met» that tells of a move is a met
-	verdictWord = regexp.MustCompile(`(?i)\b(met|moved|open|done|answered|partly|dropped|superseded|built|kept|cancell?ed)\b`)
-	// the way from «moved» to its ticket: `moved: <what> →`, `moved to`, `moved (`, or nothing between them
-	moveArrow  = regexp.MustCompile(`^\**\s*:[^;→]*?(?:→|->)\s*`)
-	moveMark   = regexp.MustCompile(`^\**\s*(?:\(|→|->|:|—|to\b)?\s*`)
-	bareMark   = regexp.MustCompile(`^[:*\s(—–-]*`)
-	homeTicket = regexp.MustCompile(`^(?:\s*(?:,|and|\+)\s*)?\[?((?:FRM|BYT)-\d+)\]?(?:\(<?https?:[^)\s]*\))?(?::W(\d+)(?:\s?(?:–|—|-|\.\.|…)\s?W?(\d+)\b)?)?`)
-)
-
-func wishRange(prefix, from, to string) []string {
-	first, _ := strconv.Atoi(from)
-	last := first
-	if to != "" {
-		last, _ = strconv.Atoi(to)
-	}
-	var ids []string
-	for n := first; n <= min(last, first+500); n++ {
-		ids = append(ids, prefix+":W"+strconv.Itoa(n))
-	}
-	return ids
-}
-
-// citedIDs is every wish id a text names, a range opened, a bare one the ticket's own
-func citedIDs(id, text string) map[string]bool {
-	cited := map[string]bool{}
-	for _, at := range wishCited.FindAllStringSubmatch(text, -1) {
-		for _, wish := range wishRange(cmp.Or(at[1], id), at[2], cmp.Or(at[3], at[4])) {
-			cited[wish] = true
-		}
-	}
-	return cited
-}
-
-// movedWishes pairs each id of a closing line with the verdict that follows it, and keeps the moves that name a ticket. a move to a
-// `PK-` note, a reminder or a file names none
-func movedWishes(id, line string) (moved []movedWish) {
-	for at := 0; at < len(line); {
-		var ids []string
-		end := at
-		for {
-			next := wishCited.FindStringSubmatchIndex(line[end:])
-			if next == nil || ids != nil && !idJoint.MatchString(line[end:end+next[0]]) {
-				break
-			}
-			group := func(n int) string {
-				if next[2*n] < 0 {
-					return ""
-				}
-				return line[end+next[2*n] : end+next[2*n+1]]
-			}
-			ids = append(ids, wishRange(cmp.Or(group(1), id), group(2), cmp.Or(group(3), group(4)))...)
-			end += next[1]
-		}
-		if ids == nil {
-			return moved
-		}
-		at = end
-		said := line[end:]
-		if next := wishCited.FindStringIndex(said); next != nil {
-			said = said[:next[0]]
-		}
-		verdict := verdictWord.FindStringIndex(said)
-		if verdict == nil || !strings.EqualFold(said[verdict[0]:verdict[1]], "moved") {
-			continue
-		}
-		rest := line[end+verdict[1]:]
-		// past the next id the arrow is this wish's own only while no other verdict stands before it
-		mark := moveArrow.FindString(rest)
-		if next := wishCited.FindStringIndex(mark); mark == "" || next != nil && verdictWord.MatchString(mark[next[1]:]) {
-			mark = moveMark.FindString(rest)
-		}
-		rest = rest[len(mark):]
-		var homes []string
-		for {
-			home := homeTicket.FindStringSubmatch(rest)
-			if home == nil || homes == nil && !isTicketFirst(home[0]) || homes != nil && home[2] != "" && isNextWish(id, home[1], rest[len(home[0]):]) {
-				break
-			}
-			if home[2] == "" {
-				homes = append(homes, home[1])
-			} else {
-				homes = append(homes, wishRange(home[1], home[2], home[3])...)
-			}
-			rest = rest[len(home[0]):]
-		}
-		at = len(line) - len(rest)
-		if homes == nil {
-			continue
-		}
-		for _, wish := range ids {
-			moved = append(moved, movedWish{strings.TrimSpace(line), wish, homes})
-		}
-	}
-	return moved
-}
-
-func isTicketFirst(home string) bool { return !strings.ContainsAny(home[:1], " ,+a") }
-
-// isNextWish tells a second home from the next wish of the line: an id of the closing ticket, or one a verdict of its own follows
-func isNextWish(id, ticket, after string) bool {
-	for {
-		next := wishCited.FindStringIndex(after)
-		if next == nil || !idJoint.MatchString(after[:next[0]]) {
-			break
-		}
-		after = after[next[1]:]
-	}
-	verdict := verdictWord.FindStringIndex(after)
-	return ticket == id || verdict != nil && verdict[0] == len(bareMark.FindString(after))
-}
-
 type homeIssue struct {
 	Identifier  string  `json:"identifier"`
 	State       named   `json:"state"`
 	Description *string `json:"description"`
 }
 
-// homesHold opens each ticket a wish of this one moved to, once: the wish stands there, or the close would lose it
+// homesHold opens each ticket a wish of this one moved to, once: the wish stands there, or the close would lose it. a move x cannot
+// read is refused too, since nobody would look
 func homesHold(r *Run, actor, id, body, again string) error {
 	own := wishIDs(id, strings.Join(section(body, "wish"), "\n"))
-	var moved []movedWish
+	var moved, unread []wishVerdict
 	var asked []string
-	for _, line := range section(body, "closing word") {
-		for _, move := range movedWishes(id, line) {
-			if !slices.Contains(own, move.wish) {
-				continue
-			}
-			moved = append(moved, move)
-			for _, home := range move.homes {
-				if ticket, _, _ := strings.Cut(home, ":"); ticket != id && !slices.Contains(asked, ticket) {
-					asked = append(asked, ticket)
+	settled := map[string]bool{}
+	for _, line := range closingItems(section(body, "closing word")) {
+		for _, said := range wishVerdicts(id, line) {
+			switch {
+			case !slices.Contains(own, said.wish):
+			case said.isUnread:
+				unread = append(unread, said)
+			case said.homes != nil:
+				moved = append(moved, said)
+				settled[said.wish] = true
+				for _, home := range said.homes {
+					if ticket := ticketOf(home); ticket != id && !slices.Contains(asked, ticket) {
+						asked = append(asked, ticket)
+					}
 				}
+			case said.word != "":
+				settled[said.wish] = true
 			}
 		}
 	}
-	if len(moved) == 0 {
-		return nil
+	var lost []string
+	for _, said := range unread {
+		if !settled[said.wish] {
+			_, number, _ := strings.Cut(said.wish, ":")
+			lost = append(lost, "«"+said.line+"»: x cannot read where "+said.wish+" went; write «* "+number+" moved → <ticket>», or its verdict right after its id, a note or a reminder with no ticket beside it")
+		}
 	}
 	homes, err := readHomes(r, actor, asked)
 	if err != nil {
 		return &Fail{Msg: id + " stays as it was: the homes its closing word names, " + strings.Join(asked, ", ") + ", did not read: " + err.Error(), Next: again}
 	}
-	var lost []string
-	for _, move := range moved {
-		if why := move.lostIn(homes); why != "" {
-			lost = append(lost, "«"+move.line+"»: "+why)
+	for _, said := range moved {
+		if why := said.lostIn(homes); why != "" {
+			lost = append(lost, "«"+said.line+"»: "+why)
 		}
 	}
 	if len(lost) == 0 {
@@ -212,41 +99,101 @@ func readHomes(r *Run, actor string, ids []string) (map[string]homeIssue, error)
 }
 
 // lostIn says why none of its homes keeps the wish, "" when one does. a home that is done must have settled it in its own closing word
-func (m movedWish) lostIn(homes map[string]homeIssue) string {
+func (v wishVerdict) lostIn(homes map[string]homeIssue) string {
 	var why []string
 	seen := map[string]bool{}
-	for _, home := range m.homes {
-		ticket, _, _ := strings.Cut(home, ":")
-		held, isRead := homes[ticket]
-		if !isRead || seen[ticket] {
+	for _, home := range v.homes {
+		ticket := ticketOf(home)
+		if seen[ticket] {
 			continue
 		}
 		seen[ticket] = true
-		text := deref(held.Description)
-		// the wish under each id it goes by there: the old one, the new ones typed, and the number of a line that cites the old one
-		names, stands := []string{m.wish}, false
-		for _, line := range section(text, "wish") {
-			own := wishIDs(ticket, line)
-			if citedIDs(ticket, line)[m.wish] {
-				names, stands = append(names, own...), true
-			}
-			for _, typed := range m.homes {
-				if slices.Contains(own, typed) {
-					names, stands = append(names, typed), true
-				}
-			}
+		if ticket == v.ticket {
+			why = append(why, ticket+" is the ticket that closes")
+			continue
 		}
+		held, isRead := homes[ticket]
+		if !isRead {
+			continue
+		}
+		text := deref(held.Description)
+		stand := v.standingIn(ticket, text)
 		closing := citedIDs(ticket, strings.Join(section(text, "closing word"), "\n"))
+		state := held.State.Name
 		switch {
-		case !stands:
-			why = append(why, ticket+" holds no "+m.wish+" in its wish, by its old id or a new one")
-		case strings.EqualFold(held.State.Name, "Canceled"):
-			why = append(why, ticket+" is Canceled")
-		case strings.EqualFold(held.State.Name, "Done") && !slices.ContainsFunc(names, func(name string) bool { return closing[name] }):
-			why = append(why, ticket+" is Done and its closing word says nothing of "+m.wish)
+		case len(stand.names) == 0:
+			reason := ticket + " holds no " + v.wish + " in its wish, by its old id or a new one"
+			if stand.lacks != nil {
+				reason += "; " + strings.Join(stand.lacks, ", ") + " is not there"
+			}
+			why = append(why, reason)
+		case strings.EqualFold(state, "Canceled") || strings.EqualFold(state, "Duplicate"):
+			why = append(why, ticket+" is "+state)
+		case strings.EqualFold(state, "Done") && !slices.ContainsFunc(stand.names, func(all []string) bool {
+			return !slices.ContainsFunc(all, func(name string) bool { return !closing[name] })
+		}):
+			why = append(why, ticket+" is Done and its closing word says nothing of "+v.wish)
 		default:
 			return ""
 		}
 	}
 	return strings.Join(why, "; ")
+}
+
+// how a wish stands in a home: each way it is named there, the ids of one way all needed; and the typed numbers the home lacks
+type standing struct {
+	names [][]string
+	lacks []string
+}
+
+// a line that says where it came from: `* from FRM-288's re-sign: the voice list (W34, W35)`
+var takenFrom = regexp.MustCompile(`\b(?:from|was) \[?(?:FRM|BYT|PK)-\d+\b`)
+
+// standingIn looks for the old id on a wish line, or on an item anywhere else that says it took the wish, and for the new numbers in the
+// wish: numbers typed for a home must all stand, or a range would close over the wishes its end lost
+func (v wishVerdict) standingIn(ticket, text string) (stand standing) {
+	inWish, inClosing, fenced := sectionAt(text, "wish"), sectionAt(text, "closing word"), fencedLines(text)
+	numbers := map[string]bool{}
+	for i, line := range strings.Split(text, "\n") {
+		isWish := slices.Contains(inWish, i)
+		isTaken := bulletRow.MatchString(line) && (wishItem.MatchString(line) || takenFrom.MatchString(line))
+		if fenced[i] || slices.Contains(inClosing, i) || !isWish && !isTaken {
+			continue
+		}
+		own := wishIDs(ticket, line)
+		if citesOld(ticket, line, v.wish) {
+			stand.names = append(stand.names, []string{v.wish})
+			for _, name := range own {
+				stand.names = append(stand.names, []string{name})
+			}
+		}
+		for _, name := range own {
+			numbers[name] = numbers[name] || isWish
+		}
+	}
+	isTyped := func(home string) bool { return strings.HasPrefix(home, ticket+":") }
+	typed := slices.DeleteFunc(slices.Clone(v.homes), func(home string) bool { return !isTyped(home) })
+	if len(typed) == 0 {
+		typed = slices.DeleteFunc(slices.Clone(v.later), func(home string) bool { return !isTyped(home) })
+	}
+	for _, name := range typed {
+		if !numbers[name] {
+			stand.lacks = append(stand.lacks, name)
+		}
+	}
+	if len(typed) > 0 && stand.lacks == nil {
+		stand.names = append(stand.names, typed)
+	}
+	return stand
+}
+
+// citesOld reads an old id on a home's line. past a mention of the old ticket a bare number is that ticket's: `(was FRM-1:W2, W3)`
+func citesOld(ticket, line, wish string) bool {
+	line = plainLine(line)
+	if citedIDs(ticket, line)[wish] {
+		return true
+	}
+	old := ticketOf(wish)
+	at := regexp.MustCompile(`\b` + old + `\b`).FindStringIndex(line)
+	return at != nil && old != ticket && citedIDs(old, line[at[0]:])[wish]
 }
