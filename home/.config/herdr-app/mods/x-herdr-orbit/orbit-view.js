@@ -23,12 +23,12 @@ import {
 import { copyRow } from './copy-press.js';
 import { emoji } from './emoji-names.js';
 import { line, markdownText, SIZE } from './look.js';
-import { openWebLink } from './open-path.js';
+import { linkPath, openPath, openWebLink } from './open-path.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { orbitSections, orbitTabOrder } from './orbit-order.js';
 import { cardPaint, cardText, tickAllTakes } from './orbit.js';
 import { keyCaps, keyHint } from './parts.js';
-import { askText } from './pictures.js';
+import { askText, pickText } from './pictures.js';
 import { createHold } from './pitcher.js';
 import { pressButton } from './press-button.js';
 import { pressAct, pressLabel, pressState, pushedWords } from './press.js';
@@ -55,6 +55,7 @@ const CHANGED_MARK = '1a';
 /**
  * @typedef {object} OrbitViewDeps
  * @property {(cx: Context, key: string, paths: string[]) => void} addSteerFiles files dropped on a card join its steer
+ * @property {() => string | null} audioApp the app his settings open audio in, null: the system's choice
  * @property {() => import('./orbit-cards.js').CardLooks} cards each card kind's emoji and colour, from his settings
  * @property {(t: Theme, key: string, isLocked: boolean) => ReturnType<typeof import('./attach-row.js').attachRow>[]} chipsOf
  * @property {() => ReturnType<typeof import('./card-files.js').createCardFiles>} files
@@ -453,7 +454,15 @@ export function createOrbitView(deps) {
 
   /** an ask's body or pick as T8 sets it: 13 px words on 20 px lines @param {string} id @param {string} md @param {Color} color */
   const bodyText = (id, md, color) =>
-    markdownText(id, md, color, SIZE.secondary).line_height('20px');
+    linkedText(id, md, color).line_height('20px');
+
+  /** an ask's words, a link in them opening its page, note or file @param {string} id @param {string} md @param {Color} color */
+  const linkedText = (id, md, color) =>
+    markdownText(id, md, color, SIZE.secondary).on_link_click((url, cx) => {
+      const path = linkPath(url, home());
+      if (path) openPath(path, deps.audioApp(), exec).catch(() => {});
+      else openWebLink(url, (page) => cx.open_url(page), exec);
+    });
 
   /** the ask's id as the title row's last pill; a click copies it bare, its ✓ over the id so the row never moves @param {Theme} t @param {Row} s @param {Ask} ask */
   function idPill(t, s, ask) {
@@ -495,12 +504,11 @@ export function createOrbitView(deps) {
   function pickLine(t, pick, key) {
     const parts = pickCommand(pick);
     if (!parts)
-      return markdownText(
+      return bodyText(
         `pick-${ key }`,
-        askMarkdown(askPick(pick)),
+        askMarkdown(pickText(askPick(pick), home())),
         t.foreground,
-        SIZE.secondary,
-      ).line_height('20px');
+      );
 
     return h_flex()
       .id(`pick-${ key }`)
@@ -517,11 +525,10 @@ export function createOrbitView(deps) {
           .gap(2)
           .when(Boolean(parts.words), (el) =>
             el.child(
-              markdownText(
+              linkedText(
                 `pick-words-${ key }`,
-                askMarkdown(parts.words),
+                askMarkdown(pickText(parts.words, home())),
                 t.foreground,
-                SIZE.secondary,
               ),
             ),
           )

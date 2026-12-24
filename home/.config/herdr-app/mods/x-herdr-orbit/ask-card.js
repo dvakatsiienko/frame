@@ -223,14 +223,35 @@ export const titleMarkdown = (title) =>
 const PUNCTUATION = /[!-/:-@[-`{-~]/;
 const literal = (/** @type {string} */ c) =>
   PUNCTUATION.test(c) ? `\\${ c }` : c;
-const TOKEN = /(?<!`)`[^`]+`(?!`)|\*\*|[\s\S]/gu;
+// a markdown link to what a click opens: a page, a note, a ticket or a file; any other reads as typed
+export const LINK =
+  /(?<!!)\[[^\]\n]+\]\(<?(?:(?:https?|linear|file):\/\/|obsidian:\/\/open\?|~?\/(?!\/))(?:[^()<>\n]|\([^()<>\n]*\))+>?\)/u;
+const TOKEN = new RegExp(
+  String.raw`(?<!\x60)\x60[^\x60]+\x60(?!\x60)|${ LINK.source }|\*\*|[\s\S]`,
+  'gu',
+);
+/** a link's words and where it goes @param {string} link one `LINK` matched */
+export function linkParts(link) {
+  const at = link.indexOf('](');
+
+  return {
+    target: link.slice(at + 2, -1).replace(/^<|>$/g, ''),
+    words:  link.slice(1, at),
+  };
+}
+/** a link as herdr draws it: its words alone, every sign of them literal @param {string} link */
+function drawnLink(link) {
+  const { target, words } = linkParts(link);
+
+  return `[${ [ ...words.replaceAll('**', '') ].map(literal).join('') }](<${ target }>)`;
+}
 // what markdown takes as the edge of a word, beside which a `**` opens or closes
 const isEdge = (/** @type {string | undefined} */ c) =>
   c === undefined || /[\s\p{P}]/u.test(c) || PUNCTUATION.test(c);
 const isWord = (/** @type {string | undefined} */ c) =>
   c !== undefined && /[\p{L}\p{N}]/u.test(c);
 
-/** one line: its backtick spans and its closed **bold** kept, every other sign literal @param {string} line */
+/** one line: its backtick spans, its links and its closed **bold** kept, every other sign literal @param {string} line */
 function inline(line) {
   const tokens = line.match(TOKEN) ?? [];
   /** @type {Set<number>} */
@@ -270,7 +291,9 @@ function inline(line) {
         ? token
         : marks.has(i)
           ? token
-          : [ ...token ].map(literal).join(''),
+          : token.length > 2 && token[ 0 ] === '['
+            ? drawnLink(token)
+            : [ ...token ].map(literal).join(''),
     )
     .join('');
 }
@@ -278,8 +301,8 @@ function inline(line) {
 const ITEM = /^(-|(0|[1-9]\d{0,8})\.)[ \t]+(\S.*)$/;
 
 /**
- * a body as the markdown herdr's text view draws: `**bold**`, backticks, `- ` and `1.` lists, a line per line; any other
- * sign (a heading, a link, an image, a table) reads as typed, and so does every number of a list: he answers by it
+ * a body as the markdown herdr's text view draws: `**bold**`, backticks, links, `- ` and `1.` lists, a line per line; any
+ * other sign (a heading, an image, a table) reads as typed, and so does every number of a list: he answers by it
  * @param {string} text
  */
 export function askMarkdown(text) {

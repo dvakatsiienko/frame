@@ -51,7 +51,7 @@ case "$MODE" in
         if ! jq -e --arg id "$id" 'index($id)' "$SEEN" >/dev/null; then
           # a member reads its own branch's run before it lands, so that red goes to the quiet log
           case $line in
-            *" · CI · codie/"*) echo "~ 🔴 $line" ;;
+            *" · CI · codie/"* | *" · review · codie/"*) echo "~ 🔴 $line" ;;
             *) echo "🔴 $line" ;;
           esac
           jq --arg id "$id" '. + [$id] | .[-200:]' "$SEEN" > "$SEEN.tmp" && mv "$SEEN.tmp" "$SEEN"

@@ -34,6 +34,8 @@ export type AskDoor = {
   // resolves once the steer is written: a flush before a prompt waits on it
   steer:  (a: OrbitAsk, value: string) => unknown;
 };
+const MARKDOWN_LINK =
+  /\[([^\]\n]+)\]\(<?(https:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+|http:\/\/(?:localhost|127\.0\.0\.1)[^\s()<>]*|obsidian:\/\/open\?[^\s()<>]+|~?\/[^()<>\n]+)>?\)/;
 // a ticket id inside an ask or a phase; split keeps the id as every odd part
 const TICKET_IDS = /\b((?:FRM|BYT)-\d+)\b/;
 // a closed ask's lead, read from its closing word: dropped 🗑️, started or queued ▶️, anything else done ✅ (dima, 20:37)
@@ -186,7 +188,22 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
           </Button>,
         ];
   // a ticket id in an ask or a phase opens its linear page, as a session row's does (dima's o62, 22:13)
+  // a markdown link opens its page; the surface's link takes a page alone, so a note's or a file's stands beside its words
   const linkedJSX = (text: string, key: string) =>
+    text.split(MARKDOWN_LINK).flatMap((part, i, parts) => {
+      if (i % 3 === 0) return ticketsJSX(part, `${ key }:${ i }`);
+      if (i % 3 === 2) return [];
+      const target = parts[ i + 1 ] ?? '';
+
+      return target.startsWith('http') ? (
+        <Link key = { `${ key }:link:${ i }` } href = { target }>
+          { part }
+        </Link>
+      ) : (
+        `${ part } (${ target })`
+      );
+    });
+  const ticketsJSX = (text: string, key: string) =>
     text.split(TICKET_IDS).map((part, i) => {
       if (i % 2 === 0) return part;
 

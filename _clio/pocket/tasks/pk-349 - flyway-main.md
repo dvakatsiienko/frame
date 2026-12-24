@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T09:56:10Z'
+updated_date: '2026-12-24T10:12:22Z'
 field_updated_at:
-  content: '2026-12-24T09:56:10.370Z'
+  content: '2026-12-24T10:12:22.407Z'
 labels:
   - s
   - clio-main
@@ -29,6 +29,11 @@ Answered 2026-12-22T06:02:52Z
 
 > They are your own words from today, kept so nothing you asked gets lost. A nightly sweep moves them to the archive, so only one day ever sits here. No bug, but answered lines can leave the same day.
 <!-- SECTION:QUESTIONS:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+<!-- AC:END -->
 
 ## Implementation Notes
 

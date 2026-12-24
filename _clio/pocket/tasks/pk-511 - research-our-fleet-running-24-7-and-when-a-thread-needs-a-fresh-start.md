@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T09:56:09Z'
+updated_date: '2026-12-24T10:29:30Z'
 field_updated_at:
-  content: '2026-12-24T09:56:09.155Z'
+  content: '2026-12-24T10:29:30.777Z'
 labels:
   - m
 dependencies: []
@@ -32,7 +32,7 @@ his wish of 24 Dec, a list of questions to shape together; no research before hi
 - PK-511:W3 (2026-12-24 11:52, dima): it's a tricky thing: do not research now. Create a pocket item that holds a list of questions to research; this is the first topic, help me shape it.
 - PK-511:W4 (2026-12-24 11:52, dima): the first tricky part is the model: a 24/7 agent is different on each one. I run the fleet on the Claude family via Claude Code; OpenAI's models, Astra and the rest, Gemini, DeepSeek and Grok behave differently. The harness, the memories and the skills matter too: everything matters for a 24/7 agent.
 - PK-511:W5 (2026-12-24 11:52, dima): tailor the research to our setup and how I steer my fleet. ❓ how compatible is my fleet with 24/7 mode? If not really, what to tweak, and how to steer its memories, skills and setup to make it more compatible?
-- PK-511:W6 (2026-12-24 11:52, dima): so far I like this mode: I was overloaded quite a lot, and I rest while the fleet runs. ❓ does it work properly for me now, do fleet members have any troubles, and how to solve them?
+- PK-511:W6 (2026-12-24 11:52, dima): so far I like this mode because it offloads me quite a lot (heard: «overloads»), and I rest while the fleet runs. ❓ does it work properly for me now, do fleet members have any troubles, and how to solve them?
 - PK-511:W7 (2026-12-24 11:52, dima): the first question stays the full restart of a thread: ❓ when is it better to do it, when does an agent want a refresh, why, and what removes the need?
 - PK-511:W8 (2026-12-24 11:52, dima): ideally an agent runs as long as possible without a full refresh: a fully autonomous agent is the best thing here.
 
@@ -57,4 +57,40 @@ D2. (W5) which memory, skill or handoff step assumes a day that ends: the boot, 
 D3. (W8) what would let a thread go a week, and is it worth its price in usage
 open for dima: ❓ is «as long as possible» the goal by itself, or «no worse work, and you never think about restarts»? my pick: the second
 older half: FRM-754, always-on clio (W4 and W5 there ask the same research); when this runs, the two become one
+
+- PK-511:W9 (2026-12-24 12:11, dima): keep this item by hand and fill it up. You can propose research questions yourself on how to improve your 24/7 mode.
+- PK-511:W10 (2026-12-24 12:11, dima): connect it to the autopilot mode, FRM-644: we'll evolve that too and it will bring questions to research, so one research sweep covers several surfaces at once; the topics are related.
+- PK-511:W11 (2026-12-24 12:11, dima): the fleet has run in a fully new mode in recent days and did a lot through it, you for the second day already. We'll do a retro or a few, with queries sharpened against different parts: mostly the overall picture, what was happening across everyone while we tried to run 24/7, and a few sharpened ones. Help me figure out a good query.
+- PK-511:W12 (2026-12-24 12:11, dima): point retro hunters at the coordination part, one of the most important. They analyze your own behaviour and activities: ❓ your own actions, the inefficiencies, the hiccups, the weak spots, other places to improve; ❓ what overloads you, what burns, which burden on your side is unnecessary, what holds you back from being more efficient? You still do all your habits, but let's see if the setup is in optimal shape overall.
+- PK-511:W13 (2026-12-24 12:11, dima): the same for tilde: she is your right hand and no less important than you. She is also on a test drive, so measure her and figure out how to sharpen her.
+- PK-511:W14 (2026-12-24 12:11, dima): for the lanes: ❓ how were they doing, what troubles did they have during all this time, how to fix it?
+- PK-511:W15 (2026-12-24 12:11, dima): the retros go first. Then, from their findings, we widen the research: they will show new, unclear questions.
+- PK-511:W16 (2026-12-24 12:11, dima): crow covers you: ❓ how is crow doing in the full 24/7 mode, does it help you enough, or should we tweak it to be more useful?
+- PK-511:W17 (2026-12-24 12:11, dima): your siesta and wishkeeper too. Wishkeeper is your safety net, very useful even when I'm nearby; when I'm not, it is nearly the most important one, if not the only one. In my mind it is even more useful than crow. Cover it in both the research and the retro.
+- PK-511:W18 (2026-12-24 12:11, dima, his «yes» on clio's pick): the goal is no drop in work quality, and I never think about restarts.
+
+the retro query, draft 1 by clio, 24 Dec 12:20, waits for his go; the order is his W15: retros, then the research
+window: from 22 Dec to now, the transcripts of every thread; nobody grades their own work
+five readers, a file each, the same shape: what happened with its time, what it cost (his attention first, then rework, hours, usage), the cause, one fix, how often. a thing seen once is a note, three times a finding
+1. clio (W12): what she did by hour, split in: work for him, coordination, chores, repair of her own slips. which chores nobody would miss; what woke her for nothing; claims she had to correct
+2. tilde (W13): the same split; what she caught or unblocked, what waited on her, what she passed on that she could have settled; beside her trial's rule in docs/test-drive/tilde.md
+3. the lanes (W14): both coders and both reviewers: from pick to live per piece, where it waited, rounds per review and what they were about, breaks on main, the Mac's load
+4. the safety nets (W16, W17): crow, wishkeeper, siesta: finds that changed something, false alarms, what each missed and he or a red found later, the price per useful find; crow against wishkeeper on the same hours
+5. the whole (W11): the two nights and days as one line of time: what stopped, who waited on whom, what the refreshes lost (A2), what a day that ends still assumes
+then clio merges into one page: at most ten findings, each with a fix and who does it; crow reads the briefs before they go; he ticks
+new questions go to the research list; FRM-644 (autopilot) and FRM-754 join the same sweep (W10)
+
+- PK-511:W19 (2026-12-24 12:17, dima, on the retro query): good, fold your proposal.
+- PK-511:W20 (2026-12-24 12:17, dima): also consult with everyone: tilde, all four lane members and crow. Ask each one's impression of the 24/7 mode so far, and what they would improve, change or fix to make the flow smoother, more efficient and less error-prone: fewer hiccups, fewer stumbles, less unnecessary parking, and nicer overall.
+- PK-511:W21 (2026-12-24 12:17, dima): the overall quality and output don't get worse: at least the same, or better, from every angle.
+
+12:25, clio: the question round is out to tilde, the four lane members and crow, due 14:00; the answers in ~/frame/.scratch/retro-247/voices/, clio's own voice written first. then the five readers, briefs in ../briefs/, crow reads them before they go
+
+- PK-511:W22 (2026-12-24 12:11, dima): you help me with this, and crow too, and the CSTs, the handoffs, are a source as well.
+
+a correction to PK-511:W6, 24 Dec 12:28: he said «I like this mode because it overloads me quite a lot and I'm resting»; read as «offloads»: the mode takes load off him
+
+- PK-511:W23 (2026-12-24 12:28, dima, on the retros): after the last three items of the night updates, let's do the retro; I tell you when.
+
+12:32, clio: the five briefs stand in ~/frame/.scratch/retro-247/briefs/, a critic read them and its points are in; every thread cut into a readable timeline in ../threads/, with 17 Dec beside it as an ordinary day to compare. the readers start on his word
 <!-- SECTION:NOTES:END -->
