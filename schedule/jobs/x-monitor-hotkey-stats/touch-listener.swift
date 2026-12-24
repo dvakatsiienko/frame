@@ -67,8 +67,8 @@ func startTouch() {
         book.look(
             now: now, heard: heardLock.withLock { $0 }, macLastAt: macLastAt(now),
             isTapOn: touchTap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false, areKeysHidden: IsSecureEventInputEnabled())
-        // a touch is news at once, the proof of life alone every 3 s
-        if let written, written.touchedAt == book.touch.touchedAt, book.touch.hearsAt - written.hearsAt < 3_000 { return }
+        // a touch is news at once, the proof of life alone every 3 s, a clock set back too
+        if let written, written.touchedAt == book.touch.touchedAt, abs(book.touch.hearsAt - written.hearsAt) < 3_000 { return }
         do {
             try JSONEncoder().encode(book.touch).write(to: touchFile, options: .atomic)
             written = book.touch

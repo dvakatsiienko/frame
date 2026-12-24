@@ -1,4 +1,4 @@
-// AFK by itself (FRM-767): the Mac's idle clock turns 💨 on after his minutes away and off at his first touch, each
+// AFK by itself (FRM-767): his last touch of the Mac turns 💨 on after his minutes away and off at his first touch, each
 // behind its own settings row. it reads what the stash wrote (`fleet.json`) and presses through the band press file, so
 // the stash stays 💨's one owner
 
@@ -15,90 +15,26 @@ const NEAR_MS = 2 * MINUTE_MS;
 // 💨 that went off this soon after a touch went off by it: his line, his click
 const OFF_BY_TOUCH_MS = 5000;
 
-// each input device's page, use and last event, off the Mac's own log of what its devices sent. an event a program posts
-// enters past the devices, so an agent's click or key is in none of them, while `CGEventSourceSecondsSinceLastEventType`
-// and `ioreg`'s HIDIdleTime both take it for a touch (probed 21 Dec)
-export const DEVICE_EVENTS = String.raw`
-/^\t\t\t<key>/ { key = $0; gsub(/^\t\t\t<key>|<\/key>$/, "", key); if (key == "Built-In") { at = ""; use = "" } next }
-key == "EventLog" && /<string>[0-9][0-9][0-9][0-9]-/ { v = $0; gsub(/.*<string>|<\/string>.*/, "", v); if (v > at) at = v; next }
-/^\t\t\t<integer>/ { v = $0; gsub(/[^0-9]/, "", v); if (key == "PrimaryUsage") use = v; if (key == "PrimaryUsagePage" && at != "") print v, use, at }`;
-export const TOUCH_READ = [
-  '-c',
-  `/usr/bin/hidutil dump services | /usr/bin/awk '${ DEVICE_EVENTS }'`,
-];
-// a mouse, a keyboard, a trackpad; never the light sensor, a headset's button or a lid
-const HANDS = /^(?:1 2|1 6|13 12) (\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d{3})/;
-const HOUR_MS = 60 * MINUTE_MS;
-/**
- * the log's stamps are local with no zone, so in the hour the clocks run twice one names two moments: the later, once it has come
- * @param {number} at @param {number} now
- */
-const inItsHour = (at, now) =>
-  at + HOUR_MS <= now &&
-  new Date(at).getHours() === new Date(at + HOUR_MS).getHours()
-    ? at + HOUR_MS
-    : at;
-/** when his hands last touched the Mac @param {{ code: number | null, stdout: string, stderr: string }} out */
-export function touchedAtOf(out, now = Date.now()) {
-  const times = out.stdout.split('\n').flatMap((line) => {
-    const [ y, mo, d, h, mi, s, ms ] = (HANDS.exec(line) ?? [])
-      .slice(1)
-      .map(Number);
+/** his last touch and the last moment it was heard, which our key listener writes (`schedule/jobs/x-monitor-hotkey-stats/touch.swift`) */
+export const TOUCH_FILE = '.local/state/x-monitor-hotkey-stats/last-touch.json';
+// the listener proves it hears every 3 s; one quiet for this long is down or deaf, and nobody knows of his touches then
+const HEARS_MS = 15_000;
+/** when his hands last touched the Mac; an error while nobody listens, never a guess that he is away @param {string | null} text @param {number} now */
+export function touchedAtOf(text, now) {
+  /** @type {{ hearsAt?: unknown, touchedAt?: unknown } | null} */
+  let file = null;
+  try {
+    file = JSON.parse(text ?? 'null');
+  } catch {}
+  if (
+    !file ||
+    !Number.isFinite(file.touchedAt) ||
+    !Number.isFinite(file.hearsAt) ||
+    Math.abs(now - Number(file.hearsAt)) > HEARS_MS
+  )
+    throw new Error('his last touch: not hearing, see x-monitor-hotkey-stats');
 
-    return y && mo
-      ? [ inItsHour(new Date(y, mo - 1, d, h, mi, s, ms).getTime(), now) ]
-      : [];
-  });
-  if (!times.length)
-    throw new Error(
-      `last touch unread: ${ out.stderr.trim() || 'no device named one' }`,
-    );
-
-  return Math.max(...times);
-}
-
-export const IDLE_ARGS = [
-  '-c',
-  'IOHIDSystem',
-  '-r',
-  '-k',
-  'HIDIdleTime',
-  '-d',
-  '1',
-];
-/** how long the Mac had no event at all, a program's own too @param {{ stdout: string }} out */
-export function idleMsOf(out) {
-  const ns = /"HIDIdleTime" = (\d+)/.exec(out.stdout)?.[ 1 ];
-  if (!ns) throw new Error('idle time unread');
-
-  return Number(ns) / 1e6;
-}
-
-/**
- * his last touch with as few dumps as it takes: none while nothing at all moved since the last one, or since `after`, the time
- * that decides for who asks, or once a touch of his past that time is known
- * @param {{ dump: () => Promise<number>, idleMs: () => Promise<number>, now: () => number }} deps
- * @returns {(how?: { after?: number }) => Promise<number>}
- */
-export function createTouchRead({ dump, idleMs, now }) {
-  /** @type {{ at: number, touchedAt: number } | null} */
-  let last = null;
-
-  return async ({ after } = {}) => {
-    const at = now();
-    const movedAt =
-      last || after !== undefined ? at - (await idleMs().catch(() => 0)) : at;
-    if (after !== undefined && movedAt <= after) return movedAt;
-    if (last && at >= last.at) {
-      // a newer touch would change nothing
-      if (after !== undefined && last.touchedAt > after) return last.touchedAt;
-      if (movedAt <= last.at) return last.touchedAt;
-    }
-    const touchedAt = await dump();
-    last = { at, touchedAt };
-
-    return touchedAt;
-  };
+  return Math.min(Number(file.touchedAt), now);
 }
 
 /** his three rows; null when the file did not read, since a row he turned off must never read as on
@@ -119,27 +55,14 @@ export function clockRows(file) {
 }
 
 /**
- * whether this tick asks the Mac at all: 💨 off, only once his minutes could have run out; on, only while in effect
- * @param {Afk} afk @param {Rows} rows @param {Read | null} last @param {number} now
- */
-export function isReadDue(afk, rows, last, now) {
-  if (afk.on)
-    return rows.turnsOff && typeof afk.from === 'number' && now >= afk.from;
-  if (!rows.turnsOn) return false;
-  if (!last) return true;
-  const from = last.isSpent ? last.at : last.touchedAt;
-
-  return now >= from + rows.minutes * MINUTE_MS;
-}
-
-/**
  * the press a look at the clock asks for: off at a touch once 💨 is in effect; on after his minutes, once a stretch: a
  * 💨 that went off with the Mac idle, from his phone or a script, stays off until he touches it. a clock's own off was a
  * touch
  * @param {Afk} afk @param {Rows} rows @param {number} touchedAt @param {number} now @returns {boolean | null}
  */
 export function pressDue(afk, rows, touchedAt, now) {
-  if (afk.on) return touchedAt >= Number(afk.from) ? false : null;
+  if (afk.on)
+    return typeof afk.from === 'number' && touchedAt >= afk.from ? false : null;
   const isNewStretch =
     afk.by === 'clock' || touchedAt > (afk.at ?? 0) - OFF_BY_TOUCH_MS;
 
@@ -150,7 +73,7 @@ export function pressDue(afk, rows, touchedAt, now) {
 
 /**
  * @param {{ after: (ms: number, run: () => void) => void, now: () => number, afk: () => Promise<Afk | null>,
- *   rows: () => Promise<Rows | null>, touchedAt: (how?: { after?: number }) => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
+ *   rows: () => Promise<Rows | null>, touchedAt: () => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
  *   log: (reason: string) => void }} deps
  */
 export function createIdleClock({
@@ -171,12 +94,9 @@ export function createIdleClock({
   async function look() {
     const [ is, set ] = await Promise.all([ afk(), rows() ]);
     if (!is || !set) return;
-    if (!isReadDue(is, set, last, now())) return;
+    if (!(is.on ? set.turnsOff : set.turnsOn)) return;
     const at = now();
-    // on, the one question is a touch since it took effect
-    const touchedAt = await readTouch(
-      is.on ? { after: Number(is.from) - 1 } : undefined,
-    );
+    const touchedAt = await readTouch();
     const on = pressDue(is, set, touchedAt, at);
     const isAsking = on !== null && !isAsked(is, on, touchedAt, at);
     last = {

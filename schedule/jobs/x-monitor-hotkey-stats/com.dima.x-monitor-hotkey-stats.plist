@@ -8,7 +8,8 @@
   - never records — plain typing; a KEY event without cmd, ctrl or opt is dropped inside the tap, except esc and F1–F12
   - also records — a modifier pressed and released alone (bare right cmd, bare ctrl), because some bindings are exactly that and they produce no key event
   - privacy — letters, numbers, shift+letter and password fields die before any text is formed
-  - the tap — listen-only, alters nothing that passes through it
+  - his last touch — the time alone of his last key, click, scroll or move, for AFK, in ~/.local/state/x-monitor-hotkey-stats/last-touch.json; never what or where
+  - the taps — listen-only, alter nothing that passes through them
   - output — ~/.local/share/x-monitor-hotkey-stats/daemon.log, daemon.err.log for stderr
   - reader — bun run hotkeys:top
   - source — ~/frame/schedule/jobs/x-monitor-hotkey-stats/main.swift

@@ -1,14 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import {
   clockRows,
   createIdleClock,
-  createTouchRead,
-  DEVICE_EVENTS,
-  idleMsOf,
   TICK_MS,
   touchedAtOf,
 } from './idle-clock.js';
@@ -97,12 +91,6 @@ describe('💨 on by itself', () => {
     ]);
   });
 
-  test('once on it asks only for a touch since it took effect, so a still Mac is not read', async () => {
-    const r = rig({}, { from: T0, on: true });
-    await r.pass(TICK_MS);
-    expect(r.readTouch.mock.calls).toEqual([[{ after: T0 - 1 }]]);
-  });
-
   test('never while its row is off, which is how it lands', async () => {
     const r = rig({});
     await r.pass(60 * MIN);
@@ -165,17 +153,18 @@ describe('💨 on by itself', () => {
     expect(r.s.afk.on).toBe(true);
   });
 
-  test('asks the Mac about once in his minutes while he works, and once a stretch when no press can land', async () => {
-    const working = rig();
-    await working.pass(60 * MIN, true);
-    const away = rig();
-    away.s.isStashUp = false;
-    await away.pass(60 * MIN);
-    expect(working.readTouch.mock.calls.length).toBeLessThan(10);
-    expect([
-      away.presses.length,
-      away.readTouch.mock.calls.length < 12,
-    ]).toEqual([ 1, true ]);
+  test('a press no thread takes is written once a stretch', async () => {
+    const r = rig();
+    r.s.isStashUp = false;
+    await r.pass(60 * MIN);
+    expect(r.presses).toHaveLength(1);
+  });
+
+  test('not hearing for an hour turns nothing on, his minutes count from what is heard then', async () => {
+    const r = rig();
+    r.readTouch.mockRejectedValue(new Error('not hearing'));
+    await r.pass(60 * MIN);
+    expect([ r.presses, r.logs ]).toEqual([[], [ 'not hearing' ]]);
   });
 });
 
@@ -321,169 +310,30 @@ test.each([
   );
 });
 
-// the dump stalls the mouse and the keys, so each one is counted
-describe('his last touch, with few dumps', () => {
-  function touches() {
-    const s = { movedAt: T0, now: T0, touchedAt: T0 };
-    const dump = vi.fn(async () => s.touchedAt);
-    const idleMs = vi.fn(async () => s.now - s.movedAt);
+describe('his last touch, as the key listener wrote it', () => {
+  const at = (touchedAt: unknown, hearsAt: unknown) =>
+    JSON.stringify({ hearsAt, touchedAt });
 
-    return {
-      dump,
-      idleMs,
-      read: createTouchRead({ dump, idleMs, now: () => s.now }),
-      s,
-    };
-  }
-
-  test('while he works, a tick every 4 s dumps once in 10 minutes', async () => {
-    const { dump, read, s } = touches();
-
-    for (; s.now < T0 + 30 * MIN; s.now += 4000) {
-      s.movedAt = s.touchedAt = s.now - 100;
-      const after = s.now - 10 * MIN;
-      expect(await read({ after })).toBeGreaterThan(after);
-    }
-    expect(dump).toHaveBeenCalledTimes(3);
-  });
-
-  test('a Mac nobody moves is dumped once, and his touch stays where it was', async () => {
-    const { dump, read, s } = touches();
-
-    for (; s.now < T0 + 30 * MIN; s.now += 4000) expect(await read()).toBe(T0);
-    expect(dump).toHaveBeenCalledTimes(1);
-  });
-
-  test('a program’s click is no touch, asked exactly or since a time', async () => {
-    const { read, s } = touches();
-    await read();
-    s.now = s.movedAt = T0 + MIN;
-    expect(await read()).toBe(T0);
-    s.now = s.movedAt = T0 + 11 * MIN;
-    expect(await read()).toBe(T0);
-    s.now = s.movedAt = T0 + 12 * MIN;
-    expect(await read({ after: T0 })).toBe(T0);
-  });
-
-  test('an idle time that does not read, or a clock set back, asks the devices', async () => {
-    const { dump, idleMs, read, s } = touches();
-    await read();
-    idleMs.mockRejectedValueOnce(new Error('gone'));
-    s.now += 4000;
-    await read();
-    s.now -= MIN;
-    await read();
-    expect(dump).toHaveBeenCalledTimes(3);
-  });
-
-  test('a time that decides is answered with no dump by a still Mac, and with one by a hand past it', async () => {
-    const { dump, read, s } = touches();
-    s.now = T0 + MIN;
-    expect(await read({ after: T0 })).toBe(T0);
-    expect(dump).not.toHaveBeenCalled();
-
-    for (; s.now < T0 + 3 * MIN; s.now += 4000) {
-      s.movedAt = s.touchedAt = s.now - 10;
-      expect(await read({ after: T0 })).toBeGreaterThan(T0);
-    }
-    expect(dump).toHaveBeenCalledTimes(1);
-  });
-
-  test('the idle time is read in milliseconds, and never guessed', () => {
-    expect(idleMsOf({ stdout: '      "HIDIdleTime" = 2500000000' })).toBe(2500);
-    expect(() => idleMsOf({ stdout: '' })).toThrow('idle time unread');
-  });
-});
-
-describe('the Mac’s log of its devices', () => {
-  // `hidutil dump services`, a record a device: its log, then its use and its page
-  const record = (page: number, use: number, ...times: string[]) =>
+  test.each([
     [
-      '\t\t<dict>',
-      '\t\t\t<key>Built-In</key>',
-      '\t\t\t<false/>',
-      ...(times.length ? [ '\t\t\t<key>EventLog</key>', '\t\t\t<array>' ] : []),
-      ...times.flatMap((t) => [
-        '\t\t\t\t<dict>',
-        '\t\t\t\t\t<key>EventTime</key>',
-        `\t\t\t\t\t<string>${ t }</string>`,
-        '\t\t\t\t</dict>',
-      ]),
-      ...(times.length ? [ '\t\t\t</array>' ] : []),
-      '\t\t\t<key>PrimaryUsage</key>',
-      `\t\t\t<integer>${ use }</integer>`,
-      '\t\t\t<key>PrimaryUsagePage</key>',
-      `\t\t\t<integer>${ page }</integer>`,
-      '\t\t</dict>',
-    ].join('\n');
-  const read = (...records: string[]) =>
-    touchedAtOf({
-      code:   0,
-      stderr: '',
-      stdout: execFileSync('/usr/bin/awk', [ DEVICE_EVENTS ], {
-        encoding: 'utf8',
-        input:    records.join('\n'),
-        timeout:  10_000,
-      }),
-    });
-
-  test('the newest event of a mouse, a keyboard or a trackpad is his last touch, a light sensor’s none', () => {
-    const at = read(
-      record(1, 6, '2026-12-21 15:06:16.668271'),
-      record(1, 2),
-      record(13, 12, '2026-12-21 16:04:14.401706', '2026-12-21 16:04:13.1'),
-      record(65280, 4, '2026-12-21 16:05:59.000000'),
-    );
-    expect(at).toBe(new Date(2026, 11, 21, 16, 4, 14, 401).getTime());
+      'an old touch, the listener well',
+      at(T0 - 60 * MIN, T0 - 3000),
+      T0 - 60 * MIN,
+    ],
+    [ 'a touch ahead of now', at(T0 + 100, T0), T0 ],
+  ])('%s is his', (_name, text, touchedAt) => {
+    expect(touchedAtOf(text, T0)).toBe(touchedAt);
   });
 
-  test('in the hour the clocks run twice a touch is the later of its two moments, once that has come', () => {
-    const zone = process.env.TZ;
-    process.env.TZ = 'Europe/Kyiv';
-
-    try {
-      const first = Date.UTC(2026, 9, 25, 0, 30);
-      const said = {
-        code:   0,
-        stderr: '',
-        stdout: '1 6 2026-10-25 03:30:00.000000',
-      };
-      expect([
-        touchedAtOf(said, first + 60_000),
-        touchedAtOf(said, first + 3_660_000),
-      ]).toEqual([ first, first + 3_600_000 ]);
-      const plain = { ...said, stdout: '1 6 2026-12-23 03:30:00.000000' };
-      expect(touchedAtOf(plain, Date.UTC(2026, 11, 24))).toBe(
-        Date.UTC(2026, 11, 23, 1, 30),
-      );
-    } finally {
-      if (zone === undefined) delete process.env.TZ;
-      else process.env.TZ = zone;
-    }
-  });
-
-  // the cc mod asks the same of the Mac before it takes a line as typed by him, and neither can import the other
-  test('the stash asks the Mac for his last touch as this clock does', () => {
-    const partsOf = (path: string) => {
-      const source = readFileSync(join(import.meta.dirname, path), 'utf8');
-
-      return [
-        /DEVICE_EVENTS = (String\.raw`[^`]*`)/.exec(source)?.[ 1 ],
-        /HANDS = (.*);/.exec(source)?.[ 1 ],
-      ];
-    };
-    const own = partsOf('idle-clock.js');
-    expect(own).not.toContain(undefined);
-    expect(
-      partsOf(
-        '../../../../.claude/plugin-x/mods/x-mod-stash/hooks/script-line.ts',
-      ),
-    ).toEqual(own);
-  });
-
-  test('a log that names no hand is an error, never a touch', () => {
-    expect(() => read(record(65280, 4, '2026-12-21 16:05:59.000000'))).toThrow(
-      'last touch unread',
-    );
+  test.each([
+    [ 'no file', null ],
+    [ 'a cut file', '{"touchedAt":' ],
+    [ 'no object', 'null' ],
+    [ 'a word for a time', at('now', T0) ],
+    [ 'no proof that it hears', at(T0, undefined) ],
+    [ 'a listener quiet for 16 s', at(T0, T0 - 16_000) ],
+    [ 'a clock set back', at(T0, T0 + 16_000) ],
+  ])('%s is not hearing, never him away', (_name, text) => {
+    expect(() => touchedAtOf(text, T0)).toThrow('not hearing');
   });
 });

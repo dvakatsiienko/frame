@@ -61,7 +61,8 @@ the script has no ad-hoc fallback — a missing identity fails the build.
 `.listenOnly` still returns a live tap, so the daemon's own "tap refused" path never fires: it
 starts, logs nothing, stays `state = running`, and receives no events at all. app-switch events
 keep arriving, because those come from NSWorkspace and not the tap, so the log looks alive. the
-tell is that `kind: chord` lines stop while `kind: activate` lines continue. a re-grant is needed
+tell is that `kind: chord` lines stop while `kind: activate` lines continue, and `hearsAt` in
+`~/.local/state/x-monitor-hotkey-stats/last-touch.json` stands still. a re-grant is needed
 only when the identity changes (a new certificate, a renamed job): System Settings → Privacy &
 Security → Input Monitoring, then prove it with one real keypress before believing anything else.
 
