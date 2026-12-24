@@ -282,9 +282,13 @@ export default class FleetStats extends View {
     if (appHome() === `${ home() }/.config/herdr-app`) {
       const afk = async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk;
       const touchedAt = async () => {
-        const text = await readTextFile(`${ home() }/${ TOUCH_FILE }`);
+        // before the read: behind a game its answer may come late, and a file is as old as when it was asked for
+        const askedAt = Date.now();
 
-        return touchedAtOf(text, Date.now());
+        return touchedAtOf(
+          await readTextFile(`${ home() }/${ TOUCH_FILE }`),
+          askedAt,
+        );
       };
       const clock = createIdleClock({
         afk,
@@ -335,8 +339,8 @@ export default class FleetStats extends View {
           },
         }),
         touchedAt,
-        wayBack: (screens) =>
-          exec('/bin/sh', wayBackArgs(beat, screens)).catch((error) =>
+        wayBack: (screens, waitS) =>
+          exec('/bin/sh', wayBackArgs(beat, screens, waitS)).catch((error) =>
             held.log(`no way back from the dark: ${ error }`),
           ),
       });

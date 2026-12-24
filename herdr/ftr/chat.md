@@ -576,7 +576,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given a word, a zero, a fraction or a number past 5–600 in the file, then 30 holds
   - given his mouse moving without a stop, then the pointer never stands: the reads are of the listener's small file, twice a second while it is dark, every 3 to 4 s else (FRM-795:W1)
   - given a light he raises by a key while it is dark, then it stays, through the rest of 💨 and after it; the room control comes back at his touch or the end
-  - given it is dark, when he touches the Mac, then the light and the room control come back within 2 s while 💨 and the hold stay; a touch in 💨's first 30 s is his leaving and changes nothing; a listener that does not hear for 15 s, or a clock set back, lights the screens too, and herdr's log says so once
+  - given it is dark, when he touches the Mac, then the light and the room control come back within 2 s, by one command for all screens, since herdr behind a game hears of each command's end 10 s late, while 💨 and the hold stay; a touch in 💨's first 30 s is his leaving and changes nothing; a listener that does not hear for 15 s, or a clock set back, lights the screens too, and herdr's log says so once
   - given his touch lit it and 💨 stays on, when nobody touches the Mac for 10 minutes, then it goes dark again, the light he had by then the one to come back
   - given an agent's own click or key, then it is no touch: the same file as «turns off by itself»
   - given a landing or a herdr that is gone and back while it is dark, then the light put back is still the first one, never a zero; a file an older 💨 left is put back before today's light is written; a kept file that no longer reads gives a black screen half its light

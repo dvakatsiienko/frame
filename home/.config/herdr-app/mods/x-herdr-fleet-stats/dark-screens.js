@@ -41,14 +41,18 @@ const SAFE_LIGHT = 0.5;
 const BLIND_TRIES = 15;
 /** a screen that read no light as the dark began is asked again, once a minute */
 const UNREAD_TRIES = 3;
+/** the command of his touch says what it lit by then, one hanging screen and all; else each is looked at with no word of it */
+const LIGHTING_MS = 30_000;
 // longer than two ticks, so a slow one is no dead herdr
 const WAY_BACK_S = 12;
 
 /**
- * the way back with herdr gone: each tick starts one, and the last finds no newer and puts the light back itself. it ends by itself
- * and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens those again and no other. $1 its
- * beat, then id, light, auto a screen. a call that hangs is let go after 3 s, or the screens after it stayed black. it says nothing:
- * with herdr gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
+ * the way back with herdr gone: each tick starts one, and the last finds no newer and puts the light back itself. started with no
+ * seconds to wait it is his touch's light: one command for all of it, since herdr behind a game hears of each command's end 10 s
+ * and more late. it ends by itself and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens
+ * those again and no other. $1 its beat, $2 the seconds it waits, then id, light, auto a screen. a call that hangs is let go after
+ * 3 s, or the screens after it stayed black. it says nothing: with herdr gone nobody reads its pipes, and one word, sh's own
+ * «Terminated» for that call, would end it before the light
  */
 const WAY_BACK = `exec >/dev/null 2>&1
 ask() {
@@ -58,7 +62,7 @@ ask() {
   kill $limit 2>/dev/null
   return $code
 }
-beat=$1; shift; own=$$-$(date +%s); echo "$own" > "$beat"; sleep ${ WAY_BACK_S }
+beat=$1; wait_s=$2; shift 2; own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
 [ "$(cat "$beat")" = "$own" ] || exit 0
 lit=lit
 while [ $# -ge 3 ]; do
@@ -131,12 +135,13 @@ export function createKeptFile({ path, read, remove, write }) {
   };
 }
 
-/** @param {string} beat @param {Screen[]} screens */
-export const wayBackArgs = (beat, screens) => [
+/** @param {string} beat @param {Screen[]} screens @param {number} [waitS] */
+export const wayBackArgs = (beat, screens, waitS = WAY_BACK_S) => [
   '-c',
   WAY_BACK,
   'afk-way-back',
   beat,
+  String(waitS),
   ...screens.flatMap((s) => [ s.id, String(s.light), s.auto ? 'on' : 'off' ]),
 ];
 
@@ -150,7 +155,7 @@ export const screenIdsOf = (said) =>
  * @param {{ afk: () => Promise<Afk | null | undefined>, beat: { clear: () => Promise<unknown>, read: () => Promise<string | null> },
  *   cli: (args: string[]) => Promise<{ code: number | null, stdout: string }>, clock: Clock, file: () => Promise<SettingsFile>,
  *   isOnPower: () => Promise<boolean>, kept: { read: () => Promise<'broken' | Dark | null>, write: (dark: Dark | null) => Promise<unknown> },
- *   log: (reason: string) => void, now: () => number, touchedAt: () => Promise<number>, wayBack: (screens: Screen[]) => void }} deps
+ *   log: (reason: string) => void, now: () => number, touchedAt: () => Promise<number>, wayBack: (screens: Screen[], waitS?: number) => void }} deps
  * @returns {{ lookForTouch: () => Promise<void>, tick: () => Promise<void> }}
  */
 export function createDarkScreens({
@@ -172,8 +177,14 @@ export function createDarkScreens({
   let darkRestsUntil = 0;
   let awayRestsUntil = 0;
   let blindTries = 0;
-  /** while it is dark, the moment a touch after which lights it @type {number | null} */
-  let litAfter = null;
+  /**
+   * while it is dark, the moment a touch after which lights it, and the lines of its screens; none while they are still looked up.
+   * null once he touched the Mac, so nothing more goes dark in front of him
+   * @type {{ after: number, screens: Screen[] } | null}
+   */
+  let black = null;
+  /** since when the one command of his touch lights the screens; its beat names those it lit, and tells them from a light he raised @type {number | null} */
+  let lightingSince = null;
   /** the screens that read no light as this dark began, and how often they were asked since */
   let unread = { ids: /** @type {string[]} */ ([]), tries: 0 };
 
@@ -394,12 +405,19 @@ export function createDarkScreens({
   async function setZero(dark, own) {
     /** @type {unknown[]} */
     const refused = [];
-    const screens = dark.screens.map(({ back: _, ...s }) => s);
+    let screens = dark.screens.map(({ back: _, ...s }) => s);
     await beat.clear();
+    if (black) black.screens = screens;
     // before the first zero: a herdr that dies right after it leaves a way back
     startWayBack(screens);
 
-    for (const screen of own) {
+    for (const [ i, screen ] of own.entries()) {
+      // he is back: what never went dark has no light to be put back
+      if (!black) {
+        const rest = own.slice(i).map((s) => s.id);
+        screens = screens.filter((s) => !rest.includes(s.id));
+        break;
+      }
       try {
         if (screen.auto) await setAuto(screen.id, 'off');
         await setLight(screen.id, 0);
@@ -409,6 +427,17 @@ export function createDarkScreens({
     }
     await kept.write({ ...dark, isSet: true, screens });
     if (refused.length) throw refused[ 0 ];
+  }
+
+  /** the light back at once by one command, asked once a dark @returns {boolean} whether it was asked now */
+  function lightAtOnce() {
+    const screens = black?.screens ?? [];
+    black = null;
+    if (!screens.length) return false;
+    lightingSince = now();
+    wayBack(screens, 0);
+
+    return true;
   }
 
   /** @param {Screen[]} screens */
@@ -452,11 +481,20 @@ export function createDarkScreens({
     return word === 'lit' ? ids : null;
   }
 
+  /** @returns {Promise<void>} */
   async function look() {
-    litAfter = null;
+    if (lightingSince !== null) {
+      const isOn = now() - lightingSince < LIGHTING_MS;
+      if (isOn && !(await litByWayBack())) return;
+      lightingSince = null;
+    }
     const { afterMs, from, isDue, isShort } = await readAfk();
     const read = await kept.read();
-    if (read === 'broken') return lightenBlind();
+    if (read === 'broken') {
+      black = null;
+
+      return lightenBlind();
+    }
     const lit = read && (await litByWayBack());
     /** @type {Dark | null} */
     const dark = read && {
@@ -475,12 +513,14 @@ export function createDarkScreens({
     let left = dark?.screens ?? [];
 
     if (dark && (isOver || !isDue)) {
+      if (lightAtOnce()) return look();
       if (!dark.isLit && !isOver) awayRestsUntil = 0;
       if (left.length && now() >= awayRestsUntil)
         left = await lighten(dark, isOver ? onceOver : whileOn);
       else if (!left.length && isOver) await kept.write(null);
     }
     if (!isDue || typeof from !== 'number') {
+      black = null;
       darkRestsUntil = 0;
 
       return;
@@ -488,10 +528,12 @@ export function createDarkScreens({
     const at = now();
     // a touch nobody hears may be his, so no screen stays dark on it
     const touched = await touchedAt().catch(async (error) => {
+      if (lightAtOnce()) return null;
       const isLit = dark?.isLit && !(left.length && at >= awayRestsUntil);
       if (dark && !isOver && !isLit) await lighten(dark, whileOn);
       throw error;
     });
+    if (touched === null) return look();
     // his seconds untouched, he was gone already and any touch lights it; else one in 💨's first moments is his leaving
     const lightsAfter = (/** @type {number} */ darkAt) =>
       isShort ? darkAt : Math.max(darkAt, from + LEAVING_MS);
@@ -507,7 +549,7 @@ export function createDarkScreens({
         if (now() < darkRestsUntil) return;
         darkRestsUntil = now() + REST_MS;
         const darkAt = at - WRITTEN_MS;
-        litAfter = lightsAfter(darkAt);
+        black = { after: lightsAfter(darkAt), screens: [] };
         await darken(from, darkAt, left, isOver ? [] : dark?.raised);
       } else if (dark && !isOver && left.length && now() >= awayRestsUntil)
         await lighten(dark, whileOn);
@@ -521,11 +563,12 @@ export function createDarkScreens({
     // a clock set back since makes each touch older than the dark
     if (touched > lightsAfter(dark.at) || at < dark.at) {
       darkRestsUntil = 0;
+      if (lightAtOnce()) return look();
       await lighten(dark, whileOn);
 
       return;
     }
-    litAfter = lightsAfter(dark.at);
+    black = { after: lightsAfter(dark.at), screens: dark.screens };
     if (!isNew) startWayBack(dark.screens);
     if (isNew)
       await setZero(
@@ -555,11 +598,13 @@ export function createDarkScreens({
   return {
     /** one small file read, and none unless it is dark */
     async lookForTouch() {
-      if (litAfter === null || isLooking) return;
+      if (!black || isLooking) return;
       isLooking = true;
       const touched = await touchedAt().catch(() => Infinity);
       isLooking = false;
-      if (litAfter !== null && touched > litAfter) await tick();
+      if (!black || touched <= black.after) return;
+      lightAtOnce();
+      await tick();
     },
     tick,
   };
