@@ -211,7 +211,7 @@ func procCwds() (rows []sittingRow) {
 // the rows without the shell and the session that called x: whoever names a tree from inside it means it
 func (read sittingRead) butCallers() sittingRead {
 	callers := map[int]bool{os.Getppid(): true}
-	if table, err := readProcessTable(); err == nil {
+	if table, err := processesOnce(); err == nil {
 		for pid := os.Getppid(); pid > 1 && table.parent[pid] > 0; pid = table.parent[pid] {
 			callers[pid] = true
 		}

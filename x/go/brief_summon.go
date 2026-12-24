@@ -375,7 +375,7 @@ func standingGate(verb string, record thread) error {
 	if !roleOf(record.Role).IsCoordinator || os.Getenv("HC_TERMINAL_ID") == "" {
 		return nil
 	}
-	if table, err := readProcessTable(); err == nil && len(callerChain(table, powerSessionsDir())) > 0 {
+	if chain, err := callers(); err == nil && len(chain) > 0 {
 		return nil
 	}
 	// dima, 15:47: while no coordinator record is live, his herdr layout still starts clio, warned; a dead clio's

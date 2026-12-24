@@ -34,12 +34,11 @@ func actorOf(flags Flags) (string, error) {
 	// only dima's own terminal acts as dima: a launchd job, a hook or Duet's Desktop Commander has no tty; a session
 	// acts by its record, read from the registry file on x's nearest ancestor pid, never by its name (FRM-579), and no
 	// session found fails closed to codie
-	table, err := readProcessTable()
+	chain, err := callers()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "x: acting as codie, since who asks is not known: "+err.Error())
 		return "codie", nil
 	}
-	chain := callerChain(table, powerSessionsDir())
 	if isOwnTerminal(chain) {
 		return "dima", nil
 	}

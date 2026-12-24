@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/charmbracelet/x/term"
 )
@@ -133,6 +134,9 @@ type processTable struct {
 	start  map[int]string
 }
 
+// one read a run: x's ancestors do not change while it works
+var processesOnce = sync.OnceValues(readProcessTable)
+
 func readProcessTable() (processTable, error) {
 	c := exec.Command("ps", "-A", "-o", "pid=,ppid=,lstart=")
 	c.Env = append(os.Environ(), "LC_ALL=C", "TZ=UTC")
@@ -160,6 +164,19 @@ type callerSession struct {
 	SessionID string
 	Pid       int
 	ProcStart string
+}
+
+// callers is callerChain over the live processes. a registry with no file names nobody, so nobody is looked for
+func callers() ([]callerSession, error) {
+	dir := powerSessionsDir()
+	if files, _ := filepath.Glob(filepath.Join(dir, "*.json")); dir == "" || len(files) == 0 {
+		return nil, nil
+	}
+	table, err := processesOnce()
+	if err != nil {
+		return nil, err
+	}
+	return callerChain(table, dir), nil
 }
 
 // the registered sessions among x's ancestors, nearest first: each ancestor pid the registry holds a file for, never a
@@ -216,12 +233,8 @@ func callerThread(s callerSession, withFallback bool) thread {
 // the clio owner label the caller's record names, "" for a session that is no clio thread; a label is a write, so a seat the
 // name fallback found sets none
 func callerOwnerLabel() string {
-	table, err := readProcessTable()
-	if err != nil {
-		return ""
-	}
-	chain := callerChain(table, powerSessionsDir())
-	if len(chain) == 0 {
+	chain, err := callers()
+	if err != nil || len(chain) == 0 {
 		return ""
 	}
 	return ownerLabel(callerThread(chain[0], false))

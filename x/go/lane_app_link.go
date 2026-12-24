@@ -78,11 +78,10 @@ func listenerOf(port int) (int, error) {
 }
 
 func writeLaneApp(app laneApp) (lane string, err error) {
-	table, err := readProcessTable()
+	chain, err := callers()
 	if err != nil {
 		return "", err
 	}
-	chain := callerChain(table, powerSessionsDir())
 	path := threadStorePath()
 	if len(chain) == 0 || path == "" {
 		return "", &Fail{Refused: true, Msg: "no thread runs this call, so no lane's card could take the link", Next: "x thread list"}

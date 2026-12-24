@@ -378,11 +378,10 @@ func writeThreadStore(path string, now time.Time, threads []thread) error {
 // who may give a role: dima at his own terminal, or a coordinator by its record's role, the session found by the
 // registry file of the nearest claude x runs under (an ancestor pid), never by a name or an id the line could pass
 func callerIsCoordinator() bool {
-	table, err := readProcessTable()
+	chain, err := callers()
 	if err != nil {
 		return false
 	}
-	chain := callerChain(table, powerSessionsDir())
 	if len(chain) == 0 {
 		return isOwnTerminal(chain)
 	}
