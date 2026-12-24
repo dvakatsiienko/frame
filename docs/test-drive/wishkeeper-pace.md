@@ -1,0 +1,25 @@
+---
+status: live
+until: 2026-12-31
+kill-read: 2026-12-28
+dies-when: the verdict line below is written
+fits: clio
+---
+
+# wishkeeper-pace — a full wishkeeper read after each topic, about hourly by day
+
+Ticket: none
+
+**test card:** we believe reading my work about hourly while dima is here, and every 2 hours of work while he is away, catches a wrong claim or a lost wish of his before it reaches him · we test it on every siesta from 24 Dec 13:20, main clio and any wing · we measure per read: the hours it covered, tokens, highs real or not, and who saw each high first, wishkeeper or dima · we're right if no stretch over 2 hours of work goes unread, 4 in 5 highs are real, and at most 1 fault a week reaches dima before wishkeeper
+**kill rule:** 6 full reads in a row with nothing worse than a low → the pace goes back to him, not back by itself
+**before it:** 14–35 runs a day in late November; the cheap pass alone from 3 Dec (FRM-680), then 0–5 a day, with no trial and no date to notice it; 17 of 41 hours unread in the 24/7 days (`.scratch/retro-247/page.md`)
+
+## stress list
+- a day of short asks in many areas — hourly reads — highs per read, tokens per day
+- a 24/7 night — a read each 2 hours of work — hours left unread
+- a checkpoint or a one-chunk read — must not count as a full read (`siesta-gate.ts`) — the `last full read` stamp stays
+
+## rounds
+- 2026-12-24 13:20 · main, the retro, the CV links and the seals, 09:30 to 13:20 · 3.8 h covered, ~224k tokens · 2 high, 6 medium, both highs real, found before dima
+
+## verdict

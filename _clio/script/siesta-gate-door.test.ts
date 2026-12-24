@@ -103,7 +103,7 @@ describe('a siesta runs wishkeeper or logs why not', () => {
     run(home, [ 'card' ]);
     const next = run(home, [ 'open' ]).stdout;
     expect(next).toContain(`last full read: ${ old }`);
-    expect(next).toContain('over 4 h unread');
+    expect(next).toContain('over 2 h unread');
     const dir = join(home, '.claude/projects/-x');
     mkdirSync(dir, { recursive: true });
     writeFileSync(
@@ -112,9 +112,12 @@ describe('a siesta runs wishkeeper or logs why not', () => {
         message: {
           content: [
             {
-              input: { subagent_type: 'wishkeeper' },
-              name:  'Agent',
-              type:  'tool_use',
+              input: {
+                prompt:        'Siesta mode. The window: 09:30 to now',
+                subagent_type: 'wishkeeper',
+              },
+              name: 'Agent',
+              type: 'tool_use',
             },
           ],
         },
@@ -126,7 +129,38 @@ describe('a siesta runs wishkeeper or logs why not', () => {
     expect(
       new Date(readFileSync(read, 'utf8').trim()).getTime(),
     ).toBeGreaterThan(Date.now() - 60_000);
-    expect(run(home, [ 'open' ]).stdout).not.toContain('over 4 h unread');
+    expect(run(home, [ 'open' ]).stdout).not.toContain('over 2 h unread');
+  });
+
+  test.each([
+    'Checkpoint mode. The draft: x',
+    'Siesta mode, targeted: one chunk',
+  ])('a narrow read leaves the read stamp: %s', (prompt) => {
+    const home = fixtureHome();
+    const read = join(home, '.local/state/clio/siesta-read');
+    writeFileSync(read, '2026-12-24T09:30:00\n');
+    run(home, [ 'open' ]);
+    const dir = join(home, '.claude/projects/-x');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, `${ SID }.jsonl`),
+      JSON.stringify({
+        message: {
+          content: [
+            {
+              input: { prompt, subagent_type: 'wishkeeper' },
+              name:  'Agent',
+              type:  'tool_use',
+            },
+          ],
+        },
+        timestamp: new Date(Date.now() + 1000).toISOString(),
+        type:      'assistant',
+      }),
+    );
+    const out = run(home, [ 'card' ], '', { CLAUDE_CODE_SESSION_ID: SID });
+    expect(out.status).toBe(0);
+    expect(readFileSync(read, 'utf8')).toBe('2026-12-24T09:30:00\n');
   });
 
   test('a next open clears the last skip', () => {
