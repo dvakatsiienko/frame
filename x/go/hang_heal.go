@@ -539,10 +539,12 @@ func hangSeeAll(prev hangStatus) ([]hangSeen, error) {
 			continue
 		}
 		if s.IsTorn {
-			if s.SID = tornThread(e.Pid, prev.Rows, store.Threads); s.SID == "" {
+			// its thread is the watcher's own row on that running pid: a record keeps the pid of its last refresh, or none yet
+			i := slices.IndexFunc(prev.Rows, func(r hangRow) bool { return r.Pid == e.Pid && !r.isGone() })
+			if i < 0 {
 				continue
 			}
-			s.Record = bySID[s.SID]
+			s.SID, s.Record = prev.Rows[i].SID, bySID[prev.Rows[i].SID]
 		}
 		seen = append(seen, s)
 	}
@@ -558,22 +560,6 @@ func hangSeeAll(prev hangStatus) ([]hangSeen, error) {
 		s.Words = func() herdrDialog { return herdrDialogAt(pid) }
 	}
 	return seen, nil
-}
-
-// whose file a torn one is, by its pid while that process runs: the watcher's own row knows it best, since a record keeps the pid of
-// its last refresh, and one summoned a moment ago has none
-func tornThread(pid int, rows []hangRow, threads []thread) string {
-	for _, r := range rows {
-		if pid > 0 && r.Pid == pid && !r.isGone() {
-			return r.SID
-		}
-	}
-	for _, t := range threads {
-		if pid > 0 && t.Pid == pid && !t.isGone() {
-			return t.SessionID
-		}
-	}
-	return ""
 }
 
 // a thread that exits clean (a SIGTERM, an /exit) takes its registry entry with it: a row the last tick saw alive whose
