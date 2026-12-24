@@ -18,7 +18,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { filesOf, REST, testTasks } from './lib/turbo-tasks.ts';
+import { filesOf, groupsMoved, REST, testTasks } from './lib/turbo-tasks.ts';
 
 type Counts = { failed: number; passed: number; skipped: number };
 type Turbo = { tasks: Record<string, { cache?: boolean }> };
@@ -27,9 +27,9 @@ const root = process.cwd();
 const turbo = JSON.parse(
   readFileSync(join(root, 'turbo.json'), 'utf8'),
 ) as Turbo;
-const { workspaces = [] } = JSON.parse(
+const { scripts, workspaces = [] } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
-) as { workspaces?: string[] };
+) as { scripts: Record<string, string>; workspaces?: string[] };
 const testing = testTasks(root);
 const heldElsewhere = new Set([ 'gate:test-x-go', 'test:commit' ]);
 const exitOnly = new Set([ 'gate:test-hotkey-chord', 'typecheck' ]);
@@ -114,9 +114,9 @@ for (const task of tasks) {
 }
 process.exit(red ? 1 : 0);
 
-// a commit's own proof: a turbo.json or package.json change can move every task's inputs, so all of them; an added test can read a file
-// its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the piece's end: proving it would run the
-// suites at every commit again
+// a commit's own proof: the cached tasks a turbo.json or package.json change can leave short of an input, all of them where that can't be
+// told; an added test can read a file its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the
+// piece's end: proving it would run the suites at every commit again
 function stagedTasks() {
   // a failed read proves nothing, so it stops the commit rather than pass it
   const git = (...args: string[]) => {
@@ -132,12 +132,18 @@ function stagedTasks() {
 
     return run.stdout.split('\n').filter(Boolean);
   };
-  if (git().some((path) => path === 'turbo.json' || path === 'package.json'))
-    return cached;
+  const isConfig = git().some(
+    (path) => path === 'turbo.json' || path === 'package.json',
+  );
+  const moved = isConfig
+    ? groupsMoved(configsAt('HEAD'), configsAt(''))
+    : { groups: [], scripts: [] };
+  if (!moved) return cached;
   const added = git('--diff-filter=A').filter((path) =>
     /(\.test\.(ts|tsx|js)|_test\.go)$/.test(path),
   );
-  if (!added.length) return [];
+  if (!added.length && !moved.scripts.length)
+    return cached.filter((task) => moved.groups.includes(task));
   const inputs = resolvedInputs(cached);
   // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
   const owned = new Set(filesOf([ ...testing.values() ].flat(), root));
@@ -145,13 +151,52 @@ function stagedTasks() {
   // the typecheck hashes every tracked file, so an added test is never missing from it
   return cached.filter(
     (task) =>
-      !exitOnly.has(task) &&
-      added.some(
-        (path) =>
-          inputs.get(task)?.includes(path) &&
-          (task !== REST || !owned.has(path)),
-      ),
+      moved.groups.includes(task) ||
+      moved.scripts.some((name) => runs(task, name, inputs.get(task))) ||
+      (!exitOnly.has(task) &&
+        added.some(
+          (path) =>
+            inputs.get(task)?.includes(path) &&
+            (task !== REST || !owned.has(path)),
+        )),
   );
+}
+
+// a changed script may read a new file: it reaches a task whose own line leads to it, or whose files name it. the rest's list is every
+// file, so nothing can be missing from it
+function runs(task: string, script: string, files: readonly string[] = []) {
+  if (task === REST) return false;
+  const reached = [ task ];
+
+  for (const name of reached)
+    for (const next of Object.keys(scripts))
+      if (scripts[ name ]?.includes(next) && !reached.includes(next))
+        reached.push(next);
+
+  return (
+    reached.includes(script) ||
+    (!exitOnly.has(task) &&
+      files.some(
+        (file) =>
+          file !== 'package.json' &&
+          !underLink(file) &&
+          existsSync(join(root, file)) &&
+          readFileSync(join(root, file), 'utf8').includes(script),
+      ))
+  );
+}
+
+function configsAt(sha: string) {
+  const [ manifest, config ] = [ 'package.json', 'turbo.json' ].map((path) =>
+    spawnSync('git', [ 'show', `${ sha }:${ path }` ], {
+      cwd:      root,
+      encoding: 'utf8',
+    }),
+  );
+
+  return manifest?.status === 0 && config?.status === 0
+    ? { manifest: manifest.stdout, turbo: config.stdout }
+    : undefined;
 }
 
 function underLink(file: string) {

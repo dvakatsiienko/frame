@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 import { testFiles } from './test-files.ts';
-import { filesOf, testTasks } from './turbo-tasks.ts';
+import { filesOf, groupsMoved, testTasks } from './turbo-tasks.ts';
 
 const root = join(import.meta.dirname, '../..');
 const turbo = JSON.parse(readFileSync(join(root, 'turbo.json'), 'utf8')) as {
@@ -51,4 +51,65 @@ test('the go task reads every line of the go reads list and all of script/lib', 
     line.endsWith('/') ? !inputs.includes(`${ line }**`) : !matches(inputs, line),
   );
   expect(missing).toEqual([]);
+});
+
+test('an edit of turbo.json or package.json names the groups it can leave short of a file, or none it can tell', () => {
+  const at = (turbo: object | string, manifest: object = {}) => ({
+    manifest: JSON.stringify({
+      name:    'frame',
+      scripts: { 'gate:a': 'bun a', 'gate:b': 'bun b', lint: 'x' },
+      ...manifest,
+    }),
+    turbo:
+      typeof turbo === 'string'
+        ? turbo
+        : JSON.stringify({ globalEnv: [ 'GIT' ], tasks, ...turbo }),
+  });
+  const tasks = {
+    '//#gate:a': { inputs: [ 'a/**', 'x' ] },
+    '//#gate:b': { inputs: [ 'b/**' ] },
+  };
+  const a = { '//#gate:a': { inputs: [ 'a/**' ] } };
+  const moved = (after?: ReturnType<typeof at>, before = at({})) =>
+    groupsMoved(before, after);
+  const none = { groups: [], scripts: [] };
+
+  expect(moved(at({}))).toEqual(none);
+  expect(moved(at({ tasks: { ...tasks, ...a } }))).toEqual({
+    ...none,
+    groups: [ 'gate:a' ],
+  });
+  expect(
+    moved(
+      at({
+        tasks: {
+          '//#gate:a': { inputs: [ 'a/**' ] },
+          '//#gate:b': { inputs: [ 'b/**', 'x' ] },
+        },
+      }),
+    ),
+    'a file that moves over',
+  ).toEqual({ ...none, groups: [ 'gate:a', 'gate:b' ] });
+  const scripts = { 'gate:a': 'bun a', 'gate:b': 'bun b', lint: 'x' };
+  expect(moved(at({}, { scripts: { ...scripts, lint: 'y' } }))).toEqual({
+    ...none,
+    scripts: [ 'lint' ],
+  });
+
+  for (const [ name, after ] of Object.entries({
+    'a broken file':        at('{'),
+    'a dependency':         at({}, { dependencies: { a: '1.0.0' } }),
+    'a global part':        at({ globalEnv: [ 'GIT', 'JQ' ] }),
+    'a group that is gone': at({
+      tasks: { '//#gate:a': tasks[ '//#gate:a' ] },
+    }),
+    "a group's test line": at(
+      {},
+      { scripts: { ...scripts, 'gate:a': 'bun c' } },
+    ),
+    'a new group':       at({ tasks: { ...tasks, '//#gate:c': {} } }),
+    'no staged version': undefined,
+  }))
+    expect(moved(after), name).toBeUndefined();
+  expect(groupsMoved(undefined, at({})), 'no HEAD').toBeUndefined();
 });
