@@ -30,6 +30,8 @@ func TestLinePatch(t *testing.T) {
 		{"windows line ends", "## a\r\nb\r\n", linePatch{part: "a", add: []string{"c"}}, "## a\r\nb\r\nc\r\n", ""},
 		{"windows line ends, a changed line", "a\r\nb\r\n", linePatch{old: []string{"a"}, add: []string{"c"}}, "c\r\nb\r\n", ""},
 		{"windows line ends, no last one", "## a\r\nb", linePatch{part: "a", add: []string{"c"}}, "## a\r\nb\r\nc", ""},
+		{"one windows line end elsewhere", "a\r\nb\nc\n", linePatch{after: "b", add: []string{"d"}}, "a\r\nb\nd\nc\n", ""},
+		{"a stamp shown in a fence", "## a\n```\n⸻ x\n```\nb\n", linePatch{part: "a", add: []string{"c"}}, "## a\n```\n⸻ x\n```\nb\nc\n", ""},
 		{"an old line that stands twice", "a\na\n", linePatch{old: []string{"a"}, add: []string{"b"}}, "", "2 places read «a»"},
 		{"an old line that never stands", "a\n", linePatch{old: []string{"b"}, add: []string{"c"}}, "", "0 places read «b»"},
 		{"a part of a line is no line", "a word\n", linePatch{old: []string{"word"}, add: []string{"c"}}, "", "0 places"},
@@ -166,6 +168,7 @@ func TestPatchATicketRefusesWhatASignHolds(t *testing.T) {
 		{"a grant", signed, "merge: pre-approved", []string{"--part", "wish", "--changed", "x"}, "belongs to a sign"},
 		{"a sign heading on an unsigned one", patchWish, "## signed", []string{"--part", "wish"}, "belongs to a sign"},
 		{"a text that moved since its sign", strings.Replace(signed, "one", "one more", 1), "a word", []string{"--part", "wish", "--changed", "x"}, "moved since its sign"},
+		{"a sign with no hash", patchWish + "## signed\n\n✍️ signed 2026-12-24\nmerge: pre-approved\n", "a word", []string{"--part", "wish", "--changed", "x"}, "nobody signed"},
 		{"--changed with no sign", patchWish, "a word", []string{"--part", "wish", "--changed", "x"}, "not signed"},
 		{"two headings that start so", patchWish + "## done test two\n", "a word", []string{"--part", "done t"}, "more than one heading"},
 	} {
@@ -215,6 +218,33 @@ func TestPatchesOfOneTicketLoseNone(t *testing.T) {
 		if strings.Count(w.body(), line+"\n") != 1 {
 			t.Errorf("«%s» is gone:\n%s", line, w.body())
 		}
+	}
+}
+
+// the write landed and its answer was lost: the line stands once, and the call says it is there
+func TestAPatchWhoseAnswerWasLostIsNotMadeTwice(t *testing.T) {
+	t.Parallel()
+	body, isLost, isMute := patchWish, true, false
+	var mu sync.Mutex
+	server := newFakeLinear(t, func(call gqlCall) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if strings.Contains(call.Query, "issueUpdate") && isLost {
+			body = call.Variables["input"].(map[string]any)["description"].(string)
+			return "the line broke"
+		}
+		if isMute && strings.Contains(body, "a new line") {
+			return "the line broke"
+		}
+		return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","description":` + jsonOf(body) + `,"updatedAt":"t1"}}}`
+	})
+	w := pullWorld{&ticketWorld{fakeLinear: server}, t, t.TempDir(), t.TempDir()}
+	if envelope, code := w.patch("a new line", "add-line", "FRM-1", "--part", "wish"); code != 0 || strings.Count(body, "a new line\n") != 1 {
+		t.Errorf("exit %d, %v", code, envelope)
+	}
+	body, isMute = patchWish, true
+	if envelope, code := w.patch("a new line", "add-line", "FRM-1", "--part", "wish"); code != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "may have landed") || !strings.HasPrefix(fmt.Sprint(envelope["next"]), "x linear read FRM-1") {
+		t.Errorf("a look that fails too: exit %d, %v", code, envelope)
 	}
 }
 

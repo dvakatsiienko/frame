@@ -25,6 +25,8 @@ type bodyWrite struct {
 	// the largest size known since the pull, 0 with none
 	pulledSize      int
 	shrink, restamp bool
+	// a dispatch's 🚀 line, which no sign covers, so a sign block above or below it owes no ✏️ line
+	isMark bool
 	// the new text, made from what linear holds now, or why there is none
 	text func(held bodyIssue) (string, error)
 }
@@ -69,7 +71,8 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	// a record older than its size field reads 0, and a run of sets each just over a fifth of the last would otherwise walk a
 	// body down unasked
 	largest := max(w.pulledSize, len(was))
-	if damage := bodyDamage(w.id, w.source, was, text, largest, w.shrink); damage != nil {
+	isMarkAlone := w.isMark && stripDispatchMarks(was) == stripDispatchMarks(text)
+	if damage := bodyDamage(w.id, w.source, was, text, largest, w.shrink); damage != nil && !isMarkAlone {
 		damage.Next = cmp.Or(w.next, damage.Next)
 		return writtenBody{}, damage
 	}
@@ -85,7 +88,15 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	maps.Copy(input, w.input)
 	stamp, err := write(input)
 	if err != nil {
-		return writtenBody{}, err
+		// the answer may be what was lost, never the write
+		now, lookErr := fetchBody(w.actor, w.id)
+		switch {
+		case lookErr != nil:
+			return writtenBody{}, &Fail{Msg: err.Error() + "; the write may have landed all the same: linear did not say", Next: "x linear read " + w.id + ", then the same call only if its text is not there"}
+		case text == was || !slices.Equal(textLines(text), textLines(deref(now.Description))):
+			return writtenBody{}, err
+		}
+		stamp = now.UpdatedAt
 	}
 	saved := readBack(r, w.actor, w.id, text, w.restamp, write, &stamp)
 	out := writtenBody{savedBody: saved, sent: text, stamp: stamp, largest: largest, kept: kept}

@@ -24,19 +24,40 @@ type closeGap struct {
 	doneTestLines int
 }
 
-// section is the lines under the heading that names key, to the next heading
+// section is the lines under the heading that names key, what stands under its sub-headings too
 func section(body, key string) []string {
-	var lines []string
-	in := false
-	for line := range strings.SplitSeq(body, "\n") {
-		switch {
-		case heading.MatchString(line):
-			in = strings.Contains(strings.ToLower(line), key)
-		case in:
-			lines = append(lines, line)
+	lines, under := strings.Split(body, "\n"), []string{}
+	for _, i := range sectionAt(body, key) {
+		under = append(under, lines[i])
+	}
+	return under
+}
+
+// sectionAt is where those lines stand. a whole bold line heads a section only outside a `#` one, a title's own ends at the first
+// `##`, and a heading shown in a fence is none
+func sectionAt(body, key string) []int {
+	var at []int
+	fenced, level := fencedLines(body), 0
+	for i, line := range strings.Split(body, "\n") {
+		if heading.MatchString(line) && !fenced[i] {
+			own := 7
+			if m := partHeading.FindStringSubmatch(line); m != nil {
+				own = len(m[1])
+			}
+			isNamed := strings.Contains(strings.ToLower(line), key)
+			switch {
+			case isNamed && (level == 0 || own <= max(level, 2)):
+				level = own
+			case level > 0 && own <= max(level, 2):
+				level = 0
+			}
+			continue
+		}
+		if level > 0 {
+			at = append(at, i)
 		}
 	}
-	return lines
+	return at
 }
 
 // closeGaps reads what a close still owes: every wish id the closing word never names, and how many done-test lines it has no line for

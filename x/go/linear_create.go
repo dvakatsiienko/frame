@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -58,13 +59,19 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 		if body, err = readBodyFile(flags, "linear create"); err != nil {
 			return nil, err
 		}
+		if isStream(source) {
+			// a pipe is gone by the next try, so the way back names the text x keeps
+			if flags["body-file"], err = keepPipedBody(body); err != nil {
+				return nil, err
+			}
+		}
 	}
 	input, lacks, err := createInput(r, actor, given, flags, body)
 	if err != nil {
 		return nil, err
 	}
 	if len(lacks) > 0 {
-		return nil, &Fail{Refused: true, Msg: "nothing was created: " + strings.Join(lacks, "\n"), Next: "the same call with " + plural(len(lacks), "field") + " put right; x linear create --help"}
+		return nil, &Fail{Refused: true, Msg: "nothing was created: " + strings.Join(lacks, "\n"), Next: "the same call with " + plural(len(lacks), "field") + " put right, --body-file " + quote(cmp.Or(given("body-file"), "<file>")) + "; x linear create --help"}
 	}
 
 	key := fmt.Sprintf("%x", sha256.Sum256([]byte(input["teamId"].(string)+"\x00"+given("title")+"\x00"+body)))[:24]
@@ -76,13 +83,6 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 	record, isRepeat, err := keepCreate(key)
 	if err != nil {
 		return nil, &Fail{Msg: "the new ticket's id could not be kept on disk, so nothing was sent: " + err.Error(), Next: "x stats"}
-	}
-	if isStream(source) {
-		// a pipe is gone by the next try, so the way back names the text x keeps
-		flags["body-file"] = filepath.Join(createdDir(), key+".md")
-		if err := writeWhole(flags["body-file"].(string), []byte(body)); err != nil {
-			return nil, err
-		}
 	}
 	verb, _, _ := findVerb([]string{"linear", "create"})
 	again := callAsTyped(verb, args, flags)
@@ -100,7 +100,7 @@ func linearCreate(r *Run, args []string, flags Flags) (any, error) {
 			return nil, err
 		}
 	}
-	return finishCreate(r, actor, born, isRepeat, again)
+	return finishCreate(r, actor, body, born, isRepeat, again)
 }
 
 // createInput resolves the names in one read. lacks holds a line for each field that is missing or unknown
@@ -267,6 +267,14 @@ func createPlace(given func(string) string, flags Flags, projects []projectRef, 
 
 func createdDir() string { return filepath.Join(stateDir(), "linear", "created") }
 
+func keepPipedBody(body string) (string, error) {
+	path := filepath.Join(createdDir(), fmt.Sprintf("%x", sha256.Sum256([]byte(body)))[:24]+".md")
+	if err := os.MkdirAll(createdDir(), 0o755); err != nil {
+		return "", err
+	}
+	return path, writeWhole(path, []byte(body))
+}
+
 // keepCreate gives this text's ticket its id, the one an earlier try kept when there was one in the last pullKept
 func keepCreate(key string) (record createRecord, isRepeat bool, err error) {
 	if err := os.MkdirAll(createdDir(), 0o755); err != nil {
@@ -344,7 +352,7 @@ func sendCreate(r *Run, actor string, input map[string]any, again string) (creat
 }
 
 // finishCreate gives the wish lines the ticket's own number, and leaves the text pulled for the next edit
-func finishCreate(r *Run, actor string, born createdIssue, isRepeat bool, again string) (any, error) {
+func finishCreate(r *Run, actor, body string, born createdIssue, isRepeat bool, again string) (any, error) {
 	id, text := born.Identifier, deref(born.Description)
 	release, err := lockTicket(id)
 	if err != nil {
@@ -352,12 +360,18 @@ func finishCreate(r *Run, actor string, born createdIssue, isRepeat bool, again 
 	}
 	defer release()
 	updatedAt := born.UpdatedAt
+	// what linear made of the text, told before the numbers go in: an earlier try may have put them there
+	var notes ordered
+	if sent, now := textLines(numberedWishes(id, body)), textLines(numberedWishes(id, text)); !slices.Equal(sent, now) {
+		notes = writtenBody{differs: linesChanged(strings.Join(sent, "\n"), strings.Join(now, "\n"))}.notes()
+	}
 	if numberedWishes(id, text) != text {
 		wrote, err := writeBody(r, bodyWrite{actor: actor, id: id, source: "the numbered text", next: again,
 			text: func(held bodyIssue) (string, error) { return numberedWishes(id, deref(held.Description)), nil }})
 		if err != nil {
 			return nil, &Fail{Msg: id + " is created, " + born.URL + ", and its wish lines have no number yet: " + err.Error(), Next: again}
 		}
+		notes = append(notes, wrote.notes()...)
 		text, updatedAt = wrote.sent, wrote.stamp
 		if wrote.savedBody.updatedAt == updatedAt {
 			text = wrote.savedBody.text
@@ -373,20 +387,15 @@ func finishCreate(r *Run, actor string, born createdIssue, isRepeat bool, again 
 		words = "found, made by an earlier try, "
 	}
 	r.Board(ui.ok.Render("✓ ") + ui.fg.Render(words+id+" in "+born.State.Name+" as "+actor+"  ") + ui.dim.Render(born.URL))
-	return ordered{{"actor", actor}, {"id", id}, {"url", born.URL}, {"state", born.State.Name}, {"isRepeat", isRepeat}, {"file", file}}, nil
+	return append(ordered{{"actor", actor}, {"id", id}, {"url", born.URL}, {"state", born.State.Name}, {"isRepeat", isRepeat}, {"file", file}}, notes...), nil
 }
 
 // numberedWishes names the ticket in each line of its wish section that opens with no number, or with a placeholder for one
 func numberedWishes(id, text string) string {
 	lines, fenced := strings.Split(text, "\n"), fencedLines(text)
-	for _, part := range partsOf(text) {
-		if !strings.Contains(headingWords(part.heading), "wish") {
-			continue
-		}
-		for i := part.from + 1; i < part.to; i++ {
-			if m := unnumberedWish.FindStringSubmatch(lines[i]); m != nil && !fenced[i] && (m[2] != "" || wishItem.MatchString(lines[i])) {
-				lines[i] = m[1] + id + ":" + strings.TrimPrefix(lines[i], m[1]+m[2])
-			}
+	for _, i := range sectionAt(text, "wish") {
+		if m := unnumberedWish.FindStringSubmatch(lines[i]); m != nil && !fenced[i] && (m[2] != "" || wishItem.MatchString(lines[i])) {
+			lines[i] = m[1] + id + ":" + strings.TrimPrefix(lines[i], m[1]+m[2])
 		}
 	}
 	return strings.Join(lines, "\n")
