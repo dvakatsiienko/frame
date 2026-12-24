@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T12:25:39Z'
+updated_date: '2026-12-24T22:45:53Z'
 field_updated_at:
-  content: '2026-12-24T12:25:39.385Z'
+  content: '2026-12-24T22:45:53.930Z'
 labels:
   - m
 dependencies: []
@@ -26,7 +26,7 @@ workflow_history:
 his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on his word. refreshed 24 Dec 13:15 against the tickets.
 
 ## runs now, needs nothing from him
-1. the CLI lane: its last daily pains (FRM-786), a second hunt over it, two nets from the retro (FRM-792), tests that reuse a green result (FRM-790), fewer GitHub minutes (FRM-760), then atelier as a public gallery (BYT-123)
+1. the CLI lane: its last daily pains (FRM-786), a second hunt over it, two nets from the retro (FRM-792), tests that reuse a green result (FRM-790), fewer GitHub minutes (FRM-760)
 2. the vellum lane: settled asks stay settled and step aside, he moves and resizes, his first own drawing, then his ten ticked fixes (FRM-614)
 3. the CV: two wordings, a favicon of its own, links in a new tab (BYT-36)
 
@@ -35,10 +35,11 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 2. chords, keep or close (W5, W9 to W13): homework ~/frame/.scratch/dima-planning/chords-hotkeys.md. FRM-255, FRM-277
 3. the 24/7 mode and autopilot, one talk (PK-511, FRM-644)
 4. the home folder, frame turning private (FRM-769, FRM-761 first)
+5. atelier's gallery, an idea only: groom what it is with him first, nothing built (BYT-123); today if he likes
 
 ## when he says so
 - vellum's new design (W3, W17)
-- portfolio pieces for the CV site (W4): BYT-119 to BYT-122, FRM-668 snoozed; a bolder record with the designer (BYT-36:W140)
+- portfolio pieces for the CV site (W4): BYT-141, «show & tell», the one story since 25 Dec; a bolder record with the designer (BYT-36:W140)
 - the designer's next summon follows the trophy-sys talk
 
 ## still open from the old plan
@@ -89,4 +90,28 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 - PK-509:W21 (2026-12-24 13:00, dima): maybe PK-482 and PK-509 can be merged: they are about the same stuff, what I want to do in the nearest observable future.
 
 - 24 Dec 14:25, dima: the gallery (BYT-123) is an idea again, out of the frame lane; we groom it together when he is back, maybe today
+
+PK-509:W22 (2026-12-24 18:12, dima): for the vellum redesign it would be good to have a fully synced FTR file, so the designer knows what I have there and draws all of it correctly. Does the lane maintain the FTR, is it synced? ❓ And the other essentials too, like domain modeling.
+
+PK-509:W23 (2026-12-24 18:12, dima): find all possible old attempts to draw me a CV: at least a design battle in the app we use for prototypes, maybe other places. Only the «cv website v2» canvas (hi tech, red) is relevant, everything before it is obsolete; I cleared all the artifacts on my side.
+
+PK-509:W24 (2026-12-24 18:29, dima, on walking vellum's feature list and refreshing its product page before the redesign): yes, please.
+
+PK-509:W25 (2026-12-24 18:29, dima): in the last few days a pretty large amount of stuff happened without me and I didn't catch up with most of it. On vellum I only clicked around the loupe part while designing the CV with the designer and gave a few fixes; I didn't touch the blueprint canvas at all, so vellum is pretty much unsteered.
+
+PK-509:W26 (2026-12-24 18:29, dima): I'll want quite a lot of fixes there, the explainers above all: many parts are overexplained, small stuff like the designer's states and the texts on what each button does. I want to trim this down.
+
+PK-509:W27 (2026-12-24 18:29, dima): overall, lots of small fixes: I'll pass through them and send them to you. After that is a good time to redesign, so the FTR should be synced, and the designer has a clear and precise picture of what to design for the vellum look v2.
+
+PK-509:W28 (2026-12-24 18:29, dima): keep the five boards marked «old», for history; I may delete them later. I really like the designs we made for the CV website v2 and want to reuse them in vellum, or have some evolution of them there. Keep the calm look for now too.
+
+closes when: the talk of 25 Dec is held and each wish has its ticket
+
+- PK-509:W29 (2026-12-25 00:43, dima): I was planning to stop the 24/7 run at roughly 92 % of the week, but I'm thinking of pulling back to 90 %, maybe, to have a slightly wider window for planning with you. It's just an idea, I'm still figuring it out.
+- PK-509:W30 (2026-12-25 00:43, dima): what is currently shaping, what we build and what I want to build after this feels strange to me: I don't understand how to shape the flow and the sequence, my plans are not straightforward, there are a lot of possible directions, and I don't know what to prioritize better. This is what bugs me currently.
+- PK-509:W31 (2026-12-25 00:43, dima): the CLI scope was easy to shape: a few retros, a grilling and some metrics showed what to build. It is invisible to me, Codie just builds it, it is useful for the fleet under the hood and doesn't distract me; it is more about what you want. The showcase work needs a pretty large amount of my attention, because it is about what I want to have.
+- PK-509:W32 (2026-12-25 00:43, dima): a new week opens next week, and I should burn it as well. With the 2x usage that is quite a lot even on the $100 plan, so we should plan ahead of time, and plan to do useful stuff.
+- PK-509:W33 (2026-12-25 00:43, dima): today is Friday already, and I still have $250 of free usage in Duet. I use Duet for the designers, because designing takes a lot of my usual weekly plan. The trick: designs are complicated and need a lot of my time and attention.
+- PK-509:W34 (2026-12-25 00:43, dima): the design is somewhat blocked by the folded state of trophies: the app isn't ready for a redesign, and I don't really understand what to decide on design myself.
+- PK-509:W35 (2026-12-25 00:43, dima): ❓ tell me where the frame lane and the vellum lane are, what is left and how much time each needs to fully finish; I'm considering stopping everything right now, or not. I'll get to you at about 10 or 11 am.
 <!-- SECTION:NOTES:END -->

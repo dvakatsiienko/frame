@@ -22,6 +22,13 @@ import {
 } from './prompt-raw-save.ts';
 import { threadOf } from './session-registry.ts';
 
+/** the background flyway check finds its lock taken and leaves the real pocket unread */
+const holdFlywayCheck = (home: string, thread = 'main') =>
+  mkdirSync(
+    join(home, '.local/state/clio/flyway-check', `${ thread }.txt.lock`),
+    { recursive: true },
+  );
+
 const notice =
   '<system-reminder>\nThe user\'s fork "🦉 clio (fork)" finished a turn.\n</system-reminder>\n';
 
@@ -132,6 +139,7 @@ describe('wingNudge', () => {
 
   test('the hook prints the side line for his prompt', () => {
     const home = fixture(process.ppid);
+    holdFlywayCheck(home);
     const out = spawnSync(
       'bun',
       [ join(import.meta.dirname, 'prompt-raw-save.ts') ],
@@ -399,6 +407,7 @@ describe('the hook saves herdr-typed joins', () => {
 describe('the hook in a wing', () => {
   test('a wing prompt lands in the wing folder, never in main log', () => {
     const home = mkdtempSync(join(tmpdir(), 'thread-hook-'));
+    holdFlywayCheck(home, 'wing-3');
     const out = spawnSync(
       'bun',
       [ join(import.meta.dirname, 'prompt-raw-save.ts') ],
