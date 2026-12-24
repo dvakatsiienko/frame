@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T09:58:44Z'
+updated_date: '2026-12-24T10:12:22Z'
 field_updated_at:
-  content: '2026-12-24T09:58:44.329Z'
+  content: '2026-12-24T10:12:22.407Z'
 labels:
   - s
   - clio-main
@@ -32,7 +32,7 @@ Answered 2026-12-22T06:02:52Z
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 f287 📅 the big monitor under AFK: dark, then as bright as before (FRM-791) — on: 2027-01-07
+- [ ] #1 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes

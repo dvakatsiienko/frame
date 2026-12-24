@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T10:12:10Z'
+updated_date: '2026-12-24T10:17:22Z'
 field_updated_at:
-  content: '2026-12-24T10:12:10.356Z'
+  content: '2026-12-24T10:17:22.846Z'
 labels:
   - m
 dependencies: []
@@ -79,4 +79,10 @@ five readers, a file each, the same shape: what happened with its time, what it 
 5. the whole (W11): the two nights and days as one line of time: what stopped, who waited on whom, what the refreshes lost (A2), what a day that ends still assumes
 then clio merges into one page: at most ten findings, each with a fix and who does it; crow reads the briefs before they go; he ticks
 new questions go to the research list; FRM-644 (autopilot) and FRM-754 join the same sweep (W10)
+
+- PK-511:W19 (2026-12-24 12:17, dima, on the retro query): good, fold your proposal.
+- PK-511:W20 (2026-12-24 12:17, dima): also consult with everyone: tilde, all four lane members and crow. Ask each one's impression of the 24/7 mode so far, and what they would improve, change or fix to make the flow smoother, more efficient and less error-prone: fewer hiccups, fewer stumbles, less unnecessary parking, and nicer overall.
+- PK-511:W21 (2026-12-24 12:17, dima): the overall quality and output don't get worse: at least the same, or better, from every angle.
+
+12:25, clio: the question round is out to tilde, the four lane members and crow, due 14:00; the answers in ~/frame/.scratch/retro-247/voices/, clio's own voice written first. then the five readers, briefs in ../briefs/, crow reads them before they go
 <!-- SECTION:NOTES:END -->
