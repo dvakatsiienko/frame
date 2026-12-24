@@ -103,7 +103,6 @@ var impls = map[string]Impl{
 	"linear archive":              {Plan: archivePlanOf, Apply: archiveApply, Undone: "nothing was archived", Ask: askArchive},
 	"fleet flow":                  {Run: fleetFlow},
 	"fleet audit-codie":           {Run: fleetAuditCodie},
-	"fleet ops":                   {Run: fleetOps},
 	"fleet growth":                {Run: fleetGrowth},
 	"fleet stats":                 {Run: fleetStats},
 	"hang-heal tick":              {Run: hangHealTick},

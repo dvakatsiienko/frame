@@ -107,7 +107,7 @@ the inventory: 119 scripts (82 frame, 37 bytes), 45 unused in 30 days, ~40 name 
 
 ## the next lane — grill round 4 (2026-10-07)
 
-- **`fleet`** is the family of the fleet measuring itself: `x fleet flow`, `x fleet audit-codie` and `x fleet ops` landed as straight ports, their scripts gone (FRM-347); memory-load and reply-check join once their test drives adopt them
+- **`fleet`** is the family of the fleet measuring itself: `x fleet flow` and `x fleet audit-codie` landed as straight ports, their scripts gone (FRM-347); memory-load and reply-check join once their test drives adopt them
 - **skill → x ← mcp:** a skill keeps the judgment and points at `x <family> --help`; a mechanic lives in one place
 - **identity:** `x as <member> -- <command>` puts the right app token (linear: clio / codie / sixth sense, github: x-clio-cc / x-codie-cc / x-sixth-sense-cc) into that child's env only; one internal `keys` package — 1password read in-process, minted tokens cached in the macOS keychain to expiry, every `as` traced. ❓ does the `linear` cli take an oauth bearer from env — probe at spec time
 - **`linear`, the fast train:** native go, batched, presets, and measured both ways in `x stats` — under-delivers (a `read` followed within a minute by a raw call on the same id) and over-delivers (bytes per call nobody used)

@@ -205,93 +205,11 @@ func TestGuardDaySumsEachRuleAcrossSessions(t *testing.T) {
 	}
 }
 
-func assistantStep(id, at string, usage map[string]int, stop string) map[string]any {
-	return map[string]any{"type": "assistant", "timestamp": at, "message": map[string]any{
-		"id": id, "stop_reason": stop, "usage": usage, "content": []any{map[string]any{"type": "text", "text": "hi"}}}}
-}
-
-func opsSessionOf(t *testing.T, lines ...any) opsSession {
-	t.Helper()
-	var raw [][]byte
-	for line := range strings.SplitSeq(jsonLines(t, lines...), "\n") {
-		raw = append(raw, []byte(line))
-	}
-	return parseOpsSession(raw, "a.jsonl")
-}
-
-func TestOpsCountsAStepOnceWhenItsMessageIDRepeats(t *testing.T) {
-	t.Parallel()
-	usage := map[string]int{"input_tokens": 10, "output_tokens": 5}
-	s := opsSessionOf(t, assistantStep("m1", "2026-10-07T10:00:00Z", usage, "tool_use"), assistantStep("m1", "2026-10-07T10:00:01Z", usage, "tool_use"))
-	if s.Tokens != 15 {
-		t.Errorf("tokens %d, want 15: the repeated step counted once", s.Tokens)
-	}
-}
-
-func TestOpsSumsInputCacheAndOutputTokens(t *testing.T) {
-	t.Parallel()
-	usage := map[string]int{"input_tokens": 1, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 1000, "output_tokens": 10}
-	if s := opsSessionOf(t, assistantStep("m1", "2026-10-07T10:00:00Z", usage, "end_turn")); s.Tokens != 1111 {
-		t.Errorf("tokens %d, want 1111", s.Tokens)
-	}
-}
-
-func TestOpsCostsAClioBootUpToItsFirstEndTurn(t *testing.T) {
-	t.Parallel()
-	boot := map[string]any{"type": "user", "timestamp": "2026-10-07T10:00:00Z", "cwd": "/Users/dima/frame/_clio",
-		"message": map[string]any{"content": "<command-name>/clio:boot</command-name><command-args>mini</command-args>"}}
-	usage := map[string]int{"output_tokens": 10}
-	s := opsSessionOf(t, boot,
-		assistantStep("m1", "2026-10-07T10:00:05Z", usage, "tool_use"), assistantStep("m1", "2026-10-07T10:00:06Z", usage, "tool_use"),
-		assistantStep("m2", "2026-10-07T10:00:30Z", map[string]int{"output_tokens": 5}, "end_turn"),
-		assistantStep("m3", "2026-10-07T10:01:00Z", usage, "end_turn"))
-	if want := `{"kind":"mini","id":"a.jsonl","tokens":15,"seconds":30}`; s.Role != "clio" || marshal(s.Boot) != want {
-		t.Errorf("role %s, boot %s, want %s", s.Role, marshal(s.Boot), want)
-	}
-}
-
-func TestOpsReadsBothCoordinatorCwds(t *testing.T) {
-	t.Parallel()
-	for _, cwd := range []string{"/Users/dima/frame/_clio", "/Users/dima/frame/cclio/script"} { // read-both
-		if got := opsRole(cwd, "", "a.jsonl", "untitled"); got != "clio" {
-			t.Errorf("cwd %s: role %q, want the coordinator", cwd, got)
-		}
-	}
-}
-
-func TestOpsCountsCodeEditsAndSkipsTheSidechain(t *testing.T) {
-	t.Parallel()
-	edit := func(file string, sidechain bool) map[string]any {
-		return map[string]any{"type": "assistant", "timestamp": flowAt, "isSidechain": sidechain, "message": map[string]any{
-			"id": "m-" + file, "content": []any{map[string]any{"type": "tool_use", "name": "Edit", "input": map[string]any{"file_path": file}}}}}
-	}
-	s := opsSessionOf(t, edit("a.go", false), edit("b.md", false), edit("c.ts", true))
-	if s.CodeEdits != 1 {
-		t.Errorf("code edits %d — want 1 edit of a.go, the sidechain step left out", s.CodeEdits)
-	}
-}
-
 func TestRoundHalfUpRoundsAHalfUp(t *testing.T) {
 	t.Parallel()
 	// node: Math.round(2.5) 3, Math.round(2.49) 2
 	if roundHalfUp(2.5) != 3 || roundHalfUp(2.49) != 2 {
 		t.Errorf("roundHalfUp(2.5) = %d, roundHalfUp(2.49) = %d", roundHalfUp(2.5), roundHalfUp(2.49))
-	}
-}
-
-func TestOpsAddsTheCoderAndVerifierOfOneTicket(t *testing.T) {
-	t.Parallel()
-	usage := map[string]int{"output_tokens": 100}
-	of := func(title, start, end string) opsSession {
-		return opsSessionOf(t, map[string]any{"type": "custom-title", "customTitle": title},
-			assistantStep("m1", start, usage, "end_turn"), assistantStep("m2", end, usage, "end_turn"))
-	}
-	costs := costPerTicket([]opsSession{
-		of("☕️ 🔧 FRM-9 code: x", "2026-10-07T10:00:00Z", "2026-10-07T10:10:00Z"),
-		of("☕️ 🔎 FRM-9 verify: #1", "2026-10-07T11:00:00Z", "2026-10-07T11:05:00Z"),
-	})
-	if want := `[{"ticket":"FRM-9","tokens":400,"wall_ms":900000}]`; marshal(costs) != want {
-		t.Errorf("costs %s, want %s", marshal(costs), want)
 	}
 }
 
@@ -711,19 +629,5 @@ func TestAuditCountsASkillCallInTheOpeningRows(t *testing.T) {
 				t.Error("the brief's ticket went unread: its check is missing")
 			}
 		})
-	}
-}
-
-func TestOpsRoleReadsOldSkillIDs(t *testing.T) {
-	t.Parallel()
-	for id, want := range map[string]string{
-		"x:crew-codie":       "codie",
-		"x:crew-coder":       "codie", // read-both
-		"x:crew-sixth-sense": "sixth-sense",
-		"x:crew-verifier":    "sixth-sense", // read-both
-	} {
-		if got := opsRole("/tmp", id, "a.jsonl", "untitled"); got != want {
-			t.Errorf("opsRole(%s) = %s, want %s", id, got, want)
-		}
 	}
 }

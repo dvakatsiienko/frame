@@ -1305,27 +1305,6 @@
     },
     {
       "flags": {
-        "days": {
-          "description": "transcripts touched in this many days (default 7)",
-          "type": "string",
-          "value": "n"
-        },
-        "min-kb": {
-          "description": "skip transcripts smaller than this many kilobytes (default 200)",
-          "type": "string",
-          "value": "kb"
-        }
-      },
-      "name": "fleet ops",
-      "needsApply": false,
-      "purpose": "agent ops off the transcripts: tokens and wall time per ticket, clio's code edits, boot cost",
-      "replaces": ["script/agent-ops.ts"],
-      "touches": [
-        "~/.claude/projects/ — the session transcripts, one level deep"
-      ]
-    },
-    {
-      "flags": {
         "keep": {
           "description": "answer a crossing of every kind at once: keep this part, re-seeding its size to today and counting fixes and turns from now",
           "type": "string",

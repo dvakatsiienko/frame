@@ -243,7 +243,7 @@ func transcriptCounts(start time.Time, knowledge []string) flowTranscripts {
 	for _, file := range knowledge {
 		reads[file] = 0
 	}
-	for _, path := range sessionFiles(start, 0) {
+	for _, path := range sessionFiles(start) {
 		lines := transcriptLines(path)
 		joined := bytes.Join(lines, []byte("\n"))
 		if !bytes.Contains(joined, []byte("--safe-mode")) && !bytes.Contains(joined, []byte(`"Skill"`)) && !bytes.Contains(joined, []byte("docs/knowledge/")) {

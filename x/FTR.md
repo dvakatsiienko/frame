@@ -954,12 +954,7 @@
   - then the board's last line counts `how-you-work.md` reads (`57 of 58 read before first edit`), `crew-dna` and the ticket read above it, every miss row above those names the file and the session, and a miss exits 1
   - given a session older than a checked file, then that file reads n/a; given a session with no edit, then it is no miss; a transcript row seen twice counts once; a compaction misses only when an edit follows it before a re-read of `how-you-work.md`; a read is a `Read`, a Bash statement opening on a `cat`-like verb, each path read through the `cd`s before it, no heredoc line counting, or a `Skill` load of `x:crew-dna`; a file of that name outside a skills dir credits nothing; the ticket read names a ticket of the brief
   - decision: a retro is a count, never a miss or an edit, since 0 lines is a valid retro; a bare `x fleet audit` stays free for a whole-fleet audit later
-- ✅ `x fleet ops` prices the agents' work
-  - given the session transcripts of the last `--days` (default 7) of at least `--min-kb` (default 200)
-  - when `x fleet ops` runs
-  - then it prints tokens and wall time per ticket (codie + sixth sense, each step once), clio's code edits per session, and the cost of a clio boot (full and mini), each with its median
-  - decision: no size-miss section: its guessed XS 80 and S 400 turn lines sat far under the measured S median, so every halt printed false misses (dima's o42, FRM-572)
-- ✅ a bad `--days` or `--min-kb` exits 2 with the command that works
+- ✅ a bad `--days` exits 2 with the command that works
 - ✅ `x fleet growth` names a part of the fleet that outgrew its sign (FRM-590)
   - given the tracked files of each cc mod, herdr mod, skill and `x` verb family, in lines with their tests, and a baseline under `~/.local/state/x/fleet-growth/`
   - when `x fleet growth --json` runs
