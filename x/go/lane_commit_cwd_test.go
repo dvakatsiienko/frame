@@ -71,6 +71,15 @@ func TestCommitRefusesARootPathRunFromASubfolder(t *testing.T) {
 					t.Errorf("the refusal does not name %q:\n%s", name, got.stdout)
 				}
 			}
+			if strings.Contains(got.next, "<msg-file>") {
+				t.Errorf("next %q does not name the message it was given", got.next)
+			}
+			if strings.Contains(got.next, "<") {
+				return
+			}
+			if again := xIn(t, filepath.Join(dir, "sub"), nil, strings.Fields(strings.TrimPrefix(got.next, "x "))...); again.code != 0 {
+				t.Errorf("%s: exit %d, want the root's file committed\n%s", got.next, again.code, again.stdout)
+			}
 		})
 	}
 }

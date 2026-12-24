@@ -392,7 +392,7 @@ func TestAHeredocIsAPipe(t *testing.T) {
 	w.must()
 	w.move("two")
 	c := exec.Command("bash", "-c", `"$0" linear body FRM-1 --set /dev/stdin <<<"three"`, xbin)
-	c.Env = append(asCaller(t, append(cleanEnv(), "X_TEST=1", "X_STATE="+w.state, "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+w.URL), "coordinator"), "CLAUDECODE=1")
+	c.Env = append(asCaller(t, append(cleanEnv(), "X_TEST=1", "X_SESSIONS="+t.TempDir(), "X_STATE="+w.state, "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+w.URL), "coordinator"), "CLAUDECODE=1")
 	out, _ := c.Output()
 	if !strings.Contains(string(out), "--to "+w.cache()+".theirs") {
 		t.Errorf("no file stands beside /dev/stdin: %s", out)

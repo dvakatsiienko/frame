@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -39,7 +40,8 @@ pr) case "$2 $*" in
 	view*'--json body'*) cat "$d/body"; if [ -n "$FAKE_GH_MANGLE" ]; then echo mangled; fi ;;
 	view*) cat "$d/pr.json" ;;
 	edit*--add-label*) if [ -n "$FAKE_GH_ADD_FAIL" ]; then echo 'HTTP 502' >&2; exit 1; fi ;;
-	edit*--body-file*) for a; do last=$a; done; cp "$last" "$d/body" ;;
+	edit*--remove-label*) if [ -n "$FAKE_GH_REMOVE_FAIL" ]; then echo 'HTTP 502' >&2; exit 1; fi ;;
+	edit*--body-file*) if [ -n "$FAKE_GH_BODY_FAIL" ]; then echo 'HTTP 502' >&2; exit 1; fi; for a; do last=$a; done; cp "$last" "$d/body" ;;
 	esac ;;
 esac
 `)
@@ -289,6 +291,41 @@ func TestReviewNamesTheRemovedLabelWhenTheAddFails(t *testing.T) {
 	}
 	if !strings.Contains(got.stdout, "the label came off #7 and did not go back on") || got.next != "gh pr view 7 --json labels" {
 		t.Errorf("the failure does not name the removed label: %s", got.stdout)
+	}
+}
+
+// gh tells a lost answer from a refusal in words alone, so each failed write looks at what stands first
+func TestALostWriteThroughGhLooksFirst(t *testing.T) {
+	t.Parallel()
+	body := filepath.Join(t.TempDir(), "body.md")
+	write(t, body, "what changed\n")
+	for _, c := range []struct {
+		fails, next string
+		args        []string
+	}{
+		{"FAKE_GH_REMOVE_FAIL=1", "gh pr view 7 --json labels", []string{"lane", "review", "--apply", "7"}},
+		{"FAKE_GH_BODY_FAIL=1", "gh pr view 7 --json body", []string{"lane", "pr-body", "7", body, "--apply"}},
+	} {
+		env, _ := fakeGh(t, []string{`{"run_number":2,"head_branch":"other","head_sha":"` + headSha + `","status":"completed","conclusion":"success"}`})
+
+		got := xIn(t, t.TempDir(), append(env, c.fails), c.args...)
+
+		if got.code != 1 || got.next != c.next || !strings.Contains(got.stdout, "it may have landed") {
+			t.Errorf("%s: exit %d, next %q, want %q\n%s", c.fails, got.code, got.next, c.next, got.stdout)
+		}
+	}
+}
+
+// a token that never came sent no write, so the way on is the token's own
+func TestAWriteWithNoTokenClaimsNoLanding(t *testing.T) {
+	// serial: the write reads its keys from the env
+	t.Setenv("X_TEST", "1")
+	t.Setenv("X_KEYS", keysFixture(t, map[string]string{}))
+
+	fail, ok := errors.AsType[*Fail](ghCodieWrite("a look", "pr", "edit", "7"))
+
+	if !ok || fail.Next == "a look" || strings.Contains(fail.Msg, "may have landed") {
+		t.Errorf("got %+v, want the token's own failure", fail)
 	}
 }
 

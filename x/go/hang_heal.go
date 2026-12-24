@@ -591,7 +591,7 @@ func herdrDialogAt(pid int) herdrDialog {
 	if bin == "" {
 		return herdrDialog{}
 	}
-	listed, err := exec.Command(bin, "ls", "--json").Output()
+	listed, err := herdrCall(bin, nil, "ls", "--json")
 	var all struct {
 		Terminals []struct {
 			Address string `json:"address"`
@@ -605,7 +605,7 @@ func herdrDialogAt(pid int) herdrDialog {
 		if t.Status != "blocked" {
 			continue
 		}
-		got, err := exec.Command(bin, "get", t.Address, "--json").Output()
+		got, err := herdrCall(bin, nil, "get", t.Address, "--json")
 		var one struct {
 			Pid        int               `json:"pid"`
 			Name       string            `json:"name"`
@@ -616,6 +616,9 @@ func herdrDialogAt(pid int) herdrDialog {
 			Status *struct {
 				Msg string `json:"msg"`
 			} `json:"status"`
+		}
+		if errors.Is(err, errHerdrLate) {
+			return herdrDialog{}
 		}
 		if err != nil || json.Unmarshal(got, &one) != nil || one.Status == nil {
 			continue

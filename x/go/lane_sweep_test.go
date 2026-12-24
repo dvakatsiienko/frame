@@ -272,11 +272,18 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 			if !strings.Contains(got.stdout, c.says) || strings.Contains(got.stdout, "✅ sweep") != (c.says != "") {
 				t.Errorf("want «%s» on the sweep's own line, and no line of its own when all went:\n%s", c.says, got.stdout)
 			}
-			isRed := false
+			isRed, isSaid := false, false
 			var answer struct{ Data struct{ Left []landedChore } }
 			_ = json.Unmarshal([]byte(got.stdout), &answer)
 			for _, chore := range answer.Data.Left {
+				if chore.Name == "sweep" {
+					isSaid = strings.Contains(chore.Detail, c.says) && chore.Fix == "x lane decamp --sweep"
+					continue
+				}
 				isRed = isRed || c.branch != "" && strings.Contains(chore.Detail, c.branch) || strings.Contains(chore.Detail, other)
+			}
+			if want := c.says == "the sweep did not finish"; isSaid != want {
+				t.Errorf("the failed sweep stands among the chores left: %v, want %v\n%s", isSaid, want, got.stdout)
 			}
 			if isRed != c.isRed {
 				t.Errorf("the branch holds this landing: %v, want %v\n%s", isRed, c.isRed, got.stdout)

@@ -410,3 +410,140 @@ func TestAnOntoRerunOutlivesAFollowThatDidNotStart(t *testing.T) {
 		t.Fatalf("exits %d then %d, above main %q:\n%s", dirty.code, got.code, subjectsAboveMain(t, w), got.stdout)
 	}
 }
+
+// mergeWithWork merges main into the layer and adds a file by hand inside the merge commit
+func mergeWithWork(t *testing.T, w *rebaseWorld) {
+	t.Helper()
+	gitT(t, w.clone, "fetch", "-q", "origin")
+	gitT(t, w.clone, "merge", "-q", "--no-ff", "--no-commit", "origin/main")
+	write(t, filepath.Join(w.clone, "inside.txt"), "work\n")
+	gitT(t, w.clone, "add", "inside.txt")
+	gitT(t, w.clone, "commit", "-q", "-m", "merge with work")
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	w.mainMoves(t, "later.txt", "later\n")
+}
+
+// a rebase flattens a merge and leaves out what a hand put into it: said on the first run and on a rerun, refused once a reset took it
+func TestARebaseSaysWhatAMergeCommitHeld(t *testing.T) {
+	t.Parallel()
+	for _, how := range []string{"a clean run", "a failed push", "a reset"} {
+		t.Run(how, func(t *testing.T) {
+			t.Parallel()
+			w, _ := layerOffSquash(t)
+			mergeWithWork(t, w)
+			if how != "a clean run" {
+				failPushOnce(t, w)
+				w.run(t, "--apply")
+			}
+			if how == "a reset" {
+				gitT(t, w.clone, "reset", "-q", "--hard", "ORIG_HEAD")
+				gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+			}
+
+			got := w.run(t, "--apply")
+
+			if how == "a reset" {
+				if got.code != 1 || !strings.Contains(envelopeOf(got).Error, "«merge with work»") || !strings.HasPrefix(got.next, "git show --remerge-diff ") {
+					t.Fatalf("exit %d, next %q, want the merge named and nothing pushed:\n%s", got.code, got.next, got.stdout)
+				}
+				return
+			}
+			if got.code != 0 || !isPushed(t, w) || !strings.Contains(jsonOf(got.data["dropped"]), "«merge with work»") {
+				t.Fatalf("exit %d, want it pushed and the merge's own work named:\n%s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
+// main once took the change and took it back, so its patch there vouches for nothing
+func TestARerunNamesACommitMainTookBack(t *testing.T) {
+	t.Parallel()
+	w, _ := layerOffSquash(t)
+	commitT(t, w, "a.txt", "a\n", "add a")
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	was := remoteHead(t, w, "codie/x-2")
+	w.mainMoves(t, "a.txt", "a\n")
+	gitT(t, w.side, "revert", "--no-edit", "HEAD")
+	gitT(t, w.side, "push", "-q", "origin", "main")
+	failPushOnce(t, w)
+	w.run(t, "--apply")
+	gitT(t, w.clone, "reset", "-q", "--hard", "ORIG_HEAD")
+	gitT(t, w.clone, "reset", "-q", "--hard", was+"~1")
+
+	got := w.run(t, "--apply")
+
+	if msg := envelopeOf(got).Error; got.code != 1 || remoteHead(t, w, "codie/x-2") != was || !strings.Contains(msg, "«add a»") {
+		t.Fatalf("exit %d, want the lost commit refused:\n%s", got.code, got.stdout)
+	}
+}
+
+// a reset while the rebase stood paused loses what it had replayed, though git finishes it all the same; a skip is told apart
+func TestARerunRefusesAResetInsideThePausedRebase(t *testing.T) {
+	t.Parallel()
+	// a reset to where the pause stands takes back the conflict alone, as a skip does
+	for _, c := range []struct {
+		to                string
+		isLost, isAmended bool
+	}{{"origin/main", true, false}, {"origin/main", true, true}, {"HEAD", false, false}} {
+		to, isLost := c.to, c.isLost
+		w, _ := layerOffSquash(t)
+		commitT(t, w, "clash.txt", "the layer's line\n", "clashes")
+		commitT(t, w, "own.txt", "own\n", "its own")
+		gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+		was := remoteHead(t, w, "codie/x-2")
+		w.mainMoves(t, "clash.txt", "main's line\n")
+		w.run(t, "--apply")
+		gitT(t, w.clone, "reset", "-q", "--hard", to)
+		gitT(t, w.clone, "-c", "core.editor=true", "rebase", "--continue")
+		// git's finished head leaves the branch, and the reset stays what it was
+		if c.isAmended {
+			gitT(t, w.clone, "commit", "-q", "--amend", "-m", "its own, said better")
+		}
+
+		got := w.run(t, "--apply")
+
+		if isLost && (got.code != 1 || remoteHead(t, w, "codie/x-2") != was || !strings.Contains(envelopeOf(got).Error, "«the layer's change»")) {
+			t.Errorf("reset to %s: exit %d, want what it took named and nothing pushed:\n%s", to, got.code, got.stdout)
+		}
+		if !isLost && (got.code != 0 || !isPushed(t, w) || !strings.Contains(jsonOf(got.data["dropped"]), "«clashes»")) {
+			t.Errorf("reset to %s: exit %d, want it pushed and the commit left out named:\n%s", to, got.code, got.stdout)
+		}
+	}
+}
+
+// a record left behind says nothing of a branch pushed by hand since, of a new one under its name, or after a rebase that never started
+func TestAStaleRecordNeverRefusesALawfulBranch(t *testing.T) {
+	t.Parallel()
+	for _, how := range []string{"pushed by hand", "a new branch", "never started"} {
+		t.Run(how, func(t *testing.T) {
+			t.Parallel()
+			w, _ := layerOffSquash(t)
+			commitT(t, w, "debug.txt", "debug\n", "debug")
+			if how == "never started" {
+				write(t, filepath.Join(w.clone, "layer.txt"), "half an edit\n")
+				w.run(t, "--apply")
+				gitT(t, w.clone, "checkout", "-q", "--", "layer.txt")
+			} else {
+				gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+				failPushOnce(t, w)
+				w.run(t, "--apply")
+			}
+			if how == "a new branch" {
+				gitT(t, w.clone, "switch", "-q", "--detach", "origin/main")
+				gitT(t, w.clone, "branch", "-q", "-D", "codie/x-2")
+				gitT(t, w.clone, "push", "-q", "origin", ":codie/x-2")
+				gitT(t, w.clone, "switch", "-q", "-c", "codie/x-2")
+			} else {
+				gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+			}
+			if how == "pushed by hand" {
+				gitT(t, w.clone, "push", "-q", "--force", "origin", "codie/x-2")
+			}
+			commitT(t, w, "new.txt", "new\n", "new work")
+
+			if got := w.run(t, "--apply"); got.code != 0 || !isPushed(t, w) || strings.Contains(subjectsAboveMain(t, w), "debug") {
+				t.Fatalf("exit %d, above main %q:\n%s", got.code, subjectsAboveMain(t, w), got.stdout)
+			}
+		})
+	}
+}

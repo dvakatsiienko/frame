@@ -227,7 +227,7 @@ func heldFail(held []heldPath, retry commitRetry) *Fail {
 	}
 	next := "ask the holder to commit it, then " + retry.verb + retry.head + " -- " + retry.paths
 	if len(free) > 0 {
-		next = retry.verb + retry.head + " -- " + strings.Join(free, " ")
+		next = retry.verb + retry.head + " -- " + quoteAll(free)
 	}
 	return &Fail{Refused: true, Msg: strings.Join(msg, "\n") + "\nnothing committed — commit only what this session holds", Next: next}
 }

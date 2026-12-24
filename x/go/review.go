@@ -172,19 +172,19 @@ func laneReview(r *Run, _ []string, _ Flags, plan any) (any, error) {
 		return reading, nil
 	}
 	n, head, judged := reading.PR, reading.Head, reading.Judged
+	look := "gh pr view " + n + " --json labels"
 	if err := r.Step("request", "re-labelling "+reviewLabel, func() (string, error) {
 		// a label already on the pr fires no event: only a fresh add starts a round
 		removed := slices.Contains(reading.labels, label{reviewLabel})
 		if removed {
-			if err := ghCodieOK("pr", "edit", n, "--remove-label", reviewLabel); err != nil {
+			if err := ghCodieWrite(look, "pr", "edit", n, "--remove-label", reviewLabel); err != nil {
 				return "", err
 			}
 		}
-		if err := ghCodieOK("pr", "edit", n, "--add-label", reviewLabel); err != nil {
+		if err := ghCodieWrite(look, "pr", "edit", n, "--add-label", reviewLabel); err != nil {
 			if failed, ok := errors.AsType[*Fail](err); ok && removed {
 				failed.Msg = "the label came off #" + n + " and did not go back on, so the pr holds no review label: " + failed.Msg
-				failed.Msg += "\nlook first, the add may have landed; when it did not: gh pr edit " + n + " --add-label '" + reviewLabel + "'"
-				failed.Next = "gh pr view " + n + " --json labels"
+				failed.Msg += "\nwhen it did not: gh pr edit " + n + " --add-label '" + reviewLabel + "'"
 			}
 			return "", err
 		}
@@ -232,7 +232,7 @@ func prBody(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	fields := plan.(ordered)
 	n, file := fields[0].value.(string), fields[3].value.(string)
 	if err := r.Step("write", "gh pr edit as x-codie-cc", func() (string, error) {
-		return "#" + n, ghCodieOK("pr", "edit", n, "--body-file", file)
+		return "#" + n, ghCodieWrite("gh pr view "+n+" --json body", "pr", "edit", n, "--body-file", file)
 	}); err != nil {
 		return nil, err
 	}
@@ -374,7 +374,15 @@ func ghCodie(args ...string) (result, error) {
 	return got, err
 }
 
-func ghCodieOK(args ...string) error { _, err := ghCodie(args...); return err }
+// ghCodieWrite is a write through gh, whose lost answer reads like a refusal, so its next is a look at what stands
+func ghCodieWrite(look string, args ...string) error {
+	got, err := ghRaw(args...)
+	if err == nil && !got.ok {
+		return &Fail{Msg: "gh " + strings.Join(args[:min(2, len(args))], " ") + " failed — its output is above; it may have landed all the same, so look before a second try",
+			Next: look, Log: nonBlank(got.log)}
+	}
+	return err
+}
 
 // ghRaw leaves a failed gh in the result, for a caller that reads its words
 func ghRaw(args ...string) (result, error) {

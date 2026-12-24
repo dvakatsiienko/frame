@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,7 @@ func commitPaths(tree string, call commitCall) ([]string, error) {
 	} else if shown, _ := git("rev-parse", "--show-prefix"); shown.ok {
 		prefix = shown.out
 	}
-	return rootPaths(tree, prefix, call.paths)
+	return rootPaths(tree, prefix, commitRetryLines(call))
 }
 
 // prefixInside is where cwd sits under tree, ending in a slash, "" at the root or outside it: with --repo the run enters that
@@ -39,19 +40,19 @@ func prefixInside(tree, cwd string) string {
 // rootPaths turns each path the caller typed from a subfolder (prefix, ending in a slash) into its repo-root form, as git
 // resolves a pathspec from the cwd. when the cwd reading carries no change and the root reading does, the call is refused
 // naming both: the caller wrote a root path from a subfolder, and neither reading is picked silently
-func rootPaths(tree, prefix string, paths []string) ([]string, error) {
+func rootPaths(tree, prefix string, retry commitRetry) ([]string, error) {
 	changed := func(path string) bool {
 		status, _ := gitIn(tree, "status", "--porcelain", "--untracked-files=all", "--", path)
 		return status.out != ""
 	}
-	out := make([]string, len(paths))
-	for i, typed := range paths {
+	out := make([]string, len(retry.typed))
+	for i, typed := range retry.typed {
 		if rest, fromTop := strings.CutPrefix(typed, ":/"); fromTop {
 			out[i] = pathspecOf(strings.TrimPrefix(filepath.Clean("/"+rest), "/"))
 			continue
 		}
 		if typed == "" || strings.HasPrefix(typed, ":") {
-			return nil, usageFail(fmt.Sprintf("%q is git's pathspec magic, which the checks before a commit do not read", typed), "x lane commit <msg-file> -- <plain paths, or :/<path from the repo root>>")
+			return nil, usageFail(fmt.Sprintf("%q is git's pathspec magic, which the checks before a commit do not read", typed), retry.verb+retry.head+" -- <plain paths, or :/<path from the repo root>>")
 		}
 		if filepath.IsAbs(typed) {
 			out[i] = absoluteToRoot(tree, typed)
@@ -60,8 +61,8 @@ func rootPaths(tree, prefix string, paths []string) ([]string, error) {
 		fromCwd, fromRoot := filepath.ToSlash(filepath.Join(prefix, typed)), filepath.ToSlash(filepath.Clean(typed))
 		if fromRoot != fromCwd && !changed(fromCwd) && changed(fromRoot) {
 			return nil, &Fail{Refused: true,
-				Msg:  typed + " run from " + strings.TrimSuffix(prefix, "/") + "/ reads " + fromCwd + ", which has no change; " + fromRoot + " from the repo root does. a path resolves from the cwd, like git",
-				Next: "x lane commit <msg-file> -- " + fromRoot + " from the repo root, or the path as the cwd sees it"}
+				Msg:  typed + " run from " + strings.TrimSuffix(prefix, "/") + "/ reads " + fromCwd + ", which has no change; " + fromRoot + " from the repo root does. a path resolves from the cwd, like git; :/ names one from the root",
+				Next: retry.with(typed, ":/"+fromRoot)}
 		}
 		out[i] = pathspecOf(fromCwd)
 	}
@@ -99,7 +100,7 @@ func absoluteToRoot(tree, typed string) string {
 
 // a path gone from both the tree and the index (the old side of a mv) kills `add`,
 // so stage only what exists and let the index carry the removal
-func sortCommitPaths(call commitCall, paths []string) (present, named []string, err error) {
+func sortCommitPaths(call commitCall, retry commitRetry, paths []string) (present, named []string, err error) {
 	for _, path := range paths {
 		named = append(named, path)
 		if exists(path) || ok(git("ls-files", "--error-unmatch", "--", path)) {
@@ -108,13 +109,13 @@ func sortCommitPaths(call commitCall, paths []string) (present, named []string, 
 			// a racing commit (the pocket hook's) already landed this delete: nothing is left to commit for it. HEAD can't be
 			// asked for a glob, so a delete staged under one is read off the index
 			named = named[:len(named)-1]
-		} else if words := strings.Fields(path); len(words) > 1 && !ok(git("cat-file", "-e", "HEAD:"+path)) {
+		} else if typed := cmp.Or(retry.typedAs[path], path); len(strings.Fields(typed)) > 1 && !ok(git("cat-file", "-e", "HEAD:"+path)) {
 			// zsh hands a quoted "$paths" over as one argument; «nothing staged» hid that (2026-10-18)
 			return nil, nil, usageFail(fmt.Sprintf("%q names no file: the path list arrived as one word", path),
-				"x lane commit "+call.msgFile+" -- "+strings.Join(words, " "))
+				retry.with(typed, strings.Fields(typed)...))
 		} else if call.dry {
 			// a dry run's index holds HEAD, so a path it cannot find matches nothing a real commit could take
-			return nil, nil, &Fail{Refused: true, Msg: "pathspec " + path + " matches no file: a real commit refuses it", Next: "x lane commit --dry " + call.msgFile + " -- <paths that exist>"}
+			return nil, nil, &Fail{Refused: true, Msg: "pathspec " + path + " matches no file: a real commit refuses it", Next: "x lane commit --dry " + quote(call.msgFile) + " -- <paths that exist>"}
 		}
 	}
 	// with no path after it git reads the whole index, a peer's staged file too; a merge is concluded with no path on purpose

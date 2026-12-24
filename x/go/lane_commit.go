@@ -86,11 +86,11 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	if err := peerHoldsStep(r, tree, paths, retry); err != nil {
 		return nil, err
 	}
-	present, paths, err := sortCommitPaths(call, paths)
+	present, paths, err := sortCommitPaths(call, retry, paths)
 	if err != nil {
 		return nil, err
 	}
-	waited, err := stageCommit(r, tree, present, paths)
+	waited, err := stageCommit(r, tree, retry, present, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -122,5 +122,5 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 	if stopped != nil {
 		return nil, stopped
 	}
-	return reportCommit(r, commitDone{sha, tree, present, bumped, waited + took})
+	return reportCommit(r, commitDone{sha, tree, call.repo, present, bumped, waited + took})
 }

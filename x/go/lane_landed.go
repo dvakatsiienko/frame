@@ -12,6 +12,8 @@ import (
 type landedLine struct {
 	name, detail, fix string
 	ok                bool
+	// a line that holds no landing and still leaves work
+	isChore bool
 }
 
 func (l landedLine) String() string {
@@ -279,7 +281,7 @@ func landedDone(r *Run, lines []landedLine) any {
 	printed, left := []string{}, []landedChore{}
 	for _, line := range lines {
 		printed = append(printed, line.String())
-		if !line.ok {
+		if !line.ok || line.isChore {
 			left = append(left, landedChore{line.name, line.detail, line.fix})
 		}
 	}

@@ -567,13 +567,22 @@ func nameOf(words []string) string {
 	return strings.Join(words, " ")
 }
 
-var plainArg = regexp.MustCompile(`^[\w@%+=:,./-]+$`)
+// a leading = is a command's path to zsh
+var plainArg = regexp.MustCompile(`^[\w@%+:,./-][\w@%+=:,./-]*$`)
 
 func quote(arg string) string {
 	if plainArg.MatchString(arg) {
 		return arg
 	}
 	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
+}
+
+func quoteAll(args []string) string {
+	quoted := make([]string, len(args))
+	for i, arg := range args {
+		quoted[i] = quote(arg)
+	}
+	return strings.Join(quoted, " ")
 }
 
 func confirmCommand(verb Verb, args []string, flags Flags) string {

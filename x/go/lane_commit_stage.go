@@ -29,7 +29,7 @@ func refuseHeld(tree string, paths []string, retry commitRetry) error {
 }
 
 // the named paths formatted, a mod among them validated, then staged
-func stageCommit(r *Run, tree string, present, paths []string) (waited time.Duration, err error) {
+func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string) (waited time.Duration, err error) {
 	if err := r.Step("format", "oxc-polish on the named paths", func() (string, error) {
 		return format(tree, onDisk(present)), nil
 	}); err != nil {
@@ -52,14 +52,14 @@ func stageCommit(r *Run, tree string, present, paths []string) (waited time.Dura
 			}
 		}
 		if !midMerge("") && ok(git(append([]string{"diff", "--cached", "--quiet", "--"}, paths...)...)) {
-			return "", nothingStaged(paths)
+			return "", nothingStaged(paths, retry)
 		}
 		return withWait(waited, fmt.Sprintf("%s: %s", plural(len(present), "path"), strings.Join(present, ", "))), nil
 	})
 	return waited, err
 }
 
-func nothingStaged(paths []string) *Fail {
+func nothingStaged(paths []string, retry commitRetry) *Fail {
 	return &Fail{Refused: true, Msg: "nothing staged under " + strings.Join(paths, ", ") + " (repo-root paths) — empty diff, no commit",
-		Next: "x lane commit <msg-file> -- <paths that changed>"}
+		Next: retry.verb + retry.head + " -- <paths that changed>"}
 }

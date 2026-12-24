@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -119,6 +120,54 @@ func TestARenameWaitsForAHerdrThatDidNotAnswer(t *testing.T) {
 				t.Errorf("exit %d, hc told %q: want the tab and the name once herdr answered\n%s", synced.code, sent, synced.stdout)
 			}
 		})
+	}
+}
+
+// herdr-app silent is asked again like hc, and a call that never ends is cut, so neither leaves a name behind nor holds the sync
+func TestASyncOutlivesASilentWindowAndAHangingCall(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, cli, bin, verb, first string }{
+		{"herdr-app is silent", "X_HERDR_APP", "herdr-app", "", "exit 1"},
+		{"herdr-app hangs", "X_HERDR_APP", "herdr-app", "", "sleep 30"},
+		{"hc hangs", "X_HC", "hc", "", "sleep 30"},
+		{"hc hangs as it makes the tab", "X_HC", "hc", "label", "sleep 30"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, c.verb == "label", 0)
+			real := filepath.Join(filepath.Dir(w.tabs), c.bin)
+			late := filepath.Join(t.TempDir(), "late")
+			write(t, late, `#!/bin/sh
+case "$1" in `+cmp.Or(c.verb, "*")+`) ;; *) exec "`+real+`" "$@" ;; esac
+n=$(cat "$0.n" 2>/dev/null || echo 0); echo $((n+1)) > "$0.n"
+[ "$n" -lt 2 ] && `+c.first+`
+exec "`+real+`" "$@"
+`)
+			if err := os.Chmod(late, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			start := time.Now()
+
+			got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), c.cli+"="+late, "X_HERDR_DEADLINE=1", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+			sent, tabs := readOr(w.hcLog, ""), readOr(w.tabs, "")
+			if took := time.Since(start); got.code != 0 || took > 15*time.Second || !strings.Contains(sent, "send t9 /rename ") || !strings.Contains(tabs, `"name":"⚡ ⭐ starry | chores"`) {
+				t.Errorf("exit %d in %s, hc told %q, herdr-app %q: want both names once herdr answered\n%s", got.code, took, sent, tabs, got.stdout)
+			}
+		})
+	}
+}
+
+// a screen that never reads is a silent herdr, no draft of his: a sync that took it for one asked as long as the thread lived
+func TestASyncEndsOnAScreenThatNeverReads(t *testing.T) {
+	t.Parallel()
+	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
+	start := time.Now()
+
+	got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), "SILENT_VERB=read", "SILENT=1000", "X_HERDR_SILENCE=0.3", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+	if took := time.Since(start); got.code != 1 || took > 10*time.Second || readOr(w.hcLog, "") != "" {
+		t.Errorf("exit %d after %s, hc told %q: want it to end once herdr stayed silent, with nothing sent\n%s", got.code, took, readOr(w.hcLog, ""), got.stdout)
 	}
 }
 

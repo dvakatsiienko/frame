@@ -34,14 +34,14 @@ func readCommitCall(args []string, flags Flags) (call commitCall, err error) {
 	}
 	call.bumpName, _ = flags["bump"].(string)
 	if len(call.paths) == 0 && call.bumpName == "" {
-		return call, usageFail("no paths — name what goes into the commit", "x lane commit "+call.msgFile+" -- <paths…>")
+		return call, usageFail("no paths — name what goes into the commit", "x lane commit "+quote(call.msgFile)+" -- <paths…>")
 	}
 	call.message, _ = filepath.Abs(call.msgFile)
 	call.startCwd, _ = os.Getwd()
 	call.repo, _ = flags["repo"].(string)
 	if call.repo != "" {
 		if call.dry {
-			return call, usageFail("--dry reads this tree's hook, never another repo's", "x lane commit --dry "+call.msgFile+" -- <paths…>")
+			return call, usageFail("--dry reads this tree's hook, never another repo's", "x lane commit --dry "+quote(call.msgFile)+" -- <paths…>")
 		}
 		if err := enterMain(call.repo); err != nil {
 			return call, err
@@ -62,7 +62,7 @@ type commitRetry struct {
 func commitRetryLines(call commitCall) commitRetry {
 	bumpFlag := ""
 	if call.bumpName != "" {
-		bumpFlag = "--bump " + call.bumpName + " "
+		bumpFlag = "--bump " + quote(call.bumpName) + " "
 	}
 	verb := "x lane commit "
 	if call.repo != "" {
@@ -71,7 +71,20 @@ func commitRetryLines(call commitCall) commitRetry {
 	if call.dry {
 		verb += "--dry "
 	}
-	return commitRetry{verb: verb, head: bumpFlag + call.msgFile, paths: strings.Join(call.paths, " "), typed: call.paths, typedAs: map[string]string{}}
+	return commitRetry{verb: verb, head: bumpFlag + quote(call.msgFile), paths: quoteAll(call.paths), typed: call.paths, typedAs: map[string]string{}}
+}
+
+// the call with other words in one path's place, as the caller types it
+func (retry commitRetry) with(typed string, words ...string) string {
+	var paths []string
+	for _, path := range retry.typed {
+		if path == typed {
+			paths = append(paths, words...)
+		} else {
+			paths = append(paths, path)
+		}
+	}
+	return retry.verb + retry.head + " -- " + quoteAll(paths)
 }
 
 // all after the verb
@@ -181,10 +194,10 @@ func midOperation() bool {
 // what stops a dry run before it waits for its turn
 func dryRefusal(tree string, call commitCall) error {
 	if call.dry && !exists(filepath.Join(tree, gateCopyRun)) {
-		return usageFail("--dry reads a frame-shaped hook: this tree has no "+gateCopyRun, "x lane commit "+call.msgFile+" -- <paths…>")
+		return usageFail("--dry reads a frame-shaped hook: this tree has no "+gateCopyRun, "x lane commit "+quote(call.msgFile)+" -- <paths…>")
 	}
 	if call.dry && midOperation() {
-		return usageFail("--dry cannot mirror a commit mid-merge, mid-cherry-pick, mid-revert or mid-rebase", "x lane commit "+call.msgFile+" -- <paths…>")
+		return usageFail("--dry cannot mirror a commit mid-merge, mid-cherry-pick, mid-revert or mid-rebase", "x lane commit "+quote(call.msgFile)+" -- <paths…>")
 	}
 	return nil
 }

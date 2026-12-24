@@ -220,9 +220,9 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 	return trees
 }
 
-// a sweep that fails never holds a landing, and never goes unsaid
+// a sweep that fails never holds a landing, and never goes unsaid: it stands among the chores left
 func sweepFailed(said, why string) landedLine {
-	return landedLine{name: "sweep", ok: true, detail: "⚠ " + said + ": " + oneLine(why)}
+	return landedLine{name: "sweep", ok: true, isChore: true, detail: "⚠ " + said + ": " + oneLine(why), fix: "x lane decamp --sweep"}
 }
 
 func branchLine(plan *landedPlan, merged mergedRead) (line landedLine, stands bool) {
