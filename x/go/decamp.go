@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,13 @@ func linkedWorktree(path string) (tree, main string, err error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", "", err
+	}
+	if _, err := os.Stat(abs); errors.Is(err, fs.ErrNotExist) {
+		why := "no such folder"
+		if trees, _ := treesOf(""); slices.ContainsFunc(trees, func(e worktreeEntry) bool { return e.path == abs || e.path == realPathOf(abs) }) {
+			why = folderGoneStay
+		}
+		return "", "", &Fail{IsUsage: true, Msg: home(abs) + ": " + why, Next: "git worktree list"}
 	}
 	common, err := mustGitIn(abs, "rev-parse", "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
@@ -369,7 +377,7 @@ func decamp(r *Run, _ []string, flags Flags, plan any) (any, error) {
 				note = mergedLaneBranchNote(main, branch)
 			} else {
 				_, _ = gitIn(main, "fetch", "-q", "origin", "main")
-				why, tips := branchStay(main, branch, "main does not hold", func(sha string) bool { return onMain(main, sha) })
+				why, tips := finishedBranchStay(asDima, main, branch, nil, originNow(main))
 				note = branch + " stays: " + why
 				if why == "" {
 					note, _ = branchDrop(main, branch, tips)

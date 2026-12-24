@@ -28,9 +28,17 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 
 - date · commit · the test · had a green piece? · minutes main stood red · what would have caught it
 
+- 2026-12-23 · c323d146 · a spawn with no timeout in a test file · «?» · 9 · the file's own check, which a commit past 10 s owes to the piece
+- 2026-12-23 · 973a3c02 · «every name of the store is guarded», a store emoji typed by hand, red over three landings · «?» · 21 · the same test at the piece's end
+- 2026-12-23 · b56d5c15 · no test: npm did not hold the renovate version asked for · not ours · 6 · nothing here
+- 2026-12-23 · 3697330e · `TestSmnReachesTheThreadThroughTheRealShell` · «?» · 9 · «?»
+- 2026-12-24 · 392adaf1 · `TestATreeWithAProcessInItStays`, green on the Mac, red on Linux · yes · 15 · a Linux run before the landing
+- 2026-12-24 · e1264e06 · `TestALandingNamesATreeThatStayed`, Linux has no `trash` · yes · 15 · a Linux run before the landing
+
 ## rounds
 
 - 2026-12-22 · day 0, the lane that built it · its last three pieces ran their suites in 174, 111 and 78 s, once each; the push after each took about 10 s and ran none; from push to green GitHub took 233 s before the split, then 194 and 265 s, the last one queued behind the run before it
 - 2026-12-22 · day 0, the price of finishing each check · three pushes in 41 s: the first check took 370 s, one slow half of x's tests alone 5 min 44, and the last push heard its answer 539 s after it went out, 329 of them in the queue; watch how long a lane waits, not only how long a run takes
+- 2026-12-24 · the done test read over 23 Dec, a busy day of two lanes and 294 commits · a commit's own tests: median 3 s, worst 11 s · 109 pushes, median 10 s, worst 25 s, none ran a suite · 38 whole runs at a piece's end, 101 min · main: 109 checks, two cancelled, both still waiting · push to green 196 s at the median, 286 s before · 📌 two sides for the 29 Dec read: test cpu per commit was 134 s against 95 s on 21 and 22 Dec, go alone 270 min that day (the cli lane), and main broke five times in two days by our own tests, past the card's two a week, each back to green within 21 min
 
 ## verdict

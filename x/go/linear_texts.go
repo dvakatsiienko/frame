@@ -117,6 +117,23 @@ func (p pull) lacksOthers(text string) (bool, error) {
 	}), nil
 }
 
+// othersLinesDropped are the lines of the held body somebody else put there that the text leaves out; one the text moves or rewords is no drop
+func othersLinesDropped(id, held, text string) []string {
+	log, err := readTextLog(id)
+	if err != nil {
+		return nil
+	}
+	edit, _, _ := deltaOf(held, text)
+	var dropped []string
+	for _, line := range edit.Lost {
+		isOthers := slices.ContainsFunc(log.Changes, func(c textChange) bool { return c.Session != setterName() && slices.Contains(c.Gained, line) })
+		if isOthers && !slices.ContainsFunc(edit.Gained, func(mine string) bool { return mine == line || isReworded(mine, line) }) {
+			dropped = append(dropped, line)
+		}
+	}
+	return dropped
+}
+
 // holdsChange says a text keeps all that made now of was
 func holdsChange(text, was, now string) bool {
 	edit, _, _ := deltaOf(now, text)

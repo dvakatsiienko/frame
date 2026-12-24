@@ -52,9 +52,14 @@ func liveSessionIn(tree string) (who, unread string) {
 		if err := syscall.Kill(session.Pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 			continue
 		}
-		for _, at := range []string{cmp.Or(processCwd(session.Pid), session.Cwd), transcriptCwd(session.ID)} {
-			if cwd := resolved(at); at != "" && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator))) {
-				return fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid), ""
+		who := fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid)
+		last, err := transcriptCwd(session.ID)
+		if err != nil {
+			unread = "the transcript of " + who + " did not read"
+		}
+		for _, at := range []string{cmp.Or(processCwd(session.Pid), session.Cwd), last} {
+			if at != "" && isInTree(realPathOf(at), root) {
+				return who, ""
 			}
 		}
 	}
@@ -62,10 +67,10 @@ func liveSessionIn(tree string) (who, unread string) {
 }
 
 // a Bash cd moves no process (probed on a bare cc, 2026-11-05); cc stamps the cwd it carried on every transcript row, so the last row says where the session went
-func transcriptCwd(id string) string {
+func transcriptCwd(id string) (string, error) {
 	newest := newestTranscript(id)
 	if newest == "" {
-		return ""
+		return "", nil
 	}
 	return lastCwdIn(newest)
 }
@@ -89,31 +94,31 @@ const transcriptTail = 256 * 1024
 
 // the end of the file first: transcripts run to tens of MB, and this runs per session per tree. a cut first line fails
 // its parse and is skipped; a tail with no cwd widens, since a last row past its size would read as no session in the tree
-func lastCwdIn(path string) string {
+func lastCwdIn(path string) (string, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return ""
+		return "", err
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
-		return ""
+		return "", err
 	}
 	for size := min(info.Size(), transcriptTail); ; size = min(info.Size(), size*4) {
 		tail := make([]byte, size)
 		if _, err := file.ReadAt(tail, info.Size()-size); err != nil {
-			return ""
+			return "", err
 		}
 		for _, raw := range slices.Backward(bytes.Split(tail, []byte("\n"))) {
 			var row struct {
 				Cwd string `json:"cwd"`
 			}
 			if json.Unmarshal(raw, &row) == nil && row.Cwd != "" {
-				return row.Cwd
+				return row.Cwd, nil
 			}
 		}
 		if size == info.Size() {
-			return ""
+			return "", nil
 		}
 	}
 }

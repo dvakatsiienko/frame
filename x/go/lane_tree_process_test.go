@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -104,6 +105,22 @@ func TestATreeWithAProcessIsKnownInEitherSpelling(t *testing.T) {
 	}
 }
 
+// stubGit puts a git first on x's PATH that runs one case of its arguments, then the real one
+func (w *mergeWorld) stubGit(t *testing.T, arm string) {
+	t.Helper()
+	bin := t.TempDir()
+	git, _ := exec.LookPath("git")
+	write(t, filepath.Join(bin, "git"), "#!/bin/sh\ncase \"$*\" in "+arm+";; esac\nexec "+git+" \"$@\"\n")
+	if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for i, pair := range w.env {
+		if path, isPath := strings.CutPrefix(pair, "PATH="); isPath {
+			w.env[i] = "PATH=" + bin + ":" + path
+		}
+	}
+}
+
 func TestALandingNamesATreeThatStayed(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -111,6 +128,7 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 		isGithubDown       bool
 	}{
 		{"taken up since the plan, and the closing read fails", "sleep 20 >/dev/null 2>&1 &", "two stays: a process works in it", true},
+		{"a clean one beside it, and the closing read fails", "true", "two stays: changes in dirty.txt", true},
 		{"half removed, so git lists it no more", "true", "two stays: git kept the worktree", false},
 		{"the Trash takes nothing, and the closing read sees a clean tree", "true", "two stays: the Trash did not take", false},
 		{"kept by git itself", "true", "two stays: changes in late.txt", false},
@@ -123,6 +141,10 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 			w.withPackageManager(t, "touch "+planned+"; [ -d "+two+" ] && cd "+two+" && { "+c.script+"\n}; true")
 			for tree, ref := range map[string]string{one: "codie/FRM-1-one", two: "codie/FRM-1-two"} {
 				gitT(t, w.clone, "worktree", "add", "-q", tree, "-b", ref, "origin/main")
+			}
+			if strings.HasPrefix(c.name, "a clean one") {
+				write(t, filepath.Join(two, "dirty.txt"), "his\n")
+				w.stubGit(t, "*'fetch -q --prune'*) exit 1")
 			}
 			if c.isGithubDown {
 				w.hub.onRead = func(path string) {
@@ -147,17 +169,7 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 					t.Fatal(err)
 				}
 			} else {
-				bin := t.TempDir()
-				git, _ := exec.LookPath("git")
-				write(t, filepath.Join(bin, "git"), "#!/bin/sh\ncase \"$*\" in *'worktree remove'*two) echo late > "+two+"/late.txt;; esac\nexec "+git+" \"$@\"\n")
-				if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				for i, pair := range w.env {
-					if path, isPath := strings.CutPrefix(pair, "PATH="); isPath {
-						w.env[i] = "PATH=" + bin + ":" + path
-					}
-				}
+				w.stubGit(t, "*'worktree remove'*two) echo late > "+two+"/late.txt")
 			}
 
 			got := w.landedAfterMerge(t, "--apply")
@@ -165,6 +177,9 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 			left, _ := json.Marshal(got.data["left"])
 			if got.code != 0 || exists(one) || !exists(two) || strings.Count(string(left), c.want) != 1 {
 				t.Errorf("exit %d, one %v, two %v: want the second kept, left to name it once\n%s", got.code, exists(one), exists(two), got.stdout)
+			}
+			if isUnswept := strings.Contains(string(left), "other lanes' trees were not swept"); isUnswept != strings.HasPrefix(c.name, "a clean one") {
+				t.Errorf("says the sweep read nothing: %v\n%s", isUnswept, left)
 			}
 			if isUnlisted := strings.Contains(string(left), "git lists it no more"); isUnlisted != strings.HasPrefix(c.name, "half removed") {
 				t.Errorf("says git lists it no more: %v\n%s", isUnlisted, left)
@@ -210,5 +225,71 @@ func TestALandingGoesOnPastATreeAPeerTookSinceItsPlan(t *testing.T) {
 	left, _ := json.Marshal(got.data["left"])
 	if got.code != 0 || exists(one) || exists(two) || w.onClone(t, "codie/x") || strings.Contains(string(left), two) {
 		t.Errorf("exit %d, one %v, two %v, branch %v: want all gone and none left\n%s", got.code, exists(one), exists(two), w.onClone(t, "codie/x"), got.stdout)
+	}
+}
+
+func TestASessionsTranscriptKeepsTheTreeItNames(t *testing.T) {
+	// serial: t.Setenv points the registry and the transcripts at fixtures
+	tree := filepath.Join(t.TempDir(), "Tree")
+	if err := os.MkdirAll(filepath.Join(tree, "app"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	isOneCase := exists(filepath.Join(filepath.Dir(tree), "tREE"))
+	for _, c := range []struct {
+		name, cwd, want string
+		isUnreadable    bool
+	}{
+		{"its last folder is in the tree", filepath.Join(tree, "app"), "sits", false},
+		{"a folder of the tree that is gone", filepath.Join(tree, "gone/deep"), "sits", false},
+		{"the tree in another letter case", filepath.Join(filepath.Dir(tree), "tREE", "app"), "sits", false},
+		{"another tree of a longer name", tree + "-2", "", false},
+		{"it does not read", "/", "the transcript of n (pid", true},
+		{"none yet", "", "", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if strings.Contains(c.name, "letter case") && !isOneCase {
+				t.Skip("this disk tells the two cases apart")
+			}
+			registryWorld(t, "", map[string]string{"1.json": fmt.Sprintf(`{"sessionId":"s","pid":%d,"name":"n","cwd":"/"}`, processIn(t, t.TempDir()))})
+			t.Setenv("HOME", t.TempDir())
+			transcript := filepath.Join(projectsDir(), "p", "s.jsonl")
+			if c.cwd != "" {
+				write(t, transcript, fmt.Sprintf("{\"cwd\":%q}\n", c.cwd))
+			}
+			if c.isUnreadable {
+				if err := os.Chmod(transcript, 0); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := os.ReadFile(transcript); err == nil {
+					t.Skip("root reads every file")
+				}
+			}
+			who, unread := liveSessionIn(tree)
+			got := unread
+			if who != "" {
+				got = "sits"
+			}
+			if got != c.want && (c.want == "" || !strings.HasPrefix(got, c.want)) {
+				t.Errorf("reads «%s» «%s», want «%s»", who, unread, c.want)
+			}
+		})
+	}
+}
+
+func TestATreeMovedAwaySaysItsFolderIsGone(t *testing.T) {
+	t.Parallel()
+	w := newLandedWorld(t)
+	tree := w.laneTree(t, "moved")
+	if err := os.Rename(tree, filepath.Join(t.TempDir(), "elsewhere")); err != nil {
+		t.Fatal(err)
+	}
+	if envelope, _ := w.landed(t); !strings.Contains(linesOf(envelope), "moved stays: its folder is gone") {
+		t.Errorf("reads\n%s", linesOf(envelope))
+	}
+	if got := decampIn(t, w.repo, tree); got.code != 2 || !strings.Contains(got.stdout, folderGoneStay[:18]) {
+		t.Errorf("decamp: exit %d\n%s", got.code, got.stdout)
+	}
+	if got := decampIn(t, w.repo, tree+"-typo"); got.code != 2 || !strings.Contains(got.stdout, "no such folder") {
+		t.Errorf("a name no tree had: exit %d\n%s", got.code, got.stdout)
 	}
 }

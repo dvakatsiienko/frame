@@ -237,16 +237,22 @@ func isUnder(path, root string) bool {
 	return false
 }
 
+// isInTree says a folder is the tree or under it, both with their links resolved. a mac's disk takes a path in any letter case and in
+// either spelling of an accent, and the folder itself may be gone by now
+func isInTree(path, root string) bool {
+	at, top := strings.ToLower(path), strings.ToLower(root)
+	return at == top || strings.HasPrefix(at, top+string(filepath.Separator)) || isSpelledTwoWays(at, top) && isUnder(path, root)
+}
+
 const sittingStay = "a process works in it: "
 
 func (read sittingRead) in(tree string) string {
 	if read.unread {
 		return "the running processes did not read"
 	}
-	// a mac's disk takes a path in any letter case
-	root := strings.ToLower(resolved(tree))
+	root := resolved(tree)
 	for _, row := range read.rows {
-		if cwd := strings.ToLower(row.cwd); row.pid != os.Getpid() && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator)) || isSpelledTwoWays(root, cwd) && isUnder(row.cwd, tree)) {
+		if row.pid != os.Getpid() && isInTree(row.cwd, root) {
 			return fmt.Sprintf(sittingStay+"%s (pid %d)", row.name, row.pid)
 		}
 	}

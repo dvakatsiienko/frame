@@ -9,7 +9,7 @@ import (
 
 // stagedFiles names each file staged under the paths, as a pathspec that reads as that name alone
 func stagedFiles(tree string, paths []string) ([]string, error) {
-	listed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, paths...)...)
+	listed, err := gitBytes(tree, append([]string{"diff", "--cached", "--name-only", "--no-renames", "-z", "--"}, gitSpecs(tree, paths...)...)...)
 	if err != nil {
 		return nil, &Fail{Msg: "git could not list what is staged: " + err.Error(), Next: "git status"}
 	}
@@ -49,7 +49,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 		return "", 0, stopped
 	}
 	stopped = r.Step("commit", "hooks, then the commit", func() (string, error) {
-		commitArgs := []string{"commit", "-F", message}
+		commitArgs, listed := []string{"commit", "-F", message}, ""
 		merging := midMerge("")
 		if err := refuseStandingOnMain(tree, branch); err != nil {
 			return "", err
@@ -59,7 +59,8 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			if len(files) == 0 {
 				return "", nothingStaged(paths, retry)
 			}
-			commitArgs = append(append(commitArgs, "--"), files...)
+			commitArgs = append(commitArgs, "--pathspec-from-file=-", "--pathspec-file-nul")
+			listed = strings.Join(files, "\x00")
 		}
 		// lefthook skips the gates this names, so a caller's own value never reaches the commit
 		_ = os.Unsetenv("LEFTHOOK_EXCLUDE")
@@ -72,7 +73,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			if err != nil {
 				return result{}, took, err
 			}
-			committed, again, err := lockedGit(commitArgs...)
+			committed, again, err := lockedGitFed(listed, commitArgs...)
 			return committed, took + again, err
 		}
 		committed, took, err := commitFree()

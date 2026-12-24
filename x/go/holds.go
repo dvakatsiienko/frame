@@ -70,7 +70,7 @@ func heldByOthers(tree string, paths []string) ([]heldPath, error) {
 		if !filepath.IsAbs(path) && !strings.ContainsAny(path, `*?[\`) {
 			continue
 		}
-		listed, err := gitBytes(tree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", path)
+		listed, err := gitBytes(tree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", gitSpecs(tree, path)[0])
 		if err != nil {
 			return nil, &Fail{Refused: true, Msg: "git could not list the files " + path + " names, so whether a session holds one is not known: " + err.Error(), Next: "git status -- " + quote(path)}
 		}

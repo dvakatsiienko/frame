@@ -189,8 +189,8 @@ func TestLandedApplyTakesATreeOnceItsSessionEnded(t *testing.T) {
 	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t)}
 
 	envelope, _ := runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
-	if !exists(tree) || !strings.Contains(linesOf(envelope), "a live session sits in it") {
-		t.Fatalf("a live session's tree was taken:\n%s", linesOf(envelope))
+	if !exists(tree) || !strings.Contains(linesOf(envelope), "a live session sits in it") || strings.Contains(linesOf(envelope), sittingStay) {
+		t.Fatalf("a live session's tree was taken, or its process named twice:\n%s", linesOf(envelope))
 	}
 
 	body, _ = json.Marshal(map[string]any{"cwd": tree, "pid": 99999999})

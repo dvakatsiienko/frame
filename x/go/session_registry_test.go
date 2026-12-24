@@ -38,13 +38,14 @@ func TestEveryVerbReadsAReusedPidAsADeadSession(t *testing.T) {
 		listed[row.SessionID] = true
 	}
 	live, _ := statsLive(os.Getenv("X_SESSIONS"))
-	names := liveNames()
+	names, _ := liveNames()
 	older := fmt.Sprint(olderCopies(t.TempDir(), "9.9.9"))
 	for sid, want := range map[string]bool{"gone": false, "here": true, "no-start": true} {
 		_, isNamed := names[sid]
+		entry, _ := registeredSession(sid)
 		for verb, got := range map[string]bool{
 			"thread list":           listed[sid],
-			"thread rename":         registeredSession(sid).Pid == pid,
+			"thread rename":         entry.Pid == pid,
 			"lane dispatch, a role": threadRoleRefusal(nil, sid, "codie") == nil,
 			"lane dispatch, names":  isNamed,
 			"fleet stats":           live[sid] == pid,
@@ -72,7 +73,7 @@ func TestASessionInTwoFilesIsOneAndItsLiveFileAnswers(t *testing.T) {
 		"3.json": fmt.Sprintf(`{"sessionId":"twice","pid":%d,"procStart":%q,"startedAt":2,"status":"busy"}`, pid, start),
 		"4.json": `{"sessionId":"twice","pid":99999999,"startedAt":8,"status":"idle"}`,
 	})
-	if got := registeredSession("twice"); got.Pid != pid || got.Status != "busy" {
+	if got, _ := registeredSession("twice"); got.Pid != pid || got.Status != "busy" {
 		t.Errorf("the rename reads %+v, want the later live file", got)
 	}
 	seen, err := hangSeeAll(hangStatus{})
@@ -154,7 +155,7 @@ func TestAFailedPsLeavesALiveThreadAlive(t *testing.T) {
 	if rows := joinThreads(time.Now(), nil); len(rows) != 1 {
 		t.Errorf("thread list %+v, want the live row", rows)
 	}
-	if registeredSession("here").Pid != pid {
+	if entry, _ := registeredSession("here"); entry.Pid != pid {
 		t.Error("the rename reads no live session")
 	}
 	if (thread{Pid: pid, ProcStart: start}).isGone() {
@@ -183,5 +184,49 @@ func TestADispatchStartsNoPsAThread(t *testing.T) {
 
 	if starts := strings.Count(read(t, filepath.Join(bin, "starts")), "\n"); starts > len(rows)/2 || len(left) != 0 {
 		t.Errorf("%d ps for %d threads, left behind %v; want one a reader, none left", starts, len(rows), left)
+	}
+}
+
+// cc writes a session's file in place, so a read may fall in the middle: a running thread then reads as not known, never as ended
+func TestAHalfWrittenSessionFileIsNotKnown(t *testing.T) {
+	// serial: t.Setenv points the registry and the store at fixtures
+	pid, start := os.Getpid(), ownProcStart(t)
+	file, whole := fmt.Sprintf("%d.json", pid), fmt.Sprintf(`{"sessionId":"here","pid":%d,"procStart":%q,"name":"n"}`, pid, start)
+	registryWorld(t, "", map[string]string{file: whole[:20]})
+	t.Setenv("HOME", t.TempDir())
+	write(t, filepath.Join(projectsDir(), "p", "here.jsonl"), "{}\n")
+	t.Setenv("X_REGISTRY_WAIT", "40ms")
+
+	if err := threadRoleRefusal(nil, "here", "codie"); err == nil || !strings.Contains(err.Error(), "not known") {
+		t.Errorf("a dispatch or a sync answers %v, want not known", err)
+	}
+	if threadEnded("here") {
+		t.Error("the dispatch calls a running thread ended")
+	}
+	if _, why := renameOnce("here", "n"); why != "silent" {
+		t.Errorf("the rename answers %q, want it tried again", why)
+	}
+	if left := strings.Join(dispatchLeftBehind(Flags{"session": "me"}, []dispatchTicket{{ID: "FRM-1", lane: "new"}}), " "); !strings.Contains(left, "not known") {
+		t.Errorf("the dispatch's list says %q, want it to say a member may be missing", left)
+	}
+	// long past its launch wait
+	old := thread{SessionID: "here", Pid: pid, ProcStart: start, Role: "codie", At: time.Now().Add(-24 * time.Hour).UnixMilli()}
+	if rows := joinThreads(time.Now(), []thread{old}); len(rows) != 1 {
+		t.Errorf("the store keeps %v, want the running thread's record", rows)
+	}
+	old.ProcStart = "Mon Jan 1 00:00:00 2001"
+	if rows := joinThreads(time.Now(), []thread{old}); len(rows) != 0 {
+		t.Errorf("the store keeps %v, whose pid another process took", rows)
+	}
+
+	t.Setenv("X_REGISTRY_WAIT", "20s")
+	time.AfterFunc(60*time.Millisecond, func() { _ = os.WriteFile(filepath.Join(os.Getenv("X_SESSIONS"), file), []byte(whole), 0o644) })
+	if entry, isKnown := registeredSession("here"); !isKnown || entry.Pid != pid {
+		t.Errorf("reads %+v, known %v, want it waited for", entry, isKnown)
+	}
+	// a file a dead process left half written holds nobody up
+	write(t, filepath.Join(os.Getenv("X_SESSIONS"), "99999999.json"), "{")
+	if _, isKnown := registeredSession("gone"); !isKnown {
+		t.Error("a dead pid's torn file keeps another session unknown")
 	}
 }

@@ -21,10 +21,15 @@ func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) 
 	return reason
 }
 
+const folderGoneStay = "its folder is gone, moved or deleted by hand: git worktree repair <its new path>, or git worktree prune"
+
 const liveSessionStay = "a live session sits in it"
 
 // workStay answers why the tree's commits hold it: a named tree asks that they are saved, a swept one that they are merged
 func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() string) string {
+	if _, err := os.Stat(e.path); errors.Is(err, fs.ErrNotExist) {
+		return folderGoneStay
+	}
 	reason := treeDirt(e.path, main, selves, workStay)
 	reason = strings.TrimPrefix(reason+", "+leftCommitStay(e.path, e.branch, main), ", ")
 	reason = strings.TrimSuffix(reason, ", ")

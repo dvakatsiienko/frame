@@ -42,7 +42,7 @@ func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string
 	}
 	err = r.Step("stage", "git add", func() (string, error) {
 		if len(present) > 0 {
-			added, took, err := lockedGit(append([]string{"add", "-A", "--"}, present...)...)
+			added, took, err := lockedGit(append([]string{"add", "-A", "--"}, gitSpecs(tree, present...)...)...)
 			waited = took
 			if err != nil {
 				return "", err
@@ -51,7 +51,7 @@ func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string
 				return "", &Fail{Msg: "git add failed: " + added.log, Next: "git status"}
 			}
 		}
-		if !midMerge("") && ok(git(append([]string{"diff", "--cached", "--quiet", "--"}, paths...)...)) {
+		if !midMerge("") && ok(git(append([]string{"diff", "--cached", "--quiet", "--"}, gitSpecs(tree, paths...)...)...)) {
 			return "", nothingStaged(paths, retry)
 		}
 		return withWait(waited, fmt.Sprintf("%s: %s", plural(len(present), "path"), strings.Join(present, ", "))), nil
@@ -67,7 +67,7 @@ func savedEntries(tree string, paths []string) (putBack func()) {
 		return func() {}
 	}
 	entries := func() (string, error) {
-		listed, err := gitBytes(tree, append([]string{"ls-files", "-s", "-z", "--"}, paths...)...)
+		listed, err := gitBytes(tree, append([]string{"ls-files", "-s", "-z", "--"}, gitSpecs(tree, paths...)...)...)
 		return string(listed), err
 	}
 	before, err := entries()

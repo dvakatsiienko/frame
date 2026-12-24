@@ -282,7 +282,7 @@ func hookFail(log, next string) *Fail {
 	saved := os.WriteFile(full, []byte(log), 0o600) == nil
 	reds, isRunner := redChecks(log)
 	names, why := redReport(reds)
-	msg := "commit failed — the hook's own lines are below"
+	msg := "git commit failed — the lines that say why, git's or its hook's, are below"
 	switch {
 	case len(reds) > 0:
 		msg = "commit refused by " + strings.Join(names, ", ") + " — their own lines are below"

@@ -1,7 +1,11 @@
 package main
 
 import (
+	"fmt"
+	"os/exec"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -133,5 +137,61 @@ func TestBodyBeforeBelongsToInsert(t *testing.T) {
 	}
 	if n := len(mutations(server)); n != 0 {
 		t.Errorf("%d mutations went out", n)
+	}
+}
+
+// a pull takes over a file that holds no edit, so an insert linear never took must read as one
+func TestBodyInsertThatDidNotSendStaysAnUnsetEdit(t *testing.T) {
+	t.Parallel()
+	for _, from := range []string{"a file", "a pipe"} {
+		t.Run(from, func(t *testing.T) {
+			t.Parallel()
+			var isDown atomic.Bool
+			var held atomic.Value
+			held.Store(insertBody)
+			server := newFakeLinear(t, func(call gqlCall) string {
+				if strings.Contains(call.Query, "issueUpdate") {
+					if isDown.Load() {
+						return `{"errors":[{"message":"down"}]}`
+					}
+					input, _ := call.Variables["input"].(map[string]any)
+					held.Store(input["description"])
+					return `{"data":{"issueUpdate":{"success":true,"issue":{"updatedAt":"2026-10-07T10:01:00.000Z"}}}}`
+				}
+				return fmt.Sprintf(`{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","description":%q,"updatedAt":"2026-10-07T10:00:00.000Z"}}}`, held.Load())
+			})
+			state := t.TempDir()
+			block := filepath.Join(t.TempDir(), "block.md")
+			write(t, block, "his only copy\n")
+			insert := []string{"linear", "body", "FRM-1", "--insert", block, "--before", "## out"}
+			env := []string{"X_STATE=" + state}
+			isDown.Store(true)
+			var code int
+			if from == "a pipe" {
+				insert[4] = "/dev/stdin"
+				c := exec.Command("bash", append([]string{"-c", `printf 'his only copy\n' | "$0" "$@"`, xbin}, insert...)...)
+				c.Env = append(append(cleanEnv(), "X_TEST=1", "X_KEYS="+linearKeys(t), "X_LINEAR_URL="+server.URL), asCaller(t, sealedDispatchEnv(t, server, env, insert), "coordinator")...)
+				code = exitOf(c.Run())
+			} else {
+				_, got := runLinear(t, server, env, insert...)
+				code = got.code
+			}
+			if code != 1 {
+				t.Fatalf("the insert linear refused: exit %d, want 1", code)
+			}
+			envelope, got := runBody(t, server, state, "FRM-1")
+			next, _ := envelope["next"].(string)
+			if got.code != 1 || !strings.Contains(got.stdout, "not yet set") {
+				t.Fatalf("the pull over it: exit %d\n%s%s", got.code, got.stdout, got.stderr)
+			}
+			isDown.Store(false)
+			set, _, _ := strings.Cut(next, ";")
+			if _, got := runLinear(t, server, env, strings.Fields(strings.ReplaceAll(strings.TrimPrefix(set, "x "), "'", ""))...); got.code != 0 {
+				t.Fatalf("the way on %q: exit %d\n%s%s", set, got.code, got.stdout, got.stderr)
+			}
+			if body, _ := held.Load().(string); !strings.Contains(body, "his only copy\n\n## out") {
+				t.Errorf("linear holds %q", body)
+			}
+		})
 	}
 }

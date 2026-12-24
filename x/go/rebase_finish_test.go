@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -545,5 +546,82 @@ func TestAStaleRecordNeverRefusesALawfulBranch(t *testing.T) {
 				t.Fatalf("exit %d, above main %q:\n%s", got.code, subjectsAboveMain(t, w), got.stdout)
 			}
 		})
+	}
+}
+
+func TestARerunTakesAnAmendUnderANewMessage(t *testing.T) {
+	t.Parallel()
+	for _, isLost := range []bool{false, true} {
+		t.Run(fmt.Sprintf("a commit lost beside it %v", isLost), func(t *testing.T) {
+			t.Parallel()
+			w, _ := conflictingLayer(t)
+			if isLost {
+				write(t, filepath.Join(w.clone, "more.txt"), "more\n")
+				gitT(t, w.clone, "add", "more.txt")
+				gitT(t, w.clone, "commit", "-q", "-m", "one more", "--date=2026-01-02T03:04:05Z")
+			}
+			w.run(t, "--apply")
+			gitT(t, w.clone, "rebase", "--abort")
+			if isLost {
+				gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+			}
+			// what clashed is out of the amend, so the rerun meets no conflict
+			gitT(t, w.clone, "show", "origin/main:clash.txt")
+			gitT(t, w.clone, "checkout", "-q", "origin/main", "--", "clash.txt")
+			write(t, filepath.Join(w.clone, "beside.txt"), "the change, put elsewhere\n")
+			gitT(t, w.clone, "add", "beside.txt")
+			gitT(t, w.clone, "commit", "-q", "--amend", "-m", "another name for it")
+
+			got := w.run(t, "--apply")
+
+			msg := envelopeOf(got).Error
+			if isLost && (got.code != 1 || !strings.Contains(msg, "«one more»") || strings.Contains(msg, "«the layer's change»")) {
+				t.Errorf("exit %d, %q: want the lost commit alone named", got.code, msg)
+			}
+			if !isLost && (strings.Contains(msg, "the head this verb rewrote") || got.code != 0) {
+				t.Errorf("exit %d: the amend reads as lost: %s", got.code, msg)
+			}
+		})
+	}
+}
+
+// the branch was never landed by this record, so an empty landing meets the remote's empty answer
+func TestAnOldRecordIsNotAskedOnceItsRemoteBranchIsGone(t *testing.T) {
+	t.Parallel()
+	w, _ := conflictingLayer(t)
+	gitT(t, w.clone, "push", "-q", "origin", "codie/x-2")
+	w.run(t, "--apply")
+	gitT(t, w.clone, "rebase", "--abort")
+	gitT(t, w.clone, "push", "-q", "origin", ":codie/x-2")
+	gitT(t, w.clone, "switch", "-q", "-C", "codie/x-2", "origin/main")
+	commitT(t, w, "new.txt", "new\n", "new work")
+
+	if got := w.run(t, "--apply"); got.code != 0 || !isPushed(t, w) {
+		t.Fatalf("exit %d, want the new branch pushed:\n%s", got.code, got.stdout)
+	}
+}
+
+// two commits of one second: the amend that stands under a new name is one of them, and says nothing for the other
+func TestAnAmendNeverVouchesForALostCommitOfItsSecond(t *testing.T) {
+	t.Parallel()
+	w, _ := conflictingLayer(t)
+	const second = "2026-01-02T03:04:05Z"
+	gitT(t, w.clone, "commit", "-q", "--amend", "--no-edit", "--date="+second)
+	write(t, filepath.Join(w.clone, "more.txt"), "more\n")
+	gitT(t, w.clone, "add", "more.txt")
+	gitT(t, w.clone, "commit", "-q", "-m", "one more", "--date="+second)
+	gitT(t, w.clone, "push", "-q", "--force", "origin", "codie/x-2")
+	w.run(t, "--apply")
+	gitT(t, w.clone, "rebase", "--abort")
+	gitT(t, w.clone, "reset", "-q", "--hard", "HEAD~1")
+	// the first one's change whole, one file more, another message
+	write(t, filepath.Join(w.clone, "beside.txt"), "beside\n")
+	gitT(t, w.clone, "add", "beside.txt")
+	gitT(t, w.clone, "commit", "-q", "--amend", "-m", "another name for it")
+
+	got := w.run(t, "--apply")
+
+	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "«one more»") {
+		t.Fatalf("exit %d, %q: want the lost commit named", got.code, msg)
 	}
 }

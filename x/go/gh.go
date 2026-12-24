@@ -320,7 +320,7 @@ func ghPages[T any](as, target, key string) ([]T, error) {
 		var items []T
 		if err := json.Unmarshal(raw, &items); err != nil {
 			path := strings.TrimPrefix(target, githubBase()+"/")
-			return nil, &Fail{Msg: "github answered a page x cannot read at " + path, Next: ghAPINext(as, path, http.StatusOK)}
+			return nil, &Fail{Msg: "github answered a page x cannot read at " + path, Next: ghAPINext(as, path, http.StatusOK, "")}
 		}
 		all = append(all, items...)
 		target = ""
@@ -377,19 +377,21 @@ func ghCall(as, method, target string, body, into any, look string) (int, http.H
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return 0, nil, &Fail{Msg: "github is unreachable: " + err.Error(), Next: cmp.Or(look, ghAPINext(as, asked, 0)), isLost: true}
+		return 0, nil, &Fail{Msg: "github is unreachable: " + err.Error(), Next: cmp.Or(look, ghAPINext(as, asked, 0, "")), isLost: true}
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
-	next := cmp.Or(look, ghAPINext(as, asked, resp.StatusCode))
+	var said struct {
+		Message string `json:"message"`
+	}
+	if resp.StatusCode >= 300 {
+		_ = json.Unmarshal(raw, &said)
+	}
+	next := cmp.Or(look, ghAPINext(as, asked, resp.StatusCode, said.Message))
 	switch {
 	case resp.StatusCode == http.StatusNotFound && as == asCodie:
 		return resp.StatusCode, nil, &Fail{Msg: "github answered 404 for " + path + " — no such pr, or the codie app is not installed on the repo", Next: next}
 	case resp.StatusCode >= 300:
-		var said struct {
-			Message string `json:"message"`
-		}
-		_ = json.Unmarshal(raw, &said)
 		msg := fmt.Sprintf("github answered %d for %s", resp.StatusCode, path)
 		if said.Message != "" {
 			msg += ": " + said.Message
@@ -424,7 +426,7 @@ func githubToken(as string) (string, error) {
 
 // the way on from a failed read: github down, or an answer cut short, is asked again; a refusal stands, so it gets another look. dima's
 // login tells a pr that is not there from an app that is not installed
-func ghAPINext(as, path string, status int) string {
+func ghAPINext(as, path string, status int, said string) string {
 	wrap := ""
 	if as == asCodie {
 		wrap = "x as codie -- "
@@ -432,7 +434,8 @@ func ghAPINext(as, path string, status int) string {
 	switch {
 	case status == http.StatusNotFound && as == asCodie:
 		return "gh api " + quote(path)
-	case status == http.StatusTooManyRequests:
+	// github answers its limits with either status, and only the words of a 403 tell one
+	case status == http.StatusTooManyRequests, status == http.StatusForbidden && strings.Contains(strings.ToLower(said), "rate limit"):
 		return wrap + "gh api rate_limit"
 	case status >= http.StatusBadRequest && status < http.StatusInternalServerError:
 		return wrap + "gh auth status"

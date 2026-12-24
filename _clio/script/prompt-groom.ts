@@ -14,10 +14,12 @@ import {
   existsSync,
   globSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { steersOf } from './chat-lines.ts';
@@ -680,11 +682,13 @@ const homeText = (home: string): string => {
     // a flyway's old notes sit in its archive: their W-lines still count
     return `${ readFileSync(path.join(pocketDir, file), 'utf8') }\n${ readArchive(pocketDir, home) }`;
   }
-  const out = JSON.parse(
-    execFileSync('x', [ 'linear', 'body', home ], { encoding: 'utf8' }),
-  );
+  // its own file: the session's default one may hold an edit not sent yet, and x refuses to pull over it
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'groom-')), 'body.md');
+  execFileSync('x', [ 'linear', 'body', '--to', file, home ], {
+    stdio: 'ignore',
+  });
 
-  return readFileSync(out.data.file, 'utf8');
+  return readFileSync(file, 'utf8');
 };
 
 if (import.meta.main) {

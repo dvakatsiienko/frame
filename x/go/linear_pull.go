@@ -158,7 +158,10 @@ func writeWhole(path string, body []byte) error {
 
 // writePull is the one writer of a pulled file: it never writes over an edit, and a file x holds no record of is one.
 // isEdit says the file held one, and then nothing was written
-func writePull(p pull, text string) (isEdit bool, err error) {
+func writePull(p pull, text string) (isEdit bool, err error) { return writeEdited(p, text, text) }
+
+// writeEdited puts text into the file as an edit of pulled, the text linear gave: until a set lands it, every pull refuses to write over it
+func writeEdited(p pull, pulled, text string) (isEdit bool, err error) {
 	if isStream(p.File) {
 		return false, os.WriteFile(p.File, []byte(text), 0o644)
 	}
@@ -187,7 +190,7 @@ func writePull(p pull, text string) (isEdit bool, err error) {
 	if err := os.WriteFile(p.File, []byte(text), 0o644); err != nil {
 		return false, err
 	}
-	p.Wrote, p.Session = textSum(text), pullSession()
+	p.Wrote, p.Session = textSum(pulled), pullSession()
 	return false, savePull(p)
 }
 

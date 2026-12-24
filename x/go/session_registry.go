@@ -5,8 +5,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type sessionState int
@@ -95,25 +97,64 @@ func isWrongField(err error) bool {
 	return ok
 }
 
-// a live session by its id; empty when none runs. the rename asks it in a loop, so only its own file meets the ps
-func registeredSession(sid string) registryEntry {
-	for _, e := range readSessions(sessionsDir(), func(e registryEntry) bool { return e.SessionID == sid }) {
-		if e.isAlive() {
-			return e
+// settledSessions reads until no running process's file is half written, since cc writes each in place and a read may fall in the middle;
+// one still half written past the wait leaves isWhole false, and then a session no entry names may be that one
+func settledSessions(isAsked func(registryEntry) bool) (entries []registryEntry, isWhole bool) {
+	asked := func(e registryEntry) bool { return e.state == sessionTorn || isAsked == nil || isAsked(e) }
+	deadline := time.Now().Add(durationEnv("X_REGISTRY_WAIT", time.Second))
+	for {
+		entries = readSessions(sessionsDir(), asked)
+		isWhole = !slices.ContainsFunc(entries, func(e registryEntry) bool { return e.state == sessionTorn && pidAlive(e.Pid) })
+		if isWhole || time.Now().After(deadline) {
+			return entries, isWhole
 		}
+		time.Sleep(20 * time.Millisecond)
 	}
-	return registryEntry{}
 }
 
-func sessionLive(sid string) bool { return sid != "" && registeredSession(sid).isAlive() }
+// a live session by its id; empty when none runs, and isKnown false when a half-written file may be its own. the rename asks it in a
+// loop, so only its own file meets the ps
+func registeredSession(sid string) (entry registryEntry, isKnown bool) {
+	isOwn := func(e registryEntry) bool { return e.SessionID == sid }
+	for _, e := range readSessions(sessionsDir(), isOwn) {
+		if e.isAlive() {
+			return e, true
+		}
+	}
+	entries, isWhole := settledSessions(isOwn)
+	for _, e := range entries {
+		if e.isAlive() {
+			return e, true
+		}
+	}
+	return registryEntry{}, isWhole
+}
 
-// every live session's own cc name, by its id
-func liveNames() map[string]string {
-	names := map[string]string{}
-	for _, e := range readSessions(sessionsDir(), nil) {
+// a session that is live, or whose half-written file keeps anybody from saying it is not
+func mayBeLive(sid string) bool {
+	entry, isKnown := registeredSession(sid)
+	return sid != "" && (entry.isAlive() || !isKnown)
+}
+
+var errRegistryTorn = errors.New("a file of the session registry is half written, so whether the thread runs is not known")
+
+// herdrTerminalOfSession is herdrTerminalOf by the session's id: not known is an error, never «no terminal»
+func herdrTerminalOfSession(sid string) (address string, isIdle bool, err error) {
+	entry, isKnown := registeredSession(sid)
+	if !isKnown {
+		return "", false, errRegistryTorn
+	}
+	return herdrTerminalOf(entry)
+}
+
+// every live session's own cc name, by its id; not whole while a file is half written, so one may be missing
+func liveNames() (names map[string]string, isWhole bool) {
+	names = map[string]string{}
+	entries, isWhole := settledSessions(nil)
+	for _, e := range entries {
 		if e.isAlive() {
 			names[e.SessionID] = e.Name
 		}
 	}
-	return names
+	return names, isWhole
 }

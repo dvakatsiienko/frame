@@ -10,7 +10,7 @@ const SKIPPED_LABELS = [ 'standing', 'someday', 'snoozed', 'human' ];
 const SIGNED_LINE = /^✍️ (re-)?signed\b/m;
 const POSTPONED_LINE = /^⏸️ grill postponed/m;
 const RUN_TIMEOUT_MS = 60_000;
-// x linear list caps at 50 and has no page flag, so the pages come through the raw graphql door
+// x linear list carries no body and no blocker's state, so the pages come through the raw graphql door
 const QUERY = `query ($after: String, $teams: [String!], $states: [String!]) {
   issues(first: 100, after: $after, filter: {team: {key: {in: $teams}}, state: {name: {in: $states}}}) {
     nodes { identifier title description state { name } labels { nodes { name } } inverseRelations { nodes { type issue { state { type } } } } }
