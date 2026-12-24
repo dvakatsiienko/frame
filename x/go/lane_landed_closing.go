@@ -100,13 +100,12 @@ func closingOf(path string, lines []string, id string) (line landedLine, open st
 
 // tickClosing marks the one closing line and leaves every other byte as it was
 func tickClosing(path, id string) error {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	lines := strings.Split(string(raw), "\n")
-	if at := closingIndex(lines, id); at >= 0 {
-		lines[at] = strings.Replace(lines[at], "- [ ]", "- [x]", 1)
-	}
-	return os.WriteFile(path, []byte(strings.Join(lines, "\n")), 0o644)
+	_, err := patchFile(path, func(text string) (patched, error) {
+		lines := strings.Split(text, "\n")
+		if at := closingIndex(lines, id); at >= 0 {
+			lines[at] = strings.Replace(lines[at], "- [ ]", "- [x]", 1)
+		}
+		return patched{text: strings.Join(lines, "\n")}, nil
+	})
+	return err
 }

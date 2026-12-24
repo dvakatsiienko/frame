@@ -825,20 +825,23 @@
   - given a scratch file pulled from another ticket whose text reads more like that ticket, then it is not set on this one
   - given a signed ticket, then each `next` ends in the session's own pull and its stamp, since `ticket-sign.ts` stamps that file alone
   - decision: a line this session itself set never makes its own later scratch «old», so a subagent and its parent that both edit one ticket from one text can still drop each other's line: refusing it would stop every reworded line of a session's next draft (24 Dec)
-  - given two sets or inserts of one ticket at once on this mac, then the second waits and finds the ticket moved
+  - given two writes of one ticket's text at once on this mac, then the second waits and finds the ticket moved
   - given a line typed between a set and its read-back, then the next set of that file refuses
-  - given a pulled file that holds an unset edit, or a file x has no whole record of, when a pull, `--to` or `--insert` would write over it, then it refuses naming the file; the refresh after another file's set and the 14-day prune leave it and name it in `unsetEdits`
+  - given a pulled file that holds an unset edit, or a file x has no whole record of, when a pull or `--to` would write over it, then it refuses naming the file; the refresh after another file's set and the 14-day prune leave it and name it in `unsetEdits`
   - decision: an answer that did not come holds, so a missing or broken record counts as an edit; an empty file, or one that already holds the text, does not
   - decision: the old `pulls.json` is read, never written, until 6 Jan 2027; then `oldPull` and the file go
   - given a set that wrote, then x reads the saved body back and the envelope's `sign` says match, drifted or none, as `x linear list` reads it, or unread when the saved body did not read (FRM-603)
   - given `--set <file> --restamp-sign` and a saved body that drifted only by linear's cosmetic rewrite (escapes, list numbers, blank lines before a list) while the file's newest sign hash matched the text sent, then one more write sets that hash to the saved text's own, the local file and the pull take the saved text, and `sign` reads match; one re-stamp per call, a second drift is reported with its reason, never looped
   - given a hash that matched neither text, or a save that dropped a line, then nothing is re-stamped and `sign` reads drifted with the reason (the changed lines for a drop; with no flag too, a hash of neither text says «an edit after the sign»); a ticket that moved between the two writes is never re-stamped; a set with no flag changes no sign line
-- ⬜ `x linear body --insert` adds one section above a named line, the rest of the body untouched
-  - given a ticket whose body holds exactly one line that reads the `--before` text (trimmed), when `x linear body <id> --insert <file> --before '<line>'` runs, then it pulls fresh, puts the file's text above that line and writes through `--set`'s checks, a signed body refused there as any set is (FRM-572)
-  - given a send linear did not take, the text read from a file or a pipe, then the pulled file holds it as an unset edit, so the next pull refuses to write over it and names its `--set` (FRM-785)
-  - given no such line, or two, then nothing is written: exit 1, `next` is the pull; `--before` with no `--insert` is a usage error
+- ⬜ `x patch-md add-line` and `change-line` write one line into a markdown file or a ticket (FRM-786)
+  - given `--part '<heading>'`, then the line goes at that part's end, above a run stamp, or beside the one line `--after` or `--before` gives whole; `change-line` takes the old line from `--from-file`, and it must stand there once; no such place or two is refused with the count or the headings
+  - the new line comes from `--line-file` or a pipe, never an argument; the answer shows the old and the new line with two lines around them; no clock is written but the ✏️ line's date
+  - given a file, then a link stays a link and its target holds the line, the mode, the line ends and a missing last newline stay, and bytes a peer wrote since the read are never written over: refused, the same call goes on
+  - given a ticket, then the text goes through the one writer below, the owner label too; a session's own pulled file follows when it holds no edit, and a pull with one stays judged by its old text, so its later set is refused
+  - given a signed ticket, then `--changed '<what>'` is asked for and writes the ✏️ line with the new text's hash in the same write, stamped again when linear redraws the text; a line in the `## signed` block, a sign, a dispatch or a `merge: pre-approved` line is refused, so is a text that moved since its sign
+  - given a piped line that did not land, then it is kept on disk and named; `x lane landed`'s tick of a plan goes through the same file door
 - ⬜ every write of a ticket's text goes through one writer (FRM-786)
-  - given `x linear body --set`, `--insert` or `x lane dispatch --apply`, then the ticket's turn is held, and the last request before the write is the read its text is judged by; a text that moved is refused
+  - given `x linear body --set`, `x patch-md` or `x lane dispatch --apply`, then the ticket's turn is held, and the last request before the write is the read its text is judged by; a text that moved is refused
   - given a write, then the text it replaces stands on disk first, `<state>/linear/replaced/<id>-<time>.md`, kept 14 days and named in the answer as `replaced`
   - given linear saved other words than were sent, its own rewrites aside (escapes, links, bullets, list numbers, blank lines), then the answer says so under `differs`
   - known limit: linear knows no conditional write, so a line typed in linear in the moment between that last read and the write is lost, and `replaced` does not hold it

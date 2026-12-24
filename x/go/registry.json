@@ -19,6 +19,11 @@
       "rawDoor": "x linear api"
     },
     {
+      "example": "x patch-md add-line FRM-1 --part wish --line-file line.md",
+      "gist": "one line into a file or a ticket",
+      "name": "patch-md"
+    },
+    {
       "example": "x fleet flow --days 14",
       "gist": "the fleet measuring itself",
       "name": "fleet"
@@ -991,16 +996,6 @@
           "type": "string",
           "value": "member"
         },
-        "before": {
-          "description": "with --insert: the one body line the text goes above, matched whole after trimming; refused when no line or two lines read it",
-          "type": "string",
-          "value": "line"
-        },
-        "insert": {
-          "description": "pull the body fresh, put this file's text above the --before line, and write it back through --set's checks; no pull needed first",
-          "type": "string",
-          "value": "file"
-        },
         "restamp-sign": {
           "description": "with --set: when linear's save rewrote the text only cosmetically (escapes, list numbers, blank lines before a list) and the file's newest sign hash matched what was sent, set that hash to the saved text's own, in one more write; data.sign reads match, drifted or none (unread when the saved body did not read) after every set",
           "type": "boolean"
@@ -1304,6 +1299,98 @@
       "steps": ["find", "archive"],
       "touches": [
         "linear's graphql api ($X_LINEAR_URL in tests), as the acting member"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "a markdown file, or a ticket id, FRM-N or BYT-N",
+          "name": "target"
+        }
+      ],
+      "flags": {
+        "after": {
+          "description": "the one line of the part the new one goes under, whole",
+          "type": "string",
+          "value": "line"
+        },
+        "as": {
+          "description": "a ticket alone: the member to act as; clio's session defaults to clio, any other agent to codie, dima's terminal to dima",
+          "type": "string",
+          "value": "member"
+        },
+        "before": {
+          "description": "the one line of the part the new one goes above, whole",
+          "type": "string",
+          "value": "line"
+        },
+        "changed": {
+          "description": "a signed ticket alone, and needed there: what changed, in one line; it goes under the sign as a ✏️ line with the new text's hash, in the same write",
+          "type": "string",
+          "value": "what"
+        },
+        "line-file": {
+          "description": "the new line or lines; without it they come from a pipe",
+          "type": "string",
+          "value": "file"
+        },
+        "part": {
+          "description": "the part the line stands in, by its heading: whole, or a start only one heading has",
+          "type": "string",
+          "value": "heading"
+        }
+      },
+      "name": "patch-md add-line",
+      "needsApply": false,
+      "purpose": "add a line to one part of a markdown file or a ticket, at its end or beside a named line",
+      "touches": [
+        "the named file, replaced whole",
+        "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
+        "~/.local/state/x/linear — the locks, the change log and the replaced text of a ticket"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "a markdown file, or a ticket id, FRM-N or BYT-N",
+          "name": "target"
+        }
+      ],
+      "flags": {
+        "as": {
+          "description": "a ticket alone: the member to act as; clio's session defaults to clio, any other agent to codie, dima's terminal to dima",
+          "type": "string",
+          "value": "member"
+        },
+        "changed": {
+          "description": "a signed ticket alone, and needed there: what changed, in one line; it goes under the sign as a ✏️ line with the new text's hash, in the same write",
+          "type": "string",
+          "value": "what"
+        },
+        "from-file": {
+          "description": "the old line or lines, whole; they must stand there exactly once",
+          "isRequired": true,
+          "type": "string",
+          "value": "file"
+        },
+        "line-file": {
+          "description": "the new line or lines; without it they come from a pipe",
+          "type": "string",
+          "value": "file"
+        },
+        "part": {
+          "description": "the part the line stands in, by its heading: whole, or a start only one heading has",
+          "type": "string",
+          "value": "heading"
+        }
+      },
+      "name": "patch-md change-line",
+      "needsApply": false,
+      "purpose": "change one line of a markdown file or a ticket, found by its whole old text",
+      "touches": [
+        "the named file, replaced whole",
+        "linear's graphql api ($X_LINEAR_URL in tests), as the acting member",
+        "~/.local/state/x/linear — the locks, the change log and the replaced text of a ticket"
       ]
     },
     {

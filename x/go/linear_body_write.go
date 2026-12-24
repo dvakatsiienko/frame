@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -17,6 +18,8 @@ type bodyWrite struct {
 	actor, id string
 	// what holds the new text, as a refusal names it
 	source string
+	// the way out of a refusal over what the text would damage, "" for the one a set has
+	next string
 	// fields of the ticket that go in the same write
 	input map[string]any
 	// the largest size known since the pull, 0 with none
@@ -67,6 +70,7 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	// body down unasked
 	largest := max(w.pulledSize, len(was))
 	if damage := bodyDamage(w.id, w.source, was, text, largest, w.shrink); damage != nil {
+		damage.Next = cmp.Or(w.next, damage.Next)
 		return writtenBody{}, damage
 	}
 	kept, err := keepReplaced(w.id, was, text)

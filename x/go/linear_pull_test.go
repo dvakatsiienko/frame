@@ -240,7 +240,6 @@ func TestNoDoorWritesOverAnUnsetEdit(t *testing.T) {
 	}{
 		"a plain pull": {pullWorld.cache, func(pullWorld) []string { return nil }},
 		"--to":         {func(w pullWorld) string { return w.at("a.md") }, func(w pullWorld) []string { return []string{"--to", w.at("a.md")} }},
-		"--insert":     {pullWorld.cache, func(w pullWorld) []string { return []string{"--insert", w.at("block.md"), "--before", "one"} }},
 	} {
 		for how, spoil := range map[string]func(w pullWorld, record string){
 			"its record whole": func(pullWorld, string) {},
@@ -254,7 +253,6 @@ func TestNoDoorWritesOverAnUnsetEdit(t *testing.T) {
 				file := c.file(w)
 				w.must("--to", file)
 				write(t, file, "one\nmy unsaved line")
-				write(t, w.at("block.md"), "added\n")
 				spoil(w, filepath.Join(w.state, "linear", "pulls", textSum(realFile(file))+".json"))
 				if said := fmt.Sprint(w.refused(file, c.argv(w)...)["error"]); !strings.Contains(said, file) {
 					t.Errorf("error %q does not name the file", said)
@@ -464,63 +462,6 @@ func TestASetFromAPipeWorksEachTime(t *testing.T) {
 	}
 	if records, _ := filepath.Glob(filepath.Join(w.state, "linear", "pulls", "*.json")); len(records) != 1 {
 		t.Errorf("records %v, want the session's own pull alone", records)
-	}
-}
-
-func TestAnInsertFromAnOpenPipeHoldsNoOther(t *testing.T) {
-	t.Parallel()
-	w := newPullWorld(t, "one\nend")
-	pipe, block := w.at("pipe"), w.at("block")
-	if err := syscall.Mkfifo(pipe, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	write(t, block, "mine\n")
-	open := make(chan int, 1)
-	go func() {
-		_, code := w.call("--insert", pipe, "--before", "end")
-		open <- code
-	}()
-	// it opens once the call reads it, and stays open past the second insert
-	writer, err := os.OpenFile(pipe, os.O_WRONLY, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	done := make(chan int, 1)
-	go func() {
-		_, code := w.call("--insert", block, "--before", "end")
-		done <- code
-	}()
-	select {
-	case code := <-done:
-		if code != 0 {
-			t.Errorf("exit %d", code)
-		}
-	case <-time.After(5 * time.Second):
-		t.Error("an insert waits behind another's open pipe")
-	}
-	_, _ = writer.WriteString("late\n")
-	_ = writer.Close()
-	<-open
-	if !strings.Contains(w.body(), "mine") || !strings.Contains(w.body(), "late") {
-		t.Errorf("linear holds %q, want both inserts", w.body())
-	}
-}
-
-func TestTwoInsertsAtOnceLoseNone(t *testing.T) {
-	t.Parallel()
-	w := newPullWorld(t, "one\nend")
-	var all sync.WaitGroup
-	codes := make([]int, 4)
-	for i := range codes {
-		block := w.at(fmt.Sprint("block", i))
-		write(t, block, fmt.Sprintf("line %d\n", i))
-		all.Go(func() { _, codes[i] = w.call("--insert", block, "--before", "end") })
-	}
-	all.Wait()
-	for i, code := range codes {
-		if landed := strings.Contains(w.body(), fmt.Sprintf("line %d", i)); landed != (code == 0) {
-			t.Errorf("insert %d: exit %d, in linear %v", i, code, landed)
-		}
 	}
 }
 

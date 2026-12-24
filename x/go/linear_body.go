@@ -54,15 +54,6 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	before, _ := flags["before"].(string)
-	if source, _ := flags["insert"].(string); source != "" {
-		for _, other := range []string{"set", "to", "shrink", "restamp-sign"} {
-			if flags[other] != nil && flags[other] != false && flags[other] != "" {
-				return nil, usageFail("--insert takes no --"+other+": it pulls, inserts and writes in one call", "x linear body "+id+" --insert "+source+" --before '<line>'")
-			}
-		}
-		return insertSection(r, actor, id, source, before)
-	}
 	if source, _ := flags["set"].(string); source != "" {
 		// a pipe is read before the wait for the ticket's turn, or one left open would hold every other set of it
 		var piped []byte
@@ -77,9 +68,6 @@ func linearBody(r *Run, args []string, flags Flags) (any, error) {
 		}
 		defer release()
 		return setBody(r, actor, id, source, piped, flags["shrink"] == true, flags["restamp-sign"] == true)
-	}
-	if before != "" {
-		return nil, usageFail("--before belongs to --insert: it names the line the inserted text goes above", "x linear body "+id+" --insert <file> --before '<line>'")
 	}
 	if flags["restamp-sign"] == true {
 		return nil, usageFail("--restamp-sign belongs to --set: it re-stamps the sign of the body just written", "x linear body "+id+" --set <file> --restamp-sign")
@@ -214,54 +202,6 @@ func setBody(r *Run, actor, id, source string, piped []byte, shrink, restamp boo
 		r.Board(ui.er.Render("✗ ") + ui.fg.Render(id+"'s sign reads "+saved.state+": "+saved.why))
 	}
 	return withUnsetEdits(out, edited), nil
-}
-
-// a fresh pull with one text put above the one line that reads `before`, then written back through --set and its
-// checks: a hand edit of a whole body hit the wrong block five times on 30 Nov (FRM-572)
-func insertSection(r *Run, actor, id, source, before string) (any, error) {
-	if strings.TrimSpace(before) == "" {
-		return nil, usageFail("--insert needs --before: the line the text goes above", "x linear body "+id+" --insert "+source+" --before '<line>'")
-	}
-	added, err := os.ReadFile(source)
-	if err != nil || strings.TrimSpace(string(added)) == "" {
-		return nil, usageFail(source+" is missing or empty: nothing to insert", "x linear body "+id+" --insert <file> --before '<line>'")
-	}
-	// the ticket's turn is taken once the text is read, as --set does: a pipe left open would hold every other set of it
-	release, err := lockTicket(id)
-	if err != nil {
-		return nil, err
-	}
-	defer release()
-	var issue bodyIssue
-	r.Wait("pulling "+id+" as "+actor, func() { issue, err = fetchBody(actor, id) })
-	if err != nil {
-		return nil, err
-	}
-	file := pullFile(id)
-	lines := strings.Split(deref(issue.Description), "\n")
-	var at []int
-	fenced := fencedLines(deref(issue.Description))
-	for i, line := range lines {
-		if !fenced[i] && strings.TrimSpace(line) == strings.TrimSpace(before) {
-			at = append(at, i)
-		}
-	}
-	if len(at) != 1 {
-		return nil, &Fail{Refused: true,
-			Msg:  fmt.Sprintf("%d lines of %s read %q, one must; nothing was written", len(at), id, before),
-			Next: "x linear body " + id}
-	}
-	block := strings.Split(strings.TrimRight(string(added), "\n")+"\n", "\n")
-	text := strings.Join(slices.Concat(lines[:at[0]], block, lines[at[0]:]), "\n")
-	was := deref(issue.Description)
-	isEdit, err := writeEdited(pull{ID: id, File: file, UpdatedAt: issue.UpdatedAt, Size: len(was), Base: &was}, was, text)
-	if err != nil {
-		return nil, err
-	}
-	if isEdit {
-		return nil, editFail(id, file)
-	}
-	return setBody(r, actor, id, file, nil, false, false)
 }
 
 func deref(text *string) string {
