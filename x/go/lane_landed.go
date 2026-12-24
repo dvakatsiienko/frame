@@ -308,13 +308,14 @@ func keptUnsaid(kept, read []landedLine) (unsaid []landedLine) {
 
 // this landing asked once more, its pr and repo with it
 func landedAgain(id string, flags Flags) string {
-	again := "x lane landed " + id
+	var again strings.Builder
+	again.WriteString("x lane landed " + id)
 	for _, name := range []string{"pr", "repo"} {
 		if value, _ := flags[name].(string); value != "" {
-			again += " --" + name + " " + quote(value)
+			again.WriteString(" --" + name + " " + quote(value))
 		}
 	}
-	return again
+	return again.String()
 }
 
 // a chore the landing leaves, as its json holds it

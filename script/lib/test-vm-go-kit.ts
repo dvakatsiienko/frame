@@ -28,6 +28,7 @@ export const realGo = spawnSync('sh', [ '-c', 'command -v go' ], {
 // the fake ssh runs its command on this machine in a guest home, so the vm leg runs end to end with no vm.
 export function fixture({
   goCode = 0,
+  guestFreeGb = 20,
   hasLima = true,
   probeCode = 0,
   realGoInGuest = false,
@@ -36,6 +37,7 @@ export function fixture({
   vmStatus = 'Running',
 }: {
   goCode?:        number;
+  guestFreeGb?:   number;
   hasLima?:       boolean;
   probeCode?:     number;
   realGoInGuest?: boolean;
@@ -69,6 +71,11 @@ exit ${ goCode }`;
   fake(bin, 'go', goBody);
   if (realGoInGuest) fake(guestBin, 'go', `exec "${ realGo }" "$@"`);
   else fake(guestBin, 'go', goBody);
+  fake(
+    guestBin,
+    'df',
+    `echo Filesystem; echo "/dev/root 1 1 ${ guestFreeGb * 1_048_576 } 1% /"`,
+  );
   // util-linux flock on an inherited fd, for a mac with none: the lock sits on the open file the guest shell holds, as the real one's does
   writeFileSync(
     join(guestBin, 'flock'),

@@ -266,6 +266,21 @@ echo "end $ended $id" >>"$windows"
 [ -z "${interrupted:-}" ] || exit 130
 used=$(($(vm_cpu_ms) - cpu_before))
 
+# go drops a build only after 5 days unused, and each tree tested adds its own: 17 GB on 23 Dec, then a full disk and every run on the mac.
+# so a run inside the queue's turn clears the cache under 5 GB free, once it holds every slot: no suite loses its builds under it
+case " ${GATE_QUEUE_HELD:-} " in
+*" gate "* | *" long "*)
+    timeout -k 5 90 "${ssh_vm[@]}" 'bash -l -s' <<'CLEAR' || true
+free_gb() { df -Pk "$HOME" | awk 'NR == 2 { print int($4 / 1048576) }'; }
+[ "$(free_gb)" -lt 5 ] || exit 0
+for n in 0 1 2 3 4 5 6 7; do
+    eval "exec 2$n>\"\$HOME/runs/slot-$n.lock\"" && flock -n "2$n" || exit 0
+done
+go clean -cache && echo "vm-go-test was under 5 GB free: its go build cache is cleared, $(free_gb) GB free now, the next run builds cold" >&2
+CLEAR
+    ;;
+esac
+
 # 124 and 137 the deadline, 143 a guest stopped under the run, 126 and 127 a guest with no go, 125 a tree that never checked out,
 # 255 ssh's own death; go test itself exits 0, 1 or 2
 case $code in

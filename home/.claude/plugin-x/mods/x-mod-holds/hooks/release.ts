@@ -9,7 +9,7 @@ import {
   type Holder,
   holdsDir,
   IDLE_MS,
-  readHolds,
+  parseHolds,
 } from './holds-file.ts';
 import { isClean, short } from './paths.ts';
 
@@ -59,7 +59,10 @@ export async function pruneHolds($: EngineInterface, self: string) {
     if (!f.name.endsWith('.json')) continue;
     const sid = f.name.slice(0, -'.json'.length);
     if (sid === self || sid.startsWith('.')) continue;
-    const held = await readHolds($, `${ dir }/${ f.name }`);
+    // a file that does not open says nothing of its holder: only one that was read is ever removed
+    const text = await $.fs.read(`${ dir }/${ f.name }`).catch(() => undefined);
+    if (text === undefined) continue;
+    const held = parseHolds(text);
     if (!(await isGone($, held?.holder ?? undefined, now))) continue;
     await $.process.run([ 'rm', '-f', `${ dir }/${ f.name }` ]);
     await dropAll($, sid);

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -187,6 +187,53 @@ describe('the vm leg', () => {
     expect(readFileSync(join(code, '../go.calls.read'), 'utf8')).toBe(
       'unstaged',
     );
+  });
+});
+
+describe('a guest disk that fills with go builds', () => {
+  test.each([
+    [ 'under 5 GB free, in the long turn: cleared', 4, 'long', '', true ],
+    [
+      'under 5 GB free, in a commit gate: cleared',
+      4,
+      'checkout gate',
+      '',
+      true,
+    ],
+    [ 'under 5 GB free, no turn held: left', 4, '', '', false ],
+    [
+      'under 5 GB free, a batch run without its turn: left',
+      4,
+      'none',
+      '',
+      false,
+    ],
+    [ 'under 5 GB free, another run in its slot: left', 4, 'long', '3', false ],
+    [ '5 GB free: left', 5, 'long', '', false ],
+  ])('%s', async (_name, guestFreeGb, held, busySlot, isCleared) => {
+    const { calls, guest, leg, run } = fixture({ guestFreeGb });
+    mkdirSync(join(guest, 'runs'));
+    const holder = busySlot
+      ? spawn('perl', [
+          '-e',
+          `use Fcntl ':flock'; $| = 1; open(my $f, '>', $ARGV[0]); flock($f, LOCK_EX); print "held"; sleep 20`,
+          join(guest, `runs/slot-${ busySlot }.lock`),
+        ])
+      : undefined;
+    if (holder)
+      await new Promise((done) => {
+        holder.stdout.once('data', done);
+      });
+
+    const got = run(suite, { GATE_QUEUE_HELD: held });
+    holder?.kill();
+
+    expect(got.status, got.stderr).toBe(0);
+    expect(leg()).toBe('vm');
+    expect(
+      calls('go').filter((call) => call.includes('clean -cache')),
+    ).toHaveLength(isCleared ? 1 : 0);
+    expect(got.stderr.includes('build cache is cleared')).toBe(isCleared);
   });
 });
 

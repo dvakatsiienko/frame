@@ -25,6 +25,8 @@ function world(on: On) {
   // a command that fails to run: 'exit' answers an error, 'throw' never starts
   const broken: { git?: 'exit' | 'throw'; ps?: 'exit' | 'throw' } = {};
   const gone = new Set<string>();
+  // files that stand and do not open
+  const shut = new Set<string>();
   const links = new Map<string, string>();
   const logs: string[] = [];
   // the disk under the mocked home: a write, move or removal outside it fails the row that made it
@@ -83,6 +85,7 @@ function world(on: On) {
   // a path off the disk goes on to a row's own reader (the seat rows' threads.json)
   on('fs.read', async (_$, e, next) => {
     await tick();
+    if (shut.has(e.path)) throw new Error('EACCES');
     const text = disk.get(e.path);
 
     return text === undefined ? next(e) : { value: text };
@@ -204,6 +207,7 @@ function world(on: On) {
     broken,
     dead,
     gone,
+    shut,
     disk,
     during,
     fails,
@@ -1104,6 +1108,22 @@ test("a dead holder's file is gone after another session's start", async ($, on)
   w.dead.add(PIDS[ A ] ?? 0);
   await w.as($, C);
   expect([ w.shelf(A), w.shelf(B)?.holds.length ]).toEqual([ undefined, 1 ]);
+});
+
+test("a holds file that does not open outlives another session's start, one that does not parse goes", async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  const [ shut, torn ] = [ `${ SHELF }/${ A }.json`, `${ SHELF }/torn.json` ];
+  w.disk.set(shut, '{"holder":null,"holds":[]}');
+  w.disk.set(torn, '{"holder":{"pid":');
+  w.shut.add(shut);
+  await w.as($, C);
+  await edit($, w, '/repo/x.ts');
+  expect([ w.disk.has(shut), w.disk.has(torn), held(w, C) ]).toEqual([
+    true,
+    false,
+    [ '/repo/x.ts' ],
+  ]);
 });
 
 // two subagents of one session: the second edit runs whole while the first one's write is in flight
