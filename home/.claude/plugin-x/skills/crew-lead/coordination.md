@@ -40,6 +40,14 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - a park with nothing queued gets a «next?» ask on dima's orbit the same turn → [watching.md](watching.md) § lifetime and stopping
 - a member compacted between chunks re-inits by role before its next chunk → [SKILL.md](SKILL.md) § pick-ups
 
+## heavy runs — the coordinator gives the turns
+
+dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting heavy jobs are not overcrowded with everyone doing this at once». why it matters, and how a cause is removed and not only queued: `~/frame/docs/knowledge/fleet-stories/cpu-overload-freezes-the-fleet-tests-cc-mods/story.md`.
+
+- one heavy run at a time over every lane and clio: a whole suite, a red-proof round, a browser walk, a build; the test machine counts, it runs on this mac. every lane's brief says it
+- he is at the mac → no whole suite by hand, ci does it on the pushed branch; red proofs one after another. he is away → heavy runs go then, still one at a time, through `gate-queue.sh --long`, bytes too
+- load over 60 for two minutes → nobody starts a heavy run; the coordinator names whose it is
+
 ## park and resume
 
 - the window door is `~/.claude/shelf/cc-usage-window.json`; pace = (now − (reset − 5h)) ÷ 5h, ahead = used − pace; read it with one `jq` → clio only: `memory/habit-ctx-load-balancing.md`
@@ -48,7 +56,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - 🎑 all-in, on dima's word: the day's last 5h window burns whole, no pace stop, only the 95 % pause; every other window keeps the line below
 - ahead of pace by +10: everyone parks at a pit stop, the coordinator too, one line to dima, no ask, no chunk finishes first → clio only: `clio:shift` § the 5h ladder
 - park a member by message, never `claude stop`; the park reason goes into the spec so the next signed chunk can run → [watching.md](watching.md)
-- «park» is never the coordinator's own pick while a sealed or draftable piece exists: at the last sealed piece she asks clio for the next (dima, 2026-12-24)
+- «park» is never the coordinator's own pick while a sealed or draftable piece exists: when one sealed piece is left behind the running one she asks clio for the next, before the lane runs dry (dima, 2026-12-24)
 - a decision only dima can make parks that chunk with its reason in the spec, the next signed chunk runs; tell him as info, a round-3 stop included
 - a new window: tilde resumes her own members, main clio everyone else; the waker's line only states the window
 - resume at the next siesta once back on pace, and only after the window read; a resume says it is a context reset, keep working

@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T11:42:36Z'
+updated_date: '2026-12-24T12:06:47Z'
 field_updated_at:
-  content: '2026-12-24T11:42:36.898Z'
+  content: '2026-12-24T12:06:47.484Z'
 labels:
   - m
 dependencies: []
@@ -133,4 +133,27 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W34 (2026-12-24 13:40, dima, on «a fresh coder for each ticket»): I think this can be solved via subagents or forks. Any thread has all the necessary tooling for a kind of semi-fresh mode; a fully fresh thread is a bold move for each piece of stuff. ❓ Why couldn't it be solved via subagents or forks?
 
 - PK-511:W35 (2026-12-24 13:43, dima, on «one queue for heavy test runs»): agree, overloading the CPU with everyone doing test stuff is too much, but I think it's your part to plan and coordinate the lanes in this case. It's your part to tell the lanes what to do, so the heavy jobs that roast the CPU are not overcrowded, with everyone doing them at once.
+
+- PK-511:W36 (2026-12-24 13:46, dima, on the return habit): ❓ resident memory or a skill? I think it's better to have it in a skill, but which one: a separate autopilot-* one, or autopilot itself?
+
+- PK-511:W37 (2026-12-24 13:54, dima, on «full beats old»): Opus 4.6 is an old model, and I think our second wind window is fine (heard: «our 5-second wind window»).
+- PK-511:W38 (2026-12-24 13:50, dima): let's finish parsing the research. I want to plan out the fixes from its findings with you, and I'm actually interested in what the research brings: tell me the details, the interesting parts.
+- PK-511:W39 (2026-12-24 13:49, dima, on the heavy tests): ❓ is this set into habits, or only for this thread? ❓ will you remember this when I boot everyone from scratch?
+- PK-511:W40 (2026-12-24 13:48, dima, o1 steer): ❓ okay, did you fold all my wishes about this part, my return: the pace of you unfolding the updates on me? The idea is to not overload me.
+
+- PK-511:W41 (2026-12-24 13:54, dima, on «a summary drops the don'ts»): ❓ how does the drop happen, in a simple description? ❓ by «summary» do you mean the compaction summary?
+
+- PK-511:W42 (2026-12-24 13:57, dima, on «reading a claim proves little»): I think we have enough tools and habits to prove the claims: a verifier, agents, a browser, uxhunter and a lot more. It is an infinite area, we can sharpen it infinitely. I think we're fine, but I am open to any ideas on how to improve the verification process.
+- PK-511:W43 (2026-12-24 13:57, dima, on his return): then we tailor this part ourselves. We already started, so let's move on.
+- PK-511:W44 (2026-12-24 13:57, dima, on the heavy tests): an idea: drop a short link to the fleet story about CPU roasting there too, so everyone is much more aware of why this topic is important: not to roast the CPU, and to prevent the causes whenever possible.
+
+- PK-511:W45 (2026-12-24 13:58, dima, on the compaction summary): okay, we somewhat fixed this part with the auto second wind: in addition to the auto summary we have a handoff too. ❓ does this solve it, or should the auto second wind's handoff be sharpened to cover this part?
+
+- PK-511:W46 (2026-12-24 14:00, dima, on my thread compacted at 13:20 with no handoff): this is a wisp. ❓ Why did it happen? ❓ Can you measure how many times it happened in other cases? It kind of breaks the idea behind the auto second wind.
+
+- PK-511:W47 (2026-12-24 14:02, dima, o4 steer): the fresh subagent as builder: a test drive.
+
+- PK-511:W48 (2026-12-24 14:02, dima, o8 steer): the auto second wind starts at 45 %, and at 55 % it asks harder. ❓ Are you sure you read the numbers correctly?
+- PK-511:W49 (2026-12-24 14:03, dima, o8): clarify your proposal first.
+- PK-511:W50 (2026-12-24 14:03, dima, o5 steer): crow judges with fresh eyes: ❓ a test drive?
 <!-- SECTION:NOTES:END -->

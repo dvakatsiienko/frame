@@ -30,6 +30,8 @@ describe('isQueueMove, a run that moves the queue', () => {
     'for t in FRM-1 FRM-2; do x linear set $t --state Done; done',
     'echo go\nx linear link FRM-1 blocks FRM-2',
     'x linear read FRM-1 | cat; x lane landed FRM-3 --apply',
+    "x patch-md add-line FRM-1 --part '## wish' --line-file a.md",
+    'x patch-md change-line BYT-2 --line-file a.md',
   ])('%j is a move', (command) => {
     expect(isQueueMove(command)).toBe(true);
   });
@@ -38,6 +40,10 @@ describe('isQueueMove, a run that moves the queue', () => {
 describe('isQueueMove, a run that leaves the queue alone', () => {
   test.each([
     [ 'a dry run of a dispatch', 'x lane dispatch FRM-1' ],
+    [
+      'a line patched into a file',
+      'x patch-md add-line docs/FRM-1.md --line-file a.md',
+    ],
     [ 'a dry run of a landing', 'x lane landed FRM-1 --json' ],
     [ 'a set of a field the queue ignores', 'x linear set FRM-1 --title t' ],
     [ 'a label that is no sign', 'x linear set FRM-1 --add-label bug' ],

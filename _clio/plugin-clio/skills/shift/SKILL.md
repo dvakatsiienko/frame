@@ -34,7 +34,7 @@ pace = the elapsed share of the 5h window; over = used − pace. read after ever
 ## comms while he is away
 
 - the main thread is clio's own log: only what a post-compaction clio or a returning dima needs.
-- when he returns: **one** digest — done, decisions taken, parked asks — then the lane resumes.
+- when he returns: [references/return.md](references/return.md), small batches; the lanes keep running.
 
 ## surviving a compaction
 
@@ -58,6 +58,7 @@ dima, 2026-11-03: «to keep everyone's cache hot and never let it go cold, any t
 
 - `bun shift:checkup` in `~/frame` — every compaction guard red+green, spare age, `📡 watch-pr`, each with its why; any 🔴 = no shift
 - a bytes app in the plan passes `apps:essentials`
+- read every queued chunk for a call only he can make, then ask him at most 3 questions, each one that would stop a lane; the rest take my default (dima, 2026-12-24)
 - write `status: running`, `afk:` (on/off at the start), the members and each lane's merge rule into the plan file; no weekly budget line: the week is his, the ladder paces
 - `/clio:shift` itself sets `operator-override prs`, `by: shift` (FRM-524): every pr chunk lands with him fully afk, a self-edit or a re-signed chunk too; his hold and the brake still stop it (a shift's grant never lifts the brake; only his own typing or press does, FRM-631)
 - a wing parks with the shift, its wishes queue on its branch until the end; `bun --cwd ~/frame mods:set waker on`
@@ -75,9 +76,7 @@ Every decision is one of three:
 
 - before i tell him a merge lands itself, `x lane land-on-main <pr>` is read
 - a signed clause found unmet goes to orbit at once, never accepted alone
-- the waker stays on while he is afk; off means i switch it on (§ 1)
 - **everything solved, or everyone parked**: i read every member's context; i ask each fat one (`x:crew-lead`'s `models.md` § summon or reuse) for a second wind; keep-hot pings stay on; a done lane hands off, ends
-- a mods chunk starts on the default surface like any mods codie (`x:crew-lead` § the doors, herdr today), never `--bg`
 - codie's premise doubt is built and flagged the same minute, never found at review
 - every «done / fixed / sealed / reset» i log or tell names the command that read it back, with its exit code; a member's relay says `measured:` or `inference:`, and no ticket is born from an `inference:` line mid-shift
 - a joiner chunk gets its spec section, `x brief preflight` and `x lane dispatch --apply` before its steer; its reviewers match its `## signed` line
@@ -89,7 +88,7 @@ Every decision is one of three:
 
 ## 3 · end — the report
 
-A shift ends when its plan is done or on his word. In the plan file, then one chat message:
+A shift ends when its plan is done or on his word. Whole in the plan file and its artifact; the chat gets it by [references/return.md](references/return.md), the decisions first:
 
 - **≤ 3 decisions that matter**, one line each, with a ➡️
 - `kept as built: …` — everything else in one line, details in the file
@@ -101,4 +100,4 @@ A shift ends when its plan is done or on his word. In the plan file, then one ch
 
 Members stopped, 🔥 off, `x lane land-on-main --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set waker end`, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
 
-**Done** = the report is in the file, the artifact and the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.
+**Done** = the report is in the file and the artifact, its first batch in the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.

@@ -23,6 +23,8 @@ const QUEUE_MOVES = [
   `linear\\s+set\\b${ REST }(?:--(?:state|milestone|after|before|remove-label)\\b|--add-label[ =]["']?signed\\b)`,
   'linear\\s+link\\b',
   `linear\\s+body\\b${ REST }--set\\b`,
+  // a file's path holds a dot or a slash, a ticket's id is the whole word
+  `patch-md\\s+(?:add|change)-line\\b${ REST }(?:FRM|BYT)-\\d+(?=\\s|$)`,
 ].map((move) => new RegExp(START + move, 'm'));
 
 export function isQueueMove(command: string) {
