@@ -39,7 +39,7 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 
 ## when he says so
 - vellum's new design (W3, W17)
-- portfolio pieces for the CV site (W4): BYT-119 to BYT-122, FRM-668 snoozed; a bolder record with the designer (BYT-36:W140)
+- portfolio pieces for the CV site (W4): BYT-141, «show & tell», the one story since 25 Dec; a bolder record with the designer (BYT-36:W140)
 - the designer's next summon follows the trophy-sys talk
 
 ## still open from the old plan
