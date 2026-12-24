@@ -55,7 +55,8 @@ func linearBase() string {
 }
 func githubBase() string {
 	// a landing asks github whether a pull request stands on the work: any Bash line could point that question at a server that says no
-	if url := os.Getenv("X_GITHUB_URL"); isTestBuild && url != "" {
+	// systemHomeAtBuild marks the tests' own release build
+	if url := os.Getenv("X_GITHUB_URL"); (isTestBuild || systemHomeAtBuild != "") && url != "" {
 		return strings.TrimSuffix(url, "/")
 	}
 	return "https://api.github.com"
