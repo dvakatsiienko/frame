@@ -14,7 +14,7 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 - **cover** — the x door that already does a head's job: a family's raw door, or the verb that replaced the script the command runs
 - **touches** — what a verb reads or writes outside the repo (a store, the trash), named so a fixer sees where the door leads
 - **admission rule** — the tests a verb passes before it joins x (`PRODUCT.md`): a fleet procedure, more than one surface calls it, it hides a hazard, a sequence or a location
-- **resident line** — the one line every session holds about x: it exists, `x` lists families, `x schema <family>` the verbs. avoid: verb index
+- **resident line** — the one line every session holds about x: it exists, bare `x` lists the families and their verbs, `x <verb> --help` prints one whole. avoid: verb index
 - **dev build** — an x binary built from `x/go` code that differs from `origin/main`: x being changed, not x in use ([X-0004](docs/adr/X-0004-local-trace-names-never-values.md)). avoid: dirty build
 
 ## what x answers

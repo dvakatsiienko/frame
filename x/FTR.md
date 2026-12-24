@@ -70,10 +70,10 @@
 ## the resident line
 
 - 🧭 a session knows x exists, and finds a verb on demand
-  - makes: one resident line, «`x` is the fleet cli; `x` lists families, `x schema <family>` the verbs» — never a per-verb index (dima, 2026-10-07: a per-verb index weighs ~1.5k tokens at 60 verbs, an mcp by another name)
+  - makes: one resident line, «`x` is the fleet cli; bare `x` lists the families and their verbs, `x <verb> --help` prints one whole» — never a per-verb index (dima, 2026-10-07: a per-verb index weighs ~1.5k tokens at 60 verbs, an mcp by another name)
   - given a fresh cc session
   - when it needs a fleet procedure
-  - then one `x` call lists the families, and no verb list sat in its context before
+  - then one `x` call lists the families and their verbs, and no verb list sat in its context before
 - 🧭 a call to a replaced script points at its verb
   - given a verb's registry entry names the script it `replaces:`
   - when a Bash call runs that script

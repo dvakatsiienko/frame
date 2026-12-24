@@ -37,7 +37,7 @@ MDN and Material 3; `guide-react` sits on top.
   the link or drag handle is a separate, smaller target (a header line, an icon), never a wrapper
   around the words. dima selects lines to read them aloud with F4
 - **a control that opens a list gets a single-key shortcut, its hint shown on the control** like
-  its keyed siblings — a picker is reached as fast as the actions beside it
+  its keyed siblings
 - **a scroll box never clips a focus ring** — a ring on an element inside an overflow container
   is `ring-inset` / a negative `outline-offset`, or the container carries padding for it
 - **an icon-only control names itself on hover, on keyboard focus and to a screen reader** — a short
@@ -47,8 +47,7 @@ MDN and Material 3; `guide-react` sits on top.
   clickable too. A `div` with onClick is a keyboard hole. Hit target ≥24×24 (44 touch); a dense
   chart gets a transparent padded hit rect per cell, empty cells included
 - **a small affordance gets a hit area ≥44 px, bigger than its glyph** — a drag handle, a reorder
-  arrow, a resize grip, a close ✕, an expand chevron; a drag handle leads its row; a plain button is
-  big enough already
+  arrow, a resize grip, a close ✕, an expand chevron; a drag handle leads its row
 - **the app's logo or name, top-left, is always a link to the app's root (`/`)** with
   `cursor: pointer`
 - **state never by colour alone** — pair with weight, underline, border. `:focus-visible` ring
@@ -60,10 +59,11 @@ MDN and Material 3; `guide-react` sits on top.
 - **leaving a view stops what it started** — autoplay, animation loops, audio, polling: a route
   change or a closed panel halts them, and coming back resumes from a still frame, never mid-play
 - **a detail panel fills its reserved space with a useful default** — nothing selected shows the
-  overview (top items, the last event, what is free), so the height never jumps and never sits
-  blank
-- **a control that comes and goes with state is always drawn, disabled when idle** — a stop
-  button beside play included, so nothing beside it shifts or resizes
+  overview (top items, the last event, what is free), never blank
+- **what stays stands still** — a part shown before and after a change (a page, a tab, a state, late
+  data) keeps its pixels and line breaks: one component, one spacing, room kept for what loads, a
+  control always drawn and disabled when idle, `scrollbar-gutter:
+  stable`. proof: its box reads equal in both states, at each breakpoint
 - **a stretching element fills the free width of its row** — a track, a bar, a list or a preview,
   never a fixed share, so a long label beside it leaves no half-empty strip
 - **`tabular-nums` on every numeric column**; truncated text carries the full value in a
@@ -81,7 +81,7 @@ MDN and Material 3; `guide-react` sits on top.
   design language settles from refs, not re-steers
 - **a visual fix is measured, never eyeballed** — before the change, read the computed geometry of
   the element and its container (bounding boxes, at 390 / 768 / 1280); state the delta in px; make
-  ONE change that closes it; re-measure. three guessed offsets on one emoji is the failure this kills
+  ONE change that closes it; re-measure
 
 **done** when `x:drive-browser`' essentials line is green on every touched view and each rule
 above was read against it; a rule the essentials cannot prove (a caption, a reaction's size) is
