@@ -204,6 +204,7 @@ func mergedLaneBranchNote(main, branch string) string {
 type staleBranch struct {
 	Name   string `json:"name"`
 	Merged bool   `json:"merged"`
+	Why    string `json:"why,omitempty"`
 	Age    string `json:"age"`
 }
 
@@ -215,8 +216,12 @@ func listStale(r *Run) (any, error) {
 	}
 	main := mainCheckout(repo)
 	branches := []staleBranch{}
+	unfetched := ""
 	if err := r.Step("read", "the lane branches against origin/main", func() (string, error) {
-		_, _ = gitIn(main, "fetch", "-q", "origin", "main")
+		if _, err := mustGitIn(main, "fetch", "fetch", "-q", "origin", "main"); err != nil {
+			why, _, _ := strings.Cut(err.Error(), "\n")
+			unfetched = "main did not fetch, so each branch is read against an older one: " + why
+		}
 		refs, err := mustGitIn(main, "for-each-ref", append([]string{"for-each-ref", "--format=%(refname:lstrip=2) %(committerdate:unix)"}, laneBranchRefs...)...)
 		if err != nil {
 			return "", err
@@ -230,23 +235,29 @@ func listStale(r *Run) (any, error) {
 			seconds, _ := strconv.ParseInt(at, 10, 64)
 			// a tree on it says nothing of its merge: the listing reads every tree as gone
 			why, _ := mergedBranchStay(asDima, main, name, func(string) bool { return true }, origin)
-			merged := why == ""
-			branches = append(branches, staleBranch{name, merged, fmt.Sprintf("%dd", (clock().Unix()-seconds)/86400)})
+			branches = append(branches, staleBranch{name, why == "", why, fmt.Sprintf("%dd", (clock().Unix()-seconds)/86400)})
 		}
 		return plural(len(branches), "branch"), nil
 	}); err != nil {
 		return nil, err
 	}
-	lines := make([]string, 0, len(branches))
+	var lines []string
+	if unfetched != "" {
+		lines = append(lines, "⚠ "+unfetched)
+	}
 	for _, b := range branches {
-		state := "not merged"
+		state := "not merged: " + b.Why
 		if b.Merged {
 			state = "merged"
 		}
 		lines = append(lines, b.Name+" "+state+" "+b.Age)
 	}
 	r.Done(strings.Join(lines, "\n"), "")
-	return ordered{{"count", len(branches)}, {"branches", branches}}, nil
+	data := ordered{{"count", len(branches)}, {"branches", branches}}
+	if unfetched != "" {
+		data = append(data, kv{"unfetched", unfetched})
+	}
+	return data, nil
 }
 
 func planSweep(r *Run, isUnattended, isRecorded bool) (any, error) {

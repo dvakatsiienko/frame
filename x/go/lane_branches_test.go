@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -108,6 +109,41 @@ func TestLandedApplyTakesATreeAtAMergedPrsHeadWhoseBranchGithubDeleted(t *testin
 	}
 }
 
+// FRM-785 A13: what came to a merged branch between the landing's plan and its own turn keeps it, and the landing goes on
+func TestLandedApplyKeepsABranchTakenUpSinceItsPlan(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, says string }{{"a stash", "a stash names its branch"}, {"an open pr on it", "#9 is based on it"}, {"nothing", ""}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			// a freed tree's hooks go home by this script, past the plan and ahead of the branches
+			planned := filepath.Join(t.TempDir(), "planned")
+			script := "touch " + planned
+			if c.name == "a stash" {
+				script += "; cd " + w.clone + " && echo kept > readme.txt && git stash store -m 'On codie/FRM-2-kept: mine' $(git stash create) && git checkout -q -- readme.txt"
+			}
+			w.withPackageManager(t, script)
+			w.hub.onRead = func(string) {
+				if c.name == "an open pr on it" && exists(planned) {
+					w.hub.pages[repoPath+"/pulls"] = `[{"number":9}]`
+				}
+			}
+			for _, name := range []string{"codie/FRM-1-old", "codie/FRM-2-kept"} {
+				tip := w.sideBranch(t, name, "a line of "+name)
+				w.hub.pages[repoPath+"/commits/"+tip+"/pulls"] = `[{"number":6,"merged_at":"2026-11-19T12:00:00Z","head":{"ref":"` + name + `","sha":"` + tip + `"}}]`
+			}
+			gitT(t, w.clone, "worktree", "add", "-q", filepath.Join(w.clone, ".claude/worktrees/old"), "codie/FRM-1-old")
+
+			got := w.landedAfterMerge(t, "--apply")
+
+			isKept := w.onClone(t, "codie/FRM-2-kept") && w.onOrigin(t, "codie/FRM-2-kept")
+			if !exists(planned) || isKept != (c.says != "") || (isKept && !strings.Contains(got.stdout, "codie/FRM-2-kept stays: "+c.says)) {
+				t.Errorf("exit %d, kept %v, want it to say %q\n%s", got.code, isKept, c.says, got.stdout)
+			}
+		})
+	}
+}
+
 // FRM-660: a branch whose change main no longer matches goes when github names its merged pr
 func TestLandedApplyTakesABranchItsMergedPrCarries(t *testing.T) {
 	t.Parallel()
@@ -153,6 +189,33 @@ func TestDecampListStaleReadsASquashAsMerged(t *testing.T) {
 
 	if !strings.Contains(got.stdout, `"name":"codie/FRM-2-done","merged":true`) || !strings.Contains(got.stdout, `"name":"keep/open","merged":false`) {
 		t.Fatalf("exit %d: want the squash merged and keep/open not\n%s", got.code, got.stdout)
+	}
+}
+
+// FRM-785 A12: with github or origin down no squash can be told from open work, so the listing says what did not read
+func TestDecampListStaleSaysWhyABranchIsNotMerged(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, why string
+		isOffline bool
+	}{{"github is down", "its prs did not read", false}, {"origin is gone", "origin did not read", true}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			w.sideBranch(t, "codie/FRM-2-open", "one")
+			if c.isOffline {
+				origin := filepath.Join(filepath.Dir(w.clone), "origin.git")
+				if err := os.Rename(origin, origin+".away"); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			got := xIn(t, w.clone, w.env, "lane", "decamp", "--list-stale")
+
+			if want := `"merged":false,"why":"the local branch holds a commit main lacks, and ` + c.why; got.code != 0 || !strings.Contains(got.stdout, want) || strings.Contains(got.stdout, `"unfetched":"main did not fetch`) != c.isOffline {
+				t.Errorf("exit %d, want %s\n%s", got.code, want, got.stdout)
+			}
+		})
 	}
 }
 

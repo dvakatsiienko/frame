@@ -98,11 +98,6 @@ func treeAgain(main, tree string, stay func(e worktreeEntry) string) func() stri
 	}
 }
 
-func isCheckedOut(main, ref string) bool {
-	listed, err := treesOf(main)
-	return err != nil || slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref })
-}
-
 type worktreeEntry struct {
 	path, branch, sha string
 	detached, locked  bool
