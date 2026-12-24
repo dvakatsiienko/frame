@@ -1,18 +1,23 @@
 ---
 id: PK-482
 title: 'next summon plan: frame, bytes, designer and starry lanes'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-09T16:06:42Z'
-updated_date: '2026-12-23T22:00:30Z'
+updated_date: '2026-12-24T11:07:49Z'
 field_updated_at:
-  content: '2026-12-23T22:00:30.762Z'
+  content: '2026-12-24T11:07:49.696Z'
+  status: '2026-12-24T11:07:49.912Z'
 labels:
   - s
 dependencies: []
 priority: now
 type: task
 ordinal: 2100
+workflow_history:
+  - at: '2026-12-24T11:07:49Z'
+    from: open
+    status: done
 ---
 
 ## Description
@@ -83,4 +88,6 @@ kept: 2026-12-21 — the order stands: herdr's rest runs since 07:06, then Bun w
 19:10 the order, his words (PK-349:W3170): iTrout whole (FRM-768) → frame on Oxc (FRM-766) → frame tests on Bun (FRM-763) → bytes (BYT-137) → cc mods, the guard fix first (FRM-773). replaces 19 Dec
 
 kept: 2026-12-24 — the summon plan his planning day of 25 Dec reads beside PK-509
+
+close: 24 Dec, joined PK-509 on his word (PK-509:W21); W1 to W3 are built, what is open of the old plan stands there
 <!-- SECTION:NOTES:END -->

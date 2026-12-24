@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T10:44:46Z'
+updated_date: '2026-12-24T11:07:52Z'
 field_updated_at:
-  content: '2026-12-24T10:44:46.769Z'
+  content: '2026-12-24T11:07:52.461Z'
 labels:
   - m
 dependencies: []
@@ -95,4 +95,6 @@ a correction to PK-511:W6, 24 Dec 12:28: he said «I like this mode because it o
 12:32, clio: the five briefs stand in ~/frame/.scratch/retro-247/briefs/, a critic read them and its points are in; every thread cut into a readable timeline in ../threads/, with 17 Dec beside it as an ordinary day to compare. the readers start on his word
 
 24 Dec 12:50, clio: the retro is in, the page: ~/frame/.scratch/retro-247/page.md, the five reports beside it; his ticks are on orbit. new research questions stand in § 6 of each report, the first ones: a fair trial of a fresh builder a ticket (6 to 8 tickets, by turns, a checker who is not told); how long-running agents notice «nothing is happening»; does a checker in one long thread get milder; how much of a handoff can be links
+
+- PK-511:W24 (2026-12-24 13:00, dima): based on the retro's findings, how would you sharpen the research query so the researchers bring useful data we could use to improve the fleet even more? Propose the tailoring.
 <!-- SECTION:NOTES:END -->
