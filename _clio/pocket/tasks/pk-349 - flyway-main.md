@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-24T15:52:55Z'
+updated_date: '2026-12-24T19:00:04Z'
 field_updated_at:
-  content: '2026-12-24T15:52:55.045Z'
+  content: '2026-12-24T19:00:04.751Z'
 labels:
   - s
   - clio-main
@@ -33,9 +33,10 @@ Answered 2026-12-22T06:02:52Z
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f291 the week: vellum finishes first, frame up to 93–94 %, «stop soon» at 92, then the halt — parked: 2026-12-24
-- [ ] #2 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
-- [ ] #3 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
-- [ ] #4 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #2 f292 📅 the Alienware's USB after his first long dark AFK: did it drop (FRM-795 exit 11) — on: 2026-12-26
+- [ ] #3 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
+- [ ] #4 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
+- [ ] #5 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes
