@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -126,5 +128,56 @@ func TestACommitsChecksReadNoPeersFileThroughABracket(t *testing.T) {
 		if got.code != 1 || !strings.Contains(got.stdout, "nothing staged") || gitT(t, dir, "rev-parse", "HEAD") != head {
 			t.Errorf("%s: exit %d, want nothing staged under it\n%s", path, got.code, got.stdout)
 		}
+	}
+}
+
+// a command line holds about 1 MB on a mac, and a folder committed by its name listed every file on it
+func TestCommitTakesAFolderWithMoreFilesThanACommandLineHolds(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	gitT(t, dir, "checkout", "-q", "-b", "codie/x")
+	deep := filepath.Join("many", strings.Repeat("a", 200), strings.Repeat("b", 200), strings.Repeat("c", 200))
+	if err := os.MkdirAll(filepath.Join(dir, deep), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const files = 3500
+	for i := range files {
+		write(t, filepath.Join(dir, deep, strconv.Itoa(i)+".txt"), "")
+	}
+	msg := filepath.Join(t.TempDir(), "msg.txt")
+	write(t, msg, "many files\n")
+
+	got := xIn(t, dir, []string{"X_STATE=" + t.TempDir()}, "lane", "commit", msg, "--", "many")
+
+	if landed := strings.Count(gitT(t, dir, "ls-tree", "-r", "--name-only", "HEAD", "--", "many"), "many/"); got.code != 0 || landed != files {
+		t.Fatalf("exit %d with %d files landed, want %d\n%.800s", got.code, landed, files, got.stdout)
+	}
+}
+
+// «the hook's own lines are below» over a commit that never reached a hook sends its reader to the wrong place
+func TestAGitThatDidNotStartIsNoHookRed(t *testing.T) {
+	t.Parallel()
+	_, _, err := lockedGitFed("", "status", strings.Repeat("a", 4<<20))
+	if fail, isFail := errors.AsType[*Fail](err); !isFail || !strings.Contains(fail.Msg, "git status did not start") {
+		t.Errorf("answers %v, want git named as not started", err)
+	}
+}
+
+func TestCommitTakesAGlobWithASpaceOverFilesAlreadyGone(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	gitT(t, dir, "checkout", "-q", "-b", "codie/x")
+	write(t, filepath.Join(dir, "my dir/a.ts"), "a\n")
+	write(t, filepath.Join(dir, "my dir/keep.txt"), "k\n")
+	gitT(t, dir, "add", ".")
+	gitT(t, dir, "commit", "-q", "-m", "base")
+	gitT(t, dir, "rm", "-q", "my dir/a.ts")
+	msg := filepath.Join(t.TempDir(), "msg.txt")
+	write(t, msg, "gone\n")
+
+	got := xIn(t, dir, []string{"X_STATE=" + t.TempDir()}, "lane", "commit", msg, "--", "my dir/*.ts")
+
+	if changed := gitT(t, dir, "show", "--format=", "--name-status", "HEAD"); got.code != 0 || !strings.Contains(changed, "D\tmy dir/a.ts") {
+		t.Fatalf("exit %d, HEAD holds %q, want the delete landed\n%s", got.code, changed, got.stdout)
 	}
 }

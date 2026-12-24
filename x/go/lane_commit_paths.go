@@ -139,7 +139,7 @@ func sortCommitPaths(call commitCall, retry commitRetry, paths []string) (presen
 			// a racing commit (the pocket hook's) already landed this delete: nothing is left to commit for it. HEAD can't be
 			// asked for a glob, so a delete staged under one is read off the index
 			named = named[:len(named)-1]
-		} else if typed := cmp.Or(retry.typedAs[path], path); len(strings.Fields(typed)) > 1 && !ok(git("cat-file", "-e", "HEAD:"+path)) {
+		} else if typed := cmp.Or(retry.typedAs[path], path); len(strings.Fields(typed)) > 1 && !ok(git("cat-file", "-e", "HEAD:"+path)) && !isStagedUnder(spec) {
 			// zsh hands a quoted "$paths" over as one argument; «nothing staged» hid that (2026-10-18)
 			return nil, nil, usageFail(fmt.Sprintf("%q names no file: the path list arrived as one word", path),
 				retry.with(typed, strings.Fields(typed)...))
@@ -154,6 +154,12 @@ func sortCommitPaths(call commitCall, retry commitRetry, paths []string) (presen
 			Next: "git log -1 -- " + quote(paths[0])}
 	}
 	return present, named, nil
+}
+
+// a glob over files already gone by git rm names them in the index alone
+func isStagedUnder(spec string) bool {
+	staged, _ := git("diff", "--cached", "--name-only", "--", spec)
+	return staged.out != ""
 }
 
 func onDisk(paths []string) []string {

@@ -86,6 +86,7 @@
   - given `app/[id]/p.tsx` typed, a name that stands on the disk, in the index or in HEAD, then every git call reads it as that file alone, so a peer's `app/i/p.tsx` stays as it was, staged, held or new; a name that stands nowhere stays a glob (FRM-785)
   - given a «nothing staged», then it names each repo-root path it looked at
   - given every named path already gone from HEAD and the disk, then it refuses (exit 1), HEAD stays and a peer's staged file stays staged; the same with `--dry` and `--repo`, and when a peer's commit takes every named path between the stage and the commit (FRM-785)
+  - given a folder of 12,000 new files typed by its name, then they land: git takes the file list by stdin; a git that did not start is named as that, never as the hook's red (FRM-785)
 - ⬜ a refused `x lane commit` keeps its whole hook log under the state dir
   - makes: `$X_STATE/commit-logs/x-commit-<pid>.log`, mode 0600, the newest 20 kept
   - given a commit its hooks refuse, then the failure names that file beside the hook's own red lines, and the file exists
@@ -96,6 +97,7 @@
   - when `x lane commit <msg> -- "a.ts b.ts"` runs
   - then it exits 2 saying the list arrived as one word, its next command splitting the words
   - given a real file whose name holds a space, then it commits it
+  - given a quoted glob with a space over files already gone by `git rm`, then it commits the deletes (FRM-785)
 - ✅ `x lane commit` refuses a mod that fails `claude plugin validate`
   - given a named path sits under `home/.claude/plugin-x/mods/<mod>/`
   - when `claude plugin validate` on that mod's dir fails

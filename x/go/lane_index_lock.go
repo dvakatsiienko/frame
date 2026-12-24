@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 )
@@ -15,12 +17,18 @@ const (
 
 // lockedGit runs a git that takes the index lock: it waits out a lock a peer holds, and once more when the lock
 // was taken again in the gap between the wait and the run
-func lockedGit(args ...string) (result, time.Duration, error) {
+func lockedGit(args ...string) (result, time.Duration, error) { return lockedGitFed("", args...) }
+
+// lockedGitFed hands git its input, a file list too long for a command line
+func lockedGitFed(input string, args ...string) (result, time.Duration, error) {
 	took, err := waitIndexLock()
 	if err != nil {
 		return result{}, took, err
 	}
-	got, _ := git(args...)
+	got, err := run("", nil, input, "git", args...)
+	if didNotStart(err) {
+		return result{}, took, &Fail{Msg: "git " + args[0] + " did not start: " + err.Error(), Next: "git status"}
+	}
 	if got.ok || !strings.Contains(got.log, "index.lock': File exists") {
 		return got, took, nil
 	}
@@ -28,8 +36,14 @@ func lockedGit(args ...string) (result, time.Duration, error) {
 	if err != nil {
 		return result{}, took + again, err
 	}
-	got, _ = git(args...)
+	got, _ = run("", nil, input, "git", args...)
 	return got, took + again, nil
+}
+
+// a command that never ran, too long a command line among the causes, wrote no line of its own
+func didNotStart(err error) bool {
+	_, isExit := errors.AsType[*exec.ExitError](err)
+	return err != nil && !isExit
 }
 
 // a wait or a poll an env var shortens, under X_TEST only
