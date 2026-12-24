@@ -277,8 +277,8 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 	if head := joinedHead.FindStringSubmatchIndex(text); head != nil {
 		// his own text may close and open quotes as the frame does: the frame's last one ends it, and it splits only into the count it names
 		said := strings.TrimPrefix(text[head[1]:], "«")
-		if end := joinedEnd.FindStringIndex(said); end != nil {
-			said = said[:end[0]]
+		if end := joinedEndAt(said); end >= 0 {
+			said = said[:end]
 		} else if end := strings.LastIndex(said, "»\n\n"); end >= 0 {
 			said = said[:end]
 		}
@@ -291,6 +291,28 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 		}
 	}
 	return rows
+}
+
+// joinedEndAt is where the frame closes his words, -1 for nowhere. what x-mod-stash adds after it closes each quote it opens, so a tail
+// with one » too many still holds words of his
+func joinedEndAt(said string) int {
+	first := -1
+	for from := 0; from < len(said); {
+		at := joinedEnd.FindStringIndex(said[from:])
+		if at == nil {
+			break
+		}
+		end := from + at[0]
+		tail := said[end+len("»"):]
+		if strings.Count(tail, "«") >= strings.Count(tail, "»") {
+			return end
+		}
+		if first < 0 {
+			first = end
+		}
+		from = end + len("»")
+	}
+	return first
 }
 
 // a message's content is a list of blocks, or one bare string

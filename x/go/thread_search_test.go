@@ -87,6 +87,10 @@ func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
 		"a reaction he took back":          {"«ship it»\n\n" + note + "\n\n🫟 dima took back 👍 on: «I can»", "ship it"},
 		"his own ends with such a line":    {"«cut this:\n" + note + "»", "cut this:\n" + note},
 		"his own holds one":                {"«what is\n❓ unknown kind «x»: a row\nand fix the door»\n" + note, "what is\n❓ unknown kind «x»: a row\nand fix the door"},
+		"his own pastes a reaction":        {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is this line?"},
+		"his paste, then a real one":       {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is it?»\n\n🫟 dima reacted 👍 «good» to: «z»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is it?"},
+		"a tail of a shape nobody knows":   {"«ship it»\n\na line the board never said", "ship it"},
+		"a quote the board cut open":       {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»", "ship it"},
 		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
 	} {
 		if rows := e.joinedIn(head + c.said); len(rows) != 1 || rows[0].Text != c.want {

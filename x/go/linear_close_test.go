@@ -166,6 +166,10 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		{"a struck verdict with a ~ inside", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met in ~/frame~~\n* ~~old ~/x~~ W2 met ~~gone~~\n", []string{"W1"}},
 		{"a strike its bullet wrapped, and marks of two bullets", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~the door,\n  W1 met~~\n* a lone ~~ here\n* W2 met, and ~~ there\n", []string{"W1"}},
 		{"a strike over a wrapped bold id, and one into a numbered row", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* ~~the door,\n  **W1** met~~\n\n1. W2 met ~~x\n2. W3 met ~~old~~\n", []string{"W1"}},
+		{"a verdict struck out after its id", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n* W4 (dima): d\n\n## closing word\n\n* W1: ~~met~~\n* W2 ~~met~~ not met yet\n* **W3**: ~~open~~ met\n* W4 ~~met~~ moved to FRM-9\n", []string{"W1", "W2"}},
+		{"struck for two at once, wrapped", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W3 (dima): c\n\n## closing word\n\n* W1, W2:\n  ~~met~~\n* W3 as built, ~~late~~ met\n", []string{"W1", "W2"}},
+		{"a quoted verdict", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n> ```\n> * W1 met\n> ```\n", []string{"W1"}},
+		{"bold, a range, a task box", "## in scope\n\n* **W3** (24 Dec, dima): a\n* W4–W6 (24 Dec, dima): b\n* [ ] W7 (24 Dec, dima): c\n* [x] **FRM-5:W8–W9** (dima): d\n\n## closing word\n\n* W5 met\n", []string{"W3", "W4", "W6", "W7", "W8", "W9"}},
 		{"a fenced verdict", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n" + fence + "\n* W1 met\n" + fence + "\n", []string{"W1"}},
 		{"a fence on a bullet's own line over the wish", "## how\n\n* " + fence + "sh\n  x\n  " + fence + "\n\n## wish\n\n* W1 (dima): a\n\n## closing word\n\ndone\n", []string{"W1"}},
 	} {
@@ -178,6 +182,7 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		"one number in two parts, both stamped": {"## wish\n\n* W1 (dima): a\n\n## in scope\n\n* W1 (24 Dec, dima): b\n\n## closing word\n\n* W1 met\n", "W1"},
 		"two unstamped lines, no other":         {"## what\n\n* W2 (the door): a\n* W2 (the bell): b\n\n## closing word\n\n* W2 met\n", "W2"},
 		"stamped by another":                    {"## wish\n\n* W1 (dima): a\n\n## what\n\n* W1 (clio, 24 Dec): b\n\n## closing word\n\n* W1 met\n", "W1"},
+		"one number twice, once in bold":        {"## wish\n\n* W2 (dima): b\n* **W2** (dima): c\n\n## closing word\n\n* W2 met\n", "W2"},
 		"one number twice":                      {"## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W2 (dima): c\n\n## closing word\n\n* W1, W2 met\n", "W2"},
 	} {
 		if err := closeRefusal("FRM-5", "Done", c.body); err == nil || !strings.Contains(err.Error(), c.says) {
@@ -188,9 +193,11 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 
 func TestAWishNamedAgainIsNoSecondWish(t *testing.T) {
 	t.Parallel()
-	body := "## wish\n\n* W1 (dima): the door\n\n## in scope\n\n* W1 (the door): built\n\n## closing word\n\n* W1 met\n"
-	if err := closeRefusal("FRM-5", "Done", body); err != nil {
-		t.Error(err)
+	for _, again := range []string{"W1 (the door): built", "W1 (24 Dec): built", "W1 (dima's door): built", "W1 (24 Dec, built): the door", "W1 (dima): the door"} {
+		body := "## wish\n\n* W1 (dima): the door\n\n## progress\n\n* " + again + "\n\n## closing word\n\n* W1 met\n"
+		if err := closeRefusal("FRM-5", "Done", body); err != nil {
+			t.Errorf("%s: %v", again, err)
+		}
 	}
 }
 

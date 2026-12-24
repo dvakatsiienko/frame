@@ -70,18 +70,19 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 		merged.detail = short(tip) + " is not on origin/main"
 		return nil, merged
 	}
-	by := takenBackBy(repo, tip, "")
-	if by == nil {
-		// the comment says the tip is the lane's own, so a revert by hand of that commit counts too
-		by = revertsOfCommit(repo, tip)
+	got, _ := gitIn(repo, "log", base+".."+tip, "--format=%h %s")
+	named, _ := gitIn(repo, "log", base+".."+tip, "-E", "--grep=^"+stepLinePrefix+id+"([^0-9]|$)", "--format=%h %s")
+	// the comment says the tip is the lane's own, and the step lines name the rest, so a revert by hand of any of them counts too
+	own := ownCommits{made: []string{gitSha(repo, tip)}}
+	for _, row := range nonBlank(named.out) {
+		sha, _, _ := strings.Cut(row, " ")
+		own.made = append(own.made, gitSha(repo, sha))
 	}
-	if by != nil {
+	if by := shasBy(revertsOf(repo, tip, "", own, onMainNow(repo))); by != nil {
 		merged.detail = "main took " + short(tip) + " back by the revert " + shorts(by, ", ")
 		merged.fix = "land " + id + " again: it starts by reverting " + shorts(by, ", then ") + " on its branch"
 		return nil, merged
 	}
-	got, _ := gitIn(repo, "log", base+".."+tip, "--format=%h %s")
-	named, _ := gitIn(repo, "log", base+".."+tip, "-E", "--grep=^"+stepLinePrefix+id+"([^0-9]|$)", "--format=%h %s")
 	var commits []string
 	others := 0
 	if got.ok && got.out != "" {
