@@ -1,8 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -155,9 +157,12 @@ type sittingRow struct {
 func processesSitting() sittingRead {
 	rows := procCwds()
 	if rows == nil {
-		// lsof exits 1 when one process would not say, its other rows whole; from the root, or it would name itself in the tree x runs in
-		got, _ := run("/", nil, "", "lsof", "-w", "-d", "cwd", "-Fpcn")
-		rows = lsofCwds(got.out)
+		// lsof exits 1 when one process would not say, its other rows whole; from the root, or it would name itself in the tree x runs in;
+		// in any other locale it prints a letter past ascii as an escape, which no path matches
+		got, err := run("/", []string{"LC_ALL=en_US.UTF-8"}, "", "lsof", "-w", "-d", "cwd", "-Fpcn")
+		if exit, isExit := errors.AsType[*exec.ExitError](err); !isExit || exit.ExitCode() == 1 {
+			rows = lsofCwds(got.out)
+		}
 	}
 	return sittingOf(rows)
 }
@@ -214,14 +219,17 @@ func (read sittingRead) butCallers() sittingRead {
 	return read
 }
 
+const sittingStay = "a process works in it: "
+
 func (read sittingRead) in(tree string) string {
 	if read.unread {
 		return "the running processes did not read"
 	}
-	root := resolved(tree)
+	// a mac's disk takes a path in any letter case
+	root := strings.ToLower(resolved(tree))
 	for _, row := range read.rows {
-		if row.pid != os.Getpid() && (row.cwd == root || strings.HasPrefix(row.cwd, root+string(filepath.Separator))) {
-			return fmt.Sprintf("a process works in it: %s (pid %d)", row.name, row.pid)
+		if cwd := strings.ToLower(row.cwd); row.pid != os.Getpid() && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator))) {
+			return fmt.Sprintf(sittingStay+"%s (pid %d)", row.name, row.pid)
 		}
 	}
 	return ""

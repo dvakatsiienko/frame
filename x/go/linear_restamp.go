@@ -87,22 +87,17 @@ var wordedItem = regexp.MustCompile(`^ {0,3}(?:[-*+]|\d+[.)])[ \t]+\S`)
 // here: linear renumbers a list's first item too
 func tightLists(text string) string {
 	var kept, blanks []string
-	fence, last := "", ""
+	last, fenced, i := "", fencedLines(text), -1
 	for line := range strings.Lines(text) {
-		bare := strings.TrimSpace(line)
-		if bare == "" {
+		i++
+		if strings.TrimSpace(line) == "" {
 			blanks = append(blanks, line)
 			continue
 		}
-		if !wordedItem.MatchString(line) || fence != "" || strings.HasPrefix(strings.TrimSpace(last), "<") {
+		if !wordedItem.MatchString(line) || fenced[i] || strings.HasPrefix(strings.TrimSpace(last), "<") {
 			kept = append(kept, blanks...)
 		}
 		blanks = nil
-		if mark := bare[:min(3, len(bare))]; fence == "" && (mark == "```" || mark == "~~~") {
-			fence = mark
-		} else if fence != "" && mark == fence {
-			fence = ""
-		}
 		kept, last = append(kept, line), line
 	}
 	return strings.Join(append(kept, blanks...), "")

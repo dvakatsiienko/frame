@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -20,7 +22,7 @@ func TestATreeWithAProcessInItStays(t *testing.T) {
 
 		got := xIn(t, w.clone, w.env, "lane", "decamp", tree, "--apply")
 
-		if got.code == 0 || !exists(tree) || strings.Count(got.stdout, works) != 1 {
+		if got.code == 0 || !exists(tree) || strings.Count(got.stdout, works) != 1 || !strings.HasPrefix(got.next, "end it, or run this from outside the tree") {
 			t.Errorf("exit %d, tree %v: want it kept, its process named once\n%s", got.code, exists(tree), got.stdout)
 		}
 	})
@@ -53,6 +55,83 @@ func TestATreeWithAProcessInItStays(t *testing.T) {
 			t.Errorf("tree %v: want it gone\n%s", exists(tree), out)
 		}
 	})
+}
+
+// a mac's lsof escapes a letter past ascii in a plain locale, and one killed halfway leaves a list that looks whole; linux asks /proc
+func TestATreeStaysWhateverLsofSays(t *testing.T) {
+	t.Parallel()
+	bin := t.TempDir()
+	write(t, filepath.Join(bin, "lsof"), "#!/bin/sh\nprintf 'p%s\\ncx\\nfcwd\\nn/\\n' $PPID\nkill -9 $$\n")
+	if err := os.Chmod(filepath.Join(bin, "lsof"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ name, env string }{
+		{"a plain locale", "LC_ALL=C"},
+		{"lsof killed halfway", "PATH=" + bin + ":" + os.Getenv("PATH")},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			main := repo(t)
+			gitT(t, main, "update-ref", "refs/remotes/origin/main", "HEAD")
+			tree := filepath.Join(main, ".claude/worktrees/світ")
+			gitT(t, main, "worktree", "add", "-q", "--detach", tree, "HEAD")
+			processIn(t, tree)
+
+			got := xIn(t, main, []string{"X_SESSIONS=" + t.TempDir(), c.env}, "lane", "decamp", tree, "--apply")
+
+			if got.code == 0 || !exists(tree) || !strings.Contains(got.stdout, "process") {
+				t.Errorf("exit %d, tree %v: want it kept for its process\n%s", got.code, exists(tree), got.stdout)
+			}
+		})
+	}
+}
+
+func TestALandingNamesATreeThatStayed(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, script, want string
+		isGithubDown       bool
+	}{
+		{"taken up since the plan, and the closing read fails", "sleep 20 >/dev/null 2>&1 &", "two stays: a process works in it", true},
+		{"kept by git itself", "true", "two stays: changes in late.txt", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			one, two := filepath.Join(w.clone, ".claude/worktrees/one"), filepath.Join(w.clone, ".claude/worktrees/two")
+			planned := filepath.Join(t.TempDir(), "planned")
+			w.withPackageManager(t, "touch "+planned+"; [ -d "+two+" ] && cd "+two+" && { "+c.script+"\n}; true")
+			for tree, ref := range map[string]string{one: "codie/FRM-1-one", two: "codie/FRM-1-two"} {
+				gitT(t, w.clone, "worktree", "add", "-q", tree, "-b", ref, "origin/main")
+			}
+			if c.isGithubDown {
+				w.hub.onRead = func(path string) {
+					if exists(planned) && path == repoPath+"/pulls/7" {
+						w.hub.pages[path] = serverDown
+					}
+				}
+			} else {
+				bin := t.TempDir()
+				git, _ := exec.LookPath("git")
+				write(t, filepath.Join(bin, "git"), "#!/bin/sh\ncase \"$*\" in *'worktree remove'*two) echo late > "+two+"/late.txt;; esac\nexec "+git+" \"$@\"\n")
+				if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				for i, pair := range w.env {
+					if path, isPath := strings.CutPrefix(pair, "PATH="); isPath {
+						w.env[i] = "PATH=" + bin + ":" + path
+					}
+				}
+			}
+
+			got := w.landedAfterMerge(t, "--apply")
+
+			left, _ := json.Marshal(got.data["left"])
+			if got.code != 0 || exists(one) || !exists(two) || !strings.Contains(string(left), c.want) {
+				t.Errorf("exit %d, one %v, two %v: want the second kept, left to name it\n%s", got.code, exists(one), exists(two), got.stdout)
+			}
+		})
+	}
 }
 
 // FRM-785 A9 and A13: what was taken up since the plan stays as a chore, and the landing goes on to its end

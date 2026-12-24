@@ -87,7 +87,7 @@ func removeTree(main, tree string, stays func() string) (said []string, err erro
 	if !isRead {
 		came = append(came, "git status failed")
 	}
-	next := "settle it, then x lane decamp " + home(tree) + " --apply"
+	next := settledThenDecamp(tree, why)
 	if len(came) > 0 {
 		return nil, &Fail{Refused: true, Msg: "written to while it was read: " + strings.Join(came, ", "), Next: next}
 	}
@@ -101,6 +101,15 @@ func removeTree(main, tree string, stays func() string) (said []string, err erro
 		return nil, &Fail{Msg: "git kept the worktree: " + removed.log[strings.LastIndex(removed.log, "\n")+1:], Next: "commit or stash in " + home(tree) + ", then x lane decamp " + home(tree) + " --apply", Log: nonBlank(removed.log)}
 	}
 	return first.trashedSaid, nil
+}
+
+// a pipe typed inside the tree is a process of the tree too, so the next try starts outside it
+func settledThenDecamp(tree, why string) string {
+	first := "settle it"
+	if strings.HasPrefix(why, sittingStay) {
+		first = "end it, or run this from outside the tree when it is your own command's"
+	}
+	return first + ", then x lane decamp " + home(tree) + " --apply"
 }
 
 func removeTreeHooksHome(main string, tree laneTree) (string, error) {
@@ -156,7 +165,7 @@ func decampPlan(r *Run, args []string, flags Flags) (any, error) {
 				continue
 			}
 			if why := namedTreeStay(e, main); why != "" {
-				return "", &Fail{Refused: true, Msg: home(tree) + " stays: " + why, Next: "settle it, then x lane decamp " + home(tree) + " --apply"}
+				return "", &Fail{Refused: true, Msg: home(tree) + " stays: " + why, Next: settledThenDecamp(tree, why)}
 			}
 			if strings.HasPrefix(e.branch, forkBranch) || isLaneBranch(e.branch) {
 				branch = e.branch

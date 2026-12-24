@@ -474,12 +474,12 @@ func unquoted(word string) string {
 }
 
 // flagValueAt is the byte span of the word after the first flag of that name past from, quotes included; a flag named inside a quoted
-// word or a $( ) is text. -1 for start when there is none, for end when the word's quote never closes
+// word or a $( ), or past the command's own end, is text. -1 for start when there is none, for end when the word never closes
 func flagValueAt(command string, from int, flag string) (start, end int) {
 	isValue := false
 	for at := from; ; {
-		at = wordStart(command, at)
-		if at == len(command) {
+		at = nextWord(command, at)
+		if at < 0 {
 			return -1, -1
 		}
 		stop := wordEnd(command, at)
@@ -497,89 +497,169 @@ func flagValueAt(command string, from int, flag string) (start, end int) {
 	}
 }
 
-// the next word's first byte, a line the shell joins with a backslash read as a blank
-func wordStart(command string, at int) int {
-	for at < len(command) {
+// the command's next word, past blanks, a line joined by a backslash, and a redirect with its target; -1 where the command ends:
+// at a separator, a comment or the text's end
+func nextWord(command string, at int) int {
+	for at >= 0 && at < len(command) {
+		rest := command[at:]
 		switch {
-		case strings.IndexByte(" \t\n", command[at]) >= 0:
+		case rest[0] == ' ' || rest[0] == '\t':
 			at++
-		case strings.HasPrefix(command[at:], "\\\n"):
+		case strings.HasPrefix(rest, "\\\n"):
 			at += 2
+		case strings.HasPrefix(rest, "<(") || strings.HasPrefix(rest, ">("):
+			return at
+		case redirectOp.MatchString(rest):
+			target := at + len(redirectOp.FindString(rest))
+			if at = wordEnd(command, target); at == target {
+				return -1
+			}
+		case strings.IndexByte("\n;&|()#", rest[0]) >= 0:
+			return -1
 		default:
 			return at
 		}
 	}
-	return at
+	return -1
 }
+
+var (
+	redirectOp = regexp.MustCompile(`^(?:&>>?|<<<|<<-?|[<>]&|>>|>\||<>|[<>])[ \t]*`)
+	// a here-string's `<<<` is none: its caller steps over it first
+	heredocOpen = regexp.MustCompile(`^<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s'"<>;&|()]+))`)
+)
 
 // where the shell word that starts at at ends; -1 when a quote or a $( ) in it never closes
 func wordEnd(command string, at int) int {
 	for at >= 0 && at < len(command) {
-		switch c := command[at]; {
-		case strings.IndexByte(" \t\n", c) >= 0 || strings.HasPrefix(command[at:], "\\\n"):
+		rest := command[at:]
+		isProcess := strings.HasPrefix(rest, "<(") || strings.HasPrefix(rest, ">(")
+		if !isProcess && strings.IndexByte(" \t\n;&|()<>", rest[0]) >= 0 || strings.HasPrefix(rest, "\\\n") {
 			return at
-		default:
-			at = pastUnit(command, at)
 		}
+		at = pastUnit(command, at)
 	}
 	return at
 }
 
-var heredocOpen = regexp.MustCompile(`^<<-?[ \t]*['"\\]?(\w+)['"]?`)
-
-// past a heredoc's body, whose quotes are text, from the end of its opening word; -1 when its closing line is missing
-func pastHeredoc(command string, at int, word string) int {
-	for at < len(command) {
+// past the heredoc that opens at at, its body's quotes being text; at itself when none opens there, -1 when its closing line is missing
+func pastHeredoc(command string, at int) int {
+	m := heredocOpen.FindStringSubmatch(command[at:])
+	if m == nil {
+		return at
+	}
+	word := m[2] + m[3] + m[4]
+	for at += len(m[0]); at < len(command); {
 		next := strings.IndexByte(command[at:], '\n')
 		if next < 0 {
 			return -1
 		}
 		at += next + 1
 		line, _, _ := strings.Cut(command[at:], "\n")
-		if strings.TrimLeft(line, "\t") == word {
+		if line == word || m[1] == "-" && strings.TrimLeft(line, "\t") == word {
 			return at + len(line)
 		}
 	}
 	return -1
 }
 
-// past one byte of shell text, or past the whole quote, backtick or $( ) that opens there; -1 when it never closes
+// past one byte of shell text, or past the whole quote, backtick, ${ }, $( ) or <( ) that opens there; -1 when it never closes
 func pastUnit(command string, at int) int {
-	switch c := command[at]; {
-	case c == '\\':
+	rest := command[at:]
+	switch {
+	case rest[0] == '\\':
 		return min(at+2, len(command))
-	case c == '\'' || c == '`':
-		if end := strings.IndexByte(command[at+1:], c); end >= 0 {
+	case rest[0] == '\'':
+		if end := strings.IndexByte(rest[1:], '\''); end >= 0 {
 			return at + end + 2
 		}
 		return -1
-	case c == '"':
+	case rest[0] == '`':
+		return pastEscaped(command, at+1, '`')
+	case strings.HasPrefix(rest, "$'"):
+		return pastEscaped(command, at+2, '\'')
+	case rest[0] == '"':
 		for at++; at >= 0 && at < len(command); {
-			switch command[at] {
-			case '"':
+			switch {
+			case command[at] == '"':
 				return at + 1
-			case '\'':
-				at++
-			default:
+			case command[at] == '\\' || command[at] == '`' || strings.HasPrefix(command[at:], "$("):
 				at = pastUnit(command, at)
+			default:
+				at++
 			}
 		}
 		return -1
-	case strings.HasPrefix(command[at:], "$("):
+	case strings.HasPrefix(rest, "${"):
 		for at += 2; at >= 0 && at < len(command); {
-			if command[at] == ')' {
+			if command[at] == '}' {
 				return at + 1
-			}
-			if m := heredocOpen.FindStringSubmatchIndex(command[at:]); m != nil {
-				at = pastHeredoc(command, at+m[1], command[at+m[2]:at+m[3]])
-				continue
 			}
 			at = pastUnit(command, at)
 		}
 		return -1
+	case strings.HasPrefix(rest, "$("):
+		return pastGroup(command, at+2, strings.HasPrefix(rest, "$(("))
+	case strings.HasPrefix(rest, "<(") || strings.HasPrefix(rest, ">("):
+		return pastGroup(command, at+2, false)
 	}
 	return at + 1
 }
+
+// past the closing byte of a span where a backslash hides the next one
+func pastEscaped(command string, at int, closing byte) int {
+	for ; at < len(command); at++ {
+		switch command[at] {
+		case '\\':
+			at++
+		case closing:
+			return at + 1
+		}
+	}
+	return -1
+}
+
+// past the `)` of the group whose inside starts at at; `<<` in arithmetic is a shift, never a heredoc
+func pastGroup(command string, at int, isMath bool) int {
+	for at >= 0 && at < len(command) {
+		rest := command[at:]
+		switch {
+		case rest[0] == ')':
+			return at + 1
+		case rest[0] == '(':
+			at = pastGroup(command, at+1, isMath)
+		case !isMath && strings.HasPrefix(rest, "<<<"):
+			at += 3
+		case !isMath && heredocOpen.MatchString(rest):
+			at = pastHeredoc(command, at)
+		case !isMath && rest[0] == '#' && strings.IndexByte(" \t\n(", command[at-1]) >= 0:
+			at += len(strings.SplitN(rest, "\n", 2)[0])
+		default:
+			at = pastUnit(command, at)
+		}
+	}
+	return -1
+}
+
+// whether the shell puts something else in the word's place: a $NAME, a $( ), a backtick outside single quotes, a leading ~
+func isExpanded(word string) bool {
+	isQuoted := false
+	for i := 0; i < len(word); i++ {
+		switch c := word[i]; {
+		case c == '\\':
+			i++
+		case c == '\'' && !isQuoted:
+			i += 1 + max(strings.IndexByte(word[i+1:], '\''), 0)
+		case c == '"':
+			isQuoted = !isQuoted
+		case c == '`' || c == '$' && expansion.MatchString(word[i:]) && !(isQuoted && word[i+1] == '\''):
+			return true
+		}
+	}
+	return strings.HasPrefix(word, "~")
+}
+
+var expansion = regexp.MustCompile(`^\$[\w{('@*#?$!-]`)
 
 func summonRefused(failed []summonCheck, command string) error {
 	msg := []string{plural(len(failed), "step") + " the summon skips"}
@@ -758,25 +838,18 @@ func herdrFindings(head, argv []string, prompt int, inHerdr bool) []string {
 // the claude the command runs: the first claude word outside quotes and $( ), so a quoted name holding the word
 // never takes the --session-id; its start and the index past its space
 func claudeCallAt(command string) []int {
-	var quoted byte
-	depth := 0
-	for i := 0; i < len(command); i++ {
-		c := command[i]
+	for i := 0; i >= 0 && i < len(command); {
+		rest := command[i:]
 		switch {
-		case quoted != 0:
-			if c == quoted {
-				quoted = 0
-			}
-		case c == '\'' || c == '"' || c == '`':
-			quoted = c
-		case c == '$' && strings.HasPrefix(command[i:], "$("):
-			depth++
-			i++
-		case c == ')' && depth > 0:
-			depth--
-		case depth == 0 && strings.HasPrefix(command[i:], "claude") && len(command) > i+6 && strings.IndexByte(" \t\n", command[i+6]) >= 0 &&
+		case strings.HasPrefix(rest, "claude") && len(rest) > 6 && strings.IndexByte(" \t\n", rest[6]) >= 0 &&
 			(i == 0 || strings.IndexByte(" \t\n;&|(", command[i-1]) >= 0):
 			return []int{i, i + 7}
+		case strings.HasPrefix(rest, "<<<"):
+			i += 3
+		case heredocOpen.MatchString(rest):
+			i = pastHeredoc(command, i)
+		default:
+			i = pastUnit(command, i)
 		}
 	}
 	return nil
@@ -832,6 +905,9 @@ func withoutPromptSuggestions(command string) (string, error) {
 	}
 	if to < 0 {
 		return "", usageFail("the --settings json is not closed", "x brief summon … --settings '{…}'")
+	}
+	if isExpanded(command[from:to]) {
+		return "", usageFail("the --settings value "+command[from:to]+" holds a word the shell replaces, which x can't read: write its value out, in single quotes", "x brief summon … --settings '{…}'")
 	}
 	// a value not opening with { is a settings file: its json is read and merged into the one inline flag that replaces it
 	value := unquoted(command[from:to])

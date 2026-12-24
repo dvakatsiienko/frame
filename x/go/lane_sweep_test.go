@@ -437,6 +437,7 @@ func TestSittingReadNamesAProcessInTheTreeAndHoldsAllWhenItIsBlind(t *testing.T)
 	}{
 		{"/r/tree", "a process works in it: node (pid 7)", false},
 		{"/r/tree-2", "a process works in it: bash (pid 8)", false},
+		{"/R/Tree-2", "a process works in it: bash (pid 8)", false},
 		{"/r/other", "", false},
 		{"/r/other", "the running processes did not read", true},
 	} {

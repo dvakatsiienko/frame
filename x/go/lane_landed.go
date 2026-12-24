@@ -190,6 +190,8 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			return nil, err
 		}
 	}
+	// what stayed since the plan: the closing read names it, and these lines do when that read fails
+	var kept []landedLine
 	for _, tree := range plan.clean {
 		if tree.staleLock != "" {
 			if err := r.Step("unlock", home(tree.path)+"'s stale lock", func() (string, error) {
@@ -200,8 +202,9 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		}
 		if err := r.Step("decamp", home(tree.path), func() (string, error) {
 			said, err := removeTreeHooksHome(plan.main, tree)
-			// a tree taken up since the plan is the closing read's own chore; the landing goes on
-			if fail, isFail := errors.AsType[*Fail](err); isFail && fail.Refused {
+			// a tree taken up since the plan stays, by x's own reading or git's; the landing goes on
+			if fail, isFail := errors.AsType[*Fail](err); isFail && exists(tree.path) {
+				kept = append(kept, landedLine{name: "trees", detail: home(tree.path) + " stays: " + fail.Msg, fix: fail.Next})
 				return "", notHeld(fail.Msg)
 			}
 			return said, err
@@ -225,7 +228,6 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	if left != "" {
 		extra = append(extra, landedLine{name: "unread", ok: true, detail: left})
 	}
-	var kept []landedLine
 	if plan.mergedRef != "" {
 		_ = r.Step("branch", plan.mergedRef, func() (string, error) {
 			note, gone := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)

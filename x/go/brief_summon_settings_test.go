@@ -98,6 +98,20 @@ func TestBriefSummonRefusesBrokenInlineSettingsJson(t *testing.T) {
 	}
 }
 
+// x would print the value in single quotes, so claude would get the shell's own word as text
+func TestASettingsValueTheShellReplacesIsRefused(t *testing.T) {
+	t.Parallel()
+	for value, isRefused := range map[string]bool{
+		`"{\"a\":\"$HOME/x\"}"`: true, `"{\"a\":\"$(echo hi)\"}"`: true, "\"{\\\"a\\\":\\\"`echo hi`\\\"}\"": true, `$SETTINGS`: true, `~/s.json`: true, `$'{"a":1}'`: true,
+		`'{"a":"$HOME/x"}'`: false, `"{\"a\":\"\$HOME\"}"`: false, `"{\"a\":\"5$ or ~\"}"`: false,
+	} {
+		got, err := withoutPromptSuggestions("claude --settings " + value + " P")
+		if (err != nil) != isRefused || isRefused && !strings.Contains(err.Error(), "the shell replaces") {
+			t.Errorf("%s: %q, %v; want refused %v", value, got, err, isRefused)
+		}
+	}
+}
+
 func TestBriefSummonSwitchesPromptSuggestionsOffForCrowOnly(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -134,6 +148,22 @@ func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
 		{"on a joined line", "--model opus \\\n-n z", "-n", "z"},
 		{"a value glued of two quotes", `-n 'a '"b" --model opus`, "-n", `'a '"b"`},
 		{"past a heredoc with an apostrophe", "\"$(cat <<'EOF'\nit's -n b\nEOF\n)\" -n z", "-n", "z"},
+		{"past a here-string", `"$(cat <<<foo)" -n z`, "-n", "z"},
+		{"past a here-string of its own", `<<<"-n b" -n z`, "-n", "z"},
+		{"past a heredoc whose word holds a dash", "$(cat <<'END-OF'\nit's -n b\nEND-OF\n) -n z", "-n", "z"},
+		{"past a tabbed heredoc", "$(cat <<-\\EOF\n\tit's\n\tEOF\n) -n z", "-n", "z"},
+		{"past an escaped apostrophe", `$'it\'s -n b' -n z`, "-n", "z"},
+		{"past a shift in arithmetic", `$((1<<2)) -n z`, "-n", "z"},
+		{"past a group in a substitution", `$( (cat a) -n b) -n z`, "-n", "z"},
+		{"past a comment's apostrophe in a substitution", "$(cat a # it's\n) -n z", "-n", "z"},
+		{"past a process substitution", `<(cat a -n b) -n z`, "-n", "z"},
+		{"past a parameter with a flag of its own", `${(qq)name} -n z`, "-n", "z"},
+		{"past a redirect", `2>&1 >log -n z`, "-n", "z"},
+		{"glued to a separator", `-n z; echo`, "-n", "z"},
+		{"glued to a closing parenthesis", `-n 'z')`, "-n", "'z'"},
+		{"in the next command alone", `--model opus; tail -n 5`, "-n", ""},
+		{"on the next line alone", "--model opus\ntail -n 5", "-n", ""},
+		{"in a comment alone", `--model opus # -n 5`, "-n", ""},
 		{"joined by an equals sign", `--model opus --settings='{"a":1}'`, "--settings", `'{"a":1}'`},
 		{"no value", "--model opus -n", "-n", ""},
 		{"a value that never closes", `-n 'a name`, "-n", "unclosed"},
