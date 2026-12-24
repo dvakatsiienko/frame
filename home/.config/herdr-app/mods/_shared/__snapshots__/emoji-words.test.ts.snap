@@ -97,7 +97,7 @@ exports[`every settings word, state and pushed line reads as it did before the e
     "stash.afk.holds-mac: keeps the Mac open | on power, AFK stops sleep and the lock, so anyone at the Mac can use it",
     "stash.afk.darkens-screens: darkens the screens | with the Mac kept open, each screen goes black; its light comes back as it was",
     "stash.afk.darkens-after: darkens them after | counted from AFK turning on, by you or by itself; its grace stays as it is",
-    "stash.afk.sounds-follow: sounds follow AFK | no sound while AFK is on; off again, they play as your sounds switch says",
+    "stash.afk.sounds-follow: sounds follow AFK | AFK quiets them after the seconds below; its end, back to your sounds switch",
     "stash.afk.quiets-after: quiets them after | counted from AFK turning on, by you or by itself; 0 quiets them at once",
     "🔥 keep hot",
     "stash.hot.hours: stop pinging after | hours of pings only; Clio stays 24 h, a thread’s own menu sets its own",

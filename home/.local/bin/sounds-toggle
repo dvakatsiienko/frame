@@ -2,7 +2,7 @@
 # claude code's sounds, on or off (FRM-784): the switch is a file that exists. the sound hooks read it
 # (~/.claude/shelf/hooks/notification-*.sh), this alone writes it, herdr's settings row runs it too
 # usage: sounds-toggle [on|off|status]   bare, it flips
-#        sounds-toggle play <file>       plays it, unless they are off or follow an AFK that is on (FRM-795)
+#        sounds-toggle play <file>       plays it, unless they are off or AFK quiets them (FRM-795)
 off="$HOME/.local/state/x/sounds-off"
 shelf="$HOME/.claude/shelf"
 is() { if [ -e "$off" ]; then echo off; else echo on; fi; }
@@ -11,7 +11,7 @@ is() { if [ -e "$off" ]; then echo off; else echo on; fi; }
 # AFK that does not read is off
 is_afk_quiet() {
   after=$(jq -r 'if .rows["stash.afk.sounds-follow"] == false then "never" else
-    (.rows["stash.afk.quiets-after"] | try tonumber catch 30) as $s |
+    (.rows["stash.afk.quiets-after"] | if type == "number" then . else 30 end) as $s |
     if $s == ($s | floor) and $s >= 0 and $s <= 600 then $s else 30 end end' "$shelf/herdr-settings/settings.json" 2>/dev/null)
   [ "$after" != never ] && jq -e --argjson after "${after:-30}" \
     '.afk.on == true and now * 1000 >= (.afk.at // .afk.from // 0) + $after * 1000' "$shelf/herdr-state/fleet.json" >/dev/null 2>&1

@@ -490,7 +490,7 @@ export const pages = [
             default: true,
             key:     'stash.afk.sounds-follow',
             title:   'sounds follow AFK',
-            why:     'no sound while AFK is on; off again, they play as your sounds switch says',
+            why:     'AFK quiets them after the seconds below; its end, back to your sounds switch',
           },
           {
             control: {

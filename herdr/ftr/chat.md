@@ -593,7 +593,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given it off, then none of the three sounds plays: a reply that ended, a helper that starts, one that reports back
   - decision: the state is a file that exists, `~/.local/state/x/sounds-off`, written by `sounds-toggle` alone; the settings file holds no copy; the three hooks play through `sounds-toggle play <file>`
   - proof: settings-io.test.ts::the sounds row and sounds-toggle flip one switch, and nothing plays while it is off
-- ⬜ no sound while AFK is on, the «sounds follow AFK» row under AFK's others (FRM-795:W3, W6, W7)
+- ⬜ no sound once AFK is on for a while he sets, the «sounds follow AFK» row under AFK's others (FRM-795:W3, W6, W7)
   - makes: `stash.afk.sounds-follow` in `settings.json`, on by default, and under it «quiets them after», `stash.afk.quiets-after`, 0 to 600 s, 30 by default (FRM-795:W10)
   - given 💨 on, by his press or by the clock, for the seconds of «quiets them after», counted from the press and not from its grace’s end, when a hook of claude code would play a sound, then none plays; before that they play, and at 0 none does from his press on; a value the row could not hold counts as 30; 💨 off, they play as his sounds switch says, which nothing here writes
   - given the row off, then 💨 changes nothing about the sounds; a `fleet.json` that does not read holds none
