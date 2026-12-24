@@ -225,14 +225,15 @@ test('a tick on one command of a line never takes the brake off beside it', asyn
   expect([ (await bash($, line)).deny !== undefined, ran ]).toEqual([ true, []]);
 });
 
-test("a brake release behind x's own flags is still read", async ($, on) => {
-  const { ran } = world(on);
-  const r = await bash(
-    $,
-    'x --json lane merge-auto 5 --release-brake --dima-ok 5',
-  );
-  expect([ r.deny?.includes('brake'), ran ]).toEqual([ true, []]);
-});
+for (const verb of [ 'merge-auto', 'land-on-main' ])
+  test(`a brake release behind x's own flags is still read: ${ verb }`, async ($, on) => {
+    const { ran } = world(on);
+    const r = await bash(
+      $,
+      `x --json lane ${ verb } 5 --release-brake --dima-ok 5`,
+    );
+    expect([ r.deny?.includes('brake'), ran ]).toEqual([ true, []]);
+  });
 
 // his newest press in herdr's file counts before x-mod-stash has read it: the call that would read it is the ticked
 // command itself. each row: when the stash's orbit has the ask pressed (none once a turn ended), and the presses there

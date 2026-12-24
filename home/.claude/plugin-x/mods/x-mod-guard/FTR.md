@@ -64,8 +64,8 @@
   - given `gh pr merge`, `gh stack merge`, `gh api -X PUT …/pulls/<n>/merge` or merge-async, or a graphql merge mutation, past gh's own flags, bare, through `github-token-wrap`, under `x as <member>` or in a nested shell, then nothing runs (rule `raw-merge`); `gh pr merge --help`, `--disable-auto` and `x lane merge-auto` pass
   - given a `gh api` whose method, endpoint or query the rule cannot read, then it is refused, the refusal naming an inline spelling as the way on
   - given his tick on an ask quoting the whole merge, or the off switch on, then it runs once the brake reads off; a brake that reads on, or does not read, refuses
-  - given `x lane merge-auto … --release-brake`, then it is refused unless his tick quotes the whole command; the off switch never takes the brake off
-  - proof: tests/ticks.test.ts::his tick on a raw merge runs it while the brake is off; his tick on a raw merge stops at a brake that reads on; his tick on a release of the brake takes it off; tests/override.test.ts::on, the brake still stops a raw merge; on, a release of the brake stays refused
+  - given `x lane merge-auto … --release-brake`, or the same under the name `land-on-main`, then it is refused unless his tick quotes the whole command; the off switch never takes the brake off
+  - proof: tests/ticks.test.ts::his tick on a raw merge runs it while the brake is off; his tick on a raw merge stops at a brake that reads on; his tick on a release of the brake takes it off; a brake release behind x's own flags is still read: …; tests/override.test.ts::on, the brake still stops a raw merge; on, a release of the brake stays refused
 - ✅ a scripted replace into a repo file gets a hint naming `Edit`, once a session (PK-67, FRM-729)
   - given `sd`, `sed -i`, `perl -pi` or a python write into a file of frame or bytes, then it runs as typed and the model reads that `Edit` fires the format and hold hooks a script skips, and that a bulk change may stay one script
   - given a replacer that only reads, an append, or a file outside the repos, then no hint
