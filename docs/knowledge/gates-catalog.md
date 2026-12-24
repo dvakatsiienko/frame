@@ -26,7 +26,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 - **cited-docs**: a doc a memory or skill file newly cites is one the review tiers read as memory; no added cite, no run, else about 4 s
 - **mods**: a changed mod's types fit our cc version, 13 s
 - **mods-test**: a green read a changed mod's bytes, on the commit only; it runs no test (FRM-678)
-- **turbo-proof**: a cached push task still passes with nothing but its declared inputs; on a staged `turbo.json` or `package.json` for each task the edit can leave short, all where that can't be told, or on an added test (FRM-740)
+- **turbo-proof**: a cached push task still passes with nothing but its declared inputs; on a staged `turbo.json` or `package.json` for each task the edit can leave short, all where that can't be told, or on an added test (FRM-740); every task once a night on GitHub, `turbo-proof-night.yml`
 - **surface-mirror**: the herdr and desktop surface leaves keep one heading list in one order
 - **crew-contract**: a crew skill or rule names only the message tags the mods know, and asks no member for receipts or step lines
 - **fleet-hazards**: a new hazard note names what guards it

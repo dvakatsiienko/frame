@@ -19,6 +19,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { MAC_ONLY_SUITE } from './lib/piece-suites.ts';
 import { testFiles } from './lib/test-files.ts';
 import { filesOf, groupsToProve, REST, testTasks } from './lib/turbo-tasks.ts';
 
@@ -33,7 +34,12 @@ const { workspaces = [] } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 ) as { workspaces?: string[] };
 const testing = testTasks(root);
-const heldElsewhere = new Set([ 'gate:test-x-go', 'test:commit' ]);
+const heldElsewhere = new Set([
+  'gate:test-x-go',
+  'test:commit',
+  // no swift for the mac on GitHub's runner
+  ...(process.platform === 'darwin' ? [] : [ MAC_ONLY_SUITE ]),
+]);
 const exitOnly = new Set([ 'gate:test-hotkey-chord', 'typecheck' ]);
 const provable = (task: string) =>
   testing.has(task) ||
