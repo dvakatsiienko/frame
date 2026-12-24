@@ -163,8 +163,11 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 			got := w.landedAfterMerge(t, "--apply")
 
 			left, _ := json.Marshal(got.data["left"])
-			if got.code != 0 || exists(one) || !exists(two) || !strings.Contains(string(left), c.want) {
-				t.Errorf("exit %d, one %v, two %v: want the second kept, left to name it\n%s", got.code, exists(one), exists(two), got.stdout)
+			if got.code != 0 || exists(one) || !exists(two) || strings.Count(string(left), c.want) != 1 {
+				t.Errorf("exit %d, one %v, two %v: want the second kept, left to name it once\n%s", got.code, exists(one), exists(two), got.stdout)
+			}
+			if isUnlisted := strings.Contains(string(left), "git lists it no more"); isUnlisted != strings.HasPrefix(c.name, "half removed") {
+				t.Errorf("says git lists it no more: %v\n%s", isUnlisted, left)
 			}
 		})
 	}
