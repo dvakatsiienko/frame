@@ -291,7 +291,7 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 	}
 	hasRow := map[string]bool{}
 	for _, r := range next.Rows {
-		// a torn row holds the last tick's facts: nothing new is told of it, what was told stands below
+		// a torn row holds an earlier tick's facts: they judge nothing, what was told stands below
 		if r.isTorn {
 			continue
 		}

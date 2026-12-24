@@ -50,7 +50,9 @@ type hangRow struct {
 	// working, tool, idle, dialog, hang, crash
 	State string `json:"state"`
 	// when the state began, in ms
-	Since     int64 `json:"since"`
+	Since int64 `json:"since"`
+	// the last tick that read it whole: a torn one saw nothing
+	SeenAt    int64 `json:"seenAt,omitempty"`
 	LastWrite int64 `json:"lastWrite,omitempty"`
 	// when its last turn began, as far as the ticks can tell, how many ticks of it saw a write, and when the last turn of
 	// real work began: two such ticks, or 2 min long, which a keep-hot ping's is not; `hasWorked` on the ticks that see it
@@ -68,7 +70,7 @@ type hangRow struct {
 	LoopTold string `json:"loopTold,omitempty"`
 	// the resumes asked for this thread inside the last hour, in ms
 	Resumes []int64 `json:"resumes,omitempty"`
-	// this tick read its file torn: the row is the last tick's, so no rule may tell of it
+	// this tick read its file torn: the row holds an earlier tick's facts, so no rule judges by them
 	isTorn bool
 }
 
@@ -187,6 +189,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 	}
 	for _, s := range seen {
 		old, had := before[s.SID]
+		lastSeen := cmp.Or(old.SeenAt, prev.Stamp)
 		// a torn read says nothing of its thread: the row stands as it was, what it told with it
 		if s.IsTorn {
 			if had {
@@ -223,6 +226,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 			continue
 		}
 		r.State, r.Since = hangState(s, now)
+		r.SeenAt = now
 		// a tool stretch is one call, known by when it opened; a dialog stretch outlives cc redrawing it, so a second dialog
 		// inside one tick reads as the first
 		// an idle stretch starts anew with each turn, one too short for a tick to see included
@@ -232,7 +236,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		if r.State == "tool" {
 			r.Tool = s.Tail.OpenTool
 		}
-		hangTurn(&r, s, old, had, prev.Stamp, next.Awake)
+		hangTurn(&r, s, old, had, lastSeen, next.Awake)
 		hangTellLive(&r, s, old, had, now, next.Awake, k, say)
 		next.Rows = append(next.Rows, r)
 	}
@@ -339,10 +343,10 @@ func hangTellLive(r *hangRow, s hangSeen, old hangRow, had bool, now, awake int6
 
 // when the thread's last turn began, and whether it was work; a turn that ran whole between two ticks is known by the idle
 // stretch it restarted and what it wrote. a row nobody saw before counts from the last tick: what it said earlier is history
-func hangTurn(r *hangRow, s hangSeen, old hangRow, had bool, lastTick, awake int64) {
+func hangTurn(r *hangRow, s hangSeen, old hangRow, had bool, lastSeen, awake int64) {
 	r.Began, r.Worked, r.AnsweredAt = old.Began, old.Worked, old.AnsweredAt
 	if !had || old.Began == 0 {
-		r.Began, r.Worked = lastTick, lastTick
+		r.Began, r.Worked = lastSeen, lastSeen
 	}
 	hasWritten := s.Tail.LastWrite > old.LastWrite
 	switch {
@@ -364,10 +368,10 @@ func hangTurn(r *hangRow, s hangSeen, old hangRow, had bool, lastTick, awake int
 		r.BusyTicks = old.BusyTicks
 		// a turn that met its dialog between two ticks
 		if had && old.State == "idle" {
-			r.Began = max(r.Began, lastTick)
+			r.Began = max(r.Began, lastSeen)
 		}
 	case had && old.State == "idle" && s.StatusAt > old.Since && hasWritten:
-		r.Began = max(r.Began, lastTick)
+		r.Began = max(r.Began, lastSeen)
 	// one long call writes nothing until it ends, so the turn's length says it was work; the mac's sleep is no length
 	case had && (isAtWork(old) || old.State == "dialog") && s.StatusAt-max(old.Began, awake) >= 2*minuteMs:
 		r.Worked, r.hasWorked = r.Began, true
@@ -517,7 +521,7 @@ func readHangStatus(dir string) (hangStatus, error) {
 // the registry rows with a thread record, live ones with their transcript's end and a way to ask herdr their dialog
 // words (spent only when a dialog is told); a dead row comes with no record needed, since x's refresh drops a dead
 // thread's, and the step names it from its own memory. a store that does not read stops the tick, so its memory stands
-func hangSeeAll() ([]hangSeen, error) {
+func hangSeeAll(prev hangStatus) ([]hangSeen, error) {
 	store, err := readThreadStore(threadStorePath())
 	if err != nil {
 		return nil, err
@@ -535,11 +539,10 @@ func hangSeeAll() ([]hangSeen, error) {
 			continue
 		}
 		if s.IsTorn {
-			i := slices.IndexFunc(store.Threads, func(t thread) bool { return t.Pid == e.Pid && t.Pid > 0 && !t.isGone() })
-			if i < 0 {
+			if s.SID = tornThread(e.Pid, prev.Rows, store.Threads); s.SID == "" {
 				continue
 			}
-			s.SID, s.Record = store.Threads[i].SessionID, &store.Threads[i]
+			s.Record = bySID[s.SID]
 		}
 		seen = append(seen, s)
 	}
@@ -555,6 +558,22 @@ func hangSeeAll() ([]hangSeen, error) {
 		s.Words = func() herdrDialog { return herdrDialogAt(pid) }
 	}
 	return seen, nil
+}
+
+// whose file a torn one is, by its pid while that process runs: the watcher's own row knows it best, since a record keeps the pid of
+// its last refresh, and one summoned a moment ago has none
+func tornThread(pid int, rows []hangRow, threads []thread) string {
+	for _, r := range rows {
+		if pid > 0 && r.Pid == pid && !r.isGone() {
+			return r.SID
+		}
+	}
+	for _, t := range threads {
+		if pid > 0 && t.Pid == pid && !t.isGone() {
+			return t.SessionID
+		}
+	}
+	return ""
 }
 
 // a thread that exits clean (a SIGTERM, an /exit) takes its registry entry with it: a row the last tick saw alive whose
@@ -693,7 +712,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	}
 	// a tick cut between its events and its status leaves the log ahead of the count: an id is never given twice
 	prev.LastID = max(prev.LastID, lastHangEventID(dir))
-	seen, err := hangSeeAll()
+	seen, err := hangSeeAll(prev)
 	if err != nil {
 		return nil, &Fail{Msg: "the thread records did not read, so this tick changes nothing: " + err.Error(), Next: "x thread list"}
 	}

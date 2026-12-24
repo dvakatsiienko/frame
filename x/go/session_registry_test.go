@@ -24,6 +24,7 @@ func registryWorld(t *testing.T, store string, files map[string]string) {
 
 // FRM-785 C6: this mac hands a dead session's pid to another process, so its file reads dead in every verb that asks
 func TestEveryVerbReadsAReusedPidAsADeadSession(t *testing.T) {
+	// serial: t.Setenv points the registry and the store at fixtures
 	const reused = "Mon Jan  1 00:00:00 2001"
 	pid := os.Getpid()
 	registryWorld(t, "", map[string]string{
@@ -63,6 +64,7 @@ func TestEveryVerbReadsAReusedPidAsADeadSession(t *testing.T) {
 
 // a resume leaves the old file behind: one session, its live file, the later one of two
 func TestASessionInTwoFilesIsOneAndItsLiveFileAnswers(t *testing.T) {
+	// serial: t.Setenv points the registry and the store at fixtures
 	pid, start := os.Getpid(), ownProcStart(t)
 	registryWorld(t, `{"sessionId":"twice","role":"codie","coordinator":"clio-main","display":"n"}`, map[string]string{
 		"1.json": `{"sessionId":"twice","pid":99999999,"startedAt":9,"status":"idle"}`,
@@ -73,7 +75,7 @@ func TestASessionInTwoFilesIsOneAndItsLiveFileAnswers(t *testing.T) {
 	if got := registeredSession("twice"); got.Pid != pid || got.Status != "busy" {
 		t.Errorf("the rename reads %+v, want the later live file", got)
 	}
-	seen, err := hangSeeAll()
+	seen, err := hangSeeAll(hangStatus{})
 	if rows := joinThreads(time.Now(), nil); len(rows) != 1 || err != nil || len(seen) != 1 || !seen[0].Alive {
 		t.Errorf("thread list %+v, the hang tick %+v (%v), want one live row each", rows, seen, err)
 	}
@@ -82,22 +84,25 @@ func TestASessionInTwoFilesIsOneAndItsLiveFileAnswers(t *testing.T) {
 // a file caught halfway through its write says nothing: the row, and what was told of it, stand to the next tick, unless its
 // process ended or another took its pid
 func TestATornSessionFileTellsNoAlarmTwice(t *testing.T) {
+	// serial: t.Setenv points the registry and the store at fixtures
 	const reused = "Mon Jan 1 00:00:00 2001"
 	pid, start := os.Getpid(), ownProcStart(t)
 	for _, c := range []struct {
 		name, left  string
 		isDropped   bool
-		pid         int
+		pid, stored int
 		start, want string
 	}{
-		{"its process runs", "", false, pid, start, "dialog→clio-main"},
-		{"a resumed one, its old file left behind", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, start, "dialog→clio-main"},
-		{"its process ended", "", false, 99999999, start, "crash→clio-main"},
-		{"another process took its pid", "", false, pid, reused, "crash→clio-main"},
-		{"another process took its pid, its record dropped", "", true, pid, reused, "crash→clio-main"},
+		{"its process runs", "", false, pid, pid, start, "dialog→clio-main"},
+		{"a resumed one, its old file left behind", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, pid, start, "dialog→clio-main"},
+		{"a resumed one, its record still on the old pid", `{"sessionId":"s1","pid":99999999,"status":"busy"}`, false, pid, 99999999, start, "dialog→clio-main"},
+		{"a summoned one, its record with no pid yet", "", false, pid, 0, start, "dialog→clio-main"},
+		{"its process ended", "", false, 99999999, 99999999, start, "crash→clio-main"},
+		{"another process took its pid", "", false, pid, pid, reused, "crash→clio-main"},
+		{"another process took its pid, its record dropped", "", true, pid, pid, reused, "crash→clio-main"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			record := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"procStart":%q,"role":"codie","coordinator":"clio-main","display":"⚡ 🔧 mods | FRM-9"}`, c.pid, c.start)
+			record := fmt.Sprintf(`{"sessionId":"s1","pid":%d,"procStart":%q,"role":"codie","coordinator":"clio-main","display":"⚡ 🔧 mods | FRM-9"}`, c.stored, c.start)
 			if c.isDropped {
 				record = ""
 			}
@@ -113,7 +118,7 @@ func TestATornSessionFileTellsNoAlarmTwice(t *testing.T) {
 			}
 			for m, body := range bodies {
 				write(t, file, body)
-				seen, err := hangSeeAll()
+				seen, err := hangSeeAll(status)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -135,6 +140,7 @@ func TestATornSessionFileTellsNoAlarmTwice(t *testing.T) {
 
 // with no ps answer a live pid is enough: a thread never reads dead because ps failed
 func TestAFailedPsLeavesALiveThreadAlive(t *testing.T) {
+	// serial: t.Setenv points the registry and the store at fixtures
 	const start = "Mon Jan 1 00:00:00 2001"
 	pid, bin := os.Getpid(), t.TempDir()
 	registryWorld(t, "", map[string]string{"1.json": fmt.Sprintf(`{"sessionId":"here","pid":%d,"procStart":%q}`, pid, start)})

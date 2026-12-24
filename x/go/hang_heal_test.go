@@ -493,7 +493,7 @@ func TestHangSeeAllReadsAReusedPidAsDeadWithOrWithoutItsRecord(t *testing.T) {
 		t.Setenv("X_SESSIONS", sessions)
 		t.Setenv("X_THREADS", store)
 		t.Setenv("X_PROJECTS", projects)
-		seen, err := hangSeeAll()
+		seen, err := hangSeeAll(hangStatus{})
 		if err != nil || len(seen) != 1 || seen[0].Alive {
 			t.Fatalf("record %v: seen %+v, err %v", hasRecord, seen, err)
 		}
