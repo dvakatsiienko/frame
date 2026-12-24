@@ -20,6 +20,7 @@ func TestATreeWithAProcessInItStays(t *testing.T) {
 		w.withPackageManager(t, "exit 0")
 		tree := w.laneTree(t)
 		processIn(t, tree)
+		w.env = append(w.env, readsRealProcesses)
 
 		got := xIn(t, w.clone, w.env, "lane", "decamp", tree, "--apply")
 
@@ -33,6 +34,7 @@ func TestATreeWithAProcessInItStays(t *testing.T) {
 		w.withPackageManager(t, "exit 0")
 		tree := w.laneTree(t)
 		processIn(t, tree)
+		w.env = append(w.env, readsRealProcesses)
 
 		got := w.run(t, "7", "--apply")
 
@@ -78,7 +80,7 @@ func TestATreeStaysWhateverLsofSays(t *testing.T) {
 			gitT(t, main, "worktree", "add", "-q", "--detach", tree, "HEAD")
 			processIn(t, tree)
 
-			got := xIn(t, main, []string{"X_SESSIONS=" + t.TempDir(), c.env}, "lane", "decamp", tree, "--apply")
+			got := xIn(t, main, []string{"X_SESSIONS=" + t.TempDir(), c.env, readsRealProcesses}, "lane", "decamp", tree, "--apply")
 
 			if got.code == 0 || !exists(tree) || !strings.Contains(got.stdout, "process") {
 				t.Errorf("exit %d, tree %v: want it kept for its process\n%s", got.code, exists(tree), got.stdout)
@@ -172,6 +174,9 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 				w.stubGit(t, "*'worktree remove'*two) echo late > "+two+"/late.txt")
 			}
 
+			if strings.HasPrefix(c.name, "taken up") {
+				w.env = append(w.env, readsRealProcesses)
+			}
 			got := w.landedAfterMerge(t, "--apply")
 
 			left, _ := json.Marshal(got.data["left"])
@@ -199,6 +204,7 @@ func TestALandingGoesOnPastATreeOrBranchTakenUpSinceItsPlan(t *testing.T) {
 	gitT(t, w.clone, "worktree", "add", "-q", one, "-b", "codie/FRM-1-one", "origin/main")
 	gitT(t, w.clone, "worktree", "add", "-q", two, "-b", "codie/FRM-1-two", "origin/main")
 
+	w.env = append(w.env, readsRealProcesses)
 	got := w.landedAfterMerge(t, "--apply")
 
 	if exists(one) || !exists(two) || !strings.Contains(got.stdout, "a process works in it: sleep") {

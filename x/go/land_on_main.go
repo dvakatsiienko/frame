@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -64,7 +65,7 @@ func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 	tellOperator(flags, news, func() string { return d.title })
 	if waits {
 		if err := waitForLanded(r, d); err != nil {
-			return nil, stoodFail(err, "landed #"+d.PR+" on main at "+short(d.Merged)+": ", d, "")
+			return nil, stoodFail(err, "landed #"+d.PR+" on "+d.base+" at "+short(d.Merged)+": ", d, "")
 		}
 	}
 	r.Show(wrapped("undo: "+d.Undo, frameWidth()-6), 0)
@@ -77,14 +78,17 @@ func waitForLanded(r *Run, d *mergeDecision) error {
 	if err != nil {
 		return err
 	}
-	again := "gh run list --repo " + d.Repo + " --workflow ci.yml --branch main --limit 5"
-	if err := r.Step("github", "waiting for main's ci", func() (string, error) {
-		said, run, err := waitForCI(from, "main", d.Merged, again)
+	again := "gh run list --repo " + d.Repo + " --workflow ci.yml --branch " + d.base + " --limit 5"
+	if err := r.Step("github", "waiting for "+d.base+"'s ci", func() (string, error) {
+		said, run, err := waitForCI(from, d.base, d.Merged, again)
+		if none, isNone := errors.AsType[noCIRun](err); isNone && d.base != "main" {
+			return none.Msg, nil
+		}
 		if run != nil {
 			d.CI = ordered{{"conclusion", run.Conclusion}, {"head", run.HeadSha}, {"url", run.URL}}
 		}
 		return said, err
-	}); err != nil || !deployGated(d.Repo) {
+	}); err != nil || !deployGated(d.Repo) || d.base != "main" {
 		return err
 	}
 	return r.Step("live", "waiting for the deploy", func() (said string, err error) {
@@ -172,7 +176,11 @@ func undoOfMerge(d *mergeDecision) string {
 	if d.layered && len(d.heads) > 1 {
 		what = fmt.Sprintf("%s~%d..%s", what, len(d.heads), what)
 	}
-	return "git pull --ff-only origin main && git revert --no-edit " + what + ", then x lane push --apply; the revert puts the merge brake on, and every merge waits until dima lifts it"
+	where := ""
+	if d.base != "main" {
+		where = "in a tree of " + d.base + ": "
+	}
+	return where + "git pull --ff-only origin " + d.base + " && git revert --no-edit " + what + ", then x lane push --apply; the revert puts the merge brake on, and every merge waits until dima lifts it"
 }
 
 func landedNext(branch, pr string) string {

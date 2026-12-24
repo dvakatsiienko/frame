@@ -9,7 +9,7 @@
 
 - decision: the guard stands in for the permission prompt that bypass mode removed, nothing more; cc's auto mode is not it, since it stops and asks after 3 blocks in a row or 20 in all
 - decision: it refuses only work lost for good; a refusal never stops the session: the agent gets its door and carries on
-- 🧭 his words always override it (his 16:01: «my words always override the guard»): today one orbit tick runs a refused command once and `operator override all|prs|off` lifts the floor; under his own `prs` override, by typed word or band press, merge-auto's brake is a warning line (FRM-631, his 16:43: «i want my operator override to override the brake»), while a shift's grant and `all` alone still stop at it, and the guard's own raw-merge brake still stops
+- 🧭 his words always override it (his 16:01: «my words always override the guard»): today one orbit tick runs a refused command once and `operator override all|prs|off` lifts the floor; under his own `prs` override, by typed word or band press, `x lane land-on-main`'s brake is a warning line (FRM-631, his 16:43: «i want my operator override to override the brake»), while a shift's grant and `all` alone still stop at it, and the guard's own raw-merge brake still stops
 - decision: it never guards a process (a sign, a merge, proof of his word, a seat move) and never fences clio's own slips: a thread runs the seat switch only on dima's word; no code check (FRM-596, dima, 2026-11-30 13:03)
 - decision: a new refusal needs a real incident, his word and a kill date; a hint is free
 
@@ -26,7 +26,7 @@
   - and every refusal but plain rm names his tick on an orbit ask whose pick quotes the whole command as the way through
   - ⬜ given a kill of a pid read from a file, or a loop over one (`while read p; do kill "$p"; done < .dev.pids`, `for p in $(awk '{print $NF}' pids)`), a branch switch, a new branch from a ref, or a conflict side picked for paths (`--ours`, `--theirs`, `--merge`), then it runs; given `git checkout <ref> <path…>` alone on its line and `git status --ignored` reading every operand clean, an ignored local file (`.env`) counted as work, then it runs; a line with more on it, a work tree moved by `--work-tree` or the env, or a path the shell expands keeps the refusal (FRM-703 H11, dima's o23)
     - proof: tests/floor.test.ts::a kill fed by pgrep through a while loop is refused; … through a for loop …; git checkout <ref> <file> over uncommitted work is refused; git checkout <ref> <file> over clean paths runs; … over a changed file is refused; a checkout over clean paths with more on its line is refused; … with a work tree moved by a flag / by the env / a path the shell expands is refused; a checkout of two paths and no ref looks up both; a kill fed by pgrep through a loop reading a process substitution is refused; a loop over captured pids runs; a loop over pids awk reads from a pid file runs; a branch switch runs; a conflict side picked for two paths runs; a new branch from a ref runs
-  - then every other command runs: a sign, a body write, a merge-auto `--dima-ok`, a write to a shelf or store file, a plain push, an overwrite, a lint shape — no rule reads them any more
+  - then every other command runs: a sign, a body write, a land-on-main `--dima-ok`, a write to a shelf or store file, a plain push, an overwrite, a lint shape — no rule reads them any more
   - decision: the guard was never his ask and locked the fleet out; it keeps only the destructive floor, every other refusal deleted with its tests (dima's o34, 2026-11-12: «floor, and keep other functionality like slipstreamed messages»)
   - decision: a refusal stops one command, never the session (dima, FRM-321)
   - decision: quoted text and comments are never read as commands, and a heredoc body only when a shell consumes it — a commit message may name `rm -rf`
@@ -60,7 +60,7 @@
   - then `x gh pr`, `x lane commit`, `x as <member> -- gh …`, a `gh api` with a body or a non-GET method, quoted text and a heredoc body get no line
   - decision: a hint, never a rewrite — `x gh pr` covers only reads, and `x lane commit` adds a format step a raw commit lacks
   - proof: tests/hint.test.ts::a raw pr read runs with an x gh pr hint: …; a raw git add or commit in frame or bytes runs with an x lane commit hint: …; no hint for: …
-- ✅ a raw merge is refused, naming `x lane merge-auto` as the door (BYT-94)
+- ✅ a raw merge is refused, naming `x lane land-on-main` as the door (BYT-94)
   - given `gh pr merge`, `gh stack merge`, `gh api -X PUT …/pulls/<n>/merge` or merge-async, or a graphql merge mutation, past gh's own flags, bare, through `github-token-wrap`, under `x as <member>` or in a nested shell, then nothing runs (rule `raw-merge`); `gh pr merge --help`, `--disable-auto` and `x lane merge-auto` pass
   - given a `gh api` whose method, endpoint or query the rule cannot read, then it is refused, the refusal naming an inline spelling as the way on
   - given his tick on an ask quoting the whole merge, or the off switch on, then it runs once the brake reads off; a brake that reads on, or does not read, refuses
@@ -231,7 +231,7 @@
   - and a herdr close whose target the guard cannot read (none, one behind a `$`, a json it cannot parse) stays refused under the switch, its orbit door named, in a Bash call and in a skill's shell command alike; his tick quoting the whole command runs it once; a close with a readable target warns and runs as before (FRM-729 E: herdr picks the target of an unread close, and a bare one killed main and wing 1)
   - proof: tests/override.test.ts::on, an unreadable herdr close stays refused, its door named: …; ::on, his tick quoting the unreadable close runs it once: …; ::on, a readable herdr close runs with a warn as before
   - and the switch is read before any rule, so a rule that throws or hangs never locks him out
-  - given `operator-override prs` typed, then x lands every pr through merge-auto; the floor still refuses
+  - given `operator-override prs` typed, then x lands every pr through land-on-main; the floor still refuses
   - decision: the store's path comes from `id -P`, the system's user record, never `HOME`, read once a process, never a spawn per call (FRM-703 H10; proof: tests/override.test.ts::three calls cost at most one user record read)
   - 📌 every seat runs as one macos user, so a seat's own write to the store would turn it on: the log is what shows it
   - proof: tests/override.test.ts

@@ -182,6 +182,25 @@ func TestMergeAutoIgnoresARevertOfAHandMerge(t *testing.T) {
 	}
 }
 
+// an undo of a branch's landing reverts a commit made on the spot, which github never held
+func TestMergeAutoIgnoresARevertOfACommitGithubNeverHeld(t *testing.T) {
+	t.Parallel()
+	w := newMergeWorld(t, "script/foo.ts")
+	write(t, filepath.Join(w.seed, "merged.txt"), "a branch's work\n")
+	gitT(t, w.seed, "add", "merged.txt")
+	made := commitAt(t, w, "2026-10-17T12:00:00Z", "commit", "-q", "-m", "codie/FRM-1-x at 1234567")
+	w.hub.mu.Lock()
+	w.hub.pages[repoPath+"/commits/"+made+"/pulls"] = "<status 422>"
+	w.hub.mu.Unlock()
+	gitRevert(t, w, made, "2026-10-18T12:00:00Z")
+
+	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")
+
+	if got.code != 0 || len(w.hub.sent("PUT ")) != 1 {
+		t.Errorf("exit %d\n%s", got.code, got.stdout)
+	}
+}
+
 func gitRevert(t *testing.T, w *mergeWorld, merged, at string) string {
 	return commitAt(t, w, at, "revert", "--no-edit", merged)
 }

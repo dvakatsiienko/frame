@@ -15,6 +15,7 @@ import (
 // .scratch/lane-1/, and a state dir for the traces
 type landedWorld struct {
 	repo, state string
+	env         []string
 	server      *fakeLinear
 	comments    *string           // the ticket's comments as linear's json nodes
 	body        *string           // the ticket's body
@@ -70,7 +71,7 @@ func (w landedWorld) landed(t *testing.T, args ...string) (map[string]any, asRun
 // landedWith runs lane landed with a bun that answers wish-cover as the given shell body does
 func (w landedWorld) landedWith(t *testing.T, wishCover string, args ...string) (map[string]any, asRun) {
 	t.Helper()
-	return runLinear(t, w.server, []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, wishCover), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
+	return runLinear(t, w.server, append([]string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubTools(t, wishCover), "X_DELIVERY_LEDGER=" + t.TempDir(), "X_EVENTS=" + t.TempDir(), "X_THREADS=" + filepath.Join(t.TempDir(), "threads.json"), "CLAUDE_CODE_SESSION_ID=sid-lander"}, w.env...), append([]string{"lane", "landed", "FRM-1", "--repo", w.repo}, args...)...)
 }
 
 func linesOf(envelope map[string]any) string {
@@ -186,7 +187,7 @@ func TestLandedApplyTakesATreeOnceItsSessionEnded(t *testing.T) {
 	worker := processIn(t, tree)
 	body, _ := json.Marshal(map[string]any{"cwd": tree, "pid": worker})
 	write(t, session, string(body))
-	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t)}
+	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t), readsRealProcesses}
 
 	envelope, _ := runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 	if !exists(tree) || !strings.Contains(linesOf(envelope), "a live session sits in it") || strings.Contains(linesOf(envelope), sittingStay) {

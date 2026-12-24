@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // owedWorld is a repo whose hook asks for a stamp of plug/skill.md's bytes, and a bun that runs the owed tests by writing it
@@ -189,6 +190,12 @@ func TestACutCommitTakesItsBumpBack(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			dir, _, _, env := pluginFixture(t)
+			// a read the cut call had begun may still write git's folder for a moment after it
+			t.Cleanup(func() {
+				for i := 0; i < 40 && os.RemoveAll(dir) != nil; i++ {
+					time.Sleep(50 * time.Millisecond)
+				}
+			})
 			w := newOwedWorld(t, dir, env("1.2.4"), c.tests+"\n: > .git/tested")
 			for file, then := range map[string]string{w.queue: c.turn, filepath.Join(dir, ".git/hooks/pre-commit"): c.hook} {
 				if then != "" {
@@ -202,6 +209,9 @@ func TestACutCommitTakesItsBumpBack(t *testing.T) {
 			held := gitT(t, dir, "show", "HEAD:plug/.claude-plugin/plugin.json")
 			if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, c.version) || !strings.Contains(held, c.version) || !strings.Contains(w.saw(t), "tests ") {
 				t.Errorf("exit %d, disk %s, HEAD %s, want 130 and %s on both\n%s", got.code, disk, held, c.version, got.stdout)
+			}
+			if says := strings.Contains(got.stderr, gitT(t, dir, "log", "-1", "--format=%h")+" stands"); says != (c.version == "1.2.4") {
+				t.Errorf("said it landed: %v\n%s", says, got.stderr)
 			}
 			if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "" {
 				t.Errorf("left staged: %q", staged)

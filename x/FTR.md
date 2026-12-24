@@ -95,7 +95,7 @@
   - given a refused commit and a green one, then the temp dir holds no `x-commit-*.log`
   - decision: kept with a cap, not removed once read: x cannot see a read, and an agent opens the log a turn later (FRM-384)
 - ⬜ a refused `x lane commit` names the checks that said no, and nothing else (FRM-786)
-  - given a hook log of the runner frame and bytes use (lefthook 2), then the answer names each check it marks red, each with its own lines under its name: all of a short print; of a long one every failed row a runner printed (go, bun, vitest, the compilers), at most 40 lines with a count of the rest, what stands beside each while room is left; with no such row, the lines that read as a red and the few under each; a line of a check that passed never shows, whatever its words
+  - given a hook log of the runner frame and bytes use (lefthook 2), then the answer names each check it marks red, each with its own lines under its name: all of a short print; of a long one every failed row a runner printed (go, bun, vitest, the compilers), at most 40 lines with a count of the rest, the tool's error marks after them, what stands beside each while room is left; turbo's label before a row, a package's or the root's, hides none; with no such row, the lines that read as a red and the few under each; a line of a check that passed never shows, whatever its words
   - given that refusal, then `next` names those checks to fix before the command, never the command alone
   - given such a log with no red mark (git's own error after the hooks), then it says no check named itself red, prints the last 20 lines and guesses no cause; any other log (a plain shell hook, one gate's print) keeps the lines that read as a red
 - ⬜ one refused `x lane commit` says everything that is wrong at once (FRM-786)
@@ -113,6 +113,8 @@
   - given a branch no open pull request holds, or an origin off github, then it exits 0 and says that no ci runs
   - given a push that fails, then the answer opens «committed <sha>, not pushed»; given a red or a silent ci, «committed <sha> and pushed», with exit 1 or 3; `next` is never the commit again
   - given `--dry`, a fork's branch, no branch, or main of a repo that deploys from it or has no github name, then it refuses before the commit, and `next` is the same call without `--push`
+  - given a peer who switches the checkout while the commit waits or its ci jobs run, then nothing is committed, with or without `--push`; while its hooks run, then the commit stands where it fell and nothing is pushed
+  - given `--repo`, then each `next` enters that repo or names it; a commit with no ci.yml ends with exit 0 and says so, a 404 for one that is not here waits on
   - proof: go/lane_commit_push_test.go
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
@@ -128,7 +130,7 @@
   - decision: in the commit verb, not a lefthook job — a mod round chained `validate && commit` by hand and still committed past a red (FRM-307's first commit, 2026-10-05)
 - ⬜ `x lane commit --bump <plugin>` lands a change and its plugin bump in one commit (FRM-436)
   - given a changed plugin, when `x lane commit --bump <plugin> <msg-file> -- <paths>` runs, then one commit holds the change and the patch step of its `plugin.json`, and `plugin.json` is clean after; the flag alone makes a bump-only commit
-  - given a red gate, or a call cut by a ctrl-c, a timeout or a closed terminal, then `plugin.json` is byte for byte as before and unstaged, so a green re-run steps the version once; a cut while git stages or commits waits for its end, nothing starts after it, and what the call staged goes back too (FRM-786)
+  - given a red gate, or a call cut by a ctrl-c, a timeout or a closed terminal, then `plugin.json` is byte for byte as before and unstaged, so a green re-run steps the version once; a cut while git stages or commits waits for its end, nothing starts after it, and what the call staged goes back too; a commit that landed before the cut is named on stderr, the exit still 130 (FRM-786)
   - given a peer that writes or lands another version while the owed mod tests run, then the commit steps from the peer's (FRM-786)
   - given main and a marketplace that reads this tree, then the install is refreshed after the commit and read back at the new version; a worktree's bump rides its branch
   - given a commit of a plugin's files without `--bump` and without its `plugin.json`, when the plugin is one a marketplace lists, then the commit lands and its result carries one `reminder` line naming `x plugin bump <plugin>`; never a refusal
@@ -316,12 +318,13 @@
   - given the merge brake on, then it refuses, a revert's brake too; dima's own `operator-override prs` lifts it as it does for a pull request, told in the answer and in the override's log
   - given github or origin not read, a repo that deploys from main, work not committed or a rebase that moves the branch unfinished in any tree, a commit of main's the branch lacks, a merge standing in the main checkout, or a file there the landing would write over (new, ignored or overlooked by git too, also one where a folder goes), then nothing moves and the answer names it; all is read again once the turn comes
   - given a branch origin's main holds, then «landed already», exit 0
-  - given the push fails after the fast-forward, then the answer opens with what landed here: a lost connection's `next` pushes main, a hook's or github's no is fixed on the branch
-  - given it landed, then the undo reverts its own commits, newest first, and names what waited on main and stays, a first try's commits too when the push failed then; it says when a merge commit's hand-made fix stays
+  - given the push fails after the fast-forward, then the answer opens with what landed here: a lost connection's `next` pushes main, a hook's or github's no is fixed on the branch, and an origin that moved on is taken in by the same landing again
+  - given it landed, then the undo is one shell line that enters the main checkout and brings back all but the branch's work: its landings origin did not hold, a first try's too, each made one commit on the spot and reverted whole, so a conflict its merge settled, an empty commit or a fix main took too stop nothing; what waited on main (`waiting`) or came from github's main stays. the reverts are tried on trees first: where a peer's later work is in their way, the line says so and names the commits to revert by hand; no file changed, no undo
+  - decision: main's reflog holds whose landing each step was (`x lane land-on-main <branch>:`), so no file of x's own does; the brake reads such a revert as no pull request's
   - decision: a branch's commits skip the ci jobs a commit on main runs first; the pre-push gates and main's ci read them
   - proof: go/land_branch_test.go
 - ⬜ `x lane land-on-main … --wait-ci` tells main's verdict on what landed (FRM-786)
-  - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request's undo starts with a pull of main, and says its revert puts the brake on
+  - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request on another base is told, awaited and undone there, with no deploy, its undo run in a tree of that base; a pull request's undo starts with a pull of main, and says its revert puts the brake on
   - given the old name `x lane merge-auto`, then the same json, the new name on stderr alone (until: the release after the installed x-mod-guard calls the new one)
   - proof: go/land_on_main_test.go
 - ✅ `x lane land-on-main <pr>` merges a pr once its head is verifier-clean, its required checks green and its threads closed

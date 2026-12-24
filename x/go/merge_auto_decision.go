@@ -38,6 +38,7 @@ type mergeDecision struct {
 	dimaOK    bool // --dima-ok named this pr, taken as typed: nothing proves his word behind it
 	landed    string
 	headRef   string
+	base      string // the branch it lands on: its own base, a stack's trunk
 	holds     []string
 	Trees     []string `json:"trees,omitempty"`
 	Holds     string   `json:"holds,omitempty"`
@@ -89,10 +90,12 @@ func decide(brake, selfWait string, checks ...mergeCheck) (decision, wait string
 func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err error) {
 	if read.layers == nil {
 		r.skip("layers")
-		return read.pr.Base.Ref, nil
+		d.base = read.pr.Base.Ref
+		return d.base, nil
 	}
 	api := githubBase() + "/repos/" + d.Repo
 	trunk, d.layered = read.layers.trunk, true
+	d.base = trunk
 	d.heads = map[string]string{d.PR: d.Head}
 	if err := r.Step("layers", "gating every layer under the pr", func() (string, error) {
 		for _, below := range read.layers.below {
