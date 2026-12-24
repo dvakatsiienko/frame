@@ -15,7 +15,6 @@ const {
   GITHUB_TOKEN,
 } = process.env;
 
-// push alone: a fork's pull request from a branch it named main also reads as main's
 const base = newestGreen(await runsOf('ci.yml', '&event=push&status=success'));
 const changed = base ? changedSince(base) : undefined;
 const { files, go, reason } = goReach({

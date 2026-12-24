@@ -4,11 +4,13 @@ import type { turboAt } from './piece-suites.ts';
 import { suitesReached } from './piece-suites.ts';
 
 const SUITE = 'gate:test-x-go';
-// what decides a Go half's run on GitHub and turbo.json does not name, since the Mac's own run never reads it so
+// what decides a Go half's run on GitHub and turbo.json does not name, since the Mac's own run never reads it so; and turbo.json, whose
+// own list can't excuse a change of itself
 const RUNNER_READS = [
   '.github/workflows/ci.yml',
   '.node-version',
   'package.json',
+  'turbo.json',
 ];
 
 export function goReach({
@@ -45,28 +47,34 @@ export function goReach({
 
 // GitHub's filters are asked for and checked again: a red run taken for green would hide what it broke
 export function newestGreen(runs: string) {
-  const sha = mainRunsIn(runs).find(
-    (run) => run.conclusion === 'success' && run.event === 'push',
+  const sha = mainRunsIn(runs, [ 'push' ]).find(
+    (run) => run.conclusion === 'success',
   )?.head_sha;
 
   return /^[0-9a-f]{40}$/.test(sha ?? '') ? sha : undefined;
 }
 
-// a night still running says nothing yet, so the one before it speaks; a cancelled one ended and proved nothing
+// a night still running says nothing yet, so the one before it speaks. one run again was not green, and GitHub drops its red as it
+// starts; a cancelled one ended and proved nothing
 function isNightGreen(runs: string) {
-  const newest = mainRunsIn(runs).find((run) => run.status === 'completed');
+  const newest = mainRunsIn(runs, [ 'schedule', 'workflow_dispatch' ]).find(
+    (run) => run.status === 'completed' || run.run_attempt !== 1,
+  );
 
   return newest?.conclusion === 'success';
 }
 
-// an answer of any other shape throws on the way, and is no run at all
-function mainRunsIn(answer: string): Partial<Run>[] {
+// a fork's pull request brings its own workflow file, and from a branch it named main its run reads as main's: only what started a run
+// here tells them apart. an answer of any other shape throws on the way, and is no run at all
+function mainRunsIn(answer: string, events: readonly string[]): Partial<Run>[] {
   try {
     const { workflow_runs: runs } = JSON.parse(answer) as {
       workflow_runs: Partial<Run>[];
     };
 
-    return runs.filter((run) => run.head_branch === 'main');
+    return runs.filter(
+      (run) => run.head_branch === 'main' && events.includes(run.event ?? ''),
+    );
   } catch {
     return [];
   }
@@ -81,6 +89,7 @@ type Run = {
   event:       string;
   head_branch: string;
   head_sha:    string;
+  run_attempt: number;
   status:      string;
 };
 

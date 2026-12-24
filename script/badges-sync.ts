@@ -1,7 +1,7 @@
 // draws the readme's badges in the banner's style: gruvbox violet, scanlines, softly rounded.
 // `bun run badges:sync` redraws the stored facts into assets/badges/. `--ci <result> <dir>` draws only
-// ci.svg — the ci workflow calls it after every main run and pushes it to the `badges` branch,
-// which is how a badge in our own style still turns red live.
+// ci.svg — the ci workflow draws it to compare with the published one and pushes it to the `badges`
+// branch when the result differs, which is how a badge in our own style still turns red live.
 import {
   existsSync,
   globSync,

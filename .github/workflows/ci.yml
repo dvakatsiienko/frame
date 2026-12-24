@@ -174,7 +174,7 @@ jobs:
         run: |
           names=$(sed -n "s/^whole_repo_tests='\(.*\)'\$/\1/p" script/test-cpu-budget.sh)
           [ -n "$names" ]
-          bun run x-go:test -run "^($names)\$"
+          bun run x-go:test -count=1 -run "^($names)\$"
 
   # its own job, so a red step in `check` never skips it: a red test file hid #67's go tests for
   # three verifier rounds. x's tests run every calls.json call, tty ones on a pty, lock a git-crypt
