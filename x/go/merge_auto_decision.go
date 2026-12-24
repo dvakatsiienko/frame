@@ -206,7 +206,7 @@ func (d *mergeDecision) summary() string {
 		lines = append(lines, mark+" "+c.Name+": "+c.Detail)
 	}
 	if len(d.Risky) > 0 {
-		lines = append(lines, "risky: "+strings.Join(d.Risky, ", "))
+		lines = append(lines, "risky: "+printable(strings.Join(d.Risky, ", ")))
 	}
 	if d.Brake != "" {
 		lines = append(lines, brakeWarning(d.Override.Scope, d.Brake))

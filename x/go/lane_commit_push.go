@@ -45,11 +45,11 @@ func pushTold(r *Run, pushed ordered) string {
 }
 
 func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, error) {
+	opened := "committed " + short(landed.sha)
 	from, _, err := pushHome()
 	if err != nil {
-		return nil, err
+		return nil, stoodFail(err, opened+", not pushed: ", done, again)
 	}
-	opened := "committed " + short(landed.sha)
 	below, err := unpushedBelow(from, landed.branch, landed.sha)
 	if err != nil {
 		return nil, stoodFail(err, opened+", not pushed: ", done, again)
@@ -116,12 +116,13 @@ func refuseCommitPush(tree, branch string, call commitCall) error {
 	case isForkBranch(branch, linked):
 		return &Fail{Refused: true, Msg: branch + " is a fork's branch: it lands through the wing's door, never as a branch on origin — nothing was committed", Next: alone + ", then tree-sync.sh land"}
 	case branch == "main" && pushDeploys(tree):
-		return &Fail{Refused: true, Msg: "this repo deploys from main, so its commit and its push stay two calls — nothing was committed", Next: alone}
+		return &Fail{Refused: true, Msg: "this repo deploys from main, or its origin names no github repo, so its commit and its push stay two calls — nothing was committed", Next: alone}
 	}
 	return nil
 }
 
 func pushDeploys(tree string) bool {
 	slug := originSlugIn(tree)
-	return slug != "" && deployGated(slug)
+	// an address x cannot read may be any repo's
+	return slug == "" || deployGated(slug)
 }

@@ -168,6 +168,7 @@
     "x/go/lane_commit_paths.go",
     "x/go/lane_commit_push.go",
     "x/go/land_branch.go",
+    "x/go/land_branch_pulls.go",
     "x/go/land_on_main.go",
     "x/go/merge_tree_stay.go"
   ]

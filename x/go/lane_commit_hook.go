@@ -3,9 +3,20 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
+
+var committedAs = regexp.MustCompile(`(?m)^\[[^\]\n]* ([0-9a-f]{7,40})\] `)
+
+// madeCommit is the commit git says it made: HEAD may be a peer's a moment later
+func madeCommit(said string) (string, error) {
+	if made := committedAs.FindAllStringSubmatch(said, -1); len(made) > 0 {
+		return mustGit("rev-parse", "rev-parse", made[len(made)-1][1]+"^{commit}")
+	}
+	return head()
+}
 
 // stagedFiles names each file staged under the paths, as a pathspec that reads as that name alone
 func stagedFiles(tree string, paths []string) ([]string, error) {
@@ -101,7 +112,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			}
 			return "", refused
 		}
-		sha, err = head()
+		sha, err = madeCommit(committed.out)
 		return withWait(took, short(sha)+"  "+firstLine(message)+retried), err
 	})
 	return sha, waited, stopped

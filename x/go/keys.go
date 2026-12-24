@@ -54,7 +54,11 @@ func linearBase() string {
 	return strings.TrimSuffix(cmp.Or(os.Getenv("X_LINEAR_URL"), "https://api.linear.app"), "/")
 }
 func githubBase() string {
-	return strings.TrimSuffix(cmp.Or(os.Getenv("X_GITHUB_URL"), "https://api.github.com"), "/")
+	// a landing asks github whether a pull request stands on the work: any Bash line could point that question at a server that says no
+	if url := os.Getenv("X_GITHUB_URL"); isTestBuild && url != "" {
+		return strings.TrimSuffix(url, "/")
+	}
+	return "https://api.github.com"
 }
 
 // tokenFor answers the token `member` acts with on `tool`; "" means the tool's own login (dima on gh)

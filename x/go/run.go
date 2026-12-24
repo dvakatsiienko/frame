@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -211,9 +212,27 @@ func clip(text string, width int) string {
 	return lipgloss.NewStyle().MaxWidth(width-1).Render(text) + "…"
 }
 
+// wrapped is a line to be read or copied whole, over as many rows as it takes
+func wrapped(text string, width int) []string {
+	return strings.Split(lipgloss.Wrap(text, width, ""), "\n")
+}
+
+// printable shows a control character as its escape: a file's name or a commit's subject can hold one that redraws the board
+func printable(text string) string {
+	var shown strings.Builder
+	for _, r := range text {
+		if r != '\n' && unicode.IsControl(r) {
+			fmt.Fprintf(&shown, "\\x%02x", r)
+		} else {
+			shown.WriteRune(r)
+		}
+	}
+	return shown.String()
+}
+
 // Show prints rows inside the open board, indented under the step names
 func (r *Run) Show(lines []string, indent int) {
-	if !r.human {
+	if !r.human || len(lines) == 0 {
 		return
 	}
 	fmt.Println(r.board.row(""))
