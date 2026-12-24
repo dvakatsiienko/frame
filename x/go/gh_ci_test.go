@@ -35,14 +35,20 @@ func TestARedJobsLinesAreItsFailedStepsAlone(t *testing.T) {
 		return stamp + "##[group]Run " + name + "\n" + stamp + "env\n" + stamp + "##[endgroup]\n" + stamp + strings.Join(lines, "\n"+stamp) + "\n"
 	}
 	three := step("10", "a", "##[error]no OIDC token") + step("20", "b", "checking", "##[error]a.ts: TS1", "##[error]b.ts: TS2") + step("40", "c", "##[error]no report to send")
-	for ended, want := range map[string][]string{
-		"2026-12-24T04:07:30": {"checking", "error: a.ts: TS1", "error: b.ts: TS2"},
-		"2026-12-24T04:07:12": {"error: no OIDC token"},
+	for started, want := range map[string][]string{
+		"2026-12-24T04:07:20": {"checking", "error: a.ts: TS1", "error: b.ts: TS2"},
+		"2026-12-24T04:07:19": {"checking", "error: a.ts: TS1", "error: b.ts: TS2"},
+		"2026-12-24T04:07:10": {"error: no OIDC token"},
 		"":                    {"error: no report to send"},
 	} {
-		if got := failedStepLines(three, ended); !slices.Equal(got, want) {
-			t.Errorf("a failed step that ended at %q reads %q, want %q", ended, got, want)
+		if got := failedStepLines(three, started); !slices.Equal(got, want) {
+			t.Errorf("a failed step that started at %q reads %q, want %q", started, got, want)
 		}
+	}
+	// a soft failure under a second before it, and one right behind it
+	near := step("10", "a", "##[error]soft") + step("10", "b", "##[error]the red") + step("11", "c", "##[error]a follow-on")
+	if got := failedStepLines(near, "2026-12-24T04:07:10"); !slices.Equal(got, []string{"error: the red"}) {
+		t.Errorf("steps a second apart read %q, want the failed one's", got)
 	}
 	if whole := failedStepLines("2026-12-24T04:07:57.4Z a log with no mark\n", ""); !slices.Contains(whole, "a log with no mark") {
 		t.Errorf("a log with no mark reads %q", whole)
@@ -58,7 +64,7 @@ func ciGithub(t *testing.T, runs string, log string) (env []string, posts func()
 		{"id":13,"app":{"slug":"github-actions"},"name":"lint","status":"completed","conclusion":"success"},
 		{"id":14,"app":{"slug":"another-app"},"name":"scan","status":"completed","conclusion":"failure"}]}`
 	pages[repoPath+"/commits/"+headSha+"/statuses"] = `[{"context":"Vercel","state":"failure","target_url":"https://v/2","description":"the build failed"}]`
-	pages[repoPath+"/actions/jobs/12"] = `{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"setup","conclusion":"success"},{"name":"Test it","conclusion":"failure","completed_at":"2026-12-24T04:09:46Z"}]}`
+	pages[repoPath+"/actions/jobs/12"] = `{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"setup","conclusion":"success"},{"name":"Test it","conclusion":"failure","started_at":"2026-12-24T04:07:57Z"}]}`
 	if log != "" {
 		pages[repoPath+"/actions/jobs/12/logs"] = log
 	}
@@ -125,6 +131,7 @@ func TestGhPrRerunStartsTheHeadsFailedJobsAlone(t *testing.T) {
 		{"a green one", run(5, headSha, "codie/x", "pull_request", "completed", "success"), `"started":[],"why":"no actions job of`, ""},
 		{"another still runs", red + "," + run(6, headSha, "codie/x", "pull_request", "in_progress", ""), `"started":[],"why":"CI still runs on`, ""},
 		{"an older red run of a workflow whose newest is green", run(4, headSha, "codie/x", "pull_request", "completed", "failure") + "," + run(5, headSha, "codie/x", "pull_request", "completed", "success"), `"started":[],"why":"no actions job of`, ""},
+		{"a red run behind a newer one its rule skipped", red + "," + run(6, headSha, "codie/x", "pull_request", "completed", "skipped"), `"started":["Test x"]`, repoPath + "/actions/runs/5/rerun-failed-jobs Bearer gho_dima"},
 		{"an older head's red", run(5, strings.Repeat("a", 40), "codie/x", "pull_request", "completed", "failure"), `"started":[]`, ""},
 		{"another branch's pr at the same commit", run(5, headSha, "codie/y", "pull_request", "completed", "failure"), `"started":[]`, ""},
 		{"a push's red on another branch", run(5, headSha, "main", "push", "completed", "failure"), `"started":[]`, ""},

@@ -209,14 +209,24 @@ func TestARefusedCommitKeepsAnIntentToAdd(t *testing.T) {
 	write(t, filepath.Join(dir, "empty.txt"), "")
 	gitT(t, dir, "add", "empty.txt")
 	write(t, filepath.Join(dir, "new.md"), "new\n")
-	gitT(t, dir, "add", "-N", "new.md")
+	write(t, filepath.Join(dir, "none.txt"), "")
+	write(t, filepath.Join(dir, ".gitignore"), "*.log\n")
+	write(t, filepath.Join(dir, "a.log"), "x\n")
+	gitT(t, dir, "add", "-f", "-N", "new.md", "none.txt", "a.log")
 	was := gitT(t, dir, "status", "--porcelain")
-	putBack := savedEntries(dir, []string{"new.md", "empty.txt"})
-	gitT(t, dir, "add", ".")
+	putBack := savedEntries(dir, []string{"new.md", "empty.txt", "none.txt", "a.log"})
+	gitT(t, dir, "add", "-A", "--", "new.md", "none.txt", "a.log")
 
 	putBack()
 
-	if now := gitT(t, dir, "status", "--porcelain"); now != was || !strings.Contains(was, "new.md") {
+	if now := gitT(t, dir, "status", "--porcelain"); now != was || !strings.Contains(was, "a.log") {
 		t.Fatalf("status %q, want %q", now, was)
+	}
+	// an empty one alone: its entry reads the same staged or not
+	alone := savedEntries(dir, []string{"none.txt"})
+	gitT(t, dir, "add", "none.txt")
+	alone()
+	if now := gitT(t, dir, "status", "--porcelain"); now != was {
+		t.Fatalf("status %q after an empty file alone, want %q", now, was)
 	}
 }

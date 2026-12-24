@@ -88,7 +88,7 @@ func savedEntries(tree string, paths []string) (putBack func()) {
 	}
 	return func() {
 		now, err := entries()
-		if at, _ := head(); err != nil || now == before || at != was {
+		if at, _ := head(); err != nil || now == before && intended == nil || at != was {
 			return
 		}
 		var lines strings.Builder
@@ -107,7 +107,7 @@ func savedEntries(tree string, paths []string) (putBack func()) {
 		}
 		_, _ = run(tree, nil, lines.String(), "git", "update-index", "-z", "--index-info")
 		for _, path := range intended {
-			_, _ = gitIn(tree, "add", "-N", "--", ":(literal)"+path)
+			_, _ = gitIn(tree, "add", "-f", "-N", "--", ":(literal)"+path)
 		}
 	}
 }

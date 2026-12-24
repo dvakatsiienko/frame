@@ -19,11 +19,11 @@ func isRedConclusion(conclusion string) bool {
 	return !slices.Contains([]string{"success", "skipped", "cancelled", "neutral", ""}, conclusion)
 }
 
-// failedStep is the job's first red step and the second it ended in, stamped as the job's log stamps its lines
-func (job runJob) failedStep() (name, ended string) {
+// failedStep is the job's first red step and the second it started in, stamped as the job's log stamps its lines
+func (job runJob) failedStep() (name, started string) {
 	for _, step := range job.Steps {
 		if isRedConclusion(step.Conclusion) {
-			return step.Name, strings.TrimSuffix(step.Completed, "Z")
+			return step.Name, strings.TrimSuffix(step.Started, "Z")
 		}
 	}
 	return "", ""
@@ -35,17 +35,18 @@ func failedJobLines(as, api string, job runJob) ([]string, error) {
 	if _, err := ghFetch(as, fmt.Sprintf("%s/actions/jobs/%d/logs", api, job.ID), &log); err != nil {
 		return nil, err
 	}
-	_, ended := job.failedStep()
-	lines := redCheck{lines: failedStepLines(log, ended)}.why()
+	_, started := job.failedStep()
+	lines := redCheck{lines: failedStepLines(log, started)}.why()
 	return lines[:min(len(lines), ciLinesKept)], nil
 }
 
 // failedStepLines cuts a job's log to its failed step, up to the last line github marks with an error: each step opens with its own
 // `Run` group, whose lines are the script and its env, never its print. a step that may fail bears marks too, so of the marked ones
-// it is the last that opened by the second the failed step ended; a log with no mark is read whole
-func failedStepLines(log, ended string) []string {
+// it is the last that opened by the second the failed step started, else the first after it; with no start known it is the last. a log
+// with no mark is read whole
+func failedStepLines(log, started string) []string {
 	var all, step, failed []string
-	isHeading, isLate := false, false
+	isHeading, opened, failedOpened := false, "", ""
 	for line := range strings.SplitSeq(ansiColor.ReplaceAllString(log, ""), "\n") {
 		line = strings.TrimRight(line, "\r")
 		stamp := ciStamp.FindStringSubmatch(line)
@@ -54,13 +55,15 @@ func failedStepLines(log, ended string) []string {
 		switch {
 		case strings.HasPrefix(line, "##[group]Run "), line == "Post job cleanup.":
 			step, isHeading = nil, line != "Post job cleanup."
-			isLate = ended != "" && stamp != nil && stamp[1] > ended
+			if stamp != nil {
+				opened = stamp[1]
+			}
 		case line == "##[endgroup]":
 			isHeading = false
 		case isMarked:
 			step = append(step, "error: "+said)
-			if !isLate || failed == nil {
-				failed = slices.Clone(step)
+			if started == "" || failed == nil || failedOpened < started || opened == failedOpened {
+				failed, failedOpened = slices.Clone(step), opened
 			}
 		case !isHeading:
 			step, all = append(step, line), append(all, line)
@@ -114,9 +117,10 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 		return nil, err
 	}
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {
-		return run.Sha != sha || run.Branch != branch || !strings.HasPrefix(run.Event, "pull_request")
+		return run.Sha != sha || run.Branch != branch || !strings.HasPrefix(run.Event, "pull_request") || run.Conclusion == "skipped"
 	})
-	// a head reopened or run by hand holds two runs of one workflow: the newest is its word, and the older one's red is past
+	// a head reopened or run by hand holds two runs of one workflow: the newest is its word, and the older one's red is past;
+	// one a label started and its own rule skipped says nothing of either
 	slices.SortFunc(runs, func(a, b headRun) int { return cmp.Compare(b.ID, a.ID) })
 	seen := map[string]bool{}
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {

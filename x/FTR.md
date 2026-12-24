@@ -104,7 +104,7 @@
   - given a changed mod whose bytes no green read, the one thing any check says no to, when it runs, then it leaves its turn, runs that mod's tests once through the queue's long turn, and a green run starts the whole commit again from its first check in the same call
   - given a red test, then nothing is committed and the tests' own lines are the answer, a turn that never came said as that; given another red check beside it, the message's too, or a clock read or a cpu cap in that check, then no test runs
   - given the mod changed while its tests ran, then the second refusal is final and says so; a peer's commit meanwhile is only the new HEAD
-  - given `--bump`, then the bump stays on the disk through the tests, so the bytes tested are the ones committed; any stop takes it back, a cut call while the tests run too, unless a peer's version of that manifest stands there or in HEAD by then
+  - given `--bump`, then the bump stays on the disk through the tests, so the bytes tested are the ones committed; any stop takes it back, a cut call while the tests run too, unless a peer's version of that manifest stands there or in HEAD by then; other fields changed meanwhile stay
 - ⬜ `x lane commit` names a path list that arrived as one word
   - given one path argument holding a space that names no file
   - when `x lane commit <msg> -- "a.ts b.ts"` runs
@@ -693,7 +693,7 @@
   - then its `read` field, github's own clock before the feeds were read, is the next poll's `--since`: a poll loop misses no comment and repeats at most one second's
   - given an agent env, then json; `--board` draws the human view
   - given a red github actions job, then its row holds the failed step's name and that step's own lines up to its last error, at most 40, colour codes and stamps gone, never those of a step that may fail before it; a log that did not read says so there; a status or another app's check keeps its row (FRM-786)
-  - given `--rerun`, then the failed jobs of the pr's current head start again as dima's `gh` login, since codie's app may not, and the answer's `rerun` names them; only a workflow's newest run on that head counts; a green head, or one with a run still going, starts nothing and says why (FRM-786)
+  - given `--rerun`, then the failed jobs of the pr's current head start again as dima's `gh` login, since codie's app may not, and the answer's `rerun` names them; only a workflow's newest run on that head counts, one its rule skipped aside; a green head, or one with a run still going, starts nothing and says why (FRM-786)
   - given a pr number that is not digits, a `--since` in no such form or a repo that is neither owner/name nor a clone's path, then exit 2 before any request
   - decision: reads go over the rest api as the x-codie-cc app, never through the `gh` binary — the tests run against a local fixture server; writes keep `x as codie -- gh` (FRM-364), bar the rerun and the thread reply below
   - given github's 403 whose words name a rate limit, or a 429, then `next` is `gh api rate_limit`; any other 403 is `gh auth status` (FRM-785)

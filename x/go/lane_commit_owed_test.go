@@ -119,9 +119,10 @@ func TestCommitLeavesAPeersVersionWhenItsOwedTestsAreRed(t *testing.T) {
 	const manifest = "plug/.claude-plugin/plugin.json"
 	const peers = "sed -i.bak s/1.2.4/1.2.9/ " + manifest + "; rm " + manifest + ".bak; "
 	for name, c := range map[string]struct{ tests, disk, head string }{
-		"committed":     {peers + "git commit -q --no-verify -m peer -- " + manifest + "; exit 1", "1.2.9", "1.2.9"},
-		"on the disk":   {peers + "exit 1", "1.2.9", "1.2.3"},
-		"our own bytes": {"git commit -q --no-verify -m peer -- " + manifest + "; exit 1", "1.2.4", "1.2.4"},
+		"committed":                       {peers + "git commit -q --no-verify -m peer -- " + manifest + "; exit 1", "1.2.9", "1.2.9"},
+		"on the disk":                     {peers + "exit 1", "1.2.9", "1.2.3"},
+		"another field of it, not landed": {"sed -i.bak 's/\"name\": /\"name\":   /' " + manifest + "; rm " + manifest + ".bak; exit 1", "1.2.3", "1.2.3"},
+		"our own bytes":                   {"git commit -q --no-verify -m peer -- " + manifest + "; exit 1", "1.2.4", "1.2.4"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -144,13 +145,19 @@ func TestCommitLeavesAPeersVersionWhenItsOwedTestsAreRed(t *testing.T) {
 
 func TestACutCommitTakesItsBumpBack(t *testing.T) {
 	t.Parallel()
-	dir, _, _, env := pluginFixture(t)
-	w := newOwedWorld(t, dir, env("1.2.4"), "kill -TERM $PPID; sleep 5")
-	write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
+	// a ctrl-c ends the tests with the call, a timeout the call alone
+	for name, tests := range map[string]string{"a timeout": "kill -TERM $PPID; sleep 5", "a ctrl-c": "kill -INT $PPID; exit 130"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir, _, _, env := pluginFixture(t)
+			w := newOwedWorld(t, dir, env("1.2.4"), tests)
+			write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
 
-	got := xIn(t, dir, w.env, "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
+			got := xIn(t, dir, w.env, "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
 
-	if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, "1.2.3") || !strings.Contains(w.saw(t), "tests ") {
-		t.Errorf("exit %d, disk %s, want 130 with the bump taken back\n%s", got.code, disk, got.stdout)
+			if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, "1.2.3") || !strings.Contains(w.saw(t), "tests ") {
+				t.Errorf("exit %d, disk %s, want 130 with the bump taken back\n%s", got.code, disk, got.stdout)
+			}
+		})
 	}
 }

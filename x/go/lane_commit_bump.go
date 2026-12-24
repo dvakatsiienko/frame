@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 )
 
@@ -17,6 +18,8 @@ type heldBump struct {
 	target *bumpTarget
 	rel    string
 	drop   func()
+	// a signal takes the bump back from a goroutine of its own
+	dropping sync.Mutex
 }
 
 func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, err error) {
@@ -42,7 +45,9 @@ func (h *heldBump) undoOnCut() (stop func()) {
 	}
 	cut := make(chan os.Signal, 1)
 	signal.Notify(cut, os.Interrupt, syscall.SIGTERM)
+	ended := make(chan struct{})
 	go func() {
+		defer close(ended)
 		if _, isCut := <-cut; isCut {
 			h.undo()
 			os.Exit(130)
@@ -51,11 +56,15 @@ func (h *heldBump) undoOnCut() (stop func()) {
 	return func() {
 		signal.Stop(cut)
 		close(cut)
+		// a cut taken a moment ago ends the call from there
+		<-ended
 	}
 }
 
 // undo takes the bump back once; a landed one is in HEAD and stays
 func (h *heldBump) undo() {
+	h.dropping.Lock()
+	defer h.dropping.Unlock()
 	if h.drop != nil {
 		h.drop()
 		h.drop = nil
@@ -97,11 +106,17 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		paths = append(paths, rel)
 	}
 	return bumped, paths, func() {
-		// a peer's version since then, on the disk or in HEAD, is no bump of ours to take back
-		if now, err := os.ReadFile(bumped.manifest); err != nil || !bytes.Equal(now, ours) || headBlob(tree, bumped.manifest) != inHead {
+		// a peer's version since then, on the disk or in HEAD, is no bump of ours to take back; other bytes under our version, the
+		// format step's or a peer's, stay and lose the bump alone
+		now, err := os.ReadFile(bumped.manifest)
+		if err != nil || headBlob(tree, bumped.manifest) != inHead {
 			return
 		}
-		_ = os.WriteFile(bumped.manifest, was, 0o644)
+		if bytes.Equal(now, ours) {
+			_ = os.WriteFile(bumped.manifest, was, 0o644)
+		} else if writeVersion(bumped.manifest, bumped.to, bumped.from) != nil {
+			return
+		}
 		if call.dry {
 			return
 		}

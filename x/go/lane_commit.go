@@ -23,10 +23,11 @@ func commit(r *Run, args []string, flags Flags) (any, error) {
 		return done, err
 	}
 	uncut := bump.undoOnCut()
-	err = runOwedTests(r, owed)
+	if err = runOwedTests(r, owed); err != nil {
+		bump.undo()
+	}
 	uncut()
 	if err != nil {
-		bump.undo()
 		return nil, err
 	}
 	// every check is read again from the first one: HEAD, the holds and the files may have moved while the tests ran

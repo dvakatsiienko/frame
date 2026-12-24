@@ -27,7 +27,7 @@ type runJob struct {
 	Steps      []struct {
 		Name       string `json:"name"`
 		Conclusion string `json:"conclusion"`
-		Completed  string `json:"completed_at"`
+		Started    string `json:"started_at"`
 	} `json:"steps"`
 }
 
