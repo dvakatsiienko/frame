@@ -52,6 +52,15 @@ type handoffMark struct {
 	Handoff string    `json:"handoff"`
 	// the file of limits the handoff was joined with, for a later writer that knows the handoff alone
 	Limits string `json:"limits,omitempty"`
+	// the newest file another thread wrote for this one
+	Rewritten string `json:"rewritten,omitempty"`
+	// his lines as the last handoff held them: those that were new in it, and those it carried from the one before
+	New     []string `json:"new,omitempty"`
+	Carried []string `json:"carried,omitempty"`
+}
+
+func (m handoffMark) names(file string) bool {
+	return file != "" && (m.Handoff == file || m.Rewritten == file)
 }
 
 // a line of his may be written this long after its own stamp
@@ -100,7 +109,7 @@ func readHandoffMark(session string) (handoffMark, error) {
 }
 
 func writeHandoffMark(session string, mark handoffMark) error {
-	if err := os.MkdirAll(handoffMarksDir(), 0o755); err != nil {
+	if err := os.MkdirAll(handoffMarksDir(), 0o700); err != nil {
 		return err
 	}
 	return writeWhole(filepath.Join(handoffMarksDir(), session+".json"), []byte(marshal(mark)))

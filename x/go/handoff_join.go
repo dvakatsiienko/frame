@@ -169,9 +169,12 @@ type joinedHandoff struct {
 	Unread []string
 	limits joinedLimits
 	file   string
-	// the mark to write: the thread's own, moved on, or another thread's, which only names its new file
+	// his lines the last handoff carried for the second time: this one holds them no more, so the answer does
+	leaving []string
+	// the mark to write: the thread's own, moved on, or another thread's, which only learns the name of its new file
 	session string
 	mark    handoffMark
+	isOwn   bool
 }
 
 // the thread a handoff continues: this one when both its names are this one's, else the seat the replaced handoff or the audience names
@@ -179,8 +182,6 @@ type continuedThread struct {
 	thread
 	Limits string
 	IsOwn  bool
-	// another thread's own mark, found by the handoff this one replaces
-	mark handoffMark
 }
 
 func continuedBy(n name, replaced *stored) (continuedThread, error) {
@@ -195,12 +196,18 @@ func continuedBy(n name, replaced *stored) (continuedThread, error) {
 	}
 	token := handoffToken(self.Role)
 	isMine := func(name string) bool { return cmp.Or(name, "any") == "any" || name == token }
-	if session != "" && isMine(n.Audience) && isMine(n.Author) {
+	holder, held := "", handoffMark{}
+	if replaced != nil {
+		holder, held = markOfHandoff(replaced.file)
+	}
+	// a write that names nobody goes to the thread whose handoff it replaces
+	isAnothers := n.Audience == "any" && cmp.Or(n.Author, "any") == "any" && holder != "" && holder != session && held.Limits != limitsPath(self)
+	if session != "" && isMine(n.Audience) && isMine(n.Author) && !isAnothers {
 		return continuedThread{thread: self, Limits: limitsPath(self), IsOwn: true}, nil
 	}
 	if replaced != nil {
-		if session, mark := markOfHandoff(replaced.file); session != "" {
-			return continuedThread{SessionID: session, Limits: mark.Limits, mark: mark}, nil
+		if holder != "" {
+			return continuedThread{SessionID: holder, Limits: held.Limits}, nil
 		}
 		return continuedThread{}, fmt.Errorf("no thread's mark names %s", replaced.file)
 	}
@@ -228,7 +235,7 @@ func markOfHandoff(file string) (string, handoffMark) {
 	marks, _ := filepath.Glob(filepath.Join(handoffMarksDir(), "*.json"))
 	for _, path := range marks {
 		session := strings.TrimSuffix(filepath.Base(path), ".json")
-		if mark, err := readHandoffMark(session); err == nil && mark.Handoff == file {
+		if mark, err := readHandoffMark(session); err == nil && mark.names(file) {
 			return session, mark
 		}
 	}
@@ -256,8 +263,8 @@ func joinHandoff(body string, n name, file string, replaced *stored, now time.Ti
 
 func (j *joinedHandoff) joinLimitsOf(from continuedThread, n name, transcript string, now, deadline time.Time) {
 	if from.Limits == "" {
-		if from.IsOwn {
-			j.Unread = append(j.Unread, "no limits were joined: this thread has no role, so no file of limits")
+		if from.SessionID != "" {
+			j.Unread = append(j.Unread, "no limits were joined: the thread it continues has no role, so no file of limits")
 		}
 		return
 	}
@@ -270,6 +277,9 @@ func (j *joinedHandoff) joinLimitsOf(from continuedThread, n name, transcript st
 	}
 	rows := strings.Split(j.Body, "\n")
 	section, _ := sectionOf(rows, limitsHeading)
+	for _, title := range deeperParts(rows, section) {
+		j.Unread = append(j.Unread, "the lines under «"+title+"» are not in "+from.Limits+": a limit stands right under «"+limitsHeading+"», with no heading between")
+	}
 	allHis := sync.OnceValues(func() (hisLines, error) {
 		all, err := hisLines{}, errors.New("no transcript here")
 		if transcript != "" {
@@ -286,7 +296,7 @@ func (j *joinedHandoff) joinLimitsOf(from continuedThread, n name, transcript st
 			return time.Time{}, false, err
 		}
 		for _, row := range slices.Backward(all.Rows) {
-			if row.At.After(after) && strings.Contains(sameWords(row.Text), words) {
+			if row.At.After(after) && !fromDuet.MatchString(row.Text) && strings.Contains(sameWords(row.Text), words) {
 				return row.At, true, nil
 			}
 		}
@@ -306,79 +316,6 @@ func withSection(rows []string, section cstSection, lines []string) string {
 		head = append(head, "")
 	}
 	return strings.Join(append(head, rows[section.End:]...), "\n")
-}
-
-func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced *stored, transcript string, now, deadline time.Time) {
-	lines, err := carriedLines(replaced)
-	if err != nil {
-		j.Unread = append(j.Unread, "the lines of dima's the replaced handoff held were not read: "+err.Error())
-	}
-	if replaced != nil && !from.IsOwn && from.SessionID != "" {
-		j.session, j.mark = from.SessionID, from.mark
-	}
-	isRead := false
-	switch {
-	case transcript != "":
-		mark, err := readHandoffMark(from.SessionID)
-		if err != nil {
-			j.Unread = append(j.Unread, "where the last handoff left off did not read, so dima's lines stand from the thread's start: "+err.Error())
-		}
-		found, err := readHisLines(transcript, mark, deadline)
-		if err != nil {
-			j.Unread = append(j.Unread, "dima's words were not read: "+err.Error())
-			lines = append(lines, "- not read: "+oneLine(err.Error())+". search "+home(transcript))
-			break
-		}
-		lines, isRead = append(lines, hisLineTexts(found)...), true
-		if from.IsOwn {
-			j.session = from.SessionID
-			j.mark = handoffMark{Transcript: transcript, Bytes: found.End, Before: bytesBefore(transcript, found.End), At: now, Limits: from.Limits}
-		}
-	case from.SessionID != "":
-		j.Unread = append(j.Unread, "dima's words were not read: this thread has no transcript here")
-	}
-	if lines == nil && transcript == "" {
-		return
-	}
-	j.HisLines = len(lines)
-	lines = j.fitted(lines, file)
-	rows := strings.Split(j.Body, "\n")
-	if typed, ok := sectionOf(rows, hisLinesHeading); ok {
-		// what the writer typed there goes only for lines that were read
-		if !isRead && hasWords(typed.Text) {
-			lines = append(lines, typed.Text)
-		}
-		j.Body = withSection(rows, typed, lines)
-		return
-	}
-	limits, _ := sectionOf(rows, limitsHeading)
-	added := append([]string{limits.Depth + " " + hisLinesHeading}, lines...)
-	if limits.End < len(rows) {
-		added = append(added, "")
-	} else {
-		added = append([]string{""}, added...)
-	}
-	j.Body = strings.Join(slices.Concat(rows[:limits.End], added, rows[limits.End:]), "\n")
-}
-
-// the lines the replaced handoff held and nobody took: it goes, they stay
-func carriedLines(replaced *stored) (lines []string, err error) {
-	if replaced == nil {
-		return nil, nil
-	}
-	body, err := os.ReadFile(replaced.path)
-	if err != nil {
-		return nil, err
-	}
-	section, _ := sectionOf(strings.Split(string(body), "\n"), hisLinesHeading)
-	for row := range strings.SplitSeq(section.Text, "\n") {
-		if strings.HasPrefix(row, "- ") {
-			lines = append(lines, row)
-		} else if len(lines) > 0 {
-			lines[len(lines)-1] += "\n" + row
-		}
-	}
-	return lines, nil
 }
 
 // past the room every line stands whole in a file beside the handoff, and the section says where
@@ -401,20 +338,6 @@ func (j *joinedHandoff) fitted(lines []string, file string) []string {
 	}
 	shown, _ = fitLines(lines, hisLinesRoom-len(path)-80)
 	return append([]string{fmt.Sprintf("- all %d of them stand whole in %s", len(lines), path)}, shown...)
-}
-
-// settle moves the mark and adds the new limits, only once the handoff stands
-func (j *joinedHandoff) settle(file string) {
-	if err := addLimits(j.file, j.limits.Added); j.file != "" && err != nil {
-		j.Unread = append(j.Unread, "the new limits stand in the handoff alone, their file took none: "+err.Error())
-	}
-	if j.session == "" {
-		return
-	}
-	j.mark.Handoff = file
-	if err := writeHandoffMark(j.session, j.mark); err != nil {
-		j.Unread = append(j.Unread, "the next handoff will hold these lines of dima's again: "+err.Error())
-	}
 }
 
 func (j *joinedHandoff) said() string {

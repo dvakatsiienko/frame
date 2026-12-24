@@ -89,7 +89,7 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 				err = discardIfThere(replaced.path)
 			}
 			if err != nil {
-				return "", &Fail{Msg: file + " is written, but the one it replaces did not go: " + err.Error() + " — both stand", Next: "x handoff delete " + replaced.file}
+				return "", joined.failBothStand(file, replaced.file, err)
 			}
 		}
 		return file, nil
@@ -109,6 +109,10 @@ func writtenAnswer(n name, path string, replaced *stored, taken string, joined j
 		replacedName = replaced.file
 	}
 	said, answer := "written "+file, ordered{{"name", file}, {"path", path}, {"replaced", replacedName}, {"slug", sanitize(n.Slug)}, {"limits", joined.answer()}, {"hisLines", joined.HisLines}}
+	if leaving := joined.sayLeaving(file); leaving != "" {
+		said += "; " + leaving
+		answer = append(answer, kv{"leaving", leaving})
+	}
 	if taken != "" {
 		said += "; it replaced nothing: another thread took " + taken + " first, and may go on from it"
 		answer = append(answer, kv{"takenByAnother", taken})

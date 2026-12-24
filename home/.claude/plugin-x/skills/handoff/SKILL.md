@@ -36,7 +36,7 @@ and a pending list that says `any lane · by any` is a writer that skipped them.
 - **Build META's fleet roster** from `ListAgents` (fresh — refs rotate): only sessions worth
   reattaching to, naming what each holds.
 
-- **Open your seat's limits file and the talk since the last handoff**: the two sections a write is
+- **Open your seat's limits file (a limit goes in the turn it is said) and the talk since the last handoff**: the two sections a write is
   refused without, and the marks on claims, are the spec's (§ Sections, § Compression contract).
   Mark each claim by what this transcript shows, never by how sure you are.
 
@@ -128,11 +128,11 @@ or `/exit` + `claude --continue`; the file in the store covers delivery meanwhil
 2. `delete <slug>` for each file that list showed — never `delete --all`, which also takes other agents' files and `-shared` ones.
 3. One line: `deleted N handoff(s): <slugs>`.
 
-No confirmation, no CST on this path.
+No confirmation.
 
 ## Trigger F — `/handoff list`
 
-Read-only, nothing consumed: `list --for <this session's audience>`. Report x's rows as
+Read-only: `list --for <this session's audience>`. Report x's rows as
 they come, plus the ones it separates out as another agent's. An old row is no cue to delete.
 
 ## Trigger G — `/handoff peek <slug>`

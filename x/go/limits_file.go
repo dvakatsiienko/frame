@@ -50,12 +50,18 @@ type limitLine struct {
 	LiftedAt time.Time
 }
 
+// the hour of a lift stands within this much of its day: `15:15 on 24 Dec`, `24 Dec, dima, 15:15`
+const liftHourGap = 12
+
+const monthName = `(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february|march|april|august|september|october|november|december)`
+
 var (
 	limitStamp = regexp.MustCompile(`(?s)^\d{1,2} [A-Z][a-z]{2}(?: \d{4})?(?: \d{1,2}:\d{2})?, [^:\n]{1,60}: (.+)$`)
 	// a strike alone takes no limit out: the word stands right after it, `~~…~~ lifted 25 Dec 15:10, dima`
-	limitStrike = regexp.MustCompile(`(?s)^~~(.+?)~~[\s,.:;(—–-]*lifted\b(.*)$`)
-	liftDay     = regexp.MustCompile(`\b(\d{1,2} [A-Z][a-z]{2})\b(?: (\d{4})\b)?(?:,? (\d{1,2}:\d{2}))?`)
-	liftDate    = regexp.MustCompile(`\b(\d{4}-\d{2}-\d{2})\b(?:,? (\d{1,2}:\d{2}))?`)
+	limitStrike = regexp.MustCompile(`(?s)^~~((?:[^~]|~[^~])+)~~[\s,.:;(*_>→=—–-]*(?i:lifted)(?:\b|_)(.*)$`)
+	liftDate    = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
+	liftDay     = regexp.MustCompile(`(?i)\b(?:(\d{1,2}) ` + monthName + `|` + monthName + ` (\d{1,2}))\b(?:,? (\d{4})\b)?`)
+	liftHour    = regexp.MustCompile(`\b\d{1,2}:\d{2}\b`)
 	bulletHead  = regexp.MustCompile(`^(?:[-*+]|\d{1,2}[.)]) +`)
 	noneLine    = regexp.MustCompile(`(?i)^«?none»?\.?$`)
 )
@@ -99,16 +105,40 @@ func readLimit(raw string, now time.Time) limitLine {
 	text := strings.TrimSuffix(limitText(raw), unreadLift)
 	if struck := limitStrike.FindStringSubmatch(text); struck != nil {
 		line.IsStruck, text = true, limitText(struck[1])
-		if lift := liftDate.FindStringSubmatch(struck[2]); lift != nil {
-			if day, err := time.Parse(time.DateOnly, lift[1]); err == nil {
-				line.LiftedAt = liftTime(day.Format("2 Jan"), day.Format("2006"), lift[2], now)
-			}
-		} else if lift := liftDay.FindStringSubmatch(struck[2]); lift != nil {
-			line.LiftedAt = liftTime(lift[1], lift[2], lift[3], now)
-		}
+		line.LiftedAt = liftedAt(struck[2], now)
 	}
 	line.Words = sameWords(text)
 	return line
+}
+
+// liftedAt reads the day after the word `lifted`, and the hour that stands beside that day; an hour further off belongs to the reason
+func liftedAt(text string, now time.Time) time.Time {
+	day, year := "", ""
+	at := liftDate.FindStringIndex(text)
+	if at != nil {
+		parsed, err := time.Parse(time.DateOnly, text[at[0]:at[1]])
+		if err != nil {
+			return time.Time{}
+		}
+		day, year = parsed.Format("2 Jan"), parsed.Format("2006")
+	} else {
+		at = liftDay.FindStringIndex(text)
+		if at == nil {
+			return time.Time{}
+		}
+		found := liftDay.FindStringSubmatch(text)
+		month := strings.ToLower(found[2] + found[3])
+		day, year = found[1]+found[4]+" "+strings.ToUpper(month[:1])+month[1:3], found[5]
+	}
+	hour := ""
+	for _, spot := range liftHour.FindAllStringIndex(text, -1) {
+		between := text[min(at[1], spot[1]):max(at[0], spot[0])]
+		if len(between) <= liftHourGap && !strings.Contains(between, ": ") {
+			hour = text[spot[0]:spot[1]]
+			break
+		}
+	}
+	return liftTime(day, year, hour, now)
 }
 
 // a lift holds to the end of its minute, one with no hour to the end of its day; one with no year is the last such day

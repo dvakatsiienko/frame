@@ -153,6 +153,13 @@ func TestReadLimitTellsALiftedLineFromAnOpenOne(t *testing.T) {
 		"- ~~never X~~ lifted by dima":                                {"never x", true, time.Time{}},
 		"- ~~BYT-1~~ BYT-123: build nothing":                          {"~~byt-1~~ byt-123: build nothing", false, time.Time{}},
 		"- ~~never X~~":                                               {"~~never x~~", false, time.Time{}},
+		"- ~~BYT-1~~ BYT-123: nothing, ~~nor merge~~ lifted 24 Dec":   {"~~byt-1~~ byt-123: nothing, ~~nor merge~~ lifted 24 dec", false, time.Time{}},
+		"- 24 Dec 10:00, dima: never X\n  ~~never Y~~ lifted 24 Dec":  {"never x ~~never y~~ lifted 24 dec", false, time.Time{}},
+		"- ~~never X~~ Lifted 24 Dec at 11:00, dima":                  {"never x", true, at(24, 11, 1)},
+		"- ~~never X~~ → **lifted** 24 Dec (11:00)":                   {"never x", true, at(24, 11, 1)},
+		"- ~~never X~~ _lifted_ at 11:00 on 24 December, dima":        {"never x", true, at(24, 11, 1)},
+		"- ~~never X~~ lifted Dec 24, 2026 11:00":                     {"never x", true, at(24, 11, 1)},
+		"- ~~never X~~ lifted 24 Dec, dima: the 10:00 call is over":   {"never x", true, at(25, 0, 0)},
 		"- 24 Dec 14:26, codie: never X" + unreadLift:                 {"never x", false, time.Time{}},
 	} {
 		got := readLimit(raw, now)
