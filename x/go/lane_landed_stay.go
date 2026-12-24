@@ -11,10 +11,17 @@ import (
 	"strings"
 )
 
-// why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session in it
+// why a tree must stay, or "" when it may go: its own dirt, a git lock, a live session or any other process in it, since a dev server
+// or a test run would lose its folder
 func treeStay(e worktreeEntry, main string, selves []string, mergedHead string) string {
-	return treeStayBy(e, main, selves, func() string { return unsavedStay(e.path, e.branch, main, mergedHead) })
+	reason := treeStayBy(e, main, selves, func() string { return unsavedStay(e.path, e.branch, main, mergedHead) })
+	if who := processesSitting().butCallers().in(e.path); who != "" && !strings.Contains(reason, liveSessionStay) {
+		reason = strings.TrimPrefix(reason+", "+who, ", ")
+	}
+	return reason
 }
+
+const liveSessionStay = "a live session sits in it"
 
 // workStay answers why the tree's commits hold it: a named tree asks that they are saved, a swept one that they are merged
 func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() string) string {
@@ -27,7 +34,7 @@ func treeStayBy(e worktreeEntry, main string, selves []string, workStay func() s
 	}
 	who, unread := liveSessionIn(e.path)
 	if who != "" {
-		reason = strings.TrimPrefix(reason+", a live session sits in it: "+who, ", ")
+		reason = strings.TrimPrefix(reason+", "+liveSessionStay+": "+who, ", ")
 	}
 	if unread != "" {
 		reason = strings.TrimPrefix(reason+", "+unread, ", ")

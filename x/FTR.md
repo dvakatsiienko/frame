@@ -274,7 +274,7 @@
   - given a `--to` session with no such record, or a lane with no member record, then it refuses and writes nothing
 - ⬜ `x lane merge-auto` takes a merged lane's clean tree with it (FRM-480)
   - given a pr that merges, then a clean tree at the landed head is gone with no further command, and the verb says so; an empty `.scratch/` is clean, one holding a file stays, named
-  - given a tree that is dirty, holds a gitignored file or an unpushed commit, has a live session (a pid in `~/.claude/sessions/`) whose process cwd or transcript's last `cwd` is inside it, named, sits on an upper layer or off the landed head, or a merge still enqueued, then it stays and the verb names why
+  - given a tree that is dirty, holds a gitignored file or an unpushed commit, has a live session (a pid in `~/.claude/sessions/`) whose process cwd or transcript's last `cwd` is inside it, named, has any other process working in it, a dev server or a test run, named with its pid (the caller's own shell and session aside; `x lane decamp <path>` and `x lane landed` ask the same, FRM-785), sits on an upper layer or off the landed head, or a merge still enqueued, then it stays and the verb names why
   - given a decamp that fails, then it warns and the exit stays 0
 - ⬜ `x lane merge-auto` names whose clean it reads (W210)
   - given a store holding the pr's head and `<repo>#<n>:by` = `clio`, then the check passes with `clean on <sha> by clio's read`; with no `:by` key, `clean on <sha> by sixth sense`; a carried clean and a moved head name the same verifier, a no-clean detail names none

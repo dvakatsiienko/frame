@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -182,7 +183,8 @@ func TestLandedApplyTakesATreeOnceItsSessionEnded(t *testing.T) {
 	tree := w.laneTree(t, "stayed")
 	sessions := t.TempDir()
 	session := filepath.Join(sessions, "1.json")
-	body, _ := json.Marshal(map[string]any{"cwd": tree, "pid": processIn(t, tree)})
+	worker := processIn(t, tree)
+	body, _ := json.Marshal(map[string]any{"cwd": tree, "pid": worker})
 	write(t, session, string(body))
 	env := []string{"X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_SESSIONS=" + sessions, stubPackageManager(t)}
 
@@ -193,6 +195,12 @@ func TestLandedApplyTakesATreeOnceItsSessionEnded(t *testing.T) {
 
 	body, _ = json.Marshal(map[string]any{"cwd": tree, "pid": 99999999})
 	write(t, session, string(body))
+	envelope, _ = runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
+	if !exists(tree) || !strings.Contains(linesOf(envelope), "stayed stays: a process works in it: sleep") {
+		t.Fatalf("a tree with what the session left running was taken, or its process not named once:\n%s", linesOf(envelope))
+	}
+
+	_ = syscall.Kill(worker, syscall.SIGKILL)
 	envelope, _ = runLinear(t, w.server, env, "lane", "landed", "FRM-1", "--repo", w.repo, "--apply")
 	if exists(tree) {
 		t.Fatalf("the clean tree stayed:\n%s", linesOf(envelope))

@@ -134,7 +134,7 @@ func sweptTree(main string, e worktreeEntry, sitting sittingRead) laneTree {
 		fence = detachedFence
 	}
 	reasons := []string{treeStayBy(e, main, selves, func() string { return unmergedStay(e.path, e.branch, main) })}
-	if who := sitting.in(e.path); who != "" && !strings.Contains(reasons[0], "a live session sits in it") {
+	if who := sitting.in(e.path); who != "" && !strings.Contains(reasons[0], liveSessionStay) {
 		reasons = append(reasons, who)
 	}
 	if e.branch != "" {

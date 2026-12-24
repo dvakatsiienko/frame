@@ -147,8 +147,8 @@ type sittingRow struct {
 func processesSitting() sittingRead {
 	rows := procCwds()
 	if rows == nil {
-		// lsof exits 1 when one process would not say, its other rows whole
-		got, _ := run("", nil, "", "lsof", "-w", "-d", "cwd", "-Fpcn")
+		// lsof exits 1 when one process would not say, its other rows whole; from the root, or it would name itself in the tree x runs in
+		got, _ := run("/", nil, "", "lsof", "-w", "-d", "cwd", "-Fpcn")
 		rows = lsofCwds(got.out)
 	}
 	return sittingOf(rows)
@@ -192,6 +192,18 @@ func procCwds() (rows []sittingRow) {
 		rows = append(rows, sittingRow{pid, strings.TrimSpace(string(name)), cwd})
 	}
 	return rows
+}
+
+// the rows without the shell and the session that called x: whoever names a tree from inside it means it
+func (read sittingRead) butCallers() sittingRead {
+	callers := map[int]bool{os.Getppid(): true}
+	if table, err := readProcessTable(); err == nil {
+		for pid := os.Getppid(); pid > 1 && table.parent[pid] > 0; pid = table.parent[pid] {
+			callers[pid] = true
+		}
+	}
+	read.rows = slices.DeleteFunc(slices.Clone(read.rows), func(row sittingRow) bool { return callers[row.pid] })
+	return read
 }
 
 func (read sittingRead) in(tree string) string {
