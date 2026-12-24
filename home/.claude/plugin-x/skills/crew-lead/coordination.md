@@ -42,7 +42,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 
 ## heavy runs — the coordinator gives the turns
 
-dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting heavy jobs are not overcrowded with everyone doing this at once».
+dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting heavy jobs are not overcrowded with everyone doing this at once». why it matters, and how a cause is removed and not only queued: `~/frame/docs/knowledge/fleet-stories/cpu-overload-freezes-the-fleet-tests-cc-mods/story.md`.
 
 - one heavy run at a time over every lane and clio: a whole suite, a red-proof round, a browser walk, a build; the test machine counts, it runs on this mac. every lane's brief says it
 - he is at the mac → no whole suite by hand, ci does it on the pushed branch; red proofs one after another. he is away → heavy runs go then, still one at a time, through `gate-queue.sh --long`, bytes too
