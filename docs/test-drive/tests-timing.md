@@ -36,7 +36,7 @@ born 2026-12-22 on dima's word (W11: «let's also test drive this attempt to fix
 - 2026-12-24 · 392adaf1 · `TestATreeWithAProcessInItStays`, green on the Mac, red on Linux · yes · 15 · a Linux run before the landing
 - 2026-12-24 · e1264e06 · `TestALandingNamesATreeThatStayed`, Linux has no `trash` · yes · 15 · a Linux run before the landing
 - 2026-12-24 · a7e11bec · «every binary a test execs is installed by the ci job», after the test machine's cache clean · «?» · 12 · the same test at the piece's end
-- 2026-12-24 · df694472 · `gate-queue --long`, «the line's end reaches neither the batch's children nor the caller» · yes · 5 · nothing: a flake, green on its branch and on a rerun of the same commit. the red run took 2.4 s where a good one takes 0.2, and the queue's 2 s wait before a KILL is the only sleep of that length beside its 40 tries, so it may have ended the batch's own group once (an inference); a second sight → the queue's code is read, never the test's limit
+- 2026-12-24 · df694472 · `gate-queue --long`, «the line's end reaches neither the batch's children nor the caller» · yes · 5 · nothing: a flake, green on its branch and on a rerun of the same commit. the red run took 2.4 s where a good one takes 0.2, and the queue's 2 s wait before a KILL is the only sleep of that length beside its 40 tries, so it may have ended the batch's own group once (an inference); a second sight → the queue's code is read, never the test's limit. the second sight, 24 Dec on a branch: a real bug of the queue, not the test. its 3 min watcher, killed the moment it was made, ran the queue's own cleanup and ended the batch's children; looped in the test machine under load, 92 of 2,383 runs before the fix, 0 of 2,610 after
 
 ## rounds
 

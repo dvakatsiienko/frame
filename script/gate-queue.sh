@@ -428,6 +428,9 @@ deferred=
 trap 'deferred=129' HUP
 trap 'deferred=130' INT
 trap 'deferred=143' TERM
+# a fork that hears a TERM before it drops the traps it was born with runs the EXIT one: the line, killed the moment it was made, freed
+# the turn and ended the batch's children (1 run in 25 on linux under load). no signal ends this shell here, so it needs none meanwhile
+trap - EXIT
 set -m
 if [ -t 0 ]; then
     GATE_QUEUE_HELD="${held:+$held }$mark" "$@" </dev/null &
@@ -444,6 +447,7 @@ batch=$!
 ) </dev/null >/dev/null 2>&1 &
 line=$!
 set +m
+trap release EXIT
 trap - HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
