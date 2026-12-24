@@ -327,7 +327,7 @@ func dispatch(m mode, verb Verb, args []string, flags Flags) int {
 		args = filled
 	}
 	traced.Ids = idsOf(verb, args, flags)
-	if err := checkArity(verb, args); err != nil {
+	if err := checkArity(verb, args, flags); err != nil {
 		return finishFail(m, verb.Name, r, err)
 	}
 
@@ -364,7 +364,7 @@ func dispatch(m mode, verb Verb, args []string, flags Flags) int {
 	return finishOK(m, verb.Name, r, data)
 }
 
-func checkArity(verb Verb, args []string) error {
+func checkArity(verb Verb, args []string, flags Flags) error {
 	required := 0
 	variadic := false
 	for _, arg := range verb.Args {
@@ -375,6 +375,16 @@ func checkArity(verb Verb, args []string) error {
 	}
 	if len(args) < required || (!variadic && len(args) > len(verb.Args)) {
 		return usageFail("expected "+verb.Usage, "x "+verb.Name+" --help")
+	}
+	var missing, left []string
+	for _, own := range verb.OwnFlags() {
+		if spec := verb.Flags[own]; spec.IsRequired && flagString(flags, own) == "" {
+			missing = append(missing, fmt.Sprintf("--%s <%s>, %s", own, spec.Value, spec.Description))
+			left = append(left, "--"+own+" <"+spec.Value+">")
+		}
+	}
+	if len(missing) > 0 {
+		return usageFail("x "+verb.Name+" needs "+strings.Join(missing, "; ")+" — expected "+verb.Usage, callAsTyped(verb, args, flags)+" "+strings.Join(left, " "))
 	}
 	return nil
 }
@@ -586,7 +596,12 @@ func quoteAll(args []string) string {
 }
 
 func confirmCommand(verb Verb, args []string, flags Flags) string {
-	parts := []string{"x", verb.Name, "--apply"}
+	return callAsTyped(verb, args, flags, "--apply")
+}
+
+// the call with its args and own flags again, more of them right after the verb
+func callAsTyped(verb Verb, args []string, flags Flags, more ...string) string {
+	parts := append([]string{"x", verb.Name}, more...)
 	for _, own := range verb.OwnFlags() {
 		if value, ok := flags[own].(string); ok && value != "" {
 			parts = append(parts, "--"+own, quote(value))
@@ -644,7 +659,7 @@ func overview(m mode, words []string, all bool) error {
 			}
 			rows = append(rows, ordered{{"name", family}, {"gist", familyOf(family).Gist}, {"verbs", names}})
 		}
-		emit(prefix, kv{"data", ordered{{"families", rows}}}, kv{"next", "x schema <family>"}, kv{"ok", true}, kv{"status", "ok"})
+		emit(prefix, kv{"data", ordered{{"families", rows}}}, kv{"next", "x <verb> --help"}, kv{"ok", true}, kv{"status", "ok"})
 	} else if m.json {
 		groups := ordered{}
 		for _, family := range familyList {
@@ -695,7 +710,11 @@ func help(m mode, words []string) int {
 		return exitCode
 	}
 	if m.json {
-		emit(verb.Name, kv{"data", ordered{{"purpose", verb.Purpose}, {"usage", verb.Usage}}}, kv{"ok", true}, kv{"status", "ok"})
+		own := map[string]FlagSpec{}
+		for _, name := range verb.OwnFlags() {
+			own[name] = verb.Flags[name]
+		}
+		emit(verb.Name, kv{"data", ordered{{"purpose", verb.Purpose}, {"usage", verb.Usage}, {"args", verb.Args}, {"flags", own}}}, kv{"ok", true}, kv{"status", "ok"})
 		return exits["ok"]
 	}
 	fmt.Println(verbBoard(verb))

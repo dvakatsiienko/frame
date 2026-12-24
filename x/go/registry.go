@@ -31,6 +31,8 @@ type FlagSpec struct {
 	Description string `json:"description"`
 	// a repeated string flag keeps every value, joined by commas; without it the last one wins
 	Repeats bool `json:"repeats,omitempty"`
+	// the verb never runs without it; one needed only beside another flag stays the verb's own check
+	IsRequired bool `json:"isRequired,omitempty"`
 }
 
 type Verb struct {
@@ -103,7 +105,9 @@ func usageOf(verb Verb) string {
 		parts = append(parts, "[--apply]")
 	}
 	for _, own := range verb.OwnFlags() {
-		if spec := verb.Flags[own]; spec.Type == "string" {
+		if spec := verb.Flags[own]; spec.IsRequired {
+			parts = append(parts, fmt.Sprintf("--%s <%s>", own, spec.Value))
+		} else if spec.Type == "string" {
 			parts = append(parts, fmt.Sprintf("[--%s <%s>]", own, spec.Value))
 		} else {
 			parts = append(parts, "[--"+own+"]")

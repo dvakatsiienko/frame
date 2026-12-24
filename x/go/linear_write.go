@@ -65,9 +65,6 @@ func linearLink(r *Run, args []string, flags Flags) (any, error) {
 
 func readBodyFile(flags Flags, verb string) (string, error) {
 	path, _ := flags["body-file"].(string)
-	if path == "" {
-		return "", usageFail("--body-file is required", "x "+verb+" --help")
-	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return "", usageFail("cannot read "+path, "x "+verb+" --help")

@@ -28,8 +28,8 @@
       "id": "overview-json",
       "matrix": "json mode",
       "mode": "pipe",
-      "next": "x schema <family>",
-      "note": "families with their verb names only; purposes live in x schema <family> and x --all",
+      "next": "x <verb> --help",
+      "note": "families with their verb names only; a verb's own page is x <verb> --help",
       "status": "ok"
     },
     {

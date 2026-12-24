@@ -254,7 +254,11 @@ func verbBoard(verb Verb) string {
 		if spec.Type == "string" {
 			label += " <" + spec.Value + ">"
 		}
-		flags = append(flags, [2]string{ui.verb(family, label), ui.fg.Render(spec.Description)})
+		said := spec.Description
+		if spec.IsRequired {
+			said = "required: " + said
+		}
+		flags = append(flags, [2]string{ui.verb(family, label), ui.fg.Render(said)})
 	}
 	add("flags", flags)
 	add("exits", exitLines())

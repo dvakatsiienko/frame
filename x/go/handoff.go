@@ -165,10 +165,6 @@ func handoffIngest(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	slug := firstArg(args)
-	// a pull that names no reader could take a file another agent waits for, and deletes it
-	if reader == "" {
-		return nil, usageFail("ingest names its reader: --for "+strings.Join(audiences, ", "), "x handoff ingest --for <audience>")
-	}
 	var all []stored
 	r.Wait("reading the store", func() { all, err = listStore(storeRoot()) })
 	if err != nil {

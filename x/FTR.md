@@ -19,7 +19,7 @@
   - when it renders
   - then one framed row per family shows a dot and its name in the family colour, its purpose and its verb names, and the whole board fits a 30-row terminal; under 100 cols the verb names sit after the purpose when both fit its column, and fold under it when they do not; a board that would still pass 30 rows there gives up its two blank rows before any family
   - decision: a dot, not a filled chip — filled chips on consecutive rows touched and read as one block; a blank row between families cost 11 rows (dima, 2026-10-09)
-  - given an agent or a pipe, then the envelope holds each family with its purpose and verb names only, and `next` names `x schema <family>`
+  - given an agent or a pipe, then the envelope holds each family with its purpose and verb names only, and `next` names one verb's page, `x <verb> --help`
   - decision: families first, verbs one call deeper, as `PRODUCT.md` planned — the full list scrolled (dima, 2026-10-09)
   - decision: the look is picked by the a/b/c in FRM-284 — TS + gum, TS + ink, go + full charm
 - ✅ `x --all` draws every verb in one table
@@ -39,6 +39,9 @@
   - given an unknown verb or flag
   - when it fails
   - then the error lists the valid verbs or flags of that family
+- ⬜ help holds all a call needs (FRM-785)
+  - given `x <verb> --help --json`, then it holds every own argument and flag with its description and what it takes, a flag the verb never runs without marked `isRequired`; the usage line draws that one with no brackets
+  - given a call without such a flag, then the refusal names each missing one with the words it takes, before the verb runs
 - ✅ `x schema` prints a verb's schema — the same entry that dispatches it
 - ✅ a board taller than the terminal opens in a pager
   - given `x knowledge read`, `x handoff peek`, `x handoff ingest` or `x schema` drawing more rows than the terminal holds

@@ -22,9 +22,6 @@ func laneTakeover(r *Run, args []string, flags Flags) (any, error) {
 	}
 	lane, to, from := args[0], flagString(flags, "to"), flagString(flags, "from")
 	usage := "x lane takeover <lane> --to <session id> [--from <the old coordinator's session id>]"
-	if to == "" {
-		return nil, usageFail("--to names the session that takes the lane", usage)
-	}
 	path := threadStorePath()
 	if path == "" {
 		return nil, &Fail{Msg: "no thread store to write", Next: "x thread list"}
