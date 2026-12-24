@@ -361,7 +361,10 @@ test('with herdr gone the last way back lights the screens itself, an older one 
       }
     })
     .not.toBe('');
-  execFileSync('/bin/sh', wayBackArgs(beat, screens), { env });
+  execFileSync('/bin/sh', wayBackArgs(beat, screens), {
+    env,
+    timeout: 10_000,
+  });
   await isOver;
   expect([
     readFileSync(log, 'utf8').trim().split('\n'),
