@@ -275,7 +275,9 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 	}
 	// a close a door told half an hour after it, and he saw it
 	told := updateEvent{Kind: "added", ID: "told", At: time.Now().Add(-8 * time.Minute).UnixMilli(), Ticket: "FRM-5", Text: "told", Source: "close"}
-	if err := appendEvents(w.list(), told, updateEvent{Kind: "seen", Entries: []shownUpdate{{1, []string{"told"}}}}); err != nil {
+	// one told two days ago and seen, then opened and closed again by hand
+	older := updateEvent{Kind: "added", ID: "older", At: time.Now().Add(-48 * time.Hour).UnixMilli(), Ticket: "FRM-9", Text: "older", Source: "close"}
+	if err := appendEvents(w.list(), told, older, updateEvent{Kind: "seen", Entries: []shownUpdate{{1, []string{"told"}}, {2, []string{"older"}}}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -297,7 +299,7 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 	lines, got := w.lines("a", "--check")
 	firstFrom := got.data["checkedSince"]
 	time.Sleep(1100 * time.Millisecond)
-	wantLines(t, "github silent", lines, "2 told into the void + closed: by hand", "3 closed: given up")
+	wantLines(t, "github silent", lines, "3 told into the void + closed: by hand", "2 closed: given up")
 	if unread := fmt.Sprint(got.data["unread"]); !strings.Contains(unread, "github frame: gh: no route") || !strings.Contains(unread, "github bytes: no answer in 700ms") || got.data["found"] != float64(3) {
 		t.Errorf("%v", got.data)
 	}
@@ -305,7 +307,7 @@ func TestTheCheckFindsWhatNoDoorTold(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines, got = w.lines("a", "--check")
-	wantLines(t, "github answers", lines, "4 landed: a page", "2 told into the void + closed: by hand", "3 closed: given up")
+	wantLines(t, "github answers", lines, "4 landed: a page", "3 told into the void + closed: by hand", "2 closed: given up")
 	if got.data["checkedSince"] != firstFrom {
 		t.Errorf("the first checks look from %v, then %v: news slides out between them", firstFrom, got.data["checkedSince"])
 	}
