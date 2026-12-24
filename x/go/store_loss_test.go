@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,5 +115,37 @@ func TestTwoIngestsAtOnceHaveOneWinner(t *testing.T) {
 	}
 	if won.code != 0 || won.data["kept"] != false || lost.code == 0 || strings.Contains(lost.stdout, "META") {
 		t.Errorf("one ingest: exit %d %s\nthe other: exit %d %s", won.code, won.stdout, lost.code, lost.stdout)
+	}
+}
+
+// two threads fold one handoff into their own: the second one's «replaced» would hide that the first goes on from it
+func TestOfTwoReplacesOfOneHandoffOneSaysItWasTaken(t *testing.T) {
+	t.Parallel()
+	root := storeWith(t, oldCST)
+	// the trash holds the first at the removal until the second has read the store and waits
+	env := trashEnv(t, root, "sleep 1; mv \"$1\" "+t.TempDir()+"/")
+	var both sync.WaitGroup
+	answers := make([]ran, 2)
+	for i := range answers {
+		both.Go(func() {
+			answers[i] = xStoreEnv(t, env, "# META\nnew\n", "handoff", "write", "--slug", fmt.Sprint("new-", i), "--replaces", "old-thread")
+		})
+	}
+	both.Wait()
+
+	replaced, taken := 0, 0
+	for _, got := range answers {
+		if got.code != 0 {
+			t.Fatalf("exit %d: %s", got.code, got.stdout)
+		}
+		if got.data["replaced"] != nil {
+			replaced++
+		}
+		if got.data["takenByAnother"] == oldCST {
+			taken++
+		}
+	}
+	if replaced != 1 || taken != 1 || len(storeFiles(root)) != 2 {
+		t.Errorf("%d say replaced and %d taken, the store holds %v, want one of each and both new ones", replaced, taken, storeFiles(root))
 	}
 }

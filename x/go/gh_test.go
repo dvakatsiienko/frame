@@ -290,16 +290,19 @@ func TestAFailedReadOffersWhatCanAnswer(t *testing.T) {
 	for _, c := range []struct {
 		as, path string
 		status   int
+		said     string
 		want     string
 	}{
-		{asCodie, "repos/o/r/pulls?state=open&head=o:b", 0, "x as codie -- gh api 'repos/o/r/pulls?state=open&head=o:b'"},
-		{asCodie, "repos/o/r/pulls/7", http.StatusBadGateway, "x as codie -- gh api repos/o/r/pulls/7"},
-		{asCodie, "repos/o/r/pulls/7", http.StatusNotFound, "gh api repos/o/r/pulls/7"},
-		{asDima, "repos/o/r/pulls/7", http.StatusNotFound, "gh auth status"},
-		{asCodie, "repos/o/r/pulls/7", http.StatusForbidden, "x as codie -- gh auth status"},
-		{asCodie, "repos/o/r/pulls/7", http.StatusTooManyRequests, "x as codie -- gh api rate_limit"},
+		{asCodie, "repos/o/r/pulls?state=open&head=o:b", 0, "", "x as codie -- gh api 'repos/o/r/pulls?state=open&head=o:b'"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusBadGateway, "", "x as codie -- gh api repos/o/r/pulls/7"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusNotFound, "", "gh api repos/o/r/pulls/7"},
+		{asDima, "repos/o/r/pulls/7", http.StatusNotFound, "", "gh auth status"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusForbidden, "Resource not accessible by integration", "x as codie -- gh auth status"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusForbidden, "API rate limit exceeded for installation ID 1.", "x as codie -- gh api rate_limit"},
+		{asDima, "repos/o/r/pulls/7", http.StatusForbidden, "You have exceeded a secondary Rate Limit.", "gh api rate_limit"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusTooManyRequests, "", "x as codie -- gh api rate_limit"},
 	} {
-		if got := ghAPINext(c.as, c.path, c.status); got != c.want {
+		if got := ghAPINext(c.as, c.path, c.status, c.said); got != c.want {
 			t.Errorf("%s, %d on %s: next %q, want %q", c.as, c.status, c.path, got, c.want)
 		}
 	}

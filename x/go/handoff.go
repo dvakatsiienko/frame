@@ -267,6 +267,8 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 	root := storeRoot()
 
 	var replaced *stored
+	// the one it was to replace, when another thread took it before this write could
+	taken := ""
 	if err := r.Step("read", "reading the store", func() (string, error) {
 		replaces := flagString(flags, "replaces")
 		if replaces == "" {
@@ -300,7 +302,13 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 		}
 		// the old one goes only once the new one stands: a write that dies in between leaves two, never none
 		if replaced != nil {
-			if err := discardIfThere(replaced.path); err != nil {
+			_, release, err := takeHandoff(replaced.path)
+			defer release()
+			if errors.Is(err, fs.ErrNotExist) {
+				taken, replaced = replaced.file, nil
+				return file + "; another thread took " + taken + " first", nil
+			}
+			if err := errors.Join(err, discardIfThere(replaced.path)); err != nil {
 				return "", &Fail{Msg: file + " is written, but the one it replaces did not go: " + err.Error() + " — both stand", Next: "x handoff delete " + replaced.file}
 			}
 		}
@@ -313,8 +321,13 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 	if replaced != nil {
 		replacedName = replaced.file
 	}
-	r.Done("written "+file, "x handoff list")
-	return ordered{{"name", file}, {"path", path}, {"replaced", replacedName}, {"slug", sanitize(n.Slug)}}, nil
+	said, answer := "written "+file, ordered{{"name", file}, {"path", path}, {"replaced", replacedName}, {"slug", sanitize(n.Slug)}}
+	if taken != "" {
+		said += "; it replaced nothing: another thread took " + taken + " first, and may go on from it"
+		answer = append(answer, kv{"takenByAnother", taken})
+	}
+	r.Done(said, "x handoff list")
+	return answer, nil
 }
 
 // landWhole puts the text at path in one step, under a name no list shows until then, and never over a file of that name: a link

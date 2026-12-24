@@ -535,6 +535,7 @@
   - when `write --replaces <slug>` runs
   - then the sibling is gone, the new file stands alone and inherits its `-shared`; a slug matching nothing is exit 2 and writes nothing
   - given the write fails, then the sibling stays; given its removal fails, or the process dies before it, then both stand; a `trash` that answers yes and leaves the file counts as a failed one, an ingest says `kept` (FRM-785)
+  - given two of one handoff at once, then both new files stand, one says `replaced` and the other `takenByAnother`, never both `replaced` (FRM-785)
   - decision: the new file lands whole first and the old one goes after: the window is two files, never none
 - ⬜ a handoff store that does not read is never called clean (FRM-785)
   - given a store folder with no right to read, or a store or a shelf that is a link to nothing, when `list`, `peek`, `ingest`, `write --replaces` or `delete --all` runs, then exit 1 with the reason; a store not made yet under a shelf that stands is empty
@@ -675,6 +676,7 @@
   - given an agent env, then json; `--board` draws the human view
   - given a pr number that is not digits, a `--since` in no such form or a repo that is neither owner/name nor a clone's path, then exit 2 before any request
   - decision: reads go over the rest api as the x-codie-cc app, never through the `gh` binary — the tests run against a local fixture server; writes keep `x as codie -- gh` (FRM-364), bar the thread reply below
+  - given github's 403 whose words name a rate limit, or a 429, then `next` is `gh api rate_limit`; any other 403 is `gh auth status` (FRM-785)
 - ⬜ `x gh pr-review-comments-list [n]` and `x gh pr-review-comments-reply <id>` answer a reviewer's inline thread by its id (FRM-414)
   - given a pr with open and resolved review threads, when the list runs, then only the open ones print, each with its id, file, line and first words, in github's order; a thread whose line left the diff is marked `outdated` at its old line
   - given no pr number, then it reads the open pr of the cwd's branch
