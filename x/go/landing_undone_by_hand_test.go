@@ -3,6 +3,7 @@ package main
 import (
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -455,7 +456,7 @@ func TestAPersonsWordsCountByWhatTheyUndo(t *testing.T) {
 func TestWorkPutBackByACherryPickStands(t *testing.T) {
 	t.Parallel()
 	w := newLandWorld(t, `[]`)
-	a, _ := w.landsTwo(t)
+	a, b := w.landsTwo(t)
 	w.onMain(t, "revert", "--no-edit", a)
 	gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
 	if stillTakenBackBy(w.main, landed, landed) == nil {
@@ -473,6 +474,11 @@ func TestWorkPutBackByACherryPickStands(t *testing.T) {
 	w.onMain(t, "rev-parse", "HEAD")
 	if by := takenBackBy(w.main, landed, landed); by != nil {
 		t.Errorf("back on main, still %v", by)
+	}
+	// the other commit goes: its revert is named, never the one whose work is back
+	gone := w.onMain(t, "revert", "--no-edit", b)
+	if by := takenBackBy(w.main, landed, landed); !slices.Equal(by, []string{gone}) {
+		t.Errorf("taken back by %v, want %s alone", by, gone)
 	}
 }
 
