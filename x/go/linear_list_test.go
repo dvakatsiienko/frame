@@ -108,6 +108,34 @@ func TestAnEmptyListNamesTheNameLinearDoesNotKnow(t *testing.T) {
 	}
 }
 
+func TestTheKnownMilestonesAreThoseOfAKnownProject(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, project string
+		filter        any
+	}{{"a known project narrows them", `[{"id":"p1"}]`, "cli"}, {"an unknown one does not", `[]`, nil}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server := newFakeLinear(t, func(call gqlCall) string {
+				switch {
+				case strings.Contains(call.Query, "first: 250"):
+					if call.Variables["project"] != c.filter {
+						t.Errorf("the milestones were asked for project %v, want %v", call.Variables["project"], c.filter)
+					}
+					return `{"data":{"project":{"nodes":[{"name":"cli"}]},"milestone":{"nodes":[{"name":"shipped"}]}}}`
+				case strings.Contains(call.Query, "projectMilestones"):
+					return `{"data":{"q0":{"nodes":` + c.project + `},"q1":{"nodes":[]}}}`
+				}
+				return `{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}`
+			})
+			envelope, got := runLinear(t, server, nil, "linear", "list", "--project", "cli", "--milestone", "nope")
+			if got.code != 2 || !strings.Contains(fmt.Sprint(envelope["error"]), "the milestones are: shipped") {
+				t.Errorf("exit %d, want the milestones named: %s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
 func TestAnEmptyListOfKnownNamesIsJustEmpty(t *testing.T) {
 	t.Parallel()
 	server := newFakeLinear(t, func(call gqlCall) string {
@@ -267,6 +295,7 @@ func TestAnUnknownLabelLeavesTheKnownOneInTheNext(t *testing.T) {
 	})
 	for want, args := range map[string][]string{
 		"x linear list --label agent,<one of them>":                {"--label", "nope,agent"},
+		"x linear list --label 'clio owner',<one of them>":         {"--label", "nope,clio owner"},
 		"x linear list --team <one of them> --state <one of them>": {"--team", "XX", "--state", "Doing"},
 	} {
 		envelope, got := runLinear(t, server, nil, append([]string{"linear", "list"}, args...)...)

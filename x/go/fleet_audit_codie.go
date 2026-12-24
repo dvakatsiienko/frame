@@ -297,7 +297,7 @@ func fleetAuditCodie(r *Run, _ []string, flags Flags) (any, error) {
 	if since.IsZero() {
 		data.Days = days
 	} else {
-		cut, data.Since = since, since.Local().Format(sinceLayout)
+		cut, data.Since = since, sinceStamp(since)
 	}
 	// mtime is the fast prefilter, so a run never opens every transcript; a touched old session stays out below
 	for _, path := range sessionFiles(cut, 0) {

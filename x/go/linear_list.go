@@ -231,6 +231,10 @@ func unknownName(verb Verb, actor string, flags Flags) error {
 func unknownFail(verb Verb, actor string, flags Flags, missed []unknown) error {
 	var params, fields []string
 	vars, asked := map[string]any{}, map[string]bool{}
+	// a name linear does not know narrows nothing: its filter would empty the list it should help with
+	isKnown := func(flag string) bool {
+		return flagString(flags, flag) != "" && !slices.ContainsFunc(missed, func(q unknown) bool { return q.flag == flag })
+	}
 	for _, m := range missed {
 		if asked[m.kind] {
 			continue
@@ -238,10 +242,10 @@ func unknownFail(verb Verb, actor string, flags Flags, missed []unknown) error {
 		asked[m.kind] = true
 		filter := ""
 		switch {
-		case m.kind == "state" && flagString(flags, "team") != "" && missed[0].kind != "team":
+		case m.kind == "state" && isKnown("team"):
 			filter = ", filter: { team: { key: { eqIgnoreCase: $team } } }"
 			params, vars["team"] = append(params, "$team: String!"), flagString(flags, "team")
-		case m.kind == "milestone" && flagString(flags, "project") != "":
+		case m.kind == "milestone" && isKnown("project"):
 			filter = ", filter: { project: { name: { eqIgnoreCase: $project } } }"
 			params, vars["project"] = append(params, "$project: String!"), flagString(flags, "project")
 		}
@@ -272,7 +276,11 @@ func unknownFail(verb Verb, actor string, flags Flags, missed []unknown) error {
 			return slices.ContainsFunc(missed, func(q unknown) bool { return q.flag == m.flag && q.name == name })
 		})
 		delete(left, m.flag)
-		again = append(again, "--"+m.flag+" "+strings.Join(append(rest, "<one of them>"), ","))
+		kept := ""
+		if len(rest) > 0 {
+			kept = quote(strings.Join(rest, ",")) + ","
+		}
+		again = append(again, "--"+m.flag+" "+kept+"<one of them>")
 	}
 	return usageFail(strings.Join(said, "\n"), callAsTyped(verb, nil, left)+" "+strings.Join(slices.Compact(again), " "))
 }

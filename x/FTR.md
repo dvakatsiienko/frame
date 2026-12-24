@@ -41,7 +41,7 @@
   - then the error lists the valid verbs or flags of that family
 - ⬜ help holds all a call needs (FRM-785)
   - given `x <verb> --help --json`, then it holds every own argument and flag with its description and what it takes, a flag the verb never runs without marked `isRequired`; the usage line draws that one with no brackets
-  - given a call without such a flag, then the refusal names each missing one with the words it takes, before the verb runs
+  - given a call without such a flag, then the refusal names each missing one with the words it takes, before the verb runs, also when an argument lacks beside it
 - ✅ `x schema` prints a verb's schema — the same entry that dispatches it
 - ✅ a board taller than the terminal opens in a pager
   - given `x knowledge read`, `x handoff peek`, `x handoff ingest` or `x schema` drawing more rows than the terminal holds
@@ -259,7 +259,7 @@
 - ⬜ `x lane landed --apply` takes a tree the merge left, once it is clean (FRM-480)
 - ⬜ `x lane plan-steps <plan>` lists a lane plan's steps, the one parse of a step line, x-mod-stash's glide card its caller (FRM-570)
   - given numbered column-0 `- [ ]`/`- [x]` lines, then each prints done or open, its text past a leading id and its separator, and its ticket; a nested, unnumbered or other-marked line prints nothing, `UTF-8` is no ticket
-  - given a ticket for the path, then the last written plan with a step of it is read (FRM-785)
+  - given a ticket for the path, then its last written plan is read: its folder or title names the ticket, or a step opens or ends its text with it; a plan that only mentions it answers when it has none (FRM-785)
   - given no plan at the path or none for the ticket, then exit 1 naming it and the plans there are; no network either way, so the card never waits on one
 - ✅ `x lane show <lane>` prints one lane record derived from its threads' records, no store of its own (FRM-617)
   - given live threads whose records name the lane, then it prints the lane's scope, mode, ticket and coordinator, each from the first record that has it, the codie's first (a dispatch moves the codie, a sixth sense left out keeps the chunk before), and its members as session id → role, so a replaced codie still running beside its successor keeps its row

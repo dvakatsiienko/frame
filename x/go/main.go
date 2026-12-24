@@ -373,15 +373,19 @@ func checkArity(verb Verb, args []string, flags Flags) error {
 		}
 		variadic = variadic || arg.IsVariadic
 	}
-	if len(args) < required || (!variadic && len(args) > len(verb.Args)) {
-		return usageFail("expected "+verb.Usage, "x "+verb.Name+" --help")
-	}
 	var missing, left []string
 	for _, own := range verb.OwnFlags() {
 		if spec := verb.Flags[own]; spec.IsRequired && flagString(flags, own) == "" {
 			missing = append(missing, fmt.Sprintf("--%s <%s>, %s", own, spec.Value, spec.Description))
 			left = append(left, "--"+own+" <"+spec.Value+">")
 		}
+	}
+	if len(args) < required || (!variadic && len(args) > len(verb.Args)) {
+		said := "expected " + verb.Usage
+		if len(missing) > 0 {
+			said += "; it also needs " + strings.Join(missing, "; ")
+		}
+		return usageFail(said, "x "+verb.Name+" --help")
 	}
 	if len(missing) > 0 {
 		return usageFail("x "+verb.Name+" needs "+strings.Join(missing, "; ")+" — expected "+verb.Usage, callAsTyped(verb, args, flags)+" "+strings.Join(left, " "))

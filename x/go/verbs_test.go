@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -47,6 +49,19 @@ func TestEveryVerbHasHelpAndSchema(t *testing.T) {
 	}
 }
 
+func TestACallThatLacksItsArgumentToldOfItsFlagToo(t *testing.T) {
+	t.Parallel()
+	verb, _, _ := findVerb([]string{"linear", "comment"})
+	fail, _ := errors.AsType[*Fail](checkArity(verb, nil, Flags{}))
+	if fail == nil || !strings.Contains(fail.Msg, verb.Usage) || !strings.Contains(fail.Msg, "it also needs --body-file <") {
+		t.Errorf("said %+v, want the usage and --body-file with what it takes", fail)
+	}
+	fail, _ = errors.AsType[*Fail](checkArity(verb, nil, Flags{"body-file": "a.md"}))
+	if fail == nil || strings.Contains(fail.Msg, "also needs") {
+		t.Errorf("said %+v, want no word of a flag that was given", fail)
+	}
+}
+
 func TestAMissingRequiredFlagIsNamedWithWhatItTakes(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ verb, args, flag, takes string }{
@@ -80,16 +95,19 @@ var (
 	flagRefused = regexp.MustCompile(`\n\tif (?:strings\.TrimSpace\()?(?:(\w+)|flagString\(flags, "([\w-]+)"\))\)? == "" \{\n\t\treturn [^\n]*usageFail\(`)
 )
 
-func requiredByCode(source string) []string {
-	var found []string
+type requiredFlag struct{ function, flag string }
+
+func requiredByCode(source string) []requiredFlag {
+	var found []requiredFlag
 	for body := range strings.SplitSeq(source, "\nfunc ") {
+		function, _, _ := strings.Cut(body, "(")
 		read := map[string]string{}
 		for _, m := range flagRead.FindAllStringSubmatch(body, -1) {
 			read[m[1]+m[3]] = m[2] + m[4]
 		}
 		for _, m := range flagRefused.FindAllStringSubmatch(body, -1) {
 			if flag := cmp.Or(m[2], read[m[1]]); flag != "" {
-				found = append(found, flag)
+				found = append(found, requiredFlag{function, flag})
 			}
 		}
 	}
@@ -99,8 +117,20 @@ func requiredByCode(source string) []string {
 func TestAFlagTheCodeRequiresIsRequiredInTheRegistry(t *testing.T) {
 	t.Parallel()
 	planted := "\nfunc a() {\n\tto := flagString(flags, \"to-planted\")\n\tif to == \"\" {\n\t\treturn nil, usageFail(\"no --to\", \"\")\n"
-	if got := requiredByCode(planted); !slices.Equal(got, []string{"to-planted"}) {
+	if got := requiredByCode(planted); !slices.Equal(got, []requiredFlag{{"a", "to-planted"}}) {
 		t.Fatalf("a planted refusal reads as %v", got)
+	}
+	// a verb's own function answers for that verb alone; a helper several verbs call, for any that marks the flag
+	verbOf := map[string]string{}
+	for name, impl := range impls {
+		for _, f := range []any{impl.Run, impl.Plan, impl.Apply} {
+			if full := runtime.FuncForPC(reflect.ValueOf(f).Pointer()); full != nil {
+				verbOf[full.Name()[strings.LastIndex(full.Name(), ".")+1:]] = name
+			}
+		}
+	}
+	if verbOf["linearComment"] != "linear comment" {
+		t.Fatalf("no function is tied to its verb: %v", verbOf)
 	}
 	files, _ := filepath.Glob("*.go")
 	for _, file := range files {
@@ -108,9 +138,12 @@ func TestAFlagTheCodeRequiresIsRequiredInTheRegistry(t *testing.T) {
 		if strings.HasSuffix(file, "_test.go") || file == "gh_review.go" {
 			continue
 		}
-		for _, flag := range requiredByCode(read(t, file)) {
-			if !slices.ContainsFunc(verbs, func(verb Verb) bool { return verb.Flags[flag].IsRequired }) {
-				t.Errorf("%s refuses a call without --%s, and no verb's registry entry says it is required", file, flag)
+		for _, need := range requiredByCode(read(t, file)) {
+			own := verbOf[need.function]
+			if !slices.ContainsFunc(verbs, func(verb Verb) bool {
+				return (own == "" || verb.Name == own) && verb.Flags[need.flag].IsRequired
+			}) {
+				t.Errorf("%s in %s refuses a call without --%s, and %s registry entry does not say it is required", need.function, file, need.flag, cmp.Or(own, "every verb")+"'s")
 			}
 		}
 	}

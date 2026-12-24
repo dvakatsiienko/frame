@@ -6,7 +6,10 @@ import (
 	"time"
 )
 
-var spanBack = regexp.MustCompile(`^(\d{1,5})(m|h|d)$`)
+var (
+	spanBack     = regexp.MustCompile(`^(\d{1,5})(m|h|d)$`)
+	dateThenTime = regexp.MustCompile(`^(\d{4}-\d\d-\d\d) (\d)`)
+)
 
 const sinceForms = "a span back like 90m, 2h or 3d, a date, or a time like 2026-11-05T21:04, local unless it names its zone"
 
@@ -20,13 +23,23 @@ func sinceTime(raw string, now time.Time) (time.Time, bool) {
 		}
 		return now.Add(-time.Duration(n) * map[string]time.Duration{"m": time.Minute, "h": time.Hour}[m[2]]), true
 	}
-	if at, err := time.Parse(time.RFC3339, raw); err == nil {
-		return at, true
-	}
-	for _, layout := range []string{sinceLayout, "2006-01-02T15:04", time.DateTime, "2006-01-02 15:04", time.DateOnly} {
-		if at, err := time.ParseInLocation(layout, raw, time.Local); err == nil {
+	stamp := dateThenTime.ReplaceAllString(raw, "${1}T$2")
+	for _, layout := range []string{
+		time.RFC3339, "2006-01-02T15:04Z07:00", "2006-01-02T15:04:05Z0700", "2006-01-02T15:04Z0700",
+		sinceLayout, "2006-01-02T15:04", time.DateOnly,
+	} {
+		if at, err := time.ParseInLocation(layout, stamp, time.Local); err == nil {
 			return at, true
 		}
 	}
 	return time.Time{}, false
+}
+
+// sinceStamp prints a time as the local stamp sinceTime reads back, and with its zone in the hour the clocks run twice
+func sinceStamp(at time.Time) string {
+	stamp := at.Local().Format(sinceLayout)
+	if back, _ := sinceTime(stamp, at); !back.Equal(at.Truncate(time.Second)) {
+		return at.Local().Format(time.RFC3339)
+	}
+	return stamp
 }

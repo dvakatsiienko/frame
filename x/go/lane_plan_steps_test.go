@@ -103,6 +103,16 @@ func TestLanePlanStepsTakesATicket(t *testing.T) {
 	if steps, _ := got.data["steps"].([]any); got.code != 0 || got.data["plan"] != newer || len(steps) != 2 {
 		t.Errorf("exit %d, want the last written plan of FRM-7:\n%s", got.code, got.stdout)
 	}
+	plan("mods-frm-9-fixes", 3*time.Hour, "# lane plan\n- [ ] 01 · the first fix\n")
+	plan("titled", 3*time.Hour, "# lane plan: FRM-10 the round\n- [ ] 01 · a step\n")
+	plan("tailed", 3*time.Hour, "# lane plan\n- [ ] 01 · quiet reads · FRM-11:W1\n")
+	plan("passing", 2*time.Hour, "# a lane (codie «mods | FRM-9»)\n- [ ] 01 · after FRM-9 lands\n- [ ] 02 · after FRM-10 lands\n- [ ] 03 · after FRM-11 lands\n- [ ] 04 · after FRM-12 lands\n")
+	for id, lane := range map[string]string{"FRM-9": "mods-frm-9-fixes", "FRM-10": "titled", "FRM-11": "tailed", "FRM-12": "passing"} {
+		own := xIn(t, t.TempDir(), []string{"X_STATE=" + state}, "lane", "plan-steps", id)
+		if path, _ := own.data["plan"].(string); filepath.Base(filepath.Dir(path)) != lane {
+			t.Errorf("%s reads %q, want %s's plan", id, path, lane)
+		}
+	}
 	if missing.code != 1 || missing.next != "x lane plan-steps "+quote(newer) || !strings.Contains(missing.stdout, "older/lane-plan.md") {
 		t.Errorf("exit %d, next %q, want both plans named:\n%s", missing.code, missing.next, missing.stdout)
 	}

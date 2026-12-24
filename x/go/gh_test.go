@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // a github that answers each api path from the map, records the auth it saw, and splits the issue
@@ -203,12 +204,17 @@ func TestGhPrNeverPrintsTheDeployBots(t *testing.T) {
 
 func TestGhPrSinceKeepsOnlyNewerComments(t *testing.T) {
 	t.Parallel()
-	// the same second, in the zone of a caller east of it
-	got, _ := runGhPr(t, prPages(), nil, "7", "--repo", "o/r", "--since", "2026-10-09T14:30:01+03:00")
+	for _, since := range []string{
+		// the same second, in the zone of a caller east of it, then as a local stamp with no zone
+		"2026-10-09T14:30:01+03:00",
+		time.Date(2026, 10, 9, 11, 30, 1, 0, time.UTC).Local().Format(sinceLayout),
+	} {
+		got, _ := runGhPr(t, prPages(), nil, "7", "--repo", "o/r", "--since", since)
 
-	all := bodies(got.data.Comments) + "|" + bodies(got.data.Reviews) + "|" + bodies(got.data.ReviewComments)
-	if got.code != 0 || all != "verdict: clean,later||why?" {
-		t.Fatalf("exit %d, kept %q, want only what came after 11:30:01", got.code, all)
+		all := bodies(got.data.Comments) + "|" + bodies(got.data.Reviews) + "|" + bodies(got.data.ReviewComments)
+		if got.code != 0 || all != "verdict: clean,later||why?" {
+			t.Errorf("--since %s: exit %d, kept %q, want only what came after 11:30:01", since, got.code, all)
+		}
 	}
 }
 
