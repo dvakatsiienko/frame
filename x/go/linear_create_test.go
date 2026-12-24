@@ -310,12 +310,21 @@ func TestCreateRepeatedTellsWhatItDidNotDo(t *testing.T) {
 			t.Errorf("%s: exit %d, %d creates, says %q", name, got.code, server.creates, said)
 		}
 	}
+	// the first try's ticket never came to be: the next one's fields are the ones a later repeat is held against
+	server.mu.Lock()
+	clear(server.tickets)
+	server.mu.Unlock()
+	urgent := createArgs(file, "--project", "cli", "--milestone", "v1", "--priority", "1", "--estimate", "S", "--label", "agent,feature")
+	_, _ = runLinear(t, server.fakeLinear, env, urgent...)
+	if _, got := runLinear(t, server.fakeLinear, env, urgent...); got.code != 0 || server.creates != 2 || strings.Contains(got.stdout, "fieldsNotSet") {
+		t.Errorf("exit %d, %d creates\n%s", got.code, server.creates, got.stdout)
+	}
 	for _, gone := range []string{`"state":{"name":"Canceled"}`, `"state":{"name":"Duplicate"}`, `"state":{"name":"Triage"},"trashed":true`} {
 		server.lose(func(call gqlCall) bool { return strings.Contains(call.Query, "issue(id") })
 		server.mu.Lock()
 		server.lost = `{"data":{"issue":{"id":"u","identifier":"FRM-800","url":"u","updatedAt":"t1","description":"",` + gone + `}}}`
 		server.mu.Unlock()
-		if envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, wholeTicket...)...); got.code != 1 || server.creates != 1 || !strings.Contains(fmt.Sprint(envelope["error"]), "made FRM-800, and it is") {
+		if envelope, got := runLinear(t, server.fakeLinear, env, createArgs(file, wholeTicket...)...); got.code != 1 || server.creates != 2 || !strings.Contains(fmt.Sprint(envelope["error"]), "made FRM-800, and it is") {
 			t.Errorf("%s: exit %d, %d creates, %v", gone, got.code, server.creates, envelope["error"])
 		}
 	}

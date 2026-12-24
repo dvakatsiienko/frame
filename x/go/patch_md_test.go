@@ -167,10 +167,10 @@ func TestAPatchLinearRedrewKeepsTheSign(t *testing.T) {
 	server, saved := rewritingServer(t, stamped(patchWish)+"\n"+runStamp+" 🪪 stamp\n", func(text string, _ int) string {
 		text = regexp.MustCompile(`(?m)^- `).ReplaceAllString(text, "* ")
 		text = regexp.MustCompile(`(?m)[ \t]+$`).ReplaceAllString(text, "")
-		return regexp.MustCompile(`(?m)^(### .*)\n+`).ReplaceAllString(text, "$1\n\n")
+		return regexp.MustCompile("\n+(### .*|```\nx\n```)\n+").ReplaceAllString(text, "\n\n$1\n\n")
 	})
 	w := pullWorld{&ticketWorld{fakeLinear: server}, t, t.TempDir(), t.TempDir()}
-	for _, line := range []string{"- a dash", "a blank at its end  ", "### a head\nwords under it", "- [ ] a box"} {
+	for _, line := range []string{"- a dash", "a blank at its end  ", "### a head\nwords under it", "- [ ] a box", "words\n### a second", "words\n```\nx\n```\nmore words"} {
 		envelope, code := w.patch(line, "add-line", "FRM-1", "--part", "wish", "--changed", "a line")
 		data, _ := envelope["data"].(map[string]any)
 		if state, _, _ := bodySign(saved()); code != 0 || state != signMatch || data["sign"] != signMatch {
