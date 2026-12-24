@@ -56,7 +56,7 @@ dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting hea
 - 🎑 all-in, on dima's word: the day's last 5h window burns whole, no pace stop, only the 95 % pause; every other window keeps the line below
 - ahead of pace by +10: everyone parks at a pit stop, the coordinator too, one line to dima, no ask, no chunk finishes first → clio only: `clio:shift` § the 5h ladder
 - park a member by message, never `claude stop`; the park reason goes into the spec so the next signed chunk can run → [watching.md](watching.md)
-- «park» is never the coordinator's own pick while a sealed or draftable piece exists: at the last sealed piece she asks clio for the next (dima, 2026-12-24)
+- «park» is never the coordinator's own pick while a sealed or draftable piece exists: when one sealed piece is left behind the running one she asks clio for the next, before the lane runs dry (dima, 2026-12-24)
 - a decision only dima can make parks that chunk with its reason in the spec, the next signed chunk runs; tell him as info, a round-3 stop included
 - a new window: tilde resumes her own members, main clio everyone else; the waker's line only states the window
 - resume at the next siesta once back on pace, and only after the window read; a resume says it is a context reset, keep working
