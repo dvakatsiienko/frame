@@ -101,8 +101,12 @@ func (l *branchLanding) readBranch() (string, error) {
 	}
 	if by := stillTakenBackBy(l.home, l.Sha, l.Branch); by != nil {
 		tree, _ := l.tree()
-		return "", refuseLanding("origin's main took "+l.Branch+" back by the revert "+shorts(by, ", ")+": landing it again starts by reverting that revert, and work that goes on without it lands from a branch of another name",
-			"cd "+quote(cmp.Or(tree, "<a tree of "+l.Branch+">"))+" && git merge origin/main && git revert --no-edit "+shorts(by, " ")+", then "+l.again)
+		trunk := "origin/main"
+		if !l.has(trunk, by[0]) {
+			trunk = "main"
+		}
+		return "", refuseLanding("main took "+l.Branch+" back by the revert "+shorts(by, ", ")+": landing it again starts by reverting that revert, and work that goes on without it lands from a branch of another name",
+			"cd "+quote(cmp.Or(tree, "<a tree of "+l.Branch+">"))+" && git merge "+trunk+" && git revert --no-edit "+shorts(by, " ")+", then "+l.again)
 	}
 	if l.has("origin/main", l.Sha) {
 		if err := l.treeIsClean(); err != nil {

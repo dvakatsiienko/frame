@@ -70,7 +70,12 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 		merged.detail = short(tip) + " is not on origin/main"
 		return nil, merged
 	}
-	if by := takenBackBy(repo, tip, ""); by != nil {
+	by := takenBackBy(repo, tip, "")
+	if by == nil {
+		// the comment says the tip is the lane's own, so a revert by hand of that commit counts too
+		by = revertsOfCommit(repo, tip)
+	}
+	if by != nil {
 		merged.detail = "main took " + short(tip) + " back by the revert " + shorts(by, ", ")
 		merged.fix = "land " + id + " again: it starts by reverting " + shorts(by, ", then ") + " on its branch"
 		return nil, merged

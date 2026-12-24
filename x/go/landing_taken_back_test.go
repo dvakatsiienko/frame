@@ -98,6 +98,61 @@ func TestATwoPieceLandingComesBackByBothReverts(t *testing.T) {
 	if by = takenBackBy(w.main, landed, landed); len(by) != 2 {
 		t.Errorf("main holds none of it yet: %v", by)
 	}
+
+	// back on main, then somebody reverts the two that brought it back, the older one first
+	w.lands(t)
+	gitT(t, w.main, "revert", "--no-edit", "HEAD~1")
+	older := gitT(t, w.main, "rev-parse", "HEAD")
+	gitT(t, w.main, "revert", "--no-edit", "HEAD~1")
+	gitT(t, w.main, "push", "-q", "origin", "main")
+	if by = takenBackBy(w.main, landed, landed); !slices.Equal(by, []string{gitT(t, w.main, "rev-parse", "HEAD"), older}) {
+		t.Errorf("the newest first: %v", by)
+	}
+}
+
+// an undo whose push did not go out, and the main it stands on merged into the branch as the landing asks
+func TestAnUndoOnThisMacsMainAloneCounts(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	undo := w.lands(t)
+	back := w.cutOff(t)
+	line, _, _ := strings.Cut(undo, " && x lane push")
+	c := exec.Command("sh", "-c", line)
+	c.Env = cleanEnv()
+	if out, err := c.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v %s", line, err, out)
+	}
+	back()
+	by := gitT(t, w.main, "rev-parse", "main")
+	if stay := unmergedStay(w.tree, landed, w.main); !strings.Contains(stay, short(by)) {
+		t.Errorf("its tree: %q", stay)
+	}
+	w.commits(t, w.tree, "fix.txt", "a fix\n")
+	for range 2 {
+		got := w.land(t)
+		if got.code != 1 || !strings.Contains(got.next, "git merge main && git revert --no-edit "+short(by)) {
+			t.Errorf("exit %d: %s", got.code, got.stdout)
+		}
+		gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
+	}
+}
+
+// what main holds by another way reads as carried, whoever's landing was undone since
+func TestAnUndoLeavesAnotherBranchCarried(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.main, "branch", "codie/FRM-2-y")
+	pick := filepath.Join(w.main, ".claude/worktrees/pick")
+	gitT(t, w.main, "worktree", "add", "-q", pick, "codie/FRM-2-y")
+	w.commits(t, pick, "pick.txt", "picked\n")
+	gitT(t, w.main, "cherry-pick", "codie/FRM-2-y")
+	w.commits(t, w.main, "pick.txt", "picked, then changed\n")
+	gitT(t, w.main, "push", "-q", "origin", "main")
+	gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
+	w.takesBack(t, w.lands(t))
+	if stay := unmergedStay(pick, "codie/FRM-2-y", w.main); stay != "" {
+		t.Error(stay)
+	}
 }
 
 func TestALandingUndoneTwiceIsNotLanded(t *testing.T) {
@@ -167,6 +222,11 @@ func TestARevertOfMainsOwnCommitTakesNoBranchBack(t *testing.T) {
 	}
 	if by := takenBackBy(w.main, tip, landed); len(by) != 1 {
 		t.Errorf("the branch that made it: %v", by)
+	}
+	var issue landedRead
+	issue.Comments.Nodes = []landedComment{{Body: "verified: " + tip}}
+	if commits, line := quickMerged(w.main, "FRM-1", w.old, issue); len(commits) != 0 || line.ok {
+		t.Errorf("the lane whose verified tip it is: %v %+v", commits, line)
 	}
 }
 

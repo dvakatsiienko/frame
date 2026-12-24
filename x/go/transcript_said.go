@@ -83,9 +83,9 @@ var (
 	commandArgs  = regexp.MustCompile(`(?s)<command-args>(.*?)</command-args>`)
 	// his herdr words that joined a running turn, under whatever emoji the head has now (x-mod-stash's HERDR_WORDS_HEAD)
 	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these (\d+), in order,) in herdr while you worked; it joins this turn as his own words:\n`)
-	// what x-mod-stash itself says after them, each a paragraph of its own: the line on his notes, his grades and reactions, a kind it does
-	// not know
-	joinedTail = regexp.MustCompile(`\n+[^\s\w]+ (?:(?:the line above|\d+ of the lines above) opening «dima on»[^\n]*|(?:grade: )?dima (?:graded|reacted) (?:[^\n]|\n[^\n])*|unknown kind «(?:.|\n)*)$`)
+	// where his words end: the frame's », then what x-mod-stash says itself, the line on his notes first, then his grades, his reactions
+	// and a kind it does not know, each on lines of its own
+	joinedEnd = regexp.MustCompile(`»(?:\n+[^\s\w]+ (?:the line above|\d+ of the lines above) opening «dima on»[^\n]*)?(?:\n+[^\s\w]+ (?:(?:grade: )?dima (?:graded|reacted|took back) |unknown kind «)(?:.|\n)*)?\s*$`)
 	// his marks on orbit's asks (x-mod-stash's tickLines): the id and the mark are his, then the ask and the thread's own pick, his steer,
 	// the thread's own note
 	orbitHead   = regexp.MustCompile(`(?m)^(?:orbit: dima marked|[^\s\w]+ phases: dima) [^\n]*\n?`)
@@ -279,13 +279,11 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 		}
 	}
 	if head := joinedHead.FindStringSubmatchIndex(text); head != nil {
-		// his own text may close and open quotes as the frame does: the frame's last one ends it, and it splits only into the count it names.
-		// the mod's own words after it hold quotes too, so they go first
+		// his own text may close and open quotes as the frame does: the frame's last one ends it, and it splits only into the count it names
 		said := strings.TrimPrefix(text[head[1]:], "«")
-		for tail := joinedTail.FindStringIndex(said); tail != nil; tail = joinedTail.FindStringIndex(said) {
-			said = said[:tail[0]]
-		}
-		if end := max(strings.LastIndex(said, "»\n\n"), strings.LastIndex(strings.TrimRight(said, " \n"), "»")); end >= 0 {
+		if end := joinedEnd.FindStringIndex(said); end != nil {
+			said = said[:end[0]]
+		} else if end := strings.LastIndex(said, "»\n\n"); end >= 0 {
 			said = said[:end]
 		}
 		parts := strings.Split(said, "»\n«")
