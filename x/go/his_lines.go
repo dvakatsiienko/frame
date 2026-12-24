@@ -1,0 +1,198 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// dima's own lines to one thread, word for word, since its last own handoff: what the next handoff and a compaction's print carry
+
+// a compaction waits on the reader, so past this it answers with what it could not read
+const hisLinesDeadline = 5 * time.Second
+
+// a line too long for its room shows this much of each end
+const cutLineEnd = 300
+
+var (
+	// a board notice sent under his name
+	tickNotice = regexp.MustCompile(`^\s*💥 o\d+ \S+`)
+	// another app's hand on his keyboard: its lines open with a fleet tag
+	fromDuet = regexp.MustCompile(`^\s*\[(?:ask|done|answer|progress|escalate)\]`)
+)
+
+// hisLines is what the reader found: his lines oldest first, and the byte the next read starts at
+type hisLines struct {
+	Rows []saidRow
+	End  int64
+	// the transcript's last line does not read: a write still under way, or a broken file
+	IsCutShort bool
+}
+
+// where a thread's last own handoff left off. bytes, never a time: a line he typed while a turn ran is written up to half a
+// minute after its own stamp, so a time would skip it
+type handoffMark struct {
+	Transcript string    `json:"transcript"`
+	Bytes      int64     `json:"bytes"`
+	At         time.Time `json:"at"`
+	Handoff    string    `json:"handoff"`
+	// the file of limits the handoff was joined with, for a later writer that knows the handoff alone
+	Limits string `json:"limits,omitempty"`
+}
+
+func handoffMarksDir() string { return filepath.Join(stateDir(), "threads", "handoff-marks") }
+
+func readHandoffMark(session string) (handoffMark, error) {
+	var mark handoffMark
+	raw, err := os.ReadFile(filepath.Join(handoffMarksDir(), session+".json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return mark, nil
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, &mark)
+	}
+	return mark, err
+}
+
+func writeHandoffMark(session string, mark handoffMark) error {
+	if err := os.MkdirAll(handoffMarksDir(), 0o755); err != nil {
+		return err
+	}
+	return writeWhole(filepath.Join(handoffMarksDir(), session+".json"), []byte(marshal(mark)))
+}
+
+// readHisLines reads a transcript back to the mark, or to its start when the mark is another file's
+func readHisLines(transcript string, mark handoffMark, deadline time.Time) (hisLines, error) {
+	var found hisLines
+	info, err := os.Stat(transcript)
+	if err != nil {
+		return found, err
+	}
+	from, after := int64(0), time.Time{}
+	switch {
+	case mark.Transcript == transcript && mark.Bytes <= info.Size():
+		from = mark.Bytes
+	case mark.Transcript != "":
+		after = mark.At
+	}
+	if found.End, err = lastLineEnd(transcript, from, info.Size()); err != nil {
+		return found, err
+	}
+	seen, isLast, isLate := map[string]bool{}, true, false
+	err = linesBackwardBetween(transcript, from, info.Size(), func(line []byte) bool {
+		wasLast := isLast
+		isLast = false
+		if isLate = time.Now().After(deadline); isLate {
+			return false
+		}
+		if !wasLast && !mayBeHis(line) {
+			return true
+		}
+		var entry transcriptEntry
+		if json.Unmarshal(line, &entry) != nil {
+			found.IsCutShort = found.IsCutShort || wasLast
+			return true
+		}
+		if wasLast {
+			found.End = info.Size()
+		}
+		for _, row := range slices.Backward(saidIn(entry)) {
+			moment := row.At.Format(time.RFC3339Nano) + " " + row.Text
+			if !isHisLine(row) || row.At.Before(after) || seen[row.Key] || seen[moment] {
+				continue
+			}
+			seen[row.Key], seen[moment] = true, true
+			found.Rows = append(found.Rows, row)
+		}
+		return true
+	})
+	if isLate {
+		return hisLines{}, fmt.Errorf("the transcript took longer than %s", hisLinesDeadline)
+	}
+	slices.Reverse(found.Rows)
+	slices.SortStableFunc(found.Rows, func(a, b saidRow) int { return a.At.Compare(b.At) })
+	return found, err
+}
+
+// lastLineEnd is the byte after the last whole line, so a line half written now is read next time
+func lastLineEnd(path string, from, size int64) (int64, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return 0, err
+	}
+	defer file.Close()
+	block := make([]byte, backwardBlock)
+	for at := size; at > from; {
+		part := block[:min(at-from, backwardBlock)]
+		at -= int64(len(part))
+		if _, err := file.ReadAt(part, at); err != nil && err != io.EOF {
+			return 0, err
+		}
+		if cut := bytes.LastIndexByte(part, '\n'); cut >= 0 {
+			return at + int64(cut) + 1, nil
+		}
+	}
+	return from, nil
+}
+
+// the cheap look at a line's bytes before it is parsed: most of a transcript is tool results
+func mayBeHis(line []byte) bool {
+	if bytes.Contains(line, []byte(`"attachment"`)) {
+		return bytes.Contains(line, []byte(`"queued_command"`)) || bytes.Contains(line, []byte("dima"))
+	}
+	return bytes.Contains(line, []byte(`"user"`)) && !bytes.Contains(line, []byte(`"tool_result"`))
+}
+
+// a mark on an ask with no words of his is no line
+func isHisLine(row saidRow) bool {
+	if row.Who != "dima" || tickNotice.MatchString(row.Text) {
+		return false
+	}
+	return row.Via != "orbit" || row.Steer != ""
+}
+
+// one line of his as a handoff and a print show it. a row under the first is indented, so no heading of his ends a section
+func hisLineText(row saidRow) string {
+	head, text := row.At.Local().Format("2 Jan 15:04"), row.Text
+	switch {
+	case row.Via == "orbit":
+		text = row.Steer
+		head += ", on «" + oneLine(row.About) + "»"
+	case fromDuet.MatchString(text):
+		head += ", from Duet"
+	}
+	return "- " + head + ": " + strings.ReplaceAll(text, "\n", "\n  ")
+}
+
+// fitLines keeps the newest lines whole within the room, cuts one only when it alone passes what is left, and says whether any line is
+// not whole
+func fitLines(lines []string, room int) (shown []string, isAll bool) {
+	isAll = true
+	for _, line := range slices.Backward(lines) {
+		size := utf8.RuneCountInString(line) + 1
+		if size > room {
+			isAll = false
+			runes := []rune(line)
+			if len(runes) <= 2*cutLineEnd {
+				break
+			}
+			line = fmt.Sprintf("%s […] %s (cut, %d characters)", string(runes[:cutLineEnd]), string(runes[len(runes)-cutLineEnd:]), len(runes))
+			if size = utf8.RuneCountInString(line) + 1; size > room {
+				break
+			}
+		}
+		room -= size
+		shown = append(shown, line)
+	}
+	slices.Reverse(shown)
+	return shown, isAll
+}

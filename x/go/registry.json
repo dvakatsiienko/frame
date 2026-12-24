@@ -780,16 +780,18 @@
       },
       "name": "handoff write",
       "needsApply": false,
-      "purpose": "save the CST on stdin to the shared store as one file; --replaces removes the sibling it supersedes",
+      "purpose": "save the CST on stdin with the limits that bind and dima's last lines; refused without its two sections",
       "replaces": [
         "script/skill-handoff-store.ts",
         "script/lib/handoff-store.ts",
         "skill:handoff-store"
       ],
-      "steps": ["read", "write"],
+      "steps": ["read", "join", "write"],
       "touches": [
         "~/.claude/shelf/handoffs/ — the CST store, $HANDOFF_STORE_ROOT in tests",
-        "~/.Trash — a --replaces sibling goes there through `trash`"
+        "~/.Trash — a --replaces sibling goes there through `trash`",
+        "~/.local/state/x/threads/ and lanes/<lane>/ — the seat's limits file gets the new lines, never a rewrite; handoff-marks/ holds where dima's lines were read to",
+        "~/.local/state/x/refused-handoffs/ — a refused text, the newest 20"
       ]
     },
     {
