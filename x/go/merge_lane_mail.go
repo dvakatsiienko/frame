@@ -86,33 +86,77 @@ func (l reachedLine) isTo(sid, name string) bool {
 	return l.sid == sid || l.ToName != "" && name != "" && nameKey(l.ToName) == nameKey(name)
 }
 
-// ends says a coordinator's answer ends a hold: to the one who holds, or, for a hold of her own, to the one she held; once the one
-// who holds is gone, to anybody of its lane. a member's answer is talk between the two builders
-func (l reachedLine) ends(hold reachedLine, live map[string]bool) bool {
-	if l.At <= hold.At || !slices.Contains([]string{"coordinator", "wing", ownerTilde}, l.Role) {
-		return false
-	}
-	if l.FromSid == hold.FromSid || nameKey(l.From) == nameKey(hold.From) {
-		return l.isTo(hold.sid, hold.ToName)
-	}
-	return l.isTo(hold.FromSid, hold.From) || !live[hold.FromSid] && hold.Lane != "" && l.Lane == hold.Lane
+// what a hold is judged by: the ticket that lands, the lanes on record under it, who reads for it and who lives
+type holdJudge struct {
+	landing string
+	lanes   map[string]bool
+	reads   []unreadRead
+	records []thread
+	live    map[string]bool
 }
 
-// standingHolds are the `[hold]` messages of the lane that lands nobody has answered, whoever they were sent to and whether or not they
-// were read. one between two coordinators names no lane, so it holds all its receiver lands
-func standingHolds(ledger, ticket string, reads []unreadRead, records []thread, live map[string]bool) ([]ledgerLine, error) {
+func newHoldJudge(landing, ticket string, reads []unreadRead, records, threads []thread) holdJudge {
+	j := holdJudge{landing: landing, lanes: map[string]bool{}, reads: reads, records: records, live: map[string]bool{}}
+	for _, t := range records {
+		if ticket != "" && t.Ticket == ticket && t.Lane != "" {
+			j.lanes[t.Lane] = true
+		}
+	}
+	for _, t := range threads {
+		j.live[t.SessionID] = t.SessionID != ""
+	}
+	return j
+}
+
+// isOurs says a hold is of the work that lands: by the ticket its sender stood on, which outlives every record, or by its lane. one
+// between two coordinators names no lane, so it holds all its receiver lands
+func (j holdJudge) isOurs(l reachedLine) bool {
+	return l.Ticket != "" && l.Ticket == j.landing || j.lanes[l.Lane] ||
+		l.Lane == "" && slices.ContainsFunc(j.reads, func(u unreadRead) bool { return l.isTo(u.sid, u.name) })
+}
+
+// roleOf is the sender's role as the ledger wrote it, else as the records know it: the line is the receiver's to write, and one on an
+// older mod writes none
+func (j holdJudge) roleOf(l reachedLine) string {
+	if l.Role != "" {
+		return l.Role
+	}
+	for _, t := range j.records {
+		if t.Role != "" && (l.FromSid != "" && t.SessionID == l.FromSid || l.From != "" && nameKey(t.Name) == nameKey(l.From)) {
+			return t.Role
+		}
+	}
+	return ""
+}
+
+// ends says a coordinator's answer ends a hold: to the one who holds, or, for a hold of her own, to the one she held. once that one is
+// gone, to anybody of the lane, or, where the hold names no lane, to or by the one it was sent to. a member's answer is talk between
+// the two builders
+func (j holdJudge) ends(l, hold reachedLine) bool {
+	if l.At <= hold.At || !slices.Contains([]string{"coordinator", "wing", ownerTilde}, j.roleOf(l)) {
+		return false
+	}
+	sid, name := hold.FromSid, hold.From
+	if l.FromSid == hold.FromSid || nameKey(l.From) == nameKey(hold.From) {
+		sid, name = hold.sid, hold.ToName
+	}
+	switch {
+	case l.isTo(sid, name):
+		return true
+	case j.live[sid]:
+		return false
+	case hold.Lane != "":
+		return l.Lane == hold.Lane
+	}
+	return l.isTo(hold.sid, hold.ToName) || l.FromSid == hold.sid
+}
+
+// standing are the `[hold]` messages of the work that lands nobody has answered, whoever they were sent to and whether or not they were
+// read
+func (j holdJudge) standing(ledger string) ([]ledgerLine, error) {
 	files, err := filepath.Glob(filepath.Join(ledger, "*.jsonl"))
 	if err != nil {
 		return nil, err
-	}
-	lanes := map[string]bool{}
-	for _, t := range records {
-		if ticket != "" && t.Ticket == ticket && t.Lane != "" {
-			lanes[t.Lane] = true
-		}
-	}
-	isOurs := func(l reachedLine) bool {
-		return lanes[l.Lane] || l.Lane == "" && slices.ContainsFunc(reads, func(u unreadRead) bool { return l.isTo(u.sid, u.name) })
 	}
 	var holds, answers []reachedLine
 	for _, f := range files {
@@ -124,7 +168,7 @@ func standingHolds(ledger, ticket string, reads []unreadRead, records []thread, 
 			at := reachedLine{l, cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))}
 			switch {
 			case l.Verdict != "held" && l.Verdict != "passed":
-			case l.tag() == holdTag && isOurs(at):
+			case l.tag() == holdTag && j.isOurs(at):
 				holds = append(holds, at)
 			case l.tag() == "answer":
 				answers = append(answers, at)
@@ -133,7 +177,7 @@ func standingHolds(ledger, ticket string, reads []unreadRead, records []thread, 
 	}
 	var standing []ledgerLine
 	for _, hold := range holds {
-		if !slices.ContainsFunc(answers, func(a reachedLine) bool { return a.ends(hold, live) }) {
+		if !slices.ContainsFunc(answers, func(a reachedLine) bool { return j.ends(a, hold) }) {
 			standing = append(standing, hold.ledgerLine)
 		}
 	}

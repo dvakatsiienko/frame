@@ -61,7 +61,7 @@ func riskySince(passed, head, base string) (late, files []string, err error) {
 		if len(commit) > 3 {
 			return nil, nil, fmt.Errorf("%s merges more than two sides", short(commit[0]))
 		}
-		changed, err := gitBytes(".", "show", "--remerge-diff", "--no-renames", "--name-only", "-z", "--format=", commit[0])
+		changed, err := gitBytes(".", "show", "--remerge-diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", "--format=", commit[0])
 		if err != nil {
 			return nil, nil, err
 		}

@@ -25,8 +25,9 @@ type ledgerLine struct {
 	Tag     string `json:"tag"`
 	// the receiving session and its registry name: a /clear moves a thread to a new id, and the name joins its files
 	To string `json:"to"`
-	// the sender's lane and role as it was sent, the receiver's lane when the sender runs none: a sender gone since still counts
+	// the sender's lane, ticket and role as it was sent, the receiver's lane and ticket when the sender runs none: a sender gone since still counts
 	Lane    string `json:"lane"`
+	Ticket  string `json:"ticket"`
 	Role    string `json:"role"`
 	ToName  string `json:"toName"`
 	Verdict string `json:"verdict"`
@@ -309,12 +310,14 @@ func unreadCheck(merger, ticket string, isLanded bool, now time.Time) mergeCheck
 // unreadIn asks it of the records given, `threads` the live ones of them
 func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, threads []thread, now time.Time) mergeCheck {
 	c := mergeCheck{Name: "unread"}
+	landing := ticket
 	ticket, records = laneOnRecord(ticket, merger, records)
 	reads, gone := unreadSessions(merger, ticket, records, threads)
 	if gone != "" {
 		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
 		return c
 	}
+	judge := newHoldJudge(landing, ticket, reads, records, threads)
 	var said, left, passed []string
 	members, start := laneMembers(ticket, records), laneStart(ticket, records)
 	for _, u := range reads {
@@ -331,8 +334,8 @@ func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, thr
 				continue
 			}
 			switch {
-			case l.tag() == holdTag:
-				// it ends by an answer, asked below
+			case l.tag() == holdTag && judge.isOurs(reachedLine{l, cmp.Or(l.To, l.receiver, sid)}):
+				// it ends by an answer, asked below; one that is not known as ours waits until it is read, as any mail
 			case l.holdsBack(start):
 				said = append(said, l.said("15:04")+" to "+sid[:min(8, len(sid))])
 			default:
@@ -340,11 +343,7 @@ func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, thr
 			}
 		}
 	}
-	live := map[string]bool{}
-	for _, t := range threads {
-		live[t.SessionID] = t.SessionID != ""
-	}
-	holds, err := standingHolds(ledger, ticket, reads, records, live)
+	holds, err := judge.standing(ledger)
 	if err != nil {
 		c.Detail = err.Error() + ", so a hold on this lane cannot be read"
 		return c
