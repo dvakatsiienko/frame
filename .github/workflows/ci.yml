@@ -7,6 +7,8 @@ on:
     # branch's checks, and a branch carrying none would leave it nothing to
     # wait for.
     branches: [main, 'renovate/**']
+  # a lane with no pull request asks for its branch's run before it lands: gh workflow run ci.yml --ref <branch>
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
