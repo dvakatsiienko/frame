@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -29,9 +30,18 @@ func TestLandedAnswersOkWhenItsListDoesNotReadAgain(t *testing.T) {
 		"keychain:x-token-linear-clio:x":   farFuture + ":tok-clio",
 	})
 
-	got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + github.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)},
+	threads := filepath.Join(t.TempDir(), "threads.json")
+	write(t, threads, "no json")
+
+	got := runAs(t, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + github.URL, "X_LINEAR_URL=" + w.server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, "X_THREADS=" + threads, stubPackageManager(t)},
 		"lane", "landed", "FRM-1", "--repo", w.repo, "--pr", "7", "--apply")
 
+	// what a step did not settle is still a chore: the line no review round named, the thread record that did not open
+	for _, want := range []string{`"name":"review-rounds"`, `"name":"thread"`, "x lane landed FRM-1 --pr 7 --repo " + w.repo + `"`} {
+		if !strings.Contains(got.stdout, want) {
+			t.Errorf("the answer lacks %s", want)
+		}
+	}
 	if got.code != 0 || !strings.Contains(got.stdout, "every step above ran, and the list did not read again: ") || specStays(w) || reads.Load() < 2 {
 		t.Errorf("exit %d after %d reads, spec stays %v, want ok with the unread list as a chore:\n%s", got.code, reads.Load(), specStays(w), got.stdout)
 	}

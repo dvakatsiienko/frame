@@ -135,7 +135,11 @@ func modsEditStatus(r *Run, _ []string, _ Flags) (any, error) {
 	}
 	changed := changedScratch(scratch)
 	printOverlayHeader(r, scratch, changed)
-	r.Done(fmt.Sprintf("%d edited", len(changed)), "x mods edit test")
+	next := "x mods edit test"
+	if len(changed) == 0 {
+		next = "x mods edit pull <paths…>"
+	}
+	r.Done(fmt.Sprintf("%d edited", len(changed)), next)
 	return ordered{{"edited", changed}, {"scratch", scratch}}, nil
 }
 

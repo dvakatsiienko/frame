@@ -101,23 +101,36 @@ func TestARenameWaitsForAHerdrThatDidNotAnswer(t *testing.T) {
 			t.Parallel()
 			w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 0)
 			follow := filepath.Join(t.TempDir(), "follow.log")
-			// two calls of a rename ask herdr, the tab's and the name's: both silent, and a try of the sync after them
-			env := append(w.env, "X_RENAME_FOLLOW="+follow, "SILENT_VERB="+c.verb, "SILENT=3", "X_RENAME_WAIT=0", "X_SYNC_WAIT=5")
+			// two calls of a rename ask herdr, the tab's and the name's: both silent, and a try of the sync after them; the caller never waits
+			// on a silent herdr, the follow does
+			env := append(w.env, "X_RENAME_FOLLOW="+follow, "SILENT_VERB="+c.verb, "SILENT=3", "X_RENAME_WAIT=5", "X_SYNC_WAIT=5")
 			if c.hasNone {
 				env = append(env, "X_HC=/nowhere/hc")
 			}
 
 			renamed := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "rename", "s1", "a new name")
-			started := readOr(follow, "")
+			started, early := readOr(follow, ""), readOr(w.hcLog, "")
 			synced := xIn(t, t.TempDir(), asCaller(t, env, "coordinator"), "thread", "sync", "s1")
 
-			if want := map[bool]string{false: "thread sync s1\n", true: ""}[c.hasNone]; started != want {
-				t.Fatalf("follow log %q, want %q\n%s", started, want, renamed.stdout)
+			if want := map[bool]string{false: "thread sync s1\n", true: ""}[c.hasNone]; started != want || early != "" {
+				t.Fatalf("follow log %q, want %q, hc told %q\n%s", started, want, early, renamed.stdout)
 			}
 			if sent := readOr(w.hcLog, ""); !c.hasNone && (synced.code != 0 || !strings.Contains(sent, "send t9 /rename a new name\n") || !strings.Contains(readOr(w.tabs, ""), `"name":"a new name"`)) {
 				t.Errorf("exit %d, hc told %q: want the tab and the name once herdr answered\n%s", synced.code, sent, synced.stdout)
 			}
 		})
+	}
+}
+
+// a follow that waited out a long turn asks again when herdr then misses one call: the silence is counted from its own start
+func TestASyncOutlivesASilenceAfterALongTurn(t *testing.T) {
+	t.Parallel()
+	w := renameFixture(t, `{"v":1,"threads":[`+quickCodie+`]}`, false, false, 1000)
+
+	got := xIn(t, t.TempDir(), append(asCaller(t, w.env, "coordinator"), "BUSY_UNTIL_SILENT=1", "SILENT_VERB=ls", "SILENT_AFTER=6", "SILENT=1", "X_HERDR_SILENCE=0.3", "X_SYNC_WAIT=20"), "thread", "sync", "s1")
+
+	if sent := readOr(w.hcLog, ""); got.code != 0 || !strings.Contains(sent, "send t9 /rename ") {
+		t.Errorf("exit %d, hc told %q: want the name once herdr answered again\n%s", got.code, sent, got.stdout)
 	}
 }
 
@@ -241,7 +254,7 @@ func TestARenameWaitReadsTheNameAgainBeforeEachTry(t *testing.T) {
 			names = names[1:]
 		}
 		return name
-	}, time.Second, time.Minute, renamePoll())
+	}, time.Second, time.Minute, 0, renamePoll())
 
 	if sent, _ := os.ReadFile(w.hcLog); !placeTook(row) || string(sent) != "send t9 /rename ⚡ ⭐ starry | FRM-2\n" {
 		t.Errorf("row %v, hc was told %q: want the name read again after the busy try", row, sent)

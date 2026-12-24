@@ -532,8 +532,8 @@ func TestCommitQuoteRefusalNamesTheLineTheCheckAccepts(t *testing.T) {
 	var envelope struct{ Error, Next string }
 	_ = json.Unmarshal([]byte(got.stdout), &envelope)
 
-	if !strings.Contains(envelope.Error, "a line holding only quotes: shown") || !strings.Contains(envelope.Next, `printf '\nquotes: shown\n' >> `) {
-		t.Fatalf("exit %d, want the refusal to name the bare line and its next to print the printf that adds it\n%s", got.code, got.stdout)
+	if !strings.Contains(envelope.Error, "a line holding only quotes: shown") || !strings.Contains(envelope.Next, `printf '\nquotes: shown\n' >> `) || !strings.HasSuffix(envelope.Next, "/msg.txt -- rules/a.md") {
+		t.Fatalf("exit %d, want the refusal to name the bare line and its next to add it and commit the same paths\n%s", got.code, got.stdout)
 	}
 }
 

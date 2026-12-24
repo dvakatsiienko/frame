@@ -1727,7 +1727,7 @@
           "value": "ref"
         },
         "only": {
-          "description": "run one test file on the overlay, its path read from the repo root: no queue turn, no gates, no stamp, so a push still runs the tests its change reaches",
+          "description": "run one test file on the overlay, its path read from the repo root: no queue turn, no gates, no stamp, so a push still runs the tests its change reaches; beside --against, that one edited file on the ref's mod",
           "type": "string",
           "value": "test file"
         },

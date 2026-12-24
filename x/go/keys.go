@@ -215,12 +215,20 @@ func fetchJSON(method, target string, body io.Reader, headers map[string]string,
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("%s answered %d", req.URL.Host, resp.StatusCode)
+		return &mintFail{req.URL.Host, resp.StatusCode}
 	}
 	return json.Unmarshal(raw, into)
 }
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}
+
+// a service that answered a token's mint with a refusal, or with its own trouble
+type mintFail struct {
+	host   string
+	status int
+}
+
+func (f *mintFail) Error() string { return fmt.Sprintf("%s answered %d", f.host, f.status) }
 
 /* Stores */
 
@@ -238,6 +246,8 @@ func tokenFail(who, tool string, err error) *Fail {
 	next := keychainLook(key)
 	if store, ok := errors.AsType[*storeFail](err); ok {
 		next = store.look
+	} else if mint, ok := errors.AsType[*mintFail](err); ok && mint.status >= http.StatusInternalServerError {
+		next = "curl -sSI " + base
 	} else if _, ok := errors.AsType[*url.Error](err); ok {
 		next = "curl -sSI " + base
 	}

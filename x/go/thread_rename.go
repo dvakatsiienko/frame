@@ -44,7 +44,14 @@ func herdrAppBin() string {
 }
 
 // a follow lives as long as its thread, but a herdr that stays silent this long is off, and asking on would only start processes
-const herdrSilence = 2 * time.Minute
+func herdrSilence() time.Duration {
+	if os.Getenv("X_TEST") != "" {
+		if seconds, err := strconv.ParseFloat(os.Getenv("X_HERDR_SILENCE"), 64); err == nil {
+			return time.Duration(seconds * float64(time.Second))
+		}
+	}
+	return 2 * time.Minute
+}
 
 // renameTabOf is renameTab for a session: a herdr that did not say which terminal is its own leaves the tab behind, never absent
 func renameTabOf(sid, name string) ordered {
@@ -132,10 +139,12 @@ func renameTab(terminal, name string) ordered {
 // renameThread gives a live session the display its record now draws: typed as a /rename into its herdr terminal when
 // that terminal sits idle, or handed back as the exact command when it is busy or out of reach. with a wait, a busy
 // terminal or a draft in its box is retried until the deadline, then reads pending; a thread still busy after nudgeAfter is
-// asked once to end its turn at its next step, and told to resume once renamed — never an Esc or a forced stop
+// asked once to end its turn at its next step, and told to resume once renamed — never an Esc or a forced stop. a herdr that
+// did not answer is asked again for silence, counted from its first silent answer
 // display is read again before each try, so a later rename of the record wins over an earlier one still waiting
-func renameThread(sid string, display func() string, wait, nudgeAfter, poll time.Duration) ordered {
+func renameThread(sid string, display func() string, wait, nudgeAfter, silence, poll time.Duration) ordered {
 	start := time.Now()
+	var silentSince time.Time
 	isNudged, isTold := false, false
 	// a thread that was asked to end its turn is told to resume however the rename ended: landed, failed or timed out
 	finish := func(row ordered) ordered {
@@ -153,7 +162,15 @@ func renameThread(sid string, display func() string, wait, nudgeAfter, poll time
 		if blocked == "" || wait <= 0 {
 			return finish(row)
 		}
-		if time.Since(start) > wait || blocked == "silent" && time.Since(start) > herdrSilence {
+		if blocked != "silent" {
+			silentSince = time.Time{}
+		} else if silentSince.IsZero() {
+			silentSince = time.Now()
+		}
+		if blocked == "silent" && time.Since(silentSince) >= silence {
+			return finish(row)
+		}
+		if time.Since(start) > wait {
 			return finish(append(row, kv{"pending", true}))
 		}
 		if !isTold {
@@ -240,7 +257,7 @@ func renameOnce(sid, display string) (ordered, string) {
 
 // every live place a thread's name sits in besides its record, after the record took it: the herdr tab and cc's name
 func renamePlaces(sid, name string, wait, nudgeAfter time.Duration) []ordered {
-	return []ordered{{{"place", "record"}, {"renamed", true}}, renameTabOf(sid, name), renameThread(sid, func() string { return name }, wait, nudgeAfter, renamePoll())}
+	return []ordered{{{"place", "record"}, {"renamed", true}}, renameTabOf(sid, name), renameThread(sid, func() string { return name }, wait, nudgeAfter, 0, renamePoll())}
 }
 
 // the display a session's record draws now, read fresh from the store; "" when it has no record
@@ -351,14 +368,14 @@ func threadSyncRun(r *Run, args []string, flags Flags) (any, error) {
 	// a record gone mid-wait keeps its last name: a rename to "" would draw nothing
 	current := func() string { return cmp.Or(recordDisplay(sid), display) }
 	tab := renameTabOf(sid, display)
-	for start := time.Now(); rowSays(tab, "isSilent") && time.Since(start) < min(wait, herdrSilence); {
+	for start := time.Now(); rowSays(tab, "isSilent") && time.Since(start) < min(wait, herdrSilence()); {
 		time.Sleep(5 * renamePoll())
 		tab = renameTabOf(sid, current())
 	}
 	places := []ordered{tab}
 	if !sameName(registeredSession(sid).Name, display) {
 		// a slow poll: each try spawns hc several times. it never asks the thread to end its turn: that is due only at the wait's end
-		places = append(places, renameThread(sid, current, wait, wait, 5*renamePoll()))
+		places = append(places, renameThread(sid, current, wait, wait, herdrSilence(), 5*renamePoll()))
 	}
 	r.Done(sid+" is "+current(), "")
 	for _, place := range places {

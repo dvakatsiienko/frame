@@ -117,7 +117,7 @@ func TestModsEditTestRangeCountsOnlyTheCommitsItTested(t *testing.T) {
 	if !strings.Contains(jsonOf(rows.data["commits"]), `"validate":"skipped"`) {
 		t.Errorf("an untested commit reads as validated\n%s", rows.stdout)
 	}
-	if none.code != 1 || !strings.Contains(none.stdout, "nothing was tested") {
+	if none.code != 1 || !strings.Contains(none.stdout, "nothing was tested") || none.next != "git log --stat "+base+".."+bare+" -- "+modsDir {
 		t.Errorf("exit %d, want a range with no test refused\n%s", none.code, none.stdout)
 	}
 }

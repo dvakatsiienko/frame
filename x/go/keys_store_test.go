@@ -36,3 +36,13 @@ func TestAStoreThatDidNotOpenIsNeverCalledEmpty(t *testing.T) {
 		})
 	}
 }
+
+// a mint github or linear could not answer is their trouble, never the key's: only a refusal looks at the key
+func TestAMintThatFailedLooksWhereTheTroubleIs(t *testing.T) {
+	t.Parallel()
+	for status, want := range map[int]string{502: "curl -sSI " + githubBase(), 401: "security find-generic-password -s github-x-codie-cc-id"} {
+		if fail := tokenFail("codie", "gh", &mintFail{"api.github.com", status}); fail.Next != want {
+			t.Errorf("%d: next %q, want %q", status, fail.Next, want)
+		}
+	}
+}

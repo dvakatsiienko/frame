@@ -95,7 +95,7 @@ func commit(r *Run, args []string, flags Flags) (_ any, err error) {
 		return nil, err
 	}
 	if err := r.Step("quotes", "dima's quoted lines in memory, skill and rules files", func() (string, error) {
-		return quotesKept(call.message, call.msgFile, paths)
+		return quotesKept(call.message, call.msgFile, retry.verb+retry.rest(), paths)
 	}); err != nil {
 		return nil, err
 	}

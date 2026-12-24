@@ -70,7 +70,7 @@ func testRange(r *Run, repo, spec string) (any, error) {
 			return "", &Fail{Msg: fmt.Sprintf("red at %d of %d commits: %s", len(red), len(rows), strings.Join(red, "; ")), Next: "x mods edit test --range " + spec, Log: lines}
 		}
 		if tested == 0 {
-			return "", &Fail{Refused: true, Msg: fmt.Sprintf("nothing was tested: none of the %d commits in %s that touch a mod carries a test", len(rows), spec), Next: "x mods edit test --whole", Log: lines}
+			return "", &Fail{Refused: true, Msg: fmt.Sprintf("nothing was tested: none of the %d commits in %s that touch a mod carries a test", len(rows), spec), Next: "git log --stat " + quote(spec) + " -- " + modsDir, Log: lines}
 		}
 		return green(), nil
 	}); err != nil {

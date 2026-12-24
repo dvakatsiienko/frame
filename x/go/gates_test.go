@@ -628,8 +628,8 @@ func TestModsChainSkipsAcrossTwoOverlaysOfOneMod(t *testing.T) {
 	edited(t, dir, env, other, "export const other = 1;\n")
 	testOverlay(t, dir, env)
 	pushOverlay(t, dir, env)
-	if got := xIn(t, dir, env, "mods", "edit", "status"); len(anyList(got.data["edited"])) != 0 {
-		t.Errorf("a push left an edit in scratch:\n%s", got.stdout)
+	if got := xIn(t, dir, env, "mods", "edit", "status"); len(anyList(got.data["edited"])) != 0 || got.next != "x mods edit pull <paths…>" {
+		t.Errorf("a push left an edit in scratch, or the empty scratch offers a test:\n%s", got.stdout)
 	}
 	if got := xIn(t, dir, env, "lane", "commit", message(t), "--", modHooks, other); got.code != 0 {
 		t.Fatalf("commit: exit %d\n%s", got.code, got.stdout)

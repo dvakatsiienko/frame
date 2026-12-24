@@ -287,7 +287,7 @@ func TestReviewNamesTheRemovedLabelWhenTheAddFails(t *testing.T) {
 	if got.code != 1 || !strings.Contains(calls(t, dir), "--remove-label") {
 		t.Fatalf("exit %d, calls:\n%s", got.code, calls(t, dir))
 	}
-	if !strings.Contains(got.stdout, "the label came off #7 and did not go back on") {
+	if !strings.Contains(got.stdout, "the label came off #7 and did not go back on") || got.next != "gh pr view 7 --json labels" {
 		t.Errorf("the failure does not name the removed label: %s", got.stdout)
 	}
 }

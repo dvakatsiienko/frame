@@ -183,7 +183,8 @@ func laneReview(r *Run, _ []string, _ Flags, plan any) (any, error) {
 		if err := ghCodieOK("pr", "edit", n, "--add-label", reviewLabel); err != nil {
 			if failed, ok := errors.AsType[*Fail](err); ok && removed {
 				failed.Msg = "the label came off #" + n + " and did not go back on, so the pr holds no review label: " + failed.Msg
-				failed.Next = "gh pr edit " + n + " --add-label '" + reviewLabel + "'"
+				failed.Msg += "\nlook first, the add may have landed; when it did not: gh pr edit " + n + " --add-label '" + reviewLabel + "'"
+				failed.Next = "gh pr view " + n + " --json labels"
 			}
 			return "", err
 		}

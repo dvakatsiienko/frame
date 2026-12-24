@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -169,7 +170,10 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		}
 	}
 	// the unit follows the lane's life: a chunk that merged leaves its thread's name with no ticket until the next dispatch
-	_ = r.Step("thread", "the thread record's ticket "+plan.id, func() (string, error) { return clearThreadTicket(plan.id) })
+	var extra []landedLine
+	if err := r.Step("thread", "the thread record's ticket "+plan.id, func() (string, error) { return clearThreadTicket(plan.id) }); err != nil {
+		extra = append(extra, landedLine{name: "thread", detail: "its record still names " + plan.id + ": " + oneLine(err.Error()), fix: landedAgain(plan.id, flags) + " --apply"})
+	}
 	if plan.specDir != "" {
 		if err := r.Step("archive", "the spec dir into .scratch/"+archived, func() (string, error) {
 			if exists(plan.archive) {
@@ -205,7 +209,6 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		swept, err = takeSweep(plan.main, sweepRows{trees: plan.swept}, false)
 		return strings.Join(swept.lines("gone"), "\n"), err
 	})
-	var extra []landedLine
 	if sweepErr != nil {
 		extra = append(extra, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()))
 	} else if _, held := swept.split("gone"); len(held) > 0 {
@@ -214,12 +217,15 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	if left != "" {
 		extra = append(extra, landedLine{name: "unread", ok: true, detail: left})
 	}
+	var kept []landedLine
 	if plan.mergedRef != "" {
 		_ = r.Step("branch", plan.mergedRef, func() (string, error) {
 			note, gone := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)
 			// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
 			if gone {
 				extra = append(extra, landedLine{name: "branch", ok: true, detail: note})
+			} else if note != "" {
+				kept = append(kept, landedLine{name: "branch", detail: note, fix: landedAgain(plan.id, flags) + " --apply"})
 			}
 			return note, nil
 		})
@@ -238,9 +244,27 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	again, err := landedPlanOf(r, args, flags)
 	if err != nil {
 		why, _, _ := strings.Cut(err.Error(), "\n")
-		return landedDone(r, append(extra, landedLine{name: "landed", detail: "every step above ran, and the list did not read again: " + why, fix: "x lane landed " + plan.id})), nil
+		lines := []landedLine{{name: "landed", detail: "every step above ran, and the list did not read again: " + why, fix: landedAgain(plan.id, flags)}}
+		// a red line this verb's own --apply settles is settled by now; any other stood before and stands still
+		for _, line := range plan.lines {
+			if !line.ok && line.name != "branch" && !(strings.HasPrefix(line.fix, "x lane landed ") && strings.HasSuffix(line.fix, " --apply")) {
+				lines = append(lines, line)
+			}
+		}
+		return landedDone(r, slices.Concat(lines, kept, extra)), nil
 	}
 	return landedDone(r, append(again.(landedPlan).lines, extra...)), nil
+}
+
+// this landing asked once more, its pr and repo with it
+func landedAgain(id string, flags Flags) string {
+	again := "x lane landed " + id
+	for _, name := range []string{"pr", "repo"} {
+		if value, _ := flags[name].(string); value != "" {
+			again += " --" + name + " " + quote(value)
+		}
+	}
+	return again
 }
 
 // a chore the landing leaves, as its json holds it
