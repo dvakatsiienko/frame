@@ -171,7 +171,7 @@ func roundsLine(frame, id string) landedLine {
 func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 	id, main := plan.id, plan.main
 	trees := landedLine{name: "trees", ok: true, detail: "no lane tree under .claude/worktrees/"}
-	plan.clean, plan.swept = nil, nil
+	plan.clean, plan.swept, plan.staying = nil, nil, nil
 	var notes, infos []string
 	found, terr := laneTrees(main, repo, id, refs)
 	for _, tree := range found {
@@ -185,10 +185,11 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 			notes = append(notes, home(tree.path)+" is clean, decamped on --apply")
 			continue
 		}
-		notes = append(notes, home(tree.path)+" stays: "+tree.reason)
-		if trees.fix == "" {
-			trees.fix = "settle " + home(tree.path) + " (" + tree.reason + "), then x lane decamp " + home(tree.path) + " --apply"
-		}
+		stays := landedLine{name: "trees", detail: home(tree.path) + " stays: " + tree.reason,
+			fix: "settle " + home(tree.path) + " (" + tree.reason + "), then x lane decamp " + home(tree.path) + " --apply"}
+		plan.staying = append(plan.staying, stays)
+		notes = append(notes, stays.detail)
+		trees.fix = cmp.Or(trees.fix, stays.fix)
 	}
 	// the plan names what the sweep takes on --apply, so his yes covers every tree it removes (FRM-729 F)
 	plan.sweepErr = ""

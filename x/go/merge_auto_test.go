@@ -456,7 +456,7 @@ func TestLastCwdReadsPastARowLongerThanTheTail(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "s.jsonl")
 	write(t, path, jsonLines(t, map[string]any{"type": "user", "cwd": "/the/tree"}, map[string]any{"type": "user", "text": strings.Repeat("x", transcriptTail+1)}))
 
-	if got := lastCwdIn(path); got != "/the/tree" {
+	if got, _ := lastCwdIn(path); got != "/the/tree" {
 		t.Errorf("got %q", got)
 	}
 }

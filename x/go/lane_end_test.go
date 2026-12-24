@@ -492,7 +492,7 @@ func TestDecampKeepsAForkBranchMainDoesNotHold(t *testing.T) {
 
 	got := decampIn(t, main, tree, "--apply")
 
-	if got.code != 0 || strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main does not hold") {
+	if got.code != 0 || strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main lacks") {
 		t.Fatalf("exit %d: want the branch kept and named\n%s", got.code, got.stdout)
 	}
 }
@@ -613,7 +613,7 @@ func TestDecampKeepsAForkThatRevertedItsOwnWork(t *testing.T) {
 
 	got := decampIn(t, main, tree, "--apply")
 
-	if strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main does not hold") {
+	if strings.TrimSpace(gitT(t, main, "branch", "--list", "worktree-fork-abc")) == "" || !strings.Contains(got.stdout, "main lacks") {
 		t.Fatalf("exit %d: want the branch kept and named\n%s", got.code, got.stdout)
 	}
 }
@@ -955,5 +955,32 @@ func TestLandedRedsSkipATicketNoSpecHoldsByItsFact(t *testing.T) {
 	}
 	if reds := redsOf(landedPlan{lines: lines}); len(reds) != 2 {
 		t.Errorf("reds = %q, want both red lines of a ticket a spec holds", reds)
+	}
+}
+
+// the doors that drop a branch nobody named ask the same of it
+func TestDecampKeepsAForkBranchStillInUse(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, why string }{{"a stash on it", "a stash names its branch"}, {"an open pr based on it", "#9 is based on it"}, {"nothing", ""}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w := newMergeWorld(t, "script/foo.ts")
+			w.withPackageManager(t, "exit 0")
+			tree := filepath.Join(w.clone, ".claude/worktrees/fork")
+			gitT(t, w.clone, "worktree", "add", "-q", tree, "-b", "worktree-fork-abc", "origin/main")
+			switch c.name {
+			case "a stash on it":
+				write(t, filepath.Join(tree, "readme.txt"), "his half edit\n")
+				gitT(t, tree, "stash")
+			case "an open pr based on it":
+				w.hub.pages[repoPath+"/pulls"] = `[{"number":9}]`
+			}
+
+			got := xIn(t, w.clone, w.env, "lane", "decamp", tree, "--apply")
+
+			if got.code != 0 || exists(tree) || w.onClone(t, "worktree-fork-abc") != (c.why != "") || !strings.Contains(got.stdout, c.why) {
+				t.Errorf("exit %d, tree %v, branch %v, want «%s»\n%s", got.code, exists(tree), w.onClone(t, "worktree-fork-abc"), c.why, got.stdout)
+			}
+		})
 	}
 }

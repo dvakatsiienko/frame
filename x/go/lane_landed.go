@@ -33,6 +33,8 @@ type landedPlan struct {
 	archive string
 	main    string
 	clean   []laneTree
+	// the lane's trees that stay, a line each: one line for them all drops with its clean tree when the list does not read again
+	staying []landedLine
 	// the merged line, the first one printed; --apply runs only past it
 	merged landedLine
 	noSpec bool
@@ -242,7 +244,9 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		lines := []landedLine{{name: "landed", detail: "every step above ran, and the list did not read again: " + why, fix: landedAgain(plan.id, flags)}}
 		// a red line this verb's own --apply settles is settled by now; any other stood before and stands still
 		for _, line := range plan.lines {
-			if !line.ok && line.name != "branch" && !(strings.HasPrefix(line.fix, "x lane landed ") && strings.HasSuffix(line.fix, " --apply")) {
+			if line.name == "trees" && len(plan.staying)+len(plan.clean) > 0 {
+				lines = append(lines, plan.staying...)
+			} else if line.isChore || !line.ok && line.name != "branch" && !(strings.HasPrefix(line.fix, "x lane landed ") && strings.HasSuffix(line.fix, " --apply")) {
 				lines = append(lines, line)
 			}
 		}
