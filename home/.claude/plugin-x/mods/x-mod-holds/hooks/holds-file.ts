@@ -53,8 +53,14 @@ export async function readHolds(
   $: EngineInterface,
   path: string,
 ): Promise<HoldsFile | undefined> {
+  const text = await $.fs.read(path).catch(() => undefined);
+
+  return text === undefined ? undefined : parseHolds(text);
+}
+
+export function parseHolds(text: string): HoldsFile | undefined {
   try {
-    const f = JSON.parse(await $.fs.read(path)) as Partial<HoldsFile>;
+    const f = JSON.parse(text) as Partial<HoldsFile>;
 
     return {
       holder: isObject(f?.holder) ? (f.holder as Holder) : null,
