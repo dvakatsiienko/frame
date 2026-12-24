@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T16:14:32Z'
+updated_date: '2026-12-24T16:33:35Z'
 field_updated_at:
-  content: '2026-12-24T16:14:32.621Z'
+  content: '2026-12-24T16:33:35.597Z'
 labels:
   - m
 dependencies: []
@@ -94,4 +94,16 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 PK-509:W22 (2026-12-24 18:12, dima): for the vellum redesign it would be good to have a fully synced FTR file, so the designer knows what I have there and draws all of it correctly. Does the lane maintain the FTR, is it synced? ❓ And the other essentials too, like domain modeling.
 
 PK-509:W23 (2026-12-24 18:12, dima): find all possible old attempts to draw me a CV: at least a design battle in the app we use for prototypes, maybe other places. Only the «cv website v2» canvas (hi tech, red) is relevant, everything before it is obsolete; I cleared all the artifacts on my side.
+
+PK-509:W24 (2026-12-24 18:29, dima, on walking vellum's feature list and refreshing its product page before the redesign): yes, please.
+
+PK-509:W25 (2026-12-24 18:29, dima): in the last few days a pretty large amount of stuff happened without me and I didn't catch up with most of it. On vellum I only clicked around the loupe part while designing the CV with the designer and gave a few fixes; I didn't touch the blueprint canvas at all, so vellum is pretty much unsteered.
+
+PK-509:W26 (2026-12-24 18:29, dima): I'll want quite a lot of fixes there, the explainers above all: many parts are overexplained, small stuff like the designer's states and the texts on what each button does. I want to trim this down.
+
+PK-509:W27 (2026-12-24 18:29, dima): overall, lots of small fixes: I'll pass through them and send them to you. After that is a good time to redesign, so the FTR should be synced, and the designer has a clear and precise picture of what to design for the vellum look v2.
+
+PK-509:W28 (2026-12-24 18:29, dima): keep the five boards marked «old», for history; I may delete them later. I really like the designs we made for the CV website v2 and want to reuse them in vellum, or have some evolution of them there. Keep the calm look for now too.
+
+closes when: the talk of 25 Dec is held and each wish has its ticket
 <!-- SECTION:NOTES:END -->

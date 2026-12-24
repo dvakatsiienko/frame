@@ -1,12 +1,13 @@
 ---
 id: PK-511
 title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T12:23:57Z'
+updated_date: '2026-12-24T16:33:36Z'
 field_updated_at:
-  content: '2026-12-24T12:23:57.398Z'
+  content: '2026-12-24T16:33:36.081Z'
+  status: '2026-12-24T16:33:36.081Z'
 labels:
   - m
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 101000
 workflow_history:
   - at: '2026-12-24T09:55:42Z'
     status: open
+  - at: '2026-12-24T16:33:36Z'
+    from: open
+    status: done
 ---
 
 ## Description
@@ -166,4 +170,8 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W56 (2026-12-24 14:19, dima): ❓ are you fully tail-free now, and did we plan and solve everything solvable? If yes, tell your state, and whether anything wants me in the nearest time: I go AFK for a couple of hours.
 
 - 14:22 crow: the 70 % cut may work only from each thread's next start; running threads count on 60 % until one is seen past it (for dima's return batch)
+
+PK-511:W57 (2026-12-24 18:29, dima): ❓ is PK-511 fully done? I spotted that you keep forgetting to close pocket items; fix your habit please.
+ticket: FRM-792, FRM-793, FRM-794
+close: 2026-12-24 — the retro, the research and the plan are done and told; the fixes live in the three tickets, the updates list landed with FRM-786, W55 (a wider wind window) is read at the 31 Dec recount
 <!-- SECTION:NOTES:END -->
