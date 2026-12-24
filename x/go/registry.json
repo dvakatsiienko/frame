@@ -3,6 +3,7 @@
     {
       "example": "x lane commit msg.txt -- notes.txt",
       "gist": "git through the worktree gate",
+      "headings": ["code to main", "review", "a lane's record"],
       "name": "lane"
     },
     {
@@ -155,6 +156,7 @@
           "value": "path"
         }
       },
+      "heading": "code to main",
       "name": "lane commit",
       "needsApply": false,
       "purpose": "commit only the named paths, print the sha; on main their ci jobs run first; ends a branch's merge; --repo <path> too",
@@ -190,6 +192,7 @@
           "type": "boolean"
         }
       },
+      "heading": "code to main",
       "name": "lane push",
       "needsApply": true,
       "purpose": "push HEAD's sha to its branch and read the remote back; a frame worktree pushes from the main checkout",
@@ -207,6 +210,7 @@
           "name": "body-file"
         }
       ],
+      "heading": "code to main",
       "name": "lane pr-open",
       "needsApply": true,
       "purpose": "open a pr from the pushed branch onto main as the x-codie-cc app",
@@ -221,6 +225,7 @@
           "value": "sha"
         }
       },
+      "heading": "code to main",
       "name": "lane rebase-main",
       "needsApply": true,
       "purpose": "rebase a codie/* branch onto origin/main, push it with a lease on the sha read back; no merge commit",
@@ -253,6 +258,7 @@
           "value": "base"
         }
       },
+      "heading": "review",
       "name": "lane verify-tree",
       "needsApply": false,
       "purpose": "add a seeded worktree of a pr's head or a main sha; --revert proves its new tests red on base's source",
@@ -269,6 +275,7 @@
       ]
     },
     {
+      "heading": "code to main",
       "name": "lane merge-main",
       "needsApply": false,
       "purpose": "fetch and merge origin/main into this branch; a conflict prints the files and stops",
@@ -276,6 +283,7 @@
       "steps": ["fetch", "merge"]
     },
     {
+      "heading": "a lane's record",
       "name": "lane unlock",
       "needsApply": false,
       "purpose": "decrypt the git-crypt files of a worktree that holds ciphertext, so staging stops dying",
@@ -289,6 +297,7 @@
           "name": "path"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane seed",
       "needsApply": false,
       "purpose": "seed a hand-made frame worktree like EnterWorktree does: git-crypt unlock, mod types, install",
@@ -316,6 +325,7 @@
           "type": "boolean"
         }
       },
+      "heading": "a lane's record",
       "name": "lane decamp",
       "needsApply": true,
       "purpose": "remove a linked worktree and a fork's branch main holds, then point the shared lefthook shims back at the main checkout",
@@ -361,6 +371,7 @@
           "value": "sid"
         }
       },
+      "heading": "a lane's record",
       "name": "lane dispatch",
       "needsApply": true,
       "purpose": "write a lane's dispatch marks on its signed or quick tickets; refuses an unsealed chunk; a re-run writes only new ones",
@@ -390,6 +401,7 @@
           "value": "path"
         }
       },
+      "heading": "a lane's record",
       "name": "lane landed",
       "needsApply": true,
       "purpose": "print a merged lane's after-merge chores, met or red; --apply ticks its closing slice, archives the spec, decamps trees",
@@ -423,6 +435,7 @@
           "name": "plan"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane plan-steps",
       "needsApply": false,
       "purpose": "list a lane plan's numbered steps, each done or open, its text and its ticket, as the glide card draws them; no network"
@@ -434,6 +447,7 @@
           "name": "lane"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane show",
       "needsApply": false,
       "purpose": "print one lane's scope, mode, ticket, coordinator and members by session id, derived from its live threads' records",
@@ -453,6 +467,7 @@
           "name": "url"
         }
       ],
+      "heading": "a lane's record",
       "name": "lane app-link",
       "needsApply": false,
       "purpose": "put your running app's link on your lane's glide card; it leaves by itself once the server stops",
@@ -480,6 +495,7 @@
           "value": "session id"
         }
       },
+      "heading": "a lane's record",
       "name": "lane takeover",
       "needsApply": false,
       "purpose": "move a lane's coordinator to another clio or tilde session, so its members' alarms and its unread messages reach it",
@@ -495,6 +511,7 @@
           "name": "pr"
         }
       ],
+      "heading": "review",
       "name": "lane review",
       "needsApply": true,
       "purpose": "re-request a ci review that judged an older commit than the pr head; at the 1-round cap, name dima's label instead",
@@ -516,6 +533,7 @@
         }
       },
       "hidden": true,
+      "heading": "a lane's record",
       "name": "lane gate",
       "needsApply": false,
       "purpose": "commit-msg door: contract, skill growth and FTR.md checks; --held lints a local layer's verb purposes",
@@ -536,6 +554,7 @@
           "name": "body-file"
         }
       ],
+      "heading": "code to main",
       "name": "lane pr-body",
       "needsApply": true,
       "purpose": "write a file as the body of the numbered pr as the x-codie-cc app, then read it back",
@@ -589,9 +608,10 @@
           "type": "boolean"
         }
       },
+      "heading": "code to main",
       "name": "lane land-on-main",
       "needsApply": true,
-      "purpose": "land a pr once clean, green and closed, else name the wait; or fast-forward main to a branch with no pr, and push it",
+      "purpose": "land a pr or a branch on main, or name what it waits on; a pr needs a clean, green checks and closed threads",
       "steps": [
         "pr",
         "layers",

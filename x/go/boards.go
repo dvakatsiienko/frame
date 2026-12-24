@@ -116,17 +116,20 @@ func tableBoard(members []Verb) string {
 		if group == nil {
 			continue
 		}
-		b.rows = append(b.rows, "")
-		for i, verb := range group {
-			chip := ""
-			if i == 0 {
-				chip = ui.chip(family)
+		chip := ui.chip(family)
+		for _, headed := range underHeadings(group) {
+			b.rows = append(b.rows, "")
+			if headed.heading != "" {
+				b.rows = append(b.rows, strings.Repeat(" ", widths[0])+ui.label.Render(headed.heading))
 			}
-			cells := []string{chip, ui.verb(family, verb.Short()), ui.fg.Render(gist(verb.Purpose))}
-			if !narrow {
-				cells = append(cells, ui.dim.Render(takes(verb)))
+			for _, verb := range headed.members {
+				cells := []string{chip, ui.verb(family, verb.Short()), ui.fg.Render(gist(verb.Purpose))}
+				chip = ""
+				if !narrow {
+					cells = append(cells, ui.dim.Render(takes(verb)))
+				}
+				b.rows = append(b.rows, columns(widths, cells...)...)
 			}
-			b.rows = append(b.rows, columns(widths, cells...)...)
 		}
 	}
 	return b.String()
@@ -157,10 +160,16 @@ func familyBoard(family string, members []Verb) string {
 	}
 
 	add("usage", [][2]string{{"x " + family + " " + ui.verb(family, "<verb>") + " [flags]", ""}})
-	var verbRows, flagRows [][2]string
+	for _, group := range underHeadings(members) {
+		var rows [][2]string
+		for _, verb := range group.members {
+			rows = append(rows, [2]string{ui.verb(family, cmp.Or(verb.Short(), verb.Name)), ui.fg.Render(gist(verb.Purpose))})
+		}
+		add(cmp.Or(group.heading, "verbs"), rows)
+	}
+	var flagRows [][2]string
 	seen := map[string]bool{}
 	for _, verb := range members {
-		verbRows = append(verbRows, [2]string{ui.verb(family, cmp.Or(verb.Short(), verb.Name)), ui.fg.Render(gist(verb.Purpose))})
 		for _, name := range append(verb.OwnFlags(), globalFlagNames...) {
 			if seen[name] || name == "help" || (name == "apply" && !verb.NeedsApply) {
 				continue
@@ -169,7 +178,6 @@ func familyBoard(family string, members []Verb) string {
 			flagRows = append(flagRows, [2]string{ui.verb(family, "--"+name), ui.fg.Render(gist(verb.Flags[name].Description))})
 		}
 	}
-	add("verbs", verbRows)
 	add("flags", flagRows)
 	exitRows := exitLines()
 	if isNarrow() {

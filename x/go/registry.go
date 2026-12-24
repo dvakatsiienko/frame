@@ -36,8 +36,10 @@ type FlagSpec struct {
 }
 
 type Verb struct {
-	Name       string              `json:"name"`
-	Purpose    string              `json:"purpose"`
+	Name    string `json:"name"`
+	Purpose string `json:"purpose"`
+	// one of the family's Headings, for a family that has them
+	Heading    string              `json:"heading,omitempty"`
 	Args       []ArgSpec           `json:"args"`
 	Flags      map[string]FlagSpec `json:"flags"`
 	NeedsApply bool                `json:"needsApply"`
@@ -57,6 +59,8 @@ type Family struct {
 	Name    string `json:"name"`
 	Gist    string `json:"gist"`
 	Example string `json:"example"`
+	// what its verbs are for, in the order its board and its json print them
+	Headings []string `json:"headings,omitempty"`
 	// a proxying family's passthrough when no verb fits, and whose token its verbs act with
 	RawDoor  string `json:"rawDoor,omitempty"`
 	Identity string `json:"identity,omitempty"`
@@ -244,4 +248,30 @@ func lintPurpose(verb Verb) []string {
 		problems = append(problems, "purpose uses a vague word — name the effect")
 	}
 	return problems
+}
+
+type headedVerbs struct {
+	heading string
+	members []Verb
+}
+
+// underHeadings groups one family's verbs in its headings' order; a verb whose heading is none of them stands last, under none, so a call
+// never loses it, and the registry's test reds
+func underHeadings(members []Verb) (groups []headedVerbs) {
+	if len(members) == 0 {
+		return nil
+	}
+	headings := familyOf(members[0].Family()).Headings
+	for _, heading := range append(slices.Clone(headings), "") {
+		group := headedVerbs{heading: heading}
+		for _, verb := range members {
+			if verb.Heading == heading || heading == "" && !slices.Contains(headings, verb.Heading) {
+				group.members = append(group.members, verb)
+			}
+		}
+		if group.members != nil {
+			groups = append(groups, group)
+		}
+	}
+	return groups
 }

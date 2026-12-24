@@ -17,6 +17,7 @@
   "verbs": [
     {
       "hidden": true,
+      "heading": "code to main",
       "name": "lane restack",
       "needsApply": true,
       "purpose": "merge each lower layer of this branch's stack up into the next and push each moved one; hidden, plain is the default",
@@ -27,6 +28,7 @@
     },
     {
       "hidden": true,
+      "heading": "code to main",
       "name": "lane stack link",
       "needsApply": true,
       "purpose": "link this branch's layers (<branch>, -2, -3 on origin) into a github stack, bottom-up; hidden, plain is the default",
@@ -35,6 +37,7 @@
     },
     {
       "hidden": true,
+      "heading": "code to main",
       "name": "lane stack view",
       "needsApply": false,
       "purpose": "print the github stack this branch's pr sits in, bottom-up, with each pr and state; hidden, plain is the default",

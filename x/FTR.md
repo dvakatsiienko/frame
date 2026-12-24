@@ -56,6 +56,7 @@
   - given any family, a hidden one (`trace`) included
   - when `x <family>` runs with no verb
   - then it draws that family's rows of the `x --all` table, titled with its chip and purpose; `x <family> --help` still draws the family help (usage, flags, exit codes, an example); a hidden family still stays out of the overview and completion
+  - given bare `x lane`, its `--help` or `--json`, then every shown verb stands under one of its family's headings: code to main, review, a lane's record; a lane row with none reds the registry's test, never a call (FRM-786; proof: go/registry_headings_test.go)
 - ✅ a ported verb's old door stays dead
   - given a registry entry whose `replaces:` names a file or a script name
   - when `go test` runs

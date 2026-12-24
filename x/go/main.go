@@ -666,9 +666,14 @@ func overview(m mode, words []string, all bool) error {
 		groups := ordered{}
 		for _, family := range familyList {
 			var members []ordered
-			for _, verb := range matched {
-				if verb.Family() == family.Name {
-					members = append(members, ordered{{"name", verb.Name}, {"purpose", verb.Purpose}})
+			ofFamily := slices.DeleteFunc(slices.Clone(matched), func(v Verb) bool { return v.Family() != family.Name })
+			for _, group := range underHeadings(ofFamily) {
+				for _, verb := range group.members {
+					row := ordered{{"name", verb.Name}, {"purpose", verb.Purpose}}
+					if group.heading != "" {
+						row = append(ordered{{"heading", group.heading}}, row...)
+					}
+					members = append(members, row)
 				}
 			}
 			if members != nil {
