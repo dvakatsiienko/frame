@@ -56,16 +56,16 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 
 ## the merge gate
 
-- the door is `x lane merge-auto <pr>`; it waits for ci and names why; `--apply` lands → [watching.md](watching.md), `docs/knowledge/pr-flow.md` § core
+- the door is `x lane land-on-main <pr | branch>`: it names what it waits on, `--apply --wait-ci` lands → [watching.md](watching.md), `docs/knowledge/pr-flow.md` § core
 - the gate needs: sixth sense clean on the head sha, checks green, mergeable, review threads closed, the deploy Ready (no run is never green)
 - a memory pr needs one wishkeeper read comment on the head: `github-token-wrap pr comment <n> --body "wishkeeper read <head sha>: <n> findings"`
-- the unread check: `x lane merge-auto` refuses while the merging session, or the lane's coordinator, has an unread message from that lane's own members
+- the unread check: `x lane land-on-main` refuses while the merging session, or the lane's coordinator, has an unread message from that lane's own members
 - a held warning or ask counts; a quiet-comms logged turn-end note (a `[progress]` or `[done]` logged, never held) does not
 - clear the check by reading: one turn of the unread session, then the same call passes
 - the check fails closed: no ledger or no session id for the merger refuses with that reason, never a pass
 - the override, a self-edit and the brake: `docs/knowledge/pr-flow.md` § core; the unread check holds even under his override; risky paths are named in the look card
-- a quick lane has no merge: its land is `x lane landed <ticket> --apply`, which runs the same unread check before its stamp
-- a stack lands from its top pr: `x lane merge-auto <top pr> --apply` gates every layer
+- a quick lane's codie lands its own branch; its close is `x lane landed <ticket> --apply`, with the same unread check
+- a stack lands from its top pr: `x lane land-on-main <top pr> --apply` gates every layer
 - a fix round resolves the look card at once; a new one goes up when ready again → clio only: `memory/craft-fleet-flow.md` stage 9
 
 ## land and close

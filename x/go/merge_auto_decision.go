@@ -35,7 +35,7 @@ type mergeDecision struct {
 	layered   bool
 	heads     map[string]string // a stack's every gated head, pr → sha
 	signs     map[string]chunkSign
-	dimaOK    bool // --dima-ok named this pr; x-mod-guard proved it against his last typed prompt
+	dimaOK    bool // --dima-ok named this pr, taken as typed: nothing proves his word behind it
 	landed    string
 	headRef   string
 	holds     []string

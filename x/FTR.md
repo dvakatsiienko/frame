@@ -353,7 +353,7 @@
   - known gap: which ticket is read comes from the pr's branch name or body, both codie's to write, so nothing binds a pr to the chunk it names; sixth sense checks the pr against its chunk (accepted for the mvp, clio, FRM-423 pr 0)
 - ⬜ a self-edit with no pre-approved sign merges on dima's typed word
   - given a verifier-clean self-edit pr whose chunk holds no pre-approved sign
-  - when `x lane land-on-main <pr> --apply --dima-ok <pr>` runs and x-mod-guard let it through, which it does only when dima's own last typed prompt names that pr (`x-mod-guard/FTR.md`, the dima-ok-flag line)
+  - when `x lane land-on-main <pr> --apply --dima-ok <pr>` runs, taken as typed: nothing proves the flag, so it is typed only on dima's own prompt or tick naming that pr
   - then it merges, and the envelope's `sign` says it was dima's word; on a stack it covers every layer under the pr
   - given no `--dima-ok`, then the wait names the exact command; given `--dima-ok` naming another pr, then it exits 2 before any call; given the brake on, then it waits whatever the word says
   - decision: x trusts a flag that reached it — only the mod reads dima's last typed prompt, so the proof lives in the guard (FRM-423 grill, o140)
@@ -370,7 +370,7 @@
   - decision: any caller may land while it's on: the crew contract, never this door, keeps a codie from merging (dima, 2026-11-07)
   - decision: a pr onto another pr's branch with no linked stack still waits: a merge there lands in a dead end, never on main (FRM-524)
 - ⬜ on a lane with no sixth sense, `--dima-ok` is the merge's one door (FRM-511, o36)
-  - given a ticket whose dispatch names no sixth sense and no clean in the store, when `x lane land-on-main <pr> --apply --dima-ok <pr>` runs and x-mod-guard let it through, then the sixth-sense check passes naming his word and the merge goes on; without the flag it waits
+  - given a ticket whose dispatch names no sixth sense and no clean in the store, when `x lane land-on-main <pr> --apply --dima-ok <pr>` runs, then the sixth-sense check passes naming his word and the merge goes on; without the flag it waits
   - given a sixth sense on the dispatch, no dispatch, one taken back, a ticket that does not read, a clean on another head or a store that does not parse, then the flag opens nothing and the wait says why
 - ⬜ only the real clean store and hold record open the gate (FRM-511): `X_VERIFIED`, `X_STATE`'s hold record, `X_DEV_BUILD` and `X_NOW` count in the test binary alone, a set `X_TEST` on a real one changes nothing; given `X_LINEAR_URL` set on a real binary, then no sign reads, so a forged one pre-approves no self-edit
 - ⬜ a held pr merges only on dima's word (FRM-511)
@@ -466,7 +466,7 @@
   - given a stack merge submit github answers with no 2xx, or never answers, when land-on-main sends it, then it calls the gated head unverified on stderr, exits 1 naming the release and turns the brake on the same way; only a 404 (no async merge in the repo) refuses with no brake (dima, o195)
   - given github refuses the `merge-brake` label, then the brake goes on from this mac's own record (`<state>/merge-brake/<owner>_<repo>.json`), which every land-on-main run reads beside the label, and the run exits 1 naming the hand label step; a record it cannot read holds the brake on
   - decision: both spots fail closed — a refused label or a result with no head never leaves the brake off (dima, o194)
-  - given dima looked, when `x lane land-on-main <pr> --release-brake --dima-ok <pr>` runs, then the label and this mac's record for that pr come off and nothing merges; without `--dima-ok` it exits 2, and x-mod-guard lets the flag through only on his typed prompt naming the pr (FRM-423 grill, o142)
+  - given dima looked, when `x lane land-on-main <pr> --release-brake --dima-ok <pr>` runs, then the label and this mac's record for that pr come off and nothing merges; without `--dima-ok` it exits 2, and x-mod-guard runs it only on his tick quoting the whole command (FRM-423 grill, o142)
   - given `-tags nostacks`, then `go build` and `go vet` pass, which `bun x-go:gate` proves on every run (FRM-422)
   - decision: an add-on behind `//go:build !nostacks`, reaching core only through `laneAddOn`, its verbs hidden from the overview (FRM-404)
   - given a stack whose lower layer moved, when `x lane restack --apply` runs on any layer, then each lower layer is merged up into the next, bottom-up, and every moved layer is pushed as a fast-forward of the sha read, never forced; a conflict pushes the layers under it, then stops on that layer mid-merge naming the files and the rerun; a dirty tree, a stopped rebase or merge, a bottom layer whose local copy differs from origin, or an upper layer another worktree holds refuses before any merge

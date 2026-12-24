@@ -83,7 +83,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 ## every pr, both repos
 
 - **sixth sense**: our verifier says the work is clean
-- **merge-auto**: all of the above hold, then it merges (`x lane merge-auto`)
+- **land-on-main**: all of the above hold, then it merges (`x lane land-on-main`)
 - **landed**: the after-merge chores are done (`x lane landed`)
 
 ## run by hand

@@ -152,7 +152,7 @@ next to an id in the body. Say the hash.
 - in a shared tree, push the sha you counted — `git push origin <sha>:<branch>` — never the moving
   `HEAD`.
 - commit only the paths the plan names, never `git add -A`: a shared tree holds other sessions' work.
-- in frame and bytes commit through `x lane commit msg.txt -- <paths>`, never a raw
+- in frame and bytes commit through `x lane commit [--push] msg.txt -- <paths>`, never a raw
   `git commit -- <paths>`, which also takes those files' unstaged hunks: it formats exactly those
   paths before staging, so a Bash-written file never meets the hook's format refusal.
 

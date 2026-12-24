@@ -176,7 +176,7 @@ jobs:
           list=$(grep -rhoE '^func Test[A-Z][A-Za-z0-9_]*' --include='*_test.go' x/go | cut -c6- | sort | awk 'NR % 2' | paste -sd '|' -)
           bun run x-go:test ${{ matrix.flag }} "^($list)\$"
 
-  # branch protection and x lane merge-auto read these two names; a half that failed, was cancelled or never ran reds its own
+  # branch protection and x lane land-on-main read these two names; a half that failed, was cancelled or never ran reds its own
   tested:
     name: check + typecheck + test
     needs: [check, test]

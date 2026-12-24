@@ -575,7 +575,7 @@
           "type": "boolean"
         },
         "dima-ok": {
-          "description": "dima's word on a self-edit with no pre-approved sign or on a held pr: the same pr number, which x-mod-guard lets through only when his last typed prompt names it; a merge it never lifts the brake for, a --release-brake or --release-hold it releases",
+          "description": "dima's word on a self-edit with no pre-approved sign or on a held pr: the same pr number, taken as typed and proven by nothing, so only his prompt or tick naming that pr is a reason to type it; a merge it never lifts the brake for, a --release-brake or --release-hold it releases",
           "type": "string",
           "value": "pr"
         },

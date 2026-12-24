@@ -398,7 +398,7 @@ func TestMergeAutoReadsTheSignFromLinearNeverThePr(t *testing.T) {
 	}
 }
 
-// --dima-ok trusts what reached it: x-mod-guard refuses the flag unless dima's last prompt names the pr
+// --dima-ok is trusted as typed: no guard proves his word behind it
 func TestMergeAutoLandsASelfEditOnDimasTypedWord(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "x/go/merge_auto.go")
