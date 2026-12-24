@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 )
 
 // the bump is written before the holds and the gates read the paths, and its undo puts it back on any stop before the
@@ -31,6 +34,26 @@ func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (b
 	return bumped, paths, err
 }
 
+// undoOnCut takes the bump back when a call is cut while its tests wait and run, minutes in which no commit of its own can land; stop
+// ends the watch
+func (h *heldBump) undoOnCut() (stop func()) {
+	if h.drop == nil {
+		return func() {}
+	}
+	cut := make(chan os.Signal, 1)
+	signal.Notify(cut, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		if _, isCut := <-cut; isCut {
+			h.undo()
+			os.Exit(130)
+		}
+	}()
+	return func() {
+		signal.Stop(cut)
+		close(cut)
+	}
+}
+
 // undo takes the bump back once; a landed one is in HEAD and stays
 func (h *heldBump) undo() {
 	if h.drop != nil {
@@ -44,8 +67,8 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		r.skip("bump", "refresh")
 		return nil, paths, func() {}, nil
 	}
-	var was []byte
-	var index string
+	var was, ours []byte
+	var index, inHead string
 	if err := r.Step("bump", "the plugin's patch version", func() (string, error) {
 		b, said, err := planBump(tree, call.bumpName)
 		if err != nil {
@@ -60,6 +83,10 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		if err := writeVersion(b.manifest, b.from, b.to); err != nil {
 			return "", err
 		}
+		if ours, err = os.ReadFile(b.manifest); err != nil {
+			return "", err
+		}
+		inHead = headBlob(tree, b.manifest)
 		bumped = &b
 		return said, nil
 	}); err != nil {
@@ -70,6 +97,10 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		paths = append(paths, rel)
 	}
 	return bumped, paths, func() {
+		// a peer's version since then, on the disk or in HEAD, is no bump of ours to take back
+		if now, err := os.ReadFile(bumped.manifest); err != nil || !bytes.Equal(now, ours) || headBlob(tree, bumped.manifest) != inHead {
+			return
+		}
 		_ = os.WriteFile(bumped.manifest, was, 0o644)
 		if call.dry {
 			return
@@ -83,4 +114,10 @@ func bumpForCommit(r *Run, tree string, call commitCall, paths []string) (bumped
 		}
 		_, _ = git("reset", "-q", "--", rel)
 	}, nil
+}
+
+func headBlob(tree, file string) string {
+	rel, _ := filepath.Rel(tree, file)
+	blob, _ := gitIn(tree, "rev-parse", "-q", "--verify", "HEAD:"+filepath.ToSlash(rel))
+	return blob.out
 }

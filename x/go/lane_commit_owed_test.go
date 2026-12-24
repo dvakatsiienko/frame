@@ -51,7 +51,8 @@ func TestCommitRunsTheModTestsItOwesOnce(t *testing.T) {
 		saw, says                        string
 	}{
 		{"green", "", "", "", true, ranOnce, ""},
-		{"red", "", "echo '(fail) a row that broke'; exit 1", "", false, "left\ntests /" + modsTests + " --commit plug/skill.md", "(fail) a row that broke"},
+		{"red", "", "echo '(fail) a row that broke'; exit 1", "", false, "left\ntests /" + modsTests + " --commit plug/skill.md", "did not pass"},
+		{"the turn never comes", "", "echo 'gate-queue: deadline passed, nothing ran'; exit 75", "", false, "left\ntests /" + modsTests + " --commit plug/skill.md", "waited for the long turn past its deadline"},
 		{"another check is red", "│ typecheck › exit status 1\n  no", "", "", false, "left", "typecheck"},
 		{"a clock read beside it", "plug: a clock read outside $.clock", "", "", false, "left", "a clock read"},
 		{"the message is red too", "", "", "#!/bin/sh\necho no such words\nexit 1\n", false, "left", "no such words"},
@@ -109,5 +110,47 @@ func TestCommitKeepsItsBumpThroughTheTestsItOwes(t *testing.T) {
 				t.Errorf("exit %d, want version %s on the disk and in HEAD\n%s\n%s", got.code, c.version, held, got.stdout)
 			}
 		})
+	}
+}
+
+// the tests take minutes: a peer's own version of the manifest, landed or not yet, is no bump of this call's to take back
+func TestCommitLeavesAPeersVersionWhenItsOwedTestsAreRed(t *testing.T) {
+	t.Parallel()
+	const manifest = "plug/.claude-plugin/plugin.json"
+	const peers = "sed -i.bak s/1.2.4/1.2.9/ " + manifest + "; rm " + manifest + ".bak; "
+	for name, c := range map[string]struct{ tests, disk, head string }{
+		"committed":     {peers + "git commit -q --no-verify -m peer -- " + manifest + "; exit 1", "1.2.9", "1.2.9"},
+		"on the disk":   {peers + "exit 1", "1.2.9", "1.2.3"},
+		"our own bytes": {"git commit -q --no-verify -m peer -- " + manifest + "; exit 1", "1.2.4", "1.2.4"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir, _, _, env := pluginFixture(t)
+			w := newOwedWorld(t, dir, env("1.2.4"), c.tests)
+			write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
+
+			got := xIn(t, dir, w.env, "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
+
+			disk, head := read(t, filepath.Join(dir, manifest)), gitT(t, dir, "show", "HEAD:"+manifest)
+			if got.code == 0 || !strings.Contains(disk, c.disk) || !strings.Contains(head, c.head) {
+				t.Errorf("exit %d, disk %s, HEAD %s, want %s and %s\n%s", got.code, disk, head, c.disk, c.head, got.stdout)
+			}
+			if staged := gitT(t, dir, "diff", "--cached", "--name-only"); staged != "" {
+				t.Errorf("left staged: %q", staged)
+			}
+		})
+	}
+}
+
+func TestACutCommitTakesItsBumpBack(t *testing.T) {
+	t.Parallel()
+	dir, _, _, env := pluginFixture(t)
+	w := newOwedWorld(t, dir, env("1.2.4"), "kill -TERM $PPID; sleep 5")
+	write(t, filepath.Join(dir, "plug/skill.md"), "a changed mod\n")
+
+	got := xIn(t, dir, w.env, "lane", "commit", "--bump", "demo", message(t), "--", "plug/skill.md")
+
+	if disk := read(t, filepath.Join(dir, "plug/.claude-plugin/plugin.json")); got.code != 130 || !strings.Contains(disk, "1.2.3") || !strings.Contains(w.saw(t), "tests ") {
+		t.Errorf("exit %d, disk %s, want 130 with the bump taken back\n%s", got.code, disk, got.stdout)
 	}
 }

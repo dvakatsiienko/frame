@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"syscall"
@@ -305,6 +306,7 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 
 const (
 	swapUncompiled = "the swap does not compile: "
+	swapUnvetted   = "the swap compiles but go vet refuses it: "
 	swapUnloaded   = "the swap does not load: "
 	modInvalid     = "the mod does not validate: "
 	fixSwap        = "fix the replacement for "
@@ -314,7 +316,7 @@ const (
 func swapsToFix(file string, rows []pairRow) string {
 	var pairs []string
 	for _, row := range rows {
-		if strings.HasPrefix(row.Why, swapUncompiled) || strings.HasPrefix(row.Why, swapUnloaded) || strings.HasPrefix(row.Why, modInvalid) {
+		if strings.HasPrefix(row.Why, swapUncompiled) || strings.HasPrefix(row.Why, swapUnvetted) || strings.HasPrefix(row.Why, swapUnloaded) || strings.HasPrefix(row.Why, modInvalid) {
 			pairs = append(pairs, row.Pair)
 		}
 	}
@@ -587,6 +589,9 @@ func judgeMutant(got redRun) pairRow {
 	switch {
 	case load != "":
 		if line := goCompileLine.FindString(got.log); line != "" && slices.ContainsFunc(read.loads, goUnbuilt.MatchString) {
+			if vetted := goVetLine.FindStringSubmatch(got.log); vetted != nil && vetted[1] == line {
+				return pairRow{Verdict: verdictBroken, Why: swapUnvetted + line}
+			}
 			return pairRow{Verdict: verdictBroken, Why: swapUncompiled + line}
 		}
 		return pairRow{Verdict: verdictBroken, Why: swapUnloaded + load}
@@ -726,14 +731,15 @@ func (g *goHarness) run(content []byte) (redRun, error) {
 	c.Dir = g.dir
 	c.Env = append(os.Environ(), "GOFLAGS="+strings.TrimSpace(os.Getenv("GOFLAGS")+" -overlay="+overlay))
 	got := runTestCmd(c)
-	// go's parser names the overlay's own file, which is gone once the call ends
+	// go's parser names the overlay's own file, whole or from the dir it runs in, and that file is gone once the call ends
+	overlaid := regexp.MustCompile(`\S*` + regexp.QuoteMeta(filepath.Base(g.scratch)+"/"+filepath.Base(mutant)))
 	shown := g.file
 	if cwd, err := os.Getwd(); err == nil {
 		if rel, err := filepath.Rel(cwd, g.file); err == nil {
 			shown = rel
 		}
 	}
-	return redRun{ok: got.ok, log: strings.ReplaceAll(got.log, mutant, shown)}, nil
+	return redRun{ok: got.ok, log: overlaid.ReplaceAllLiteralString(got.log, shown)}, nil
 }
 
 // a mod runs as `x mods edit test` runs it: the mod copied off the tree, validated, then claude plugin test on the copy

@@ -201,3 +201,22 @@ func TestARefusedCommitPutsBackATypedNameWithBracketsAlone(t *testing.T) {
 		t.Fatalf("staged %q, want the peer's alone", staged)
 	}
 }
+
+// `git add -N` says a new file is coming: a refusal that put it back as a staged empty file would hand the next commit one
+func TestARefusedCommitKeepsAnIntentToAdd(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	write(t, filepath.Join(dir, "empty.txt"), "")
+	gitT(t, dir, "add", "empty.txt")
+	write(t, filepath.Join(dir, "new.md"), "new\n")
+	gitT(t, dir, "add", "-N", "new.md")
+	was := gitT(t, dir, "status", "--porcelain")
+	putBack := savedEntries(dir, []string{"new.md", "empty.txt"})
+	gitT(t, dir, "add", ".")
+
+	putBack()
+
+	if now := gitT(t, dir, "status", "--porcelain"); now != was || !strings.Contains(was, "new.md") {
+		t.Fatalf("status %q, want %q", now, was)
+	}
+}

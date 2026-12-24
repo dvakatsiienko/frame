@@ -48,8 +48,12 @@ func runOwedTests(r *Run, owed owedModTests) error {
 		ran, _ := run(owed.tree, nil, "", "bun", append([]string{filepath.Join(owed.tree, modsTests), "--commit"}, owed.paths...)...)
 		lines := nonBlank(ran.log)
 		if !ran.ok {
-			return "", &Fail{Refused: true, Msg: "the mod's tests this commit owes are red — nothing was committed",
-				Next: "fix what the tests say, then " + owed.again, Log: lines[max(0, len(lines)-2*redLinesKept):]}
+			if strings.Contains(ran.log, gateQueueLate) {
+				return "", &Fail{Msg: "the mod's tests this commit owes waited for the long turn past its deadline, nothing ran and nothing was committed",
+					Next: owed.again + ", once the turn is free", Log: lines[max(0, len(lines)-3):]}
+			}
+			return "", &Fail{Refused: true, Msg: "the test run this commit owes its mod did not pass — nothing was committed",
+				Next: "fix what its lines say, then " + owed.again, Log: lines[max(0, len(lines)-2*redLinesKept):]}
 		}
 		return strings.Join(lines[max(0, len(lines)-1):], ""), nil
 	})

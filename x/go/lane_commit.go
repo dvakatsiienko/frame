@@ -22,7 +22,10 @@ func commit(r *Run, args []string, flags Flags) (any, error) {
 	if !isOwed {
 		return done, err
 	}
-	if err := runOwedTests(r, owed); err != nil {
+	uncut := bump.undoOnCut()
+	err = runOwedTests(r, owed)
+	uncut()
+	if err != nil {
 		bump.undo()
 		return nil, err
 	}

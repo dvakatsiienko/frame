@@ -117,11 +117,12 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 			continue
 		}
 		failed = append(failed, job.Name)
-		lines, logErr := failedJobLines(asCodie, api, job.ID)
+		lines, logErr := failedJobLines(asCodie, api, job)
 		if logErr != nil {
 			lines = []string{"its log did not read: " + oneLine(logErr.Error())}
 		}
-		said = append(said, "✗ "+strings.TrimSuffix(job.Name+" › "+job.failedStep(), " › "))
+		step, _ := job.failedStep()
+		said = append(said, "✗ "+strings.TrimSuffix(job.Name+" › "+step, " › "))
 		for _, line := range lines {
 			said = append(said, "  "+line)
 		}

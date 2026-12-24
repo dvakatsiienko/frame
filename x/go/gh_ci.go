@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,50 +13,63 @@ import (
 
 const ciLinesKept = 2 * redLinesKept
 
-var ciStamp = regexp.MustCompile(`^\x{feff}?\d{4}-\d\d-\d\dT[\d:.]+Z ?`)
+var ciStamp = regexp.MustCompile(`^\x{feff}?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)[\d.]*Z ?`)
 
 func isRedConclusion(conclusion string) bool {
 	return !slices.Contains([]string{"success", "skipped", "cancelled", "neutral", ""}, conclusion)
 }
 
-func (job runJob) failedStep() string {
+// failedStep is the job's first red step and the second it ended in, stamped as the job's log stamps its lines
+func (job runJob) failedStep() (name, ended string) {
 	for _, step := range job.Steps {
 		if isRedConclusion(step.Conclusion) {
-			return step.Name
+			return step.Name, strings.TrimSuffix(step.Completed, "Z")
 		}
 	}
-	return ""
+	return "", ""
 }
 
 // failedJobLines are the lines a red job's log says its red in: its failed step's alone, github's own masking on them
-func failedJobLines(as, api string, id int64) ([]string, error) {
+func failedJobLines(as, api string, job runJob) ([]string, error) {
 	var log string
-	if _, err := ghFetch(as, fmt.Sprintf("%s/actions/jobs/%d/logs", api, id), &log); err != nil {
+	if _, err := ghFetch(as, fmt.Sprintf("%s/actions/jobs/%d/logs", api, job.ID), &log); err != nil {
 		return nil, err
 	}
-	lines := redCheck{lines: failedStepLines(log)}.why()
+	_, ended := job.failedStep()
+	lines := redCheck{lines: failedStepLines(log, ended)}.why()
 	return lines[:min(len(lines), ciLinesKept)], nil
 }
 
-// failedStepLines cuts a job's log to the first step github marks with an error: each step opens with its own `Run` group, whose
-// lines are the script and its env, never its print. a log with no such mark is read whole
-func failedStepLines(log string) []string {
-	var step []string
-	isHeading := false
+// failedStepLines cuts a job's log to its failed step, up to the last line github marks with an error: each step opens with its own
+// `Run` group, whose lines are the script and its env, never its print. a step that may fail bears marks too, so of the marked ones
+// it is the last that opened by the second the failed step ended; a log with no mark is read whole
+func failedStepLines(log, ended string) []string {
+	var all, step, failed []string
+	isHeading, isLate := false, false
 	for line := range strings.SplitSeq(ansiColor.ReplaceAllString(log, ""), "\n") {
-		line = ciStamp.ReplaceAllString(strings.TrimRight(line, "\r"), "")
+		line = strings.TrimRight(line, "\r")
+		stamp := ciStamp.FindStringSubmatch(line)
+		line = ciStamp.ReplaceAllString(line, "")
+		said, isMarked := strings.CutPrefix(line, "##[error]")
 		switch {
-		case strings.HasPrefix(line, "##[group]Run "):
-			step, isHeading = nil, true
+		case strings.HasPrefix(line, "##[group]Run "), line == "Post job cleanup.":
+			step, isHeading = nil, line != "Post job cleanup."
+			isLate = ended != "" && stamp != nil && stamp[1] > ended
 		case line == "##[endgroup]":
 			isHeading = false
-		case strings.HasPrefix(line, "##[error]"):
-			return append(step, strings.TrimPrefix(line, "##[error]"))
+		case isMarked:
+			step = append(step, "error: "+said)
+			if !isLate || failed == nil {
+				failed = slices.Clone(step)
+			}
 		case !isHeading:
-			step = append(step, line)
+			step, all = append(step, line), append(all, line)
 		}
 	}
-	return step
+	if failed != nil {
+		return failed
+	}
+	return all
 }
 
 // nameReds gives each red actions job of the list its failed step and that step's lines; a status, or another app's check, has no job
@@ -66,9 +80,10 @@ func nameReds(as, api string, checks []prCheck) {
 		}
 		var job runJob
 		if _, err := ghFetch(as, fmt.Sprintf("%s/actions/jobs/%d", api, check.job), &job); err == nil {
-			checks[i].Step = job.failedStep()
+			checks[i].Step, _ = job.failedStep()
 		}
-		lines, err := failedJobLines(as, api, check.job)
+		job.ID = check.job
+		lines, err := failedJobLines(as, api, job)
 		if err != nil {
 			lines = []string{"its log did not read: " + oneLine(err.Error())}
 		}
@@ -82,6 +97,7 @@ func isFinished(state string) bool {
 
 type headRun struct {
 	ID         int64  `json:"id"`
+	Workflow   int64  `json:"workflow_id"`
 	Name       string `json:"name"`
 	Event      string `json:"event"`
 	Branch     string `json:"head_branch"`
@@ -99,6 +115,14 @@ func rerunFailed(api, pr, branch, sha string) (ordered, error) {
 	}
 	runs = slices.DeleteFunc(runs, func(run headRun) bool {
 		return run.Sha != sha || run.Branch != branch || !strings.HasPrefix(run.Event, "pull_request")
+	})
+	// a head reopened or run by hand holds two runs of one workflow: the newest is its word, and the older one's red is past
+	slices.SortFunc(runs, func(a, b headRun) int { return cmp.Compare(b.ID, a.ID) })
+	seen := map[string]bool{}
+	runs = slices.DeleteFunc(runs, func(run headRun) bool {
+		of := fmt.Sprint(run.Workflow, run.Name, run.Event)
+		defer func() { seen[of] = true }()
+		return seen[of]
 	})
 	nothing := func(why string) (ordered, error) { return ordered{{"started", []string{}}, {"why", why}}, nil }
 	red := []headRun{}

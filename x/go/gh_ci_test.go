@@ -17,7 +17,7 @@ import (
 func TestARedJobsLinesAreItsFailedStepsAlone(t *testing.T) {
 	t.Parallel()
 	log := read(t, "testdata/ci-logs/test-x-red.log")
-	lines := failedStepLines(log)
+	lines := failedStepLines(log, "")
 	said := strings.Join(redCheck{lines: lines}.why(), "\n")
 	for _, want := range []string{"--- FAIL: TestALandingNamesATreeThatStayed", "lane_tree_process_test.go:157: exit 0", "Process completed with exit code 1."} {
 		if !strings.Contains(said, want) {
@@ -29,11 +29,22 @@ func TestARedJobsLinesAreItsFailedStepsAlone(t *testing.T) {
 			t.Errorf("holds %q, which says nothing of the red:\n%s", other, said)
 		}
 	}
-	const two = "##[group]Run a\nenv\n##[endgroup]\na failed soft\n##[group]Run b\nenv\n##[endgroup]\nb's error\n##[error]exit 1\n"
-	if got := failedStepLines(two); !slices.Equal(got, []string{"b's error", "exit 1"}) {
-		t.Errorf("two steps read %q, want the failed one's alone", got)
+	// a step that may fail bears a mark, the failed one bears two, and one that always runs fails after it
+	step := func(second, name string, lines ...string) string {
+		stamp := "2026-12-24T04:07:" + second + ".1Z "
+		return stamp + "##[group]Run " + name + "\n" + stamp + "env\n" + stamp + "##[endgroup]\n" + stamp + strings.Join(lines, "\n"+stamp) + "\n"
 	}
-	if whole := failedStepLines("2026-12-24T04:07:57.4Z a log with no mark\n"); !slices.Contains(whole, "a log with no mark") {
+	three := step("10", "a", "##[error]no OIDC token") + step("20", "b", "checking", "##[error]a.ts: TS1", "##[error]b.ts: TS2") + step("40", "c", "##[error]no report to send")
+	for ended, want := range map[string][]string{
+		"2026-12-24T04:07:30": {"checking", "error: a.ts: TS1", "error: b.ts: TS2"},
+		"2026-12-24T04:07:12": {"error: no OIDC token"},
+		"":                    {"error: no report to send"},
+	} {
+		if got := failedStepLines(three, ended); !slices.Equal(got, want) {
+			t.Errorf("a failed step that ended at %q reads %q, want %q", ended, got, want)
+		}
+	}
+	if whole := failedStepLines("2026-12-24T04:07:57.4Z a log with no mark\n", ""); !slices.Contains(whole, "a log with no mark") {
 		t.Errorf("a log with no mark reads %q", whole)
 	}
 }
@@ -47,7 +58,7 @@ func ciGithub(t *testing.T, runs string, log string) (env []string, posts func()
 		{"id":13,"app":{"slug":"github-actions"},"name":"lint","status":"completed","conclusion":"success"},
 		{"id":14,"app":{"slug":"another-app"},"name":"scan","status":"completed","conclusion":"failure"}]}`
 	pages[repoPath+"/commits/"+headSha+"/statuses"] = `[{"context":"Vercel","state":"failure","target_url":"https://v/2","description":"the build failed"}]`
-	pages[repoPath+"/actions/jobs/12"] = `{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"setup","conclusion":"success"},{"name":"Test it","conclusion":"failure"}]}`
+	pages[repoPath+"/actions/jobs/12"] = `{"id":12,"name":"Test x","conclusion":"failure","steps":[{"name":"setup","conclusion":"success"},{"name":"Test it","conclusion":"failure","completed_at":"2026-12-24T04:09:46Z"}]}`
 	if log != "" {
 		pages[repoPath+"/actions/jobs/12/logs"] = log
 	}
@@ -113,6 +124,7 @@ func TestGhPrRerunStartsTheHeadsFailedJobsAlone(t *testing.T) {
 		{"a red run", red, `"started":["Test x"],"as":"dima's gh login"`, repoPath + "/actions/runs/5/rerun-failed-jobs Bearer gho_dima"},
 		{"a green one", run(5, headSha, "codie/x", "pull_request", "completed", "success"), `"started":[],"why":"no actions job of`, ""},
 		{"another still runs", red + "," + run(6, headSha, "codie/x", "pull_request", "in_progress", ""), `"started":[],"why":"CI still runs on`, ""},
+		{"an older red run of a workflow whose newest is green", run(4, headSha, "codie/x", "pull_request", "completed", "failure") + "," + run(5, headSha, "codie/x", "pull_request", "completed", "success"), `"started":[],"why":"no actions job of`, ""},
 		{"an older head's red", run(5, strings.Repeat("a", 40), "codie/x", "pull_request", "completed", "failure"), `"started":[]`, ""},
 		{"another branch's pr at the same commit", run(5, headSha, "codie/y", "pull_request", "completed", "failure"), `"started":[]`, ""},
 		{"a push's red on another branch", run(5, headSha, "main", "push", "completed", "failure"), `"started":[]`, ""},

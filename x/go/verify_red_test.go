@@ -54,6 +54,12 @@ func TestVerifyRedReadsABuildOrTypeBreakBroken(t *testing.T) {
 	}{
 		{"a go compile error", "Limit = 3", "Limit = ", "the swap does not compile: lib.go:4:1: syntax error", goRedFixture},
 		{"a go type error", "Limit = 3", "Limit = gone", "the swap does not compile: lib.go:3:15: undefined: gone", goRedFixture},
+		{"a format only go vet refuses", "Name(3)", `fmt.Sprintf("%s", 3)`, "the swap compiles but go vet refuses it: lib.go:7:", func(t *testing.T) redFixture {
+			f := goRedFixture(t)
+			write(t, filepath.Join(f.dir, "lib.go"), "package p\n\nimport \"fmt\"\n\nconst Limit = 3\n\nvar Named = Name(3)\n\nfunc Name(n int) string { return fmt.Sprintf(\"%d\", n) }\n")
+			commitAll(t, f.dir)
+			return f
+		}},
 		{"a type-only ts break", "limit: number = 3", "limit: string = 3", "the swap does not compile: lib.ts(1,14): error TS2322", typedRedFixture},
 	} {
 		t.Run(c.name, func(t *testing.T) {

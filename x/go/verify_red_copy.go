@@ -254,6 +254,8 @@ var (
 	goUnbuilt   = regexp.MustCompile(`^FAIL\s+\S+ \[(?:setup|build) failed\]$`)
 	// the go compiler's own line, or vet's, at the line's start: a test's log is indented
 	goCompileLine = regexp.MustCompile(`(?m)^(?:vet: )?\S+\.go:\d+(?::\d+)?: .+$`)
+	// vet's own find stands under a second header, `# [pkg]`; a type error it met there opens with `vet: `
+	goVetLine = regexp.MustCompile(`(?m)^# \[\S+\]\n(\S+\.go:\d+(?::\d+)?: .+)$`)
 	// a go test's own t.Log or t.Fatal line, which -v prints apart from its --- FAIL row when tests run in parallel
 	goTestLog = regexp.MustCompile(`^\s+\S+_test\.go:\d+: `)
 )

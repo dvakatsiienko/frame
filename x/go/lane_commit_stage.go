@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -59,6 +60,9 @@ func stageCommit(r *Run, tree string, retry commitRetry, present, paths []string
 	return waited, err
 }
 
+// git's name for a file of no bytes
+const emptyBlob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+
 // the index entries under the paths as they stand; the func puts them back as they were, a conflict's stages too, and no other path's. once a
 // peer's commit moved HEAD they stay: an older entry over a newer HEAD reads as a staged revert
 func savedEntries(tree string, paths []string) (putBack func()) {
@@ -75,6 +79,13 @@ func savedEntries(tree string, paths []string) (putBack func()) {
 		return func() {}
 	}
 	was, _ := head()
+	// a `git add -N` entry reads as an empty file here, and put back as one it would be staged
+	var intended []string
+	if strings.Contains(before, emptyBlob) {
+		if listed, err := gitBytes(tree, append([]string{"diff-files", "--diff-filter=A", "--name-only", "-z", "--"}, gitSpecs(tree, paths...)...)...); err == nil {
+			intended = strings.FieldsFunc(string(listed), func(r rune) bool { return r == 0 })
+		}
+	}
 	return func() {
 		now, err := entries()
 		if at, _ := head(); err != nil || now == before || at != was {
@@ -86,8 +97,17 @@ func savedEntries(tree string, paths []string) (putBack func()) {
 				lines.WriteString("0 " + strings.Repeat("0", 40) + "\t" + path + "\x00")
 			}
 		}
-		if _, err := waitIndexLock(); err == nil {
-			_, _ = run(tree, nil, lines.String()+before, "git", "update-index", "-z", "--index-info")
+		for entry := range strings.SplitSeq(before, "\x00") {
+			if _, path, isEntry := strings.Cut(entry, "\t"); isEntry && !slices.Contains(intended, path) {
+				lines.WriteString(entry + "\x00")
+			}
+		}
+		if _, err := waitIndexLock(); err != nil {
+			return
+		}
+		_, _ = run(tree, nil, lines.String(), "git", "update-index", "-z", "--index-info")
+		for _, path := range intended {
+			_, _ = gitIn(tree, "add", "-N", "--", ":(literal)"+path)
 		}
 	}
 }
