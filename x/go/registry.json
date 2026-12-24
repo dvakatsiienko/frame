@@ -679,7 +679,7 @@
     {
       "flags": {
         "for": {
-          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense; files addressed to another agent are left alone",
+          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
           "type": "string",
           "value": "audience"
         }
@@ -726,7 +726,7 @@
       ],
       "flags": {
         "for": {
-          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense; files addressed to another agent are left alone",
+          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
           "isRequired": true,
           "type": "string",
           "value": "audience"
@@ -748,7 +748,7 @@
     {
       "flags": {
         "audience": {
-          "description": "the agent the CST is for, one of any, cc, clio, crow, codie, designer, sixth-sense; any (the default) is whoever pulls next",
+          "description": "the agent the CST is for, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; any (the default) is whoever pulls next",
           "type": "string",
           "value": "audience"
         },
@@ -1689,7 +1689,7 @@
           "value": "n"
         },
         "since": {
-          "description": "from this time on: 90m, 2h, 3d, 14:30, a date, or a time like 2026-11-05T21:04",
+          "description": "from this time on: 90m, 2h, 3d, 14:30, a date, a time like 2026-11-05T21:04, or last-handoff, where one thread's last own handoff left off",
           "type": "string",
           "value": "time"
         },

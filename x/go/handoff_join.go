@@ -38,7 +38,8 @@ type cstSection struct {
 	Text       string
 }
 
-// sectionOf finds a heading at any depth and in any case, outside a code fence; its section runs to the next heading as deep or higher
+// sectionOf finds a heading at any depth and in any case, outside a code fence; its section runs to the next heading as high,
+// or to another section of ours at any depth
 func sectionOf(rows []string, heading string) (cstSection, bool) {
 	at, isFenced := cstSection{Start: -1, End: len(rows)}, false
 	for i, row := range rows {
@@ -49,11 +50,13 @@ func sectionOf(rows []string, heading string) (cstSection, bool) {
 		if isFenced || found == nil {
 			continue
 		}
-		if at.Start >= 0 && len(found[1]) <= len(at.Depth) {
+		title := strings.ToLower(strings.Trim(found[2], "*`: "))
+		isOurs := slices.Contains([]string{limitsHeading, doubtsHeading, hisLinesHeading}, title)
+		if at.Start >= 0 && (isOurs || len(found[1]) <= len(at.Depth)) {
 			at.End = i
 			break
 		}
-		if at.Start < 0 && strings.EqualFold(strings.Trim(found[2], "*`: "), heading) {
+		if at.Start < 0 && title == heading {
 			at.Start, at.Depth = i, found[1]
 		}
 	}
@@ -83,27 +86,28 @@ func hasWords(section string) bool {
 
 // a thread short of context never types its handoff twice: the text waits in a file, and the refusal ends in the command that sends it
 func refuseWithoutSections(body string, missing []string, flags Flags) error {
-	paste := ""
+	var paste strings.Builder
 	for _, heading := range missing {
-		paste += "# " + heading + "\n- \n"
+		paste.WriteString("# " + heading + "\n- \n")
 	}
 	msg := "nothing is written: the handoff has no line under «" + strings.Join(missing, "» and «") + "»\n" +
 		"limits: `- <day hour>, <who said it>: <what must not happen>`. doubts and dropped ways: one line of why each. nothing to say → type none under the heading"
 	dir := filepath.Join(stateDir(), "refused-handoffs")
 	file, err := keepRefused(dir, body)
 	if err != nil {
-		return usageFail(msg+"\nadd:\n"+paste+"the text could not be kept: "+err.Error(), "x handoff write --help")
+		return usageFail(msg+"\nadd:\n"+paste.String()+"the text could not be kept: "+err.Error(), "x handoff write --help")
 	}
-	command := "x handoff write"
+	var command strings.Builder
+	command.WriteString("x handoff write")
 	for _, flag := range writtenFlags {
 		if value := flagString(flags, flag); value != "" {
-			command += " --" + flag + " " + quote(value)
+			command.WriteString(" --" + flag + " " + quote(value))
 		}
 	}
 	if flags["shared"] == true {
-		command += " --shared"
+		command.WriteString(" --shared")
 	}
-	return usageFail(msg+"\nyour text is kept in "+file+"; add there, with a line under each:\n"+paste+"then run the next command, nothing is typed again", command+" < "+quote(file))
+	return usageFail(msg+"\nyour text is kept in "+file+"; add there, with a line under each:\n"+paste.String()+"then run the next command, nothing is typed again", command.String()+" < "+quote(file))
 }
 
 func keepRefused(dir, body string) (string, error) {
@@ -272,10 +276,7 @@ func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced
 		j.Unread = append(j.Unread, "dima's words were not read: "+err.Error())
 		lines = []string{"- not read: " + oneLine(err.Error()) + ". search " + home(transcript)}
 	} else {
-		lines = carriedLines(replaced)
-		for _, row := range found.Rows {
-			lines = append(lines, hisLineText(row))
-		}
+		lines = append(carriedLines(replaced), hisLineTexts(found, from.Role)...)
 		j.HisLines = len(lines)
 		lines = j.fitted(lines, file)
 		if from.IsOwn {

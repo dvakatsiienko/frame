@@ -93,7 +93,13 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 	}
 
 	joined.settle(file)
+	said, answer := writtenAnswer(n, path, replaced, taken, joined)
+	r.Done(said, "x handoff list")
+	return answer, nil
+}
 
+func writtenAnswer(n name, path string, replaced *stored, taken string, joined joinedHandoff) (string, ordered) {
+	file := filepath.Base(path)
 	var replacedName any
 	if replaced != nil {
 		replacedName = replaced.file
@@ -107,6 +113,5 @@ func handoffWrite(r *Run, _ []string, flags Flags) (any, error) {
 		said += "; " + strings.Join(joined.Unread, "; ")
 		answer = append(answer, kv{"notRead", joined.Unread})
 	}
-	r.Done(said, "x handoff list")
-	return answer, nil
+	return said, answer
 }

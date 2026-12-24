@@ -20,7 +20,7 @@ timestamp; never build a path by hand. Each verb answers in one json envelope: t
 is `data.path`, a refusal is `error` plus the `next` command.
 
 `<audience>` = who the CST is FOR: nobody in particular → `any`; a specific agent → its thread's token:
-`clio`, `codie`, `sixth-sense`, `designer`, `crow`, and `cc` only for a plain session with no thread.
+`clio`, `codie`, `sixth-sense`, `designer`, `crow`, `tilde`, and `cc` only for a plain session with no thread.
 a member handing off to its own successor names its own thread (codie's CST is `codie`). `--shared` when
 several threads will pull it.
 
@@ -36,13 +36,16 @@ and a pending list that says `any lane · by any` is a writer that skipped them.
 - **Build META's fleet roster** from `ListAgents` (fresh — refs rotate): only sessions worth
   reattaching to, naming what each holds.
 
+- **Open your seat's limits file and the talk since the last handoff**: the two sections a write is
+  refused without, and the marks on claims, are the spec's (§ Sections, § Compression contract).
+  Mark each claim by what this transcript shows, never by how sure you are.
+
 Mode by argument:
 
 - first token looks like a session id (8-char/UUID/pid) or name → **Trigger D**; rest = FOCUS
 - `spawn` → **Trigger C**; rest = FOCUS
 - `list` → **F** · `peek <slug>` → **G**
-- `delete` / `clear` / `prune` (canonical: `delete`) → **E** — a bare verb is never a FOCUS;
-  writing a CST "about deleting" is the wrong read of an obvious intent
+- `delete` / `clear` / `prune` (canonical: `delete`) → **E**, never a FOCUS
 - anything else, or empty → **Trigger B**; the argument is a FOCUS
 
 A FOCUS weights the CST per the spec's TARGET rule but still carries the whole thread. Dima
@@ -51,15 +54,13 @@ asking for *only* a part = a SCOPED handoff — restrict content, set META's `sc
 ## When to offer one, unasked
 
 - resuming a long thread re-reads its history uncached — up to ~20% of a 5h window
-- suggest a handoff at **any size before going idle over an hour** — cache TTL expires and the
-  next turn pays full price
+- suggest a handoff at **any size before going idle over an hour**: the cache expires
 
 ## delivery failure — trigger D
 
 A send bounces (error, "not reachable") → do NOT retry inline. Write the CST to the store
 immediately, then send ONE one-line message carrying only the path; that bounces too → tell
-your user the path. Never leave a bounced send without the file written — the file tier is the
-delivery guarantee.
+your user the path. The file is written in every case.
 
 ## Trigger B — `/handoff [focus]` (pre-emptive)
 
@@ -76,6 +77,7 @@ CST
 Add `--replaces <slug>` when the sibling check found this thread's own pending file. Tell the
 user in one line: file written; the `handoff-ingest` skill ingests it
 and deletes on ingest (`-shared`: kept).
+A refused write kept your text: add the lines it names in that file, then run its `next`.
 
 **No pickup block, no accompanying prompt.** Dima picks CSTs up from the raycast handoffs
 command, which pastes the ingest line itself (2026-09-25: «handoff must now be fully
@@ -84,7 +86,7 @@ pending decisions — in META; a reply names the slug once and nothing else.
 
 ## Trigger C — `/handoff spawn [focus]`
 
-Produce the CST, prefixed with «You are a continuation of a prior session. Ingest this CST silently per its own rules (run META's first-acts first, persist C→memory lines, honor R/D as user-said), then proceed from S.», into a scratch file, and seed the successor directly:
+Produce the CST, the two sections in it (nothing checks them here), prefixed with «You are a continuation of a prior session. Ingest this CST silently per its own rules (run META's first-acts first, persist C→memory lines, honor R/D as user-said), then proceed from S.», into a scratch file, and seed the successor directly:
 
 - in herdr (`HC_TERMINAL_ID` set), the default: a pane by `x:herdr`'s «start a member in a pane» recipe, `-n '<short descriptive name>'`, its first task `"$(cat <the file>)"`, then its tab by `thread-tab.ts`; manage via `hc ls --json`
 - anywhere else: `claude --bg --name "<short descriptive name>" "$(cat <the file>)"`; manage via `claude agents`
@@ -106,12 +108,12 @@ applies in full. One line: summoned `<name>`.
 
 ```
 HANDOFF PUSH — priority interrupt.
-A CST (Continuation State Transfer) of my thread is at <path>. Read it, then ingest silently — never echo it into visible output; confirm to your user in ≤2 lines (thread topic + next step). Run its META first-acts before anything else. Persist `C→memory:` lines into your memory system if one exists. Honor R and D as if your user said them in this thread. Then proceed as the old thread from S. Delete the file after ingest (`-shared` suffix: keep). Reply one line: `CST ingested by <your ref>`.
+A CST (Continuation State Transfer) of my thread is at <path>. Read it, then ingest silently — never echo it into visible output; confirm to your user in ≤2 lines (thread topic + next step). Run its META first-acts before anything else. Persist `C→memory:` lines into your memory system if one exists. Honor R, D and the limits as if your user said them in this thread. Then proceed as the old thread from S. Delete the file after ingest (`-shared` suffix: keep). Reply one line: `CST ingested by <your ref>`.
 ```
 
 4. Bounce on name, ref, and twin → the delivery failure rule; the file is already in the
    store, tell the user the path.
-5. One line: CST pushed to `<target ref>`. The ACK is informational — never block on it.
+5. One line: CST pushed to `<target ref>`.
 
 KNOWN CC BUG (closed unfixed upstream; re-probe with `test -S`, and drop this paragraph and sline's
 `peerSocketAlive`/⚠ segment when a probe shows it gone): a session can register in `~/.claude/sessions/`
@@ -126,19 +128,17 @@ or `/exit` + `claude --continue`; the file in the store covers delivery meanwhil
 2. `delete <slug>` for each file that list showed — never `delete --all`, which also takes other agents' files and `-shared` ones.
 3. One line: `deleted N handoff(s): <slugs>`.
 
-No confirmation dance — a deliberately destructive verb on disposable files. No CST on this path.
+No confirmation, no CST on this path.
 
 ## Trigger F — `/handoff list`
 
 Read-only, nothing consumed: `list --for <this session's audience>`. Report x's rows as
-they come — slug, audience, age, size, run id — plus the ones it separates out as another
-agent's. A row flagged older than 7 days is information for Dima, not a cue to delete anything.
+they come, plus the ones it separates out as another agent's. An old row is no cue to delete.
 
 ## Trigger G — `/handoff peek <slug>`
 
 Read-only: `peek <slug>`. It prints only the META block, and refuses on an ambiguous slug rather
-than guessing — pass its candidate list to Dima and ask. Say plainly that `handoff-ingest` is
-the verb that actually continues the thread.
+than guessing — pass its candidate list to Dima and ask.
 
 ## Completion criterion
 

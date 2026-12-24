@@ -34,6 +34,8 @@ var (
 type hisLines struct {
 	Rows []saidRow
 	End  int64
+	// the file's first prompt is the first of Rows: a member's is the brief that started it, typed by nobody
+	HasOpening bool
 	// the transcript's last line does not read: a write still under way, or a broken file
 	IsCutShort bool
 }
@@ -47,6 +49,17 @@ type handoffMark struct {
 	Handoff    string    `json:"handoff"`
 	// the file of limits the handoff was joined with, for a later writer that knows the handoff alone
 	Limits string `json:"limits,omitempty"`
+}
+
+// start is the byte a read begins at; a mark of another file, or past the end of this one, leaves its time alone
+func (m handoffMark) start(transcript string, size int64) (from int64, after time.Time) {
+	switch {
+	case m.Transcript == transcript && m.Bytes <= size:
+		return m.Bytes, after
+	case m.Transcript != "":
+		return 0, m.At
+	}
+	return 0, after
 }
 
 func handoffMarksDir() string { return filepath.Join(stateDir(), "threads", "handoff-marks") }
@@ -77,18 +90,13 @@ func readHisLines(transcript string, mark handoffMark, deadline time.Time) (hisL
 	if err != nil {
 		return found, err
 	}
-	from, after := int64(0), time.Time{}
-	switch {
-	case mark.Transcript == transcript && mark.Bytes <= info.Size():
-		from = mark.Bytes
-	case mark.Transcript != "":
-		after = mark.At
-	}
+	from, after := mark.start(transcript, info.Size())
 	if found.End, err = lastLineEnd(transcript, from, info.Size()); err != nil {
 		return found, err
 	}
 	seen, isLast, isLate := map[string]bool{}, true, false
-	err = linesBackwardBetween(transcript, from, info.Size(), func(line []byte) bool {
+	var opening saidRow
+	err = linesBackward(transcript, from, info.Size(), func(line []byte) bool {
 		wasLast := isLast
 		isLast = false
 		if isLate = time.Now().After(deadline); isLate {
@@ -106,6 +114,9 @@ func readHisLines(transcript string, mark handoffMark, deadline time.Time) (hisL
 			found.End = info.Size()
 		}
 		for _, row := range slices.Backward(saidIn(entry)) {
+			if row.Who == "dima" || row.Who == "peer" {
+				opening = row
+			}
 			moment := row.At.Format(time.RFC3339Nano) + " " + row.Text
 			if !isHisLine(row) || row.At.Before(after) || seen[row.Key] || seen[moment] {
 				continue
@@ -120,6 +131,7 @@ func readHisLines(transcript string, mark handoffMark, deadline time.Time) (hisL
 	}
 	slices.Reverse(found.Rows)
 	slices.SortStableFunc(found.Rows, func(a, b saidRow) int { return a.At.Compare(b.At) })
+	found.HasOpening = from == 0 && len(found.Rows) > 0 && found.Rows[0].Key == opening.Key
 	return found, err
 }
 
@@ -160,13 +172,26 @@ func isHisLine(row saidRow) bool {
 	return row.Via != "orbit" || row.Steer != ""
 }
 
-// one line of his as a handoff and a print show it. a row under the first is indented, so no heading of his ends a section
+// hisLineTexts are the lines as a handoff and a print show them; a thread with a role was started by a brief, and it is named so
+func hisLineTexts(found hisLines, role string) (lines []string) {
+	for i, row := range found.Rows {
+		if i == 0 && found.HasOpening && role != "" {
+			row.Via = "opening"
+		}
+		lines = append(lines, hisLineText(row))
+	}
+	return lines
+}
+
+// one line of his a row under the first is indented, so no heading of his ends a section
 func hisLineText(row saidRow) string {
 	head, text := row.At.Local().Format("2 Jan 15:04"), row.Text
 	switch {
 	case row.Via == "orbit":
 		text = row.Steer
 		head += ", on «" + oneLine(row.About) + "»"
+	case row.Via == "opening":
+		head += ", the prompt that started this thread"
 	case fromDuet.MatchString(text):
 		head += ", from Duet"
 	}

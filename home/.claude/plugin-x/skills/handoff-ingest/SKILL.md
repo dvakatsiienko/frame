@@ -7,7 +7,7 @@ description: Load on /handoff-ingest or "grab/pull/ingest handoff" — bare or w
 
 Ingest a CST per [CST-SPEC.md](../../CST-SPEC.md) — read it first; its Ingest section is the
 consumer contract (silent ingest, ≤2-line confirmation, META first-acts before anything else,
-persist `C→memory:` lines, honor R/D, delete-on-ingest unless `-shared`). This skill adds the
+persist `C→memory:` lines, honor R, D and the limits, delete-on-ingest unless `-shared`). This skill adds the
 Claude Code acquisition mechanics. Counterpart: `handoff`.
 
 The argument is empty, `file`, or a topic keyword ("bg2ee", "the sline one"). A thread that stated
@@ -34,8 +34,7 @@ one; an ingest without `--for` is refused. x does the mechanics and refuses rath
 
 `list --for <audience>` and `peek <slug>` look without consuming, when the pick is unclear.
 
-Then: ingest per spec. **Verify live-state claims before acting on them** (tickets by query,
-sessions by pid). Confirm ≤2 lines, then work the first-acts in the same turn: ending on the plan parks the thread. Nothing pending → one line;
+Then: ingest per spec, a claim read by its mark. **Verify live-state claims before acting on them** (tickets, pids). Confirm ≤2 lines, then work the first-acts in the same turn: ending on the plan parks the thread. Nothing pending → one line;
 suggest the sender side (`/handoff` in the old thread). A slug the store no longer holds, when this
 thread's context already carries that CST (a second wind's queued ingest arriving after it was taken):
 end the turn with no reply.

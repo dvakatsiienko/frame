@@ -264,12 +264,17 @@ func TestLinesBackwardAcrossItsBlocks(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "f")
 		write(t, path, strings.Join(lines, "\n")+end)
 		var got []string
-		if err := linesBackward(path, func(line []byte) bool { got = append(got, string(line)); return true }); err != nil {
+		if err := linesBackward(path, 0, int64(len(read(t, path))), func(line []byte) bool { got = append(got, string(line)); return true }); err != nil {
 			t.Fatal(err)
 		}
 		slices.Reverse(got)
 		if want := slices.DeleteFunc(slices.Clone(lines), func(s string) bool { return s == "" }); !slices.Equal(got, want) {
 			t.Errorf("%d lines back, want %d", len(got), len(want))
+		}
+		got = nil
+		from := int64(len(lines[0]) + 1)
+		if _ = linesBackward(path, from, from+int64(len(lines[1])+1), func(line []byte) bool { got = append(got, string(line)); return true }); len(got) != 1 || got[0] != lines[1] {
+			t.Errorf("between two bytes stands the one line, got %d", len(got))
 		}
 	}
 }

@@ -309,18 +309,9 @@ func toolInput(raw json.RawMessage) string {
 
 const backwardBlock = 1 << 20
 
-// linesBackward gives a file's lines from the last to the first, holding one line and one block in memory; keep says go on.
-// a line is only good until the next one is asked
-func linesBackward(path string, keep func(line []byte) bool) error {
-	info, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	return linesBackwardBetween(path, 0, info.Size(), keep)
-}
-
-// linesBackwardBetween reads from the byte `to` back to the byte `from`, where a line starts
-func linesBackwardBetween(path string, from, to int64, keep func(line []byte) bool) error {
+// linesBackward gives a file's lines from the byte `to` back to the byte `from`, where a line starts, holding one line and one block in
+// memory; keep says go on. a line is only good until the next one is asked
+func linesBackward(path string, from, to int64, keep func(line []byte) bool) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return err
