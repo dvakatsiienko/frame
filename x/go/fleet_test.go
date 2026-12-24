@@ -174,6 +174,33 @@ func TestFlowCountsReadsOfEachKnowledgeFile(t *testing.T) {
 	}
 }
 
+func TestFlowCountsAShelfReadMadeThroughX(t *testing.T) {
+	// serial: t.Setenv(HOME) — the flow counts read transcripts from the process HOME
+	for command, want := range map[string]int{
+		"x knowledge read pr-flow": 1,
+		"cd /w && X_DEV=1 ~/.local/bin/x knowledge read --json 'pr' | head -5": 1,
+		"x knowledge read pr-flow; x knowledge read pr-flow":                   2,
+		"x knowledge list":                               0,
+		"x knowledge read ow":                            1,
+		"x knowledge read l":                             0,
+		"x knowledge read gone":                          0,
+		"echo x knowledge read pr-flow":                  0,
+		"rg 'x knowledge read pr-flow' docs":             0,
+		"cat > n <<'EOF'\nx knowledge read pr-flow\nEOF": 0,
+	} {
+		got := 0
+		for _, read := range flowCounts(t, bashCalled(command)).reads {
+			if read.Count > 0 && read.File != "pr-flow.md" {
+				t.Errorf("%s: counted %s", command, read.File)
+			}
+			got += read.Count
+		}
+		if got != want {
+			t.Errorf("%s: %d reads, want %d", command, got, want)
+		}
+	}
+}
+
 func TestGuardDaySumsTheDaysKeysOfEveryGuardStore(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

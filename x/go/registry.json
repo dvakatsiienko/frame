@@ -1539,17 +1539,17 @@
     },
     {
       "name": "knowledge list",
-      "purpose": "list the fleet reference shelf docs/knowledge: each file with its purpose and its verified date"
+      "purpose": "list the fleet reference shelf docs/knowledge, its folders too: each file with its purpose and its verified date"
     },
     {
       "args": [
         {
-          "description": "a word of the file name; completion offers them",
+          "description": "a word of the file name, or its path under the shelf; completion offers them",
           "name": "name"
         }
       ],
       "name": "knowledge read",
-      "purpose": "print one docs/knowledge file and log the read, so the shelf learns which files earn their place"
+      "purpose": "print one docs/knowledge file, by a word of its name or by its path under the shelf"
     },
     {
       "args": [

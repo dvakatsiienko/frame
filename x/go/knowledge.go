@@ -1,17 +1,16 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
-	"time"
 )
 
-// the shelf is docs/knowledge of the frame tree this binary was built from; a read is logged, so a
-// file nobody opens shows up when the shelf is groomed. under X_TEST a test names its own shelf, or there is none:
+// the shelf is docs/knowledge of the frame tree this binary was built from. under X_TEST a test names its own shelf, or there is none:
 // a test never reads the live one, so a shelf edit never reruns the go suite
 func knowledgeRoot() string {
 	if root := os.Getenv("X_KNOWLEDGE_ROOT"); root != "" || os.Getenv("X_TEST") != "" {
@@ -45,7 +44,8 @@ var (
 
 // the verified date is the date a file was last checked against the world: `verified-against` says so outright,
 // `researched` is the next best; a file with neither is unverified, and the board says that
-func readShelfFile(path string) (shelfFile, error) {
+func readShelfFile(root, rel string) (shelfFile, error) {
+	path := filepath.Join(root, rel)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return shelfFile{}, err
@@ -61,7 +61,7 @@ func readShelfFile(path string) (shelfFile, error) {
 			}
 		}
 	}
-	f := shelfFile{Name: strings.TrimSuffix(filepath.Base(path), ".md"), Bytes: len(raw), path: path, body: body}
+	f := shelfFile{Name: strings.TrimSuffix(rel, ".md"), Bytes: len(raw), path: path, body: body}
 	// the H1 is the line a reader picks a file by
 	if match := h1.FindStringSubmatch(body); match != nil {
 		f.Purpose = strings.ReplaceAll(strings.TrimSpace(match[1]), "`", "")
@@ -78,18 +78,62 @@ func readShelfFile(path string) (shelfFile, error) {
 	return f, nil
 }
 
+// every markdown file under the shelf, by its path from the shelf's root
+func shelfPaths(root string) ([]string, error) {
+	var paths []string
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && strings.HasSuffix(path, ".md") {
+			rel, _ := filepath.Rel(root, path)
+			paths = append(paths, rel)
+		}
+		return err
+	})
+	return paths, err
+}
+
+// a folder's own memory loads by itself, so the shelf leaves it out
+func isFolderMemory(rel string) bool {
+	base := filepath.Base(rel)
+	return base == "AGENTS.md" || base == "CLAUDE.md"
+}
+
+// the files a word names: the one whose path it is, else those at the top that hold it, else those in the folders
+func shelfMatches(names []string, word string) []string {
+	word = strings.TrimSuffix(word, ".md")
+	if slices.Contains(names, word) {
+		return []string{word}
+	}
+	var top, nested []string
+	for _, name := range names {
+		switch {
+		case !strings.Contains(strings.ToLower(name), strings.ToLower(word)):
+		case strings.Contains(name, "/"):
+			nested = append(nested, name)
+		default:
+			top = append(top, name)
+		}
+	}
+	if len(top) > 0 {
+		return top
+	}
+	return nested
+}
+
 func shelf() ([]shelfFile, error) {
 	root := knowledgeRoot()
 	if root == "" {
 		return nil, &Fail{Refused: true, Msg: "no knowledge shelf under X_TEST", Next: "set X_KNOWLEDGE_ROOT to a fixture shelf"}
 	}
-	paths, err := filepath.Glob(filepath.Join(root, "*.md"))
+	paths, err := shelfPaths(root)
+	paths = slices.DeleteFunc(paths, isFolderMemory)
 	if err != nil || len(paths) == 0 {
 		return nil, &Fail{Refused: true, Msg: "no knowledge shelf at " + knowledgeRoot(), Next: "x knowledge list --help"}
 	}
+	// the files at the top first, then the folders'
+	slices.SortStableFunc(paths, func(a, b string) int { return min(strings.Count(a, "/"), 1) - min(strings.Count(b, "/"), 1) })
 	files := make([]shelfFile, 0, len(paths))
 	for _, path := range paths {
-		f, err := readShelfFile(path)
+		f, err := readShelfFile(root, path)
 		if err != nil {
 			return nil, err
 		}
@@ -136,7 +180,13 @@ func shelfBoard(files []shelfFile) string {
 		if f.Verified != nil {
 			verified = ui.fg.Render(*f.Verified)
 		}
-		cells := []string{ui.verb("knowledge", f.Name), verified, ui.fg.Render(f.Purpose)}
+		name := ui.verb("knowledge", f.Name)
+		// a path is wider than its column: it takes a line of its own
+		if strings.Contains(f.Name, "/") {
+			b.rows = append(b.rows, columns([]int{b.inner()}, name)...)
+			name = ""
+		}
+		cells := []string{name, verified, ui.fg.Render(f.Purpose)}
 		if isNarrow() {
 			cells = []string{cells[0], ui.fg.Render(f.Purpose) + "  " + verified}
 		}
@@ -150,29 +200,15 @@ func knowledgeRead(r *Run, args []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var matches []shelfFile
-	for _, f := range files {
-		if f.Name == args[0] {
-			matches = []shelfFile{f}
-			break
-		}
-		if strings.Contains(f.Name, strings.ToLower(args[0])) {
-			matches = append(matches, f)
-		}
+	names := namesOf(files)
+	matches := shelfMatches(names, args[0])
+	if len(matches) == 0 {
+		return nil, usageFail(fmt.Sprintf("none of the shelf's %d files matches %s", len(files), args[0]), "x knowledge list")
 	}
-	if len(matches) != 1 {
-		reason, listed := "no shelf file matches "+args[0]+" — the shelf holds ", files
-		if len(matches) > 1 {
-			reason, listed = "several shelf files match "+args[0]+": ", matches
-		}
-		names := make([]string, len(listed))
-		for i, f := range listed {
-			names[i] = f.Name
-		}
-		return nil, usageFail(reason+strings.Join(names, ", "), "x knowledge list")
+	if len(matches) > 1 {
+		return nil, usageFail("several shelf files match "+args[0]+": "+strings.Join(matches, ", "), "x knowledge list")
 	}
-	f := matches[0]
-	logRead(f.Name)
+	f := files[slices.Index(names, matches[0])]
 	if r.human {
 		verified := "unverified"
 		if f.Verified != nil {
@@ -198,24 +234,12 @@ func stripFront(body string) string {
 	return body
 }
 
-// one json line per read; a lost line costs a count, never the read itself
-func logRead(name string) {
-	dir := stateDir()
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return
-	}
-	log, err := os.OpenFile(filepath.Join(dir, "knowledge-reads.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	defer log.Close()
-	cwd, _ := os.Getwd()
-	line, _ := json.Marshal(ordered{{"at", time.Now().UTC().Format(time.RFC3339)}, {"cwd", cwd}, {"name", name}})
-	_, _ = log.Write(append(line, '\n'))
-}
-
 func shelfNames() []string {
 	files, _ := shelf()
+	return namesOf(files)
+}
+
+func namesOf(files []shelfFile) []string {
 	names := make([]string, len(files))
 	for i, f := range files {
 		names[i] = f.Name

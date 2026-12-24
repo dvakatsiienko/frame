@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -81,7 +80,7 @@ var (
 )
 
 // fleetFlow is the fleet-flow done test (FRM-309): tagged flawlog lines, bare cc runs, crew-skill loads,
-// today's guard counts, the pr open → merge median per repo, and Reads per docs/knowledge file
+// today's guard counts, the pr open → merge median per repo, and reads per docs/knowledge file
 func fleetFlow(r *Run, _ []string, flags Flags) (any, error) {
 	days, err := daysFlag(flags, "fleet flow", 14)
 	if err != nil {
@@ -97,15 +96,7 @@ func fleetFlow(r *Run, _ []string, flags Flags) (any, error) {
 		return nil, &Fail{Msg: "no flawlog dir at " + flawlog, Next: "ls ~/.claude/shelf"}
 	}
 	data := flowData{Days: days, Since: since, Tags: flawlogCounts(flawlog, since), PRs: []prMedian{}}
-	var knowledge []string
-	root := knowledgeRoot()
-	filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && !entry.IsDir() && strings.HasSuffix(path, ".md") {
-			rel, _ := filepath.Rel(root, path)
-			knowledge = append(knowledge, rel)
-		}
-		return nil
-	})
+	knowledge, _ := shelfPaths(knowledgeRoot())
 	counts := transcriptCounts(start, knowledge)
 	data.BareRuns, data.BareSessions, data.BriefLed, data.FalseFires = counts.bareRuns, counts.bareSessions, counts.briefLed, counts.falseFires
 	data.KnowledgeReads = counts.reads
@@ -156,7 +147,7 @@ func flowLines(d flowData) []string {
 		}
 		lines = append(lines, fmt.Sprintf("  - %s: %s over %d prs (baseline %d min)", p.Repo, shown, p.PRs, p.Baseline))
 	}
-	lines = append(lines, "- docs/knowledge Reads, most-read first:")
+	lines = append(lines, "- docs/knowledge reads, most-read first:")
 	for _, k := range d.KnowledgeReads {
 		lines = append(lines, fmt.Sprintf("  - %s: %d", k.File, k.Count))
 	}
@@ -236,9 +227,32 @@ type flowBlock struct {
 	} `json:"input"`
 }
 
-// bare cc runs, crew-skill loads and Reads of each knowledge file, counting tool calls from `start` on
+// the shelf files a shell line read through `x knowledge read`, by their paths; a word that names none or several read nothing
+func shelfReadsIn(command string, knowledge []string) []string {
+	var names, read []string
+	for _, rel := range knowledge {
+		if !isFolderMemory(rel) {
+			names = append(names, strings.TrimSuffix(rel, ".md"))
+		}
+	}
+	for _, statement := range shellStatements(dropHeredocs(command)) {
+		words := slices.DeleteFunc(shellCommandWords(statementWords(statement)), func(w string) bool { return strings.HasPrefix(w, "-") })
+		if len(words) < 4 || filepath.Base(words[0]) != "x" || words[1] != "knowledge" || words[2] != "read" {
+			continue
+		}
+		if named := shelfMatches(names, words[3]); len(named) == 1 {
+			read = append(read, named[0]+".md")
+		}
+	}
+	return read
+}
+
+// bare cc runs, crew-skill loads and reads of each knowledge file, by a Read or through x, counting tool calls from `start` on
 func transcriptCounts(start time.Time, knowledge []string) flowTranscripts {
 	var counts flowTranscripts
+	namesShelf := func(raw []byte) bool {
+		return bytes.Contains(raw, []byte("docs/knowledge/")) || bytes.Contains(raw, []byte("knowledge read"))
+	}
 	reads := map[string]int{}
 	for _, file := range knowledge {
 		reads[file] = 0
@@ -246,14 +260,14 @@ func transcriptCounts(start time.Time, knowledge []string) flowTranscripts {
 	for _, path := range sessionFiles(start) {
 		lines := transcriptLines(path)
 		joined := bytes.Join(lines, []byte("\n"))
-		if !bytes.Contains(joined, []byte("--safe-mode")) && !bytes.Contains(joined, []byte(`"Skill"`)) && !bytes.Contains(joined, []byte("docs/knowledge/")) {
+		if !bytes.Contains(joined, []byte("--safe-mode")) && !bytes.Contains(joined, []byte(`"Skill"`)) && !namesShelf(joined) {
 			continue
 		}
 		named := map[string]bool{}
 		bare := 0
 		for _, raw := range lines {
 			crew := slices.ContainsFunc(crewSkills, func(s string) bool { return bytes.Contains(raw, []byte(s)) })
-			if !crew && !bytes.Contains(raw, []byte("--safe-mode")) && !bytes.Contains(raw, []byte("docs/knowledge/")) {
+			if !crew && !bytes.Contains(raw, []byte("--safe-mode")) && !namesShelf(raw) {
 				continue
 			}
 			var line flowLine
@@ -302,6 +316,11 @@ func transcriptCounts(start time.Time, knowledge []string) flowTranscripts {
 						if _, ok := reads[m[1]]; ok {
 							reads[m[1]]++
 						}
+					}
+				}
+				if b.Name == "Bash" {
+					for _, file := range shelfReadsIn(b.Input.Command, knowledge) {
+						reads[file]++
 					}
 				}
 				if b.Name == "Bash" && bareRun.MatchString(b.Input.Command) {

@@ -440,14 +440,39 @@ func TestKnowledgeUnderXTestNamesNoShelfOfItsOwn(t *testing.T) {
 	}
 }
 
-func TestKnowledgeReadLogsTheRead(t *testing.T) {
+// FRM-785 exit 42
+func TestKnowledgeSeesTheWholeShelf(t *testing.T) {
 	t.Parallel()
-	state := t.TempDir()
-	root, _ := filepath.Abs("../fixtures/knowledge")
+	root, state := t.TempDir(), t.TempDir()
+	for _, path := range []string{"cpu.md", "AGENTS.md", "stories/AGENTS.md", "stories/CLAUDE.md", "stories/cpu-full/story.md", "stories/guard/story.md", "stories/guard/count.py"} {
+		write(t, filepath.Join(root, path), "# "+path+"\n")
+	}
+	env := []string{"X_STATE=" + state, "X_KNOWLEDGE_ROOT=" + root}
 
-	got := xIn(t, repo(t), []string{"X_STATE=" + state, "X_KNOWLEDGE_ROOT=" + root}, "knowledge", "read", "models")
-
-	if got.code != 0 || !strings.Contains(read(t, filepath.Join(state, "knowledge-reads.jsonl")), `"name":"models"`) {
-		t.Fatalf("exit %d, no read logged", got.code)
+	var names []string
+	listed, _ := xIn(t, t.TempDir(), env, "knowledge", "list").data["files"].([]any)
+	for _, file := range listed {
+		names = append(names, file.(map[string]any)["name"].(string))
+	}
+	if want := []string{"cpu", "stories/cpu-full/story", "stories/guard/story"}; !slices.Equal(names, want) {
+		t.Errorf("the list holds %v, want %v", names, want)
+	}
+	for word, want := range map[string]string{
+		"cpu":                       "cpu",
+		"cp":                        "cpu",
+		"stories/guard/story":       "stories/guard/story",
+		"stories/guard/story.md":    "stories/guard/story",
+		"cpu-full":                  "stories/cpu-full/story",
+		"story":                     "",
+		"stories/AGENTS":            "",
+		"../" + filepath.Base(root): "",
+	} {
+		got := xIn(t, t.TempDir(), env, "knowledge", "read", word)
+		if name, _ := got.data["name"].(string); name != want || want == "" && got.code != 2 || want != "" && got.data["body"] != "# "+want+".md\n" {
+			t.Errorf("read %s: exit %d, name %q, want %q:\n%s", word, got.code, name, want, got.stdout)
+		}
+	}
+	if left, _ := os.ReadDir(state); len(left) > 0 {
+		t.Errorf("a read wrote %v", left)
 	}
 }

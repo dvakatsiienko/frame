@@ -631,14 +631,13 @@
 ## knowledge
 
 - ✅ `x knowledge list` shows the knowledge shelf with each file's verified date
-  - given `docs/knowledge/`
+  - given `docs/knowledge/` and its folders, each markdown file but a folder's own `AGENTS.md` and `CLAUDE.md`
   - when it runs
-  - then each file shows its title and its verified date, and a file with none says unverified
-- ✅ `x knowledge read` prints one file and logs the read
-  - makes: a line in `~/.local/state/x/knowledge-reads.jsonl`
-  - given a word of a file name
+  - then each file shows its path under the shelf, its title and its verified date, and a file with none says unverified
+- ✅ `x knowledge read` prints one file and writes nothing; `x fleet flow` counts the read off the transcripts (FRM-785)
+  - given a word of a file name, or a file's path under the shelf
   - when it runs
-  - then the file renders as markdown; a word matching several files lists them
+  - then the file renders as markdown; a word a file at the top holds never reaches into the folders; a word matching several files lists them
 
 ## as — identity
 
@@ -946,7 +945,7 @@
 - ✅ `x fleet flow` prints the fleet-flow done test
   - given the flawlog, the session transcripts, x-mod-guard's store and `gh`
   - when `x fleet flow --days 14` runs
-  - then it prints the `#dima-caught` and `#brief` flawlog lines against their baselines, **bare runs**, crew-skill loads (brief-led or a **false fire**), today's guard refusals and escapes by rule, the pr open → merge median of frame and bytes (renovate left out), and Reads per `docs/knowledge` file
+  - then it prints the `#dima-caught` and `#brief` flawlog lines against their baselines, **bare runs**, crew-skill loads (brief-led or a **false fire**), today's guard refusals and escapes by rule, the pr open → merge median of frame and bytes (renovate left out), and reads per `docs/knowledge` file, by a `Read` or by `x knowledge read` as a statement of its own
   - decision: a straight port of the flow script, number for number on the same day; the script died with it (FRM-347)
 - ✅ `x fleet audit-codie` checks each codie read its contract before its first edit
   - given the session transcripts opened in the last `--days` (default 1), or edited past `--since`, read as `x gh pr` reads it, so a compaction's re-read owed after it shows
