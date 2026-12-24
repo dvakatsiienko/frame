@@ -112,7 +112,7 @@ BANDS = [
         "clio:pm SKILL.md + references/body.md · craft-pm § fold or drop, § milestones first · habit-shared-files § the pocket",
         [
             ("search", 0, 0, "clio", "🦉 search before create", "the dupe, the right parent and relations; the run marker + the title stem", "craft-pm § fold or drop · body.md"),
-            ("triage", 1, 0, "clio", "🎫 born in Triage", "x as clio -- linear issue create, never --state; a ticket must earn existence", "clio:pm § the door · craft-pm"),
+            ("triage", 1, 0, "clio", "🎫 born in Triage", "x linear create, always in Triage; a ticket must earn existence", "clio:pm § the door · craft-pm"),
             ("mile", 2, 0, "clio", "🎑 milestone first", "«which milestone?» on create, move, close; x-mod-guard refuses a bare one (FRM-417)", "craft-pm § milestones first"),
             ("fields", 3, 0, "file", "📄 every field", "role · kind · p3 · size XS·S·M like FRM-N · project · parent · milestone · delegate · clio-wing-<N> held", "clio:pm § the fields"),
             ("body", 4, 0, "file", "📄 the body, a spec seed", "lane · wish · dima notes · why · stories · proposed · decided · open · 🎯 done test · out · refs · ## signed", "pm references/body.md"),
