@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T10:29:30Z'
+updated_date: '2026-12-24T10:44:46Z'
 field_updated_at:
-  content: '2026-12-24T10:29:30.777Z'
+  content: '2026-12-24T10:44:46.769Z'
 labels:
   - m
 dependencies: []
@@ -93,4 +93,6 @@ a correction to PK-511:W6, 24 Dec 12:28: he said «I like this mode because it o
 - PK-511:W23 (2026-12-24 12:28, dima, on the retros): after the last three items of the night updates, let's do the retro; I tell you when.
 
 12:32, clio: the five briefs stand in ~/frame/.scratch/retro-247/briefs/, a critic read them and its points are in; every thread cut into a readable timeline in ../threads/, with 17 Dec beside it as an ordinary day to compare. the readers start on his word
+
+24 Dec 12:50, clio: the retro is in, the page: ~/frame/.scratch/retro-247/page.md, the five reports beside it; his ticks are on orbit. new research questions stand in § 6 of each report, the first ones: a fair trial of a fresh builder a ticket (6 to 8 tickets, by turns, a checker who is not told); how long-running agents notice «nothing is happening»; does a checker in one long thread get milder; how much of a handoff can be links
 <!-- SECTION:NOTES:END -->
