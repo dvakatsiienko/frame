@@ -203,7 +203,8 @@ func TestGhPrNeverPrintsTheDeployBots(t *testing.T) {
 
 func TestGhPrSinceKeepsOnlyNewerComments(t *testing.T) {
 	t.Parallel()
-	got, _ := runGhPr(t, prPages(), nil, "7", "--repo", "o/r", "--since", "2026-10-09T11:30:01Z")
+	// the same second, in the zone of a caller east of it
+	got, _ := runGhPr(t, prPages(), nil, "7", "--repo", "o/r", "--since", "2026-10-09T14:30:01+03:00")
 
 	all := bodies(got.data.Comments) + "|" + bodies(got.data.Reviews) + "|" + bodies(got.data.ReviewComments)
 	if got.code != 0 || all != "verdict: clean,later||why?" {

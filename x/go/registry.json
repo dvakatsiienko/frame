@@ -1290,7 +1290,7 @@
           "value": "n"
         },
         "since": {
-          "description": "sessions whose first edit is past this local stamp, like siesta-last; replaces --days",
+          "description": "sessions with an edit past this: a span back (90m, 2h, 3d), a date or a time, local unless it names its zone; replaces --days",
           "type": "string",
           "value": "stamp"
         }
@@ -1488,7 +1488,7 @@
           "value": "owner/name|path"
         },
         "since": {
-          "description": "only comments newer than this RFC 3339 time; a read's `read` field is the next poll's value",
+          "description": "only comments newer than this: a span back (90m, 2h, 3d), a date or a time, local unless it names its zone; a read's `read` field is the next poll's value",
           "type": "string",
           "value": "time"
         }

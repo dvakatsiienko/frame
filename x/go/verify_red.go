@@ -75,10 +75,8 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		return verifySet(r, sets[0], command, flags, turn, nil)
 	}
 	// every set's anchors are read before the first run, so a typo in the last set never costs the round
-	for _, set := range sets {
-		if err := anchorsHold(set); err != nil {
-			return nil, err
-		}
+	if err := anchorsHold(sets...); err != nil {
+		return nil, err
 	}
 	results := make([]any, 0, len(sets))
 	var missed []string
@@ -105,17 +103,78 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 	return ordered{{"verdict", verdictRed}, {"sets", results}}, nil
 }
 
-func anchorsHold(set redSet) error {
-	original, err := os.ReadFile(set.file)
-	if err != nil {
-		return usageFail("no file "+set.file, verifyRedHelp)
-	}
-	for _, pair := range set.pairs {
-		if n := strings.Count(string(original), pair.anchor); n != 1 {
-			return usageFail(fmt.Sprintf("anchor «%s» found %d times in %s, needs exactly 1", pair.anchor, n, set.file), "pick a longer anchor, unique in "+set.file)
+// each anchor stands in its file once; every one that does not is named in the one answer, with the lines that settle it
+func anchorsHold(sets ...redSet) error {
+	var missed, next []string
+	for _, set := range sets {
+		original, err := os.ReadFile(set.file)
+		if err != nil {
+			missed, next = append(missed, "no file "+set.file), append(next, verifyRedHelp)
+			continue
+		}
+		for _, pair := range set.pairs {
+			at := linesOfText(string(original), pair.anchor)
+			if len(at) == 1 {
+				continue
+			}
+			said := fmt.Sprintf("anchor «%s» found %d times in %s, needs exactly 1", pair.anchor, len(at), set.file)
+			if len(at) > 1 {
+				missed, next = append(missed, said+": lines "+joinLines(at)), append(next, "pick a longer anchor, unique in "+set.file)
+				continue
+			}
+			if near := linesButForBlanks(string(original), pair.anchor); near != nil {
+				said += fmt.Sprintf("; but for blanks line %s holds it: «%s»", joinLines(near), strings.Split(string(original), "\n")[near[0]-1])
+			}
+			missed, next = append(missed, said), append(next, "copy the anchor from "+set.file+" as it stands there")
 		}
 	}
-	return nil
+	if missed == nil {
+		return nil
+	}
+	slices.Sort(next)
+	return usageFail(strings.Join(missed, "\n"), strings.Join(slices.Compact(next), "; "))
+}
+
+// the line each find of text opens on, counted as strings.Count counts them
+func linesOfText(source, text string) []int {
+	var at []int
+	for from := 0; text != ""; {
+		i := strings.Index(source[from:], text)
+		if i < 0 {
+			break
+		}
+		at = append(at, 1+strings.Count(source[:from+i], "\n"))
+		from += i + len(text)
+	}
+	return at
+}
+
+func linesButForBlanks(source, anchor string) []int {
+	fold := func(text string) string { return strings.Join(strings.Fields(text), "") }
+	folded := fold(anchor)
+	if folded == "" || strings.Contains(anchor, "\n") {
+		return nil
+	}
+	var at []int
+	for i, line := range strings.Split(source, "\n") {
+		if strings.Contains(fold(line), folded) {
+			at = append(at, i+1)
+		}
+	}
+	return at
+}
+
+const linesShown = 10
+
+func joinLines(at []int) string {
+	var shown []string
+	for _, line := range at[:min(len(at), linesShown)] {
+		shown = append(shown, fmt.Sprint(line))
+	}
+	if len(at) > linesShown {
+		shown = append(shown, "…")
+	}
+	return strings.Join(shown, ", ")
 }
 
 // one set's round: the file as it is, then each pair alone

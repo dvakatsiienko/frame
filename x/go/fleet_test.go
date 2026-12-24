@@ -526,6 +526,7 @@ func TestAuditCodieWindow(t *testing.T) {
 		{"--days keeps one opened inside", auditClean(day, day), []string{"--days", "3"}, true},
 		{"--days drops a touched old one", auditClean(9*day, 9*day), []string{"--days", "3"}, false},
 		{"--since keeps one opened before it and edited past it", auditClean(3*time.Hour, 10*time.Minute), []string{"--since", stamp}, true},
+		{"--since reads a span back", auditClean(3*time.Hour, 10*time.Minute), []string{"--since", "1h"}, true},
 		{"--since keeps one edited before it and again past it", append(auditClean(3*time.Hour, 2*time.Hour), called("Edit", map[string]any{"file_path": "/x/b.go"}, auditAt(10*time.Minute))), []string{"--since", stamp}, true},
 		{"--since drops one edited before it", auditClean(3*time.Hour, 2*time.Hour), []string{"--since", stamp}, false},
 		{"--since drops one with no edit", auditClean(3*time.Hour, time.Hour)[:3], []string{"--since", stamp}, false},

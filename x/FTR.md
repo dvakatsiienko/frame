@@ -373,7 +373,7 @@
 - ⬜ `x verify red <file> <anchor> <replacement> <test>` proves a test reads a line, the real tree never written
   - given a test that passes on the file as it is, when the verb runs, then the clean run and the mutant go through one harness, the mutation their only difference, both with `X_VERIFY=1`: a go test through `GOFLAGS=-overlay`, which a `TestMain`'s child build inherits; a js or ts test in a copy of the repo, through `bun run test` where the nearest test script starts `script/test-bun.ts` (frame), else vitest (bytes); a mod's test through `claude plugin test` on the mod's overlay
   - given the mutated run fails on an assertion or throws, then it reads red and names the tests; it passes, still green; the exit is 0 only on red
-  - given a test failing on the clean file, a clean run of no test, or an anchor not found exactly once, then it refuses before any mutant runs and names it
+  - given a test failing on the clean file, a clean run of no test, or an anchor not found exactly once, then it refuses before any mutant runs and names it; every such anchor of every set is in that one answer, one found several times with its lines, one found nowhere with the line that holds it but for blanks (FRM-785)
   - given a mutant that breaks the build or the load, or a test that times out on it, then that pair reads broken; a `.ts` or `.tsx` mutant gets `tsc --noEmit` on its nearest tsconfig first, and a type error the clean file did not have reads broken, the test never run
   - given a `.ts` or `.tsx` mutant that plants an import path ending in `.ts` or `.tsx`, in a repo whose tsconfig leaves `allowImportingTsExtensions` out (a mod's engine tsconfig does), then the type check allows it and the mutant reads red or still green, never broken by TS5097 (FRM-572)
   - given `--pairs <file>`, one `anchor<TAB>replacement` a line split on the last tab, then each pair runs alone and prints its row in order, in the envelope and the human view: red with the tests it reddened, still green, broken or failed, and its seconds; the exit is 0 only when every pair is red
@@ -663,10 +663,10 @@
   - then one envelope holds the head, every check by its latest state, and the three feeds (`comments`, `reviews`, `reviewComments`), each newest first, each comment as author, `path:line` when it has one, and body; a line comment whose line left the diff is marked `outdated`
   - then its `mergeState` is github's mergeable state; a `dirty` pr (a conflict with its base) draws a 🔴 line naming `x lane merge-main` on the board (FRM-572, #161 sat conflicted two hours)
   - then `vercel[bot]` and `linear-code[bot]` comments never print, nor a review with no words and no verdict
-  - given `--since <RFC 3339 time>`, then only comments from that second on print; a comment's time is its last edit, so a verdict edited into an old comment counts
+  - given `--since`, a span back (`90m`, `2h`, `3d`), a date or a time, one with no zone read as local here and in `x fleet audit-codie` alike, then only comments from that second on print; a comment's time is its last edit, so a verdict edited into an old comment counts
   - then its `read` field, github's own clock before the feeds were read, is the next poll's `--since`: a poll loop misses no comment and repeats at most one second's
   - given an agent env, then json; `--board` draws the human view
-  - given a pr number that is not digits, a `--since` that is not RFC 3339 or a repo that is neither owner/name nor a clone's path, then exit 2 before any request
+  - given a pr number that is not digits, a `--since` in no such form or a repo that is neither owner/name nor a clone's path, then exit 2 before any request
   - decision: reads go over the rest api as the x-codie-cc app, never through the `gh` binary — the tests run against a local fixture server; writes keep `x as codie -- gh` (FRM-364), bar the thread reply below
 - ⬜ `x gh pr-review-comments-list [n]` and `x gh pr-review-comments-reply <id>` answer a reviewer's inline thread by its id (FRM-414)
   - given a pr with open and resolved review threads, when the list runs, then only the open ones print, each with its id, file, line and first words, in github's order; a thread whose line left the diff is marked `outdated` at its old line
@@ -948,7 +948,7 @@
   - then it prints the `#dima-caught` and `#brief` flawlog lines against their baselines, **bare runs**, crew-skill loads (brief-led or a **false fire**), today's guard refusals and escapes by rule, the pr open → merge median of frame and bytes (renovate left out), and Reads per `docs/knowledge` file
   - decision: a straight port of the flow script, number for number on the same day; the script died with it (FRM-347)
 - ✅ `x fleet audit-codie` checks each codie read its contract before its first edit
-  - given the session transcripts opened in the last `--days` (default 1), or edited past `--since <local stamp>`, so a compaction's re-read owed after it shows
+  - given the session transcripts opened in the last `--days` (default 1), or edited past `--since`, read as `x gh pr` reads it, so a compaction's re-read owed after it shows
   - when `x fleet audit-codie` runs
   - then the board's last line counts `how-you-work.md` reads (`57 of 58 read before first edit`), `crew-dna` and the ticket read above it, every miss row above those names the file and the session, and a miss exits 1
   - given a session older than a checked file, then that file reads n/a; given a session with no edit, then it is no miss; a transcript row seen twice counts once; a compaction misses only when an edit follows it before a re-read of `how-you-work.md`; a read is a `Read`, a Bash statement opening on a `cat`-like verb, each path read through the `cd`s before it, no heredoc line counting, or a `Skill` load of `x:crew-dna`; a file of that name outside a skills dir credits nothing; the ticket read names a ticket of the brief

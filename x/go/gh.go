@@ -94,11 +94,11 @@ func ghPr(r *Run, args []string, flags Flags) (any, error) {
 	}
 	var since time.Time
 	if raw, _ := flags["since"].(string); raw != "" {
-		parsed, err := time.Parse(time.RFC3339, raw)
-		if err != nil {
-			return nil, usageFail("--since "+raw+" is not an RFC 3339 time", "x gh pr "+n+" --since 2026-10-09T15:00:00Z")
+		at, ok := sinceTime(raw, time.Now())
+		if !ok {
+			return nil, usageFail("--since takes "+sinceForms+", not "+raw, "x gh pr "+n+" --since 2h")
 		}
-		since = parsed
+		since = at
 	}
 	repo, err := repoOf(flags, "x gh pr "+n+" --repo <owner/name>")
 	if err != nil {
