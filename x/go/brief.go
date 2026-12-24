@@ -139,7 +139,7 @@ func briefCheck(r *Run, args []string, flags Flags) (any, error) {
 				found = append(found, finding{tokens[token], kind, token, why})
 			}
 		}
-		absent, err := missingTickets(ids)
+		absent, err := missingTickets(flags, ids)
 		if err != nil {
 			unchecked = append(unchecked, "ticket ids: "+err.Error())
 		}
@@ -371,7 +371,7 @@ func scriptMissing(token, repo string) (string, string) {
 }
 
 // one linear query for every id: the ones it cannot find come back as errors naming their alias
-func missingTickets(ids map[string]int) ([]string, error) {
+func missingTickets(flags Flags, ids map[string]int) ([]string, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -386,20 +386,18 @@ func missingTickets(ids map[string]int) ([]string, error) {
 		fmt.Fprintf(&query, " t%d: issue(id: %q) { identifier }", i, id)
 	}
 	query.WriteString(" }")
-	out, err := runCmd(exec.Command("linear", "api", query.String()))
-	var answer struct {
-		Errors []struct {
-			Message string `json:"message"`
-			Path    []any  `json:"path"`
-		} `json:"errors"`
+	actor, err := actorOf(flags)
+	if err != nil {
+		return nil, err
 	}
-	if jsonErr := json.Unmarshal([]byte(out.out), &answer); jsonErr != nil {
-		return nil, fmt.Errorf("linear api did not answer (%v)", cmp.Or(err, jsonErr))
+	_, refused, err := gql(actor, query.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 	var absent []string
-	for _, e := range answer.Errors {
+	for _, e := range refused {
 		if !strings.Contains(e.Message, "not found") || len(e.Path) == 0 {
-			return nil, fmt.Errorf("linear api: %s", e.Message)
+			return nil, fmt.Errorf("linear: %s", e.Message)
 		}
 		var i int
 		if _, err := fmt.Sscanf(fmt.Sprint(e.Path[0]), "t%d", &i); err == nil && i < len(names) {
@@ -452,8 +450,8 @@ func lint(lines []briefLine, skill func(name string) string) []finding {
 		if rate.MatchString(text) && !sampleSize.MatchString(text) {
 			found = append(found, finding{line.n, "lint", strings.TrimSpace(rate.FindString(text)), "a rate names its minimum n"})
 		}
-		if line.exit && !surface.MatchString(line.group) {
-			found = append(found, finding{line.n, "lint", "exit line", "names no surface: a file, a port or a command in backticks"})
+		if line.exit && !namesSurface(line.group) {
+			found = append(found, finding{line.n, "lint", "exit line", "names no surface: a file, a port or a command in backticks, and no «post-merge»"})
 		}
 		if clioPath.MatchString(text) {
 			found = append(found, finding{line.n, "lint", "_clio/", "a member brief never points into _clio/: a chore there is clio's or a card's"})

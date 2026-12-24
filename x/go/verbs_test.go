@@ -228,6 +228,7 @@ func TestBriefLintRules(t *testing.T) {
 		{"a rate with no n", "- passes in 95% of runs\n", true},
 		{"a rate with its n", "- passes in 95% of 40 runs\n", false},
 		{"an exit line with no surface", "## exit\n\n- the board looks right\n", true},
+		{"an exit line read after the merge", "## exit\n\n2. post-merge: dima sees the band\n", false},
 		{"an exit line naming a file", "## exit\n\n- the board in `x/go/boards.go` looks right\n", false},
 		{"an exit line naming a port", "## exit lines\n\n- localhost:7373 serves the map\n", false},
 		{"an exit line into clio", "## exit\n\n- `_clio/docs/recipes/x.md` holds it\n", true},
@@ -302,17 +303,29 @@ func TestBriefLintRules(t *testing.T) {
 	}
 }
 
-func TestBriefCheckNamesATicketLinearCannotFind(t *testing.T) {
+func TestBriefCheckAsksLinearForItsTicketsItself(t *testing.T) {
 	t.Parallel()
-	bin := t.TempDir()
-	write(t, filepath.Join(bin, "linear"), "#!/bin/sh\necho '{\"errors\":[{\"message\":\"Entity not found: Issue\",\"path\":[\"t1\"]}],\"data\":null}'\n")
 	brief := filepath.Join(t.TempDir(), "brief.md")
 	write(t, brief, "see FRM-1 and FRM-99999\n")
+	for _, c := range []struct {
+		name, answer string
+		code         int
+		says         string
+	}{
+		{"one is not there", `{"errors":[{"message":"Entity not found: Issue","path":["t1"]}],"data":null}`, 1, "ticket FRM-99999"},
+		{"linear refuses for another reason", `{"errors":[{"message":"rate limited","path":["t1"]}],"data":null}`, 0, "ticket ids: linear: rate limited"},
+		{"linear is silent", "", 0, "ticket ids: linear answered 200"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server := newFakeLinear(t, func(gqlCall) string { return c.answer })
+			// no linear binary is on this PATH
+			_, got := runLinear(t, server, []string{"PATH=/usr/bin:/bin", "X_STATE=" + t.TempDir()}, "brief", "check", brief, "--repo", repo(t))
 
-	got := xIn(t, repo(t), []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "X_STATE=" + t.TempDir()}, "brief", "check", brief)
-
-	if got.code != 1 || !strings.Contains(got.stdout, "ticket FRM-99999") || strings.Contains(got.stdout, "ticket FRM-1 ") {
-		t.Fatalf("exit %d: %s", got.code, got.stdout)
+			if got.code != c.code || !strings.Contains(got.stdout, c.says) || strings.Contains(got.stdout, "ticket FRM-1 ") || len(server.requests()) != 1 {
+				t.Errorf("exit %d, want %d saying %q: %s", got.code, c.code, c.says, got.stdout)
+			}
+		})
 	}
 }
 

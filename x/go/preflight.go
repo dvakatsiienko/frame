@@ -153,7 +153,7 @@ func preflightFindings(repo, id, body string, paths []string, section string, st
 			if !numbered.MatchString(line.text) {
 				found = append(found, finding{line.n, "lint", "exit line", "has no number for sixth sense to grade it by"})
 			}
-			if !surface.MatchString(line.group) && !postMerge.MatchString(line.group) {
+			if !namesSurface(line.group) {
 				found = append(found, finding{line.n, "lint", "exit line", "names no surface (a path, a port or a command in backticks) and no «post-merge»"})
 			}
 			if twoOwners(line.group) {
@@ -659,6 +659,11 @@ func verbOf(token string, verbs []string) string {
 		}
 	}
 	return ""
+}
+
+// what an exit line is graded by: a surface to look at, or a word that it is read after the merge
+func namesSurface(group string) bool {
+	return surface.MatchString(group) || postMerge.MatchString(group)
 }
 
 // clio's half beside a surface outside _clio/ (FRM-355's exit 6 always graded «pending»)
