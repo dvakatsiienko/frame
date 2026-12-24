@@ -91,13 +91,31 @@ func byCalls[T any](calls func(T) int, name func(T) string) func(a, b T) int {
 
 // one verb's calls in the trace files, the count x lane landed's wired line reads at a milestone's close
 func verbCalls(name string, days int) int {
-	calls := 0
+	return verbStats(name, days).Calls
+}
+
+func verbStats(name string, days int) verbCount {
+	verb := verbCount{Name: name, Failures: map[string]int{}}
 	for _, line := range readTraces(days, false).lines {
 		if line.Name == name {
-			calls++
+			verb.count(line)
 		}
 	}
-	return calls
+	verb.rank()
+	return verb
+}
+
+func (verb *verbCount) count(line span) {
+	verb.Calls++
+	verb.took = append(verb.took, line.Duration)
+	if line.Kind != "" {
+		verb.Failures[line.Kind]++
+	}
+}
+
+func (verb *verbCount) rank() {
+	slices.Sort(verb.took)
+	verb.P50, verb.P95 = percentile(verb.took, 50), percentile(verb.took, 95)
 }
 
 func stats(r *Run, _ []string, flags Flags) (any, error) {
@@ -132,9 +150,13 @@ func stats(r *Run, _ []string, flags Flags) (any, error) {
 		if !found || verb.Name != name {
 			return nil, usageFail("x has no verb "+name, "x schema")
 		}
-		calls := verbCalls(name, days)
-		r.Done(fmt.Sprintf("%s in %d days", plural(calls, "call"), days), "")
-		return ordered{{"verb", name}, {"calls", calls}, {"days", days}}, nil
+		got := verbStats(name, days)
+		failed := 0
+		for _, n := range got.Failures {
+			failed += n
+		}
+		r.Done(fmt.Sprintf("%s in %d days, p50 %d ms, p95 %d ms, %d failed", plural(got.Calls, "call"), days, got.P50, got.P95, failed), "")
+		return ordered{{"verb", name}, {"calls", got.Calls}, {"days", days}, {"p50_ms", got.P50}, {"p95_ms", got.P95}, {"failures", got.Failures}}, nil
 	}
 	trashed := trashOld()
 	dev := flags["dev"] == true
@@ -162,11 +184,9 @@ func stats(r *Run, _ []string, flags Flags) (any, error) {
 			byVerb[line.Name] = verb
 			data.Verbs = append(data.Verbs, verb)
 		}
-		verb.Calls++
-		verb.took = append(verb.took, line.Duration)
+		verb.count(line)
 		if line.Kind != "" {
 			data.Failures[line.Kind]++
-			verb.Failures[line.Kind]++
 		}
 	}
 	for name, calls := range byFamily {
@@ -182,8 +202,7 @@ func stats(r *Run, _ []string, flags Flags) (any, error) {
 		}
 	}
 	for _, verb := range data.Verbs {
-		slices.Sort(verb.took)
-		verb.P50, verb.P95 = percentile(verb.took, 50), percentile(verb.took, 95)
+		verb.rank()
 	}
 	slices.SortFunc(data.Families, byCalls(func(f familyCount) int { return f.Calls }, func(f familyCount) string { return f.Name }))
 	slices.SortFunc(data.DevOnly, byCalls(func(v devOnly) int { return v.Calls }, func(v devOnly) string { return v.Name }))

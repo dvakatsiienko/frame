@@ -411,7 +411,7 @@
     {
       "args": [
         {
-          "description": "a lane-plan.md",
+          "description": "a lane-plan.md, or a ticket: the last written plan with a step of it",
           "name": "plan"
         }
       ],
@@ -1639,7 +1639,7 @@
           "value": "n"
         },
         "verb": {
-          "description": "print only that verb's call count in the window",
+          "description": "print only that verb in the window: its calls, their p50 and p95 times, its failures by kind",
           "type": "string",
           "value": "name"
         }

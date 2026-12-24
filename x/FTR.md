@@ -259,7 +259,8 @@
 - ⬜ `x lane landed --apply` takes a tree the merge left, once it is clean (FRM-480)
 - ⬜ `x lane plan-steps <plan>` lists a lane plan's steps, the one parse of a step line, x-mod-stash's glide card its caller (FRM-570)
   - given numbered column-0 `- [ ]`/`- [x]` lines, then each prints done or open, its text past a leading id and its separator, and its ticket; a nested, unnumbered or other-marked line prints nothing, `UTF-8` is no ticket
-  - given no plan at the path, then exit 1 naming it; no network either way, so the card never waits on one
+  - given a ticket for the path, then the last written plan with a step of it is read (FRM-785)
+  - given no plan at the path or none for the ticket, then exit 1 naming it and the plans there are; no network either way, so the card never waits on one
 - ✅ `x lane show <lane>` prints one lane record derived from its threads' records, no store of its own (FRM-617)
   - given live threads whose records name the lane, then it prints the lane's scope, mode, ticket and coordinator, each from the first record that has it, the codie's first (a dispatch moves the codie, a sixth sense left out keeps the chunk before), and its members as session id → role, so a replaced codie still running beside its successor keeps its row
   - given no live thread in the lane, then exit 1 naming it
@@ -1020,7 +1021,7 @@
   - given `CLAUDECODE=1`, `SSH_CONNECTION`, a git or cc hook env, or a plain tty
   - when x runs
   - then the caller reads `cc`, `ssh`, `hook` or `dima`; anything else reads `other`
-- ⬜ `x stats --verb <name>` prints one verb's count (FRM-480)
+- ⬜ `x stats --verb <name>` prints one verb's count, its p50 and p95 times and its failures by kind (FRM-480, FRM-785)
   - given a verb x does not have, then it exits 2 naming it
 - ✅ `x stats` reads the traces
   - given a trace dir

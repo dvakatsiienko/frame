@@ -155,11 +155,11 @@ func TestATraceLineSaysADevBuildWroteIt(t *testing.T) {
 func TestStatsVerbPrintsOneVerbsCount(t *testing.T) {
 	t.Parallel()
 	state := t.TempDir()
-	plant(t, state, 0, planted{name: "lane landed", ms: 1, caller: "cc"}, planted{name: "lane landed", ms: 1, caller: "cc"}, planted{name: "lane push", ms: 1, caller: "cc"})
+	plant(t, state, 0, planted{name: "lane landed", ms: 10, caller: "cc"}, planted{name: "lane landed", ms: 900, caller: "cc", kind: "refused"}, planted{name: "lane push", ms: 1, caller: "cc"})
 
 	got := xIn(t, t.TempDir(), []string{"X_STATE=" + state}, "stats", "--verb", "lane landed")
 
-	if got.code != 0 || fmt.Sprint(got.data["calls"]) != "2" {
+	if want := `{"calls":2,"days":30,"failures":{"refused":1},"p50_ms":10,"p95_ms":900,"verb":"lane landed"}`; got.code != 0 || marshal(got.data) != want {
 		t.Fatalf("exit %d, data %v\n%s", got.code, got.data, got.stdout)
 	}
 }

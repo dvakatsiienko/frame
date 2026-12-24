@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // x-mod-stash's glide card draws these steps, so its own parse of the plan goes
@@ -77,6 +78,32 @@ func TestLanePlanStepsNamesAPlanThatIsNotThere(t *testing.T) {
 	got := xIn(t, t.TempDir(), nil, "lane", "plan-steps", "/no/such/lane-plan.md")
 	if got.code != 1 || !strings.Contains(got.stdout, "no lane plan at") {
 		t.Fatalf("exit %d, want 1 naming the plan:\n%s", got.code, got.stdout)
+	}
+}
+
+func TestLanePlanStepsTakesATicket(t *testing.T) {
+	t.Parallel()
+	state := t.TempDir()
+	plan := func(lane string, ago time.Duration, lines string) string {
+		path := filepath.Join(state, "lanes", lane, "lane-plan.md")
+		write(t, path, lines)
+		at := time.Now().Add(-ago)
+		if err := os.Chtimes(path, at, at); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	plan("older", time.Hour, "- [x] 01 · FRM-7 the first round\n")
+	newer := plan("newer", time.Minute, "- [ ] 01 · FRM-7 the second round\n- [ ] 02 · FRM-78 another\n")
+
+	got := xIn(t, t.TempDir(), []string{"X_STATE=" + state}, "lane", "plan-steps", "FRM-7")
+	missing := xIn(t, t.TempDir(), []string{"X_STATE=" + state}, "lane", "plan-steps", "FRM-8")
+
+	if steps, _ := got.data["steps"].([]any); got.code != 0 || got.data["plan"] != newer || len(steps) != 2 {
+		t.Errorf("exit %d, want the last written plan of FRM-7:\n%s", got.code, got.stdout)
+	}
+	if missing.code != 1 || missing.next != "x lane plan-steps "+quote(newer) || !strings.Contains(missing.stdout, "older/lane-plan.md") {
+		t.Errorf("exit %d, next %q, want both plans named:\n%s", missing.code, missing.next, missing.stdout)
 	}
 }
 
