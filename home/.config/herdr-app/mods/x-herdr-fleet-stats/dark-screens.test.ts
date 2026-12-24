@@ -80,6 +80,17 @@ function rig(
 
     return done('');
   };
+  /** AFK's clock asks through the same one */
+  const readTouch = createTouchRead({
+    dump: async () => {
+      dumps.push(at.now);
+      if (at.unread) throw new Error('unread');
+
+      return at.touched;
+    },
+    idleMs: async () => at.now - Math.max(at.touched, at.moved),
+    now:    () => at.now,
+  });
   const tick = createDarkScreens({
     afk:  async () => at.afk,
     beat: {
@@ -100,17 +111,8 @@ function rig(
     },
     log:       (reason) => logs.push(reason),
     now:       () => at.now,
-    touchedAt: createTouchRead({
-      dump: async () => {
-        dumps.push(at.now);
-        if (at.unread) throw new Error('unread');
-
-        return at.touched;
-      },
-      idleMs: async () => at.now - Math.max(at.touched, at.moved),
-      now:    () => at.now,
-    }),
-    wayBack: (screens) => {
+    touchedAt: readTouch,
+    wayBack:   (screens) => {
       ways.push(screens.map((s) => s.id));
       lightsAtWay.push(world.panels.a?.light);
     },
@@ -136,6 +138,7 @@ function rig(
     logs,
     off,
     pass,
+    readTouch,
     ways,
     world,
   };
@@ -168,7 +171,12 @@ test('dark with 💨, and each screen back as it was when it ends', async () => 
     null,
   ]);
   // the next 💨 may come at once
-  r.at.afk = { ...r.at.afk, from: r.at.now, on: true };
+  r.at.afk = {
+    ...r.at.afk,
+    at:   r.at.now - 30_000,
+    from: r.at.now,
+    on:   true,
+  };
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
 });
@@ -621,7 +629,12 @@ test('a screen back since an older 💨 keeps the light he set, one still black 
   await r.pass();
   // both plugged in again inside the minute's rest, b set by him, and the next 💨 comes at once
   r.world.panels = { a, b: { auto: 'off', light: 0.8 }, c: dark() };
-  r.at.afk = { ...r.at.afk, from: r.at.now, on: true };
+  r.at.afk = {
+    ...r.at.afk,
+    at:   r.at.now - 30_000,
+    from: r.at.now,
+    on:   true,
+  };
   await r.pass();
   expect(r.world.panels).toEqual({ a: dark(), b: dark(), c: dark() });
   expect(r.keptDark()?.screens).toHaveLength(3);
@@ -837,8 +850,16 @@ test('dark before 💨 takes effect: a touch lights it, his seconds untouched ta
   expect(r.world.panels.a).toEqual(lit());
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
-  // a touch with no line, then the grace ends
-  r.at.touched = r.at.now;
+
+  // touches with no line, one before 💨 takes effect and one just after
+  for (const at of [ r.at.now, press + 52_000 ]) {
+    r.at.now = r.at.touched = at;
+    await r.pass();
+    expect(r.world.panels.a).toEqual(lit());
+    await r.pass(2);
+    expect(r.world.panels.a).toEqual(dark());
+  }
+  r.at.now = r.at.touched = press + 64_000;
   await r.pass();
   expect(r.world.panels.a).toEqual(lit());
   await r.pass(2);
@@ -854,29 +875,63 @@ test('dark before 💨 takes effect: a touch lights it, his seconds untouched ta
 // FRM-795:W1, his game of 24 Dec: the pointer stood while his mouse moved in the first dark minute
 test.each([
   [ 30, 1 ],
-  [ 5, 1 ],
+  [ 5, 0 ],
 ])(
-  'a mouse that never stops, dark %s s after his press: the devices are not asked while he may be leaving, once at most after it',
-  async (seconds, most) => {
+  'a mouse that never stops, %s s to the dark: the devices are not asked while he may be leaving, once at most after it',
+  async (seconds, darks) => {
     const r = rig();
     r.world.panels = { a: lit() };
     r.at.rows = { ...ROWS, [ DARK_AFTER_ROW ]: seconds };
     r.at.now = FROM - 30_000;
-    // the first pass finds him gone for his seconds; from then on it moves
-    r.at.touched = r.at.now;
+    let seen = 0;
     const until = async (end: number) => {
       while (r.at.now < end) {
-        if (r.world.panels.a?.light === 0) r.at.touched = r.at.now - 10;
+        r.at.touched = r.at.now - 10;
+        const was = r.world.panels.a?.light;
         await r.pass();
+        if (was && r.world.panels.a?.light === 0) seen += 1;
       }
     };
     await until(FROM + 30_000);
     expect(r.dumps).toEqual([]);
-    await until(FROM + 90_000);
-    expect(r.dumps.length).toBeLessThanOrEqual(most);
-    expect(r.world.panels.a).toEqual(lit());
+    await until(FROM + 9 * 60_000);
+    // fewer seconds than the grace wait for him to stop, so nothing goes black in front of him
+    expect([ seen, r.world.panels.a, r.dumps.length ]).toEqual([ darks, lit(), 1 ]);
+    // then one in ten minutes, and the screens stay his
+    await until(FROM + 25 * 60_000);
+    expect([ seen, r.world.panels.a, r.dumps.length ]).toEqual([ darks, lit(), 3 ]);
   },
 );
+
+test('a touch after his leaving counts though the clock last read an older one', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.rows = { ...ROWS, [ DARK_AFTER_ROW ]: 120 };
+  r.at.now = FROM + 10_000;
+  r.at.touched = FROM + 9000;
+  await r.readTouch();
+  r.at.touched = FROM + 50_000;
+  r.at.now = FROM + 90_000;
+  await r.pass(2);
+  expect(r.world.panels.a).toEqual(lit());
+});
+
+test('a screen that will not light costs him no second read of the devices', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4) };
+  await r.pass(9);
+  r.at.fails = (args) => args[ 0 ] === 'set' && args.at(-1) === '--UUID=a';
+
+  for (let i = 0; i < 10; i += 1) {
+    r.at.touched = r.at.now - 10;
+    await r.pass();
+  }
+  expect([ r.world.panels.a, r.world.panels.b, r.dumps.length ]).toEqual([
+    dark(),
+    lit(0.4),
+    1,
+  ]);
+});
 
 test('nobody there and nothing moving: the devices are never asked, and a program’s click lights nothing', async () => {
   const r = rig();

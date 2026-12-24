@@ -6,7 +6,6 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -84,9 +83,15 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
   const played = join(HOME, 'played');
   mkdirSync(join(HOME, 'bin'));
   mkdirSync(join(HOME, '.local/bin'), { recursive: true });
-  symlinkSync(
-    join(files, '.local/bin/sounds-toggle'),
+  // each play is counted as it ends, one that kept still too: a hook never waits for its own
+  const asked = join(HOME, 'asked');
+  writeFileSync(
     join(HOME, '.local/bin/sounds-toggle'),
+    `#!/bin/sh
+"${ join(files, '.local/bin/sounds-toggle') }" "$@"
+echo x >> "${ asked }"
+`,
+    { mode: 0o755 },
   );
   writeFileSync(join(HOME, 'bin/afplay'), `#!/bin/sh\necho x >> "${ played }"\n`);
   chmodSync(join(HOME, 'bin/afplay'), 0o755);
@@ -108,15 +113,23 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
     return existsSync(real) ? readFileSync(real, 'utf8') : null;
   };
   const row = async () => (await readShownSettings()).shown[ 'sounds.on' ];
-  const reply = () => {
-    run('.claude/shelf/hooks/notification-host-reply.sh');
+  const linesOf = (path: string) =>
+    existsSync(path) ? readFileSync(path, 'utf8').split('\n').length - 1 : 0;
+  /** each hook runs, and its play has ended; how many sounds played so far */
+  const hooks = async (...calls: [name: string, input?: string][]) => {
+    const until = linesOf(asked) + calls.length;
 
-    return existsSync(played);
+    for (const [ name, input ] of calls)
+      run(`.claude/shelf/hooks/notification-${ name }.sh`, [], input);
+    await vi.waitFor(() => expect(linesOf(asked)).toBe(until), 10_000);
+
+    return linesOf(played);
   };
+  const reply = () => hooks([ 'host-reply' ]);
   try {
     expect(await row()).toBe(true);
     expect(run('.local/bin/sounds-toggle').stdout).toBe('🔇 sounds off');
-    expect([ await row(), reply() ]).toEqual([ false, false ]);
+    expect([ await row(), await reply() ]).toEqual([ false, 0 ]);
     await setSounds(true);
     expect(await row()).toBe(true);
     expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
@@ -136,7 +149,7 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
     const settings = join(HOME, '.claude/shelf/herdr-settings');
     mkdirSync(states, { recursive: true });
     mkdirSync(settings, { recursive: true });
-    const allThree = (isAfk: boolean, rows?: Record<string, unknown>) => {
+    const allThree = async (isAfk: boolean, rows?: Record<string, unknown>) => {
       writeFileSync(
         join(states, 'fleet.json'),
         JSON.stringify({ afk: { from: Date.now() + 30_000, on: isAfk } }),
@@ -151,21 +164,24 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
       rmSync(rang, { force: true, recursive: true });
       mkdirSync(rang, { recursive: true });
       const agent = '{"agent_id":"a","agent_type":"scout"}';
-      const hooks = '.claude/shelf/hooks/notification-';
-      run(`${ hooks }host-reply.sh`);
-      run(`${ hooks }spawn-init.sh`, [], agent);
-      run(`${ hooks }spawn-reply.sh`, [], agent);
+
+      return await hooks(
+        [ 'host-reply' ],
+        [ 'spawn-init', agent ],
+        [ 'spawn-reply', agent ],
+      );
     };
-    allThree(true);
-    allThree(true, { 'stash.afk.sounds-follow': true });
+    expect([
+      await allThree(true),
+      await allThree(true, { 'stash.afk.sounds-follow': true }),
+    ]).toEqual([ 0, 0 ]);
     expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
       '🔊 sounds on',
     );
-    allThree(true, { 'stash.afk.sounds-follow': false });
-    allThree(false, { 'stash.afk.sounds-follow': true });
-    await vi.waitFor(() =>
-      expect(readFileSync(played, 'utf8')).toBe('x\n'.repeat(6)),
-    );
+    expect([
+      await allThree(true, { 'stash.afk.sounds-follow': false }),
+      await allThree(false, { 'stash.afk.sounds-follow': true }),
+    ]).toEqual([ 3, 6 ]);
   } finally {
     Object.assign(at, { exec, read });
     rmSync(HOME, { force: true, recursive: true });
