@@ -52,6 +52,14 @@ func TestABigRedPrintKeepsItsFailedRows(t *testing.T) {
 			many(60, "//:test:   ✓ an error is refused 5ms") + "//:test:  FAIL  a.test.ts > b\n//:test: AssertionError: no\n" + many(60, "//:test:   ✓ ✗ is a red mark 5ms"),
 			"//:test:  FAIL  a.test.ts > b\n//:test: AssertionError: no", "//:test: AssertionError: no",
 		},
+		"vitest, under a package's label": {
+			many(60, "@x/chords:test:   ✓ an error is refused 5ms") + "@x/chords:test:  FAIL  a.test.ts > b\n@x/chords:test: AssertionError: no\n" + many(60, "@x/chords:test:   ✓ ✗ is a red mark 5ms"),
+			"@x/chords:test:  FAIL  a.test.ts > b\n@x/chords:test: AssertionError: no", "@x/chords:test: AssertionError: no",
+		},
+		"error marks before the rows, more than fit together": {
+			strings.Join(manyRows("error: mark %d", 30), "\n") + "\n" + strings.Join(manyRows("--- FAIL: Test%d (0.00s)", 30), "\n"),
+			"error: mark 9\n--- FAIL: Test0 (0.00s)", "--- FAIL: Test29 (0.00s)",
+		},
 		"signs a passing test printed, beside a real row": {
 			many(60, "✗ mods-test · 1ms") + strings.Join(manyRows("✗ planted %d", 60), "\n") + "\n" + bunRow + "\n",
 			bunRow, bunRow,

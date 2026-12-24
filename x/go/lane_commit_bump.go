@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -14,12 +15,12 @@ import (
 // commit lands: the manifest, and its index entry too past a dry run, which staged nothing in the shared index
 // a commit that stops for its mod's tests keeps its bump on the disk, and its second try takes that one up, never a second step
 type heldBump struct {
-	target      *bumpTarget
-	rel, inHead string
-	drop        func()
-	dropping    sync.Mutex // a signal takes the bump back from a goroutine of its own
-	gitRuns     sync.Mutex // held while git stages or commits: only its end says what stands in the index, and whether the bump landed
-	unstage     func()
+	target            *bumpTarget
+	tree, rel, inHead string
+	drop              func()
+	dropping          sync.Mutex // a signal takes the bump back from a goroutine of its own
+	gitRuns           sync.Mutex // held while git stages or commits: only its end says what stands in the index, and whether the bump landed
+	unstage           func()
 }
 
 func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, err error) {
@@ -37,7 +38,7 @@ func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (b
 	}
 	bumped, paths, undo, err := bumpForCommit(r, tree, call, paths)
 	if err == nil && bumped != nil {
-		h.target, h.drop = bumped, undo
+		h.target, h.drop, h.tree = bumped, undo, tree
 		h.rel, _ = filepath.Rel(tree, bumped.manifest)
 		h.inHead = headBlob(tree, bumped.manifest)
 	}
@@ -70,6 +71,9 @@ func (h *heldBump) undoOnCut() (stop func()) {
 				unstage()
 			}
 			h.undo()
+			if sha := h.landedAs(); sha != "" {
+				fmt.Fprintf(os.Stderr, "x: this call was cut, and its commit had landed already: %s stands, nothing after it ran\n", sha)
+			}
 			os.Exit(130)
 		}
 	}()
@@ -79,6 +83,17 @@ func (h *heldBump) undoOnCut() (stop func()) {
 		// a cut taken a moment ago ends the call from there
 		<-ended
 	}
+}
+
+// landedAs is the commit that holds this call's bump, "" when none does
+func (h *heldBump) landedAs() string {
+	h.dropping.Lock()
+	defer h.dropping.Unlock()
+	if h.target == nil || headBlob(h.tree, h.target.manifest) == h.inHead {
+		return ""
+	}
+	last, _ := gitIn(h.tree, "log", "-1", "--format=%h", "--", h.rel)
+	return last.out
 }
 
 func (h *heldBump) unstageOnCut(putBack func()) {

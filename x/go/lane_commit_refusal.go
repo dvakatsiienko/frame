@@ -26,7 +26,7 @@ var (
 	runnerRed      = regexp.MustCompile(`^(.+) › (exit status \d+|signal: .+)$`)
 	runnerTally    = regexp.MustCompile(`^✗ \d+ failed · `)
 	runnerRedRow   = regexp.MustCompile(`^\s+✗ (.+?)\s+· \S+(?: · (.+?))?\s*$`)
-	turboTaskLabel = regexp.MustCompile(`^\S*//:[\w:-]+: ?`)
+	turboTaskLabel = regexp.MustCompile(`^(?:\S*//|@?[\w./-]+):[A-Za-z][\w:-]*: ?`)
 	hookRedRow     = regexp.MustCompile(`(?m)^\s*(\(fail\) |FAIL )`)
 	hookTimedOut   = regexp.MustCompile(`(?m)^\s*(?:Error|TestTimeoutError): (timed out after \d+ ms|Test timed out in \d+ms)|^  \^ (?:this test timed out after \d+ms|a \S+ hook timed out for this test)\.`)
 )
