@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,8 +15,6 @@ type laneTree struct {
 	trashed []string
 	// only ignored files nobody named hold it: its work is finished
 	isIgnoredAlone bool
-	// another lane's spent verify tree: it never holds this ticket's landing, only named when it stays
-	other bool
 	// the rule that let it go, run on the tree as it is then
 	again func() string
 	// why the tree's lock is stale, when that lock alone held it: unlocked on --apply
@@ -59,7 +56,7 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 			return short != "" && strings.HasPrefix(sha, short)
 		})
 		verify := detached && (name == "verify-"+id || (refs.pr != "" && name == "verify-pr-"+refs.pr) || (refs.headSha != "" && sha == refs.headSha) || atCommit)
-		if !strings.HasPrefix(resolved(path), under) || !(ours || verify || spentVerifyTree(main, name, sha, detached)) {
+		if !strings.HasPrefix(resolved(path), under) || !(ours || verify) {
 			continue
 		}
 		// a lock whose pid is gone keeps no tree: landed unlocks it, named, on --apply; a reused pid only names the unlock
@@ -70,18 +67,8 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if stale != "" {
 			entry.locked = false
 		}
-		isOther := !ours && !verify
-		stay := func(isAged bool) func(e worktreeEntry) string {
-			return func(e worktreeEntry) string {
-				why := treeStayAged(e, isAged, main, selves, mergedHead)
-				if isOther {
-					// nobody named another lane's tree to this landing, so a process at work in it holds it, as in the sweep
-					why = cmp.Or(why, processesSitting().in(e.path))
-				}
-				return why
-			}
-		}
-		reason := stay(isOther)(entry)
+		stay := func(e worktreeEntry) string { return treeStay(e, main, selves, mergedHead) }
+		reason := stay(entry)
 		if stale != "" && reason != "" {
 			reason += ", its lock is stale, " + stale + ": git worktree unlock " + path
 			stale = ""
@@ -89,9 +76,7 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if verify && refs.underReview {
 			reason = strings.TrimSuffix("its lane is still under review, "+reason, ", ")
 		}
-		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, other: isOther,
-			// an unlock writes in the tree's git dir, so the age of a tree unlocked here is the plan's read alone
-			again: treeAgain(main, path, stay(isOther && stale == ""))})
+		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, again: treeAgain(main, path, stay)})
 	}
 	return trees, nil
 }

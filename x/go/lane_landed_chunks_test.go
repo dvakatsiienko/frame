@@ -60,7 +60,7 @@ func TestLandedKeepsASpecWhileASiblingChunkIsOpen(t *testing.T) {
 			if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) {
 				t.Fatal("the spec moved while FRM-2 is open")
 			}
-			if out := linesOf(envelope); !strings.Contains(out, c.want) || got.code != 1 {
+			if out := linesOf(envelope); !strings.Contains(out, c.want) || got.code != 0 {
 				t.Errorf("exit %d, want the spec line red with %q:\n%s", got.code, c.want, out)
 			}
 		})

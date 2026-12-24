@@ -94,11 +94,37 @@ func landedPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	return plan, nil
 }
 
-// the red lines `x lane landed id` would print, read silently; none for a ticket no lane spec holds, or a read that fails
+// landedLook is the verb's own plan: a lane that has not landed, or a wish no slice cites, refuses here with the whole list, so
+// no plan offers an --apply that must refuse. a close reads landedPlanOf and only warns
+func landedLook(r *Run, args []string, flags Flags) (any, error) {
+	planned, err := landedPlanOf(r, args, flags)
+	if err != nil {
+		return nil, err
+	}
+	plan := planned.(landedPlan)
+	refuse := func(why string, line landedLine) error {
+		return &Fail{Refused: true, Msg: why + ": " + line.detail + "\n" + strings.Join(plan.Lines, "\n"), Next: line.fix, Data: plan}
+	}
+	if !plan.merged.ok {
+		return nil, refuse("the lane has not landed, so nothing is archived or decamped", plan.merged)
+	}
+	// a lost ask is the worst close
+	if line := plan.wishCover; line != nil && !line.ok {
+		return nil, refuse(plan.id+" holds W-lines no slice cites, so nothing is closed", *line)
+	}
+	return plan, nil
+}
+
+// the red lines `x lane landed id` would print, read silently; none for a ticket no lane spec holds. a read that failed is one
+// line for a ticket a spec holds: a close outside a lane, or outside a repo, has nothing to hear
 func landedReds(r *Run, id string) []string {
 	planned, err := landedPlanOf(&Run{verb: r.verb}, []string{id}, Flags{})
 	if err != nil {
-		return nil
+		if len(ticketSpecOf(id).sections) == 0 && archivedSpec(mainCheckout(frameRoot()), id) == "" {
+			return nil
+		}
+		why, _, _ := strings.Cut(err.Error(), "\n")
+		return []string{landedLine{name: "landed", detail: "the landing was not read: " + why, fix: "x lane landed " + id}.String()}
 	}
 	return redsOf(planned.(landedPlan))
 }
@@ -123,13 +149,6 @@ func askLanded(plan any) string {
 // laneLanded moves the spec dir into the archive and decamps the clean trees, then reads the list again
 func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	plan := planned.(landedPlan)
-	if merged := plan.merged; !merged.ok {
-		return nil, &Fail{Refused: true, Msg: "the lane has not landed (" + merged.detail + "): --apply archives and decamps only after the merge", Next: merged.fix}
-	}
-	// a lost ask is the worst close: nothing below runs while a W-line sits in no slice
-	if line := plan.wishCover; line != nil && !line.ok {
-		return nil, &Fail{Refused: true, Msg: plan.id + " holds W-lines no slice cites, so nothing was closed: " + line.detail, Next: line.fix}
-	}
 	// a message left for a stopped session passes the check: it is named here and in the result, so the stamper sees it
 	left := ""
 	if plan.quick {
@@ -186,17 +205,25 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		swept, err = takeSweep(plan.main, sweepRows{trees: plan.swept}, false)
 		return strings.Join(swept.lines("gone"), "\n"), err
 	})
-	dropped := ""
+	var extra []landedLine
+	if sweepErr != nil {
+		extra = append(extra, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()))
+	} else if _, held := swept.split("gone"); len(held) > 0 {
+		extra = append(extra, landedLine{name: "sweep", ok: true, detail: strings.Join(held, "; ")})
+	}
+	if left != "" {
+		extra = append(extra, landedLine{name: "unread", ok: true, detail: left})
+	}
 	if plan.mergedRef != "" {
 		_ = r.Step("branch", plan.mergedRef, func() (string, error) {
 			note, gone := laneBranchNote(asCodie, plan.main, plan.ghRepo, plan.mergedRef, plan.mergedHead)
+			// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
 			if gone {
-				dropped = note
+				extra = append(extra, landedLine{name: "branch", ok: true, detail: note})
 			}
 			return note, nil
 		})
 	}
-	var takenBranches []string
 	for _, drop := range plan.worktreeDrops {
 		_ = r.Step("branch", drop.ref, func() (string, error) {
 			// a tree the sweep read as finished may have stayed after all, and its branch with it
@@ -204,37 +231,38 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			if !isCheckedOut(plan.main, drop.ref) {
 				note, isMet = branchDrop(plan.main, drop.ref, drop.tips)
 			}
-			takenBranches = append(takenBranches, landedLine{name: "branch", ok: isMet, detail: note, fix: "x lane decamp --list-stale"}.String())
+			extra = append(extra, landedLine{name: "branch", ok: isMet, detail: note, fix: "x lane decamp --list-stale"})
 			return note, nil
 		})
 	}
 	again, err := landedPlanOf(r, args, flags)
 	if err != nil {
-		return nil, err
+		why, _, _ := strings.Cut(err.Error(), "\n")
+		return landedDone(r, append(extra, landedLine{name: "landed", detail: "every step above ran, and the list did not read again: " + why, fix: "x lane landed " + plan.id})), nil
 	}
-	after := again.(landedPlan)
-	after.Lines = append(after.Lines, takenBranches...)
-	if sweepErr != nil {
-		after.Lines = append(after.Lines, sweepFailed("the sweep did not finish ("+strings.Join(swept.lines("gone"), "; ")+")", sweepErr.Error()).String())
-	} else if _, held := swept.split("gone"); len(held) > 0 {
-		after.Lines = append(after.Lines, landedLine{name: "sweep", ok: true, detail: strings.Join(held, "; ")}.String())
-	}
-	if left != "" {
-		after.Lines = append(after.Lines, landedLine{name: "unread", ok: true, detail: left}.String())
-	}
-	// a branch that stays is the re-read's own red line; a gone one leaves no trace there, so it is named here
-	if dropped != "" {
-		after.Lines = append(after.Lines, landedLine{name: "branch", ok: true, detail: dropped}.String())
-	}
-	var red []landedLine
-	for _, line := range after.lines {
+	return landedDone(r, append(again.(landedPlan).lines, extra...)), nil
+}
+
+// a chore the landing leaves, as its json holds it
+type landedChore struct {
+	Name   string `json:"name"`
+	Detail string `json:"detail"`
+	Fix    string `json:"fix"`
+}
+
+// landedDone answers a landing whose every step ran: it worked, and each red line is a chore left
+func landedDone(r *Run, lines []landedLine) any {
+	printed, left := []string{}, []landedChore{}
+	for _, line := range lines {
+		printed = append(printed, line.String())
 		if !line.ok {
-			red = append(red, line)
+			left = append(left, landedChore{line.name, line.detail, line.fix})
 		}
 	}
-	if len(red) > 0 {
-		return nil, &Fail{Msg: plural(len(red), "after-merge chore") + " left\n" + strings.Join(after.Lines, "\n"), Next: red[0].fix}
+	if len(left) == 0 {
+		r.Done("landed: every after-merge line is met", "")
+	} else {
+		r.Done("landed, "+plural(len(left), "chore")+" left\n"+strings.Join(printed, "\n"), left[0].Fix)
 	}
-	r.Done("landed: every after-merge line is met", "")
-	return ordered{{"lines", after.Lines}}, nil
+	return ordered{{"left", left}, {"lines", printed}}
 }

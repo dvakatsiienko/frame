@@ -80,7 +80,7 @@ func TestLandedPrintsTheUncitedWishLinesWithoutApply(t *testing.T) {
 
 	envelope, got := w.landedWith(t, wishCoverRed)
 
-	if !strings.Contains(linesOf(envelope), "🔴 wish-cover — FRM-1:W2 uncited: another") || !specStays(w) {
+	if got.code != 1 || !strings.Contains(linesOf(envelope), "🔴 wish-cover — FRM-1:W2 uncited: another") || !specStays(w) {
 		t.Errorf("exit %d, want the red line and no write:\n%s", got.code, linesOf(envelope))
 	}
 }

@@ -10,25 +10,8 @@ import (
 	"time"
 )
 
-var verifyShaName = regexp.MustCompile(`^verify-[0-9a-f]{7,40}$`)
-
 // a tree untouched this long may go; a session reading a tree by path moves nothing in it, so this is the one age a tree has
 const touchFence = 2 * time.Hour
-
-// a verify-<sha> tree, of any lane, at a sha origin/main holds is spent: landed decamps it clean, and names it when it stays
-func spentVerifyTree(main, name, sha string, detached bool) bool {
-	return detached && verifyShaName.MatchString(name) && strings.HasPrefix(sha, strings.TrimPrefix(name, "verify-")) &&
-		isAncestor(main, sha, "origin/main")
-}
-
-// treeStay, and for another lane's tree its age too
-func treeStayAged(e worktreeEntry, other bool, main string, selves []string, mergedHead string) string {
-	why := treeStay(e, main, selves, mergedHead)
-	if why == "" && other {
-		return recentlyTouched(e.path, touchFence)
-	}
-	return why
-}
 
 // why a finished tree stays on its age; a sign that does not read holds the tree, since what cannot be read says nothing
 func recentlyTouched(tree string, fence time.Duration) string {

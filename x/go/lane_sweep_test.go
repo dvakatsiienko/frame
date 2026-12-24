@@ -1,6 +1,8 @@
 package main
 
 import (
+	"cmp"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
@@ -213,6 +215,7 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 		{name: "it goes with its branch", branch: "codie/FRM-2-other", trash: "mv \"$2\" \"$TRASHED/\"", goes: true},
 		{name: "a Trash that refuses keeps it, and the landing is no redder", branch: "codie/FRM-2-other", trash: "exit 0", says: "the sweep did not finish"},
 		{name: "one written to meanwhile stays, and the landing says why", branch: "codie/FRM-2-other", trash: "mv \"$2\" \"$TRASHED/\"; echo x > \"$OTHER/notes.txt\"", says: "stays: changes in notes.txt"},
+		{name: "a verify tree that will not go stops nothing", trash: "exit 0", says: "the sweep did not finish"},
 		{name: "one that names this ticket is this landing's own chore", branch: "worktree-FRM-1-other", trash: "exit 0", says: "the sweep did not finish", isRed: true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -229,14 +232,21 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 			merged := gitT(t, squashed, "rev-parse", "HEAD")
 			// another lane's tree, long done: its commit is main's
 			other := filepath.Join(w.repo, ".claude/worktrees/other-lane")
-			gitT(t, w.repo, "worktree", "add", "-q", other, "-b", c.branch, "origin/main")
+			gitT(t, w.repo, "worktree", "add", "-q", other, "-b", cmp.Or(c.branch, "other"), "origin/main")
 			write(t, filepath.Join(other, "o.txt"), "the other lane\n")
 			gitT(t, other, "add", "o.txt")
 			gitT(t, other, "commit", "-q", "-m", "the other lane")
-			gitT(t, w.repo, "merge", "-q", "--ff-only", c.branch)
+			gitT(t, w.repo, "merge", "-q", "--ff-only", cmp.Or(c.branch, "other"))
 			gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
 			write(t, filepath.Join(w.repo, ".git/info/exclude"), "*.log\n")
 			write(t, filepath.Join(other, "run.log"), "made\n")
+			if c.branch == "" {
+				verify := filepath.Join(filepath.Dir(other), "verify-"+gitT(t, other, "rev-parse", "HEAD")[:9])
+				gitT(t, w.repo, "worktree", "move", other, verify)
+				gitT(t, verify, "checkout", "-q", "--detach")
+				gitT(t, w.repo, "branch", "-D", "other")
+				other = verify
+			}
 			ageTree(t, other)
 			bin := t.TempDir()
 			write(t, filepath.Join(bin, "trash"), "#!/bin/sh\n"+c.trash+"\n")
@@ -253,15 +263,20 @@ func TestLandedApplySweepsATreeOfAnotherLane(t *testing.T) {
 			if exists(squashed) || exists(other) == c.goes {
 				t.Errorf("the lane's tree gone: %v, another lane's clean tree gone: %v\n%s", !exists(squashed), !exists(other), got.stdout)
 			}
-			if left := gitT(t, w.repo, "branch", "--list", c.branch); (left == "") != c.goes {
+			if own := gitT(t, w.repo, "branch", "--list", "codie/FRM-1-squashed"); own != "" || got.code != 0 {
+				t.Errorf("exit %d, this lane's own branch: %q, want it gone whatever another lane's tree does\n%s", got.code, own, got.stdout)
+			}
+			if left := gitT(t, w.repo, "branch", "--list", c.branch); c.branch != "" && (left == "") != c.goes {
 				t.Errorf("a swept tree's merged branch goes and stays with it, it reads: %q\n%s", left, got.stdout)
 			}
 			if !strings.Contains(got.stdout, c.says) || strings.Contains(got.stdout, "✅ sweep") != (c.says != "") {
 				t.Errorf("want «%s» on the sweep's own line, and no line of its own when all went:\n%s", c.says, got.stdout)
 			}
 			isRed := false
-			for line := range strings.SplitSeq(strings.ReplaceAll(got.stdout, `\n`, "\n"), "\n") {
-				isRed = isRed || strings.Contains(line, "🔴") && strings.Contains(line, c.branch)
+			var answer struct{ Data struct{ Left []landedChore } }
+			_ = json.Unmarshal([]byte(got.stdout), &answer)
+			for _, chore := range answer.Data.Left {
+				isRed = isRed || c.branch != "" && strings.Contains(chore.Detail, c.branch) || strings.Contains(chore.Detail, other)
 			}
 			if isRed != c.isRed {
 				t.Errorf("the branch holds this landing: %v, want %v\n%s", isRed, c.isRed, got.stdout)

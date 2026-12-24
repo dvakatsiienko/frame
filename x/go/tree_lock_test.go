@@ -154,27 +154,6 @@ func TestLandedReadsATreeLockAgainstItsHolder(t *testing.T) {
 	}
 }
 
-// an unlock writes in the tree's git dir: another lane's tree this landing unlocks is still taken, its age the plan's read
-func TestLandedTakesAnotherLanesVerifyTreeAStaleLockAloneHeld(t *testing.T) {
-	t.Parallel()
-	w := newLandedWorld(t)
-	write(t, filepath.Join(w.repo, "other.txt"), "another lane\n")
-	gitT(t, w.repo, "add", "other.txt")
-	gitT(t, w.repo, "commit", "-q", "-m", "🔧 herdr: another lane's step (FRM-12)")
-	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-	sha := gitT(t, w.repo, "rev-parse", "HEAD")
-	verify := filepath.Join(w.repo, ".claude/worktrees/verify-"+sha[:9])
-	gitT(t, w.repo, "worktree", "add", "-q", "--detach", verify, sha)
-	lockTree(t, w.repo, verify, ccLock(deadPid(t), "Tue Nov 10 17:25:12 2026"))
-	workedInAt(t, verify, time.Now().Add(-3*time.Hour))
-
-	_, got := w.landed(t, "--apply")
-
-	if exists(verify) {
-		t.Errorf("the tree must go once unlocked:\n%s", got.stdout)
-	}
-}
-
 // a lock put on between the plan and the yes is somebody's: it is left, and the tree with it
 func TestUnlockStaleLeavesALockPutOnSinceThePlan(t *testing.T) {
 	t.Parallel()

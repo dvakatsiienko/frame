@@ -96,12 +96,12 @@ func TestLandedDryRunNamesACleanVerifyTreeOnMainAndKeepsIt(t *testing.T) {
 
 	envelope, _ := w.landed(t)
 
-	if out := linesOf(envelope); !exists(verify) || !strings.Contains(out, "verify-"+sha[:7]+" is clean, decamped on --apply") {
-		t.Errorf("tree there: %v, want it kept and named as decamped on --apply:\n%s", exists(verify), out)
+	if out := linesOf(envelope); !exists(verify) || !strings.Contains(out, "verify-"+sha[:7]+" is done, swept on --apply") {
+		t.Errorf("tree there: %v, want it kept and named as swept on --apply:\n%s", exists(verify), out)
 	}
 }
 
-func TestLandedNamesADirtyVerifyTreeOnMainAndLeavesIt(t *testing.T) {
+func TestLandedLeavesADirtyVerifyTreeOnMain(t *testing.T) {
 	t.Parallel()
 	w := newLandedWorld(t)
 	write(t, filepath.Join(w.repo, "other.txt"), "another lane\n")
@@ -116,12 +116,12 @@ func TestLandedNamesADirtyVerifyTreeOnMainAndLeavesIt(t *testing.T) {
 
 	envelope, _ := w.landed(t, "--apply")
 
-	if out := linesOf(envelope); !exists(verify) || !strings.Contains(out, "verify-"+sha[:7]+" stays") || !strings.Contains(out, "✅ trees") {
-		t.Errorf("tree there: %v, want it kept, named as staying, and the trees line green (another lane's tree never holds this landing):\n%s", exists(verify), out)
+	if out := linesOf(envelope); !exists(verify) || !strings.Contains(out, "✅ trees") {
+		t.Errorf("tree there: %v, want it kept and the trees line green (another lane's tree never holds this landing):\n%s", exists(verify), out)
 	}
 }
 
-// worked in inside the last 2 hours it stays, named, and never holds this landing. its index says nothing: any tool's git status
+// worked in inside the last 2 hours it stays and never holds this landing. its index says nothing: any tool's git status
 // rewrites it, so on 23 Dec one read of every tree held them all. a pure reader on an older tree is the gap the FTR line names, its
 // session or its process alone holds the tree
 func TestLandedKeepsAnotherLanesVerifyTreeTouchedInTheLastTwoHours(t *testing.T) {
@@ -161,8 +161,8 @@ func TestLandedKeepsAnotherLanesVerifyTreeTouchedInTheLastTwoHours(t *testing.T)
 			envelope, _ := w.landed(t, "--apply")
 
 			out := linesOf(envelope)
-			if c.kept && (!exists(verify) || !strings.Contains(out, "verify-"+sha[:7]+" stays: recently touched") || !strings.Contains(out, "✅ trees")) {
-				t.Errorf("tree there: %v, want it kept, named «recently touched», the trees line green:\n%s", exists(verify), out)
+			if c.kept && (!exists(verify) || !strings.Contains(out, "✅ trees")) {
+				t.Errorf("tree there: %v, want it kept, the trees line green:\n%s", exists(verify), out)
 			}
 			if !c.kept && exists(verify) {
 				t.Errorf("a tree untouched past 2 hours was kept:\n%s", out)

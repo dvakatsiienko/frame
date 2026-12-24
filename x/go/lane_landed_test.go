@@ -116,8 +116,8 @@ func TestLandedApplyArchivesTheSpecAndNothingElse(t *testing.T) {
 		t.Fatalf("the spec dir did not move into the archive:\n%s", got.stdout)
 	}
 	out := linesOf(envelope)
-	if !strings.Contains(out, "✅ spec") || !strings.Contains(out, "🔴 review-rounds") || got.code != 1 {
-		t.Errorf("exit %d, want the spec green and the other gaps still red:\n%s", got.code, out)
+	if !strings.Contains(out, "✅ spec") || !strings.Contains(out, "🔴 review-rounds") || got.code != 0 {
+		t.Errorf("exit %d, want 0, the spec green and the other gaps still red:\n%s", got.code, out)
 	}
 }
 
@@ -156,8 +156,13 @@ func TestLandedApplyDecampsOnlyTheCleanTrees(t *testing.T) {
 			t.Errorf("want the %s tree's reason %q in:\n%s", name, reason, out)
 		}
 	}
-	if got.code != 1 {
-		t.Errorf("exit %d, want 1: three trees still stand", got.code)
+	data, _ := envelope["data"].(map[string]any)
+	left, _ := data["left"].([]any)
+	isTrees := func(chore any) bool {
+		return strings.Contains(jsonOf(chore), "settle ") && strings.Contains(jsonOf(chore), "loose.txt")
+	}
+	if got.code != 0 || !slices.ContainsFunc(left, isTrees) || envelope["next"] != left[0].(map[string]any)["fix"] {
+		t.Errorf("exit %d, next %v, want 0: the landing worked, the trees that stand are a chore with its fix:\n%s", got.code, envelope["next"], got.stdout)
 	}
 }
 
@@ -236,10 +241,13 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 	for _, c := range []struct {
 		name     string
 		hasSpec  bool
-		wantReds bool
+		repoLine string
+		want     string
 	}{
-		{"a lane ticket with reds", true, true},
-		{"a ticket no lane spec holds", false, false},
+		{"a lane ticket with reds", true, "", "🔴 review-rounds"},
+		{"a ticket no lane spec holds", false, "", ""},
+		{"a lane ticket whose landing did not read", true, "repo: gone\n\n", "the landing was not read: the ticket's repo: gone has no checkout"},
+		{"a ticket no lane spec holds, its landing unread", false, "repo: gone\n\n", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -247,7 +255,7 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 			if !c.hasSpec {
 				write(t, filepath.Join(w.repo, ".scratch/lane-1/spec.md"), "# lane 1\n\n## FRM-9 — another chunk\n")
 			}
-			body, _ := json.Marshal(landedBody)
+			body, _ := json.Marshal(c.repoLine + landedBody)
 			server := newFakeLinear(t, func(call gqlCall) string {
 				if strings.Contains(call.Query, "mutation") {
 					return `{"data":{"issueUpdate":{"success":true}}}`
@@ -264,8 +272,8 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 			if got.code != 0 || len(mutations(server)) != 1 {
 				t.Fatalf("exit %d, %d mutations: the move must land:\n%s", got.code, len(mutations(server)), got.stdout)
 			}
-			if hasReds := len(reds) > 0 && strings.Contains(fmt.Sprint(reds), "🔴 review-rounds"); hasReds != c.wantReds {
-				t.Errorf("landed reds %v, want them: %v", reds, c.wantReds)
+			if said := fmt.Sprint(reds); (len(reds) > 0) != (c.want != "") || !strings.Contains(said, c.want) {
+				t.Errorf("landed reds %v, want «%s»", reds, c.want)
 			}
 		})
 	}
@@ -1109,13 +1117,17 @@ func TestLandedApplyRefusesALaneThatHasNotMerged(t *testing.T) {
 	gitT(t, w.repo, "update-ref", "refs/remotes/origin/main", "HEAD~1")
 	tree := w.laneTree(t, "early")
 
-	envelope, got := w.landed(t, "--apply")
+	for _, args := range [][]string{nil, {"--apply"}} {
+		envelope, got := w.landed(t, args...)
 
-	if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) || !exists(tree) {
-		t.Fatal("--apply wrote before the lane merged")
-	}
-	if !strings.Contains(jsonOf(envelope["error"]), "has not landed") || got.code == 0 {
-		t.Errorf("exit %d, want a refusal naming the missing merge:\n%s", got.code, got.stdout)
+		if !exists(filepath.Join(w.repo, ".scratch/lane-1/spec.md")) || !exists(tree) {
+			t.Fatal("--apply wrote before the lane merged")
+		}
+		// the look is how an agent reads an unmerged lane, so the refusal holds the whole list and offers no --apply
+		if said := jsonOf(envelope["error"]); got.code != 1 || !strings.Contains(said, "has not landed") || strings.Contains(jsonOf(envelope["next"]), "--apply") ||
+			!strings.Contains(jsonOf(envelope["data"]), "🔴 review-rounds") {
+			t.Errorf("%v: exit %d, want a refusal naming the missing merge, with every line:\n%s", args, got.code, got.stdout)
+		}
 	}
 }
 

@@ -185,10 +185,6 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 			notes = append(notes, home(tree.path)+" is clean, decamped on --apply")
 			continue
 		}
-		if tree.other {
-			infos = append(infos, home(tree.path)+" stays: "+tree.reason)
-			continue
-		}
 		notes = append(notes, home(tree.path)+" stays: "+tree.reason)
 		if trees.fix == "" {
 			trees.fix = "settle " + home(tree.path) + " (" + tree.reason + "), then x lane decamp " + home(tree.path) + " --apply"

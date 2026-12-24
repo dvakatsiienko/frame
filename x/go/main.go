@@ -56,7 +56,7 @@ var impls = map[string]Impl{
 		ReadOnly: listingStale},
 	"smn":             {Run: smn, Undone: "a thread it did start still runs"},
 	"lane dispatch":   {Plan: dispatchPlanOf, Apply: laneDispatch, Undone: "a ticket before the failed one keeps its marks", Ask: askDispatch},
-	"lane landed":     {Plan: landedPlanOf, Apply: laneLanded, Undone: "a step that ran stands; the list above is read after it", Ask: askLanded},
+	"lane landed":     {Plan: landedLook, Apply: laneLanded, Undone: "a step that ran stands; the list above is read after it", Ask: askLanded},
 	"lane plan-steps": {Run: lanePlanSteps},
 	"lane app-link":   {Run: laneAppLink},
 	"lane show":       {Run: laneShow},
