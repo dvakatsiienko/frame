@@ -445,7 +445,7 @@ func TestKnowledgeUnderXTestNamesNoShelfOfItsOwn(t *testing.T) {
 func TestKnowledgeSeesTheWholeShelf(t *testing.T) {
 	t.Parallel()
 	root, state := t.TempDir(), t.TempDir()
-	for _, path := range []string{"cpu.md", "AGENTS.md", "stories/AGENTS.md", "stories/CLAUDE.md", "stories/cpu-full/story.md", "stories/guard/story.md", "stories/guard/count.py"} {
+	for _, path := range []string{"cpu.md", "cpu-load.md", "AGENTS.md", "stories/AGENTS.md", "stories/CLAUDE.md", "stories/cpu-full/story.md", "stories/guard/story.md", "stories/guard/count.py"} {
 		write(t, filepath.Join(root, path), "# "+path+"\n")
 	}
 	// a folder that does not open costs its own files alone
@@ -459,12 +459,13 @@ func TestKnowledgeSeesTheWholeShelf(t *testing.T) {
 	for _, file := range listed {
 		names = append(names, file.(map[string]any)["name"].(string))
 	}
-	if want := []string{"cpu", "stories/cpu-full/story", "stories/guard/story"}; !slices.Equal(names, want) {
+	if want := []string{"cpu-load", "cpu", "stories/cpu-full/story", "stories/guard/story"}; !slices.Equal(names, want) {
 		t.Errorf("the list holds %v, want %v", names, want)
 	}
 	for word, want := range map[string]string{
 		"cpu":                       "cpu",
-		"cp":                        "cpu",
+		"loa":                       "cpu-load",
+		"cp":                        "",
 		"stories/guard/story":       "stories/guard/story",
 		"stories/guard/story.md":    "stories/guard/story",
 		"cpu-full":                  "stories/cpu-full/story",

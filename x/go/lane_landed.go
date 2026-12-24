@@ -190,27 +190,9 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 			return nil, err
 		}
 	}
-	// what stayed since the plan: the closing read names it, and these lines do when that read fails
-	var kept []landedLine
-	for _, tree := range plan.clean {
-		if tree.staleLock != "" {
-			if err := r.Step("unlock", home(tree.path)+"'s stale lock", func() (string, error) {
-				return unlockStale(plan.main, tree)
-			}); err != nil {
-				return nil, err
-			}
-		}
-		if err := r.Step("decamp", home(tree.path), func() (string, error) {
-			said, err := removeTreeHooksHome(plan.main, tree)
-			// a tree taken up since the plan stays, by x's own reading or git's; the landing goes on
-			if fail, isFail := errors.AsType[*Fail](err); isFail && exists(tree.path) {
-				kept = append(kept, landedLine{name: "trees", detail: home(tree.path) + " stays: " + fail.Msg, fix: fail.Next})
-				return "", notHeld(fail.Msg)
-			}
-			return said, err
-		}); err != nil {
-			return nil, err
-		}
+	kept, err := decampPlanned(r, plan)
+	if err != nil {
+		return nil, err
 	}
 	// every other tree landed's clean read passes goes too, so a finished lane leaves no clutter; a tree that will not go
 	// is named and never fails the landing (FRM-729 F)
@@ -266,7 +248,46 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		}
 		return landedDone(r, slices.Concat(lines, kept, extra)), nil
 	}
-	return landedDone(r, append(again.(landedPlan).lines, extra...)), nil
+	lines := again.(landedPlan).lines
+	return landedDone(r, slices.Concat(lines, unlistedTrees(kept, lines), extra)), nil
+}
+
+// decampPlanned takes the plan's clean trees. what stayed since the plan comes back as a line each: the closing read names it too,
+// unless that read fails or git lists the tree no more
+func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
+	for _, tree := range plan.clean {
+		if tree.staleLock != "" {
+			if err := r.Step("unlock", home(tree.path)+"'s stale lock", func() (string, error) {
+				return unlockStale(plan.main, tree)
+			}); err != nil {
+				return kept, err
+			}
+		}
+		if err := r.Step("decamp", home(tree.path), func() (string, error) {
+			said, err := removeTreeHooksHome(plan.main, tree)
+			// a tree taken up since the plan stays, by x's own reading or git's; the landing goes on
+			if fail, isFail := errors.AsType[*Fail](err); isFail && exists(tree.path) {
+				kept = append(kept, landedLine{name: "trees", detail: home(tree.path) + " stays: " + fail.Msg, fix: fail.Next})
+				return "", notHeld(fail.Msg)
+			}
+			return said, err
+		}); err != nil {
+			return kept, err
+		}
+	}
+	return kept, nil
+}
+
+// the kept trees whose folder stands and which the closing read no longer sees: git drops its record of a tree it could not empty
+func unlistedTrees(kept, read []landedLine) (unlisted []landedLine) {
+	for _, line := range kept {
+		path, _, isTree := strings.Cut(line.detail, " stays: ")
+		if isTree && line.name == "trees" && !slices.ContainsFunc(read, func(l landedLine) bool { return strings.Contains(l.detail, path) }) {
+			line.fix = "ls -la " + path + ", then trash it: git lists it no more"
+			unlisted = append(unlisted, line)
+		}
+	}
+	return unlisted
 }
 
 // this landing asked once more, its pr and repo with it

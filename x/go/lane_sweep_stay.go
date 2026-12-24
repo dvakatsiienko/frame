@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // why a tree's work is not finished: main carries it, by ancestry or a squash, or a merged pr does. pushed is safe, not
@@ -219,6 +220,23 @@ func (read sittingRead) butCallers() sittingRead {
 	return read
 }
 
+// a letter past ascii has two spellings, one sign or a sign and its accent, and git and the disk may each hold another
+func isSpelledTwoWays(paths ...string) bool {
+	return slices.ContainsFunc(paths, func(path string) bool {
+		return strings.ContainsFunc(path, func(r rune) bool { return r > unicode.MaxASCII })
+	})
+}
+
+func isUnder(path, root string) bool {
+	want, err := os.Stat(root)
+	for ; err == nil && len(path) > 1; path = filepath.Dir(path) {
+		if at, err := os.Stat(path); err == nil && os.SameFile(at, want) {
+			return true
+		}
+	}
+	return false
+}
+
 const sittingStay = "a process works in it: "
 
 func (read sittingRead) in(tree string) string {
@@ -228,7 +246,7 @@ func (read sittingRead) in(tree string) string {
 	// a mac's disk takes a path in any letter case
 	root := strings.ToLower(resolved(tree))
 	for _, row := range read.rows {
-		if cwd := strings.ToLower(row.cwd); row.pid != os.Getpid() && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator))) {
+		if cwd := strings.ToLower(row.cwd); row.pid != os.Getpid() && (cwd == root || strings.HasPrefix(cwd, root+string(filepath.Separator)) || isSpelledTwoWays(root, cwd) && isUnder(row.cwd, tree)) {
 			return fmt.Sprintf(sittingStay+"%s (pid %d)", row.name, row.pid)
 		}
 	}

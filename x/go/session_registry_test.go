@@ -181,7 +181,7 @@ func TestADispatchStartsNoPsAThread(t *testing.T) {
 
 	left := dispatchLeftBehind(Flags{"session": "me"}, []dispatchTicket{{ID: "FRM-1", lane: "new"}})
 
-	if starts := strings.Count(read(t, filepath.Join(bin, "starts")), "\n"); starts >= len(rows) || len(left) != 0 {
+	if starts := strings.Count(read(t, filepath.Join(bin, "starts")), "\n"); starts > len(rows)/2 || len(left) != 0 {
 		t.Errorf("%d ps for %d threads, left behind %v; want one a reader, none left", starts, len(rows), left)
 	}
 }

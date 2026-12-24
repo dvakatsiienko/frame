@@ -157,6 +157,7 @@ func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
 		{"past a group in a substitution", `$( (cat a) -n b) -n z`, "-n", "z"},
 		{"past a comment's apostrophe in a substitution", "$(cat a # it's\n) -n z", "-n", "z"},
 		{"past a process substitution", `<(cat a -n b) -n z`, "-n", "z"},
+		{"past an apostrophe in a quoted parameter", `"${NOTE:-it's}" -n z`, "-n", "z"},
 		{"past a parameter with a flag of its own", `${(qq)name} -n z`, "-n", "z"},
 		{"past a redirect", `2>&1 >log -n z`, "-n", "z"},
 		{"glued to a separator", `-n z; echo`, "-n", "z"},
@@ -181,10 +182,39 @@ func TestFlagValueAtReadsAFlagOnlyOutsideQuotes(t *testing.T) {
 	}
 }
 
+// the name is the one check that must hold: a command x can't read to its -n is refused, never passed with the name unread
+func TestASummonsNameNeverPassesUnread(t *testing.T) {
+	t.Parallel()
+	const good = "unknown"
+	for command, isTaken := range map[string]bool{
+		`claude -n unknown P`: true, `claude --name unknown P`: true, `claude "-n" unknown P`: true, `claude -n $'unknown' P`: true, "claude -n 'un'\\\nknown P": true,
+		"# start claude for the lane\nclaude -n unknown P":                                     true,
+		"cat <<'EOF' > /tmp/b.md && claude -n unknown P\nit's\nEOF":                            true,
+		"cat <<'A' <<B\nit's claude -n b\nA\nit's\nB\nclaude -n unknown P":                     true,
+		`(( 1<<2 )); claude -n unknown P`:                                                      true,
+		"claude --append-system-prompt \"$(cat <<'A' <<'B'\nit's\nA\nb's\nB\n)\" -n unknown P": true,
+		`claude --append-system-prompt "${NOTE:-"a -n b"}" -n unknown P`:                       true,
+		`claude P`: false, `claude "-n" WRONG P`: false, `claude \-n WRONG P`: false, `claude -n unknown -n WRONG P`: false, `claude -n unknown P --name WRONG`: false,
+		`claude --add-dir ../*(N) -n WRONG P`: false, `claude --settings =(echo '{}') -n WRONG P`: false, "claude 2> \\\n log -n WRONG P": false,
+		"claude --append-system-prompt \"$(cat a;# it's\n)\" -n WRONG P":                false,
+		"claude --append-system-prompt \"$(cat <<'EOF')\nx\nEOF\n\" -n WRONG P":         false,
+		`claude --append-system-prompt "$(case x in x) echo "it's";; esac)" -n WRONG P`: false,
+		"claude --append-system-prompt \"$(cat <<E\\OF\nit's\nEOF\n)\" -n WRONG P":      false,
+		"claude --append-system-prompt \"${A:-\"a -n 'unknown' \"}\" -n WRONG P":        false,
+		"# start claude for the lane\nclaude -n WRONG P":                                false,
+		"claude -n 'unknown'\\\nWRONG P":                                                false, "claude --model opus\\\n-n unknown": false,
+	} {
+		got, _, err := summonArgv(command, thread{Display: good})
+		if (err == nil) != isTaken || isTaken && strings.Contains(got, "start claude --session-id") {
+			t.Errorf("%q: taken %v, want %v: %s %v", command, err == nil, isTaken, got, err)
+		}
+	}
+}
+
 func TestUnquotedReadsAWordAsTheProgramGetsIt(t *testing.T) {
 	t.Parallel()
 	for word, want := range map[string]string{
-		`'{"a":1}'`: `{"a":1}`, `"{\"a\":1}"`: `{"a":1}`, `'{"a":"it'\''s"}'`: `{"a":"it's"}`, `'a\b'`: `a\b`, `"a\b"`: `a\b`, `a\ b`: "a b", `plain`: "plain", ``: "", `'open`: "open",
+		`'{"a":1}'`: `{"a":1}`, `"{\"a\":1}"`: `{"a":1}`, `'{"a":"it'\''s"}'`: `{"a":"it's"}`, `'a\b'`: `a\b`, `"a\b"`: `a\b`, `a\ b`: "a b", `plain`: "plain", `$'it\'s \\ \n'`: `it's \ \n`, `$'open`: "open", ``: "", `'open`: "open",
 	} {
 		if got := unquoted(word); got != want {
 			t.Errorf("%s reads as %q, want %q", word, got, want)

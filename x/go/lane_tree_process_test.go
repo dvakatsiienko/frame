@@ -86,6 +86,24 @@ func TestATreeStaysWhateverLsofSays(t *testing.T) {
 	}
 }
 
+// git lists a tree by the spelling it was made with, the disk may hold the other one
+func TestATreeWithAProcessIsKnownInEitherSpelling(t *testing.T) {
+	t.Parallel()
+	const composed, apart = "\u0439", "\u0438\u0306"
+	dir := filepath.Join(t.TempDir(), apart)
+	if err := os.MkdirAll(filepath.Join(dir, "app"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	tree := filepath.Join(filepath.Dir(dir), composed)
+	if !exists(tree) {
+		t.Skip("this disk holds the two spellings apart")
+	}
+	rows := []sittingRow{{7, "node", filepath.Join(resolved(filepath.Dir(dir)), apart, "app")}}
+	if got := (sittingRead{rows: rows}).in(tree); got != sittingStay+"node (pid 7)" {
+		t.Errorf("read %q, want the process named", got)
+	}
+}
+
 func TestALandingNamesATreeThatStayed(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -93,6 +111,7 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 		isGithubDown       bool
 	}{
 		{"taken up since the plan, and the closing read fails", "sleep 20 >/dev/null 2>&1 &", "two stays: a process works in it", true},
+		{"half removed, so git lists it no more", "true", "two stays: git kept the worktree", false},
 		{"kept by git itself", "true", "two stays: changes in late.txt", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -110,6 +129,13 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 						w.hub.pages[path] = serverDown
 					}
 				}
+			} else if c.name == "half removed, so git lists it no more" {
+				// an ignored folder git may not empty
+				dist := filepath.Join(two, "dist")
+				write(t, filepath.Join(w.clone, ".git/info/exclude"), "dist/\n")
+				write(t, filepath.Join(dist, "a.js"), "x\n")
+				_ = os.Chmod(dist, 0o555)
+				t.Cleanup(func() { _ = os.Chmod(dist, 0o755) })
 			} else {
 				bin := t.TempDir()
 				git, _ := exec.LookPath("git")
