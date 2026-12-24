@@ -36,7 +36,7 @@ every halt, both lanes, no confirmation: re-read `inbox.md`, confirm each item h
 is his: read-only. an item without a home is not deleted: it gets its pocket item first, then
 goes. dima, 2026-09-07: «cleaning inbox is your default habit each halt without re-confirming».
 **each flyway is cleaned here; only a wing's is archived, when no wing runs** (`habit-shared-files` § the flyway): finished lines moved into the done note (`bun script/flyway-done.ts <PK> <fN>`), the rest groomed and sorted (`--sort`) to the live picture and left for the next boot; a wing does its own, main a parked wing's.
-the same pass sorts the day's inbox landings by the birth test (`habit-shared-files` § the pocket): each stays as ticketless work of main's flyway, folds into the linear ticket that owns it, or becomes one; the day's `done` items stay listed for the gazette post (phase 4.5), which carries them and the numbers of `x fleet ops --days 1`, run here as a step (cost per ticket, clio code edits, boot cost); then the
+the same pass sorts the day's inbox landings by the birth test (`habit-shared-files` § the pocket): each stays as ticketless work of main's flyway, folds into the linear ticket that owns it, or becomes one; the day's `done` items stay listed for the gazette post (phase 4.5), which carries them; then the
 inbox clears — before the CST is written.
 **the groom check** (FRM-418): `bun ~/frame/_clio/script/prompt-groom.ts --linear` reads every ticket updated since yesterday, a new one included — a red names a ticket whose wish block took W-lines from a prompt of his with no groom; groom it and refold before the CST; then `--day`, each red groomed, marked no-wish or homed.
 ## phase 1.7 — github notifications, cleared unasked
