@@ -1588,13 +1588,13 @@
           "type": "boolean"
         },
         "more": {
-          "description": "the next five this session has not printed since it began the list",
+          "description": "the next batch, of what this session has not printed since it began the list",
           "type": "boolean"
         }
       },
       "name": "operator-updates",
       "needsApply": false,
-      "purpose": "the first three updates dima has not seen yet, what needs him first; printing marks nothing as seen",
+      "purpose": "the first five updates dima has not seen yet, at most two that need him, those first; marks none as seen",
       "touches": [
         "~/.local/state/x/operator-updates.jsonl — the list, a line added for each print",
         "~/.local/state/x/landings/landings.jsonl — the landing doors' own record, read by --check",
@@ -1609,8 +1609,16 @@
         }
       ],
       "flags": {
+        "first": {
+          "description": "the most important of its kind, so it goes ahead of the older ones",
+          "type": "boolean"
+        },
         "needs-him": {
-          "description": "it asks something of him, so it comes first until he saw it",
+          "description": "it asks something of him, an answer, a look or a click, so it comes first until he saw it",
+          "type": "boolean"
+        },
+        "notice": {
+          "description": "only to let him know, so it comes last; with neither flag it is a small update",
           "type": "boolean"
         },
         "ticket": {

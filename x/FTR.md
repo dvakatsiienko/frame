@@ -740,13 +740,13 @@
 ## operator-updates
 
 - ⬜ `x operator-updates` prints what dima has not seen yet (FRM-786:W35; proof: go/operator_updates_test.go)
-  - given unseen news, then at most three entries told while he was away print, what needs him first, then the oldest, with how many wait beside them (`waiting`); `--more` prints the next five this session has not printed since it last began the list
-  - given news told while he was here, then it is counted (`toldWhileHere`) and stands at the end of `--more`; away is x-mod-stash's 💨, on by his hand or by the clock, and a switch that does not read counts as away
-  - given a print, then nothing is seen: any session, a fresh one too, prints the same first three until `x operator-updates seen <n…>`, on his answer or his reaction; there is no «all»
+  - given unseen news, then one batch of what was told while he was away prints, with how many wait beside it (`waiting`); a batch is five: what needs him first, two at most, then small updates, then notices to fill it, and seven once notices alone are left; inside a kind those added with `--first`, then the oldest; `--more` prints the next batch of what this session has not printed since it last began the list, never another session's place (dima, 24 Dec, FRM-786:W42, FRM-786:W43)
+  - given news told while he was here, then it is counted (`toldWhileHere`) and comes by `--more`, in the same order, once the away ones are through; away is x-mod-stash's 💨, on by his hand or by the clock, and a switch that does not read counts as away
+  - given a print, then nothing is seen: any session, a fresh one too, prints the same first batch until `x operator-updates seen <n…>`, on his answer or his reaction; there is no «all»
   - given `seen`, then it covers the news this session's last print of that number showed and none that came since; a number this session never printed is refused
   - given news of one ticket, then it is one entry with one lasting number: every unseen line, the newest first, the same words once, one with no words as what happened and a title («closed: …»), a lane's end with no words left out beside other news unless it needs him, and `needsHim` until it is seen; news after a `seen` makes the entry unseen again
   - decision: `~/.local/state/x/operator-updates.jsonl` holds events (added, shown, seen, checked), each a whole line under a lock, and nothing is rewritten, so no reset of a thread loses what he saw
-- ⬜ `x operator-updates add '<line>'` puts one line on the list, `--ticket` its ticket, `--needs-him` first (FRM-786)
+- ⬜ `x operator-updates add '<line>'` puts one line on the list, `--ticket` its ticket, `--needs-him` or `--notice` its kind (neither: a small update), `--first` ahead of its kind; an entry with several lines takes the weightiest kind of them (FRM-786)
 - ⬜ a landing and a close tell the list themselves (FRM-786)
   - given `x lane land-on-main`, `x lane landed --apply` or `x linear set --state Done|Canceled` that did its own work, then `--tell '<line>'` goes on the list; without it the title does, marked `noWords`, and stderr asks for the words; a landing whose ci is red after it is told too; a merge github only queued is not, and stderr says so when words came with it
   - given a list that does not write, or one whose lock a stopped print holds past 5 s, then a warning, and the door keeps its own exit; a door run again with the same words within a day tells nothing new; dima's own close tells nothing

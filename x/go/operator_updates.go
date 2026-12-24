@@ -16,9 +16,20 @@ import (
 
 // what dima has not seen yet: one file of events, added, shown and seen, that no thread's reset loses
 
+// what an entry asks of him, the most first
+type updateKind int
+
 const (
-	updatesFirst = 3
-	updatesMore  = 5
+	kindNeedsHim updateKind = iota
+	kindSmall
+	kindNotice
+)
+
+// a print is five entries, two of them at most that need him; once notices alone are left, seven
+const (
+	batchSize     = 5
+	batchNeedsHim = 2
+	batchNotices  = 7
 )
 
 type updateEvent struct {
@@ -35,7 +46,11 @@ type updateEvent struct {
 	// a door gave no words, so a title stands in for them
 	NoWords  bool `json:"noWords,omitempty"`
 	NeedsHim bool `json:"needsHim,omitempty"`
-	Away     bool `json:"away,omitempty"`
+	// only to let him know
+	Notice bool `json:"notice,omitempty"`
+	// it goes ahead of its kind
+	First bool `json:"first,omitempty"`
+	Away  bool `json:"away,omitempty"`
 	// no door told it: the check on his return found it
 	Found bool `json:"foundByCheck,omitempty"`
 	// the checkout a branch landed in, on its own record alone: the news is true once origin holds the sha
@@ -68,8 +83,23 @@ func (e updateEntry) since() int64 {
 	return slices.MinFunc(e.unseen, func(a, b updateEvent) int { return cmp.Compare(a.At, b.At) }).At
 }
 
-func (e updateEntry) needsHim() bool {
-	return slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.NeedsHim })
+// kind is the weightiest of its unseen news
+func (e updateEntry) kind() updateKind {
+	switch {
+	case slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.NeedsHim }):
+		return kindNeedsHim
+	case slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return !u.Notice }):
+		return kindSmall
+	}
+	return kindNotice
+}
+
+// place is 0 for an entry that goes ahead of its kind
+func (e updateEntry) place() int {
+	if slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.First }) {
+		return 0
+	}
+	return 1
 }
 
 // said is one line of news; a title alone says what happened to it
@@ -112,7 +142,7 @@ func (e updateEntry) row() ordered {
 	for _, mark := range []struct {
 		key  string
 		isOn bool
-	}{{"needsHim", e.needsHim()}, {"noWords", noWords}, {"foundByCheck", slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.Found })}} {
+	}{{"needsHim", e.kind() == kindNeedsHim}, {"notice", e.kind() == kindNotice}, {"noWords", noWords}, {"foundByCheck", slices.ContainsFunc(e.unseen, func(u updateEvent) bool { return u.Found })}} {
 		if mark.isOn {
 			row = append(row, kv{mark.key, true})
 		}
@@ -249,7 +279,7 @@ func readUpdates(session string) (updateList, error) {
 	return list, err
 }
 
-// waiting is what is unseen: what was told while he was away, what needs him first, then the oldest; and what was told while he was here
+// waiting is what is unseen, told while he was away and while he was here, each by its kind, then its place in it, then the oldest
 func (l updateList) waiting() (away, here []updateEntry) {
 	for _, entry := range l.entries {
 		switch {
@@ -262,16 +292,30 @@ func (l updateList) waiting() (away, here []updateEntry) {
 	}
 	for _, part := range [][]updateEntry{away, here} {
 		slices.SortStableFunc(part, func(a, b updateEntry) int {
-			if a.needsHim() != b.needsHim() {
-				if a.needsHim() {
-					return -1
-				}
-				return 1
-			}
-			return cmp.Compare(a.since(), b.since())
+			return cmp.Or(cmp.Compare(a.kind(), b.kind()), cmp.Compare(a.place(), b.place()), cmp.Compare(a.since(), b.since()))
 		})
 	}
 	return away, here
+}
+
+// batchOf is the next print of the entries left, which stand by their kind
+func batchOf(left []updateEntry) (batch []updateEntry) {
+	size := batchSize
+	if len(left) > 0 && left[0].kind() == kindNotice {
+		size = batchNotices
+	}
+	needing := 0
+	for _, entry := range left {
+		if entry.kind() == kindNeedsHim {
+			if needing++; needing > batchNeedsHim {
+				continue
+			}
+		}
+		if batch = append(batch, entry); len(batch) == size {
+			break
+		}
+	}
+	return batch
 }
 
 // isOperatorAway is x-mod-stash's 💨, on by his hand or by the idle clock. a switch that does not read counts as away, so its
@@ -384,7 +428,11 @@ func operatorUpdatesAdd(r *Run, args []string, flags Flags) (any, error) {
 	if ticket != "" && !ticketShape.MatchString(ticket) {
 		return nil, usageFail(ticket+" is not a ticket id", "x operator-updates add --help")
 	}
-	u, _, err := addUpdate(updateEvent{Text: text, Ticket: ticket, Source: "add", NeedsHim: flags["needs-him"] == true})
+	u := updateEvent{Text: text, Ticket: ticket, Source: "add", NeedsHim: flags["needs-him"] == true, Notice: flags["notice"] == true, First: flags["first"] == true}
+	if u.NeedsHim && u.Notice {
+		return nil, usageFail("a line that needs him is no notice: one of the two", "x operator-updates add --help")
+	}
+	u, _, err := addUpdate(u)
 	if err != nil {
 		return nil, &Fail{Msg: "the list did not take the line: " + err.Error(), Next: "ls -la " + quote(filepath.Dir(updatesPath()))}
 	}
@@ -392,7 +440,7 @@ func operatorUpdatesAdd(r *Run, args []string, flags Flags) (any, error) {
 	return ordered{{"text", u.Text}, {"away", u.Away}}, nil
 }
 
-// operatorUpdates prints the first of what is unseen, or the next few; what it printed is noted for this session's own «seen»
+// operatorUpdates prints the first batch of what is unseen, or the next one; what it printed is noted for this session's own «seen»
 func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 	isMore := flags["more"] == true
 	var checked ordered
@@ -416,13 +464,17 @@ func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 		return nil, updatesUnread(err)
 	}
 	away, here := list.waiting()
-	left, size := away, updatesFirst
+	left, later := away, 0
 	if isMore {
 		isPaged := func(e updateEntry) bool { return list.paged[e.n] }
-		left, size = slices.DeleteFunc(slices.Concat(away, here), isPaged), updatesMore
-		here = slices.DeleteFunc(here, isPaged)
+		away, here = slices.DeleteFunc(away, isPaged), slices.DeleteFunc(here, isPaged)
+		// what was told while he was here waits until the away ones are through
+		if left, later = away, len(here); len(away) == 0 {
+			left, later = here, 0
+		}
 	}
-	shown := left[:min(size, len(left))]
+	shown := batchOf(left)
+	rest := len(left) - len(shown) + later
 	rows, note, lines := []ordered{}, updateEvent{Kind: "shown", At: time.Now().UnixMilli(), Session: printSession(), IsFirst: !isMore}, []string{}
 	for _, entry := range shown {
 		rows, note.Entries = append(rows, entry.row()), append(note.Entries, entry.shown())
@@ -437,9 +489,9 @@ func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 	if r.human && len(lines) > 0 {
 		r.Show(lines, 0)
 	}
-	answer := append(ordered{{"rows", rows}, {"waiting", len(left) - len(shown)}}, checked...)
+	answer := append(ordered{{"rows", rows}, {"waiting", rest}}, checked...)
 	said := plural(len(shown), "update")
-	if rest := len(left) - len(shown); rest > 0 {
+	if rest > 0 {
 		said += ", " + strconv.Itoa(rest) + " more"
 	}
 	if !isMore {
@@ -452,7 +504,7 @@ func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 	if len(shown) > 0 {
 		next = "x operator-updates seen <n…>, on his answer"
 	}
-	if len(left) > len(shown) || !isMore && len(here) > 0 {
+	if rest > 0 || !isMore && len(here) > 0 {
 		next = strings.TrimPrefix(next+"; x operator-updates --more", "; ")
 	}
 	r.Done(said, next)

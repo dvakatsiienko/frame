@@ -69,46 +69,81 @@ func wantLines(t *testing.T, what string, got []string, want ...string) {
 	}
 }
 
-// FRM-786 exit 31: every session prints the same first three until he saw them, and what came since a print stays unseen
+// FRM-786 exit 31: every session prints the same first five until he saw them, and what came since a print stays unseen
 func TestUpdatesComeUntilHeSawThem(t *testing.T) {
 	t.Parallel()
 	w := newUpdatesWorld(t)
-	for i := range 7 {
+	for i := range 12 {
 		args := []string{"add", fmt.Sprint("line ", i+1), "--ticket", fmt.Sprint("FRM-", i+1)}
-		if i == 3 || i == 5 {
+		switch i + 1 {
+		case 4, 6, 10:
 			args = append(args, "--needs-him")
+		case 1, 5, 9:
+			args = append(args, "--notice")
+		case 12:
+			args = append(args, "--first")
 		}
 		if got := w.run("writer", args...); got.code != 0 {
 			t.Fatalf("exit %d\n%s", got.code, got.stdout)
 		}
 	}
-	first := []string{"4 line 4!", "6 line 6!", "1 line 1"}
-	for _, session := range []string{"a", "b", "b"} {
+	w.away(false)
+	w.run("writer", "add", "a small one, here")
+	w.run("writer", "add", "needs him, here", "--needs-him")
+	w.away(true)
+	first := []string{"4 line 4!", "6 line 6!", "12 line 12", "2 line 2", "3 line 3"}
+	for _, session := range []string{"a", "b"} {
 		got, answer := w.lines(session)
 		wantLines(t, "the first print of "+session, got, first...)
-		if answer.data["waiting"] != float64(4) {
-			t.Errorf("waiting %v, want 4", answer.data["waiting"])
+		if answer.data["waiting"] != float64(7) || answer.data["toldWhileHere"] != float64(2) {
+			t.Errorf("%v: want 7 waiting, 2 told while he was here", answer.data)
 		}
 	}
-	more, _ := w.lines("b", "--more")
-	wantLines(t, "--more", more, "2 line 2", "3 line 3", "5 line 5", "7 line 7")
-	more, _ = w.lines("b", "--more")
-	wantLines(t, "--more past the end", more)
+	second := []string{"10 line 10!", "7 line 7", "8 line 8", "11 line 11", "1 line 1"}
+	for i, batch := range [][]string{second, {"5 line 5", "9 line 9"}, {"14 needs him, here!", "13 a small one, here"}, nil} {
+		more, answer := w.lines("b", "--more")
+		wantLines(t, "--more", more, batch...)
+		if want := []float64{4, 2, 0, 0}[i]; answer.data["waiting"] != want {
+			t.Errorf("batch %d: %v waiting, want %v", i+2, answer.data["waiting"], want)
+		}
+	}
 	third, _ := w.lines("c")
 	wantLines(t, "a third session", third, first...)
+	third, _ = w.lines("c", "--more")
+	wantLines(t, "its own --more", third, second...)
 
 	if got := w.run("d", "seen", "4"); got.code != 1 || !strings.Contains(got.stdout, "never printed") {
 		t.Errorf("seen by a session that printed nothing: exit %d\n%s", got.code, got.stdout)
 	}
-	w.run("writer", "add", "line 1, and more", "--ticket", "FRM-1")
-	w.run("writer", "add", "an eighth")
-	if got := w.run("c", "seen", "4", "6", "1"); got.code != 0 {
+	w.run("writer", "add", "line 4, and more", "--ticket", "FRM-4")
+	w.run("writer", "add", "a fifteenth", "--needs-him")
+	if got := w.run("c", "seen", "4", "6", "12", "2", "3"); got.code != 0 {
 		t.Fatalf("exit %d\n%s", got.code, got.stdout)
 	}
 	after, _ := w.lines("a")
-	wantLines(t, "after seen", after, "2 line 2", "3 line 3", "5 line 5")
+	wantLines(t, "after seen", after, "10 line 10!", "15 a fifteenth!", "7 line 7", "8 line 8", "11 line 11")
 	rest, _ := w.lines("a", "--more")
-	wantLines(t, "the news that came between a print and its seen", rest, "7 line 7", "1 line 1, and more", "8 an eighth")
+	wantLines(t, "news of a ticket he saw", rest, "4 line 4, and more", "1 line 1", "5 line 5", "9 line 9")
+	if got := w.run("writer", "add", "x", "--notice", "--needs-him"); got.code != 2 {
+		t.Errorf("a notice that needs him: exit %d", got.code)
+	}
+}
+
+// a notice joined by weightier news of its ticket goes up with it, and notices alone come seven at once
+func TestUpdatesKindIsTheWeightiestOfAnEntry(t *testing.T) {
+	t.Parallel()
+	w := newUpdatesWorld(t)
+	for i := range 8 {
+		w.run("writer", "add", fmt.Sprint("n", i+1), "--notice", "--ticket", fmt.Sprint("FRM-", i+1))
+	}
+	got, answer := w.lines("a")
+	wantLines(t, "notices alone", got, "1 n1", "2 n2", "3 n3", "4 n4", "5 n5", "6 n6", "7 n7")
+	if rows, _ := answer.data["rows"].([]any); len(rows) == 0 || rows[0].(map[string]any)["notice"] != true {
+		t.Errorf("a notice is not marked as one: %v", answer.data)
+	}
+	w.run("writer", "add", "more", "--ticket", "FRM-8")
+	got, _ = w.lines("a")
+	wantLines(t, "a small line on a notice", got, "8 more + n8", "1 n1", "2 n2", "3 n3", "4 n4")
 }
 
 func TestUpdatesToldWhileHeWasHereAreCounted(t *testing.T) {
