@@ -59,8 +59,8 @@ type testOutput struct {
 var (
 	goFailedRow     = regexp.MustCompile(`^\s*--- FAIL: (\S+)`)
 	vitestFailedRow = regexp.MustCompile(`^ FAIL  (.+?)\s*$`)
-	failedRow       = []*regexp.Regexp{regexp.MustCompile(`^\(fail\) (.+?)(?: \[[\d.]+ms\])?$`), goFailedRow, vitestFailedRow}
-	passedRows      = []*regexp.Regexp{regexp.MustCompile(`^\(pass\) (.+?)(?: \[[\d.]+ms\])?$`), regexp.MustCompile(`^\s*--- PASS: (\S+)`), regexp.MustCompile(`(?:^|\s)✓ (.+?)(?: \d+(?:\.\d+)?m?s)?\s*$`)}
+	failedRow       = []*regexp.Regexp{testFailLine, goFailedRow, vitestFailedRow}
+	passedRows      = []*regexp.Regexp{testPassLine, regexp.MustCompile(`^\s*--- PASS: (\S+)`), regexp.MustCompile(`(?:^|\s)✓ (.+?)(?: \d+(?:\.\d+)?m?s)?\s*$`)}
 	// `--- SKIP` and vitest's arrow and box are real words; `(skip)` is the kit's sibling of `(pass)`, unseen since it has no test.skip yet
 	skippedRows = []*regexp.Regexp{regexp.MustCompile(`^\(skip\) (.+?)(?: \[[\d.]+ms\])?$`), regexp.MustCompile(`^\s*--- SKIP: (\S+)`), regexp.MustCompile(`(?:^|\s)[↓□] (.+?)(?: \d+(?:\.\d+)?m?s)?\s*$`)}
 	skipsTally  = regexp.MustCompile(`^\s*Tests\s+.*\b[1-9]\d* (?:skipped|todo)\b`)

@@ -743,15 +743,11 @@ func firstNonBlank(log string) string {
 func runTimedOutFiles(overlay, log string, isLong bool) (result, int, []string, error) {
 	timedOut := map[string]bool{}
 	passes := map[string]int{}
-	file := ""
-	for line := range strings.SplitSeq(log, "\n") {
-		line = strings.TrimSpace(line)
-		if m := testFileLine.FindStringSubmatch(line); m != nil {
-			file = m[1]
-		} else if testFailLine.MatchString(line) {
-			timedOut[file] = true
-		} else if testPassLine.MatchString(line) {
-			passes[file]++
+	for _, row := range kitRows(log) {
+		if row.isPass {
+			passes[row.file]++
+		} else {
+			timedOut[row.file] = true
 		}
 	}
 	kept := 0
@@ -891,30 +887,43 @@ var (
 	hookSkipped  = regexp.MustCompile(`hook was skipped: .*`)
 	testFileLine = regexp.MustCompile(`^(tests/\S+\.test\.tsx?):$`)
 	testFailLine = regexp.MustCompile(`^\(fail\) (.+?)(?: \[[\d.]+ms\])?$`)
-	testPassLine = regexp.MustCompile(`^\(pass\) `)
+	testPassLine = regexp.MustCompile(`^\(pass\) (.+?)(?: \[[\d.]+ms\])?$`)
 	// no tally: the run died partway, so files it never reached would read green on a rerun of the rest
 	testTally = regexp.MustCompile(`(?m)^Ran \d+ tests? across`)
 )
 
-// a test file that cannot load is «errored», a test that runs and fails is «failed» (`(fail) the file did not load`)
-func testOutcome(log string) (passed int, failed, errored []string) {
+type kitRow struct {
+	file, name string
+	isPass     bool
+}
+
+// every test's own row in the kit's log, under the file it names above them
+func kitRows(log string) []kitRow {
+	var rows []kitRow
 	file := ""
 	for line := range strings.SplitSeq(log, "\n") {
 		line = strings.TrimSpace(line)
 		if m := testFileLine.FindStringSubmatch(line); m != nil {
 			file = m[1]
-			continue
+		} else if m := testPassLine.FindStringSubmatch(line); m != nil {
+			rows = append(rows, kitRow{file, m[1], true})
+		} else if m := testFailLine.FindStringSubmatch(line); m != nil {
+			rows = append(rows, kitRow{file, m[1], false})
 		}
-		if testPassLine.MatchString(line) {
+	}
+	return rows
+}
+
+// a test file that cannot load is «errored», a test that runs and fails is «failed» (`(fail) the file did not load`)
+func testOutcome(log string) (passed int, failed, errored []string) {
+	for _, row := range kitRows(log) {
+		switch {
+		case row.isPass:
 			passed++
-			continue
-		}
-		if m := testFailLine.FindStringSubmatch(line); m != nil {
-			if m[1] == "the file did not load" {
-				errored = append(errored, file)
-			} else {
-				failed = append(failed, m[1])
-			}
+		case row.name == "the file did not load":
+			errored = append(errored, row.file)
+		default:
+			failed = append(failed, row.name)
 		}
 	}
 	return passed, failed, errored
