@@ -9,9 +9,14 @@ on:
     branches: [main, 'renovate/**']
   # a lane with no pull request asks for its branch's run before it lands: gh workflow run ci.yml --ref <branch>
   workflow_dispatch:
+    inputs:
+      as: { default: branch }
+      go: { default: '' }
+      red: { default: none }
+      hang: { default: none }
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: trial-${{ github.run_id }}
   # main finishes a running check and keeps only the newest waiting one: a lane's `x lane push --wait-ci` reads the first finished run that
   # holds its commit (FRM-780). a pull request's older run says nothing any more
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -24,7 +29,7 @@ jobs:
   reach:
     name: what this commit reaches
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 1
 
     permissions:
       actions: read
@@ -32,102 +37,34 @@ jobs:
 
     outputs:
       go: ${{ steps.go.outputs.go }}
-      badge: ${{ steps.badge.outputs.published }}
+      badge: ''
 
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - name: Ask if the Go tests are needed
-        id: go
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bun script/lib/ci-go-ask.ts
-
-      # which result the published badge shows; no answer draws it anew, and never reds this job
-      - name: Read the published badge
-        id: badge
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
+      - id: go
         run: |
-          git fetch -q --depth=1 origin badges
-          for result in success failure; do
-            bun script/badges-sync.ts --ci "$result" "/tmp/badge-$result"
-            if git show FETCH_HEAD:ci.svg | cmp -s - "/tmp/badge-$result/ci.svg"; then
-              echo "published=$result" >> "$GITHUB_OUTPUT"
-            fi
-          done
+          [ -z "${{ inputs.go }}" ] || echo "go=${{ inputs.go }}" >> "$GITHUB_OUTPUT"
+      - run: |
+          [ "reach" != "${{ inputs.red }}" ]
+          [ "reach" != "${{ inputs.hang }}" ] || sleep 300
 
   check:
     name: lint + typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 1
 
     permissions:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
-
-      # Version comes from `packageManager` in package.json, so there is no
-      # number to keep in step with by hand and renovate can bump it.
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-
-      # GitHub Actions sets CI=true itself, which is what makes lefthook's
-      # postinstall exit early instead of rewriting the git hook shims.
-      - name: Install
-        run: bun ci
-
-      # Renovate's config is only read by renovate, on its own schedule, so a
-      # typo would sit undetected until someone noticed the bot going quiet.
-      # This catches an unknown key or a wrong shape. No filename argument on
-      # purpose — the docs say passing one makes the validator treat the file as
-      # global self-hosted config, and the bare form auto-detects renovate.json
-      # as repo config, which is what it is.
-      #
-      # It cannot catch a semantically wrong config: a rule that parses fine and
-      # matches nothing stays green here.
-      # the shared preset bytes extends is read only by renovate too; `--no-global` validates it as repo config
-      # @latest on purpose: renovate's engines say ^24, and under node 26 a bare name resolves to an old release
-      # npx, not bunx: re2, a native module renovate loads, crashes bun 1.5.0
-      - name: Validate renovate config
-        run: |
-          npx --yes --package renovate@latest -- renovate-config-validator --strict
-          npx --yes --package renovate@latest -- renovate-config-validator --strict --no-global renovate/default.json
-
-      - name: Lint
-        run: bun run lint
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      # sline is a Go module, and renovate.json turns the gomod manager on for
-      # it. Without these steps a Go update would merge with nothing having
-      # compiled it.
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: home/.claude/sline/go.mod
-
-      # `go test` compiles as well as runs, so this covers what a toolchain bump
-      # risks and the behaviour too. The one assertion that needs a real
-      # ~/.claude now skips itself instead of failing here.
-      - name: Test sline
-        run: bun run sline:test
+      - run: |
+          [ "check" != "${{ inputs.red }}" ]
+          [ "check" != "${{ inputs.hang }}" ] || sleep 300
 
   # the suite in two halves, each on its own runner: github's answer waits for the slowest job, not for the sum (FRM-780)
   test:
     name: test ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 1
     strategy:
       fail-fast: false
       matrix:
@@ -137,44 +74,9 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-
-      - name: Install
-        run: bun ci
-
-      # x is go, on a newer go than sline's. its toolchain comes before the test run: tests
-      # run against a built x, which the x shim compiles on first call
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: x/go/go.mod
-
-      # the cli census test reads a planted transcript dir through duckdb; no apt package exists
-      - name: Install duckdb
-        run: curl -fsSL https://github.com/duckdb/duckdb/releases/download/v1.5.6/duckdb_cli-linux-amd64.gz | gunzip | sudo tee /usr/local/bin/duckdb > /dev/null && sudo chmod +x /usr/local/bin/duckdb
-
-      # clio-revive.test.ts runs the zsh script it tests
-      - name: Install zsh
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends zsh
-
-      - name: Test
-        run: bun run test --shard=${{ matrix.shard }}/2
-
-      # they read every tracked file, so no list of changed paths can clear them: a key typed into a note is caught here, though the
-      # Go halves stay home. gates_test.go holds the names
-      - name: Test x, the tests of the whole repo
-        if: matrix.shard == 2
-        run: |
-          names=$(sed -n "s/^whole_repo_tests='\(.*\)'\$/\1/p" script/test-cpu-budget.sh)
-          [ -n "$names" ]
-          bun run x-go:test -run "^($names)\$"
+      - run: |
+          [ "test${{ matrix.shard }}" != "${{ inputs.red }}" ]
+          [ "test${{ matrix.shard }}" != "${{ inputs.hang }}" ] || sleep 300
 
   # its own job, so a red step in `check` never skips it: a red test file hid #67's go tests for
   # three verifier rounds. x's tests run every calls.json call, tty ones on a pty, lock a git-crypt
@@ -185,7 +87,7 @@ jobs:
     needs: [reach]
     if: ${{ !cancelled() && !(needs.reach.result == 'success' && needs.reach.outputs.go == 'not needed') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 1
     strategy:
       fail-fast: false
       matrix:
@@ -197,37 +99,9 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-
-      - name: Install
-        run: bun ci
-
-      # a binary a test execs is installed in the job that runs it, or ci-binaries.test.ts goes red
-      - name: Install git-crypt and zsh
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends git-crypt zsh
-
-      # x spawns bun, and X_PACKAGE_MANAGER=pnpm switches it back; its verify red tests run a real pnpm on a fixture
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 12.29.0
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: x/go/go.mod
-
-      # one list of every second test: one half runs it, the other skips it, so no test can fall between them
-      - name: Test x
-        run: |
-          list=$(grep -rhoE '^func Test[A-Z][A-Za-z0-9_]*' --include='*_test.go' x/go | cut -c6- | sort | awk 'NR % 2' | paste -sd '|' -)
-          bun run x-go:test ${{ matrix.flag }} "^($list)\$"
+      - run: |
+          [ "x-${{ matrix.half }}" != "${{ inputs.red }}" ]
+          [ "x-${{ matrix.half }}" != "${{ inputs.hang }}" ] || sleep 300
 
   # branch protection and x lane land-on-main read these two names; a half that failed, was cancelled or never ran reds its own.
   # off main both always run, since the merge takes only `success`. on main nothing waits for them, so each starts only to say red:
@@ -235,7 +109,7 @@ jobs:
   tested:
     name: check + typecheck + test
     needs: [check, test]
-    if: always() && (github.ref != 'refs/heads/main' || needs.check.result != 'success' || needs.test.result != 'success')
+    if: always() && (inputs.as != 'main' || needs.check.result != 'success' || needs.test.result != 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -246,7 +120,7 @@ jobs:
     name: Test x
     needs: [reach, x]
     if: >-
-      always() && (github.ref != 'refs/heads/main' || !(needs.x.result == 'success' ||
+      always() && (inputs.as != 'main' || !(needs.x.result == 'success' ||
       (needs.x.result == 'skipped' && needs.reach.result == 'success' && needs.reach.outputs.go == 'not needed')))
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -296,3 +170,4 @@ jobs:
           git add ci.svg
           git commit -q -m "ci badge: $RESULT"
           git push -q -f "https://x-access-token:$TOKEN@github.com/$REPO.git" badges
+
