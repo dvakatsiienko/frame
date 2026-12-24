@@ -127,11 +127,6 @@ func eachOwnWish(id, body string, found func(line int, name, inParens string)) {
 // where a strike stood
 const struckOut = "\x00"
 
-var (
-	anyVerdict = regexp.MustCompile(`(?i)\b(?:met|moved|open|done|answered|partly|dropped|superseded|built|kept|cancell?ed)\b|→|->`)
-	notVerdict = regexp.MustCompile(`(?i)\b(?:not|never|isn't|wasn't)\s+\w+`)
-)
-
 // verdictLines is the closing word with nothing shown in a fence or a quote, a mark where something was struck out: what a verdict may
 // stand in
 func verdictLines(body string) []string {
@@ -144,7 +139,8 @@ func verdictLines(body string) []string {
 	return strings.Split(struckBy(strings.Join(lines, "\n"), struckOut), "\n")
 }
 
-// answeredIDs is every wish id the closing word names, but one whose verdict was struck out and has no other
+// answeredIDs is every wish id the closing word names. where a strike stands beside it, only a verdict right after the id counts: any
+// other word there may be what is left of the struck one
 func answeredIDs(id string, closing []string) map[string]bool {
 	answered := map[string]bool{}
 	for _, item := range closingItems(closing) {
@@ -153,9 +149,14 @@ func answeredIDs(id string, closing []string) map[string]bool {
 			if ids == nil {
 				break
 			}
+			ahead := ""
+			if at == 0 {
+				ahead = item[:wishCited.FindStringIndex(item)[0]]
+			}
 			at += end
 			part := upToNextWish(item[at:])
-			if left := notVerdict.ReplaceAllString(strings.ReplaceAll(part, struckOut, ""), ""); strings.Contains(part, struckOut) && !anyVerdict.MatchString(left) {
+			left := strings.ReplaceAll(part, struckOut, "")
+			if strings.Contains(ahead+part, struckOut) && !ownVerdict.MatchString(left) && !labelledVerdict.MatchString(left) && !moveNext.MatchString(left) {
 				continue
 			}
 			for _, wish := range ids {

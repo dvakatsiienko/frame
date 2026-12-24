@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // takesBack pastes a printed undo, all but its push, and gives the revert main stands at
@@ -33,6 +34,16 @@ func (w landWorld) lands(t *testing.T) string {
 	undo := l.undo()
 	gitT(t, w.main, "push", "-q", "origin", "main")
 	return undo
+}
+
+// aMinuteLater runs git after all that happened: a reflog counts whole seconds
+func aMinuteLater(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	c := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	c.Env = append(cleanEnv(), "GIT_COMMITTER_DATE="+time.Now().Add(time.Minute).Format(time.RFC3339))
+	if out, err := c.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
 }
 
 func (w landWorld) branchStay() string {
@@ -216,7 +227,7 @@ func TestARevertOfMainsOwnCommitTakesNoBranchBack(t *testing.T) {
 	w.commits(t, w.tree, "own.txt", "own\n")
 	tip := gitT(t, w.tree, "rev-parse", "HEAD")
 	gitT(t, w.main, "merge", "-q", "--ff-only", tip)
-	gitT(t, w.main, "branch", "codie/FRM-2-y")
+	aMinuteLater(t, w.main, "branch", "codie/FRM-2-y")
 	gitT(t, w.main, "revert", "--no-edit", tip)
 	gitT(t, w.main, "push", "-q", "origin", "main")
 	if by := takenBackBy(w.main, tip, "codie/FRM-2-y"); by != nil {

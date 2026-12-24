@@ -90,6 +90,8 @@ func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
 		"his own pastes a reaction":        {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is this line?"},
 		"his paste, then a real one":       {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is it?»\n\n🫟 dima reacted 👍 «good» to: «z»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is it?"},
 		"a tail of a shape nobody knows":   {"«ship it»\n\na line the board never said", "ship it"},
+		"his paste of a quote cut open":    {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»\n\nwhat is this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»\n\nwhat is this line?"},
+		"his own unclosed quote":           {"«see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is « this line?»", "see «x»\n\n🫟 dima reacted 👍 «good» to: «y»\n\nwhat is « this line?"},
 		"a quote the board cut open":       {"«ship it»\n\n🫟 dima reacted 👍 «good» to: «I can «pu…»", "ship it"},
 		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
 	} {

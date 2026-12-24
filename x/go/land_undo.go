@@ -45,10 +45,8 @@ func (l *branchLanding) pieces() []landedPiece {
 // undoByHand names the branch's own commits: a peer's that waited on this mac's main came in with it, and stays
 func (l *branchLanding) undoByHand(base string) string {
 	listed, _ := gitIn(l.home, "log", "--no-merges", "--format=%H", l.Sha, "--not", base, "origin/main")
-	shas := nonBlank(listed.out)
-	if own := commitsOfBranch(l.home, l.Branch); !own.isUnknown {
-		shas = slices.DeleteFunc(shas, func(sha string) bool { return !slices.Contains(own.made, sha) })
-	}
+	own := commitsOfBranch(l.home, l.Branch)
+	shas := slices.DeleteFunc(nonBlank(listed.out), func(sha string) bool { return !own.made[sha] })
 	return undoneByHand + shorts(shas, " ")
 }
 

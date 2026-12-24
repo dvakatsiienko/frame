@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -17,21 +18,22 @@ var (
 	// what an undo line calls the one commit it reverts: the branch, its tip, and what the landing came in on
 	undoneLanding = regexp.MustCompile(`^(.+) at ([0-9a-f]{7,40})(?:, past ([0-9a-f ]{7,}))?$`)
 	revertSubject = regexp.MustCompile(`^Revert "(.+)"$`)
-	// git's own words for what a commit reverts, its short form with `revert.reference` set too: `… 1a2b3c4 (the subject, 2026-12-24)`.
-	// these alone give work back
-	revertsExactly = regexp.MustCompile(`(?m)^This reverts commit ([0-9a-f]{7,40})\b(?: \((.+), \d{4}-\d\d-\d\d\))?`)
-	// a person's words for it: `reverts 123618bf: …`, `revert the chat pass (3d197047)`
-	revertsByHand = regexp.MustCompile(`(?i)\b(?:reverts?|undoes|(?:takes?|taking) back|backs? out)\b[^\n]*`)
-	shaInWords    = regexp.MustCompile(`\b[0-9a-f]{7,40}\b`)
+	// git's own words for what a commit reverts, its short form with `revert.reference` set too: `… 1a2b3c4 (the subject, 2026-12-24)`,
+	// and for a merge the side it keeps. these alone give work back
+	revertsExactly = regexp.MustCompile(`(?m)^This reverts commit ([0-9a-f]{7,40})\b(?: \((.+), \d{4}-\d\d-\d\d\))?(?:, reversing\s+changes made to ([0-9a-f]{7,40})\b)?`)
+	shaInWords     = regexp.MustCompile(`\b[0-9a-f]{7,40}\b`)
+	hasWord        = regexp.MustCompile(`[\pL\pN]`)
 )
 
-// how `git log` finds both
-const revertGrep = `(revert|undoes|(take|takes|taking) back|backs? out)`
+// how `git log` finds both git's words and a person's: `reverts 123618bf: …`, `the chat pass (3d197047) is undone`
+const revertGrep = `(revert|undo|undid|(take|takes|taking|taken|took)[ -]back|back(s|ed|ing)?[ -]out|roll(s|ed|ing)?[ -]?back)`
 
 type revertOnMain struct {
 	sha string
-	// the commits it names, short or whole, and those a merge among them brought
-	reverted, brought []string
+	// the commits it says it took, merges aside, whole names
+	took []string
+	// a person's words name a commit for any reason: they count for one whose lines the revert undoes
+	isByWords bool
 	// the reverted commit's subject, when no commit it names is known here
 	subject string
 	// the revert to revert for the work to come back: its own, or the later one that took its own taking-back away
@@ -53,43 +55,17 @@ func (r revertOnMain) holds(repo, sha string) bool {
 	return !slices.ContainsFunc(r.past, func(base string) bool { return isAncestor(repo, sha, base) })
 }
 
-func (r revertOnMain) names(sha string) bool {
-	return slices.Contains(r.brought, sha) || slices.ContainsFunc(r.reverted, func(named string) bool { return strings.HasPrefix(sha, named) })
-}
-
-// ownCommits are what a lane made, by its branch's reflog or its step lines. a reflog that does not reach back to the branch's start tells
-// nobody's commits apart, so there every commit the branch holds may be its own
-type ownCommits struct {
-	made      []string
-	isUnknown bool
-}
-
-func commitsOfBranch(repo, branch string) (own ownCommits) {
-	if branch == "" || gitSha(repo, "refs/heads/"+branch) == "" {
-		return own
-	}
-	log, _ := gitIn(repo, "reflog", "show", "--format=%H %gs", "refs/heads/"+branch, "--")
-	rows := nonBlank(log.out)
-	if len(rows) == 0 || !strings.Contains(rows[len(rows)-1], " branch: Created from ") {
-		own.isUnknown = true
-	}
-	for _, row := range rows {
-		sha, did, _ := strings.Cut(row, " ")
-		if isCommitEntry(did) || strings.Contains(did, ": Merge made by") {
-			own.made = append(own.made, sha)
-		} else if _, onto, ok := strings.Cut(did, " onto "); ok && strings.HasPrefix(did, "rebase") {
-			rebased, _ := gitIn(repo, "rev-list", "--first-parent", onto+".."+sha, "--")
-			own.made = append(own.made, nonBlank(rebased.out)...)
-		}
-	}
-	return own
+// takenBack is a revert that took some of a lane's work, and which of the lane's own commits
+type takenBack struct {
+	revertOnMain
+	lost []string
 }
 
 // takenBackBy names the reverts on main that took a branch's landing back, the newest first, as they are reverted in turn; none
 // when it stands. a landing goes by its branch's name and by the commits the branch made, whatever it became since: reworded, moved to
 // main, or worked on. with no name, a commit goes by the landing that brought it
 func takenBackBy(repo, sha, branch string) []string {
-	return shasBy(revertsOf(repo, sha, branch, commitsOfBranch(repo, strings.TrimPrefix(branch, "refs/heads/")), onMainNow(repo)))
+	return shasBy(revertsOf(repo, sha, branch, commitsOfBranch(repo, branch), onMainNow(repo)))
 }
 
 const localMain = "refs/heads/main"
@@ -99,60 +75,86 @@ func onMainNow(repo string) []revertOnMain {
 	return slices.Concat(standingReverts(repo, "origin/main", localMain), standingReverts(repo, "origin/main"))
 }
 
-// stillTakenBack leaves out what the branch itself reverts: it brings that work back as it lands
-func stillTakenBack(repo, sha, branch string) []revertOnMain {
+// stillTakenBack leaves out what the branch itself brings back as it lands: a revert it reverts, or work it holds again past the revert
+func stillTakenBack(repo, sha, branch string) []takenBack {
 	after := standingReverts(repo, "origin/main", localMain, sha)
-	return revertsOf(repo, sha, branch, commitsOfBranch(repo, branch), slices.DeleteFunc(slices.Clone(after), func(r revertOnMain) bool {
+	still := revertsOf(repo, sha, branch, commitsOfBranch(repo, branch), slices.DeleteFunc(slices.Clone(after), func(r revertOnMain) bool {
 		return !isAncestor(repo, r.sha, "origin/main") && !isAncestor(repo, r.sha, localMain)
 	}))
+	return slices.DeleteFunc(still, func(r takenBack) bool {
+		return r.tip == "" && isAncestor(repo, r.sha, sha) &&
+			!slices.ContainsFunc(r.lost, func(own string) bool { return !isWorkIn(repo, own, sha) })
+	})
 }
 
 func stillTakenBackBy(repo, sha, branch string) []string {
 	return shasBy(stillTakenBack(repo, sha, branch))
 }
 
-func shasBy(reverts []revertOnMain) (by []string) {
+func shasBy(reverts []takenBack) (by []string) {
 	for _, r := range reverts {
-		by = append(by, r.by)
+		if !slices.Contains(by, r.by) {
+			by = append(by, r.by)
+		}
 	}
 	return by
 }
 
-func revertsOf(repo, sha, branch string, own ownCommits, standing []revertOnMain) (its []revertOnMain) {
+// revertsOf picks the reverts that took this lane's work: the undo of its landing by name, any other by the commits the lane made, unless
+// main holds their work again
+func revertsOf(repo, sha, branch string, own ownCommits, standing []revertOnMain) (its []takenBack) {
 	branch = strings.TrimPrefix(branch, "refs/heads/")
 	sha = gitSha(repo, sha)
-	subjects := sync.OnceValue(func() map[string]bool { return subjectsOnMain(repo, own.made) })
 	for _, r := range standing {
-		// what a lane reverts of its own is its work
-		isOwn := slices.Contains(own.made, r.sha)
-		isIts := branch != "" && r.branch == branch || r.holds(repo, sha) || !isOwn && (slices.ContainsFunc(own.made, r.names) ||
-			r.subject != "" && subjects()[r.subject]) ||
-			own.isUnknown && slices.ContainsFunc(slices.Concat(r.reverted, r.brought), func(named string) bool { return isAncestor(repo, named, sha) })
-		if isIts && !slices.ContainsFunc(its, func(has revertOnMain) bool { return has.by == r.by }) {
-			its = append(its, r)
+		lost := r.lostOf(repo, own)
+		if !(branch != "" && r.branch == branch || r.holds(repo, sha)) {
+			if len(lost) == 0 || own.wasMadeHere(r.sha) {
+				continue
+			}
+			if lost = slices.DeleteFunc(lost, func(own string) bool { return r.isBackOnMain(repo, own) }); len(lost) == 0 {
+				continue
+			}
+		}
+		if !slices.ContainsFunc(its, func(has takenBack) bool { return has.sha == r.sha && slices.Equal(has.lost, lost) }) {
+			its = append(its, takenBack{r, lost})
 		}
 	}
 	return its
 }
 
-func subjectsOnMain(repo string, made []string) map[string]bool {
-	subjects := map[string]bool{}
-	for _, sha := range made {
-		if isAncestor(repo, sha, "origin/main") || isAncestor(repo, sha, localMain) {
-			said, _ := gitIn(repo, "log", "-1", "--format=%s", sha, "--")
-			subjects[said.out] = true
+func (r revertOnMain) lostOf(repo string, own ownCommits) (lost []string) {
+	for _, sha := range r.took {
+		if own.made[sha] && (!r.isByWords || takesAway(repo, r.sha, sha)) {
+			lost = append(lost, sha)
 		}
 	}
-	return subjects
+	if r.subject == "" {
+		return lost
+	}
+	made := slices.Collect(maps.Keys(own.made))
+	known := knownCommits(repo, made)
+	for _, sha := range made {
+		if said, _ := known(sha); own.made[sha] && said.subject == r.subject && (isAncestor(repo, sha, "origin/main") || isAncestor(repo, sha, localMain)) {
+			lost = append(lost, sha)
+		}
+	}
+	return lost
+}
+
+// isBackOnMain says each main that holds the revert holds the work again, by a cherry-pick or by hand
+func (r revertOnMain) isBackOnMain(repo, sha string) bool {
+	return !slices.ContainsFunc([]string{"origin/main", localMain}, func(main string) bool {
+		return isAncestor(repo, r.sha, main) && !isWorkIn(repo, sha, main)
+	})
 }
 
 // isStillIn says a commit holds some of the work this revert took back, so main's side of a merge takes it away again
-func (r revertOnMain) isStillIn(repo, sha string) bool {
+func (r takenBack) isStillIn(repo, sha string) bool {
 	if r.tip != "" {
 		met, _ := gitIn(repo, "merge-base", sha, r.tip)
 		return !met.ok || r.holds(repo, met.out)
 	}
-	return r.subject != "" || slices.ContainsFunc(slices.Concat(r.reverted, r.brought), func(named string) bool { return isAncestor(repo, named, sha) })
+	return slices.ContainsFunc(r.lost, func(own string) bool { return isAncestor(repo, own, sha) })
 }
 
 // bringsBack says those reverts, reverted on the branch once main is merged in, go through and each gives something back
@@ -173,8 +175,8 @@ func bringsBack(repo, sha, trunk string, by []string) bool {
 }
 
 // refuseTakenBack gives the way on only where the whole work comes with it: the reverts reverted, or a new name for a branch that holds
-// none of what main took. anything else is a person's to look at
-func (l *branchLanding) refuseTakenBack(reverts []revertOnMain) error {
+// none of what main took. a revert in a person's words may hold more than the taking back, so it is a person's to look at, as is the rest
+func (l *branchLanding) refuseTakenBack(reverts []takenBack) error {
 	by := shasBy(reverts)
 	tree, _ := l.tree()
 	into := "cd " + quote(tree)
@@ -188,12 +190,13 @@ func (l *branchLanding) refuseTakenBack(reverts []revertOnMain) error {
 	}
 	ahead, _ := gitIn(l.home, "rev-list", "origin/main.."+l.Sha)
 	isAhead := ahead.out != ""
-	isRedone := isAhead && !slices.ContainsFunc(reverts, func(r revertOnMain) bool { return r.isStillIn(l.home, l.Sha) })
-	next := "git show --stat " + shorts(by, " ")
+	isRedone := isAhead && !slices.ContainsFunc(reverts, func(r takenBack) bool { return r.isStillIn(l.home, l.Sha) })
+	isByWords := slices.ContainsFunc(reverts, func(r takenBack) bool { return r.isByWords })
+	next := "git -C " + quote(l.home) + " show --stat " + shorts(by, " ")
 	switch {
 	case isRedone:
 		next = into + " && git switch -c " + quote(l.Branch+"-2") + ", then " + strings.Replace(l.again, l.Branch, l.Branch+"-2", 1)
-	case !isAhead || bringsBack(l.home, l.Sha, trunk, by):
+	case !isByWords && (!isAhead || bringsBack(l.home, l.Sha, trunk, by)):
 		next = into + " && git merge " + trunk + " && git revert --no-edit " + shorts(by, " ") + ", then " + l.again
 	}
 	return refuseLanding("main took "+l.Branch+" back by the revert "+shorts(by, ", ")+": landing it again starts by reverting that revert, and work that goes on without it lands from a branch of another name", next)
@@ -238,31 +241,34 @@ func readReverts(repo string, shas []string) (standing []revertOnMain) {
 	}
 	args := append(append([]string{"log", "--topo-order"}, shas...), "-E", "-i", "--grep="+revertGrep, "--format=%H%x00%s%x00%b%x01", "--")
 	listed, _ := gitIn(repo, args...)
+	known := knownCommits(repo, shaInWords.FindAllString(strings.NewReplacer("\x00", " ", "\x01", " ").Replace(listed.out), -1))
 	// whom a standing revert took back, and whom a revert would have, had it not been taken back itself: by the revert to revert for that
 	takenBack, givenBack, order := map[string]string{}, map[string]string{}, map[string]int{}
 	// newest first, so whoever reverts a revert is read before it
 	for entry := range strings.SplitSeq(listed.out, "\x01") {
 		sha, rest, _ := strings.Cut(strings.TrimSpace(entry), "\x00")
 		subject, body, _ := strings.Cut(rest, "\x00")
-		reverts := revertsIn(repo, sha, subject, body)
+		reverts := revertsIn(repo, sha, subject, body, known)
 		if len(reverts) == 0 {
 			continue
 		}
 		order[sha] = len(order)
-		undone := byShortSha(takenBack, sha)
+		undone := takenBack[sha]
 		// a landing taken back takes the reverts it brought with it
 		if at := slices.IndexFunc(standing, func(r revertOnMain) bool { return r.holds(repo, sha) }); undone == "" && at >= 0 {
 			undone = standing[at].by
 		}
-		for _, r := range reverts {
-			r.by = cmp.Or(byShortSha(givenBack, sha), sha)
-			r.at = order[r.by]
+		by := cmp.Or(givenBack[sha], sha)
+		for _, exact := range revertsExactly.FindAllStringSubmatch(body, -1) {
 			// a person's words take work back and never give it back
-			if isExact := revertsExactly.MatchString(body); isExact && undone != "" {
-				givenBack[r.reverted[0]] = cmp.Or(givenBack[r.reverted[0]], undone)
-			} else if isExact {
-				takenBack[r.reverted[0]] = r.by
+			if named, isKnown := known(exact[1]); isKnown && undone != "" {
+				givenBack[named.sha] = cmp.Or(givenBack[named.sha], undone)
+			} else if isKnown {
+				takenBack[named.sha] = by
 			}
+		}
+		for _, r := range reverts {
+			r.by, r.at = by, order[by]
 			if undone == "" {
 				standing = append(standing, r)
 			}
@@ -272,83 +278,84 @@ func readReverts(repo string, shas []string) (standing []revertOnMain) {
 	return standing
 }
 
-// byShortSha looks a commit up under its whole name or a short one
-func byShortSha(at map[string]string, sha string) string {
-	for named, by := range at {
-		if strings.HasPrefix(sha, named) {
-			return by
-		}
-	}
-	return ""
-}
-
-// revertsIn reads what one commit says it reverts: git's own lines, else a person's
-func revertsIn(repo, sha, subject, body string) (reverts []revertOnMain) {
+// revertsIn reads what one commit says it reverts: git's own lines, then every other commit its message names
+func revertsIn(repo, sha, subject, body string, known func(name string) (namedCommit, bool)) (reverts []revertOnMain) {
 	quoted := ""
 	if named := revertSubject.FindStringSubmatch(subject); named != nil {
 		quoted = named[1]
 	}
+	brought := func(args ...string) []string {
+		listed, _ := gitIn(repo, append(append([]string{"rev-list", "--no-merges"}, args...), "--")...)
+		return nonBlank(listed.out)
+	}
+	words := subject + "\n" + revertsExactly.ReplaceAllStringFunc(body, func(line string) string {
+		// a merge whose kept side went unsaid may have lost either
+		if exact := revertsExactly.FindStringSubmatch(line); exact[3] == "" {
+			if c, _ := known(exact[1]); len(c.parents) > 1 {
+				return line
+			}
+		}
+		return ""
+	})
 	for _, exact := range revertsExactly.FindAllStringSubmatch(body, -1) {
-		r := revertOnMain{sha: sha, reverted: []string{exact[1]}}
-		isKnown, said := r.readReverted(repo)
-		for _, called := range []string{quoted, exact[2], said} {
+		r := revertOnMain{sha: sha}
+		c, isKnown := known(exact[1])
+		for _, called := range []string{quoted, exact[2], c.subject} {
 			if named := undoneLanding.FindStringSubmatch(called); named != nil && r.tip == "" && gitSha(repo, named[2]) != "" {
 				r.branch, r.tip = named[1], named[2]
 				if r.past = strings.Fields(named[3]); len(r.past) == 0 {
 					r.past = pastOf(repo, exact[1])
 				}
+				words = strings.ReplaceAll(words, called, "")
 			}
 		}
-		if !isKnown && r.tip == "" {
+		switch {
+		case r.tip != "" && r.past != nil:
+			r.took = brought(append([]string{r.tip, "--not"}, r.past...)...)
+		case r.tip != "":
+			r.took = []string{gitSha(repo, r.tip)}
+		case !isKnown:
 			r.subject = cmp.Or(exact[2], quoted)
+		case len(c.parents) > 1 && exact[3] != "":
+			// the merge itself is a lane's when no step line names what it brought
+			r.took = append(brought(c.sha, "--not", exact[3]), c.sha)
+		default:
+			r.took = []string{c.sha}
 		}
 		reverts = append(reverts, r)
 	}
-	if len(reverts) > 0 {
-		return reverts
-	}
-	r := revertOnMain{sha: sha}
-	for _, words := range revertsByHand.FindAllString(subject+"\n"+body, -1) {
-		r.reverted = append(r.reverted, shaInWords.FindAllString(words, -1)...)
-	}
-	if isKnown, _ := r.readReverted(repo); !isKnown {
-		r.subject = quoted
-	}
-	if len(r.reverted) == 0 && r.subject == "" {
-		return nil
-	}
-	return []revertOnMain{r}
-}
-
-// readReverted finds what a merge among the named commits brought, and the last one's subject; false when this clone has none of them
-func (r *revertOnMain) readReverted(repo string) (isKnown bool, subject string) {
-	for _, named := range r.reverted {
-		read, _ := gitIn(repo, "log", "-1", "--format=%P%x00%s", named, "--")
-		if !read.ok {
-			continue
-		}
-		parents, said, _ := strings.Cut(read.out, "\x00")
-		if isKnown, subject = true, said; strings.Contains(parents, " ") {
-			brought, _ := gitIn(repo, "rev-list", named+"^1.."+named, "--")
-			r.brought = append(r.brought, nonBlank(brought.out)...)
+	r := revertOnMain{sha: sha, isByWords: true}
+	for _, name := range shaInWords.FindAllString(words, -1) {
+		c, isKnown := known(name)
+		switch {
+		case !isKnown || slices.Contains(r.took, c.sha):
+		case len(c.parents) > 1:
+			r.took = append(r.took, brought(c.parents[0]+"..."+c.parents[1])...)
+		default:
+			r.took = append(r.took, c.sha)
 		}
 	}
-	return isKnown, subject
+	if len(r.took) == 0 && len(reverts) == 0 {
+		// git's own subject, whatever became of its body
+		r.subject, r.isByWords = quoted, false
+	}
+	if len(r.took) > 0 || r.subject != "" {
+		reverts = append(reverts, r)
+	}
+	return reverts
 }
 
-// isTwinTakenBack says a landing main took back brought a commit's very patch, so git cherry finds in main's history what main lacks
+// isTwinTakenBack says main took a commit's very patch back under another name, so git cherry finds in main's history what main lacks
 func isTwinTakenBack(repo, sha string) bool {
-	return slices.ContainsFunc(onMainNow(repo), func(r revertOnMain) bool {
-		if r.tip == "" {
-			return slices.ContainsFunc(r.reverted, func(named string) bool {
-				twin, _ := gitIn(repo, "cherry", sha, named, named+"^")
-				return twin.ok && strings.HasPrefix(twin.out, "-")
+	ahead, _ := gitIn(repo, "rev-list", "--no-merges", "origin/main.."+sha, "--")
+	return slices.ContainsFunc(nonBlank(ahead.out), func(own string) bool {
+		work := linesChangedBy(repo, own)
+		return slices.ContainsFunc(onMainNow(repo), func(r revertOnMain) bool {
+			return slices.ContainsFunc(r.took, func(twin string) bool {
+				its := linesChangedBy(repo, twin)
+				return maps.Equal(work.added, its.added) && maps.Equal(work.taken, its.taken) &&
+					(!r.isByWords || takesAway(repo, r.sha, twin)) && !r.isBackOnMain(repo, own)
 			})
-		}
-		twins, _ := gitIn(repo, "cherry", sha, r.tip)
-		return !twins.ok || slices.ContainsFunc(nonBlank(twins.out), func(line string) bool {
-			twin, isTwin := strings.CutPrefix(line, "- ")
-			return isTwin && r.holds(repo, twin)
 		})
 	})
 }

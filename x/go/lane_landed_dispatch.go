@@ -73,12 +73,14 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 	got, _ := gitIn(repo, "log", base+".."+tip, "--format=%h %s")
 	named, _ := gitIn(repo, "log", base+".."+tip, "-E", "--grep=^"+stepLinePrefix+id+"([^0-9]|$)", "--format=%h %s")
 	// the comment says the tip is the lane's own, and the step lines name the rest, so a revert by hand of any of them counts too
-	own := ownCommits{made: []string{gitSha(repo, tip)}}
+	own := ownCommits{repo: repo, made: map[string]bool{gitSha(repo, tip): true}}
 	for _, row := range nonBlank(named.out) {
 		sha, _, _ := strings.Cut(row, " ")
-		own.made = append(own.made, gitSha(repo, sha))
+		own.made[gitSha(repo, sha)] = true
 	}
-	if by := shasBy(revertsOf(repo, tip, "", own, onMainNow(repo))); by != nil {
+	// a revert the tip holds was there when the sixth sense read it
+	later := slices.DeleteFunc(onMainNow(repo), func(r revertOnMain) bool { return isAncestor(repo, r.sha, tip) })
+	if by := shasBy(revertsOf(repo, tip, "", own, later)); by != nil {
 		merged.detail = "main took " + short(tip) + " back by the revert " + shorts(by, ", ")
 		merged.fix = "land " + id + " again: it starts by reverting " + shorts(by, ", then ") + " on its branch"
 		return nil, merged
