@@ -13,12 +13,14 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { filesOf, groupsMoved, REST, testTasks } from './lib/turbo-tasks.ts';
+import { testFiles } from './lib/test-files.ts';
+import { filesOf, groupsToProve, REST, testTasks } from './lib/turbo-tasks.ts';
 
 type Counts = { failed: number; passed: number; skipped: number };
 type Turbo = { tasks: Record<string, { cache?: boolean }> };
@@ -27,9 +29,9 @@ const root = process.cwd();
 const turbo = JSON.parse(
   readFileSync(join(root, 'turbo.json'), 'utf8'),
 ) as Turbo;
-const { scripts, workspaces = [] } = JSON.parse(
+const { workspaces = [] } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
-) as { scripts: Record<string, string>; workspaces?: string[] };
+) as { workspaces?: string[] };
 const testing = testTasks(root);
 const heldElsewhere = new Set([ 'gate:test-x-go', 'test:commit' ]);
 const exitOnly = new Set([ 'gate:test-hotkey-chord', 'typecheck' ]);
@@ -132,58 +134,59 @@ function stagedTasks() {
 
     return run.stdout.split('\n').filter(Boolean);
   };
+  let inputs: Map<string, string[]> | undefined;
+  const files = (task: string) =>
+    (inputs ??= resolvedInputs(cached)).get(task) ?? [];
+  // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
+  const owned = new Set(filesOf([ ...testing.values() ].flat(), root));
   const isConfig = git().some(
     (path) => path === 'turbo.json' || path === 'package.json',
   );
   const moved = isConfig
-    ? groupsMoved(configsAt('HEAD'), configsAt(''))
-    : { groups: [], scripts: [] };
+    ? groupsToProve(configsAt('HEAD'), configsAt(''), {
+        cached,
+        namesScript: (task, scripts) =>
+          // the rest's list is every file, so none can be missing from it
+          task !== REST &&
+          !exitOnly.has(task) &&
+          files(task).some(
+            (path) =>
+              path !== 'package.json' &&
+              !underLink(path) &&
+              holds(path, scripts),
+          ),
+        readsConfig: (task) =>
+          (task === REST
+            ? testFiles(root).filter((path) => !owned.has(path))
+            : filesOf(testing.get(task) ?? [], root)
+          ).some((path) => holds(path, [ 'turbo.json' ])),
+        testGroups: testing,
+      })
+    : [];
   if (!moved) return cached;
   const added = git('--diff-filter=A').filter((path) =>
     /(\.test\.(ts|tsx|js)|_test\.go)$/.test(path),
   );
-  if (!added.length && !moved.scripts.length)
-    return cached.filter((task) => moved.groups.includes(task));
-  const inputs = resolvedInputs(cached);
-  // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
-  const owned = new Set(filesOf([ ...testing.values() ].flat(), root));
 
   // the typecheck hashes every tracked file, so an added test is never missing from it
   return cached.filter(
     (task) =>
-      moved.groups.includes(task) ||
-      moved.scripts.some((name) => runs(task, name, inputs.get(task))) ||
+      moved.includes(task) ||
       (!exitOnly.has(task) &&
         added.some(
           (path) =>
-            inputs.get(task)?.includes(path) &&
-            (task !== REST || !owned.has(path)),
+            files(task).includes(path) && (task !== REST || !owned.has(path)),
         )),
   );
 }
 
-// a changed script may read a new file: it reaches a task whose own line leads to it, or whose files name it. the rest's list is every
-// file, so nothing can be missing from it
-function runs(task: string, script: string, files: readonly string[] = []) {
-  if (task === REST) return false;
-  const reached = [ task ];
+// a list can name a link to a folder, whose files it names too
+function holds(path: string, words: readonly string[]) {
+  const file = join(root, path);
+  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return false;
+  const text = readFileSync(file, 'utf8');
 
-  for (const name of reached)
-    for (const next of Object.keys(scripts))
-      if (scripts[ name ]?.includes(next) && !reached.includes(next))
-        reached.push(next);
-
-  return (
-    reached.includes(script) ||
-    (!exitOnly.has(task) &&
-      files.some(
-        (file) =>
-          file !== 'package.json' &&
-          !underLink(file) &&
-          existsSync(join(root, file)) &&
-          readFileSync(join(root, file), 'utf8').includes(script),
-      ))
-  );
+  return words.some((word) => text.includes(word));
 }
 
 function configsAt(sha: string) {

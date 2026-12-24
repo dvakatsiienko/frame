@@ -27,11 +27,12 @@ export function testTasks(root: string) {
   return tasks;
 }
 
-// which tasks an edit of turbo.json and package.json can leave short of an input: those whose own entry changed, and the plain scripts
-// it changed, which a test may run. undefined where it can't be told, so the caller proves every task
-export function groupsMoved(
+// which cached tasks an edit of turbo.json and package.json can leave short of an input. undefined where it can't be told, so the
+// caller proves every task
+export function groupsToProve(
   before: Configs | undefined,
   after: Configs | undefined,
+  { cached, namesScript, readsConfig, testGroups }: Groups,
 ) {
   if (!before || !after) return undefined;
   let sides: Parsed[];
@@ -50,18 +51,36 @@ export function groupsMoved(
     [ ...new Set([ ...Object.keys(was[ key ]), ...Object.keys(now[ key ]) ]) ].filter(
       (name) => !Bun.deepEquals(was[ key ][ name ], now[ key ][ name ], true),
     );
-  const groups = changed('tasks');
+  const entries = changed('tasks');
   const scripts = changed('scripts');
-  const isGroup = (name: string) =>
-    `//#${ name }` in was.tasks || `//#${ name }` in now.tasks;
   if (
     !Bun.deepEquals(was.rest, now.rest, true) ||
-    groups.some((id) => !(id in was.tasks && id in now.tasks)) ||
-    scripts.some(isGroup)
+    entries.some((id) => !(id in was.tasks && id in now.tasks)) ||
+    scripts.some(
+      (name) => `//#${ name }` in was.tasks || `//#${ name }` in now.tasks,
+    )
   )
     return undefined;
 
-  return { groups: groups.map((id) => id.replace(/^\/\/#/, '')), scripts };
+  const groups = entries.map((id) => id.replace(/^\/\/#/, ''));
+  // an entry with no test group of its own is held by the tests that read turbo.json
+  const isHeldByTests = groups.some((group) => !testGroups.has(group));
+  // every script that runs a changed one; a line that changed is in it already, so today's lines tell it
+  const leading = new Set(scripts);
+
+  for (const name of leading)
+    for (const [ other, line ] of Object.entries(now.scripts))
+      if (line.includes(name)) leading.add(other);
+  // no test runs a group, and many a comment names one
+  const plain = [ ...leading ].filter((name) => !(`//#${ name }` in now.tasks));
+
+  return cached.filter(
+    (task) =>
+      groups.includes(task) ||
+      leading.has(task) ||
+      (isHeldByTests && readsConfig(task)) ||
+      (plain.length > 0 && namesScript(task, plain)),
+  );
 }
 
 // the tracked-or-not files under root a task's globs match, node_modules and worktrees aside
@@ -75,6 +94,14 @@ export function filesOf(globs: readonly string[], root: string) {
     .sort();
 }
 
+type Groups = {
+  cached:      readonly string[];
+  // a file on the task's list holds one of these names
+  namesScript: (task: string, scripts: readonly string[]) => boolean;
+  // one of the task's tests reads turbo.json
+  readsConfig: (task: string) => boolean;
+  testGroups:  { has: (task: string) => boolean };
+};
 type Configs = { manifest: string; turbo: string };
 type Parsed = {
   rest:    object;

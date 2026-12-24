@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 import { testFiles } from './test-files.ts';
-import { filesOf, groupsMoved, testTasks } from './turbo-tasks.ts';
+import { filesOf, groupsToProve, testTasks } from './turbo-tasks.ts';
 
 const root = join(import.meta.dirname, '../..');
 const turbo = JSON.parse(readFileSync(join(root, 'turbo.json'), 'utf8')) as {
@@ -53,63 +53,80 @@ test('the go task reads every line of the go reads list and all of script/lib', 
   expect(missing).toEqual([]);
 });
 
-test('an edit of turbo.json or package.json names the groups it can leave short of a file, or none it can tell', () => {
-  const at = (turbo: object | string, manifest: object = {}) => ({
-    manifest: JSON.stringify({
-      name:    'frame',
-      scripts: { 'gate:a': 'bun a', 'gate:b': 'bun b', lint: 'x' },
-      ...manifest,
-    }),
-    turbo:
-      typeof turbo === 'string'
-        ? turbo
-        : JSON.stringify({ globalEnv: [ 'GIT' ], tasks, ...turbo }),
-  });
+test('an edit of turbo.json or package.json proves the groups it can leave short of a file, or all it can not tell', () => {
+  const inputs = (...globs: string[]) => ({ inputs: globs });
   const tasks = {
-    '//#gate:a': { inputs: [ 'a/**', 'x' ] },
-    '//#gate:b': { inputs: [ 'b/**' ] },
+    '//#gate:a':    inputs('a/**', 'x'),
+    '//#gate:b':    inputs('b/**'),
+    '//#gate:go':   inputs('go/**'),
+    '//#gate:rest': {},
+    '//#types':     inputs('**'),
   };
-  const a = { '//#gate:a': { inputs: [ 'a/**' ] } };
-  const moved = (after?: ReturnType<typeof at>, before = at({})) =>
-    groupsMoved(before, after);
-  const none = { groups: [], scripts: [] };
-
-  expect(moved(at({}))).toEqual(none);
-  expect(moved(at({ tasks: { ...tasks, ...a } }))).toEqual({
-    ...none,
-    groups: [ 'gate:a' ],
+  const scripts = {
+    all:         'bun run lint',
+    'gate:a':    'bun a',
+    'gate:b':    'bun b',
+    lint:        'x',
+    types:       'bun run types:mod',
+    'types:mod': 'tsc',
+  };
+  const at = (turbo: object, manifest: object = {}) => ({
+    manifest: JSON.stringify({ name: 'frame', scripts, ...manifest }),
+    turbo:    JSON.stringify({ globalEnv: [ 'GIT' ], tasks, ...turbo }),
   });
+  const proven = (
+    after: ReturnType<typeof at> | undefined,
+    before: ReturnType<typeof at> | undefined = at({}),
+  ) =>
+    groupsToProve(before, after, {
+      cached:      [ 'gate:a', 'gate:b', 'gate:rest', 'types' ],
+      // b's files run `all` alone
+      namesScript: (task, names) => task === 'gate:b' && names.includes('all'),
+      readsConfig: (task) => task === 'gate:rest',
+      testGroups:  new Set([ 'gate:a', 'gate:b' ]),
+    });
+  const entry = (more: object) => at({ tasks: { ...tasks, ...more } });
+  const lines = (more: object) => at({}, { scripts: { ...scripts, ...more } });
+
+  for (const [ name, after, want ] of [
+    [ 'no change', at({}), []],
+    [ "one group's list", entry({ '//#gate:a': inputs('a/**') }), [ 'gate:a' ]],
+    [
+      'a file that moves over',
+      entry({ '//#gate:a': inputs('a/**'), '//#gate:b': inputs('b/**', 'x') }),
+      [ 'gate:a', 'gate:b' ],
+    ],
+    [
+      'a list only a test holds',
+      entry({ '//#gate:go': inputs('go/*') }),
+      [ 'gate:rest' ],
+    ],
+    [
+      'the typecheck’s list',
+      entry({ '//#types': inputs('*') }),
+      [ 'gate:rest', 'types' ],
+    ],
+    [ 'a script run two steps away', lines({ lint: 'y' }), [ 'gate:b' ]],
+    [ 'a script a task runs', lines({ 'types:mod': 'tsc -b' }), [ 'types' ]],
+    [
+      'a script renamed under a task',
+      at(
+        {},
+        { scripts: { ...scripts, 'types:mod': undefined, 'types:m': 'tsc' } },
+      ),
+      [ 'types' ],
+    ],
+    [ 'a dependency', at({}, { dependencies: { a: '1.0.0' } }) ],
+    [ 'a global part', at({ globalEnv: [ 'GIT', 'JQ' ] }) ],
+    [ 'a new group', entry({ '//#gate:c': {} }) ],
+    [ 'a group that is gone', entry({ '//#gate:a': undefined }) ],
+    [ "a group's test line", lines({ 'gate:a': 'bun c' }) ],
+    [ 'a broken file', { ...at({}), turbo: '{' }],
+    [ 'no staged version', undefined ],
+  ] as const)
+    expect(proven(after), name).toEqual(want as string[] | undefined);
   expect(
-    moved(
-      at({
-        tasks: {
-          '//#gate:a': { inputs: [ 'a/**' ] },
-          '//#gate:b': { inputs: [ 'b/**', 'x' ] },
-        },
-      }),
-    ),
-    'a file that moves over',
-  ).toEqual({ ...none, groups: [ 'gate:a', 'gate:b' ] });
-  const scripts = { 'gate:a': 'bun a', 'gate:b': 'bun b', lint: 'x' };
-  expect(moved(at({}, { scripts: { ...scripts, lint: 'y' } }))).toEqual({
-    ...none,
-    scripts: [ 'lint' ],
-  });
-
-  for (const [ name, after ] of Object.entries({
-    'a broken file':        at('{'),
-    'a dependency':         at({}, { dependencies: { a: '1.0.0' } }),
-    'a global part':        at({ globalEnv: [ 'GIT', 'JQ' ] }),
-    'a group that is gone': at({
-      tasks: { '//#gate:a': tasks[ '//#gate:a' ] },
-    }),
-    "a group's test line": at(
-      {},
-      { scripts: { ...scripts, 'gate:a': 'bun c' } },
-    ),
-    'a new group':       at({ tasks: { ...tasks, '//#gate:c': {} } }),
-    'no staged version': undefined,
-  }))
-    expect(moved(after), name).toBeUndefined();
-  expect(groupsMoved(undefined, at({})), 'no HEAD').toBeUndefined();
+    groupsToProve(undefined, at({}), {} as never),
+    'no HEAD',
+  ).toBeUndefined();
 });
