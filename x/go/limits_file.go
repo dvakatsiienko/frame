@@ -59,9 +59,9 @@ var (
 	limitStamp = regexp.MustCompile(`(?s)^\d{1,2} [A-Z][a-z]{2}(?: \d{4})?(?: \d{1,2}:\d{2})?, [^:\n]{1,60}: (.+)$`)
 	// a strike alone takes no limit out: the word stands right after it, `~~…~~ lifted 25 Dec 15:10, dima`
 	limitStrike = regexp.MustCompile(`(?s)^~~((?:[^~]|~[^~])+)~~[\s,.:;(*_>→=—–-]*(?i:lifted)(?:\b|_)(.*)$`)
-	liftDate    = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}\b`)
-	liftDay     = regexp.MustCompile(`(?i)\b(?:(\d{1,2}) ` + monthName + `|` + monthName + ` (\d{1,2}))\b(?:,? (\d{4})\b)?`)
-	liftHour    = regexp.MustCompile(`\b\d{1,2}:\d{2}\b`)
+	liftDate    = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}(?:T|\b)`)
+	liftDay     = regexp.MustCompile(`(?i)\b(?:(\d{1,2})(?:st|nd|rd|th)? ` + monthName + `|` + monthName + ` (\d{1,2})(?:st|nd|rd|th)?)\b(?:,? (\d{4})\b)?`)
+	liftHour    = regexp.MustCompile(`\d{1,2}:\d{2}(?::\d{2})?`)
 	bulletHead  = regexp.MustCompile(`^(?:[-*+]|\d{1,2}[.)]) +`)
 	noneLine    = regexp.MustCompile(`(?i)^«?none»?\.?$`)
 )
@@ -103,7 +103,7 @@ func readLimits(text string, now time.Time) (lines []limitLine) {
 func readLimit(raw string, now time.Time) limitLine {
 	line := limitLine{Raw: raw}
 	text := strings.TrimSuffix(limitText(raw), unreadLift)
-	if struck := limitStrike.FindStringSubmatch(text); struck != nil {
+	if struck := limitStrike.FindStringSubmatch(text); struck != nil && !strings.Contains(struck[2], "~~") {
 		line.IsStruck, text = true, limitText(struck[1])
 		line.LiftedAt = liftedAt(struck[2], now)
 	}
@@ -113,20 +113,21 @@ func readLimit(raw string, now time.Time) limitLine {
 
 // liftedAt reads the day after the word `lifted`, and the hour that stands beside that day; an hour further off belongs to the reason
 func liftedAt(text string, now time.Time) time.Time {
+	// an hour is no part of a day, `15:10 Dec 24`, so the days are looked for with every hour blanked
+	days := liftHour.ReplaceAllStringFunc(text, func(hour string) string { return strings.Repeat(" ", len(hour)) })
 	day, year := "", ""
-	at := liftDate.FindStringIndex(text)
-	if at != nil {
-		parsed, err := time.Parse(time.DateOnly, text[at[0]:at[1]])
+	at, named := liftDate.FindStringIndex(days), liftDay.FindStringIndex(days)
+	if at != nil && (named == nil || at[0] < named[0]) {
+		parsed, err := time.Parse(time.DateOnly, days[at[0]:at[0]+len(time.DateOnly)])
 		if err != nil {
 			return time.Time{}
 		}
 		day, year = parsed.Format("2 Jan"), parsed.Format("2006")
 	} else {
-		at = liftDay.FindStringIndex(text)
-		if at == nil {
+		if at = named; at == nil {
 			return time.Time{}
 		}
-		found := liftDay.FindStringSubmatch(text)
+		found := liftDay.FindStringSubmatch(days)
 		month := strings.ToLower(found[2] + found[3])
 		day, year = found[1]+found[4]+" "+strings.ToUpper(month[:1])+month[1:3], found[5]
 	}
@@ -134,7 +135,7 @@ func liftedAt(text string, now time.Time) time.Time {
 	for _, spot := range liftHour.FindAllStringIndex(text, -1) {
 		between := text[min(at[1], spot[1]):max(at[0], spot[0])]
 		if len(between) <= liftHourGap && !strings.Contains(between, ": ") {
-			hour = text[spot[0]:spot[1]]
+			hour = strings.Join(strings.Split(text[spot[0]:spot[1]], ":")[:2], ":")
 			break
 		}
 	}

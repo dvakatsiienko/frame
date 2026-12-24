@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"regexp"
 	"slices"
@@ -30,11 +31,18 @@ func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced
 			j.Unread = append(j.Unread, "where the last handoff left off did not read, so dima's lines stand from the thread's start: "+err.Error())
 		}
 	}
-	carried, fresh := mark.Carried, mark.New
+	carried, fresh, taken := mark.Carried, mark.New, mark.Taken
 	// a handoff rewritten before anyone took it is no refresh, so nothing in it grows older
 	if from.IsOwn && (replaced == nil || !mark.names(replaced.file)) {
-		j.leaving = linesNotIn(carried, slices.Concat(held.Carried, held.New))
+		j.leaving = carried
 		carried, fresh = fresh, nil
+	}
+	if from.IsOwn {
+		// what it ingested stood in that handoff, and the older half in the one before too
+		j.leaving = slices.Concat(j.leaving, taken.Carried)
+		carried = append(slices.Clone(carried), linesNotIn(taken.New, slices.Concat(carried, fresh))...)
+	} else {
+		held.Carried, held.New = slices.Concat(held.Carried, taken.Carried), slices.Concat(held.New, taken.New)
 	}
 	carried = append(slices.Clone(carried), linesNotIn(held.Carried, slices.Concat(carried, fresh))...)
 	fresh = append(slices.Clone(fresh), linesNotIn(held.New, slices.Concat(carried, fresh))...)
@@ -56,16 +64,20 @@ func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced
 	}
 	rows := strings.Split(j.Body, "\n")
 	typed, isTyped := sectionOf(rows, hisLinesHeading)
-	// what the writer typed there goes only for lines that were read
-	if notRead != "" {
-		hand, err := linesInSection(typed.Text)
-		if err != nil {
-			j.Unread = append(j.Unread, "the lines of dima's you typed point at a file that does not read: "+err.Error())
-		}
-		fresh = append(fresh, linesNotIn(hand, slices.Concat(carried, fresh))...)
+	hand, err := linesInSection(typed.Text)
+	if err != nil {
+		j.Unread = append(j.Unread, "the lines of dima's you typed point at a file that does not read: "+err.Error())
 	}
-	j.session, j.isOwn = from.SessionID, from.IsOwn
-	mark.Carried, mark.New, mark.Limits, mark.Rewritten = carried, fresh, from.Limits, ""
+	hand = linesNotIn(hand, slices.Concat(carried, fresh))
+	if notRead != "" || from.SessionID == "" {
+		fresh = append(fresh, hand...)
+	} else if hand = linesNotIn(hand, j.leaving); len(hand) > 0 {
+		// his words were read, so what a thread typed as his is not put in his mouth, and not dropped in silence
+		j.Unread = append(j.Unread, "what you typed under «"+hisLinesHeading+"» is not among his lines here, so it is out; what binds goes under «"+limitsHeading+"»:\n"+strings.Join(hand, "\n"))
+	}
+	j.leaving = linesNotIn(j.leaving, slices.Concat(carried, fresh))
+	j.session, j.isOwn, j.taken = from.SessionID, from.IsOwn, taken
+	mark.Carried, mark.New, mark.Limits, mark.Rewritten, mark.Taken = carried, fresh, from.Limits, "", heldLines{}
 	j.mark = mark
 
 	lines := slices.Concat(carried, fresh)
@@ -91,7 +103,10 @@ func (j *joinedHandoff) joinHisLines(from continuedThread, file string, replaced
 	j.Body = strings.Join(slices.Concat(rows[:limits.End], added, rows[limits.End:]), "\n")
 }
 
-type heldLines struct{ Carried, New []string }
+type heldLines struct {
+	Carried []string `json:"carried,omitempty"`
+	New     []string `json:"new,omitempty"`
+}
 
 // linesHeldBy is every line of his a pending handoff holds: by the mark that names it, and by its own text for what no mark knows
 func linesHeldBy(e *stored) (heldLines, error) {
@@ -107,10 +122,13 @@ func linesHeldBy(e *stored) (heldLines, error) {
 }
 
 func linesHeldIn(file, body string) (heldLines, error) {
-	_, mark := markOfHandoff(file)
+	holder, mark := markOfHandoff(file)
 	held := heldLines{mark.Carried, mark.New}
 	section, _ := sectionOf(strings.Split(body, "\n"), hisLinesHeading)
 	lines, err := linesInSection(section.Text)
+	if holder != "" {
+		lines = slices.DeleteFunc(lines, cutByX.MatchString)
+	}
 	held.New = append(slices.Clone(held.New), linesNotIn(lines, slices.Concat(held.Carried, held.New))...)
 	return held, err
 }
@@ -184,18 +202,17 @@ func (j *joinedHandoff) settle(file string) {
 	if j.session == "" {
 		return
 	}
-	j.mark.Handoff = file
-	var err error
-	if !j.isOwn {
-		// that thread may have written one meanwhile, so its mark is read again and only learns this file's name
-		limits := j.mark.Limits
-		if j.mark, err = readHandoffMark(j.session); err == nil {
-			j.mark.Rewritten, j.mark.Limits = file, limits
+	err := changeHandoffMark(j.session, func(now handoffMark) handoffMark {
+		if !j.isOwn {
+			// that thread may have written one meanwhile, so its mark only learns this file's name
+			now.Rewritten, now.Limits = file, j.mark.Limits
+			return now
 		}
-	}
-	if err == nil {
-		err = writeHandoffMark(j.session, j.mark)
-	}
+		mark := j.mark
+		mark.Handoff = file
+		mark.Taken = heldLines{linesNotIn(now.Taken.Carried, j.taken.Carried), linesNotIn(now.Taken.New, j.taken.New)}
+		return mark
+	})
 	if err != nil {
 		j.Unread = append(j.Unread, "the next handoff will hold these lines of dima's again: "+err.Error())
 	}
@@ -216,6 +233,9 @@ func (j *joinedHandoff) sayLeaving(file string) string {
 
 func (j *joinedHandoff) failBothStand(file, old string, err error) error {
 	fail := &Fail{Msg: file + " is written, but the one it replaces did not go: " + err.Error() + " — both stand", Next: "x handoff delete " + old}
+	if leaving := j.sayLeaving(file); leaving != "" {
+		fail.Msg += "\n" + leaving
+	}
 	if len(j.Unread) > 0 {
 		fail.Msg += "\n" + strings.Join(j.Unread, "\n") + "\nso read " + old + " before it goes"
 		fail.Next = "x handoff list"
@@ -223,25 +243,21 @@ func (j *joinedHandoff) failBothStand(file, old string, err error) error {
 	return fail
 }
 
-// takeOverLines hands a session the lines of a handoff it did not write: they stand in its own next one as if it had carried them
-func takeOverLines(e stored, body string) error {
+// takeOverLines hands a session the lines of a handoff it ingests, with their age: its own next one holds them. one pulled out of another
+// agent's name stays that agent's
+func takeOverLines(e stored, body, reader string) error {
 	session := os.Getenv("CLAUDE_CODE_SESSION_ID")
-	holder, _ := markOfHandoff(e.file)
-	if session == "" || holder == session {
+	if session == "" || !readableBy(e.Audience, reader) {
 		return nil
 	}
 	held, err := linesHeldIn(e.file, body)
 	if len(held.Carried)+len(held.New) == 0 {
 		return err
 	}
-	mark, markErr := readHandoffMark(session)
-	if markErr != nil {
-		return markErr
-	}
-	mark.Carried = append(mark.Carried, linesNotIn(held.Carried, slices.Concat(mark.Carried, mark.New))...)
-	mark.New = append(mark.New, linesNotIn(held.New, slices.Concat(mark.Carried, mark.New))...)
-	if writeErr := writeHandoffMark(session, mark); writeErr != nil {
-		return writeErr
-	}
-	return err
+	return errors.Join(err, changeHandoffMark(session, func(mark handoffMark) handoffMark {
+		has := slices.Concat(mark.Carried, mark.New, mark.Taken.Carried, mark.Taken.New)
+		mark.Taken.Carried = append(mark.Taken.Carried, linesNotIn(held.Carried, has)...)
+		mark.Taken.New = append(mark.Taken.New, linesNotIn(held.New, has)...)
+		return mark
+	}))
 }

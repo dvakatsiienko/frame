@@ -1,11 +1,13 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -87,15 +89,22 @@ func TestARewriteAgesNoLine(t *testing.T) {
 		}
 	}
 
+	// what stood new in it stands once more, only what it carried goes
+	his, got := w.his(codieSID, "codie")
+	leaving, _ := got.data["leaving"].(string)
+	if !strings.Contains(leaving, ": one") || strings.Contains(leaving, ": two") || !strings.Contains(his, ": two") || !strings.Contains(his, ": later 2") {
+		t.Errorf("after the rewrites:\n%s\n%s", his, leaving)
+	}
+
 	// past the room, the file named holds every line whole after each rewrite
 	for i := range 20 {
-		w.says(codieSID, typedLine(10+i, fmt.Sprintf("long %02d %s", i, strings.Repeat("word ", 130))))
+		w.says(codieSID, typedLine(10+i, fmt.Sprintf("long %02d %s", i, strings.Repeat("word ", 130+i/19*1800))))
 	}
 	for range 3 {
 		var his string
 		his, got = w.his(clioSID, "codie", "--author", "clio", "--replaces", fileOfHandoff(t, got))
 		whole := read(t, regexpFind(`/\S+\.md`, his))
-		if strings.Count(whole, "\n- ")+1 != 25 || !strings.HasPrefix(his, "- all 25 of them") || strings.Count(whole, ": long 00 ") != 1 || strings.Contains(whole, "(cut, ") || strings.Contains(whole, "stand whole in") {
+		if strings.Count(whole, "\n- ")+1 != 24 || !strings.HasPrefix(his, "- all 24 of them") || strings.Count(whole, ": long 00 ") != 1 || strings.Contains(whole, "(cut, ") || strings.Contains(whole, "stand whole in") {
 			t.Fatalf("%d lines in the file:\n%s", strings.Count(whole, "\n- ")+1, his)
 		}
 	}
@@ -106,8 +115,8 @@ func TestARewriteAgesNoLine(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	his, _ := w.his(clioSID, "codie", "--author", "clio", "--replaces", fileOfHandoff(t, got))
-	if whole := read(t, regexpFind(`/\S+\.md`, his)); strings.Count(whole, "\n- ")+1 != 25 || strings.Contains(whole, "(cut, ") {
+	his, _ = w.his(clioSID, "codie", "--author", "clio", "--replaces", fileOfHandoff(t, got))
+	if whole := read(t, regexpFind(`/\S+\.md`, his)); strings.Count(whole, "\n- ")+1 != 24 || strings.Contains(whole, "(cut, ") {
 		t.Errorf("by its text alone, %d lines", strings.Count(whole, "\n- ")+1)
 	}
 }
@@ -166,7 +175,9 @@ func TestAWriteForAnotherThreadFindsItAgain(t *testing.T) {
 func TestARewriteNeverRollsAMarkBack(t *testing.T) {
 	t.Setenv("X_STATE", t.TempDir()) // serial: the state folder
 	stale := joinedHandoff{session: codieSID, mark: handoffMark{Bytes: 1, New: []string{"- old"}, Limits: "l"}}
-	if err := writeHandoffMark(codieSID, handoffMark{Bytes: 9, Handoff: "own.md", New: []string{"- new"}}); err != nil {
+	if err := changeHandoffMark(codieSID, func(handoffMark) handoffMark {
+		return handoffMark{Bytes: 9, Handoff: "own.md", New: []string{"- new"}}
+	}); err != nil {
 		t.Fatal(err)
 	}
 	stale.settle("theirs.md")
@@ -200,9 +211,102 @@ func TestTheOldOneThatStaysIsNeverOfferedForDeletionUnread(t *testing.T) {
 	t.Parallel()
 	joined := joinedHandoff{}
 	read, _ := joined.failBothStand("new.md", "old.md", os.ErrPermission).(*Fail)
-	joined.Unread = []string{"his lines were not read"}
+	joined.Unread, joined.leaving = []string{"his lines were not read"}, []string{"- 24 Dec 10:00: goes now"}
 	unread, _ := joined.failBothStand("new.md", "old.md", os.ErrPermission).(*Fail)
-	if read.Next != "x handoff delete old.md" || strings.Contains(unread.Next, "delete") || !strings.Contains(unread.Msg, "his lines were not read") {
+	if read.Next != "x handoff delete old.md" || strings.Contains(unread.Next, "delete") || !strings.Contains(unread.Msg, "his lines were not read") || !strings.Contains(unread.Msg, "goes now") {
 		t.Errorf("%+v\n%+v", read, unread)
+	}
+}
+
+func (w handoffWorld) changesMark(sid string, change func(map[string]any)) {
+	w.t.Helper()
+	path := filepath.Join(w.state, "threads", "handoff-marks", sid+".json")
+	var mark map[string]any
+	if err := json.Unmarshal([]byte(read(w.t, path)), &mark); err != nil {
+		w.t.Fatal(err)
+	}
+	change(mark)
+	raw, _ := json.Marshal(mark)
+	write(w.t, path, string(raw))
+}
+
+// two handoffs taken at the same moment, by a thread whose mark does not read
+func TestTwoIngestsAtOnceKeepBothTheirLines(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	files := map[string]string{}
+	for _, sid := range []string{clioSID, tildeSID, noRoleSID, senseSID} {
+		w.says(sid, typedLine(1, "to "+sid))
+		_, got := w.his(sid, handoffToken(map[string]string{clioSID: "coordinator", tildeSID: "tilde", senseSID: "sixth-sense"}[sid]))
+		files[sid] = fileOfHandoff(t, got)
+	}
+	write(t, filepath.Join(w.state, "threads", "handoff-marks", codieSID+".json"), "{half")
+	var all sync.WaitGroup
+	for sid, role := range map[string]string{clioSID: "clio", tildeSID: "tilde", noRoleSID: "cc", senseSID: "sixth-sense"} {
+		all.Go(func() { w.ingests(codieSID, role, files[sid]) })
+	}
+	all.Wait()
+	w.says(codieSID, typedLine(2, "to codie"))
+	his, _ := w.his(codieSID, "codie")
+	for _, sid := range []string{clioSID, tildeSID, noRoleSID, senseSID, "codie"} {
+		if strings.Count(his, ": to "+sid) != 1 {
+			t.Errorf("to %s, %d times:\n%s", sid, strings.Count(his, ": to "+sid), his)
+		}
+	}
+}
+
+func TestALineGoesOnlyToWhoContinuesItsThread(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	const nextSID = "c0d1e000-0000-4000-8000-0000000000bb"
+	write(t, filepath.Join(w.home, "threads.json"), fmt.Sprintf(`{"v":1,"threads":[{"sessionId":%q,"role":"coordinator"},{"sessionId":%q,"role":"codie","lane":"l1"},{"sessionId":%q,"role":"codie","lane":"l1"}]}`, clioSID, codieSID, nextSID))
+	w.says(clioSID, typedLine(1, "to clio only"))
+	w.says(codieSID, typedLine(1, "to codie"))
+	_, h1 := w.his(codieSID, "codie", "--shared")
+	_, hers := w.his(clioSID, "clio")
+	w.ingests(codieSID, "clio", fileOfHandoff(t, hers))
+
+	// what codie took later is not in the handoff it wrote before
+	w.ingests(nextSID, "codie", fileOfHandoff(t, h1))
+	if his, _ := w.his(nextSID, "codie"); strings.Contains(his, "to clio only") || strings.Count(his, ": to codie") != 1 {
+		t.Errorf("the next codie's:\n%s", his)
+	}
+	// one clio pulls out of codie's name stays codie's
+	w.ingests(clioSID, "clio", fileOfHandoff(t, h1))
+	if his, _ := w.his(clioSID, "clio"); strings.Contains(his, "to codie") {
+		t.Errorf("clio's:\n%s", his)
+	}
+	if his, _ := w.his(codieSID, "codie"); strings.Count(his, "to clio only") != 1 {
+		t.Errorf("codie's own next holds what it took:\n%s", his)
+	}
+}
+
+// a mark from before marks held lines
+func TestAMarkWithNoLinesIsFilledByTheIngest(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	w.says(codieSID, typedLine(1, "one"))
+	_, got := w.his(codieSID, "codie")
+	w.changesMark(codieSID, func(mark map[string]any) { delete(mark, "new") })
+	w.ingests(codieSID, "codie", fileOfHandoff(t, got))
+	if his, _ := w.his(codieSID, "codie"); strings.Count(his, ": one") != 1 {
+		t.Errorf("%s", his)
+	}
+}
+
+func TestTypedLinesAreNamedOrKeptNeverDropped(t *testing.T) {
+	t.Parallel()
+	w := newHandoffWorld(t)
+	typed := newCST + "\n# " + hisLinesHeading + "\n- 24 Dec 9:00: typed by hand\n"
+	w.says(codieSID, typedLine(1, "one"))
+	body, got := w.writes(codieSID, "codie", typed)
+	if strings.Contains(sectionText(body, hisLinesHeading), "by hand") || !strings.Contains(fmt.Sprint(got.data["notRead"]), "typed by hand") {
+		t.Errorf("his words were read:\n%s\n%s", body, got.stdout)
+	}
+	stray := "codie--code--stray--by-codie--20261224T100000Z.md"
+	write(t, filepath.Join(w.root, stray), "# META\n\n## "+hisLinesHeading+"\n- 24 Dec 10:00: held by the old one\n")
+	body, got = w.writes(clioSID, "codie", typed, "--author", "clio", "--replaces", stray)
+	if his := sectionText(body, hisLinesHeading); !strings.Contains(his, "typed by hand") || !strings.Contains(his, "held by the old one") {
+		t.Errorf("a thread nobody knows:\n%s\n%s", body, got.stdout)
 	}
 }
