@@ -56,9 +56,9 @@ const reloadCommand = "<command-name>/reload-plugins</command-name>"
 // the time of the session's last /reload-plugins, read from its transcript: zero when it never ran one, and false
 // when the transcript could not be read to its end, so the caller says «unknown» rather than guess
 func lastReload(id string) (time.Time, bool) {
-	path := newestTranscript(id)
+	path, err := newestTranscript(id)
 	if path == "" {
-		return time.Time{}, true
+		return time.Time{}, err == nil
 	}
 	file, err := os.Open(path)
 	if err != nil {

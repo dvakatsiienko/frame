@@ -117,7 +117,8 @@ func (p pull) lacksOthers(text string) (bool, error) {
 	}), nil
 }
 
-// othersLinesDropped are the lines of the held body somebody else put there that the text leaves out; one the text moves or rewords is no drop
+// othersLinesDropped are the lines of the held body somebody else put there that the text leaves out; one the text moves or rewords is
+// no drop, and one somebody else only moved was never theirs
 func othersLinesDropped(id, held, text string) []string {
 	log, err := readTextLog(id)
 	if err != nil {
@@ -125,13 +126,42 @@ func othersLinesDropped(id, held, text string) []string {
 	}
 	edit, _, _ := deltaOf(held, text)
 	var dropped []string
+	kept, was := textLines(text), textLines(held)
 	for _, line := range edit.Lost {
-		isOthers := slices.ContainsFunc(log.Changes, func(c textChange) bool { return c.Session != setterName() && slices.Contains(c.Gained, line) })
-		if isOthers && !slices.ContainsFunc(edit.Gained, func(mine string) bool { return mine == line || isReworded(mine, line) }) {
+		if countOf(kept, line)+countOf(dropped, line) < othersCopies(log.Changes, countOf(was, line), line) && !slices.ContainsFunc(edit.Gained, func(mine string) bool { return isRewordOf(mine, line) }) {
 			dropped = append(dropped, line)
 		}
 	}
 	return dropped
+}
+
+// how many of the held copies of a line stand by somebody else's hand; a side takes out its own copies first
+func othersCopies(changes []textChange, held int, line string) (others int) {
+	own := held
+	for _, c := range changes {
+		own -= countOf(c.Gained, line) - countOf(c.Lost, line)
+	}
+	own = max(0, own)
+	for _, c := range changes {
+		mine, theirs := &own, &others
+		if c.Session != setterName() {
+			mine, theirs = theirs, mine
+		}
+		*mine += countOf(c.Gained, line) - countOf(c.Lost, line)
+		if *mine < 0 {
+			*theirs, *mine = max(0, *theirs+*mine), 0
+		}
+	}
+	return others
+}
+
+func countOf(lines []string, line string) (n int) {
+	for _, l := range lines {
+		if l == line {
+			n++
+		}
+	}
+	return n
 }
 
 // holdsChange says a text keeps all that made now of was
@@ -151,15 +181,29 @@ func (d textDelta) undoes(change textDelta) bool {
 
 // isReworded says a line holds at least half of the other's words, when it has enough of them to tell
 func isReworded(line, of string) bool {
-	held, words := strings.Fields(line), strings.Fields(strings.TrimLeft(of, "*# \t"))
-	kept := 0
+	shared, _, words := sharedWords(line, of)
+	return words >= 4 && shared*2 >= words
+}
+
+// isRewordOf is the closer look: the line holds all of the other's words, or more than half of the longer one's, so two common words
+// make no pair
+func isRewordOf(line, of string) bool {
+	shared, inLine, words := sharedWords(line, of)
+	return words >= 4 && (shared == words || shared*2 > max(inLine, words))
+}
+
+// how many of a line's words the other holds, each once, and how many words the two have
+func sharedWords(line, of string) (shared, inLine, inOf int) {
+	bare := func(text string) []string { return strings.Fields(strings.TrimLeft(text, "*# \t")) }
+	held, words := bare(line), bare(of)
+	inLine = len(held)
 	for _, word := range words {
 		if at := slices.Index(held, word); at >= 0 {
 			held = slices.Delete(held, at, at+1)
-			kept++
+			shared++
 		}
 	}
-	return len(words) >= 4 && kept*2 >= len(words)
+	return shared, inLine, len(words)
 }
 
 // textLines are a text's lines without what linear rewrites on a save: escapes, links, list numbers, bullets, blank lines

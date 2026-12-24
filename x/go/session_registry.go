@@ -52,6 +52,9 @@ func readSessions(dir string, isAsked func(registryEntry) bool) []registryEntry 
 		if err != nil || !json.Valid(raw) {
 			entry.Pid, _ = strconv.Atoi(strings.TrimSuffix(filepath.Base(file), ".json"))
 			entry.state = sessionTorn
+			if isLeftover(file, entry.Pid) {
+				continue
+			}
 		} else if err := json.Unmarshal(raw, &entry); err != nil && !isWrongField(err) || entry.SessionID == "" {
 			continue
 		}
@@ -89,6 +92,22 @@ func readSessions(dir string, isAsked func(registryEntry) bool) []registryEntry 
 		}
 	}
 	return kept
+}
+
+// a write takes milliseconds, so a file torn for longer was cut by the end of its session
+const tornFresh = time.Minute
+
+// isLeftover says a torn file is a dead session's: it is old, and its pid runs something else than claude now. age alone says
+// nothing, and neither does a ps that did not answer
+func isLeftover(file string, pid int) bool {
+	info, err := os.Stat(file)
+	if err != nil || time.Since(info.ModTime()) < tornFresh || !pidAlive(pid) {
+		return false
+	}
+	// the program alone, never its arguments: half of what runs here names a file under ~/.claude
+	ps, _ := run("", nil, "", "ps", "-o", "comm=", "-p", strconv.Itoa(pid))
+	program := strings.ToLower(strings.TrimSpace(ps.out))
+	return ps.ok && program != "" && filepath.Base(program) != "claude" && !strings.Contains(program, "/claude/")
 }
 
 // one field of another shape leaves the others read

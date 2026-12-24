@@ -81,3 +81,12 @@ func TestDispatchNeverWritesOverALineTypedSinceItsPlan(t *testing.T) {
 		})
 	}
 }
+
+func TestDispatchOfATicketNamedTwiceIsOneDispatch(t *testing.T) {
+	t.Parallel()
+	server, body := twoTicketServer(t, undispatched, "", func([]string) bool { return false })
+	_, got := runDispatchIn(t, server, t.TempDir(), "FRM-1", "FRM-1", "--session", "s1", "--area", "cli", "--lane", "cli-3", "--apply")
+	if rockets := strings.Count(body("FRM-1"), "🚀 dispatched"); got.code != 0 || len(mutations(server)) != 1 || rockets != 1 {
+		t.Errorf("exit %d, %d writes, %d rocket lines, want one of each:\n%s", got.code, len(mutations(server)), rockets, got.stdout)
+	}
+}

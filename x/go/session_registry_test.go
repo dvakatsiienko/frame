@@ -230,3 +230,39 @@ func TestAHalfWrittenSessionFileIsNotKnown(t *testing.T) {
 		t.Error("a dead pid's torn file keeps another session unknown")
 	}
 }
+
+// an old torn file whose pid runs something else now is a dead session's; a fresh one, or one a claude process may own, is not known
+func TestATornFileLeftBehindHoldsNobodyUp(t *testing.T) {
+	// serial: t.Setenv points the registry and PATH at fixtures
+	pid, ps := os.Getpid(), t.TempDir()
+	t.Setenv("PATH", ps+":"+os.Getenv("PATH"))
+	t.Setenv("X_REGISTRY_WAIT", "1ms")
+	for _, c := range []struct {
+		name, ps string
+		age      time.Duration
+		isKnown  bool
+	}{
+		{"old, its pid another program's", "echo /usr/libexec/other", time.Hour, true},
+		{"old, its pid a claude's", "echo claude", time.Hour, false},
+		{"old, its pid a claude's by its versioned path", "echo /Users/d/.local/share/claude/versions/2.1.358", time.Hour, false},
+		{"old, its pid a tool's that names a claude folder", `case "$*" in *comm=*) echo bun ;; *) echo bun /Users/d/claude/x.ts ;; esac`, time.Hour, true},
+		{"old, ps gives no answer", "exit 1", time.Hour, false},
+		{"fresh, its pid another program's", "echo /usr/libexec/other", 10 * time.Second, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			file := fmt.Sprintf("%d.json", pid)
+			registryWorld(t, "", map[string]string{file: `{"sessionId":"dead`})
+			at := time.Now().Add(-c.age)
+			if err := os.Chtimes(filepath.Join(os.Getenv("X_SESSIONS"), file), at, at); err != nil {
+				t.Fatal(err)
+			}
+			write(t, filepath.Join(ps, "ps"), "#!/bin/sh\n"+c.ps+"\n")
+			if err := os.Chmod(filepath.Join(ps, "ps"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if _, isKnown := registeredSession("another"); isKnown != c.isKnown {
+				t.Errorf("another session is known %v, want %v", isKnown, c.isKnown)
+			}
+		})
+	}
+}

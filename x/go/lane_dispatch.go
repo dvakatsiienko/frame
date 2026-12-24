@@ -87,6 +87,11 @@ func dispatchPlanOf(r *Run, args []string, flags Flags) (any, error) {
 	if err := checkIDs(args, "lane dispatch"); err != nil {
 		return nil, err
 	}
+	// one named twice is one ticket: its second write would meet its own first one
+	args = slices.DeleteFunc(slices.Clone(args), func() func(string) bool {
+		seen := map[string]bool{}
+		return func(id string) bool { was := seen[id]; seen[id] = true; return was }
+	}())
 	actor, err := actorOf(flags)
 	if err != nil {
 		return nil, err
@@ -702,7 +707,11 @@ func recordOf(sid string) thread {
 // what still knows it
 func threadEnded(sid string) bool {
 	record := recordOf(sid)
-	return record.isGone() || record.SessionID == "" && !mayBeLive(sid) && newestTranscript(sid) != ""
+	if record.isGone() {
+		return true
+	}
+	transcript, _ := newestTranscript(sid)
+	return record.SessionID == "" && transcript != "" && !mayBeLive(sid)
 }
 
 func endedLine(sid, role string) string {
