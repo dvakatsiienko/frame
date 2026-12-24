@@ -25,17 +25,30 @@ func (l ledgerLine) said(layout string) string {
 	return cmp.Or(l.Tag, "a message") + " from " + cmp.Or(l.From, l.FromSid, "an unnamed sender") + " at " + time.UnixMilli(l.At).Format(layout)
 }
 
-// ticketOnRecord is the ticket a lane's records stand under: the one that lands, or, when its lane has moved on to the next, the merger's own
-func ticketOnRecord(ticket, merger string, records []thread) string {
+// laneOnRecord is the lane that lands, by the ticket its records stand under: the one that lands, or, when no record holds it since its
+// lane is on another, the merger's own; a coordinator has none of its own, so every lane it runs stands under that ticket
+func laneOnRecord(ticket, merger string, records []thread) (string, []thread) {
 	if ticket != "" && slices.ContainsFunc(records, func(t thread) bool { return t.Ticket == ticket }) {
-		return ticket
+		return ticket, records
 	}
+	label := ""
 	for _, t := range records {
-		if t.SessionID == merger && t.Lane != "" && t.Ticket != "" {
-			return t.Ticket
+		if t.SessionID != merger {
+			continue
+		}
+		if t.Lane != "" && t.Ticket != "" {
+			return t.Ticket, records
+		}
+		label = cmp.Or(label, ownerLabel(t))
+	}
+	run := slices.Clone(records)
+	for i, t := range run {
+		if label != "" && t.Coordinator == label && t.Lane != "" && t.Ticket != "" {
+			ticket = cmp.Or(ticket, t.Ticket)
+			run[i].Ticket = ticket
 		}
 	}
-	return ticket
+	return ticket, run
 }
 
 // laneStart is when the lane's first member was dispatched, 0 when nobody wrote it down, so every message counts

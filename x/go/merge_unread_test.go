@@ -259,6 +259,8 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 		{"an ask older than the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", start-60_000)}}, false, "still unread: ask from " + checker, false},
 		{"a branch of a ticket the lane has moved on from", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-check", checker, "ask", "held", "sid-codie", codie), line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "ask from " + checker, true},
 		{"mail of another lane alone", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "no unread message", false},
+		{"a coordinator lands a ticket none of its lanes stands on", "sid-main", "FRM-9", map[string][]string{"sid-main": {mail("ask", "held", fresh)}}, false, "ask from " + checker, true},
+		{"mail older than every lane of that coordinator", "sid-main", "FRM-9", map[string][]string{"sid-main": {mail("ask", "held", start-60_000), line(start-60_000, "sid-far", "🔧 far", "ask", "held", "sid-main", main)}}, false, "still unread: ask from " + checker, false},
 		{"a hold that was read", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}}, true, "it ends by an answer alone", true},
 		{"a hold sent to a coordinator long gone", "sid-main", "FRM-1", map[string][]string{"sid-gone": {strings.ReplaceAll(hold, "sid-main", "sid-gone")}}, false, "[answer] to " + checker, true},
 		{"a hold answered to the one who holds", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "no unread message", false},

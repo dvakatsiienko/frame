@@ -306,7 +306,7 @@ func unreadCheck(merger, ticket string, isLanded bool, now time.Time) mergeCheck
 // unreadIn asks it of the records given, `threads` the live ones of them
 func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, threads []thread, now time.Time) mergeCheck {
 	c := mergeCheck{Name: "unread"}
-	ticket = ticketOnRecord(ticket, merger, records)
+	ticket, records = laneOnRecord(ticket, merger, records)
 	reads, gone := unreadSessions(merger, ticket, records, threads)
 	if gone != "" {
 		c.Detail = "the lane's coordinator " + gone + " has no live session, so its unread messages cannot be read: x lane takeover <lane> --to <session> --from <its session id>"
