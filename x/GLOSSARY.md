@@ -126,6 +126,9 @@ thing is built lives in `AGENTS.md`, why it was chosen in `docs/adr/` (`X-nnnn`)
 - **CST** — one handoff file: the transcript that carries a thread to its successor. avoid: handoff file
 - **handoff store** — the shared dir every surface reads and writes CSTs in ([ADR-0002](../docs/adr/0002-handoff-shared-file-store.md)). avoid: inbox, queue
 - **audience** — the reader a CST is addressed to, or `any`; a CST addressed to another reader is left alone
+- **limits file** — a seat's list of what must not happen, `limits-<role>.md`; its open lines join each of its handoffs. avoid: rules, constraints
+- **seat** — a role a thread holds, in its lane when it is a member; the next session there takes it over
+- **own handoff** — one a thread writes for its own successor, its author and audience both its role
 - **pending** — a CST still in the handoff store, not yet ingested
 - **shared** — a CST that survives an ingest so every reader gets it; an explicit delete still takes it
 

@@ -271,7 +271,7 @@ func TestASetToDoneWarnsALanesLandedReds(t *testing.T) {
 				}
 				return `{"data":{"issue":{"id":"uuid-1","identifier":"FRM-1","title":"t","priority":3,"state":{"name":"In Progress"},"labels":{"nodes":[]},
 					"team":{"id":"t-frm","states":{"nodes":[{"id":"s-done","name":"Done"}]}},"projectMilestone":null,"description":` + string(body) + `,
-					"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":[]},"relations":{"nodes":[]}}}}`
+					"updatedAt":"2026-10-30T00:00:00.000Z","comments":{"nodes":[]},"relations":{"nodes":[]}},"body":{"description":""}}}`
 			})
 			env := asCaller(t, []string{"X_KEYS=" + linearKeys(t), "X_LINEAR_URL=" + server.URL, "X_STATE=" + w.state, "X_FRAME_ROOT=" + w.repo, stubPackageManager(t)}, "coordinator")
 

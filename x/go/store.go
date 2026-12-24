@@ -19,7 +19,7 @@ import (
 // the handoff store: a flat dir of CSTs, named by one grammar (script/lib/handoff-names.json holds its
 // cases). nothing here deletes by age — a stale CST is dima's to see and decide about
 
-var audiences = []string{"any", "cc", "clio", "crow", "codie", "designer", "sixth-sense"}
+var audiences = []string{"any", "cc", "clio", "crow", "codie", "designer", "sixth-sense", "tilde"}
 
 // read-both: an old CST stays addressed to its old audience (never «any»), so no new reader pulls it
 var pastAudiences = []string{"ccli", "cclio", "ccrow", "cloud-chat", "coder", "cw", "verifier"} // read-both

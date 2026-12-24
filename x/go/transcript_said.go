@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,6 +22,8 @@ type saidRow struct {
 	Text string
 	// what an answer of his answers, in the thread's words
 	About string
+	// his words on orbit's ask, beside the mark in Text; empty for a mark alone
+	Steer string
 	// the block's own id, the same in every record that repeats it
 	Key string
 }
@@ -68,8 +71,9 @@ var (
 	// a hook's text, a command's caveat or an interrupt: never words he typed. a prompt that says it is his may open with any other tag
 	notHisWords  = regexp.MustCompile(`^\s*(?:<[\w-]+[ >]|\[Request interrupted)`)
 	machineWords = regexp.MustCompile(`^\s*(?:<(?:task-notification|local-command-[\w-]+|bash-(?:stdout|stderr)|wake|relay|project_claude_message|scheduled-task|herdr-setting|user-prompt-submit-hook)[ >]|\[Request interrupted)`)
-	// what an app puts before his words in the same prompt
-	appPreface   = regexp.MustCompile(`(?s)^\s*(?:<system-reminder>.*?</system-reminder>|<artifact-view-context\b.*?</artifact-view-context>)\s*`)
+	// what an app puts before, between or after his words in the same prompt: its tag opens a line and its end closes one. anywhere else
+	// he writes of the tag himself
+	appTag       = regexp.MustCompile(`(?m)^<(system-reminder>|artifact-view-context\b)|</(system-reminder>|artifact-view-context)>?[ \t]*$`)
 	shellInput   = regexp.MustCompile(`(?s)^\s*<bash-input>(.*?)</bash-input>`)
 	pastedWords  = regexp.MustCompile(`^\s*<pasted_content\b`)
 	scriptedLine = regexp.MustCompile(`^\s*<hc from="`)
@@ -78,12 +82,18 @@ var (
 	commandName  = regexp.MustCompile(`<command-name>([^<]*)</command-name>`)
 	commandArgs  = regexp.MustCompile(`(?s)<command-args>(.*?)</command-args>`)
 	// his herdr words that joined a running turn, under whatever emoji the head has now (x-mod-stash's HERDR_WORDS_HEAD)
-	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these \d+, in order,) in herdr while you worked; it joins this turn as his own words:\n`)
+	joinedHead = regexp.MustCompile(`(?m)^[^\s\w]+ dima wrote (?:this|these (\d+), in order,) in herdr while you worked; it joins this turn as his own words:\n`)
+	// what x-mod-stash says itself after his words opens each entry so: the line on his notes, his grades, his reactions, a kind it does
+	// not know
+	joinedAfter = regexp.MustCompile(`^[^\s\w]+ (?:(?:the line above|\d+ of the lines above) opening «dima on»|(?:grade: )?dima (?:graded|reacted|took back) |unknown kind «)`)
+	boardRow    = regexp.MustCompile(`^«[^«»]*»$`)
 	// his marks on orbit's asks (x-mod-stash's tickLines): the id and the mark are his, then the ask and the thread's own pick, his steer,
 	// the thread's own note
 	orbitHead   = regexp.MustCompile(`(?m)^(?:orbit: dima marked|[^\s\w]+ phases: dima) [^\n]*\n?`)
-	orbitAnswer = regexp.MustCompile(`(?m)^- (\w+) ([^\s\w]+ (?:accepted|rejected)(?: from herdr)?|wrong)(?:: |$)`)
+	orbitAnswer = regexp.MustCompile(`(?m)^- (\w+) ([^\s\w]+ (?:accepted|rejected)(?: from herdr)?|wrong(?: assumption)?)(?:: |$)`)
 	hisSteer    = regexp.MustCompile(`(?s)(?:^|\) · |\n)his steer: «(.*?)»(?: · your note: «|\s*$)`)
+	// an old answer named no pick, so its steer follows the ask itself
+	oldSteer = regexp.MustCompile(`(?s) · (his steer: «.*?»(?: · your note: «.*)?\s*)$`)
 	// how claude code wraps a prompt a plugin sent
 	pluginHead = regexp.MustCompile(`^The [\w-]+ plugin sent a message:\n`)
 	pluginTail = "\n\nThis is how Claude Code surfaces a prompt"
@@ -136,9 +146,7 @@ func (e transcriptEntry) userRows() []saidRow {
 }
 
 func (e transcriptEntry) promptRows(text string, origin *saidOrigin, whenNone bool) []saidRow {
-	for preface := appPreface.FindString(text); preface != ""; preface = appPreface.FindString(text) {
-		text = text[len(preface):]
-	}
+	text = strings.TrimPrefix(withoutAppBlocks(text), "\n")
 	if origin != nil && origin.Kind == "plugin" && origin.Name == "x-mod-stash" && !origin.AsUser {
 		text, _, _ = strings.Cut(pluginHead.ReplaceAllString(text, ""), pluginTail)
 		return e.joinedIn(text)
@@ -169,6 +177,27 @@ func (e transcriptEntry) promptRows(text string, origin *saidOrigin, whenNone bo
 		return nil
 	}
 	return []saidRow{e.row("dima", strings.TrimSpace(text), e.UUID)}
+}
+
+// withoutAppBlocks cuts each app block from a prompt. a tag he typed at a line's start himself opens none: the last one before an end does,
+// and one shown in a code fence is his
+func withoutAppBlocks(text string) string {
+	fenced, unclosed := readFences(text)
+	opened, name := -1, ""
+	for _, tag := range appTag.FindAllStringSubmatchIndex(text, -1) {
+		// a fence he left open shows nothing: the app's block stands below it
+		if line := strings.Count(text[:tag[0]], "\n"); fenced[line] && (unclosed < 0 || line < unclosed) {
+			continue
+		}
+		if tag[2] >= 0 {
+			opened, name = tag[0], strings.Trim(text[tag[2]:tag[3]], ">")
+			continue
+		}
+		if opened >= 0 && name == strings.Trim(text[tag[4]:tag[5]], ">") {
+			return withoutAppBlocks(strings.TrimRight(text[:opened], " \t\n") + "\n" + strings.TrimLeft(text[tag[1]:], " \t\n"))
+		}
+	}
+	return text
 }
 
 func (e transcriptEntry) threadRows() []saidRow {
@@ -217,9 +246,9 @@ func (e transcriptEntry) joinedRows() []saidRow {
 
 // joinedIn reads x-mod-stash's own text for what is his in it
 func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
-	add := func(via, said, about string) {
+	add := func(via, said, about, steer string) {
 		row := e.row("dima", said, e.UUID+" "+via+" "+said)
-		row.Via, row.About = via, about
+		row.Via, row.About, row.Steer = via, about, steer
 		rows = append(rows, row)
 	}
 	if at := orbitHead.FindStringIndex(text); at != nil {
@@ -234,23 +263,85 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 				end = starts[i+1][0]
 			}
 			said, rest := answers[start[2]:start[3]]+" "+answers[start[4]:start[5]], strings.TrimSpace(answers[start[1]:end])
+			if at := oldSteer.FindStringSubmatchIndex(rest); at != nil && !strings.Contains(rest, " (your pick: ") {
+				rest = rest[:at[0]] + "\n" + rest[at[2]:]
+			}
+			words := ""
 			if steer := hisSteer.FindStringSubmatch(rest); steer != nil {
-				said += " · «" + steer[1] + "»"
+				words = steer[1]
+				said += " · «" + words + "»"
 			}
 			about, _, _ := strings.Cut(rest, " (your pick: ")
-			add("orbit", said, about)
+			about, _, _ = strings.Cut(about, "\nhis steer: «")
+			add("orbit", said, about, words)
 		}
 		if steer := hisSteer.FindStringSubmatch(answers); len(starts) == 0 && steer != nil {
-			add("orbit", steer[1], "phases")
+			add("orbit", steer[1], "phases", steer[1])
 		}
 	}
-	if head := joinedHead.FindStringIndex(text); head != nil {
-		said, _, _ := strings.Cut(strings.TrimPrefix(text[head[1]:], "«"), "»\n\n")
-		for one := range strings.SplitSeq(strings.TrimSuffix(strings.TrimSpace(said), "»"), "»\n«") {
-			add("herdr", one, "")
+	if head := joinedHead.FindStringSubmatchIndex(text); head != nil {
+		// his own text may close and open quotes as the frame does: the frame's last one ends it, and it splits only into the count it names
+		said := strings.TrimPrefix(text[head[1]:], "«")
+		if end := joinedEndAt(said); end >= 0 {
+			said = said[:end]
+		}
+		parts := strings.Split(said, "»\n«")
+		if head[2] < 0 || strconv.Itoa(len(parts)) != text[head[2]:head[3]] {
+			parts = []string{said}
+		}
+		for _, one := range parts {
+			add("herdr", one, "", "")
 		}
 	}
 	return rows
+}
+
+// joinedEndAt is where the frame closes his words, -1 for nowhere: the first » with nothing but x-mod-stash's own entries after it, else
+// the last one, so a doubt keeps a line of the board's and never cuts one of his
+func joinedEndAt(said string) int {
+	for from := 0; ; {
+		at := strings.Index(said[from:], "»")
+		if at < 0 {
+			return strings.LastIndex(said, "»")
+		}
+		if from += at + len("»"); isBoardTail(said[from:]) {
+			return from - len("»")
+		}
+	}
+}
+
+// isBoardTail reads a tail line by line: each opens an entry of the board's, stands right under one with no quote of its own, or runs on
+// a quote that entry opened. his own words end on the frame's », so where the last » closes such a quote the tail may be his, and is
+func isBoardTail(tail string) bool {
+	first, rest, _ := strings.Cut(tail, "\n")
+	if strings.TrimSpace(first) != "" || strings.Count(tail, "«") < strings.Count(tail, "»") {
+		return false
+	}
+	isInQuote, isUnder, isRow := false, false, false
+	left := strings.TrimRight(rest, " \n")
+	for line := range strings.SplitSeq(left, "\n") {
+		left = strings.TrimPrefix(left[min(len(line), len(left)):], "\n")
+		opens, closes := strings.LastIndex(line, "«"), strings.LastIndex(line, "»")
+		switch {
+		case strings.TrimSpace(line) == "":
+			isUnder = false
+			continue
+		case joinedAfter.MatchString(line):
+			isRow = strings.Contains(line, " unknown kind «")
+		case isInQuote:
+			isLast := closes >= 0 && !strings.Contains(left, "»") && strings.TrimSpace(line[closes+len("»"):]) == ""
+			if isLast || left == "" && closes < 0 {
+				return false
+			}
+		case !isUnder || opens+closes >= 0 && (!isRow || !boardRow.MatchString(line)):
+			return false
+		}
+		if opens >= 0 || closes >= 0 {
+			isInQuote = opens > closes
+		}
+		isUnder = true
+	}
+	return true
 }
 
 // a message's content is a list of blocks, or one bare string
@@ -305,18 +396,14 @@ func toolInput(raw json.RawMessage) string {
 
 const backwardBlock = 1 << 20
 
-// linesBackward gives a file's lines from the last to the first, holding one line and one block in memory; keep says go on.
-// a line is only good until the next one is asked
-func linesBackward(path string, keep func(line []byte) bool) error {
+// linesBackward gives a file's lines from the byte `to` back to the byte `from`, where a line starts, holding one line and one block in
+// memory; keep says go on. a line is only good until the next one is asked
+func linesBackward(path string, from, to int64, keep func(line []byte) bool) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		return err
-	}
 	block := make([]byte, backwardBlock)
 	// the end of a line whose start is not read yet, its pieces last first
 	var pieces [][]byte
@@ -331,8 +418,8 @@ func linesBackward(path string, keep func(line []byte) bool) error {
 		pieces = pieces[:0]
 		return joined
 	}
-	for at := info.Size(); at > 0; {
-		size := min(at, backwardBlock)
+	for at := to; at > from; {
+		size := min(at-from, backwardBlock)
 		at -= size
 		if _, err := file.ReadAt(block[:size], at); err != nil && err != io.EOF {
 			return err

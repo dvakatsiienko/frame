@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T16:33:35Z'
+updated_date: '2026-12-24T22:45:53Z'
 field_updated_at:
-  content: '2026-12-24T16:33:35.597Z'
+  content: '2026-12-24T22:45:53.930Z'
 labels:
   - m
 dependencies: []
@@ -39,7 +39,7 @@ his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on 
 
 ## when he says so
 - vellum's new design (W3, W17)
-- portfolio pieces for the CV site (W4): BYT-119 to BYT-122, FRM-668 snoozed; a bolder record with the designer (BYT-36:W140)
+- portfolio pieces for the CV site (W4): BYT-141, «show & tell», the one story since 25 Dec; a bolder record with the designer (BYT-36:W140)
 - the designer's next summon follows the trophy-sys talk
 
 ## still open from the old plan
@@ -106,4 +106,12 @@ PK-509:W27 (2026-12-24 18:29, dima): overall, lots of small fixes: I'll pass thr
 PK-509:W28 (2026-12-24 18:29, dima): keep the five boards marked «old», for history; I may delete them later. I really like the designs we made for the CV website v2 and want to reuse them in vellum, or have some evolution of them there. Keep the calm look for now too.
 
 closes when: the talk of 25 Dec is held and each wish has its ticket
+
+- PK-509:W29 (2026-12-25 00:43, dima): I was planning to stop the 24/7 run at roughly 92 % of the week, but I'm thinking of pulling back to 90 %, maybe, to have a slightly wider window for planning with you. It's just an idea, I'm still figuring it out.
+- PK-509:W30 (2026-12-25 00:43, dima): what is currently shaping, what we build and what I want to build after this feels strange to me: I don't understand how to shape the flow and the sequence, my plans are not straightforward, there are a lot of possible directions, and I don't know what to prioritize better. This is what bugs me currently.
+- PK-509:W31 (2026-12-25 00:43, dima): the CLI scope was easy to shape: a few retros, a grilling and some metrics showed what to build. It is invisible to me, Codie just builds it, it is useful for the fleet under the hood and doesn't distract me; it is more about what you want. The showcase work needs a pretty large amount of my attention, because it is about what I want to have.
+- PK-509:W32 (2026-12-25 00:43, dima): a new week opens next week, and I should burn it as well. With the 2x usage that is quite a lot even on the $100 plan, so we should plan ahead of time, and plan to do useful stuff.
+- PK-509:W33 (2026-12-25 00:43, dima): today is Friday already, and I still have $250 of free usage in Duet. I use Duet for the designers, because designing takes a lot of my usual weekly plan. The trick: designs are complicated and need a lot of my time and attention.
+- PK-509:W34 (2026-12-25 00:43, dima): the design is somewhat blocked by the folded state of trophies: the app isn't ready for a redesign, and I don't really understand what to decide on design myself.
+- PK-509:W35 (2026-12-25 00:43, dima): ❓ tell me where the frame lane and the vellum lane are, what is left and how much time each needs to fully finish; I'm considering stopping everything right now, or not. I'll get to you at about 10 or 11 am.
 <!-- SECTION:NOTES:END -->
