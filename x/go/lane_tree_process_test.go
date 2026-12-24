@@ -105,6 +105,22 @@ func TestATreeWithAProcessIsKnownInEitherSpelling(t *testing.T) {
 	}
 }
 
+// stubGit puts a git first on x's PATH that runs one case of its arguments, then the real one
+func (w *mergeWorld) stubGit(t *testing.T, arm string) {
+	t.Helper()
+	bin := t.TempDir()
+	git, _ := exec.LookPath("git")
+	write(t, filepath.Join(bin, "git"), "#!/bin/sh\ncase \"$*\" in "+arm+";; esac\nexec "+git+" \"$@\"\n")
+	if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for i, pair := range w.env {
+		if path, isPath := strings.CutPrefix(pair, "PATH="); isPath {
+			w.env[i] = "PATH=" + bin + ":" + path
+		}
+	}
+}
+
 func TestALandingNamesATreeThatStayed(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -128,6 +144,7 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 			}
 			if strings.HasPrefix(c.name, "a clean one") {
 				write(t, filepath.Join(two, "dirty.txt"), "his\n")
+				w.stubGit(t, "*'fetch -q --prune'*) exit 1")
 			}
 			if c.isGithubDown {
 				w.hub.onRead = func(path string) {
@@ -152,17 +169,7 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 					t.Fatal(err)
 				}
 			} else {
-				bin := t.TempDir()
-				git, _ := exec.LookPath("git")
-				write(t, filepath.Join(bin, "git"), "#!/bin/sh\ncase \"$*\" in *'worktree remove'*two) echo late > "+two+"/late.txt;; esac\nexec "+git+" \"$@\"\n")
-				if err := os.Chmod(filepath.Join(bin, "git"), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				for i, pair := range w.env {
-					if path, isPath := strings.CutPrefix(pair, "PATH="); isPath {
-						w.env[i] = "PATH=" + bin + ":" + path
-					}
-				}
+				w.stubGit(t, "*'worktree remove'*two) echo late > "+two+"/late.txt")
 			}
 
 			got := w.landedAfterMerge(t, "--apply")
@@ -170,6 +177,9 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 			left, _ := json.Marshal(got.data["left"])
 			if got.code != 0 || exists(one) || !exists(two) || strings.Count(string(left), c.want) != 1 {
 				t.Errorf("exit %d, one %v, two %v: want the second kept, left to name it once\n%s", got.code, exists(one), exists(two), got.stdout)
+			}
+			if isUnswept := strings.Contains(string(left), "other lanes' trees were not swept"); isUnswept != strings.HasPrefix(c.name, "a clean one") {
+				t.Errorf("says the sweep read nothing: %v\n%s", isUnswept, left)
 			}
 			if isUnlisted := strings.Contains(string(left), "git lists it no more"); isUnlisted != strings.HasPrefix(c.name, "half removed") {
 				t.Errorf("says git lists it no more: %v\n%s", isUnlisted, left)
