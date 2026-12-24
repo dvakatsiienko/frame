@@ -46,7 +46,7 @@ func TestATreeWithAProcessInItStays(t *testing.T) {
 		// two shells stand in the tree, a script and the one that ran it; each echo keeps its shell from handing its process over
 		c := exec.Command("sh", "-c", "sh -c '"+xbin+" lane decamp "+tree+" --apply; echo done'; echo out")
 		c.Dir = tree
-		c.Env = append(cleanEnv(), w.env...)
+		c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
 		out, _ := c.CombinedOutput()
 
 		if exists(tree) || !strings.Contains(string(out), "done") {
