@@ -41,6 +41,9 @@ type mergeDecision struct {
 	holds     []string
 	Trees     []string `json:"trees,omitempty"`
 	Holds     string   `json:"holds,omitempty"`
+	Undo      string   `json:"undo,omitempty"`
+	CI        ordered  `json:"ci,omitempty"`
+	Deploy    string   `json:"deploy,omitempty"`
 }
 
 type pullHead struct {
@@ -109,7 +112,7 @@ func gateLayers(r *Run, d *mergeDecision, read mergeRead) (trunk string, err err
 				return "", err
 			}
 			if wait != "" {
-				return "", &Fail{Refused: true, Msg: "wait: " + wait + " — a stack merges all of its layers at once", Next: "x lane merge-auto " + d.PR}
+				return "", &Fail{Refused: true, Msg: "wait: " + wait + " — a stack merges all of its layers at once", Next: "x lane land-on-main " + d.PR}
 			}
 		}
 		if d.Override != nil {

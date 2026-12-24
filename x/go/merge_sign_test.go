@@ -193,7 +193,7 @@ func TestMergeAutoHonoursXVerifiedOnlyUnderXTest(t *testing.T) {
 	home := t.TempDir()
 	write(t, filepath.Join(home, ".claude/shelf/pr-verified.json"), `{}`)
 
-	got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+home, "HOME="+home), "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+home, "HOME="+home), "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); len(merges) != 0 {
 		t.Fatalf("exit %d, merges %q: want the planted X_VERIFIED ignored outside X_TEST:\n%s", got.code, merges, got.stdout)
@@ -234,9 +234,9 @@ func signedBody(above, block, hashed string) string {
 
 func bodyHash(hashed string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(hashed)))[:8] }
 
-const signAbove = "lane: side\n\n## exit\n\n1. given a pr, when `x lane merge-auto` runs, then it merges\n\n"
+const signAbove = "lane: side\n\n## exit\n\n1. given a pr, when `x lane land-on-main` runs, then it merges\n\n"
 
-// signs answers merge-auto's linear read of ticket with body, any other ticket unsigned, and names ticket in the pr's body
+// signs answers land-on-main's linear read of ticket with body, any other ticket unsigned, and names ticket in the pr's body
 func (w *mergeWorld) signs(t *testing.T, ticket, body string) *fakeLinear {
 	t.Helper()
 	f := newFakeLinear(t, func(c gqlCall) string {
@@ -264,7 +264,7 @@ func TestMergeAutoLandsASelfEditItsChunkPreApproved(t *testing.T) {
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 	f := w.signs(t, "FRM-9", signedBody(signAbove, "merge: pre-approved\n", signAbove))
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT " + repoPath + "/pulls/7/merge"); got.code != 0 || len(merges) != 1 {
 		t.Fatalf("exit %d, %d merge calls, want one merge of a pre-approved self-edit:\n%s", got.code, len(merges), got.stdout)
@@ -284,7 +284,7 @@ func TestMergeAutoLandsASelfEditReSignedAfterACancel(t *testing.T) {
 	block := "merge: pre-approved\n🚫 cancelled 2026-10-26 — chunk dropped\n✍️ re-signed 2026-10-27 — back on · body " + bodyHash(signAbove) + "\nmerge: pre-approved\n"
 	w.signs(t, "FRM-9", signedBody(signAbove, block, signAbove))
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
 		t.Fatalf("exit %d, %d merges, want a re-sign after a cancel to hold:\n%s", got.code, len(merges), got.stdout)
@@ -298,7 +298,7 @@ func TestMergeAutoReadsTheSignBlockThatClosesTheBody(t *testing.T) {
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 	w.signs(t, "FRM-9", signedBody(above, "merge: pre-approved\n", above))
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
 		t.Fatalf("exit %d, %d merges, want the closing block read and its hash matched:\n%s", got.code, len(merges), got.stdout)
@@ -313,7 +313,7 @@ func TestMergeAutoHoldsASignWhoseOnlyDriftIsLinearsLinkRewrite(t *testing.T) {
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 	w.signs(t, "FRM-9", signedBody(rewritten, "merge: pre-approved\n", signedAs))
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
 		t.Fatalf("exit %d, %d merges, want a link-rewrite-only body to hold its sign:\n%s", got.code, len(merges), got.stdout)
@@ -327,7 +327,7 @@ func TestMergeAutoWaitsWhenAnIDLinkPointsElsewhere(t *testing.T) {
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 	w.signs(t, "FRM-9", signedBody(signAbove+"see [FRM-12](https://evil.example/x)\n\n", "merge: pre-approved\n", signedAs))
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); len(merges) != 0 || !strings.Contains(got.stdout, "body changed") {
 		t.Fatalf("exit %d, %d merges, want a wait on a relinked id:\n%s", got.code, len(merges), got.stdout)
@@ -343,7 +343,7 @@ func TestMergeAutoTakesTheTicketFromTheBranchName(t *testing.T) {
 	w.hub.pages[repoPath+"/pulls/7"] = strings.Replace(page, `"ref":"codie/x"`, `"ref":"codie/FRM-9-merge-door-2"`, 1)
 	w.hub.mu.Unlock()
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
 		t.Fatalf("exit %d, %d merge calls, want the ticket read off codie/FRM-9-…:\n%s", got.code, len(merges), got.stdout)
@@ -358,7 +358,7 @@ func TestMergeAutoWaitsOnASelfEditTheSignDoesNotCover(t *testing.T) {
 		{"the body edited after the sign", signedBody(signAbove+"4. a line added later\n\n", "merge: pre-approved\n", signAbove), "", "re-sign"},
 		{"a sign with no pre-approval", signedBody(signAbove, "", signAbove), "", "FRM-9's last sign holds no merge: pre-approved"},
 		{"no sign block", signAbove, "", "FRM-9 carries no ## signed block"},
-		{"a dev build of merge-auto", signedBody(signAbove, "merge: pre-approved\n", signAbove), "1", "main's build"},
+		{"a dev build of land-on-main", signedBody(signAbove, "merge: pre-approved\n", signAbove), "1", "main's build"},
 		{"a re-sign with no pre-approval under an older one", signedBody(signAbove, "merge: pre-approved\n✍️ signed 2026-10-24 · body "+bodyHash(signAbove)+"\n", signAbove), "",
 			"FRM-9's last sign holds no merge: pre-approved"},
 		{"a re-signed line, as written, voids an older pre-approval", signedBody(signAbove, "merge: pre-approved\n✍️ re-signed 2026-10-25 — scope grew · body "+bodyHash(signAbove)+"\n", signAbove), "",
@@ -373,7 +373,7 @@ func TestMergeAutoWaitsOnASelfEditTheSignDoesNotCover(t *testing.T) {
 			w := newMergeWorld(t, "x/go/merge_auto.go")
 			w.signs(t, "FRM-9", c.body)
 
-			got := xIn(t, w.clone, append(w.env, "X_DEV_BUILD="+c.devBuild), "lane", "merge-auto", "7", "--apply")
+			got := xIn(t, w.clone, append(w.env, "X_DEV_BUILD="+c.devBuild), "lane", "land-on-main", "7", "--apply")
 
 			if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(envelopeOf(got).Error, c.want) {
 				t.Fatalf("exit %d, %d merge calls, error %q, want a wait naming %q", got.code, len(merges), envelopeOf(got).Error, c.want)
@@ -391,7 +391,7 @@ func TestMergeAutoReadsTheSignFromLinearNeverThePr(t *testing.T) {
 		`"body":"- ticket: FRM-9\n\n## signed\n\nmerge: pre-approved"`, 1)
 	w.hub.mu.Unlock()
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(envelopeOf(got).Error, "FRM-9 carries no ## signed block") {
 		t.Fatalf("exit %d, %d merge calls, error %q, want the pr body's claim ignored", got.code, len(merges), envelopeOf(got).Error)
@@ -403,7 +403,7 @@ func TestMergeAutoLandsASelfEditOnDimasTypedWord(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply", "--dima-ok", "7")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply", "--dima-ok", "7")
 
 	if merges := w.hub.sent("PUT " + repoPath + "/pulls/7/merge"); got.code != 0 || len(merges) != 1 || !strings.Contains(envelopeOf(got).Data.Sign, "dima's word") {
 		t.Fatalf("exit %d, %d merges, sign %q: want the self-edit merged on dima's word:\n%s", got.code, len(merges), envelopeOf(got).Data.Sign, got.stdout)
@@ -414,9 +414,9 @@ func TestMergeAutoWaitNamesDimasTypedWord(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply")
 
-	want := "x lane merge-auto 7 --apply --dima-ok 7"
+	want := "x lane land-on-main 7 --apply --dima-ok 7"
 	if got.code != 1 || len(w.hub.sent("PUT ")) != 0 || !strings.Contains(envelopeOf(got).Error, want) {
 		t.Fatalf("exit %d, error %q, want a wait naming %q", got.code, envelopeOf(got).Error, want)
 	}
@@ -426,7 +426,7 @@ func TestMergeAutoRefusesADimaOkForAnotherPr(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 
-	got := xIn(t, w.clone, w.env, "lane", "merge-auto", "7", "--apply", "--dima-ok", "8")
+	got := xIn(t, w.clone, w.env, "lane", "land-on-main", "7", "--apply", "--dima-ok", "8")
 
 	if got.code != 2 || len(w.hub.sent("")) != 0 {
 		t.Fatalf("exit %d, %d calls, want a usage refusal before any call:\n%s", got.code, len(w.hub.sent("")), got.stdout)

@@ -64,7 +64,7 @@ var impls = map[string]Impl{
 	"lane seed":       {Run: seed, Undone: "the tree is as the hook left it"},
 	"lane review":     {Plan: reviewPlan, Apply: laneReview, Undone: "no review was requested", Ask: askReview, Unasked: reviewNotDue},
 	"lane pr-body":    {Plan: prBodyPlan, Apply: prBody, Undone: "the pr body is unchanged", Ask: askPRBody},
-	"lane merge-auto": {Plan: mergeAutoPlan, Apply: mergeAuto, Undone: "nothing was merged", Ask: askMergeAuto,
+	"lane land-on-main": {Plan: mergeAutoPlan, Apply: landOnMain, Undone: "nothing landed", Ask: askMergeAuto, Unasked: landsNothing,
 		ReadOnly: func(flags Flags) bool {
 			return flags["override-check"] == true || flags["brake-check"] == true
 		}},

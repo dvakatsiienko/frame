@@ -70,12 +70,21 @@ func branchFiresCI(api, slug, branch string) (bool, error) {
 	if branch == "main" || strings.HasPrefix(branch, "renovate/") {
 		return true, nil
 	}
+	number, err := openPullOf(api, slug, branch)
+	return number != 0, err
+}
+
+// openPullOf is the open pull request whose head the branch is, 0 when none
+func openPullOf(api, slug, branch string) (int, error) {
 	owner, _, _ := strings.Cut(slug, "/")
 	var open []struct {
 		Number int `json:"number"`
 	}
 	_, err := ghFetch(asCodie, api+"/pulls?state=open&head="+url.QueryEscape(owner+":"+branch), &open)
-	return len(open) > 0, err
+	if err != nil || len(open) == 0 {
+		return 0, err
+	}
+	return open[0].Number, nil
 }
 
 // firstAnswer is the oldest finished run whose head holds the sha, off github's list, newest first; a cancelled one answers nothing

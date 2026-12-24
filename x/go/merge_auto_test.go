@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// a github for merge-auto: GETs answer from pages (a key with "?page=2" beside it splits the list), the
+// a github for land-on-main: GETs answer from pages (a key with "?page=2" beside it splits the list), the
 // merge refuses a sha that is not the pr's head, a read may run a hook, and every call
 // lands in calls as "METHOD path" with its json body after a space
 type hub struct {
@@ -142,7 +142,7 @@ func (h *hub) sent(prefix string) []string {
 
 const mergedSha = "cccccccccccccccccccccccccccccccccccccccc"
 
-// a pr world: a bare origin standing in for github.com/o/r, a clone clio runs merge-auto in, the pr
+// a pr world: a bare origin standing in for github.com/o/r, a clone clio runs land-on-main in, the pr
 // branch codie/x touching the given paths, a sixth sense store, and the hub answering for #7 as all green
 type mergeWorld struct {
 	clone, origin, seed, head, store, state string
@@ -243,7 +243,7 @@ func newMergeWorld(t *testing.T, paths ...string) *mergeWorld {
 
 func (w *mergeWorld) run(t *testing.T, args ...string) ran {
 	t.Helper()
-	return xIn(t, w.clone, w.env, append([]string{"lane", "merge-auto"}, args...)...)
+	return xIn(t, w.clone, w.env, append([]string{"lane", "land-on-main"}, args...)...)
 }
 
 // gh answers a locked keychain and a missing login in the same words, so x claims neither
@@ -526,7 +526,7 @@ func TestMergeAutoKeepsTheTreeItRunsFrom(t *testing.T) {
 	w.withPackageManager(t, "exit 0")
 	tree := w.laneTree(t)
 
-	got := xIn(t, tree, w.env, "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, tree, w.env, "lane", "land-on-main", "7", "--apply")
 
 	if got.code != 0 || !exists(tree) || !strings.Contains(got.stdout, "x runs from it") {
 		t.Fatalf("exit %d, tree there: %v:\n%s", got.code, exists(tree), got.stdout)
@@ -821,7 +821,7 @@ func TestMergeAutoPrintsTheRiskyLineOnTheBoard(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, ".github/workflows/ci.yml")
 
-	got := xIn(t, w.clone, append(w.env, "CLAUDECODE="), "lane", "merge-auto", "7", "--apply", "--board")
+	got := xIn(t, w.clone, append(w.env, "CLAUDECODE="), "lane", "land-on-main", "7", "--apply", "--board")
 
 	if plain := sgr.ReplaceAllString(got.stdout, ""); got.code != 0 || !strings.Contains(plain, "risky: .github/workflows/ci.yml") {
 		t.Fatalf("exit %d, the board names no risky line:\n%s", got.code, plain)
@@ -833,7 +833,7 @@ func TestMergeAutoMarksACheckThatDoesNotHoldOnTheBoard(t *testing.T) {
 	w := newMergeWorld(t, "script/foo.ts")
 	write(t, w.store, `{}`)
 
-	got := xIn(t, w.clone, append(w.env, "CLAUDECODE="), "lane", "merge-auto", "7", "--board")
+	got := xIn(t, w.clone, append(w.env, "CLAUDECODE="), "lane", "land-on-main", "7", "--board")
 
 	if plain := sgr.ReplaceAllString(got.stdout, ""); got.code != 1 || !strings.Contains(plain, "✗ sixth-sense") || !strings.Contains(plain, "✓ ci") {
 		t.Fatalf("exit %d, want ✗ on sixth sense and ✓ on ci:\n%s", got.code, plain)

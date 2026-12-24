@@ -545,9 +545,9 @@
     {
       "args": [
         {
-          "description": "the pr number, never inferred; only --override-off and --override-check go without it",
+          "description": "digits are a pr, never inferred; anything else is a branch with no open pr; only --override-off, --override-check and --brake-check go without it",
           "isOptional": true,
-          "name": "pr"
+          "name": "pr-or-branch"
         }
       ],
       "flags": {
@@ -583,11 +583,15 @@
         "shift-only": {
           "description": "with --override-off: clear only a grant a shift set, so his own typed word stays",
           "type": "boolean"
+        },
+        "wait-ci": {
+          "description": "after the landing wait for main's ci on it, up to 15 min, and in a repo that deploys for its own deploy; exit 0 green, 1 red, 3 no answer, each opening with what landed",
+          "type": "boolean"
         }
       },
-      "name": "lane merge-auto",
+      "name": "lane land-on-main",
       "needsApply": true,
-      "purpose": "merge a pr once its head is sixth-sense-clean, checks green, github would merge it, threads closed; else name the wait",
+      "purpose": "land a pr once clean, green and closed, else name the wait; or fast-forward main to a branch with no pr, and push it",
       "steps": [
         "pr",
         "layers",
@@ -605,6 +609,7 @@
       ],
       "touches": [
         "github — the pr's merge, as dima's gh login",
+        "the main checkout — its main, fast-forwarded to a branch in the checkout's turn, then pushed",
         "~/.claude/shelf/pr-verified.json — the verified clean per pr and who read it (`:by`, none is sixth sense), read",
         "~/.claude/shelf/delivery-ledger/ — the merger's and the lane coordinator's unread messages, read",
         "~/.claude/shelf/events/ — their turn rows, read",
@@ -617,6 +622,11 @@
         "~/projects/bytes — --override-check reads bytes' prs from its clone, a ref fetch its one write",
         "~/.local/state/x/merge-brake/ — the brake's own record when github refuses its label, read every run, written and removed"
       ]
+    },
+    {
+      "name": "lane merge-auto",
+      "purpose": "the old name of `x lane land-on-main`, one release more, while the installed x-mod-guard still calls it",
+      "renamedTo": "lane land-on-main"
     },
     {
       "flags": {

@@ -27,7 +27,7 @@ func TestATreeWithAProcessInItStays(t *testing.T) {
 			t.Errorf("exit %d, tree %v: want it kept, its process named once\n%s", got.code, exists(tree), got.stdout)
 		}
 	})
-	t.Run("merge-auto", func(t *testing.T) {
+	t.Run("land-on-main", func(t *testing.T) {
 		t.Parallel()
 		w := newMergeWorld(t, "script/foo.ts")
 		w.withPackageManager(t, "exit 0")

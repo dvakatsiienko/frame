@@ -99,7 +99,7 @@ func holdStop(repo, pr string, held []string, readErr error) string {
 }
 
 func holdRefusal(n, stop string) error {
-	return &Fail{Refused: true, Msg: "wait: " + stop, Next: "x lane merge-auto " + n + " --apply --dima-ok " + n}
+	return &Fail{Refused: true, Msg: "wait: " + stop, Next: "x lane land-on-main " + n + " --apply --dima-ok " + n}
 }
 
 // --hold and --release-hold take the pr and every open layer under it, since a top's merge lands them all
@@ -140,7 +140,7 @@ func holdApply(r *Run, d *mergeDecision) (any, error) {
 		held, readErr := readHolds(d.Repo)
 		if d.Decision == "hold" {
 			if readErr != nil {
-				return "", &Fail{Refused: true, Msg: "the hold record " + home(holdRecord(d.Repo)) + " is unreadable, nothing written", Next: "x lane merge-auto " + d.PR + " --release-hold --dima-ok " + d.PR + " --apply"}
+				return "", &Fail{Refused: true, Msg: "the hold record " + home(holdRecord(d.Repo)) + " is unreadable, nothing written", Next: "x lane land-on-main " + d.PR + " --release-hold --dima-ok " + d.PR + " --apply"}
 			}
 			for _, pr := range d.holds {
 				if !slices.Contains(held, pr) {
@@ -155,7 +155,7 @@ func holdApply(r *Run, d *mergeDecision) (any, error) {
 	}); err != nil {
 		return nil, err
 	}
-	said := "held #" + strings.Join(d.holds, ", #") + "; merges only on dima's word: x lane merge-auto " + d.PR + " --apply --dima-ok " + d.PR
+	said := "held #" + strings.Join(d.holds, ", #") + "; merges only on dima's word: x lane land-on-main " + d.PR + " --apply --dima-ok " + d.PR
 	if d.Decision != "hold" {
 		said = "released #" + strings.Join(d.holds, ", #")
 	}
@@ -167,7 +167,7 @@ func holdApply(r *Run, d *mergeDecision) (any, error) {
 func dropLandedHolds(d *mergeDecision) string {
 	held, err := readHolds(d.Repo)
 	if err != nil {
-		return "⚠ the hold record " + home(holdRecord(d.Repo)) + " is unreadable and stays; every merge in this repo waits for dima's word until: x lane merge-auto " + d.PR + " --release-hold --dima-ok " + d.PR + " --apply"
+		return "⚠ the hold record " + home(holdRecord(d.Repo)) + " is unreadable and stays; every merge in this repo waits for dima's word until: x lane land-on-main " + d.PR + " --release-hold --dima-ok " + d.PR + " --apply"
 	}
 	left := slices.DeleteFunc(slices.Clone(held), func(pr string) bool {
 		_, layer := d.heads[pr]

@@ -76,7 +76,7 @@ func headAndPaths(api, n string, pr *pullHead) ([]string, error) {
 		return nil, err
 	}
 	if again.Head.Sha != pr.Head.Sha {
-		return nil, &Fail{Refused: true, Msg: fmt.Sprintf("#%s's head moved while its paths were read, %s → %s: the tier would name one head and the merge another", n, short(pr.Head.Sha), short(again.Head.Sha)), Next: "x lane merge-auto " + n}
+		return nil, &Fail{Refused: true, Msg: fmt.Sprintf("#%s's head moved while its paths were read, %s → %s: the tier would name one head and the merge another", n, short(pr.Head.Sha), short(again.Head.Sha)), Next: "x lane land-on-main " + n}
 	}
 	return paths, nil
 }

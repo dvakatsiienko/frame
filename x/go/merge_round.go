@@ -125,7 +125,7 @@ func roundCheck(api, repo, n, base, ref, head, author, prAt string, dimaOK bool)
 	case stoodDown && dimaOK:
 		c.OK, c.Detail = true, "the reviewer stood down on #"+n+", landing on dima's word"
 	case stoodDown:
-		c.Detail = "the reviewer stood down on #" + n + ", posting nothing, so it holds no round; it lands on dima's word, his prompt or a tick quoting it: x lane merge-auto " + n + " --apply --dima-ok " + n + "; that red can also be a failed read: x lane review " + n
+		c.Detail = "the reviewer stood down on #" + n + ", posting nothing, so it holds no round; it lands on dima's word, his prompt or a tick quoting it: x lane land-on-main " + n + " --apply --dima-ok " + n + "; that red can also be a failed read: x lane review " + n
 	default:
 		c.Detail = "no reviewer round finished in " + ref + "'s history — x lane review " + n + " --apply"
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -39,6 +40,17 @@ func (f *Fail) kind() string {
 		return "refused"
 	}
 	return "external"
+}
+
+// stoodFail is a failure once the verb's main work stands: it opens with what stands, and a next names the way on, never that work again
+func stoodFail(err error, opened string, done any, next string) error {
+	fail, isFail := errors.AsType[*Fail](err)
+	if !isFail {
+		fail = &Fail{Msg: err.Error(), Next: next}
+	}
+	told := *fail
+	told.Msg, told.Data, told.Next = opened+fail.Msg, done, cmp.Or(next, fail.Next)
+	return &told
 }
 
 func usageFail(msg, next string) *Fail { return &Fail{Msg: msg, Next: next, IsUsage: true} }

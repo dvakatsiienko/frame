@@ -26,11 +26,22 @@ func commit(r *Run, args []string, flags Flags) (any, error) {
 		again = "cd " + quote(call.landed.tree) + " && " + again
 	}
 	if fail, isFail := errors.AsType[*Fail](err); isFail {
-		return nil, afterCommit(fail, "committed "+short(call.landed.sha)+", not pushed: ", ordered{{"sha", call.landed.sha}}, fail.Next+", then "+again)
+		return nil, stoodFail(fail, "committed "+short(call.landed.sha)+", not pushed: ", ordered{{"sha", call.landed.sha}}, fail.Next+", then "+again)
 	} else if err != nil {
 		return nil, err
 	}
 	return pushCommit(r, *call.landed, done.(ordered), again)
+}
+
+// pushTold says how far a push that ended in an error came
+func pushTold(r *Run, pushed ordered) string {
+	switch {
+	case pushed != nil:
+		return " and pushed"
+	case r.failed == "verify":
+		return ", its push not read back"
+	}
+	return ", not pushed to github"
 }
 
 func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, error) {
@@ -41,7 +52,7 @@ func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, e
 	opened := "committed " + short(landed.sha)
 	below, err := unpushedBelow(from, landed.branch, landed.sha)
 	if err != nil {
-		return nil, afterCommit(err, opened+", not pushed: ", done, again)
+		return nil, stoodFail(err, opened+", not pushed: ", done, again)
 	}
 	if len(below) > 0 {
 		done = append(done, kv{"below", below})
@@ -51,15 +62,7 @@ func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, e
 		done = append(done, kv{"pushed", pushed})
 	}
 	if err != nil {
-		switch {
-		case pushed != nil:
-			opened += " and pushed: "
-		case r.failed == "verify":
-			opened += ", its push not read back: "
-		default:
-			opened += ", not pushed: "
-		}
-		return nil, afterCommit(err, opened, done, "")
+		return nil, stoodFail(err, opened+pushTold(r, pushed)+": ", done, "")
 	}
 	said := fmt.Sprintf("%s on origin/%s", short(landed.sha), landed.branch)
 	if len(below) > 0 {
@@ -71,20 +74,6 @@ func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, e
 	}
 	r.Done(said, next)
 	return done, nil
-}
-
-// afterCommit is a failure once the commit stands: it opens with the sha, and its next is never the commit again
-func afterCommit(err error, opened string, done ordered, next string) error {
-	fail, isFail := errors.AsType[*Fail](err)
-	if !isFail {
-		fail = &Fail{Msg: err.Error(), Next: next}
-	}
-	told := *fail
-	told.Msg, told.Data = opened+fail.Msg, done
-	if next != "" {
-		told.Next = next
-	}
-	return &told
 }
 
 // unpushedBelow names what a push of the sha sends beside it: a peer's commits on main, this lane's own older ones

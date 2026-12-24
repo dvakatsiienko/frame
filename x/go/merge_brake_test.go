@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-// merge-auto in agent mode, with its stderr: where a human line goes beside the json
+// land-on-main in agent mode, with its stderr: where a human line goes beside the json
 func mergeAutoStderr(t *testing.T, w *mergeWorld, args ...string) (int, string, string) {
 	t.Helper()
-	c := exec.Command(xbin, append([]string{"lane", "merge-auto"}, args...)...)
+	c := exec.Command(xbin, append([]string{"lane", "land-on-main"}, args...)...)
 	c.Dir = w.clone
 	c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
 	var stdout, stderr bytes.Buffer
@@ -49,7 +49,7 @@ func TestMergeAutoReadsABrakeLabelOnThePrBeforeTheListShowsIt(t *testing.T) {
 	}
 }
 
-// brakeOnFor lands a merge-auto merge and its git revert inside brakeNow's 7 days, so the brake is on; it returns the revert
+// brakeOnFor lands a land-on-main merge and its git revert inside brakeNow's 7 days, so the brake is on; it returns the revert
 func brakeOnFor(t *testing.T, w *mergeWorld) string {
 	t.Helper()
 	write(t, filepath.Join(w.seed, "merged.txt"), "an earlier pr\n")
@@ -96,7 +96,7 @@ func TestMergeAutoBrakesForSevenDaysAfterARevertOfItsMerge(t *testing.T) {
 			merged := commitAt(t, w, "2026-10-12T12:00:00Z", "commit", "-q", "-m", "an earlier pr (#5)\n\nthe body\n\n"+mergeTrailer)
 			revert := c.revert(t, w, merged, c.revertAt)
 
-			got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "merge-auto", "7", "--apply")
+			got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")
 
 			merges := w.hub.sent("PUT ")
 			if !c.brake {
@@ -114,7 +114,7 @@ func TestMergeAutoBrakesForSevenDaysAfterARevertOfItsMerge(t *testing.T) {
 }
 
 // a stack lands through github's async merge, which takes no message, so its squash carries no trailer;
-// the brake finds it by the label merge-auto set on its pr
+// the brake finds it by the label land-on-main set on its pr
 func TestMergeAutoBrakesAfterARevertOfALabelledMerge(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -136,7 +136,7 @@ func TestMergeAutoBrakesAfterARevertOfALabelledMerge(t *testing.T) {
 			w.hub.mu.Unlock()
 			revert := c.revert(t, w, merged, "2026-10-18T12:00:00Z")
 
-			got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "merge-auto", "7", "--apply")
+			got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")
 
 			want := "wait: brake on, needs dima's word — " + short(revert)
 			if got.code != 1 || len(w.hub.sent("PUT ")) != 0 || !strings.Contains(envelopeOf(got).Error, want) {
@@ -160,7 +160,7 @@ func TestMergeAutoRefusesWhenTheBrakeCannotAskGithub(t *testing.T) {
 	w.hub.mu.Unlock()
 	gitRevert(t, w, merged, "2026-10-18T12:00:00Z")
 
-	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")
 
 	if got.code == 0 || len(w.hub.sent("PUT ")) != 0 {
 		t.Fatalf("exit %d, puts %q: want a refusal when the brake's lookup fails, never a merge\n%s", got.code, w.hub.sent("PUT "), got.stdout)
@@ -175,10 +175,10 @@ func TestMergeAutoIgnoresARevertOfAHandMerge(t *testing.T) {
 	merged := commitAt(t, w, "2026-10-20T12:00:00Z", "commit", "-q", "-m", "a hand merge (#4)")
 	gitRevert(t, w, merged, "2026-10-21T12:00:00Z")
 
-	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
-		t.Fatalf("exit %d, %d merge calls, want no brake for a merge merge-auto never made:\n%s", got.code, len(merges), got.stdout)
+		t.Fatalf("exit %d, %d merge calls, want no brake for a merge land-on-main never made:\n%s", got.code, len(merges), got.stdout)
 	}
 }
 
@@ -203,13 +203,13 @@ func TestMergeAutoWaitsWhileAPrWearsTheBrakeLabel(t *testing.T) {
 
 	got := w.run(t, "7", "--apply")
 
-	want := "x lane merge-auto 8 --release-brake --dima-ok 8"
+	want := "x lane land-on-main 8 --release-brake --dima-ok 8"
 	if got.code != 1 || len(w.hub.sent("PUT ")) != 0 || !strings.Contains(envelopeOf(got).Error, "brake on") || !strings.Contains(envelopeOf(got).Error, want) {
 		t.Fatalf("exit %d, error %q, want the brake's wait naming #8 and %q", got.code, envelopeOf(got).Error, want)
 	}
 }
 
-// a brake merge-auto cannot read must never read as off
+// a brake land-on-main cannot read must never read as off
 func TestMergeAutoRefusesWhenTheBrakeLabelCannotBeRead(t *testing.T) {
 	t.Parallel()
 	for _, page := range []string{serverDown, ""} {
@@ -283,7 +283,7 @@ func TestMergeAutoReleaseKeepsAnotherPrsRecord(t *testing.T) {
 	}
 }
 
-// a record merge-auto cannot read never reads as off
+// a record land-on-main cannot read never reads as off
 func TestMergeAutoRefusesWhenTheBrakesOwnRecordIsUnreadable(t *testing.T) {
 	t.Parallel()
 	w := newMergeWorld(t, "script/foo.ts")
@@ -302,7 +302,7 @@ func TestMergeAutoReleasesTheBrakeOnlyOnDimasWord(t *testing.T) {
 
 	got := w.run(t, "8", "--apply", "--release-brake")
 
-	if got.code != 2 || len(w.hub.sent("DELETE ")) != 0 || !strings.Contains(envelopeOf(got).Error, "only on dima's typed word") || got.next != "x lane merge-auto 8 --release-brake --dima-ok 8" {
+	if got.code != 2 || len(w.hub.sent("DELETE ")) != 0 || !strings.Contains(envelopeOf(got).Error, "only on dima's typed word") || got.next != "x lane land-on-main 8 --release-brake --dima-ok 8" {
 		t.Fatalf("exit %d, deletes %q, error %q, next %q: want the refusal naming dima's word and the exact release", got.code, w.hub.sent("DELETE "), envelopeOf(got).Error, got.next)
 	}
 }
@@ -312,7 +312,7 @@ func TestMergeAutoBrakeOutranksDimasTypedWord(t *testing.T) {
 	w := newMergeWorld(t, "x/go/merge_auto.go")
 	brakeOnFor(t, w)
 
-	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "merge-auto", "7", "--apply", "--dima-ok", "7")
+	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply", "--dima-ok", "7")
 
 	if got.code != 1 || len(w.hub.sent("PUT ")) != 0 || !strings.Contains(envelopeOf(got).Error, "brake on") {
 		t.Fatalf("exit %d, error %q, want the brake's wait over dima's typed word", got.code, envelopeOf(got).Error)
@@ -325,7 +325,7 @@ func TestMergeAutoBrakeOutranksAPreApprovedSign(t *testing.T) {
 	w.signs(t, "FRM-9", signedBody(signAbove, "merge: pre-approved\n", signAbove))
 	revert := brakeOnFor(t, w)
 
-	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, append(w.env, "X_NOW="+brakeNow), "lane", "land-on-main", "7", "--apply")
 
 	want := "wait: brake on, needs dima's word — " + short(revert)
 	if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(envelopeOf(got).Error, want) {

@@ -177,7 +177,7 @@ func TestMergeAutoLeavesABaseWithNoOpenPrToTheChecks(t *testing.T) {
 	got := w.run(t, "8", "--apply")
 
 	if !strings.Contains(got.stdout, `"name":"sixth-sense"`) {
-		t.Fatalf("merge-auto stopped before its checks on a base no pr owns:\n%s", got.stdout)
+		t.Fatalf("land-on-main stopped before its checks on a base no pr owns:\n%s", got.stdout)
 	}
 }
 

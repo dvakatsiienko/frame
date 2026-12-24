@@ -71,7 +71,7 @@ func TestCommitPushThatFailsNeverAsksForTheCommitAgain(t *testing.T) {
 		code              int
 		opens, says, next string
 	}{
-		{"a hook says no", "echo no such push; exit 1", "", 1, "committed %s, not pushed: ", "push failed", push},
+		{"a hook says no", "echo no such push; exit 1", "", 1, "committed %s, not pushed to github: ", "push failed", push},
 		{"ci is red", "", `"status":"completed","conclusion":"failure"`, 1, "committed %s and pushed: ", "ci is red", "gh run view 7 --log-failed"},
 		{"ci never answers", "", `"status":"in_progress","conclusion":""`, 3, "committed %s and pushed: ", "neither green nor red", push},
 	} {

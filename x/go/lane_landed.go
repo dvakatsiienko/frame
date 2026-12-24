@@ -38,7 +38,7 @@ type landedPlan struct {
 	// the merged line, the first one printed; --apply runs only past it
 	merged landedLine
 	noSpec bool
-	// a quick lane landed on main with no pr: no merge-auto read its unread messages, so --apply does
+	// a quick lane landed on main with no pr: no land-on-main read its unread messages, so --apply does
 	quick     bool
 	wishCover *landedLine
 	// the lane plan whose closing slice for this ticket is still open, ticked on --apply

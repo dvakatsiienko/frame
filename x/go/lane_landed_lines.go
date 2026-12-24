@@ -106,7 +106,7 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 		if read.Merged {
 			merged.mergedHead = read.Head.Sha
 		}
-		line.ok, line.detail, line.fix = read.Merged, "#"+pr+" merged", "x lane merge-auto "+pr+" --apply"
+		line.ok, line.detail, line.fix = read.Merged, "#"+pr+" merged", "x lane land-on-main "+pr+" --apply"
 		if !read.Merged {
 			line.detail = "#" + pr + " is not merged"
 		}

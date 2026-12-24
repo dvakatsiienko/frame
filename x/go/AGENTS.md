@@ -11,7 +11,7 @@ the [FRM-284](https://linear.app/x-com/issue/FRM-284) look probe. The probe's nu
 - the shim also pins `devBuild=1` when `x/go` differs from its merge base with `origin/main` (an edit, an untracked file,
   an unpushed commit), so the trace marks the build a **dev build**; `pnpm x-go:build` never pins it,
   and the pin lasts until the next rebuild — a push alone does not clear it.
-- merge-auto lands a pre-approved self-edit only from a build that is not dev (under `operator-override prs` a dev build lands too, named in its record, so a landed `x/go` pr can't lock him out): the pin, and `x/go` in `srcDir` read
+- land-on-main lands a pre-approved self-edit only from a non-dev build (under `operator-override prs` a dev build lands too, named in its record, so a landed `x/go` pr can't lock him out): the pin, and `x/go` in `srcDir` read
   against origin/main (`isDevBuild`, `merge_sign.go`); a test binary always reads dev, so its tests set `X_DEV_BUILD=` under `X_TEST`
 - `pnpm x-go:test` — the gate, run in ci; the frame commit hooks never run it, so run it before
   every commit here. it and `pnpm x-go:gate` run in the vm `vm-go-test` (the mac when it is down): a by-hand run takes them, never a bare `go test`; one test is `../../script/test-vm-go.sh go test -run <Test> ./...` from here. `x:guide-go` holds the go craft.
@@ -24,7 +24,7 @@ go test runs fill the mac's kernel with spawned git, about 377 git/s beside any 
 
 - a whole run's line is `script/test-cpu-budget.tsv`: `pnpm x-go:gate` and `pnpm x-go:test` red past it by hand, ci and `x lane commit` only log; bytes green within a day run nothing, a measure sets `TEST_CPU_BUDGET_AGAIN=1`; a raise is its row on dima's tick, or the commit reds (mods `AGENTS.md`). read a head beside a base run of the same hour: 386 → 308 cpu-s (FRM-528)
 - build a repo fixture once and copy it with `copyFixture` (`fixture_template_test.go`): no spawn per test. `repo`, `world`, `modsFixture`, `layers`, `newRebaseWorld`, `newMergeWorld`, `verifyWorld` and `revertWorld` already do; each other builder is under 3 cpu-s
-- call `xIn` when the binary's behaviour is the proof: on a 402 cpu-s tagged run, 1,066 runs were 176 cpu-s, now the biggest part of a run; `lane verify-tree` 445 ms, `lane commit` 275 ms, `lane merge-auto` 175 ms; x's bare launch is 18 ms
+- call `xIn` when the binary's behaviour is the proof: on a 402 cpu-s tagged run, 1,066 runs were 176 cpu-s, now the biggest part of a run; `lane verify-tree` 445 ms, `lane commit` 275 ms, `lane land-on-main` 175 ms; x's bare launch is 18 ms
 - a test's own git was 6,743 runs, 126 cpu-s on that run, before the merge and revert seeds; `git push` 62 ms each
 - keep `cleanEnv` on every git, its housekeeping-off settings too: they reach x's child, and stripping them there costs the run 328.5 cpu-s against 278
 - a fixture hook waits with `markerWait` (`gate_turn_test.go`): a bare poll on a marker outlived its dead test by up to 3.2 h, 24 of them at about 240 spawns/s

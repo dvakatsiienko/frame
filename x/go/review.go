@@ -301,7 +301,7 @@ func reviewRuns(branch string) ([]reviewRun, bool, error) {
 	return runs, true, nil
 }
 
-// merge-auto's reader of a round: a green run with a skipped job is none
+// land-on-main's reader of a round: a green run with a skipped job is none
 func reviewerFinishedIn(run int64) (bool, error) {
 	got, err := ghCodie("api", fmt.Sprintf("repos/{owner}/{repo}/actions/runs/%d/jobs", run))
 	if err != nil {
@@ -324,7 +324,7 @@ type reviewItem struct {
 	Body        string `json:"body"`
 }
 
-// one post that makes a round, read by this verb and by merge-auto's round check: the reviewer's own, written since the run started, and
+// one post that makes a round, read by this verb and by land-on-main's round check: the reviewer's own, written since the run started, and
 // an issue comment (the action's sticky progress comment) only with no checklist box open
 func reviewPost(item reviewItem, issueComment bool, since string) bool {
 	return item.User.Login == reviewerLogin && cmp.Or(item.SubmittedAt, item.UpdatedAt) >= since &&
@@ -355,7 +355,7 @@ func reviewPosted(n, since string) (bool, error) {
 	return false, nil
 }
 
-// merge-auto's rule, read from github first since this verb may run outside a clone. a failed read answers false:
+// land-on-main's rule, read from github first since this verb may run outside a clone. a failed read answers false:
 // the caller then names the cap, the side that asks a person
 func roundOnHistory(judged, head, base, ref string) bool {
 	got, err := ghRaw("api", "repos/{owner}/{repo}/compare/"+judged+"..."+head, "--jq", ".status")

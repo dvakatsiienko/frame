@@ -7,6 +7,7 @@ import (
 )
 
 // github's own auto-merge is never turned on: a stack cannot take it (gh-stack#504)
+// the old name on purpose: it is the search key of every merge before the rename
 const mergeTrailer = "Merged-by: x lane merge-auto"
 
 const renovateExemptTrailer = "Clean-exempt: renovate's own commits, ci is their review"
@@ -19,7 +20,7 @@ const brakeLabel = "merge-brake"
 
 var prOfSubject = regexp.MustCompile(`\(#(\d+)\)$`)
 
-// a reverted commit is merge-auto's when it carries the trailer, or when github says its pr wears the label
+// a reverted commit is x's own merge when it carries the trailer, or when github says its pr wears the label
 func mergedByX(api string, trailered map[string]bool, key, path string) (bool, error) {
 	if trailered[key] {
 		return true, nil

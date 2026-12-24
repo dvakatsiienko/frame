@@ -42,8 +42,10 @@ type Verb struct {
 	Flags      map[string]FlagSpec `json:"flags"`
 	NeedsApply bool                `json:"needsApply"`
 	Hidden     bool                `json:"hidden,omitempty"`
-	Steps      []string            `json:"steps"`
-	Usage      string              `json:"usage"`
+	// the verb this old name became: the row holds a name and a purpose alone, and reads as that verb's in all else
+	RenamedTo string   `json:"renamedTo,omitempty"`
+	Steps     []string `json:"steps"`
+	Usage     string   `json:"usage"`
 	// what the verb reads or writes outside the repo, so a fixer finds what the door hides
 	Touches []string `json:"touches,omitempty"`
 	// the files and script names this verb took over; a contract test is red while one exists or is called
@@ -81,6 +83,15 @@ func loadRegistry(raw []byte) ([]Family, []Verb) {
 	}
 	for i := range source.Verbs {
 		verb := &source.Verbs[i]
+		if became := slices.IndexFunc(source.Verbs, func(v Verb) bool { return v.Name == verb.RenamedTo }); verb.RenamedTo != "" && became >= 0 {
+			old := *verb
+			*verb = source.Verbs[became]
+			verb.Name, verb.Purpose, verb.Hidden, verb.RenamedTo, verb.Replaces = old.Name, old.Purpose, true, old.RenamedTo, nil
+			verb.Flags = maps.Clone(verb.Flags)
+			for global := range globalFlags {
+				delete(verb.Flags, global)
+			}
+		}
 		if verb.Args == nil {
 			verb.Args = []ArgSpec{}
 		}

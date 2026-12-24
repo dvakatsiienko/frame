@@ -31,9 +31,9 @@ func stackedMergeWorld(t *testing.T, base, lower string) *mergeWorld {
 	return w
 }
 
-// a merge-auto run with its stderr, which ran does not keep
+// a land-on-main run with its stderr, which ran does not keep
 func (w *mergeWorld) runSplit(args ...string) (code int, stdout, stderr string) {
-	c := exec.Command(xbin, append([]string{"lane", "merge-auto"}, args...)...)
+	c := exec.Command(xbin, append([]string{"lane", "land-on-main"}, args...)...)
 	c.Dir = w.clone
 	c.Env = append(append(cleanEnv(), "X_TEST=1"), w.env...)
 	var out, errs bytes.Buffer

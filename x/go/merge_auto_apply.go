@@ -18,13 +18,16 @@ func headsHeld(api string, heads map[string]string) error {
 		}
 		if pr.Head.Sha != gated {
 			return &Fail{Refused: true, Msg: fmt.Sprintf("#%s moved from %s to %s after the gate read it; nothing merged", n, short(gated), short(pr.Head.Sha)),
-				Next: "x lane merge-auto <pr>, once sixth sense cleared #" + n + "'s new head"}
+				Next: "x lane land-on-main <pr>, once sixth sense cleared #" + n + "'s new head"}
 		}
 	}
 	return nil
 }
 
 func askMergeAuto(plan any) string {
+	if branch, isBranch := plan.(*branchLanding); isBranch {
+		return "land " + branch.Branch + " on main at " + short(branch.Sha) + "?"
+	}
 	d := plan.(*mergeDecision)
 	switch d.Decision {
 	case "override-off":
@@ -54,7 +57,7 @@ func mergeAuto(r *Run, _ []string, _ Flags, plan any) (any, error) {
 	if err := r.Step("merge", "squash-merging the read head", func() (string, error) {
 		if d.Override != nil {
 			if _, on := overrideOn(d.Override.Scope, ""); !on {
-				return "", &Fail{Refused: true, Msg: "operator-override " + d.Override.Scope + " went off after the read; nothing merged", Next: "x lane merge-auto " + d.PR}
+				return "", &Fail{Refused: true, Msg: "operator-override " + d.Override.Scope + " went off after the read; nothing merged", Next: "x lane land-on-main " + d.PR}
 			}
 		}
 		if err := holdsStill(d); err != nil {
@@ -74,7 +77,7 @@ func mergeAuto(r *Run, _ []string, _ Flags, plan any) (any, error) {
 		// every check passed, so a moved branch is github seeing what changed since the read: a fresh run reads it again;
 		// any other refusal (a draft or a rule, under the override) stays github's own, since a rerun meets it again
 		if refused, ok := errors.AsType[*Fail](err); ok && (status == http.StatusMethodNotAllowed || status == http.StatusConflict) && strings.Contains(refused.Msg, "was modified") {
-			return "", &Fail{Refused: true, Msg: "github refused the merge of #" + d.PR + ": " + refused.Msg, Next: "x lane merge-auto " + d.PR + ", again"}
+			return "", &Fail{Refused: true, Msg: "github refused the merge of #" + d.PR + ": " + refused.Msg, Next: "x lane land-on-main " + d.PR + ", again"}
 		}
 		d.Merged = merged.Sha
 		return "#" + d.PR + " → " + short(merged.Sha), err

@@ -113,20 +113,22 @@ func push(r *Run, _ []string, flags Flags, plan any) (any, error) {
 // one sha to one branch, never forced, whatever HEAD is by then: the push of each door that sends one
 type shaPush struct {
 	branch, sha, from string
-	// a wait for github's verdict after it; a remote a peer's later push took past the sha is then as good
+	// a wait for github's verdict after it
 	waits bool
+	// a peer's later push that took the remote past the sha is as good
+	laterIsGood bool
 	// a push github starts no ci for is an answer, not a failure
 	goodWithoutRun bool
 	ciStep         string
-	// the same push again, for the retry line
-	again string
+	// the same push again, for the retry line; fix is the whole next step once a hook or github said no
+	again, fix string
 }
 
 // a failure with the pushed fields beside it came after the push stood
 func pushSha(r *Run, p shaPush) (ordered, error) {
 	// asked again after a peer's push, the remote is past the sha: nothing to push, and its run still answers
 	holds := func(remote string) bool {
-		return remote == p.sha || p.waits && remote != "" && holdsCommit(p.from, p.branch, remote, p.sha)
+		return remote == p.sha || (p.waits || p.laterIsGood) && remote != "" && holdsCommit(p.from, p.branch, remote, p.sha)
 	}
 	if err := r.Step("push", "git push", func() (_ string, err error) {
 		if p.waits {
@@ -134,7 +136,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 				return "origin/" + p.branch + " holds it already", nil
 			}
 		}
-		done, err := checkoutGates(p.from, p.again)
+		done, err := checkoutGates(p.from, p.fix)
 		if err != nil {
 			return "", err
 		}
@@ -146,8 +148,12 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 		defer func() { leave(err) }()
 		pushed, tries := pushRetrying(p.from, p.sha+":refs/heads/"+p.branch)
 		if !pushed.ok {
-			return "", &Fail{Msg: fmt.Sprintf("push failed after %s — the git and hook output is above", plural(tries, "try")),
-				Next: "fix what the pre-push hooks name, then " + p.again, Log: nonBlank(pushed.log)}
+			next := cmp.Or(p.fix, "fix what the pre-push hooks name, then "+p.again)
+			// a no of a hook or of github ends on this line of git's; a connection that broke does not, and a 5xx is no answer
+			if !strings.Contains(pushed.log, "failed to push some refs") || serverError.MatchString(pushed.log) {
+				next = p.again
+			}
+			return "", &Fail{Msg: fmt.Sprintf("push failed after %s — the git and hook output is above", plural(tries, "try")), Next: next, Log: nonBlank(pushed.log)}
 		}
 		if tries > 1 {
 			return fmt.Sprintf("origin/%s, on try %d of %d", p.branch, tries, pushTries), nil
@@ -194,7 +200,7 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 // checkoutGates runs the pre-push gates that read the live checkout, each under that checkout's turn, before the push takes the gate turn:
 // waiting for a checkout with the gate turn held would deadlock with a commit there that waits for the gate turn to run its go suite.
 // the push's own hook then skips them; a plain git push holds no turn and runs them itself
-func checkoutGates(from, again string) (func(), error) {
+func checkoutGates(from, fix string) (func(), error) {
 	gates, err := readHookGates(from, "pre-push")
 	if err != nil {
 		return nil, err
@@ -207,7 +213,7 @@ func checkoutGates(from, again string) (func(), error) {
 			continue
 		}
 		if got, _ := run(from, nil, "", "sh", "-c", g.run); !got.ok {
-			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: "fix what " + g.name + " names, then " + again, Log: nonBlank(got.log)}
+			return nil, &Fail{Msg: g.name + " refused the push, nothing was sent — its output is above", Next: cmp.Or(fix, "fix what "+g.name+" names, then x lane push --apply"), Log: nonBlank(got.log)}
 		}
 		passed = append(passed, g.name)
 	}

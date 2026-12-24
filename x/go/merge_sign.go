@@ -163,7 +163,7 @@ func (d *mergeDecision) selfWait(pr pullHead, self []string) (string, error) {
 		return "", nil
 	}
 	return "self-edit, needs dima's word — " + strings.Join(self, ", ") + "; " + sign.detail +
-		"; once his own prompt names #" + d.PR + " or he ticks an orbit ask «⚠️ merge " + path.Base(d.Repo) + "#" + d.PR + "»: x lane merge-auto " + d.PR + " --apply --dima-ok " + d.PR, nil
+		"; once his own prompt names #" + d.PR + " or he ticks an orbit ask «⚠️ merge " + path.Base(d.Repo) + "#" + d.PR + "»: x lane land-on-main " + d.PR + " --apply --dima-ok " + d.PR, nil
 }
 
 // what a ticket's last body hash says about the body above its sign block
@@ -393,12 +393,12 @@ func readSign(ticket, body string) chunkSign {
 	case state == signDrifted:
 		return chunkSign{detail: fmt.Sprintf("%s's body changed after its last signed line (body %s, now %s): re-sign it", ticket, last, now)}
 	case isDevBuild():
-		return chunkSign{detail: ticket + " pre-approved, but this merge-auto is a dev build: a self-edit merges only through main's build, run from the main checkout"}
+		return chunkSign{detail: ticket + " pre-approved, but this land-on-main is a dev build: a self-edit merges only through main's build, run from the main checkout"}
 	}
 	return chunkSign{held: true, detail: ticket + " pre-approved at the sign, body " + now}
 }
 
-// a pr that edits merge-auto must never be gated by its own code: the shim's stamp, and x/go as the binary's tree
+// a pr that edits land-on-main must never be gated by its own code: the shim's stamp, and x/go as the binary's tree
 // holds it read against origin/main, a git failure counting as dev. a pr head's binary can drop this check, so
 // the merge runs from the main checkout; in the test binary the override stands in
 func isDevBuild() bool {

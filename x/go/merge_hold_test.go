@@ -47,7 +47,7 @@ func TestMergeAutoRefusesAHeldPrNamingTheHold(t *testing.T) {
 
 	got := w.run(t, "7", "--apply")
 
-	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "held") || got.next != "x lane merge-auto 7 --apply --dima-ok 7" || len(w.hub.sent("PUT ")) != 0 {
+	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "held") || got.next != "x lane land-on-main 7 --apply --dima-ok 7" || len(w.hub.sent("PUT ")) != 0 {
 		t.Fatalf("exit %d, error %q, next %q, puts %q: want no merge and a refusal naming the hold and his word", got.code, msg, got.next, w.hub.sent("PUT "))
 	}
 }
@@ -74,7 +74,7 @@ func TestMergeAutoHonoursXStateForTheHoldOnlyUnderXTest(t *testing.T) {
 	home := t.TempDir()
 	write(t, filepath.Join(home, ".local/state/x/merge-hold/o_r.json"), `{"prs":["7"]}`)
 
-	got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+home, "HOME="+home), "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, append(w.env, "X_TEST=", "X_SYSTEM_HOME="+home, "HOME="+home), "lane", "land-on-main", "7", "--apply")
 
 	if merges := w.hub.sent("PUT "); got.code == 0 || len(merges) != 0 || !strings.Contains(envelopeOf(got).Error, "held") {
 		t.Fatalf("exit %d, error %q, merges %q: want the real record read past X_STATE", got.code, envelopeOf(got).Error, merges)
@@ -200,7 +200,7 @@ func TestMergeAutoReleasesAHoldOnlyOnDimasWord(t *testing.T) {
 	plantHold(t, w, "7", "9")
 
 	bare := w.run(t, "7", "--release-hold", "--apply")
-	if bare.code != 2 || !slices.Equal(heldPrs(t, w), []string{"7", "9"}) || bare.next != "x lane merge-auto 7 --release-hold --dima-ok 7 --apply" {
+	if bare.code != 2 || !slices.Equal(heldPrs(t, w), []string{"7", "9"}) || bare.next != "x lane land-on-main 7 --release-hold --dima-ok 7 --apply" {
 		t.Fatalf("exit %d, held %q, next %q: want a refusal and the marks kept", bare.code, heldPrs(t, w), bare.next)
 	}
 	got := w.run(t, "7", "--release-hold", "--dima-ok", "7", "--apply")
@@ -243,7 +243,7 @@ func TestMergeAutoReleaseBuildIgnoresTheTestEnv(t *testing.T) {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	release := func(w *mergeWorld, home string) (int, string) {
-		c := exec.Command(bin, "lane", "merge-auto", "7", "--apply")
+		c := exec.Command(bin, "lane", "land-on-main", "7", "--apply")
 		c.Dir = w.clone
 		c.Env = append(append(append(cleanEnv(), "X_TEST=1"), w.env...), "HOME="+home)
 		var stdout bytes.Buffer

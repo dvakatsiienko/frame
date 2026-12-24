@@ -17,7 +17,7 @@ func TestMergeAutoNamesGithubsRefusalAndTheRerun(t *testing.T) {
 			got := w.run(t, "7", "--apply")
 
 			_, words, _ := strings.Cut(refusal, " ")
-			if got.code == 0 || !strings.Contains(got.stdout, words) || !strings.Contains(got.stdout, "x lane merge-auto 7, again") {
+			if got.code == 0 || !strings.Contains(got.stdout, words) || !strings.Contains(got.stdout, "x lane land-on-main 7, again") {
 				t.Fatalf("exit %d, want github's words %q and the rerun door:\n%s", got.code, words, got.stdout)
 			}
 			if strings.Contains(got.stdout, "gh api") || strings.Contains(got.stdout, "HTTP ") {

@@ -140,7 +140,7 @@ func TestMergeAutoLetsDimasWordOpenALowerLayersMissingClean(t *testing.T) {
 	}
 }
 
-// a linked stack whose two layers both edit merge-auto, #7 naming FRM-9 (pre-approved) and #8 naming upper
+// a linked stack whose two layers both edit land-on-main, #7 naming FRM-9 (pre-approved) and #8 naming upper
 func selfEditStack(t *testing.T, upper string) (*mergeWorld, *fakeLinear) {
 	t.Helper()
 	w := linkedMergeWorld(t)
@@ -216,7 +216,7 @@ func TestMergeAutoRefusesATopOverAHeldLowerLayer(t *testing.T) {
 
 	got := w.run(t, "8", "--apply")
 
-	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "#7") || !strings.Contains(msg, "held") || got.next != "x lane merge-auto 8 --apply --dima-ok 8" || len(w.hub.sent("PUT ")) != 0 {
+	if msg := envelopeOf(got).Error; got.code != 1 || !strings.Contains(msg, "#7") || !strings.Contains(msg, "held") || got.next != "x lane land-on-main 8 --apply --dima-ok 8" || len(w.hub.sent("PUT ")) != 0 {
 		t.Fatalf("exit %d, error %q, next %q, puts %q: want no merge and a refusal naming held #7", got.code, msg, got.next, w.hub.sent("PUT "))
 	}
 }

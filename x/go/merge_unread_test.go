@@ -190,18 +190,18 @@ func TestUnreadKeepsWhatTheOldCoordinatorReadItself(t *testing.T) {
 	}
 }
 
-// exits 1, 2 and 5: merge-auto refuses past an unread message or with no session id, and override skips neither
+// exits 1, 2 and 5: land-on-main refuses past an unread message or with no session id, and override skips neither
 func TestMergeAutoWaitsOnAnUnreadMessageEvenUnderOverride(t *testing.T) {
 	t.Parallel()
 	w, _ := overrideWorld(t, prsOn(), "script/foo.ts")
 	ledger := ledgerOf(t, "sid-merger", heldLine(time.Now().UnixMilli()-60_000))
 
-	got := xIn(t, w.clone, append(w.env, "X_DELIVERY_LEDGER="+ledger), "lane", "merge-auto", "7", "--apply")
+	got := xIn(t, w.clone, append(w.env, "X_DELIVERY_LEDGER="+ledger), "lane", "land-on-main", "7", "--apply")
 	if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(got.stdout, "[ask] from 🔧 codie at") {
 		t.Errorf("exit %d, %d merge calls, want a refusal naming the ask:\n%s", got.code, len(merges), got.stdout)
 	}
 
-	got = xIn(t, w.clone, append(w.env, "CLAUDE_CODE_SESSION_ID="), "lane", "merge-auto", "7", "--apply")
+	got = xIn(t, w.clone, append(w.env, "CLAUDE_CODE_SESSION_ID="), "lane", "land-on-main", "7", "--apply")
 	if merges := w.hub.sent("PUT "); got.code != 1 || len(merges) != 0 || !strings.Contains(got.stdout, "CLAUDE_CODE_SESSION_ID is unset") {
 		t.Errorf("exit %d, %d merge calls, want a refusal naming the missing session id:\n%s", got.code, len(merges), got.stdout)
 	}

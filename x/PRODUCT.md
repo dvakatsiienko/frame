@@ -49,7 +49,7 @@ a verb is planned only when it is ⚖️ worth it (root `CLAUDE.md` invariant 3,
 
 ## two pr modes — plain and stacked (FRM-423, 2026-10-23)
 
-- the lane verbs serve two pr modes: plain prs onto main, and stacked prs (a github stack, one pr per layer) that `x lane merge-auto` lands in one call
+- the lane verbs serve two pr modes: plain prs onto main, and stacked prs (a github stack, one pr per layer) that `x lane land-on-main` lands in one call
 - stacked support never interferes with or breaks plain pr support (dima, o127); `bun x-go:gate` vets x built without it
 - stacked pull requests are adopted (dima, 2026-11-06); plain is the default. they live in the add-on behind `//go:build !nostacks`, out of core
 

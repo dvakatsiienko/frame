@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"time"
 )
@@ -13,6 +14,12 @@ func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
 		return form.plan, err
 	}
 	r.Open("#" + form.pr + " " + form.repo)
+	if flags["wait-ci"] == true {
+		r.steps = append(slices.Clone(r.steps), "github")
+		if deployGated(form.repo) {
+			r.steps = append(r.steps, "live")
+		}
+	}
 
 	var override *overrideUsed
 	if grant, on := overrideOn(overrideScopePrs, ""); on {
@@ -70,7 +77,7 @@ func mergeAutoPlan(r *Run, args []string, flags Flags) (plan any, err error) {
 	}
 	if d.Decision == "wait" {
 		// --apply could only refuse a wait, so it never prints as a plan to confirm
-		return nil, &Fail{Refused: true, Msg: "wait: " + d.Wait + "\n" + d.summary(), Next: "x lane merge-auto " + form.pr, Data: d}
+		return nil, &Fail{Refused: true, Msg: "wait: " + d.Wait + "\n" + d.summary(), Next: "x lane land-on-main " + form.pr, Data: d}
 	}
 	return d, nil
 }
@@ -97,37 +104,37 @@ func mergeAutoForm(r *Run, args []string, flags Flags) (mergeForm, error) {
 			alone = alone && flags[other] != true
 		}
 		if word, _ := flags["dima-ok"].(string); !alone || word != "" {
-			return mergeForm{}, usageFail("--brake-check reads the fleet's brake: it takes no pr and no other switch", "x lane merge-auto --brake-check")
+			return mergeForm{}, usageFail("--brake-check reads the fleet's brake: it takes no pr and no other switch", "x lane land-on-main --brake-check")
 		}
 		return plannedForm(brakeCheckPlan(r))
 	case check && (off || shiftOnly || len(args) > 0):
-		return mergeForm{}, usageFail("--override-check reads every open pr: it takes no pr and no other switch", "x lane merge-auto --override-check")
+		return mergeForm{}, usageFail("--override-check reads every open pr: it takes no pr and no other switch", "x lane land-on-main --override-check")
 	case check:
 		return plannedForm(overrideCheckPlan(r))
 	case shiftOnly && !off:
-		return mergeForm{}, usageFail("--shift-only narrows --override-off", "x lane merge-auto --override-off --shift-only --apply")
+		return mergeForm{}, usageFail("--shift-only narrows --override-off", "x lane land-on-main --override-off --shift-only --apply")
 	case off && len(args) > 0:
-		return mergeForm{}, usageFail("--override-off takes no pr: it turns the whole switch off", "x lane merge-auto --override-off --apply")
+		return mergeForm{}, usageFail("--override-off takes no pr: it turns the whole switch off", "x lane land-on-main --override-off --apply")
 	case off:
 		return plannedForm(overrideOffPlan(r, shiftOnly))
 	case len(args) == 0:
-		return mergeForm{}, usageFail("name the pr", "x lane merge-auto <pr number>")
+		return mergeForm{}, usageFail("name the pull request or the branch", "x lane land-on-main <pr number | branch>")
 	}
 	n := args[0]
 	if !prNumber.MatchString(n) {
-		return mergeForm{}, usageFail(n+" is not a pr number", "x lane merge-auto <pr number>")
+		return plannedForm(landBranchPlan(r, n, flags))
 	}
 	word, _ := flags["dima-ok"].(string)
 	if word != "" && word != n {
-		return mergeForm{}, usageFail("--dima-ok names #"+word+", this merge is #"+n+": dima's word counts for the pr it names", "x lane merge-auto "+n+" --apply --dima-ok "+n)
+		return mergeForm{}, usageFail("--dima-ok names #"+word+", this merge is #"+n+": dima's word counts for the pr it names", "x lane land-on-main "+n+" --apply --dima-ok "+n)
 	}
 	hold, _ := flags["hold"].(bool)
 	releaseHold, _ := flags["release-hold"].(bool)
 	switch {
 	case hold && releaseHold:
-		return mergeForm{}, usageFail("--hold and --release-hold undo each other: name one", "x lane merge-auto "+n+" --hold --apply")
+		return mergeForm{}, usageFail("--hold and --release-hold undo each other: name one", "x lane land-on-main "+n+" --hold --apply")
 	case releaseHold && word == "":
-		return mergeForm{}, usageFail("a hold is released only on dima's typed word", "x lane merge-auto "+n+" --release-hold --dima-ok "+n+" --apply")
+		return mergeForm{}, usageFail("a hold is released only on dima's typed word", "x lane land-on-main "+n+" --release-hold --dima-ok "+n+" --apply")
 	case hold:
 		return plannedForm(holdPlan(r, n, "hold", flags))
 	case releaseHold:
@@ -208,7 +215,7 @@ func readMergePr(r *Run, form mergeForm, isOverridden bool, read *mergeRead) err
 			case err != nil:
 				return "", err
 			case read.layers != nil && read.layers.wait != "":
-				return "", &Fail{Refused: true, Msg: "wait: " + read.layers.wait, Next: "x lane merge-auto " + n}
+				return "", &Fail{Refused: true, Msg: "wait: " + read.layers.wait, Next: "x lane land-on-main " + n}
 			}
 		}
 		return read.pr.Head.Ref + " at " + short(read.pr.Head.Sha), nil

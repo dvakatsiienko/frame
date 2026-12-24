@@ -140,7 +140,7 @@ func unlinkedWait(repo string, pr pullHead) (string, error) {
 const stackMergeBudget = 10 * time.Minute
 
 // github's async merge, the one door a stacked pr takes: every open layer up to n lands at once or none does.
-// it takes no commit message, so these squashes carry no merge-auto trailer for the brake to find; it takes no sha
+// it takes no commit message, so these squashes carry no trailer for the brake to find; it takes no sha
 // either, so the head github merged is read back against the gated one, and a mismatch turns the brake on
 func stackMerge(repo, n, head string) (merged, sha string, err error) {
 	api := githubBase() + "/repos/" + repo + "/pulls/" + n + "/merge-async"

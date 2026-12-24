@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// what merge-auto read, from a plan (exit 4), a wait or a refusal (exit 1): the tier rides each
+// what land-on-main read, from a plan (exit 4), a wait or a refusal (exit 1): the tier rides each
 func tierRead(got ran) mergeDecision {
 	var envelope struct {
 		Data mergeDecision `json:"data"`
