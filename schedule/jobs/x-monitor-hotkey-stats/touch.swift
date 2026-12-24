@@ -33,6 +33,8 @@ struct TouchBook {
     private var missedAt: Int64 = 0
     private var misses = 0
     private var wasHearing = true
+    // when the newest event nobody heard came, on the clock that runs on; 0 while the job hears
+    private var owedAt: Int64 = 0
 
     // the Mac's own count sees an event a moment before the tap does
     static let slack: Int64 = 1_000
@@ -40,7 +42,8 @@ struct TouchBook {
     // in a row, none heard between, is a deaf tap
     static let deafAfter = 3
 
-    // a job that starts again keeps the last touch it wrote; what came while nobody listened may have been his
+    // a job that starts again keeps the last touch it wrote; what came while nobody listened may have been his. a sleep between that
+    // event and the start is not known here, so it may read later than it was
     init(kept: Touch?, first: Look) {
         let macAt = first.now - first.macAgo
         let old = kept.map { macAt > $0.hearsAt + Self.slack ? max($0.touchedAt, macAt) : $0.touchedAt }
@@ -58,13 +61,30 @@ struct TouchBook {
         if macAwakeAt > max(heardAt, missedAt) + Self.slack {
             missedAt = macAwakeAt
             misses += 1
+            owedAt = l.now - l.macAgo
         }
         let isHearing = l.isTapOn && !l.areKeysHidden && misses < Self.deafAfter
         if isHearing {
-            // what the Mac counted while the job was deaf may have been his: a touch too many keeps his screens lit
-            if !wasHearing { touch.touchedAt = max(touch.touchedAt, l.now - l.macAgo) }
+            // what the job never got while deaf may have been his: a touch too many keeps his screens lit. one it got is judged already
+            if !wasHearing { touch.touchedAt = max(touch.touchedAt, owedAt) }
+            owedAt = 0
             touch.hearsAt = l.now
         }
         wasHearing = isHearing
+    }
+}
+
+// a touch keeps the date it was first written with, since herdr keeps the date AFK began beside it: a clock set forward would else carry
+// an old touch past it. a date still to come, the clock set back, is written anew
+struct TouchDate {
+    private var at: Int64?
+    private var date: Int64 = 0
+
+    mutating func dated(_ touch: Touch, ahead: Int64, now: Int64) -> Touch {
+        if at != touch.touchedAt || date > now + ahead {
+            at = touch.touchedAt
+            date = touch.touchedAt + ahead
+        }
+        return Touch(touchedAt: date, hearsAt: touch.hearsAt + ahead)
     }
 }

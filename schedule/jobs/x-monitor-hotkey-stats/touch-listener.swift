@@ -65,6 +65,7 @@ func startTouch() {
     let dateAhead = { ms(CLOCK_REALTIME) - ms(CLOCK_MONOTONIC_RAW) }
     var book = TouchBook(kept: kept?.moved(by: -dateAhead()), first: lookNow())
     var written: Touch?
+    var date = TouchDate()
     var mayListen = true
     var hasFailed = false
     touchTimer.schedule(deadline: .now(), repeating: .milliseconds(500), leeway: .milliseconds(50))
@@ -79,7 +80,7 @@ func startTouch() {
         // a touch is news at once, the proof of life alone every 3 s
         if written?.touchedAt == book.touch.touchedAt, written?.hearsAt == book.touch.hearsAt || !isProofDue { return }
         do {
-            try JSONEncoder().encode(book.touch.moved(by: dateAhead())).write(to: touchFile, options: .atomic)
+            try JSONEncoder().encode(date.dated(book.touch, ahead: dateAhead(), now: look.now)).write(to: touchFile, options: .atomic)
             written = book.touch
             hasFailed = false
         } catch {
