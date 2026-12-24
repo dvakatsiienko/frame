@@ -78,10 +78,9 @@ brief says which, and when it does not, ask once, up front.
 - **the pr opens at your first push**, through `x lane pr-open --apply <title> <body-file>`, a real pr (`x:github-contrib`). its title takes
   the `x:cmt` shape, because the squash commit takes the title and body verbatim. its body follows
   `mattpocock-skills:pr` in ≤ ~25 lines, with `- ticket: <id>` and never a closing keyword (clio closes after the merge, `x:cmt`).
-  paste the url in your chat and your ping.
-- **on `main`**: a quick lane commits as it goes, its dispatch pick the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, never a hand merge; a piece that can lose dima's words (a ticket, the vault, a chat) or anyone's commit sends its «final» on the branch and lands after sixth sense's clean, and only a fix for a fault already live lands first (dima, 2026-12-24); «round N» goes to sixth sense alone (dima, 2026-11-03); dima mode commits only on his word. a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
-  takes only your paths in a dirty shared checkout; when your change sits on someone's uncommitted hunks
-  you cannot separate, carry them and name them in the body.
+  the url goes in your ping.
+- **on `main`**: a quick lane commits as it goes, its dispatch pick the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, no hand merge; what can lose dima's words or anyone's commit lands after sixth sense's clean, a fix for a live fault first (dima, 2026-12-24); «round N» goes to sixth sense alone (dima, 2026-11-03); dima mode commits only on his word. a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
+  takes only your paths in a dirty shared checkout; someone's hunks you cannot separate are carried and named in the body.
 - **the merge is clio's**, on sixth sense's clean (dima, 2026-10-22): one merge to main costs 6 prod deploys.
 - **a stacked lane** (the brief says `pr mode: stacked`): read [stacked-lane.md](stacked-lane.md) before the first branch
 
@@ -94,7 +93,7 @@ brief says which, and when it does not, ask once, up front.
    shared pr state (the body, labels) is sixth sense's; you prove locally.
 2. **the local reviews, one of each per chunk, started together in the background** (dima, 2026-11-05), the checks read off `x lane land-on-main <pr>`'s dry run: `security` → one `/security-review` before sixth sense's round 1, again on «final» if fixes touch roles or guard doors (a quick risky chunk: before its `[done]`), its ping naming the sha the pass read, which sixth sense stamps; a worthy finding fixed as a rider, the rest unfiled (FRM-548:W5, FRM-548:W6); all-`light` → no sixth sense. each brief names `REVIEW.md` by absolute path. `mattpocock-skills:code-review`'s spec axis on the `wisphunter` card; one plain `wisphunter` card; the built-in `/code-review` only where no ci round gates the merge (quick, main); no sixth sense adds a second built-in. `coderabbit review --agent --base main` beside them, nothing waits on it. fix what they find, push. the ci review (step 5) is the last review, always one run. after a sixth sense round: fix, rerun the covering tests, then the reviewer's own probe plus three near variants of it, all green before «round N»; no review rerun; one scoped `wisphunter` read a chunk, only on a fix past 50 lines or 20 % of the chunk, a new file, concurrency, stored state or a fail-open path.
 3. each review gets one graded line (reviewer, findings, useful or noise) in your done report,
-   which names `local reviews: <n>`; your worktree cannot write the shared log, so clio copies the lines into
+   which names `local reviews: <n>`; clio copies the lines into
    `~/frame/docs/test-drive/review-rounds.md` § graded lines at land.
    steps 1–3 run on every assignment, quick-lane ones included.
 4. **with a sixth sense** named in the brief (`🌗 🔎 <area> | #<pr>`): «final» is a `SendMessage` to it,

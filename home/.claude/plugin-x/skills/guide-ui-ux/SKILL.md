@@ -46,6 +46,8 @@ MDN and Material 3; `guide-react` sits on top.
   surface, border or underline shifts under the pointer; an image that opens a zoom is a
   clickable too. A `div` with onClick is a keyboard hole. Hit target ≥24×24 (44 touch); a dense
   chart gets a transparent padded hit rect per cell, empty cells included
+- **a link that leaves the app opens in a new tab** — `target="_blank" rel="noopener"` on every http link
+  to another site, a file like a PDF too, and `window.open` for a button; only the app's own routes change its tab
 - **a small affordance gets a hit area ≥44 px, bigger than its glyph** — a drag handle, a reorder
   arrow, a resize grip, a close ✕, an expand chevron; a drag handle leads its row
 - **the app's logo or name, top-left, is always a link to the app's root (`/`)** with
