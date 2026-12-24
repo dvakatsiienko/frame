@@ -32,7 +32,7 @@ his wish of 24 Dec, a list of questions to shape together; no research before hi
 - PK-511:W3 (2026-12-24 11:52, dima): it's a tricky thing: do not research now. Create a pocket item that holds a list of questions to research; this is the first topic, help me shape it.
 - PK-511:W4 (2026-12-24 11:52, dima): the first tricky part is the model: a 24/7 agent is different on each one. I run the fleet on the Claude family via Claude Code; OpenAI's models, Astra and the rest, Gemini, DeepSeek and Grok behave differently. The harness, the memories and the skills matter too: everything matters for a 24/7 agent.
 - PK-511:W5 (2026-12-24 11:52, dima): tailor the research to our setup and how I steer my fleet. ❓ how compatible is my fleet with 24/7 mode? If not really, what to tweak, and how to steer its memories, skills and setup to make it more compatible?
-- PK-511:W6 (2026-12-24 11:52, dima): so far I like this mode: I was overloaded quite a lot, and I rest while the fleet runs. ❓ does it work properly for me now, do fleet members have any troubles, and how to solve them?
+- PK-511:W6 (2026-12-24 11:52, dima): so far I like this mode because it offloads me quite a lot (heard: «overloads»), and I rest while the fleet runs. ❓ does it work properly for me now, do fleet members have any troubles, and how to solve them?
 - PK-511:W7 (2026-12-24 11:52, dima): the first question stays the full restart of a thread: ❓ when is it better to do it, when does an agent want a refresh, why, and what removes the need?
 - PK-511:W8 (2026-12-24 11:52, dima): ideally an agent runs as long as possible without a full refresh: a fully autonomous agent is the best thing here.
 
