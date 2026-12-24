@@ -92,8 +92,8 @@ func headHoldsChange(sha string) (isHeld, isClean bool) {
 
 // a commit as a rewrite may keep it: by the author, second and subject a rebase leaves alone, and by its patch
 type keptCommit struct {
-	sha, made, patch string
-	isTaken          bool
+	sha, made, author, patch string
+	isTaken                  bool
 }
 
 // the patch id of a change made of text lines alone, "" otherwise: git's id tells no two binaries and no two modes apart
@@ -115,17 +115,18 @@ func commitsOf(revs ...string) ([]keptCommit, error) {
 	var commits []keptCommit
 	for line := range strings.SplitSeq(log, "\n") {
 		sha, made, _ := strings.Cut(line, "\x00")
+		author := made[:strings.LastIndex(made, "\x00")]
 		// a merge a rebase flattens is a commit of its own only by what a hand put into it
 		if base := baseOf(sha); base != sha+"^" && ok(git("diff", "--quiet", base, sha)) {
 			continue
 		}
-		commits = append(commits, keptCommit{sha: sha, made: made, patch: patchOf(sha)})
+		commits = append(commits, keptCommit{sha: sha, made: made, author: author, patch: patchOf(sha)})
 	}
 	return commits, nil
 }
 
 // the commits of from that neither to nor main holds. each commit of to stands for one of from, never for two: by its patch first, then
-// by its author, second and subject. a change HEAD holds anyway is held too
+// by its author, second and subject, then by its author and second alone. a change HEAD holds anyway is held too
 func (note rebaseRecord) lost(from, to string) ([]string, error) {
 	gone := []string{from, "^" + to, "^origin/main"}
 	if note.Onto != "" {
@@ -169,11 +170,14 @@ func (note rebaseRecord) lost(from, to string) ([]string, error) {
 		}
 		return isHeld
 	})
+	was = slices.DeleteFunc(was, sameMade)
+	// an amend may put another message on the lines it changed, and keeps the author and the second
+	was = slices.DeleteFunc(was, func(a keptCommit) bool {
+		return take(func(b keptCommit) bool { return a.author == b.author })
+	})
 	var lost []string
 	for _, a := range was {
-		if !sameMade(a) {
-			lost = append(lost, a.sha)
-		}
+		lost = append(lost, a.sha)
 	}
 	return lost, nil
 }
@@ -201,7 +205,7 @@ func isResetMidway(branch, landed string) bool {
 // whether the record still speaks of this branch: a push that landed since, or a new branch of the same name, makes it another's story
 func (note rebaseRecord) isCurrent(remote string) bool {
 	log, _ := git("reflog", "show", "--format=%H", "refs/heads/"+note.Branch)
-	return (remote == note.Lease || remote == note.landed()) && (log.out == "" || slices.Contains(strings.Split(log.out, "\n"), note.Head))
+	return (remote == note.Lease || remote != "" && remote == note.landed()) && (log.out == "" || slices.Contains(strings.Split(log.out, "\n"), note.Head))
 }
 
 // what the recorded rewrite did to the branch: whether HEAD holds git's own finished rebase, and what that rebase left out. a commit gone
