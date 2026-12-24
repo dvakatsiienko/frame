@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T09:56:09Z'
+updated_date: '2026-12-24T10:12:10Z'
 field_updated_at:
-  content: '2026-12-24T09:56:09.155Z'
+  content: '2026-12-24T10:12:10.356Z'
 labels:
   - m
 dependencies: []
@@ -57,4 +57,26 @@ D2. (W5) which memory, skill or handoff step assumes a day that ends: the boot, 
 D3. (W8) what would let a thread go a week, and is it worth its price in usage
 open for dima: ❓ is «as long as possible» the goal by itself, or «no worse work, and you never think about restarts»? my pick: the second
 older half: FRM-754, always-on clio (W4 and W5 there ask the same research); when this runs, the two become one
+
+- PK-511:W9 (2026-12-24 12:11, dima): keep this item by hand and fill it up. You can propose research questions yourself on how to improve your 24/7 mode.
+- PK-511:W10 (2026-12-24 12:11, dima): connect it to the autopilot mode, FRM-644: we'll evolve that too and it will bring questions to research, so one research sweep covers several surfaces at once; the topics are related.
+- PK-511:W11 (2026-12-24 12:11, dima): the fleet has run in a fully new mode in recent days and did a lot through it, you for the second day already. We'll do a retro or a few, with queries sharpened against different parts: mostly the overall picture, what was happening across everyone while we tried to run 24/7, and a few sharpened ones. Help me figure out a good query.
+- PK-511:W12 (2026-12-24 12:11, dima): point retro hunters at the coordination part, one of the most important. They analyze your own behaviour and activities: ❓ your own actions, the inefficiencies, the hiccups, the weak spots, other places to improve; ❓ what overloads you, what burns, which burden on your side is unnecessary, what holds you back from being more efficient? You still do all your habits, but let's see if the setup is in optimal shape overall.
+- PK-511:W13 (2026-12-24 12:11, dima): the same for tilde: she is your right hand and no less important than you. She is also on a test drive, so measure her and figure out how to sharpen her.
+- PK-511:W14 (2026-12-24 12:11, dima): for the lanes: ❓ how were they doing, what troubles did they have during all this time, how to fix it?
+- PK-511:W15 (2026-12-24 12:11, dima): the retros go first. Then, from their findings, we widen the research: they will show new, unclear questions.
+- PK-511:W16 (2026-12-24 12:11, dima): crow covers you: ❓ how is crow doing in the full 24/7 mode, does it help you enough, or should we tweak it to be more useful?
+- PK-511:W17 (2026-12-24 12:11, dima): your siesta and wishkeeper too. Wishkeeper is your safety net, very useful even when I'm nearby; when I'm not, it is nearly the most important one, if not the only one. In my mind it is even more useful than crow. Cover it in both the research and the retro.
+- PK-511:W18 (2026-12-24 12:11, dima, his «yes» on clio's pick): the goal is no drop in work quality, and I never think about restarts.
+
+the retro query, draft 1 by clio, 24 Dec 12:20, waits for his go; the order is his W15: retros, then the research
+window: from 22 Dec to now, the transcripts of every thread; nobody grades their own work
+five readers, a file each, the same shape: what happened with its time, what it cost (his attention first, then rework, hours, usage), the cause, one fix, how often. a thing seen once is a note, three times a finding
+1. clio (W12): what she did by hour, split in: work for him, coordination, chores, repair of her own slips. which chores nobody would miss; what woke her for nothing; claims she had to correct
+2. tilde (W13): the same split; what she caught or unblocked, what waited on her, what she passed on that she could have settled; beside her trial's rule in docs/test-drive/tilde.md
+3. the lanes (W14): both coders and both reviewers: from pick to live per piece, where it waited, rounds per review and what they were about, breaks on main, the Mac's load
+4. the safety nets (W16, W17): crow, wishkeeper, siesta: finds that changed something, false alarms, what each missed and he or a red found later, the price per useful find; crow against wishkeeper on the same hours
+5. the whole (W11): the two nights and days as one line of time: what stopped, who waited on whom, what the refreshes lost (A2), what a day that ends still assumes
+then clio merges into one page: at most ten findings, each with a fix and who does it; crow reads the briefs before they go; he ticks
+new questions go to the research list; FRM-644 (autopilot) and FRM-754 join the same sweep (W10)
 <!-- SECTION:NOTES:END -->
