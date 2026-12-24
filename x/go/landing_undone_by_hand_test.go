@@ -202,23 +202,55 @@ func TestAHalfAmendedUndoneBranchIsAPersonsToSolve(t *testing.T) {
 	}
 }
 
-// no branch is known there: the lane's commits go by the verified tip and their step lines
+// no branch is known there: what came in with the verified tip, or with the ticket's own commits, is the lane's, a step line or none
 func TestTheLandedCheckSeesARevertOfAnyOfItsCommits(t *testing.T) {
 	t.Parallel()
 	w := newLandWorld(t, `[]`)
 	w.commits(t, w.tree, "a.txt", "a\n")
-	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "🔧 x: a\n\nstep 1 of FRM-1")
 	a := gitT(t, w.tree, "rev-parse", "HEAD")
 	w.commits(t, w.tree, "b.txt", "b\n")
+	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "🔧 x: b (FRM-1)")
 	w.lands(t)
 	var issue landedRead
 	issue.Comments.Nodes = []landedComment{{Body: "verified: " + gitT(t, w.tree, "rev-parse", "HEAD")}}
-	if commits, line := quickMerged(w.main, "FRM-1", w.old, issue); len(commits) == 0 || !line.ok {
-		t.Fatalf("it landed: %v %+v", commits, line)
+	reads := func() map[string]landedLine {
+		_, based := quickMerged(w.main, "FRM-1", w.old, issue)
+		bare, err := mergedLine(w.main, &landedPlan{id: "FRM-1"}, landedRead{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return map[string]landedLine{"with a base": based, "with none": bare.line}
+	}
+	for name, line := range reads() {
+		if !line.ok {
+			t.Fatalf("%s: it landed: %+v", name, line)
+		}
 	}
 	by := w.onMain(t, "revert", "--no-edit", a)
-	if _, line := quickMerged(w.main, "FRM-1", w.old, issue); line.ok || !strings.Contains(line.detail, short(by)) {
-		t.Errorf("one of them reverted: %+v", line)
+	for name, line := range reads() {
+		if line.ok || !strings.Contains(line.detail, short(by)) {
+			t.Errorf("%s, one of them reverted: %+v", name, line)
+		}
+	}
+	// main is right as it is, by the closing line's own words
+	issue.Comments.Nodes[0].Body = "verified: " + by
+	if bare, _ := mergedLine(w.main, &landedPlan{id: "FRM-1"}, issue); !bare.line.ok {
+		t.Errorf("said so: %+v", bare.line)
+	}
+}
+
+// tree-sync.sh takes a fork in by its full ref, so main's step names it so
+func TestALandingByTheFullRefIsTheBranchesOwn(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	w.commits(t, w.tree, "a.txt", "a\n")
+	w.commits(t, w.main, "peer.txt", "peer\n")
+	w.onMain(t, "merge", "-q", "--no-edit", "refs/heads/"+landed)
+	by := w.onMain(t, "revert", "--no-edit", "-m", "1", "HEAD")
+	w.commits(t, w.tree, "b.txt", "b\n")
+	doubt := doubtOf(w.main, landed, landed)
+	if doubt == nil || !slices.Contains(doubt.by, by) {
+		t.Errorf("undone and gone on: %+v", doubt)
 	}
 }
 

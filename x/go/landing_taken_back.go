@@ -109,7 +109,7 @@ func broughtBy(repo, tip, branch string) (work landedWork, ok bool) {
 		return true
 	}
 	for i, step := range here {
-		if i > 0 && branch != "" && (strings.HasPrefix(step.did, landDoor+" "+branch+": ") || strings.HasPrefix(step.did, "merge "+branch+": ")) {
+		if i > 0 && branch != "" && isStepOf(step.did, branch) {
 			add(step.sha, here, there, i)
 		}
 	}
@@ -139,6 +139,21 @@ func broughtBy(repo, tip, branch string) (work landedWork, ok bool) {
 		cameIn(there, here)
 	}
 	return work, ok
+}
+
+// isStepOf says a step of main's reflog names that branch as what it took in; tree-sync.sh merges a fork by its full ref
+func isStepOf(did, branch string) bool {
+	return slices.ContainsFunc([]string{landDoor + " ", "merge ", "merge refs/heads/"}, func(door string) bool {
+		return strings.HasPrefix(did, door+branch+": ")
+	})
+}
+
+// broughtWith is what main got as those commits came in, the newest named first: all its landing brought, and each of them that came in
+// by another step
+func broughtWith(repo string, shas []string) (work landedWork, ok bool) {
+	work, ok = broughtBy(repo, shas[0], "")
+	rest := slices.DeleteFunc(slices.Clone(shas), func(sha string) bool { return slices.Contains(work.own, sha) })
+	return landedWork{append(piecesOf(repo, rest), work.pieces...), append(work.own, rest...)}, ok
 }
 
 // mergeOf is the merge on main's own line that took a tip in, none when main moved onto it

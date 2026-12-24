@@ -329,6 +329,7 @@
   - given `lane landed`, then a commit that stood in the verified tip raises no doubt: the sixth sense read it
   - decision: what a landing brought is read off main's own reflogs, the steps that carry the branch's name and the one its tip came in by, never off the words of a message or whose a commit was. refused too often costs a look, «landed» said wrongly costs the work: a lane a later commit cites and a peer has rightly changed since is refused too. a reflog that no longer reaches back says «not known», and nothing is taken. reader: `landing_taken_back.go`
   - limit: an undo that names nothing is seen by nobody; so is one of a landing made by a bare sha, or one older than main's reflog, whose branch went on since; a landing by pull request is not read so
+  - limit: called landed though it was undone, once their branch goes on: a stacked lane whose commit another branch's landing brought, and a branch renamed after its landing. refused though it stands: each landed lane whose tree moved up to main in the very step that brought a peer's commit, once that one is reverted
   - given a `worktree-fork-*` branch, then it refuses and `next` is `tree-sync.sh land`, by `x lane push`'s own rule
   - decision: main's reflog holds whose landing each step was (`x lane land-on-main <branch>:`), so no file of x's own does; the brake reads such a revert as no pull request's
   - decision: a branch's commits skip the ci jobs a commit on main runs first; the pre-push gates and main's ci read them

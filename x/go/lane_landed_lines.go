@@ -123,6 +123,16 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 	} else {
 		merged.commits = ticketCommits(repo, id)
 		line.ok, line.detail, line.fix = len(merged.commits) > 0, plural(len(merged.commits), "commit")+" for "+id+" on origin/main", "land "+id+"'s commits on main, or pass --pr <n>"
+		if line.ok {
+			var brought []string
+			for _, row := range merged.commits {
+				sha, _, _ := strings.Cut(row, " ")
+				brought = append(brought, gitSha(repo, sha))
+			}
+			if line.ok = standsOnMain(repo, id, brought, cmp.Or(issue.verified(), brought[0]), line); !line.ok {
+				merged.commits = nil
+			}
+		}
 	}
 	return merged, nil
 }
