@@ -29,6 +29,8 @@ const DARK_AFTER_S = { default: 30, max: 600, min: 5 };
 const LEAVING_MS = 30_000;
 /** lit by his touch, it goes dark again once nobody touched the Mac for this long */
 const UNTOUCHED_MS = 10 * 60_000;
+/** the listener writes twice a second, so a touch this fresh may not stand in its file yet */
+const WRITTEN_MS = 1000;
 /** a BetterDisplay that hangs is let go before the next tick */
 export const CLI_LIMIT_MS = 3000;
 /** how long a dark that failed, or a light whose screen is unplugged, waits for its next try */
@@ -504,8 +506,9 @@ export function createDarkScreens({
       if (isGone) {
         if (now() < darkRestsUntil) return;
         darkRestsUntil = now() + REST_MS;
-        litAfter = lightsAfter(at);
-        await darken(from, at, left, isOver ? [] : dark?.raised);
+        const darkAt = at - WRITTEN_MS;
+        litAfter = lightsAfter(darkAt);
+        await darken(from, darkAt, left, isOver ? [] : dark?.raised);
       } else if (dark && !isOver && left.length && now() >= awayRestsUntil)
         await lighten(dark, whileOn);
 

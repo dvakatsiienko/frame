@@ -556,7 +556,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given «turns off by itself» on and 💨 in effect, when he moves the mouse or presses a key, then 💨 goes off within 10 s; inside his own press's grace a touch does nothing, and steady movement never holds 💨 past it; the Mac asleep and awake again by itself is no touch
   - given either row off, then the clock presses nothing its way, and a line he sends still ends 💨; a changed row rules the next look, with no restart; a settings file that does not read presses nothing
   - given an agent's own click or key, or his message from the phone, then 💨 stays: his last touch comes from our key listener's file (`~/.local/state/x-monitor-hotkey-stats/last-touch.json`), which leaves out an event a program posts and asks the Mac nothing (FRM-795:W1)
-  - given the listener down, deaf or its file gone, then 💨 turns neither way by itself, and herdr's log says so once until it hears again
+  - given the listener down, deaf or its file gone, then 💨 turns neither way by itself, and herdr's log says so once until it hears again; a key another program takes before the listener is no touch, nobody can say whose it was
   - given letters, a fraction or a number past 1–120 in the minutes box, then the row says «not saved: a whole number from 1 to 120, so it stays 10» and the box takes the kept number back; an empty box takes it back in silence
   - decision: the clock runs in herdr's status bar (`x-herdr-fleet-stats/idle-clock.js`), once a window, never in a probe window; herdr closed, nothing turns by itself. the stash stays 💨's owner (x-mod-stash `FTR.md`, «💨 knows who turned it on»)
 - ⬜ AFK keeps the Mac open, the «keeps the Mac open» row under AFK's others (FRM-784)
@@ -574,7 +574,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given it is dark, when 💨 ends, the row or «keeps the Mac open» goes off, or the Mac goes on battery, then each screen has the light and the room control it had within 10 s
   - given fewer seconds than «AFK grace», then it goes dark once he touched nothing for that long, 💨 itself starting where it did; until 30 s into 💨 a touch of his lights the screens, and the same seconds untouched darken them again
   - given a word, a zero, a fraction or a number past 5–600 in the file, then 30 holds
-  - given his mouse moving without a stop, then the pointer never stands: the one read is the listener's small file, twice a second and only while it is dark (FRM-795:W1)
+  - given his mouse moving without a stop, then the pointer never stands: the reads are of the listener's small file, twice a second while it is dark, every 3 to 4 s else (FRM-795:W1)
   - given a light he raises by a key while it is dark, then it stays, through the rest of 💨 and after it; the room control comes back at his touch or the end
   - given it is dark, when he touches the Mac, then the light and the room control come back within 2 s while 💨 and the hold stay; a touch in 💨's first 30 s is his leaving and changes nothing; a listener that does not hear for 15 s, or a clock set back, lights the screens too, and herdr's log says so once
   - given his touch lit it and 💨 stays on, when nobody touches the Mac for 10 minutes, then it goes dark again, the light he had by then the one to come back

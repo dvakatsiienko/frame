@@ -924,6 +924,17 @@ test('between two ticks his touch lights it at the next look, his leaving and an
   expect(r.reads.length).toBe(was);
 });
 
+test('a touch just before the dark, written just after it, lights it', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.now = FROM + 11 * 60_000;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+  r.at.touched = FROM + 11 * 60_000 - 300;
+  await r.lookForTouch();
+  expect(r.world.panels.a).toEqual(lit());
+});
+
 test('before 💨 takes effect an agent’s click leaves it dark, his touch lights it between two ticks', async () => {
   const press = FROM - 30_000;
   const r = rig();

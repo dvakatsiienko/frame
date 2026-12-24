@@ -15,11 +15,15 @@ private let touchFile = FileManager.default.homeDirectoryForCurrentUser
 private let heardLock = OSAllocatedUnfairLock(initialState: Heard())
 nonisolated(unsafe) private var touchTap: CFMachPort?
 
-private func nowMs() -> Int64 { Int64(clock_gettime_nsec_np(CLOCK_REALTIME) / 1_000_000) }
+private func ms(_ clock: clockid_t) -> Int64 { Int64(clock_gettime_nsec_np(clock) / 1_000_000) }
 
-private func macLastAt(_ now: Int64) -> Int64 {
+private func lookNow() -> Look {
     let ago = touchKinds.map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }.min() ?? .infinity
-    return ago.isFinite ? now - Int64(ago * 1000) : 0
+    return Look(now: ms(CLOCK_MONOTONIC_RAW), awake: ms(CLOCK_UPTIME_RAW), macAgo: ago.isFinite ? Int64(ago * 1000) : .max / 4)
+}
+
+private extension Touch {
+    func moved(by ms: Int64) -> Touch { Touch(touchedAt: touchedAt + ms, hearsAt: hearsAt + ms) }
 }
 
 private let touchHandler: CGEventTapCallBack = { _, type, event, _ in
@@ -28,9 +32,9 @@ private let touchHandler: CGEventTapCallBack = { _, type, event, _ in
         return nil
     }
     let isHis = event.getIntegerValueField(.eventSourceUnixProcessID) == 0
-    let now = nowMs()
+    let (now, awake) = (ms(CLOCK_MONOTONIC_RAW), ms(CLOCK_UPTIME_RAW))
     heardLock.withLock {
-        $0.at = now
+        $0.at = awake
         if isHis { $0.hisAt = now }
     }
     return Unmanaged.passUnretained(event)
@@ -57,20 +61,25 @@ func startTouch() {
 
     try? FileManager.default.createDirectory(at: touchFile.deletingLastPathComponent(), withIntermediateDirectories: true)
     let kept = (try? Data(contentsOf: touchFile)).flatMap { try? JSONDecoder().decode(Touch.self, from: $0) }
-    let began = nowMs()
-    var book = TouchBook(kept: kept, now: began, macLastAt: macLastAt(began))
+    // the file tells the Mac's date, the book runs on a clock no change of the date moves
+    let dateAhead = { ms(CLOCK_REALTIME) - ms(CLOCK_MONOTONIC_RAW) }
+    var book = TouchBook(kept: kept?.moved(by: -dateAhead()), first: lookNow())
     var written: Touch?
+    var mayListen = true
     var hasFailed = false
     touchTimer.schedule(deadline: .now(), repeating: .milliseconds(500), leeway: .milliseconds(50))
     touchTimer.setEventHandler {
-        let now = nowMs()
-        book.look(
-            now: now, heard: heardLock.withLock { $0 }, macLastAt: macLastAt(now),
-            isTapOn: touchTap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false, areKeysHidden: IsSecureEventInputEnabled())
-        // a touch is news at once, the proof of life alone every 3 s, a clock set back too
-        if let written, written.touchedAt == book.touch.touchedAt, abs(book.touch.hearsAt - written.hearsAt) < 3_000 { return }
+        var look = lookNow()
+        let isProofDue = written.map { look.now - $0.hearsAt >= 3_000 } ?? true
+        // a tap whose permission is gone still reads as on
+        if isProofDue { mayListen = CGPreflightListenEventAccess() }
+        look.isTapOn = mayListen && (touchTap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false)
+        look.areKeysHidden = IsSecureEventInputEnabled()
+        book.look(look, heard: heardLock.withLock { $0 })
+        // a touch is news at once, the proof of life alone every 3 s
+        if written?.touchedAt == book.touch.touchedAt, written?.hearsAt == book.touch.hearsAt || !isProofDue { return }
         do {
-            try JSONEncoder().encode(book.touch).write(to: touchFile, options: .atomic)
+            try JSONEncoder().encode(book.touch.moved(by: dateAhead())).write(to: touchFile, options: .atomic)
             written = book.touch
             hasFailed = false
         } catch {
