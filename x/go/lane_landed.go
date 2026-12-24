@@ -249,7 +249,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 		return landedDone(r, slices.Concat(lines, kept, extra)), nil
 	}
 	lines := again.(landedPlan).lines
-	return landedDone(r, slices.Concat(lines, unlistedTrees(kept, lines), extra)), nil
+	return landedDone(r, slices.Concat(lines, keptUnsaid(kept, lines), extra)), nil
 }
 
 // decampPlanned takes the plan's clean trees. what stayed since the plan comes back as a line each: the closing read names it too,
@@ -278,16 +278,23 @@ func decampPlanned(r *Run, plan landedPlan) (kept []landedLine, err error) {
 	return kept, nil
 }
 
-// the kept trees whose folder stands and which the closing read no longer sees: git drops its record of a tree it could not empty
-func unlistedTrees(kept, read []landedLine) (unlisted []landedLine) {
+// the kept trees whose reason the closing read does not say: it reads one as clean when x itself could not take it, and it sees
+// one no longer when git dropped its record of a tree it could not empty
+func keptUnsaid(kept, read []landedLine) (unsaid []landedLine) {
 	for _, line := range kept {
 		path, _, isTree := strings.Cut(line.detail, " stays: ")
-		if isTree && line.name == "trees" && !slices.ContainsFunc(read, func(l landedLine) bool { return strings.Contains(l.detail, path) }) {
-			line.fix = "ls -la " + path + ", then trash it: git lists it no more"
-			unlisted = append(unlisted, line)
+		says := func(what string) bool {
+			return slices.ContainsFunc(read, func(l landedLine) bool { return strings.Contains(l.detail, path+what) })
 		}
+		if !isTree || line.name != "trees" || says(" stays: ") {
+			continue
+		}
+		if !says(" is clean, ") {
+			line.fix = "ls -la " + path + ", then trash it: git lists it no more"
+		}
+		unsaid = append(unsaid, line)
 	}
-	return unlisted
+	return unsaid
 }
 
 // this landing asked once more, its pr and repo with it

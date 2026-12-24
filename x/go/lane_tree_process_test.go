@@ -112,6 +112,7 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 	}{
 		{"taken up since the plan, and the closing read fails", "sleep 20 >/dev/null 2>&1 &", "two stays: a process works in it", true},
 		{"half removed, so git lists it no more", "true", "two stays: git kept the worktree", false},
+		{"the Trash takes nothing, and the closing read sees a clean tree", "true", "two stays: the Trash did not take", false},
 		{"kept by git itself", "true", "two stays: changes in late.txt", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -129,13 +130,22 @@ func TestALandingNamesATreeThatStayed(t *testing.T) {
 						w.hub.pages[path] = serverDown
 					}
 				}
-			} else if c.name == "half removed, so git lists it no more" {
-				// an ignored folder git may not empty
+			} else if !strings.HasPrefix(c.name, "kept by git") {
+				// an ignored file x takes to the Trash first, in a folder git may not empty
 				dist := filepath.Join(two, "dist")
 				write(t, filepath.Join(w.clone, ".git/info/exclude"), "dist/\n")
 				write(t, filepath.Join(dist, "a.js"), "x\n")
 				_ = os.Chmod(dist, 0o555)
 				t.Cleanup(func() { _ = os.Chmod(dist, 0o755) })
+				bin, _, _ := strings.Cut(strings.TrimPrefix(w.env[0], "PATH="), ":")
+				takes := "mv \"$2\" " + t.TempDir() + "/"
+				if strings.HasPrefix(c.name, "the Trash takes nothing") {
+					takes = "exit 1"
+				}
+				write(t, filepath.Join(bin, "trash"), "#!/bin/sh\n"+takes+"\n")
+				if err := os.Chmod(filepath.Join(bin, "trash"), 0o755); err != nil {
+					t.Fatal(err)
+				}
 			} else {
 				bin := t.TempDir()
 				git, _ := exec.LookPath("git")
