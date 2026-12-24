@@ -118,10 +118,14 @@ export function changeHolds<T>(
   });
 }
 
+// a folder that stands and does not list says nothing of the file in it, so the file counts as standing
 async function isStanding($: EngineInterface, sid: string) {
-  const files = await $.fs.list(await holdsDir($)).catch(() => []);
+  const dir = await holdsDir($);
+  const files = await $.fs.list(dir).catch(() => undefined);
 
-  return files.some((f) => f.name === `${ sid }.json`);
+  return files
+    ? files.some((f) => f.name === `${ sid }.json`)
+    : $.fs.exists(dir).catch(() => true);
 }
 
 // the pass keys of the build before A5-4, which kept a session's passes in this store; nothing else prunes them

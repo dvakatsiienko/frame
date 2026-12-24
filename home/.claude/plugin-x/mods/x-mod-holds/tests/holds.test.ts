@@ -92,17 +92,21 @@ function world(on: On) {
   });
   on('session.end', (_$, e) => ({ sessionId: e.sessionId }));
   on('command.run', () => ({ text: '' }));
-  on('fs.list', (_$, e) => ({
-    value: [ ...disk.keys() ]
-      .filter((p) => p.startsWith(`${ e.path }/`))
-      .map((p) => ({
-        isLink:  false,
-        kind:    'file' as const,
-        mtimeMs: 0,
-        name:    p.slice(e.path.length + 1),
-        size:    1,
-      })),
-  }));
+  on('fs.list', (_$, e) => {
+    if (shut.has(e.path) || gone.has(e.path)) throw new Error('EACCES');
+
+    return {
+      value: [ ...disk.keys() ]
+        .filter((p) => p.startsWith(`${ e.path }/`))
+        .map((p) => ({
+          isLink:  false,
+          kind:    'file' as const,
+          mtimeMs: 0,
+          name:    p.slice(e.path.length + 1),
+          size:    1,
+        })),
+    };
+  });
   on('fs.exists', (_$, e) => ({ value: !gone.has(e.path) }));
   on('fs.stat', (_$, e) => ({
     value: {
@@ -1133,7 +1137,14 @@ test("a holds file that does not open outlives another session's start, one that
 });
 
 // two subagents of one session: the second edit runs whole while the first one's write is in flight
-for (const how of [ 'prompt', 'turn', 'edit', 'commit', '/clear' ] as const)
+for (const how of [
+  'prompt',
+  'turn',
+  'turn, its folder shut too',
+  'edit',
+  'commit',
+  '/clear',
+] as const)
   test(`a session's own holds file that does not open outlives its ${ how }`, async ($, on) => {
     mock.store(on);
     const w = world(on);
@@ -1142,13 +1153,14 @@ for (const how of [ 'prompt', 'turn', 'edit', 'commit', '/clear' ] as const)
     const own = `${ SHELF }/${ A }.json`;
     w.shut.add(own);
     if (how === 'prompt') await $.prompt.submit({ text: 'go on' } as never);
-    if (how === 'turn') await endTurn($);
+    if (how.endsWith('shut too')) w.shut.add(SHELF);
+    if (how.startsWith('turn')) await endTurn($);
     if (how === 'edit') await edit($, w, '/repo/z.ts');
     if (how === 'commit')
       await $.tool.call({ command: 'git commit -m x', tool: 'Bash' });
     if (how === '/clear')
       await $.command.run({ args: '', command: 'clear' } as never);
-    w.shut.delete(own);
+    w.shut.clear();
     const left = held(w, A);
     await w.as($, B);
     const rival = await edit($, w, '/repo/x.ts');
@@ -1157,6 +1169,15 @@ for (const how of [ 'prompt', 'turn', 'edit', 'commit', '/clear' ] as const)
       left:      [ '/repo/x.ts' ],
     });
   });
+
+test('a first edit makes the holds folder', async ($, on) => {
+  mock.store(on);
+  const w = world(on);
+  w.gone.add(SHELF);
+  await w.as($, A);
+  await edit($, w, '/repo/x.ts');
+  expect(held(w, A)).toEqual([ '/repo/x.ts' ]);
+});
 
 test('a committed file with brackets in its path is free, though a peer edits the file a glob of it names', async ($, on) => {
   mock.store(on);
