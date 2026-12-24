@@ -52,7 +52,7 @@ func init() {
 func stackShown(repo, n string) ([]string, error) {
 	api := githubBase() + "/repos/" + repo
 	var stacks []remoteStack
-	status, _, err := ghSend(asCodie, http.MethodGet, api+"/stacks?pull_request="+n, nil, &stacks)
+	status, _, err := ghGet(asCodie, api+"/stacks?pull_request="+n, &stacks)
 	switch {
 	case status == http.StatusNotFound:
 		return nil, &Fail{Refused: true, Msg: "the stacks api answered 404 for " + repo + ": no stacks there to read", Next: "x lane verify-tree <pr url>, one layer"}
@@ -85,7 +85,7 @@ func stackShown(repo, n string) ([]string, error) {
 // github stack waits for that pr, and once it merged, its branch is a dead end until retargeted
 func stackLayersOf(repo, n string, pr pullHead) (*prLayers, error) {
 	var stacks []remoteStack
-	status, _, err := ghSend(asDima, http.MethodGet, githubBase()+"/repos/"+repo+"/stacks?pull_request="+n, nil, &stacks)
+	status, _, err := ghGet(asDima, githubBase()+"/repos/"+repo+"/stacks?pull_request="+n, &stacks)
 	switch {
 	case status == http.StatusNotFound:
 	case err != nil:
@@ -153,7 +153,7 @@ func stackMerge(repo, n, head string) (merged, sha string, err error) {
 			ExpectedHead string `json:"expected_head_sha"`
 		} `json:"details"`
 	}
-	status, _, err := ghSend(asDima, http.MethodPut, api, map[string]string{"merge_method": "squash", "merge_action": "default"}, &res)
+	status, err := ghWrite(asDima, http.MethodPut, api, map[string]string{"merge_method": "squash", "merge_action": "default"}, &res, "x gh pr "+n+" --repo "+repo)
 	switch {
 	case status == http.StatusNotFound:
 		return "", "", &Fail{Refused: true, Msg: "github has no async merge for " + repo + ", so a stacked pr cannot merge here", Next: "gh stack merge " + n}
@@ -201,7 +201,7 @@ func stackMerge(repo, n, head string) (merged, sha string, err error) {
 // gh-stack's own merge compares the same field (merge_async.go:88); the label is the brake every run reads,
 // and a label github refused falls back to this mac's record, so the brake never stays off
 func brakeAfter(repo, n, why, said string) error {
-	_, _, err := ghSend(asDima, http.MethodPost, githubBase()+"/repos/"+repo+"/issues/"+n+"/labels", map[string][]string{"labels": {brakeLabel}}, nil)
+	_, err := ghWrite(asDima, http.MethodPost, githubBase()+"/repos/"+repo+"/issues/"+n+"/labels", map[string][]string{"labels": {brakeLabel}}, nil, labelsLook(repo, n))
 	if err == nil {
 		said += ": the brake is on, nothing else merges until dima looks"
 		return &Fail{Msg: said, Log: []string{said}, Next: releaseBrake(n)}
@@ -228,7 +228,7 @@ func stackLinkPlan(r *Run, _ []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "git remote -v")
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +324,7 @@ func stackView(r *Run, _ []string, flags Flags) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "git remote -v")
 	if err != nil {
 		return nil, err
 	}
@@ -339,7 +339,7 @@ func stackView(r *Run, _ []string, flags Flags) (any, error) {
 	}
 	var stacks []remoteStack
 	if err := r.Step("view", "reading github's stack for the pr", func() (string, error) {
-		status, _, err := ghSend(asCodie, http.MethodGet, fmt.Sprintf("%s/stacks?pull_request=%d", api, n), nil, &stacks)
+		status, _, err := ghGet(asCodie, fmt.Sprintf("%s/stacks?pull_request=%d", api, n), &stacks)
 		switch {
 		case status == http.StatusNotFound:
 			return "", &Fail{Refused: true, Msg: "the stacks api answered 404 for " + repo + ": stacked prs are off there, or the codie app cannot read stacks", Next: "x lane pr-open --apply <title> <body-file>, a plain pr"}
@@ -657,7 +657,7 @@ func stackCall(args ...string) (result, error) {
 	}
 	token, err := tokenFor("codie", "gh")
 	if err != nil {
-		return result{}, &Fail{Msg: "no gh token for the codie app: " + err.Error(), Next: "x schema as"}
+		return result{}, tokenFail(asCodie, "gh", err)
 	}
 	clock := newWaitClock()
 	pause := 2 * time.Second
@@ -687,7 +687,7 @@ func stackCall(args ...string) (result, error) {
 			return got, &Fail{Refused: true, Msg: "a gh stack rebase is paused in " + where + "; finish it there with gh stack rebase --continue, or drop it with gh stack rebase --abort",
 				Next: "gh stack rebase --continue, in " + where, Log: nonBlank(got.log)}
 		case code == stackNotEnabled:
-			repo, err := repoOf(nil)
+			repo, err := repoOf(nil, "")
 			if err != nil {
 				repo, _ = mustGit("repo", "remote", "get-url", "origin")
 			}

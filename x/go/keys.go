@@ -224,6 +224,39 @@ var httpClient = &http.Client{Timeout: 30 * time.Second}
 
 /* Stores */
 
+// a store that gave no secret: what it said, and a look at it that prints none
+type storeFail struct{ said, look string }
+
+func (f *storeFail) Error() string { return f.said }
+
+// a member with no token: the next step looks at what failed, the store that did not answer or the service that minted none
+func tokenFail(who, tool string, err error) *Fail {
+	key, base := "linear-"+who+"-id", linearBase()
+	if tool == "gh" {
+		key, base = "github-"+githubApp[who]+"-id", githubBase()
+	}
+	next := keychainLook(key)
+	if store, ok := errors.AsType[*storeFail](err); ok {
+		next = store.look
+	} else if _, ok := errors.AsType[*url.Error](err); ok {
+		next = "curl -sSI " + base
+	}
+	return &Fail{Msg: "no " + tool + " token for " + who + ": " + err.Error(), Next: next}
+}
+
+func keychainLook(service string) string { return "security find-generic-password -s " + service }
+
+// the dev vault's titles alone, through the service account x reads with
+const vaultLook = "OP_SERVICE_ACCOUNT_TOKEN=$(security find-generic-password -s op-service-account-x-fleet -w) op item list --vault dev"
+
+// what a failed store command said, its exit when it said nothing
+func storeSaid(err error) string {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
+		return cmp.Or(firstNonBlank(string(exit.Stderr)), err.Error())
+	}
+	return err.Error()
+}
+
 // a secret is named `keychain:<service>:<account>` or by its 1password reference `op://…`
 type secrets interface {
 	get(name string) (string, error)
@@ -292,7 +325,7 @@ func (machineSecrets) get(name string) (string, error) {
 		cmd.Env = append(os.Environ(), "OP_SERVICE_ACCOUNT_TOKEN="+account)
 		out, err := cmd.Output()
 		if err != nil {
-			return "", fmt.Errorf("1password has no %s: %w", name, err)
+			return "", &storeFail{"1password did not read " + name + ": " + storeSaid(err), vaultLook}
 		}
 		return strings.TrimSpace(string(out)), nil
 	}
@@ -303,7 +336,12 @@ func (machineSecrets) get(name string) (string, error) {
 	}
 	out, err := exec.Command("security", args...).Output()
 	if err != nil {
-		return "", fmt.Errorf("the keychain has no %s", service)
+		// 44 is the one exit that says it is not there; a locked keychain or a refused prompt says nothing of what it holds
+		said := "the keychain did not open for " + service + ": " + storeSaid(err)
+		if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() == 44 {
+			said = "the keychain has no " + service
+		}
+		return "", &storeFail{said, keychainLook(service)}
 	}
 	return strings.TrimSpace(string(out)), nil
 }

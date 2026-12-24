@@ -32,7 +32,7 @@ func as(r *Run, args []string, _ Flags) (any, error) {
 	traced.Actor = member
 	token, err := tokenFor(member, tool)
 	if err != nil {
-		return nil, &Fail{Msg: "no " + tool + " token for " + member + ": " + err.Error(), Next: "x schema as"}
+		return nil, tokenFail(member, tool, err)
 	}
 	child := exec.Command(path, command[1:]...)
 	child.Stdin, child.Stdout, child.Stderr = os.Stdin, os.Stdout, os.Stderr

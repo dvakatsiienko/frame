@@ -39,7 +39,7 @@ const replyMutation = `mutation($thread: ID!, $body: String!) {
 
 /* Verbs */
 func ghReviewCommentsList(r *Run, args []string, flags Flags) (any, error) {
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "x gh pr-review-comments-list <pr number> --repo <owner/name>")
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func ghReviewCommentsReply(r *Run, args []string, flags Flags) (any, error) {
 		} `json:"addPullRequestReviewThreadReply"`
 	}
 	r.Wait("replying under "+id, func() {
-		err = ghGraphQL(replyMutation, map[string]any{"thread": id, "body": string(body)}, &answer)
+		err = ghGraphQL(replyMutation, map[string]any{"thread": id, "body": string(body)}, &answer, threadLook(id))
 	})
 	if err != nil {
 		return nil, err
@@ -140,7 +140,7 @@ func openThreads(repo, n string) ([]reviewThread, error) {
 				} `json:"pullRequest"`
 			} `json:"repository"`
 		}
-		if err := ghGraphQL(threadsQuery, vars, &page); err != nil {
+		if err := ghGraphQL(threadsQuery, vars, &page, "x gh pr "+n+" --repo "+repo); err != nil {
 			return nil, err
 		}
 		if page.Repository.PullRequest == nil {
@@ -198,22 +198,35 @@ func branchPr(repo string) (string, error) {
 	return strconv.Itoa(open[0].Number), nil
 }
 
-// one graphql call as the x-codie-cc app; an error github names in the answer fails it
-func ghGraphQL(query string, vars map[string]any, into any) error {
+// the last comments of a thread, which show whether a reply stands: the list verb prints a thread's first words alone
+func threadLook(id string) string {
+	return "x as codie -- gh api graphql -f query='query($id:ID!){node(id:$id){...on PullRequestReviewThread{comments(last:3){nodes{url body}}}}}' -f id=" + id
+}
+
+// one graphql call as the x-codie-cc app; an error github names in the answer fails it. look is what a failure is followed by: a
+// query's other door, a mutation's way to see what stands
+func ghGraphQL(query string, vars map[string]any, into any, look string) error {
 	var answer struct {
 		Data   json.RawMessage `json:"data"`
 		Errors []struct {
 			Message string `json:"message"`
 		} `json:"errors"`
 	}
-	if _, _, err := ghSend(asCodie, http.MethodPost, githubBase()+"/graphql", map[string]any{"query": query, "variables": vars}, &answer); err != nil {
+	target, body := githubBase()+"/graphql", map[string]any{"query": query, "variables": vars}
+	var err error
+	if strings.HasPrefix(query, "mutation") {
+		_, err = ghWrite(asCodie, http.MethodPost, target, body, &answer, look)
+	} else {
+		_, _, err = ghCall(asCodie, http.MethodPost, target, body, &answer, look)
+	}
+	if err != nil {
 		return err
 	}
 	if len(answer.Errors) > 0 {
-		return &Fail{Msg: "github's graphql answered: " + answer.Errors[0].Message, Next: "x as codie -- gh api graphql"}
+		return &Fail{Msg: "github's graphql answered: " + answer.Errors[0].Message, Next: look}
 	}
 	if err := json.Unmarshal(answer.Data, into); err != nil {
-		return &Fail{Msg: "github's graphql answered data x cannot read", Next: "x as codie -- gh api graphql"}
+		return &Fail{Msg: "github's graphql answered data x cannot read", Next: look}
 	}
 	return nil
 }

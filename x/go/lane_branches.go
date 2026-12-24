@@ -123,7 +123,7 @@ type prOfSha struct {
 
 // the prs github names for a commit; 422 is its word for one it never saw, a local one, so no pr holds it
 func prsHolding(as, slug, sha string) (prs []prOfSha, err error) {
-	status, _, err := ghSend(as, http.MethodGet, githubBase()+"/repos/"+slug+"/commits/"+sha+"/pulls", nil, &prs)
+	status, _, err := ghGet(as, githubBase()+"/repos/"+slug+"/commits/"+sha+"/pulls", &prs)
 	if status == http.StatusUnprocessableEntity {
 		return nil, nil
 	}

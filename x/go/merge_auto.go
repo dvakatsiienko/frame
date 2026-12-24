@@ -137,14 +137,14 @@ func mergeAutoForm(r *Run, args []string, flags Flags) (mergeForm, error) {
 		if word == "" {
 			return mergeForm{}, usageFail("the brake is released only on dima's typed word", releaseBrake(n))
 		}
-		repo, err := repoOf(flags)
+		repo, err := repoOf(flags, "git remote -v")
 		if err != nil {
 			return mergeForm{}, err
 		}
 		r.Open("#" + n + " " + repo)
 		return plannedForm(&mergeDecision{Repo: repo, PR: n, Decision: "release", Risky: []string{}}, nil)
 	}
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "git remote -v")
 	return mergeForm{repo: repo, pr: n, word: word}, err
 }
 

@@ -28,7 +28,7 @@ func seedTree(r *Run, tree, main string) error {
 		got, err := run(tree, nil, string(payload), "sh", hook)
 		// each failure line the hook prints says «failed»; its other line is advice for a repo with no worktree:seed
 		if err != nil || strings.Contains(got.out, "failed") {
-			return "", &Fail{Msg: "the seed hook reported a failure", Next: "sh " + hook + " < payload.json", Log: nonBlank(got.log)}
+			return "", &Fail{Msg: "the seed hook reported a failure", Next: "printf '%s' " + quote(string(payload)) + " | sh " + quote(hook), Log: nonBlank(got.log)}
 		}
 		return "unlocked, types copied, installed", nil
 	}); err != nil {

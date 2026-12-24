@@ -375,7 +375,7 @@ func ghCodieOK(args ...string) error { _, err := ghCodie(args...); return err }
 func ghRaw(args ...string) (result, error) {
 	token, err := tokenFor("codie", "gh")
 	if err != nil {
-		return result{}, &Fail{Msg: "no gh token for the codie app: " + err.Error(), Next: "x schema as"}
+		return result{}, tokenFail(asCodie, "gh", err)
 	}
 	got, _ := run("", []string{"GH_TOKEN=" + token}, "", "gh", args...)
 	return got, nil

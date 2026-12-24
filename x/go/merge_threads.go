@@ -39,9 +39,9 @@ func threadsCheck(repo, n string) (mergeCheck, error) {
 reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved path line comments(first:1){nodes{url}}}}}}}`
 	var number int
 	_, _ = fmt.Sscan(n, &number)
-	if _, _, err := ghSend(asDima, http.MethodPost, githubBase()+"/graphql", map[string]any{
+	if _, _, err := ghCall(asDima, http.MethodPost, githubBase()+"/graphql", map[string]any{
 		"query": query, "variables": map[string]any{"owner": owner, "name": name, "number": number},
-	}, &answer); err != nil {
+	}, &answer, "x gh pr "+n); err != nil {
 		return c, err
 	}
 	// github answers a graphql failure with a 200: an error or a missing pr must never read as 0 open threads

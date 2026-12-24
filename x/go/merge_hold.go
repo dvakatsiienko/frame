@@ -104,7 +104,7 @@ func holdRefusal(n, stop string) error {
 
 // --hold and --release-hold take the pr and every open layer under it, since a top's merge lands them all
 func holdPlan(r *Run, n, decision string, flags Flags) (any, error) {
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "git remote -v")
 	if err != nil {
 		return nil, err
 	}

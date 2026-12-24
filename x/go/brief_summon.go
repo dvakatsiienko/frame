@@ -309,25 +309,26 @@ func briefSummonPlan(r *Run, args []string, flags Flags) (any, error) {
 // needs: a claude call and the trusted home; a --bg start records after cc prints its job, through --session
 func summonStandingPlan(r *Run, command string, words []string, home string, record thread) (any, error) {
 	var failed []summonCheck
-	step := func(name, detail string, check func() string) {
+	step := func(name, detail, next string, check func() string) {
 		_ = r.Step(name, detail, func() (string, error) {
 			if why := check(); why != "" {
-				failed = append(failed, summonCheck{name, why, ""})
+				failed = append(failed, summonCheck{name, why, next})
 				return "1 finding", nil
 			}
 			return "ok", nil
 		})
 	}
-	step("argv", "a pane start, whose session id x picks", func() string {
+	byHand := "x brief summon --role " + standingRoleWord(record) + " --session <sid>"
+	step("argv", "a pane start, whose session id x picks", byHand, func() string {
 		if slices.Contains(words, "--bg") {
-			return "claude --bg ignores --session-id: start it, then record its session: x brief summon --role " + standingRoleWord(record) + " --session <sid>"
+			return "claude --bg ignores --session-id: start it, then record its session: " + byHand
 		}
 		return ""
 	})
 	mendHome := ""
-	step("trust", "the summon home's trust key", func() string {
+	step("trust", "the summon home's trust key", "cd "+quote(home)+" && claude", func() string {
 		if isTrusted, mend := trustOf(home); !isTrusted && mend == "" {
-			return home + " has no hasTrustDialogAccepted in ~/.claude.json"
+			return home + " has no hasTrustDialogAccepted in ~/.claude.json: start claude there once and accept its trust question"
 		} else {
 			mendHome = mend
 		}

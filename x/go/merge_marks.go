@@ -38,7 +38,7 @@ func mergedByX(api string, trailered map[string]bool, key, path string) (bool, e
 	if strings.HasPrefix(path, "/pulls/") {
 		target = &one
 	}
-	status, _, err := ghSend(asDima, http.MethodGet, api+path, nil, target)
+	status, _, err := ghGet(asDima, api+path, target)
 	switch {
 	case status == http.StatusNotFound:
 		return false, nil

@@ -25,6 +25,8 @@ type Fail struct {
 	Log    []string
 	// what the verb read before it refused, for an agent to act on
 	Data any
+	// the other side's answer never came whole, so what it did is not known (ghWrite)
+	isLost bool
 }
 
 func (f *Fail) Error() string { return f.Msg }

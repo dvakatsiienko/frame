@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
@@ -261,6 +263,7 @@ func TestGhPrRefusesBadInputWithAUsageExit(t *testing.T) {
 		"a hash-led number":   {"#7", "--repo", "o/r"},
 		"a since in prose":    {"7", "--repo", "o/r", "--since", "an hour ago"},
 		"a repo with no name": {"7", "--repo", "o"},
+		"a path to no clone":  {"7", "--repo", "/nowhere"},
 		"an unknown flag":     {"7", "--repo", "o/r", "--watch"},
 	}
 	for name, argv := range cases {
@@ -271,6 +274,46 @@ func TestGhPrRefusesBadInputWithAUsageExit(t *testing.T) {
 				t.Fatalf("exit %d after %d requests, want 2 before any:\n%s", got.code, len(auth), got.output)
 			}
 		})
+	}
+}
+
+// a read that got no answer is asked again, its query kept; a refusal stands, so the same call is never its way on
+func TestAFailedReadOffersWhatCanAnswer(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		as, path string
+		status   int
+		want     string
+	}{
+		{asCodie, "repos/o/r/pulls?state=open&head=o:b", 0, "x as codie -- gh api 'repos/o/r/pulls?state=open&head=o:b'"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusBadGateway, "x as codie -- gh api repos/o/r/pulls/7"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusNotFound, "gh api repos/o/r/pulls/7"},
+		{asDima, "repos/o/r/pulls/7", http.StatusNotFound, "gh auth status"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusForbidden, "x as codie -- gh auth status"},
+		{asCodie, "repos/o/r/pulls/7", http.StatusTooManyRequests, "x as codie -- gh api rate_limit"},
+	} {
+		if got := ghAPINext(c.as, c.path, c.status); got != c.want {
+			t.Errorf("%s, %d on %s: next %q, want %q", c.as, c.status, c.path, got, c.want)
+		}
+	}
+}
+
+// --repo takes a clone's path too, read off its origin; owner/name wins where a value reads as both
+func TestGhPrReadsTheRepoOfAClonesPath(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	gitT(t, dir, "remote", "add", "origin", "https://github.com/o/r.git")
+	if err := os.MkdirAll(filepath.Join(dir, "a/b"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	server, _ := fakeGithub(t, prPages())
+	keys := keysFixture(t, map[string]string{"keychain:x-token-gh-x-codie-cc:x": farFuture + ":ghs_coder"})
+	for value, isOR := range map[string]bool{dir: true, "./a": true, "a/b": false} {
+		got := xIn(t, dir, []string{"X_KEYS=" + keys, "X_GITHUB_URL=" + server.URL}, "gh", "pr", "7", "--repo", value)
+
+		if (got.code == 0 && got.data["repo"] == "o/r") != isOR {
+			t.Errorf("--repo %s: exit %d, want o/r read: %v\n%s", value, got.code, isOR, got.stdout)
+		}
 	}
 }
 

@@ -118,6 +118,42 @@ func TestGhReviewCommentsReplyPostsUnderTheThread(t *testing.T) {
 	}
 }
 
+// a reply whose answer was lost may stand: its next looks at the thread, and never posts the words again
+func TestGhReviewCommentsReplyLooksBeforeASecondTry(t *testing.T) {
+	t.Parallel()
+	body := t.TempDir() + "/reply.md"
+	write(t, body, "fixed\n")
+	for _, c := range []struct {
+		name, answer string
+		status       int
+		isLost       bool
+	}{
+		{"github answers 502 after the post", "bad gateway", http.StatusBadGateway, true},
+		{"the answer is cut short", `{"data":`, http.StatusOK, true},
+		{"github names an error", `{"data":null,"errors":[{"message":"Could not resolve to a node"}]}`, http.StatusOK, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(c.status)
+				_, _ = w.Write([]byte(c.answer))
+			}))
+			t.Cleanup(server.Close)
+
+			got := runReview(t, server, "gh", "pr-review-comments-reply", "PRRT_open1", "--body-file", body)
+
+			var envelope struct{ Error, Next string }
+			_ = json.Unmarshal([]byte(got.stdout), &envelope)
+			if got.code != 1 || !strings.Contains(envelope.Next, "comments(last:3)") || !strings.HasSuffix(envelope.Next, " -f id=PRRT_open1") || strings.Contains(envelope.Next, "mutation") {
+				t.Errorf("exit %d, next %q, want a look at the thread's last comments", got.code, envelope.Next)
+			}
+			if strings.Contains(envelope.Error, "may have landed") != c.isLost {
+				t.Errorf("said %q, want the lost answer named: %v", envelope.Error, c.isLost)
+			}
+		})
+	}
+}
+
 func TestGhReviewCommentsRefusesBadInputBeforeAnyCall(t *testing.T) {
 	t.Parallel()
 	for name, argv := range map[string][]string{

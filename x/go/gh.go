@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -99,7 +100,7 @@ func ghPr(r *Run, args []string, flags Flags) (any, error) {
 		}
 		since = parsed
 	}
-	repo, err := repoOf(flags)
+	repo, err := repoOf(flags, "x gh pr "+n+" --repo <owner/name>")
 	if err != nil {
 		return nil, err
 	}
@@ -222,17 +223,23 @@ func checksOf(as, base, sha string) ([]prCheck, error) {
 	return checks, nil
 }
 
-func repoOf(flags Flags) (string, error) {
-	if repo, _ := flags["repo"].(string); repo != "" {
+// repoOf is the github repo a call names: `--repo` as owner/name, or as a clone's path, else the cwd's origin
+func repoOf(flags Flags, usage string) (string, error) {
+	repo, _ := flags["repo"].(string)
+	dir := ""
+	// owner/name is a relative path too, and the slug wins
+	if repo != "" && strings.ContainsRune("/.~", rune(repo[0])) {
+		dir = expandHome(repo)
+	} else if repo != "" {
 		if !repoSlug.MatchString(repo) {
-			return "", usageFail(repo+" is not owner/name", "x gh pr <pr number> --repo dvakatsiienko/frame")
+			return "", usageFail(repo+" is neither owner/name nor a clone's path", usage)
 		}
 		return repo, nil
 	}
-	if slug := originSlugIn(""); slug != "" {
+	if slug := originSlugIn(dir); slug != "" {
 		return slug, nil
 	}
-	return "", usageFail("no github origin here to read the repo from", "x gh pr <pr number> --repo <owner/name>")
+	return "", usageFail("no github origin in "+cmp.Or(repo, "this dir")+" to read the repo from", usage)
 }
 
 // the one door to a dir's owner/name: x-mod-guard calls it on a merge line, so no mod parses a remote itself
@@ -290,7 +297,7 @@ func ghPages[T any](as, target, key string) ([]T, error) {
 		var items []T
 		if err := json.Unmarshal(raw, &items); err != nil {
 			path := strings.TrimPrefix(target, githubBase()+"/")
-			return nil, &Fail{Msg: "github answered a page x cannot read at " + path, Next: ghAPINext(as, path)}
+			return nil, &Fail{Msg: "github answered a page x cannot read at " + path, Next: ghAPINext(as, path, http.StatusOK)}
 		}
 		all = append(all, items...)
 		target = ""
@@ -302,12 +309,28 @@ func ghPages[T any](as, target, key string) ([]T, error) {
 }
 
 func ghFetch(as, target string, into any) (http.Header, error) {
-	_, header, err := ghSend(as, http.MethodGet, target, nil, into)
+	_, header, err := ghGet(as, target, into)
 	return header, err
 }
 
-// ghSend sends one github api request and answers its status too; a body goes as json, a nil into skips the answer
-func ghSend(as, method, target string, body, into any) (int, http.Header, error) {
+// ghGet is one github api read, its status answered too; a failed one may be asked again
+func ghGet(as, target string, into any) (int, http.Header, error) {
+	return ghCall(as, http.MethodGet, target, nil, into, "")
+}
+
+// ghWrite is one github api write. an answer that was lost may stand for a write that landed, and only its caller knows what shows
+// that, so each brings its look: a failed write never offers itself again
+func ghWrite(as, method, target string, body, into any, look string) (int, error) {
+	status, _, err := ghCall(as, method, target, body, into, look)
+	if fail, ok := errors.AsType[*Fail](err); ok && fail.isLost {
+		fail.Msg += "; it may have landed all the same, so look before a second try"
+	}
+	return status, err
+}
+
+// ghCall sends one github api request; a body goes as json, a nil into skips the answer. look is a failure's next, "" for a rest read,
+// which offers itself
+func ghCall(as, method, target string, body, into any, look string) (int, http.Header, error) {
 	token, err := githubToken(as)
 	if err != nil {
 		return 0, nil, err
@@ -325,16 +348,20 @@ func ghSend(as, method, target string, body, into any) (int, http.Header, error)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	path := strings.TrimPrefix(req.URL.Path, "/")
+	asked := path
+	if req.URL.RawQuery != "" {
+		asked += "?" + req.URL.RawQuery
+	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return 0, nil, &Fail{Msg: "github is unreachable: " + err.Error(), Next: ghAPINext(as, path)}
+		return 0, nil, &Fail{Msg: "github is unreachable: " + err.Error(), Next: cmp.Or(look, ghAPINext(as, asked, 0)), isLost: true}
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
+	next := cmp.Or(look, ghAPINext(as, asked, resp.StatusCode))
 	switch {
 	case resp.StatusCode == http.StatusNotFound && as == asCodie:
-		return resp.StatusCode, nil, &Fail{Msg: "github answered 404 for " + path + " — no such pr, or the codie app is not installed on the repo",
-			Next: ghAPINext(as, path)}
+		return resp.StatusCode, nil, &Fail{Msg: "github answered 404 for " + path + " — no such pr, or the codie app is not installed on the repo", Next: next}
 	case resp.StatusCode >= 300:
 		var said struct {
 			Message string `json:"message"`
@@ -344,11 +371,11 @@ func ghSend(as, method, target string, body, into any) (int, http.Header, error)
 		if said.Message != "" {
 			msg += ": " + said.Message
 		}
-		return resp.StatusCode, nil, &Fail{Msg: msg, Next: ghAPINext(as, path), Log: nonBlank(string(raw))}
+		return resp.StatusCode, nil, &Fail{Msg: msg, Next: next, Log: nonBlank(string(raw)), isLost: resp.StatusCode >= http.StatusInternalServerError}
 	}
 	if into != nil {
 		if err := json.Unmarshal(raw, into); err != nil {
-			return resp.StatusCode, nil, &Fail{Msg: "github answered json x cannot read at " + path, Next: ghAPINext(as, path)}
+			return resp.StatusCode, nil, &Fail{Msg: "github answered json x cannot read at " + path, Next: next, isLost: true}
 		}
 	}
 	return resp.StatusCode, resp.Header, nil
@@ -358,7 +385,7 @@ func ghSend(as, method, target string, body, into any) (int, http.Header, error)
 func githubToken(as string) (string, error) {
 	token, err := tokenFor(as, "gh")
 	if err != nil {
-		return "", &Fail{Msg: "no gh token for the " + as + " app: " + err.Error(), Next: "x schema as"}
+		return "", tokenFail(as, "gh", err)
 	}
 	if token != "" {
 		return token, nil
@@ -370,11 +397,22 @@ func githubToken(as string) (string, error) {
 	return got.out, nil
 }
 
-func ghAPINext(as, path string) string {
+// the way on from a failed read: github down, or an answer cut short, is asked again; a refusal stands, so it gets another look. dima's
+// login tells a pr that is not there from an app that is not installed
+func ghAPINext(as, path string, status int) string {
+	wrap := ""
 	if as == asCodie {
-		return "x as codie -- gh api " + path
+		wrap = "x as codie -- "
 	}
-	return "gh api " + path
+	switch {
+	case status == http.StatusNotFound && as == asCodie:
+		return "gh api " + quote(path)
+	case status == http.StatusTooManyRequests:
+		return wrap + "gh api rate_limit"
+	case status >= http.StatusBadRequest && status < http.StatusInternalServerError:
+		return wrap + "gh auth status"
+	}
+	return wrap + "gh api " + quote(path)
 }
 
 /* Board */

@@ -67,10 +67,10 @@ func mergeAuto(r *Run, _ []string, _ Flags, plan any) (any, error) {
 			Sha string `json:"sha"`
 		}
 		// the sha pins the merge to the head the checks read: a push since makes github refuse it
-		status, _, err := ghSend(asDima, http.MethodPut, api+"/pulls/"+d.PR+"/merge", map[string]string{
+		status, err := ghWrite(asDima, http.MethodPut, api+"/pulls/"+d.PR+"/merge", map[string]string{
 			"sha": d.Head, "merge_method": "squash", "commit_title": d.title + " (#" + d.PR + ")",
 			"commit_message": strings.TrimSpace(d.body) + "\n\n" + mergeTrailers(d),
-		}, &merged)
+		}, &merged, "x gh pr "+d.PR+" --repo "+d.Repo)
 		// every check passed, so a moved branch is github seeing what changed since the read: a fresh run reads it again;
 		// any other refusal (a draft or a rule, under the override) stays github's own, since a rerun meets it again
 		if refused, ok := errors.AsType[*Fail](err); ok && (status == http.StatusMethodNotAllowed || status == http.StatusConflict) && strings.Contains(refused.Msg, "was modified") {
@@ -95,7 +95,7 @@ func mergeAuto(r *Run, _ []string, _ Flags, plan any) (any, error) {
 
 func releaseBrakeApply(r *Run, d *mergeDecision, api string) (any, error) {
 	if err := r.Step("brake", "removing the "+brakeLabel+" label, on dima's typed word", func() (string, error) {
-		status, _, err := ghSend(asDima, http.MethodDelete, api+"/issues/"+d.PR+"/labels/"+brakeLabel, nil, nil)
+		status, err := ghWrite(asDima, http.MethodDelete, api+"/issues/"+d.PR+"/labels/"+brakeLabel, nil, nil, labelsLook(d.Repo, d.PR))
 		if err != nil && status != http.StatusNotFound {
 			return "", err
 		}
@@ -119,6 +119,10 @@ func releaseBrakeApply(r *Run, d *mergeDecision, api string) (any, error) {
 	}
 	r.Done("brake released on #"+d.PR, "")
 	return d, nil
+}
+
+func labelsLook(repo, n string) string {
+	return "gh pr view " + n + " --repo " + repo + " --json labels"
 }
 
 // a hold set since the plan read
@@ -145,7 +149,7 @@ func mergeLayered(d *mergeDecision, api string) (string, error) {
 	}
 	// before the merge, so a stack that lands always wears it; a label on a pr that then fails to merge is harmless
 	for n := range d.heads {
-		if _, _, err := ghSend(asDima, http.MethodPost, api+"/issues/"+n+"/labels", map[string][]string{"labels": {mergedLabel}}, nil); err != nil {
+		if _, err := ghWrite(asDima, http.MethodPost, api+"/issues/"+n+"/labels", map[string][]string{"labels": {mergedLabel}}, nil, labelsLook(d.Repo, n)); err != nil {
 			return "", err
 		}
 	}

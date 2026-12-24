@@ -1476,9 +1476,9 @@
       ],
       "flags": {
         "repo": {
-          "description": "owner/name; the cwd's origin remote when absent",
+          "description": "owner/name, or a clone's path (it starts with /, . or ~) whose origin is read; the cwd's when absent",
           "type": "string",
-          "value": "owner/name"
+          "value": "owner/name|path"
         },
         "since": {
           "description": "only comments newer than this RFC 3339 time; a read's `read` field is the next poll's value",
@@ -1503,9 +1503,9 @@
       ],
       "flags": {
         "repo": {
-          "description": "owner/name; the cwd's origin remote when absent",
+          "description": "owner/name, or a clone's path (it starts with /, . or ~) whose origin is read; the cwd's when absent",
           "type": "string",
-          "value": "owner/name"
+          "value": "owner/name|path"
         }
       },
       "name": "gh pr-review-comments-list",

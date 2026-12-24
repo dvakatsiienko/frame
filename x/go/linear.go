@@ -99,7 +99,7 @@ func gql(actor, query string, vars map[string]any) (map[string]json.RawMessage, 
 func post(actor, query string, vars map[string]any) ([]byte, int, error) {
 	token, err := tokenFor(actor, "linear")
 	if err != nil {
-		return nil, 0, &Fail{Msg: "no linear token for " + actor + ": " + err.Error(), Next: "x schema as"}
+		return nil, 0, tokenFail(actor, "linear", err)
 	}
 	traced.Actor = actor
 	body, _ := json.Marshal(map[string]any{"query": query, "variables": vars})
@@ -438,7 +438,7 @@ func saveUploads(actor string, issues []rawIssue, dir string) ([]savedFile, erro
 	}
 	token, err := tokenFor(actor, "linear")
 	if err != nil {
-		return nil, &Fail{Msg: "no linear token for " + actor + ": " + err.Error(), Next: "x schema as"}
+		return nil, tokenFail(actor, "linear", err)
 	}
 	saved := []savedFile{}
 	for _, issue := range issues {

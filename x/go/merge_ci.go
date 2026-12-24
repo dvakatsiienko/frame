@@ -15,7 +15,7 @@ func ciCheck(api, base, head string) (mergeCheck, error) {
 			Context string `json:"context"`
 		} `json:"checks"`
 	}
-	status, _, err := ghSend(asDima, http.MethodGet, api+"/branches/"+base+"/protection/required_status_checks", nil, &protection)
+	status, _, err := ghGet(asDima, api+"/branches/"+base+"/protection/required_status_checks", &protection)
 	if err != nil && status != http.StatusNotFound {
 		return c, err
 	}

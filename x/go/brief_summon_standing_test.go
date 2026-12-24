@@ -48,7 +48,14 @@ func TestBriefSummonRecordsABgThreadByItsSessionID(t *testing.T) {
 	got := w.summonStanding(t, "coordinator", env, "--role", "adviser", "--session", "sid-crow")
 	show := xIn(t, t.TempDir(), env, "thread", "show", "sid-crow")
 
-	if bg.code != 1 || !strings.Contains(bg.stdout, "--session <sid>") {
+	write(t, filepath.Join(w.home, ".claude.json"), `{"projects":{}}`)
+	untrusted := w.summonStanding(t, "coordinator", env, "--role", "adviser", paneArgv(w, "🐦‍⬛ crow"))
+
+	// the same summon is refused again until the trust question is answered there
+	if untrusted.code != 1 || untrusted.next != "cd "+w.repo+" && claude" || !strings.Contains(untrusted.stdout, "accept its trust question") {
+		t.Errorf("an untrusted home: exit %d, next %q, want claude started there once\n%s", untrusted.code, untrusted.next, untrusted.stdout)
+	}
+	if bg.code != 1 || bg.next != "x brief summon --role adviser --session <sid>" {
 		t.Errorf("a --bg argv: exit %d, want a refusal naming the --session form:\n%s", bg.code, bg.stdout)
 	}
 	if got.code != 0 || show.code != 0 || show.data["display"] != "🐦‍⬛ crow" || show.data["role"] != "adviser" {

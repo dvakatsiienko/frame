@@ -42,7 +42,7 @@ func verifyTree(r *Run, args []string, flags Flags) (any, error) {
 	var name string
 	var resolve func() (string, error)
 	if match := pr; match != nil {
-		repo, err := repoOf(flags)
+		repo, err := repoOf(flags, "git remote -v")
 		if err != nil {
 			return nil, err
 		}

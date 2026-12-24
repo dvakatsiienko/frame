@@ -637,6 +637,7 @@
   - when it runs
   - then the command runs with that member's token in its own env only (`LINEAR_API_KEY`, `GH_TOKEN`); its output and exit code are the call's, with no envelope
   - then the trace line names the actor; no token reaches x's stdout, stderr or the trace
+  - given a keychain or a 1password that did not open, then the refusal says so with the store's own words, and `next` is a look that prints no secret; «has no» is the keychain's own answer alone (FRM-785)
   - given an unknown member, a tool x holds no token for, or no command, then exit 2 and one line
   - decision: a top-level verb, not under `linear` — identity crosses families (linear, gh), the same reading as `schema` and `stats` (FRM-344)
 - ✅ an app token is minted once and reused until it nears expiry
@@ -648,7 +649,7 @@
 ## gh — github reads
 
 - ✅ `x gh pr <n>` reads a pr's checks and its three comment feeds in one call
-  - given a pr number, and `--repo <owner/name>` or a cwd whose origin is on github
+  - given a pr number, and `--repo`, as owner/name or a clone's path, or a cwd whose origin is on github
   - when it runs
   - then one envelope holds the head, every check by its latest state, and the three feeds (`comments`, `reviews`, `reviewComments`), each newest first, each comment as author, `path:line` when it has one, and body; a line comment whose line left the diff is marked `outdated`
   - then its `mergeState` is github's mergeable state; a `dirty` pr (a conflict with its base) draws a 🔴 line naming `x lane merge-main` on the board (FRM-572, #161 sat conflicted two hours)
@@ -656,13 +657,14 @@
   - given `--since <RFC 3339 time>`, then only comments from that second on print; a comment's time is its last edit, so a verdict edited into an old comment counts
   - then its `read` field, github's own clock before the feeds were read, is the next poll's `--since`: a poll loop misses no comment and repeats at most one second's
   - given an agent env, then json; `--board` draws the human view
-  - given a pr number that is not digits, a `--since` that is not RFC 3339 or a repo that is not owner/name, then exit 2 before any request
+  - given a pr number that is not digits, a `--since` that is not RFC 3339 or a repo that is neither owner/name nor a clone's path, then exit 2 before any request
   - decision: reads go over the rest api as the x-codie-cc app, never through the `gh` binary — the tests run against a local fixture server; writes keep `x as codie -- gh` (FRM-364), bar the thread reply below
 - ⬜ `x gh pr-review-comments-list [n]` and `x gh pr-review-comments-reply <id>` answer a reviewer's inline thread by its id (FRM-414)
   - given a pr with open and resolved review threads, when the list runs, then only the open ones print, each with its id, file, line and first words, in github's order; a thread whose line left the diff is marked `outdated` at its old line
   - given no pr number, then it reads the open pr of the cwd's branch
   - given a thread id and `--body-file <file>`, when the reply runs, then the body posts byte for byte under that thread, outright, never as a pending review, and the envelope holds its url
   - given a pr that is not digits, an id that is not a `PRRT_` thread, or a body file missing or blank, then exit 2 before any request
+  - given a reply whose answer was lost (no answer, a 5xx, one cut short), then it says the reply may have landed and `next` reads the thread's last comments; a github write is never its own next, and a read that github refused gets another look than the same call (FRM-785)
   - decision: both go over github's graphql review threads as the x-codie-cc app, since the rest comments feed carries no resolved state, so the list and the reply share one id kind
 - ⬜ `x gh repo-slug [dir]` prints a dir's github owner/name, the one remote parse x-mod-guard calls on a merge line (FRM-570)
   - given an origin as ssh, https or an `insteadOf` alias, then it prints `owner/name` off the configured url or the rewritten one, with no network
