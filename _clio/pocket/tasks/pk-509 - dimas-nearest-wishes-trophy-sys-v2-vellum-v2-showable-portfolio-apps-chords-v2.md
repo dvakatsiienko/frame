@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-23T22:35:44Z'
+updated_date: '2026-12-24T09:36:11Z'
 field_updated_at:
-  content: '2026-12-23T22:35:44.958Z'
+  content: '2026-12-24T09:36:11.756Z'
 labels:
   - m
 dependencies: []
@@ -56,4 +56,6 @@ his four nearest wishes and his go of 24 Dec 00:11; the source for his bigger pl
 - 24 Dec 00:15, how it runs: his W8 and W18 start the plan with his tweaks. chords: no code, only homework for the grill. trophy-sys: homework for the revisit; its wisps, then chords', only when a lane would stand still. no designer before his word
 
 - 24 Dec 00:32, the homework for his planning: trophy-sys ~/frame/.scratch/dima-planning/trophy-apps.md (three strongest: «what next» as home, a want-to-buy list with its own price log, the unopened pile), chords ~/frame/.scratch/dima-planning/chords-hotkeys.md (my pick: close, unless one Raycast export per rebind is fine to him); atelier's showcase is BYT-123, signed
+
+- PK-509:W19 (2026-12-24 11:34, dima): I want to change the look of trophy-sys anyway: the terminal, retro theme is a very popular AI-favourite slop theme.
 <!-- SECTION:NOTES:END -->

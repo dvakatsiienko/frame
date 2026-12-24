@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-23T10:14:30Z'
+updated_date: '2026-12-24T09:36:11Z'
 field_updated_at:
-  content: '2026-12-23T10:14:30.641Z'
+  content: '2026-12-24T09:36:11.466Z'
 labels:
   - s
   - clio-main
@@ -33,4 +33,5 @@ Answered 2026-12-22T06:02:52Z
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+- PK-349:W3300 (2026-12-24 11:30, dima): I am here. Do not blow me up with info, please: I see a bunch of updates. Two updates at a time, please.
 <!-- SECTION:NOTES:END -->
