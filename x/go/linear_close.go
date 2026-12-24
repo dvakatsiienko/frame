@@ -13,14 +13,19 @@ import (
 // done-test line a line of its own: crow's catch, four bad closes on 3 Dec. here a verdict is the id
 // standing in the closing word; where a ticket is named beside it, linear_close_homes.go reads it too
 
+const (
+	fleetName = `(?:dima|clio|wing|tilde|codie|sixth sense|crow|duet|wishkeeper)\b`
+	stampDay  = `(?:\d{4}-\d\d-\d\d|\d{1,2} [A-Z][a-z]{2})\b`
+)
+
 var (
 	// an id in the closing word, alone or the first of a range: `W3`, `FRM-8:W1`, `W1–W4`, `FRM-5:W1–3`, its ticket plain or as the
 	// link linear makes of it, `[FRM-8](…):W1`
 	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:(?:–|—|-|\.\.|…)W?(\d+)\b|\s?(?:–|—|-|\.\.|…)\s?W(\d+)\b)?`)
-	// a wish line of the ticket's own, wherever it stands: `* W3 (24 Dec, dima): …`, `**FRM-8:W3 (…`
-	ownWish = regexp.MustCompile(`^\s*(?:(?:[*+-]|\d+[.)])\s+\**|\*\*)(?:\[?((?:FRM|BYT)-\d+)\]?(?:\([^)\s]*\))?:)?W(\d+) \(`)
-	// how a wish line's stamp opens: a day, dima, somebody and a day, or the id it had before
-	wishStamp = regexp.MustCompile(`^(?:\pL[^,()]{0,30}, (?:\d{4}-\d\d-\d\d|\d{1,2} [A-Z][a-z]{2})\b|\d{4}-\d\d-\d\d\b|\d{1,2} [A-Z][a-z]{2}\b|dima\b|(?:was|from) (?:PK|FRM|BYT)-\d)`)
+	// a wish line of the ticket's own, wherever it stands: `* W3 (24 Dec, dima): …`, `**FRM-8:W3 (…`, `* [ ] **W3–W5** (…`
+	ownWish = regexp.MustCompile(`^\s*(?:(?:[*+-]|\d+[.)])\s+(?:\[[ xX]\]\s+)?\**|\*\*)(?:\[?((?:FRM|BYT)-\d+)\]?(?:\([^)\s]*\))?:)?W(\d+)(?:\s?[–—-]\s?W?(\d+))?\** \(`)
+	// how a wish line's stamp opens: dima, a day and who said it either way round, or the id it had before. a day alone is a note of progress
+	wishStamp = regexp.MustCompile(`^(?:dima\s*[,)]|` + fleetName + `, ` + stampDay + `|` + stampDay + `[^,()]{0,12}, ` + fleetName + `|(?:was|from) (?:PK|FRM|BYT)-\d)`)
 	bulletRow = regexp.MustCompile(`^\s*(?:[*+-]|\d+[.)])\s+`)
 )
 
@@ -82,8 +87,14 @@ func ownWishes(id, body string) (names []string) {
 // wishHolders counts the lines that hold each number: one in the wish part, or one with a stamp anywhere. a line of another part that
 // names a wish again, `W1 (the door): built`, holds none, unless the number has no such line at all
 func wishHolders(id, body string) map[string]int {
-	wish, holders, unstamped := sectionAt(body, "wish"), map[string]int{}, map[string]int{}
+	wish, holders, unstamped, seen := sectionAt(body, "wish"), map[string]int{}, map[string]int{}, map[string]bool{}
 	eachOwnWish(id, body, func(i int, name, inParens string) {
+		// the same line noted a second time is the same wish
+		if copied := name + " " + strings.TrimSpace(inParens); seen[copied] {
+			return
+		} else {
+			seen[copied] = true
+		}
 		if slices.Contains(wish, i) || wishStamp.MatchString(inParens) {
 			holders[name]++
 		} else {
@@ -103,19 +114,62 @@ func eachOwnWish(id, body string, found func(line int, name, inParens string)) {
 		if at == nil || at[2] >= 0 && line[at[2]:at[3]] != id || fenced[i] || slices.Contains(closing, i) {
 			continue
 		}
-		found(i, "W"+line[at[4]:at[5]], line[at[1]:])
+		to := ""
+		if at[6] >= 0 {
+			to = line[at[6]:at[7]]
+		}
+		for _, wish := range wishRange(id, line[at[4]:at[5]], to) {
+			found(i, strings.TrimPrefix(wish, id+":"), line[at[1]:])
+		}
 	}
 }
 
-// verdictLines is the closing word with nothing struck out or shown in a fence: what a verdict may stand in
+// where a strike stood
+const struckOut = "\x00"
+
+// verdictLines is the closing word with nothing shown in a fence or a quote, a mark where something was struck out: what a verdict may
+// stand in
 func verdictLines(body string) []string {
-	return strings.Split(withoutStruck(strings.Join(section(outsideFences(body), "closing word"), "\n")), "\n")
+	lines := section(outsideFences(body), "closing word")
+	for i, line := range lines {
+		if strings.HasPrefix(strings.TrimSpace(line), ">") {
+			lines[i] = ""
+		}
+	}
+	return strings.Split(struckBy(strings.Join(lines, "\n"), struckOut), "\n")
+}
+
+// answeredIDs is every wish id the closing word names. where a strike stands beside it, only a verdict right after the id counts: any
+// other word there may be what is left of the struck one
+func answeredIDs(id string, closing []string) map[string]bool {
+	answered := map[string]bool{}
+	for _, item := range closingItems(closing) {
+		for at := 0; at < len(item); {
+			ids, end := idRun(id, item[at:])
+			if ids == nil {
+				break
+			}
+			// what stands right before the id, past the verdict of the one ahead of it
+			ahead := item[at : at+wishCited.FindStringIndex(item[at:])[0]]
+			ahead = ahead[strings.LastIndexAny(ahead, "·;,|")+1:]
+			at += end
+			part := upToNextWish(item[at:])
+			left := strings.ReplaceAll(part, struckOut, "")
+			if strings.Contains(ahead+part, struckOut) && !ownVerdict.MatchString(left) && !labelledVerdict.MatchString(left) && !moveNext.MatchString(left) {
+				continue
+			}
+			for _, wish := range ids {
+				answered[wish] = true
+			}
+		}
+	}
+	return answered
 }
 
 // closeGaps reads what a close still owes: every wish id the closing word never names, and how many done-test lines it has no line for
 func closeGaps(id, body string) closeGap {
 	closing, closingAt := verdictLines(body), sectionAt(body, "closing word")
-	cited := citedIDs(id, strings.Join(closing, "\n"))
+	cited := answeredIDs(id, closing)
 	var gap closeGap
 	for _, wish := range wishIDs(id, strings.Join(section(body, "wish"), "\n")) {
 		if name := strings.TrimPrefix(wish, id+":"); !cited[wish] && !slices.Contains(gap.wishes, name) {

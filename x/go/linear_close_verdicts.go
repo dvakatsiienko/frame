@@ -70,7 +70,9 @@ var (
 
 // withoutStruck drops what is struck out: a strike runs to the next mark, one lone ~ inside it, over a line its bullet wrapped too, never
 // past a blank line or into the next bullet, heading or row
-func withoutStruck(text string) string {
+func withoutStruck(text string) string { return struckBy(text, "") }
+
+func struckBy(text, mark string) string {
 	var blocks []string
 	for i, line := range strings.Split(text, "\n") {
 		opens := strings.TrimSpace(line) == "" || bulletRow.MatchString(line) || anyBlock.MatchString(line)
@@ -81,7 +83,7 @@ func withoutStruck(text string) string {
 		}
 	}
 	for i := range blocks {
-		blocks[i] = struckText.ReplaceAllString(blocks[i], "")
+		blocks[i] = struckText.ReplaceAllString(blocks[i], mark)
 	}
 	return strings.Join(blocks, "\n")
 }

@@ -445,7 +445,11 @@ func recordLanding(flags Flags, u updateEvent) {
 	} else {
 		u.NoWords = true
 	}
-	if err := appendEvents(landingsPath(), u); err != nil {
+	err := updatesEnvOf()
+	if err == nil {
+		err = appendEvents(landingsPath(), u)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "warning: the landing's own record was not written: "+err.Error())
 	}
 }
