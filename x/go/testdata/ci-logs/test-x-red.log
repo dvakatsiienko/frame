@@ -1,0 +1,82 @@
+﻿2026-12-24T04:07:56.7652223Z ##[group]Run actions/setup-go@v7
+2026-12-24T04:07:56.7652408Z with:
+2026-12-24T04:07:56.7652543Z   go-version-file: x/go/go.mod
+2026-12-24T04:07:56.7652698Z   check-latest: false
+2026-12-24T04:07:56.7654329Z   token: ***
+2026-12-24T04:07:56.7654448Z   cache: true
+2026-12-24T04:07:56.7654572Z env:
+2026-12-24T04:07:56.7654691Z   DO_NOT_TRACK: 1
+2026-12-24T04:07:56.7654861Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-24T04:07:56.7655054Z ##[endgroup]
+2026-12-24T04:07:56.8510775Z ##[group]Installed version
+2026-12-24T04:07:57.4296756Z ##[group]Run list=$(grep -rhoE '^func Test[A-Z][A-Za-z0-9_]*' --include='*_test.go' x/go | cut -c6- | sort | awk 'NR % 2' | paste -sd '|' -)
+2026-12-24T04:07:57.4297294Z [36;1mlist=$(grep -rhoE '^func Test[A-Z][A-Za-z0-9_]*' --include='*_test.go' x/go | cut -c6- | sort | awk 'NR % 2' | paste -sd '|' -)[0m
+2026-12-24T04:07:57.4297632Z [36;1mbun run x-go:test -run "^($list)\$"[0m
+2026-12-24T04:07:57.4331735Z shell: /usr/bin/bash -e {0}
+2026-12-24T04:07:57.4331890Z env:
+2026-12-24T04:07:57.4332015Z   DO_NOT_TRACK: 1
+2026-12-24T04:07:57.4332188Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+2026-12-24T04:07:57.4332385Z   GOTOOLCHAIN: local
+2026-12-24T04:07:57.4332521Z ##[endgroup]
+2026-12-24T04:07:57.5171078Z go: downloading charm.land/bubbles/v2 v2.2.2
+2026-12-24T04:07:57.5800180Z go: downloading charm.land/bubbletea/v2 v2.4.1
+2026-12-24T04:07:57.7202205Z go: downloading charm.land/fang/v2 v2.1.0
+2026-12-24T04:07:57.7202737Z go: downloading charm.land/glamour/v2 v2.1.0
+2026-12-24T04:07:57.7747829Z go: downloading charm.land/huh/v2 v2.0.3
+2026-12-24T04:07:57.7923501Z go: downloading charm.land/lipgloss/v2 v2.1.1
+2026-12-24T04:07:57.7928340Z go: downloading charm.land/log/v2 v2.0.1
+2026-12-24T04:07:57.9406938Z go: downloading github.com/charmbracelet/x/ansi v0.12.1
+2026-12-24T04:07:57.9833958Z go: downloading github.com/charmbracelet/x/term v0.2.2
+2026-12-24T04:07:57.9860951Z go: downloading github.com/spf13/cobra v1.10.2
+2026-12-24T04:07:57.9963157Z go: downloading github.com/spf13/pflag v1.1.0
+2026-12-24T04:07:58.0082449Z go: downloading go.yaml.in/yaml/v3 v3.0.6
+2026-12-24T04:07:58.0199309Z go: downloading golang.org/x/text v0.44.0
+2026-12-24T04:07:58.7410994Z go: downloading github.com/creack/pty v1.1.24
+2026-12-24T04:07:59.0259008Z go: downloading github.com/atotto/clipboard v0.1.4
+2026-12-24T04:07:59.0598149Z go: downloading github.com/mattn/go-runewidth v0.0.31
+2026-12-24T04:07:59.0862449Z go: downloading github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06
+2026-12-24T04:07:59.0989108Z go: downloading github.com/charmbracelet/colorprofile v0.4.3
+2026-12-24T04:07:59.1393893Z go: downloading github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94
+2026-12-24T04:07:59.1724264Z go: downloading github.com/lucasb-eyer/go-colorful v1.4.1
+2026-12-24T04:07:59.1839040Z go: downloading github.com/muesli/cancelreader v0.2.2
+2026-12-24T04:07:59.2239001Z go: downloading golang.org/x/sys v0.51.0
+2026-12-24T04:07:59.3735463Z go: downloading charm.land/tone v0.2.0
+2026-12-24T04:07:59.4074793Z go: downloading github.com/muesli/mango-cobra v1.3.0
+2026-12-24T04:07:59.4323244Z go: downloading github.com/muesli/roff v0.1.0
+2026-12-24T04:07:59.4615832Z go: downloading github.com/yuin/goldmark v1.8.5
+2026-12-24T04:07:59.5148186Z go: downloading github.com/yuin/goldmark-emoji v1.0.5
+2026-12-24T04:07:59.5641260Z go: downloading github.com/alecthomas/chroma/v2 v2.14.0
+2026-12-24T04:07:59.7104831Z go: downloading github.com/charmbracelet/x/exp/slice v0.0.0-20250327172914-2fdc97757edf
+2026-12-24T04:07:59.7105764Z go: downloading github.com/microcosm-cc/bluemonday v1.0.27
+2026-12-24T04:07:59.7106437Z go: downloading github.com/srwiley/oksvg v0.0.0-20221011165216-be6e8873101c
+2026-12-24T04:07:59.7488521Z go: downloading github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef
+2026-12-24T04:07:59.7727159Z go: downloading golang.org/x/image v0.45.0
+2026-12-24T04:08:00.1582199Z go: downloading github.com/catppuccin/go v0.2.0
+2026-12-24T04:08:00.1586147Z go: downloading github.com/charmbracelet/x/exp/ordered v0.1.0
+2026-12-24T04:08:00.1761713Z go: downloading github.com/charmbracelet/x/exp/strings v0.0.0-20240722160745-212f7b056ed0
+2026-12-24T04:08:00.1772587Z go: downloading github.com/mitchellh/hashstructure/v2 v2.0.2
+2026-12-24T04:08:00.2171742Z go: downloading github.com/go-logfmt/logfmt v0.6.1
+2026-12-24T04:08:00.2874952Z go: downloading github.com/clipperhouse/displaywidth v0.11.0
+2026-12-24T04:08:00.3147520Z go: downloading github.com/clipperhouse/uax29/v2 v2.7.0
+2026-12-24T04:08:00.9726425Z go: downloading github.com/xo/terminfo v1.3.1
+2026-12-24T04:08:01.0280152Z go: downloading github.com/bits-and-blooms/bitset v1.24.6
+2026-12-24T04:08:01.0285928Z go: downloading github.com/charmbracelet/x/termios v0.1.1
+2026-12-24T04:08:01.0290385Z go: downloading github.com/charmbracelet/x/windows v0.2.2
+2026-12-24T04:08:01.0300113Z go: downloading golang.org/x/sync v0.25.0
+2026-12-24T04:08:01.0701772Z go: downloading github.com/muesli/mango v0.2.0
+2026-12-24T04:08:01.0702643Z go: downloading github.com/muesli/mango-pflag v0.2.0
+2026-12-24T04:08:01.0819995Z go: downloading github.com/dlclark/regexp2 v1.11.0
+2026-12-24T04:08:01.0957042Z go: downloading github.com/aymerick/douceur v0.2.0
+2026-12-24T04:08:01.1020970Z go: downloading golang.org/x/net v0.64.0
+2026-12-24T04:08:01.2192062Z go: downloading github.com/dustin/go-humanize v1.1.0
+2026-12-24T04:08:01.3853861Z go: downloading github.com/gorilla/css v1.0.1
+2026-12-24T04:09:45.9048848Z x: sid-clio holds no coordinator record, so its name "🦉 clio" seats it (the name fallback); run the backfill
+2026-12-24T04:09:45.9049490Z --- FAIL: TestALandingNamesATreeThatStayed (0.00s)
+2026-12-24T04:09:45.9050362Z     --- FAIL: TestALandingNamesATreeThatStayed/half_removed,_so_git_lists_it_no_more (0.53s)
+2026-12-24T04:09:45.9051416Z         lane_tree_process_test.go:157: exit 0, one false, two true: want the second kept, left to name it
+2026-12-24T04:09:45.9062612Z FAIL
+2026-12-24T04:09:45.9062767Z FAIL	x	77.507s
+2026-12-24T04:09:45.9062907Z FAIL
+2026-12-24T04:09:46.1981950Z ##[error]Process completed with exit code 1.
+2026-12-24T04:09:46.2064759Z Post job cleanup.
+2026-12-24T04:09:46.3201644Z Pruning is unnecessary.

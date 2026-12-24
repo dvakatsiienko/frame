@@ -1452,6 +1452,10 @@
           "type": "string",
           "value": "owner/name|path"
         },
+        "rerun": {
+          "description": "start the failed actions jobs of the pr's current head again, as dima's gh login, since codie's app may not; nothing on a green or a still running head",
+          "type": "boolean"
+        },
         "since": {
           "description": "only comments newer than this: a span back (90m, 2h, 3d), a date or a time, local unless it names its zone; a read's `read` field is the next poll's value",
           "type": "string",
@@ -1460,9 +1464,9 @@
       },
       "name": "gh pr",
       "needsApply": false,
-      "purpose": "read a pr's checks and its three comment feeds in one call, newest first; deploy-bot comments never print",
+      "purpose": "read a pr's checks, a red job's failing lines and its three comment feeds in one call, newest first",
       "touches": [
-        "github's rest api ($X_GITHUB_URL in tests), as the x-codie-cc app"
+        "github's rest api ($X_GITHUB_URL in tests), as the x-codie-cc app; --rerun starts jobs as dima's gh login"
       ]
     },
     {
@@ -1499,6 +1503,10 @@
           "description": "the reply, markdown, sent byte for byte",
           "type": "string",
           "value": "file"
+        },
+        "close": {
+          "description": "close the thread once the reply is posted",
+          "type": "boolean"
         }
       },
       "name": "gh pr-review-comments-reply",

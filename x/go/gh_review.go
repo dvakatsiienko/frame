@@ -37,6 +37,31 @@ const replyMutation = `mutation($thread: ID!, $body: String!) {
   addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $thread, body: $body }) { comment { url } }
 }`
 
+const closeMutation = `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`
+
+func closeThreadLine(id string) string {
+	return "x as codie -- gh api graphql -f query=" + quote(closeMutation) + " -f id=" + id
+}
+
+// the reply stands by now, so a failure says so, and its way on closes alone; closing a closed thread changes nothing
+func closeThread(id, reply string) error {
+	var answer struct {
+		ResolveReviewThread struct {
+			Thread struct {
+				IsResolved bool `json:"isResolved"`
+			} `json:"thread"`
+		} `json:"resolveReviewThread"`
+	}
+	err := ghGraphQL(closeMutation, map[string]any{"id": id}, &answer, closeThreadLine(id))
+	why := "github left it open"
+	if err != nil {
+		why = oneLine(err.Error())
+	} else if answer.ResolveReviewThread.Thread.IsResolved {
+		return nil
+	}
+	return &Fail{Msg: "the reply is posted, " + reply + ", and the thread did not close: " + why, Next: closeThreadLine(id)}
+}
+
 /* Verbs */
 func ghReviewCommentsList(r *Run, args []string, flags Flags) (any, error) {
 	repo, err := repoOf(flags, "x gh pr-review-comments-list <pr number> --repo <owner/name>")
@@ -99,8 +124,16 @@ func ghReviewCommentsReply(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	link := answer.AddPullRequestReviewThreadReply.Comment.URL
-	r.Done("replied: "+link, "x gh pr-review-comments-list")
-	return ordered{{"thread", id}, {"url", link}}, nil
+	said, done := "replied: "+link, ordered{{"thread", id}, {"url", link}}
+	if flags["close"] == true {
+		r.Wait("closing "+id, func() { err = closeThread(id, link) })
+		if err != nil {
+			return nil, err
+		}
+		said, done = said+", the thread closed", append(done, kv{"closed", true})
+	}
+	r.Done(said, "x gh pr-review-comments-list")
+	return done, nil
 }
 
 /* Github */

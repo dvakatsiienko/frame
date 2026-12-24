@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -182,7 +183,7 @@ func TestGhPrNamesEachCheckByItsLatestState(t *testing.T) {
 		t.Fatalf("checks %+v, want %+v", got.data.Checks, want)
 	}
 	for i := range want {
-		if got.data.Checks[i] != want[i] {
+		if !reflect.DeepEqual(got.data.Checks[i], want[i]) {
 			t.Errorf("check %d is %+v, want %+v", i, got.data.Checks[i], want[i])
 		}
 	}

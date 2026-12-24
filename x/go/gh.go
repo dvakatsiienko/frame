@@ -39,6 +39,11 @@ type prCheck struct {
 	URL   string `json:"url,omitempty"`
 	// a commit status's own words: vercel reports a skipped deploy as success, and only this says so
 	Description string `json:"description,omitempty"`
+	// a red actions job alone: the step that failed, and the lines it says so in
+	Step  string   `json:"step,omitempty"`
+	Lines []string `json:"lines,omitempty"`
+	// github gives an actions job and its check run one id
+	job int64
 }
 
 type prComment struct {
@@ -56,6 +61,7 @@ type prRead struct {
 	repo, pr, title, state, mergeState, branch, head, read, since string
 	checks                                                        []prCheck
 	feeds                                                         [][]prComment
+	rerun                                                         ordered
 }
 
 func (p prRead) envelope() ordered {
@@ -63,6 +69,9 @@ func (p prRead) envelope() ordered {
 		{"head", p.head}, {"read", p.read}}
 	if p.since != "" {
 		data = append(data, kv{"since", p.since})
+	}
+	if p.rerun != nil {
+		data = append(data, kv{"rerun", p.rerun})
 	}
 	data = append(data, kv{"checks", p.checks})
 	for i, feed := range prFeeds {
@@ -138,6 +147,12 @@ func ghPr(r *Run, args []string, flags Flags) (any, error) {
 		if read.checks, err = checksOf(asCodie, base, pr.Head.Sha); err != nil {
 			return
 		}
+		nameReds(asCodie, base, read.checks)
+		if flags["rerun"] == true {
+			if read.rerun, err = rerunFailed(base, n, pr.Head.Ref, pr.Head.Sha); err != nil {
+				return
+			}
+		}
 		for i, feed := range prFeeds {
 			var comments []ghComment
 			if comments, err = ghPages[ghComment](asCodie, base+fmt.Sprintf(feed.path, n), ""); err != nil {
@@ -184,6 +199,10 @@ func commentsOf(comments []ghComment, since time.Time) []prComment {
 // github keeps two kinds: check runs (actions, apps) and commit statuses (vercel); the pr page shows both
 func checksOf(as, base, sha string) ([]prCheck, error) {
 	type run struct {
+		ID  int64 `json:"id"`
+		App struct {
+			Slug string `json:"slug"`
+		} `json:"app"`
 		Name       string `json:"name"`
 		Status     string `json:"status"`
 		Conclusion string `json:"conclusion"`
@@ -209,14 +228,18 @@ func checksOf(as, base, sha string) ([]prCheck, error) {
 		if c.Status != "completed" {
 			state = c.Status
 		}
-		checks = append(checks, prCheck{Name: c.Name, State: state, URL: c.URL})
+		check := prCheck{Name: c.Name, State: state, URL: c.URL}
+		if c.App.Slug == "github-actions" {
+			check.job = c.ID
+		}
+		checks = append(checks, check)
 	}
 	// the statuses list holds every state a context went through, newest first: the first one counts
 	seen := map[string]bool{}
 	for _, s := range statuses {
 		if !seen[s.Context] {
 			seen[s.Context] = true
-			checks = append(checks, prCheck{s.Context, s.State, s.URL, s.Description})
+			checks = append(checks, prCheck{Name: s.Context, State: s.State, URL: s.URL, Description: s.Description})
 		}
 	}
 	slices.SortStableFunc(checks, func(a, b prCheck) int { return strings.Compare(a.Name, b.Name) })
@@ -373,7 +396,9 @@ func ghCall(as, method, target string, body, into any, look string) (int, http.H
 		}
 		return resp.StatusCode, nil, &Fail{Msg: msg, Next: next, Log: nonBlank(string(raw)), isLost: resp.StatusCode >= http.StatusInternalServerError}
 	}
-	if into != nil {
+	if text, isText := into.(*string); isText {
+		*text = string(raw)
+	} else if into != nil {
 		if err := json.Unmarshal(raw, into); err != nil {
 			return resp.StatusCode, nil, &Fail{Msg: "github answered json x cannot read at " + path, Next: next, isLost: true}
 		}
@@ -434,6 +459,13 @@ func prBoard(p prRead, next string) frame {
 		b.rows = append(b.rows, ui.er.Render("🔴 conflicts with its base: x lane merge-main"))
 	}
 
+	for _, said := range p.rerun {
+		if names, isList := said.value.([]string); isList && len(names) > 0 {
+			b.rows = append(b.rows, ui.fg.Render(clip("started again as dima: "+strings.Join(names, ", "), w)))
+		} else if said.key == "why" {
+			b.rows = append(b.rows, ui.dim.Render(clip("nothing started again: "+said.value.(string), w)))
+		}
+	}
 	b.rows = append(b.rows, "", ui.label.Render(fmt.Sprintf("checks (%d)", len(p.checks))))
 	if len(p.checks) == 0 {
 		b.rows = append(b.rows, "  "+ui.dim.Render("none on the head"))
@@ -447,6 +479,12 @@ func prBoard(p prRead, next string) frame {
 			mark = ui.er
 		}
 		b.rows = append(b.rows, "  "+mark.Render("●")+" "+ui.fg.Render(clip(c.Name, w-24))+"  "+mark.Render(c.State))
+		if c.Step != "" {
+			b.rows = append(b.rows, "    "+ui.dim.Render(clip("in «"+c.Step+"»", w-4)))
+		}
+		for _, line := range c.Lines {
+			b.rows = append(b.rows, "    "+ui.dim.Render(clip(line, w-4)))
+		}
 	}
 
 	for i, feed := range prFeeds {

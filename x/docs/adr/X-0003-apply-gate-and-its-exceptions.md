@@ -12,4 +12,8 @@ a verb marked `needsApply` prints its plan and exits 4 with the exact confirm co
 
 - `gh pr-review-comments-reply`: the same shape as `linear comment`, one reply its caller wrote from a file, posted under one thread id the list printed; the id check and the non-blank body refuse before any request, the envelope names the reply's url, and github keeps the comment editable and deletable ([FRM-414](https://linear.app/x-com/issue/FRM-414))
 
+- its `--close`: closes the one thread the reply went under, by the id its caller typed, and only after the reply stands; github reopens a thread in one press (FRM-786)
+
+- `gh pr --rerun`: a mode of a read that starts jobs, only the failed ones of the pr's current head, and none while one still runs; it changes no code and no verdict but by running the same check again, and the answer names each job (FRM-786)
+
 a new exception needs the same shape: a guard that already holds, named here.

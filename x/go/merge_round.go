@@ -21,6 +21,7 @@ type runJobs struct {
 }
 
 type runJob struct {
+	ID         int64  `json:"id"`
 	Name       string `json:"name"`
 	Conclusion string `json:"conclusion"`
 	Steps      []struct {

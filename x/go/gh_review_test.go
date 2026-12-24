@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -24,6 +25,9 @@ type reviewGithub struct {
 	mu      sync.Mutex
 	replies []map[string]any
 	reviews int
+	// what the close answers, and the threads it was asked for
+	onClose string
+	closed  []string
 }
 
 func fakeReviewGithub(t *testing.T) (*httptest.Server, *reviewGithub) {
@@ -47,8 +51,15 @@ func fakeReviewGithub(t *testing.T) (*httptest.Server, *reviewGithub) {
 			g.reviews++
 			_, _ = w.Write([]byte(`{"data":{}}`))
 		case strings.Contains(req.Query, "addPullRequestReviewThreadReply"):
+			if req.Variables["thread"] == "PRRT_refused" {
+				_, _ = w.Write([]byte(`{"data":null,"errors":[{"message":"no"}]}`))
+				return
+			}
 			g.replies = append(g.replies, req.Variables)
 			_, _ = w.Write([]byte(`{"data":{"addPullRequestReviewThreadReply":{"comment":{"url":"https://github.com/o/r/pull/7#discussion_r9"}}}}`))
+		case strings.Contains(req.Query, "resolveReviewThread"):
+			g.closed = append(g.closed, fmt.Sprint(req.Variables["id"], " after ", len(g.replies)))
+			_, _ = w.Write([]byte(g.onClose))
 		case strings.Contains(req.Query, "reviewThreads"):
 			_, _ = w.Write([]byte(reviewThreads))
 		default:
@@ -171,6 +182,40 @@ func TestGhReviewCommentsRefusesBadInputBeforeAnyCall(t *testing.T) {
 			defer g.mu.Unlock()
 			if got.code != 2 || len(g.replies) != 0 {
 				t.Fatalf("exit %d, %d replies, want a usage exit and nothing posted:\n%s%s", got.code, len(g.replies), got.stdout, got.stderr)
+			}
+		})
+	}
+}
+
+func TestGhReviewCommentsReplyClosesTheThreadAfterItsReply(t *testing.T) {
+	t.Parallel()
+	body := t.TempDir() + "/reply.md"
+	write(t, body, "fixed\n")
+	for _, c := range []struct {
+		name, onClose, thread string
+		code, closes          int
+	}{
+		{"closed", `{"data":{"resolveReviewThread":{"thread":{"isResolved":true}}}}`, "PRRT_open1", 0, 1},
+		{"github refuses the close", `{"data":null,"errors":[{"message":"Resource not accessible"}]}`, "PRRT_open1", 1, 1},
+		{"it stays open", `{"data":{"resolveReviewThread":{"thread":{"isResolved":false}}}}`, "PRRT_open1", 1, 1},
+		{"the reply itself fails", "", "PRRT_refused", 1, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			server, g := fakeReviewGithub(t)
+			g.onClose = c.onClose
+
+			got := runReview(t, server, "gh", "pr-review-comments-reply", c.thread, "--body-file", body, "--close")
+
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			var envelope struct{ Error, Next string }
+			_ = json.Unmarshal([]byte(got.stdout), &envelope)
+			if got.code != c.code || len(g.closed) != c.closes || c.closes == 1 && g.closed[0] != "PRRT_open1 after 1" {
+				t.Fatalf("exit %d, closes %q, want %d and %d\n%s", got.code, g.closed, c.code, c.closes, got.stdout)
+			}
+			if c.code == 1 && c.closes == 1 && (!strings.Contains(envelope.Error, "the reply is posted, https://github.com/o/r/pull/7#discussion_r9") || envelope.Next != closeThreadLine("PRRT_open1")) {
+				t.Errorf("says %q, next %q: want the reply named and a next that only closes", envelope.Error, envelope.Next)
 			}
 		})
 	}

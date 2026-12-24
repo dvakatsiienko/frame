@@ -111,10 +111,19 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 	}
 	var answer runJobs
 	_, err := ghFetch(asCodie, fmt.Sprintf("%s/actions/runs/%d/jobs", api, run.ID), &answer)
-	var failed []string
+	var failed, said []string
 	for _, job := range answer.Jobs {
-		if !slices.Contains([]string{"success", "skipped", "cancelled", ""}, job.Conclusion) {
-			failed = append(failed, job.Name)
+		if !isRedConclusion(job.Conclusion) {
+			continue
+		}
+		failed = append(failed, job.Name)
+		lines, logErr := failedJobLines(asCodie, api, job.ID)
+		if logErr != nil {
+			lines = []string{"its log did not read: " + oneLine(logErr.Error())}
+		}
+		said = append(said, "✗ "+strings.TrimSuffix(job.Name+" › "+job.failedStep(), " › "))
+		for _, line := range lines {
+			said = append(said, "  "+line)
 		}
 	}
 	named := strings.Join(failed, ", ")
@@ -122,7 +131,7 @@ func ciVerdict(api, sha string, run *ciRun, took time.Duration) (string, *ciRun,
 		named = "its jobs did not read: " + err.Error()
 	}
 	return "", run, &Fail{Msg: fmt.Sprintf("ci is red (%s) on %s: %s", run.Conclusion, on, cmp.Or(named, "no job says why")),
-		Next: fmt.Sprintf("gh run view %d --log-failed", run.ID)}
+		Next: fmt.Sprintf("gh run view %d --log-failed", run.ID), Log: said}
 }
 
 // a green head proves every owed commit it holds, whichever lane waited: a session that ended for good never comes back to clear its own

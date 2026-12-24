@@ -204,6 +204,7 @@
   - given a later head's run finished green and holds the sha, its own run cancelled, then it exits 0; an older head's green says nothing
   - given that run is red, then it exits 1 naming the failed jobs; given none finished in 15 min, then it exits 3
   - given nothing left to push, then it still waits; given a green, then every owed commit the head holds is cleared
+  - given a red run, then each red job is named with its failed step and that step's own lines, as `x gh pr` prints them (FRM-786)
 - ⬜ `x lane push` runs with no `--apply` from a `codie/*` branch's own tree
   - given a cwd in a linked worktree whose checked-out branch is `codie/*`
   - when `x lane push` runs with no `--apply`
@@ -679,12 +680,15 @@
   - given `--since`, a span back (`90m`, `2h`, `3d`), a date or a time, one with no zone read as local here and in `x fleet audit-codie` alike, then only comments from that second on print; a comment's time is its last edit, so a verdict edited into an old comment counts
   - then its `read` field, github's own clock before the feeds were read, is the next poll's `--since`: a poll loop misses no comment and repeats at most one second's
   - given an agent env, then json; `--board` draws the human view
+  - given a red github actions job, then its row holds the failed step's name and that step's own error lines, at most 40, colour codes and stamps gone; a log that did not read says so there; a status or another app's check keeps its row (FRM-786)
+  - given `--rerun`, then the failed jobs of the pr's current head start again as dima's `gh` login, since codie's app may not, and the answer's `rerun` names them; a green head, or one with a run still going, starts nothing and says why (FRM-786)
   - given a pr number that is not digits, a `--since` in no such form or a repo that is neither owner/name nor a clone's path, then exit 2 before any request
-  - decision: reads go over the rest api as the x-codie-cc app, never through the `gh` binary — the tests run against a local fixture server; writes keep `x as codie -- gh` (FRM-364), bar the thread reply below
+  - decision: reads go over the rest api as the x-codie-cc app, never through the `gh` binary — the tests run against a local fixture server; writes keep `x as codie -- gh` (FRM-364), bar the rerun and the thread reply below
 - ⬜ `x gh pr-review-comments-list [n]` and `x gh pr-review-comments-reply <id>` answer a reviewer's inline thread by its id (FRM-414)
   - given a pr with open and resolved review threads, when the list runs, then only the open ones print, each with its id, file, line and first words, in github's order; a thread whose line left the diff is marked `outdated` at its old line
   - given no pr number, then it reads the open pr of the cwd's branch
   - given a thread id and `--body-file <file>`, when the reply runs, then the body posts byte for byte under that thread, outright, never as a pending review, and the envelope holds its url
+  - given `--close`, then the reply posts first and the thread closes after it; a reply that failed closes nothing, a close that failed says the reply is posted and its `next` closes alone (FRM-786)
   - given a pr that is not digits, an id that is not a `PRRT_` thread, or a body file missing or blank, then exit 2 before any request
   - given a reply whose answer was lost (no answer, a 5xx, one cut short), then it says the reply may have landed and `next` reads the thread's last comments; a github write is never its own next, and a read that github refused gets another look than the same call; a label or a body written through `gh` says and does the same, and a `gh` that gives no token reads as no login or a locked keychain, its own words shown (FRM-785)
   - decision: both go over github's graphql review threads as the x-codie-cc app, since the rest comments feed carries no resolved state, so the list and the reply share one id kind
