@@ -22,12 +22,15 @@ type branchLanding struct {
 	// what local main already held and origin did not: it goes out with the same push
 	Waiting []string `json:"waiting,omitempty"`
 	Risky   []string `json:"risky"`
-	Undo    string   `json:"undo,omitempty"`
-	Pushed  ordered  `json:"pushed,omitempty"`
+	// the merge brake, on and lifted by dima's own operator-override
+	Brake  string  `json:"brake,omitempty"`
+	Undo   string  `json:"undo,omitempty"`
+	Pushed ordered `json:"pushed,omitempty"`
 
 	home, again, slug string
 	// main held it before this call: a landing whose push failed, asked again
 	already bool
+	lifted  *overrideUsed
 }
 
 const landedAlready = "landed already"
@@ -99,11 +102,8 @@ func (l *branchLanding) readBranch() (string, error) {
 	if err := l.noPullHolds(); err != nil {
 		return "", err
 	}
-	switch brake, _, err := brakeOn(l.slug, "main", ""); {
-	case err != nil:
-		return "", brakeReadFail(err)
-	case brake != "":
-		return "", refuseLanding("the merge brake is on: "+brake, "dima looks and lifts it, then "+l.again)
+	if err := l.brakeIsOff(); err != nil {
+		return "", err
 	}
 	return short(l.Sha) + ", no open pull request", l.treeIsClean()
 }
@@ -145,6 +145,30 @@ func (l *branchLanding) treeIsClean() error {
 	return nil
 }
 
+// brakeIsOff reads the brake as a pull request's merge does: dima's own override lifts it, and is the only thing that lifts a revert's
+func (l *branchLanding) brakeIsOff() error {
+	brake, kind, err := brakeOn(l.slug, "main", "")
+	if err != nil {
+		return brakeReadFail(err)
+	}
+	if brake == "" {
+		return nil
+	}
+	if grant, on := overrideOn(overrideScopePrs, ""); on {
+		used := &overrideUsed{Scope: overrideScopePrs, By: grant.By, At: grant.At, DevBuild: isDevBuild()}
+		if liftsBrake(used) {
+			l.Brake, l.lifted = liftedBrake(kind, brake), used
+			fmt.Fprintln(os.Stderr, brakeWarning(used.Scope, l.Brake))
+			return nil
+		}
+	}
+	next := "dima releases it, then " + l.again
+	if kind == "revert" {
+		next = "dima lifts it by operator-override prs, or it ends 7 days after the revert; then " + l.again
+	}
+	return refuseLanding("the merge brake is on: "+brake, next)
+}
+
 // noRebaseStands: git lists a tree that stopped in a rebase on no branch, while the branch still points at the tip from before it
 func (l *branchLanding) noRebaseStands() error {
 	trees, err := treesOf(l.home)
@@ -155,8 +179,9 @@ func (l *branchLanding) noRebaseStands() error {
 		if tree.branch != "" {
 			continue
 		}
-		for _, path := range gitPaths(tree.path, "rebase-merge/head-name", "rebase-apply/head-name") {
-			if name, _ := os.ReadFile(path); strings.TrimSpace(string(name)) == "refs/heads/"+l.Branch {
+		// update-refs names the lower branches a rebase moves once it ends
+		for _, path := range gitPaths(tree.path, "rebase-merge/head-name", "rebase-apply/head-name", "rebase-merge/update-refs") {
+			if names, _ := os.ReadFile(path); slices.Contains(strings.Split(string(names), "\n"), "refs/heads/"+l.Branch) {
 				return refuseLanding("a rebase of "+l.Branch+" stands unfinished in "+home(tree.path), "git -C "+quote(tree.path)+" status")
 			}
 		}
@@ -275,10 +300,11 @@ func untrackedAt(root, file string, tracked map[string]bool) []string {
 	}
 	var found []string
 	_ = filepath.WalkDir(filepath.Join(root, file), func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && !entry.IsDir() {
-			if name, _ := filepath.Rel(root, path); !tracked[strings.ToLower(name)] {
-				found = append(found, name)
-			}
+		name, _ := filepath.Rel(root, path)
+		// a folder that does not read stops git halfway, with some of its files gone
+		isUnread := err != nil && !errors.Is(err, fs.ErrNotExist)
+		if isUnread || err == nil && !entry.IsDir() && !tracked[strings.ToLower(name)] {
+			found = append(found, name)
 		}
 		return nil
 	})
@@ -348,11 +374,17 @@ func landBranch(r *Run, l *branchLanding, waits bool) (any, error) {
 	if l.already {
 		said = "main here held it already"
 	}
+	if l.lifted != nil {
+		if err := overrideLogPass(l.lifted, "branch "+l.Branch+" at "+short(l.Sha)); err != nil {
+			fmt.Fprintln(os.Stderr, "the landing stands, but the override's log did not take it: "+err.Error())
+		}
+	}
 	r.Done(fmt.Sprintf("landed %s on main at %s, %s", l.Branch, short(l.Sha), said), next)
 	return l, nil
 }
 
-// the checkout's turn is held for the fast-forward alone: a peer may have committed or edited while it waited, so all is read again
+// the checkout's turn is given back before the push. a peer may have committed, edited, opened a pull request or put the brake on
+// while it waited, so all is read again under it
 func (l *branchLanding) fastForward() (_ string, err error) {
 	if err := os.Chdir(l.home); err != nil {
 		return "", err
@@ -363,6 +395,9 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 	}
 	defer func() { leave(err) }()
 	if err := l.noPullHolds(); err != nil {
+		return "", err
+	}
+	if err := l.brakeIsOff(); err != nil {
 		return "", err
 	}
 	if err := l.mainIsFree(); err != nil {

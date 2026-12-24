@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 )
@@ -93,8 +94,7 @@ func waitForDeploy(from, repo, sha string) (string, error) {
 		if _, err := ghFetch(asDima, api+"/actions/workflows/deploy.yml/runs?branch=main&per_page=20", &answer); err != nil {
 			seen = "github did not answer: " + err.Error()
 		}
-		for i := len(answer.Runs) - 1; i >= 0; i-- {
-			run := answer.Runs[i]
+		for _, run := range slices.Backward(answer.Runs) {
 			// the run is titled «deploy <sha>»: its own head_sha is main's tip when it started, maybe a later push
 			at, isTitled := strings.CutPrefix(run.Title, "deploy ")
 			if !isTitled || !holdsCommit(from, "main", at, sha) || run.Conclusion == "skipped" || run.Conclusion == "cancelled" {

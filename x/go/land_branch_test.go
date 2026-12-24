@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,7 +16,9 @@ const landed = "codie/FRM-1-x"
 type landWorld struct {
 	main, tree, origin, old, tip string
 	branch                       string
-	env                          []string
+	// #5 as github tells it: its head, "" for the branch's tip, and its state
+	pullTip, state string
+	env            []string
 }
 
 // newLandWorld is a main checkout on github's o/r, and a lane's tree whose branch holds two commits and one merge of main
@@ -48,12 +51,23 @@ func newLandWorld(t *testing.T, pulls string) landWorld {
 		gitT(t, tree, "add", ".")
 		gitT(t, tree, "commit", "-q", "-m", "the lane's second")
 	})
-	w := landWorld{main: filepath.Join(root, "main"), origin: filepath.Join(root, "origin.git"), env: ciAnswers(t, pulls, "")}
+	w := landWorld{main: filepath.Join(root, "main"), origin: filepath.Join(root, "origin.git"), env: append(ciAnswers(t, pulls, ""), dimasLogin(t))}
 	w.tree = filepath.Join(w.main, ".claude/worktrees/lane")
 	// the copy's links between the two still name the seed's folder
 	gitT(t, w.main, "worktree", "repair", w.tree)
 	w.old, w.tip = gitT(t, w.main, "rev-parse", "main"), gitT(t, w.tree, "rev-parse", "HEAD")
 	return w
+}
+
+// dimasLogin puts a gh that gives a made-up token first on PATH, so no test sends his own to its server
+func dimasLogin(t *testing.T) string {
+	t.Helper()
+	gh := filepath.Join(t.TempDir(), "gh")
+	write(t, gh, "#!/bin/sh\necho gho_dima\n")
+	if err := os.Chmod(gh, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return "PATH=" + filepath.Dir(gh) + ":" + os.Getenv("PATH")
 }
 
 func (w landWorld) land(t *testing.T, flags ...string) ran {
@@ -75,11 +89,11 @@ const openPull = `[{"number":5,"head":{"ref":"` + landed + `","sha":"TIP","repo"
 func (w landWorld) pullsAt(t *testing.T, pulls string) []string {
 	t.Helper()
 	atTip := func(text string) string {
-		return strings.NewReplacer("TIP", gitT(t, w.tree, "rev-parse", "HEAD"), "OLD", w.old).Replace(text)
+		return strings.NewReplacer("TIP", cmp.Or(w.pullTip, gitT(t, w.tree, "rev-parse", "HEAD")), "OLD", w.old).Replace(text)
 	}
 	server, _ := fakeGithub(t, map[string]string{
 		repoPath + "/pulls":   atTip(pulls),
-		repoPath + "/pulls/5": atTip(strings.Trim(openPull, "[]")),
+		repoPath + "/pulls/5": atTip(strings.Replace(strings.Trim(openPull, "[]"), "{", `{"state":"`+cmp.Or(w.state, "open")+`",`, 1)),
 		repoPath + "/issues":  `[]`,
 	})
 	return append(w.env, "X_GITHUB_URL="+server.URL)
@@ -158,6 +172,35 @@ func TestLandABranchIsRefusedBeforeMainMoves(t *testing.T) {
 			w.env = append(w.env, "X_STATE="+state)
 		}, "#5 is held", landDoor + " 5", nil},
 		{"a revision in place of a name", openPull, func(_ *testing.T, w *landWorld) { w.branch = landed + "~0" }, "no branch " + landed + "~0", "git branch --list", nil},
+		{"a held pull request on it, merged by hand", `[]`, func(t *testing.T, w *landWorld) {
+			state := t.TempDir()
+			write(t, filepath.Join(state, "merge-hold/o_r.json"), `{"prs":["5"]}`)
+			w.env, w.state = append(w.env, "X_STATE="+state), "closed"
+		}, "#5 is held", landDoor + " 5 --release-hold", nil},
+		{"a pull request cut from what waits on main", openPull, func(t *testing.T, w *landWorld) {
+			w.old = w.peerCommits(t)
+			gitT(t, w.tree, "merge", "-q", "--no-edit", "main")
+			w.pullTip = w.old
+		}, "which waits on local main", "x lane push --wait-ci --apply", nil},
+		{"a pull request whose commit is on github alone", openPull, func(t *testing.T, w *landWorld) {
+			other := filepath.Join(t.TempDir(), "other")
+			gitT(t, w.main, "clone", "-q", "--no-local", "-b", landed, w.tree, other)
+			gitT(t, other, "commit", "-q", "--allow-empty", "-m", "pushed from elsewhere")
+			w.pullTip = gitT(t, other, "rev-parse", "HEAD")
+			gitT(t, other, "push", "-q", w.origin, "HEAD:refs/pull/5/head")
+			gitT(t, w.tree, "branch", "-m", "other")
+			w.branch = "other"
+		}, "#5 is open and holds work of other", landDoor + " 5", nil},
+		{"a pull request pushed over while it is read", openPull, func(t *testing.T, w *landWorld) {
+			gitT(t, w.tree, "push", "-q", "origin", "HEAD:refs/pull/5/head")
+			w.pullTip = strings.Repeat("1", 40)
+		}, "#5 moved while it was read", landDoor, nil},
+		{"a rebase over it that has yet to move it", `[]`, func(t *testing.T, w *landWorld) {
+			gitT(t, w.tree, "switch", "-q", "--detach")
+			at := gitT(t, w.tree, "rev-parse", "--path-format=absolute", "--git-path", "rebase-merge/head-name")
+			write(t, at, "refs/heads/top\n")
+			write(t, filepath.Join(filepath.Dir(at), "update-refs"), "refs/heads/"+landed+"\n"+strings.Repeat("0", 40)+"\n")
+		}, "a rebase of " + landed, "status", nil},
 		{"the merge brake on", `[]`, func(t *testing.T, w *landWorld) {
 			state := t.TempDir()
 			write(t, filepath.Join(state, "merge-brake/o_r.json"), `{"pr":"9","why":"a head its gate never read"}`)
@@ -335,6 +378,22 @@ func TestLandABranchMovesWhatGitHolds(t *testing.T) {
 	}
 }
 
+func TestAFolderThatDoesNotReadIsInTheWay(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("root reads every folder")
+	}
+	root := t.TempDir()
+	write(t, filepath.Join(root, "dir/shut/own.txt"), "x")
+	if err := os.Chmod(filepath.Join(root, "dir/shut"), 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(root, "dir/shut"), 0o755) })
+	if got := strings.Join(untrackedAt(root, "dir", nil), " "); got == "" {
+		t.Error("the folder goes unnamed")
+	}
+}
+
 func TestUntrackedAt(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -346,6 +405,56 @@ func TestUntrackedAt(t *testing.T) {
 		if got := strings.Join(untrackedAt(root, file, tracked), " "); got != want {
 			t.Errorf("%s: %q, want %q", file, got, want)
 		}
+	}
+}
+
+// while a landing waits for its turn, a peer opens a pull request on its work, or puts the brake on
+func TestLandABranchAsksGithubAgainInItsTurn(t *testing.T) {
+	t.Parallel()
+	for says, wait := range map[string]string{"#5 is open": "/pulls", "the merge brake is on": "/issues"} {
+		t.Run(says, func(t *testing.T) {
+			t.Parallel()
+			w := newLandWorld(t, `[]`)
+			waited := filepath.Join(t.TempDir(), "waited")
+			server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+				if exists(waited) && strings.HasSuffix(r.URL.Path, wait) {
+					fmt.Fprint(rw, strings.Replace(openPull, "TIP", w.tip, 1))
+					return
+				}
+				fmt.Fprint(rw, `[]`)
+			}))
+			t.Cleanup(server.Close)
+			root := t.TempDir()
+			write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\ntouch "+waited+"\necho "+gateQueueReady+"\nread code\n")
+			w.env = append(w.env, "X_GITHUB_URL="+server.URL, "X_FRAME_ROOT="+root, "X_GATE_TURN=1", "GATE_QUEUE_HELD=", "X_STATE="+t.TempDir())
+
+			got := w.land(t, "--apply")
+
+			if got.code != 1 || !strings.Contains(got.stdout, says) || gitT(t, w.main, "rev-parse", "main") != w.old {
+				t.Errorf("exit %d:\n%s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
+// dima's own word lifts the brake for a branch as it does for a pull request, a shift's grant does not
+func TestLandABranchUnderALiftedBrake(t *testing.T) {
+	t.Parallel()
+	for by, code := range map[string]int{"word": 0, "shift": 1} {
+		t.Run(by, func(t *testing.T) {
+			t.Parallel()
+			w := newLandWorld(t, `[]`)
+			state, store := t.TempDir(), filepath.Join(t.TempDir(), "operator-override.json")
+			write(t, filepath.Join(state, "merge-brake/o_r.json"), `{"pr":"9","why":"a head its gate never read"}`)
+			write(t, store, `{"prs":{"by":"`+by+`","at":"2026-12-24T07:40:00Z"}}`)
+			w.env = append(w.env, "X_STATE="+state, "X_OVERRIDE_STORE="+store)
+
+			got := w.land(t, "--apply")
+
+			if got.code != code || (got.data["brake"] != nil) != (code == 0) || exists(filepath.Join(filepath.Dir(store), "operator-override.log")) != (code == 0) {
+				t.Errorf("exit %d, want %d:\n%s", got.code, code, got.stdout)
+			}
+		})
 	}
 }
 
