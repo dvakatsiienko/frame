@@ -4,9 +4,9 @@ title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
 status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T12:14:49Z'
+updated_date: '2026-12-24T12:20:42Z'
 field_updated_at:
-  content: '2026-12-24T12:14:49.671Z'
+  content: '2026-12-24T12:20:42.192Z'
 labels:
   - m
 dependencies: []
@@ -160,4 +160,8 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - PK-511:W51 (2026-12-24 14:14, dima, on the 45 % and 55 % warnings): it was my idea to make the first one a notice, a calm way to tell you that you have to second-wind. Your built-in compaction is immediate and can compact you in the middle of something important, as it did before you could write a handoff. That's why I designed the second wind in a graceful way: it first asks you in a suggestive way and warns you to prep properly, finish all the meaningful stuff, and then go to the second wind.
 - PK-511:W52 (2026-12-24 14:14, dima): the window is large, and that is my intention. You shouldn't rush to the second wind right at 45 %, but you should definitely do it inside this window, up to 55 %.
 - PK-511:W53 (2026-12-24 14:14, dima): going over 55 % is not good, and you even missed some handoffs.
+
+- PK-511:W54 (2026-12-24 14:19, dima, on my going over 55 %): keep it like this. I remember most of those cases: each time you were meeting something big, like parsing research or solving a big pile of stuff, so it is justified. It is not a wisp.
+- PK-511:W55 (2026-12-24 14:19, dima): it maybe needs a change later, a wider window: the auto second wind starts earlier, at 40 %, or stretches to 60 % instead of 55 %. For now keep it, and we change it if more issues are observed.
+- PK-511:W56 (2026-12-24 14:19, dima): ❓ are you fully tail-free now, and did we plan and solve everything solvable? If yes, tell your state, and whether anything wants me in the nearest time: I go AFK for a couple of hours.
 <!-- SECTION:NOTES:END -->
