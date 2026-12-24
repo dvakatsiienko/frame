@@ -163,6 +163,8 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		{"another ticket's", "## in scope\n\n* FRM-8:W3 (dima): theirs\n* see W4 (dima)\n* W6 with no stamp\n", nil},
 		{"struck, fenced, or in the closing word", "## in scope\n\n* ~~W3 (dima): gone~~\n\n" + fence + "\n* W4 (dima): shown\n" + fence + "\n\n## closing word\n\n* W5 (dima) met\n", nil},
 		{"a struck verdict", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met~~\n* W2 met ~~W1 met~~\n", []string{"W1"}},
+		{"a struck verdict with a ~ inside", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~W1 met in ~/frame~~\n* ~~old ~/x~~ W2 met ~~gone~~\n", []string{"W1"}},
+		{"a strike its bullet wrapped, and marks of two bullets", "## wish\n\n* W1 (dima): a\n* W2 (dima): b\n\n## closing word\n\n* ~~the door,\n  W1 met~~\n* a lone ~~ here\n* W2 met, and ~~ there\n", []string{"W1"}},
 		{"a fenced verdict", "## wish\n\n* W1 (dima): a\n\n## closing word\n\n" + fence + "\n* W1 met\n" + fence + "\n", []string{"W1"}},
 		{"a fence on a bullet's own line over the wish", "## how\n\n* " + fence + "sh\n  x\n  " + fence + "\n\n## wish\n\n* W1 (dima): a\n\n## closing word\n\ndone\n", []string{"W1"}},
 	} {
@@ -171,12 +173,21 @@ func TestCloseGapsFindsAWishOutsideItsPart(t *testing.T) {
 		}
 	}
 	for name, c := range map[string]struct{ body, says string }{
-		"a fence nobody closed": {"## wish\n\n* W1 (dima): a\n\n" + fence + "sh\nx\n\n## closing word\n\n* W1 met\n", "line 5"},
-		"one number twice":      {"## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W2 (dima): c\n\n## closing word\n\n* W1, W2 met\n", "W2"},
+		"a fence nobody closed":                 {"## wish\n\n* W1 (dima): a\n\n" + fence + "sh\nx\n\n## closing word\n\n* W1 met\n", "line 5"},
+		"one number in two parts, both stamped": {"## wish\n\n* W1 (dima): a\n\n## in scope\n\n* W1 (24 Dec, dima): b\n\n## closing word\n\n* W1 met\n", "W1"},
+		"one number twice":                      {"## wish\n\n* W1 (dima): a\n* W2 (dima): b\n* W2 (dima): c\n\n## closing word\n\n* W1, W2 met\n", "W2"},
 	} {
 		if err := closeRefusal("FRM-5", "Done", c.body); err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s: %v, want it to name %s", name, err, c.says)
 		}
+	}
+}
+
+func TestAWishNamedAgainIsNoSecondWish(t *testing.T) {
+	t.Parallel()
+	body := "## wish\n\n* W1 (dima): the door\n\n## in scope\n\n* W1 (the door): built\n\n## closing word\n\n* W1 met\n"
+	if err := closeRefusal("FRM-5", "Done", body); err != nil {
+		t.Error(err)
 	}
 }
 

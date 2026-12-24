@@ -217,7 +217,7 @@ func TestACutBumpNamesOnlyItsOwnCommit(t *testing.T) {
 			gitT(t, dir, "add", ".")
 			gitT(t, dir, "commit", "-q", "-m", "a peer's bump")
 			held := &heldBump{tree: dir, target: &bumpTarget{manifest: filepath.Join(dir, "plug/.claude-plugin/plugin.json")}, rel: "plug/.claude-plugin/plugin.json", inHead: "what stood before"}
-			_, _, err := lockedGitFed("", &held.gitRuns, held.commitMade, "-C", dir, "-c", "core.hooksPath=/dev/null", "-c", "alias.end=!git commit --allow-empty -m mine && "+c.ends, "end")
+			_, _, err := lockedGitFed("", &held.gitRuns, held.commitMade, "-C", dir, "-c", "core.hooksPath=/dev/null", "-c", "user.name=fixture", "-c", "user.email=fixture@example.com", "-c", "alias.end=!git commit --allow-empty -m mine && "+c.ends, "end")
 			if err != nil || (held.made != "") != c.says {
 				t.Errorf("made %q, %v", held.made, err)
 			}

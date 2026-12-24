@@ -229,6 +229,27 @@ func TestPatchTakesNoWishNumberTwice(t *testing.T) {
 	}
 }
 
+// a line that names a wish the ticket holds, its verdict or its place in the scope, takes no number
+func TestPatchTellsAWishNamedAgainFromASecondOne(t *testing.T) {
+	t.Parallel()
+	const body = "## wish\n\n* W1 (dima): a\n\n## in scope\n\nsoon\n\n## closing word\n\nsoon\n"
+	for _, c := range []struct {
+		part, line string
+		isTaken    bool
+	}{
+		{"closing word", "* W1 (dima) met: shipped", false},
+		{"in scope", "* W1 (the door): built", false},
+		{"in scope", "* W1 (24 Dec, dima): another door", true},
+		{"wish", "* W1 (the door): another", true},
+		{"wish", "* W2 (dima): b\n* W2 (dima): c", true},
+	} {
+		_, err := patchBody("FRM-5", body, "", linePatch{add: strings.Split(c.line, "\n"), part: c.part})
+		if (err != nil) != c.isTaken || c.isTaken && !strings.Contains(err.Error(), "the next free number is W2") {
+			t.Errorf("%s under %s: %v", c.line, c.part, err)
+		}
+	}
+}
+
 func TestPatchChangesNoSignersLine(t *testing.T) {
 	t.Parallel()
 	for _, line := range []string{"🚀 dispatched 2026-12-24 — a lane", "✍️ signed 2026-12-24", "merge: pre-approved"} {

@@ -22,11 +22,11 @@ func unmergedStay(tree, branch, main string) string {
 	case !head.ok || !ahead.ok || !local.ok:
 		return "git rev-list failed"
 	}
-	if by := takenBackBy(main, head.out, branch); by != "" {
-		return "main took its landing back, " + short(by)
+	if by := takenBackBy(main, head.out, branch); by != nil {
+		return "main took its landing back, " + shorts(by, ", ")
 	}
 	switch {
-	case ahead.out == "" || mainCarries(main)(head.out):
+	case ahead.out == "" || mainCarries(main, branch)(head.out):
 		return ""
 	}
 	commits := strings.Split(ahead.out, "\n")
@@ -52,7 +52,7 @@ func leftCommitStay(tree, branch, main string) string {
 	if !isRead {
 		return "git rev-list failed"
 	}
-	lost := slices.DeleteFunc(left, mainCarries(main))
+	lost := slices.DeleteFunc(left, mainCarries(main, ""))
 	if len(lost) == 0 {
 		return ""
 	}
@@ -101,7 +101,7 @@ func resetAway(main, ref string) string {
 			twin, _ := gitIn(main, "cherry", by, sha, sha+"^")
 			return twin.ok && strings.HasPrefix(twin.out, "-")
 		})
-		if !isHeld && !mainCarries(main)(sha) {
+		if !isHeld && !mainCarries(main, "")(sha) {
 			away = append(away, short(sha))
 		}
 	}

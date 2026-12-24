@@ -73,6 +73,36 @@ func TestThreadSearchKeepsHisWordsWhole(t *testing.T) {
 	}
 }
 
+// what the board and the apps say around his words, near what he types himself
+func TestHisWordsEndWhereTheModsBegin(t *testing.T) {
+	t.Parallel()
+	const head, note = "🥎 dima wrote this in herdr while you worked; it joins this turn as his own words:\n", "🥎 the line above opening «dima on» is his note on words he selected: answer it in this reply."
+	e := transcriptEntry{UUID: "u"}
+	for name, c := range map[string]struct{ said, want string }{
+		"a note's line, a paragraph below": {"«dima on \"x\": why?»\n\n" + note, "dima on \"x\": why?"},
+		"a note's line, right below":       {"«ship it»\n" + note, "ship it"},
+		"many notes, a grade, a reaction":  {"«ship it»\n\n🥎 2 of the lines above opening «dima on» are his notes.\n\n🎚️ grade: dima graded 👍 \"x\": keep «this»\nshape\n\n🎚️ dima graded a reply: name it «so».\n\n🫟 dima reacted 👍 «good» to: «I can push»", "ship it"},
+		"a kind it does not know":          {"«ship it»\n\n❓ unknown kind «x»: a row from herdr:\n«the row»", "ship it"},
+		"he quotes such a line himself":    {"«it said\n\n" + note + "\n\nand «why»?»\n\n" + note, "it said\n\n" + note + "\n\nand «why»?"},
+	} {
+		if rows := e.joinedIn(head + c.said); len(rows) != 1 || rows[0].Text != c.want {
+			t.Errorf("%s: %+v, want %q", name, rows, c.want)
+		}
+	}
+	const block = "<system-reminder>\nthe app's `</system-reminder>` and <system-reminder> words\n</system-reminder>"
+	for name, c := range map[string]struct{ typed, want string }{
+		"he names the tag bare":            {"what does <system-reminder> do? fix the door\n" + block, "what does <system-reminder> do? fix the door"},
+		"he opens a line with it":          {"<system-reminder> is what?\n" + block + "\nand go", "<system-reminder> is what?\nand go"},
+		"he shows one in a fence":          {"```\n" + block + "\n```\n" + block, "```\n" + block + "\n```"},
+		"a fence he left open":             {"```\nx\n" + block, "```\nx"},
+		"two blocks, one of another app's": {block + "\nmine\n<artifact-view-context id=\"1\">\nx\n</artifact-view-context>\n", "mine"},
+	} {
+		if rows := e.promptRows(c.typed, &saidOrigin{Kind: "human"}, false); len(rows) != 1 || rows[0].Text != c.want {
+			t.Errorf("%s: %+v, want %q", name, rows, c.want)
+		}
+	}
+}
+
 // one transcript record at that minute of the last hour
 func spoken(minute int, fields string) string {
 	at := time.Now().Add(-time.Hour).Truncate(time.Minute).Add(time.Duration(minute) * time.Minute)

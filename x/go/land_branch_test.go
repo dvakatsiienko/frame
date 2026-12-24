@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -419,21 +418,12 @@ func TestALandingTakenBackIsNotLanded(t *testing.T) {
 	w := newLandWorld(t, `[]`)
 	got := w.land(t, "--apply")
 	undo, _ := got.data["undo"].(string)
-	revert := func() string {
-		t.Helper()
-		line, _, _ := strings.Cut(undo, " && x lane push")
-		if out, err := exec.Command("sh", "-c", line).CombinedOutput(); err != nil {
-			t.Fatalf("%s: %v %s", line, err, out)
-		}
-		gitT(t, w.main, "push", "-q", "origin", "main")
-		return gitT(t, w.main, "rev-parse", "HEAD")
-	}
 	readers := func() map[string]bool {
 		return map[string]bool{
 			"the sweep's tree":    unmergedStay(w.tree, landed, w.main) == "",
-			"the sweep's branch":  mainCarries(w.main)(w.tip),
-			"an earlier commit":   mainCarries(w.main)(w.tip + "~1"),
-			"what main held then": !mainCarries(w.main)(w.old),
+			"the sweep's branch":  mainCarries(w.main, landed)(w.tip),
+			"an earlier commit":   mainCarries(w.main, "")(w.tip + "~1"),
+			"what main held then": !mainCarries(w.main, "")(w.old),
 		}
 	}
 	for reader, isLanded := range readers() {
@@ -441,7 +431,7 @@ func TestALandingTakenBackIsNotLanded(t *testing.T) {
 			t.Errorf("%s, landed: %v", reader, isLanded)
 		}
 	}
-	by := revert()
+	by := w.takesBack(t, undo)
 	for reader, isLanded := range readers() {
 		if isLanded {
 			t.Errorf("%s, taken back, reads as landed", reader)

@@ -99,12 +99,12 @@ func (l *branchLanding) readBranch() (string, error) {
 	if _, err := mustGitIn(l.home, "fetch", "fetch", "-q", "origin", "main"); err != nil {
 		return "", err
 	}
+	if by := stillTakenBackBy(l.home, l.Sha, l.Branch); by != nil {
+		tree, _ := l.tree()
+		return "", refuseLanding("origin's main took "+l.Branch+" back by the revert "+shorts(by, ", ")+": landing it again starts by reverting that revert, and work that goes on without it lands from a branch of another name",
+			"cd "+quote(cmp.Or(tree, "<a tree of "+l.Branch+">"))+" && git merge origin/main && git revert --no-edit "+shorts(by, " ")+", then "+l.again)
+	}
 	if l.has("origin/main", l.Sha) {
-		if by := takenBackBy(l.home, l.Sha, l.Branch); by != "" {
-			tree, _ := l.tree()
-			return "", refuseLanding("origin's main took "+l.Branch+" back by the revert "+short(by)+": landing it again starts by reverting that revert",
-				"cd "+quote(cmp.Or(tree, "<a tree of "+l.Branch+">"))+" && git merge origin/main && git revert --no-edit "+short(by)+", then "+l.again)
-		}
 		if err := l.treeIsClean(); err != nil {
 			return "", err
 		}

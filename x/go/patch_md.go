@@ -342,24 +342,19 @@ func patchTicket(r *Run, id string, patch linePatch, flags Flags) (any, error) {
 	return append(out, wrote.notes()...), nil
 }
 
-// takesANumber says which wish number a new line would hold beside another line, and the next free one
-func (p linePatch) takesANumber(id, body string) string {
-	stands := ownWishes(id, body)
-	for _, name := range ownWishes(id, strings.Join(p.old, "\n")) {
-		if at := slices.Index(stands, name); at >= 0 {
-			stands = slices.Delete(stands, at, at+1)
+// takesANumber says which wish number a patch gives a second line, and the next free one
+func takesANumber(id, before, after string) string {
+	held, holds := wishHolders(id, before), wishHolders(id, after)
+	for _, name := range ownWishes(id, after) {
+		if holds[name] < 2 || holds[name] <= held[name] {
+			continue
 		}
-	}
-	free := 1
-	for _, name := range slices.Concat(ownWishes(id, body), citedOf(id, body)) {
-		n, _ := strconv.Atoi(name[1:])
-		free = max(free, n+1)
-	}
-	for _, name := range ownWishes(id, strings.Join(p.add, "\n")) {
-		if slices.Contains(stands, name) {
-			return fmt.Sprintf("another line holds %s already, the next free number is W%d", name, free)
+		free := 1
+		for _, known := range slices.Concat(ownWishes(id, before), citedOf(id, before)) {
+			n, _ := strconv.Atoi(known[1:])
+			free = max(free, n+1)
 		}
-		stands = append(stands, name)
+		return fmt.Sprintf("another line holds %s already, the next free number is W%d", name, free)
 	}
 	return ""
 }
@@ -379,12 +374,12 @@ func patchBody(id, body, what string, patch linePatch) (patched, error) {
 	refuse := func(why, next string) (patched, error) {
 		return patched{}, &Fail{Refused: true, Msg: id + ": " + why + "; nothing was written", Next: next}
 	}
-	if why := patch.takesANumber(id, body); why != "" {
-		return refuse(why, "the same call with that number")
-	}
 	done, why := patch.apply(body)
 	if why != "" {
 		return refuse(why, "x linear read "+id+" --part '<heading>'")
+	}
+	if why := takesANumber(id, body, done.text); why != "" {
+		return refuse(why, "the same call with that number")
 	}
 	_, was, signed := signedBlock(body)
 	_, now, stillSigned := signedBlock(done.text)

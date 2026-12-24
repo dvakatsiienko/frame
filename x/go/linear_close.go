@@ -17,7 +17,9 @@ var (
 	// link linear makes of it, `[FRM-8](…):W1`
 	wishCited = regexp.MustCompile(`(?:\[?((?:FRM|BYT|PK)-\d+)\]?(?:\([^)\s]*\))?:)?\bW(\d+)\b(?:(?:–|—|-|\.\.|…)W?(\d+)\b|\s?(?:–|—|-|\.\.|…)\s?W(\d+)\b)?`)
 	// a wish line of the ticket's own, wherever it stands: `* W3 (24 Dec, dima): …`, `**FRM-8:W3 (…`
-	ownWish   = regexp.MustCompile(`^\s*(?:(?:[*+-]|\d+[.)])\s+\**|\*\*)(?:\[?((?:FRM|BYT)-\d+)\]?(?:\([^)\s]*\))?:)?W(\d+) \(`)
+	ownWish = regexp.MustCompile(`^\s*(?:(?:[*+-]|\d+[.)])\s+\**|\*\*)(?:\[?((?:FRM|BYT)-\d+)\]?(?:\([^)\s]*\))?:)?W(\d+) \(`)
+	// how a wish line's stamp opens, whoever wrote it: a day, dima, or the id it had before
+	wishStamp = regexp.MustCompile(`^(?:\d{4}-\d\d-\d\d\b|\d{1,2} [A-Z][a-z]{2}\b|dima\b|(?:was|from) (?:PK|FRM|BYT)-\d)`)
 	bulletRow = regexp.MustCompile(`^\s*(?:[*+-]|\d+[.)])\s+`)
 )
 
@@ -72,15 +74,31 @@ func sectionWithHeadings(body, key string) []int {
 
 // ownWishes is the number of each wish line a ticket holds of its own, in the order they stand, under any heading but the closing word
 func ownWishes(id, body string) (names []string) {
+	eachOwnWish(id, body, func(_ int, name, _ string) { names = append(names, name) })
+	return names
+}
+
+// wishHolders counts the lines that hold each number: one in the wish part, or one with a stamp anywhere. a line of another part that
+// names a wish again, `W1 (the door): built`, holds none
+func wishHolders(id, body string) map[string]int {
+	wish, holders := sectionAt(body, "wish"), map[string]int{}
+	eachOwnWish(id, body, func(i int, name, inParens string) {
+		if slices.Contains(wish, i) || wishStamp.MatchString(inParens) {
+			holders[name]++
+		}
+	})
+	return holders
+}
+
+func eachOwnWish(id, body string, found func(line int, name, inParens string)) {
 	closing, fenced := sectionAt(body, "closing word"), fencedLines(body)
 	for i, line := range strings.Split(body, "\n") {
-		at := ownWish.FindStringSubmatch(line)
-		if at == nil || at[1] != "" && at[1] != id || fenced[i] || slices.Contains(closing, i) {
+		at := ownWish.FindStringSubmatchIndex(line)
+		if at == nil || at[2] >= 0 && line[at[2]:at[3]] != id || fenced[i] || slices.Contains(closing, i) {
 			continue
 		}
-		names = append(names, "W"+at[2])
+		found(i, "W"+line[at[4]:at[5]], line[at[1]:])
 	}
-	return names
 }
 
 // verdictLines is the closing word with nothing struck out or shown in a fence: what a verdict may stand in
@@ -168,9 +186,10 @@ func closeRefusal(id, state, body string) error {
 			Next: "x linear body " + id + ", close the fence" + thenClose + id + " --state " + state}
 	}
 	var twice []string
-	for names := ownWishes(id, body); len(names) > 0; names = names[1:] {
-		if slices.Contains(names[1:], names[0]) && !slices.Contains(twice, names[0]) {
-			twice = append(twice, names[0])
+	holders := wishHolders(id, body)
+	for _, name := range ownWishes(id, body) {
+		if holders[name] > 1 && !slices.Contains(twice, name) {
+			twice = append(twice, name)
 		}
 	}
 	if len(twice) > 0 {
