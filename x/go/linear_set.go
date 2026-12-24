@@ -180,7 +180,8 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 		return nil, &Fail{Msg: id + ": not found", Next: "x linear list --search " + id}
 	}
 
-	reds, err := closeChecks(r, found, given["state"])
+	verb, _, _ := findVerb([]string{"linear", "set"})
+	reds, err := closeChecks(r, actor, found, given["state"], callAsTyped(verb, args, flags))
 	if err != nil {
 		return nil, err
 	}

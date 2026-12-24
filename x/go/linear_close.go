@@ -1,12 +1,10 @@
 package main
 
 import (
-	"cmp"
 	"fmt"
 	"os"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -43,19 +41,8 @@ func section(body, key string) []string {
 
 // closeGaps reads what a close still owes: every wish id the closing word never names, and how many done-test lines it has no line for
 func closeGaps(id, body string) closeGap {
-	cited := map[string]bool{}
 	closing := section(body, "closing word")
-	for _, at := range wishCited.FindAllStringSubmatch(strings.Join(closing, "\n"), -1) {
-		prefix := cmp.Or(at[1], id)
-		from, _ := strconv.Atoi(at[2])
-		to := from
-		if end := cmp.Or(at[3], at[4]); end != "" {
-			to, _ = strconv.Atoi(end)
-		}
-		for n := from; n <= min(to, from+500); n++ {
-			cited[prefix+":W"+strconv.Itoa(n)] = true
-		}
-	}
+	cited := citedIDs(id, strings.Join(closing, "\n"))
 	var gap closeGap
 	for _, wish := range wishIDs(id, strings.Join(section(body, "wish"), "\n")) {
 		if name := strings.TrimPrefix(wish, id+":"); !cited[wish] && !slices.Contains(gap.wishes, name) {
@@ -92,12 +79,15 @@ func closeFields(state string) []string {
 
 // closeChecks runs what a close owes before it moves: the verdict check refuses, and a close to Done past a red landed warns first,
 // never refuses (FRM-572 exit 7); reds are the warnings printed
-func closeChecks(r *Run, found setLookup, state string) (reds []string, err error) {
+func closeChecks(r *Run, actor string, found setLookup, state, again string) (reds []string, err error) {
 	id := found.Issue.Identifier
 	if !closes(state) {
 		return nil, nil
 	}
 	if err := closeRefusal(id, state, found.Body.Description); err != nil {
+		return nil, err
+	}
+	if err := homesHold(r, actor, id, found.Body.Description, again); err != nil {
 		return nil, err
 	}
 	if strings.EqualFold(state, "Done") {

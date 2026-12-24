@@ -885,6 +885,11 @@
   - given a ticket, a kind and one or more targets, all by `FRM-N`
   - when it runs, then one request creates a relation per target, and the envelope names the actor
   - given another kind, then exit 2 naming the three
+- ⬜ a close opens the ticket a wish moved to (FRM-786)
+  - given a closing word whose line gives a wish «moved» and a ticket (`moved (FRM-N)`, `moved to`, `moved →`, `moved: … → FRM-N`, plain or as linear's link, with its new number or without), when `x linear set <id> --state Done|Canceled` runs, then each such ticket is read once, all in one request, and the wish must stand in its wish section by the old id or the new one; an id takes the first verdict word after it, so a «met» that tells of a move opens nothing, and ids in a row share theirs
+  - given a home that lacks the wish, is Canceled, or is Done with no word on it in its own closing word, then the close is refused naming the line and the home, and nothing is written; one of two homes named is enough
+  - given homes that do not read, then the close stops with the same call as `next`
+  - limit: a `PK-` note, a reminder or a file as the home is not checked
 - ⬜ `x linear set --title` changes a ticket's title
   - given `--title <text>`, alone or beside other fields, then the same one write carries it and the change prints as `title: old → new`
 - ⬜ `x linear set --after|--before <id>` places a ticket beside another in its team's order

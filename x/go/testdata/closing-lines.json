@@ -1,0 +1,98 @@
+[
+  {
+    "ticket": "FRM-288",
+    "line": "* W21 moved (FRM-281), W22 met, W34 moved (FRM-291)",
+    "moved": {
+      "FRM-288:W21": ["FRM-281"],
+      "FRM-288:W34": ["FRM-291"]
+    }
+  },
+  {
+    "ticket": "FRM-785",
+    "line": "* W14 met for its first round: 20 finds; the second round moved → FRM-786:W41",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-686",
+    "line": "* W1, W2, W5: met by the audit; W4, W6: moved to FRM-727 and FRM-729:W28; W21–W22: moved to FRM-712; W10, W40: order, done",
+    "moved": {
+      "FRM-686:W4": ["FRM-727", "FRM-729:W28"],
+      "FRM-686:W6": ["FRM-727", "FRM-729:W28"],
+      "FRM-686:W21": ["FRM-712"],
+      "FRM-686:W22": ["FRM-712"]
+    }
+  },
+  {
+    "ticket": "FRM-762",
+    "line": "* FRM-762:W2 moved: the A/B pick and the loser's removal → clio's ⏰ reminder, due 22 Dec",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-753",
+    "line": "* FRM-753:W8 moved: the A/B pick and the loser's removal → FRM-762",
+    "moved": {
+      "FRM-753:W8": ["FRM-762"]
+    }
+  },
+  {
+    "ticket": "FRM-753",
+    "line": "* FRM-753:W23 moved: the audit's 22 lines (`.scratch/herdr-753/mods-audit.md`) join the queue, weighed by clio",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-591",
+    "line": "* PK-433:W1–W9: met or answered; PK-433:W2–W3, the one emoji store, moved (FRM-753:W17–W18)",
+    "moved": {
+      "PK-433:W2": ["FRM-753:W17", "FRM-753:W18"],
+      "PK-433:W3": ["FRM-753:W17", "FRM-753:W18"]
+    }
+  },
+  {
+    "ticket": "FRM-620",
+    "line": "* W97–W98 moved (FRM-753): the file buttons, now FRM-753:W12–W13",
+    "moved": {
+      "FRM-620:W97": ["FRM-753"],
+      "FRM-620:W98": ["FRM-753"]
+    }
+  },
+  {
+    "ticket": "FRM-582",
+    "line": "* FRM-582:W14 — moved: FRM-501 (Done; a message to clio slipstreams)",
+    "moved": {
+      "FRM-582:W14": ["FRM-501"]
+    }
+  },
+  {
+    "ticket": "FRM-582",
+    "line": "* FRM-582:W105 — moved: docs/test-drive/reactions.md; a sharpen of the tool's text",
+    "moved": {}
+  },
+  {
+    "ticket": "FRM-671",
+    "line": "* W1 met; W2 partly: a fixed wisp goes unseen; W3 moved to [FRM-572](https://linear.app/x-com/issue/FRM-572)'s red-ci line",
+    "moved": {
+      "FRM-671:W3": ["FRM-572"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* **W1** moved to PK-5, W2 moved (FRM-9:W3 and FRM-10), W3 open → Todo",
+    "moved": {
+      "FRM-1:W2": ["FRM-9:W3", "FRM-10"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 met: the source moved to FRM-9's door, W2 moved → FRM-9",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  },
+  {
+    "ticket": "FRM-1",
+    "line": "* W1 as he said it, W2 moved (FRM-9)",
+    "moved": {
+      "FRM-1:W2": ["FRM-9"]
+    }
+  }
+]
