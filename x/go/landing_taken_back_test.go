@@ -100,10 +100,11 @@ func TestATwoPieceLandingComesBackByBothReverts(t *testing.T) {
 	}
 
 	// back on main, then somebody reverts the two that brought it back, the older one first
+	w.commits(t, w.tree, "more.txt", "more\n")
 	w.lands(t)
-	gitT(t, w.main, "revert", "--no-edit", "HEAD~1")
+	gitT(t, w.main, "revert", "--no-edit", "HEAD~2")
 	older := gitT(t, w.main, "rev-parse", "HEAD")
-	gitT(t, w.main, "revert", "--no-edit", "HEAD~1")
+	gitT(t, w.main, "revert", "--no-edit", "HEAD~2")
 	gitT(t, w.main, "push", "-q", "origin", "main")
 	if by = takenBackBy(w.main, landed, landed); !slices.Equal(by, []string{gitT(t, w.main, "rev-parse", "HEAD"), older}) {
 		t.Errorf("the newest first: %v", by)
@@ -145,6 +146,7 @@ func TestAnUndoLeavesAnotherBranchCarried(t *testing.T) {
 	pick := filepath.Join(w.main, ".claude/worktrees/pick")
 	gitT(t, w.main, "worktree", "add", "-q", pick, "codie/FRM-2-y")
 	w.commits(t, pick, "pick.txt", "picked\n")
+	w.peerCommits(t)
 	gitT(t, w.main, "cherry-pick", "codie/FRM-2-y")
 	w.commits(t, w.main, "pick.txt", "picked, then changed\n")
 	gitT(t, w.main, "push", "-q", "origin", "main")
