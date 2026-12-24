@@ -1,0 +1,351 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from 'vitest';
+
+import {
+  createDarkScreens,
+  type Dark,
+  DARK_ROW,
+  DARK_TICK_MS,
+  screenIdsOf,
+  wayBackArgs,
+} from './dark-screens.js';
+import { HOLD_ROW } from './mac-hold.js';
+
+// FRM-791: a screen left black once he is back, or a zero kept as his light, is the break only these catch. no test sets a real light
+const FROM = 1_000_000;
+const ROWS = { [ DARK_ROW ]: true, [ HOLD_ROW ]: true };
+type Panel = { auto: string; light: number | null };
+
+/** the module over fake screens; `world` is what outlives a herdr: the panels, the kept file, the beat */
+function rig(
+  world = {
+    beat:   null as string | null,
+    kept:   null as Dark | null,
+    panels: {} as Record<string, Panel>,
+  },
+) {
+  const at = {
+    afk: {
+      at:   FROM,
+      by:   'hand' as const,
+      from: FROM as number | null,
+      on:   true,
+    },
+    fails:   (_args: string[]) => false,
+    isPower: true,
+    now:     FROM,
+    rows:    ROWS as Record<string, unknown> | null,
+  };
+  const calls: string[] = [];
+  const logs: string[] = [];
+  const ways: string[][] = [];
+  const done = (stdout: string) => ({ code: 0, stdout });
+  const cli = async (args: string[]) => {
+    calls.push(args.join(' '));
+    const failed = { code: 1, stdout: 'Failed.' };
+    if (at.fails(args)) return failed;
+    if (args[ 1 ] === '--identifiers')
+      return done(
+        [
+          ...Object.keys(world.panels).map((UUID) =>
+            JSON.stringify({ deviceType: 'Display', UUID }),
+          ),
+          '{"deviceType":"DisplayGroup","tagID":"-1"}',
+        ].join(','),
+      );
+    const [ , id = '' ] = args.at(-1)?.split('=') ?? [];
+    const panel = world.panels[ id ];
+    const [ what, value ] = args[ 1 ]?.split('=') ?? [];
+    if (!panel || panel.light === null) return failed;
+    if (args[ 0 ] === 'get')
+      return done(
+        what === '--autoBrightness' ? panel.auto : String(panel.light),
+      );
+    if (what === '--autoBrightness') panel.auto = String(value);
+    else panel.light = Number(value);
+
+    return done('');
+  };
+  const tick = createDarkScreens({
+    afk:  async () => at.afk,
+    beat: {
+      clear: async () => {
+        world.beat = null;
+      },
+      read: async () => world.beat,
+    },
+    cli,
+    clock:     { isOffAsked: () => false, isOnNear: () => true },
+    file:      async () => (at.rows ? { rows: at.rows } : null),
+    isOnPower: async () => at.isPower,
+    kept:      {
+      read:  async () => structuredClone(world.kept),
+      write: async (to) => {
+        world.kept = structuredClone(to);
+      },
+    },
+    log:     (reason) => logs.push(reason),
+    now:     () => at.now,
+    wayBack: (screens) => ways.push(screens.map((s) => s.id)),
+  });
+  const pass = async (ticks = 1) => {
+    for (let i = 0; i < ticks; i += 1) {
+      await tick();
+      at.now += DARK_TICK_MS;
+    }
+  };
+  const off = () => {
+    at.afk = { ...at.afk, from: null, on: false };
+  };
+
+  return { at, calls, logs, off, pass, ways, world };
+}
+const lit = (light = 0.063, auto = 'on'): Panel => ({ auto, light });
+const dark = (): Panel => ({ auto: 'off', light: 0 });
+
+test('dark with 💨, and each screen back as it was when it ends', async () => {
+  const r = rig();
+  r.world.panels = {
+    a: lit(),
+    b: lit(0.4, 'off'),
+    c: { auto: 'Failed.', light: null },
+  };
+  await r.pass();
+  expect(r.world.panels).toMatchObject({
+    a: dark(),
+    b: dark(),
+    c: { light: null },
+  });
+  await r.pass(3);
+  expect(r.ways).toEqual(Array.from({ length: 3 }, () => [ 'a', 'b' ]));
+  r.off();
+  await r.pass();
+  expect([ r.world.panels.a, r.world.panels.b, r.world.kept ]).toEqual([
+    lit(),
+    lit(0.4, 'off'),
+    null,
+  ]);
+  // the next 💨 may come at once
+  r.at.afk = { ...r.at.afk, from: r.at.now, on: true };
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+});
+
+test.each<[string, (r: ReturnType<typeof rig>) => void]>([
+  [ 'his row off', (r) => (r.at.rows = { [ HOLD_ROW ]: true }) ],
+  [ 'nothing holding the Mac', (r) => (r.at.rows = { [ DARK_ROW ]: true }) ],
+  [ 'a settings file that does not read', (r) => (r.at.rows = null) ],
+  [ 'battery power', (r) => (r.at.isPower = false) ],
+  [ 'only the minutes before 💨 may come', (r) => r.off() ],
+  [ 'his press’s grace', (r) => (r.at.afk.from = FROM + 60_000) ],
+])(
+  'with %s no light changes, and one gone dark comes back',
+  async (_name, change) => {
+    const before = rig();
+    before.world.panels = { a: lit() };
+    change(before);
+    await before.pass(2);
+    expect([ before.world.panels.a, before.calls ]).toEqual([ lit(), []]);
+
+    const r = rig();
+    r.world.panels = { a: lit() };
+    await r.pass();
+    change(r);
+    await r.pass();
+    expect(r.world.panels.a).toEqual(lit());
+  },
+);
+
+test('a light he raised stays, through the rest of 💨 and after it', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  r.world.panels.a = { auto: 'off', light: 0.5 };
+  await r.pass(3);
+  expect(r.world.panels.a.light).toBe(0.5);
+  r.off();
+  await r.pass();
+  expect([ r.world.panels.a.light, r.world.kept ]).toEqual([ 0.5, null ]);
+});
+
+test('a herdr that comes back finds the first light, wherever the last one stopped', async () => {
+  const first = rig();
+  first.world.panels = { a: lit() };
+  await first.pass();
+  const again = rig(first.world);
+  await again.pass(2);
+  expect(again.calls).toEqual([]);
+  again.off();
+  await again.pass();
+  expect(again.world.panels.a).toEqual(lit());
+
+  // stopped between the file and the zero; and after the way back lit the screens
+  for (const world of [
+    {
+      beat: null,
+      kept: {
+        from:    FROM,
+        isSet:   false,
+        screens: [{ auto: true, from: FROM, id: 'a', light: 0.063 }],
+      },
+      panels: { a: lit() },
+    },
+    {
+      beat: 'lit\n',
+      kept: {
+        from:    FROM,
+        isSet:   true,
+        screens: [{ auto: true, from: FROM, id: 'a', light: 0.063 }],
+      },
+      panels: { a: lit() },
+    },
+  ]) {
+    const r = rig(world);
+    await r.pass(2);
+    expect([
+      r.world.panels.a,
+      r.world.beat,
+      r.world.kept?.screens[ 0 ]?.light,
+    ]).toEqual([ dark(), null, 0.063 ]);
+    r.off();
+    await r.pass();
+    expect(r.world.panels.a).toEqual(lit());
+  }
+});
+
+test('an older 💨’s file never gives today’s light away, and a zero is never kept', async () => {
+  const old = {
+    from:    1,
+    isSet:   true,
+    screens: [
+      { auto: true, from: 1, id: 'a', light: 0.9 },
+      { auto: false, from: 1, id: 'b', light: 0.7 },
+    ],
+  };
+  const r = rig({
+    beat:   null,
+    kept:   old,
+    panels: { a: lit(), b: dark(), z: dark() },
+  });
+  await r.pass();
+  expect(r.world.kept?.screens.map((s) => [ s.id, s.light ])).toEqual([
+    [ 'a', 0.063 ],
+    [ 'b', 0.7 ],
+  ]);
+  r.off();
+  await r.pass();
+  expect([ r.world.panels.a?.light, r.world.panels.b?.light ]).toEqual([
+    0.063, 0.7,
+  ]);
+});
+
+test('a screen unplugged in the dark gets its light once it is seen again, one plugged in is left alone', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4, 'off') };
+  await r.pass();
+  const { a = lit(), b = lit() } = r.world.panels;
+  r.world.panels = { a, n: lit(0.8) };
+  await r.pass();
+  expect(r.world.panels.n).toEqual(lit(0.8));
+  r.off();
+  await r.pass(3);
+  expect([
+    r.world.panels.a,
+    r.calls.filter((c) => c === 'get --identifiers').length,
+  ]).toEqual([ lit(), 2 ]);
+  r.world.panels.b = b;
+  await r.pass(60_000 / DARK_TICK_MS);
+  expect([ r.world.panels.b, r.world.kept ]).toEqual([ lit(0.4, 'off'), null ]);
+});
+
+test('a BetterDisplay that fails changes nothing, is logged once and asked once a minute; his light back is asked at every tick', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  r.at.fails = () => true;
+  await r.pass(10);
+  expect([ r.world.panels.a, r.calls.length, r.logs.length ]).toEqual([
+    lit(),
+    1,
+    1,
+  ]);
+  r.at.fails = () => false;
+  await r.pass(6);
+  expect(r.world.panels.a).toEqual(dark());
+  r.at.fails = () => true;
+  r.off();
+  await r.pass(3);
+  r.at.fails = () => false;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(lit());
+});
+
+test('one screen that refuses leaves the other dark, tried once', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit() };
+  r.at.fails = (args) => args[ 0 ] === 'set' && args.at(-1) === '--UUID=a';
+  await r.pass(3);
+  expect([
+    r.world.panels.b,
+    r.logs.length,
+    r.calls.filter((c) => c.startsWith('set') && c.endsWith('=a')).length,
+  ]).toEqual([ dark(), 1, 1 ]);
+});
+
+test('the ids of the screens, not of a group', () => {
+  expect(
+    screenIdsOf(
+      '{\n "UUID" : "x", "deviceType" : "Display"\n},{\n "deviceType" : "DisplayGroup"\n}',
+    ),
+  ).toEqual([ 'x' ]);
+});
+
+test('with herdr gone the last way back lights the screens itself, an older one nothing', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'afk-way-back-'));
+  const [ beat, log ] = [ join(dir, 'beat'), join(dir, 'log') ];
+  const fake = (name: string, body: string) => {
+    writeFileSync(join(dir, name), `#!/bin/sh\n${ body }\n`);
+    chmodSync(join(dir, name), 0o755);
+  };
+  fake('sleep', 'exec /bin/sleep 0.3');
+  fake(
+    'betterdisplaycli',
+    `echo "$*" >> "${ log }"; case "$*" in "get --hardwareBrightness --UUID=dark") echo 0.0 ;; get*) echo 0.5 ;; esac`,
+  );
+  const env = { ...process.env, PATH: `${ dir }:${ process.env.PATH }` };
+  const screens = [
+    { auto: true, from: 1, id: 'dark', light: 0.063 },
+    { auto: false, from: 1, id: 'raised', light: 0.2 },
+  ];
+  const older = spawn(
+    '/bin/sh',
+    wayBackArgs(beat, [{ auto: true, from: 1, id: 'older', light: 0.063 }]),
+    { env },
+  );
+  const isOver = new Promise((over) => older.on('exit', over));
+  await expect
+    .poll(() => {
+      try {
+        return readFileSync(beat, 'utf8');
+      } catch {
+        return '';
+      }
+    })
+    .not.toBe('');
+  execFileSync('/bin/sh', wayBackArgs(beat, screens), { env });
+  await isOver;
+  expect([
+    readFileSync(log, 'utf8').trim().split('\n'),
+    readFileSync(beat, 'utf8'),
+  ]).toEqual([
+    [
+      'get --hardwareBrightness --UUID=dark',
+      'set --autoBrightness=on --UUID=dark',
+      'set --hardwareBrightness=0.063 --UUID=dark',
+      'get --hardwareBrightness --UUID=raised',
+    ],
+    'lit\n',
+  ]);
+});

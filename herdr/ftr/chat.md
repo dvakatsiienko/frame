@@ -567,6 +567,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given the Mac on battery, or a read of its power that fails, then nothing holds it: unplugged, the hold is gone within 10 s and it sleeps and locks as ever (tilde, 23 Dec)
   - and a 💨 no open thread is left to end is over for the hold once he touches the Mac
   - decision: herdr's status bar (`x-herdr-fleet-stats/mac-hold.js`) starts `caffeinate -d -i -t 10` every 4 s, each ending by itself, so no process is ever kept or stopped; herdr closed, nothing holds the Mac
+- ⬜ AFK darkens the screens, the «darkens the screens» row under «keeps the Mac open» (FRM-791)
+  - makes: `stash.afk.darkens-screens` in `settings.json`, off by default; `data/x-herdr-fleet-stats/dark-screens.json`, each screen's light and room control before the dark, there only while one is to be put back
+  - given the row on and the Mac held open, when 💨 takes effect, by his press or by the clock, then each screen's own light is at nothing within 10 s, none asleep and nothing locked; a screenshot stays as bright as before
+  - given it is dark, when 💨 ends, the row or «keeps the Mac open» goes off, or the Mac goes on battery, then each screen has the light and the room control it had within 10 s
+  - given a light he raises by a key while it is dark, then it stays, through the rest of 💨 and after it; the room control comes back at the end
+  - given a landing or a herdr that is gone and back while it is dark, then the light put back is still the first one, never a zero; a file an older 💨 left is put back before today's light is written
+  - given herdr gone while it is dark, then the light comes back by itself within 20 s, and it is dark again once herdr is back while 💨 lasts; by hand it is `betterdisplaycli set --hardwareBrightness=0.5 --name="Built-in Display"`, or the Mac's own brightness key
+  - given a screen unplugged while dark, then it gets its light back within a minute of being seen again with 💨 over; one plugged in meanwhile, or one with no light of its own to set, is left alone
+  - given BetterDisplay missing, closed, failing or hanging, then no light changes, one line says so in the mod's log, and the Mac is held open as before
+  - decision: `x-herdr-fleet-stats/dark-screens.js` sets the light through `betterdisplaycli`; each tick starts a 12 s way back that ends by itself unless it is the last one, so no process is kept (FRM-791)
 - ⬜ Tab walks a settings page (FRM-767)
   - given the settings window open, when he presses Tab or ⇧Tab, then the next or the last row's control holds the keyboard, scrolled into view, a ring round it, and past the page's end it goes round; Space or Enter flips a switch, the arrows step a number or a choice, a box takes his typing; each page keeps its own scroll place, and a row changed elsewhere shows in its box
   - and a click draws no ring; the keys page keeps its own keys, Tab included while a shortcut is recorded

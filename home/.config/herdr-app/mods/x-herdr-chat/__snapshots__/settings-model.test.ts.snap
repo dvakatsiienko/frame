@@ -106,6 +106,7 @@ exports[`the settings pages list their groups and rows as before the restyle 1`]
           "stash.afk.clock.minutes",
           "stash.afk.clock.off",
           "stash.afk.holds-mac",
+          "stash.afk.darkens-screens",
         ],
       ],
       [

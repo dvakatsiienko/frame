@@ -1,12 +1,27 @@
 // x-herdr-fleet-stats: the fleet's last 24 hours in herdr's bottom band, read from `x fleet stats --json` (FRM-705). the
 // numbers, their words and the window live in stats.json alone; runner.js says when `x` runs again
 
-import { readFile } from 'fs/promises';
+import { mkdir, readFile, unlink } from 'fs/promises';
 import { h_flex } from 'gpui-base';
 import { div, View } from 'gpui-kit';
-import { appHome, exec, home, layout, theme, window } from 'herdr';
+import {
+  appHome,
+  exec,
+  home,
+  layout,
+  readTextFile,
+  theme,
+  window,
+  writeTextFile,
+} from 'herdr';
 
 import { clockPressLine } from './band-press.js';
+import {
+  CLI_LIMIT_MS,
+  createDarkScreens,
+  DARK_TICK_MS,
+  wayBackArgs,
+} from './dark-screens.js';
 import { isBlockShown } from './deck-commands.js';
 import { loadEmoji } from './emoji.js';
 import { fiveHourOf, fivePace, idleWords } from './five-hour.js';
@@ -275,19 +290,49 @@ export default class FleetStats extends View {
         touchedAt: async () => touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
       });
       clock.start();
-      const holdMac = createMacHold({
+      const held = {
         afk,
         clock,
         file:      () => json(SETTINGS()),
-        hold:      () => exec('/usr/bin/caffeinate', HOLD_ARGS),
         isOnPower: async () =>
           isPowerOf((await exec('/usr/bin/pmset', POWER_ARGS)).stdout),
-        log: (reason) => console.error(`${ MOD }: ${ reason }`),
+        log: (/** @type {string} */ reason) =>
+          console.error(`${ MOD }: ${ reason }`),
         now: Date.now,
+      };
+      const holdMac = createMacHold({
+        ...held,
+        hold: () => exec('/usr/bin/caffeinate', HOLD_ARGS),
       });
       // at once too: a reload may come as the last hold is about to end
       cx.timer.after(0, holdMac);
       cx.timer.every(HOLD_TICK_MS, holdMac);
+      const dir = `${ appHome() }/data/${ MOD }`;
+      const kept = `${ dir }/dark-screens.json`;
+      const beat = `${ dir }/dark-screens.beat`;
+      /** @param {string} path */
+      const remove = (path) => unlink(path).catch(() => {});
+      const darkenScreens = createDarkScreens({
+        ...held,
+        beat: { clear: () => remove(beat), read: () => readTextFile(beat) },
+        cli:  (args) =>
+          exec('betterdisplaycli', args, { timeout: CLI_LIMIT_MS }),
+        kept: {
+          read:  () => json(kept),
+          write: async (dark) => {
+            if (!dark) return remove(kept);
+            await mkdir(dir, { recursive: true });
+            const text = `${ JSON.stringify(dark, null, 2) }\n`;
+            await writeTextFile(kept, text, await readTextFile(kept));
+          },
+        },
+        wayBack: (screens) =>
+          exec('/bin/sh', wayBackArgs(beat, screens)).catch((error) =>
+            held.log(`no way back from the dark: ${ error }`),
+          ),
+      });
+      cx.timer.after(0, darkenScreens);
+      cx.timer.every(DARK_TICK_MS, darkenScreens);
     }
     // the pace and ⏳ move by the minute with no write
     cx.timer.every(POLL_MS, (cx) => {
