@@ -448,6 +448,7 @@ func TestJudgeRunReadsTheHeadRun(t *testing.T) {
 		rows       map[string]string
 	}{
 		{"green on head", "", []newTest{{Name: "one"}}, verdictRed, map[string]string{"one": verdictRed}},
+		{"go's log on head quotes a load word", "=== RUN   TestTwo\n    x_test.go:9: Cannot find module\n--- PASS: one (0.00s)\nok  \tp\t0.1s\n", []newTest{{Name: "one"}}, verdictRed, map[string]string{"one": verdictRed}},
 		{"red on both is no proof", onBase, []newTest{{Name: "one"}}, verdictRedOnHead, map[string]string{"one": verdictRedOnHead}},
 		{"an old row of the same title, red on both", " FAIL  a.test.ts > old > one\nAssertionError: no\n", []newTest{{Name: "one"}}, verdictRedOnHead, map[string]string{"one": verdictRedOnHead}},
 		{"a new test red on head exits non-zero beside a red", " ✓ a.test.ts > one 1ms\n FAIL  a.test.ts > two\nAssertionError: no\n", []newTest{{Name: "one"}, {Name: "two"}}, verdictRedOnHead, map[string]string{"one": verdictRed, "two": verdictRedOnHead}},
@@ -498,6 +499,26 @@ func TestJudgeRunReadsTheHeadRun(t *testing.T) {
 				if got[name] != want {
 					t.Errorf("%q reads %q, want %q: %+v", name, got[name], want, rows)
 				}
+			}
+		})
+	}
+}
+
+// a go test's own log may quote a load word; a package that did not build is broken, wherever its row stands, in both proofs
+func TestAGoLogQuotingALoadWordIsRedAndAPackageThatDidNotBuildIsBroken(t *testing.T) {
+	t.Parallel()
+	const quotes = "--- FAIL: TestA (0.00s)\n    x_test.go:12: got \"Cannot find module\"\n        and SyntaxError on a line of its own\n"
+	for _, c := range []struct{ name, log, want string }{
+		{"a red row whose log quotes it", quotes + "FAIL\nFAIL\tp\t0.1s\n", verdictRed},
+		{"a package after it that did not build", quotes + "FAIL\nFAIL\tp\t0.1s\nFAIL\tq [build failed]\n", verdictBroken},
+		{"a package after it whose setup failed", quotes + "FAIL\nFAIL\tp\t0.1s\nFAIL\tq [setup failed]\n", verdictBroken},
+		{"the compiler's own line", "# p\nx.go:3:1: SyntaxError\nFAIL\tp [build failed]\n", verdictBroken},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			onBase, _ := judgeRun(c.log, false, []newTest{{Name: "TestA", File: "x_test.go"}}, testOutput{})
+			if mutant := judgeMutant(redRun{log: c.log}); onBase != c.want || mutant.Verdict != c.want {
+				t.Errorf("on base %q, on the swap %q (%s), want %q", onBase, mutant.Verdict, mutant.Why, c.want)
 			}
 		})
 	}

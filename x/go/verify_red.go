@@ -452,24 +452,15 @@ func judgeMutant(got redRun) pairRow {
 			asserted = append(asserted, failed)
 		}
 	}
-	// a load word inside an assertion's own output is what the test compared, never the runner saying a file did not load
-	load := ""
-	if read.isBun {
-		load = read.load
-	} else if read.load != "" {
-		inLog := false
-		for line := range strings.SplitSeq(ansiColor.ReplaceAllString(got.log, ""), "\n") {
-			// a t.Fatalf message runs on over indented lines until the runner's next row
-			inLog = goTestLog.MatchString(line) || inLog && strings.HasPrefix(line, " ") && failedName(line) == "" && !strings.HasPrefix(strings.TrimSpace(line), "=== ")
-			if inLog {
-				continue
-			}
-			isTitle := failedName(line) != "" && failedName(line) != "the file did not load" && !strings.Contains(failedName(line), " [ ")
-			quoted := slices.ContainsFunc(asserted, func(failed failedTest) bool { return strings.Contains(failed.output, line+"\n") })
-			if loadError.MatchString(line) && !isTitle && !quoted && firstRowName(passedRows, line) == "" && !strings.Contains(line, "JSON") {
-				load = strings.TrimSpace(line)
-				break
-			}
+	// a load word inside an assertion's own output is what the test compared, never the runner saying a file did not load; go's own
+	// row for a package that did not build stands after a red row's output, and is the runner's all the same
+	load := read.load
+	for _, line := range read.loads {
+		load = ""
+		isQuoted := func(failed failedTest) bool { return strings.Contains(failed.output, line+"\n") }
+		if goUnbuilt.MatchString(line) || !slices.ContainsFunc(asserted, isQuoted) {
+			load = strings.TrimSpace(line)
+			break
 		}
 	}
 	switch {
@@ -847,6 +838,7 @@ var (
 	typedSource = regexp.MustCompile(`\.[cm]?tsx?$`)
 	// a swap that moves lines moves every error below it, so errors compare without their position
 	tscPosition = regexp.MustCompile(`\(\d+,\d+\)`)
+	goUnbuilt   = regexp.MustCompile(`^FAIL\s+\S+ \[(?:setup|build) failed\]$`)
 	// a go test's own t.Log or t.Fatal line, which -v prints apart from its --- FAIL row when tests run in parallel
 	goTestLog = regexp.MustCompile(`^\s+\S+_test\.go:\d+: `)
 )

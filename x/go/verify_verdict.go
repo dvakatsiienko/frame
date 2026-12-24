@@ -41,6 +41,8 @@ type testOutput struct {
 	failed []failedTest
 	// a line that says the tests never loaded, whatever they would have read
 	load string
+	// every such line as printed: one inside a failed assertion's own output is what the test compared (judgeMutant)
+	loads []string
 	// a runner's own words say a test ran
 	ran bool
 	// a runner's own words say none did
@@ -129,15 +131,18 @@ func readTestOutput(log string) testOutput {
 		return readBunOutput(log[at[1]:])
 	}
 	var read testOutput
-	file := ""
+	file, inLog := "", false
 	for line := range strings.SplitSeq(log, "\n") {
 		// a title holding a load word is a test's name, never the runner's report; the two rows below are the runner's
 		name := failedName(line)
 		passedName := firstRowName(passedRows, line)
 		isTitle := passedName != "" || (name != "" && name != "the file did not load" && !strings.Contains(name, " [ "))
+		// a go test's own log is never the compiler: a t.Fatalf message runs on over indented lines until the runner's next row
+		inLog = goTestLog.MatchString(line) || inLog && strings.HasPrefix(line, " ") && name == "" && !strings.HasPrefix(strings.TrimSpace(line), "=== ")
 		// a test that throws from JSON.parse is its own row, never a suite that did not load
-		if read.load == "" && !isTitle && loadError.MatchString(line) && !strings.Contains(line, "JSON") {
-			read.load = strings.TrimSpace(line)
+		if !inLog && !isTitle && loadError.MatchString(line) && !strings.Contains(line, "JSON") {
+			read.loads = append(read.loads, line)
+			read.load = strings.TrimSpace(read.loads[0])
 		}
 		if testsNone.MatchString(line) {
 			read.none = true
