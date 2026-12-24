@@ -23,8 +23,8 @@ recipes are [references/workspace.md](references/workspace.md).
 - `set FRM-N --state <s> --add-label <l> --milestone <name>` — keeps every other label
 - `link FRM-N blocks FRM-M` · `comment FRM-N --body-file f` · `update <project> --body-file f --health onTrack`
 - `archive --days 14`, then `--apply`
-- `api '<graphql>'` for the rest; `x schema linear` holds every flag
-- `create --team FRM --title … --body-file f --label agent,<kind> --project … --milestone …`; one line: `x patch-md` —
+- `api '<graphql>'` for the rest; flags: `x schema linear`
+- `create --team FRM --title T --body-file f --label agent,<kind> --project P --milestone M --priority 3`; one line: `x patch-md` —
   a new ticket is born in Triage, and promotion out of it is dima's (2026-08-31)
 - every call acts as the clio app (`viewer` answers `clio, app: true`); `--as codie` writes as the codie app
 
