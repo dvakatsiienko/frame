@@ -9,14 +9,15 @@ import (
 	"testing"
 )
 
-func TestOverrideOpensALowerLayersChecksNeverItsHold(t *testing.T) {
+func TestOverrideOpensALowerLayersChecksNeverItsHoldOrSecurity(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name   string
-		held   bool
-		merges int
+		name        string
+		held, risky bool
+		merges      int
 	}{
 		{name: "a lower layer with no clean and a failed thread read lands", merges: 1},
+		{name: "a risky lower layer with no security pass stops it", risky: true},
 		{name: "a held lower layer stops it", held: true},
 	}
 	for _, c := range cases {
@@ -31,13 +32,19 @@ func TestOverrideOpensALowerLayersChecksNeverItsHold(t *testing.T) {
 			if c.held {
 				write(t, holdRecordOf(w), `{"prs":["7"]}`)
 			}
+			if c.risky {
+				w.hub.pages[repoPath+"/pulls/7/files"] = `[{"filename":"apps/vellum/wire/frame.ts","status":"modified"}]`
+			}
 
 			got := w.run(t, "8", "--apply")
 
 			if asyncs := w.hub.sent("PUT " + repoPath + "/pulls/8/merge-async"); len(asyncs) != c.merges {
 				t.Fatalf("exit %d, %d async merges, want %d\n%s", got.code, len(asyncs), c.merges, got.stdout)
 			}
-			if !c.held && envelopeOf(got).Data.Override == nil {
+			if msg := envelopeOf(got).Error; c.risky && (!strings.Contains(msg, "#7") || !strings.Contains(msg, "no security pass")) {
+				t.Errorf("error %q, want it to name #7's missing security pass", msg)
+			}
+			if c.merges == 1 && envelopeOf(got).Data.Override == nil {
 				t.Errorf("the output names no override:\n%s", got.stdout)
 			}
 		})

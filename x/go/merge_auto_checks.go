@@ -30,8 +30,12 @@ func (checks mergeChecks) card(repo string, tier prTier) []mergeCheck {
 func readMergeChecks(r *Run, d *mergeDecision, read mergeRead, trunk string) (mergeChecks, error) {
 	var checks mergeChecks
 	if d.Override != nil {
-		r.skip("sixth-sense", "security", "wishkeeper", "ci", "mergeable", "deploy", "main-ci", "round", "threads")
-		return checks, nil
+		r.skip("sixth-sense", "wishkeeper", "ci", "mergeable", "deploy", "main-ci", "round", "threads")
+		err := readSecurity(r, d, read, &checks)
+		if read.tier.asks("security") {
+			d.Checks = []mergeCheck{checks.security}
+		}
+		return checks, err
 	}
 	api := githubBase() + "/repos/" + d.Repo
 	if err := readAskedChecks(r, d, read, &checks); err != nil {
@@ -113,13 +117,7 @@ func readAskedChecks(r *Run, d *mergeDecision, read mergeRead, checks *mergeChec
 	}); err != nil {
 		return err
 	}
-	checks.security = mergeCheck{Name: "security", OK: true, Detail: "no risky path: no security pass asked"}
-	if !read.tier.asks("security") {
-		r.skip("security")
-	} else if err := r.Step("security", "reading the security pass on the risky paths", func() (string, error) {
-		checks.security = securityCheck(d.Repo, d.PR, read.pr.Head.Sha, read.pr.Base.Ref, read.pr.Head.Ref)
-		return checks.security.shown()
-	}); err != nil {
+	if err := readSecurity(r, d, read, checks); err != nil {
 		return err
 	}
 	checks.wishkeeper = mergeCheck{Name: "wishkeeper", OK: true, Detail: "no memory path: no wishkeeper read asked"}
@@ -135,4 +133,17 @@ func readAskedChecks(r *Run, d *mergeDecision, read mergeRead, checks *mergeChec
 		return err
 	}
 	return nil
+}
+
+// the one check of code the override leaves standing: a risky pr waits for its security pass whoever lands it
+func readSecurity(r *Run, d *mergeDecision, read mergeRead, checks *mergeChecks) error {
+	checks.security = mergeCheck{Name: "security", OK: true, Detail: "no risky path: no security pass asked"}
+	if !read.tier.asks("security") {
+		r.skip("security")
+		return nil
+	}
+	return r.Step("security", "reading the security pass on the risky paths", func() (string, error) {
+		checks.security = securityCheck(d.Repo, d.PR, read.pr.Head.Sha, read.pr.Base.Ref, read.pr.Head.Ref)
+		return checks.security.shown()
+	})
 }

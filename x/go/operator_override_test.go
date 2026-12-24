@@ -27,7 +27,10 @@ func overrideWorld(t *testing.T, store string, paths ...string) (*mergeWorld, st
 
 func prsOn() string { return `{"prs":{"by":"word","at":"` + overrideAt + `"}}` }
 
-// every check that answers no, and every read that fails, under one on: all in one world to spare its git spawns
+// a store with the security pass a risky path asks, and no clean
+func onlySecurityPass(w *mergeWorld) string { return `{"o/r#7:security":"` + w.head + `"}` }
+
+// every check but the security pass that answers no, and every read that fails, under one on: all in one world to spare its git spawns
 func TestOverrideLandsPastEveryCheck(t *testing.T) {
 	t.Parallel()
 	const openThread = `{"data":{"repository":{"pullRequest":{"reviewThreads":{"nodes":[{"isResolved":false,"path":"a.ts","line":1,"comments":{"nodes":[]}}]}}}}}`
@@ -36,17 +39,16 @@ func TestOverrideLandsPastEveryCheck(t *testing.T) {
 		setup func(w *mergeWorld)
 	}{
 		{"every check answers no: a self-edit, no clean, red ci, an open thread, no round", func(w *mergeWorld) {
-			write(t, w.store, `{}`)
+			write(t, w.store, onlySecurityPass(w))
 			w.hub.pages[repoPath+"/commits/"+w.head+"/check-runs"] = `{"total_count":1,"check_runs":[{"name":"test","status":"completed","conclusion":"failure","html_url":"https://ci/1"}]}`
 			w.hub.pages["graphql"] = openThread
 			w.hub.pages[repoPath+"/actions/workflows/review.yml/runs"] = `{"workflow_runs":[]}`
 			w.env = append(w.env, "X_ROUND_REPO=o/r")
 		}},
-		{"every read fails: clean, ci, round, threads, risky, a graphql error, a stack", func(w *mergeWorld) {
-			write(t, w.store, `not json`)
+		{"every read fails: ci, round, threads, a graphql error, a stack", func(w *mergeWorld) {
+			write(t, w.store, onlySecurityPass(w))
 			w.hub.pages[repoPath+"/branches/main/protection/required_status_checks"] = serverDown
 			w.hub.pages[repoPath+"/actions/workflows/review.yml/runs"] = serverDown
-			w.hub.pages[repoPath+"/pulls/7/files"] = serverDown
 			w.hub.pages[repoPath+"/stacks"] = serverDown
 			w.hub.pages["graphql"] = `{"errors":[{"message":"Something went wrong"}]}`
 			w.env = append(w.env, "X_ROUND_REPO=o/r")
@@ -80,6 +82,54 @@ func TestOverrideLandsPastEveryCheck(t *testing.T) {
 				if !strings.Contains(line, want) {
 					t.Errorf("the log line %q holds no %s", line, want)
 				}
+			}
+		})
+	}
+}
+
+// FRM-792, his tick of 24 Dec: a risky pr waits for its security read under his override too
+func TestOverrideWaitsForARiskyPrsSecurityRead(t *testing.T) {
+	t.Parallel()
+	const server = "apps/vellum/server/pair.ts"
+	stored := func(body string) func(t *testing.T, w *mergeWorld) {
+		return func(t *testing.T, w *mergeWorld) { write(t, w.store, body) }
+	}
+	for _, c := range []struct {
+		name, path string
+		setup      func(t *testing.T, w *mergeWorld)
+		// "" lands
+		wait string
+	}{
+		{"no pass on a workflow", ".github/workflows/ci.yml", stored(`{}`), "no security pass recorded for o/r#7"},
+		{"no pass on vellum's server side", server, stored(`{}`), "no security pass recorded for o/r#7"},
+		{"a risky file changed past the pass", server, func(t *testing.T, w *mergeWorld) {
+			passed := onlySecurityPass(w)
+			w.commits(t, server, "late\n")
+			w.moveHead(t)
+			write(t, w.store, passed)
+		}, "1 risky file changed since: " + server},
+		{"a store that does not read", server, stored(`not json`), "no sixth sense store"},
+		{"paths that do not read, so nobody knows whether it is risky", "script/foo.ts", func(_ *testing.T, w *mergeWorld) {
+			w.hub.pages[repoPath+"/pulls/7/files"] = serverDown
+		}, "/pulls/7/files"},
+		{"vellum's page, with no pass and no clean", "apps/vellum/src/page.tsx", stored(`{}`), ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			w, _ := overrideWorld(t, prsOn(), c.path)
+			c.setup(t, w)
+
+			got := w.run(t, "7", "--apply")
+
+			merges := len(w.hub.sent("PUT "))
+			if c.wait == "" {
+				if got.code != 0 || merges != 1 {
+					t.Fatalf("exit %d, %d merge calls, want it landed under the override:\n%s", got.code, merges, got.stdout)
+				}
+				return
+			}
+			if got.code != 1 || merges != 0 || !strings.Contains(envelopeOf(got).Error, c.wait) {
+				t.Fatalf("exit %d, %d merge calls, error %q, want a wait naming %q", got.code, merges, envelopeOf(got).Error, c.wait)
 			}
 		})
 	}
@@ -386,6 +436,7 @@ func TestOverrideCheckNamesWhatWouldStopEachPr(t *testing.T) {
 	}{
 		{name: "on, a self-edit lands", store: prsOn(), lands: true},
 		{name: "on, a held pr names the hold", store: prsOn(), stops: "held by dima's hold", setup: func(w *mergeWorld) { write(t, holdRecordOf(w), `{"prs":["7"]}`) }},
+		{name: "on, a risky pr with no security pass names it", store: prsOn(), stops: "no security pass", setup: func(w *mergeWorld) { write(t, w.store, `{}`) }},
 		{name: "off, a self-edit names his word", stops: "self-edit, needs dima's word"},
 		{name: "on, a braked pr lands and names the brake it lifts", store: prsOn(), lands: true, brake: "label #8", setup: func(w *mergeWorld) {
 			w.hub.pages[repoPath+"/issues"] = `[{"number":8,"labels":[{"name":"` + brakeLabel + `"}]}]`

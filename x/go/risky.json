@@ -93,7 +93,10 @@
     "**/.env.*",
     "**/op.env",
     "**/vercel.json",
-    "**/deploy.yml"
+    "**/deploy.yml",
+    "apps/vellum/server/**",
+    "apps/vellum/cli/**",
+    "apps/vellum/wire/**"
   ],
   "self": [
     "home/.claude/plugin-x/mods/x-mod-guard/**",
