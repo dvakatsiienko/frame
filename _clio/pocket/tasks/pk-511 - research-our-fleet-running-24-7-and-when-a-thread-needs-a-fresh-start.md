@@ -1,17 +1,17 @@
 ---
 id: PK-511
 title: 'research: our fleet running 24/7, and when a thread needs a fresh start'
-status: done
+status: open
 assignee: []
 created_date: '2026-12-24T09:55:40Z'
-updated_date: '2026-12-24T16:33:36Z'
+updated_date: '2026-12-24T16:34:02Z'
 field_updated_at:
-  content: '2026-12-24T16:33:36.081Z'
-  status: '2026-12-24T16:33:36.081Z'
+  status: '2026-12-24T16:34:02.154Z'
+  content: '2026-12-24T16:34:02.154Z'
 labels:
   - m
 dependencies: []
-priority: later
+priority: next
 type: task
 ordinal: 101000
 workflow_history:
@@ -20,6 +20,9 @@ workflow_history:
   - at: '2026-12-24T16:33:36Z'
     from: open
     status: done
+  - at: '2026-12-24T16:34:02Z'
+    from: done
+    status: open
 ---
 
 ## Description
@@ -172,6 +175,5 @@ rules and who: as in draft 2, question 1 alone gets its own researcher
 - 14:22 crow: the 70 % cut may work only from each thread's next start; running threads count on 60 % until one is seen past it (for dima's return batch)
 
 PK-511:W57 (2026-12-24 18:29, dima): ❓ is PK-511 fully done? I spotted that you keep forgetting to close pocket items; fix your habit please.
-ticket: FRM-792, FRM-793, FRM-794
-close: 2026-12-24 — the retro, the research and the plan are done and told; the fixes live in the three tickets, the updates list landed with FRM-786, W55 (a wider wind window) is read at the 31 Dec recount
+closes when: each of its 57 points is named as done, moved or dropped; the retro, the research and the plan are done, the fixes live in FRM-792, FRM-793 and FRM-794
 <!-- SECTION:NOTES:END -->
