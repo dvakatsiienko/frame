@@ -15,16 +15,16 @@ dima, 2026-10-10: a siesta should be useful with the least noise — once we kic
 - 6 replies to dima claiming a state (merged, landed, pushed, live, passed, fixed); a backstop: 40 files of clio's or 8 memory, rule or skill `.md` files; a memory sweep: `recipes/nurture-memory/recipe.md` § the run
 - dima says «siesta»
 - a lane he steers live (a piece of its name on a line of `~/.local/state/clio/live-lanes`) batches its bare `[done]`s: three, or the oldest an hour old; its «final» beside a sha still counts at once (dima's tick, 2026-11-10)
-- never on a timer; past about 2 hours of work with no full wishkeeper read, a reminder only: I pick a good point and run a deliberate, targeted read (dima, 2026-12-14 13:07: «you still should run wishkeeper yourself, pick a good efficient point … if the wishkeeper trigger is fully mechanized, it just runs in some redundant useless moments»)
+- never on a timer; past about 2 hours of work with no full read, a reminder only: I pick a good point and run a deliberate, targeted read (dima, 2026-12-14 13:07: «you still should run wishkeeper yourself, pick a good efficient point … if the wishkeeper trigger is fully mechanized, it just runs in some redundant useless moments»)
 
 `siesta-gate.ts` hints once a siesta is due, again each hour it stays ignored, and rides his prompts; it closes on dima's own next prompt after the card, on his 💨 once each high is settled; a card left an hour stops pausing the count.
 
 ## the flow, in one turn
 
-0. `bun ~/frame/_clio/script/siesta-gate.ts open` prints `<last siesta>` for 1, 2.5, 2.6, 3.5 and any high left open by the last card, which joins this one; it stamps and opens
+0. `bun ~/frame/_clio/script/siesta-gate.ts open` prints `<last siesta>` for 1, 2.5, 2.6, 3.5, the `last full read` a wishkeeper's window starts from (a skip never moves it), and any high left open by the last card, which joins this one; it stamps and opens
 
 1. **the cheap pass, then wishkeeper on a hit** (FRM-680): `bun ~/frame/_clio/script/siesta-checks.ts --since <last siesta>` is the cheap pass, never skipped at any usage. wishkeeper runs only on a hit: a red section of the checks, a claim trigger, a close or merge of a ticket carrying his words, or dima's ask; else `siesta-gate.ts skip 'cheap pass clean'`. a high an earlier card holds is passed as known, never re-read. spawn the `wishkeeper` agent 🐬 in the background, siesta mode, at its medium default, with:
-   - the `<last siesta>` stamp, local with its UTC offset, and clio's transcript path (it finds the claims to dima there itself)
+   - the `last full read` stamp, local with its UTC offset, and clio's transcript path (it finds the claims to dima there itself)
    - the open findings: the open highs step 0 printed, each answered `fixed` or `still open`
    - the checks' output, the commit range since the last siesta, the ticket ids and pocket items touched
    - each chunk a `[done]` named with its pr unmerged: its base..head, and the head of its last wishkeeper read, so an unchanged chunk is not read twice

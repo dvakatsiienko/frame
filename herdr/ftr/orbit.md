@@ -30,7 +30,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
 - ⬜ an ask reads as a card in three parts (FRM-620 slice 7, W64–W76; T8's rows, FRM-591 G)
   - given a thread's ask sent with a title and a body
   - then its title row draws its emoji apart (a look's 👀, a test's 🧪), then the title bold, then its pills; then its body a step smaller in grey, then its pick in ink behind one ➡️
-  - and the body draws `**bold**`, backticks, `- ` and `1.` lists, each number as typed, and a line per line; a heading, a link, an image, a table or an unclosed `**` reads as typed
+  - and the body draws `**bold**`, backticks, links, `- ` and `1.` lists, each number as typed, and a line per line; a heading, an image, a table or an unclosed `**` reads as typed
+  - and a markdown link in the body or the pick, `[words](url)` or `[words](<url>)`, draws its words alone; a click opens its page, note or file by the chat's rule below; a link to anything else reads as typed (FRM-729:W32)
   - and a long title wraps beside its emoji, never cut; the title, the body and the pick can be selected
   - and an ask sent the old way draws its text as the title, a `**bold**` in it bold with no signs
 - ⬜ an ask's id is the title row's last pill (FRM-620 slice 7, W73; FRM-591 G)

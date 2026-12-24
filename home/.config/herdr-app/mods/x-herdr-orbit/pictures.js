@@ -2,7 +2,7 @@
 // previews in the card and opens the chat's viewer, any other file is a row, a missing one says «not found». a file a
 // code span names has its row; a span that names none has no row
 
-import { copyTexts, SPAN } from './ask-card.js';
+import { copyTexts, LINK, linkParts, SPAN } from './ask-card.js';
 import { fileLinks, isImagePath } from './file-links.js';
 import { linkPath } from './open-path.js';
 import { spanPlace } from './span-files.js';
@@ -49,11 +49,37 @@ export function attachmentsOf(ask, where) {
   }));
 }
 
+const LINKS = new RegExp(`(${ LINK.source })`, 'u');
+/** a text's links apart from its words, each link to a file as the url a click hands back @param {string} text @param {string} home @param {(words: string) => string} wordsOf */
+const withLinks = (text, home, wordsOf) =>
+  text
+    .split(LINKS)
+    .map((part, i) => {
+      if (i % 2 === 0) return wordsOf(part);
+      const { target, words } = linkParts(part);
+      const path = linkPath(target, home);
+
+      return path
+        ? `[${ words }](file://${ path.split('/').map(encodeName).join('/') })`
+        : part;
+    })
+    .join('');
+// `encodeURIComponent` leaves the brackets, which would end a markdown link
+const encodeName = (/** @type {string} */ name) =>
+  encodeURIComponent(name).replace(/[()]/g, (c) => (c === '(' ? '%28' : '%29'));
+
+/** a pick's words as typed, its links to files ones a click opens @param {string} text @param {string} home */
+export const pickText = (text, home) => withLinks(text, home, (words) => words);
+
 /**
  * an ask's text with each path it names shrunk to the file's name: the file's own button sits under the text
  * @param {string} text @param {string} home his home, for a `~` path
  */
-export function askText(text, home) {
+export const askText = (text, home) =>
+  withLinks(text, home, (words) => shrunkPaths(words, home));
+
+/** @param {string} text @param {string} home */
+function shrunkPaths(text, home) {
   let out = text;
 
   for (const { path } of fileLinks(text, home)) {

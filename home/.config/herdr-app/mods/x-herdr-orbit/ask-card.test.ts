@@ -115,11 +115,27 @@ describe('a body as small markdown', () => {
     ],
     [ 'a blank line, a new block', 'a\n\n\nb', 'a\n\nb' ],
     [ 'an indent is no code block', 'a\n\n    b', 'a\n\nb' ],
+    [
+      'a link, its words literal, brackets in its url',
+      'read [the *new* page](https://a.b/c_(d)), **[go](https://a.b)**',
+      'read [the \\*new\\* page](<https://a.b/c_(d)>)\\, **[go](<https://a.b>)**',
+    ],
+    [
+      'a link whose url stands in angle brackets',
+      '[the page](<https://a.b/c>)',
+      '[the page](<https://a.b/c>)',
+    ],
+    [
+      'a link to a note and a file',
+      '[a](obsidian://open?file=b) [c](file:///d%20e.md)',
+      '[a](<obsidian://open?file=b>) [c](<file:///d%20e.md>)',
+    ],
   ])('%s', (_what, text, markdown) => expect(askMarkdown(text)).toBe(markdown));
 
   test.each([
     [ 'a heading', '# x', '\\# x' ],
-    [ 'a link', '[a](b)', '\\[a\\]\\(b\\)' ],
+    [ 'a link to nothing a click opens', '[a](b)', '\\[a\\]\\(b\\)' ],
+    [ 'a link in backticks', '`[a](https://a.b)`', '`[a](https://a.b)`' ],
     [ 'an image', '![a](b)', '\\!\\[a\\]\\(b\\)' ],
     [ 'an unclosed bold', 'a **b', 'a \\*\\*b' ],
     [ 'a bold with nothing in it', '****', '\\*\\*\\*\\*' ],

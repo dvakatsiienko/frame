@@ -8,7 +8,6 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - run a lane's chunks one by one through one codie; a second codie or a parallel lane carries its reason in the brief → [SKILL.md](SKILL.md) (one codie by default)
 - under ~20–25 % context a member takes the next chunk in place; above it, second-wind it first → [models.md](models.md)
 - a summon waits for sealed exit lines in the spec and a signed chunk; the pick of signed chunks is the summon word, no second ask → clio only: `clio:shape-lane-dispatch` § 1, § 4
-- read the 5h window before every summon (§ park and resume)
 - a mods lane is a quick lane on main, one codie, never parallel mods codies → [SKILL.md](SKILL.md) § the doors
 - a quick lane gets its sixth sense when the pick says yes; a side lane gets one by default, always on Opus → [SKILL.md](SKILL.md) § preflight, the summon word
 - the summon is `x brief summon … --apply`, never a raw `claude` line → [SKILL.md](SKILL.md) § preflight
@@ -24,6 +23,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## steer
 
 - every steer to a member also lands in the lane plan's `## not greenlit` that turn; a steer that changes the how lands in the spec too → [briefing.md](briefing.md)
+- a wish that comes after a piece's «final» is its own small piece; a fault of the piece itself still belongs to it
 - a wish of dima's mid-lane goes into the ticket as a wish line first, never a bare message to the member → clio only: `clio:shape-lane-dispatch` § 6
 - a signed chunk from a milestone the lane walks joins the running lane as a new spec section, steered by one message → clio only: `clio:shape-lane-dispatch` § 6
 - relay a steer whole and name its source → [briefing.md](briefing.md); a relayed shot goes by its file path, every mark on it named
@@ -34,6 +34,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## a member's done
 
 - a done with a next signed chunk gets that chunk the same turn, after its peek and gate; late evening it goes to dima's orbit first → clio only: `clio:shape-lane-dispatch` § 6
+- two refuted rounds on the same rule stop the line fixes: one message to codie and sixth sense with the simplest form of the rule, checked against the exit lines, then it is rebuilt
 - a clean slice starts the next one the same turn: a look card waits for dima's eyes, never parks the lane; while he is afk a member parks only when it truly cannot go on without him, and the 5h pace ladder still parks (dima, 2026-12-15, his o1 tick)
 - a message that starts or unblocks a member's work opens with `[ask]`: an untagged one waits for the member's next turn and stalls the lane
 - a park with nothing queued gets a «next?» ask on dima's orbit the same turn → [watching.md](watching.md) § lifetime and stopping
@@ -42,12 +43,12 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## park and resume
 
 - the window door is `~/.claude/shelf/cc-usage-window.json`; pace = (now − (reset − 5h)) ÷ 5h, ahead = used − pace; read it with one `jq` → clio only: `memory/habit-ctx-load-balancing.md`
-- read it at every summon, at every member's done and before every resume
-- the number itself stays out of every message to dima
+- read it at every summon, member's done and resume; the number never goes to dima
 - the plan's load is the coordinator plus one side or quick lane, two while the 2x usage lasts (dima, 2026-12-22, PK-349:W3239); more burns the window too fast
 - 🎑 all-in, on dima's word: the day's last 5h window burns whole, no pace stop, only the 95 % pause; every other window keeps the line below
 - ahead of pace by +10: everyone parks at a pit stop, the coordinator too, one line to dima, no ask, no chunk finishes first → clio only: `clio:shift` § the 5h ladder
 - park a member by message, never `claude stop`; the park reason goes into the spec so the next signed chunk can run → [watching.md](watching.md)
+- «park» is never the coordinator's own pick while a sealed or draftable piece exists: at the last sealed piece she asks clio for the next (dima, 2026-12-24)
 - a decision only dima can make parks that chunk with its reason in the spec, the next signed chunk runs; tell him as info, a round-3 stop included
 - a new window: tilde resumes her own members, main clio everyone else; the waker's line only states the window
 - resume at the next siesta once back on pace, and only after the window read; a resume says it is a context reset, keep working
@@ -59,10 +60,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 - the door is `x lane land-on-main <pr | branch>`: it names what it waits on, `--apply --wait-ci` lands → [watching.md](watching.md), `docs/knowledge/pr-flow.md` § core
 - the gate needs: sixth sense clean on the head sha, checks green, mergeable, review threads closed, the deploy Ready (no run is never green)
 - a memory pr needs one wishkeeper read comment on the head: `github-token-wrap pr comment <n> --body "wishkeeper read <head sha>: <n> findings"`
-- the unread check: `x lane land-on-main` refuses while the merging session, or the lane's coordinator, has an unread message from that lane's own members
-- a held warning or ask counts; a quiet-comms logged turn-end note (a `[progress]` or `[done]` logged, never held) does not
-- clear the check by reading: one turn of the unread session, then the same call passes
-- the check fails closed: no ledger or no session id for the merger refuses with that reason, never a pass
+- the unread check refuses while the merging session, or the lane's coordinator, has a held ask or warning unread from that lane's members, never a logged turn-end note; one turn of that session clears it, and with no ledger or session id it refuses with that reason
 - the override, a self-edit and the brake: `docs/knowledge/pr-flow.md` § core; the unread check holds even under his override; risky paths are named in the look card
 - a quick lane's codie lands its own branch; its close is `x lane landed <ticket> --apply`, with the same unread check
 - a stack lands from its top pr: `x lane land-on-main <top pr> --apply` gates every layer

@@ -109,9 +109,7 @@ cc-herdr() {
     || { echo "cc-herdr: $t runs but got no herdr tab" >&2; return 1; }
   echo "$name is open in herdr as $t"
 }
-alias cc-lean='(cd "$(mktemp -d)" && claude --safe-mode --strict-mcp-config)'
 alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 clio"'
-alias clio-herdr='~/frame/_clio/script/clio-start.sh'   # clio in a herdr tab, no first message
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
 # summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp, t tilde, always in herdr), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (a herdr tab starts in ~/frame, this terminal where you are); a lean takes a folder, a temp one by default
@@ -128,7 +126,7 @@ smn() {
   [[ -d $dir ]] || { print "smn: no folder «$dir»" >&2; return 1; }
   case "$who$where" in
     ct) clio ;;
-    ch) clio-herdr ;;
+    ch) ~/frame/_clio/script/clio-start.sh ;;
     kt) (cd "$dir" && claude -n "$name" --remote-control "$name") ;;
     kh) cc-herdr "${dir:A}" "$name" ;;
     lt) (cd "$dir" && claude --safe-mode --strict-mcp-config) ;;

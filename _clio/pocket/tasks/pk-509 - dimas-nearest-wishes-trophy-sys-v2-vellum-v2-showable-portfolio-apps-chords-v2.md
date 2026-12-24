@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T09:36:11Z'
+updated_date: '2026-12-24T11:07:49Z'
 field_updated_at:
-  content: '2026-12-24T09:36:11.756Z'
+  content: '2026-12-24T11:07:49.441Z'
 labels:
   - m
 dependencies: []
@@ -23,7 +23,29 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-his four nearest wishes and his go of 24 Dec 00:11; the source for his bigger planning day, 25 Dec. the plan runs, with his tweaks
+his near plan, one item since 24 Dec: the old summon plan (PK-482) joined it on his word. refreshed 24 Dec 13:15 against the tickets.
+
+## runs now, needs nothing from him
+1. the CLI lane: its last daily pains (FRM-786), a second hunt over it, two nets from the retro (FRM-792), tests that reuse a green result (FRM-790), fewer GitHub minutes (FRM-760), then atelier as a public gallery (BYT-123)
+2. the vellum lane: settled asks stay settled and step aside, he moves and resizes, his first own drawing, then his ten ticked fixes (FRM-614)
+3. the CV: two wordings, a favicon of its own (BYT-36)
+
+## the talks, in the order I'd take them on 25 Dec
+1. trophy-sys v2 (W2, W14, W19): the revisit first, then a new look, no retro terminal. homework: ~/frame/.scratch/dima-planning/trophy-apps.md. tickets BYT-86, BYT-138, BYT-73
+2. chords, keep or close (W5, W9 to W13): homework ~/frame/.scratch/dima-planning/chords-hotkeys.md. FRM-255, FRM-277
+3. the 24/7 mode and autopilot, one talk (PK-511, FRM-644)
+4. the home folder, frame turning private (FRM-769, FRM-761 first)
+
+## when he says so
+- vellum's new design (W3, W17)
+- portfolio pieces for the CV site (W4): BYT-119 to BYT-122, FRM-668 snoozed; a bolder record with the designer (BYT-36:W140)
+- the designer's next summon follows the trophy-sys talk
+
+## the backup, only when a lane would stand still (W15, W16)
+- trophy-sys's wisps (BYT-88), then its hunt (BYT-138), then chords'
+
+## done from the old plan
+- herdr's redesign, the cc mods sweep, hang-heal, frame on Bun and Oxc, bytes once, the CV site and its PDF, commits in seconds
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Notes
@@ -58,4 +80,7 @@ his four nearest wishes and his go of 24 Dec 00:11; the source for his bigger pl
 - 24 Dec 00:32, the homework for his planning: trophy-sys ~/frame/.scratch/dima-planning/trophy-apps.md (three strongest: «what next» as home, a want-to-buy list with its own price log, the unopened pile), chords ~/frame/.scratch/dima-planning/chords-hotkeys.md (my pick: close, unless one Raycast export per rebind is fine to him); atelier's showcase is BYT-123, signed
 
 - PK-509:W19 (2026-12-24 11:34, dima): I want to change the look of trophy-sys anyway: the terminal, retro theme is a very popular AI-favourite slop theme.
+
+- PK-509:W20 (2026-12-24 13:00, dima): I suppose the summon plan went slightly stale, since we solved a large amount of stuff in recent days. Refresh it; I told you about my plans yesterday evening.
+- PK-509:W21 (2026-12-24 13:00, dima): maybe PK-482 and PK-509 can be merged: they are about the same stuff, what I want to do in the nearest observable future.
 <!-- SECTION:NOTES:END -->

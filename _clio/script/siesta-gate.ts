@@ -15,6 +15,7 @@ import path from 'node:path';
 
 // the siesta check blocks the epoch's first stop and again each hour it is ignored (dima's o78, after sixth sense's clean); false makes it a warn
 export const gate = { isBlocking: true };
+const UNREAD_CAP_MS = 4 * 3_600_000;
 const MAIN: Thread = { dir: '', role: 'clio' };
 // a backstop only since FRM-680: a siesta fires on what changed, not how much
 const FILES_DUE = 40;
@@ -626,6 +627,12 @@ function siestaStamp(home: string, thread: Thread) {
   return kept && !Number.isNaN(kept.getTime()) ? kept : undefined;
 }
 
+function readStamp(home: string, thread: Thread) {
+  return readLines(
+    path.join(threadDir(home, thread), 'siesta-read'),
+  )[ 0 ]?.trim();
+}
+
 function siestaLast(home: string, thread: Thread) {
   const kept = siestaStamp(home, thread);
   if (kept) return kept;
@@ -714,6 +721,15 @@ function door(home: string, [ verb, ...args ]: string[]) {
         `last siesta: ${ readLines(last)[ 0 ] ?? 'none, count from today' }`,
       );
 
+      const read = readStamp(home, thread);
+      console.log(
+        `last full read: ${ read ?? 'none kept' }: a wishkeeper's window starts here${
+          read && Date.now() - new Date(read).getTime() > UNREAD_CAP_MS
+            ? '; over 4 h unread'
+            : ''
+        }`,
+      );
+
       for (const high of state.highs) {
         if (high.state === 'open')
           console.log(`unsettled high of the last card: ${ high.text }`);
@@ -750,6 +766,13 @@ function door(home: string, [ verb, ...args ]: string[]) {
         throw new Error(
           'no wishkeeper ran since this siesta opened: spawn it, or `skip <why>` first',
         );
+      // a skipped read leaves this stamp, so the next one covers its hours too (the 24/7 retro: 17 of 41 h were lost)
+      if (!state.skip && state.opened_at) {
+        writeFileSync(
+          path.join(threadDir(home, thread), 'siesta-read'),
+          `${ new Date(state.opened_at).toLocaleString('sv').replace(' ', 'T') }\n`,
+        );
+      }
       state.card_printed = true;
       state.card_at = new Date().toISOString();
       state.highs = args.map((text) => ({ state: 'open', text }));

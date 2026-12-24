@@ -323,6 +323,40 @@ test("an ask's https link draws as a link to that url", async ($, on) => {
   ).toBe('https://github.com/x/y/pull/7');
 });
 
+// FRM-729:W32: a changed page's link stood raw on his card
+test("a follow changes an ask's link, and a link in its body draws as one", async ($, on) => {
+  world(on);
+  await start($);
+  const ui = await board($);
+  await addLinked($, 'https://old.dev/a');
+  const follow = (link: string) =>
+    orbit($, {
+      body:  'read [FRM-1, the page](https://new.dev/b_(c)) or [it](<https://new.dev/d>) or [the notes](/tmp/n.md)',
+      id:    'o1',
+      link,
+      op:    'follow',
+      title: 'the page',
+    }) as Promise<{ deny?: string }>;
+  const refused = await follow('nowhere');
+  await follow('https://new.dev/a');
+  const links = (await ui.findAll({ type: 'Link' })).map((l) => [
+    // a drawn link reads as its url, then its words
+    l.text.replace(String(l.props.href), '').trim(),
+    l.props.href,
+  ]);
+  expect(refused.deny).toMatch(/orbit follow: o1: link «nowhere» is neither/);
+  expect(links).toEqual([
+    [ 'FRM-1, the page', 'https://new.dev/b_(c)' ],
+    [ 'it', 'https://new.dev/d' ],
+    [ '🔗 new.dev', 'https://new.dev/a' ],
+  ]);
+  expect((await ui.find({ key: 'orbit:ask:o1', type: 'Box' }))?.text).toContain(
+    'the notes (/tmp/n.md)',
+  );
+  await follow('');
+  expect((await ui.findAll({ type: 'Link' })).length).toBe(2);
+});
+
 test("an ask's file link opens through open, its ~ the home dir", async ($, on) => {
   world(on);
   const runs: string[][] = [];
