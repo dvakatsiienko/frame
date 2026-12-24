@@ -12,7 +12,7 @@ read by `clio:evergreen` on the evergreen turn: **every ➡️ merge in the repo
 - **before a merge that moves a shared dependency's major in one app only**, check the repo's one-version
   rule (bytes: the `package-json-shape` hook) — renovate commits skip our hooks. a bump in a deployed app
   is proven by that app's local `bun run --filter <app> build`, never its typecheck.
-- **merge** → `x lane merge-auto <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by starry proves the repo's full CI set first, knip included. one round a day, each bytes merge costs 6 prod deploys; a lane building on that repo's main: one pr at a time, CI green on main before the next, or its merge gap.
+- **merge** → `x lane land-on-main <n> --apply`, from that repo's checkout, only on a completed green check run of the pr's head, never on `"checks":null`; a fix pushed by starry proves the repo's full CI set first, knip included. one round a day, each bytes merge costs 6 prod deploys; a lane building on that repo's main: one pr at a time, CI green on main before the next, or its merge gap.
 - a PR that answers «merge conflicts» after a sibling merged (lockfile) and carries no human commit → tick renovate's
   `<!-- rebase-check -->` box via `gh pr edit --body-file`; renovate rebases at its next scan.
 - **a red PR gets its fix in the same round**, never parked to the next wednesday: a lint, a cycle or a small migration goes to starry lane on its branch; a bigger migration gets codie through
