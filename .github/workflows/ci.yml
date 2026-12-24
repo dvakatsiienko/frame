@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        do: [proof, 'trace gate:test-hooks', 'trace gate:test-folders', 'trace gate:test-clio', 'plant hook', 'plant folder', 'plant wide', 'plant rule', 'plant skill', 'plant replay']
+        do: [proof, 'trace gate:test-clio', 'plant replay']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -192,53 +192,55 @@ jobs:
           9k+7s31lOz/N0iYCyXTZLfxqfJNUQk03Dzj1eiVZzUObQbOOT6gfKG79Xzwx/uHR3vH766r4knb15ZbdATGoFd+mAgRNGzGpEXaEeY6bymlHt1qRZfHeG6qTpZFHLF2nfr6nbR6qes1QoLT9b47XHk
           IMKFSuKZkQBFxOjBDWKlIafHoRc2ZbNORzSaa0+xLPme5MHI3DyACN+xueyGM5OLU3Zh2fT8+suTF4c2QuUFcGGS9NyH16Stz35gtfPZD9DGVz95ePW/f/zCqk9PaOCnRO8PbuHpm93Pnz6xGpEXaK
           c77lx22/c39U3nTmXxp1I0KGtEKgvYgnoksxZIKBIzcWipZspF+2+Ku5jsUJMLWqJIZCtZNCE2aOGHR2SiBGGNAic9NhiTUOgy6xe6gX9Yrq2CWFyMAEro9fmOCqY8vDAnIsRbXUQEFGhLvTh8ueeo
-          jl9KLDSwH3b6XyAewpLKMg7XXFMKahxzMqYRmVN4mWV1woW0JzZ90Ayu12t3N2vtNdI/SdSurXqNrIC1Kghvs16wpeTU18hQchqr2gNb6MAkeOleI20lfCCN50/ERVIgnvQy6PJLKPydWL+fNsioyN
-          tC2hNuFyZ2VEHiqMIpiztdaW/4nstaxIXCKX3ZT0Ri9qNQGdpbzren/XWZVvPvDqdecfu5d7qT/Gsh6anXn/1g6hWR+NQ7IXW+tfXURuFrN4pOxPw3iHm+c7J39oM3e2/2zl7sHTzF+E9evn66f1TQ
-          NVldoaJ6E6ZQrT7Kilr+Vta3e1r3tmIa8d0k0xO3nMREsPL7WIxHP8I1Ucxthf16OkhhhDRgsTmbNGDVE6dt5ZYAVi1NiCn4Mb7yyURz/HbkSf4RyZc8sW4c/QZgCmxtSRWjQdM9wSbQAfc+X65mjg
-          9gS9XE/dOo5BCgBY25ElUsSqar9GZtMRmWluybUAvf0YYEdy8f0xqJf7XgmPmgtxmLZaqG7dLNfeTdtqgTEPvTi8z6SKuNd++CQZ/e8w7eOizIlTVnpZbstQjMS0vVs7PRhNf92Rm6MV9P5cetod8M
-          baUu8Jt58yaTYg4odNMZMC4t3rpq6g167aqCa1xp17jEVol/3OFjJMAE+7Fw1Z6+VFFIwiIfa8LSuUk25TIzZnvi8990x/nX9/vlM8XvcYPn4fkYL/4dNa+RqhERA8Z3ClMkqtIv7LpGFXbnZurndw
-          FyqPiIXYBMTduhn/2SpdHl/DoRRwFJjeylzoU40lvTmuinK9q7MLMK8F6RLgXuKVtt4jnlnzgIgxt4HQMD7r7FRhFvtGnP322+ddvOzHIFWmHwq5+RpcNeizzXoO8VhmfWl/zaXDZrc1mvzRl8P7MF
-          erOg5izPCx1/qKdukZcmL1qJxuCPsgEq4XkDrW3LY2c0Ts4XSFpDaCTEkSb6Owd58A7lbG4KvrQhnq3amtPY+nYYk9mlvJkvTtiiwUJAKJPYsNj4oyeNCktNTGhGyxgSGAh1uo/d3LHxOX9lsVOLPe
-          cftQBz+6MPr8habLJybxB+5nYRMuHon1EcjKYIXYScaXPmqM6AztR1mOMIJLgkF8u8JfzXuJs7qzu78t/xqN8Qj7L39O7jUlKWLyaAe5umCwE6XFVWpaODg1isdUzAmNmjFG3UmP8dn7XO5IzUYCZz
-          epg8XTKCNIfa04X/ByKgIPZ+zgAA
+          jl9KLDSwH3b6XyAewpLKMg7XXFMKahxzMqYRmVN4mWV1woW0JzZ90Ayu12t3N2vttUqlvbZeW11t5PywVgXhbdYLtpSc+hoZSk5jXXtgCx2YBC/da6SthA+k8fyJuEgKxJNeBl1+CYW/E+v30wYZFX
+          lbSHvC7cLEjipIHFU4ZXGnK+0N33NZi7hQOKUv+4lIzH4UKkN7y/n2tL8u02r+3eHUK24/9053kn8tJD31+rMfTL0iEp96J6TOt7ae2ih87UbRiZj/BjHPd072zn7wZu/N3tmLvYOnGP/Jy9dP948K
+          uiarK1RUb8IUqtVHWVHL38r6dk/r3lZMI76bZHrilpOYCFZ+H4vx6Ee4Joq5rbBfTwcpjJAGLDZnkwaseuK0rdwSwKqlCTEFP8ZXPplojt+OPMk/IvmSJ9aNo98ATIGtLaliNGi6J9gEOuDe58vVzP
+          EBbKmauH8alRwCtKAxV6KKRcl0ld6sLSbD0pJ9E2rhO9qQ4O7lY1oj8a8WHDMf9DZjseSau8OxdQ21qXw+dsNu4lB/aN040pt7sjYzINo+5Bz8vL1HVYnfTtek5c3bhcGgT+95y3AdJuvKhrNSSzZ3
+          BElLS9Wzs9GEGc3ZGboxX0/lx61ZMBliTn3uN/MIRajAnIjoplNufGi8V9bUEQHaNwZfvNK+eAnmEoe8w+dWgAl2nOFuP32Lo9CgRa8WhaQzkOwCZubFdv1Pzxl3nH99/0ZApvg9fvc8PB+zbXBHTR
+          DkECEKxlkL2yeq0i9s80YV9h9n6ue3HR5AvnO2HTI17R2E7JcsjS7nF6Z4JkhMZW+RLuSXy3RFe9tnVgHenNKlwK5lb09ctfwTJ29w5a9jYMBlu9iZ4p097Wq8zbduG7ZZNkQrDI78M1ru7CbJsyn6
+          XmF4Zn3Jr81lszaX9dqcIWgye643C2rO8rzQAY966hZ5afKilfAP/ig7rhIPONDqvTx2RuPkQIPkUYQKRBxpor9zVAlvic5m3+BLGw2z6dzY+nYYk9kWvZkvv9iEwkJA7JQYzdhppCeNCksvTWhGCz
+          WSUIituo/d3LHTOn9lsReNXfUftQBzG7IPr8hqc7JybxDv5nYRo+Hon1EcjKYIXaSqaXPmqM6AztRXmeMIJLgk+cu8JfzXuH08qzu78t/xqN8Qj7I3Ee/jUlKWb0KAP52mCxFBXFVWpaOjkVisdUyE
+          mtkUFfXX+Bs6Pqu5yaGswUzm9DB5umQEaQ61pwv/D9q1Q0TvzgAA
           EOF
           base64 -d < /tmp/790.patch.b64 | gunzip > /tmp/790.patch
           cat > /tmp/trace.py.b64 <<'EOF'
-          H4sIAAAAAAAC/41U32/bNhB+919BJA8kY02J0RUYlKmBUTtYsS0pUg97kNWAEWmLiyQqJGWnSPO/9060WyvrhvrBpnk/vvu+490x2ZbCE0HW1nQtdcQr5+HbdEVJukYqS3ypiLcKvtBTg1U3bQc/0p
-          DGeFKaSp6TtfYQbbYNaa0plHPKEeG0VCNdt8Z64j65yKrIuOgfZ5rIdXc7x5E1xqfGxWvli61k/Jx44e6jyqxTCIqFXW+ySfIqH0n7KcXguDJCOmZa1TB66uv2FCwxWiiPrRKQA5KEKlOnPOOjlQEi
-          cEXAM6OY39E8GRH46BXx4eqdpHmsGum22pcMb3hymAbcwj+a85G3orhXsjd8IxPbrmEZRTUiWrmfVrpS4B4VovWdVbem85AgXdhORV49hhOPnZdgiV1bac/oEnjwkXpU6dPzOam1c/1B3DnV+P4otQ
-          13VlXpWc+uQna9JCBcpKw14EKtaitRKMoD1zq1Kq6FL0pmKVvKMV+6MVtu4Zex+ITTqOJ7UbC3dUIK03jddKq/brUEKlUFnXQ+reP+1TgWYh4w+Uo3Ehwg/RFjF0n28Wi5zD8vlzE/4Ue0jxsgPLxA
-          gGsESFMK/IuNoqHwnYmSlJxRZFoR4Ey7BvC0K5UMlwmBqAyqzPFBtcKX8Z0A1USt2EN2ln+FBjd8bwwJUYoNENaHvvfN4y+Jpxh+WHg7iDndK4wfOVD5Ipkubi9nb/+efUbBf2XZxzf5CX9zKMZBXp
-          lgU8fp5HxYQahCBsnZhI8Bc9zuituTbYyt8cBa/p+14riN+4KHADZtswqeD9r5eJJ8ZUsbI9VtbWSHbxl1tii+HQgQg2qQszdA8/Av/Y4XDMGd+Rf0tjQp69/VoC8XOAa7Iizi7mZu8CRszxCMYTST
-          fl5imEqpVqKrPLNRvwJ4LKRkgBRSqgpi97JpBwMFmg0SYz2D4nG4gGHST98PImBtexT1qGG3AgykCLP8/0laqxvPVvT4mDzhMnreLyPyhH0KZ/4c4XsRXm8UwToBkqxgJcPmfgLDM90nooub6dvf57
-          OIXF0vyPSKvLt6/9cCJh5yoWa4M7OdKyF/0ug+crC4lWQbniU/55zgmrmPNij2ztJrrb2qYQeA0+T1WZ7v4S6v/5jNbz6Q6/fzq/ks4KByQ5zZC5xX38XpFf+G88sBzPQDcCKX1zeB1+K3+c08gAWN
-          h3DTH4LbdeclsS8Sm1f3LQcAAA==
+          H4sIAAAAAAAC/41WbU/kNhD+vr/Cgkq22VyA41q1gRxCvOhQWzhxVP2wm0Mm9pKUbBxsh90T8N87Y2eXDXDXZqXEa8/4meeZ8STrZFYIRwS5MbptqCVOWQd33eYFaWupDHGFIs4ouKFlCatl3bTwkJ
+          rU2pFCV3KX3JQOvPWsJo3RubJWWSJsKdWgnDbaOGK/2cioSNvoH6vryLbXneHAaO1SbeMb5fKZZHyXOGFvo0rfpOAUC3NzP9pOdrKBNN9SdI4rLaRlulE1o5tu2mzCSowrlMdGCdgDNglRplY5xgcT
+          DURgioDliOL+lmbJgMBVTogLU6eSZrGqpZ2VrmA4w5PVbcAs/KMZHzgj8lsl/cIzmdi0NRtRVCOilX03KSsF5lEuGtcadaVbBxukl6ZVkVPzMOKxdRJWYttUpWN0DDz4oBEmfXjaJcjfD9Rc+ee0tN
+          YP8kKUdRiKa6tq54eyNGHOqCrd8swrZO7lAlEjZYwGE2pUU4lcUR50mKZGxVPh8oIZysZyyMd2yMYzeDIWb3AaVXwhGOZ9GtzwMm+57o1j/BG2n+SVrtXO/uM9BHP7iDcO0dl2qmS8kRLvsdy+gzAJ
+          AQVikFeqiWgrx0zsi5S959FiuM2ffXJdu7JulZ9oSgmaVxWUnHXpNJhbFqxzDNcqYXy8HT6Euff40+O47hHFPUA8Rj0FyGmgAgPPBZ7+wQmoHNYWxChqXvl5b9qfT1ap5q+o5kt+ETD5DscuvDSlUB
+          n5vaKJr5UReGQp8h4l73/ZyrztHVKelLUEB+C8xoDu6OvaeJw9jscx3+Br1EvVy/Bd8l+AqywoScnWCuu2BrzSFkvKWMAhODjsjXBFfC2gasVUsbvRVraEBjPsBQxzSCkeDmFcOJP+YPEXYTUpuq8G
+          3vR8NhcVjpfslep+cnB5dXJ0+PfRI9bAHht9/Zht8I+rYqzsKxM8VMN0e7cfQYhCLpM2BMxh0wW3IFtrM8UBa/h3Y8VWOPQB9wFM2owqOL64zofbyZItrbVUV1MtW+wzqLNB8U1PgBhU2ww1aiB5+J
+          e+YQUN6lq/gp4VOmX+KPXysk/5koZB3K4f9krCeIawGNrm85rvN9DGesc78q2ax0JKBqgcG1w6ynbJPAXInu+sgL5K5kTUkqAuecH3futv34UwR3g8FkCriEUDTVAyf0zmGX/lAEhwEJHkvL8YWm0/
+          XAD1NqoCnEWWSwv9F1LcP+AgX09r7MWQkMQ36x+K8IyAUi5Q1LyE1zTAwBah9f94k8aUtWMTur5OHvC99rR4r5EHlC+M+VOE5S1cea8IxgmQZAJvd/gIeICFJ7rYiF5eHBz+fnwUkbPzS3JwRk7PPv
+          91CX0T9sK04ut31JkS8ieNbiML3wBKsns+Sj5knOBb6Ta6x+R0K74cSqem0KXBaPvnrSxbwJ2c/3F0fPGFnH8+Pjs+CjioXB/n6AXOzps4XvFnnF9XYA6+ACdycn4ReF1+Or44DmBB4z7cwf+C67Lz
+          ktggWMJHFrZGSCbrKmzF8EP3gdIhHn46OD0DzFAS6C/QOS8SsoyJkL13NBJ88C9Mwv4c2AkAAA==
           EOF
           base64 -d < /tmp/trace.py.b64 | gunzip > /tmp/trace.py
           cat > /tmp/plant.sh.b64 <<'EOF'
-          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
+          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
           EOF
           base64 -d < /tmp/plant.sh.b64 | gunzip > /tmp/plant.sh
           git apply --index /tmp/790.patch
           git -c user.name=t -c user.email=t@example.com -c core.hooksPath=/dev/null commit -qm 'the lists under trial'
           set +e
           case $DO in
-          proof) bun run turbo:proof gate:test-hooks gate:test-folders gate:test-clio gate:test-gate-tools gate:test-herdr gate:test-mods gate:test-rest 2>&1 | grep -vE '^ *$' | tail -60 ;;
+          proof) GITHUB_ACTIONS= bun run turbo:proof gate:test-hooks gate:test-folders gate:test-clio gate:test-gate-tools gate:test-herdr gate:test-mods gate:test-rest 2>&1 | grep -E '^(ok |RED|turbo-proof)' ;;
           trace*)
             task=${DO#trace }
             bash script/turbo.sh run "$task" --dry=json > /tmp/dry.json
             eval "$(bash script/turbo.sh --keys | sed "s/=\(.*\)/='\1'/; s/^/export /")"
-            strace -f -y -qq -s 4096 -e trace=%file,chdir -o /tmp/strace.log bun script/turbo-test.ts "$task" 2>&1 | tail -15
+            strace -f -y -qq -s 4096 -e trace=%file,chdir,%process -o /tmp/strace.log bun script/turbo-test.ts "$task" 2>&1 | tail -15
             wc -l /tmp/strace.log
             python3 /tmp/trace.py "$task" /tmp/strace.log ;;
           plant*) bash /tmp/plant.sh "${DO#plant }" ;;
