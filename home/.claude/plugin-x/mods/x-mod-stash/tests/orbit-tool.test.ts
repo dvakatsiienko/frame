@@ -509,7 +509,7 @@ for (const [ what, line, words ] of [
   [
     'a follow carries a title and a body',
     'follow',
-    'id, title, body, pick, area, why, from|null:',
+    'id, title, body, pick, area, why, from|null, link:',
   ],
   [
     'an ask reads plain',

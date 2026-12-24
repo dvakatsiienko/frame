@@ -21,6 +21,10 @@ export const CHANGED_MARK = '🆕';
 // path (an iCloud vault lives under «Mobile Documents»; FRM-426 rider); only open, since new/overwrite writes his vault in one click
 export const ASK_LINK =
   /^(?:https:\/\/\S+|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#]\S*)?|obsidian:\/\/open\?\S+|(?:\/|~\/).+)$/;
+const linkMiss = (link: string) =>
+  link && !ASK_LINK.test(link)
+    ? `link «${ link.slice(0, 40) }» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)`
+    : undefined;
 // the label a non-https link draws: a path's file name, an obsidian url's note, a local page's host
 export function linkLabel(target: string) {
   if (target.startsWith('http://'))
@@ -594,10 +598,8 @@ export function orbitOp(
         const hiddenNote = oneLine(v.hiddenNote);
         const link = oneLine(v.link);
         const misses: string[] = [];
-        if (link && !ASK_LINK.test(link))
-          misses.push(
-            `link «${ link.slice(0, 40) }» is neither an https url, a local page (http://localhost:…), an obsidian://open url nor a file path (/… or ~/…)`,
-          );
+        const badLink = linkMiss(link);
+        if (badLink) misses.push(badLink);
         const told = askOrigin(v, read, false);
         if ('deny' in told) misses.push(told.deny);
         if ('deny' in said) misses.push(said.deny);
@@ -700,6 +702,9 @@ export function orbitOp(
         return {
           deny: `orbit follow: ${ id } ${ named(said.name) }: ${ said.deny }`,
         };
+      const link = oneLine(input.link);
+      const badLink = linkMiss(link);
+      if (badLink) return { deny: `orbit follow: ${ id }: ${ badLink }` };
       const retired = said.isRetired ? RETIRED_TEXT : '';
       const isHide = isFixing(said.fields.kind, oneLine(input.why));
       // «fixing …» says why it hides, never why the ask exists, so it is no why to check or keep
@@ -730,6 +735,8 @@ export function orbitOp(
                   // a new question is no longer the running turn's: dima's next tick on it must land (o88)
                   isLocked:    undefined,
                   isResolved:  false,
+                  // left out it stays, as a title does; an empty one takes it off
+                  link:        input.link === undefined ? a.link : link || undefined,
                   mark:        undefined,
                   pick:        oneLine(input.pick) || a.pick,
                   pressedAt:   undefined,

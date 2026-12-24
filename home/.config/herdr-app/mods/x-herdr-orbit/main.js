@@ -213,6 +213,7 @@ export default class Deck extends View {
   orbitView = createOrbitView({
     act:           (cx, s, ask, act) => this.presses.act(cx, s, ask, act),
     addSteerFiles: (cx, key, paths) => this.addSteerFiles(cx, key, paths),
+    audioApp:      () => this.audioApp,
     cards:         () => this.cards,
     chipsOf:       (t, key, isLocked) => this.chipsOf(t, key, isLocked),
     files:         () => this.files,
