@@ -759,14 +759,21 @@ export function createThreadFeed(deps) {
       const lines = await pageAnswered(cx);
       if (feed.stateTurn !== turn) return;
       if (!lines) break;
+      // he scrolled while the page was on its way, to a message or back to the end: he stays where he went
+      if (
+        deps.list.placeNow().place ||
+        (file && localStorage.getItem(placeKey(file)) !== saved)
+      ) {
+        landPage(lines, cx);
+
+        return;
+      }
       const { added } = deps.model.addEarlier(lines);
       tellNotes(hisOf(deps.model.rows.slice(0, added)), cx);
       deps.quill.learnSkills(lines);
     }
     makePictures(cx);
     linkPaths(cx);
-    // his scroll while a page was on its way saved another place, or none at the end: he stays where he went
-    if (file && localStorage.getItem(placeKey(file)) !== saved) return;
     // the saved line may sit inside a folded row: the place is that row
     const at = deps.model.indexOf(lineId);
     const row = deps.model.rows[ at ];

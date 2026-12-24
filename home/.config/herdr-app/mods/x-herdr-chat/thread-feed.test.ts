@@ -551,22 +551,37 @@ test('a thread that reads fast again gives a lost read up after the short wait',
 });
 
 test.each([
-  [ 'he stayed at the newest: his place comes back', false, [[ 'placed', 4 ]]],
-  [ 'he scrolled meanwhile: he is left where he went', true, []],
-])(
-  'his old place comes in with a slow page, %s',
-  async (_name, isMoved, landed) => {
-    at.saved = JSON.stringify({ id: 'placed', offset: 4 });
-    at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
-    at.pages = [[{ id: 'placed', kind: 'mine', text: 'older' }]];
-    const w = world();
-    await open(w, 't1');
-    await pass(25_000 + SLOW_MS);
-    if (isMoved) at.saved = JSON.stringify({ id: 'a', offset: 0 });
-    await pass(SLOW_MS);
-    expect([ drawn(w).includes('older'), w.said.landed ]).toEqual([ true, landed ]);
-  },
-);
+  [
+    'he stayed at the newest: his place comes back',
+    () => {},
+    { landed: [[ 'placed', 4 ]], restored: [] },
+  ],
+  [
+    'he scrolled to a message: it stays where it is, the page above it',
+    () => {
+      at.place = { id: 'a', offset: 40 };
+    },
+    { landed: [], restored: [[ 'a', 40 ]] },
+  ],
+  [
+    'he scrolled and came back to the end: he stays there',
+    () => {
+      at.saved = null;
+    },
+    { landed: [], restored: [] },
+  ],
+])('his old place comes in with a slow page, %s', async (_name, move, came) => {
+  at.saved = JSON.stringify({ id: 'placed', offset: 4 });
+  at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
+  at.pages = [[{ id: 'placed', kind: 'mine', text: 'older' }]];
+  const w = world();
+  await open(w, 't1');
+  await pass(25_000 + SLOW_MS);
+  move();
+  await pass(SLOW_MS);
+  expect(drawn(w)).toContain('older');
+  expect({ landed: w.said.landed, restored: w.said.restored }).toEqual(came);
+});
 
 test('a quick look that brings no line leaves a slow thread its long wait', async () => {
   at.slow = { lines: [{ id: 'a', text: 'slow' }], ms: SLOW_MS };
