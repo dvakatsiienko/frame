@@ -275,6 +275,9 @@ func TestTheCheckFindsALandingThatWasCutShort(t *testing.T) {
 	if got := lane.land(t, "--apply", "--tell", "it works", "--needs-him"); got.code != 1 || !strings.Contains(got.stdout, "on main here") {
 		t.Fatalf("exit %d, want a push that failed\n%s", got.code, got.stdout)
 	}
+	if held := read(t, filepath.Join(w.state, "landings", "landings.jsonl")); !strings.Contains(held, `"branch":"`) {
+		t.Errorf("the record names no branch, so a later landing of it says nothing of this one: %s", held)
+	}
 	server := newFakeLinear(t, func(gqlCall) string {
 		return `{"data":{"issues":{"nodes":[],"pageInfo":{"hasNextPage":false}}}}`
 	})
@@ -323,10 +326,66 @@ func TestNewsWithNoWords(t *testing.T) {
 			t.Errorf("%q, want %q", words, want)
 		}
 	}
-	titled, worded, other := landing, landing, landing
-	titled.Text, other.Sha = "a page", "def"
+	neededEnd := laneEnd
+	neededEnd.NeedsHim = true
+	if words, _ := (updateEntry{unseen: []updateEvent{landing, neededEnd}}).words(); len(words) != 2 {
+		t.Errorf("%q: a lane's end that needs him is said", words)
+	}
+	titled, worded, other, needed := landing, landing, landing, landing
+	titled.Text, other.Sha, needed.NeedsHim = "a page", "def", true
 	worded.Text, worded.NoWords = "it works", false
-	if !titled.isToldBy(landing) || worded.isToldBy(landing) || other.isToldBy(landing) {
-		t.Error("one landing is told once by its title, and its words are always news")
+	if !titled.isToldBy(landing) || worded.isToldBy(landing) || other.isToldBy(landing) || needed.isToldBy(landing) || !titled.isToldBy(needed) {
+		t.Error("one landing is told once by its title; its words, or that it needs him, are always news")
+	}
+}
+
+// what the doors' record says of landings asked for twice, and of a checkout that is gone
+func TestTheRecordOfLandingsSaysEachOnce(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	commitOf := func(text string) string {
+		gitT(t, dir, "commit", "-q", "--allow-empty", "-m", text)
+		return gitT(t, dir, "rev-parse", "HEAD")
+	}
+	refused, fixed := commitOf("refused"), commitOf("fixed")
+	gitT(t, dir, "update-ref", "refs/remotes/origin/main", fixed)
+	ahead := commitOf("on main here alone")
+	landing := func(sha, text string) updateEvent {
+		return updateEvent{Kind: "landing", Source: "landing", At: 1, Sha: sha, Text: text, NoWords: text == "", Branch: "codie/FRM-1", Home: dir}
+	}
+	needing := func(u updateEvent) updateEvent { u.NeedsHim = true; return u }
+	told := func(u updateEvent) updateEvent { u.Kind = "added"; return u }
+	gone := landing(refused, "x")
+	gone.Home = filepath.Join(dir, "gone")
+	for _, c := range []struct {
+		name          string
+		records, told []updateEvent
+		want          []string
+		isUnread      bool
+	}{
+		{name: "a refused push, fixed and landed again", records: []updateEvent{landing(refused, "it works"), landing(fixed, "it works now")}, told: []updateEvent{told(landing(fixed, "it works now"))}},
+		{name: "the second one gave no words", records: []updateEvent{landing(refused, "it works"), landing(fixed, "")}, told: []updateEvent{told(landing(fixed, ""))}, want: []string{"it works"}},
+		{name: "the second one is on main here alone", records: []updateEvent{landing(fixed, "it works"), landing(ahead, "more")}, want: []string{"it works"}},
+		{name: "one sha twice, the words in the first", records: []updateEvent{needing(landing(fixed, "it works")), landing(fixed, "")}, want: []string{"it works!"}},
+		{name: "told by its title before the words came", records: []updateEvent{landing(fixed, "it works")}, told: []updateEvent{told(landing(fixed, ""))}, want: []string{"it works"}},
+		{name: "told, and it needs him after all", records: []updateEvent{landing(fixed, "it works"), needing(landing(fixed, "it works"))}, told: []updateEvent{told(landing(fixed, "it works"))}, want: []string{"it works!"}},
+		{name: "a checkout that is gone", records: []updateEvent{gone, landing(fixed, "it works")}, want: []string{"it works"}, isUnread: true},
+		{name: "a commit git does not know", records: []updateEvent{landing(strings.Repeat("a", 40), "x")}, isUnread: true},
+	} {
+		path := filepath.Join(t.TempDir(), "landings.jsonl")
+		if err := appendEvents(path, c.records...); err != nil {
+			t.Fatal(err)
+		}
+		found, err := landingsSince(path, time.UnixMilli(0), c.told)
+		var got []string
+		for _, u := range found {
+			if u.NeedsHim {
+				u.Text += "!"
+			}
+			got = append(got, u.Text)
+		}
+		if !slices.Equal(got, c.want) || (err != nil) != c.isUnread {
+			t.Errorf("%s: got %q (%v), want %q", c.name, got, err, c.want)
+		}
 	}
 }

@@ -120,7 +120,7 @@
   - when dima flips afk
   - then the session's next tool call carries a one-line note with the new afk state
   - and in a thread whose shift runs, the line that says he is back («back from afk» or «afk off») ends with «your shift finishes the step it is in, then parks» (FRM-755); a shift idle between turns when 💨 went off hears it at its next turn's start, whoever starts it, a press of the clock's in between or not (FRM-767)
-  - and in a clio's seat, main or wing, that line also says to open with `x operator-updates --check`, dima's list of what he has not seen yet; a seat idle when 💨 went off is told at its next turn's start; a member's line stays as it was (FRM-786)
+  - and in a clio's seat, main or wing, that line also says to open with `x operator-updates --check`, dima's list of what he has not seen yet; a seat idle when 💨 went off is told at its next turn's start, one that ran no turn while he was away too, and a keep-hot ping's turn never takes it; a member's line stays as it was (FRM-786)
   - decision: once per flip; the note rides the tool result as context, the model reads it and dima does not see it
   - proof: tests/afk.test.ts::an afk flip mid-turn reaches the next tool call once; ::a touch mid-turn tells … (3 rows); ::a line he sent mid-turn parks a running shift the same way, in its «afk off» line; ::his return opens with his list of updates (3 rows); ::his return to an idle seat is told at its next turn (2 rows)
 - ✅ afk takes effect after a quiet grace, and switches itself off when dima types (FRM-751)

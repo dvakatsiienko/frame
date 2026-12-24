@@ -635,6 +635,26 @@ for (const role of [ 'coordinator', 'codie' ] as const)
     ]);
   });
 
+test('a seat that ran no turn while he was away hears of his return too, once', async ($, on) => {
+  const s = await session($, on);
+  s.files.set(THREADS_FILE, threadsFile([{ role: 'wing', sessionId: A }]));
+  await prompt($, 'peer');
+  await endTurn($);
+  afkOn(s);
+  await s.clock.advance(31_000);
+  await touched(s, 60_000);
+
+  for (let i = 0; i < 2; i++) {
+    await prompt($, 'peer');
+    await endTurn($);
+  }
+  expect(s.contexts.map((c) => c.filter((l) => l.startsWith(BACK)))).toEqual([
+    [],
+    [ `${ BACK }${ RETURN_TELLS }` ],
+    [],
+  ]);
+});
+
 test('a 💨 that passed from his hand to the clock inside one tool call is told once, with no real-pointer yes', async ($, on) => {
   const s = await session($, on);
   shiftOn(s);
@@ -713,7 +733,7 @@ for (const isHeld of [ false, true ])
     ).toEqual([[ `${ BACK }${ PARKS }` ], []]);
   });
 
-test("a turn the mod starts itself says nothing at its start, so a shift hears «then parks» at that turn's first step", async ($, on) => {
+test("a keep-hot ping's turn never takes his return, so a shift hears «then parks» at the next one, once", async ($, on) => {
   const s = await session($, on);
   pingSoon(s);
   shiftOn(s);
@@ -726,8 +746,18 @@ test("a turn the mod starts itself says nothing at its start, so a shift hears �
   const sent = s.sent.length;
   await s.clock.advance(3 * 60_000);
   const isPinged = s.sent.length > sent;
-  const backs = (await step($)).split('\n').filter((l) => l.startsWith(BACK));
-  expect([ isPinged, backs ]).toEqual([ true, [ `${ BACK }${ PARKS }` ]]);
+  const during = await step($);
+  await endTurn($);
+
+  for (let i = 0; i < 2; i++) {
+    await prompt($, 'peer');
+    await endTurn($);
+  }
+  expect([
+    isPinged,
+    during.includes(BACK),
+    s.contexts.slice(-2).map((c) => c.filter((l) => l.startsWith(BACK))),
+  ]).toEqual([ true, false, [[ `${ BACK }${ PARKS }` ], []]]);
 });
 
 test("the clock pressing 💨 during the first step of a turn the mod started keeps the shift's «then parks» for his real return", async ($, on) => {

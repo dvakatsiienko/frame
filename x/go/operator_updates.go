@@ -40,6 +40,8 @@ type updateEvent struct {
 	Found bool `json:"foundByCheck,omitempty"`
 	// the checkout a branch landed in, on its own record alone: the news is true once origin holds the sha
 	Home string `json:"home,omitempty"`
+	// the branch that landed, on the same record: what it lands later says what a refused push of it could not
+	Branch string `json:"branch,omitempty"`
 	// a print or a «seen»: whose session, whether it began the list anew, and the events of each number it covered
 	Session string        `json:"session,omitempty"`
 	IsFirst bool          `json:"isFirst,omitempty"`
@@ -84,7 +86,7 @@ func (e updateEntry) words() (words []string, noWords bool) {
 	news := slices.Clone(e.unseen)
 	slices.SortStableFunc(news, func(a, b updateEvent) int { return cmp.Compare(b.At, a.At) })
 	noWords = true
-	isLaneEnd := func(u updateEvent) bool { return u.NoWords && u.Source == "landed" }
+	isLaneEnd := func(u updateEvent) bool { return u.NoWords && u.Source == "landed" && !u.NeedsHim }
 	isOnlyLaneEnds := !slices.ContainsFunc(news, func(u updateEvent) bool { return !isLaneEnd(u) })
 	for _, u := range news {
 		noWords = noWords && u.NoWords
@@ -299,13 +301,18 @@ func callerName() string {
 	return ""
 }
 
+// holdsWordsOf: nothing u says is lost when only this one is told
+func (u updateEvent) holdsWordsOf(other updateEvent) bool {
+	return (other.NoWords || !u.NoWords) && (u.NeedsHim || !other.NeedsHim)
+}
+
 // isToldBy: a door that runs again with the same words within a day tells nothing new, nor does one with no words whose landing a
 // check found by its record while the door still waited for ci
 func (u updateEvent) isToldBy(old updateEvent) bool {
 	if old.Kind != "added" || old.Source != u.Source || old.Sha != u.Sha {
 		return false
 	}
-	return u.Sha != "" && u.NoWords || old.Ticket == u.Ticket && old.Text == u.Text && old.NeedsHim == u.NeedsHim && u.At-old.At < (24*time.Hour).Milliseconds()
+	return u.Sha != "" && u.NoWords && old.holdsWordsOf(u) || old.Ticket == u.Ticket && old.Text == u.Text && old.NeedsHim == u.NeedsHim && u.At-old.At < (24*time.Hour).Milliseconds()
 }
 
 // addUpdate writes one line of news

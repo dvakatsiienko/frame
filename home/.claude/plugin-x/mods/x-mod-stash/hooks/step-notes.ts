@@ -268,7 +268,8 @@ export async function onToolCall(
       }
     }
   }
-  if (takeBackOwed() && !back && isOn('stash.afk')) {
+  // a keep-hot ping's turn is none he reads: what it owes stays for the next one
+  if ((back || !turn.pinged) && takeBackOwed() && !back && isOn('stash.afk')) {
     back = await shiftBackNote($);
     if (back) notes.push(back);
   }

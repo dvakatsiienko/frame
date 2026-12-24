@@ -34,7 +34,7 @@ func landOnMain(r *Run, args []string, flags Flags, plan any) (any, error) {
 		news := updateEvent{Ticket: laneTicket(branch.Branch), Source: "landing", Sha: branch.Sha}
 		branch.record = func() {
 			record := news
-			record.Text, record.Home = branch.Branch, branch.home
+			record.Text, record.Branch, record.Home = branch.Branch, branch.Branch, branch.home
 			recordLanding(flags, record)
 		}
 		landed, err := landBranch(r, branch, waits)

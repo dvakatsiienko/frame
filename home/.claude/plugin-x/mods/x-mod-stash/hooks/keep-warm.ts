@@ -23,6 +23,7 @@ import {
   setPartShown,
 } from './settings-store.ts';
 import {
+  hearOff,
   isTurnBusy,
   oweBack,
   selfSubmit,
@@ -222,6 +223,7 @@ export async function afkOffByTyping(
   if (await endAfkByTyping($, typedAt)) {
     // the turn already knows: its next step adds no «back from afk» line
     setTurnAfk(undefined);
+    hearOff(typedAt);
 
     return {
       at:   typedAt,
@@ -835,12 +837,14 @@ export async function seatDefaults(
 }
 
 // the wiring's share of every turn start: a ping armed before it never fires, the poll's state is read fresh, and the
-// turn keeps who holds 💨 while dima is afk
+// turn keeps who holds 💨 while dima is afk, or hears when it went off
 export async function prepareTurn($: EngineInterface, view: ViewDoors) {
   state.hotRun = {};
   await view.load();
+  const away = await afkInEffect($).catch(() => undefined);
+  const kept = await readAfk($).catch(() => undefined);
 
-  return afkInEffect($).catch(() => undefined);
+  return { away, offAt: kept?.on ? undefined : kept?.at };
 }
 
 // a stray thread stays warm 5 h of pings, about one rewrite of its cache (a read is 0.1×, a write 1.25×); a clio seat

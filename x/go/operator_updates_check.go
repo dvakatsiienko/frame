@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"slices"
@@ -82,7 +83,7 @@ func checkUpdates(r *Run, flags Flags) (ordered, error) {
 		}
 		happened = append(happened, found...)
 	}
-	read("the landings", func() ([]updateEvent, error) { return landingsSince(began.Add(-landingsKept)) })
+	read("the landings", func() ([]updateEvent, error) { return landingsSince(landingsPath(), began.Add(-landingsKept), events) })
 	for _, repo := range flowRepos {
 		read("github "+repo.Repo, func() ([]updateEvent, error) { return pullsSince(repo.Repo, since) })
 	}
@@ -102,7 +103,7 @@ func checkUpdates(r *Run, flags Flags) (ordered, error) {
 		if slices.ContainsFunc(slices.Concat(events, added), one.isSameNews) {
 			continue
 		}
-		one.Kind, one.ID, one.Home, one.Found, one.Away = "added", randomUUID()[:13], "", true, true
+		one.Kind, one.ID, one.Home, one.Branch, one.Found, one.Away = "added", randomUUID()[:13], "", "", true, true
 		added = append(added, one)
 	}
 	notes := slices.Clone(added)
@@ -120,17 +121,71 @@ func (u updateEvent) isSameNews(old updateEvent) bool {
 		return false
 	}
 	if u.Sha != "" {
-		return old.Sha == u.Sha
+		return old.Sha == u.Sha && old.holdsWordsOf(u)
 	}
 	gap := time.Duration(max(old.At-u.At, u.At-old.At)) * time.Millisecond
 	return old.Ticket == u.Ticket && gap <= checkSlack
 }
 
-func landingsSince(since time.Time) ([]updateEvent, error) {
-	landed, err := readEvents(landingsPath())
-	return slices.DeleteFunc(landed, func(u updateEvent) bool {
-		return u.At < since.UnixMilli() || u.Home != "" && !isAncestor(u.Home, u.Sha, "origin/main")
-	}), err
+// landingsSince is what the doors' own record holds that is on github and not on the list yet. a checkout that does not read is named,
+// and costs the other landings nothing
+func landingsSince(path string, since time.Time, told []updateEvent) ([]updateEvent, error) {
+	records, err := readEvents(path)
+	if err != nil {
+		return nil, err
+	}
+	landings := oneOfEachSha(records)
+	isTold := func(u updateEvent) bool { return slices.ContainsFunc(told, u.isSameNews) }
+	var found []updateEvent
+	unread := map[string]error{}
+	for i, u := range landings {
+		if u.At < since.UnixMilli() || isTold(u) {
+			continue
+		}
+		isOut, err := isOnGithub(u)
+		if err != nil {
+			unread[u.Home] = err
+		}
+		isSaidLater := slices.ContainsFunc(landings[i+1:], func(later updateEvent) bool {
+			if u.Branch == "" || later.Branch != u.Branch || later.Home != u.Home || !later.holdsWordsOf(u) || !isAncestor(u.Home, u.Sha, later.Sha) {
+				return false
+			}
+			isOut, err := isOnGithub(later)
+			return err == nil && isOut
+		})
+		if isOut && !isSaidLater {
+			found = append(found, u)
+		}
+	}
+	return found, errors.Join(slices.Collect(maps.Values(unread))...)
+}
+
+// oneOfEachSha folds a landing asked for twice into its last record: the last words given, and his need if either said it
+func oneOfEachSha(records []updateEvent) (landings []updateEvent) {
+	for _, u := range records {
+		if at := slices.IndexFunc(landings, func(old updateEvent) bool { return old.Sha == u.Sha }); at >= 0 {
+			old := landings[at]
+			if u.NoWords && !old.NoWords {
+				u.Text, u.NoWords = old.Text, false
+			}
+			u.NeedsHim = u.NeedsHim || old.NeedsHim
+			landings = slices.Delete(landings, at, at+1)
+		}
+		landings = append(landings, u)
+	}
+	return landings
+}
+
+// isOnGithub: a pull request's record has no checkout, github merged it. git answers 1 for «no», and anything else is no answer
+func isOnGithub(u updateEvent) (bool, error) {
+	if u.Home == "" {
+		return true, nil
+	}
+	got, err := gitIn(u.Home, "merge-base", "--is-ancestor", u.Sha, "origin/main")
+	if exit, isExit := errors.AsType[*exec.ExitError](err); err == nil || isExit && exit.ExitCode() == 1 {
+		return err == nil, nil
+	}
+	return false, fmt.Errorf("%s: %s", home(u.Home), oneLine(got.log))
 }
 
 // renovate's own merges are no news to him
