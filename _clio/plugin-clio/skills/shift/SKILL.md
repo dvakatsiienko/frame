@@ -34,7 +34,7 @@ pace = the elapsed share of the 5h window; over = used − pace. read after ever
 ## comms while he is away
 
 - the main thread is clio's own log: only what a post-compaction clio or a returning dima needs.
-- when he returns: **one** digest — done, decisions taken, parked asks — then the lane resumes.
+- when he returns: [references/return.md](references/return.md), small batches; the lanes keep running.
 
 ## surviving a compaction
 
@@ -89,7 +89,7 @@ Every decision is one of three:
 
 ## 3 · end — the report
 
-A shift ends when its plan is done or on his word. In the plan file, then one chat message:
+A shift ends when its plan is done or on his word. Whole in the plan file and its artifact; the chat gets it by [references/return.md](references/return.md), the decisions first:
 
 - **≤ 3 decisions that matter**, one line each, with a ➡️
 - `kept as built: …` — everything else in one line, details in the file
@@ -101,4 +101,4 @@ A shift ends when its plan is done or on his word. In the plan file, then one ch
 
 Members stopped, 🔥 off, `x lane land-on-main --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set waker end`, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
 
-**Done** = the report is in the file, the artifact and the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.
+**Done** = the report is in the file and the artifact, its first batch in the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.
