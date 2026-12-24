@@ -63,7 +63,7 @@ ask() {
   return $code
 }
 beat=$1; wait_s=$2; shift 2; own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
-[ "$(cat "$beat")" = "$own" ] || exit 0
+[ "$wait_s" = 0 ] || [ "$(cat "$beat")" = "$own" ] || exit 0
 lit=lit
 while [ $# -ge 3 ]; do
   for try in 1 2 3; do
@@ -389,6 +389,8 @@ export function createDarkScreens({
       if (screen === undefined) still.push(id);
     }
     unread.ids = still;
+    // he came back while they were read
+    if (!black) return;
     if (found.length) {
       const next = { ...dark, screens: [ ...dark.screens, ...found ] };
       await kept.write(next);
@@ -412,14 +414,17 @@ export function createDarkScreens({
     startWayBack(screens);
 
     for (const [ i, screen ] of own.entries()) {
-      // he is back: what never went dark has no light to be put back
-      if (!black) {
-        const rest = own.slice(i).map((s) => s.id);
-        screens = screens.filter((s) => !rest.includes(s.id));
-        break;
-      }
       try {
-        if (screen.auto) await setAuto(screen.id, 'off');
+        if (black && screen.auto) await setAuto(screen.id, 'off');
+        // he is back: the rest stays as it is, what it reads no key of his, and one still black from before gets its light
+        if (!black) {
+          const rest = own.slice(i).map((s) => s.id);
+          screens = screens.map((s) =>
+            rest.includes(s.id) ? { ...s, back: 'shell' } : s,
+          );
+          askLight(screens);
+          break;
+        }
         await setLight(screen.id, 0);
       } catch (error) {
         refused.push(error);
@@ -429,15 +434,19 @@ export function createDarkScreens({
     if (refused.length) throw refused[ 0 ];
   }
 
-  /** the light back at once by one command, asked once a dark @returns {boolean} whether it was asked now */
+  /** the light back at once by one command, asked once a dark @returns {boolean} whether it still has to say what it lit */
   function lightAtOnce() {
-    const screens = black?.screens ?? [];
+    if (black) askLight(black.screens);
     black = null;
-    if (!screens.length) return false;
+
+    return lightingSince !== null;
+  }
+
+  /** @param {Screen[]} screens */
+  function askLight(screens) {
+    if (!screens.length || lightingSince !== null) return;
     lightingSince = now();
     wayBack(screens, 0);
-
-    return true;
   }
 
   /** @param {Screen[]} screens */
@@ -568,6 +577,8 @@ export function createDarkScreens({
 
       return;
     }
+    // his touch came after the one read here
+    if (lightingSince !== null) return look();
     black = { after: lightsAfter(dark.at), screens: dark.screens };
     if (!isNew) startWayBack(dark.screens);
     if (isNew)

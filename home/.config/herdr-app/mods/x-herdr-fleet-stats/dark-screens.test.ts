@@ -44,6 +44,10 @@ function rig(
     /** the one command that lights the screens has not said which yet */
     isLightSlow: false,
     saysLit:     () => {},
+    /** the end of a call is heard only after this */
+    heardAfter:  null as Promise<void> | null,
+    /** a read of the listener's file, held back with what it read */
+    touchSays:   null as Promise<void> | null,
     /** the read of the power, held back as behind a game */
     powerSays:   null as Promise<void> | null,
     rows:        ROWS as Record<string, unknown> | null,
@@ -65,6 +69,7 @@ function rig(
     calls.push(args.join(' '));
     const failed = { code: 1, stdout: 'Failed.' };
     if (at.fails(args)) return failed;
+    await at.heardAfter;
     if (args[ 1 ] === '--identifiers')
       return done(
         [
@@ -94,6 +99,9 @@ function rig(
       hearsAt:   at.unheard ? at.now - 20_000 : at.now,
       touchedAt: at.touched,
     };
+
+    const { touchSays } = at;
+    await touchSays;
 
     return touchedAtOf(JSON.stringify(file), at.now);
   };
@@ -178,6 +186,19 @@ function rig(
     reads,
     ways,
     world,
+  };
+}
+/** his touch comes in the middle of one call, and the next look finds it */
+function touchAt(r: ReturnType<typeof rig>, call: string) {
+  let isTouched = false;
+  r.at.fails = (args) => {
+    if (!isTouched && args.join(' ') === call) {
+      isTouched = true;
+      r.at.touched = r.at.now;
+      r.at.heardAfter = r.lookForTouch();
+    }
+
+    return false;
   };
 }
 const lit = (light = 0.063, auto = 'on'): Panel => ({ auto, light });
@@ -977,6 +998,7 @@ test.each([
     r.at.powerSays = new Promise((done) => {
       say = () => done();
     });
+    r.at.isLightSlow = isLookOn;
     const look = isLookOn ? r.pass() : null;
     r.at.touched = r.at.now - 400;
     const looked = r.lookForTouch();
@@ -988,6 +1010,7 @@ test.each([
     ]);
     say();
     await Promise.all([ look, looked ]);
+    r.at.saysLit();
     await r.pass();
     // no key of his lit them: ten untouched minutes take them again
     expect(r.keptDark()).toMatchObject({
@@ -1052,6 +1075,7 @@ test('a command that never says what it lit holds nothing past half a minute', a
 
 test.each([
   [ 'while their lights are read', 'get --hardwareBrightness --UUID=a' ],
+  [ 'as the first room control goes', 'set --autoBrightness=off --UUID=a' ],
   [ 'as the first is set', 'set --hardwareBrightness=0 --UUID=a' ],
 ])(
   'a touch %s stops the dark, and none of it reads as his key',
@@ -1059,22 +1083,66 @@ test.each([
     const r = rig();
     r.world.panels = { a: lit(), b: lit(0.4) };
     r.at.now = FROM + 11 * 60_000;
-    let isTouched = false;
-    r.at.fails = (args) => {
-      if (!isTouched && args.join(' ') === call) {
-        isTouched = true;
-        r.at.touched = r.at.now;
-        r.lookForTouch();
-      }
-
-      return false;
-    };
+    touchAt(r, call);
     await r.pass(2);
     expect(r.world.panels).toEqual({ a: lit(), b: lit(0.4) });
-    expect(r.calls).not.toContain('set --hardwareBrightness=0 --UUID=b');
+    const darkening = r.calls.filter((c) => /=off |=0 /.test(c));
+    expect(darkening.at(-1)).toBe(call.startsWith('set') ? call : undefined);
     expect(r.keptDark()).toMatchObject({ isLit: true, raised: [] });
   },
 );
+
+test('a screen still black from before, plugged in as he comes back, gets its light', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: lit(0.4) };
+  await r.pass();
+  const { a = lit(), b = lit() } = r.world.panels;
+  r.world.panels = { a };
+  r.at.now = FROM + 60_000;
+  r.at.touched = r.at.now - 400;
+  await r.pass();
+  expect(r.keptDark()?.screens.map((s) => s.id)).toEqual([ 'b' ]);
+  r.at.now += 10 * 60_000;
+  r.world.panels = { a, b };
+  touchAt(r, 'get --hardwareBrightness --UUID=a');
+  await r.pass();
+  expect(r.world.panels).toEqual({ a: lit(), b: lit(0.4) });
+});
+
+test('a look that read an older touch leaves the light to the command', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  r.at.now = FROM + 60_000;
+  let say = () => {};
+  r.at.touchSays = new Promise((done) => {
+    say = () => done();
+  });
+  const look = r.pass();
+
+  for (let i = 0; i < 50; i += 1) await Promise.resolve();
+  r.at.touchSays = null;
+  r.at.touched = r.at.now;
+  r.at.isLightSlow = true;
+  const ways = r.ways.length;
+  await r.lookForTouch();
+  say();
+  await look;
+  await r.lookForTouch();
+  expect([ r.now, r.ways.length ]).toEqual([[[ 'a' ]], ways ]);
+});
+
+test('a screen read late, as he comes back, stays lit', async () => {
+  const r = rig();
+  r.world.panels = { a: lit(), b: { auto: 'on', light: null } };
+  await r.pass();
+  r.world.panels.b = lit(0.4);
+  r.at.now = FROM + 2 * 60_000;
+  touchAt(r, 'get --hardwareBrightness --UUID=b');
+  await r.pass(2);
+  expect(r.world.panels).toEqual({ a: lit(), b: lit(0.4) });
+  expect(r.keptDark()).toMatchObject({ isLit: true, raised: [] });
+});
 
 test('a touch just before the dark, written just after it, lights it', async () => {
   const r = rig();
