@@ -49,7 +49,11 @@ case "$MODE" in
       reds | while IFS=$'\t' read -r id line; do
         [ -n "$id" ] || continue
         if ! jq -e --arg id "$id" 'index($id)' "$SEEN" >/dev/null; then
-          echo "🔴 $line"
+          # a member reads its own branch's run before it lands, so that red goes to the quiet log
+          case $line in
+            *" · CI · codie/"*) echo "~ 🔴 $line" ;;
+            *) echo "🔴 $line" ;;
+          esac
           jq --arg id "$id" '. + [$id] | .[-200:]' "$SEEN" > "$SEEN.tmp" && mv "$SEEN.tmp" "$SEEN"
         fi
       done
