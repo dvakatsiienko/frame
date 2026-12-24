@@ -81,7 +81,7 @@ func TestVerifyRedRefusesACwdOutsideTheRepo(t *testing.T) {
 	}
 }
 
-// a form with nothing to run, or both a test and a command, exits 2
+// a form with nothing to run, a word too many or a broken block exits 2
 func TestVerifyRedArgsOutsideItsFormsExitUsage(t *testing.T) {
 	t.Parallel()
 	f := goRedFixture(t)
@@ -95,13 +95,19 @@ func TestVerifyRedArgsOutsideItsFormsExitUsage(t *testing.T) {
 	}{
 		{[]string{f.file, "--pairs", pairs}, ""},
 		{[]string{f.file, f.anchor, f.replacement}, ""},
-		{[]string{f.file, f.anchor, f.replacement, f.test, "--", "go", "test", "."}, ""},
+		{[]string{f.file, f.anchor, f.replacement, f.test, "more", "--", "go", "test", "."}, "<test> then optional"},
+		{[]string{f.file, "--pairs", pairsFile(t, "<<<", "Limit = 3", "===", "Limit = 4"), f.test}, "never closes"},
+		{[]string{f.file, "--pairs", pairsFile(t, "<<<", "Limit = 3", ">>>"), f.test}, "has no === line"},
+		{[]string{f.file, "--pairs", pairsFile(t, "<<<", "Limit = 3", "===", "a", "===", "b", ">>>"), f.test}, "has two === lines"},
+		{[]string{f.file, "--pairs", pairsFile(t, "<<<", "===", "Limit = 4", ">>>"), f.test}, "has an empty anchor"},
+		{[]string{f.file, "--pairs", pairsFile(t, "gone = 1\tx", "<<<", "const Limit = 3", "gone = 2", "===", "x", ">>>"), f.test}, "«gone = 1» found 0 times in lib.go, needs exactly 1\\nanchor «const Limit = 3\\ngone = 2» found 0 times"},
 		{[]string{f.file, "--pairs", pairsFile(t, "no tab here"), f.test}, ""},
 		{[]string{f.file, f.anchor, f.replacement, "--"}, ""},
 		{[]string{f.file, "--pairs", set("Limit = 3\tLimit = 4"), f.test}, "opens its sets with @ lines"},
 		{[]string{f.file, "--pairs", pairsFile(t, "Limit = 3\tLimit = 4", "@ lib.go lib_test.go", "Limit = 3\tLimit = 5"), f.test}, "belong to none"},
 		{[]string{"--pairs", pairsFile(t, "@ lib.go", "Limit = 3\tLimit = 4")}, "want @ <file> <test>"},
 		{[]string{"--pairs", pairsFile(t, "@ lib.go lib_test.go other", "Limit = 3\tLimit = 4")}, "want @ <file> <test>"},
+		{[]string{"--pairs", pairsFile(t, "@ lib.go lib_test.go other", "Limit = 3\tLimit = 4"), "--", "go", "test", "."}, "want @ <file> <test>"},
 		{[]string{"--pairs", set("Limit = 3\tLimit = 4", "@ lib.go lib_test.go")}, "holds no pairs for lib.go"},
 		{[]string{"--pairs", set("Limit = 3\tLimit = 4", "@ lib.go lib_test.go", "Limit = 9\tLimit = 4")}, "found 0 times"},
 	} {

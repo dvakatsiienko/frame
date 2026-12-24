@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -44,15 +45,16 @@ func TestVerifyRedReadsAMutantRedPerRunner(t *testing.T) {
 	}
 }
 
-// exit line 3: a swap that breaks the build, or only the types, reads broken and exits non-zero
+// exit line 3: a swap that breaks the build, or only the types, reads broken in the compiler's first line, and next names that swap
 func TestVerifyRedReadsABuildOrTypeBreakBroken(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
 		name, anchor, replacement, says string
 		fixture                         func(*testing.T) redFixture
 	}{
-		{"a go compile error", "Limit = 3", "Limit = ", "build failed", goRedFixture},
-		{"a type-only ts break", "limit: number = 3", "limit: string = 3", "TS2322", typedRedFixture},
+		{"a go compile error", "Limit = 3", "Limit = ", "the swap does not compile: lib.go:4:1: syntax error", goRedFixture},
+		{"a go type error", "Limit = 3", "Limit = gone", "the swap does not compile: lib.go:3:15: undefined: gone", goRedFixture},
+		{"a type-only ts break", "limit: number = 3", "limit: string = 3", "the swap does not compile: lib.ts(1,14): error TS2322", typedRedFixture},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -66,6 +68,9 @@ func TestVerifyRedReadsABuildOrTypeBreakBroken(t *testing.T) {
 			}
 			if why, _ := rows[0]["why"].(string); !strings.Contains(why, c.says) {
 				t.Fatalf("why %q, want it naming %q", why, c.says)
+			}
+			if want := "fix the replacement for «" + c.anchor + "» in " + f.file; !strings.Contains(got.next, want) {
+				t.Fatalf("next %q, want %q", got.next, want)
 			}
 		})
 	}
@@ -116,7 +121,7 @@ func TestVerifyRedRunsEachSetOfAPairsFile(t *testing.T) {
 	f := goRedFixture(t)
 	write(t, filepath.Join(f.dir, "other.go"), "package p\n\nconst Other = 1\n")
 	commitAll(t, f.dir)
-	pairs := pairsFile(t, "@ lib.go lib_test.go", "Limit = 3\tLimit = 4", "@ other.go lib_test.go", "Other = 1\tOther = 2")
+	pairs := pairsFile(t, "@ lib.go lib_test.go", "Limit = 3\tLimit = 4", "@ other.go lib_test.go", "Other = 1\tOther = 2", "@ other.go lib_test.go", "Other = 1\tOther = ")
 
 	got, log := verifyRedIn(t, f, nil, "--pairs", pairs)
 
@@ -126,11 +131,14 @@ func TestVerifyRedRunsEachSetOfAPairsFile(t *testing.T) {
 		row, _ := set.(map[string]any)
 		verdicts = append(verdicts, fmt.Sprint(row["file"], " ", row["verdict"]))
 	}
-	if got.code != 1 || strings.Join(verdicts, ",") != "lib.go red,other.go still green" {
-		t.Fatalf("exit %d, sets %v, want lib.go red, other.go still green and exit 1:\n%s", got.code, verdicts, got.stdout)
+	if got.code != 1 || strings.Join(verdicts, ",") != "lib.go red,other.go still green,other.go broken" {
+		t.Fatalf("exit %d, sets %v, want lib.go red, other.go still green, other.go broken and exit 1:\n%s", got.code, verdicts, got.stdout)
 	}
-	if log != "1\n1\n1\n1\n" {
-		t.Fatalf("the runs logged %q, want a clean run and a mutant for each set", log)
+	if log != "1\n1\n1\n1\n1\n" {
+		t.Fatalf("the runs logged %q, want a clean run for each set and a mutant for each that builds", log)
+	}
+	if !strings.Contains(got.next, "fix the replacement for «Other = 1» in other.go") {
+		t.Fatalf("next %q, want the swap that does not compile named", got.next)
 	}
 }
 
@@ -145,15 +153,30 @@ func TestVerifyRedRunsACommandAfterTheDash(t *testing.T) {
 		code    int
 	}{
 		{"go test through the overlay", goRedFixture, []string{"go", "test", "."}, verdictRed, 0},
+		{"the test named beside it", func(t *testing.T) redFixture { f := goRedFixture(t); f.args = []string{f.test}; return f }, []string{"go", "test", "."}, verdictRed, 0},
 		{"an opaque command in the copy", vitestRedFixture, []string{"sh", "-c", "grep -q 'limit = 3' lib.js"}, verdictFailed, 1},
+		{"the test named on a set's line, its tally not asked of the command", func(t *testing.T) redFixture {
+			f := vitestRedFixture(t)
+			f.args = []string{"--pairs", pairsFile(t, "@ "+f.file+" "+f.test, f.anchor+"\t"+f.replacement)}
+			return f
+		}, []string{"sh", "-c", "grep -q 'limit = 3' lib.js"}, verdictFailed, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			f := c.fixture(t)
 
-			got, _ := verifyRedIn(t, f, nil, append([]string{f.file, f.anchor, f.replacement, "--"}, c.command...)...)
+			call := slices.Concat([]string{f.file, f.anchor, f.replacement}, f.args)
+			if slices.Contains(f.args, "--pairs") {
+				call = f.args
+			}
 
-			if got.code != c.code || got.data["verdict"] != c.verdict {
+			got, _ := verifyRedIn(t, f, nil, slices.Concat(call, []string{"--"}, c.command)...)
+
+			verdict := got.data["verdict"]
+			if sets, _ := got.data["sets"].([]any); len(sets) == 1 {
+				verdict = sets[0].(map[string]any)["verdict"]
+			}
+			if got.code != c.code || verdict != c.verdict {
 				t.Fatalf("exit %d, data %v, want %s and exit %d:\n%s", got.code, got.data, c.verdict, c.code, got.stdout)
 			}
 		})
@@ -171,6 +194,26 @@ func TestVerifyRedTakesAnAnchorOpeningOnATab(t *testing.T) {
 
 	if rows := pairRows(t, got); got.code != 0 || len(rows) != 1 || rows[0]["pair"] != "«Limit = 3»" {
 		t.Fatalf("exit %d, pairs %v, want one red pair on the tabbed anchor:\n%s", got.code, rows, got.stdout)
+	}
+}
+
+// a block's lines stand as they are, a comment mark, a tab and a blank line too; a one-line pair beside it keeps a \n of its own as text
+func TestVerifyRedTakesAnAnchorOfSeveralLines(t *testing.T) {
+	t.Parallel()
+	f := goRedFixture(t)
+	write(t, filepath.Join(f.dir, "lib.go"), "package p\n\nconst Raw = `\n# a\tb\n\n`\nconst Limit = 3\n\nvar Split = \"a\\nb\"\n")
+	write(t, filepath.Join(f.dir, "lib_test.go"), "package p\n\nimport \"testing\"\n\nfunc TestLimit(t *testing.T) {\n\tif Limit != 3 || Raw != \"\\n# a\\tb\\n\\n\" || Split != \"a\\nb\" {\n\t\tt.Fatal(\"changed\")\n\t}\n}\n")
+	commitAll(t, f.dir)
+	pairs := pairsFile(t, "@ lib.go lib_test.go", "<<<", "# a\tb", "", "`", "===", "# a\tb", "`", ">>>", `"a\nb"`+"\t"+`"a\nc"`, "<<<", "const Limit = 3", "", "===", "const Limit = 4", ">>>")
+
+	// the set's test beside a command: the same rounds as without it
+	for _, command := range [][]string{nil, {"--", "go", "test", "."}} {
+		got, _ := verifyRedIn(t, f, nil, append([]string{"--pairs", pairs}, command...)...)
+
+		sets, _ := got.data["sets"].([]any)
+		if got.code != 0 || len(sets) != 1 || strings.Count(fmt.Sprint(sets[0]), "verdict:red") != 4 {
+			t.Fatalf("%v: exit %d, sets %v, want one set of three red pairs:\n%s", command, got.code, sets, got.stdout)
+		}
 	}
 }
 

@@ -79,7 +79,7 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		return nil, err
 	}
 	results := make([]any, 0, len(sets))
-	var missed []string
+	var missed, next []string
 	// a cut call resumes past every set it finished, so each set's rows stay saved until the whole call ends
 	var finished []*redProgress
 	for _, set := range sets {
@@ -87,6 +87,9 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		// a set's own verdict is a refusal; a turn that timed out or an interrupt ends the call, never one set
 		if fail, isFail := errors.AsType[*Fail](err); isFail && fail.Refused {
 			missed = append(missed, set.file+": "+fail.Msg)
+			if strings.HasPrefix(fail.Next, fixSwap) {
+				next = append(next, fail.Next)
+			}
 			got = cmp.Or[any](fail.Data, ordered{{"file", set.file}, {"verdict", "refused"}, {"why", fail.Msg}})
 		} else if err != nil {
 			return nil, err
@@ -97,7 +100,7 @@ func verifyRed(r *Run, args []string, flags Flags) (any, error) {
 		saved.drop()
 	}
 	if len(missed) > 0 {
-		return nil, &Fail{Refused: true, Msg: fmt.Sprintf("no proof in %d of %d sets: %s", len(missed), len(sets), strings.Join(missed, "; ")), Next: "fix each set named above; the same command runs them again", Data: ordered{{"verdict", "no proof"}, {"sets", results}}}
+		return nil, &Fail{Refused: true, Msg: fmt.Sprintf("no proof in %d of %d sets: %s", len(missed), len(sets), strings.Join(missed, "; ")), Next: strings.Join(append(next, "fix each set named above; the same command runs them again"), "; "), Data: ordered{{"verdict", "no proof"}, {"sets", results}}}
 	}
 	r.Done(fmt.Sprintf("%d sets red, no file written", len(sets)), "")
 	return ordered{{"verdict", verdictRed}, {"sets", results}}, nil
@@ -293,10 +296,32 @@ func verifySet(r *Run, set redSet, command []string, flags Flags, turn *redTurn,
 	r.Show(lines, nameCell+2)
 	data := ordered{{"file", file}, {"verdict", verdict}, {"pairs", rows}}
 	if verdict != verdictRed {
-		return nil, &Fail{Refused: true, Msg: "no proof: " + pairsLine(rows), Next: "x verify red " + file + " <anchor> <replacement> <test>: a line the test reads", Data: data}
+		next := cmp.Or(swapsToFix(file, rows), "x verify red "+file+" <anchor> <replacement> <test>: a line the test reads")
+		return nil, &Fail{Refused: true, Msg: "no proof: " + pairsLine(rows), Next: next, Data: data}
 	}
 	r.Done(pairsLine(rows)+"; "+file+" never written", "")
 	return data, nil
+}
+
+const (
+	swapUncompiled = "the swap does not compile: "
+	swapUnloaded   = "the swap does not load: "
+	modInvalid     = "the mod does not validate: "
+	fixSwap        = "fix the replacement for "
+)
+
+// the swaps that broke the build, the load or the mod: the clean run held, so the replacement is what to change; empty when none did
+func swapsToFix(file string, rows []pairRow) string {
+	var pairs []string
+	for _, row := range rows {
+		if strings.HasPrefix(row.Why, swapUncompiled) || strings.HasPrefix(row.Why, swapUnloaded) || strings.HasPrefix(row.Why, modInvalid) {
+			pairs = append(pairs, row.Pair)
+		}
+	}
+	if pairs == nil {
+		return ""
+	}
+	return fixSwap + strings.Join(pairs, ", ") + " in " + file + ": a swap proves only when it builds"
 }
 
 // a cut run's finished pairs, keyed by every input a verdict reads, so a resume never replays a pair onto changed ones
@@ -386,11 +411,9 @@ func redArgs(args []string, flags Flags) (sets []redSet, grouped bool, command [
 	if pairsFile != "" {
 		want = 1
 	}
-	if command == nil {
-		want++
-	}
-	if len(before) != want {
-		return nil, false, nil, usageFail("expected <file> <anchor> <replacement> <test>, <file> --pairs <pairs> <test>, --pairs <pairs> with @ <file> <test> lines, or any with -- <command> for <test>", verifyRedHelp)
+	// beside a command the test is free to stand or not: the command is the run either way
+	if len(before) != want+1 && (command == nil || len(before) != want) {
+		return nil, false, nil, usageFail("expected <file> <anchor> <replacement> <test>, <file> --pairs <pairs> <test>, --pairs <pairs> with @ <file> <test> lines, or any with -- <command>, <test> then optional", verifyRedHelp)
 	}
 	set := redSet{file: before[0]}
 	if command == nil {
@@ -405,25 +428,43 @@ func redArgs(args []string, flags Flags) (sets []redSet, grouped bool, command [
 }
 
 // the last tab splits a pair, so an anchor keeps its leading tabs (go is tab-indented); a replacement holds none
-// a line `@ <file> <test>` (`@ <file>` beside a -- command) opens a set; a file with none is one set, its file and test the call's
+// an anchor of several lines is a block: `<<<`, the anchor, `===`, the replacement, `>>>`, each mark alone on its line, all between as it stands
+// a line `@ <file> <test>` (`@ <file>` is enough beside a -- command) opens a set; a file with none is one set, its file and test the call's
 func readPairs(path string, hasCommand bool) ([]redSet, error) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		return nil, usageFail("no pairs file "+path, verifyRedHelp)
 	}
 	var sets []redSet
-	for i, line := range strings.Split(strings.TrimSuffix(string(body), "\n"), "\n") {
-		line = strings.TrimSuffix(line, "\r")
+	add := func(pair redPair) {
+		if len(sets) == 0 {
+			sets = append(sets, redSet{})
+		}
+		last := &sets[len(sets)-1]
+		last.pairs = append(last.pairs, pair)
+	}
+	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(body), "\r\n", "\n"), "\n"), "\n")
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
+		if line == blockOpen {
+			pair, length, wrong := readBlock(lines[i+1:])
+			if wrong != "" {
+				return nil, usageFail(fmt.Sprintf("%s:%d opens a block that %s: %s", path, i+1, wrong, blockShape), verifyRedHelp)
+			}
+			add(pair)
+			i += length
+			continue
+		}
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		if head, ok := strings.CutPrefix(line, "@ "); ok {
-			words, want := strings.Fields(head), "@ <file> <test>"
-			if hasCommand {
-				want = "@ <file>, the test being the -- command"
+			words := strings.Fields(head)
+			if len(words) != 2 && (!hasCommand || len(words) != 1) {
+				return nil, usageFail(fmt.Sprintf("%s:%d reads «%s», want @ <file> <test>", path, i+1, line), verifyRedHelp)
 			}
-			if len(words) != 2 && !hasCommand || len(words) != 1 && hasCommand {
-				return nil, usageFail(fmt.Sprintf("%s:%d reads «%s», want %s", path, i+1, line, want), verifyRedHelp)
+			if hasCommand {
+				words = words[:1]
 			}
 			if len(sets) > 0 && sets[len(sets)-1].file == "" {
 				return nil, usageFail(fmt.Sprintf("%s:%d opens a set after pairs that belong to none: put an @ line first", path, i+1), verifyRedHelp)
@@ -433,16 +474,12 @@ func readPairs(path string, hasCommand bool) ([]redSet, error) {
 		}
 		cut := strings.LastIndex(line, "\t")
 		if cut < 0 {
-			return nil, usageFail(fmt.Sprintf("%s:%d has no tab between anchor and replacement", path, i+1), verifyRedHelp)
+			return nil, usageFail(fmt.Sprintf("%s:%d has no tab between anchor and replacement; for an anchor of several lines, %s", path, i+1, blockShape), verifyRedHelp)
 		}
 		if cut == 0 {
 			return nil, usageFail(fmt.Sprintf("%s:%d has an empty anchor", path, i+1), verifyRedHelp)
 		}
-		if len(sets) == 0 {
-			sets = append(sets, redSet{})
-		}
-		last := &sets[len(sets)-1]
-		last.pairs = append(last.pairs, redPair{line[:cut], line[cut+1:]})
+		add(redPair{line[:cut], line[cut+1:]})
 	}
 	for _, set := range sets {
 		if len(set.pairs) == 0 {
@@ -453,6 +490,32 @@ func readPairs(path string, hasCommand bool) ([]redSet, error) {
 		return nil, usageFail(path+" holds no pairs", verifyRedHelp)
 	}
 	return sets, nil
+}
+
+const (
+	blockOpen  = "<<<"
+	blockSplit = "==="
+	blockClose = ">>>"
+	blockShape = "a block is <<<, the anchor, ===, the replacement, >>>, each mark alone on its line"
+)
+
+// the pair of a block and the lines it takes after its opening one; wrong says what the block lacks
+func readBlock(lines []string) (pair redPair, length int, wrong string) {
+	closes := slices.Index(lines, blockClose)
+	if closes < 0 {
+		return pair, 0, "never closes"
+	}
+	inside := lines[:closes]
+	split := slices.Index(inside, blockSplit)
+	switch {
+	case split < 0:
+		return pair, 0, "has no === line"
+	case slices.Contains(inside[split+1:], blockSplit):
+		return pair, 0, "has two === lines"
+	case split == 0:
+		return pair, 0, "has an empty anchor"
+	}
+	return redPair{strings.Join(inside[:split], "\n"), strings.Join(inside[split+1:], "\n")}, closes + 1, ""
 }
 
 func pairLabel(anchor string) string {
@@ -523,7 +586,10 @@ func judgeMutant(got redRun) pairRow {
 	}
 	switch {
 	case load != "":
-		return pairRow{Verdict: verdictBroken, Why: load}
+		if line := goCompileLine.FindString(got.log); line != "" && slices.ContainsFunc(read.loads, goUnbuilt.MatchString) {
+			return pairRow{Verdict: verdictBroken, Why: swapUncompiled + line}
+		}
+		return pairRow{Verdict: verdictBroken, Why: swapUnloaded + load}
 	case len(asserted) > 0:
 		return pairRow{Verdict: verdictRed, Tests: names}
 	case slices.ContainsFunc(read.failed, func(failed failedTest) bool { return hookTimedOut.MatchString(failed.output) }):
@@ -660,7 +726,14 @@ func (g *goHarness) run(content []byte) (redRun, error) {
 	c.Dir = g.dir
 	c.Env = append(os.Environ(), "GOFLAGS="+strings.TrimSpace(os.Getenv("GOFLAGS")+" -overlay="+overlay))
 	got := runTestCmd(c)
-	return redRun{ok: got.ok, log: got.log}, nil
+	// go's parser names the overlay's own file, which is gone once the call ends
+	shown := g.file
+	if cwd, err := os.Getwd(); err == nil {
+		if rel, err := filepath.Rel(cwd, g.file); err == nil {
+			shown = rel
+		}
+	}
+	return redRun{ok: got.ok, log: strings.ReplaceAll(got.log, mutant, shown)}, nil
 }
 
 // a mod runs as `x mods edit test` runs it: the mod copied off the tree, validated, then claude plugin test on the copy
@@ -712,7 +785,7 @@ func (m *modHarness) run(content []byte) (redRun, error) {
 	for _, report := range reports {
 		got.log += report.log + "\n"
 		if report.Validate != "ok" {
-			got.broken = "the mod does not validate: " + report.Validate
+			got.broken = modInvalid + report.Validate
 		}
 		got.ok = got.ok && !report.isRed()
 	}

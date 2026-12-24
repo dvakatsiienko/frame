@@ -1782,7 +1782,7 @@
         },
         {
           "afterDash": true,
-          "description": "in place of <test>: any command, run with the same mutation",
+          "description": "any command, run with the same mutation in place of the test; <test> may stand or not",
           "isOptional": true,
           "isVariadic": true,
           "name": "command"
@@ -1790,7 +1790,7 @@
       ],
       "flags": {
         "pairs": {
-          "description": "many swaps, each alone: one 'anchor<TAB>replacement' per line, split on the last tab, # and blank lines skipped; an '@ <file> <test>' line opens a set of its own, so one call proves many files",
+          "description": "many swaps, each alone: one 'anchor<TAB>replacement' per line, split on the last tab, # and blank lines skipped; an anchor of several lines is a block, <<<, the anchor, ===, the replacement, >>>, each mark alone on its line; an '@ <file> <test>' line opens a set of its own, so one call proves many files",
           "type": "string",
           "value": "file"
         },

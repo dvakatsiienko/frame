@@ -13,7 +13,7 @@ import (
 // a git repo holding one runner's fixture: a source the test reads, a test that logs the X_VERIFY it saw
 type redFixture struct {
 	dir, file, test, anchor, replacement string
-	env                                  []string
+	env, args                            []string
 }
 
 // a tree's node_modules: frame's tsc, and a stand-in for vitest, which bytes has and frame does not

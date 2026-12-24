@@ -200,7 +200,7 @@ func (h *copyHarness) run(content []byte) (redRun, error) {
 		return redRun{}, err
 	}
 	if added := h.newTypeErrors(); added != "" {
-		return redRun{broken: "a type error: " + added}, nil
+		return redRun{broken: swapUncompiled + added}, nil
 	}
 	return h.runCommand(), nil
 }
@@ -252,6 +252,8 @@ var (
 	// a swap that moves lines moves every error below it, so errors compare without their position
 	tscPosition = regexp.MustCompile(`\(\d+,\d+\)`)
 	goUnbuilt   = regexp.MustCompile(`^FAIL\s+\S+ \[(?:setup|build) failed\]$`)
+	// the go compiler's own line, or vet's, at the line's start: a test's log is indented
+	goCompileLine = regexp.MustCompile(`(?m)^(?:vet: )?\S+\.go:\d+(?::\d+)?: .+$`)
 	// a go test's own t.Log or t.Fatal line, which -v prints apart from its --- FAIL row when tests run in parallel
 	goTestLog = regexp.MustCompile(`^\s+\S+_test\.go:\d+: `)
 )
