@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T00:50:06Z'
+updated_date: '2026-12-25T02:54:42Z'
 field_updated_at:
-  content: '2026-12-25T00:50:06.575Z'
+  content: '2026-12-25T02:54:42.434Z'
 labels:
   - m
 dependencies: []
@@ -146,4 +146,6 @@ closes when: the talk of 25 Dec is held and each wish has its ticket
 - PK-509:W50 (2026-12-25 01:58, dima): ❓ is there a way to upload my CV PDF to job websites automatically and keep it updated: Djinni, the Ukrainian one I use, or any others? An idea to probe.
 
 - PK-509:W51 (2026-12-25 02:49, dima): when we do the Vellum round, we also pass through its features and look for the ones that are not good enough, and for wordy, over-described places. Create a good fix list from it, so it is solved in one good batch.
+
+for his return, 25 Dec: first line to him: press the Alienware button, keyboard and mouse come back with it, the light follows in seconds (.scratch/screens-big-returns.sh); ask whether he pressed it around 02:52, and around 01:31, for f292
 <!-- SECTION:NOTES:END -->
