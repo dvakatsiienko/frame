@@ -1,5 +1,5 @@
 ---
-name: app-setup-essentials
+name: app-essentials-setup
 description: Load BEFORE creating or wiring up an app — «new app», «scaffold an app», «add an app to bytes», «wire up the app», «app essentials», «apps:essentials is red», a new dir under bytes apps/ — and before a codie summon into an app that fails the checker. Not for a question about an existing app.
 ---
 

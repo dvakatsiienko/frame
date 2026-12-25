@@ -1,6 +1,6 @@
 ---
 name: app-essentials-ship
-description: Load BEFORE an app goes to people outside this Mac — «ship the app», «distribute», «installable», «download page», «dmg», «auto-update», «Sparkle», «version the app», «release», «about page», «licence for the app», «donations», «buy me a coffee» — and while shaping an app strangers will install. Not for a new app's own files (`app-setup-essentials`), nor for a web app's deploy.
+description: Load BEFORE an app goes to people outside this Mac — «ship the app», «distribute», «installable», «download page», «dmg», «auto-update», «Sparkle», «version the app», «release», «about page», «licence for the app», «donations», «buy me a coffee» — and while shaping an app strangers will install. Not for a new app's own files (`app-essentials-setup`), nor for a web app's deploy.
 ---
 
 # app-essentials-ship

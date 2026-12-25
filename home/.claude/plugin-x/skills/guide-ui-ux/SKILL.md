@@ -9,7 +9,7 @@ Binding on every rendered element, whatever the stack; a review flags each miss.
 MDN and Material 3; `guide-react` sits on top.
 
 - **ui work in an app with impeccable wired (a `.impeccable/` dir or a `DESIGN.md`) runs through
-  impeccable, unasked**; an app without it gets one offer to set it up (`x:app-setup-essentials` step 5)
+  impeccable, unasked**; an app without it gets one offer to set it up (`x:app-essentials-setup` step 5)
 - **text ≥14px, dense data ≥12px, never below** — small AND dim is the failure pair; ≥4.5:1
   contrast for text, ≥3:1 for icons, chart marks, axis lines, focus rings
 - **`user-select: none` only on chrome** — buttons, icons, chart marks, drag handles. Values,
