@@ -149,5 +149,5 @@ closes when: the talk of 25 Dec is held and each wish has its ticket
 
 for his return, 25 Dec: first line to him: press the Alienware button, keyboard and mouse come back with it, the light follows in seconds (.scratch/screens-big-returns.sh); ask whether he pressed it around 02:52, and around 01:31, for f292
 
-PK-509:W48, W51 and W37 live in FRM-796 since 25 Dec 07:00: the round over vellum, its draft fix list
+the wishes 48, 51 and 37 of this item live in FRM-796 since 25 Dec 07:00: the round over vellum, its draft fix list
 <!-- SECTION:NOTES:END -->
