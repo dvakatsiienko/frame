@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-25T11:55:00Z'
+updated_date: '2026-12-25T12:08:20Z'
 field_updated_at:
-  content: '2026-12-25T11:55:00.940Z'
+  content: '2026-12-25T12:08:20.734Z'
 labels:
   - xs
 dependencies: []
@@ -52,4 +52,6 @@ kept: 2026-12-24 — W4 waits for his word on a second clean close
 closes when: dima says whether a second clean close of the tab is wanted
 
 PK-506:W5 (2026-12-25 13:52, dima): I tested it once, and on the last tab close, when I stopped you, it worked fine. I want one more confirmation: next time I stop you fully, I check it. If you leave the Claude desktop app properly too, this item is solved. Remind me about it at your nearest halt.
+
+14:17 stays open: W5, his second look at the next full stop; the commit only carried its reminder
 <!-- SECTION:NOTES:END -->
