@@ -15,6 +15,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) ships → FRM-699's wrapper `message-body.js` out — due: 2027-01-18
 ⏰ 🦉 n8n on npm gets security fixes alone, 3.x is Docker (his o11): does a move pay — due: 2027-01-04
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
+⏰ catch dima while he plays and I am active: the touch test of AFK without freezes, only he, the game and me, one step at a time (FRM-795, `test-of-his-touch.md`) — set 2026-12-25 · due: 2026-12-26
 ⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-20
 ⏰ 🦉 rerun the 5.6 model refresh: real usage — due: 2026-12-29
 ⏰ 🦉 rerun it again, at normal limits — due: 2027-01-05
