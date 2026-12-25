@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T10:01:56Z'
+updated_date: '2026-12-25T10:32:04Z'
 field_updated_at:
-  content: '2026-12-25T10:01:56.981Z'
+  content: '2026-12-25T10:32:04.250Z'
 labels:
   - m
 dependencies: []
@@ -162,4 +162,16 @@ PK-509:W55 (2026-12-25 11:55, dima): what I want now: go fully through all the u
 PK-509:W56 (2026-12-25 11:55, dima): I planned to rest and cook today, but the power grid is off, so until it's back I'm most likely coding with you, meaning planning.
 
 PK-509:W57 (2026-12-25 12:05, dima): bring me the two updates that need me too: herdr's new small marks, and the two old questions about our code tools.
+
+PK-509:W58 (2026-12-25 12:29, dima): herdr's new marks are good. An idea: draw a cold thread's tile in the antenna, and its tab on top, in a prettier way, like frost, ice or snow. Does herdr allow it? ❓ The layout [World of Codecraft](https://herdr.dev/layouts/kevinpardo/world-of-codecraft/) draws such custom things, so why couldn't a herdr codie draw something special too? (shot: ~/Desktop/screenshots/CleanShot 2026-12-25 at 12.26.28.jpg)
+
+PK-509:W59 (2026-12-25 12:29, dima): one spare address for looks: let's try it, and it should apply to any other frontend.
+
+PK-509:W60 (2026-12-25 12:29, dima): the phrase for updates: «dima checks in», «checkin», «check in», something like this, and wider: it fits any check-in, big or small, in the morning after a long lane or during the day after an hour or a few away, when the updates are fewer. The way you update me fits them all. How do you think? ❓
+
+PK-509:W61 (2026-12-25 12:29, dima): AFK without freezes: save it and catch me while I am playing and you are active. Is a lane needed for it, or only me, the game and you? ❓
+
+PK-509:W62 (2026-12-25 12:29, dima): the Alienware dropped by itself. At 11:39, maybe it was the automatic AFK off? I can't recall when I got to the keyboard today. ❓
+
+PK-509:W63 (2026-12-25 12:29, dima): when the updates are fully done, print the lanes for both the bytes lane and the frame lane, with the scope of each: check that Vellum's scope is fully resolved, and print its tails if not. The bytes lane had backup plans too: with nothing left and weekly usage to spare it moves to the Trophies fixes. Give estimates in hours for each piece, and how many hours each whole lane would be busy.
 <!-- SECTION:NOTES:END -->

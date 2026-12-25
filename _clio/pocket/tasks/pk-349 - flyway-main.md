@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-25T10:00:21Z'
+updated_date: '2026-12-25T10:32:06Z'
 field_updated_at:
-  content: '2026-12-25T10:00:21.536Z'
+  content: '2026-12-25T10:32:06.495Z'
 labels:
   - s
   - clio-main
@@ -33,7 +33,7 @@ Answered 2026-12-22T06:02:52Z
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 f300 the round over vellum with him, five stops, his ticks on the fix list, FRM-796 — with: dima
-- [ ] #2 f292 📅 the Alienware's USB after his first long dark AFK: did it drop (FRM-795 exit 12) — on: 2026-12-26
+- [ ] #2 f301 the mods map drawn in vellum, and our «explain it to me» skill draws through vellum, FRM-614 — parked: 2026-12-25
 - [ ] #3 f295 📅 FRM-786: two days of real use read, then its close — on: 2026-12-28
 - [ ] #4 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
 - [ ] #5 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
