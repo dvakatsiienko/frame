@@ -30,3 +30,5 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-05
 ⏰ invent with dima, seven each: a new domain for his cv app, and one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-24
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-28
+
+⏰ PK-506, at the nearest halt: when he stops me fully, he looks whether I left the Claude desktop app too; clean → the item is done — set 2026-12-25 · due: 2026-12-25

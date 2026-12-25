@@ -109,7 +109,7 @@ type FillMark = {
   overrun?:  true;
 };
 const FILL_NOTICE = () =>
-  `${ emoji('second-wind') } context at {fill} %: a second wind is coming. nothing planned and nothing pending: take it now. work in hand: wind at a good point of your own, nothing is urgent, {wind} % is the upper boundary, where the mod asks for it; plan your nearest steps so you finish the meaningful part you are in, commit it and solve its tails, never mid-build or mid-step. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ ORBIT_TOOL } op second-wind with slug (that handoff's) and pending (none, or what still runs).`;
+  `${ emoji('second-wind') } context at {fill} %: get ready for your second wind. start nothing new from here: no new topic, lane, card or build; a new wish is folded and goes into the handoff as a first-act. nothing in hand: take the wind now. work in hand: finish it gracefully to the nearest point where nothing stands half done, commit it, solve its tails, then wind there; never mid-build or mid-step. a talk with dima is no reason to wait: his open questions ride in the handoff. {wind} % is the upper boundary, where the mod asks for it. the wind: write your handoff with x:handoff (or \`x handoff write\` where that skill is missing), then ${ ORBIT_TOOL } op second-wind with slug (that handoff's) and pending (none, or what still runs).`;
 const FILL_PROPOSE = () =>
   `${ emoji('second-wind') } second wind due at {fill} %: past the {wind} % boundary, and this thread's 🍃 second wind auto is off: propose the wind to dima in orbit at your next good stop, never take it yourself.`;
 const WIND_NOTE_AUTO = () =>

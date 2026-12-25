@@ -644,16 +644,16 @@ test('past 55 % a session hears once that 65 % is the upper boundary', async ($,
   ]);
 });
 
-test('the notice says wind now with nothing in hand, else finish the meaningful part, commit and hand off first, never mid-build', async ($, on) => {
+test('the notice says wind now with nothing in hand, else start nothing new, finish what is in hand, commit and hand off first, never mid-build', async ($, on) => {
   const w = world(on);
   await start($);
   await turnAt($, w, 56);
   const said = noticesOf(w.lines).join('');
   expect(
     [
-      'nothing planned and nothing pending: take it now',
-      'work in hand: wind at a good point of your own',
-      'plan your nearest steps so you finish the meaningful part',
+      'nothing in hand: take the wind now',
+      'start nothing new from here',
+      'to the nearest point where nothing stands half done',
       'solve its tails',
       'commit',
       'handoff',
