@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T11:55:01Z'
+updated_date: '2026-12-25T12:07:57Z'
 field_updated_at:
-  content: '2026-12-25T11:55:01.145Z'
+  content: '2026-12-25T12:07:57.976Z'
 labels:
   - m
 dependencies: []
@@ -227,4 +227,8 @@ PK-509:W88 (2026-12-25 13:52, dima): the auto second wind is meant to be balance
 PK-509:W89 (2026-12-25 13:52, dima): make the notice clearer: start nothing new once you are in the second wind area; gracefully finish what is pending up to a meaningful point where it is safe to compact, and compact there.
 PK-509:W90 (2026-12-25 13:52, dima): I go cooking for 2 hours or more, all of it new to me. Solve what we have now to a meaningful point, start nothing new, finish the research, and propose a good park point, so we resume gracefully when I'm back. I may be back at about 16:00 to 17:00 with an hour or two for you, or I stop you today: I don't know yet.
 13:57 W89 done: the first notice says «start nothing new from here», live in x-mod-stash; no automatic wind without the thread's own handoff, as he wants it
+
+PK-509:W91 (2026-12-25 14:05, dima): lock the second wind fix and put it on a one-week test drive, with how it was before and what was fixed, so we have the evidence if it goes off again.
+PK-509:W92 (2026-12-25 14:05, dima): Duet's usage: $333.74 of $500 used.
+14:15 W91 done: docs/test-drive/second-wind-notice.md, to 1 Jan
 <!-- SECTION:NOTES:END -->
