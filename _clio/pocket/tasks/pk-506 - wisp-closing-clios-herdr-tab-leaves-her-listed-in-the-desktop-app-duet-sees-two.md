@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-25T12:08:20Z'
+updated_date: '2026-12-25T13:25:15Z'
 field_updated_at:
-  content: '2026-12-25T12:08:20.734Z'
+  content: '2026-12-25T13:25:15.801Z'
 labels:
   - xs
 dependencies: []
@@ -54,4 +54,14 @@ closes when: dima says whether a second clean close of the tab is wanted
 PK-506:W5 (2026-12-25 13:52, dima): I tested it once, and on the last tab close, when I stopped you, it worked fine. I want one more confirmation: next time I stop you fully, I check it. If you leave the Claude desktop app properly too, this item is solved. Remind me about it at your nearest halt.
 
 14:17 stays open: W5, his second look at the next full stop; the commit only carried its reminder
+
+PK-506:W6 (2026-12-25 15:22, dima): halt, and I test this item now. The exit criterion: when I close the herdr tab with you and crow, your thread and crow's disappear from the Claude desktop app too, right? ❓
+
+PK-506:W7 (2026-12-25 15:22, dima): I keep an eye on it and tell you at the next boot. If I forget, ask me whether the test passed.
+
+PK-506:W8 (2026-12-25 15:22, dima): I see another bunch of probes in the Code desktop app. Go and stop every single probe thread, and check the habits: I asked before not to leave probes. I assume they are codie's or the verifier's strays, so their habits should leave no stray probes. When a probe is done, codie clears it in place; you shouldn't clean up after them.
+
+15:30 the four rows (c1 to c4) were a sixth sense's: `claude -p` runs of FRM-793's fifteenth round on 24 Dec, whose transcripts its script rewrote as terminal threads, so the app listed them; no program was alive and `thread:stop` takes only a live one, so its rule had nothing to call. all four carry the archive mark now; the rows stand until the app restarts (a late mark, 21 Dec). crew-dna's probe line now names the door for a probe with no program left
+
+kept: 2026-12-25 — W6 and W7: his look after this halt, asked at the next boot
 <!-- SECTION:NOTES:END -->
