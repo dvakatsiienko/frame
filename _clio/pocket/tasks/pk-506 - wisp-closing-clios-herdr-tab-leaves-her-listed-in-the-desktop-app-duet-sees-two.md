@@ -7,9 +7,9 @@ status: open
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-24T16:33:35Z'
+updated_date: '2026-12-25T11:55:00Z'
 field_updated_at:
-  content: '2026-12-24T16:33:35.832Z'
+  content: '2026-12-25T11:55:00.940Z'
 labels:
   - xs
 dependencies: []
@@ -50,4 +50,6 @@ attempt 1 that worked: his close of the main clio on 21 Dec evening, confirmed b
 kept: 2026-12-24 — W4 waits for his word on a second clean close
 
 closes when: dima says whether a second clean close of the tab is wanted
+
+PK-506:W5 (2026-12-25 13:52, dima): I tested it once, and on the last tab close, when I stopped you, it worked fine. I want one more confirmation: next time I stop you fully, I check it. If you leave the Claude desktop app properly too, this item is solved. Remind me about it at your nearest halt.
 <!-- SECTION:NOTES:END -->

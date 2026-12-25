@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T11:37:42Z'
+updated_date: '2026-12-25T11:55:01Z'
 field_updated_at:
-  content: '2026-12-25T11:37:42.429Z'
+  content: '2026-12-25T11:55:01.145Z'
 labels:
   - m
 dependencies: []
@@ -222,4 +222,9 @@ PK-509:W85 (2026-12-25 13:35, dima): trophies' open writes sound really bad: fix
 PK-509:W86 (2026-12-25 13:35, dima): a lane not now: I planned one later, maybe tomorrow. The other trophies faults: can you fix them, or Duet? ❓
 
 PK-509:W87 (2026-12-25 13:35, dima): the second wind: you often go over 55 % into the red. Why don't you wind now: because we are mid-planning? ❓ How to solve it: a wider window, or a stricter one? ❓ I noticed it after the fleet moved from Opus 5.5 to 5.6, which seems more insistent on moving forward and seems to ignore the suggestions at the boundaries. What is the catch? ❓
+
+PK-509:W88 (2026-12-25 13:52, dima): the auto second wind is meant to be balanced and smarter than Claude Code's own compact, which compacts in place at once and doesn't care what you do. That is why there are two notices, the first one less strict: it sees that the context is full enough, so you prepare and compact at a good point.
+PK-509:W89 (2026-12-25 13:52, dima): make the notice clearer: start nothing new once you are in the second wind area; gracefully finish what is pending up to a meaningful point where it is safe to compact, and compact there.
+PK-509:W90 (2026-12-25 13:52, dima): I go cooking for 2 hours or more, all of it new to me. Solve what we have now to a meaningful point, start nothing new, finish the research, and propose a good park point, so we resume gracefully when I'm back. I may be back at about 16:00 to 17:00 with an hour or two for you, or I stop you today: I don't know yet.
+13:57 W89 done: the first notice says «start nothing new from here», live in x-mod-stash; no automatic wind without the thread's own handoff, as he wants it
 <!-- SECTION:NOTES:END -->
