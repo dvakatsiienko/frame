@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T00:00:09Z'
+updated_date: '2026-12-25T00:50:06Z'
 field_updated_at:
-  content: '2026-12-25T00:00:09.087Z'
+  content: '2026-12-25T00:50:06.575Z'
 labels:
   - m
 dependencies: []
@@ -144,4 +144,6 @@ closes when: the talk of 25 Dec is held and each wish has its ticket
 - PK-509:W49 (2026-12-25 01:58, dima): macOS asked for administrator rights while I was already in bed, and I approved it by luck. ❓ If I had been asleep, would Codie stay blocked the whole night? If so, such permissions should be requested from me before I go away.
 
 - PK-509:W50 (2026-12-25 01:58, dima): ❓ is there a way to upload my CV PDF to job websites automatically and keep it updated: Djinni, the Ukrainian one I use, or any others? An idea to probe.
+
+- PK-509:W51 (2026-12-25 02:49, dima): when we do the Vellum round, we also pass through its features and look for the ones that are not good enough, and for wordy, over-described places. Create a good fix list from it, so it is solved in one good batch.
 <!-- SECTION:NOTES:END -->
