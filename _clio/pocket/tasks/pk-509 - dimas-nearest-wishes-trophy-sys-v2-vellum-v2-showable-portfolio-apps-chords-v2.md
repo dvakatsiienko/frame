@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-24T22:45:53Z'
+updated_date: '2026-12-25T00:00:09Z'
 field_updated_at:
-  content: '2026-12-24T22:45:53.930Z'
+  content: '2026-12-25T00:00:09.087Z'
 labels:
   - m
 dependencies: []
@@ -114,4 +114,34 @@ closes when: the talk of 25 Dec is held and each wish has its ticket
 - PK-509:W33 (2026-12-25 00:43, dima): today is Friday already, and I still have $250 of free usage in Duet. I use Duet for the designers, because designing takes a lot of my usual weekly plan. The trick: designs are complicated and need a lot of my time and attention.
 - PK-509:W34 (2026-12-25 00:43, dima): the design is somewhat blocked by the folded state of trophies: the app isn't ready for a redesign, and I don't really understand what to decide on design myself.
 - PK-509:W35 (2026-12-25 00:43, dima): ❓ tell me where the frame lane and the vellum lane are, what is left and how much time each needs to fully finish; I'm considering stopping everything right now, or not. I'll get to you at about 10 or 11 am.
+
+- PK-509:W36 (2026-12-25 00:46, dima): don't rush with parking or stopping the frame lane for now, I'm still figuring out the flow. Vellum is estimated at a few hours, so one option is that Vellum fully finishes, then it stops and the frame lane continues. Maybe that works as well.
+
+- PK-509:W37 (2026-12-25 00:59, dima): I wouldn't leave any tails on Vellum: they make a design for it even trickier, because the FTR won't be full and the designer will not draw the unbuilt part. Maybe Vellum finishes everything you proposed first, then frame kicks in and finishes its part, and then Vellum finishes this part with the finer arrows, colours and the rest?
+
+- PK-509:W38 (2026-12-25 00:59, dima): 90 % isn't a strict target, I'm still picking. I think I can raise it to 92 % max. 8 % is more than enough for playing with the 2x.
+
+- PK-509:W39 (2026-12-25 00:59, dima): I'm struggling to figure out how to queue the lanes so that they finish everything meaningful.
+
+- PK-509:W40 (2026-12-25 00:59, dima): AFK without freezes, the idle-lane warning and the stricter merge checks would be nice to have too. ❓ what about cheaper tests? I thought everything was done on the test side.
+
+- PK-509:W41 (2026-12-25 00:59, dima): I'm not guaranteed to test the touch today: I was planning to stop for today, I'm here to check in and do a mini-planning.
+
+- PK-509:W42 (2026-12-25 01:07, dima): if everything can fully be finished at 94 %, I'm fine with that, I don't want a stray tail because of 2 %. 6 % of the week is more than enough for planning: the designer in Duet draws its part, since drawing is the most expensive, and you are just parked, with only the linear work and your chores.
+
+- PK-509:W43 (2026-12-25 01:07, dima): ❓ who draws the covers, you or the designer in Duet, and does the designer draw in Blender or how? It changes quite a lot in my plan.
+
+- PK-509:W44 (2026-12-25 01:21, dima): the lanes move as agreed, and whoever fully finishes first is fully stopped: Vellum when nothing is left on its side, then the same with the frame lane. No reason to leave them parked and kept hot. If everything finishes before I'm back, I should see only you and Crow.
+
+- PK-509:W45 (2026-12-25 01:21, dima): next time with you I want only updates and a check-in on what each lane completed. Then I stop you at some point and rest: cooking, cleaning, home chores, my own stuff.
+
+- PK-509:W46 (2026-12-25 01:21, dima): planning is most likely on Saturday, when I probably start you in the morning, or today, Friday, somewhere during the day. I will see.
+
+- PK-509:W47 (2026-12-25 01:21, dima): ❓ when everyone is stopped and you wait for me, do you wait with your full context or compacted onto a handoff, fresh and slim? What is better, or am I overthinking the keep-hot pings?
+
+- PK-509:W48 (2026-12-25 01:52, dima): when Vellum is done, you guide me through the app: tell what is there and show me enough to understand how to brief the designer, so I can steer him properly. Easy to follow, not overloading, one simple example, not boring.
+
+- PK-509:W49 (2026-12-25 01:58, dima): macOS asked for administrator rights while I was already in bed, and I approved it by luck. ❓ If I had been asleep, would Codie stay blocked the whole night? If so, such permissions should be requested from me before I go away.
+
+- PK-509:W50 (2026-12-25 01:58, dima): ❓ is there a way to upload my CV PDF to job websites automatically and keep it updated: Djinni, the Ukrainian one I use, or any others? An idea to probe.
 <!-- SECTION:NOTES:END -->
