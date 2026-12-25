@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T04:46:36Z'
+updated_date: '2026-12-25T10:00:21Z'
 field_updated_at:
-  content: '2026-12-25T04:46:36.686Z'
+  content: '2026-12-25T10:00:21.323Z'
 labels:
   - m
 dependencies: []
@@ -150,4 +150,14 @@ closes when: the talk of 25 Dec is held and each wish has its ticket
 for his return, 25 Dec: first line to him: press the Alienware button, keyboard and mouse come back with it, the light follows in seconds (.scratch/screens-big-returns.sh); ask whether he pressed it around 02:52, and around 01:31, for f292
 
 the wishes 48, 51 and 37 of this item live in FRM-796 since 25 Dec 07:00: the round over vellum, its draft fix list
+
+PK-509:W52 (2026-12-25 11:55, dima): why is a new dev server port opened for each look? Isn't it wasteful, and is there a more optimal way to hold look cards for me? ❓
+
+PK-509:W53 (2026-12-25 11:55, dima): do I have a key phrase to ask you to start updating me after an AFK night? ❓
+
+PK-509:W54 (2026-12-25 11:55, dima): tell where every lane landed: is Vellum's plan 100 % finished, and frame's? I allowed 94 % of the week, so why did you stop at 92 %, did Vellum finish earlier? ❓
+
+PK-509:W55 (2026-12-25 11:55, dima): what I want now: go fully through all the updates, so I am synced; all your chores and tails solved, everything clean, you ready for new tasks; no ticket in a false state, open when it should have been closed, and the same for the pocket.
+
+PK-509:W56 (2026-12-25 11:55, dima): I planned to rest and cook today, but the power grid is off, so until it's back I'm most likely coding with you, meaning planning.
 <!-- SECTION:NOTES:END -->
