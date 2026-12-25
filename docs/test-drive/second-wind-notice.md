@@ -32,5 +32,6 @@ Ticket: FRM-505
 ## rounds
 
 - 2026-12-25 14:28 · round 1, the first refresh on the new words · notice at 447k, refresh at 457k, 2 min later, by hand, nothing forced · good, but an easy case: dima was waiting to cook and nothing was running
+- 2026-12-25 15:09 · round 2 · notice at 446k, refresh at 487k, 4 min later, by hand, nothing forced · good: he was sending his last findings, they were folded first
 
 ## verdict
