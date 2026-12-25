@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T12:07:57Z'
+updated_date: '2026-12-25T13:06:03Z'
 field_updated_at:
-  content: '2026-12-25T12:07:57.976Z'
+  content: '2026-12-25T13:06:03.286Z'
 labels:
   - m
 dependencies: []
@@ -231,4 +231,7 @@ PK-509:W90 (2026-12-25 13:52, dima): I go cooking for 2 hours or more, all of it
 PK-509:W91 (2026-12-25 14:05, dima): lock the second wind fix and put it on a one-week test drive, with how it was before and what was fixed, so we have the evidence if it goes off again.
 PK-509:W92 (2026-12-25 14:05, dima): Duet's usage: $333.74 of $500 used.
 14:15 W91 done: docs/test-drive/second-wind-notice.md, to 1 Jan
+
+PK-509:W93 (2026-12-25 15:03, dima): my plan: today we stop, tomorrow I boot you. We go on planning and move through vellum, ideally draw the design tomorrow with Duet, spend its leftover, and build a plan for Monday. Planning ends at about 95 to 96 %, and a lane, maybe overnight, finishes the weekly window from Saturday to Sunday night. On Sunday I rest without any fleet activity.
+PK-509:W94 (2026-12-25 15:03, dima): everything we opened is processed and folded, so the next boot starts anew and I can pick a direction like vellum, with no tails left before it.
 <!-- SECTION:NOTES:END -->
