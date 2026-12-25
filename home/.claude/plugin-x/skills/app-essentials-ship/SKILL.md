@@ -12,7 +12,7 @@ what an app needs before a stranger installs it. this list is its one home: a sh
 1. **the sheet**: `SHIP.md` in the app's folder, a line per item below: `✅` with its proof, `⬜`, or `🚫` with the reason dima gave. done when every item has its line
 2. **what needs dima**: the name, money, a licence, a public page, an account in his name. each is asked, with a pick; none is assumed from a skill
 3. **the build** goes through `clio:shape-idea` and signed tickets like any work; the sheet is what the exit lines are cut from
-4. **the dry run** closes it: a fresh user account and the real download from a browser: install, refuse the permission, allow it, update over the old version, uninstall, look at what stayed. the developer's own Mac hides faults, since its permissions are old
+4. **the dry run** closes it: a fresh user account and the real download from a browser: install, refuse the permission, allow it, update over the old version, uninstall, look at what stayed. a virtual Mac (`tart`) does it for an older system. the developer's own Mac hides faults, since its permissions are old
 5. **the sharpening**, after every release: what a stranger stumbled on becomes a line here, an item nobody needed goes. done when this file was read against that release
 
 ## before the first release

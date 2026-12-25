@@ -2,6 +2,14 @@
 
 dima's live heading for today and the coming week. it outranks the roadmap's order and the initiative's queues on «what's next»; the vector in `dima-strategy` stays. written only on his word: clio proposes a change, never edits alone (PK-416:W11, his o14–o16 ticks, 2026-11-15).
 
+## the next days — his plan, 25 Dec 15:03
+
+- Fri: speak's findings folded, no tails; then he stops the fleet
+- Sat: he boots clio; planning goes on through vellum: his tour, then Duet draws v2 on its last credit ($358.68 of $500 used), and the plan for Monday is built
+- the night from Sat to Sun: one lane burns the week's last percents (planning ends near 95 to 96)
+- Sun: he rests, no fleet activity
+- Mon: the new week
+
 ## now — from wednesday 2026-12-23
 
 - frame lane (his ticks, 23 Dec): small bugs (FRM-572) → the cli's six packs (FRM-785) → its daily pains (FRM-786) → FRM-790, 760
