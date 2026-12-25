@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T10:32:04Z'
+updated_date: '2026-12-25T11:24:07Z'
 field_updated_at:
-  content: '2026-12-25T10:32:04.250Z'
+  content: '2026-12-25T11:24:07.331Z'
 labels:
   - m
 dependencies: []
@@ -174,4 +174,44 @@ PK-509:W61 (2026-12-25 12:29, dima): AFK without freezes: save it and catch me w
 PK-509:W62 (2026-12-25 12:29, dima): the Alienware dropped by itself. At 11:39, maybe it was the automatic AFK off? I can't recall when I got to the keyboard today. ❓
 
 PK-509:W63 (2026-12-25 12:29, dima): when the updates are fully done, print the lanes for both the bytes lane and the frame lane, with the scope of each: check that Vellum's scope is fully resolved, and print its tails if not. The bytes lane had backup plans too: with nothing left and weekly usage to spare it moves to the Trophies fixes. Give estimates in hours for each piece, and how many hours each whole lane would be busy.
+
+PK-509:W64 (2026-12-25 12:41, dima): finish the check-in, then peek the lanes, then unfold the planning: an efficient plan that keeps the lanes busy next week, while I get what I asked for before.
+
+PK-509:W65 (2026-12-25 12:41, dima): help me spend the Duet usage on useful stuff: it is $270/$500 until Monday now, plenty of room.
+
+PK-509:W66 (2026-12-25 12:41, dima): does Vellum have a persistent server, like speak, atelier and chords, so I could click around at any time? ❓
+
+PK-509:W67 (2026-12-25 12:45, dima): the mods map is nice to have: viewing it is more about exploration. Plan first, and spend the unspent usage first.
+
+PK-509:W68 (2026-12-25 12:45, dima): the frost on cold threads: a pretty cool frosty effect like in Warcraft's Frozen Throne opening screen, but in itrout's overall design language.
+
+PK-509:W69 (2026-12-25 12:45, dima): tests are much cheaper: give me the numbers. ❓
+
+PK-509:W70 (2026-12-25 12:46, dima): the 2x usage ends somewhere on 3 January, then I am back on the $100 plan and the 24/7 mode is in question. It burns much faster without 2x, but it stays useful: I plan a lot with you, you solve it without much of my input, and I rest meanwhile. We can keep exploring it after that.
+
+PK-509:W71 (2026-12-25 13:07, dima): Duet's two jobs: it then reports to you and acts as an explorer? ❓ If yes, a good idea, let's do it. But Duet is a stray, a little out of our system, with a partial memory: prepare the query properly, tell it to use the right subagents and skills, the scout or researcher cards if it needs them, and give it everything essential. What its plugin can't reach, it reads by hand.
+
+PK-509:W72 (2026-12-25 13:07, dima): your own three pieces: go. The mods map: draw it only if it stays true later, parked until I have time to pick it. Then I see the overall picture of the mods and explore the drawing side of Vellum with it.
+
+PK-509:W73 (2026-12-25 13:07, dima): the CV refresh is a side chore for when the lanes are busy. First we plan next week's usage: at least 96 to 120 hours of busy work for each lane, 192 to 240 in total. With the scope planned, we solve such chores in parallel. Planning first.
+
+PK-509:W74 (2026-12-25 13:07, dima): of the ~10 hours that wait on me or a talk: what can we solve now without a grill, as a fast mode decision? ❓
+
+PK-509:W75 (2026-12-25 13:07, dima): BYT-85, the one-click PSN key: likely on hold, since a grill on trophy-sys's working model (a multi sign-in) can change the token and make it needless.
+
+PK-509:W76 (2026-12-25 13:07, dima): $230 of Duet's credit is left.
+
+PK-509:W77 (2026-12-25 13:15, dima): 24/7 after 3 January: one lane at night instead of two ✓
+
+PK-509:W78 (2026-12-25 13:23, dima): the mods map: draw it, as you intended, so I clearly understand how our mods work, by exploring it visually. This fulfils my old wish. Don't overcrowd it, make it easy to understand. I may not dig much into the mods themselves; what I definitely want to see is a Vellum canvas in its big-picture mode, with many drawings and boxes.
+
+PK-509:W79 (2026-12-25 13:23, dima): the start command: keep `x smn`.
+
+PK-509:W80 (2026-12-25 13:23, dima): the planning talks: speak → autopilot → trophies → the home folder. The order of execution is planned later.
+
+PK-509:W81 (2026-12-25 13:23, dima): AFK's test: does it need codie, or can I test it with you alone? ❓
+
+PK-509:W82 (2026-12-25 13:23, dima): the week still stands at 92 %, so the last 8 % is a pretty large window for planning. Depending on how much we solve today and tomorrow, the rest can go to one lane, no need for two: plan how to spend it in a smart way, on something useful.
+
+PK-509:W83 (2026-12-25 13:23, dima): invent a way to stop properly: burn around 99.9 % of the week, with a tiny range left for stopping, handoffs and holding. Even 1 % is a large amount, so don't stop right at 99. Find out how to measure inside that last percent, so it is spent too. ❓
 <!-- SECTION:NOTES:END -->
