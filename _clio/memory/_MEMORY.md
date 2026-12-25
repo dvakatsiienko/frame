@@ -45,6 +45,6 @@ The emoji prefix is a salience marker (❗ 📌 ⭐ 🧭), never decoration; ❗
 - @sys-boundaries.md — what stays separate: own memory only, no sync mechanisms, domains never merge
 - @sys-settings-drift.md — CC writes it at runtime; a real file where the symlink belongs is silent divergence
 
-- 📐 recipes live in `~/frame/recipes/<name>/`; the `clio:shape-recipe` skill is the engine — load it before creating, reshaping or running one. (plain pointer, not an import)
+- 📐 recipes live in `~/frame/recipes/<name>/`; the `clio:shape-recipe` skill is the engine — load it before creating, reshaping or running one. (plain pointer)
 - 🗺️ vellum (blueprint v2, [FRM-614](https://linear.app/x-com/issue/FRM-614)) — our coming canvas app, design-loupe grown: «help me understand X» becomes a few lines plus a drawing he digs into and comments on; signed 26 Nov; excalidraw boards paused until its trial, drawn only on his ask (dima, 2026-12-02) (plain pointer)
 - 🧹 «memory sweep» = a run of `~/frame/recipes/nurture-memory/recipe.md`: read it whole and follow its re-entry rule, never a fresh plan (plain pointer)
