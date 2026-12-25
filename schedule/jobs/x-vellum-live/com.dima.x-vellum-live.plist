@@ -6,10 +6,10 @@
   - schedule — always on: RunAtLoad plus KeepAlive, relaunch throttled to one start per 10s
   - serves — http://localhost:5181 — the server of the main checkout and its built page; a merge shows once `bun run page:build` ran there
   - idle cost — one resting node server, about 110 MB
-  - drawings — frame's, bytes', and dima's own playground in ~/.local/share/x-vellum-live/play, outside git
+  - drawings — frame's and bytes', as the server finds them itself: naming the repos here makes every agent's canvas command refuse this server
   - output — ~/.local/share/x-vellum-live/daemon.log, daemon.err.log for stderr
   - source — ~/projects/bytes/apps/vellum (bytes repo, FRM-614)
-  - setup — mkdir -p ~/.local/share/x-vellum-live/play/vellum; launchd will not create a missing log dir
+  - setup — mkdir -p ~/.local/share/x-vellum-live; launchd will not create a missing log dir
   - gotcha — needs no permission; new server code needs `bun schedule:restart x-vellum-live`
 
   node is fnm's `default` alias for the same reason as x-atelier-live: a shell's node dies with that shell.
@@ -35,8 +35,6 @@
         <string>/Users/dima/projects/bytes/apps/vellum/node_modules/.bin:/Users/dima/.local/share/fnm/aliases/default/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
         <key>PORT</key>
         <string>5181</string>
-        <key>VELLUM_REPOS</key>
-        <string>/Users/dima/frame:/Users/dima/projects/bytes:/Users/dima/.local/share/x-vellum-live/play</string>
     </dict>
 
     <key>RunAtLoad</key>

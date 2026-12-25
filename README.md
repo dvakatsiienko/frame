@@ -44,6 +44,7 @@ apps live in their own repo, `bytes`. here, a folder a line:
 - `assets/` — the pictures of the readme, drawn by scripts
 - `gifs/` — our gifs, each with what it was cut from
 - `import/` — settings imported into an app by hand, and the Raycast extension `x-ray`
+- `vellum/` — frame's drawings, opened in vellum
 - `renovate/` — the update rules our other repos read too
 - `docs/` — knowledge, decisions, research and trials
 - `script/` — what a commit, a test run and a fresh mac need; it takes no new file, a script lives with its feature

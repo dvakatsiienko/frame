@@ -119,11 +119,12 @@ see `docs/agents/domain.md`.
 - `gmail/` — the mail filters
 - `recipes/` — runs that refresh our skills
 - `design/` — `bun design:*`; the designer lives in `~/projects/studio`
-- `brand/` — avatars, the GitHub profile page
+- `brand/` — avatars, profile
 - `assets/` — the readme's art
 - `gifs/` — our gifs
 - `import/` — app settings, the Raycast extension `x-ray`
-- `renovate/` — update rules for our repos
+- `vellum/` — drawings
+- `renovate/` — update rules
 - `docs/` — knowledge, decisions, trials
 - `script/` — commit, test and setup tools; no new files
 - `.claude/`, `.claude-plugin/`, `.github/`, `.vscode/` — tool settings
