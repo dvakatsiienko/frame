@@ -60,8 +60,14 @@ const checks: Check[] = [
       };
       if (!hookOut(crewHook, transcript('/x:crew-codie')).includes('STOP'))
         return 'silent for codie (green case)';
-      if (hookOut(crewHook, transcript('/clio:boot')).trim())
-        return 'fires for a non-crew session (red case)';
+      const plain = hookOut(crewHook, transcript('/clio:boot'));
+      if (plain.includes('STOP'))
+        return 'a STOP line for a non-crew session (red case)';
+      if (
+        !plain.includes('the transcript: ') ||
+        plain.includes('x did not answer')
+      )
+        return 'prints no limits, no lines and no transcript for a non-crew session';
 
       return true;
     },

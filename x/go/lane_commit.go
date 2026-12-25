@@ -152,7 +152,7 @@ func commitOnce(r *Run, call commitCall, bump *heldBump) (_ any, err error) {
 		return dryCommit(r, tree, message, dryIndex, retry.verb+retry.rest(), "x lane commit "+retry.rest())
 	}
 
-	sha, took, stopped := commitHooked(r, tree, call.branch, message, retry, paths, &bump.gitRuns)
+	sha, took, stopped := commitHooked(r, tree, call.branch, message, retry, paths, bump)
 	if landed = stopped == nil; landed {
 		r.stands, *call.landed = "the commit stands", landedCommit{call.branch, sha, tree}
 		r.skip("owed-tests")

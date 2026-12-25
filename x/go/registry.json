@@ -679,7 +679,7 @@
     {
       "flags": {
         "for": {
-          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense; files addressed to another agent are left alone",
+          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
           "type": "string",
           "value": "audience"
         }
@@ -726,7 +726,7 @@
       ],
       "flags": {
         "for": {
-          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense; files addressed to another agent are left alone",
+          "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
           "isRequired": true,
           "type": "string",
           "value": "audience"
@@ -748,7 +748,7 @@
     {
       "flags": {
         "audience": {
-          "description": "the agent the CST is for, one of any, cc, clio, crow, codie, designer, sixth-sense; any (the default) is whoever pulls next",
+          "description": "the agent the CST is for, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; any (the default) is whoever pulls next",
           "type": "string",
           "value": "audience"
         },
@@ -780,16 +780,18 @@
       },
       "name": "handoff write",
       "needsApply": false,
-      "purpose": "save the CST on stdin to the shared store as one file; --replaces removes the sibling it supersedes",
+      "purpose": "save the CST on stdin with the limits that bind and dima's last lines; refused without its two sections",
       "replaces": [
         "script/skill-handoff-store.ts",
         "script/lib/handoff-store.ts",
         "skill:handoff-store"
       ],
-      "steps": ["read", "write"],
+      "steps": ["read", "join", "write"],
       "touches": [
         "~/.claude/shelf/handoffs/ — the CST store, $HANDOFF_STORE_ROOT in tests",
-        "~/.Trash — a --replaces sibling goes there through `trash`"
+        "~/.Trash — a --replaces sibling goes there through `trash`",
+        "~/.local/state/x/threads/ and lanes/<lane>/ — the seat's limits file gets the new lines, never a rewrite; handoff-marks/ holds where dima's lines were read to",
+        "~/.local/state/x/refused-handoffs/ — a refused text, the newest 20"
       ]
     },
     {
@@ -1687,7 +1689,7 @@
           "value": "n"
         },
         "since": {
-          "description": "from this time on: 90m, 2h, 3d, 14:30, a date, or a time like 2026-11-05T21:04",
+          "description": "from this time on: 90m, 2h, 3d, 14:30, a date, a time like 2026-11-05T21:04, or last-handoff, where one thread's last own handoff left off",
           "type": "string",
           "value": "time"
         },
@@ -1738,6 +1740,29 @@
         "~/.local/state/clio/seat-notes/<session id> — each moved thread's line for its next prompt, written by --role (beside $X_MAIN_SESSION in tests)",
         "herdr-app — the thread's tab, renamed (a terminal with none gets a new last one, by hc label)",
         "hc — the thread's herdr terminal, sent /rename when idle, and by --role its seat line"
+      ]
+    },
+    {
+      "args": [
+        {
+          "description": "the thread's session id, as the hook gets it",
+          "name": "session"
+        }
+      ],
+      "flags": {
+        "transcript": {
+          "description": "its transcript, as the hook gets it, for a thread whose own is not found",
+          "type": "string",
+          "value": "path"
+        }
+      },
+      "hidden": true,
+      "name": "thread after-compaction",
+      "needsApply": false,
+      "purpose": "a thread's open limits and dima's lines since its last handoff; only the compaction hook calls it, so help hides it",
+      "touches": [
+        "~/.local/state/x — the seat's limits file and the thread's handoff mark, read",
+        "~/.claude/projects — the transcript, read; his lines past the room, whole in the session's folder"
       ]
     },
     {

@@ -3,7 +3,7 @@
 const emojiCanon = [ '🔧', '🐞', '✨', '🗑️', '📦', '🎨', '📡', '📜', '🍱' ];
 const conventionalTypes =
   /^(chore|cleanup|feat|fix|format|perf|refactor|style)$/;
-const gitGenerated = /^(Merge |Revert |fixup! |squash! |amend! )/;
+const gitGenerated = /^(Merge |Revert |Reapply "|fixup! |squash! |amend! )/;
 const closingBesideId =
   /\b(clos(e|es|ed|ing)|fix(es|ed|ing)?|resolv(e|es|ed|ing)|complet(e|es|ed|ing))\b[\s:]+(FRM|BYT|DOT)-\d+/i;
 const plainCapitalWord = /^[A-Z][a-z]+(?![\w.\-_/])/;

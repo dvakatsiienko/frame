@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -37,7 +36,7 @@ func stagedFiles(tree string, paths []string) ([]string, error) {
 }
 
 // the ci jobs, the hooks and the commit, once more on a red of timeouts alone; stopped is what ended it, ci or the hooks
-func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths []string, gitRuns sync.Locker) (sha string, waited time.Duration, stopped error) {
+func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths []string, bump *heldBump) (sha string, waited time.Duration, stopped error) {
 	// a folder or a glob takes the files staged now, never one a peer edits under it while the gates run
 	files, err := stagedFiles(tree, paths)
 	if err != nil {
@@ -87,7 +86,7 @@ func commitHooked(r *Run, tree, branch, message string, retry commitRetry, paths
 			if err != nil {
 				return result{}, took, err
 			}
-			committed, again, err := lockedGitFed(listed, gitRuns, commitArgs...)
+			committed, again, err := lockedGitFed(listed, &bump.gitRuns, bump.commitMade, commitArgs...)
 			return committed, took + again, err
 		}
 		committed, took, err := commitFree()

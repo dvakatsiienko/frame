@@ -45,7 +45,7 @@ type setLookup struct {
 	Place       *placedIssue                     `json:"place"`
 	Projects    connection[projectRef]           `json:"projects"`
 	Users       connection[idName]               `json:"users"`
-	Body        struct{ Description string }     `json:"body"`
+	Body        struct{ Description *string }    `json:"body"`
 }
 
 func splitNames(value any) []string {
@@ -169,8 +169,9 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	}
 
 	var data map[string]json.RawMessage
+	var errs []gqlError
 	r.Wait("resolving "+id, func() {
-		data, _, err = gql(actor, "query("+strings.Join(params, ", ")+") {\n"+strings.Join(fields, "\n")+"\n}", vars)
+		data, errs, err = gql(actor, "query("+strings.Join(params, ", ")+") {\n"+strings.Join(fields, "\n")+"\n}", vars)
 	})
 	if err != nil {
 		return nil, err
@@ -184,7 +185,7 @@ func linearSet(r *Run, args []string, flags Flags) (any, error) {
 	}
 
 	verb, _, _ := findVerb([]string{"linear", "set"})
-	reds, err := closeChecks(r, actor, found, given["state"], callAsTyped(verb, args, flags))
+	reds, err := closeChecks(r, actor, found, errs, given["state"], callAsTyped(verb, args, flags))
 	if err != nil {
 		return nil, err
 	}

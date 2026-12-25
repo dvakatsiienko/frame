@@ -15,6 +15,7 @@ describe('commitMsgLint', () => {
     '📜 docs: the skill split scan',
     '🐞 ci: the backup never mirrors destruction',
     "Merge remote-tracking branch 'origin/main'",
+    'Reapply "🔧 x: the door."',
     '🐞 x: a fix\n\n- ticket: FRM-12\n\nAgent: clio · Claude Opus 5.5\n',
     '🔧 x: a change\n# Please enter the commit message\n# fixes FRM-1 in a comment\n',
   ])('passes %j', (message) => {

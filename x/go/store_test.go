@@ -12,6 +12,9 @@ import (
 	"time"
 )
 
+// the least a write takes
+const newCST = "# META\nnew\n\n# limits that bind now\nnone\n\n# doubts and dropped ways\nnone\n"
+
 // x with a CST on stdin, against its own store
 func xStore(t *testing.T, root, stdin string, args ...string) ran {
 	t.Helper()
@@ -48,7 +51,7 @@ func TestWriteLandsOnePrivateFileUnderTheGrammarsName(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join(t.TempDir(), "store")
 
-	got := xStore(t, root, "# META\n\nbody\n", "handoff", "write", "--audience", "clio", "--slug", "Pm Overhaul!", "--lane", "pm", "--author", "cc")
+	got := xStore(t, root, newCST, "handoff", "write", "--audience", "clio", "--slug", "Pm Overhaul!", "--lane", "pm", "--author", "cc")
 
 	files := storeFiles(root)
 	if got.code != 0 || len(files) != 1 {
@@ -59,7 +62,7 @@ func TestWriteLandsOnePrivateFileUnderTheGrammarsName(t *testing.T) {
 		t.Errorf("name %s parsed as %+v", files[0], parsed)
 	}
 	path := filepath.Join(root, files[0])
-	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 || read(t, path) != "# META\n\nbody\n" {
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 || read(t, path) != markSentence+"\n\n"+newCST {
 		t.Errorf("mode %v, body %q", info.Mode().Perm(), read(t, path))
 	}
 }
@@ -132,7 +135,7 @@ func TestWriteReplacesLeavesExactlyOneFile(t *testing.T) {
 	write(t, filepath.Join(root, "any--code--old-thread--by-cloud-chat--20261001T120000Z-shared.md"), "# META\nold\n")
 	write(t, filepath.Join(root, "any--code--other--by-cloud-chat--20261001T120000Z.md"), "# META\nother\n")
 
-	got := xStore(t, root, "# META\nnew\n", "handoff", "write", "--slug", "new-thread", "--replaces", "old-thread")
+	got := xStore(t, root, newCST, "handoff", "write", "--slug", "new-thread", "--replaces", "old-thread")
 
 	files := storeFiles(root)
 	if got.code != 0 || len(files) != 2 || got.data["replaced"] != "any--code--old-thread--by-cloud-chat--20261001T120000Z-shared.md" {
@@ -154,7 +157,7 @@ func TestWriteNeverOverwritesACSTOfTheSameName(t *testing.T) {
 		write(t, filepath.Join(root, buildName(name{Audience: "any", Slug: "same", TS: utcStamp(now.Add(time.Duration(s) * time.Second))})), "the first CST\n")
 	}
 
-	got := xStore(t, root, "the second CST\n", "handoff", "write", "--slug", "same")
+	got := xStore(t, root, newCST, "handoff", "write", "--slug", "same")
 
 	if got.code != 1 {
 		t.Fatalf("a write onto a pending CST must refuse: exit %d", got.code)
@@ -171,7 +174,7 @@ func TestWriteReplacingNothingWritesNothing(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, "any--code--other--by-cloud-chat--20261001T120000Z.md"), "# META\n")
 
-	got := xStore(t, root, "# META\nnew\n", "handoff", "write", "--slug", "new", "--replaces", "missing")
+	got := xStore(t, root, newCST, "handoff", "write", "--slug", "new", "--replaces", "missing")
 
 	if got.code != 2 || len(storeFiles(root)) != 1 {
 		t.Fatalf("a replace that matches nothing must refuse: exit %d, files %v", got.code, storeFiles(root))

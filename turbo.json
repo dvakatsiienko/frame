@@ -125,6 +125,7 @@
         "home/.claude/plugin-x/skills/crew-sixth-sense/SKILL.md",
         "home/.claude/plugin-x/skills/guide-go/SKILL.md",
         "home/.claude/plugin-x/skills/handoff-ingest/SKILL.md",
+        "home/.claude/shelf/hooks/crew-recompact.sh",
         "home/.claude/shelf/hooks/worktree-seed.sh",
         "home/.config/zsh-custom/x-trace.zsh",
         "home/.config/zsh-custom/aliases.zsh",

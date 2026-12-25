@@ -7,8 +7,7 @@ description: Load on /handoff-ingest or "grab/pull/ingest handoff" — bare or w
 
 Ingest a CST per [CST-SPEC.md](../../CST-SPEC.md) — read it first; its Ingest section is the
 consumer contract (silent ingest, ≤2-line confirmation, META first-acts before anything else,
-persist `C→memory:` lines, honor R/D, delete-on-ingest unless `-shared`). This skill adds the
-Claude Code acquisition mechanics. Counterpart: `handoff`.
+persist `C→memory:` lines, honor R, D and the limits, delete-on-ingest unless `-shared`). Counterpart: `handoff`.
 
 The argument is empty, `file`, or a topic keyword ("bg2ee", "the sline one"). A thread that stated
 what it is for uses that only to pick the file.
@@ -26,7 +25,7 @@ one; an ingest without `--for` is refused. x does the mechanics and refuses rath
 
 - it keeps only handoffs for `any` or this token, and names the others without touching them —
   🚨 **a file addressed to another agent is never ingested by a bare pull.** Wrong context in
-  this thread AND the other agent's file deleted, two failures from one mistake.
+  this thread AND the other agent's file deleted.
 - naming a topic that matches one of those forces it — the user saying so out loud, which is the
   deliberate exception.
 - several candidates and no topic → it lists them and stops. Pass that list to Dima and ask.
@@ -34,8 +33,7 @@ one; an ingest without `--for` is refused. x does the mechanics and refuses rath
 
 `list --for <audience>` and `peek <slug>` look without consuming, when the pick is unclear.
 
-Then: ingest per spec. **Verify live-state claims before acting on them** (tickets by query,
-sessions by pid). Confirm ≤2 lines, then work the first-acts in the same turn: ending on the plan parks the thread. Nothing pending → one line;
+Then: ingest per spec, a claim read by its mark. **Verify live-state claims before acting on them** (tickets, pids). File each limit you find among dima's lines in your seat's limits file first. Confirm ≤2 lines, then work the first-acts in the same turn: ending on the plan parks the thread. Nothing pending → one line;
 suggest the sender side (`/handoff` in the old thread). A slug the store no longer holds, when this
 thread's context already carries that CST (a second wind's queued ingest arriving after it was taken):
 end the turn with no reply.

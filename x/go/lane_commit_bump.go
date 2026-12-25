@@ -21,6 +21,7 @@ type heldBump struct {
 	dropping          sync.Mutex // a signal takes the bump back from a goroutine of its own
 	gitRuns           sync.Mutex // held while git stages or commits: only its end says what stands in the index, and whether the bump landed
 	unstage           func()
+	made              string // this call's own commit, set before gitRuns is given back
 }
 
 func (h *heldBump) take(r *Run, tree string, call commitCall, paths []string) (bumped *bumpTarget, withManifest []string, err error) {
@@ -71,8 +72,8 @@ func (h *heldBump) undoOnCut() (stop func()) {
 				unstage()
 			}
 			h.undo()
-			if sha := h.landedAs(); sha != "" {
-				fmt.Fprintf(os.Stderr, "x: this call was cut, and its commit had landed already: %s stands, nothing after it ran\n", sha)
+			if h.made != "" {
+				fmt.Fprintf(os.Stderr, "x: this call was cut, and its commit had landed already: %s stands, nothing after it ran\n", h.made)
 			}
 			os.Exit(130)
 		}
@@ -85,15 +86,16 @@ func (h *heldBump) undoOnCut() (stop func()) {
 	}
 }
 
-// landedAs is the commit that holds this call's bump, "" when none does
-func (h *heldBump) landedAs() string {
-	h.dropping.Lock()
-	defer h.dropping.Unlock()
-	if h.target == nil || headBlob(h.tree, h.target.manifest) == h.inHead {
-		return ""
+// commitMade notes this call's own commit while git's turn is still held: a cut reads it, and a peer's commit is never taken for it
+func (h *heldBump) commitMade(got result) {
+	if !got.ok {
+		return
 	}
-	last, _ := gitIn(h.tree, "log", "-1", "--format=%h", "--", h.rel)
-	return last.out
+	if made := committedAs.FindAllStringSubmatch(got.out, -1); len(made) > 0 {
+		h.made = made[len(made)-1][1]
+	} else {
+		h.made, _ = head()
+	}
 }
 
 func (h *heldBump) unstageOnCut(putBack func()) {

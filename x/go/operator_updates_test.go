@@ -357,6 +357,50 @@ func TestTheCheckFindsALandingThatWasCutShort(t *testing.T) {
 	}
 }
 
+// a landing that reached github on its own and was cut before it told is news beside a later one; one github refused went out with it
+func TestTheCheckTellsALandingCutBeforeALaterOne(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		isPushed bool
+		want     []string
+	}{"it reached github": {true, []string{"A", "B"}}, "github refused it": {false, []string{"B"}}} {
+		t.Run(name, func(t *testing.T) {
+			lane := newLandWorld(t, `[]`)
+			path, now := filepath.Join(t.TempDir(), "landings.jsonl"), time.Now().UnixMilli()
+			first := gitT(t, lane.tree, "rev-parse", "HEAD~1")
+			if c.isPushed {
+				gitT(t, lane.main, "push", "-q", "origin", first+":main")
+			}
+			gitT(t, lane.main, "push", "-q", "origin", lane.tip+":main")
+			record := func(text, sha string) string {
+				return fmt.Sprintf(`{"kind":"added","at":%d,"text":%q,"source":"landing","sha":%q,"home":%q,"branch":%q}`, now, text, sha, lane.main, landed)
+			}
+			write(t, path, record("A", first)+"\n"+record("B", lane.tip)+"\n")
+
+			found, err := landingsSince(path, time.UnixMilli(now-1000), nil)
+
+			var texts []string
+			for _, u := range found {
+				texts = append(texts, u.Text)
+			}
+			if err != nil || !slices.Equal(texts, c.want) {
+				t.Errorf("found %v, %v, want %v", texts, err, c.want)
+			}
+		})
+	}
+}
+
+// a session that names a list by the tests' own variable would write into dima's
+func TestTheListIsNamedByXStateAlone(t *testing.T) {
+	t.Parallel()
+	if err := updatesEnvRefusal(false, "/tmp/mine.jsonl"); err == nil || !strings.Contains(err.Error(), "X_OPERATOR_UPDATES") || !strings.Contains(err.Error(), "X_STATE") {
+		t.Errorf("a real build: %v", err)
+	}
+	if updatesEnvRefusal(true, "/tmp/mine.jsonl") != nil || updatesEnvRefusal(false, "") != nil {
+		t.Error("a test's own list, or none named, is refused")
+	}
+}
+
 func TestAStoppedHolderCostsADoorNoMoreThanItsWait(t *testing.T) {
 	t.Parallel()
 	w := newUpdatesWorld(t)

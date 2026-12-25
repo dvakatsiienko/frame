@@ -6,21 +6,27 @@ import { exec, home } from 'herdr';
 /** @typedef {import('gpui-kit').AsyncContext} AsyncContext */
 
 const READ_WAIT_MS = 10_000;
-// with the wait above, a line whose read and watch are both lost still shows within 15 s
+/**
+ * how much longer a read is waited for once its chat said it could not be read: behind a game macOS stretches herdr's
+ * sleeps, so it sees a command's end 10 to 15 s late, and a first read is three commands. a shorter wait drops each good
+ * answer and starts over
+ */
+export const SLOW_READ_MORE_MS = 50_000;
+// with READ_WAIT_MS, before a chat said so, a line whose read and watch are both lost still shows within 15 s
 const LOOK_AGAIN_MS = 5000;
 /** one lost read a line: when, what was read, the file's size then, the file */
 export const LOST_READS_LOG = '.local/state/x/herdr-chat-lost-reads.log';
 
 /**
  * whether a read finished within its wait; a failed read still throws
- * @param {AsyncContext} cx @param {Promise<unknown>} read
+ * @param {AsyncContext} cx @param {Promise<unknown>} read @param {number} [waitMs]
  */
-export function isAnswered(cx, read) {
+export function isAnswered(cx, read, waitMs = READ_WAIT_MS) {
   const done = read.then(() => true);
   // a read that fails after its wait ran out has no one left to tell
   done.catch(() => {});
 
-  return Promise.race([ done, cx.sleep(READ_WAIT_MS).then(() => false) ]);
+  return Promise.race([ done, cx.sleep(waitMs).then(() => false) ]);
 }
 
 /**
