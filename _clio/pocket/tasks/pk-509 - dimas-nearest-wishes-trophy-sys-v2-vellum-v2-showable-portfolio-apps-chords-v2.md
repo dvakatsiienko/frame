@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T11:24:07Z'
+updated_date: '2026-12-25T11:37:42Z'
 field_updated_at:
-  content: '2026-12-25T11:24:07.331Z'
+  content: '2026-12-25T11:37:42.429Z'
 labels:
   - m
 dependencies: []
@@ -214,4 +214,12 @@ PK-509:W81 (2026-12-25 13:23, dima): AFK's test: does it need codie, or can I te
 PK-509:W82 (2026-12-25 13:23, dima): the week still stands at 92 %, so the last 8 % is a pretty large window for planning. Depending on how much we solve today and tomorrow, the rest can go to one lane, no need for two: plan how to spend it in a smart way, on something useful.
 
 PK-509:W83 (2026-12-25 13:23, dima): invent a way to stop properly: burn around 99.9 % of the week, with a tiny range left for stopping, handoffs and holding. Even 1 % is a large amount, so don't stop right at 99. Find out how to measure inside that last percent, so it is spent too. ❓
+
+PK-509:W84 (2026-12-25 13:35, dima): the last percent: stopping at 98 % is what I asked against. 2 % is a large amount, and a lane can do quite a lot in it. Find a way to spend at least 99.5 %, or 99.75 %, of the week, almost fully, with a small room left to stop the lane and do the halt.
+
+PK-509:W85 (2026-12-25 13:35, dima): trophies' open writes sound really bad: fix it at once, I don't want my trophy history wiped.
+
+PK-509:W86 (2026-12-25 13:35, dima): a lane not now: I planned one later, maybe tomorrow. The other trophies faults: can you fix them, or Duet? ❓
+
+PK-509:W87 (2026-12-25 13:35, dima): the second wind: you often go over 55 % into the red. Why don't you wind now: because we are mid-planning? ❓ How to solve it: a wider window, or a stricter one? ❓ I noticed it after the fleet moved from Opus 5.5 to 5.6, which seems more insistent on moving forward and seems to ignore the suggestions at the boundaries. What is the catch? ❓
 <!-- SECTION:NOTES:END -->
