@@ -40,4 +40,6 @@ home and both call it. the steps expected to repeat, each with its likely home:
 - prove the store is local before any write → a `health` contract every app's api answers
 - state backup and restore, admin login → a shared `verify-kit` lib that each app's kit sources — **second sighting 2026-09-29**: speak's admin needed a config snapshot + restore (cp, then cmp) around every write test, so the step moves to the shared lib on the next kit touched
 
+an app that strangers will install also reads `x:app-essentials-ship`, at its shaping.
+
 **Done** = the checker prints ✅ for the app, and its root README and `GLOSSARY-MAP.md` rows exist.

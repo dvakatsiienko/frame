@@ -95,7 +95,10 @@ home/.claude/CLAUDE.md	16100	dima 2026-12-24 o23: the flow report counts the she
 home/.claude/plugin-x/mods/AGENTS.md	12300	+200 dima 2026-12-16: the full-stack line, cc mods the backend of herdr; seed 2026-10-16, today's size + 15 %; 2026-11-05 +900 B: the proof doors (a live proof's own store, mods:probe rows, push by name, FRM-470); 2026-11-06 +500 B: the overlay's gates, the split job, the parked line (FRM-473); 2026-11-10 +100 B: dima's no-lockout rule for every guard (FRM-544:W10)
 home/.claude/plugin-x/mods/x-mod-stash/AGENTS.md	7000	dima 3 Dec, o12: +1000 the module map, one line per hooks file under its layer, read by stash-map.test.ts (FRM-703 H12), grown by each split's files, herdr-settings.ts, fields-rules.ts, board-state.ts; 2026-11-23: +500 the one statement a module variable is given back by, read before an edit so a codie never meets the stash-resets red first (FRM-678); seed 2026-11-20, its size + 15 %
 home/.claude/plugin-x/skills/app-author-ftr/SKILL.md	8500	seed 2026-10-16, today's size + 15 %
-home/.claude/plugin-x/skills/app-setup-essentials/SKILL.md	4200	seed 2026-10-16, today's size + 15 %
+home/.claude/plugin-x/skills/app-essentials-ship/SKILL.md	5200	dima 2026-12-25 14:23 (o3 tick, «app-essentials-ship»; «definitely should be a single place that we refer to anytime we shape an app like this»): born
+home/.claude/plugin-x/skills/app-essentials-ship/references/donations.md	1100	dima 2026-12-25 14:23 (o3 tick, «app-essentials-ship»): born, facts that age kept apart from the list
+home/.claude/plugin-x/skills/app-essentials-ship/references/macos.md	2300	dima 2026-12-25 14:23 (o3 tick, «app-essentials-ship»): born, facts that age kept apart from the list
+home/.claude/plugin-x/skills/app-setup-essentials/SKILL.md	4200	seed 2026-10-16, today's size + 15 %; dima 2026-12-25 14:23, no raise: one pointer to its shipping sister
 home/.claude/plugin-x/skills/art-kit/SKILL.md	1900	+100 the version-label rule moved in from fleet-output-format (dima 2026-11-24, his deletion-list tick); seed 2026-10-16, today's size + 15 %
 home/.claude/plugin-x/skills/author-memory/references/memory-project.md	12400	seed 2026-10-16, its size + 15 %
 home/.claude/plugin-x/skills/author-memory/references/memory.md	16500	dima 2026-12-22 («do all yourself», the upstream follow-up): no raise, +46 B; seed 2026-10-16, its size + 15 %

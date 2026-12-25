@@ -34,6 +34,7 @@
     "**/FTR.md",
     "docs/knowledge/**",
     "recipes/**",
+    "docs/research/app-ship-macos.md",
     "docs/research/art-studio-tooling.md",
     "docs/research/lane-size-measure.md",
     "docs/research/npsso-renewal.md",
