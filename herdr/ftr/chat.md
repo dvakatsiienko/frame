@@ -238,6 +238,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and find's hits are painted over them, and leave them as they were
   - and a path in them that became a link later is still found; a folded reply paints none past the lines it shows
   - ⬜ when he clicks them with nothing selected, then the box opens on that note under the words he clicked, over them when there is no room below (dima, 26 Nov 14:39); a second click on them closes it, a third opens it with what he typed, and a note's row under its message toggles the same way (FRM-723:W15); a drag or a double click on them selects as anywhere else; of two notes on the same words the click opens the newer, the other by its row; words across bold or a line break open it run by run; in a code block, a code span, a link or a table they are painted but open nothing: once the thread has the note its row is the door, until then the same words selected again (B5, dima 26 Nov 16:23)
+  - ⬜ and words that hold a web link open it on both sides of that link, which still opens its page (dima, 25 Dec 14:46; proof: x-herdr-chat/note-links.test.ts::the words past a web link)
 - ✅ a message holding his notes shows a numbered dot for each, in its dim line
   - given a message holds notes
   - when the chat draws it

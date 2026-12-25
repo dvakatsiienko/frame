@@ -45,11 +45,11 @@ function isEscapeAt(source, at, codes) {
 const BLOCK_START = new RegExp(`^(?:#{1,6}\\s|${ LIST_MARKER }\\s|>)`);
 
 /**
- * a note's words as the runs a link can sit on: cut at markup, a line break or a table's edge, each run trimmed, a block
+ * a note's words as the runs a link can sit on: cut at markup, a link, a line break or a table's edge, each run trimmed, a block
  * marker at a line's start left out, so words across bold or two lines still open their note (dima, 26 Nov 16:23)
- * @param {string} source @param {NoteSpan} span @param {readonly Range[]} codes the code spans @returns {NoteSpan[]}
+ * @param {string} source @param {NoteSpan} span @param {readonly Range[]} held where no link goes @param {readonly Range[]} codes the code spans of them @returns {NoteSpan[]}
  */
-function piecesOf(source, span, codes) {
+function piecesOf(source, span, held, codes) {
   /** @type {NoteSpan[]} */
   const pieces = [];
   // a note that starts inside an escape takes its backslash along, one that ends inside leaves both
@@ -70,8 +70,13 @@ function piecesOf(source, span, codes) {
     if (to > from) pieces.push({ end: to, id: span.id, start: from });
   };
 
-  for (let i = start; i < last; i += 1)
-    if (isEscapeAt(source, i, codes)) i += 1;
+  for (let i = start; i < last; i += 1) {
+    const inside = held.find((h) => h.start <= i && i < h.end);
+    if (inside) {
+      close(i);
+      start = inside.end;
+      i = inside.end - 1;
+    } else if (isEscapeAt(source, i, codes)) i += 1;
     else if (
       PIECE_BREAK.test(source[ i ] ?? '') ||
       // an underscore inside a word is the word's own
@@ -81,6 +86,7 @@ function piecesOf(source, span, codes) {
       close(i);
       start = i + 1;
     }
+  }
   close(last);
 
   return pieces;
@@ -150,7 +156,7 @@ export function linkNotes(source, spans) {
   const kept = [];
 
   for (const span of [ ...spans ].reverse())
-    for (const piece of piecesOf(source, span, codes)) {
+    for (const piece of piecesOf(source, span, held, codes)) {
       const line = source.slice(
         source.lastIndexOf('\n', piece.start - 1) + 1,
         piece.start,
@@ -158,7 +164,6 @@ export function linkNotes(source, spans) {
       const isFree =
         !isCode &&
         !line.trimStart().startsWith('|') &&
-        !held.some((h) => h.start < piece.end && piece.start < h.end) &&
         !kept.some((k) => k.start < piece.end && piece.start < k.end);
       if (isFree) kept.push(piece);
     }
