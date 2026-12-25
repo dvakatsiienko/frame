@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  🔎 x-vellum-live — keeps vellum, dima's canvas for design asks and drawings, running.
+
+  - schedule — always on: RunAtLoad plus KeepAlive, relaunch throttled to one start per 10s
+  - serves — http://localhost:5181 — the server of the main checkout and its built page; a merge shows once `bun run page:build` ran there
+  - idle cost — one resting node server, about 110 MB
+  - drawings — frame's, bytes', and dima's own playground in ~/.local/share/x-vellum-live/play, outside git
+  - output — ~/.local/share/x-vellum-live/daemon.log, daemon.err.log for stderr
+  - source — ~/projects/bytes/apps/vellum (bytes repo, FRM-614)
+  - setup — mkdir -p ~/.local/share/x-vellum-live/play/vellum; launchd will not create a missing log dir
+  - gotcha — needs no permission; new server code needs `bun schedule:restart x-vellum-live`
+
+  node is fnm's `default` alias for the same reason as x-atelier-live: a shell's node dies with that shell.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.dima.x-vellum-live</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <!-- launchd does not expand ~, so every path is absolute by necessity. -->
+        <string>/Users/dima/.local/share/fnm/aliases/default/bin/node</string>
+        <string>server/main.ts</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/dima/projects/bytes/apps/vellum</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/Users/dima/projects/bytes/apps/vellum/node_modules/.bin:/Users/dima/.local/share/fnm/aliases/default/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+        <key>PORT</key>
+        <string>5181</string>
+        <key>VELLUM_REPOS</key>
+        <string>/Users/dima/frame:/Users/dima/projects/bytes:/Users/dima/.local/share/x-vellum-live/play</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>KeepAlive</key>
+    <true/>
+
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/dima/.local/share/x-vellum-live/daemon.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/dima/.local/share/x-vellum-live/daemon.err.log</string>
+</dict>
+</plist>

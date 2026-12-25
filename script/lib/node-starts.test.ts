@@ -55,6 +55,11 @@ const kept: readonly Kept[] = [
     why: 'bytes’ script, bytes runs on node',
   },
   {
+    at:  'schedule/jobs/x-vellum-live/com.dima.x-vellum-live.plist',
+    has: 'aliases/default/bin/node',
+    why: 'bytes’ script, bytes runs on node',
+  },
+  {
     at:  'schedule/jobs/x-speak-admin/com.dima.x-speak-admin.plist',
     has: 'aliases/default/bin/node',
     why: 'bytes’ script, bytes runs on node',
