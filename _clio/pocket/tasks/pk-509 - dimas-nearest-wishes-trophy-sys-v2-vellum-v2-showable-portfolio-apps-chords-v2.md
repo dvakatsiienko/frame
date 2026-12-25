@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T10:00:21Z'
+updated_date: '2026-12-25T10:01:56Z'
 field_updated_at:
-  content: '2026-12-25T10:00:21.323Z'
+  content: '2026-12-25T10:01:56.981Z'
 labels:
   - m
 dependencies: []
@@ -160,4 +160,6 @@ PK-509:W54 (2026-12-25 11:55, dima): tell where every lane landed: is Vellum's p
 PK-509:W55 (2026-12-25 11:55, dima): what I want now: go fully through all the updates, so I am synced; all your chores and tails solved, everything clean, you ready for new tasks; no ticket in a false state, open when it should have been closed, and the same for the pocket.
 
 PK-509:W56 (2026-12-25 11:55, dima): I planned to rest and cook today, but the power grid is off, so until it's back I'm most likely coding with you, meaning planning.
+
+PK-509:W57 (2026-12-25 12:05, dima): bring me the two updates that need me too: herdr's new small marks, and the two old questions about our code tools.
 <!-- SECTION:NOTES:END -->
