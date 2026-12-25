@@ -14,6 +14,7 @@ read 25 Dec 2026, 🕊️ Duet's research; the whole of it with every link: `~/f
 
 - Accessibility became «System & App Protection Override»: given by hand, past red warnings. a paid account doesn't remove it
 - the lighter road is «Choose Apps», where a person names the apps yours may read. `?` it is enough to read a selection and send ⌘C: try it with a throwaway app first
+- the drag helper: a small branded window beside System Settings, «drag <app> here», spares people the search for the app. `?` 27.3's list takes a dropped app: try it first
 - the old call that raised the question may show nothing, so the app opens the pane itself
 - permissions given before 27.3 stay, so an old Mac of ours never shows a stranger's walk
 
