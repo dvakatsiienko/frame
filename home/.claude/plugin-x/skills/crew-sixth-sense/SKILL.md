@@ -72,7 +72,7 @@ codie reads no reviewer; you do.
 - `uxhunter` on the first screen's draft, then each later piece: 3 a goal, 2 of 3 counts; 1 rechecks a fix; words 2 never needed go.
 - **read through `helper-lite`** — `x gh pr <n>` returns the three comment feeds in one envelope, each
   comment as author, `path:line` and body.
-- **gate before triage** — the ci reviewer's P0/P1 first, then the rest;
+- **gate before triage** — ci's P0/P1 first, the rest once none is left;
   from round 2 on, P0 only.
 - **reproduce or refute** each finding; not reproduced → `unconfirmed`.
 - **a finding names the class**; `REVIEW.md` first; from round 2, the new diff only, old probes rerun on head and base.

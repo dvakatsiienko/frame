@@ -36,8 +36,8 @@ MDN and Material 3; `guide-react` sits on top.
 - **text a person may read, copy or have read aloud stays selectable** — a sentence is plain text;
   the link or drag handle is a separate, smaller target (a header line, an icon), never a wrapper
   around the words. dima selects lines to read them aloud with F4
-- **a control that opens a list gets a single-key shortcut, its hint shown on the control** like
-  its keyed siblings
+- **a key is added, moved or shown** → `x:guide-code`'s [hotkeys.md](../guide-code/references/hotkeys.md) first; a control that
+  opens a list gets a single key, its hint on the control
 - **a scroll box never clips a focus ring** — a ring on an element inside an overflow container
   is `ring-inset` / a negative `outline-offset`, or the container carries padding for it
 - **an icon-only control names itself on hover, on keyboard focus and to a screen reader** — a short
