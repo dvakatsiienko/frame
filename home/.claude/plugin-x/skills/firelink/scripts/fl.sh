@@ -5,7 +5,8 @@ set -euo pipefail
 here=${0:A:h}
 words=()
 
-# ask «title  k 🎮 word · …» and read one key, or take the next arg as a key or a word; sets $choice to the word
+# ask «title, then options as key:word:emoji:what it does» and read one key, or take the next arg as a key or a word;
+# sets $choice to the word. an asked menu folds into one path line once answered
 pick() {
   local title=$1; shift
   local -a opts=("$@") keys names
@@ -18,41 +19,53 @@ pick() {
     choice=${names[i]}
   else
     asked=1
-    local hint='' k
-    for o in $opts; do hint+="%B%F{214}${o%%:*}%f%b ${${o#*:}#*:} ${${o#*:}%%:*} · "; done
-    print -n -P "%F{244}${(mr:7:)title}%f ${hint% · }  › "
-    read -k1 k </dev/tty; print
-    local i=${keys[(Ie)$k]}
-    (( i )) || { print -u2 -P "%F{red}fl: no «$k» here%f"; exit 1; }
+    local pink=$'\e[38;5;212m' gray=$'\e[38;5;244m' bold=$'\e[1m' off=$'\e[0m' k i=0 wide=0 n
+    for n in $names; do (( ${#n} > wide )) && wide=${#n}; done
+    print -r -- "$pink┃$off $bold$title$off $gray${(j: › :)words}$off"
+    for o in $opts; do
+      local -a f=("${(@s.:.)o}")
+      print -r -- "$pink┃$off   $bold$pink${f[1]}$off  ${f[3]} ${(r:wide:)f[2]}  $gray${f[4]}$off"
+    done
+    print -rn -- "$pink┃$off $gray a letter, esc leaves$off "
+    while (( ! i )); do
+      read -sk1 k </dev/tty
+      [[ $k == $'\e' || $k == $'\n' ]] && { print; exit 0; }
+      i=${keys[(Ie)$k]}
+    done
     choice=${names[i]}
+    print -n -- "\r\e[$(( ${#opts} + 1 ))A\e[J"
   fi
   words+=($choice)
 }
 
 args=("$@")
 asked=0
-pick '🔥 fl' 'a:ats:🌪️' 'v:vm:🖥️'
+pick '🔥 fl' 'a:ats:🌀:against the storm' 'v:vm:🎮:steam games in the vm'
 case $choice in
   ats)
-    pick '  tool' 'g:game:🎮' 'r:recipes:📜' 'p:peek:💾'
+    pick '🔥 fl' 'g:game:🎮:start, stop, restart' 's:save-edit:🔁:swap, feed, reroll in your save' 'r:recipes:📜:carry recipe settings map to map' 'p:peek:💾:when the last two saves were'
     case $choice in
       game)
-        pick '  do' 'r:restart:🔁' 's:start:▶️' 't:stop:⏹️'
+        pick '🔥 fl' 'r:restart:🔁:stop, then start' 's:start:🚀:launch it' 't:stop:🛑:quit it'
         cmd=($here/fl-ats-game.sh $choice) ;;
+      save-edit)
+        pick '🔥 fl' 'b:blueprint:🏡:swap an owned blueprint' 'o:order:📜:swap an unfinished order' 'c:cornerstone:💎:swap a cornerstone' \
+          'h:hunger:🍲:clear hunger' 't:trades:🎲:one fair reroll of trade offers' 'u:undo:⏪:take back the last edit'
+        cmd=($here/fl-ats-save-edit.py $choice) ;;
       recipes)
-        pick '  do' 'e:export:📤' 'i:import:📥' 's:status:🔎' 'o:show:📋' 'r:restore:⏪'
+        pick '🔥 fl' 'e:export:📤:save this map to your profile' 'i:import:📥:profile into this map' 's:status:🔎:what is set, what is new' 'o:show:📋:what the profile holds' 'r:restore:⏪:undo the last import'
         cmd=($here/fl-ats-recipes.py $choice) ;;
       peek) cmd=($here/fl-ats-peek-save.sh) ;;
     esac ;;
   vm)
-    pick '  do' 's:start:🎮' 'u:update:⬆️'
+    pick '🔥 fl' 's:start:🚀:launch the vm' 'u:update:📥:update steamac'
     case $choice in
       start) cmd=($here/fl-steamac-play.sh) ;;
       update) cmd=($here/fl-steamac-update.sh) ;;
     esac ;;
 esac
 
-line="fl ${words[*]}${args:+ ${args[*]}}"
+line="fl ${words[*]}${args:+ ${(q-)args}}"
 (( asked )) && print -P "%F{244}→ $line%f"
 (( asked )) && [[ -n ${FL_LINE_FILE:-} ]] && print -r -- "$line" > "$FL_LINE_FILE"
-exec $cmd $args
+exec $cmd "${args[@]}"

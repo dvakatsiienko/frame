@@ -22,6 +22,7 @@ brew "starship"                  # the prompt
 # ── Moving around ───────────────────────────────────────────────────────────
 brew "zoxide"                    # z — jump to any directory by frecency
 brew "fzf"                       # fuzzy finder, wired into zoxide's interactive mode
+brew "gum"                       # menus and type-to-filter lists for shell tools (`fl`)
 brew "eza"                       # ls
 brew "bat"                       # cat, with highlighting
 brew "fd"                        # find

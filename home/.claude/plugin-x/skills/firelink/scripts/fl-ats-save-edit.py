@@ -1,0 +1,524 @@
+#!/usr/bin/env python3
+"""fl ats save-edit — change the current Against the Storm settlement by hand, no agent needed.
+
+  save-edit blueprint   [old] [new]    swap an owned blueprint
+  save-edit order       [old] [new]    swap an order's option, or a picked, unfinished order
+  save-edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
+  save-edit hunger      [species|all]  clear hunger
+  save-edit trades                     reroll the trade offers once, by the game's own odds
+  save-edit undo                       put back the save from before the last edit here
+  --no-start                           leave the game closed after
+
+A name left out opens a type-to-filter list. Names are the ones the game shows, typed loosely.
+Every run: the game is closed, the save is copied to ~/.local/share/fl-ats-backups/, written, read back.
+Game facts come from the decoded game in ~/.local/share/fl-dump/; FL_ATS_SAVE points at another save (tests).
+"""
+import glob
+import hashlib
+import importlib.util
+import json
+import os
+import random
+import re
+import subprocess
+import sys
+import termios
+import time
+import tty
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+spec = importlib.util.spec_from_file_location("flr", os.path.join(HERE, "fl-ats-recipes.py"))
+flr = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(flr)
+
+SAVE = os.environ.get("FL_ATS_SAVE") or flr.SAVE
+TESTING = SAVE != flr.SAVE
+SHARE = os.path.expanduser("~/.local/share")
+BACKUPS = os.environ.get("FL_ATS_BACKUPS") or f"{SHARE}/fl-ats-backups"
+ORDERS = os.path.expanduser("~/projects/firelink/games/against-the-storm/orders.md")
+GAME = os.path.join(HERE, "fl-ats-game.sh")
+RACES = ("Human", "Beaver", "Lizard", "Harpy", "Fox", "Frog", "Bat")
+PINK, GRAY, GREEN, RED, BOLD, OFF = "\033[38;5;212m", "\033[90m", "\033[32m", "\033[31m", "\033[1m", "\033[0m"
+
+
+def step(icon, text, note=""):
+    print(f"  {icon} {text}" + (f"  {GRAY}{note}{OFF}" if note else ""), flush=True)
+
+
+def stop(text, fix=""):
+    print(f"  ❌ {RED}{text}{OFF}" + (f"\n     {fix}" if fix else ""), file=sys.stderr)
+    sys.exit(1)
+
+
+def cancel():
+    step("💤", "nothing changed")
+    sys.exit(0)
+
+
+# --- the game's own facts, boiled down once per game version
+
+
+def pointer(ref):
+    return (ref or {}).get("m_PathID")
+
+
+def build_catalog(dump):
+    text = json.load(open(f"{dump}/data/text/en.txt", encoding="utf-8-sig"))
+    assets = {}
+    for path in glob.glob(f"{dump}/data/mono/sharedassets0/*.json"):
+        assets[int(path.rsplit(".", 2)[1])] = json.load(open(path))
+    name = lambda pid: (assets.get(pid) or {}).get("m_Name")
+
+    def words(ref):
+        return re.sub(r"<[^>]+>", "", text.get((ref or {}).get("key") or "", "")).strip()
+
+    def named(asset):
+        return words(asset.get("displayName")) or asset["m_Name"]
+
+    kinds = {}
+    for asset in assets.values():
+        for kind, sample in (("per-minute", "Grain 3pm"), ("raw", "Berries +2"), ("newcomers", "NewNewcomersBonus_Random"), ("hooked", "Hostility for Sales")):
+            if asset.get("m_Name") == sample and "rarity" in asset:
+                kinds[pointer(asset["m_Script"])] = kind
+    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "wanted": {}}
+    for asset in assets.values():
+        own = asset.get("m_Name") or ""
+        if own.startswith("BlueprintCollection"):
+            for entry in asset["buildings"]:
+                b = assets[pointer(entry["building"])]
+                if b["m_Name"] not in [f"{r} House" for r in RACES]:
+                    out["buildings"][b["m_Name"]] = {"title": named(b), "replaces": name(pointer(b.get("replaces")))}
+        elif own.startswith("Default ") and "effects" in asset:
+            for pid in map(int, re.findall(r'"m_PathID": (\d+)', json.dumps(asset["effects"]))):
+                e = assets.get(pid) or {}
+                if "rarity" not in e:
+                    continue
+                good = e.get("good") if isinstance(e.get("good"), dict) else {}
+                about = re.sub(r"\{[^}]*\}", "N", words(e.get("description"))).replace("\n", " ")
+                out["cornerstones"][e["m_Name"]] = {
+                    "title": named(e),
+                    "about": about if len(about) > 12 else "",
+                    "kind": kinds.get(pointer(e["m_Script"])),
+                    "tangled": bool(e.get("instantEffects") or e.get("clearEffectsOnRemove") or e.get("fireAndRemove")),
+                    "good": name(pointer(good.get("good"))),
+                    "amount": good.get("amount", e.get("amount")),
+                }
+        elif "rewards1" in asset:
+            out["rewards"][own] = [[[name(pointer(r["effect"])), r["chance"]] for r in asset[k]] for k in ("rewards1", "rewards2", "rewards3")]
+        elif "wantedGoods" in asset:
+            out["wanted"][own] = [name(pointer(g)) for g in asset["wantedGoods"]]
+        if "tradingSellValue" in asset:
+            out["goods"][own] = asset["tradingSellValue"]
+    towns = json.load(open(f"{dump}/data/wanted-goods.json"))
+    out["wanted"].update({biome: lists[0] for biome, lists in towns.items()})
+    return out
+
+
+def catalog():
+    dumps = glob.glob(f"{SHARE}/fl-dump/against-the-storm/*/data/wanted-goods.json")
+    if not dumps:
+        stop("the decoded game data is missing", "ask a firelink thread to run dump-data.py and dump-wanted-goods.py")
+    newest = max(dumps, key=os.path.getmtime)
+    dump = os.path.dirname(os.path.dirname(newest))
+    cache = f"{SHARE}/fl-ats-save-edit/catalog-{os.path.basename(dump)}.json"
+    if not os.path.exists(cache) or os.path.getmtime(cache) < max(os.path.getmtime(newest), os.path.getmtime(__file__)):
+        step("📚", "reading the game's names", "a few seconds, only after an update")
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        with open(cache, "w") as f:
+            json.dump(build_catalog(dump), f)
+    return json.load(open(cache))
+
+
+# --- asking
+
+
+def gum(*args, rows=None):
+    run = subprocess.run(["gum", *args], input="\n".join(rows) if rows else None, stdout=subprocess.PIPE, text=True)
+    if run.returncode:
+        cancel()
+    return run.stdout.rstrip("\n")
+
+
+def squash(s):
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def choose(title, rows, typed=None):
+    """rows: [(key, title, note)]; a typed name that fits one row is taken, anything else opens the list."""
+    if not rows:
+        stop(f"{title}: nothing to pick from")
+    value = ""
+    if typed:
+        want = squash(typed)
+        loose = re.compile(".*".join(map(re.escape, want)))
+        for fits in (
+            [r for r in rows if want in (squash(r[1]), squash(str(r[0])))],
+            [r for r in rows if want in squash(r[1])],
+            [r for r in rows if loose.search(squash(r[1]))],
+        ):
+            if len(fits) == 1:
+                return fits[0][0]
+            if fits:
+                break
+        if not sys.stdin.isatty():
+            stop(f"{title}: «{typed}» fits {len(fits)} names", ", ".join(r[1] for r in (fits or rows)[:12]))
+        value = typed if fits else ""
+        if not fits:
+            step("🔎", f"no «{typed}» here", "pick from the list")
+    elif not sys.stdin.isatty():
+        stop(f"{title}: a name is needed", ", ".join(r[1] for r in rows[:12]))
+    wide = max(len(r[1]) for r in rows)
+    room = os.get_terminal_size(sys.stderr.fileno()).columns - 4
+    lines = {}
+    for key, name, note in rows:
+        line = f"{name:<{wide}}  {note}".rstrip()[:room].rstrip()
+        while line in lines:
+            line += " "
+        lines[line] = key
+    picked = gum(
+        "filter", "--header", f"{title}  ({len(rows)})", "--placeholder", "type a few letters…", "--value", value,
+        "--height", str(min(len(rows) + 4, 18)), "--indicator", "›", "--no-strip-ansi", rows=list(lines),
+    )
+    return lines.get(picked) or next(k for line, k in lines.items() if line.rstrip() == picked.rstrip())
+
+
+def confirm(change, start):
+    print(f"\n  {BOLD}{PINK}{change}{OFF}\n")
+    if not sys.stdin.isatty():
+        return start
+    keyboard = sys.stdin.fileno()
+    calm = termios.tcgetattr(keyboard)
+    try:
+        tty.setcbreak(keyboard)
+        while True:
+            box = f"{PINK}[✓]{OFF}" if start else f"{GRAY}[ ]{OFF}"
+            print(f"\r\033[K  {box} start the game after   {GRAY}enter does it, space ticks, esc cancels{OFF}", end="", flush=True)
+            key = os.read(keyboard, 8)
+            if key == b" ":
+                start = not start
+            elif key in (b"\r", b"\n"):
+                return start
+            elif key in (b"\x1b", b"q", b""):
+                print("\r\033[K", end="")
+                cancel()
+    finally:
+        termios.tcsetattr(keyboard, termios.TCSADRAIN, calm)
+        print("\r\033[K", end="", flush=True)
+
+
+# --- the save
+
+
+class Save:
+    def __init__(self):
+        if not os.path.exists(SAVE):
+            stop("no settlement is running", "start or continue one in the game first")
+        self.raw = open(SAVE, "rb").read()
+        self.data = json.loads(self.raw.decode("utf-8-sig"))
+        if flr.dump_save(self.data) != self.raw:
+            stop("this save has a layout the tool doesn't know, so it won't touch it", "a game update may have changed it: ask a firelink thread")
+
+    def write(self, what):
+        out = flr.dump_save(self.data)
+        if json.loads(out.decode("utf-8")) != self.data:
+            stop("the new save doesn't read back the same, nothing written")
+        replace_save(self.raw, out, what)
+
+
+def replace_save(before, after, what):
+    if not TESTING and flr.game_running():
+        stop("the game started meanwhile, nothing written")
+    if open(SAVE, "rb").read() != before:
+        stop("the game wrote the save meanwhile, nothing written", "run it again")
+    now = time.time()
+    folder = f"{BACKUPS}/{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}.{int(now % 1 * 1000):03}-save-edit-{what}"
+    os.makedirs(folder)
+    with open(f"{folder}/Save.save", "wb") as f:
+        f.write(before)
+    with open(f"{folder}/after.sha", "w") as f:
+        f.write(hashlib.sha256(after).hexdigest())
+    temp = SAVE + ".fl-tmp"
+    with open(temp, "wb") as f:
+        f.write(after)
+    os.replace(temp, SAVE)
+    if open(SAVE, "rb").read() != after:
+        stop("the save didn't read back right", f"the old one is in {folder}")
+    step("💾", "backed up", folder.replace(os.path.expanduser("~"), "~"))
+
+
+def close_game():
+    if TESTING or not flr.game_running():
+        return
+    step("🎮", "the game is running")
+    if not sys.stdin.isatty():
+        stop("close the game first", "save and exit to the main menu, then quit")
+    gum("confirm", "Save and exit to the main menu first. Close the game now?", "--affirmative", "close it", "--negative", "cancel")
+    if subprocess.run([GAME, "stop"]).returncode or flr.game_running():
+        stop("the game is still running")
+
+
+def built(data, model):
+    return sum(b.get("model") == model for kind in data["buildings"].values() if isinstance(kind, list) for b in kind if isinstance(b, dict))
+
+
+# --- the edits: each asks, changes save.data and returns (the change in words, a name for the backup)
+
+
+def edit_blueprint(save, cat, args):
+    content, known = save.data["content"], cat["buildings"]
+    owned = content["buildings"]
+
+    def note(name):
+        n = built(save.data, name)
+        return f"built ×{n}: they stay, no new ones" if n else ""
+
+    old = choose("🏡 blueprint to give up", [(n, known[n]["title"], note(n)) for n in reversed(owned) if n in known], args[0])
+    rows = sorted((n, b["title"], "") for n, b in known.items() if n not in owned)
+    new = choose(f"🏡 {known[old]['title']} →", sorted(rows, key=lambda r: r[1]), args[1])
+    owned[owned.index(old)] = new
+    small, taken = known[old]["replaces"], known[new]["replaces"]
+    if small in content["replacedBuildings"]:
+        content["replacedBuildings"].remove(small)
+        owned.append(small)
+    if taken:
+        content["replacedBuildings"].append(taken)
+        if taken in owned:
+            owned.remove(taken)
+    return f"🏡 {known[old]['title']} → {known[new]['title']}" + (f"  ({note(old)})" if note(old) else ""), "blueprint"
+
+
+ORDER_LINE = re.compile(r"- \*\*(.+?)\*\* \(`(.+?)`, tier ([^,)]+)(.*?)\): (.*) → (.*)$")
+
+
+def all_orders():
+    """orders.md, one dict an order; `sets` = the difficulty flags of each variant."""
+    out = {}
+    for line in open(ORDERS, encoding="utf-8"):
+        m = ORDER_LINE.match(line)
+        if not m:
+            continue
+        title, model, tier, flags, ask, rewards = m.groups()
+        diff = re.search(r" , diff ([\d/]+)", ask)
+        sets = [int(x) for x in diff.group(1).split("/")] if diff else []
+        vals = re.search(r" , vals (.*?)(?= , diff | , refs |$)", ask)
+        refs = re.search(r" , refs (.*)$", ask)
+        out[model] = {
+            "title": title, "tier": tier.split("/"), "active": "inactive" not in flags, "timed": "⏱" in flags, "sets": sets,
+            "ask": ask.split(" , ")[0], "vals": vals.group(1).split(", ") if vals else [], "refs": refs.group(1) if refs else "",
+            "not_on": rewards.partition(" , not on ")[2].split(", "),
+        }
+    return out
+
+
+def order_ask(order, index):
+    """what variant `index` asks for, in a few words."""
+    parts = [order["ask"]]
+    for val in order["vals"]:
+        key, _, numbers = val.rpartition(" ")
+        numbers = numbers.split("/")
+        number = numbers[index] if len(numbers) == len(order["sets"]) else numbers[0] if len(numbers) == 1 else ""
+        if key in ("amount", "valueInAmbers", "time") and number and float(number):
+            parts.append(f"{float(number):.0f}" + {"valueInAmbers": " amber", "time": " s"}.get(key, ""))
+    return " ".join(parts) + (f", {order['refs']}" if order["refs"] else "") + (" ⏱" if order["timed"] else "")
+
+
+def edit_order(save, cat, args):
+    known, current = all_orders(), save.data["orders"]["currentOrders"]
+    title = lambda model: known[model]["title"] if model in known else model
+    rows, slots = [], {}
+    for number, order in enumerate(current, 1):
+        if order["completed"] or order["isFailed"]:
+            continue
+        if order["picked"]:
+            choices = [(None, title(order["model"]), f"order {number}, picked: its progress is lost")]
+        elif order["picks"]:
+            choices = [(i, title(p["model"]), f"order {number}, one of {len(order['picks'])} options") for i, p in enumerate(order["picks"])]
+        else:
+            choices = [(None, f"Order {number}", "not opened yet")]
+        for option, name, note in choices:
+            key = f"{number}.{option}"
+            slots[key] = (order, option, name)
+            rows.append((key, name, note))
+    order, option, old = slots[choose("📜 order to replace", rows, args[0])]
+    used = {o["model"] for o in current} | {p["model"] for o in current if not o["picked"] for p in o["picks"] or []}
+    biome = save.data["conditions"]["biomeName"]
+    variants = {}
+    for model, o in known.items():
+        fits = [i for i, flag in enumerate(o["sets"]) if flag & order["difficulty"]]
+        if fits and o["active"] and order["tierModel"] in o["tier"] and model not in used and biome not in o["not_on"] and model in cat["rewards"]:
+            variants[model] = random.choice(fits)
+    rows = sorted(((m, title(m), order_ask(known[m], i)) for m, i in variants.items()), key=lambda r: r[1])
+    new = choose(f"📜 {old} →", rows, args[1])
+    rewards = [random.choices([r[0] for r in pool], [r[1] for r in pool])[0] for pool in cat["rewards"][new] if pool]
+    pick = {"model": new, "setIndex": variants[new], "firstSeenTime": float(order["startTime"]), "failed": False, "rewards": rewards}
+    if option is None:
+        # the game fills an order in when its option is clicked (OrdersService.OrderPicked), so a picked one goes back to unpicked
+        order.update(model=None, setIndex=0, picked=False, tracked=False, timeLeft=0.0, rewards=None, complied=False, anyObjectiveTimed=False, objectives=None, picks=[pick])
+    else:
+        pick["firstSeenTime"] = order["picks"][option]["firstSeenTime"]
+        order["picks"][option] = pick
+    return f"📜 {old} → {title(new)}: {order_ask(known[new], variants[new])}\n     rewards: {', '.join(rewards)}\n     open the orders in the game and pick it", "order"
+
+
+def why_it_stays(save, cat, name):
+    """the reason a cornerstone can't be taken off cleanly, or None. only the kinds whose removal is known pass."""
+    c, data = cat["cornerstones"].get(name), save.data
+    if not c or not c["kind"] or c["tangled"]:
+        return "changes too many things at once"
+    if data["effects"]["perks"].get(name, {}).get("stacks") != 1:
+        return "you have it more than once"
+    if any(name in json.dumps(x) for x in data["hookedEffects"]["toAdd"] + data["hookedEffects"]["toRemove"]):
+        return "the game is still applying it"
+
+
+def edit_cornerstone(save, cat, args):
+    data, known = save.data, cat["cornerstones"]
+    stones, effects, hooks = data["cornerstones"], data["effects"], data["hookedEffects"]
+    if stones["currentPicks"]:
+        stop("a cornerstone pick is waiting in the game", "take it first, then come back")
+    title = lambda n: known[n]["title"] if n in known else n
+    rows = []
+    for name in stones["activeCornerstones"]:
+        reason = why_it_stays(save, cat, name)
+        if reason:
+            step("🔒", f"{title(name)} stays", reason)
+        else:
+            rows.append((name, title(name), known[name]["about"]))
+    old = choose("💎 cornerstone to give up", rows, args[0])
+    rows = sorted(((n, c["title"], c["about"]) for n, c in known.items() if n not in stones["activeCornerstones"]), key=lambda r: r[1])
+    new = choose(f"💎 {title(old)} →", rows, args[1])
+    c = known[old]
+    if c["kind"] == "per-minute":
+        effects["goodsPerMin"].remove(next(g for g in effects["goodsPerMin"] if g["model"] == old))
+    elif c["kind"] == "raw":
+        effects["rawGoodsProductionBonus"][c["good"]] -= c["amount"]
+    elif c["kind"] == "newcomers":
+        effects["newcomersBonus"] -= c["amount"]
+    elif c["kind"] == "hooked":
+        hooks["activeEffects"] = [h for h in hooks["activeEffects"] if h["model"] != old]
+    del effects["perks"][old]
+    stones["activeCornerstones"].remove(old)
+    stones["currentPicks"].append({
+        "date": dict(stones["lastPickDate"]), "seed": random.randrange(1, 2**31 - 1), "isExtra": True,
+        "id": random.randrange(900000, 999999), "viewConfiguration": None, "options": [new],
+    })
+    return f"💎 {title(old)} → {title(new)}\n     the game offers it as a cornerstone pick: take it there", "cornerstone"
+
+
+def edit_hunger(save, cat, args):
+    hungry = {}
+    for v in save.data["actors"]["villagers"]:
+        if "Hunger Penalty" in v["resolveEffects"]:
+            hungry.setdefault(v["race"], []).append(v)
+    if not hungry:
+        step("🍲", "nobody is hungry")
+        sys.exit(0)
+    total = sum(map(len, hungry.values()))
+    rows = [("all", "All", f"{total} hungry")] + [(r, r, f"{len(v)} hungry") for r, v in sorted(hungry.items())]
+    typed = args[0]
+    if typed and typed.lower().endswith("s") and typed.lower() != "s":
+        typed = {"harpies": "harpy", "foxes": "fox"}.get(typed.lower(), typed[:-1])
+    who = choose("🍲 whose hunger to clear", rows, typed)
+    fed = [v for race, group in hungry.items() if who in ("all", race) for v in group]
+    for v in fed:
+        del v["resolveEffects"]["Hunger Penalty"]
+    return f"🍲 hunger cleared: {len(fed)} {'villagers' if who == 'all' else who}", "hunger"
+
+
+def roll_offer(town, taken, cat):
+    """one offer as TradeRoutesGenerator.GenerateNewOffer rolls it (1.11.5R, numbers from Trade Routes Config)."""
+    value, standing = cat["goods"], town["standingLevel"]
+    parts = [random.uniform(0.5, 1.5) for _ in range(4)]
+    scale = random.uniform(3, 5) / sum(parts)
+    size, price, fuel, travel = (p * scale for p in parts)
+    good = random.choice([g for g in cat["wanted"][town["faction"] or town["biome"]] if g not in taken])
+    amount = max(1, round(20 / value[good] * (1 + 0.4 * standing) * size))
+    worth = value[good] * amount
+    return {
+        "townId": town["id"], "townName": town["townName"], "hasStaticName": town["hasStaticName"], "good": {"name": good, "amount": amount},
+        "fuel": max(1, round(worth / value["[Packs] Pack of Provisions"] * (1 - 0.1 * standing) * 0.4 / fuel)),
+        "price": max(1, round(worth / value["[Valuable] Amber"] * (1 + 0.1 * standing) * 1.8 * price)),
+        "amount": 1, "travelTime": float(max(1, round(worth * 5 * (1 - 0.1 * standing) * travel))), "accpeted": False,
+    }
+
+
+def edit_trades(save, cat, args):
+    towns = save.data["trade"]["tradeTowns"]
+    if not towns:
+        stop("no trade towns here yet")
+    for town in towns:
+        offers = [o for o in town["offers"] if o["accpeted"]]
+        while len(offers) < len(town["offers"]):
+            offers.append(roll_offer(town, {o["good"]["name"] for o in offers}, cat))
+        town["offers"] = offers
+    count = sum(not o["accpeted"] for t in towns for o in t["offers"])
+    return f"🎲 {count} trade offers rerolled once, accepted ones stay", "trades"
+
+
+def show_trades(save):
+    for number, town in enumerate(save.data["trade"]["tradeTowns"], 1):
+        print(f"\n  {BOLD}town {number}{OFF}  {GRAY}{town['faction'] or town['biome']}{OFF}")
+        for o in town["offers"]:
+            good = re.sub(r"^\[[^]]*\] ", "", o["good"]["name"])
+            tag = f"  {GRAY}accepted{OFF}" if o["accpeted"] else ""
+            print(f"    {o['good']['amount']:>3} {good:<24} → {o['price']:>2} amber  {GRAY}{o['fuel']} provisions, {o['travelTime']:.0f} s{OFF}{tag}")
+    print()
+
+
+def undo(start):
+    folders = [f for f in sorted(glob.glob(f"{BACKUPS}/*-save-edit-*"), reverse=True) if os.path.exists(f"{f}/after.sha") and not os.path.exists(f"{f}/undone")]
+    folders = [f for f in folders if not f.endswith("-undo")]
+    if not folders:
+        stop("no edit to undo")
+    folder = folders[0]
+    if not os.path.exists(SAVE):
+        stop("no settlement is running, so there is nothing to undo")
+    now, before = open(SAVE, "rb").read(), open(f"{folder}/Save.save", "rb").read()
+    a, b = (json.loads(x.decode("utf-8-sig"))["conditions"] for x in (now, before))
+    if (a["seed"], a["mapName"]) != (b["seed"], b["mapName"]):
+        stop("the last edit was on another settlement, so its save can't come back here")
+    stamp, what = os.path.basename(folder).split("-save-edit-")
+    when = time.strftime("%d %b %H:%M", time.strptime(stamp.split(".")[0], "%Y%m%d-%H%M%S"))
+    text = f"⏪ undo: {what}, {when}"
+    if hashlib.sha256(now).hexdigest() != open(f"{folder}/after.sha").read():
+        text += f"\n     ⚠️  you played since: everything after {when} is lost"
+    start = confirm(text, start)
+    replace_save(now, before, "undo")
+    open(f"{folder}/undone", "w").close()
+    step("✅", f"{what} undone")
+    return start
+
+
+EDITS = {"blueprint": edit_blueprint, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "trades": edit_trades}
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    flags = [a for a in sys.argv[1:] if a.startswith("-")]
+    if {"-h", "--help"} & set(flags) or not args or args[0] not in (*EDITS, "undo") or set(flags) - {"--no-start"}:
+        print(__doc__.strip())
+        sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
+    what, start = args[0], "--no-start" not in flags
+    limit = {"hunger": 1, "trades": 0, "undo": 0}.get(what, 2)
+    if len(args) - 1 > limit:
+        stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
+    close_game()
+    if what == "undo":
+        start = undo(start)
+    else:
+        cat, save = catalog(), Save()
+        change, label = EDITS[what](save, cat, (args[1:] + [None, None])[:2])
+        start = confirm(change, start)
+        save.write(label)
+        step("✅", f"{GREEN}done{OFF}")
+        if what == "trades":
+            show_trades(save)
+    if start and not TESTING:
+        subprocess.run([GAME, "start"])
+
+
+try:
+    main()
+except KeyboardInterrupt:
+    print()
+    cancel()
