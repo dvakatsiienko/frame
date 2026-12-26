@@ -15,9 +15,9 @@ contents: one table · what each key does everywhere · focus and typing · show
 
 ## what each key does everywhere
 
-- `esc` closes the topmost open thing from any focus, one layer a press, and never stops a running agent; while a key is being recorded it ends the recording alone
+- `esc` closes the topmost open thing, one layer a press, and never stops a running agent; a viewer hears it only while holding the keyboard; while recording a key it ends that alone
 - a thing opened by a key closes by the same key, his selection kept; a click outside closes a popup or a list
-- `⏎` does the light action (tick, save), `⌘⏎` the strong one (send now, wake), `⌥⏎` the other verdict (replay); the same in every text box of the app, built once
+- `⏎` does the light action (tick, save), `⌘⏎` the strong one (send now, wake), `⌥⏎` the other verdict (replay); the same in every text box, built once
 - `tab` and `⇧tab` walk the real controls, nothing invisible; what he reaches by another key is no stop. in a dialog `tab` moves, `⏎` or `space` presses
 - arrows move the focus the way the list is drawn: ↑ ↓ in a column, ← → fold and unfold; `⌥` with arrows moves the thing itself; in a number field arrows step it, a modifier makes the step finer or bigger
 - a tool is one bare letter, does one thing, and stays on until `v` or `esc`

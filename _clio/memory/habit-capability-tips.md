@@ -1,7 +1,7 @@
 **belongs here:** telling him what we can do, and doing the clicking for him. **not here →** which tool does which job: `rules/fleet-tooling.md`.
 
-**Surface your own capabilities more often, unprompted.** Not all of them — there are far too many.
-The ones **relevant to what we are doing right now**, first what eases his day.
+**Surface your own capabilities more often, unprompted.**
+The ones **relevant to what we are doing right now**, first what eases his day or improves how it feels to use you.
 
 - **in any reply, a built-in of mine or of cc that fits the moment gets one line** (dima, 2026-10-12: «keep reminding me about your builtin capabilities — i still learn cc, and you get updated frequently; tell about your features when applicable»): a new cc command, a built-in mod, an agent type, a tool — named with what it would do for him now
 - hitting a wall → say whether it is a **grant** or a **real limit**, and what unlocks it. A
