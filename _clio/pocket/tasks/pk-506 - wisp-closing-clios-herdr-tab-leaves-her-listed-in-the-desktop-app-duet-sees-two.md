@@ -3,13 +3,14 @@ id: PK-506
 title: >-
   wisp: closing clio's herdr tab leaves her listed in the desktop app, duet sees
   two
-status: open
+status: done
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-25T13:25:15Z'
+updated_date: '2026-12-26T10:04:49Z'
 field_updated_at:
-  content: '2026-12-25T13:25:15.801Z'
+  content: '2026-12-26T10:04:49.927Z'
+  status: '2026-12-26T10:04:49.926Z'
 labels:
   - xs
 dependencies: []
@@ -19,6 +20,9 @@ ordinal: 6100
 workflow_history:
   - at: '2026-12-21T05:06:02Z'
     status: open
+  - at: '2026-12-26T10:04:49Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -64,4 +68,8 @@ PK-506:W8 (2026-12-25 15:22, dima): I see another bunch of probes in the Code de
 15:30 the four rows (c1 to c4) were a sixth sense's: `claude -p` runs of FRM-793's fifteenth round on 24 Dec, whose transcripts its script rewrote as terminal threads, so the app listed them; no program was alive and `thread:stop` takes only a live one, so its rule had nothing to call. all four carry the archive mark now; the rows stand until the app restarts (a late mark, 21 Dec). crew-dna's probe line now names the door for a probe with no program left
 
 kept: 2026-12-25 — W6 and W7: his look after this halt, asked at the next boot
+
+PK-506:W9 (2026-12-25 inbox, dima): your PK-506: the test passed. Both crow's thread and yours cleared from the Claude desktop app when you stopped crow and I then closed your own tab.
+
+raw drop (25 Dec inbox, dima): - your pk-506: test passed. both crow and your thread cleared from c desktop app when you stopped crow and i then clsosed your own tab.
 <!-- SECTION:NOTES:END -->

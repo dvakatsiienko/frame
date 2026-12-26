@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-25T13:06:03Z'
+updated_date: '2026-12-26T10:04:47Z'
 field_updated_at:
-  content: '2026-12-25T13:06:03.286Z'
+  content: '2026-12-26T10:04:47.257Z'
 labels:
   - m
 dependencies: []
@@ -234,4 +234,9 @@ PK-509:W92 (2026-12-25 14:05, dima): Duet's usage: $333.74 of $500 used.
 
 PK-509:W93 (2026-12-25 15:03, dima): my plan: today we stop, tomorrow I boot you. We go on planning and move through vellum, ideally draw the design tomorrow with Duet, spend its leftover, and build a plan for Monday. Planning ends at about 95 to 96 %, and a lane, maybe overnight, finishes the weekly window from Saturday to Sunday night. On Sunday I rest without any fleet activity.
 PK-509:W94 (2026-12-25 15:03, dima): everything we opened is processed and folded, so the next boot starts anew and I can pick a direction like vellum, with no tails left before it.
+
+PK-509:W95 (2026-12-26 12:02, dima): today, first: solve all your tails, chores and date-gated stuff.
+PK-509:W96 (2026-12-26 12:02, dima): second: think how to spend Duet's leftover usage, about $70, on the most useful stuff.
+PK-509:W97 (2026-12-26 12:02, dima): third: go on planning the scope for next week. I think we could do a vellum tour? ❓
+PK-509:W98 (2026-12-26 12:02, dima): I rebooted the Mac yesterday and upgraded macOS to 27.3.1. Do a light system checkup: is all good, or did something fall off, like the dev servers, the launchd jobs, your own stuff, n8n? ❓
 <!-- SECTION:NOTES:END -->
