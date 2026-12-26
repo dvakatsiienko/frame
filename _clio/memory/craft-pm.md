@@ -62,14 +62,14 @@ two layers past a live ticket, each a state, never only a linear label: a pocket
 
 ## milestones first — initiatives → 🎑 milestones → our flow
 
-dima, 2026-10-22 (PK-103): «keep milestones as a first resident of your flows.» the pm's order for him and clio; a lane's order is its `lane-plan.md`.
+dima, 2026-10-22 (PK-103): «keep milestones as a first resident of your flows.» a lane's order is its `lane-plan.md`.
 
 - every ticket create, move or close asks «which milestone?»; a ticket in a project that has milestones sits in one (none fits → make one and say so), and its close reads the milestone's count the same turn. the answer is also «which lane?»: a lane walks its area's milestones' signed chunks, one milestone after another (dima o97, o46; `craft-fleet-flow` § lane init)
 - a run-or-move ask names each item's freebie verdict and milestone; a wait on a lane, a window or a date: see `habit-shared-files` § the pocket (dima 2026-10-25 Q2).
-- a milestone is born when a project gets 2+ tickets serving one outcome he can test, made and told in a line, named by the pattern in `clio:pm`, opened with the sorting phase
-- **a project's first milestone holds what he wants most; each later one holds the less wanted and the nice-to-haves** (dima, 2026-11-16: «most wanted first, least wanted/nice to have last»); no cap on their count, about two is his feel; a ticket is placed by that at its create and at every sort
+- **a milestone is born the turn 2+ wishes or tickets share one outcome he can test**, proposed to him with a clear, pretty name (dima, 2026-12-26), opened with the sorting phase
+- **a project's first milestone holds what he wants most; each later one holds the less wanted and the nice-to-haves** (dima, 2026-11-16: «most wanted first, least wanted/nice to have last»); two is his feel; tickets are placed so at each sort
 - the cross-project order is the initiative's two queues (main road, side tracks): a switch moves one to its top, a born one joins it that turn
-- about 4 open per project, soft; linear has no milestone close, so **a milestone whose last ticket closes is deleted that turn, no ask**, named in the reply (PK-349:W1256); one the boot flags empty is asked
+- **it closes when its goal is met, not at its last ticket** (dima, 2026-12-26): later work goes to the next phase, a stash ticket sits in none. linear has no close: with no open ticket it is deleted that turn, no ask, named (PK-349:W1256); with leftovers one ask names their new homes, then they move and it goes; the boot flags both
 
 ## the pace contract — propose before resolving
 
@@ -98,7 +98,7 @@ destination, and waits for his verdict on every one (the four auto-closes in `cl
 <!-- his words: «you can do stuff like this as a freebie without asking me» (2026-10-14) · «i expect fixes in places whenever possible (not lane related)» (2026-11-15) · «not tomorrow, solve everything now» «when a lot of tails pile up it is a good sign to summon a stray lane» (2026-11-16) · «you clean all your small chores by yourself instead of me pointing you to all your small tails» (2026-11-18) · «it is your daily pattern to postpone to tomorrow … solve solvable items immediately when possible» (2026-11-23) · eight lines made four on his tick, 2026-12-22 -->
 - **done without asking, told in one line, on trial until 5 Jan** (dima, 2026-12-22: «go»); deleting, money and anything public still wait:
   - an obvious tiny fix in our tooling behind a question of his; a false claim, dead path, renamed tool or finished ticket in any memory file, `rules/` included, never his words or what a rule allows
-  - his taste ask written into a guide, he strikes it; a milestone made, renamed later; a turbo candidate measured
+  - his taste ask written into a guide, he strikes it; a turbo candidate measured
   - «proceed» on a signed ticket with no choice of his left starts the work, no plan print first
   - work moved to another day when a named blocker sets it; a copy of his wish dropped once the same numbered line stands word for word in its new home
   - names for inner scripts and helper files he never types or sees
