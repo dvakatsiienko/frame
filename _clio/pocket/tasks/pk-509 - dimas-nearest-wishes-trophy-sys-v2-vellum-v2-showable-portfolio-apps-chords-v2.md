@@ -330,4 +330,6 @@ PK-509:W179 (2026-12-26 18:23, dima, on the page of proven feats): do you plan t
 PK-509:W180 (2026-12-26 18:23, dima): the game test: I am in a game now, what did you want to test? ❓
 PK-509:W181 (2026-12-26 18:29, dima, on the page of feats): pushing out the weakest line is not a good idea, I think. I'd like something like a log, a timeline of strong achievements from my activity. Maybe it is better to have it right in lookout? ❓
 PK-509:W182 (2026-12-26 18:29, dima): for me personally it is not very interesting info. It is about applying to jobs, since recruiters are interested in achievements, numbers and similar stuff. I think a lookout log is the better place, but I want it in good shape, not scattered.
+PK-509:W183 (2026-12-26 18:30, dima, on the lookout log): the most important bit: how to properly shape your habit, so you regularly post there, only when it matters, and don't forget? ❓
+PK-509:W184 (2026-12-26 18:30, dima): and aim at folding the right data: not just adding a number, but the numbers or info that would be useful in that log and would help me improve and sharpen my portfolio.
 <!-- SECTION:NOTES:END -->
