@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T10:04:47Z'
+updated_date: '2026-12-26T10:24:14Z'
 field_updated_at:
-  content: '2026-12-26T10:04:47.257Z'
+  content: '2026-12-26T10:24:14.527Z'
 labels:
   - m
 dependencies: []
@@ -239,4 +239,25 @@ PK-509:W95 (2026-12-26 12:02, dima): today, first: solve all your tails, chores 
 PK-509:W96 (2026-12-26 12:02, dima): second: think how to spend Duet's leftover usage, about $70, on the most useful stuff.
 PK-509:W97 (2026-12-26 12:02, dima): third: go on planning the scope for next week. I think we could do a vellum tour? ❓
 PK-509:W98 (2026-12-26 12:02, dima): I rebooted the Mac yesterday and upgraded macOS to 27.3.1. Do a light system checkup: is all good, or did something fall off, like the dev servers, the launchd jobs, your own stuff, n8n? ❓
+
+PK-509:W99 (2026-12-26 12:22, dima, o1 steer): I was thinking about drawing the CV website's covers, is this smaller? ❓ My leftover usage is not so spacious to cover the vellum redesign. How do you think we spend it smarter? ❓ My take: try how the designer draws covers through the design skill. Propose.
+PK-509:W100 (2026-12-26 12:22, dima): the four «Reply with one word, ok» rows: what is this? ❓
+PK-509:W101 (2026-12-26 12:22, dima): herdr's milestone: I thought we fully solved herdr and only a few fixes are left. Why 10/14? ❓
+PK-509:W102 (2026-12-26 12:22, dima): the mods' milestone: I think we already did everything about quietness, and now only do postfixes? ❓
+PK-509:W103 (2026-12-26 12:22, dima): speak v2, 4/5: what's left there, fixes? ❓ Yesterday we planned quite a chunk of scope for the new speak, a new name included.
+PK-509:W104 (2026-12-26 12:22, dima): site + cv, 1/4: what's left? ❓ cv.pdf looks solved to me, the CV website too, only the covers are left, plus maybe plans for the future.
+PK-509:W105 (2026-12-26 12:22, dima): review verbs, 0/1: what's here? ❓ We recently revived the cli, planned new scope for it, did a data analysis and a mess hunt.
+PK-509:W106 (2026-12-26 12:22, dima): toolchain picks, 1/4: what is it? ❓
+PK-509:W107 (2026-12-26 12:22, dima): cheaper tests, 6/10: I thought almost all is done in the tests area, a few tails left. What's here? ❓
+PK-509:W108 (2026-12-26 12:22, dima): no, let Duet out of the sys app; let's draw with it. I was thinking of either drawing speak's cover (you told me the designer can draw, somehow utilizing Blender? ❓) or vellum, as you propose.
+PK-509:W109 (2026-12-26 12:22, dima): Duet's usage is now $411 of $500, roughly $89 left, after some activities of mine yesterday. I want to keep maybe $20 for my Let's Play this evening. Do the math for me, haha. ❓
+PK-509:W110 (2026-12-26 12:22, dima): the new domain for the cv app and the short name for the cv pdf and site: let's grill on it somewhere next week, when the lanes run, as side chores while everyone is busy. The same for the CV updates on job sites.
+PK-509:W111 (2026-12-26 12:22, dima): the AFK touch test: do we do it with you only, or is a lane required? ❓ If with you, I can do it right now.
+PK-509:W112 (2026-12-26 12:22, dima): on Monday I want lanes to start and move, while you and I do all the chores you described here and everything before that: the CV-related stuff, the domain and all the smaller stuff. We solve the smaller chores first and go on planning the scope in parallel, because I want both lanes busy.
+PK-509:W113 (2026-12-26 12:22, dima): I leave you overnight on Monday and Tuesday, because I want my weekly usage spent relatively fast and soon, most of it by about Wednesday, so I have a few fleet-free days to rest.
+PK-509:W114 (2026-12-26 12:22, dima): next week we stop the lanes at about 90 %, ideally around Wednesday, so Thursday to Sunday are days when I can summon you for planning, chores and the side stuff that lanes don't do.
+PK-509:W115 (2026-12-26 12:22, dima): the shelf move: you said some stuff needs to be solved when no lane is active. If this is the one, solve it, please. Maybe there is other stuff too: as I remember, the AFK test is one? ❓ What else needs no lane activity? ❓
+PK-509:W116 (2026-12-26 12:22, dima): your milestone habit is not good enough: you seem to not close milestones at all, so they stay parked forever. Let's figure out how to teach you to create new ones, maintain the existing ones and close them, so the lifecycle moves.
+PK-509:W117 (2026-12-26 12:22, dima): speak, for example: we finished it, then did several rounds of my postfixes, and the milestone is still there. I consider speak v2 done. It needs another phase, speak v3, like the rebranding to a new name. Nearly the same applies to all the other milestones I annotated.
+PK-509:W118 (2026-12-26 12:22, dima): before moving to other parts, let's figure out how to fix the milestones.
 <!-- SECTION:NOTES:END -->
