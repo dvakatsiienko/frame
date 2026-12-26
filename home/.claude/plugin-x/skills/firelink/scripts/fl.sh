@@ -50,7 +50,7 @@ case $choice in
         cmd=($here/fl-ats-game.sh $choice) ;;
       save-edit)
         pick '🔥 fl' 'b:blueprint:🏡:swap an owned blueprint' 'o:order:📜:swap an unfinished order' 'c:cornerstone:💎:swap a cornerstone' \
-          'h:hunger:🍲:clear hunger' 't:trades:🎲:one fair reroll of trade offers' 'u:undo:⏪:take back the last edit'
+          'h:hunger:🍲:clear hunger' 'p:payment:🧾:drop a payment you owe' 't:trades:🎲:one fair reroll of trade offers' 'u:undo:⏪:take back the last edit'
         cmd=($here/fl-ats-save-edit.py $choice) ;;
       recipes)
         pick '🔥 fl' 'e:export:📤:save this map to your profile' 'i:import:📥:profile into this map' 's:status:🔎:what is set, what is new' 'o:show:📋:what the profile holds' 'r:restore:⏪:undo the last import'

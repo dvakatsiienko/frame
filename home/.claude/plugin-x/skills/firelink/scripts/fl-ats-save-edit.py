@@ -5,6 +5,7 @@
   save-edit order       [old] [new]    swap an order's option, or a picked, unfinished order
   save-edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
   save-edit hunger      [species|all]  clear hunger
+  save-edit payment     [name]         drop a payment you owe, for free
   save-edit trades                     reroll the trade offers once, by the game's own odds
   save-edit undo                       put back the save from before the last edit here
   --no-start                           leave the game closed after
@@ -80,7 +81,7 @@ def build_catalog(dump):
         for kind, sample in (("per-minute", "Grain 3pm"), ("raw", "Berries +2"), ("newcomers", "NewNewcomersBonus_Random"), ("hooked", "Hostility for Sales")):
             if asset.get("m_Name") == sample and "rarity" in asset:
                 kinds[pointer(asset["m_Script"])] = kind
-    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "wanted": {}}
+    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "wanted": {}, "payments": {}}
     for asset in assets.values():
         own = asset.get("m_Name") or ""
         if own.startswith("BlueprintCollection"):
@@ -107,6 +108,8 @@ def build_catalog(dump):
             out["rewards"][own] = [[[name(pointer(r["effect"])), r["chance"]] for r in asset[k]] for k in ("rewards1", "rewards2", "rewards3")]
         elif "wantedGoods" in asset:
             out["wanted"][own] = [name(pointer(g)) for g in asset["wantedGoods"]]
+        if "seasonsToPay" in asset:
+            out["payments"][own] = named(asset)
         if "tradingSellValue" in asset:
             out["goods"][own] = asset["tradingSellValue"]
     towns = json.load(open(f"{dump}/data/wanted-goods.json"))
@@ -425,6 +428,24 @@ def edit_hunger(save, cat, args):
     return f"🍲 hunger cleared: {len(fed)} {'villagers' if who == 'all' else who}", "hunger"
 
 
+def edit_payment(save, cat, args):
+    owed, seasons = save.data["effects"]["payments"], ("drizzle", "clearance", "storm")
+    if not owed:
+        step("🧾", "you owe nothing")
+        sys.exit(0)
+    rows = []
+    for i, p in enumerate(owed):
+        good = re.sub(r"^\[[^]]*\] ", "", p["payment"]["name"])
+        due = f"due year {p['dueDate']['year']}, {seasons[p['dueDate']['season']]}"
+        rows.append((i, f"{p['payment']['amount']} {good}", f"{cat['payments'].get(p['model'], p['model'])}, {due}"))
+    typed = args[0]
+    by_name = [r[0] for r in rows if typed and squash(typed) in squash(r[2].rpartition(", due")[0])]
+    index = by_name[0] if len(by_name) == 1 else choose("🧾 payment to drop", rows, typed)
+    del owed[index]
+    _, title, note = rows[index]
+    return f"🧾 payment dropped: {title}\n     {note}", "payment"
+
+
 def roll_offer(town, taken, cat):
     """one offer as TradeRoutesGenerator.GenerateNewOffer rolls it (1.11.5R, numbers from Trade Routes Config)."""
     value, standing = cat["goods"], town["standingLevel"]
@@ -489,7 +510,7 @@ def undo(start):
     return start
 
 
-EDITS = {"blueprint": edit_blueprint, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "trades": edit_trades}
+EDITS = {"blueprint": edit_blueprint, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "payment": edit_payment, "trades": edit_trades}
 
 
 def main():
@@ -499,7 +520,7 @@ def main():
         print(__doc__.strip())
         sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
     what, start = args[0], "--no-start" not in flags
-    limit = {"hunger": 1, "trades": 0, "undo": 0}.get(what, 2)
+    limit = {"hunger": 1, "payment": 1, "trades": 0, "undo": 0}.get(what, 2)
     if len(args) - 1 > limit:
         stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
     close_game()
