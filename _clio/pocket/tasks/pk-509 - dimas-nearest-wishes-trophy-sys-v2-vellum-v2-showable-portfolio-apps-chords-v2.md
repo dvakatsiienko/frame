@@ -301,4 +301,6 @@ PK-509:W150 (2026-12-26 15:41, dima): can you collect and measure the weekly usa
 PK-509:W151 (2026-12-26 15:41, dima): on the app tour's step «I walk it on a copy»: yes, and you hunt both real wisps and UI/UX wisps, and also propose how to improve, rethink or fully delete features. Spot redundancy and dead weight.
 PK-509:W152 (2026-12-26 15:41, dima): `app-tour` approved, let's have it. I think trophy-sys is the next candidate for it, and speak too.
 PK-509:W153 (2026-12-26 15:41, dima): plan a change for the CC mods to rename board to deck. This is a drift, I don't like it: I want consistency, so remove board in the CC mods and rename it to deck, the same way herdr has a deck, so nothing drifts.
+PK-509:W154 (2026-12-26 15:45, dima): codie need not over-edit his handoff for now: let him start refreshing it often at around 98 to 99 %.
+PK-509:W155 (2026-12-26 15:45, dima, o2 steer): hotkeys: is a separate skill better, or a skill leaf inside guide-code? ❓ I vote for a leaf, but you see the insides, so tell me what's better. As a leaf, guide-code would be better because it's generic; React is our main UI tool now, but that can change with what we use for frontend. So propose.
 <!-- SECTION:NOTES:END -->
