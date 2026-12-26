@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T10:30:30Z'
+updated_date: '2026-12-26T11:14:00Z'
 field_updated_at:
-  content: '2026-12-26T10:30:30.166Z'
+  content: '2026-12-26T11:14:00.117Z'
 labels:
   - m
 dependencies: []
@@ -266,4 +266,11 @@ PK-509:W120 (2026-12-26 12:30, dima, o5 steer): I think speak is also a big desi
 PK-509:W121 (2026-12-26 12:30, dima, o5 steer): speak also needs a landing, I think, and a new settings page with the smart features. The current admin is boring, and the pill could look better.
 PK-509:W122 (2026-12-26 12:30, dima, o5 steer): the CV covers: I think I'd do that, and see what else we could do when the covers are probed, ideally with some really good ones drawn. But when? ❓
 PK-509:W123 (2026-12-26 12:30, dima, o6 steer): the AFK test: the game is off now. Tell me the steps in a clear way, please.
+
+PK-509:W124 (2026-12-26 12:59, dima): the milestone rules: let's try. You should be proactive with creating new milestones, then. I want you to propose the new ones to me as they get created, with good names: clear and pretty names are quite important.
+PK-509:W125 (2026-12-26 12:59, dima): so for all of this you fix the milestones, move the tickets outside and create the new ones, right? ❓
+PK-509:W126 (2026-12-26 12:59, dima): are you sure turborepo still needs a choice? ❓ I thought we decided to use it, it shows good signs of being useful. Do we have a test drive? ❓ The linter is nearly decided too: we moved from Biome to oxc, and what's left is only to probe Bun against oxc as a linter and formatter.
+PK-509:W127 (2026-12-26 12:59, dima): cheaper tests: ok, then make sure the frame codie has this scope on him.
+PK-509:W128 (2026-12-26 12:59, dima): will the designer draw on a new canvas and embed the covers into the CV website's design, or draw everything on one board? ❓ I think it's better to draw everything on the CV website's board for now: easier for me to review the drawings and how they sit in that carousel element.
+PK-509:W129 (2026-12-26 13:03, dima): I think the app hosting question can join the frame home folder's milestone. What do you think, or is it not really connected? ❓ If not, you can leave this ticket without a milestone.
 <!-- SECTION:NOTES:END -->
