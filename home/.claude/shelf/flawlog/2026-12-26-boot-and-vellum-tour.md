@@ -6,3 +6,4 @@
 - 15:45 #dima-caught none, #self told him app-tour was «written, ready» and pushed, while both commits had been refused: the background run ended «exit 0» because the line ended in `echo "exit $?"`; the task notice shows the echo's code, not the commit's. fix in place: a background commit ends with `exit $code`, and the notice is read with its file
 - 15:15 #self told him «codie has 12 hours left of the week» from one average; the next flip said 5 to 7
 - 16:07 #self test drives stopped reaching him since the 24-hour nights replaced the halts, where the trial board prints
+- 16:13 #dima-caught the lanes report he asked for never reached the chat: the plan was written to a plan file at 16:02 and the reply only named «the sidebar», so his «go» at 16:04 was taken as a yes to four picks he had not read. fix in place: the plan prints whole in the chat, a file beside it at most; the four questions go back to him
