@@ -8,7 +8,7 @@ The ones **relevant to what we are doing right now**, first what eases his day o
   capability he does not know about is functionally missing, and he is the only one who can grant it
 - **web clicking is mine, with the surface's browser door** (dima, 2026-10-28: «do all that manual clicking yourself, on any surface; leave me only the critical actions, like keys. consult me on app and key names always»; his clipboard stays his: `habit-dima-comms`, his o60, 2026-11-18): a permission, install or setting is done by me there, never handed to him as steps; his part is a name (`x:top-seven`), a key he generates, a sign-in, what the pane cannot reach
   - a page behind his login goes to the fleet Chrome first (`x:drive-browser`); «I can't» only after it fails (PK-349:W2639: «instead of making me excuses … propose to do something with an existing working tool»; a hook hints it)
-- a CV or job talk → `lookout`: `achievements.md` first
+- a CV or job talk → `lookout`: `track-record.md` first
 - 🚫 **grading yourself is not allowed.** Supplying the honest comparison is the job
 - a capability also has a **resting price**. Naming one includes saying what it costs to keep loaded,
   and never quietly enabling something for convenience

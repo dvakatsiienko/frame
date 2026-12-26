@@ -13,6 +13,6 @@ Ticket: none
 **kill rule:** no read by 9 Jan, or over 12 lines twice → the page goes, its lines into the CV ticket
 **before it:** clio worked on the CV website all week and never proposed the 24/7 runs (dima, 26 Dec 17:56). his doubt: «I think it will grow fast and overflow … I think this shape is not optimal, so let's see if it works»
 
-**verdict, 2026-12-26: closed the same evening, before a round.** dima: pushing out the weakest line is no good, he wants a timeline of strong achievements, for job applications, in one tidy place. it lives in lookout now, `~/projects/lookout/achievements.md`.
+**verdict, 2026-12-26: closed the same evening, before a round.** dima: pushing out the weakest line is no good, he wants a timeline of strong achievements, for job applications, in one tidy place. it lives in lookout now, `~/projects/lookout/track-record.md`.
 
 ## rounds

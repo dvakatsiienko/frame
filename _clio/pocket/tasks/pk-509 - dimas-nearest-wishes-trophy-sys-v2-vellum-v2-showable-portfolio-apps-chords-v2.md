@@ -335,4 +335,5 @@ PK-509:W184 (2026-12-26 18:30, dima): and aim at folding the right data: not jus
 PK-509:W185 (2026-12-26 18:44, dima, on `achievements.md`): what would be another name for this file? ❓ I'm not a fan of «achievements» at all; I'm only fine with achievements in Steam, and PSN has trophies. Top 7, please.
 PK-509:W186 (2026-12-26 18:44, dima, on the three tests a result has to pass): let's try. Usually what I do is what I can clearly talk about.
 PK-509:W187 (2026-12-26 18:44, dima): heads-up: you are at 99 %, so plan the stop as I asked, at about 99.5 %.
+PK-509:W188 (2026-12-26 19:02, dima, on the seven names for `achievements.md`): track-record, let's have this one.
 <!-- SECTION:NOTES:END -->

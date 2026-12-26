@@ -16,7 +16,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 n8n on npm gets security fixes alone, 3.x is Docker (his o11): does a move pay — due: 2027-01-04
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
 ⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-20
-⏰ 🦉 his achievements log, weekly, never dies: read the week by the head of `~/projects/lookout/achievements.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2026-12-29
+⏰ 🦉 his track record, weekly, never dies: read the week by the head of `~/projects/lookout/track-record.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2026-12-29
 ⏰ 🦉 rerun the 5.6 model refresh: real usage — due: 2026-12-29
 ⏰ 🦉 rerun it again, at normal limits — due: 2027-01-05
 ⏰ the shelf's folder move, at a boot before the summons, or on a call: every thread stopped, me too, dima runs it (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
