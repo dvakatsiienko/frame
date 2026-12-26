@@ -1,1 +1,4 @@
 - 12:04 #boot day opened
+- 13:30 #self named the orange menu bar timer as Duet’s from its look, restarted Duet for nothing; it was Vorssaint (the window list says who draws)
+- 13:30 #self told him «skip Disbar» before reading it, took it back 12 min later
+- 13:30 #self an AFK test ask said «reply holds the steps», he ran ahead of the go
