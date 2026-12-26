@@ -326,4 +326,6 @@ PK-509:W175 (2026-12-26 16:52, dima): on Monday the chores and smaller stuff go 
 PK-509:W176 (2026-12-26 17:47, dima, on codie writing «I start nothing new tonight»): why did codie write this? It is only 98 %. ❓
 PK-509:W177 (2026-12-26 17:56, dima): how aware are you yourself about the 24/7 mode? ❓ I have run you like this only a few times, this week, and it is a new experience. Without overall knowledge you know it only if I tell you, or ask you to dig through history and transcripts. So how aware are you of capabilities like this one?
 PK-509:W178 (2026-12-26 17:56, dima): for example the portfolio: if I asked you how to improve it, would you suggest that line about 24/7? ❓
+PK-509:W179 (2026-12-26 18:23, dima, on the page of proven feats): do you plan to have it in your persistent memory? ❓ I think it will grow fast and overflow, and I am in doubt. Let's try, but as a test drive: I think this shape is not optimal, so let's see if it works.
+PK-509:W180 (2026-12-26 18:23, dima): the game test: I am in a game now, what did you want to test? ❓
 <!-- SECTION:NOTES:END -->
