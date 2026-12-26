@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T11:25:52Z'
+updated_date: '2026-12-26T11:29:39Z'
 field_updated_at:
-  content: '2026-12-26T11:25:52.188Z'
+  content: '2026-12-26T11:29:39.474Z'
 labels:
   - m
 dependencies: []
@@ -278,4 +278,8 @@ PK-509:W130 (2026-12-26 13:12, dima): the new live activities in the menu bar: I
 PK-509:W131 (2026-12-26 13:12, dima): is there a way to hide Google Drive from the menu bar? ❓ If yes, hide it.
 PK-509:W132 (2026-12-26 13:24, dima, o3 steer): Google Drive ✓. The second: it's a terrible experience to go through the full list by hand. Can live activities be disabled fully, so I don't redo this for new apps? ❓
 PK-509:W133 (2026-12-26 13:24, dima): is there really no way to remove it? ❓ It's terrible: large, too bright, fully redundant, and it overlaps with everything else in the menu bar, where I have no space for it.
+
+PK-509:W134 (2026-12-26 13:28, dima): the orange timer in the menu bar is fine, I want this one.
+PK-509:W135 (2026-12-26 13:28, dima): I like how you shape the phases with emojis. What changed? ❓ You didn't have them before. Can you strengthen this habit, so you always use it? ❓ Is it because you run as Opus 5.6 now, your own style? ❓
+PK-509:W136 (2026-12-26 13:29, dima, phases steer): for the shelf move, do you plan to summon a codie? ❓ If yes, don't do it now. First we do the stuff that needs no lanes; a lane is optional, later today, closer to the evening, if some of the week is left.
 <!-- SECTION:NOTES:END -->
