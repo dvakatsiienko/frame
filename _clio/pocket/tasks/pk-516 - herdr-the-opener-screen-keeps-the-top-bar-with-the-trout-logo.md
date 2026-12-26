@@ -32,4 +32,5 @@ raw drop (25 Dec inbox, dima): on herder opener screen, keep top bar - the itrou
 closes when: the opener shows the bar in his live window, or a herdr ticket carries it
 ticket: FRM-798
 close: moved to FRM-798, 26 Dec
+close: PK-516:W1 moved to FRM-798, 26 Dec
 <!-- SECTION:NOTES:END -->
