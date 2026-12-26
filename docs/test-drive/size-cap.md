@@ -1,5 +1,5 @@
 ---
-status: live
+status: adopted
 until: 2026-12-28
 kill-read: '2026-12-12 — read 14 Dec: no wrong refusal and none that blocked dima (one refusal, 26 Nov, judged right), so the rule did not fire; kept'
 dies-when: the verdict line below is written
@@ -35,3 +35,5 @@ born 2026-11-19 on dima's word (W40: «let's try the refuse and test drive it fo
 - 10 Dec · FRM-741 (the same codie, frame-commits): no refusal; the biggest file touched is `x/go/mods.go`, 1,043 lines
 
 ## verdict
+
+- 26 Dec · adopted (dima's o2 tick, 16:10): in a month two refusals logged, both right, 14 minutes in all, none blocked him; the cap stays as it is
