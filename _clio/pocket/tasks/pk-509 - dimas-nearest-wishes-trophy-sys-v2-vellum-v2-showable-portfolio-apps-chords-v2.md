@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T11:29:39Z'
+updated_date: '2026-12-26T12:00:51Z'
 field_updated_at:
-  content: '2026-12-26T11:29:39.474Z'
+  content: '2026-12-26T12:00:51.263Z'
 labels:
   - m
 dependencies: []
@@ -282,4 +282,8 @@ PK-509:W133 (2026-12-26 13:24, dima): is there really no way to remove it? ❓ I
 PK-509:W134 (2026-12-26 13:28, dima): the orange timer in the menu bar is fine, I want this one.
 PK-509:W135 (2026-12-26 13:28, dima): I like how you shape the phases with emojis. What changed? ❓ You didn't have them before. Can you strengthen this habit, so you always use it? ❓ Is it because you run as Opus 5.6 now, your own style? ❓
 PK-509:W136 (2026-12-26 13:29, dima, phases steer): for the shelf move, do you plan to summon a codie? ❓ If yes, don't do it now. First we do the stuff that needs no lanes; a lane is optional, later today, closer to the evening, if some of the week is left.
+
+PK-509:W137 (2026-12-26 13:58, dima): I don't want two things in parallel: Vellum's walk with you first, Duet's drawing at some point after. Maybe not today at all: I have roughly 2 hours left to work with you.
+PK-509:W138 (2026-12-26 13:58, dima): after these hours I will ask you to pick something useful for a codie that fits what is left of the week, about 95 or 96 % used by then: a few percent is quite a lot in 2x mode. Pick a good, meaningful scope for that size, and use the week up to about 99.5 or 99.75 %.
+PK-509:W139 (2026-12-26 13:58, dima): I paused Duet's drawing on my side. Send Duet all it needs, what to do and what to draw, to spend Duet's leftovers: if I draw with it tomorrow without you, it should fully finish the drawings and plans with me alone. On Monday you check in with Duet, and I'll refresh you on what we drew.
 <!-- SECTION:NOTES:END -->
