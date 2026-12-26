@@ -322,4 +322,5 @@ PK-509:W171 (2026-12-26 16:24, dima): tomorrow I may see what I can do with Duet
 PK-509:W172 (2026-12-26 16:24, dima): the covers and the design spending for trophies are planning too. Maybe we do the app tour through trophies and speak, to find what's off there and formulate the scopes.
 PK-509:W173 (2026-12-26 16:24, dima, on the speak-speed ask): I'd prefer fewer context switches for the lanes whenever possible.
 PK-509:W174 (2026-12-26 16:24, dima, on the autopilot ask): yes, the autopilot talk on Monday or later.
+PK-509:W175 (2026-12-26 16:52, dima): on Monday the chores and smaller stuff go first; the app tours of trophy-sys and speak come later, they are the bigger stuff.
 <!-- SECTION:NOTES:END -->
