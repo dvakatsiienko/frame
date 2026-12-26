@@ -7,10 +7,10 @@ status: done
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-26T10:04:49Z'
+updated_date: '2026-12-26T10:05:05Z'
 field_updated_at:
-  content: '2026-12-26T10:04:49.927Z'
   status: '2026-12-26T10:04:49.926Z'
+  content: '2026-12-26T10:05:05.452Z'
 labels:
   - xs
 dependencies: []
@@ -72,4 +72,6 @@ kept: 2026-12-25 — W6 and W7: his look after this halt, asked at the next boot
 PK-506:W9 (2026-12-25 inbox, dima): your PK-506: the test passed. Both crow's thread and yours cleared from the Claude desktop app when you stopped crow and I then closed your own tab.
 
 raw drop (25 Dec inbox, dima): - your pk-506: test passed. both crow and your thread cleared from c desktop app when you stopped crow and i then clsosed your own tab.
+
+close: W1, W2, W3, W4 done, the new close marks every thread archived; W5, W6, W7, W9 done, his test passed on 25 Dec; W8 done, crew-dna names the door for a probe with no program
 <!-- SECTION:NOTES:END -->

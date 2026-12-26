@@ -4,6 +4,9 @@ title: 'herdr: the opener screen keeps the top bar, with the trout logo'
 status: open
 assignee: []
 created_date: '2026-12-26T10:04:48Z'
+updated_date: '2026-12-26T10:05:05Z'
+field_updated_at:
+  content: '2026-12-26T10:05:05.265Z'
 labels:
   - s
 dependencies: []
@@ -15,4 +18,12 @@ workflow_history:
     status: open
 ---
 
+## Implementation Notes
 
+<!-- SECTION:NOTES:BEGIN -->
+PK-516:W1 (2026-12-25 inbox, dima): on herdr's opener screen, keep the top bar, the trout logo and the rest of it, so it looks prettier (shot: _hq/attachments/CleanShot 2026-12-25 at 15.31.38.jpg)
+
+raw drop (25 Dec inbox, dima): on herder opener screen, keep top bar - the itrout logo and stuff so it looks prettier.
+
+closes when: the opener shows the bar in his live window, or a herdr ticket carries it
+<!-- SECTION:NOTES:END -->
