@@ -7,3 +7,4 @@
 - 15:15 #self told him «codie has 12 hours left of the week» from one average; the next flip said 5 to 7
 - 16:07 #self test drives stopped reaching him since the 24-hour nights replaced the halts, where the trial board prints
 - 16:13 #dima-caught the lanes report he asked for never reached the chat: the plan was written to a plan file at 16:02 and the reply only named «the sidebar», so his «go» at 16:04 was taken as a yes to four picks he had not read. fix in place: the plan prints whole in the chat, a file beside it at most; the four questions go back to him
+- 17:47 #dima-caught stopped the codie at 98 % to keep the last percent for a review, against his «to 99.5 %»; the read and the build can pin a sha while the codie goes on. sent back to work

@@ -324,4 +324,6 @@ PK-509:W173 (2026-12-26 16:24, dima, on the speak-speed ask): I'd prefer fewer c
 PK-509:W174 (2026-12-26 16:24, dima, on the autopilot ask): yes, the autopilot talk on Monday or later.
 PK-509:W175 (2026-12-26 16:52, dima): on Monday the chores and smaller stuff go first; the app tours of trophy-sys and speak come later, they are the bigger stuff.
 PK-509:W176 (2026-12-26 17:47, dima, on codie writing «I start nothing new tonight»): why did codie write this? It is only 98 %. ❓
+PK-509:W177 (2026-12-26 17:56, dima): how aware are you yourself about the 24/7 mode? ❓ I have run you like this only a few times, this week, and it is a new experience. Without overall knowledge you know it only if I tell you, or ask you to dig through history and transcripts. So how aware are you of capabilities like this one?
+PK-509:W178 (2026-12-26 17:56, dima): for example the portfolio: if I asked you how to improve it, would you suggest that line about 24/7? ❓
 <!-- SECTION:NOTES:END -->
