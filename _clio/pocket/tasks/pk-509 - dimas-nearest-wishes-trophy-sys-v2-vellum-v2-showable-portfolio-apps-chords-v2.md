@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T12:00:51Z'
+updated_date: '2026-12-26T13:08:17Z'
 field_updated_at:
-  content: '2026-12-26T12:00:51.263Z'
+  content: '2026-12-26T13:08:17.862Z'
 labels:
   - m
 dependencies: []
@@ -286,4 +286,6 @@ PK-509:W136 (2026-12-26 13:29, dima, phases steer): for the shelf move, do you p
 PK-509:W137 (2026-12-26 13:58, dima): I don't want two things in parallel: Vellum's walk with you first, Duet's drawing at some point after. Maybe not today at all: I have roughly 2 hours left to work with you.
 PK-509:W138 (2026-12-26 13:58, dima): after these hours I will ask you to pick something useful for a codie that fits what is left of the week, about 95 or 96 % used by then: a few percent is quite a lot in 2x mode. Pick a good, meaningful scope for that size, and use the week up to about 99.5 or 99.75 %.
 PK-509:W139 (2026-12-26 13:58, dima): I paused Duet's drawing on my side. Send Duet all it needs, what to do and what to draw, to spend Duet's leftovers: if I draw with it tomorrow without you, it should fully finish the drawings and plans with me alone. On Monday you check in with Duet, and I'll refresh you on what we drew.
+
+PK-509:W140 (2026-12-26 15:05, dima): what we do now, this walkthrough of an app, is very useful: we build so much that I rarely have time to review my apps. You inspect the app yourself, find wisps and UX issues, and guide me through it, so we find unobvious things in bad shape. My idea is to fold it as a skill in your folder. How do you think? ❓ We finish the Vellum walkthrough first, remember this model, then shape the skill, and you propose top 7 names for it.
 <!-- SECTION:NOTES:END -->
