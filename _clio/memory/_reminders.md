@@ -20,7 +20,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 rerun the 5.6 model refresh: real usage — due: 2026-12-29
 ⏰ 🦉 rerun it again, at normal limits — due: 2027-01-05
 ⏰ the shelf's folder move, at a boot before the summons, or on a call: every thread stopped, me too, dima runs it (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
-⏰ 🦉 crow on tilde, with dima: wire her wakes to tilde's thread? his o6: «tilde is a very important point in the flows, so crow should watch it» — due: 2026-12-24
+⏰ 🦉 wire crow to tilde’s thread at Monday’s first lane, his yes of 26 Dec (his o6: «tilde is a very important point in the flows, so crow should watch it») — due: 2026-12-28
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-30
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-02
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-04
@@ -28,7 +28,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 delete `dima-fleet-priority.md`'s standing order, tell dima what it brought — due: 2026-12-28
 ⏰ 🦉 speak's voice log: did Kokoro fall off since 22 Dec (FRM-774) — due: 2026-12-29
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-05
-⏰ invent with dima, seven each: a new domain for his cv app, and one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-24
+⏰ invent with dima, seven each: a new domain for his cv app, and one short name for the cv pdf and website (BYT-36:W133), once the lanes run — set 2026-12-23 · due: 2026-12-28
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-28
 
 ⏰ his FOP, 10 minutes, he signs in to cabinet.tax.gov.ua and I read: may his activity codes sell software, any fine for 2026's two late declarations (FRM-668:W41) — set 2026-12-25 · due: 2026-12-28

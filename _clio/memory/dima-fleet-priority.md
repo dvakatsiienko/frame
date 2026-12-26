@@ -4,16 +4,17 @@ dima's live heading for today and the coming week. it outranks the roadmap's ord
 
 ## the next days — his plan, 25 Dec 15:03
 
-- Fri: speak's findings folded, no tails; then he stops the fleet
-- Sat: he boots clio; planning goes on through vellum: his tour, then Duet draws v2 on its last credit ($358.68 of $500 used), and the plan for Monday is built
-- the night from Sat to Sun: one lane burns the week's last percents (planning ends near 95 to 96)
+- Sat: the milestones first, then Duet draws covers
+- the night from Sat to Sun: one lane
 - Sun: he rests, no fleet activity
-- Mon: the new week
+- Mon 28 Dec (dima, 26 Dec 12:22): both lanes busy; he and I do the small chores first (CV names, job sites, FOP), planning beside them
+- Mon and Tue nights: I stay, the lanes run on
+- about Wed 30 Dec, near 90 % of the week: the lanes stop; to Sunday he rests or calls me for chores
 
 ## now — from wednesday 2026-12-23
 
 - frame lane (his ticks, 23 Dec): small bugs (FRM-572) → the cli's six packs (FRM-785) → its daily pains (FRM-786) → FRM-790, 760
-- bytes lane: vellum (dig deeper and the mods map, 7) → the cv website (BYT-36) → vellum's hunt fixes (FRM-789) → its drawing (8); vellum never interrupted (dima, 23 Dec 17:51)
+- bytes lane: vellum and the cv website are live (25 Dec); next, vellum's fixes from his tour (FRM-796)
 - the home folder (FRM-769) and autopilot (FRM-644) wait for a talk with him
 - after both lists (his go, 24 Dec, PK-509:W8–W18): atelier and vellum get a sample-data mode, nothing online; trophy-sys, then chords, get homework for his grills, no code
 - the backup, only when a lane would stand still: trophy-sys's wisps and hunt (BYT-88, BYT-138, BYT-85, BYT-87), then chords' (FRM-277); vellum's redesign starts on his word alone
