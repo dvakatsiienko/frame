@@ -304,4 +304,5 @@ PK-509:W153 (2026-12-26 15:41, dima): plan a change for the CC mods to rename bo
 PK-509:W154 (2026-12-26 15:45, dima): codie need not over-edit his handoff for now: let him start refreshing it often at around 98 to 99 %.
 PK-509:W155 (2026-12-26 15:45, dima, o2 steer): hotkeys: is a separate skill better, or a skill leaf inside guide-code? ❓ I vote for a leaf, but you see the insides, so tell me what's better. As a leaf, guide-code would be better because it's generic; React is our main UI tool now, but that can change with what we use for frontend. So propose.
 PK-509:W156 (2026-12-26 15:47, dima): you can't stop yourself fully, then just park past 99.5 %.
+PK-509:W157 (2026-12-26 15:55, dima): based on what we processed today during the Vellum tour, do you see any worthwhile additions to guide-ui-ux? ❓
 <!-- SECTION:NOTES:END -->
