@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T11:14:00Z'
+updated_date: '2026-12-26T11:25:52Z'
 field_updated_at:
-  content: '2026-12-26T11:14:00.117Z'
+  content: '2026-12-26T11:25:52.188Z'
 labels:
   - m
 dependencies: []
@@ -273,4 +273,9 @@ PK-509:W126 (2026-12-26 12:59, dima): are you sure turborepo still needs a choic
 PK-509:W127 (2026-12-26 12:59, dima): cheaper tests: ok, then make sure the frame codie has this scope on him.
 PK-509:W128 (2026-12-26 12:59, dima): will the designer draw on a new canvas and embed the covers into the CV website's design, or draw everything on one board? ❓ I think it's better to draw everything on the CV website's board for now: easier for me to review the drawings and how they sit in that carousel element.
 PK-509:W129 (2026-12-26 13:03, dima): I think the app hosting question can join the frame home folder's milestone. What do you think, or is it not really connected? ❓ If not, you can leave this ticket without a milestone.
+
+PK-509:W130 (2026-12-26 13:12, dima): the new live activities in the menu bar: I don't want them. I disabled all 6 in the menu bar settings, but it's still there. Disable this feature, please, it doesn't fit into the menu bar.
+PK-509:W131 (2026-12-26 13:12, dima): is there a way to hide Google Drive from the menu bar? ❓ If yes, hide it.
+PK-509:W132 (2026-12-26 13:24, dima, o3 steer): Google Drive ✓. The second: it's a terrible experience to go through the full list by hand. Can live activities be disabled fully, so I don't redo this for new apps? ❓
+PK-509:W133 (2026-12-26 13:24, dima): is there really no way to remove it? ❓ It's terrible: large, too bright, fully redundant, and it overlaps with everything else in the menu bar, where I have no space for it.
 <!-- SECTION:NOTES:END -->
