@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-26T10:04:51Z'
+updated_date: '2026-12-26T16:25:27Z'
 field_updated_at:
-  content: '2026-12-26T10:04:51.588Z'
+  content: '2026-12-26T16:25:27.551Z'
 labels:
   - s
   - clio-main
@@ -34,10 +34,12 @@ Answered 2026-12-22T06:02:52Z
 <!-- AC:BEGIN -->
 - [ ] #1 f300 the round over vellum with him, five stops, his ticks on the fix list, FRM-796 — with: dima
 - [ ] #2 f302 speak's next lane: the word lights up in the app itself, herdr first; its spec, then his yes, FRM-282 — with: dima
-- [ ] #3 f295 📅 FRM-786: two days of real use read, then its close — on: 2026-12-28
-- [ ] #4 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
-- [ ] #5 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
-- [ ] #6 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #3 f304 the 24/7 line on his CV: shape its words together, BYT-36, when he is fresh — with: dima
+- [ ] #4 f305 the Highball maker asks for the three game session logs: clean them, then his yes to post — with: dima
+- [ ] #5 f295 📅 FRM-786: two days of real use read, then its close — on: 2026-12-28
+- [ ] #6 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
+- [ ] #7 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
+- [ ] #8 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes
