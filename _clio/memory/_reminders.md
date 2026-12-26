@@ -32,4 +32,3 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-28
 
 ⏰ his FOP, 10 minutes, he signs in to cabinet.tax.gov.ua and I read: may his activity codes sell software, any fine for 2026's two late declarations (FRM-668:W41) — set 2026-12-25 · due: 2026-12-28
-⏰ PK-506, ask him at the boot: did clio and crow leave the Claude desktop app when he closed their herdr tab on 25 Dec? clean → the item is done — set 2026-12-25 · due: 2026-12-26
