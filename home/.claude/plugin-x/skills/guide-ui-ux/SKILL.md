@@ -32,7 +32,8 @@ MDN and Material 3; `guide-react` sits on top.
   app opts out only with a reason in its verify recipe's `--deny` list
 - **a text stays only when it helps with the next step** (`x:writing-for-humans` loaded): unclear →
   a better shape or name first, a sentence last; one state told once; «hours played against completion ·
-  log scale · mark size is the trophy count · titles with no trophy earned are hidden» was the tell
+  log scale · mark size is the trophy count · titles with no trophy earned are hidden» was the tell. by place: under a field nothing · where his answer
+  stands one word («sent») · on hover the name and its key, no inner workings · a break stays told, short · the `?` list a word or two a key
 - **text a person may read, copy or have read aloud stays selectable** — a sentence is plain text;
   the link or drag handle is a separate, smaller target (a header line, an icon), never a wrapper
   around the words. dima selects lines to read them aloud with F4
@@ -66,6 +67,11 @@ MDN and Material 3; `guide-react` sits on top.
   data) keeps its pixels and line breaks: one component, one spacing, room kept for what loads, a
   control always drawn and disabled when idle, `scrollbar-gutter:
   stable`. proof: its box reads equal in both states, at each breakpoint
+- **a refresh opens in place** — the first frame already stands where it ends, no slide; a near trip glides, a far one fades over
+- **what folds or opens shows it before the click** — the hand, a change on hover — and opens over the rest, which never moves
+- **a repeated control keeps its spot** — «edit» stands at the same place on every item, however long its text
+- **a drag begins under the pointer** — the shape's corner is the press, from the first frame; a grid is never felt
+- **two modes of one app share one frame** — header, sidebar, `?` and settings at the same place in both
 - **a stretching element fills the free width of its row** — a track, a bar, a list or a preview,
   never a fixed share, so a long label beside it leaves no half-empty strip
 - **`tabular-nums` on every numeric column**; truncated text carries the full value in a
