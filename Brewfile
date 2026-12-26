@@ -10,6 +10,7 @@ tap "openclaw/tap"
 tap "oven-sh/bun"
 tap "saffsanity/sill"
 tap "schpet/tap"
+tap "stuible/tap"
 tap "teamookla/speedtest"
 
 # ── Shell ───────────────────────────────────────────────────────────────────
@@ -136,6 +137,7 @@ cask "vorssaint"                 # menu bar toolkit (gpl, local-first) — featu
 cask "claude"                    # claude desktop
 cask "grok-build-app"            # the editor, Cursor until its Dec 2026 rename
 cask "discord"
+cask "stuible/tap/disbar"          # hides macOS 27.3's pill for apps that control the mac; updates itself
 cask "figma"
 cask "firefox"
 cask "google-chrome"             # the browser
