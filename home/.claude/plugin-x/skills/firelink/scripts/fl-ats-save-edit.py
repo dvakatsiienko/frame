@@ -8,6 +8,8 @@
   save-edit hunger      [species|all]  clear hunger
   save-edit payment     [name]         drop a payment you owe, for free
   save-edit trades                     reroll the trade offers once, by the game's own odds
+  save-edit goods       [good] [n]     add goods to the main warehouse
+  save-edit mystery     [old] [new]    swap a storm mystery, each one explained in the list
   save-edit undo                       put back the save from before the last edit here
   --no-start                           leave the game closed after
 
@@ -40,6 +42,45 @@ BACKUPS = os.environ.get("FL_ATS_BACKUPS") or f"{SHARE}/fl-ats-backups"
 ORDERS = os.path.expanduser("~/projects/firelink/games/against-the-storm/orders.md")
 GAME = os.path.join(HERE, "fl-ats-game.sh")
 RACES = ("Human", "Beaver", "Lizard", "Harpy", "Fox", "Frog", "Bat")
+STORM = 2
+NEEDS = {"Housing Need Category": "a home", "Food Need Category": "complex food", "Clothing Need Category": "clothing", "Services Need Category": "a service"}
+# the game's text for these keeps its numbers in code, so they are written out here (wiki Forest Mysteries, game 1.11)
+MYSTERIES = {
+    "Absorption": "burning a cyst takes 5 s longer",
+    "Acid Rain": "building materials: 50 % fewer made",
+    "Aura of Fear": "resolve drops twice as fast",
+    "Blight from the Sky": "1 cyst a storm, times the year",
+    "Blightrot Infection": "2 cysts for each villager who dies or leaves",
+    "Cloudburst": "every villager asks for goods, or resolve drops",
+    "Corrosive Rainfall": "copper bars, crystalized dew and what needs them: 50 % fewer made",
+    "Creeping Shadows": "opening a glade in a storm: −10 resolve for 3 min",
+    "Death and Decay": "each villager who dies becomes a Blood Flower",
+    "Devastating Storms": "−20 resolve for everyone",
+    "Devastation": "pay 1 pack of building materials times the year, or 3 buildings fall to ruins",
+    "Faint Flame": "goods sacrificed in the hearth burn 40 % faster",
+    "Flooded Roads": "trade routes take 50 % longer",
+    "Greater Threat": "−2 resolve for each dangerous or forbidden glade opened so far",
+    "Grim Fate": "1 villager dies a storm, times the year",
+    "Horrors from Beneath": "miners get −10 resolve",
+    "Humid Climate": "hearths burn 20 % more fuel per hostility level",
+    "Hunger Storm": "a missed meal counts twice",
+    "Insatiable Hunger": "10 % chance per hostility level to eat double",
+    "Leakage": "the Ancient Hearth has 300 less resistance",
+    "Muddy Ground": "walking off roads is 30 % slower",
+    "No contact": "reputation no longer lowers impatience",
+    "Quaking Bog": "gathering is 50 % slower",
+    "Rot from the Sky": "food is made 15 % slower per hostility level",
+    "Rotten Rain": "a Blood Flower grows in town every 90 s",
+    "Rotting Wood": "trees fall 50 % faster but give nothing",
+    "Sacred Flame Rituals": "pay 3 wood per villager, or 2 leave",
+    "Spreading Contamination": "impatience grows 5 % faster per cyst",
+    "Unearthly Element": "one sacrifice stack less in the hearth",
+    "Unnatural Erosion": "pay 5 oil times the year, or 2 gathering nodes are destroyed",
+    "Unyielding Corruption": "no favoring while the hearth is corrupted",
+    "Vanishing Goods": "10 % chance per hostility level that a service uses double goods",
+    "Vanishing Water": "rain engines waste 1 water for every 2 used",
+    "Vassal Tax": "pay 5 amber times the year, or +1 impatience",
+}
 PINK, GRAY, GREEN, RED, BOLD, OFF = "\033[38;5;212m", "\033[90m", "\033[32m", "\033[31m", "\033[1m", "\033[0m"
 
 
@@ -64,6 +105,23 @@ def pointer(ref):
     return (ref or {}).get("m_PathID")
 
 
+def penalty(effect, assets):
+    """what a missed-need mystery does to a villager, in plain words, from the effect's own numbers."""
+    percent = lambda key: f"{abs(effect[key]) * 100:.0f} %"
+    kind = effect["displayName"]["key"]
+    if kind.startswith("ResolveEffect_"):
+        resolve = f"−{abs(assets[pointer(effect['effect'])]['resolve'])} resolve"
+        return f"{resolve}, again every {effect['interval']:.0f} s" if effect.get("interval") else resolve
+    return {
+        "Perk_VillagerSpeed_Exhausted_Name": lambda: f"walks {percent('amount')} slower",
+        "Perk_NoProductionChance_Distracted_Name": lambda: f"{percent('chance')} chance to lose what they make",
+        "Perk_VillagerExtraConsumption_Gluttonous_Name": lambda: f"{percent('chance')} chance to eat double",
+        "Perk_VillagerBreakTime_Stagnant_Name": lambda: f"breaks come {percent('amount')} sooner",
+        "Perk_VillagerDeathChance_Fading_Name": lambda: f"{percent('chance')} chance to die every {effect['interval']:.0f} s",
+        "Perk_VillagerDeathChance_Danger_Name": lambda: f"{percent('chance')} chance to die every {effect['interval']:.0f} s",
+    }[kind]()
+
+
 def build_catalog(dump):
     text = json.load(open(f"{dump}/data/text/en.txt", encoding="utf-8-sig"))
     assets = {}
@@ -82,7 +140,7 @@ def build_catalog(dump):
         for kind, sample in (("per-minute", "Grain 3pm"), ("raw", "Berries +2"), ("newcomers", "NewNewcomersBonus_Random"), ("hooked", "Hostility for Sales")):
             if asset.get("m_Name") == sample and "rarity" in asset:
                 kinds[pointer(asset["m_Script"])] = kind
-    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "wanted": {}, "payments": {}}
+    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "wanted": {}, "payments": {}, "titles": {}, "mysteries": {}}
     for asset in assets.values():
         own = asset.get("m_Name") or ""
         if own.startswith("BlueprintCollection"):
@@ -113,6 +171,19 @@ def build_catalog(dump):
             out["payments"][own] = named(asset)
         if "tradingSellValue" in asset:
             out["goods"][own] = asset["tradingSellValue"]
+            if not own.startswith(("_Meta", "TEMP", "[WE]")) and "tutorial" not in own:
+                out["titles"][own] = named(asset)
+        if "hostilityLevel" in asset and asset["season"] == STORM and "[BIOME]" not in own and "TO DELETE" not in own:
+            needs = [NEEDS[name(pointer(c["category"]))] for c in asset.get("conditions", [])]
+            effect = assets[pointer(asset.get("villagerEffect") or asset["effect"])]
+            if asset.get("isPositive", effect.get("isPositive")):
+                continue
+            title = named(asset if needs else effect)
+            listing = " or ".join(filter(None, [", ".join(needs[:-1]), needs[-1]])) if needs else ""
+            out["mysteries"][own] = {
+                "title": title, "about": f"without {listing}: {penalty(effect, assets)}" if needs else MYSTERIES.get(title, ""), "level": asset["hostilityLevel"],
+                "cost": asset["difficultyCost"], "offered": bool(needs and asset["isInCustomMode"]),
+            }
     towns = json.load(open(f"{dump}/data/wanted-goods.json"))
     out["wanted"].update({biome: lists[0] for biome, lists in towns.items()})
     return out
@@ -128,8 +199,9 @@ def catalog():
     if not os.path.exists(cache) or os.path.getmtime(cache) < max(os.path.getmtime(newest), os.path.getmtime(__file__)):
         step("📚", "reading the game's names", "a few seconds, only after an update")
         os.makedirs(os.path.dirname(cache), exist_ok=True)
+        facts = json.dumps(build_catalog(dump))
         with open(cache, "w") as f:
-            json.dump(build_catalog(dump), f)
+            f.write(facts)
     return json.load(open(cache))
 
 
@@ -494,6 +566,42 @@ def edit_trades(save, cat, args):
     return f"🎲 {count} trade offers rerolled once, accepted ones stay", "trades"
 
 
+def edit_goods(save, cat, args):
+    stock = save.data["goods"]["goods"]["goods"]
+    have = {g["Key"]: g for g in stock}
+    rows = [(n, title, f"{have[n]['Value']} now" if n in have else "none now") for n, title in cat["titles"].items()]
+    good = choose("📦 good to add", sorted(rows, key=lambda r: r[1]), args[0])
+    title, typed = cat["titles"][good], args[1]
+    if typed is None and sys.stdin.isatty():
+        typed = gum("input", "--header", f"📦 how many {title}?", "--placeholder", "a number, 1 to 999")
+    if not re.fullmatch(r"[1-9]\d{0,2}", typed or ""):
+        stop(f"{title}: «{typed or ''}» is no amount", "a whole number, 1 to 999")
+    before = have[good]["Value"] if good in have else 0
+    if good in have:
+        have[good]["Value"] += int(typed)
+    else:
+        stock.append({"Key": good, "Value": int(typed)})
+    return f"📦 {title}: {before} → {before + int(typed)}", "goods"
+
+
+def edit_mystery(save, cat, args):
+    data, known = save.data, cat["mysteries"]
+    listed, state = data["conditions"]["seasonalEffects"], data["seasonalEffects"]
+    here = {n: m for n, m in state["effects"].items() if n in known}
+    if any(m["isActive"] or m["stacks"] for m in here.values()) or any(v["perks"]["weatherPerks"] for v in data["actors"]["villagers"]) or any(n in json.dumps(state["scheduledToRemove"]) for n in here):
+        stop("a mystery is at work right now", "wait until the storm is over, save, then come back")
+    note = lambda n, level: f"from hostility {level}, {known[n]['about']}"
+    old = choose("🔮 storm mystery to give up", [(n, known[n]["title"], note(n, m["minHostility"])) for n, m in here.items()], args[0])
+    price = known[old]["cost"]
+    size = lambda n: "same size" if known[n]["cost"] == price else "milder" if known[n]["cost"] < price else "harsher"
+    new_ones = sorted((n for n in known if known[n]["offered"] and n not in here), key=lambda n: (abs(known[n]["cost"] - price), known[n]["title"]))
+    new = choose(f"🔮 {known[old]['title']} →", [(n, known[n]["title"], f"{size(n):<9}  {note(n, known[n]['level'])}") for n in new_ones], args[1])
+    next(e for e in listed if e["name"] == old).update(name=new, type=2)
+    here[old].update(model=new, minHostility=known[new]["level"], type=2, progress=0.0)
+    state["effects"] = {new if n == old else n: m for n, m in state["effects"].items()}
+    return f"🔮 {known[old]['title']} → {known[new]['title']} ({size(new)})\n     {note(new, known[new]['level'])}", "mystery"
+
+
 def show_trades(save):
     for number, town in enumerate(save.data["trade"]["tradeTowns"], 1):
         print(f"\n  {BOLD}town {number}{OFF}  {GRAY}{town['faction'] or town['biome']}{OFF}")
@@ -528,7 +636,7 @@ def undo(start):
     return start
 
 
-EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "payment": edit_payment, "trades": edit_trades}
+EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery}
 
 
 def main():
