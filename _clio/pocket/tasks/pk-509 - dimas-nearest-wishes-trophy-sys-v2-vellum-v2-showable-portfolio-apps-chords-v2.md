@@ -311,4 +311,15 @@ PK-509:W160 (2026-12-26 16:00, dima): optimize the execution order of both lanes
 PK-509:W161 (2026-12-26 16:00, dima): then the other parts we planned, yesterday for speak, today for Vellum: which of them are not groomed enough to build? ❓
 PK-509:W162 (2026-12-26 16:01, dima): I'd prefer you reach the stop point today, so I can stop you properly and not leave you overnight today.
 PK-509:W163 (2026-12-26 16:01, dima): let's solve this final bit, planning the lanes, and when everything is solved and you are fully free of tails and chores, I go AFK.
+PK-509:W164 (2026-12-26 16:05, dima): you haven't told me about test drives for a while: is the habit healthy, do you still track them, or do we just have fewer now? ❓
+PK-509:W165 (2026-12-26 16:06, dima): will you summon a verifier for codie when needed? ❓
+PK-509:W166 (2026-12-26 16:13, dima): something is off: after I asked to peek lanes, I never saw your reply. Why? ❓ Bring it back.
+PK-509:W167 (2026-12-26 16:13, dima): usually you tell me about test drives at the boot, not at the halt.
+PK-509:W168 (2026-12-26 16:24, dima): the lanes report that never reached me: a plain miss, or a habit to fix? ❓
+PK-509:W169 (2026-12-26 16:24, dima): can the S pieces be merged or optimized for fewer review rounds, everywhere? ❓ Not required, only when it matters and makes the flow better and more efficient.
+PK-509:W170 (2026-12-26 16:24, dima): on Monday bring me everything that isn't ready to build. We first solve the smaller chores we planned, then do the planning, so the lanes have work to spend next week's usage on.
+PK-509:W171 (2026-12-26 16:24, dima): tomorrow I may see what I can do with Duet, and then I update you with results on Monday. If I don't, we do that part with Duet from Monday instead.
+PK-509:W172 (2026-12-26 16:24, dima): the covers and the design spending for trophies are planning too. Maybe we do the app tour through trophies and speak, to find what's off there and formulate the scopes.
+PK-509:W173 (2026-12-26 16:24, dima, on the speak-speed ask): I'd prefer fewer context switches for the lanes whenever possible.
+PK-509:W174 (2026-12-26 16:24, dima, on the autopilot ask): yes, the autopilot talk on Monday or later.
 <!-- SECTION:NOTES:END -->
