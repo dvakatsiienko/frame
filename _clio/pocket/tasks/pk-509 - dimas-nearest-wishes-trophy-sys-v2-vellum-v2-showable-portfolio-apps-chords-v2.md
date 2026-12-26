@@ -332,4 +332,7 @@ PK-509:W181 (2026-12-26 18:29, dima, on the page of feats): pushing out the weak
 PK-509:W182 (2026-12-26 18:29, dima): for me personally it is not very interesting info. It is about applying to jobs, since recruiters are interested in achievements, numbers and similar stuff. I think a lookout log is the better place, but I want it in good shape, not scattered.
 PK-509:W183 (2026-12-26 18:30, dima, on the lookout log): the most important bit: how to properly shape your habit, so you regularly post there, only when it matters, and don't forget? ❓
 PK-509:W184 (2026-12-26 18:30, dima): and aim at folding the right data: not just adding a number, but the numbers or info that would be useful in that log and would help me improve and sharpen my portfolio.
+PK-509:W185 (2026-12-26 18:44, dima, on `achievements.md`): what would be another name for this file? ❓ I'm not a fan of «achievements» at all; I'm only fine with achievements in Steam, and PSN has trophies. Top 7, please.
+PK-509:W186 (2026-12-26 18:44, dima, on the three tests a result has to pass): let's try. Usually what I do is what I can clearly talk about.
+PK-509:W187 (2026-12-26 18:44, dima): heads-up: you are at 99 %, so plan the stop as I asked, at about 99.5 %.
 <!-- SECTION:NOTES:END -->

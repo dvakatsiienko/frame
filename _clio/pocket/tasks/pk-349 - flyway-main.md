@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-26T16:33:18Z'
+updated_date: '2026-12-26T16:45:01Z'
 field_updated_at:
-  content: '2026-12-26T16:33:18.166Z'
+  content: '2026-12-26T16:45:01.314Z'
 labels:
   - s
   - clio-main
@@ -38,10 +38,11 @@ Answered 2026-12-22T06:02:52Z
 - [ ] #4 f305 the Highball maker asks for the three game session logs: clean them, then his yes to post — with: dima
 - [ ] #5 f306 his 10-second look in vellum: refresh the CV design, pick another option once, does it hold? — with: dima
 - [ ] #6 f307 hotkeys page: how a chord is written («⇧F4» or «⇧ + F4»), and my picks where his wishes disagree — with: dima
-- [ ] #7 f295 📅 FRM-786: two days of real use read, then its close — on: 2026-12-28
-- [ ] #8 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
-- [ ] #9 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
-- [ ] #10 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #7 f308 FRM-799: his own look at copying, then its close; trash the two verifier trees in bytes — with: dima
+- [ ] #8 f295 📅 FRM-786: two days of real use read, then its close — on: 2026-12-28
+- [ ] #9 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
+- [ ] #10 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
+- [ ] #11 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes
