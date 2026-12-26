@@ -2,3 +2,4 @@
 - 13:30 #self named the orange menu bar timer as Duet’s from its look, restarted Duet for nothing; it was Vorssaint (the window list says who draws)
 - 13:30 #self told him «skip Disbar» before reading it, took it back 12 min later
 - 13:30 #self an AFK test ask said «reply holds the steps», he ran ahead of the go
+- 13:42 #ci main red on a flawlog-only commit: `TestGoBuildsInAHandMadeLockedWorktreeOnceUnlocked` (x/go/seed_test.go:73), its control `go build` passed in a locked tree once; failed half rerun; a second time → its cause, the likely home FRM-740

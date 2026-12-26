@@ -30,8 +30,8 @@ MDN and Material 3; `guide-react` sits on top.
   stop and arrows move inside it: build it from the base-ui composite, never hand-rolled
   `tabIndex`; positive `tabIndex` is banned. a splitter is a stop by default (arrows resize); an
   app opts out only with a reason in its verify recipe's `--deny` list
-- **every text a person reads in the app is written with `x:writing-for-humans` loaded** — a caption
-  says what to look at, never how it is computed, in one short line; «hours played against completion ·
+- **a text stays only when it helps with the next step** (`x:writing-for-humans` loaded): unclear →
+  a better shape or name first, a sentence last; one state told once; «hours played against completion ·
   log scale · mark size is the trophy count · titles with no trophy earned are hidden» was the tell
 - **text a person may read, copy or have read aloud stays selectable** — a sentence is plain text;
   the link or drag handle is a separate, smaller target (a header line, an icon), never a wrapper
