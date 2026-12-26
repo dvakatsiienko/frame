@@ -2,6 +2,7 @@
 """fl ats save-edit — change the current Against the Storm settlement by hand, no agent needed.
 
   save-edit blueprint   [old] [new]    swap an owned blueprint
+  save-edit blueprint-add [name]       add a blueprint, nothing given up
   save-edit order       [old] [new]    swap an order's option, or a picked, unfinished order
   save-edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
   save-edit hunger      [species|all]  clear hunger
@@ -267,6 +268,19 @@ def built(data, model):
 # --- the edits: each asks, changes save.data and returns (the change in words, a name for the backup)
 
 
+def not_owned(save, cat):
+    owned = save.data["content"]["buildings"]
+    return sorted(((n, b["title"], "") for n, b in cat["buildings"].items() if n not in owned), key=lambda r: r[1])
+
+
+def lock_small_camp(content, small):
+    """what the game does when a big camp is unlocked: its small one leaves the build menu (GameContentService.Replace)."""
+    if small:
+        content["replacedBuildings"].append(small)
+        if small in content["buildings"]:
+            content["buildings"].remove(small)
+
+
 def edit_blueprint(save, cat, args):
     content, known = save.data["content"], cat["buildings"]
     owned = content["buildings"]
@@ -276,18 +290,22 @@ def edit_blueprint(save, cat, args):
         return f"built ×{n}: they stay, no new ones" if n else ""
 
     old = choose("🏡 blueprint to give up", [(n, known[n]["title"], note(n)) for n in reversed(owned) if n in known], args[0])
-    rows = sorted((n, b["title"], "") for n, b in known.items() if n not in owned)
-    new = choose(f"🏡 {known[old]['title']} →", sorted(rows, key=lambda r: r[1]), args[1])
+    new = choose(f"🏡 {known[old]['title']} →", not_owned(save, cat), args[1])
     owned[owned.index(old)] = new
-    small, taken = known[old]["replaces"], known[new]["replaces"]
+    small = known[old]["replaces"]
     if small in content["replacedBuildings"]:
         content["replacedBuildings"].remove(small)
         owned.append(small)
-    if taken:
-        content["replacedBuildings"].append(taken)
-        if taken in owned:
-            owned.remove(taken)
+    lock_small_camp(content, known[new]["replaces"])
     return f"🏡 {known[old]['title']} → {known[new]['title']}" + (f"  ({note(old)})" if note(old) else ""), "blueprint"
+
+
+def edit_blueprint_add(save, cat, args):
+    new = choose("🏡 blueprint to add", not_owned(save, cat), args[0])
+    content, b = save.data["content"], cat["buildings"][new]
+    content["buildings"].append(new)
+    lock_small_camp(content, b["replaces"])
+    return f"🏡 added: {b['title']}", "blueprint-add"
 
 
 ORDER_LINE = re.compile(r"- \*\*(.+?)\*\* \(`(.+?)`, tier ([^,)]+)(.*?)\): (.*) → (.*)$")
@@ -510,7 +528,7 @@ def undo(start):
     return start
 
 
-EDITS = {"blueprint": edit_blueprint, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "payment": edit_payment, "trades": edit_trades}
+EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "payment": edit_payment, "trades": edit_trades}
 
 
 def main():
@@ -520,7 +538,7 @@ def main():
         print(__doc__.strip())
         sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
     what, start = args[0], "--no-start" not in flags
-    limit = {"hunger": 1, "payment": 1, "trades": 0, "undo": 0}.get(what, 2)
+    limit = {"blueprint-add": 1, "hunger": 1, "payment": 1, "trades": 0, "undo": 0}.get(what, 2)
     if len(args) - 1 > limit:
         stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
     close_game()

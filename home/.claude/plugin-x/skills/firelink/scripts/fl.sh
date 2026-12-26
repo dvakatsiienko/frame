@@ -49,7 +49,7 @@ case $choice in
         pick '🔥 fl' 'r:restart:🔁:stop, then start' 's:start:🚀:launch it' 't:stop:🛑:quit it'
         cmd=($here/fl-ats-game.sh $choice) ;;
       save-edit)
-        pick '🔥 fl' 'b:blueprint:🏡:swap an owned blueprint' 'o:order:📜:swap an unfinished order' 'c:cornerstone:💎:swap a cornerstone' \
+        pick '🔥 fl' 'b:blueprint:🏡:swap an owned blueprint' 'a:blueprint-add:🎁:add one, give up nothing' 'o:order:📜:swap an unfinished order' 'c:cornerstone:💎:swap a cornerstone' \
           'h:hunger:🍲:clear hunger' 'p:payment:🧾:drop a payment you owe' 't:trades:🎲:one fair reroll of trade offers' 'u:undo:⏪:take back the last edit'
         cmd=($here/fl-ats-save-edit.py $choice) ;;
       recipes)
