@@ -3,3 +3,6 @@
 - 13:30 #self told him «skip Disbar» before reading it, took it back 12 min later
 - 13:30 #self an AFK test ask said «reply holds the steps», he ran ahead of the go
 - 13:42 #ci main red on a flawlog-only commit: `TestGoBuildsInAHandMadeLockedWorktreeOnceUnlocked` (x/go/seed_test.go:73), its control `go build` passed in a locked tree once; failed half rerun; a second time → its cause, the likely home FRM-740
+- 15:45 #dima-caught none, #self told him app-tour was «written, ready» and pushed, while both commits had been refused: the background run ended «exit 0» because the line ended in `echo "exit $?"`; the task notice shows the echo's code, not the commit's. fix in place: a background commit ends with `exit $code`, and the notice is read with its file
+- 15:15 #self told him «codie has 12 hours left of the week» from one average; the next flip said 5 to 7
+- 16:07 #self test drives stopped reaching him since the 24-hour nights replaced the halts, where the trial board prints
