@@ -305,4 +305,10 @@ PK-509:W154 (2026-12-26 15:45, dima): codie need not over-edit his handoff for n
 PK-509:W155 (2026-12-26 15:45, dima, o2 steer): hotkeys: is a separate skill better, or a skill leaf inside guide-code? ❓ I vote for a leaf, but you see the insides, so tell me what's better. As a leaf, guide-code would be better because it's generic; React is our main UI tool now, but that can change with what we use for frontend. So propose.
 PK-509:W156 (2026-12-26 15:47, dima): you can't stop yourself fully, then just park past 99.5 %.
 PK-509:W157 (2026-12-26 15:55, dima): based on what we processed today during the Vellum tour, do you see any worthwhile additions to guide-ui-ux? ❓
+PK-509:W158 (2026-12-26 16:00, dima): what else is on your side, tails, chores? ❓ Solve it all, so you're clean when I go AFK.
+PK-509:W159 (2026-12-26 16:00, dima): I want the lanes peeked for Monday, frame and bytes, and the plan prepped. Go through all the scope, tell me a few questions first, and print the settled scope that needs no attention of mine: what the lanes could do right now if I summoned them.
+PK-509:W160 (2026-12-26 16:00, dima): optimize the execution order of both lanes, so it's efficient, with the least back and forth and context switching, related parts together. Tell the estimates for each lane, and roughly how much of the week this scope takes.
+PK-509:W161 (2026-12-26 16:00, dima): then the other parts we planned, yesterday for speak, today for Vellum: which of them are not groomed enough to build? ❓
+PK-509:W162 (2026-12-26 16:01, dima): I'd prefer you reach the stop point today, so I can stop you properly and not leave you overnight today.
+PK-509:W163 (2026-12-26 16:01, dima): let's solve this final bit, planning the lanes, and when everything is solved and you are fully free of tails and chores, I go AFK.
 <!-- SECTION:NOTES:END -->
