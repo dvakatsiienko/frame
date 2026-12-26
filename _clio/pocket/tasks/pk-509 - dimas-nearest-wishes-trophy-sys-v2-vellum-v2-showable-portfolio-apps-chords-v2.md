@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T10:24:14Z'
+updated_date: '2026-12-26T10:30:30Z'
 field_updated_at:
-  content: '2026-12-26T10:24:14.527Z'
+  content: '2026-12-26T10:30:30.166Z'
 labels:
   - m
 dependencies: []
@@ -260,4 +260,10 @@ PK-509:W115 (2026-12-26 12:22, dima): the shelf move: you said some stuff needs 
 PK-509:W116 (2026-12-26 12:22, dima): your milestone habit is not good enough: you seem to not close milestones at all, so they stay parked forever. Let's figure out how to teach you to create new ones, maintain the existing ones and close them, so the lifecycle moves.
 PK-509:W117 (2026-12-26 12:22, dima): speak, for example: we finished it, then did several rounds of my postfixes, and the milestone is still there. I consider speak v2 done. It needs another phase, speak v3, like the rebranding to a new name. Nearly the same applies to all the other milestones I annotated.
 PK-509:W118 (2026-12-26 12:22, dima): before moving to other parts, let's figure out how to fix the milestones.
+
+PK-509:W119 (2026-12-26 12:29, dima): for the milestones: review what I asked for in the recent few days and propose new ones. I saw your ask, but I wait for the full reply. For the new speak milestone I propose the name «speak: new wave».
+PK-509:W120 (2026-12-26 12:30, dima, o5 steer): I think speak is also a big design, I'm considering a new redesign, because quite a lot was planned yesterday and it changes things.
+PK-509:W121 (2026-12-26 12:30, dima, o5 steer): speak also needs a landing, I think, and a new settings page with the smart features. The current admin is boring, and the pill could look better.
+PK-509:W122 (2026-12-26 12:30, dima, o5 steer): the CV covers: I think I'd do that, and see what else we could do when the covers are probed, ideally with some really good ones drawn. But when? ❓
+PK-509:W123 (2026-12-26 12:30, dima, o6 steer): the AFK test: the game is off now. Tell me the steps in a clear way, please.
 <!-- SECTION:NOTES:END -->
