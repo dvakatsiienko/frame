@@ -147,6 +147,11 @@ class SaveEdit(unittest.TestCase):
         self.assertEqual(len(offers), 2)
         self.assertNotEqual(offers[1]["good"]["name"], "Clay")
 
+    def test_the_best_reroll_counts_only_what_storage_can_sell(self):
+        rich, dear = offer("Tea", False), {**offer("Dye", False), "price": 90}
+        self.assertEqual(edit.amber_now([[offer("Clay", True), rich, dear]], {"Clay": 99, "Tea": 11, "Dye": 4}), 6)
+        self.assertEqual(edit.amber_now([[offer("[Mat Processed] Planks", False)]], {"[Mat Processed] Planks": 99}), 0)
+
 
 if __name__ == "__main__":
     try:

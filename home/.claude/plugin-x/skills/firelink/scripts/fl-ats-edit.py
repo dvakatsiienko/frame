@@ -8,7 +8,7 @@
   edit hunger      [species|all]  clear hunger
   edit revive      [name]         bring back a villager who died, as a builder
   edit payment     [name]         drop a payment you owe, for free
-  edit trades                     reroll the trade offers once, by the game's own odds
+  edit trades      [fair|best]    reroll the trade offers: one fair roll, or the best of 20 for your storage
   edit goods       [good] [n]     add goods to the main warehouse
   edit mystery     [old] [new]    swap a storm mystery, each one explained in the list
   edit movable-buildings          every building movable for free in this town, run again to switch it off
@@ -48,6 +48,7 @@ ORDERS = os.path.expanduser("~/projects/firelink/games/against-the-storm/orders.
 GAME = os.path.join(HERE, "fl-ats-game.sh")
 RACES = ("Human", "Beaver", "Lizard", "Harpy", "Fox", "Frog", "Bat")
 STORM = 2
+KEEP_HOME = {"Planks", "Parts", "Pipe", "Bricks", "Coal", "Simple Tools", "Pack of Provisions", "Biscuits"}
 NEEDS = {"Housing Need Category": "a home", "Food Need Category": "complex food", "Clothing Need Category": "clothing", "Services Need Category": "a service"}
 # the game's text for these keeps its numbers in code, so they are written out here (wiki Forest Mysteries, game 1.11)
 MYSTERIES = {
@@ -663,16 +664,40 @@ def roll_offer(town, taken, cat):
     }
 
 
+def amber_now(towns, stock):
+    """the amber he could take from storage today, each offer at up to x5; what the town builds and burns stays home."""
+    total = 0
+    for offer in (o for t in towns for o in t if not o["accpeted"]):
+        name, amount = offer["good"]["name"], offer["good"]["amount"]
+        if re.sub(r"^\[[^]]*\] ", "", name) not in KEEP_HOME:
+            total += offer["price"] * min(5, stock.get(name, 0) // amount)
+    return total
+
+
 def edit_trades(save, cat, args):
     towns = save.data["trade"]["tradeTowns"]
     if not towns:
         stop("no trade towns here yet")
-    for town in towns:
-        offers = [o for o in town["offers"] if o["accpeted"]]
-        while len(offers) < len(town["offers"]):
-            offers.append(roll_offer(town, {o["good"]["name"] for o in offers}, cat))
+    rolls = {"fair": 1, "best": 20}
+    how = "fair" if not args[0] and not sys.stdin.isatty() else choose("🎲 reroll", [("fair", "Fair", "one roll by the game's own odds"), ("best", "Best of 20", "20 rolls, keeps the one that pays most for what you have in storage")], args[0])
+
+    def board():
+        out = []
+        for town in towns:
+            offers = [o for o in town["offers"] if o["accpeted"]]
+            while len(offers) < len(town["offers"]):
+                offers.append(roll_offer(town, {o["good"]["name"] for o in offers}, cat))
+            out.append(offers)
+        return out
+
+    stock = {g["Key"]: g["Value"] for g in save.data["goods"]["goods"]["goods"]} if how == "best" else {}
+    before = amber_now([t["offers"] for t in towns], stock)
+    new = max((board() for _ in range(rolls[how])), key=lambda b: amber_now(b, stock))
+    for town, offers in zip(towns, new):
         town["offers"] = offers
-    count = sum(not o["accpeted"] for t in towns for o in t["offers"])
+    count = sum(not o["accpeted"] for offers in new for o in offers)
+    if how == "best":
+        return f"🎲 {count} trade offers rerolled, the best of 20\n     your storage could earn {before} → {amber_now(new, stock)} amber; accepted ones stay", "trades"
     return f"🎲 {count} trade offers rerolled once, accepted ones stay", "trades"
 
 
@@ -766,7 +791,7 @@ def main():
         print(__doc__.strip())
         sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
     what, start = args[0], "--no-start" not in flags
-    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 0, "movable-buildings": 0, "undo": 0}.get(what, 2)
+    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 1, "movable-buildings": 0, "undo": 0}.get(what, 2)
     if len(args) - 1 > limit:
         stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
     close_game()
