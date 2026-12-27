@@ -6,6 +6,7 @@
   save-edit order       [old] [new]    swap an order's option, or a picked, unfinished order
   save-edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
   save-edit hunger      [species|all]  clear hunger
+  save-edit revive      [name]         bring back a villager who died, as a free worker
   save-edit payment     [name]         drop a payment you owe, for free
   save-edit trades                     reroll the trade offers once, by the game's own odds
   save-edit goods       [good] [n]     add goods to the main warehouse
@@ -29,6 +30,7 @@ import sys
 import termios
 import time
 import tty
+import unicodedata
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 spec = importlib.util.spec_from_file_location("flr", os.path.join(HERE, "fl-ats-recipes.py"))
@@ -219,6 +221,24 @@ def squash(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def cells(char):
+    return 0 if unicodedata.combining(char) else 2 if unicodedata.east_asian_width(char) == "W" else 1
+
+
+def fit(line, room):
+    """cut a line to `room` cells, before any color goes in."""
+    for i, char in enumerate(line):
+        room -= cells(char)
+        if room < 0:
+            return line[:i].rstrip()
+    return line.rstrip()
+
+
+def paint(line, wide):
+    """the title and every number in the note bold; gum prints the picked line back with the color gone."""
+    return f"{BOLD}{line[:wide]}{OFF}" + re.sub(r"\d[\d:.]*( %)?", lambda m: f"{BOLD}{m[0]}{OFF}", line[wide:])
+
+
 def choose(title, rows, typed=None):
     """rows: [(key, title, note)]; a typed name that fits one row is taken, anything else opens the list."""
     if not rows:
@@ -247,13 +267,13 @@ def choose(title, rows, typed=None):
     room = os.get_terminal_size(sys.stderr.fileno()).columns - 4
     lines = {}
     for key, name, note in rows:
-        line = f"{name:<{wide}}  {note}".rstrip()[:room].rstrip()
+        line = fit(f"{name:<{wide}}  {note}", room)
         while line in lines:
             line += " "
         lines[line] = key
     picked = gum(
         "filter", "--header", f"{title}  ({len(rows)})", "--placeholder", "type a few letters…", "--value", value,
-        "--height", str(min(len(rows) + 4, 18)), "--indicator", "›", "--no-strip-ansi", rows=list(lines),
+        "--height", str(min(len(rows) + 4, 18)), "--indicator", "›", "--no-strip-ansi", rows=[paint(line, wide) for line in lines],
     )
     return lines.get(picked) or next(k for line, k in lines.items() if line.rstrip() == picked.rstrip())
 
@@ -396,7 +416,7 @@ def all_orders():
         vals = re.search(r" , vals (.*?)(?= , diff | , refs |$)", ask)
         refs = re.search(r" , refs (.*)$", ask)
         out[model] = {
-            "title": title, "tier": tier.split("/"), "active": "inactive" not in flags, "timed": "⏱" in flags, "sets": sets,
+            "title": title, "tier": tier.split("/"), "active": "inactive" not in flags, "seconds": float(limit[1]) if (limit := re.search(r"⏱ ([\d.]+) s", flags)) else 0, "sets": sets,
             "ask": ask.split(" , ")[0], "vals": vals.group(1).split(", ") if vals else [], "refs": refs.group(1) if refs else "",
             "not_on": rewards.partition(" , not on ")[2].split(", "),
         }
@@ -410,9 +430,21 @@ def order_ask(order, index):
         key, _, numbers = val.rpartition(" ")
         numbers = numbers.split("/")
         number = numbers[index] if len(numbers) == len(order["sets"]) else numbers[0] if len(numbers) == 1 else ""
-        if key in ("amount", "valueInAmbers", "time") and number and float(number):
-            parts.append(f"{float(number):.0f}" + {"valueInAmbers": " amber", "time": " s"}.get(key, ""))
-    return " ".join(parts) + (f", {order['refs']}" if order["refs"] else "") + (" ⏱" if order["timed"] else "")
+        if key in ("amount", "minAmber", "valueInAmbers", "time") and number and float(number):
+            parts.append(f"{float(number):.0f}" + {"minAmber": "+ amber each", "valueInAmbers": " amber", "time": " s"}.get(key, ""))
+    return " ".join(parts) + (f", {order['refs']}" if order["refs"] else "")
+
+
+def clock(order):
+    """the time limit as a column, blank for an order without one."""
+    return f"⏰ {order['seconds'] // 60:.0f}:{order['seconds'] % 60:02.0f}" if order and order["seconds"] else ""
+
+
+def timed_first(rows):
+    """rows: [(key, title, clock, note)]; the timed ones on top, their clock in its own column."""
+    wide = max((len(r[2]) for r in rows), default=0)
+    blank = " " * (wide + 1)
+    return [(k, title, (f"{time:<{wide}}  " if time else f"{blank}  " if wide else "") + note) for k, title, time, note in sorted(rows, key=lambda r: not r[2])]
 
 
 def edit_order(save, cat, args):
@@ -423,16 +455,16 @@ def edit_order(save, cat, args):
         if order["completed"] or order["isFailed"]:
             continue
         if order["picked"]:
-            choices = [(None, title(order["model"]), f"order {number}, picked: its progress is lost")]
+            choices = [(None, title(order["model"]), clock(known.get(order["model"])), f"order {number}, picked: its progress is lost")]
         elif order["picks"]:
-            choices = [(i, title(p["model"]), f"order {number}, one of {len(order['picks'])} options") for i, p in enumerate(order["picks"])]
+            choices = [(i, title(p["model"]), clock(known.get(p["model"])), f"order {number}, one of {len(order['picks'])} options") for i, p in enumerate(order["picks"])]
         else:
-            choices = [(None, f"Order {number}", "not opened yet")]
-        for option, name, note in choices:
+            choices = [(None, f"Order {number}", "", "not opened yet")]
+        for option, name, time_limit, note in choices:
             key = f"{number}.{option}"
             slots[key] = (order, option, name)
-            rows.append((key, name, note))
-    order, option, old = slots[choose("📜 order to replace", rows, args[0])]
+            rows.append((key, name, time_limit, note))
+    order, option, old = slots[choose("📜 order to replace", timed_first(rows), args[0])]
     used = {o["model"] for o in current} | {p["model"] for o in current if not o["picked"] for p in o["picks"] or []}
     biome = save.data["conditions"]["biomeName"]
     variants = {}
@@ -440,8 +472,8 @@ def edit_order(save, cat, args):
         fits = [i for i, flag in enumerate(o["sets"]) if flag & order["difficulty"]]
         if fits and o["active"] and order["tierModel"] in o["tier"] and model not in used and biome not in o["not_on"] and model in cat["rewards"]:
             variants[model] = random.choice(fits)
-    rows = sorted(((m, title(m), order_ask(known[m], i)) for m, i in variants.items()), key=lambda r: r[1])
-    new = choose(f"📜 {old} →", rows, args[1])
+    rows = sorted(((m, title(m), clock(known[m]), order_ask(known[m], i)) for m, i in variants.items()), key=lambda r: r[1])
+    new = choose(f"📜 {old} →", timed_first(rows), args[1])
     rewards = [random.choices([r[0] for r in pool], [r[1] for r in pool])[0] for pool in cat["rewards"][new] if pool]
     pick = {"model": new, "setIndex": variants[new], "firstSeenTime": float(order["startTime"]), "failed": False, "rewards": rewards}
     if option is None:
@@ -450,7 +482,7 @@ def edit_order(save, cat, args):
     else:
         pick["firstSeenTime"] = order["picks"][option]["firstSeenTime"]
         order["picks"][option] = pick
-    return f"📜 {old} → {title(new)}: {order_ask(known[new], variants[new])}\n     rewards: {', '.join(rewards)}\n     open the orders in the game and pick it", "order"
+    return f"📜 {old} → {title(new)}: {order_ask(known[new], variants[new])}{'  ' + clock(known[new]) if clock(known[new]) else ''}\n     rewards: {', '.join(rewards)}\n     open the orders in the game and pick it", "order"
 
 
 def why_it_stays(save, cat, name):
@@ -516,6 +548,59 @@ def edit_hunger(save, cat, args):
     for v in fed:
         del v["resolveEffects"]["Hunger Penalty"]
     return f"🍲 hunger cleared: {len(fed)} {'villagers' if who == 'all' else who}", "hunger"
+
+
+def missing_villagers(save):
+    """villagers an earlier save of this settlement still holds, newest save first."""
+    data, stats, found = save.data, save.data["stats"], {}
+    here = {v["id"] for v in data["actors"]["villagers"]}
+    place = lambda d: (d["conditions"]["seed"], d["conditions"]["mapName"])
+    earlier = [os.path.join(os.path.dirname(SAVE), "Save_Backup.save"), *glob.glob(f"{BACKUPS}/*/Save.save")]
+    for path in sorted(filter(os.path.exists, earlier), key=os.path.getmtime, reverse=True):
+        if len(found) >= stats["deadVillagers"] + stats["leftVillagers"]:
+            break
+        old = json.load(open(path, encoding="utf-8-sig"))
+        if place(old) == place(data) and old["engine"]["time"] <= data["engine"]["time"]:
+            for v in old["actors"]["villagers"]:
+                if v["id"] not in here and v["isAlive"]:
+                    found.setdefault(v["id"], (v, old["engine"]["time"]))
+    return found
+
+
+def edit_revive(save, cat, args):
+    data = save.data
+    villagers, now = data["actors"]["villagers"], data["engine"]["time"]
+    if not data["stats"]["deadVillagers"]:
+        step("🌱", "nobody died here")
+        sys.exit(0)
+    found = missing_villagers(save)
+    if not found:
+        stop("no earlier save still has them alive")
+    ago = lambda t: f"{(now - t) // 60:.0f}:{(now - t) % 60:02.0f}"
+    rows = [(i, v["name"], f"{v['race']}, {v['profession']}, alive {ago(t)} before this save") for i, (v, t) in found.items()]
+    who = choose("🌱 who to bring back", rows, args[0])
+    gone = found[who][0]
+    # a free worker of the same species carries every effect the town has on right now, so the revived one is a copy of it
+    model = next((v for v in villagers if v["race"] == gone["race"] and v["profession"] == "Builder" and not v["workId"] and not v["perks"]["otherPerks"]), None)
+    if not model:
+        stop(f"no free worker among the {gone['race']} to copy the town's effects from", "take one off a job in the game, save, then come back")
+    back = json.loads(json.dumps(model))
+    back.update({k: gone[k] for k in ("id", "name", "isMale", "arrivalTime")})
+    for need in [n for n in back["needsfulfilled"] if n.endswith(" Housing")]:
+        back["needsfulfilled"].remove(need)
+        back["resolveEffects"].pop(f"{need} Effect", None)
+    back["fulfilledNeedsCategories"].pop("Housing Need Category", None)
+    back["resolveEffects"].pop("Hunger Penalty", None)
+    # homeless and standing idle, as the game itself saves a builder with nothing to do; it finds a bed on load
+    back.update(
+        house=0, isHavingBreak=False, restProgress=0.0, isInTransition=False, isIdleStanding=True, isWorking=False,
+        lastNeedsFulfillment=now, lastUpdate=now, lastIdleMove=now, lastActionStart=now, carriedGood={"name": "", "amount": 0},
+        servedGoodRequest={"fromId": 0, "toId": 0, "good": {"name": None, "amount": 0}}, tasksIntStates={}, tasksStringStates={},
+        tasksStack=[{"type": 204, "started": True, "completed": False, "progress": 0.0}, {"type": 5, "started": True, "completed": True, "progress": 0.0}],
+    )
+    villagers.insert(next((i for i, v in enumerate(villagers) if v["id"] > who), len(villagers)), back)
+    data["stats"]["deadVillagers"] -= 1
+    return f"🌱 {gone['name']} is back ({gone['race']})\n     no job yet: put them to work in the game", "revive"
 
 
 def edit_payment(save, cat, args):
@@ -590,7 +675,7 @@ def edit_mystery(save, cat, args):
     here = {n: m for n, m in state["effects"].items() if n in known}
     if any(m["isActive"] or m["stacks"] for m in here.values()) or any(v["perks"]["weatherPerks"] for v in data["actors"]["villagers"]) or any(n in json.dumps(state["scheduledToRemove"]) for n in here):
         stop("a mystery is at work right now", "wait until the storm is over, save, then come back")
-    note = lambda n, level: f"from hostility {level}, {known[n]['about']}"
+    note = lambda n, level: f"hostility {level}+  {known[n]['about']}"
     old = choose("🔮 storm mystery to give up", [(n, known[n]["title"], note(n, m["minHostility"])) for n, m in here.items()], args[0])
     price = known[old]["cost"]
     size = lambda n: "same size" if known[n]["cost"] == price else "milder" if known[n]["cost"] < price else "harsher"
@@ -636,7 +721,7 @@ def undo(start):
     return start
 
 
-EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery}
+EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "revive": edit_revive, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery}
 
 
 def main():
@@ -646,7 +731,7 @@ def main():
         print(__doc__.strip())
         sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
     what, start = args[0], "--no-start" not in flags
-    limit = {"blueprint-add": 1, "hunger": 1, "payment": 1, "trades": 0, "undo": 0}.get(what, 2)
+    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 0, "undo": 0}.get(what, 2)
     if len(args) - 1 > limit:
         stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
     close_game()
@@ -661,7 +746,11 @@ def main():
         if what == "trades":
             show_trades(save)
     if start and not TESTING:
-        subprocess.run([GAME, "start"])
+        try:
+            subprocess.run([GAME, "start"])
+        except KeyboardInterrupt:
+            print()
+            step("🎮", "stopped waiting for the game", "your edit is saved")
 
 
 try:

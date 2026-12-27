@@ -1,7 +1,7 @@
 #!/bin/zsh
 # fl ats game <start|stop|restart>: drives Against the Storm through highball and prints each step with its result.
 # highball's own running.json lists the game for a moment after its process dies, and a play then meets
-# «already running»: restart plays the moment both are clear, checked every 0.1 s.
+# «already running»: start plays the moment both are clear, checked every 0.1 s.
 set -uo pipefail
 zmodload zsh/datetime
 id=steam:1336490
@@ -42,6 +42,10 @@ stop() {
 
 start() {
   up && { step '🎮' 'already running' 'nothing to do'; return 0; }
+  if listed; then
+    step '🧹' 'waiting for highball to let go of the last run'
+    wait_for 15 free || { hb quit --keep-app; wait_for 30 free; } || { step '⚠️ ' 'highball still lists the game' 'quit highball, then try again'; return 1; }
+  fi
   step '▶️ ' 'launching Against the Storm' 'through highball'
   hb play $id || return
   step '⏳' 'waiting for the game process'
@@ -50,9 +54,7 @@ start() {
 }
 
 restart() {
-  stop || return
-  listed && { step '🧹' 'waiting for highball to let go of the game'; wait_for 30 free || { step '⚠️ ' 'highball still lists the game after 30 s'; return 1; }; }
-  start
+  stop && start
 }
 
 case ${1:-} in
