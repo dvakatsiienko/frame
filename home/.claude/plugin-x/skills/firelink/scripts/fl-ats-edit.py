@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""fl ats save-edit — change the current Against the Storm settlement by hand, no agent needed.
+"""fl ats edit — change the current Against the Storm settlement by hand, no agent needed.
 
-  save-edit blueprint   [old] [new]    swap an owned blueprint
-  save-edit blueprint-add [name]       add a blueprint, nothing given up
-  save-edit order       [old] [new]    swap an order's option, or a picked, unfinished order
-  save-edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
-  save-edit hunger      [species|all]  clear hunger
-  save-edit revive      [name]         bring back a villager who died, as a builder
-  save-edit payment     [name]         drop a payment you owe, for free
-  save-edit trades                     reroll the trade offers once, by the game's own odds
-  save-edit goods       [good] [n]     add goods to the main warehouse
-  save-edit mystery     [old] [new]    swap a storm mystery, each one explained in the list
-  save-edit free-moving                every building movable for free in this town, run again to switch it off
-  save-edit undo                       put back the save from before the last edit here
+  edit blueprint   [old] [new]    swap an owned blueprint
+  edit blueprint-add [name]       add a blueprint, nothing given up
+  edit order       [old] [new]    swap an order's option, or a picked, unfinished order
+  edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
+  edit hunger      [species|all]  clear hunger
+  edit revive      [name]         bring back a villager who died, as a builder
+  edit payment     [name]         drop a payment you owe, for free
+  edit trades                     reroll the trade offers once, by the game's own odds
+  edit goods       [good] [n]     add goods to the main warehouse
+  edit mystery     [old] [new]    swap a storm mystery, each one explained in the list
+  edit movable-buildings          every building movable for free in this town, run again to switch it off
+  edit undo                       put back the save from before the last edit here
   --no-start                           leave the game closed after
 
 A name left out opens a type-to-filter list. Names are the ones the game shows, typed loosely.
 Every run: the game is closed, the save is copied to ~/.local/share/fl-ats-backups/, written, read back.
 Game facts come from the decoded game in ~/.local/share/fl-dump/; FL_ATS_SAVE points at another save (tests).
-After any change here: python3 fl-ats-save-edit.test.py (a second, never touches the game).
+After any change here: python3 fl-ats-edit.test.py (a second, never touches the game).
 """
 import glob
 import hashlib
@@ -200,7 +200,7 @@ def catalog():
         stop("the decoded game data is missing", "ask a firelink thread to run dump-data.py and dump-wanted-goods.py")
     newest = max(dumps, key=os.path.getmtime)
     dump = os.path.dirname(os.path.dirname(newest))
-    cache = f"{SHARE}/fl-ats-save-edit/catalog-{os.path.basename(dump)}.json"
+    cache = f"{SHARE}/fl-ats-edit/catalog-{os.path.basename(dump)}.json"
     if not os.path.exists(cache) or os.path.getmtime(cache) < max(os.path.getmtime(newest), os.path.getmtime(__file__)):
         step("📚", "reading the game's names", "a few seconds, only after an update")
         os.makedirs(os.path.dirname(cache), exist_ok=True)
@@ -334,7 +334,7 @@ def replace_save(before, after, what):
     if open(SAVE, "rb").read() != before:
         stop("the game wrote the save meanwhile, nothing written", "run it again")
     now = time.time()
-    folder = f"{BACKUPS}/{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}.{int(now % 1 * 1000):03}-save-edit-{what}"
+    folder = f"{BACKUPS}/{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}.{int(now % 1 * 1000):03}-edit-{what}"
     os.makedirs(folder)
     with open(f"{folder}/Save.save", "wb") as f:
         f.write(before)
@@ -705,14 +705,14 @@ def edit_mystery(save, cat, args):
     return f"🔮 {known[old]['title']} → {known[new]['title']} ({size(new)})\n     {note(new, known[new]['level'])}", "mystery"
 
 
-def edit_free_moving(save, cat, args):
-    # the owners of the game's own «all buildings can be moved» effect; any entry turns it on (ConstructionService.CanBeMoved)
+def edit_movable_buildings(save, cat, args):
+    # the owners of the game's own «all buildings can be moved» effect; any entry turns it on (ConstructionService.CanBeMoved); ours is already in his saves, so its text never changes
     owners, ours = save.data["effects"]["movingAllBuildingsEnablers"], "firelink free moving"
     if ours in owners:
         owners.remove(ours)
-        return "🏗️ free moving off in this town", "free-moving"
+        return "🏗️ movable buildings off in this town", "movable-buildings"
     owners.append(ours)
-    return "🏗️ free moving on in this town\n     every building but the Ancient Hearth, no cost; a new town starts without it", "free-moving"
+    return "🏗️ movable buildings on in this town\n     every building but the Ancient Hearth, no cost; a new town starts without it", "movable-buildings"
 
 
 def show_trades(save):
@@ -726,7 +726,7 @@ def show_trades(save):
 
 
 def undo(start):
-    folders = [f for f in sorted(glob.glob(f"{BACKUPS}/*-save-edit-*"), reverse=True) if os.path.exists(f"{f}/after.sha") and not os.path.exists(f"{f}/undone")]
+    folders = [f for f in sorted(glob.glob(f"{BACKUPS}/*-edit-*"), reverse=True) if os.path.exists(f"{f}/after.sha") and not os.path.exists(f"{f}/undone")]
     folders = [f for f in folders if not f.endswith("-undo")]
     if not folders:
         stop("no edit to undo")
@@ -737,7 +737,7 @@ def undo(start):
     a, b = (json.loads(x.decode("utf-8-sig"))["conditions"] for x in (now, before))
     if (a["seed"], a["mapName"]) != (b["seed"], b["mapName"]):
         stop("the last edit was on another settlement, so its save can't come back here")
-    stamp, what = os.path.basename(folder).split("-save-edit-")
+    stamp, what = os.path.basename(folder).split("-edit-")
     when = time.strftime("%d %b %H:%M", time.strptime(stamp.split(".")[0], "%Y%m%d-%H%M%S"))
     text = f"⏪ undo: {what}, {when}"
     if hashlib.sha256(now).hexdigest() != open(f"{folder}/after.sha").read():
@@ -749,7 +749,7 @@ def undo(start):
     return start
 
 
-EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "revive": edit_revive, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery, "free-moving": edit_free_moving}
+EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "revive": edit_revive, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery, "movable-buildings": edit_movable_buildings}
 
 
 def main():
@@ -759,7 +759,7 @@ def main():
         print(__doc__.strip())
         sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
     what, start = args[0], "--no-start" not in flags
-    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 0, "free-moving": 0, "undo": 0}.get(what, 2)
+    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 0, "movable-buildings": 0, "undo": 0}.get(what, 2)
     if len(args) - 1 > limit:
         stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
     close_game()

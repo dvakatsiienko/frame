@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""what must hold before save-edit may touch a real save. run: python3 fl-ats-save-edit.test.py
+"""what must hold before fl ats edit may touch a real save. run: python3 fl-ats-edit.test.py
 a tiny made-up town in a temp folder; the game, highball and the real save are out of reach."""
 import contextlib
 import copy
@@ -12,10 +12,10 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-HOME = tempfile.mkdtemp(prefix="fl-save-edit.")
+HOME = tempfile.mkdtemp(prefix="fl-edit.")
 SAVE, BACKUPS = f"{HOME}/Save.save", f"{HOME}/backups"
 os.environ.update(FL_ATS_SAVE=SAVE, FL_ATS_BACKUPS=BACKUPS)
-spec = importlib.util.spec_from_file_location("edit", f"{HERE}/fl-ats-save-edit.py")
+spec = importlib.util.spec_from_file_location("edit", f"{HERE}/fl-ats-edit.py")
 edit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(edit)
 edit.GAME = "/usr/bin/false"
@@ -106,7 +106,7 @@ class SaveEdit(unittest.TestCase):
         self.change(200.0)
         kept = sorted(os.listdir(BACKUPS))
         self.assertEqual(len(kept), edit.KEEP)
-        self.assertTrue(kept[-1].endswith("-save-edit-goods"))
+        self.assertTrue(kept[-1].endswith("-edit-goods"))
         self.assertTrue(kept[0].startswith("20260113"))
 
     def test_revive_returns_a_free_fed_builder_and_changes_nobody_else(self):
@@ -123,12 +123,12 @@ class SaveEdit(unittest.TestCase):
         self.assertEqual((bea["perks"]["workplacePerks"], round(bea["perks"]["chanceForExtraProduction"], 6)), ([], 0.05))
         self.assertEqual(save.data["stats"]["deadVillagers"], 0)
 
-    def test_free_moving_off_leaves_the_games_own_switch(self):
+    def test_movable_buildings_off_leaves_the_games_own_switch(self):
         save = edit.Save()
         owners = save.data["effects"] = {"movingAllBuildingsEnablers": ["Levitating Monument"]}
-        edit.edit_free_moving(save, {}, [None, None])
+        edit.edit_movable_buildings(save, {}, [None, None])
         self.assertEqual(len(owners["movingAllBuildingsEnablers"]), 2)
-        edit.edit_free_moving(save, {}, [None, None])
+        edit.edit_movable_buildings(save, {}, [None, None])
         self.assertEqual(owners["movingAllBuildingsEnablers"], ["Levitating Monument"])
 
     def test_a_reroll_keeps_the_offers_he_accepted(self):
