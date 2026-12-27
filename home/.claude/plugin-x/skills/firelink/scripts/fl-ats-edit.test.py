@@ -131,6 +131,13 @@ class SaveEdit(unittest.TestCase):
         edit.edit_movable_buildings(save, {}, [None, None])
         self.assertEqual(owners["movingAllBuildingsEnablers"], ["Levitating Monument"])
 
+    def test_an_order_shows_the_variant_the_save_gets(self):
+        edit.ORDERS = f"{HOME}/orders.md"
+        with open(edit.ORDERS, "w") as f:
+            f.write("- **Rush** (`I TO Rush`, tier I/II, ⏱ 90.0 s to fail): [1] deliver 2 Clay | [6] deliver 5 Clay + open 1 glade → Clay 40 | Coal 15 ; Bat 2 , not on Bay\n")
+        order = edit.all_orders()["I TO Rush"]
+        self.assertEqual((order["sets"], order["asks"][1], order["tier"], order["seconds"], order["not_on"]), ([1, 6], "deliver 5 Clay + open 1 glade", ["I", "II"], 90.0, ["Bay"]))
+
     def test_a_reroll_keeps_the_offers_he_accepted(self):
         save = edit.Save()
         prices = {"Clay": 1.8, "Tea": 5.0, "Dye": 1.1, "[Packs] Pack of Provisions": 6.0, "[Valuable] Amber": 12.0}

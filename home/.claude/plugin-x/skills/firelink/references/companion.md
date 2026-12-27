@@ -10,7 +10,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 - anything bigger (a state, a «why», a comparison, several games) → the `x:research` skill: exa + parallel through `bun run --cwd ~/frame research:lanes <brief> <out>`, plus a `researcher` card as the source lane on the primary pages; the brief carries his context (`taste.md`, `rigs/setup.md`), the synthesis is cc's; out dir `~/.local/share/research-lanes/games/<date>-<slug>/`
 - a game he might play: the brief asks by name for trophies the game gives no way to track (🕵️ below)
 - firecrawl caps at about 15 fetches a research
-- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least (seed on first research); a game he might play: the file and the reply carry a «🕵️ track from day one» line, or «none found»
+- the result: one game → `games/<slug>/sources/<date>-<topic>.md` plus its `index.md` ▶ next; several games → `research/<date>-<topic>.md`; each game touched gets an `index.md` at least; its `engine:` and release date go in it and in the reply; a game he might play: the file and the reply carry a «🕵️ track from day one» line, or «none found»
 - the reply: verdict, three to five reasons, the file named; read-aloud shape (`references/docs.md`), which wins over `x:research`'s «each fact with its number and a link»: numbers yes, links and dates no
 
 ## judging sources
@@ -18,7 +18,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 - label each claim official, insider or rumour; an «official» article with no studio post behind it is a rumour
 - a conflict names both sides with their dates; decidable → ⚖️ with the pick and why, safe play first; not decidable → 🔎
 - wikis: wiki.gg first, fextralife for souls, fandom last; his in-game report beats every wiki
-- console mods and jailbreaks prove the hardware can; they are never his path
+- console mods and jailbreaks are never his path
 - 🏠 [dima 4 Oct 2026] every game named: the platform it was built for first and whether the others are ports, one line «🏠 native: ps4 → pc port», sourced or an inference, kept in its `index.md`; a strong signal, never a verdict
 - a «why hasn't X happened» answer ranks the reasons and marks each fact or inference
 - a number he will repeat (sales, a date, a version) gets one confirming page, else 🔎
@@ -36,7 +36,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
   - L games: «smooth, not turned off»: cut friction, keep the economy and progression; qol and grind-skipping moves welcome, never early overpowered builds or free-crafting presets
   - 🕵️ surprise trophies: flag each, warn him before he starts, a checklist from day one, named in 🚀 main and in the seed reply, or «none found» said plainly [dima 8 Nov 2026: «warn me upfront that some stuff have to be tracked right away»]
 - steps:
-  1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id with no list); and the engine: an `engine: <name> (<source>)` line under `status:` in `index.md`, read from a source, «unknown» said plainly (dima, 14 Dec: «identify the engine for each game I'm interested in»)
+  1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id); an `engine: <name> (<source>)` line under `status:` in `index.md`, «unknown» said plainly (dima, 14 Dec: «identify the engine for each game I'm interested in»); no folder → `<kb>/engines.md`
   2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns; no guide there → say so, never guess a url, and his paste (a .txt) is the fallback
   3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a, no tips, no cheats, no tools; L (sandbox, long): adds `platform.md` and one file per subject and a doc tab per topic
   4. his doc: 🚀 main (run-shaped requirements and settings first, then «🕵️ track from the start», missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif

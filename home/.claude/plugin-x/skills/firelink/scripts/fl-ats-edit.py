@@ -127,6 +127,25 @@ def penalty(effect, assets):
     }[kind]()
 
 
+def reward_words(own, title, about, amount, good):
+    """an order's reward the way he would say it; `good` = the good's title or None."""
+    if good and own.endswith("pm"):
+        return f"{amount} {good} a minute"
+    if good and re.search(r"\+\d+$", own):
+        return f"+{amount} {good} a batch"
+    if good:
+        return f"{amount} {good}"
+    if own.endswith("Blueprint"):
+        return f"{title} blueprint"
+    if m := re.match(r"NewRandomVillagers (\d+)$", own):
+        return f"{m[1]} new villagers"
+    if title.startswith("Group of "):
+        return f"{own.split()[-1]} {title.removeprefix('Group of ')}"
+    if m := re.match(r"(.+?)  ?\+(\d+)(?: \(Composite\))?$", own):
+        return f"{title} (+{m[2]} % in the {m[1]})" if "goods produced in the" in about or "Composite" in own else f"{title} (+{m[2]})"
+    return title
+
+
 def build_catalog(dump):
     text = json.load(open(f"{dump}/data/text/en.txt", encoding="utf-8-sig"))
     assets = {}
@@ -145,7 +164,7 @@ def build_catalog(dump):
         for kind, sample in (("per-minute", "Grain 3pm"), ("raw", "Berries +2"), ("newcomers", "NewNewcomersBonus_Random"), ("hooked", "Hostility for Sales")):
             if asset.get("m_Name") == sample and "rarity" in asset:
                 kinds[pointer(asset["m_Script"])] = kind
-    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "wanted": {}, "payments": {}, "titles": {}, "mysteries": {}}
+    out = {"buildings": {}, "cornerstones": {}, "goods": {}, "rewards": {}, "reward_titles": {}, "wanted": {}, "payments": {}, "titles": {}, "mysteries": {}}
     for asset in assets.values():
         own = asset.get("m_Name") or ""
         if own.startswith("BlueprintCollection"):
@@ -170,6 +189,10 @@ def build_catalog(dump):
                 }
         elif "rewards1" in asset:
             out["rewards"][own] = [[[name(pointer(r["effect"])), r["chance"]] for r in asset[k]] for k in ("rewards1", "rewards2", "rewards3")]
+            for e in (assets[pointer(r["effect"])] for k in ("rewards1", "rewards2", "rewards3") for r in asset[k]):
+                good = e.get("good") if isinstance(e.get("good"), dict) else {}
+                box = assets.get(pointer(good.get("good")))
+                out["reward_titles"][e["m_Name"]] = reward_words(e["m_Name"], named(e), words(e.get("description")), good.get("amount"), box and named(box))
         elif "wantedGoods" in asset:
             out["wanted"][own] = [name(pointer(g)) for g in asset["wantedGoods"]]
         if "seasonsToPay" in asset:
@@ -414,35 +437,19 @@ ORDER_LINE = re.compile(r"- \*\*(.+?)\*\* \(`(.+?)`, tier ([^,)]+)(.*?)\): (.*) 
 
 
 def all_orders():
-    """orders.md, one dict an order; `sets` = the difficulty flags of each variant."""
+    """orders.md, one dict an order; `sets` = the difficulty flag of each variant, `asks` = what it wants, both by the save's setIndex."""
     out = {}
     for line in open(ORDERS, encoding="utf-8"):
         m = ORDER_LINE.match(line)
         if not m:
             continue
         title, model, tier, flags, ask, rewards = m.groups()
-        diff = re.search(r" , diff ([\d/]+)", ask)
-        sets = [int(x) for x in diff.group(1).split("/")] if diff else []
-        vals = re.search(r" , vals (.*?)(?= , diff | , refs |$)", ask)
-        refs = re.search(r" , refs (.*)$", ask)
+        variants = [re.match(r"\[(\d+)\] (.*)$", x).groups() for x in ask.split(" | ")]
         out[model] = {
-            "title": title, "tier": tier.split("/"), "active": "inactive" not in flags, "seconds": float(limit[1]) if (limit := re.search(r"⏱ ([\d.]+) s", flags)) else 0, "sets": sets,
-            "ask": ask.split(" , ")[0], "vals": vals.group(1).split(", ") if vals else [], "refs": refs.group(1) if refs else "",
-            "not_on": rewards.partition(" , not on ")[2].split(", "),
+            "title": title, "tier": tier.split("/"), "active": "inactive" not in flags, "seconds": float(limit[1]) if (limit := re.search(r"⏱ ([\d.]+) s", flags)) else 0,
+            "sets": [int(flag) for flag, _ in variants], "asks": [text for _, text in variants], "not_on": rewards.partition(" , not on ")[2].split(", "),
         }
     return out
-
-
-def order_ask(order, index):
-    """what variant `index` asks for, in a few words."""
-    parts = [order["ask"]]
-    for val in order["vals"]:
-        key, _, numbers = val.rpartition(" ")
-        numbers = numbers.split("/")
-        number = numbers[index] if len(numbers) == len(order["sets"]) else numbers[0] if len(numbers) == 1 else ""
-        if key in ("amount", "minAmber", "valueInAmbers", "time") and number and float(number):
-            parts.append(f"{float(number):.0f}" + {"minAmber": "+ amber each", "valueInAmbers": " amber", "time": " s"}.get(key, ""))
-    return " ".join(parts) + (f", {order['refs']}" if order["refs"] else "")
 
 
 def clock(order):
@@ -482,7 +489,7 @@ def edit_order(save, cat, args):
         fits = [i for i, flag in enumerate(o["sets"]) if flag & order["difficulty"]]
         if fits and o["active"] and order["tierModel"] in o["tier"] and model not in used and biome not in o["not_on"] and model in cat["rewards"]:
             variants[model] = random.choice(fits)
-    rows = sorted(((m, title(m), clock(known[m]), order_ask(known[m], i)) for m, i in variants.items()), key=lambda r: r[1])
+    rows = sorted(((m, title(m), clock(known[m]), known[m]['asks'][i]) for m, i in variants.items()), key=lambda r: r[1])
     new = choose(f"📜 {old} →", timed_first(rows), args[1])
     rewards = [random.choices([r[0] for r in pool], [r[1] for r in pool])[0] for pool in cat["rewards"][new] if pool]
     pick = {"model": new, "setIndex": variants[new], "firstSeenTime": float(order["startTime"]), "failed": False, "rewards": rewards}
@@ -492,7 +499,7 @@ def edit_order(save, cat, args):
     else:
         pick["firstSeenTime"] = order["picks"][option]["firstSeenTime"]
         order["picks"][option] = pick
-    return f"📜 {old} → {title(new)}: {order_ask(known[new], variants[new])}{'  ' + clock(known[new]) if clock(known[new]) else ''}\n     rewards: {', '.join(rewards)}\n     open the orders in the game and pick it", "order"
+    return f"📜 {old} → {title(new)}: {known[new]['asks'][variants[new]]}{'  ' + clock(known[new]) if clock(known[new]) else ''}\n     rewards: {', '.join(cat['reward_titles'][r] for r in rewards)}\n     open the orders in the game and pick it", "order"
 
 
 def why_it_stays(save, cat, name):
