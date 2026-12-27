@@ -21,7 +21,7 @@ he judged the trophy-sys cover for his CV and liked everything but the cup. expl
 
 1. exploring and fun in front, no tryhard feel
 2. a stranger still understands at once that it is about playstation trophies
-3. it works for many people, each with their own trophies, not only for him
+3. it works for many people, each with their own trophies, not only for him: every visitor signs in and sees their own psn trophies (he confirmed it, 27 Dec)
 
 ## ideas so far
 
@@ -35,7 +35,6 @@ he judged the trophy-sys cover for his CV and liked everything but the cup. expl
 ## open questions for the grill
 
 - does the name stay TROPHY.SYS?
-- «multi-sign-in», read as «every visitor signs in and sees their own psn trophies»: asked him on 27 Dec
 - a hint at what he'd miss, without a spoiler: how much does it show, and when?
 - what does «done» mean for a game, if 100 % is not the goal?
 
