@@ -11,6 +11,7 @@
   save-edit trades                     reroll the trade offers once, by the game's own odds
   save-edit goods       [good] [n]     add goods to the main warehouse
   save-edit mystery     [old] [new]    swap a storm mystery, each one explained in the list
+  save-edit free-moving                every building movable for free in this town, run again to switch it off
   save-edit undo                       put back the save from before the last edit here
   --no-start                           leave the game closed after
 
@@ -704,6 +705,16 @@ def edit_mystery(save, cat, args):
     return f"🔮 {known[old]['title']} → {known[new]['title']} ({size(new)})\n     {note(new, known[new]['level'])}", "mystery"
 
 
+def edit_free_moving(save, cat, args):
+    # the owners of the game's own «all buildings can be moved» effect; any entry turns it on (ConstructionService.CanBeMoved)
+    owners, ours = save.data["effects"]["movingAllBuildingsEnablers"], "firelink free moving"
+    if ours in owners:
+        owners.remove(ours)
+        return "🏗️ free moving off in this town", "free-moving"
+    owners.append(ours)
+    return "🏗️ free moving on in this town\n     every building but the Ancient Hearth, no cost; a new town starts without it", "free-moving"
+
+
 def show_trades(save):
     for number, town in enumerate(save.data["trade"]["tradeTowns"], 1):
         print(f"\n  {BOLD}town {number}{OFF}  {GRAY}{town['faction'] or town['biome']}{OFF}")
@@ -738,7 +749,7 @@ def undo(start):
     return start
 
 
-EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "revive": edit_revive, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery}
+EDITS = {"blueprint": edit_blueprint, "blueprint-add": edit_blueprint_add, "order": edit_order, "cornerstone": edit_cornerstone, "hunger": edit_hunger, "revive": edit_revive, "payment": edit_payment, "trades": edit_trades, "goods": edit_goods, "mystery": edit_mystery, "free-moving": edit_free_moving}
 
 
 def main():
@@ -748,7 +759,7 @@ def main():
         print(__doc__.strip())
         sys.exit(0 if {"-h", "--help"} & set(flags) else 2)
     what, start = args[0], "--no-start" not in flags
-    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 0, "undo": 0}.get(what, 2)
+    limit = {"blueprint-add": 1, "hunger": 1, "revive": 1, "payment": 1, "trades": 0, "free-moving": 0, "undo": 0}.get(what, 2)
     if len(args) - 1 > limit:
         stop(f"{what} takes {limit or 'no'} name{'s' if limit != 1 else ''}", "a name with a space goes in quotes: \"small farm\"")
     close_game()

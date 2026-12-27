@@ -97,13 +97,13 @@ bun run --cwd ~/frame web-bot-blocked:fetch "<url>" --out ~/.local/share/web-bot
 
 facts about a game go to its home below, never into this skill.
 
-- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files (`taste`, `queue`, `journal`, `verdicts`, `scores`, `ids`), `rigs/`, `research/`
+- 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files, `rigs/`, `research/`
 - 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
 - 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
 - 🔥 `<kb>/rigs/` — what a side chore found: `runs/<game>.md` (vm tuning, numbers, open tries), routes and the rig in `vm-routes.md`
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
 - 💾 local saves — `~/Library/Application Support/HelloGames` (nms mac), `~/Library/Application Support/Steam` (mac steam), `~/.local/share/Hinterland` (the long dark), `~/.local/share/StardewValley`
-- 🍸 highball — the mac launcher that runs some windows steam games natively fast (60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic ; a write goes only through `fl` or `code/save/`. a game's file layout goes to its `index.md`. against the storm: `fl ats peek` (the last two saves) and `fl ats recipes` (recipe settings map to map, main menu only): [its page](references/against-the-storm-recipes.md)
-  - `fl ats save-edit`: his own swaps, hunger, rerolls; other edits → `<kb>/…/code/save/`
+- 🍸 highball — the mac launcher that runs some windows steam games natively fast (60–120 fps), not the steamac vm. each game keeps its windows saves and unity `Player.log` in the bottle: `~/Library/Application Support/Highball/bottles/Games/drive_c/users/dima/AppData/LocalLow/<studio>/<game>/`. read them read-only before guessing a mechanic; a write goes only through `fl` or `code/save/`. a game's file layout goes to its `index.md`. against the storm: `fl ats peek` (the last two saves) and `fl ats recipes` (recipe settings map to map, main menu only): [its page](references/against-the-storm-recipes.md)
+  - `fl ats save-edit`: his own edits (swaps, goods, revive, free moving, undo; bare, it lists them); the rest → `<kb>/games/against-the-storm/code/save/`
 - 🔥 `fl` (`scripts/fl.sh`) — dima's door to his hand-run game tools, one key a step; a new one joins it as a block, never an alias

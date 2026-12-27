@@ -123,6 +123,14 @@ class SaveEdit(unittest.TestCase):
         self.assertEqual((bea["perks"]["workplacePerks"], round(bea["perks"]["chanceForExtraProduction"], 6)), ([], 0.05))
         self.assertEqual(save.data["stats"]["deadVillagers"], 0)
 
+    def test_free_moving_off_leaves_the_games_own_switch(self):
+        save = edit.Save()
+        owners = save.data["effects"] = {"movingAllBuildingsEnablers": ["Levitating Monument"]}
+        edit.edit_free_moving(save, {}, [None, None])
+        self.assertEqual(len(owners["movingAllBuildingsEnablers"]), 2)
+        edit.edit_free_moving(save, {}, [None, None])
+        self.assertEqual(owners["movingAllBuildingsEnablers"], ["Levitating Monument"])
+
     def test_a_reroll_keeps_the_offers_he_accepted(self):
         save = edit.Save()
         prices = {"Clay": 1.8, "Tea": 5.0, "Dye": 1.1, "[Packs] Pack of Provisions": 6.0, "[Valuable] Amber": 12.0}
