@@ -6,7 +6,7 @@
   save-edit order       [old] [new]    swap an order's option, or a picked, unfinished order
   save-edit cornerstone [old] [new]    take one off, the game offers the new one as an extra pick
   save-edit hunger      [species|all]  clear hunger
-  save-edit revive      [name]         bring back a villager who died, as a free worker
+  save-edit revive      [name]         bring back a villager who died, as a builder
   save-edit payment     [name]         drop a payment you owe, for free
   save-edit trades                     reroll the trade offers once, by the game's own odds
   save-edit goods       [good] [n]     add goods to the main warehouse
@@ -580,12 +580,19 @@ def edit_revive(save, cat, args):
     rows = [(i, v["name"], f"{v['race']}, {v['profession']}, alive {ago(t)} before this save") for i, (v, t) in found.items()]
     who = choose("🌱 who to bring back", rows, args[0])
     gone = found[who][0]
-    # a free worker of the same species carries every effect the town has on right now, so the revived one is a copy of it
-    model = next((v for v in villagers if v["race"] == gone["race"] and v["profession"] == "Builder" and not v["workId"] and not v["perks"]["otherPerks"]), None)
+    # a living one of the same species carries every effect the town has on right now, so the revived one is a copy of it, job taken off
+    kin = [v for v in villagers if v["race"] == gone["race"] and not v["perks"]["otherPerks"] and not v["perks"]["workplaceGlobalPerks"] and set(v["perks"]["workplacePerks"]) <= {"Comfortable Job", "Proficiency"}]
+    model = min(kin, key=lambda v: (bool(v["workId"]), len(v["perks"]["workplacePerks"])), default=None)
     if not model:
-        stop(f"no free worker among the {gone['race']} to copy the town's effects from", "take one off a job in the game, save, then come back")
+        stop(f"no living {gone['race']} to copy the town's effects from", "take one off a job in the game, save, then come back")
     back = json.loads(json.dumps(model))
     back.update({k: gone[k] for k in ("id", "name", "isMale", "arrivalTime")})
+    perks = back["perks"]
+    if "Comfortable Job" in perks["workplacePerks"]:
+        back["resolveEffects"].pop("Comfortable Job", None)
+    if "Proficiency" in perks["workplacePerks"]:
+        perks["chanceForExtraProduction"] = max(0.0, round(perks["chanceForExtraProduction"] - 0.1, 6))
+    perks.update(workplacePerks=[], workplaceBuildingsPerks=[])
     for need in [n for n in back["needsfulfilled"] if n.endswith(" Housing")]:
         back["needsfulfilled"].remove(need)
         back["resolveEffects"].pop(f"{need} Effect", None)
@@ -593,6 +600,7 @@ def edit_revive(save, cat, args):
     back["resolveEffects"].pop("Hunger Penalty", None)
     # homeless and standing idle, as the game itself saves a builder with nothing to do; it finds a bed on load
     back.update(
+        profession="Builder", behaviour=5, workId=0, lastWorkId=0, workplaceIndex=-1,
         house=0, isHavingBreak=False, restProgress=0.0, isInTransition=False, isIdleStanding=True, isWorking=False,
         lastNeedsFulfillment=now, lastUpdate=now, lastIdleMove=now, lastActionStart=now, carriedGood={"name": "", "amount": 0},
         servedGoodRequest={"fromId": 0, "toId": 0, "good": {"name": None, "amount": 0}}, tasksIntStates={}, tasksStringStates={},
@@ -600,7 +608,7 @@ def edit_revive(save, cat, args):
     )
     villagers.insert(next((i for i, v in enumerate(villagers) if v["id"] > who), len(villagers)), back)
     data["stats"]["deadVillagers"] -= 1
-    return f"🌱 {gone['name']} is back ({gone['race']})\n     no job yet: put them to work in the game", "revive"
+    return f"🌱 {gone['name']} is back ({gone['race']}), as a builder", "revive"
 
 
 def edit_payment(save, cat, args):
