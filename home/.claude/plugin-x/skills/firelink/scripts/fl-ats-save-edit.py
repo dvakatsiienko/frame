@@ -17,6 +17,7 @@
 A name left out opens a type-to-filter list. Names are the ones the game shows, typed loosely.
 Every run: the game is closed, the save is copied to ~/.local/share/fl-ats-backups/, written, read back.
 Game facts come from the decoded game in ~/.local/share/fl-dump/; FL_ATS_SAVE points at another save (tests).
+After any change here: python3 fl-ats-save-edit.test.py (a second, never touches the game).
 """
 import glob
 import hashlib
@@ -39,6 +40,7 @@ spec.loader.exec_module(flr)
 
 SAVE = os.environ.get("FL_ATS_SAVE") or flr.SAVE
 TESTING = SAVE != flr.SAVE
+KEEP = 10  # backups, the rest go to the trash
 SHARE = os.path.expanduser("~/.local/share")
 BACKUPS = os.environ.get("FL_ATS_BACKUPS") or f"{SHARE}/fl-ats-backups"
 ORDERS = os.path.expanduser("~/projects/firelink/games/against-the-storm/orders.md")
@@ -321,6 +323,10 @@ class Save:
         replace_save(self.raw, out, what)
 
 
+def trash(folders):
+    subprocess.run(["/usr/bin/trash", *folders], check=False)
+
+
 def replace_save(before, after, what):
     if not TESTING and flr.game_running():
         stop("the game started meanwhile, nothing written")
@@ -340,6 +346,9 @@ def replace_save(before, after, what):
     if open(SAVE, "rb").read() != after:
         stop("the save didn't read back right", f"the old one is in {folder}")
     step("💾", "backed up", folder.replace(os.path.expanduser("~"), "~"))
+    old = sorted(glob.glob(f"{BACKUPS}/2*/"))[:-KEEP]
+    if old:
+        trash(old)
 
 
 def close_game():
@@ -761,8 +770,9 @@ def main():
             step("🎮", "stopped waiting for the game", "your edit is saved")
 
 
-try:
-    main()
-except KeyboardInterrupt:
-    print()
-    cancel()
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print()
+        cancel()

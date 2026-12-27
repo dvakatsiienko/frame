@@ -38,7 +38,7 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 - steps:
   1. the tracker: owned, platform, ps4 vs ps5 list (a never-launched psn game is a bare `CUSA` id with no list); and the engine: an `engine: <name> (<source>)` line under `status:` in `index.md`, read from a source, «unknown» said plainly (dima, 14 Dec: «identify the engine for each game I'm interested in»)
   2. the trophy truth: the psnprofiles guide with comments through the fetch (`WebSearch site:psnprofiles.com/guide <game>`), parsed into `trophies.md`; powerpyx for gaps; two lists (ps4, ps5) → name both and which one he earns; no guide there → say so, never guess a url, and his paste (a .txt) is the fallback
-  3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a, no tips, no cheats, no tools; L (sandbox, long): adds `platform.md`, `mechanics.md`, `economy.md` as needed and a doc tab per topic
+  3. size, proposed, he confirms in a word: S (linear): `index.md` + `trophies.md`, doc = 🚀 main + 🏆 trophies + 📬 q&a, no tips, no cheats, no tools; L (sandbox, long): adds `platform.md` and one file per subject and a doc tab per topic
   4. his doc: 🚀 main (run-shaped requirements and settings first, then «🕵️ track from the start», missables in order, tips), 🏆 trophies, 📬 q&a; its id onto the game's `doc:` line; remind him once to switch to serif
   5. `status: queued` or `playing`, `queue.md` updated, the reply: his doc link and a short pre-start brief
 
@@ -51,13 +51,13 @@ the procedures behind `SKILL.md` § 0. contents: research · judging sources · 
 3. his raw words → `games/<slug>/review-raw.md`, untouched; a full review groomed in his voice (`x:writing-for-humans`) → its own tab in `dima-games-scores`, plus a row in its 🏆 scores table (read first, his edits win): **game** bold, built for and played on, finished month, his score in % (a /10 ×10), verdict in his few words linked to the review tab; the same row in `scores.md`; while a game is still live (nms before platinum), the groomed review sits in a «dima's <game> review» tab of its doc and leaves with the export
 4. no finish date in his words → the tracker: the last story trophy's `earnedAt` (psn) or the completion achievement (steam); none → last played, said as such
 5. export every tab of his doc to `games/<slug>/doc/<NN>-<tab>.md` (`references/docs.md` § the tools); the doc is deleted by him, or by cc on his word only
-6. `games/<slug>/retro.md`: verdict and score, how it went, useful next time; `status: finished`, `doc:` line says deleted; `journal.md` a dated line; taste lessons (never the review) → `taste.md`; `queue.md`: the next pick moves up
+6. `games/<slug>/retro.md`: verdict and score, how it went, useful next time; `status: finished`, `doc:` line says deleted; `journal.md` a dated line; its save backups trashed on his word, its tools tidied; taste lessons (never the review) → `taste.md`; `queue.md`: the next pick moves up
 7. tails check: `rg -n '<doc id>' ~/projects/firelink -g '!games/<slug>/**' -g '!history/**'` prints nothing, and no root file calls the game «now»; his `play next.md` line is his to remove: one reminder in the closing reply
 8. the next pick: a landed standing game first (`queue.md`), else the what-next below
 
 ## what next
 
-his taste and every rule of how he queues games live in `<kb>/taste.md` and `<kb>/queue.md`, private; read both first.
+his taste and every rule of how he queues games live in `<kb>/taste.md` and `<kb>/queue.md`; read both first.
 
 1. both libraries through the tracker; recommend from what he owns unless he asks for buying ideas; «in his library» only when the tracker output shows it, platform named
 2. standing games in `queue.md` jump the queue
