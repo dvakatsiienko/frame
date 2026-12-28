@@ -19,7 +19,7 @@ the bar's default since 11 Dec (FRM-591); the older pills below sit behind setti
 - **shown tab** — its tab is the space's active one: a 36 px white card (raised), radius 9, 1.5 px ink edge (foreground), name near-black and semibold at 15 px, × shown, hugging its name up to 360 px, never shrunk
 - **other tab** — any other tab: a 36 px card on a pale ground (tab_closed), 1 px ink edge at 18 %, name near-black at 15 px, no ×, hugging its name up to 260 px, shrinks first
 - **hover on another tab** — pointer on it: a faint grey wash (hover); no × appears
-- **state strip** — at the card's left edge, the card's full height: 4 px in the thread's state colour (working sky blue and breathing, blocked orange, done leaf green), a 2 px grey line (idle) while it idles or holds no thread; the same strip as antenna's rows
+- **state strip** — at the card's left edge, the card's full height: 4 px in the thread's state colour (working sky blue and breathing, blocked orange, parked moonlight, idle_strip), a 2 px grey line (idle) while it holds no thread; the same strip as antenna's rows
 - **status hidden** — the tab status setting is off: no strip
 - **bar** — the glass (chrome) behind the cards, rounded 12, a faint line trout at its right end
 - **name too long** — little room: cut with «…», the whole name in the hover hint
@@ -49,9 +49,9 @@ shot: [tab-bar](states/tab-bar.png)
 - **unknown program** — no colour or no icon: a white square, empty or with a tinted glyph
 - **working** — the agent works: an 11 px dot at the top right in sky blue (working) with a 2 px pale grey rim. it does not move
 - **needs him** — the agent is blocked on him: the same dot in orange (blocked)
-- **done** — it finished while he looked away: the same dot in leaf green (done)
-- **idle agent** — an agent with nothing to do: no dot (looks the same as plain shell)
-- **plain shell** — no agent in the tab: no dot (looks the same as idle agent)
+- **done** — it finished while he looked away: the same dot in moonlight (idle_strip)
+- **idle agent** — an agent with nothing to do: the same dot in moonlight (looks the same as done)
+- **plain shell** — no agent in the tab: no dot
 - **another pane blocked** — a split tab where an unfocused pane needs him: not told. the dot shows the focused pane only
 - **status hidden** — the tab status setting is off: no tile and no dot, so the bar shows no status at all
 
@@ -92,10 +92,10 @@ shots: [antenna](states/antenna.png), [antenna-rail](states/antenna-rail.png)
 ### state strip
 shot: [antenna](states/antenna.png)
 - **working** — the thread's state file says working: 4 px sky blue (working), breathing from opacity 0.35 to 1 over 2 s
-- **waiting** — the state file says waiting: 4 px leaf green (done), still
+- **waiting** — the state file says waiting: 4 px pale blue (glide_wait), still
 - **blocked** — herdr reports a permission prompt, which wins over the state file: 4 px orange (blocked), still
-- **idle** — the state file says idle: a 2 px grey line (idle)
-- **unknown** — no facts read for the thread: the 2 px grey line (looks the same as idle). only the missing time tells them apart
+- **idle** — the state file says idle: 4 px moonlight (idle_strip), still
+- **unknown** — no facts read for the thread: the same moonlight (looks the same as idle). only the missing time tells them apart
 
 ### needs you
 shot: [antenna](states/antenna.png)
@@ -1123,7 +1123,7 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 14. send line: a good outcome and a failure. the same dark grey line.
 15. orbit card press: being saved, saved and seen by the read. given up, after its 30 s line, and open. a ticked steer box and an open one. added files before and after a tick.
 16. phases tick button: read by the thread and open. being saved and ticked.
-17. tab pill status dot: idle agent and plain shell. a blocked pane in a split tab is not shown.
+17. tab pill status dot: idle agent and done.
 18. slash menu: the picked row and the other rows, white on white.
 19. his reaction: can be taken off, and read by a turn.
 20. picture squares: being made, gone and unreadable. waiting picture in the quill: preview being made and preview failed.
@@ -1153,7 +1153,8 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 ## one colour, several meanings
 
 - **orange (blocked; until 11 Dec the accent too)** — read on 10 Dec: since the accent turned ink, every accent use below is ink, the blocked ones stay orange. the keyboard focus edge everywhere. his message's bubble, its ✓✓ read mark and his reaction chip. the fold line, the pick line and find's edges and matches. 🧠 and 🫙 below the warning and over it. a band button switched on, the 🔓 override, and ⛽ over the pace, both in the band and in the bottom band. a message not delivered. «Needs you», the ask card, and the blocked dot and bar in tabs, antenna, picker and peek. a pick on its way. the hold disc of send. a switch turned on. id pill, copy, picture and file hovers in orbit, and orbit's web link and error lines. a recording key cap and every refused or lost-word line in settings. the close button and its focus ring. the usage bar at any level. error and info toasts. a changed file (m). worktree errors, worktree «open», failed machine adds and warning cards. palette hits and the key list's keys. the picker's search box. answer 1 on hover. effort xhigh. a model row on its way.
-- **leaf green (done)** — antenna's waiting thread. finished while he looked away, in the tab dot, header dot, picker and peek. a success toast. effort medium on the model pill.
+- **moonlight (idle_strip)** — a parked thread's strip or dot in antenna, tabs, the tab picker and the chat's ledge, seen to finish or not.
+- **leaf green (done)** — finished while he looked away, in the header dot and peek. a success toast. effort medium on the model pill.
 - **sky blue (working)** — a working thread in antenna, tabs, picker and peek. glide's progress bar and its done ✓. the «you should know» note. 🐦‍🔥 near. a warning toast. a machine connecting.
 - **dark green (ansi2)** — ⛽ within the pace, in the band and in the bottom band. a note taken, joined, sending or sent. orbit's ticked edge. the phases' first step. the keep button. a new file (a) and added diff lines. a machine added.
 - **blue (ansi4)** — a message from another thread. a note waiting to join. orbit's replayed edge.

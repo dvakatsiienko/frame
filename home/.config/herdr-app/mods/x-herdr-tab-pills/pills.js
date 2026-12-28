@@ -25,21 +25,23 @@ const LOUDEST = [ 'blocked', 'stuck', 'working', 'waiting', 'done', 'idle' ];
 /**
  * what a tab's strip says: its thread's state, the same as antenna's row; `done`: herdr saw it finish while he looked
  * away, which no state file knows
- * @param {{ address?: string | null, status?: string | null }[]} threads the terminals the tab speaks for
+ * @param {{ address?: string | null, status?: string | null }[]} terminals the tab's; a plain shell has neither a pid
+ *   nor a status, so it says nothing
  * @param {unknown} published what `shared(THREADS_KEY)` holds
  * @param {Record<string, number> | null | undefined} pids address → pid
  * @param {number} now
- * @returns {string} `idle` for a tab with no thread
+ * @returns {string | null} null: no thread in it
  */
-export function tabState(threads, published, pids, now) {
-  const states = threads.map(({ address, status }) => {
+export function tabState(terminals, published, pids, now) {
+  const states = terminals.map(({ address, status }) => {
     const pid = address ? pids?.[ address ] : null;
+    if (pid == null && !status) return null;
     const state = threadState(published, pid, status, now);
 
     return state === 'idle' && status === 'done' ? 'done' : state;
   });
 
-  return LOUDEST.find((state) => states.includes(state)) ?? 'idle';
+  return LOUDEST.find((state) => states.includes(state)) ?? null;
 }
 
 /**

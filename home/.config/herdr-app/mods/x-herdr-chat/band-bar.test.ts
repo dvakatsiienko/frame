@@ -176,6 +176,26 @@ test('a hung thread’s ledge says since when it is stuck, with no shimmer', () 
   });
 });
 
+// FRM-808 exit 1: his antenna row and its chat's ledge say one thing of a parked thread
+test.each([
+  [ 'idle', 'idle' ],
+  [ 'waiting', null ],
+  [ 'working', 'working' ],
+  [ 'stuck', 'stuck' ],
+])('the ledge of a thread that is %s wears the strip of %s', (state, strip) => {
+  at.facts = { at: 1, threads: { '7': { since: 1, state } } };
+  const { bar } = createBand({
+    column:       () => 800,
+    isReduced:    () => false,
+    pid:          () => 7,
+    shownAddress: () => 't1',
+    turnBy:       () => 'his',
+    turnStart:    () => null,
+  }).drawn(1);
+  at.facts = null;
+  expect(bar.strip).toBe(strip);
+});
+
 describe('Stop says «still working» only of the turn it was pressed in', () => {
   /** the line 3 s after a press, `meanwhile` run 1 s after it */
   function lineAfter(meanwhile: (band: ReturnType<typeof createBand>) => void) {
