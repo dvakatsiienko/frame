@@ -11,7 +11,7 @@ type landedCommit struct {
 	branch, sha, tree string
 }
 
-// commit is `x lane commit`; under --push the sha it made goes to origin once the commit gave its turn back, so no peer waits out a push or its ci
+// commit is `x lane commit`; under --push the sha it made goes to origin once the commit gave its turn back, so no peer waits out a push; github's verdict is never waited for, `x lane push --wait-ci` reads it
 func commit(r *Run, args []string, flags Flags) (any, error) {
 	call, err := readCommitCall(args, flags)
 	if err != nil {
@@ -21,7 +21,7 @@ func commit(r *Run, args []string, flags Flags) (any, error) {
 	if !call.push || call.landed.sha == "" {
 		return done, err
 	}
-	again := "x lane push --wait-ci --apply"
+	again := "x lane push --apply"
 	if call.repo != "" {
 		again = "cd " + quote(call.landed.tree) + " && " + again
 	}
@@ -62,7 +62,7 @@ func pushCommit(r *Run, landed landedCommit, done ordered, again string) (any, e
 	if len(below) > 0 {
 		done = append(done, kv{"below", below})
 	}
-	pushed, err := pushSha(r, shaPush{branch: landed.branch, sha: landed.sha, from: from, waits: true, goodWithoutRun: true, ciStep: "github", again: again})
+	pushed, err := pushSha(r, shaPush{branch: landed.branch, sha: landed.sha, from: from, laterIsGood: true, again: again})
 	if pushed != nil {
 		done = append(done, kv{"pushed", pushed})
 	}

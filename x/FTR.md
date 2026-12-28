@@ -108,7 +108,7 @@
   - given the mod changed while its tests ran, then the second refusal is final and says so; a peer's commit meanwhile is only the new HEAD
   - given `--bump`, then the bump stays on the disk through the tests, so the bytes tested are the ones committed; any stop takes it back, a cut call while the tests run too, unless a peer's version of that manifest stands there or in HEAD by then; other fields changed meanwhile stay
   - given a cut `--bump` call, then only a commit this call itself made is named as standing, never a peer's of the same manifest
-- ⬜ `x lane commit --push` commits, pushes that sha and gives github's verdict in one call (FRM-786)
+- ⬜ `x lane commit --push` commits and pushes that sha in one call, and never waits for github's ci; `x lane push --wait-ci` reads the verdict (FRM-786)
   - given a peer that commits right after it, then the pushed sha is the one this call made; the commit's turn is given back before the push, and none is held in the wait for ci
   - given commits that stood unpushed below it, a peer's on main too, then they go with it and `below` names each
   - given a branch no open pull request holds, or an origin off github, then it exits 0 and says that no ci runs

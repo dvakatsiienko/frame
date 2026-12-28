@@ -157,7 +157,7 @@
           "type": "boolean"
         },
         "push": {
-          "description": "then push the sha this call made and wait for github's verdict: exit 0 green or no ci for it, 1 red or not pushed, 3 no answer; not with --dry, nor on a main that deploys",
+          "description": "then push the sha this call made, never waiting for github's ci (x lane push --wait-ci reads it); not with --dry, nor on a main that deploys",
           "type": "boolean"
         },
         "repo": {
@@ -187,8 +187,7 @@
         "owed-tests",
         "refresh",
         "push",
-        "verify",
-        "github"
+        "verify"
       ],
       "touches": [
         "the installed plugins and the plugin cache under --bump on main, through claude plugin marketplace update and update",
