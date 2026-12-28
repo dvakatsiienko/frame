@@ -15,6 +15,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then antenna and orbit draw 🐦‍⬛, 🐦‍🔥 and 🙋‍♂️ as one glyph (shot 1416)
 - ⬜ the tab bar draws each tab as a card (x-herdr-tab-pills, FRM-635, FRM-591)
   - given x-herdr-tab-pills is placed in a layout's top bar (iTrout)
+  - and with no space, a space with no tab, or his last thread closed, the bar stands at its height with the trout and its line and no tab in it (FRM-798:W1)
   - then the bar opens with the itrout banner, the window buttons over its rounded left end; a click on the banner opens our picker
   - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, a thin grey line while it idles, breathing while it works), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
   - and every card is 36 px tall and hugs its name, 15 px words; the shown card wears a 1.5 px ink edge on white and stays whole up to 360 px; the others sit on a pale ground with a faint edge, each at most 260 px, and cut their names when room runs out, with no scroll and no «more» menu; a hovered one takes a faint wash
