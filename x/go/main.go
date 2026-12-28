@@ -148,9 +148,13 @@ func logLevel() log.Level {
 func main() {
 	dropShimGC()
 	code := execute(os.Args[1:])
-	if code == exits["ok"] && len(execAfterTrace) > 0 {
-		err := syscall.Exec(execAfterTrace[0], append([]string{"zsh"}, execAfterTrace[1:]...), os.Environ())
-		fmt.Fprintln(os.Stderr, "x: zsh did not start:", err)
+	if start := execAfterTrace; code == exits["ok"] && start != nil {
+		err := os.Chdir(start.folder)
+		if err == nil {
+			_ = os.Setenv("PWD", start.folder)
+			err = syscall.Exec(start.argv[0], append([]string{"claude"}, start.argv[1:]...), os.Environ())
+		}
+		fmt.Fprintln(os.Stderr, "x: the thread did not start:", err)
 		code = exits["failed"]
 	}
 	os.Exit(code)

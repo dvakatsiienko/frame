@@ -9,7 +9,6 @@ const FRAME = join(import.meta.dirname, '../../../../../..');
 const DOORS = [
   '_clio/script/clio-start.sh',
   '_clio/script/clio-revive.sh',
-  'home/.config/zsh-custom/aliases.zsh',
   'home/.claude/plugin-x/skills/herdr/SKILL.md',
 ];
 
