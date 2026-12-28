@@ -83,7 +83,7 @@ export function createMessageList(deps) {
   const at = createPlace();
   /** the right-click menu on a message (slice 7) */
   const messageMenu = createMessageMenu();
-  /** the words he selected, which the menu copies (FRM-699) */
+  /** the words he selected, for a note */
   const selections = createSelections();
   /**
    * text views whose words he let go, `<row id>#<block>`: they keep their markdown until his press ends, or a redraw
@@ -629,7 +629,11 @@ export function createMessageList(deps) {
   }
 
   /** a message off the screen holds no selection */
-  const keepDrawn = () => selections.keep(new Set(drawnKeys), Date.now());
+  const keepDrawn = () => {
+    selections.keep(new Set(drawnKeys), Date.now());
+    const triple = tripled.current();
+    if (triple && !drawnKeys.includes(triple.key)) tripled.clear();
+  };
 
   /**
    * the messages near the view have their text views ready; after the draw, where a view may be made
@@ -853,9 +857,9 @@ export function createMessageList(deps) {
     tripleRefusal() {
       const triple = tripled.current();
       const row = items?.rowOf(items.keys.indexOf(triple?.key ?? ''));
-      if (!triple || !row || row.isWaiting || !drawnKeys.includes(triple.key))
-        return null;
+      if (!triple || !row || !drawnKeys.includes(triple.key)) return null;
       if (row.kind !== 'mine' && row.kind !== 'reply') return null;
+      if (row.isWaiting) return 'this message still waits, no note on it yet';
 
       return tripledAt(triple) ? null : refusalOf(triple.source);
     },

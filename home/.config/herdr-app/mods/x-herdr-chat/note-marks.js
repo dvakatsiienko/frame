@@ -1,7 +1,7 @@
 // where the words of each note stand in its message as drawn now: a reply that grew or took an earlier page's text still
 // shows them, words that are gone or could be either of two places show none and the note stays
 
-import { toneOf } from './note-states.js';
+import { partsNow, toneOf } from './note-states.js';
 import { withoutPathLinks } from './path-links.js';
 import { tint } from './tint.js';
 
@@ -44,17 +44,6 @@ function partRange(part, sources) {
     : -1;
   if (start >= 0 && sources[ part.block ]?.startsWith(part.source))
     return { block: part.block, end: start + words.length, start };
-  // a note on his message from when it was one text view: its place counts through the paragraphs, two line breaks apart
-  if (start >= 0 && !part.block && sources.join('\n\n') === part.source) {
-    let from = 0;
-
-    for (const [ block, source ] of sources.entries()) {
-      const at = start - from;
-      if (at >= 0 && at + words.length <= source.length)
-        return { block, end: at + words.length, start: at };
-      from += source.length + 2;
-    }
-  }
   const found = foundIn(sources, words);
   if (found.length) return found.length === 1 ? (found[ 0 ] ?? null) : null;
   // a path in the words may be a link by now: found in the words as drawn, painted over the link's markup too
@@ -112,7 +101,7 @@ function linkedRange(range, source) {
 export const noteMarks = (notes, sources) =>
   notes
     .flatMap((note) =>
-      note.passage.parts.flatMap((part) => {
+      partsNow(note.passage).flatMap((part) => {
         const range = partRange(part, sources);
 
         return range ? [{ ...range, id: note.id, tone: toneOf(note) }] : [];

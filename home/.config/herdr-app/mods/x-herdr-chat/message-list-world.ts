@@ -546,6 +546,11 @@ export function createWindow(
         cx,
       );
     },
+    /** a message of his the thread has not got yet */
+    waits(id: string) {
+      rows = rows.map((r) => (r.id === id ? { ...r, isWaiting: true } : r));
+      isDirty = true;
+    },
     /** a row's next version, its words as given, drawn as `look` says */
     version(id: string, text: string, look?: 'fold') {
       rows = rows.map((r) =>

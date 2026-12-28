@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { drawnBlocks } from './drawn.js';
 import { noteMarks } from './note-marks.js';
+import { isOverlapping } from './note-states.js';
 
 const row = (kind: string, text: string, more = {}) =>
   ({ id: 'a', kind, text, ...more }) as never;
@@ -21,18 +22,54 @@ describe('the markdown a row draws', () => {
     ]);
   });
 
-  test('a note from when his message was one text view marks its own paragraph', () => {
+  describe('a note from when his message was one text view', () => {
     const source = 'yes and no\n\nno and yes';
-    const part = {
-      block: 0,
-      range: { end: 22, start: 19 },
-      source,
-      words: 'yes',
-    };
-    const note = { id: 'n', passage: { parts: [ part ] }, state: 'waiting' };
-    expect(noteMarks([ note ] as never, source.split('\n\n'))).toMatchObject([
-      { block: 1, end: 10, start: 7 },
-    ]);
+    const mine = { id: 'a', kind: 'mine' };
+    const passage = (start: number, end: number) => ({
+      parts: [
+        {
+          block: 0,
+          range: { end, start },
+          source,
+          words: source.slice(start, end),
+        },
+      ],
+      row: mine,
+    });
+
+    test.each([
+      [ 'its own paragraph', [ 19, 22 ], [{ block: 1, end: 10, start: 7 }]],
+      [
+        'both paragraphs it was dragged over',
+        [ 4, 14 ],
+        [
+          { block: 0, end: 10, start: 4 },
+          { block: 1, end: 2, start: 0 },
+        ],
+      ],
+    ] as const)('marks %s', (_what, [ start, end ], marks) => {
+      const note = { id: 'n', passage: passage(start, end), state: 'waiting' };
+      expect(noteMarks([ note ] as never, source.split('\n\n'))).toMatchObject(
+        marks,
+      );
+    });
+
+    test('is found again by the same words in their paragraph', () => {
+      const now = (block: number, start: number, end: number) => ({
+        parts: [
+          {
+            block,
+            range:  { end, start },
+            source: source.split('\n\n')[ block ],
+            words:  'x',
+          },
+        ],
+        row: mine,
+      });
+      const had = passage(19, 22) as never;
+      expect(isOverlapping(had, now(1, 7, 10) as never)).toBe(true);
+      expect(isOverlapping(had, now(0, 0, 3) as never)).toBe(false);
+    });
   });
 
   test('a reply is its blocks: code in its fence, a file link as its name, a ribbon not drawn', () => {

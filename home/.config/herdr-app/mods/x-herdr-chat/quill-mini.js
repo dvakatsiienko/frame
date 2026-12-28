@@ -59,6 +59,8 @@ const FIRST_HEIGHT = 130;
 const F6_REPEAT_MS = 200;
 const F6_FIRST_REPEAT_MS = 140;
 const F6_HAND_MS = 50;
+// why F6 opened nothing, read in one look
+const REFUSAL_MS = 4000;
 const MOTION = {
   duration: MINI_MOTION_MS,
   easing:   /** @type {const} */ ('ease-out'),
@@ -109,6 +111,7 @@ export function noteWord(note, isRefused) {
  * @param {(id: string) => number} deps.back how many replies stand below a message
  * @param {(id: string, back: number, cx: Context) => Promise<string | null>} deps.sendNote why it did not go
  * @param {(note: string, cx: Context) => void} deps.say the chat's line under the quill
+ * @param {(note: string, ms: number, cx: Context) => void} deps.flash the same line, gone by itself
  * @param {() => string | null} deps.tripleRefusal why the triple click standing now takes no note, null with none
  * @param {(cx: Context) => void} deps.settle the shown thread's notes stand by its state
  * @param {() => boolean} deps.isIdle the shown thread runs no turn: a hot grade wakes it, and the join button reads 🛎️
@@ -303,7 +306,7 @@ export function createQuillMini(deps) {
       const now = selected();
       if (now) return show(now, cx);
       const refusal = deps.tripleRefusal();
-      if (refusal) deps.say(refusal, cx);
+      if (refusal) deps.flash(refusal, REFUSAL_MS, cx);
     };
     if (gap < F6_FIRST_REPEAT_MS || gap >= F6_REPEAT_MS) return act(cx);
     pendingF6 = cx.timer.after(F6_HAND_MS, (later) => {

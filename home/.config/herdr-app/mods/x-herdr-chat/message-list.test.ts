@@ -586,6 +586,15 @@ describe('the words a note is written on', () => {
       expect(w.tripleRefusal()).toBe(why);
     });
 
+    test('is none on a message that still waits, and says why', () => {
+      const { first, w } = rested();
+      w.waits(first);
+      w.run(40);
+      w.triple(first);
+      expect(w.selectedAt(Date.now())).toBeNull();
+      expect(w.tripleRefusal()).toMatch(/still waits/);
+    });
+
     // FRM-723:W41: the newest reply's version rises all the time, and the click found nothing
     test('stays while its message’s version moves and its words do not', () => {
       const { first, w } = rested();
@@ -632,7 +641,26 @@ describe('the words a note is written on', () => {
       w.scroll(-900);
       w.run(40);
       expect(w.selectedAt(Date.now())).toBeNull();
+      // back on screen, nothing is lit
+      w.scroll(900);
+      w.run(40);
+      expect(w.selectedAt(Date.now())).toBeNull();
     });
+
+    test.each([
+      [ 'left', null ],
+      [ 'right', 'the written source' ],
+    ] as const)(
+      'after a %s press outside the list quotes %j',
+      (button, quoted) => {
+        const { first, w } = rested();
+        w.triple(first);
+        w.outsideDown(button);
+        expect(w.selectedAt(Date.now())?.passage.parts[ 0 ]?.words ?? null).toBe(
+          quoted,
+        );
+      },
+    );
 
     test('quotes nothing once its message’s fold leaves it out', () => {
       const { first, w } = rested();

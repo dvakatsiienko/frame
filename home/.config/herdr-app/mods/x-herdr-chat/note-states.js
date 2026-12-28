@@ -407,13 +407,43 @@ function isSharing(p, q, isSameRow) {
 }
 
 /**
+ * a passage's parts by the text views drawn now: a note made while his message was one text view goes to its paragraphs,
+ * which typed.js puts a blank line apart
+ * @param {Passage} passage @returns {Part[]}
+ */
+export const partsNow = ({ parts, row }) =>
+  row.kind === 'mine'
+    ? parts.flatMap((part) => {
+        const { range, source } = part;
+        if (!range || !source.includes('\n\n')) return [ part ];
+        let from = 0;
+
+        return source.split('\n\n').flatMap((paragraph, block) => {
+          const start = Math.max(range.start - from, 0);
+          const end = Math.min(range.end - from, paragraph.length);
+          from += paragraph.length + 2;
+          if (start >= end) return [];
+
+          return [
+            {
+              block,
+              range:  { end, start },
+              source: paragraph,
+              words:  paragraph.slice(start, end),
+            },
+          ];
+        });
+      })
+    : parts;
+
+/**
  * two passages share a character of one message; a row an older page joined has that page's text before its own
  * @param {Passage} a @param {Passage} b @param {(id: string) => string} [rowOf] the row that holds a message's line now
  */
 export const isOverlapping = (a, b, rowOf = (id) => id) =>
   rowOf(a.row.id) === rowOf(b.row.id) &&
-  a.parts.some((p) =>
-    b.parts.some((q) => {
+  partsNow(a).some((p) =>
+    partsNow(b).some((q) => {
       const isSameRow = a.row.id === b.row.id;
 
       return (!isSameRow || p.block === q.block) && isSharing(p, q, isSameRow);

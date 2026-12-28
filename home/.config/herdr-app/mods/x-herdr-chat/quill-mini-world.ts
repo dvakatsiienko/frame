@@ -129,6 +129,7 @@ export function world(kept = new Map<string, string>()) {
     room:          () => ({ height: 600, width: 800 }),
     rowOf:         (id: string) => now.rowOf(id),
     store,
+    flash:         (note: string) => said.chat.push(note),
     say:           (note: string | null) => said.chat.push(note),
     tripleRefusal: () => now.tripleRefusal,
     sendNote:      async (id: string) => {

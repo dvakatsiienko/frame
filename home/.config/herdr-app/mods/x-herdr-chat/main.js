@@ -320,6 +320,7 @@ export default class Chat extends View {
   /** the box a note is written in, over the list */
   quillMini = createQuillMini({
     back:        (id) => this.repliesUnder(id),
+    flash:       (note, ms, cx) => this.flashNote(note, cx, ms),
     focusQuill:  (isSending) => this.quill.focus(isSending),
     isIdle:      () => this.band.isIdle(),
     notes:       this.notes,
