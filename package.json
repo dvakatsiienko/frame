@@ -106,6 +106,8 @@
     "fleet-chrome:tab": "bun script/fleet-chrome-tab.ts",
     "gate:test-gate-tools": "bun script/turbo-test.ts gate:test-gate-tools 'script/lib/{gate-queue,gate-queue-order,gate-queue-order-wrapped,gate-queue-line,gate-queue-cpu,test-vm-go,test-vm-go-leg,test-cpu-budget,test-commit,index-run,suites-in-clean-clone,git-slim}.test.ts'",
     "gate:test-rest": "bun script/turbo-test.ts gate:test-rest",
+    "gate:test-hooks": "bun script/turbo-test.ts gate:test-hooks 'home/.claude/shelf/hooks/**/*.test.ts' 'home/.claude/plugin-x/skills/crew-adviser/**/*.test.ts' 'script/lib/{memory-load-rule-lazy,clio-watch,reply-check,memory-load-agents-md,crow-start}.test.ts'",
+    "gate:test-folders": "bun script/turbo-test.ts gate:test-folders '{design,shelf-ledger,hotkeys}/**/*.test.ts' 'import/raycast/extensions/x-ray/**/*.test.ts' 'schedule/jobs/{x-cc-otel,x-changedetector}/**/*.test.ts' '_tilde/script/**/*.test.ts' 'home/.claude/plugin-x/skills/notes/scripts/**/*.test.ts' 'recipes/nurture-memory/scripts/memory-lint.test.ts' 'x/cli-census.test.ts'",
     "turbo": "bash script/turbo.sh",
     "gate:test-x-go": "bash script/turbo-go.sh x-go",
     "gate:test-sline": "bash script/turbo-go.sh sline",

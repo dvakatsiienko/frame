@@ -19,10 +19,14 @@ test('with herdr gone the last way back lights the screens itself, an older one 
     writeFileSync(join(dir, name), `#!/bin/sh\n${ body }\n`);
     chmodSync(join(dir, name), 0o755);
   };
-  fake('sleep', 'exec /bin/sleep 0.3');
+  // a call's limit, its `sleep 3`, stays long enough for a full Mac to start the call it would end
+  fake(
+    'sleep',
+    'case $1 in 3) exec /bin/sleep 1.5 ;; *) exec /bin/sleep 0.3 ;; esac',
+  );
   fake(
     'betterdisplaycli',
-    `echo "$*" >> "${ log }"; case "$*" in "set --soft"*=stubborn) echo x >> "${ log }.no"; [ "$(grep -c x "${ log }.no")" -gt 2 ] ;; *=hangs) exec /bin/sleep 20 ;; "get --hardwareBrightness --UUID=mute") exit 1 ;; "get --hardwareBrightness --UUID="[dw][ai]*) echo 0.0 ;; get*) echo 0.5 ;; esac`,
+    `echo "$*" >> "${ log }"; case "$*" in "set --soft"*=stubborn) echo x >> "${ log }.no"; [ "$(grep -c x "${ log }.no")" -gt 2 ] ;; *=hangs) [ -e "${ log }.hung" ] && echo 0.5 && exit; : > "${ log }.hung"; exec /bin/sleep 20 ;; "get --hardwareBrightness --UUID=mute") exit 1 ;; "get --hardwareBrightness --UUID="[dw][ai]*) echo 0.0 ;; get*) echo 0.5 ;; esac`,
   );
   const env = { ...process.env, PATH: `${ dir }:${ process.env.PATH }` };
   const screens = [

@@ -39,7 +39,8 @@ export function pathsByCommit(shas: readonly string[]) {
   return paths;
 }
 
-// prose, the pocket and memory reach no suite, since the commit ran the tests that read memory; bar the few a suite reads as data
+// prose, the pocket and memory leaves reach no suite, since the commit ran the tests that read memory; bar what a suite reads as data,
+// the rules and the skills with it
 export function withoutProse(
   root: string,
   turbo: ReturnType<typeof turboAt>,

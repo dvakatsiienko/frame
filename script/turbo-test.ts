@@ -1,6 +1,6 @@
 // one push task's tests, on bun: a task runs the test files its package.json script names, `gate:test-rest` every other file
 // (script/lib/turbo-tasks.ts); the run takes an empty HOME and CI=1 itself, so a run by hand stores no green this mac's own
-// files made, and it refuses with a version turbo keys on unset (FRM-740)
+// files made, and it refuses with a runner's version unset (FRM-740)
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

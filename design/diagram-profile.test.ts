@@ -5,17 +5,16 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { runScript } from './lib/run.ts';
 
-const isPluginInstalled = existsSync(
-  join(homedir(), '.claude/plugins/cache/diagram-design/diagram-design'),
-);
+// the two files of diagram-design 2.6.279 the script reads, as the plugin ships them
+const plugin = join(import.meta.dirname, 'fixtures/diagram-design');
 
-describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
+describe('design:diagram-profile', () => {
   const setup = () => {
     const root = mkdtempSync(join(tmpdir(), 'diagram-profile-test-'));
     const appDir = join(root, 'chords');
@@ -28,6 +27,8 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
         appDir,
         '--profiles-dir',
         profilesDir,
+        '--plugin-dir',
+        plugin,
         ...extra,
       ]);
 
@@ -42,8 +43,19 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
     const profile = readFileSync(profilePath, 'utf8');
     expect(status).toBe(0);
     expect(profile.match(/<!-- diagram-design-profile/g)).toHaveLength(1);
-    expect(profile).toMatch(/\| `paper` \|.*`#f8f9fb`/);
-    expect(profile).toMatch(/\| `ink` \|.*`#171a20`/);
+    expect(rolesOf(profile)).toEqual([
+      'accent #1753d9 #3b7bff',
+      'accent-tint rgba(23,83,217,0.08) rgba(59,123,255,0.1)',
+      'ink #171a20 #f8f9fb',
+      'ink-strong #ffffff #ffffff',
+      'link #1753d9 #3b7bff',
+      'muted #5b6170 #7c8496',
+      'paper #f8f9fb #171a20',
+      'paper-2 #eceef2 #25272d',
+      'rule rgba(23,26,32,0.12) rgba(248,249,251,0.12)',
+      'rule-solid rgba(23,26,32,0.25) rgba(248,249,251,0.25)',
+      'soft #5b6170 #7c8496',
+    ]);
     expect(profile).toMatch(/\| `sublabel` \| IBM Plex Mono \|/);
     expect(readFileSync(join(appDir, '.diagram-design'), 'utf8')).toBe(
       'profile: chords\n',
@@ -101,3 +113,14 @@ describe.skipIf(!isPluginInstalled)('design:diagram-profile', () => {
     expect(run('--slug', 'default').status).toBe(2);
   });
 });
+
+// each role with its light and its dark value
+function rolesOf(profile: string) {
+  return [
+    ...profile.matchAll(
+      /^\| `([a-z0-9-]+)` \|[^|]*\| `([^`]+)`[^|]*\| `([^`]+)`/gm,
+    ),
+  ]
+    .map(([ , ...cells ]) => cells.join(' '))
+    .sort();
+}
