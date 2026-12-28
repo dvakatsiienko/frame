@@ -202,7 +202,7 @@ async function isParkOver(
   const isStanding = (n: HangNote) =>
     typeof n === 'string' ||
     (n.kind === 'lane-rests'
-      ? rests?.some((l) => l.lane === n.lane)
+      ? rests?.some((l) => l.lane === n.lane && l.since > 0)
       : toldRules.some((key) => {
           const [ rule, sid ] = key.split('|');
 
@@ -377,7 +377,8 @@ export async function hangNotesGivenBack(
 }
 type WatcherStatus = {
   deliver?:   unknown;
-  rests?:     { lane: string }[];
+  // `since` 0: worked on again, kept only for when main last heard it waits on dima
+  rests?:     { lane: string; since: number }[];
   rows?:      { sid: string; state: string }[];
   stamp?:     unknown;
   toldRules?: string[];

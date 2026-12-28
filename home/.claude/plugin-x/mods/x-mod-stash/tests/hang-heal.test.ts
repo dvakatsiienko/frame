@@ -27,7 +27,7 @@ async function mainClio($: Engine, on: Parameters<typeof session>[ 1 ]) {
     stamp = s.clock.now(),
     toldRules: string[] = [],
     rows: { sid: string; state: string }[] = [],
-    rests: { lane: string }[] = [],
+    rests: { lane: string; since: number }[] = [],
   ) => {
     s.files.set(
       `${ HANG_DIR }/status.json`,
@@ -236,14 +236,23 @@ test('a lane at rest outlives a pace park beside its member’s own line, one wo
     event(1, 'clio-main', { at, ...PARKED[ 0 ] }),
     lane(2, 'mods'),
     lane(3, 'cli'),
+    lane(4, 'speak'),
   ];
-  const now = (rests: { lane: string }[]) =>
+  const now = (rests: { lane: string; since: number }[]) =>
     s.watcher(true, lines, undefined, standing(), [], rests);
-  now([{ lane: 'mods' }, { lane: 'cli' }]);
+  now([
+    { lane: 'mods', since: at + 1 },
+    { lane: 'cli', since: at + 1 },
+    { lane: 'speak', since: at + 1 },
+  ]);
   await s.clock.advance(4_000);
   await s.clock.advance(4_000);
   s.store.set(RUNG, { resetsAt: at, rung: 'park-over' });
-  now([{ lane: 'mods' }]);
+  // the watcher keeps «cli» for the day after it told it waits on dima
+  now([
+    { lane: 'mods', since: at + 1 },
+    { lane: 'cli', since: 0 },
+  ]);
   await s.clock.advance(4_000);
   await s.clock.advance(4_000);
   expect(s.sent.filter((t) => t.startsWith('🩺'))).toEqual([
