@@ -1,12 +1,13 @@
 ---
 id: PK-537
 title: 'crow: her tip for dima gets a place in herdr, one short line in the bottom bar'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-28T18:59:57Z'
-updated_date: '2026-12-28T19:00:12Z'
+updated_date: '2026-12-28T19:18:17Z'
 field_updated_at:
-  content: '2026-12-28T19:00:12.035Z'
+  content: '2026-12-28T19:18:17.469Z'
+  status: '2026-12-28T19:18:17.469Z'
 labels:
   - s
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 33000
 workflow_history:
   - at: '2026-12-28T19:00:00Z'
     status: open
+  - at: '2026-12-28T19:18:17Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -30,4 +34,9 @@ PK-537:W6 (2026-12-28 20:57, dima, o13 steer): or crow raises orbit asks with he
 PK-537:W7 (2026-12-28 20:57, dima, o13 steer): let's try the status bar at the bottom, or propose your takes on a better place in our UI. ❓
 
 clio, 28 Dec 20:59: proposed to him: one short line in the bottom bar between the fish and the numbers (about 110 letters fit), a click opens a card with the whole tip, selectable; crow writes short ones and fewer (36 today, median 285 letters). his tick on o13 starts the shaping. x-mod-stash reads her notes file whole, 4.9 MB, past cc's limit since 16 Dec: read its end, a failed read says so; no herdr mod draws the tip today
+
+PK-537:W8 (2026-12-28 21:15, dima, on «one short line from crow, only her newest one from today; when she has nothing, the bar stays as calm as now»): and make it look beautiful.
+
+ticket: FRM-809
+close: shaped and signed as FRM-809, its eight wishes stand there
 <!-- SECTION:NOTES:END -->
