@@ -29,7 +29,14 @@ vi.mock('gpui-base', () => ({
   h_flex:   element,
   v_flex:   element,
 }));
-vi.stubGlobal('window', { paint_path: element });
+const painted: unknown[] = [];
+vi.stubGlobal('window', {
+  paint_path: (path: unknown, color: unknown) => {
+    painted.push(color);
+
+    return element(path);
+  },
+});
 const { byId } = await import('../_shared/herdr-fakes.ts');
 const { createBand } = await import('./band-view.js');
 
@@ -174,6 +181,42 @@ test('a hung thread’s ledge says since when it is stuck, with no shimmer', () 
     isWorking: false,
     line:      '⚠️ stuck since 14:05',
   });
+});
+
+// FRM-808 exit 1: his antenna row and its chat's ledge say one thing of a parked thread
+test.each([
+  [ 'idle', 'moon' ],
+  [ 'waiting', 'grey' ],
+  [ 'blocked', 'grey' ],
+  [ 'working', 'blue' ],
+  [ 'stuck', 'red' ],
+])('the ledge of a thread that is %s wears a %s strip', (state, color) => {
+  at.facts = { at: 1, threads: { '7': { since: 1, state } } };
+  // herdr alone tells a block
+  at.status = state === 'blocked' ? 'blocked' : 'working';
+  const band = createBand({
+    column:       () => 800,
+    isReduced:    () => false,
+    pid:          () => 7,
+    shownAddress: () => 't1',
+    turnBy:       () => 'his',
+    turnStart:    () => null,
+  });
+  const { bar } = band.drawn(1);
+  at.facts = null;
+  at.status = 'working';
+  painted.length = 0;
+  band.bar(bar, [], {
+    ansi1:       'red',
+    band_ground: '#f1f0f7',
+    foreground:  '#000000',
+    idle:        'grey',
+    blocked:     'orange',
+    glide_wait:  'pale',
+    idle_strip:  'moon',
+    working:     'blue',
+  } as never);
+  expect(painted).toEqual([ color ]);
 });
 
 describe('Stop says «still working» only of the turn it was pressed in', () => {

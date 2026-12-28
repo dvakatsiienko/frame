@@ -9,10 +9,15 @@ const at = vi.hoisted(() => ({
   /** what herdr tells of any terminal */
   hc:       null as { code: number; stdout: string } | null,
   opened:   [] as { props: { closeAsk: Record<string, string> } }[],
+  /** the colours painted, a card's strip each, in order */
+  painted:  [] as unknown[],
   /** the tabs drawn, by their pill's id, in order */
   pills:    [] as string[],
   ran:      [] as unknown[][],
   shared:   new Map<string, unknown>(),
+  /** herdr's status by pane; one left out is a plain shell */
+  status:   {} as Record<string, string>,
+  theme:    {},
   waiting:  [] as ((cx: unknown) => void)[],
 }));
 const { element } = await vi.hoisted(async () => {
@@ -39,7 +44,13 @@ vi.mock('gpui-base', () => ({
   h_flex:    element,
   v_flex:    element,
 }));
-vi.stubGlobal('window', { paint_path: element });
+vi.stubGlobal('window', {
+  paint_path: (path: unknown, color: unknown) => {
+    at.painted.push(color);
+
+    return element(path);
+  },
+});
 vi.mock('herdr', () => ({
   closeOverlay: vi.fn(),
   focused:      () => at.focused,
@@ -59,6 +70,7 @@ vi.mock('herdr', () => ({
       name:     null,
       pane,
       program:  { agent: true, name: 'Claude Code' },
+      status:   at.status[ pane as string ] ?? null,
       tab,
       terminal: `t-${ pane }`,
     })),
@@ -79,9 +91,10 @@ vi.mock('herdr', () => ({
       ],
     },
   ],
-  theme:       () => ({}),
+  theme:       () => at.theme,
   watchFolder: () => new Promise(() => {}),
 }));
+const { all } = await import('../_shared/herdr-fakes.ts');
 const { default: TabPills } = await import('./main.js');
 const { CLOSE_PRESS } = await import('./close-press.js');
 const { askEnd } = await import('./pills.js');
@@ -115,6 +128,8 @@ beforeEach(() => {
   at.commands.length = 0;
   at.focused = { pane: 'p-tbB', tab: 'tbB' };
   at.shared.clear();
+  at.status = {};
+  at.theme = {};
   askEnd();
 });
 
@@ -260,4 +275,46 @@ test('⇧⌘W asks about the focused pane, and does nothing while the tray holds
   expect(at.commands.length).toBeGreaterThan(1);
   expect(at.opened).toHaveLength(1);
   expect(at.ran).toEqual([]);
+});
+
+// FRM-808 exits 1 and 2
+test.each([
+  [ 'a parked thread, unseen', { 'p-tbA': 'done' }, [ 'moon', 'grey' ]],
+  [ 'a plain shell', {}, [ 'grey', 'grey' ]],
+  [
+    'a split, the focused thread parked, the other at work',
+    { 'p-split': 'working', 'p-tbB': 'idle' },
+    [ 'grey', 'blue' ],
+  ],
+])(
+  'a card’s strip tells its tab’s loudest thread: %s',
+  (_what, status, says) => {
+    at.active = true;
+    at.status = status;
+    at.theme = {
+      done:       'green',
+      idle:       'grey',
+      idle_strip: 'moon',
+      working:    'blue',
+    };
+    const view = bar();
+    at.painted.length = 0;
+    view.render(cx as never);
+    expect(at.painted).toEqual(says);
+  },
+);
+
+test('a pill’s dot wears its thread’s colour, a plain shell none', () => {
+  at.active = true;
+  at.theme = { idle: 'grey', idle_strip: 'moon' };
+  const view = bar();
+  view.tabLook = 'pills';
+  const dots = (status: string) => {
+    at.status = { 'p-tbA': status };
+
+    return all(view.render(cx as never))
+      .filter((drawn) => drawn.value('w') === 11)
+      .map((drawn) => drawn.value('bg'));
+  };
+  expect([ dots('idle'), dots('done') ]).toEqual([[ 'moon' ], [ 'moon' ]]);
 });
