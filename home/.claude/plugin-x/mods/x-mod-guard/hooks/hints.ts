@@ -206,7 +206,11 @@ export async function bashHints(
 
     return await onceHints(
       $,
-      hints(command, cwd, { ...ctx, isForeground }),
+      hints(command, cwd, {
+        ...ctx,
+        isCard: agentId !== undefined,
+        isForeground,
+      }),
       agentId,
     );
   } catch {
