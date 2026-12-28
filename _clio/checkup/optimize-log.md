@@ -11,5 +11,12 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 ## 2026-12-28 · optimize-lost-time, the count alone (15:08 to 15:15)
 - did: 30 days, 158,459 calls, counted by the script; the top causes opened over 14 days
 - found: 191 h in tools; foreground waits with a sleep, about 16 h in 14 days of main threads; 924 of 7,260 orbit calls refused in 30 days, about half of the 14-day ones for a text over its length
-- went to: proposed to dima, his pick waits
+- then: three readers over 24 to 28 Dec (15:22 to 15:28), about 800k tokens of context; rounds sent back, foreground checks and polling lead
+- went to: FRM-804, five fixes; the sixth, clio answers before her notes, done 15:36
+- proven: —
+
+## 2026-12-28 · junk code, Speak and the CV site (15:32 to 15:41)
+- did: a mess hunt at bytes 41423ce8, four readers and a doubter over five deletions, about 915k tokens of context
+- found: 41 finds, 14 printed; one deletion of five was wrong, his planned highlight needs it
+- went to: asked, one ticket for the bytes lane on his tick
 - proven: —
