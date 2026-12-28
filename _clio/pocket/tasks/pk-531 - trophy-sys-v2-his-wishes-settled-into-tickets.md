@@ -4,10 +4,10 @@ title: 'trophy-sys v2: his wishes settled into tickets'
 status: done
 assignee: []
 created_date: '2026-12-28T09:19:37Z'
-updated_date: '2026-12-28T10:02:31Z'
+updated_date: '2026-12-28T10:02:42Z'
 field_updated_at:
-  content: '2026-12-28T10:02:31.734Z'
   status: '2026-12-28T10:02:31.734Z'
+  content: '2026-12-28T10:02:42.736Z'
 labels:
   - m
 dependencies: []
@@ -31,4 +31,6 @@ raw drop (2026-12-28 inbox, dima): from 🕊️ duet, 27 dec: dima's wishes for 
 
 ticket: BYT-86
 close: his wishes stand as BYT-86:W4 to W14 with the open questions for the grill; the page itself stays in the studio
+
+close: PK-531:W1 moved to BYT-86, its wish block
 <!-- SECTION:NOTES:END -->
