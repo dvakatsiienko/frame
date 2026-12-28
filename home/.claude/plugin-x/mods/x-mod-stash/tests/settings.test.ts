@@ -68,8 +68,8 @@ async function band($: Engine) {
   });
 }
 
-const hasBoardButton = async (ui: Awaited<ReturnType<typeof band>>) =>
-  (await ui.find({ key: 'board', type: 'Button' })) !== undefined;
+const hasDeckButton = async (ui: Awaited<ReturnType<typeof band>>) =>
+  (await ui.find({ key: 'deck', type: 'Button' })) !== undefined;
 
 // the 🎛️ pane, mounted once per test (a second mount of the same requestId throws)
 const pane = ($: Engine) =>
@@ -96,8 +96,8 @@ test('🎛️ opens the settings pane: a switch per part, grouped under its mod'
   expect([
     opened.includes('stash-settings'),
     (await view.find({ text: 'stash · band', type: 'Text' }))?.text,
-    (await view.find({ key: 'part:stash.board', type: 'Button' }))?.text,
-  ]).toEqual([ true, 'stash · band', '🚦 board button' ]);
+    (await view.find({ key: 'part:stash.deck', type: 'Button' }))?.text,
+  ]).toEqual([ true, 'stash · band', '🚦 deck button' ]);
 });
 
 test('the band draws no settings of its own', async ($, on) => {
@@ -105,7 +105,7 @@ test('the band draws no settings of its own', async ($, on) => {
   const ui = await band($);
   await ui.press({ key: 'settings' });
   expect([
-    await ui.find({ key: 'part:stash.board' }),
+    await ui.find({ key: 'part:stash.deck' }),
     await ui.find({ key: 'compact-at' }),
   ]).toEqual([ undefined, undefined ]);
 });
@@ -116,21 +116,21 @@ test('a shown part is an accent button, a hidden one dim, with no shown or hidde
   const view = await pane($);
   const look = async () => {
     const b = await view.find({
-      key:  'part:stash.board',
+      key:  'part:stash.deck',
       type: 'Button',
     });
     const row = await view.find({
-      key:  'settings:row:stash.board',
+      key:  'settings:row:stash.deck',
       type: 'Box',
     });
 
     return [ b?.props.variant, b?.props.dimColor, row?.text ];
   };
   const before = await look();
-  await view.press({ key: 'part:stash.board' });
+  await view.press({ key: 'part:stash.deck' });
   expect([ before, await look() ]).toEqual([
-    [ 'primary', undefined, '🚦 board button' ],
-    [ undefined, true, '🚦 board button' ],
+    [ 'primary', undefined, '🚦 deck button' ],
+    [ undefined, true, '🚦 deck button' ],
   ]);
 });
 
@@ -155,32 +155,66 @@ test('a second 🎛️ press closes the pane and leaves no transcript rows', asy
   );
 });
 
-test('hiding the 🚦 board switch takes its button off the band and saves the switch', async ($, on) => {
+test('hiding the 🚦 deck switch takes its button off the band and saves the switch', async ($, on) => {
   const { store } = world(on);
   const ui = await band($);
   const view = await pane($);
-  await view.press({ key: 'part:stash.board' });
-  expect([ await hasBoardButton(ui), store.get('shown') ]).toEqual([
+  await view.press({ key: 'part:stash.deck' });
+  expect([ await hasDeckButton(ui), store.get('shown') ]).toEqual([
     false,
-    { 'stash.board': false },
+    { 'stash.board': false, 'stash.deck': false },
   ]);
+});
+
+// FRM-802: a thread on the version before the rename knows «stash.board» alone and writes the map back whole
+for (const [ how, shown, isDrawn ] of [
+  [ 'the old name alone', { 'stash.board': false }, false ],
+  [ 'the new name alone', { 'stash.deck': false }, false ],
+  [
+    'an old thread that hid it later',
+    { 'stash.board': false, 'stash.deck': true },
+    false,
+  ],
+  [
+    'an old thread that brought it back later',
+    { 'stash.board': true, 'stash.deck': false },
+    true,
+  ],
+] as const)
+  test(`the 🚦 button reads ${ how }`, async ($, on) => {
+    const { store } = world(on);
+    store.set('shown', shown);
+    expect(await hasDeckButton(await band($))).toBe(isDrawn);
+  });
+
+test('another switch flipped here carries an old thread’s 🚦 to both names', async ($, on) => {
+  const { store } = world(on);
+  await band($);
+  const view = await pane($);
+  store.set('shown', { 'stash.board': false, 'stash.deck': true });
+  await view.press({ key: 'part:stash.pace' });
+  expect(store.get('shown')).toEqual({
+    'stash.board': false,
+    'stash.deck':  false,
+    'stash.pace':  false,
+  });
 });
 
 test('a switch another session saved shows here after one poll', async ($, on) => {
   const { clock, store } = world(on);
   const ui = await band($);
-  store.set('shown', { 'stash.board': false });
+  store.set('shown', { 'stash.deck': false });
   await clock.advance(4000);
-  expect(await hasBoardButton(ui)).toBe(false);
+  expect(await hasDeckButton(ui)).toBe(false);
 });
 
 test('one flip back brings the 🚦 button again', async ($, on) => {
   const { store } = world(on);
-  store.set('shown', { 'stash.board': false });
+  store.set('shown', { 'stash.deck': false });
   const ui = await band($);
   const view = await pane($);
-  await view.press({ key: 'part:stash.board' });
-  expect(await hasBoardButton(ui)).toBe(true);
+  await view.press({ key: 'part:stash.deck' });
+  expect(await hasDeckButton(ui)).toBe(true);
 });
 
 // each band part: drawn by default, gone one poll after another session hides it
@@ -188,7 +222,7 @@ const BAND_PARTS: [string, { key?: string; text?: RegExp }][] = [
   [ 'stash.wait', { text: /^🔭 / }],
   [ 'stash.hot', { key: 'hot' }],
   [ 'stash.afk', { key: 'afk' }],
-  [ 'stash.board', { key: 'board' }],
+  [ 'stash.deck', { key: 'deck' }],
 ];
 
 for (const [ part, query ] of BAND_PARTS)
@@ -209,8 +243,8 @@ for (const [ part, query ] of BAND_PARTS)
 
 test('a switch saved before the session starts holds from its first draw', async ($, on) => {
   const { store } = world(on);
-  store.set('shown', { 'stash.board': false });
-  expect(await hasBoardButton(await band($))).toBe(false);
+  store.set('shown', { 'stash.deck': false });
+  expect(await hasDeckButton(await band($))).toBe(false);
 });
 
 test("a flip keeps another session's switch it has not polled yet", async ($, on) => {
@@ -218,9 +252,10 @@ test("a flip keeps another session's switch it has not polled yet", async ($, on
   await band($);
   const view = await pane($);
   store.set('shown', { 'stash.pace': false });
-  await view.press({ key: 'part:stash.board' });
+  await view.press({ key: 'part:stash.deck' });
   expect(store.get('shown')).toEqual({
     'stash.board': false,
+    'stash.deck':  false,
     'stash.pace':  false,
   });
 });
@@ -239,7 +274,7 @@ test('the pane holds no cut row', async ($, on) => {
 for (const [ key, before, after ] of [
   [ 'breathe', undefined, false ],
   [ 'breath-preview', undefined, true ],
-  [ 'board-colour', undefined, true ],
+  [ 'deck-colour', undefined, true ],
   [ 'guard-silent', undefined, true ],
   [ 'quiet-ask', undefined, false ],
   [ 'quiet-done', undefined, false ],
@@ -325,7 +360,7 @@ test('🎛️ lays its cards in two columns, the bars, quiet comms and the conte
     'row',
     [
       'settings:stash · band',
-      'settings:stash · board',
+      'settings:stash · deck',
       'settings:stash · replies',
       'settings:knobs',
       'settings:bars',
@@ -597,9 +632,9 @@ test('a stored assumed switch loads and writes back without it', async ($, on) =
   await band($);
   const view = await pane($);
   const row = await view.find({ key: 'part:stash.assumed', type: 'Button' });
-  await view.press({ key: 'part:stash.board' });
+  await view.press({ key: 'part:stash.deck' });
   expect([ row, store.get('shown') ]).toEqual([
     undefined,
-    { 'stash.board': false },
+    { 'stash.board': false, 'stash.deck': false },
   ]);
 });

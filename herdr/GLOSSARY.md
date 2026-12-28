@@ -13,7 +13,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **block** — short for herdr layout block; one block holds one mod, and where a part sits is the layout's alone (HRD-0001)
 - **thread** — one Claude Code session running in a herdr terminal
 - **Chat view** — a thread drawn as a conversation by x-herdr-chat; the view dima lives in
-- **Terminal view** — the same thread as its raw terminal, where cc's own band and board draw
+- **Terminal view** — the same thread as its raw terminal, where cc's own band and deck draw
 - **dock** — the stack under the Chat view's log, inside x-herdr-chat: the band on top, the quill, the ledge under it
 - **band** — the dock's top card: the thread's meters (5-hour window, context, weekly use); not cc's own band, the row cc draws in the Terminal view
 - **jellyfish** — the blue mark riding ⛽'s bar where the 5-hour pace stands (T8)
@@ -58,7 +58,7 @@ the words `herdr/FTR.md` and our herdr mods use, each defined once (dima settled
 - **reply-grade** — a note with dima's 👍🏼 or 👎🏼 lit (FRM-630): its words are the why, and clio folds it into the comms log as a case
 - **level** — how soon a 👎🏼 is fixed, the comms log's three (FRM-722): **halt** (the default) at the halt, **siesta** at the next pause, **hot** the turn it lands; a siesta or hot grade names it in its line, its join row and the grades file, and a hot one wakes an idle thread
 - **press** — dima's tick, replay or untick on an ask, one record each in orbit (`createPresses`) until the thread's shelf shows it
-- **ask** — an ask a thread put in orbit (and on cc's own board); a **tick** (🛎️) accepts it, a **replay** (🔁) sends it back with his steer
+- **ask** — an ask a thread put in orbit (and on cc's own deck); a **tick** (🛎️) accepts it, a **replay** (🔁) sends it back with his steer
 - **look card** — an ask opening «look:» (a 👀 before it allowed), a thread's request that dima looks at a finished change
 - **test card** — 🧪, an ask opening «test:» (a 🧪 before it allowed); «try …» alone is a plain ask; a thread's request that dima tries what it cannot test itself
 - **card emoji, card colour** — the emoji and the theme colour a look card or a test card draws with, his «🪐 orbit cards» rows in settings; 👀 and 🧪 in the board's pink and green by default, his colour once he picks another

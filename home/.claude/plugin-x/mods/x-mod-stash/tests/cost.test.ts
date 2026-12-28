@@ -7,7 +7,7 @@ const HITS = [
   'how many tokens does a lane burn?',
   'is the cache still warm',
   'what does a cached read cost',
-  'ctx cost of the board',
+  'ctx cost of the deck',
   'the context costs of a handoff',
   'opus pricing',
   'price per MTok',

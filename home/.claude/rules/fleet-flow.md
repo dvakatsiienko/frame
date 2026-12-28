@@ -15,7 +15,7 @@ member's own orbit ask.
 - **clio**
   - talks to dima and every member
   - hears from all
-  - lands as: the board in dima's tab
+  - lands as: the deck in dima's tab
 - **🪽 wing** — clio in a second thread: talks to dima, the main and any member its chore needs; lands as: its tab, a closing report to the main at its halt, then main archives it
 - **🪼 tilde** — the lane coordinator beside every side or quick lane
   - talks to clio and its lanes' members, never to dima unasked

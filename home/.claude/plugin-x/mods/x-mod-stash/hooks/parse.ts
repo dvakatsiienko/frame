@@ -284,7 +284,7 @@ export type BackgroundTask = {
   state?:      'done' | 'failed';
 };
 
-// every background task the session still waits on, by its own name or description: the board's row lists them all (dima's o75)
+// every background task the session still waits on, by its own name or description: the deck's row lists them all (dima's o75)
 export function backgroundWaits(
   all: readonly BackgroundTask[] | undefined,
 ): string[] {

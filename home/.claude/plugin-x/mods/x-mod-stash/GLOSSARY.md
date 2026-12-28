@@ -1,12 +1,12 @@
 # x-mod-stash
 
-dima's command center: one row above the prompt that every live cc session shares, and the fleet board.
+dima's command center: one row above the prompt that every live cc session shares, and the fleet deck.
 
 ## Language
 
 **Stash**:
 The shared row and the one store behind it; every feature below lives in it.
-_Avoid_: deck, band, dock
+_Avoid_: band, dock
 
 **Ask**:
 An open question a session put to dima through orbit's tool: its title (the topic), its body (what is asked and the fact that decides), its pick, its area, its ask origin and a hidden note, live until the session resolves it; a ticked one resolves «as ticked» or «changed: <what>».
@@ -29,15 +29,15 @@ The word a resolve gives an ask («landed», «dropped: superseded by o58»): th
 _Avoid_: reason, status
 
 **Steer**:
-The one line dima types on the board — on an ask or a glide step; it goes out with its tick (or ↩️) and its field clears once it has.
+The one line dima types on the deck — on an ask or a glide step; it goes out with its tick (or ↩️) and its field clears once it has.
 _Avoid_: note (that is a session's hidden note), comment, reply
 
 **Orbit** 🪐:
-One session's own list of asks to dima, in the board; he rings 🛎️ tick (order up: tick the pick), sends 🔁 replay (another round) or steers an ask, and the marked ones join his next prompt, or the running turn. Replaced the reply-parsed ask list.
+One session's own list of asks to dima, in the deck; he rings 🛎️ tick (order up: tick the pick), sends 🔁 replay (another round) or steers an ask, and the marked ones join his next prompt, or the running turn. Replaced the reply-parsed ask list.
 _Avoid_: asks box, wfyb, inbox
 
 **Phases** 🌔:
-The session's next moves, at most 7 (🎛️ shows 5 to 7), kept live in the board by the session itself; each leads with a moon that fills by nearness, 🌕 now to 🌑 last.
+The session's next moves, at most 7 (🎛️ shows 5 to 7), kept live in the deck by the session itself; each leads with a moon that fills by nearness, 🌕 now to 🌑 last.
 _Avoid_: planned actions, next block, todo
 
 **Lane**:
@@ -45,7 +45,7 @@ One piece of fleet work clio runs, its whole scope as 1–7 plain steps (any cou
 _Avoid_: project, run
 
 **Glide** 🛼:
-A lane's progress card on every board: its steps in order, done ones kept, the current marked, its members' asks beneath; kept in one shelf file, written by the lane's coordinator (🦉 clio, 🪼 tilde or a wing) through orbit op `glide`, drawn until a siesta ends it; a card past seven steps draws the current one with its neighbours and says «4–8 of 11».
+A lane's progress card on every deck: its steps in order, done ones kept, the current marked, its members' asks beneath; kept in one shelf file, written by the lane's coordinator (🦉 clio, 🪼 tilde or a wing) through orbit op `glide`, drawn until a siesta ends it; a card past seven steps draws the current one with its neighbours and says «4–8 of 11».
 _Avoid_: lane tracker, lane card
 
 **Plan step**:
@@ -65,16 +65,16 @@ Dima's away switch; while on, every session's prompt carries an away note.
 _Avoid_: away mode, shift presence
 
 
-**Board**:
-The `/board` pane: every live session, its state as cc wrote it, what it waits on, and its facts.
-_Avoid_: dock, roster, dashboard
+**Deck**:
+The `/deck` pane: every live session, its state as cc wrote it, what it waits on, and its facts.
+_Avoid_: board, dock, roster, dashboard
 
-**Board colour**:
-The colour MVP on the board, flipped by the 🎛️ `🎨 board colour` switch, off by default; it tints only what a word already says.
+**Deck colour**:
+The colour MVP on the deck, flipped by the 🎛️ `🎨 deck colour` switch, off by default; it tints only what a word already says.
 _Avoid_: theme, palette mode
 
 **Cooling**:
-An idle session 30 minutes or more past its last turn, its prompt cache nearing the hour it lives; its board time reads amber from 30, red from 45.
+An idle session 30 minutes or more past its last turn, its prompt cache nearing the hour it lives; its deck time reads amber from 30, red from 45.
 _Avoid_: stale, warm, cold
 
 **Cold**:
@@ -82,7 +82,7 @@ A thread between two turns whose prompt cache is gone: its last turn or keep-hot
 _Avoid_: dead, asleep, parked
 
 **Palette**:
-The board's one colour table every card reads: ok, warn, hot, dim, accent, and the ctx meter's calm.
+The deck's one colour table every card reads: ok, warn, hot, dim, accent, and the ctx meter's calm.
 _Avoid_: theme, colours
 
 **Meter**:
@@ -151,7 +151,7 @@ The block a reply ends with while 🪐 orbit is switched off: the line «⏳ wai
 _Avoid_: ⏳ block, wfyb
 
 **Wait**:
-What a session is blocked on, from the `🔭` line that ends its last reply; on the board it sits right of the row's name, absent when the reply has none.
+What a session is blocked on, from the `🔭` line that ends its last reply; on the deck it sits right of the row's name, absent when the reply has none.
 _Avoid_: blocker, status, watch
 
 **Fleet word**:
@@ -159,7 +159,7 @@ A word of the fleet's own vocabulary that prints bold, its badge glued on: **✨
 _Avoid_: keyword, vibe word
 
 **Second wind**:
-A refresh asked of one session from a board's 🐦‍🔥 button: the session finishes its step, writes its handoff, names it through orbit's `op second-wind`, and the mod compacts onto that handoff and ingests it; its states are asked 🥚, writing ✍️, refreshing 🌀, cancelled, refused 🛑 (work started after «pending: none»), and stopped ⚠️ (the compact or its ingest was refused, the handoff still in the store).
+A refresh asked of one session from a deck's 🐦‍🔥 button: the session finishes its step, writes its handoff, names it through orbit's `op second-wind`, and the mod compacts onto that handoff and ingests it; its states are asked 🥚, writing ✍️, refreshing 🌀, cancelled, refused 🛑 (work started after «pending: none»), and stopped ⚠️ (the compact or its ingest was refused, the handoff still in the store).
 
 **Second-wind store**:
 `~/.claude/shelf/second-wind.json`, the one file that holds the five wind texts, each beside its default, and the applied second wind values; this mod alone writes it, any app reads it, and a text is edited through `pnpm mods:set second-wind-text` or herdr's settings.

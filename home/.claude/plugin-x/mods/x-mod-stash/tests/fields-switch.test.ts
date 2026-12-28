@@ -9,8 +9,8 @@ import {
 } from './orbit-helpers.ts';
 import {
   add,
-  type Board,
-  board,
+  type Deck,
+  deck,
   endTurn,
   gates,
   joined,
@@ -27,13 +27,13 @@ const FIELD_SAVE = 1500;
 
 type Clocked = { clock: { advance: (ms: number) => Promise<unknown> } };
 
-async function switchThread($: Engine, w: Clocked, ui: Board, awayMs = 0) {
+async function switchThread($: Engine, w: Clocked, ui: Deck, awayMs = 0) {
   await $.session.detach({ ...CLIENT, reason: 'detach' });
   await ui.unmount();
   if (awayMs) await w.clock.advance(awayMs);
   await $.session.attach(CLIENT);
 
-  return board($);
+  return deck($);
 }
 
 // each row its own ask or lane id: module memory survives between tests
@@ -49,12 +49,12 @@ const orbitSeed = (store?: Map<string, unknown>) => {
   return seed;
 };
 
-async function askBoxOnBoard($: Engine, on: On) {
+async function askBoxOnDeck($: Engine, on: On) {
   const w = world(on);
   const seed = orbitSeed(w.store);
   const state = keptState(on, { orbit: seed });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const id = `o${ seed.next }`;
@@ -63,13 +63,13 @@ async function askBoxOnBoard($: Engine, on: On) {
 }
 
 const SWITCH_KINDS = {
-  ask:   askBoxOnBoard,
+  ask:   askBoxOnDeck,
   glide: async ($: Engine, on: On) => {
     const lane = `l${ ++switchRow }`;
     const w = world(on, glide({}, lane));
     keptState(on);
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await ui.redraw();
 
     return { key: `lane:${ lane }:steer`, ui, w };
@@ -102,7 +102,7 @@ for (const [ kind, setUp ] of Object.entries(SWITCH_KINDS))
       });
 
 test("a mobile client coming and going leaves the desktop's box as drawn", async ($, on) => {
-  const { key, ui, w } = await askBoxOnBoard($, on);
+  const { key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(5_000);
   const phone = { clientId: 'phone', surface: 'mobile' } as const;
@@ -124,7 +124,7 @@ for (const [ when, beforeMs ] of [
     w.taps.set = (key) =>
       isDown && key === `lane-steer:${ lane }` ? 'store down' : undefined;
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await ui.redraw();
     const key = `lane:${ lane }:steer`;
     await ui.input({ key, kind: 'change', text: 'cards first' });
@@ -161,7 +161,7 @@ for (const [ when, beforeMs ] of [
       return { value: { isSet: true, version: ++version } };
     });
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'name a bird', 'pelican' ]);
     await ui.redraw();
     const key = `orbit:steer:o${ seed.next }`;
@@ -184,7 +184,7 @@ for (const [ when, beforeMs ] of [
   });
 }
 
-const steerBoxOf = async (ui: Board, id: string) =>
+const steerBoxOf = async (ui: Deck, id: string) =>
   (await ui.findAll({ type: 'Input' })).find((n) =>
     n.key?.startsWith(`orbit:steer:${ id }`),
   );
@@ -194,7 +194,7 @@ for (const [ when, awayMs ] of [
   [ 'past it', FIELD_SAVE + 3500 ],
 ] as const) {
   test(`more words after a return ${ when } replace the kept text, and a send lands them once`, async ($, on) => {
-    const { id, key, state, ui, w } = await askBoxOnBoard($, on);
+    const { id, key, state, ui, w } = await askBoxOnDeck($, on);
     await ui.input({ key, kind: 'change', text: 'a heron' });
     const back = await switchThread($, w, ui, awayMs);
     await back.input({ key, kind: 'change', text: 'a heron in the reeds' });
@@ -219,7 +219,7 @@ for (const [ when, awayMs ] of [
   });
 
   test(`a send right after a return ${ when } carries what the box shows, once`, async ($, on) => {
-    const { id, key, ui, w } = await askBoxOnBoard($, on);
+    const { id, key, ui, w } = await askBoxOnDeck($, on);
     await ui.input({ key, kind: 'change', text: 'a heron' });
     const back = await switchThread($, w, ui, awayMs);
     const shown = await boxValue(back, key);
@@ -237,7 +237,7 @@ for (const [ when, awayMs ] of [
   });
 
   test(`a box he emptied ${ when } stays empty after a switch`, async ($, on) => {
-    const { key, state, ui, w } = await askBoxOnBoard($, on);
+    const { key, state, ui, w } = await askBoxOnDeck($, on);
     await ui.input({ key, kind: 'change', text: 'a heron' });
     await w.clock.advance(FIELD_SAVE + 3500);
     await ui.input({ key, kind: 'change', text: '' });
@@ -252,7 +252,7 @@ for (const [ when, awayMs ] of [
 }
 
 test("a turn's clear while he was away empties the box, with nothing offered back", async ($, on) => {
-  const { id, key, ui } = await askBoxOnBoard($, on);
+  const { id, key, ui } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await ui.press({ key: `orbit:accepted:${ id }` });
   await say($, 'go');
@@ -260,7 +260,7 @@ test("a turn's clear while he was away empties the box, with nothing offered bac
   await ui.unmount();
   await endTurn($);
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect([
     (await steerBoxOf(back, id))?.props.value,
     await back.find({ key: `kept:${ key }`, type: 'Button' }),
@@ -268,7 +268,7 @@ test("a turn's clear while he was away empties the box, with nothing offered bac
 });
 
 test('a follow while he was away empties the box, with nothing offered back', async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(5_000);
   await $.session.detach({ ...CLIENT, reason: 'detach' });
@@ -280,7 +280,7 @@ test('a follow while he was away empties the box, with nothing offered back', as
     text: 'once ci is green',
   });
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect([
     (await steerBoxOf(back, id))?.props.value,
     await back.find({ key: `kept:${ key }`, type: 'Button' }),
@@ -291,8 +291,8 @@ for (const [ when, beforeMs ] of [
   [ 'inside the save delay', 0 ],
   [ 'past it', FIELD_SAVE + 3500 ],
 ] as const) {
-  test(`another board's steer while he was away wins an ask's box, his text typed ${ when } offered as kept`, async ($, on) => {
-    const { id, key, ui, w } = await askBoxOnBoard($, on);
+  test(`another deck's steer while he was away wins an ask's box, his text typed ${ when } offered as kept`, async ($, on) => {
+    const { id, key, ui, w } = await askBoxOnDeck($, on);
     await ui.input({ key, kind: 'change', text: 'a heron' });
     if (beforeMs) await w.clock.advance(beforeMs);
     await $.session.detach({ ...CLIENT, reason: 'detach' });
@@ -304,19 +304,19 @@ for (const [ when, beforeMs ] of [
     });
     await w.clock.advance(5_000);
     await $.session.attach(CLIENT);
-    const back = await board($);
+    const back = await deck($);
     expect([
       await boxValue(back, key),
       (await back.find({ key: `kept:${ key }`, type: 'Button' }))?.text,
     ]).toEqual([ 'a swan', expect.stringContaining('a heron') ]);
   });
 
-  test(`another board's steer while he was away wins a glide box, his text typed ${ when } offered as kept`, async ($, on) => {
+  test(`another deck's steer while he was away wins a glide box, his text typed ${ when } offered as kept`, async ($, on) => {
     const lane = `l${ ++switchRow }`;
     const w = world(on, glide({}, lane));
     keptState(on);
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await ui.redraw();
     const key = `lane:${ lane }:steer`;
     await ui.input({ key, kind: 'change', text: 'cards first' });
@@ -326,7 +326,7 @@ for (const [ when, beforeMs ] of [
     w.store.set(`lane-steer:${ lane }`, { steer: 'bars first' });
     await w.clock.advance(5_000);
     await $.session.attach(CLIENT);
-    const back = await board($);
+    const back = await deck($);
     expect([
       await boxValue(back, key),
       (await back.find({ key: `kept:${ key }`, type: 'Button' }))?.text,
@@ -334,8 +334,8 @@ for (const [ when, beforeMs ] of [
   });
 }
 
-test('a steer another board wrote while he was here offers nothing at his next return', async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+test('a steer another deck wrote while he was here offers nothing at his next return', async ($, on) => {
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(FIELD_SAVE + 3500);
   // a fold forgets the typing stamp, which reads the real clock and so never ages here
@@ -354,8 +354,8 @@ test('a steer another board wrote while he was here offers nothing at his next r
   ]).toEqual([ 'a swan', undefined ]);
 });
 
-test('a steer he emptied never comes back as an offer when another board writes while he is away', async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+test('a steer he emptied never comes back as an offer when another deck writes while he is away', async ($, on) => {
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(FIELD_SAVE + 3500);
   await ui.input({ key, kind: 'change', text: '' });
@@ -369,7 +369,7 @@ test('a steer he emptied never comes back as an offer when another board writes 
   });
   await w.clock.advance(5_000);
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect([
     await boxValue(back, key),
     await back.find({ key: `kept:${ key }`, type: 'Button' }),
@@ -384,7 +384,7 @@ test('a text a remount held over never draws again once the store took it and th
   w.taps.set = (key) =>
     isDown && key === `lane-steer:${ lane }` ? 'store down' : undefined;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.redraw();
   const key = `lane:${ lane }:steer`;
   await ui.input({ key, kind: 'change', text: 'cards first' });
@@ -424,7 +424,7 @@ test('a held text that lands keeps drawing, and more words typed over it never r
   const { down, state } = refusingOrbit(on, w.store);
   const id = `o${ (state.orbit as { next: number }).next }`;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const key = `orbit:steer:${ id }`;
@@ -446,7 +446,7 @@ test('a held text the store refused three times leaves the box for the offer, an
   const { down, state } = refusingOrbit(on, w.store);
   const id = `o${ (state.orbit as { next: number }).next }`;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const key = `orbit:steer:${ id }`;
@@ -461,8 +461,8 @@ test('a held text the store refused three times leaves the box for the offer, an
   expect(await boxValue(back, key)).toBe('');
 });
 
-test('a steer another board wrote, still a mark at his return inside the poll, wins with his text offered', async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+test('a steer another deck wrote, still a mark at his return inside the poll, wins with his text offered', async ($, on) => {
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(FIELD_SAVE + 100);
   await $.session.detach({ ...CLIENT, reason: 'detach' });
@@ -473,7 +473,7 @@ test('a steer another board wrote, still a mark at his return inside the poll, w
     verdict: 'tick',
   });
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect([
     await boxValue(back, key),
     (await back.find({ key: `kept:${ key }`, type: 'Button' }))?.text,
@@ -488,7 +488,7 @@ test('a refused text that yields to a newer steer draws the steer, with his text
   w.taps.set = (key) =>
     isDown && key === `lane-steer:${ lane }` ? 'store down' : undefined;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.redraw();
   const key = `lane:${ lane }:steer`;
   await ui.input({ key, kind: 'change', text: 'cards first' });
@@ -508,29 +508,29 @@ test('a refused text that yields to a newer steer draws the steer, with his text
 test('a refused text meets no offer of the steer it was typed over', async ($, on) => {
   const lane = `l${ ++switchRow }`;
   const w = world(on, glide({}, lane));
-  w.store.set(`lane-steer:${ lane }`, { steer: 'from another board' });
+  w.store.set(`lane-steer:${ lane }`, { steer: 'from another deck' });
   keptState(on);
   let isDown = false;
   w.taps.set = (key) =>
     isDown && key === `lane-steer:${ lane }` ? 'store down' : undefined;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.redraw();
   const key = `lane:${ lane }:steer`;
   isDown = true;
-  await ui.input({ key, kind: 'change', text: 'from another board, no' });
+  await ui.input({ key, kind: 'change', text: 'from another deck, no' });
   await $.session.detach({ ...CLIENT, reason: 'detach' });
   await ui.unmount();
   w.store.set(`lane-steer:${ lane }`, { steer: 'a third' });
   await w.clock.advance(5_000);
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   const offer = await back.find({ key: `kept:${ key }`, type: 'Button' });
-  expect(offer?.text ?? '').not.toContain('from another board»');
+  expect(offer?.text ?? '').not.toContain('from another deck»');
 });
 
 test('what the store held as he left is kept in $.state, so a reload while away still offers it', async ($, on) => {
-  const { key, state, ui, w } = await askBoxOnBoard($, on);
+  const { key, state, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(FIELD_SAVE + 3500);
   await $.session.detach({ ...CLIENT, reason: 'detach' });
@@ -555,7 +555,7 @@ test('a reloaded module takes back what he left, and his return offers it over a
   });
   await start($);
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect(
     (await back.find({ key: `kept:${ key }`, type: 'Button' }))?.text,
   ).toEqual(expect.stringContaining('a heron'));
@@ -567,7 +567,7 @@ test('a second steer refused after a sent one cleared keeps drawing, and lands a
   const { down, state } = refusingOrbit(on, w.store);
   const id = `o${ (state.orbit as { next: number }).next }`;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const key = `orbit:steer:${ id }`;
@@ -598,7 +598,7 @@ test('a second steer refused after a sent one cleared keeps drawing, and lands a
 });
 
 test('a text sent before he left is not offered back over a newer steer', async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await ui.press({ key: `orbit:accepted:${ id }` });
   await say($, 'go');
@@ -611,7 +611,7 @@ test('a text sent before he left is not offered back over a newer steer', async 
     verdict: 'tick',
   });
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect(await back.find({ key: `kept:${ key }`, type: 'Button' })).toBe(
     undefined,
   );
@@ -622,7 +622,7 @@ test('a text Enter saved, its timer dropped by a reload, is not offered beside i
   const seed = orbitSeed(store);
   const state = keptState(on, { orbit: seed });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const key = `orbit:steer:o${ seed.next }`;
@@ -645,7 +645,7 @@ for (const [ kind, setUp ] of Object.entries(SWITCH_KINDS))
       open = resolve;
     });
     const attaching = $.session.attach(CLIENT);
-    const back = await board($);
+    const back = await deck($);
     const first = await boxValue(back, key);
     open();
     gates.storeKeys = undefined;
@@ -673,7 +673,7 @@ test("a return's first draw ahead of a slow save at the detach reads every word"
     return { value: { isSet: true, version: ++version } };
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const key = `orbit:steer:o${ seed.next }`;
@@ -681,7 +681,7 @@ test("a return's first draw ahead of a slow save at the detach reads every word"
   isHeld = true;
   const leaving = $.session.detach({ ...CLIENT, reason: 'detach' });
   await ui.unmount();
-  const back = await board($);
+  const back = await deck($);
   const first = await boxValue(back, key);
   isHeld = false;
   open();
@@ -693,7 +693,7 @@ test("a return's first draw ahead of a slow save at the detach reads every word"
 
 /* FRM-531 sixth sense, round 2 */
 test('a text a turn carried while he was away is not offered back over a newer steer', async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await ui.press({ key: `orbit:accepted:${ id }` });
   await $.session.detach({ ...CLIENT, reason: 'detach' });
@@ -706,7 +706,7 @@ test('a text a turn carried while he was away is not offered back over a newer s
     verdict: 'tick',
   });
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect(await back.find({ key: `kept:${ key }`, type: 'Button' })).toBe(
     undefined,
   );
@@ -716,7 +716,7 @@ test('a phases steer a turn carried while he was away is forgotten as his text l
   const w = world(on);
   const state = keptState(on, { orbit: orbitSeed() });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.redraw();
   await ui.input({ key: 'plan:steer', kind: 'change', text: 'a first' });
@@ -735,7 +735,7 @@ test('a phases steer a turn carried while he was away is forgotten as his text l
 });
 
 test("a phone attaching while he is away leaves the desktop's offer for his return", async ($, on) => {
-  const { id, key, ui, w } = await askBoxOnBoard($, on);
+  const { id, key, ui, w } = await askBoxOnDeck($, on);
   await ui.input({ key, kind: 'change', text: 'a heron' });
   await w.clock.advance(FIELD_SAVE + 3500);
   await $.session.detach({ ...CLIENT, reason: 'detach' });
@@ -747,7 +747,7 @@ test("a phone attaching while he is away leaves the desktop's offer for his retu
     verdict: 'tick',
   });
   await $.session.attach(CLIENT);
-  const back = await board($);
+  const back = await deck($);
   expect(
     (await back.find({ key: `kept:${ key }`, type: 'Button' }))?.text,
   ).toEqual(expect.stringContaining('a heron'));

@@ -17,6 +17,7 @@ import {
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { partsRead, partsWritten } from './x-mod-stash/hooks/deck-old-names.ts';
 import {
   WAKER_KEYS,
   WAKER_SETTINGS,
@@ -171,7 +172,10 @@ export function withPart(
 ) {
   const shown = store.shown as Record<string, boolean> | undefined;
 
-  return { ...store, shown: { ...shown, [ key ]: isOn } };
+  return {
+    ...store,
+    shown: partsWritten({ ...partsRead(shown ?? {}), [ key ]: isOn }),
+  };
 }
 
 // x's live threads, run from home so the shim runs main's x; no answer reads as none
@@ -294,8 +298,10 @@ function main([ key, value, id ]: string[]) {
     }
     const store = JSON.parse(readFileSync(path, 'utf8'));
     if (value === undefined) {
+      const shown = partsRead(store.shown ?? {});
+
       for (const part of parts)
-        console.log(`${ part } ${ store.shown?.[ part ] === false ? 'off' : 'on' }`);
+        console.log(`${ part } ${ shown[ part ] === false ? 'off' : 'on' }`);
 
       return 0;
     }

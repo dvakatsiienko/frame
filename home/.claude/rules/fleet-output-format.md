@@ -28,7 +28,7 @@
 - text he copies elsewhere: `📋 **copy → <where>** 📋`, a blank line, a fence holding only the payload, a blank line, `✂️ **end** ✂️`. a fence names its language; a command with its output is `sh` opening `$ `.
 
 ## asks and his hands
-- **an ask lives in orbit, its reason in the reply**: what it is, what he gains or loses; the pick is on the board, never twice. orbit's own text holds an ask's shape. orbit off or no board → the asks fence: «⏳ waiting on your word:», then a fence, one numbered ask a line with its id and pick, room for his `←`.
+- **an ask lives in orbit, its reason in the reply**: what it is, what he gains or loses; the pick is on the deck, never twice. orbit's own text holds an ask's shape. orbit off or no deck → the asks fence: «⏳ waiting on your word:», then a fence, one numbered ask a line with its id and pick, room for his `←`.
 - a choice is `a) … b) …`, its consequence in his words, ≤15 words, never an abstract axis; the ask opens with the choice, the default first, and is named by its subject, never its oN.
 - every question to him carries my pick. ➡️ holds a recommendation or a need, once; pure status gets none. in a round he answered, a skipped question takes my pick; an orbit ask he did not mark means nothing yet.
 - look for the door that does it for him first; a command only he can run is prefilled in a Rex tab. steps are numbered, naming the surface, the menu path and what he will see after each press, hidden parts included; a test ≤3 presses.

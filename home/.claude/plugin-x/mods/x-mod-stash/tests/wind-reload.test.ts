@@ -224,7 +224,7 @@ test("a peer's message into a named wind row 11 min old is passed", async ($, on
   expect(r.consumed).toBeUndefined();
 });
 
-// one «lost» age: the 🌀 row a lost run left goes from the board when it stops holding the thread's messages (FRM-703 A2-8)
+// one «lost» age: the 🌀 row a lost run left goes from the deck when it stops holding the thread's messages (FRM-703 A2-8)
 test("a 🌀 row a lost run left goes at the first turn end past a compact's longest run", async ($, on) => {
   const w = world(on);
   w.store.set(`wind:${ SID }`, { at: NOW - 11 * 60_000, state: 'refreshing' });

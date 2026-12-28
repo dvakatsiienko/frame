@@ -17,7 +17,7 @@ import {
 } from './orbit-helpers.ts';
 import {
   add,
-  board,
+  deck,
   endTurn,
   joined,
   orbit,
@@ -161,7 +161,7 @@ test('a clear from a read as fresh as the last typed save empties the box, remou
 test('a steer being typed keeps the value it showed, so a redraw never moves the caret', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a' });
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'ab' });
@@ -171,11 +171,11 @@ test('a steer being typed keeps the value it showed, so a redraw never moves the
 });
 
 // FRM-492: a typed steer survives every redraw — what the box mounted with stays its value until a deliberate
-// replacement, whatever else redraws the board
+// replacement, whatever else redraws the deck
 test('a long burst after a saved steer never redraws the field to the old save', async ($, on) => {
   const { clock } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   const key = 'orbit:steer:o1';
   await ui.input({ key, kind: 'change', text: 'a heron' });
@@ -217,16 +217,16 @@ test('after a reload the steer box draws what it mounted with, not the steer typ
     return { value: { isSet: true, version: 2 } };
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(
     (await ui.find({ key: 'orbit:steer:o1', type: 'Input' }))?.props.value,
   ).toBe('');
 });
 
-test('a poll that reads the board closed while a steer is typed keeps the field as drawn', async ($, on) => {
+test('a poll that reads the deck closed while a steer is typed keeps the field as drawn', async ($, on) => {
   const { clock, panes } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   const key = 'orbit:steer:o1';
   await ui.input({ key, kind: 'change', text: 'a heron' });
@@ -239,7 +239,7 @@ test('a poll that reads the board closed while a steer is typed keeps the field 
   expect((await ui.find({ key, type: 'Input' }))?.props.value).toBe('');
 });
 
-// FRM-492 sixth sense round 1: a read that fails says nothing about the board, so it clears nothing even with no typing
+// FRM-492 sixth sense round 1: a read that fails says nothing about the deck, so it clears nothing even with no typing
 // in the quiet window — a fresh module holds no typing stamp, the state a pause past 3 s leaves
 test('a failed panes read after a quiet pause keeps the box as drawn', async ($, on) => {
   const { clock, panes } = world(on);
@@ -267,7 +267,7 @@ test('a failed panes read after a quiet pause keeps the box as drawn', async ($,
     return { value: { isSet: true, version: 2 } };
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   // a fold forgets every typing stamp, the module's and the earlier tests' alike; the box is then seeded as it mounted
   await ui.press({ key: 'fold:orbit' });
   await ui.press({ key: 'fold:orbit' });
@@ -296,7 +296,7 @@ const steersOf = (store: Map<string, unknown>) =>
 test('two steer boxes flushed together keep both steers', async ($, on) => {
   const { store } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ], [ 'name a fish', 'cod' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron' });
   await ui.input({ key: 'orbit:steer:o2', kind: 'change', text: 'a trout' });
@@ -318,7 +318,7 @@ test('two steer boxes flushed together keep both steers', async ($, on) => {
 test('a prompt right after typing a steer on a ticked ask joins it with that steer', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ], [ 'name a fish', 'cod' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await ui.press({ key: 'orbit:accepted:o2' });
@@ -330,7 +330,7 @@ test('a prompt right after typing a steer on a ticked ask joins it with that ste
 test('two steer boxes saved by their timers in one step keep both steers', async ($, on) => {
   const { clock, store } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ], [ 'name a fish', 'cod' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron' });
   await ui.input({ key: 'orbit:steer:o2', kind: 'change', text: 'a trout' });
@@ -345,7 +345,7 @@ test('two steer boxes saved by their timers in one step keep both steers', async
 test('a steer saves once typing pauses 1.5 s, never on each keystroke', async ($, on) => {
   const { clock, store } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a' });
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'ab' });
@@ -359,7 +359,7 @@ test('a steer saves once typing pauses 1.5 s, never on each keystroke', async ($
 test('a steer saved after a pause keeps its trailing space, so the field never loses it', async ($, on) => {
   const { clock, store } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'not a ' });
   await clock.advance(1600);
@@ -369,7 +369,7 @@ test('a steer saved after a pause keeps its trailing space, so the field never l
 test('a steer of only spaces saves as no steer', async ($, on) => {
   const { clock, store } = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: '   ' });
   await clock.advance(1600);
@@ -379,7 +379,7 @@ test('a steer of only spaces saves as no steer', async ($, on) => {
 test('a steer typed with a trailing space joins the turn trimmed', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron ' });
   await ui.press({ key: 'orbit:accepted:o1' });
@@ -390,7 +390,7 @@ test('a steer typed with a trailing space joins the turn trimmed', async ($, on)
 test('a tick pressed right after typing carries the steer still waiting to save', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({
     key:  'orbit:steer:o1',
@@ -405,7 +405,7 @@ test('a tick pressed right after typing carries the steer still waiting to save'
 test('a steer is kept as it is typed, with no Enter', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:rejected:o1' });
   await ui.input({
@@ -420,7 +420,7 @@ test('a steer is kept as it is typed, with no Enter', async ($, on) => {
 test('a card folded and opened again draws the saved steer, not the text from before he typed', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.input({ key: 'orbit:steer:o1', kind: 'change', text: 'a heron' });
   await w.clock.advance(5_000);
@@ -434,7 +434,7 @@ test('a card folded and opened again draws the saved steer, not the text from be
 test("the session's new plan keeps the steer dima typed, and the box keeps his text", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
   await ui.input({ key: 'plan:steer', kind: 'submit', text: 'b before a' });
   await orbit($, { lines: [ 'now: b', 'next: a' ], op: 'plan' });
@@ -465,7 +465,7 @@ test('a steer box resumed in a new process draws the kept steer', async ($, on) 
     },
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(
     (await ui.find({ key: 'orbit:steer:o1', type: 'Input' }))?.props.value,
   ).toBe('a heron');
@@ -475,7 +475,7 @@ test('a glide steer box keeps what it mounted with across a reload', async ($, o
   const w = world(on, glide());
   const state = keptState(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.input({
     key:  'lane:l9:steer',
     kind: 'change',
@@ -491,7 +491,7 @@ test('a steer typed but not saved yet is kept in $.state until its save lands', 
   const w = world(on);
   const state = keptState(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ]);
   await ui.redraw();
   const key = `orbit:steer:${ (state.orbit as { asks: { id: string }[] }).asks[ 0 ]?.id }`;
@@ -516,7 +516,7 @@ test('a steer whose save a reload dropped is saved at the next flush', async ($,
     },
   });
   await start($);
-  await board($);
+  await deck($);
   await say($, 'go');
   expect(savedSteer(w.store)).toBe('a heron');
 });
@@ -524,7 +524,7 @@ test('a steer whose save a reload dropped is saved at the next flush', async ($,
 test('a send-back that joined a turn empties the steer box once the turn ends', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-9', 'yes' ]);
   const key = 'orbit:steer:o1';
   await ui.input({ key, kind: 'change', text: 'wait for ci' });
@@ -538,7 +538,7 @@ test('a send-back that joined a turn empties the steer box once the turn ends', 
   expect([ box?.key === key, box?.props.value ]).toEqual([ false, '' ]);
 });
 
-test('a board opened again draws the steer it saved while closed', async ($, on) => {
+test('a deck opened again draws the steer it saved while closed', async ($, on) => {
   const w = world(on);
   // the box mounted empty and its typing saved a steer; the typing stamps run on the real clock, so a fold forgets them
   // (and drops what the box mounted with), and the orbit is seeded again as it mounted
@@ -558,7 +558,7 @@ test('a board opened again draws the steer it saved while closed', async ($, on)
   };
   const state = keptState(on, { orbit: seeded });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.press({ key: 'fold:orbit' });
   await ui.press({ key: 'fold:orbit' });
   state.orbit = seeded;
@@ -575,7 +575,7 @@ test('a board opened again draws the steer it saved while closed', async ($, on)
 
 /* FRM-492 round 4: a replayed save yields to a newer steer, a failed one keeps its text, a draw before start keeps the key */
 
-test('a save a reload dropped never writes over a newer steer from another board', async ($, on) => {
+test('a save a reload dropped never writes over a newer steer from another deck', async ($, on) => {
   const w = world(on, glide());
   // typed over no steer; a text kept with no base is a module before the base was kept, and lands as it did there
   keptState(on, {
@@ -583,7 +583,7 @@ test('a save a reload dropped never writes over a newer steer from another board
   });
   w.store.set('lane-steer:l9', { steer: 'newer from B' });
   await start($);
-  await board($);
+  await deck($);
   await say($, 'go');
   expect(
     (w.store.get('lane-steer:l9') as { steer?: string } | undefined)?.steer,
@@ -597,7 +597,7 @@ test('a save a reload dropped that fails is tried again at the next flush', asyn
   w.taps.set = (key) =>
     isFailing && key === 'lane-steer:l9' ? 'store down' : undefined;
   await start($);
-  await board($);
+  await deck($);
   await say($, 'go');
   isFailing = false;
   await say($, 'again');
@@ -606,7 +606,7 @@ test('a save a reload dropped that fails is tried again at the next flush', asyn
   ).toBe('from A');
 });
 
-test('a board drawn before a reloaded start keeps each box under its kept key', async ($, on) => {
+test('a deck drawn before a reloaded start keeps each box under its kept key', async ($, on) => {
   world(on);
   keptState(on, {
     fields: {
@@ -629,7 +629,7 @@ test('a board drawn before a reloaded start keeps each box under its kept key', 
       },
     ],
   });
-  const ui = await board($);
+  const ui = await deck($);
   expect(
     (await ui.findAll({ type: 'Input' }))
       .map((n) => n.key)
@@ -644,7 +644,7 @@ test('a save a reload dropped lands over the steer it was typed over', async ($,
   });
   w.store.set('lane-steer:l9', { steer: 'cards' });
   await start($);
-  await board($);
+  await deck($);
   await say($, 'go');
   expect(
     (w.store.get('lane-steer:l9') as { steer?: string } | undefined)?.steer,
@@ -658,7 +658,7 @@ test('a save a reload dropped yields to a steer other than the one it was typed 
   });
   w.store.set('lane-steer:l9', { steer: 'guards' });
   await start($);
-  await board($);
+  await deck($);
   await say($, 'go');
   expect(
     (w.store.get('lane-steer:l9') as { steer?: string } | undefined)?.steer,
@@ -679,7 +679,7 @@ test('a save a reload dropped that keeps failing is kept after three flushes and
     return 'store down';
   };
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
 
   for (const text of [ 'one', 'two', 'three', 'four' ]) await say($, text);
   // keptState's state.set hides the write from the kit, so the pane redraws by hand
@@ -692,7 +692,7 @@ test('a save a reload dropped that keeps failing is kept after three flushes and
   ]).toEqual([ 3, true, expect.stringContaining('from A') ]);
 });
 
-test('a kept steer the board offers back is saved by a press, and the offer leaves', async ($, on) => {
+test('a kept steer the deck offers back is saved by a press, and the offer leaves', async ($, on) => {
   const w = world(on, glide());
   keptState(on, {
     fields: { 'lane:l9:steer': { base: '', pending: 'from A' } },
@@ -701,7 +701,7 @@ test('a kept steer the board offers back is saved by a press, and the offer leav
   w.taps.set = (key) =>
     key === 'lane-steer:l9' && isDown ? 'store down' : undefined;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
 
   for (const text of [ 'one', 'two', 'three' ]) await say($, text);
   isDown = false;
@@ -725,8 +725,8 @@ test("a kept steer offered beside an ask's box saves its steer, and the box draw
     },
   });
   await start($);
-  const ui = await board($);
-  // a poll publishes the board view the offer draws from; keptState hides that write from the kit
+  const ui = await deck($);
+  // a poll publishes the deck view the offer draws from; keptState hides that write from the kit
   await w.clock.advance(5_000);
   await ui.redraw();
   await ui.press({ key: 'kept:orbit:steer:o1' });
@@ -752,7 +752,7 @@ test('a kept steer pressed after its ask locked stays offered, never dropped', a
     },
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await w.clock.advance(5_000);
   await ui.redraw();
   const o = state.orbit as { asks: Record<string, unknown>[] };
@@ -779,7 +779,7 @@ test('a second give-up on one box stacks: the newest is offered first, then the 
   w.taps.set = (key) =>
     key === 'lane-steer:l9' && isDown ? 'store down' : undefined;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
 
   for (const text of [ 'one', 'two', 'three' ]) await say($, text);
   isDown = false;
@@ -806,11 +806,11 @@ test('a kept steer whose box is gone shows on its own line, and its ✕ drops it
     fields: { 'orbit:steer:o9': { keptSteers: [ 'a gone ask' ] } },
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await w.clock.advance(5_000);
   await ui.redraw();
   const line = await ui.find({
-    text: /its box is not on the board/,
+    text: /its box is not on the deck/,
     type: 'Text',
   });
   await ui.press({ key: 'kept-drop:orbit:steer:o9' });
@@ -818,7 +818,7 @@ test('a kept steer whose box is gone shows on its own line, and its ✕ drops it
   expect([
     line?.text,
     JSON.stringify(state.fields ?? {}).includes('a gone ask'),
-    await ui.find({ text: /its box is not on the board/, type: 'Text' }),
+    await ui.find({ text: /its box is not on the deck/, type: 'Text' }),
   ]).toEqual([ expect.stringContaining('a gone ask'), false, undefined ]);
 });
 
@@ -827,7 +827,7 @@ test('a save kept with no base, by a module before the base was kept, lands as i
   keptState(on, { fields: { 'lane:l9:steer': { pending: 'cards first' } } });
   w.store.set('lane-steer:l9', { steer: 'cards' });
   await start($);
-  await board($);
+  await deck($);
   await say($, 'go');
   expect(
     (w.store.get('lane-steer:l9') as { steer?: string } | undefined)?.steer,
@@ -840,7 +840,7 @@ test('a steer typed during a tool call outlives a save reading from before it', 
   world(on);
   const race = pressRace(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push `origin`', 'yes' ], [ 'push `backup`', 'yes' ]);
   await say($, 'run the long job');
   await ui.press({ key: 'orbit:rejected:o2' });

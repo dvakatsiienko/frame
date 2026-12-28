@@ -4,7 +4,7 @@
 import type { BackgroundTask } from './parse.ts';
 
 // a session's last reply: when it ended, its 🔭 wait; `ended` once the session itself exited
-// waits: every background task's own name when the reply set no 🔭, so the board can list them all
+// waits: every background task's own name when the reply set no 🔭, so the deck can list them all
 export type Reply = {
   at:        number;
   // when a turn that was no keep-hot ping ended, an aborted or failed one too, which fires no Stop

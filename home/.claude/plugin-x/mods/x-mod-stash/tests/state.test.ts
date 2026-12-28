@@ -16,7 +16,7 @@ async function reloaded(
   on: On,
   state: Record<string, unknown>,
   store: Record<string, unknown> = {},
-  isBoardOpen = false,
+  isDeckOpen = false,
 ) {
   const clock = mock.clock(on, { now: NOW });
   const calls = { io: 0 };
@@ -49,7 +49,7 @@ async function reloaded(
     return processAnswer('', 1);
   });
   on('ui.panes', () => ({
-    value: isBoardOpen
+    value: isDeckOpen
       ? [
           {
             id:        'x-cc-deck',
@@ -57,7 +57,7 @@ async function reloaded(
             isPlaced:  true,
             isShown:   true,
             plugin:    'x-mod-stash',
-            title:     'fleet board',
+            title:     'fleet deck',
           },
         ]
       : [],
@@ -100,7 +100,7 @@ test(
   },
 );
 
-test('the board draws with no file or process read', async ($, on) => {
+test('the deck draws with no file or process read', async ($, on) => {
   const s = await reloaded($, on, {}, {}, true);
 
   await s.clock.advance(POLL);
@@ -113,7 +113,7 @@ test('the board draws with no file or process read', async ($, on) => {
       isFocused:   true,
       placement:   'dock',
       scroll:      { bodyRows: 40, offset: 0 },
-      title:       'fleet board',
+      title:       'fleet deck',
       view:        {},
     },
     requestId: 'x-cc-deck',
@@ -122,7 +122,7 @@ test('the board draws with no file or process read', async ($, on) => {
   expect(s.calls.io - before).toBe(0);
 });
 
-test("an open board's tick leaves the band's view unwritten", async ($, on) => {
+test("an open deck's tick leaves the band's view unwritten", async ($, on) => {
   const state: Record<string, unknown> = {};
   const s = await reloaded($, on, state, {}, true);
   await s.clock.advance(POLL);
@@ -131,11 +131,11 @@ test("an open board's tick leaves the band's view unwritten", async ($, on) => {
   expect(JSON.stringify(state.view)).toBe(settled);
 });
 
-test("an open board's ticks leave the board unwritten while nothing it shows changes", async ($, on) => {
+test("an open deck's ticks leave the deck unwritten while nothing it shows changes", async ($, on) => {
   const state: Record<string, unknown> = {};
   const s = await reloaded($, on, state, {}, true);
   await s.clock.advance(POLL);
-  const settled = JSON.stringify(state.board);
+  const settled = JSON.stringify(state.deck);
   await s.clock.advance(3 * POLL);
-  expect(JSON.stringify(state.board)).toBe(settled);
+  expect(JSON.stringify(state.deck)).toBe(settled);
 });

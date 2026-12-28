@@ -9,7 +9,7 @@ import { type Engine, expect, mock, test } from './shared-boot.ts';
 import { recordOf, THREADS_FILE, threadsFile } from './threads.ts';
 
 // the writer's half of the lanes.json contract (FRM-659): the stash writes exactly the fields the shared fixture holds,
-// no more and no fewer, so the deck's reader test runs against the shape this mod really writes
+// no more and no fewer, so herdr's reader test runs against the shape this mod really writes
 const SID = 's1s1s1s1-shelf';
 const PID = 4343;
 const FILE = '/home/.claude/shelf/lanes.json';

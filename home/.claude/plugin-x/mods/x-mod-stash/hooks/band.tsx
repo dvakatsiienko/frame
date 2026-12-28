@@ -24,7 +24,7 @@ import {
 } from './look.ts';
 import { writeOverrideOff } from './override.ts';
 import { waitSpans } from './parse.ts';
-import { BOARD, isOpen, openBoard, SETTINGS_PANE } from './roster.ts';
+import { DECK, isOpen, openDeck, SETTINGS_PANE } from './roster.ts';
 import { isWatchSeat, selfRecord } from './session-identity.ts';
 import { hoverTip } from './settings-pane.tsx';
 import {
@@ -47,11 +47,11 @@ import { paceOf } from './waker.ts';
 import { setAutoWind, windEmoji } from './wind-run.ts';
 import { windAfterPress } from './wind.ts';
 
-// the fleet board: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
+// the fleet deck: cc's registry gives each session's state; each session's stash adds its 🔭 wait and context fill
 // 🎛️ is a pane of its own, which the surface tabs beside 🚦: the band is capped by cc, the list outgrew it (dima's pick a of
 // four homes, 16:20); a tab row inside a pane was proven too, kept as an idea in api-map.md
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
-// what the band and the board draw: renders read it, and a write redraws them, no invalidate
+// what the band and the deck draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 
 export async function renderBand(
@@ -147,7 +147,7 @@ export async function renderBand(
           place: { left: number } | { right: number },
           press?: { hotkey: string; onPress: () => void },
         ) => hoverTip(ui, key, words, control, place, press);
-        const boardOpen = view.isBoardOpen;
+        const deckOpen = view.isDeckOpen;
         const isShown = (key: string) => view.shown?.[ key ] !== false;
         const hasWatch =
           isShown('stash.waker-watch') &&
@@ -165,10 +165,10 @@ export async function renderBand(
           else await $.ui.close({ id: SETTINGS_PANE });
           await publish($);
         };
-        const handleBoardFlip = async () => {
-          await drawBand($, { isBoardOpen: !view.isBoardOpen });
-          if (await isOpen($)) await $.ui.close({ id: BOARD });
-          else await openBoard($);
+        const handleDeckFlip = async () => {
+          await drawBand($, { isDeckOpen: !view.isDeckOpen });
+          if (await isOpen($)) await $.ui.close({ id: DECK });
+          else await openDeck($);
           await publish($);
         };
         // a terminal draws a chromed Button as `[ label ]`
@@ -411,25 +411,25 @@ export async function renderBand(
               </Button>,
               leftOf('🎛️', view.isSettingsOpen),
             ) }
-            { !isShown('stash.board')
+            { !isShown('stash.deck')
               ? null
               : tip(
-                  'board',
-                  'board',
+                  'deck',
+                  'deck',
                   <Button
-                    key = 'board'
-                    onPress = { () => void handleBoardFlip() }
-                    { ...(boardOpen
+                    key = 'deck'
+                    onPress = { () => void handleDeckFlip() }
+                    { ...(deckOpen
                       ? {
                           variant: 'secondary' as const,
                         }
                       : { plain: true as const }) }>
                     🚦
                   </Button>,
-                  leftOf('🚦', boardOpen),
+                  leftOf('🚦', deckOpen),
                   {
                     hotkey:  'b',
-                    onPress: () => void handleBoardFlip(),
+                    onPress: () => void handleDeckFlip(),
                   },
                 ) }
           </Box>

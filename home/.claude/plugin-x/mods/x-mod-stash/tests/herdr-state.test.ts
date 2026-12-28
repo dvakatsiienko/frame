@@ -69,8 +69,8 @@ test("a session's state file holds its asks, plan, wait, taken, ctx and model", 
   });
 });
 
-// FRM-729:W3: a member asks dima straight, on his board; herdr's deck draws the ask under the thread's name
-test("a codie's ask lands in its own state file, under its name, for dima's board", async ($, on) => {
+// FRM-729:W3: a member asks dima straight, on his deck; herdr's deck draws the ask under the thread's name
+test("a codie's ask lands in its own state file, under its name, for dima's deck", async ($, on) => {
   const s = await session($, on);
   const name = '⚡ 🔧 herdr | FRM-736';
   s.files.set(

@@ -1,10 +1,10 @@
 import {
   ASK,
-  board,
   CODIE,
   CODIE_NAME,
   codieAt,
   create,
+  deck,
   denied,
   dispatched,
   endTurn,
@@ -55,7 +55,7 @@ test("with 🛼 glide switched off, a stale lane reaches no prompt of clio's", a
 test("with 🛼 glide switched off, a taken steer joins no prompt of clio's", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -67,7 +67,7 @@ test("with 🛼 glide switched off, a taken steer joins no prompt of clio's", as
 test("with 🛼 glide switched off, a taken steer joins no tool call of clio's", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await say($, 'go');
   await steer(ui, 'stop and look');
@@ -90,7 +90,7 @@ test('with 🛼 glide switched off, op glide is refused in one line naming the s
   ]);
 });
 
-test('every board card folds by one rule: open until folded, a member subcard folded until opened', async ($, on) => {
+test('every deck card folds by one rule: open until folded, a member subcard folded until opened', async ($, on) => {
   const w = world(on, { files: linked() });
   published(w, CODIE, [ ASK ]);
   await start($);
@@ -99,7 +99,7 @@ test('every board card folds by one rule: open until folded, a member subcard fo
     op:    'plan',
     tool:  TOOL,
   } as never);
-  const ui = await board($);
+  const ui = await deck($);
   const label = async (card: string) =>
     (await ui.find({ key: `fold:${ card }`, type: 'Button' }))?.text;
   // the subcard first: a folded glide card hides it
@@ -122,23 +122,23 @@ test('every board card folds by one rule: open until folded, a member subcard fo
 test("the current step's ticket leads its text, the tick and steer follow on its own line, tick first (dima's shots, 17:41, 17:46, 19:44)", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await lane($, { act: 'step', current: 1, id: 'l1' });
   const step = await ui.find({ key: 'lane:l1:1', type: 'Box' });
   expect([ step?.props.flexDirection, step?.text ]).toEqual([
     'row',
-    expect.stringMatching(/^➡️ .*FRM-391the board in cards🛎️ tick$/u),
+    expect.stringMatching(/^➡️ .*FRM-391the deck in cards🛎️ tick$/u),
   ]);
 });
 
 test("the step's text gives way before its link: it truncates, the link keeps its width", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await lane($, { act: 'step', current: 1, id: 'l1' });
-  const text = await ui.find({ text: /the board in cards$/, type: 'Text' });
+  const text = await ui.find({ text: /the deck in cards$/, type: 'Text' });
   const link = (await ui.findAll({ type: 'Box' })).find(
     (n) => n.text?.endsWith('FRM-391') && !n.text.includes('cards'),
   );
@@ -181,7 +181,7 @@ test("after a /clear mints a new session id, the card still shows the member's a
   });
   published(w, 'n3n3n3n3-after-clear', [ ASK ]);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await subText(ui, 'codie')).toContain('1 ask');
 });
 
@@ -198,7 +198,7 @@ test('a member renamed after its link still shows its asks on the card', async (
   });
   published(w, CODIE, [ ASK ]);
   await start($);
-  expect(await subText(await board($), 'codie')).toContain('1 ask');
+  expect(await subText(await deck($), 'codie')).toContain('1 ask');
 });
 
 test('two lanes whose codies share an old name each show their own linked codie’s asks', async ($, on) => {
@@ -224,7 +224,7 @@ test('two lanes whose codies share an old name each show their own linked codie�
   published(w, CODIE, [ ASK ]);
   published(w, OTHER, [ ASK, { ...ASK, id: 'o4' }]);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect([
     await subText(ui, 'codie'),
     (await ui.find({ key: 'lane:l2:codie', type: 'Box' }))?.text,
@@ -245,7 +245,7 @@ test('two live sessions under one name: the card follows the newer', async ($, o
   published(w, 'o1o1o1o1-older', [ ASK ]);
   published(w, 'n2n2n2n2-newer', [ ASK, { ...ASK, id: 'o4' }]);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect(await subText(ui, 'codie')).toContain('2 asks');
 });
 
@@ -480,7 +480,7 @@ test('an old card whose lane another codie enters as the lanes lock is taken sta
 test('no glide row carries ↑ or ↓, queued steps included', async ($, on) => {
   world(on, { files: shelf(threeQueued()) });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const arrows = await Promise.all(
     [ 0, 1, 2, 3 ]
       .flatMap((i) => [ `lane:l1:${ i }:up`, `lane:l1:${ i }:down` ])

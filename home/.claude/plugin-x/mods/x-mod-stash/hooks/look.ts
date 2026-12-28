@@ -1,4 +1,4 @@
-// the board's one palette, every card's colours read from it (dima's o107, 21:17): mid-tones at 3.2:1 or more on a light
+// the deck's one palette, every card's colours read from it (dima's o107, 21:17): mid-tones at 3.2:1 or more on a light
 // pane and 4.2:1 on a dark one; `dim` is the theme's own gray; `calm` is the ctx meter's blue
 
 import { emoji } from './emoji-names.ts';
@@ -355,7 +355,7 @@ export const ctxBar = (percent: number) => {
 
   return `${ '▮'.repeat(on) }${ '▯'.repeat(5 - on) } ${ `${ p }%`.padStart(4) }`;
 };
-// a calm meter's fill: the board's green and blue mid-tones, 3.6:1 or more on white and 4.2:1 on a dark pane
+// a calm meter's fill: the deck's green and blue mid-tones, 3.6:1 or more on white and 4.2:1 on a dark pane
 export const METER_TINTS = {
   calm5h:  PALETTE.ok,
   calmCtx: PALETTE.calm,
@@ -406,7 +406,7 @@ export const span = (ms: number) => {
   return m < 60 ? `${ m }m` : `${ Math.floor(m / 60) }h ${ m % 60 }m`;
 };
 
-// the board's sections sit in cards, no colour (dima, 16:48 «colors are ugly»): the desktop a 30 % grey that reads the same on
+// the deck's sections sit in cards, no colour (dima, 16:48 «colors are ugly»): the desktop a 30 % grey that reads the same on
 // light and dark, a touch softer than `subtle` (16:54 too faint, 17:00 «too hard», 17:08 «slightly less»); the terminal `subtle`
 export const cardBorder = (surface: string) =>
   surface === 'desktop' ? '#8080804d' : 'subtle';

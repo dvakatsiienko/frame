@@ -126,18 +126,18 @@ async function quietDue($: EngineInterface) {
   return (await saveQuiet($, { ...q, held: kept })) ? due : [];
 }
 // how long a held line rides before its push; a line pushed once never again, a [done] whose sender's next step waits on
-// dima's board never
+// dima's deck never
 async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
   const kindsOff = await quietKindsOff($);
   const now = await $.clock.now();
-  const onBoard = new Set<QuietPing>();
+  const onDeck = new Set<QuietPing>();
   const still = new Set<QuietPing>();
   // one registry read a sender, and only for a line past the wait the net could push
   const isStill = new Map<string, boolean>();
 
   for (const p of held) {
-    if (p.tag === 'done' && (await isOnHisBoard($, p.from, p.at, p.text)))
-      onBoard.add(p);
+    if (p.tag === 'done' && (await isOnHisDeck($, p.from, p.at, p.text)))
+      onDeck.add(p);
     else if (
       !p.isNetPushed &&
       now - p.at >= waitMs &&
@@ -151,7 +151,7 @@ async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
   }
 
   return (p: QuietPing) => {
-    if (onBoard.has(p)) return undefined;
+    if (onDeck.has(p)) return undefined;
     // a push that failed at the short wait leaves the net's own, later one
     const ms = p.isPushed ? undefined : rideWaitMs(p, kindsOff);
 
@@ -205,11 +205,11 @@ export async function isOnLane($: EngineInterface, from: string) {
   return false;
 }
 // how close before a [done] its sender's orbit must have changed for the ask to be the [done]'s next step
-const BOARD_FRESH_MS = 30 * 60_000;
-// the [done]'s next step already sits on dima's board (FRM-748, the comms run's #73, #76, #86, #137, #139): its sender
+const DECK_FRESH_MS = 30 * 60_000;
+// the [done]'s next step already sits on dima's deck (FRM-748, the comms run's #73, #76, #86, #137, #139): its sender
 // published an ask he has not ticked in the half hour before it, naming the ticket the [done] names, and the [done] itself
 // asks clio nothing (clio's call on sixth sense round 1: an unrelated ask in the window does not count)
-export async function isOnHisBoard(
+export async function isOnHisDeck(
   $: EngineInterface,
   from: string,
   at: number,
@@ -222,7 +222,7 @@ export async function isOnHisBoard(
   const entry = (await $.store.get(PREFIX + sid).catch(() => undefined)) as
     | { at?: unknown; items?: unknown }
     | undefined;
-  if (typeof entry?.at !== 'number' || at - entry.at > BOARD_FRESH_MS)
+  if (typeof entry?.at !== 'number' || at - entry.at > DECK_FRESH_MS)
     return false;
   const items: unknown[] = Array.isArray(entry.items) ? entry.items : [];
   const names = new RegExp(String.raw`\b${ ticket }\b`);

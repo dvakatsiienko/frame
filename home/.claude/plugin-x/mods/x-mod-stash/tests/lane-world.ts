@@ -189,7 +189,7 @@ export const create = ($: Engine, input: Record<string, unknown> = {}) =>
   lane($, { act: 'create', items: ITEMS, title: 'mods settings', ...input });
 export const ITEMS = [
   { text: 'shape the settings pane' },
-  { text: 'the board in cards', ticket: 'FRM-391' },
+  { text: 'the deck in cards', ticket: 'FRM-391' },
   { text: 'guard rules' },
 ];
 export const kept = (w: ReturnType<typeof world>) =>
@@ -329,7 +329,7 @@ export const endTurn = ($: Engine) =>
     reason:     'answer',
     turnId:     't',
   });
-export const board = ($: Engine) =>
+export const deck = ($: Engine) =>
   $.ui.mount({
     component: 'Pane',
     plugin:    'x-mod-stash',
@@ -338,19 +338,19 @@ export const board = ($: Engine) =>
       isFocused:   true,
       placement:   'dock',
       scroll:      { bodyRows: 40, offset: 0 },
-      title:       'fleet board',
+      title:       'fleet deck',
       view:        {},
     },
     requestId: 'x-cc-deck',
     surface:   'desktop',
   });
-export type Board = Awaited<ReturnType<typeof board>>;
+export type Deck = Awaited<ReturnType<typeof deck>>;
 
-export const laneText = async (ui: Board, id = 'l1') =>
+export const laneText = async (ui: Deck, id = 'l1') =>
   (await ui.find({ key: `lane:${ id }`, type: 'Box' }))?.text;
 export const denied = async ($: Engine, input: Record<string, unknown>) =>
   (await lane($, input)).deny;
-// dima's steer on lane l1 as the board keeps it
+// dima's steer on lane l1 as the deck keeps it
 export const steerOf = (w: { store: Map<string, unknown> }) =>
   w.store.get('lane-steer:l1') as
     | { steer?: string; isTaken?: boolean }
@@ -359,9 +359,9 @@ export const steerOf = (w: { store: Map<string, unknown> }) =>
 export const LIVE_FIX =
   'orbit glide: lane l1 «mods settings» is live: step it (glide step l1) or edit it (glide edit l1); end it (glide end l1) only when the lane is over';
 
-export const steer = async (ui: Board, text: string) =>
+export const steer = async (ui: Deck, text: string) =>
   ui.input({ key: 'lane:l1:steer', kind: 'change', text });
-export const take = (ui: Board) => ui.press({ key: 'lane:l1:take' });
+export const take = (ui: Deck) => ui.press({ key: 'lane:l1:take' });
 
 export const SIXTH_SENSE = 'v0v0v0v0-sixth';
 export const linked = () =>
@@ -378,7 +378,7 @@ export const published = (
     label: 'frame',
   });
 export const ASK = { id: 'o3', pick: 'cut it', text: 'cut the second probe?' };
-export const subText = async (ui: Board, role: string) =>
+export const subText = async (ui: Deck, role: string) =>
   (await ui.find({ key: `lane:l1:${ role }`, type: 'Box' }))?.text;
 
 export const step = (text: string, isDone = false) => ({ isDone, text });

@@ -1,4 +1,4 @@
-// 🛎️ dima's presses on the orbit (FRM-662): a tick, a take-back or a steer pressed on the board or herdr's orbit, the
+// 🛎️ dima's presses on the orbit (FRM-662): a tick, a take-back or a steer pressed on the deck or herdr's orbit, the
 // marks they leave for the running turn or the next prompt: no press here starts a turn of its own (dima, 2026-11-25); herdr's push does,
 // by a prompt of his that names the ask, and reads its mark as any prompt does (FRM-757)
 
@@ -214,7 +214,7 @@ async function pressMarkNow(
         : a,
     undefined,
   );
-  // a mark that never landed takes its record with it, so a guard never honours a tick the board does not show
+  // a mark that never landed takes its record with it, so a guard never honours a tick the deck does not show
   if (!isTicked || !isKept) await recordTicks($, [ ask ], false);
 }
 // ✅ is a press on the frame he read: an ask added since waits for its own look

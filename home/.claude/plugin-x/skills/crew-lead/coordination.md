@@ -95,7 +95,7 @@ dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting hea
 - on trouble, members come to clio first: a stuck member, a red gate, a decision only dima can make, a hand-on-keyboard ask; tilde says so in one line
 - when tilde is stopped or stuck, clio takes the lane over from files alone: `x lane takeover <lane> --to <clio's session id> --from <tilde's session id>`, the lane file `~/.local/state/x/lanes/<feature>/lane.md` holds crew, round, open asks and held pings → tilde's passport `_tilde/AGENTS.md`
 - tilde never edits ticket bodies or signs a chunk; those stay clio's
-- tilde's asks go to dima's one orbit board, clio gets one line per ask
+- tilde's asks go to dima's one orbit deck, clio gets one line per ask
 
 ## tilde acts
 

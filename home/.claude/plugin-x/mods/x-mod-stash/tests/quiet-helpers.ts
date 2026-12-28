@@ -382,7 +382,7 @@ export const heldLine = (from: string, at: number) => ({
 
 export const DAY = new Date(EVEN).toISOString().slice(0, 10);
 
-// the 🎛️ pane, mounted as the board mounts the pane: one press on the quiet switch
+// the 🎛️ pane, mounted as the deck mounts the pane: one press on the quiet switch
 export const settings = ($: Engine) =>
   $.ui.mount({
     component: 'Pane',

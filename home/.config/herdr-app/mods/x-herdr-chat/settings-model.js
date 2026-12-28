@@ -29,7 +29,7 @@ const REACT_WORDS = [
   [ '🤔', 'unsure', 'mood' ],
   [ '🎉', 'good news', 'mood' ],
 ];
-// a look card and a test card (FRM-654 B): the emoji both orbit and every thread's board draw, the colour orbit tints
+// a look card and a test card (FRM-654 B): the emoji both orbit and every thread's deck draw, the colour orbit tints
 // it with, and how a thread writes one, read from its next prompt on
 /** @param {import('./orbit-cards.js').CardKind} kind @returns {Row[]} */
 const cardRows = (kind) => [

@@ -108,7 +108,7 @@ export function createPresses(deps) {
 
   /**
    * the steer a press carries: his words, '' to clear the ones his last press brought, none when his box was empty all
-   * along, since a steer he typed on another board stands
+   * along, since a steer he typed on another deck stands
    * @param {string} key
    */
   function steerFor(key) {

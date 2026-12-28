@@ -1,5 +1,5 @@
 // the read of the fleet's emoji store (FRM-753:W17, W18), the one json herdr's mods read too: a tweak there shows on the
-// board and the band. emoji-names.ts keeps what it read and answers each name
+// deck and the band. emoji-names.ts keeps what it read and answers each name
 
 import type { EngineInterface } from 'claude-code';
 

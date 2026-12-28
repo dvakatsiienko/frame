@@ -226,7 +226,7 @@ export async function endSession(
     endIdentity(sid);
     await forget($, sid, by);
   } else {
-    // a quit keeps what the board drew, so the resumed session draws it again
+    // a quit keeps what the deck drew, so the resumed session draws it again
     await keepState($).catch(() => undefined);
     await forget($, sid, by);
   }

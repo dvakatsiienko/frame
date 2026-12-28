@@ -3,7 +3,7 @@
 // mods root, and it prints one `mods:live ready:` line once the first frame draws.
 // bun run mods:live <dir> hover <label>, the dir served or one mod in it, moves the pointer onto a label in the running session and saves the frame, which
 // draws no hover card on cc 2.1.318; click <label> presses it; type <text> types the text and Enter into the prompt (a prompt, or a slash
-// command such as /board); fill <text> types it with no Enter; status names the pid and session holding the slot.
+// command such as /deck); fill <text> types it with no Enter; status names the pid and session holding the slot.
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
@@ -226,7 +226,7 @@ async function serve() {
   process.on('unhandledRejection', stopOnThrow);
   const sessionId = randomUUID();
   let lastData = Date.now();
-  // named, so the fleet board reads what it is
+  // named, so the fleet deck reads what it is
   const session = Bun.spawn(
     [
       'claude',

@@ -11,7 +11,7 @@ import { hasBuildStepsLeft } from './lanes-rules.ts';
 import { readLanes } from './lanes-store.ts';
 import { noticeOf } from './parse.ts';
 import { bookKey, quietLog, quietLogAll } from './quiet-books.ts';
-import { isOnHisBoard, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
+import { isOnHisDeck, isOnLane, quietOf, saveQuiet } from './quiet-release.ts';
 import {
   isAck,
   isAsking,
@@ -168,7 +168,7 @@ function isFromLead(
   );
 }
 // a middle [done] waits: a lane codie's, while its chunk has build steps left, and anyone's whose next step already sits on
-// dima's board (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)
+// dima's deck (FRM-748); any other pushes, as one naming «final» does by its words (FRM-727)
 export async function isDonePushing(
   $: EngineInterface,
   body: string,
@@ -180,7 +180,7 @@ export async function isDonePushing(
     return false;
   const seat = await laneSeat($, from);
   if (seat === 'sense' || isHandedOver('done', body)) return true;
-  if (from && (await isOnHisBoard($, from, await $.clock.now(), body)))
+  if (from && (await isOnHisDeck($, from, await $.clock.now(), body)))
     return false;
 
   return seat !== 'mid-chunk';

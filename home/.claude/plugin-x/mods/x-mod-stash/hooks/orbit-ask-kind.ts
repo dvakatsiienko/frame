@@ -20,7 +20,7 @@ export const pastOpening = (text: string) =>
 
 export const KIND_EMOJI: Readonly<KindEmoji> = { look: '👀', test: '🧪' };
 
-// the board's order: look asks, then test asks, then the rest, each in the order they came
+// the deck's order: look asks, then test asks, then the rest, each in the order they came
 export function pinned<T extends { kind?: AskKind }>(asks: readonly T[]) {
   const rank = (a: T) => (a.kind ? KINDS.indexOf(a.kind) : KINDS.length);
 
@@ -32,7 +32,7 @@ export function pinned<T extends { kind?: AskKind }>(asks: readonly T[]) {
 export const isShown = (a: Pick<OrbitAsk, 'hidden'>) => !a.hidden;
 export const isFixing = (kind: AskKind | undefined, why: string) =>
   kind !== undefined && /^fixing\b/iu.test(why);
-// the turn that takes his 🔁 hides it; till then the mark and its steer stay on his board, his to change
+// the turn that takes his 🔁 hides it; till then the mark and its steer stay on his deck, his to change
 export const hiddenAtTake = ({ hidden, kind, mark }: OrbitAsk) =>
   hidden ?? (kind && mark === 'rejected' ? {} : undefined);
 // hidden this long with no follow, its coordinator hears it once

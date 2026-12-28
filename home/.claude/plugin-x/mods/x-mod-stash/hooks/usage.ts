@@ -12,7 +12,7 @@ import { isSameWindow } from './waker.ts';
 export const CONTEXT = 'context:';
 // the band's meters, written on every session.measure
 const METER = { key: 'meter', plugin: 'x-mod-stash' } as const;
-// the fill the band and every board draw, undefined drawing none
+// the fill the band and every deck draw, undefined drawing none
 export async function drawFill($: EngineInterface, fill: number | undefined) {
   const sid = await currentId($);
   if (sid)

@@ -29,7 +29,7 @@ import { pressPace, publish, viewDoors } from './view.ts';
 import { WAKER_KEYS, WAKER_SETTINGS } from './waker.ts';
 
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
-// what the band and the board draw: renders read it, and a write redraws them, no invalidate
+// what the band and the deck draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
 
 // every control names itself on hover; the card stays on the control's row, since a one-row site clips the rest
@@ -252,7 +252,7 @@ export async function drawSettingsPane(
             ) : null }
             { switchJSX(
               'colour',
-              `${ emoji('board-colour') } board colour`,
+              `${ emoji('deck-colour') } deck colour`,
               knobs.colour,
             ) }
             { /* one of two shapes, so two buttons, the one in use lit (dima, 10-13 17:45) */ }

@@ -222,7 +222,7 @@ export function roundAlarm(
 }
 
 // the one round store (FRM-504:W49): `~/.claude/shelf/lane-rounds.json`, `<lane> | <ticket>` → the shas codie sent as
-// rounds; only this mod writes it, clio's compact-carry and the board read it, so a compact or a reload loses no count.
+// rounds; only this mod writes it, clio's compact-carry and the deck read it, so a compact or a reload loses no count.
 // a resend adds nothing; the private `lane-rounds:` keys of the build before seed a key the file lacks (clio's call 9)
 const LANE_ROUNDS = 'lane-rounds:';
 const NO_TICKET = 'no ticket';

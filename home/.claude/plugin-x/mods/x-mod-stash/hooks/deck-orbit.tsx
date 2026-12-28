@@ -1,14 +1,14 @@
-// 🪐 the board's orbit card: this session's open asks, the closed ones dim for a turn
+// 🪐 the deck's orbit card: this session's open asks, the closed ones dim for a turn
 
 import type { EngineInterface } from 'claude-code';
 
-import type { BoardKit } from './board-kit.tsx';
+import type { DeckKit } from './deck-kit.tsx';
 import { isShown, pinned } from './orbit-ask-kind.ts';
 import { pressAllAsks } from './orbit-presses.ts';
 import { isAllAsksMarkable } from './orbit.ts';
 import { drawn } from './tree.ts';
 
-export function orbitCard($: EngineInterface, k: BoardKit) {
+export function orbitCard($: EngineInterface, k: DeckKit) {
   const { Box, Text, Button, o, open, isFolded, foldJSX, cardProps, askJSX } =
     k;
   const orbitJSX = drawn('orbit', () => (

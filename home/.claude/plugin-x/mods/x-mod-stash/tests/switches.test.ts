@@ -20,7 +20,7 @@ const TOOL = 'mcp__x-mod-stash__orbit';
 const NOW = new Date(2026, 9, 12, 15, 0).getTime();
 const MIN = 60_000;
 
-// clio's session with the band and the board drawn: `lines` holds every model-only line a prompt or a tool result
+// clio's session with the band and the deck drawn: `lines` holds every model-only line a prompt or a tool result
 // carried, and every turn the mod started itself
 function world(on: On, name = '🦉 clio') {
   const lines: string[] = [];
@@ -138,7 +138,7 @@ async function mount($: Engine) {
     },
     surface: 'desktop',
   });
-  const board = await $.ui.mount({
+  const deck = await $.ui.mount({
     component: 'Pane',
     plugin:    'x-mod-stash',
     props:     {
@@ -146,14 +146,14 @@ async function mount($: Engine) {
       isFocused:   true,
       placement:   'dock',
       scroll:      { bodyRows: 40, offset: 0 },
-      title:       'fleet board',
+      title:       'fleet deck',
       view:        {},
     },
     requestId: 'x-cc-deck',
     surface:   'desktop',
   });
 
-  return { band, board };
+  return { band, deck };
 }
 
 type Ui = Awaited<ReturnType<typeof mount>>;
@@ -287,9 +287,9 @@ const SCENARIOS: Record<string, Scenario> = {
         ],
         op: 'add',
       });
-      await ui.board.press({ key: 'orbit:accepted:o1' });
+      await ui.deck.press({ key: 'orbit:accepted:o1' });
     },
-    // a tick at the prompt, and one pressed on herdr's board mid-turn at the next tool call
+    // a tick at the prompt, and one pressed on herdr's deck mid-turn at the next tool call
     fire: async ($, w) => {
       await say($, 'go');
       w.files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] =
@@ -384,7 +384,7 @@ const SCENARIOS: Record<string, Scenario> = {
     trace: /^🪑 the main seat moved/u,
   },
   'stash.second-wind': {
-    // a board asked this session: the note rides its next prompt, and the op takes the handoff it wrote
+    // a deck asked this session: the note rides its next prompt, and the op takes the handoff it wrote
     arm: async (_$, w) => {
       w.store.set(`wind:${ SID }`, { at: NOW, state: 'asked' });
     },
@@ -423,7 +423,7 @@ const SCENARIOS: Record<string, Scenario> = {
 // the parts that never reach a model: each says why, so a new part has to choose
 const NO_MODEL: Record<string, string> = {
   'stash.5h':        'a band bar, drawn only',
-  'stash.board':     'the band button that opens the board',
+  'stash.deck':      'the band button that opens the deck',
   'stash.boldwords': 'its rewrite of the stored reply already reads its switch',
   'stash.bullets':   'its rewrite of the stored reply already reads its switch',
   'stash.circled':   'a redraw of the reply on screen, drawn only',
@@ -432,8 +432,8 @@ const NO_MODEL: Record<string, string> = {
     'a file per turn on the shelf, read by x fleet stats, never by a model',
   'stash.pace':      'a band number, drawn only',
   'stash.reset':     'a band timer, drawn only',
-  'stash.rowmeta':   'board row text, drawn only',
-  'stash.speak':     'board buttons, drawn only',
+  'stash.rowmeta':   'deck row text, drawn only',
+  'stash.speak':     'deck buttons, drawn only',
   'stash.tickets':   'a redraw of the reply on screen, drawn only',
   'stash.wait':      'the band line the last reply wrote, drawn only',
   'stash.waitaside': 'a redraw of the reply on screen, drawn only',

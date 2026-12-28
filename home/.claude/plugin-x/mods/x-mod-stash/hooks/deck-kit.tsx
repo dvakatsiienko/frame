@@ -1,10 +1,10 @@
-// the board draw's shared kit: the surface's elements, the view's reads, and the fold, speak, link and ask helpers
-// every card draws with; drawBoard and each card take it whole
+// the deck draw's shared kit: the surface's elements, the view's reads, and the fold, speak, link and ask helpers
+// every card draws with; drawDeck and each card take it whole
 
 import type { EngineInterface, RenderInput } from 'claude-code';
 
 import type { OrbitAsk } from '../types/stash.d.ts';
-import { foldedOf, readFolds, toggleFold } from './board-state.ts';
+import { foldedOf, readFolds, toggleFold } from './deck-state.ts';
 import { badge, emoji } from './emoji-names.ts';
 import {
   askBox,
@@ -52,26 +52,26 @@ async function openPath($: EngineInterface, path: string) {
 }
 // a quarter row between a block's lines: the desktop draws the fraction, the terminal rounds it away (dima, 21:22)
 export const LINE_GAP = 0.25;
-// what only the board pane draws, its clock included: the band never reads it, so a tick never redraws the band
-const BOARD_VIEW = { key: 'board', plugin: 'x-mod-stash' } as const;
-// 🪐 orbit: the session's asks to dima, ticked in the board instead of pasted back; the session writes them through
+// what only the deck pane draws, its clock included: the band never reads it, so a tick never redraws the band
+const DECK_VIEW = { key: 'deck', plugin: 'x-mod-stash' } as const;
+// 🪐 orbit: the session's asks to dima, ticked in the deck instead of pasted back; the session writes them through
 // its own tool, never a reply block
 const ORBIT = { key: 'orbit', plugin: 'x-mod-stash' } as const;
 // a reload keeps `$.state` and resets the module: what must outlive a mod save lives there (FRM-320)
-// what the band and the board draw: renders read it, and a write redraws them, no invalidate
+// what the band and the deck draw: renders read it, and a write redraws them, no invalidate
 const VIEW = { key: 'view', plugin: 'x-mod-stash' } as const;
-// a board card folded to its head row, per session (dima's o5, 17:16)
+// a deck card folded to its head row, per session (dima's o5, 17:16)
 
-export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
+export async function deckKit($: EngineInterface, e: RenderInput<'Pane'>) {
   const ui = $.ui.resolve(e);
   const { Box, Text, Button, Link } = ui;
   const Svg = e.surface === 'desktop' && 'Svg' in ui ? ui.Svg : undefined;
   // the poll read the registry into the view; the pane only draws it, so a draw costs no file or process read
-  const board = (await $.state.get(BOARD_VIEW)).value;
+  const deck = (await $.state.get(DECK_VIEW)).value;
   // a steer the store refused three times, offered back beside its box: a press saves it (dima's o123)
   const keptDrawn = new Set<string>();
   const keptJSX = (key: string) => {
-    const list = board?.keptSteers?.[ key ] ?? [];
+    const list = deck?.keptSteers?.[ key ] ?? [];
     const kept = list.at(-1);
     if (kept !== undefined) keptDrawn.add(key);
 
@@ -86,9 +86,9 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
       </Box>
     );
   };
-  const now = board?.at ?? 0;
+  const now = deck?.at ?? 0;
   const me = (await $.state.get(VIEW)).value?.selfId;
-  // the board's lower half: this session's orbit and its plan, read here so a mark or a tool call redraws it
+  // the deck's lower half: this session's orbit and its plan, read here so a mark or a tool call redraws it
   const o = (await $.state.get(ORBIT)).value ?? orbitNow();
   // mobile draws no Input: its steers wait for another surface
   const Input = 'Input' in ui ? ui.Input : undefined;
@@ -121,8 +121,8 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
   // a locked ask is the running turn's: no control at all, its mark and steer as dim text (the api has no disabled)
   // speak reads, pauses or stops through its control socket: a mod's text can't be selected for F4 on the desktop
   // (claude-code#101090) — a workaround, see mods/workarounds.md
-  const boardShown = (await $.state.get(VIEW)).value?.shown ?? {};
-  const isPartOn = (key: string) => boardShown[ key ] !== false;
+  const deckShown = (await $.state.get(VIEW)).value?.shown ?? {};
+  const isPartOn = (key: string) => deckShown[ key ] !== false;
   const folds = await readFolds($);
   const isFolded = (card: string) => foldedOf(folds, card);
   // 📂 sits at the far right of each card's head line and folds the card to that line, then reads 📁 (dima's o5, 17:21)
@@ -257,7 +257,7 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
             { /* an ask answered this turn leads its line with 👀 until the turn ends — inline, so the row keeps its left
                 edge; a hover card would need a box of its own (dima, 20:34, 20:39) */ }
             <Text>
-              { askLead(a, board?.kindEmoji) }
+              { askLead(a, deck?.kindEmoji) }
               { /* a joined ask's mark leads its line, so the row below holds only 🔊 and the steer (dima, 11:57) */ }
               { a.isChanged ? `${ CHANGED_MARK } ` : '' }
               <Text bold>{ a.id }</Text>
@@ -336,8 +336,8 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
     age,
     askJSX,
     askLinkJSX,
-    board,
-    boardShown,
+    deck,
+    deckShown,
     cardProps,
     closedJSX,
     foldJSX,
@@ -360,4 +360,4 @@ export async function boardKit($: EngineInterface, e: RenderInput<'Pane'>) {
   };
 }
 
-export type BoardKit = Awaited<ReturnType<typeof boardKit>>;
+export type DeckKit = Awaited<ReturnType<typeof deckKit>>;

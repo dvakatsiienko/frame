@@ -29,7 +29,7 @@ import {
 import {
   add,
   asksShown,
-  board,
+  deck,
   endTurn,
   orbit,
   registered,
@@ -40,9 +40,9 @@ import {
 } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
 
-// the hook entry loads the way cc loads it and its start registers the orbit tool and /board, so a split of
+// the hook entry loads the way cc loads it and its start registers the orbit tool and /deck, so a split of
 // register.tsx that loses a module or throws at load turns this red first (FRM-662 exit 2)
-test('a session start registers the orbit tool and the /board command', async ($, on) => {
+test('a session start registers the orbit tool, /deck and its old name /board', async ($, on) => {
   const commands: string[] = [];
   on('command.register', (_$, e) => {
     commands.push(e.name);
@@ -53,14 +53,14 @@ test('a session start registers the orbit tool and the /board command', async ($
   await start($);
   expect([ registered.described.startsWith('orbit:'), commands ]).toEqual([
     true,
-    expect.arrayContaining([ 'board' ]),
+    expect.arrayContaining([ 'deck', 'board' ]),
   ]);
 });
 
 test("a follow-up clears dima's steer on the old question", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.input({ key: 'orbit:steer:o1', text: 'tastaet' });
   await say($, 'go');
@@ -82,7 +82,7 @@ test("a follow-up clears dima's steer on the old question", async ($, on) => {
 test('a follow-up keeps its id and place with new text, led by 🆕', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   await say($, 'go');
   await orbit($, {
@@ -216,7 +216,7 @@ test('a titled ask publishes title, body and pick apart, its text the two, and t
   const items = () =>
     (w.store.get(`asks:${ SID }`) as { items: Record<string, unknown>[] }).items;
   const shown = items();
-  const ui = await board($);
+  const ui = await deck($);
   const card = (await ui.find({ key: 'orbit:ask:o3', type: 'Box' }))?.text;
   const at = w.clock.now();
   const pressed = (id: string, text: unknown) =>
@@ -437,7 +437,7 @@ test('the phase lines knob caps a plan and its nudge', async ($, on) => {
   const w = world(on);
   w.store.set('phase-lines', 5);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const result = await orbit($, {
     lines: [ 'now: a', 'next: b', 'then: c', 'd', 'e', 'f', 'g' ],
     op:    'plan',
@@ -757,7 +757,7 @@ test('an unticked ask resolves with no word, as before', async ($, on) => {
 test('one call carrying an add, a resolve and a plan lands all three', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   const r = await orbit($, {
     ops: [
@@ -1046,7 +1046,7 @@ test("an ask takes the fleet's next id while another thread holds an open one", 
     items: [{ id: 'o4' }],
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the probe', 'yes' ]);
   expect([ await asksShown(ui), w.store.get('ask-counter'), dirs.size ]).toEqual([
     [ 'o5', 'o6' ],
@@ -1083,7 +1083,7 @@ test("a gone session's ask left in the store holds no count", async ($, on) => {
     items: [{ id: 'o8' }],
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   expect(await asksShown(ui)).toEqual([ 'o1' ]);
 });
@@ -1093,7 +1093,7 @@ test('with no open ask anywhere the count starts at 1 again', async ($, on) => {
   lockDirs(on);
   w.store.set('ask-counter', { next: 9 });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   expect(await asksShown(ui)).toEqual([ 'o1' ]);
 });
@@ -1102,7 +1102,7 @@ test('a restart skips an id this thread still draws, a resolved ask dimmed for o
   world(on);
   lockDirs(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await say($, 'go');
   await add($, [ 'push FRM-1', 'yes' ]);
   await orbit($, { ids: [ 'o1' ], op: 'resolve', words: { o1: 'landed' } });

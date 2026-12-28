@@ -42,9 +42,9 @@ export function world(on: On, files: Record<string, string> = {}) {
   const clock = mock.clock(on, {
     now: new Date(2026, 9, 10, 19, 0).getTime(),
   });
-  // a store in memory the test reads back: the shared store other sessions' boards count from
+  // a store in memory the test reads back: the shared store other sessions' decks count from
   const store = new Map<string, unknown>();
-  // a test's tap into the store calls, to land another board's write between two of them
+  // a test's tap into the store calls, to land another deck's write between two of them
   // a tap that returns a reason refuses that write, as a failing store would
   const taps = {
     delete: (_key: string) => {},
@@ -59,7 +59,7 @@ export function world(on: On, files: Record<string, string> = {}) {
   on('session.id', () => ({ value: SID }));
   on('env.get', () => ({ value: '/home' }));
   on('ui.log', () => ({ value: undefined }));
-  // a test flips it to read the board as closed at the next poll, or to fail the read
+  // a test flips it to read the deck as closed at the next poll, or to fail the read
   const panes = { isClosed: false, isFailed: false };
   on('ui.panes', () => {
     if (panes.isFailed) throw new Error('panes read failed');
@@ -74,7 +74,7 @@ export function world(on: On, files: Record<string, string> = {}) {
               isPlaced:  true,
               isShown:   true,
               plugin:    'x-mod-stash',
-              title:     'fleet board',
+              title:     'fleet deck',
             },
           ],
     };
@@ -190,7 +190,7 @@ export const nextRequest = async ($: Engine) => {
   }));
 };
 
-export const board = ($: Engine) =>
+export const deck = ($: Engine) =>
   $.ui.mount({
     component: 'Pane',
     plugin:    'x-mod-stash',
@@ -199,17 +199,17 @@ export const board = ($: Engine) =>
       isFocused:   true,
       placement:   'dock',
       scroll:      { bodyRows: 40, offset: 0 },
-      title:       'fleet board',
+      title:       'fleet deck',
       view:        {},
     },
     requestId: 'x-cc-deck',
     surface:   'desktop',
   });
 
-export type Board = Awaited<ReturnType<typeof board>>;
+export type Deck = Awaited<ReturnType<typeof deck>>;
 
-// orbit's ask ids as the mounted board shows them, in order
-export async function asksShown(ui: Board) {
+// orbit's ask ids as the mounted deck shows them, in order
+export async function asksShown(ui: Deck) {
   return (await ui.findAll({ type: 'Box' }))
     .filter((n) => n.key?.startsWith('orbit:ask:'))
     .map((n) => n.key?.slice('orbit:ask:'.length));

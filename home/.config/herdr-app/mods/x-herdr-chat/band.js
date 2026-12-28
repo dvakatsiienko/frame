@@ -262,7 +262,7 @@ const WIND_SAY = {
 const WIND_RUNNING = new Set([ 'asked', 'writing', 'refreshing' ]);
 
 /**
- * the row right of «wait», in his order (his crop, 20:59; board last, 21:02): only a button whose press herdr can prove
+ * the row right of «wait», in his order (his crop, 20:59; deck last, 21:02): only a button whose press herdr can prove
  * is live; each draws as its emoji alone, its tooltip its name and no press explanation (dima, 23:08). wind, hot
  * and AFK read on from what the stash wrote; a press it has not answered yet shows the state it asked for
  * 🍃 is the thread's own as the stash applies it, greyed while its store does not hold the thread
@@ -365,7 +365,7 @@ export function bandButtons({
         emoji:  '🚦',
         isLive: true,
         isOn:   isDeckShown,
-        key:    'board',
+        key:    'deck',
         tip:    'deck',
         word:   'deck',
       },

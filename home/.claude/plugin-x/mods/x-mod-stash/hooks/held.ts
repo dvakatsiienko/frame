@@ -597,7 +597,7 @@ async function tellWaiting($: EngineInterface, view: ViewDoors) {
 
   for (const to of new Set(due.flatMap((m) => (m.reply ? [ m.reply ] : []))))
     await $.session.send({ text: line, to }).catch(() => undefined);
-  // the 🔭 line the band and every board read, until the next reply writes its own
+  // the 🔭 line the band and every deck read, until the next reply writes its own
   const { waits: _, ...reply } = ((await $.store
     .get(REPLY + sid)
     .catch(() => undefined)) as Reply | undefined) ?? { at: now };
