@@ -40,18 +40,44 @@ var (
 	verifiedOf     = regexp.MustCompile(`\bverified\b[*:\s]+([0-9a-f]{7,40})\b`)
 )
 
+// verified is the newest sha a comment calls so
+func (issue landedRead) verified() string {
+	sha, at := "", ""
+	for _, c := range issue.Comments.Nodes {
+		if m := verifiedOf.FindStringSubmatch(c.Body); m != nil && c.CreatedAt >= at {
+			sha, at = m[1], c.CreatedAt
+		}
+	}
+	return sha
+}
+
+// standsOnMain asks whether all those commits' landing brought is on main still, and writes what is wrong into the line. what stood in
+// the tip was there when it was read
+func standsOnMain(repo, id string, brought []string, tip string, merged *landedLine) bool {
+	work, ok := broughtWith(repo, brought)
+	doubt := doubtIn(repo, work, "")
+	if ok && doubt == nil {
+		return true
+	}
+	if !ok || doubt.isUnknown {
+		merged.detail = "git did not say whether " + short(tip) + " still stands on main"
+		return false
+	}
+	by := slices.DeleteFunc(doubt.by, func(sha string) bool { return isAncestor(repo, sha, tip) })
+	if len(by) == 0 {
+		return true
+	}
+	merged.detail = "main took " + short(tip) + " back or changed it, see " + shorts(by, ", ")
+	merged.fix = "land " + id + " again by a revert of that, or, when main is right as it is, say so on " + id + ": verified: " + short(gitSha(repo, "origin/main"))
+	return false
+}
+
 // a quick lane's commits carry no ticket line (x:cmt), and main interleaves lanes: merged counts the verified tip and
 // the commits under it whose step line names this ticket; while a named sixth sense has not said verified the lane is
 // mid-verify, and --apply refuses on this line
 func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine) {
 	merged := landedLine{name: "merged", fix: "wait for sixth sense's clean, its verified: <sha> comment on " + id}
-	verified, verifiedAt := "", ""
-	// linear lists the newest comment first
-	for _, c := range issue.Comments.Nodes {
-		if m := verifiedOf.FindStringSubmatch(c.Body); m != nil && c.CreatedAt >= verifiedAt {
-			verified, verifiedAt = m[1], c.CreatedAt
-		}
-	}
+	verified := issue.verified()
 	if verified == "" && dispatchOf(issue.Description).hasSixthSense {
 		merged.detail = id + " is mid-verify: the dispatch named a sixth sense and no comment says verified"
 		return nil, merged
@@ -72,6 +98,17 @@ func quickMerged(repo, id, base string, issue landedRead) ([]string, landedLine)
 	}
 	got, _ := gitIn(repo, "log", base+".."+tip, "--format=%h %s")
 	named, _ := gitIn(repo, "log", base+".."+tip, "-E", "--grep=^"+stepLinePrefix+id+"([^0-9]|$)", "--format=%h %s")
+	// the comment says the tip is the lane's own, and the step lines name the rest
+	brought := []string{gitSha(repo, tip)}
+	for _, row := range nonBlank(named.out) {
+		sha, _, _ := strings.Cut(row, " ")
+		if sha = gitSha(repo, sha); !slices.Contains(brought, sha) {
+			brought = append(brought, sha)
+		}
+	}
+	if !standsOnMain(repo, id, brought, tip, &merged) {
+		return nil, merged
+	}
 	var commits []string
 	others := 0
 	if got.ok && got.out != "" {

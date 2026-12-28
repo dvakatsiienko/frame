@@ -175,10 +175,19 @@ enum ChordTest {
             date.dated(Touch(touchedAt: $0.0, hearsAt: $0.2), ahead: $0.1, now: $0.2).touchedAt
         }
         expect("a touch keeps its date when the clock is set forward, and never lies ahead of it", dates, [100, 100, 100, 155])
+        var early = TouchDate()
+        let again = [(300, 0, 310), (300, -150, 320)].map {
+            early.dated(Touch(touchedAt: $0.0, hearsAt: $0.2), ahead: $0.1, now: $0.2).touchedAt
+        }
+        expect("the same touch is dated anew once the clock was set back before it", again, [300, 150])
+        expect("keys hidden: a program's event the Mac counted half a second later is no touch",
+               touchAfter([Seen(at: 110_000, anyone: 109_000, mac: 109_500, isHidden: true)]), Touch(touchedAt: 100_000, hearsAt: 110_000))
         let naps = [3_600_000, 7_200_000, 10_800_000].map { Seen(at: 110_000 + $0, slept: $0) }
         expect("three naps of the Mac are no touch and no deaf tap", touchAfter(naps), Touch(touchedAt: 100_000, hearsAt: 10_910_000))
         let old = Touch(touchedAt: 40_000, hearsAt: 90_000)
         expect("a job that starts again keeps his last touch", touchAfter([], kept: old, mac: 40_000), Touch(touchedAt: 40_000, hearsAt: 100_000))
+        expect("a kept touch from ahead of now is now", touchAfter([], kept: Touch(touchedAt: 150_000, hearsAt: 90_000), mac: 40_000),
+               Touch(touchedAt: 100_000, hearsAt: 100_000))
         expect("a touch while the job was down counts", touchAfter([], kept: old, mac: 95_000), Touch(touchedAt: 95_000, hearsAt: 100_000))
         expect("a kept time no clock could give is no file", [(1, 1), (-1, 1), (1, .max)].map {
             Touch(touchedAt: $0.0, hearsAt: $0.1).isPlausible(at: 100_000)

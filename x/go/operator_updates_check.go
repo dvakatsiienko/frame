@@ -150,7 +150,8 @@ func landingsSince(path string, since time.Time, told []updateEvent) ([]updateEv
 		if err != nil {
 			unread[u.Home] = err
 		}
-		isSaidLater := slices.ContainsFunc(landings[i+1:], func(later updateEvent) bool {
+		// one that reached github by its own push is news of its own, whatever a later one says
+		isSaidLater := !wasPushed(u) && slices.ContainsFunc(landings[i+1:], func(later updateEvent) bool {
 			if u.Branch == "" || later.Branch != u.Branch || later.Home != u.Home || !later.holdsWordsOf(u) || !isAncestor(u.Home, u.Sha, later.Sha) {
 				return false
 			}
@@ -178,6 +179,15 @@ func oneOfEachSha(records []updateEvent) (landings []updateEvent) {
 		landings = append(landings, u)
 	}
 	return landings
+}
+
+// wasPushed: origin's main stood at that very commit once, by its reflog here. a landing github refused went out inside a later one
+func wasPushed(u updateEvent) bool {
+	if u.Home == "" {
+		return false
+	}
+	stood, _ := gitIn(u.Home, "log", "-g", "--format=%H", "refs/remotes/origin/main", "--")
+	return slices.Contains(nonBlank(stood.out), u.Sha)
 }
 
 // isOnGithub: a pull request's record has no checkout, github merged it. git answers 1 for «no», and anything else is no answer

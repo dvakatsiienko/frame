@@ -41,7 +41,7 @@
 - **fnm** — node version manager
 - **ctx7** — library docs: `ctx7 library <name>` → id, `ctx7 docs <id> "<query>" --language typescript` (examples in that language first); a library it lacks → `WebSearch`
 - **5+ screenshots read for their data → `helper-lite` agents, ≤20 a batch** (a design review looks at the shot itself), every shot transcribed to text, a settings or config review included; you reason on the text, spot-check 2–3 shots yourself, and open any shot whose transcribed value looks doubtful (haiku transcribes like opus but misreads single small values, `crew-lead/references/model-cards.md`)
-- **a desktop app → `agent-desktop`, the `x:drive-desktop` skill first**
+- **a desktop app → the `x:drive-desktop` skill**, it names the driver
 - **big or tiny images → crop first.** a screenshot up to ~2000 px is read directly (≈3k tokens); a larger image, or a detail under ~20 px, is cropped — `sips -c <h> <w> --cropOffset <y> <x> <in> --out <crop>` (an offset of 0 returns the whole image, use 1) or pillow — and the crop is read (≈300 tokens); the harness downscales big images and small text dies
 - **uv** — the Python package manager here; pip in any form is not used
   - `uv pip install <package> --system --break-system-packages`, or `uv venv` + `uv pip install`

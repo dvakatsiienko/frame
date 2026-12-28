@@ -38,6 +38,16 @@ describe('a note’s words drawn as a link (FRM-585 B5)', () => {
     });
   });
 
+  test('the words past a web link inside a note open it too, and carry its number', () => {
+    const source = '**Rival?** Barely. [Aloud](https://a.b/c) has 0 stars.';
+    const linked = linkNotes(source, [
+      { end: source.length, id: 'n1', number: 1, start: 0 },
+    ]);
+    expect(linked.source).toBe(
+      '**[Rival?](note:n1)** [Barely.](note:n1) [Aloud](https://a.b/c) [has 0 stars.](note:n1)¹',
+    );
+  });
+
   test('of two that overlap, the newer is the link', () => {
     const linked = linkNotes('the retry is cheap', [
       { end: 9, id: 'old', start: 4 },

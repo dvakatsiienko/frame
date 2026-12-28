@@ -112,14 +112,14 @@ cc-herdr() {
 alias clio='cd ~/frame/_clio && claude -n "🦉 clio" --remote-control "🦉 clio"'
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
-# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp, t tilde, always in herdr), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (a herdr tab starts in ~/frame, this terminal where you are); a lean takes a folder, a temp one by default
+# summon a thread: who (c clio, k cc, l a lean cc: no memory, plugins, hooks or mcp, t tilde, always in herdr), then where (t this terminal, h a herdr tab), one key each; `smn c h` skips both; a cc takes a name and a folder, `smn k h '🔥 firelink' ~/projects/bytes` (it starts where you are); a lean takes a folder, a temp one by default
 smn() {
   local who=$1 where=$2 name=${3:-💻 cc} dir=$4
   [[ -n $who ]] || { print -n '🔮 summon  c 🦉 clio · k 💻 cc · l 🫧 lean · t 🪼 tilde  › '; read -k1 who; print; }
   [[ $who == t ]] && where=h
   [[ -n $where ]] || { print -n '   where   t terminal · h herdr  › '; read -k1 where; print; }
   [[ $who == k && -z $3 ]] && { local typed; print -n '   name    enter keeps 💻 cc  › '; read -r typed; [[ -n $typed ]] && name=$typed; }
-  local home_dir=$PWD label; [[ $where == h ]] && home_dir=$HOME/frame
+  local home_dir=$PWD label
   label=${home_dir/#$HOME/~}; [[ $who == l ]] && { home_dir=$(mktemp -d); label='a temp folder'; }
   [[ $who == [kl] && -z $3 && -z $dir ]] && { print -n "   folder  enter keeps $label  › "; read -r dir; }
   dir=${${dir:-$home_dir}/#\~/$HOME}

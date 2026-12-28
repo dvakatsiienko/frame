@@ -3,13 +3,12 @@
 
 import type { EngineInterface } from 'claude-code';
 
-// twin his-touch — a copy lives in x-mod-stash; the twins lint keeps them equal
 // herdr's own wrapper on a line another terminal's agent sent
 export const isHcLine = (text: string) => /^\s*<hc from="/.test(text);
 
 // each input device's page, use and last event, off the Mac's own log of what its devices sent; an event a program posts
-// is in none of them. herdr's idle clock reads the same (`x-herdr-fleet-stats/idle-clock.js`), its test holds the two
-// alike
+// is in none of them. it stops his mouse and keys for about 0.6 s, so only a line that opens the override asks: the key
+// listener's file, which the stash and herdr read, any thread can write (FRM-795)
 const DEVICE_EVENTS = String.raw`
 /^\t\t\t<key>/ { key = $0; gsub(/^\t\t\t<key>|<\/key>$/, "", key); if (key == "Built-In") { at = ""; use = "" } next }
 key == "EventLog" && /<string>[0-9][0-9][0-9][0-9]-/ { v = $0; gsub(/.*<string>|<\/string>.*/, "", v); if (v > at) at = v; next }
@@ -30,7 +29,6 @@ function lastTouchOf(stdout: string) {
 }
 // his Enter is the touch that sends a line, so one this old sent nothing
 const TOUCH_MS = 10_000;
-// twin end
 
 const READ_MS = 2_000;
 // why a line asking for the switch has no hand of his behind it, undefined when it has. a line from his phone comes as

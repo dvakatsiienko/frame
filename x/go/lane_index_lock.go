@@ -19,11 +19,12 @@ const (
 // lockedGit runs a git that takes the index lock: it waits out a lock a peer holds, and once more when the lock
 // was taken again in the gap between the wait and the run
 func lockedGit(args ...string) (result, time.Duration, error) {
-	return lockedGitFed("", &sync.Mutex{}, args...)
+	return lockedGitFed("", &sync.Mutex{}, func(result) {}, args...)
 }
 
-// lockedGitFed hands git its input, a file list too long for a command line, and holds running while git itself runs, never in a wait
-func lockedGitFed(input string, running sync.Locker, args ...string) (result, time.Duration, error) {
+// lockedGitFed hands git its input, a file list too long for a command line, and holds running while git itself runs, never in a wait. ended
+// hears what git said before running is given back
+func lockedGitFed(input string, running sync.Locker, ended func(result), args ...string) (result, time.Duration, error) {
 	took, err := waitIndexLock()
 	if err != nil {
 		return result{}, took, err
@@ -31,7 +32,9 @@ func lockedGitFed(input string, running sync.Locker, args ...string) (result, ti
 	runGit := func() (result, error) {
 		running.Lock()
 		defer running.Unlock()
-		return run("", nil, input, "git", args...)
+		got, err := run("", nil, input, "git", args...)
+		ended(got)
+		return got, err
 	}
 	got, err := runGit()
 	if didNotStart(err) {

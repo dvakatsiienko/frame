@@ -3,13 +3,14 @@ id: PK-506
 title: >-
   wisp: closing clio's herdr tab leaves her listed in the desktop app, duet sees
   two
-status: open
+status: done
 assignee:
   - '@clio'
 created_date: '2026-12-21T05:06:02Z'
-updated_date: '2026-12-24T16:33:35Z'
+updated_date: '2026-12-26T10:05:05Z'
 field_updated_at:
-  content: '2026-12-24T16:33:35.832Z'
+  status: '2026-12-26T10:04:49.926Z'
+  content: '2026-12-26T10:05:05.452Z'
 labels:
   - xs
 dependencies: []
@@ -19,6 +20,9 @@ ordinal: 6100
 workflow_history:
   - at: '2026-12-21T05:06:02Z'
     status: open
+  - at: '2026-12-26T10:04:49Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -50,4 +54,24 @@ attempt 1 that worked: his close of the main clio on 21 Dec evening, confirmed b
 kept: 2026-12-24 — W4 waits for his word on a second clean close
 
 closes when: dima says whether a second clean close of the tab is wanted
+
+PK-506:W5 (2026-12-25 13:52, dima): I tested it once, and on the last tab close, when I stopped you, it worked fine. I want one more confirmation: next time I stop you fully, I check it. If you leave the Claude desktop app properly too, this item is solved. Remind me about it at your nearest halt.
+
+14:17 stays open: W5, his second look at the next full stop; the commit only carried its reminder
+
+PK-506:W6 (2026-12-25 15:22, dima): halt, and I test this item now. The exit criterion: when I close the herdr tab with you and crow, your thread and crow's disappear from the Claude desktop app too, right? ❓
+
+PK-506:W7 (2026-12-25 15:22, dima): I keep an eye on it and tell you at the next boot. If I forget, ask me whether the test passed.
+
+PK-506:W8 (2026-12-25 15:22, dima): I see another bunch of probes in the Code desktop app. Go and stop every single probe thread, and check the habits: I asked before not to leave probes. I assume they are codie's or the verifier's strays, so their habits should leave no stray probes. When a probe is done, codie clears it in place; you shouldn't clean up after them.
+
+15:30 the four rows (c1 to c4) were a sixth sense's: `claude -p` runs of FRM-793's fifteenth round on 24 Dec, whose transcripts its script rewrote as terminal threads, so the app listed them; no program was alive and `thread:stop` takes only a live one, so its rule had nothing to call. all four carry the archive mark now; the rows stand until the app restarts (a late mark, 21 Dec). crew-dna's probe line now names the door for a probe with no program left
+
+kept: 2026-12-25 — W6 and W7: his look after this halt, asked at the next boot
+
+PK-506:W9 (2026-12-25 inbox, dima): your PK-506: the test passed. Both crow's thread and yours cleared from the Claude desktop app when you stopped crow and I then closed your own tab.
+
+raw drop (25 Dec inbox, dima): - your pk-506: test passed. both crow and your thread cleared from c desktop app when you stopped crow and i then clsosed your own tab.
+
+close: W1, W2, W3, W4 done, the new close marks every thread archived; W5, W6, W7, W9 done, his test passed on 25 Dec; W8 done, crew-dna names the door for a probe with no program
 <!-- SECTION:NOTES:END -->

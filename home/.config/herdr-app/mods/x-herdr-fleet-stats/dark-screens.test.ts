@@ -273,12 +273,75 @@ test('a listener that does not hear lights the screens at once, told once, and t
   expect([ r.world.panels.a, r.logs.length ]).toEqual([ lit(), 1 ]);
   r.at.unheard = false;
   r.at.touched = r.at.now - 60_000;
+  const heardFrom = r.at.now;
+  await r.pass();
+  r.at.now = r.at.touched + 10 * 60_000;
   await r.pass();
   expect(r.world.panels.a).toEqual(lit());
-  r.at.now = r.at.touched + 10 * 60_000;
+  r.at.now = heardFrom + 10 * 60_000;
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
 });
+
+test.each([ 'lookForTouch', 'pass' ] as const)(
+  'a listener that stops for a moment, seen by %s, gives the light for ten minutes, no flash',
+  async (seenBy) => {
+    const r = rig();
+    r.world.panels = { a: lit() };
+    await r.pass();
+    r.at.now = FROM + 20 * 60_000;
+    await r.pass();
+    expect(r.world.panels.a).toEqual(dark());
+    r.at.isLightSlow = true;
+    r.at.unheard = true;
+    await r[ seenBy ]();
+    r.at.saysLit();
+    r.at.unheard = false;
+    r.at.now += 1000;
+    await r.pass(140);
+    expect(r.world.panels.a).toEqual(lit());
+    await r.pass(15);
+    expect(r.world.panels.a).toEqual(dark());
+  },
+);
+
+test('a 💨 he ended right after such a moment leaves the next one dark', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  r.at.isLightSlow = true;
+  r.at.unheard = true;
+  await r.lookForTouch();
+  r.at.unheard = false;
+  r.at.saysLit();
+  r.off();
+  await r.pass(3);
+  expect(r.world.panels.a).toEqual(lit());
+  r.at.now += 60_000;
+  r.at.afk = { ...r.at.afk, at: r.at.now - 30_000, from: r.at.now, on: true };
+  await r.pass(3);
+  expect(r.world.panels.a).toEqual(dark());
+});
+
+test.each([
+  [ 'two failed reads', 2, { auto: '', light: 0, soft: 0 }],
+  [ 'none that ever reads', Infinity, { auto: '', light: 0, soft: 0.8 }],
+])(
+  'the soft light of a screen, %s: it is asked again, and dimmed at least',
+  async (_name, failing, panel) => {
+    const r = rig();
+    r.world.panels = { a: lit(), w: { auto: '', light: 0.24, soft: 0.8 } };
+    let failed = 0;
+    r.at.fails = (args) =>
+      args.join(' ') === 'get --softwareBrightness --UUID=w' &&
+      failed++ < failing;
+    await r.pass(60);
+    expect(r.world.panels.w).toEqual(panel);
+    r.off();
+    await r.pass(2);
+    expect(r.world.panels.w).toEqual({ auto: '', light: 0.24, soft: 0.8 });
+  },
+);
 
 test('a screen that would not light while nobody hears is tried again at each tick', async () => {
   const r = rig();
@@ -400,10 +463,11 @@ test('a reload while he works under a 💨 darkens nothing until he is gone ten 
   await r.pass(2);
   expect([ r.world.panels.a, r.calls ]).toEqual([ lit(), []]);
   r.at.unheard = true;
+  const unheardAt = r.at.now;
   await r.pass();
   expect(r.world.panels.a).toEqual(lit());
   r.at.unheard = false;
-  r.at.now = r.at.touched + 10 * 60_000;
+  r.at.now = unheardAt + 10 * 60_000;
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
 });
@@ -550,6 +614,14 @@ test.each<[string, (r: ReturnType<typeof rig>) => void, number]>([
   [ '💨 over', (r) => r.off(), 0.24 ],
   [ 'his touch', (r) => (r.at.touched = r.at.now), 0.24 ],
   [ 'his row off', (r) => (r.at.rows = { [ HOLD_ROW ]: true }), 0.24 ],
+  [
+    'its own light raised by a key, then his touch',
+    (r) => {
+      (r.world.panels.w as Panel).light = 0.7;
+      r.at.touched = r.at.now;
+    },
+    0.7,
+  ],
   [
     'its own light raised by a key, then 💨 over',
     (r) => {
