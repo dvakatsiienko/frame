@@ -1,7 +1,7 @@
 # reminders — dima's standing hooks
 
 Store contract: the `clio:remind` skill. Both tiers die only when Dima drops them; a 🦉 one of mine dies once its day passed and its check ran.
-⏰ 🦉 `nurture-crew-comms` run 5: measure FRM-727's round 2, close it on green (his o58 «ok but do not forget!») — due: 2026-12-29
+⏰ 🦉 `nurture-crew-comms` run 6: did the habit work; close FRM-727 on green (his o58 «ok but do not forget!») — due: 2027-01-04
 
 ## legend
 
