@@ -104,9 +104,9 @@ only five things can move: how see-through a part is, its width, its height, its
 
 - **slide** ([shot](parts/slide.png)) — a change takes a set time, with an even or a softened start and end. limit: the five things above (0.1.21)
 - **spring** ([shot](parts/spring.png)) — the same change, overshooting and settling. limit: the five things above (0.1.21)
-- **breathing** ([shot](parts/breathing.png)) — a fade or a size going back and forth while it shows. limit: at about 30 steps a second (0.1.21)
+- **breathing** ([shot](parts/breathing.png)) — a fade or a size going back and forth while it shows. limit: at about 30 steps a second (0.1.21). a loop also moves a part's place, left and top, so a picture can drift or bob (read in World of Codecraft's `activite.js:181-183`, 28 Dec, not tried in ours)
 - **spinner** ([shot](parts/spinner.png)) — an icon that turns. limit: icons only, nothing else turns (0.1.21)
-- **text frames** ([shot](parts/text-frames.png)) — a few texts shown in turn. limit: text only (0.1.21)
+- **text frames** ([shot](parts/text-frames.png)) — a few texts shown in turn. limit: text only (0.1.21). two pictures flip with no timer: one on top of the other, their opacity loops opposite (`ambiance.js:48-50` there); more ideas: `.scratch/herdr-codecraft-2026-12-28.md`
 
 ## looks
 
