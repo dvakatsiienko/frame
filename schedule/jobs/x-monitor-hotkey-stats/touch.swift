@@ -8,6 +8,12 @@ import Foundation
 struct Touch: Codable, Equatable {
     var touchedAt: Int64
     var hearsAt: Int64
+
+    // a kept file whose times no job of ours wrote is no file
+    func isPlausible(at date: Int64) -> Bool {
+        let dates = 0...(date + 86_400_000)
+        return dates.contains(touchedAt) && dates.contains(hearsAt)
+    }
 }
 
 // what the tap got since it began, each on the clock its reader needs: `at` of anyone's newest event on the one that stops in sleep,
@@ -42,6 +48,9 @@ struct TouchBook {
     // an event the tap never got is another app's: a hotkey it took for itself, by his hand or an agent's, so it is no touch. this many
     // in a row, none heard between, is a deaf tap
     static let deafAfter = 3
+    // hotkeys another app took, and then he left, look the same: with nothing more missed for this long it hears again, and the next
+    // miss alone makes it deaf
+    static let quiet: Int64 = 60_000
 
     // a job that starts again keeps the last touch it wrote; what came while nobody listened may have been his. a sleep between that
     // event and the start is not known here, so it may read later than it was
@@ -71,6 +80,7 @@ struct TouchBook {
             }
         }
         wereKeysHidden = l.areKeysHidden
+        if misses >= Self.deafAfter, l.now - owedAt >= Self.quiet { misses = Self.deafAfter - 1 }
         let isHearing = l.isTapOn && misses < Self.deafAfter
         if isHearing {
             // what the job never got while deaf may have been his: a touch too many keeps his screens lit. one it got is judged already

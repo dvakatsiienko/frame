@@ -60,7 +60,10 @@ func startTouch() {
     }
 
     try? FileManager.default.createDirectory(at: touchFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+    // when he is at the Mac is his own matter, and the folder may be older than this line
+    try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: touchFile.deletingLastPathComponent().path)
     let kept = (try? Data(contentsOf: touchFile)).flatMap { try? JSONDecoder().decode(Touch.self, from: $0) }
+        .flatMap { $0.isPlausible(at: ms(CLOCK_REALTIME)) ? $0 : nil }
     // the file tells the Mac's date, the book runs on a clock no change of the date moves
     let dateAhead = { ms(CLOCK_REALTIME) - ms(CLOCK_MONOTONIC_RAW) }
     var book = TouchBook(kept: kept?.moved(by: -dateAhead()), first: lookNow())

@@ -156,6 +156,11 @@ enum ChordTest {
                touchAfter([Seen(at: 110_000, mac: 109_000), Seen(at: 700_000, mac: 109_000)]), Touch(touchedAt: 100_000, hearsAt: 700_000))
         let missed = [Seen(at: 110_000, mac: 109_000), Seen(at: 112_000, mac: 111_000), Seen(at: 114_000, mac: 113_000)]
         expect("three events in a row never heard: deaf", touchAfter(missed), Touch(touchedAt: 100_000, hearsAt: 112_000))
+        let left = missed + [Seen(at: 174_000, mac: 113_000)]
+        expect("three hotkeys another app took, then a quiet minute: it hears, and the last of them may be his",
+               touchAfter(left), Touch(touchedAt: 113_000, hearsAt: 174_000))
+        expect("a tap that is deaf after all says so at the next miss",
+               touchAfter(left + [Seen(at: 200_000, mac: 199_500)]), Touch(touchedAt: 113_000, hearsAt: 174_000))
         expect("one heard again ends it", touchAfter(missed + [Seen(at: 116_000, his: 115_900)]), Touch(touchedAt: 115_900, hearsAt: 116_000))
         expect("a program's event ends it: that one is no touch, the missed one may be his",
                touchAfter(missed + [Seen(at: 116_000, anyone: 115_900)]), Touch(touchedAt: 113_000, hearsAt: 116_000))
@@ -175,6 +180,9 @@ enum ChordTest {
         let old = Touch(touchedAt: 40_000, hearsAt: 90_000)
         expect("a job that starts again keeps his last touch", touchAfter([], kept: old, mac: 40_000), Touch(touchedAt: 40_000, hearsAt: 100_000))
         expect("a touch while the job was down counts", touchAfter([], kept: old, mac: 95_000), Touch(touchedAt: 95_000, hearsAt: 100_000))
+        expect("a kept time no clock could give is no file", [(1, 1), (-1, 1), (1, .max)].map {
+            Touch(touchedAt: $0.0, hearsAt: $0.1).isPlausible(at: 100_000)
+        }, [true, false, false])
         expect("no file yet: he is here", touchAfter([], mac: 5_000), Touch(touchedAt: 100_000, hearsAt: 100_000))
 
         if failures > 0 {
