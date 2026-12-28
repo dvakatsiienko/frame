@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:17:01Z'
+updated_date: '2026-12-28T13:17:57Z'
 field_updated_at:
-  content: '2026-12-28T13:17:01.458Z'
+  content: '2026-12-28T13:17:57.056Z'
 labels:
   - s
 dependencies: []
@@ -96,4 +96,8 @@ PK-534:W30 (2026-12-28 15:01, dima): go, and when everything is set up, propose 
 PK-534:W31 (2026-12-28 15:13, dima): pages inside system checkup are a better shape, make it like this. Also add logs and run results for history: after each procedure run, log the time, what you did and the results, only the essential info for efficient retros and to see what was done before. Not heavy.
 
 PK-534:W32 (2026-12-28 15:17, dima): a «how to refresh me» page inside each skill: how will you remember it is there? ❓ The good part of recipes is that they are a full list of what can be refreshed, and it is visible from outside. I am not objecting, I just do not know how to fix recipes on my own. I do not want moves just for the sake of moves: I want a good solution that truly makes things better and removes my concerns.
+
+PK-534:W33 (2026-12-28 15:20, dima): drop a note in the flyway or a pocket item, so we review how to solve the recipes structure at some free spare moment; not critical, planning first.
+
+recipes, counted 28 Dec: 11 ran once, 6 twice, 5 three times or more (coordinator 10, cc mods 8, crew comms 5, adviser 3, monorepo 3); a page inside each skill was dropped as an idea, since the folder is the one list seen from outside
 <!-- SECTION:NOTES:END -->
