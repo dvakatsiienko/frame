@@ -375,8 +375,11 @@ export function createDarkScreens({
     if (light === null) return undefined;
     const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
     const isMacs = auto.code === 0;
-    const softNow = isMacs ? null : await lightOf(id, 'software');
-    // one failed read taken for «no soft light» only dimmed the Alienware for a whole dark
+    // one failed read is asked again at once: a screen he lit since keeps today's light by it
+    const softNow = isMacs
+      ? null
+      : ((await lightOf(id, 'software')) ?? (await lightOf(id, 'software')));
+    // a failed read taken for «no soft light» only dimmed the Alienware for a whole dark
     if (!isMacs && softNow === null && !isLast) return undefined;
     if (isZero(light))
       return softNow === null || isZero(softNow)

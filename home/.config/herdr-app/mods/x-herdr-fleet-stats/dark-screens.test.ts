@@ -306,7 +306,7 @@ test.each([ 'lookForTouch', 'pass' ] as const)(
 );
 
 test.each([
-  [ 'one failed read', 1, { auto: '', light: 0, soft: 0 }],
+  [ 'two failed reads', 2, { auto: '', light: 0, soft: 0 }],
   [ 'none that ever reads', Infinity, { auto: '', light: 0, soft: 0.8 }],
 ])(
   'the soft light of a screen, %s: it is asked again, and dimmed at least',

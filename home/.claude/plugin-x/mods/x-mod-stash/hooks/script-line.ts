@@ -34,7 +34,8 @@ async function readTouch($: EngineInterface, home: string) {
 async function isTouchedByHim($: EngineInterface, home: string) {
   const cameAt = await $.clock.now();
 
-  for (;;) {
+  // the count ends it too where a clock set back leaves every proof before the line
+  for (let reads = 0; reads < 7; reads++) {
     const { hearsAt, touchedAt } = await readTouch($, home);
     const now = await $.clock.now();
     // a time ahead of now is a clock set back
@@ -43,6 +44,8 @@ async function isTouchedByHim($: EngineInterface, home: string) {
     if (hearsAt >= cameAt) return false;
     await $.clock.sleep(WRITTEN_MS);
   }
+
+  return undefined;
 }
 
 // a line from his phone never comes as `composer`; a listener that does not hear says nothing, and the line stays his
