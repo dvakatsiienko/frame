@@ -1,12 +1,13 @@
 ---
 id: PK-529
 title: clio as the product owner of his mods and apps
-status: open
+status: done
 assignee: []
 created_date: '2026-12-28T09:19:30Z'
-updated_date: '2026-12-28T09:52:59Z'
+updated_date: '2026-12-28T09:58:39Z'
 field_updated_at:
-  content: '2026-12-28T09:52:59.680Z'
+  content: '2026-12-28T09:58:39.383Z'
+  status: '2026-12-28T09:58:39.383Z'
 labels:
   - s
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 26000
 workflow_history:
   - at: '2026-12-28T09:19:31Z'
     status: open
+  - at: '2026-12-28T09:58:39Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -44,4 +48,6 @@ PK-529:W9 (2026-12-28 11:50, dima, o21 steer): the passport is a good place. But
 PK-529:W10 (2026-12-28 11:50, dima, o21 steer): coordination is your unavoidable skill and habit: if tilde goes away, you take over the coordination gracefully.
 
 PK-529:W11 (2026-12-28 11:50, dima, o21 steer): CTO is your part too: I often plan stuff and consult with you, so you should be a fully fledged CTO who covers all my questions on this at any point, and kind of an architect as well. Will all of this work together? ❓ How to have it? ❓
+
+close: PK-529:W1 PK-529:W2 PK-529:W3 PK-529:W4 PK-529:W5 PK-529:W6 PK-529:W7 PK-529:W9 PK-529:W10 PK-529:W11 done: the new opening of _clio/AGENTS.md, his o21 tick 28 Dec; PK-529:W8 answered 28 Dec
 <!-- SECTION:NOTES:END -->
