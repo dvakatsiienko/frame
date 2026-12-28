@@ -10,7 +10,7 @@ loads at boot alongside `/clio:boot`, whenever a mistake/friction/retry just hap
 dima asks «do you keep an eye on flawlog». every clio logs, a wing in a file of its own; main flushes them all at the halt; no member does, on purpose.
 
 ## 1. flag on the spot, same turn
-two lines in the reply. non-blocking, informational — never a topic change, never a permission
+two lines in the reply, only when the flaw touches its topic; else fix it untold. non-blocking, informational — never a topic change, never a permission
 request:
 
 ```

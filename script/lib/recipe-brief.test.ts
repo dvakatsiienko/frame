@@ -22,7 +22,7 @@ const SHARED =
   '## the shared vectors — every refresh run asks these\n\nresearch, the outside world:\n- **the delta** — changelogs';
 
 // a copy of the script in a tree of its own: it reads ../recipes beside itself, never the repo's
-function build() {
+function build(vectors = VECTORS) {
   const root = mkdtempSync(path.join(tmpdir(), 'recipe-brief-'));
   onTestFinished(() => rmSync(root, { recursive: true }));
   mkdirSync(path.join(root, 'script'));
@@ -34,7 +34,7 @@ function build() {
   );
   writeFileSync(
     path.join(root, 'recipes/refresh-probe/recipe.md'),
-    `---\nkind: refresh\n---\n\n# refresh-probe\n\n${ WANT }\n\n## the artifact\n\nnone.\n\n${ VECTORS }\n\n## steps\n\n1. run\n`,
+    `---\nkind: refresh\n---\n\n# refresh-probe\n\n${ WANT }\n\n## the artifact\n\nnone.\n\n${ vectors }\n\n## steps\n\n1. run\n`,
   );
   const run = spawnSync(
     'bun',
@@ -58,6 +58,13 @@ test('the brief carries the want, the vectors and the shared vectors verbatim, a
     true,
   ]);
   expect(brief).not.toMatch(/## (steps|the artifact|the check)/);
+});
+
+test('the brief asks for the papers lane, unless the vectors say no with a reason', () => {
+  const no = 'papers: no — a price list';
+
+  expect(build()).toMatch(/^papers: yes$/m);
+  expect(build(`${ VECTORS }\n\n${ no }`).match(/^papers: .*$/gm)).toEqual([ no ]);
 });
 
 test("the brief opens with the shared section's sha256 as its marker", () => {

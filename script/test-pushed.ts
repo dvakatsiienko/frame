@@ -1,5 +1,5 @@
 // test-pushed — the push's one look at tests (FRM-780), read from git's own pre-push lines. a finished piece ran the suites and GitHub
-// runs them all, so no suite starts here: pushed commits that carry code and sit in no green piece get one printed line, never a refusal.
+// runs them all, so no suite starts here: pushed commits that carry code, or prose a test reads, and sit in no green piece get one printed line, never a refusal.
 // the one exception is the cc mods' own runner, which GitHub has not: a mod those commits touch runs alone, unless a green read its
 // bytes, and a red stops the push. exit 0 to push, else the exit of what went red
 import { spawnSync } from 'node:child_process';

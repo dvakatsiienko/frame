@@ -142,6 +142,21 @@ test('prose a suite reads as data runs that suite, any other prose none', () => 
   const rules = commit('b/AGENTS.md', 'A');
   piece('A');
   expect(ran().at(-1)).toBe(`${ rules } gate:test-b gate:test-rest`);
+
+  for (const linted of [
+    'home/.claude/rules/tone.md',
+    'home/.claude/rules-lazy/tone.md',
+    'home/.claude/output-styles/tone.md',
+    'home/.claude/plugin-x/mods/x-mod-stash/GLOSSARY.md',
+    '_crow/steers.md',
+    'c/fixtures/ticket.md',
+    'home/.claude/plugin-x/skills/a/references/b.md',
+    '_clio/plugin-clio/skills/a/SKILL.md',
+  ]) {
+    const sha = commit(linted, 'A');
+    piece('A');
+    expect(ran().at(-1), linted).toBe(`${ sha } gate:test-rest`);
+  }
 });
 
 test('a red piece proves nothing, so the next run takes the same commits', () => {

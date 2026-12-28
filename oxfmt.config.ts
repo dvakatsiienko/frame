@@ -24,6 +24,8 @@ export default {
     'x/go/testdata/holds/**',
     // vendored herdr code, kept as herdr writes it so an update is a plain diff
     'home/.config/herdr-app/mods/x-herdr-tab-pills/picker.js',
+    // the diagram-design plugin's own files, as it ships them
+    'design/fixtures/diagram-design/**',
     // cc wraps a workflow script in an async function, so its top-level `return` is legal there alone
     'home/.claude/workflows/**',
     // art, drawn by scripts

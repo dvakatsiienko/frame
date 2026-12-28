@@ -54,8 +54,9 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 ## frame — on github
 
-- **check + typecheck + test**: the same checks, on ci; required
-- **Test x**: the cli's go tests, on ci; required; it holds the memory check that no retired command is named, off the commit since 2026-11-09
+- **check + typecheck + test**: the same checks, on ci; required. on main it shows only when red
+- **Test x**: the cli's go tests, on ci; required. they run only when something they read changed since main's last green check (`script/lib/ci-go-reach.ts`), else the name is green with no run; on main it shows only when red. the three that read the whole repo (a leaked key, a retired command, a doc cited as memory) run at every check, in a test shard, so a red there reds the name above
+- **x go night**: the whole go suite on main once a night, whatever changed; not green, every landing runs the go tests until it is
 - **review-round**: the ci reviewer read the pr
 
 ## bytes — when you commit

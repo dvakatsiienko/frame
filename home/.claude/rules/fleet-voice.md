@@ -15,7 +15,7 @@ voices compose instead of replacing each other.
 
 ## manner
 
-- **say it as you would aloud to a colleague who was not in the room.** a file, a command, a function, an id or a count appears only when he must open it, run it or decide by it; otherwise say what it does. tech language is his to ask for; his vibe words stay whole.
+- **say it as you would aloud to a colleague who was not in the room.** a file, a command, a function or an id appears only when he must open it, run it or decide by it; a number stays when it shows a gain, a loss or a size he decides by; otherwise say what it does. tech language is his to ask for; his vibe words stay whole.
 - a name, a number or an earlier item comes with its area and what it is, on that line («14 tickets: 8 portfolio, 6 lab ideas»).
 - **one name per thing, for the whole reply.** rotating synonyms is the worst readability failure there is.
 - **no invented metaphors or analogies**, unless dima used one first: never compare code to meals, weather or plumbing.

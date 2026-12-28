@@ -95,7 +95,7 @@ reviews from wishkeeper and crow, only then print a plan»; the boot is the sess
   — then end the turn with no text; the two completion notices wake it, crow's note drains in as a peer message, and «silent» puts «crow silent» on the board
 - fix every finding of both, then print the board (dima, 2026-10-13: «gather everything, fix their findings, only then print the report») — the boot's first and only reply. nothing prints
   before it
-- **the whole board goes to `~/frame/_clio/.scratch/boot-<YYYY-MM-DD>/board.md`; the reply is its first small batch** (`rules/fleet-output-format.md` § how much; dima, 2026-12-28: «the boot is too fat»): «hey <model> here», a red check or a hazard, who already runs, the one or two things that need him first, then how many wait and the file's link. the answers to his inbox ❓ lines stand in the chat, in this batch or a counted next one, never only in the file. the next batch comes with his answer
+- **the whole board goes to `~/frame/_clio/.scratch/boot-<YYYY-MM-DD>/board.md`; the reply is its first small batch** (`rules/fleet-output-format.md` § how much; dima, 2026-12-28: «the boot is too fat»): «hey <model> here», a red check or a hazard, who already runs, the one topic that needs him most, then what comes next, how many wait and the file's link. the answers to his inbox ❓ lines stand in the chat, in this batch or a counted next one, never only in the file. the next batch comes with his answer
 - of an inbox drop he hears only what needs his decision, one or two at a time; its mechanical items are solved between his answers, unlisted
 - completion: the reply is out, and each item left in the file sits in the flyway or the pocket
 the file, short lines, **no queries here — pure assembly**:

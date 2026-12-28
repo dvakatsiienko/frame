@@ -1,7 +1,7 @@
 // the research log (FRM-675): one dated entry per one-off research, kept after its research doc dies
 // usage: bun research-log.ts prior <brief>   print the newest entries sharing the brief's topics, as «what we knew»
 //        bun research-log.ts stub <brief>    write today's entry stub, print its path
-//        bun research-log.ts check           exit 1 on an entry still pending from an earlier day
+//        bun research-log.ts check           exit 1 on an entry pending from an earlier day, or closed with its papers owed
 import {
   existsSync,
   mkdirSync,
@@ -49,9 +49,10 @@ function readBrief(path: string | undefined): Brief {
     );
 
   return {
-    query: text.match(/^#\s+(.+)$/m)?.[ 1 ]?.trim() ?? basename(path),
+    papers: text.match(/^papers:\s*(.+)$/m)?.[ 1 ]?.trim() ?? 'none',
+    query:  text.match(/^#\s+(.+)$/m)?.[ 1 ]?.trim() ?? basename(path),
     topics,
-    wish:  text.match(/^wish:\s*(.+)$/m)?.[ 1 ]?.trim() ?? 'none',
+    wish:   text.match(/^wish:\s*(.+)$/m)?.[ 1 ]?.trim() ?? 'none',
   };
 }
 
@@ -81,6 +82,7 @@ function readEntries(): Entry[] {
         date:    file.slice(0, 10),
         file,
         follows: field('follows'),
+        papers:  field('papers'),
         topics:  splitList(field('topics')),
         verdict: field('verdict'),
       };
@@ -123,12 +125,13 @@ function writeStub(brief: Brief) {
     `query: ${ brief.query }`,
     `wish: ${ brief.wish }`,
     `topics: ${ brief.topics.join(', ') }`,
+    `papers: ${ brief.papers }`,
     'verdict: pending',
     'look-again-when:',
     `follows: ${ follows }`,
     '---',
     '',
-    '<!-- the summary, ~20 lines with the key links, written the day the research lands -->',
+    '<!-- the summary, ~20 lines with the key links, written the day the research lands; «papers: yes» also needs a «## papers» section: what they add, or what was searched and found empty -->',
     '',
   ].join('\n');
   writeFileSync(join(logDir, file), text);
@@ -147,12 +150,25 @@ function checkPending() {
       `research-log: ${ entry.file } is still pending: write its summary and verdict first`,
     );
 
-  return stale.length === 0 ? 0 : 1;
+  const owed = readEntries().filter(
+    (entry) =>
+      entry.papers === 'yes' &&
+      entry.verdict !== 'pending' &&
+      !/^## papers\b.*\n+(?!#)\S/m.test(entry.body),
+  );
+
+  for (const entry of owed)
+    console.error(
+      `research-log: ${ entry.file } says «papers: yes» and has no «## papers» section: run the neuroarxiv skill on its brief, then write what the papers add`,
+    );
+
+  return stale.length + owed.length === 0 ? 0 : 1;
 }
 
 /* Types */
 
 interface Brief {
+  papers: string;
   query:  string;
   topics: string[];
   wish:   string;
@@ -163,6 +179,7 @@ interface Entry {
   date:    string;
   file:    string;
   follows: string;
+  papers:  string;
   topics:  string[];
   verdict: string;
 }

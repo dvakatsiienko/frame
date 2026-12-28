@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T14:19:03Z'
+updated_date: '2026-12-28T16:40:29Z'
 field_updated_at:
-  content: '2026-12-28T14:19:03.330Z'
+  content: '2026-12-28T16:40:29.220Z'
 labels:
   - s
 dependencies: []
@@ -136,4 +136,20 @@ PK-534:W49 (2026-12-28 16:11, dima, on Handy's microphone): it kind of solves it
 PK-534:W50 (2026-12-28 16:13, dima, on the CV PDFs that still name the client): the old ones? Yes, go refresh all the places yourself.
 
 PK-534:W51 (2026-12-28 16:18, dima): I walked from the keyboard to the kitchen and back, counting: Wispr got 1 to 20 whole (🤔 Wispr is a CIA spy!), Handy got one to six, nineteen, twenty.
+
+PK-534:W52 (2026-12-28 16:30, dima): what other two optimization analyses could you propose, useful ones that would maybe bring the lanes a scope of fixes? ❓
+
+PK-534:W53 (2026-12-28 16:57, dima): after the last system checkups you already ran four analyses. They brought enough fixes, but not many lasting ideas, so they don't keep the lanes busy for long, right? ❓ If so, what are the other two you could propose: useful ones, that maybe improve something and give the lanes hours of work? ❓
+
+PK-534:W54 (2026-12-28 16:58, dima, his ticks on the two): Speak's newcomer test: ok, this can help to plan how to make Speak's next version right, the settings part. And the count of what had no use in 30 days: skills, commands, mod parts, jobs.
+
+note: the count's first half: ~/frame/.scratch/unused-2026-12-28.md, half two runs since 18:18; Speak's test: its list goes to ~/frame/.scratch/speak-planning/wishes.md before the Speak talk
+
+note: the count is whole, 18:25: ~/frame/.scratch/unused-2026-12-28.md; three asks on his orbit (neuroarxiv, show-me, two dead scripts); mod parts have no counter
+
+PK-534:W55 (2026-12-28 18:39, dima): neuroarxiv is not used, and that is not good. I thought it was in use all the time during research. Each research should be weighed: does neuroarxiv's scope apply?
+PK-534:W56 (2026-12-28 18:39, dima): always use it for the intricate topics: your coordination, agents in many lanes or 24/7, skills and the like, and any other topic its papers can help with.
+PK-534:W57 (2026-12-28 18:39, dima): skip it for casual research: cooking, games, or finding the best app, like an alternative to Wispr, where it likely has little.
+PK-534:W58 (2026-12-28 18:39, dima): I do not allow disabling it, and I do not allow omitting it. It is a wisp that it was missed: why, which habit drifted, and how is it done properly each time it applies? ❓ My take is the research skill, or a miss of the researcher card.
+PK-534:W59 (2026-12-28 18:39, dima): I don't mind the lanes when I play. My game takes the whole GPU, so there are some lags, not critical. Let the lanes move.
 <!-- SECTION:NOTES:END -->

@@ -21,4 +21,14 @@ Ticket: none
 
 ## rounds
 
+### 1 · FRM-760, fewer GitHub check minutes · 24 Dec 2026
+
+- **shape:** a sealed ticket, half new files, half a shared workflow; a brief of 45 lines beside the spec. the builder: a fresh `helper` card run on Opus 5.6, since dima's settings refuse the general-purpose agent
+- **the builder:** 7.5 minutes, 18 requests, 39k tokens written, 157k put in the cache, 2.0M read from it. two commits, a test file left out because its commit would run four suites
+- **its report:** no claim the diff disproves. it named its own slip, a shallow fetch that cut the shared repo's history for a moment, with the undo and a test for it, and found that three Go tests no list covers would go unrun
+- **what the coder changed:** both commit messages (no blank line under the subject), those three tests at every check, two comment and doc lines
+- **what two reviews found in its code:** one hole that counts, a stranger's pull request posing as a green night run, and three small ones; the coder fixed all four in a commit of about 30 lines
+- **the coder's part:** the diff read twice, hostile inputs of its own, twenty runs on GitHub
+- **still open:** the sixth sense's round 1, finds and rounds to clean beside the week before
+
 ## verdict

@@ -31,7 +31,7 @@ word. skipping a step happens only on his word, named out loud.
    parts are the ones to hunt. candidates to test drive print as a ranked top 7 in the `x:top-seven` shape, a ⭐ rating
    per line (⭐ to ⭐⭐⭐⭐⭐), one `⬅️ my pick` (dima, 2026-10-18). done when the build-or-reuse call and the lib per part are
    written with their reasons.
-4. **sharpen** — `neuroarxiv` when the question is an architecture or a method; `adhd` for a name
+4. **sharpen** — `neuroarxiv` by the `papers:` test of `x:research`; `adhd` for a name
    or a fork with no clear answer. only where one applies; say which ran and what it changed.
    neuroarxiv's per-paper reads go to a `helper-lite` or `researcher` agent (no fleet memory, ~10k a read).
    then, on every shape, a plan critic: write the plan to a file and run `bun --cwd ~/frame crow:plan-critique

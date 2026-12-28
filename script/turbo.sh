@@ -10,7 +10,13 @@ X_TURBO_GIT=${X_TURBO_GIT:-$(git --version 2>/dev/null || true)}
 X_TURBO_GO=${X_TURBO_GO:-$(go env GOVERSION 2>/dev/null || true)}
 X_TURBO_BUN=${X_TURBO_BUN:-$(bun --version 2>/dev/null || true)}
 X_TURBO_CLAUDE=${X_TURBO_CLAUDE:-$(claude --version 2>/dev/null | awk 'NR == 1 { print $1 }' || true)}
-export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_CLAUDE
+# tools the tests run, never the runner: one that is missing keys as empty, and no run is refused for it. two tests run the mac's own jq
+# and zsh, so both stand in the key
+X_TURBO_PYTHON=${X_TURBO_PYTHON:-$(python3 --version 2>/dev/null || true)}
+X_TURBO_JQ=${X_TURBO_JQ:-$( (jq --version; /usr/bin/jq --version) 2>/dev/null | tr '\n' ' ' || true)}
+X_TURBO_ZSH=${X_TURBO_ZSH:-$( (zsh --version; /bin/zsh --version) 2>/dev/null | tr '\n' ' ' || true)}
+X_TURBO_DUCKDB=${X_TURBO_DUCKDB:-$(duckdb --version 2>/dev/null || true)}
+export X_TURBO_GIT X_TURBO_GO X_TURBO_BUN X_TURBO_CLAUDE X_TURBO_PYTHON X_TURBO_JQ X_TURBO_ZSH X_TURBO_DUCKDB
 # keys of one task each, never global: herdr's types the typecheck reads from outside the repo, and the staged list that picks a commit's
 # related tests
 # with no herdr (an empty HOME, ci) or no index each hashes nothing, never a failed run under pipefail

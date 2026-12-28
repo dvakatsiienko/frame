@@ -148,13 +148,6 @@ export function groomedIn(
     );
   }
 
-  // the board reuses an ask's id: a groom cut before a later steer landed does not cover it
-  const raw = path.join(dir, path.basename(groomFile(day, hhmm, 'raw')));
-  if (hhmm.startsWith('o') && existsSync(raw)) {
-    const cut = readFileSync(raw, 'utf8').split('\n');
-    if (!item.split('\n').every((line) => cut.includes(line))) return false;
-  }
-
   return groomed
     .matchAll(STAMP)
     .some(([ , date, time, id ]) => date === day && (id ?? time) === hhmm);
@@ -290,7 +283,13 @@ function ungroomedSteers(
     const texts = [ ...new Set(rows.map((s) => s.text)) ];
     const key = texts.length > 1 ? `${ id } ×${ texts.length }` : id;
     const text = texts.join('\n');
-    if (noWish.has(key) || groomedOnDisk(day, id, text)) return [];
+    // a groom cut before a later steer landed on the same id does not cover it
+    const raw = groomFile(day, id, 'raw');
+    const cut = existsSync(raw)
+      ? readFileSync(raw, 'utf8').split('\n')
+      : undefined;
+    const isCut = texts.every((t) => cut?.includes(t) ?? true);
+    if (noWish.has(key) || (isCut && groomedOnDisk(day, id, text))) return [];
     const newest = texts.at(-1);
 
     return [

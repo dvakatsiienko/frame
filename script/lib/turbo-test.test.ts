@@ -33,7 +33,7 @@ test('a task no package.json script names refuses, listing the tasks', () => {
   const got = run('gate:test-none', keys);
   expect([ got.status, got.stderr ]).toEqual([
     2,
-    'turbo-test: name a task: gate:test-gate-tools, gate:test-herdr, gate:test-clio, gate:test-mods, gate:test-rest\n',
+    'turbo-test: name a task: gate:test-gate-tools, gate:test-hooks, gate:test-folders, gate:test-herdr, gate:test-clio, gate:test-mods, gate:test-rest\n',
   ]);
 });
 

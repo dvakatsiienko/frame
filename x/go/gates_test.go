@@ -48,12 +48,21 @@ var outsideReadShapes = map[outsideReadShape]string{
 	{"merge_cited_test.go", `filepath.Abs("../..")`}:          "",
 	{"gates_test.go", `filepath.Join("../..", xGoReadsFile)`}: xGoReadsFile,
 	{"gates_test.go", `filepath.Join("../..", path)`}:         "",
+	{"gates_test.go", `filepath.Join("..", "..")+"/"`}:        "",
+	{"gates_test.go", `filepath.Join("..", "..", skill)`}:     "",
+	{"gates_test.go", `os.Stat("../" + m[1])`}:                "",
 }
 
 // a read the built x makes only outside X_TEST, where a test names its own root; each has a row proving the gate
 var testRootedReads = map[string]string{"knowledge.go": "docs/knowledge"} // TestKnowledgeUnderXTestNamesNoShelfOfItsOwn
 
 var outsideLiteral = regexp.MustCompile(`"\.\./\.\./([^"]+)"`)
+
+// one folder up is outside x/go too: a literal counts when x/ holds that path, since a fixture's own `../` names nothing here
+var oneUpLiteral = regexp.MustCompile("[\"`]\\.\\./([^\"`]+)[\"`]")
+
+// a path built from a bare `..`, which no literal names
+var upShape = regexp.MustCompile(`filepath\.(Join|Abs|Clean)\("\.\."|\("\.\./" ?\+`)
 
 // what the built x reads from the frame tree it was built in: a test that runs x with no X_FRAME_ROOT reads the real file
 var builtXRead = regexp.MustCompile(`filepath\.Join\((frameRoot|sourceDir)\(\), (\S+?)[,)]`)
@@ -201,7 +210,12 @@ func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 			t.Fatal(err)
 		}
 		for n, line := range strings.Split(string(raw), "\n") {
-			if !strings.Contains(line, `"../..`) || strings.Contains(line, "MustCompile") || file == "gates_test.go" && strings.HasPrefix(strings.TrimSpace(line), `{"`) {
+			for _, m := range oneUpLiteral.FindAllStringSubmatch(line, -1) {
+				if _, err := os.Stat("../" + m[1]); err == nil && !strings.HasPrefix(m[1], "..") && !covered(listed, "x/"+m[1]) {
+					t.Errorf("%s:%d reads x/%s, missing from %s", file, n+1, m[1], xGoReadsFile)
+				}
+			}
+			if !strings.Contains(line, `"../..`) && !upShape.MatchString(line) || strings.Contains(line, "MustCompile") || file == "gates_test.go" && strings.HasPrefix(strings.TrimSpace(line), `{"`) {
 				continue
 			}
 			var reads []string

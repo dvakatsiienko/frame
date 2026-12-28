@@ -5,8 +5,10 @@ import { spawnSync } from 'node:child_process';
 // swift on dima's mac: no GitHub job runs it, so only a piece proves what reaches it
 export const MAC_ONLY_SUITE = 'gate:test-hotkey-chord';
 const MODS = 'home/.claude/plugin-x/mods/';
-// the .md a test reads through a glob, a folder walk or no input at all
-const READ_PROSE = /(^|\/)(AGENTS|CLAUDE)\.md$|^(herdr\/design|recipes)\//;
+// the .md a test reads through a glob, a folder walk or no input at all: instruction files, the rules, the skills, a fixture.
+// a memory leaf's heading and a doc a recipe points at go red on GitHub alone
+const READ_PROSE =
+  /(^|\/)(AGENTS|CLAUDE)\.md$|^(_crow|herdr\/design|recipes|home\/\.claude\/(output-styles|rules|rules-lazy))\/|x-mod-stash\/GLOSSARY\.md$|(^|\/)plugin-(x|clio)\/skills\/|\/(testdata|fixtures)\//;
 
 type Turbo = {
   globalDependencies?: string[];
@@ -44,10 +46,9 @@ export function suitesReached(
     .sort();
 }
 
-// prose a test reads as data: a fixture, an instruction file, or a file some task names by its whole path. any other .md reaches no suite
+// prose a test reads as data, or a file some task names by its whole path. any other .md reaches no suite
 export function isReadByTests({ tasks }: Turbo, path: string) {
   return (
-    path.includes('/testdata/') ||
     READ_PROSE.test(path) ||
     Object.values(tasks).some(({ inputs = [] }) => inputs.includes(path))
   );
