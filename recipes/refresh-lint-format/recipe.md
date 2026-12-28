@@ -38,6 +38,8 @@ his standing calls:
 
 ## vectors
 
+papers: no — it picks a linter and a formatter
+
 ### research
 - `bun lint` and `bun fmt` a month in: who moved, who moved back, open bugs, what Hacker News, Reddit and GitHub say
 - state and maturity of each tool: versions, 1.0 or not, release pace, breaking changes

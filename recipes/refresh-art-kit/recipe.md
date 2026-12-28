@@ -54,6 +54,8 @@ dima's, 2026-09-30:
 
 ## vectors
 
+papers: no — it picks drawing tools
+
 ### research
 
 **dioramas** — `diorama.md`
