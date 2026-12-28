@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T23:17:28Z'
+updated_date: '2026-12-28T23:17:44Z'
 field_updated_at:
-  content: '2026-12-28T23:17:28.554Z'
+  content: '2026-12-28T23:17:44.629Z'
 labels:
   - s
 dependencies: []
@@ -177,4 +177,10 @@ PK-534:W68 (2026-12-29 00:06, dima): the frame lane seems to have enough until t
 PK-534:W69 (2026-12-29 00:06, dima): I finished Against the Storm today and don't play it anymore; from now on I play GTA IV. FL prepped some optimizations with the native build, so I try it out for slightly less than an hour, then I go to sleep.
 
 29 Dec 01:20: W66 to W68 answered at 00:07 to 00:15: both lanes kept and running, vellum's fixes and the deck name go on
+
+PK-534:W70 (2026-12-29 00:14, dima): I don't read FPS right now. I test the knobs, the mods and the settings the native build has; it has built-in mods, for example the yellow side lights on the car that go on when you steer left or right. FPS is for the FL thread to optimize when I go to rest, so you can proceed.
+PK-534:W71 (2026-12-29 00:17, dima): is this habit fixable, or was it just a silly miss? ❓ It isn't a good miss: you missed quite a bunch of hours of lane time. How many hours does this fixes list have inside of it? ❓ And how many hours of the bytes lane is it with those unfolded fixes combined? ❓
+PK-534:W72 (2026-12-29 00:17, dima): for tonight, tell me how much time the vellum lane has in total with this list of fixes, and when you will stop the lanes. ❓
+
+29 Dec 01:24: W71 answered at 00:18, the check fixed (close-net, 466c058b); W72 told, its hours corrected on his news list
 <!-- SECTION:NOTES:END -->
