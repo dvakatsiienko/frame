@@ -87,6 +87,8 @@ type hangStatus struct {
 	Rows   []hangRow `json:"rows"`
 	// what the lane rules said and what still stands, a key each; always written, so a reader sees which rules run
 	ToldRules []string `json:"toldRules"`
+	// the lanes nobody works on (hang_heal_stand.go)
+	Rests []laneRest `json:"rests,omitempty"`
 	// the knob file's cutover switch as this tick read it: a delivery reads it here, never the knob file
 	Deliver bool `json:"deliver"`
 }
@@ -100,6 +102,7 @@ type hangEvent struct {
 	SID  string `json:"sid,omitempty"`
 	Name string `json:"name,omitempty"`
 	Role string `json:"role,omitempty"`
+	Lane string `json:"lane,omitempty"`
 	// who hears it: the member's coordinator label, or dima for a thread no coordinator watches
 	To   string `json:"to"`
 	Text string `json:"text"`
@@ -146,7 +149,7 @@ var hangDialogs = map[string]string{
 
 const minuteMs = int64(time.Minute / time.Millisecond)
 
-// the tick's whole decision, no io: the last status and what this tick saw in, the new status and its events out
+// the tick's whole decision, no io but `lanes.wakeCrow`: the last status and what this tick saw in, the new status and its events out
 func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64, k hangKnobs) (hangStatus, []hangEvent) {
 	next := hangStatus{V: 1, Stamp: now, Awake: prev.Awake, Boot: boot, LastID: prev.LastID, Deliver: k.Deliver}
 	var events []hangEvent
@@ -169,7 +172,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		if (strings.HasPrefix(to, ownerWingPrefix) || to == ownerTilde) && (!isOwnerLive[to] || kind == "dialog" && isOwnerOnDialog[to]) {
 			to = ownerMain
 		}
-		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, To: to, Text: text})
+		events = append(events, hangEvent{ID: next.LastID, At: now, Kind: kind, Hint: hint, SID: r.SID, Name: r.Name, Role: r.Role, Lane: r.Lane, To: to, Text: text})
 	}
 	// a boot after the last tick, never a boot time that moved: the kernel shifts it when the clock is stepped
 	rebooted := prev.Stamp != 0 && boot > prev.Stamp
@@ -241,6 +244,7 @@ func hangStep(prev hangStatus, seen []hangSeen, lanes laneFacts, now, boot int64
 		next.Rows = append(next.Rows, r)
 	}
 	hangTellLanes(prev, &next, lanes, now, k, say)
+	hangTellRests(prev, &next, lanes, now, say)
 	return next, events
 }
 
@@ -718,7 +722,7 @@ func hangHealTick(_ *Run, _ []string, _ Flags) (any, error) {
 	if err != nil {
 		return nil, &Fail{Msg: "the glide cards did not read, so this tick changes nothing: " + err.Error(), Next: "jq . ~/.claude/shelf/lanes.json"}
 	}
-	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir)}
+	lanes := laneFacts{cards: cards, quiet: readQuietLog(now), threads: readThreadSays(seen), spokeTo: readSpokeTo(seen), stopped: readStopped(dir), wakeCrow: wakeCrowOf}
 	next, events := hangStep(prev, hangVanished(prev, seen, hangRow.isGone), lanes, now, bootTime(), knobs)
 	if err := appendHangEvents(dir, events); err != nil {
 		return nil, err
