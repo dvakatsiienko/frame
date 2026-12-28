@@ -305,6 +305,24 @@ test.each([ 'lookForTouch', 'pass' ] as const)(
   },
 );
 
+test('a 💨 he ended right after such a moment leaves the next one dark', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  r.at.isLightSlow = true;
+  r.at.unheard = true;
+  await r.lookForTouch();
+  r.at.unheard = false;
+  r.at.saysLit();
+  r.off();
+  await r.pass(3);
+  expect(r.world.panels.a).toEqual(lit());
+  r.at.now += 60_000;
+  r.at.afk = { ...r.at.afk, at: r.at.now - 30_000, from: r.at.now, on: true };
+  await r.pass(3);
+  expect(r.world.panels.a).toEqual(dark());
+});
+
 test.each([
   [ 'two failed reads', 2, { auto: '', light: 0, soft: 0 }],
   [ 'none that ever reads', Infinity, { auto: '', light: 0, soft: 0.8 }],
