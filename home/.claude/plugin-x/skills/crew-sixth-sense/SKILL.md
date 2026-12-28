@@ -48,7 +48,7 @@ execution first, reading second.
    worktree's port. an app that does not start refutes the pr before any exit line. stop what you
    started once the verdict is sent.
 3. **the tests** — GitHub's run on this sha first, its id in codie's «final»: a suite its log shows run and green is not run
-   again. a skipped one, or one with no runner there (the cc mods), runs here: `turbo run test --filter=…` in bytes, `bun typecheck && bun run test`, `bun x-go:test`
+   again. a skipped one, or one with no runner there (the cc mods: `bun mods:test <mod>`), runs here: `turbo run test --filter=…` in bytes, `bun typecheck && bun run test`, `bun x-go:test`
    in frame. a red the change caused refutes; an older one is context.
    every chunk grades «no touched file past the limit» off `script/lib/code-size.test.ts` in frame.
    then **test adequacy**: in frame `x lane verify-tree <head> --revert <base> <paths…> -- <command>`, elsewhere
@@ -135,7 +135,7 @@ are the dna's pr pair.
 - a round that closes one scoped line is free; the first `not-checkable` or a dispute stops the
   loop and goes to clio, the ⬜ lines or both sides in one message.
 - **one rule, two refusals**: refusal 2 of a rule with a P0 or P1 says «undo or its own ticket»: no third patch. codie undoes
-  the change, or you `[ask]` the coordinator to move it
+  the change or `[ask]`s to move it
 - **the wall clock** — the ci reviewer runs once, at «final» (dima, 2026-10-22); every later round is read off codie's
   local reviews. two rounds past ~30 min → say so in the verdict.
 - **a stacked lane** (codie's pr is a stack layer): read [stacked-lane.md](stacked-lane.md) before round 1
