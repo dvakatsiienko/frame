@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T09:46:13Z'
+updated_date: '2026-12-28T09:52:59Z'
 field_updated_at:
-  content: '2026-12-28T09:46:13.615Z'
+  content: '2026-12-28T09:52:59.469Z'
 labels:
   - m
 dependencies: []
@@ -369,4 +369,8 @@ PK-509:W202 (2026-12-28 11:35, dima, on moving the dates by a day): can moving t
 PK-509:W203 (2026-12-28 11:41, dima, on the 19 older news): I want them, but I do not know when, because we need to solve a lot of chores. Park it somewhere and present it to me at some free minute.
 
 PK-509:W204 (2026-12-28 11:45, dima): the reason I asked you to optimize the unloading is right here: I am still passing through your boot message and its orbit asks, and meanwhile you already have at least two more replies. Unloading a lot of stuff on me is not good, because you bottleneck me, and I do not like it.
+
+PK-509:W205 (2026-12-28 11:50, dima, o24 steer): prioritizing from my side is not required, I don't push anything. What I want is an efficient execution order for the lanes: the least context switching, solving stuff in related areas, the overall time balanced and optimized. No unnecessary moves back and forth. Just optimize the plan overall for both lanes.
+
+PK-509:W206 (2026-12-28 11:50, dima, o28 steer): let's try the small batches, and groom the other places that duplicate this habit.
 <!-- SECTION:NOTES:END -->

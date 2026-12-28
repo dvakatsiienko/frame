@@ -4,9 +4,9 @@ title: clio as the product owner of his mods and apps
 status: open
 assignee: []
 created_date: '2026-12-28T09:19:30Z'
-updated_date: '2026-12-28T09:45:38Z'
+updated_date: '2026-12-28T09:52:59Z'
 field_updated_at:
-  content: '2026-12-28T09:45:38.674Z'
+  content: '2026-12-28T09:52:59.680Z'
 labels:
   - s
 dependencies: []
@@ -38,4 +38,10 @@ PK-529:W6 (2026-12-28 11:44, dima, o21 steer): for the CC mods and herdr mods yo
 PK-529:W7 (2026-12-28 11:44, dima, o21 steer): you tell me how to properly shape it so it works: this memory steers you in the way I described. Where should it live ❓ (imported? your passport in AGENTS.md? another place?), and how to groom the text so it is very clear about what I just asked? ❓ Use the author-memory skill.
 
 PK-529:W8 (2026-12-28 11:44, dima, o21 steer): remind me: does the author-memory skill use writing-for-agents under the hood? ❓
+
+PK-529:W9 (2026-12-28 11:50, dima, o21 steer): the passport is a good place. But I don't fully agree with replacing the coordinator and CTO, because you still are both. Can you be all of this, CTO, coordinator and product owner, or will it be a salad? ❓ How to solve it? ❓ I want all of it.
+
+PK-529:W10 (2026-12-28 11:50, dima, o21 steer): coordination is your unavoidable skill and habit: if tilde goes away, you take over the coordination gracefully.
+
+PK-529:W11 (2026-12-28 11:50, dima, o21 steer): CTO is your part too: I often plan stuff and consult with you, so you should be a fully fledged CTO who covers all my questions on this at any point, and kind of an architect as well. Will all of this work together? ❓ How to have it? ❓
 <!-- SECTION:NOTES:END -->
