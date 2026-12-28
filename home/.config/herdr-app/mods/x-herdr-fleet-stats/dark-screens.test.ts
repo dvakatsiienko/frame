@@ -558,6 +558,43 @@ test.each<[string, (r: ReturnType<typeof rig>) => void, number]>([
   },
 );
 
+// 28 Dec, the Mac locked: the Alienware's own light read 0 while its picture stood, and it was left lit
+test.each<[string, (r: ReturnType<typeof rig>) => void]>([
+  [ '💨 over', (r) => r.off() ],
+  [ 'his touch', (r) => (r.at.touched = r.at.now) ],
+])(
+  'a screen whose own light reads nothing goes black by its soft light alone, back after %s',
+  async (_name, end) => {
+    const r = rig();
+    r.world.panels = { a: lit(), w: { auto: '', light: 0, soft: 0.8 } };
+    await r.pass(9);
+    expect(r.world.panels.w).toMatchObject({ soft: 0 });
+    end(r);
+    await r.pass(2);
+    expect([
+      r.world.panels,
+      r.calls.filter((c) => c.startsWith('set --hardware') && c.endsWith('=w')),
+      r.keptDark()?.screens ?? [],
+    ]).toEqual([{ a: lit(), w: { auto: '', light: 0, soft: 0.8 } }, [], []]);
+  },
+);
+
+test('a screen plugged in again under the lock keeps the light of its old line', async () => {
+  const r = rig();
+  const w = { auto: '', light: 0.24, soft: 0.8 };
+  r.world.panels = { w: { ...w } };
+  await r.pass();
+  r.world.panels = {};
+  r.off();
+  await r.pass();
+  r.world.panels = { w: { ...w, light: 0, soft: 1 } };
+  r.at.afk = { ...r.at.afk, at: r.at.now - 30_000, from: r.at.now, on: true };
+  await r.pass();
+  r.off();
+  await r.pass();
+  expect(r.world.panels.w).toEqual(w);
+});
+
 test('a soft zero of ours is never kept as his', async () => {
   const r = rig();
   r.world.panels = { w: { auto: '', light: 0.24, soft: 0.8 } };

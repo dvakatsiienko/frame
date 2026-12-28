@@ -145,6 +145,10 @@ export function rig(
           if (!panel) continue;
           if (soft !== undefined && isSet(`--softwareBrightness=${ soft }`, id))
             panel.soft = soft;
+          if (light === null) {
+            black.push(screen);
+            continue;
+          }
           if (auto && isSet('--autoBrightness=on', id)) panel.auto = 'on';
           if (panel.light !== 0 || !isSet(`--hardwareBrightness=${ light }`, id))
             continue;

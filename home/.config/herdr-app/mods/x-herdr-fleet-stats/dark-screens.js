@@ -10,8 +10,9 @@ import { isHoldDue } from './mac-hold.js';
 /**
  * `auto`: the room sets its light; `from`: the 💨 that darkened it; `back`: its way back has begun, `light` until its light is set
  * and `auto` with only the room control or `soft` left; `shell`: the way back with herdr gone lit it, so what it reads now is his own
- * `soft`: the light BetterDisplay itself takes off the picture, kept for a screen whose own lowest light is still seen
- * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number, soft?: number }} Screen
+ * `soft`: the light BetterDisplay itself takes off the picture, kept for a screen whose own lowest light is still seen; with it
+ * `light` may be null: its own light read nothing while the picture stood, as each does with the Mac locked, so it is left as it is
+ * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number | null, soft?: number }} Screen
  */
 /**
  * `at`: when it went dark; `isSet`: every screen of this 💨 had its zero; `isLit`: the light came back while 💨 stays, by his touch or
@@ -53,7 +54,7 @@ const WAY_BACK_S = 12;
  * and more late. it ends by itself and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens
  * those again and no other. a herdr that only hung reads them after its next tick, so a new one ends at once while they stand, and
  * his touch's keeps them and says «now», so nobody takes the older word for its own. $1 its beat, $2 the seconds it waits, then id,
- * light, auto, soft (- for none) a screen. all screens at once, each call taking 0.2 s and his touch waiting for 2 s at most; the
+ * light, auto, soft (- for none of a light) a screen. all screens at once, each call taking 0.2 s and his touch waiting for 2 s at most; the
  * soft light first, since it needs no answer of the screen. a call that hangs is let go after 3 s. it says nothing: with herdr
  * gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
  */
@@ -76,7 +77,8 @@ own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
 light_one() {
   if [ "$4" != - ]; then
     ask set --softwareBrightness="$4" --UUID="$1" >/dev/null || ask set --softwareBrightness="$4" --UUID="$1" >/dev/null
-  fi
+  fi && [ "$2" = - ] && echo "$1"
+  [ "$2" = - ] && return
   for try in 1 2 3; do
     light=$(ask get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
     sleep 1
@@ -155,7 +157,7 @@ export const wayBackArgs = (beat, screens, waitS = WAY_BACK_S) => [
   String(waitS),
   ...screens.flatMap((s) => [
     s.id,
-    String(s.light),
+    String(s.light ?? '-'),
     s.auto ? 'on' : 'off',
     String(s.soft ?? '-'),
   ]),
@@ -297,6 +299,10 @@ export function createDarkScreens({
             refused.push(error);
             line = [{ ...screen, back: 'auto' }];
           });
+        if (screen.light === null) {
+          put(screen, line);
+          continue;
+        }
         let { back } = screen;
         if (back !== 'auto') {
           const light = await lightOf(screen.id);
@@ -341,21 +347,24 @@ export function createDarkScreens({
   }
 
   /**
+   * the Mac's own screen alone has a room control, and it is black at its lowest, so it keeps no soft light
    * @param {string} id @param {number} from @param {number} [soft] the soft light to put back when it reads our zero
    * @returns {Promise<Screen | null | undefined>} null for a zero, no light to put back; undefined when it read none
    */
   async function screenOf(id, from, soft = 1) {
     const light = await lightOf(id);
     if (light === null) return undefined;
-    if (isZero(light)) return null;
     const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
+    const softNow = auto.code === 0 ? null : await lightOf(id, 'software');
+    if (isZero(light))
+      return softNow === null || isZero(softNow)
+        ? null
+        : { auto: false, from, id, light: null, soft: softNow };
     const screen = { auto: auto.stdout.trim() === 'on', from, id, light };
-    // the Mac's own screen alone has a room control, and it is black at its lowest
-    if (auto.code === 0) return screen;
-    const softNow = await lightOf(id, 'software');
-    if (softNow === null) return screen;
 
-    return { ...screen, soft: isZero(softNow) ? soft : softNow };
+    return softNow === null
+      ? screen
+      : { ...screen, soft: isZero(softNow) ? soft : softNow };
   }
 
   /**
@@ -375,13 +384,13 @@ export function createDarkScreens({
       if (raised.includes(id) && !old) continue;
       const screen = await screenOf(id, from, old?.soft);
       // back since and lit by him: today's light is the one to keep, the room's control as the old line knew it
-      if (old && screen)
+      if (old && screen && screen.light !== null)
         left = left.map((l) =>
           l === old ? { ...screen, auto: old.auto || screen.auto } : l,
         );
       if (old) continue;
       if (screen) screens.push(screen);
-      if (screen === null) isBlack = true;
+      if (screen === null || screen?.light === null) isBlack = true;
       if (screen === undefined) unread.ids.push(id);
     }
     // black with no line of it: the kept file went, and the last way back alone still knows its light
@@ -459,7 +468,7 @@ export function createDarkScreens({
           askLight(screens);
           break;
         }
-        await setLight(screen.id, 0);
+        if (screen.light !== null) await setLight(screen.id, 0);
         if (black && screen.soft !== undefined)
           await setLight(screen.id, 0, 'software');
       } catch (error) {
