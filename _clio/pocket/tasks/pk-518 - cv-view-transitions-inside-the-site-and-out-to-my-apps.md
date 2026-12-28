@@ -4,10 +4,10 @@ title: 'cv: view transitions inside the site and out to my apps'
 status: done
 assignee: []
 created_date: '2026-12-28T09:18:20Z'
-updated_date: '2026-12-28T09:36:52Z'
+updated_date: '2026-12-28T09:37:01Z'
 field_updated_at:
-  content: '2026-12-28T09:36:52.134Z'
   status: '2026-12-28T09:36:52.134Z'
+  content: '2026-12-28T09:37:01.965Z'
 labels:
   - s
 dependencies: []
@@ -35,4 +35,6 @@ raw drop (2026-12-28 inbox, dima): Transitions between apps doable? when clicked
 
 ticket: BYT-143
 close: his word 28 Dec 11:35 «fold into a cv website plan», both lines stand there as BYT-143:W1, W2
+
+close: PK-518:W1 moved to BYT-143:W1, PK-518:W2 moved to BYT-143:W2
 <!-- SECTION:NOTES:END -->
