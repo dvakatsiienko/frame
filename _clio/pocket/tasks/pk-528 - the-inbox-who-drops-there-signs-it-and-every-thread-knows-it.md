@@ -1,12 +1,13 @@
 ---
 id: PK-528
 title: 'the inbox: who drops there signs it, and every thread knows it'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-28T09:19:23Z'
-updated_date: '2026-12-28T09:19:29Z'
+updated_date: '2026-12-28T09:32:33Z'
 field_updated_at:
-  content: '2026-12-28T09:19:29.925Z'
+  content: '2026-12-28T09:32:33.967Z'
+  status: '2026-12-28T09:32:33.967Z'
 labels:
   - s
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 25000
 workflow_history:
   - at: '2026-12-28T09:19:26Z'
     status: open
+  - at: '2026-12-28T09:32:33Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -32,4 +36,6 @@ raw drop (2026-12-28 inbox, dima): few of text reports in today inbox are posted
 raw drop (2026-12-28 inbox, dima): 1. shorter - drop «from» just <thread name (bold)>, <date (bold)>: ...
 
 raw drop (2026-12-28 inbox, dima): global fleet rule. is fleet aware of where inbox is and why it exists? where this is told? i think you shold slightly extend inbox related knowledge with this?
+
+close: W1 and W2 in a1ddf5bf (x:notes and rules/fleet-doors.md); W3 answered 28 Dec: one line everywhere, the details in the notes skill; dima votes for it as it is
 <!-- SECTION:NOTES:END -->

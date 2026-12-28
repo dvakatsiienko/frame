@@ -42,7 +42,7 @@ Answered 2026-12-22T06:02:52Z
 - [ ] #8 f311 trophy-sys v2: his wishes from the studio page settled into tickets, before his grill, BYT-86 — parked: 2026-12-28
 - [ ] #9 f312 crow watches tilde's thread too, his yes of 26 Dec — parked: 2026-12-28
 - [ ] #10 f313 two days of the new cli verbs read, then FRM-786 closes — parked: 2026-12-28
-- [ ] #11 f315 speak's voice probes: FluidAudio, the blind listen, the read-aloud apps' code, FRM-282 — parked: 2026-12-28
+- [ ] #11 f315 speak: the voice probes, and «react the moment I press» proposed to him today, FRM-282:W85 — parked: 2026-12-28
 - [ ] #12 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
 - [ ] #13 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
 - [ ] #14 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
