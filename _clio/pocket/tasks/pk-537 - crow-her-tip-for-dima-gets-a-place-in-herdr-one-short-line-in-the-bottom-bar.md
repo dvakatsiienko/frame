@@ -4,10 +4,10 @@ title: 'crow: her tip for dima gets a place in herdr, one short line in the bott
 status: done
 assignee: []
 created_date: '2026-12-28T18:59:57Z'
-updated_date: '2026-12-28T19:18:17Z'
+updated_date: '2026-12-28T19:18:27Z'
 field_updated_at:
-  content: '2026-12-28T19:18:17.469Z'
   status: '2026-12-28T19:18:17.469Z'
+  content: '2026-12-28T19:18:27.695Z'
 labels:
   - s
 dependencies: []
@@ -39,4 +39,6 @@ PK-537:W8 (2026-12-28 21:15, dima, on «one short line from crow, only her newes
 
 ticket: FRM-809
 close: shaped and signed as FRM-809, its eight wishes stand there
+
+close: moved to FRM-809: W1, W2, W3, W4, W5, W6, W7, W8
 <!-- SECTION:NOTES:END -->
