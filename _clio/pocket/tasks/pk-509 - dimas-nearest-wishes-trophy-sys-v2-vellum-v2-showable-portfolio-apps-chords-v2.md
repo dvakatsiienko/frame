@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T09:41:54Z'
+updated_date: '2026-12-28T09:46:13Z'
 field_updated_at:
-  content: '2026-12-28T09:41:54.953Z'
+  content: '2026-12-28T09:46:13.615Z'
 labels:
   - m
 dependencies: []
@@ -367,4 +367,6 @@ PK-509:W201 (2026-12-28 11:35, dima): where this already works, it is defined lo
 
 PK-509:W202 (2026-12-28 11:35, dima, on moving the dates by a day): can moving the dates be simpler and somehow automated, with a quick tool for it? ❓ The number of changes you told me about is quite big and can grow. Can you simplify or optimize it? ❓
 PK-509:W203 (2026-12-28 11:41, dima, on the 19 older news): I want them, but I do not know when, because we need to solve a lot of chores. Park it somewhere and present it to me at some free minute.
+
+PK-509:W204 (2026-12-28 11:45, dima): the reason I asked you to optimize the unloading is right here: I am still passing through your boot message and its orbit asks, and meanwhile you already have at least two more replies. Unloading a lot of stuff on me is not good, because you bottleneck me, and I do not like it.
 <!-- SECTION:NOTES:END -->

@@ -4,9 +4,9 @@ title: 'flyway: main'
 status: open
 assignee: []
 created_date: '2026-11-07T12:46:00Z'
-updated_date: '2026-12-28T09:41:31Z'
+updated_date: '2026-12-28T09:46:05Z'
 field_updated_at:
-  content: '2026-12-28T09:41:31.534Z'
+  content: '2026-12-28T09:46:05.370Z'
 labels:
   - s
   - clio-main
@@ -42,9 +42,11 @@ Answered 2026-12-22T06:02:52Z
 - [ ] #8 f313 two days of the new cli verbs read, then FRM-786 closes — parked: 2026-12-28
 - [ ] #9 f315 speak: the voice probes, and «react the moment I press» proposed to him today, FRM-282:W85 — parked: 2026-12-28
 - [ ] #10 f316 the 19 older news, five at a time, offered at a free minute — with: dima
-- [ ] #11 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
-- [ ] #12 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
-- [ ] #13 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
+- [ ] #11 f317 his ten minutes for FOP, he signs in and I read, FRM-668:W41 — with: dima
+- [ ] #12 f318 rest days move our dates at the boot, asked again once his board is empty — with: dima
+- [ ] #13 f289 📅 did old checks before a repair cut the finds a repair causes? was 11 of 27 — on: 2026-12-31
+- [ ] #14 f290 📅 forced cuts by Claude Code since 24 Dec: recount, was 11 of about 300 — on: 2026-12-31
+- [ ] #15 f288 📅 the big monitor under AFK: does it go dark, then come back as bright? — on: 2027-01-07
 <!-- AC:END -->
 
 ## Implementation Notes
