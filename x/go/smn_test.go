@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -49,6 +50,8 @@ echo '`+says+`'
 	return map[string]string{"PATH": filepath.Join(userHome, "bin") + ":" + os.Getenv("PATH"), "HOME": userHome, "X_SMN_STANDINS": userHome, "X_TRACE": "1", "HC_TERMINAL_ID": "", "HC_TERMINAL_SOCKET": filepath.Join(userHome, "no.sock"), "HC_SCOPE": ""}, userHome, calls
 }
 
+var paneTime = regexp.MustCompile(`<cc-\d{6}>`)
+
 const hostileName = `🔥 fire "link" $(id) 'q'`
 
 func TestSmnStartsWhatTheAnswersName(t *testing.T) {
@@ -58,7 +61,7 @@ func TestSmnStartsWhatTheAnswersName(t *testing.T) {
 		return append([]string{"-n", name, "--remote-control", name}, flags...)
 	}
 	inHerdr := func(folder, name string, flags ...string) string {
-		return args(append([]string{"--cwd", folder, "--", "env", "HERDR_RESUME_FLAGS=--remote-control", "claude"}, named(name, flags...)...)...) +
+		return "hc in {cwd}, traces 0\n" + args(append([]string{"run", "--bg", "--no-parent", "--no-notify", "--keep", "--json", "--name", "cc-{time}", "--cwd", folder, "--", "env", "HERDR_RESUME_FLAGS=--remote-control", "claude"}, named(name, flags...)...)...) +
 			"bun in {cwd}, traces 0\n" + args("{home}/frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts", "t9", name)
 	}
 	for _, c := range []struct {
@@ -93,7 +96,7 @@ func TestSmnStartsWhatTheAnswersName(t *testing.T) {
 
 				screen, code := runTTY(t, xbin, dir, asked)
 
-				got := readOr(calls, "")
+				got := paneTime.ReplaceAllString(readOr(calls, ""), "<cc-{time}>")
 				want := strings.NewReplacer("{home}", userHome, "{cwd}", filepath.Join(dir, "repo")).Replace(c.want)
 				if code != 0 || !strings.Contains(got, want) {
 					t.Errorf("exit %d, the stand-ins got\n%s\nwant\n%s\n%s", code, got, want, screen)
