@@ -75,6 +75,7 @@ each page is one procedure; a line with no page yet is built on his go:
 - **optimize-repeated-mistakes** — a mistake met again and again becomes a small test, then a fix: a cli verb, a memory or skill line, a cc mod last · medium to big, evals on his word · no page yet
 
 kept in their own homes, on the same list:
+- **fleet weak spots** — are we building the wrong things: the fleet's top 5 bottlenecks · medium · five reads, plus tickets born from his wish against clio's proposal, counted · one page, an action and a proof number each; his reading of a spot replaces the page's · last page: `.scratch/fleet-weak-spots/`
 - **member messages** — what wakes clio for nothing · small · `recipes/nurture-crew-comms/recipe.md`
 - **operator comms** — can he read what the fleet writes · medium · `recipes/refresh-fleet-operator-comms/recipe.md`
 - **nurture memory** — what loads at every boot, groomed · heavy, days; in parts · `recipes/nurture-memory/recipe.md`
