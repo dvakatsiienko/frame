@@ -55,9 +55,9 @@ describe('close-net', () => {
   describe('a ticket moved back to Todo', () => {
     const moved = (...bodies: string[]) => [
       {
-        comments: bodies.map((body) => ({ body })),
-        id:       'FRM-1',
-        labels:   [ 'needs human' ],
+        comments:  bodies.map((body) => ({ body })),
+        id:        'FRM-1',
+        relations: [{ state: 'Todo', type: 'blocked by' }],
       },
     ];
 
@@ -87,7 +87,11 @@ describe('close-net', () => {
 
   describe('a door on a ticket never moved', () => {
     const never = (body: string) => [
-      { comments: [{ body }], id: 'FRM-1', labels: [ 'needs human' ] },
+      {
+        comments:  [{ body }],
+        id:        'FRM-1',
+        relations: [{ state: 'Todo', type: 'blocked by' }],
+      },
     ];
 
     test('prints what it waits on', () => {
@@ -112,7 +116,7 @@ describe('close-net', () => {
       {
         description: '🚀 dispatched 2026-11-05',
         id:          'FRM-1',
-        labels:      [ 'needs human' ],
+        relations:   [{ state: 'Todo', type: 'blocked by' }],
       },
     ];
 
@@ -132,7 +136,9 @@ describe('close-net', () => {
   });
 
   describe('a ticket already built and still Todo', () => {
-    const todo = [{ id: 'FRM-1', labels: [ 'needs human' ] }];
+    const todo = [
+      { id: 'FRM-1', relations: [{ state: 'Todo', type: 'blocked by' }] },
+    ];
 
     test('reds on a ticked plan step, with the share', () => {
       const out = run(
@@ -185,10 +191,28 @@ describe('close-net', () => {
     });
   });
 
-  test('the label needs human passes', () => {
-    const out = run([{ id: 'FRM-1', labels: [ 'needs human' ] }]);
-    expect(out.status).toBe(0);
-    expect(out.stdout).toContain('FRM-1: needs human');
+  test.each([
+    [
+      'a future date passes',
+      '⏰ due: his pick by 2999-01-01',
+      '🟢 FRM-1: needs human by 2999-01-01',
+    ],
+    [
+      'a passed date reds',
+      '⏰ due: his pick by 2020-01-01',
+      '🔴 FRM-1: needs human, its date passed 2020-01-01',
+    ],
+    [
+      'no date reds',
+      'waits for a round with dima',
+      '🔴 FRM-1: needs human, no date',
+    ],
+  ])('the label needs human: %s', (_, body, line) => {
+    const out = run([
+      { comments: [{ body }], id: 'FRM-1', labels: [ 'needs human' ] },
+    ]);
+
+    expect(out.stdout).toContain(line);
   });
 
   test('an open blocked-by passes', () => {
@@ -237,7 +261,7 @@ describe('close-net', () => {
   test('a ticket with no reason to stay reds and is named', () => {
     const out = run([
       { id: 'FRM-1', labels: [ 'agent' ] },
-      { id: 'FRM-2', labels: [ 'needs human' ] },
+      { id: 'FRM-2', relations: [{ state: 'Todo', type: 'blocked by' }] },
     ]);
     expect(out.status).toBe(1);
     expect(out.stdout).toContain(
@@ -340,7 +364,9 @@ describe('close-net', () => {
   });
 
   test('a Todo ticket never moved back, with no door, is skipped by name', () => {
-    const out = run([{ id: 'FRM-1', labels: [ 'needs human' ] }]);
+    const out = run([
+      { id: 'FRM-1', relations: [{ state: 'Todo', type: 'blocked by' }] },
+    ]);
     expect(out.status).toBe(0);
     expect(out.stdout).toContain('⏭️ 1 Todo never moved back, skipped: FRM-1');
   });
