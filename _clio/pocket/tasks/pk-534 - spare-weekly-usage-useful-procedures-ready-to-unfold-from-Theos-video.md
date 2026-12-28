@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T14:17:54Z'
+updated_date: '2026-12-28T14:19:03Z'
 field_updated_at:
-  content: '2026-12-28T14:17:54.681Z'
+  content: '2026-12-28T14:19:03.330Z'
 labels:
   - s
 dependencies: []
@@ -134,4 +134,6 @@ PK-534:W48 (2026-12-28 16:07, dima): Speak not today: it's fat, I'm tired, it's 
 PK-534:W49 (2026-12-28 16:11, dima, on Handy's microphone): it kind of solves it, but not fully: Wispr works cleaner. I think Wispr listens through my AirPods, and that is better: I can start a dictation into your thread, go to the kitchen, do something and dictate meanwhile. The laptop's microphone is farther from me, so it's less clear, and it won't work from the kitchen. Can you make it work in the best mode possible, while the sound stays clean? ❓
 
 PK-534:W50 (2026-12-28 16:13, dima, on the CV PDFs that still name the client): the old ones? Yes, go refresh all the places yourself.
+
+PK-534:W51 (2026-12-28 16:18, dima): I walked from the keyboard to the kitchen and back, counting: Wispr got 1 to 20 whole (🤔 Wispr is a CIA spy!), Handy got one to six, nineteen, twenty.
 <!-- SECTION:NOTES:END -->
