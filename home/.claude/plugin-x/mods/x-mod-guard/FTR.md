@@ -51,10 +51,10 @@
   - decision: a hint, never a refusal — a one-file doc commit may well stay foreground
   - proof: tests/hint.test.ts::a foreground chain runs with one hint naming run_in_background (x3 forms); no chain hint: …; a chain already in the background gets no hint
 - ⬜ a foreground `while`, `until` or counted `for … && break` (or `exit`) that only sleeps and looks at another job gets one hint naming `run_in_background` and `Monitor`, once a session (FRM-804)
-  - given a loop whose every command looks (a file read, `ps`, `pgrep`, `kill -0`, a `gh` read) or does nothing, then the hint; given work of its own in it, an unknown command, a single `sleep`, the background, any `&` after the loop on its line, a `Monitor`, a subagent card or `# fg-ok: <why>`, then none
+  - given a loop whose every command looks (a file read, `ps`, `pgrep`, `kill -0`, a `gh` or `x gh pr` read), a `case` on it included, or does nothing, then the hint; given work of its own in it, an unknown command, a single `sleep`, the background, any `&` after the loop on its line, a `Monitor`, a subagent card or `# fg-ok: <why>`, then none
   - given a loop inside a script file run by its path, then none: the file is not read
   - decision: a hint, never a refusal
-  - proof: tests/hint.test.ts::a foreground loop that waits on another job runs with one hint: … (14 rows); no wait hint: … (26 rows); a waiting loop … gets no hint (x3)
+  - proof: tests/hint.test.ts::a foreground loop that waits on another job runs with one hint: … (17 rows); no wait hint: … (27 rows); a waiting loop … gets no hint (x3)
 - ✅ `x lane commit` or `x lane push` piped into `tail` or `head`, straight or past another pipe, gets one hint: the exit and the error are lost, so run it alone into a file (FRM-729:W29)
   - given the hint, then the call carries no background hint beside it; a line that reads its pipe's exit (`pipefail`, `pipestatus`), a run sent to a file, `--help`, and `tail` on any other command carry none
   - proof: tests/hint.test.ts::a lane call cut short gets the pipe hint alone … (8 rows); no pipe hint: … (6 rows)

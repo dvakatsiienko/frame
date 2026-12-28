@@ -80,6 +80,9 @@ for (const typed of [
   "until sed -n '$p' out.txt | grep -q end; do sleep 5; done",
   'for i in $(seq 1 55); do grep -q "exited with code" $O && break; sleep 5; done',
   '(bun work.ts > o.txt; echo end >> o.txt) & until grep -q end o.txt; do sleep 2; done',
+  'while :; do s=$(gh run view 1 --jq .status); case "$s" in completed*) echo ok; break ;; esac; sleep 30; done',
+  'until false; do case $(cat o) in (a|b) exit ;; *) sleep 5 ;; esac; done',
+  'until x gh pr 5 | grep -q MERGED; do sleep 30; done',
 ] as const)
   test(`a foreground loop that waits on another job runs with one hint: ${ typed }`, async ($, on) => {
     const w = world(on);
@@ -115,6 +118,7 @@ for (const typed of [
   'while grep -q a q; do gh api repos/o/r/issues/1/comments -fbody=hi; sleep 5; done',
   'while [ -s queue ]; do until [ -f ready ]; do sleep 1; done; bun work.ts; done &',
   'while true; do cat o; sleep 1; while [ -f b ]; do cat b; done; bun work.ts; done',
+  'while :; do s=$(cat o); case $s in done*) break ;; *) bun work.ts ;; esac; sleep 1; done',
   "cat > w.sh <<'E'\nuntil [ -f out.txt ]; do sleep 1; done\nE",
   'echo "until [ -f out.txt ]; do sleep 1; done"',
   'zsh w.sh # until it is there, sleep',

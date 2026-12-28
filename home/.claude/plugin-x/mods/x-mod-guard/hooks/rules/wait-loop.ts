@@ -103,10 +103,19 @@ function closeAfter(segments: readonly Segment[], from: number) {
 const ARITHMETIC = /(?<!\$)\(\((?:[^()]|\$\([^()]*\))*\)\)/g;
 const ranIn = (arithmetic: string) =>
   `: ${ (arithmetic.match(/\$\([^()]*\)/g) ?? []).join(' ') }`;
+// the parser cuts a `case` at each `)`: its word and its branches run, its patterns name nothing
+const withoutPatterns = (script: string) =>
+  script
+    .replace(/\bcase\s+([^\n;]{1,200}?)\s+in\s+\(?[^();]*\)/g, ': $1;')
+    .replace(/;;&?\s*\(?[^();]*\)/g, ';')
+    .replace(/;;&?/g, ';')
+    .replace(/\besac\b/g, ':');
 // an `&` anywhere past a point may send that point to the background with it: no hint is better than a wrong one
 const hasBehind = (rest: readonly Segment[]) => rest.some((x) => x.sep === '&');
 function hasWaitLoop(script: string) {
-  const { segments } = parse(script.replace(ARITHMETIC, ranIn));
+  const { segments } = parse(
+    withoutPatterns(script.replace(ARITHMETIC, ranIn)),
+  );
 
   return segments.some((s, from) => {
     const head = leadsOf(s).findLast((w) => OPENS.has(w));
