@@ -26,7 +26,7 @@ import { line, markdownText, SIZE } from './look.js';
 import { linkPath, openPath, openWebLink } from './open-path.js';
 import { CARD_DEFAULTS } from './orbit-cards.js';
 import { orbitSections, orbitTabOrder } from './orbit-order.js';
-import { cardPaint, cardText, tickAllTakes } from './orbit.js';
+import { cardPaint, cardText, orbitGroups, tickAllTakes } from './orbit.js';
 import { keyCaps, keyHint } from './parts.js';
 import { askText, pickText } from './pictures.js';
 import { createHold } from './pitcher.js';
@@ -370,7 +370,7 @@ export function createOrbitView(deps) {
     const full = ask.title
       ? askTitle({ ...ask, title: askText(ask.title, home()) }, deps.cards())
       : cardText({ ...ask, text: askText(ask.text, home()) }, deps.cards());
-    const { emoji, words } = titleSplit(full, ask.round);
+    const { emoji, words } = titleSplit(full, ask.round, ask.kind);
     const tag = areaTag(ask);
     const before = ask.round ? (ask.before?.body ?? ask.before?.text) : null;
     // a fenced block stays a fence, so herdr draws its own code box, its lines exact; the words around it as small markdown
@@ -585,6 +585,36 @@ export function createOrbitView(deps) {
       .font_semibold()
       .child(s.name);
 
+  /** @param {Theme} t @param {Row} s */
+  const tickAllButton = (t, s) =>
+    Button.new(`tick-all-${ s.sid }`)
+      .tab_stop(false)
+      .h(22)
+      .px(8)
+      .flex_none()
+      .flex()
+      .items_center()
+      .rounded(5)
+      .border_1()
+      .border_color(t.input)
+      .bg(t.chip_ground ?? t.raised)
+      .text_size(SIZE.small)
+      .text_color(t.muted)
+      .cursor_pointer()
+      .hover((st) => st.bg(t.hover))
+      .on_click((_e, cx) => cx.spawn((cx) => deps.pressAll(cx, s)))
+      .gap(5)
+      .child(
+        div()
+          .font_semibold()
+          .child(`${ emoji('tick') } tick all`),
+      )
+      .child(
+        keyCaps(t, keyHint('x-herdr-orbit.tickall'), {
+          isSequence: true,
+        }),
+      );
+
   // look and 🧪 cards from every thread lead (or close, by his setting), then each thread in the agents list's order
   /** @param {Theme} t */
   function orbit(t) {
@@ -605,76 +635,38 @@ export function createOrbitView(deps) {
     // built before the cards draw, which read their box's place from it
     deps.setTabAt(new Map(stops.map((id, i) => [ id, i + 1 ])));
 
-    return sections.map((section) => {
-      if (section.kind === 'pinned')
-        return v_flex().children(
-          section.groups.map(({ asks, row }) =>
-            v_flex()
-              .px(12)
-              .py(4)
-              .gap(8)
-              .child(h_flex().items_center().child(senderName(t, row)))
-              .children(asks.map((ask) => view.ask(t, row, ask))),
-          ),
-        );
-      const s = section.row;
-      const canTickAll =
-        tickAllTakes(s.asks, (id) => stateOf(s, id)).length > 0;
+    return orbitGroups(sections).map(
+      ({ asks, hasPlain, isNamed, isPinned, row: s }) => {
+        // ⌘⇧K ticks the asker under the pointer: his plain asks, and the name his «tick all» sits on
+        const hovered = (/** @type {boolean} */ isOn) => {
+          if (isOn) deps.setHoverSid(s.sid);
+          else if (deps.hoverSid() === s.sid) deps.setHoverSid(null);
+        };
+        const canTickAll =
+          hasPlain && tickAllTakes(s.asks, (id) => stateOf(s, id)).length > 0;
 
-      return (
-        v_flex()
-          .id(`asker-${ s.sid }`)
+        return v_flex()
+          .id(`${ isPinned ? 'pinned' : 'asker' }-${ s.sid }`)
           .tab_stop(false)
           .px(12)
           .py(4)
           .gap(8)
-          // ⌘⇧K ticks the asker under the pointer
-          .on_hover((isOn) => {
-            if (isOn) deps.setHoverSid(s.sid);
-            else if (deps.hoverSid() === s.sid) deps.setHoverSid(null);
-          })
-          .child(
-            h_flex()
-              .gap(8)
-              .items_center()
-              .child(senderName(t, s))
-              .when(canTickAll, (row) =>
-                row.child(
-                  Button.new(`tick-all-${ s.sid }`)
-                    .tab_stop(false)
-                    .h(22)
-                    .px(8)
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .rounded(5)
-                    .border_1()
-                    .border_color(t.input)
-                    .bg(t.chip_ground ?? t.raised)
-                    .text_size(SIZE.small)
-                    .text_color(t.muted)
-                    .cursor_pointer()
-                    .hover((st) => st.bg(t.hover))
-                    .on_click((_e, cx) =>
-                      cx.spawn((cx) => deps.pressAll(cx, s)),
-                    )
-                    .gap(5)
-                    .child(
-                      div()
-                        .font_semibold()
-                        .child(`${ emoji('tick') } tick all`),
-                    )
-                    .child(
-                      keyCaps(t, keyHint('x-herdr-orbit.tickall'), {
-                        isSequence: true,
-                      }),
-                    ),
-                ),
-              ),
+          .when(!isPinned, (el) => el.on_hover(hovered))
+          .when(isNamed, (el) =>
+            el.child(
+              h_flex()
+                .id(`name-${ s.sid }${ isPinned ? '-pinned' : '' }`)
+                .tab_stop(false)
+                .gap(8)
+                .items_center()
+                .when(isPinned && hasPlain, (row) => row.on_hover(hovered))
+                .child(senderName(t, s))
+                .when(canTickAll, (row) => row.child(tickAllButton(t, s))),
+            ),
           )
-          .children(section.asks.map((ask) => view.ask(t, s, ask)))
-      );
-    });
+          .children(asks.map((ask) => view.ask(t, s, ask)));
+      },
+    );
   }
 
   /**
