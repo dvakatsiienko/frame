@@ -24,5 +24,6 @@ where it comes from: a model's summary keeps at most 16 % of recurring details, 
 ## rounds
 - 2026-12-28 · replayed on the stretch before the 18:40 handoff, already written by hand · 2.5 KB, under 1 s; 6 of 6 commits, 3 of 3 sockets, 2 of 2 live watches, 5 numbers · the handoff lacked 1 of 6 commits, 9 of 25 ids and all 33 files; of those, the next 35 minutes used 4 files, all four common ones it would have opened anyway · even with the usual door: the hand-written one was already good on what mattered
 - 2026-12-28 · the 19:39 handoff, read at 21:32 after two hours of work · 3 KB of the 23 · used: tilde's socket (12 sends), the two watch ids (seen alive, never stopped), the review-round file's path; the shas, the 28 other files, the urls and the numbers never · of the used ones only the file path was missing in the hand-written part, and it stands in the siesta skill too · no lookup saved that i can name
+- 2026-12-28 · the 21:31 handoff, read at 23:05 after an hour and a half of work · 1 KB of the 20 · used: tilde's socket (17 sends) and the round file's path; both stand in the hand-written part or a skill too · the shas, urls and the number never; the wrong rows were in the way of nothing · no lookup saved, the second time in a row
 
 ## verdict
