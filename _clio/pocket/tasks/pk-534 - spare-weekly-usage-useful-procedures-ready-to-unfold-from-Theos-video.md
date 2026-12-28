@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T17:18:11Z'
+updated_date: '2026-12-28T23:17:28Z'
 field_updated_at:
-  content: '2026-12-28T17:18:11.794Z'
+  content: '2026-12-28T23:17:28.554Z'
 labels:
   - s
 dependencies: []
@@ -170,4 +170,11 @@ note: the two proposed 29 Dec 00:2x: fleet weak spots, then model picks
 closes when: he says yes or no to the recipes review (W27, W32), and the two analyses of W64 are run
 
 PK-534:W65 (2026-12-29 00:21, dima): keep the herdr lane alive, don't stop it: I may have steers in the morning for the frosty cards and the trout looks. Make it compact and park it in keep hot mode. The bytes lane can be stopped; if I have steers there, plan them for the next bytes lane, which will be busy with trophies.
+
+PK-534:W66 (2026-12-29 00:06, dima): why do these need me, vellum's next fixes and «board» becoming «deck»? ❓ Let's solve them right now.
+PK-534:W67 (2026-12-29 00:06, dima): about 5 to 7 hours are planned overall, right? ❓ Maybe stop one lane, replan everything, and one lane finishes the stuff everywhere? ❓ It may not work well: a thread born in bytes keeps the bytes AGENTS.md, one born in frame keeps frame's, and it isn't needed in the other area, right? ❓ If I'm right about how summoning works, keep 2 lanes; if you find a more optimal way with everything in 1 lane, tell me. Propose how to solve it better.
+PK-534:W68 (2026-12-29 00:06, dima): the frame lane seems to have enough until tomorrow; you'll probably still park before I wake up, and that's fine. Why can't the lanes just continue right now? ❓
+PK-534:W69 (2026-12-29 00:06, dima): I finished Against the Storm today and don't play it anymore; from now on I play GTA IV. FL prepped some optimizations with the native build, so I try it out for slightly less than an hour, then I go to sleep.
+
+29 Dec 01:20: W66 to W68 answered at 00:07 to 00:15: both lanes kept and running, vellum's fixes and the deck name go on
 <!-- SECTION:NOTES:END -->
