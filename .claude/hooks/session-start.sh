@@ -9,6 +9,12 @@
 [ -f package.json ] || exit 0
 command -v bun >/dev/null 2>&1 || exit 0
 
+# a made-up HOME on the mac installs nothing: the packages would link through it and break when it is deleted
+if [ "$(uname)" = Darwin ]; then
+  eval "real_home=~$(id -un)"
+  [ "$HOME" -ef "$real_home" ] || exit 0
+fi
+
 # --ignore-scripts skips `prepare` → skips `lefthook install`, on purpose.
 #
 # The pre-push hook runs `bun run frame:link`, which exits 1 anywhere the links
