@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,8 +17,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// x smn asks and draws; the shell function smn (home/.config/zsh-custom/aliases.zsh) stays the one table of starts, so no start
-// is written twice while dima tries both
+// x smn asks, draws and holds every start dima types: `startIn` is the one table, `smn` his alias for it
 
 type smnChoice struct{ key, label string }
 
@@ -26,12 +28,77 @@ var (
 
 type smnAnswers struct {
 	who, where, name, folder string
-	// a typed word skips its question, and a typed name the folder's too, as in the shell
+	// a typed word skips its question, and a typed name the folder's too
 	asksName, asksFolder bool
 }
 
-// the command main becomes once the trace is written: the thread takes this terminal over
-var execAfterTrace []string
+type smnStart struct {
+	argv []string
+	// the thread's working folder; "" for a start script, which knows its own
+	folder string
+	// the name of the herdr tab a claude line gets; "" runs the line as it is
+	tab string
+}
+
+// the start main becomes once the trace is written: the thread takes this terminal over
+var execAfterTrace *smnStart
+
+func (a smnAnswers) startIn(folder string) smnStart {
+	userHome, _ := os.UserHomeDir()
+	frame := filepath.Join(userHome, "frame")
+	named := func(name string, flags ...string) []string {
+		return append([]string{"claude", "-n", name, "--remote-control", name}, flags...)
+	}
+	name := cmp.Or(a.name, smnDefaultName)
+	// no memory, plugins, hooks or mcp
+	const isSafe, noMCP, leanName = "--safe-mode", "--strict-mcp-config", "🫧 lean"
+
+	switch a.who + a.where {
+	case "ct":
+		return smnStart{argv: named("🦉 clio"), folder: filepath.Join(frame, "_clio")}
+	case "ch":
+		return smnStart{argv: []string{filepath.Join(frame, "_clio/script/clio-start.sh")}}
+	case "kt":
+		return smnStart{argv: named(name), folder: folder}
+	case "kh":
+		return smnStart{argv: named(name), folder: folder, tab: name}
+	case "lt":
+		return smnStart{argv: []string{"claude", isSafe, noMCP}, folder: folder}
+	case "lh":
+		return smnStart{argv: named(leanName, isSafe, noMCP), folder: folder, tab: leanName}
+	default:
+		return smnStart{argv: []string{filepath.Join(frame, "_tilde/script/tilde-start.sh")}}
+	}
+}
+
+// the folder he named, as a whole path that stands; a lean's own is a fresh temp one
+func (a smnAnswers) folderPath() (string, error) {
+	if !a.takesFolder() {
+		return "", nil
+	}
+	if a.folder == "" && a.who == "l" {
+		return os.MkdirTemp("", "tmp.")
+	}
+	path, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	if a.folder != "" {
+		named := a.folder
+		if rest, isHome := strings.CutPrefix(named, "~"); isHome {
+			userHome, _ := os.UserHomeDir()
+			named = userHome + rest
+		}
+		if !filepath.IsAbs(named) {
+			named = filepath.Join(path, named)
+		}
+		path = filepath.Clean(named)
+	}
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		return "", &Fail{Msg: "no folder «" + home(path) + "»", Next: "x smn"}
+	}
+	return path, nil
+}
 
 // the words typed after smn, the first that names no choice refused
 func smnAnswersOf(args []string) (smnAnswers, error) {
@@ -84,42 +151,131 @@ func smn(r *Run, args []string, _ Flags) (any, error) {
 		a = done.answers
 	}
 
-	zsh, err := exec.LookPath("zsh")
+	folder, err := a.folderPath()
 	if err != nil {
-		return nil, &Fail{Msg: "no zsh on PATH, and the starts live in its smn", Next: "brew install zsh"}
+		return nil, err
 	}
-	start := append([]string{"-ic", `smn "$@"`, "smn"}, a.words()...)
+	start := a.startIn(folder)
 	if a.where == "t" {
-		execAfterTrace = append([]string{zsh}, start...)
+		claude, err := startProgram(start.argv[0])
+		if err != nil {
+			return nil, err
+		}
+		start.argv[0] = claude
+		execAfterTrace = &start
 		return nil, nil
 	}
 	r.Open("")
 	r.Show(clipped(a.rows(), r.board.inner()), 0)
 	said := ""
 	if err := r.Step("start", "opening its herdr tab", func() (string, error) {
-		child := exec.Command(zsh, start...)
-		// x gives a coordinator's role only to a caller with a terminal
-		child.Stdin = os.Stdin
-		// what the start leaves running may hold its output open
-		child.WaitDelay = time.Second
-		out, err := child.CombinedOutput()
-		lines := nonBlank(ansi.Strip(string(out)))
-		if len(lines) > 0 {
-			said = lines[len(lines)-1]
+		var err error
+		if start.tab == "" {
+			said, err = start.byScript()
+		} else {
+			said, err = start.inHerdr()
 		}
-		if err != nil && !errors.Is(err, exec.ErrWaitDelay) {
-			return "", &Fail{Msg: cmp.Or(said, "smn ended with no word: "+err.Error()), Log: lines}
-		}
-		return "", nil
+		return "", err
 	}); err != nil {
 		// its thread may stand already, so a look comes before a rerun
-		if fail, isFail := errors.AsType[*Fail](err); isFail {
+		if fail, ok := errors.AsType[*Fail](err); ok {
 			fail.Next = "hc ls"
 		}
 		return nil, err
 	}
 	r.Done(said, "")
 	return nil, nil
+}
+
+// a start script's last line is the answer, a failed one's too
+func (s smnStart) byScript() (string, error) {
+	var out bytes.Buffer
+	err := runStart(&out, &out, s.argv...)
+	if isFail(err) {
+		return "", err
+	}
+	lines := nonBlank(ansi.Strip(out.String()))
+	said := ""
+	if len(lines) > 0 {
+		said = lines[len(lines)-1]
+	}
+	if err != nil {
+		return "", &Fail{Msg: cmp.Or(said, filepath.Base(s.argv[0])+" ended with no word: "+err.Error()), Log: lines}
+	}
+	return said, nil
+}
+
+// a kept terminal, so a lost core or a reboot resumes it (FRM-730), then its tab: `hc run` alone leaves it tabless
+func (s smnStart) inHerdr() (string, error) {
+	folder, err := filepath.EvalSymlinks(s.folder)
+	if err != nil {
+		return "", &Fail{Msg: err.Error()}
+	}
+	var out, errs bytes.Buffer
+	line := append([]string{
+		"hc", "run", "--bg", "--no-parent", "--no-notify", "--keep", "--json", "--name", "cc-" + time.Now().Format("150405"),
+		"--cwd", folder, "--", "env", "HERDR_RESUME_FLAGS=--remote-control",
+	}, s.argv...)
+	var made struct{ Address string }
+	if err := runStart(&out, &errs, line...); isFail(err) {
+		return "", err
+	} else if err != nil || json.Unmarshal(out.Bytes(), &made) != nil || made.Address == "" {
+		return "", &Fail{Msg: "hc run gave no terminal", Log: nonBlank(errs.String() + out.String())}
+	}
+	userHome, _ := os.UserHomeDir()
+	tabScript := filepath.Join(userHome, "frame/home/.claude/plugin-x/skills/herdr/scripts/thread-tab.ts")
+	errs.Reset()
+	if err := standInOnly(tabScript); err != nil {
+		return "", err
+	}
+	if err := runStart(&out, &errs, "bun", tabScript, made.Address, s.tab); isFail(err) {
+		return "", err
+	} else if err != nil {
+		return "", &Fail{Msg: made.Address + " runs but got no herdr tab", Log: nonBlank(errs.String())}
+	}
+	return s.tab + " is open in herdr as " + made.Address, nil
+}
+
+// the one way to a program that opens a thread
+func startProgram(name string) (string, error) {
+	path, err := exec.LookPath(name)
+	if err != nil {
+		return "", &Fail{Msg: "no " + home(name) + " to run", Next: "which " + name}
+	}
+	return path, standInOnly(path)
+}
+
+// a test names the folder its stand-ins live in; anything else would open a real thread in dima's herdr
+func standInOnly(path string) error {
+	if os.Getenv("X_TEST") == "" {
+		return nil
+	}
+	if folder := os.Getenv("X_SMN_STANDINS"); folder == "" || !strings.HasPrefix(path, folder+"/") {
+		return &Fail{Msg: "a test reached a real start: " + path, Next: "set X_SMN_STANDINS"}
+	}
+	return nil
+}
+
+func isFail(err error) bool {
+	_, isFail := errors.AsType[*Fail](err)
+	return isFail
+}
+
+func runStart(stdout, stderr *bytes.Buffer, argv ...string) error {
+	program, err := startProgram(argv[0])
+	if err != nil {
+		return err
+	}
+	child := exec.Command(program, argv[1:]...)
+	// x gives a coordinator's role only to a caller with a terminal
+	child.Stdin = os.Stdin
+	child.Stdout, child.Stderr = stdout, stderr
+	// what the start leaves running may hold its output open
+	child.WaitDelay = time.Second
+	if err := child.Run(); !errors.Is(err, exec.ErrWaitDelay) {
+		return err
+	}
+	return nil
 }
 
 func choiceOf(choices []smnChoice, key string) string {
@@ -175,15 +331,6 @@ func (a smnAnswers) defaultFolder() string {
 	}
 	here, _ := os.Getwd()
 	return home(here)
-}
-
-// each answer its own argument, never glued into the shell's text. the name is never empty, or the shell would ask again
-func (a smnAnswers) words() []string {
-	words := []string{a.who, a.where}
-	if a.takesFolder() {
-		words = append(words, cmp.Or(a.name, smnDefaultName), a.folder)
-	}
-	return words
 }
 
 // the answered rows, as they stand while the next question is asked and after

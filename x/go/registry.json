@@ -2254,10 +2254,10 @@
       ],
       "name": "smn",
       "needsApply": false,
-      "purpose": "start a Claude Code thread, one key a question: clio, a cc, a lean one or tilde; the shell smn runs the start",
+      "purpose": "start a Claude Code thread, one key a question: clio, a cc, a lean one or tilde, here or in herdr",
       "steps": ["start"],
       "touches": [
-        "home/.config/zsh-custom/aliases.zsh — the smn function, called"
+        "a new thread, by claude, hc run or a start script of _clio and _tilde"
       ]
     }
   ]
