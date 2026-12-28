@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import {
@@ -165,6 +167,13 @@ describe('💨 on by itself', () => {
     r.readTouch.mockRejectedValue(new Error('not hearing'));
     await r.pass(60 * MIN);
     expect([ r.presses, r.logs ]).toEqual([[], [ 'not hearing' ]]);
+    r.touch();
+    const heard = T0 + 60 * MIN;
+    r.readTouch.mockImplementation(async () => heard);
+    await r.pass(9 * MIN);
+    expect(r.presses).toEqual([]);
+    await r.pass(MIN + TICK_MS);
+    expect(r.presses).toHaveLength(1);
   });
 });
 
@@ -335,5 +344,27 @@ describe('his last touch, as the key listener wrote it', () => {
     [ 'a clock set back', at(T0, T0 + 16_000) ],
   ])('%s is not hearing, never him away', (_name, text) => {
     expect(() => touchedAtOf(text, T0)).toThrow('not hearing');
+  });
+
+  // the stash asks the same before it takes a line as typed by him, and none of the three can import another
+  test('herdr, the stash and the listener name one file', () => {
+    const read = (path: string) =>
+      readFileSync(join(import.meta.dirname, '../../../../..', path), 'utf8');
+    const partsOf = (source: string) => [
+      /TOUCH_FILE = '([^']*)'/.exec(source)?.[ 1 ],
+      /HEARS_MS = (.*);/.exec(source)?.[ 1 ],
+    ];
+    const own = partsOf(
+      readFileSync(join(import.meta.dirname, 'idle-clock.js'), 'utf8'),
+    );
+    expect(own).not.toContain(undefined);
+
+    const stash = 'home/.claude/plugin-x/mods/x-mod-stash/hooks/script-line.ts';
+    expect(partsOf(read(stash))).toEqual(own);
+    const jobs = 'schedule/jobs/x-monitor-hotkey-stats';
+    expect(read(`${ jobs }/touch-listener.swift`)).toContain(`"${ own[ 0 ] }"`);
+    expect(read(`${ jobs }/touch.swift`)).toMatch(
+      /var touchedAt: Int64\s+var hearsAt: Int64/,
+    );
   });
 });

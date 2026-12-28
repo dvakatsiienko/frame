@@ -3,36 +3,44 @@
 
 import type { EngineInterface } from 'claude-code';
 
-// twin his-touch — a copy lives in x-mod-guard; the twins lint keeps them equal
 // herdr's own wrapper on a line another terminal's agent sent
 export const isHcLine = (text: string) => /^\s*<hc from="/.test(text);
 
-// each input device's page, use and last event, off the Mac's own log of what its devices sent; an event a program posts
-// is in none of them. herdr's idle clock reads the same (`x-herdr-fleet-stats/idle-clock.js`), its test holds the two
-// alike
-const DEVICE_EVENTS = String.raw`
-/^\t\t\t<key>/ { key = $0; gsub(/^\t\t\t<key>|<\/key>$/, "", key); if (key == "Built-In") { at = ""; use = "" } next }
-key == "EventLog" && /<string>[0-9][0-9][0-9][0-9]-/ { v = $0; gsub(/.*<string>|<\/string>.*/, "", v); if (v > at) at = v; next }
-/^\t\t\t<integer>/ { v = $0; gsub(/[^0-9]/, "", v); if (key == "PrimaryUsage") use = v; if (key == "PrimaryUsagePage" && at != "") print v, use, at }`;
-export const TOUCH_READ = `/usr/bin/hidutil dump services | /usr/bin/awk '${ DEVICE_EVENTS }'`;
-// a mouse, a keyboard, a trackpad; never the light sensor, a headset's button or a lid
-const HANDS = /^(?:1 2|1 6|13 12) (\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)\.(\d{3})/;
-function lastTouchOf(stdout: string) {
-  const times = stdout.split('\n').flatMap((line) => {
-    const [ y, mo, d, h, mi, s, ms ] = (HANDS.exec(line) ?? [])
-      .slice(1)
-      .map(Number);
-
-    return y && mo ? [ new Date(y, mo - 1, d, h, mi, s, ms).getTime() ] : [];
-  });
-
-  return times.length ? Math.max(...times) : undefined;
-}
+// our key listener (`schedule/jobs/x-monitor-hotkey-stats/touch.swift`) writes when his own hand last touched the Mac, an event a
+// program posts left out, and when it last heard at all: an old `hearsAt` is a listener down or deaf, never him away. herdr's idle
+// clock reads the same file, its test holds the two alike
+export const TOUCH_FILE = '.local/state/x-monitor-hotkey-stats/last-touch.json';
+const HEARS_MS = 15_000;
 // his Enter is the touch that sends a line, so one this old sent nothing
 const TOUCH_MS = 10_000;
-// twin end
+// the listener writes twice a second, so the Enter that sent this line may not stand there yet
+const WRITTEN_MS = 800;
+// undefined: the listener does not hear, so nobody knows
+async function isTouchedNow($: EngineInterface, home: string) {
+  const raw = await $.fs.read(`${ home }/${ TOUCH_FILE }`).catch(() => '');
+  const now = await $.clock.now();
+  try {
+    const { hearsAt, touchedAt } = JSON.parse(raw) as Record<string, unknown>;
+    if (typeof hearsAt !== 'number' || typeof touchedAt !== 'number')
+      return undefined;
 
-// a line from his phone never comes as `composer`; a read that names no device says nothing, and the line stays his
+    // a time ahead of now is a clock set back
+    return Math.abs(now - hearsAt) <= HEARS_MS
+      ? Math.abs(now - touchedAt) <= TOUCH_MS
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+async function isTouchedByHim($: EngineInterface, home: string) {
+  const isTouched = await isTouchedNow($, home);
+  if (isTouched !== false) return isTouched;
+  await $.clock.sleep(WRITTEN_MS);
+
+  return await isTouchedNow($, home);
+}
+
+// a line from his phone never comes as `composer`; a listener that does not hear says nothing, and the line stays his
 export async function isScriptLine(
   $: EngineInterface,
   text: string,
@@ -40,11 +48,7 @@ export async function isScriptLine(
 ) {
   if (origin !== 'composer') return false;
   if (isHcLine(text)) return true;
-  const now = await $.clock.now();
-  const out = await $.process
-    .run([ 'sh', '-c', TOUCH_READ ])
-    .catch(() => undefined);
-  const at = lastTouchOf(out?.stdout ?? '');
+  const home = await $.env.get('HOME').catch(() => undefined);
 
-  return at !== undefined && now - at > TOUCH_MS;
+  return home !== undefined && (await isTouchedByHim($, home)) === false;
 }

@@ -3,7 +3,7 @@ import type { On } from 'claude-code';
 import { AGENT_LINE, SENT_LINES } from '../hooks/his-messages.ts';
 import { QUEUED, SKILL_LISTINGS } from '../hooks/joins-send.ts';
 import { HIS_LINES } from '../hooks/reaction-record.ts';
-import { TOUCH_READ } from '../hooks/script-line.ts';
+import { TOUCH_FILE } from '../hooks/script-line.ts';
 import { BREAK_LOCK } from '../hooks/shelf-lock.ts';
 import { storeRead } from './emoji-store.ts';
 import { fileRow, hostStore, processAnswer } from './fake-host.ts';
@@ -32,7 +32,7 @@ export async function session(
   const alive = new Set([ 100 ]);
   const midway: string[] = [];
   const dirs = new Set<string>();
-  // his last touch of the Mac, as its device log names it; none unless a row sets it
+  // his last touch of the Mac, as the key listener writes it; no file unless a row sets it
   const mac = { touchedAt: undefined as number | undefined };
   // destinations a rename fails on, as a full or read-only shelf would
   const failMv = new Set<string>();
@@ -160,7 +160,16 @@ export async function session(
         : { deny: 'ENOENT' },
   );
   on('fs.read', (_$, e) =>
-    files.has(e.path) ? { value: files.get(e.path) ?? '' } : storeRead(e.path),
+    e.path.endsWith(TOUCH_FILE) && mac.touchedAt !== undefined
+      ? {
+          value: JSON.stringify({
+            hearsAt:   clock.now(),
+            touchedAt: mac.touchedAt,
+          }),
+        }
+      : files.has(e.path)
+        ? { value: files.get(e.path) ?? '' }
+        : storeRead(e.path),
   );
   on('fs.list', (_$, e) => ({
     value: [ ...files.keys() ]
@@ -187,14 +196,6 @@ export async function session(
       );
 
       return processAnswer(path ? (files.get(path) ?? '') : '');
-    }
-    if (cmd === 'sh' && args[ 1 ] === TOUCH_READ) {
-      if (mac.touchedAt === undefined) return processAnswer('');
-      const t = new Date(mac.touchedAt);
-      const day = [ t.getFullYear(), t.getMonth() + 1, t.getDate() ];
-      const time = [ t.getHours(), t.getMinutes(), t.getSeconds() ];
-
-      return processAnswer(`1 6 ${ day.join('-') } ${ time.join(':') }.000000\n`);
     }
     // the queue holds what the loop sent; the transcript's own lines are the test's to write
     if (cmd === 'sh' && args[ 1 ] === QUEUED) {

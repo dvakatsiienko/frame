@@ -901,7 +901,9 @@ for (const by of [ 'clock', 'hand' ] as const)
       afkOn(s, by);
       await s.clock.advance(31_000);
       s.mac.touchedAt = s.clock.now() - touchedAgo;
-      await say($, text);
+      const said = say($, text);
+      await s.clock.advance(800);
+      await said;
       expect(isAfk(s)).toBe(isKept);
     });
 
@@ -918,7 +920,9 @@ test('a phone line is his with the Mac untouched: it carries his tick', async ($
     `${ JSON.stringify({ at: s.clock.now(), id: 'o1', pick: 'yes', text: 'ship it', verdict: 'tick' }) }\n`,
   );
   // a rename a script typed with 💨 off leaves the tick to him
-  await say($, '/rename x');
+  const said = say($, '/rename x');
+  await s.clock.advance(800);
+  await said;
   const script = s.contexts
     .at(-1)
     ?.some((l) => /marked|ticked|good to go/.test(l));

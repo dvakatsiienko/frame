@@ -60,6 +60,7 @@
         "home/.config/zsh-custom/aliases.zsh",
         "home/.local/bin/sounds-toggle",
         "home/.claude/shelf/hooks/notification-*.sh",
+        "schedule/jobs/x-monitor-hotkey-stats/*.swift",
         "script/lib/**",
         "bunfig.toml",
         "script/test-bun.ts",
