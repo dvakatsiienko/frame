@@ -181,10 +181,9 @@ async function readCalls(
     } else if (line.includes('"tool_use_id"')) {
       const id = /"tool_use_id":"([^"]+)"/.exec(line)?.[ 1 ] ?? '';
       const call = open.get(id);
-      const stamps = [ ...line.matchAll(/"timestamp":"([^"]+)"/g) ];
-      if (!call || stamps.length === 0) continue;
+      if (!call) continue;
       open.delete(id);
-      const ms = Date.parse(stamps.at(-1)?.[ 1 ] ?? '') - call.at;
+      const ms = resultStamp(line) - call.at;
       if (ms >= 0)
         calls.push({
           isError: line.includes('"is_error":true'),
@@ -195,6 +194,15 @@ async function readCalls(
   }
 
   return calls;
+}
+
+// parsed whole: a tool's own output may hold a `timestamp` too
+function resultStamp(line: string): number {
+  try {
+    return Date.parse((JSON.parse(line) as Entry).timestamp ?? '');
+  } catch {
+    return Number.NaN;
+  }
 }
 
 function duration(ms: number): string {

@@ -9,7 +9,7 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 - proven: —
 
 ## 2026-12-28 · optimize-lost-time, the count alone (15:08 to 15:15)
-- did: 30 days, 159,210 calls, counted by the script; the top causes opened over 14 days
-- found: 194 h in tools; foreground waits with a sleep, 23.8 h in 14 days; 989 of 7,770 orbit calls refused in 30 days, about half of the 14-day ones for a text over its length
+- did: 30 days, 158,459 calls, counted by the script; the top causes opened over 14 days
+- found: 191 h in tools; foreground waits with a sleep, about 16 h in 14 days of main threads; 924 of 7,260 orbit calls refused in 30 days, about half of the 14-day ones for a text over its length
 - went to: proposed to dima, his pick waits
 - proven: —
