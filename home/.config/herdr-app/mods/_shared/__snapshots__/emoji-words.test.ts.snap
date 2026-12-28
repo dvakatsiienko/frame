@@ -48,6 +48,7 @@ exports[`every settings word, state and pushed line reads as it did before the e
     "ui.font: font | herdr’s own menus keep the layout’s font",
     "tabs.status: tab status | the program icon and state dot on each tab",
     "tabs.look: tabs | the wide pills, or the new white cards being tried",
+    "tabs.banner: logo | the itrout drawing at the top left",
     "tabs.emoji: tab emoji | a card’s emoji at the design’s size, or a step bigger",
     "tabs.size: tab size | a card hugs its name, stands wider, or the cards share the whole strip",
     "orbit.pin: look and test cards | where they sit in orbit",

@@ -4,9 +4,11 @@
 // `colors` block sets `chrome`, `selected` and `input` for the tray, the shown pill and its edge), a × that asks before
 // it ends something, no window buttons, no palette button, no + (it lives in x-herdr-chat-header).
 
+import { readdir } from 'fs/promises';
 import { h_flex, TextView } from 'gpui-base';
 import { div, image, svg, View } from 'gpui-kit';
 import {
+  appHome,
   closeOverlay,
   focused,
   hc,
@@ -22,7 +24,7 @@ import {
   theme,
 } from 'herdr';
 
-import { banner, lineTrout } from './banner.js';
+import { banner, hasBlender, lineTrout } from './banner.js';
 import { askDialog } from './close-ask.js';
 import {
   closePressAfter,
@@ -69,6 +71,7 @@ import { SETTINGS_DIR, SETTINGS_FILE } from './shelf-paths.js';
 import { tabDrops } from './tab-drops.js';
 import { tabItems } from './tab-menu.js';
 import {
+  bannerIn,
   CARD_WIDTHS,
   tabEmojiIn,
   tabLookIn,
@@ -529,7 +532,7 @@ export default class TabPills extends View {
             .cursor_pointer()
             // this mod's own overlay (mod.json) is the picker
             .on_click(() => run('mod.open', { name: 'x-herdr-tab-pills' }))
-            .child(banner(t)),
+            .child(banner(t, this.isBlender)),
         )
         .when(isTabsHidden, (el) => el.child(this.focusedThread(t)))
         .when(!isTabsHidden, (el) =>
@@ -684,6 +687,8 @@ export default class TabPills extends View {
     this.tabEmoji = 'drawn';
     /** @type {import('./tab-status.js').TabSize} */
     this.tabSize = 'hug';
+    // his «logo» row says Blender and both its pictures are there
+    this.isBlender = true;
     onFolderChange(cx, `${ home() }/${ SETTINGS_DIR }`, async (cx) => {
       const text = await readTextFile(`${ home() }/${ SETTINGS_FILE }`).catch(
         () => /** @type {string | null} */ (null),
@@ -692,16 +697,23 @@ export default class TabPills extends View {
       const look = tabLookIn(text);
       const emoji = tabEmojiIn(text);
       const size = tabSizeIn(text);
+      const isBlender =
+        bannerIn(text) === 'blender' &&
+        hasBlender(
+          await readdir(`${ appHome() }/mods/x-herdr-tab-pills`).catch(() => []),
+        );
       if (
         status !== this.tabStatus ||
         look !== this.tabLook ||
         emoji !== this.tabEmoji ||
-        size !== this.tabSize
+        size !== this.tabSize ||
+        isBlender !== this.isBlender
       ) {
         this.tabStatus = status;
         this.tabLook = look;
         this.tabEmoji = emoji;
         this.tabSize = size;
+        this.isBlender = isBlender;
         cx.notify();
       }
     });

@@ -29,6 +29,20 @@ export function tabLookIn(text) {
   return settingRowsIn(text)?.[ TAB_LOOK_ROW ] === 'pills' ? 'pills' : 'cards';
 }
 
+export const BANNER_ROW = 'tabs.banner';
+
+/** @typedef {'blender' | 'today'} Banner */
+
+/**
+ * his «logo»: Blender's harbour while nothing is stored; a value no choice offers shows today's drawing (FRM-807)
+ * @param {string | null} text @returns {Banner}
+ */
+export function bannerIn(text) {
+  const stored = settingRowsIn(text)?.[ BANNER_ROW ] ?? 'blender';
+
+  return stored === 'blender' ? 'blender' : 'today';
+}
+
 export const TAB_EMOJI_ROW = 'tabs.emoji';
 
 /** @typedef {'drawn' | 'larger'} TabEmoji */

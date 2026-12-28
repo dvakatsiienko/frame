@@ -4,20 +4,24 @@ import { beforeEach, expect, test, vi } from 'vitest';
 // now, once, and after its draw (FRM-723)
 const at = vi.hoisted(() => ({
   active:   false,
+  appHome:  '/nowhere',
   commands: [] as ((command: string) => void)[],
   focused:  { pane: 'p-tbB' as string | null, tab: 'tbB' },
   /** what herdr tells of any terminal */
   hc:       null as { code: number; stdout: string } | null,
   opened:   [] as { props: { closeAsk: Record<string, string> } }[],
+  /** the pictures drawn, in order */
+  images:   [] as string[],
   /** the colours painted, a card's strip each, in order */
   painted:  [] as unknown[],
   /** the tabs drawn, by their pill's id, in order */
   pills:    [] as string[],
   ran:      [] as unknown[][],
+  settings: null as string | null,
+  theme:    {} as Record<string, string>,
   shared:   new Map<string, unknown>(),
   /** herdr's status by pane; one left out is a plain shell */
   status:   {} as Record<string, string>,
-  theme:    {},
   waiting:  [] as ((cx: unknown) => void)[],
 }));
 const { element } = await vi.hoisted(async () => {
@@ -35,8 +39,12 @@ vi.mock('gpui-kit', () => ({
   PathBuilder: { fill: element },
   View:        class {},
   div:         element,
-  image:       element,
-  svg:         element,
+  image:       (path: string) => {
+    at.images.push(path);
+
+    return element();
+  },
+  svg: element,
 }));
 vi.mock('gpui-base', () => ({
   HoverCard: { new: element },
@@ -52,6 +60,7 @@ vi.stubGlobal('window', {
   },
 });
 vi.mock('herdr', () => ({
+  appHome:      () => at.appHome,
   closeOverlay: vi.fn(),
   focused:      () => at.focused,
   hc:           async () => at.hc,
@@ -75,7 +84,7 @@ vi.mock('herdr', () => ({
       terminal: `t-${ pane }`,
     })),
   props:        () => null,
-  readTextFile: async () => null,
+  readTextFile: async () => at.settings,
   run:          (...args: unknown[]) => at.ran.push(args),
   setShared:    (key: string, value: unknown) => at.shared.set(key, value),
   settings:     () => ({}),
@@ -97,6 +106,7 @@ vi.mock('herdr', () => ({
 const { all } = await import('../_shared/herdr-fakes.ts');
 const { default: TabPills } = await import('./main.js');
 const { CLOSE_PRESS } = await import('./close-press.js');
+const { hasBlender } = await import('./banner.js');
 const { askEnd } = await import('./pills.js');
 
 const cx = {
@@ -122,6 +132,9 @@ const settle = () => {
 
 beforeEach(() => {
   at.active = false;
+  at.appHome = '/nowhere';
+  at.settings = null;
+  at.theme = {};
   at.hc = null;
   at.opened.length = 0;
   at.ran.length = 0;
@@ -275,6 +288,44 @@ test('⇧⌘W asks about the focused pane, and does nothing while the tray holds
   expect(at.commands.length).toBeGreaterThan(1);
   expect(at.opened).toHaveLength(1);
   expect(at.ran).toEqual([]);
+});
+
+// FRM-807: the real pictures beside this file, so a renamed one reds too
+test.each([
+  [ 'nothing stored', null, true, 'banner-blender-day.png' ],
+  [
+    '«today» stored',
+    '{"rows":{"tabs.banner":"today"},"v":1}',
+    true,
+    'banner-day.svg',
+  ],
+  [ 'the pictures missing', null, false, 'banner-day.svg' ],
+])(
+  'the bar opens with the right logo: %s',
+  async (_what, stored, isShipped, name) => {
+    at.active = true;
+    at.settings = stored;
+    if (isShipped) at.appHome = `${ import.meta.dirname }/../..`;
+    const view = bar();
+    await vi.waitFor(() => {
+      at.images.length = 0;
+      view.render(cx as never);
+      expect(at.images[ 0 ]).toBe(`mods/x-herdr-tab-pills/${ name }`);
+    });
+  },
+);
+
+test('one picture alone is no logo: the drawing would change with the theme', () => {
+  expect(hasBlender([ 'banner-blender-day.png', 'banner-day.svg' ])).toBe(false);
+});
+
+test('by night the bar opens with the night picture', () => {
+  at.active = true;
+  at.theme = { background: '#101418' };
+  const view = bar();
+  at.images.length = 0;
+  view.render(cx as never);
+  expect(at.images[ 0 ]).toBe('mods/x-herdr-tab-pills/banner-blender-night.png');
 });
 
 // FRM-808 exits 1 and 2
