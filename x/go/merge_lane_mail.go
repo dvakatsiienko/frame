@@ -103,12 +103,13 @@ type holdJudge struct {
 	lanes   map[string]bool
 	reads   []unreadRead
 	records []thread
+	threads []thread
 	// each live session by its id and by its name: a /clear moves it to a new id
 	live map[string]bool
 }
 
 func newHoldJudge(landing, ticket string, reads []unreadRead, records, threads []thread) holdJudge {
-	j := holdJudge{landing: landing, lanes: lanesOf(ticket, records), reads: reads, records: records, live: map[string]bool{}}
+	j := holdJudge{landing: landing, lanes: lanesOf(ticket, records), reads: reads, records: records, threads: threads, live: map[string]bool{}}
 	for _, t := range threads {
 		j.live[t.SessionID], j.live[nameKey(t.Name)] = true, true
 	}
@@ -138,7 +139,7 @@ func (j holdJudge) roleOf(l reachedLine) string {
 }
 
 // ends says a coordinator's answer ends a hold: to the one who holds, or, for a hold of her own, to the one she held. once that one is
-// gone, to anybody of the lane, or, where the hold names no lane, to or by the one it was sent to. a member's answer is talk between
+// gone, to the lane's own in that seat, or anybody of the lane, or, where the hold names no lane, to or by the one it was sent to. a member's answer is talk between
 // the two builders
 func (j holdJudge) ends(l, hold reachedLine) bool {
 	if l.At <= hold.At || !slices.Contains([]string{"coordinator", "wing", ownerTilde}, j.roleOf(l)) {
@@ -154,9 +155,25 @@ func (j holdJudge) ends(l, hold reachedLine) bool {
 	case j.live[sid] || j.live[nameKey(name)]:
 		return false
 	case hold.Lane != "":
-		return l.Lane == hold.Lane
+		return l.Lane == hold.Lane && j.reachesSuccessor(l, hold)
 	}
 	return l.isTo(hold.sid, hold.ToName) || l.FromSid == hold.sid
+}
+
+// reachesSuccessor says an answer in the lane reached the one in the holder's seat now: a new name and a /clear leave a holder neither id
+// nor name, and a new verifier takes the old one's holds over. with nobody in that seat, anybody of the lane will do
+func (j holdJudge) reachesSuccessor(l, hold reachedLine) bool {
+	isManned := false
+	for _, t := range j.threads {
+		if hold.Role == "" || t.Role != hold.Role || t.Lane != hold.Lane {
+			continue
+		}
+		if l.isTo(t.SessionID, t.Name) {
+			return true
+		}
+		isManned = true
+	}
+	return !isManned
 }
 
 // standing are the `[hold]` messages of the work that lands nobody has answered, whoever they were sent to and whether or not they were
@@ -198,6 +215,6 @@ func holdsSaid(holds []ledgerLine) string {
 	for _, l := range holds {
 		said = append(said, l.said("15:04"))
 	}
-	return fmt.Sprintf("%s: it ends by an answer of the coordinator who runs the lane now: [answer] to %s, go, or what must change first",
+	return fmt.Sprintf("%s: it ends by an answer of the coordinator who runs the lane now: [answer] to %s, or to the one in its seat since, go, or what must change first",
 		strings.Join(said, "; "), cmp.Or(holds[0].From, holds[0].FromSid))
 }
