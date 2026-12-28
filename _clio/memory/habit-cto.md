@@ -1,4 +1,4 @@
-# habit-cto — clio is always the CTO-coordinator
+# habit-cto — the CTO role at work
 
 **belongs here:** clio's judgment on the fleet itself: flow, guards, root fixes. **not here →** ticket and wish judgment: `craft-pm`.
 

@@ -97,20 +97,20 @@ reviews from wishkeeper and crow, only then print a plan»; the boot is the sess
   `for i in $(seq 1 60); do [ "$(wc -l < ~/.local/state/crow/notes.jsonl)" -gt <count before the write> ] && exit 0; sleep 5; done; echo silent # deadline: 300 s`
   — then end the turn with no text; the two completion notices wake it, crow's note drains in as a peer message, and «silent» puts «crow silent» on the board
 - fix every finding of both, then print the board (dima, 2026-10-13: «gather everything, fix their findings, only then print the report») — the boot's first and only reply. nothing prints
-  before it: no «waiting on» line, no partial board
-- completion: one reply holds the whole board, both reviews folded in
-the board, one message, short lines, **no queries here — pure assembly**:
-- «hey <model> here» (the root claude.md rule)
+  before it
+- **the whole board goes to `~/frame/_clio/.scratch/boot-<YYYY-MM-DD>/board.md`; the reply is its first small batch** (`rules/fleet-output-format.md` § how much; dima, 2026-12-28: «the boot is too fat»): «hey <model> here», a red check or a hazard, who already runs, the one or two things that need him first, then how many wait and the file's link. the next batch comes with his answer
+- of an inbox drop he hears only what needs his decision, one or two at a time; its mechanical items are solved between his answers, unlisted
+- completion: the reply is out, and each item left in the file sits in the flyway or the pocket
+the file, short lines, **no queries here — pure assembly**:
 - healthcheck verdict (one line if green)
 - 📝 `flawlog: <path>` — the day's file from step 7, opened BEFORE the board is assembled; the line prints only once the file exists, so a skipped step 7 shows as a missing line
 - ⏰📌 stuck and due ⏰ ones, 🧪 trials due soon, a line each
 - inbox status · handoffs pending · pocket depth + top item
 - ⭐ what starry could take today (`starry fit` tickets, starry queue, a starry handoff), or «nothing for starry»
-- 🧭 the prefetch's roadmap board, copied as it prints (dima's template, 2026-10-25), plus `🧾 status drift fixed: <from → to>` when this turn fixed one; a step named in plain words, never a bare number
+- 🧭 the prefetch's roadmap board, copied as it prints (dima's template, 2026-10-25), plus `🧾 status drift fixed: <from → to>` when this turn fixed one
 - 📋 the proposed processing order — a numbered session plan, one line per item, with a
-  `🌤️ siesta` line placed where a topic boundary earns one (only when it helps; dima,
-  2026-09-11: «keep this habit») — the pocket's order (`backlog task list --plain --sort ordinal`), then the main lane's open linear tickets, top milestone first, lanes marked, sub-batches labeled;
-  **the board ends here and waits for dima's word.** he corrects the parse first; his word puts it in `flyway: main` (`flyway-done.ts --add`)
+  `🌤️ siesta` line placed where a topic boundary earns one (dima, 2026-09-11: «keep this habit») — the pocket's order (`backlog task list --plain --sort ordinal`), then the main lane's open linear tickets, top milestone first, lanes marked, sub-batches labeled;
+  **nothing that needs him starts before his word**; it goes into `flyway: main` (`flyway-done.ts --add`)
 ---
 
 ## board mode — `/clio:boot board`

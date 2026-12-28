@@ -30,4 +30,3 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ invent with dima, seven each: a new domain for his cv app, and one short name for the cv pdf and website (BYT-36:W133), once the lanes run — set 2026-12-23 · due: 2026-12-28
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-29
 
-⏰ his FOP, 10 minutes, he signs in to cabinet.tax.gov.ua and I read: may his activity codes sell software, any fine for 2026's two late declarations (FRM-668:W41) — set 2026-12-25 · due: 2026-12-28
