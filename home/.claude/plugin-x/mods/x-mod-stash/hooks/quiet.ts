@@ -479,7 +479,6 @@ function isAskedIn(clause: string, next: string) {
       return (
         !LATER_BEFORE.test(before + head) &&
         !REFUSED.test(head) &&
-        !(!head.trim() && NOT_CARRIED.test(before)) &&
         !putOff.test(part.slice((m.index ?? 0) + m[ 0 ].length)) &&
         !(words === THINGS_FOR_HER && DID.test(head))
       );
