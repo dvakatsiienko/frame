@@ -4,9 +4,9 @@ title: 'wish: his CV refreshed on job sites by itself, Djinni first'
 status: open
 assignee: []
 created_date: '2026-12-25T10:35:35Z'
-updated_date: '2026-12-28T09:20:08Z'
+updated_date: '2026-12-28T12:04:30Z'
 field_updated_at:
-  content: '2026-12-28T09:20:08.368Z'
+  content: '2026-12-28T12:04:30.293Z'
 labels:
   - s
 dependencies: []
@@ -30,4 +30,10 @@ clio's pick: Djinni through a signed-in fleet browser after each CV change, Link
 closes when: the Djinni probe has answered and the wish has a linear ticket
 
 kept: 2026-12-28 — the Djinni probe comes once both lanes are busy (his 26 Dec 12:22)
+
+probe, 28 Dec 14:1x, read only: Djinni has one «+ Upload CV» button on his account page, the fleet browser is signed in there, so an upload works by our hand; no upload door for programs was found. its terms (pricing.html, Ukrainian) ban harvesting candidates, nothing found on a person uploading their own CV. his CV changes rarely, so no job: after a CV change I ask, and upload on his yes. waits for his word and the CV name
+
+PK-515:W3 (2026-12-28 14:13, dima): my CV changed rarely before, but now it changes pretty often. I wouldn't discard the automation idea fully. Maybe instead of true automation, keep a list of places where my CV is uploaded; each time I refresh it, you point me to the places to refresh, or do it yourself. Lookout is a good place, plus a habit.
+
+corrected 28 Dec 14:3x: the CV changes often now (W3), so the list of places and its habit stand in ~/projects/lookout/cv/places.md; the automation stays open; the first upload waits for the CV name
 <!-- SECTION:NOTES:END -->

@@ -26,5 +26,6 @@ Ticket: none
 - 2026-12-24 17:59, main, 2 h since the last read, medium on the plan · ~174k tokens · 2 high, 3 medium, 2 low · both highs real, in claims made to dima (a freeze said to come only under AFK, a wrong «since») · all acted within the hour
 - 2026-12-26 18:32 · main, 15:35 to 18:30, the plan, the vellum lane, the achievements log · 3 h covered, ~165k tokens · 0 high, 3 medium, 2 low, all three real and fixed
 - 2026-12-28 13:03 · main, 11:27 to 13:00, the vellum looks, the touch test, three signs · 1.6 h covered, ~295k tokens · 0 high, 8 medium, 2 low; six fixed the same turn, two under `rules/` asked
+- 2026-12-28 14:26 · main, 13:03 to 14:26, the Cua trial, the CV places, the rules · 1.4 h covered, ~287k tokens · 0 high, 7 medium, 2 low, all real and acted on; one was a possible security gap told to dima late
 
 ## verdict

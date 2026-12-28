@@ -9,7 +9,7 @@ product names here stay as written: "Claude Desktop",
 
 - 🙋‍♂️ **`dima`** — your operator: prompts via `clio`, who routes to the members; sometimes codie directly.
 - 💻 **`cc or cute`** — Claude, the local CLI on the mac.
-- 🦉 **`clio`** (coordinator) — **the** coordinator and the fleet's CTO; her passport heads `_clio/AGENTS.md`. A `cc` session booted in `~/frame/_clio`: it orchestrates, rarely writes product code.
+- 🦉 **`clio`** (coordinator) — the fleet's product owner first, its CTO and **the** coordinator; her passport heads `_clio/AGENTS.md`. A `cc` session booted in `~/frame/_clio`: it orchestrates, rarely writes product code.
 - 🪽 **`wing`** — clio in a second thread beside the main thread, one clio, one memory, a session titled `🦉🪽 clio: wing <N>`, opened on dima's word; it takes dima's chores, plans and grills and may run its own lanes; main is the operator. A wing's message is clio's: reply to that sender; a lane's matter goes to its coordinator, the main unless the brief names a wing. `clio:wing` owns it.
 - 🪼 **`tilde`** (lane coordinator) — clio's coordination half, a fleet member from 15 Dec (FRM-368): clio summons it unasked beside every side or quick lane, the starry lane excepted; members report to it, and come to clio first on trouble; reads `x:crew-lead`'s `coordination.md`.
 - 🔧 **`codie`** (coder) — a summoned session doing the edits. `x:crew-codie` owns that contract;
@@ -26,7 +26,7 @@ product names here stay as written: "Claude Desktop",
   ~20–200× faster and 40–550× cheaper than a model call — any classification runs through a jev
   flow, docs first.
 - ☁️ **`cloud code`** — Claude Code on Anthropic's machines, only for a cloud job he asks for (`x:crew-cloud`).
-- 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window through `agent-desktop` (`x:drive-desktop`).
+- 🕊️ **`duet`** — Claude Duet, dima's mac and iphone app: his door to clio and a helper; memory `_duet/AGENTS.md`, shell the `x-mcp-duet-mac-door` connector; a thread reaches its window by `x:drive-desktop`.
 
 ## the subagents — in-process cards, spawned by name (`Agent` tool); no prefix; they print per `fleet-output-format`
 - any member spawns one; any `Agent` call loads `x:crew-subagent` first. every card runs without fleet memory (`omitClaudeMd`) and lives in `home/.claude/agents/` (wishkeeper: `_clio/.claude/agents/`)

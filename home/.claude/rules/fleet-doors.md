@@ -21,7 +21,7 @@ door live in `rules/fleet-tooling.md`.
 - deletes → `trash`, never `rm`
 - his inbox, `_hq/inbox.md` in the vault → `x:notes`; a report dropped there opens `**🔥 firelink**, **28 Dec**: …`
 - his gear (a device he owns, its model or settings: the mac, the ps5, the air fryer) → the obsidian vault's `gear/` folder, read before naming one; a recipe or a setting is fitted to that model
-- a mac app (Duet, a game, the steamac vm window) → `agent-desktop`, cc only · `rules/fleet-tooling.md`
+- a mac app (Duet, a game, the steamac vm window) → the `x:drive-desktop` skill, cc only
 - Claude Duet → `fleet-flow.md` § duet; its window: `screencapture -x -o -l <id>`
 - Duet's own shell on the mac → the claude.ai connector «x-mcp-duet-mac-door»: Desktop Commander's own server behind a key, published by Tailscale Funnel; a secret never prints through it
 - art (any picture, icon, avatar, gif, terminal clip) → the `x:art-kit` skill; illustration is made in atelier (`bytes/apps/atelier`)
