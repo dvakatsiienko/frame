@@ -93,7 +93,7 @@ PK-534:W29 (2026-12-28 15:01, dima): a name for the X% faster one: optimize-make
 
 PK-534:W30 (2026-12-28 15:01, dima): go, and when everything is set up, propose two optimization activities we could do right now, ideally ones whose results give useful scope to keep the lanes busy; turn the results into a useful plan for the lanes.
 
-PK-534:W31 (2026-12-28 15:13, dima): pages inside system checkup are a better shape, make it like this. Also add logs and run results for history: after each procedure run, log the time, what you did and the results, only the essential info for efficient retros and to see what was done before. Not heavy.
+PK-534:W31 (2026-12-28 15:12, dima): pages inside system checkup are a better shape, make it like this. Also add logs and run results for history: after each procedure run, log the time, what you did and the results, only the essential info for efficient retros and to see what was done before. Not heavy.
 
 PK-534:W32 (2026-12-28 15:17, dima): a «how to refresh me» page inside each skill: how will you remember it is there? ❓ The good part of recipes is that they are a full list of what can be refreshed, and it is visible from outside. I am not objecting, I just do not know how to fix recipes on my own. I do not want moves just for the sake of moves: I want a good solution that truly makes things better and removes my concerns.
 
