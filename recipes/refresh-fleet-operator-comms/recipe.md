@@ -18,7 +18,7 @@ was: [refresh-comms, refresh-fleet-comms]
 
 # refresh-fleet-operator-comms
 
-keeps dima's talk with a many-thread fleet light, human and advisory: every thread speaks one shape, the thread and the board tell one story, and nothing important gets lost to leanness.
+keeps dima's talk with a many-thread fleet light, human and advisory: every thread speaks one shape, the thread and the deck tell one story, and nothing important gets lost to leanness.
 
 born 2026-10-10 from the operator ledger and the reply analysis (pocket PK-50).
 
@@ -78,11 +78,11 @@ dima, 2026-11-24: «output for me should be less tech-flavored and more human-re
 
 ### analysis
 
-- **thread ↔ board drift**: an ask only in orbit, a grill only on the board, a reply and its ask telling different things
+- **thread ↔ deck drift**: an ask only in orbit, a grill only on the deck, a reply and its ask telling different things
 - **overload per thread**: what he reads per hour across main, the wings and the members; shapes that differ by thread
 - **could he read it, did it matter**: a sample of replies per thread read against his two questions; chores told to him, tech names he had no use for
 - **his complaints and wishes**: what he complained about or asked for, and whether it got solved
-- **--bg on the board**: orbit and phases writes he never sees, asks answered only through glide or never
+- **--bg on the deck**: orbit and phases writes he never sees, asks answered only through glide or never
 - **what the mods cost**: tokens and chore calls for orbit, phases and glide, per thread
 - **relayed words**: a thread acting on his word relayed by another thread, and one piece of news reaching him from two threads
 - **the comms guards**: what the reply check, crow and `wish-cover.ts` catch, and what still reaches him; a repeat catch becomes a guard
@@ -112,6 +112,6 @@ this recipe's print adds the steer, at most a handful of lines each with its why
 
 checklist, re-checked every run:
 - his plainer-language asks per 100 prompts against the last run's; every comms-log case fixed at its root, or still happening
-- thread ↔ board drift and unanswered `--bg` asks, counted
+- thread ↔ deck drift and unanswered `--bg` asks, counted
 - the rule files' size before and after the run
 - every lever from the last run: landed, moved, or still open
