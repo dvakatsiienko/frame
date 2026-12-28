@@ -322,6 +322,7 @@ export type QuietPing = {
   deliveryTest?: string;
   // a riding line its wait already pushed once: a refused push leaves it to the hidden append
   isPushed?:     true;
+  isNetPushed?:  true;
 };
 // the pings held for clio's next turn; the on/off switch is a settings knob in the store
 export type StashQuiet = { held: QuietPing[] };

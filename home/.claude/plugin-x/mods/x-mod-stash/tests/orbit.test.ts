@@ -975,9 +975,9 @@ test('an ask with no why, a blank one or a one-word one refuses the whole add, n
   expect(
     added([
       { ...ASK, area: 'nope', link: 'inbox.md', text: 'cut it' },
-      { ...ASK, text: 'y'.repeat(91), why: '' },
+      { ...ASK, text: 'y'.repeat(100), why: '' },
     ]),
-  ).toMatch(/cut it.*link.*off the list.*\n.*no why.*\n.*is 91 chars/);
+  ).toMatch(/cut it.*link.*off the list.*\n.*no why.*\n.*is 100 chars/);
   expect(added([{ ...ASK, why: 'too  slow ' }])).toMatchObject([
     { id: 'o1', why: 'too slow' },
   ]);
@@ -1098,7 +1098,7 @@ test("an ask's origin rides its store item, and a follow keeps each field it lea
   await follow({});
   await follow({ why: 'ci is green' });
   await follow({ why: 'green' });
-  await follow({ why: 'so '.repeat(31) });
+  await follow({ why: 'so '.repeat(34) });
   await follow({ area: 'speak', from: { who: 'designer' } });
   await follow({ area: 'nope' });
   await follow({ from: null });
@@ -1116,7 +1116,7 @@ test("an ask's origin rides its store item, and a follow keeps each field it lea
     [ 'mods', 'crow', 'it rang twice' ],
     [ 'mods', 'crow', 'ci is green' ],
     expect.stringMatching(/o1: why «green» is one word/),
-    expect.stringMatching(/o1: its why is 92 chars/),
+    expect.stringMatching(/o1: its why is 101 chars/),
     [ 'speak', 'designer', 'ci is green' ],
     expect.stringMatching(/area «nope» is off the list/),
     [ 'speak', undefined, 'ci is green' ],
@@ -1139,7 +1139,7 @@ for (const [ text, kind, kept ] of [
   [ 'x', true, /«x»: kind «true» is neither look nor test/ ],
   [ 'test: x', 'look', /its text opens «test:» while its kind is look/ ],
   [ 'look:', undefined, /its text says nothing past «look:»/ ],
-  [ 'a'.repeat(85), 'look', /is 91 chars; keep it ≤90/ ],
+  [ 'a'.repeat(94), 'look', /is 100 chars; keep it ≤90/ ],
 ] as const)
   test(`an ask «${ text.slice(0, 24) }» with kind ${ kind } is kept by its lead or refused`, () => {
     const got = added([{ ...ASK, kind, text }]);
@@ -1166,7 +1166,7 @@ test('a kind rides the store item, and a follow keeps it or takes the new lead',
   const long = (await orbit($, {
     id:   'o1',
     op:   'follow',
-    text: 'a'.repeat(85),
+    text: 'a'.repeat(94),
   })) as { deny?: string };
   expect([ seen.map((a) => [ a?.kind, a?.text ]), long.deny ]).toEqual([
     [
@@ -1174,7 +1174,7 @@ test('a kind rides the store item, and a follow keeps it or takes the new lead',
       [ 'look', 'look: the card, fixed' ],
       [ 'test', 'test: press it' ],
     ],
-    expect.stringMatching(/is 91 chars; keep it ≤90/),
+    expect.stringMatching(/is 100 chars; keep it ≤90/),
   ]);
 });
 

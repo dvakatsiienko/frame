@@ -554,6 +554,22 @@ test('every member parked: a held [answer] wakes tilde past the quiet wait', asy
   expect([ atOnce, turnsOf(w), stored(w) ]).toEqual([ 0, 1, []]);
 });
 
+// FRM-727: the short wait only makes a line earlier, so a push it lost leaves the parked lane's net its own
+test('every member parked: a line whose short push was dropped is pushed again past the quiet wait, once', async ($, on) => {
+  const w = world(on, {
+    dropSubmit: (text) => text.includes(NOTE_HEAD),
+    files:      { ...laneFiles },
+    name:       LANE_TILDE,
+    peers:      [ lanePeer(LANE_CODIE, 901), lanePeer(LANE_SENSE, 902) ],
+  });
+  await start($);
+  await ping($, '[progress] slice B needs your seal', LANE_SENSE);
+  await w.clock.advance(5 * MIN);
+  const short = turnsOf(w);
+  await w.clock.advance(20 * MIN);
+  expect([ short, turnsOf(w), stored(w) ]).toEqual([ 1, 2, []]);
+});
+
 test("a sixth sense's verdict tagged [answer] wakes a parked tilde at once", async ($, on) => {
   const w = atTilde(on);
   await start($);

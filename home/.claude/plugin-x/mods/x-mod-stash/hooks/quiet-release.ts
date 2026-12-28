@@ -139,7 +139,7 @@ async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
     if (p.tag === 'done' && (await isOnHisBoard($, p.from, p.at, p.text)))
       onBoard.add(p);
     else if (
-      !p.isPushed &&
+      !p.isNetPushed &&
       now - p.at >= waitMs &&
       !kindsOff.includes(p.tag ?? '') &&
       !isAck(p.text)
@@ -151,8 +151,9 @@ async function rideMsOf($: EngineInterface, waitMs: number, held: QuietPing[]) {
   }
 
   return (p: QuietPing) => {
-    if (p.isPushed || onBoard.has(p)) return undefined;
-    const ms = rideWaitMs(p, kindsOff);
+    if (onBoard.has(p)) return undefined;
+    // a push that failed at the short wait leaves the net's own, later one
+    const ms = p.isPushed ? undefined : rideWaitMs(p, kindsOff);
 
     return still.has(p) ? Math.min(ms ?? waitMs, waitMs) : ms;
   };
@@ -237,23 +238,24 @@ export async function isOnHisBoard(
 // a riding line past its own wait takes the whole list with it, once; the lines due are the late ones
 async function quietLate($: EngineInterface) {
   const q = await quietOf($);
-  if (!q.held.some((p) => !p.isPushed) || !(await isIdleNow($)))
-    return { held: [], late: [] };
+  if (!q.held.some((p) => !p.isNetPushed) || !(await isIdleNow($)))
+    return { held: [], late: [], pastNet: [] };
   const now = await $.clock.now();
-  const rideMs = await rideMsOf(
-    $,
-    (await readNumber($, 'quietWait')) * 60_000,
-    q.held,
-  );
+  const waitMs = (await readNumber($, 'quietWait')) * 60_000;
+  const rideMs = await rideMsOf($, waitMs, q.held);
   const late = q.held.filter((p) => {
     const ms = rideMs(p);
 
     return ms !== undefined && now - p.at >= ms;
   });
   if (!late.length || !(await saveQuiet($, { ...q, held: [] })))
-    return { held: [], late: [] };
+    return { held: [], late: [], pastNet: [] };
 
-  return { held: q.held, late };
+  return {
+    held:    q.held,
+    late,
+    pastNet: late.filter((p) => now - p.at >= waitMs),
+  };
 }
 export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
   const q = await quietOf($);
@@ -263,7 +265,7 @@ export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
 // push hands the list back marked, so the hidden append takes it after the quiet wait and nothing pushes twice
 async function quietPushLate(
   $: EngineInterface,
-  { held, late }: { held: QuietPing[]; late: QuietPing[] },
+  { held, late, pastNet }: Awaited<ReturnType<typeof quietLate>>,
   view: ViewDoors,
 ) {
   const outcome = await selfSubmit($, 'quiet', quietNote(held), false, () =>
@@ -277,7 +279,13 @@ async function quietPushLate(
       quietPutBack(
         $,
         held.map((p) =>
-          late.includes(p) ? { ...p, isPushed: true as const } : p,
+          late.includes(p)
+            ? {
+                ...p,
+                isPushed: true as const,
+                ...(pastNet.includes(p) ? { isNetPushed: true as const } : {}),
+              }
+            : p,
         ),
       ),
     );
