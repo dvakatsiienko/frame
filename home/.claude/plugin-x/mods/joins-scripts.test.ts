@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,9 @@ const { QUEUED, SKILL_LISTINGS }: Record<'QUEUED' | 'SKILL_LISTINGS', string> =
   await import(
     new URL('./x-mod-stash/hooks/joins-send.ts', import.meta.url).href
   );
+const { TOUCH_READ }: Record<'TOUCH_READ', string> = await import(
+  new URL('./x-mod-guard/hooks/script-line.ts', import.meta.url).href
+);
 
 // the two scripts that read Claude Code's transcript, run by the real sh: the stash's own tests answer for them
 const SID = 'a368616d-985f-4182-9ac6-b0eb78bc0b2c';
@@ -78,4 +81,34 @@ test('the skills the model may run are the listing rows, whole', () => {
   const rows = stdout.trim().split('\n');
   expect([ status, rows.length ]).toEqual([ 0, 1 ]);
   expect(JSON.parse(rows[ 0 ] ?? '').attachment.names).toEqual([ 'x:cmt', 'rex' ]);
+});
+
+// `hidutil dump services`, a record a device: its log, then its use and its page. the operator override opens by this read alone
+test('the guard reads each device’s newest event, one with none never by its neighbour’s', () => {
+  const record = (page: number, use: number, ...times: string[]) => [
+    '\t\t<dict>',
+    '\t\t\t<key>Built-In</key>',
+    '\t\t\t<false/>',
+    '\t\t\t<key>EventLog</key>',
+    ...times.map((at) => `\t\t\t\t\t<string>${ at }</string>`),
+    '\t\t\t<key>PrimaryUsage</key>',
+    `\t\t\t<integer>${ use }</integer>`,
+    '\t\t\t<key>PrimaryUsagePage</key>',
+    `\t\t\t<integer>${ page }</integer>`,
+  ];
+  const script = TOUCH_READ.replace('/usr/bin/hidutil dump services', 'cat');
+  expect(script).not.toBe(TOUCH_READ);
+  const said = execFileSync('sh', [ '-c', script ], {
+    encoding: 'utf8',
+    input:    [
+      ...record(65280, 4, '2026-12-21 16:05:59.000000'),
+      ...record(1, 6),
+      ...record(13, 12, '2026-12-21 16:04:14.401706', '2026-12-21 16:04:13.1'),
+    ].join('\n'),
+    timeout: 10_000,
+  });
+  expect(said.trim().split('\n')).toEqual([
+    '65280 4 2026-12-21 16:05:59.000000',
+    '13 12 2026-12-21 16:04:14.401706',
+  ]);
 });

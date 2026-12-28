@@ -252,7 +252,7 @@ export async function backNote($: EngineInterface) {
 }
 // what waits for him opens his return, in the seats he talks to alone (FRM-786): the list keeps what he saw, so none is told twice
 export const RETURN_TELLS =
-  '. open with `x operator-updates --check`: tell him what it prints, those lines first, and mark them seen on his answer';
+  '. open with `x operator-updates --check`: tell him what it prints, those lines first, and mark them seen the same turn';
 async function returnTells($: EngineInterface) {
   const role = (await selfRecord($).catch(() => undefined))?.role;
 

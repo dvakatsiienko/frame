@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,7 +45,7 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 		return nil, err
 	}
 	if isForkBranch(name, linked) {
-		return nil, &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
+		return nil, forkBranchFail(name)
 	}
 	r.Open(name)
 	target := pushTarget{Own: linked && strings.HasPrefix(name, "codie/")}
@@ -79,7 +78,11 @@ func pushPlan(r *Run, _ []string, _ Flags) (any, error) {
 }
 
 func isForkBranch(name string, linked bool) bool {
-	return linked && strings.HasPrefix(name, "worktree-fork-")
+	return linked && strings.HasPrefix(name, forkBranch)
+}
+
+func forkBranchFail(name string) *Fail {
+	return &Fail{Refused: true, Msg: name + " is a fork's branch: it lands through the wing's door, never as a branch on origin", Next: "tree-sync.sh land"}
 }
 
 // the lane's own branch from its own tree: the push sends that tree's HEAD to that branch only, never forced, and the
@@ -120,9 +123,7 @@ type shaPush struct {
 	waits bool
 	// a peer's later push that took the remote past the sha is as good
 	laterIsGood bool
-	// a push github starts no ci for is an answer, not a failure
-	goodWithoutRun bool
-	ciStep         string
+	ciStep      string
 	// the same push again, for the retry line; fix is the whole next step once a hook or github said no
 	again, fix string
 	// the next step once the remote moved past what the sha holds, "" for a merge of it
@@ -189,10 +190,6 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 	}
 	if err := r.Step(p.ciStep, "waiting for github", func() (string, error) {
 		said, answered, err := waitForCI(p.from, p.branch, p.sha, p.again)
-		if none, isNone := errors.AsType[noCIRun](err); isNone && p.goodWithoutRun {
-			pushed = append(pushed, kv{"ci", ordered{{"conclusion", "none"}, {"said", none.Msg}}})
-			return none.Msg, nil
-		}
 		if err != nil {
 			return "", err
 		}

@@ -17,9 +17,6 @@ refinements. Binding when printing React.
   collections): `const optionListJSX = props.options.map(…)`.
 - **Explicit `return` in map/render callbacks** — block body over implicit-return arrow: a
   `console.log`/`debugger` drops in without restructuring mid-debug.
-- **An effect returns its release.** Every effect that subscribes, listens, times, observes or
-  fetches returns the cleanup that undoes it (`abort()`, `clearInterval`, `unsubscribe`), so an
-  unmount leaks nothing.
 - **Body = logic, return = markup.** The body prepares data; the return stays pure JSX. Simple
   expressions inline are fine — complexity graduates to a named const.
 
@@ -27,8 +24,22 @@ refinements. Binding when printing React.
 
 - **`ref` is a prop** — a new component takes `ref` like any prop; `forwardRef` only where it already is.
 - **With the compiler on** (`reactCompiler` in `next.config`), new code writes no `useMemo`, `useCallback` or `memo`, except as an escape hatch (a value an effect depends on); existing memoization stays unless tested out. Without it (chords, speak), memoize only a measured slow render or an effect dependency.
-- **Derived values are computed during render**, never mirrored into state through an effect.
-- **Non-reactive logic an effect calls goes through `useEffectEvent`**, never into the dependency list.
+
+## Effects — the last door
+
+`useEffect` syncs a component with something outside React: a browser api, a socket, a non-React widget. No outside system → no effect ([React's own rule](https://react.dev/learn/you-might-not-need-an-effect)). Before writing one, take the door that fits:
+
+- a value made from props or state → computed during render
+- something he did (a press, a submit, a send) → its event handler, the follow-up state set there too
+- state that starts over with another item → a `key` on the component
+- a store outside React → `useSyncExternalStore`
+- server data → React Query, or a Server Component
+- once per app load → module level, beside `createRoot`
+
+An effect that stays:
+- names its outside system in review; one that sets state from props or state is a finding
+- **returns its release** (`abort()`, `clearInterval`, `unsubscribe`), so an unmount leaks nothing
+- calls non-reactive logic through `useEffectEvent`, never the dependency list
 
 ## Server components (Next.js)
 

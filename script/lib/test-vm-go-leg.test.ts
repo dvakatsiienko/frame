@@ -128,7 +128,7 @@ describe('the vm leg', () => {
 
     // the run id names its ref, refs/runs/<id>
     const runIds = calls('ssh')
-      .filter((line) => line.includes('bash -l -s'))
+      .filter((line) => line.includes('bash -l -s -- '))
       .map((line) => line.split('bash -l -s -- ')[ 1 ]?.split(' ')[ 0 ]);
     expect(new Set(runIds).size).toBe(2);
   });

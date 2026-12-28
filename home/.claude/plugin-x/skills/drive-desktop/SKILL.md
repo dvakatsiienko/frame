@@ -12,13 +12,23 @@ agent-desktop skills get desktop    # the snapshot → ref → act loop
 agent-desktop skills get platform   # what macos changes
 ```
 
-## the loop
+## Cua Driver first, on trial
+
+every job tries Cua first and logs its round in `~/frame/docs/test-drive/cua-driver.md`; a job it can't do goes to `agent-desktop` below, the miss logged too.
+
+- `scripts/cua.sh <tool> '<json>'` starts its server when needed; `cua-driver list-tools`, `cua-driver describe <tool>` hold the how
+- `list_windows` → `get_window_state` with `pid`, `window_id`, `"include_screenshot":false` and a `query` (a few lines back; a whole tree needs `"max_elements":2000`, else it stops at 250) → `click`, `type_text`, `set_value` with that read's `element_token`; one `session` name on every call
+- «unverifiable» is no failure: read the result back
+- a message into Duet: `scripts/duet-send-cua.py`, the text on stdin
+- 🚫 `kill_app`, `clipboard_write`, `cua-driver update`: his apps and clipboard are his, the version is pinned
+
+## the loop, agent-desktop
 
 - `find --app '<name>' --role <role>` or `snapshot` → an `@<snapshot>:eN` ref → `click`, `type`, `set-value` on that ref; a ref dies with its snapshot, so a new action takes a fresh one
 - pass your own `--session <name>` on every call: a shared store evicts refs
 - every call answers in ~15 ms; a whole window's tree is ~17 KB, so read the tree before any screenshot
 - a reply's `delivered_unverified` means sent, never done: read the result back (a fresh `find`, or a capture)
-- a message into Duet's chat goes through `printf '%s' "$text" | ~/frame/home/.claude/plugin-x/skills/drive-desktop/scripts/duet-send.sh`, never by hand: it reads the text back before Send and the empty field after, exit 0 only when both held
+- a message into Duet's chat goes by a script, never by hand; the old door is `scripts/duet-send.sh`: it reads the text back before Send and the empty field after, exit 0 only when both held
 
 ## the traps
 
@@ -32,4 +42,4 @@ agent-desktop skills get platform   # what macos changes
 
 ## the trial
 
-[FRM-667](https://linear.app/x-com/issue/FRM-667): each real task is a line there; it closes with keep or drop against computer use.
+`~/frame/docs/test-drive/cua-driver.md`; the first A/B: [FRM-667](https://linear.app/x-com/issue/FRM-667).

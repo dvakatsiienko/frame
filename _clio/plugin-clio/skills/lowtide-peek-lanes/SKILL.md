@@ -21,7 +21,7 @@ dima, PK-387 (2026-11-12): «when i ask for a checkup i want an easy-to-read, cl
 
 ## solve, then print — every peek
 
-the reply goes out with my moves already done (dima, 2026-11-24 19:33: «whenever you're printing me the peak lanes, you should automatically solve this before listing me an answer»): every chunk listed, not only the first two slots. «ready» is the same run. `bun ~/frame/_clio/script/sealed-ahead.ts --lanes <names> --json` gives each lane one verdict and its owed moves.
+the reply goes out with my moves already done (dima, 2026-11-24 19:33: «whenever you're printing me the peak lanes, you should automatically solve this before listing me an answer»). «ready» is the same run. `bun ~/frame/_clio/script/sealed-ahead.ts --lanes <names> --json` gives each lane one verdict and its owed moves.
 
 1. hold the reply until this list is empty; a draft or a critic still running is waited for, up to ~15 min, then printed as such
 2. a chunk whose scope only his grill can settle joins an open or parked wing's flyway that turn, at its place in the order
@@ -30,7 +30,7 @@ the reply goes out with my moves already done (dima, 2026-11-24 19:33: «wheneve
 5. groom every listed chunk, not only the reds: a built chunk waiting only on a read leaves the queue for its ⏰ due, a chunk whose area he paused gets snoozed into its milestone, chunks are grouped by the code they touch, similar ones side by side, and two that share a code path or several tiny ones get proposed as one, printed «tickets → chunks, reviews saved» (dima, 2026-12-19); then reorder each lane by `chunk-order.md` (dima, 2026-12-16 15:45: «groom not healthy stuff before printing … resort/organize chunks in an efficient way before reply»)
 6. re-run the script: every named lane 🟢, or its red is his
 
-## the print — the reply is the report
+## the print — the reply is the report, whole, even if a plan note names a sidebar file
 
 - per lane: the lane header carrying its ready verdict (🟢 or 🔴), then every pending chunk as a chunk line, in the order it stands, with no red detail on it
 - **the reds print apart, after all lanes** (dima, 2026-11-23: «for all red items you should propose me them into separate easy to read list that goes after all healthy chunks; its hard to find unhealthy ones in a big list»): one `🔴 what needs a move` list, one line a chunk: the chunk, what is missing in plain words, what it waits on: his grill, his hand, or another lane's chunk, never a move of mine; no reds → «🟢 nothing red»

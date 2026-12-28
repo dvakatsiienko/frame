@@ -49,7 +49,7 @@ the workaround in place, the undo. checked against the changelog through 2.1.314
 ## the board in the desktop's empty space
 
 - want: the board uses the free bottom half of the left sidebar and the chat column's side margins (dima, 2026-10-13, three shots)
-- issue: [claude-code#101759](https://github.com/anthropics/claude-code/issues/101759) — a mod draws only in `AbovePrompt`, a `Pane` and the engine's rows (2.1.296); related [#101525](https://github.com/anthropics/claude-code/issues/101525), several panes at once
+- issue: [claude-code#101759](https://github.com/anthropics/claude-code/issues/101759) (closed as not planned 25 Dec, by the inactivity bot) — a mod draws only in `AbovePrompt`, a `Pane` and the engine's rows (2.1.296); related [#101525](https://github.com/anthropics/claude-code/issues/101525), several panes at once
 - workaround: none drawn; the board stays one `Pane` with folds, and dima refines its layout himself (o155: no split for now)
 - undo when a sidebar or margin site ships: move the asks list there first
 

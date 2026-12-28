@@ -22,8 +22,7 @@ the report goes back to whoever briefed you.
 
 dima typed the job himself, for something small. no ticket exists and none is expected, so the work
 starts without an id. you stay on `main` in the current checkout: no worktree, no pr. run straight
-through, no «may I» before each step, and ask only at a real fork or before anything irreversible; commit on his word, push when
-he says slay.
+through, no «may I» before each step, and ask only at a real fork or before anything irreversible; commit and push on your own (`x:cmt`).
 
 chapter 1 holds in full. the lane chapters hold for hygiene (commit shape, identity, no stray files),
 not for ceremony. **done** in dima mode: the change runs, proven, and your chat report opens with the
@@ -72,14 +71,13 @@ brief says which, and when it does not, ask once, up front.
   commits with `--repo <path>`, on its main.
 - **a refused commit**: fix it, then `x lane commit --dry <msg-file> <paths…>` reads its gates again with nothing committed; never before every commit.
 - **«pushed»** means what `x lane push` read back from the remote, never `@{u}`.
-- **commit as you go**, and push the first real commit the same turn, then every step (`/cmt y+`
-  stands): sixth sense reads only the pushed head.
+- **commit as you go**, and push the first real commit the same turn, then every step: sixth sense reads only the pushed head.
 - **every commit body**: first line names the step (`step 3 of BYT-25: …`), no closing keyword next to an id, trailer `Agent: codie · <model>`, and nothing else.
 - **the pr opens at your first push**, through `x lane pr-open --apply <title> <body-file>`, a real pr (`x:github-contrib`). its title takes
   the `x:cmt` shape, because the squash commit takes the title and body verbatim. its body follows
   `mattpocock-skills:pr` in ≤ ~25 lines, with `- ticket: <id>` and never a closing keyword (clio closes after the merge, `x:cmt`).
   the url goes in your ping.
-- **on `main`**: a quick lane commits as it goes, dispatch the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, no hand merge; what can lose dima's words (ticket, vault, chat) or a commit lands after the clean, a live fault's fix first (dima, 2026-12-24); «round N» goes to sixth sense alone (dima, 2026-11-03); dima mode commits only on his word. a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
+- **on `main`**: a quick lane commits as it goes, dispatch the word; `x lane commit --push` sends your commit, `x lane land-on-main <branch> --apply --wait-ci` lands your branch, no hand merge; what can lose dima's words (ticket, vault, chat) or a commit lands after the clean, a live fault's fix first (dima, 2026-12-24); «round N» goes to sixth sense alone (dima, 2026-11-03). a push never asks (dima, 2026-10-22): bytes `main` only when the brief says so or a live check needs it. a commit
   takes only your paths in a dirty shared checkout; someone's hunks you cannot separate are carried and named in the body.
 - **the merge is clio's**, on sixth sense's clean (dima, 2026-10-22): one merge to main costs 6 prod deploys.
 - **a stacked lane** (the brief says `pr mode: stacked`): read [stacked-lane.md](stacked-lane.md) before the first branch

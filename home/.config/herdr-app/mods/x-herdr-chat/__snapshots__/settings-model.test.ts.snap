@@ -109,6 +109,7 @@ exports[`the settings pages list their groups and rows as before the restyle 1`]
           "stash.afk.darkens-screens",
           "stash.afk.darkens-after",
           "stash.afk.sounds-follow",
+          "stash.afk.quiets-after",
         ],
       ],
       [

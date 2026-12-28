@@ -21,6 +21,7 @@ import {
   createDarkScreens,
   createKeptFile,
   DARK_TICK_MS,
+  TOUCH_LOOK_MS,
   wayBackArgs,
 } from './dark-screens.js';
 import { isBlockShown } from './deck-commands.js';
@@ -31,10 +32,7 @@ import { onFolderChange } from './folder-change.js';
 import {
   clockRows,
   createIdleClock,
-  createTouchRead,
-  IDLE_ARGS,
-  idleMsOf,
-  TOUCH_READ,
+  TOUCH_FILE,
   touchedAtOf,
 } from './idle-clock.js';
 import {
@@ -283,11 +281,15 @@ export default class FleetStats extends View {
     // his own herdr alone runs AFK's clock: a probe window would press his real 💨
     if (appHome() === `${ home() }/.config/herdr-app`) {
       const afk = async () => (await json(`${ home() }/${ FLEET_FILE }`))?.afk;
-      const touchedAt = createTouchRead({
-        dump:   async () => touchedAtOf(await exec('/bin/sh', TOUCH_READ)),
-        idleMs: async () => idleMsOf(await exec('/usr/sbin/ioreg', IDLE_ARGS)),
-        now:    Date.now,
-      });
+      const touchedAt = async () => {
+        // before the read: behind a game its answer may come late, and a file is as old as when it was asked for
+        const askedAt = Date.now();
+
+        return touchedAtOf(
+          await readTextFile(`${ home() }/${ TOUCH_FILE }`),
+          askedAt,
+        );
+      };
       const clock = createIdleClock({
         afk,
         after: (ms, run) => cx.timer.after(ms, run),
@@ -319,7 +321,7 @@ export default class FleetStats extends View {
       const dir = `${ appHome() }/data/${ MOD }`;
       const kept = `${ dir }/dark-screens.json`;
       const beat = `${ dir }/dark-screens.beat`;
-      const darkenScreens = createDarkScreens({
+      const darkScreens = createDarkScreens({
         ...held,
         beat: {
           clear: () => unlink(beat).catch(() => {}),
@@ -337,13 +339,14 @@ export default class FleetStats extends View {
           },
         }),
         touchedAt,
-        wayBack: (screens) =>
-          exec('/bin/sh', wayBackArgs(beat, screens)).catch((error) =>
+        wayBack: (screens, waitS) =>
+          exec('/bin/sh', wayBackArgs(beat, screens, waitS)).catch((error) =>
             held.log(`no way back from the dark: ${ error }`),
           ),
       });
-      cx.timer.after(0, darkenScreens);
-      cx.timer.every(DARK_TICK_MS, darkenScreens);
+      cx.timer.after(0, darkScreens.tick);
+      cx.timer.every(DARK_TICK_MS, darkScreens.tick);
+      cx.timer.every(TOUCH_LOOK_MS, darkScreens.lookForTouch);
     }
     // the pace and ⏳ move by the minute with no write
     cx.timer.every(POLL_MS, (cx) => {

@@ -67,7 +67,7 @@ traps:
   over strands, archive closed work; near 200 → propose a restructure pass
 - the approval is one batch, diff-shaped: `field: old → new` per line; silence on a line accepts it
 - labels are steering, dima writes instructions into their descriptions; a canceled ticket counts
-  as resolved in milestone math; a milestone has no close: linear computes `status` done from its tickets, and the only removal is `projectMilestoneDelete`, run unasked the turn its last ticket closes (dima's standing word, `craft-pm` § milestones first); an empty one the boot flags is asked
+  as resolved in milestone math; a milestone has no close: linear computes `status` done from its tickets, and the only removal is `projectMilestoneDelete`, run unasked the turn its goal is met (`craft-pm` § milestones first); an empty one the boot flags is asked
 
 ## a mods ticket i propose — the self-check, before it reaches him
 
@@ -110,7 +110,7 @@ each app keeps «<app> wisps» (fixes, p2, label `stash`, never `standing`, titl
 atelier BYT-115/105, chords FRM-277/255, speak FRM-281, glide FRM-527, cli FRM-572; a fixed line leaves the turn its fix lands, and close-net reds one left. bugs
 should not exist (dima, 2026-09-30): any round that touches an app carries its open wisps into the
 same brief, first. `standing` is for the fleet's records (pm, memory, nvim, skills), never an app's list.
-one linear project per app or area (PK-442:W8); a collector stays and is groomed in its milestone's sorting phase: a built or dead line out with its reason, a duplicate merged, each line one dated sentence (his o100).
+one linear project per app or area (PK-442:W8); a collector stays in no milestone and is groomed at its project's sort: a built or dead line out with its reason, a duplicate merged, each line one dated sentence (his o100).
 
 ## the app identity — notifications
 

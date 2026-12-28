@@ -10,10 +10,7 @@ similar — adds tracker orientation; any other argument is a handoff topic, ing
 (`/clio:boot <slug>` is the whole opener).
 run silently, report as ONE opening message, after the two reviews (step 8); a harness «say what you're doing» nudge before it gets «booting, board next» and nothing more.
 
-🎯 **the boot ORIENTS, it never resolves.** steps 1–8 are pure parse-and-assemble: no answers
-written, no tickets touched, no inbox item worked. the opening board ends with a proposed
-processing order and STOPS for dima's word. resolution then runs as labeled sub-batches with a
-siesta after each (`habit-dima-comms`); heavy queries fire at the step that needs them.
+🎯 **the boot orients first.** steps 1–8 only parse and assemble: no answer written, no ticket touched. the reply is the first small batch (§ 8) and stops for dima's word; then labeled batches, a siesta after each (`habit-dima-comms`).
 
 🚦 **a spawn in the boot never ends its turn**: the board is the one stop (guard: FRM-426). **no wing opens by default, pending flyways included** (PK-351:W80): a full boot opens one by `clio:wing` only on his word at the boot or a `summon wings: <which>` first-act in the CST, at the first possible point; fresh unless he says fork, a fork before the boot reads anything, and the boot runs on.
 
@@ -70,7 +67,7 @@ and the next ticket from it; never re-query what it already printed.
 
 ## 5. reminders ⏰📌
 the digest prints every `⏰📌` and every `⏰` whose `due:` has come; each gets its own board line (the `clio:remind` contract: a stuck one is raised at every boot, unprompted, and dies only when dima says drop it). none → say nothing.
-- **an open rest day in the digest** (a day with no prompt of his) → an orbit ask naming the days: push our own dates by that many? its body: `bun date-gates:push <days> --dry`'s counts; his tick runs `bun date-gates:push <days>`, his no `bun date-gates:push 0`; nothing moves without it (dima, 2026-12-21)
+- **a rest day** (a day with no prompt of his): the digest has moved our dates past it by itself (`bun date-gates:push --all`; dima, 2026-12-28: «automate/scriptify»). commit the moved files, one line to him: the days, how many dates. a date that must not move carries `· calendar`
 
 ## 6. self-grill 🥊
 read the 🥊 pair in the ingested CST's META and act on it this session; it never prints on the board, the CST is its record.
@@ -97,20 +94,20 @@ reviews from wishkeeper and crow, only then print a plan»; the boot is the sess
   `for i in $(seq 1 60); do [ "$(wc -l < ~/.local/state/crow/notes.jsonl)" -gt <count before the write> ] && exit 0; sleep 5; done; echo silent # deadline: 300 s`
   — then end the turn with no text; the two completion notices wake it, crow's note drains in as a peer message, and «silent» puts «crow silent» on the board
 - fix every finding of both, then print the board (dima, 2026-10-13: «gather everything, fix their findings, only then print the report») — the boot's first and only reply. nothing prints
-  before it: no «waiting on» line, no partial board
-- completion: one reply holds the whole board, both reviews folded in
-the board, one message, short lines, **no queries here — pure assembly**:
-- «hey <model> here» (the root claude.md rule)
+  before it
+- **the whole board goes to `~/frame/_clio/.scratch/boot-<YYYY-MM-DD>/board.md`; the reply is its first small batch** (`rules/fleet-output-format.md` § how much; dima, 2026-12-28: «the boot is too fat»): «hey <model> here», a red check or a hazard, who already runs, the one or two things that need him first, then how many wait and the file's link. the answers to his inbox ❓ lines stand in the chat, in this batch or a counted next one, never only in the file. the next batch comes with his answer
+- of an inbox drop he hears only what needs his decision, one or two at a time; its mechanical items are solved between his answers, unlisted
+- completion: the reply is out, and each item left in the file sits in the flyway or the pocket
+the file, short lines, **no queries here — pure assembly**:
 - healthcheck verdict (one line if green)
 - 📝 `flawlog: <path>` — the day's file from step 7, opened BEFORE the board is assembled; the line prints only once the file exists, so a skipped step 7 shows as a missing line
-- ⏰📌 stuck and due ⏰ reminders, own line each (omit if none)
+- ⏰📌 stuck and due ⏰ ones, 🧪 trials due soon, a line each
 - inbox status · handoffs pending · pocket depth + top item
 - ⭐ what starry could take today (`starry fit` tickets, starry queue, a starry handoff), or «nothing for starry»
-- 🧭 the prefetch's roadmap board, copied as it prints (dima's template, 2026-10-25), plus `🧾 status drift fixed: <from → to>` when this turn fixed one; a step named in plain words, never a bare number
+- 🧭 the prefetch's roadmap board, copied as it prints (dima's template, 2026-10-25), plus `🧾 status drift fixed: <from → to>` when this turn fixed one
 - 📋 the proposed processing order — a numbered session plan, one line per item, with a
-  `🌤️ siesta` line placed where a topic boundary earns one (only when it helps; dima,
-  2026-09-11: «keep this habit») — the pocket's order (`backlog task list --plain --sort ordinal`), then the main lane's open linear tickets, top milestone first, lanes marked, sub-batches labeled;
-  **the board ends here and waits for dima's word.** he corrects the parse first; his word puts it in `flyway: main` (`flyway-done.ts --add`)
+  `🌤️ siesta` line placed where a topic boundary earns one (dima, 2026-09-11: «keep this habit») — the pocket's order (`backlog task list --plain --sort ordinal`), then the main lane's open linear tickets, top milestone first, lanes marked, sub-batches labeled;
+  **nothing that needs him starts before his word**; it goes into `flyway: main` (`flyway-done.ts --add`)
 ---
 
 ## board mode — `/clio:boot board`

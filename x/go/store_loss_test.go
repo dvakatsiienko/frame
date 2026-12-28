@@ -38,7 +38,7 @@ func TestAReplaceNeverLeavesNoHandoff(t *testing.T) {
 		for s := range 4 {
 			write(t, filepath.Join(root, buildName(name{Audience: "any", Slug: "new-thread", TS: utcStamp(time.Now().Add(time.Duration(s) * time.Second))})), "a peer's\n")
 		}
-		got := xStore(t, root, "# META\nnew\n", replace...)
+		got := xStore(t, root, newCST, replace...)
 		if got.code != 1 || !exists(filepath.Join(root, oldCST)) {
 			t.Errorf("exit %d, left %v: %s", got.code, storeFiles(root), got.stdout)
 		}
@@ -51,7 +51,7 @@ func TestAReplaceNeverLeavesNoHandoff(t *testing.T) {
 		if _, err := os.ReadFile(filepath.Join(root, oldCST)); err == nil {
 			t.Skip("root reads every file")
 		}
-		got := xStoreEnv(t, trashEnv(t, root, `mv "$1" `+trashed+`/`), "# META\nnew\n", replace...)
+		got := xStoreEnv(t, trashEnv(t, root, `mv "$1" `+trashed+`/`), newCST, replace...)
 		if files := storeFiles(root); got.code != 1 || !strings.Contains(got.stdout, "both stand") || len(files) != 2 {
 			t.Errorf("exit %d, left %v, want both: %s", got.code, files, got.stdout)
 		}
@@ -63,7 +63,7 @@ func TestAReplaceNeverLeavesNoHandoff(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := storeWith(t, oldCST)
-			got := xStoreEnv(t, trashEnv(t, root, c.trash), "# META\nnew\n", replace...)
+			got := xStoreEnv(t, trashEnv(t, root, c.trash), newCST, replace...)
 			if got.code == 0 || !strings.Contains(got.stdout, c.says) {
 				t.Errorf("exit %d: %s", got.code, got.stdout)
 			}
@@ -92,7 +92,7 @@ func TestAStoreThatDoesNotReadIsNeverClean(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root := plant(t)
 			for _, argv := range [][]string{{"list"}, {"peek", "old"}, {"ingest", "--for", "cc"}, {"write", "--slug", "n", "--replaces", "old"}, {"delete", "--all"}} {
-				got := xStore(t, root, "# META\n", append([]string{"handoff"}, argv...)...)
+				got := xStore(t, root, newCST, append([]string{"handoff"}, argv...)...)
 				// its own words alone: a path of the envelope may hold «clean» too, as the clean clone's does
 				said := strings.ReplaceAll(got.stdout, "clean-clone", "")
 				if got.code != 1 || strings.Contains(said, "clean") || !strings.Contains(said, "does not read") {
@@ -141,7 +141,7 @@ func TestOfTwoReplacesOfOneHandoffOneSaysItWasTaken(t *testing.T) {
 	answers := make([]ran, 2)
 	for i := range answers {
 		both.Go(func() {
-			answers[i] = xStoreEnv(t, env, "# META\nnew\n", "handoff", "write", "--slug", fmt.Sprint("new-", i), "--replaces", "old-thread")
+			answers[i] = xStoreEnv(t, env, newCST, "handoff", "write", "--slug", fmt.Sprint("new-", i), "--replaces", "old-thread")
 		})
 	}
 	both.Wait()

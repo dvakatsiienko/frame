@@ -82,7 +82,7 @@ describe('--day', () => {
           join(import.meta.dirname, 'prompt-groom.ts'),
           '--day',
           day,
-          ...(opts.now === null ? [] : [ '--now', opts.now ?? '10:30' ]),
+          ...(opts.now === null ? [] : [ '--now', opts.now ?? '11:30' ]),
           ...(opts.steers === null ? [] : [ '--transcript', transcript ]),
         ],
         {
@@ -141,8 +141,8 @@ describe('--day', () => {
     ).toBe(0);
   });
 
-  test('a prompt under 10 minutes old passes', () => {
-    expect(run({ now: '10:10' }).status).toBe(0);
+  test('a prompt under an hour old passes', () => {
+    expect(run({ now: '10:59' }).status).toBe(0);
   });
 
   test('a prompt of a slash command alone passes', () => {
