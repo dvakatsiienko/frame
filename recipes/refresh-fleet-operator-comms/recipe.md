@@ -51,7 +51,7 @@ dima, 2026-11-24: «output for me should be less tech-flavored and more human-re
 - every run opens by reading each case in his comms log (`~/.claude/shelf/comms-log.jsonl`), his marked screenshots included
 - the proof is one number, read the same way every run: how often he asks for plainer language, per 100 prompts
 - a run leaves the rule files no larger than it found them: a new line names the line it removes
-- thread and board are one comms surface: orbit, phases and glide are read with the replies, every run
+- thread and deck are one comms surface: orbit, phases and glide are read with the replies, every run
 - every thread's transcript is read — main, each wing, members, `--bg` sessions; clio's prompt log holds main's prompts only
 - dima's trackers (🔭, the 📄 stamp) are info he reads, never cut as noise (dima, 2026-10-10; the stamp kept again 2026-11-24)
 - cheap by default: `jq` + `duckdb` count, a model only labels or reads; labels persist in `~/.local/state/refresh-operator-agent-comms-optimization/labels.parquet` and are never re-bought; the cheapest model that agrees 85 % with the gold set labels (run 1: sonnet; haiku failed)

@@ -255,7 +255,7 @@
   - decision: embers, take C2 «embers, louder», picked from five takes over three rounds on the [bar breath takes](https://claude.ai/artifact/HCboh5U2nmb83yfZdMfBnd) page (dima, 2026-10-11 12:53), at half speed after a look at take C «embers, as before» (dima, 12:58 «speed 0.5», 13:01 «i approve»); C and C2 both stay pickable through the 🎛️ bars animation knob (FRM-391 slice 06)
   - given the turn ends
   - then the bars stand still: no wave, no redraw tick
-  - decision: `🔥 bars breathe all the time` makes the bars breathe idle too while dima refines the look, off by default (dima, 2026-10-11 12:20); its `/deck breathe` door is cut (FRM-706)
+  - decision: `🔥 bars breathe all the time` makes the bars breathe idle too while dima refines the look, off by default (dima, 2026-10-11 12:20); its `/board breathe` door is cut (FRM-706)
   - decision: the terminal bars redrew at 60 Hz (dima's pick, 14:57) until the terminal dropped its bars for sline's line (dima, 15:06); the desktop's svg runs at the display's own rate
   - proof: tests/meters.test.ts::mid-turn the desktop bars carry their breathing, idle ones none (+ keeps every bar's cells and colours, breathe switched off, breath speed knob 3.2-8.8 s) — not asserted: ember look itself is eye
 - ✅ the compaction point is typed live
@@ -699,7 +699,7 @@
   - proof: tests/orbit-tool.test.ts::orbit's text says … (15 rows); tests/orbit.test.ts::orbit's description fits the 4096 chars cc shows the model, every op named; orbit registers loaded up front, never behind ToolSearch
 the session's asks to dima, ticked instead of copy-pasted; one orbit per session, in the deck's lower half. it replaced the reply-parsed, cross-thread asks list in the row (dima, 2026-10-10: «the current stash asks implementation doesn't work for me»).
 - makes: one `asks:<session>` key in x-mod-stash's `$.store` holding the session's open asks, so every deck's `🪐 n` counts them; orbit itself lives in the session's `$.state`
-- proven live 2026-10-10 in a `pnpm mods:live` terminal session: a real model added two asks and a plan through the tool, both drew in `/deck`; a tick then a bare «go on» reached the model, which resolved it; a tick made during a running turn was answered in that same turn and left at its end; a tick that landed after a turn ended rode the next prompt
+- proven live 2026-10-10 in a `pnpm mods:live` terminal session: a real model added two asks and a plan through the tool, both drew in `/board`; a tick then a bare «go on» reached the model, which resolved it; a tick made during a running turn was answered in that same turn and left at its end; a tick that landed after a turn ended rode the next prompt
 - 📌 the desktop Code tab's look (the pane's lower half, the steer `Input`) is dima's eye
 
 - ✅ x-herdr-orbit's presses are read as marks (FRM-544 slice 1)
