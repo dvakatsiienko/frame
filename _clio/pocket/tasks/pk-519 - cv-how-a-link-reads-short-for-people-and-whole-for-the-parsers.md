@@ -1,12 +1,13 @@
 ---
 id: PK-519
 title: 'cv: how a link reads, short for people and whole for the parsers'
-status: open
+status: done
 assignee: []
 created_date: '2026-12-28T09:18:35Z'
-updated_date: '2026-12-28T09:18:44Z'
+updated_date: '2026-12-28T09:41:29Z'
 field_updated_at:
-  content: '2026-12-28T09:18:44.928Z'
+  content: '2026-12-28T09:41:29.937Z'
+  status: '2026-12-28T09:41:29.937Z'
 labels:
   - s
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 16000
 workflow_history:
   - at: '2026-12-28T09:18:37Z'
     status: open
+  - at: '2026-12-28T09:41:29Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -38,4 +42,7 @@ raw drop (2026-12-28 inbox, dima): - Actually without, like this, as you suggest
 raw drop (2026-12-28 inbox, dima): For example, github.com/davakatsiienko would turn into github, just one word, and linkedin.com/in/davakatsiienko would turn into linkedin, one word, and the same for Telegram. How to make it pretty and avoid unnecessary stuff? I want my CV to be the cleanest, shortest, and lightest possible but I also want parseability support.
 
 raw drop (2026-12-28 inbox, dima): Also overall question: Why is it like this, where links can open a website even if `https://` is omitted? For example for GitHub, in a browser I can just type `github.com` and it will open a website properly. Same for a link without `https`: I can just click on `github.com` and it routes to the correct website. But the same works if the full link is typed with the `https` prefix. Why is it like this? Both modes work.
+
+ticket: BYT-143
+close: PK-519:W1 moved to BYT-143:W3, PK-519:W2 to W4, PK-519:W3 to W5, PK-519:W4 to W6 (answered in the boot reply, 28 Dec), his tick on o19
 <!-- SECTION:NOTES:END -->
