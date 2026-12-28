@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T09:26:16Z'
+updated_date: '2026-12-28T09:41:54Z'
 field_updated_at:
-  content: '2026-12-28T09:26:16.090Z'
+  content: '2026-12-28T09:41:54.953Z'
 labels:
   - m
 dependencies: []
@@ -354,4 +354,17 @@ PK-509:W194 (2026-12-28 11:07, dima): any other improvements, grooms, fixes or c
 PK-509:W195 (2026-12-28 11:07, dima): about the cmt waiting time: yesterday the fl codie had cmt running for about 3 minutes, waiting for GitHub CI. How to solve it? ❓ Maybe put a note right in the skill that commits that wait for something go in the background? ❓
 
 PK-509:W196 (2026-12-28 11:07, dima): my fl thread from yesterday is still parked: keep it.
+
+PK-509:W197 (2026-12-28 11:35, dima): overall feedback: the boot is too fat. You dropped the entire list of fixes on me at once, and that is not good.
+
+PK-509:W198 (2026-12-28 11:35, dima): when we boot and I have a bunch in the inbox, don't try to solve everything at once. On one side I want you to take care of the mechanical stuff you can solve yourself; on the other, a lot of it wants my attention and decisions, and I don't want those to pop out 10 items at once on me.
+
+PK-509:W199 (2026-12-28 11:35, dima): I solve one, maybe two things at once at most, depending on the size of the chores; tiny stuff can be solved several per turn. A lot happens during the boot, and I don't like the current one: too much on me.
+
+PK-509:W200 (2026-12-28 11:35, dima): propose what to groom and where: your overall habit, so you don't unload huge stuff on me and split it into a plan and batches instead, or the boot itself. ❓ I think it's the general habit, since you occasionally drop a bunch on me in other places too, your autopilot skill for example.
+
+PK-509:W201 (2026-12-28 11:35, dima): where this already works, it is defined locally, so you don't overload me there. I think that rule can be lifted so it applies everywhere: to autopilot when I get back to you, to the boot, and to any other mode where you could unload a bunch of stuff on me.
+
+PK-509:W202 (2026-12-28 11:35, dima, on moving the dates by a day): can moving the dates be simpler and somehow automated, with a quick tool for it? ❓ The number of changes you told me about is quite big and can grow. Can you simplify or optimize it? ❓
+PK-509:W203 (2026-12-28 11:41, dima, on the 19 older news): I want them, but I do not know when, because we need to solve a lot of chores. Park it somewhere and present it to me at some free minute.
 <!-- SECTION:NOTES:END -->
