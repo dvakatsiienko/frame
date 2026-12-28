@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T14:11:32Z'
+updated_date: '2026-12-28T14:17:54Z'
 field_updated_at:
-  content: '2026-12-28T14:11:32.019Z'
+  content: '2026-12-28T14:17:54.681Z'
 labels:
   - s
 dependencies: []
@@ -132,4 +132,6 @@ PK-534:W47 (2026-12-28 16:07, dima): Bloodshot (https://youtu.be/zUuILtMaCNQ) is
 PK-534:W48 (2026-12-28 16:07, dima): Speak not today: it's fat, I'm tired, it's evening already. I plan to go AFK in about 1 hour. Solve everything pending, so you have no tails and no chores and you're clean. Then unfold the lanes plan: today they solved quite a bunch. I want to know where they are, how many lane hours they have planned, and whether they stay busy at least until tomorrow evening. ❓
 
 PK-534:W49 (2026-12-28 16:11, dima, on Handy's microphone): it kind of solves it, but not fully: Wispr works cleaner. I think Wispr listens through my AirPods, and that is better: I can start a dictation into your thread, go to the kitchen, do something and dictate meanwhile. The laptop's microphone is farther from me, so it's less clear, and it won't work from the kitchen. Can you make it work in the best mode possible, while the sound stays clean? ❓
+
+PK-534:W50 (2026-12-28 16:13, dima, on the CV PDFs that still name the client): the old ones? Yes, go refresh all the places yourself.
 <!-- SECTION:NOTES:END -->
