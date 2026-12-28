@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T16:25:24Z'
+updated_date: '2026-12-28T16:40:29Z'
 field_updated_at:
-  content: '2026-12-28T16:25:24.366Z'
+  content: '2026-12-28T16:40:29.220Z'
 labels:
   - s
 dependencies: []
@@ -146,4 +146,10 @@ PK-534:W54 (2026-12-28 16:58, dima, his ticks on the two): Speak's newcomer test
 note: the count's first half: ~/frame/.scratch/unused-2026-12-28.md, half two runs since 18:18; Speak's test: its list goes to ~/frame/.scratch/speak-planning/wishes.md before the Speak talk
 
 note: the count is whole, 18:25: ~/frame/.scratch/unused-2026-12-28.md; three asks on his orbit (neuroarxiv, show-me, two dead scripts); mod parts have no counter
+
+PK-534:W55 (2026-12-28 18:39, dima): neuroarxiv is not used, and that is not good. I thought it was in use all the time during research. Each research should be weighed: does neuroarxiv's scope apply?
+PK-534:W56 (2026-12-28 18:39, dima): always use it for the intricate topics: your coordination, agents in many lanes or 24/7, skills and the like, and any other topic its papers can help with.
+PK-534:W57 (2026-12-28 18:39, dima): skip it for casual research: cooking, games, or finding the best app, like an alternative to Wispr, where it likely has little.
+PK-534:W58 (2026-12-28 18:39, dima): I do not allow disabling it, and I do not allow omitting it. It is a wisp that it was missed: why, which habit drifted, and how is it done properly each time it applies? ❓ My take is the research skill, or a miss of the researcher card.
+PK-534:W59 (2026-12-28 18:39, dima): I don't mind the lanes when I play. My game takes the whole GPU, so there are some lags, not critical. Let the lanes move.
 <!-- SECTION:NOTES:END -->
