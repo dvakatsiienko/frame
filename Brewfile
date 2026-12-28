@@ -128,6 +128,7 @@ brew "mas"                       # app store cli — the door for App-Store-only
 cask "clearvpn"                  # the vpn — macpaw, premium free for ukrainians via diia (adopted 2026-10-13)
 cask "coderabbit"                # `coderabbit` cli — local ai code review; the gh app is retired, cli only
 cask "wispr-flow"                # voice-to-text dictation, ai auto-edit; auto_updates, brew only installs
+cask "handy"                     # dictation, free, open source, offline; on trial beside wispr, docs/test-drive/dictation-handy.md
 cask "superwhisper"              # dictation, local whisper/parakeet models + llm reformat; auto_updates, adopted 2026-09-12
 
 # ── Apps hoisted from /Applications (the 2026-09-16 sweep) ──────────────────
@@ -137,6 +138,7 @@ cask "betterdisplay"             # display control + `betterdisplaycli`
 cask "vorssaint"                 # menu bar toolkit (gpl, local-first) — features are installed per-feature in its hub; on trial 2026-09-24
 cask "claude"                    # claude desktop
 cask "grok-build-app"            # the editor, Cursor until its Dec 2026 rename
+cask "cuadriver"                 # Cua Driver — mac app driver on trial beside agent-desktop, pinned at 0.87.0
 cask "discord"
 cask "stuible/tap/disbar"          # hides macOS 27.3's pill for apps that control the mac; updates itself
 cask "figma"

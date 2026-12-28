@@ -23,7 +23,7 @@ Your role skill says what you do; this file says how. A section headed with role
 - a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
-- send only what clio must act on, tag first: `[ask]` when you wait on it; `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
+- must clio act (an edit, a seal, a look)? `[ask]`, the act in its first line; no → don't send. `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. other: held, read late
 - `[ask]` also carries a refuted or not-checkable verdict, a rule you broke, dima's words from your chat
 - `[done]` is never a step, a push or a commit; one clean per clean, the sixth sense's, codie sends no copy
 - never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer

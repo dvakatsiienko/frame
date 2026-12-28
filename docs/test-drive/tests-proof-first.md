@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2027-01-12
-kill-read: 2027-01-05
+until: 2027-01-13
+kill-read: 2027-01-06
 dies-when: the verdict line below is written
 fits: codie sixth-sense
 ---

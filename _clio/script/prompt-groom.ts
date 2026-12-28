@@ -2,12 +2,12 @@
 // usage: bun prompt-groom.ts <HH:MM|oN> [--date YYYY-MM-DD] [--transcript <jsonl>] [--by-hand]   cut the raw prompt (or orbit steer oN, FRM-451), print the chore brief; --by-hand changes nothing
 //        bun prompt-groom.ts --next <PK-N|FRM-N|BYT-N>      print the home's next full wish id, <home>:W1 for an empty home (PK-312, PK-338)
 //        bun prompt-groom.ts --move <PK-N> <FRM-N|BYT-N> <W-id…>   print the wishes renumbered into the ticket's series and the pocket's «moved:» line (o98); writes nothing
-//        bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'     write today's no-wish line for a prompt minute or an orbit steer, one call (dima's o76)
+//        bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN|oN ×N> '<why>'     write today's no-wish line for a prompt minute or an orbit steer, one call (dima's o76)
 //        bun prompt-groom.ts --standing [YYYY-MM-DD]       print the day's open ` #standing` W-lines, one a line (FRM-482; a new day starts empty)
 //        bun prompt-groom.ts --tag <W-id>                 clio's hand: end today's W-line with ` #standing`
 //        bun prompt-groom.ts --lift <W-id|all>            turn today's ` #standing` W-line(s) ` #lifted`; exit 1 when none matched
 //        bun prompt-groom.ts --check <file…>              red each W-line stamped from the rules start through today with no groom (the halt: linear bodies updated in the last 2 days)
-//        bun prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day's now is its 23:59) older than 10 minutes with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
+//        bun prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day is over, so every prompt of it is old) older than an hour with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
 import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -148,6 +148,13 @@ export function groomedIn(
     );
   }
 
+  // the board reuses an ask's id: a groom cut before a later steer landed does not cover it
+  const raw = path.join(dir, path.basename(groomFile(day, hhmm, 'raw')));
+  if (hhmm.startsWith('o') && existsSync(raw)) {
+    const cut = readFileSync(raw, 'utf8').split('\n');
+    if (!item.split('\n').every((line) => cut.includes(line))) return false;
+  }
+
   return groomed
     .matchAll(STAMP)
     .some(([ , date, time, id ]) => date === day && (id ?? time) === hhmm);
@@ -213,7 +220,10 @@ export function ungroomedStamps(
   return [ ...times ];
 }
 
-// a raw prompt file from the rules start on, older than 10 minutes, with no groomed twin: the groom was started and never finished
+// one batch about each hour, never a stop per prompt: he waits while a groom runs (dima, 2026-12-28, PK-534:W36); the raw is saved at once
+export const GROOM_AFTER_MINUTES = 60;
+
+// a raw prompt file from the rules start on, older than an hour, with no groomed twin: the groom was started and never finished
 export function strayRaws(files: string[], now: Date) {
   return files.filter((file) => {
     const [ , day, hh, mm ] =
@@ -222,7 +232,7 @@ export function strayRaws(files: string[], now: Date) {
     const age = now.getTime() - new Date(`${ day }T${ hh }:${ mm }:00`).getTime();
 
     return (
-      age > 10 * 60_000 &&
+      age > GROOM_AFTER_MINUTES * 60_000 &&
       !files.includes(file.replace('.raw.md', '.groomed.md'))
     );
   });
@@ -258,28 +268,38 @@ function noWishKey(hhmm: string, text: string) {
 // the `HH:MM — <why>` and `oN — <why>` lines of a no-wish file: a prompt minute or an orbit steer that carries no wish
 const noWishIds = (noWishText: string) =>
   new Set(
-    [ ...noWishText.matchAll(/^(\d{2}:\d{2}(?: ×\d+)?|o\d+) — /gm) ].map(
+    [ ...noWishText.matchAll(/^((?:\d{2}:\d{2}|o\d+)(?: ×\d+)?) — /gm) ].map(
       ([ , id ]) => id,
     ),
   );
 
-// the day's orbit steers (the newest of each id) with no groom and no no-wish line
+// the day's orbit steers, one row an id, with no groom and no no-wish line; the board reuses an id for a new ask,
+// so an id with 2+ steers needs `oN ×N — <why>`, as a minute with 2+ prompts does. hhmm is the newest one's
 function ungroomedSteers(
-  steers: { day: string; id: string; text: string }[],
+  steers: ReturnType<typeof transcriptSteers>,
   day: string,
   noWishText: string,
 ) {
   const noWish = noWishIds(noWishText);
-  const latest = new Map(
-    steers.filter((s) => s.day === day).map((s) => [ s.id, s.text ]),
+  const byId = Map.groupBy(
+    steers.filter((s) => s.day === day),
+    (s) => s.id,
   );
 
-  return [ ...latest ]
-    .filter(([ id, text ]) => !noWish.has(id) && !groomedOnDisk(day, id, text))
-    .map(([ id, text ]) => ({ id, text }));
+  return [ ...byId ].flatMap(([ id, rows ]) => {
+    const texts = [ ...new Set(rows.map((s) => s.text)) ];
+    const key = texts.length > 1 ? `${ id } ×${ texts.length }` : id;
+    const text = texts.join('\n');
+    if (noWish.has(key) || groomedOnDisk(day, id, text)) return [];
+    const newest = texts.at(-1);
+
+    return [
+      { hhmm: rows.find((s) => s.text === newest)?.hhmm ?? '', id, key, text },
+    ];
+  });
 }
 
-// a prompt of the day file older than 10 minutes at `now` with no groom and no no-wish line; a prompt of slash commands or local-command echoes alone carries no wish
+// a prompt of the day file older than an hour at `now` with no groom and no no-wish line; a prompt of slash commands or local-command echoes alone carries no wish
 export function ungroomedPrompts(
   dayText: string,
   day: string,
@@ -298,7 +318,7 @@ export function ungroomedPrompts(
     const text = rawPromptAt(dayText, hhmm);
     if (
       !text ||
-      minutes(now) - minutes(hhmm) <= 10 ||
+      minutes(now) - minutes(hhmm) < GROOM_AFTER_MINUTES ||
       noWish.has(noWishKey(hhmm, text)) ||
       isGroomed(day, hhmm, text) ||
       text
@@ -562,11 +582,15 @@ function transcriptSteers(transcript?: string) {
     .filter(Boolean)
     .flatMap((row) => {
       const entry: Parameters<typeof steersOf>[ 0 ] = JSON.parse(row);
-      const day = entry.timestamp
-        ? new Date(entry.timestamp).toLocaleDateString('sv')
-        : '';
+      const [ day = '', time = '' ] = entry.timestamp
+        ? new Date(entry.timestamp).toLocaleString('sv').split(' ')
+        : [];
 
-      return steersOf(entry).map((steer) => ({ ...steer, day }));
+      return steersOf(entry).map((steer) => ({
+        ...steer,
+        day,
+        hhmm: time.slice(0, 5),
+      }));
     });
 }
 
@@ -714,9 +738,9 @@ if (import.meta.main) {
   }
   if (args[ 0 ] === '--no-wish') {
     const [ , key = '', why = '' ] = args;
-    if (!/^(\d{2}:\d{2}(?: ×\d+)?|o\d+)$/.test(key) || !why.trim()) {
+    if (!/^(?:\d{2}:\d{2}|o\d+)(?: ×\d+)?$/.test(key) || !why.trim()) {
       console.error(
-        "usage: bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN> '<why>'",
+        "usage: bun prompt-groom.ts --no-wish <HH:MM|HH:MM ×N|oN|oN ×N> '<why>'",
       );
       process.exit(2);
     }
@@ -762,7 +786,7 @@ if (import.meta.main) {
       nowAt >= 0
         ? (args[ nowAt + 1 ] ?? '')
         : day < today.toLocaleDateString('sv')
-          ? '23:59'
+          ? `${ 23 + GROOM_AFTER_MINUTES / 60 }:59`
           : today.toLocaleTimeString('sv').slice(0, 5);
     const read = (file: string) =>
       existsSync(file) ? readFileSync(file, 'utf8') : '';
@@ -781,7 +805,7 @@ if (import.meta.main) {
         ),
         day,
         noWishText,
-      ).map((steer) => ({ ...steer, key: steer.id })),
+      ),
     ];
     let linear: [string, string][] | undefined;
     try {
@@ -815,7 +839,7 @@ if (import.meta.main) {
     const reds = missing.length + homeless.length + asks.length;
     if (reds === 0 && linear)
       console.log(
-        `🟢 ${ day } at ${ now }: every prompt older than 10 minutes and every steer has a groom or a no-wish line, and every groomed W-line has a home (scanned: ${ promptDir }/${ day }.md, ${ groomDir }, ${ pocketDir }, ${ home }/frame/.scratch/**/spec.md, linear tickets updated yesterday or today)`,
+        `🟢 ${ day } at ${ now }: every prompt older than an hour and every steer has a groom or a no-wish line, and every groomed W-line has a home (scanned: ${ promptDir }/${ day }.md, ${ groomDir }, ${ pocketDir }, ${ home }/frame/.scratch/**/spec.md, linear tickets updated yesterday or today)`,
       );
     process.exitCode = reds ? 1 : 0;
   } else if (args[ 0 ] === '--check' || args[ 0 ] === '--linear') {
@@ -853,7 +877,7 @@ if (import.meta.main) {
       )) {
         red++;
         console.log(
-          `🔴 ${ file }: a raw prompt with no groomed twin after 10 minutes — finish the groom into ${ file.replace('.raw.md', '.groomed.md') }`,
+          `🔴 ${ file }: a raw prompt with no groomed twin after an hour — finish the groom into ${ file.replace('.raw.md', '.groomed.md') }`,
         );
       }
     if (red === 0)

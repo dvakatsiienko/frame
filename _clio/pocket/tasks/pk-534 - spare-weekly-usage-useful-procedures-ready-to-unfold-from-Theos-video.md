@@ -1,0 +1,139 @@
+---
+id: PK-534
+title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s video'
+status: open
+assignee: []
+created_date: '2026-12-28T12:40:28Z'
+updated_date: '2026-12-28T14:19:03Z'
+field_updated_at:
+  content: '2026-12-28T14:19:03.330Z'
+labels:
+  - s
+dependencies: []
+priority: next
+type: task
+ordinal: 31000
+workflow_history:
+  - at: '2026-12-28T12:40:30Z'
+    status: open
+---
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PK-534:W1 (2026-12-28 14:39, dima): this drop is about a video by Theo, https://youtu.be/vndWIXZtD1A (/x:yt-transcript transit): tips and tricks on using a lot of weekly usage efficiently. Read it after your second wind, so you're on a fresh head.
+
+PK-534:W2 (2026-12-28 14:39, dima): I currently have 2x usage, which is pretty large, and we use it our own efficient way. A lot of Theo's advice is about his T3 Code, which I don't use, but some of it is actually pretty useful: you could definitely borrow some parts and apply them to our fleet.
+
+PK-534:W3 (2026-12-28 14:39, dima): go through the video and find all possible tips, tricks, prompts, ideas and flows we could borrow, in a smart and reusable way. Suggest me the prompts, the processes and the activities that would burn the spare usage in a smart way.
+
+PK-534:W4 (2026-12-28 14:39, dima): what I don't want: spending the weekly unnecessarily, wasting it. What I want is smart usage: burn the weekly and have useful stuff done along with it, ideally optimizing the fleet.
+
+PK-534:W5 (2026-12-28 14:39, dima): why: Anthropic occasionally activates a promo with 2x usage, or an unexpected weekly reset that gives 2x a week too. Now I have just the 2x, my reset is already used. I'm sometimes not prepared: not enough planned scope to burn it, and then I have to find something useful in rush mode. I don't like it.
+
+PK-534:W6 (2026-12-28 14:39, dima): propose a few escape hatches: backup plans, really useful procedures that are parked, useful on their own too, and that we just unfold when such a promo gives a lot of free usage. I'd always have a backup plan with something useful.
+
+PK-534:W7 (2026-12-28 14:39, dima): exit criteria: 1. easy to run and easy to find; 2. visible, an essential part of our fleet's flows: maybe a skill, maybe a recipe. I think a skill is better.
+
+PK-534:W8 (2026-12-28 14:39, dima): also propose where to park it: in your own skills, in the general skills of the entire fleet, or in a recipe. ❓
+
+PK-534:W9 (2026-12-28 14:39, dima): it must be useful, not wasteful, and ideally not very expensive: maximum gains at the cheapest cost. The goal is not to burn the weekly, it is to have useful stuff to do when I have a lot of it. Ideally these activities are useful even without 2x: we could just run optimizations in maintenance mode occasionally.
+
+his five shots of the video, read 28 Dec (files: ~/Desktop/screenshots/CleanShot 2026-12-28 at 14.34.57, 14.35.17, 14.35.40, 14.35.47, 14.36.03 .jpg), Theo's «prompts to burn with»:
+- make (thing) x% faster; make (thing) x% smaller
+- audit my history and find places where we were bottlenecked by compute. how can we use less compute? how can I give you more compute to do more work?
+- audit my history and find places where tool calls were slow. how much time is spent waiting on things? what can we speed up by 10x?
+- go through all the agent configs on all my machines; make sure they all preserve history for at least 6 months
+- a review loop, cut off in the shot: «… they should verify it is … the code is as good and simple as it possibly can be (cap at 5 loops)»
+- «garbage prompts» by his own word: «go through everything and close as much as you reasonably can»; «port everything in this project to rust so I can see how it benefits. start by porting the unit tests …»
+- go through my entire history of agents on this machine over the last 30 days: where things were inefficient or blocked for silly reasons, where agents took longer than expected; highlight the cases, we go through them step by step
+- go through my entire history across the fleet, take the failure cases that pop up regularly and turn them into an eval: recreate the failure points with everything (skills, tools, system prompt, CLAUDE.md) in a simple test environment, confirm they still fail as in real use, then iterate on prompts, skills and tools to raise the score; use Claude Code directly, parallelize heavily
+
+ours already, to weigh beside it: FRM-184 «from the pocket» holds the spare-quota items, the skill eval first (`habit-ctx-load-balancing`); recipes/, clio:system-checkup, x:review-messhunt, clio:lowtide-cuts. `claude plugin eval` runs only on his word
+
+PK-534:W10 (2026-12-28 14:55, dima, o3 steer): are you sure this is one single new skill? ❓ I think it's not a good idea to have it as a unified merged skill: these look like dedicated procedures. Propose a better, more granular shape.
+
+PK-534:W11 (2026-12-28 14:55, dima, o3 steer): closing old tickets can be wired into your default habits or skills, because it's essential that you do it each time, each day.
+
+PK-534:W12 (2026-12-28 14:55, dima, o3 steer): finding where we lost time seems like a one-off operation we do occasionally, and the same for finding work a cheaper model can do. Turning repeated mistakes into tests, and making one thing faster, are dedicated procedures too. Hunting junk code goes into the mess hunt card.
+
+PK-534:W13 (2026-12-28 14:55, dima, o3 steer): I still want everything collocated, so when I ask, I see the list of optimization options we have and pick the best one for our needs at that point in time.
+
+PK-534:W14 (2026-12-28 14:55, dima): all these new additions must be shaped so they are not wasteful but useful. A big cost, like making one thing X% faster, can be justified, but the process must justify its high cost.
+
+PK-534:W15 (2026-12-28 14:55, dima): closing old tickets: I usually ask you for this by hand. Go through your skills and habits, find all the places that already ask for it, and tell me where to best wire it. A separate skill is too much for it; something existing is better, you propose. ❓
+
+PK-534:W16 (2026-12-28 14:55, dima): finding where we lost time is very useful. But we have lots of skills everywhere and I don't like the chaos: how to have it well organized? ❓ I want all our checkup and analysis skills collocated: when I want us to optimize the fleet, there is one unified toolkit, you open it and propose a list of what we could do.
+
+PK-534:W17 (2026-12-28 14:55, dima): what we have at least: the crew comms and operator comms recipes, refresh blueprint, nurture memory, system checkup and its refresh recipe. It is scattered around; how to fix the scattering along with this? ❓ I don't want to add another tool that makes it worse.
+
+PK-534:W18 (2026-12-28 14:55, dima): nurture memory is the same category but very fat: a few full-scale runs took a week or so each, heavy and long, still very useful. We need to do some, we ran it long ago.
+
+PK-534:W19 (2026-12-28 14:55, dima): finding work a cheaper model can do is interesting too, it is related to starry.
+
+PK-534:W20 (2026-12-28 14:55, dima): turning repeated mistakes into tests is very interesting. It is likely connected to the cli and the mods: repeatedly broken habits can be fixed with memories and skills, cli verbs, or cc mods. How do you think? ❓
+
+PK-534:W21 (2026-12-28 14:55, dima): the junk code hunt is not a new skill but a steer in the mess hunt's instructions? ❓ Sounds good to me.
+
+PK-534:W22 (2026-12-28 14:55, dima): I approve all of the six, they are interesting and useful. Propose a shape with a unified naming schema, like I have in skills and recipes, so they are grouped together and easy to find.
+
+PK-534:W23 (2026-12-28 14:55, dima): making one thing X% faster or smaller: I don't have this one yet; propose how to have it properly.
+
+PK-534:W24 (2026-12-28 14:55, dima): Rust is out for now, we already have enough knobs.
+
+PK-534:W25 (2026-12-28 14:55, dima): why keep threads 365 days, would they take ~100 GB, why is it useful? ❓
+
+PK-534:W26 (2026-12-28 14:55, dima): two more drops are coming: one about Bloodshot, one about Handy, a free open source Wispr app. After them, your chores and plans go on.
+
+PK-534:W27 (2026-12-28 15:01, dima): I agree with folding it all into system checkup, but is the recipe shape right? ❓ I was thinking of the skill shape. I'm not fully ok with the recipes idea overall: I invented them, but they kind of strayed, and we have too many recipes that could be skills instead. How do you think?
+
+PK-534:W28 (2026-12-28 15:01, dima): the naming schema by first word looks good.
+
+PK-534:W29 (2026-12-28 15:01, dima): a name for the X% faster one: optimize-make-faster? optimize-speed? ❓
+
+PK-534:W30 (2026-12-28 15:01, dima): go, and when everything is set up, propose two optimization activities we could do right now, ideally ones whose results give useful scope to keep the lanes busy; turn the results into a useful plan for the lanes.
+
+PK-534:W31 (2026-12-28 15:13, dima): pages inside system checkup are a better shape, make it like this. Also add logs and run results for history: after each procedure run, log the time, what you did and the results, only the essential info for efficient retros and to see what was done before. Not heavy.
+
+PK-534:W32 (2026-12-28 15:17, dima): a «how to refresh me» page inside each skill: how will you remember it is there? ❓ The good part of recipes is that they are a full list of what can be refreshed, and it is visible from outside. I am not objecting, I just do not know how to fix recipes on my own. I do not want moves just for the sake of moves: I want a good solution that truly makes things better and removes my concerns.
+
+PK-534:W33 (2026-12-28 15:20, dima): drop a note in the flyway or a pocket item, so we review how to solve the recipes structure at some free spare moment; not critical, planning first.
+
+recipes, counted 28 Dec: 11 ran once, 6 twice, 5 three times or more (coordinator 10, cc mods 8, crew comms 5, adviser 3, monorepo 3); a page inside each skill was dropped as an idea, since the folder is the one list seen from outside
+
+PK-534:W34 (2026-12-28 15:22, dima, o8 steer): the junk hunt goes over the CV site and Speak; atelier, I am not sure this app is useful yet. Lost time: go.
+
+PK-534:W35 (2026-12-28 15:31, dima): I think background commits should be a general habit for everyone. How do you think? ❓ A weighted proposal please. Then go, what is next?
+
+PK-534:W36 (2026-12-28 15:35, dima): in your thread everything blocking that can be backgrounded hurts especially, because I look into your window 98 % of the time. Fix please.
+
+PK-534:W37 (2026-12-28 15:35, dima): the background commit habit, with its two limits: yes.
+
+PK-534:W38 (2026-12-28 15:43, dima, on the CV site's stylesheet): what are dead weight styles, the tailwind boilerplate? will it hurt if we delete it? ❓
+
+PK-534:W39 (2026-12-28 15:43, dima, on the PDF going out of date): I'll refresh it soon.
+
+PK-534:W40 (2026-12-28 15:44, dima, on the three Drive videos): I never said Corva was under NDA, so yes, I am allowed to show them.
+
+PK-534:W41 (2026-12-28 15:45, dima): on the CV, Corva: example 1, example 2, example 3 → video 1, video 2, video 3.
+
+PK-534:W42 (2026-12-28 15:52, dima): maybe the five lost-time fixes can be prioritized, without dropping current work, since they improve what lanes do. ❓
+
+PK-534:W43 (2026-12-28 15:52, dima): what is next, your other chores and tails? Have we solved the full inbox so far? ❓
+
+PK-534:W44 (2026-12-28 15:53, dima): Handy (https://github.com/cjpais/handy): install it for me and set it up. From what I saw, it is if not the best free alternative to Wispr. My Wispr subscription runs out tomorrow, so I look for a backup; I test drive it. Bloodshot comes after.
+
+PK-534:W45 (2026-12-28 16:07, dima): Handy: I enabled the pasting permission, and it looks OK except the audio. I wear AirPods with a YouTube video playing music in the browser: on ⌥Space the background audio pauses while I speak and resumes when I stop, and it sounds really ugly. Wispr doesn't do this. How to fix it? ❓ Is Parakeet Ultra OK? ❓
+
+PK-534:W46 (2026-12-28 16:07, dima): superwhisper is also paid, and I want a free backup. Or did something change, is it still paid? ❓
+
+PK-534:W47 (2026-12-28 16:07, dima): Bloodshot (https://youtu.be/zUuILtMaCNQ) is worth a look, only after Handy is fully solved. Blood is a hyped new agentic programming language, I am not interested in it yet. Compare Bloodshot with Blender: which is better for videos? ❓ Can it make drawings as beautiful as Blender does? ❓ With Duet I liked the Blender drawings much more than the ones drawn by code. It is nice to have, parked for when I need it: a promo video for the Speak landing, for example, or something for our other sites; maybe not my CV, I want it minimalistic.
+
+PK-534:W48 (2026-12-28 16:07, dima): Speak not today: it's fat, I'm tired, it's evening already. I plan to go AFK in about 1 hour. Solve everything pending, so you have no tails and no chores and you're clean. Then unfold the lanes plan: today they solved quite a bunch. I want to know where they are, how many lane hours they have planned, and whether they stay busy at least until tomorrow evening. ❓
+
+PK-534:W49 (2026-12-28 16:11, dima, on Handy's microphone): it kind of solves it, but not fully: Wispr works cleaner. I think Wispr listens through my AirPods, and that is better: I can start a dictation into your thread, go to the kitchen, do something and dictate meanwhile. The laptop's microphone is farther from me, so it's less clear, and it won't work from the kitchen. Can you make it work in the best mode possible, while the sound stays clean? ❓
+
+PK-534:W50 (2026-12-28 16:13, dima, on the CV PDFs that still name the client): the old ones? Yes, go refresh all the places yourself.
+
+PK-534:W51 (2026-12-28 16:18, dima): I walked from the keyboard to the kitchen and back, counting: Wispr got 1 to 20 whole (🤔 Wispr is a CIA spy!), Handy got one to six, nineteen, twenty.
+<!-- SECTION:NOTES:END -->

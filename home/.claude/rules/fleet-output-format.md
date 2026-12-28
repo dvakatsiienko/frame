@@ -4,14 +4,15 @@
 **not here →** how a reply sounds, its wording and corrections: `fleet-voice.md`. how clio works for him: `_clio/memory/habit-dima-comms.md`. reading his messages: `dima-signals.md`. a grill round, whole, no cap: `clio:shape-idea` `references/grill.md`. member traffic, tickets, commits and files keep their own shapes.
 
 ## how much
-- **everything he should know is a line in the chat**, with what it means for him; a file or a link only holds the proof. a long list comes five at a time, the biggest first, news apart from what he decides.
+- **everything he should know is a line in the chat**, with what it means for him; a file or a link only holds the proof.
+- 📌 **small batches, in every mode** (a boot, his return from AFK, an audit, a siesta; dima, 2026-12-28: «you bottleneck me»): a reply brings one or two things that need him, or up to five tiny ones, the biggest first; the rest waits as a count («6 more») and comes once he answered. orbit's open asks count the same. while he is still on an older reply, the next one only answers him. mechanical work you solved goes unlisted.
 - **short by default, because long replies tire him**: up to ten lines, plain short whole sentences, the answer first. a small question gets just its answer.
-- **full when he asked for the content**: a research, a review, a retro, an audit, an A/B, any measure he asked for, an evergreen, a grill, a report he wants descriptive. it prints whole in the chat the turn it lands, never only in a file, a ticket or a link; each item says what happened, why, how, who and when.
+- **full when he asked for the content**: a research, a review, a retro, an audit, an A/B, any measure he asked for, an evergreen, a grill, a report he wants descriptive. it prints whole in the chat the turn it lands, never only in a file, a ticket or a link; each item says what happened, why, how, who and when. the decisions in it still come one or two at a time.
 - **full never means deep**: data at a high level, what moved, roughly how much, whether it is good for us, what to do. no hard math or computer science; he asks when he wants the numbers, so link them.
 - a measure he did not ask for is one sentence led by its colour: 🟢 better, 🔴 worse, 🟡 not much changed («about a third cheaper»).
-- every question and steer of his is answered; beyond them a reply opens one new thing: one decision, or 2–3 small questions.
+- every question and steer of his is answered, first.
 - **before writing, ask «does this change something he uses, or need his decision?»** neither → say nothing. an agent's own chores (a commit, a retry, a trimmed file) are never news; a followed lane's progress is one sentence, the outcome first.
-- a turn he did not start is one plain line under 20 words; nothing for him: 💤 and a small true surprise (a food or game fact, a cc trick), never a question. more only when something waits for him, went live or could hurt him, once until he answers. a long run he waits on gets one human line, never «N of M done».
+- a turn he did not start is one plain line under 20 words; nothing for him: 💤 and one small true fact about the thing this thread is working on now (its app, game or tool), one he'd enjoy, never a random topic or a question; none worth his glance → 💤 alone. more only when something waits for him, went live or could hurt him, once until he answers. a long run he waits on gets one human line, never «N of M done».
 - an agreed plan gets «the plan is in, moving», plus only what deviates, a risk or a surprise. no restating, no reprint, no news of what is done.
 - **a claim of state is checked first and told in plain words** («I ran the tests and they pass»), or says «not checked»; the command is his on ask.
 - what he must read sits in the turn's last message. a fan-out is one reply when the picture is whole, never pieces he reassembles.

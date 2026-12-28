@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-26T13:08:17Z'
+updated_date: '2026-12-28T11:12:28Z'
 field_updated_at:
-  content: '2026-12-26T13:08:17.862Z'
+  content: '2026-12-28T11:12:28.489Z'
 labels:
   - m
 dependencies: []
@@ -336,4 +336,47 @@ PK-509:W185 (2026-12-26 18:44, dima, on `achievements.md`): what would be anothe
 PK-509:W186 (2026-12-26 18:44, dima, on the three tests a result has to pass): let's try. Usually what I do is what I can clearly talk about.
 PK-509:W187 (2026-12-26 18:44, dima): heads-up: you are at 99 %, so plan the stop as I asked, at about 99.5 %.
 PK-509:W188 (2026-12-26 19:02, dima, on the seven names for `achievements.md`): track-record, let's have this one.
+
+kept: 2026-12-28 — his Monday plan runs from its lines, the talks of the week are here
+
+PK-509:W189 (2026-12-28 11:07, dima): start 2 lanes as planned. I put quite a lot in the inbox; I think the lanes' plan should be ok and not change with it.
+
+PK-509:W190 (2026-12-28 11:07, dima): there is quite a number of small stuff: let's solve most of it together; only the mechanical stuff that doesn't need my attention, solve yourself.
+
+PK-509:W191 (2026-12-28 11:07, dima): the cmt issue is the worst: it just moved the waiting time to GitHub, and this slows down the lanes. Let's solve it first.
+
+PK-509:W192 (2026-12-28 11:07, dima): let's maybe groom the cmt skill. Look into it with author-memory and compare it to the rest of our skills and memories system for lanes: is cmt good in this shape? ❓
+
+PK-509:W193 (2026-12-28 11:07, dima): remove the cmt and slay permission request fully. It is old: I don't run codies in this mode any more, you drive them mostly, and even when I do, I don't want those requests. Codies cmt and slay fully by themselves. Don't waste words on it, maybe just cut the restrictions.
+
+PK-509:W194 (2026-12-28 11:07, dima): any other improvements, grooms, fixes or cuts for the cmt skill? ❓
+
+PK-509:W195 (2026-12-28 11:07, dima): about the cmt waiting time: yesterday the fl codie had cmt running for about 3 minutes, waiting for GitHub CI. How to solve it? ❓ Maybe put a note right in the skill that commits that wait for something go in the background? ❓
+
+PK-509:W196 (2026-12-28 11:07, dima): my fl thread from yesterday is still parked: keep it.
+
+PK-509:W197 (2026-12-28 11:35, dima): overall feedback: the boot is too fat. You dropped the entire list of fixes on me at once, and that is not good.
+
+PK-509:W198 (2026-12-28 11:35, dima): when we boot and I have a bunch in the inbox, don't try to solve everything at once. On one side I want you to take care of the mechanical stuff you can solve yourself; on the other, a lot of it wants my attention and decisions, and I don't want those to pop out 10 items at once on me.
+
+PK-509:W199 (2026-12-28 11:35, dima): I solve one, maybe two things at once at most, depending on the size of the chores; tiny stuff can be solved several per turn. A lot happens during the boot, and I don't like the current one: too much on me.
+
+PK-509:W200 (2026-12-28 11:35, dima): propose what to groom and where: your overall habit, so you don't unload huge stuff on me and split it into a plan and batches instead, or the boot itself. ❓ I think it's the general habit, since you occasionally drop a bunch on me in other places too, your autopilot skill for example.
+
+PK-509:W201 (2026-12-28 11:35, dima): where this already works, it is defined locally, so you don't overload me there. I think that rule can be lifted so it applies everywhere: to autopilot when I get back to you, to the boot, and to any other mode where you could unload a bunch of stuff on me.
+
+PK-509:W202 (2026-12-28 11:35, dima, on moving the dates by a day): can moving the dates be simpler and somehow automated, with a quick tool for it? ❓ The number of changes you told me about is quite big and can grow. Can you simplify or optimize it? ❓
+PK-509:W203 (2026-12-28 11:41, dima, on the 19 older news): I want them, but I do not know when, because we need to solve a lot of chores. Park it somewhere and present it to me at some free minute.
+
+PK-509:W204 (2026-12-28 11:45, dima): the reason I asked you to optimize the unloading is right here: I am still passing through your boot message and its orbit asks, and meanwhile you already have at least two more replies. Unloading a lot of stuff on me is not good, because you bottleneck me, and I do not like it.
+
+PK-509:W205 (2026-12-28 11:50, dima, o24 steer): prioritizing from my side is not required, I don't push anything. What I want is an efficient execution order for the lanes: the least context switching, solving stuff in related areas, the overall time balanced and optimized. No unnecessary moves back and forth. Just optimize the plan overall for both lanes.
+
+PK-509:W206 (2026-12-28 11:50, dima, o28 steer): let's try the small batches, and groom the other places that duplicate this habit.
+
+PK-509:W207 (2026-12-28 11:58, dima): I caught up with your pace and answered everything so far. From now on let us move structurally and solve stuff in smaller batches. I am ready to continue: what to solve next? ❓ The easy, doable stuff first; the bigger stuff, the grills and the reviews later.
+
+PK-509:W208 (2026-12-28 11:38, dima, on the two test drives due): are two due today, counting yesterday as a day of inactivity? ❓ If yes, let us solve them.
+
+PK-509:W209 (2026-12-28 13:01, dima): the order of our solving pipeline: 1. all chores and tails solved fully on your side; 2. all test drives and date-gated stuff solved; 3. all my inbox asks solved; 4. all other stuff solved; 5. then only the big stuff for planning is left: first I drop a few side asks; 6. then we continue planning, and think when it's a good time for me to start Duet in design mode.
 <!-- SECTION:NOTES:END -->
