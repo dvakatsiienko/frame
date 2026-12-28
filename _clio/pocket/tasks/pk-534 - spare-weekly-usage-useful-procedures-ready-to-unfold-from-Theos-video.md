@@ -160,4 +160,10 @@ PK-534:W61 (2026-12-28 19:16, dima): we usually do not clash coders, we do the o
 PK-534:W62 (2026-12-28 19:16, dima): I tick the night plan closer to the night, when I check in; I play now.
 
 28 Dec 18:47: W55 to W58 done and told: every research brief says papers yes or no, the runner refuses without it (81a65331). W60: the handoff details trial, a week, started
+
+PK-534:W63 (2026-12-29 00:18, dima): when a lane fully finishes everything planned and nothing is left, stop it instead of leaving it parked, both lanes, frame and vellum. When both lanes and FL have finished everything, stop everyone, tilde too, and stay parked yourself alone.
+
+PK-534:W64 (2026-12-29 00:21, dima): today you ran four optimization analyses from the system checkup. Did you look at them? ❓ Tomorrow I may ask you for two more: pick the ones we didn't run.
+
+note: the two proposed 29 Dec 00:2x: fleet weak spots, then model picks
 <!-- SECTION:NOTES:END -->
