@@ -473,7 +473,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the ⚙ opens the chat settings; search opens find, a second press closes it, and a press anywhere outside an open find closes it
   - and on a Terminal pane, hover adds split right, split down, zoom and close for that pane (his o2 tick)
   - and a blocked thread shows «Needs you»; a working one shows no spinner (dima, 20:56: «i already have enough spinners»)
-  - ⬜ and a thread that is done, until he looks, shows a small dot with no word
+  - ⬜ and a thread that is done, until he looks, shows a small moonlight dot with no word, its tab's colour (FRM-808)
   - ⬜ and a chat with no thread yet keeps + Files Changes, search and the way to Terminal
   - decision: no name or folder in the row: antenna and the tab already say both (dima, 8 Dec 23:32)
   - decision: built new, never copied from zoo's header (dima, 20:45); forking left out (dima: «forking … out of scope»)

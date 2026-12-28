@@ -115,6 +115,7 @@ describe.each([ 'itrout-dark', 'itrout-light' ])('a strip in %s', (name) => {
       t.selected,
       t.band_ground,
       popover,
+      blend([ t.ground_blue ?? '', t.chat_glass ?? '' ]),
       blend([ popover, `${ t.foreground }0f` ]),
       ...glasses,
       ...glasses.map((glass) => blend([ glass, t.row_picked ?? '' ])),
