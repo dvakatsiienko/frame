@@ -114,4 +114,31 @@ describe('ungroomedSteersToday', () => {
     vi.unstubAllEnvs();
     expect(groom.ungroomedSteersToday('2026-10-26', '')).toEqual([]);
   });
+
+  test('neither a no-wish line nor a groom hides a later steer on a reused id', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'steer-reuse-'));
+    const transcript = join(root, 't.jsonl');
+    writeFileSync(
+      transcript,
+      [ steer('o4', 'a tick'), steer('o4', 'a new wish') ].join('\n'),
+    );
+    vi.stubEnv('PROMPT_GROOM_DIR', root);
+    vi.resetModules();
+    const groom = await import('./prompt-groom.ts');
+    vi.unstubAllEnvs();
+    const owed = (noWish: string) =>
+      groom.ungroomedSteersToday(day, noWish, transcript).map((s) => s.key);
+    expect(owed('o4 — a tick\n')).toEqual([ 'o4 ×2' ]);
+    expect(owed('o4 ×2 — a tick, and one kept elsewhere\n')).toEqual([]);
+
+    const raw = join(root, `${ day }-o4.raw.md`);
+    writeFileSync(
+      join(root, `${ day }-o4.groomed.md`),
+      `PK-1:W1 (${ day } 09:15, dima, o4 steer): a tick\n`,
+    );
+    writeFileSync(raw, 'a tick\n');
+    expect(owed('')).toEqual([ 'o4 ×2' ]);
+    writeFileSync(raw, 'a tick\na new wish\n');
+    expect(owed('')).toEqual([]);
+  });
 });
