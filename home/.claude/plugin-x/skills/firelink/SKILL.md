@@ -100,7 +100,7 @@ facts about a game go to its home below, never into this skill.
 - 🗂 `<kb>` (`~/projects/firelink`, private git, github `dvakatsiienko/firelink`) — `games/<slug>/` one folder per game, the root files, `rigs/`, `research/`
 - 📄 Claude Docs — `dima-<game>`, his per-game doc, id on the game's `doc:` line; `dima-games-scores`, `dima-games-inbox`, ids in `<kb>/README.md`
 - 🪨 obsidian vault (`x:notes`; writes on his ask) — `games/play next.md`, his by-hand pick list, add or reorder only; older game notes: `sv/`, `z_cotl/`, `z_rim/` (`z_` = finished), `gear/console.md`
-- 🔥 `<kb>/rigs/` — what a side chore found: `runs/<game>.md` (vm tuning, numbers, open tries), routes and the rig in `vm-routes.md`
+- 🔥 `<kb>/rigs/` — `runs/<game>.md` (tuning, numbers, open tries), `vm-routes.md`; a lag report → `measure.md` first
 - 🏆 trophy-sys code — `~/projects/bytes/apps/trophy-sys` (its `AGENTS.md` before any edit); research `~/frame/docs/research/npsso-renewal.md`, `trophy-sys-notes-store.md`
 - 🌐 game pages — § 2; the cache `~/.local/share/web-bot-blocked-fetch/<game>/`
 - 💾 local saves — `~/Library/Application Support/HelloGames` (nms mac), `~/Library/Application Support/Steam` (mac steam), `~/.local/share/Hinterland` (the long dark), `~/.local/share/StardewValley`
