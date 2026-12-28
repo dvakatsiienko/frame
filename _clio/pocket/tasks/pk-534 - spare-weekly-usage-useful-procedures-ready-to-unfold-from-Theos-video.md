@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T23:17:44Z'
+updated_date: '2026-12-28T23:32:48Z'
 field_updated_at:
-  content: '2026-12-28T23:17:44.629Z'
+  content: '2026-12-28T23:32:48.190Z'
 labels:
   - s
 dependencies: []
@@ -183,4 +183,8 @@ PK-534:W71 (2026-12-29 00:17, dima): is this habit fixable, or was it just a sil
 PK-534:W72 (2026-12-29 00:17, dima): for tonight, tell me how much time the vellum lane has in total with this list of fixes, and when you will stop the lanes. ❓
 
 29 Dec 01:24: W71 answered at 00:18, the check fixed (close-net, 466c058b); W72 told, its hours corrected on his news list
+
+PK-534:W73 (2026-12-29 00:29, dima): the FL thread said it needs only a few hours to finish, so you can stop it once it's fully done. The important bit is the info: I want its report, so once it's done it reports and you relay it to me.
+PK-534:W74 (2026-12-29 01:31, dima): my AFK has the kind of behavior where it locks macOS, and FL needs it unlocked, so set it up in a way that FL has everything active and not blocked. I turn off my Alienware display because it makes too much light in my room. Will it be fine with the display manually turned off? ❓
+29 Dec 01:36: W74 answered: caffeinate -d -i holds the Mac awake, fine with the Alienware off; what locks it at his AFK was not found
 <!-- SECTION:NOTES:END -->
