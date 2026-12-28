@@ -68,6 +68,12 @@ describe('groomBlock', () => {
   test('a prompt under 70 minutes old is not counted yet', () => {
     expect(groomBlock(prompts([ '18:05' ]), day, '19:10', '')).toBeUndefined();
   });
+  test('a board steer waits the same 70 minutes', () => {
+    const at = (hhmm: string) =>
+      groomBlock('', day, '19:10', '', [{ hhmm, key: 'o1' }]);
+    expect(at('18:01')).toBeUndefined();
+    expect(at('18:00')).toContain('for a groom: o1');
+  });
 });
 
 describe('dimasText', () => {

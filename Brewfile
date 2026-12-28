@@ -128,6 +128,7 @@ brew "mas"                       # app store cli — the door for App-Store-only
 cask "clearvpn"                  # the vpn — macpaw, premium free for ukrainians via diia (adopted 2026-10-13)
 cask "coderabbit"                # `coderabbit` cli — local ai code review; the gh app is retired, cli only
 cask "wispr-flow"                # voice-to-text dictation, ai auto-edit; auto_updates, brew only installs
+cask "handy"                     # dictation, free, open source, offline; on trial beside wispr, docs/test-drive/dictation-handy.md
 cask "superwhisper"              # dictation, local whisper/parakeet models + llm reformat; auto_updates, adopted 2026-09-12
 
 # ── Apps hoisted from /Applications (the 2026-09-16 sweep) ──────────────────

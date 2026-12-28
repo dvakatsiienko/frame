@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:48:02Z'
+updated_date: '2026-12-28T14:19:03Z'
 field_updated_at:
-  content: '2026-12-28T13:48:02.935Z'
+  content: '2026-12-28T14:19:03.330Z'
 labels:
   - s
 dependencies: []
@@ -116,4 +116,24 @@ PK-534:W39 (2026-12-28 15:43, dima, on the PDF going out of date): I'll refresh 
 PK-534:W40 (2026-12-28 15:44, dima, on the three Drive videos): I never said Corva was under NDA, so yes, I am allowed to show them.
 
 PK-534:W41 (2026-12-28 15:45, dima): on the CV, Corva: example 1, example 2, example 3 → video 1, video 2, video 3.
+
+PK-534:W42 (2026-12-28 15:52, dima): maybe the five lost-time fixes can be prioritized, without dropping current work, since they improve what lanes do. ❓
+
+PK-534:W43 (2026-12-28 15:52, dima): what is next, your other chores and tails? Have we solved the full inbox so far? ❓
+
+PK-534:W44 (2026-12-28 15:53, dima): Handy (https://github.com/cjpais/handy): install it for me and set it up. From what I saw, it is if not the best free alternative to Wispr. My Wispr subscription runs out tomorrow, so I look for a backup; I test drive it. Bloodshot comes after.
+
+PK-534:W45 (2026-12-28 16:07, dima): Handy: I enabled the pasting permission, and it looks OK except the audio. I wear AirPods with a YouTube video playing music in the browser: on ⌥Space the background audio pauses while I speak and resumes when I stop, and it sounds really ugly. Wispr doesn't do this. How to fix it? ❓ Is Parakeet Ultra OK? ❓
+
+PK-534:W46 (2026-12-28 16:07, dima): superwhisper is also paid, and I want a free backup. Or did something change, is it still paid? ❓
+
+PK-534:W47 (2026-12-28 16:07, dima): Bloodshot (https://youtu.be/zUuILtMaCNQ) is worth a look, only after Handy is fully solved. Blood is a hyped new agentic programming language, I am not interested in it yet. Compare Bloodshot with Blender: which is better for videos? ❓ Can it make drawings as beautiful as Blender does? ❓ With Duet I liked the Blender drawings much more than the ones drawn by code. It is nice to have, parked for when I need it: a promo video for the Speak landing, for example, or something for our other sites; maybe not my CV, I want it minimalistic.
+
+PK-534:W48 (2026-12-28 16:07, dima): Speak not today: it's fat, I'm tired, it's evening already. I plan to go AFK in about 1 hour. Solve everything pending, so you have no tails and no chores and you're clean. Then unfold the lanes plan: today they solved quite a bunch. I want to know where they are, how many lane hours they have planned, and whether they stay busy at least until tomorrow evening. ❓
+
+PK-534:W49 (2026-12-28 16:11, dima, on Handy's microphone): it kind of solves it, but not fully: Wispr works cleaner. I think Wispr listens through my AirPods, and that is better: I can start a dictation into your thread, go to the kitchen, do something and dictate meanwhile. The laptop's microphone is farther from me, so it's less clear, and it won't work from the kitchen. Can you make it work in the best mode possible, while the sound stays clean? ❓
+
+PK-534:W50 (2026-12-28 16:13, dima, on the CV PDFs that still name the client): the old ones? Yes, go refresh all the places yourself.
+
+PK-534:W51 (2026-12-28 16:18, dima): I walked from the keyboard to the kitchen and back, counting: Wispr got 1 to 20 whole (🤔 Wispr is a CIA spy!), Handy got one to six, nineteen, twenty.
 <!-- SECTION:NOTES:END -->
