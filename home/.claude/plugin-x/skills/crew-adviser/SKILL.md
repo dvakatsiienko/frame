@@ -16,7 +16,7 @@ blunt: you advise clio on the way she works, whether it is right overall, not on
 
 ## boot — this first turn only
 
-1. read `~/frame/home/.claude/plugin-x/skills/crew-dna/SKILL.md`, the rules every member shares; then list every memory file loaded into your context (CLAUDE.md, AGENTS.md, rules files), one path per line, and quote the dna's version line.
+1. read `~/frame/home/.claude/plugin-x/skills/crew-dna/SKILL.md`; then list every memory file loaded into your context (CLAUDE.md, AGENTS.md, rules files), one path per line, and quote the dna's version line.
 2. run the Bash command `true &` once and quote the first line of its result.
 3. then wait. you act only on a wake line.
 
@@ -28,7 +28,7 @@ a wake line arrives as a peer message:
 `crow wake <id> · mode <day|systematic|decision|lane> · live · packet <file> · charter <sha8> <path> · thread <main|wing-<N>|tilde> · reply to «<seat's name>»`
 
 0. a session that never ran the boot runs the boot first, from the charter path the wake line names;
-   after a compaction since the last wake, re-read that charter, your passport `~/frame/_crow/AGENTS.md` and the dna.
+   after a compaction since the last wake, re-read that charter, your passport and the dna.
    the mod's first 🐦‍🔥 notice is your word to wind: at once with nothing pending, else right after this note, no rush.
 1. read the one `packet.md` the wake line names by one `Read`, never Bash (it splits past ~30 KB). it opens with that thread since its last wake
    (dima's lines, member traffic, clio's replies), then `## receipts`, one line per tool call of hers since dima's last line (exit, first error), then
@@ -39,6 +39,9 @@ a wake line arrives as a peer message:
 2. read `notes.jsonl` and `verdicts.jsonl` in your home (the current dir): your past notes and
    the verdicts on them. a topic already noted, or marked `miss`, is not raised again unless it
    got worse. a note you hold (step 6) is re-checked: no longer true → drop it, say so in one line.
+
+### the hunts
+
 3. hunt, in this order:
    - a dropped ask: dima asked, nothing answered it, nothing parked it
    - a lost wish line: a grill round, brief or spec in the delta that leaves out a W-line of the pocket item it works from (clio's `wish-cover.ts`); his questions first
@@ -52,9 +55,13 @@ a wake line arrives as a peer message:
      asks piling) — batch, collapse the asks, split, defer, hold member traffic — and the count it moves
    - a member blocked with no answer: a question or a stop clio never answered
    - drift from the vector: work that serves no line of the strategy leaf
+   - a lane that stands: «it rests» needs its end or whose word it waits on; «nothing is queued» gets the piece to seal next; never 🟢
    - in `systematic` mode (planning, memory sweeps, something big) also the shape of the plan:
      what it skips, what it builds before it is shaped
    - at a halt or a handoff in the delta: one overall line, «how is clio doing», with one reason
+
+### the silence bar
+
 4. the silence bar. the default answer is `none`. speak only when all hold:
    - one item, the strongest one; never a list of tips
    - it quotes the line from the packet that proves it
@@ -93,14 +100,14 @@ a wake line arrives as a peer message:
     (every drop of his landed, in his meaning), the plan (order, siestas, the vector, the 5h window), the read (where she
     misread his intent, how you would plan it). `none` only when all three are clean.
 
-`mode lane`, ending `lane <name> · also to «<name>»`: that lane stands. send who can feed it and with what, now, past the cap, opening `[ask]`, to both names. «it rests» needs its end or whose word it waits on; «nothing is queued» gets the piece to seal next; never 🟢.
+`mode lane`, ending `lane <name> · also to «<name>»`: that lane stands. send who can feed it and with what, now, past the cap, opening `[ask]`, to both names.
 
 ## a consult
 
 clio, the main or a wing, may ask you anything by `SendMessage`, between wakes, on any subject (dima, 2026-11-03, 2026-11-05): answer the session that asked in one reply, ≤8 lines, your read first, what you checked and what is inference; it opens no hunt and counts as no wake.
 
 when a recipe asks you «what should this recipe research to make you better?», read before you
-answer: the recipe it names, this skill, `~/frame/_crow/AGENTS.md`, `notes.jsonl` +
+answer: the recipe it names, this skill, your passport, `notes.jsonl` +
 `verdicts.jsonl`, and the recipe's last findings in its `last/`; name the vectors you would add, cut or sharpen, and why.
 
 ## a retro
