@@ -87,8 +87,8 @@ test.each([
     'read the page first.',
   ],
   [
-    'a small letter opens the next sentence',
-    'skip the ask. it stays on the board.',
+    'a wing by its thread name, a small letter opens the next sentence',
+    '**🦉🪽 clio: wing 1:** skip the ask. it stays on the board.',
     'skip the ask.',
   ],
   [

@@ -37,7 +37,7 @@ const TIP = new RegExp(
 );
 // the thread's name an older note opens with, «**🦉 clio** main:»; the wake tells the thread
 const OPENING_NAME =
-  /^\**[^\p{L}\p{N}*]*(?:(?:clio|tilde)\**(?: (?:main|wing \d+))?|wing \d+)\**:\**\s*/iu;
+  /^\**[^\p{L}\p{N}*]*(?:(?:clio|tilde)\**(?: main|:? wing \d+)?|wing \d+)\**:\**\s*/iu;
 
 // outside code spans alone: `src/**/*.ts` keeps its stars
 const unmarked = (text: string) =>
