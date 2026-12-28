@@ -1,9 +1,9 @@
-// 🌔 the board's phases card: this session's plan, each line moved, ticked or steered by dima's hand
+// 🌔 the deck's phases card: this session's plan, each line moved, ticked or steered by dima's hand
 
 import type { EngineInterface } from 'claude-code';
 
 import type { StashPlan } from '../types/stash.d.ts';
-import { type BoardKit, LINE_GAP } from './board-kit.tsx';
+import { type DeckKit, LINE_GAP } from './deck-kit.tsx';
 import { emoji } from './emoji-names.ts';
 import { steerKey } from './fields-rules.ts';
 import { field, writeSteer } from './fields.ts';
@@ -17,7 +17,7 @@ const PHASE_MOONS = [ '🌕', '🌔', '🌓', '🌒', '🌑' ] as const;
 // a plan line's lead word, one short word before its colon
 const PLAN_LEAD = /^[a-z]{2,10}:/i;
 
-export async function phasesCard($: EngineInterface, k: BoardKit) {
+export async function phasesCard($: EngineInterface, k: DeckKit) {
   const {
     Box,
     Text,
@@ -84,7 +84,7 @@ export async function phasesCard($: EngineInterface, k: BoardKit) {
       }) }
     </Box>
   );
-  // the lanes and the phases stick to the board's bottom, the lanes on top of the phases: a docked board fills its rows
+  // the lanes and the phases stick to the deck's bottom, the lanes on top of the phases: a docked deck fills its rows
   // and a gap grows above them (dima, 11:07; the lanes, 20:12)
   const phasesJSX = drawn('phases', () =>
     o.plan && isPartOn('stash.phases')

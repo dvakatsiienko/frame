@@ -35,7 +35,7 @@ async function mainClio($: Engine, on: Parameters<typeof session>[ 1 ]) {
     );
     s.files.set(`${ HANG_DIR }/events.jsonl`, lines.join('\n'));
   };
-  // the open asks as the store keeps them for every board
+  // the open asks as the store keeps them for every deck
   const asks = () =>
     (
       s.store.get(`asks:${ A }`) as {
@@ -86,7 +86,7 @@ test('deliver off, then on again, tells nothing written while it was off', async
   expect(s.asks().map((a) => a.title)).toEqual([ '🩺 later: dialog' ]);
 });
 
-test('with deliver off, nothing reaches the board', async ($, on) => {
+test('with deliver off, nothing reaches the deck', async ($, on) => {
   const s = await mainClio($, on);
   s.watcher(false, [ event(1, 'dima') ]);
   await s.clock.advance(4_000);

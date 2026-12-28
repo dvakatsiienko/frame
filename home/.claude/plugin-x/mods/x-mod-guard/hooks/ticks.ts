@@ -47,7 +47,7 @@ type Recorded = Tick & { pressedAt?: number };
 type Presses = Awaited<ReturnType<typeof herdrPresses>>;
 function herdrTicks({ asks, text }: Presses): Recorded[] {
   // a press counts only while this session's own orbit, x-mod-stash's owner-written `$.state`, holds that ask with its
-  // text and his accepted mark: his take-back on the seat board ends it, and a press a forged store aimed here
+  // text and his accepted mark: his take-back on the seat deck ends it, and a press a forged store aimed here
   // matches no ask of this seat's that he accepted (wisphunter on 15a31816)
   // a press carrying a pick holds only while the ask still has it: a follow that swaps the pick after his press
   // never moves his tick to the new command (FRM-661)

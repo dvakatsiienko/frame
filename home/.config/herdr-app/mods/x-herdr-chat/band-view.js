@@ -596,7 +596,7 @@ export function createBand({
    * @param {Context} cx
    */
   function pressBand(btn, cx) {
-    if (btn.key === 'board') {
+    if (btn.key === 'deck') {
       toggleDeck({ layout, run: runCommand, setShared });
       cx.notify();
 

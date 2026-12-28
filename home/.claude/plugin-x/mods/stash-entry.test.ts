@@ -29,6 +29,7 @@ const HOOKS = [
   'session.receive',
   'command.run{command=quiet-delivery-test}',
   'command.run{command=quiet}',
+  'command.run{command=deck}',
   'command.run{command=board}',
   'ui.close',
   'session.detach',

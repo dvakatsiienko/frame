@@ -2,10 +2,10 @@ import type { On } from 'claude-code';
 
 import {
   ASK,
-  board,
   CODIE,
   codieAt,
   create,
+  deck,
   endTurn,
   FILE,
   kept,
@@ -28,29 +28,29 @@ import {
 } from './lane-world.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
 
-/* exit 2 — the card on every board */
+/* exit 2 — the card on every deck */
 
 test('a card lists every step in order, done ones kept, the current marked', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await lane($, { act: 'step', current: 1, id: 'l1' });
   expect(await laneText(ui)).toMatch(
-    /🛼 glide: mods settings.*✅ shape the settings pane.*➡️ .*FRM-391the board in cards.*⬜ guard rules/su,
+    /🛼 glide: mods settings.*✅ shape the settings pane.*➡️ .*FRM-391the deck in cards.*⬜ guard rules/su,
   );
 });
 
-test("any session's board draws the lane clio wrote", async ($, on) => {
+test("any session's deck draws the lane clio wrote", async ($, on) => {
   world(on, { files: shelf(keptLane()), name: '☕️ 🔧 codie' });
   await start($);
-  expect(await laneText(await board($))).toMatch(/🛼 glide: kept.*➡️ a/su);
+  expect(await laneText(await deck($))).toMatch(/🛼 glide: kept.*➡️ a/su);
 });
 
 test('the current step reads ➡️, no «we are here» (dima, 20:46)', async ($, on) => {
   world(on, { files: shelf(keptLane()) });
   await start($);
-  const text = await laneText(await board($));
+  const text = await laneText(await deck($));
   expect([ text?.includes('➡️ a'), text?.includes('we are here') ]).toEqual([
     true,
     false,
@@ -68,7 +68,7 @@ test("a card title's ticket links to linear", async ($, on) => {
     ),
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   expect((await ui.find({ text: 'FRM-555', type: 'Link' }))?.props.href).toBe(
     'https://linear.app/x-com/issue/FRM-555',
   );
@@ -77,7 +77,7 @@ test("a card title's ticket links to linear", async ($, on) => {
 test('a ticket step links to linear', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   expect((await ui.find({ text: 'FRM-391', type: 'Link' }))?.props.href).toBe(
     'https://linear.app/x-com/issue/FRM-391',
@@ -87,7 +87,7 @@ test('a ticket step links to linear', async ($, on) => {
 test("a bare tick on the current step reaches clio's next prompt once as «good to go»", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await take(ui);
   await say($, 'go');
@@ -101,7 +101,7 @@ test("a bare tick on the current step reaches clio's next prompt once as «good 
 test("one steer box and one take, on the current step only; a taken steer joins dima's next prompt once", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await lane($, { act: 'step', current: 1, id: 'l1' });
   const boxes = (await ui.findAll({ type: 'Input' })).filter((n) =>
@@ -122,7 +122,7 @@ test("one steer box and one take, on the current step only; a taken steer joins 
 test('a taken steer his dropped prompt carried joins his next one', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -149,7 +149,7 @@ test('a taken steer whose lane moved on while its prompt was dropped stays gone'
   const w = world(on);
   held.w = w;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -174,7 +174,7 @@ test('a taken steer whose prompt was dropped while the lanes file would not read
   const w = world(on);
   held.w = w;
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -204,7 +204,7 @@ test("a taken steer whose lock would not come off after the take still joins dim
   const arm = rmdirFailsOnce(on);
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -246,7 +246,7 @@ test('a taken steer whose delete throws joins the next prompt instead, once', as
   const arm = deleteFailsOnce(on, 'lane-steer:l1');
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -272,7 +272,7 @@ test('held lane moves whose delete throws join the next prompt instead, once', a
 test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await say($, 'go');
@@ -285,7 +285,7 @@ test('a steer never sent with take stays a draft (dima, 20:51)', async ($, on) =
 test("a peer's prompt never carries a taken steer (dima, 20:51: only via send prompt)", async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -300,7 +300,7 @@ test("a peer's prompt never carries a taken steer (dima, 20:51: only via send pr
 test("a steer taken while clio's turn runs joins it at her next tool call", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await say($, 'go');
   await steer(ui, 'stop and look');
@@ -313,10 +313,10 @@ test("a steer taken while clio's turn runs joins it at her next tool call", asyn
   ]).toEqual([ true, false ]);
 });
 
-test("a member's board takes a steer that reaches clio, never the member's own prompt", async ($, on) => {
+test("a member's deck takes a steer that reaches clio, never the member's own prompt", async ($, on) => {
   const w = world(on, { files: shelf(keptLane()), name: '☕️ 🔧 codie' });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await steer(ui, 'slow down');
   await take(ui);
   await say($, 'go');
@@ -332,7 +332,7 @@ test("a member's board takes a steer that reaches clio, never the member's own p
 test('a steer on a step leaves when clio moves the lane past it', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await lane($, { act: 'step', current: 1, id: 'l1' });
@@ -349,12 +349,12 @@ test('a taken steer clears from the box once clio took it', async ($, on) => {
         isPlaced:  true,
         isShown:   true,
         plugin:    'x-mod-stash',
-        title:     'fleet board',
+        title:     'fleet deck',
       },
     ],
   }));
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await steer(ui, 'cards first');
   await take(ui);
@@ -373,7 +373,7 @@ test('a taken steer clears from the box once clio took it', async ($, on) => {
 test('a step past an item marks it done, never leaving the pointer on a done one', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($, {
     items: [{ done: true, text: 'a' }, { text: 'b' }, { text: 'c' }],
     title: 't',
@@ -389,7 +389,7 @@ test('a step past an item marks it done, never leaving the pointer on a done one
 test('a step back moves the pointer back and reopens the steps after it', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($, {
     items: [{ text: 'a' }, { text: 'b' }, { text: 'c' }],
     title: 't',
@@ -412,15 +412,13 @@ test('a lane reads back whole from the shelf file at a fresh start', async ($, o
     ),
   });
   await start($);
-  expect(await laneText(await board($))).toMatch(
-    /🛼 glide: kept.*✅ a.*➡️ b/su,
-  );
+  expect(await laneText(await deck($))).toMatch(/🛼 glide: kept.*✅ a.*➡️ b/su);
 });
 
 test("a finished lane stays, all done, across turn ends until the end call (dima's o57)", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await create($);
   await lane($, { act: 'step', current: 3, id: 'l1' });
 
@@ -428,7 +426,7 @@ test("a finished lane stays, all done, across turn ends until the end call (dima
   const finished = await laneText(ui);
   await lane($, { act: 'end', id: 'l1' });
   expect([ finished, await laneText(ui) ]).toEqual([
-    expect.stringMatching(/✅ shape.*✅ .*FRM-391the board.*✅ guard rules/su),
+    expect.stringMatching(/✅ shape.*✅ .*FRM-391the deck.*✅ guard rules/su),
     undefined,
   ]);
 });
@@ -436,7 +434,7 @@ test("a finished lane stays, all done, across turn ends until the end call (dima
 test('an ended lane never comes back at a fresh start', async ($, on) => {
   world(on, { files: shelf(keptLane({ endedAt: 1, title: 'gone' })) });
   await start($);
-  expect(await laneText(await board($))).toBe(undefined);
+  expect(await laneText(await deck($))).toBe(undefined);
 });
 
 test("nothing of a lane enters a member's model context", async ($, on) => {
@@ -455,7 +453,7 @@ test('the 🛼 glide switch hides every glide card', async ($, on) => {
   const w = world(on, { files: shelf(keptLane()) });
   w.store.set('shown', { 'stash.glide': false });
   await start($);
-  expect(await laneText(await board($))).toBe(undefined);
+  expect(await laneText(await deck($))).toBe(undefined);
 });
 
 test('a codie subcard sits above a sixth sense subcard, each folded to its count', async ($, on) => {
@@ -463,7 +461,7 @@ test('a codie subcard sits above a sixth sense subcard, each folded to its count
   published(w, CODIE, [ ASK, { ...ASK, id: 'o4' }]);
   published(w, SIXTH_SENSE, [ ASK ]);
   await start($);
-  const text = await laneText(await board($));
+  const text = await laneText(await deck($));
   expect([
     text?.indexOf('🙋 🔧 codie · 2 asks'),
     text?.includes('cut the second probe'),
@@ -479,7 +477,7 @@ test('a member with asks heads its subcard in bold amber with a 🙋; at 0 it re
   published(w, CODIE, [ ASK ]);
   published(w, SIXTH_SENSE, []);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const head = async (text: string) => {
     const t = await ui.find({ text, type: 'Text' });
 
@@ -494,19 +492,19 @@ test('a member with asks heads its subcard in bold amber with a 🙋; at 0 it re
   ]);
 });
 
-test("at 0 asks the board's top has no strip", async ($, on) => {
+test("at 0 asks the deck's top has no strip", async ($, on) => {
   const w = world(on, { files: linked() });
   published(w, CODIE, []);
   await start($);
-  expect(await (await board($)).find({ key: 'asks-strip', type: 'Box' })).toBe(
+  expect(await (await deck($)).find({ key: 'asks-strip', type: 'Box' })).toBe(
     undefined,
   );
 });
 
 // FRM-643 (dima's 12:54 ok): the strip counts only the clios' own orbit asks; a member's asks show on its lane card alone
-test("the board's top strip counts the clio's own open asks, a marked one not counted, never a member's", async ($, on) => {
+test("the deck's top strip counts the clio's own open asks, a marked one not counted, never a member's", async ($, on) => {
   const w = world(on, { files: linked() });
-  // the poll reads the clios' asks only while a board is open
+  // the poll reads the clios' asks only while a deck is open
   on('ui.panes', () => ({
     value: [
       {
@@ -515,7 +513,7 @@ test("the board's top strip counts the clio's own open asks, a marked one not co
         isPlaced:  true,
         isShown:   true,
         plugin:    'x-mod-stash',
-        title:     'fleet board',
+        title:     'fleet deck',
       },
     ],
   }));
@@ -527,7 +525,7 @@ test("the board's top strip counts the clio's own open asks, a marked one not co
   ]);
   await start($);
   await w.clock.advance(5_000);
-  const ui = await board($);
+  const ui = await deck($);
   expect((await ui.find({ key: 'asks-strip', type: 'Box' }))?.text).toBe(
     '🙋 2 asks wait for you· 🦉 clio 2',
   );
@@ -538,7 +536,7 @@ test("a member's asks alone draw no strip", async ($, on) => {
   published(w, CODIE, [ ASK ]);
   await start($);
   await w.clock.advance(5_000);
-  expect(await (await board($)).find({ key: 'asks-strip', type: 'Box' })).toBe(
+  expect(await (await deck($)).find({ key: 'asks-strip', type: 'Box' })).toBe(
     undefined,
   );
 });
@@ -549,7 +547,7 @@ test('🪐 orbit switched off draws no strip', async ($, on) => {
   w.store.set('shown', { 'stash.orbit': false });
   await start($);
   await w.clock.advance(5_000);
-  expect(await (await board($)).find({ key: 'asks-strip', type: 'Box' })).toBe(
+  expect(await (await deck($)).find({ key: 'asks-strip', type: 'Box' })).toBe(
     undefined,
   );
 });
@@ -564,7 +562,7 @@ test('a member linked by an id it cleared away from keeps its asks on the card',
   w.store.set(`succ:${ OLD }`, { at: 1, sid: CODIE });
   published(w, CODIE, [ ASK, { ...ASK, id: 'o4' }]);
   await start($);
-  expect(await laneText(await board($))).toContain('🙋 🔧 codie · 2 asks');
+  expect(await laneText(await deck($))).toContain('🙋 🔧 codie · 2 asks');
 });
 
 test('a /clear records the id the session goes on under', async ($, on) => {
@@ -594,7 +592,7 @@ test("unfolded, a subcard draws the member's asks as a view: line and pick, no t
     },
   ]);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await ui.press({ key: 'fold:lane:l1:codie' });
   const text = (await subText(ui, 'codie')) ?? '';
   expect(text).toMatch(
@@ -639,7 +637,7 @@ test('a member publishes its open asks whole, with ids, for the glide card', asy
   ]);
 });
 
-test("a press from herdr's board starts no turn in an idle member, though dima prompts elsewhere", async ($, on) => {
+test("a press from herdr's deck starts no turn in an idle member, though dima prompts elsewhere", async ($, on) => {
   const w = await memberWithAsk($, on);
   const before = w.texts.length;
   w.files[ `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl` ] = `${ JSON.stringify({
@@ -655,11 +653,11 @@ test("a press from herdr's board starts no turn in an idle member, though dima p
   expect(w.texts.length).toBe(before);
 });
 
-test("the lanes stick to the board's bottom, on top of the phases (dima, 20:12)", async ($, on) => {
+test("the lanes stick to the deck's bottom, on top of the phases (dima, 20:12)", async ($, on) => {
   world(on, { files: shelf(keptLane()) });
   await start($);
   await $.tool.call({ lines: [ 'now: x' ], op: 'plan', tool: TOOL } as never);
-  const keys = (await (await board($)).findAll({ type: 'Box' })).map(
+  const keys = (await (await deck($)).findAll({ type: 'Box' })).map(
     (b) => b.key ?? '',
   );
   const at = (key: string) => keys.indexOf(key);
@@ -686,9 +684,8 @@ test("an ask's buttons sit on the line under its pick, never beside it", async (
     op:   'add',
     tool: TOOL,
   } as never);
-  const row = (
-    await (await board($)).find({ key: 'orbit:row:o1', type: 'Box' })
-  )?.text;
+  const row = (await (await deck($)).find({ key: 'orbit:row:o1', type: 'Box' }))
+    ?.text;
   expect([ row?.includes('tick'), row?.includes('cut it') ]).toEqual([
     true,
     false,

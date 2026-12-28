@@ -162,7 +162,7 @@ export const MESSAGE_KINDS = [
     lands: 'waits',
     nudge: `answer each in this reply, then call ${ ORBIT_TOOL }: resolve the answered ids, or follow one that needs another round.`,
     reads:
-      "a press on the board or a line of herdr's `~/.claude/shelf/orbit-ticks/<sid>.jsonl`",
+      "a press on the deck or a line of herdr's `~/.claude/shelf/orbit-ticks/<sid>.jsonl`",
     who: 'dima',
   },
   {
@@ -580,7 +580,7 @@ export const isRoundVerdict = (text: string) =>
 export const isClioMove = (text: string) =>
   !isAck(text) && CLIO_MOVE.test(ownWords(text));
 // read clause by clause, so a «not yet» reaches no further than its own; the opening sentence is about whatever the message
-// names. [done] keeps its own rule, its step on dima's board or in a chunk; [ask] and [escalate] push by their tags
+// names. [done] keeps its own rule, its step on dima's deck or in a chunk; [ask] and [escalate] push by their tags
 export const isLanding = (text: string) => {
   const tag = quietTag(text);
   if (isAck(text) || (tag !== 'none' && tag !== 'answer')) return false;

@@ -45,7 +45,7 @@ export function fleet(
     alive = [ 1, 2 ],
     bg = [] as number[],
     patch = {} as Record<number, Record<string, unknown>>,
-    isBoardOpen = true,
+    isDeckOpen = true,
     files = undefined as string[] | undefined,
     reads = {} as Record<string, string>,
     // x's thread records, as the store file carries them
@@ -75,7 +75,7 @@ export function fleet(
   on('session.repo', () => ({
     value: { internal: false, name: null, remote: null, root: '/tmp' },
   }));
-  if (isBoardOpen) panes(on, true);
+  if (isDeckOpen) panes(on, true);
   on('fs.list', (_$, e) => ({
     value:
       dirs[ e.path ] ??
@@ -119,7 +119,7 @@ export function fleet(
     runs.push([ ...e.argv ]);
 
     return processAnswer(
-      // `sh` is the board's own pid lookup: pid 1, the registry's clio, when the board is hers
+      // `sh` is the deck's own pid lookup: pid 1, the registry's clio, when the deck is hers
       e.argv[ 0 ] === 'stat'
         ? `${ born[ e.argv.at(-1) ?? '' ] ?? '' }\n`
         : e.argv[ 0 ] === 'ps'
@@ -136,8 +136,8 @@ export function fleet(
   return { clock, pids, runs, store: kept };
 }
 
-// the board as the poll leaves it: a session start reads the registry into the view, then the pane draws it
-export async function board($: Engine) {
+// the deck as the poll leaves it: a session start reads the registry into the view, then the pane draws it
+export async function deck($: Engine) {
   await $.session.start({
     cwd:           '/tmp',
     isInteractive: true,
@@ -152,7 +152,7 @@ export async function board($: Engine) {
       isFocused:   true,
       placement:   'dock',
       scroll:      { bodyRows: 40, offset: 0 },
-      title:       'fleet board',
+      title:       'fleet deck',
       view:        {},
     },
     requestId: 'x-cc-deck',
@@ -162,7 +162,7 @@ export async function board($: Engine) {
 
 // each member's whole row as one string, from one mount
 export async function rowsBySid($: Engine) {
-  const ui = await board($);
+  const ui = await deck($);
   const rows: Record<string, string> = {};
 
   for (const n of await ui.findAll({ type: 'Box' }))
@@ -215,7 +215,7 @@ export function panes(on: On, isOpen: boolean) {
             isPlaced:  true,
             isShown:   true,
             plugin:    'x-mod-stash',
-            title:     'fleet board',
+            title:     'fleet deck',
           },
         ]
       : [],
@@ -234,9 +234,9 @@ export function panes(on: On, isOpen: boolean) {
   return calls;
 }
 
-// every Text the board draws with colour on, by its text, with its colour and dim
+// every Text the deck draws with colour on, by its text, with its colour and dim
 export async function colourTexts($: Engine) {
-  const ui = await board($);
+  const ui = await deck($);
   const texts = await ui.findAll({ type: 'Text' });
 
   return texts.map((t) => ({

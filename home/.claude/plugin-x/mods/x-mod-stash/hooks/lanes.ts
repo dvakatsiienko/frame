@@ -32,7 +32,7 @@ export async function laneCall(
   const self = await selfRecord($);
   if (!seat || !self)
     return {
-      deny: `orbit glide: only ${ LANE_WRITERS } write the lanes; every board shows them`,
+      deny: `orbit glide: only ${ LANE_WRITERS } write the lanes; every deck shows them`,
     };
   const { side } = seat;
   const before = await laneStore($);

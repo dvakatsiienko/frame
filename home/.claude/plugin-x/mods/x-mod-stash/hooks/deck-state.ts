@@ -1,4 +1,4 @@
-// 🗂️ the board's own state in $.state: which cards are folded; its setters are the only writers, and orbit-store's kept
+// 🗂️ the deck's own state in $.state: which cards are folded; its setters are the only writers, and orbit-store's kept
 // copy reads it back here at a new process's start
 import type { EngineInterface } from 'claude-code';
 
@@ -12,7 +12,7 @@ const FOLDED_CARD = new RegExp(
 // one fold rule for every card: open until folded, but a glide card's member subcard starts folded to its count
 export const foldedOf = (kept: Record<string, boolean>, card: string) =>
   kept[ card ] ?? FOLDED_CARD.test(card);
-// a draw's read subscribes it: a fold redraws the board
+// a draw's read subscribes it: a fold redraws the deck
 export async function readFolds($: EngineInterface) {
   return (await $.state.get(FOLDS)).value ?? {};
 }
@@ -21,7 +21,7 @@ export async function toggleFold($: EngineInterface, card: string) {
   await $.state.set(FOLDS, { ...was, [ card ]: !foldedOf(was, card) });
 }
 // a new process with an empty $.state takes back the folds its conversation kept
-export async function resumeBoard(
+export async function resumeDeck(
   $: EngineInterface,
   kept: { folds?: Record<string, boolean> },
 ) {

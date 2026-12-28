@@ -123,11 +123,11 @@ export function orbitReminder(
 
   return { key, line: `${ asks }${ plan }.` };
 }
-// the reply's shape while 🪐 orbit is switched off, so no board reaches dima
-export function noBoardReminder(o: StashOrbit, isOn: IsPartOn) {
+// the reply's shape while 🪐 orbit is switched off, so no deck reaches dima
+export function noDeckReminder(o: StashOrbit, isOn: IsPartOn) {
   const open = o.asks.filter((a) => !a.isResolved && isShown(a));
   const ids = open.length ? ` (${ open.map((a) => a.id).join(', ') })` : '';
-  // the phases are gone off the board too: the plan's next 3 moves print under the fence (dima's o112, 2026-10-11)
+  // the phases are gone off the deck too: the plan's next 3 moves print under the fence (dima's o112, 2026-10-11)
   const isPhasesOn = isOn('stash.phases');
   const age = planAge(o);
   const stale =
@@ -138,7 +138,7 @@ export function noBoardReminder(o: StashOrbit, isOn: IsPartOn) {
     ? ", then «🌔 next:» and the plan's next 3 moves as bullets"
     : '';
 
-  return `no board reaches dima: end the reply with the asks fence, «⏳ waiting on your word:», every open orbit ask${ ids } with its id and pick, and each new ask as one ➡️ line${ moves }. his answers come back in his prompt; resolve the ones he answered by id through ${ ORBIT_TOOL } while 🪐 orbit is switched on.${ stale }`;
+  return `no deck reaches dima: end the reply with the asks fence, «⏳ waiting on your word:», every open orbit ask${ ids } with its id and pick, and each new ask as one ➡️ line${ moves }. his answers come back in his prompt; resolve the ones he answered by id through ${ ORBIT_TOOL } while 🪐 orbit is switched on.${ stale }`;
 }
 
 export function resetTurnNotes() {

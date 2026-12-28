@@ -631,7 +631,7 @@ test('a handoff gone from the store before the compact stops the wind: no compac
   ).toHaveLength(1);
 });
 
-test('a stopped wind keeps the session from reading idle on the board', async ($, on) => {
+test('a stopped wind keeps the session from reading idle on the deck', async ($, on) => {
   const w = world(on);
   refusedWind(on);
   await start($);
@@ -676,7 +676,7 @@ test('a turn end that lands during the compact starts no second one', async ($, 
 });
 
 for (const state of [ 'asked', 'writing' ] as const)
-  test(`a threshold compact clears a wind left ${ state }, so the board stops waiting`, async ($, on) => {
+  test(`a threshold compact clears a wind left ${ state }, so the deck stops waiting`, async ($, on) => {
     const w = world(on);
     w.store.set(`wind:${ SID }`, { at: NOW, state });
     await start($);

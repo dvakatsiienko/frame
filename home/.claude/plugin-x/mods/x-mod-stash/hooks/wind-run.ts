@@ -423,7 +423,7 @@ export async function windReady(
   };
 }
 // a compact the wind did not run (the threshold, a typed /compact) already refreshed the session: an ask or a handoff
-// still being written dies with it, or the board keeps «finishing its step» forever (clio's 10-14 auto-compact, o96)
+// still being written dies with it, or the deck keeps «finishing its step» forever (clio's 10-14 auto-compact, o96)
 // a compact's fill, read once the engine has swapped in the compacted messages: its own measure inside the compact,
 // and a breakdown read inside this hook, still count the messages from before it (probed on 2.1.322, FRM-505)
 export const COMPACT_SETTLE_MS = 1000;
@@ -569,7 +569,7 @@ async function runWind(
   view: ViewDoors,
 ) {
   try {
-    // the slug goes first, so a turn end during the compact finds nothing to run; the board keeps 🌀
+    // the slug goes first, so a turn end during the compact finds nothing to run; the deck keeps 🌀
     await applyWind($, sid, { type: 'runStarted' });
     // the handoff can leave the store after the op's peek (another ingest, a delete): the compact never runs on nothing
     if (!(await hasHandoff($, slug))) {
@@ -617,7 +617,7 @@ async function compactFailedFor(
     WIND_LINES.compactFailed((await sessionName($)) ?? sid, why, slug),
   );
 }
-// a toast reaches no one in a pane nobody watches: the board shows the stop, the coordinator hears it, and the
+// a toast reaches no one in a pane nobody watches: the deck shows the stop, the coordinator hears it, and the
 // session's next turn says how to ingest by hand
 async function windStoppedFor(
   $: EngineInterface,
@@ -764,7 +764,7 @@ export async function compactSession(
     await steersOnCompact($).catch(() => undefined);
     if (!isWinds) armRelease($, view, COMPACT_SETTLE_MS);
     // the next measure comes only at this turn's end, and a wind's ingest is one long turn: until then the
-    // fill from before the compact would stand on the band and every board
+    // fill from before the compact would stand on the band and every deck
     await drawFill($, undefined).catch(() => undefined);
     const compacted = await currentId($);
     if (compacted) {

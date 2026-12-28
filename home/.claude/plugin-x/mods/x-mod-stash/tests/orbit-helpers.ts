@@ -6,8 +6,8 @@ import type { OrbitAsk } from '../types/stash.d.ts';
 import { processAnswer } from './fake-host.ts';
 import {
   add,
-  type Board,
-  board,
+  type Deck,
+  deck,
   endTurn,
   nextRequest,
   orbit,
@@ -17,12 +17,12 @@ import {
   world,
 } from './orbit-world.ts';
 
-// the steer as the session's published asks hold it, the store mirror every board reads
+// the steer as the session's published asks hold it, the store mirror every deck reads
 export const savedSteer = (store: Map<string, unknown>) =>
   (store.get(`asks:${ SID }`) as { items: { steer?: string }[] } | undefined)
     ?.items[ 0 ]?.steer;
 
-export const texts = async (ui: Board) =>
+export const texts = async (ui: Deck) =>
   (await ui.findAll({ type: 'Text' })).map((t) => t.text ?? '').join('\n');
 
 // the list of areas an ask may name (FRM-670)
@@ -37,7 +37,7 @@ export const typed = (rows: Record<string, string>) => ({
 export const lastContext = (contexts: string[][]) =>
   (contexts.at(-1) ?? []).join('\n');
 
-// this session as cc's registry lists a `claude --bg` one; it draws no board
+// this session as cc's registry lists a `claude --bg` one; it draws no deck
 export function bgWorld(on: On) {
   on('process.run', () => processAnswer('4242\nMon Oct 12 15:00:00 2026\n'));
 
@@ -98,7 +98,7 @@ export function keptState(on: On, state: Record<string, unknown> = {}) {
 
 export async function reload(
   $: Engine,
-  ui: Board,
+  ui: Deck,
   state: Record<string, unknown>,
   card: string,
 ) {
@@ -133,7 +133,7 @@ export const glide = (members: Record<string, string> = {}, id = 'l9') => ({
   }),
 });
 
-export const boxValue = async (ui: Board, key: string) =>
+export const boxValue = async (ui: Deck, key: string) =>
   (await ui.find({ key, type: 'Input' }))?.props.value;
 
 export function pressRace(on: On) {
@@ -187,10 +187,10 @@ export function pressRace(on: On) {
 export const askOf = (race: ReturnType<typeof pressRace>, id: string) =>
   race.orbit?.asks.find((a) => a.id === id);
 
-// FRM-552: herdr's board writes one press per line of the session's ticks file, and stash keeps how far it read
+// FRM-552: herdr's deck writes one press per line of the session's ticks file, and stash keeps how far it read
 export const HERDR_FILE = `/home/.claude/shelf/orbit-ticks/${ SID }.jsonl`;
 
-// a press herdr's board appends to this session's ticks file
+// a press herdr's deck appends to this session's ticks file
 export const herdrPress = (
   w: { files: Record<string, string> },
   id: string,
@@ -228,7 +228,7 @@ export const addLinked = ($: Engine, link: string) =>
 
 // PK-204: a resolve on a ticked ask says what shipped — «as ticked», or «changed: <what>» beside a new round
 export const ticked = async ($: Engine, w: ReturnType<typeof world>) => {
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name the band', 'breathing bars' ]);
   await say($, 'go');
   await ui.press({ key: 'orbit:accepted:o1' });

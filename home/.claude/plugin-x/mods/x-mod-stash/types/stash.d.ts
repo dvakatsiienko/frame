@@ -3,7 +3,7 @@ export type StashEntry = {
   label:  string;
   name?:  string;
   asks:   string[];
-  // the open asks whole, so a glide card on another board draws and marks them (FRM-385 exit 3)
+  // the open asks whole, so a glide card on another deck draws and marks them (FRM-385 exit 3)
   items?: PublishedAsk[];
   at:     number;
 };
@@ -54,7 +54,7 @@ export type AskWords = {
   pick:   string;
 };
 
-// a press dima made on herdr's board, read from its ticks file for the session to take in
+// a press dima made on herdr's deck, read from its ticks file for the session to take in
 export type RemoteMark = {
   mark?:      'accepted' | 'rejected';
   steer?:     string;
@@ -63,7 +63,7 @@ export type RemoteMark = {
   at:         number;
 };
 
-// one row of the fleet board
+// one row of the fleet deck
 export type StashMember = {
   sid:          string;
   name:         string;
@@ -84,7 +84,7 @@ export type StashMember = {
   context?:     number;
   model?:       string;
   offPattern:   boolean;
-  // second wind asked of this session from a board, and where it stands
+  // second wind asked of this session from a deck, and where it stands
   wind?:        StashWind;
 };
 
@@ -147,7 +147,7 @@ export type StashTurnRow = {
   windAsked:   number;
 };
 
-// second wind for one session, a store key every board reads: asked from a board, writing once its turn carried the
+// second wind for one session, a store key every deck reads: asked from a deck, writing once its turn carried the
 // note, refreshing once it named its handoff, cancelled when a second press took it back after the note went out
 export type StashWind = {
   state:
@@ -195,7 +195,7 @@ export type StashView = {
   isWatched:      boolean;
   // this session's 🍃 second wind auto, as it reads after the coordinator's overrides
   isAutoWind?:    boolean;
-  isBoardOpen:    boolean;
+  isDeckOpen:     boolean;
   // this session's own second wind, for the band's button
   wind?:          StashWind[ 'state' ];
   // the settings view: open in this session, and each part's switch as every session reads it (a missing key is shown)
@@ -203,20 +203,20 @@ export type StashView = {
   shown:          Record<string, boolean>;
 };
 
-// what only the board pane draws, kept apart from the band's view: its clock moves every poll, and a band that read it
+// what only the deck pane draws, kept apart from the band's view: its clock moves every poll, and a band that read it
 // would redraw — rebuilding the bars' svg (FRM-354)
-export type StashBoardView = {
+export type StashDeckView = {
   members?:     StashMember[];
   isColour:     boolean;
   // the ctx meter drawn as a ring (C), else the % with a bar under it (B)
   isRing:       boolean;
   // what leads a look ask and a test ask, his words in herdr's settings or the built-in ones
   kindEmoji?:   KindEmoji;
-  // the poll's clock, so the board's «busy 3m» spans move on their own
+  // the poll's clock, so the deck's «busy 3m» spans move on their own
   at:           number;
-  // clio's board only: each dev-mods probe past its probe, «<mod> (<session short id>)»
+  // clio's deck only: each dev-mods probe past its probe, «<mod> (<session short id>)»
   staleProbes?: string[];
-  // each kept steer by its box's key, so the board offers it back beside that box
+  // each kept steer by its box's key, so the deck offers it back beside that box
   keptSteers?:  Record<string, string[]>;
 };
 
@@ -272,11 +272,11 @@ export type OrbitAsk = AskOrigin & {
   isResolved?:  boolean;
   // when a mark came in from herdr, for x-mod-guard alone, until a turn takes it
   markedAt?:    number;
-  // when the ask went up, and when he last pressed it on either board, a press that took his mark back too: gone with a
+  // when the ask went up, and when he last pressed it on either deck, a press that took his mark back too: gone with a
   // new round or the turn that answered it
   openedAt?:    number;
   pressedAt?:   number;
-  // when he last changed its steer on either board: a queued prompt that carried the old one is not its answer
+  // when he last changed its steer on either deck: a queued prompt that carried the old one is not its answer
   steeredAt?:   number;
   // the mark came from herdr's ticks file, which any agent can write: its turn reads it labelled, to weigh (FRM-552)
   isHerdrMark?: boolean;
@@ -305,7 +305,7 @@ export type StashField = {
   gen?:        number;
   pending?:    string;
   base?:       string;
-  // a replay the store refused three times: tried no more, offered back on the board (dima's o123)
+  // a replay the store refused three times: tried no more, offered back on the deck (dima's o123)
   keptSteers?: string[];
   // what the store held of his typing as the desktop's view left: a newer steer at his return offers it back (FRM-531)
   left?:       string;
@@ -389,7 +389,7 @@ export type StashOrbit = {
   queue?: { n: number; text: string; at?: 'in' | 'out' }[];
 };
 
-// the session's phases: its next moves, the turn count they were set at, and what dima did to them on the board — a
+// the session's phases: its next moves, the turn count they were set at, and what dima did to them on the deck — a
 // reorder, a tick on the order, his steer — for the next turn or tool call to take (o84)
 export type StashPlan = {
   lines:    string[];
@@ -399,7 +399,7 @@ export type StashPlan = {
   steer?:   string;
 };
 
-// 🛼 glide (FRM-385): one live lane of the fleet, kept in one shelf file every board reads and only clio writes;
+// 🛼 glide (FRM-385): one live lane of the fleet, kept in one shelf file every deck reads and only clio writes;
 // ≤5 plain steps, the pointer and what moved it; done steps stay listed
 export type LaneItem = { text: string; ticket?: string; isDone: boolean };
 export type LaneRole = 'codie' | 'sixth-sense';
@@ -421,7 +421,7 @@ export type StashLane = {
   tickedAt?:     number;
   // the step we are on; items.length once every step is done
   current:       number;
-  // the ticked steps, derived at each write of the shelf file: the deck draws done of all
+  // the ticked steps, derived at each write of the shelf file: herdr's deck draws done of all
   done?:         number;
   // clio's orbit turn count when the pointer or a done flag last moved
   movedAt:       number;
@@ -430,7 +430,7 @@ export type StashLane = {
   members:       Partial<Record<LaneRole, string>>;
   // the session id each link was given, followed through its /clears: a rename after the link keeps the member
   linkedIds?:    Partial<Record<LaneRole, string>>;
-  // the board's view only: each member's session id now, resolved from its name at every draw
+  // the deck's view only: each member's session id now, resolved from its name at every draw
   memberSids?:   Partial<Record<LaneRole, string>>;
   // dima's steer on the current step: a draft until his take, then it joins clio's next prompt or running turn once
   steer?:        string;
@@ -451,10 +451,10 @@ declare module 'claude-code' {
     'x-mod-stash': {
       // the «guard verdicts» knob, mirrored for x-mod-guard to read: true drops its notes, never a refusal
       'guard-silent': boolean;
-      // speak is reading aloud and not paused: the board's play button reads pause (dima, 15:51)
+      // speak is reading aloud and not paused: the deck's play button reads pause (dima, 15:51)
       speaking:       boolean;
       view:           StashView;
-      board:          StashBoardView;
+      deck:           StashDeckView;
       turn:           StashTurn;
       meter:          StashMeter;
       // epoch ms of the last main turn end
@@ -472,14 +472,14 @@ declare module 'claude-code' {
       lanes:          StashLane[];
       // each linked member's open asks, by session id
       laneAsks:       Record<string, PublishedAsk[]>;
-      // each live clio's own orbit asks that wait on dima, for the board's top strip
+      // each live clio's own orbit asks that wait on dima, for the deck's top strip
       clioAsks: {
         isSelf: boolean;
         n:      number;
         name:   string;
         sid:    string;
       }[];
-      // the board's cards folded to their head row, by card: sessions, orbit, phases
+      // the deck's cards folded to their head row, by card: sessions, orbit, phases
       folds:   Record<string, boolean>;
       // dima's ticks, newest last; any plugin reads them, only this mod's press handler writes them
       ticks:   StashTick[];

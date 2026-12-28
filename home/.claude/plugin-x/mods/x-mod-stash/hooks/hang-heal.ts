@@ -1,5 +1,5 @@
 // 🩺 hang-heal's events delivered (FRM-696 slice A): x's watcher writes them to the shelf, each clio reads the ones it
-// hears from its own cursor, and dima's become orbit alarms on the main clio's board. behind the watcher's `deliver`
+// hears from its own cursor, and dima's become orbit alarms on the main clio's deck. behind the watcher's `deliver`
 // switch, so nothing reaches a session before the cutover
 
 import type { EngineInterface } from 'claude-code';

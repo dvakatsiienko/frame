@@ -2,8 +2,8 @@ import type { FsEntry, On } from 'claude-code';
 
 import {
   band,
-  board,
   colourTexts,
+  deck,
   fleet,
   GONE,
   HERE,
@@ -15,13 +15,13 @@ import {
   row,
   rowsBySid,
   stop,
-} from './board-world.ts';
+} from './deck-world.ts';
 import { slowPoll } from './poll-skip.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
 
 test('every name is bold text, and a row holds no control', async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const [ name, doors ] = await Promise.all([
     ui.find({ text: '🦉 clio (here)', type: 'Text' }),
     ui.findAll({ type: 'Button' }),
@@ -34,7 +34,7 @@ test('every name is bold text, and a row holds no control', async ($, on) => {
 
 test('the sessions head reads its count and a bold busy on the right', async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const busy = await ui.find({ text: /^\d+ busy$/, type: 'Text' });
   expect([
     (await ui.find({ text: /on this mac · \d+ busy$/, type: 'Text' }))?.text,
@@ -42,9 +42,9 @@ test('the sessions head reads its count and a bold busy on the right', async ($,
   ]).toEqual([ expect.stringMatching(/^\d+ on this mac · \d+ busy$/), true ]);
 });
 
-test('the coordinator is pinned to the top of the board', async ($, on) => {
+test('the coordinator is pinned to the top of the deck', async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const order = (await ui.findAll({ type: 'Box' }))
     .filter((n) => n.key?.startsWith('m:'))
     .map((n) => n.key);
@@ -68,7 +68,7 @@ test("the coordinator's adviser is pinned second, above a codie whose name only 
 
 test("the coordinator's adviser's name is bold, like the coordinator's", async ($, on) => {
   fleet(on, {}, { alive: [ 1, 2, 3 ], patch: { 3: { name: '🐦 ⬛ crow' } } });
-  const ui = await board($);
+  const ui = await deck($);
   const name = (await ui.findAll({ type: 'Text' })).find((t) =>
     (t.text ?? '').endsWith(' crow'),
   );
@@ -136,7 +136,7 @@ test('a session whose project folder is missing keeps its row', async ($, on) =>
 
 test('every row draws the same fact columns, empty ones included', async ($, on) => {
   fleet(on, { [ `context:${ HERE }` ]: 43 });
-  const ui = await board($);
+  const ui = await deck($);
   const widths = (await ui.findAll({ type: 'Box' }))
     .map((n) => n.props.width)
     .filter((w) => w !== undefined);
@@ -161,7 +161,7 @@ test('an idle session reads 💤 with its time, no word', async ($, on) => {
 test('a member that starts a turn changes its row within a few seconds', async ($, on) => {
   const patch: Record<number, Record<string, unknown>> = {};
   const { clock } = fleet(on, {}, { patch });
-  const ui = await board($);
+  const ui = await deck($);
   const rowText = async () =>
     (await ui.findAll({ type: 'Box' })).find((n) => n.key === `m:${ PEER }`)
       ?.text;
@@ -185,9 +185,9 @@ for (const [ status, emoji ] of [
     expect(await row($, PEER)).toContain(emoji);
   });
 
-test("an open board's span moves when its minute turns", async ($, on) => {
+test("an open deck's span moves when its minute turns", async ($, on) => {
   const f = fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   await f.clock.advance(60_000);
   const peer = (await ui.findAll({ type: 'Box' })).find(
     (n) => n.key === `m:${ PEER }`,
@@ -285,13 +285,13 @@ test("a reply's 🔭 line shows on its session's row", async ($, on) => {
     $,
     'shipped.\n\n➡️ next\n\n🔭 waiting on [🧪 #70](https://github.com/x/y/pull/70) — the pr watcher wakes me',
   );
-  const ui = await board($);
+  const ui = await deck($);
   expect((await ui.find({ text: /^🔭/, type: 'Text' }))?.text).toBe(
     '🔭 waiting on 🧪 #70 — the pr watcher wakes me',
   );
 });
 
-test('with several waits the board row names every one by its own description', async ($, on) => {
+test('with several waits the deck row names every one by its own description', async ($, on) => {
   fleet(on);
   const task = (id: string, description: string) => ({
     description,
@@ -329,7 +329,7 @@ test("a keep-hot ping's reply keeps what the session waits on", async ($, on) =>
 test("the wait sits on a second line under the name, never on the name's line", async ($, on) => {
   fleet(on);
   await stop($, 'done.\n\n🔭 waiting on ci — a ping');
-  const ui = await board($);
+  const ui = await deck($);
   const nameSide = (await ui.findAll({ type: 'Box' })).find(
     (b) => b.props.overflow === 'hidden' && b.text?.includes('🦉 clio (here)'),
   );
@@ -357,7 +357,7 @@ test("crow's tip line carries speak's buttons, reading the tip", async ($, on) =
       },
     },
   );
-  const ui = await board($);
+  const ui = await deck($);
   const keys = (await ui.findAll({ type: 'Button' })).map((b) => b.key);
   expect(
     [ 'read', 'pause', 'stop' ].every((w) =>
@@ -381,7 +381,7 @@ test("crow's line leads with read and pause, and stop closes it (dima, 18:29)", 
       },
     },
   );
-  const ui = await board($);
+  const ui = await deck($);
   const row =
     (await ui.find({ key: 'm:c3c3c3c3-crow', type: 'Box' }))?.text ?? '';
   const at = (s: string) => row.indexOf(s);
@@ -392,7 +392,7 @@ test("crow's line leads with read and pause, and stop closes it (dima, 18:29)", 
   ]).toEqual([ true, true, true ]);
 });
 
-test('asks over a day old are not counted on the board', async ($, on) => {
+test('asks over a day old are not counted on the deck', async ($, on) => {
   fleet(on, {
     [ `asks:${ PEER }` ]: { asks: [ 'a' ], at: NOW - 25 * 60 * MIN, label: 'x' },
   });
@@ -410,7 +410,7 @@ test("a row's 🪐 n reads bold amber while it holds asks, dim at 0", async ($, 
   fleet(on, {
     [ `asks:${ PEER }` ]: { asks: [ 'a', 'b' ], at: NOW, label: 'frame' },
   });
-  const ui = await board($);
+  const ui = await deck($);
   const count = async (text: string) => {
     const t = await ui.find({ text, type: 'Text' });
 
@@ -429,7 +429,7 @@ test("a row shows its session's context fill", async ($, on) => {
     context:    { percent: 43, tokens: 430_000, window: 1_000_000 },
     rateLimits: [],
   });
-  const ui = await board($);
+  const ui = await deck($);
   const pill = (await ui.findAll({ type: 'Svg' })).find(
     (n) => n.props.alt === 'ctx 43%',
   );
@@ -440,10 +440,10 @@ test("a row shows its session's context fill", async ($, on) => {
   ]).toEqual([ 'Svg', 'ctx 43%', true ]);
 });
 
-// the 9-cell fact columns on the whole board: each row's state, plus its ticket column when one is drawn
+// the 9-cell fact columns on the whole deck: each row's state, plus its ticket column when one is drawn
 // the ticket column is the one 9 cells wide, now the state column sizes to its times
 async function nineCellColumns($: Engine) {
-  const ui = await board($);
+  const ui = await deck($);
 
   return (await ui.findAll({ type: 'Box' })).filter((b) => b.props.width === 9)
     .length;
@@ -465,7 +465,7 @@ test("a row's wait sits in one clipped row, never wrapping to a second", async (
     $,
     'done.\n\n🔭 waiting on a very long description of what this session waits on',
   );
-  const ui = await board($);
+  const ui = await deck($);
   const wait = (await ui.findAll({ type: 'Box' })).find(
     (b) => b.props.height === 1 && b.text?.startsWith('🔭'),
   );
@@ -474,7 +474,7 @@ test("a row's wait sits in one clipped row, never wrapping to a second", async (
 
 test("a row links the ticket in its session's name", async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const link = await ui.find({ type: 'Link' });
   expect(link?.props.href).toBe('https://linear.app/x-com/issue/FRM-1');
 });
@@ -592,12 +592,12 @@ test("no other session's row carries her tip", async ($, on) => {
 });
 
 // cc's registry keeps «🐦‍⬛ crow» with its zero-width joiner turned into a space
-test("crow's black bird keeps its joiner on the board", async ($, on) => {
+test("crow's black bird keeps its joiner on the deck", async ($, on) => {
   fleet(on, {}, { patch: { 2: { name: '\u{1F426} \u{2B1B} crow' } } });
   expect(await row($, PEER)).toContain('\u{1F426}\u{200D}\u{2B1B} crow');
 });
 
-test('the board marks a background session named off the fleet pattern', async ($, on) => {
+test('the deck marks a background session named off the fleet pattern', async ($, on) => {
   fleet(
     on,
     {},
@@ -614,19 +614,19 @@ test('the board marks a background session named off the fleet pattern', async (
   ]);
 });
 
-test('🚦 in the row opens a closed board', async ($, on) => {
-  fleet(on, {}, { isBoardOpen: false });
+test('🚦 in the row opens a closed deck', async ($, on) => {
+  fleet(on, {}, { isDeckOpen: false });
   const calls = panes(on, false);
   const ui = await band($);
-  await ui.press({ key: 'board' });
+  await ui.press({ key: 'deck' });
   expect(calls).toEqual([ 'open x-cc-deck' ]);
 });
 
-test('🚦 in the row closes an open board', async ($, on) => {
-  fleet(on, {}, { isBoardOpen: false });
+test('🚦 in the row closes an open deck', async ($, on) => {
+  fleet(on, {}, { isDeckOpen: false });
   const calls = panes(on, true);
   const ui = await band($);
-  await ui.press({ key: 'board' });
+  await ui.press({ key: 'deck' });
   expect(calls).toEqual([ 'close x-cc-deck' ]);
 });
 
@@ -665,7 +665,7 @@ function steps($: Engine, on: On) {
 test("a row shows its session's model on the name's line, its effort as lit cells", async ($, on) => {
   fleet(on);
   await steps($, on)('claude-opus-5-5', 'medium');
-  const ui = await board($);
+  const ui = await deck($);
   const nameSide = (await ui.findAll({ type: 'Box' })).find(
     (b) => b.props.overflow === 'hidden' && b.text?.includes('🦉 clio (here)'),
   );
@@ -683,7 +683,7 @@ test("a row shows its session's model on the name's line, its effort as lit cell
 test('max effort lights all five cells', async ($, on) => {
   fleet(on);
   await steps($, on)('claude-opus-5-5', 'max');
-  const ui = await board($);
+  const ui = await deck($);
   const cells = (await ui.findAll({ type: 'Svg' })).find((n) =>
     String(n.props.alt).startsWith('effort'),
   );
@@ -716,9 +716,9 @@ test("a subagent's model never replaces its session's", async ($, on) => {
   expect(await row($, HERE)).toContain('opus 5.5');
 });
 
-// the colour of the state dot that leads the coordinator's row, the board's first
+// the colour of the state dot that leads the coordinator's row, the deck's first
 async function dotColour($: Engine) {
-  const ui = await board($);
+  const ui = await deck($);
   const dots = await ui.findAll({ text: '●', type: 'Text' });
   const dot = dots[ 0 ];
   if (!dot) return 'no dot';
@@ -726,33 +726,38 @@ async function dotColour($: Engine) {
   return typeof dot.props.color === 'string' ? dot.props.color : 'none';
 }
 
-test('the board draws its state dots without colour by default', async ($, on) => {
+test('the deck draws its state dots without colour by default', async ($, on) => {
   fleet(on);
   expect(await dotColour($)).toBe('none');
 });
 
-// FRM-706 exit 5: the words after `/board` flip nothing; the colour and the breath are 🎛️ knobs alone
-for (const args of [ 'colour', 'breathe' ])
-  test(`/board ${ args } opens the board and flips no knob`, async ($, on) => {
-    const { store } = fleet(on, {}, { isBoardOpen: false });
+// FRM-706 exit 5: the words after `/deck` flip nothing; the colour and the breath are 🎛️ knobs alone
+for (const [ command, args ] of [
+  [ 'deck', '' ],
+  [ 'deck', 'colour' ],
+  [ 'deck', 'breathe' ],
+  [ 'board', '' ],
+] as const)
+  test(`/${ command } ${ args } opens the deck and flips no knob`, async ($, on) => {
+    const { store } = fleet(on, {}, { isDeckOpen: false });
     const calls = panes(on, false);
     on('command.run', () => ({ text: '' }));
     await $.command.run({
       args,
-      command:      'board',
+      command,
       origin:       { kind: 'composer' },
       presentation: { columns: 80, isFullscreen: false },
     });
     expect([
       calls,
-      store.has('board-colour'),
+      store.has('deck-colour'),
       store.has('breath-preview'),
     ]).toEqual([[ 'open x-cc-deck' ], false, false ]);
   });
 
-test('the 🎛️ colour switch reaches the open board at once, never at the next poll', async ($, on) => {
-  fleet(on);
-  const view = await board($);
+test('the 🎛️ colour switch reaches the open deck at once, never at the next poll', async ($, on) => {
+  const { store } = fleet(on);
+  const view = await deck($);
   const dot = async () =>
     (await view.findAll({ text: '●', type: 'Text' }))[ 0 ]?.props.color ?? 'none';
   const before = await dot();
@@ -770,12 +775,27 @@ test('the 🎛️ colour switch reaches the open board at once, never at the nex
     requestId: 'stash-settings',
     surface:   'terminal',
   });
-  await settings.press({ key: 'knob:board-colour' });
+  await settings.press({ key: 'knob:deck-colour' });
   expect([ before, await dot() ]).toEqual([ 'none', expect.stringMatching(/^#/) ]);
+  expect([ store.get('board-colour'), store.get('deck-colour') ]).toEqual([
+    true,
+    true,
+  ]);
 });
 
+// FRM-802: a thread on the version before the rename writes «board-colour» alone, so where they differ it wrote last
+for (const [ kept, isColour ] of [
+  [{ 'board-colour': true }, true ],
+  [{ 'board-colour': true, 'deck-colour': false }, true ],
+  [{ 'board-colour': false, 'deck-colour': true }, false ],
+] as const)
+  test(`the colour kept as ${ JSON.stringify(kept) } reads ${ isColour ? 'on' : 'off' }`, async ($, on) => {
+    fleet(on, kept);
+    expect((await dotColour($)) !== 'none').toBe(isColour);
+  });
+
 test("with colour on, each member's dot wears its own hue", async ($, on) => {
-  fleet(on, { 'board-colour': true });
+  fleet(on, { 'deck-colour': true });
   const dots = (await colourTexts($)).filter((t) => t.text === '●');
   const hues = dots.map((d) => d.color);
   expect([
@@ -786,15 +806,15 @@ test("with colour on, each member's dot wears its own hue", async ($, on) => {
 });
 
 test("with colour on, an idle member's dot is dimmed and a busy one's is not", async ($, on) => {
-  fleet(on, { 'board-colour': true });
+  fleet(on, { 'deck-colour': true });
   const dots = (await colourTexts($)).filter((t) => t.text === '●');
   // clio is pinned first and busy, codie second and idle
   expect(dots.map((d) => d.dim)).toEqual([ false, true ]);
 });
 
-test("every row's ctx meter on the board is one width and prints its own %", async ($, on) => {
+test("every row's ctx meter on the deck is one width and prints its own %", async ($, on) => {
   fleet(on, { [ `context:${ HERE }` ]: 3, [ `context:${ PEER }` ]: 100 });
-  const ui = await board($);
+  const ui = await deck($);
   const meters = (await ui.findAll({ type: 'Svg' })).filter((n) =>
     String(n.props.alt).startsWith('ctx '),
   );
@@ -815,7 +835,7 @@ test("every row's ctx meter on the board is one width and prints its own %", asy
 
 test('the sessions head leads with 🌌, since the tab holds 🚦', async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   expect((await ui.find({ text: /sessions$/, type: 'Text' }))?.text).toBe(
     '🌌 sessions',
   );
@@ -823,7 +843,7 @@ test('the sessions head leads with 🌌, since the tab holds 🚦', async ($, on
 
 test('📁 folds the sessions card to its head row', async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const rows = async () =>
     (await ui.findAll({ type: 'Box' })).filter((n) => n.key?.startsWith('m:'))
       .length;
@@ -834,7 +854,7 @@ test('📁 folds the sessions card to its head row', async ($, on) => {
 
 test("an idle state's time reads bold, as a busy one does", async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const idle = (await ui.findAll({ type: 'Text' })).find(
     (t) => t.text === '12m',
   );
@@ -844,7 +864,7 @@ test("an idle state's time reads bold, as a busy one does", async ($, on) => {
 test("a row's 🔭 line prints only the who bold", async ($, on) => {
   fleet(on);
   await stop($, 'done.\n\n🔭 waiting on ci — a ping');
-  const ui = await board($);
+  const ui = await deck($);
   const bold = (await ui.findAll({ type: 'Text' }))
     .filter((t) => t.props.bold === true)
     .map((t) => t.text);
@@ -860,7 +880,7 @@ test("a row's 🔭 line with several waits is one plain run, so it cuts instead 
     $,
     'done.\n\n🔭 waiting on prompt-audit slice A: the root files; prompt-audit slice B: rules and agents',
   );
-  const ui = await board($);
+  const ui = await deck($);
   const texts = await ui.findAll({ type: 'Text' });
   const line = texts.find((t) => t.text?.startsWith('🔭 waiting on'));
   expect([
@@ -886,9 +906,9 @@ const probes = (sid: string, mods: FsEntry[]) => ({
   [ `${ DEV }/${ sid }` ]: mods,
 });
 const probeRow = async ($: Engine) =>
-  (await (await board($)).find({ text: /^🧪/, type: 'Text' }))?.text;
+  (await (await deck($)).find({ text: /^🧪/, type: 'Text' }))?.text;
 
-test("a probe whose session is gone warns on clio's board", async ($, on) => {
+test("a probe whose session is gone warns on clio's deck", async ($, on) => {
   fleet(
     on,
     {},
@@ -932,7 +952,7 @@ test('a dev-mods folder holding only a file draws no warning', async ($, on) => 
   expect(await probeRow($)).toBeUndefined();
 });
 
-test("a stale probe stays off any board but clio's", async ($, on) => {
+test("a stale probe stays off any deck but clio's", async ($, on) => {
   fleet(
     on,
     {},
@@ -946,7 +966,7 @@ test("a stale probe stays off any board but clio's", async ($, on) => {
 
 test("a row's state emoji sits against its time, both packed left, so every row's emoji lines up (dima, 10-13 16:59)", async ($, on) => {
   fleet(on);
-  const ui = await board($);
+  const ui = await deck($);
   const cell = (await ui.findAll({ type: 'Box' })).find(
     (b) => b.key?.startsWith('state:') && (b.children ?? []).length === 2,
   );
@@ -1037,7 +1057,7 @@ test('a reader found gone is opened fresh at the next read', async ($, on) => {
 
 test('a reader that never answers is dropped at its deadline, and the next read answers', async ($, on) => {
   const w = fleet(on, {}, { reader: { silent: 1 } });
-  const mounted = board($);
+  const mounted = deck($);
   await w.clock.advance(3_000);
   const ui = await mounted;
   await w.clock.advance(60_000);

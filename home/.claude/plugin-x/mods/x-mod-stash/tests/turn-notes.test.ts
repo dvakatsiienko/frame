@@ -11,7 +11,7 @@ import {
 } from './orbit-helpers.ts';
 import {
   add,
-  board,
+  deck,
   endTurn,
   joined,
   orbit,
@@ -245,7 +245,7 @@ test('his text for a tick replaces only the sentence after the fixed prefix', as
     typed({ 'stash.orbit.text.tick': 'heron {n}: close them with {tool}' }),
   );
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'name a bird', 'pelican' ], [ 'name a fish', 'cod' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await ui.press({ key: 'orbit:accepted:o2' });
@@ -326,7 +326,7 @@ test('a prompt that lands mid-turn reads a plan set this turn as set, never as s
 test('a plan untouched for three turns reads stale', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await say($, 'go');
   await orbit($, { lines: [ 'now: a' ], op: 'plan' });
 
@@ -351,7 +351,7 @@ test('a --bg session is never told its old plan is stale', async ($, on) => {
   expect(orbitNote(w)).toEqual([ 'orbit holds 1 open ask (o1).' ]);
 });
 
-// o112: with no board the phases are gone too, so the reminder asks for the plan's next 3 moves under the fence
+// o112: with no deck the phases are gone too, so the reminder asks for the plan's next 3 moves under the fence
 test('with orbit off the reminder asks for «🌔 next:» and the next 3 moves', async ($, on) => {
   const w = world(on);
   await start($);
@@ -376,7 +376,7 @@ test('with orbit off a stale plan is still named', async ($, on) => {
   expect(lastContext(w.contexts)).toMatch(/plan is stale/);
 });
 
-test("a --bg session's no-board reminder asks for no moves and names no stale plan", async ($, on) => {
+test("a --bg session's no-deck reminder asks for no moves and names no stale plan", async ($, on) => {
   const w = bgWorld(on);
   oldPlan(on);
   await start($);
@@ -397,7 +397,7 @@ test('with 🌔 phases switched off, no prompt names phases or the plan', async 
   expect(lines(w)).not.toMatch(/phases|plan/);
 });
 
-test('with 🌔 phases switched off, the no-board reminder asks for no next moves', async ($, on) => {
+test('with 🌔 phases switched off, the no-deck reminder asks for no next moves', async ($, on) => {
   const w = world(on);
   await start($);
   await add($, [ 'push FRM-1', 'yes' ]);
@@ -415,26 +415,26 @@ test('with 🌔 phases switched off, a plan alone brings no orbit reminder', asy
   expect(lines(w)).not.toContain('orbit holds');
 });
 
-const NO_BOARD = /^no board reaches dima/;
+const NO_DECK = /^no deck reaches dima/;
 
-const noBoard = (w: { contexts: string[][] }) =>
-  (w.contexts.at(-1) ?? []).filter((c) => NO_BOARD.test(c));
+const noDeck = (w: { contexts: string[][] }) =>
+  (w.contexts.at(-1) ?? []).filter((c) => NO_DECK.test(c));
 
-test('🪐 orbit switched off puts the no-board reminder on the prompt', async ($, on) => {
+test('🪐 orbit switched off puts the no-deck reminder on the prompt', async ($, on) => {
   const w = world(on);
   await start($);
   await add($, [ 'push FRM-1', 'yes' ]);
   partOff(w, 'stash.orbit');
   await say($, 'hi');
-  expect(noBoard(w)).toEqual([ expect.stringMatching(/\(o1\)/) ]);
+  expect(noDeck(w)).toEqual([ expect.stringMatching(/\(o1\)/) ]);
 });
 
-test('with orbit on, no prompt carries the no-board reminder', async ($, on) => {
+test('with orbit on, no prompt carries the no-deck reminder', async ($, on) => {
   const w = world(on);
   await start($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await say($, 'hi');
-  expect(noBoard(w)).toEqual([]);
+  expect(noDeck(w)).toEqual([]);
 });
 
 /* a mac reboot relaunches every session: its orbit comes back (dima's ✨ wisp, 10-13 16:26: o169 was gone) */

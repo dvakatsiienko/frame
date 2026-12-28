@@ -106,7 +106,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - given an ask in orbit, with or without his steer typed or his tick on it
   - when its thread follows it up: a new text or pick under the same id
   - then its card turns sky blue, 🔁 stands for its emoji and a «🔁 2» pill before its area, the words that changed wear a highlighter, yellow in the light theme and a deep one in the dark (theme key `ask_changed`), the words keeping their own ink and no code-span box around them, and «🔁 you asked: «…»» quotes his steer under the pick; its steer box is empty and it reads open, his old tick gone (W1, W2, W13) (FRM-753)
-  - decision: herdr shows the round, cc's own board keeps its 🆕 (spec G)
+  - decision: herdr shows the round, cc's own deck keeps its 🆕 (spec G)
 - ⬜ look and 🧪 test cards from every thread draw first, as one pinned group (FRM-620 slices 2, 3)
   - given asks in orbit from clio main and wing 1: plain asks, a look card and a 🧪 test card by the `kind` x-mod-stash writes on the ask, never by how its text opens, and a ⚠️ ask
   - then the pinned group leads, every thread's look and test cards in antenna's order, under its thread's one heading, the same as a section's (W63); then clio main's section, its ⚠️ asks first, then its plain asks; then wing 1's (W16, W17, W18)
@@ -154,7 +154,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: no text for a push, the emoji and the taken card's dim are enough (dima, 21 Dec 11:25, after he saw «pushed: …» live)
   - and a push whose thread stands idle 20 s after its line went, the queued line lost to an Esc or a ✕, is a 🍕 again, «could not wake codie: no turn took it» and «try again» under it, every key answering
   - and a push waits for his words from the quill on their way into the same terminal, and they for it, so two lines never type into one prompt; one held past 45 s says so and goes again on «try again», his words back in the quill
-  - and a press from an empty steer box leaves a steer he typed on the cc board as it is; it clears only the one his own last press here brought, a reload or a stopped turn between them included
+  - and a press from an empty steer box leaves a steer he typed on the cc deck as it is; it clears only the one his own last press here brought, a reload or a stopped turn between them included
   - and a thread mid-turn gets it as a quill's push: the running turn's next step reads the tick, the line waits in its queue
   - and a send his next press replaced, or whose ask a turn took meanwhile, goes no more; two pushes into one thread go one after the other
   - and a hold ends when he lets go anywhere in the window; an ask that left or got a new round under his hold takes nothing

@@ -1,7 +1,7 @@
 import { isSeated } from '../hooks/roster.ts';
 import {
   band,
-  board,
+  deck,
   fleet,
   held,
   HERE,
@@ -9,13 +9,13 @@ import {
   NOW,
   PEER,
   rowsBySid,
-} from './board-world.ts';
+} from './deck-world.ts';
 import { type Engine, expect, test } from './shared-boot.ts';
 
-// dima keeps both takes (10-13 17:00): the 🎛️ switch picks the ring (C) or the % with a bar under it (B), every board
+// dima keeps both takes (10-13 17:00): the 🎛️ switch picks the ring (C) or the % with a bar under it (B), every deck
 test('the 🎛️ ctx switch draws the bar instead of the ring, in a narrower column', async ($, on) => {
   fleet(on, { [ `context:${ HERE }` ]: 43, 'ctx-ring': false });
-  const ui = await board($);
+  const ui = await deck($);
   const meter = (await ui.findAll({ type: 'Svg' })).find(
     (n) => n.props.alt === 'ctx 43%',
   );
@@ -30,16 +30,16 @@ test('the 🎛️ ctx switch draws the bar instead of the ring, in a narrower co
 
 test('the ring is the default ctx meter', async ($, on) => {
   fleet(on, { [ `context:${ HERE }` ]: 43 });
-  const ui = await board($);
+  const ui = await deck($);
   const meter = (await ui.findAll({ type: 'Svg' })).find(
     (n) => n.props.alt === 'ctx 43%',
   );
   expect(String(meter?.props.source).includes('<circle')).toBe(true);
 });
 
-test("the 🎛️ ctx switch, pressed in settings, turns the open board's ring into the bar at once", async ($, on) => {
+test("the 🎛️ ctx switch, pressed in settings, turns the open deck's ring into the bar at once", async ($, on) => {
   fleet(on, { [ `context:${ HERE }` ]: 43 });
-  const view = await board($);
+  const view = await deck($);
   const isRing = async () =>
     String(
       (await view.findAll({ type: 'Svg' })).find(
@@ -67,10 +67,7 @@ test("the 🎛️ ctx switch, pressed in settings, turns the open board's ring i
 
 /* 🔥 keep-hot chip (FRM-499): every row, a --bg member's included, writes or deletes that session's `hot:<id>` */
 
-const hotChip = async (
-  view: Awaited<ReturnType<typeof board>>,
-  sid: string,
-) => {
+const hotChip = async (view: Awaited<ReturnType<typeof deck>>, sid: string) => {
   const chip = await view.find({ key: `hot:${ sid }`, type: 'Button' });
 
   return chip && (chip.props.variant === 'secondary' ? 'on' : 'off');
@@ -79,7 +76,7 @@ const hotChip = async (
 // dima's 20:41 shots: on and off read alike as a faint dim; the chip now draws as the band's own 🔥 toggle
 test("a row's 🔥 chip draws as the band's toggle: filled when on, plain when off", async ($, on) => {
   fleet(on, {}, { bg: [ 2 ] });
-  const view = await board($);
+  const view = await deck($);
   const look = async () => {
     const chip = await view.find({ key: `hot:${ PEER }`, type: 'Button' });
 
@@ -99,7 +96,7 @@ test("a row's 🔥 chip draws as the band's toggle: filled when on, plain when o
 
 test("a row's 🔥 chip carries no hover card: in a pane it wraps over its neighbours", async ($, on) => {
   fleet(on, {}, { bg: [ 2 ] });
-  const view = await board($);
+  const view = await deck($);
   expect(
     await view.find({ key: `tip:hot:${ PEER }`, type: 'Box' }),
   ).toBeUndefined();
@@ -107,7 +104,7 @@ test("a row's 🔥 chip carries no hover card: in a pane it wraps over its neigh
 
 test("a --bg member's 🔥 chip writes its key and draws on", async ($, on) => {
   const f = fleet(on, {}, { bg: [ 2 ] });
-  const view = await board($);
+  const view = await deck($);
   const before = await hotChip(view, PEER);
   await view.press({ key: `hot:${ PEER }` });
   expect([
@@ -119,7 +116,7 @@ test("a --bg member's 🔥 chip writes its key and draws on", async ($, on) => {
 
 test('a second press on the 🔥 chip writes off and draws off', async ($, on) => {
   const f = fleet(on, {}, { bg: [ 2 ] });
-  const view = await board($);
+  const view = await deck($);
   await view.press({ key: `hot:${ PEER }` });
   await view.press({ key: `hot:${ PEER }` });
   expect([ f.store.get(`hot:${ PEER }`), await hotChip(view, PEER) ]).toEqual([
@@ -130,7 +127,7 @@ test('a second press on the 🔥 chip writes off and draws off', async ($, on) =
 
 test("a session's own row chip and its band's 🔥 show one state, whichever is flipped", async ($, on) => {
   fleet(on, {}, { threads: [{ sessionId: HERE }] });
-  const view = await board($);
+  const view = await deck($);
   const strip = await band($);
   const bandHot = async () =>
     (await strip.findAll({ type: 'Button' })).find((n) => n.key === 'hot')
@@ -150,13 +147,13 @@ test("a session's own row chip and its band's 🔥 show one state, whichever is 
 /* 🐦‍🔥 second wind (todo 16): a button beside every row's ctx meter asks that session to refresh at a good stop */
 
 const windButton = async (
-  view: Awaited<ReturnType<typeof board>>,
+  view: Awaited<ReturnType<typeof deck>>,
   sid: string,
 ) => (await view.find({ key: `wind:${ sid }`, type: 'Button' }))?.text;
 
 test('every row draws the 🐦‍🔥 button, its own included', async ($, on) => {
   fleet(on);
-  const view = await board($);
+  const view = await deck($);
   expect([ await windButton(view, HERE), await windButton(view, PEER) ]).toEqual([
     '🐦‍🔥',
     '🐦‍🔥',
@@ -165,7 +162,7 @@ test('every row draws the 🐦‍🔥 button, its own included', async ($, on) =
 
 test('a press asks that session: the button and the line under its row say so', async ($, on) => {
   fleet(on);
-  const view = await board($);
+  const view = await deck($);
   await view.press({ key: `wind:${ PEER }` });
   expect([
     await windButton(view, PEER),
@@ -180,7 +177,7 @@ test('a press asks that session: the button and the line under its row say so', 
 
 test('a second press before the note went out takes the ask back, unseen', async ($, on) => {
   fleet(on);
-  const view = await board($);
+  const view = await deck($);
   await view.press({ key: `wind:${ PEER }` });
   await view.press({ key: `wind:${ PEER }` });
   expect([
@@ -194,7 +191,7 @@ test('a press after the note went out cancels, and a third asks again', async ($
     [ `wind:${ PEER }` ]: { at: NOW, state: 'writing' },
   };
   fleet(on, store);
-  const view = await board($);
+  const view = await deck($);
   const said = async () =>
     (await view.find({ text: /second wind:/, type: 'Text' }))?.text;
   await view.press({ key: `wind:${ PEER }` });
@@ -218,7 +215,7 @@ test('a wind stopped on a handoff that left the store says so, never «still in 
     },
   };
   fleet(on, store);
-  const view = await board($);
+  const view = await deck($);
   expect(
     (await view.find({ text: /second wind:/, type: 'Text' }))?.text,
   ).toEqual(expect.stringContaining('stopped, its handoff left the store'));
@@ -229,7 +226,7 @@ test('a press while the session compacts changes nothing', async ($, on) => {
     [ `wind:${ PEER }` ]: { at: NOW, slug: 'x-1', state: 'refreshing' },
   };
   fleet(on, store);
-  const view = await board($);
+  const view = await deck($);
   await view.press({ key: `wind:${ PEER }` });
   expect(await windButton(view, PEER)).toBe('🌀');
 });
@@ -239,16 +236,16 @@ test('🐦‍🔥 second wind switched off draws no button and no line', async (
     shown:                { 'stash.second-wind': false },
     [ `wind:${ PEER }` ]: { at: NOW, state: 'asked' },
   });
-  const view = await board($);
+  const view = await deck($);
   expect([
     await windButton(view, PEER),
     await view.find({ text: /second wind:/, type: 'Text' }),
   ]).toEqual([ undefined, undefined ]);
 });
 
-test("the state column is as wide as the board's longest time, never a fixed 9", async ($, on) => {
+test("the state column is as wide as the deck's longest time, never a fixed 9", async ($, on) => {
   fleet(on);
-  const view = await board($);
+  const view = await deck($);
   const widths = (await view.findAll({ type: 'Box' }))
     .filter((n) => n.key?.startsWith('state:'))
     .map((n) => n.props.width);
@@ -274,7 +271,7 @@ const settingsPane = ($: Engine) =>
 
 test('the ctx meter type is two buttons, one lit; pressing the lit one changes nothing', async ($, on) => {
   fleet(on);
-  await board($);
+  await deck($);
   const settings = await settingsPane($);
   const lit = async () =>
     (await settings.findAll({ type: 'Button' }))
@@ -295,7 +292,7 @@ test('the ctx meter type is two buttons, one lit; pressing the lit one changes n
 
 test('the state column keeps a cell of air after the ctx meter on the desktop', async ($, on) => {
   fleet(on);
-  const view = await board($);
+  const view = await deck($);
   const margins = (await view.findAll({ type: 'Box' }))
     .filter((n) => n.key?.startsWith('state:'))
     .map((n) => n.props.marginLeft);
@@ -318,7 +315,7 @@ test('🤫 n opens the held pings: sender, age, first line', async ($, on) => {
   fleet(on, {
     [ `quiet-held:${ HERE }` ]: [ held('🔎 sixth sense', 'round 2 clean', 3) ],
   });
-  const ui = await board($);
+  const ui = await deck($);
   const closed = (await ui.findAll({ type: 'Text' })).some((t) =>
     t.text?.includes('round 2 clean'),
   );
@@ -338,7 +335,7 @@ test('a held message of many lines draws its first line in the row', async ($, o
       held('🔎 sixth sense', 'round 2 clean\nthe detail', 3),
     ],
   });
-  const ui = await board($);
+  const ui = await deck($);
   await ui.press({ key: `fold:quiet:${ HERE }` });
   expect(
     (await ui.findAll({ type: 'Text' })).find((t) =>
@@ -356,7 +353,7 @@ const heldFor = (ms: number) => ({
 
 test('a held ping past the wait + 2 min turns the 🤫 n red', async ($, on) => {
   fleet(on, heldFor(13 * MIN));
-  const badge = await (await board($)).find({ text: '🤫 1', type: 'Text' });
+  const badge = await (await deck($)).find({ text: '🤫 1', type: 'Text' });
   expect(badge?.props.color).toBe('error');
 });
 
@@ -371,12 +368,12 @@ test('a chair comes from a role, never a name', () => {
 
 test('a held ping inside the wait + 2 min keeps the 🤫 n plain', async ($, on) => {
   fleet(on, heldFor(11 * MIN));
-  const badge = await (await board($)).find({ text: '🤫 1', type: 'Text' });
+  const badge = await (await deck($)).find({ text: '🤫 1', type: 'Text' });
   expect(badge?.props.color).toBeUndefined();
 });
 
-// FRM-429 exit 2 (dima's o56): no quiet-comms card draws on any board; held pings stay in the store
-test('no quiet-comms card draws on clio’s board, with pings held', async ($, on) => {
+// FRM-429 exit 2 (dima's o56): no quiet-comms card draws on any deck; held pings stay in the store
+test('no quiet-comms card draws on clio’s deck, with pings held', async ($, on) => {
   fleet(
     on,
     {
@@ -386,15 +383,15 @@ test('no quiet-comms card draws on clio’s board, with pings held', async ($, o
     },
     { isOwner: true },
   );
-  const ui = await board($);
+  const ui = await deck($);
   expect([
     await ui.find({ key: 'quiet:card', type: 'Box' }),
     await ui.find({ text: /quiet comms/, type: 'Text' }),
   ]).toEqual([ undefined, undefined ]);
 });
 
-// FRM-703 H10, exit 7: an open board's tick asked the registry 2–3 times, each a dir list, a read per session and a `ps`
-test('an open board reads the session registry once a tick', async ($, on) => {
+// FRM-703 H10, exit 7: an open deck's tick asked the registry 2–3 times, each a dir list, a read per session and a `ps`
+test('an open deck reads the session registry once a tick', async ($, on) => {
   const lists: number[] = [];
   on('fs.list', (_$, e, next) => {
     if (e.path.endsWith('/.claude/sessions')) lists.push(1);
@@ -402,7 +399,7 @@ test('an open board reads the session registry once a tick', async ($, on) => {
     return next(e);
   });
   const { clock } = fleet(on, {}, { isOwner: true });
-  await board($);
+  await deck($);
   const was = lists.length;
   await clock.advance(4000);
   expect(lists.length - was).toBe(1);

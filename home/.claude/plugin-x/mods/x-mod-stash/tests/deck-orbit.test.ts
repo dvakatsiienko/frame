@@ -6,8 +6,8 @@ import { addLinked, hrefs, typed } from './orbit-helpers.ts';
 import {
   add,
   asksShown,
-  type Board,
-  board,
+  type Deck,
+  deck,
   orbit,
   say,
   SID,
@@ -24,7 +24,7 @@ const origin = (who: string, rest: Record<string, string> = {}) => ({
 test('asks the tool adds list in orbit oldest first, each by its id', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ], [ 'trash the old probe', 'yes' ]);
   await add($, [ 'rename the band', 'later' ]);
   expect(await asksShown(ui)).toEqual([ 'o1', 'o2', 'o3' ]);
@@ -33,7 +33,7 @@ test('asks the tool adds list in orbit oldest first, each by its id', async ($, 
 test("an ask's row reads its text and clio's pick", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push the branch to main', 'yes, now' ]);
   expect((await ui.find({ key: 'orbit:ask:o1', type: 'Box' }))?.text).toContain(
     'push the branch to main➡️ yes, now',
@@ -43,7 +43,7 @@ test("an ask's row reads its text and clio's pick", async ($, on) => {
 test('orbit is a card headed «🪐 orbit» with no count, and its check-all is a bare ✅', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'a one', 'x' ], [ 'a two', 'y' ]);
   const card = await ui.find({ key: 'orbit', type: 'Box' });
   expect([
@@ -56,7 +56,7 @@ test('orbit is a card headed «🪐 orbit» with no count, and its check-all is 
 test('each ask is a card of its own', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'a one', 'x' ]);
   expect(
     (await ui.find({ key: 'orbit:ask:o1', type: 'Box' }))?.props.borderStyle,
@@ -66,7 +66,7 @@ test('each ask is a card of its own', async ($, on) => {
 test('a joined ask keeps its buttons but no steer field while the turn runs', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await ui.input({ key: 'orbit:steer:o1', text: 'after ci' });
@@ -84,7 +84,7 @@ test('a joined ask keeps its buttons but no steer field while the turn runs', as
 test("a joined ask's held button reads 🔓, and a press changes nothing", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   await say($, 'go');
@@ -98,7 +98,7 @@ test("a joined ask's held button reads 🔓, and a press changes nothing", async
 test('a held mark swaps its emoji for ✅, and only one of the two holds it', async ($, on) => {
   const w = world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   const look = async () =>
     Promise.all(
@@ -124,7 +124,7 @@ test('a held mark swaps its emoji for ✅, and only one of the two holds it', as
 test('a resolved ask reads its closing word on a line of its own under it', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await orbit($, { ids: [ 'o1' ], op: 'resolve', words: { o1: 'landed' } });
   const box = await ui.find({ key: 'orbit:ask:o1', type: 'Box' });
@@ -137,7 +137,7 @@ test('a resolved ask reads its closing word on a line of its own under it', asyn
 test('the orbit card is bordered a soft grey on the desktop', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'a one', 'x' ]);
   expect(
     (await ui.find({ key: 'orbit', type: 'Box' }))?.props.borderColor,
@@ -147,7 +147,7 @@ test('the orbit card is bordered a soft grey on the desktop', async ($, on) => {
 test('🔁 replay reads ✅ replay at once', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:rejected:o1' });
   expect((await ui.find({ key: 'orbit:rejected:o1' }))?.text).toBe('✅ replay');
@@ -156,7 +156,7 @@ test('🔁 replay reads ✅ replay at once', async ($, on) => {
 test("an ask's pick is drawn bold", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes, after ci' ]);
   // the pick is its own nested Text; ui.find would return the line around it first
   expect(
@@ -168,7 +168,7 @@ test("an ask's pick is drawn bold", async ($, on) => {
 test('an ask answered this turn leads its line with 👀 until the turn ends', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await say($, 'go');
   await orbit($, { ids: [ 'o1' ], op: 'resolve' });
@@ -186,7 +186,7 @@ test('look asks draw first, then test asks, then the rest, each led by its emoji
     }),
   );
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add(
     $,
     [ 'a plain one', 'x' ],
@@ -214,7 +214,7 @@ test('look asks draw first, then test asks, then the rest, each led by its emoji
 test('a look ask answered this turn leads with ✅, never 👀', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'look: the card', 'x' ]);
   await say($, 'go');
   const read = async () =>
@@ -230,13 +230,13 @@ test('a look ask answered this turn leads with ✅, never 👀', async ($, on) =
 test('a ticket id in an ask opens its linear page', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'close FRM-381 after the sixth sense', 'yes' ]);
   expect(await hrefs(ui)).toContain('https://linear.app/x-com/issue/FRM-381');
 });
 
-// the 🎛️ board parts (FRM-391 batch 3): each drawn by default, gone when its switch is off
-const BOARD_PARTS: [string, (ui: Board) => Promise<boolean>][] = [
+// the 🎛️ deck parts (FRM-391 batch 3): each drawn by default, gone when its switch is off
+const DECK_PARTS: [string, (ui: Deck) => Promise<boolean>][] = [
   [
     'stash.orbit',
     async (ui) => (await ui.find({ key: 'orbit', type: 'Box' })) !== undefined,
@@ -252,21 +252,21 @@ const BOARD_PARTS: [string, (ui: Board) => Promise<boolean>][] = [
   ],
 ];
 
-for (const [ part, drawn ] of BOARD_PARTS)
-  test(`the ${ part } switch hides its part of the board`, async ($, on) => {
+for (const [ part, drawn ] of DECK_PARTS)
+  test(`the ${ part } switch hides its part of the deck`, async ($, on) => {
     world(on).store.set('shown', { [ part ]: false });
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'push FRM-1', 'yes' ]);
     await orbit($, { lines: [ 'now: a' ], op: 'plan' });
     expect(await drawn(ui)).toBe(false);
   });
 
-for (const [ part, drawn ] of BOARD_PARTS)
+for (const [ part, drawn ] of DECK_PARTS)
   test(`the ${ part } part draws while its switch is on`, async ($, on) => {
     world(on);
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'push FRM-1', 'yes' ]);
     await orbit($, { lines: [ 'now: a' ], op: 'plan' });
     expect(await drawn(ui)).toBe(true);
@@ -280,7 +280,7 @@ for (const [ card, body ] of [
   test(`📁 folds the ${ card } card to its head and a second press opens it`, async ($, on) => {
     world(on);
     await start($);
-    const ui = await board($);
+    const ui = await deck($);
     await add($, [ 'push FRM-1', 'yes' ]);
     await orbit($, { lines: [ 'now: a' ], op: 'plan' });
     const drawn = async () => (await ui.find(body)) !== undefined;
@@ -294,7 +294,7 @@ for (const [ card, body ] of [
 test("orbit's head ends ✅ then 📁, at the far right", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   const head = (await ui.findAll({ type: 'Button' }))
     .map((b) => b.key)
@@ -305,7 +305,7 @@ test("orbit's head ends ✅ then 📁, at the far right", async ($, on) => {
 test('the fold button reads 📂 while its card is open and 📁 while folded', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   const glyph = async () => (await ui.find({ key: 'fold:orbit' }))?.text;
   const open = await glyph();
@@ -316,7 +316,7 @@ test('the fold button reads 📂 while its card is open and 📁 while folded', 
 test("an ask's https link draws as a link to that url", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await addLinked($, 'https://github.com/x/y/pull/7');
   expect(
     (await ui.find({ text: '🔗 github.com', type: 'Link' }))?.props.href,
@@ -327,7 +327,7 @@ test("an ask's https link draws as a link to that url", async ($, on) => {
 test("a follow changes an ask's link, and a link in its body draws as one", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await addLinked($, 'https://old.dev/a');
   const follow = (link: string) =>
     orbit($, {
@@ -366,7 +366,7 @@ test("an ask's file link opens through open, its ~ the home dir", async ($, on) 
     return processAnswer('');
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await addLinked($, '~/frame/.scratch/catch/kinds.md');
   const label = (await ui.find({ key: 'ask:link:o1', type: 'Button' }))?.text;
   await ui.press({ key: 'ask:link:o1' });
@@ -392,7 +392,7 @@ test("an ask's file link may hold spaces, as an iCloud vault path does", async (
   world(on);
   const runs = openRuns(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await addLinked(
     $,
     '~/Library/Mobile Documents/iCloud~md~obsidian/Documents/vault/_hq/the inbox.md',
@@ -412,7 +412,7 @@ test("an ask's obsidian:// link opens through open, labelled by its note", async
   world(on);
   const runs = openRuns(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const url = 'obsidian://open?vault=vault&file=_hq%2Finbox';
   await addLinked($, url);
   const label = (await ui.find({ key: 'ask:link:o1', type: 'Button' }))?.text;
@@ -426,7 +426,7 @@ test("an ask's obsidian:// link opens through open, labelled by its note", async
 test('an obsidian:// link with a stray % still draws, labelled by the raw note', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await addLinked($, 'obsidian://open?vault=v&file=100%');
   expect((await ui.find({ key: 'ask:link:o1', type: 'Button' }))?.text).toBe(
     '🔗 100%',
@@ -436,7 +436,7 @@ test('an obsidian:// link with a stray % still draws, labelled by the raw note',
 test('a tick reads ✅ tick at once', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await add($, [ 'push FRM-1', 'yes' ]);
   await ui.press({ key: 'orbit:accepted:o1' });
   expect((await ui.find({ key: 'orbit:accepted:o1' }))?.text).toBe('✅ tick');
@@ -445,7 +445,7 @@ test('a tick reads ✅ tick at once', async ($, on) => {
 test("an ask's row puts its steer before its file link (dima, 20:57)", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, {
     asks: [
       {
@@ -464,7 +464,7 @@ test("an ask's row puts its steer before its file link (dima, 20:57)", async ($,
   expect(types.slice(-2)).toEqual([ 'Box', 'Button' ]);
 });
 
-/* o84: dima reorders, ticks and steers the phases on the board */
+/* o84: dima reorders, ticks and steers the phases on the deck */
 
 /* FRM-670: ask origin, the area before the text and the muted line under the pick */
 
@@ -513,7 +513,7 @@ test('an ask draws its area before its text and only who started it under its pi
     },
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const drawn = await Promise.all(
     asks.map(
       async (_, i) =>
@@ -548,7 +548,7 @@ test('a kept orbit with the cut assumed list loads and writes back without it', 
     },
   });
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   const drawn = await ui.find({ key: 'orbit:assumed', type: 'Box' });
   await add($, [ 'rename the band', 'later' ]);
   const kept = (w.store.get(`kept:${ SID }`) as { orbit: StashOrbit }).orbit;

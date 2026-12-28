@@ -17,7 +17,7 @@ const isFinished = (l) =>
   Boolean(l.items?.length && l.items.every((item) => item.isDone));
 
 /**
- * the lanes a board shows: every one the file holds that has not ended, one card each. of two live cards of one lane the
+ * the lanes a deck shows: every one the file holds that has not ended, one card each. of two live cards of one lane the
  * one that moves is drawn: one not finished over one that is, then one that follows its plan, then the newest
  * @param {any} body the parsed file, or null when it could not be read
  * @returns {Lane[]}

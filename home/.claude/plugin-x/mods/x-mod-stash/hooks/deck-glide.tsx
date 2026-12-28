@@ -1,9 +1,9 @@
-// 🛼 the board's glide cards: each live lane's steps in order, «← we are here», its steer, its members' asks folded
+// 🛼 the deck's glide cards: each live lane's steps in order, «← we are here», its steer, its members' asks folded
 
 import type { EngineInterface } from 'claude-code';
 
 import type { OrbitAsk, StashLane } from '../types/stash.d.ts';
-import { type BoardKit, LINE_GAP } from './board-kit.tsx';
+import { type DeckKit, LINE_GAP } from './deck-kit.tsx';
 import { badge, emoji } from './emoji-names.ts';
 import { steerKey } from './fields-rules.ts';
 import { field, writeSteer } from './fields.ts';
@@ -13,11 +13,11 @@ import { PALETTE } from './look.ts';
 import { drawn } from './tree.ts';
 
 // 🛼 glide (FRM-385): the fleet's lanes in one shelf file, written only by the session the registry names 🦉 clio, read by
-// every board on its poll; at most 5 plain steps, each ≤60 chars, stale after 8 of clio's turns with nothing moved
+// every deck on its poll; at most 5 plain steps, each ≤60 chars, stale after 8 of clio's turns with nothing moved
 const LANES = { key: 'lanes', plugin: 'x-mod-stash' } as const;
 const LANE_ASKS = { key: 'laneAsks', plugin: 'x-mod-stash' } as const;
 
-export async function glideCards($: EngineInterface, k: BoardKit) {
+export async function glideCards($: EngineInterface, k: DeckKit) {
   const {
     Box,
     Text,
@@ -31,11 +31,11 @@ export async function glideCards($: EngineInterface, k: BoardKit) {
     cardProps,
     askJSX,
   } = k;
-  // 🛼 glide (FRM-385): each live lane a card on every board, its whole scope in order, done steps kept and marked, the
-  // current one «← we are here»; a steer on it reaches clio's next prompt, whichever board took it
+  // 🛼 glide (FRM-385): each live lane a card on every deck, its whole scope in order, done steps kept and marked, the
+  // current one «← we are here»; a steer on it reaches clio's next prompt, whichever deck took it
   const lanes = (await $.state.get(LANES)).value ?? [];
   const laneAsks = (await $.state.get(LANE_ASKS)).value ?? {};
-  // a member's asks on the glide card: folded to their count by default, its rows marked as on the member's own board
+  // a member's asks on the glide card: folded to their count by default, its rows marked as on the member's own deck
   const memberJSX = (lane: StashLane, role: (typeof LANE_ROLES)[ number ]) => {
     const member = lane.members[ role ];
     if (!member) return null;

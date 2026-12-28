@@ -1,4 +1,4 @@
-// 🚦 the board's session rows (FRM-662): each live session from the registry with what its own stash wrote — asks,
+// 🚦 the deck's session rows (FRM-662): each live session from the registry with what its own stash wrote — asks,
 // context, held pings, 🔥, model, its wait and its wind — sorted with the coordinator leading, her adviser second
 
 import type { EngineInterface } from 'claude-code';
@@ -88,7 +88,7 @@ export async function members($: EngineInterface): Promise<Member[]> {
           : r.statusSince,
       tip:
         pinOf(roleOfRow(r.sid)) === 1 ? await crowTip($, home, now) : undefined,
-      // the band says «first +n»; the board has the room to name every wait (dima's o75)
+      // the band says «first +n»; the deck has the room to name every wait (dima's o75)
       wait:
         reply?.waits && reply.waits.length > 1
           ? `waiting on ${ reply.waits.join('; ') }`
@@ -108,7 +108,7 @@ export async function members($: EngineInterface): Promise<Member[]> {
 }
 
 // each live clio, main and wings, with its own orbit asks that wait on dima: unmarked, as it last published them; read at
-// the poll into $.state, since the board draws with no file read
+// the poll into $.state, since the deck draws with no file read
 let clioAsksShown = '';
 export async function showClioAsks($: EngineInterface) {
   if (!(await isOpen($)) || !(await partsShown($))('stash.orbit')) return;

@@ -1,11 +1,11 @@
 import { hrefs } from './orbit-helpers.ts';
-import { type Board, board, orbit, start, world } from './orbit-world.ts';
+import { type Deck, deck, orbit, start, world } from './orbit-world.ts';
 import { expect, test } from './shared-boot.ts';
 
-test('the phases show in the board, a moon each, at most seven', async ($, on) => {
+test('the phases show in the deck, a moon each, at most seven', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, {
     lines: [ 'now: a', 'next: b', 'then: c', 'd', 'e', 'f', 'g', 'h' ],
     op:    'plan',
@@ -25,10 +25,10 @@ test('the phases show in the board, a moon each, at most seven', async ($, on) =
   ]);
 });
 
-test('the phases stick to the bottom of a docked board', async ($, on) => {
+test('the phases stick to the bottom of a docked deck', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b' ], op: 'plan' });
   const boxes = await ui.findAll({ type: 'Box' });
   const gap = boxes.findIndex((b) => b.key === 'phases:gap');
@@ -42,7 +42,7 @@ test('the phases stick to the bottom of a docked board', async ($, on) => {
 test('a phase fades with its distance from now', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b', 'then: c' ], op: 'plan' });
   expect(
     (await ui.findAll({ type: 'Text' }))
@@ -58,7 +58,7 @@ test('a phase fades with its distance from now', async ($, on) => {
 test('only the now lead word reads green', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b' ], op: 'plan' });
   expect(
     (await ui.findAll({ type: 'Text' }))
@@ -73,7 +73,7 @@ test('only the now lead word reads green', async ($, on) => {
 test("a plan line's lead word prints bold", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, {
     lines: [ 'now: the slim row', 'no lead here' ],
     op:    'plan',
@@ -90,7 +90,7 @@ test("a plan line's lead word prints bold", async ($, on) => {
 test('a ticket id in a phase line opens its linear page', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: build BYT-12' ], op: 'plan' });
   expect(await hrefs(ui)).toContain('https://linear.app/x-com/issue/BYT-12');
 });
@@ -98,21 +98,21 @@ test('a ticket id in a phase line opens its linear page', async ($, on) => {
 test('a phases tick is ready at once', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b' ], op: 'plan' });
   await ui.press({ key: 'plan:tick' });
   expect((await ui.find({ key: 'plan:tick' }))?.text).toBe('✅ tick');
 });
 
-const phaseLines = async (ui: Board) =>
+const phaseLines = async (ui: Deck) =>
   (await ui.findAll({ type: 'Text' }))
     .map((t) => t.text ?? '')
     .filter((t) => /^[🌕🌔🌓🌒🌑] (?!phases)/u.test(t));
 
-test('a ↑ on a phase moves it up on the board at once', async ($, on) => {
+test('a ↑ on a phase moves it up on the deck at once', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b', 'then: c' ], op: 'plan' });
   await ui.press({ key: 'plan:1:up' });
   expect((await phaseLines(ui)).map((t) => t.slice(-1))).toEqual([
@@ -125,7 +125,7 @@ test('a ↑ on a phase moves it up on the board at once', async ($, on) => {
 test("every phase line keeps the same two arrow buttons; an end's dead one does nothing", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b', 'then: c' ], op: 'plan' });
   // the same two buttons on every line; a press on an end's dead one changes nothing (dima, 21:23)
   const has = async (k: string) => (await ui.find({ key: k }))?.type ?? '-';
@@ -143,7 +143,7 @@ test("every phase line keeps the same two arrow buttons; an end's dead one does 
 test("the phases tick and steer sit in the card's head row, centered, before 📂 (dima, 21:26)", async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, { lines: [ 'now: a', 'next: b' ], op: 'plan' });
   const head = await ui.find({ key: 'phases:head' });
   const act = await ui.find({ key: 'plan:act' });
@@ -158,7 +158,7 @@ test("the phases tick and steer sit in the card's head row, centered, before �
 test('a «siesta:» phase draws 🌤️ in place of its moon', async ($, on) => {
   world(on);
   await start($);
-  const ui = await board($);
+  const ui = await deck($);
   await orbit($, {
     lines: [ 'now: a', 'siesta: wishkeeper', 'then: b' ],
     op:    'plan',

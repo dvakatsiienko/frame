@@ -99,7 +99,7 @@ function landed(plan: string[] = [], kept: Record<string, string> = KEPT) {
   return deck;
 }
 
-// dima's board, 2026-11-25: after a deck landing a steer drew empty (13:44) and a 🆕 was gone (14:08), both still kept
+// dima's deck, 2026-11-25: after a deck landing a steer drew empty (13:44) and a 🆕 was gone (14:08), both still kept
 test('a deck landed again draws the steer and the 🆕 it kept, and keeps what he types next', async () => {
   const deck = landed();
   // init's own call is over: the next one to run is another mod's

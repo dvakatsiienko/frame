@@ -12,7 +12,7 @@ import {
 // the reader's half of the lanes.json contract (FRM-659): every field the deck reads is in the fixture the stash's
 // writer test holds to
 describe('the deck reads the lanes.json the stash writes', () => {
-  test('an ended lane leaves the board, a live one stays', () => {
+  test('an ended lane leaves the deck, a live one stays', () => {
     expect(lanesShown(LANES_SHELF).map((l) => l.id)).toEqual([ 'l98' ]);
   });
 
@@ -44,7 +44,7 @@ describe('the deck reads the lanes.json the stash writes', () => {
   const card = (id: string, over: object = {}) => ({
     id,
     linkedIds: { codie: CODIE },
-    title:     'mods — a lighter board',
+    title:     'mods — a lighter deck',
     ...over,
   });
   const PLAN = { plan: '~/lanes/mods-lane-9/lane-plan.md' };

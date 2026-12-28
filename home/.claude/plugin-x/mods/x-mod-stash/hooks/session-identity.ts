@@ -254,7 +254,7 @@ async function readThreadRecords($: EngineInterface): Promise<ThreadRecord[]> {
   try {
     const { threads } = JSON.parse(raw) as { threads?: unknown };
     if (!Array.isArray(threads)) throw new Error('no threads list');
-    // a board render reads this often: the store is written only when the list moved
+    // a deck render reads this often: the store is written only when the list moved
     if (
       JSON.stringify(await $.store.get(THREADS_KEPT)) !==
       JSON.stringify(threads)

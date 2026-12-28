@@ -25,9 +25,9 @@ Adopted words. Recognize them from Dima, use them back sparingly.
   and dima edits to show an idea; clio reads the edit back and builds from it.
   home: `_clio/blueprints/`.
 - **herdr mod** (`x-herdr-*`), **cc native mod** (`x-mod-*`), **herdr layout**, **herdr layout block** — never a bare «mod»; defined in `herdr/GLOSSARY.md`.
-- **🪐 orbit** — the board list of a session's asks, ticked instead of pasted; its next moves sit apart, in the board's 🌔 phases (`rules/fleet-mods.md`).
+- **🪐 orbit** — the deck list of a session's asks, ticked instead of pasted; its next moves sit apart, in the deck's 🌔 phases (`rules/fleet-mods.md`).
 - **🍕 slipstream** — a send that waits and joins the next turn instead of waking one: an orbit tick, a held ping; «slipstreamed» = delivered that way; its opposite is **push**.
-- **🐦‍🔥 second wind** — a session's context reset onto its own handoff: dima presses a session's 🐦‍🔥 on the board, says the word, or the mod asks it; the session finishes its step, writes a CST, and the mod compacts and ingests it (`clio:checkpoint` for clio, x-mod-stash).
+- **🐦‍🔥 second wind** — a session's context reset onto its own handoff: dima presses a session's 🐦‍🔥 on the deck, says the word, or the mod asks it; the session finishes its step, writes a CST, and the mod compacts and ingests it (`clio:checkpoint` for clio, x-mod-stash).
 - **🌠 wish** — what dima wants, in his words (dima, 2026-10-08: the word replaces «todo»). he prints
   wishes in the inbox and mid-prompt; the inbox's wishes section is the drop point; the pocket, then linear, is where a wish lives; a spec points at its wish, never copies it.
 - **🌤️ siesta** — the pause between batches (dima, 2026-10-08; was «pit stop»): he reads and steers, the fleet checks what just landed (clio: `wishkeeper` 🐬, `clio:siesta`). never inside a ticket's build.

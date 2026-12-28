@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { phaseParts } from './phase-rules.js';
 
-// FRM-618 66d: phases read as the old board did, a moon per line filling by nearness, its lead word bold
+// FRM-618 66d: phases read as the old deck did, a moon per line filling by nearness, its lead word bold
 describe('a phases line', () => {
   test('takes its moon by place, the fifth and later all new moons', () => {
     expect([ 0, 1, 2, 3, 4, 6 ].map((i) => phaseParts('a', i).moon)).toEqual([

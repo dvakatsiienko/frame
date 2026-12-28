@@ -1,15 +1,15 @@
-// 🚦 the board (FRM-662): the fleet board pane's draw — the asks strip, every session's row, the kept steers — and the
-// cards in their order; the orbit, glide and phases cards draw in board-orbit.tsx, board-glide.tsx and board-phases.tsx
-// over board-kit.tsx's kit; the wiring's layer, beside register.tsx
+// 🚦 the deck (FRM-662): the fleet deck pane's draw — the asks strip, every session's row, the kept steers — and the
+// cards in their order; the orbit, glide and phases cards draw in deck-orbit.tsx, deck-glide.tsx and deck-phases.tsx
+// over deck-kit.tsx's kit; the wiring's layer, beside register.tsx
 
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code';
 
 import { flippedOn, notePress, pressBandSwitch } from './band-presses.ts';
-import { glideCards } from './board-glide.tsx';
-import { boardKit, LINE_GAP } from './board-kit.tsx';
-import { orbitCard } from './board-orbit.tsx';
-import { phasesCard } from './board-phases.tsx';
-import { toggleFold } from './board-state.ts';
+import { glideCards } from './deck-glide.tsx';
+import { deckKit, LINE_GAP } from './deck-kit.tsx';
+import { orbitCard } from './deck-orbit.tsx';
+import { phasesCard } from './deck-phases.tsx';
+import { toggleFold } from './deck-state.ts';
 import { emoji } from './emoji-names.ts';
 import { dropKept, takeFieldsOnce } from './fields.ts';
 import { pressHot } from './keep-warm.ts';
@@ -33,14 +33,14 @@ import {
   statusOf,
 } from './look.ts';
 import { ticketOf, unbold, waitSpans } from './parse.ts';
-import { type Member, openBoard } from './roster.ts';
+import { type Member, openDeck } from './roster.ts';
 import { cleanTree, drawn } from './tree.ts';
 import { meterNow } from './usage.ts';
 import { load, publish, viewDoors } from './view.ts';
 import { windEmoji, windSay } from './wind-run.ts';
 
 const CLIO_ASKS = { key: 'clioAsks', plugin: 'x-mod-stash' } as const;
-// a board card folded to its head row, per session (dima's o5, 17:16)
+// a deck card folded to its head row, per session (dima's o5, 17:16)
 
 const ACCENT = PALETTE.accent;
 async function pressWind($: EngineInterface, sid: string) {
@@ -55,20 +55,20 @@ const COLUMNS = {
   context: 10,
   ticket:  9,
 } as const;
-export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
-  // a reload can draw the board before its start: the kept boxes come back first, or each remounts under a new key
+export async function drawDeck($: EngineInterface, e: RenderInput<'Pane'>) {
+  // a reload can draw the deck before its start: the kept boxes come back first, or each remounts under a new key
   await takeFieldsOnce($);
   try {
     return cleanTree(
       await (async () => {
-        const k = await boardKit($, e);
+        const k = await deckKit($, e);
         const {
           Box,
           Text,
           Button,
           Link,
           Svg,
-          board,
+          deck,
           keptDrawn,
           now,
           me,
@@ -80,7 +80,7 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
         } = k;
         const orbitJSX = orbitCard($, k);
         const laneJSX = await glideCards($, k);
-        // 🙋 the board's top while a clio's own orbit asks wait on dima: their count, then each clio, a press scrolls
+        // 🙋 the deck's top while a clio's own orbit asks wait on dima: their count, then each clio, a press scrolls
         // to its asks; a member's asks show only on its lane card, since they reach dima through a clio (FRM-643)
         const waitingOn = isPartOn('stash.orbit')
           ? ((await $.state.get(CLIO_ASKS)).value ?? [])
@@ -123,9 +123,9 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
         const phasesJSX = await phasesCard($, k);
         const fill =
           e.props.placement === 'dock' ? e.props.scroll.bodyRows : undefined;
-        // the board top to bottom: what the sessions part shows, orbit, then a gap that docks the glide and phase cards at
+        // the deck top to bottom: what the sessions part shows, orbit, then a gap that docks the glide and phase cards at
         // the bottom (dima's shot, 20:12)
-        const probes = board?.staleProbes ?? [];
+        const probes = deck?.staleProbes ?? [];
         const probesJSX = probes.length ? (
           <Text key = 'probes' color = { PALETTE.warn } wrap = 'truncate-end'>
             { `🧪 stale probe mods in ~/.claude/dev-mods, unload them: ${ probes.join(', ') }` }
@@ -134,13 +134,13 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
         // a kept steer whose box is not drawn (its ask resolved, its lane gone or folded): shown here with a ✕, the way
         // out, read after every card drew its own offers
         const keptElsewhereJSX = () =>
-          Object.entries(board?.keptSteers ?? {})
+          Object.entries(deck?.keptSteers ?? {})
             .filter(([ key ]) => !keptDrawn.has(key))
             .map(([ key, list ]) => (
               <Box key = { `kept-elsewhere:${ key }` } flexDirection = 'row' gap = { 1 }>
                 <Box flexShrink = { 1 } minWidth = { 0 }>
                   <Text dimColor wrap = 'truncate-end'>
-                    { `↩️ kept, its box is not on the board: «${ list.at(-1) ?? '' }»${ list.length > 1 ? ` +${ list.length - 1 }` : '' }` }
+                    { `↩️ kept, its box is not on the deck: «${ list.at(-1) ?? '' }»${ list.length > 1 ? ` +${ list.length - 1 }` : '' }` }
                   </Text>
                 </Box>
                 <Button
@@ -163,25 +163,25 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
             { phasesJSX }
           </Box>
         );
-        const list = board?.members;
+        const list = deck?.members;
         if (!list)
           return arranged(
             <Text dimColor>the session registry is unreadable</Text>,
           );
         if (!list.length)
           return arranged(<Text dimColor>no live sessions</Text>);
-        const isColour = board.isColour;
+        const isColour = deck.isColour;
         // the band's ctx ramp needs this session's compaction point, which the rows share; unknown, it falls back to 80, the
         // old red line, so a full session never reads calm
         const compactAt = (await meterNow($))?.compactAt ?? CTX_FALLBACK_AT;
         // the desktop's ctx meter as dima switched it: the ring takes 7 cells, the bar 5, the terminal's text bar 10
-        const isRing = board.isRing;
+        const isRing = deck.isRing;
         const ctxTake = isRing ? CTX_RING : CTX_BAR;
         const contextColumns = Svg ? (isRing ? 7 : 5) : COLUMNS.context;
         const hues = huesOf(list.map((m) => m.name));
         // the ticket column is drawn only when some row names a ticket: empty on every row, it was 9 cells of nothing (dima, 15:41)
         const hasTickets = list.some((m) => ticketOf(m.name));
-        // the state column as wide as the board's longest time, its emoji and gap included: a fixed 9 left «1m» rows a
+        // the state column as wide as the deck's longest time, its emoji and gap included: a fixed 9 left «1m» rows a
         // gap before their 🪐 n (dima, 10-13 17:45)
         const stateColumns = Math.max(
           ...list.map(
@@ -262,7 +262,7 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
                       ●
                     </Text>
                   </Box>
-                  { /* every name bold text, no control: the board opens no session (dima, 17:42) */ }
+                  { /* every name bold text, no control: the deck opens no session (dima, 17:42) */ }
                   <Text bold wrap = 'truncate-end'>
                     { name }
                   </Text>
@@ -524,23 +524,23 @@ export async function drawBoard($: EngineInterface, e: RenderInput<'Pane'>) {
       })(),
     );
   } catch (err) {
-    $.ui.log(`x-mod-stash: the board failed to draw: ${ String(err) }`);
+    $.ui.log(`x-mod-stash: the deck failed to draw: ${ String(err) }`);
     const { Box, Text } = $.ui.resolve(e);
 
     return cleanTree(
       <Box>
         <Text color = 'error'>
-          ⚠️ x-mod-stash: the board failed to draw, the debug log names why
+          ⚠️ x-mod-stash: the deck failed to draw, the debug log names why
         </Text>
       </Box>,
     );
   }
 }
 
-// `/board`, whatever follows it: its colour and breath are 🎛️ knobs
-export async function boardCommand($: EngineInterface) {
-  await openBoard($);
+// `/deck`, whatever follows it: its colour and breath are 🎛️ knobs
+export async function deckCommand($: EngineInterface) {
+  await openDeck($);
   await publish($);
 
-  return { text: 'fleet board opened' };
+  return { text: 'fleet deck opened' };
 }

@@ -491,7 +491,7 @@ const topSeven = [1, 2, 3, 4, 5, 6, 7].map((n) => `${n}. ⭐ 🐋 — **name-${n
 
 describe('a round left out of the closing message (FRM-495)', () => {
     it('refuses the turn end when a grill round sat only between tool calls', () => {
-        const out = stopEvent('the round is on your board.', turnWithRound(round));
+        const out = stopEvent('the round is on your deck.', turnWithRound(round));
         expect(JSON.parse(out)).toMatchObject({ decision: 'block' });
         expect(out).toContain('Q1');
         expect(out).toContain('Q2');
@@ -514,7 +514,7 @@ describe('a round left out of the closing message (FRM-495)', () => {
     });
 
     it('refuses once only: the re-stop passes, so a turn never loops', () => {
-        expect(stopEvent('the round is on your board.', turnWithRound(round), true)).toBe('');
+        expect(stopEvent('the round is on your deck.', turnWithRound(round), true)).toBe('');
     });
 
     it('stays silent on a turn with no round', () => {
@@ -584,15 +584,15 @@ describe('a round or a proposal dima never sees (FRM-495)', () => {
         expect(nextPrompt()).not.toContain('reprint it whole');
     });
 
-    it('reminds when the reply points at the board and the proposal sits only in a hidden note', () => {
-        stopEvent('the re-sign is on the board.', turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
+    it.each(['board', 'deck'])('reminds when the reply points at the %s and the proposal sits only in a hidden note', (name) => {
+        stopEvent(`the re-sign is on the ${name}.`, turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
         expect(nextPrompt()).toContain('hidden note');
     });
 
     it('passes a short hidden note, and a reply that prints its proposal at length', () => {
-        stopEvent('the re-sign is on the board.', turnOpenedBy('propose how to fix flyways', 'a tick = his sign'));
+        stopEvent('the re-sign is on the deck.', turnOpenedBy('propose how to fix flyways', 'a tick = his sign'));
         expect(nextPrompt()).not.toContain('hidden note');
-        stopEvent(`the fix, whole: ${'a flyway line ticks the turn it finishes. '.repeat(20)} it is on the board.`, turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
+        stopEvent(`the fix, whole: ${'a flyway line ticks the turn it finishes. '.repeat(20)} it is on the deck.`, turnOpenedBy('propose how to fix flyways', 'n'.repeat(320)));
         expect(nextPrompt()).not.toContain('hidden note');
     });
 });

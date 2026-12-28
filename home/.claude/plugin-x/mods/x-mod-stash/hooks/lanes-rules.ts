@@ -510,7 +510,7 @@ function laneSummary(
   { current, done, items }: ReturnType<typeof pointed>,
 ) {
   return current >= items.length
-    ? `lane ${ id } «${ title }» done: it stays on every board, all done, until act end, or by itself once its members are gone`
+    ? `lane ${ id } «${ title }» done: it stays on every deck, all done, until act end, or by itself once its members are gone`
     : `lane ${ id } «${ title }»: ${ done } of ${ items.length } done, on «${ items[ current ]?.text }»`;
 }
 
