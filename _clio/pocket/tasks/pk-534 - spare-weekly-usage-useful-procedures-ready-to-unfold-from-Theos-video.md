@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:48:02Z'
+updated_date: '2026-12-28T13:52:42Z'
 field_updated_at:
-  content: '2026-12-28T13:48:02.935Z'
+  content: '2026-12-28T13:52:42.184Z'
 labels:
   - s
 dependencies: []
@@ -116,4 +116,8 @@ PK-534:W39 (2026-12-28 15:43, dima, on the PDF going out of date): I'll refresh 
 PK-534:W40 (2026-12-28 15:44, dima, on the three Drive videos): I never said Corva was under NDA, so yes, I am allowed to show them.
 
 PK-534:W41 (2026-12-28 15:45, dima): on the CV, Corva: example 1, example 2, example 3 → video 1, video 2, video 3.
+
+PK-534:W42 (2026-12-28 15:52, dima): maybe the five lost-time fixes can be prioritized, without dropping current work, since they improve what lanes do. ❓
+
+PK-534:W43 (2026-12-28 15:52, dima): what is next, your other chores and tails? Have we solved the full inbox so far? ❓
 <!-- SECTION:NOTES:END -->
