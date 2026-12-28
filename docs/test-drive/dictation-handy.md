@@ -38,4 +38,6 @@ dima, 28 Dec 2026: my Wispr subscription runs out tomorrow, so I look for a back
 
 - 2026-12-28, setup and first dictations by dima: works, pasting allowed, the model is Parakeet Ultra. miss: his music went silent on each dictation. cause: `mute_while_recording` was on, and the AirPods' own mic was used, which drops their sound to call quality. fix: mute off, the MacBook's mic picked. his ear, 16:1x: «nice! ty.», the music plays on. no seconds measured yet
 
+- 2026-12-28 16:17, he counts from 1 to 20 while he walks from the keyboard to the kitchen and back: Wispr got all 20, Handy lost 7 to 18. cause: the recording was 33 s and only 11 s were kept, `vad_enabled` threw the quiet speech away as silence; the MacBook's mic also stood at 34 % (the kept part: mean -49 dB). fix: `vad_enabled` off, the mic at 80 %. waits for the same walk again
+
 ## verdict
