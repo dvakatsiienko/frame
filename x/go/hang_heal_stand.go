@@ -25,6 +25,8 @@ type laneRest struct {
 	ToldAt int64 `json:"toldAt,omitempty"`
 	// told as waiting on dima: said once, until somebody works on it again
 	OnDima bool `json:"onDima,omitempty"`
+	// when it was last told so, kept through the work after it: main hears it once a night
+	DimaAt int64 `json:"dimaAt,omitempty"`
 	// when crow was asked who can feed it, and the event as it was told: main hears it itself when she says nothing
 	AskedAt int64  `json:"askedAt,omitempty"`
 	Said    string `json:"said,omitempty"`
@@ -41,6 +43,7 @@ const (
 	laneRestMin   = 20
 	laneRepeatMin = 120
 	crowAnswerMin = 10
+	dimaNightMin  = 12 * 60
 	// how long a reason that ends by itself is believed
 	parkGraceMin = 20
 	ciWaitMin    = 40
@@ -136,6 +139,9 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 			rest = prev.Rests[i]
 		}
 		if slices.ContainsFunc(rows, func(r hangRow) bool { return r.hasWorked }) {
+			if rest.DimaAt != 0 && now-rest.DimaAt < dimaNightMin*minuteMs {
+				next.Rests = append(next.Rests, laneRest{Lane: lane, DimaAt: rest.DimaAt})
+			}
 			continue
 		}
 		if slices.ContainsFunc(rows, func(r hangRow) bool { return r.isTorn || r.State != "idle" }) {
@@ -167,6 +173,7 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 			rest.ToldAt, rest.OnDima = now, due.onDima
 			teller := last
 			if due.onDima {
+				rest.DimaAt = now
 				teller.Coordinator = ownerMain
 			}
 			text := fmt.Sprintf("%s: nobody has worked on it for %s, %s", lane, spanOf(now-rest.Since), words)
@@ -236,6 +243,9 @@ func restDue(rest laneRest, rows []hangRow, f laneFacts, awake, now int64) (*res
 		told.onDima = told.onDima && (reason.onDima || !ok && (reason.words == "" || holdsOnly(reason.words, isPartner)))
 	}
 	told.onDima = told.onDima && len(said) > 0
+	if told.onDima && rest.DimaAt != 0 && now-rest.DimaAt < dimaNightMin*minuteMs {
+		return nil, ""
+	}
 	if told.onDima && rest.OnDima || rest.OnDima && now-rest.ToldAt < laneRepeatMin*minuteMs {
 		return nil, ""
 	}

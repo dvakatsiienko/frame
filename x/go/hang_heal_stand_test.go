@@ -32,6 +32,13 @@ func TestALaneAtRestIsToldUntilSomebodyWorks(t *testing.T) {
 		{"an old job, a young round", says(threadSays{JobSince: t0 - 3*hourMs, Round: "s2", RoundSince: t0 - 10*minuteMs}), nil, "80 200 320"},
 		{"dima alone", says(threadSays{Wait: "waiting on **🙋‍♂️ dima**"}), nil, "20→clio-main"},
 		{"its coordinator", says(threadSays{Wait: "waiting on 🪼 tilde"}), nil, "20 140 260"},
+		{"dima, real work from 60 to 70, dima again", nil, func(m int64) string { return map[bool]string{true: "work", false: "dima"}[m >= 60 && m < 70] }, "20→clio-main"},
+		{"dima, real work from 60 to 70, then nothing named", nil, func(m int64) string {
+			if m < 60 {
+				return "dima"
+			}
+			return map[bool]string{true: "work"}[m < 70]
+		}, "20→clio-main 90 210 330"},
 		{"dima, then after a short turn nothing named", nil, func(m int64) string { return map[bool]string{true: "dima"}[m < 60] }, "20→clio-main 140 260"},
 		{"a ci run it names after a short turn", nil, func(m int64) string { return map[bool]string{true: "ci"}[m >= 135] }, "20 175 295"},
 		{"a keep-hot turn at 100", nil, func(m int64) string { return map[bool]string{true: "blip"}[m == 100] }, "20 140 260"},
