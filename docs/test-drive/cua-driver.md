@@ -1,0 +1,33 @@
+---
+status: live
+until: 2027-01-04
+kill-read: 2026-12-31
+dies-when: the verdict line below is written
+fits: any member that reads or drives a mac app
+---
+
+# cua-driver — the driver of mac apps, beside agent-desktop
+
+Ticket: FRM-667
+
+**test card:** we believe Cua Driver replaces agent-desktop whole: faster, no focus taken, nothing asked of dima · we test it by every mac-app job of the week, Duet messages first · we measure per job: worked or not, ms, bytes read, focus moved, any macOS question · we're right if it does every job agent-desktop does, never takes his focus, never asks him, and at most 1 job in 20 needs the old tool
+**kill rule:** it takes his focus or raises a macOS question once, or 2 messages are lost or doubled
+
+- the version is pinned, 0.87.0 (`brew pin --cask cuadriver`); telemetry off; it is free, MIT
+- the first tests, by 🔥 fl and clio: FRM-667's comments of 28 Dec
+
+## stress list
+- a Duet message — clio's replies to Duet — sent whole, ms
+- System Settings — a permission page read — bytes, right or wrong
+- a locked screen — a night job — works or not
+- a whole day of one server — its memory and cpu at the evening
+- a background cmd chord — select all, then type — worked or not
+- a game's menu, a held key — known gap: no key hold (trycua/cua#9938)
+- its own browser window — one page read — against agent-browser, ms and bytes
+
+## rounds
+- 2026-12-28 14:15 · clio, a message to Duet, two Duet windows open · 980 ms, read back whole, focus stayed · ✅; `duet-send.sh` addresses the app by name and agent-desktop refuses that with two windows open
+- 2026-12-28 14:2x · clio, the same through the new `duet-send-cua.py` · sent, exit 0 · ✅
+- 2026-12-28 · clio, Duet's window read whole · 20 KB against agent-desktop's 29 KB, 0.2 s each; the default stops at 250 elements and says `truncated`, `max_elements` 2000 reads all · 🟢 a third less to read
+
+## verdict

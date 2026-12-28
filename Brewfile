@@ -137,6 +137,7 @@ cask "betterdisplay"             # display control + `betterdisplaycli`
 cask "vorssaint"                 # menu bar toolkit (gpl, local-first) — features are installed per-feature in its hub; on trial 2026-09-24
 cask "claude"                    # claude desktop
 cask "grok-build-app"            # the editor, Cursor until its Dec 2026 rename
+cask "cuadriver"                 # Cua Driver — mac app driver on trial beside agent-desktop, pinned at 0.87.0
 cask "discord"
 cask "stuible/tap/disbar"          # hides macOS 27.3's pill for apps that control the mac; updates itself
 cask "figma"
