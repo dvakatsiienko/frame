@@ -6,10 +6,10 @@
 ## 🗂️ x-mod-stash — the board
 
 - **🪐 orbit — asks for dima.** an ask goes through the tool `mcp__x-mod-stash__orbit`, never into a reply; the tool's own text holds its ops and every rule of an ask, read there.
-  - orbit switched off in 🎛️ settings → every member puts its asks in the reply as one ➡️ line each, the subject first, the pick naming its whole outcome
+  - orbit switched off in 🎛️ settings → every member puts its asks in the reply's asks fence (`fleet-output-format`), one line each, the subject first, the pick naming its whole outcome
 - **🌔 phases — the session's own plan, live.** every session keeps its next moves (≤7) through orbit's `plan` op (`lines`), reset whenever they move: codie's coding plan, sixth sense's review plan, the coordinator's lane plan; parked → what it waits on. dima opens any thread and sees where it is.
   - a new session seeds them the turn it starts, from its brief, spec or tickets; nothing to do yet → empty is right
-  - a `--bg` session writes no phases: no board draws them (PK-364: 95 % of `--bg` orbit calls, ~165k tokens in the wing days); its asks still go to orbit, where glide shows them
+  - a `--bg` session writes no phases: no board draws them (PK-364: 95 % of `--bg` orbit calls, ~165k tokens in the wing days); its asks still go to orbit, where glide shows them, and to its coordinator in its ping
   - a line opens with its topic's emoji (dima, 2026-12-26); guard: the mod's «no phases yet» nudge
 - **🛼 glide — a lane's progress, fleet-wide.** one card per running lane on every board, its steps in order with «← we are here»; only clio, and tilde or a wing on a lane it runs, write it; any other call is refused. the card is drawn, never read into a session's context; its subcard shows a member's asks as a read-only view, the asks themselves on dima's orbit (o67; FRM-729:W3)
 - **🫟 reactions — an emoji in place of a reply line.** `mcp__x-mod-stash__react` puts one on a message of dima's; the tool's own text holds when, and what his reaction grants

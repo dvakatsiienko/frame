@@ -34,7 +34,7 @@ pace = the elapsed share of the 5h window; over = used − pace. read after ever
 ## comms while he is away
 
 - the main thread is clio's own log: only what a post-compaction clio or a returning dima needs.
-- his return opens with `x operator-updates --check` ([how](references/return.md)); the lanes run on.
+- his return: his answer first, then `x operator-updates --check` ([how](references/return.md)); the lanes run on.
 
 ## surviving a compaction
 
@@ -98,6 +98,6 @@ A shift ends when its plan is done or on his word. Whole in the plan file and it
 - the debrief reads «clear, compact, pretty, and readable … your proposals up front for how to solve unsolvables», themed per shift: atelier → mini art, chords → keyboard, sys → game (dima, 2026-09-27)
 - then the return sections, one or two plain lines each: how it went (per lane: merged, parked, not run), what waited on dima and how it resolved, second winds (who, when, what survived), failures with their state now, merges and what held one, retros per member, the flow (good and off, a fix per off), ticket readiness (exit lines rewritten mid-lane, and why), anything else or `none`
 
-Members stopped, 🔥 off, `x lane land-on-main --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set waker end`, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
+Members parked (stopped on his word or a stay-overnight), 🔥 off, `x lane land-on-main --override-off --shift-only --apply`, `bun --cwd ~/frame mods:set waker end`, the plan's `status:` flipped to `done`, orbit asks back on. the hand-over: the full report as an Artifact, a CST (`x:handoff`) with the open asks and this thread's transcript path, and the chat message's last line «questions → a fresh clio, `/clio:boot <slug>`».
 
 **Done** = the report is in the file and the artifact, its first batch in the chat, the CST is in the store, every member is stopped or carried on purpose, and nothing parked is lost.
