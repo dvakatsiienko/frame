@@ -23,7 +23,7 @@ Your role skill says what you do; this file says how. A section headed with role
 - a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
-- send only what clio must act on, tag first: `[ask]` when you wait on it (a question, a shot to pass); `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
+- send only what clio must act on, tag first: `[ask]` when you wait on it; `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. untagged or tagged mid-line: held, read late
 - `[ask]` also carries a refuted or not-checkable verdict, a rule you broke, dima's words from your chat
 - `[done]` is never a step, a push or a commit; one clean per clean, the sixth sense's, codie sends no copy
 - never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer
@@ -44,12 +44,12 @@ Your role skill says what you do; this file says how. A section headed with role
 
 **evidence**
 - every claim carries a `file:line` or a command with its output; anything else is labelled inference
-- a «done» carries one read-back line: the state it changed, read after the write (the file on disk, the pr head, the ticket's state), never the tool's success line
+- a «done» carries one read-back line: the state it changed, read after the write, never the tool's success line
 - a number from another member is measured again before you repeat it; your own comes from the run's output
 - one run is evidence of more than one thing: name what else it shows before calling it proof
 - a cross-repo subject (monorepo, pr flow, macos apps) starts at `x knowledge list`, then `x knowledge read <name>` <!-- mac -->
 - a probe prints counts or filtered fields (`jq`), never a raw payload
-- the cheap half of your job goes to a helper card (`x:crew-subagent` picks which); only its answer comes back <!-- mac -->
+- the cheap half of your job goes to a helper card (`x:crew-subagent` picks which) <!-- mac -->
 
 **voice**: plain words, no praise, no essay.
 
@@ -57,7 +57,7 @@ Your role skill says what you do; this file says how. A section headed with role
 
 ⏸️ **the retro is paused, whatever your role's contract says** (dima, 2026-11-07): write none, a blocker goes in your ping; only a brief that asks gets one, `~/.local/state/x/lanes/<feature>/<feature>-<role>-retro.md`, a line per round or hour it would have saved, at most 12 <!-- mac -->
 - a trial you rode gets a «trials» line, outside the 12, when your impression changed or its read is due: helped or got in the way, keep or drop, one suggestion; dima judges the trial from it
-- a stacked lane appends its «stack» block, shaped by your role skill, at every layer's land, so the trial reads each layer while the lane runs
+- a stacked lane appends its «stack» block, shaped by your role skill, at every layer's land
 
 ## codie · sixth sense · designer
 
@@ -89,7 +89,8 @@ Your role skill says what you do; this file says how. A section headed with role
 - a doc the change made false is fixed in the same commit, a door it replaced (a script, a skill or rule line, a pocket item) retired in the same pr; a survivor is a finding
 - reviewer output is read through `helper-lite`, findings only <!-- mac -->
 - probe hygiene:
-  - a probe thread ends by `thread:stop` once its answer is read, failed tries too
+  - a probe thread ends by `thread:stop` at its answer, failed tries too
+  - one with no program left (`claude -p`, an edited transcript) still shows in dima's Claude app: `thread:stop --closed 999999:<session id>`, by you, that turn
   - a write-path probe uses a fixture key
   - a rate-limited review tool is skipped silently (dima, 2026-11-05)
   - a served tree starts with `timeout: 7200000`

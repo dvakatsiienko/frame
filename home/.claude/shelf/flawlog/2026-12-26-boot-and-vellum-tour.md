@@ -1,0 +1,11 @@
+- 12:04 #boot day opened
+- 13:30 #self named the orange menu bar timer as Duet’s from its look, restarted Duet for nothing; it was Vorssaint (the window list says who draws)
+- 13:30 #self told him «skip Disbar» before reading it, took it back 12 min later
+- 13:30 #self an AFK test ask said «reply holds the steps», he ran ahead of the go
+- 13:42 #ci main red on a flawlog-only commit: `TestGoBuildsInAHandMadeLockedWorktreeOnceUnlocked` (x/go/seed_test.go:73), its control `go build` passed in a locked tree once; failed half rerun; a second time → its cause, the likely home FRM-740
+- 15:45 #dima-caught none, #self told him app-tour was «written, ready» and pushed, while both commits had been refused: the background run ended «exit 0» because the line ended in `echo "exit $?"`; the task notice shows the echo's code, not the commit's. fix in place: a background commit ends with `exit $code`, and the notice is read with its file
+- 15:15 #self told him «codie has 12 hours left of the week» from one average; the next flip said 5 to 7
+- 16:07 #self test drives stopped reaching him since the 24-hour nights replaced the halts, where the trial board prints
+- 16:13 #dima-caught the lanes report he asked for never reached the chat: the plan was written to a plan file at 16:02 and the reply only named «the sidebar», so his «go» at 16:04 was taken as a yes to four picks he had not read. fix in place: the plan prints whole in the chat, a file beside it at most; the four questions go back to him
+- 17:47 #dima-caught stopped the codie at 98 % to keep the last percent for a review, against his «to 99.5 %»; the read and the build can pin a sha while the codie goes on. sent back to work
+- 18:34 #self trimmed half a rule of my capability leaf to make room for a new line, unnamed; put back on the wishkeeper read

@@ -349,7 +349,7 @@ func TestCreateRepeatedTellsWhatItDidNotDo(t *testing.T) {
 	if _, got := runLinear(t, server.fakeLinear, env, urgent...); got.code != 0 || server.creates != 2 || strings.Contains(got.stdout, "fieldsNotSet") {
 		t.Errorf("exit %d, %d creates\n%s", got.code, server.creates, got.stdout)
 	}
-	for _, gone := range []string{`"state":{"name":"Canceled"}`, `"state":{"name":"Duplicate"}`, `"state":{"name":"Triage"},"trashed":true`} {
+	for _, gone := range []string{`"state":{"name":"Done"}`, `"state":{"name":"Canceled"}`, `"state":{"name":"Duplicate"}`, `"state":{"name":"Triage"},"trashed":true`} {
 		server.lose(func(call gqlCall) bool { return strings.Contains(call.Query, "issue(id") })
 		server.mu.Lock()
 		server.lost = `{"data":{"issue":{"id":"u","identifier":"FRM-800","url":"u","updatedAt":"t1","description":"",` + gone + `}}}`

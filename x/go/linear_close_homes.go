@@ -20,6 +20,9 @@ type homeIssue struct {
 // a ticket is named, unless another line of the closing word ends the wish or tells its home
 func closingMoves(id, body string) (moved, unread []wishVerdict) {
 	own := wishIDs(id, strings.Join(section(body, "wish"), "\n"))
+	for _, name := range ownWishes(id, body) {
+		own = append(own, id+":"+name)
+	}
 	// the lines that settle a wish: a range's «met» says nothing for the one its own line then takes out
 	items, settled := closingItems(closingLines(body)), map[string][]string{}
 	var about ticketsAbout
@@ -57,9 +60,11 @@ func closingMoves(id, body string) (moved, unread []wishVerdict) {
 
 // closingLines is the closing word with its headings, for one may name the home of all under it
 func closingLines(body string) (under []string) {
-	lines := strings.Split(body, "\n")
+	lines, fenced := strings.Split(body, "\n"), fencedLines(body)
 	for _, i := range sectionWithHeadings(body, "closing word") {
-		under = append(under, lines[max(i, ^i)])
+		if at := max(i, ^i); !fenced[at] {
+			under = append(under, lines[at])
+		}
 	}
 	return under
 }

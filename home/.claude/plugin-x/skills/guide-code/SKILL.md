@@ -1,6 +1,6 @@
 ---
 name: guide-code
-description: Load EVERY time you are about to write, edit, refactor or review source code — a .ts/.tsx/.swift/.sh/.py file, a function, a test, a script, a hook — BEFORE the language-specific guides. Not for settings dialogs, hotkeys, snippets, raycast/app configuration, tickets or prose — markdown docs, `AGENTS.md` and memory files included.
+description: Load EVERY time you are about to write, edit, refactor or review source code — a .ts/.tsx/.swift/.sh/.py file, a function, a test, a script, a hook — BEFORE the language-specific guides. Not for settings dialogs, snippets, raycast/app configuration, tickets or prose — markdown docs, `AGENTS.md` and memory files included.
 ---
 
 # Code Guide
@@ -83,6 +83,10 @@ One badly shaped suite fills the Mac alone, whatever the number of agents.
 ## state
 
 code that holds state reads [state.md](references/state.md) first: one owner per fact, named states, changes only through events, a timer that dies with its state; code that waits on time or reads events also reads [review-lessons.md](references/review-lessons.md).
+
+## hotkeys
+
+any key in any app, its code or its choice, reads [hotkeys.md](references/hotkeys.md) first: one table a page, what `esc`, `⏎` and `tab` do everywhere, how keys are shown.
 
 ## a trap that costs hours
 

@@ -1,0 +1,266 @@
+{
+  "a1": { "from": "s4", "text": "writes", "to": "b1" },
+  "a2": { "from": "b1", "text": "draws", "to": "s1" },
+  "a3": { "from": "s1", "text": "his tick", "to": "b2" },
+  "a4": { "from": "b2", "text": "hears him", "to": "s4" },
+  "a5": {
+    "from": "c1",
+    "line": "two-way",
+    "text": "looks, presses",
+    "to": "s1"
+  },
+  "b1": {
+    "at": [28, 56],
+    "description": "Each thread writes down its open questions, its next moves and its state. herdr reads this and draws it.",
+    "in": "s2",
+    "look": "card",
+    "pin": true,
+    "size": [188, 72],
+    "text": "what threads tell him\nasks, plans, progress"
+  },
+  "b2": {
+    "at": [28, 164],
+    "description": "What he ticks, types or switches in herdr is written down here. The thread it was meant for picks it up.",
+    "in": "s2",
+    "look": "card",
+    "pin": true,
+    "size": [188, 72],
+    "text": "what he answers\nticks, words, switches"
+  },
+  "b3": {
+    "at": [312, 56],
+    "description": "It refuses the few commands that destroy work, like a delete or a forced overwrite, and names a safe way instead. Everything else runs.",
+    "in": "s3",
+    "look": "card",
+    "pin": true,
+    "size": [196, 84],
+    "text": "stops harmful commands\nx-mod-guard"
+  },
+  "b4": {
+    "at": [312, 164],
+    "description": "The first thread to edit a file holds it. Another thread's edit is refused, with the holder's name, until the work is saved, the holder ends or it sits idle.",
+    "in": "s3",
+    "look": "card",
+    "pin": true,
+    "size": [196, 84],
+    "text": "one writer per file\nx-mod-holds"
+  },
+  "b5": {
+    "at": [312, 272],
+    "description": "A key or password a tool prints is masked before it is kept or read by the agent. Pictures are not masked.",
+    "in": "s3",
+    "look": "card",
+    "pin": true,
+    "size": [196, 84],
+    "text": "hides secrets\nx-mod-redact"
+  },
+  "b6": {
+    "at": [28, 56],
+    "description": "The agent asks here, never deep in a long reply. A question stays until it is answered.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "its questions for him\norbit"
+  },
+  "b7": {
+    "at": [256, 56],
+    "description": "A short plan the thread keeps up to date, so dima opens any thread and sees where it is.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "its next moves\nphases"
+  },
+  "b8": {
+    "at": [484, 56],
+    "description": "One card for each running job, its steps in order, with a mark on the step it is at.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "how far a job has come\nglide"
+  },
+  "b9": {
+    "at": [28, 148],
+    "description": "What dima ticks or types reaches the thread it was meant for, even while it works.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "his answers, brought in\nticks and words"
+  },
+  "b10": {
+    "at": [256, 148],
+    "description": "The agent can put an emoji on his message instead of a line of text, and his emoji on a reply reaches the agent too.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "an emoji, not a reply\nreactions"
+  },
+  "b11": {
+    "at": [484, 148],
+    "description": "One switch. While it is on, every thread knows dima is not at the desk.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "is he at the desk?\nafk"
+  },
+  "b12": {
+    "at": [28, 240],
+    "description": "When a thread's memory fills up, it finishes its step, writes a handoff, and goes on from that with room to think.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "a fresh start when full\nsecond wind"
+  },
+  "b13": {
+    "at": [256, 240],
+    "description": "A quiet ping now and then keeps the thread's memory cached, so the next message to it costs less.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "an idle thread kept warm\nkeep hot"
+  },
+  "b14": {
+    "at": [484, 240],
+    "description": "Messages from other agents wait for the lead thread's next turn. Only a question, a finished job or a real block comes through at once.",
+    "in": "s4",
+    "look": "card",
+    "pin": true,
+    "size": [208, 72],
+    "text": "fewer interruptions\nquiet comms"
+  },
+  "b15": {
+    "at": [28, 56],
+    "description": "The strip along the top. One press brings a thread or a terminal to the front.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [664, 72],
+    "text": "tabs\nevery open thread and terminal"
+  },
+  "b16": {
+    "at": [28, 144],
+    "description": "Left side, on top. Each thread is one row: its name, its state, what it waits on.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [196, 72],
+    "text": "antenna\nwho is busy, who waits"
+  },
+  "b17": {
+    "at": [240, 144],
+    "description": "The middle. He reads one thread here and writes to it.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [240, 72],
+    "text": "chat\nthe talk with one thread"
+  },
+  "b18": {
+    "at": [496, 144],
+    "description": "Right side, on top. Questions from all threads in one place. He ticks one, or sends it back with a word.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [196, 72],
+    "text": "orbit\nquestions for his tick"
+  },
+  "b19": {
+    "at": [28, 232],
+    "description": "Left side, below. A card for each running job, its steps in order.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [196, 72],
+    "text": "glide\neach job, step by step"
+  },
+  "b20": {
+    "at": [240, 232],
+    "description": "Under the middle. It slides up when he calls it.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [240, 72],
+    "text": "quick terminal\nslides up when he calls it"
+  },
+  "b21": {
+    "at": [496, 232],
+    "description": "Right side, below. The plan of the thread he picked, or every plan when none is picked.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [196, 72],
+    "text": "phases\nthe picked thread's plan"
+  },
+  "b22": {
+    "at": [28, 320],
+    "description": "Along the bottom. How the threads did lately, at a glance.",
+    "in": "s1",
+    "look": "card",
+    "pin": true,
+    "size": [664, 72],
+    "text": "bottom band\nthe last day of all threads, in numbers"
+  },
+  "c1": {
+    "at": [72, 86],
+    "colour": "yellow",
+    "description": "He looks at one window and presses there. He never has to visit each thread.",
+    "letters": "large",
+    "pin": true,
+    "size": [120, 60],
+    "text": "dima"
+  },
+  "s1": {
+    "at": [0, 204],
+    "colour": "green",
+    "description": "The app dima keeps open. Its own mods draw one panel each: they draw what the threads write down, and write down what he presses. Inside, each panel stands where it stands in the real window.",
+    "level": true,
+    "pin": true,
+    "size": [264, 266],
+    "text": "herdr, the window he looks at"
+  },
+  "s2": {
+    "at": [384, 204],
+    "description": "Neither side reaches into the other's own memory. One side writes a small file, the other reads it, and his press goes back the same way.",
+    "pin": true,
+    "size": [244, 266],
+    "text": "small shared files"
+  },
+  "s3": {
+    "at": [712, 86],
+    "description": "Every thread carries the same four mods inside it. They work while the agent works: one talks with dima, three keep the work safe.",
+    "pin": true,
+    "size": [536, 384],
+    "text": "a Claude Code thread and its mods"
+  },
+  "s4": {
+    "at": [28, 56],
+    "colour": "blue",
+    "description": "The biggest mod. It writes down what dima should see, and brings his answers back into the work.",
+    "in": "s3",
+    "level": true,
+    "pin": true,
+    "size": [260, 300],
+    "text": "talks with dima: x-mod-stash"
+  },
+  "t1": {
+    "at": [384, 78],
+    "letters": "large",
+    "pin": true,
+    "size": [184, 48],
+    "text": "how our mods work"
+  },
+  "t2": {
+    "at": [384, 142],
+    "pin": true,
+    "size": [250, 32],
+    "text": "press a coloured tile to look inside"
+  },
+  "version": 4
+}

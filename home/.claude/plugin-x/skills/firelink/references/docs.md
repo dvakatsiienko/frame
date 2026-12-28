@@ -79,9 +79,9 @@ he plays text aloud (text-to-speech, F4); «steam 2021-10-02» in a source label
 
 ## the q&a ritual — «let's play»
 
-his trigger is «let's play» at a session's start [dima 8 Dec 2026, his pick: faster to type than «q&a»]; «q&a» runs it too. on it, for the game he names or the `status: playing` one:
+every fresh thread runs it before its first reply [dima 28 Dec 2026]; «let's play» or «q&a» runs it again. for the game he names, else the `status: playing` one:
 
-1. `read` the game's doc: the 📬 q&a tab, every ❓ with no 💬 under it
+1. `read` the q&a tab (the id on `qa:`, line 5 of `index.md`): every ❓ or numbered item with no 💬 under it
 2. `query` the comments of every tab, the rarely opened ones too (🏆 trophies), one call per tab body, in parallel; open = a root comment with no resolve and no Claude reply
 3. answer each: the files first, then the web (a WebSearch for a few, research lanes for many or hard ones, `references/companion.md` § research)
 4. write: 💬 indented right under its ❓, 🔎 on unverified bits, read-aloud; a comment gets a reply in its thread; a wish lands in the doc in place
