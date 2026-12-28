@@ -370,4 +370,19 @@ describe('close-net', () => {
     expect(out.status).toBe(0);
     expect(out.stdout).toContain('⏭️ 1 Todo never moved back, skipped: FRM-1');
   });
+
+  test.each([
+    [ 'reds with no date', [ 'needs human' ], true ],
+    [ 'rests while snoozed', [ 'needs human', 'snoozed' ], false ],
+  ])('a Todo ticket that needs human %s', (_, labels, isRed) => {
+    const out = run([
+      {
+        id:        'FRM-1',
+        labels,
+        relations: [{ state: 'Todo', type: 'blocked by' }],
+      },
+    ]);
+
+    expect(out.stdout.includes('🔴 FRM-1: Todo, needs human')).toBe(isRed);
+  });
 });

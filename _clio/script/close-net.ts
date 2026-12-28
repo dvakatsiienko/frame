@@ -183,6 +183,16 @@ for (const t of todo) {
   const { by, door } = doorOf(bodies.slice(moved + 1));
   const work = built.get(t.id);
   if (moved === -1 && !door) {
+    if (
+      t.labels?.includes('needs human') &&
+      !t.labels.some((l) => l === 'someday' || l === 'snoozed')
+    ) {
+      reds++;
+      console.log(
+        `🔴 ${ t.id }: Todo, needs human, no date: search his words for the answer, else comment «⏰ due: <what he owes> by <date>»`,
+      );
+      continue;
+    }
     if (work && !glide.has(t.id)) {
       reds++;
       console.log(
