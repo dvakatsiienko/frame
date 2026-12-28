@@ -4,10 +4,10 @@ title: 'trophy-sys v2: his wishes settled into tickets'
 status: done
 assignee: []
 created_date: '2026-12-28T09:19:37Z'
-updated_date: '2026-12-28T10:02:42Z'
+updated_date: '2026-12-28T20:23:36Z'
 field_updated_at:
   status: '2026-12-28T10:02:31.734Z'
-  content: '2026-12-28T10:02:42.736Z'
+  content: '2026-12-28T20:23:36.762Z'
 labels:
   - m
 dependencies: []
@@ -33,4 +33,6 @@ ticket: BYT-86
 close: his wishes stand as BYT-86:W4 to W14 with the open questions for the grill; the page itself stays in the studio
 
 close: PK-531:W1 moved to BYT-86, its wish block
+
+clio, 28 dec: the folder `studio/jobs` becomes `studio/designs` with FRM-801's landing, so the wishes stand in `~/projects/studio/designs/trophy-sys/wants.md` after it
 <!-- SECTION:NOTES:END -->
