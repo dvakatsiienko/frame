@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T16:19:58Z'
+updated_date: '2026-12-28T16:25:24Z'
 field_updated_at:
-  content: '2026-12-28T16:19:58.156Z'
+  content: '2026-12-28T16:25:24.366Z'
 labels:
   - s
 dependencies: []
@@ -144,4 +144,6 @@ PK-534:W53 (2026-12-28 16:57, dima): after the last system checkups you already 
 PK-534:W54 (2026-12-28 16:58, dima, his ticks on the two): Speak's newcomer test: ok, this can help to plan how to make Speak's next version right, the settings part. And the count of what had no use in 30 days: skills, commands, mod parts, jobs.
 
 note: the count's first half: ~/frame/.scratch/unused-2026-12-28.md, half two runs since 18:18; Speak's test: its list goes to ~/frame/.scratch/speak-planning/wishes.md before the Speak talk
+
+note: the count is whole, 18:25: ~/frame/.scratch/unused-2026-12-28.md; three asks on his orbit (neuroarxiv, show-me, two dead scripts); mod parts have no counter
 <!-- SECTION:NOTES:END -->
