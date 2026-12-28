@@ -1,12 +1,13 @@
 ---
 id: PK-524
 title: x smn starts in the folder i stand in
-status: open
+status: done
 assignee: []
 created_date: '2026-12-28T09:19:08Z'
-updated_date: '2026-12-28T09:19:11Z'
+updated_date: '2026-12-28T09:20:10Z'
 field_updated_at:
-  content: '2026-12-28T09:19:11.004Z'
+  content: '2026-12-28T09:20:10.879Z'
+  status: '2026-12-28T09:20:10.879Z'
 labels:
   - xs
 dependencies: []
@@ -16,6 +17,9 @@ ordinal: 21000
 workflow_history:
   - at: '2026-12-28T09:19:09Z'
     status: open
+  - at: '2026-12-28T09:20:10Z'
+    from: open
+    status: done
 ---
 
 ## Implementation Notes
@@ -24,4 +28,6 @@ workflow_history:
 PK-524:W1 (2026-12-28 inbox, dima): `x smn`: the default location should be the folder where I invoke it, so inside `~/projects/firelink` the summon folder is that one.
 
 raw drop (2026-12-28 inbox, dima): x smn. the default location should be the folder where i invoke this verb so if inside ~/projects/firelink, summon folder is this location.
+
+done: `x smn` and the shell's `smn` start in the folder he stands in, 501de79d
 <!-- SECTION:NOTES:END -->

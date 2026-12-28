@@ -4,9 +4,9 @@ title: 'wish: his CV refreshed on job sites by itself, Djinni first'
 status: open
 assignee: []
 created_date: '2026-12-25T10:35:35Z'
-updated_date: '2026-12-26T10:04:50Z'
+updated_date: '2026-12-28T09:20:08Z'
 field_updated_at:
-  content: '2026-12-26T10:04:50.721Z'
+  content: '2026-12-28T09:20:08.368Z'
 labels:
   - s
 dependencies: []
@@ -28,4 +28,6 @@ PK-515:W2 (2026-12-25 12:44, dima): the automatic CV refresh on some websites: p
 clio's pick: Djinni through a signed-in fleet browser after each CV change, LinkedIn by hand; first step, a probe of what Djinni lets a profile change, nothing public without his word
 
 closes when: the Djinni probe has answered and the wish has a linear ticket
+
+kept: 2026-12-28 — the Djinni probe comes once both lanes are busy (his 26 Dec 12:22)
 <!-- SECTION:NOTES:END -->
