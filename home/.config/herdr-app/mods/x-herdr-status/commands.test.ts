@@ -1,21 +1,34 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const herdr = vi.hoisted(() => ({
+  active:   'chat',
+  agents:   [] as unknown[],
   commands: [] as string[],
   ran:      [] as unknown[],
   wrote:    [] as unknown[],
 }));
 vi.mock('herdr', () => ({
-  exec:   vi.fn(),
-  layout: () => ({
+  agents:  () => herdr.agents,
+  focused: () => ({ agent: null, tab: 'tab1', terminal: 't2' }),
+  shared:  () => null,
+  exec:    vi.fn(),
+  layout:  () => ({
     root: {
       children: [
         {
-          content: {
-            mod:   'x-herdr-chat',
-            props: { self: 'chat', stack: 'main' },
-          },
-          id: 'chat',
+          active:   herdr.active,
+          children: [
+            {
+              content: {
+                mod:   'x-herdr-chat',
+                props: { self: 'chat', stack: 'views' },
+              },
+              id: 'chat',
+            },
+            { content: { tab: 'active' }, id: 'main' },
+          ],
+          id:   'views',
+          type: 'stack',
         },
         { content: { mod: 'x-herdr-orbit' }, id: 'orbit' },
       ],
@@ -60,5 +73,31 @@ test('⌘E toggles the deck and writes when', async () => {
   expect(herdr.wrote).toEqual([[ DECK_TOGGLED, expect.any(Number) ]]);
   expect((herdr.wrote[ 0 ] as [string, number])[ 1 ]).toBeGreaterThanOrEqual(
     before,
+  );
+});
+
+// FRM-798:W4: he sees the wrong view, or a press on the opener moves one
+const CLAUDE = { address: 't2', app: 'claude-code', tab: 'tab1' };
+test.each([
+  [ 'the chat to the terminal', 'chat', [ CLAUDE ], 'main' ],
+  [ 'the terminal to the chat', 'main', [ CLAUDE ], 'chat' ],
+  [
+    'nothing in a tab with no thread',
+    'chat',
+    [{ ...CLAUDE, tab: 'tab2' }],
+    null,
+  ],
+])('⌘S flips %s', async (_name, active, agents, child) => {
+  Object.assign(herdr, { active, agents });
+  herdr.commands.push('flip');
+  takeCommands();
+  await new Promise((done) => setTimeout(done, 0));
+  expect(herdr.ran).toEqual(
+    child
+      ? [
+          [ 'pane.focus', { terminal: 't2' }],
+          [ 'layout.select', { child, stack: 'views' }],
+        ]
+      : [],
   );
 });

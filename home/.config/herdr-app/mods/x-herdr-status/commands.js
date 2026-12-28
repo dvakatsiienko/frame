@@ -1,10 +1,27 @@
 // x-herdr's keys (FRM-577) as herdr hands them to the status bar, the one mod always placed: each command does its
 // one thing in whatever view is shown
 
-import { exec, layout, nextCommand, openOverlay, run, setShared } from 'herdr';
+import {
+  agents,
+  exec,
+  focused,
+  layout,
+  nextCommand,
+  openOverlay,
+  run,
+  setShared,
+  shared,
+} from 'herdr';
 
-import { chatSelectArgs, settingsOverlay } from './chat-asks.js';
+import {
+  CHAT_SHOWN,
+  chatSelectArgs,
+  chatShownOf,
+  settingsOverlay,
+} from './chat-asks.js';
 import { toggleDeck } from './deck-block.js';
+import { isChatShown } from './deck-commands.js';
+import { layoutNode } from './layout-node.js';
 
 /** whether a window, dialog or popup sits over the layout: no mod api lists them, the window's status does */
 async function isOverlayOpen() {
@@ -14,6 +31,34 @@ async function isOverlayOpen() {
   } catch {
     return false;
   }
+}
+
+/**
+ * the tab's thread from its chat to its terminal, or back, as the header's switch does it; the chat gives its quill the
+ * keyboard as it comes on screen. a tab with no thread has nothing to flip
+ */
+function flipView() {
+  const at = focused();
+  const mine = agents().filter(
+    (a) => a.app === 'claude-code' && a.tab === at?.tab,
+  );
+  const tree = /** @type {any} */ (layout());
+  const chat = chatSelectArgs(tree);
+  if (!mine.length || !chat) return;
+  const { address } = chatShownOf(shared(CHAT_SHOWN));
+  const shown =
+    mine.find((a) => a.address === (at?.agent ?? at?.terminal)) ??
+    mine.find((a) => a.address === address) ??
+    mine[ 0 ];
+  run('pane.focus', { terminal: shown?.address });
+  run('layout.select', {
+    child: isChatShown(tree)
+      ? layoutNode(tree?.root ?? tree, chat.stack)?.children?.find(
+          (/** @type {{ id: string }} */ c) => c.id !== chat.child,
+        )?.id
+      : chat.child,
+    stack: chat.stack,
+  });
 }
 
 /** every x-herdr key's command, for the mod's life */
@@ -40,6 +85,8 @@ export async function takeCommands() {
       openOverlay(settingsOverlay('general'));
     } else if (command === 'deck') {
       toggleDeck({ layout, run, setShared });
+    } else if (command === 'flip') {
+      flipView();
     }
   }
 }

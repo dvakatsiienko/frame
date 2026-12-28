@@ -24,7 +24,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - decision: `x-herdr-fleet-stats/alive-watch.js` looks for all mods, `_shared/thread-alive.js` answers from it
 - ⬜ keys show, hide and scale the window's parts
   - then ⌘B shows or hides the sidebar, ⌘E the right column, ctrl-j the tray; a hidden part leaves no mark behind
-  - and ⌥⌘N shows the Chat view, ⌥⌘T the Terminal view
+  - and ⌘S flips the tab's thread between its chat and its terminal, the keyboard in the view it shows, a half-typed line kept, nothing handed to Claude Code; on the opener and in a tab with no thread it does nothing (FRM-798:W4)
   - and ⌘= and ⌘- scale the whole window from 0.5 to 3, ⌘0 brings it back; ⇧⌘L goes to the next layout
   - and ⌃⌥⇧Esc, which nothing can rebind, sets his layout and keys aside and brings herdr's default window
 - ⬜ Tab walks one loop across our mods, each joining by itself
