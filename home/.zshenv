@@ -98,3 +98,6 @@ if [ -n "${CLAUDECODE-}" ] && [ -s "$HOME/.local/state/x/git-slim/current/bin/gi
   typeset -U path
   path=("$HOME/.local/state/x/git-slim/current/bin" $path)
 fi
+
+# agent shells only: a file pattern that matches nothing goes through as text, as in bash; zsh would skip the whole command
+if [ -n "${CLAUDECODE-}" ]; then setopt nonomatch; fi

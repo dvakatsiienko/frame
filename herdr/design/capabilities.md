@@ -104,9 +104,9 @@ only five things can move: how see-through a part is, its width, its height, its
 
 - **slide** ([shot](parts/slide.png)) — a change takes a set time, with an even or a softened start and end. limit: the five things above (0.1.21)
 - **spring** ([shot](parts/spring.png)) — the same change, overshooting and settling. limit: the five things above (0.1.21)
-- **breathing** ([shot](parts/breathing.png)) — a fade or a size going back and forth while it shows. limit: at about 30 steps a second (0.1.21)
+- **breathing** ([shot](parts/breathing.png)) — a fade or a size going back and forth while it shows, and a part's place too, left and top, so a picture can drift or bob (read in World of Codecraft's code, 28 Dec, not tried in ours). limit: at about 30 steps a second (0.1.21)
 - **spinner** ([shot](parts/spinner.png)) — an icon that turns. limit: icons only, nothing else turns (0.1.21)
-- **text frames** ([shot](parts/text-frames.png)) — a few texts shown in turn. limit: text only (0.1.21)
+- **text frames** ([shot](parts/text-frames.png)) — a few texts shown in turn; two pictures flip without it: one over the other, their fades opposite (`.scratch/herdr-codecraft-2026-12-28.md`). limit: text only (0.1.21)
 
 ## looks
 

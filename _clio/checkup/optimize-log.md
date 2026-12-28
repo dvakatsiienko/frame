@@ -20,3 +20,9 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 - found: 41 finds, 14 printed; one deletion of five was wrong, his planned highlight needs it
 - went to: asked, one ticket for the bytes lane on his tick
 - proven: —
+
+## 2026-12-28 · optimize-repeated-mistakes, its first run (16:32 to 16:37)
+- did: 101,012 calls of 14 to 28 Dec counted by script, the top 8 causes opened, about 110k tokens
+- found: no big leak, the eight cost about 1.5 h a week together (estimate); a zsh pattern with no match 367 times, a board text a few letters too long 344 times
+- went to: `home/.zshenv`, done 16:47; the board's limits and the screenshot folder, FRM-729
+- proven: —

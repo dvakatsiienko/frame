@@ -4,10 +4,10 @@
 
 Adopted from Dima's inbox ask, option b of two he approved: **announce-always, gate-the-risky.**
 
-- **every memory edit is named in the reply the same turn it happens** — file + one line on what
+- **every memory edit that changes what a rule asks is named in the reply the same turn it happens; any other goes on his list, `x operator-updates add --notice`** — file + one line on what
   changed. A silent memory edit is the failure this habit kills.
 - **the line between alone and asked** (dima, 2026-10-16, from the sweep's comms read: 48 of 61 edit asks passed with no note, and all his catches were the second kind):
-  - alone, then one line in that turn's reply: an edit that keeps every rule's meaning and every word of his — a dead or renamed pointer, a bare tag or badge, a typo or format fix, a duplicate whose twin still loads for the same reader, a trim that drops no rule
+  - alone, then one notice on his list: an edit that keeps every rule's meaning and every word of his — a dead or renamed pointer, a bare tag or badge, a typo or format fix, a duplicate whose twin still loads for the same reader, a trim that drops no rule
   - until 5 Jan, on trial, alone too: the memory fixes in `craft-pm` § the freebie rule
   - asked, per line: his words (a quote, a wish, a want), what a rule permits or forbids, a line moved to a file with other readers, the last copy a reader sees, anything under `rules/`, a deletion
   - fragile all the same: «automating your mechanical edits doesn't mean that you can edit your memory yourself, because you often make mistakes» — consult when in doubt, a balanced approach
