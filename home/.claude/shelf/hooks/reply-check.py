@@ -462,7 +462,7 @@ def is_woken(opener: str) -> bool:
     return opener.startswith(WOKEN_OPENERS) and not DIMA_VIA_PLUGIN.search(opener)
 
 
-WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores, or, with nothing at all for him, 💤 plus one small true fact under 12 words about what this thread is working on now, one dima would enjoy, never a random topic or a question; none → 💤 alone (cc refuses an empty turn); more only for a question, a ⚠️/📌 hazard, an orbit ask or a thing of his that went live; a commit, push, memory edit or plan line goes to phases."
+WOKEN_TURN = "🔕 woken turn: nothing for him → one plain line under 20 words, no 🔭 and no chores, or, with nothing at all for him, 💤 plus one small true fact under 12 words about what this thread is working on now, one dima would enjoy, never a random topic or a question; none → 💤 alone (cc refuses an empty turn); more only for a danger that cannot wait or what he asked to be told, in one line; other news goes on his list by `x operator-updates add`; a commit, push, memory edit or plan line goes to phases."
 NEEDS_HIM = re.compile(r"[?❓⚠🔴]|\b(?:your (?:board|word|call|tick|hands?)|you can now|for you to|ready for you|needs you)\b", re.I)
 
 
@@ -669,23 +669,23 @@ def main() -> None:
     if by_rule("wait-on-crow"):
         reminds.append("a 🔭 line named crow — a wake never holds the session")
     if by_rule("wait-without-dima"):
-        reminds.append("an open orbit ask and no 🔭 line naming **🙋‍♂️ dima** — end on `🔭 waiting on **🙋‍♂️ dima**`")
+        reminds.append("an open orbit ask and no 🔭 line naming **🙋‍♂️ dima** — only if his answer holds the work, end on `🔭 waiting on **🙋‍♂️ dima**`")
     if by_rule("round-buried"):
-        reminds.append("a round closed a turn dima did not start, the next wake buries it — reprint it whole in your reply to his next prompt")
+        reminds.append("a round closed a turn dima did not start, the next wake may bury it — ask him in one line whether he saw it, reprint it whole only on his no")
     if by_rule("printed-early"):
         reminds.append("an ask said «printed» or «in my reply» before the reply went out, so his tick may land on nothing read — post such an ask after the reply, or drop the word")
     if by_rule("note-only"):
         reminds.append("the reply pointed at the board while the proposal sat only in an ask's hidden note — print the proposal in the thread")
     if by_rule("quiet-wake"):
-        reminds.append("a wake that only reports a commit or push prints nothing; it rides the next reply")
+        reminds.append("a wake that only reports a commit or push prints nothing, now or later")
     if by_rule("plain-verdict"):
         reminds.append(f"a verdict word printed plain («{by_rule('plain-verdict')[0]}») — bold with its badge: **🌼 clean**, **🩹 fix**, **🪜 escalate**")
     if by_rule("postponed-no-blocker"):
         reminds.append(f"a step postponed with no blocker named («{by_rule('postponed-no-blocker')[0]}») — run it now, or name the blocker or his word on that line (craft-pm § the freebie rule)")
     if by_rule("woken-noise"):
-        reminds.append("a reply in a turn dima did not start, with no question, hazard or thing he can use — hold it for his next prompt (FRM-721 P1)")
+        reminds.append("a reply in a turn dima did not start, with no danger in it and nothing he asked to be told — put what he can use on his list, `x operator-updates add`, and drop the rest (FRM-721 P1)")
     if by_rule("woken-pile"):
-        reminds.append("a second woken-turn reply before he answered the last one — hold it for his next prompt (FRM-721 P4)")
+        reminds.append("a second woken-turn reply before he answered the last one — put it on his list, `x operator-updates add` (FRM-721 P4)")
     if by_rule("chore-news"):
         reminds.append(f"a chore told as news («{by_rule('chore-news')[0]}») — say what it changes for him, or cut it (FRM-721 P2)")
     if by_rule("browser-cant"):

@@ -104,7 +104,9 @@ export function stop(home: string, input: StopInput) {
   if (isSiestaNudged) {
     state.nudged_epoch = state.epoch;
     state.nudged_at = new Date().toISOString();
-    checks.push(`🌤️ siesta due: ${ reasons.join(', ') } — load clio:siesta`);
+    checks.push(
+      `🌤️ siesta due: ${ reasons.join(', ') } — load clio:siesta; in this turn print 💤 alone, what needs him goes on his list`,
+    );
   }
   const ticks = deliveredTicks(home, input.session_id);
   const newTicks = (ticks ?? []).filter(

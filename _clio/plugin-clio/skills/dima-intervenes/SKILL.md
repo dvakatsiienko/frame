@@ -22,7 +22,7 @@ plain words. the want, the W-lines and the decisions: `PRODUCT.md` beside this f
 
 done: the home file read, the paths proven, the log read.
 
-## 2. recall and tour — one answer, ≤ ~1,500 chars, longer only on «go deeper»
+## 2. recall and tour — one answer, ≤ ~1,500 chars, longer on «go deeper» or when his question is about one intricate part
 
 - **the asked thing**, first, in plain words; a tour opens with what the part is for
 - **the area around it**: 3–5 neighbour parts, one line each

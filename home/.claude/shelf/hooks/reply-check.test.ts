@@ -604,13 +604,13 @@ describe('a wake that only reports a commit or push (dima o154)', () => {
 
     it('logs the line and reminds at the next prompt when a wake only reports the push', () => {
         expect(loggedAs('coordinator', quiet, turnOpenedBy(taskWake))).toContain('quiet-wake');
-        expect(nextPrompt()).toContain('prints nothing; it rides the next reply');
+        expect(nextPrompt()).toContain('prints nothing, now or later');
     });
 
     it('stays silent when a finding sits beside the push', () => {
         const found = 'pushed, but the gate refused the first commit on a red test; fixed in the second.';
         expect(loggedAs('coordinator', found, turnOpenedBy(taskWake))).not.toContain('quiet-wake');
-        expect(nextPrompt()).not.toContain('rides the next reply');
+        expect(nextPrompt()).not.toContain('prints nothing, now or later');
     });
 
     it.each([
@@ -624,7 +624,7 @@ describe('a wake that only reports a commit or push (dima o154)', () => {
 
     it('stays silent in a turn dima started', () => {
         expect(loggedAs('coordinator', quiet, turnOpenedBy('push it'))).not.toContain('quiet-wake');
-        expect(nextPrompt()).not.toContain('rides the next reply');
+        expect(nextPrompt()).not.toContain('prints nothing, now or later');
     });
 
     it('stays silent on a wake reply that says more than 450 characters', () => {

@@ -57,7 +57,7 @@ questions. a pocket item marked «before the halt» FIRES now. mid-turn messages
 those specifically.
 
 **and the mirror half — what DIMA missed.** scan the session for questions he never answered,
-offers left undecided, and verifications only he can run. print them as a short list in the
+offers left undecided, and verifications only he can run. each goes on his list with `--needs-him`; the biggest one stands in the
 halt report — he misses a few every session, and this is where they get caught.
 
 **stale research:** run `~/frame/_clio/.claude/hooks/research-stale.sh` — it prints every
@@ -112,7 +112,7 @@ the boot prints every open milestone with the roadmap block, so a stale one misi
 
 
 ## phase 4 — the board
-one message, folding in whatever the sweep and the park list surfaced, every line a `-` bullet led by its emoji:
+one message of ten lines at most, what the sweep and the park list surfaced only as its biggest item and a count (each goes on his list, `x operator-updates add`), every line a `-` bullet led by its emoji:
 
 📊 **run** `<run id>` — **elapsed** `<time>`
 

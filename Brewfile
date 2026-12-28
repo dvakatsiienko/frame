@@ -105,6 +105,7 @@ brew "gmailctl"                         # the mail filters, gmail/
 brew "duti"                             # sets the default app per file type
 brew "tree-sitter-cli"                  # was an npm global; brew owns it now
 brew "vercel"                           # vercel/vc — deploys; was a pnpm global that broke
+brew "macmon"                           # chip heat and power as json, no sudo: `macmon pipe -s 1`; for 🔥 fl's game runs
 brew "mole"                             # `mo` — uninstall + clean + disk treemap; every destructive verb takes --dry-run
 
 # ── Casks ───────────────────────────────────────────────────────────────────
