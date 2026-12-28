@@ -711,7 +711,7 @@
 ## smn
 
 - ✅ `x smn` starts a Claude Code thread from dima's terminal, one key a question
-  - given a terminal, when bare `x smn` runs, then one view asks who (`c` 🦉 clio, `k` 💻 cc, `l` 🫧 lean, `t` 🪼 tilde) and where (`t` this terminal, `h` herdr), one key each, no enter; a cc's name and a cc's or lean's folder keep a default on enter; tilde is always in herdr
+  - given a terminal, when bare `x smn` runs, then one view asks who (`c` 🦉 clio, `k` 💻 cc, `l` 🫧 lean, `t` 🪼 tilde) and where (`t` this terminal, `h` herdr), one key each, no enter; a cc's name and a cc's or lean's folder keep a default on enter, a cc's folder being the one he stands in, lean's a temp one; tilde is always in herdr
   - given a word typed after it (`x smn k h '🔥 firelink' ~/projects/bytes`), then its question is skipped, and a typed name skips the folder's too
   - then the shell function `smn` gets each answer as its own argument and runs the start: in this terminal x becomes the thread once its trace is written; in herdr x waits and prints the start script's last line, exit 1 with that line when it failed, `hc ls` the way on, never a rerun, since its thread may stand already
   - given `esc` or `ctrl+c` at any question, or a kill, then nothing starts, exit 0; given no terminal, an agent's env or an unknown letter, then nothing starts, exit 2
