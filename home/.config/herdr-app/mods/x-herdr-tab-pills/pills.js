@@ -25,8 +25,8 @@ const LOUDEST = [ 'blocked', 'stuck', 'working', 'waiting', 'done', 'idle' ];
 /**
  * what a tab's strip says: its thread's state, the same as antenna's row; `done`: herdr saw it finish while he looked
  * away, which no state file knows
- * @param {{ address?: string | null, status?: string | null }[]} terminals the tab's; a plain shell has neither a pid
- *   nor a status, so it says nothing
+ * @param {{ address?: string | null, status?: string | null }[]} terminals the tab's; herdr gives a status to a
+ *   thread alone, while antenna's map keeps the pid of one that ended
  * @param {unknown} published what `shared(THREADS_KEY)` holds
  * @param {Record<string, number> | null | undefined} pids address → pid
  * @param {number} now
@@ -34,8 +34,8 @@ const LOUDEST = [ 'blocked', 'stuck', 'working', 'waiting', 'done', 'idle' ];
  */
 export function tabState(terminals, published, pids, now) {
   const states = terminals.map(({ address, status }) => {
+    if (!status) return null;
     const pid = address ? pids?.[ address ] : null;
-    if (pid == null && !status) return null;
     const state = threadState(published, pid, status, now);
 
     return state === 'idle' && status === 'done' ? 'done' : state;

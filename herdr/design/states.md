@@ -52,7 +52,7 @@ shot: [tab-bar](states/tab-bar.png)
 - **done** — it finished while he looked away: the same dot in moonlight (idle_strip)
 - **idle agent** — an agent with nothing to do: the same dot in moonlight (looks the same as done)
 - **plain shell** — no agent in the tab: no dot
-- **another pane blocked** — a split tab where an unfocused pane needs him: not told. the dot shows the focused pane only
+- **another pane blocked** — a split tab where an unfocused pane needs him: the orange dot, the loudest thread's
 - **status hidden** — the tab status setting is off: no tile and no dot, so the bar shows no status at all
 
 ### a tab's ×
@@ -1046,12 +1046,12 @@ no shot: herdr's own, opened by his hand alone; its look is the theme's colours 
 
 ### picker
 no shot: a copy of herdr's own (x-herdr-tab-pills `picker.js`), opened by ⌘P or the space chip; it looks the same
-- **working tab** — the agent works: a turning sky-blue ring (900 ms), no word
-- **needs him** — blocked: an orange ● and «needs you» in orange
-- **finished** — done: a leaf-green ● and «finished» in green
-- **idle** — nothing to do: a grey ○, no word
-- **no agent** — a shell: a grey «·»
-- **where he is** — the shown tab: semibold
+- **working tab** — the agent works: the tab card's sky-blue strip, breathing, no word
+- **needs him** — blocked: the orange strip and the «needs you» pill
+- **finished** — done: the moonlight strip (idle_strip) and «finished» in grey
+- **idle** — nothing to do: the moonlight strip, no word
+- **no agent** — a shell: the 2 px grey line
+- **where he is** — the shown tab: semibold, «here» in grey
 - **row chosen / hover** — keys or pointer: both the hover wash. they look the same
 - **«earlier» folded / open** — a click: ▾ or ▴
 - **nothing matches** — a filter with no hit: no word, and only the «new» rows stay

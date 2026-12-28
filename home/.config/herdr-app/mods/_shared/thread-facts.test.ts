@@ -203,7 +203,9 @@ describe('what a thread is doing is one answer on every panel', () => {
     expect(tabState(threads, null, null, at)).toBe(says);
   });
 
-  test('a thread herdr has no status for yet is no plain shell', () => {
-    expect(tabState([{ address: 't1' }], null, { t1: 7 }, at)).toBe('idle');
+  test('a shell whose thread ended is a plain shell, its old pid still on the map', () => {
+    expect(
+      tabState([{ address: 't1', status: null }], null, { t1: 7 }, at),
+    ).toBeNull();
   });
 });

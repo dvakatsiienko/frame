@@ -23,7 +23,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - makes: `tabs.emoji` in `~/.claude/shelf/herdr-settings/settings.json`, `drawn` by default
   - decision: as drawn, his pick from the A/B (dima, 15 Dec, o9: «smaller versions is not so small. it's also big, so let's have tabs as designer drawn»)
   - and settings › general › tabs switches to the older pills: a pill with its program's tile and a dot on the tile in its thread's state colour, none with no thread, on a grey tray, each at most 260 px (dima, 11 Dec: the cards stay the default until his later call)
-  - and a split tab's pill speaks for one pane, the focused one, else its agent, else the first: its icon, dot and folder are that pane's, so another pane's «blocked» shows no dot
+  - and a split tab's icon, name and folder are one pane's, the focused one, else its agent, else the first; its strip or dot tells the loudest of its threads, so another pane's «blocked» shows (FRM-808)
   - and the × shows only on the shown card, so a closed card hugs its name (T7); the pills keep their × under the pointer
   - and a right-click on a card opens our menu: Rename, New tab, Close, each with its key; one row is lit, moved by ↑ ↓ or the pointer, Enter or a click picks it, Esc closes; its Close follows the ×'s rule (FRM-723)
   - and a wheel scroll or a swipe over the bar switches no tab, and a press and drag on a card never moves the window
