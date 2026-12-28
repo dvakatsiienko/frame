@@ -130,7 +130,7 @@ export function stop(home: string, input: StopInput) {
     ranAheadOfDima(input.transcript_path)
   )
     checks.push(
-      `🙋 this turn began on a member's or a job's event and ${ OPENED_ITEM } (an orbit ask, a grill round): his items wait for his prompt or his tick on the orbit «next:» ask (habit-dima-comms)`,
+      `🙋 this turn began on a member's or a job's event and ${ OPENED_ITEM } (a grill round): a grill waits for his prompt or his tick (habit-dima-comms)`,
     );
   const isCstOwed = stoppedSidecarsWithoutCst(input.transcript_path);
   if (isCstOwed)
@@ -445,13 +445,8 @@ function ranAheadOfDima(transcriptPath?: string) {
   );
   if (isJoinedByDima) return false;
 
-  return toolUses(turn).some(
-    (c) =>
-      (c.name === 'mcp__x-mod-stash__orbit' &&
-        /"op":"add"/.test(JSON.stringify(c.input ?? {}))) ||
-      /grill-\d+-proposal\.md/.test(
-        c.input?.file_path ?? c.input?.command ?? '',
-      ),
+  return toolUses(turn).some((c) =>
+    /grill-\d+-proposal\.md/.test(c.input?.file_path ?? c.input?.command ?? ''),
   );
 }
 

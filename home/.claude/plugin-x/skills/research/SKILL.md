@@ -16,7 +16,10 @@ ai are essentially free research tools).» dima, 2026-10-20: «i want to spawn o
   - `bun run --cwd ~/frame research:lanes <brief.md> [out]` — the exa agent run + the parallel core run, side by side under `op-run`; one line per lane: status, seconds, chars, cost (~$0.10 exa, cents parallel)
   - **the research log** (`docs/research-log/`, one-offs): the brief carries `topics:`; `research:lanes` feeds the lanes the newest entries on them, writes today's stub; the synthesis fills it, a watch for its `look-again-when`; a stale stub blocks
   - **an opus source lane** on the same brief, pointed at what needs SOURCE reading — code, skills, prompts, npm, real api probes. in cc the door is the `researcher` agent (`omitClaudeMd`, no fleet memory), so the brief carries the whole question and the output shape; a surface with no `researcher` type (cloud code) spawns a general-purpose agent on opus whose prompt opens with the body of `home/.claude/agents/researcher.md`
-  - **neuroarxiv** when the question is an architecture or method one; **`advise-project-approach`** when a plan or a process is about to be chosen
+  - **the papers lane, `neuroarxiv`** (dima, 2026-12-28: «I do not allow disabling it and also do not allow omitting it»): every brief carries `papers: yes` or `papers: no — <why>`; `research:lanes` refuses one without it
+    - yes: how something is built or works (agents, coordination, memory, skills, testing, algorithms), and in doubt. no: cooking, games, the best app for a job
+    - on yes the asking session calls the skill by name with the question, which skips its self-judge; per-paper reads go to `helper-lite`; the answer lands as `papers.md` in the out dir and `## papers` in the log entry
+  - **`advise-project-approach`** when a plan or a process is about to be chosen
 - **the brief says «answer in english»**: an exa run on a brief without it came back entirely in french (2026-10-20, cloud code)
 - **the web lanes cannot read our files**: a vector over local files (logs, `last/` outputs, our docs) goes to the source lane alone, never to exa or parallel
 - **docs reach**: one library question → `ctx7 docs`; a site's whole corpus → curl its `llms.txt` / `llms-full.txt`; a bot-blocked page → `bun run --cwd ~/frame web-bot-blocked:fetch <url>`

@@ -32,11 +32,13 @@ const shared = section(
   agents,
 );
 const sha = createHash('sha256').update(shared).digest('hex');
+// the papers lane runs on every recipe, unless its vectors carry their own «papers: no — <why>»
+const papers = /^papers: /m.test(vectors) ? '' : 'papers: yes\n\n';
 const out = path.join(recipesDir, name, 'last', 'brief.md');
 mkdirSync(path.dirname(out), { recursive: true });
 writeFileSync(
   out,
-  `<!-- shared-vectors: ${ sha } -->\n# ${ name } — research brief\n\nanswer in english.\n\n${ GLOSSARY }\n\n${ want }\n\n${ vectors }\n\n${ shared }\n`,
+  `<!-- shared-vectors: ${ sha } -->\n# ${ name } — research brief\n\nanswer in english.\n\n${ papers }${ GLOSSARY }\n\n${ want }\n\n${ vectors }\n\n${ shared }\n`,
 );
 console.log(`recipe:brief: ${ path.relative(process.cwd(), out) }`);
 

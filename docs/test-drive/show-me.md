@@ -1,5 +1,5 @@
 ---
-status: adopted
+status: dropped
 until: 2026-10-13
 ---
 
@@ -31,3 +31,7 @@ one line per use: date · topic · view it picked · dima's verdict (landed / me
 ## verdict
 
 - 2026-10-14 · **adopted** (dima, o89): «I've used it a few times and find it interesting. Not a game changer, but it's nice to have, so keep it.»
+
+## dropped, 2026-12-28
+
+0 uses in 30 days; dima's tick: «del it». uninstalled the same day; clio draws such things when he just asks.
