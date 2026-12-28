@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:17:57Z'
+updated_date: '2026-12-28T13:24:53Z'
 field_updated_at:
-  content: '2026-12-28T13:17:57.056Z'
+  content: '2026-12-28T13:24:53.222Z'
 labels:
   - s
 dependencies: []
@@ -100,4 +100,6 @@ PK-534:W32 (2026-12-28 15:17, dima): a «how to refresh me» page inside each sk
 PK-534:W33 (2026-12-28 15:20, dima): drop a note in the flyway or a pocket item, so we review how to solve the recipes structure at some free spare moment; not critical, planning first.
 
 recipes, counted 28 Dec: 11 ran once, 6 twice, 5 three times or more (coordinator 10, cc mods 8, crew comms 5, adviser 3, monorepo 3); a page inside each skill was dropped as an idea, since the folder is the one list seen from outside
+
+PK-534:W34 (2026-12-28 15:22, dima, o8 steer): the junk hunt goes over the CV site and Speak; atelier, I am not sure this app is useful yet. Lost time: go.
 <!-- SECTION:NOTES:END -->
