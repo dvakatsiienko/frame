@@ -58,6 +58,15 @@ export const MESSAGE_KINDS = [
     who: 'any member',
   },
   {
+    does:    'a stop: this lane merges nothing until you answer its sender',
+    example: '[hold] the security read found a leak, wait for the fix',
+    isTag:   true,
+    kind:    'hold',
+    lands:   'pushes',
+    reads:   'opens with [hold]',
+    who:     'any member',
+  },
+  {
     does:    'an answer to her question',
     example: '[answer] the cap is per chunk, read from the round store',
     isTag:   true,

@@ -446,6 +446,32 @@ test('a held ping writes a held ledger line, and a delivered one naming it once 
   ]);
 });
 
+// x keeps a lane's merge on a hold by the lane and the role beside it, its sender's as it wrote (FRM-792)
+test('a ledger line names the lane and the role its sender stood in', async ($, on) => {
+  const w = world(on, { peers: [ CODIE ] });
+  w.files[ THREADS_FILE ] = threadsFile([
+    { lane: 'one', role: 'codie', sessionId: CODIE.sessionId, ticket: 'FRM-1' },
+  ]);
+  await start($);
+  await ping($, '[hold] the merge waits', CODIE.name);
+  expect(
+    ledgerOf(w).map((l) => [ l.tag, l.lane, l.ticket, l.role, l.fromSid ]),
+  ).toEqual([[ 'hold', 'one', 'FRM-1', 'codie', CODIE.sessionId ]]);
+});
+
+test('a coordinator runs no lane, so her line names the one she wrote to', async ($, on) => {
+  const w = world(on, { peers: [ CODIE ] });
+  w.files[ THREADS_FILE ] = threadsFile([
+    { role: 'coordinator', sessionId: CODIE.sessionId },
+    { lane: 'two', role: 'codie', sessionId: SID, ticket: 'FRM-2' },
+  ]);
+  await start($);
+  await ping($, '[hold] the merge waits', CODIE.name);
+  expect(ledgerOf(w).map((l) => [ l.lane, l.ticket, l.role ])).toEqual([
+    [ 'two', 'FRM-2', 'coordinator' ],
+  ]);
+});
+
 // a compact holds what quiet comms let through: read as passed, a merge would go past it (the hunt's bugs-cc 35)
 test('an ask held while clio compacts is held in the ledger, never passed', async ($, on) => {
   const w = world(on);

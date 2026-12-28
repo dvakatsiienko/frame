@@ -345,7 +345,7 @@ export const CLIO = {
 export const MEMBER = '⚡ 🔧 codie: mods';
 
 const ONLY =
-  'send only [ask] (a question for the receiver), [done] (a finished chunk or job), [escalate] (a block that climbs a rung), [answer] (an answer to her question) or [progress] (a status line: where the work stands), the tag first';
+  'send only [ask] (a question for the receiver), [done] (a finished chunk or job), [escalate] (a block that climbs a rung), [hold] (a stop: this lane merges nothing until you answer its sender), [answer] (an answer to her question) or [progress] (a status line: where the work stands), the tag first';
 
 export const slipstreamedTo = (to: string) =>
   `held: joins ${ to }'s next turn, or wakes ${ to } once every member of the lane is parked. ${ ONLY }; if the coordinator must decide, resend it opening [ask]`;

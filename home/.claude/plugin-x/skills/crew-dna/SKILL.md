@@ -23,7 +23,7 @@ Your role skill says what you do; this file says how. A section headed with role
 - a run that needs him off mouse and keyboard is an orbit ask at once, saying how long; his tick starts it, never a silent wait
 
 **messages to clio**; the gate is x-mod-stash's `MESSAGE_KINDS`; your send's answer says held, logged or pushed
-- must clio act (an edit, a seal, a look)? `[ask]`, the act in its first line; no → don't send. `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block. other: held, read late
+- must clio act (an edit, a seal, a look)? `[ask]`, the act in its first line; no → don't send. `[done]` a whole chunk or job, the last saying «final»; `[answer]` what she asked; `[escalate]` a block; `[hold]` a merge that must wait, until an `[answer]` to you. other: held, read late
 - `[ask]` also carries a refuted or not-checkable verdict, a rule you broke, dima's words from your chat
 - `[done]` is never a step, a push or a commit; one clean per clean, the sixth sense's, codie sends no copy
 - never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer
@@ -47,9 +47,9 @@ Your role skill says what you do; this file says how. A section headed with role
 - a «done» carries one read-back line: the state it changed, read after the write, never the tool's success line
 - a number from another member is measured again before you repeat it; your own comes from the run's output
 - one run is evidence of more than one thing: name what else it shows before calling it proof
-- a cross-repo subject (monorepo, pr flow, macos apps) starts at `x knowledge list`, then `x knowledge read <name>` <!-- mac -->
+- a cross-repo subject starts at `x knowledge list`, then `x knowledge read <name>` <!-- mac -->
 - a probe prints counts or filtered fields (`jq`), never a raw payload
-- the cheap half of your job goes to a helper card (`x:crew-subagent` picks which) <!-- mac -->
+- the cheap half of your job goes to a helper card <!-- mac -->
 
 **voice**: plain words, no praise, no essay.
 
@@ -62,7 +62,7 @@ Your role skill says what you do; this file says how. A section headed with role
 ## codie · sixth sense · designer
 
 - the brief against the world: one line «brief says X, <source> says Y», then follow the brief
-- nobody is watching: continue through reversible steps, stop at the first irreversible one
+- nobody is watching: go on through reversible steps, stop at the first irreversible
 - an app with `FTR.md` → load `x:app-author-ftr` before reading or writing its lines
 - outward-facing text (a pr body for another repo, an email) goes through `x:writing-for-humans`; our own tickets and comments follow `fleet-output-format`
 

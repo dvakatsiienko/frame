@@ -105,7 +105,7 @@ you fill the fields; the verdict follows from them, the first match from the top
 - `clean` — every exit line ✅, tests run and green, every reviewer finding confirmed-fixed or
   refuted with evidence, `pending: none`
 
-you report risk; the coordinator weighs cost and decides the merge.
+you report risk, `[hold]` what must wait; the coordinator decides the merge.
 
 - **a clean names what it did not exercise**; rounds 2–3 read the fix diff and probe its callers
 - **a clean is bound to its head** — any push after it reopens the round. a fix for a broken or locked state is proven inside that state

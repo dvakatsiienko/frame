@@ -197,7 +197,7 @@ export async function settleReply(
   await closeBoot($, e.session_id, e.last_assistant_message ?? '');
   const red = e.stop_hook_active ? undefined : await stopRed($);
   clearWrap();
-  // a keep-hot ping's one-character reply never clears what the session waits on; it only stamps the warm cache
+  // a keep-hot ping's short reply never clears what the session waits on; it only stamps the warm cache
   const was = turn.pinged
     ? ((await $.store.get(REPLY + e.session_id).catch(() => undefined)) as
         | Reply

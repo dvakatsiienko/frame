@@ -231,7 +231,7 @@
   - and a herdr close whose target the guard cannot read (none, one behind a `$`, a json it cannot parse) stays refused under the switch, its orbit door named, in a Bash call and in a skill's shell command alike; his tick quoting the whole command runs it once; a close with a readable target warns and runs as before (FRM-729 E: herdr picks the target of an unread close, and a bare one killed main and wing 1)
   - proof: tests/override.test.ts::on, an unreadable herdr close stays refused, its door named: …; ::on, his tick quoting the unreadable close runs it once: …; ::on, a readable herdr close runs with a warn as before
   - and the switch is read before any rule, so a rule that throws or hangs never locks him out
-  - given `operator-override prs` typed, then x lands every pr through land-on-main; the floor still refuses
+  - given `operator-override prs` typed, then x lands every pr through land-on-main, a risky one once its security pass is recorded; the floor still refuses
   - decision: the store's path comes from `id -P`, the system's user record, never `HOME`, read once a process, never a spawn per call (FRM-703 H10; proof: tests/override.test.ts::three calls cost at most one user record read)
   - 📌 every seat runs as one macos user, so a seat's own write to the store would turn it on: the log is what shows it
   - proof: tests/override.test.ts
