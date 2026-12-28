@@ -187,10 +187,13 @@ test('a hung thread’s ledge says since when it is stuck, with no shimmer', () 
 test.each([
   [ 'idle', 'moon' ],
   [ 'waiting', 'grey' ],
+  [ 'blocked', 'grey' ],
   [ 'working', 'blue' ],
   [ 'stuck', 'red' ],
 ])('the ledge of a thread that is %s wears a %s strip', (state, color) => {
   at.facts = { at: 1, threads: { '7': { since: 1, state } } };
+  // herdr alone tells a block
+  at.status = state === 'blocked' ? 'blocked' : 'working';
   const band = createBand({
     column:       () => 800,
     isReduced:    () => false,
@@ -201,12 +204,15 @@ test.each([
   });
   const { bar } = band.drawn(1);
   at.facts = null;
+  at.status = 'working';
   painted.length = 0;
   band.bar(bar, [], {
     ansi1:       'red',
     band_ground: '#f1f0f7',
     foreground:  '#000000',
     idle:        'grey',
+    blocked:     'orange',
+    glide_wait:  'pale',
     idle_strip:  'moon',
     working:     'blue',
   } as never);

@@ -94,6 +94,7 @@ vi.mock('herdr', () => ({
   theme:       () => at.theme,
   watchFolder: () => new Promise(() => {}),
 }));
+const { all } = await import('../_shared/herdr-fakes.ts');
 const { default: TabPills } = await import('./main.js');
 const { CLOSE_PRESS } = await import('./close-press.js');
 const { askEnd } = await import('./pills.js');
@@ -302,3 +303,18 @@ test.each([
     expect(at.painted).toEqual(says);
   },
 );
+
+test('a pill’s dot wears its thread’s colour, a plain shell none', () => {
+  at.active = true;
+  at.theme = { idle: 'grey', idle_strip: 'moon' };
+  const view = bar();
+  view.tabLook = 'pills';
+  const dots = (status: string) => {
+    at.status = { 'p-tbA': status };
+
+    return all(view.render(cx as never))
+      .filter((drawn) => drawn.value('w') === 11)
+      .map((drawn) => drawn.value('bg'));
+  };
+  expect([ dots('idle'), dots('done') ]).toEqual([[ 'moon' ], [ 'moon' ]]);
+});
