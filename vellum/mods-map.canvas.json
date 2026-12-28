@@ -137,6 +137,7 @@
   },
   "b15": {
     "at": [28, 56],
+    "colour": "red",
     "description": "The strip along the top. One press brings a thread or a terminal to the front.",
     "in": "s1",
     "look": "card",
@@ -217,12 +218,12 @@
     "text": "dima"
   },
   "s1": {
-    "at": [0, 204],
+    "at": [-100, 300],
     "colour": "green",
     "description": "The app dima keeps open. Its own mods draw one panel each: they draw what the threads write down, and write down what he presses. Inside, each panel stands where it stands in the real window.",
     "level": true,
     "pin": true,
-    "size": [264, 266],
+    "size": [264, 72],
     "text": "herdr, the window he looks at"
   },
   "s2": {

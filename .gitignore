@@ -177,3 +177,5 @@ recipes/*/last/
 # his practice drawings in vellum
 vellum/playground.canvas.json
 vellum/test-dima.canvas.json
+vellum/playground.blueprint.json
+vellum/test-dima.blueprint.json
