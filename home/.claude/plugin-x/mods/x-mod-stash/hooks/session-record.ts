@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code';
 
 import type { StashEntry } from '../types/stash.d.ts';
+import { jobSinceOf } from './job-starts.ts';
 import { handBackJoins, JOIN_OWED, joinsOf } from './joins.ts';
 import {
   type Afk,
@@ -158,6 +159,8 @@ async function writeState($: EngineInterface) {
     hot:      hotOf(await get(HOT + sid)) ?? null,
     // the hours of pings only this thread stays warm for: its own, else its seat's, else the 🎛️ default
     hotHours: await coolHours($),
+    // hang-heal believes a job and a round for a while from their start
+    jobSince: await jobSinceOf($).catch(() => null),
     // a row reads joined only once the turn that took it completed, a slash row too (dima's o3); switched off, none:
     // herdr pushes instead
     joins:    !joins
@@ -185,6 +188,7 @@ async function writeState($: EngineInterface) {
     plan:        o.plan ? { lines: o.plan.lines } : null,
     // whose answer its last round waits for, in a turn too: hang-heal reads whose move it is
     round:       roundWait?.sid ?? null,
+    roundSince:  roundWait?.at ?? null,
     sid,
     since:       activity.since,
     state:       activity.state,

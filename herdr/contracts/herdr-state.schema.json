@@ -147,6 +147,10 @@
       "description": "the hours of pings only this thread stays warm for",
       "type": ["number", "null"]
     },
+    "jobSince": {
+      "description": "when the youngest background job it still runs began, null for none",
+      "type": ["number", "null"]
+    },
     "joins": {
       "description": "his rows in herdr-joins/<sid>.jsonl by id, null while joins are switched off",
       "properties": {
@@ -210,6 +214,10 @@
     "round": {
       "description": "the session id of the sixth sense its last «final» or round waits for; null once it answered",
       "type": ["string", "null"]
+    },
+    "roundSince": {
+      "description": "when that «final» or round went out",
+      "type": ["number", "null"]
     },
     "sid": {
       "type": "string"

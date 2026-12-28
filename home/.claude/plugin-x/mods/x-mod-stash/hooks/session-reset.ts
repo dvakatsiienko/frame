@@ -6,6 +6,7 @@ import { resetEmoji } from './emoji-names.ts';
 import { resetFields } from './fields.ts';
 import { resetHangHeal } from './hang-heal.ts';
 import { resetHeld } from './held.ts';
+import { resetJobStarts } from './job-starts.ts';
 import { resetJoinsSend } from './joins-send.ts';
 import { resetJoins } from './joins.ts';
 import { resetKeepWarm } from './keep-warm.ts';
@@ -34,6 +35,7 @@ export function resetModules() {
   resetFields();
   resetHangHeal();
   resetHeld();
+  resetJobStarts();
   resetJoins();
   resetJoinsSend();
   resetReactionRecord();
