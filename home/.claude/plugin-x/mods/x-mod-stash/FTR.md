@@ -347,13 +347,13 @@
   - then the row has no second line
   - decision: only a `🔭` line, never a fallback — the reply's first line read as noise beside the waits (dima, 2026-10-05)
 - ✅ crow's row carries her newest 👀 tip for dima
-  - given crow's newest note written today holds a `👀 **for you:** …` line, with or without a leading `- `
+  - given crow's tips file holds a tip of today
   - when the board draws
-  - then her row's second line reads `👀 <the tip>` in the wait's place, bold markers stripped, clipped to the row, 🔊 ▶️ ⏹️ all before it, reading it through speak (dima's shots, 10-13 18:29, 19:40: «you forgot to move stop btn to the left too»); no other row ever carries it, and a tip from a past day never draws, even under 24 h old (dima, 10-13: yesterday's tip showed today)
-  - source: `~/.local/state/crow/notes.jsonl`, read by the poll for her row only
+  - then her row's second line reads `👀 <its thread>: <the tip's first paragraph>` in the wait's place, clipped to the row, 🔊 ▶️ ⏹️ all before it, reading it through speak (dima's shots, 10-13 18:29, 19:40: «you forgot to move stop btn to the left too»); no other row ever carries it, and a tip from a past day never draws, even under 24 h old (dima, 10-13: yesterday's tip showed today)
+  - source: `~/.claude/shelf/herdr-state/crow/tips.json`, written by crew-adviser's `scripts/tips.ts` (its shape: `herdr/contracts/crow-tips.schema.json`), read by the poll for her row only
   - decision: on her one line, in the wait slot — no strip and no numbers, the board is already cramped (PK-73, dima 01:42 and 14:16; his o5 pick, 15:35: «let's try»)
   - source: the session's own last reply, kept by its x-mod-stash at each reply end
-  - proof: tests/board.test.ts::crow's row shows her newest 👀 for-you tip in the wait slot (+ tip over a day old leaves, from yesterday never draws, no bullet, no other row, crow's line leads with read and pause)
+  - proof: tests/board.test.ts::crow's row shows her newest 👀 for-you tip in the wait slot (+ tip over a day old leaves, from yesterday never draws, a file cut in half, no other row, crow's line leads with read and pause)
 - ✅ a session's name is bold text, never a control (dima, 17:42: «i don't need a session as a clickable link in sessions»)
   - given the board draws, then every name reads bold and its `●` dot keeps its colour; a row holds no button
   - decision: the desktop deep links (FRM-306) left with the press; `mods/api-map.md` keeps the `claude://` door as knowledge
