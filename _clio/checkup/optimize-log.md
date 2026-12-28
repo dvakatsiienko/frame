@@ -1,0 +1,15 @@
+# optimize — run log
+
+newest last, one entry a run, four short lines (`clio:system-checkup` § every optimize run); «proven» is filled by the next run of the same procedure.
+
+## 2026-12-23 · optimize-lost-time, its first small round
+- did: two retro cards over the frame and vellum lanes, 22 to 23 Dec, about 30 h
+- found: 21 of 59 review rounds in the frame lane sent back, about 200 min; about 6 h watching for a quiet Mac; 4 h of screens redone after his look
+- went to: `x:crew-codie`, `clio:shape-lane-dispatch`, FRM-644, FRM-729, FRM-786
+- proven: —
+
+## 2026-12-28 · optimize-lost-time, the count alone (15:08 to 15:15)
+- did: 30 days, 159,210 calls, counted by the script; the top causes opened over 14 days
+- found: 194 h in tools; foreground waits with a sleep, 23.8 h in 14 days; 989 of 7,770 orbit calls refused in 30 days, about half of the 14-day ones for a text over its length
+- went to: proposed to dima, his pick waits
+- proven: —

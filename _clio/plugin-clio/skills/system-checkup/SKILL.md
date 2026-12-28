@@ -2,8 +2,9 @@
 name: system-checkup
 description: >-
   load on «system checkup», «checkup», «health check», «is our system healthy», «checkup <check>»,
-  «sitting one» to «sitting three» — the one plate of every health check in the fleet, run in three
-  sittings or one check at a time.
+  «sitting one» to «sitting three» — and on «optimize», «optimize the fleet», «what could we optimize»,
+  «spare usage», «where did we lose time», «make <thing> faster» — the one plate of every health check and
+  every optimization of the fleet.
 ---
 
 # /clio:system-checkup — the unification plate
@@ -61,14 +62,37 @@ it for 2 days … it should also propose action items, not just tell numbers».
   paths, closed tickets beside pending words, 12-word repeats · runs at every commit
   (`recipes/nurture-memory/scripts/memory-lint.ts`); here its full run, `bun <that path>`
 
-## apart — by name only, never inside a sitting
+## optimize — make it faster or cheaper, his pick from one list
 
-- **fleet-weak-spots** — the fleet's top 5 bottlenecks · five reads, plus tickets born from his wish against clio's proposal, counted · one page, an action and a proof number each; his reading of a spot replaces the page's · last page: `.scratch/fleet-weak-spots/`
-- **operator-comms** — can he read what the fleet writes · `recipes/refresh-fleet-operator-comms/recipe.md`
+dima, 2026-12-28 (PK-534:W13, W16, W17): one unified toolkit, opened when he wants to optimize the fleet, that proposes what we could do; no second tool, since scattering was the pain. it must be useful, never usage burned for its own sake (W4, W14).
+
+**«optimize» prints the list below**, each line with what he gets, its price (small, medium, big), its last run off the log, then my pick for today and why. he picks; nothing here starts by itself.
+
+each page is one procedure; a line with no page yet is built on his go:
+- **optimize-lost-time** — where our threads wait, fail and redo work · small to medium · [the page](references/optimize-lost-time.md)
+- **optimize-speed** — one thing X% faster or smaller, his target and number · big · no page yet
+- **optimize-model-picks** — finished jobs replayed on a cheaper model, what holds goes to starry or a helper; coders stay on Opus · medium · no page yet
+- **optimize-repeated-mistakes** — a mistake met again and again becomes a small test, then a fix: a cli verb, a memory or skill line, a cc mod last · medium to big, evals on his word · no page yet
+
+kept in their own homes, on the same list:
+- **member messages** — what wakes clio for nothing · small · `recipes/nurture-crew-comms/recipe.md`
+- **operator comms** — can he read what the fleet writes · medium · `recipes/refresh-fleet-operator-comms/recipe.md`
+- **nurture memory** — what loads at every boot, groomed · heavy, days; in parts · `recipes/nurture-memory/recipe.md`
+- **junk code** — a mess hunt, tests that never caught anything included · big · `x:review-messhunt`
+- **unused features** — what we built and nobody uses · medium · `clio:lowtide-cuts`, its deletion hunt
+
+### every optimize run
+
+1. **the last runs first**: `_clio/checkup/optimize-log.md`, so a run never repeats what the last one settled, and its open «proven» line is filled
+2. **a cheap count before any reader**, by a script; it finds nothing worth it → log that, stop
+3. **the price and the payback, said to him before the costly part**: what it costs, what it saves a week; no payback in about a month → no run
+4. a stop time, so a run never eats into the next week
+5. **it ends in one short list for his ticks**; ticked items become tickets, signed by `clio:shape-lane`, so a lane walks them in its lane plan
+6. **one log entry**, the last act: when and how long, what was done, what came out, where it went. two runs with no gain → I propose dropping the procedure
 
 not here, on purpose: dead weight is `clio:lowtide-cuts` (dima, 2026-11-25); the memory content groom, `doctor prompt-audit` and `/skill-doctor` stay in
 `recipes/nurture-memory` (dima, 2026-10-19: never duplicated).
 
 ## completion criterion
 
-a sitting: each of its checks ran or printed `could not run`, each has its log line, every small find is fixed, and at most three actions reached him as orbit asks. the checkup: his word after sitting three.
+a sitting: each of its checks ran or printed `could not run`, each has its log line, every small find is fixed, and at most three actions reached him as orbit asks. the checkup: his word after sitting three. an optimize run: his ticks are tickets, its log entry is written.
