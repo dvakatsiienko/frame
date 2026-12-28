@@ -51,6 +51,17 @@ func laneOnRecord(ticket, merger string, records []thread) (string, []thread) {
 	return ticket, run
 }
 
+// lanesOf names the lanes on record under a ticket
+func lanesOf(ticket string, records []thread) map[string]bool {
+	lanes := map[string]bool{}
+	for _, t := range records {
+		if ticket != "" && t.Ticket == ticket && t.Lane != "" {
+			lanes[t.Lane] = true
+		}
+	}
+	return lanes
+}
+
 // laneSince is when the lane a record joins began: by the oldest of the threads that stand on it already
 func laneSince(joins thread, threads []thread, now int64) int64 {
 	if joins.Lane == "" {
@@ -97,12 +108,7 @@ type holdJudge struct {
 }
 
 func newHoldJudge(landing, ticket string, reads []unreadRead, records, threads []thread) holdJudge {
-	j := holdJudge{landing: landing, lanes: map[string]bool{}, reads: reads, records: records, live: map[string]bool{}}
-	for _, t := range records {
-		if ticket != "" && t.Ticket == ticket && t.Lane != "" {
-			j.lanes[t.Lane] = true
-		}
-	}
+	j := holdJudge{landing: landing, lanes: lanesOf(ticket, records), reads: reads, records: records, live: map[string]bool{}}
 	for _, t := range threads {
 		j.live[t.SessionID], j.live[nameKey(t.Name)] = true, true
 	}

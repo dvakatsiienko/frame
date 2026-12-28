@@ -61,10 +61,12 @@ func laneMembers(ticket string, records []thread) *laneSenders {
 			}
 		}
 	}
+	// a lane works on several tickets at once, so a member of it on another ticket is its member too
+	lanes := lanesOf(ticket, records)
 	// the lane's coordinator speaks for the lane too: its record holds no ticket, only its label in the members'
 	coordinators := map[string]bool{}
 	for _, t := range records {
-		if t.Ticket != ticket {
+		if t.Ticket != ticket && !lanes[t.Lane] {
 			continue
 		}
 		add(t)

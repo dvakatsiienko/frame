@@ -266,6 +266,7 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 		{"an ask of the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", fresh)}}, false, "ask from " + checker, true},
 		{"a warning with no tag", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("", "held", fresh)}}, false, "a message from " + checker, true},
 		{"work done, or on its way", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("done", "held", fresh), mail("progress", "held", fresh)}}, false, "still unread: done from " + checker, false},
+		{"an ask of a member on the lane's other ticket", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-next", "🔎 next", "ask", "held", "sid-main", main)}}, false, "ask from 🔎 next", true},
 		{"an ask older than the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", start-60_000)}}, false, "still unread: ask from " + checker, false},
 		{"a branch of a ticket the lane has moved on from", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-check", checker, "ask", "held", "sid-codie", codie), line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "ask from " + checker, true},
 		{"mail of another lane alone", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "no unread message", false},
@@ -309,6 +310,7 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 			for sid, name := range map[string]string{"sid-codie": codie, "sid-check": checker} {
 				threads = append(threads, thread{SessionID: sid, Name: name, Role: map[string]string{codie: "codie", checker: "sixth-sense"}[name], Lane: "one", Ticket: "FRM-1", Coordinator: "clio-main", DispatchedAt: start})
 			}
+			threads = append(threads, thread{SessionID: "sid-next", Name: "🔎 next", Role: "sixth-sense", Lane: "one", Ticket: "FRM-2", Coordinator: "clio-main", DispatchedAt: start})
 
 			got := unreadIn(ledger, events, c.merger, c.ticket, isMergeCheck, threads, threads, time.UnixMilli(now))
 
