@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:52:42Z'
+updated_date: '2026-12-28T13:55:05Z'
 field_updated_at:
-  content: '2026-12-28T13:52:42.184Z'
+  content: '2026-12-28T13:55:05.904Z'
 labels:
   - s
 dependencies: []
@@ -120,4 +120,6 @@ PK-534:W41 (2026-12-28 15:45, dima): on the CV, Corva: example 1, example 2, exa
 PK-534:W42 (2026-12-28 15:52, dima): maybe the five lost-time fixes can be prioritized, without dropping current work, since they improve what lanes do. ❓
 
 PK-534:W43 (2026-12-28 15:52, dima): what is next, your other chores and tails? Have we solved the full inbox so far? ❓
+
+PK-534:W44 (2026-12-28 15:53, dima): Handy (https://github.com/cjpais/handy): install it for me and set it up. From what I saw, it is if not the best free alternative to Wispr. My Wispr subscription runs out tomorrow, so I look for a backup; I test drive it. Bloodshot comes after.
 <!-- SECTION:NOTES:END -->
