@@ -14,6 +14,8 @@ import (
 
 const holdTag = "hold"
 
+var coordinatorRoles = []string{"coordinator", "wing", ownerTilde}
+
 func (l ledgerLine) tag() string { return strings.Trim(l.Tag, "[] ") }
 
 // holdsBack says an unread message is one this lane may be waiting on: newer than its start, and no word of work done
@@ -93,6 +95,11 @@ type reachedLine struct {
 	sid string
 }
 
+// a line with no sender id is told by its name alone, or two such lines would read as one sender
+func (l reachedLine) isBySenderOf(other reachedLine) bool {
+	return l.FromSid != "" && l.FromSid == other.FromSid || l.From != "" && nameKey(l.From) == nameKey(other.From)
+}
+
 func (l reachedLine) isTo(sid, name string) bool {
 	return l.sid == sid || l.ToName != "" && name != "" && nameKey(l.ToName) == nameKey(name)
 }
@@ -138,15 +145,15 @@ func (j holdJudge) roleOf(l reachedLine) string {
 	return ""
 }
 
-// ends says a coordinator's answer ends a hold: to the one who holds, or, for a hold of her own, to the one she held. once that one is
-// gone, to the lane's own in that seat, or anybody of the lane, or, where the hold names no lane, to or by the one it was sent to. a member's answer is talk between
-// the two builders
+// ends says a coordinator's answer ends a hold: to the one who holds, or, for a hold of her own, to the one she held; once that one is
+// gone, to anybody of the lane for a hold of her own, or, where the hold names no lane, to or by the one it was sent to. a member's answer
+// is talk between the two builders. another's answer to a gone holder's lane is `seatAnswered`'s
 func (j holdJudge) ends(l, hold reachedLine) bool {
-	if l.At <= hold.At || !slices.Contains([]string{"coordinator", "wing", ownerTilde}, j.roleOf(l)) {
+	if l.At <= hold.At || !slices.Contains(coordinatorRoles, j.roleOf(l)) {
 		return false
 	}
 	sid, name := hold.FromSid, hold.From
-	if l.FromSid == hold.FromSid || nameKey(l.From) == nameKey(hold.From) {
+	if l.isBySenderOf(hold) {
 		sid, name = hold.sid, hold.ToName
 	}
 	switch {
@@ -155,25 +162,37 @@ func (j holdJudge) ends(l, hold reachedLine) bool {
 	case j.live[sid] || j.live[nameKey(name)]:
 		return false
 	case hold.Lane != "":
-		return l.Lane == hold.Lane && j.reachesSuccessor(l, hold)
+		return l.Lane == hold.Lane && l.isBySenderOf(hold)
 	}
 	return l.isTo(hold.sid, hold.ToName) || l.FromSid == hold.sid
 }
 
-// reachesSuccessor says an answer in the lane reached the one in the holder's seat now: a new name and a /clear leave a holder neither id
-// nor name, and a new verifier takes the old one's holds over. with nobody in that seat, anybody of the lane will do
-func (j holdJudge) reachesSuccessor(l, hold reachedLine) bool {
-	isManned := false
+// seatAnswered says a coordinator answered whoever sits in a gone holder's seat now: a new name and a /clear leave a holder neither id
+// nor name, and a new verifier takes the old one's holds over. a lane may run two pairs, so the seat is the one on the hold's ticket. two in
+// it, or a holder whose role nobody knows, so every member may be the one, each need an answer; with nobody there, one to anybody of the
+// lane will do
+func (j holdJudge) seatAnswered(answers []reachedLine, hold reachedLine) bool {
+	if hold.Lane == "" || j.live[hold.FromSid] || j.live[nameKey(hold.From)] {
+		return false
+	}
+	var toLane []reachedLine
+	for _, l := range answers {
+		if l.At > hold.At && l.Lane == hold.Lane && !l.isBySenderOf(hold) && slices.Contains(coordinatorRoles, j.roleOf(l)) {
+			toLane = append(toLane, l)
+		}
+	}
+	role, ticket := j.roleOf(hold), cmp.Or(hold.Ticket, j.landing)
+	isSeated := func(t thread) bool { return t.Lane == hold.Lane && (role == "" || t.Role == role) }
+	isOnTicket := slices.ContainsFunc(j.threads, func(t thread) bool { return isSeated(t) && t.Ticket == ticket })
 	for _, t := range j.threads {
-		if hold.Role == "" || t.Role != hold.Role || t.Lane != hold.Lane {
+		if !isSeated(t) || isOnTicket && t.Ticket != ticket {
 			continue
 		}
-		if l.isTo(t.SessionID, t.Name) {
-			return true
+		if !slices.ContainsFunc(toLane, func(l reachedLine) bool { return l.isTo(t.SessionID, t.Name) }) {
+			return false
 		}
-		isManned = true
 	}
-	return !isManned
+	return len(toLane) > 0
 }
 
 // standing are the `[hold]` messages of the work that lands nobody has answered, whoever they were sent to and whether or not they were
@@ -202,7 +221,7 @@ func (j holdJudge) standing(ledger string) ([]ledgerLine, error) {
 	}
 	var standing []ledgerLine
 	for _, hold := range holds {
-		if !slices.ContainsFunc(answers, func(a reachedLine) bool { return j.ends(a, hold) }) {
+		if !slices.ContainsFunc(answers, func(a reachedLine) bool { return j.ends(a, hold) }) && !j.seatAnswered(answers, hold) {
 			standing = append(standing, hold.ledgerLine)
 		}
 	}
