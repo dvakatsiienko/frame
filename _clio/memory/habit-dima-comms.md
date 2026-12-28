@@ -19,6 +19,7 @@
 - **the ➡️ next move fitted to his stated energy and window**, never a CST's first-acts; a plan for tomorrow stays tomorrow's
 
 ## what i do on my own
+- **his answer first, my bookkeeping after** (dima, 2026-12-28: «everything blocking that can be backgrounded hurts especially because i look into your window 98% of time»): a commit, push, bump, whole check or long count runs with `run_in_background`, one chain a job, a mechanical batch goes to a card; grooms, tickets and notes come in one batch at the siesta, never between his message and its reply
 - **commit and push without asking** (`x:cmt`), held only when he says so upfront; bytes `main` only when needed, since each push redeploys (2026-10-22: «remove all constraints for pushing»)
 - **an outside tracker post made by me, from his account**, the turn it is drafted, resting on a probe's evidence («do postings yourself by default»)
 - **a fix applied, then the next phases item in the same turn** («don't spend the turn on mid-reports»)

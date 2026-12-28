@@ -36,7 +36,7 @@ describe('groomNudge', () => {
   const day = '2026-10-30';
   const dayText =
     '## 18:00\n\nship the thing\n\n## 18:55\n\nand a newer one\n\n';
-  test('a prompt past 10 minutes with no groom is named', () => {
+  test('a prompt an hour old with no groom is named', () => {
     expect(groomNudge(dayText, day, '19:00', '')).toContain(
       '1 prompt(s) or steer(s) ungroomed: 18:00',
     );
@@ -57,16 +57,22 @@ describe('groomBlock', () => {
   const day = '2026-10-30';
   const prompts = (times: string[]) =>
     times.map((t) => `## ${ t }\n\nwish ${ t }\n\n`).join('');
-  test('one item past 10 minutes blocks the turn end', () => {
-    expect(groomBlock(prompts([ '18:00' ]), day, '19:00', '')).toContain(
-      '1 prompt(s) or steer(s) wait past 10 min',
+  test('one item past 70 minutes blocks the turn end', () => {
+    expect(groomBlock(prompts([ '18:00' ]), day, '19:10', '')).toContain(
+      '1 prompt(s) or steer(s) wait past 70 min',
     );
   });
   test('none waiting does not', () => {
     expect(groomBlock('', day, '19:00', '')).toBeUndefined();
   });
-  test('a prompt younger than 10 minutes is not counted yet', () => {
-    expect(groomBlock(prompts([ '18:55' ]), day, '19:00', '')).toBeUndefined();
+  test('a prompt under 70 minutes old is not counted yet', () => {
+    expect(groomBlock(prompts([ '18:05' ]), day, '19:10', '')).toBeUndefined();
+  });
+  test('a board steer waits the same 70 minutes', () => {
+    const at = (hhmm: string) =>
+      groomBlock('', day, '19:10', '', [{ hhmm, key: 'o1' }]);
+    expect(at('18:01')).toBeUndefined();
+    expect(at('18:00')).toContain('for a groom: o1');
   });
 });
 

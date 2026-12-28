@@ -16,7 +16,7 @@ argument-hint: "[correction…]"
 
 in `frame` and `bytes`: `x lane commit [--push] msg.txt -- <paths>`, never a raw `git commit`. it formats exactly those paths, runs the gates, and prints the sha.
 
-- **it runs in the background** (`run_in_background`), alone in its call, and the work goes on: the gates take seconds for text and minutes for Go. its notification brings the sha or the refusal
+- **it runs in the background** (`run_in_background`), alone in its call, and the work goes on: the gates take seconds for text and minutes for Go. its notification brings the sha or the refusal: until then its files stay untouched and nobody says «done»
 - **nobody waits for github**: `--push` ends once origin holds the sha. a later step that needs the verdict runs `x lane push --wait-ci --apply`, in the background, and so does a thread outside a lane after its last push: clio's ci watch lives only while she runs
 - on `bytes` `main` the commit and the push are two calls: `x lane commit`, then `x lane push --apply`
 - paths are the ones you changed, by name, never `git add -A`: a shared tree holds other sessions' work

@@ -211,6 +211,11 @@ jq -r --argjson now "$(date +%s)" '
   + " · read " + ((($now - .written_at) / 60 | floor) as $m | if $m < 60 then "\($m) min ago" else "\($m / 60 | floor) h ago" end)
   + (if ($now - .written_at) > 1800 then " (stale: x-mod-stash writes it on every session.measure — `get_usage` is live)" else "" end)' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null \
   || fail "no usage file — x-mod-stash has not measured yet (shelf/cc-usage-window.json)"
+# spare usage: from the week's third day, 20 points or more under his pace, with a day left to use them
+jq -r --argjson now "$(date +%s)" '
+  .rate_limits.seven_day as $w | ($w.resets_at // $now) as $r | (($now - ($r - 604800)) / 86400) as $day
+  | select($day >= 2 and $r - $now > 86400 and ($day * 100 / 7) - ($w.used_percentage // 100) >= 20)
+  | "🧰 spare usage this week: offer him one procedure off clio:system-checkup § optimize, with its price"' "$HOME/.claude/shelf/cc-usage-window.json" 2>/dev/null
 
 "$HOME/frame/script/credit-run.sh" status || fail "credit-run.sh status did not run"
 
