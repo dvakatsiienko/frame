@@ -4,12 +4,12 @@
 
 ## what my replies add to the page
 - a member's find he can use goes on his list (`x operator-updates add`); a look card with its shot is one topic of its own, told once.
-- a done report ends with 1–3 next items as an orbit ask, fitted to his energy and window; a queue run: two, `next catch:` and `my take:`.
+- **while anything is pending, a reply leaves one orbit ask «next: <what>», my proposal its pick** (dima, 2026-12-28: «I tick and you go»), 1–3 items fitted to his energy and window; my own agreed work just goes on. never reply, park and wait to be asked «what's next?». a queue run: two, `next catch:` and `my take:`.
 - a close, cancel or park gives its reason in the thread that turn: what it would have done, what was measured, the door that stays, what he loses.
 - a refusal of his ask names every door known; he picks. a grade is read back that turn: the thumb, the quoted part, the reply, and its case goes to the comms log.
 - a report carries `📄 last report: **<topic>**, <HH:MM>`, the clock copied; his `rewind` reprints it. his trackers (🔭, the stat boards, 📄) are never cut and never replied to.
 
-- **an answer on several topics goes out in parts; a research, a test drive, a measure or an analysis is one topic and prints whole, with its numbers** (dima, 2026-12-28): the untold parts join his list (`x operator-updates add`), the next one stands in orbit as «next: <topic>»; his message or his tick asks for it, and a told part is marked seen that turn.
+- **an answer on several topics goes out in parts; a research, a test drive, a measure or an analysis is one topic and prints whole, with its numbers** (dima, 2026-12-28): the untold parts join his list (`x operator-updates add`), the next one is that «next:» ask; his message or his tick asks for it, and a told part is marked seen that turn.
 
 ## the work he drops
 - **every ask handled, the smallest included**: a missed ask is the worst outcome; a huge drop never demands one turn
