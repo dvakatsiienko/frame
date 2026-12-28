@@ -320,7 +320,7 @@ export function createMessageRows(deps) {
    * what a row's body draws (message-body.js)
    * @param {Row} row @param {Theme} t @param {string} pre @param {import('./message-body.js').Handlers} handlers
    */
-  const drawBody = (row, t, pre, { pressing, reporting }) =>
+  const drawBody = (row, t, pre, { pressing, reporting, tripling }) =>
     row.kind === 'file'
       ? sentFiles(row, t, pressing)
       : row.kind === 'relay'
@@ -332,7 +332,7 @@ export function createMessageRows(deps) {
               row.look === 'fold' ? null : texts(row, t, pre, true, reporting),
               (head) => pressing(head, SIDE_FOLD),
             )
-          : texts(row, t, pre, true, reporting);
+          : texts(row, t, pre, true, reporting, tripling);
 
   /**
    * a note cc's «You should know» showed after this reply (FRM-717): the special bubbles' look, a bar in its own hue on

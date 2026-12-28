@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import { drawnBlocks } from './drawn.js';
+import { noteMarks } from './note-marks.js';
 
 const row = (kind: string, text: string, more = {}) =>
   ({ id: 'a', kind, text, ...more }) as never;
@@ -9,6 +10,28 @@ describe('the markdown a row draws', () => {
   test('his message is one block, as typed', () => {
     expect(drawnBlocks(row('mine', '**hi** <b>'))).toEqual([
       '\\*\\*hi\\*\\* \\<b\\>',
+    ]);
+  });
+
+  // FRM-723:W41: a triple click in one of his paragraphs found no words while they were one text view
+  test('his message of two paragraphs is two, a list he typed inside its one', () => {
+    expect(drawnBlocks(row('mine', 'one\n\n- a\n- b'))).toEqual([
+      'one',
+      '\\- a\\\n\\- b',
+    ]);
+  });
+
+  test('a note from when his message was one text view marks its own paragraph', () => {
+    const source = 'yes and no\n\nno and yes';
+    const part = {
+      block: 0,
+      range: { end: 22, start: 19 },
+      source,
+      words: 'yes',
+    };
+    const note = { id: 'n', passage: { parts: [ part ] }, state: 'waiting' };
+    expect(noteMarks([ note ] as never, source.split('\n\n'))).toMatchObject([
+      { block: 1, end: 10, start: 7 },
     ]);
   });
 

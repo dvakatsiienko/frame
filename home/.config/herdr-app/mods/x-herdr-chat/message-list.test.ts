@@ -163,39 +163,19 @@ test('a message whose look changed draws its words again', () => {
   expect(w.clipped()).not.toContain(true);
 });
 
+// dima, 28 Dec: ⌘C copies what he selected, so the menu never does (FRM-723:W40)
 test.each([
   [ 'a reply', 'r1' ],
   [ 'his own message', 'r3' ],
 ])(
-  'a right press on %s copies the words he selected there, else the whole message',
+  'a right press on words selected in %s copies its whole message',
   (_what, id) => {
     const w = createWindow(Array(5).fill(60), (px) => px);
     w.run(500);
     (w.bodies.reports.get(id) as Handler)({ text: 'two words' } as never);
-    expect(w.rightPress(id)).toEqual({
-      label:   'copy text',
-      written: 'two words',
-    });
-    expect(w.rightPress('r2')).toEqual({
-      label:   'copy message',
-      written: 'x',
-    });
-    (w.bodies.reports.get(id) as Handler)(null as never);
-    expect(w.rightPress(id).label).toBe('copy message');
+    expect(w.rightPress(id)).toEqual({ label: 'copy message', written: 'x' });
   },
 );
-
-test('a selection across two messages copies the part in the one he right-clicked', () => {
-  const w = createWindow(Array(5).fill(60), (px) => px);
-  w.run(500);
-  (w.bodies.reports.get('r1') as Handler)({ text: 'end of one' } as never);
-  (w.bodies.reports.get('r2') as Handler)({ text: 'start of two' } as never);
-  expect(w.rightPress('r1')).toEqual({
-    label:   'copy text',
-    written: 'end of one',
-  });
-  expect(w.rightPress('r2').written).toBe('start of two');
-});
 
 test('a settled selection asks the chat for no draw, which would drop it', () => {
   const w = createWindow(Array(5).fill(60), (px) => px);
@@ -292,14 +272,14 @@ test.each([
       w.run(200);
     },
   ],
-])('nothing selected is copied once %s', (_why, leave) => {
+])('nothing stands selected once %s', (_why, leave) => {
   const w = createWindow(Array(200).fill(60), (px) => px);
   w.run(1_000);
   const id = [ ...w.frame.keys() ].at(2) ?? '';
   (w.bodies.reports.get(id) as Handler)({ text: 'two words' } as never);
-  expect(w.rightPress(id).label).toBe('copy text');
+  expect(w.selectedAt(Date.now())).not.toBeNull();
   leave(w);
-  expect(w.rightPress(id).label).toBe('copy message');
+  expect(w.selectedAt(Date.now())).toBeNull();
 });
 
 test('what he selected stays when the list grows or shrinks', () => {
@@ -308,7 +288,7 @@ test('what he selected stays when the list grows or shrinks', () => {
   (w.bodies.reports.get('r1') as Handler)({ text: 'two words' } as never);
   w.told(VIEW - 40);
   w.run(100);
-  expect(w.rightPress('r1').label).toBe('copy text');
+  expect(w.selectedAt(Date.now())?.passage.parts[ 0 ]?.words).toBe('two words');
 });
 
 test('a click on a file row goes through the same door: one that would run is revealed', async () => {
@@ -591,10 +571,39 @@ describe('the words a note is written on', () => {
       ]);
     });
 
-    test('opens nothing on a code block, which is no paragraph', () => {
-      const { first, w } = rested({ source: '```\nls -la\n```' });
+    test.each([
+      [ 'a code block', '```\nls -la\n```', 'a code block takes no note' ],
+      [
+        'a table',
+        '| a | b |\n|---|---|',
+        'drag over the words you want a note on',
+      ],
+    ])('is none on %s, and says why', (_what, source, why) => {
+      const { first, w } = rested({ source });
+      expect(w.tripleRefusal()).toBeNull();
       w.triple(first);
       expect(w.selectedAt(Date.now())).toBeNull();
+      expect(w.tripleRefusal()).toBe(why);
+    });
+
+    // FRM-723:W41: the newest reply's version rises all the time, and the click found nothing
+    test('stays while its message’s version moves and its words do not', () => {
+      const { first, w } = rested();
+      w.version(first, 'the written source');
+      w.run(40);
+      w.triple(first);
+      w.version(first, 'the written source');
+      w.run(40);
+      expect(w.selectedAt(Date.now())?.passage.parts[ 0 ]?.words).toBe(
+        'the written source',
+      );
+      expect(w.tripleRefusal()).toBeNull();
+    });
+
+    test('is what the menu’s «tell» opens the box on', () => {
+      const { first, w } = rested();
+      w.triple(first);
+      expect(w.menu(first).items).toEqual([ 'copy message', 'tell 🦉 clio' ]);
     });
 
     test('gives way to words herdr reported after the click', () => {
@@ -739,7 +748,7 @@ describe('the words a note is written on', () => {
     select(first, words('two words'));
     expect(w.menu(second).items).toEqual([ 'copy message' ]);
     const menu = w.menu(first);
-    expect(menu.items).toEqual([ 'copy text', 'tell 🦉 clio' ]);
+    expect(menu.items).toEqual([ 'copy message', 'tell 🦉 clio' ]);
     menu.press('tell 🦉 clio');
     expect(w.annotated).toEqual([
       { at: { x: 200, y: 200 }, passage: passage(first, 'two words') },

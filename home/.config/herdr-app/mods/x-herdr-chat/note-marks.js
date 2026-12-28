@@ -44,6 +44,17 @@ function partRange(part, sources) {
     : -1;
   if (start >= 0 && sources[ part.block ]?.startsWith(part.source))
     return { block: part.block, end: start + words.length, start };
+  // a note on his message from when it was one text view: its place counts through the paragraphs, two line breaks apart
+  if (start >= 0 && !part.block && sources.join('\n\n') === part.source) {
+    let from = 0;
+
+    for (const [ block, source ] of sources.entries()) {
+      const at = start - from;
+      if (at >= 0 && at + words.length <= source.length)
+        return { block, end: at + words.length, start: at };
+      from += source.length + 2;
+    }
+  }
   const found = foundIn(sources, words);
   if (found.length) return found.length === 1 ? (found[ 0 ] ?? null) : null;
   // a path in the words may be a link by now: found in the words as drawn, painted over the link's markup too

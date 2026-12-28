@@ -44,9 +44,18 @@ const keptBreaks = (text) => text.replace(/([^\n])\n(?=[^\n])/g, '$1  \n');
 const cardSource = (row) =>
   `\`\`\`json\n${ row.calls?.[ 0 ]?.input ?? '' }\n\`\`\``;
 
+/** his message, a text view a paragraph, so a triple click lands in one that is one paragraph (FRM-723) @param {string} text */
+function typedBlocks(text) {
+  const paragraphs = typedMarkdown(text)
+    .split('\n\n')
+    .filter((p) => p.trim());
+
+  return paragraphs.length ? paragraphs : [ '' ];
+}
+
 /** every text view of a row, unfolded: none for a row drawn as plain labels (a tool line, a file) @param {Row} row @returns {string[]} */
 export function drawnBlocks(row) {
-  if (row.kind === 'mine') return [ typedMarkdown(row.text) ];
+  if (row.kind === 'mine') return typedBlocks(row.text);
   if (row.kind === 'reply') return replyBlocks(row).map(blockSource);
   if (row.kind === 'side' || row.kind === 'relay')
     return row.look === 'fold' ? [] : [ row.text ];

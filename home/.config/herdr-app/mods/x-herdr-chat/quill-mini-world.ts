@@ -49,15 +49,17 @@ export function world(kept = new Map<string, string>()) {
     tabs:       [] as [string, boolean][],
   };
   const now = {
-    broken:    null as Error | null,
-    clipboard: undefined as string | undefined,
+    broken:        null as Error | null,
+    clipboard:     undefined as string | undefined,
     /** the shown thread runs no turn */
-    isIdle:    false,
-    joins:     ON as { joined: string[]; taken: string[] } | null,
-    rowOf:     (id: string) => id,
+    isIdle:        false,
+    joins:         ON as { joined: string[]; taken: string[] } | null,
+    rowOf:         (id: string) => id,
     /** herdr's answer to a send, when it is slow */
-    sending:   Promise.resolve(),
-    thread:    '/t/a.jsonl' as string | null,
+    sending:       Promise.resolve(),
+    thread:        '/t/a.jsonl' as string | null,
+    /** why the triple click standing now takes no note */
+    tripleRefusal: null as string | null,
   };
   const store = {
     getItem:    (key: string) => kept.get(key) ?? null,
@@ -124,11 +126,12 @@ export function world(kept = new Map<string, string>()) {
     pressEscape: () => {
       said.escapes += 1;
     },
-    room:     () => ({ height: 600, width: 800 }),
-    rowOf:    (id: string) => now.rowOf(id),
+    room:          () => ({ height: 600, width: 800 }),
+    rowOf:         (id: string) => now.rowOf(id),
     store,
-    say:      (note: string | null) => said.chat.push(note),
-    sendNote: async (id: string) => {
+    say:           (note: string | null) => said.chat.push(note),
+    tripleRefusal: () => now.tripleRefusal,
+    sendNote:      async (id: string) => {
       said.sent.push(id);
       if (now.broken) throw now.broken;
       const out = await notes.release('/t/a.jsonl', id, 2);

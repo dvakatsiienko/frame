@@ -527,7 +527,8 @@ export function createWindow(
       scrollTop += dy;
       drawRows();
     },
-    selectedAt: (time: number) => list.selectedAt(time),
+    selectedAt:    (time: number) => list.selectedAt(time),
+    tripleRefusal: () => list.tripleRefusal(),
     /** the list's own height grows by `px`: the cards under it shrank */
     tall(px: number) {
       viewH += px;

@@ -1,4 +1,4 @@
-// the right-click menu over a message as the list draws it: «Copy text» or «Copy message», and «tell <thread>» on words
+// the right-click menu over a message as the list draws it: «copy message», and «tell <thread>» on words
 // he selected
 import { h_flex, v_flex } from 'gpui-base';
 
@@ -71,7 +71,7 @@ export function createMessageListMenu(deps) {
       .shadow_md()
       .on_mouse_down_out((_event, cx) => close(cx))
       .child(
-        item('copy', copied?.isSelection ? 'copy text' : 'copy message', (cx) =>
+        item('copy', 'copy message', (cx) =>
           cx.write_to_clipboard(copied?.text ?? ''),
         ),
       )
