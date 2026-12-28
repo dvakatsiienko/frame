@@ -556,7 +556,7 @@ func operatorUpdates(r *Run, _ []string, flags Flags) (any, error) {
 	}
 	next := ""
 	if len(shown) > 0 {
-		next = "x operator-updates seen <n…>, on his answer"
+		next = "x operator-updates seen <n…>, in the turn you tell them; one that needs him, once he answers"
 	}
 	if rest > 0 || !isMore && len(here) > 0 {
 		next = strings.TrimPrefix(next+"; x operator-updates --more", "; ")
