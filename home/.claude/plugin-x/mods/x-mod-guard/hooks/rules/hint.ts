@@ -14,6 +14,7 @@ import {
 } from './command.ts';
 import { isOwnRepo } from './hazard.ts';
 import { commandsDeep } from './nested.ts';
+import { waitsOnAnotherJob } from './wait-loop.ts';
 import { commandWrites, pythonWrites } from './writes.ts';
 
 export const PR_HINT =
@@ -36,6 +37,9 @@ const LOOP_HINT =
 // a commit or push chain held a coder 71 of 371 minutes on mods lane 4, a steer waiting behind it (FRM-470, dima's o72)
 const CHAIN_HINT =
   'x-mod-guard hint: `x lane commit` and `x lane push` run hooks for minutes — run them with run_in_background: true, alone in their message, and wait on the notification; a real need ends the line with `# fg-ok: <why>`';
+// coders and reviewers sat for minutes in front of a loop that only watched another job's file (FRM-804)
+const WAIT_HINT =
+  'x-mod-guard hint: this loop holds the session on another job — a job started with `run_in_background: true` notifies when it ends, and `Monitor` watches a file or a process; go on with your next step, a real need ends the line with `# fg-ok: <why>`';
 // rg skips dot dirs: a «0 left» proof over frame missed 4 live pointers under home/.claude (PK-139, 2026-10-14)
 const RG_HINT =
   'x-mod-guard hint: `rg` skips dot dirs like `home/.claude` — add `--hidden` when the search must reach them';
@@ -290,6 +294,7 @@ export const ONCE_HINTS: readonly string[] = [
   EDIT_HINT,
   CHAIN_HINT,
   JQ_HINT,
+  WAIT_HINT,
 ];
 // a hint, never a rewrite: the raw command runs as typed, one context line names the x verb that covers it
 export function hints(command: string, cwd: string, ctx: Context) {
@@ -314,6 +319,13 @@ export function hints(command: string, cwd: string, ctx: Context) {
     !/<\s*\/dev\/null/.test(command)
   )
     found.add(LOOP_HINT);
+  if (
+    ctx.isForeground &&
+    !ctx.isCard &&
+    waitsOnAnotherJob(command, all) &&
+    !isForegroundOk(command)
+  )
+    found.add(WAIT_HINT);
   const isPipefail = PIPE_READ.test(command);
 
   for (const [ i, c ] of all.entries()) {

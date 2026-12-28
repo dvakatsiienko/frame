@@ -71,7 +71,7 @@ brief says which, and when it does not, ask once, up front.
   commits with `--repo <path>`, on its main.
 - **a refused commit**: fix it, then `x lane commit --dry <msg-file> <paths…>` reads its gates again with nothing committed; never before every commit.
 - **«pushed»** means what `x lane push` read back from the remote, never `@{u}`.
-- **commit as you go**, and push the first real commit the same turn, then every step: sixth sense reads only the pushed head.
+- **commit as you go**, and push the first real commit the same turn, then every step but while a review, sixth sense's too, reads the pushed head: commit, push after.
 - **every commit body**: first line names the step (`step 3 of BYT-25: …`), no closing keyword next to an id, trailer `Agent: codie · <model>`, and nothing else.
 - **the pr opens at your first push**, through `x lane pr-open --apply <title> <body-file>`, a real pr (`x:github-contrib`). its title takes
   the `x:cmt` shape, because the squash commit takes the title and body verbatim. its body follows
@@ -89,14 +89,14 @@ brief says which, and when it does not, ask once, up front.
 
 1. **run the thing** (the dna's «run the thing first»), and land one screenshot in the pr. a live proof that writes
    shared pr state (the body, labels) is sixth sense's; you prove locally.
-2. **the local reviews, one of each per chunk, started together in the background** (dima, 2026-11-05), the checks read off `x lane land-on-main <pr>`'s dry run: `security` → one `/security-review` before sixth sense's round 1, again on «final» if fixes touch roles or guard doors (a quick risky chunk: before its `[done]`), its ping naming the sha the pass read, which sixth sense stamps; a worthy finding fixed as a rider, the rest unfiled (FRM-548:W5, FRM-548:W6); all-`light` → no sixth sense. each brief names `REVIEW.md` by absolute path. `mattpocock-skills:code-review`'s spec axis on the `wisphunter` card; one plain `wisphunter` card; the built-in `/code-review` only where no ci round gates the merge (quick, main); no sixth sense adds a second built-in. `coderabbit review --agent --base main` beside them, nothing waits on it. fix what they find, push. the ci review (step 5) is the last review, always one run. after a sixth sense round: fix, rerun the covering tests, then the reviewer's own probe plus three near variants of it, all green before «round N»; no review rerun; one scoped `wisphunter` read a chunk, only on a fix past 50 lines or 20 % of the chunk, a new file, concurrency, stored state or a fail-open path.
+2. **the local reviews, one of each per chunk, started together in the background** (dima, 2026-11-05), and your next step starts at once, no push before their finds are in. the checks read off `x lane land-on-main <pr>`'s dry run: `security` → one `/security-review` before sixth sense's round 1, again on «final» if fixes touch roles or guard doors (a quick risky chunk: before its `[done]`), its ping naming the sha the pass read, which sixth sense stamps; a worthy finding fixed as a rider, the rest unfiled (FRM-548:W5, FRM-548:W6); all-`light` → no sixth sense. each brief names `REVIEW.md`'s path and one fixed `<base>..<sha>` to read at. `mattpocock-skills:code-review`'s spec axis on the `wisphunter` card; one plain `wisphunter` card; the built-in `/code-review` only where no ci round gates the merge (quick, main). `coderabbit review --agent --base main` beside them, nothing waits on it. the ci review (step 5) is the last, one run. after a sixth sense round: fix, rerun the covering tests, then the reviewer's own probe plus three near variants of it, all green before «round N»; no review rerun; one scoped `wisphunter` read a chunk, only on a fix past 50 lines or 20 % of the chunk, a new file, concurrency, stored state or a fail-open path.
 3. each review gets one graded line (reviewer, findings, useful or noise) in your done report,
    which names `local reviews: <n>`; clio copies the lines into
    `~/frame/docs/test-drive/review-rounds.md` § graded lines at land.
-   steps 1–3 run on every assignment, quick-lane ones included.
+   steps 1–3 run on every assignment, quick lanes too.
 4. **with a sixth sense** named in the brief (`🌗 🔎 <area> | #<pr>`): «final» is a `SendMessage` to it,
-   with the pr url and head sha (a quick lane's later chunk: at «final» you send its sixth sense (`x lane show`) `next: <ticket> main:<base> final: <head> spec: <path>`; rounds go to it); your «final» carries any note clio's land needs and any find for dima, which its clean report hands on. it reads the ci reviewer for you; every reviewer thread is still yours to
-   answer on github. fix what each round lists, push (the ci reviewer's one round
+   with the pr url, head sha and GitHub's run id (a frame branch, no pr → `gh workflow run ci.yml --ref <branch>` starts one; a quick lane's later chunk: at «final» you send its sixth sense (`x lane show`) `next: <ticket> main:<base> final: <head> spec: <path>`; rounds go to it); your «final» carries any note clio's land needs and any find for dima, which its clean report hands on. it reads the ci reviewer for you; every reviewer thread is still yours to
+   answer on github. fix what each round lists (refusal 2 of a rule: `x:crew-sixth-sense` § rounds), push (the ci reviewer's one round
    was spent at «final»; a round on an ancestor of the head still counts), then message «round N on <sha>»; the loop
    runs as the dna's pr pair says. on `clean` you post your done comment and send clio nothing: the sixth sense's `[done]` is the one report. `x lane review` stays yours; the reviewer handling in 5 and the hand-over in 6 are
    skipped.
@@ -104,11 +104,8 @@ brief says which, and when it does not, ask once, up front.
    run it once, at «final», never per push, alone in its call, after reading the push's result.
    fix what is real; answer «declined: <why>» on the thread.
 6. **hand over**, once both reviews are handled: the «final» line to the coordinator (dima is never added as a
-   reviewer; clio merges): `[done]` + pr url + head sha + «final». leave no untracked file in the worktree,
-   since one blocks the merge cleanup.
-
-the done report names every pass and what it returned; the retro says which layer found what nobody
-else did.
+   reviewer; clio merges): `[done]` + pr url + head sha + «final». no untracked file stays in the worktree:
+   it blocks the merge cleanup.
 
 ## 4. the pr watch
 
@@ -141,8 +138,7 @@ on diff lines. act on a red, an asking comment, a conflict or the merge (his o2)
   queues instead of failing) goes into that app's `AGENTS.md`, never only the comment.
 - **the retro's standing focus**: the brief and the tools first — what blocked you, every guard refusal
   counted, the docs you lacked, how the exit lines fit the work; then steers that came late or on a false
-  premise, what nobody asked, a verify-recipe gap for the app you touched. blunt, naming the moment: it
-  is input, never a complaint.
+  premise, what nobody asked, a verify-recipe gap for the app you touched.
 
 **done** = the final commit or pr url, the linear comment (with a sixth sense: «verified clean, round N»)
 and, with no sixth sense, the ping. nothing else counts.

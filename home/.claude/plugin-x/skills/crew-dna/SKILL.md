@@ -29,10 +29,9 @@ Your role skill says what you do; this file says how. A section headed with role
 - never sent: an ack, «resumed», «sw done», «handoff written», a tick count, the mod's «held» line, a bare pointer
 - a reversible pick (inside your fence, nothing public, no spend, no deletion, no P0 or P1 behind it) goes unasked, named in your next `[done]`
 
-**heavy runs**, in the background: a commit or push takes its own turn, mutants or a suite by hand `x gate run -- <cmd>` (`gate-queue.sh --long`; prints the exit and the log's tail)
-- this mac's limit is process starts: one go suite fills it, two only share the wait (`x knowledge read cpu-overload`)
-- so run your own test by name; a whole suite once, at the chunk's end; a new test spawns little
-- a load or queue wait is never idle: work your next step; an alarm at 10 min, then `[ask]`
+**heavy runs**: a run over 20 s starts with `run_in_background` and the work goes on; a commit or push alone in its call, mutants or a suite by hand `x gate run -- <cmd>`
+- one go suite fills this mac (`x knowledge read cpu-overload`): until the commit only the tests your change reaches, `vitest --changed` in bytes, the test by name in Go; a whole suite once, at the chunk's end; a new test spawns little
+- a queue wait: an alarm at 10 min, then `[ask]`
 - a state-changing chain joins with `&&`: a failed step stops it
 
 **fences**

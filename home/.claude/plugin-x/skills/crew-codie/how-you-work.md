@@ -68,8 +68,8 @@ Part of the `x:crew-codie` contract, binding in full; read at step 0 and again a
 
 ## before «final»
 
-- **a finished piece in frame ends in one order**, each in the background (FRM-780): `bun run test:piece`, your commits' suites once (after a /clear with `--session <old id>`, which it prints); then `x lane push --wait-ci --apply`; the review starts at that push. until it answers you read up on the next ticket and edit nothing. exit 1 names the red job: fix it first; exit 3, no answer in 15 min, goes to your coordinator. a push mid-piece runs no suite.
-- **a review card the isolation guard keeps from git** reads a diff file: `git diff <base>...HEAD > .scratch/review.diff` from a scratch script.
+- **a finished piece in frame ends in one order**, each in the background (FRM-780): `bun run test:piece`, your commits' suites once (after a /clear with `--session <old id>`, which it prints); then `x lane push --wait-ci --apply`; the review starts at that push, and you go on by `SKILL.md` § 3, step 2. exit 1 names the red job: fix it first; exit 3, no answer in 15 min, goes to your coordinator. a push mid-piece runs no suite.
+- **a review card the isolation guard keeps from git** reads a diff file: `git diff <base>...<sha> > .scratch/review.diff`, from a script.
 - **coderabbit is free and skipped silently** with no quota (`coderabbit review --usage`); on a quick lane it reviews the commits on main: `coderabbit review --agent --committed --base-commit <base>^`.
 
 - **open every overlay and every changed view in the browser before its commit** (BYT-103); check a visual

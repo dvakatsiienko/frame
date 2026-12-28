@@ -20,6 +20,8 @@ export type Context = {
   isMember?:        boolean;
   // the call holds this session until it ends: no run_in_background
   isForeground?:    boolean;
+  // the call is a subagent card's, whose waits stay in the foreground (x:crew-subagent)
+  isCard?:          boolean;
   // the trees looked up and found safe to drop: no `.scratch/`, no commit only their HEAD reaches
   cleanTrees?:      Set<string>;
   // the job-tmp dirs where a symlink or a repo whose git dir sits outside the job tmp (a worktree of frame) reaches out
