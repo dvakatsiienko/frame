@@ -11,7 +11,7 @@ import { isHoldDue } from './mac-hold.js';
  * `auto`: the room sets its light; `from`: the 💨 that darkened it; `back`: its way back has begun, `light` until its light is set
  * and `auto` with only the room control or `soft` left; `shell`: the way back with herdr gone lit it, so what it reads now is his own
  * `soft`: the light BetterDisplay itself takes off the picture, kept for a screen whose own lowest light is still seen; with it
- * `light` may be null: its own light read nothing while the picture stood, as each does with the Mac locked, so it is left as it is
+ * `light` may be null: its own light read nothing while the picture stood, as the Alienware's does with the Mac locked, so it is left as it is
  * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number | null, soft?: number }} Screen
  */
 /**
@@ -55,7 +55,8 @@ const WAY_BACK_S = 12;
  * those again and no other. a herdr that only hung reads them after its next tick, so a new one ends at once while they stand, and
  * his touch's keeps them and says «now», so nobody takes the older word for its own. $1 its beat, $2 the seconds it waits, then id,
  * light, auto, soft (- for none of a light) a screen. all screens at once, each call taking 0.2 s and his touch waiting for 2 s at most; the
- * soft light first, since it needs no answer of the screen. a call that hangs is let go after 3 s. it says nothing: with herdr
+ * soft light first and unread, since it needs no answer of the screen and nobody moves it in the dark. a screen whose own light
+ * never reads is set once all the same: black for good is worse than a light he moved. a call that hangs is let go after 3 s. it says nothing: with herdr
  * gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
  */
 const WAY_BACK = `exec >/dev/null 2>&1
@@ -81,10 +82,12 @@ light_one() {
   [ "$2" = - ] && return
   for try in 1 2 3; do
     light=$(ask get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
-    sleep 1
+    light=; sleep 1
   done
   [ "$3" = on ] && ask set --autoBrightness=on --UUID="$1" >/dev/null
-  case "$light" in 0|0.0|0.00*)
+  case "$light" in
+  '') ask set --hardwareBrightness="$2" --UUID="$1" >/dev/null && echo "$1" ;;
+  0|0.0|0.00*)
     for try in 1 2 3; do
       ask set --hardwareBrightness="$2" --UUID="$1" >/dev/null && echo "$1" && break
       sleep 1
@@ -102,6 +105,9 @@ export function darkAfterMs(file) {
 
   return (isFit ? set : DARK_AFTER_S.default) * 1000;
 }
+
+/** a clock set back since makes `since` lie ahead, and that wait is over @param {number} since @param {number} now @param {number} ms */
+const isWithin = (since, now, ms) => now >= since && now - since < ms;
 
 /** a screen's lowest may read a hair above nothing @param {number} light */
 const isZero = (light) => light < 0.01;
@@ -192,8 +198,9 @@ export function createDarkScreens({
   let isBusy = false;
   let isLooking = false;
   let hasLogged = false;
-  let darkRestsUntil = 0;
-  let awayRestsUntil = 0;
+  /** when each last failed or found its screen away, 0 with no wait */
+  let darkRestsFrom = 0;
+  let awayRestsFrom = 0;
   let blindTries = 0;
   /**
    * while it is dark, the moment a touch after which lights it, and the lines of its screens; none while they are still looked up.
@@ -340,7 +347,7 @@ export function createDarkScreens({
     await kept.write(
       isDone ? after(raised, screens) : { ...dark, raised, screens },
     );
-    if (isDone && screens.length) awayRestsUntil = now() + REST_MS;
+    if (isDone && screens.length) awayRestsFrom = now();
     if (refused.length) throw refused[ 0 ];
 
     return screens;
@@ -395,7 +402,7 @@ export function createDarkScreens({
     }
     // black with no line of it: the kept file went, and the last way back alone still knows its light
     if (isBlack && (await isWayBackDue())) {
-      darkRestsUntil = 0;
+      darkRestsFrom = 0;
 
       return;
     }
@@ -408,7 +415,7 @@ export function createDarkScreens({
       screens: [ ...left, ...screens ],
     };
     await kept.write(dark);
-    awayRestsUntil = 0;
+    awayRestsFrom = 0;
     await setZero(
       dark,
       dark.screens.filter((s) => there.includes(s.id)),
@@ -418,8 +425,8 @@ export function createDarkScreens({
   /** a screen whose light did not read as the dark began follows once it does @param {Dark} dark */
   async function darkenUnread(dark) {
     if (!unread.ids.length || unread.tries >= UNREAD_TRIES) return;
-    if (now() < darkRestsUntil) return;
-    darkRestsUntil = now() + REST_MS;
+    if (isWithin(darkRestsFrom, now(), REST_MS)) return;
+    darkRestsFrom = now();
     unread.tries += 1;
     /** @type {Screen[]} */
     const found = [];
@@ -529,7 +536,7 @@ export function createDarkScreens({
   async function isWayBackDue() {
     const began = /^\d+-(\d+)$/.exec(((await beat.read()) ?? '').trim())?.[ 1 ];
 
-    return Boolean(began) && now() - Number(began) * 1000 < REST_MS;
+    return Boolean(began) && isWithin(Number(began) * 1000, now(), REST_MS);
   }
 
   /** the screens the last way back lit, «now» among them after his touch; null when none ended since the last zero @returns {Promise<string[] | null>} */
@@ -542,7 +549,7 @@ export function createDarkScreens({
   /** @returns {Promise<void>} */
   async function look() {
     if (lightingSince !== null) {
-      const isOn = now() - lightingSince < LIGHTING_MS;
+      const isOn = isWithin(lightingSince, now(), LIGHTING_MS);
       if (isOn && !(await litByWayBack())?.includes('now')) return;
       lightingSince = null;
     }
@@ -572,14 +579,14 @@ export function createDarkScreens({
 
     if (dark && (isOver || !isDue)) {
       if (lightAtOnce()) return look();
-      if (!dark.isLit && !isOver) awayRestsUntil = 0;
-      if (left.length && now() >= awayRestsUntil)
+      if (!dark.isLit && !isOver) awayRestsFrom = 0;
+      if (left.length && !isWithin(awayRestsFrom, now(), REST_MS))
         left = await lighten(dark, isOver ? onceOver : whileOn);
       else if (!left.length && isOver) await kept.write(null);
     }
     if (!isDue || typeof from !== 'number') {
       black = null;
-      darkRestsUntil = 0;
+      darkRestsFrom = 0;
 
       return;
     }
@@ -587,7 +594,8 @@ export function createDarkScreens({
     // a touch nobody hears may be his, so no screen stays dark on it
     const touched = await touchedAt().catch(async (error) => {
       if (lightAtOnce()) return null;
-      const isLit = dark?.isLit && !(left.length && at >= awayRestsUntil);
+      const isLit =
+        dark?.isLit && !(left.length && !isWithin(awayRestsFrom, at, REST_MS));
       if (dark && !isOver && !isLit) await lighten(dark, whileOn);
       throw error;
     });
@@ -602,25 +610,30 @@ export function createDarkScreens({
         touched <= from + LEAVING_MS &&
         (isShort ? touchedAgo >= afterMs : isOver);
       const isGone = isLeaving || touchedAgo >= UNTOUCHED_MS;
-      if (!isGone) darkRestsUntil = 0;
+      if (!isGone) darkRestsFrom = 0;
       if (isGone) {
-        if (now() < darkRestsUntil) return;
-        darkRestsUntil = now() + REST_MS;
+        if (isWithin(darkRestsFrom, now(), REST_MS)) return;
+        darkRestsFrom = now();
         const darkAt = at - WRITTEN_MS;
         black = { after: lightsAfter(darkAt), screens: [] };
         await darken(from, darkAt, left, isOver ? [] : dark?.raised);
-      } else if (dark && !isOver && left.length && now() >= awayRestsUntil)
+      } else if (
+        dark &&
+        !isOver &&
+        left.length &&
+        !isWithin(awayRestsFrom, now(), REST_MS)
+      )
         await lighten(dark, whileOn);
 
       return;
     }
-    awayRestsUntil = 0;
+    awayRestsFrom = 0;
     const isNew = !dark.isSet || lit !== null;
     // he is back and 💨 may well stay on: a black Mac is no way to meet him. no new way back meanwhile, or one that fails here at each
     // tick would hold off the last one too
     // a clock set back since makes each touch older than the dark
     if (touched > lightsAfter(dark.at) || at < dark.at) {
-      darkRestsUntil = 0;
+      darkRestsFrom = 0;
       if (lightAtOnce()) return look();
       await lighten(dark, whileOn);
 

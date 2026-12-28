@@ -933,18 +933,25 @@ test('the brightness key he lit one screen by keeps it lit, though his touch lit
   expect(r.world.panels).toEqual({ a: lit(0.2), b: dark() });
 });
 
-test('a command that never says what it lit holds nothing past half a minute', async () => {
-  const r = rig();
-  r.world.panels = { a: lit() };
-  await r.pass();
-  r.at.now = FROM + 60_000;
-  r.at.touched = r.at.now - 400;
-  r.at.isLightSlow = true;
-  await r.lookForTouch();
-  r.off();
-  await r.pass(9);
-  expect([ r.world.panels.a, r.world.kept ]).toEqual([ lit(), null ]);
-});
+test.each([
+  [ 'half a minute', 0 ],
+  [ 'a clock set back', 3_600_000 ],
+])(
+  'a command that never says what it lit holds nothing past %s',
+  async (_name, back) => {
+    const r = rig();
+    r.world.panels = { a: lit() };
+    await r.pass();
+    r.at.now = FROM + 60_000;
+    r.at.touched = r.at.now - 400;
+    r.at.isLightSlow = true;
+    await r.lookForTouch();
+    r.off();
+    r.at.now -= back;
+    await r.pass(back ? 2 : 9);
+    expect([ r.world.panels.a, r.world.kept ]).toEqual([ lit(), null ]);
+  },
+);
 
 test.each([
   [ 'while their lights are read', 'get --hardwareBrightness --UUID=a' ],
