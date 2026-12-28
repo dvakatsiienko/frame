@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -98,15 +99,19 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 		spokeAt     int64
 		wait        string
 		isMuted     bool
-		want        string
+		// the minute the Mac woke from a sleep, 0 for none
+		wokeAt int64
+		want   string
 	}{
-		{"she says nothing", "", "tilde", 0, "", false, "ask@20 20→tilde:asked 30→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
-		{"she answers main", "", "tilde", 23, "", false, "ask@20 20→tilde:asked ask@140 140→tilde:asked 150→clio-main:silent"},
-		{"her word is older than the question", "", "tilde", 19, "", false, "ask@20 20→tilde:asked 30→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
-		{"she is paused", "crow is paused", "tilde", 0, "", false, "ask@20 20→tilde:crow is paused 30→clio-main:silent ask@140 140→tilde:crow is paused 150→clio-main:silent"},
-		{"main runs the lane", "", "clio-main", 0, "", false, "ask@20 20→clio-main:asked ask@140 140→clio-main:asked"},
-		{"it waits on dima", "", "tilde", 0, "waiting on dima", false, "20→clio-main:"},
-		{"nothing is delivered yet", "", "tilde", 0, "", true, "20→tilde: 140→tilde:"},
+		{"she says nothing", "", "tilde", 0, "", false, 0, "ask@20 20→tilde:asked 30→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
+		{"she answers main", "", "tilde", 23, "", false, 0, "ask@20 20→tilde:asked ask@140 140→tilde:asked 150→clio-main:silent"},
+		{"her word is older than the question", "", "tilde", 19, "", false, 0, "ask@20 20→tilde:asked 30→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
+		{"she is paused", "crow is paused", "tilde", 0, "", false, 0, "ask@20 20→tilde:crow is paused 30→clio-main:silent ask@140 140→tilde:crow is paused 150→clio-main:silent"},
+		{"main runs the lane", "", "clio-main", 0, "", false, 0, "ask@20 20→clio-main:asked ask@140 140→clio-main:asked"},
+		{"it waits on dima", "", "tilde", 0, "waiting on dima", false, 0, "20→clio-main:"},
+		{"nothing is delivered yet", "", "tilde", 0, "", true, 0, "20→tilde: 140→tilde:"},
+		{"the Mac slept as the rest began", "", "tilde", 0, "", false, 10, "ask@30 30→tilde:asked 40→clio-main:silent ask@150 150→tilde:asked 160→clio-main:silent"},
+		{"the Mac slept past the question", "", "tilde", 0, "", false, 25, "ask@20 20→tilde:asked 35→clio-main:silent ask@140 140→tilde:asked 150→clio-main:silent"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -128,6 +133,9 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 					{SID: "s1", Name: "🔧 one", Role: "codie", Lane: "one", Coordinator: c.coordinator, State: "idle", Since: t0},
 					{SID: "main", Name: "🦉 clio", Role: "coordinator", State: "idle", Since: t0},
 				}}
+				if c.wokeAt > 0 && m >= c.wokeAt {
+					next.Awake = t0 + c.wokeAt*minuteMs
+				}
 				hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, text string) {
 					said := ""
 					switch {
@@ -146,6 +154,22 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 				t.Errorf("got  %s\nwant %s", line, c.want)
 			}
 		})
+	}
+}
+
+func TestCrowsWordsAreReadAsHers(t *testing.T) {
+	// serial: t.Setenv
+	ledger := t.TempDir()
+	t.Setenv("X_DELIVERY_LEDGER", ledger)
+	write(t, filepath.Join(ledger, "main.jsonl"), fmt.Sprintf(`{"at":%d,"from":"🐦‍⬛ crow","fromSid":"c","verdict":"delivered"}`+"\n", t0))
+
+	got := readSpokeTo([]hangSeen{
+		{SID: "main", Name: "🦉 clio", Record: &thread{SessionID: "main", Role: "coordinator"}},
+		{SID: "c", Name: "🐦‍⬛ crow", Record: &thread{SessionID: "c", Role: "adviser"}},
+	})
+
+	if at := got["main"][speakerCrow]; at != t0 {
+		t.Errorf("crow spoke at %d, want %d: %v", at, t0, got)
 	}
 }
 
