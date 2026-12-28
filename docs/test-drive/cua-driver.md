@@ -29,5 +29,6 @@ Ticket: FRM-667
 - 2026-12-28 14:15 · clio, a message to Duet, two Duet windows open · 980 ms, read back whole, focus stayed · ✅; `duet-send.sh` addresses the app by name and agent-desktop refuses that with two windows open
 - 2026-12-28 14:2x · clio, the same through the new `duet-send-cua.py` · sent, exit 0 · ✅
 - 2026-12-28 · clio, Duet's window read whole · 20 KB against agent-desktop's 29 KB, 0.2 s each; the default stops at 250 elements and says `truncated`, `max_elements` 2000 reads all · 🟢 a third less to read
+- 2026-12-28 14:15 · clio, the answer to that first message · Duet asked for his Allow, the second test message a minute later closed the card, the pong was lost; asked again, it came 14:27 · 🟢 the round trip works, my slip not the tool: no new message to Duet while a card waits
 
 ## verdict
