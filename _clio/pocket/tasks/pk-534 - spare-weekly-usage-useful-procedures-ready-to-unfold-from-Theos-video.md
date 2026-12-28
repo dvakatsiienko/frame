@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:01:26Z'
+updated_date: '2026-12-28T13:16:49Z'
 field_updated_at:
-  content: '2026-12-28T13:01:26.929Z'
+  content: '2026-12-28T13:16:49.217Z'
 labels:
   - s
 dependencies: []
@@ -90,4 +90,8 @@ PK-534:W27 (2026-12-28 15:01, dima): I agree with folding it all into system che
 PK-534:W28 (2026-12-28 15:01, dima): the naming schema by first word looks good.
 
 PK-534:W29 (2026-12-28 15:01, dima): a name for the X% faster one: optimize-make-faster? optimize-speed? ❓
+
+PK-534:W30 (2026-12-28 15:01, dima): go, and when everything is set up, propose two optimization activities we could do right now, ideally ones whose results give useful scope to keep the lanes busy; turn the results into a useful plan for the lanes.
+
+PK-534:W31 (2026-12-28 15:13, dima): pages inside system checkup are a better shape, make it like this. Also add logs and run results for history: after each procedure run, log the time, what you did and the results, only the essential info for efficient retros and to see what was done before. Not heavy.
 <!-- SECTION:NOTES:END -->
