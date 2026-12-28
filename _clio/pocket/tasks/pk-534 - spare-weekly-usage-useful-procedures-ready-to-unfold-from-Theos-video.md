@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:32:38Z'
+updated_date: '2026-12-28T13:36:58Z'
 field_updated_at:
-  content: '2026-12-28T13:32:38.384Z'
+  content: '2026-12-28T13:36:58.668Z'
 labels:
   - s
 dependencies: []
@@ -104,4 +104,8 @@ recipes, counted 28 Dec: 11 ran once, 6 twice, 5 three times or more (coordinato
 PK-534:W34 (2026-12-28 15:22, dima, o8 steer): the junk hunt goes over the CV site and Speak; atelier, I am not sure this app is useful yet. Lost time: go.
 
 PK-534:W35 (2026-12-28 15:31, dima): I think background commits should be a general habit for everyone. How do you think? ❓ A weighted proposal please. Then go, what is next?
+
+PK-534:W36 (2026-12-28 15:35, dima): in your thread everything blocking that can be backgrounded hurts especially, because I look into your window 98 % of the time. Fix please.
+
+PK-534:W37 (2026-12-28 15:35, dima): the background commit habit, with its two limits: yes.
 <!-- SECTION:NOTES:END -->
