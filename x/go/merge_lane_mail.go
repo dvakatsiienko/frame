@@ -113,10 +113,12 @@ type holdJudge struct {
 	threads []thread
 	// each live session by its id and by its name: a /clear moves it to a new id
 	live map[string]bool
+	// when each session last wrote a message or ended a turn
+	seen map[string]int64
 }
 
 func newHoldJudge(landing, ticket string, reads []unreadRead, records, threads []thread) holdJudge {
-	j := holdJudge{landing: landing, lanes: lanesOf(ticket, records), reads: reads, records: records, threads: threads, live: map[string]bool{}}
+	j := holdJudge{landing: landing, lanes: lanesOf(ticket, records), reads: reads, records: records, threads: threads, live: map[string]bool{}, seen: map[string]int64{}}
 	for _, t := range threads {
 		j.live[t.SessionID], j.live[nameKey(t.Name)] = true, true
 	}
@@ -170,7 +172,7 @@ func (j holdJudge) ends(l, hold reachedLine) bool {
 // seatAnswered says a coordinator answered whoever sits in a gone holder's seat now: a new name and a /clear leave a holder neither id
 // nor name, and a new verifier takes the old one's holds over. a lane may run two pairs, so the seat is the one on the hold's ticket. two in
 // it, or a holder whose role nobody knows, so every member may be the one, each need an answer; with nobody there, one to anybody of the
-// lane will do
+// lane will do, sent after the holder was last seen: one from before was talk with somebody else
 func (j holdJudge) seatAnswered(answers []reachedLine, hold reachedLine) bool {
 	if hold.Lane == "" || j.live[hold.FromSid] || j.live[nameKey(hold.From)] {
 		return false
@@ -183,6 +185,9 @@ func (j holdJudge) seatAnswered(answers []reachedLine, hold reachedLine) bool {
 	}
 	role, ticket := j.roleOf(hold), cmp.Or(hold.Ticket, j.landing)
 	isSeated := func(t thread) bool { return t.Lane == hold.Lane && (role == "" || t.Role == role) }
+	if !slices.ContainsFunc(j.threads, isSeated) {
+		return slices.ContainsFunc(toLane, func(l reachedLine) bool { return l.At > j.seen[hold.FromSid] })
+	}
 	isOnTicket := slices.ContainsFunc(j.threads, func(t thread) bool { return isSeated(t) && t.Ticket == ticket })
 	for _, t := range j.threads {
 		if !isSeated(t) || isOnTicket && t.Ticket != ticket {
@@ -197,7 +202,7 @@ func (j holdJudge) seatAnswered(answers []reachedLine, hold reachedLine) bool {
 
 // standing are the `[hold]` messages of the work that lands nobody has answered, whoever they were sent to and whether or not they were
 // read
-func (j holdJudge) standing(ledger string) ([]ledgerLine, error) {
+func (j holdJudge) standing(ledger, events string, now time.Time) ([]ledgerLine, error) {
 	files, err := filepath.Glob(filepath.Join(ledger, "*.jsonl"))
 	if err != nil {
 		return nil, err
@@ -209,6 +214,7 @@ func (j holdJudge) standing(ledger string) ([]ledgerLine, error) {
 			return nil, err
 		}
 		for _, l := range lines {
+			j.seen[l.FromSid] = max(j.seen[l.FromSid], l.At)
 			at := reachedLine{l, cmp.Or(l.To, strings.TrimSuffix(filepath.Base(f), ".jsonl"))}
 			switch {
 			case l.Verdict != "held" && l.Verdict != "passed":
@@ -219,6 +225,14 @@ func (j holdJudge) standing(ledger string) ([]ledgerLine, error) {
 			}
 		}
 	}
+	if len(holds) > 0 {
+		first := slices.MinFunc(holds, func(a, b reachedLine) int { return cmp.Compare(a.At, b.At) }).At
+		rows, _, _ := statsRows(events, time.UnixMilli(first), now)
+		for _, row := range rows {
+			j.seen[row.Sid] = max(j.seen[row.Sid], row.End)
+		}
+	}
+	delete(j.seen, "")
 	var standing []ledgerLine
 	for _, hold := range holds {
 		if !slices.ContainsFunc(answers, func(a reachedLine) bool { return j.ends(a, hold) }) && !j.seatAnswered(answers, hold) {

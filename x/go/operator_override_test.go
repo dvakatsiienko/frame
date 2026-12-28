@@ -143,8 +143,8 @@ func TestOverrideLandsFromAWing(t *testing.T) {
 
 	got := xIn(t, wing, w.env, "lane", "land-on-main", "7", "--apply")
 
-	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 {
-		t.Fatalf("exit %d, %d merge calls\n%s", got.code, len(merges), got.stdout)
+	if merges := w.hub.sent("PUT "); got.code != 0 || len(merges) != 1 || !strings.Contains(got.stdout, `"name":"security"`) {
+		t.Fatalf("exit %d, %d merge calls, want it landed with the security check named\n%s", got.code, len(merges), got.stdout)
 	}
 }
 

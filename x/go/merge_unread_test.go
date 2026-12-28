@@ -249,6 +249,8 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 		return line(at, "sid-check", checker, tag, verdict, "sid-main", main)
 	}
 	hold := mail("hold", "passed", fresh)
+	// nobody of the lane holds a designer's role; its last turn ends 2 s after its hold
+	emptySeat := strings.Replace(line(fresh, "sid-left", "🎨 left", "hold", "passed", "sid-main", main), `"role":""`, `"role":"designer"`, 1)
 	onTicket := func(raw, lane, ticket string) string {
 		return strings.Replace(raw, `"lane":"one"`, `"lane":"`+lane+`","ticket":"`+ticket+`"`, 1)
 	}
@@ -300,6 +302,10 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 		{"a hold and its answer with no sender id", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(hold, `"fromSid":"sid-check"`, `"fromSid":""`, 1)}, "sid-check": {strings.Replace(answerTo("sid-check", checker, fresh+1000), `"fromSid":"sid-main"`, `"fromSid":""`, 1)}}, true, "no unread message", false},
 		{"a hold with no sender id, another coordinator's answer to its reader", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(hold, `"fromSid":"sid-check"`, `"fromSid":""`, 1), strings.Replace(line(fresh+1000, "sid-old", "🪼 tilde", "answer", "passed", "sid-main", main), `"fromSid":"sid-old"`, `"fromSid":""`, 1)}}, true, "it ends by an answer", true},
 		{"her hold on a builder that ran /clear since, answered to the lane", "sid-main", "FRM-1", map[string][]string{"sid-before": {line(fresh, "sid-main", main, "hold", "passed", "sid-before", codie)}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "it ends by an answer", true},
+		{"her hold on a builder gone since, answered to another lane", "sid-main", "FRM-1", map[string][]string{"sid-gone": {line(fresh, "sid-main", main, "hold", "passed", "sid-gone", "🔧 gone")}, "sid-far": {strings.Replace(answerTo("sid-far", "🔧 far", fresh+1000), `"one"`, `"far"`, 1)}}, true, "it ends by an answer", true},
+		{"a hold that came in while its answer to an ask was written", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("hold", "held", fresh)}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, false, "unread: hold from " + checker, true},
+		{"a hold whose seat is empty, answered to the lane while its sender still worked", "sid-main", "FRM-1", map[string][]string{"sid-main": {emptySeat}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"a hold whose seat is empty, answered to the lane since", "sid-main", "FRM-1", map[string][]string{"sid-main": {emptySeat}, "sid-codie": {answerTo("sid-codie", codie, fresh+3000)}}, true, "no unread message", false},
 		{"a hold from one coordinator to the next", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-old", "🪼 tilde", "hold", "passed", "sid-main", main)}}, true, "[answer] to 🪼 tilde", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -312,6 +318,7 @@ func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
 				turnRowIn(t, events, "sid-main", "answer", now-1000)
 				turnRowIn(t, events, "sid-codie", "answer", now-1000)
 			}
+			turnRowIn(t, events, "sid-left", "answer", fresh+2000)
 			threads := []thread{{SessionID: "sid-main", Name: main, Role: "coordinator"}}
 			for sid, name := range map[string]string{"sid-codie": codie, "sid-check": checker} {
 				threads = append(threads, thread{SessionID: sid, Name: name, Role: map[string]string{codie: "codie", checker: "sixth-sense"}[name], Lane: "one", Ticket: "FRM-1", Coordinator: "clio-main", DispatchedAt: start})

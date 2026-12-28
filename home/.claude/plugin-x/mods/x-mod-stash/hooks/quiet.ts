@@ -269,10 +269,9 @@ const TAG_HEAD = new RegExp(
 const FENCE =
   /^[ \t]*(`{3,}|~{3,})[^`\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|(?![\s\S]))/gm;
 // a list's mark, a heading's or a bold's may stand before it; a line's own blanks alone, so a run of blank lines is read once
-const ASK_LINE = new RegExp(
-  String.raw`^(?:[^\S\n]|${ EMOJI }|\*\*|__|(?:[-*+•]|#+|(?:\d+|[a-z])[.)])(?=[ \t]))*\[ask\]`,
-  'mu',
-);
+const TAG_LINE = String.raw`^(?:[^\S\n]|${ EMOJI }|\*\*|__|(?:[-*+•]|#+|(?:\d+|[a-z])[.)])(?=[ \t]))*`;
+const ASK_LINE = new RegExp(String.raw`${ TAG_LINE }\[ask\]`, 'mu');
+const HOLD_LINE = new RegExp(String.raw`${ TAG_LINE }\[hold\]`, 'mu');
 // crow's notes open with her badge and name; the rest of what she writes waits
 const CROW = /^\s*🐦\u200D⬛/u;
 const CROW_ESCALATE =
@@ -592,13 +591,17 @@ export function quietTag(body: string, isReport = false) {
   // a riding head ([progress], [answer], a bare [done]) with an [ask] on a later line is an ask: she must decide
   const isRidingHead =
     ROWS.find((r) => r.isTag && r.kind === head)?.lands === 'waits';
-  if (head) return isRidingHead && !isReport && hasAskLine(body) ? 'ask' : head;
+  // a stop under any other tag is a stop: the merge check reads the tag alone (FRM-792)
+  if (!isReport && !CROW.test(body) && hasLine(HOLD_LINE, body)) return 'hold';
+  if (head)
+    return isRidingHead && !isReport && hasLine(ASK_LINE, body) ? 'ask' : head;
   if (isReport) return 'none';
   if (CROW.test(body)) return CROW_ESCALATE.test(body) ? 'escalate' : 'none';
 
-  return hasAskLine(body) ? 'ask' : 'none';
+  return hasLine(ASK_LINE, body) ? 'ask' : 'none';
 }
-const hasAskLine = (body: string) => ASK_LINE.test(body.replace(FENCE, ''));
+const hasLine = (tag: RegExp, body: string) =>
+  tag.test(body.replace(FENCE, ''));
 
 // a push tag whose words make it ride: the round counter's escalate on a round that named no count (FRM-727)
 const UNCOUNTED_ESCALATE = new RegExp(

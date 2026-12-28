@@ -118,6 +118,10 @@ func TestMergeAutoRefusesASecurityPassOnOtherCode(t *testing.T) {
 			_ = exec.Command("git", "-C", w.seed, "merge", "-q", "main").Run()
 			w.commits(t, risky, "both\n")
 		}, "1 risky file changed since: " + risky},
+		{"a risky conflict settled by the branch's own side", onHead, func(t *testing.T, w *mergeWorld) {
+			w.mainTakes(t, risky, "main's\n")
+			gitT(t, w.seed, "merge", "-q", "--no-edit", "-X", "ours", "main")
+		}, "1 risky file changed since: " + risky},
 		{"a risky commit beside a clean merge", onHead, func(t *testing.T, w *mergeWorld) {
 			w.commits(t, risky, "late\n")
 			w.mainTakes(t, "one.txt", "main's\n")

@@ -336,8 +336,7 @@ func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, thr
 				continue
 			}
 			switch {
-			case l.tag() == holdTag && judge.isOurs(reachedLine{l, cmp.Or(l.To, l.receiver, sid)}):
-				// it ends by an answer, asked below; one that is not known as ours waits until it is read, as any mail
+			// a hold too: an answer on its way when the hold came in was no answer to it
 			case l.holdsBack(start):
 				said = append(said, l.said("15:04")+" to "+sid[:min(8, len(sid))])
 			default:
@@ -345,7 +344,7 @@ func unreadIn(ledger, events, merger, ticket string, isLanded bool, records, thr
 			}
 		}
 	}
-	holds, err := judge.standing(ledger)
+	holds, err := judge.standing(ledger, events, now)
 	if err != nil {
 		c.Detail = err.Error() + ", so a hold on this lane cannot be read"
 		return c
