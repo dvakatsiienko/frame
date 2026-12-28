@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """sends one message into Claude Duet's chat through Cua Driver, proven: read back before Send, the field empty after.
-usage: printf '%s' "$text" | duet-send-cua.py   exit 0 sent · 2 the field holds text (dima typing) · 3 never landed · 4 still there after Send · 5 no chat field on screen"""
+usage: printf '%s' "$text" | duet-send-cua.py [channel]   with a channel it sends only when that one is open; exit 0 sent · 2 the field holds text (dima typing) · 3 never landed · 4 still there after Send · 5 no chat field on screen"""
 
 import json
 import os
@@ -9,7 +9,7 @@ import sys
 import time
 
 CUA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cua.sh")
-FIELD = "Message Claude Duet"
+FIELD = f"Message #{sys.argv[1]}" if len(sys.argv) > 1 else "Message Claude Duet"
 
 
 def cua(tool, **args):
@@ -31,12 +31,13 @@ def find(pid, window, wanted):
 
 
 def is_field(e):
-    return e["role"] == "AXTextArea" and FIELD in (e.get("label"), e.get("placeholder"))
+    names = [(e.get(key) or "").replace("\u2060", "") for key in ("label", "placeholder")]
+    return e["role"] == "AXTextArea" and FIELD in names
 
 
 def value(e):
     text = (e.get("value") or "").strip()
-    return "" if text == FIELD else text
+    return "" if text.replace("\u2060", "") == FIELD else text
 
 
 text = sys.stdin.read().strip()
