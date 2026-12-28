@@ -2,7 +2,7 @@
 // differs from the last one it saw: a row left behind would make a pick of its old value do nothing
 
 /** @typedef {Record<string, unknown>} Rows by row name, every look in the same order */
-/** @typedef {{ inForce: Rows, inForceAt: number, rows: Rows, rowsAt: number }} Seen what was last read, and since when it stands */
+/** @typedef {{ at: number, inForce: Rows, inForceAt: number, rows: Rows, rowsAt: number }} Seen what was last read, when, and since when it stands */
 
 /** how long both sides stand still before a write: a press of his has reached the stash by then (it looks every 4 s),
  * and a run of 🎛️ presses is over */
@@ -19,11 +19,14 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * @returns {{ seen: Seen, write: Rows | null }}
  */
 export function appliedSync(seen, { inForce, isStashUp, now, rows }) {
+  // nobody looked for a while: the mods rested with no thread alive, and a new thread has not read his rows yet
+  const last = seen && now - seen.at <= STILL_MS ? seen : null;
   const next = {
+    at:        now,
     inForce,
-    inForceAt: seen && isSame(seen.inForce, inForce) ? seen.inForceAt : now,
+    inForceAt: last && isSame(last.inForce, inForce) ? last.inForceAt : now,
     rows,
-    rowsAt:    seen && isSame(seen.rows, rows) ? seen.rowsAt : now,
+    rowsAt:    last && isSame(last.rows, rows) ? last.rowsAt : now,
   };
   // time with no thread running is no time his press had
   if (!isStashUp) return { seen: { ...next, rowsAt: now }, write: null };

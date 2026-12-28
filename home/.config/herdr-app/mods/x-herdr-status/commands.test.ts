@@ -4,12 +4,13 @@ const herdr = vi.hoisted(() => ({
   active:   'chat',
   agents:   [] as unknown[],
   commands: [] as string[],
+  focused:  null as unknown,
   ran:      [] as unknown[],
   wrote:    [] as unknown[],
 }));
 vi.mock('herdr', () => ({
   agents:  () => herdr.agents,
-  focused: () => ({ agent: null, tab: 'tab1', terminal: 't2' }),
+  focused: () => herdr.focused,
   shared:  () => null,
   exec:    vi.fn(),
   layout:  () => ({
@@ -78,7 +79,9 @@ test('⌘E toggles the deck and writes when', async () => {
 
 // FRM-798:W4: he sees the wrong view, or a press on the opener moves one
 const CLAUDE = { address: 't2', app: 'claude-code', tab: 'tab1' };
+const IN_TAB = { agent: null, tab: 'tab1', terminal: 't2' };
 test.each([
+  [ 'nothing on the opener', 'chat', [ CLAUDE ], null, null ],
   [ 'the chat to the terminal', 'chat', [ CLAUDE ], 'main' ],
   [ 'the terminal to the chat', 'main', [ CLAUDE ], 'chat' ],
   [
@@ -87,8 +90,8 @@ test.each([
     [{ ...CLAUDE, tab: 'tab2' }],
     null,
   ],
-])('⌘S flips %s', async (_name, active, agents, child) => {
-  Object.assign(herdr, { active, agents });
+])('⌘S flips %s', async (_name, active, agents, child, focused = IN_TAB) => {
+  Object.assign(herdr, { active, agents, focused });
   herdr.commands.push('flip');
   takeCommands();
   await new Promise((done) => setTimeout(done, 0));

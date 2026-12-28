@@ -4,15 +4,18 @@
 import { psStartArgs, runningThreads } from './session-state.js';
 
 export const ALIVE_LOOK_MS = 5000;
+/** herdr may never answer a read (x-herdr-chat's `lost-reads.js`): a look is waited for only so long */
+export const LOST_LOOK_MS = 10_000;
 
 /** @typedef {{ pid: number, procStart?: string }} SessionRecord */
 
 /**
- * @param {{ hasAgents: () => boolean, ps: (args: string[]) => Promise<{ code: number | null, stdout: string }>,
- *   records: () => Promise<SessionRecord[]>, say: (isAlive: boolean) => unknown }} deps `say` redraws every mod, so it hears a change alone
+ * @param {{ hasAgents: () => boolean, lost: () => Promise<unknown>, ps: (args: string[]) => Promise<{ code: number | null, stdout: string }>,
+ *   records: () => Promise<SessionRecord[]>, say: (isAlive: boolean) => unknown }} deps `lost` ends once a look has had its time; `say`
+ *   redraws every mod, so it hears a change alone
  * @returns {() => Promise<void>} one look
  */
-export function createAliveWatch({ hasAgents, ps, records, say }) {
+export function createAliveWatch({ hasAgents, lost, ps, records, say }) {
   /** @type {boolean | null} */
   let said = null;
   let isLooking = false;
@@ -34,8 +37,11 @@ export function createAliveWatch({ hasAgents, ps, records, say }) {
   return async () => {
     if (isLooking) return;
     isLooking = true;
-    // what does not read is no word that nobody is there
-    const is = await isAlive().catch(() => true);
+    // what does not read, or never answers, is no word that nobody is there
+    const is = await Promise.race([
+      isAlive().catch(() => true),
+      lost().then(() => true),
+    ]);
     isLooking = false;
     if (is === said) return;
     said = is;

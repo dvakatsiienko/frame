@@ -161,3 +161,17 @@ export function runningThreads(threads, psOut) {
       (!t.procStart || fold(t.procStart) === started.get(t.pid)),
   );
 }
+
+/**
+ * whether a session file is a thread's, never a Claude run for one answer (`claude -p`): Claude Code writes how it was
+ * started into the file. the process line can't tell: ps prints no quotes, and crow's carries her whole rules, «claude
+ * -p» among their words. a file caught mid-write counts as a thread's: the one up longest still wins
+ * @param {string | null} text
+ */
+export function isThreadSession(text) {
+  try {
+    return !String(JSON.parse(text ?? '')?.entrypoint).startsWith('sdk');
+  } catch {
+    return true;
+  }
+}

@@ -17,7 +17,11 @@ import {
   writeTextFile,
 } from 'herdr';
 
-import { ALIVE_LOOK_MS, createAliveWatch } from './alive-watch.js';
+import {
+  ALIVE_LOOK_MS,
+  createAliveWatch,
+  LOST_LOOK_MS,
+} from './alive-watch.js';
 import { clockPressLine } from './band-press.js';
 import {
   CLI_LIMIT_MS,
@@ -47,6 +51,7 @@ import {
 } from './mac-hold.js';
 import { appendPress } from './press-write.js';
 import { createStatsRunner } from './runner.js';
+import { isThreadSession } from './session-state.js';
 import {
   EVENTS_DIR,
   FLEET_FILE,
@@ -224,7 +229,9 @@ export default class FleetStats extends View {
           run();
         }),
       gapMs:   () => (this.list?.gapSeconds ?? 30) * 1000,
+      // at rest a run is missed like a hidden one's: the redraw that tells of the first thread sends it
       isShown: () =>
+        isThreadAlive() &&
         window()?.visible !== false &&
         isBlockShown(layout(), (c) => c.mod === MOD),
       log:    (reason) => console.error(`${ MOD }: ${ reason }`),
@@ -279,15 +286,20 @@ export default class FleetStats extends View {
     const sessionsDir = `${ home() }/${ SESSIONS_DIR }`;
     const lookAlive = createAliveWatch({
       hasAgents: () => agents().length > 0,
-      ps:        (args) => exec('env', args, { timeout: 2000 }),
-      records:   async () =>
-        Promise.all(
-          (await readdir(sessionsDir))
-            .filter((name) => name.endsWith('.json'))
-            .map((name) =>
-              readFile(`${ sessionsDir }/${ name }`, 'utf8').then(JSON.parse),
-            ),
-        ),
+      lost:      () =>
+        new Promise((over) => cx.timer.after(LOST_LOOK_MS, () => over(null))),
+      ps:      (args) => exec('env', args, { timeout: 2000 }),
+      records: async () => {
+        const names = (await readdir(sessionsDir)).filter((name) =>
+          name.endsWith('.json'),
+        );
+        const texts = await Promise.all(
+          names.map((name) => readFile(`${ sessionsDir }/${ name }`, 'utf8')),
+        );
+
+        // a run for one answer is no thread of his
+        return texts.filter(isThreadSession).map((text) => JSON.parse(text));
+      },
       say: (isAlive) => setShared(ALIVE_KEY, isAlive),
     });
     onFolderChange(cx, sessionsDir, lookAlive);

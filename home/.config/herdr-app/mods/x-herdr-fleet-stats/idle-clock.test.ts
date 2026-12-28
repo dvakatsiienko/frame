@@ -353,6 +353,8 @@ describe('with no thread alive', () => {
       await r.pass(later);
       const offs = r.presses.filter((p) => !p.on).length;
       r.s.isAlive = true;
+      // herdr lists the thread before its stash reads its first press
+      await r.pass(TICK_MS);
       r.s.isStashUp = true;
       await r.pass(TICK_MS);
       expect([ offs, r.s.afk.on ]).toEqual([ 1, false ]);

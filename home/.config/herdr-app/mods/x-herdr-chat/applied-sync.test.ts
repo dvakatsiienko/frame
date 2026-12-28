@@ -93,6 +93,20 @@ describe('the second wind rows follow the pair in force', () => {
     );
   });
 
+  test('a press just before the mods rest outlives the rest', () => {
+    const { pass, press, w } = world(even);
+    pass(STILL_MS);
+    w.isStashUp = false;
+    press(70);
+    pass(4000);
+    w.now += 60 * 60_000;
+    w.isStashUp = true;
+    // herdr looks before the new thread does
+    w.lastSeen = w.rows;
+    pass(4000);
+    expect(w.rows).toEqual(pair(45, 70));
+  });
+
   test('a press with no thread running waits for the next one', () => {
     const { pass, press, w } = world(even);
     pass(STILL_MS);

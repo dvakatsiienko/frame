@@ -36,25 +36,12 @@
     "cmd-shift-/": "app.help",
     "cmd-b": "layout.toggle:sidebar",
     "ctrl-j": "layout.toggle:tray",
-    "cmd-alt-n": {
-      "command": "layout.select",
-      "args": {
-        "stack": "views",
-        "child": "chat"
-      }
-    },
+    "cmd-s": "x-herdr-status.flip",
     "cmd-alt-o": {
       "command": "layout.select",
       "args": {
         "stack": "views",
         "child": "old-chat"
-      }
-    },
-    "cmd-alt-t": {
-      "command": "layout.select",
-      "args": {
-        "stack": "views",
-        "child": "main"
       }
     },
     "cmd-=": "app.zoom_in",
