@@ -312,6 +312,20 @@ for (const [ text, from ] of [
     'tilde',
   ],
   [ '[answer] FRM-729’s half for you: list a lane only while it runs', 'codie' ],
+  // the near shapes of the two reviews, 28 Dec
+  [ '[progress] nothing is red and slice B needs your seal', 'tilde' ],
+  [
+    '[progress] the spec is already archived and FRM-12 waits for your close',
+    'tilde',
+  ],
+  [ '[progress] slice B needs a reseal', 'tilde' ],
+  [ '[progress] spec.md:14 needs an edit from you', 'tilde' ],
+  [ '[progress] FRM-1 is ready to close', 'tilde' ],
+  [ '[progress] merge pr 253, it is green', 'tilde' ],
+  [ '[progress] 3 exit lines for you', 'tilde' ],
+  [ '[progress] the ticket is yours to close', 'tilde' ],
+  [ '[progress] can you reseal it', 'tilde' ],
+  [ '[progress] please hold the merge till round 2', 'tilde' ],
 ] as const)
   test(`a line that needs clio rides 2 min whatever its tag: «${ text }»`, () => {
     expect(rideWaitMs({ from, text }, [])).toBe(2 * 60_000);
@@ -338,10 +352,29 @@ for (const text of [
   '[progress] please ignore the red run, it was mine',
   '[progress] codie was told «please reseal», and did',
   '[progress] the push is out and frame is free again for you and crow',
+  '[progress] FRM-12 is ready, please close it once dima ticked',
+  '[progress] if CI goes red, please reseal',
+  '[progress] no action please, all green',
+  '[progress] edit the spec: done, step 3 next',
+  '[progress] close FRM-12 is my next step',
+  '[progress] merge 1234567 is on main',
+  '[progress] I fixed one thing for you',
+  '[progress] did two chores for you, all green',
+  '[progress] slice B waited for your seal and got it',
+  '[progress] please hold, tests are running',
+  '[progress] please don’t wait for me',
+  '[progress] I fix the test and close the ticket',
 ])
   test(`an untagged line that needs nobody never pushes: «${ text }»`, () => {
     expect(rideWaitMs({ text }, [])).toBe(undefined);
   });
+
+test('a held line with a long run of blanks is read at once', () => {
+  const blanks = ' '.repeat(50_000);
+  const at = performance.now();
+  rideWaitMs({ text: `for you:${ blanks }a${ blanks }b` }, []);
+  expect(performance.now() - at).toBeLessThan(500);
+});
 
 test("the sender's line names both riding tags, and a riding tag's sender reads no door", () => {
   const line = quietSenderLine('held');

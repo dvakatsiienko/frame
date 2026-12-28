@@ -23,6 +23,8 @@ const PING = 'his handpicked keep-hot reply set';
 // a glyph typed on purpose: its file, how many times, why
 const ALLOWED: Allowed[] = [
   [ `${ CC }/quiet-delivery-test.ts`, '🦉', 1, NAME ],
+  [ `${ CC }/quiet-push-replay.ts`, '🔎', 1, NAME ],
+  [ `${ CC }/quiet-push-replay.ts`, '🔧', 2, NAME ],
   [ `${ CC }/set.ts`, '🦉', 1, NAME ],
   [ `${ CC }/x-mod-guard/hooks/register.ts`, '🔧', 1, NAME ],
   [ `${ CC }/x-mod-guard/hooks/register.ts`, '🔎', 1, NAME ],

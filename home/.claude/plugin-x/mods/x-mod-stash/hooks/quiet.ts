@@ -425,44 +425,95 @@ const isToldIn = (clause: string, words: RegExp) => {
     return isTold;
   });
 };
-// an act only the coordinator can do, asked in a status line (FRM-727:W7: 11 of a week's 19 late lines). a «please …» to
-// her and a thing named «for you» say it alone; the rest by an act of hers, unless its clause refuses it or puts it off
+// an act only the coordinator can do, asked in a status line (FRM-727:W7: 11 of a week's 19 late lines). a thing named «for you:»
+// says it alone; the rest by a «please …» to her or an act of hers, unless its clause refuses it, puts it off or tells it done
 const PLEASE =
-  /(?<!\bto )\bplease[, \t]+(?!(?:(?:carry|go|keep) (?:going|on)|disregard|do nothing|(?:do not|don['’]t) (?:act|answer|bother|reply|worry)|ignore|no|note)\b)\p{L}/iu;
+  /(?<!\bto )\b(?:please|pls)(?:\*\*)?,? (?!(?:(?:carry|go|keep) (?:going|on)|continue|disregard|do nothing|(?:do not|don['’]t) (?:act|answer|bother|reply|wait|worry)|hold(?: on)?(?:[,.]|$)|(?:just )?ignore|never mind|no|note|stand by)\b)[\p{L}\d*]/iu;
 const FOR_YOU =
-  /(?<!\b(?:means|no|none|not|nothing)\b[^.\n]{0,60})\bfor you(?:\*\*)?:(?!\s*(?:\*\*)?\s*(?:fyi|no|none|nothing)\b)/iu;
+  /(?<!\b(?:means|no|none|not|nothing)\b[^.\n]{0,60})\bfor you(?:\*\*)?:(?! ?(?:\*\*)? ?(?:fyi|no|none|nothing)\b)/iu;
 const HER_VERB = String.raw`(?:close|edit|merge|re-?seal|seal|sign)\b`;
+const HER_WORD = String.raw`(?:answer|approval|close|commit|decision|edits?|go|greenlight|merge|re-?seal|seal|signature|word|yes)\b`;
 const HANDS = new RegExp(
   [
-    String.raw`\b(?:needs?|wants?|wait(?:s|ing)? (?:for|on)|blocked on) your (?:answer|approval|close|commit|decision|edits?|go|greenlight|merge|re-?seal|seal|signature|word|yes)\b`,
-    String.raw`(?<!\b(?:thanks|thank you|again) )\bfor your (?:close|edits?|greenlight|re-?seal|seal|signature)\b`,
+    String.raw`\b(?:needs?|wants?|wait(?:s|ing)? (?:for|on)|blocked on) your ${ HER_WORD }`,
+    String.raw`\bneeds? (?:(?:an?|its|one|the) )?(?:re-?seal\b|seal\b|${ HER_WORD } from you\b)`,
+    String.raw`(?<!\b(?:again|thanks|thank you|waited) )\bfor your (?:close|edits?|greenlight|re-?seal|seal|signature)\b`,
     String.raw`\byours to (?:add|align|change|draw|fix|move|place|set|write|${ HER_VERB })\b`,
     String.raw`\bthe (?:close|edit|merge|re-?seal|seal) is yours\b`,
     String.raw`\byour (?:edit|re-?seal|seal) is (?:missing|needed|the (?:last|only))\b`,
     String.raw`\b(?:for you to|need you to|on you to|(?:can|could|would) you|you can|you have to|you must|you need to) ${ HER_VERB }`,
-    String.raw`\b(?:one|two|three|four|five|six)\b(?:(?!\b(?:are|is|less|runs?|was|were)\b)[^\n;]){0,40}\bfor you(?=[ \t]*(?:[,.]|$))`,
-    String.raw`^\s*(?:\[\w+\]\s*)?${ HER_VERB } (?:it|them|the|this|that|exit|line|slice|step|#?\d|[a-z]{3}-\d)`,
+    String.raw`\bready (?:for you )?to close\b|\bblocked on you\b|\bover to you\b`,
   ].join('|'),
   'iu',
 );
-const REFUSED_OR_LATER =
-  /\b(?:after|already|before|cannot|if|neither|never|no|nobody|none|not|nothing|once|till|unless|until|when)\b|n['’]t\b/iu;
+const THINGS_FOR_HER =
+  /(?:\b(?:one|two|three|four|five|six)\b|(?<![-.:#\d])[2-9](?= \p{L}))(?:(?!\b(?:are|is|less|runs?|was|were)\b)[^\n;]){0,40}\bfor you(?= ?(?:[,.]|$))/iu;
+const DID = /\b(?:built|closed|did|done|fixed|made|ran|solved|wrote)\b/iu;
+// a clause that opens with her act orders it, unless the act is what the clause tells about
+const ORDER = new RegExp(
+  String.raw`^ ?(?:\[\w+\] ?)?${ HER_VERB } (?:it|them|the|this|that|exit|line|pr|slice|step|#?\d|[a-z]{3}-\d)`,
+  'iu',
+);
+const TOLD_AFTER = /\b(?:are|done|is|was|were)\b/iu;
+const DONE_NEXT = /^ ?(?:done|in|through)\b/iu;
+const REFUSED =
+  /\b(?:already|cannot|neither|never|no|nobody|none|not|nothing)\b|n['’]t\b/iu;
+const LATER_BEFORE =
+  /\b(?:after|before|once|till|unless|until|(?:as soon as|if|when)(?! you\b))\b/iu;
 const PUT_OFF =
   /\b(?:after|already|once|till|unless|until|(?:as soon as|if|when)(?! you\b))\b/iu;
-const isAskingHands = (own: string) =>
-  PLEASE.test(own) ||
-  FOR_YOU.test(own) ||
-  own
-    .split(/(?<=[.!?;])\s+|\n+|,\s+|:\s+|\s+[—–]\s+|\s+but\s+/iu)
-    .some((clause) => {
-      const m = clause.match(HANDS);
+// what a «please» asks may name its own end («till round 2»), never its start
+const PLEASE_LATER = /\b(?:after|once|(?:as soon as|if|when)(?! you\b))\b/iu;
+const OPENS_LATER =
+  /^ ?(?:\[\w+\] ?)?(?:after|once|till|unless|until|(?:as soon as|if|when)(?! you\b))\b/iu;
+function isAskedIn(clause: string, next: string) {
+  let before = '';
+
+  return clause.split(/ (?=(?:and|so) )/iu).some((raw, i) => {
+    const part = raw.replace(/^(?:and|so) /iu, '');
+    const isAsked = (words: RegExp, putOff: RegExp) => {
+      const m = part.match(words);
+      if (!m) return false;
+      const head = part.slice(0, m.index);
 
       return (
-        !!m &&
-        !REFUSED_OR_LATER.test(clause.slice(0, m.index)) &&
-        !PUT_OFF.test(clause.slice((m.index ?? 0) + m[ 0 ].length))
+        !LATER_BEFORE.test(before + head) &&
+        !REFUSED.test(head) &&
+        !(!head.trim() && NOT_CARRIED.test(before)) &&
+        !putOff.test(part.slice((m.index ?? 0) + m[ 0 ].length)) &&
+        !(words === THINGS_FOR_HER && DID.test(head))
       );
-    });
+    };
+    const isAsking =
+      isAsked(PLEASE, PLEASE_LATER) ||
+      isAsked(HANDS, PUT_OFF) ||
+      isAsked(THINGS_FOR_HER, PUT_OFF) ||
+      (!i &&
+        isAsked(ORDER, PUT_OFF) &&
+        !TOLD_AFTER.test(part) &&
+        !DONE_NEXT.test(next));
+    before += `${ part } `;
+
+    return isAsking;
+  });
+}
+function isAskingHands(own: string) {
+  // one blank between words, or a long run of them is read again from each
+  const flat = own.replace(/[^\S\n]+/gu, ' ').replace(/\n\s*/gu, '\n');
+
+  return (
+    FOR_YOU.test(flat) ||
+    flat.split(/(?<=[.!?;])\s|\n| [—–] | but /iu).some((sentence) => {
+      const clauses = sentence.split(/(?<!\b(?:please|pls)),\s|:\s/iu);
+      const later = clauses.findIndex((c) => OPENS_LATER.test(c));
+
+      return clauses.some(
+        (c, i) =>
+          (later < 0 || i <= later) && isAskedIn(c, clauses[ i + 1 ] ?? ''),
+      );
+    })
+  );
+}
 // a reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop: the whole line asks
 // nothing and carries no go, so «ok, go ahead with slice C» and a «yes» answering a question both wake
 const ACK_PHRASES =
