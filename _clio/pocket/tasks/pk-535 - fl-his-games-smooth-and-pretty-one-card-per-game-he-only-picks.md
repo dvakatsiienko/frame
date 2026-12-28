@@ -28,4 +28,6 @@ the goal (his yes): his games run smooth and look good, he only picks between re
 done test: given each of the two games, when he opens its card, then he sees the settings that won, the numbers and what failed, and he picked one of two pictures
 note: linear has nothing on it, it is FL's own lane for one night and the days after, so it lives here
 the review: ~/frame/.scratch/fl-review-2026-12-28.md · FL at uds:/tmp/cc-socks/80297.sock, briefed 17:09
+
+closes when: GTA IV has its card and he picked one of its two pictures
 <!-- SECTION:NOTES:END -->

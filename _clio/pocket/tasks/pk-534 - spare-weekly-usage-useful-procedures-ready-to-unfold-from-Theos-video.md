@@ -163,7 +163,9 @@ PK-534:W62 (2026-12-28 19:16, dima): I tick the night plan closer to the night, 
 
 PK-534:W63 (2026-12-29 00:18, dima): when a lane fully finishes everything planned and nothing is left, stop it instead of leaving it parked, both lanes, frame and vellum. When both lanes and FL have finished everything, stop everyone, tilde too, and stay parked yourself alone.
 
-PK-534:W64 (2026-12-29 00:21, dima): today you ran four optimization analyses from the system checkup. Did you look at them? ❓ Tomorrow I may ask you for two more: pick the ones we didn't run.
+PK-534:W64 (2026-12-29 00:19, dima): today you ran four optimization analyses from the system checkup. Did you look at them? ❓ Tomorrow I may ask you for two more: pick the ones we didn't run.
 
 note: the two proposed 29 Dec 00:2x: fleet weak spots, then model picks
+
+closes when: he says yes or no to the recipes review (W27, W32), and the two analyses of W64 are run
 <!-- SECTION:NOTES:END -->
