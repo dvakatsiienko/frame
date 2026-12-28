@@ -12,6 +12,7 @@ import {
   layout,
   readTextFile,
   setShared,
+  shared,
   theme,
   window,
   writeTextFile,
@@ -300,7 +301,8 @@ export default class FleetStats extends View {
         // a run for one answer is no thread of his
         return texts.filter(isThreadSession).map((text) => JSON.parse(text));
       },
-      say: (isAlive) => setShared(ALIVE_KEY, isAlive),
+      said: () => shared(ALIVE_KEY),
+      say:  (isAlive) => setShared(ALIVE_KEY, isAlive),
     });
     onFolderChange(cx, sessionsDir, lookAlive);
     cx.timer.every(ALIVE_LOOK_MS, lookAlive);

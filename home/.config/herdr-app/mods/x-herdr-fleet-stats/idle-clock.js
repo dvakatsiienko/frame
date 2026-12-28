@@ -11,7 +11,8 @@ export const TICK_MS = 3000;
 const MINUTE_MS = 60 * 1000;
 // a press nobody has answered by then goes again: a thread's stash reads the file every 4 s
 const RETRY_MS = 30 * 1000;
-// a new thread skips a press older than its own first read of the file, so for this long after a rest each look presses
+// a new thread skips a press older than its own first read of the file, so for this long after the first one is back, or this clock
+// started, each look presses
 const WAKE_MS = 30 * 1000;
 const NEAR_MS = 2 * MINUTE_MS;
 // 💨 that went off this soon after a touch went off by it: his line, his click
@@ -95,14 +96,15 @@ export function createIdleClock({
   let hasLogged = false;
   /** no thread alive, and 💨 off or its off pressed: nothing is looked at till one is */
   let isAtRest = false;
+  let wasAlive = false;
   let wokeAt = -Infinity;
 
   async function look() {
-    if (isAtRest) {
-      if (!isAlive()) return;
-      isAtRest = false;
-      wokeAt = now();
-    }
+    const isWaking = isAlive() && !wasAlive;
+    wasAlive = isAlive();
+    if (isWaking) wokeAt = now();
+    if (isAtRest && !wasAlive) return;
+    isAtRest = false;
     const [ is, set ] = await Promise.all([ afk(), rows() ]);
     if (!is || !set) return;
     // with nobody to answer 💨 never comes by itself
@@ -131,11 +133,10 @@ export function createIdleClock({
   /** one press a stretch away, and one 💨's off again only once the first had its time @param {Afk} is @param {boolean} on @param {number} touchedAt @param {number} at */
   const isAsked = (is, on, touchedAt, at) =>
     pressed?.on === on &&
+    at - wokeAt >= WAKE_MS &&
     (on
       ? touchedAt <= pressed.touchedAt
-      : pressed.afkAt === is.at &&
-        at - wokeAt >= WAKE_MS &&
-        at - pressed.at < RETRY_MS);
+      : pressed.afkAt === is.at && at - pressed.at < RETRY_MS);
 
   function tick() {
     look()

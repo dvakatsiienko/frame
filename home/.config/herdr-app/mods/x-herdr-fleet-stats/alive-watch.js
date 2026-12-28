@@ -11,13 +11,11 @@ export const LOST_LOOK_MS = 10_000;
 
 /**
  * @param {{ hasAgents: () => boolean, lost: () => Promise<unknown>, ps: (args: string[]) => Promise<{ code: number | null, stdout: string }>,
- *   records: () => Promise<SessionRecord[]>, say: (isAlive: boolean) => unknown }} deps `lost` ends once a look has had its time; `say`
- *   redraws every mod, so it hears a change alone
+ *   records: () => Promise<SessionRecord[]>, said: () => unknown, say: (isAlive: boolean) => unknown }} deps `lost` ends once a look has
+ *   had its time; `said`: what stands now, since another copy of the mod may have said it; `say` redraws every mod, so it hears a change alone
  * @returns {() => Promise<void>} one look
  */
-export function createAliveWatch({ hasAgents, lost, ps, records, say }) {
-  /** @type {boolean | null} */
-  let said = null;
+export function createAliveWatch({ hasAgents, lost, ps, records, said, say }) {
   let isLooking = false;
 
   async function isAlive() {
@@ -43,8 +41,6 @@ export function createAliveWatch({ hasAgents, lost, ps, records, say }) {
       lost().then(() => true),
     ]);
     isLooking = false;
-    if (is === said) return;
-    said = is;
-    say(is);
+    if (is !== said()) say(is);
   };
 }

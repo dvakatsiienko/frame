@@ -346,6 +346,34 @@ describe('with no thread alive', () => {
     expect([ atRest, r.s.afk.on ]).toEqual([[ 0, 1 ], true ]);
   });
 
+  test('a thread that starts while he is away gets 💨 though its stash missed the first press', async () => {
+    const r = rig();
+    r.s.isAlive = false;
+    await r.pass(60 * MIN);
+    r.s.isAlive = true;
+    r.s.isStashUp = false;
+    await r.pass(2 * TICK_MS);
+    r.s.isStashUp = true;
+    await r.pass(TICK_MS);
+    expect(r.s.afk.on).toBe(true);
+  });
+
+  test('a thread back before the clock rested gets the off press anew at once', async () => {
+    const r = rig();
+    await r.pass(11 * MIN);
+    r.s.isStashUp = false;
+    r.touch();
+    // the last thread closed, and herdr's look has not seen it yet
+    await r.pass(TICK_MS);
+    r.s.isAlive = false;
+    await r.pass(TICK_MS);
+    r.s.isAlive = true;
+    await r.pass(TICK_MS);
+    r.s.isStashUp = true;
+    await r.pass(TICK_MS);
+    expect(r.s.afk.on).toBe(false);
+  });
+
   test.each([
     [ 'twenty minutes', 20 * MIN ],
     [ 'seconds', 3 * TICK_MS ],
