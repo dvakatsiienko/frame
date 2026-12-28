@@ -139,7 +139,7 @@ alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actu
 alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk board, pk search <word>
 
 # games
-# fl — the game tools, one key each like smn: `fl` asks, `fl a r i` or `fl ats recipes import` runs straight; a line the wizard built joins history, so ↑ enter repeats it
+# fl — the game tools, one key each like smn: `fl` asks, `fl v s` or `fl vm start` runs straight; a line the wizard built joins history, so ↑ enter repeats it
 fl() {
   local f=$(mktemp "${TMPDIR:-/tmp}/fl.XXXX")
   FL_LINE_FILE=$f ~/frame/home/.claude/plugin-x/skills/firelink/scripts/fl.sh "$@"
