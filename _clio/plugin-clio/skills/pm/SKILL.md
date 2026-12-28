@@ -25,7 +25,7 @@ recipes are [references/workspace.md](references/workspace.md).
 - `archive --days 14`, then `--apply`
 - `api '<graphql>'` for the rest; flags: `x schema linear`
 - `create --team FRM --title T --body-file f --label agent,<kind> --project P --milestone M --priority 3`; one line: `x patch-md` —
-  a new ticket is born in Triage, and promotion out of it is dima's (2026-08-31)
+  a new ticket is born in Triage, and clio's ✍️ sign promotes it out (`clio:shape-lane` § 4)
 - every call acts as the clio app (`viewer` answers `clio, app: true`); `--as codie` writes as the codie app
 
 traps:
@@ -65,7 +65,7 @@ traps:
 - a project, a term or a label group that changes lands with its glossary or TRK line in the same batch
 - 250 non-archived tickets is the free plan's cap: resolve faster than create, one fuller ticket
   over strands, archive closed work; near 200 → propose a restructure pass
-- the approval is one batch, diff-shaped: `field: old → new` per line; silence on a line accepts it
+- the approval is one batch, diff-shaped: `field: old → new` per line; in a batch he answered, silence on a line accepts it
 - labels are steering, dima writes instructions into their descriptions; a canceled ticket counts
   as resolved in milestone math; a milestone has no close: linear computes `status` done from its tickets, and the only removal is `projectMilestoneDelete`, run unasked the turn its goal is met (`craft-pm` § milestones first); an empty one the boot flags is asked
 

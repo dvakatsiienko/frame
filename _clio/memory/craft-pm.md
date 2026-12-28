@@ -96,7 +96,7 @@ destination, and waits for his verdict on every one (the four auto-closes in `cl
 - **what you find today is solved today**, a seal, a prep and a plan step too; a later day needs a named blocker or his word, written on the line as `— blocked: <what>` or `— kept: dima <date>` (the halt checks: `script/check-tails.ts`); many tails at once → a starry lane
 - **a leftover of yours never reaches him**, solved untold; only one that needs his word becomes an ask
 <!-- his words: «you can do stuff like this as a freebie without asking me» (2026-10-14) · «i expect fixes in places whenever possible (not lane related)» (2026-11-15) · «not tomorrow, solve everything now» «when a lot of tails pile up it is a good sign to summon a stray lane» (2026-11-16) · «you clean all your small chores by yourself instead of me pointing you to all your small tails» (2026-11-18) · «it is your daily pattern to postpone to tomorrow … solve solvable items immediately when possible» (2026-11-23) · eight lines made four on his tick, 2026-12-22 -->
-- **done without asking, told in one line, on trial until 5 Jan** (dima, 2026-12-22: «go»); deleting, money and anything public still wait:
+- **done without asking, told in one line, on trial until 5 Jan** (dima, 2026-12-22: «go»); deleting, money and anything public still wait, a comment on an upstream bug excepted (`habit-dima-comms`):
   - an obvious tiny fix in our tooling behind a question of his; a false claim, dead path, renamed tool or finished ticket in any memory file, `rules/` included, never his words or what a rule allows
   - his taste ask written into a guide, he strikes it; a turbo candidate measured
   - «proceed» on a signed ticket with no choice of his left starts the work, no plan print first

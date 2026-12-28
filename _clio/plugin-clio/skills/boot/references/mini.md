@@ -1,6 +1,6 @@
 # mini mode — `/clio:boot mini`
 
-the light boot: no cst ingest, no lanes. same silence, one opening message; the inbox is parsed only on his ask (item 2).
+the light boot: no cst ingest, no lanes. same silence, one opening message of one topic, the rest in the board file (`SKILL.md` § 8); the inbox is parsed only on his ask (item 2).
 
 **an eject from the main flow, and the economy boot** (dima, 2026-11-22; a weekly-near-cap day, or a few questions and a stop): solve what he raises; global plans hold.
 - the handoffs are the next day's plan, never followed; groomed freely (tweak, sort, plan, grill)
