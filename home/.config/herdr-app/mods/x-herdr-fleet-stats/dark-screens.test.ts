@@ -528,6 +528,14 @@ test.each<[string, (r: ReturnType<typeof rig>) => void, number]>([
   [ 'his touch', (r) => (r.at.touched = r.at.now), 0.24 ],
   [ 'his row off', (r) => (r.at.rows = { [ HOLD_ROW ]: true }), 0.24 ],
   [
+    'its own light raised by a key, then his touch',
+    (r) => {
+      (r.world.panels.w as Panel).light = 0.7;
+      r.at.touched = r.at.now;
+    },
+    0.7,
+  ],
+  [
     'its own light raised by a key, then 💨 over',
     (r) => {
       (r.world.panels.w as Panel).light = 0.7;
