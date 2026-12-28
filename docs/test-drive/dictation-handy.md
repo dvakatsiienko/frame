@@ -36,4 +36,6 @@ dima, 28 Dec 2026: my Wispr subscription runs out tomorrow, so I look for a back
 
 ## rounds
 
+- 2026-12-28, setup and first dictations by dima: works, pasting allowed, the model is Parakeet Ultra. miss: his music went silent on each dictation. cause: `mute_while_recording` was on, and the AirPods' own mic was used, which drops their sound to call quality. fix: mute off, the MacBook's mic picked. his ear, 16:1x: «nice! ty.», the music plays on. no seconds measured yet
+
 ## verdict
