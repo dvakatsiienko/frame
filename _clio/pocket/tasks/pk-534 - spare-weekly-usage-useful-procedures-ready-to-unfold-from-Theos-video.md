@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T12:40:31Z'
+updated_date: '2026-12-28T13:01:26Z'
 field_updated_at:
-  content: '2026-12-28T12:40:31.185Z'
+  content: '2026-12-28T13:01:26.929Z'
 labels:
   - s
 dependencies: []
@@ -50,4 +50,44 @@ his five shots of the video, read 28 Dec (files: ~/Desktop/screenshots/CleanShot
 - go through my entire history across the fleet, take the failure cases that pop up regularly and turn them into an eval: recreate the failure points with everything (skills, tools, system prompt, CLAUDE.md) in a simple test environment, confirm they still fail as in real use, then iterate on prompts, skills and tools to raise the score; use Claude Code directly, parallelize heavily
 
 ours already, to weigh beside it: FRM-184 «from the pocket» holds the spare-quota items, the skill eval first (`habit-ctx-load-balancing`); recipes/, clio:system-checkup, x:review-messhunt, clio:lowtide-cuts. `claude plugin eval` runs only on his word
+
+PK-534:W10 (2026-12-28 14:55, dima, o3 steer): are you sure this is one single new skill? ❓ I think it's not a good idea to have it as a unified merged skill: these look like dedicated procedures. Propose a better, more granular shape.
+
+PK-534:W11 (2026-12-28 14:55, dima, o3 steer): closing old tickets can be wired into your default habits or skills, because it's essential that you do it each time, each day.
+
+PK-534:W12 (2026-12-28 14:55, dima, o3 steer): finding where we lost time seems like a one-off operation we do occasionally, and the same for finding work a cheaper model can do. Turning repeated mistakes into tests, and making one thing faster, are dedicated procedures too. Hunting junk code goes into the mess hunt card.
+
+PK-534:W13 (2026-12-28 14:55, dima, o3 steer): I still want everything collocated, so when I ask, I see the list of optimization options we have and pick the best one for our needs at that point in time.
+
+PK-534:W14 (2026-12-28 14:55, dima): all these new additions must be shaped so they are not wasteful but useful. A big cost, like making one thing X% faster, can be justified, but the process must justify its high cost.
+
+PK-534:W15 (2026-12-28 14:55, dima): closing old tickets: I usually ask you for this by hand. Go through your skills and habits, find all the places that already ask for it, and tell me where to best wire it. A separate skill is too much for it; something existing is better, you propose. ❓
+
+PK-534:W16 (2026-12-28 14:55, dima): finding where we lost time is very useful. But we have lots of skills everywhere and I don't like the chaos: how to have it well organized? ❓ I want all our checkup and analysis skills collocated: when I want us to optimize the fleet, there is one unified toolkit, you open it and propose a list of what we could do.
+
+PK-534:W17 (2026-12-28 14:55, dima): what we have at least: the crew comms and operator comms recipes, refresh blueprint, nurture memory, system checkup and its refresh recipe. It is scattered around; how to fix the scattering along with this? ❓ I don't want to add another tool that makes it worse.
+
+PK-534:W18 (2026-12-28 14:55, dima): nurture memory is the same category but very fat: a few full-scale runs took a week or so each, heavy and long, still very useful. We need to do some, we ran it long ago.
+
+PK-534:W19 (2026-12-28 14:55, dima): finding work a cheaper model can do is interesting too, it is related to starry.
+
+PK-534:W20 (2026-12-28 14:55, dima): turning repeated mistakes into tests is very interesting. It is likely connected to the cli and the mods: repeatedly broken habits can be fixed with memories and skills, cli verbs, or cc mods. How do you think? ❓
+
+PK-534:W21 (2026-12-28 14:55, dima): the junk code hunt is not a new skill but a steer in the mess hunt's instructions? ❓ Sounds good to me.
+
+PK-534:W22 (2026-12-28 14:55, dima): I approve all of the six, they are interesting and useful. Propose a shape with a unified naming schema, like I have in skills and recipes, so they are grouped together and easy to find.
+
+PK-534:W23 (2026-12-28 14:55, dima): making one thing X% faster or smaller: I don't have this one yet; propose how to have it properly.
+
+PK-534:W24 (2026-12-28 14:55, dima): Rust is out for now, we already have enough knobs.
+
+PK-534:W25 (2026-12-28 14:55, dima): why keep threads 365 days, would they take ~100 GB, why is it useful? ❓
+
+PK-534:W26 (2026-12-28 14:55, dima): two more drops are coming: one about Bloodshot, one about Handy, a free open source Wispr app. After them, your chores and plans go on.
+
+PK-534:W27 (2026-12-28 15:01, dima): I agree with folding it all into system checkup, but is the recipe shape right? ❓ I was thinking of the skill shape. I'm not fully ok with the recipes idea overall: I invented them, but they kind of strayed, and we have too many recipes that could be skills instead. How do you think?
+
+PK-534:W28 (2026-12-28 15:01, dima): the naming schema by first word looks good.
+
+PK-534:W29 (2026-12-28 15:01, dima): a name for the X% faster one: optimize-make-faster? optimize-speed? ❓
 <!-- SECTION:NOTES:END -->
