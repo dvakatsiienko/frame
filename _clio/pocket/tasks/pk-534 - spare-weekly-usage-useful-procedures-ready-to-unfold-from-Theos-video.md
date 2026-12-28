@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:36:58Z'
+updated_date: '2026-12-28T13:44:22Z'
 field_updated_at:
-  content: '2026-12-28T13:36:58.668Z'
+  content: '2026-12-28T13:44:22.674Z'
 labels:
   - s
 dependencies: []
@@ -108,4 +108,8 @@ PK-534:W35 (2026-12-28 15:31, dima): I think background commits should be a gene
 PK-534:W36 (2026-12-28 15:35, dima): in your thread everything blocking that can be backgrounded hurts especially, because I look into your window 98 % of the time. Fix please.
 
 PK-534:W37 (2026-12-28 15:35, dima): the background commit habit, with its two limits: yes.
+
+PK-534:W38 (2026-12-28 15:43, dima, on the CV site's stylesheet): what are dead weight styles, the tailwind boilerplate? will it hurt if we delete it? ❓
+
+PK-534:W39 (2026-12-28 15:43, dima, on the PDF going out of date): I'll refresh it soon.
 <!-- SECTION:NOTES:END -->
