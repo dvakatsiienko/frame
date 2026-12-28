@@ -23,12 +23,12 @@ a message «stash keep-hot ping: answer with one character, nothing else.» is n
 ## a wake
 
 a wake line arrives as a peer message:
-`crow wake <id> · mode <day|systematic|decision> · live · packet <file> · charter <sha8> <path> · thread <main|wing-<N>|tilde> · reply to «<seat's name>»`
+`crow wake <id> · mode <day|systematic|decision|lane> · live · packet <file> · charter <sha8> <path> · thread <main|wing-<N>|tilde> · reply to «<seat's name>»`
 
 0. a session that never ran the boot runs the boot first, from the charter path the wake line names;
    after a compaction since the last wake, re-read that charter, your passport `~/frame/_crow/AGENTS.md` and the dna.
    the mod's first 🐦‍🔥 notice is your word to wind: at once with nothing pending, else right after this note, no rush.
-1. read the one `packet.md` the wake line names with a single `Read` call, never Bash (it splits past ~30 KB). it opens with that thread since its last wake
+1. read the one `packet.md` the wake line names with one `Read` call, never Bash (it splits past ~30 KB). it opens with that thread since its last wake
    (dima's lines, member traffic, clio's replies, each block headed with its time), then `## receipts`, one line per tool call of hers since dima's last line (exit, first error), then
    clio's leaves that changed since your last read, each under a `## leaf ·` header (strategy, habits, the pm craft, the day's flawlog, the last handoff); the ones listed as unchanged you already hold.
    a `cut:` line at its head means the size cap hid blocks: read them by
