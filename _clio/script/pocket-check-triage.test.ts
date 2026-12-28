@@ -46,6 +46,30 @@ describe('checkPocket', () => {
   });
 });
 
+describe('the «closes when:» line', () => {
+  const red = [
+    'PK-1: open with no «closes when:» line: say what ends it, then close it the turn that comes true',
+  ];
+  const check = (fields: Record<string, string>, closing = '') =>
+    checkPocket(config, [ task(fields, 'body', closing) ], today);
+
+  test('an open item is red without it', () => {
+    expect(check({})).toEqual(red);
+    expect(check({}, 'closes when: soon')).toEqual(red);
+  });
+
+  test('an open item is green with it', () => {
+    expect(check({}, 'closes when: the pr is merged')).toEqual([]);
+  });
+
+  test('a flyway, a done item and an item born today need none', () => {
+    const flywayReds = check({ title: 'flyway: wing 1' }).join('\n');
+    expect(flywayReds).not.toContain('closes when');
+    expect(check({ status: 'done' })).toEqual([]);
+    expect(check({ created_date: `${ today } 09:00` })).toEqual([]);
+  });
+});
+
 describe('the triage stamp (--triaged)', () => {
   const stale = task({ id: 'PK-3', updated_date: '2026-10-05 09:00' });
 

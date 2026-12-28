@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 // whether a landing still stands. its commits stay in main's history once it is taken back, so that alone says nothing: a later commit
@@ -39,7 +41,37 @@ type refStep struct {
 	at       int64
 }
 
+// a sweep asks main's two reflogs for every branch and commit it meets, and one read of a long one takes git half a second: one read
+// for as long as the file stays as it was, since a landing or a fetch of this very run adds to it
+var (
+	reflogsRead sync.Map
+	reflogFiles sync.Map
+)
+
+type reflogRead struct {
+	size  int64
+	at    time.Time
+	steps []refStep
+}
+
 func reflogOf(repo, ref string) (steps []refStep, ok bool) {
+	name := repo + " " + ref
+	path, isKnown := reflogFiles.Load(name)
+	if !isKnown {
+		paths := gitPaths(repo, "logs/"+ref)
+		if paths == nil {
+			return nil, false
+		}
+		path = paths[0]
+		reflogFiles.Store(name, path)
+	}
+	file, err := os.Stat(path.(string))
+	if err == nil {
+		last, _ := reflogsRead.Load(path)
+		if read, isRead := last.(reflogRead); isRead && read.size == file.Size() && read.at.Equal(file.ModTime()) {
+			return read.steps, true
+		}
+	}
 	log, _ := gitIn(repo, "reflog", "show", "--date=unix", "--format=%H %gd %gs", ref, "--")
 	for _, row := range nonBlank(log.out) {
 		sha, rest, _ := strings.Cut(row, " ")
@@ -49,6 +81,9 @@ func reflogOf(repo, ref string) (steps []refStep, ok bool) {
 		steps = append(steps, refStep{sha: sha, did: strings.TrimSpace(did), at: second})
 	}
 	slices.Reverse(steps)
+	if err == nil && log.ok {
+		reflogsRead.Store(path, reflogRead{file.Size(), file.ModTime(), steps})
+	}
 	return steps, log.ok
 }
 

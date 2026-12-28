@@ -82,51 +82,134 @@ test('the sounds row and sounds-toggle flip one switch, and nothing plays while 
   const files = fileURLToPath(new URL('../../../../', import.meta.url));
   const played = join(HOME, 'played');
   mkdirSync(join(HOME, 'bin'));
+  mkdirSync(join(HOME, '.local/bin'), { recursive: true });
+  // each play is counted as it ends, one that kept still too: a hook never waits for its own
+  const asked = join(HOME, 'asked');
+  writeFileSync(
+    join(HOME, '.local/bin/sounds-toggle'),
+    `#!/bin/sh
+"${ join(files, '.local/bin/sounds-toggle') }" "$@"
+echo x >> "${ asked }"
+`,
+    { mode: 0o755 },
+  );
   writeFileSync(join(HOME, 'bin/afplay'), `#!/bin/sh\necho x >> "${ played }"\n`);
   chmodSync(join(HOME, 'bin/afplay'), 0o755);
-  const run = (path: string, ...args: string[]) => {
+  const run = (path: string, args: string[] = [], input = '{}') => {
     const r = spawnSync(join(files, path), args, {
       encoding: 'utf8',
       env:      { HOME, PATH: `${ HOME }/bin:${ process.env.PATH }` },
-      input:    '{}',
+      input,
       timeout:  10_000,
     });
 
     return { code: r.status ?? 1, stderr: r.stderr, stdout: r.stdout.trim() };
   };
   const { exec, read } = at;
-  at.exec = async (_program, args) => run('.local/bin/sounds-toggle', ...args);
+  at.exec = async (_program, args) => run('.local/bin/sounds-toggle', args);
   at.read = (path) => {
     const real = path.replace('/Users/me', HOME);
 
     return existsSync(real) ? readFileSync(real, 'utf8') : null;
   };
   const row = async () => (await readShownSettings()).shown[ 'sounds.on' ];
-  const reply = () => {
-    run('.claude/shelf/hooks/notification-host-reply.sh');
+  const linesOf = (path: string) =>
+    existsSync(path) ? readFileSync(path, 'utf8').split('\n').length - 1 : 0;
+  /** each hook runs, and its play has ended; how many sounds played so far */
+  const hooks = async (...calls: [name: string, input?: string][]) => {
+    const until = linesOf(asked) + calls.length;
 
-    return existsSync(played);
+    for (const [ name, input ] of calls)
+      run(`.claude/shelf/hooks/notification-${ name }.sh`, [], input);
+    await vi.waitFor(() => expect(linesOf(asked)).toBe(until), 10_000);
+
+    return linesOf(played);
   };
+  const reply = () => hooks([ 'host-reply' ]);
   try {
     expect(await row()).toBe(true);
     expect(run('.local/bin/sounds-toggle').stdout).toBe('🔇 sounds off');
-    expect([ await row(), reply() ]).toEqual([ false, false ]);
+    expect([ await row(), await reply() ]).toEqual([ false, 0 ]);
     await setSounds(true);
     expect(await row()).toBe(true);
-    expect(run('.local/bin/sounds-toggle', 'status').stdout).toBe(
+    expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
       '🔊 sounds on',
     );
     await setSounds(false);
-    expect(run('.local/bin/sounds-toggle', 'status').stdout).toBe(
+    expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
       '🔇 sounds off',
     );
-    expect(run('.local/bin/sounds-toggle', 'loud').code).toBe(2);
+    expect(run('.local/bin/sounds-toggle', [ 'loud' ]).code).toBe(2);
     at.exec = async () => ({ code: 1, stderr: 'no room', stdout: '' });
     await expect(setSounds(true)).rejects.toThrow('no room');
     run('.local/bin/sounds-toggle');
     expect(existsSync(played)).toBe(false);
-    reply();
-    await vi.waitFor(() => expect(existsSync(played)).toBe(true));
+    // FRM-795: an AFK that is on holds every sound and never touches the switch, unless his row says it does not
+    const states = join(HOME, '.claude/shelf/herdr-state');
+    const settings = join(HOME, '.claude/shelf/herdr-settings');
+    mkdirSync(states, { recursive: true });
+    mkdirSync(settings, { recursive: true });
+    const allThree = async (
+      isAfk: boolean,
+      rows?: Record<string, unknown>,
+      onFor = 31,
+    ) => {
+      const at = Date.now() - onFor * 1000;
+      writeFileSync(
+        join(states, 'fleet.json'),
+        JSON.stringify({ afk: { at, from: at + 30_000, on: isAfk } }),
+      );
+      if (rows)
+        writeFileSync(
+          join(settings, 'settings.json'),
+          JSON.stringify({ rows }),
+        );
+      // each hook rings once in a while: a home that never rang
+      const rang = join(HOME, '.claude/shelf/sounds');
+      rmSync(rang, { force: true, recursive: true });
+      mkdirSync(rang, { recursive: true });
+      const agent = '{"agent_id":"a","agent_type":"scout"}';
+
+      return await hooks(
+        [ 'host-reply' ],
+        [ 'spawn-init', agent ],
+        [ 'spawn-reply', agent ],
+      );
+    };
+    expect([
+      await allThree(true),
+      await allThree(true, { 'stash.afk.sounds-follow': true }),
+    ]).toEqual([ 0, 0 ]);
+    expect(run('.local/bin/sounds-toggle', [ 'status' ]).stdout).toBe(
+      '🔊 sounds on',
+    );
+    expect([
+      await allThree(true, { 'stash.afk.sounds-follow': false }),
+      await allThree(false, { 'stash.afk.sounds-follow': true }),
+    ]).toEqual([ 3, 6 ]);
+    // and only once AFK was on for the seconds of its row, 30 for a value the row could not hold
+    const quietAfter = (after: unknown, onFor: number) =>
+      allThree(true, { 'stash.afk.quiets-after': after }, onFor);
+    let total = 6;
+
+    for (const [ after, onFor, sounds ] of [
+      [ undefined, 10, 3 ],
+      [ 0, 0, 0 ],
+      [ 100, 90, 3 ],
+      [ 100, 101, 0 ],
+      [ 'soon', 10, 3 ],
+      [ 'soon', 31, 0 ],
+      [ '100', 31, 0 ],
+      [ 601, 31, 0 ],
+      [ -1, 10, 3 ],
+    ] as const) {
+      total += sounds;
+      expect([ after, onFor, await quietAfter(after, onFor) ]).toEqual([
+        after,
+        onFor,
+        total,
+      ]);
+    }
   } finally {
     Object.assign(at, { exec, read });
     rmSync(HOME, { force: true, recursive: true });

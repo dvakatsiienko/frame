@@ -2,7 +2,6 @@ package main
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -124,9 +123,7 @@ type shaPush struct {
 	waits bool
 	// a peer's later push that took the remote past the sha is as good
 	laterIsGood bool
-	// a push github starts no ci for is an answer, not a failure
-	goodWithoutRun bool
-	ciStep         string
+	ciStep      string
 	// the same push again, for the retry line; fix is the whole next step once a hook or github said no
 	again, fix string
 	// the next step once the remote moved past what the sha holds, "" for a merge of it
@@ -193,10 +190,6 @@ func pushSha(r *Run, p shaPush) (ordered, error) {
 	}
 	if err := r.Step(p.ciStep, "waiting for github", func() (string, error) {
 		said, answered, err := waitForCI(p.from, p.branch, p.sha, p.again)
-		if none, isNone := errors.AsType[noCIRun](err); isNone && p.goodWithoutRun {
-			pushed = append(pushed, kv{"ci", ordered{{"conclusion", "none"}, {"said", none.Msg}}})
-			return none.Msg, nil
-		}
 		if err != nil {
 			return "", err
 		}

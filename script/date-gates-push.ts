@@ -1,6 +1,7 @@
 // moves the fleet's own review dates past days dima did not work; every date is found by its home, never listed here.
 //   bun date-gates:push            the rest days still open, moves nothing
 //   bun date-gates:push <days>     moves every date set before the newest <days> open rest days; --dry prints only
+//   bun date-gates:push --all      the same for every open rest day; the boot digest runs it
 //   bun date-gates:push 0          closes the open rest days, moves nothing
 // a 🧾 line or one saying `· calendar` is bound to the real calendar and never moves
 import { execFileSync } from 'node:child_process';
@@ -29,7 +30,10 @@ const prompted = globSync('prompts/{,wing-*/}*.md', { cwd: stateDir }).map(
 );
 const open = findIdleDays({ closed, prompted, today });
 
-const [ count ] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
+const [ count ] =
+  process.argv.includes('--all') && open.length
+    ? [ String(open.length) ]
+    : process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const isDry = process.argv.includes('--dry');
 
 if (count === undefined) {

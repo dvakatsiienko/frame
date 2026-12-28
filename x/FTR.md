@@ -108,7 +108,7 @@
   - given the mod changed while its tests ran, then the second refusal is final and says so; a peer's commit meanwhile is only the new HEAD
   - given `--bump`, then the bump stays on the disk through the tests, so the bytes tested are the ones committed; any stop takes it back, a cut call while the tests run too, unless a peer's version of that manifest stands there or in HEAD by then; other fields changed meanwhile stay
   - given a cut `--bump` call, then only a commit this call itself made is named as standing, never a peer's of the same manifest
-- ⬜ `x lane commit --push` commits, pushes that sha and gives github's verdict in one call (FRM-786)
+- ⬜ `x lane commit --push` commits and pushes that sha in one call, and never waits for github's ci; `x lane push --wait-ci` reads the verdict (FRM-786)
   - given a peer that commits right after it, then the pushed sha is the one this call made; the commit's turn is given back before the push, and none is held in the wait for ci
   - given commits that stood unpushed below it, a peer's on main too, then they go with it and `below` names each
   - given a branch no open pull request holds, or an origin off github, then it exits 0 and says that no ci runs
@@ -330,6 +330,7 @@
   - decision: what a landing brought is read off main's own reflogs, the steps that carry the branch's name and the one its tip came in by, never off the words of a message or whose a commit was. refused too often costs a look, «landed» said wrongly costs the work: a lane a later commit cites and a peer has rightly changed since is refused too. a reflog that no longer reaches back says «not known», and nothing is taken. reader: `landing_taken_back.go`
   - limit: an undo that names nothing is seen by nobody; so is one of a landing made by a bare sha, or one older than main's reflog, whose branch went on since; a landing by pull request is not read so
   - limit: called landed though it was undone, once their branch goes on: a stacked lane whose commit another branch's landing brought, and a branch renamed after its landing. refused though it stands: each landed lane whose tree moved up to main in the very step that brought a peer's commit, once that one is reverted
+  - limit: `x lane landed` with no `main:` base on the ticket reads merged where the revert's own subject is the only one that names the ticket, or where a person's words, not git's `Revert "…"` or `This reverts commit`, take it back and name the ticket as its work
   - given a `worktree-fork-*` branch, then it refuses and `next` is `tree-sync.sh land`, by `x lane push`'s own rule
   - decision: main's reflog holds whose landing each step was (`x lane land-on-main <branch>:`), so no file of x's own does; the brake reads such a revert as no pull request's
   - decision: a branch's commits skip the ci jobs a commit on main runs first; the pre-push gates and main's ci read them
@@ -593,6 +594,36 @@
   - given a CST on stdin and `--slug`
   - when `x handoff write --audience <a> --slug <s> --lane <l> --author <who>` runs
   - then one file lands under that name; an empty stdin or no slug is exit 2 and writes nothing
+- ⬜ a handoff says what binds and what is in doubt, or it is not written (FRM-793)
+  - given a text without a line right under `limits that bind now` or `doubts and dropped ways`, at any heading depth and in any case, a section ending at the next heading of any depth, or a text with a code fence nobody closed, when `x handoff write` runs, then exit 2 names each missing one, the text is kept in `~/.local/state/x/refused-handoffs/` (the newest 20) and `next` is the command that sends it again; `none` under a heading passes
+  - given any handoff written, then one sentence stands above META, once: a claim with no mark is assumed, dima's words, decisions and limits bind; `peek` prints META alone
+- ⬜ a handoff and its seat's file of limits hold the same open limits (FRM-793)
+  - makes: `~/.local/state/x/lanes/<lane>/limits-<role>.md` for a member, `~/.local/state/x/threads/limits-<role>.md` for any other thread with a role, a wing's with its number
+  - given the file's open lines, when the thread writes a handoff, then its section holds them word for word, a «none» there too; a line only the section has goes into the file once, with the day and the writer when it names neither. a line is lifted when `lifted`, in any case, follows its strike, till the end of the minute or day it names, the hour within 12 characters of the day; a second strike in the line keeps it open; named again it binds only when dima said it after that, and with his words unread, or said by the prompt that started the thread alone, it stands in that handoff alone, marked so. a strike typed in the handoff lifts nothing the file holds open, and `notRead` says it
+  - given a code block or a wrapped sentence under a limit, indented or not, then it goes with its limit; a block stands as plain indented rows, its fence marks left out, so none is ever left open over what follows
+  - given a second heading of the same name, empty or not, then what stands under it joins the first
+  - given a line whose words a struck one has, then it is in neither and the answer names it under `takenOut`, unless dima said the words again after the strike: then it binds in both. a strike with no hour holds to the end of its day
+  - given a file that does not read, then the handoff is written with its section as typed, and `notRead` says so; it also names each lower heading inside the section that has lines under it, since those reach no file
+  - given a handoff one thread writes for another, then the other's limits and lines join it, found by the mark of the handoff it replaces, or, when it replaces none, by the one live seat its audience names; that mark then names the new one, and nothing else in it moves. a write that names no audience and no author, over another thread's handoff, is for that thread; none or several, or a writer with no role that calls itself one → nothing joins and `notRead` says so; the one live seat is a guess, so a new limit it filed there is named with its file. the lines of his the replaced one held come along on every path
+  - decision: x only appends to the file, so a line its thread edits at that moment is never written over
+  - limit: main clio writing for a wing counts as her own, both are `clio` in a name; a lifted limit in other words counts as a new one
+- ⬜ dima's lines to a thread stand in its next two handoffs, word for word (FRM-793)
+  - given his lines typed at the prompt, typed while a turn ran, sent from herdr, or a steer on an orbit ask, then each stands with its day and hour under `dima's lines since the last handoff`, a steer with its ask; a line of Duet's says so, and the prompt that started the thread is named as that. a peer's message, a mark with no words, a notice, a skill's body and a summary never do
+  - given more than 9,000 characters, then the newest stand whole, one too long for its room shows its first and last 300 characters, and all of them stand whole in `~/.claude/shelf/handoffs/his-lines/<handoff>.md`
+  - limit: a session whose transcripts stand under two project folders is read from the newest alone
+  - given a line that stood in two handoffs, when the thread writes its third, then the line is out and the answer prints it under `leaving`, with the limits file a limit among those goes into
+  - given `--replaces` of one nobody took yet, then no line in it grows older; each stands once, however often it is rewritten
+  - given a session that ingests a handoff for `any` or its own audience, then it takes the lines over with their age, and its own next handoff holds them; two at once lose none, a lock stands round each change of a mark
+  - given lines the thread typed there itself while his words were read, then those not among his are out and `notRead` prints them
+  - decision: the mark keeps the lines whole (`new`, `carried`), so a handoff's cut text is read back only when no mark names it
+  - given `x thread search <thread> --since last-handoff`, then its rows start where that thread's last own handoff left off and `handoff` names it; with none written it reads from the start
+  - decision: where the last one left off is a byte of the transcript (`threads/handoff-marks/<session>.json`), never a time: a line he typed while a turn ran is written up to half a minute after its own stamp (measured, 24 Dec). it is trusted while the same bytes stand before it, else its time less a minute is; one that does not read → his lines from the start, said so. a refused write moves no mark
+  - given a transcript that takes over 5 s or does not read, then the section says so, once, and the byte stays; the mark still names the new handoff
+- ⬜ after a compaction a thread meets what binds it and what dima said, from disk (FRM-793)
+  - given `crew-recompact.sh` with a session, then a member's contract line comes first, then the open lines of the seat's limits file, then dima's lines since its last own handoff, then the transcript's path; a thread with no role gets his lines and the path
+  - given more than fits under 9,000 characters, then the newest limits and lines stand whole, and his lines stand whole in `his-lines-after-compaction.md` in the session's folder; limits past the room name how many stand and where the rest is
+  - given a transcript, its last line, a limits file, a handoff mark or `threads.json` that does not read, a thread with no row there, or an x that does not answer, then the hook still ends with exit 0 and says what was not read
+  - decision: `x thread after-compaction` is hidden, the hook alone calls it, from the main checkout, since a worktree's own x may lack the verb. claude code cuts each hook's text at 10,000 characters, each hook on its own (measured, 24 Dec)
 - ✅ `x handoff write --replaces` folds a thread into one file
   - given a pending handoff of the same thread
   - when `write --replaces <slug>` runs
@@ -687,7 +718,7 @@
 ## smn
 
 - ✅ `x smn` starts a Claude Code thread from dima's terminal, one key a question
-  - given a terminal, when bare `x smn` runs, then one view asks who (`c` 🦉 clio, `k` 💻 cc, `l` 🫧 lean, `t` 🪼 tilde) and where (`t` this terminal, `h` herdr), one key each, no enter; a cc's name and a cc's or lean's folder keep a default on enter; tilde is always in herdr
+  - given a terminal, when bare `x smn` runs, then one view asks who (`c` 🦉 clio, `k` 💻 cc, `l` 🫧 lean, `t` 🪼 tilde) and where (`t` this terminal, `h` herdr), one key each, no enter; a cc's name and a cc's or lean's folder keep a default on enter, a cc's folder being the one he stands in, lean's a temp one; tilde is always in herdr
   - given a word typed after it (`x smn k h '🔥 firelink' ~/projects/bytes`), then its question is skipped, and a typed name skips the folder's too
   - then the shell function `smn` gets each answer as its own argument and runs the start: in this terminal x becomes the thread once its trace is written; in herdr x waits and prints the start script's last line, exit 1 with that line when it failed, `hc ls` the way on, never a rerun, since its thread may stand already
   - given `esc` or `ctrl+c` at any question, or a kill, then nothing starts, exit 0; given no terminal, an agent's env or an unknown letter, then nothing starts, exit 2

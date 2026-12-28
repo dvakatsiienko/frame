@@ -5,3 +5,4 @@
 - 2026-12-21 15:08, dima, through clio: whoever runs a lane owns its glide card, alone: tilde on tilde's lanes, clio on any lane she runs; with tilde down clio takes them. whoever summons starry opens, steps and ends its card.
 
 - 2026-12-23 12:56, dima, on the herdr pair parked for the common fresh start: go, so herdr lane moves, then everyone else restarts
+- 2026-12-28 14:40, dima, through clio: cut the needless wakes to clio without losing an important one. a status line where nothing waits on her → no message, it stands in lane.md; an answer that needs nothing back, or an ask that blocks nothing → untagged; what she must do now, a block, a red on main, anything of dima's that breaks or waits → [ask] at once. in doubt, push.

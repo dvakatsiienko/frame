@@ -7,7 +7,7 @@
 //        bun prompt-groom.ts --tag <W-id>                 clio's hand: end today's W-line with ` #standing`
 //        bun prompt-groom.ts --lift <W-id|all>            turn today's ` #standing` W-line(s) ` #lifted`; exit 1 when none matched
 //        bun prompt-groom.ts --check <file…>              red each W-line stamped from the rules start through today with no groom (the halt: linear bodies updated in the last 2 days)
-//        bun prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day's now is its 23:59) older than 10 minutes with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
+//        bun prompt-groom.ts --day [YYYY-MM-DD] [--now HH:MM] [--transcript <jsonl>]   red each prompt of that day (default today; a past day is over, so every prompt of it is old) older than an hour with no groom and no `HH:MM — <why>` line in grooms/<day>.no-wish.md (slash-command-only and harness-event-only prompts skipped), each orbit steer of that day with no groom and no `oN — <why>` line, and each W-line of that day's groomed files whose id and text share no line of a pocket task file, no .scratch spec.md and no linear ticket body updated yesterday or today (linear unreachable: a 🟡 line, the no-home check skipped)
 import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -213,7 +213,10 @@ export function ungroomedStamps(
   return [ ...times ];
 }
 
-// a raw prompt file from the rules start on, older than 10 minutes, with no groomed twin: the groom was started and never finished
+// one batch about each hour, never a stop per prompt: he waits while a groom runs (dima, 2026-12-28, PK-534:W36); the raw is saved at once
+export const GROOM_AFTER_MINUTES = 60;
+
+// a raw prompt file from the rules start on, older than an hour, with no groomed twin: the groom was started and never finished
 export function strayRaws(files: string[], now: Date) {
   return files.filter((file) => {
     const [ , day, hh, mm ] =
@@ -222,7 +225,7 @@ export function strayRaws(files: string[], now: Date) {
     const age = now.getTime() - new Date(`${ day }T${ hh }:${ mm }:00`).getTime();
 
     return (
-      age > 10 * 60_000 &&
+      age > GROOM_AFTER_MINUTES * 60_000 &&
       !files.includes(file.replace('.raw.md', '.groomed.md'))
     );
   });
@@ -279,7 +282,7 @@ function ungroomedSteers(
     .map(([ id, text ]) => ({ id, text }));
 }
 
-// a prompt of the day file older than 10 minutes at `now` with no groom and no no-wish line; a prompt of slash commands or local-command echoes alone carries no wish
+// a prompt of the day file older than an hour at `now` with no groom and no no-wish line; a prompt of slash commands or local-command echoes alone carries no wish
 export function ungroomedPrompts(
   dayText: string,
   day: string,
@@ -298,7 +301,7 @@ export function ungroomedPrompts(
     const text = rawPromptAt(dayText, hhmm);
     if (
       !text ||
-      minutes(now) - minutes(hhmm) <= 10 ||
+      minutes(now) - minutes(hhmm) < GROOM_AFTER_MINUTES ||
       noWish.has(noWishKey(hhmm, text)) ||
       isGroomed(day, hhmm, text) ||
       text
@@ -762,7 +765,7 @@ if (import.meta.main) {
       nowAt >= 0
         ? (args[ nowAt + 1 ] ?? '')
         : day < today.toLocaleDateString('sv')
-          ? '23:59'
+          ? `${ 23 + GROOM_AFTER_MINUTES / 60 }:59`
           : today.toLocaleTimeString('sv').slice(0, 5);
     const read = (file: string) =>
       existsSync(file) ? readFileSync(file, 'utf8') : '';
@@ -815,7 +818,7 @@ if (import.meta.main) {
     const reds = missing.length + homeless.length + asks.length;
     if (reds === 0 && linear)
       console.log(
-        `🟢 ${ day } at ${ now }: every prompt older than 10 minutes and every steer has a groom or a no-wish line, and every groomed W-line has a home (scanned: ${ promptDir }/${ day }.md, ${ groomDir }, ${ pocketDir }, ${ home }/frame/.scratch/**/spec.md, linear tickets updated yesterday or today)`,
+        `🟢 ${ day } at ${ now }: every prompt older than an hour and every steer has a groom or a no-wish line, and every groomed W-line has a home (scanned: ${ promptDir }/${ day }.md, ${ groomDir }, ${ pocketDir }, ${ home }/frame/.scratch/**/spec.md, linear tickets updated yesterday or today)`,
       );
     process.exitCode = reds ? 1 : 0;
   } else if (args[ 0 ] === '--check' || args[ 0 ] === '--linear') {
@@ -853,7 +856,7 @@ if (import.meta.main) {
       )) {
         red++;
         console.log(
-          `🔴 ${ file }: a raw prompt with no groomed twin after 10 minutes — finish the groom into ${ file.replace('.raw.md', '.groomed.md') }`,
+          `🔴 ${ file }: a raw prompt with no groomed twin after an hour — finish the groom into ${ file.replace('.raw.md', '.groomed.md') }`,
         );
       }
     if (red === 0)

@@ -239,6 +239,38 @@ func TestTheLandedCheckSeesARevertOfAnyOfItsCommits(t *testing.T) {
 	}
 }
 
+// git's revert repeats the ticket's id with the subject, so it reads as the ticket's own commit
+func TestTheLandedCheckTakesNoRevertForTheTicketsWork(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	w.commits(t, w.tree, "a.txt", "a\n")
+	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "🔧 x: a (FRM-1)")
+	a := gitT(t, w.tree, "rev-parse", "HEAD")
+	w.commits(t, w.tree, "b.txt", "b\n")
+	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "🔧 x: b (FRM-1)")
+	w.lands(t)
+	var verified landedRead
+	verified.Comments.Nodes = []landedComment{{Body: "verified: " + gitT(t, w.tree, "rev-parse", "HEAD")}}
+	asks := func(name, by string) {
+		for _, issue := range []landedRead{{}, verified} {
+			read, err := mergedLine(w.main, &landedPlan{id: "FRM-1"}, issue)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if read.line.ok != (by == "") || !strings.Contains(read.line.detail, short(by)) {
+				t.Errorf("%s, verified %q: %+v", name, issue.verified(), read.line)
+			}
+		}
+	}
+	by := w.onMain(t, "revert", "--no-edit", a)
+	asks("git's own words", by)
+	gitT(t, w.main, "commit", "-q", "--amend", "-m", "🐞 x: a goes (FRM-1)\n\nThis reverts commit "+a+".")
+	by = w.onMain(t, "push", "-q", "-f", "origin", "main")
+	asks("the subject reworded", by)
+	w.onMain(t, "revert", "--no-edit", by)
+	asks("taken back again, so it stands", "")
+}
+
 // tree-sync.sh takes a fork in by its full ref, so main's step names it so
 func TestALandingByTheFullRefIsTheBranchesOwn(t *testing.T) {
 	t.Parallel()

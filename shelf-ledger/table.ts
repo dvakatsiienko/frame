@@ -389,6 +389,7 @@ const FRAME_PLACES: readonly Place[] = [
     'recipes',
     'renovate',
     'schedule',
+    'vellum',
     'x',
   ),
   ...frame('art for the readme and the crew', 'assets', 'brand', 'gifs'),

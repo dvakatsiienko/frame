@@ -250,22 +250,23 @@ func TestThreadSearchTakesTheNewestAndCutsAroundTheWord(t *testing.T) {
 // FRM-786 exit 30, and ADR X-0004: no word of a search is in the trace, whichever argument holds it
 func TestThreadSearchLeavesNoWordInTheTrace(t *testing.T) {
 	t.Parallel()
-	w := newSearchWorld(t, spoken(1, `"type":"user","message":{"content":"quince FRM-9876"},"origin":{"kind":"human"}`))
+	w := newSearchWorld(t, spoken(1, `"type":"user","message":{"content":"quince FRM-9876543210"},"origin":{"kind":"human"}`))
+	// ten digits: the nanoseconds of a trace line have nine, and once held a shorter id by chance
 	before := read(t, w.store)
 	for _, argv := range [][]string{
-		{searchedSID, "quince FRM-9876"}, {"--all", "quince FRM-9876"}, {"--all", "FRM-9876"}, {searchedSID, "FRM-9876"},
+		{searchedSID, "quince FRM-9876543210"}, {"--all", "quince FRM-9876543210"}, {"--all", "FRM-9876543210"}, {searchedSID, "FRM-9876543210"},
 	} {
 		data, code, failed := w.search(argv...)
 		if code != 0 || len(data.Rows) != 1 || (argv[0] == "--all") != (data.Rows[0].Session == searchedSID) {
 			t.Fatalf("%q: exit %d %s, %+v", argv, code, failed, data.Rows)
 		}
 	}
-	xIn(t, w.home, w.env, "as", "codie", "thread", "search", searchedSID, "FRM-9876")
+	xIn(t, w.home, w.env, "as", "codie", "thread", "search", searchedSID, "FRM-9876543210")
 	files, _ := filepath.Glob(filepath.Join(w.home, "state", "traces", "*"))
 	if len(files) != 1 {
 		t.Fatalf("no trace to read: %q", files)
 	}
-	if trace := read(t, files[0]); strings.Count(trace, "thread search") != 4 || strings.Contains(trace, "quince") || strings.Contains(trace, "9876") {
+	if trace := read(t, files[0]); strings.Count(trace, "thread search") != 4 || strings.Contains(trace, "quince") || strings.Contains(trace, "9876543210") {
 		t.Errorf("the trace holds\n%s", trace)
 	}
 	if read(t, w.store) != before {
@@ -344,12 +345,17 @@ func TestLinesBackwardAcrossItsBlocks(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "f")
 		write(t, path, strings.Join(lines, "\n")+end)
 		var got []string
-		if err := linesBackward(path, func(line []byte) bool { got = append(got, string(line)); return true }); err != nil {
+		if err := linesBackward(path, 0, int64(len(read(t, path))), func(line []byte) bool { got = append(got, string(line)); return true }); err != nil {
 			t.Fatal(err)
 		}
 		slices.Reverse(got)
 		if want := slices.DeleteFunc(slices.Clone(lines), func(s string) bool { return s == "" }); !slices.Equal(got, want) {
 			t.Errorf("%d lines back, want %d", len(got), len(want))
+		}
+		got = nil
+		from := int64(len(lines[0]) + 1)
+		if _ = linesBackward(path, from, from+int64(len(lines[1])+1), func(line []byte) bool { got = append(got, string(line)); return true }); len(got) != 1 || got[0] != lines[1] {
+			t.Errorf("between two bytes stands the one line, got %d", len(got))
 		}
 	}
 }

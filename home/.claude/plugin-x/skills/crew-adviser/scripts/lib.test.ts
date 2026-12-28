@@ -23,6 +23,7 @@ import {
   takesSocketLines,
   threadOfNoteId,
   wakeLine,
+  wakeSuffixOf,
 } from './lib.ts';
 
 test('the boot prompt is the x:crew-adviser skill body, frontmatter cut', () => {
@@ -147,6 +148,17 @@ describe('clioThreadOf', () => {
 
   test('any wing is its own thread, read from its number', () => {
     expect(clioThreadOf('/p/ccc.jsonl', threads)?.id).toBe('wing-12');
+  });
+
+  test('tilde is a thread of its own, and its note names it', () => {
+    const tilde = { display: '🪼 tilde', role: 'tilde', sessionId: 'eee' };
+    expect(clioThreadOf('/p/eee.jsonl', [ tilde ])).toEqual({
+      id:   'tilde',
+      name: '🪼 tilde',
+    });
+    expect(threadOfNoteId(`202612281200${ wakeSuffixOf('tilde') }-1`)).toBe(
+      'tilde',
+    );
   });
 
   test('a coder transcript under the clio dir is no thread', () => {

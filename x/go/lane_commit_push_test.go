@@ -60,9 +60,6 @@ func TestCommitPushSendsTheShaItMadeOnceItsTurnIsBack(t *testing.T) {
 	if saw := read(t, events); saw != "left\npushing\nleft\n" {
 		t.Errorf("the commit's turn and the push went %q", saw)
 	}
-	if !strings.Contains(got.stdout, "no open pull request holds it, so github starts no ci run") {
-		t.Errorf("does not say why no ci ran:\n%s", got.stdout)
-	}
 }
 
 // a peer's commit the moment git made ours: HEAD is the peer's before x reads it
@@ -89,45 +86,37 @@ func TestTheCommitMadeIsTheOneGitNames(t *testing.T) {
 
 func TestCommitPushThatFailsNeverAsksForTheCommitAgain(t *testing.T) {
 	t.Parallel()
-	const push = "x lane push --wait-ci --apply"
-	for _, c := range []struct {
-		name, hook, run   string
-		code              int
-		opens, says, next string
-	}{
-		{"a hook says no", "echo no such push; exit 1", "", 1, "committed %s, not pushed to github: ", "push failed", push},
-		{"ci is red", "", `"status":"completed","conclusion":"failure"`, 1, "committed %s and pushed: ", "ci is red", "gh run view 7 --repo o/r --log-failed"},
-		{"ci never answers", "", `"status":"in_progress","conclusion":""`, 3, "committed %s and pushed: ", "neither green nor red", push},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			cwd, origin := pushWorld(t, "side", false)
-			before := originHolds(t, origin, "side")
-			write(t, filepath.Join(cwd, ".git/hooks/pre-push"), "#!/bin/sh\n"+c.hook+"\n")
-			// the run's head is read from origin once the push stands
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				switch {
-				case strings.HasSuffix(r.URL.Path, "/pulls"):
-					fmt.Fprint(w, `[{"number":4}]`)
-				case strings.HasSuffix(r.URL.Path, "/runs"):
-					fmt.Fprintf(w, `{"workflow_runs":[{"id":7,"head_sha":%q,%s}]}`, originHolds(t, origin, "side"), c.run)
-				default:
-					fmt.Fprint(w, `{"jobs":[]}`)
-				}
-			}))
-			t.Cleanup(server.Close)
-			env := append(ciAnswers(t, "[]", ""), "X_GITHUB_URL="+server.URL)
+	cwd, origin := pushWorld(t, "side", false)
+	before := originHolds(t, origin, "side")
+	write(t, filepath.Join(cwd, ".git/hooks/pre-push"), "#!/bin/sh\necho no such push; exit 1\n")
 
-			got := xIn(t, cwd, env, "lane", "commit", "--push", message(t), "--", "readme.txt")
+	got := xIn(t, cwd, ciAnswers(t, "[]", ""), "lane", "commit", "--push", message(t), "--", "readme.txt")
 
-			sha := gitT(t, cwd, "rev-parse", "HEAD")
-			if got.code != c.code || !strings.Contains(got.stdout, `"error":"`+fmt.Sprintf(c.opens, short(sha))) || !strings.Contains(got.stdout, c.says) || !strings.HasSuffix(got.next, c.next) || got.data["sha"] != sha {
-				t.Errorf("exit %d, want %d; next %q:\n%s", got.code, c.code, got.next, got.stdout)
-			}
-			if isPushed := originHolds(t, origin, "side") != before; isPushed != (c.hook == "") {
-				t.Errorf("pushed: %v", isPushed)
-			}
-		})
+	sha := gitT(t, cwd, "rev-parse", "HEAD")
+	if got.code != 1 || !strings.Contains(got.stdout, `"error":"committed `+short(sha)+", not pushed to github: ") || !strings.Contains(got.stdout, "push failed") || !strings.HasSuffix(got.next, "x lane push --apply") || got.data["sha"] != sha {
+		t.Errorf("exit %d, next %q:\n%s", got.code, got.next, got.stdout)
+	}
+	if originHolds(t, origin, "side") != before {
+		t.Error("origin moved")
+	}
+}
+
+// a ci run takes minutes, so the push answers without asking github about it
+func TestCommitPushNeverAsksGithubForCI(t *testing.T) {
+	t.Parallel()
+	cwd, origin := pushWorld(t, "side", false)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/runs") {
+			t.Errorf("asked %s", r.URL.Path)
+		}
+		fmt.Fprint(w, `[{"number":4}]`)
+	}))
+	t.Cleanup(server.Close)
+
+	got := xIn(t, cwd, append(ciAnswers(t, "[]", ""), "X_GITHUB_URL="+server.URL), "lane", "commit", "--push", message(t), "--", "readme.txt")
+
+	if sha := got.data["sha"]; got.code != 0 || originHolds(t, origin, "side") != sha {
+		t.Errorf("exit %d, origin holds %s, the commit made %s:\n%s", got.code, originHolds(t, origin, "side"), sha, got.stdout)
 	}
 }
 
@@ -144,8 +133,8 @@ func TestCommitPushIsRefusedBeforeTheCommit(t *testing.T) {
 		{"a fork's branch", "worktree-fork-a", "", true, nil, 1, "a fork's branch"},
 		{"main of a repo that deploys", "main", "o/r", false, nil, 1, "deploys from main"},
 		{"main of a repo x cannot name", "main", "", false, nil, 1, "names no github repo"},
-		{"a lane branch of that repo", "side", "o/r", false, nil, 0, "no open pull request"},
-		{"main of any other repo", "main", "o/other", false, nil, 3, "and pushed"},
+		{"a lane branch of that repo", "side", "o/r", false, nil, 0, `"pushed":{"branch":"side"`},
+		{"main of any other repo", "main", "o/other", false, nil, 0, `"pushed":{"branch":"main"`},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -212,7 +201,7 @@ func TestACommitNeverFollowsAPeersSwitch(t *testing.T) {
 	}
 }
 
-// under --repo each next names that repo, never the folder the caller stands in; a repo with no ci.yml has no run to wait for
+// under --repo each next names that repo, never the folder the caller stands in
 func TestCommitPushToAnotherRepo(t *testing.T) {
 	t.Parallel()
 	cwd, _ := pushWorld(t, "side", false)
@@ -226,14 +215,13 @@ func TestCommitPushToAnotherRepo(t *testing.T) {
 		return xIn(t, other, env, "lane", "commit", "--repo", cwd, "--push", message(t), "--", "readme.txt")
 	}
 	hooks("exit 1")
-	if got := commitIt(ciAnswers(t, `[]`, "")); got.code != 1 || !strings.HasSuffix(got.next, "then cd "+quote(realPath(t, cwd))+" && x lane push --wait-ci --apply") {
+	if got := commitIt(ciAnswers(t, `[]`, "")); got.code != 1 || !strings.HasSuffix(got.next, "then cd "+quote(realPath(t, cwd))+" && x lane push --apply") {
 		t.Errorf("a red gate: exit %d, next %q\n%s", got.code, got.next, got.stdout)
 	}
 	hooks("exit 0")
 	write(t, filepath.Join(cwd, "readme.txt"), "third\n")
-	server, _ := fakeGithub(t, map[string]string{repoPath + "/pulls": `[]`})
-	if got := commitIt(append(ciAnswers(t, `[]`, ""), "X_GITHUB_URL="+server.URL)); got.code != 0 || !strings.Contains(got.stdout, "no ci.yml") {
-		t.Errorf("no ci.yml: exit %d\n%s", got.code, got.stdout)
+	if got := commitIt(ciAnswers(t, `[]`, "")); got.code != 0 || !strings.Contains(got.stdout, `"pushed":{"branch":"main"`) {
+		t.Errorf("a green gate: exit %d\n%s", got.code, got.stdout)
 	}
 }
 

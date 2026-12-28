@@ -42,6 +42,7 @@ const NOW_CAP = 3;
 const TRIAGE_EVERY_DAYS = 3;
 const STALE_AFTER_DAYS = 2;
 const PARKED_LINE = /^parked:\s*\S/m;
+const CLOSES_WHEN_LINE = /^closes when: .{10,}/m;
 const ZERO_WIDTH_JOINER = String.fromCodePoint(0x200d);
 // the boot seeds it every evergreen day; counting it would trip the caps weekly by design
 const CAP_FREE_TITLE = /^🧬 evergreen turn|^flyway: /;
@@ -336,6 +337,14 @@ export function checkPocket(
     ).split('<!-- SECTION:DESCRIPTION:END -->')[ 0 ];
     if (PARKED_LINE.test(live ?? ''))
       report("a parked item is linear's: move it there");
+    if (
+      !title.startsWith('flyway:') &&
+      born !== today &&
+      !CLOSES_WHEN_LINE.test(text)
+    )
+      report(
+        'open with no «closes when:» line: say what ends it, then close it the turn that comes true',
+      );
 
     // one outcome, one store: the item dies the turn its ticket is born, not when it closes
     const freshHeld = [ ...text.matchAll(HELD_LINE) ]

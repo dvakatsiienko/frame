@@ -1,8 +1,8 @@
 ---
 status: live
 fits: clio
-until: 2027-01-05
-kill-read: 2027-01-05
+until: 2027-01-06
+kill-read: 2027-01-06
 dies-when: the verdict line below is written
 ---
 

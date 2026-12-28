@@ -12,6 +12,7 @@ export const today = '2026-10-09';
 export function task(
   fields: Record<string, string | string[]>,
   description = 'body',
+  closing = 'closes when: the fixture has served its test',
 ) {
   const rows = Object.entries({
     id:           'PK-1',
@@ -30,7 +31,7 @@ export function task(
 
   return {
     name: 'pk-1.md',
-    text: `---\n${ rows.join('\n') }\n---\n\n## Description\n\n<!-- SECTION:DESCRIPTION:BEGIN -->\n${ description }\n`,
+    text: `---\n${ rows.join('\n') }\n---\n\n## Description\n\n<!-- SECTION:DESCRIPTION:BEGIN -->\n${ description }\n${ closing }\n`,
   };
 }
 

@@ -39,7 +39,7 @@ read when adopting, installing or removing a mac app; `rules/fleet-tooling.md` (
   resolves to an iOS debugger, 2026-09-16)
 - a gui uninstall that moves the bundle to the Trash leaves its login items alive — appcleaner's
   `SmartDelete` helper ran out of `~/.Trash` for two days and popped on every later deletion
-  (2026-09-15). after any app removal: `sfltool dumpbtm | grep -i <name>` and empty the Trash
+  (2026-09-15). after any app removal: `sfltool dumpbtm | grep -i <name>` (macOS asks for an administrator, so only with dima at the Mac) and empty the Trash
 
 ## claude desktop
 

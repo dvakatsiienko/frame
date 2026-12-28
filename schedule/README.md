@@ -32,6 +32,7 @@ it is refused.
 - `x-monitor-hotkey-live` — always on, keeps the hotkey map's data current
 - `x-autoclean-screenshots` — daily 12:00, trashes screenshots older than 7 days
 - `x-atelier-live` — always on, serves atelier (bytes `apps/atelier`) at localhost:5180
+- `x-vellum-live` — always on, serves vellum (bytes `apps/vellum`) at localhost:5181, frame's and bytes' drawings
 - `x-speak` — always on (source: bytes `apps/speak/daemon`, binary `~/.local/libexec/x-speak/x-speak`), F4 reads the selection aloud (nothing selected: pause / resume), ⇧F4 pauses / resumes, F5 stops
 - `x-speak-admin` — always on, serves speak, the voice admin (bytes `apps/speak`), at 127.0.0.1:7386
 - `x-changedetector` — always on, changedetection.io at 127.0.0.1:7390, watching every upstream issue and release we follow
@@ -61,7 +62,8 @@ the script has no ad-hoc fallback — a missing identity fails the build.
 `.listenOnly` still returns a live tap, so the daemon's own "tap refused" path never fires: it
 starts, logs nothing, stays `state = running`, and receives no events at all. app-switch events
 keep arriving, because those come from NSWorkspace and not the tap, so the log looks alive. the
-tell is that `kind: chord` lines stop while `kind: activate` lines continue. a re-grant is needed
+tell is that `kind: chord` lines stop while `kind: activate` lines continue, and `hearsAt` in
+`~/.local/state/x-monitor-hotkey-stats/last-touch.json` stands still. a re-grant is needed
 only when the identity changes (a new certificate, a renamed job): System Settings → Privacy &
 Security → Input Monitoring, then prove it with one real keypress before believing anything else.
 

@@ -276,3 +276,20 @@ func TestAnUndoOnTheBranchAloneHoldsNoLanding(t *testing.T) {
 		t.Errorf("main took nothing back: %v", by)
 	}
 }
+
+// one run sweeps, fetches and lands: a reflog is read again once it grew, by a step back to a commit it had been at too
+func TestAMainsReflogIsReadOnceUntilItGrows(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	first, _ := reflogOf(w.main, localMain)
+	again, _ := reflogOf(w.main, localMain)
+	if len(first) == 0 || &first[0] != &again[0] {
+		t.Fatalf("read twice: %d and %d steps", len(first), len(again))
+	}
+	at := gitT(t, w.main, "rev-parse", "main")
+	w.lands(t)
+	gitT(t, w.main, "reset", "-q", "--hard", at)
+	if grown, _ := reflogOf(w.main, localMain); len(grown) != len(first)+2 {
+		t.Errorf("%d steps, %d before the landing and the reset", len(grown), len(first))
+	}
+}

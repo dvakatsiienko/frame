@@ -37,7 +37,7 @@ export function dimasText(prompt: string) {
     : undefined;
 }
 
-// the groom gate every prompt, not only at a siesta: the day's prompts older than 10 minutes and its orbit steers with no groom
+// the groom gate every prompt, not only at a siesta: the day's prompts older than an hour and its orbit steers with no groom
 export function groomNudge(
   dayText: string,
   day: string,
@@ -268,7 +268,7 @@ function saveHerdrJoins(
   }
 }
 
-// a thread's turn cannot end while a prompt or steer of his waits past 10 minutes for a groom (dima's o76, 2026-11-09; FRM-680, 3 Dec)
+// a thread's turn cannot end while a prompt or steer of his waits past 70 minutes for a groom (dima's o76, 2026-11-09; FRM-680, 3 Dec)
 export const GROOM_BLOCK_AT = 1;
 export function groomBlock(
   dayText: string,
@@ -286,7 +286,7 @@ export function groomBlock(
   ];
 
   return late.length >= GROOM_BLOCK_AT
-    ? `🔴 ${ late.length } prompt(s) or steer(s) wait past 10 min for a groom: ${ late.join(' ') }. groom them before the turn ends: bun script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
+    ? `🔴 ${ late.length } prompt(s) or steer(s) wait past 70 min for a groom: ${ late.join(' ') }. groom them before the turn ends: bun script/prompt-groom.ts <HH:MM|oN>, or prompt-groom.ts --no-wish <HH:MM|oN> '<why>'`
     : undefined;
 }
 

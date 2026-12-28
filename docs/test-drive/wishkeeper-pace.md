@@ -1,7 +1,7 @@
 ---
 status: live
-until: 2026-12-31
-kill-read: 2026-12-28
+until: 2027-01-01
+kill-read: 2026-12-29
 dies-when: the verdict line below is written
 fits: clio
 ---
@@ -22,5 +22,10 @@ Ticket: none
 ## rounds
 - 2026-12-24 13:20 · main, the retro, the CV links and the seals, 09:30 to 13:20 · 3.8 h covered, ~224k tokens · 2 high, 6 medium, both highs real, found before dima
 - 2026-12-24 14:10 · main, 13:13 to 14:10, the research ticks and the favicon · 1 h covered, ~292k tokens · 2 high, 9 medium, both highs real, found before dima
+- 2026-12-24 16:02 · main, 14:02 to 16:02, two seals, the CLI's second read, the updates list · 2 h covered, ~317k tokens · 2 high, 7 medium, 4 low, both highs real, found before dima
+- 2026-12-24 17:59, main, 2 h since the last read, medium on the plan · ~174k tokens · 2 high, 3 medium, 2 low · both highs real, in claims made to dima (a freeze said to come only under AFK, a wrong «since») · all acted within the hour
+- 2026-12-26 18:32 · main, 15:35 to 18:30, the plan, the vellum lane, the achievements log · 3 h covered, ~165k tokens · 0 high, 3 medium, 2 low, all three real and fixed
+- 2026-12-28 13:03 · main, 11:27 to 13:00, the vellum looks, the touch test, three signs · 1.6 h covered, ~295k tokens · 0 high, 8 medium, 2 low; six fixed the same turn, two under `rules/` asked
+- 2026-12-28 14:26 · main, 13:03 to 14:26, the Cua trial, the CV places, the rules · 1.4 h covered, ~287k tokens · 0 high, 7 medium, 2 low, all real and acted on; one was a possible security gap told to dima late
 
 ## verdict

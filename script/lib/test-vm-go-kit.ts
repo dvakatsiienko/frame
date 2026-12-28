@@ -155,6 +155,8 @@ cd "${ guest }" && HOME="${ guest }" FAKE_GUEST=guest PATH="${ guestBin }${ deli
       ...extra,
     };
     if (!('CI' in extra)) delete all.CI;
+    // a commit in the queue's turn runs these tests too, and that turn is no part of them
+    if (!('GATE_QUEUE_HELD' in extra)) delete all.GATE_QUEUE_HELD;
 
     return all;
   };

@@ -1,5 +1,5 @@
 ---
-name: app-setup-essentials
+name: app-essentials-setup
 description: Load BEFORE creating or wiring up an app — «new app», «scaffold an app», «add an app to bytes», «wire up the app», «app essentials», «apps:essentials is red», a new dir under bytes apps/ — and before a codie summon into an app that fails the checker. Not for a question about an existing app.
 ---
 
@@ -39,5 +39,7 @@ home and both call it. the steps expected to repeat, each with its likely home:
 - the essentials run against main's src as a baseline → `x:browser-headless`
 - prove the store is local before any write → a `health` contract every app's api answers
 - state backup and restore, admin login → a shared `verify-kit` lib that each app's kit sources — **second sighting 2026-09-29**: speak's admin needed a config snapshot + restore (cp, then cmp) around every write test, so the step moves to the shared lib on the next kit touched
+
+an app that strangers will install also reads `x:app-essentials-ship`, at its shaping.
 
 **Done** = the checker prints ✅ for the app, and its root README and `GLOSSARY-MAP.md` rows exist.

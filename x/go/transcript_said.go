@@ -22,6 +22,8 @@ type saidRow struct {
 	Text string
 	// what an answer of his answers, in the thread's words
 	About string
+	// his words on orbit's ask, beside the mark in Text; empty for a mark alone
+	Steer string
 	// the block's own id, the same in every record that repeats it
 	Key string
 }
@@ -244,9 +246,9 @@ func (e transcriptEntry) joinedRows() []saidRow {
 
 // joinedIn reads x-mod-stash's own text for what is his in it
 func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
-	add := func(via, said, about string) {
+	add := func(via, said, about, steer string) {
 		row := e.row("dima", said, e.UUID+" "+via+" "+said)
-		row.Via, row.About = via, about
+		row.Via, row.About, row.Steer = via, about, steer
 		rows = append(rows, row)
 	}
 	if at := orbitHead.FindStringIndex(text); at != nil {
@@ -264,15 +266,17 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 			if at := oldSteer.FindStringSubmatchIndex(rest); at != nil && !strings.Contains(rest, " (your pick: ") {
 				rest = rest[:at[0]] + "\n" + rest[at[2]:]
 			}
+			words := ""
 			if steer := hisSteer.FindStringSubmatch(rest); steer != nil {
-				said += " · «" + steer[1] + "»"
+				words = steer[1]
+				said += " · «" + words + "»"
 			}
 			about, _, _ := strings.Cut(rest, " (your pick: ")
 			about, _, _ = strings.Cut(about, "\nhis steer: «")
-			add("orbit", said, about)
+			add("orbit", said, about, words)
 		}
 		if steer := hisSteer.FindStringSubmatch(answers); len(starts) == 0 && steer != nil {
-			add("orbit", steer[1], "phases")
+			add("orbit", steer[1], "phases", steer[1])
 		}
 	}
 	if head := joinedHead.FindStringSubmatchIndex(text); head != nil {
@@ -286,7 +290,7 @@ func (e transcriptEntry) joinedIn(text string) (rows []saidRow) {
 			parts = []string{said}
 		}
 		for _, one := range parts {
-			add("herdr", one, "")
+			add("herdr", one, "", "")
 		}
 	}
 	return rows
@@ -392,18 +396,14 @@ func toolInput(raw json.RawMessage) string {
 
 const backwardBlock = 1 << 20
 
-// linesBackward gives a file's lines from the last to the first, holding one line and one block in memory; keep says go on.
-// a line is only good until the next one is asked
-func linesBackward(path string, keep func(line []byte) bool) error {
+// linesBackward gives a file's lines from the byte `to` back to the byte `from`, where a line starts, holding one line and one block in
+// memory; keep says go on. a line is only good until the next one is asked
+func linesBackward(path string, from, to int64, keep func(line []byte) bool) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		return err
-	}
 	block := make([]byte, backwardBlock)
 	// the end of a line whose start is not read yet, its pieces last first
 	var pieces [][]byte
@@ -418,8 +418,8 @@ func linesBackward(path string, keep func(line []byte) bool) error {
 		pieces = pieces[:0]
 		return joined
 	}
-	for at := info.Size(); at > 0; {
-		size := min(at, backwardBlock)
+	for at := to; at > from; {
+		size := min(at-from, backwardBlock)
 		at -= size
 		if _, err := file.ReadAt(block[:size], at); err != nil && err != io.EOF {
 			return err

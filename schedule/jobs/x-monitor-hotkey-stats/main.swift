@@ -5,6 +5,7 @@
 // field are dropped inside the callback, before anything is formatted. App switches carry a
 // bundle id and nothing else — no window title, no document name. Nothing but
 // {ts, kind, chord?, feature?, app} is ever written — the feature is the binding's own name.
+// Beside that log, touch-listener.swift keeps the time of his last touch, and only the time.
 //
 // Tap placement is .cgSessionEventTap, measured on 2026-09-14: raycast's hyper key swallows
 // the physical press at the HID layer and re-posts a synthetic ⌃⌥⇧⌘ event into the session.
@@ -178,9 +179,11 @@ for (name, kind) in watch {
     }
 }
 
+startTouch()
+
 tapPort = tap
 let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
 CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
 CGEvent.tapEnable(tap: tap, enable: true)
-print("x-monitor-hotkey-stats: session tap live — chords and app switches")
+print("x-monitor-hotkey-stats: session tap live — chords, app switches and his last touch")
 CFRunLoopRun()
