@@ -616,7 +616,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 - ✅ x-herdr's keys (FRM-577)
   - makes: our entries in herdr's `keys.json` `global`, told apart by an `x-herdr-*` action; the file before each change kept in `data/x-herdr-chat/keys-before/`
   - given herdr focused, when dima presses ⌘K, then the Chat view comes forward and the caret sits in the quill
-  - ⬜ and the rest of ours: ⌘⇧E the effort, ⌘F find, F6 a note on the selected words, ⌘⇧, the settings, ⌘⇧K tick all of the shown thread's asks, ⌘Enter send now
+  - ⬜ and the rest of ours: ⌘⇧E the effort, ⌘F find, F6 a note on the selected words, ⌘⇧, the settings, ⌘⇧K tick all of the shown thread's asks, ⌘S the chat or the terminal, ⌘Enter send now, ⌥Enter wait for the next turn
   - and a hint or a menu row that names a key reads it live from herdr's bindings, ⌘ first (⌘⇧K, ⌘⌥P), so a key he moved is never named wrong; an action with no key names none
   - 🔎 and any way he goes to a thread (⌘1–9, a tab, antenna, a jump) leaves the cursor in its quill, its draft and caret as he left them; keys pressed while it opens reach nothing (FRM-620:W84 W85)
   - and a box he clicked meanwhile, a steer box while the thread stays, or through a reload of the chat, keeps the cursor; Terminal view is as before
@@ -624,7 +624,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given herdr focused, when he presses ⌘E, then the right column shows or hides
   - and with antenna and glide moved into the right column (`itrout-deck`), they show and hide with it, its whole column (FRM-618 slice F)
   - given a key of ours that herdr already binds, then the keys page marks ours refused and herdr's key keeps working
-  - ⬜ and x-herdr-settings' keys page lists these eight of ours, then herdr's own by their action names, each rebindable but ⌘Enter: a click on a key's cap reads «press keys…» and takes the next chord for that row alone, the one of ours herdr refused and one of two chords on the same action included, Esc gives up; ⌘Enter is listed, its cap taking no press, never written into his keys.json, and a new chord for it is refused
+  - ⬜ and x-herdr-settings' keys page lists these of ours, then herdr's own by their action names, each rebindable but ⌘Enter and ⌥Enter: a click on a key's cap reads «press keys…» and takes the next chord for that row alone, the one of ours herdr refused and one of two chords on the same action included, Esc gives up; those two are listed, their caps taking no press, never written into his keys.json, and a new chord for them is refused
   - ⬜ and one line at the page's top says why a chord was not taken: what holds it, or that it types into a terminal
   - ⬜ and ⌘W (tabs) and ⌘⌥P (antenna's pin), bound to our mods too, are on neither list
   - and a rebind reloads every x-herdr mod through `keys-change.ts reload`, so no mod's keys go dead, and the window stays on the keys page (FRM-569; dima, 19 Nov 18:53: «after rebind tab switches to dock tab»)

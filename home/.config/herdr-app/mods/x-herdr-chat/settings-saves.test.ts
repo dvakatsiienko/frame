@@ -64,6 +64,7 @@ vi.mock('gpui-kit', async () => {
   return { PathBuilder: element, div: element, image: element, svg: element };
 });
 vi.mock('herdr', () => ({
+  agents:       () => [{}],
   appHome:      () => '/app',
   closeOverlay: () => {},
   exec:         async (command: string, args: string[]) => {

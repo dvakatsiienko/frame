@@ -22,6 +22,7 @@ const CLOCK_ON = { 'stash.afk.clock.on': true };
 function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
   const at = {
     afk,
+    asked:     0,
     isAlive:   true,
     isUnread:  false,
     now:       FROM,
@@ -60,7 +61,11 @@ function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
     },
   });
   const tick = createMacHold({
-    afk:  async () => at.afk,
+    afk: async () => {
+      at.asked += 1;
+
+      return at.afk;
+    },
     clock,
     file,
     hold: async () => {
@@ -128,17 +133,20 @@ test.each<[string, () => Promise<string>]>([
   },
 );
 
-test('with no thread alive 💨 holds the Mac until its off is pressed, and nothing is held for one to come', async () => {
+test('with no thread alive 💨 holds the Mac until its off is pressed, then nothing is held or read', async () => {
   const r = rig({ ...ROW, ...CLOCK_ON }, ON);
+  r.at.onPress = () => {
+    r.at.afk = OFF;
+  };
   r.at.isAlive = false;
   r.at.touchedAt = FROM - MIN;
   await r.pass(2);
   const held = r.holds.length;
   r.at.touchedAt = r.at.now;
   await r.pass(1);
-  const atOff = r.holds.length;
+  const atOff = [ r.holds.length, r.at.asked ];
   await r.pass(30);
-  expect([ held > 20, r.at.pressed, r.holds.length ]).toEqual([
+  expect([ held > 20, r.at.pressed, [ r.holds.length, r.at.asked ]]).toEqual([
     true,
     [ false ],
     atOff,

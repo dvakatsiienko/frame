@@ -17,7 +17,9 @@ export const LOST_LOOK_MS = 10_000;
  */
 export function createAliveWatch({ hasAgents, lost, ps, records, said, say }) {
   let isLooking = false;
+  let unread = 0;
 
+  /** null: no word, a record or the process list did not read */
   async function isAlive() {
     if (hasAgents()) return true;
     const threads = await records();
@@ -29,18 +31,21 @@ export function createAliveWatch({ hasAgents, lost, ps, records, said, say }) {
       code === 0 || code === 1 ? stdout : null,
     );
 
-    return running === null || running.length > 0;
+    return running && running.length > 0;
   }
 
   return async () => {
     if (isLooking) return;
     isLooking = true;
-    // what does not read, or never answers, is no word that nobody is there
-    const is = await Promise.race([
-      isAlive().catch(() => true),
-      lost().then(() => true),
+    const word = await Promise.race([
+      isAlive().catch(() => null),
+      lost().then(() => null),
     ]);
     isLooking = false;
+    unread = word === null ? unread + 1 : 0;
+    // no word is no word that nobody is there; at rest it wakes the mods only the second time in a row, since a record half
+    // written as it is read would let AFK's clock press 💨 on for nobody
+    const is = word ?? (said() !== false || unread > 1);
     if (is !== said()) say(is);
   };
 }

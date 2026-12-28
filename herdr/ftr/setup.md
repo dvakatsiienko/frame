@@ -18,9 +18,9 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - and there is no system title bar: macOS's three buttons sit at the tab bar's left, a drag on an empty place of the bar moves the window, a double-click maximizes it
 - ⬜ with no thread alive the mods rest (FRM-798:W2)
   - given his last thread ended, a background one too, and 💨 off, then our mods start no process and read no file but for one shared look each 5 s: herdr's own thread list, then Claude Code's session records, and a `ps` only when one is there
-  - given a thread in another tab, space or in the background, then every clock runs as ever; what does not read counts as a thread
+  - given a thread in another tab, space or in the background, then every clock runs as ever; what does not read counts as a thread, at rest only the second time in a row
   - given the mods at rest, when a thread starts, then antenna, orbit, phases, the status bar and the pace are right within 5 s, with no reload
-  - known limit: the status bar's git line of a plain shell stands still at rest; the tray's terminals work on, since their look reads herdr's memory alone
+  - known limit: the status bar's git line of a plain shell stands still at rest; the tray's terminals work on, since their look reads herdr's memory alone; if fleet-stats itself does not load after a restart at rest, a background thread alone wakes nobody, a thread in a tab does
   - decision: `x-herdr-fleet-stats/alive-watch.js` looks for all mods, `_shared/thread-alive.js` answers from it
 - ⬜ keys show, hide and scale the window's parts
   - then ⌘B shows or hides the sidebar, ⌘E the right column, ctrl-j the tray; a hidden part leaves no mark behind
