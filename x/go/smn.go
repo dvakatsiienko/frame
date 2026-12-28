@@ -233,7 +233,12 @@ func (s smnStart) inHerdr() (string, error) {
 	} else if err != nil {
 		return "", &Fail{Msg: made.Address + " runs but got no herdr tab", Log: nonBlank(errs.String())}
 	}
-	return s.tab + " is open in herdr as " + made.Address, nil
+	said := s.tab + " is open in herdr as " + made.Address
+	// a tab that took no name is told on stderr alone
+	if warned := nonBlank(errs.String()); len(warned) > 0 {
+		said += ", " + warned[len(warned)-1]
+	}
+	return said, nil
 }
 
 // the one way to a program that opens a thread

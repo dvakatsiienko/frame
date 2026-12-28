@@ -102,7 +102,8 @@ alias bnb='bun run build'                          # `bun build` is bun's bundle
 alias cc='claude --remote-control "💻 cc"'
 alias clio-list='~/frame/_clio/.claude/hooks/boot-prefetch.sh'
 alias clio-revive='~/frame/_clio/script/clio-revive.sh'   # a dead clio thread back in its own tab: clio-revive main | wing <N>
-alias smn='x smn'   # summon a thread: who, then where, one key each; `smn c h` skips both, `smn k h '🔥 firelink' ~/projects/bytes` names a cc and its folder
+# not in a `zsh -c`: an x from before 29 Dec asks one for smn, and the two would call each other for ever
+[[ -n $ZSH_EXECUTION_STRING ]] || alias smn='x smn'   # summon a thread: who, then where, one key each; `smn c h` skips both, `smn k h '🔥 firelink' ~/projects/bytes` names a cc and its folder
 alias hk='bun --cwd ~/frame --silent hotkeys:top'   # which chords + apps i actually use
 alias pk='BACKLOG_CWD=~/frame/_clio backlog'   # clio's pocket (Backlog.md): pk board, pk search <word>
 

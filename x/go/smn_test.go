@@ -36,6 +36,7 @@ me=$(basename "$0")
 echo "$me in $PWD, traces $(cat "$X_STATE"/traces/* 2>/dev/null | grep -c '"smn"')" >> "`+calls+`"
 printf '<%s>\n' "$@" >> "`+calls+`"
 [ "$me" = hc ] || echo "a first line"
+[ -z "$SMN_WARNS" ] || [ "$me" != bun ] || echo "the tab took no name" >&2
 [ -z "$SMN_LEAVES" ] || sleep 20 &
 [ -z "$SMN_KILLS" ] || { kill -TERM $PPID; sleep 2; }
 [ "$SMN_FAILS" != "$me" ] || { echo "$me: no herdr" >&2; exit 1; }
@@ -188,6 +189,18 @@ func TestSmnSaysWhyAHerdrStartFailed(t *testing.T) {
 				t.Errorf("exit %d, want 1 with «%s» and the way to look:\n%s", code, c.says, screen)
 			}
 		})
+	}
+}
+
+func TestSmnSaysThatATabTookNoName(t *testing.T) {
+	t.Parallel()
+	env, _, _ := smnStub(t)
+	env["SMN_WARNS"] = "1"
+
+	screen, code := runTTY(t, xbin, world(t), call{Argv: []string{"smn", "k", "h", "x"}, Env: env})
+
+	if code != 0 || !strings.Contains(screen, "x is open in herdr as t9, the tab took no name") {
+		t.Errorf("exit %d, want 0 with the tab's warning:\n%s", code, screen)
 	}
 }
 
