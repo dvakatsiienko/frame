@@ -33,6 +33,7 @@ struct TouchBook {
     private var missedAt: Int64 = 0
     private var misses = 0
     private var wasHearing = true
+    private var wereKeysHidden = false
     // when the newest event nobody heard came, on the clock that runs on; 0 while the job hears
     private var owedAt: Int64 = 0
 
@@ -60,10 +61,17 @@ struct TouchBook {
         let macAwakeAt = l.awake - l.macAgo
         if macAwakeAt > max(heardAt, missedAt) + Self.slack {
             missedAt = macAwakeAt
-            misses += 1
-            owedAt = l.now - l.macAgo
+            // a password field or the lock hides each key from the tap: one nobody heard then is most likely his, and the tap no deafer.
+            // the last one may read as shown already, its field gone with it
+            if l.areKeysHidden || wereKeysHidden {
+                touch.touchedAt = max(touch.touchedAt, l.now - l.macAgo)
+            } else {
+                misses += 1
+                owedAt = l.now - l.macAgo
+            }
         }
-        let isHearing = l.isTapOn && !l.areKeysHidden && misses < Self.deafAfter
+        wereKeysHidden = l.areKeysHidden
+        let isHearing = l.isTapOn && misses < Self.deafAfter
         if isHearing {
             // what the job never got while deaf may have been his: a touch too many keeps his screens lit. one it got is judged already
             if !wasHearing { touch.touchedAt = max(touch.touchedAt, owedAt) }

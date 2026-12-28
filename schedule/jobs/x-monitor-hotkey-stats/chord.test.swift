@@ -140,10 +140,18 @@ enum ChordTest {
         expect("a tap macOS switched off hears nothing", touchAfter([off]), Touch(touchedAt: 100_000, hearsAt: 100_000))
         expect("on again, what the Mac counted meanwhile counts", touchAfter([off, Seen(at: 120_000, mac: 115_000)]),
                Touch(touchedAt: 115_000, hearsAt: 120_000))
-        let hidden = Seen(at: 110_000, isHidden: true)
-        expect("hidden keys are not heard", touchAfter([hidden]), Touch(touchedAt: 100_000, hearsAt: 100_000))
-        expect("shown again with nothing pressed, he was not there", touchAfter([hidden, Seen(at: 120_000)]),
-               Touch(touchedAt: 100_000, hearsAt: 120_000))
+        let hidden = Seen(at: 700_000, isHidden: true)
+        expect("the keys hidden for ten minutes, nothing touched: it hears, and he is away", touchAfter([hidden]),
+               Touch(touchedAt: 100_000, hearsAt: 700_000))
+        expect("a hidden key is his touch at the next look",
+               touchAfter([hidden, Seen(at: 700_500, mac: 700_300, isHidden: true)]), Touch(touchedAt: 700_300, hearsAt: 700_500))
+        expect("the hidden key that ends the password counts too", touchAfter([hidden, Seen(at: 700_500, mac: 700_300)]),
+               Touch(touchedAt: 700_300, hearsAt: 700_500))
+        let typed = [110_000, 112_000, 114_000, 116_000].map { Seen(at: $0, mac: $0 - 1_000, isHidden: true) }
+        expect("a whole hidden password makes no deaf tap", touchAfter(typed + [Seen(at: 117_000, mac: 115_000)]),
+               Touch(touchedAt: 115_000, hearsAt: 117_000))
+        expect("hidden keys with the tap off: not hearing",
+               touchAfter([Seen(at: 700_000, isOn: false, isHidden: true)]), Touch(touchedAt: 100_000, hearsAt: 100_000))
         expect("a hotkey another app took is nobody's touch, and the job still hears",
                touchAfter([Seen(at: 110_000, mac: 109_000), Seen(at: 700_000, mac: 109_000)]), Touch(touchedAt: 100_000, hearsAt: 700_000))
         let missed = [Seen(at: 110_000, mac: 109_000), Seen(at: 112_000, mac: 111_000), Seen(at: 114_000, mac: 113_000)]
