@@ -941,7 +941,7 @@ test('🔥 switched off on the band writes off', async ($, on) => {
 
 // the mod's own ping skips the mod's own prompt.submit hook (mods AGENTS, probe (d)), so the ping turn is known only
 // where the mod submits it
-test("a keep-hot ping's one-character reply keeps the 🔭 wait the last real reply set", async ($, on) => {
+test("a keep-hot ping's short reply keeps the 🔭 wait the last real reply set", async ($, on) => {
   const clock = mock.clock(on, { now: NOW });
   const store = new Map<string, unknown>();
   hostStore(on, store);

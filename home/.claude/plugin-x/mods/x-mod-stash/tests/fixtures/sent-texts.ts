@@ -16,9 +16,9 @@ export const SENT_TEXTS = {
   'joined 2 typed':
     '🍕 dima wrote these 2, in order, in herdr while you worked; it joins this turn as his own words:\n«line 0»\n«line 1»',
   'keep-hot last ping':
-    'x-mod-stash keep-hot ping: the last one before this thread goes cold. write your handoff now with x:handoff, or `x handoff write` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with one emoji.',
+    'x-mod-stash keep-hot ping: the last one before this thread goes cold. write your handoff now with x:handoff, or `x handoff write` where that skill is missing (audience: your own role token, slug <lane or topic>-<n>), so a fresh thread can take over from it. start no other work, send no message and ask nothing; then answer with 🔥 and one small true surprise (a food or game fact, a Claude Code trick) under 12 words, never a question, nothing else; a new one each time',
   'keep-hot ping':
-    'x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: 🐋 🐬 🐠 🫍 🦈 🐆 🪶 🐉 🐦‍🔥 🪸 🌼 🌻 🌞 🌘 🌗 🌔 🪐 💫 💨 🛼 🫟 🎑 🌠 🌌 🧞‍♂️ 🦅 🌈',
+    'x-mod-stash keep-hot ping: answer with 🔥 and one small true surprise (a food or game fact, a Claude Code trick) under 12 words, never a question, nothing else; a new one each time',
   'kind annotation':
     '["his note on words he selected in a reply or a message of his: answered","dima on \\"the second step\\" (reply 1a2b3c4d 12:00): why this one?",{"many":"🍕 dima wrote these {n}, in order, in herdr while you worked; it joins this turn as his own words:","one":"🍕 dima wrote this in herdr while you worked; it joins this turn as his own words:"},{"many":"🍕 {n} of the lines above opening «dima on» are his notes on words he selected: answer each in this reply.","one":"🍕 the line above opening «dima on» is his note on words he selected: answer it in this reply."}]',
   'kind answer':
@@ -31,6 +31,8 @@ export const SENT_TEXTS = {
     '["a finished chunk or job","[done] FRM-686 is clean on main",null,null]',
   'kind escalate':
     '["a block that climbs a rung","[escalate] the gate refuses every push",null,null]',
+  'kind hold':
+    '["a stop: this lane merges nothing until you answer its sender","[hold] the security read found a leak, wait for the fix",null,null]',
   'kind for-dima':
     '["needs dima, whatever its tag","the cut is ready, waiting on dima",null,null]',
   'kind grade':

@@ -335,6 +335,24 @@ test('a riding head with an [ask] on a later line is an ask, and pushes', () => 
   ]);
 });
 
+test('a [hold] on a later line is a hold, whatever the head, a fenced one is none', () => {
+  expect(
+    [
+      '[progress] round 2 read\n[hold] do not merge',
+      '[ask] a or b?\n- **[hold]** the fix is not in',
+      'read it\n🚨 [hold] a leak',
+      '[progress] the tags\n```\n[hold] a sample\n```',
+      '[progress] I lifted the [hold]',
+    ].map((body) => [ quietTag(body), quietPush(body) ]),
+  ).toEqual([
+    [ 'hold', 'tag' ],
+    [ 'hold', 'tag' ],
+    [ 'hold', 'tag' ],
+    [ 'progress', undefined ],
+    [ 'progress', undefined ],
+  ]);
+});
+
 test('a [done] that says not final, or a path with final in it, rides', () => {
   expect(
     [

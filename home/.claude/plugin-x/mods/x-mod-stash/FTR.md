@@ -156,7 +156,7 @@
   - proof: tests/hot.test.ts::with 💨 afk on, a remote-controlled session with 🔥 off gets its keep-hot ping (+ afk switched on while idle, never pinged without remote control, afk off, switched off before the interval)
 - ✅ a ping's turn keeps what the session waits on
   - given the session's last reply ended on a 🔭 line
-  - when a keep-hot ping fires and its one-character reply ends
+  - when a keep-hot ping fires and its short reply ends
   - then the board still shows that 🔭 wait
   - decision: the mod's own prompts (the ping, a waker line) skip its own `prompt.submit` hook, so each starts its turn where the mod submits it (FRM-400)
 - ✅ a prompt that never went in loses nothing
@@ -203,13 +203,13 @@
 - ✅ a hot session is pinged while idle
   - given 🔥 is on and the session's last turn ended 50 minutes ago
   - when no turn has started since
-  - then x-mod-stash submits one short ping that asks for a one-character reply, and the ping is logged
-  - decision: the ping's origin is `plugin`, not `composer`; a one-character ping takes none of dima's marks or herdr rows, which wait for a real turn
+  - then x-mod-stash submits one short ping that asks for a short reply, 🔥 and one small true surprise under 12 words, and the ping is logged (FRM-729:W33)
+  - decision: the ping's origin is `plugin`, not `composer`; a ping takes none of dima's marks or herdr rows, which wait for a real turn
 - ✅ a due ping carries in what waits for the thread (FRM-729:W7, W10)
   - given 🔥 is on, the ping is due, and dima left something for the idle thread: a ticked or replayed orbit ask, a quill message ready to join, an annotation or a reaction in herdr
   - then the ping becomes a real turn whose prompt carries them as his prompt would, in the slipstream's words, and the turn takes them: his marks lock, the herdr rows read joined once it ends
   - given the engine drops or refuses that prompt, then every item it took goes back for the next turn
-  - given nothing waits, then the one-character ping goes as before
+  - given nothing waits, then the plain ping goes as before
   - decision: the turn log names it `catch-up`, not `keep-hot`, so the fleet stats count it as a real wake
   - proof: tests/step-notes.test.ts::a keep-hot ping due while his tick waits carries it in as a real turn (+ a catch-up the engine drops gives his tick back); tests/herdr-state.test.ts::a keep-hot ping due while a quill message waits carries it in, joined at its end
 - ✅ a busy session is never pinged
@@ -1108,12 +1108,14 @@ quiet by default ([test drive](../../../../../docs/test-drive/quiet-comms.md), p
   - given clio's session — the registry names it `🦉 clio`, wherever a Bash `cd` left it — and the switch on
   - decision: the registry name, never the cwd: a `cd` into `~/frame` let every ping through for an hour (clio's wisp, 17:06)
   - when any member, crow, helga or a wing sends a message
-  - then it is not queued and starts no turn, unless it opens with `[ask]` (clio's answer is needed: a dispute, a decision, a plan to greenlight), `[done]` (a job or a chunk is ready; a lane codie's bare `[done]` waits while its chunk has build steps left, a riding line that joins her next turn, FRM-727) or `[escalate]` (a roadblock climbs a rung; `[🪜 escalate]` too), an emoji before the tag included
+  - then it is not queued and starts no turn, unless it opens with `[ask]` (clio's answer is needed: a dispute, a decision, a plan to greenlight), `[hold]` (a stop, FRM-792), `[done]` (a job or a chunk is ready; a lane codie's bare `[done]` waits while its chunk has build steps left, a riding line that joins her next turn, FRM-727) or `[escalate]` (a roadblock climbs a rung; `[🪜 escalate]` too), an emoji before the tag included
   - and an `[ask]` opening a later line pushes too, a list's mark, a heading's or a bold's before it allowed, outside a fence or a quote; so does a decision that is hers in words, «a decision for you», «one ruling is yours», «decisions, yours», outside a code span, a fence, a quote, a `sw done` line and a note of crow's, with no «no», «not» or the like just before it in its clause (why `decision`), and crow's `[escalate]` right after her head; a turn-end report pushes by its head's tag and «for dima» alone; the rest of crow's notes wait
   - decision: 15 needed messages of 19–23 Nov were held for a missing or mid-line tag; 8 of them push by these words, the other 8 stay behind the door line (dima's ticks, 23 and 24 Nov, FRM-686)
   - and any other tag mid-line, a tag in another case, `[blocked]`, `final` and `round N` are held; any other session holds nothing
   - given a `[done]` from the codie a running glide card links (by the roster's lane member lookup), when its chunk (the steps around the pointer sharing its ticket) has a step left before its last, the close, then it is held, its quiet log line `held` with tag `done`, and rides, unless it names «final» outside a code span, a path and a «not» or «no» just before it; every other `[done]` pushes: the card's sixth sense's, a wing's, the designer's, starry's, crow's, and a codie's with no card or only the close left (FRM-727)
   - proof: tests/held.test.ts::a lane codie's bare [done] with a build step left is held, and the quiet log keeps its tag; ::a lane codie's bare [done] with only the close left pushes …; ::a [done] naming final pushes …; ::a lane's sixth sense's [done] pushes …; ::a wing's bare [done] pushes …; ::a designer's bare [done] pushes …; ::a «final» in a code span is no final …; tests/quiet.test.ts::a [done] that says not final, or a path with final in it, rides
+  - and `[hold]` pushes (FRM-792), on a later line under another tag too: a stop, the delivery ledger keeps its tag with its sender's lane and role, and `x lane land-on-main` waits on it until an `[answer]` reaches its sender; it has no switch of its own in 🎛️
+  - proof: tests/quiet.test.ts::the example of «hold» in the table reads as it, and pushes; `x/FTR.md` § a merge waits while a lane's message sits unread
   - and two tags ride (FRM-727): `[answer]` (an answer to her question) and `[progress]` (a status line) are kinds of `MESSAGE_KINDS` that land as waits: held, named by their kind when they go in, joining her next turn; only one that needs her (a question, a stop, crow's, a relay of dima's words) is pushed once past 2 min if she stays idle; a riding head with an `[ask]` on a later line is an ask and pushes; the sender of a riding tag reads no door telling it to resend as `[ask]`
   - proof: tests/quiet.test.ts::[answer], [progress] and a middle [done] ride, and push only when they need clio; ::the sender's line names both riding tags, and a riding tag's sender reads no door; ::a riding head with an [ask] on a later line is an ask, and pushes; tests/quiet-gate.test.ts::a riding line reads as held, no door named; tests/held.test.ts::an [answer] and a [progress] are held, and join her next turn named by their kinds; ::an [answer] asking back is pushed past 2 min, the [progress] before it riding along
   - and a message carrying «for dima», «needs dima» or «waiting on dima» as words is pushed; a path holding them, a backticked span, «nothing for dima», «not waiting on dima», «for dima's tick» and a `sw done` line never count; the lines after a `sw done` line do, and his bold, badged 🔭 name reads the same

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // a branch with no pull request, landed by fast-forward: what the plan read, then what the landing did
@@ -23,7 +24,9 @@ type branchLanding struct {
 	Waiting []string `json:"waiting,omitempty"`
 	Risky   []string `json:"risky"`
 	// the merge brake, on and lifted by dima's own operator-override
-	Brake  string  `json:"brake,omitempty"`
+	Brake string `json:"brake,omitempty"`
+	// what the merger has not read yet, and that none of it holds this lane
+	Mail   string  `json:"mail,omitempty"`
 	Undo   string  `json:"undo,omitempty"`
 	Pushed ordered `json:"pushed,omitempty"`
 
@@ -115,7 +118,23 @@ func (l *branchLanding) readBranch() (string, error) {
 	if err := l.brakeIsOff(); err != nil {
 		return "", err
 	}
+	if err := l.noMailHolds(); err != nil {
+		return "", err
+	}
 	return short(l.Sha) + ", no open pull request", l.treeIsClean()
+}
+
+// a landing typed at a terminal by hand is no thread's, so there is no mail of its own to read
+func (l *branchLanding) noMailHolds() error {
+	merger := os.Getenv("CLAUDE_CODE_SESSION_ID")
+	if merger == "" {
+		return nil
+	}
+	mail := unreadCheck(merger, strings.Join(ticketsOfPr(l.Branch, ""), ""), isMergeCheck, time.Now())
+	if l.Mail = mail.Detail; !mail.OK {
+		return refuseLanding(mail.Detail, l.again)
+	}
+	return nil
 }
 
 // has says whether the newer commit holds the older one
@@ -440,6 +459,9 @@ func (l *branchLanding) fastForward() (_ string, err error) {
 		return "", err
 	}
 	if err := l.isAsRead(); err != nil {
+		return "", err
+	}
+	if err := l.noMailHolds(); err != nil {
 		return "", err
 	}
 	// main's reflog says whose landing each step was, for the undo of a later try

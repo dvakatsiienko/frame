@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const landed = "codie/FRM-1-x"
@@ -57,6 +58,17 @@ func newLandWorld(t *testing.T, pulls string) landWorld {
 	gitT(t, w.main, "worktree", "repair", w.tree)
 	w.old, w.tip = gitT(t, w.main, "rev-parse", "main"), gitT(t, w.tree, "rev-parse", "HEAD")
 	return w
+}
+
+// FRM-792 exit 11: a branch reads the same mail as a pull request
+func TestABranchWaitsOnAnUnreadMessageOfItsLane(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	w.env = append(w.env, "CLAUDE_CODE_SESSION_ID=sid-lander", "X_EVENTS="+t.TempDir(), "X_THREADS="+filepath.Join(t.TempDir(), "threads.json"),
+		"X_DELIVERY_LEDGER="+ledgerOf(t, "sid-lander", heldLine(time.Now().UnixMilli()-60_000)))
+	if got := w.land(t); got.code != 1 || !strings.Contains(envelopeOf(got).Error, "[ask] from 🔧 codie at") || gitT(t, w.main, "rev-parse", "main") != w.old {
+		t.Errorf("exit %d, want the ask named and nothing landed:\n%s", got.code, got.stdout)
+	}
 }
 
 // dimasLogin puts a gh that gives a made-up token first on PATH, so no test sends his own to its server
