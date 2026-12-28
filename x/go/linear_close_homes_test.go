@@ -156,3 +156,15 @@ func TestACloseOpensTheNewHome(t *testing.T) {
 		})
 	}
 }
+
+// a wish outside the wish part moves like any other, and a move shown in a fence is none
+func TestClosingMovesReadsAWishOutsideItsPart(t *testing.T) {
+	t.Parallel()
+	const body = "## in scope\n\n* W3 (24 Dec, dima): the door\n\n## closing word\n\n"
+	if moved, _ := closingMoves("FRM-5", body+"* W3 moved to FRM-9\n"); len(moved) != 1 || !slices.Equal(moved[0].homes, []string{"FRM-9"}) {
+		t.Errorf("moved: %+v", moved)
+	}
+	if moved, unread := closingMoves("FRM-5", body+"```\n* W3 moved to FRM-9\n```\n"); len(moved)+len(unread) != 0 {
+		t.Errorf("in a fence: %+v %+v", moved, unread)
+	}
+}

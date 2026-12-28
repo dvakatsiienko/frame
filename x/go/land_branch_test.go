@@ -336,6 +336,16 @@ func TestLandABranchNamesWhatWaitedOnMain(t *testing.T) {
 	w.undone(t, fmt.Sprint(w.land(t, "--apply").data["undo"]), peers)
 }
 
+func TestLandABranchSendsAForkToItsOwnDoor(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "branch", "worktree-fork-1")
+	w.branch = "worktree-fork-1"
+	if got := w.land(t, "--apply"); got.code != 1 || got.next != "tree-sync.sh land" || gitT(t, w.main, "rev-parse", "main") != w.old {
+		t.Errorf("exit %d, next %q: %s", got.code, got.next, got.stdout)
+	}
+}
+
 func TestLandABranchTakesNoPullRequestFlag(t *testing.T) {
 	t.Parallel()
 	w := newLandWorld(t, `[]`)
@@ -357,6 +367,106 @@ func TestLandABranchReadsMainAgainOnceItsTurnComes(t *testing.T) {
 
 	if got.code != 1 || !strings.Contains(got.next, "git merge main, then") || originHolds(t, w.origin, "main") != w.old {
 		t.Errorf("exit %d, next %q:\n%s", got.code, got.next, got.stdout)
+	}
+}
+
+// what the lane does to its branch while the landing waits for its turn: nothing of it lands, and the refusal names it
+func TestLandABranchReadsItsOwnTipAgainInItsTurn(t *testing.T) {
+	t.Parallel()
+	seed := newLandWorld(t, `[]`)
+	for says, does := range map[string]string{
+		"holds work that is not committed: one.txt": "echo half > one.txt",
+		"moved while it waited":                     "git -c user.name=l -c user.email=l@example.com commit -q --amend --no-verify -m amended",
+		"stands unfinished":                         "GIT_SEQUENCE_EDITOR='sed -i.bak s/^pick/edit/' git -c user.name=l -c user.email=l@example.com rebase -q -i HEAD~1",
+	} {
+		t.Run(says, func(t *testing.T) {
+			w, root := newLandWorld(t, `[]`), t.TempDir()
+			write(t, filepath.Join(root, gateQueueScript), "#!/bin/sh\n(cd "+w.tree+" && "+does+") >&2\necho "+gateQueueReady+"\nread code\n")
+			w.env = append(w.env, "X_FRAME_ROOT="+root, "X_GATE_TURN=1", "GATE_QUEUE_HELD=", "X_STATE="+t.TempDir())
+
+			got := w.land(t, "--apply")
+
+			if got.code != 1 || !strings.Contains(got.stdout, says) || gitT(t, w.main, "rev-parse", "main") != seed.old || originHolds(t, w.origin, "main") != seed.old {
+				t.Errorf("exit %d:\n%s", got.code, got.stdout)
+			}
+		})
+	}
+}
+
+func TestALandedBranchWithWorkInItsTreeIsNoLandedOne(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	gitT(t, w.tree, "push", "-q", "origin", "HEAD:main")
+	w.env = append(w.env, "X_STATE="+t.TempDir())
+	write(t, filepath.Join(w.tree, "one.txt"), "half\n")
+
+	got := w.land(t, "--apply", "--tell", "a plum for dima")
+	told := xIn(t, w.main, w.env, "operator-updates")
+	if got.code != 1 || !strings.Contains(got.stdout, "holds work that is not committed: one.txt") || strings.Contains(told.stdout, "plum") {
+		t.Errorf("exit %d: %s\nhis list: %s", got.code, got.stdout, told.stdout)
+	}
+
+	gitT(t, w.tree, "checkout", "-q", "one.txt")
+	if got := w.land(t, "--apply"); got.code != 0 || got.data["decision"] != landedAlready {
+		t.Errorf("a clean tree: exit %d: %s", got.code, got.stdout)
+	}
+}
+
+// FRM-786 exit 39: the printed undo, seen by the landing, the sweep's two readers and lane landed's
+func TestALandingTakenBackIsNotLanded(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	got := w.land(t, "--apply")
+	undo, _ := got.data["undo"].(string)
+	readers := func() map[string]bool {
+		return map[string]bool{
+			"the sweep's tree":    unmergedStay(w.tree, landed, w.main) == "",
+			"the sweep's branch":  mainCarries(w.main, landed)(w.tip),
+			"an earlier commit":   mainCarries(w.main, "")(w.tip + "~1"),
+			"what main held then": !mainCarries(w.main, "")(w.old),
+		}
+	}
+	for reader, isLanded := range readers() {
+		if isLanded != (reader != "what main held then") {
+			t.Errorf("%s, landed: %v", reader, isLanded)
+		}
+	}
+	by := w.takesBack(t, undo)
+	for reader, isLanded := range readers() {
+		if isLanded {
+			t.Errorf("%s, taken back, reads as landed", reader)
+		}
+	}
+	if stay := unmergedStay(w.tree, landed, w.main); !strings.Contains(stay, short(by)) {
+		t.Errorf("the stay names no revert: %q", stay)
+	}
+	var issue landedRead
+	issue.Comments.Nodes = []landedComment{{Body: "verified: " + w.tip}}
+	if commits, line := quickMerged(w.main, "FRM-1", w.old, issue); len(commits) != 0 || line.ok || !strings.Contains(line.detail+line.fix, short(by)) {
+		t.Errorf("lane landed: %v %+v", commits, line)
+	}
+	got = w.land(t)
+	if got.code != 1 || !strings.Contains(got.stdout, short(by)) || !strings.Contains(got.next, "git revert --no-edit "+short(by)) {
+		t.Fatalf("exit %d: %s", got.code, got.stdout)
+	}
+
+	// main's commits alone come in: the work is still undone, though the branch stands on main
+	gitT(t, w.tree, "merge", "-q", "--ff-only", "origin/main")
+	if got = w.land(t); got.code != 1 || unmergedStay(w.tree, landed, w.main) == "" {
+		t.Errorf("at main's tip: exit %d: %s", got.code, got.stdout)
+	}
+
+	gitT(t, w.tree, "revert", "--no-edit", by)
+	if got = w.land(t, "--apply"); got.code != 0 || got.data["decision"] != "land" {
+		t.Fatalf("landing again: exit %d: %s", got.code, got.stdout)
+	}
+	for reader, isLanded := range readers() {
+		if isLanded != (reader != "what main held then") {
+			t.Errorf("back on main, %s, landed: %v", reader, isLanded)
+		}
+	}
+	if got = w.land(t); got.code != 0 || got.data["decision"] != landedAlready {
+		t.Errorf("landed again: exit %d: %s", got.code, got.stdout)
 	}
 }
 

@@ -173,3 +173,7 @@ recipes/*/last/
 
 # turbo-frame (FRM-740): the cache and run summaries, local only
 .turbo
+
+# his practice drawings in vellum
+vellum/playground.canvas.json
+vellum/test-dima.canvas.json

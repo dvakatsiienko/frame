@@ -13,12 +13,15 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { filesOf, REST, testTasks } from './lib/turbo-tasks.ts';
+import { MAC_ONLY_SUITE } from './lib/piece-suites.ts';
+import { testFiles } from './lib/test-files.ts';
+import { filesOf, groupsToProve, REST, testTasks } from './lib/turbo-tasks.ts';
 
 type Counts = { failed: number; passed: number; skipped: number };
 type Turbo = { tasks: Record<string, { cache?: boolean }> };
@@ -31,7 +34,12 @@ const { workspaces = [] } = JSON.parse(
   readFileSync(join(root, 'package.json'), 'utf8'),
 ) as { workspaces?: string[] };
 const testing = testTasks(root);
-const heldElsewhere = new Set([ 'gate:test-x-go', 'test:commit' ]);
+const heldElsewhere = new Set([
+  'gate:test-x-go',
+  'test:commit',
+  // no swift for the mac on GitHub's runner
+  ...(process.platform === 'darwin' ? [] : [ MAC_ONLY_SUITE ]),
+]);
 const exitOnly = new Set([ 'gate:test-hotkey-chord', 'typecheck' ]);
 const provable = (task: string) =>
   testing.has(task) ||
@@ -114,9 +122,9 @@ for (const task of tasks) {
 }
 process.exit(red ? 1 : 0);
 
-// a commit's own proof: a turbo.json or package.json change can move every task's inputs, so all of them; an added test can read a file
-// its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the piece's end: proving it would run the
-// suites at every commit again
+// a commit's own proof: the cached tasks a turbo.json or package.json change can leave short of an input, all of them where that can't be
+// told; an added test can read a file its task never declared, so the cached tasks whose inputs hold one. an edited test is left to the
+// piece's end: proving it would run the suites at every commit again
 function stagedTasks() {
   // a failed read proves nothing, so it stops the commit rather than pass it
   const git = (...args: string[]) => {
@@ -132,26 +140,72 @@ function stagedTasks() {
 
     return run.stdout.split('\n').filter(Boolean);
   };
-  if (git().some((path) => path === 'turbo.json' || path === 'package.json'))
-    return cached;
+  let inputs: Map<string, string[]> | undefined;
+  const files = (task: string) =>
+    (inputs ??= resolvedInputs(cached)).get(task) ?? [];
+  // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
+  const owned = new Set(filesOf([ ...testing.values() ].flat(), root));
+  const isConfig = git().some(
+    (path) => path === 'turbo.json' || path === 'package.json',
+  );
+  const moved = isConfig
+    ? groupsToProve(configsAt('HEAD'), configsAt(''), {
+        cached,
+        namesScript: (task, scripts) =>
+          // the rest's list is every file, so none can be missing from it
+          task !== REST &&
+          !exitOnly.has(task) &&
+          files(task).some(
+            (path) =>
+              path !== 'package.json' &&
+              !underLink(path) &&
+              holds(path, scripts),
+          ),
+        readsConfig: (task) =>
+          (task === REST
+            ? testFiles(root).filter((path) => !owned.has(path))
+            : filesOf(testing.get(task) ?? [], root)
+          ).some((path) => holds(path, [ 'turbo.json' ])),
+        testGroups: testing,
+      })
+    : [];
+  if (!moved) return cached;
   const added = git('--diff-filter=A').filter((path) =>
     /(\.test\.(ts|tsx|js)|_test\.go)$/.test(path),
   );
-  if (!added.length) return [];
-  const inputs = resolvedInputs(cached);
-  // the rest hashes every tracked file yet runs only the tests no other task names, so only such a test proves it
-  const owned = new Set(filesOf([ ...testing.values() ].flat(), root));
 
   // the typecheck hashes every tracked file, so an added test is never missing from it
   return cached.filter(
     (task) =>
-      !exitOnly.has(task) &&
-      added.some(
-        (path) =>
-          inputs.get(task)?.includes(path) &&
-          (task !== REST || !owned.has(path)),
-      ),
+      moved.includes(task) ||
+      (!exitOnly.has(task) &&
+        added.some(
+          (path) =>
+            files(task).includes(path) && (task !== REST || !owned.has(path)),
+        )),
   );
+}
+
+// a list can name a link to a folder, whose files it names too
+function holds(path: string, words: readonly string[]) {
+  const file = join(root, path);
+  if (!statSync(file, { throwIfNoEntry: false })?.isFile()) return false;
+  const text = readFileSync(file, 'utf8');
+
+  return words.some((word) => text.includes(word));
+}
+
+function configsAt(sha: string) {
+  const [ manifest, config ] = [ 'package.json', 'turbo.json' ].map((path) =>
+    spawnSync('git', [ 'show', `${ sha }:${ path }` ], {
+      cwd:      root,
+      encoding: 'utf8',
+    }),
+  );
+
+  return manifest?.status === 0 && config?.status === 0
+    ? { manifest: manifest.stdout, turbo: config.stdout }
+    : undefined;
 }
 
 function underLink(file: string) {

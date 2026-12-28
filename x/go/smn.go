@@ -170,11 +170,8 @@ func (a smnAnswers) question() string {
 const smnDefaultName = "💻 cc"
 
 func (a smnAnswers) defaultFolder() string {
-	switch {
-	case a.who == "l":
+	if a.who == "l" {
 		return "a temp folder"
-	case a.where == "h":
-		return "~/frame"
 	}
 	here, _ := os.Getwd()
 	return home(here)

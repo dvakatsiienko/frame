@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -16,6 +17,8 @@ import (
 
 const (
 	searchLimit = 20
+	// the one --since that is no time
+	sinceHandoff = "last-handoff"
 	// a hit's text without --full: what a transcript holds can be a secret, and this answer lands in another transcript
 	searchCut = 300
 )
@@ -31,8 +34,12 @@ type threadSearch struct {
 	words        string
 	who          string
 	since, until time.Time
-	limit        int
-	isFull       bool
+	// the first byte read: where the thread's last own handoff left off
+	from           int64
+	isSinceHandoff bool
+	handoff        string
+	limit          int
+	isFull         bool
 	// the longest run of letters and digits in the words, lower case: what a line's bytes must hold, however a row joins or unescapes them
 	raw []byte
 }
@@ -87,6 +94,9 @@ func threadSearchRun(r *Run, args []string, flags Flags) (any, error) {
 		r.Show(lines, 0)
 	}
 	answer := ordered{{"rows", rows}}
+	if search.isSinceHandoff {
+		answer = append(answer, kv{"handoff", search.handoff})
+	}
 	if len(files) == 1 {
 		answer = append(answer, kv{"file", files[0]})
 	}
@@ -117,7 +127,7 @@ func readThreadSearch(args []string, flags Flags, now time.Time) (threadSearch, 
 		at   *time.Time
 	}{{"since", &s.since}, {"until", &s.until}} {
 		raw, _ := flags[edge.flag].(string)
-		if raw == "" {
+		if s.isSinceHandoff = s.isSinceHandoff || edge.flag == "since" && raw == sinceHandoff; raw == "" || raw == sinceHandoff && edge.flag == "since" {
 			continue
 		}
 		at, ok := searchTime(raw, now)
@@ -153,6 +163,8 @@ func readThreadSearch(args []string, flags Flags, now time.Time) (threadSearch, 
 		return s, nil, usageFail("the words searched are one quoted argument", verb+" --help")
 	case isAll && (len(words) == 0 || strings.TrimSpace(words[0]) == ""):
 		return s, nil, usageFail("--all needs a word to search for", verb+" --help")
+	case isAll && s.isSinceHandoff:
+		return s, nil, usageFail("--since "+sinceHandoff+" is one thread's own, never every thread's", verb+" --help")
 	case isAll && s.isFull:
 		return s, nil, usageFail("--full prints one thread's lines whole, never every thread's", verb+" --help")
 	}
@@ -168,7 +180,24 @@ func readThreadSearch(args []string, flags Flags, now time.Time) (threadSearch, 
 		return s, sessionFiles(s.since), nil
 	}
 	file, err := threadTranscript(args[0], now)
+	if err == nil && s.isSinceHandoff {
+		err = s.fromHandoff(file)
+	}
 	return s, []string{file}, err
+}
+
+// fromHandoff starts the search where the thread's last own handoff left off; a thread that wrote none is read from its start
+func (s *threadSearch) fromHandoff(file string) error {
+	mark, err := readHandoffMark(strings.TrimSuffix(filepath.Base(file), ".jsonl"))
+	if err != nil {
+		return &Fail{Msg: "where its last handoff left off does not read: " + err.Error(), Next: "ls -la " + quote(handoffMarksDir())}
+	}
+	if _, err := os.Stat(file); err != nil {
+		return &Fail{Msg: err.Error(), Next: "x thread list"}
+	}
+	s.from, s.since = mark.start(file)
+	s.handoff = mark.Handoff
+	return nil
 }
 
 // searchTime also reads a bare clock time, the last one of it: what a person has when they look for something said
@@ -229,7 +258,11 @@ func threadTranscript(key string, now time.Time) (string, error) {
 // the newest hits of one file, newest first, and how many there are; with no words it stops once it holds the limit. seen holds every row
 // a search took, by its block and by its moment: a forked thread carries its parent's lines
 func (s threadSearch) in(file string, seen map[string]bool) (hits []saidRow, found int, err error) {
-	err = linesBackward(file, func(line []byte) bool {
+	info, err := os.Stat(file)
+	if err != nil {
+		return nil, 0, err
+	}
+	err = linesBackward(file, s.from, info.Size(), func(line []byte) bool {
 		if !s.mayHold(line) {
 			return true
 		}

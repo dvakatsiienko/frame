@@ -1,0 +1,20 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r .transcript_path | xargs -I{} bun run --cwd /Users/dima/frame --silent crow:wake --transcript {}",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "bun run --cwd /Users/dima/frame --silent crow:unvetted",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

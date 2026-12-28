@@ -222,7 +222,7 @@ export function liveThreads(): LiveThread[] {
   }
 }
 
-// a codie whose cwd is ~/frame/_clio fires clio's Stop hook too; only a clio's own thread wakes crow, main or any wing,
+// a codie whose cwd is ~/frame/_clio fires clio's Stop hook too; only a coordinator's own thread wakes crow, main, any wing or tilde,
 // read from its thread record: a fork carrying main's name holds none
 export function clioThreadOf(
   transcriptPath: string,
@@ -233,24 +233,35 @@ export function clioThreadOf(
   const name = thread?.display ?? '';
   if (thread?.role === 'wing' && thread.wing)
     return { id: `wing-${ thread.wing }`, name };
+  if (thread?.role === TILDE_THREAD) return { id: TILDE_THREAD, name };
 
   return thread?.role === 'coordinator' ? { id: MAIN_THREAD, name } : undefined;
 }
 
 export const MAIN_THREAD = 'main';
+export const TILDE_THREAD = 'tilde';
 
 // a wing's wake id ends in its number, so two threads in one minute keep two packets, and a note's id names its thread
-export const wakeSuffixOf = (threadId: string) =>
-  threadId === MAIN_THREAD ? '' : `w${ threadId.replace('wing-', '') }`;
+export function wakeSuffixOf(threadId: string) {
+  if (threadId === MAIN_THREAD) return '';
+
+  return threadId === TILDE_THREAD ? 't' : `w${ threadId.replace('wing-', '') }`;
+}
 
 export function threadOfNoteId(id: string) {
+  if (/^\d+t(?:-|$)/.test(id)) return TILDE_THREAD;
   const wing = /^\d+(?:d\d+)?w(\d+)(?:-|$)/.exec(id)?.[ 1 ];
 
   return wing ? `wing-${ wing }` : MAIN_THREAD;
 }
 
-export const threadLabel = (threadId: string) =>
-  threadId === MAIN_THREAD ? 'clio main' : `clio ${ threadId.replace('-', ' ') }`;
+export function threadLabel(threadId: string) {
+  if (threadId === TILDE_THREAD) return TILDE_THREAD;
+
+  return threadId === MAIN_THREAD
+    ? 'clio main'
+    : `clio ${ threadId.replace('-', ' ') }`;
+}
 
 export function isAlive(pid: number) {
   try {

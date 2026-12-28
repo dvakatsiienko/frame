@@ -227,6 +227,7 @@ func TestSmnReachesTheThreadThroughTheRealShell(t *testing.T) {
 	}{
 		{"cc here", []string{"k", "t", hostileName, "{world}/my dir"}, []string{"-n", hostileName, "--remote-control", hostileName}, true},
 		{"lean in herdr", []string{"l", "h", "🫧", "{world}/my dir"}, []string{"--cwd", "{world}/my dir"}, false},
+		{"cc in herdr, no folder said", []string{"k", "h", "🔥 link"}, []string{"--cwd", "{world}/repo"}, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

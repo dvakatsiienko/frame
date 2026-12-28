@@ -42,6 +42,16 @@ func (l *branchLanding) pieces() []landedPiece {
 	return pieces
 }
 
+// undoByHand names what the branch's own landings brought: a peer's commit that waited on this mac's main was there before, and stays
+func (l *branchLanding) undoByHand(pieces []landedPiece) string {
+	var shas []string
+	for _, piece := range slices.Backward(pieces) {
+		listed, _ := gitIn(l.home, "log", "--no-merges", "--format=%H", piece.tip, "--not", piece.base, "origin/main")
+		shas = append(shas, nonBlank(listed.out)...)
+	}
+	return undoneByHand + shorts(shas, " ")
+}
+
 // undo is one line for any shell, its folder aside for any clone: each piece of the landing as a single commit made on the spot,
 // reverted whole, so a conflict its merge settled, an empty commit or a fix main had anyway stop nothing. the reverts are tried on
 // trees first, and a line that would stop half-way is never given. "" when the landing changed no file
@@ -50,26 +60,23 @@ func (l *branchLanding) undo() string {
 		got, _ := gitIn(l.home, args...)
 		return got.out
 	}
-	byHand := func() string {
-		listed := say("log", "--no-merges", "--format=%h", l.Sha, "--not", l.pieces()[0].base, "origin/main")
-		return undoneByHand + strings.Join(nonBlank(listed), " ")
-	}
 	var made []string
 	left := say("rev-parse", l.Sha+"^{tree}")
 	for _, piece := range slices.Backward(l.pieces()) {
 		// what github's main held came in with the branch, and stays; the main of then, not the one of now
 		base, github := piece.base, say("merge-base", piece.tip, "origin/main")
-		parent, tree := short(base), ""
+		parent, tree, past := short(base), "", short(base)
 		switch {
 		case l.has(base, github):
 		case l.has(github, base):
-			base, parent = github, short(github)
+			base, parent, past = github, short(github), short(github)
 		default:
 			both, _ := gitIn(l.home, "merge-tree", "--write-tree", base, github)
 			if !both.ok {
-				return byHand()
+				return l.undoByHand(l.pieces())
 			}
 			parent, tree = fmt.Sprintf(`"$(git commit-tree -p %s -m main "$(git merge-tree --write-tree %s %s)")"`, short(base), short(base), short(github)), both.out
+			past += " " + short(github)
 		}
 		if tree == "" {
 			tree = say("rev-parse", base+"^{tree}")
@@ -79,10 +86,10 @@ func (l *branchLanding) undo() string {
 		}
 		reverted, _ := gitIn(l.home, "merge-tree", "--write-tree", "--merge-base="+piece.tip, left, tree)
 		if !reverted.ok || reverted.out == left {
-			return byHand()
+			return l.undoByHand(l.pieces())
 		}
 		left = reverted.out
-		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)), short(piece.tip)))
+		made = append(made, fmt.Sprintf(`"$(git commit-tree -p %s -m %s '%s^{tree}')"`, parent, quote(l.Branch+" at "+short(piece.tip)+", past "+past), short(piece.tip)))
 	}
 	if len(made) == 0 {
 		return ""

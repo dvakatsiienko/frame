@@ -9,7 +9,7 @@ Binding on every rendered element, whatever the stack; a review flags each miss.
 MDN and Material 3; `guide-react` sits on top.
 
 - **ui work in an app with impeccable wired (a `.impeccable/` dir or a `DESIGN.md`) runs through
-  impeccable, unasked**; an app without it gets one offer to set it up (`x:app-setup-essentials` step 5)
+  impeccable, unasked**; an app without it gets one offer to set it up (`x:app-essentials-setup` step 5)
 - **text ≥14px, dense data ≥12px, never below** — small AND dim is the failure pair; ≥4.5:1
   contrast for text, ≥3:1 for icons, chart marks, axis lines, focus rings
 - **`user-select: none` only on chrome** — buttons, icons, chart marks, drag handles. Values,
@@ -30,14 +30,15 @@ MDN and Material 3; `guide-react` sits on top.
   stop and arrows move inside it: build it from the base-ui composite, never hand-rolled
   `tabIndex`; positive `tabIndex` is banned. a splitter is a stop by default (arrows resize); an
   app opts out only with a reason in its verify recipe's `--deny` list
-- **every text a person reads in the app is written with `x:writing-for-humans` loaded** — a caption
-  says what to look at, never how it is computed, in one short line; «hours played against completion ·
-  log scale · mark size is the trophy count · titles with no trophy earned are hidden» was the tell
+- **a text stays only when it helps with the next step** (`x:writing-for-humans` loaded): unclear →
+  a better shape or name first, a sentence last; one state told once; «hours played against completion ·
+  log scale · mark size is the trophy count · titles with no trophy earned are hidden» was the tell. by place: under a field nothing · where his answer
+  stands one word («sent») · on hover the name and its key, no inner workings · a break stays told, short · the `?` list a word or two a key
 - **text a person may read, copy or have read aloud stays selectable** — a sentence is plain text;
   the link or drag handle is a separate, smaller target (a header line, an icon), never a wrapper
   around the words. dima selects lines to read them aloud with F4
-- **a control that opens a list gets a single-key shortcut, its hint shown on the control** like
-  its keyed siblings
+- **a key is added, moved or shown** → `x:guide-code`'s [hotkeys.md](../guide-code/references/hotkeys.md) first; a control that
+  opens a list gets a single key, its hint on the control
 - **a scroll box never clips a focus ring** — a ring on an element inside an overflow container
   is `ring-inset` / a negative `outline-offset`, or the container carries padding for it
 - **an icon-only control names itself on hover, on keyboard focus and to a screen reader** — a short
@@ -66,6 +67,11 @@ MDN and Material 3; `guide-react` sits on top.
   data) keeps its pixels and line breaks: one component, one spacing, room kept for what loads, a
   control always drawn and disabled when idle, `scrollbar-gutter:
   stable`. proof: its box reads equal in both states, at each breakpoint
+- **a refresh opens in place** — the first frame already stands where it ends, no slide; a near trip glides, a far one fades over
+- **what folds or opens shows it before the click** — the hand, a change on hover — and opens over the rest, which never moves
+- **a repeated control keeps its spot** — «edit» stands at the same place on every item, however long its text
+- **a drag begins under the pointer** — the shape's corner is the press, from the first frame; a grid is never felt
+- **two modes of one app share one frame** — header, sidebar, `?` and settings at the same place in both
 - **a stretching element fills the free width of its row** — a track, a bar, a list or a preview,
   never a fixed share, so a long label beside it leaves no half-empty strip
 - **`tabular-nums` on every numeric column**; truncated text carries the full value in a
