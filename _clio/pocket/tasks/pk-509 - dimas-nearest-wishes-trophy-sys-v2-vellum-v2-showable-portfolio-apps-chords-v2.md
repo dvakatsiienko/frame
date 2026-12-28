@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T10:00:22Z'
+updated_date: '2026-12-28T10:00:55Z'
 field_updated_at:
-  content: '2026-12-28T10:00:22.167Z'
+  content: '2026-12-28T10:00:55.897Z'
 labels:
   - m
 dependencies: []
@@ -375,4 +375,6 @@ PK-509:W205 (2026-12-28 11:50, dima, o24 steer): prioritizing from my side is no
 PK-509:W206 (2026-12-28 11:50, dima, o28 steer): let's try the small batches, and groom the other places that duplicate this habit.
 
 PK-509:W207 (2026-12-28 11:58, dima): I caught up with your pace and answered everything so far. From now on let us move structurally and solve stuff in smaller batches. I am ready to continue: what to solve next? ❓ The easy, doable stuff first; the bigger stuff, the grills and the reviews later.
+
+PK-509:W208 (2026-12-28 11:38, dima, on the two test drives due): are two due today, counting yesterday as a day of inactivity? ❓ If yes, let us solve them.
 <!-- SECTION:NOTES:END -->
