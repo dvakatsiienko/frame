@@ -168,4 +168,6 @@ PK-534:W64 (2026-12-29 00:21, dima): today you ran four optimization analyses fr
 note: the two proposed 29 Dec 00:2x: fleet weak spots, then model picks
 
 closes when: he says yes or no to the recipes review (W27, W32), and the two analyses of W64 are run
+
+PK-534:W65 (2026-12-29 00:21, dima): keep the herdr lane alive, don't stop it: I may have steers in the morning for the frosty cards and the trout looks. Make it compact and park it in keep hot mode. The bytes lane can be stopped; if I have steers there, plan them for the next bytes lane, which will be busy with trophies.
 <!-- SECTION:NOTES:END -->
