@@ -11,7 +11,12 @@ import { emoji } from './emoji-names.ts';
 import { askFields, NO_FIELDS, RETIRED_TEXT } from './orbit-ask-fields.ts';
 import { hiddenAtTake, isFixing, pastOpening } from './orbit-ask-kind.ts';
 import { askOrigin, type OriginRead } from './orbit-ask-origin.ts';
-import { oneLine, onOneLine, ORBIT_TEXT_MAX } from './util.ts';
+import {
+  oneLine,
+  onOneLine,
+  ORBIT_TEXT_MAX,
+  ORBIT_TEXT_REFUSED_PAST,
+} from './util.ts';
 
 export const ORBIT_TOOL = 'mcp__x-mod-stash__orbit';
 export const PLAN_MAX = 7;
@@ -543,7 +548,7 @@ export const tickLines = (asks: OrbitAsk[]) =>
 
 const named = (x: string) => `«${ [ ...x ].slice(0, 40).join('') }»`;
 const overCapText = (x: string) =>
-  [ ...x ].length > ORBIT_TEXT_MAX
+  [ ...x ].length > ORBIT_TEXT_REFUSED_PAST
     ? `«${ [ ...x ].slice(0, 40).join('') }…» is ${ [ ...x ].length } chars; keep it ≤${ ORBIT_TEXT_MAX }, subject first, detail he need not read in hiddenNote`
     : undefined;
 // the first text over the cap, named with its length, so the session can shorten that one

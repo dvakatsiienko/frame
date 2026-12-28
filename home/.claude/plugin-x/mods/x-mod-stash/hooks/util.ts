@@ -23,6 +23,11 @@ export const ORBIT_TEXT_MAX = 90;
 export const ORBIT_TITLE_WORDS = 7;
 export const ORBIT_TITLE_MAX = 45;
 export const ORBIT_BODY_MAX = 200;
+// a session can't count its own letters, so the caps above are asked for and only these refuse (FRM-729: 344 refusals in two
+// weeks, most 91 to 94 for 90 and about 210 for 200)
+export const ORBIT_TEXT_REFUSED_PAST = 99;
+export const ORBIT_TITLE_WORDS_REFUSED_PAST = 8;
+export const ORBIT_BODY_REFUSED_PAST = 220;
 export const oneLine = (v: unknown) =>
   typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '';
 

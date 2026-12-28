@@ -165,18 +165,18 @@ test("an agent's own orbit ops never write a tick", async ($, on) => {
   expect(writes).toEqual([]);
 });
 
-const long = 'x'.repeat(91);
+const long = 'x'.repeat(100);
 
-test('an ask text over 90 chars is refused with its length', async ($, on) => {
+test('an ask text over 99 chars is refused with its length', async ($, on) => {
   world(on);
   await start($);
   const r = await add($, [ long, 'yes' ]);
   expect((r as { deny?: string }).deny).toMatch(
-    /91 chars; keep it ≤90, subject first, detail he need not read in hiddenNote/,
+    /100 chars; keep it ≤90, subject first, detail he need not read in hiddenNote/,
   );
 });
 
-test('a follow text over 90 chars is refused', async ($, on) => {
+test('a follow text over 99 chars is refused', async ($, on) => {
   world(on);
   await start($);
   await add($, [ 'short', 'yes' ]);
@@ -186,20 +186,20 @@ test('a follow text over 90 chars is refused', async ($, on) => {
     pick: 'yes',
     text: long,
   });
-  expect((r as { deny?: string }).deny).toMatch(/orbit follow: .*91 chars/);
+  expect((r as { deny?: string }).deny).toMatch(/orbit follow: .*100 chars/);
 });
 
-test('a phase line over 90 chars is refused', async ($, on) => {
+test('a phase line over 99 chars is refused', async ($, on) => {
   world(on);
   await start($);
   const r = await orbit($, { lines: [ 'now: short', long ], op: 'plan' });
-  expect((r as { deny?: string }).deny).toMatch(/orbit plan: .*91 chars/);
+  expect((r as { deny?: string }).deny).toMatch(/orbit plan: .*100 chars/);
 });
 
-test('an ask text of exactly 90 chars is taken', async ($, on) => {
+test('an ask text of exactly 99 chars is taken', async ($, on) => {
   world(on);
   await start($);
-  const r = await add($, [ 'x'.repeat(90), 'yes' ]);
+  const r = await add($, [ 'x'.repeat(99), 'yes' ]);
   expect((r as { deny?: string }).deny).toBe(undefined);
 });
 
@@ -250,9 +250,9 @@ test('a titled ask publishes title, body and pick apart, its text the two, and t
 
 for (const [ what, fields, miss ] of [
   [
-    'an 8-word title',
-    { title: 'a b c d e f g h' },
-    '«a b c d e f g h»: title is 8 words, keep ≤7',
+    'a 9-word title',
+    { title: 'a b c d e f g h i' },
+    '«a b c d e f g h i»: title is 9 words, keep ≤7',
   ],
   [
     'a 46-char title',
@@ -262,9 +262,9 @@ for (const [ what, fields, miss ] of [
   [ 'no body', { body: undefined }, 'log or not»: body is missing' ],
   [ 'a blank body', { body: ' \n ' }, 'log or not»: body is missing' ],
   [
-    'a 201-char body',
-    { body: 'b'.repeat(201) },
-    'log or not»: body is 201 chars, keep it ≤200',
+    'a 221-char body',
+    { body: 'b'.repeat(221) },
+    'log or not»: body is 221 chars, keep it ≤200',
   ],
   [
     'no title',
@@ -285,8 +285,8 @@ for (const [ what, fields, miss ] of [
   ],
   [
     'two misses',
-    { body: '', title: 'a b c d e f g h' },
-    'title is 8 words, keep ≤7; body is missing',
+    { body: '', title: 'a b c d e f g h i' },
+    'title is 9 words, keep ≤7; body is missing',
   ],
   // a security read, 25 Nov: a title herdr cuts could hide the command his tick opens
   [
@@ -295,9 +295,9 @@ for (const [ what, fields, miss ] of [
     'title holds a backtick: a command goes in the pick',
   ],
   [
-    'an 8-word title past its kind',
-    { title: 'look: a b c d e f g h' },
-    'title is 8 words, keep ≤7',
+    'a 9-word title past its kind',
+    { title: 'look: a b c d e f g h i' },
+    'title is 9 words, keep ≤7',
   ],
 ] as const)
   test(`an ask with ${ what } is refused whole in one line, as a follow is`, () => {
@@ -323,13 +323,13 @@ for (const [ what, fields, miss ] of [
 
 for (const [ what, fields ] of [
   [
-    '7 words past ⚠️, an emoji and a tag',
-    { title: '⚠️ 🧩 [mods] a b c d e f g' },
+    '8 words past ⚠️, an emoji and a tag',
+    { title: '⚠️ 🧩 [mods] a b c d e f g h' },
   ],
   [ '45 chars past a tag', { title: `[mods] ${ 'x'.repeat(45) }` }],
   [ '45 chars past its kind', { title: `test: ${ 'x'.repeat(45) }` }],
-  [ 'a 200-char body', { body: '🧩'.repeat(200) }],
-  [ 'a text beside its title', { text: 'x'.repeat(91) }],
+  [ 'a 220-char body', { body: '🧩'.repeat(220) }],
+  [ 'a text beside its title', { text: 'x'.repeat(100) }],
 ] as const)
   test(`an ask with ${ what } lands`, () => {
     const got = ran(addOf(fields));
