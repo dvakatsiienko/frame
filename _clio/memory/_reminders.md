@@ -25,7 +25,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-03
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-05
 ⏰ do the wings go for good, unused since tilde (PK-349:W3101) — due: 2027-01-05
-⏰ 🦉 speak's voice log: did Kokoro fall off since 22 Dec (FRM-774) — due: 2026-12-30
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-06
 ⏰ invent with dima, seven each: a new domain for his cv app, and one short name for the cv pdf and website (BYT-36:W133), once the lanes run — set 2026-12-23 · due: 2026-12-28
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-29
