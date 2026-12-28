@@ -55,7 +55,8 @@ const WAY_BACK_S = 12;
  * those again and no other. a herdr that only hung reads them after its next tick, so a new one ends at once while they stand, and
  * his touch's keeps them and says «now», so nobody takes the older word for its own. $1 its beat, $2 the seconds it waits, then id,
  * light, auto, soft (- for none of a light) a screen. all screens at once, each call taking 0.2 s and his touch waiting for 2 s at most; the
- * soft light first and unread, since it needs no answer of the screen and nobody moves it in the dark. a screen whose own light
+ * soft light first and unread, since it needs no answer of the screen and nobody moves it in the dark; refused, it is tried twice
+ * more once the screen's own is back. a screen whose own light
  * never reads is set once all the same: black for good is worse than a light he moved. a call that hangs is let go after 3 s. it says nothing: with herdr
  * gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
  */
@@ -76,10 +77,16 @@ own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
 [ "$wait_s" = 0 ] || [ "$(cat "$beat")" = "$own" ] || exit 0
 [ "$wait_s" = 0 ] && lit="$lit now"
 light_one() {
-  if [ "$4" != - ]; then
-    ask set --softwareBrightness="$4" --UUID="$1" >/dev/null || ask set --softwareBrightness="$4" --UUID="$1" >/dev/null
-  fi && [ "$2" = - ] && echo "$1"
-  [ "$2" = - ] && return
+  soft=ok
+  [ "$4" = - ] || ask set --softwareBrightness="$4" --UUID="$1" >/dev/null || soft=
+  [ "$2" = - ] || light_own "$1" "$2" "$3"
+  for try in 1 2; do
+    [ "$soft" ] && break
+    sleep 1; ask set --softwareBrightness="$4" --UUID="$1" >/dev/null && soft=ok
+  done
+  [ "$2" = - ] && [ "$soft" ] && echo "$1"
+}
+light_own() {
   for try in 1 2 3; do
     light=$(ask get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
     light=; sleep 1
@@ -210,6 +217,10 @@ export function createDarkScreens({
   let black = null;
   /** since when the one command of his touch lights the screens; its beat names those it lit, and tells them from a light he raised @type {number | null} */
   let lightingSince = null;
+  /** the command was asked for and no look has taken this dark as over yet: its light stays, whatever that look then reads */
+  let isLightOwed = false;
+  /** when the listener was last not heard: his ten minutes count from there, since a touch in it may be lost */
+  let unheardAt = -Infinity;
   /** the screens that read no light as this dark began, and how often they were asked since */
   let unread = { ids: /** @type {string[]} */ ([]), tries: 0 };
 
@@ -356,13 +367,17 @@ export function createDarkScreens({
   /**
    * the Mac's own screen alone has a room control, and it is black at its lowest, so it keeps no soft light
    * @param {string} id @param {number} from @param {number} [soft] the soft light to put back when it reads our zero
-   * @returns {Promise<Screen | null | undefined>} null for a zero, no light to put back; undefined when it read none
+   * @param {boolean} [isLast] asked for the last time: a soft light that still does not read is none
+   * @returns {Promise<Screen | null | undefined>} null for a zero, no light to put back; undefined when one did not read
    */
-  async function screenOf(id, from, soft = 1) {
+  async function screenOf(id, from, soft = 1, isLast = false) {
     const light = await lightOf(id);
     if (light === null) return undefined;
     const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
-    const softNow = auto.code === 0 ? null : await lightOf(id, 'software');
+    const isMacs = auto.code === 0;
+    const softNow = isMacs ? null : await lightOf(id, 'software');
+    // one failed read taken for «no soft light» only dimmed the Alienware for a whole dark
+    if (!isMacs && softNow === null && !isLast) return undefined;
     if (isZero(light))
       return softNow === null || isZero(softNow)
         ? null
@@ -434,7 +449,12 @@ export function createDarkScreens({
     const still = [];
 
     for (const id of unread.ids) {
-      const screen = await screenOf(id, dark.from);
+      const screen = await screenOf(
+        id,
+        dark.from,
+        1,
+        unread.tries === UNREAD_TRIES,
+      );
       if (screen) found.push(screen);
       if (screen === undefined) still.push(id);
     }
@@ -488,7 +508,10 @@ export function createDarkScreens({
 
   /** the light back at once by one command, asked once a dark @returns {boolean} whether it still has to say what it lit */
   function lightAtOnce() {
-    if (black) askLight(black.screens);
+    if (black) {
+      askLight(black.screens);
+      isLightOwed = true;
+    }
     black = null;
 
     return lightingSince !== null;
@@ -593,6 +616,7 @@ export function createDarkScreens({
     const at = now();
     // a touch nobody hears may be his, so no screen stays dark on it
     const touched = await touchedAt().catch(async (error) => {
+      unheardAt = at;
       if (lightAtOnce()) return null;
       const isLit =
         dark?.isLit && !(left.length && !isWithin(awayRestsFrom, at, REST_MS));
@@ -604,7 +628,8 @@ export function createDarkScreens({
     const lightsAfter = (/** @type {number} */ darkAt) =>
       isShort ? darkAt : Math.max(darkAt, from + LEAVING_MS);
     if (!dark || isOver || dark.isLit) {
-      const touchedAgo = at - touched;
+      const touchedAgo =
+        at - Math.max(touched, unheardAt <= at ? unheardAt : 0);
       // dark before 💨 takes effect he may still be here, so its seconds count from his last touch, and again once one lit the screens
       const isLeaving =
         touched <= from + LEAVING_MS &&
@@ -616,6 +641,7 @@ export function createDarkScreens({
         darkRestsFrom = now();
         const darkAt = at - WRITTEN_MS;
         black = { after: lightsAfter(darkAt), screens: [] };
+        isLightOwed = false;
         await darken(from, darkAt, left, isOver ? [] : dark?.raised);
       } else if (
         dark &&
@@ -632,10 +658,11 @@ export function createDarkScreens({
     // he is back and 💨 may well stay on: a black Mac is no way to meet him. no new way back meanwhile, or one that fails here at each
     // tick would hold off the last one too
     // a clock set back since makes each touch older than the dark
-    if (touched > lightsAfter(dark.at) || at < dark.at) {
+    if (touched > lightsAfter(dark.at) || at < dark.at || isLightOwed) {
       darkRestsFrom = 0;
       if (lightAtOnce()) return look();
       await lighten(dark, whileOn);
+      isLightOwed = false;
 
       return;
     }
@@ -674,7 +701,11 @@ export function createDarkScreens({
     async lookForTouch() {
       if (!black || isLooking) return;
       isLooking = true;
-      const touched = await touchedAt().catch(() => Infinity);
+      const touched = await touchedAt().catch(() => {
+        unheardAt = now();
+
+        return Infinity;
+      });
       isLooking = false;
       if (!black || touched <= black.after) return;
       lightAtOnce();

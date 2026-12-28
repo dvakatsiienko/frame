@@ -22,7 +22,7 @@ test('with herdr gone the last way back lights the screens itself, an older one 
   fake('sleep', 'exec /bin/sleep 0.3');
   fake(
     'betterdisplaycli',
-    `echo "$*" >> "${ log }"; case "$*" in *=hangs) exec /bin/sleep 20 ;; "get --hardwareBrightness --UUID=mute") exit 1 ;; "get --hardwareBrightness --UUID="[dw][ai]*) echo 0.0 ;; get*) echo 0.5 ;; esac`,
+    `echo "$*" >> "${ log }"; case "$*" in "set --soft"*=stubborn) echo x >> "${ log }.no"; [ "$(grep -c x "${ log }.no")" -gt 2 ] ;; *=hangs) exec /bin/sleep 20 ;; "get --hardwareBrightness --UUID=mute") exit 1 ;; "get --hardwareBrightness --UUID="[dw][ai]*) echo 0.0 ;; get*) echo 0.5 ;; esac`,
   );
   const env = { ...process.env, PATH: `${ dir }:${ process.env.PATH }` };
   const screens = [
@@ -32,6 +32,7 @@ test('with herdr gone the last way back lights the screens itself, an older one 
     { auto: false, from: 1, id: 'mute', light: 0.3 },
     { auto: false, from: 1, id: 'wide', light: 0.24, soft: 0.8 },
     { auto: false, from: 1, id: 'locked', light: null, soft: 1 },
+    { auto: false, from: 1, id: 'stubborn', light: null, soft: 0.7 },
   ];
   const older = spawn(
     '/bin/sh',
@@ -65,7 +66,9 @@ test('with herdr gone the last way back lights the screens itself, an older one 
   const askedOf = (id: string) =>
     asked.filter((line) => line.endsWith(`=${ id }`));
   expect(
-    [ 'older', 'dark', 'raised', 'mute', 'wide', 'locked' ].map(askedOf),
+    [ 'older', 'dark', 'raised', 'mute', 'wide', 'locked', 'stubborn' ].map(
+      askedOf,
+    ),
   ).toEqual([
     [],
     [
@@ -84,6 +87,7 @@ test('with herdr gone the last way back lights the screens itself, an older one 
       'set --hardwareBrightness=0.24 --UUID=wide',
     ],
     [ 'set --softwareBrightness=1 --UUID=locked' ],
+    Array(3).fill('set --softwareBrightness=0.7 --UUID=stubborn'),
   ]);
   // the screens are lit side by side, so which is named first is chance
   const lit = readFileSync(beat, 'utf8');
@@ -92,12 +96,13 @@ test('with herdr gone the last way back lights the screens itself, an older one 
     'lit',
     'locked',
     'mute',
+    'stubborn',
     'wide',
   ]);
   // herdr only hung: neither its next tick nor his touch takes the names away before they are read
   const written = statSync(beat).mtimeMs;
-  spawnSync('/bin/sh', wayBackArgs(beat, [], 12), { env });
+  spawnSync('/bin/sh', wayBackArgs(beat, [], 12), { env, timeout: 10_000 });
   expect(statSync(beat).mtimeMs).toBe(written);
-  spawnSync('/bin/sh', wayBackArgs(beat, [], 0), { env });
+  spawnSync('/bin/sh', wayBackArgs(beat, [], 0), { env, timeout: 10_000 });
   expect(readFileSync(beat, 'utf8')).toBe(`${ lit.trim() } now\n`);
 });

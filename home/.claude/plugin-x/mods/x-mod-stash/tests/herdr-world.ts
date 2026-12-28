@@ -33,7 +33,11 @@ export async function session(
   const midway: string[] = [];
   const dirs = new Set<string>();
   // his last touch of the Mac, as the key listener writes it; no file unless a row sets it
-  const mac = { touchedAt: undefined as number | undefined };
+  const mac = {
+    /** the listener's last proof, now unless a row stops it */
+    heardAt:   undefined as number | undefined,
+    touchedAt: undefined as number | undefined,
+  };
   // destinations a rename fails on, as a full or read-only shelf would
   const failMv = new Set<string>();
   // each prompt's model-only context, and each tool result's
@@ -163,7 +167,7 @@ export async function session(
     e.path.endsWith(TOUCH_FILE) && mac.touchedAt !== undefined
       ? {
           value: JSON.stringify({
-            hearsAt:   clock.now(),
+            hearsAt:   mac.heardAt ?? clock.now(),
             touchedAt: mac.touchedAt,
           }),
         }

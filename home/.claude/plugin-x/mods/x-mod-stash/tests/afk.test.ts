@@ -907,6 +907,33 @@ for (const by of [ 'clock', 'hand' ] as const)
       expect(isAfk(s)).toBe(isKept);
     });
 
+for (const [ what, heardAgo, touchedAgo, after, isKept ] of [
+  [
+    'his Enter not written yet at the first read',
+    1_000,
+    60_000,
+    'touch',
+    false,
+  ],
+  [ 'a listener that stopped 8 s before', 8_000, 11_000, 'nothing', false ],
+  [ 'a listener that stopped 2 s before', 2_000, 13_000, 'nothing', false ],
+  [ 'a proof from after the line and no touch', 3_000, 60_000, 'proof', true ],
+] as const)
+  test(`${ what } ${ isKept ? 'makes it a script’s' : 'leaves the line his' }`, async ($, on) => {
+    const s = await session($, on, { now: 60 * 60_000 });
+    afkOn(s, 'hand');
+    await s.clock.advance(31_000);
+    s.mac.heardAt = s.clock.now() - heardAgo;
+    s.mac.touchedAt = s.clock.now() - touchedAgo;
+    const said = say($, 'back');
+    await s.clock.advance(100);
+    if (after !== 'nothing') s.mac.heardAt = s.clock.now();
+    if (after === 'touch') s.mac.touchedAt = s.clock.now() - 100;
+    await s.clock.advance(6_000);
+    await said;
+    expect(isAfk(s)).toBe(isKept);
+  });
+
 test('a phone line is his with the Mac untouched: it carries his tick', async ($, on) => {
   const s = await session($, on, { now: 60 * 60_000 });
   s.mac.touchedAt = s.clock.now() - 15 * 60_000;

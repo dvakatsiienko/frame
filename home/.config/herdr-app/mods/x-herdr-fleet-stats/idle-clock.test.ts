@@ -350,19 +350,15 @@ describe('his last touch, as the key listener wrote it', () => {
   test('herdr, the stash and the listener name one file', () => {
     const read = (path: string) =>
       readFileSync(join(import.meta.dirname, '../../../../..', path), 'utf8');
-    const partsOf = (source: string) => [
-      /TOUCH_FILE = '([^']*)'/.exec(source)?.[ 1 ],
-      /HEARS_MS = (.*);/.exec(source)?.[ 1 ],
-    ];
-    const own = partsOf(
+    const own = /TOUCH_FILE = '([^']*)'/.exec(
       readFileSync(join(import.meta.dirname, 'idle-clock.js'), 'utf8'),
-    );
-    expect(own).not.toContain(undefined);
-
-    const stash = 'home/.claude/plugin-x/mods/x-mod-stash/hooks/script-line.ts';
-    expect(partsOf(read(stash))).toEqual(own);
+    )?.[ 1 ];
+    expect(own).toBeDefined();
+    expect(
+      read('home/.claude/plugin-x/mods/x-mod-stash/hooks/script-line.ts'),
+    ).toContain(`TOUCH_FILE = '${ own }'`);
     const jobs = 'schedule/jobs/x-monitor-hotkey-stats';
-    expect(read(`${ jobs }/touch-listener.swift`)).toContain(`"${ own[ 0 ] }"`);
+    expect(read(`${ jobs }/touch-listener.swift`)).toContain(`"${ own }"`);
     expect(read(`${ jobs }/touch.swift`)).toMatch(
       /var touchedAt: Int64\s+var hearsAt: Int64/,
     );

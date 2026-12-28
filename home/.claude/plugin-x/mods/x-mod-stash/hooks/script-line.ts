@@ -10,34 +10,39 @@ export const isHcLine = (text: string) => /^\s*<hc from="/.test(text);
 // program posts left out, and when it last heard at all: an old `hearsAt` is a listener down or deaf, never him away. herdr's idle
 // clock reads the same file, its test holds the two alike
 export const TOUCH_FILE = '.local/state/x-monitor-hotkey-stats/last-touch.json';
-const HEARS_MS = 15_000;
+// the listener proves at least every 3.5 s that it hears; an older proof is one down or deaf, never him away
+const HEARS_MS = 5_000;
 // his Enter is the touch that sends a line, so one this old sent nothing
 const TOUCH_MS = 10_000;
 // the listener writes twice a second, so the Enter that sent this line may not stand there yet
 const WRITTEN_MS = 800;
-// undefined: the listener does not hear, so nobody knows
-async function isTouchedNow($: EngineInterface, home: string) {
+async function readTouch($: EngineInterface, home: string) {
   const raw = await $.fs.read(`${ home }/${ TOUCH_FILE }`).catch(() => '');
-  const now = await $.clock.now();
+  let said: { hearsAt?: unknown; touchedAt?: unknown } | null = null;
   try {
-    const { hearsAt, touchedAt } = JSON.parse(raw) as Record<string, unknown>;
-    if (typeof hearsAt !== 'number' || typeof touchedAt !== 'number')
-      return undefined;
+    said = JSON.parse(raw);
+  } catch {}
 
-    // a time ahead of now is a clock set back
-    return Math.abs(now - hearsAt) <= HEARS_MS
-      ? Math.abs(now - touchedAt) <= TOUCH_MS
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  // no number is no time, near to nothing below
+  return {
+    hearsAt:   Number(said?.hearsAt ?? Number.NaN),
+    touchedAt: Number(said?.touchedAt ?? Number.NaN),
+  };
 }
+// undefined: nobody heard whether he touched the Mac. «not touched» needs a proof from after the line came: one that stopped just
+// before it would call his own Enter a script's. a script's line alone waits for that, 3.5 s at most
 async function isTouchedByHim($: EngineInterface, home: string) {
-  const isTouched = await isTouchedNow($, home);
-  if (isTouched !== false) return isTouched;
-  await $.clock.sleep(WRITTEN_MS);
+  const cameAt = await $.clock.now();
 
-  return await isTouchedNow($, home);
+  for (;;) {
+    const { hearsAt, touchedAt } = await readTouch($, home);
+    const now = await $.clock.now();
+    // a time ahead of now is a clock set back
+    if (!(Math.abs(now - hearsAt) <= HEARS_MS)) return undefined;
+    if (Math.abs(now - touchedAt) <= TOUCH_MS) return true;
+    if (hearsAt >= cameAt) return false;
+    await $.clock.sleep(WRITTEN_MS);
+  }
 }
 
 // a line from his phone never comes as `composer`; a listener that does not hear says nothing, and the line stays his
