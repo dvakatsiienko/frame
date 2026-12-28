@@ -436,7 +436,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
 
 - ✅ a thread's status sits in the ledge under the quill (FRM-610)
   - ⬜ given a thread working, then the ledge's blue strip down its left edge (still, as T11 draws it), what it does, its turn clock in whole minutes («<1 min», «4 min»), the band's buttons, a rule and «stop» far right (FRM-591 D)
-  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops)
+  - ⬜ given a thread idle, then the bar reads 🔭 and what it waits on, «○ Idle» with nothing (shots 2026-11-18, the quill crops); with nothing to wait on its strip is moonlight, as its antenna row's, while a wait keeps the thin grey line (FRM-808)
   - ⬜ given a thread asking him, then it reads «○ Waiting on you»; a line cut short is whole on hover
   - ⬜ given a hung thread, as antenna reads it, then the ledge says «⚠️ stuck since 14:05» with a red strip, its clock and Stop still there (FRM-750)
   - ✅ given the thread works, then its step line shimmers: a soft patch of the ledge's own ground drifts over the words alone, always left to right, a pass every 2.6 s, never the empty rest of the row; idle, or with reduce motion on in macOS, the line is still (PK-422:W3–W5, FRM-758; one way: dima, 22 Dec 11:27)
@@ -473,7 +473,7 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and the ⚙ opens the chat settings; search opens find, a second press closes it, and a press anywhere outside an open find closes it
   - and on a Terminal pane, hover adds split right, split down, zoom and close for that pane (his o2 tick)
   - and a blocked thread shows «Needs you»; a working one shows no spinner (dima, 20:56: «i already have enough spinners»)
-  - ⬜ and a thread that is done, until he looks, shows a small dot with no word
+  - ⬜ and a thread that is done, until he looks, shows a small moonlight dot with no word, its tab's colour (FRM-808)
   - ⬜ and a chat with no thread yet keeps + Files Changes, search and the way to Terminal
   - decision: no name or folder in the row: antenna and the tab already say both (dima, 8 Dec 23:32)
   - decision: built new, never copied from zoo's header (dima, 20:45); forking left out (dima: «forking … out of scope»)

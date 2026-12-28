@@ -43,7 +43,13 @@ import { groundFollow } from './ground.js';
 import { hinted } from './hint.js';
 import { itemMenu, menuHeight } from './item-menu.js';
 import { leadEmoji } from './lead-emoji.js';
-import { cornerStrip, keyHint, stateColor, stateStrip } from './parts.js';
+import {
+  cornerStrip,
+  isUnlit,
+  keyHint,
+  stateColor,
+  stateStrip,
+} from './parts.js';
 import { Picker } from './picker.js';
 import {
   ASK_CONTEXT,
@@ -93,11 +99,11 @@ function folder(cwd) {
       : cwd;
 }
 
-// The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says working, blocked or done.
-/** @param {Theme} t @param {PaneInfo | undefined} p @param {string} state */
+// The program's tile from the app's table: its color, its glyph (or logo) on it; the dot says its thread's state.
+/** @param {Theme} t @param {PaneInfo | undefined} p @param {string | null} state */
 function tile(t, p, state) {
   const g = p?.program;
-  const dot = state === 'idle' ? null : stateColor(t, state);
+  const dot = isUnlit(t, state) ? null : stateColor(t, state);
 
   return div()
     .relative()
@@ -265,7 +271,9 @@ export default class TabPills extends View {
     const pill = (c, i) => {
       const p = leadPane(all, c.id);
       const state = tabState(
-        p ? [{ address: p.terminal, status: p.status }] : [],
+        all
+          .filter((x) => x.tab === c.id)
+          .map((x) => ({ address: x.terminal, status: x.status })),
         shared(THREADS_KEY),
         /** @type {Record<string, number> | null} */ (shared(PIDS_KEY)),
         Date.now(),
