@@ -6,8 +6,10 @@ import { askKind, askWords } from './orbit-ask-kind.ts';
 import {
   oneLine,
   ORBIT_BODY_MAX,
+  ORBIT_BODY_REFUSED_PAST,
   ORBIT_TITLE_MAX,
   ORBIT_TITLE_WORDS,
+  ORBIT_TITLE_WORDS_REFUSED_PAST,
 } from './util.ts';
 
 // a picture named by its file name alone or a relative path: herdr's card finds a picture only by its absolute or ~
@@ -89,7 +91,7 @@ export function askFields(
   const chars = [ ...counted ].length;
   const misses = [
     words.length ? ('deny' in typed ? typed.deny : '') : 'title is missing',
-    isTyped && words.length > ORBIT_TITLE_WORDS
+    isTyped && words.length > ORBIT_TITLE_WORDS_REFUSED_PAST
       ? `title is ${ words.length } words, keep ≤${ ORBIT_TITLE_WORDS }`
       : '',
     isTyped && chars > ORBIT_TITLE_MAX
@@ -100,7 +102,7 @@ export function askFields(
       ? 'title holds a backtick: a command goes in the pick'
       : '',
     body ? '' : 'body is missing',
-    [ ...body ].length > ORBIT_BODY_MAX
+    [ ...body ].length > ORBIT_BODY_REFUSED_PAST
       ? `body is ${ [ ...body ].length } chars, keep it ≤${ ORBIT_BODY_MAX }`
       : '',
   ].filter(Boolean);

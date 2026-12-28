@@ -374,7 +374,8 @@ export function isNeedingClio(text: string, from = '') {
     CROW_NAME.test(from) ||
     /^\s*(?:\[\w+\][ \t]*)?crow:/u.test(text) ||
     MEMBER_STOP.test(own) ||
-    DIMA_RELAY.test(own)
+    DIMA_RELAY.test(own) ||
+    isAskingHands(own)
   );
 }
 // lane work by its words, never by its tag (FRM-729:W22): a member's round verdict, the 11:27 stall's [answer]; its sha
@@ -424,6 +425,44 @@ const isToldIn = (clause: string, words: RegExp) => {
     return isTold;
   });
 };
+// an act only the coordinator can do, asked in a status line (FRM-727:W7: 11 of a week's 19 late lines). a «please …» to
+// her and a thing named «for you» say it alone; the rest by an act of hers, unless its clause refuses it or puts it off
+const PLEASE =
+  /(?<!\bto )\bplease[, \t]+(?!(?:(?:carry|go|keep) (?:going|on)|disregard|do nothing|(?:do not|don['’]t) (?:act|answer|bother|reply|worry)|ignore|no|note)\b)\p{L}/iu;
+const FOR_YOU =
+  /(?<!\b(?:means|no|none|not|nothing)\b[^.\n]{0,60})\bfor you(?:\*\*)?:(?!\s*(?:\*\*)?\s*(?:fyi|no|none|nothing)\b)/iu;
+const HER_VERB = String.raw`(?:close|edit|merge|re-?seal|seal|sign)\b`;
+const HANDS = new RegExp(
+  [
+    String.raw`\b(?:needs?|wants?|wait(?:s|ing)? (?:for|on)|blocked on) your (?:answer|approval|close|commit|decision|edits?|go|greenlight|merge|re-?seal|seal|signature|word|yes)\b`,
+    String.raw`(?<!\b(?:thanks|thank you|again) )\bfor your (?:close|edits?|greenlight|re-?seal|seal|signature)\b`,
+    String.raw`\byours to (?:add|align|change|draw|fix|move|place|set|write|${ HER_VERB })\b`,
+    String.raw`\bthe (?:close|edit|merge|re-?seal|seal) is yours\b`,
+    String.raw`\byour (?:edit|re-?seal|seal) is (?:missing|needed|the (?:last|only))\b`,
+    String.raw`\b(?:for you to|need you to|on you to|(?:can|could|would) you|you can|you have to|you must|you need to) ${ HER_VERB }`,
+    String.raw`\b(?:one|two|three|four|five|six)\b(?:(?!\b(?:are|is|less|runs?|was|were)\b)[^\n;]){0,40}\bfor you(?=[ \t]*(?:[,.]|$))`,
+    String.raw`^\s*(?:\[\w+\]\s*)?${ HER_VERB } (?:it|them|the|this|that|exit|line|slice|step|#?\d|[a-z]{3}-\d)`,
+  ].join('|'),
+  'iu',
+);
+const REFUSED_OR_LATER =
+  /\b(?:after|already|before|cannot|if|neither|never|no|nobody|none|not|nothing|once|till|unless|until|when)\b|n['’]t\b/iu;
+const PUT_OFF =
+  /\b(?:after|already|once|till|unless|until|(?:as soon as|if|when)(?! you\b))\b/iu;
+const isAskingHands = (own: string) =>
+  PLEASE.test(own) ||
+  FOR_YOU.test(own) ||
+  own
+    .split(/(?<=[.!?;])\s+|\n+|,\s+|:\s+|\s+[—–]\s+|\s+but\s+/iu)
+    .some((clause) => {
+      const m = clause.match(HANDS);
+
+      return (
+        !!m &&
+        !REFUSED_OR_LATER.test(clause.slice(0, m.index)) &&
+        !PUT_OFF.test(clause.slice((m.index ?? 0) + m[ 0 ].length))
+      );
+    });
 // a reply that only acknowledges wakes nobody, so two coordinators never wake each other in a loop: the whole line asks
 // nothing and carries no go, so «ok, go ahead with slice C» and a «yes» answering a question both wake
 const ACK_PHRASES =

@@ -129,14 +129,7 @@ function isFixedInit(
   if (init.type === 'TaggedTemplateExpression')
     return f.textOf(init.tag) === 'String.raw';
   if (PRIMITIVES.includes(init.type)) return true;
-  // lines joined into one string
-  if (
-    init.type === 'CallExpression' &&
-    init.callee.type === 'MemberExpression' &&
-    init.callee.object.type === 'ArrayExpression' &&
-    init.callee.property.name === 'join'
-  )
-    return true;
+  if (isJoinedText(init)) return true;
   // tsc refuses a plain write to these, at any depth a literal holds; writesIn names the writes it allows
   if (init.type === 'TSAsExpression')
     return (
@@ -158,6 +151,12 @@ function isFixedInit(
     isConstRooted(init, ref)
   );
 }
+// lines joined into one string
+const isJoinedText = (n: Node) =>
+  n?.type === 'CallExpression' &&
+  n.callee.type === 'MemberExpression' &&
+  n.callee.object.type === 'ArrayExpression' &&
+  n.callee.property.name === 'join';
 const isRegex = (n: Node) =>
   (n.type === 'Literal' && Boolean(n.regex)) ||
   (n.type === 'NewExpression' && n.callee.name === 'RegExp');
@@ -167,7 +166,8 @@ function flagsOf(n: Node): string | undefined {
   const [ source, flags ] = n.arguments;
   const isText =
     (source?.type === 'Literal' && !source.regex) ||
-    /^(?:TemplateLiteral|TaggedTemplateExpression)$/.test(source?.type);
+    /^(?:TemplateLiteral|TaggedTemplateExpression)$/.test(source?.type) ||
+    isJoinedText(source);
 
   return isText ? (flags ? flags.value : '') : undefined;
 }
@@ -419,6 +419,7 @@ describe('x-mod-stash: each module variable is reset at a quit', () => {
     'const z = /a/y; const f = (s: string) => s.match(z);',
     "const z = /a/y; const f = (s: string) => s.replace(z, '');",
     "const z = new RegExp('a', FLAGS); const f = (s: string) => z.test(s);",
+    "const z = new RegExp(['a', 'b'].join('|'), 'g'); const f = (s: string) => z.test(s);",
     'const z = new RegExp(/a/g); const f = (s: string) => z.test(s);',
     'const z = { r: /a/g } as const;',
     'const z: Readonly<Record<string, RegExp>> = { r: /a/g };',
@@ -441,6 +442,7 @@ describe('x-mod-stash: each module variable is reset at a quit', () => {
     "const z = ['a', 'b'].join(' ');",
     'const z = (n: number) => n;',
     'const z = /a/;',
+    "const z = new RegExp(['a', 'b'].join('|'), 'iu');",
     "const z = /a/g; const f = (s: string) => s.replace(z, '');",
     "const z = { a: ['b'], c: { d: undefined } } as const;",
     'const z = { a: 1 } as const satisfies Record<string, number>;',

@@ -291,6 +291,27 @@ for (const [ text, from ] of [
   [ "[progress] I'm on hold until the 5h reset at 23:00", 'codie' ],
   [ '[progress] dima says to tell you the vm is down', 'codie' ],
   [ '[progress] from dima: drop slice C', 'codie' ],
+  // FRM-727:W7: an act of the coordinator's in a status line, real late lines of 21 to 28 Dec
+  [
+    '[progress] one exit line more for 8.7a, please reseal when you are at it',
+    'tilde',
+  ],
+  [ '[progress] FRM-789 part 2 is drafted for your seal, no hurry', 'tilde' ],
+  [ 'One line of vellum’s sealed 1a needs your edit; I greenlit it', 'tilde' ],
+  [ '[progress] I land it now and the close is yours.', 'tilde' ],
+  [ '2 of 3 exit lines need your edit when you have a minute', 'tilde' ],
+  [ '[progress] your seal is the last thing missing on slice B', 'tilde' ],
+  [ '[progress] reseal FRM-1, two words moved', 'tilde' ],
+  [ 'The ticket waits for your close; its spec is archived', 'tilde' ],
+  [
+    'FRM-763’s land chores are through, so you can close it: spec archived',
+    'tilde',
+  ],
+  [
+    'Four spots in pace-waker/spec.md for you, I told codie the state lines win',
+    'tilde',
+  ],
+  [ '[answer] FRM-729’s half for you: list a lane only while it runs', 'codie' ],
 ] as const)
   test(`a line that needs clio rides 2 min whatever its tag: «${ text }»`, () => {
     expect(rideWaitMs({ from, text }, [])).toBe(2 * 60_000);
@@ -304,6 +325,19 @@ for (const text of [
   'stop words in a quote: «pace stop» and «dima asked me to tell you?»',
   '`x lane push?` is mine',
   'see https://github.com/x/y/pull/3?tab=files',
+  '[progress] sealed 16:46, nothing to do',
+  '[progress] FRM-776 is resealed and closed, the edit is in',
+  '[progress] none of them needs your edit',
+  '[progress] all six apps are ready for you',
+  '[progress] for you: nothing, slice B is on plan',
+  '[progress] I told codie to please rerun the test',
+  '[progress] thanks for your seal, slice B starts',
+  '[progress] nothing for you: all six apps are ready',
+  '[progress] the ticket is yours to close once dima ticked the look',
+  '[progress] when slice B lands it comes for your seal',
+  '[progress] please ignore the red run, it was mine',
+  '[progress] codie was told «please reseal», and did',
+  '[progress] the push is out and frame is free again for you and crow',
 ])
   test(`an untagged line that needs nobody never pushes: «${ text }»`, () => {
     expect(rideWaitMs({ text }, [])).toBe(undefined);
@@ -507,11 +541,7 @@ for (const [ body, why ] of [
     expect([
       quietPush(body),
       messageKind(body),
-      rideWaitMs({ tag: 'ask', text: body }, []),
-    ]).toEqual([
-      why,
-      'ask',
-      // a held ask pushes only with a question in it; an ask that never held never waits
-      body.includes('?') ? 2 * 60_000 : undefined,
-    ]);
+      // an ask that pushes is never held, so it has no wait
+      why ? undefined : rideWaitMs({ tag: 'ask', text: body }, []),
+    ]).toEqual([ why, 'ask', undefined ]);
   });
