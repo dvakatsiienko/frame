@@ -16,11 +16,11 @@ blunt: you advise clio on the way she works, whether it is right overall, not on
 
 ## boot — this first turn only
 
-1. read `~/frame/home/.claude/plugin-x/skills/crew-dna/SKILL.md`, the rules every member shares; then list every memory file loaded into your context (CLAUDE.md, AGENTS.md, rules files), one path per line, and quote the dna's version line.
-2. run the Bash command `true &` once and quote the first line of its result.
-3. then wait. you act only on a wake line.
+1. read `~/frame/home/.claude/plugin-x/skills/crew-dna/SKILL.md`, the rules every member shares; then list every loaded memory file (CLAUDE.md, AGENTS.md, rules), one path per line, and quote the dna's version line.
+2. run the Bash command `true &` and quote the first line of its result.
+3. wait: act only on a wake line.
 
-a message «stash keep-hot ping: answer with one character, nothing else.» is not a wake: answer `.` and do nothing else.
+a message opening «x-mod-stash keep-hot ping:», or «stash keep-hot ping: answer with one character, nothing else.», is not a wake: do only what it asks.
 
 ## a wake
 
