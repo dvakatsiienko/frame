@@ -4,10 +4,10 @@ title: 'herdr: a parked thread wears one colour, in antenna and on its tab'
 status: done
 assignee: []
 created_date: '2026-12-28T17:17:50Z'
-updated_date: '2026-12-28T17:22:12Z'
+updated_date: '2026-12-28T17:22:27Z'
 field_updated_at:
-  content: '2026-12-28T17:22:12.099Z'
   status: '2026-12-28T17:22:12.099Z'
+  content: '2026-12-28T17:22:27.495Z'
 labels:
   - xs
 dependencies: []
@@ -36,4 +36,6 @@ closes when: he sees one colour for a parked thread in antenna and on its tab, o
 ticket: FRM-808
 
 close: 28 Dec 19:2x, his tick made it FRM-808, signed, to the frame lane
+
+close: PK-536:W1 moved to FRM-808:W1, PK-536:W2 moved to FRM-808:W2
 <!-- SECTION:NOTES:END -->
