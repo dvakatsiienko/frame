@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T16:40:29Z'
+updated_date: '2026-12-28T17:18:11Z'
 field_updated_at:
-  content: '2026-12-28T16:40:29.220Z'
+  content: '2026-12-28T17:18:11.794Z'
 labels:
   - s
 dependencies: []
@@ -152,4 +152,12 @@ PK-534:W56 (2026-12-28 18:39, dima): always use it for the intricate topics: you
 PK-534:W57 (2026-12-28 18:39, dima): skip it for casual research: cooking, games, or finding the best app, like an alternative to Wispr, where it likely has little.
 PK-534:W58 (2026-12-28 18:39, dima): I do not allow disabling it, and I do not allow omitting it. It is a wisp that it was missed: why, which habit drifted, and how is it done properly each time it applies? ❓ My take is the research skill, or a miss of the researcher card.
 PK-534:W59 (2026-12-28 18:39, dima): I don't mind the lanes when I play. My game takes the whole GPU, so there are some lags, not critical. Let the lanes move.
+
+PK-534:W60 (2026-12-28 19:16, dima): we have this through the auto second wind: is that what you mean? ❓ Can it be improved? ❓ I designed it in a non-enforced way on purpose.
+
+PK-534:W61 (2026-12-28 19:16, dima): we usually do not clash coders, we do the opposite.
+
+PK-534:W62 (2026-12-28 19:16, dima): I tick the night plan closer to the night, when I check in; I play now.
+
+28 Dec 18:47: W55 to W58 done and told: every research brief says papers yes or no, the runner refuses without it (81a65331). W60: the handoff details trial, a week, started
 <!-- SECTION:NOTES:END -->
