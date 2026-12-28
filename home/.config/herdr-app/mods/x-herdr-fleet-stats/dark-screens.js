@@ -50,9 +50,10 @@ const WAY_BACK_S = 12;
  * the way back with herdr gone: each tick starts one, and the last finds no newer and puts the light back itself. started with no
  * seconds to wait it is his touch's light: one command for all of it, since herdr behind a game hears of each command's end 10 s
  * and more late. it ends by itself and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens
- * those again and no other. $1 its beat, $2 the seconds it waits, then id, light, auto a screen. a call that hangs is let go after
- * 3 s, or the screens after it stayed black. it says nothing: with herdr gone nobody reads its pipes, and one word, sh's own
- * «Terminated» for that call, would end it before the light
+ * those again and no other. a herdr that only hung reads them after its next tick, so a new one ends at once while they stand, and
+ * his touch's keeps them and says «now», so nobody takes the older word for its own. $1 its beat, $2 the seconds it waits, then id,
+ * light, auto a screen. a call that hangs is let go after 3 s, or the screens after it stayed black. it says nothing: with herdr
+ * gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
  */
 const WAY_BACK = `exec >/dev/null 2>&1
 ask() {
@@ -62,9 +63,14 @@ ask() {
   kill $limit 2>/dev/null
   return $code
 }
-beat=$1; wait_s=$2; shift 2; own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
+beat=$1; wait_s=$2; shift 2; lit=$(cat "$beat")
+case "$lit" in
+  lit*) [ "$wait_s" = 0 ] || exit 0 ;;
+  *) lit=lit ;;
+esac
+own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
 [ "$wait_s" = 0 ] || [ "$(cat "$beat")" = "$own" ] || exit 0
-lit=lit
+[ "$wait_s" = 0 ] && lit="$lit now"
 while [ $# -ge 3 ]; do
   for try in 1 2 3; do
     light=$(ask get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
@@ -483,7 +489,7 @@ export function createDarkScreens({
     return Boolean(began) && now() - Number(began) * 1000 < REST_MS;
   }
 
-  /** the screens the last way back lit; null when none ended since the last zero @returns {Promise<string[] | null>} */
+  /** the screens the last way back lit, «now» among them after his touch; null when none ended since the last zero @returns {Promise<string[] | null>} */
   async function litByWayBack() {
     const [ word, ...ids ] = ((await beat.read()) ?? '').trim().split(' ');
 
@@ -494,7 +500,7 @@ export function createDarkScreens({
   async function look() {
     if (lightingSince !== null) {
       const isOn = now() - lightingSince < LIGHTING_MS;
-      if (isOn && !(await litByWayBack())) return;
+      if (isOn && !(await litByWayBack())?.includes('now')) return;
       lightingSince = null;
     }
     const { afterMs, from, isDue, isShort } = await readAfk();

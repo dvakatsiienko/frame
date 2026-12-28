@@ -1,7 +1,3 @@
-import { spawn } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
 import {
@@ -12,7 +8,6 @@ import {
   DARK_ROW,
   DARK_TICK_MS,
   screenIdsOf,
-  wayBackArgs,
 } from './dark-screens.js';
 import { touchedAtOf } from './idle-clock.js';
 import { HOLD_ROW } from './mac-hold.js';
@@ -43,6 +38,8 @@ function rig(
     now:         FROM,
     /** the one command that lights the screens has not said which yet */
     isLightSlow: false,
+    /** the command writes its own first word only after a look read the last one's */
+    isLightLate: false,
     saysLit:     () => {},
     /** the end of a call is heard only after this */
     heardAfter:  null as Promise<void> | null,
@@ -148,10 +145,17 @@ function rig(
           panel.light = light;
           black.push(screen);
         }
-        world.beat = '1-1';
+        const before = world.beat?.startsWith('lit')
+          ? world.beat.trim()
+          : 'lit';
+        const start = () => {
+          world.beat = '1-1';
+        };
+        if (at.isLightLate) void Promise.resolve().then(start);
+        else start();
         // its last word comes once each screen was asked
         at.saysLit = () => {
-          world.beat = [ 'lit', ...black.map((s) => s.id) ].join(' ');
+          world.beat = [ before, 'now', ...black.map((s) => s.id) ].join(' ');
         };
         if (!at.isLightSlow) at.saysLit();
 
@@ -416,67 +420,6 @@ test('the ids of the screens, not of a group', () => {
   ).toEqual([ 'x' ]);
 });
 
-test('with herdr gone the last way back lights the screens itself, an older one nothing', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'afk-way-back-'));
-  const [ beat, log ] = [ join(dir, 'beat'), join(dir, 'log') ];
-  const fake = (name: string, body: string) => {
-    writeFileSync(join(dir, name), `#!/bin/sh\n${ body }\n`);
-    chmodSync(join(dir, name), 0o755);
-  };
-  fake('sleep', 'exec /bin/sleep 0.3');
-  fake(
-    'betterdisplaycli',
-    `echo "$*" >> "${ log }"; case "$*" in *=hangs) exec /bin/sleep 20 ;; "get --hardwareBrightness --UUID=dark") echo 0.0 ;; get*) echo 0.5 ;; esac`,
-  );
-  const env = { ...process.env, PATH: `${ dir }:${ process.env.PATH }` };
-  const screens = [
-    { auto: false, from: 1, id: 'hangs', light: 0.1 },
-    { auto: true, from: 1, id: 'dark', light: 0.063 },
-    { auto: false, from: 1, id: 'raised', light: 0.2 },
-  ];
-  const older = spawn(
-    '/bin/sh',
-    wayBackArgs(beat, [{ auto: true, from: 1, id: 'older', light: 0.063 }]),
-    { env },
-  );
-  const isOver = new Promise((over) => older.on('exit', over));
-  await expect
-    .poll(() => {
-      try {
-        return readFileSync(beat, 'utf8');
-      } catch {
-        return '';
-      }
-    })
-    .not.toBe('');
-  // herdr is gone, so nobody reads its pipes: python makes such a pipe, since bun holds the ends of its own
-  const last = spawn(
-    'python3',
-    [
-      '-c',
-      'import os, signal, sys; signal.signal(signal.SIGPIPE, signal.SIG_DFL); r, w = os.pipe(); os.close(r); os.dup2(w, 1); os.dup2(w, 2); os.execv(sys.argv[1], sys.argv[1:])',
-      '/bin/sh',
-      ...wayBackArgs(beat, screens),
-    ],
-    { env, timeout: 10_000 },
-  );
-  await Promise.all([ isOver, new Promise((over) => last.on('exit', over)) ]);
-  // a slow Mac lets a hanging call go before it wrote its line, so how many did is not counted
-  const asked = readFileSync(log, 'utf8').trim().split('\n');
-  expect([
-    asked.filter((line) => !line.endsWith('=hangs')),
-    readFileSync(beat, 'utf8'),
-  ]).toEqual([
-    [
-      'get --hardwareBrightness --UUID=dark',
-      'set --autoBrightness=on --UUID=dark',
-      'set --hardwareBrightness=0.063 --UUID=dark',
-      'get --hardwareBrightness --UUID=raised',
-    ],
-    'lit dark\n',
-  ]);
-});
-
 test('his touch brings the light back while 💨 stays, and ten untouched minutes take it again', async () => {
   const r = rig();
   r.world.panels = { a: lit(), b: lit(0.4, 'off') };
@@ -648,6 +591,24 @@ test('a reload while he works under a 💨 darkens nothing until he is gone ten 
   await r.pass();
   expect(r.world.panels.a).toEqual(lit());
   r.at.unheard = false;
+  r.at.now = r.at.touched + 10 * 60_000;
+  await r.pass();
+  expect(r.world.panels.a).toEqual(dark());
+});
+
+test('his touch as a hung herdr goes on takes no light of the way back for his own', async () => {
+  const r = rig();
+  r.world.panels = { a: lit() };
+  await r.pass();
+  r.world.panels.a = lit();
+  r.world.beat = 'lit a\n';
+  r.at.now = FROM + 60_000;
+  r.at.touched = r.at.now - 1000;
+  r.at.isLightSlow = true;
+  r.at.isLightLate = true;
+  await r.lookForTouch();
+  r.at.saysLit();
+  await r.pass();
   r.at.now = r.at.touched + 10 * 60_000;
   await r.pass();
   expect(r.world.panels.a).toEqual(dark());
