@@ -463,6 +463,8 @@ declare module 'claude-code' {
       // working, waiting or idle and since when, as the herdr state file says it
       activity:       { since: number; state: 'working' | 'waiting' | 'idle' };
       orbit:          StashOrbit;
+      // epoch ms each background job began, by its task id, a watch by its words; the ended ones leave at the next reply
+      jobStarts:      Record<string, number>;
       // each text steer box by its key; no drawing reads it, so its writes redraw nothing
       fields:         Record<string, StashField>;
       // the fleet's live lanes as this session last read the shelf file

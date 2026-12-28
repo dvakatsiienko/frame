@@ -20,6 +20,10 @@ const FIXED = new Map([
   [ 'waker.ts · WAKER_KEYS', 'a list of keys, read alone' ],
   [ 'waker.ts · defaults', 'spread into a new object, never written' ],
   [ 'settings-store.ts · NUMBERS', 'a table of settings, read alone' ],
+  [
+    'job-starts.ts · jobStarts',
+    'a name of a value, which claude code keeps for each session',
+  ],
 ]);
 // a name not reset yet; each reset commit deletes its rows, the last empties this
 const PENDING: string[] = [];

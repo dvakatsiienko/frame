@@ -27,10 +27,11 @@ async function mainClio($: Engine, on: Parameters<typeof session>[ 1 ]) {
     stamp = s.clock.now(),
     toldRules: string[] = [],
     rows: { sid: string; state: string }[] = [],
+    rests: { lane: string }[] = [],
   ) => {
     s.files.set(
       `${ HANG_DIR }/status.json`,
-      JSON.stringify({ deliver, rows, stamp, toldRules }),
+      JSON.stringify({ deliver, rests, rows, stamp, toldRules }),
     );
     s.files.set(`${ HANG_DIR }/events.jsonl`, lines.join('\n'));
   };
@@ -122,6 +123,7 @@ test("an event for the main clio and dima's hint reach its next prompt, once", a
 for (const [ what, kind, hint, turns ] of [
   [ 'a resume-due', 'resume-due', false, 1 ],
   [ 'a parked lane', 'parked', false, 1 ],
+  [ 'a lane nobody works on', 'lane-rests', false, 1 ],
   [ 'a silent member', 'quiet', false, 1 ],
   [ 'a hung member', 'hang', false, 1 ],
   [ 'a stuck ping', 'held-ping', false, 1 ],
@@ -214,6 +216,40 @@ for (const [ what, moved, told ] of [
         told.length ? [ told.map((t) => `🩺 hang-heal: ${ t }`).join('\n') ] : [],
       ]);
     });
+
+test('a lane at rest outlives a pace park beside its member’s own line, one worked on since does not', async ($, on) => {
+  const s = await mainClio($, on);
+  seated(s);
+  const at = s.clock.now();
+  s.store.set(RUNG, { resetsAt: at + 10 * 60_000, rung: 'park-over' });
+  s.watcher(true, []);
+  await s.clock.advance(4_000);
+  const lane = (id: number, name: string) =>
+    event(id, 'clio-main', {
+      at,
+      kind: 'lane-rests',
+      lane: name,
+      sid:  'idle0001',
+      text: `${ name } stands`,
+    });
+  const lines = [
+    event(1, 'clio-main', { at, ...PARKED[ 0 ] }),
+    lane(2, 'mods'),
+    lane(3, 'cli'),
+  ];
+  const now = (rests: { lane: string }[]) =>
+    s.watcher(true, lines, undefined, standing(), [], rests);
+  now([{ lane: 'mods' }, { lane: 'cli' }]);
+  await s.clock.advance(4_000);
+  await s.clock.advance(4_000);
+  s.store.set(RUNG, { resetsAt: at, rung: 'park-over' });
+  now([{ lane: 'mods' }]);
+  await s.clock.advance(4_000);
+  await s.clock.advance(4_000);
+  expect(s.sent.filter((t) => t.startsWith('🩺'))).toEqual([
+    '🩺 hang-heal: mods idle 10 min\n🩺 hang-heal: mods stands',
+  ]);
+});
 
 test('a stuck ping wakes the main clio inside a pace park, the idle line riding along', async ($, on) => {
   const s = await mainClio($, on);

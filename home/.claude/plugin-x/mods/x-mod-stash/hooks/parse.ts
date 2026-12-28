@@ -288,10 +288,10 @@ export type BackgroundTask = {
 export function backgroundWaits(
   all: readonly BackgroundTask[] | undefined,
 ): string[] {
-  return (all ?? [])
-    .filter((t) => !isStandingWatch(t) && !t.state)
-    .map((t) => (t.name ?? t.description).trim());
+  return runningJobs(all).map((t) => (t.name ?? t.description).trim());
 }
+export const runningJobs = (all: readonly BackgroundTask[] | undefined) =>
+  (all ?? []).filter((t) => !isStandingWatch(t) && !t.state);
 
 // a fleet subagent is named by its badge and type, the way replies print a member (rules/fleet-identity.md)
 export const BADGED = [

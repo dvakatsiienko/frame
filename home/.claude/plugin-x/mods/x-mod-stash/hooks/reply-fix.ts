@@ -5,6 +5,7 @@ import type { Args, EngineInterface, Next, RenderInput } from 'claude-code';
 
 import { closeBoot } from './boot.ts';
 import { badge } from './emoji-names.ts';
+import { settleJobStarts } from './job-starts.ts';
 import type { ViewDoors } from './keep-warm.ts';
 import { isShown } from './orbit-ask-kind.ts';
 import { currentOrbit } from './orbit-store.ts';
@@ -203,6 +204,10 @@ export async function settleReply(
         | Reply
         | undefined)
     : undefined;
+  if (!turn.pinged)
+    await settleJobStarts($, listedTasks(e.background_tasks)).catch(
+      () => undefined,
+    );
   const reply: Reply | undefined = turn.pinged
     ? was && { ...was, pingedAt: await $.clock.now() }
     : {

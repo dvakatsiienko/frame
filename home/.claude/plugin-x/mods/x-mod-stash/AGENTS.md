@@ -69,6 +69,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `delivery-books.ts` — the delivery ledger
 - `emoji.ts` — reads the emoji store
 - `held.ts` — `held:<sid>`, every message held for later
+- `job-starts.ts` — when each background job began
 - `joins.ts` — dima's herdr rows joined into a turn
 - `keep-warm.ts` — 💨 afk, 🔥 keep-hot, 🍃 auto wind's read, 🔋 waker
 - `lanes-reads.ts` — 🛼 x's read of a plan's steps and a lane record, cached
@@ -82,16 +83,16 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `reaction-record.ts` — `reactions/<sid>.jsonl`, the react tools
 - `roster.ts` — the registry rows, `memberOf`, `isOpen`, `openBoard`
 - `rounds.ts` — the round count and `lane-rounds.json`
-- `session-identity.ts` — who this session is, its thread record
+- `session-identity.ts` — its id and thread record
 - `session-record.ts` — `herdr-state/<sid>.json` and `fleet.json`
 - `shelf-lock.ts` — a shared file's lock dir
 - `settings-store.ts` — every 🎛️ switch and number, herdr's rows
 - `speak.ts` — x-speak's play state
-- `store-keys.ts` — the keys more than one layer writes, each saying why
+- `store-keys.ts` — keys shared by layers, each saying why
 - `tick-reads.ts` — one read a tick
 - `turn-log.ts` — turn log rows (`shelf/events`)
 - `turn.ts` — the running turn, `startTurn`, `selfSubmit`, `isTurnBusy`
-- `usage.ts` — the 5h usage mirror, the context fill, the word count
+- `usage.ts` — 5h usage mirror, context fill, word count
 - `wind-store.ts` — `second-wind.json`
 - `wind.ts` — `wind:`, its one writer
 - `you-should-know.ts` — cc's «you should know» notes, for herdr
@@ -103,7 +104,7 @@ an owner is one store or shelf file's only writer. `../stash-map.test.ts` holds 
 - `lanes-rules.ts` — 🛼 the lane ops, a plan's steps on a card, a card's window
 - `look.ts` — the board's one palette
 - `orbit-ask-fields.ts` — an ask's title, body and text
-- `orbit-ask-kind.ts` — an ask's kind: look or test
+- `orbit-ask-kind.ts` — look or test
 - `orbit-ask-origin.ts` — its area, why and starter
 - `orbit.ts` — orbit's rules over one session's orbit
 - `parse.ts` — a reply's text rules
