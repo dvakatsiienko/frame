@@ -16,6 +16,7 @@ const at = vi.hoisted(() => ({
   pills:    [] as string[],
   ran:      [] as unknown[][],
   settings: null as string | null,
+  theme:    {} as Record<string, string>,
   shared:   new Map<string, unknown>(),
   waiting:  [] as ((cx: unknown) => void)[],
 }));
@@ -88,7 +89,7 @@ vi.mock('herdr', () => ({
       ],
     },
   ],
-  theme:       () => ({}),
+  theme:       () => at.theme,
   watchFolder: () => new Promise(() => {}),
 }));
 const { default: TabPills } = await import('./main.js');
@@ -121,6 +122,7 @@ beforeEach(() => {
   at.active = false;
   at.appHome = '/nowhere';
   at.settings = null;
+  at.theme = {};
   at.hc = null;
   at.opened.length = 0;
   at.ran.length = 0;
@@ -301,4 +303,13 @@ test.each([
 
 test('one picture alone is no logo: the drawing would change with the theme', () => {
   expect(hasBlender([ 'banner-blender-day.png', 'banner-day.svg' ])).toBe(false);
+});
+
+test('by night the bar opens with the night picture', () => {
+  at.active = true;
+  at.theme = { background: '#101418' };
+  const view = bar();
+  at.images.length = 0;
+  view.render(cx as never);
+  expect(at.images[ 0 ]).toBe('mods/x-herdr-tab-pills/banner-blender-night.png');
 });
