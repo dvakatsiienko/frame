@@ -1,20 +1,23 @@
 // x-herdr-fleet-stats: the fleet's last 24 hours in herdr's bottom band, read from `x fleet stats --json` (FRM-705). the
 // numbers, their words and the window live in stats.json alone; runner.js says when `x` runs again
 
-import { mkdir, readFile, unlink } from 'fs/promises';
+import { mkdir, readdir, readFile, unlink } from 'fs/promises';
 import { h_flex } from 'gpui-base';
 import { div, View } from 'gpui-kit';
 import {
+  agents,
   appHome,
   exec,
   home,
   layout,
   readTextFile,
+  setShared,
   theme,
   window,
   writeTextFile,
 } from 'herdr';
 
+import { ALIVE_LOOK_MS, createAliveWatch } from './alive-watch.js';
 import { clockPressLine } from './band-press.js';
 import {
   CLI_LIMIT_MS,
@@ -52,6 +55,7 @@ import {
   SETTINGS_FILE,
 } from './shelf-paths.js';
 import { json, onShelfWrite, USAGE } from './shelf.js';
+import { ALIVE_KEY, isThreadAlive } from './thread-alive.js';
 import { sans, SIZE } from './ui-type.js';
 import { createUsagePopup } from './usage-popup.js';
 
@@ -272,6 +276,22 @@ export default class FleetStats extends View {
         live = cx;
         poke();
       });
+    const sessionsDir = `${ home() }/${ SESSIONS_DIR }`;
+    const lookAlive = createAliveWatch({
+      hasAgents: () => agents().length > 0,
+      ps:        (args) => exec('env', args, { timeout: 2000 }),
+      records:   async () =>
+        Promise.all(
+          (await readdir(sessionsDir))
+            .filter((name) => name.endsWith('.json'))
+            .map((name) =>
+              readFile(`${ sessionsDir }/${ name }`, 'utf8').then(JSON.parse),
+            ),
+        ),
+      say: (isAlive) => setShared(ALIVE_KEY, isAlive),
+    });
+    onFolderChange(cx, sessionsDir, lookAlive);
+    cx.timer.every(ALIVE_LOOK_MS, lookAlive);
     onShelfWrite(cx, USAGE, (cx) =>
       cx.spawn(async (cx) => {
         this.usage = await json(USAGE);
@@ -292,10 +312,11 @@ export default class FleetStats extends View {
       };
       const clock = createIdleClock({
         afk,
-        after: (ms, run) => cx.timer.after(ms, run),
-        log:   (reason) => console.error(`${ MOD }: ${ reason }`),
-        now:   Date.now,
-        press: (on, at) =>
+        after:   (ms, run) => cx.timer.after(ms, run),
+        isAlive: isThreadAlive,
+        log:     (reason) => console.error(`${ MOD }: ${ reason }`),
+        now:     Date.now,
+        press:   (on, at) =>
           appendPress(`${ home() }/${ PRESS_DIR }`, clockPressLine(on, at)),
         rows: async () => clockRows(await json(SETTINGS())),
         touchedAt,
@@ -351,7 +372,7 @@ export default class FleetStats extends View {
     // the pace and ⏳ move by the minute with no write
     cx.timer.every(POLL_MS, (cx) => {
       live = cx;
-      poke();
+      if (isThreadAlive()) poke();
       cx.notify();
     });
   }

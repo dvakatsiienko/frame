@@ -72,13 +72,14 @@ export function pressDue(afk, rows, touchedAt, now) {
 }
 
 /**
- * @param {{ after: (ms: number, run: () => void) => void, now: () => number, afk: () => Promise<Afk | null>,
+ * @param {{ after: (ms: number, run: () => void) => void, isAlive: () => boolean, now: () => number, afk: () => Promise<Afk | null>,
  *   rows: () => Promise<Rows | null>, touchedAt: () => Promise<number>, press: (on: boolean, at: number) => Promise<unknown>,
- *   log: (reason: string) => void }} deps
+ *   log: (reason: string) => void }} deps `isAlive`: a thread is there to take a press
  */
 export function createIdleClock({
   after,
   afk,
+  isAlive,
   log,
   now,
   press,
@@ -90,10 +91,25 @@ export function createIdleClock({
   /** @type {Pressed | null} */
   let pressed = null;
   let hasLogged = false;
+  /** no thread alive, and 💨 off or its off pressed: nothing is looked at till one is */
+  let isAtRest = false;
 
   async function look() {
+    if (isAtRest) {
+      if (!isAlive()) return;
+      isAtRest = false;
+      // a new thread takes no press older than itself, so the off nobody took goes again at once
+      if (pressed) pressed.at = -Infinity;
+    }
     const [ is, set ] = await Promise.all([ afk(), rows() ]);
     if (!is || !set) return;
+    // with nobody to answer 💨 never comes by itself
+    if (!is.on && !isAlive()) {
+      isAtRest = true;
+      last = null;
+
+      return;
+    }
     if (!(is.on ? set.turnsOff : set.turnsOn)) return;
     const at = now();
     const touchedAt = await readTouch();
@@ -107,6 +123,8 @@ export function createIdleClock({
     if (on === null || !isAsking) return;
     await press(on, at);
     pressed = { afkAt: is.at, at, on, touchedAt };
+    // herdr takes this 💨 as over from here
+    isAtRest = !isAlive();
   }
   /** one press a stretch away, and one 💨's off again only once the first had its time @param {Afk} is @param {boolean} on @param {number} touchedAt @param {number} at */
   const isAsked = (is, on, touchedAt, at) =>
@@ -130,6 +148,8 @@ export function createIdleClock({
   }
 
   return {
+    /** whether it looks at nothing, so the hold and the dark screens may rest with it */
+    isAtRest:   () => isAtRest,
     /** whether it asked for this 💨 to go off, so one no thread is left to end is over all the same @param {Afk} is */
     isOffAsked: (is) => pressed?.on === false && pressed.afkAt === is.at,
     /**

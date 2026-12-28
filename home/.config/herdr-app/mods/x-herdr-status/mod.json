@@ -16,6 +16,7 @@
     "session-state.js",
     "shelf-paths.js",
     "shelf.js",
+    "thread-alive.js",
     "thread-facts.js",
     "ticks-file.js",
     "ui-type.js"

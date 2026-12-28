@@ -27,6 +27,7 @@ import {
 import { isThreadSession, pidFor } from './shown.js';
 import { sideNotesOf } from './side-notes.js';
 import { loadableSkills } from './skills.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { sidOf, transcriptPath } from './thread.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -875,7 +876,7 @@ export function createThreadFeed(deps) {
      * @param {Context} cx
      */
     start(cx) {
-      cx.timer.every(SHOWN_LOOK_MS, (later) =>
+      everyWhileAlive(cx, SHOWN_LOOK_MS, (later) =>
         showThread(feed.shownAddress, later),
       );
       // a read herdr never answers is given up, or no later change would be read, in any thread

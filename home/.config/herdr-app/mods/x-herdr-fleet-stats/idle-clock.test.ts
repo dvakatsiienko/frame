@@ -23,11 +23,15 @@ function rig(
   const presses: { by: By; on: boolean }[] = [];
   const s = {
     afk:        { at: 0, by: 'hand', from: null, on: false, ...afk } as Afk,
+    isAlive:    true,
     isStashUp:  true,
     pressError: null as Error | null,
     rows:       rows as Record<string, unknown> | null,
   };
   const readTouch = vi.fn(async () => touchedAt);
+  const readRows = vi.fn(async () =>
+    clockRows(s.rows ? { rows: s.rows } : null),
+  );
   const press = (by: By, on: boolean, at = now) => {
     presses.push({ by, on });
     if (!s.isStashUp) return;
@@ -45,13 +49,14 @@ function rig(
       after: (_ms, run) => {
         due = run;
       },
-      log:   (reason) => logs.push(reason),
-      now:   () => now,
-      press: async (on, at) => {
+      isAlive: () => s.isAlive,
+      log:     (reason) => logs.push(reason),
+      now:     () => now,
+      press:   async (on, at) => {
         if (s.pressError) throw s.pressError;
         press('clock', on, at);
       },
-      rows:      async () => clockRows(s.rows ? { rows: s.rows } : null),
+      rows:      readRows,
       touchedAt: readTouch,
     }).start();
   reload();
@@ -75,7 +80,18 @@ function rig(
     now += ms;
   };
 
-  return { logs, pass, press, presses, readTouch, reload, s, sleep, touch };
+  return {
+    logs,
+    pass,
+    press,
+    presses,
+    readRows,
+    readTouch,
+    reload,
+    s,
+    sleep,
+    touch,
+  };
 }
 
 describe('💨 on by itself', () => {
@@ -307,6 +323,40 @@ test.each([
 ])('his minutes set to %s read as %i', (set, minutes) => {
   expect(clockRows({ rows: { 'stash.afk.clock.minutes': set } })?.minutes).toBe(
     minutes,
+  );
+});
+
+describe('with no thread alive', () => {
+  test('💨 stays off past his minutes, one look and no more, and comes again once one is', async () => {
+    const r = rig();
+    r.s.isAlive = false;
+    await r.pass(60 * MIN);
+    const atRest = [ r.presses.length, r.readRows.mock.calls.length ];
+    r.s.isAlive = true;
+    await r.pass(TICK_MS);
+    expect([ atRest, r.s.afk.on ]).toEqual([[ 0, 1 ], true ]);
+  });
+
+  test.each([
+    [ 'twenty minutes', 20 * MIN ],
+    [ 'seconds', 3 * TICK_MS ],
+  ])(
+    'his touch presses 💨 off once, and a thread %s later gets the press anew at once',
+    async (_name, later) => {
+      const r = rig();
+      await r.pass(11 * MIN);
+      r.s.isAlive = false;
+      r.s.isStashUp = false;
+      // on with nobody there: it still waits for his touch
+      await r.pass(20 * MIN);
+      r.touch();
+      await r.pass(later);
+      const offs = r.presses.filter((p) => !p.on).length;
+      r.s.isAlive = true;
+      r.s.isStashUp = true;
+      await r.pass(TICK_MS);
+      expect([ offs, r.s.afk.on ]).toEqual([ 1, false ]);
+    },
   );
 });
 

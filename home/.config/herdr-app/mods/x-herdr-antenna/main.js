@@ -67,6 +67,7 @@ import {
 } from './settings.js';
 import { SETTINGS_FILE, WIND_FILE } from './shelf-paths.js';
 import { createTabMember } from './tab-loop.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { freshThreads, HOT_ASK, THREADS_KEY } from './thread-facts.js';
 import { ANTENNA_SETTINGS_KEY } from './thread-keys.js';
 import {
@@ -773,7 +774,7 @@ export default class Antenna extends View {
         cx.notify();
       });
     names(cx);
-    cx.timer.every(5000, names);
+    everyWhileAlive(cx, 5000, names);
   }
 
   /** the Tab loop's turn: publish this draw's stops, take the stop it names, and keep the hold in step with focus

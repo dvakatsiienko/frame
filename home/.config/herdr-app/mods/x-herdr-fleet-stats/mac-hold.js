@@ -5,7 +5,7 @@
 import { clockRows } from './idle-clock.js';
 
 /** @typedef {import('./idle-clock.js').Afk} Afk */
-/** @typedef {Pick<ReturnType<typeof import('./idle-clock.js').createIdleClock>, 'isOffAsked' | 'isOnNear'>} Clock */
+/** @typedef {Pick<ReturnType<typeof import('./idle-clock.js').createIdleClock>, 'isAtRest' | 'isOffAsked' | 'isOnNear'>} Clock */
 /** @typedef {{ rows?: Record<string, unknown> } | null} SettingsFile */
 
 // a hold outlives two ticks, so one that could not read its files leaves no gap
@@ -39,6 +39,7 @@ export function createMacHold({ afk, clock, file, hold, isOnPower, log, now }) {
   let hasLogged = false;
 
   return async () => {
+    if (clock.isAtRest()) return;
     try {
       const [ is, set ] = await Promise.all([ afk(), file() ]);
       if (!isHoldDue(is, set, clock, now()) || !(await isOnPower())) return;

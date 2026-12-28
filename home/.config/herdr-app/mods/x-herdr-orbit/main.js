@@ -81,6 +81,7 @@ import {
 import { createSteerFiles } from './steer-files.js';
 import { createSteerBoxes } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
+import { everyWhileAlive } from './thread-alive.js';
 import {
   HOT_ASK,
   nextThreads,
@@ -400,7 +401,7 @@ export default class Deck extends View {
     this.pin = 'top';
     /** @type {import('./orbit-cards.js').CardLooks} */
     this.cards = CARD_DEFAULTS;
-    cx.timer.every(THREADS_BEAT_MS, (cx) => this.reload(cx));
+    everyWhileAlive(cx, THREADS_BEAT_MS, (cx) => this.reload(cx));
     // never in init itself: herdr runs what init queued inside the next call, another mod's, whose store and owner the
     // first read would then take for its steer boxes (kept.test.ts); a timer's call is this copy's own
     cx.timer.after(0, (cx) => {

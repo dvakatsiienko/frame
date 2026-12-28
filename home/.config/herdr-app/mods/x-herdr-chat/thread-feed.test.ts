@@ -59,6 +59,7 @@ vi.mock('gpui-base', () => ({
 }));
 vi.mock('fs/promises', () => ({ readdir: async () => [ '11.json', '22.json' ] }));
 vi.mock('herdr', () => ({
+  agents:  () => [{}],
   appHome: () => '/app',
   exec:    async (_program: string, args: string[]) => ({
     code: args[ 1 ]?.startsWith('mkdir -p')

@@ -33,6 +33,7 @@ import { readReducedMotion } from './reduced-motion.js';
 import { SESSIONS, sessions, STATES, states, TICKS } from './shelf.js';
 import { createSteerBoxes } from './steer-kit.js';
 import { createTabMember } from './tab-loop.js';
+import { everyWhileAlive } from './thread-alive.js';
 import { THREADS_BEAT_MS } from './thread-facts.js';
 import { ORDER_KEY, PIDS_KEY } from './thread-keys.js';
 import { withPending } from './ticks-file.js';
@@ -128,7 +129,7 @@ export default class Phases extends View {
     cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
     this.block = props()?.block ?? 'phases';
     this.steers.bindKeys(cx);
-    cx.timer.every(THREADS_BEAT_MS, (cx) => this.reload(cx));
+    everyWhileAlive(cx, THREADS_BEAT_MS, (cx) => this.reload(cx));
     // never in init itself: what init queues runs inside another mod's next call, under its store (the mods'
     // hazards); his plan drafts the deck kept come over once ever, before the first read makes a box: the deck's
     // store keeps them for good, so a draft sent and cleared here would come back at every load

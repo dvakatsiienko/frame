@@ -22,6 +22,7 @@ const CLOCK_ON = { 'stash.afk.clock.on': true };
 function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
   const at = {
     afk,
+    isAlive:   true,
     isUnread:  false,
     now:       FROM,
     onPress:   (_on: boolean) => {},
@@ -40,9 +41,10 @@ function rig(rows: Record<string, unknown> | null, afk: Afk | null) {
     after: (_ms, run) => {
       due = run;
     },
-    log:   () => {},
-    now:   () => at.now,
-    press: async (on) => {
+    isAlive: () => at.isAlive,
+    log:     () => {},
+    now:     () => at.now,
+    press:   async (on) => {
       at.pressed.push(on);
       at.onPress(on);
     },
@@ -125,6 +127,23 @@ test.each<[string, () => Promise<string>]>([
     ]);
   },
 );
+
+test('with no thread alive 💨 holds the Mac until its off is pressed, and nothing is held for one to come', async () => {
+  const r = rig({ ...ROW, ...CLOCK_ON }, ON);
+  r.at.isAlive = false;
+  r.at.touchedAt = FROM - MIN;
+  await r.pass(2);
+  const held = r.holds.length;
+  r.at.touchedAt = r.at.now;
+  await r.pass(1);
+  const atOff = r.holds.length;
+  await r.pass(30);
+  expect([ held > 20, r.at.pressed, r.holds.length ]).toEqual([
+    true,
+    [ false ],
+    atOff,
+  ]);
+});
 
 test('a hold ends by itself, and outlives a tick that failed', () => {
   expect(HOLD_ARGS.slice(0, 3)).toEqual([ '-d', '-i', '-t' ]);
