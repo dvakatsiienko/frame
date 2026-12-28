@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:24:53Z'
+updated_date: '2026-12-28T13:32:38Z'
 field_updated_at:
-  content: '2026-12-28T13:24:53.222Z'
+  content: '2026-12-28T13:32:38.384Z'
 labels:
   - s
 dependencies: []
@@ -102,4 +102,6 @@ PK-534:W33 (2026-12-28 15:20, dima): drop a note in the flyway or a pocket item,
 recipes, counted 28 Dec: 11 ran once, 6 twice, 5 three times or more (coordinator 10, cc mods 8, crew comms 5, adviser 3, monorepo 3); a page inside each skill was dropped as an idea, since the folder is the one list seen from outside
 
 PK-534:W34 (2026-12-28 15:22, dima, o8 steer): the junk hunt goes over the CV site and Speak; atelier, I am not sure this app is useful yet. Lost time: go.
+
+PK-534:W35 (2026-12-28 15:31, dima): I think background commits should be a general habit for everyone. How do you think? ❓ A weighted proposal please. Then go, what is next?
 <!-- SECTION:NOTES:END -->
