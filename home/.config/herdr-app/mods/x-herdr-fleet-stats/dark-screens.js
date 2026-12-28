@@ -9,8 +9,9 @@ import { isHoldDue } from './mac-hold.js';
 /** @typedef {import('./mac-hold.js').SettingsFile} SettingsFile */
 /**
  * `auto`: the room sets its light; `from`: the 💨 that darkened it; `back`: its way back has begun, `light` until its light is set
- * and `auto` with only the room control left; `shell`: the way back with herdr gone lit it, so what it reads now is his own
- * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number }} Screen
+ * and `auto` with only the room control or `soft` left; `shell`: the way back with herdr gone lit it, so what it reads now is his own
+ * `soft`: the light BetterDisplay itself takes off the picture, kept for a screen whose own lowest light is still seen
+ * @typedef {{ auto: boolean, back?: 'auto' | 'light' | 'shell', from: number, id: string, light: number, soft?: number }} Screen
  */
 /**
  * `at`: when it went dark; `isSet`: every screen of this 💨 had its zero; `isLit`: the light came back while 💨 stays, by his touch or
@@ -52,7 +53,8 @@ const WAY_BACK_S = 12;
  * and more late. it ends by itself and names in its beat file the screens it lit, so a herdr that comes back while 💨 lasts darkens
  * those again and no other. a herdr that only hung reads them after its next tick, so a new one ends at once while they stand, and
  * his touch's keeps them and says «now», so nobody takes the older word for its own. $1 its beat, $2 the seconds it waits, then id,
- * light, auto a screen. a call that hangs is let go after 3 s, or the screens after it stayed black. it says nothing: with herdr
+ * light, auto, soft (- for none) a screen. all screens at once, each call taking 0.2 s and his touch waiting for 2 s at most; the
+ * soft light first, since it needs no answer of the screen. a call that hangs is let go after 3 s. it says nothing: with herdr
  * gone nobody reads its pipes, and one word, sh's own «Terminated» for that call, would end it before the light
  */
 const WAY_BACK = `exec >/dev/null 2>&1
@@ -71,7 +73,10 @@ esac
 own=$$-$(date +%s); echo "$own" > "$beat"; sleep "$wait_s"
 [ "$wait_s" = 0 ] || [ "$(cat "$beat")" = "$own" ] || exit 0
 [ "$wait_s" = 0 ] && lit="$lit now"
-while [ $# -ge 3 ]; do
+light_one() {
+  if [ "$4" != - ]; then
+    ask set --softwareBrightness="$4" --UUID="$1" >/dev/null || ask set --softwareBrightness="$4" --UUID="$1" >/dev/null
+  fi
   for try in 1 2 3; do
     light=$(ask get --hardwareBrightness --UUID="$1") && [ -n "$light" ] && break
     sleep 1
@@ -79,12 +84,12 @@ while [ $# -ge 3 ]; do
   [ "$3" = on ] && ask set --autoBrightness=on --UUID="$1" >/dev/null
   case "$light" in 0|0.0|0.00*)
     for try in 1 2 3; do
-      ask set --hardwareBrightness="$2" --UUID="$1" >/dev/null && lit="$lit $1" && break
+      ask set --hardwareBrightness="$2" --UUID="$1" >/dev/null && echo "$1" && break
       sleep 1
     done ;;
   esac
-  shift 3
-done
+}
+for id in $(while [ $# -ge 4 ]; do light_one "$@" & shift 4; done; wait); do lit="$lit $id"; done
 echo "$lit" > "$beat"`;
 
 /** how long after his press the screens go dark; a value the row could not hold reads as its default @param {SettingsFile} file */
@@ -148,7 +153,12 @@ export const wayBackArgs = (beat, screens, waitS = WAY_BACK_S) => [
   'afk-way-back',
   beat,
   String(waitS),
-  ...screens.flatMap((s) => [ s.id, String(s.light), s.auto ? 'on' : 'off' ]),
+  ...screens.flatMap((s) => [
+    s.id,
+    String(s.light),
+    s.auto ? 'on' : 'off',
+    String(s.soft ?? '-'),
+  ]),
 ];
 
 /** the ids of the screens there now; it prints objects with a comma between, no list @param {string} said */
@@ -203,20 +213,25 @@ export function createDarkScreens({
     return stdout.trim();
   };
   const idsNow = async () => screenIdsOf(await ask([ 'get', '--identifiers' ]));
-  /** @param {string} id @returns {Promise<number | null>} null for one with no light of its own to set */
-  const lightOf = async (id) => {
+  /** @param {string} id @param {'hardware' | 'software'} [of] @returns {Promise<number | null>} null for one with no such light to set */
+  const lightOf = async (id, of = 'hardware') => {
     const { code, stdout } = await cli([
       'get',
-      '--hardwareBrightness',
+      `--${ of }Brightness`,
       `--UUID=${ id }`,
     ]);
     const light = Number.parseFloat(stdout);
 
     return code === 0 && Number.isFinite(light) ? light : null;
   };
-  /** @param {string} id @param {number} light */
-  const setLight = (id, light) =>
-    ask([ 'set', `--hardwareBrightness=${ light }`, `--UUID=${ id }` ]);
+  /** @param {string} id @param {number} light @param {'hardware' | 'software'} [of] */
+  const setLight = (id, light, of = 'hardware') =>
+    ask([ 'set', `--${ of }Brightness=${ light }`, `--UUID=${ id }` ]);
+  /** the soft light back whatever became of the screen's own, unless he moved it since @param {string} id @param {number} soft */
+  const setSoftBack = async (id, soft) => {
+    const light = await lightOf(id, 'software');
+    if (light === null || isZero(light)) await setLight(id, soft, 'software');
+  };
   /** @param {string} id @param {'off' | 'on'} to */
   const setAuto = (id, to) =>
     ask([ 'set', `--autoBrightness=${ to }`, `--UUID=${ id }` ]);
@@ -274,7 +289,14 @@ export function createDarkScreens({
     };
 
     for (const screen of dark.screens.filter((s) => there.includes(s.id))) {
+      /** @type {Screen[]} */
+      let line = [];
       try {
+        if (screen.soft !== undefined)
+          await setSoftBack(screen.id, screen.soft).catch((error) => {
+            refused.push(error);
+            line = [{ ...screen, back: 'auto' }];
+          });
         let { back } = screen;
         if (back !== 'auto') {
           const light = await lightOf(screen.id);
@@ -291,8 +313,6 @@ export function createDarkScreens({
             .write({ ...dark, raised, screens })
             .catch((error) => refused.push(error));
         }
-        /** @type {Screen[]} */
-        let line = [];
         // the room's control first: taken up again after the light, it once moved it, 0.063 to 0.416 (24 Dec)
         if (screen.auto)
           await setAuto(screen.id, 'on').catch((error) => {
@@ -320,14 +340,22 @@ export function createDarkScreens({
     return screens;
   }
 
-  /** @param {string} id @param {number} from @returns {Promise<Screen | null | undefined>} null for a zero, no light to put back; undefined when it read none */
-  async function screenOf(id, from) {
+  /**
+   * @param {string} id @param {number} from @param {number} [soft] the soft light to put back when it reads our zero
+   * @returns {Promise<Screen | null | undefined>} null for a zero, no light to put back; undefined when it read none
+   */
+  async function screenOf(id, from, soft = 1) {
     const light = await lightOf(id);
     if (light === null) return undefined;
     if (isZero(light)) return null;
     const auto = await cli([ 'get', '--autoBrightness', `--UUID=${ id }` ]);
+    const screen = { auto: auto.stdout.trim() === 'on', from, id, light };
+    // the Mac's own screen alone has a room control, and it is black at its lowest
+    if (auto.code === 0) return screen;
+    const softNow = await lightOf(id, 'software');
+    if (softNow === null) return screen;
 
-    return { auto: auto.stdout.trim() === 'on', from, id, light };
+    return { ...screen, soft: isZero(softNow) ? soft : softNow };
   }
 
   /**
@@ -345,7 +373,7 @@ export function createDarkScreens({
     for (const id of there) {
       const old = left.find((l) => l.id === id);
       if (raised.includes(id) && !old) continue;
-      const screen = await screenOf(id, from);
+      const screen = await screenOf(id, from, old?.soft);
       // back since and lit by him: today's light is the one to keep, the room's control as the old line knew it
       if (old && screen)
         left = left.map((l) =>
@@ -432,6 +460,8 @@ export function createDarkScreens({
           break;
         }
         await setLight(screen.id, 0);
+        if (black && screen.soft !== undefined)
+          await setLight(screen.id, 0, 'software');
       } catch (error) {
         refused.push(error);
       }
@@ -467,6 +497,10 @@ export function createDarkScreens({
 
     for (const id of await idsNow()) {
       try {
+        if (isZero((await lightOf(id, 'software')) ?? 1))
+          await setLight(id, 1, 'software').catch((error) =>
+            refused.push(error),
+          );
         const light = await lightOf(id);
         if (light === null) throw new Error(`${ id } reads no light`);
         if (!isZero(light)) continue;
