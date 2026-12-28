@@ -322,7 +322,7 @@ export function hints(command: string, cwd: string, ctx: Context) {
   if (
     ctx.isForeground &&
     !ctx.isCard &&
-    waitsOnAnotherJob(command, cwd) &&
+    waitsOnAnotherJob(command, all) &&
     !isForegroundOk(command)
   )
     found.add(WAIT_HINT);

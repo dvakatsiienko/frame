@@ -1,6 +1,6 @@
 import type { Segment } from '../shell.ts';
 import { parse } from '../shell.ts';
-import { commands, hasFlag, peel, testSpan } from './command.ts';
+import { type Command, peel, testSpan } from './command.ts';
 import { nestedScripts, SHELLS } from './nested.ts';
 
 // a `while`, an `until` or a counted `for` with a `break` that only looks at another job and sleeps: every command in it is on one of these lists, so a loop
@@ -47,19 +47,19 @@ function isLook(c: Peeled) {
   if (c.name === '[' || c.name === '[[' || c.name === 'test')
     return c.args.some((w) => FILE_TEST.test(w.text));
   if (c.name === 'kill') return first === '-0';
+  if (c.name === 'sed')
+    return !c.args.some((w) => /^(-[A-Za-z]*i|--in-place)/.test(w.text));
   if (c.name === 'gh')
     return first === 'api'
-      ? !hasFlag(
-          c.args,
-          [ '--method', '--field', '--raw-field', '--input' ],
-          'XfF',
+      ? !c.args.some((w) =>
+          /^(-[XfF]|--(method|field|raw-field|input)\b)/.test(w.text),
         )
       : GH_READS.test(`${ first } ${ second }`);
   if (/(^|\/)x$/.test(c.name)) return first === 'gh' && second === 'pr';
 
   return LOOKS.has(c.name);
 }
-// a loop's commands, each `$( … )` in them included; the words of a `[[ … ]]` split at its `&&` run nothing
+// a loop's commands, each `$( … )` in them included; what a `[[ … ]]` holds past its `&&` is still that test
 function loopCommands(segments: readonly Segment[]) {
   let isInTest = false;
 
@@ -67,35 +67,61 @@ function loopCommands(segments: readonly Segment[]) {
     const isTest = isInTest;
     isInTest = testSpan(s.words, isInTest);
 
-    return [ ...(isTest ? [] : [ s ]), ...s.subst ].map((x) => peel(x.words));
+    return [
+      isTest ? { ...peel([]), args: s.words, name: '[[' } : peel(s.words),
+      ...s.subst.map((x) => peel(x.words)),
+    ];
   });
 }
 const writesFile = (c: Peeled) =>
   [ ...c.writes, ...c.appends ].some((p) => p !== '/dev/null');
-const LOOP_LEADS = new Set([ '!', '{', 'do', 'else', 'then', 'time' ]);
-const loopHead = (s: Segment) =>
-  s.words.find((w) => !LOOP_LEADS.has(w.text))?.text;
-// `(( … ))` is arithmetic the parser reads as groups; one with a command in it keeps only what it compares, a clock
+// the words a compound command opens and ends with, and those that may stand before one
+const OPENS = new Set([ '{', 'for', 'if', 'until', 'while' ]);
+const CLOSES = new Set([ '}', 'done', 'fi' ]);
+const LEADS = new Set([ '!', 'do', 'else', 'then', 'time' ]);
+function leadsOf({ words }: Segment) {
+  const end = words.findIndex(
+    ({ hasQuote, text }) =>
+      hasQuote || !(OPENS.has(text) || CLOSES.has(text) || LEADS.has(text)),
+  );
+
+  return words.slice(0, end < 0 ? undefined : end).map((w) => w.text);
+}
+// the segment that ends the innermost compound still open after `from`, -1 when none is
+function closeAfter(segments: readonly Segment[], from: number) {
+  let depth = 0;
+
+  for (let i = from + 1; i < segments.length; i++)
+    for (const lead of leadsOf(segments[ i ] as Segment)) {
+      if (OPENS.has(lead)) depth++;
+      if (CLOSES.has(lead) && --depth < 0) return i;
+    }
+
+  return -1;
+}
+// `(( … ))` is arithmetic the parser reads as groups: only the `$( … )` in it run
 const ARITHMETIC = /(?<!\$)\(\((?:[^()]|\$\([^()]*\))*\)\)/g;
-// a loop in a group sent to the background holds no session
-const GROUP_BEHIND =
-  /\((?:[^()]|\([^()]*\))*\b(?:while|until|for)\b(?:[^()]|\([^()]*\))*\)\s*&(?![&>])/;
+const ranIn = (arithmetic: string) =>
+  `: ${ (arithmetic.match(/\$\([^()]*\)/g) ?? []).join(' ') }`;
+// an `&` anywhere past a point may send that point to the background with it: no hint is better than a wrong one
+const hasBehind = (rest: readonly Segment[]) => rest.some((x) => x.sep === '&');
 function hasWaitLoop(script: string) {
-  if (GROUP_BEHIND.test(script)) return false;
-  const { segments } = parse(script.replace(ARITHMETIC, ':'));
+  const { segments } = parse(script.replace(ARITHMETIC, ranIn));
 
   return segments.some((s, from) => {
-    const head = loopHead(s);
+    const head = leadsOf(s).findLast((w) => OPENS.has(w));
     if (head !== 'while' && head !== 'until' && head !== 'for') return false;
-    const end = segments.findIndex(
-      (x, i) => i > from && x.words[ 0 ]?.text === 'done',
-    );
-    if (end < 0 || segments[ end ]?.sep === '&') return false;
+    const end = closeAfter(segments, from);
+    if (end < 0 || hasBehind(segments.slice(end))) return false;
     // a `for` names what it counts, no command
     const loop = loopCommands(
       segments.slice(head === 'for' ? from + 1 : from, end),
     );
-    if (head === 'for' && !loop.some((c) => c.name === 'break')) return false;
+    if (
+      head === 'for' &&
+      !loop.some((c) => c.name === 'break' || c.name === 'exit')
+    )
+      return false;
 
     return (
       loop.some((c) => c.name === 'sleep') &&
@@ -105,14 +131,14 @@ function hasWaitLoop(script: string) {
   });
 }
 // the line's own loops, and those of a script it hands to a shell; a script file run by its path is not read
-export function waitsOnAnotherJob(command: string, cwd: string) {
+export function waitsOnAnotherJob(command: string, all: readonly Command[]) {
   if (!/\bsleep\b/.test(command) || !/\b(while|until|for)\b/.test(command))
     return false;
 
-  return [
-    command,
-    ...commands(parse(command), cwd)
-      .filter((c) => SHELLS.has(c.name))
-      .flatMap(nestedScripts),
-  ].some(hasWaitLoop);
+  // a line that sends anything behind keeps the scripts it hands to a shell unread
+  const nested = hasBehind(parse(command).segments)
+    ? []
+    : all.filter((c) => SHELLS.has(c.name)).flatMap(nestedScripts);
+
+  return [ command, ...nested ].some(hasWaitLoop);
 }
