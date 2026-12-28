@@ -81,6 +81,12 @@ kept in their own homes, on the same list:
 - **junk code** — a mess hunt, tests that never caught anything included · big · `x:review-messhunt`
 - **unused features** — what we built and nobody uses · medium · `clio:lowtide-cuts`, its deletion hunt
 
+**refresh** — a skill relearned from the outside world: `recipes/` is the list, printed oldest run first:
+
+```bash
+for r in ~/frame/recipes/refresh-*/; do echo "$(grep -ho '^- 20[0-9-]*' "$r"/log*.md | sort | tail -1 | cut -c3-) $(basename "$r")"; done | sort
+```
+
 ### every optimize run
 
 1. **the last runs first**: `_clio/checkup/optimize-log.md`, so a run never repeats what the last one settled, and its open «proven» line is filled
