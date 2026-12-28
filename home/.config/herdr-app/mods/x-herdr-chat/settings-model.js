@@ -117,6 +117,19 @@ export const pages = [
             control: {
               kind:    'choice',
               options: [
+                { label: 'blender', value: 'blender' },
+                { label: 'today', value: 'today' },
+              ],
+            },
+            default: 'blender',
+            key:     'tabs.banner',
+            title:   'logo',
+            why:     'the itrout drawing at the top left',
+          },
+          {
+            control: {
+              kind:    'choice',
+              options: [
                 { label: 'as drawn', value: 'drawn' },
                 { label: 'larger', value: 'larger' },
               ],

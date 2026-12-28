@@ -63,6 +63,11 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then a release moves the tab there (`tab.move`) and the rows settle at once; leaving the tray or Esc springs it home; a click with no drag selects the tab
   - and no tooltip shows while a pill is pressed, dragged or settling
   - not checked: a drag by his hand
+- ⬜ «logo» on x-herdr-settings' general page picks the drawing at the bar's start (FRM-807)
+  - makes: `tabs.banner` in `~/.claude/shelf/herdr-settings/settings.json`, `blender` by default
+  - when he picks blender, then the harbour drawn in Blender opens the bar, its own picture by day and by night; today brings the older drawing back at once
+  - and a stored value no choice offers, or one of the two pictures missing, shows today's drawing
+  - decision: the first Blender take, as he saw it (dima, 28 Dec: «still better than the initial drawing, because it has prettier reflections»)
 - ✅ «tab size» on x-herdr-settings' general page sets how wide the cards stand (FRM-753)
   - makes: `tabs.size` in `~/.claude/shelf/herdr-settings/settings.json`, `hug` (read «compact») by default; `wide` reads «roomy», `fill` «fill»
   - given the tab bar draws cards

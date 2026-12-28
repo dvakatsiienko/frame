@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { CARD_WIDTHS, tabSizeIn, tabStatusIn } from './tab-status.js';
+import { bannerIn, CARD_WIDTHS, tabSizeIn, tabStatusIn } from './tab-status.js';
 
 // FRM-664:W6: the top tabs' status tile shows unless he hid it in x-herdr-settings
 const file = (rows: Record<string, unknown>) => JSON.stringify({ rows, v: 1 });
@@ -39,5 +39,18 @@ describe('tab size from the settings file', () => {
       { max: 260, min: 180 },
       { max: null, min: 0 },
     ]);
+  });
+});
+
+// FRM-807: Blender's harbour stands until he picks today's drawing; anything unsure falls back to today's
+describe('the logo from the settings file', () => {
+  test('no file or no row is Blender, «today» and a value no choice offers are today', () => {
+    expect([
+      bannerIn(null),
+      bannerIn(file({ 'tabs.size': 'wide' })),
+      bannerIn(file({ 'tabs.banner': 'blender' })),
+      bannerIn(file({ 'tabs.banner': 'today' })),
+      bannerIn(file({ 'tabs.banner': 'clay' })),
+    ]).toEqual([ 'blender', 'blender', 'blender', 'today', 'today' ]);
   });
 });

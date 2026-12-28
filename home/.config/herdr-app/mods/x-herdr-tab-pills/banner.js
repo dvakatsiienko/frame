@@ -6,9 +6,20 @@ import { isDark } from './tint.js';
 
 const DIR = 'mods/x-herdr-tab-pills';
 
-/** the banner, 330 × 48, as the bar's first part @param {Record<string, string>} t */
-export function banner(t) {
-  return image(`${ DIR }/banner-${ isDark(t) ? 'night' : 'day' }.svg`)
+const BLENDER = {
+  day:   'banner-blender-day.png',
+  night: 'banner-blender-night.png',
+};
+
+/** Blender's two pictures are both there; one alone would change the drawing with the theme @param {string[]} files the mod's own */
+export const hasBlender = (files) =>
+  Object.values(BLENDER).every((name) => files.includes(name));
+
+/** the banner, 330 × 48, as the bar's first part @param {Record<string, string>} t @param {boolean} isBlender */
+export function banner(t, isBlender) {
+  const time = isDark(t) ? 'night' : 'day';
+
+  return image(`${ DIR }/${ isBlender ? BLENDER[ time ] : `banner-${ time }.svg` }`)
     .w('330px')
     .h('48px')
     .rounded_l(12)
