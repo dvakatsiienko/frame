@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T09:20:08Z'
+updated_date: '2026-12-28T09:26:16Z'
 field_updated_at:
-  content: '2026-12-28T09:20:08.156Z'
+  content: '2026-12-28T09:26:16.090Z'
 labels:
   - m
 dependencies: []
@@ -338,4 +338,20 @@ PK-509:W187 (2026-12-26 18:44, dima): heads-up: you are at 99 %, so plan the sto
 PK-509:W188 (2026-12-26 19:02, dima, on the seven names for `achievements.md`): track-record, let's have this one.
 
 kept: 2026-12-28 — his Monday plan runs from its lines, the talks of the week are here
+
+PK-509:W189 (2026-12-28 11:07, dima): start 2 lanes as planned. I put quite a lot in the inbox; I think the lanes' plan should be ok and not change with it.
+
+PK-509:W190 (2026-12-28 11:07, dima): there is quite a number of small stuff: let's solve most of it together; only the mechanical stuff that doesn't need my attention, solve yourself.
+
+PK-509:W191 (2026-12-28 11:07, dima): the cmt issue is the worst: it just moved the waiting time to GitHub, and this slows down the lanes. Let's solve it first.
+
+PK-509:W192 (2026-12-28 11:07, dima): let's maybe groom the cmt skill. Look into it with author-memory and compare it to the rest of our skills and memories system for lanes: is cmt good in this shape? ❓
+
+PK-509:W193 (2026-12-28 11:07, dima): remove the cmt and slay permission request fully. It is old: I don't run codies in this mode any more, you drive them mostly, and even when I do, I don't want those requests. Codies cmt and slay fully by themselves. Don't waste words on it, maybe just cut the restrictions.
+
+PK-509:W194 (2026-12-28 11:07, dima): any other improvements, grooms, fixes or cuts for the cmt skill? ❓
+
+PK-509:W195 (2026-12-28 11:07, dima): about the cmt waiting time: yesterday the fl codie had cmt running for about 3 minutes, waiting for GitHub CI. How to solve it? ❓ Maybe put a note right in the skill that commits that wait for something go in the background? ❓
+
+PK-509:W196 (2026-12-28 11:07, dima): my fl thread from yesterday is still parked: keep it.
 <!-- SECTION:NOTES:END -->
