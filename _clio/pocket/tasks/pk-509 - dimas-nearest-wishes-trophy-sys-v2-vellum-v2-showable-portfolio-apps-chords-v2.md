@@ -6,9 +6,9 @@ title: >-
 status: open
 assignee: []
 created_date: '2026-12-23T21:58:33Z'
-updated_date: '2026-12-28T10:00:55Z'
+updated_date: '2026-12-28T11:12:28Z'
 field_updated_at:
-  content: '2026-12-28T10:00:55.897Z'
+  content: '2026-12-28T11:12:28.489Z'
 labels:
   - m
 dependencies: []
@@ -377,4 +377,6 @@ PK-509:W206 (2026-12-28 11:50, dima, o28 steer): let's try the small batches, an
 PK-509:W207 (2026-12-28 11:58, dima): I caught up with your pace and answered everything so far. From now on let us move structurally and solve stuff in smaller batches. I am ready to continue: what to solve next? ❓ The easy, doable stuff first; the bigger stuff, the grills and the reviews later.
 
 PK-509:W208 (2026-12-28 11:38, dima, on the two test drives due): are two due today, counting yesterday as a day of inactivity? ❓ If yes, let us solve them.
+
+PK-509:W209 (2026-12-28 13:01, dima): the order of our solving pipeline: 1. all chores and tails solved fully on your side; 2. all test drives and date-gated stuff solved; 3. all my inbox asks solved; 4. all other stuff solved; 5. then only the big stuff for planning is left: first I drop a few side asks; 6. then we continue planning, and think when it's a good time for me to start Duet in design mode.
 <!-- SECTION:NOTES:END -->
