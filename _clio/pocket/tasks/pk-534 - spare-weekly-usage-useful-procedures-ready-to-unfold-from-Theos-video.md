@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T13:55:05Z'
+updated_date: '2026-12-28T14:08:38Z'
 field_updated_at:
-  content: '2026-12-28T13:55:05.904Z'
+  content: '2026-12-28T14:08:38.799Z'
 labels:
   - s
 dependencies: []
@@ -122,4 +122,12 @@ PK-534:W42 (2026-12-28 15:52, dima): maybe the five lost-time fixes can be prior
 PK-534:W43 (2026-12-28 15:52, dima): what is next, your other chores and tails? Have we solved the full inbox so far? ❓
 
 PK-534:W44 (2026-12-28 15:53, dima): Handy (https://github.com/cjpais/handy): install it for me and set it up. From what I saw, it is if not the best free alternative to Wispr. My Wispr subscription runs out tomorrow, so I look for a backup; I test drive it. Bloodshot comes after.
+
+PK-534:W45 (2026-12-28 16:07, dima): Handy: I enabled the pasting permission, and it looks OK except the audio. I wear AirPods with a YouTube video playing music in the browser: on ⌥Space the background audio pauses while I speak and resumes when I stop, and it sounds really ugly. Wispr doesn't do this. How to fix it? ❓ Is Parakeet Ultra OK? ❓
+
+PK-534:W46 (2026-12-28 16:07, dima): superwhisper is also paid, and I want a free backup. Or did something change, is it still paid? ❓
+
+PK-534:W47 (2026-12-28 16:07, dima): Bloodshot (https://youtu.be/zUuILtMaCNQ) is worth a look, only after Handy is fully solved. Blood is a hyped new agentic programming language, I am not interested in it yet. Compare Bloodshot with Blender: which is better for videos? ❓ Can it make drawings as beautiful as Blender does? ❓ With Duet I liked the Blender drawings much more than the ones drawn by code. It is nice to have, parked for when I need it: a promo video for the Speak landing, for example, or something for our other sites; maybe not my CV, I want it minimalistic.
+
+PK-534:W48 (2026-12-28 16:07, dima): Speak not today: it's fat, I'm tired, it's evening already. I plan to go AFK in about 1 hour. Solve everything pending, so you have no tails and no chores and you're clean. Then unfold the lanes plan: today they solved quite a bunch. I want to know where they are, how many lane hours they have planned, and whether they stay busy at least until tomorrow evening. ❓
 <!-- SECTION:NOTES:END -->
