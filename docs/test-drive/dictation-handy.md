@@ -40,4 +40,6 @@ dima, 28 Dec 2026: my Wispr subscription runs out tomorrow, so I look for a back
 
 - 2026-12-28 16:17, he counts from 1 to 20 while he walks from the keyboard to the kitchen and back: Wispr got all 20, Handy lost 7 to 18. cause: the recording was 33 s and only 11 s were kept, `vad_enabled` threw the quiet speech away as silence; the MacBook's mic also stood at 34 % (the kept part: mean -49 dB). fix: `vad_enabled` off, the mic at 80 %. waits for the same walk again
 
+- 2026-12-28 16:23, the same walk with `vad_enabled` off and the MacBook mic at 80 %: all 20 spoken numbers left a word, 18 right, «ten» came out as «and», «twenty» as «twelve». before: 12 lost. grade: good enough as a backup, Wispr still cleaner (20 of 20)
+
 ## verdict
