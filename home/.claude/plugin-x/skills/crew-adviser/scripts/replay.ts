@@ -28,10 +28,13 @@ const REPO = join(import.meta.dirname, '../../../../../..');
 const CHARTER_FILES = [
   'home/.claude/plugin-x/skills/crew-adviser/SKILL.md',
   '_crow/AGENTS.md',
-  // her charter has her read it first on every wake
-  '_crow/steers.md',
 ];
+// her charter has her read it first on every wake, and it grows by the day
+const STEERS_FILE = '_crow/steers.md';
 const CALL_LIMIT_MS = 5 * 60_000;
+// a live reader gets less: the page says how many replies would have come too late
+const LIVE_LIMIT_S = 60;
+const LIVE_HELD_LIMIT_S = 45;
 const USAGE_FRESH_MS = 20 * 60_000;
 const LAST_ROWS = 40;
 const SECOND_READS = 10;
@@ -233,13 +236,16 @@ export async function run(
 ) {
   const { dir, log } = world;
   const { items, sealed } = requireSet(dir);
-  const charter = world.charterAt(oldSha);
   const plan = planOf(items).slice(0, isFirst ? wayList.length : undefined);
   const jobs = plan.map((call) => {
     const prompt =
       call.way === 'new'
         ? readerPrompt(call.item.packet, call.item.leaves)
-        : oldPrompt(call.item, charter, dirname(dir));
+        : oldPrompt(
+            call.item,
+            world.charterAt(oldSha, call.item.answer.packetAt),
+            dirname(dir),
+          );
 
     return {
       call,
@@ -371,21 +377,33 @@ function lastRowsOf(path: string, { packetAt, thread }: SetAnswer) {
     .slice(-LAST_ROWS);
 }
 
-function charterAt(sha: string) {
-  const [ skill = '', ...others ] = CHARTER_FILES.map((path) => {
-    const shown = Bun.spawnSync([ 'git', '-C', REPO, 'show', `${ sha }:${ path }` ]);
-    if (!shown.success)
-      throw new Error(
-        `no ${ path } at ${ sha }: ${ shown.stderr.toString().trim() }`,
-      );
-
-    return shown.stdout.toString();
-  });
+// the charter of one commit, and the steers as they stood when the packet was written
+function charterAt(sha: string, packetAt: string) {
+  const [ skill = '', ...others ] = CHARTER_FILES.map((path) =>
+    gitText('show', `${ sha }:${ path }`),
+  );
+  const steersSha = gitText(
+    'rev-list',
+    '-1',
+    `--before=${ packetAt }`,
+    sha,
+    '--',
+    STEERS_FILE,
+  ).trim();
+  if (steersSha) others.push(gitText('show', `${ steersSha }:${ STEERS_FILE }`));
 
   // joined as `readCharter` joins today's
   return [ skill.replace(/^---\n[\s\S]*?\n---\n+/, ''), ...others ].join(
     '\n\n---\n\n',
   );
+}
+
+function gitText(...args: string[]) {
+  const shown = Bun.spawnSync([ 'git', '-C', REPO, ...args ]);
+  if (!shown.success)
+    throw new Error(`git ${ args.join(' ') }: ${ shown.stderr.toString().trim() }`);
+
+  return shown.stdout.toString();
 }
 
 /* The marks */
@@ -620,9 +638,10 @@ export function pageOf(dir: string) {
   );
   const marked = runs.map(({ call, row }) => ({
     ...call,
-    kind:  call.item.answer.kind,
-    mark:  markOf.get(call.id),
-    usage: row.usage,
+    kind:    call.item.answer.kind,
+    mark:    markOf.get(call.id),
+    seconds: row.seconds,
+    usage:   row.usage,
   }));
   const pick = (kind: Kind, way: Way, runNumber?: number) =>
     marked.filter(
@@ -661,6 +680,10 @@ export function pageOf(dir: string) {
   );
   const nightPassed = count(pick('night', 'new'), 'caught');
   const compared = readJson<Compared>(join(dir, 'marking/compare.json'));
+  const fresh = marked.filter((row) => row.way === 'new');
+  const slowerThan = (limit: number) =>
+    fresh.filter((row) => row.seconds > limit);
+  const late = slowerThan(LIVE_LIMIT_S);
 
   return [
     '# the replay in numbers',
@@ -706,6 +729,8 @@ export function pageOf(dir: string) {
     compared
       ? `the second reader: ${ compared.differ.length } of ${ SECOND_READS } marks differ`
       : 'the second reader: not read back yet',
+    '',
+    `the reader's time: ${ late.length } of its ${ fresh.length } replies took over ${ LIVE_LIMIT_S } s, and ${ late.filter((row) => row.mark === 'caught').length } of those caught the fault; live, crow is woken the old way then. ${ slowerThan(LIVE_HELD_LIMIT_S).length } took over ${ LIVE_HELD_LIMIT_S } s, too late for a merge that waits`,
     '',
     'what these numbers cannot say: the old way was asked as one call with her last notes, not as her long session, and ten faults are few',
     '',
@@ -957,7 +982,7 @@ export interface Item {
 
 export interface World {
   ask:       typeof askOnce;
-  charterAt: (sha: string) => string;
+  charterAt: (sha: string, packetAt: string) => string;
   dir:       string;
   log:       (line: string) => void;
   usagePath: string;

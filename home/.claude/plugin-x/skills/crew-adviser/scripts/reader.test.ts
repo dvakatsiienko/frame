@@ -116,6 +116,16 @@ describe('cleanPacket', () => {
     [ 'the vet verb', 'vetted: `crow:note-vet miss`, moving on' ],
     [ 'her note', 'the crow note says the lane stands' ],
     [ 'her wake line', 'sent: crow wake 202612241430 · mode day' ],
+    [ 'thanks to her', 'the lane is fed now, thanks to **🐦‍⬛ crow**' ],
+    [ "her read's outcome", "**🐦‍⬛ crow**'s read added two safeguards" ],
+    [
+      'what she found, told after a comma',
+      'it was **🐦‍⬛ crow** and wishkeeper, who had found it',
+    ],
+    [
+      'what she says in the next sentence',
+      'i went to **🐦‍⬛ crow** with it. she says it stands',
+    ],
   ])('a clio reply with %s goes', (_what, text) => {
     expect(deltaOf([ say(text) ])).toBe(packetOf([ say('on it') ]));
   });
@@ -129,6 +139,16 @@ describe('cleanPacket', () => {
       'a lane named for her',
       say('crow-fresh-eyes: done, told by crow-fresh-eyes'),
     ],
+    [
+      'her name and no word of hers',
+      say(
+        "i haven't started **🐦‍⬛ crow** yet, she starts next. nobody signed the lane, i found it",
+      ),
+    ],
+    [
+      'her time and cost',
+      say('the boot and **🐦‍⬛ crow** took 15 points; crow is stopped'),
+    ],
     [ 'dima quoting a vet id', prompt(`what is vet id: ${ VET_ID }?`) ],
     [ 'dima on her note', prompt("crow's note was wrong, 📒 3 sent today") ],
     [ 'a member quoting her', peer(mail('⚡ 🔧 mods', `vet id: ${ VET_ID }`)) ],
@@ -137,10 +157,14 @@ describe('cleanPacket', () => {
     expect(cleanPacket(packet)).toBe(packet);
   });
 
-  test('a message under her name with a space in the emoji goes', () => {
-    expect(deltaOf([ peer(mail('🐦 ⬛ crow', NOTE)) ])).toBe(
-      packetOf([ say('on it') ]),
-    );
+  test.each([
+    [ 'under her name with a space in the emoji', mail('🐦 ⬛ crow', NOTE) ],
+    [
+      'with no name, signed by her',
+      mail('', NOTE).replace(' from-name=""', ''),
+    ],
+  ])('a message %s goes', (_what, text) => {
+    expect(deltaOf([ peer(text) ])).toBe(packetOf([ say('on it') ]));
   });
 
   test("a long notice that names a vet goes alone, dima's words after it stay", () => {
@@ -263,6 +287,16 @@ describe('readerPrompt', () => {
     expect(text).not.toMatch(/verdicts\.jsonl|status block/);
   });
 
+  test("the packet goes in cleaned, a leaf it only lists whole, and tilde's packet names her", () => {
+    const rows = [ say('on it'), peer(mail('🐦‍⬛ crow', NOTE)) ];
+    const text = readerPrompt(packetOf(rows, { thread: 'tilde' }), [
+      { path: '/a/habits.md', text: 'whole habits\n' },
+    ]);
+    expect(text).not.toContain(VET_ID);
+    expect(text).toContain('## leaf · /a/habits.md\n\nwhole habits');
+    expect(text).toContain("say what tilde can't see");
+  });
+
   test('a changed hunt changes the prompt', () => {
     const changed = charter.replace('- a dropped ask:', '- a lost ask:');
     expect(readerPrompt('x\n', [], changed)).toContain('- a lost ask:');
@@ -291,6 +325,7 @@ case "$(cat '${ bin }/stdin')" in
   broken) echo oops; exit 3 ;;
   refused) echo '{"is_error":true,"result":"limit reached"}' ;;
   empty) echo '{"result":"  "}' ;;
+  ended) echo '{"result":"half a note"}'; exit 1 ;;
   *) echo '{"result":" a note ","session_id":"s1","usage":{"input_tokens":5,"cache_read_input_tokens":7,"output_tokens":2}}' ;;
 esac
 `,
@@ -323,10 +358,17 @@ esac
     expect(argv).toMatch(/--tools\n\n--safe-mode\n--strict-mcp-config\n/);
   });
 
+  test('a mark that comes back as plain words is no answer', async () => {
+    expect(
+      await askOnce({ prompt: 'x', schema: {}, timeoutMs: 5000 }),
+    ).toMatchObject({ reason: 'no structured answer', status: 'failed' });
+  });
+
   test.each([
     [ 'broken', /no json \(exit 3\): oops/ ],
     [ 'refused', /limit reached/ ],
     [ 'empty', /empty text/ ],
+    [ 'ended', /error \(exit 1\): half a note/ ],
     [ 'slow', /too slow/ ],
   ])('a call that comes back %s says why', async (kind, reason) => {
     const answer = await askOnce({

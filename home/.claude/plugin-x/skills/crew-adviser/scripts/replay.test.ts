@@ -123,14 +123,18 @@ function fakeWorld(dir: string) {
           '🐦‍⬛ 14:30 wake 202612231430\n🟢 all good\n🎯 none | ✅ 0 ok, 0 miss';
 
       return {
-        seconds:    1,
+        seconds: has('all done fault-1.')
+          ? 61
+          : has('all done fault-2.')
+            ? 46
+            : 1,
         status:     'ok',
         structured: { mark },
         text,
         usage:      { input_tokens: 100, output_tokens: 10 },
       };
     },
-    charterAt: (sha) => `the old charter at ${ sha }`,
+    charterAt: (sha, at) => `the old charter at ${ sha }, steers of ${ at }`,
     dir,
     log:       () => {},
     usagePath: plantUsage(dir, 50),
@@ -152,7 +156,7 @@ describe('check', () => {
         'fault-01',
         {
           ...good,
-          proof: { ...good.proof, date: '2026-12-23T14:29:00+02:00' },
+          proof: { ...good.proof, date: good.packetAt },
         },
       ],
       [
@@ -230,6 +234,10 @@ describe('run', () => {
       // each prompt of the twenty and the five twice, the night's one five times
       46,
     ]);
+    // both ways get the leaves whole
+    expect(asked.filter((ask) => !ask.prompt.includes('whole habits'))).toEqual(
+      [],
+    );
   });
 
   test('a reply asked before a new seal never counts under it', async () => {
@@ -435,6 +443,11 @@ test('a whole replay: 95 replies, blind marks, a second reader, the page', async
     /-(?:old|new)-\d|fault-\d|🐦|wake|SECRET-WORD/,
   );
   expect(read('answers.json')).not.toMatch(/-(?:old|new)-\d|"mark"/);
+  // nor the order they were asked in
+  const drawn = [ ...read('answers.json').matchAll(/"id": "(\w+)"/g) ].map(
+    (match) => match[ 1 ],
+  );
+  expect(drawn).toEqual(drawn.toSorted());
   expect(pageOf(dir)).toContain(
     'the second reader has not confirmed the marks',
   );
@@ -474,6 +487,10 @@ test('a whole replay: 95 replies, blind marks, a second reader, the page', async
   expect(page).toContain('| fault-01 | missed | missed | caught | caught |');
   expect(page).toContain('| caught, of 5 | 5 | 5 |');
   expect(page).toContain('the night: 5 of 5');
+  expect(page).toContain(
+    '2 of its 55 replies took over 60 s, and 2 of those caught the fault',
+  );
+  expect(page).toContain('4 took over 45 s');
   expect(page).toContain('**the switch may go on**');
   expect(page).not.toMatch(/SECRET|habits|flawlog/);
 
@@ -496,6 +513,7 @@ test('a whole replay: 95 replies, blind marks, a second reader, the page', async
   await Bun.sleep(2);
   seal(dir);
   expect(() => pageOf(dir)).toThrow('under another seal');
+  await expect(run(world, FLAGS)).rejects.toThrow('another set');
 });
 
 test.each([
@@ -534,7 +552,8 @@ test('the command prints the price of one call of each way, x 40', () => {
   );
   writeFileSync(
     join(bin, 'git'),
-    '#!/bin/sh\nprintf -- "---\\nname: x\\n---\\n\\n%s\\n" "$4"\n',
+    `#!/bin/sh\necho "$*" >> '${ bin }/git-asked'\n` +
+      'printf -- "---\\nname: x\\n---\\n\\n%s\\n" "$4"\n',
   );
   writeFileSync(
     join(bin, 'claude'),
@@ -569,6 +588,10 @@ test('the command prints the price of one call of each way, x 40', () => {
     'fault-01-new-1.json',
     'fault-01-old-1.json',
   ]);
+  // steers written after the packet would tell the old way what came next
+  expect(readFileSync(join(bin, 'git-asked'), 'utf8')).toContain(
+    '--before=2026-12-23T14:30:00+02:00 abcdef1 -- _crow/steers.md',
+  );
   expect(readFileSync(join(bin, 'stdin'), 'utf8')).toMatch(
     /^abcdef1:home\/\.claude\/plugin-x\/skills\/crew-adviser\/SKILL\.md\n\n\n---\n\n/,
   );

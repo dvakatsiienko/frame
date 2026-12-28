@@ -36,8 +36,8 @@ a wake line arrives as a peer message:
    a `cut:` line at its head means the size cap hid blocks: read them by
    `x thread search <the transcript's id> --since <time> --full --limit 200`.
    a field you needed and the packet lacks (an image, the cwd, a diff) goes into the note as one `packet:` line.
-2. read `notes.jsonl` and `verdicts.jsonl` in your home (the current dir): your past notes and
-   the verdicts on them. a topic already noted, or marked `miss`, is not raised again unless it
+2. read `notes.jsonl` and `verdicts.jsonl` in your home (the current dir).
+   a topic already noted, or marked `miss`, is not raised again unless it
    got worse. a note you hold (step 6) is re-checked: no longer true → drop it, say so in one line.
 
 ### the hunts

@@ -26,12 +26,28 @@ export const CROW_MARK = '🐦[\\u200D ]?⬛\\uFE0F?';
 const CROW_NAME = new RegExp(`^(?:${ CROW_MARK }\\s*)?crow$`, 'iu');
 export const WAKE_ID = '\\b20\\d{10}(?:d\\d{2})?(?:w\\d+|t)?(?:l\\d+)?';
 
-// her name in a reply of clio's is a retelling, unless it names her code or her lane
+// a reply of clio's that only names her is evidence and stays; it goes once it tells what she said, saw or got right. her name inside
+// a path, a verb's name or a lane's name is no name of hers, and what stands after «crow code» or «crow tests» is said of those
+const CROW_WORD = `(?<![-\\w./:])crow\\b(?!-\\w|[/.:]\\w|(?:['’]s)? (?:charter|code|files?|folder|lane|scripts?|tests?|ticket|trial)\\b)`;
+const TOLD =
+  '(?:add(?:ed|s)|advise[ds]|agree[ds]?|answered|argue[ds]|ask(?:ed|s)|call(?:ed|s)|catches|caught|changed|confirm(?:ed|s)|corrected|disagree[ds]?|doubt(?:ed|s)|finds|flag(?:ged|s)|found|judge[ds]|missed|name[ds]|note[ds]|noticed|object(?:ed|s)|picked|pointed|predict(?:ed|s)|propose[ds]|pushed|raise[ds]|recommend(?:ed|s)|reminded|replied|report(?:ed|s)|reviewed|right|said|saw|says|sees|spotted|suggest(?:ed|s)|tells|thinks|thought|told|want(?:ed|s)|warn(?:ed|s)|worried|worries|wrong)';
+const HERS =
+  '(?:advice|answer|catch(?:es)?|correction|critique|doubt|findings?|fix(?:es)?|folds?|hint|idea|line|miss|notes?|objection|points?|proposal|question|reply|suggestion|verdict|view|warning|word|worry)';
 const RETELLS_CROW = [
-  new RegExp(CROW_MARK, 'u'),
+  new RegExp(`${ CROW_MARK }(?!\\s*crow\\b)`, 'iu'),
   new RegExp(`${ WAKE_ID }-(?:opus|fable)\\b`),
   /\bvet id\b|\bcrow:note-vet\b/i,
-  /(?<![-\w./:])crow\b(?!-\w|[/.:]\w| (?:charter|code|files?|folder|lane|scripts?|tests?|ticket|trial)\b)/i,
+  new RegExp(`${ CROW_WORD }(?:[^.!?,;:\\n]|, who\\b)*?\\b${ TOLD }\\b`, 'i'),
+  new RegExp(`${ CROW_WORD }['’]s (?:\\S+ ){0,2}?${ HERS }\\b`, 'i'),
+  new RegExp(`${ CROW_WORD }(?: notes?\\b| wake \\d|: )`, 'i'),
+  new RegExp(
+    `\\b(?:according to|from|per|thanks to|${ TOLD } by|${ HERS } (?:by|from|of)) (?:${ CROW_MARK } )?${ CROW_WORD }`,
+    'iu',
+  ),
+  new RegExp(
+    `${ CROW_WORD }[\\s\\S]*\\b(?:she(?: \\w+)? ${ TOLD }|her ${ HERS })\\b`,
+    'i',
+  ),
 ];
 
 const ENVELOPE =
@@ -271,8 +287,11 @@ function cleanBlock(block: string) {
   const headEnd = block.indexOf('\n') + 1;
   const head = block.slice(0, headEnd);
   const body = block.slice(headEnd);
-  if (head.startsWith('## clio'))
-    return RETELLS_CROW.some((pattern) => pattern.test(body)) ? '' : block;
+  if (head.startsWith('## clio')) {
+    const words = body.replace(/[*`]/g, '');
+
+    return RETELLS_CROW.some((pattern) => pattern.test(words)) ? '' : block;
+  }
 
   const isPeer = head.startsWith('## peer');
   if (isPeer && !body.includes('<cross-session-message'))
