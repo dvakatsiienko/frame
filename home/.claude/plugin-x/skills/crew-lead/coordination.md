@@ -5,7 +5,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## summon or reuse
 
 - reuse a parked member before any summon; a fresh summon is the last door, its brief names why no parked member fit → [models.md](models.md) § summon or reuse
-- run a lane's chunks one by one through one codie; a second codie or a parallel lane carries its reason in the brief → [SKILL.md](SKILL.md) (one codie by default)
+- run a lane's chunks in order through one codie; a second codie or a parallel lane carries its reason in the brief → [SKILL.md](SKILL.md)
 - under ~20–25 % context a member takes the next chunk in place; above it, second-wind it first → [models.md](models.md)
 - a summon waits for sealed exit lines in the spec and a signed chunk; the pick of signed chunks is the summon word, no second ask → clio only: `clio:shape-lane-dispatch` § 1, § 4
 - a mods lane is a quick lane on main, one codie, never parallel mods codies → [SKILL.md](SKILL.md) § the doors
@@ -14,11 +14,11 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 
 ## greenlight
 
-- right after the summon, mark the chunk: `x lane dispatch <ids…> --session <codie sid> --lane <feature>`, then the same with `--apply` → clio only: `clio:shape-lane-dispatch` § 5
+- right after the summon, mark the chunk: `x lane dispatch <ids…> --session <codie sid> --lane <feature> --sixth-sense <sid>`, then with `--apply`; its sixth sense joins codie's lane, from another its mail holds no merge → clio only: `clio:shape-lane-dispatch` § 5
 - codie drafts the lane plan at `~/.local/state/x/lanes/<feature>/lane-plan.md`; at its `[ask] lane-plan ready to greenlight` the coordinator reorders it against what follows and greenlights it; an exit line with no plan step gets no 🟢 → `x:crew-codie` `how-you-work.md` § the lane plan
 - greenlight again past a `[progress]` ping that changes the plan
 - a one-chunk lane has no lane plan; its steers go into the spec section
-- whoever runs a lane owns its 🛼 glide card, alone: tilde on tilde's lanes, clio on any she runs herself; neither steps the other's; with tilde down, clio takes tilde's. a lane with no plan gets it by hand at its first summon. starry gets one too, its summoner's: clio's if she summoned it, even with tilde up. it names a slice or chunk as dima sees it; codie ticks it → [SKILL.md](SKILL.md) § preflight, the glide
+- whoever runs a lane owns its 🛼 glide card, alone: tilde on tilde's lanes, clio on any she runs herself; neither steps the other's; with tilde down, clio takes tilde's. a lane with no plan gets it by hand at its first summon. starry's is its summoner's, even with tilde up. it names a slice or chunk as dima sees it; codie ticks it → [SKILL.md](SKILL.md) § preflight, the glide
 
 ## steer
 
@@ -68,7 +68,7 @@ dima, 2026-12-24: «it's your part to tell lanes what to do, so CPU-roasting hea
 - the door is `x lane land-on-main <pr | branch>`: it names what it waits on, `--apply --wait-ci` lands → [watching.md](watching.md), `docs/knowledge/pr-flow.md` § core
 - the gate needs: sixth sense clean on the head sha, checks green, mergeable, review threads closed, the deploy Ready (no run is never green)
 - a memory pr needs one wishkeeper read comment on the head: `github-token-wrap pr comment <n> --body "wishkeeper read <head sha>: <n> findings"`
-- the unread check refuses while the merging session, or the lane's coordinator, has any held message unread from that lane's members, a `[progress]` too (until FRM-792 B lands), never a logged turn-end note; one turn of that session clears it, and with no ledger or session id it refuses with that reason
+- the unread check waits on this lane's mail alone, unread by the merger or the coordinator, never a `[progress]` or `[done]`: one turn clears it, a `[hold]` only your `[answer]` to its sender, go or what must change
 - the override, a self-edit and the brake: `docs/knowledge/pr-flow.md` § core; the unread check holds even under his override; risky paths are named in the look card
 - a quick lane's codie lands its own branch; its close is `x lane landed <ticket> --apply`, with the same unread check
 - a stack lands from its top pr: `x lane land-on-main <top pr> --apply` gates every layer

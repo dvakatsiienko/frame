@@ -228,6 +228,112 @@ func TestLandedRefusesAQuickLaneWithAnUnreadMessage(t *testing.T) {
 	}
 }
 
+// FRM-792 exits 11 and 12: only mail that may hold this lane back stops it, the rest is named; a hold ends by an answer, not by a read
+func TestOnlyALanesOwnNewMailOrAnOpenHoldStopsItsMerge(t *testing.T) {
+	t.Parallel()
+	const now = unreadAt + 3_600_000
+	const start = unreadAt
+	line := func(at int64, fromSid, from, tag, verdict, to, toName string) string {
+		lane, role := "one", map[string]string{"sid-main": "coordinator", "sid-old": "tilde", "sid-wing": "wing", "sid-codie": "codie"}[fromSid]
+		if fromSid == "sid-far" {
+			lane = "far"
+		}
+		if role != "" && to == "sid-main" {
+			lane = ""
+		}
+		return `{"at":` + itoa64(at) + `,"from":"` + from + `","fromSid":"` + fromSid + `","lane":"` + lane + `","role":"` + role + `","tag":"` + tag + `","verdict":"` + verdict + `","to":"` + to + `","toName":"` + toName + `"}`
+	}
+	const codie, checker, main = "🔧 codie", "🔎 checker", "🦉 clio"
+	fresh := start + 60_000
+	mail := func(tag, verdict string, at int64) string {
+		return line(at, "sid-check", checker, tag, verdict, "sid-main", main)
+	}
+	hold := mail("hold", "passed", fresh)
+	// nobody of the lane holds a designer's role; its last turn ends 2 s after its hold
+	emptySeat := strings.Replace(line(fresh, "sid-left", "🎨 left", "hold", "passed", "sid-main", main), `"role":""`, `"role":"designer"`, 1)
+	onTicket := func(raw, lane, ticket string) string {
+		return strings.Replace(raw, `"lane":"one"`, `"lane":"`+lane+`","ticket":"`+ticket+`"`, 1)
+	}
+	answerTo := func(sid, name string, at int64) string {
+		return line(at, "sid-main", main, "answer", "passed", sid, name)
+	}
+	for _, c := range []struct {
+		name, merger, ticket string
+		// the files of the ledger, each by its receiver
+		files map[string][]string
+		read  bool
+		want  string
+		stops bool
+	}{
+		{"an ask of the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", fresh)}}, false, "ask from " + checker, true},
+		{"a warning with no tag", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("", "held", fresh)}}, false, "a message from " + checker, true},
+		{"work done, or on its way", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("done", "held", fresh), mail("progress", "held", fresh)}}, false, "still unread: done from " + checker, false},
+		{"an ask of a member on the lane's other ticket", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-next", "🔎 next", "ask", "held", "sid-main", main)}}, false, "ask from 🔎 next", true},
+		{"an ask older than the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("ask", "held", start-60_000)}}, false, "still unread: ask from " + checker, false},
+		{"a branch of a ticket the lane has moved on from", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-check", checker, "ask", "held", "sid-codie", codie), line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "ask from " + checker, true},
+		{"mail of another lane alone", "sid-codie", "FRM-9", map[string][]string{"sid-codie": {line(fresh, "sid-far", "🔧 far", "ask", "held", "sid-codie", codie)}}, false, "no unread message", false},
+		{"a coordinator lands a ticket none of its lanes stands on", "sid-main", "FRM-9", map[string][]string{"sid-main": {mail("ask", "held", fresh)}}, false, "ask from " + checker, true},
+		{"mail older than every lane of that coordinator", "sid-main", "FRM-9", map[string][]string{"sid-main": {mail("ask", "held", start-60_000), line(start-60_000, "sid-far", "🔧 far", "ask", "held", "sid-main", main)}}, false, "still unread: ask from " + checker, false},
+		{"a hold that was read", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}}, true, "it ends by an answer", true},
+		{"a hold sent to a coordinator long gone", "sid-main", "FRM-1", map[string][]string{"sid-gone": {strings.ReplaceAll(hold, "sid-main", "sid-gone")}}, false, "[answer] to " + checker, true},
+		{"a hold answered to the one who holds", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "no unread message", false},
+		{"a hold answered to somebody else", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"an answer from before the hold", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {answerTo("sid-check", checker, fresh-1000)}}, true, "it ends by an answer", true},
+		{"a hold from before the last dispatch", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("hold", "passed", start-60_000)}}, true, "it ends by an answer", true},
+		{"a hold whose sender left the lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main)}}, true, "[answer] to 🔎 gone", true},
+		{"a hold whose sender is gone, its role unknown, answered to one of its lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main)}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"a hold whose sender is gone, its role unknown, answered to each of its lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main)}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "no unread message", false},
+		{"a builder's own answer to the one who holds", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {line(fresh+1000, "sid-codie", codie, "answer", "passed", "sid-check", checker)}}, true, "it ends by an answer", true},
+		{"a coordinator's hold on another lane she runs", "sid-main", "FRM-1", map[string][]string{"sid-far": {strings.Replace(line(fresh, "sid-main", main, "hold", "passed", "sid-far", "🔧 far"), `"one"`, `"far"`, 1)}}, true, "no unread message", false},
+		{"a coordinator's hold she lifts herself", "sid-codie", "FRM-1", map[string][]string{"sid-codie": {line(fresh, "sid-main", main, "hold", "passed", "sid-codie", codie), answerTo("sid-codie", codie, fresh+1000)}}, true, "no unread message", false},
+		{"her hold on a builder gone since, answered to the lane", "sid-main", "FRM-1", map[string][]string{"sid-gone": {line(fresh, "sid-main", main, "hold", "passed", "sid-gone", "🔧 gone")}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "no unread message", false},
+		{"a hold sent on the ticket that lands, its lane gone from the record", "sid-main", "FRM-7", map[string][]string{"sid-main": {onTicket(line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main), "past", "FRM-7")}}, true, "[answer] to 🔎 gone", true},
+		{"a hold sent on a ticket of the past, another landing", "sid-main", "FRM-1", map[string][]string{"sid-main": {onTicket(line(fresh, "sid-gone", "🔎 gone", "hold", "passed", "sid-main", main), "past", "FRM-7")}}, true, "no unread message", false},
+		{"an unread hold of a member whose line names another lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {onTicket(mail("hold", "held", fresh), "past", "FRM-7")}}, false, "unread: hold from " + checker, true},
+		{"a hold answered by a wing", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {line(fresh+1000, "sid-wing", "🦉🪽 clio: wing 2", "answer", "passed", "sid-check", checker)}}, true, "no unread message", false},
+		{"a hold answered by a tilde", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {line(fresh+1000, "sid-old", "🪼 tilde", "answer", "passed", "sid-check", checker)}}, true, "no unread message", false},
+		{"an answer whose line names no role, by a coordinator on record", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {strings.Replace(answerTo("sid-check", checker, fresh+1000), `"role":"coordinator"`, `"role":""`, 1)}}, true, "no unread message", false},
+		{"an answer whose line names no role, by a builder", "sid-main", "FRM-1", map[string][]string{"sid-main": {hold}, "sid-check": {strings.Replace(line(fresh+1000, "sid-codie", codie, "answer", "passed", "sid-check", checker), `"role":"codie"`, `"role":""`, 1)}}, true, "it ends by an answer", true},
+		{"a hold of a coordinator gone since, answered by the one it was sent to", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-old", "🪼 tilde", "hold", "passed", "sid-main", main)}, "sid-far": {strings.Replace(answerTo("sid-far", "🔧 far", fresh+1000), `"one"`, `"far"`, 1)}}, true, "no unread message", false},
+		{"a hold of a member that ran /clear since, answered to its lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-before", checker, "hold", "passed", "sid-main", main)}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"a hold of a member renamed and cleared since, answered to its lane", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(line(fresh, "sid-before", "🔎 old name", "hold", "passed", "sid-main", main), `"role":""`, `"role":"sixth-sense"`, 1)}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"a hold of a member renamed and cleared since, answered to the one in its seat", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(line(fresh, "sid-before", "🔎 old name", "hold", "passed", "sid-main", main), `"role":""`, `"role":"sixth-sense"`, 1)}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "no unread message", false},
+		{"a hold of a member renamed and cleared since, answered to the other pair's verifier", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(line(fresh, "sid-before", "🔎 old name", "hold", "passed", "sid-main", main), `"role":""`, `"role":"sixth-sense"`, 1)}, "sid-next": {answerTo("sid-next", "🔎 next", fresh+1000)}}, true, "it ends by an answer", true},
+		{"a hold and its answer with no sender id", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(hold, `"fromSid":"sid-check"`, `"fromSid":""`, 1)}, "sid-check": {strings.Replace(answerTo("sid-check", checker, fresh+1000), `"fromSid":"sid-main"`, `"fromSid":""`, 1)}}, true, "no unread message", false},
+		{"a hold with no sender id, another coordinator's answer to its reader", "sid-main", "FRM-1", map[string][]string{"sid-main": {strings.Replace(hold, `"fromSid":"sid-check"`, `"fromSid":""`, 1), strings.Replace(line(fresh+1000, "sid-old", "🪼 tilde", "answer", "passed", "sid-main", main), `"fromSid":"sid-old"`, `"fromSid":""`, 1)}}, true, "it ends by an answer", true},
+		{"her hold on a builder that ran /clear since, answered to the lane", "sid-main", "FRM-1", map[string][]string{"sid-before": {line(fresh, "sid-main", main, "hold", "passed", "sid-before", codie)}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, true, "it ends by an answer", true},
+		{"her hold on a builder gone since, answered to another lane", "sid-main", "FRM-1", map[string][]string{"sid-gone": {line(fresh, "sid-main", main, "hold", "passed", "sid-gone", "🔧 gone")}, "sid-far": {strings.Replace(answerTo("sid-far", "🔧 far", fresh+1000), `"one"`, `"far"`, 1)}}, true, "it ends by an answer", true},
+		{"a hold that came in while its answer to an ask was written", "sid-main", "FRM-1", map[string][]string{"sid-main": {mail("hold", "held", fresh)}, "sid-check": {answerTo("sid-check", checker, fresh+1000)}}, false, "unread: hold from " + checker, true},
+		{"a hold whose seat is empty, answered to the lane while its sender still worked", "sid-main", "FRM-1", map[string][]string{"sid-main": {emptySeat}, "sid-codie": {answerTo("sid-codie", codie, fresh+1000)}}, true, "it ends by an answer", true},
+		{"a hold whose seat is empty, answered to the lane since", "sid-main", "FRM-1", map[string][]string{"sid-main": {emptySeat}, "sid-codie": {answerTo("sid-codie", codie, fresh+3000)}}, true, "no unread message", false},
+		{"a hold from one coordinator to the next", "sid-main", "FRM-1", map[string][]string{"sid-main": {line(fresh, "sid-old", "🪼 tilde", "hold", "passed", "sid-main", main)}}, true, "[answer] to 🪼 tilde", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			ledger, events := t.TempDir(), t.TempDir()
+			for sid, lines := range c.files {
+				write(t, filepath.Join(ledger, sid+".jsonl"), strings.Join(lines, "\n")+"\n")
+			}
+			if c.read {
+				turnRowIn(t, events, "sid-main", "answer", now-1000)
+				turnRowIn(t, events, "sid-codie", "answer", now-1000)
+			}
+			turnRowIn(t, events, "sid-left", "answer", fresh+2000)
+			threads := []thread{{SessionID: "sid-main", Name: main, Role: "coordinator"}}
+			for sid, name := range map[string]string{"sid-codie": codie, "sid-check": checker} {
+				threads = append(threads, thread{SessionID: sid, Name: name, Role: map[string]string{codie: "codie", checker: "sixth-sense"}[name], Lane: "one", Ticket: "FRM-1", Coordinator: "clio-main", DispatchedAt: start})
+			}
+			threads = append(threads, thread{SessionID: "sid-next", Name: "🔎 next", Role: "sixth-sense", Lane: "one", Ticket: "FRM-2", Coordinator: "clio-main", DispatchedAt: start})
+
+			got := unreadIn(ledger, events, c.merger, c.ticket, isMergeCheck, threads, threads, time.UnixMilli(now))
+
+			if got.OK == c.stops || !strings.Contains(got.Detail, c.want) || strings.Contains(got.Detail, "🔧 far") {
+				t.Errorf("ok %v, detail %q; want stops %v and %q", got.OK, got.Detail, c.stops, c.want)
+			}
+		})
+	}
+}
+
 // a message held for a stopped earlier session of the reader's name refuses only a lane with a member on record: with none
 // (its members moved on to the next ticket) nobody can read it, so the check passes and names it; a live receiver always refuses
 func TestUnreadCheckLeavesAMessageForAStoppedSessionOfAnEndedLane(t *testing.T) {
@@ -378,5 +484,31 @@ func TestUnreadOfNeverJoinsALiveTwinsFile(t *testing.T) {
 	read := unreadRead{sid: "sid-new", reader: "sid-new", name: name, live: map[string]bool{"sid-new": true, "sid-twin": true}}
 	if waiting, err := unreadOf(ledger, events, read, nil, now); err != nil || len(waiting) != 1 {
 		t.Errorf("waiting %v, err %v; want the ask unread, the twin's turn reading nothing for it", waiting, err)
+	}
+}
+
+// a second dispatch into a lane once moved its start, so mail from before it stopped nothing (FRM-792)
+func TestALanesStartOutlivesALaterDispatch(t *testing.T) {
+	// serial: t.Setenv, the store is the writer's env
+	store := filepath.Join(t.TempDir(), "threads.json")
+	t.Setenv("X_THREADS", store)
+	at := func(minute int64) time.Time { return time.UnixMilli(unreadAt + minute*60_000) }
+	for _, d := range []struct {
+		sid, lane string
+		minute    int64
+	}{{"sid-a", "one", 1}, {"sid-a", "one", 5}, {"sid-b", "one", 9}, {"sid-c", "two", 12}} {
+		if err := writeThreadRecord(thread{SessionID: d.sid, Role: "codie", Lane: d.lane, Ticket: "FRM-1"}, at(d.minute), true); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := readThreadStore(store)
+
+	began := map[string]int64{}
+	for _, one := range got.Threads {
+		began[one.SessionID] = (one.LaneSince - unreadAt) / 60_000
+	}
+	if err != nil || began["sid-a"] != 1 || began["sid-b"] != 1 || began["sid-c"] != 12 {
+		t.Errorf("err %v, lanes began at minutes %v; want one at 1 for both of its members, two at 12", err, began)
 	}
 }

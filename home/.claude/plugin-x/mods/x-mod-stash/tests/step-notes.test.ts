@@ -1,6 +1,6 @@
 import type { On } from 'claude-code';
 
-import { KEEP_HOT_EMOJI, PING } from '../hooks/keep-warm.ts';
+import { isPingText, LAST_PING, PING } from '../hooks/keep-warm.ts';
 import { processAnswer } from './fake-host.ts';
 import { bgWorld, oldPlan, partOff } from './orbit-helpers.ts';
 import {
@@ -38,20 +38,14 @@ test("a peer's prompt carries no mark, but its turn takes the tick at its next t
   ]);
 });
 
-// FRM-752: a parked thread answers with an emoji of a fixed 27, his handpicked set first, never a dot
-test('the keep-hot ping asks for one emoji of 27, his handpicked set first', () => {
-  const handpicked =
-    '🐋 🐬 🐠 🫍 🦈 🐆 🪶 🐉 🐦‍🔥 🪸 🌼 🌻 🌞 🌘 🌗 🌔 🪐 💫 💨 🛼 🫟 🎑 🌠 🌌 🧞‍♂️ 🦅';
-  const listed = PING.slice(PING.lastIndexOf(':') + 1).trim();
-  const set = [
-    ...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(listed),
-  ]
-    .map((g) => g.segment)
-    .filter((g) => g.trim());
-  expect(PING).toMatch(/answer with one emoji from this set, nothing else/);
-  expect(set).toEqual([ ...KEEP_HOT_EMOJI ]);
-  expect(new Set(set).size).toBe(27);
-  expect(set.slice(0, 26).join(' ')).toBe(handpicked);
+test('a ping sent by the build before a reload is still known as one, the catch-up is not', () => {
+  expect(
+    [
+      LAST_PING,
+      'x-mod-stash keep-hot ping: answer with one emoji from this set, nothing else: 🐋 🐬',
+      'x-mod-stash keep-hot: dima left these for this idle thread, and its keep-hot ping carries them in',
+    ].map(isPingText),
+  ).toEqual([ true, true, false ]);
 });
 
 test('a keep-hot ping turn never takes a tick', async ($, on) => {
