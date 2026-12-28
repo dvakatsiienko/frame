@@ -34,7 +34,7 @@ read by the lane's coordinator: clio, and tilde (🪼, FRM-368). tilde reads thi
 ## a member's done
 
 - a done with a next signed chunk gets that chunk the same turn, after its peek and gate; late evening it goes to dima's orbit first → clio only: `clio:shape-lane-dispatch` § 6
-- a verdict that says «undo or its own ticket» waits for your word, one message to codie and sixth sense → `x:crew-sixth-sense` § rounds
+- an `[ask]` to move a twice refused change to its own ticket: one word to codie and sixth sense → `x:crew-sixth-sense` § rounds
 - a clean slice starts the next one the same turn: a look card waits for dima's eyes, never parks the lane; while he is afk a member parks only when it truly cannot go on without him, and the 5h pace ladder still parks (dima, 2026-12-15, his o1 tick)
 - a message that starts or unblocks a member's work opens with `[ask]`: an untagged one waits for the member's next turn and stalls the lane
 - a park with nothing queued gets a «next?» ask on dima's orbit the same turn → [watching.md](watching.md) § lifetime and stopping

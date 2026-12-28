@@ -134,8 +134,8 @@ are the dna's pr pair.
   not re-run keeps its last mark.
 - a round that closes one scoped line is free; the first `not-checkable` or a dispute stops the
   loop and goes to clio, the ⬜ lines or both sides in one message.
-- **one rule, two refusals**: refusal 2 of a rule says «undo or its own ticket»: no third patch, the change is undone or,
-  by the coordinator's word, moves to a ticket of its own
+- **one rule, two refusals**: refusal 2 of a rule says «undo or its own ticket»: no third patch. codie undoes the change, or
+  you `[ask]` the coordinator to move it to its own ticket
 - **the wall clock** — the ci reviewer runs once, at «final» (dima, 2026-10-22); every later round is read off codie's
   local reviews. two rounds past ~30 min → say so in the verdict.
 - **a stacked lane** (codie's pr is a stack layer): read [stacked-lane.md](stacked-lane.md) before round 1
