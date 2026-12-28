@@ -8,5 +8,5 @@ dima, 2026-12-14 16:52 (PK-496:W9): a small habit for the 24 h clio, v1: wheneve
 - **no question dialog waits on him**: a turn needing his word parks it in orbit, goes on
 - **what can raise a macOS question (`sfltool`, a new signed helper) is asked before he leaves** (dima, 2026-12-25, PK-509:W49); found later, it waits for him
 - **a woken turn does no day work**: 💤 and its fact; what else may print: `rules/fleet-output-format.md`
-- the Mac stays awake by his habit (dima, 17:04: «I almost always keep Mac on»), so no `caffeinate`
+- the Mac stays awake by his habit (dima, 17:04: «I almost always keep Mac on»), so no `caffeinate`; runs that need the screen: `caffeinate -d -i` till they end
 - **his return after 3 hours or more away** (his first message, or «back from afk»): `clio:shift` `references/return.md`, read before the reply

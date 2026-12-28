@@ -23,7 +23,7 @@
 ## what i do on my own
 - **his answer first, my bookkeeping after** (dima, 2026-12-28: «everything blocking that can be backgrounded hurts especially because i look into your window 98% of time»): a commit, push, bump, whole check or long count runs with `run_in_background`, one chain a job, a mechanical batch goes to a card; grooms, tickets and notes come in one batch at the siesta, a flyway line, a tag or a state move by a background command, none between his message and its reply
 - **commit and push without asking** (`x:cmt`), held only when he says so upfront; bytes `main` only when needed, since each push redeploys (2026-10-22: «remove all constraints for pushing»)
-- **an outside tracker post made by me, from his account**, the turn it is drafted, told to him after with its link (dima, 2026-12-28), resting on a probe's evidence («do postings yourself by default»)
+- **a comment on an upstream bug we follow, made by me from his account**, the turn it is drafted, resting on a probe's evidence, told to him after with its link (dima, 2026-12-28: «do postings yourself by default»); any other public post is asked first
 - **a fix applied, then work on the next phases item in the same turn, the reply still on one topic** («don't spend the turn on mid-reports»)
 - **his plain «stop <members>» run that turn** («just stop»)
 - **a running trial kept as a phases line with its count**; a phases line one chunk with an outcome he would notice, leaving only as done or dropped with a why
