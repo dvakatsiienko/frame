@@ -345,7 +345,7 @@ test('unsaved lines outlive a run killed while its commit lands, on the way ther
     encoding: 'utf8',
     timeout:  10_000,
   }).stdout.trim();
-  // the whole run dies: before the merge, then after it
+  // the whole run dies: in the merge, that has taken a file away and brought none, then after it
   const dies = (body: string) =>
     fake(
       'git',
@@ -354,7 +354,7 @@ test('unsaved lines outlive a run killed while its commit lands, on the way ther
   const log = () => `${ SHELF }/comms-log.jsonl`;
   appendFileSync(at(log()), 'case 2\n');
   const before = files();
-  dies('');
+  dies(`mv ${ at(`${ SHELF }/hooks/hook.sh`) } ${ join(base, 'cut') }`);
   expect(move('--apply').code).not.toBe(0);
   expect(read(log())).toBe('case 1\n');
   fake('git', `exec ${ real } "$@"`);

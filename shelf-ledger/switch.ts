@@ -631,6 +631,7 @@ const liveOf = (state: State) => () => {
 function bringBack(state: State) {
   const live = liveOf(state);
   const away = () => state.closed.filter(({ sid }) => !live().has(sid));
+  const wasAway = away();
   const hasRole = new Set(
     state.records.flatMap(({ role, sessionId }) => (role ? sessionId : [])),
   );
@@ -665,8 +666,11 @@ function bringBack(state: State) {
     }
   until(BACK_MS, () => away().every(({ sid }) => failed.has(sid)));
 
-  for (const { mode, name } of state.closed)
-    if (mode) say(`🟡 ${ name } had ${ mode }: it is back in its own mode`);
+  const lost = new Set(away().map(({ sid }) => sid));
+
+  for (const { mode, name, sid } of wasAway)
+    if (mode && !lost.has(sid))
+      say(`🟡 ${ name } had ${ mode }: it is back in its own mode`);
 
   return away().map(
     ({ name, sid }) => `${ name } did not come back${ failed.get(sid) ?? '' }`,
@@ -679,6 +683,7 @@ let isStopAsked = false;
 
 // `isHalf`: what was written down stays for the next run
 function reopen(state: State, isHalf = false) {
+  letRoomGo();
   const wrong: string[] = [];
 
   for (const act of [
@@ -731,10 +736,14 @@ function refuseNoPush() {
     );
 }
 
-// the copy, the files on their way and the commit, and as much again for what is built new
+// a move wants the copy, the files on their way and the commit, and as much again for what is built new; a way back little
 function refuseNoRoom() {
-  const shelf = 1024 * Number.parseInt(ask('du', '-sk', `${ root }/`), 10);
-  const wants = 3 * shelf + 1024 ** 3;
+  // a file that goes while du counts is no fault
+  const { stdout } = spawnApart('du', [ '-sk', `${ root }/` ], {
+    timeout: ASK_MS,
+  });
+  const shelf = 1024 * (Number.parseInt(stdout, 10) || 0);
+  const wants = isBack || isMoveOpen() ? 4 * HELD_BYTES : 3 * shelf + 1024 ** 3;
   const { bavail, bsize } = statfsSync(root);
   const mb = (bytes: number) => `${ Math.round(bytes / 1024 ** 2) } MB`;
   if (bavail * bsize < wants)
@@ -774,7 +783,10 @@ function lockRun(isDry: boolean) {
   if (holder && isSwitch(holder))
     throw new Refusal(`it runs already (${ holder })`);
   if (isDry) return;
-  if (holder) renameSync(LOCK, `${ LOCK }.old`);
+  // a run killed on a full disk left it, and this one writes from here on
+  letRoomGo();
+  // empty when the disk had no room for its number
+  if (existsSync(LOCK)) renameSync(LOCK, `${ LOCK }.old`);
   try {
     writeFileSync(LOCK, String(process.pid), { flag: 'wx' });
   } catch {
@@ -846,11 +858,11 @@ async function switchShelf(isDry: boolean) {
     phase:   'closing',
     records: recordsNow(left?.records ?? []),
   };
-  save(state);
   let undone = '';
   // the way back has begun: what it left halfway is for the next run
   let isHalfBack = false;
   try {
+    save(state);
     if (left) {
       refuseEarly();
       tellPlan();

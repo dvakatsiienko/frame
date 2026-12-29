@@ -792,8 +792,15 @@ export function undo() {
   const { tree, unsure } =
     sha && isLanded ? treeWithout(sha) : { tree: null, unsure: [] };
   if (tree) refuseUnsaved(tree);
-  // a commit cut off by a power loss
-  else if (sha) refuseUnsaved(sha);
+  // a commit cut off by a power loss or a full disk: it takes the old files away before it writes the new ones
+  else if (sha) {
+    const gone = unsaved(changedBy('HEAD', sha)).filter(
+      (path) => !existsSync(join(FRAME, path)),
+    );
+    if (gone.length)
+      git('restore', '--staged', '--worktree', '--source=HEAD', '--', ...gone);
+    refuseUnsaved(sha);
+  }
   step('the jobs wait', () => unload(state.jobs));
   // the same tree: an undo that stopped after its commit
   if (tree && tree !== git('rev-parse', 'HEAD^{tree}').trim())
