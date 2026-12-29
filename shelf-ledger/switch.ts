@@ -19,6 +19,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { hasMoved, HOME, onDisk } from './check.ts';
@@ -42,6 +43,7 @@ import {
   undo,
   unload,
 } from './move.ts';
+import { programAt, type ProgramName, PROGRAMS } from './program-at.ts';
 
 const isBack = process.argv.includes('--undo');
 const DONE = isBack ? 'the shelf is as it was' : 'the shelf has moved';
@@ -107,7 +109,7 @@ const say = (line: string) => {
 
 /* The threads */
 
-const ask = (cmd: string, ...args: string[]) =>
+const ask = (cmd: ProgramName, ...args: string[]) =>
   run(cmd, args, HOME, { timeout: ASK_MS });
 
 const isSwitch = (pid: number) =>
@@ -273,10 +275,10 @@ function writeGate({ flags, pid, role, sid }: Closed) {
     `#!/bin/sh
 printf '\\n  the shelf is moving. this thread comes back here by itself.\\n  if it does not, type in Rex: %s\\n' ${ shellWord(AGAIN) }
 # its word, and the old one gone; of two shells for one thread the first alone goes on, and with this file gone nobody calls it
-until [ -e ${ shellWord(gate(sid, 'go')) } ] && ! ps -o command= -p ${ pid } | grep -q claude; do [ -e "$0" ] || exit 0; sleep 0.3; done
-mkdir ${ shellWord(gate(sid, 'lock')) } || exit 0
-[ -s ${ shellWord(gate(sid, 'line')) } ] && set -- "$(cat ${ shellWord(gate(sid, 'line')) })"
-exec env ${ FROM_A_THREAD.map((name) => `-u ${ name }`).join(' ') } ${ env.join(' ') } claude --resume ${ sid } "$@" ${ flags.split(' ').filter(Boolean).map(shellWord).join(' ') }
+until [ -e ${ shellWord(gate(sid, 'go')) } ] && ! ${ shellWord(programAt('ps')) } -o command= -p ${ pid } | /usr/bin/grep -q claude; do [ -e "$0" ] || exit 0; /bin/sleep 0.3; done
+/bin/mkdir ${ shellWord(gate(sid, 'lock')) } || exit 0
+[ -s ${ shellWord(gate(sid, 'line')) } ] && set -- "$(/bin/cat ${ shellWord(gate(sid, 'line')) })"
+exec /usr/bin/env ${ FROM_A_THREAD.map((name) => `-u ${ name }`).join(' ') } ${ env.join(' ') } ${ shellWord(programAt('claude')) } --resume ${ sid } "$@" ${ flags.split(' ').filter(Boolean).map(shellWord).join(' ') }
 `,
   );
   chmodSync(gate(sid, 'sh'), 0o755);
@@ -289,7 +291,7 @@ const clearGate = (sid: string) => {
 const isAtGate = (sid: string) =>
   programs().some(
     ({ command }) =>
-      command.startsWith('sh ') && command.includes(gate(sid, 'sh')),
+      command.startsWith('/bin/sh ') && command.includes(gate(sid, 'sh')),
   );
 
 // each terminal's tab in herdr's window: a terminal with these labels opens in that tab, so the tab keeps its place
@@ -329,7 +331,7 @@ function openGate({ cwd, sid, tab }: Closed) {
     '--cwd',
     cwd,
     '--',
-    'sh',
+    '/bin/sh',
     gate(sid, 'sh'),
   );
   if (!until(EXIT_MS, () => isAtGate(sid)))
@@ -537,9 +539,22 @@ function closeHerdr() {
     throw new Error('herdr’s window did not close');
 }
 
+// `open` hands its caller's environment to the app, and herdr would keep this run's for days
+const { shell, username } = userInfo();
+const PLAIN_ENV = {
+  HOME,
+  LOGNAME: username,
+  PATH:    '/usr/bin:/bin:/usr/sbin:/sbin',
+  SHELL:   shell ?? '/bin/zsh',
+  USER:    username,
+};
 function openHerdr() {
   if (herdrOpen()) return;
-  ask('open', '-a', 'Herdr');
+  const { status, stderr } = spawnApart('open', [ '-a', 'Herdr' ], {
+    env:     PLAIN_ENV,
+    timeout: ASK_MS,
+  });
+  if (status !== 0) throw new Error(`herdr did not start: ${ stderr.trim() }`);
   if (
     !until(
       HERDR_MS,
@@ -803,6 +818,7 @@ function lockRun(isDry: boolean) {
 
 // what stands in the way of the whole, before anyone is closed for it
 function refuseEarly() {
+  for (const name of Object.keys(PROGRAMS) as ProgramName[]) programAt(name);
   if (isBack) refuseUndo();
   // a move a run left halfway is taken back below, once nobody writes the shelf
   else if (!isMoveOpen()) refuseMove();

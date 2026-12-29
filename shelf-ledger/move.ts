@@ -28,6 +28,7 @@ import {
 import { basename, dirname, join } from 'node:path';
 
 import { hasMoved, HOME, onDisk } from './check.ts';
+import { programAt, type ProgramName } from './program-at.ts';
 import {
   SHELF,
   SHELF_FOLDERS,
@@ -72,11 +73,11 @@ export const ASK_MS = 20_000;
 
 // a process group of its own: Ctrl-C, held down too, or a closed tab never cuts a step halfway
 export const spawnApart = (
-  cmd: string,
+  name: ProgramName,
   args: string[],
   options: SpawnSyncOptions = {},
 ) =>
-  spawnSync(cmd, args, {
+  spawnSync(programAt(name), args, {
     maxBuffer: 1 << 28,
     ...options,
     detached:  true,
@@ -84,7 +85,7 @@ export const spawnApart = (
   } as SpawnSyncOptionsWithStringEncoding);
 
 export function run(
-  cmd: string,
+  cmd: ProgramName,
   args: string[],
   cwd = FRAME,
   {

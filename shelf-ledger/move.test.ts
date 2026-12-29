@@ -26,10 +26,12 @@ import {
 
 const MOVE = join(import.meta.dirname, 'move.ts');
 const SHELF = `frame/${ SHELF_IN_FRAME }`;
-const BUN = spawnSync('bash', [ '-c', 'command -v bun' ], {
-  encoding: 'utf8',
-  timeout:  10_000,
-}).stdout.trim();
+const which = (name: string) =>
+  spawnSync('bash', [ '-c', `command -v ${ name }` ], {
+    encoding: 'utf8',
+    timeout:  10_000,
+  }).stdout.trim();
+const [ BUN, GIT ] = [ which('bun'), which('git') ];
 const JOB = 'com.dima.x-hang-heal';
 const CODE = 'frame/x/reader.ts';
 const GONE = 'frame/x/gone.ts';
@@ -70,9 +72,9 @@ const move = (...args: string[]) => {
     encoding: 'utf8',
     env:      {
       ...gitEnv(),
-      PATH:               `${ base }/bin:${ process.env.PATH }`,
-      SHELF_LEDGER_FRAME: at('frame'),
-      SHELF_LEDGER_HOME:  home,
+      SHELF_LEDGER_FRAME:     at('frame'),
+      SHELF_LEDGER_HOME:      home,
+      SHELF_LEDGER_STAND_INS: join(base, 'bin'),
     },
     timeout: 20_000,
   });
@@ -172,6 +174,8 @@ esac
 ${ log }`,
   );
   fake('x', log);
+  fake('cp', '/bin/cp "$@"');
+  fake('git', `exec ${ GIT } "$@"`);
   // the move runs in the real bun, its steps in this one
   fake('bun', `[ "$1" = run ] || exec "${ BUN }" "$@"\n${ log }`);
 });
@@ -341,31 +345,24 @@ test('a run that stopped is taken back before another starts, so its jobs are no
 });
 
 test('unsaved lines outlive a run killed while its commit lands, on the way there and back', () => {
-  const real = spawnSync('bash', [ '-c', 'command -v git' ], {
-    encoding: 'utf8',
-    timeout:  10_000,
-  }).stdout.trim();
   // the whole run dies: in the merge, that has taken a file away and brought none, then after it
   const dies = (body: string) =>
-    fake(
-      'git',
-      `[ "$1" = merge ] || exec ${ real } "$@"; ${ body }\nkill -9 $PPID`,
-    );
+    fake('git', `[ "$1" = merge ] || exec ${ GIT } "$@"; ${ body }\nkill -9 $PPID`);
   const log = () => `${ SHELF }/comms-log.jsonl`;
   appendFileSync(at(log()), 'case 2\n');
   const before = files();
   dies(`mv ${ at(`${ SHELF }/hooks/hook.sh`) } ${ join(base, 'cut') }`);
   expect(move('--apply').code).not.toBe(0);
   expect(read(log())).toBe('case 1\n');
-  fake('git', `exec ${ real } "$@"`);
+  fake('git', `exec ${ GIT } "$@"`);
   expect(move('--undo').out).toMatch(/as it was/);
   expect(files()).toEqual(before);
 
   move('--apply');
-  dies(`${ real } "$@"`);
+  dies(`${ GIT } "$@"`);
   move('--undo');
   expect(read(log())).toBe('case 1\n');
-  fake('git', `exec ${ real } "$@"`);
+  fake('git', `exec ${ GIT } "$@"`);
   expect(move('--undo').out).toMatch(/as it was/);
   expect(files()).toEqual(before);
   expect(git('log', '--format=%s').match(/taken back/g)).toHaveLength(1);

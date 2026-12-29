@@ -1,6 +1,7 @@
-// the switch against stand-ins: herdr, claude, x and launchd are scripts first on its PATH, each thread a real process that
-// a real signal ends and that its terminal starts again by the command it was told
-import { spawn, spawnSync } from 'node:child_process';
+// the switch against stand-ins: herdr, claude, x and launchd are scripts in one folder, each thread a real process that
+// a real signal ends and that its terminal starts again by the command it was told. on a Mac all of it runs behind a wall,
+// switch.test.sb, that lets no program and no file of the Mac's in, whatever the switch asks for
+import { spawn, type SpawnOptions, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   existsSync,
@@ -31,7 +32,25 @@ const which = (name: string) =>
     encoding: 'utf8',
     timeout:  10_000,
   }).stdout.trim();
-const [ BUN, PS ] = [ which('bun'), which('ps') ];
+const [ BUN, GIT, PS ] = [ which('bun'), which('git'), which('ps') ];
+const SANDBOX = '/usr/bin/sandbox-exec';
+const wallRound = (base: string) =>
+  existsSync(SANDBOX)
+    ? [
+        SANDBOX,
+        ...Object.entries({
+          BUN:   realpathSync(BUN),
+          GIT:   dirname(dirname(realpathSync(GIT))),
+          WORLD: base,
+        }).flatMap(([ name, path ]) => [ '-D', `${ name }=${ path }` ]),
+        '-f',
+        join(import.meta.dirname, 'switch.test.sb'),
+      ]
+    : [];
+// 22 s of real programs: on a Mac only when asked for, since a commit's tests are cut at 10
+const isAsked =
+  process.platform !== 'darwin' || process.env.SWITCH_TEST_HERE === '1';
+const inTurn = isAsked ? test.concurrent : test.skip;
 
 // herdr's terminal: it ends with its program, and that ends with a test run that was killed
 const TERMINAL = `addr=$1; shift
@@ -91,18 +110,22 @@ function world() {
     if (run.status !== 0) throw new Error(run.stderr);
   };
   const fake = (name: string, body: string) => {
-    put(join(base, 'bin', name), `#!/bin/bash\n${ body }\n`);
+    put(
+      join(base, 'bin', name),
+      `#!/bin/bash\nexport W=${ base } HOME_DIR=${ home } PATH=${ base }/bin:/usr/bin:/bin\n${ body }\n`,
+    );
     chmodSync(join(base, 'bin', name), 0o755);
   };
   const env: Record<string, string | undefined> = {
     ...gitEnv(),
-    HC_TERMINAL_ID:       undefined,
-    HOME_DIR:             home,
-    PATH:                 `${ base }/bin:${ process.env.PATH }`,
-    SHELF_LEDGER_FRAME:   join(home, 'frame'),
-    SHELF_LEDGER_HOME:    home,
-    SHELF_LEDGER_WAIT_MS: '15000',
-    W:                    base,
+    HC_TERMINAL_ID:         undefined,
+    HOME:                   home,
+    PATH:                   `${ base }/bin:/usr/bin:/bin`,
+    SHELF_LEDGER_FRAME:     join(home, 'frame'),
+    SHELF_LEDGER_HOME:      home,
+    SHELF_LEDGER_STAND_INS: join(base, 'bin'),
+    SHELF_LEDGER_WAIT_MS:   '15000',
+    X_TEST:                 '1',
   };
 
   for (const dir of [ 'term', 'loaded', 'home/.claude/sessions' ])
@@ -156,17 +179,24 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
     `case $1 in do) ${ TRIP }
   mv $W/herdr $W/herdr-off ;; status) [ -e $W/herdr ] ;; ls) echo '{"spaces":[{"id":"sp","tabs":[{"id":"tb-his","terminals":[{"terminal":"t3"}]}]}]}' ;; esac`,
   );
-  fake('open', `${ TRIP }\n: > $W/herdr`);
+  fake('open', `${ TRIP }\nenv > $W/open-env; : > $W/herdr`);
   fake('x', `${ TRIP }\nexit 0`);
   fake('cp', `${ TRIP }\nexec /bin/cp "$@"`);
   fake('bun', `[ "$1" = run ] || exec "${ BUN }" "$@"`);
+  fake('du', 'exec /usr/bin/du "$@"');
+  fake('git', `exec "${ GIT }" "$@"`);
+
+  // each program of the test starts behind the wall
+  const start = (command: string[], options: SpawnOptions = {}) => {
+    const [ program = '', ...args ] = [ ...wallRound(base), ...command ];
+
+    return spawn(program, args, { env: env as NodeJS.ProcessEnv, ...options });
+  };
 
   for (const [ i, sid ] of names.entries())
-    spawn(
-      join(base, 'bin/terminal'),
-      [ `t${ i + 1 }`, 'claude', '--resume', sid ],
+    start(
+      [ join(base, 'bin/terminal'), `t${ i + 1 }`, 'claude', '--resume', sid ],
       {
-        env:   env as NodeJS.ProcessEnv,
         stdio: 'ignore',
       },
     );
@@ -186,17 +216,15 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
   let pid = 0;
   const type = (...args: string[]) =>
     new Promise<{ code: number | null; last: string; out: string }>((done) => {
-      const run = spawn('bun', [ SWITCH, ...args ], {
-        detached: true,
-        env:      env as NodeJS.ProcessEnv,
-      });
+      // a group of its own, for the Ctrl-C that reaches it alone
+      const run = start([ BUN, SWITCH, ...args ], { detached: true });
       pid = run.pid ?? 0;
       let out = '';
-      run.stdout.on('data', (data) => {
+      run.stdout?.on('data', (data) => {
         out += data;
         put(join(base, 'out'), out);
       });
-      run.stderr.on('data', (data) => (out += data));
+      run.stderr?.on('data', (data) => (out += data));
       run.on('close', (code) =>
         done({ code, last: out.trim().split('\n').at(-1) ?? '', out }),
       );
@@ -230,6 +258,7 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
     live,
     put:  (path: string, text: string) => put(join(base, path), text),
     read,
+    start,
     // a shell that still waits is let go too
     stop: () => {
       put(join(base, 'stop'), '');
@@ -259,6 +288,13 @@ const whole = (isMoved: boolean) => ({
   roles: [ 'codie', 'tilde' ],
   words: 'for the next turn\n',
 });
+const isThere = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
 const inWorld =
   (act: (w: ReturnType<typeof world>) => Promise<void>) => async () => {
     const w = world();
@@ -272,7 +308,7 @@ const inWorld =
     }
   };
 
-test.concurrent(
+inTurn(
   'it waits for a turn, an answer and words not sent, closes the members first, and all come back in their own tabs',
   inWorld(async (w) => {
     w.put('status-codie', 'busy');
@@ -318,6 +354,9 @@ test.concurrent(
       '🟡 fire had plan mode on: it is back in its own mode',
     ]);
     expect(w.isWhole(true)).toEqual(whole(true));
+    // herdr keeps for days what it is started with
+    expect(w.read('open-env')).toMatch(/^HOME=/m);
+    expect(w.read('open-env')).not.toMatch(/^(X_TEST|SHELF_LEDGER_\w+)=/m);
     expect(w.read('started-codie')).toMatch(
       /--resume codie you were closed .* failed\. --model opus --remote-control$/m,
     );
@@ -362,7 +401,7 @@ test.concurrent(
   60_000,
 );
 
-test.concurrent(
+inTurn(
   'a turn that never ends stops it at the limit, named, and whoever was closed is back',
   inWorld(async (w) => {
     w.put('status-codie', 'busy');
@@ -377,7 +416,7 @@ test.concurrent(
   60_000,
 );
 
-test.concurrent(
+inTurn(
   'Ctrl-C ends the wait and brings the closed ones back',
   inWorld(async (w) => {
     w.put('status-tilde', 'busy');
@@ -390,7 +429,7 @@ test.concurrent(
   60_000,
 );
 
-test.concurrent(
+inTurn(
   'Ctrl-C held down while it moves changes nothing',
   inWorld(async (w) => {
     const run = w.type();
@@ -403,7 +442,7 @@ test.concurrent(
   60_000,
 );
 
-test.concurrent.each([
+inTurn.each([
   // the log can't be written either, as on a full disk
   [
     'the copy',
@@ -428,7 +467,7 @@ test.concurrent.each([
   90_000,
 );
 
-test.concurrent.each([
+inTurn.each([
   [ 'the last close', 'hc', [ 'tilde' ]],
   [ 'herdr’s close', 'herdr-app', []],
   [ 'the copy', 'cp', []],
@@ -450,7 +489,7 @@ test.concurrent.each([
   90_000,
 );
 
-test.concurrent(
+inTurn(
   'a thread whose tab was lost meanwhile comes back in a new terminal, and one that can’t holds nobody',
   inWorld(async (w) => {
     w.put('trip-cp', 'kill -9 $PPID; exit 1');
@@ -473,7 +512,7 @@ test.concurrent(
   60_000,
 );
 
-test.concurrent(
+inTurn(
   'after a dead run a refusal still brings every thread back',
   inWorld(async (w) => {
     w.put('trip-herdr-app', 'kill -9 $PPID; exit 1');
@@ -487,7 +526,7 @@ test.concurrent(
   60_000,
 );
 
-test.concurrent(
+inTurn(
   'it refuses on a full disk and inside herdr, and --dry closes nothing',
   inWorld(async (w) => {
     expect((await w.type('--dry')).last).toMatch(/nothing done: --dry/);
@@ -497,7 +536,41 @@ test.concurrent(
     );
     w.env.HC_TERMINAL_ID = 't1';
     expect((await w.type()).last).toMatch(/type it in Rex/);
+    w.env.HC_TERMINAL_ID = undefined;
+    // the Mac's own never takes the place of a stand-in that is gone
+    renameSync(join(w.base, 'bin/herdr-app'), join(w.base, 'herdr-app'));
+    expect((await w.type()).last).toMatch(/herdr-app has no stand-in/);
     expect(w.isWhole(false)).toEqual(whole(false));
+  }),
+  60_000,
+);
+
+inTurn(
+  'a switch whose test was killed ends with it, though it stands in a group of its own',
+  inWorld(async (w) => {
+    w.put('status-codie', 'busy');
+    const its = w.start(
+      [
+        '/bin/bash',
+        '-c',
+        'set -m; "$1" "$2" & echo $! > "$3"; wait',
+        'a test',
+        BUN,
+        SWITCH,
+        join(w.base, 'run'),
+      ],
+      { stdio: 'ignore' },
+    );
+    await w.until(() =>
+      w
+        .read('home/.local/state/x/shelf-ledger-move/switch.log')
+        .includes('waiting: '),
+    );
+    const run = Number(w.read('run'));
+    expect(isThere(run)).toBe(true);
+    its.kill('SIGKILL');
+    await w.until(() => !isThere(run));
+    expect(existsSync(join(w.base, 'herdr'))).toBe(true);
   }),
   60_000,
 );
