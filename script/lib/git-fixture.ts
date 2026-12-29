@@ -160,6 +160,9 @@ export function strayFixture() {
 
   return {
     alive,
+    // the one that stays for the whole of its minute
+    lasting: () =>
+      read().find(({ name }) => name === 'in a session of its own')?.pid,
     mac,
     pids,
     // the ending of a run killed hard goes on for a moment after it
@@ -177,10 +180,12 @@ export function strayFixture() {
     },
     source: `
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'vitest';
 test('leaves programs behind', async () => {
+  // a test may empty its temp folder, and what it started is known all the same
+  rmSync(join(process.env.TMPDIR, 'mark'));
   const bin = join(process.env.TMPDIR, 'bin');
   mkdirSync(bin);
   writeFileSync(join(bin, '${ CALLED }'), '#!/bin/bash\\n', { mode: 0o755 });

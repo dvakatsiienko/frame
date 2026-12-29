@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   realpathSync,
+  rmSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -21,6 +22,7 @@ import {
   endRun,
   markOf,
   programsOf,
+  putMark,
   signalTo,
 } from './test-temp-dir.ts';
 
@@ -245,9 +247,12 @@ test.each([ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL' ] as const)(
     const temp = ownTempDir();
     const stray = strayFixture();
     const other = strayFixture();
+    // a run this one stands in, as `mods:test` in a commit's
+    const outer = realpathSync(ownTempDir());
+    putMark(outer);
     const child = spawn('bun', [ 'script/test-bun.ts' ], {
       cwd:   fixtureDir(stray.source),
-      env:   childEnv(temp),
+      env:   { ...childEnv(temp), TEST_RUN_DIRS: outer },
       stdio: 'ignore',
     });
     try {
@@ -275,6 +280,12 @@ test.each([ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL' ] as const)(
         interval: 25,
         timeout:  5000,
       });
+      const pids = programsOf({
+        dir:    outer,
+        runner: { pid: 0, started: 0 },
+      }).map(({ pid }) => pid);
+      expect(pids).toContain(stray.lasting());
+      expect(pids).not.toContain(stranger.pid);
       child.kill(signal);
       await exited;
       await stray.expectEnded();
@@ -376,7 +387,7 @@ test('the sweep leaves an old folder while a program of its run lives', () => {
   const old = join(realpathSync(temp), `ftr-${ deadPid() }-eeee`);
   const plant = () => {
     mkdirSync(old, { recursive: true });
-    writeFileSync(join(old, 'mark'), '');
+    putMark(old);
     const past = new Date(Date.now() - 2 * HOUR);
     utimesSync(old, past, past);
   };
@@ -401,7 +412,36 @@ test.runIf(process.platform === 'darwin')(
     const far = { dir, runner: { pid: 0, started: 0 } };
     // every program of the Mac refuses a file that is not there
     expect(programsOf(far)).toEqual([]);
-    writeFileSync(join(dir, 'mark'), '');
+    putMark(dir);
     expect(programsOf(far)).toEqual([]);
+    rmSync(join(dir, 'mark'));
+    expect(programsOf(far)).toEqual([]);
+  },
+);
+
+// as fontd does it under /private/tmp: it was named one of the run's (29 Dec 2026)
+test.runIf(process.platform === 'darwin')(
+  'a program that may read no file of the folder is none of the run’s',
+  () => {
+    const dir = realpathSync(ownTempDir());
+    putMark(dir);
+    const [ sandbox = '' ] = markOf(dir);
+    const its = spawn(
+      sandbox,
+      [
+        '-p',
+        `(version 1)(allow default)(deny file-read-data (regex #"^${ dir }/"))`,
+        '/bin/sleep',
+        '20',
+      ],
+      { stdio: 'ignore' },
+    );
+    try {
+      // sandbox-exec becomes the sleep, and only then the profile stands
+      Bun.sleepSync(300);
+      expect(programsOf({ dir, runner: { pid: 0, started: 0 } })).toEqual([]);
+    } finally {
+      its.kill('SIGKILL');
+    }
   },
 );

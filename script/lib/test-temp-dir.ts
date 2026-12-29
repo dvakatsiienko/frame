@@ -61,6 +61,7 @@ function sweepKilledRuns(base: string) {
 // takes it off, not in a group or a session of its own, not once the parent is gone. nothing is known by a name or a command line
 const SANDBOX = '/usr/bin/sandbox-exec';
 const MARK = 'mark';
+const BESIDE = 'beside';
 const TOLD = 'told';
 // a run inside a run: its programs carry the mark of each
 const runDirs = () => process.env.TEST_RUN_DIRS?.split(':') ?? [];
@@ -70,6 +71,9 @@ const profileOf = (dirs: string[]) => `(version 1)
 (allow default)
 (deny file-read-data ${ dirs.map((dir) => `(literal "${ dir }/${ MARK }")`).join(' ') })
 (allow process-exec* (literal "/bin/ps") (literal "${ SANDBOX }") (with no-sandbox))`;
+export const putMark = (dir: string) => {
+  for (const name of [ MARK, BESIDE ]) writeFileSync(join(dir, name), '');
+};
 // what a command starts with, so that its programs are known
 export const markOf = (...dirs: string[]) =>
   existsSync(SANDBOX) ? [ SANDBOX, '-p', profileOf(dirs) ] : [];
@@ -129,12 +133,13 @@ function programsOnMac(): Reader {
       : null;
 
   return {
-    // some of the Mac's own refuse every question: they refuse the folder beside the mark too. and with the mark's file gone
-    // every program refuses it, so this one, which never carries the mark, answers last: it refuses → nobody is marked
+    // some of the Mac's own refuse every question, or every file of a folder (fontd, under /private/tmp): they refuse the file
+    // beside the mark too. and with the mark's file gone every program refuses it, so this one, which never carries the mark,
+    // answers last: it refuses → nobody is marked
     markedOf: (pids, dir) => {
       const mark = join(dir, MARK);
       const marked = pids.filter(
-        (pid) => refuses(pid, mark) && !refuses(pid, dir),
+        (pid) => refuses(pid, mark) && !refuses(pid, join(dir, BESIDE)),
       );
 
       return refuses(process.pid, mark) ? [] : marked;
@@ -297,7 +302,7 @@ export function endRun(run: Run, left: Program[]) {
 function finish(run: Run) {
   // a test may have emptied the folder, and with the mark's file gone nobody is marked
   mkdirSync(run.dir, { recursive: true });
-  writeFileSync(join(run.dir, MARK), '');
+  putMark(run.dir);
   endRun(
     run,
     endPrograms(() => programsOf(run)),
@@ -313,7 +318,7 @@ export function setup() {
   );
   mkdirSync(runDir, { mode: 0o700 });
   const dir = realpathSync(runDir);
-  writeFileSync(join(dir, MARK), '');
+  putMark(dir);
   const own = programs().read(process.pid);
   if (!own) throw new Error('this run can not read its own start time');
   // in a session of its own and with the environment from before, it is none of the run's programs. its input ends with this run
