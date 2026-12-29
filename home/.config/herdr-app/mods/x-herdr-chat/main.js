@@ -333,6 +333,7 @@ export default class Chat extends View {
   /** the box a note is written in, over the list */
   quillMini = createQuillMini({
     back:        (id) => this.repliesUnder(id),
+    flash:       (note, ms, cx) => this.flashNote(note, cx, ms),
     focusQuill:  (isSending) => this.quill.focus(isSending),
     isIdle:      () => this.band.isIdle(),
     notes:       this.notes,
@@ -342,11 +343,12 @@ export default class Chat extends View {
     say:         (note, cx) => this.say(note, cx),
     sendNote:    (id, back, cx) =>
       this.sendPath.sendNote(this.notes, id, back, cx),
-    settle:     (cx) => this.feed.settleNotes(cx),
-    store:      localStorage,
-    tab:        this.tab,
-    thread:     () => this.feed.file(),
-    threadName: () => this.threadName(),
+    settle:        (cx) => this.feed.settleNotes(cx),
+    store:         localStorage,
+    tab:           this.tab,
+    thread:        () => this.feed.file(),
+    threadName:    () => this.threadName(),
+    tripleRefusal: () => this.list.tripleRefusal(),
   });
   /** what other mods ask of the chat, and where the keyboard goes as a thread opens */
   heard = createHeardAsks({

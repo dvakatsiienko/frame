@@ -125,6 +125,11 @@ describe('what stands around the words', () => {
       },
       'A ⟦burst of qu⟧ick presses.',
     ],
+    [
+      'a heading without its marks, a closed one too',
+      at('## The big merge ##', 'big'),
+      'The ⟦big⟧ merge',
+    ],
     [ 'none with no range', { range: null, source: 'a b', words: 'a' }, null ],
     [
       'a long one cut around the words, each cut side at a word',

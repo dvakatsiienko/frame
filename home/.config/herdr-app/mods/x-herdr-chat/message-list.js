@@ -21,7 +21,7 @@ import { pathOf } from './path-links.js';
 import { createPlace, END_GLIDE_MS, isHoldOver } from './place.js';
 import { itemRow, lowerItem, upperItem } from './row-id.js';
 import { createSelections, passageOf, wordsOf } from './selection.js';
-import { createTripleCopy } from './triple-copy.js';
+import { createTripleCopy, refusalOf } from './triple-copy.js';
 import { missingNote } from './viewer.js';
 
 /** @typedef {import('./chat-types.js').Context} Context */
@@ -83,7 +83,7 @@ export function createMessageList(deps) {
   const at = createPlace();
   /** the right-click menu on a message (slice 7) */
   const messageMenu = createMessageMenu();
-  /** the words he selected, which the menu copies (FRM-699) */
+  /** the words he selected, for a note */
   const selections = createSelections();
   /**
    * text views whose words he let go, `<row id>#<block>`: they keep their markdown until his press ends, or a redraw
@@ -300,11 +300,13 @@ export function createMessageList(deps) {
         // TRIPLE_COPY_UNTIL: herdr's words win when it told them after the triple click, which it fails to in a
         // window of many panes
         const triple = tripled.heldFor(key);
-        const heard = parts && wordsOf(parts);
-        const isHeard = heard && isHeardOver(key, heard, triple);
+        const isHeard = parts && isHeardOver(key, wordsOf(parts), triple);
         messageMenu.hit(event.position, {
-          copied:   copiedFrom(row, isHeard ? heard : (triple?.text ?? null)),
-          selected: noteOn(row, parts, parts?.at(-1)?.position),
+          copied: copiedFrom(row),
+          selected:
+            triple && !isHeard
+              ? tripledAt(triple)
+              : noteOn(row, parts, parts?.at(-1)?.position),
         });
       })
       // a file row opens its file in its app, a png in Preview (FRM-587)
@@ -557,7 +559,7 @@ export function createMessageList(deps) {
     if (deps.rows.stampOf(row, pre) === stamp) return true;
     const sources = drawnBlocks(row);
 
-    // a reply that grew is drawn anew and loses his words (herdr/ftr/chat.md, Copy text)
+    // a reply that grew is drawn anew and loses his words (herdr/ftr/chat.md, F6)
     return parts.every((p) => sources[ p.block ] === p.source);
   }
 
@@ -609,17 +611,15 @@ export function createMessageList(deps) {
       !row ||
       triple.text === null ||
       !drawnKeys.includes(triple.key) ||
-      triple.block >= deps.rows.textsCount(row) ||
-      deps.rows.stampOf(row, items.preOf(i)) !== triple.stamp
+      triple.block >= deps.rows.textsCount(row)
     )
       return null;
-    const { block, range, source, text } = triple;
+    const { block, range, source, stamp, text } = triple;
+    const parts = [{ block, position: null, range, source, words: text }];
 
-    return noteOn(
-      row,
-      [{ block, position: null, range, source, words: text }],
-      null,
-    );
+    return isDrawnNow(row, items.preOf(i), stamp, parts)
+      ? noteOn(row, parts, null)
+      : null;
   }
 
   /** he follows the newest: the thread opens there again */
@@ -629,7 +629,11 @@ export function createMessageList(deps) {
   }
 
   /** a message off the screen holds no selection */
-  const keepDrawn = () => selections.keep(new Set(drawnKeys), Date.now());
+  const keepDrawn = () => {
+    selections.keep(new Set(drawnKeys), Date.now());
+    const triple = tripled.current();
+    if (triple && !drawnKeys.includes(triple.key)) tripled.clear();
+  };
 
   /**
    * the messages near the view have their text views ready; after the draw, where a view may be made
@@ -849,6 +853,16 @@ export function createMessageList(deps) {
       if (at.resume()) cx.notify();
     },
     room,
+    /** why the triple click he sees takes no note, null when it does or none stands */
+    tripleRefusal() {
+      const triple = tripled.current();
+      const row = items?.rowOf(items.keys.indexOf(triple?.key ?? ''));
+      if (!triple || !row || !drawnKeys.includes(triple.key)) return null;
+      if (row.kind !== 'mine' && row.kind !== 'reply') return null;
+      if (row.isWaiting) return 'this message still waits, no note on it yet';
+
+      return tripledAt(triple) ? null : refusalOf(triple.source);
+    },
     /** the words that stood selected at a press, for a note @param {number} time */
     selectedAt(time) {
       const selected = selections.current(time);

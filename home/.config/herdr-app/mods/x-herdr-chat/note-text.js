@@ -65,7 +65,10 @@ const flat = (text) => text.replace(/\s+/g, ' ').trim();
 export function sentenceOf({ source, range, words }) {
   if (!range) return null;
   let from = 0;
-  let to = source.length;
+  // a heading's closing marks are never drawn
+  let to = /^\s*#{1,6}\s/.test(source)
+    ? source.replace(/\s+#+\s*$/, '').length
+    : source.length;
 
   for (const end of source.matchAll(SENTENCE_END)) {
     const after = end.index + end[ 0 ].length;
