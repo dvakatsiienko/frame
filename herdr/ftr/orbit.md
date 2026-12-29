@@ -72,7 +72,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - proof: x-herdr-orbit/ask-card.test.ts::when an ask was posted; x-herdr-orbit/ask-view.test.ts::an ask’s time leads the muted line…
 - ⬜ under a relayed ask, a muted line says who started it (FRM-670:W5–W8)
   - given an ask crow relayed, then the line reads «🐦‍⬛ crow»; one a codie relayed, its area and ticket, «🔧 herdr | FRM-569»
-  - and a session's own ask has no line and no room for one; the why never shows
+  - and a session's own ask names nobody, its line holds the time alone; the why never shows
   - and a long one is cut with «…» on one line, with no tooltip; an ask updated in place takes its new starter
   - decision: only who relayed it, never the why — dima, 26 Nov 18:22, of a why under wing 1's own ask: «not needed»
 - ✅ a file named in an ask's code span opens on a press (FRM-723:W23)
