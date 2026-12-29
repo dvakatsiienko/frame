@@ -18,7 +18,7 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - not checked: a drag by his hand
 - ⬜ orbit leaves the thread list to antenna
   - given orbit draws
-  - then orbit is its one scrolling section over the pinned phases, its head scrolling with it; the threads are antenna's alone (FRM-618:W1290, FRM-618:W1292)
+  - then orbit is its one scrolling section over the pinned phases, its head staying in place while the asks scroll (dima, 29 Dec); the threads are antenna's alone (FRM-618:W1290, FRM-618:W1292)
 - ⬜ glide sits under antenna, growing up as lanes join
   - given his window with lanes running
   - when it draws
