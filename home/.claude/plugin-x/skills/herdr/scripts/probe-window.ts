@@ -90,7 +90,7 @@ its three parts:
      opened for such a tab; with no dialog open, a click also lands only in a block that draws the focused tab or the
      kit's own part (chat, its header, orbit, phases, a pane, the playground, a probe mod): pills, the antenna, glide and
      the status band list his tabs too, so a click there is refused, naming the block and his tabs
-  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-b|cmd-d|cmd-e|cmd-p|
+  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-b|cmd-d|cmd-e|cmd-k|cmd-p|
      cmd-shift-d|cmd-w|ctrl-d|up|escape|tab|enter|cmd-enter|alt-enter|cmd-alt-enter> --expect <tab>
      | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
@@ -114,6 +114,7 @@ const KEYS = {
   'cmd-d':         'keystroke "d" using command down',
   'cmd-e':         'keystroke "e" using command down',
   'cmd-enter':     'key code 36 using command down',
+  'cmd-k':         'keystroke "k" using command down',
   'cmd-p':         'keystroke "p" using command down',
   'cmd-shift-d':   'keystroke "d" using {command down, shift down}',
   'cmd-w':         'keystroke "w" using command down',
@@ -1039,6 +1040,7 @@ function probeKey(
       expect:     opts.expect,
       focusedTab: probeNow(run).focusedTab,
       isFront:    pointer('front').out === pid,
+      key:        opts.verb === 'key' ? opts.key : null,
       run,
     });
   if (refused) {
@@ -1046,6 +1048,11 @@ function probeKey(
     throw new Error(`refused: ${ refused }`);
   }
   run.inputAt = Date.now();
+  if (opts.verb === 'key' && opts.key === 'cmd-p') {
+    run.isPicking = true;
+    run.dialogFor = null;
+  }
+  if (opts.verb === 'key' && opts.key === 'escape') run.isPicking = false;
   writeRun(run);
   const sent = spawnRun('osascript', [
     '-e',

@@ -45,6 +45,19 @@ describe('planKeysChange', () => {
     expect(removed).toBe(real);
   });
 
+  it('binds a key in one layout alone, and leaves the file byte for byte once it goes', () => {
+    const scope = 'layout:itrout' as const;
+    const bind = { command: 'app.help', key: 'cmd-d', scope };
+    const { text } = planKeysChange(real, bind, mods);
+    expect(JSON.parse(text)).toEqual({
+      ...JSON.parse(real),
+      [ scope ]: { 'cmd-d': 'app.help' },
+    });
+    expect(planKeysChange(text, { ...bind, command: null }, mods).text).toBe(
+      real,
+    );
+  });
+
   it('keeps the escaped control characters of a terminal send', () => {
     const { text } = planKeysChange(real, help, mods);
     expect(text).toContain('"send:\\u001bb"');
@@ -144,6 +157,7 @@ describe('parseKeysChangeArgs', () => {
     [[]],
     [[ 'set', 'global', 'cmd-alt-y' ]],
     [[ 'set', 'nowhere', 'cmd-alt-y', 'app.help' ]],
+    [[ 'set', 'layout:', 'cmd-alt-y', 'app.help' ]],
     [[ 'remove', 'global', 'cmd-f', 'extra' ]],
     [[ 'set', 'global', '', 'app.help' ]],
     [[ 'drop', 'global', 'cmd-f' ]],

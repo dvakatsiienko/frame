@@ -14,7 +14,10 @@ import { pathToFileURL } from 'node:url';
 // arrows died), so the one door writes the file and then reloads every x-herdr mod, by touching its main.js
 
 const scopes = [ 'global', 'terminal' ] as const;
-type Scope = (typeof scopes)[ number ];
+/** `layout:<name>` holds while that layout shows, and wins over `global` */
+type Scope = (typeof scopes)[ number ] | `layout:${ string }`;
+const isScope = (text: string): text is Scope =>
+  scopes.some((scope) => scope === text) || /^layout:[\w-]+$/.test(text);
 type Command = string | { command: string; args?: Record<string, unknown> };
 type KeysChange = { command: Command | null; key: string; scope: Scope };
 type Step = { kind: 'write'; text: string } | { kind: 'reload'; mod: string };
@@ -43,8 +46,12 @@ function changed(was: string, { command, key, scope }: KeysChange) {
   const bound = { ...keys[ scope ] };
   if (command === null) delete bound[ key ];
   else bound[ key ] = command;
+  // a layout's section this door made goes with its last key
+  if (scope.startsWith('layout:') && Object.keys(bound).length === 0)
+    delete keys[ scope ];
+  else keys[ scope ] = bound;
 
-  return `${ JSON.stringify({ ...keys, [ scope ]: bound }, null, 2) }${ was.endsWith('\n') ? '\n' : '' }`;
+  return `${ JSON.stringify(keys, null, 2) }${ was.endsWith('\n') ? '\n' : '' }`;
 }
 
 export function parseKeysChangeArgs(
@@ -52,16 +59,14 @@ export function parseKeysChangeArgs(
 ): KeysChange | 'reload' | null {
   if (argv.length === 1 && argv[ 0 ] === 'reload') return 'reload';
   const [ verb, scope, key, command, ...rest ] = argv;
-  if (rest.length > 0 || !key || !scopes.includes(scope as Scope)) return null;
+  if (rest.length > 0 || !key || !scope || !isScope(scope)) return null;
   if (verb === 'set' && command) {
     const parsed = commandOf(command);
 
-    return parsed === null
-      ? null
-      : { command: parsed, key, scope: scope as Scope };
+    return parsed === null ? null : { command: parsed, key, scope };
   }
   if (verb === 'remove' && command === undefined)
-    return { command: null, key, scope: scope as Scope };
+    return { command: null, key, scope };
 
   return null;
 }
@@ -85,7 +90,7 @@ if (
   const change = parseKeysChangeArgs(process.argv.slice(2));
   if (!change) {
     console.error(
-      "usage: bun keys-change.ts set <global|terminal> <key> <command | '{json}'> | remove <global|terminal> <key> | reload",
+      "usage: bun keys-change.ts set <global|terminal|layout:name> <key> <command | '{json}'> | remove <global|terminal|layout:name> <key> | reload",
     );
     process.exit(2);
   }

@@ -129,9 +129,17 @@ describe('a real key', () => {
       expect:     'tbProbe',
       focusedTab: 'tbProbe',
       isFront:    true,
+      key:        'up',
       run,
       ...o,
     });
+
+  it('is escape alone while the picker lists his tabs', () => {
+    const picking = { ...run, isPicking: true };
+    expect(key({ run: picking })).toMatch(/only escape/);
+    expect(key({ key: null, run: picking })).toMatch(/only escape/);
+    expect(key({ key: 'escape', run: picking })).toBeNull();
+  });
 
   it('is refused when the probe is not in front', () => {
     expect(key({ isFront: false })).toMatch(/not in front/);
