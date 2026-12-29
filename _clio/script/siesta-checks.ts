@@ -40,7 +40,7 @@ function main(home: string, since: string) {
     nestedTickets(home),
     script(scripts, 'close net', 'close-net', []),
     script(scripts, 'tails', 'check-tails', []),
-    script(scripts, 'reminders fired', 'reminders-check', []),
+    script(scripts, 'reminders fired', 'check-reminders', []),
     script(scripts, 'helper count', 'count-helpers', [ '--since', since ]),
     auditCodie(home, since),
     gatesDrift(home),

@@ -21,7 +21,7 @@ const CHECKS = [
   'wish-cover',
   'close-net',
   'check-tails',
-  'reminders-check',
+  'check-reminders',
   'count-helpers',
   'comms-log-render',
 ];
