@@ -474,8 +474,32 @@ function newPathsLeft(sha: string) {
     .map(({ at }) => at);
 }
 
+// a file with unsaved lines as it reads once the commit is in: both kept, or null where both changed the same words
+function unsavedOn(tree: string, path: string) {
+  const file = join(FRAME, path);
+  if (!existsSync(file)) return null;
+  mkdirSync(DATA, { recursive: true });
+  try {
+    const texts = [
+      git('cat-file', '--filters', `HEAD:${ path }`),
+      readFileSync(file, 'utf8'),
+      git('cat-file', '--filters', `${ tree }:${ path }`),
+    ] as const;
+    // no text: nothing to merge by words
+    if (texts.some((text) => /[\0\uFFFD]/.test(text))) return null;
+    const { isWhole, text } = mergeWords(...texts);
+
+    return isWhole ? text : null;
+  } catch {
+    // new or gone on one side
+    return null;
+  }
+}
+
 function refuseUnsaved(tree: string) {
-  const code = unsaved(changedBy('HEAD', tree)).filter((path) => !isData(path));
+  const code = unsaved(changedBy('HEAD', tree)).filter(
+    (path) => !isData(path) && unsavedOn(tree, path) === null,
+  );
   if (code.length)
     throw new Refusal(
       `main holds unsaved changes the commit would touch: ${ code.join(', ') }`,
@@ -493,14 +517,15 @@ function finishLanding(state: State) {
   const { files, sha } = state.landing;
   const isLanded = isOnMain(sha);
 
-  for (const { backup, from, to } of files) {
+  for (const { backup, from, merged, to } of files) {
     const path = isLanded ? to : from;
+    const lines = isLanded && merged ? merged : backup;
     const has = existsSync(path) ? readFileSync(path) : null;
     const isPlain =
       !has ||
       spawnSync('git', [ 'diff', '--quiet', 'HEAD', '--', path ], { cwd: FRAME })
         .status === 0;
-    if (has?.equals(readFileSync(backup))) continue;
+    if (has?.equals(readFileSync(lines))) continue;
     // written to since a run died here: both are kept
     const target = isPlain ? path : `${ path }.unsaved`;
     if (!isPlain)
@@ -508,7 +533,7 @@ function finishLanding(state: State) {
         `🟡 ${ path } was written to since; its earlier lines are in ${ target }`,
       );
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(backup, target);
+    copyFileSync(lines, target);
   }
   delete state.landing;
   save(state);
@@ -540,8 +565,16 @@ function commitTree(
   const files = paths.map((path, i) => {
     const backup = join(DATA, `${ sha.slice(0, 12) }-${ i }-${ basename(path) }`);
     copyFileSync(join(FRAME, path), backup);
+    const text = isData(path) ? null : unsavedOn(tree, path);
+    const merged = text === null ? undefined : `${ backup }.merged`;
+    if (merged) writeFileSync(merged, text ?? '');
 
-    return { backup, from: join(FRAME, path), to: homeOf(join(FRAME, path)) };
+    return {
+      backup,
+      from: join(FRAME, path),
+      merged,
+      to:   homeOf(join(FRAME, path)),
+    };
   });
   state.landing = { files, sha };
   // known before main has it, so a run that dies in between can go on from here
@@ -787,7 +820,8 @@ type State = {
   copy:     string;
   jobs:     Job[];
   landing?: {
-    files: { backup: string; from: string; to: string }[];
+    // `merged`: a file the commit edits too, with its unsaved lines in it
+    files: { backup: string; from: string; merged?: string; to: string }[];
     sha:   string;
   };
   sha?: string;

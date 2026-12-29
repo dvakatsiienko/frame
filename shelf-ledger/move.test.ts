@@ -243,6 +243,8 @@ test('off main it refuses, the way back too', () => {
 test('each entry goes where its row says with its bytes, and comes back with what was written since', () => {
   // a line clio had not committed yet
   appendFileSync(at(`${ SHELF }/comms-log.jsonl`), 'case 2\n');
+  // and one in a file the commit edits
+  appendFileSync(at(`${ SHELF }/hooks/hook.sh`), 'mine\n');
   const before = files();
   const moved = move('--apply');
   expect(moved.out).toMatch(/the shelf has moved/);
@@ -270,7 +272,7 @@ test('each entry goes where its row says with its bytes, and comes back with wha
     [ CODE ]:                       'new path\n',
     [ GONE ]:                       'new path\n',
     [ `${ SHELF }/MAP.md` ]:        mapText(),
-    [ `${ SHELF }/hooks/hook.sh` ]: 'new path\n',
+    [ `${ SHELF }/hooks/hook.sh` ]: 'new path\nmine\n',
   });
 
   // the one job on the shelf slept from first to last, the other never

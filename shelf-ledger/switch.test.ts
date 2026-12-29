@@ -1,0 +1,404 @@
+// the switch against stand-ins: herdr, claude, x and launchd are scripts first on its PATH, each thread a real process that
+// a real signal ends and that its terminal starts again by the command it was told
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { expect, test } from 'vitest';
+
+import { gitEnv } from '../script/lib/git-fixture.ts';
+import { mapText, SHELF_IN_FRAME } from './table.ts';
+
+const SWITCH = join(import.meta.dirname, 'switch.ts');
+const JOB = 'com.dima.x-hang-heal';
+const THREADS = { codie: 'codie', tilde: 'tilde', fire: null } as const;
+type Thread = keyof typeof THREADS;
+const names = Object.keys(THREADS) as Thread[];
+const which = (name: string) =>
+  spawnSync('bash', [ '-c', `command -v ${ name }` ], {
+    encoding: 'utf8',
+    timeout:  10_000,
+  }).stdout.trim();
+const [ BUN, PS ] = [ which('bun'), which('ps') ];
+
+// herdr's terminal: a program a signal ended starts again as what it said last
+const TERMINAL = `addr=$1; shift; export ADDR=$addr
+while :; do
+  "$@" & pid=$!; echo $pid > $W/term/$addr; wait $pid; code=$?
+  [ $code -lt 128 ] || [ ! -s $W/dev/ttys\${addr#t} ] && { trash=$W/term/$addr; mv "$trash" "$W/ended-$addr"; exit; }
+  told=$(grep -ao 'argv=[^:]*' $W/dev/ttys\${addr#t} | tail -1); args=()
+  for word in $(echo "\${told#argv=}" | tr ',' ' '); do args+=("$(echo "$word" | base64 -d)"); done
+  set -- "\${args[@]}"
+done`;
+// a thread: it says who it is, hands its waiting words over at its close, as the mod does, and lives till the test ends
+const CLAUDE = `sid=$2; me=$HOME_DIR/.claude/sessions/$$.json; joins=$HOME_DIR/.claude/shelf/herdr-joins
+b64() { printf %s "$1" | base64 | tr -d '\\n'; }
+echo "$*" >> $W/started-$sid
+printf 'argv=%s,%s,%s:\\n' "$(b64 claude)" "$(b64 --resume)" "$(b64 "$sid")" >> $W/dev/ttys\${ADDR#t}
+close() { [ -s $joins/$sid.jsonl ] && { mkdir -p $joins/back; cat $joins/$sid.jsonl >> $joins/back/$sid.jsonl; : > $joins/$sid.jsonl; }; mv $me $W/closed-$$; exit 143; }
+trap close TERM
+was=; n=0
+while [ ! -e $W/stop ]; do
+  now=idle; [ -e $W/status-$sid ] && now=$(<$W/status-$sid)
+  [ "$now" = "$was" ] || { was=$now; n=$((n + 1)); echo "{\\"pid\\":$$,\\"sessionId\\":\\"$sid\\",\\"name\\":\\"$sid\\",\\"cwd\\":\\"$W\\",\\"status\\":\\"$now\\",\\"statusUpdatedAt\\":$n}" > $W/s-$$; mv $W/s-$$ $me; }
+  sleep 0.25
+done`;
+const HC = `case $1 in
+ls) printf '{"terminals":['; sep=; for t in $W/term/*; do [ -e $t ] && { printf '%s{"address":"%s"}' "$sep" $(basename $t); sep=,; }; done; echo ']}' ;;
+get) echo "{\\"address\\":\\"$2\\",\\"pid\\":$(cat $W/term/$2),\\"keep\\":true,\\"name\\":\\"$2\\",\\"labels\\":{\\"herdr.tab\\":\\"tb-$2\\"}}" ;;
+read) printf '───\\n❯ %s\\n───\\n' "$(cat $W/box-$2 2>/dev/null)" ;;
+run) echo "$*" >> $W/anew; while [ "$1" != -- ]; do shift; done; shift; : > $W/dev/ttys9; nohup terminal t9 "$@" > /dev/null 2>&1 & ;;
+esac`;
+// it knows this test's own programs alone
+const PS_FAKE = `pids=$(cat $W/term/* 2>/dev/null | paste -sd, -)
+case "$*" in
+*tty=*) echo ttys$(basename $(grep -lx "\${@: -1}" $W/term/*) | tr -d t) ;;
+*-Eww*) echo "claude --resume x HERDR_RESUME_FLAGS=--model opus OSC7577_TOKEN=tok HOME=/h" ;;
+*ppid=*) cat $W/shells 2>/dev/null; true ;;
+*-p*) ${ PS } "$@" ;;
+*) echo "  1 launchd"; [ -e $W/herdr ] && echo "  99 /Applications/Herdr.app/Contents/MacOS/Herdr"
+  [ -z "$pids" ] || case "$*" in *pid=*) ${ PS } -ww -o pid=,command= -p $pids ;; *) ${ PS } -ww -o command= -p $pids ;; esac; true ;;
+esac`;
+
+function world() {
+  const base = realpathSync(
+    mkdtempSync(join(tmpdir(), 'shelf-ledger-switch.')),
+  );
+  const home = join(base, 'home');
+  const shelf = join(home, 'frame', SHELF_IN_FRAME);
+  const put = (path: string, text: string) => {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  };
+  const git = (...args: string[]) => {
+    const run = spawnSync('git', args, {
+      cwd:      join(home, 'frame'),
+      encoding: 'utf8',
+      env:      gitEnv(),
+      timeout:  10_000,
+    });
+    if (run.status !== 0) throw new Error(run.stderr);
+  };
+  const fake = (name: string, body: string) => {
+    put(join(base, 'bin', name), `#!/bin/bash\n${ body }\n`);
+    chmodSync(join(base, 'bin', name), 0o755);
+  };
+  const env: Record<string, string | undefined> = {
+    ...gitEnv(),
+    HC_TERMINAL_ID:       undefined,
+    HOME_DIR:             home,
+    PATH:                 `${ base }/bin:${ process.env.PATH }`,
+    SHELF_LEDGER_DEV:     join(base, 'dev'),
+    SHELF_LEDGER_FRAME:   join(home, 'frame'),
+    SHELF_LEDGER_HOME:    home,
+    SHELF_LEDGER_WAIT_MS: '15000',
+    W:                    base,
+  };
+
+  for (const dir of [ 'term', 'dev', 'loaded', 'home/.claude/sessions' ])
+    mkdirSync(join(base, dir), { recursive: true });
+  put(join(shelf, 'comms-log.jsonl'), 'case 1\n');
+  put(join(home, 'frame/x/reader.ts'), 'old path\n');
+  put(join(home, 'frame/.gitignore'), '*\n');
+  symlinkSync(shelf, join(home, '.claude/shelf'));
+  git('init', '-q', '-b', 'main');
+  git('add', '-f', '-A');
+  git('commit', '-qm', 'today');
+  spawnSync('git', [ 'init', '-q', '--bare', join(base, 'origin') ], {
+    env:     gitEnv(),
+    timeout: 10_000,
+  });
+  git('remote', 'add', 'origin', join(base, 'origin'));
+  git('push', '-q', 'origin', 'main');
+  git('checkout', '-q', '-b', 'codie/FRM-777-shelf-places');
+  mkdirSync(join(shelf, 'logs'));
+  renameSync(
+    join(shelf, 'comms-log.jsonl'),
+    join(shelf, 'logs/comms-log.jsonl'),
+  );
+  put(join(home, 'frame/x/reader.ts'), 'new path\n');
+  put(join(shelf, 'MAP.md'), mapText());
+  git('add', '-f', '-A');
+  git('commit', '-qm', 'the new paths');
+  git('checkout', '-q', 'main');
+
+  const rows = names
+    .filter((sid) => THREADS[ sid ])
+    .map((sid) => ({ at: 1, pid: 1, role: THREADS[ sid ], sessionId: sid }));
+  put(join(shelf, 'threads.json'), JSON.stringify({ threads: rows }));
+  put(join(shelf, 'herdr-joins/codie.jsonl'), 'for the next turn\n');
+  put(join(shelf, 'herdr-joins/back/codie.jsonl'), 'an old one\n');
+  put(join(home, `Library/LaunchAgents/${ JOB }.plist`), 'writes the shelf');
+  put(join(base, 'loaded', JOB), '');
+  put(join(base, 'herdr'), '');
+
+  fake('terminal', TERMINAL);
+  fake('claude', CLAUDE);
+  fake('hc', HC);
+  fake('ps', PS_FAKE);
+  fake(
+    'launchctl',
+    `job=$W/loaded/$(basename "\${3:-$2}" .plist)
+case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > $job ;; esac`,
+  );
+  // each program a step runs; \`trip-<name>\` holds what it does the next time instead
+  const TRIP =
+    'trip=$W/trip-$(basename "$0"); if [ -e "$trip" ]; then mv "$trip" "$trip.done"; . "$trip.done"; fi';
+  fake(
+    'herdr-app',
+    `${ TRIP }\ncase $1 in do) mv $W/herdr $W/herdr-off ;; status) [ -e $W/herdr ] ;; esac`,
+  );
+  fake('open', `${ TRIP }\n: > $W/herdr`);
+  fake('x', `${ TRIP }\nexit 0`);
+  fake('cp', `${ TRIP }\nexec /bin/cp "$@"`);
+  fake('bun', `[ "$1" = run ] || exec "${ BUN }" "$@"`);
+
+  for (const [ i, sid ] of names.entries())
+    spawn('terminal', [ `t${ i + 1 }`, 'claude', '--resume', sid ], {
+      env:   env as NodeJS.ProcessEnv,
+      stdio: 'ignore',
+    });
+
+  const live = () =>
+    readdirSync(join(home, '.claude/sessions'))
+      .map(
+        (file) =>
+          JSON.parse(
+            readFileSync(join(home, '.claude/sessions', file), 'utf8'),
+          ) as { sessionId: string },
+      )
+      .map(({ sessionId }) => sessionId)
+      .sort();
+  const read = (path: string) =>
+    existsSync(join(base, path)) ? readFileSync(join(base, path), 'utf8') : '';
+  const type = (...args: string[]) =>
+    new Promise<{ code: number | null; last: string; out: string }>((done) => {
+      const run = spawn('bun', [ SWITCH, ...args ], {
+        env: env as NodeJS.ProcessEnv,
+      });
+      let out = '';
+      run.stdout.on('data', (data) => {
+        out += data;
+        put(join(base, 'out'), out);
+      });
+      run.stderr.on('data', (data) => (out += data));
+      run.on('close', (code) =>
+        done({ code, last: out.trim().split('\n').at(-1) ?? '', out }),
+      );
+    });
+  const joins = (isMoved: boolean, path: string) =>
+    read(`home/.claude/shelf/${ isMoved ? 'board/' : '' }herdr-joins/${ path }`);
+
+  return {
+    base,
+    env,
+    fake,
+    // nothing of his is lost, whatever happened: each thread once, its words, herdr, the job, the shelf on one side
+    isWhole: (isMoved: boolean) => ({
+      back:  joins(isMoved, 'back/codie.jsonl'),
+      code:  read('home/frame/x/reader.ts'),
+      herdr: existsSync(join(base, 'herdr')),
+      job:   existsSync(join(base, 'loaded', JOB)),
+      line:  read(`home/.claude/shelf/${ isMoved ? 'logs/' : '' }comms-log.jsonl`),
+      live:  live(),
+      roles: (
+        JSON.parse(
+          read(`home/.claude/shelf/${ isMoved ? 'fleet/' : '' }threads.json`),
+        ) as { threads: { role: string }[] }
+      ).threads
+        .map(({ role }) => role)
+        .sort(),
+      words: joins(isMoved, 'codie.jsonl'),
+    }),
+    live,
+    put:  (path: string, text: string) => put(join(base, path), text),
+    read,
+    // a shell that still waits is let go too
+    stop: () => {
+      put(join(base, 'stop'), '');
+
+      for (const sid of names)
+        put(
+          join(home, `.local/state/x/shelf-ledger-move/threads/${ sid }.go`),
+          '',
+        );
+    },
+    type,
+    until: async (isDone: () => boolean) => {
+      for (const end = Date.now() + 15_000; Date.now() < end;)
+        if (isDone()) return;
+        else await Bun.sleep(50);
+      throw new Error(`waited in vain:\n${ read('out') }`);
+    },
+  };
+}
+const whole = (isMoved: boolean) => ({
+  back:  'an old one\n',
+  code:  isMoved ? 'new path\n' : 'old path\n',
+  herdr: true,
+  job:   true,
+  line:  'case 1\n',
+  live:  [ 'codie', 'fire', 'tilde' ],
+  roles: [ 'codie', 'tilde' ],
+  words: 'for the next turn\n',
+});
+const inWorld =
+  (act: (w: ReturnType<typeof world>) => Promise<void>) => async () => {
+    const w = world();
+    try {
+      await w.until(() => w.live().length === names.length);
+      await act(w);
+    } finally {
+      w.stop();
+      await Bun.sleep(300);
+      rmSync(w.base, { force: true, recursive: true });
+    }
+  };
+
+test.concurrent(
+  'it waits for a turn and for words not sent, closes the members first, and all come back in their own tabs',
+  inWorld(async (w) => {
+    w.put('status-codie', 'busy');
+    w.put('box-t3', 'half a thought');
+    w.put('status-tilde', 'waiting');
+    const run = w.type();
+    await w.until(
+      () =>
+        /waiting: .*codie \(in a turn\)/.test(w.read('out')) &&
+        w.read('out').includes('fire (holds words you typed'),
+    );
+    expect(w.live()).toEqual([ 'codie', 'fire', 'tilde' ]);
+    w.put('status-codie', 'idle');
+    w.put('box-t3', '');
+    // the question is gone with the process
+    await w.until(() => w.read('out').includes('closed: tilde'));
+    w.put('status-tilde', 'idle');
+    const { last, out } = await run;
+    expect(last).toMatch(
+      /🟢 done: .* 3 threads are back\. tilde asks you its question again/,
+    );
+    expect(out.match(/(?<=closed: )\w+/g)?.at(-1)).toBe('tilde');
+    expect(w.isWhole(true)).toEqual(whole(true));
+    expect(w.read('started-codie')).toMatch(
+      /--resume codie --model opus you were closed .* between two turns/,
+    );
+    expect(w.read('started-tilde')).toMatch(/ask it again, the same words/);
+    expect(w.read('started-fire')).toBe(
+      '--resume fire\n--resume fire --model opus\n',
+    );
+    expect(w.read('anew')).toBe('');
+    expect((await w.type()).last).toMatch(
+      /🟢 done: the shelf has moved already/,
+    );
+  }),
+  60_000,
+);
+
+test.concurrent(
+  'a turn that never ends stops it at the limit, named, and whoever was closed is back',
+  inWorld(async (w) => {
+    w.put('status-codie', 'busy');
+    w.env.SHELF_LEDGER_WAIT_MS = '2500';
+    const { code, last } = await w.type();
+    expect(last).toMatch(
+      /🔴 nothing moved: still at work .*codie \(in a turn\)/,
+    );
+    expect(code).toBe(1);
+    expect(w.isWhole(false)).toEqual(whole(false));
+  }),
+  60_000,
+);
+
+test.concurrent(
+  'Ctrl-C ends the wait and brings the closed ones back',
+  inWorld(async (w) => {
+    w.put('status-tilde', 'busy');
+    // his key reaches the whole group; here the switch alone
+    w.fake(
+      'bun',
+      `case $1 in */switch.ts) echo $$ > $W/pid ;; esac; exec "${ BUN }" "$@"`,
+    );
+    const run = w.type();
+    await w.until(() => w.read('out').includes('closed: codie'));
+    process.kill(Number(w.read('pid')), 'SIGINT');
+    expect((await run).last).toMatch(/🔴 nothing moved: you stopped it/);
+    expect(w.isWhole(false)).toEqual(whole(false));
+  }),
+  60_000,
+);
+
+test.concurrent.each([
+  [ 'the copy', 'cp', 'exit 1' ],
+  [ 'the push', 'x', 'exit 1' ],
+  [ 'the check', 'x', 'echo x > $HOME_DIR/.claude/shelf/events.jsonl' ],
+])(
+  'a red at %s takes itself back, and the next run moves it',
+  (_step, name, body) =>
+    inWorld(async (w) => {
+      w.put(`trip-${ name }`, body);
+      const { last } = await w.type();
+      expect(last).toMatch(/🔴 nothing moved: /);
+      expect(w.isWhole(false)).toEqual(whole(false));
+      const stray = join(w.base, 'home/.claude/shelf/events.jsonl');
+      if (existsSync(stray)) renameSync(stray, join(w.base, 'stray'));
+      expect((await w.type()).last).toMatch(/🟢 done/);
+      expect(w.isWhole(true)).toEqual(whole(true));
+    })(),
+  90_000,
+);
+
+test.concurrent.each([
+  [ 'herdr’s close', 'herdr-app' ],
+  [ 'the copy', 'cp' ],
+  [ 'the push', 'x' ],
+  [ 'herdr’s start', 'open' ],
+])(
+  'killed at %s, the same command goes on and loses no thread',
+  (_step, name) =>
+    inWorld(async (w) => {
+      w.put(`trip-${ name }`, 'kill -9 $PPID; exit 1');
+      expect((await w.type()).code).not.toBe(0);
+      expect(w.live()).toEqual([]);
+      expect((await w.type()).last).toMatch(/🟢 done: .* 3 threads are back/);
+      expect(w.isWhole(true)).toEqual(whole(true));
+    })(),
+  90_000,
+);
+
+test.concurrent(
+  'a thread whose tab was lost meanwhile comes back in a new terminal',
+  inWorld(async (w) => {
+    w.put('trip-cp', 'kill -9 $PPID; exit 1');
+    await w.type();
+    // the tab goes with its shell: nothing is told to start there again
+    w.put('dev/ttys1', '');
+    process.kill(Number(w.read('term/t1')), 'SIGKILL');
+    expect((await w.type()).last).toMatch(/🟢 done/);
+    expect(w.live()).toEqual([ 'codie', 'fire', 'tilde' ]);
+    expect(w.read('anew')).toMatch(/--label herdr\.tab=tb-t1 .*codie\.sh/);
+  }),
+  60_000,
+);
+
+test.concurrent(
+  'it refuses inside herdr, and --dry closes nothing',
+  inWorld(async (w) => {
+    expect((await w.type('--dry')).last).toMatch(/nothing done: --dry/);
+    w.env.HC_TERMINAL_ID = 't1';
+    expect((await w.type()).last).toMatch(/type it in Rex/);
+    expect(w.isWhole(false)).toEqual(whole(false));
+  }),
+  60_000,
+);
