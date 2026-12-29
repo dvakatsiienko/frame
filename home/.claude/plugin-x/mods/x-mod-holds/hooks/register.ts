@@ -100,7 +100,10 @@ export const register: Register = (on) => {
             : undefined,
       );
       if (g.deny) return { deny: g.deny };
-      const r = await next(e);
+      const r = await next(e).catch(async (err: unknown) => {
+        if (g.key) await dropUnlanded($, g.key).catch(() => undefined);
+        throw err;
+      });
       // a hook beneath refused the edit or the tool errored: no write came, so the hold this call took would only
       // block a rival, unlanded and never released, until its holder idles 30 min
       if (g.key && (r.deny !== undefined || r.isError))

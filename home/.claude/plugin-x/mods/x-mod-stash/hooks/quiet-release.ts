@@ -10,6 +10,7 @@ import {
   type HeldStore,
   heldStore,
   isCompactingNow,
+  putBackHeld,
   QUIET_HELD,
   quietHeldOf,
   quietLocked,
@@ -258,8 +259,7 @@ async function quietLate($: EngineInterface) {
   };
 }
 export async function quietPutBack($: EngineInterface, held: QuietPing[]) {
-  const q = await quietOf($);
-  await saveQuiet($, { ...q, held: [ ...held, ...q.held ] });
+  await putBackHeld($, { isCompacted: false, messages: held.map(quietHeldOf) });
 }
 // a riding line due while clio is idle starts her turn through the mod's one push door (FRM-727); a refused or dropped
 // push hands the list back marked, so the hidden append takes it after the quiet wait and nothing pushes twice

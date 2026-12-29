@@ -377,7 +377,9 @@ export async function composePrompt(
       ? await takePlanMark($)
       : undefined;
   // held member pings ride the next prompt of any origin, once (quiet comms)
-  const quiet = isQueued ? { held: [] } : await quietLocked(() => quietTake($));
+  const quiet = isQueued
+    ? { held: [] }
+    : await quietLocked(() => quietTake($)).catch(() => ({ held: [] }));
   // herdr's joins ride any turn but the keep-hot ping, in the order written (FRM-584); a prompt queued behind a
   // running turn takes none, since that turn's end would stamp them before the prompt runs: its tool steps take them
   const none: Leftovers = { context: [], fold: [], fresh: [], ids: [] };

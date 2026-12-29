@@ -791,6 +791,25 @@ test("his mid-turn 🔁 and its steer reach the poster in its very next orbit ca
   ]);
 });
 
+// FRM-816: a failed read of the counter counted as «never written», so an open ask's id was handed out again
+test('an ask counter that will not read refuses the add and keeps its number', async ($, on) => {
+  const w = world(on);
+  await start($);
+  await add($, [ 'its first ask', 'yes' ]);
+  w.store.set('ask-counter', { next: 12 });
+  w.taps.get = (key) =>
+    key === 'ask-counter' ? 'the store is busy' : undefined;
+  const refused = (await add($, [ 'push it', 'yes' ])) as { deny?: string };
+  const kept = w.store.get('ask-counter');
+  w.taps.get = () => undefined;
+  await add($, [ 'push it', 'yes' ]);
+  expect([ refused, kept, w.store.get('ask-counter') ]).toEqual([
+    { deny: expect.stringContaining('could not be read') },
+    { next: 12 },
+    { next: 13 },
+  ]);
+});
+
 test("a mark pressed in herdr and not polled yet is no subagent's nor a second wind's to take, and refuses its batch whole", async ($, on) => {
   const w = world(on);
   await start($);
