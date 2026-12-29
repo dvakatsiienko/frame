@@ -26,3 +26,14 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 - found: no big leak, the eight cost about 1.5 h a week together (estimate); a zsh pattern with no match 367 times, a board text a few letters too long 344 times
 - went to: `home/.zshenv`, done 16:47; the board's limits and the screenshot folder, FRM-729
 - proven: —
+
+## 2026-12-29 · five hunts side by side (13:28 to 13:47)
+- did: what still annoys him, why bugs come back, unused features, bugs in the herdr mods, which tickets are worth it; about 1.1 million tokens
+- found: a sent note lost with its thread (25 Dec, 2 notes); a guard in x of about 700 lines nobody needed since November, 14 fixes in a day; members known by three changing names, about 29 real bugs in 15 days; hours left asked on 7 days; n8n's ci watch blind since its 100th row
+- went to: the frame coder's list, asked 13:46; the unused features come as their own report
+- proven: —
+
+## 2026-12-29 · cli-drift-check (12:24 to 12:42)
+- found: a build check without a pr number missing, about 480 hand looks a week; two verbs and two scripts to delete
+- went to: the CLI ticket, on his ticks of 13:29
+- proven: —
