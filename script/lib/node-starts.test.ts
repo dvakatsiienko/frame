@@ -25,11 +25,6 @@ const kept: readonly Kept[] = [
     why: 'installs node on a cloud machine and reports it',
   },
   {
-    at:  'home/.claude/sline/model.go',
-    has: 'runCommand("node", "--version")',
-    why: 'shows the version',
-  },
-  {
     at:  'x/go/brief_summon.go',
     has: 'script/apps-essentials.ts',
     why: 'bytes’ script, bytes runs on node',
