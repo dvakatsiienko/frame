@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:08:07Z'
+updated_date: '2026-12-29T14:14:52Z'
 field_updated_at:
-  content: '2026-12-29T14:08:07.048Z'
+  content: '2026-12-29T14:14:52.651Z'
 labels:
   - s
 dependencies: []
@@ -280,4 +280,6 @@ PK-534:W130 (2026-12-29 15:02, dima): my main save file is in the Steam cloud, a
 PK-534:W131 (2026-12-29 15:03, dima): let's close the Browserbase account. Tell me how, guide me through closing it.
 
 PK-534:W132 (2026-12-29 15:07, dima): I'm lazy to write the closing email, so I just stop using Browserbase and let my account exist silently. Clean out everything else.
+
+PK-534:W133 (2026-12-29 16:02, dima, o7 steer): let's do it, uxhunter on Opus 5.6 beside Sonnet. Where to test? ❓ We recently stress-tested vellum, so I think not there. My takes: trophy-sys after its redesign and Speak after its redesign. Maybe the CV? ❓ But the CV website is bare, there are barely a few buttons there.
 <!-- SECTION:NOTES:END -->
