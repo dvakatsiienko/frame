@@ -22,7 +22,6 @@ type textLog struct {
 	Changes   []textChange `json:"changes,omitempty"`
 	// who put a line of the text there, by its place among textLines; a line with none stood before the log did
 	Owners map[int]lineOwner `json:"owners,omitempty"`
-	Turns  []textTurn        `json:"turns,omitempty"`
 }
 
 type lineOwner struct {
@@ -90,8 +89,10 @@ func noteChange(id, updatedAt, sent, text, session string, isPatch bool) error {
 	if delta := changeBetween(log.Text, text); !isFirst && !delta.isEmpty() {
 		log.Changes = append(log.Changes, textChange{At: now, Session: session, IsPatch: isPatch, textDelta: delta})
 	}
-	if !isFirst {
-		log.Turns = log.turnsAfter(sent, text, lineOwner{session, now})
+	before := log.Text
+	if isFirst {
+		before, sent = text, text
+	} else {
 		log.Owners = log.ownersIn(textLines(text), lineOwner{session, now})
 	}
 	log.Text, log.UpdatedAt = text, updatedAt
@@ -102,7 +103,7 @@ func noteChange(id, updatedAt, sent, text, session string, isPatch bool) error {
 	if err := os.MkdirAll(filepath.Dir(changesPath(id)), 0o755); err != nil {
 		return err
 	}
-	return writeWhole(changesPath(id), raw)
+	return errors.Join(writeWhole(changesPath(id), raw), noteTurns(id, before, sent, text, lineOwner{session, now}))
 }
 
 // noteReads notes what a read showed, since an edit may be written from it; one that does not land costs that knowledge alone

@@ -44,6 +44,8 @@ type writtenBody struct {
 	// what the text turned back of somebody else's changes
 	id     string
 	turned []turnedLine
+	// why nobody could say what it turned back
+	turnsUnread error
 }
 
 func (w writtenBody) notes() ordered {
@@ -55,13 +57,20 @@ func (w writtenBody) notes() ordered {
 		notes = append(notes, kv{"differs", w.differs})
 		fmt.Fprintln(os.Stderr, "the saved text is not the one sent: "+w.differs)
 	}
+	if w.turnsUnread != nil {
+		notes = append(notes, kv{"turnedBackNotChecked", w.turnsUnread.Error()})
+		fmt.Fprintln(os.Stderr, "not checked, whether the write turned back somebody else's words: "+w.turnsUnread.Error())
+	}
 	if len(w.turned) > 0 {
-		putBack := "x linear body " + w.id + ", then his words back in and the same file set again, if the older ones were not meant"
+		putBack := "x linear body " + w.id + ", then their words back in and the same file set again, if the older ones were not meant"
 		notes = append(notes, kv{"turnedBack", w.turned}, kv{"putBack", putBack})
 		for _, line := range w.turned {
-			fmt.Fprintln(os.Stderr, "the write turned back what somebody else changed ("+string(line.Kind)+"): his «"+line.His+"», written «"+line.Written+"»")
+			fmt.Fprintln(os.Stderr, "the write turned back what "+line.By+" changed ("+string(line.Kind)+"): theirs «"+cmp.Or(line.His, "the line deleted")+"», written «"+line.Written+"»")
 		}
-		fmt.Fprintln(os.Stderr, "his words are whole in "+w.kept+"; "+putBack)
+		if w.kept != "" {
+			putBack = "the text before is whole in " + w.kept + "; " + putBack
+		}
+		fmt.Fprintln(os.Stderr, putBack)
 	}
 	return notes
 }
@@ -91,9 +100,11 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	if err != nil {
 		return writtenBody{}, &Fail{Msg: "the text " + w.id + " holds now could not be kept on disk, so nothing was written: " + err.Error(), Next: "x linear read " + w.id}
 	}
-	// a log that does not read names nothing: every set reads it before, and refuses there
-	log, _ := readTextLog(w.id)
-	turned := log.turnedBack(was, text)
+	var turned []turnedLine
+	log, turnsUnread := readTurnLog(w.id)
+	if log != nil {
+		turned = log.turnedBack(was, text)
+	}
 	write := func(input map[string]any) (stamp string, err error) {
 		r.Wait("writing "+w.id+" as "+w.actor, func() { stamp, err = updateIssue(w.actor, w.id, held.ID, input) })
 		return stamp, err
@@ -114,7 +125,7 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 		stamp = now.UpdatedAt
 	}
 	saved := readBack(r, w.actor, w.id, text, w.restamp, write, &stamp)
-	out := writtenBody{savedBody: saved, sent: text, stamp: stamp, largest: largest, kept: kept, id: w.id, turned: turned}
+	out := writtenBody{savedBody: saved, sent: text, stamp: stamp, largest: largest, kept: kept, id: w.id, turned: turned, turnsUnread: turnsUnread}
 	if sent, now := textLines(text), textLines(saved.text); saved.state != "unread" && !saved.restamped && !slices.Equal(sent, now) {
 		out.differs = linesChanged(strings.Join(sent, "\n"), strings.Join(now, "\n"))
 	}

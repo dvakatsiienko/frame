@@ -2,20 +2,21 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 )
 
 // a log grown as x grows it, with no file: each text by whom it was made
-func logOf(texts ...string) (log textLog) {
+func logOf(texts ...string) (log turnLog) {
 	for i, text := range texts {
 		by, words, _ := strings.Cut(text, ":")
 		session := map[string]string{"me": setterName(), "he": ""}[by]
 		if i > 0 {
 			log.Turns = log.turnsAfter(words, words, lineOwner{session, time.Now()})
 		}
-		log.Text, log.UpdatedAt = words, "2026-12-24T01:00:00.000Z"
+		log.Text = words
 	}
 	return log
 }
@@ -29,30 +30,43 @@ func TestAWriteNamesWhatItTurnedBack(t *testing.T) {
 		sent  string
 		want  string
 	}{
-		{"his word goes back", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n" + nine, "[{reworded " + friday + " " + nine + "}]"},
-		{"and another of mine with it", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school on Monday at ten", "[{reworded " + friday + " * call the school on Monday at ten}]"},
+		{"his word goes back", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n" + nine, "[{reworded somebody " + friday + " " + nine + "}]"},
+		{"and another of mine with it", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school on Monday at ten", "[{reworded somebody " + friday + " * call the school on Monday at ten}]"},
 		{"his word kept, mine beside it", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school on Friday at ten", "[]"},
 		{"a third word", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school on Sunday at nine", "[]"},
 		{"both words", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school on Friday, not on Monday, at nine", "[]"},
-		{"a short line", []string{"me:one\ncall mum\ntwo", "he:one\ncall dad\ntwo"}, "one\ncall mum\ntwo", "[{reworded call dad call mum}]"},
-		{"over a wording of mine", []string{"me:one\n" + nine, "he:one\n" + friday, "me:one\n* call the school on Friday at ten"}, "one\n* call the school on Monday at ten", "[{reworded " + friday + " * call the school on Monday at ten}]"},
-		{"he reworded twice, the first comes back", []string{"me:one\n" + nine, "he:one\n" + friday, "he:one\n* call the school on Sunday at nine"}, "one\n" + nine, "[{reworded * call the school on Sunday at nine " + nine + "}]"},
-		{"he reworded twice, the second comes back", []string{"me:one\n" + nine, "he:one\n" + friday, "he:one\n* call the school on Sunday at nine"}, "one\n" + friday, "[{reworded * call the school on Sunday at nine " + friday + "}]"},
-		{"he only added words", []string{"me:one\n" + nine, "he:one\n" + nine + " sharp"}, "one\n" + nine, "[{reworded " + nine + " sharp " + nine + "}]"},
-		{"he wrote it anew", []string{"me:one\n" + nine + "\ntwo", "he:one\nask his teacher by mail instead\ntwo"}, "one\n" + nine + "\ntwo", "[{deleted  " + nine + "}]"},
+		{"a short line", []string{"me:one\ncall mum\ntwo", "he:one\ncall dad\ntwo"}, "one\ncall mum\ntwo", "[{reworded somebody call dad call mum}]"},
+		{"over a wording of mine", []string{"me:one\n" + nine, "he:one\n" + friday, "me:one\n* call the school on Friday at ten"}, "one\n* call the school on Monday at ten", "[{reworded somebody " + friday + " * call the school on Monday at ten}]"},
+		{"he reworded twice, the first comes back", []string{"me:one\n" + nine, "he:one\n" + friday, "he:one\n* call the school on Sunday at nine"}, "one\n" + nine, "[{reworded somebody * call the school on Sunday at nine " + nine + "}]"},
+		{"he reworded twice, the second comes back", []string{"me:one\n" + nine, "he:one\n" + friday, "he:one\n* call the school on Sunday at nine"}, "one\n" + friday, "[{reworded somebody * call the school on Sunday at nine " + friday + "}]"},
+		{"he only added words", []string{"me:one\n" + nine, "he:one\n" + nine + " sharp"}, "one\n" + nine, "[{reworded somebody " + nine + " sharp " + nine + "}]"},
+		{"he wrote it anew", []string{"me:one\n" + nine + "\ntwo", "he:one\nask his teacher by mail instead\ntwo"}, "one\n" + nine + "\ntwo", "[{deleted somebody  " + nine + "}]"},
 		{"my own rewording back", []string{"he:one\n" + nine, "me:one\n" + friday}, "one\n" + nine, "[]"},
 		{"named once", []string{"me:one\n" + nine, "he:one\n" + friday, "me:one\n" + nine}, "one\n" + nine, "[]"},
 		{"once, by the write before", []string{"me:one\n" + nine, "he:one\n" + friday, "me:one\n* call the school on Monday at ten"}, "one\n" + nine, "[]"},
-		{"a line he deleted", []string{"me:one\n" + nine + "\ntwo", "he:one\ntwo"}, "one\n" + nine + "\ntwo", "[{deleted  " + nine + "}]"},
-		{"one he reworded, then deleted", []string{"me:one\n" + nine + "\ntwo", "he:one\n" + friday + "\ntwo", "he:one\ntwo"}, "one\n" + nine + "\ntwo", "[{deleted  " + nine + "}]"},
+		{"a line he deleted", []string{"me:one\n" + nine + "\ntwo", "he:one\ntwo"}, "one\n" + nine + "\ntwo", "[{deleted somebody  " + nine + "}]"},
+		{"one he reworded, then deleted", []string{"me:one\n" + nine + "\ntwo", "he:one\n" + friday + "\ntwo", "he:one\ntwo"}, "one\n" + nine + "\ntwo", "[{deleted somebody  " + nine + "}]"},
 		{"deleted, back already", []string{"me:one\n" + nine + "\ntwo", "he:one\ntwo", "me:one\n" + nine + "\ntwo", "me:one\ntwo"}, "one\n" + nine + "\ntwo", "[]"},
 		{"a line he moved", []string{"me:one\n" + nine + "\ntwo", "he:one\ntwo\n" + nine}, "one\n" + nine + "\ntwo", "[]"},
-		{"the list starts where he says", []string{"me:one\n\n1. a\n2. b", "he:one\n\n4. a\n5. b"}, "one\n\n1. a\n2. b", "[{number 4. a 1. a}]"},
+		{"the list starts where he says", []string{"me:one\n\n1. a\n2. b", "he:one\n\n4. a\n5. b"}, "one\n\n1. a\n2. b", "[{number somebody 4. a 1. a}]"},
 		{"a number his new item moved", []string{"me:one\n\n1. a\n2. b", "he:one\n\n1. new\n2. a\n3. b"}, "one\n\n1. a\n2. b", "[]"},
-		{"a break he put in", []string{"me:one line\nand two", "he:one line\n\nand two"}, "one line\nand two", "[{break one line\n\nand two one line\nand two}]"},
-		{"a break he took out", []string{"me:one line\n\nand two", "he:one line\nand two"}, "one line\n\nand two", "[{break one line\nand two one line\n\nand two}]"},
-		{"a paragraph he split", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in"}, "one\n\nit rains. we stay in", "[{split it rains.\n\nwe stay in it rains. we stay in}]"},
-		{"two he joined", []string{"me:one\n\nit rains.\n\nwe stay in", "he:one\n\nit rains. we stay in"}, "one\n\nit rains.\n\nwe stay in", "[{split it rains. we stay in it rains.\n\nwe stay in}]"},
+		{"a break he put in", []string{"me:one line\nand two", "he:one line\n\nand two"}, "one line\nand two", "[{break somebody one line\n\nand two one line\nand two}]"},
+		{"a break he took out", []string{"me:one line\n\nand two", "he:one line\nand two"}, "one line\n\nand two", "[{break somebody one line\nand two one line\n\nand two}]"},
+		{"a paragraph he split", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in"}, "one\n\nit rains. we stay in", "[{split somebody it rains.\n\nwe stay in it rains. we stay in}]"},
+		{"two he joined", []string{"me:one\n\nit rains.\n\nwe stay in", "he:one\n\nit rains. we stay in"}, "one\n\nit rains.\n\nwe stay in", "[{split somebody it rains. we stay in it rains.\n\nwe stay in}]"},
+		{"he only took a word out", []string{"me:one\n* do not ship it on Friday", "he:one\n* do ship it on Friday"}, "one\n* do not ship it on Monday", "[{reworded somebody * do ship it on Friday * do not ship it on Monday}]"},
+		{"his word goes back beside others", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school next Monday around nine", "[{reworded somebody " + friday + " * call the school next Monday around nine}]"},
+		{"a comma at the word", []string{"me:one\n" + nine, "he:one\n" + friday}, "one\n* call the school on Monday, at ten", "[{reworded somebody " + friday + " * call the school on Monday, at ten}]"},
+		{"a short word elsewhere", []string{"me:one\n* go to the shop by car", "he:one\n* go to the shop by bus"}, "one\n* go to the shop, a car waits", "[]"},
+		{"a line he deleted, one like it since", []string{"me:one\n" + nine + "\ntwo", "he:one\ntwo", "me:one\ntwo\n* call the school on Monday about the trip"}, "one\n" + nine + "\ntwo\n* call the school on Monday about the trip", "[{deleted somebody  " + nine + "}]"},
+		{"a line he deleted, over one like it", []string{"me:one\n" + nine + "\n" + friday, "he:one\n" + friday}, "one\n" + nine, "[{deleted somebody  " + nine + "}]"},
+		{"a new line about the same thing", []string{"me:one\n" + nine + "\ntwo", "he:one\ntwo"}, "one\n* call the school about the trip on Monday morning\ntwo", "[]"},
+		{"a split undone, a word of it mine", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in"}, "one\n\nit rains. we stay home", "[{split somebody it rains.\n\nwe stay in it rains. we stay home}]"},
+		{"a join undone, a word of it mine", []string{"me:one\n\nit rains.\n\nwe stay in", "he:one\n\nit rains. we stay in"}, "one\n\nit rains.\n\nwe stay home", "[{split somebody it rains. we stay in it rains.\n\nwe stay home}]"},
+		{"both halves reworded", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in"}, "one\n\nit rains hard.\n\nwe stay home", "[]"},
+		{"a number, the first item new", []string{"me:one\n\n1. a\n2. b", "he:one\n\n4. a\n5. b"}, "one\n\n1. first\n2. b", "[{number somebody 5. b 2. b}]"},
+		{"a paragraph in a list, his number kept", []string{"me:one\n\n1. a\n2. b\n3. c", "he:one\n\n1. a\n2. b\n\nstop\n\n3. c"}, "one\n\n1. a\n2. b\n3. c", "[]"},
+		{"two lines he made equal", []string{"me:" + nine + "\n* call the school on Sunday at nine", "he:" + friday + "\n" + friday}, nine + "\n* call the school on Sunday at nine", "[{reworded somebody " + friday + " " + nine + "} {reworded somebody " + friday + " * call the school on Sunday at nine}]"},
 	} {
 		if said := fmt.Sprint(logOf(c.texts...).turnedBack(strings.SplitN(c.texts[len(c.texts)-1], ":", 2)[1], c.sent)); said != c.want {
 			t.Errorf("%s: %q, want %q", c.name, said, c.want)
@@ -67,8 +81,8 @@ func TestLinearsOwnSaveIsNobodysChange(t *testing.T) {
 	for _, c := range []struct{ name, saved, again, want string }{
 		{"numbered in order", "one\n\n1. a\n2. b\n\nshut the door\nand sleep", sent, "[]"},
 		{"a blank line put in", "one\n\n1. a\n1. b\n\nshut the door\n\nand sleep", sent, "[]"},
-		{"a word typed before the read", "one\n\n1. a\n1. b\n\nshut the window\nand sleep", sent, "[{reworded shut the window shut the door}]"},
-		{"a number out of order", "one\n\n1. a\n7. b\n\nshut the door\nand sleep", sent, "[{number 7. b 1. b}]"},
+		{"a word typed before the read", "one\n\n1. a\n1. b\n\nshut the window\nand sleep", sent, "[{reworded somebody shut the window shut the door}]"},
+		{"a number out of order", "one\n\n1. a\n7. b\n\nshut the door\nand sleep", sent, "[{number somebody 7. b 1. b}]"},
 	} {
 		log := logOf("he:one")
 		log.Turns = log.turnsAfter(sent, c.saved, lineOwner{setterName(), time.Now()})
@@ -121,5 +135,55 @@ func TestEachDoorNamesTheWordItTurnedBack(t *testing.T) {
 		if again, _ := w.must("--set", w.cache())["data"].(map[string]any); again["turnedBack"] != nil {
 			t.Errorf("%s: named again, %v", name, again["turnedBack"])
 		}
+	}
+}
+
+// a lane tree's older x writes the text log and knows no turns: what it noted is still somebody's change, and the turns stay
+func TestTurnsOutliveAnOlderX(t *testing.T) {
+	// serial: t.Setenv moves the state dir and the session of this process
+	t.Setenv("X_STATE", t.TempDir())
+	t.Setenv("CLAUDE_CODE_SESSION_ID", "s")
+	note := func(at, text, session string) {
+		t.Helper()
+		if err := noteText("FRM-1", "2026-12-24T01:0"+at+":00.000Z", text, session); err != nil {
+			t.Fatal(err)
+		}
+	}
+	note("0", "one\ncall mum\nbuy milk", "s")
+	note("1", "one\ncall dad\nbuy milk", "")
+	write(t, changesPath("FRM-1"), `{"text":"one\ncall dad\nbuy tea","updatedAt":"2026-12-24T01:02:00.000Z"}`)
+	note("3", "one\ncall dad\nbuy tea\nmine", "s")
+
+	log, err := readTurnLog("FRM-1")
+
+	if err != nil || log == nil {
+		t.Fatal(log, err)
+	}
+	const want = "[{reworded somebody call dad call mum} {reworded somebody buy tea buy milk}]"
+	if said := fmt.Sprint(log.turnedBack(log.Text, "one\ncall mum\nbuy milk\nmine")); said != want {
+		t.Errorf("%s, want %s", said, want)
+	}
+}
+
+// after a /clear a thread's own older words are another session's, and a torn file says it was not looked at
+func TestAWriteSaysWhoseWordsOrThatItCouldNotLook(t *testing.T) {
+	t.Parallel()
+	w := newPullWorld(t, "one\ncall mum\ntwo")
+	w.must()
+	turns := filepath.Join(w.state, "linear", "turns", "FRM-1.json")
+	write(t, turns, `{"text":"one\ncall mum\ntwo","turns":[{"at":"`+time.Now().Format(time.RFC3339)+`","session":"older","kind":"reworded","was":["call dad"],"now":["call mum"]}]}`)
+	write(t, w.cache(), "one\ncall dad\ntwo")
+	data, _ := w.must("--set", w.cache())["data"].(map[string]any)
+	if said := fmt.Sprint(data["turnedBack"]); said != "[map[by:another session his:call mum kind:reworded written:call dad]]" {
+		t.Errorf("the answer names %s", said)
+	}
+	write(t, turns, "torn")
+	write(t, w.cache(), "one\ncall mum\ntwo")
+	data, _ = w.must("--set", w.cache())["data"].(map[string]any)
+	if said := fmt.Sprint(data["turnedBackNotChecked"]); !strings.Contains(said, "does not read") || w.body() != "one\ncall mum\ntwo" {
+		t.Errorf("said %s, linear holds %q", said, w.body())
+	}
+	if log := read(t, turns); !strings.HasPrefix(log, `{"text":"one\ncall mum\ntwo"`) {
+		t.Errorf("the turns after it: %s", log)
 	}
 }

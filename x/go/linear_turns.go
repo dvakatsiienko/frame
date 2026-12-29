@@ -2,11 +2,62 @@ package main
 
 import (
 	"cmp"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
+
+// the changes to a ticket's text, in `linear/turns/<id>.json`, apart from the text log: a lane tree's older x writes that one anew
+// without the fields it does not know. the text stands here too, so what such an x noted meanwhile is still seen as a change
+type turnLog struct {
+	Text  string     `json:"text"`
+	Turns []textTurn `json:"turns,omitempty"`
+}
+
+func turnsPath(id string) string { return filepath.Join(stateDir(), "linear", "turns", id+".json") }
+
+// readTurnLog gives nil for a ticket with none yet
+func readTurnLog(id string) (*turnLog, error) {
+	raw, err := os.ReadFile(turnsPath(id))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	var log turnLog
+	if err == nil {
+		err = json.Unmarshal(raw, &log)
+	}
+	if err != nil {
+		return nil, errors.New(turnsPath(id) + " does not read: " + err.Error())
+	}
+	return &log, nil
+}
+
+// noteTurns keeps what made now of before, the text the text log held; one that does not read starts anew, the write before it said so
+func noteTurns(id, before, sent, now string, by lineOwner) error {
+	log, _ := readTurnLog(id)
+	if log == nil {
+		log = &turnLog{Text: before}
+	}
+	if before != log.Text {
+		log.Turns, log.Text = log.turnsAfter(before, before, lineOwner{At: by.At}), before
+	}
+	log.Turns, log.Text = log.turnsAfter(sent, now, by), now
+	raw, err := json.Marshal(log)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(turnsPath(id)), 0o755); err != nil {
+		return err
+	}
+	return writeWhole(turnsPath(id), raw)
+}
 
 // a change between two texts x saw, line by line, kept so a later write that turns it back can name it. the words of a line are read as
 // textLines does; what that folds and a person can still change on purpose, a list's number and a paragraph's break, stands beside them
@@ -21,6 +72,8 @@ type textTurn struct {
 	Line string `json:"line,omitempty"`
 	// a number that goes on from the item above, as linear numbers a list at its own save
 	isInOrder bool
+	// the item above moved the same way
+	isAlong bool
 }
 
 type turnKind string
@@ -37,13 +90,18 @@ const (
 
 // turnedLine is a change of somebody else's a write turned back
 type turnedLine struct {
-	Kind    turnKind `json:"kind"`
-	His     string   `json:"his"`
-	Written string   `json:"written"`
+	Kind turnKind `json:"kind"`
+	// a session has no name anybody knows it by, and after a /clear it may be the writer's own older one
+	By string `json:"by"`
+	// none for a line they deleted
+	His     string `json:"his,omitempty"`
+	Written string `json:"written"`
 }
 
 type seenLine struct {
 	words string
+	// the line as it stands, for a reader
+	raw string
 	// a list item's number and what it is less its place in the list, so an item put in above renumbers nothing; "" for no item
 	number, start string
 	// the number goes on from the item above, or opens the list
@@ -62,7 +120,7 @@ func seenLines(text string) (seen []seenLine) {
 			isParted = len(seen) > 0
 			continue
 		}
-		at := seenLine{words: words, isParted: isParted, isInOrder: true}
+		at := seenLine{words: words, raw: strings.TrimSpace(line), isParted: isParted, isInOrder: true}
 		isParted = false
 		indent := len(line) - len(strings.TrimLeft(line, " \t"))
 		open = slices.DeleteFunc(open, func(l list) bool { return l.indent > indent })
@@ -98,6 +156,9 @@ func lineWords(seen []seenLine) []string {
 
 // turnsBetween is what makes the text now of was. isKin says a new line is known to be an older wording of a lost one, nil for none
 func turnsBetween(was, now string, isKin func(lost, gained string) bool) (turns []textTurn) {
+	if was == now {
+		return nil
+	}
 	a, b := seenLines(was), seenLines(now)
 	from := linesFrom(lineWords(a), lineWords(b))
 	turns = append(shapeTurns(a, b, from), turns...)
@@ -139,11 +200,14 @@ func shapeTurns(a, b []seenLine, from []int) (turns []textTurn) {
 			continue
 		}
 		line := b[j].words
-		// one number moved moves the rest of its list with it: the first says it
-		if moved := [2]string{a[i].start, b[j].start}; moved[0] != moved[1] && moved[0] != "" && moved[1] != "" && moved != last {
-			turns, last = append(turns, textTurn{Kind: turnNumber, Was: []string{a[i].start, a[i].number}, Now: []string{b[j].start, b[j].number}, Line: line, isInOrder: b[j].isInOrder}), moved
-		} else if moved[0] != "" && moved[0] == moved[1] {
-			last = [2]string{}
+		// a paragraph put into a list starts it anew below, its printed numbers as they were
+		if moved := [2]string{a[i].start, b[j].start}; moved[0] != "" && moved[1] != "" {
+			if moved[0] == moved[1] || a[i].number == b[j].number {
+				last = [2]string{}
+			} else {
+				turns = append(turns, textTurn{Kind: turnNumber, Was: []string{a[i].start, a[i].raw}, Now: []string{b[j].start, b[j].raw}, Line: line, isInOrder: b[j].isInOrder, isAlong: moved == last})
+				last = moved
+			}
 		}
 		if i > 0 && j > 0 && a[i-1].words == b[j-1].words && a[i].isParted != b[j].isParted {
 			turns = append(turns, textTurn{Kind: turnBreak, Was: []string{breakName(a[i])}, Now: []string{breakName(b[j])}, Line: b[j-1].words + "\n" + line})
@@ -230,7 +294,7 @@ func isAloneBetween(from, lost []int, i, j int) bool {
 
 // turnsAfter are the turns up to the text now, in the hands of by. a write goes in as it was sent: what linear's own save made of it, a
 // list numbered in order or a blank line, is nobody's change, and anything else that read showed is somebody else's
-func (log textLog) turnsAfter(sent, now string, by lineOwner) []textTurn {
+func (log turnLog) turnsAfter(sent, now string, by lineOwner) []textTurn {
 	turns := slices.DeleteFunc(slices.Clone(log.Turns), func(t textTurn) bool { return by.At.Sub(t.At) >= pullKept })
 	add := func(made []textTurn, session string) {
 		for _, t := range made {
@@ -244,96 +308,192 @@ func (log textLog) turnsAfter(sent, now string, by lineOwner) []textTurn {
 }
 
 // turnedBack are the changes somebody else made that the text sent takes back, each named by its newest turn
-func (log textLog) turnedBack(held, text string) (turned []turnedLine) {
-	turns := log.Turns
-	if held != log.Text && log.UpdatedAt+log.Text != "" {
-		// what came since x last looked is somebody's too
-		turns = slices.Concat(turns, turnsBetween(log.Text, held, nil))
+func (log turnLog) turnedBack(held, text string) (turned []turnedLine) {
+	// what came since x last looked is somebody's too
+	turns := slices.Concat(log.Turns, turnsBetween(log.Text, held, nil))
+	a, b := seenLines(held), seenLines(text)
+	rawOf := func(seen []seenLine, words string) string {
+		if at := slices.IndexFunc(seen, func(line seenLine) bool { return line.words == words }); at >= 0 {
+			return seen[at].raw
+		}
+		return words
 	}
-	name := func(kind turnKind, his, written string) {
-		if line := (turnedLine{kind, his, written}); !slices.Contains(turned, line) {
+	name := func(their textTurn, kind turnKind, his, written string) {
+		by := "somebody"
+		if their.Session != "" {
+			by = "another session"
+		}
+		if line := (turnedLine{kind, by, his, written}); !slices.Contains(turned, line) {
 			turned = append(turned, line)
 		}
 	}
-	for _, mine := range turnsBetween(held, text, func(lost, gained string) bool {
-		return slices.ContainsFunc(olderOf(turns, lost), func(step wordStep) bool { return step.was == gained })
-	}) {
+	older := map[string][]textTurn{}
+	made := turnsBetween(held, text, func(lost, gained string) bool {
+		if _, isWalked := older[lost]; !isWalked {
+			older[lost] = olderOf(turns, lost)
+		}
+		return slices.ContainsFunc(older[lost], func(step textTurn) bool { return step.Was[0] == gained })
+	})
+	isListNamed := false
+	for _, mine := range made {
 		switch mine.Kind {
-		case turnNumber, turnBreak:
-			if turnsShapeBack(turns, mine) && mine.Kind == turnNumber {
-				_, words, _ := strings.Cut(mine.Line, " ")
-				name(mine.Kind, mine.Was[1]+". "+words, mine.Now[1]+". "+words)
-			} else if turnsShapeBack(turns, mine) {
-				above, below, _ := strings.Cut(mine.Line, "\n")
-				name(mine.Kind, above+mine.Was[0]+below, above+mine.Now[0]+below)
+		case turnNumber:
+			isListNamed = isListNamed && mine.isAlong
+			// one number moved moves the rest of its list with it: the first says it
+			if their := shapeTurnedBack(turns, mine); their != nil && !isListNamed {
+				name(*their, turnNumber, mine.Was[1], mine.Now[1])
+				isListNamed = true
 			}
-		case turnSplit:
-			if slices.ContainsFunc(turns, func(t textTurn) bool {
-				return t.isTheirs() && t.Kind == turnSplit && slices.Equal(t.Was, mine.Now) && slices.Equal(t.Now, mine.Was)
-			}) {
-				name(turnSplit, strings.Join(mine.Was, "\n\n"), strings.Join(mine.Now, "\n\n"))
+		case turnBreak:
+			if their := shapeTurnedBack(turns, mine); their != nil {
+				above, below, _ := strings.Cut(mine.Line, "\n")
+				name(*their, turnBreak, rawOf(a, above)+mine.Was[0]+rawOf(a, below), rawOf(b, above)+mine.Now[0]+rawOf(b, below))
 			}
 		case turnReworded:
-			his := ""
+			var newest *textTurn
+			isNamed := false
 			for _, step := range olderOf(turns, mine.Was[0]) {
-				if !step.isTheirs {
+				if !step.isTheirs() {
 					continue
 				}
-				if his = cmp.Or(his, step.now); step.isUndoneBy(mine.Was[0], mine.Now[0]) {
-					name(turnReworded, his, mine.Now[0])
+				if newest == nil {
+					newest = &step
+				}
+				if isNamed = step.isUndoneBy(mine.Was[0], mine.Now[0]); isNamed {
+					name(*newest, turnReworded, rawOf(a, newest.Now[0]), rawOf(b, mine.Now[0]))
 					break
 				}
 			}
-		case turnAdded:
-			if deletedByOthers(turns, mine.Now[0]) {
-				name(turnDeleted, "", mine.Now[0])
+			// a line they deleted, put where one like it stood
+			if their := deletedByOthers(turns, mine.Now[0], isSame); !isNamed && their != nil {
+				name(*their, turnDeleted, "", rawOf(b, mine.Now[0]))
 			}
+		case turnAdded:
+			their := deletedByOthers(turns, mine.Now[0], isSame)
+			if their == nil {
+				their = deletedByOthers(turns, mine.Now[0], isNearlySame)
+			}
+			if their != nil {
+				name(*their, turnDeleted, "", rawOf(b, mine.Now[0]))
+			}
+		}
+	}
+	lost, gained := newIn(a, b), newIn(b, a)
+	for at, t := range slices.Backward(turns) {
+		if t.Kind != turnSplit || !t.isTheirs() || slices.ContainsFunc(turns[at+1:], func(later textTurn) bool { return later.Kind == turnSplit && slices.Equal(later.Now, t.Now) }) {
+			continue
+		}
+		if written := t.splitUndoneBy(lost, gained); len(written) > 0 {
+			his := make([]string, len(t.Now))
+			for i, line := range t.Now {
+				his[i] = rawOf(a, line)
+			}
+			for i, line := range written {
+				written[i] = rawOf(b, line)
+			}
+			name(t, turnSplit, strings.Join(his, "\n\n"), strings.Join(written, "\n\n"))
 		}
 	}
 	return turned
 }
 
-func (t textTurn) isTheirs() bool { return t.Session != setterName() }
-
-// wordStep is one rewording on a line's way to what it is now
-type wordStep struct {
-	was, now string
-	isTheirs bool
+// newIn are the lines of one text the other lacks
+func newIn(seen, other []seenLine) []string {
+	return without(lineWords(seen), lineWords(other))
 }
 
-// olderOf walks a line back through its rewordings, the newest first
-func olderOf(turns []textTurn, line string) (steps []wordStep) {
+// splitUndoneBy gives the new lines that join again what the turn split, or split what it joined, a word of them changed or not
+func (t textTurn) splitUndoneBy(lost, gained []string) []string {
+	if len(without(t.Now, lost)) > 0 {
+		return nil
+	}
+	if len(t.Was) == 1 {
+		for _, line := range gained {
+			if holdsMostOfEach(line, t.Now) {
+				return []string{line}
+			}
+		}
+		return nil
+	}
+	for first := 0; first+len(t.Was) <= len(gained); first++ {
+		run := slices.Clone(gained[first : first+len(t.Was)])
+		isEach := true
+		for i, line := range run {
+			isEach = isEach && holdsMostOfEach(line, t.Was[i:i+1]) && !holdsMostOfEach(line, t.Was)
+		}
+		if isEach {
+			return run
+		}
+	}
+	return nil
+}
+
+// holdsMostOfEach says a line holds more than half of each part's words, a word of it counted once
+func holdsMostOfEach(line string, parts []string) bool {
+	left := unmarkedWords(line)
+	for _, part := range parts {
+		words := unmarkedWords(part)
+		rest := without(left, words)
+		if (len(left)-len(rest))*2 <= len(words) {
+			return false
+		}
+		left = rest
+	}
+	return true
+}
+
+func (t textTurn) isTheirs() bool { return t.Session != setterName() }
+
+// olderOf are the rewordings on a line's way to what it is now, the newest first; of two lines that became one, both ways
+func olderOf(turns []textTurn, line string) (steps []textTurn) {
+	lines := map[string]bool{line: true}
 	for _, t := range slices.Backward(turns) {
-		if t.Kind == turnReworded && t.Now[0] == line {
-			steps, line = append(steps, wordStep{t.Was[0], t.Now[0], t.isTheirs()}), t.Was[0]
+		if t.Kind == turnReworded && lines[t.Now[0]] {
+			steps, lines[t.Was[0]] = append(steps, t), true
 		}
 	}
 	return steps
 }
 
-// isUndoneBy says the line written over held brings back a word the step took out, beside a word it stood by, the one put in its place gone;
-// or that very line, while something of the step still stood
-func (step wordStep) isUndoneBy(held, written string) bool {
+// isUndoneBy says the line written over held brings back a word the rewording took out while the one put in its place is gone; or
+// that very line, while something of the rewording still stood. a word that stands elsewhere in the line, or a short one, a long
+// line written anew holds and drops by chance: it counts beside a word it stood by alone
+func (t textTurn) isUndoneBy(held, written string) bool {
+	was, now := t.Was[0], t.Now[0]
 	h, w := wordCount(held), wordCount(written)
 	stands := false
-	for _, hunk := range wordHunks(step.was, step.now) {
-		isBack := slices.ContainsFunc(hunk.out, func(at placedWord) bool { return w[at.word] > h[at.word] && at.isNewIn(written, held) })
-		isGone := slices.ContainsFunc(hunk.in, func(at placedWord) bool {
-			return !at.standsIn(held) && !at.standsIn(written) || at.isNewIn(held, written)
+	for _, hunk := range wordHunks(was, now) {
+		isBack := slices.ContainsFunc(hunk.out, func(at placedWord) bool {
+			return w[at.word] > h[at.word] && (at.isNewIn(written, held) || len(hunk.in) > 0 && h[at.word] == 0 && at.isTelling())
+		})
+		isGone := len(hunk.in) == 0 || slices.ContainsFunc(hunk.in, func(at placedWord) bool {
+			return w[at.word] == 0 && at.isTelling() || !at.standsIn(held) && !at.standsIn(written) || at.isNewIn(held, written)
 		})
 		if isBack && isGone {
 			return true
 		}
 		stands = stands || isBack || slices.ContainsFunc(hunk.in, func(at placedWord) bool { return at.isNewIn(held, written) })
 	}
-	return step.was == written && (stands || held == step.now)
+	return was == written && (stands || held == now)
 }
 
 // placedWord is a word with the ones beside it: a long line written anew holds and drops many a word by chance
 type placedWord struct{ before, word, after string }
 
-func placedWords(line string) []placedWord {
+// isTelling says the word is long enough to mean something by itself
+func (at placedWord) isTelling() bool { return len([]rune(at.word)) > 3 }
+
+// unmarkedWords are a line's words less the marks around them, «Monday,» and «**Monday**» the same
+func unmarkedWords(line string) []string {
 	words := bareWords(line)
+	for i, word := range words {
+		words[i] = strings.TrimFunc(word, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsDigit(c) })
+	}
+	return words
+}
+
+func placedWords(line string) []placedWord {
+	words := unmarkedWords(line)
 	placed := make([]placedWord, len(words))
 	for i, word := range words {
 		placed[i].word = word
@@ -363,7 +523,7 @@ func (at placedWord) isNewIn(line, other string) bool { return at.beside(line) >
 
 func wordCount(line string) map[string]int {
 	count := map[string]int{}
-	for _, word := range bareWords(line) {
+	for _, word := range unmarkedWords(line) {
 		count[word]++
 	}
 	return count
@@ -373,7 +533,7 @@ type wordHunk struct{ out, in []placedWord }
 
 // wordHunks are the runs of words that went and what came in their place
 func wordHunks(was, now string) (hunks []wordHunk) {
-	from := longestRun(bareWords(was), bareWords(now))
+	from := longestRun(unmarkedWords(was), unmarkedWords(now))
 	a, b := placedWords(was), placedWords(now)
 	for i, j := 0, 0; i < len(a) || j < len(b); {
 		if j < len(b) && from[j] == i {
@@ -392,30 +552,47 @@ func wordHunks(was, now string) (hunks []wordHunk) {
 	return hunks
 }
 
-// turnsShapeBack walks a line's number or break back to the value written, past a change of somebody else's
-func turnsShapeBack(turns []textTurn, mine textTurn) bool {
-	value, isTheirs := mine.Was[0], false
+// shapeTurnedBack walks a line's number or break back to the value written, and gives somebody else's newest change on that way
+func shapeTurnedBack(turns []textTurn, mine textTurn) (their *textTurn) {
+	value := mine.Was[0]
 	for _, t := range slices.Backward(turns) {
 		if t.Kind != mine.Kind || t.Line != mine.Line || t.Now[0] != value {
 			continue
 		}
-		if value, isTheirs = t.Was[0], isTheirs || t.isTheirs(); isTheirs && value == mine.Now[0] {
-			return true
+		if value = t.Was[0]; their == nil && t.isTheirs() {
+			their = &t
+		}
+		if their != nil && value == mine.Now[0] {
+			return their
 		}
 	}
-	return false
+	return nil
 }
 
-// deletedByOthers says the newest word on that line, in any of its wordings, is somebody else's cut
-func deletedByOthers(turns []textTurn, line string) bool {
-	isIt := func(words string) bool { return words == line || isRewordOf(line, words) }
-	for at, t := range slices.Backward(turns) {
+func isSame(line, other string) bool { return line == other }
+
+// isNearlySame says two lines share two thirds of the longer one's words: a new line about the same thing shares fewer
+func isNearlySame(line, other string) bool {
+	shared, inLine, words := sharedWords(line, other)
+	return words >= 4 && shared*3 >= max(inLine, words)*2
+}
+
+// deletedByOthers gives the cut of a line, in any of its wordings, when that is the newest word on it and somebody else's
+func deletedByOthers(turns []textTurn, line string, isIt func(line, other string) bool) (cut *textTurn) {
+	wordings := map[string]bool{line: true}
+	for i, t := range turns {
+		if t.Kind == turnReworded && wordings[t.Was[0]] {
+			wordings[t.Now[0]] = true
+		}
 		switch {
-		case (t.Kind == turnAdded || t.Kind == turnReworded) && isIt(t.Now[0]):
-			return false
-		case t.Kind == turnDeleted && (isIt(t.Was[0]) || slices.ContainsFunc(olderOf(turns[:at], t.Was[0]), func(step wordStep) bool { return step.was == line })):
-			return t.isTheirs()
+		case t.Kind == turnDeleted && (wordings[t.Was[0]] || isIt(line, t.Was[0])):
+			cut = &turns[i]
+		case cut != nil && (t.Kind == turnAdded || t.Kind == turnReworded) && isIt(line, t.Now[0]):
+			cut = nil
 		}
 	}
-	return false
+	if cut != nil && !cut.isTheirs() {
+		return nil
+	}
+	return cut
 }
