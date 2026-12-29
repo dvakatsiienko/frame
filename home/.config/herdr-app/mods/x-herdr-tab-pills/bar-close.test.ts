@@ -106,6 +106,8 @@ vi.mock('herdr', () => ({
 const { all } = await import('../_shared/herdr-fakes.ts');
 const { default: TabPills } = await import('./main.js');
 const { CLOSE_PRESS } = await import('./close-press.js');
+const { THREADS_KEY } = await import('./thread-facts.js');
+const { NAMES_KEY, PIDS_KEY } = await import('./thread-keys.js');
 const { hasBlender } = await import('./banner.js');
 const { askEnd } = await import('./pills.js');
 
@@ -354,6 +356,34 @@ test.each([
     expect(at.painted).toEqual(says);
   },
 );
+
+// FRM-806
+test('a cold thread’s card wears snow, never as a pill or with tab status hidden', () => {
+  at.active = true;
+  at.status = { 'p-tbA': 'idle', 'p-tbB': 'idle' };
+  at.shared.set(NAMES_KEY, { 't-p-tbA': 'clio', 't-p-tbB': 'codie' });
+  at.shared.set(PIDS_KEY, { 't-p-tbA': 1, 't-p-tbB': 2 });
+  at.shared.set(THREADS_KEY, {
+    at:      Date.now(),
+    threads: {
+      1: { coldAt: Date.now() - 1, state: 'idle' },
+      2: { coldAt: Date.now() + 60_000, state: 'idle' },
+    },
+  });
+  const view = bar();
+  const snowIn = () => {
+    at.images.length = 0;
+    view.render(cx as never);
+
+    return at.images.filter((path) => path.includes('/snow-tab-')).length;
+  };
+  expect(snowIn()).toBe(1);
+  view.tabStatus = 'hidden';
+  expect(snowIn()).toBe(0);
+  view.tabStatus = 'visible';
+  view.tabLook = 'pills';
+  expect(snowIn()).toBe(0);
+});
 
 test('a pill’s dot wears its thread’s colour, a plain shell none', () => {
   at.active = true;

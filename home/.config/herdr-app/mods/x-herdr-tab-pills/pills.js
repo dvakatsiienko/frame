@@ -1,6 +1,6 @@
 // the tab pills' rules with no drawing in them: which pane speaks for a tab, what a pill is called, when a close asks
 
-import { threadState } from './thread-facts.js';
+import { freshThreads, isColdShown, threadState } from './thread-facts.js';
 
 /** @typedef {{ pane: string, tab: string, terminal: string | null, focused: boolean, program?: { agent?: boolean } | null }} Pane */
 
@@ -42,6 +42,24 @@ export function tabState(terminals, published, pids, now) {
   });
 
   return LOUDEST.find((state) => states.includes(state)) ?? null;
+}
+
+/**
+ * whether a card wears snow: the thread it is named by is cold, as its antenna row says, and no thread of a split tab
+ * is in a turn or stopped, whose strip then speaks
+ * @param {string | null} state what `tabState` said @param {(string | null | undefined)[]} terminals as `pillName`'s
+ * @param {Record<string, string> | null | undefined} names @param {unknown} published
+ * @param {Record<string, number> | null | undefined} pids @param {number} now
+ */
+export function isTabCold(state, terminals, names, published, pids, now) {
+  const address = terminals.find((a) => a && names?.[ a ]);
+  const pid = address ? pids?.[ address ] : null;
+
+  return isColdShown(
+    pid == null ? null : freshThreads(published, now)?.[ String(pid) ],
+    state === 'done' ? 'idle' : state,
+    now,
+  );
 }
 
 /**

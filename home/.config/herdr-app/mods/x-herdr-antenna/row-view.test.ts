@@ -1,11 +1,15 @@
 import { expect, test, vi } from 'vitest';
 
 // herdr's elements are single-use: one added to a second parent throws, and the view keeps its last good draw
-const { drawnOf, element } = await vi.hoisted(
+const { all, drawnOf, element } = await vi.hoisted(
   () => import('../_shared/herdr-fakes.ts'),
 );
 vi.mock('gpui-base', () => ({ h_flex: element, v_flex: element }));
-vi.mock('gpui-kit', () => ({ PathBuilder: { fill: element }, div: element }));
+vi.mock('gpui-kit', () => ({
+  PathBuilder: { fill: element },
+  div:         element,
+  image:       element,
+}));
 // herdr's paint door is a global of its runtime
 (globalThis as unknown as { window: unknown }).window = { paint_path: element };
 vi.mock('herdr', () => ({
@@ -68,6 +72,37 @@ test.each([
   expect(drawn(true)).toContain('crow ❄️');
   expect(drawn(false)).not.toContain('❄️');
 });
+
+// FRM-806: a mini row has no room for it
+test.each([
+  [ 'whole', true, true, rowBody ],
+  [ 'whole', false, false, rowBody ],
+  [ 'mini', true, false, miniBody ],
+])(
+  'a %s row, cold: %s, wears snow under its words: %s',
+  (_what, isCold, isSnowy, body) => {
+    const el = element();
+    body({
+      context:     null,
+      hasWaitLine: true,
+      hot:         null,
+      idle:        null,
+      isCold,
+      more:        { idle: null, wait: null },
+      name:        'crow',
+      state:       'idle',
+      t:           {},
+      tail:        (line: unknown) => line,
+    } as never)(el as never);
+    const isSnow = (drawn: unknown) =>
+      all(drawn).some(
+        ({ made }) => made[ 0 ] === 'mods/x-herdr-antenna/snow-tile-day.png',
+      );
+    expect(drawnOf(el)?.children.map(isSnow).indexOf(true)).toBe(
+      isSnowy ? 0 : -1,
+    );
+  },
+);
 
 // FRM-784:W8: with the time off too, a cold thread that left none says so
 test.each([
