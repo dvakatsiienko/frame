@@ -395,7 +395,7 @@ func recordSet(id, source, sent string, p pull, saved savedBody) (edited []strin
 		if p.Base != nil {
 			written = *p.Base
 		}
-		noted := noteText(id, p.UpdatedAt, written, setterName())
+		noted := noteChange(id, p.UpdatedAt, sent, written, setterName(), false)
 		if isStream(source) {
 			return noted
 		}

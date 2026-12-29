@@ -41,6 +41,9 @@ type writtenBody struct {
 	kept string
 	// what linear saved otherwise than it was sent, beyond its own rewrites
 	differs string
+	// what the text turned back of somebody else's changes
+	id     string
+	turned []turnedLine
 }
 
 func (w writtenBody) notes() ordered {
@@ -51,6 +54,14 @@ func (w writtenBody) notes() ordered {
 	if w.differs != "" {
 		notes = append(notes, kv{"differs", w.differs})
 		fmt.Fprintln(os.Stderr, "the saved text is not the one sent: "+w.differs)
+	}
+	if len(w.turned) > 0 {
+		putBack := "x linear body " + w.id + ", then his words back in and the same file set again, if the older ones were not meant"
+		notes = append(notes, kv{"turnedBack", w.turned}, kv{"putBack", putBack})
+		for _, line := range w.turned {
+			fmt.Fprintln(os.Stderr, "the write turned back what somebody else changed ("+string(line.Kind)+"): his «"+line.His+"», written «"+line.Written+"»")
+		}
+		fmt.Fprintln(os.Stderr, "his words are whole in "+w.kept+"; "+putBack)
 	}
 	return notes
 }
@@ -80,6 +91,9 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	if err != nil {
 		return writtenBody{}, &Fail{Msg: "the text " + w.id + " holds now could not be kept on disk, so nothing was written: " + err.Error(), Next: "x linear read " + w.id}
 	}
+	// a log that does not read names nothing: every set reads it before, and refuses there
+	log, _ := readTextLog(w.id)
+	turned := log.turnedBack(was, text)
 	write := func(input map[string]any) (stamp string, err error) {
 		r.Wait("writing "+w.id+" as "+w.actor, func() { stamp, err = updateIssue(w.actor, w.id, held.ID, input) })
 		return stamp, err
@@ -100,7 +114,7 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 		stamp = now.UpdatedAt
 	}
 	saved := readBack(r, w.actor, w.id, text, w.restamp, write, &stamp)
-	out := writtenBody{savedBody: saved, sent: text, stamp: stamp, largest: largest, kept: kept}
+	out := writtenBody{savedBody: saved, sent: text, stamp: stamp, largest: largest, kept: kept, id: w.id, turned: turned}
 	if sent, now := textLines(text), textLines(saved.text); saved.state != "unread" && !saved.restamped && !slices.Equal(sent, now) {
 		out.differs = linesChanged(strings.Join(sent, "\n"), strings.Join(now, "\n"))
 	}

@@ -22,6 +22,7 @@ type textLog struct {
 	Changes   []textChange `json:"changes,omitempty"`
 	// who put a line of the text there, by its place among textLines; a line with none stood before the log did
 	Owners map[int]lineOwner `json:"owners,omitempty"`
+	Turns  []textTurn        `json:"turns,omitempty"`
 }
 
 type lineOwner struct {
@@ -66,10 +67,11 @@ func readTextLog(id string) (log textLog, err error) {
 
 // noteText puts a text of the ticket into its log, inside the lock; session made it with a set, "" when x only read it
 func noteText(id, updatedAt, text, session string) error {
-	return noteChange(id, updatedAt, text, session, false)
+	return noteChange(id, updatedAt, text, text, session, false)
 }
 
-func noteChange(id, updatedAt, text, session string, isPatch bool) error {
+// noteChange takes what was sent beside what linear held after it; a read sends nothing, so there both are the text read
+func noteChange(id, updatedAt, sent, text, session string, isPatch bool) error {
 	// a test that names no state dir never writes to the real one
 	if os.Getenv("X_TEST") != "" && os.Getenv("X_STATE") == "" {
 		return nil
@@ -89,6 +91,7 @@ func noteChange(id, updatedAt, text, session string, isPatch bool) error {
 		log.Changes = append(log.Changes, textChange{At: now, Session: session, IsPatch: isPatch, textDelta: delta})
 	}
 	if !isFirst {
+		log.Turns = log.turnsAfter(sent, text, lineOwner{session, now})
 		log.Owners = log.ownersIn(textLines(text), lineOwner{session, now})
 	}
 	log.Text, log.UpdatedAt = text, updatedAt
