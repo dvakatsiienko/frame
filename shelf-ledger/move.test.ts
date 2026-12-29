@@ -23,15 +23,11 @@ import {
   SHELF_IN_FRAME,
   SHELF_PLACES,
 } from './table.ts';
+import { programOf, wallRound } from './test-wall.ts';
 
 const MOVE = join(import.meta.dirname, 'move.ts');
 const SHELF = `frame/${ SHELF_IN_FRAME }`;
-const which = (name: string) =>
-  spawnSync('bash', [ '-c', `command -v ${ name }` ], {
-    encoding: 'utf8',
-    timeout:  10_000,
-  }).stdout.trim();
-const [ BUN, GIT ] = [ which('bun'), which('git') ];
+const [ BUN = '', GIT = '' ] = [ 'bun', 'git' ].map(programOf);
 const JOB = 'com.dima.x-hang-heal';
 const CODE = 'frame/x/reader.ts';
 const GONE = 'frame/x/gone.ts';
@@ -68,7 +64,8 @@ const running = (...commands: string[]) =>
       .join('\n'),
   );
 const move = (...args: string[]) => {
-  const run = spawnSync('bun', [ MOVE, ...args ], {
+  const [ program = '', ...rest ] = [ ...wallRound(base), BUN, MOVE, ...args ];
+  const run = spawnSync(program, rest, {
     encoding: 'utf8',
     env:      {
       ...gitEnv(),

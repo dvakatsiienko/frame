@@ -1,6 +1,6 @@
 // the switch against stand-ins: herdr, claude, x and launchd are scripts in one folder, each thread a real process that
-// a real signal ends and that its terminal starts again by the command it was told. on a Mac all of it runs behind a wall,
-// switch.test.sb, that lets no program and no file of the Mac's in, whatever the switch asks for
+// a real signal ends and that its terminal starts again by the command it was told. on a Mac this file starts itself once more
+// behind test-wall.ts, whole: no program, no file and no signal gets out, whatever the switch asks for
 import { spawn, type SpawnOptions, spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -16,41 +16,54 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { expect, test } from 'vitest';
 
 import { gitEnv } from '../script/lib/git-fixture.ts';
 import { mapText, SHELF_IN_FRAME } from './table.ts';
+import { isWalledFrom, programOf, wallRound } from './test-wall.ts';
 
+const ROOT = join(import.meta.dirname, '..');
 const SWITCH = join(import.meta.dirname, 'switch.ts');
 const JOB = 'com.dima.x-hang-heal';
 const THREADS = { codie: 'codie', tilde: 'tilde', fire: null } as const;
 type Thread = keyof typeof THREADS;
 const names = Object.keys(THREADS) as Thread[];
-const which = (name: string) =>
-  spawnSync('bash', [ '-c', `command -v ${ name }` ], {
-    encoding: 'utf8',
-    timeout:  10_000,
-  }).stdout.trim();
-const [ BUN, GIT, PS ] = [ which('bun'), which('git'), which('ps') ];
-const SANDBOX = '/usr/bin/sandbox-exec';
-const wallRound = (base: string) =>
-  existsSync(SANDBOX)
-    ? [
-        SANDBOX,
-        ...Object.entries({
-          BUN:   realpathSync(BUN),
-          GIT:   dirname(dirname(realpathSync(GIT))),
-          WORLD: base,
-        }).flatMap(([ name, path ]) => [ '-D', `${ name }=${ path }` ]),
-        '-f',
-        join(import.meta.dirname, 'switch.test.sb'),
-      ]
-    : [];
+const [ BUN = '', GIT = '', PS = '' ] = [ 'bun', 'git', 'ps' ].map(programOf);
 // 22 s of real programs: on a Mac only when asked for, since a commit's tests are cut at 10
-const isAsked =
-  process.platform !== 'darwin' || process.env.SWITCH_TEST_HERE === '1';
+const isMac = process.platform === 'darwin';
+// who started this file behind the wall; the kernel says whether it stands there
+const outside = Number(process.env.SWITCH_TEST_OUTSIDE);
+if (outside && !isWalledFrom(outside)) throw new Error('there is no wall');
+const isAsked = !isMac || outside > 0;
 const inTurn = isAsked ? test.concurrent : test.skip;
+
+(isMac && !outside && process.env.SWITCH_TEST_HERE === '1' ? test : test.skip)(
+  'the whole file, behind one wall',
+  async () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'wall.')));
+    const [ program = '', ...args ] = [
+      ...wallRound(base),
+      BUN,
+      'test',
+      '--timeout=30000',
+      `./${ relative(ROOT, import.meta.path) }`,
+    ];
+    const run = spawn(program, args, {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        SWITCH_TEST_OUTSIDE: String(process.pid),
+        TMPDIR:              base,
+      },
+      stdio: 'inherit',
+    });
+    const code = await new Promise((done) => run.on('close', done));
+    rmSync(base, { force: true, recursive: true });
+    expect(code).toBe(0);
+  },
+  180_000,
+);
 
 // herdr's terminal: it ends with its program, and that ends with a test run that was killed
 const TERMINAL = `addr=$1; shift
@@ -61,10 +74,10 @@ const CLAUDE = `sid=$2; me=$HOME_DIR/.claude/sessions/$$.json; joins=$HOME_DIR/.
 echo "$*" >> $W/started-$sid
 close() { [ -s $joins/$sid.jsonl ] && { mkdir -p $joins/back; cat $joins/$sid.jsonl >> $joins/back/$sid.jsonl; : > $joins/$sid.jsonl; }; mv $me $W/closed-$$; exit 143; }
 trap close TERM
-was=; n=0
+was=; n=0; born=$(TZ=UTC LC_ALL=C ps -o lstart= -p $$); born=$(echo $born); [ -e $W/born-$sid ] && born=$(<$W/born-$sid)
 while [ ! -e $W/stop ]; do
   now=idle; [ -e $W/status-$sid ] && now=$(<$W/status-$sid)
-  [ "$now" = "$was" ] || { was=$now; n=$((n + 1)); echo "{\\"pid\\":$$,\\"sessionId\\":\\"$sid\\",\\"name\\":\\"$sid\\",\\"cwd\\":\\"$W\\",\\"status\\":\\"$now\\",\\"statusUpdatedAt\\":$n}" > $W/s-$$; mv $W/s-$$ $me; }
+  [ "$now" = "$was" ] || { was=$now; n=$((n + 1)); echo "{\\"pid\\":$$,\\"procStart\\":\\"$born\\",\\"sessionId\\":\\"$sid\\",\\"name\\":\\"$sid\\",\\"cwd\\":\\"$W\\",\\"status\\":\\"$now\\",\\"statusUpdatedAt\\":$n}" > $W/s-$$; mv $W/s-$$ $me; }
   sleep 0.25
 done`;
 // each program a step runs; `trip-<name>` holds what it does the next time instead
@@ -84,7 +97,7 @@ esac`;
 // it knows this test's own programs alone
 const PS_FAKE = `pids=$(cat $W/term/* 2>/dev/null | paste -sd, -)
 case "$*" in
-*-Eww*) echo "claude --resume x start it by HERDR_RESUME_FLAGS=<its flags> claude -n HERDR_RESUME_FLAGS=--model opus --remote-control HOME=/h" ;;
+*-Eww*) echo "claude --resume x start it by HERDR_RESUME_FLAGS=<its flags> claude -n HERDR_RESUME_FLAGS=--model opus --remote-control HOME=$(cat $W/home-of 2>/dev/null || echo $HOME_DIR)" ;;
 *-p*) ${ PS } "$@" ;;
 *) echo "  1 0 launchd"; [ -e $W/herdr ] && echo "  99 1 /Applications/Herdr.app/Contents/MacOS/Herdr"
   [ -z "$pids" ] || ${ PS } -ww -o pid=,ppid=,command= -p $pids; true ;;
@@ -186,12 +199,10 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
   fake('du', 'exec /usr/bin/du "$@"');
   fake('git', `exec "${ GIT }" "$@"`);
 
-  // each program of the test starts behind the wall
-  const start = (command: string[], options: SpawnOptions = {}) => {
-    const [ program = '', ...args ] = [ ...wallRound(base), ...command ];
-
-    return spawn(program, args, { env: env as NodeJS.ProcessEnv, ...options });
-  };
+  const start = (
+    [ program = '', ...args ]: string[],
+    options: SpawnOptions = {},
+  ) => spawn(program, args, { env: env as NodeJS.ProcessEnv, ...options });
 
   for (const [ i, sid ] of names.entries())
     start(
@@ -201,14 +212,15 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
       },
     );
 
+  const threads = () =>
+    readdirSync(join(home, '.claude/sessions')).map(
+      (file) =>
+        JSON.parse(
+          readFileSync(join(home, '.claude/sessions', file), 'utf8'),
+        ) as { pid: number; sessionId: string; status: string },
+    );
   const live = () =>
-    readdirSync(join(home, '.claude/sessions'))
-      .map(
-        (file) =>
-          JSON.parse(
-            readFileSync(join(home, '.claude/sessions', file), 'utf8'),
-          ) as { sessionId: string },
-      )
+    threads()
       .map(({ sessionId }) => sessionId)
       .sort();
   const read = (path: string) =>
@@ -256,8 +268,14 @@ case $1 in print) [ -e $job ] ;; bootout) mv $job $W/unloaded ;; bootstrap) : > 
       words: joins(isMoved, 'codie.jsonl'),
     }),
     live,
-    put:  (path: string, text: string) => put(join(base, path), text),
+    put:     (path: string, text: string) => put(join(base, path), text),
     read,
+    session: (sid: string) => {
+      const found = threads().find(({ sessionId }) => sessionId === sid);
+      if (!found) throw new Error(`${ sid } is not there`);
+
+      return found;
+    },
     start,
     // a shell that still waits is let go too
     stop: () => {
@@ -509,6 +527,27 @@ inTurn(
     expect(w.isWhole(true)).toEqual(whole(true));
     expect(w.read('anew').match(/tb-t1 .*codie\.sh/g)).toHaveLength(2);
   }),
+  60_000,
+);
+
+inTurn.each([
+  [ 'started at another time', 'born-codie', 'Sat Dec 26 17:19:21 2026' ],
+  [ 'lives in another home', 'home-of', '/Users/somebody' ],
+])(
+  'a program that %s than its session file says gets no signal',
+  (_why, file, text) =>
+    inWorld(async (w) => {
+      w.put(file, text);
+      // a new status makes the stand-in write its session file again
+      w.put('status-codie', 'done');
+      await w.until(() => w.session('codie').status === 'done');
+      const { pid } = w.session('codie');
+      expect((await w.type()).last).toMatch(
+        /🔴 nothing moved: codie: program \d+ is not the one its session file names/,
+      );
+      expect(isThere(pid)).toBe(true);
+      expect(w.isWhole(false)).toEqual(whole(false));
+    })(),
   60_000,
 );
 

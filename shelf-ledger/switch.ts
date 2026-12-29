@@ -394,8 +394,27 @@ const isMade = (dir: string) => {
   }
 };
 
+// a signal goes only where the session file, the program's start and its home all fit: a pid may be another program by now
+function checkProgram({ name = 'a thread', pid, procStart }: Session) {
+  const started = run('ps', [ '-o', 'lstart=', '-p', String(pid) ], HOME, {
+    // as claude writes it down
+    env:     { LC_ALL: 'C', TZ: 'UTC' },
+    timeout: ASK_MS,
+  })
+    .trim()
+    .replace(/ +/g, ' ');
+  if (
+    started !== procStart?.trim().replace(/ +/g, ' ') ||
+    envOf(pid, 'HOME') !== HOME
+  )
+    throw new Refusal(
+      `${ name }: program ${ pid } is not the one its session file names. close that thread by hand, then type the same command`,
+    );
+}
+
 function closeThread(state: State, session: Session, terminal: Terminal) {
   const { cwd, name = 'a thread', pid, sessionId: sid } = session;
+  checkProgram(session);
   const closed: Closed = {
     backBefore: linesOf(joinsOf(sid).back),
     cwd,
@@ -431,7 +450,10 @@ function closeThread(state: State, session: Session, terminal: Terminal) {
 
     return;
   }
-  if (now) process.kill(pid, 'SIGTERM');
+  if (now && isAlive(pid)) {
+    checkProgram(now);
+    process.kill(pid, 'SIGTERM');
+  }
   if (!until(EXIT_MS, () => !isAlive(pid)))
     throw new Error(`${ name } did not close`);
   // what other programs know its terminal by
@@ -963,6 +985,7 @@ type Session = {
   cwd:              string;
   name?:            string;
   pid:              number;
+  procStart?:       string;
   sessionId:        string;
   status?:          string;
   statusUpdatedAt?: number;
