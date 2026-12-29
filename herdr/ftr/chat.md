@@ -361,7 +361,8 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - given notes, ⌥ + Enter words with their files, or words marked 🍕, waiting for a turn
   - when the thread ends before any turn took them, or he runs /clear
   - then they are in the quill that stands for that thread, below what he typed there, in the order he sent them, a note with the words it stood on; marked ones only lose their 🍕, they never left the quill
-  - and that quill is the thread's own once it is resumed, its next conversation's, or the one Claude's in its tab; a tab he is not on, or with no Claude in it, keeps them waiting until he opens it
+  - and that quill is the thread's own once it is resumed, its next conversation's, or that of the one Claude started in its tab since; a tab he is not on, or with no Claude in it, keeps them waiting until he opens it
+  - and a Claude that ran beside it in a split tab never gets them by itself, and the ended thread's own quill takes them only once its Claude is still there after 15 s: it hands them back while on its way out
   - and with its tab gone a card over the quill says «‹name› ended, nobody read this:» and the first words, one thread at a time: «put in this quill» gives them whole to the thread he has open, «drop» ends them; no quill changes before a press
   - and what the transcript shows a turn read never comes back, nor does a reaction; the rows of threads that ended before this landed are never shown nor touched
   - and a reload, a held lock or a refused write at any step shows words twice at worst, never not at all

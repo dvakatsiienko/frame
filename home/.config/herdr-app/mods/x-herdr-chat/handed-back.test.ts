@@ -175,6 +175,12 @@ function world() {
           vi.setSystemTime(Date.now() + 2 * JOIN_TAKE_MS);
         }
       },
+      /** the thread's state says a turn took every row */
+      take: () => {
+        const { id = '' } = quills.markOf(A) ?? {};
+        path.takeJoins({ ...NONE, taken: [ id ] });
+        path.settle(cx);
+      },
       text:    (file = at.file) => quills.get(file).text,
       type:    (text: string) => quills.apply(at.file, { text, type: 'typed' }),
       waiting: () => path.unloaded().length,
@@ -315,6 +321,32 @@ describe('words no turn took before their thread ended are his again', () => {
     });
   });
 
+  test('marked words whose row was taken by a turn that never got them come back, once', async () => {
+    const w = world();
+    const chat = await w.started();
+    await chat.mark('go on');
+    chat.take();
+    expect(chat.text()).toBe('');
+    w.end();
+    await chat.look();
+    await chat.look();
+    expect([ chat.text(), w.disk.files.get(BACK) ]).toEqual([ 'go on', '' ]);
+  });
+
+  test('a file that did not read once is read again with no change of the folder', async () => {
+    const w = world();
+    const chat = await w.started();
+    await chat.leave('and this');
+    w.end();
+    const { read } = w.disk.io;
+    w.disk.io.read = () => Promise.reject(new Error('no answer'));
+    await chat.look();
+    expect(chat.back.isPending()).toBe(true);
+    w.disk.io.read = read;
+    await chat.look();
+    expect(chat.text()).toBe('and this');
+  });
+
   test('what a turn read never comes back', async () => {
     const w = world();
     const chat = await w.started();
@@ -452,15 +484,36 @@ type World = ReturnType<typeof world>;
 describe('the quill that stands for an ended thread', () => {
   const now = {
     claudes:      [{ address: 't1', tab: 'tab-a' }],
+    isEnding:     false,
     isShown:      false,
-    place:        { name: 'clio', tab: 'tab-a' },
+    place:        { address: 't1', name: 'clio', tab: 'tab-a' },
     shownAddress: 't1',
     shownFile:    B,
     tabs:         [ 'tab-a', 'tab-b' ],
   };
   test.each([
     [ 'the thread itself, resumed', { isShown: true }, { file: B }],
+    [
+      'the thread shown, its Claude on its way out',
+      { isEnding: true, isShown: true },
+      'wait',
+    ],
+    [
+      'the same, seen in no tab yet',
+      { isEnding: true, isShown: true, place: null },
+      'wait',
+    ],
+    [
+      'the same, its tab closed',
+      { isEnding: true, isShown: true, tabs: [ 'tab-b' ] },
+      'gone',
+    ],
     [ 'the one Claude in its tab', {}, { file: B }],
+    [
+      'a Claude that ran beside it in a split tab',
+      { place: { address: 't0', beside: [ 't1' ], name: 'clio', tab: 'tab-a' } },
+      'gone',
+    ],
     [ 'its tab, not looked at', { shownAddress: 't2' }, 'wait' ],
     [ 'its tab, with no Claude', { claudes: [], shownFile: null }, 'wait' ],
     [ 'its tab, closed', { tabs: [ 'tab-b' ] }, 'gone' ],
@@ -482,11 +535,23 @@ describe('the quill that stands for an ended thread', () => {
       removeItem: (key: string) => kept.delete(key),
       setItem:    (key: string, text: string) => kept.set(key, text),
     };
-    createTabPlaces(store).see('a', { name: 'clio', tab: 'one' });
-    createTabPlaces(store).see('a', { name: 'clio 2', tab: 'two' });
-    expect(createTabPlaces(store).of('a')).toEqual({
-      name: 'clio 2',
-      tab:  'two',
-    });
+    const seen = { address: 't1', name: 'clio 2', tab: 'two' };
+    createTabPlaces(store).see('a', { ...seen, name: 'clio', tab: 'one' });
+    createTabPlaces(store).see('a', seen);
+    expect(createTabPlaces(store).of('a')).toEqual(seen);
+    const claudes = [
+      { address: 't2', tab: 'two' },
+      { address: 't3', tab: 'one' },
+    ];
+    createTabPlaces(store).seeBeside([
+      ...claudes,
+      { address: 't1', tab: 'two' },
+    ]);
+    // it runs no more: who stands there now came later
+    createTabPlaces(store).seeBeside([
+      ...claudes,
+      { address: 't4', tab: 'two' },
+    ]);
+    expect(createTabPlaces(store).of('a')).toEqual({ ...seen, beside: [ 't2' ] });
   });
 });

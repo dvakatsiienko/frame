@@ -474,6 +474,10 @@ describe('words unloaded into the chat are never lost', () => {
     w.at.moved.set(A, B);
     w.at.file = B;
     await chat.settle(NONE);
+    // the file the stash hands back goes first, in his order with the notes
+    expect(chat.text(B)).toBe('');
+    vi.setSystemTime(Date.now() + JOIN_TAKE_MS);
+    await chat.settle(NONE);
     expect([ chat.text(B), rowsOf(w) ]).toEqual([ 'for the next turn', []]);
   });
 

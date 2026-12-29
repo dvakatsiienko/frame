@@ -27,7 +27,7 @@ import {
   unwrapPastes,
 } from './queued.js';
 import { createRested } from './rested.js';
-import { createRowEnds } from './row-ends.js';
+import { createRowEnds, createTakenMarks } from './row-ends.js';
 import { hasLandedSince } from './send-landed.js';
 import { sendBlocked } from './send.js';
 import { JOINS_DIR } from './shelf-paths.js';
@@ -122,6 +122,7 @@ export function createSendPath({
   const keptSends = createKeptSends(store, newId);
   const rested = createRested();
   const ends = createRowEnds(store);
+  const takenMarks = createTakenMarks(store);
   /** his words that left the quill for the chat, waiting there for a turn */
   const waitingWords = createWaitingWords({
     giveBack: (file, said, files) => takeKept(file, said, files, 'returned'),
@@ -158,6 +159,14 @@ export function createSendPath({
   /** what is kept of words an ended thread handed back: unloaded into the chat, or marked in its quill @param {string} id @returns {import('./handed-back.js').HeldRow | null} */
   function heldRow(id) {
     const mark = magic.markById(id);
+    const taken = mark ? null : takenMarks.of(id);
+    if (taken)
+      return {
+        files:   taken.files ?? [],
+        forget:  () => takenMarks.drop(id),
+        said:    taken.said,
+        wasRead: () => waitingWords.wasMarkHanded(taken),
+      };
 
     return mark
       ? {
@@ -173,7 +182,12 @@ export function createSendPath({
           standsIn: mark.thread,
           wasRead:  async () => {
             const isRead = await waitingWords.wasMarkHanded(mark);
-            if (isRead) magic.handedBack(mark, true);
+            if (isRead) {
+              magic.handedBack(mark, true);
+
+              for (const path of mark.files ?? [])
+                attachments.remove(mark.thread, path);
+            }
 
             return isRead;
           },
@@ -304,7 +318,8 @@ export function createSendPath({
     if (!settled || !file) return;
     say(settled.note, cx);
     // its thread may end before the turn does, and hand the row back
-    ends.add([ settled.id ]);
+    if (settled.taken) takenMarks.add(settled.taken);
+    else ends.add([ settled.id ]);
 
     // the files its row carried went with the words
     for (const path of settled.files ?? []) attachments.remove(file, path);

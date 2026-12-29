@@ -307,7 +307,7 @@ export function createWaitingWords({
         return back([ words ], fileNow()) ? 'back' : 'held';
       });
     },
-    /** whether a turn got the marked words of a quill, past the same words unloaded into the chat @param {import('./quill.js').Mark} mark */
+    /** whether a turn got the marked words of a quill, past the same words unloaded into the chat @param {import('./row-ends.js').TakenMark} mark */
     async wasMarkHanded({ at, files = [], said, thread }) {
       const words = { at, file: thread, files, said };
       const handed = await timesHanded(words);
@@ -337,7 +337,11 @@ export function createWaitingWords({
         if (looking.has(id)) continue;
         const isGone = () => {
           const joins = joinsNow();
-          if (isLeft) return joins !== undefined;
+          if (isLeft)
+            return (
+              joins !== undefined &&
+              now() - (unlisted.get(id) ?? now()) >= JOIN_TAKE_MS
+            );
 
           return (
             joins !== undefined &&
@@ -368,7 +372,8 @@ export function createWaitingWords({
           }
           continue;
         }
-        if (!isLeft && !unlisted.has(id)) {
+        // the rows a /clear left are handed back first, with the notes among them, in his order (handed-back.js)
+        if (!unlisted.has(id)) {
           unlisted.set(id, now());
           isWaited = true;
         }

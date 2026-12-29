@@ -30,7 +30,7 @@ read this before a change: find the one module that owns the state you touch, an
 - `quill-view.js` — the quill: the text box, each thread's draft, the files over it, the + picker, the / menu
 - `send-path.js` — a send: a note's own, the magic send's marks, what the bell's tap and hold do, a send that did not go coming back
 - `kept-sends.js` — the messages on their way, kept until each is answered, so a reload loses none
-- `handed-back-view.js` — the words an ended thread never read: when they are looked for, and the card of a thread whose tab is gone; `handed-back.js` takes them out of the stash's file into a quill, `way-back.js` says which quill, `row-ends.js` keeps the ids he has back so none comes twice
+- `handed-back-view.js` — the words an ended thread never read: when they are looked for, and the card of a thread whose tab is gone; `handed-back.js` takes them out of the stash's file into a quill, `way-back.js` says which quill, `row-ends.js` keeps the ids he has back so none comes twice, and the marked words a turn only took the row of
 - `waiting-words.js` — his words that left the quill for the chat, each a row in the join file and a record in the store until a turn has it or the quill has it back
 - `rested.js` — an edit under a mark or a waiting note, written once his keys rest or as he leaves
 - `send-landed.js` — whether a send herdr stopped at 30 s reached the thread, read off its transcript

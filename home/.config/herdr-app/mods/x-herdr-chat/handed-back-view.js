@@ -21,6 +21,10 @@ import { createTabPlaces, wayBackOf } from './way-back.js';
 
 const FILE_END = '.jsonl';
 const FIRST_WORDS = 160;
+// a Claude hands its rows back while it is still on its way out: its own quill takes them only once it is seen to stay
+const ENDING_MS = 15_000;
+// herdr may never answer a read (lost-reads.js), and one look waits for the one before it
+const DOOR_MS = 10_000;
 
 /** the sessions with rows handed back; null when the folder is there and could not be read */
 async function sidsBack() {
@@ -62,30 +66,64 @@ export function createHandedBackView({
   threadName,
 }) {
   const places = createTabPlaces(store);
-  /** the context of the last look or press, which says whether this build still runs @type {Context | null} */
+  /** the newest row each ended thread handed back, and since when it is known @type {Map<string, { last: string, at: number }>} */
+  const known = new Map();
+  /** the context of the last look or press, which says whether this build still runs @type {import('gpui-kit').AsyncContext | null} */
   let own = null;
+  /**
+   * a door's answer, or what stands for it when herdr gives none
+   * @template T @param {Promise<T>} asked @param {() => T} late @returns {Promise<T>}
+   */
+  const inTime = (asked, late) =>
+    own ? Promise.race([ asked, own.sleep(DOOR_MS).then(late) ]) : asked;
+  const lost = () => {
+    throw new Error('herdr did not answer');
+  };
   const back = createHandedBack({
     dir:     `${ home() }/${ JOINS_DIR }`,
     give:    sendPath.handBack,
     heldRow: (sid, id) => {
       const file = feed.fileOfSid(sid);
 
-      return sendPath.heldRow(id) ?? (file ? notes.heldRow(file, id) : null);
+      const held =
+        sendPath.heldRow(id) ?? (file ? notes.heldRow(file, id) : null);
+
+      return (
+        held && { ...held, wasRead: () => inTime(held.wasRead(), () => null) }
+      );
     },
-    io:      joinIo,
+    io: {
+      ...joinIo,
+      breakLock: (path) => inTime(joinIo.breakLock(path), () => false),
+      lock:      (path) => inTime(joinIo.lock(path), () => false),
+      lockAge:   (path) => inTime(joinIo.lockAge(path), () => null),
+      read:      (path) => inTime(joinIo.read(path), lost),
+      unlock:    (path) => inTime(joinIo.unlock(path), () => {}),
+      write:     (path, text, was) => inTime(joinIo.write(path, text, was), lost),
+    },
     isLive:  () => own !== null && isLive(own),
-    list:    sidsBack,
+    list:    () => inTime(sidsBack(), () => null),
     store,
-    wayBack: (sid) => {
+    wayBack: (sid, last) => {
       const shownFile = feed.file();
       const file = feed.fileOfSid(sid);
+      const claudes = agents().filter((a) => a.app === 'claude-code');
+      const isItself = shownFile !== null && sidOf(shownFile) === sid;
+      const was = known.get(sid);
+      const at = was?.last === last ? was.at : Date.now();
+      known.set(sid, { at, last });
 
       return wayBackOf({
-        claudes: agents().filter((a) => a.app === 'claude-code'),
+        claudes,
+        isEnding:
+          isItself &&
+          (Date.now() - at < ENDING_MS ||
+            !claudes.some((a) => a.address === feed.address())),
         isShown:
-          shownFile !== null &&
-          (sidOf(shownFile) === sid ||
-            (file !== null && feed.fileNow(file) === shownFile)),
+          isItself ||
+          (shownFile !== null &&
+            file !== null &&
+            feed.fileNow(file) === shownFile),
         place:        places.of(sid),
         shownAddress: feed.address(),
         shownFile,
@@ -120,8 +158,15 @@ export function createHandedBackView({
     /** every few seconds and as a thread opens: where the shown thread stands, and the words that still wait @param {Context} cx */
     age(cx) {
       const file = feed.file();
-      const tab = agents().find((a) => a.address === feed.address())?.tab;
-      if (file && tab) places.see(sidOf(file), { name: threadName(), tab });
+      const claudes = agents().filter((a) => a.app === 'claude-code');
+      const own = claudes.find((a) => a.address === feed.address());
+      if (file && own)
+        places.see(sidOf(file), {
+          address: own.address,
+          name:    threadName(),
+          tab:     own.tab,
+        });
+      places.seeBeside(claudes);
       if (back.isPending()) cx.spawn(look);
     },
     /** @param {Context} cx */

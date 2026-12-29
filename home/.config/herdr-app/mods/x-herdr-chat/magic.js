@@ -12,7 +12,7 @@ import { hasTurn, JOINED_FIRST, joinStatus, pushReason } from './joins.js';
 /** @typedef {import('./joins.js').Joins} Joins what the thread's state lists of its joins */
 /** @typedef {import('./quill.js').Mark} Mark */
 /** @typedef {{ act: 'marked' | 'unmarked' | 'push' | 'none', note: string | null }} Clicked */
-/** @typedef {{ id: string, note: string | null, files?: string[] }} Settled a mark that settled: shown in the chat with the files its row carried, or not taken */
+/** @typedef {{ id: string, note: string | null, files?: string[], taken?: Mark }} Settled a mark that settled: shown in the chat with the files its row carried, or not taken; `taken`: the turn took its row and is not known to have the words yet */
 
 /**
  * the turn took these words of the mark: all of them, or the words before a retext of what he typed on that lost the
@@ -60,12 +60,18 @@ export function createMagic({ io, dir, quills, newId }) {
 
   /**
    * a turn took the mark: it shows as taken, the quill keeps only what he typed after the words that went
-   * @param {Mark} mark @param {string} [said] the words the turn took, when the chat showed them @returns {Settled}
+   * @param {Mark} mark @param {boolean} isSure the turn has them, by the chat or its state; else it only took their row
+   * @param {string} [said] the words the turn took, when the chat showed them @returns {Settled}
    */
-  function taken(mark, said) {
+  function taken(mark, isSure, said) {
     quills.apply(mark.thread, { id: mark.id, said, type: 'shown' });
 
-    return { files: mark.files ?? [], id: mark.id, note: null };
+    return {
+      files: mark.files ?? [],
+      id:    mark.id,
+      note:  null,
+      ...(!isSure && { taken: mark }),
+    };
   }
 
   return {
@@ -88,7 +94,7 @@ export function createMagic({ io, dir, quills, newId }) {
           Date.parse(row.at) >= mark.at,
       );
 
-      return his ? taken(mark, his.text.trim()) : null;
+      return his ? taken(mark, true, his.text.trim()) : null;
     },
     /**
      * a click on send. the mark is set, or taken off, before the first wait: draw at once, then await the answer
@@ -162,7 +168,8 @@ export function createMagic({ io, dir, quills, newId }) {
       const mark = quills.markOf(thread);
       if (mark?.state !== 'pending') return null;
       const state = joinStatus(joins, mark.id, mark.at, io.now());
-      if (state === 'joined' || state === 'taken') return taken(mark);
+      if (state === 'joined' || state === 'taken')
+        return taken(mark, state === 'joined');
       if (state !== 'not taken') return null;
       drop(mark);
       // its row leaves the file too, so a stash that comes back never hands it in late

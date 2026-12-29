@@ -38,7 +38,7 @@ const wordsOf = ({ text }) => text.replace(/^dima (?=on ")/, '');
  * @param {() => Promise<string[] | null>} doors.list the sessions with a file in back/, none for a folder not made yet; null when it could not be read
  * @param {import('./kept-store.js').KeptStore} doors.store
  * @param {(sid: string, id: string) => HeldRow | null} doors.heldRow
- * @param {(sid: string) => WayBack} doors.wayBack
+ * @param {(sid: string, last: string) => WayBack} doors.wayBack `last`: the id of the newest row handed back
  * @param {(file: string, said: string[], files: string[]) => boolean} doors.give into a quill, below what stands there, on disk; false: it could not keep them, so it took none
  * @param {() => boolean} doors.isLive false once a reload replaced this build: its quills are not the ones he sees
  */
@@ -136,7 +136,11 @@ export function createHandedBack({
   /** @returns {Promise<string[]>} the quills that took words */
   async function lookOnce() {
     const sids = await list();
-    if (!sids) return [];
+    if (!sids) {
+      isWaiting = true;
+
+      return [];
+    }
     const texts = await Promise.all(
       sids.map((sid) => io.read(pathOf(sid)).catch(() => undefined)),
     );
@@ -157,7 +161,8 @@ export function createHandedBack({
     const gone = [];
     /** @type {string[]} */
     const taken = [];
-    let isLeft = false;
+    // one that did not read once is read again, for nothing else may change it
+    let isLeft = texts.includes(undefined);
 
     for (const [ i, sid ] of sids.entries()) {
       const rows = rowsIn(texts[ i ]).filter(
@@ -181,7 +186,7 @@ export function createHandedBack({
       // all of a thread's words go together, or they would stand out of his order
       if (isUnsure) isLeft = true;
       if (isUnsure || !his.length) continue;
-      const way = wayBack(sid);
+      const way = wayBack(sid, his.at(-1)?.id ?? '');
       if (way === 'gone') gone.push({ rows: his, sid });
       else if (way === 'wait') isLeft = true;
       else if (await takeOut(sid, his, way.file)) taken.push(way.file);

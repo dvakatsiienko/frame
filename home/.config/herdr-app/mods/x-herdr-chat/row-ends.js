@@ -1,10 +1,14 @@
-// the join rows whose words he has back, or dropped, by id: three owners give words back by themselves (waiting-words.js,
+// what is kept of join rows past their own record. the join rows whose words he has back, or dropped, by id: three owners give words back by themselves (waiting-words.js,
 // magic.js, notes.js) and the stash hands the same row back when its thread ends, so each asks here and none gives twice
 
 import { keep, kept } from './kept-store.js';
 
 const KEY = 'back:ended';
 const KEPT = 200;
+const TAKEN_KEY = 'back:taken';
+const TAKEN_KEPT = 50;
+
+/** @typedef {{ at: number, files?: string[], id: string, said: string, thread: string }} TakenMark */
 
 /** @param {import('./kept-store.js').KeptStore} store */
 export function createRowEnds(store) {
@@ -28,5 +32,36 @@ export function createRowEnds(store) {
     },
     /** @param {string} id */
     has: (id) => all().includes(id),
+  };
+}
+
+/**
+ * the marked words a thread's state called taken: they left the quill, yet its thread may end before the turn has them, so
+ * they are kept until their row is handed back and the transcript tells
+ * @param {import('./kept-store.js').KeptStore} store
+ */
+export function createTakenMarks(store) {
+  /** @returns {TakenMark[]} */
+  const all = () => {
+    try {
+      const marks = JSON.parse(kept(store, TAKEN_KEY) ?? '[]');
+
+      return Array.isArray(marks) ? marks : [];
+    } catch {
+      return [];
+    }
+  };
+  /** @param {TakenMark[]} marks */
+  const write = (marks) =>
+    keep(store, TAKEN_KEY, JSON.stringify(marks.slice(-TAKEN_KEPT)));
+
+  return {
+    /** @param {TakenMark} mark */
+    add: ({ at, files, id, said, thread }) =>
+      write([ ...all(), { at, files, id, said, thread }]),
+    /** @param {string} id */
+    drop: (id) => write(all().filter((mark) => mark.id !== id)),
+    /** @param {string} id */
+    of:   (id) => all().find((mark) => mark.id === id) ?? null,
   };
 }
