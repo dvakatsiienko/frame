@@ -49,3 +49,9 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 - found: 24, in `.scratch/hunts-29-dec/bugs-*.md`; three fixed at once in `watch-ci.sh` (8223ecaa)
 - went to: his list, not told yet
 - proven: —
+
+## 2026-12-29 · model picks, counting only, with the 5.6 refresh (15:25 to 15:45)
+- did: our week of 22–29 Dec from the transcripts, weighed by one person's subscription measurement ([dev.to](https://dev.to/zzunkie/what-burns-your-claude-code-limit-measuring-each-token-type-separately-2efg)); the outside data is `model-cards.md`
+- found: coders 42 %, review cards 16 %, clio 12 %, sixth sense 10 %; a cheaper model saves 5 % of a week at most, all of it in reviews. members reset at ~490k tokens, 314 times; a reset costs about 0.045 of a weekly point (partly estimated), a step ~4.6k of growth, so the cheapest reset point is ~470k: ours is right, an earlier one costs more
+- went to: a replay of 10 reviews and a read of clio's new rules, both asked in orbit
+- proven: —
