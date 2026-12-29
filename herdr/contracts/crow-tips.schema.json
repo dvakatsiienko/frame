@@ -1,7 +1,7 @@
 {
   "$id": "crow-tips.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "~/.claude/shelf/herdr-state/crow/tips.json: crow's newest tips for dima, all of one day; written whole by crew-adviser's scripts/tips.ts, read by herdr's bottom bar and by x-mod-stash's board. a reader drops a tip of a past day itself (FRM-809)",
+  "description": "~/.claude/shelf/herdr-state/crow/tips.json: crow's newest tips for dima, all of one day; written whole by crew-adviser's scripts/tips.ts, read by herdr's bottom bar and by x-mod-stash's deck. a reader drops a tip of a past day itself (FRM-809)",
   "properties": {
     "tips": {
       "description": "newest first, three at most",
