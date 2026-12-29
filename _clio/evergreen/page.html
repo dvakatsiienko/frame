@@ -76,75 +76,55 @@ footer{padding-top:16px;font-size:13px;color:var(--muted);border-top:1px solid v
 
 <div class="wrap">
 <header>
-  <span class="eyebrow">🧬 evergreen · tue 8 dec 2026 · the week since 2 dec</span>
+  <span class="eyebrow">🧬 evergreen · tue 29 dec 2026 · the 10 days since 19 dec</span>
   <h1>What updated, and what it does for you</h1>
-  <p class="lede">Three frame pull requests merged, the bytes leftovers swept by hand, and your machine upgraded. Four readers on Opus 5.5 went through the releases on the Console credit, for $3.88.</p>
+  <p class="lede">Frame is current, and so is your machine but for two apps. Bytes follows once vellum's archive is live.</p>
   <div class="counts">
-    <span class="count"><b>77</b> packages moved</span>
-    <span class="count"><b>0</b> rows wait in frame</span>
-    <span class="count"><b>3</b> swept in bytes</span>
-    <span class="count"><b>2</b> held</span>
+    <span class="count"><b>44</b> brew programs and apps</span>
+    <span class="count"><b>2</b> pull requests merged in frame</span>
+    <span class="count"><b>2</b> wait in bytes</span>
   </div>
 </header>
 
 <section>
-  <div class="sec-head"><h2>🤖 Claude Code and the agent tools</h2><p>2.1.334 → 2.1.339</p></div>
+  <div class="sec-head"><h2>🤖 Claude Code</h2><p>2.1.353 → 2.1.358</p></div>
   <div class="rows">
-    <div class="row"><div class="name">Claude Code</div><div><p>The status line's context bar now counts against the auto-compact point, like <code>/context</code>, so it reads higher than before. A new hook says who stopped a turn, and skills can run in the background. <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
-    <div class="row"><div class="name">🌟 AI SDK 7.1</div><div><p>Correct an agent while it runs, let the model write code that calls tools, and retry a stream that stalls. The retry fits x-com-chat's Groq calls. <a target="_blank" rel="noopener" href="https://github.com/vercel/ai/releases/tag/ai%407.1.0">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">parallel-cli 1.1</div><div><p>A 1.0 with nothing broken, plus a <code>usage get</code> that shows what the API billed. <a target="_blank" rel="noopener" href="https://github.com/parallel-web/parallel-web-tools/releases/tag/v1.1.0">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 Opus 5.6, Sonnet 5.6</div><div><p>The new default models, both starting at medium effort. <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
+    <div class="row"><div class="name">Effort by keys</div><div><p>Shift+Up and Shift+Down change it while you type. <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
+    <div class="row"><div class="name"><code>/usage</code></div><div><p>Its token totals were two to three times too high. A drop is the fix, not lower use. <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md">notes</a></p></div></div>
   </div>
 </section>
-
 <section>
-  <div class="sec-head"><h2>⚡ The frontend stack</h2><p>frame and bytes</p></div>
+  <div class="sec-head"><h2>⚡ The frontend stack</h2><p>frame has it, bytes partly</p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 biome 2.6.10</div><div><p>About 15 % faster by its own count, and a new set of Convex rules. They would already flag x-com-chat: a query that loads a whole table, and a function with no argument check. <a target="_blank" rel="noopener" href="https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.10">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">vite 8.4</div><div><p>Errors name the plugin that threw, and a failed CSS preload is retried. <a target="_blank" rel="noopener" href="https://github.com/vitejs/vite/releases/tag/v8.4.1">notes</a></p></div></div>
-    <div class="row"><div class="name">jotai 3.1</div><div><p>A value set while a component is hidden shows when it comes back. Atelier's checks and tests pass on it. <a target="_blank" rel="noopener" href="https://github.com/pmndrs/jotai/releases/tag/v3.1.0">notes</a></p></div></div>
-    <div class="row"><div class="name">charm: bubbletea, glamour</div><div><p>x's screens can ask Rex to reopen them after a restart, and markdown links can show only their text. <a target="_blank" rel="noopener" href="https://github.com/charmbracelet/glamour/releases/tag/v2.1.0">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 bun 1.5</div><div><p>Compiles TypeScript into a native program, and brings its own linter and formatter. By its own numbers a small server starts 3.5 times faster. <a target="_blank" rel="noopener" href="https://bun.com/1.5">notes</a> <span class="chip done">live</span></p></div></div>
+    <div class="row"><div class="name">🌟 turbo 2.11.17</div><div><p>A bare <code>turbo run</code> opens a searchable list, to start any mix of apps. <a target="_blank" rel="noopener" href="https://github.com/vercel/turborepo/pull/15427">notes</a> <span class="chip done">live</span></p></div></div>
+    <div class="row"><div class="name">typescript 7.1</div><div><p>Faster builds, less memory. <a target="_blank" rel="noopener" href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/">notes</a> <span class="chip done">live</span></p></div></div>
+    <div class="row"><div class="name">🌟 vgpu 0.7</div><div><p>Ready shaders to search and copy from the terminal. Chords draws its aurora with it. <a target="_blank" rel="noopener" href="https://github.com/vercel-labs/vgpu/releases/tag/v0.7.0">notes</a> <span class="chip wait">waits in bytes</span></p></div></div>
   </div>
 </section>
-
 <section>
-  <div class="sec-head"><h2>🧰 Brew and the CLIs</h2><p>38 brew rows</p></div>
+  <div class="sec-head"><h2>🧰 The command line</h2><p></p></div>
   <div class="rows">
-    <div class="row"><div class="name">🌟 vhs 2.0</div><div><p>No more headless Chrome: vhs draws the terminal itself, which should be faster and sharper. x's fixture shots carry a sleep for the old lag, worth one re-shoot. <a target="_blank" rel="noopener" href="https://github.com/charmbracelet/vhs/releases/tag/v2.0.0">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">zoxide 0.11</div><div><p>Your jump history is now a plain text file you can edit. It already moved over. <a target="_blank" rel="noopener" href="https://github.com/ajeetdsouza/zoxide/releases/tag/v0.11.0">notes</a></p></div></div>
-    <div class="row"><div class="name">n8n 2.50.7</div><div><p>📌 Its npm line gets only security fixes now; n8n 3 is Docker only. Running 2.50.7 since today. <a target="_blank" rel="noopener" href="https://github.com/n8n-io/n8n/releases/tag/n8n@2.50.7">notes</a> <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">lima, mole, railway</div><div><p>Faster VM restarts, <code>mo uninstall --keep-data</code>, and logs from Railway in the terminal.</p></div></div>
+    <div class="row"><div class="name">🌟 git 2.98</div><div><p>The last stretch before 3.0. A rebase no longer dies because another agent is using the repo. <a target="_blank" rel="noopener" href="https://github.com/git/git/blob/master/Documentation/RelNotes/2.98.0.adoc">notes</a></p></div></div>
+    <div class="row"><div class="name">iTerm2 3.7.11</div><div><p>A Settings window with search, less CPU with many tabs. <a target="_blank" rel="noopener" href="https://iterm2.com/downloads/stable/iTerm2-3_7_11.changelog">notes</a></p></div></div>
+    <div class="row"><div class="name">fzf 0.77</div><div><p>A second preview pane. <a target="_blank" rel="noopener" href="https://github.com/junegunn/fzf/releases/tag/v0.77.0">notes</a></p></div></div>
   </div>
 </section>
-
 <section>
-  <div class="sec-head"><h2>📲 The apps</h2></div>
+  <div class="sec-head"><h2>📲 The apps</h2><p></p></div>
   <div class="rows">
-    <div class="row"><div class="name">superwhisper 3.6</div><div><p>A new offline voice model by default, and dictation with AirPods no longer loses the first words. <a target="_blank" rel="noopener" href="https://superwhisper.com/changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">Linear</div><div><p>Documents for specs and wikis beside projects. Ours stay in the repos. <a target="_blank" rel="noopener" href="https://linear.app/changelog">notes</a></p></div></div>
-    <div class="row"><div class="name">Wispr Flow (iPhone)</div><div><p>Start Notetaker from the Action Button or a Lock Screen widget. <a target="_blank" rel="noopener" href="https://wisprflow.ai/whats-new">notes</a></p></div></div>
+    <div class="row"><div class="name">🌟 Things 3.26</div><div><p>Claude can sort the Inbox and build projects, a public beta, off by default. <a target="_blank" rel="noopener" href="https://culturedcode.com/things/blog/2026/12/hi-there-mcp/">notes</a></p></div></div>
+    <div class="row"><div class="name">Obsidian 1.16</div><div><p>A date picker, a default template for new notes, a tag renamed everywhere at once. <a target="_blank" rel="noopener" href="https://obsidian.md/changelog/2026-12-22-desktop-v1.16.2/">notes</a></p></div></div>
+    <div class="row"><div class="name">Claude app</div><div><p>Pick Claude Duet's model and effort in its Settings. <a target="_blank" rel="noopener" href="https://claude.com/changelog/choose-claude-duet-model-on-more-plans">notes</a></p></div></div>
   </div>
 </section>
-
 <section>
-  <div class="sec-head"><h2>🔒 Security</h2><p>applied</p></div>
+  <div class="sec-head"><h2>🔒 Security</h2><p></p></div>
   <div class="rows">
-    <div class="row"><div class="name">starship 1.28</div><div><p>Entering a folder could run a command through the Rust module, which your prompt shows. Fixed.</p></div></div>
-    <div class="row"><div class="name">undici, apollo server</div><div><p>13 CVEs in undici and a crash on a bad URL in Apollo; trophy-sys and space-explorer use them.</p></div></div>
-    <div class="row"><div class="name">pm2 7.1.4</div><div><p>A denial-of-service fix, live since pm2 restarted today.</p></div></div>
-    <div class="row"><div class="name">openssl, xz, yt-dlp</div><div><p>16 moderate CVEs, an encoder overflow, and auth headers no longer follow a redirect.</p></div></div>
+    <div class="row"><div class="name">iPhone and iPad 27.3.1</div><div><p>Closes a hole that may already have been used in targeted attacks. <a target="_blank" rel="noopener" href="https://support.apple.com/en-us/150281">notes</a> <span class="chip wait">by hand</span></p></div></div>
+    <div class="row"><div class="name">starship, iTerm2, vim</div><div><p>Each could be tricked into running hostile code. All three are updated. <span class="chip done">live</span></p></div></div>
   </div>
 </section>
-
-<section>
-  <div class="sec-head"><h2>💡 Worth doing</h2></div>
-  <div class="rows">
-    <div class="row"><div class="name">Convex rules</div><div><p>Turn on biome's Convex and React Query rules in bytes and fix what they flag. <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">stream retries</div><div><p>Add retry and stall detection to x-com-chat's chat route. <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">vhs re-shoot</div><div><p>Re-run x's fixture shots on vhs 2 and drop the old sleep. <span class="chip wait">your word</span></p></div></div>
-    <div class="row"><div class="name">kokoro's engine</div><div><p>mlx-audio 0.6.10 changes nothing Kokoro does; the model is the same. <span class="chip wait">your ear</span></p></div></div>
-  </div>
-</section>
-
-<footer>Read 08-12-2026 by four researcher runs on Opus 5.5, paid from the Console credit. Held: mlx-audio (your ear), graphql 17 (Apollo wants 16).</footer>
-
+<footer>Still to go: bytes' packages, BetterDisplay, and the read-aloud engine <code>mlx-audio</code>.</footer>
 </div>

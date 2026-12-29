@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
@@ -145,11 +145,13 @@ it("a cat of a file outside the project attaches that folder's AGENTS.md", () =>
 
 it('a folder macOS refuses to list costs the other paths nothing', () => {
   const { bash, home } = session();
-  mkdirSync(join(home, 'closed'), { mode: 0o000 });
+  const closed = join(home, 'closed');
+  mkdirSync(closed, { mode: 0o000 });
+  const out = bash(`ls ${ closed }/ ${ home }/frame/recipes`);
+  // opened again, or the run's own cleaning can't remove the whole temp dir
+  chmodSync(closed, 0o700);
 
-  expect(bash(`ls ${ home }/closed/ ${ home }/frame/recipes`)).toContain(
-    '# recipe rules',
-  );
+  expect(out).toContain('# recipe rules');
 });
 
 it('a second cat in the same session attaches nothing', () => {

@@ -1,6 +1,6 @@
 ---
 status: open
-dates: 2026-11-13 → 2026-11-26
+dates: 2026-11-13 → 2026-12-03
 tickets: [FRM-630]
 tags: [comms, dima-graded]
 fed-by: incidents
@@ -8,7 +8,7 @@ fed-by: incidents
 
 # comms log — dima's graded comms cases
 
-- rendered from `~/.claude/shelf/comms-log.jsonl` by `node ~/frame/_clio/script/comms-log-render.ts`; the jsonl is the one source, queried with duckdb
+- rendered from `~/.claude/shelf/comms-log.jsonl` by `bun ~/frame/_clio/script/comms-log-render.ts`; the jsonl is the one source, queried with duckdb
 - a case: what happened, its context, his grade and words verbatim, the reply shape that hurt, severity (hot · siesta · halt, his word wins), the fix and its home
 - the rules (severity, who fills it) live in [comms-log.md](../../comms-log.md); the statistics of all talk in [fleet-operator-comms.md](../../fleet-operator-comms.md)
 
@@ -208,7 +208,7 @@ fed-by: incidents
 - **home:** habit-dima-comms (reading a grade)
 - **source:** grades.jsonl 8ab30cba; clio's 18:37 reply
 
-## c15 · comms · + · siesta · open
+## c15 · comms · + · siesta · closed
 
 - **what:** he graded 👍🏼 clio's reply «Meanwhile, two of your earlier lines …» again and said «i graded another one. tell.»; clio found it only in grades.jsonl, not in her turn
 - **how:** a 👍🏼, its line not yet in the thread
@@ -217,9 +217,9 @@ fed-by: incidents
 - **where:** herdr chat, reply 3535edae
 - **who:** clio main
 - **his words:** «i graded another one. tell.»
-- **shape:** a grade written to the grades file before it joins the thread: at 18:41 the raw row exists, the «dima graded» line has not yet reached clio's turn
-- **fix:** none yet: read whether it joins the next turn; if it never does, a herdr wisp
-- **home:** FRM-630 (the grade's delivery)
+- **shape:** no grade lost: a grade row's `at` is when herdr last wrote it, not when it joined; ca519822 joined clio's 18:06 turn (the one misread in c12), and clio read the 18:53 rewrite time as a missing delivery
+- **fix:** herdr stamps `at` with the join's time; clio checks the transcript before calling a grade lost
+- **home:** FRM-630 (herdr `at` fix)
 - **source:** grades.jsonl ca519822
 
 ## c16 · comms · + · siesta · closed
@@ -249,3 +249,59 @@ fed-by: incidents
 - **fix:** none: exit 6 of FRM-630 proven end to end
 - **home:** FRM-630 exit 6
 - **source:** grades.jsonl 6b52159a
+
+## c18 · comms · + · siesta · closed
+
+- **what:** he graded 👍🏼 a part of clio's 19:23 reply «🦈 herdr: live since 19:23, and your 6-step look is on the board» with the why «because i am testing!»
+- **how:** a 👍🏼 with a why, arrived as its own grade line plus the nudge
+- **why:** a live test of the grade fix
+- **when:** 11-26 19:26
+- **where:** herdr chat, reply aa9c1b52, a part quoted
+- **who:** clio main
+- **his words:** «a word (test). why - because i am testing!»
+- **shape:** the first grade on the new path: its own «🎚️ grade:» line and a must-answer nudge, apart from his typed text; clio named it in the same turn
+- **fix:** none: the 19:23 land (herdr 276c9a04, stash 8868dd0d/c87292c5) proven live
+- **home:** FRM-630 grade delivery
+- **source:** grades.jsonl 5cc0ed69-c820-40a8-b10b-199dda22ab47
+
+## c19 · comms · + · siesta · open
+
+- **what:** he graded 👍🏼 clio 15:53 «🧩 guide fold? x:guide-ui-ux: a control that comes and goes with state is always drawn, just disabled, so nothing beside it shifts.»
+- **how:** undefined
+- **why:** undefined
+- **when:** undefined
+- **where:** undefined
+- **who:** undefined
+- **his words:** «I actually like this proposal … layout shifts like this … are not good in 99% of cases. How to create a habit … each time I steer the UX, you would evolve my feedback and propose folds into guide UI/UX? … better via Orbit because I can sometimes miss these lines»
+- **shape:** a 🧩 guide-fold proposal on his UI steer: he likes the fold itself, but a one-line offer inside a reply is easy to miss; he wants every UX steer of his to come back as a fold proposal in orbit
+- **fix:** every UI/UX steer of his gets its guide-ui-ux fold as an orbit ask, never only a reply line (habit-guide-fold change, his word first)
+- **home:** _clio/memory/habit-guide-fold.md
+- **source:** grade c67a6add-8ff1-4aa0-816c-e1816ff6f579, reply ed9dafaa
+
+## c20 · comms · + · siesta · open
+
+- **what:** the «what to grade» steps for the «fix at» row
+- **how:** undefined
+- **why:** undefined
+- **when:** undefined
+- **where:** undefined
+- **who:** undefined
+- **his words:** ««hot» goes from mini quill (annotation)? if yes i do not see «hot» here i see only thumbs up down»
+- **shape:** a test step for him (how to grade a reply hot) named the presses but skipped that the «fix at» row only shows after the 👎 is lit; he found only thumbs and asked where hot is
+- **fix:** a step he presses names every press in order, each with what he should see after it, the hidden-until-pressed parts included
+- **home:** habit-dima-comms § an ask that needs his hand
+- **source:** reply 25af4d8c 19:08
+
+## c21 · comms · - · hot · closed
+
+- **what:** FRM-722's hot grade, first live use
+- **how:** undefined
+- **why:** undefined
+- **when:** undefined
+- **where:** undefined
+- **who:** undefined
+- **his words:** «(a hot 👎 with no note, his live test of the fix-at row)»
+- **shape:** a test grade: he lit 👎, picked hot, sent no note
+- **fix:** none: the hot grade woke the thread and reached the reply, FRM-722's done test met
+- **home:** FRM-722 closing word
+- **source:** reply 3993b875 19:09

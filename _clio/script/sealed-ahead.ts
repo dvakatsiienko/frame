@@ -73,11 +73,17 @@ function laneRow(lane: LaneAhead) {
       red:       false,
       unchecked: true,
     };
-  const slots = lane.slots.map((ticket) => ({
-    moves: slotMoves(ticket),
-    state: aheadState(ticket),
-    ticket,
-  }));
+  // an empty slot the lane's own plan fills is its coordinator's, never a chunk clio still owes
+  let planned = lane.planned ?? 0;
+  const slots = lane.slots.map((ticket) => {
+    const isPlanned = !ticket && planned-- > 0;
+
+    return {
+      moves: isPlanned ? [] : slotMoves(ticket),
+      state: isPlanned ? 'in its lane plan' : aheadState(ticket),
+      ticket,
+    };
+  });
   // a running chunk has no signed label, so only its stale seal is read, never its slot moves
   const reseal = lane.running?.isStale ? lane.running : null;
   const text = [
@@ -420,9 +426,14 @@ export function readLaneAhead(
         }
       : undefined;
 
+    const member = memberOf(name, members, x);
+
     return {
-      member: memberOf(name, members, x),
+      member,
       name,
+      ...(member.kind === 'live' && {
+        planned: plannedAhead(home, member.name),
+      }),
       ...(runningRow && { running: runningRow }),
       slots,
     };
@@ -529,6 +540,19 @@ function readMembers(home: string): ThreadMember[] {
     }));
 }
 
+// the tickets a live lane's plan still holds past its last tick, the one it builds now left out; no plan → 0
+function plannedAhead(home: string, lane: string) {
+  const file = path.join(home, '.local/state/x/lanes', lane, 'lane-plan.md');
+  if (!existsSync(file)) return 0;
+  const steps = readFileSync(file, 'utf8').split('\n');
+  const left = steps
+    .slice(steps.findLastIndex((l) => l.startsWith('- [x]')) + 1)
+    .filter((l) => l.startsWith('- [ ]'))
+    .flatMap((l) => l.match(/\b(?:FRM|BYT)-\d+/)?.[ 0 ] ?? []);
+
+  return Math.max(new Set(left).size - 1, 0);
+}
+
 function memberOf(name: string, members: ThreadMember[], x: XRun): Member {
   const live = members.find((m) => m.lane === name && m.isLive);
   if (live) return { kind: 'live', name: live.name };
@@ -620,6 +644,7 @@ export type LaneAhead =
   | {
       member:   Member;
       name:     string;
+      planned?: number;
       running?: { id: string; isMainStale?: boolean; isStale: boolean };
       slots:    (Ahead | null)[];
     };

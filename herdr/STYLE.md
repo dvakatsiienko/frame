@@ -35,6 +35,7 @@ the live look since 8 Dec; panel heads, meters and buttons come from `panel-head
 
 - corners: 4 on a row and a pill, 6 on a card or window
 - a row's or a tab card's state is a strip at its left edge, 4 px in its state colour, moonlight while parked, 2 px grey with no thread, and on the chat's ledge while its thread waits or is blocked, whose words tell it; `working` alone breathes (`stateStrip` in `_shared/parts.js`)
+- a cold thread's whole row and its tab card wear settled snow, a still see-through picture a theme behind the words, clear of every letter (`_shared/cold-snow.js`, FRM-806)
 - a count is an ink badge: dark fill, light text, bold, two digits
 - a hairline is 1 px `border`; sections split by a hairline, never a box
 

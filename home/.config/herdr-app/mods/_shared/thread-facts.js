@@ -111,6 +111,15 @@ export const threadState = (published, pid, herdrStatus, now) =>
     herdrStatus,
   );
 
+/**
+ * its cache is gone, as its stash counts it, and no turn runs: a message to it reads everything anew
+ * @param {{ coldAt?: number | null } | null | undefined} facts @param {string | null} state @param {number} now
+ */
+export const isColdShown = (facts, state, now) =>
+  (state === 'idle' || state === 'waiting') &&
+  typeof facts?.coldAt === 'number' &&
+  now >= facts.coldAt;
+
 /** a turn runs, so a send joins it and wakes nothing; a permission block and a hang hold one open @param {ThreadState} state */
 export const isMidturn = (state) =>
   state === 'working' || state === 'blocked' || state === 'stuck';

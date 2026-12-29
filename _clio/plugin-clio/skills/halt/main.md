@@ -47,7 +47,7 @@ every 🛼 glide card gets orbit op `glide` act `end`, a parked lane's too; a la
 
 ## phase 1.95 — the tails, none owed 🧵
 
-`bun script/check-tails.ts` exits 0 before phase 5 writes the CST (PK-349:W1018, his o96): every open line in `~/.local/state/clio/tails/` is solved now and ticked (`--done '<its start>'`), or goes to dima as one orbit ask each; his «keep» is written onto the line as `— kept: dima <date>`, a real blocker as `— blocked: <what>` (on trial until 5 Jan). a tail is added the turn it is found (`--add '<text>'`), in any thread. the CST then names each running lane's next signed chunk, read from its lane plan.
+`bun script/check-tails.ts` exits 0 before phase 5 writes the CST (PK-349:W1018, his o96): every open line in `~/.local/state/clio/tails/` is solved now and ticked (`--done '<its start>'`), or goes to dima as one orbit ask each; his «keep» is written onto the line as `— kept: dima <date>`, a real blocker as `— blocked: <what>` (on trial until 5 Jan). a tail is added the turn it is found (`--add '<text>'`), in any thread. the goodbye tells him «mine open: N, yours: N». the CST then names each running lane's next signed chunk, read from its lane plan.
 
 `bun script/unsigned-tickets.ts` runs beside it: each red is signed before the halt or carries dima's word that its grill waits (FRM-693).
 
