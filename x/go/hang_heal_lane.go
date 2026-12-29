@@ -58,6 +58,8 @@ type laneFacts struct {
 	stopped map[string]int64
 	// asks crow who can feed a lane that stands: "" once she is woken, else why she was not; nil asks nobody
 	wakeCrow func(lane, coordinator, event string) string
+	// a lane's own file, `lane.md`, whole; nil reads none
+	laneFile func(lane string) string
 }
 
 // a thread's own file for herdr (`herdr-state/<sid>.json`): what it waits on, and the sixth sense whose answer its last

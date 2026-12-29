@@ -522,7 +522,7 @@ func TestHangHealTickReadsItsStores(t *testing.T) {
 		}
 	}
 	for env, name := range map[string]string{"X_HANG_HEAL": "hang", "X_SESSIONS": "sessions", "X_THREADS": "threads.json", "X_PROJECTS": "projects",
-		"X_LANES": "lanes.json", "X_DELIVERY_LEDGER": "ledger", "X_QUIET_LOG": "quiet", "X_HERDR_STATE": "herdr", "X_HERDR_SETTINGS": "settings.json"} {
+		"X_LANES": "lanes.json", "X_DELIVERY_LEDGER": "ledger", "X_QUIET_LOG": "quiet", "X_HERDR_STATE": "herdr", "X_HERDR_SETTINGS": "settings.json", "X_STATE": "state"} {
 		t.Setenv(env, at(name))
 	}
 	t.Setenv("X_TEST", "1")
@@ -590,6 +590,20 @@ func TestHangHealTickReadsItsStores(t *testing.T) {
 		now = asked + 22*minuteMs
 		if got, err := tick(); err != nil || got != want {
 			t.Fatalf("answer %q: told %q, want %q, %v", answer, got, want, err)
+		}
+	}
+	// a lane at rest for 22 min, its own file read by its name
+	write("quiet/2026-12-23.jsonl", "")
+	write("threads.json", `{"v":1,"threads":[{"sessionId":"s1","role":"codie","coordinator":"tilde","display":"idle","lane":"one"}]}`)
+	for _, c := range []struct{ line, want string }{
+		{"rests until: " + time.UnixMilli(now+hourMs).Format("2 Jan 15:04"), ""},
+		{"rests until: " + time.UnixMilli(now-hourMs).Format("2 Jan 15:04"), "lane-rests→clio-main"},
+	} {
+		write("state/lanes/one/lane.md", c.line+"\n")
+		write("hang/status.json", fmt.Sprintf(`{"v":1,"stamp":%d,"awake":%d,"boot":1000,"rows":[{"sid":"s1","pid":%d,"name":"idle","role":"codie","lane":"one","coordinator":"tilde","state":"idle","since":%d,"began":%d,"worked":%d}]}`,
+			now-minuteMs, ago(90), os.Getpid(), asked, asked-minuteMs, asked-minuteMs))
+		if got, err := tick(); err != nil || got != c.want {
+			t.Fatalf("%s: told %q, want %q, %v", c.line, got, c.want, err)
 		}
 	}
 }

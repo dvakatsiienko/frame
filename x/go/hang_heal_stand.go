@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -117,6 +118,52 @@ func restReasonOf(says threadSays, since, waitSince, now int64) (restReason, boo
 	return restReason{words: wait}, false
 }
 
+var (
+	restLine = regexp.MustCompile("(?im)^[ \t*`-]*rests until:(.*)$")
+	restTime = regexp.MustCompile(`(?i)\b(\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)),? (\d{1,2}:\d{2})\b`)
+)
+
+// a lane with no file, or one that does not read, names no reason
+func readLaneFile(lane string) string {
+	raw, _ := os.ReadFile(filepath.Join(stateDir(), "lanes", lane, "lane.md"))
+	return string(raw)
+}
+
+// the lane's own reason, a `rests until: 29 Dec 06:30, <what>` in its lane.md: whether one names a time still ahead, else why
+// it counts for nothing. an hour with no day is no time: it would be ahead again every morning
+func laneFileRest(body string, now int64) (isAhead bool, why string) {
+	for _, line := range restLine.FindAllStringSubmatch(body, -1) {
+		until, ok := restTimeIn(line[1], now)
+		if ok && until > now {
+			return true, ""
+		}
+		why = "its lane.md names no day and hour after «rests until:», like 29 Dec 06:30"
+		if ok {
+			why = "the time its lane.md rests until is past"
+		}
+	}
+	return false, why
+}
+
+// the first day and hour named, in the year that puts it nearest to now
+func restTimeIn(text string, now int64) (int64, bool) {
+	named := restTime.FindStringSubmatch(text)
+	if named == nil {
+		return 0, false
+	}
+	var years []int64
+	for _, step := range []int{-1, 0, 1} {
+		year := time.UnixMilli(now).Year() + step
+		if at, err := time.ParseInLocation("2 Jan 2006 15:04", fmt.Sprintf("%s %d %s", named[1], year, named[2]), time.Local); err == nil {
+			years = append(years, at.UnixMilli())
+		}
+	}
+	if len(years) == 0 {
+		return 0, false
+	}
+	return slices.MinFunc(years, func(a, b int64) int { return cmp.Compare(max(a-now, now-a), max(b-now, now-b)) }), true
+}
+
 // the lanes at rest after this tick, each told when it is due; a lane with a row read torn, or a turn too young to be called work,
 // stays as it was
 func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, say func(string, bool, hangRow, string)) {
@@ -161,6 +208,16 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 			}
 		}
 		rest.Waits = waits
+		isAhead, why := false, ""
+		if f.laneFile != nil {
+			isAhead, why = laneFileRest(f.laneFile(lane), now)
+		}
+		if isAhead {
+			// crow's silence is no news once whoever runs the lane has answered in its file
+			rest.AskedAt, rest.Said = 0, ""
+			next.Rests = append(next.Rests, rest)
+			continue
+		}
 		if rest.AskedAt != 0 && now-max(rest.AskedAt, next.Awake) >= crowAnswerMin*minuteMs {
 			if hangTo(last) != ownerMain && crowSpokeAt(next.Rows, f) <= rest.AskedAt {
 				teller := last
@@ -177,6 +234,9 @@ func hangTellRests(prev hangStatus, next *hangStatus, f laneFacts, now int64, sa
 				teller.Coordinator = ownerMain
 			}
 			text := fmt.Sprintf("%s: nobody has worked on it for %s, %s", lane, spanOf(now-rest.Since), words)
+			if why != "" {
+				text += ". " + why
+			}
 			if !due.onDima && next.Deliver && f.wakeCrow != nil {
 				if why := f.wakeCrow(lane, hangTo(teller), text); why != "" {
 					text += ". crow was not asked: " + why

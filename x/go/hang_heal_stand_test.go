@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // FRM-792 exits 1 to 3 and 6: when a lane nobody works on is told, by the minute from the moment both of its members stopped
@@ -154,6 +155,92 @@ func TestALaneAtRestAsksCrowAndMainHearsHerSilence(t *testing.T) {
 				t.Errorf("got  %s\nwant %s", line, c.want)
 			}
 		})
+	}
+}
+
+// FRM-792, found on 29 Dec: a lane parked on purpose names its rest in lane.md, and a forgotten line silences nobody
+func TestALaneFileNamesItsRest(t *testing.T) {
+	t.Parallel()
+	at := func(m int64) string { return time.UnixMilli(t0 + m*minuteMs).Format("2 Jan 15:04") }
+	past, unread := "is past", "no day and hour"
+	for _, c := range []struct {
+		name, body string
+		want       string
+	}{
+		{"no line", "# lane one\ncrew: two\n", "20: 140: 260:"},
+		{"a time ahead, then past", "crew: two\nrests until: " + at(60) + ", fl's «done» at the latest\n", "60:" + past + " 180:" + past + " 300:" + past},
+		{"the time behind the words", "- **rests until:** both screens are on, " + at(60), "60:" + past + " 180:" + past + " 300:" + past},
+		{"a time long past", "rests until: " + at(-3*24*60), "20:" + past + " 140:" + past + " 260:" + past},
+		{"no time", "rests until: both screens are on", "20:" + unread + " 140:" + unread + " 260:" + unread},
+		{"nothing after it, a time on the next line", "rests until:\n" + at(300), "20:" + unread + " 140:" + unread + " 260:" + unread},
+		{"an hour with no day", "rests until: " + time.UnixMilli(t0+300*minuteMs).Format("15:04"), "20:" + unread + " 140:" + unread + " 260:" + unread},
+		{"a day that is none", "rests until: 32 Dec 06:30", "20:" + unread + " 140:" + unread + " 260:" + unread},
+		{"told in passing", "📌 the alarm reads `rests until: " + at(300) + "` from here", "20: 140: 260:"},
+		{"a forgotten line above a new one", "rests until: " + at(-600) + "\nrests until: " + at(200), "200:" + past + " 320:" + past},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			prev := hangStatus{Awake: t0 - hourMs}
+			var one, two []string
+			for m := int64(0); m <= 340; m++ {
+				next := hangStatus{Awake: prev.Awake}
+				for _, lane := range []string{"one", "two"} {
+					next.Rows = append(next.Rows, hangRow{SID: lane, Name: "🔧 " + lane, Role: "codie", Lane: lane, Coordinator: "tilde", State: "idle", Since: t0})
+				}
+				facts := laneFacts{laneFile: func(lane string) string { return map[string]string{"one": c.body}[lane] }}
+				hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, text string) {
+					said := ""
+					for _, why := range []string{past, unread} {
+						if strings.Contains(text, why) {
+							said = why
+						}
+					}
+					if r.Lane == "two" {
+						two = append(two, fmt.Sprintf("%d:%s", m, said))
+						return
+					}
+					one = append(one, fmt.Sprintf("%d:%s", m, said))
+				})
+				prev = next
+			}
+			if got := strings.Join(one, " "); got != c.want {
+				t.Errorf("told at %s, want %s", got, c.want)
+			}
+			if got := strings.Join(two, " "); got != "20: 140: 260:" {
+				t.Errorf("the other lane told at %s", got)
+			}
+		})
+	}
+}
+
+func TestARestWrittenAfterTheAlarmEndsTheQuestion(t *testing.T) {
+	t.Parallel()
+	prev, body := hangStatus{Awake: t0 - hourMs}, ""
+	var got []string
+	facts := laneFacts{laneFile: func(string) string { return body }, wakeCrow: func(string, string, string) string { return "" }}
+	for m := int64(0); m <= 60; m++ {
+		if m == 25 {
+			body = "rests until: " + time.UnixMilli(t0+300*minuteMs).Format("2 Jan 15:04")
+		}
+		next := hangStatus{Awake: prev.Awake, Deliver: true, Rows: []hangRow{{SID: "s1", Name: "🔧 one", Role: "codie", Lane: "one", Coordinator: "tilde", State: "idle", Since: t0}}}
+		hangTellRests(prev, &next, facts, t0+m*minuteMs, func(_ string, _ bool, r hangRow, _ string) { got = append(got, fmt.Sprintf("%d→%s", m, hangTo(r))) })
+		prev = next
+	}
+	if line := strings.Join(got, " "); line != "20→tilde" {
+		t.Errorf("told at %s, want only 20→tilde", line)
+	}
+}
+
+func TestARestAcrossTheNewYear(t *testing.T) {
+	t.Parallel()
+	at := func(year int, month time.Month, day int) int64 {
+		return time.Date(year, month, day, 6, 30, 0, 0, time.Local).UnixMilli()
+	}
+	if got, ok := restTimeIn("1 Jan 06:30", at(2026, time.December, 31)); !ok || got != at(2027, time.January, 1) {
+		t.Errorf("read on 31 Dec as %s", time.UnixMilli(got))
+	}
+	if got, ok := restTimeIn("31 Dec 06:30", at(2027, time.January, 1)); !ok || got != at(2026, time.December, 31) {
+		t.Errorf("read on 1 Jan as %s", time.UnixMilli(got))
 	}
 }
 
