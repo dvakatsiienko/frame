@@ -23,12 +23,11 @@ const HEADING_END = /\s+#+\s*$/;
 const UNDERLINE = /\n[=-]{3,}\s*$/;
 const QUOTE_MARK = /^ {0,3}> ?/;
 
-// a mark his own message escapes (typed.js) and a code span's inside draw as written: both wait out plainOf behind a
-// private-use stand-in
-const ESCAPED = /\\([!-/:-@[-`{-~])/g;
-const CODE_SPAN = /`([^`\n]+)`/g;
-// an autolink draws as its address; an entity draws as its character, outside a code span
-const AUTOLINK = /<((?:https?|mailto):[^\s<>]+)>/g;
+// a code span's inside, an autolink's address and a mark his own message escapes (typed.js) draw as written: each waits
+// out plainOf behind a private-use stand-in. one pass, the leftmost first: an escaped backtick opens no code span
+const AS_WRITTEN =
+  /`([^`\n]+)`|<((?:https?|mailto):[^\s<>]+)>|\\([!-/:-@[-`{-~])/g;
+// an entity draws as its character, outside a code span
 const ENTITY = /&(amp|lt|gt|quot|#39);/g;
 const DRAWN = { '#39': "'", amp: '&', gt: '>', lt: '<', quot: '"' };
 const OPEN = String.fromCharCode(0xe000);
@@ -61,9 +60,9 @@ export function paragraphText(source) {
     .split(HARD_BREAK)
     .map((line) =>
       line
-        .replace(CODE_SPAN, (_, inside) => keep(inside))
-        .replace(AUTOLINK, (_, address) => keep(address))
-        .replace(ESCAPED, (_, mark) => keep(mark))
+        .replace(AS_WRITTEN, (_, code, address, mark) =>
+          keep(code ?? address ?? mark),
+        )
         .split('\n')
         .map((part) => plainOf(part).trim())
         .join(' ')

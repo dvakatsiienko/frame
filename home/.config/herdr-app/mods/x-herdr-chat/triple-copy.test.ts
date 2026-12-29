@@ -43,6 +43,11 @@ test.each([
     'fix foo.ts (now) - *really*',
     'fix foo.ts (now) - *really*',
   ],
+  [
+    'code words',
+    'run `git status` now, then `a` or ``b``',
+    'run `git status` now, then `a` or ``b``',
+  ],
   [ 'his line breaks', 'first line\nsecond line', 'first line\nsecond line' ],
   [ 'an address', 'see https://a-b.app/x_y.', 'see https://a-b.app/x_y.' ],
 ])('his own message with %s reads as he typed it', (_what, typed, words) => {
