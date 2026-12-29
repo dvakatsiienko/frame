@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T11:12:56Z'
+updated_date: '2026-12-29T11:20:51Z'
 field_updated_at:
-  content: '2026-12-29T11:12:56.727Z'
+  content: '2026-12-29T11:20:51.447Z'
 labels:
   - s
 dependencies: []
@@ -206,4 +206,7 @@ PK-534:W89 (2026-12-29 13:11, dima): the full list should not carry the exact sa
 PK-534:W90 (2026-12-29 13:11, dima): run the section «is anything broken now» at a free minute.
 PK-534:W91 (2026-12-29 13:11, dima): yes, let's fix the names now (pocket, evergreen and boot-digest said the least to a newcomer).
 PK-534:W92 (2026-12-29 13:11, dima): we started a bunch of stuff in parallel, so let's go gradually: the next step is o7, then tell me everything gradually.
+
+PK-534:W93 (2026-12-29 13:20, dima): lint and groom: should nurture-memory know about lint-memory and groom-skill, or is that redundant? You can run this group now, I think. ❓
+PK-534:W94 (2026-12-29 13:20, dima): hunt-lost-time: hunt-thread-lost-time? Lost time can be on any surface. ❓
 <!-- SECTION:NOTES:END -->
