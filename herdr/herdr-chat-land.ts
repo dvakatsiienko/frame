@@ -35,6 +35,7 @@ function isMicrophoneHeld(assertions: string, programOf: Seen[ 'programOf' ]) {
 
       return !(
         held.includes('named: "com.apple.audio.AudioTap-') &&
+        /^\s*Resources: audio-in [\dA-F-]{36}\s*$/m.test(held) &&
         pid &&
         programOf(pid) === '/usr/libexec/replayd'
       );

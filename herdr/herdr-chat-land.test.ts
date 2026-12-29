@@ -78,6 +78,14 @@ describe('what holds a land of the chat', () => {
       'you are dictating',
     ],
     [
+      'a tap that names a microphone',
+      {
+        ...calm,
+        assertions: SCREEN.replace(/F98688E0\S+/, 'BuiltInMicrophoneDevice'),
+      },
+      'you are dictating',
+    ],
+    [
       'a tap with no program named',
       { ...calm, assertions: SCREEN.replace(/.*Created for.*\n/, '') },
       'you are dictating',

@@ -167,7 +167,7 @@ holds, with these swaps:
 
 - **the diff** — `git diff <base>..<final sha> -- <the ticket's paths>` and
   `git log --oneline <base>..<final sha>`, filtered to the commits whose first body line names the ticket's
-  step (`step N of <id>`). another lane's commit in that range is context, not yours to judge.
+  step (`step N of`, `slice C of <id>`). another lane's commit there is context, not yours.
 - **the head** is that final sha; the worktree checks it out.
 - **reviewers** — `ci reviewer: n/a (quick lane)`; step 2 shrinks to codie's own
   pre-verification.

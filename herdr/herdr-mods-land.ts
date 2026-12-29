@@ -102,7 +102,7 @@ async function holdForHim() {
       programOf: (pid) =>
         spawnSync('ps', [ '-o', 'comm=', '-p', pid ], {
           encoding: 'utf8',
-        }).stdout.trim(),
+        }).stdout?.trim() ?? null,
     }),
     sleep: Bun.sleep,
   });
