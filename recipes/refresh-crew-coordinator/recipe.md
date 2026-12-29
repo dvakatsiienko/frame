@@ -3,7 +3,7 @@ kind: refresh
 owner: coordinator
 artifacts: [home/.claude/plugin-x/skills/crew-lead/, _clio/memory/craft-fleet-flow.md, _clio/memory/craft-pm.md, _clio/memory/habit-cto.md, home/.claude/plugin-x/skills/crew-lead/references/spawn-mechanics.md, home/.claude/plugin-x/skills/crew-lead/references/model-cards.md, home/.claude/plugin-x/skills/crew-lead/references/card-craft.md, home/.claude/rules/fleet-flow.md, home/.claude/rules/fleet-identity.md, home/.claude/agents/, _clio/.claude/agents/, x:crew-sixth-sense]
 script: none
-groomed: 2026-11-19 (dima)
+groomed: 2026-12-29 (dima) # models only; his «do refresh with full research lanes», no grill round
 was: [refresh-spawn-mechanics, refresh-spawn-models, refresh-craft-spawning, refresh-coordinator]
 ---
 
@@ -78,6 +78,12 @@ fable 5.2 and every model we run (dima's, 2026-11-19, PK-457:W27–W35):
 > «refresh the knowledge about every model we use: opus, sonnet and haiku … after we have the numbers, compare them to how our system uses each model today, operation by operation, and tell me whether we use each model for the right tasks, and at the right effort.»
 >
 > «if i had more usage … fable 5.2 on medium for clio and all wings; all codies and verifiers would still run on opus. i would leave crow on opus, to have an alternative model's opinion … just thoughts, no actions here.»
+
+opus 5.6 and sonnet 5.6, a week after release (dima's, 2026-12-29, folded):
+
+> «it is better to do a model refresh: we need the data about it. do it at least a week after a release, because before that there isn't enough evidence.»
+>
+> «do the refresh with full research lanes.»
 
 the tracker and the CTO hat (dima's, standing):
 > «optimize the fleet flow.»
