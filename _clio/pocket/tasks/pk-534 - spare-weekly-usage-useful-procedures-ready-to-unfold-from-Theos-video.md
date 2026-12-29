@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T11:40:04Z'
+updated_date: '2026-12-29T11:52:36Z'
 field_updated_at:
-  content: '2026-12-29T11:40:04.391Z'
+  content: '2026-12-29T11:52:36.652Z'
 labels:
   - s
 dependencies: []
@@ -218,4 +218,10 @@ PK-534:W97 (2026-12-29 13:28, dima): the missing CLI pieces are good ideas, let'
 PK-534:W98 (2026-12-29 13:28, dima): let's see what scope we can create for a frame codie, but I want only really useful stuff: I want busy hours for the lanes, but no lanes creating useless dead weight. I have quite a lot of usage now and struggle to find what is actually useful to do. Look for everything useful you can see on every surface, help me find the missing pieces in our fleet and everything that works incorrectly, is off or not optimal, and let's fix everything.
 
 PK-534:W99 (2026-12-29 13:30, dima, o3 steer): the test queue view: let's try to build it and measure whether it is useful; if not, delete it. If the hunts object, discard it.
+
+PK-534:W100 (2026-12-29 13:52, dima): another useful hunt: a deletion hunt, like the junk hunt, over the entire frame. Frame has a long story: it began as my hand-made dotfiles repo, then your folder was parked in it, and it grew into the agent system we have now, so it is not about dotfiles any more.
+PK-534:W101 (2026-12-29 13:52, dima): you build a lot and leave a lot of mess behind you: frame has stuff everywhere, scripts, skills and everything, and quite a bunch of junk with it, I suppose; I found a lot of it in the shelf.
+PK-534:W102 (2026-12-29 13:52, dima): how do we properly analyze frame for junk and delete everything unnecessary: dead weight, stale artifacts, stale data? ❓
+PK-534:W103 (2026-12-29 13:52, dima): the important bit: don't delete everything. Keep data that is useful for retros and data analysis; delete only the obvious dead weight that no analysis will need.
+PK-534:W104 (2026-12-29 13:52, dima): did we already run the mess hunt over frame, a check of its overall structure? ❓ I want frame in a very good shape, because it is your home folder. Since we did the mess hunt, maybe a wisp hunt is useful too, to find actual bugs across frame. ❓
 <!-- SECTION:NOTES:END -->
