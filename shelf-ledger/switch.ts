@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
-// switch.ts [--dry] — the shelf's move in one command, typed in Rex: waits till each thread has ended its turn, closes
+// switch.ts [--dry | --undo] — the shelf's move in one command, typed in Rex: waits till each thread has ended its turn, closes
 // them and herdr's window, moves the shelf, checks it, opens herdr, brings every thread back in its own tab. a red step
-// takes itself back. typed again after a stop, it goes on from what it wrote down. `--dry` only says what it would do
+// takes itself back. typed again after a stop, it goes on from what it wrote down. `--dry` only says what it would do;
+// `--undo` takes a whole move back the same way
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -32,7 +33,8 @@ import {
   unload,
 } from './move.ts';
 
-const AGAIN = 'bun ~/frame/shelf-ledger/switch.ts';
+const isBack = process.argv.includes('--undo');
+const AGAIN = `bun ~/frame/shelf-ledger/switch.ts${ isBack ? ' --undo' : '' }`;
 // outside the shelf, so a run that died still knows whom it closed
 const STATE = join(DATA, 'switch.json');
 const LOG = join(DATA, 'switch.log');
@@ -436,9 +438,11 @@ function openHerdr() {
 
 /* The way back in */
 
+const recordsAt = () => join(root, hasMoved() ? 'fleet' : '', 'threads.json');
+
 // the record of a thread's role and lane leaves with its process, so it is given back before the thread starts
 function giveRecordsBack(state: State) {
-  const path = join(root, hasMoved() ? 'fleet' : '', 'threads.json');
+  const path = recordsAt();
   const store = readJson<{ threads: Row[] }>(path) ?? { threads: [] };
   const live = liveOf(state)();
   const closed = new Set(
@@ -585,17 +589,20 @@ async function switchShelf(isDry: boolean) {
   const left = readJson<State>(STATE);
   if (left && left.pid !== process.pid && isSwitch(left.pid))
     throw new Refusal(`it runs already (${ left.pid })`);
-  if (!left && hasMoved()) return 'done: the shelf has moved already';
+  if (isBack && !left && !isMoveOpen())
+    return 'done: there is no move to take back';
+  if (!isBack && !left && hasMoved())
+    return 'done: the shelf has moved already';
   if (left) say('an earlier run stopped here; this one goes on from it');
   if (left && isDry) return 'nothing done: --dry';
-  if (left?.phase === 'moved') return ended(left);
+  if (!isBack && left?.phase === 'moved') return ended(left);
   // a move a run left halfway is taken back below, once nobody writes the shelf
-  if (!isMoveOpen()) refuseMove();
+  if (!isBack && !isMoveOpen()) refuseMove();
   refuseNoPush();
   const jobs = left?.jobs.length ? left.jobs : shelfJobs();
   const open = sessions();
   say(
-    `this closes ${ open.length } threads and herdr’s window, moves the shelf, and brings them all back. a thread that holds words you did not send waits for you`,
+    `this closes ${ open.length } threads and herdr’s window, ${ isBack ? 'takes the move back' : 'moves the shelf' }, and brings them all back. a thread that holds words you did not send waits for you`,
   );
 
   const inHerdr = terminals();
@@ -611,7 +618,7 @@ async function switchShelf(isDry: boolean) {
   }
   if (isDry) return 'nothing done: --dry';
 
-  const store = readJson<{ threads: Row[] }>(join(root, 'threads.json'));
+  const store = readJson<{ threads: Row[] }>(recordsAt());
   const state: State = {
     busy:    left?.busy ?? [],
     closed:  left?.closed ?? [],
@@ -628,48 +635,57 @@ async function switchShelf(isDry: boolean) {
   save(state);
   const before = checkLines();
   let undone = '';
+  // the way back has begun: what it left halfway is for the next run
+  let isHalfBack = false;
   try {
     unload(jobs);
     await closeThreads(state);
     closeHerdr();
     if (isMoveOpen()) {
       until(EXIT_MS, () => !living().length);
+      isHalfBack = true;
       undo();
+      isHalfBack = false;
     }
-    state.phase = 'moving';
-    save(state);
-    moveOnceStill();
-    const red = checkLines().filter((line) => !before.includes(line));
-    if (red.length) throw new Error(`the check is red: ${ red.join(' · ') }`);
-    state.phase = 'moved';
-    save(state);
+    if (!isBack) {
+      state.phase = 'moving';
+      save(state);
+      moveOnceStill();
+      const red = checkLines().filter((line) => !before.includes(line));
+      if (red.length) throw new Error(`the check is red: ${ red.join(' · ') }`);
+      state.phase = 'moved';
+      save(state);
+    }
   } catch (error) {
     undone = (error as Error).message;
     say(`🔴 ${ undone }`);
-    undone = `nothing moved: ${ undone }`;
+    undone = `${ isBack ? 'not taken back' : 'nothing moved' }: ${ undone }`;
     try {
-      if (isMoveOpen()) undo();
+      if (isMoveOpen() && (!isBack || isHalfBack)) undo();
+      isHalfBack = false;
     } catch (error) {
+      isHalfBack = true;
       // the threads and herdr still come back; the same command takes the move back first
       undone = `stopped halfway: ${ (error as Error).message }. type the same command again`;
       say(`🔴 ${ undone }`);
     }
   }
   if (!undone) return ended(state);
-  const wrong = reopen(state, isMoveOpen());
+  const wrong = reopen(state, isHalfBack);
 
   return [ undone, ...wrong ].join('. ');
 }
 
 function ended(state: State) {
   const wrong = reopen(state);
+  const what = isBack ? 'the shelf is as it was' : 'the shelf has moved';
   if (wrong.length)
-    return `the shelf has moved, but ${ wrong.join('; ') }. type the same command again`;
+    return `${ what }, but ${ wrong.join('; ') }. type the same command again`;
 
   const asking = state.closed.filter(({ wasAsking }) => wasAsking);
 
   return [
-    `done: the shelf has moved, ${ state.closed.length } threads are back`,
+    `done: ${ what }, ${ state.closed.length } threads are back`,
     ...asking.map(({ name }) => `${ name } asks you its question again`),
   ].join('. ');
 }
@@ -685,7 +701,7 @@ if (import.meta.main) {
   try {
     last = await switchShelf(process.argv.includes('--dry'));
   } catch (error) {
-    last = `nothing moved: ${ (error as Error).message }`;
+    last = `${ isBack ? 'not taken back' : 'nothing moved' }: ${ (error as Error).message }`;
   }
   const isDone = last.startsWith('done') || last.startsWith('nothing done');
   say(`${ isDone ? '🟢' : '🔴' } ${ last }`);

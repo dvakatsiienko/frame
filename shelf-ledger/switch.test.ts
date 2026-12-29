@@ -313,6 +313,20 @@ test.concurrent(
     expect((await w.type()).last).toMatch(
       /🟢 done: the shelf has moved already/,
     );
+
+    // a way back he stops leaves the move whole; one he lets go takes it back
+    w.put('status-tilde', 'busy');
+    w.env.SHELF_LEDGER_WAIT_MS = '2500';
+    expect((await w.type('--undo')).last).toMatch(
+      /🔴 not taken back: still at work /,
+    );
+    expect(w.isWhole(true)).toEqual(whole(true));
+    w.put('status-tilde', 'idle');
+    w.env.SHELF_LEDGER_WAIT_MS = '15000';
+    expect((await w.type('--undo')).last).toMatch(
+      /🟢 done: the shelf is as it was, 3 threads are back/,
+    );
+    expect(w.isWhole(false)).toEqual(whole(false));
   }),
   60_000,
 );
