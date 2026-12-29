@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T11:20:51Z'
+updated_date: '2026-12-29T11:22:48Z'
 field_updated_at:
-  content: '2026-12-29T11:20:51.447Z'
+  content: '2026-12-29T11:22:48.657Z'
 labels:
   - s
 dependencies: []
@@ -209,4 +209,6 @@ PK-534:W92 (2026-12-29 13:11, dima): we started a bunch of stuff in parallel, so
 
 PK-534:W93 (2026-12-29 13:20, dima): lint and groom: should nurture-memory know about lint-memory and groom-skill, or is that redundant? You can run this group now, I think. ❓
 PK-534:W94 (2026-12-29 13:20, dima): hunt-lost-time: hunt-thread-lost-time? Lost time can be on any surface. ❓
+
+PK-534:W95 (2026-12-29 13:22, dima): the hunt group is the most useful group of activities we can run right now, everywhere, to improve the stuff and create a scope that keeps the lanes busy with fixes.
 <!-- SECTION:NOTES:END -->
