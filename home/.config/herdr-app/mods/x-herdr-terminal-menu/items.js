@@ -38,7 +38,7 @@ export function terminalItems(target, overlay) {
         'panel-right',
         'pane.split',
         { direction: 'right', pane },
-        'pane.split:right',
+        'x-herdr-status.splitright',
       ),
       row(
         'split down',

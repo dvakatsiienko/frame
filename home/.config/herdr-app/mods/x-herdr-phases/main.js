@@ -1,4 +1,4 @@
-// x-herdr-phases: the plan of the thread focused in antenna under orbit, every plan when the focus is on no known thread,
+// x-herdr-phases: the plan of the thread he reads under orbit, every plan when he reads none,
 // ticked here into each thread's ticks file; once the deck's own phases, a block of its own since FRM-709. MODULES.md
 // names the module that owns each part.
 
@@ -19,6 +19,8 @@ import {
   writeTextFile,
 } from 'herdr';
 
+import { CHAT_SHOWN, chatShownOf } from './chat-asks.js';
+import { isChatShown } from './deck-commands.js';
 import { loadEmoji } from './emoji.js';
 import { onFolderChange } from './folder-change.js';
 import { leftKeys } from './left-keys.js';
@@ -201,9 +203,13 @@ export default class Phases extends View {
   /** @param {Context} cx */
   render(cx) {
     const t = /** @type {Theme} */ (theme());
+    const { address, pids } = focusedOf(agents(), shared(PIDS_KEY));
     const groups = phasesShown(this.rows, {
-      focusedPid: focusedOf(agents(), shared(PIDS_KEY)).pid,
-      order:      /** @type {number[] | null} */ (shared(ORDER_KEY)),
+      address,
+      chatAddress: chatShownOf(shared(CHAT_SHOWN)).address,
+      isChatShown: isChatShown(layout()),
+      order:       /** @type {number[] | null} */ (shared(ORDER_KEY)),
+      pids,
     });
     // the steer box is phases' one Tab stop, for one thread's plan only (rider 4d); the layout puts it after orbit's
     const planKey = groups.length === 1 ? `${ groups[ 0 ]?.sid }:plan` : null;

@@ -5,12 +5,22 @@ import { exec, layout, nextCommand, openOverlay, run, setShared } from 'herdr';
 
 import { chatSelectArgs, settingsOverlay } from './chat-asks.js';
 import { toggleDeck } from './deck-block.js';
+import { isChatShown } from './deck-commands.js';
 
 /** whether a window, dialog or popup sits over the layout: no mod api lists them, the window's status does */
 async function isOverlayOpen() {
   const status = await exec('herdr-app', [ 'status' ]).catch(() => null);
   try {
     return JSON.parse(status?.stdout ?? '').overlays?.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** the Chat view is the one shown; a view that can't be read is no Chat, so ⌘D still splits */
+function isChatRead() {
+  try {
+    return isChatShown(layout());
   } catch {
     return false;
   }
@@ -40,6 +50,9 @@ export async function takeCommands() {
       openOverlay(settingsOverlay('general'));
     } else if (command === 'deck') {
       toggleDeck({ layout, run, setShared });
+    } else if (command === 'splitright' && !isChatRead()) {
+      // ⌘D over the Chat view would open a terminal unseen behind it and give it the keyboard (dima, 29 Dec 18:52)
+      run('pane.split', { direction: 'right' });
     }
   }
 }

@@ -90,8 +90,8 @@ its three parts:
      opened for such a tab; with no dialog open, a click also lands only in a block that draws the focused tab or the
      kit's own part (chat, its header, orbit, phases, a pane, the playground, a probe mod): pills, the antenna, glide and
      the status band list his tabs too, so a click there is refused, naming the block and his tabs
-  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-w|ctrl-d|up|escape|tab|enter|cmd-enter|
-     alt-enter|cmd-alt-enter> --expect <tab>
+  3. the commands and keys: do <command> [--expect <tab>] ['<json args>'] | key <cmd-b|cmd-d|cmd-e|cmd-p|
+     cmd-shift-d|cmd-w|ctrl-d|up|escape|tab|enter|cmd-enter|alt-enter|cmd-alt-enter> --expect <tab>
      | type <text> --expect <tab>: up to 60 plain characters into the part that holds the keyboard, guarded as a key
      every do holds the app he had in front while it runs and 1.5 s after, so a command that raises the probe never
      takes his typing; its «focus» says how often and for how long the probe had the front
@@ -110,7 +110,12 @@ its three parts:
 const KEYS = {
   'alt-enter':     'key code 36 using option down',
   'cmd-alt-enter': 'key code 36 using {command down, option down}',
+  'cmd-b':         'keystroke "b" using command down',
+  'cmd-d':         'keystroke "d" using command down',
+  'cmd-e':         'keystroke "e" using command down',
   'cmd-enter':     'key code 36 using command down',
+  'cmd-p':         'keystroke "p" using command down',
+  'cmd-shift-d':   'keystroke "d" using {command down, shift down}',
   'cmd-w':         'keystroke "w" using command down',
   'ctrl-d':        'keystroke "d" using control down',
   enter:           'key code 36',
