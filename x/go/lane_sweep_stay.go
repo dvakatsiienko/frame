@@ -118,8 +118,9 @@ func isCommitEntry(did string) bool {
 // why a branch is not at its end though main may carry it: a stash names it, or its lane has not begun, since it never got a
 // commit of its own. a branch past main holds commits, whatever its reflog says; at main, its reflog is the one witness, and
 // one that does not read says it has not begun
-func unendedBranchStay(main, ref string) string {
-	if why := stashStay(main, ref); why != "" {
+func (reads *laneReads) unendedBranchStay(ref string) string {
+	main := reads.main
+	if why := reads.stashStay(ref); why != "" {
 		return why
 	}
 	if !isLaneBranch(ref) || !isAncestor(main, "refs/heads/"+ref, "origin/main") {
@@ -135,8 +136,8 @@ func unendedBranchStay(main, ref string) string {
 }
 
 // a stash outlives its branch, but only the branch says what it was made on
-func stashStay(main, ref string) string {
-	stashes, _ := gitIn(main, "stash", "list", "--format=%gs")
+func (reads *laneReads) stashStay(ref string) string {
+	stashes := reads.stashes()
 	if !stashes.ok {
 		return "the stashes did not read"
 	}
@@ -250,6 +251,14 @@ func isInTree(path, root string) bool {
 }
 
 const sittingStay = "a process works in it: "
+
+func (read sittingRead) cwdOf(pid int) string {
+	i := slices.IndexFunc(read.rows, func(row sittingRow) bool { return row.pid == pid })
+	if i < 0 {
+		return ""
+	}
+	return read.rows[i].cwd
+}
 
 func (read sittingRead) in(tree string) string {
 	if read.unread {

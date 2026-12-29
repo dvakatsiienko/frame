@@ -36,14 +36,43 @@ func (u mainUndo) takes(repo, sha string) bool {
 	return isAncestor(repo, sha, u.tip) && !slices.ContainsFunc(u.past, func(past string) bool { return isAncestor(repo, sha, past) })
 }
 
+var undoWords = []string{"-E", "--grep=^This reverts commit [0-9a-f]{7}", `--grep=^Revert ".+ at [0-9a-f]{7,40}, past `}
+
+// main's own undos, by the commits asked: what a commit holds never changes, and a plan asks it of the same main for every branch. new
+// reads forget them (newLaneReads)
+var undosRead sync.Map
+
+// undosWith are the undos on those mains as they will stand with the tip. most tips bring none, so main is read once for them all
+func undosWith(repo, tip string, mains []string) (undos []mainUndo, ok bool) {
+	brings, _ := gitIn(repo, slices.Concat([]string{"log", "-1"}, undoWords, []string{"--format=%H", tip, "--not"}, mains, []string{"--"})...)
+	if !brings.ok {
+		return nil, false
+	}
+	if brings.out != "" {
+		return undosIn(repo, slices.Concat(mains[:1], []string{tip}, mains[1:])...)
+	}
+	key := strings.Join(append([]string{repo}, mains...), " ")
+	if read, isRead := undosRead.Load(key); isRead {
+		return read.([]mainUndo), true
+	}
+	if undos, ok = undosIn(repo, mains...); ok {
+		undosRead.Store(key, undos)
+	}
+	return undos, ok
+}
+
 // undosIn are the undos those places hold, the newest first, each read by the last word on it; ok is false when git did not answer
 func undosIn(repo string, places ...string) (undos []mainUndo, ok bool) {
-	listed, _ := gitIn(repo, append(append([]string{"log", "--topo-order", "-E", "--grep=^This reverts commit [0-9a-f]{7}", `--grep=^Revert ".+ at [0-9a-f]{7,40}, past `, "--format=%H%x00%B%x01"}, places...), "--")...)
+	listed, _ := gitIn(repo, slices.Concat([]string{"log", "--topo-order"}, undoWords, []string{"--format=%H%x00%B%x01"}, places, []string{"--"})...)
 	for entry := range strings.SplitSeq(strings.TrimSuffix(listed.out, "\x01"), "\x01") {
 		sha, said, _ := strings.Cut(strings.TrimSpace(entry), "\x00")
 		subject, _, _ := strings.Cut(said, "\n")
 		if line := undoLine.FindStringSubmatch(subject); line != nil {
-			undos = append(undos, mainUndo{sha: sha, tip: line[2], past: strings.Fields(line[3]), branch: line[1], end: sha})
+			past := strings.Fields(line[3])
+			for i := range past {
+				past[i] = cmp.Or(gitSha(repo, past[i]), past[i])
+			}
+			undos = append(undos, mainUndo{sha: sha, tip: cmp.Or(gitSha(repo, line[2]), line[2]), past: past, branch: line[1], end: sha})
 			continue
 		}
 		for _, line := range gitsLine.FindAllStringSubmatch(said, -1) {
@@ -103,18 +132,19 @@ func landingTakenBack(repo, ref, branch string) (back *takenBack) {
 		return nil
 	}
 	// an undo, or its own undoing, may be on this mac's main alone
-	mains := []string{gitSha(repo, "origin/main")}
-	if here := gitSha(repo, localMain); here != "" && !isAncestor(repo, here, mains[0]) {
+	origin, here := gitSha(repo, "origin/main"), gitSha(repo, localMain)
+	mains := []string{origin}
+	if here != "" && !isAncestor(repo, here, mains[0]) {
 		mains = append(mains, here)
 	}
 	for i, main := range mains {
 		// an undo of this mac's may be over on origin's main already
-		undos, ok := undosIn(repo, append([]string{main, tip}, mains[:i]...)...)
+		undos, ok := undosWith(repo, tip, append([]string{main}, mains[:i]...))
 		if !ok {
 			return &takenBack{}
 		}
 		for _, undo := range undos {
-			if undo.isOver || !isTakenBy(repo, undo, tip, branch, main) {
+			if undo.isOver || !isTakenBy(repo, undo, tip, branch, main, origin+" "+here) {
 				continue
 			}
 			back = cmp.Or(back, &takenBack{})
@@ -128,14 +158,15 @@ func landingTakenBack(repo, ref, branch string) (back *takenBack) {
 	return back
 }
 
-func isTakenBy(repo string, undo mainUndo, tip, branch, main string) bool {
+// at names both mains as they stood when the plan asked, so their logs are read once
+func isTakenBy(repo string, undo mainUndo, tip, branch, main, at string) bool {
 	isOfBranch := func(sha string) bool {
-		came := cameInBy(repo, sha)
+		came := cameInBy(repo, sha, at)
 		held, did, _ := strings.Cut(came.step, " ")
 		// tree-sync.sh merges a fork by its full ref
 		did = strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(did, landDoor+" "), "merge "), "refs/heads/")
 		// a peer's commit that was on origin's main before is none of its work
-		return branch != "" && strings.HasPrefix(did, branch+": ") && came.at == cameInBy(repo, held).at
+		return branch != "" && strings.HasPrefix(did, branch+": ") && came.at == cameInBy(repo, held, at).at
 	}
 	// a lane may revert its own commit on its way: that is its work
 	if !isAncestor(repo, undo.sha, main) || isOfBranch(undo.sha) {
@@ -145,8 +176,8 @@ func isTakenBy(repo string, undo mainUndo, tip, branch, main string) bool {
 	if branch != "" && undo.branch == branch || isLanded && undo.takes(repo, tip) || isOfBranch(undo.tip) {
 		return true
 	}
-	came := cameInBy(repo, undo.tip)
-	return came.isUnread || isLanded && max(came.at[0], came.at[1]) > 0 && isAncestor(repo, undo.tip, tip) && came.at == cameInBy(repo, tip).at
+	came := cameInBy(repo, undo.tip, at)
+	return came.isUnread || isLanded && max(came.at[0], came.at[1]) > 0 && isAncestor(repo, undo.tip, tip) && came.at == cameInBy(repo, tip, at).at
 }
 
 // cameIn is how main first got a commit: which step of its reflog, on origin and on this mac, 0 where the log opens with main holding it;
@@ -160,9 +191,9 @@ type cameIn struct {
 // a sweep asks it of the same few undos for every branch
 var cameInRead sync.Map
 
-func cameInBy(repo, sha string) (came cameIn) {
+func cameInBy(repo, sha, mainsAt string) (came cameIn) {
 	refs := []string{"refs/remotes/origin/main", localMain}
-	at := strings.Join([]string{repo, sha, gitSha(repo, refs[0]), gitSha(repo, refs[1])}, " ")
+	at := strings.Join([]string{repo, sha, mainsAt}, " ")
 	if read, isRead := cameInRead.Load(at); isRead {
 		return read.(cameIn)
 	}

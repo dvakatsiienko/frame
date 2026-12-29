@@ -2,11 +2,14 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // a merge stopped in cwd's tree, its MERGE_HEAD where git keeps it (a linked worktree keeps its own)
@@ -101,8 +104,24 @@ func runCmd(c *exec.Cmd) (result, error) {
 func ok(got result, _ error) bool { return got.ok }
 
 func isAncestor(dir, a, b string) bool {
-	return ok(gitIn(dir, "merge-base", "--is-ancestor", a, b))
+	// between two commits named whole, git's yes or no holds for good; any other answer is asked again
+	isLasting := wholeSha.MatchString(a) && wholeSha.MatchString(b)
+	key := [3]string{dir, a, b}
+	if is, isRead := ancestorsRead.Load(key); isLasting && isRead {
+		return is.(bool)
+	}
+	got, err := gitIn(dir, "merge-base", "--is-ancestor", a, b)
+	exit, isExit := errors.AsType[*exec.ExitError](err)
+	if isLasting && (got.ok || isExit && exit.ExitCode() == 1) {
+		ancestorsRead.Store(key, got.ok)
+	}
+	return got.ok
 }
+
+var (
+	wholeSha      = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	ancestorsRead sync.Map
+)
 
 func exists(path string) bool { _, err := os.Stat(path); return err == nil }
 

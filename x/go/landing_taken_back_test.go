@@ -65,7 +65,7 @@ func (w landWorld) followsNext(t *testing.T, next string) string {
 }
 
 func (w landWorld) branchStay() string {
-	why, _ := finishedBranchStay(asDima, w.main, landed, func(string) bool { return true }, originNow(w.main))
+	why, _ := newLaneReads(w.main).finishedBranchStay(asDima, landed, func(string) bool { return true }, originNow(w.main))
 	return why
 }
 
@@ -495,5 +495,30 @@ func TestTheTwoMainsAreReadTogether(t *testing.T) {
 	w.commits(t, w.main, "waits.txt", "waits\n")
 	if by := undosOf(w.main, landed, landed); by != nil {
 		t.Errorf("origin holds it again: %v", by)
+	}
+}
+
+// a landed lane goes on: a commit of its own it reverts there is no word of main's
+func TestARevertOnTheBranchAloneTakesNothingBack(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	a, _ := w.landsTwo(t)
+	gitT(t, w.tree, "revert", "--no-edit", a)
+
+	if by := undosOf(w.main, landed, landed); by != nil {
+		t.Errorf("taken back by %v", by)
+	}
+}
+
+// main's log of steps is gone and the branch was reworded: only the name in x's line still ties them
+func TestXsLineKnowsTheBranchByNameWithNoReflog(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t, `[]`)
+	by := w.takesBack(t, w.lands(t))
+	gitT(t, w.tree, "commit", "-q", "--amend", "-m", "said better")
+	gitT(t, w.main, "reflog", "expire", "--expire=all", "--all")
+
+	if got := undosOf(w.main, landed, landed); len(got) != 1 || got[0] != by {
+		t.Errorf("taken back by %v, want %s", got, by)
 	}
 }

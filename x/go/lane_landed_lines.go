@@ -17,6 +17,9 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 	// the spec and the review log live in frame; the pr and the trees in the lane's repo (bytes, say)
 	frame := mainCheckout(frameRoot())
 
+	reads := newLaneReads(main)
+	// the merged line reads origin's branches too, so the fetch stands before it
+	plan.fetchErr, plan.issueErr = reads.fetched(), issueErr
 	merged, err := mergedLine(repo, plan, issue)
 	if err != nil {
 		return nil, err
@@ -29,12 +32,12 @@ func landedLines(repo string, plan *landedPlan, issue landedRead, issueErr error
 		plan.openClosing = open
 	}
 	lines = append(lines, roundsLine(frame, id))
-	lines = append(lines, treesLine(repo, plan, merged.laneRefs))
+	lines = append(lines, treesLine(reads, repo, plan, merged.laneRefs))
 	if plan.sweepErr != "" {
 		lines = append(lines, sweepFailed("other lanes' trees were not swept", plan.sweepErr))
 	}
-	lines = append(lines, mergedBranchesLine(main, id, merged.headRef, plan))
-	if branch, stands := branchLine(plan, merged); stands {
+	lines = append(lines, mergedBranchesLine(reads, id, merged.headRef, plan))
+	if branch, stands := branchLine(reads, plan, merged); stands {
 		lines = append(lines, branch)
 	}
 	look, wish := lookAndWishLines(id, issue, issueErr, merged.line.ok)
@@ -120,6 +123,8 @@ func mergedLine(repo string, plan *landedPlan, issue landedRead) (mergedRead, er
 				merged.commits = strings.Split(ranged.out, "\n")
 			}
 		}
+	} else if !strings.Contains(issue.Description, dispatchedLine) && plan.issueErr == nil {
+		merged.commits, *line = undispatchedMerged(repo, id, issue, plan.fetchErr)
 	} else {
 		merged.commits = ticketCommits(repo, id)
 		line.ok, line.detail, line.fix = len(merged.commits) > 0, plural(len(merged.commits), "commit")+" for "+id+" on origin/main", "land "+id+"'s commits on main, or pass --pr <n>"
@@ -193,12 +198,12 @@ func roundsLine(frame, id string) landedLine {
 }
 
 // sets plan.clean and plan.swept, which mergedBranchesLine reads
-func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
+func treesLine(reads *laneReads, repo string, plan *landedPlan, refs laneRefs) landedLine {
 	id, main := plan.id, plan.main
 	trees := landedLine{name: "trees", ok: true, detail: "no lane tree under .claude/worktrees/"}
 	plan.clean, plan.swept, plan.staying = nil, nil, nil
 	var notes, infos []string
-	found, terr := laneTrees(main, repo, id, refs)
+	found, terr := laneTrees(reads, repo, id, refs)
 	for _, tree := range found {
 		switch {
 		case tree.reason == "" && tree.staleLock != "":
@@ -218,15 +223,15 @@ func treesLine(repo string, plan *landedPlan, refs laneRefs) landedLine {
 	}
 	// the plan names what the sweep takes on --apply, so his yes covers every tree it removes (FRM-729 F)
 	plan.sweepErr = ""
-	if swept, serr := sweptTrees(main); serr != nil {
+	swept, serr := reads.doneTrees(func(e worktreeEntry) bool {
+		return slices.ContainsFunc(found, func(t laneTree) bool { return t.path == e.path })
+	})
+	if serr != nil {
 		plan.sweepErr = serr.Error()
-	} else {
-		for _, tree := range swept {
-			if tree.reason == "" && !slices.ContainsFunc(found, func(t laneTree) bool { return t.path == tree.path }) {
-				infos = append(infos, home(tree.path)+" is done, swept on --apply")
-				plan.swept = append(plan.swept, tree)
-			}
-		}
+	}
+	plan.swept = swept
+	for _, tree := range swept {
+		infos = append(infos, home(tree.path)+" is done, swept on --apply")
 	}
 	switch {
 	case terr != nil:
@@ -251,14 +256,15 @@ func sweepFailed(said, why string) landedLine {
 	return landedLine{name: "sweep", ok: true, isChore: true, detail: "⚠ " + said + ": " + oneLine(why), fix: "x lane decamp --sweep"}
 }
 
-func branchLine(plan *landedPlan, merged mergedRead) (line landedLine, stands bool) {
+func branchLine(reads *laneReads, plan *landedPlan, merged mergedRead) (line landedLine, stands bool) {
 	plan.mergedRef = ""
-	if merged.mergedHead == "" || !isLaneBranch(merged.headRef) || !branchStands(plan.main, merged.headRef) {
+	origin := reads.originFetched()
+	if merged.mergedHead == "" || !isLaneBranch(merged.headRef) || !branchStands(plan.main, merged.headRef, origin) {
 		return landedLine{}, false
 	}
 	plan.mergedRef, plan.mergedHead, plan.ghRepo = merged.headRef, merged.mergedHead, merged.ghRepo
 	branch := landedLine{name: "branch", detail: merged.headRef + " stands", fix: "x lane landed " + plan.id + " --pr " + plan.pr + " --apply"}
-	if why, _ := laneBranchWhy(asCodie, plan.main, merged.ghRepo, merged.headRef, merged.mergedHead); why != "" {
+	if why, _ := reads.laneBranchWhy(asCodie, merged.ghRepo, merged.headRef, merged.mergedHead, origin); why != "" {
 		branch.detail += ": " + why
 		branch.fix = "settle " + merged.headRef + " (" + why + "), then " + branch.fix
 	}
