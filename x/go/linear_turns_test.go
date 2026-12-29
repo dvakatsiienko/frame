@@ -78,6 +78,8 @@ func TestAWriteNamesWhatItTurnedBack(t *testing.T) {
 		{"his item, reworded by me since", []string{"me:1. a\n2. call the school on Monday at nine", "he:1. a\n2. call the school on Friday at nine", "me:1. a\n2. call the school on Friday at ten"}, "1. a\n2. call the school on Monday at ten", "[{reworded somebody 2. call the school on Friday at nine 2. call the school on Monday at ten}]"},
 		{"a line like his deleted one, of another id", []string{"me:one\n* FRM-12 waits on the review of dima\ntwo", "he:one\ntwo"}, "one\n* FRM-15 waits on the review of dima\ntwo", "[]"},
 		{"nearly his deleted line, over one like it", []string{"me:one\n" + nine + "\n" + friday, "he:one\n" + friday}, "one\n* call the school on Monday at ten", "[{deleted somebody  * call the school on Monday at ten}]"},
+		{"a box he ticked", []string{"me:one\n* [ ] buy the milk today", "he:one\n* [x] buy the milk today"}, "one\n* [ ] buy the milk tomorrow", "[{reworded somebody * [x] buy the milk today * [ ] buy the milk tomorrow}]"},
+		{"a box he ticked, the line mine", []string{"me:one\n* [ ] buy the milk today", "he:one\n* [x] buy the milk today"}, "one\n* [x] buy the milk tomorrow", "[]"},
 		{"a rule he deleted, one of mine", []string{"me:one\n\n---\n\ntwo", "he:one\n\ntwo"}, "one\n\ntwo\n\n---\n\nthree", "[]"},
 	} {
 		if said := fmt.Sprint(logOf(c.texts...).turnedBack(strings.SplitN(c.texts[len(c.texts)-1], ":", 2)[1], c.sent)); said != c.want {

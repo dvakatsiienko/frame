@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -519,11 +520,16 @@ type placedWord struct{ before, word, after string }
 // isTelling says the word is long enough to mean something by itself
 func (at placedWord) isTelling() bool { return len([]rune(at.word)) > 3 }
 
-// unmarkedWords are a line's words less the marks around them, «Monday,» and «**Monday**» the same
+var lineBox = regexp.MustCompile(`^\s*(?:[*+-]|\d+[.)])\s+\[([ xX])\]\s`)
+
+// unmarkedWords are a line's words less the marks around them, «Monday,» and «**Monday**» the same; a checkbox is one, ticked or not
 func unmarkedWords(line string) []string {
 	words := bareWords(line)
 	for i, word := range words {
 		words[i] = strings.TrimFunc(word, func(c rune) bool { return !unicode.IsLetter(c) && !unicode.IsDigit(c) })
+	}
+	if box := lineBox.FindStringSubmatch(line); box != nil && box[1] == " " {
+		words = append([]string{"☐"}, words...)
 	}
 	return words
 }
