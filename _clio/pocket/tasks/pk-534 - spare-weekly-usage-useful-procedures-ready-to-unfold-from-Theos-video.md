@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:54:11Z'
+updated_date: '2026-12-29T15:03:52Z'
 field_updated_at:
-  content: '2026-12-29T14:54:11.684Z'
+  content: '2026-12-29T15:03:52.310Z'
 labels:
   - s
 dependencies: []
@@ -337,4 +337,12 @@ PK-534:W181 (2026-12-29 15:57, dima): your ask about an A/B of Opus 5.6 reviewer
 PK-534:W182 (2026-12-29 15:57, dima): maybe uxhunter should be Opus 5.6? ❓ The UX part requires judgement, and Opus would do better there.
 PK-534:W183 (2026-12-29 15:57, dima): is the hourly audit related to the siesta and wishkeeper? ❓ If yes, it should not be touched: this part is fragile, we had lots of issues tweaking it into a well balanced mode.
 PK-534:W184 (2026-12-29 15:57, dima): I don't understand «my hook's nag to name you as the wait → out», and explain a little about the queue of builds and test runs.
+
+PK-534:W185 (2026-12-29 17:02, dima): I mixed it up, I thought I have one more week of 2x. That simplifies it: we don't need to plan a lot up front. We finish this week as planned, and then go on as planned, in a less stressful mode. When the 2x goes away we just run one lane instead of two.
+PK-534:W186 (2026-12-29 17:02, dima): I don't really like T3 Code; I may try it later, definitely not now. Its idea is different from how I run my fleet, so it's out of scope for now.
+PK-534:W187 (2026-12-29 17:02, dima): tell me what chores are pending on your side, and solve them now if you can: I want you as chore and tail free as possible when I get to you tomorrow.
+PK-534:W188 (2026-12-29 17:04, dima): yes to the lighter bars with the same animation, and tell me the performance gains when I return.
+PK-534:W189 (2026-12-29 17:04, dima): skip publishing the evergreen page, I already saw the report.
+PK-534:W190 (2026-12-29 17:04, dima): yes, fix the designer's skill for Opus 5.6.
+PK-534:W191 (2026-12-29 16:55, dima): tell me the research results about Herdr and let's confer on them. Tell me when you'll be fully free of chores and tails, and whether any question needs me, so I go AFK and you start what requires it. Don't forget to wake vellum when we catch up with the 5-hour pace.
 <!-- SECTION:NOTES:END -->
