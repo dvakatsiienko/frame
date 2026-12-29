@@ -20,7 +20,6 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 rerun the 5.6 model refresh: real usage — due: 2026-12-30
 ⏰ 🦉 rerun it again, at normal limits — due: 2027-01-06
 ⏰ the shelf's folder move, at a boot before the summons, or on a call: every thread stopped, me too, dima runs it (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
-⏰ 🦉 wire crow to tilde’s thread at Monday’s first lane, his yes of 26 Dec (his o6: «tilde is a very important point in the flows, so crow should watch it») — due: 2026-12-29
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-31
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-03
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-05
@@ -28,4 +27,4 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-06
 ⏰ with dima at a calm moment, seven each: a new domain for his cv app, one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-29
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-29
-
+⏰ ClearVPN is paid from 15 Feb 2027, 50 % off after a check in Diia: keep it, or stay on Windscribe free — set 2026-12-29 · due: 2027-02-10

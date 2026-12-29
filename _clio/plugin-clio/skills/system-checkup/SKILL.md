@@ -44,16 +44,13 @@ it for 2 days … it should also propose action items, not just tell numbers».
 
 ## sitting 2 · current — is anything out of date
 
-- **evergreen** — renovate prs, brew and the apps lane · `clio:evergreen`, its newest report read; a whole
-  checkup runs its gather (`evergreen/references/read.md` § 1) without the full read
+- **evergreen** — renovate prs, brew and the apps lane · `clio:evergreen`, its newest report read, then its gather (`evergreen/references/read.md` § 1)
 
 - **test-drives** — overdue or undated trials · `bun test-drive:check`
 
 ## sitting 3 · shaped right — is anything built the wrong way
 
-- **skill-shape** — skills that would gain from a split into a reference file, a step a script should do,
-  logic duplicated across skills · judgment, a `helper` card with the method of the skill
-  split scan, a research page deleted 2026-11-04 that `git log` holds; strength-3 items only
+- **skill-shape** — skills that would gain from a split into a reference file, a step a script should do, logic duplicated across skills · judgment, a `helper` card; strength-3 items only
 
 - **naming-family-first** — a family's shared word gone last · script, `bun scripts/naming-family-first.ts`
   (🔴 a breach; a rename is an ask)
@@ -81,6 +78,7 @@ kept in their own homes, on the same list:
 - **nurture memory** — what loads at every boot, groomed · heavy, days; in parts · `recipes/nurture-memory/recipe.md`
 - **junk code** — a mess hunt, tests that never caught anything included · big · `x:review-messhunt`
 - **unused features** — what we built and nobody uses · medium · `clio:lowtide-cuts`, its deletion hunt
+- **cli-drift-check** — what to keep, merge, cut or build in our CLI · small · `~/frame/.claude/skills/cli-drift-check` (dima, 2026-12-29)
 
 **refresh** — a skill relearned from the outside world: `recipes/` is the list, printed oldest run first:
 

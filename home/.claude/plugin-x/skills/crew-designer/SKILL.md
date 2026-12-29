@@ -30,14 +30,15 @@ dima, 2026-12-10: «Fable on high is expensive in any case … Make this a defau
 
 ## 0. new direction, or a view in an app that has one
 
-**the shipped app is the source of truth; a comp retires once built** (dima's policy). a designer runs for a **new app's
-direction** (steps 1–7) or a **new view or flow** in an app that already has one. a small ask —
-copy, spacing, a state, a variant — is codie's job with `DESIGN.md` and a screenshot, never yours.
-an app with a direction: read, in order, and draw inside it — never invent a new language:
-- `DESIGN.md` — the living system (tokens, components), derived from the shipped code
-- `designs/<app>/contract.md` + `decision.md` — the direction's thesis, and why the others lost
-- live screenshots of the views next to the new one (`x:drive-browser`)
-- the `FTR.md` lines the new view must satisfy — the slice, not the whole file
+**the shipped app is the source of truth; a comp retires once built**; a designer runs for a **new app's
+direction** (steps 1–7) or a **new view or flow** in an app that has one. a small ask (copy, spacing, a state) is codie's,
+never yours. an app with a direction: read, in order, draw inside its language:
+- **the catch-up first; dima explains nothing** (29 Dec): `designs/<app>/start-here.md` if any; what changed since the last
+  canvas, `git log --since=<its date> -p` over the style page; fresh shots from clio. redraw only your part, other
+  stale boards go ⚪; date it in `decision.md`
+- `DESIGN.md` (herdr's: `herdr/STYLE.md`), the living system
+- `contract.md` + `decision.md`, the thesis
+- the `FTR.md` lines the new view must satisfy
 
 ## 1. read the brief
 
