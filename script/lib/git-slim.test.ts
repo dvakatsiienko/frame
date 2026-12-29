@@ -184,7 +184,11 @@ onMac('the build', () => {
       execFileSync(
         join(f.current, 'libexec/git-core/git-credential-osxkeychain'),
         [ 'get' ],
-        { encoding: 'utf8', input: `protocol=https\nhost=${ host }\n\n` },
+        {
+          encoding: 'utf8',
+          input:    `protocol=https\nhost=${ host }\n\n`,
+          timeout:  10_000,
+        },
       ).trimEnd();
 
     expect(askDoor('github.com')).toBe(
