@@ -42,4 +42,6 @@ dima, 28 Dec 2026: my Wispr subscription runs out tomorrow, so I look for a back
 
 - 2026-12-28 16:23, the same walk with `vad_enabled` off and the MacBook mic at 80 %: all 20 spoken numbers left a word, 18 right, «ten» came out as «and», «twenty» as «twelve». before: 12 lost. grade: good enough as a backup, Wispr still cleaner (20 of 20)
 
+- 2026-12-29, clean-up by the Mac's own model (`apple_intelligence`), called the way Handy calls it, off his window: 0.6 to 2.5 s for a message, three prompts tried on 17 of his real dictations, then the best one on 48 unseen: «question mark», «slash», herdr, codie and Claude Desktop come out right, but 14 of 48 came back with a word changed, dropped or added; two whole messages were replaced by an example out of the prompt, two lost whole sentences, one was refused as «unsafe content». grade: not switched on, it loses his words. the door left: exact swaps with no model, in Handy itself once [pull request 2711](https://github.com/cjpais/Handy/pull/2711) or [1533](https://github.com/cjpais/Handy/pull/1533) lands, or a small local script behind its «Custom» provider
+
 ## verdict
