@@ -296,6 +296,8 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		}
 		return keys
 	}
+	today := "|" + time.UnixMilli(now).Format(time.DateOnly)
+	stand(daysTold(told, today)...)
 	hasRow := map[string]bool{}
 	for _, r := range next.Rows {
 		// a torn row holds an earlier tick's facts: they judge nothing, what was told stands below
@@ -327,6 +329,15 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		isSaid := len(keys) > 0 && isTold(keys[0]) || slices.ContainsFunc(stuck, func(l quietLogLine) bool { return l.SID == r.SID && isTold(heldKey(l)) })
 		switch {
 		case words != "" && isPast(from, limit):
+			// a lane's bare park is told once a local day, whichever member stands; an unanswered ping each time. a muted park is not
+			// kept as told, so it hides no lost ping and is news again the next day
+			if _, isAsking := openPing(r, f); !isAsking && !isSaid {
+				day := "day|" + card.ID + today
+				if slices.Contains(standing, day) {
+					break
+				}
+				stand(day)
+			}
 			stand(keys...)
 			if !isSaid {
 				say("parked", false, r, fmt.Sprintf("%s idle %d min, %s%s", r.Name, (now-r.Since)/minuteMs, words, coldWords(r, now)))
@@ -372,6 +383,11 @@ func hangTellLanes(prev hangStatus, next *hangStatus, f laneFacts, now int64, k 
 		}
 	}
 	next.ToldRules = standing
+}
+
+// daysTold keeps the lanes whose park was told today; an older day's go
+func daysTold(told []string, today string) []string {
+	return slices.DeleteFunc(slices.Clone(told), func(key string) bool { return !strings.HasPrefix(key, "day|") || !strings.HasSuffix(key, today) })
 }
 
 // the keys standing on one member, a held ping's left out
