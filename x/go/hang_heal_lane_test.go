@@ -29,8 +29,13 @@ func laneThread(sid, role string, m, idle, busy int64) hangSeen {
 	return s
 }
 
-// every line of the ticks from t0 on, as «minute kind→clio», the status carried between them
+// every line of the ticks from t0 on, as «minute kind→clio», the status carried between them; each lane's one park a day is left out,
+// so a row shows its episodes
 func laneTicks(minutes int64, at func(m int64) ([]hangSeen, laneFacts)) string {
+	return laneTicksKeeping(minutes, at, func(key string) bool { return !strings.HasPrefix(key, "day|") })
+}
+
+func laneTicksKeeping(minutes int64, at func(m int64) ([]hangSeen, laneFacts), keeps func(key string) bool) string {
 	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
 	var lines []string
 	for m := range minutes + 1 {
@@ -42,6 +47,7 @@ func laneTicks(minutes int64, at func(m int64) ([]hangSeen, laneFacts)) string {
 		raw, _ := json.Marshal(status)
 		status = hangStatus{}
 		_ = json.Unmarshal(raw, &status)
+		status.ToldRules = slices.DeleteFunc(status.ToldRules, func(key string) bool { return !keeps(key) })
 		for _, e := range events {
 			lines = append(lines, fmt.Sprintf("%d %s→%s", m, e.Kind, e.To))
 		}
@@ -233,7 +239,7 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 		{"a held [progress] rides", pair(1, -1), laneFacts{quiet: []quietLogLine{plain}}, ""},
 		{"a held [progress] whose push failed", pair(1, -1), laneFacts{quiet: []quietLogLine{plain, failed}}, "12 held-ping→clio-main"},
 		{"a held ping her turn took in time", pair(1, -1), laneFacts{quiet: []quietLogLine{held, flushed}}, ""},
-		{"an idle member with a held ping: one line", idleCodie, laneFacts{cards: open, quiet: []quietLogLine{held}}, "10 parked→clio-main"},
+		{"an idle member with a held ping: its park said nothing of it", idleCodie, laneFacts{cards: open, quiet: []quietLogLine{held}}, "10 parked→clio-main, 12 held-ping→clio-main"},
 		{"a held ping first, its sender idle after: one line", func(m int64) []hangSeen {
 			s := laneThread("s1", "codie", m, 5, -1)
 			if m < 5 {
@@ -361,6 +367,86 @@ func TestHangLaneRulesTellEachEpisodeOnce(t *testing.T) {
 				return c.seen(m), c.facts
 			}); got != c.want {
 				t.Fatalf("told %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// the rows above tell an episode; this one a lane's day (FRM-812): 179 of 220 alarms said nothing but «parked»
+func TestHangLaneTellsItsParkOnceALocalDay(t *testing.T) {
+	t.Parallel()
+	open := []laneCard{card("l1", 1, 3, pairOn)}
+	works := func(sid, role string, m, from, until int64) hangSeen {
+		if m >= from && m < until {
+			return laneThread(sid, role, m, 0, from)
+		}
+		if m >= until {
+			return laneThread(sid, role, m, until, -1)
+		}
+		return laneThread(sid, role, m, 0, -1)
+	}
+	// the codie parks at 0, works from 30 to 40 and parks again
+	twice := func(m int64) []hangSeen { return []hangSeen{works("s1", "codie", m, 30, 40)} }
+	midnight := time.UnixMilli(t0).AddDate(0, 0, 1)
+	midnight = time.Date(midnight.Year(), midnight.Month(), midnight.Day(), 0, 0, 0, 0, midnight.Location())
+	toMidnight := (midnight.UnixMilli() - t0) / minuteMs
+	// t0's own day may end inside a short row
+	if toMidnight < 120 {
+		t.Fatalf("t0 stands %d min before midnight here", toMidnight)
+	}
+	at := func(minute int64, tag, verdict string, needsHer bool) quietLogLine {
+		return quietLogLine{At: t0 + minute*minuteMs + 1000, From: "s1", SID: "s1", Tag: tag, Verdict: verdict, NeedsHer: needsHer}
+	}
+	for _, c := range []struct {
+		name    string
+		minutes int64
+		seen    func(m int64) []hangSeen
+		facts   laneFacts
+		want    string
+	}{
+		{"one member twice", 60, twice, laneFacts{cards: open}, "10 parked→clio-main"},
+		{"two members, each alone in turn", 60, func(m int64) []hangSeen {
+			if m < 20 {
+				return []hangSeen{works("s1", "codie", m, 100, 100)}
+			}
+			return []hangSeen{works("s2", "sixth-sense", m, 25, 30)}
+		}, laneFacts{cards: open}, "10 parked→clio-main"},
+		{"the next day", toMidnight + 40, func(m int64) []hangSeen {
+			return []hangSeen{works("s1", "codie", m, toMidnight+10, toMidnight+20)}
+		}, laneFacts{cards: open}, fmt.Sprintf("10 parked→clio-main, %d parked→clio-main", toMidnight+1)},
+		{"two members parked over midnight", toMidnight + 40, func(m int64) []hangSeen {
+			return []hangSeen{laneThread("s1", "codie", m, 0, -1), laneThread("s2", "sixth-sense", m, 0, -1)}
+		}, laneFacts{cards: open}, fmt.Sprintf("10 parked→clio-main, %d parked→clio-main", toMidnight+1)},
+		{"its codie's round unanswered after it", 60, func(m int64) []hangSeen {
+			if m < 20 {
+				return twice(m)
+			}
+			return append(twice(m), laneThread("s2", "sixth-sense", m, 20, -1))
+		}, laneFacts{cards: open, threads: map[string]threadSays{"s1": {Round: "s2"}}}, "10 parked→clio-main, 40 parked→clio-main"},
+		{"another lane", 60, func(m int64) []hangSeen {
+			other := laneThread("s3", "codie", m, 0, -1)
+			return append(twice(m), other)
+		}, laneFacts{cards: append(slices.Clone(open), card("l2", 1, 3, map[string]string{"codie": "s3"}))}, "10 parked→clio-main, 10 parked→clio-main"},
+		{"an [ask] after it", 60, twice, laneFacts{cards: open, quiet: []quietLogLine{at(40, "ask", "passed", false)}}, "10 parked→clio-main, 50 parked→clio-main"},
+		{"a [done] after it", 60, twice, laneFacts{cards: open, quiet: []quietLogLine{at(40, "done", "passed", false)}}, "10 parked→clio-main, 50 parked→clio-main"},
+		{"a lost ping after it", 60, twice, laneFacts{cards: open, quiet: []quietLogLine{at(39, "escalate", "held", true)}}, "10 parked→clio-main, 52 held-ping→clio-main"},
+		{"a hang after it", 60, func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, 30)
+			s.Tail.LastWrite = min(s.Tail.LastWrite, t0+30*minuteMs)
+			return []hangSeen{s}
+		}, laneFacts{cards: open}, "10 parked→clio-main, 40 hang→clio-main"},
+		{"a crash after it", 60, func(m int64) []hangSeen {
+			s := laneThread("s1", "codie", m, 0, -1)
+			s.Alive = m < 30
+			return []hangSeen{s}
+		}, laneFacts{cards: open}, "10 parked→clio-main, 30 crash→clio-main"},
+		{"an [ask] before it", 60, func(m int64) []hangSeen { return []hangSeen{works("s1", "codie", m, 30, 40)} },
+			laneFacts{cards: open, quiet: []quietLogLine{at(0, "ask", "passed", false)}}, "10 parked→clio-main, 50 parked→clio-main"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if got := laneTicksKeeping(c.minutes, func(m int64) ([]hangSeen, laneFacts) { return c.seen(m), c.facts }, func(string) bool { return true }); got != c.want {
+				t.Errorf("told %q, want %q", got, c.want)
 			}
 		})
 	}
@@ -613,5 +699,26 @@ func TestHangStatusAlwaysWritesItsToldRules(t *testing.T) {
 	status, _ := hangStep(hangStatus{}, nil, laneFacts{}, t0, 1, testKnobs)
 	if raw, _ := json.Marshal(status); !strings.Contains(string(raw), `"toldRules":[]`) {
 		t.Fatalf("no toldRules in %s", raw)
+	}
+}
+
+// a pace park holds the day's line as a note while its member works and parks again: with no key of it the mod would drop the note
+func TestHangLaneAMutedParkStillStands(t *testing.T) {
+	t.Parallel()
+	status := hangStatus{Stamp: t0 - minuteMs, Awake: t0 - 60*minuteMs, Boot: 1}
+	for m := range int64(61) {
+		s := laneThread("s1", "codie", m, 0, 30)
+		if m >= 40 {
+			s = laneThread("s1", "codie", m, 40, -1)
+		}
+		seen := []hangSeen{s}
+		if m == 59 {
+			seen = nil
+		}
+		status, _ = hangStep(status, seen, laneFacts{cards: []laneCard{card("l1", 1, 3, pairOn)}}, t0+m*minuteMs, 1, testKnobs)
+		isMuted, wants := slices.Contains(status.ToldRules, "muted|s1"), m >= 50
+		if isMuted != wants {
+			t.Fatalf("minute %d: %v, muted wanted %v", m, status.ToldRules, wants)
+		}
 	}
 }

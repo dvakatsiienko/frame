@@ -343,12 +343,11 @@
 - ⬜ `x lane land-on-main … --wait-ci` tells main's verdict on what landed (FRM-786)
   - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request on another base is told, awaited and undone there, with no deploy, its undo run in a tree of that base; a pull request's undo starts with a pull of main, and says its revert puts the brake on
   - given a merged pull request whose base is main, then its undo opens with `cd` to the main checkout, so pasted in any tree the revert lands on main
-  - given the old name `x lane merge-auto`, then the same json, the new name on stderr alone (until: the release after the installed x-mod-guard calls the new one)
   - proof: go/land_on_main_test.go
 - ✅ `x lane land-on-main <pr>` merges a pr once its head is verifier-clean, its required checks green and its threads closed
   - given sixth sense clean on the head (or carried to it when the branch's whole change keeps its patch-id, whitespace included: a rebase, a plain merge of main), every required check run green for the head and no open review thread
   - when `x lane land-on-main <pr> --apply` runs
-  - then it squash-merges the pr pinned to the head it read, marked `Merged-by: x lane merge-auto`, and prints its checks and a `risky:` line naming each risky path
+  - then it squash-merges the pr pinned to the head it read, marked `Merged-by: x lane land-on-main` (the brake reads the mark of before the rename too), and prints its checks and a `risky:` line naming each risky path
   - given no run, a skipped or red required check, 0 required checks, an open thread, no sixth sense clean, a self-edit, or the brake on, then it makes no merge call, exits 1 and names the wait, with or without `--apply`; the board marks each check that does not hold ✗
   - given a pr's changed paths, a rename's old name included, then before any refusal it prints a `tier` and the checks those paths ask, the union over every path from `risky.json`: a risky or self path asks the security pass, a `memory` path (memory, rule and skill markdown, `docs/knowledge/`, `recipes/`, the docs a skill or rule cites) clio's wishkeeper read, and only an all-`light` pr (research and test-drive markdown, media under `assets/` and `brand/`: png, jpg, jpeg, webp, gif, svg, mp4, webm, ico, woff2) drops its sixth sense; the round stays on every tier, and every refusal's `data` carries the tier; a pr at github's 3000-file list reads no tier and refuses, and a head that moved while its paths were read refuses (FRM-548)
   - given a risky path, then it waits until `pr-verified.json` holds `<repo>#<n>:security`, codie's one `/security-review` stamped through `watch-pr.sh --verified … --security <sha>`, its sha on the head's history or carried to it by the clean's own patch-id rule; a missing pass, or one on other code, names the review and that stamp (FRM-548)
@@ -583,6 +582,11 @@
   - decision: the long turn, not the gate turn: a commit's hook never waits behind a typecheck or a suite (FRM-384)
   - decision: argv, never a shell string, so `x-mod-guard` reads the wrapped command's own words
   - decision: the last 30 lines and no first-error print (dima's sign, FRM-384); the log path is the door for more
+- ⬜ `x gate status` reads who holds the test queue, who waits and how the last runs ended (FRM-812, on trial: `docs/test-drive/gate-status.md`)
+  - given the gate turn, the long turn and each checkout's, then each reads held, free, taking (its holder not written yet) or died, with its command, how long, its thread by name and its folder; the waiters follow in the queue's own order
+  - given a holder or a waiter whose pid is gone, or is another program's since, then it reads died, never waiting
+  - then the newest 10 runs of the log: passed, failed with its exit, gave up waiting, or died; a run ended while it waited leaves its row itself, a killed one gets it from the next run that finds it
+  - decision: `script/gate-queue.sh --status` prints the rows, so the rule for a dead holder and the line's order stand in the queue alone; it takes no turn, ticket or lock and writes nothing
 
 ## handoff — the CST store
 
@@ -766,6 +770,15 @@
 
 ## gh — github reads
 
+- ⬜ `x gh ci [ref]` says one commit's build in one word, no pull request needed (FRM-812)
+  - given a branch, a commit id or a run id, or none and a folder on a branch, and `--repo` as `x gh pr` has it, then it names the commit it read, its id and its subject; a run id reads its commit, not that run alone
+  - then the word is green only when each workflow's newest run and every deploy status passed, was skipped or is neutral, and not all were skipped; else it is red, running, mixed (a red beside one still running), cancelled, skipped or no run
+  - given no actions run, then «no run», a deploy's own green beside it or not; asked by a branch, another branch's run on the same commit is none of its, so a lane that landed reads «no run» on main until main's own run starts; a run by the clock or a comment is none either; a run that follows a build (`workflow_run`, `repository_dispatch`: bytes' deploy) reds the word or keeps it running, and its pass with no build reads «no run»; limit: github files such a run under main's tip of that second, so after two quick pushes the older commit reads without its deploy and the newer one wears it, and a deploy redone by hand leaves the red standing
+  - given a red run and a later one of the same workflow and branch that said green, by hand too, then the red is past
+  - given a red, then each red job holds its failed step and that step's own lines, as `x gh pr` prints them; what still runs is named
+  - given a job that failed by its leave in a run that passed, then it reds nothing; given a red in a run still going, then «mixed» at once
+  - then it exits 0 on green alone, 1 on any other word; it never waits, `x lane push --wait-ci` does
+  - given a word github does not hold, then it says so and names the list to look in; a slug with no word is exit 2
 - ✅ `x gh pr <n>` reads a pr's checks and its three comment feeds in one call
   - given a pr number, and `--repo`, as owner/name or a clone's path, or a cwd whose origin is on github
   - when it runs
@@ -788,9 +801,6 @@
   - given a pr that is not digits, an id that is not a `PRRT_` thread, or a body file missing or blank, then exit 2 before any request
   - given a reply whose answer was lost (no answer, a 5xx, one cut short), then it says the reply may have landed and `next` reads the thread's last comments; a github write is never its own next, and a read that github refused gets another look than the same call; a label or a body written through `gh` says and does the same, and a `gh` that gives no token reads as no login or a locked keychain, its own words shown (FRM-785)
   - decision: both go over github's graphql review threads as the x-codie-cc app, since the rest comments feed carries no resolved state, so the list and the reply share one id kind
-- ⬜ `x gh repo-slug [dir]` prints a dir's github owner/name, the one remote parse x-mod-guard calls on a merge line (FRM-570)
-  - given an origin as ssh, https or an `insteadOf` alias, then it prints `owner/name` off the configured url or the rewritten one, with no network
-  - given no origin or a non-github one, then exit 1 naming it; a dir that is not there, exit 2
 
 ## operator-updates
 
@@ -1177,6 +1187,7 @@
   - given a turn that wrote nothing for `quietMin`, then one `quiet` event, never beside a `hang` or a `parked` of the same member
   - given a held ping marked `needsHer`, or whose push failed, when it is held `heldStuckMin`, then one `held-ping` event to its sender's coordinator; any other held line rides her next turn and says nothing
   - and one line an episode: every reason a member stands on is told together, kept in `status.json`'s `toldRules`, and told again only once it did real work (a turn that wrote in two ticks, or ran 2 min), took another card or step in a turn of any length, or sent a new `[ask]` or `[done]`; no age counts a sleep, and cards that do not parse stop the tick; a turn begun after a told park and silent `quietMin` is told once as `quiet`; a line of a member with no turn for an hour says «cold, ask dima first», a `resume-due` too (FRM-750; proof: hang_heal_lane_test.go::TestHangLaneRulesTellEachEpisodeOnce, ::TestHangLaneLineOfAColdThreadAsksDima)
+  - and of that a lane's bare `parked` is told once a local day, whichever member of its card stands and through a restart of the watcher, a lane parked over midnight once more on the new day; an unanswered `[ask]`, `[done]` or round, a lost ping, a hang and a crash come each time, on a lane that had its `parked` too (FRM-812; proof: hang_heal_lane_test.go::TestHangLaneTellsItsParkOnceALocalDay)
   - given a lane whose codie and sixth sense both rest 20 min with no young reason, then one `lane-rests` event to its coordinator names how long and the step it stands on, told again every 2 h until somebody works; a reason is believed until it ages (a usage park 20 min past its end, ci 40 min, a job or a round 90 min from its own start, else from the tick that first read that wait), then the event names it as old; of several the one that stands longest counts, and a job of its own whatever the reply says it waits on; a lane that waits on dima alone, nobody else named, is told once, to main clio, until its wait changes (FRM-792; proof: hang_heal_stand_test.go::TestALaneAtRestIsToldUntilSomebodyWorks)
   - given a line `rests until: 29 Dec 06:30, <what>` at the head of a line in that lane's `lane.md`, written by whoever runs it, then the lane is not told while that day and hour is ahead, and a question to crow still open is dropped; of several lines the last counts, a struck one is no line; a line past its time, one more than 14 days ahead, or one that names no day and hour, counts as none and the event says which (FRM-792; proof: hang_heal_stand_test.go::TestALaneFileNamesItsRest)
   - and that event wakes crow with the lane file and the plan's open steps, asking who can feed the lane; the line says she is asked, or why she was not (paused, not running, two of her, a desktop tab, no answer in 10 s); no word of hers at main in 10 min, then the event goes to main clio too, unless main runs the lane; any word of hers counts, since the ledger holds no text (FRM-792; proof: hang_heal_stand_test.go::TestALaneAtRestAsksCrowAndMainHearsHerSilence, wake.test.ts)
