@@ -34,7 +34,6 @@ wish: FRM-618 · legend and the other areas: [FTR.md](../FTR.md)
   - and the snow comes and goes with ❄️; a mini row and the narrow rail have no room for it and keep ❄️ alone
   - and a press on the snow is a press on the row
   - decision: dima, 29 Dec: «go snow/snowflakes settled crystals», over cut ice and flat facets; ❄️ by the name stays beside it, «keep for now»
-  - not checked: herdr's own drawing of it, in a probe window
 - ⬜ a row's second line says what the thread waits on, and for how long
   - given Wait line and Idle time on (their defaults)
   - when antenna draws
