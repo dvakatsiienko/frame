@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"charm.land/lipgloss/v2"
@@ -398,8 +400,33 @@ func ghCall(as, method, target string, body, into any, look string) (int, http.H
 	return resp.StatusCode, resp.Header, nil
 }
 
-// dima's token is gh's own login, read per call and never cached (keys.go)
+// a plan asks github dozens of times in a row, and each token read starts a program: one read serves the minute after it, in this process alone
+var (
+	tokensRead sync.Map
+	tokenTurn  sync.Mutex
+)
+
+type tokenRead struct {
+	token string
+	at    time.Time
+}
+
 func githubToken(as string) (string, error) {
+	tokenTurn.Lock()
+	defer tokenTurn.Unlock()
+	key := [4]string{as, os.Getenv("X_KEYS"), os.Getenv("GH_TOKEN"), os.Getenv("PATH")}
+	if read, isRead := tokensRead.Load(key); isRead && time.Since(read.(tokenRead).at) < time.Minute {
+		return read.(tokenRead).token, nil
+	}
+	token, err := readGithubToken(as)
+	if err == nil {
+		tokensRead.Store(key, tokenRead{token, time.Now()})
+	}
+	return token, err
+}
+
+// dima's token is gh's own login, never written down by x (keys.go)
+func readGithubToken(as string) (string, error) {
 	token, err := tokenFor(as, "gh")
 	if err != nil {
 		return "", tokenFail(as, "gh", err)

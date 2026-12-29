@@ -95,6 +95,10 @@ hold_until_told() {
     fi
     exit "${code:-1}"
 }
+# macOS once put two threads into its background class and all they ran took six times longer, for hours and unnamed (28 Dec)
+pri=$(ps -o pri= -p $$ 2>/dev/null | tr -dc 0-9)
+[ "$slot" = none ] || [ "${pri:-31}" -gt 4 ] ||
+    say "macOS holds this thread in its background class, so everything it runs is about six times slower: taskpolicy -B -p <this thread's claude pid> lifts it"
 # a queued run calling another queued run of its slot keeps its turn; a commit inside a long round still takes the gate slot
 [ -n "$is_hold" ] && is_held && hold_until_told "$@"
 load_now() { uptime | sed -E 's/.*load averages?: *([0-9.]+).*/\1/'; }

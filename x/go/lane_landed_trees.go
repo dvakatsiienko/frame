@@ -33,9 +33,9 @@ type laneRefs struct {
 // a lane tree is a codie/<ticket>-* branch or the pr's head ref; a detached one is sixth sense's verify tree,
 // named verify-pr-<n> (frame), verify-<ticket> (any other repo) or sitting at the pr's head
 
-func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
-	mergedHead := refs.mergedHead
-	listed, err := treesOf(main)
+func laneTrees(reads *laneReads, repo, id string, refs laneRefs) ([]laneTree, error) {
+	main, mergedHead := reads.main, refs.mergedHead
+	listed, err := reads.trees()
 	if err != nil {
 		return nil, err
 	}
@@ -67,8 +67,9 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if stale != "" {
 			entry.locked = false
 		}
-		stay := func(e worktreeEntry) string { return treeStay(e, main, selves, mergedHead) }
-		reason := stay(entry)
+		// asked again right before it goes, of nothing the plan remembers
+		again := func(e worktreeEntry) string { return newLaneReads(main).treeStay(e, selves, mergedHead) }
+		reason := reads.treeStay(entry, selves, mergedHead)
 		if stale != "" && reason != "" {
 			reason += ", its lock is stale, " + stale + ": git worktree unlock " + path
 			stale = ""
@@ -76,7 +77,7 @@ func laneTrees(main, repo, id string, refs laneRefs) ([]laneTree, error) {
 		if verify && refs.underReview {
 			reason = strings.TrimSuffix("its lane is still under review, "+reason, ", ")
 		}
-		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, again: treeAgain(main, path, stay)})
+		trees = append(trees, laneTree{path: path, reason: reason, staleLock: stale, again: treeAgain(main, path, again)})
 	}
 	return trees, nil
 }

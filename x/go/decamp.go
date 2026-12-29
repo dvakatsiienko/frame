@@ -243,7 +243,7 @@ func listStale(r *Run) (any, error) {
 		if err != nil {
 			return "", err
 		}
-		origin := originHeads(main)
+		origin, reads := originHeads(main), newLaneReads(main)
 		for line := range strings.SplitSeq(refs, "\n") {
 			name, at, found := strings.Cut(line, " ")
 			if !found {
@@ -251,7 +251,7 @@ func listStale(r *Run) (any, error) {
 			}
 			seconds, _ := strconv.ParseInt(at, 10, 64)
 			// a tree on it says nothing of its merge: the listing reads every tree as gone
-			why, _ := mergedBranchStay(asDima, main, name, func(string) bool { return true }, origin)
+			why, _ := reads.mergedBranchStay(asDima, name, func(string) bool { return true }, origin)
 			branches = append(branches, staleBranch{name, why == "", why, fmt.Sprintf("%dd", (clock().Unix()-seconds)/86400)})
 		}
 		return plural(len(branches), "branch"), nil
@@ -329,7 +329,7 @@ func namedTreeStay(e worktreeEntry, main string) string {
 	if e.detached {
 		merged = ""
 	}
-	return treeStay(e, main, nil, merged)
+	return newLaneReads(main).treeStay(e, nil, merged)
 }
 
 func decamp(r *Run, _ []string, flags Flags, plan any) (any, error) {
@@ -377,7 +377,7 @@ func decamp(r *Run, _ []string, flags Flags, plan any) (any, error) {
 				note = mergedLaneBranchNote(main, branch)
 			} else {
 				_, _ = gitIn(main, "fetch", "-q", "origin", "main")
-				why, tips := finishedBranchStay(asDima, main, branch, nil, originNow(main))
+				why, tips := newLaneReads(main).finishedBranchStay(asDima, branch, nil, originNow(main))
 				note = branch + " stays: " + why
 				if why == "" {
 					note, _ = branchDrop(main, branch, tips)

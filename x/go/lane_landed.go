@@ -49,6 +49,8 @@ type landedPlan struct {
 	worktreeDrops []worktreeDrop
 	// the other lanes' trees the plan named as swept: --apply takes only these, each read again first
 	swept []laneTree
+	// why the plan's fetch or the ticket did not read
+	fetchErr, issueErr error
 	// why the sweep read nothing, "" when it read
 	sweepErr string
 }
@@ -227,7 +229,7 @@ func laneLanded(r *Run, args []string, flags Flags, planned any) (any, error) {
 	for _, drop := range plan.worktreeDrops {
 		_ = r.Step("branch", drop.ref, func() (string, error) {
 			// read afresh: since the plan a stash or an open pr may name it, or a tree the sweep read as finished may have stayed
-			why, tips := finishedBranchStay(asCodie, plan.main, drop.ref, nil, originNow(plan.main))
+			why, tips := newLaneReads(plan.main).finishedBranchStay(asCodie, drop.ref, nil, originNow(plan.main))
 			note, isMet := drop.ref+" stays: "+why, true
 			if why == "" && tips == (branchTips{}) {
 				note = drop.ref + " is gone already"
