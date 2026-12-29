@@ -1,5 +1,5 @@
 /**
- * schedule:install — link every job's plist into ~/Library/LaunchAgents and load it.
+ * schedule:install [<job>] — link every job's plist, or one job's, into ~/Library/LaunchAgents and load it.
  */
 
 import { lstat, readdir, readlink, symlink, unlink } from 'node:fs/promises';
@@ -25,10 +25,14 @@ const unloadAttemptCap = 25;
 const unloadPollMs = 200;
 
 const install = async () => {
-  const jobList = await readJobList();
+  const only = process.argv[ 2 ];
+  const jobList = (await readJobList()).filter(
+    (job) => !only || job.name === only,
+  );
 
   if (jobList.length === 0) {
-    console.log('no jobs under schedule/jobs — nothing to install.');
+    console.error(`🔴 no job ${ only ?? '' } under schedule/jobs`);
+    process.exitCode = 1;
 
     return;
   }
