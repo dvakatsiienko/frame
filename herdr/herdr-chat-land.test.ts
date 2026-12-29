@@ -12,9 +12,21 @@ const MIC =
   '   pid 538(coreaudiod): PreventUserIdleSystemSleep\n\tResources: audio-in BuiltInMicrophoneDevice \n';
 const MUSIC =
   '   pid 538(coreaudiod): PreventUserIdleSystemSleep\n\tResources: audio-out 30-0E-43-3F-B5-5A:output \n';
+// macOS's own lines of 29 Dec 02:37, word for word, while he watched the Mac from his iPad; `ps` named 61120 replayd
+const SCREEN = `   pid 734(coreaudiod): [0x000400430001882f] 00:06:22 PreventUserIdleSystemSleep named: "com.apple.audio.AudioTap-7A849713-4461-4A5F-80F2-866CF55D4CB2.context.preventuseridlesleep"  
+\tCreated for PID: 61120. 
+\tResources: audio-in F98688E0-B6DF-405B-9E4F-8155A710290A 
+`;
+const programOf = (pid: string) =>
+  pid === '61120' ? '/usr/libexec/replayd' : null;
 const afk = (on: boolean, by: string) =>
   JSON.stringify({ afk: { at: 1, by, on } });
-const calm = { assertions: MUSIC, fleet: afk(false, 'hand'), load: 5 };
+const calm = {
+  assertions: MUSIC,
+  fleet:      afk(false, 'hand'),
+  load:       5,
+  programOf,
+};
 
 /** a clock that only a sleep moves */
 function clock() {
@@ -32,10 +44,48 @@ describe('what holds a land of the chat', () => {
   test.each([
     [ 'a calm Mac, music on', calm, null ],
     [ 'he dictates', { ...calm, assertions: MIC }, 'you are dictating' ],
+    [
+      'he watches the Mac from his iPad',
+      { ...calm, assertions: MUSIC + SCREEN },
+      null,
+    ],
+    [
+      'he dictates while he watches',
+      { ...calm, assertions: SCREEN + MIC },
+      'you are dictating',
+    ],
+    [
+      'he watches after he began to dictate',
+      { ...calm, assertions: MIC + SCREEN },
+      'you are dictating',
+    ],
+    [
+      'the same tap of another program',
+      { ...calm, assertions: SCREEN, programOf: () => '/Applications/Wispr' },
+      'you are dictating',
+    ],
+    [
+      'a tap whose program is gone',
+      { ...calm, assertions: SCREEN, programOf: () => null },
+      'you are dictating',
+    ],
+    [
+      'the recorder on a real microphone',
+      {
+        ...calm,
+        assertions: SCREEN.replace(/AudioTap-[^.]+/, 'BuiltInMicrophoneDevice'),
+      },
+      'you are dictating',
+    ],
+    [
+      'a tap with no program named',
+      { ...calm, assertions: SCREEN.replace(/.*Created for.*\n/, '') },
+      'you are dictating',
+    ],
     [ 'load over 15', { ...calm, load: 18.4 }, 'the Mac is busy (load 18)' ],
     [
       '💨 by his press, whatever else',
-      { assertions: MIC, fleet: afk(true, 'hand'), load: 30 },
+      { ...calm, assertions: MIC, fleet: afk(true, 'hand'), load: 30 },
       null,
     ],
     [
@@ -45,7 +95,7 @@ describe('what holds a land of the chat', () => {
     ],
     [
       'nothing readable, calm',
-      { assertions: null, fleet: null, load: 5 },
+      { ...calm, assertions: null, fleet: null },
       null,
     ],
   ])('%s', (_name, seen, why) => {

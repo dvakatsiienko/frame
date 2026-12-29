@@ -97,8 +97,12 @@ async function holdForHim() {
       assertions: spawnSync('pmset', [ '-g', 'assertions' ], {
         encoding: 'utf8',
       }).stdout,
-      fleet: existsSync(fleet) ? readFileSync(fleet, 'utf8') : null,
-      load:  loadavg()[ 0 ] ?? 0,
+      fleet:     existsSync(fleet) ? readFileSync(fleet, 'utf8') : null,
+      load:      loadavg()[ 0 ] ?? 0,
+      programOf: (pid) =>
+        spawnSync('ps', [ '-o', 'comm=', '-p', pid ], {
+          encoding: 'utf8',
+        }).stdout.trim(),
     }),
     sleep: Bun.sleep,
   });
