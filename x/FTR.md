@@ -578,6 +578,11 @@
   - decision: the long turn, not the gate turn: a commit's hook never waits behind a typecheck or a suite (FRM-384)
   - decision: argv, never a shell string, so `x-mod-guard` reads the wrapped command's own words
   - decision: the last 30 lines and no first-error print (dima's sign, FRM-384); the log path is the door for more
+- ⬜ `x gate status` reads who holds the test queue, who waits and how the last runs ended (FRM-812, on trial: `docs/test-drive/gate-status.md`)
+  - given the gate turn, the long turn and each checkout's, then each reads held, free, taking (its holder not written yet) or died, with its command, how long, its thread by name and its folder; the waiters follow in the queue's own order
+  - given a holder or a waiter whose pid is gone, or is another program's since, then it reads died, never waiting
+  - then the newest 10 runs of the log: passed, failed with its exit, gave up waiting, or died; a run ended while it waited leaves its row itself, a killed one gets it from the next run that finds it
+  - decision: `script/gate-queue.sh --status` prints the rows, so the rule for a dead holder and the line's order stand in the queue alone; it takes no turn, ticket or lock and writes nothing
 
 ## handoff — the CST store
 

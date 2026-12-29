@@ -532,6 +532,7 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/gate-queue-line.test.ts',
     'script/lib/gate-queue-order-wrapped.test.ts',
     'script/lib/gate-queue-order.test.ts',
+    'script/lib/gate-queue-status.test.ts',
     'script/lib/gate-queue.test.ts',
     'script/lib/git-crypt-rename-check.test.ts',
     'script/lib/git-slim.test.ts',

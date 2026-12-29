@@ -134,6 +134,14 @@
       ]
     },
     {
+      "name": "gate status",
+      "needsApply": false,
+      "purpose": "read who holds each turn of the test queue, who waits in its order, and the last runs with their exits",
+      "touches": [
+        "$X_STATE/gate-queue*.turn, their tickets and $X_STATE/gate-queue.log, read only, through script/gate-queue.sh --status"
+      ]
+    },
+    {
       "args": [
         {
           "description": "file holding the commit message",
