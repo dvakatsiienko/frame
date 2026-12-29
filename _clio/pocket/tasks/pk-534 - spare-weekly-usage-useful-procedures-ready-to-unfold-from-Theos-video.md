@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T13:39:21Z'
+updated_date: '2026-12-29T14:05:02Z'
 field_updated_at:
-  content: '2026-12-29T13:39:21.536Z'
+  content: '2026-12-29T14:05:02.764Z'
 labels:
   - s
 dependencies: []
@@ -246,4 +246,26 @@ PK-534:W113 (2026-12-29 15:03, dima, o1 steer): PhotoCraft and VectorCraft: keep
 PK-534:W114 (2026-12-29 15:24, dima, o1 steer): you can do the counting yourself, but it is better to do a model refresh; I think we have the recipe for it. It is worth it because Opus 5.6 was released recently, and we need the data. Tell me when the release was. ❓ Do the refresh at least one week after a release, because before that there isn't enough evidence.
 
 PK-534:W115 (2026-12-29 15:19, dima, o9 steer): dima-intervenes: keep this skill, it is useful; it is rarely used because it is meant only for when we have incidents. See if you can find some duplication, because I may have similar skills that do similar stuff and forgot about them. If no dupes are found, keep it.
+
+PK-534:W116 (2026-12-29 14:49, dima): Duet's log can go if Duet can search its own history without it. If not, better keep it: I have some habits with it.
+
+PK-534:W117 (2026-12-29 14:49, dima): what was that early draft of mine? ❓ I think I don't need it, but I'd like to clarify.
+
+PK-534:W118 (2026-12-29 14:49, dima): what is Duet's log for, and why is it useful? ❓
+
+PK-534:W119 (2026-12-29 14:49, dima): I only want Duet to be able to search its own history, because I do chores with Duet, cooking and stuff, so I want it to have its history. But I don't want any sensitive data in the logs.
+
+PK-534:W120 (2026-12-29 14:49, dima): I don't fully understand frame's git weight, but it doesn't look good to me. I don't like fat git repositories, and I want our repo to be lean: no monsters or dinosaurs, we are not building VS Code with millions of lines of code. One gigabyte is a lot.
+
+PK-534:W121 (2026-12-29 14:49, dima): so the slim mode for frame would be 70 megabytes, right? ❓ What takes so much space then? ❓
+
+PK-534:W122 (2026-12-29 14:49, dima): I had this trouble a few months ago, and you fixed it by kinda hijacking the git history. That operation is tricky, and I don't really like to mess with git history, because it's fragile.
+
+PK-534:W123 (2026-12-29 14:49, dima): how to fix it right now, and how to prevent all my repos, bytes included, from growing fat unnecessarily? ❓
+
+PK-534:W124 (2026-12-29 14:49, dima): I assume it is because we put some fat files into the git history, and some file types are not friendly for git: committing a video of 600 megabytes makes git fat unnecessarily, right? ❓
+
+PK-534:W125 (2026-12-29 14:49, dima): along with that, I suppose I have a lot of large stuff of different kinds, in frame at least, and most of it should actually be tracked. How to solve it gracefully? ❓
+
+PK-534:W126 (2026-12-29 14:49, dima): my Wispr Pro plan finished and I have no free usage left. I've switched to Handy and I'm test driving it; it works well so far. Update your resident memories for everyone: currently I use Handy, but keep a Wispr line as well, saying that Wispr is parked until I change it myself.
 <!-- SECTION:NOTES:END -->
