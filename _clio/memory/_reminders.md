@@ -27,4 +27,3 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🦉 drop stale followed web pages with dima, once cv is up — due: 2027-01-06
 ⏰ with dima at a calm moment, seven each: a new domain for his cv app, one short name for the cv pdf and website (BYT-36:W133) — set 2026-12-23 · due: 2026-12-29
 ⏰ 🦉 print the CV PDF anew, its check names the next day (BYT-36) — due: 2027-03-29
-⏰ ClearVPN is paid from 15 Feb 2027, 50 % off after a check in Diia: keep it, or stay on Windscribe free — set 2026-12-29 · due: 2027-02-10
