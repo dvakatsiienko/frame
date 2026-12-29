@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:43:28Z'
+updated_date: '2026-12-29T14:54:03Z'
 field_updated_at:
-  content: '2026-12-29T14:43:28.867Z'
+  content: '2026-12-29T14:54:03.068Z'
 labels:
   - s
 dependencies: []
@@ -323,4 +323,13 @@ PK-534:W169 (2026-12-29 14:20, dima, o5 steer): there should be a way to see tha
 PK-534:W170 (2026-12-29 14:20, dima, o5 steer): I don't know yet if archived items should stay recoverable after some point. It won't hurt, it just may be another place for deleted stuff to clutter.
 PK-534:W171 (2026-12-29 14:50, dima, o5 steer): tell me if anything is needed from me. It is the second time our git gets fat: how do we fix it so it never comes back in any repo we work in, a habit fix? ❓
 PK-534:W172 (2026-12-29 15:57, dima, o5 steer): someone should still check starry even on Opus 5.6, because it's alone and has no verifier. Who verifies its work then? ❓
+
+PK-534:W173 (2026-12-29 16:53, dima): I see lots of S and one XS in the frame lane: can some be merged to reduce review rounds? ❓ Only if it's optimal and better like this.
+PK-534:W174 (2026-12-29 16:53, dima): I want to burn the weekly usage to about 90 % and stop there. Then I rest and do my own chores, without running the fleet.
+PK-534:W175 (2026-12-29 16:53, dima): some day after that I boot you, and with the remaining 10 % we plan next week. I still have the 2x usage next week, so we should prepare plans that keep both lanes busy.
+PK-534:W176 (2026-12-29 16:53, dima): about 30 hours of two lanes in parallel, plus FL, burned about 60 % of the week. So next week's plan should cover roughly 50 to 60 lane hours for each lane, with a spare backup plan.
+PK-534:W177 (2026-12-29 16:53, dima): I want to unfold trophy-sys and Speak. I'm still thinking about who goes first, since each app has its own quirks, and I want the designer to do it, maybe with you parked beside.
+PK-534:W178 (2026-12-29 16:53, dima): tomorrow I expect the overnight news at my check-in; when I boot you next time, we plan next week.
+PK-534:W179 (2026-12-29 16:53, dima): I check in with you before I sleep today, so we plan when to stop everyone and how. How matters: every lane finishes a meaningful part and parks there gracefully, never in the middle of something meaningful.
+PK-534:W180 (2026-12-29 16:46, dima): peek the lanes: tell how the lanes' plan is doing and count the lane hours, how long they can be busy. Is it enough for tomorrow morning? ❓ If Duet's report arrives sooner, one thing at a time.
 <!-- SECTION:NOTES:END -->
