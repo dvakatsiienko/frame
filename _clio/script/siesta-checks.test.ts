@@ -12,7 +12,12 @@ import { describe, expect, test } from 'vitest';
 
 import { gitEnv } from '../../script/lib/git-fixture.ts';
 import type { NestedTicket } from './siesta-checks.ts';
-import { nestedBreaches } from './siesta-checks.ts';
+import {
+  groomSection,
+  laneAsks,
+  nestedBreaches,
+  unreadSection,
+} from './siesta-checks.ts';
 
 const SID = 's-clio';
 const CHECKS = [
@@ -37,6 +42,16 @@ function fixtureHome(exits: Partial<Record<string, number>> = {}) {
       join(scripts, `${ name }.ts`),
       `console.log('${ name } ran', process.argv.slice(2).join(' '));\nprocess.exit(${ exits[ name ] ?? 0 });\n`,
     );
+  writeFileSync(
+    join(scripts, 'prompt-groom.ts'),
+    "console.log('🟢 all groomed');\n",
+  );
+  const detector = join(home, 'frame/schedule/jobs/x-changedetector');
+  mkdirSync(detector, { recursive: true });
+  writeFileSync(
+    join(detector, 'watch-unread.ts'),
+    "console.log('read to 1 · unread 0 · broken 0');\n",
+  );
   mkdirSync(join(home, '.local/state/clio'), { recursive: true });
   writeFileSync(
     join(home, '.local/state/clio/main-session'),
@@ -157,6 +172,9 @@ describe('siesta-checks', () => {
       '## part growth',
       '## thread names',
       '## grades unnamed',
+      '## groom check',
+      '## tilde lanes',
+      '## unread changes',
     ]);
     expect(heads.filter((h) => !h.endsWith('exit 0'))).toEqual([]);
   });
@@ -466,6 +484,69 @@ describe('siesta-checks', () => {
     const home = fixtureHome();
     writeFileSync(join(home, 'frame/docs/knowledge/gates-catalog.md'), '');
     expect(section(run(home).stdout, 'gates drift')).toMatch(/· not checked\n/);
+  });
+
+  describe('the reads of other scripts', () => {
+    test('unread changes keep the whole report and count it in the header', () => {
+      const report =
+        '### a page\nmark them: …\nread to 5 · unread 1 · broken 0\n';
+      expect(unreadSection(0, report, '')).toMatchObject({
+        exit:   0,
+        status: '1 unread',
+      });
+    });
+
+    test('a changedetector that refuses reads could not read, with its error', () => {
+      const stderr =
+        '12 | throw\nerror: x-changedetector refused: 401\n  at main\n';
+      expect(unreadSection(1, '', stderr)).toMatchObject({
+        output: 'could not read: error: x-changedetector refused: 401',
+        status: 'not checked',
+      });
+    });
+
+    test('a red groom reds its section and keeps every red line', () => {
+      const out = '🔴 10:00 — no groom\n🔴 11:00 — no groom\n';
+      expect(groomSection(1, out, '')).toMatchObject({
+        exit:   1,
+        output: out.trimEnd(),
+      });
+    });
+
+    test('a groom check with linear unread is never green', () => {
+      expect(groomSection(0, '', '🟡 linear not read\n')).toMatchObject({
+        output: 'could not read: 🟡 linear not read',
+        status: 'not checked',
+      });
+    });
+
+    test('a lane file’s asks and pings are read on the key’s line and under it, «none» left out', () => {
+      expect(
+        laneAsks(
+          'open asks:\n- FRM-1 waits on clio\n- none\nheld pings: codie 10:00\nnotes: x\n- not an ask\n',
+        ),
+      ).toEqual([ 'open asks: FRM-1 waits on clio', 'held pings: codie 10:00' ]);
+      expect(laneAsks('open asks: none; all shut\nheld pings: none\n')).toEqual(
+        [],
+      );
+    });
+
+    test('tilde lanes names only the lanes tilde coordinates', () => {
+      const home = fixtureHome();
+      const lane = (name: string, coordinator: string) => {
+        const dir = join(home, '.local/state/x/lanes', name);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(
+          join(dir, 'lane.md'),
+          `coordinator: ${ coordinator }\nopen asks: a pick\n`,
+        );
+      };
+      lane('lane-a', 's-1 (🪼 tilde)');
+      lane('lane-b', 's-2 (🦉 clio)');
+      const out = section(run(home).stdout, 'tilde lanes');
+      expect(out).toContain('lane-a · open asks: a pick');
+      expect(out).not.toContain('lane-b');
+    });
   });
 
   describe('nested tickets', () => {

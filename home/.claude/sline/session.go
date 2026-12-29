@@ -81,8 +81,8 @@ func sessionLabel(context *ClaudeContext) string {
 //
 // TEMPORARY — compensates for a CC bug (session registers but never binds its
 // socket). Check occasionally; once fixed upstream, delete this func, its
-// alert in alert.go, and the KNOWN CC BUG bullet in the pull-handoff skill's
-// Etiquette section. Tracking:
+// alert in alert.go, and the KNOWN CC BUG bullet in the handoff skill's
+// references/push-and-spawn.md. Tracking:
 //
 //	https://github.com/anthropics/claude-code/issues/85497 (ours)
 //	dupes/related: #85412, #84945, #85160, #84894

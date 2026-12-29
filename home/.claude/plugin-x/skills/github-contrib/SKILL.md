@@ -8,6 +8,15 @@ description: Load BEFORE any `gh pr` / `gh issue` command, before writing a PR t
 conventions for pull requests and issues — the `gh` mechanics under the lanes in `x:cmt` and
 `x:crew-codie` (codie's assignment lands as a PR by default; dima's own lane is `main`).
 
+## first: whose repo is it
+
+`git remote get-url origin` answers it; each has its own doors.
+
+- **ours, frame and bytes** → the `x lane` verbs are the doors: `pr-open`, `review`, `land-on-main`. read § our repos
+- **someone else's**, a fork of theirs included → plain `git` and `gh` under dima's account, by their rules. no `x lane` verb, no review label, no app of ours exists there. read § someone else's repo
+- **ours, any other** (lookout, firelink, studio) → its own `AGENTS.md` says; no ci review lane there.
+- all follow § pull requests, § issues and § github api reads
+
 ## pull requests
 
 - titles follow the target repo's conventions — simple, clear; conventional-commit style where
@@ -27,20 +36,6 @@ conventions for pull requests and issues — the `gh` mechanics under the lanes 
   says «Listening», at each event and at exit 8, the timeout (an edited comment sends no event), then listen again.
   verify a bot finding against the source; fix real ones and CI breaks, dismiss false ones in writing.
   nothing new → stay quiet. stop when the bots are green on the head.
-- **the ci reviewer reads the diff and runs nothing** — no `node`, no tests. it finds reading bugs sixth sense misses; sixth sense stays the runtime check.
-- **the ci reviewer lands its verdict by editing its «working…» comment in place**: `x gh pr --since` times a comment by its last edit.
-- **reading a reviewer, measured 2026-09-11**: the ci reviewer posts to a different endpoint per
-  round — read all three (`issues/N/comments`, `pulls/N/reviews`, `pulls/N/comments`; `x gh pr <n>`
-  is the one read), never the workflow run (an `issue_comment` workflow runs on the default branch;
-  `gh run list --branch` never shows it).
-  an inline thread is answered only through `POST /pulls/{n}/comments/{id}/replies`; a
-  top-level comment does not count as a reply.
-- **the bytes review lane**: `gh pr edit <n> --add-label '🤖 review:requested'` starts the ci
-  reviewer on this head; `x lane land-on-main` needs its reviewer job finished on the head or an ancestor, no required check holds it.
-  `x lane review <pr>` names the judged commit and counts the rounds (one per pr, at «final»); past that cap, another round is dima's label. a round that posted nothing reads red and counts as none.
-  📌 a green round means a review ran; the findings live in its threads and comment — read those.
-- a claude-code-action pr that edits a workflow already on the default branch IS reviewed (#79, two rounds
-  with verdict lines); only a pr that edits `claude.yml` itself is unproven.
 - `performed_via_github_app` exists on issue comments only — absent on `pulls/N/comments` and
   `pulls/N/reviews`; identity of an inline thread comes from `user.login` + `user.type`.
 - a `gh api …/runs` waiter keys on `id > <last seen>`, never on `status == completed` with
@@ -52,6 +47,15 @@ conventions for pull requests and issues — the `gh` mechanics under the lanes 
 - **when main moves under an open pr, merge it into the branch within the hour** — github creates
   no `pull_request` run while a pr is CONFLICTING (no merge ref), and `gh pr checks` reads «no
   checks reported» as calm; a red run beats no run
+- a merged PR is the implementation record: keep no second checklist in the repo.
+- merge only per the disposition given (merge-when-green, or stop and report). none given →
+  report and ask.
+
+## our repos: frame and bytes
+
+- a pr opens with `x lane pr-open`, asks its ci review with `x lane review`, merges with `x lane land-on-main`; never the raw `gh` twin of one.
+- 📖 **before you request or read a ci review → read [references/review-lane.md](references/review-lane.md)**; `x gh pr <n>` is the one read, because reviews land in three places.
+- **a push's ci is waited for by `x lane push --wait-ci --apply`**, never `gh run watch`: github creates the run seconds after the push, and an early ask dies on a 404
 - **a merge that changes a `package.json` is followed, in the same turn, by `bun install` in the main
   checkout and a restart of every live dev server it feeds** (`launchctl kickstart -k gui/$(id -u)/<label>`) —
   vite keeps a failed resolution until it restarts — then `/run` on every app the merge touched.
@@ -61,40 +65,17 @@ conventions for pull requests and issues — the `gh` mechanics under the lanes 
 - **a push to main after a pr opened does not refresh that pr's base** — the diff keeps showing the
   coordinator's commits until `gh api -X PATCH repos/<o>/<r>/pulls/<n>
   -f base=main` nudges github to recompute; run it after every main push while a pr is open.
-- a merged PR is the implementation record: keep no second checklist in the repo.
-- merge only per the disposition given (merge-when-green, or stop and report). none given →
-  report and ask.
 
-## issues
+## someone else's repo
 
-- **before filing**: read the repo's issue templates and `CONTRIBUTING.md`, run
-  `gh label list`, search open issues for a dupe. dupe found → comment there instead.
-- **a claude-code bug reproduces in a bare cc first** (`rules/fleet-tooling.md` § a bare cc): it
-  still breaks there → file it with that repro; it doesn't → it is ours, fix it here.
-- **labels are mandatory** — pick from the repo's actual set, or say in the issue why none
-  fits. never file bare.
+- their `CONTRIBUTING.md` and pr template are read before the first commit, and win over our habits.
+- their reviewers and bots start by their own rules: there is no review for us to start. read what lands on the pr, answer in its thread, fix, push.
+- the merge is theirs; ours ends at a green pr with every comment answered.
 - on a repo we do not own, labels are the maintainers' to set: `gh issue edit --add-label`
   answers «failed to update» without saying why. name the labels you would pick in the body
   instead, and never report them as set.
-- fill the template's fields; a bug report carries repro steps and a version/environment block.
-- write it easy to read by a human and easy to resolve by an agent.
 
-## completion criterion
-
-done when the PR or issue is in the state the request named — labeled, templated, and you have
-said which state that is. a PR left open when the request said merge-when-green is not done,
-and neither is one merged when the request said report and ask.
-
-## github api reads
-
-- **a push's ci is waited for by `x lane push --wait-ci --apply`**, never `gh run watch`: github creates the run seconds after the push, and an early ask dies on a 404
-- **a file from another repo reads raw with one header** — `gh api -H "Accept: application/vnd.github.raw+json" repos/<o>/<r>/contents/<path>` prints the file itself, no base64 and no jq (proven on cli/cli's README); a dir still answers a json list
-- `gh api --paginate` emits one json array PER PAGE — `.[0]` reads the first 30 items and looks
-  complete; fold with `jq -s add`
-- a poller that seeds its window at «now» is blind to everything that made it worth starting —
-  seed two hours back
-
-## posting under dima's account outside our repos
+### posting under dima's account
 
 an issue, pr or comment on a repo we do not own, written by an agent and posted with dima's `gh`,
 ends with one footer line so the maintainer knows who typed it and that dima stands behind it:
@@ -106,3 +87,28 @@ written through `x:writing-for-humans` — load it before the first draft. the p
 impersonation, never silent. outside our repos, and in job work, the text
 names no fleet member: it says «the agent» or «a review». inside our own repos the app identities (`x-codie-cc`,
 `x-reviewer-cc`) do this job instead.
+
+## issues
+
+- **before filing**: read the repo's issue templates and `CONTRIBUTING.md`, run
+  `gh label list`, search open issues for a dupe. dupe found → comment there instead.
+- **a claude-code bug reproduces in a bare cc first** (`rules/fleet-tooling.md` § a bare cc): it
+  still breaks there → file it with that repro; it doesn't → it is ours, fix it here.
+- **labels are mandatory** — pick from the repo's actual set, or say in the issue why none
+  fits. never file bare.
+- fill the template's fields; a bug report carries repro steps and a version/environment block.
+- write it easy to read by a human and easy to resolve by an agent.
+
+## completion criterion
+
+done when the PR or issue is in the state the request named — labeled, templated, and you have
+said which state that is. a PR left open when the request said merge-when-green is not done,
+and neither is one merged when the request said report and ask.
+
+## github api reads
+
+- **a file from another repo reads raw with one header** — `gh api -H "Accept: application/vnd.github.raw+json" repos/<o>/<r>/contents/<path>` prints the file itself, no base64 and no jq (proven on cli/cli's README); a dir still answers a json list
+- `gh api --paginate` emits one json array PER PAGE — `.[0]` reads the first 30 items and looks
+  complete; fold with `jq -s add`
+- a poller that seeds its window at «now» is blind to everything that made it worth starting —
+  seed two hours back
