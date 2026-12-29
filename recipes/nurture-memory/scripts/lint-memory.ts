@@ -296,7 +296,26 @@ function lint(stagedFiles: string[]) {
 
     return [{ by: Buffer.byteLength(now) - Buffer.byteLength(was), file }];
   });
-  const net = grown.reduce((sum, row) => sum + row.by, 0);
+  // a memory file deleted or renamed away gives its bytes back; its row at HEAD says it was memory
+  const freed = (
+    git(
+      'diff',
+      '--cached',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=D',
+      '-z',
+      base,
+    ) ?? ''
+  )
+    .split('\0')
+    .filter((file) => before.has(file))
+    .reduce(
+      (sum, file) =>
+        sum + Buffer.byteLength(git('show', `${ base }:${ file }`) ?? ''),
+      0,
+    );
+  const net = grown.reduce((sum, row) => sum + row.by, 0) - freed;
   if (net > 0)
     for (const row of grown) {
       const reason = budgets.get(row.file)?.reason ?? '';

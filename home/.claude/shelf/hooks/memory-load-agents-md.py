@@ -82,7 +82,8 @@ for target in targets:
 
 state_dir = os.path.join(tempfile.gettempdir(), "cc-memory-load-agents-md")
 os.makedirs(state_dir, exist_ok=True)
-state = os.path.join(state_dir, event.get("session_id", "none"))
+# a subagent shares its parent's session id and none of its context, so its marks are its own
+state = os.path.join(state_dir, "-".join(filter(None, (event.get("session_id", "none"), event.get("agent_id")))))
 seen = set(open(state).read().split("\n")) if os.path.exists(state) else set()
 # the user memory is loaded already; frame's home/.claude/CLAUDE.md is that same file behind the symlink
 seen.add(os.path.realpath(os.path.join(home, ".claude", "CLAUDE.md")))
