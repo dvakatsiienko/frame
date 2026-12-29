@@ -88,6 +88,13 @@ Ticket: none
 - 2026-11-09 · wing 1's batch 19:00–22:19: FRM-551 three re-signs and the vm lane to #153, FRM-555, FRM-557, the gates catalog and two gate cuts · wishkeeper 12 min, 189k tokens, 17 findings: 3 high real (a ticked drift check dropped in prose, FRM-530's body stale before its close, the 19:35 «gba clean» wish never folded), 6 medium, 8 low
 - 2026-11-09 · main's late batch 22:36–22:58: tomorrow's herdr plan rewritten, the wing door on ListAgents, the herdr map folded · wishkeeper 3–7 min a read, 89k + 59k tokens, 10 + 8 findings: 3 high real (the boot recipe lacked --remote-control, the flyway and then the boot skill still started crow and helga --bg), 9 medium, 6 low · hit: a decision he made in chat reached the flyway but not the skill that runs first tomorrow
 - 2026-11-16 · main's batch 20:20–21:26: grill 4 landed (asks go up early), FRM-612 closed, the tails trued up 81 → 31, FRM-638 slice 1 to its review · wishkeeper 4 min, 93k tokens, 6 findings: 0 high, 4 medium real (a tail ticked while its gate was red, a promised tails list not sent, a W-id twice in PK-444, the rule line lost «a recommendation»), 2 low · acted: 3 fixed, 1 left (pocket notes are append-only)
+- 2026-12-29 13:49, main, medium · ~213k tokens · 1 high (real) · the rest not counted
+- 2026-12-29 14:18, main, the skills changed since, medium · ~103k tokens · 0 high, 3 medium · acted not counted
+- 2026-12-29 14:55, main, medium · ~227k tokens · 1 high (real) · the rest not counted
+- 2026-12-29 15:44, main, medium · ~77k tokens · 1 high · acted not counted
+- 2026-12-29 16:05, main, medium · ~121k tokens · 0 high, 5 medium · acted not counted
+- 2026-12-29 16:28, main, the evergreen report, medium · ~52k tokens · 1 high, 5 medium · 6 of 6 acted
+- 2026-12-29 17:06, main, a handoff draft, medium · ~66k tokens · 0 high, 8 medium · 8 of 8 acted
 
 ## verdict
 **2026-11-22 · adopted** (dima 14:17: «it passes»): 157 rounds 9 → 22 Nov, 123 with a real high (78 %), 15 with none, the kill rule (5 empty in a row) never fired; cost ~7.7 min and ~122k tokens a round, ~11 rounds a day; the trigger moves from a file counter to strategic points, PK-464

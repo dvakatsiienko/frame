@@ -74,7 +74,10 @@ function section(c: Case) {
     '',
     `- **what:** ${ c.what }`,
     ...contextKeys.map((k) => `- **${ k }:** ${ c.context[ k ] }`),
-    `- **his words:** ${ c.his_words.map((w) => `«${ w }»`).join(' · ') }`,
+    `- **his words:** ${ [ c.his_words ]
+      .flat()
+      .map((w) => `«${ w }»`)
+      .join(' · ') }`,
     `- **shape:** ${ c.shape }`,
     `- **fix:** ${ c.fix }`,
     `- **home:** ${ c.fix_home }`,
@@ -93,7 +96,7 @@ interface Case {
   tag:       string;
   what:      string;
   context:   Record<(typeof contextKeys)[ number ], string>;
-  his_words: string[];
+  his_words: string | string[];
   shape:     string;
   fix:       string;
   fix_home:  string;

@@ -345,4 +345,12 @@ PK-534:W188 (2026-12-29 17:04, dima): yes to the lighter bars with the same anim
 PK-534:W189 (2026-12-29 17:04, dima): skip publishing the evergreen page, I already saw the report.
 PK-534:W190 (2026-12-29 17:04, dima): yes, fix the designer's skill for Opus 5.6.
 PK-534:W191 (2026-12-29 16:55, dima): tell me the research results about Herdr and let's confer on them. Tell me when you'll be fully free of chores and tails, and whether any question needs me, so I go AFK and you start what requires it. Don't forget to wake vellum when we catch up with the 5-hour pace.
+PK-534:W192 (2026-12-29 16:05, dima): 🐞 orbit: with many asks it scrolls and the «orbit» header scrolls away. Make the header sticky, so only the list itself scrolls. Is it the same in antenna? ❓ Its header should be sticky too.
+PK-534:W193 (2026-12-29 16:09, dima): I go AFK in roughly 50 minutes: 20 to 40 minutes of cooking, then YouTube at the keyboard, then GTA IV. Plan the part that needs my AFK into the cooking.
+PK-534:W194 (2026-12-29 16:09, dima): I planned an app tour with you today, but started the chores and these checks instead, which I think were useful. Let's finish everything we started, all the system checkup parts.
+PK-534:W195 (2026-12-29 16:09, dima): I want your chores and tails fully solved, and ask me now about anything that needs me, so the lanes work without me until at least midnight.
+PK-534:W196 (2026-12-29 16:10, dima): go finish what is pending, and tell me what's next in your plan and what's unfinished. Did we solve all the system checkup parts we started? ❓
+PK-534:W197 (2026-12-29 16:14, dima): let's run evergreen now, after your chores are solved and before I go AFK. After evergreen I ask for a few more things, then AFK.
+PK-534:W198 (2026-12-29 17:06, dima): I don't see Apple Intelligence in the settings. Can you solve it yourself through agent-desktop? ❓ I assume it's stuck, or not turned on.
+PK-534:W199 (2026-12-29 17:07, dima): I go cook and turn AFK on now, so start everything that needs it, and if possible solve all of it until I return, in maybe 40 minutes. I write you from my phone before I touch the keyboard.
 <!-- SECTION:NOTES:END -->
