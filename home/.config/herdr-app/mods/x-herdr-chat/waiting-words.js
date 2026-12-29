@@ -6,6 +6,7 @@ import { withPaths } from './attach.js';
 import { createKeyedTurns } from './join-rows.js';
 import { hasTurn, JOIN_TAKE_MS, JOINED_FIRST, joinStatus } from './joins.js';
 import { keep, kept } from './kept-store.js';
+import { createRowEnds } from './row-ends.js';
 import { unloadedRowId } from './row-id.js';
 import { createRowModel, waitingRow } from './row-model.js';
 
@@ -29,10 +30,10 @@ const NOT_KEPT = 'not kept, still waiting here';
  * @property {boolean} [isShown] they stand in the transcript as his message
  */
 
-/** the words as their join row carries them @param {WaitingWords} words */
+/** the words as their join row carries them @param {Pick<WaitingWords, 'files' | 'said'>} words */
 const lineOf = ({ files, said }) => withPaths(said, files);
 
-/** the same words in the same thread @param {WaitingWords} a @param {WaitingWords} b */
+/** the same words in the same thread @param {Pick<WaitingWords, 'file' | 'files' | 'said'>} a @param {Pick<WaitingWords, 'file' | 'files' | 'said'>} b */
 const isTwin = (a, b) => a.file === b.file && lineOf(a) === lineOf(b);
 
 /**
@@ -88,6 +89,7 @@ export function createWaitingWords({
   linesOfHis,
   giveBack,
 }) {
+  const ends = createRowEnds(store);
   /** one step at a time in each join file, so its rows stand in his order */
   const turns = createKeyedTurns();
   /** since when the thread's state lists a row nowhere @type {Map<string, number>} */
@@ -121,9 +123,10 @@ export function createWaitingWords({
   /** @param {string} id @param {Partial<WaitingWords>} change */
   const change = (id, change) =>
     write(all().map((w) => (w.id === id ? { ...w, ...change } : w)));
-  /** @param {readonly WaitingWords[]} gone */
+  /** read, his again or dropped: their thread may still hand the rows back @param {readonly WaitingWords[]} gone */
   function drop(gone) {
     const ids = gone.map((w) => w.id);
+    ends.add(ids);
     write(all().filter((w) => !ids.includes(w.id)));
 
     for (const id of ids) {
@@ -153,17 +156,27 @@ export function createWaitingWords({
     return isBack;
   }
 
-  /** whether the transcript shows a turn got them; null when it could not be searched @param {WaitingWords} words */
-  async function wasHanded(words) {
+  /**
+   * the messages of his that show these words were handed over; null when the transcript could not be searched
+   * @param {Pick<WaitingWords, 'at' | 'file' | 'files' | 'said'>} words
+   */
+  async function timesHanded(words) {
     const line = lineOf(words).trim();
     const lines = await linesOfHis(words.file, searchOf(line), words.at);
     if (!lines) return null;
     // read as the chat reads them, so a peer's message or a summary that holds the words is no message of his
     const model = createRowModel();
     model.add(lines);
-    const handed = model.rows.filter(
+
+    return model.rows.filter(
       (row) => Date.parse(row.at ?? '') >= words.at && isHanded(row, line),
     ).length;
+  }
+
+  /** whether the transcript shows a turn got them; null when it could not be searched @param {WaitingWords} words */
+  async function wasHanded(words) {
+    const handed = await timesHanded(words);
+    if (handed === null) return null;
     // each message is one record's, the oldest first
     const at = all()
       .filter((w) => isTwin(w, words))
@@ -230,6 +243,24 @@ export function createWaitingWords({
 
       return isChanged;
     },
+    /** what is kept of a row its ended thread handed back @param {string} id @returns {import('./handed-back.js').HeldRow | null} */
+    heldRow(id) {
+      const words = find(id);
+
+      return words
+        ? {
+            files:   words.files,
+            forget:  () => drop([ words ]),
+            said:    words.said,
+            wasRead: async () => {
+              const isHad = await wasHanded(words);
+              if (isHad && find(id)) delivered(words);
+
+              return isHad;
+            },
+          }
+        : null;
+    },
     /** another thread is shown: what its state did not list says nothing of this one */
     forgetListing: () => unlisted.clear(),
     /**
@@ -275,6 +306,15 @@ export function createWaitingWords({
 
         return back([ words ], fileNow()) ? 'back' : 'held';
       });
+    },
+    /** whether a turn got the marked words of a quill, past the same words unloaded into the chat @param {import('./quill.js').Mark} mark */
+    async wasMarkHanded({ at, files = [], said, thread }) {
+      const words = { at, file: thread, files, said };
+      const handed = await timesHanded(words);
+
+      return handed === null
+        ? null
+        : handed > all().filter((w) => isTwin(w, words)).length;
     },
     /**
      * where a thread's words stand, by its state: joined ones leave the store; ones it lists nowhere for a minute, or

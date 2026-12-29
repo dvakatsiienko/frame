@@ -870,11 +870,14 @@ export function createThreadFeed(deps) {
   }
 
   return {
-    address: () => feed.address,
-    error:   () => feed.error,
-    file:    () => feed.file,
+    address:   () => feed.address,
+    error:     () => feed.error,
+    file:      () => feed.file,
     /** the transcript that holds a conversation's quill now: its Claude may have moved on by a /clear since @param {string} file */
-    fileNow: (file) => fileOf(holders.get(file) ?? '') ?? file,
+    fileNow:   (file) => fileOf(holders.get(file) ?? '') ?? file,
+    /** the transcript of a conversation the chat showed, by its session @param {string} sid */
+    fileOfSid: (sid) =>
+      [ ...holders.keys() ].find((f) => sidOf(f) === sid) ?? null,
     /**
      * the thread of the focused tab, read each draw; a switch looks its Claude up after the draw
      * @param {string | null} address @param {Context} cx @returns {boolean} whether the tab switched

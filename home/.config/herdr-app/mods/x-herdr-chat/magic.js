@@ -125,7 +125,17 @@ export function createMagic({ io, dir, quills, newId }) {
     forget(thread, id) {
       quills.apply(thread, { id, type: 'unmarked' });
     },
-    markOf: quills.markOf,
+    /**
+     * the mark whose row its ended thread handed back; its words never left that thread's quill
+     * @param {string} id @returns {Mark | null}
+     */
+    markById: quills.markById,
+    markOf:   quills.markOf,
+    /** a mark whose thread ended: `isMoved`, its words leave that quill, given to another or dropped @param {Mark} mark @param {boolean} isMoved */
+    handedBack(mark, isMoved) {
+      drop(mark);
+      if (isMoved) quills.apply(mark.thread, { said: mark.said, type: 'sent' });
+    },
     /**
      * before a push: words still marked to join leave the join file first, so they never go twice
      * @param {string} thread

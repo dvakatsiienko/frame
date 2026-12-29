@@ -358,11 +358,16 @@ regroomed 2026-11-18 to the new chat, after zoo's x-herdr-chatter retired (FRM-6
   - and his words, their 🍕 mark and his draft have one owner (`quill.js`) (FRM-628 step 88, his ✓ 12:39)
   - decision: a let-go after the disc starts sends nothing, a started hold he aborts being a changed mind (his o127 tick, 21:23)
   - decision: no Queued strip and no «Send now» over the quill (dima, 19:37: «queued messages go to a Queued section I don't want»)
-- ⬜ joins a thread never took come back to the quill when the thread ends
-  - given his words marked to join a thread's turn
-  - when the thread ends before any turn took them
-  - then they are back in the quill, in the order he sent them
-  - missing in the new chat: the stash writes them to `herdr-joins/back/<sid>.jsonl` and nothing in herdr reads it, so the hand-back is not wired (FRM-638 slice 12c round 1)
+- ⬜ words a thread never took come back when it ends (FRM-810)
+  - given notes, ⌥ + Enter words with their files, or words marked 🍕, waiting for a turn
+  - when the thread ends before any turn took them, or he runs /clear
+  - then they are in the quill that stands for that thread, below what he typed there, in the order he sent them, a note with the words it stood on; marked ones only lose their 🍕, they never left the quill
+  - and that quill is the thread's own once it is resumed, its next conversation's, or the one Claude's in its tab; a tab he is not on, or with no Claude in it, keeps them waiting until he opens it
+  - and with its tab gone a card over the quill says «‹name› ended, nobody read this:» and the first words, one thread at a time: «put in this quill» gives them whole to the thread he has open, «drop» ends them; no quill changes before a press
+  - and what the transcript shows a turn read never comes back, nor does a reaction; the rows of threads that ended before this landed are never shown nor touched
+  - and a reload, a held lock or a refused write at any step shows words twice at worst, never not at all
+  - draws x-mod-stash's `herdr-joins/back/<sid>.jsonl`; proof: x-herdr-chat/handed-back.test.ts
+  - not checked: the card in a window, with a real thread that ends
 - ⬜ a queued message comes back to the quill with its ↩️ (FRM-563)
   - given a thread mid-turn holds his queued messages
   - when dima clicks ↩️, beside its time, on one before it joins
