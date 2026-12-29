@@ -395,26 +395,19 @@ const isMade = (dir: string) => {
 };
 
 // a signal goes only where the session file, the program's start and its home all fit: a pid may be another program by now
-function checkProgram({ name = 'a thread', pid, procStart }: Session) {
+function isItsProgram({ pid, procStart = '' }: Session) {
   const started = run('ps', [ '-o', 'lstart=', '-p', String(pid) ], HOME, {
     // as claude writes it down
     env:     { LC_ALL: 'C', TZ: 'UTC' },
     timeout: ASK_MS,
-  })
-    .trim()
-    .replace(/ +/g, ' ');
-  if (
-    started !== procStart?.trim().replace(/ +/g, ' ') ||
-    envOf(pid, 'HOME') !== HOME
-  )
-    throw new Refusal(
-      `${ name }: program ${ pid } is not the one its session file names. close that thread by hand, then type the same command`,
-    );
+  });
+  const words = (text: string) => text.trim().replace(/ +/g, ' ');
+
+  return words(started) === words(procStart) && envOf(pid, 'HOME') === HOME;
 }
 
 function closeThread(state: State, session: Session, terminal: Terminal) {
   const { cwd, name = 'a thread', pid, sessionId: sid } = session;
-  checkProgram(session);
   const closed: Closed = {
     backBefore: linesOf(joinsOf(sid).back),
     cwd,
@@ -451,7 +444,8 @@ function closeThread(state: State, session: Session, terminal: Terminal) {
     return;
   }
   if (now && isAlive(pid)) {
-    checkProgram(now);
+    if (!isItsProgram(now))
+      throw new Error(`${ name }: program ${ pid } is another one by now`);
     process.kill(pid, 'SIGTERM');
   }
   if (!until(EXIT_MS, () => !isAlive(pid)))
@@ -541,6 +535,9 @@ async function closeThreads(state: State) {
 function workNow(session: Session, terminal?: Terminal) {
   if (!terminal) return 'runs outside herdr: close it';
   try {
+    if (!isItsProgram(session))
+      return 'has another home or start than its session file says: close it';
+
     return workOf(session, terminal.address);
   } catch {
     // it ended since the list, or herdr is slow: the next look decides

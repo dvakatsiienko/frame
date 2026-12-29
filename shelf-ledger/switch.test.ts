@@ -542,9 +542,11 @@ inTurn.each([
       w.put('status-codie', 'done');
       await w.until(() => w.session('codie').status === 'done');
       const { pid } = w.session('codie');
-      expect((await w.type()).last).toMatch(
-        /🔴 nothing moved: codie: program \d+ is not the one its session file names/,
+      expect((await w.type('--dry')).out).toMatch(
+        /codie: has another home or start than its session file says/,
       );
+      w.env.SHELF_LEDGER_WAIT_MS = '1000';
+      expect((await w.type()).last).toMatch(/🔴 nothing moved: still at work/);
       expect(isThere(pid)).toBe(true);
       expect(w.isWhole(false)).toEqual(whole(false));
     })(),
