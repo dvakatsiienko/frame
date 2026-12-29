@@ -51,3 +51,8 @@ one line per check per run: `YYYY-MM-DD · <id> · 🟢 | 🔴 <what> · fixed: 
 - 2026-11-24 · cli-purpose · 🟡 4 verbs at 0 calls in 14 days: lane unlock (an emergency tool, kept), gh repo-slug, events log, events day · asked: orbit
 - 2026-12-26 · after-macos-27.3.1 · 🟢 every launchd job, n8n, the five local servers, the Duet door, chord hearing, speak's grants, 1password, the go vm up since the 01:41 reboot; x-shelf-ledger-clean not loaded, never was (FRM-777) · —
 - 2026-12-26 · hook-health · 🟡 SessionStart:compact p95 2.4 s on 18 runs, PostToolUse:Edit p95 1.4 s on 10, no errors · —
+- 2026-12-29 · hook-health · 🔴 33 hook errors in a week, two causes: the memory hook died on the Trash folder, the repo's start hook was not found from a subfolder · fixed: both, each shown failing, then passing; two hooks over 1 s or cancelled, SessionStart:compact p95 3 s and UserPromptSubmit 3 cancelled, left
+- 2026-12-29 · boot-digest · 🟢 no FAIL, no ci red in 48 h, frame and bytes in sync, 3 wish-cover reds on finished drafts · —
+- 2026-12-29 · pocket · 🟢 5 tasks, all checks green · —
+- 2026-12-29 · go-vulns · 🟢 no vulnerabilities found · —
+- 2026-12-29 · beside the four · 🔴 the Mac has no Time Machine disk, so no backup of what git and iCloud don't hold · asked: orbit; `x verify red` died on a dead link in .scratch · fixed; 49 studio commits not on github · pushed; the background jobs run, 5 local servers answer
