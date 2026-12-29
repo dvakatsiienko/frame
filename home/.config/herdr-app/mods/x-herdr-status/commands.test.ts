@@ -79,7 +79,7 @@ test('⌘E toggles the deck and writes when', async () => {
 // FRM-819 (dima, 29 Dec 18:52): a terminal opened behind the chat took the keyboard unseen, and phases lost his thread
 test.each([
   [ 'the Chat view: nothing', () => views('chat'), 0 ],
-  [ 'the Terminal view: a split to the right', () => views('main'), 1 ],
+  [ 'the Terminal view: a split', () => views('main'), 1 ],
   [ 'no layout to read: a split', () => null, 1 ],
   [
     'a layout that throws: a split',
@@ -88,13 +88,18 @@ test.each([
     },
     1,
   ],
-])('⌘D over %s', async (_name, layout, splits) => {
+])('⌘D and ⇧⌘D over %s', async (_name, layout, splits) => {
   herdr.layout = layout;
-  herdr.commands.push('splitright');
+  herdr.commands.push('splitright', 'splitdown');
   takeCommands();
   await new Promise((done) => setTimeout(done, 0));
   expect(herdr.ran).toEqual(
-    Array(splits).fill([ 'pane.split', { direction: 'right' }]),
+    splits
+      ? [
+          [ 'pane.split', { direction: 'right' }],
+          [ 'pane.split', { direction: 'down' }],
+        ]
+      : [],
   );
   expect(herdr.wrote).toEqual([]);
 });

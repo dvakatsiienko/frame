@@ -17,7 +17,11 @@ async function isOverlayOpen() {
   }
 }
 
-/** the Chat view is the one shown; a view that can't be read is no Chat, so ⌘D still splits */
+/** ⌘D and ⇧⌘D, each with where the new terminal goes
+ * @type {Record<string, string>} */
+const SPLITS = { splitdown: 'down', splitright: 'right' };
+
+/** the Chat view is the one shown; a view that can't be read is no Chat, so the split keys still split */
 function isChatRead() {
   try {
     return isChatShown(layout());
@@ -50,9 +54,9 @@ export async function takeCommands() {
       openOverlay(settingsOverlay('general'));
     } else if (command === 'deck') {
       toggleDeck({ layout, run, setShared });
-    } else if (command === 'splitright' && !isChatRead()) {
-      // ⌘D over the Chat view would open a terminal unseen behind it and give it the keyboard (dima, 29 Dec 18:52)
-      run('pane.split', { direction: 'right' });
+    } else if (command in SPLITS && !isChatRead()) {
+      // over the Chat view it would open a terminal unseen behind it and give it the keyboard (dima, 29 Dec 18:52)
+      run('pane.split', { direction: SPLITS[ command ] });
     }
   }
 }
