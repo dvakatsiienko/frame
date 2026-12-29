@@ -1,0 +1,39 @@
+{
+  "$id": "crow-tips.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "~/.claude/shelf/herdr-state/crow/tips.json: crow's newest tips for dima, all of one day; written whole by crew-adviser's scripts/tips.ts, read by herdr's bottom bar and by x-mod-stash's deck. a reader drops a tip of a past day itself (FRM-809)",
+  "properties": {
+    "tips": {
+      "description": "newest first, three at most",
+      "items": {
+        "properties": {
+          "at": {
+            "description": "when her note was written, an ISO time",
+            "type": "string"
+          },
+          "id": {
+            "description": "her note's id, one a tip",
+            "type": "string"
+          },
+          "line": {
+            "description": "the tip's first whole sentence, never cut",
+            "type": "string"
+          },
+          "thread": {
+            "description": "the thread it is about, from the wake: `clio main`, `clio wing 2`, `tilde`",
+            "type": "string"
+          },
+          "tip": {
+            "description": "the whole tip in plain words, no markdown, a blank line between paragraphs",
+            "type": "string"
+          }
+        },
+        "required": ["at", "id", "line", "thread", "tip"],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": ["tips"],
+  "type": "object"
+}

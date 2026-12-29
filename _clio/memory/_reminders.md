@@ -12,13 +12,14 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
   - 🔬 a probe to run
 
 ⏰ 🦉 the freedom list's trial ends (`craft-pm`, «on trial until 5 Jan»): what i did alone, what he undid, keep or drop; the second reader's too (`habit-memory-edits`) — due: 2027-01-06
+⏰ 🦉 the weak-spot fixes' trial ends: count `optimize-log.md`'s «proven», his keep or drop — due: 2027-01-12
 ⏰ 🦉👁️ [herdr-app#942](https://github.com/herdrdev/herdr-app/issues/942) ships → FRM-699's wrapper `message-body.js` out — due: 2027-01-19
 ⏰ 🦉 n8n on npm gets security fixes alone, 3.x is Docker (his o11): does a move pay — due: 2027-01-05
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
-⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-21
+⏰ rerun `refresh-lint-format`: is `bun lint` worth it a month after its release? — due: 2027-01-21
 ⏰ 🦉 his track record, weekly, never dies: read the week by the head of `~/projects/lookout/track-record.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2026-12-30
 ⏰ 🦉 the 5.6 model refresh again, all lanes, 14 days in, at normal limits (dima, 29 Dec) — due: 2027-01-04
-⏰ the shelf's folder move, at a boot before the summons, or on a call: every thread stopped, me too, dima runs it (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
+⏰ the shelf's folder move, one command he types, every thread comes back by itself (FRM-777) — due: 2026-12-30
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-31
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-03
 ⏰ more autonomy for the fleet: pick the talk up again (FRM-644:W1268) — set 2026-12-21 · due: 2027-01-05
