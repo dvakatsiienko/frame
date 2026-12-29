@@ -12,7 +12,7 @@ import (
 func logOf(texts ...string) (log turnLog) {
 	for i, text := range texts {
 		by, words, _ := strings.Cut(text, ":")
-		session := map[string]string{"me": setterName(), "he": ""}[by]
+		session := map[string]string{"me": setterName(), "he": "", "she": "another"}[by]
 		if i > 0 {
 			log.Turns = log.turnsAfter(words, words, lineOwner{session, time.Now()})
 		}
@@ -64,9 +64,21 @@ func TestAWriteNamesWhatItTurnedBack(t *testing.T) {
 		{"a split undone, a word of it mine", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in"}, "one\n\nit rains. we stay home", "[{split somebody it rains.\n\nwe stay in it rains. we stay home}]"},
 		{"a join undone, a word of it mine", []string{"me:one\n\nit rains.\n\nwe stay in", "he:one\n\nit rains. we stay in"}, "one\n\nit rains.\n\nwe stay home", "[{split somebody it rains. we stay in it rains.\n\nwe stay home}]"},
 		{"both halves reworded", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in"}, "one\n\nit rains hard.\n\nwe stay home", "[]"},
-		{"a number, the first item new", []string{"me:one\n\n1. a\n2. b", "he:one\n\n4. a\n5. b"}, "one\n\n1. first\n2. b", "[{number somebody 5. b 2. b}]"},
+		{"a number, the first item new", []string{"me:one\n\n1. a\n2. b", "he:one\n\n4. a\n5. b"}, "one\n\n1. first\n2. b", "[{number somebody 4. a 1. first}]"},
 		{"a paragraph in a list, his number kept", []string{"me:one\n\n1. a\n2. b\n3. c", "he:one\n\n1. a\n2. b\n\nstop\n\n3. c"}, "one\n\n1. a\n2. b\n3. c", "[]"},
 		{"two lines he made equal", []string{"me:" + nine + "\n* call the school on Sunday at nine", "he:" + friday + "\n" + friday}, nine + "\n* call the school on Sunday at nine", "[{reworded somebody " + friday + " " + nine + "} {reworded somebody " + friday + " * call the school on Sunday at nine}]"},
+		{"a split undone, a half he reworded since", []string{"me:one\n\nit rains. we stay in", "he:one\n\nit rains.\n\nwe stay in", "he:one\n\nit rains.\n\nwe stay home"}, "one\n\nit rains. we stay in", "[{split somebody it rains.\n\nwe stay home it rains. we stay in}]"},
+		{"two lists he moved alike", []string{"me:1. a\n2. b\n\nstop\n\n1. c\n2. d", "he:4. a\n5. b\n\nstop\n\n4. c\n5. d"}, "1. a\n2. b\n\nstop\n\n1. c\n2. d", "[{number somebody 4. a 1. a} {number somebody 4. c 1. c}]"},
+		{"a list he moved, one inside it", []string{"me:1. a\n   1. deep\n2. b", "he:4. a\n   1. deep\n5. b"}, "1. a\n   1. deep\n2. b", "[{number somebody 4. a 1. a}]"},
+		{"a number, the paragraph above it gone", []string{"me:1. a\n2. b\n\nstop\n\n3. c", "he:1. a\n2. b\n\nstop\n\n5. c"}, "1. a\n2. b\n3. c", "[{number somebody 5. c 3. c}]"},
+		{"a number on a line I reword", []string{"me:1. a\n2. go to the shop today", "he:1. a\n7. go to the shop today"}, "1. a\n2. go to the shop now", "[{number somebody 7. go to the shop today 2. go to the shop now}]"},
+		{"a number, the line reworded since", []string{"me:1. a\n2. go to the shop today", "he:1. a\n7. go to the shop today", "me:1. a\n7. go to the shop now"}, "1. a\n2. go to the shop now", "[{number somebody 7. go to the shop now 2. go to the shop now}]"},
+		{"a break under a line I reword", []string{"me:go to the shop today\nand two", "he:go to the shop today\n\nand two"}, "go to the shop now\nand two", "[{break somebody go to the shop today\n\nand two go to the shop now\nand two}]"},
+		{"another session's word kept, his gone", []string{"me:one\n" + nine, "he:one\n" + friday, "she:one\n* call the school on Friday at ten"}, "one\n* call the school on Monday at ten", "[{reworded somebody " + friday + " * call the school on Monday at ten}]"},
+		{"his item, reworded by me since", []string{"me:1. a\n2. call the school on Monday at nine", "he:1. a\n2. call the school on Friday at nine", "me:1. a\n2. call the school on Friday at ten"}, "1. a\n2. call the school on Monday at ten", "[{reworded somebody 2. call the school on Friday at nine 2. call the school on Monday at ten}]"},
+		{"a line like his deleted one, of another id", []string{"me:one\n* FRM-12 waits on the review of dima\ntwo", "he:one\ntwo"}, "one\n* FRM-15 waits on the review of dima\ntwo", "[]"},
+		{"nearly his deleted line, over one like it", []string{"me:one\n" + nine + "\n" + friday, "he:one\n" + friday}, "one\n* call the school on Monday at ten", "[{deleted somebody  * call the school on Monday at ten}]"},
+		{"a rule he deleted, one of mine", []string{"me:one\n\n---\n\ntwo", "he:one\n\ntwo"}, "one\n\ntwo\n\n---\n\nthree", "[]"},
 	} {
 		if said := fmt.Sprint(logOf(c.texts...).turnedBack(strings.SplitN(c.texts[len(c.texts)-1], ":", 2)[1], c.sent)); said != c.want {
 			t.Errorf("%s: %q, want %q", c.name, said, c.want)
@@ -178,12 +190,13 @@ func TestAWriteSaysWhoseWordsOrThatItCouldNotLook(t *testing.T) {
 		t.Errorf("the answer names %s", said)
 	}
 	write(t, turns, "torn")
+	w.must()
 	write(t, w.cache(), "one\ncall mum\ntwo")
 	data, _ = w.must("--set", w.cache())["data"].(map[string]any)
 	if said := fmt.Sprint(data["turnedBackNotChecked"]); !strings.Contains(said, "does not read") || w.body() != "one\ncall mum\ntwo" {
 		t.Errorf("said %s, linear holds %q", said, w.body())
 	}
-	if log := read(t, turns); !strings.HasPrefix(log, `{"text":"one\ncall mum\ntwo"`) {
+	if log := read(t, turns); !strings.HasPrefix(log, `{"text":"one\ncall mum\ntwo"`) || strings.Contains(log, "unread") {
 		t.Errorf("the turns after it: %s", log)
 	}
 }

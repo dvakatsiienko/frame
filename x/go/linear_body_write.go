@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -103,7 +104,9 @@ func writeBody(r *Run, w bodyWrite) (writtenBody, error) {
 	var turned []turnedLine
 	log, turnsUnread := readTurnLog(w.id)
 	if log != nil {
-		turned = log.turnedBack(was, text)
+		if turned = log.turnedBack(was, text); log.Unread != "" {
+			turnsUnread = errors.New(log.Unread)
+		}
 	}
 	write := func(input map[string]any) (stamp string, err error) {
 		r.Wait("writing "+w.id+" as "+w.actor, func() { stamp, err = updateIssue(w.actor, w.id, held.ID, input) })
