@@ -84,6 +84,8 @@ opus 5.6 and sonnet 5.6, a week after release (dima's, 2026-12-29, folded):
 > «it is better to do a model refresh: we need the data about it. do it at least a week after a release, because before that there isn't enough evidence.»
 >
 > «do the refresh with full research lanes.»
+>
+> «one more research of the same kind a week later: the first 7 days after a release, the second 14 days after it, as a refresher, because new evidence appears in that time.»
 
 the tracker and the CTO hat (dima's, standing):
 > «optimize the fleet flow.»
@@ -110,7 +112,7 @@ half skipped, with the reason — the shared rule of `clio:shape-recipe`.
    - `rules/fleet-flow.md`, `rules/fleet-identity.md` — the crew list and who talks to whom; a role added or retired is his word first
    - raw research stays in `last/` until the next run's distill. done: every artifact touched, or named «unchanged» with the finding that left it so. (open)
 6. **re-size the grid**: the spawn base measured from our own sessions times the run's prices → the spawn-or-reuse grid in `x:crew-lead`. then read `x:crew-lead` against both docs line by line. done: the grid's numbers equal this run's base and prices, and no line disagrees with a doc — else go back to step 5. (template)
-7. **thin-data check**: a model in scope under ~4 weeks old, or a lane that found no independent measurement → a dated re-run **12 weeks** out in `_clio/memory/_reminders.md`. done: the reminder is written, or «no thin data». (script)
+7. **thin-data check**: a model in scope under ~4 weeks old, or a lane that found no independent measurement → a dated re-run in `_clio/memory/_reminders.md`: a new model 7 and 14 days after its release (dima, 2026-12-29), anything else **12 weeks** out. done: the reminder is written, or «no thin data». (script)
 8. **findings print** (below), then resolve with dima by outcome; noop is first-class. done: printed, each item verdicted. (open)
 9. **log** today's line in `log.md`. done: the line is there.
 

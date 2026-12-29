@@ -17,8 +17,7 @@ Store contract: the `clio:remind` skill. Both tiers die only when Dima drops the
 ⏰ 🧾 fop tax quarter: on the 26th of jan, apr, jul and oct, file the declaration in taxer by the 9th of the next month (a zero one with no income), then pay єп 5 % + вз 1 % within 10 days ([taxer events](https://taxer.ua/ru/my/events/current)); the timed ping is the global cloud scheduled task «🧾 tax ping» ([trig_017RFigMkKnNWsETd9of7UCJ](https://claude.ai/code/routines/trig_017RFigMkKnNWsETd9of7UCJ)), a push notification — set 2026-12-13 · due: 2027-01-26
 ⏰ rerun the `refresh-lint-format` recipe: is `bun lint` worth it a month after its release? — set 2026-12-21 · due: 2027-01-21
 ⏰ 🦉 his track record, weekly, never dies: read the week by the head of `~/projects/lookout/track-record.md`, add what passes, then set `due:` a week on (dima, 26 Dec: «regularly post there only when matters and not forget») — due: 2026-12-30
-⏰ 🦉 rerun the 5.6 model refresh: real usage — due: 2026-12-30
-⏰ 🦉 rerun it again, at normal limits — due: 2027-01-06
+⏰ 🦉 the 5.6 model refresh again, all lanes, 14 days in, at normal limits (dima, 29 Dec) — due: 2027-01-04
 ⏰ the shelf's folder move, at a boot before the summons, or on a call: every thread stopped, me too, dima runs it (FRM-777, `land-763.md` § 4); its branch made ready before — set 2026-12-23 · due: 2026-12-24
 ⏰ 🦉 do cc #100813 and #103696 still bite us? a fresh repro, or let them close — due: 2026-12-31
 ⏰ review the move to Bun with dima: numbers, any trouble (PK-502:W50) — set 2026-12-21 · due: 2027-01-03
