@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-28T23:32:48Z'
+updated_date: '2026-12-29T11:12:56Z'
 field_updated_at:
-  content: '2026-12-28T23:32:48.190Z'
+  content: '2026-12-29T11:12:56.727Z'
 labels:
   - s
 dependencies: []
@@ -187,4 +187,23 @@ PK-534:W72 (2026-12-29 00:17, dima): for tonight, tell me how much time the vell
 PK-534:W73 (2026-12-29 00:29, dima): the FL thread said it needs only a few hours to finish, so you can stop it once it's fully done. The important bit is the info: I want its report, so once it's done it reports and you relay it to me.
 PK-534:W74 (2026-12-29 01:31, dima): my AFK has the kind of behavior where it locks macOS, and FL needs it unlocked, so set it up in a way that FL has everything active and not blocked. I turn off my Alienware display because it makes too much light in my room. Will it be fine with the display manually turned off? ❓
 29 Dec 01:36: W74 answered: caffeinate -d -i holds the Mac awake, fine with the Alienware off; what locks it at his AFK was not found
+
+PK-534:W75 (2026-12-29 13:11, dima): all the check names are slightly off: most don't look like verbs, and some are very unclear. Log my feedback on each, then do one renaming sweep across all of them, so each name clearly says what the check does. Ideally the names are consistent and fit well next to each other. I like how you group them.
+PK-534:W76 (2026-12-29 13:11, dima): a check can run by section, not only one by one by cherry-picking: «is anything broken now» holds four checks, so the whole section runs at once, each section having a few branches. What do you think, can you shape the system checkup like this? ❓
+PK-534:W77 (2026-12-29 13:11, dima): we already have a bunch of checks, some of the not very useful ones can go away with time, and new ones can arrive, so we need a good structure here.
+PK-534:W78 (2026-12-29 13:11, dima): hook-health: cc-hook-healthcheck or healthcheck-cc-hook. I am not a fan of plurals, a singular name is clearer and it is still obvious what it does.
+PK-534:W79 (2026-12-29 13:11, dima): boot-digest: healthcheck-clio-boot, or healthcheck-clio-boot-digest? ❓
+PK-534:W80 (2026-12-29 13:11, dima): pocket: healthcheck-clio-pocket? ❓
+PK-534:W81 (2026-12-29 13:11, dima): go-vulns: is it about the Go language overall, for any Go program we write, or only for our x cli? How do we name it properly? ❓
+PK-534:W82 (2026-12-29 13:11, dima): evergreen: the name stays.
+PK-534:W83 (2026-12-29 13:11, dima): test-drives: not sure it is useful at all; do we have any issues with missed test drives? I think the habit works on your side. ❓
+PK-534:W84 (2026-12-29 13:11, dima): skill-shape: groom-skill-shape? ❓
+PK-534:W85 (2026-12-29 13:11, dima): memory-lint: groom-memory, or lint-skill, lint-memory, lint-naming-family-first? Ideas please. ❓
+PK-534:W86 (2026-12-29 13:11, dima): speed: I am not a fan of one-word names like this: they work only in a specific scope, and it is not clear to fresh eyes, like mine, what they do. How do we make the name slightly longer, but not too much, and clear? ❓
+PK-534:W87 (2026-12-29 13:11, dima): junk code: hunt-dead-weight-code? unused features: hunt-unused-feature? ❓
+PK-534:W88 (2026-12-29 13:11, dima): operator comms and nurture memory come from recipes, so I think they can stay as they are.
+PK-534:W89 (2026-12-29 13:11, dima): the full list should not carry the exact same prefix, that would be boring; common prefixes for related stuff, like healthcheck for one group, then a hunt-* group of activities that hunt for junk code, unused features or similar. Read my proposals and questions on all the lines and propose a good solid shape for the system checkup, like an activity list, easy to read, manage and understand.
+PK-534:W90 (2026-12-29 13:11, dima): run the section «is anything broken now» at a free minute.
+PK-534:W91 (2026-12-29 13:11, dima): yes, let's fix the names now (pocket, evergreen and boot-digest said the least to a newcomer).
+PK-534:W92 (2026-12-29 13:11, dima): we started a bunch of stuff in parallel, so let's go gradually: the next step is o7, then tell me everything gradually.
 <!-- SECTION:NOTES:END -->
