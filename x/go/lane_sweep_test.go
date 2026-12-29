@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -145,6 +146,13 @@ func TestDecampSweepTakesOnlyFinishedTreesAndNamesWhyEachOtherStays(t *testing.T
 	sessions := t.TempDir()
 	write(t, filepath.Join(sessions, "1.json"), `{"pid":`+livePid+`,"name":"⚡ 🔧 probe","sessionId":"s-live"}`)
 	env := []string{stubPackageManager(t), "X_SESSIONS=" + sessions, readsRealProcesses}
+	// a landing's plan asks each tree only until one reason holds it: it takes the same trees
+	whole, wholeErr := sweptTrees(main)
+	done, doneErr := newLaneReads(main).doneTrees(func(worktreeEntry) bool { return false })
+	goes := pathsOf(slices.DeleteFunc(whole, func(tree laneTree) bool { return tree.reason != "" }))
+	if wholeErr != nil || doneErr != nil || len(goes) < 5 || !slices.Equal(pathsOf(done), goes) {
+		t.Errorf("a landing's plan takes %v, the sweep %v; %v, %v", pathsOf(done), goes, doneErr, wholeErr)
+	}
 
 	got := xIn(t, main, env, "lane", "decamp", "--sweep", "--apply")
 
@@ -660,10 +668,10 @@ func TestTakeSweepKeepsABranchPushedToAfterThePlan(t *testing.T) {
 	if err != nil || len(taken.branches) != 3 || !strings.Contains(taken.branches[1].reason, "origin holds a commit main lacks") {
 		t.Errorf("want codie/b kept for the commit pushed since: %+v, %v", taken.branches, err)
 	}
-	if at, err := remoteBranch(main, "codie/b"); err != nil || at != pushed || !branchStands(main, "codie/b") {
+	if at, err := remoteBranch(main, "codie/b"); err != nil || at != pushed || !branchStands(main, "codie/b", originNow(main)) {
 		t.Errorf("origin's codie/b is at %q, %v, want %s", at, err, pushed)
 	}
-	if branchStands(main, "codie/a") {
+	if branchStands(main, "codie/a", originNow(main)) {
 		t.Error("codie/a had nothing new and must go")
 	}
 }

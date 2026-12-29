@@ -19,16 +19,36 @@ import (
 // the session registry names each session's pid; a file left by a dead pid says nothing, and the registry's cwd may be
 // where the session started, so the process's own cwd says where it sits. the session sitting in tree, named, or "";
 // no registry known, or a registry or a row that does not read, is unread, a stay reason, since what cannot be read says nothing (FRM-729 F)
-func liveSessionIn(tree string) (who, unread string) {
+func (read sessionsRead) in(tree string) (who, unread string) {
+	root := resolved(tree)
+	for _, session := range read.rows {
+		if slices.ContainsFunc(session.at, func(at string) bool { return isInTree(at, root) }) {
+			return session.who, ""
+		}
+	}
+	return "", read.unread
+}
+
+// every live session and the folders it may sit in
+type sessionsRead struct {
+	rows   []sessionRow
+	unread string
+}
+
+type sessionRow struct {
+	who string
+	at  []string
+}
+
+func liveSessions(sitting sittingRead) (read sessionsRead) {
 	dir := sessionsDir()
 	if dir == "" {
-		return "", "no session registry is known"
+		return sessionsRead{unread: "no session registry is known"}
 	}
 	if _, err := os.ReadDir(dir); err != nil {
-		return "", "the session registry did not read"
+		return sessionsRead{unread: "the session registry did not read"}
 	}
 	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	root := resolved(tree)
 	for _, file := range files {
 		var session struct {
 			Cwd  string `json:"cwd"`
@@ -46,7 +66,7 @@ func liveSessionIn(tree string) (who, unread string) {
 			session.Pid, _ = strconv.Atoi(strings.TrimSuffix(filepath.Base(file), ".json"))
 		}
 		if session.Pid <= 0 {
-			unread = "the session file " + filepath.Base(file) + " did not read"
+			read.unread = "the session file " + filepath.Base(file) + " did not read"
 			continue
 		}
 		if err := syscall.Kill(session.Pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
@@ -55,15 +75,21 @@ func liveSessionIn(tree string) (who, unread string) {
 		who := fmt.Sprintf("%s (pid %d)", cmp.Or(session.Name, session.ID, "unnamed"), session.Pid)
 		last, err := transcriptCwd(session.ID)
 		if err != nil {
-			unread = "the transcript of " + who + " did not read"
+			read.unread = "the transcript of " + who + " did not read"
 		}
-		for _, at := range []string{cmp.Or(processCwd(session.Pid), session.Cwd), last} {
-			if at != "" && isInTree(realPathOf(at), root) {
-				return who, ""
+		at := sitting.cwdOf(session.Pid)
+		if at == "" {
+			at = cmp.Or(processCwd(session.Pid), session.Cwd)
+		}
+		row := sessionRow{who: who}
+		for _, at := range []string{at, last} {
+			if at != "" {
+				row.at = append(row.at, realPathOf(at))
 			}
 		}
+		read.rows = append(read.rows, row)
 	}
-	return "", unread
+	return read
 }
 
 // a Bash cd moves no process (probed on a bare cc, 2026-11-05); cc stamps the cwd it carried on every transcript row, so the last row says where the session went

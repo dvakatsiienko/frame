@@ -31,26 +31,33 @@ const detachedFence = 48 * time.Hour
 // sweptTrees reads every tree under main's .claude/worktrees/; a wing's home (clio-wing-*) is never read. origin is fetched
 // first, since a tree is judged by origin/main: a failed fetch judges nothing
 func sweptTrees(main string) (trees []laneTree, err error) {
-	if ok(gitIn(main, "remote", "get-url", "origin")) {
-		if silence, isSilent := silentOrigins.Load(main); isSilent {
-			return nil, silence.(error)
-		}
-		if err := fetchWithin(main, fetchDeadline); err != nil {
-			silentOrigins.Store(main, err)
-			return nil, err
-		}
+	if err := originIsFetched(main); err != nil {
+		return nil, err
 	}
-	listed, err := treesOf(main)
+	reads := newLaneReads(main)
+	listed, err := reads.trees()
 	if err != nil {
 		return nil, err
 	}
-	sitting := processesSitting()
 	for _, e := range listed {
 		if isSwept(main, e) {
-			trees = append(trees, sweptTree(main, e, sitting))
+			trees = append(trees, reads.sweptTree(e))
 		}
 	}
 	return trees, nil
+}
+
+func originIsFetched(main string) error {
+	if ok(gitIn(main, "remote", "get-url", "origin")) {
+		if silence, isSilent := silentOrigins.Load(main); isSilent {
+			return silence.(error)
+		}
+		if err := fetchWithin(main, fetchDeadline); err != nil {
+			silentOrigins.Store(main, err)
+			return err
+		}
+	}
+	return nil
 }
 
 // the ssh key sits behind 1password, whose prompt nobody answers at 13:20
@@ -89,23 +96,23 @@ func sweptBranches(main string, trees []laneTree, isUnattended bool) (branches [
 	if err != nil {
 		return nil, err
 	}
-	origin := originHeads(main)
+	origin, reads := originHeads(main), newLaneReads(main)
 	for _, ref := range refs {
 		if slices.ContainsFunc(listed, func(e worktreeEntry) bool { return e.branch == ref && !isGoing(e.path) }) {
 			continue
 		}
-		branches = append(branches, sweptBranch(main, ref, isGoing, isUnattended, origin))
+		branches = append(branches, reads.sweptBranch(ref, isGoing, isUnattended, origin))
 	}
 	return branches, nil
 }
 
 // what a lane reset away goes with its branch only where somebody reads the line that names it: the daily run keeps the branch
-func sweptBranch(main, ref string, isGoing func(path string) bool, isUnattended bool, origin originRead) laneBranch {
+func (reads *laneReads) sweptBranch(ref string, isGoing func(path string) bool, isUnattended bool, origin originRead) laneBranch {
 	row := laneBranch{ref: ref}
-	if row.reason, row.tips = finishedBranchStay(asDima, main, ref, isGoing, origin); row.reason != "" {
+	if row.reason, row.tips = reads.finishedBranchStay(asDima, ref, isGoing, origin); row.reason != "" {
 		return row
 	}
-	row.away = resetAway(main, ref)
+	row.away = resetAway(reads.main, ref)
 	if isUnattended && row.away != "" {
 		row.reason = strings.TrimPrefix(strings.TrimPrefix(row.away, ", "), "with it ")
 	}
@@ -124,25 +131,18 @@ func isSwept(main string, e worktreeEntry) bool {
 
 // one tree by landed's own clean read, and by what only the sweep asks, since nobody named the tree to it: its work is on
 // main or in a merged pr, never only pushed; no process sits in it; no stash names its branch; its lane has begun; its age
-func sweptTree(main string, e worktreeEntry, sitting sittingRead) laneTree {
-	selves := []string{resolved(frameRoot())}
-	if cwd, err := top(); err == nil {
-		selves = append(selves, resolved(cwd))
-	}
-	fence := touchFence
-	if e.detached && !strings.HasPrefix(filepath.Base(e.path), "verify-") {
-		fence = detachedFence
-	}
-	reasons := []string{treeStayBy(e, main, selves, func() string { return unmergedStay(e.path, e.branch, main) })}
-	if who := sitting.in(e.path); who != "" && !strings.Contains(reasons[0], liveSessionStay) {
+func (reads *laneReads) sweptTree(e worktreeEntry) laneTree {
+	main := reads.main
+	reasons := []string{reads.treeStayBy(e, sweepSelves(), func() string { return unmergedStay(e.path, e.branch, main) })}
+	if who := reads.sitting().in(e.path); who != "" && !strings.Contains(reasons[0], liveSessionStay) {
 		reasons = append(reasons, who)
 	}
 	if e.branch != "" {
-		reasons = append(reasons, unendedBranchStay(main, e.branch))
+		reasons = append(reasons, reads.unendedBranchStay(e.branch))
 	}
 	reason := strings.Join(slices.DeleteFunc(reasons, func(why string) bool { return why == "" }), ", ")
 	if reason == "" {
-		reason = recentlyTouched(e.path, fence)
+		reason = recentlyTouched(e.path, fenceOf(e))
 	}
 	row := laneTree{path: e.path, branch: e.branch, reason: reason}
 	if row.reason == "" || strings.HasPrefix(row.reason, ignoredStay) {
@@ -152,6 +152,21 @@ func sweptTree(main string, e worktreeEntry, sitting sittingRead) laneTree {
 		row.isIgnoredAlone = row.reason == ignoredStay+strings.Join(read.held, ", ")
 	}
 	return row
+}
+
+func fenceOf(e worktreeEntry) time.Duration {
+	if e.detached && !strings.HasPrefix(filepath.Base(e.path), "verify-") {
+		return detachedFence
+	}
+	return touchFence
+}
+
+func sweepSelves() []string {
+	selves := []string{resolved(frameRoot())}
+	if cwd, err := top(); err == nil {
+		selves = append(selves, resolved(cwd))
+	}
+	return selves
 }
 
 // one line a tree or a branch: «<name> goes» or «<name> stays: <why>»
@@ -200,7 +215,7 @@ func takeSweep(main string, approved sweepRows, isUnattended bool) (taken sweepR
 	for _, tree := range trees {
 		row := tree
 		again := treeAgain(main, tree.path, func(e worktreeEntry) string {
-			row = sweptTree(main, e, processesSitting())
+			row = newLaneReads(main).sweptTree(e)
 			return row.reason
 		})
 		if row.reason = again(); row.reason == "" {
@@ -228,7 +243,7 @@ func takeSweep(main string, approved sweepRows, isUnattended bool) (taken sweepR
 		removed = row.path
 	}
 	for _, branch := range branches {
-		branch = sweptBranch(main, branch.ref, nil, isUnattended, originNow(main))
+		branch = newLaneReads(main).sweptBranch(branch.ref, nil, isUnattended, originNow(main))
 		if !ok(gitIn(main, "rev-parse", "--verify", "-q", "refs/heads/"+branch.ref)) {
 			continue
 		}
