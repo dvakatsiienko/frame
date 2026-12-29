@@ -1052,7 +1052,6 @@ function probeKey(
     run.isPicking = true;
     run.dialogFor = null;
   }
-  if (opts.verb === 'key' && opts.key === 'escape') run.isPicking = false;
   writeRun(run);
   const sent = spawnRun('osascript', [
     '-e',
@@ -1070,6 +1069,11 @@ function probeKey(
     writeRun(run);
   }
   if (sent.code !== 0) throw new Error(`the key was refused: ${ sent.out }`);
+  // an Esc that never left keeps the picker open over his tabs
+  if (opts.verb === 'key' && opts.key === 'escape') {
+    run.isPicking = false;
+    writeRun(run);
+  }
 
   return {
     ...(opts.verb === 'key' ? { key: opts.key } : { text: opts.text }),
