@@ -343,3 +343,4 @@ Ticket: none
 - 2026-12-29 18:32, main, since 14:53, medium · ~360k tokens · 0 high, 2 medium, 2 low · 2 of 2 acted: five trial rules whose count on 12 Jan nothing would raise, a table told as 158 rows that held 258
 - 2026-12-29 20:26, main, since 18:32, medium · ~211k tokens · 1 high (real), 2 medium, 1 low · 3 of 3 acted: a wisp dima was told is listed had no owner, «every app» that left out vellum, a closing word silent on the one device read that stays
 - 2026-12-29 21:34, main, since 20:26, medium · ~153k tokens · 0 high, 2 medium (both real), 2 low · 2 of 2 acted: a reply that named one cause where two short jumps had no key, a hub «dropped just before» that nobody measured
+- 2026-12-29 21:44, main, one pr before its merge (bytes#319, the CV's links and strip), medium · ~69k tokens · 0 high, 1 medium (real), 4 low · 5 of 5 sent back: a link's name glued to its address for a program that reads the page
