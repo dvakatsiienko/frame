@@ -7,25 +7,33 @@ import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   chmodSync,
+  closeSync,
+  constants,
   existsSync,
   globSync,
   mkdirSync,
+  openSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { hasMoved, HOME, onDisk } from './check.ts';
 import {
+  ASK_MS,
+  CLAUDE,
   DATA,
   isMoveOpen,
   type Job,
   living,
   load,
   move,
+  programs,
   Refusal,
   refuseMove,
+  refuseUndo,
   root,
   run,
   shelfJobs,
@@ -34,10 +42,14 @@ import {
 } from './move.ts';
 
 const isBack = process.argv.includes('--undo');
+const DONE = isBack ? 'the shelf is as it was' : 'the shelf has moved';
+const NOT_DONE = isBack ? 'not taken back' : 'nothing moved';
 const AGAIN = `bun ~/frame/shelf-ledger/switch.ts${ isBack ? ' --undo' : '' }`;
 // outside the shelf, so a run that died still knows whom it closed
 const STATE = join(DATA, 'switch.json');
 const LOG = join(DATA, 'switch.log');
+// one run at a time
+const LOCK = join(DATA, 'switch.lock');
 const GATES = join(DATA, 'threads');
 const minutes = (n: number) => n * 60_000;
 // the whole wait for the turns to end; the rehearsal sets a short one
@@ -47,6 +59,8 @@ const REST_MS = 3000;
 const EXIT_MS = 20_000;
 const BACK_MS = 90_000;
 const START_MS = 10_000;
+// the age past which a lock on a file of the shelf is a dead program's
+const LOCK_MS = 12_000;
 const HERDR_MS = 30_000;
 // a thread's program that watches and never ends is no work: it starts again with its thread
 const WATCHES =
@@ -59,8 +73,6 @@ const FROM_A_THREAD = [
   'CLAUDE_JOB_DIR',
   'SESSION_KIND',
 ];
-const ASK_AGAIN =
-  'you were closed for the shelf’s move while a question of yours to dima stood open, and it is gone from his screen. ask it again, the same words.';
 const GO_ON =
   'you were closed for the shelf’s move between two turns. go on where you stopped: start your watch scripts again, and send again any message of yours that failed.';
 
@@ -87,6 +99,9 @@ const say = (line: string) => {
 
 /* The threads */
 
+const ask = (cmd: string, ...args: string[]) =>
+  run(cmd, args, HOME, { timeout: ASK_MS });
+
 const isSwitch = (pid: number) =>
   spawnSync('ps', [ '-o', 'command=', '-p', String(pid) ], {
     encoding: 'utf8',
@@ -100,63 +115,86 @@ const isAlive = (pid: number) => {
     return false;
   }
 };
-const sessions = () =>
-  globSync('*.json', { cwd: join(HOME, '.claude/sessions') })
+function sessions() {
+  // a file a power loss left behind may name a program that is no thread
+  const claudes = new Set(
+    programs().flatMap(({ command, pid }) => (CLAUDE.test(command) ? pid : [])),
+  );
+
+  return globSync('*.json', { cwd: join(HOME, '.claude/sessions') })
     .flatMap(
       (file) => readJson<Session>(join(HOME, '.claude/sessions', file)) ?? [],
     )
-    .filter(({ pid }) => isAlive(pid));
+    .filter(({ pid }) => claudes.has(pid));
+}
 
-const terminalOf = (address: string) =>
-  JSON.parse(run('hc', [ 'get', address, '--json' ], HOME)) as Terminal;
 // herdr's terminals by the program each one runs
 function terminals() {
-  const { terminals: rows } = JSON.parse(run('hc', [ 'ls', '--json' ], HOME)) as {
+  const { terminals: rows } = JSON.parse(ask('hc', 'ls', '--json')) as {
     terminals: { address: string }[];
   };
 
   return new Map(
-    rows.map(({ address }) => {
-      const terminal = terminalOf(address);
+    rows.flatMap(({ address }) => {
+      try {
+        const terminal = JSON.parse(
+          ask('hc', 'get', address, '--json'),
+        ) as Terminal;
 
-      return [ terminal.pid, terminal ] as const;
+        return [ [ terminal.pid, terminal ] as const ];
+      } catch {
+        // it ended since the list
+        return [];
+      }
     }),
   );
 }
 
-// what a running program was given: ps prints it behind the command, a value up to the next NAME=
+// what a running program was given: ps prints it behind the command, a value up to the next NAME=. a brief may quote the
+// same name, so the last one counts
 function envOf(pid: number, name: string) {
-  const line = run('ps', [ '-Eww', '-o', 'command=', '-p', String(pid) ], HOME);
+  const line = ask('ps', '-Eww', '-o', 'command=', '-p', String(pid));
 
-  return new RegExp(` ${ name }=(.*?)(?= [A-Za-z_][A-Za-z_0-9]*=|\\s*$)`).exec(
-    line,
-  )?.[ 1 ];
+  return new RegExp(
+    `^.* ${ name }=(.*?)(?= [A-Za-z_][A-Za-z_0-9]*=|\\s*$)`,
+    's',
+  ).exec(line)?.[ 1 ];
 }
 
-// a thread's own shells that do work; the ones that only watch are left out
+// a thread's own shells. one only watches when its line names a watch and so does each program it runs now, or that sleeps
 function shellsOf(pid: number) {
-  const rows = run('ps', [ '-axww', '-o', 'ppid=,command=' ], HOME).split('\n');
+  const rows = programs();
 
   return rows
     .filter(
-      (row) =>
-        Number(/^\s*(\d+)/.exec(row)?.[ 1 ]) === pid &&
-        row.includes('/shell-snapshots/'),
+      ({ command, parent }) =>
+        parent === pid && command.includes('/shell-snapshots/'),
     )
-    .map((row) => ({ isWatch: WATCHES.test(row) }));
+    .map((shell) => ({
+      isWatch:
+        WATCHES.test(shell.command) &&
+        rows
+          .filter(({ parent }) => parent === shell.pid)
+          .every(
+            ({ command }) =>
+              WATCHES.test(command) || /^(\S*\/)?sleep /.test(command),
+          ),
+    }));
 }
 
-// a dialog on its screen waits for him: no work, but no thread comes back with it open
+// a dialog on its screen waits for him, in the middle of a turn, and would be gone with the thread
 const isAsking = ({ status = '' }: Session) =>
   [ 'blocked', 'needs_input', 'waiting' ].includes(status);
 
 // what he typed in a thread's box and did not send, between the screen's last two rules
 function unsentIn(address: string) {
-  const box = run('hc', [ 'read', address, '--lines', '0' ], HOME)
+  const box = ask('hc', 'read', address, '--lines', '0')
     .split(/^─.*$/m)
     .at(-2)
     ?.trim();
-  if (!box?.startsWith('❯') || !box.slice(1).trim()) return false;
+  if (!box?.slice(1).trim()) return false;
+  // a shell command, or a box that can't be read, is his
+  if (!box.startsWith('❯')) return true;
   // claude offers words of its own there, dim or grey, his stand in no colour; only the watched screen has the styles,
   // and it ends when the time is up
   const { stdout } = spawnSync('hc', [ 'attach', '--observe', address ], {
@@ -170,16 +208,21 @@ function unsentIn(address: string) {
 }
 
 // what keeps a thread open now, in words, or nothing. his words in its box would die with it, so they wait for him
-function workOf(session: Session, address?: string) {
+function workOf(session: Session, address: string) {
   const { pid, status, statusUpdatedAt = 0 } = session;
-  if (isAsking(session)) return null;
+  if (isAsking(session)) return 'asks you something: answer it';
   if (status !== 'idle' && status !== 'shell') return 'in a turn';
-  if (status === 'shell' && shellsOf(pid).some(({ isWatch }) => !isWatch))
+  const shells = shellsOf(pid);
+  // «shell» with no shell of its own: a helper of it still works
+  if (
+    shells.some(({ isWatch }) => !isWatch) ||
+    (status === 'shell' && !shells.length)
+  )
     return 'runs something in the background';
 
   if (Date.now() - statusUpdatedAt < REST_MS) return 'has just ended its turn';
 
-  return address && unsentIn(address)
+  return unsentIn(address)
     ? 'holds words you typed and did not send: send or clear them'
     : null;
 }
@@ -205,6 +248,7 @@ function writeGate({ flags, pid, role, sid }: Closed) {
     `HERDR_RESUME_FLAGS=${ flags }`,
     ...(role ? [ `HERDR_RESUME_ROLE=${ role }` ] : []),
   ].map(shellWord);
+  // its word stands before the flags: `--remote-control` takes what follows it as its name
   writeFileSync(
     gate(sid, 'sh'),
     `#!/bin/sh
@@ -213,7 +257,7 @@ printf '\\n  the shelf is moving. this thread comes back here by itself.\\n  if 
 until [ -e ${ shellWord(gate(sid, 'go')) } ] && ! ps -o command= -p ${ pid } | grep -q claude; do sleep 0.3; done
 mkdir ${ shellWord(gate(sid, 'lock')) } || exit 0
 [ -s ${ shellWord(gate(sid, 'line')) } ] && set -- "$(cat ${ shellWord(gate(sid, 'line')) })"
-exec env ${ FROM_A_THREAD.map((name) => `-u ${ name }`).join(' ') } ${ env.join(' ') } claude --resume ${ sid } ${ flags.split(' ').filter(Boolean).map(shellWord).join(' ') } "$@"
+exec env ${ FROM_A_THREAD.map((name) => `-u ${ name }`).join(' ') } ${ env.join(' ') } claude --resume ${ sid } "$@" ${ flags.split(' ').filter(Boolean).map(shellWord).join(' ') }
 `,
   );
   chmodSync(gate(sid, 'sh'), 0o755);
@@ -224,9 +268,10 @@ const clearGate = (sid: string) => {
       renameSync(gate(sid, end), `${ gate(sid, end) }.used`);
 };
 const isAtGate = (sid: string) =>
-  run('ps', [ '-axww', '-o', 'command=' ], HOME)
-    .split('\n')
-    .some((row) => row.startsWith('sh ') && row.includes(gate(sid, 'sh')));
+  programs().some(
+    ({ command }) =>
+      command.startsWith('sh ') && command.includes(gate(sid, 'sh')),
+  );
 
 // each terminal's tab in herdr's window: a terminal with these labels opens in that tab, so the tab keeps its place
 function tabsOf() {
@@ -254,23 +299,20 @@ function tabsOf() {
 
 // the shell that waits in the thread's tab for its word
 function openGate({ cwd, sid, tab }: Closed) {
-  const started = run(
+  const started = ask(
     'hc',
-    [
-      'run',
-      '--bg',
-      '--no-parent',
-      '--no-notify',
-      '--keep',
-      '--json',
-      ...labelArgs(tab, '--label'),
-      '--cwd',
-      cwd,
-      '--',
-      'sh',
-      gate(sid, 'sh'),
-    ],
-    HOME,
+    'run',
+    '--bg',
+    '--no-parent',
+    '--no-notify',
+    '--keep',
+    '--json',
+    ...labelArgs(tab, '--label'),
+    '--cwd',
+    cwd,
+    '--',
+    'sh',
+    gate(sid, 'sh'),
   );
   if (!until(EXIT_MS, () => isAtGate(sid)))
     throw new Error(`no shell waits for ${ sid }`);
@@ -309,12 +351,28 @@ function giveWordsBack({ backBefore, sid }: Closed) {
   const lines = linesOf(back);
   const given = lines.filter((line) => !backBefore.includes(line));
   if (!given.length) return;
-  writeLines(own, [ ...new Set([ ...given, ...linesOf(own) ]) ]);
+  const lock = `${ own }.lock`;
+  // herdr writes the file under the same lock; one this old is a dead program's
+  until(LOCK_MS, () => isMade(lock));
+  try {
+    writeLines(own, [ ...new Set([ ...given, ...linesOf(own) ]) ]);
+  } finally {
+    rmdirSync(lock);
+  }
   writeLines(
     back,
     lines.filter((line) => backBefore.includes(line)),
   );
 }
+const isMade = (dir: string) => {
+  try {
+    mkdirSync(dir);
+
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 function closeThread(state: State, session: Session, terminal: Terminal) {
   const { cwd, name = 'a thread', pid, sessionId: sid } = session;
@@ -334,18 +392,21 @@ function closeThread(state: State, session: Session, terminal: Terminal) {
           key.startsWith('herdr.'),
         ),
       ),
-    wasAsking: isAsking(session),
-    wasBusy:   state.busy.includes(sid) || shellsOf(pid).length > 0,
+    wasBusy: state.busy.includes(sid) || shellsOf(pid).length > 0,
   };
   clearGate(sid);
   writeGate(closed);
   state.closed = [ ...state.closed.filter((t) => t.sid !== sid), closed ];
   save(state);
   const address = openGate(closed);
+  const hasWords = isAlive(pid) && unsentIn(terminal.address);
   const now = sessions().find((s) => s.pid === pid);
-  // a message reached it meanwhile: its turn goes first
-  if (now && now.statusUpdatedAt !== session.statusUpdatedAt) {
-    run('hc', [ 'kill', address ], HOME);
+  // a message or his words reached it meanwhile, or its file can't be read this moment: the next look decides
+  if (
+    isAlive(pid) &&
+    (hasWords || now?.statusUpdatedAt !== session.statusUpdatedAt)
+  ) {
+    ask('hc', 'kill', address);
 
     return;
   }
@@ -354,7 +415,7 @@ function closeThread(state: State, session: Session, terminal: Terminal) {
     throw new Error(`${ name } did not close`);
   // what other programs know its terminal by
   const labels = labelArgs({ ...terminal.labels, ...closed.tab });
-  if (labels.length) run('hc', [ 'label', address, ...labels ], HOME);
+  if (labels.length) ask('hc', 'label', address, ...labels);
   say(`🟢 closed: ${ name }`);
 }
 
@@ -365,56 +426,89 @@ function until(ms: number, isDone: () => boolean) {
   return isDone();
 }
 
+// lets a Ctrl-C pressed meanwhile be heard
+async function heedStop() {
+  await Bun.sleep(1);
+  if (isStopAsked) throw new Refusal('you stopped it');
+}
+
+// what else may write the shelf and is no part of an open thread: a watch script in a Rex tab, a thread of another app
+function strangers(open: Session[]) {
+  const parentOf = new Map(
+    programs().map(({ parent, pid }) => [ pid, parent ] as const),
+  );
+  const ours = new Set(open.map(({ pid }) => pid));
+  const isOurs = (pid: number): boolean =>
+    pid > 1 && (ours.has(pid) || isOurs(parentOf.get(pid) ?? 0));
+
+  return living()
+    .filter(
+      ({ line, pid }) =>
+        !/^(herdr’s window|x at work)/.test(line) && !isOurs(pid),
+    )
+    .map(({ line }) => line);
+}
+
 // a turn that ends takes its thread's place in the line; whoever is left at the limit is named, and all come back
 async function closeThreads(state: State) {
   const end = Date.now() + WAIT_MS;
   let told = '';
 
   for (;;) {
+    await heedStop();
     const open = sessions();
-    const others = living().filter(
-      (line) => !/^(herdr’s window|x at work)/.test(line),
-    );
+    const others = strangers(open);
     if (!open.length && !others.length) return;
+    // a role or a thread may be new since the last look
+    state.records = recordsNow(state.records);
     const inHerdr = terminals();
     const lowest = Math.min(
       ...open.map((s) => rankOf(s.sessionId, state.records)),
     );
-    const works: string[] = [];
+    // nobody closes while one that this command can't close is there
+    const works = others.map((line) => `${ line }: close it`);
 
     for (const session of open) {
       const terminal = inHerdr.get(session.pid);
-      const work = terminal
-        ? workOf(session, terminal.address)
-        : 'runs outside herdr: close it';
+      const work = workNow(session, terminal);
       if (work) {
         works.push(`${ session.name ?? session.pid } (${ work })`);
         if (work === 'in a turn' && !state.busy.includes(session.sessionId))
           state.busy.push(session.sessionId);
       } else if (
         terminal &&
+        !others.length &&
+        isAlive(session.pid) &&
         rankOf(session.sessionId, state.records) === lowest
-      )
+      ) {
+        await heedStop();
         closeThread(state, session, terminal);
+      }
     }
-    if (!open.length) works.push(...others);
     const line = works.join(', ');
     if (line && line !== told) say(`⏳ waiting: ${ line }`);
     told = line || told;
-    if (isStopAsked) throw new Refusal('you stopped it');
     if (Date.now() > end)
       throw new Refusal(
         `still at work after ${ Math.round(WAIT_MS / 60_000) } min: ${ told }. let it finish or press Esc there, then type the same command`,
       );
-    // a pause that lets Ctrl-C be heard
     await Bun.sleep(500);
+  }
+}
+function workNow(session: Session, terminal?: Terminal) {
+  if (!terminal) return 'runs outside herdr: close it';
+  try {
+    return workOf(session, terminal.address);
+  } catch {
+    // it ended since the list, or herdr is slow: the next look decides
+    return isAlive(session.pid) ? 'does not answer' : null;
   }
 }
 
 /* Herdr's window */
 
 const herdrOpen = () =>
-  living().some((line) => line.startsWith('herdr’s window'));
+  living().some(({ line }) => line.startsWith('herdr’s window'));
 
 function closeHerdr() {
   if (!herdrOpen()) return;
@@ -426,7 +520,7 @@ function closeHerdr() {
 
 function openHerdr() {
   if (herdrOpen()) return;
-  run('open', [ '-a', 'Herdr' ], HOME);
+  ask('open', '-a', 'Herdr');
   if (
     !until(
       HERDR_MS,
@@ -441,10 +535,17 @@ function openHerdr() {
 
 const recordsAt = () => join(root, hasMoved() ? 'fleet' : '', 'threads.json');
 
+const recordsNow = (before: Row[]) => {
+  const now = readJson<{ threads: Row[] }>(recordsAt())?.threads ?? [];
+
+  return [
+    ...now,
+    ...before.filter((row) => !now.some((t) => t.sessionId === row.sessionId)),
+  ];
+};
+
 // the record of a thread's role and lane leaves with its process, so it is given back before the thread starts
 function giveRecordsBack(state: State) {
-  const path = recordsAt();
-  const store = readJson<{ threads: Row[] }>(path) ?? { threads: [] };
   const live = liveOf(state)();
   const closed = new Set(
     state.closed.flatMap(({ sid }) => (live.has(sid) ? [] : sid)),
@@ -457,21 +558,49 @@ function giveRecordsBack(state: State) {
       at: Date.now(),
     }));
   if (!rows.length) return;
-  const given = new Set(rows.map(({ sessionId }) => sessionId));
-  writeFileSync(
-    `${ path }.tmp`,
-    `${ JSON.stringify({ ...store, threads: [ ...store.threads.filter((t) => !given.has(t.sessionId)), ...rows ] }) }\n`,
-  );
-  renameSync(`${ path }.tmp`, path);
+  const path = recordsAt();
+  const lock = lockAsX(`${ path }.lock`);
+  try {
+    const store = readJson<{ threads: Row[] }>(path) ?? { threads: [] };
+    const given = new Set(rows.map(({ sessionId }) => sessionId));
+    writeFileSync(
+      `${ path }.tmp`,
+      `${ JSON.stringify({ ...store, threads: [ ...store.threads.filter((t) => !given.has(t.sessionId)), ...rows ] }) }\n`,
+    );
+    renameSync(`${ path }.tmp`, path);
+  } finally {
+    closeSync(lock);
+  }
+}
+
+// the lock x takes on the file, a flock: macOS gives it with the open, and it goes with the program
+function lockAsX(path: string) {
+  const O_EXLOCK = 0x20;
+  let lock = -1;
+  const isHeld = until(LOCK_MS, () => {
+    try {
+      lock = openSync(
+        path,
+        constants.O_RDWR | constants.O_CREAT | constants.O_NONBLOCK | O_EXLOCK,
+      );
+
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  if (!isHeld) throw new Error(`${ path } is held by another program`);
+
+  return lock;
 }
 
 // who of the closed runs: a thread just started may stand in no session file yet, or lose it for a while when several
 // start at once, so its program counts too
 const liveOf = (state: State) => () => {
   const files = new Set(sessions().map(({ sessionId }) => sessionId));
-  const rows = run('ps', [ '-axww', '-o', 'command=' ], HOME)
-    .split('\n')
-    .filter((row) => /^(\S*\/)?claude /.test(row));
+  const rows = programs().flatMap(({ command }) =>
+    /^(\S*\/)?claude /.test(command) ? command : [],
+  );
 
   return new Set(
     state.closed
@@ -496,23 +625,30 @@ function bringBack(state: State) {
   for (const { sid } of state.closed)
     if (live().has(sid)) writeFileSync(gate(sid, 'go'), '');
 
-  for (const thread of away()) {
-    giveWordsBack(thread);
-    // its shell was lost: a restart of the Mac, a tab closed by hand
-    if (!isAtGate(thread.sid)) {
-      clearGate(thread.sid);
-      openGate(thread);
-    }
-    if (thread.wasAsking) writeFileSync(gate(thread.sid, 'line'), ASK_AGAIN);
-    else if (thread.wasBusy && hasRole.has(thread.sid))
-      writeFileSync(gate(thread.sid, 'line'), GO_ON);
-    writeFileSync(gate(thread.sid, 'go'), '');
-    // one after the other: threads that start together strike each other out of the list of the living
-    until(START_MS, () => sessions().some((s) => s.sessionId === thread.sid));
-  }
-  until(BACK_MS, () => !away().length);
+  // one that fails never holds the ones behind it
+  const failed = new Map<string, string>();
 
-  return away();
+  for (const thread of away())
+    try {
+      giveWordsBack(thread);
+      // its shell was lost: a restart of the Mac, a tab closed by hand
+      if (!isAtGate(thread.sid)) {
+        clearGate(thread.sid);
+        openGate(thread);
+      }
+      if (thread.wasBusy && hasRole.has(thread.sid))
+        writeFileSync(gate(thread.sid, 'line'), GO_ON);
+      writeFileSync(gate(thread.sid, 'go'), '');
+      // one after the other: threads that start together strike each other out of the list of the living
+      until(START_MS, () => sessions().some((s) => s.sessionId === thread.sid));
+    } catch (error) {
+      failed.set(thread.sid, `: ${ (error as Error).message }`);
+    }
+  until(BACK_MS, () => away().every(({ sid }) => failed.has(sid)));
+
+  return away().map(
+    ({ name, sid }) => `${ name } did not come back${ failed.get(sid) ?? '' }`,
+  );
 }
 
 /* The whole way */
@@ -528,14 +664,13 @@ function reopen(state: State, isHalf = false) {
     () => giveRecordsBack(state),
     () => load(state.jobs),
     openHerdr,
+    () => wrong.push(...bringBack(state)),
   ])
     try {
       act();
     } catch (error) {
       wrong.push((error as Error).message);
     }
-  const missing = bringBack(state);
-  wrong.push(...missing.map(({ name }) => `${ name } did not come back`));
   if (!wrong.length && !isHalf)
     renameSync(STATE, join(DATA, 'switch.last.json'));
 
@@ -543,13 +678,18 @@ function reopen(state: State, isHalf = false) {
 }
 
 // what the check says of the shelf; the lines it said before the move are no news
-const checkLines = () => {
-  const { stdout } = spawnSync('bun', [ join(import.meta.dirname, 'check.ts') ], {
-    encoding: 'utf8',
-  });
+function checkLines() {
+  const { status, stderr, stdout } = spawnSync(
+    'bun',
+    [ join(import.meta.dirname, 'check.ts') ],
+    { encoding: 'utf8', timeout: HERDR_MS },
+  );
+  const red = stdout.split('\n').filter((line) => line.startsWith('🔴'));
+  if (status !== 0 && !red.length)
+    throw new Error(`the check itself failed: ${ stderr.trim().slice(0, 200) }`);
 
-  return stdout.split('\n').filter((line) => line && !line.startsWith('🟢'));
-};
+  return red;
+}
 
 // the push of the path commit would fail with every thread closed
 function refuseNoPush() {
@@ -574,7 +714,11 @@ function refuseNoPush() {
 function moveOnceStill() {
   for (let tries = 1; ; tries++) {
     if (!until(EXIT_MS, () => !living().length))
-      throw new Refusal(`still running: ${ living().join(', ') }`);
+      throw new Refusal(
+        `still running: ${ living()
+          .map(({ line }) => line)
+          .join(', ') }`,
+      );
     try {
       return move();
     } catch (error) {
@@ -584,71 +728,98 @@ function moveOnceStill() {
   }
 }
 
+// the run holds the lock till its end; one a dead run left is taken over
+function lockRun(isDry: boolean) {
+  mkdirSync(DATA, { recursive: true });
+  const holder = existsSync(LOCK) ? Number(readFileSync(LOCK, 'utf8')) : 0;
+  if (holder && isSwitch(holder))
+    throw new Refusal(`it runs already (${ holder })`);
+  if (isDry) return;
+  if (holder) renameSync(LOCK, `${ LOCK }.old`);
+  try {
+    writeFileSync(LOCK, String(process.pid), { flag: 'wx' });
+  } catch {
+    throw new Refusal('it was typed twice at once: the other run goes on');
+  }
+  process.on('exit', () => renameSync(LOCK, `${ LOCK }.old`));
+}
+
+// what stands in the way of the whole, before anyone is closed for it
+function refuseEarly() {
+  if (isBack) refuseUndo();
+  // a move a run left halfway is taken back below, once nobody writes the shelf
+  else if (!isMoveOpen()) refuseMove();
+  refuseNoPush();
+}
+
+function tellPlan() {
+  const open = sessions();
+  say(
+    `this closes ${ open.length } threads and herdr’s window, ${ isBack ? 'takes the move back' : 'moves the shelf' }, and brings them all back. a thread that asks you something or holds words you did not send waits for you`,
+  );
+  const inHerdr = terminals();
+
+  for (const session of open)
+    say(
+      `  ${ session.name ?? session.pid }: ${ workNow(session, inHerdr.get(session.pid)) ?? 'at rest' }`,
+    );
+
+  for (const line of strangers(open)) say(`  ${ line }: runs beside them`);
+}
+
+function undoOnceStill() {
+  until(EXIT_MS, () => !living().length);
+  undo();
+}
+
 async function switchShelf(isDry: boolean) {
   if (process.env.HC_TERMINAL_ID)
     throw new Refusal('type it in Rex: this tab is herdr’s, and herdr closes');
+  lockRun(isDry);
   const left = readJson<State>(STATE);
-  if (left && left.pid !== process.pid && isSwitch(left.pid))
-    throw new Refusal(`it runs already (${ left.pid })`);
   if (isBack && !left && !isMoveOpen())
     return 'done: there is no move to take back';
   if (!isBack && !left && hasMoved())
     return 'done: the shelf has moved already';
   if (left) say('an earlier run stopped here; this one goes on from it');
   if (left && isDry) return 'nothing done: --dry';
-  if (!isBack && left?.phase === 'moved') return ended(left);
-  // a move a run left halfway is taken back below, once nobody writes the shelf
-  if (!isBack && !isMoveOpen()) refuseMove();
-  refuseNoPush();
-  const jobs = left?.jobs.length ? left.jobs : shelfJobs();
-  const open = sessions();
-  say(
-    `this closes ${ open.length } threads and herdr’s window, ${ isBack ? 'takes the move back' : 'moves the shelf' }, and brings them all back. a thread that holds words you did not send waits for you`,
-  );
-
-  const inHerdr = terminals();
-
-  for (const session of open) {
-    const address = inHerdr.get(session.pid)?.address;
-    const work = isAsking(session)
-      ? 'asks you something: answer it first, or it asks again after'
-      : workOf(session, address);
-    say(
-      `  ${ session.name ?? session.pid }: ${ address ? (work ?? 'at rest') : 'runs outside herdr: close it' }`,
-    );
+  // the shelf stands where it should, some thread or herdr does not
+  if (left && (isBack ? !isMoveOpen() : left.phase === 'moved'))
+    return ended(left);
+  // threads an earlier run closed come back even when this one refuses, so it refuses further down
+  if (!left) {
+    refuseEarly();
+    tellPlan();
   }
   if (isDry) return 'nothing done: --dry';
 
-  const store = readJson<{ threads: Row[] }>(recordsAt());
   const state: State = {
     busy:    left?.busy ?? [],
     closed:  left?.closed ?? [],
-    jobs,
+    jobs:    left?.jobs.length ? left.jobs : shelfJobs(),
     phase:   'closing',
-    pid:     process.pid,
-    records: [
-      ...(store?.threads ?? []),
-      ...(left?.records ?? []).filter(
-        (row) => !store?.threads.some((t) => t.sessionId === row.sessionId),
-      ),
-    ],
+    records: recordsNow(left?.records ?? []),
   };
   save(state);
-  const before = checkLines();
   let undone = '';
   // the way back has begun: what it left halfway is for the next run
   let isHalfBack = false;
   try {
-    unload(jobs);
+    if (left) {
+      refuseEarly();
+      tellPlan();
+    }
+    unload(state.jobs);
     await closeThreads(state);
     closeHerdr();
+    await heedStop();
     if (isMoveOpen()) {
-      until(EXIT_MS, () => !living().length);
       isHalfBack = true;
-      undo();
+      undoOnceStill();
       isHalfBack = false;
     }
     if (!isBack) {
+      const before = checkLines();
       state.phase = 'moving';
       save(state);
       moveOnceStill();
@@ -658,41 +829,41 @@ async function switchShelf(isDry: boolean) {
       save(state);
     }
   } catch (error) {
-    undone = (error as Error).message;
-    say(`🔴 ${ undone }`);
-    undone = `${ isBack ? 'not taken back' : 'nothing moved' }: ${ undone }`;
-    try {
-      if (isMoveOpen() && (!isBack || isHalfBack)) undo();
-      isHalfBack = false;
-    } catch (error) {
-      isHalfBack = true;
-      // the threads and herdr still come back; the same command takes the move back first
-      undone = `stopped halfway: ${ (error as Error).message }. type the same command again`;
-      say(`🔴 ${ undone }`);
-    }
+    const why = oneLine(error);
+    say(`🔴 ${ why }`);
+    undone = `${ NOT_DONE }: ${ why }`;
+    // a refusal comes before the first change
+    if (isBack && error instanceof Refusal) isHalfBack = false;
+    if (isMoveOpen() && (!isBack || isHalfBack))
+      try {
+        undoOnceStill();
+        isHalfBack = false;
+        undone = `taken back, the shelf is as it was: ${ why }`;
+      } catch (error) {
+        isHalfBack = true;
+        // the threads and herdr still come back; the same command takes the move back first
+        undone = `stopped halfway: ${ why }; ${ oneLine(error) }. type the same command again`;
+        say(`🔴 ${ undone }`);
+      }
   }
   if (!undone) return ended(state);
   const wrong = reopen(state, isHalfBack);
 
   return [ undone, ...wrong ].join('. ');
 }
+const oneLine = (error: unknown) =>
+  (error as Error).message.replace(/\s*\n\s*/g, ' ');
 
 function ended(state: State) {
   const wrong = reopen(state);
-  const what = isBack ? 'the shelf is as it was' : 'the shelf has moved';
-  if (wrong.length)
-    return `${ what }, but ${ wrong.join('; ') }. type the same command again`;
 
-  const asking = state.closed.filter(({ wasAsking }) => wasAsking);
-
-  return [
-    `done: ${ what }, ${ state.closed.length } threads are back`,
-    ...asking.map(({ name }) => `${ name } asks you its question again`),
-  ].join('. ');
+  return wrong.length
+    ? `${ DONE }, but ${ wrong.join('; ') }. type the same command again`
+    : `done: ${ DONE }, ${ state.closed.length } threads are back`;
 }
 
 if (import.meta.main) {
-  // his hand ends the wait, never a step halfway; a closed Rex tab ends nothing
+  // his hand ends the wait, never a step halfway; a closed Rex tab ends nothing: what a step runs stands in a group of its own
   process.on('SIGINT', () => {
     isStopAsked = true;
   });
@@ -702,7 +873,8 @@ if (import.meta.main) {
   try {
     last = await switchShelf(process.argv.includes('--dry'));
   } catch (error) {
-    last = `${ isBack ? 'not taken back' : 'nothing moved' }: ${ (error as Error).message }`;
+    const what = isBack === hasMoved() ? `${ NOT_DONE }:` : `${ DONE }, but`;
+    last = `${ what } ${ oneLine(error) }`;
   }
   const isDone = last.startsWith('done') || last.startsWith('nothing done');
   say(`${ isDone ? '🟢' : '🔴' } ${ last }`);
@@ -746,7 +918,6 @@ type Closed = {
   role:       string;
   sid:        string;
   tab:        Record<string, string>;
-  wasAsking:  boolean;
   // it was in a turn when the switch began, or a watch script of its ended with it
   wasBusy:    boolean;
 };
@@ -755,6 +926,5 @@ type State = {
   closed:  Closed[];
   jobs:    Job[];
   phase:   'closing' | 'moved' | 'moving';
-  pid:     number;
   records: Row[];
 };

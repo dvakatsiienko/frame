@@ -2,8 +2,12 @@
 // move.ts [--apply | --undo] — gives each entry of the shelf its next home by table.ts, brings the commit with the new paths
 // into the live checkout, and back. bare, it lists. from a plain terminal, after a halt: it refuses while anything that could
 // still write the shelf lives. `--undo` works from any step a run stopped at, on the shelf as it stands, never from the copy
-import { spawnSync } from 'node:child_process';
 import {
+  spawnSync,
+  type SpawnSyncOptionsWithStringEncoding,
+} from 'node:child_process';
+import {
+  chmodSync,
   copyFileSync,
   existsSync,
   globSync,
@@ -16,6 +20,7 @@ import {
   realpathSync,
   renameSync,
   rmdirSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -59,19 +64,31 @@ const made = SHELF_FOLDERS.map(({ name }) => name).filter(
 
 export class Refusal extends Error {}
 
+// a push runs the suites it still owes; past this it hangs
+const STEP_MS = 15 * 60_000;
+// a question to herdr or ps that takes longer hangs
+export const ASK_MS = 20_000;
+
 export function run(
   cmd: string,
   args: string[],
   cwd = FRAME,
-  { env = {}, input }: { env?: Record<string, string>; input?: string } = {},
+  {
+    env = {},
+    input,
+    timeout = STEP_MS,
+  }: { env?: Record<string, string>; input?: string; timeout?: number } = {},
 ) {
   const done = spawnSync(cmd, args, {
     cwd,
+    // a process group of its own: Ctrl-C or a closed tab never cuts a step halfway
+    detached:  true,
     encoding:  'utf8',
     env:       { ...process.env, ...env },
     input,
     maxBuffer: 1 << 28,
-  });
+    timeout,
+  } as SpawnSyncOptionsWithStringEncoding);
   if (done.status !== 0)
     throw new Error(
       `${ [ cmd, ...args ].join(' ') }: ${ (done.stderr || done.stdout || String(done.error ?? '')).trim() }`,
@@ -83,43 +100,76 @@ const git = (...args: string[]) => run('git', args);
 
 /* What still lives */
 
+// one look at the programs serves whoever asks in the same moment
+const LOOK_MS = 100;
+let look: { at: number; rows: Program[] } = { at: 0, rows: [] };
+export function programs() {
+  if (Date.now() - look.at < LOOK_MS) return look.rows;
+  const rows = run('ps', [ '-axww', '-o', 'pid=,ppid=,command=' ], HOME, {
+    timeout: ASK_MS,
+  })
+    .split('\n')
+    .flatMap((line) => {
+      const [ , pid, parent, command = '' ] =
+        /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line) ?? [];
+
+      return pid ? [{ command, parent: Number(parent), pid: Number(pid) }] : [];
+    });
+  if (!rows.length) throw new Error('ps named no program');
+  look = { at: Date.now(), rows };
+
+  return rows;
+}
+
+export const CLAUDE = /(^|\/)claude( |$)|\/claude\/versions\//;
+
 // each program that may write the shelf, by the name a person knows it by
 export function living() {
   const names = new Map(
-    globSync('*.json', { cwd: join(HOME, '.claude/sessions') }).map((file) => {
-      const { name, pid } = JSON.parse(
-        readFileSync(join(HOME, '.claude/sessions', file), 'utf8'),
-      ) as { name?: string; pid: number };
+    globSync('*.json', { cwd: join(HOME, '.claude/sessions') }).flatMap(
+      (file) => {
+        try {
+          const { name, pid } = JSON.parse(
+            readFileSync(join(HOME, '.claude/sessions', file), 'utf8'),
+          ) as { name?: string; pid: number };
 
-      return [ pid, name ] as const;
-    }),
+          return [ [ pid, name ] as const ];
+        } catch {
+          // gone or half written this moment: ps names the program all the same
+          return [];
+        }
+      },
+    ),
   );
-  const rows = run('ps', [ '-axww', '-o', 'pid=,command=' ])
-    .split('\n')
-    .flatMap((line) => {
-      const [ , pid, command = '' ] = /^\s*(\d+)\s+(.*)$/.exec(line) ?? [];
 
-      return pid ? [{ command, pid: Number(pid) }] : [];
-    });
-  if (!rows.length) throw new Error('ps named no program');
-
-  return rows.flatMap(({ command, pid }) => {
+  return programs().flatMap(({ command, pid }) => {
     // the thread this runs in counts too: it would be moving its own files
-    if (/(^|\/)claude( |$)|\/claude\/versions\//.test(command))
+    if (CLAUDE.test(command))
       return [
-        `the thread ${ names.get(pid) ?? / -n (.+?)(?= --| \/|$)/.exec(command)?.[ 1 ] ?? 'with no name' } (${ pid })`,
+        {
+          line: `the thread ${ names.get(pid) ?? / -n (.+?)(?= --| \/|$)/.exec(command)?.[ 1 ] ?? 'with no name' } (${ pid })`,
+          pid,
+        },
       ];
     if (/^\/.*\/Herdr\.app\/Contents\/MacOS\/Herdr( |$)/.test(command))
-      return [ `herdr’s window (${ pid }): close it` ];
+      return [{ line: `herdr’s window (${ pid }): close it`, pid }];
     if (/\/x\/go\/bin\/x(-pushed)?( |$)/.test(command))
       return [
-        `x at work (${ pid }): ${ command.replace(/^\S+\//, '').slice(0, 80) }`,
+        {
+          line: `x at work (${ pid }): ${ command.replace(/^\S+\//, '').slice(0, 80) }`,
+          pid,
+        },
       ];
     const watch = /[\w-]*watch[\w-]*\.(sh|ts|py)\b/.exec(command)?.[ 0 ];
-    if (watch) return [ `the watch script ${ watch } (${ pid })` ];
+    if (watch) return [{ line: `the watch script ${ watch } (${ pid })`, pid }];
 
     return /\.claude\/shelf\//.test(command)
-      ? [ `a program on the shelf (${ pid }): ${ command.slice(0, 80) }` ]
+      ? [
+          {
+            line: `a program on the shelf (${ pid }): ${ command.slice(0, 80) }`,
+            pid,
+          },
+        ]
       : [];
   });
 }
@@ -569,7 +619,11 @@ function commitTree(
     copyFileSync(join(FRAME, path), backup);
     const text = isData(path) ? null : unsavedOn(tree, path);
     const merged = text === null ? undefined : `${ backup }.merged`;
-    if (merged) writeFileSync(merged, text ?? '');
+    if (merged) {
+      writeFileSync(merged, text ?? '');
+      // a script stays one
+      chmodSync(merged, statSync(join(FRAME, path)).mode);
+    }
 
     return {
       backup,
@@ -585,16 +639,7 @@ function commitTree(
   try {
     if (paths.length)
       git('restore', '--staged', '--worktree', '--source=HEAD', '--', ...paths);
-    // in a process group of its own: Ctrl-C never leaves half of the files changed
-    run('perl', [
-      '-e',
-      'setpgrp(0, 0); exec @ARGV',
-      'git',
-      'merge',
-      '--ff-only',
-      '--quiet',
-      sha,
-    ]);
+    git('merge', '--ff-only', '--quiet', sha);
   } finally {
     finishLanding(state);
   }
@@ -640,7 +685,9 @@ function refresh() {
 
 const save = (state: State) => {
   mkdirSync(DATA, { recursive: true });
-  writeFileSync(STATE, `${ JSON.stringify(state, null, 2) }\n`);
+  // whole or not at all: it alone knows the way back
+  writeFileSync(`${ STATE }.tmp`, `${ JSON.stringify(state, null, 2) }\n`);
+  renameSync(`${ STATE }.tmp`, STATE);
 };
 const step = <T>(what: string, act: () => T) => {
   const done = act();
@@ -674,7 +721,7 @@ function refuseLiving() {
   const alive = living();
   if (alive.length)
     throw new Refusal(
-      `still running:\n${ alive.map((line) => `  ${ line }`).join('\n') }`,
+      `still running:\n${ alive.map(({ line }) => `  ${ line }`).join('\n') }`,
     );
 }
 
@@ -715,7 +762,14 @@ export function move() {
     refresh,
   );
   step('the jobs run again', () => load(state.jobs));
-  console.log('the shelf has moved. start herdr');
+}
+
+// what would stop the way back, read before anything is closed for it
+export function refuseUndo() {
+  if (!existsSync(STATE)) throw new Refusal('no move to take back');
+  refuseOffMain();
+  const { landing, sha } = JSON.parse(readFileSync(STATE, 'utf8')) as State;
+  if (sha && !landing && isOnMain(sha)) refuseUnsaved(treeWithout(sha).tree);
 }
 
 export function undo() {
@@ -786,11 +840,13 @@ export function undo() {
 
 if (import.meta.main) {
   const [ flag ] = process.argv.slice(2);
-  // Ctrl-C ends the program a step runs, so the step fails and says the way back; this one never dies between two files
+  // it never dies between two files
   process.on('SIGINT', () => {});
   try {
-    if (flag === '--apply') move();
-    else if (flag === '--undo') undo();
+    if (flag === '--apply') {
+      move();
+      console.log('the shelf has moved. start herdr');
+    } else if (flag === '--undo') undo();
     else {
       for (const name of readdirSync(root))
         console.log(
@@ -816,6 +872,7 @@ if (import.meta.main) {
 
 type Blob = { mode: string; oid: string };
 type Clash = { 1?: Blob; 2?: Blob; 3?: Blob };
+type Program = { command: string; parent: number; pid: number };
 export type Job = { label: string; plist: string };
 // `sha`: the commit with the new paths. `landing`: a commit on its way to main, and the unsaved lines that wait for it
 type State = {

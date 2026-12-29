@@ -62,7 +62,7 @@ const running = (...commands: string[]) =>
   fake(
     'ps',
     [ 'launchd', ...commands ]
-      .map((command, i) => `echo "  ${ i + 1 } ${ command }"`)
+      .map((command, i) => `echo "  ${ i + 1 } 0 ${ command }"`)
       .join('\n'),
   );
 const move = (...args: string[]) => {
@@ -336,19 +336,23 @@ test('a run that stopped is taken back before another starts, so its jobs are no
 });
 
 test('unsaved lines outlive a run killed while its commit lands, on the way there and back', () => {
-  const real = spawnSync('bash', [ '-c', 'command -v perl' ], {
+  const real = spawnSync('bash', [ '-c', 'command -v git' ], {
     encoding: 'utf8',
     timeout:  10_000,
   }).stdout.trim();
   // the whole run dies: before the merge, then after it
-  const dies = (body: string) => fake('perl', `${ body }\nkill -9 $PPID`);
+  const dies = (body: string) =>
+    fake(
+      'git',
+      `[ "$1" = merge ] || exec ${ real } "$@"; ${ body }\nkill -9 $PPID`,
+    );
   const log = () => `${ SHELF }/comms-log.jsonl`;
   appendFileSync(at(log()), 'case 2\n');
   const before = files();
   dies('');
   expect(move('--apply').code).not.toBe(0);
   expect(read(log())).toBe('case 1\n');
-  fake('perl', `exec ${ real } "$@"`);
+  fake('git', `exec ${ real } "$@"`);
   expect(move('--undo').out).toMatch(/as it was/);
   expect(files()).toEqual(before);
 
@@ -356,7 +360,7 @@ test('unsaved lines outlive a run killed while its commit lands, on the way ther
   dies(`${ real } "$@"`);
   move('--undo');
   expect(read(log())).toBe('case 1\n');
-  fake('perl', `exec ${ real } "$@"`);
+  fake('git', `exec ${ real } "$@"`);
   expect(move('--undo').out).toMatch(/as it was/);
   expect(files()).toEqual(before);
   expect(git('log', '--format=%s').match(/taken back/g)).toHaveLength(1);
