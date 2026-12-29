@@ -117,17 +117,17 @@ export function trackedFiles(root: string, ...patterns: string[]) {
   return listed.stdout.split('\n').filter(Boolean);
 }
 
-// a test file whose programs outlive it in every way we know, each calling one made-up name over and over. two folders hold that
+// a test file whose programs outlive it, for a minute at most, in every way we know, each calling one made-up name over and over. two folders hold that
 // name: the stand-in inside the run's temp folder, and one that plays the Mac's own and writes down each call
 const CALLED = 'ftr-made-up-command';
 // bash 3.2 knows no $BASHPID
-const OWN_PID = "/bin/sh -c 'echo $PPID'";
-const LOOP = `${ OWN_PID } >> $PIDS; while :; do ${ CALLED }; /bin/sleep 0.05; done`;
+const OWN_PID = `/bin/sh -c 'echo "$NAME $PPID"' >> $PIDS`;
+const LOOP = `${ OWN_PID }; for ((n = 0; n < 1200; n++)); do ${ CALLED }; /bin/sleep 0.05; done`;
 export const STRAYS = {
   'ignores TERM':            `trap '' TERM HUP INT; ${ LOOP }`,
   'in a session of its own': LOOP,
   'its parent ended':        `( ${ LOOP } ) & exit`,
-  'starts others':           `${ OWN_PID } >> $PIDS; while :; do ( ${ OWN_PID } >> $PIDS; for i in 1 2 3 4 5 6 7 8; do ${ CALLED }; /bin/sleep 0.05; done ) & /bin/sleep 0.1; done`,
+  'starts others':           `${ OWN_PID }; for ((n = 0; n < 600; n++)); do ( ${ OWN_PID }; for i in 1 2 3 4 5 6 7 8; do ${ CALLED }; /bin/sleep 0.05; done ) & /bin/sleep 0.1; done`,
 };
 export function strayFixture() {
   const mac = mkdtempSync(join(tmpdir(), 'stray-mac-'));
@@ -138,14 +138,23 @@ export function strayFixture() {
   });
   const read = () =>
     existsSync(pids)
-      ? readFileSync(pids, 'utf8').split('\n').filter(Boolean).map(Number)
+      ? readFileSync(pids, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => ({
+            name: line.replace(/ \d+$/, ''),
+            pid:  Number(line.split(' ').at(-1)),
+          }))
       : [];
+  const started = () => new Set(read().map(({ name }) => name)).size;
   const alive = () =>
-    read().filter((pid) => {
+    read().flatMap(({ pid }) => {
       try {
-        return process.kill(pid, 0);
+        process.kill(pid, 0);
+
+        return pid;
       } catch {
-        return false;
+        return [];
       }
     });
 
@@ -160,8 +169,8 @@ export function strayFixture() {
       const left = alive();
       // whoever were still there would call the name within this
       await Bun.sleep(200);
-      if (read().length < Object.keys(STRAYS).length)
-        throw new Error(`not every program started: ${ read().join(', ') }`);
+      if (started() < Object.keys(STRAYS).length)
+        throw new Error(`not every program started: ${ JSON.stringify(read()) }`);
       if (left.length) throw new Error(`still alive: ${ left.join(', ') }`);
       if (existsSync(calls))
         throw new Error('the Mac’s own command was called');
@@ -176,15 +185,18 @@ test('leaves programs behind', async () => {
   mkdirSync(bin);
   writeFileSync(join(bin, '${ CALLED }'), '#!/bin/bash\\n', { mode: 0o755 });
   const env = { ...process.env, PATH: bin + ':${ mac }:/usr/bin:/bin', PIDS: '${ pids }' };
-  for (const line of ${ JSON.stringify(Object.values(STRAYS)) })
-    spawn('/bin/bash', ['-c', line], { detached: true, env, stdio: 'ignore' }).unref();
+  for (const [name, line] of ${ JSON.stringify(Object.entries(STRAYS)) })
+    spawn('/bin/bash', ['-c', line], { detached: true, env: { ...env, NAME: name }, stdio: 'ignore' }).unref();
   await new Promise(() => {});
 }, 60_000);
 `,
-    started: () => read().length >= Object.keys(STRAYS).length,
+    started: () => started() === Object.keys(STRAYS).length,
     // by the pids they wrote themselves, for a test that failed
     stop:    () => {
-      for (const pid of alive()) process.kill(pid, 'SIGKILL');
+      for (const pid of alive())
+        try {
+          process.kill(pid, 'SIGKILL');
+        } catch {}
     },
   };
 }

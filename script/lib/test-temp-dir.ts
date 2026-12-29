@@ -45,7 +45,7 @@ function sweepKilledRuns(base: string) {
   for (const name of readdirSync(base)) {
     const pid = name.match(RUN_DIR)?.[ 1 ];
     if (!pid || isProcessAlive(Number(pid))) continue;
-    const dir = join(base, name);
+    const dir = join(realpathSync(base), name);
     // a peer run may sweep the same dir first
     const modified = statSync(dir, { throwIfNoEntry: false })?.mtimeMs;
     if (!modified || Date.now() - modified < KILLED_RUN_MIN_AGE_MS) continue;
@@ -61,11 +61,18 @@ function sweepKilledRuns(base: string) {
 // takes it off, not in a group or a session of its own, not once the parent is gone. nothing is known by a name or a command line
 const SANDBOX = '/usr/bin/sandbox-exec';
 const MARK = 'mark';
-// ps is setuid and starts in no sandbox; a sandbox starts in none either, and what it holds is found by its parents
-const profileOf = (dir: string) => `(version 1)
+const TOLD = 'told';
+// a run inside a run: its programs carry the mark of each
+const runDirs = () => process.env.TEST_RUN_DIRS?.split(':') ?? [];
+// ps is setuid and starts in no sandbox. a sandbox starts in none either: the runner's own then carries every mark, any other is
+// found by its parents alone
+const profileOf = (dirs: string[]) => `(version 1)
 (allow default)
-(deny file-read-data (literal "${ dir }/${ MARK }"))
+(deny file-read-data ${ dirs.map((dir) => `(literal "${ dir }/${ MARK }")`).join(' ') })
 (allow process-exec* (literal "/bin/ps") (literal "${ SANDBOX }") (with no-sandbox))`;
+// what a command starts with, so that its programs are known
+export const markOf = (...dirs: string[]) =>
+  existsSync(SANDBOX) ? [ SANDBOX, '-p', profileOf(dirs) ] : [];
 
 function programsOnMac(): Reader {
   const lib = dlopen('libSystem.B.dylib', {
@@ -170,13 +177,16 @@ function programsOnLinux(): Reader {
   };
 
   return {
-    // the environment a program started with names the run's folder
+    // the environment a program started with names each run it is in
     markedOf: (pids, dir) =>
       pids.filter((pid) => {
         try {
           return readFileSync(`/proc/${ pid }/environ`, 'utf8')
             .split('\0')
-            .includes(`TMPDIR=${ dir }`);
+            .find((line) => line.startsWith('TEST_RUN_DIRS='))
+            ?.slice('TEST_RUN_DIRS='.length)
+            .split(':')
+            .includes(dir);
         } catch {
           return false;
         }
@@ -209,12 +219,8 @@ export function programsOf(
       started >= runner.started &&
       ![ process.pid, runner.keeper, runner.pid ].includes(pid),
   );
-  const mine = new Set(
-    markedOf(
-      others.map(({ pid }) => pid),
-      dir,
-    ),
-  );
+  const pids = others.map(({ pid }) => pid);
+  const mine = new Set(markedOf(pids, dir));
 
   for (let size = -1; size !== mine.size;) {
     size = mine.size;
@@ -245,12 +251,12 @@ export function signalTo(
 
 const TRY_MS = 25;
 // every program is stopped before the first one ends: a stopped one starts nothing, and an ended one takes the way to its
-// children with it. whoever is still there after a second is handed back
+// children with it. whoever is still there after half a second is handed back: the cap's hard kill comes at one
 export function endPrograms(
   find: () => Program[],
   {
     signal = signalTo,
-    tries = 40,
+    tries = 16,
   }: {
     signal?: (program: Program, signal: NodeJS.Signals) => unknown;
     tries?:  number;
@@ -275,13 +281,27 @@ export function endPrograms(
   return find();
 }
 
-export function endRun(run: Run, left = endPrograms(() => programsOf(run))) {
-  if (left.length)
-    // the way to the Mac's own commands stays shut: the sweep takes the folder once that program is gone
-    console.error(
-      `test run: ${ left.map(({ pid }) => pid).join(', ') } will not end, so its folder stays: ${ run.dir }`,
-    );
-  else removeOrLog(run.dir);
+export function endRun(run: Run, left: Program[]) {
+  if (!left.length) {
+    removeOrLog(run.dir);
+
+    return;
+  }
+  // the way to the Mac's own commands stays shut: the sweep takes the folder once that program is gone
+  console.error(
+    `test run: ${ left.map(({ pid }) => pid).join(', ') } will not end, so its folder stays: ${ run.dir }`,
+  );
+  writeFileSync(join(run.dir, TOLD), '');
+}
+
+function finish(run: Run) {
+  // a test may have emptied the folder, and with the mark's file gone nobody is marked
+  mkdirSync(run.dir, { recursive: true });
+  writeFileSync(join(run.dir, MARK), '');
+  endRun(
+    run,
+    endPrograms(() => programsOf(run)),
+  );
 }
 
 export function setup() {
@@ -304,12 +324,17 @@ export function setup() {
   );
   keeper.unref();
   process.env.TMPDIR = runDir;
+  const dirs = [ ...runDirs(), dir ];
+  process.env.TEST_RUN_DIRS = dirs.join(':');
   const run = { dir, runner: { ...own, keeper: keeper.pid } };
 
   return {
-    end:  () => endRun(run),
-    // what a command starts with, so that its programs are known
-    mark: existsSync(SANDBOX) ? [ SANDBOX, '-p', profileOf(dir) ] : [],
+    end: () => {
+      finish(run);
+      // held till here: a pipe closed early would end a run at work
+      keeper.stdin?.destroy();
+    },
+    mark: markOf(...dirs),
   };
 }
 
@@ -317,8 +342,8 @@ if (import.meta.main) {
   const [ dir = '', pid = '', started = '' ] = process.argv.slice(2);
 
   for await (const _ of Bun.stdin.stream());
-  if (existsSync(dir))
-    endRun({ dir, runner: { pid: Number(pid), started: Number(started) } });
+  if (existsSync(dir) && !existsSync(join(dir, TOLD)))
+    finish({ dir, runner: { pid: Number(pid), started: Number(started) } });
 }
 
 /* Types */

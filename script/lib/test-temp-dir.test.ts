@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  realpathSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -15,7 +16,13 @@ import { basename, join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import { gitEnv, strayFixture, STRAYS } from './git-fixture.ts';
-import { endPrograms, endRun, programsOf, signalTo } from './test-temp-dir.ts';
+import {
+  endPrograms,
+  endRun,
+  markOf,
+  programsOf,
+  signalTo,
+} from './test-temp-dir.ts';
 
 const root = join(import.meta.dirname, '../..');
 // what a run of our tests is made of
@@ -238,30 +245,35 @@ test.each([ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL' ] as const)(
     const temp = ownTempDir();
     const stray = strayFixture();
     const other = strayFixture();
-    // the same words on its command line, started by nobody of the run
-    const stranger = spawn(
-      '/bin/bash',
-      [ '-c', STRAYS[ 'in a session of its own' ] ],
-      {
-        detached: true,
-        env:      {
-          ...process.env,
-          PATH: `${ other.mac }:/usr/bin:/bin`,
-          PIDS: other.pids,
-        },
-        stdio: 'ignore',
-      },
-    );
+    const child = spawn('bun', [ 'script/test-bun.ts' ], {
+      cwd:   fixtureDir(stray.source),
+      env:   childEnv(temp),
+      stdio: 'ignore',
+    });
     try {
-      const child = spawn('bun', [ 'script/test-bun.ts' ], {
-        cwd:   fixtureDir(stray.source),
-        env:   childEnv(temp),
-        stdio: 'ignore',
-      });
       const exited = once(child, 'exit');
       await vi.waitFor(() => expect(stray.started()).toBe(true), {
         interval: 25,
         timeout:  10_000,
+      });
+      // the same words on its command line, younger than the run, started by nobody of it
+      const stranger = spawn(
+        '/bin/bash',
+        [ '-c', STRAYS[ 'in a session of its own' ] ],
+        {
+          detached: true,
+          env:      {
+            ...process.env,
+            NAME: 'stranger',
+            PATH: `${ other.mac }:/usr/bin:/bin`,
+            PIDS: other.pids,
+          },
+          stdio: 'ignore',
+        },
+      );
+      await vi.waitFor(() => expect(other.alive()).toEqual([ stranger.pid ]), {
+        interval: 25,
+        timeout:  5000,
       });
       child.kill(signal);
       await exited;
@@ -272,6 +284,7 @@ test.each([ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL' ] as const)(
       });
       expect(other.alive()).toEqual([ stranger.pid ]);
     } finally {
+      child.kill('SIGKILL');
       stray.stop();
       other.stop();
     }
@@ -356,6 +369,29 @@ describe('the programs of a run', () => {
     endRun({ ...run, dir }, []);
     expect(existsSync(dir)).toBe(false);
   });
+});
+
+test('the sweep leaves an old folder while a program of its run lives', () => {
+  const temp = ownTempDir();
+  const old = join(realpathSync(temp), `ftr-${ deadPid() }-eeee`);
+  const plant = () => {
+    mkdirSync(old, { recursive: true });
+    writeFileSync(join(old, 'mark'), '');
+    const past = new Date(Date.now() - 2 * HOUR);
+    utimesSync(old, past, past);
+  };
+  plant();
+  const [ program = '', ...args ] = [ ...markOf(old), '/bin/sleep', '20' ];
+  const its = spawn(program, args, {
+    env:   { ...process.env, TEST_RUN_DIRS: old },
+    stdio: 'ignore',
+  });
+  try {
+    expect(runChild(fixtureDir(LEAKY_TEST), temp).status).toBe(0);
+    expect(existsSync(old)).toBe(true);
+  } finally {
+    its.kill('SIGKILL');
+  }
 });
 
 test.runIf(process.platform === 'darwin')(

@@ -384,12 +384,13 @@ describe('test-commit', () => {
     files: Record<string, string>,
     {
       base = {},
-      env: extra = {},
+      // a runner that hears the cap and does nothing: on Linux the KILL ends `bun run` alone, so it goes by itself after 3 s
+      isDeaf = false,
       slow = '',
     }: {
-      base?: Record<string, string>;
-      env?:  NodeJS.ProcessEnv;
-      slow?: string;
+      base?:   Record<string, string>;
+      isDeaf?: boolean;
+      slow?:   string;
     } = {},
   ) {
     const frame = join(import.meta.dirname, '../..');
@@ -399,7 +400,17 @@ describe('test-commit', () => {
       'script/lib/test-bun-preload.ts',
       'script/lib/test-files.ts',
       'script/lib/test-temp-dir.ts',
-    ].map((path) => [ path, readFileSync(join(frame, path), 'utf8') ]);
+    ].map((path) => {
+      const text = readFileSync(join(frame, path), 'utf8');
+      if (!isDeaf || path !== 'script/test-bun.ts') return [ path, text ];
+      const deaf = text.replace(
+        /end\(\);\s*process\.exit\(1\);/,
+        'for (const end = Date.now() + 3000; Date.now() < end;);\nprocess.exit(1);',
+      );
+      if (deaf === text) throw new Error('the runner’s ending reads otherwise');
+
+      return [ path, deaf ];
+    });
     const context = fixture({
       ...Object.fromEntries(runner),
       ...base,
@@ -418,7 +429,6 @@ describe('test-commit', () => {
       TEST_COMMIT_CAP:  '5',
       X_STATE:          join(context.dir, 'state'),
       X_TEST:           '',
-      ...extra,
     };
     const got = spawnSync(script, [ '--turbo', script, 'bun', 'run', 'test' ], {
       cwd:      context.repo,
@@ -448,33 +458,28 @@ describe('test-commit', () => {
     expect(readdirSync(join(context.dir, 'state/owed-trees'))).toEqual([ tree ]);
   }, 30_000);
 
-  // the commit's own end is the cap's TERM; the KILL a second later finds a runner that never got to its ending
   test.each([
-    [ 'the cap', {}],
-    [ 'the hard kill', { TIMEOUT_SIGNAL: 'KILL' }],
+    { by: 'the cap', exit: '124', isDeaf: false },
+    // the KILL a second later finds a runner that has not even begun
+    { by: 'the hard kill after it', exit: '137', isDeaf: true },
   ])(
-    '%s ends every program the tests started, before a stand-in goes',
-    async (_by, env) => {
+    '$by ends every program the tests started, before a stand-in goes',
+    async ({ exit, isDeaf }) => {
       const stray = strayFixture();
-      const bin = mkdtempSync(join(tmpdir(), 'test-commit-timeout-'));
-      const real = spawnSync('bash', [ '-c', 'command -v timeout' ], {
-        encoding: 'utf8',
-        timeout:  10_000,
-      }).stdout.trim();
-      writeFileSync(
-        join(bin, 'timeout'),
-        `#!/bin/bash\n[ -z "$TIMEOUT_SIGNAL" ] || { shift 2; exec ${ real } -s "$TIMEOUT_SIGNAL" "$@"; }\nexec ${ real } "$@"\n`,
-        { mode: 0o755 },
-      );
       try {
-        const { got } = realGate(
+        const { context, got } = realGate(
           { 'stray.test.ts': stray.source },
-          { env: { ...env, PATH: `${ bin }:${ process.env.PATH }` } },
+          { isDeaf },
         );
         expect(got.status, got.stdout + got.stderr).toBe(0);
         expect(got.stdout).toContain(
           'the tests passed the 5 s cap; cut: stray.test.ts',
         );
+        const row = readFileSync(
+          join(context.dir, 'state/test-commit.log'),
+          'utf8',
+        ).split('\t');
+        expect([ row[ 3 ], row[ 7 ] ]).toEqual([ 'related', exit ]);
         await stray.expectEnded();
       } finally {
         stray.stop();
