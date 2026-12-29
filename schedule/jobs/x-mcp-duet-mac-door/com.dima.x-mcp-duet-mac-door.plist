@@ -6,7 +6,7 @@
 
   - schedule — always on: RunAtLoad plus KeepAlive, relaunch throttled to one start per 10s
   - serves — http://127.0.0.1:8765, public at https://afgrundsvisioner.tail5f5887.ts.net (Funnel, kept by the app)
-  - output — ~/.local/share/x-mcp-duet-mac-door/daemon.log, daemon.err.log for stderr
+  - output — the bridge's own log is off; Duet's calls are in ~/.claude-server-commander/claude_tool_call.log
   - key — op-run.sh resolves op.env through the x-fleet service account, its token in the login keychain
   - by hand — `launchctl kickstart gui/501/com.dima.x-mcp-duet-mac-door` starts it when it is down; needs no permission
 -->
@@ -31,6 +31,9 @@
         <string>127.0.0.1</string>
         <string>--port</string>
         <string>8765</string>
+        <!-- at its default level it writes every reply whole, pictures and login tokens too: 130 MB a day (2026-12-29) -->
+        <string>--logLevel</string>
+        <string>none</string>
     </array>
 
     <key>EnvironmentVariables</key>

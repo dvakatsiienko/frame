@@ -219,6 +219,18 @@ jq -r --argjson now "$(date +%s)" '
 
 "$HOME/frame/script/credit-run.sh" status || fail "credit-run.sh status did not run"
 
+# git skips its own cleanup in silence while a dead lock stands: frame grew from 70 MB to 1.2 GB between 6 Oct and 29 Dec
+echo "-- git weight (a dead cleanup lock, or over 300 MB of loose files) --"
+heavy=0
+for store in "$HOME/frame/.git" "$HOME"/projects/*/.git; do
+  [ -d "$store/objects" ] || continue
+  name=$(basename "$(dirname "$store")")
+  [ -z "$(find "$store/objects/maintenance.lock" "$store/gc.pid" -mmin +1440 2>/dev/null)" ] || { heavy=1; fail "git cleanup is stuck in $name: a dead lock in $store: no git runs there → trash the lock, then maintenance run --task=gc"; }
+  loose=$(git -C "$(dirname "$store")" count-objects -v 2>/dev/null | awk '$1=="size:"{print int($2/1024)}')
+  [ "${loose:-0}" -le 300 ] || { heavy=1; fail "git in $name holds $loose MB of loose files: git -C $(dirname "$store") maintenance run --task=gc"; }
+done
+[ "$heavy" = 1 ] || echo "every repo is light"
+
 echo "-- repos vs origin (behind-only on a clean main → pulled here; anything else → the reason it was not) --"
 for repo in "$HOME/frame" "$HOME/projects/bytes"; do
   name=$(basename "$repo")
