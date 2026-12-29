@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:43:13Z'
+updated_date: '2026-12-29T14:43:28Z'
 field_updated_at:
-  content: '2026-12-29T14:43:13.145Z'
+  content: '2026-12-29T14:43:28.867Z'
 labels:
   - s
 dependencies: []
@@ -311,4 +311,16 @@ PK-534:W158 (2026-12-29 16:40, dima): yes, suggest Handy fixes through orbit.
 PK-534:W159 (2026-12-29 16:40, dima, o5 steer): no need to tidy my Things list for now, I'll ask for it later.
 PK-534:W160 (2026-12-29 16:43, dima): yes to the screen checks while I cook; if I'm AFK longer, test out everything that needs my AFK.
 PK-534:W161 (2026-12-29 16:43, dima): does vellum need my AFK too, or only the frame lane? ❓
+
+PK-534:W162 (2026-12-29 15:43, dima): no A/B needed: I decided myself to change Fable 5.2 to Opus 5.6 for designers, in Duet at least. I tested it and it draws really well, nearly the same as Fable as a designer, maybe even better, and much less expensive.
+PK-534:W163 (2026-12-29 15:43, dima): switch the designer in Claude Code to Opus 5.6 high; in Duet I switch the model myself.
+PK-534:W164 (2026-12-29 15:43, dima): the designer skill, and your habit and knowledge, should then be refreshed.
+PK-534:W165 (2026-12-29 15:43, dima): Opus 5.6 medium everywhere.
+PK-534:W166 (2026-12-29 15:45, dima): unfold a little how Sonnet 5.6 lands overall. ❓ From what I saw it became more capable than Sonnet 5.5, but less balanced: it does a little more for a much bigger price in tokens per task.
+PK-534:W167 (2026-12-29 15:45, dima): the starry lane used Sonnet 5.5; since the balance changed, maybe we better switch starry to Opus 5.6 medium instead of Sonnet on high? ❓
+PK-534:W168 (2026-12-29 14:20, dima, o5 steer): if I delete a blueprint, why can't I create a new one with the same name? ❓ Is it because deleted ones sit recoverable in the archive? ❓
+PK-534:W169 (2026-12-29 14:20, dima, o5 steer): there should be a way to see that archive and rename blueprints inside it: a name clash must be solvable when we want that name.
+PK-534:W170 (2026-12-29 14:20, dima, o5 steer): I don't know yet if archived items should stay recoverable after some point. It won't hurt, it just may be another place for deleted stuff to clutter.
+PK-534:W171 (2026-12-29 14:50, dima, o5 steer): tell me if anything is needed from me. It is the second time our git gets fat: how do we fix it so it never comes back in any repo we work in, a habit fix? ❓
+PK-534:W172 (2026-12-29 15:57, dima, o5 steer): someone should still check starry even on Opus 5.6, because it's alone and has no verifier. Who verifies its work then? ❓
 <!-- SECTION:NOTES:END -->
