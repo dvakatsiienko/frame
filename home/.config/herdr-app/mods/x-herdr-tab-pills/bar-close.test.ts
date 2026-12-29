@@ -42,7 +42,7 @@ vi.mock('gpui-kit', () => ({
   image:       (path: string) => {
     at.images.push(path);
 
-    return element();
+    return element(path);
   },
   svg: element,
 }));
@@ -378,6 +378,16 @@ test('a cold thread’s card wears snow, never as a pill or with tab status hidd
     return at.images.filter((path) => path.includes('/snow-tab-')).length;
   };
   expect(snowIn()).toBe(1);
+  // under its name: herdr draws a card's children in order
+  const card = all(view.render(cx as never)).find((d) => d.id === 'pill-tbA');
+  const holds = (what: string) =>
+    card?.children.findIndex((child) =>
+      all(child).some((d) => d.made[ 0 ] === what || d.kids.includes(what)),
+    );
+  expect([
+    holds('mods/x-herdr-tab-pills/snow-tab-day.png'),
+    holds('clio'),
+  ]).toEqual([ 1, 3 ]);
   view.tabStatus = 'hidden';
   expect(snowIn()).toBe(0);
   view.tabStatus = 'visible';
