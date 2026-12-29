@@ -510,7 +510,7 @@ inTurn.each([
 );
 
 inTurn(
-  'a thread whose tab was lost meanwhile comes back in a new terminal, and one that can’t holds nobody',
+  'a thread whose tab was lost meanwhile comes back in a new terminal, and one that can’t, or an `open` the system refuses, holds nobody',
   inWorld(async (w) => {
     w.put('trip-cp', 'kill -9 $PPID; exit 1');
     await w.type();
@@ -520,10 +520,12 @@ inTurn(
       .matchAll(/^(t\d+) .*(?:codie|fire)\.sh/gm))
       process.kill(Number(w.read(`term/${ gate }`)), 'SIGKILL');
     w.put('no-room', '');
+    chmodSync(join(w.base, 'bin/open'), 0o644);
     expect((await w.type()).last).toMatch(
-      /🔴 the shelf has moved, but fire did not come back: .*no such folder/,
+      /🔴 the shelf has moved, but herdr did not start: .*EACCES.*; fire did not come back: .*no such folder/,
     );
     expect(w.live()).toEqual([ 'codie', 'tilde' ]);
+    chmodSync(join(w.base, 'bin/open'), 0o755);
     renameSync(join(w.base, 'no-room'), join(w.base, 'room'));
     expect((await w.type()).last).toMatch(/🟢 done/);
     expect(w.isWhole(true)).toEqual(whole(true));

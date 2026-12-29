@@ -165,8 +165,8 @@ beforeEach(() => {
     `name=$(basename "\${3:-$2}" .plist)
 case $1 in
 print) [ -e ${ base }/loaded/$name ] ; exit ;;
-bootout) rm ${ base }/loaded/$name ;;
-bootstrap) touch ${ base }/loaded/$name ;;
+bootout) mv ${ base }/loaded/$name ${ base }/unloaded ;;
+bootstrap) : > ${ base }/loaded/$name ;;
 esac
 ${ log }`,
   );

@@ -349,12 +349,7 @@ test("crow's tip line carries speak's buttons, reading the tip", async ($, on) =
     {
       alive: [ 1, 2, 3 ],
       patch: { 3: { name: '🐦 ⬛ crow', sessionId: 'c3c3c3c3-crow' } },
-      reads: {
-        '/home/.local/state/crow/notes.jsonl': JSON.stringify({
-          at:   new Date(NOW - MIN).toISOString(),
-          note: '- 👀 **for you:** read me aloud',
-        }),
-      },
+      reads: crowTips([{ at: NOW - MIN, tip: 'read me aloud' }]),
     },
   );
   const ui = await deck($);
@@ -373,12 +368,7 @@ test("crow's line leads with read and pause, and stop closes it (dima, 18:29)", 
     {
       alive: [ 1, 2, 3 ],
       patch: { 3: { name: '🐦 ⬛ crow', sessionId: 'c3c3c3c3-crow' } },
-      reads: {
-        '/home/.local/state/crow/notes.jsonl': JSON.stringify({
-          at:   new Date(NOW - MIN).toISOString(),
-          note: '- 👀 **for you:** read me aloud',
-        }),
-      },
+      reads: crowTips([{ at: NOW - MIN, tip: 'read me aloud' }]),
     },
   );
   const ui = await deck($);
@@ -479,13 +469,18 @@ test("a row links the ticket in its session's name", async ($, on) => {
   expect(link?.props.href).toBe('https://linear.app/x-com/issue/FRM-1');
 });
 
-// crow's notes file as her wakes write it: one json line per note, the 👀 «for you» line inside the note's text
-const crowNotes = (notes: { at: number; note: string }[]) => ({
-  '/home/.local/state/crow/notes.jsonl': notes
-    .map((n) =>
-      JSON.stringify({ at: new Date(n.at).toISOString(), note: n.note }),
-    )
-    .join('\n'),
+// crow's tips file as her harvester writes it, the newest first (herdr/contracts/crow-tips.schema.json)
+const TIPS_FILE = '/home/.claude/shelf/board/herdr-state/crow/tips.json';
+const crowTips = (tips: { at: number; tip: string }[]) => ({
+  [ TIPS_FILE ]: JSON.stringify({
+    tips: tips.map((t, i) => ({
+      at:     new Date(t.at).toISOString(),
+      id:     `tip-${ i }`,
+      line:   t.tip,
+      thread: 'clio main',
+      tip:    t.tip,
+    })),
+  }),
 });
 
 const CROW_SID = 'c3c3c3c3-crow';
@@ -498,25 +493,20 @@ test("crow's row shows her newest 👀 for-you tip in the wait slot", async ($, 
     {
       alive: [ 1, 2, 3 ],
       patch: asCrow,
-      reads: crowNotes([
+      reads: crowTips([
         {
-          at:   NOW - 30 * MIN,
-          note: '🐦‍⬛ **15:00** wake\n- 👀 **for you:** an older tip',
+          at:  NOW - 5 * MIN,
+          tip: 'ask her whether l8 still fits one window\n\nits second paragraph',
         },
-        {
-          at:   NOW - 5 * MIN,
-          note: '🐦‍⬛ **15:27** wake\n🟡 held\n- 👀 **for you:** ask her whether **l8** still fits one window',
-        },
-        {
-          at:   NOW - 2 * MIN,
-          note: '🐦‍⬛ **15:30** wake\n🔴 sent: no tip this time',
-        },
+        { at: NOW - 30 * MIN, tip: 'an older tip' },
       ]),
     },
   );
-  expect(await row($, CROW_SID)).toContain(
-    '👀 ask her whether l8 still fits one window',
+  const line = await row($, CROW_SID);
+  expect(line).toContain(
+    '👀 clio main: ask her whether l8 still fits one window',
   );
+  expect(line).not.toMatch(/second paragraph|older tip/);
 });
 
 test('a tip over a day old leaves her row', async ($, on) => {
@@ -526,12 +516,7 @@ test('a tip over a day old leaves her row', async ($, on) => {
     {
       alive: [ 1, 2, 3 ],
       patch: asCrow,
-      reads: crowNotes([
-        {
-          at:   NOW - 25 * 60 * MIN,
-          note: '- 👀 **for you:** stale advice',
-        },
-      ]),
+      reads: crowTips([{ at: NOW - 25 * 60 * MIN, tip: 'stale advice' }]),
     },
   );
   expect(await row($, CROW_SID)).not.toContain('👀');
@@ -545,34 +530,26 @@ test('a tip from yesterday never draws, even under a day old', async ($, on) => 
     {
       alive: [ 1, 2, 3 ],
       patch: asCrow,
-      reads: crowNotes([
-        {
-          at:   NOW - 6 * 60 * MIN,
-          note: "- 👀 **for you:** yesterday's advice",
-        },
-        { at: NOW - 5 * MIN, note: '🐦‍⬛ **15:30** wake\n🔴 no tip' },
-      ]),
+      reads: crowTips([{ at: NOW - 6 * 60 * MIN, tip: "yesterday's advice" }]),
     },
   );
   expect(await row($, CROW_SID)).not.toContain('👀');
 });
 
-test('a tip line with no leading bullet draws, as her notes print it now', async ($, on) => {
+test('a tips file cut in half leaves her row as with no tip', async ($, on) => {
+  const [ whole = '' ] = Object.values(
+    crowTips([{ at: NOW - MIN, tip: 'half' }]),
+  );
   fleet(
     on,
     {},
     {
       alive: [ 1, 2, 3 ],
       patch: asCrow,
-      reads: crowNotes([
-        {
-          at:   NOW - 5 * MIN,
-          note: '🐦‍⬛ **15:27** wake\n\n👀 **for you:** the rule was the right size',
-        },
-      ]),
+      reads: { [ TIPS_FILE ]: whole.slice(0, -5) },
     },
   );
-  expect(await row($, CROW_SID)).toContain('👀 the rule was the right size');
+  expect(await row($, CROW_SID)).not.toContain('👀');
 });
 
 test("no other session's row carries her tip", async ($, on) => {
@@ -582,9 +559,7 @@ test("no other session's row carries her tip", async ($, on) => {
     {
       alive: [ 1, 2, 3 ],
       patch: asCrow,
-      reads: crowNotes([
-        { at: NOW - 5 * MIN, note: '- 👀 **for you:** only hers' },
-      ]),
+      reads: crowTips([{ at: NOW - 5 * MIN, tip: 'only hers' }]),
     },
   );
   const rows = await rowsBySid($);

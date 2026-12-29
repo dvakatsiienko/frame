@@ -452,6 +452,8 @@ export function cpuOf(times: string) {
   );
 }
 
+// what each test's command starts with, so that a cut run ends every program of it
+let mark: string[] = [];
 // one `claude plugin test` of a mod dir, with the cpu-seconds of everything it started
 function timedPluginTest(dir: string) {
   const times = join(mkdtempSync(join(tmpdir(), 'mods-times-')), 'times');
@@ -461,6 +463,7 @@ function timedPluginTest(dir: string) {
       '-c',
       '"$@"; code=$?; times >"$0"; exit $code',
       times,
+      ...mark,
       'claude',
       'plugin',
       'test',
@@ -642,7 +645,9 @@ if (import.meta.main) {
     for (const at of reads) console.log(`a clock read outside $.clock: ${ at }`);
     process.exit(reads.length ? 1 : 0);
   }
-  process.on('exit', startTestTempDir());
+  const run = startTestTempDir();
+  process.on('exit', run.end);
+  ({ mark } = run);
   if (values[ 'skip-tested' ]) {
     const path = greenRecordPath();
     const record = existsSync(path) ? readFileSync(path, 'utf8') : '';

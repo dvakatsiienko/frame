@@ -85,7 +85,13 @@ export function spawnApart(
       detached:  true,
       encoding:  'utf8',
     } as SpawnSyncOptionsWithStringEncoding);
-    if (!left || !/^SIG(INT|HUP)$/.test(done.signal ?? '')) return done;
+    if (!left || !/^SIG(INT|HUP)$/.test(done.signal ?? ''))
+      // a program the system refuses to start has no output at all, only an error
+      return {
+        ...done,
+        stderr: done.stderr || String(done.error ?? ''),
+        stdout: done.stdout ?? '',
+      };
   }
 }
 
@@ -107,7 +113,7 @@ export function run(
   });
   if (done.status !== 0)
     throw new Error(
-      `${ [ cmd, ...args ].join(' ') }: ${ (done.stderr || done.stdout || String(done.error ?? '')).trim() }`,
+      `${ [ cmd, ...args ].join(' ') }: ${ (done.stderr || done.stdout).trim() }`,
     );
 
   return done.stdout;

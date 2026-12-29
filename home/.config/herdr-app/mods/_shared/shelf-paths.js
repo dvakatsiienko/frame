@@ -12,6 +12,8 @@ export const EVENTS_DIR = `${ SHELF }/board/events`;
 /** each thread's drawn state as x-mod-stash writes it, `<sid>.json`, and the fleet's beside them */
 export const STATES_DIR = `${ SHELF }/board/herdr-state`;
 export const FLEET_FILE = `${ STATES_DIR }/fleet.json`;
+/** crow's newest tips for him, by herdr/contracts/crow-tips.schema.json; in a folder, since a file beside the states is read as a thread's */
+export const CROW_TIPS_FILE = `${ STATES_DIR }/crow/tips.json`;
 export const LANES_FILE = `${ SHELF }/fleet/lanes.json`;
 export const USAGE_FILE = `${ SHELF }/fleet/cc-usage-window.json`;
 /** what x's watcher, `x hang-heal`, saw of each thread at its last minute */

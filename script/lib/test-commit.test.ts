@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { gitEnv } from './git-fixture.ts';
+import { gitEnv, strayFixture } from './git-fixture.ts';
 
 const script = join(import.meta.dirname, '../test-commit.sh');
 
@@ -384,8 +384,14 @@ describe('test-commit', () => {
     files: Record<string, string>,
     {
       base = {},
+      // a runner that hears the cap and does nothing: on Linux the KILL ends `bun run` alone, so it goes by itself after 3 s
+      isDeaf = false,
       slow = '',
-    }: { base?: Record<string, string>; slow?: string } = {},
+    }: {
+      base?:   Record<string, string>;
+      isDeaf?: boolean;
+      slow?:   string;
+    } = {},
   ) {
     const frame = join(import.meta.dirname, '../..');
     const runner = [
@@ -394,7 +400,17 @@ describe('test-commit', () => {
       'script/lib/test-bun-preload.ts',
       'script/lib/test-files.ts',
       'script/lib/test-temp-dir.ts',
-    ].map((path) => [ path, readFileSync(join(frame, path), 'utf8') ]);
+    ].map((path) => {
+      const text = readFileSync(join(frame, path), 'utf8');
+      if (!isDeaf || path !== 'script/test-bun.ts') return [ path, text ];
+      const deaf = text.replace(
+        /end\(\);\s*process\.exit\(1\);/,
+        'for (const end = Date.now() + 3000; Date.now() < end;);\nprocess.exit(1);',
+      );
+      if (deaf === text) throw new Error('the runner’s ending reads otherwise');
+
+      return [ path, deaf ];
+    });
     const context = fixture({
       ...Object.fromEntries(runner),
       ...base,
@@ -441,6 +457,36 @@ describe('test-commit', () => {
     const tree = context.git('write-tree').stdout.trim();
     expect(readdirSync(join(context.dir, 'state/owed-trees'))).toEqual([ tree ]);
   }, 30_000);
+
+  test.each([
+    { by: 'the cap', exit: '124', isDeaf: false },
+    // the KILL a second later finds a runner that has not even begun
+    { by: 'the hard kill after it', exit: '137', isDeaf: true },
+  ])(
+    '$by ends every program the tests started, before a stand-in goes',
+    async ({ exit, isDeaf }) => {
+      const stray = strayFixture();
+      try {
+        const { context, got } = realGate(
+          { 'stray.test.ts': stray.source },
+          { isDeaf },
+        );
+        expect(got.status, got.stdout + got.stderr).toBe(0);
+        expect(got.stdout).toContain(
+          'the tests passed the 5 s cap; cut: stray.test.ts',
+        );
+        const row = readFileSync(
+          join(context.dir, 'state/test-commit.log'),
+          'utf8',
+        ).split('\t');
+        expect([ row[ 3 ], row[ 7 ] ]).toEqual([ 'related', exit ]);
+        await stray.expectEnded();
+      } finally {
+        stray.stop();
+      }
+    },
+    30_000,
+  );
 
   // such a file has no failed test, so beside a slow one the cap once passed its commit; on the slow list, an edited file still starts
   test('a file red outside its tests reds the commit by name, on the slow list too', () => {

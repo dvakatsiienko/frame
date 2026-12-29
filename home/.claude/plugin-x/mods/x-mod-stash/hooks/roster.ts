@@ -192,30 +192,28 @@ export async function isResumed(
   return born > 0 && born < r.startedAt - SHORT_MS;
 }
 
-// crow's newest 👀 «for you» line from her notes file, written today, its bold stripped (PK-73, dima 14:16: «i'd like to
-// see this note somewhere in a mod», the 👀 line only, no numbers); a past day's tip is stale even under 24 h (dima, 10-13),
-// and her notes print the line with or without a leading bullet
-const CROW_TIP = /^(?:- )?👀 \*\*for you:\*\*\s*(.+)$/mu;
+// crow's newest 👀 «for you» tip (PK-73, dima 14:16: «i'd like to see this note somewhere in a mod», the 👀 line only, no
+// numbers) from the file her harvester keeps, by herdr/contracts/crow-tips.schema.json: its thread and first paragraph, for one row.
+// her notes themselves are past cc's 4 MB read and fail without a word (FRM-809); a past day's tip is stale even under
+// 24 h (dima, 10-13)
 export async function crowTip(
   $: EngineInterface,
   home: string | undefined,
   now: number,
 ) {
-  const raw = await $.fs
-    .read(`${ home }/.local/state/crow/notes.jsonl`)
-    .catch(() => '');
+  try {
+    const { tips } = JSON.parse(
+      await $.fs.read(`${ home }/.claude/shelf/board/herdr-state/crow/tips.json`),
+    ) as { tips: { at: string; thread: string; tip: string }[] };
+    const newest = tips[ 0 ];
+    const day = new Date(Date.parse(newest?.at ?? '')).toDateString();
 
-  for (const line of raw.trim().split('\n').reverse()) {
-    try {
-      const v = JSON.parse(line) as { at?: string; note?: unknown };
-      const day = new Date(Date.parse(v.at ?? '')).toDateString();
-      if (day !== new Date(now).toDateString()) return undefined;
-      const tip = typeof v.note === 'string' && v.note.match(CROW_TIP)?.[ 1 ];
-      if (tip) return tip.replaceAll('**', '').trim();
-    } catch {}
+    return day === new Date(now).toDateString()
+      ? `${ newest?.thread }: ${ newest?.tip.split('\n')[ 0 ] }`
+      : undefined;
+  } catch {
+    return undefined;
   }
-
-  return undefined;
 }
 
 // a probe mod left in `~/.claude/dev-mods/<session id>/` past its probe: a day old, or its session gone — a loaded

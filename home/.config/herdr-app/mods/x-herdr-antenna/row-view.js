@@ -4,6 +4,7 @@
 import { h_flex, v_flex } from 'gpui-base';
 import { div } from 'gpui-kit';
 
+import { coldSnow } from './cold-snow.js';
 import { waitRuns } from './details.js';
 import { emoji } from './emoji-names.js';
 import { contextBar } from './meter.js';
@@ -164,6 +165,7 @@ export function rowBody({
     el
       .relative()
       .overflow_hidden()
+      .when(isCold, (row) => row.child(coldSnow(t, 'tile')))
       .child(
         div()
           .absolute()

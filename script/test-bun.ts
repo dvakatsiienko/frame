@@ -67,13 +67,14 @@ try {
   rmSync(timings, { force: true });
 }
 
-const removeTempDir = setup();
+const { end, mark } = setup();
 const list = join(process.env.TMPDIR ?? '', 'files');
 // bun skips a folder that opens with a dot unless its file is named
 writeFileSync(list, files.map((file) => `./${ file }\n`).join(''));
 
 const run = Bun.spawn(
   [
+    ...mark,
     'bun',
     'test',
     `--files-from=${ list }`,
@@ -98,8 +99,11 @@ const run = Bun.spawn(
 );
 
 for (const signal of [ 'SIGINT', 'SIGTERM', 'SIGHUP' ] as const)
-  process.on(signal, () => run.kill(signal));
+  process.on(signal, () => {
+    end();
+    process.exit(1);
+  });
 await run.exited;
-removeTempDir();
+end();
 // 4 is this script's own word
 process.exit(run.exitCode === 0 ? 0 : 1);

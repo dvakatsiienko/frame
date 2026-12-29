@@ -130,7 +130,7 @@ correction round, and hand it off: the designer session starts in `~/projects/st
 
 - one design lane in review at a time: a second canvas waits until this pick lands
 - one open-asks list with its count, updated in place, never re-printed per lane
-- every pointer to a spot is a link that opens it (a loupe ask, an artifact comment), never a `⌘F` string
+- every pointer to a spot is a link that opens it (a vellum ask, an artifact comment), the exact text too
 - his thread gets the spread and the pick; the designer's comment rounds stay on the canvas
 
 <!-- the 2026-10-01 speak job: 78 inputs over 381 min, 44 canvas sends, 69 ⌘F strings, asks re-printed up to 7×; recipes/refresh-crew-designer, the 11-19 run. -->

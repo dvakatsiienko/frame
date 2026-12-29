@@ -1,4 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // the commit hook runs the suite with GIT_DIR, GIT_INDEX_FILE and friends set for frame: a git a test spawns with them
 // works on frame, not its fixture — one `git init` set core.bare=true in frame and git refused every command for ~3 min (2026-10-08)
@@ -112,4 +115,93 @@ export function trackedFiles(root: string, ...patterns: string[]) {
     throw new Error(`git ls-files ${ patterns.join(' ') }: ${ listed.stderr }`);
 
   return listed.stdout.split('\n').filter(Boolean);
+}
+
+// a test file whose programs outlive it, for a minute at most, in every way we know, each calling one made-up name over and over. two folders hold that
+// name: the stand-in inside the run's temp folder, and one that plays the Mac's own and writes down each call
+const CALLED = 'ftr-made-up-command';
+// bash 3.2 knows no $BASHPID
+const OWN_PID = `/bin/sh -c 'echo "$NAME $PPID"' >> $PIDS`;
+const LOOP = `${ OWN_PID }; for ((n = 0; n < 1200; n++)); do ${ CALLED }; /bin/sleep 0.05; done`;
+export const STRAYS = {
+  'ignores TERM':            `trap '' TERM HUP INT; ${ LOOP }`,
+  'in a session of its own': LOOP,
+  'its parent ended':        `( ${ LOOP } ) & exit`,
+  'starts others':           `${ OWN_PID }; for ((n = 0; n < 600; n++)); do ( ${ OWN_PID }; for i in 1 2 3 4 5 6 7 8; do ${ CALLED }; /bin/sleep 0.05; done ) & /bin/sleep 0.1; done`,
+};
+export function strayFixture() {
+  const mac = mkdtempSync(join(tmpdir(), 'stray-mac-'));
+  const pids = join(mac, 'pids');
+  const calls = join(mac, 'calls');
+  writeFileSync(join(mac, CALLED), `#!/bin/bash\necho called >> ${ calls }\n`, {
+    mode: 0o755,
+  });
+  const read = () =>
+    existsSync(pids)
+      ? readFileSync(pids, 'utf8')
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => ({
+            name: line.replace(/ \d+$/, ''),
+            pid:  Number(line.split(' ').at(-1)),
+          }))
+      : [];
+  const started = () => new Set(read().map(({ name }) => name)).size;
+  const alive = () =>
+    read().flatMap(({ pid }) => {
+      try {
+        process.kill(pid, 0);
+
+        return pid;
+      } catch {
+        return [];
+      }
+    });
+
+  return {
+    alive,
+    // the one that stays for the whole of its minute
+    lasting: () =>
+      read().find(({ name }) => name === 'in a session of its own')?.pid,
+    mac,
+    pids,
+    // the ending of a run killed hard goes on for a moment after it
+    expectEnded: async () => {
+      for (const end = Date.now() + 5000; alive().length && Date.now() < end;)
+        await Bun.sleep(25);
+      const left = alive();
+      // whoever were still there would call the name within this
+      await Bun.sleep(200);
+      if (started() < Object.keys(STRAYS).length)
+        throw new Error(`not every program started: ${ JSON.stringify(read()) }`);
+      if (left.length) throw new Error(`still alive: ${ left.join(', ') }`);
+      if (existsSync(calls))
+        throw new Error('the Mac’s own command was called');
+    },
+    source: `
+import { spawn } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'vitest';
+test('leaves programs behind', async () => {
+  // a test may empty its temp folder, and what it started is known all the same
+  rmSync(join(process.env.TMPDIR, 'mark'));
+  const bin = join(process.env.TMPDIR, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, '${ CALLED }'), '#!/bin/bash\\n', { mode: 0o755 });
+  const env = { ...process.env, PATH: bin + ':${ mac }:/usr/bin:/bin', PIDS: '${ pids }' };
+  for (const [name, line] of ${ JSON.stringify(Object.entries(STRAYS)) })
+    spawn('/bin/bash', ['-c', line], { detached: true, env: { ...env, NAME: name }, stdio: 'ignore' }).unref();
+  await new Promise(() => {});
+}, 60_000);
+`,
+    started: () => started() === Object.keys(STRAYS).length,
+    // by the pids they wrote themselves, for a test that failed
+    stop:    () => {
+      for (const pid of alive())
+        try {
+          process.kill(pid, 'SIGKILL');
+        } catch {}
+    },
+  };
 }

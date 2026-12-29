@@ -36,6 +36,7 @@ import {
   isClosing,
   resumeCloses,
 } from './close-threads.js';
+import { coldSnow } from './cold-snow.js';
 import { createListDrag } from './drag-view.js';
 import { focusedLine } from './focused-line.js';
 import { onFolderChange } from './folder-change.js';
@@ -62,6 +63,7 @@ import {
   closeOrAsk,
   closeWords,
   dialogActs,
+  isTabCold,
   leadPane,
   pillName,
   swallow,
@@ -270,19 +272,29 @@ export default class TabPills extends View {
     /** @param {(typeof space.tabs)[number]} c @param {number} i */
     const pill = (c, i) => {
       const p = leadPane(all, c.id);
+      const published = shared(THREADS_KEY);
+      const pids = /** @type {Record<string, number> | null} */ (
+        shared(PIDS_KEY)
+      );
+      const now = Date.now();
       const state = tabState(
         all
           .filter((x) => x.tab === c.id)
           .map((x) => ({ address: x.terminal, status: x.status })),
-        shared(THREADS_KEY),
-        /** @type {Record<string, number> | null} */ (shared(PIDS_KEY)),
-        Date.now(),
+        published,
+        pids,
+        now,
       );
       const where = folder(p?.cwd);
       const others = all
         .filter((x) => x.tab === c.id && x !== p)
         .map((x) => x.terminal);
-      const name = pillName(c, [ p?.terminal, ...others ], names);
+      const terminals = [ p?.terminal, ...others ];
+      const name = pillName(c, terminals, names);
+      const isSnowy =
+        isCards &&
+        isStatusShown &&
+        isTabCold(state, terminals, names, published, pids, now);
       const isCloseShown = c.active || this.hovered === c.id;
       // T7 sets a card's emoji in its name at the name's 15 px; herdr draws an emoji a fifth larger, so «as drawn»
       // gives it 12.5
@@ -340,6 +352,7 @@ export default class TabPills extends View {
                   .gap(9)
                   .items_center()
                   .text_size(isCards ? SIZE.main : SIZE.secondary)
+                  .when(isSnowy, (el) => el.child(coldSnow(t, 'tab')))
                   .when(isCards && isStatusShown, (el) =>
                     el.child(
                       div()
@@ -444,6 +457,7 @@ export default class TabPills extends View {
               width:  200,
             });
           })
+          .when(isSnowy, (el) => el.child(coldSnow(t, 'tab')))
           .when(isCards && isStatusShown, (el) =>
             el.child(
               div()

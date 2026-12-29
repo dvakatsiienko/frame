@@ -18,7 +18,8 @@ wish: PK-363 · legend and the other areas: [FTR.md](../FTR.md)
   - then the bar opens with the itrout banner, the window buttons over its rounded left end; a click on the banner opens our picker
   - and every tab is a white card on the glass bar: a state strip at its left edge (4 px in the thread's state colour, moonlight while it is parked, breathing while it works; the loudest of a split tab's threads; a thin grey line with no thread, FRM-808), then its name: a thread's own name with its emoji, the member word and the mode emoji dropped, whole on hover; any other tab's name and folder
   - and every card is 36 px tall and hugs its name, 15 px words; the shown card wears a 1.5 px ink edge on white and stays whole up to 360 px; the others sit on a pale ground with a faint edge, each at most 260 px, and cut their names when room runs out, with no scroll and no «more» menu; a hovered one takes a faint wash
-  - and with «tab status: hidden» (settings › general) the cards draw no strip, leaving the room to the names
+  - and a card named by a cold thread wears snow in its lower right corner, settled and still, under its name, while its antenna row wears ❄️; a split tab with another thread in a turn or stopped wears none, its strip speaks for that one; the pills wear none (FRM-806)
+  - and with «tab status: hidden» (settings › general) the cards draw no strip and no snow, leaving the room to the names
   - and a card's leading emoji draws at T7's size, a fifth smaller than the name's; settings › general › tab emoji «larger» sets it at the name's size
   - makes: `tabs.emoji` in `~/.claude/shelf/board/herdr-settings/settings.json`, `drawn` by default
   - decision: as drawn, his pick from the A/B (dima, 15 Dec, o9: «smaller versions is not so small. it's also big, so let's have tabs as designer drawn»)

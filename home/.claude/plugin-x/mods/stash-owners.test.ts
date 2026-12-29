@@ -30,6 +30,11 @@ const QUOTED: Record<string, readonly string[]> = {
   'herdr-joins': [ 'quiet.ts' ],
 };
 
+// a module that reads a file there no module of the mod writes: crow's tips, her harvester's
+const READ_THERE: Record<string, readonly string[]> = {
+  'herdr-state': [ 'roster.ts' ],
+};
+
 function hooksFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
     const path = join(dir, d.name);
@@ -67,7 +72,12 @@ function namers(token: string) {
         consts.some((c) => new RegExp(`\\b${ c }\\b`).test(f.code)),
     )
     .map((f) => f.name)
-    .filter((name) => !QUOTED[ token ]?.includes(name));
+    .filter(
+      (name) =>
+        ![ ...(QUOTED[ token ] ?? []), ...(READ_THERE[ token ] ?? []) ].includes(
+          name,
+        ),
+    );
 }
 
 describe('x-mod-stash: one module names each shelf file it writes', () => {
