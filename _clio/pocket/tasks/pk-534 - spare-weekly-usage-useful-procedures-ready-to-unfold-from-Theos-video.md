@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T13:30:29Z'
+updated_date: '2026-12-29T13:39:21Z'
 field_updated_at:
-  content: '2026-12-29T13:30:29.997Z'
+  content: '2026-12-29T13:39:21.536Z'
 labels:
   - s
 dependencies: []
@@ -238,4 +238,12 @@ PK-534:W109 (2026-12-29 14:23, dima): we should not fully discard the «keep all
 PK-534:W110 (2026-12-29 14:27, dima): when I'm AFK overnight, I simply can't answer any orbit asks, so there is no need to ask me during the night.
 
 PK-534:W111 (2026-12-29 14:27, dima): but then how do we solve the history? If no one posts anything like orbit asks or look cards, they are kinda lost, and I won't see what was done. Or will you just tell me everything at once when I check in in the morning? ❓
+
+PK-534:W112 (2026-12-29 o1, dima): I press the big button in Windscribe and it works, with no extra knobs enabled. Go to Windscribe and pick me a few best countries in different places across the world, for when I visit blocked resources, so I have a wide range of connection points. Maybe 5, the fastest ones: Europe, like Germany or a similar country; maybe the UK; the USA; maybe Australia; maybe something like New Zealand or Iceland.
+
+PK-534:W113 (2026-12-29 o1, dima): PhotoCraft and VectorCraft: keep.
+
+PK-534:W114 (2026-12-29 o1, dima): you can do the counting yourself, but it is better to do a model refresh; I think we have the recipe for it. It is worth it because Opus 5.6 was released recently, and we need the data. Tell me when the release was. ❓ Do the refresh at least one week after a release, because before that there isn't enough evidence.
+
+PK-534:W115 (2026-12-29 o9, dima): dima-intervenes: keep this skill, it is useful; it is rarely used because it is meant only for when we have incidents. See if you can find some duplication, because I may have similar skills that do similar stuff and forgot about them. If no dupes are found, keep it.
 <!-- SECTION:NOTES:END -->
