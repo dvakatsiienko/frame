@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-import { gitEnv } from './git-fixture.ts';
+import { gitEnv, strayFixture } from './git-fixture.ts';
 
 const script = join(import.meta.dirname, '../test-commit.sh');
 
@@ -384,8 +384,13 @@ describe('test-commit', () => {
     files: Record<string, string>,
     {
       base = {},
+      env: extra = {},
       slow = '',
-    }: { base?: Record<string, string>; slow?: string } = {},
+    }: {
+      base?: Record<string, string>;
+      env?:  NodeJS.ProcessEnv;
+      slow?: string;
+    } = {},
   ) {
     const frame = join(import.meta.dirname, '../..');
     const runner = [
@@ -413,6 +418,7 @@ describe('test-commit', () => {
       TEST_COMMIT_CAP:  '5',
       X_STATE:          join(context.dir, 'state'),
       X_TEST:           '',
+      ...extra,
     };
     const got = spawnSync(script, [ '--turbo', script, 'bun', 'run', 'test' ], {
       cwd:      context.repo,
@@ -441,6 +447,41 @@ describe('test-commit', () => {
     const tree = context.git('write-tree').stdout.trim();
     expect(readdirSync(join(context.dir, 'state/owed-trees'))).toEqual([ tree ]);
   }, 30_000);
+
+  // the commit's own end is the cap's TERM; the KILL a second later finds a runner that never got to its ending
+  test.each([
+    [ 'the cap', {}],
+    [ 'the hard kill', { TIMEOUT_SIGNAL: 'KILL' }],
+  ])(
+    '%s ends every program the tests started, before a stand-in goes',
+    async (_by, env) => {
+      const stray = strayFixture();
+      const bin = mkdtempSync(join(tmpdir(), 'test-commit-timeout-'));
+      const real = spawnSync('bash', [ '-c', 'command -v timeout' ], {
+        encoding: 'utf8',
+        timeout:  10_000,
+      }).stdout.trim();
+      writeFileSync(
+        join(bin, 'timeout'),
+        `#!/bin/bash\n[ -z "$TIMEOUT_SIGNAL" ] || { shift 2; exec ${ real } -s "$TIMEOUT_SIGNAL" "$@"; }\nexec ${ real } "$@"\n`,
+        { mode: 0o755 },
+      );
+      try {
+        const { got } = realGate(
+          { 'stray.test.ts': stray.source },
+          { env: { ...env, PATH: `${ bin }:${ process.env.PATH }` } },
+        );
+        expect(got.status, got.stdout + got.stderr).toBe(0);
+        expect(got.stdout).toContain(
+          'the tests passed the 5 s cap; cut: stray.test.ts',
+        );
+        await stray.expectEnded();
+      } finally {
+        stray.stop();
+      }
+    },
+    30_000,
+  );
 
   // such a file has no failed test, so beside a slow one the cap once passed its commit; on the slow list, an edited file still starts
   test('a file red outside its tests reds the commit by name, on the slow list too', () => {

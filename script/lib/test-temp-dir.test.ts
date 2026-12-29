@@ -3,18 +3,19 @@ import { once } from 'node:events';
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
-import { gitEnv } from './git-fixture.ts';
+import { gitEnv, strayFixture, STRAYS } from './git-fixture.ts';
+import { endPrograms, endRun, programsOf, signalTo } from './test-temp-dir.ts';
 
 const root = join(import.meta.dirname, '../..');
 // what a run of our tests is made of
@@ -230,63 +231,141 @@ test(
   CHILD_RUN_TIMEOUT,
 );
 
-test(
-  'a killed run leaves one named dir for a later run to sweep',
-  async () => {
+// the hard kill leaves the runner no word: its keeper does the same
+test.each([ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGKILL' ] as const)(
+  'a run stopped by %s ends every program it started and takes its folder along, and nobody else’s',
+  async (signal) => {
     const temp = ownTempDir();
-    const started = join(
-      mkdtempSync(join(tmpdir(), 'temp-dir-marker-')),
-      'worker-pid',
-    );
-    const fixture = fixtureDir(`
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-test('waits to be killed', async () => {
-    mkdtempSync(join(tmpdir(), 'leak-'));
-    writeFileSync(process.env.STARTED, String(process.pid));
-    await new Promise((resolve) => setTimeout(resolve, 20_000));
-}, 30_000);
-`);
-    const child = spawn('bun', [ 'script/test-bun.ts' ], {
-      cwd:   fixture,
-      env:   { ...childEnv(temp), STARTED: started },
-      stdio: 'ignore',
-    });
-    const exited = once(child, 'exit');
-    // never an empty read: pid 0 would signal this run's whole process group
-    const workerPid = await vi.waitFor(
-      () => {
-        const pid = Number(readFileSync(started, 'utf8'));
-        if (!pid) throw new Error('no worker pid yet');
-
-        return pid;
+    const stray = strayFixture();
+    const other = strayFixture();
+    // the same words on its command line, started by nobody of the run
+    const stranger = spawn(
+      '/bin/bash',
+      [ '-c', STRAYS[ 'in a session of its own' ] ],
+      {
+        detached: true,
+        env:      {
+          ...process.env,
+          PATH: `${ other.mac }:/usr/bin:/bin`,
+          PIDS: other.pids,
+        },
+        stdio: 'ignore',
       },
-      { interval: 50, timeout: CHILD_RUN_TIMEOUT / 2 },
     );
-
-    child.kill('SIGKILL');
-    await exited;
-    // the orphan goes on past its runner
     try {
-      process.kill(workerPid, 'SIGKILL');
-    } catch {}
-
-    const leftovers = readdirSync(temp);
-    expect(leftovers).toEqual([ expect.stringMatching(RUN_DIR) ]);
-    const killedDir = join(temp, leftovers[ 0 ] ?? '');
-    // the runner's list of files, and what the test left
-    expect(readdirSync(killedDir).sort()).toEqual([
-      'files',
-      expect.stringMatching(/^leak-/),
-    ]);
-
-    const past = new Date(Date.now() - 2 * HOUR);
-    utimesSync(killedDir, past, past);
-    const next = runChild(fixtureDir(LEAKY_TEST), temp);
-
-    expect(next.status, next.stdout + next.stderr).toBe(0);
-    expect(readdirSync(temp)).toEqual([]);
+      const child = spawn('bun', [ 'script/test-bun.ts' ], {
+        cwd:   fixtureDir(stray.source),
+        env:   childEnv(temp),
+        stdio: 'ignore',
+      });
+      const exited = once(child, 'exit');
+      await vi.waitFor(() => expect(stray.started()).toBe(true), {
+        interval: 25,
+        timeout:  10_000,
+      });
+      child.kill(signal);
+      await exited;
+      await stray.expectEnded();
+      await vi.waitFor(() => expect(readdirSync(temp)).toEqual([]), {
+        interval: 25,
+        timeout:  5000,
+      });
+      expect(other.alive()).toEqual([ stranger.pid ]);
+    } finally {
+      stray.stop();
+      other.stop();
+    }
   },
   CHILD_RUN_TIMEOUT,
+);
+
+describe('the programs of a run', () => {
+  const run = { dir: '/run', runner: { keeper: 11, pid: 10, started: 100 } };
+  const program = (
+    pid: number,
+    parent: number,
+    started = 200,
+    group = pid,
+  ) => ({
+    group,
+    parent,
+    pid,
+    started,
+  });
+  const pidsOf = (all: ReturnType<typeof program>[], marked: number[]) =>
+    programsOf(run, {
+      list:     () => all,
+      markedOf: (pids) => pids.filter((pid) => marked.includes(pid)),
+    }).map(({ pid }) => pid);
+  const runner = program(10, 1, 100);
+
+  test('are the marked, their children, the groups they lead and what the runner started, never its keeper', () => {
+    expect(
+      pidsOf(
+        [
+          runner,
+          program(11, 10),
+          program(12, 10),
+          program(13, 12),
+          program(20, 1),
+          program(21, 20),
+          program(22, 1, 200, 20),
+          program(30, 1),
+        ],
+        [ 20 ],
+      ),
+    ).toEqual([ 12, 13, 20, 21, 22 ]);
+  });
+
+  // a mark that lies would name the whole Mac
+  test('hold nothing older than the runner, whatever the mark says', () => {
+    expect(
+      pidsOf(
+        [ runner, program(5, 1, 99), program(6, 5, 99), program(12, 10) ],
+        [ 5, 6 ],
+      ),
+    ).toEqual([ 12 ]);
+  });
+
+  test('a pid that is another program by now, the runner’s own too, is left alone', () => {
+    expect(pidsOf([ program(10, 1, 300), program(12, 10, 301) ], [])).toEqual([]);
+    const sent = vi.spyOn(process, 'kill').mockReturnValue(true);
+    signalTo(program(12, 10), 'SIGKILL', () => program(12, 10, 201));
+    expect(sent).not.toHaveBeenCalled();
+    signalTo(program(12, 10), 'SIGKILL', () => program(12, 10));
+    expect(sent).toHaveBeenCalledWith(12, 'SIGKILL');
+    sent.mockRestore();
+  });
+
+  test('one that will not end is named, and its folder stays', () => {
+    const dir = join(ownTempDir(), 'run');
+    mkdirSync(dir);
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sent: string[] = [];
+    const left = endPrograms(() => [ program(12, 1) ], {
+      signal: ({ pid }, signal) => sent.push(`${ pid } ${ signal }`),
+      tries:  1,
+    });
+    endRun({ ...run, dir }, left);
+    expect(sent).toEqual([ '12 SIGSTOP', '12 SIGKILL' ]);
+    expect(said.mock.calls).toEqual([
+      [ `test run: 12 will not end, so its folder stays: ${ dir }` ],
+    ]);
+    said.mockRestore();
+    expect(existsSync(dir)).toBe(true);
+    endRun({ ...run, dir }, []);
+    expect(existsSync(dir)).toBe(false);
+  });
+});
+
+test.runIf(process.platform === 'darwin')(
+  'with the mark’s file gone nobody is marked',
+  () => {
+    const dir = ownTempDir();
+    const far = { dir, runner: { pid: 0, started: 0 } };
+    // every program of the Mac refuses a file that is not there
+    expect(programsOf(far)).toEqual([]);
+    writeFileSync(join(dir, 'mark'), '');
+    expect(programsOf(far)).toEqual([]);
+  },
 );
