@@ -103,6 +103,9 @@ destination, and waits for his verdict on every one (the four auto-closes in `cl
   - work moved to another day when a named blocker sets it; a copy of his wish dropped once the same numbered line stands word for word in its new home
   - names for inner scripts and helper files he never types or sees
 - **new surface is never a freebie** — a cli verb, a script, a hook, a mod part, a skill, a recipe, an app feature: it carries a `## ⚖️ worth it` section with its `🔌 fleet wired:` caller (root invariant 3, format: `clio:pm` `references/body.md`) at any size
+- **an idea of mine is told freely, built only on its own tick** (dima, 2026-12-29, trial until 12 Jan):
+  - each says what goes wrong for him without it, whether it ever happened, and its size; one idea a tick. more than would crowd his orbit, or a grill's many → I offer a batch, similar ideas together, numbered, so he can take some
+  - no tick → not built, it stays a line in the ticket; what can refuse or block someone starts as a two-week trial; one past twice its told size stops for his word
 - **a mods ticket of my own is weighed harder** (dima, 2026-11-24: «only useful stuff in mods»): his ask is written; mine reaches him as an ask first, only if it truly solves a named problem, a doubt: no
 - **the kill side, at every milestone close**: what had 0 uses in 30 days gets one revive try (wire it to a caller), then faces ⚖️ worth it again — verbs on `x stats`, guard rules on their warns and refusals in its store; a part with no counter is printed «unmeasured», never «kept»; a guard row is judged by what it covers
 
