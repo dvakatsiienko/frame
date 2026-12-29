@@ -698,14 +698,14 @@ func lineOrLast(f finding) int {
 // the line that says whose a commit is: «step 3 of», «step 53a of», «steps 51 to 52g of»; «slice C of», «slice 6b of»,
 // «slices B and C of», «slice D rider of»; the id and its not-a-digit end follow
 const (
-	stepOf         = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
-	sliceOf        = `slices? [A-Z0-9][0-9]*[a-z]?( (and|to) [A-Z0-9][0-9]*[a-z]?)?( rider)? of `
-	stepLinePrefix = `(` + stepOf + `|` + sliceOf + `)`
+	stepWords      = `steps? [0-9]+[a-z]?( to [0-9]+[a-z]?)? of `
+	sliceWords     = `slices? [A-Z0-9][0-9]*[a-z]?( (and|to) [A-Z0-9][0-9]*[a-z]?)?( rider)? of `
+	stepLinePrefix = `(` + stepWords + `|` + sliceWords + `)`
 )
 
 // a slice counts where it leads a line or a clause, never where another ticket's line only mentions it
 func ticketLine(id string) string {
-	return `(ticket: |` + stepOf + `|(^|[-:] )` + sliceOf + `)` + id + `([^0-9]|$)`
+	return `(ticket: |` + stepWords + `|(^|[-:] )` + sliceWords + `)` + id + `([^0-9]|$)`
 }
 
 // ticketCommits lists origin/main's commits for id: a squashed pr's body carries «ticket: <id>», a quick lane's
