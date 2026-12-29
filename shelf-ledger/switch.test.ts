@@ -74,10 +74,10 @@ const CLAUDE = `sid=$2; me=$HOME_DIR/.claude/sessions/$$.json; joins=$HOME_DIR/.
 echo "$*" >> $W/started-$sid
 close() { [ -s $joins/$sid.jsonl ] && { mkdir -p $joins/back; cat $joins/$sid.jsonl >> $joins/back/$sid.jsonl; : > $joins/$sid.jsonl; }; mv $me $W/closed-$$; exit 143; }
 trap close TERM
-was=; n=0; born=$(TZ=UTC LC_ALL=C ps -o lstart= -p $$); born=$(echo $born); [ -e $W/born-$sid ] && born=$(<$W/born-$sid)
+was=; n=0; born=$(TZ=UTC LC_ALL=C ps -o lstart= -p $$); born=$(echo $born)
 while [ ! -e $W/stop ]; do
   now=idle; [ -e $W/status-$sid ] && now=$(<$W/status-$sid)
-  [ "$now" = "$was" ] || { was=$now; n=$((n + 1)); echo "{\\"pid\\":$$,\\"procStart\\":\\"$born\\",\\"sessionId\\":\\"$sid\\",\\"name\\":\\"$sid\\",\\"cwd\\":\\"$W\\",\\"status\\":\\"$now\\",\\"statusUpdatedAt\\":$n}" > $W/s-$$; mv $W/s-$$ $me; }
+  [ "$now" = "$was" ] || { was=$now; [ -e $W/born-$sid ] && born=$(<$W/born-$sid); n=$((n + 1)); echo "{\\"pid\\":$$,\\"procStart\\":\\"$born\\",\\"sessionId\\":\\"$sid\\",\\"name\\":\\"$sid\\",\\"cwd\\":\\"$W\\",\\"status\\":\\"$now\\",\\"statusUpdatedAt\\":$n}" > $W/s-$$; mv $W/s-$$ $me; }
   sleep 0.25
 done`;
 // each program a step runs; `trip-<name>` holds what it does the next time instead
