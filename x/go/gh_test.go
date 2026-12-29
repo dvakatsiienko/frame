@@ -25,6 +25,11 @@ func fakeGithub(t *testing.T, pages map[string]string) (*httptest.Server, func()
 		mu.Lock()
 		auth = append(auth, r.Header.Get("Authorization"))
 		mu.Unlock()
+		// a second «?» lands in the first filter's value, and github answers it with an empty list
+		if strings.Contains(r.URL.RawQuery, "?") {
+			http.Error(w, "two queries in "+r.URL.RawQuery, http.StatusBadRequest)
+			return
+		}
 		key := r.URL.Path
 		if r.URL.Query().Get("page") != "" {
 			key += "?page=" + r.URL.Query().Get("page")

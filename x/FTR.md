@@ -761,6 +761,14 @@
 
 ## gh — github reads
 
+- ⬜ `x gh ci [ref]` says one commit's build in one word, no pull request needed (FRM-812)
+  - given a branch, a commit id or a run id, or none and a folder on a branch, and `--repo` as `x gh pr` has it, then it names the commit it read, its id and its subject; a run id reads its commit, not that run alone
+  - then the word is green only when each workflow's newest run and every deploy status passed, was skipped or is neutral, and not all were skipped; else it is red, running, mixed (a red beside one still running), cancelled, skipped or no run
+  - given no actions run, then «no run», a deploy's own green beside it or not
+  - given a red, then each red job holds its failed step and that step's own lines, as `x gh pr` prints them; what still runs is named
+  - given a job that failed by its leave in a run that passed, then it reds nothing; given a red in a run still going, then «mixed» at once
+  - then it exits 0 on green alone, 1 on any other word; it never waits, `x lane push --wait-ci` does
+  - given a word github does not hold, then it says so and names the list to look in; a slug with no word is exit 2
 - ✅ `x gh pr <n>` reads a pr's checks and its three comment feeds in one call
   - given a pr number, and `--repo`, as owner/name or a clone's path, or a cwd whose origin is on github
   - when it runs

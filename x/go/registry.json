@@ -1818,6 +1818,28 @@
     {
       "args": [
         {
+          "description": "a branch, a commit id or a run id; the cwd's branch when absent",
+          "isOptional": true,
+          "name": "ref"
+        }
+      ],
+      "flags": {
+        "repo": {
+          "description": "owner/name, or a clone's path (it starts with /, . or ~) whose origin is read; the cwd's when absent",
+          "type": "string",
+          "value": "owner/name|path"
+        }
+      },
+      "name": "gh ci",
+      "needsApply": false,
+      "purpose": "say if a commit's build is green, else what is red, with its failing lines, or still running; exit 0 on green alone",
+      "touches": [
+        "github's rest api ($X_GITHUB_URL in tests), as the x-codie-cc app"
+      ]
+    },
+    {
+      "args": [
+        {
           "description": "the pr number, never inferred",
           "name": "pr"
         }

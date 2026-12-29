@@ -44,6 +44,8 @@ type prCheck struct {
 	Lines []string `json:"lines,omitempty"`
 	// github gives an actions job and its check run one id
 	job int64
+	// the check suite of the run it belongs to
+	suite int64
 }
 
 type prComment struct {
@@ -203,6 +205,9 @@ func checksOf(as, base, sha string) ([]prCheck, error) {
 		App struct {
 			Slug string `json:"slug"`
 		} `json:"app"`
+		Suite struct {
+			ID int64 `json:"id"`
+		} `json:"check_suite"`
 		Name       string `json:"name"`
 		Status     string `json:"status"`
 		Conclusion string `json:"conclusion"`
@@ -230,7 +235,7 @@ func checksOf(as, base, sha string) ([]prCheck, error) {
 		}
 		check := prCheck{Name: c.Name, State: state, URL: c.URL}
 		if c.App.Slug == "github-actions" {
-			check.job = c.ID
+			check.job, check.suite = c.ID, c.Suite.ID
 		}
 		checks = append(checks, check)
 	}
@@ -305,7 +310,11 @@ const (
 // ghPages follows the Link header to the last page; key names the list inside an object page
 func ghPages[T any](as, target, key string) ([]T, error) {
 	var all []T
-	target += "?per_page=100"
+	separator := "?"
+	if strings.Contains(target, "?") {
+		separator = "&"
+	}
+	target += separator + "per_page=100"
 	for target != "" {
 		var raw json.RawMessage
 		header, err := ghFetch(as, target, &raw)
