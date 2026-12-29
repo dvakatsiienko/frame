@@ -121,8 +121,8 @@ tends to win for its place, so dima picks the corner he wants.
 - **the designer asks dima only through vellum** (`~/projects/bytes/apps/vellum`, verbs: its
   `AGENTS.md`): a round of asks in `designs/<app>/asks.json`, each pinned with `id="ask-N"` on the element
   it is about, a recommendation and why on every ask, ~7 asks a round at most. its page is
-  the orbit ask's `link`, in the reply too. he answers in place; a tick wakes nobody, his «wake» does.
-  at a wake and each pause `vellum replies <design> --new` prints the new answers once; then `mark … applied`, its id off; `clear` last. then, or at his «round», read all his open canvas
+  the orbit ask's `link`, in the reply. he answers in place; a tick wakes nobody, his «wake» does.
+  at a wake and each pause `vellum replies <design> --new` prints new answers once; then `mark … applied`, its id off; `clear` last. at a wake, or his «round», read all his open canvas
   comments unasked, a «best …» one marking what he likes (`read_all_comments`; cc asks him once a read, so tell him first), publish once, resolve together.
   his vellum comments the same way: `vellum comments <design> --as designer`. `round` numbers the elements: re-read a screen, keep them.
   a look word of his (pearl, crisp) comes back as three small samples before a redraw; a part rejected twice, as a sheet of 3–5 ways.
