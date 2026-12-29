@@ -278,8 +278,10 @@ test('each entry goes where its row says with its bytes, and comes back with wha
     `launchctl bootout gui/${ process.getuid?.() }/${ JOB } · job off`,
     'x lane push --apply · job off',
     'bun run sline:build · job off',
-    'x plugin bump x --apply · job off',
-    'bun run herdr-mods:land x-herdr-glide · job off',
+    expect.stringMatching(
+      /^x lane commit --bump x --push .*bump\.txt · job off$/,
+    ),
+    'bun run herdr-mods:land x-herdr-glide --now · job off',
     expect.stringMatching(
       /^launchctl bootstrap .*x-hang-heal\.plist · job on$/,
     ),

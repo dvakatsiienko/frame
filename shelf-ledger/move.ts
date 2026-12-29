@@ -34,11 +34,13 @@ import {
 const BRANCH = 'codie/FRM-777-shelf-places';
 const SUBJECT =
   '🔧 shelf: every entry in its folder, every program on the new path';
-const DATA = onDisk('~/.local/state/x/shelf-ledger-move');
+export const DATA = onDisk('~/.local/state/x/shelf-ledger-move');
 const STATE = join(DATA, 'state.json');
+// a move stands halfway: it began and never said it was taken back
+export const isMoveOpen = () => existsSync(STATE);
 const FRAME = onDisk('~/frame');
 const MAP = `${ SHELF_IN_FRAME }/${ SHELF_MAP }`;
-const root = onDisk(SHELF);
+export const root = onDisk(SHELF);
 
 const moving = SHELF_PLACES.filter((row) => row.at !== row.next).map((row) => ({
   from: onDisk(row.at),
@@ -55,9 +57,9 @@ const made = SHELF_FOLDERS.map(({ name }) => name).filter(
   (name) => !staying.has(name),
 );
 
-class Refusal extends Error {}
+export class Refusal extends Error {}
 
-function run(
+export function run(
   cmd: string,
   args: string[],
   cwd = FRAME,
@@ -82,7 +84,7 @@ const git = (...args: string[]) => run('git', args);
 /* What still lives */
 
 // each program that may write the shelf, by the name a person knows it by
-function living() {
+export function living() {
   const names = new Map(
     globSync('*.json', { cwd: join(HOME, '.claude/sessions') }).map((file) => {
       const { name, pid } = JSON.parse(
@@ -126,7 +128,7 @@ const service = (label: string) => `gui/${ process.getuid?.() }/${ label }`;
 const isLoaded = (label: string) =>
   spawnSync('launchctl', [ 'print', service(label) ]).status === 0;
 
-function shelfJobs() {
+export function shelfJobs() {
   const agents = join(HOME, 'Library/LaunchAgents');
 
   return globSync('com.dima.*.plist', { cwd: agents })
@@ -141,12 +143,17 @@ function shelfJobs() {
           ? [ plist ]
           : filesIn(home).filter((file) => !/\/bin\//.test(file));
 
-      return texts.some((file) => readFileSync(file, 'utf8').includes('shelf'));
+      // a job that calls x writes the shelf, though its own words never name it
+      return texts.some((file) =>
+        /shelf|\bx (lane|thread|hang-heal|fleet)\b/.test(
+          readFileSync(file, 'utf8'),
+        ),
+      );
     })
     .filter(({ label }) => isLoaded(label));
 }
 
-const unload = (jobs: Job[]) => {
+export const unload = (jobs: Job[]) => {
   for (const { label } of jobs) {
     if (!isLoaded(label)) continue;
     // a job in the middle of its run answers «in progress» and leaves when it ends
@@ -157,7 +164,7 @@ const unload = (jobs: Job[]) => {
     if (isLoaded(label)) throw new Error(`${ label } is still loaded`);
   }
 };
-const load = (jobs: Job[]) => {
+export const load = (jobs: Job[]) => {
   for (const { label, plist } of jobs)
     if (!isLoaded(label))
       run('launchctl', [ 'bootstrap', `gui/${ process.getuid?.() }`, plist ]);
@@ -575,7 +582,13 @@ function refresh() {
   run('x', [ 'lane', 'push', '--apply' ]);
   run('bun', [ 'run', 'sline:build' ]);
   // the installed plugin is a copy: its skills name the shelf too
-  run('x', [ 'plugin', 'bump', 'x', '--apply' ]);
+  mkdirSync(DATA, { recursive: true });
+  const message = join(DATA, 'bump.txt');
+  writeFileSync(
+    message,
+    '🔧 plugin-x: a new version for the shelf’s folders\n',
+  );
+  run('x', [ 'lane', 'commit', '--bump', 'x', '--push', message ]);
   const mods = join(HOME, '.config/herdr-app/mods');
 
   for (const file of globSync('home/.config/herdr-app/mods/*/mod.json', {
@@ -583,7 +596,8 @@ function refresh() {
   })) {
     const mod = basename(dirname(file));
     if (existsSync(join(mods, mod)))
-      run('bun', [ 'run', 'herdr-mods:land', mod ]);
+      // --now: the chat's land waits for his hands, and herdr is closed here
+      run('bun', [ 'run', 'herdr-mods:land', mod, '--now' ]);
   }
 }
 
@@ -605,7 +619,7 @@ function refuseOffMain() {
     throw new Refusal('the live checkout is not on main');
 }
 
-function refuseMove() {
+export function refuseMove() {
   if (hasMoved()) throw new Refusal('the shelf has moved already');
   if (existsSync(STATE))
     throw new Refusal('a run stopped halfway; take it back first: --undo');
@@ -629,7 +643,7 @@ function refuseLiving() {
     );
 }
 
-function move() {
+export function move() {
   refuseLiving();
   const tree = refuseMove();
   const state: State = {
@@ -666,12 +680,10 @@ function move() {
     refresh,
   );
   step('the jobs run again', () => load(state.jobs));
-  console.log(
-    'the shelf has moved. commit the plugin’s new version, then start herdr',
-  );
+  console.log('the shelf has moved. start herdr');
 }
 
-function undo() {
+export function undo() {
   if (!existsSync(STATE)) throw new Refusal('no move to take back');
   const state = JSON.parse(readFileSync(STATE, 'utf8')) as State;
   refuseLiving();
@@ -734,9 +746,7 @@ function undo() {
   for (const name of made)
     if (existsSync(join(root, name)))
       console.log(`🟡 ${ join(root, name) } still holds a file git keeps there`);
-  console.log(
-    `the shelf is as it was. commit the plugin’s new version; the copy stays at ${ state.copy }`,
-  );
+  console.log(`the shelf is as it was; the copy stays at ${ state.copy }`);
 }
 
 if (import.meta.main) {
@@ -771,7 +781,7 @@ if (import.meta.main) {
 
 type Blob = { mode: string; oid: string };
 type Clash = { 1?: Blob; 2?: Blob; 3?: Blob };
-type Job = { label: string; plist: string };
+export type Job = { label: string; plist: string };
 // `sha`: the commit with the new paths. `landing`: a commit on its way to main, and the unsaved lines that wait for it
 type State = {
   copy:     string;
