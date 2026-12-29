@@ -37,3 +37,15 @@ newest last, one entry a run, four short lines (`clio:system-checkup` § every o
 - found: a build check without a pr number missing, about 480 hand looks a week; two verbs and two scripts to delete
 - went to: the CLI ticket, on his ticks of 13:29
 - proven: —
+
+## 2026-12-29 · hunt-fleet-weak-spot (13:59 to 14:27)
+- did: five reads over 24 Nov to 29 Dec, crow's check, about 630k tokens; the page: `.scratch/hunts-29-dec/spots-page.md`
+- found: 40 extras of clio's in four «keep all» ticks; six finished pieces waiting on his look; vellum's tick redone twice; our tools +50 % in five weeks; 57 % of pieces sent back at the first review
+- went to: five fixes, all ticked, on trial until 12 Jan: `craft-pm`, `additions.md`, `craft-fleet-flow` stages 8 and 9, `habit-overnight-stay`, `shape-lane-dispatch` § 2, `shape-idea`, `crew-codie` § 3, `x/AGENTS.md`, FRM-812 slice 5
+- proven: — (12 Jan: no «keep all» ask, ≤5 looks, asks over an hour under 12, 0 rebuilds of a written wish, clean first reads 60 %)
+
+## 2026-12-29 · bug hunt over scripts, hooks and mods (13:59 to 14:04)
+- did: three readers over code no hunt had read, about 700k tokens
+- found: 24, in `.scratch/hunts-29-dec/bugs-*.md`; three fixed at once in `watch-ci.sh` (8223ecaa)
+- went to: his list, not told yet
+- proven: —
