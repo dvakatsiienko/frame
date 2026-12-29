@@ -85,7 +85,6 @@ var impls = map[string]Impl{
 	"as":                          {Run: as, Undone: "the command did not run"},
 	"gh ci":                       {Run: ghCi},
 	"gh pr":                       {Run: ghPr},
-	"gh repo-slug":                {Run: ghRepoSlug},
 	"operator-updates":            {Run: onHisList(operatorUpdates)},
 	"operator-updates add":        {Run: onHisList(operatorUpdatesAdd)},
 	"operator-updates seen":       {Run: onHisList(operatorUpdatesSeen)},

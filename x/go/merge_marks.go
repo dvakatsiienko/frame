@@ -7,8 +7,10 @@ import (
 )
 
 // github's own auto-merge is never turned on: a stack cannot take it (gh-stack#504)
-// the old name on purpose: it is the search key of every merge before the rename
-const mergeTrailer = "Merged-by: x lane merge-auto"
+const mergeTrailer = "Merged-by: x lane land-on-main"
+
+// the mark of every merge before the verb's rename: the brake reads both
+const oldMergeTrailer = "Merged-by: x lane merge-auto"
 
 const renovateExemptTrailer = "Clean-exempt: renovate's own commits, ci is their review"
 

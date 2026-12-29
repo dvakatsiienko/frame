@@ -338,12 +338,11 @@
 - ⬜ `x lane land-on-main … --wait-ci` tells main's verdict on what landed (FRM-786)
   - given a landing, then it waits as `x lane push --wait-ci` does, and in a repo that deploys for the merged sha's own deploy, never an older one's: live by app, «deployed nothing», red or no answer; a red opens with «landed» and exits 1; a pull request on another base is told, awaited and undone there, with no deploy, its undo run in a tree of that base; a pull request's undo starts with a pull of main, and says its revert puts the brake on
   - given a merged pull request whose base is main, then its undo opens with `cd` to the main checkout, so pasted in any tree the revert lands on main
-  - given the old name `x lane merge-auto`, then the same json, the new name on stderr alone (until: the release after the installed x-mod-guard calls the new one)
   - proof: go/land_on_main_test.go
 - ✅ `x lane land-on-main <pr>` merges a pr once its head is verifier-clean, its required checks green and its threads closed
   - given sixth sense clean on the head (or carried to it when the branch's whole change keeps its patch-id, whitespace included: a rebase, a plain merge of main), every required check run green for the head and no open review thread
   - when `x lane land-on-main <pr> --apply` runs
-  - then it squash-merges the pr pinned to the head it read, marked `Merged-by: x lane merge-auto`, and prints its checks and a `risky:` line naming each risky path
+  - then it squash-merges the pr pinned to the head it read, marked `Merged-by: x lane land-on-main` (the brake reads the mark of before the rename too), and prints its checks and a `risky:` line naming each risky path
   - given no run, a skipped or red required check, 0 required checks, an open thread, no sixth sense clean, a self-edit, or the brake on, then it makes no merge call, exits 1 and names the wait, with or without `--apply`; the board marks each check that does not hold ✗
   - given a pr's changed paths, a rename's old name included, then before any refusal it prints a `tier` and the checks those paths ask, the union over every path from `risky.json`: a risky or self path asks the security pass, a `memory` path (memory, rule and skill markdown, `docs/knowledge/`, `recipes/`, the docs a skill or rule cites) clio's wishkeeper read, and only an all-`light` pr (research and test-drive markdown, media under `assets/` and `brand/`: png, jpg, jpeg, webp, gif, svg, mp4, webm, ico, woff2) drops its sixth sense; the round stays on every tier, and every refusal's `data` carries the tier; a pr at github's 3000-file list reads no tier and refuses, and a head that moved while its paths were read refuses (FRM-548)
   - given a risky path, then it waits until `pr-verified.json` holds `<repo>#<n>:security`, codie's one `/security-review` stamped through `watch-pr.sh --verified … --security <sha>`, its sha on the head's history or carried to it by the clean's own patch-id rule; a missing pass, or one on other code, names the review and that stamp (FRM-548)
@@ -796,9 +795,6 @@
   - given a pr that is not digits, an id that is not a `PRRT_` thread, or a body file missing or blank, then exit 2 before any request
   - given a reply whose answer was lost (no answer, a 5xx, one cut short), then it says the reply may have landed and `next` reads the thread's last comments; a github write is never its own next, and a read that github refused gets another look than the same call; a label or a body written through `gh` says and does the same, and a `gh` that gives no token reads as no login or a locked keychain, its own words shown (FRM-785)
   - decision: both go over github's graphql review threads as the x-codie-cc app, since the rest comments feed carries no resolved state, so the list and the reply share one id kind
-- ⬜ `x gh repo-slug [dir]` prints a dir's github owner/name, the one remote parse x-mod-guard calls on a merge line (FRM-570)
-  - given an origin as ssh, https or an `insteadOf` alias, then it prints `owner/name` off the configured url or the rewritten one, with no network
-  - given no origin or a non-github one, then exit 1 naming it; a dir that is not there, exit 2
 
 ## operator-updates
 

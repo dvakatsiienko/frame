@@ -679,11 +679,6 @@
       ]
     },
     {
-      "name": "lane merge-auto",
-      "purpose": "the old name of `x lane land-on-main`, one release more, while the installed x-mod-guard still calls it",
-      "renamedTo": "lane land-on-main"
-    },
-    {
       "flags": {
         "for": {
           "description": "the reading agent, one of any, cc, clio, crow, codie, designer, sixth-sense, tilde; files addressed to another agent are left alone",
@@ -1921,18 +1916,6 @@
       "touches": [
         "github's graphql api ($X_GITHUB_URL in tests), as the x-codie-cc app"
       ]
-    },
-    {
-      "args": [
-        {
-          "description": "a git dir; the cwd when absent",
-          "isOptional": true,
-          "name": "dir"
-        }
-      ],
-      "name": "gh repo-slug",
-      "needsApply": false,
-      "purpose": "print a dir's github owner/name off its origin remote, an insteadOf rewrite honoured; no network"
     },
     {
       "args": [

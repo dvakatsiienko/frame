@@ -525,8 +525,6 @@ const SCRIPT_PLACES: readonly Place[] = [
     'script/lib/code-size.test.ts',
     'script/lib/crew-dna-cloud.test.ts',
     'script/lib/crow-start.test.ts',
-    'script/lib/edit-anchored.test.ts',
-    'script/lib/edit-batch.test.ts',
     'script/lib/emoji-literals.test.ts',
     'script/lib/gate-queue-cpu.test.ts',
     'script/lib/gate-queue-line.test.ts',
