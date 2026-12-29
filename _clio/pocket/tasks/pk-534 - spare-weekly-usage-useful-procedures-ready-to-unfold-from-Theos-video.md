@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T14:54:03Z'
+updated_date: '2026-12-29T14:54:11Z'
 field_updated_at:
-  content: '2026-12-29T14:54:03.068Z'
+  content: '2026-12-29T14:54:11.684Z'
 labels:
   - s
 dependencies: []
@@ -332,4 +332,9 @@ PK-534:W177 (2026-12-29 16:53, dima): I want to unfold trophy-sys and Speak. I'm
 PK-534:W178 (2026-12-29 16:53, dima): tomorrow I expect the overnight news at my check-in; when I boot you next time, we plan next week.
 PK-534:W179 (2026-12-29 16:53, dima): I check in with you before I sleep today, so we plan when to stop everyone and how. How matters: every lane finishes a meaningful part and parks there gracefully, never in the middle of something meaningful.
 PK-534:W180 (2026-12-29 16:46, dima): peek the lanes: tell how the lanes' plan is doing and count the lane hours, how long they can be busy. Is it enough for tomorrow morning? ❓ If Duet's report arrives sooner, one thing at a time.
+
+PK-534:W181 (2026-12-29 15:57, dima): your ask about an A/B of Opus 5.6 reviewers on different effort levels disappeared: did you start it, and why did it disappear? ❓ I'm still considering it.
+PK-534:W182 (2026-12-29 15:57, dima): maybe uxhunter should be Opus 5.6? ❓ The UX part requires judgement, and Opus would do better there.
+PK-534:W183 (2026-12-29 15:57, dima): is the hourly audit related to the siesta and wishkeeper? ❓ If yes, it should not be touched: this part is fragile, we had lots of issues tweaking it into a well balanced mode.
+PK-534:W184 (2026-12-29 15:57, dima): I don't understand «my hook's nag to name you as the wait → out», and explain a little about the queue of builds and test runs.
 <!-- SECTION:NOTES:END -->
