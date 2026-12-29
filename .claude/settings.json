@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh .claude/hooks/session-start.sh"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && sh .claude/hooks/session-start.sh"
           }
         ]
       }

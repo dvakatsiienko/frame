@@ -93,15 +93,20 @@ export function splitNotes(text: string, today: string): NotesSplit {
 }
 
 function dayOf(block: string, today: string): string | undefined {
-  const hoist = block.match(HOIST_DAY)?.[ 1 ];
+  const monthDay = block.match(HOIST_DAY)?.[ 1 ];
+  const thisYear = `${ today.slice(0, 5) }${ monthDay }`;
+  // a hoist names no year: a day still ahead is last year's
+  const hoist =
+    monthDay && thisYear > today
+      ? `${ Number(today.slice(0, 4)) - 1 }-${ monthDay }`
+      : monthDay && thisYear;
 
   return (
     block.match(OWN_DAY)?.[ 1 ] ??
-    (hoist
-      ? `${ today.slice(0, 5) }${ hoist }`
-      : WISH_HEAD.test(block)
-        ? block.slice(0, 40).match(STAMP_DAY)?.[ 1 ]
-        : undefined)
+    hoist ??
+    (WISH_HEAD.test(block)
+      ? block.slice(0, 40).match(STAMP_DAY)?.[ 1 ]
+      : undefined)
   );
 }
 

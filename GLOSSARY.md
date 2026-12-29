@@ -42,14 +42,6 @@ A quota window resetting while the session sits idle.
 **Stale-quota guard**:
 Rendering 0% instead of the pre-reset percentage once a quota window's reset time is in the past.
 
-**Focus pin**:
-The ticket this session is on — one slot, sticky, rendered `🪄 DOT-23`, dimmed once it goes 8h unrefreshed. Written by `shelf/hooks/sline-focus.sh` when Dima types `claim DOT-23` on a line of its own (alias `pin`), and by the agent itself when it moves a ticket to In Progress; `ticket fly` clears it.
-_Avoid_: current ticket, active issue
-
-**Status cache** (`focus/status-cache.json`):
-Linear state for the pinned id, written only by `shelf/hooks/sline-status-fetch.sh` and read only by sline. Shared by every session, merged never replaced. Sline never fetches from a render.
-_Avoid_: ticket state (ambiguous with the pin), sync
-
 **Rule** (`~/.claude/rules/*.md`):
 An always-loaded instruction file, auto-loaded into every session with no import and no hook. Distinct from a **skill**, which loads only when its trigger fires. A rule costs resident tokens everywhere, so it holds only what must be true without being asked for.
 _Avoid_: guide (that names the `guide-*` skills), instruction
@@ -58,7 +50,7 @@ _Avoid_: guide (that names the `guide-*` skills), instruction
 The normative half of `CST-SPEC.md` — the handoff store's mechanics (perms, naming, `-shared`, the sweep, membership, race tolerance), owned in one place because the implementations cannot share a library across bash, TypeScript and Go.
 
 **Sline state file** (`sline-state.json`):
-A disposable cross-render cache (emoji rotation, pnpm version). Deletable at any time without harm; never git-tracked.
+A disposable cross-render cache (the emoji rotation). Deletable at any time without harm; never git-tracked.
 _Avoid_: sline-db, database
 
 ### Artifact shelf

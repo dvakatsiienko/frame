@@ -246,8 +246,8 @@ export default class FleetStats extends View {
         ),
     });
     cx.timer.after(0, (later) => loadEmoji().then(() => later.notify()));
-    cx.timer.after(0, (cx) =>
-      cx.spawn(async (cx) => {
+    const start = (/** @type {AsyncContext | Context} */ from) =>
+      from.spawn(async (cx) => {
         live = cx;
         this.list = await readFile(
           `${ appHome() }/mods/${ MOD }/stats.json`,
@@ -259,12 +259,13 @@ export default class FleetStats extends View {
 
             return null;
           });
-        poke();
-      }),
-    );
-    // with no list there is nothing to draw, so x never runs for it
+        if (this.list) this.runner.poke();
+      });
+    cx.timer.after(0, start);
+    // with no list there is nothing to draw: the next poke reads it again, so one failed read never empties the band
     const poke = () => {
       if (this.list) this.runner.poke();
+      else start(live);
     };
 
     for (const dir of WATCHED())

@@ -59,7 +59,11 @@ for id in $(grep -iE "$idline" "$file" | grep -iEo '(PK|FRM|BYT)-[0-9]+' | tr a-
 		[ -z "$late" ] || notes+="wish-cover: $id $late. name each left-out wish in the spec's out or tell dima"$'\n'
 		continue
 	else
-		[ $? -eq 1 ] || { jq -n --arg reason "wish-cover: could not run for $id on $file — ${out}" '{decision: "block", reason: $reason}'; exit 0; }
+		code=$?
+		# 3: the wish moved to another home, not re-checked here
+		[ $code -ne 3 ] || { notes+="wish-cover: $out"$'\n'; continue; }
+		# a crash exits 1 too, and prints no ✗ line
+		{ [ $code -eq 1 ] && grep -q '^✗' <<<"$out"; } || { jq -n --arg reason "wish-cover: could not run for $id on $file — ${out}" '{decision: "block", reason: $reason}'; exit 0; }
 	fi
 	reds+="$(grep '^✗' <<<"$out")"$'\n'
 done

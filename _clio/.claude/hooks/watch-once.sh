@@ -7,7 +7,8 @@ cleared() { [ -n "$armed" ] && [ -n "$reg" ] && ! grep -q "\"sessionId\": *\"$ar
 out=$(mktemp)
 loud=$(mktemp)
 trap 'rm -f "$out" "$loud"' EXIT
-trap 'exit 143' TERM
+pid=
+trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null; exit 143' TERM
 quiet=$HOME/.local/state/clio/watch-quiet.log
 mkdir -p "${quiet%/*}"
 # a line starting «~ » is quiet: it goes to the log, without the prefix, and does not end the wait

@@ -117,6 +117,13 @@ export function toolchainSync(check: boolean, deps: Deps) {
     for (const d of diffs)
       console.log(`${ name }: ${ check ? 'drift' : 'fix' } ${ d }`);
     if (check) continue;
+    const before = [
+      nodeFile,
+      manifestFile,
+      ...pins.map((p) => join(repo, p.file)),
+    ]
+      .filter((file) => existsSync(file))
+      .map((file) => [ file, readFileSync(file, 'utf8') ] as const);
     writeFileSync(nodeFile, want.nodeVersion);
     // the tech zone reads engines · devEngines · packageManager (bytes' package-json-shape gate)
     const { devEngines, engines: _e, packageManager: _p, ...rest } = manifest;
@@ -140,7 +147,13 @@ export function toolchainSync(check: boolean, deps: Deps) {
     writeFileSync(manifestFile, `${ JSON.stringify(sorted, null, indent) }\n`);
 
     for (const write of writes) write();
-    deps.install(repo);
+    try {
+      deps.install(repo);
+    } catch (error) {
+      // the pins go back, or the next run reads «in sync» over a stale lockfile
+      for (const [ file, text ] of before) writeFileSync(file, text);
+      throw error;
+    }
   }
   // fnm keeps its default and the node this run executes on (it just pinned it); with no default named nothing is known safe
   const { default: keep, versions } = deps.fnm.installed();

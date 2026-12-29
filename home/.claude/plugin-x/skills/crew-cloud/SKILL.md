@@ -120,8 +120,7 @@ claude plugin install x@x
 
 - the VM gets the **pushed** plugin version, frozen until the environment cache rebuilds (~7 days
   or a script edit) — a skill edit reaches the cloud after a push and a rebuild
-- ✅ proven by probe 3b (2026-09-28, environment «cloud base», network Custom: default list +
-  `*.browserbase.com`): a fresh session listed 19 `x:*` skills, `gh` 2.45 came from ubuntu's
+- ✅ proven by probe 3b (2026-09-28, environment «cloud base», network Custom): a fresh session listed 19 `x:*` skills, `gh` 2.45 came from ubuntu's
   archive (`apt-get install -y gh`), node 26 + pnpm 12.3.4 from dima's fnm block
 - `crew-codie` and `crew-sixth-sense` are model-loadable but fire only on a brief that names them; a prompt
   that starts with `/x:crew-codie` expands (probe 4) — step 3's short form
@@ -131,9 +130,8 @@ claude plugin install x@x
 - a key the job needs goes into the environment's **API credentials** (claude.ai/code → the
   environment → edit → API credentials), never an env var — env vars are readable in the session.
   the proxy attaches it per host; the session never sees it.
-- the VM has no browser (measured). a browser check goes through Browserbase: credential on host
-  `api.browserbase.com`, custom header `X-BB-API-Key`, no prefix (proven locally: 200; `Bearer` → 401).
-- in the VM, node's built-in `fetch` skips `HTTPS_PROXY`, so the key never attaches (401): run node with `NODE_USE_ENV_PROXY=1`. a Browserbase session defaults to 300 s (ask for more at create), and the VM cannot reach `*.vercel.app` directly — read the app inside the remote browser (round 2, 2026-09-28).
+- the VM has no browser (measured): a browser check runs on the mac, with `agent-browser`
+- in the VM, node's built-in `fetch` skips `HTTPS_PROXY`, so the key never attaches (401): run node with `NODE_USE_ENV_PROXY=1`
 
 ## the meter
 

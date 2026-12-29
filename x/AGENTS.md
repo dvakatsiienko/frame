@@ -15,6 +15,7 @@ source file is newer. in the main checkout, while `x/go` reads dev, it runs `bin
 - its run binds by name in `impls` (`go/main.go`); a verb in one and not the other fails a test.
 - `needsApply: true` for a verb that publishes or destroys: it splits into `Plan` and `Apply`; dispatch
   exits 4 with the exact confirm command until `--apply`, or asks on a terminal. six skip it, each guarded: `lane commit --push`, the `handoff` verbs, the `linear` and `patch-md` writes (not `archive`), `gh pr-review-comments-reply`, `gh pr --rerun`, and `lane push` of a `codie/*` branch from its own tree (`Unasked` in `go/main.go`; the pr's gates stand before main); why: `x/docs/adr/X-0003-apply-gate-and-its-exceptions.md`.
+- a new verb says in its commit what it replaces or which typing it ends; neither → it is not built (dima's tick, 2026-12-29)
 - a verb that took over a script names it in `replaces:`; `replaces_test.go` stays red while that
   file exists or any tracked file outside history names it. `touches:` names what the verb reads or
   writes outside the repo; `x schema` prints both.

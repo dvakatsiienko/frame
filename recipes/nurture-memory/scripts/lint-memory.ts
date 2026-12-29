@@ -1,5 +1,5 @@
 /**
- * memory-lint — the memory guards on every commit that touches memory, so rot is caught at write time, not at the next sweep.
+ * lint-memory — the memory guards on every commit that touches memory, so rot is caught at write time, not at the next sweep.
  * - a size budget per memory file (`memory-budgets.tsv` beside this script): over it, the commit asks for a regroom first;
  *   a useful add raises the file's row in the same commit, with its reason — the raise is the official way past
  * - two bullets merged on one line (a swallowed newline)
@@ -7,9 +7,9 @@
  * - warnings, never a failure: a «…» quote present at HEAD and gone from the staged file (as quote-diff.py reads it);
  *   a sentence of 12+ words living in two memory files;
  *   a closed ticket (FRM-N, BYT-N, old DOT-N = FRM-N) within 2 lines of an open-state word («waiting on», «todo», «next»…) —
- *   states come from `x linear read`, cached 24 h in ~/.cache/memory-lint/ticket-states.json (one batched call, 10 s cap,
- *   offline or slow → the stale cache and one note); MEMORY_LINT_STATES=<fixture.json> ({"FRM-1":"completed"}) replaces the lookup
- * usage: memory-lint.ts <staged files…> (lefthook) · memory-lint.ts --seed (adds a row at size + 15 % for each new memory file, drops a gone file's row, keeps every raise)
+ *   states come from `x linear read`, cached 24 h in ~/.cache/lint-memory/ticket-states.json (one batched call, 10 s cap,
+ *   offline or slow → the stale cache and one note); LINT_MEMORY_STATES=<fixture.json> ({"FRM-1":"completed"}) replaces the lookup
+ * usage: lint-memory.ts <staged files…> (lefthook) · lint-memory.ts --all (every tracked memory file) · lint-memory.ts --seed (adds a row at size + 15 % for each new memory file, drops a gone file's row, keeps every raise)
  */
 
 /* Core */
@@ -46,7 +46,7 @@ const TICKET = /\b(FRM|BYT|DOT)-(\d+)\b/g;
 const OPEN_WORDS =
   /waiting on|waits on|until:|open:|blocked by|\b(todo|pending|next)\b/i;
 const NEAR_LINES = 2;
-const CACHE = join(homedir(), '.cache/memory-lint/ticket-states.json');
+const CACHE = join(homedir(), '.cache/lint-memory/ticket-states.json');
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const LOOKUP_TIMEOUT_MS = 10_000;
 const squash = (text: string) => text.replace(/\s+/g, ' ');
@@ -160,7 +160,7 @@ function ticketsNearOpenWords(text: string) {
 
 // id → stateType: the fixture under test, else the 24 h cache topped up by one `x linear read`; a failed call keeps the stale cache
 function ticketStates(ids: string[]) {
-  const fixture = process.env.MEMORY_LINT_STATES;
+  const fixture = process.env.LINT_MEMORY_STATES;
   if (fixture)
     return new Map<string, string>(
       Object.entries(JSON.parse(readFileSync(fixture, 'utf8'))),
@@ -189,7 +189,7 @@ function ticketStates(ids: string[]) {
       writeFileSync(CACHE, JSON.stringify(cache));
     } catch {
       console.error(
-        'memory-lint: note: `x linear read` failed or timed out, closed-ticket check uses the stale cache',
+        'lint-memory: note:`x linear read` failed or timed out, closed-ticket check uses the stale cache',
       );
     }
 
@@ -259,7 +259,7 @@ function seed() {
   ];
   writeFileSync(join(ROOT, BUDGETS), `${ lines.join('\n') }\n`);
   console.log(
-    `memory-lint: ${ added.length } rows added, ${ dropped.length } dropped (${ [ ...added, ...dropped ].join(', ') || 'none' })`,
+    `lint-memory: ${ added.length } rows added, ${ dropped.length } dropped (${ [ ...added, ...dropped ].join(', ') || 'none' })`,
   );
 }
 
@@ -296,7 +296,26 @@ function lint(stagedFiles: string[]) {
 
     return [{ by: Buffer.byteLength(now) - Buffer.byteLength(was), file }];
   });
-  const net = grown.reduce((sum, row) => sum + row.by, 0);
+  // a memory file deleted or renamed away gives its bytes back; its row at HEAD says it was memory
+  const freed = (
+    git(
+      'diff',
+      '--cached',
+      '--name-only',
+      '--no-renames',
+      '--diff-filter=D',
+      '-z',
+      base,
+    ) ?? ''
+  )
+    .split('\0')
+    .filter((file) => before.has(file))
+    .reduce(
+      (sum, file) =>
+        sum + Buffer.byteLength(git('show', `${ base }:${ file }`) ?? ''),
+      0,
+    );
+  const net = grown.reduce((sum, row) => sum + row.by, 0) - freed;
   if (net > 0)
     for (const row of grown) {
       const reason = budgets.get(row.file)?.reason ?? '';
@@ -310,7 +329,7 @@ function lint(stagedFiles: string[]) {
   for (const path of budgets.keys())
     if (!memory.has(path))
       problems.push(
-        `${ path }: a budget row for a file that is gone or renamed — run memory-lint.ts --seed`,
+        `${ path }: a budget row for a file that is gone or renamed — run lint-memory.ts --seed`,
       );
   const warnings: string[] = [];
   const dirs = topDirs();
@@ -342,7 +361,7 @@ function lint(stagedFiles: string[]) {
       );
     if (!row)
       problems.push(
-        `${ file }: a new memory file with no budget row — run memory-lint.ts --seed and stage ${ BUDGETS }`,
+        `${ file }: a new memory file with no budget row — run lint-memory.ts --seed and stage ${ BUDGETS }`,
       );
 
     for (const n of mergedLines(text))
@@ -382,5 +401,9 @@ function lint(stagedFiles: string[]) {
 }
 
 const args = process.argv.slice(2);
+if (!args.length) {
+  console.error('usage: lint-memory.ts <files…> | --all | --seed');
+  process.exit(2);
+}
 if (args[ 0 ] === '--seed') seed();
-else lint(args);
+else lint(args[ 0 ] === '--all' ? [ ...memoryFiles() ] : args);

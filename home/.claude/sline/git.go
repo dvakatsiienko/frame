@@ -2,9 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -14,24 +11,16 @@ import (
 // instead of repoDir, which is how the branch and the diff counts once ended up
 // describing two different repositories.
 type GitStatus struct {
-	IsRepo         bool
-	Head           string // branch name; empty when detached
-	HasUpstream    bool
-	Ahead          int
-	Behind         int
-	Staged         int // entries with a staged change
-	Modified       int // entries with an unstaged change (incl. unmerged)
-	Untracked      int
-	Entries        int // unique tracked paths with any change
-	UntrackedPaths []string
-	Stash          int
-	// Diff volume. Unstaged insertions include every line of every untracked
-	// file — an untracked file is entirely new work, and reporting it as zero
-	// made a fresh module look like an empty one.
-	StagedInsertions   int
-	StagedDeletions    int
-	UnstagedInsertions int
-	UnstagedDeletions  int
+	IsRepo      bool
+	Head        string // branch name; empty when detached
+	HasUpstream bool
+	Ahead       int
+	Behind      int
+	Staged      int // entries with a staged change
+	Modified    int // entries with an unstaged change (incl. unmerged)
+	Untracked   int
+	Entries     int // unique tracked paths with any change
+	Stash       int
 }
 
 // gitArgs prefixes -C so every git call lands in the session's repo. An empty
@@ -44,22 +33,17 @@ func gitArgs(repoDir string, args ...string) []string {
 	return append([]string{"-C", repoDir}, args...)
 }
 
-// readGitStatus reports on repoDir: status, diff volume and untracked lines in
-// one call, so the whole segment renders from one consistent snapshot.
+// readGitStatus reports on repoDir in one git call. No optional locks: a redraw
+// must never hold the index a commit is waiting for. Line counts stay out, a diff
+// on every redraw cost more than the rest of the line.
 func readGitStatus(repoDir string) GitStatus {
-	out := runCommand("git", gitArgs(repoDir, "status", "--porcelain=v2", "--branch", "--show-stash")...)
+	out := runCommand("git", gitArgs(repoDir, "--no-optional-locks", "status", "--porcelain=v2", "--branch", "--show-stash")...)
 	if out == "" {
 		// Distinguish "not a repo" from "clean repo": a repo always emits headers.
 		return GitStatus{}
 	}
 
-	st := parseGitStatusV2(out)
-	st.StagedInsertions, st.StagedDeletions = parseGitStats(
-		runCommand("git", gitArgs(repoDir, "diff", "--cached", "--shortstat")...))
-	st.UnstagedInsertions, st.UnstagedDeletions = parseGitStats(
-		runCommand("git", gitArgs(repoDir, "diff", "--shortstat")...))
-	st.UnstagedInsertions += untrackedLineCount(repoDir, st.UntrackedPaths)
-	return st
+	return parseGitStatusV2(out)
 }
 
 func parseGitStatusV2(out string) GitStatus {
@@ -90,7 +74,6 @@ func parseGitStatusV2(out string) GitStatus {
 			st.Modified++
 		case strings.HasPrefix(line, "? "):
 			st.Untracked++
-			st.UntrackedPaths = append(st.UntrackedPaths, line[2:])
 		}
 	}
 	return st
@@ -169,44 +152,6 @@ func formatSyncIndicator(st GitStatus) string {
 		return fmt.Sprintf("%s↓%s%s", SyncBehindColor, toSuperscript(st.Behind), Reset)
 	}
 	return ""
-}
-
-var (
-	insertionRe = regexp.MustCompile(`(\d+) insertion`)
-	deletionRe  = regexp.MustCompile(`(\d+) deletion`)
-)
-
-func parseGitStats(stats string) (insertions, deletions int) {
-	if m := insertionRe.FindStringSubmatch(stats); len(m) > 1 {
-		insertions = parseIntSafe(m[1])
-	}
-	if m := deletionRe.FindStringSubmatch(stats); len(m) > 1 {
-		deletions = parseIntSafe(m[1])
-	}
-	return insertions, deletions
-}
-
-// untrackedLineCount counts newlines in untracked files without spawning wc.
-// Paths come from git and are repo-relative, so they only resolve against repoDir.
-// Files over 4MB are skipped — an untracked build artifact must not stall the render.
-func untrackedLineCount(repoDir string, paths []string) int {
-	const maxSize = 4 << 20
-	total := 0
-	for _, path := range paths {
-		if repoDir != "" {
-			path = filepath.Join(repoDir, path)
-		}
-		info, err := os.Stat(path)
-		if err != nil || info.IsDir() || info.Size() > maxSize {
-			continue
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			continue
-		}
-		total += strings.Count(string(data), "\n")
-	}
-	return total
 }
 
 func parseIntSafe(s string) int {

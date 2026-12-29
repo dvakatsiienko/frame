@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { fired, type Reads } from './reminders-check.ts';
+import { fired, type Reads } from './check-reminders.ts';
 
 const TODAY = '2026-12-02';
 
@@ -20,7 +20,7 @@ const done = (closedIds: string[]): Partial<Reads> => ({
     ),
 });
 
-describe('reminders-check', () => {
+describe('check-reminders', () => {
   test('a line whose every ticket closed is red', () => {
     const { reds } = fired(
       '⏰ 🦉 when FRM-501 and FRM-505 land: sync the habits',

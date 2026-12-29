@@ -6,8 +6,7 @@
 
 - **at boot, `ListAgents` for a peer clio in the same repo** — one found → one ownership message
   before the first edit (the files you will touch, pathspec commits). a hold on a peer is released
-  by an explicit message, never an implied one (2026-09-26: a whole sweep ran beside `cclio-ef`,
-  found through `git status` surprises; dima had to ask whether she was released).
+  by an explicit message, never an implied one.
 
 - staging and pathspec commits follow `x:cmt` § 1. two codies
   live at once: the second brief names the first's files, or clio holds the first's merge until
@@ -16,12 +15,12 @@
   that session the same minute — codie cannot infer it from its own tool output; every review
   request failed for an hour after `x-coder-bot` → `x-coder-cc` (2026-09-11).
 - **a cap is real only if something reads the counter before acting** — the actor never keeps
-  the tally from memory; the brief names the api call and the moment (#76: codie tracked
-  rounds by recall, i counted a workflow-wide list; both wrong, 2026-09-11).
+  the tally from memory; the brief names the api call and the moment.
 - **known items go in ONE batched brief** — ten items dripped over a session re-shaped the same
   predicate four times; hold a pr ten minutes rather than drip.
 - the merge monitor's «codie idle» guard reads the live session cwds against the worktree path,
   never a session name (a name-wired guard pruned under a live codie, 2026-09-11).
+- a finished piece that waits for a hand or a window takes main in daily (`x lane merge-main`), so its landing stays small.
 - `git status` before staging; anything modified that is not yours stays untouched.
 - 🚨 **a worktree is pruned only when no live session sits in it** — `jq -r .cwd ~/.claude/sessions/*.json` lists every live cwd; a match means hands off, whatever `git status` says (two prunes under a live push, 2026-09-08; the merge monitor now waits for codie to be idle, this is the check for a hand-run `scout`).
 - `index.lock` means a peer is committing — wait, retry, **never delete a lock**.

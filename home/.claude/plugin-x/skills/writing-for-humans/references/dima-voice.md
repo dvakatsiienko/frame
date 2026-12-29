@@ -4,7 +4,7 @@ Seeded 2026-08-27 from Dima's real writing (inbox drops + session messages) as t
 working set. Dima will replace with a curated corpus later; until then these ARE the anchors.
 
 📌 nature of the seed (dima, 2026-10-08): the samples are his PROMPTING texts — typed inbox lines
-(lowercase = typed by hand; capitalised sentences in the inbox are wispr dictation and are not his
+(lowercase = typed by hand; capitalised sentences in the inbox are dictation and are not his
 typing) and session messages addressed to an agent. a refresh of this corpus asks first whether
 prompting text was the right base for texts under his name to other humans, or whether real
 outward messages (mail, posts) should replace it. his typed inbox lines are the standing source

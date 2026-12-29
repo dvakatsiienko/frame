@@ -40,7 +40,7 @@ function main(home: string, since: string) {
     nestedTickets(home),
     script(scripts, 'close net', 'close-net', []),
     script(scripts, 'tails', 'check-tails', []),
-    script(scripts, 'reminders fired', 'reminders-check', []),
+    script(scripts, 'reminders fired', 'check-reminders', []),
     script(scripts, 'helper count', 'count-helpers', [ '--since', since ]),
     auditCodie(home, since),
     gatesDrift(home),
@@ -52,6 +52,9 @@ function main(home: string, since: string) {
     partGrowth(home),
     threadNames(home),
     script(scripts, 'grades unnamed', 'comms-log-render', [ '--unnamed' ]),
+    groomCheck(scripts),
+    tildeLanes(home),
+    unreadChanges(home),
   ];
 
   for (const s of sections)
@@ -76,6 +79,141 @@ function script(dir: string, name: string, file: string, args: string[]) {
   ].join('\n');
 
   return { exit: out.status ?? 1, name, output };
+}
+
+// whole, never cut to OUTPUT_LINES: the marking line at the end marks every find read, a cut one included
+function unreadChanges(home: string) {
+  const repo = path.join(home, 'frame');
+  const out = spawnSync(
+    'bun',
+    [ path.join(repo, 'schedule/jobs/x-changedetector/watch-unread.ts') ],
+    { cwd: repo, encoding: 'utf8', timeout: RUN_TIMEOUT_MS },
+  );
+
+  return unreadSection(out.status, out.stdout ?? '', out.stderr ?? '');
+}
+
+export function unreadSection(
+  status: number | null,
+  stdout: string,
+  stderr: string,
+): Section {
+  const name = 'unread changes';
+  const count = stdout.match(/^read to \d+ · unread (\d+) · broken \d+$/m)?.[ 1 ];
+  if (status !== 0 || count === undefined)
+    return couldNotRead(name, status, stderr);
+
+  return {
+    exit:   0,
+    name,
+    output: stdout.trimEnd(),
+    status: Number(count) ? `${ count } unread` : undefined,
+  };
+}
+
+// whole too: each red prompt and homeless W-line is a job of its own
+function groomCheck(scripts: string) {
+  const out = spawnSync(
+    'bun',
+    [ path.join(scripts, 'prompt-groom.ts'), '--day' ],
+    { cwd: scripts, encoding: 'utf8', timeout: RUN_TIMEOUT_MS },
+  );
+
+  return groomSection(out.status, out.stdout ?? '', out.stderr ?? '');
+}
+
+// green only on the check's own 🟢 line: with linear unread it exits 0 and prints a 🟡 instead
+export function groomSection(
+  status: number | null,
+  stdout: string,
+  stderr: string,
+): Section {
+  const name = 'groom check';
+  const isRed = status === 1 && /^🔴 /m.test(stdout);
+  if (!isRed && !(status === 0 && /^🟢 /m.test(stdout)))
+    return couldNotRead(name, status, stderr);
+
+  return {
+    exit:   isRed ? 1 : 0,
+    name,
+    output: `${ stdout }${ stderr }`.trimEnd(),
+  };
+}
+
+// tilde's open asks and held pings, over every lane file that names tilde as its coordinator
+function tildeLanes(home: string) {
+  const lanes = path.join(home, '.local/state/x/lanes');
+  const unreadable: string[] = [];
+  const open = (
+    existsSync(lanes) ? readdirSync(lanes, { withFileTypes: true }) : []
+  )
+    .filter((lane) => lane.isDirectory())
+    .flatMap((lane) => {
+      try {
+        const text = readFileSync(
+          path.join(lanes, lane.name, 'lane.md'),
+          'utf8',
+        );
+
+        return /^coordinator:.*tilde/m.test(text)
+          ? laneAsks(text).map((line) => `${ lane.name } · ${ line }`)
+          : [];
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ENOENT')
+          unreadable.push(`could not read: ${ (e as Error).message }`);
+
+        return [];
+      }
+    });
+
+  return {
+    exit:   0,
+    name:   'tilde lanes',
+    output: [ ...open, ...unreadable ].join('\n') || 'no open ask, no held ping',
+    status: openStatus(open.length, unreadable.length),
+  };
+}
+
+function openStatus(open: number, unreadable: number) {
+  if (unreadable) return 'not checked';
+
+  return open ? `${ open } open` : undefined;
+}
+
+// a lane file's `open asks:` and `held pings:`, on the key's line or as `- ` lines under it; «none …» is empty
+export function laneAsks(text: string) {
+  const found: string[] = [];
+  let key: string | undefined;
+
+  for (const line of text.split('\n')) {
+    const head = line.match(/^(open asks|held pings):(.*)$/);
+    if (head) key = head[ 1 ];
+    else if (!line.startsWith('- ')) key = undefined;
+    const value = (head ? (head[ 2 ] ?? '') : line.slice(2)).trim();
+    if (key && value && !/^none\b/i.test(value)) found.push(`${ key }: ${ value }`);
+  }
+
+  return found;
+}
+
+// a source that gave no answer: said in the header and the body, never red and never a bare «exit 0»
+function couldNotRead(
+  name: string,
+  status: number | null,
+  stderr: string,
+): Section {
+  const lines = stderr.split('\n').filter((l) => l.trim());
+  const why =
+    lines.find((l) => /^(error|\w*Error):|^🟡/.test(l)) ??
+    lines.at(-1) ??
+    (status === null ? 'no answer in time' : `exit ${ status }, no summary line`);
+
+  return {
+    exit:   0,
+    name,
+    output: `could not read: ${ why }`,
+    status: 'not checked',
+  };
 }
 
 // a fleet part that cost him 3 turns in a day (FRM-590); size and fixes stay out on his word, 2026-11-25

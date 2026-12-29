@@ -339,7 +339,7 @@ describe('the script in a scratch repo', () => {
     const { dir, git, mods, put } = world();
     // the lint's door as lefthook uses it: the staged paths as arguments, each read from the index, 1 when one is red
     put(
-      'recipes/nurture-memory/scripts/memory-lint.ts',
+      'recipes/nurture-memory/scripts/lint-memory.ts',
       `for (const path of process.argv.slice(2)) {
     const { stdout } = Bun.spawnSync(['git', 'show', ':' + path], { timeout: 10_000 });
     if (!path.endsWith('AGENTS.md') || stdout.length <= 40) continue;

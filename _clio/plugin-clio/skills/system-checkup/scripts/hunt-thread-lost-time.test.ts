@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { commandHead, sumByName } from './lost-time.ts';
+import { commandHead, sumByName } from './hunt-thread-lost-time.ts';
 
 test.each([
   [ 'cd ~/frame && x lane commit msg.txt -- a.ts', 'x lane commit' ],

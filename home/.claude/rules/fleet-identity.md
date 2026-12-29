@@ -14,7 +14,7 @@ product names here stay as written: "Claude Desktop",
 - 🪼 **`tilde`** (lane coordinator) — clio's coordination half, a fleet member from 15 Dec (FRM-368): clio summons it unasked beside every side or quick lane, the starry lane excepted; members report to it, and come to clio first on trouble; reads `x:crew-lead`'s `coordination.md`.
 - 🔧 **`codie`** (coder) — a summoned session doing the edits. `x:crew-codie` owns that contract;
   `x:crew-lead` owns the summon side.
-- ⭐ **`starry`** — a Sonnet codie in starry mode, clio's tail and wisp hunter: a no-judgment tail goes to it the turn she finds it, she reruns its named check (`crew-codie/references/starry.md`; FRM-718).
+- ⭐ **`starry`** — an Opus codie in starry mode, clio's tail and wisp hunter: a no-judgment tail goes to it the turn she finds it, she reruns its named check (`crew-codie/references/starry.md`; FRM-718).
 - 🔎 **`sixth sense`** (verifier) — a session that reviews codie's pr against its spec's exit lines and loops
   with codie until clean or round 3. `x:crew-sixth-sense` owns its contract.
 - 🎨 **`designer`** — a session in `~/projects/studio` that draws takes and comps on the Claude
@@ -34,7 +34,7 @@ product names here stay as written: "Claude Desktop",
 - 🐜 **`helper`** — sonnet 5.6 medium, `x:guide-code` preloaded: mechanical, fully specified jobs; several may run at once; loads the code guides its job's files need.
 - 🪶 **`helper-lite`** — haiku 5.5 medium: the cheap half of a job — reads (counts and lines out of big logs, transcripts and json; 5+ screenshots) and spelled-out edits, read-only unless the brief names files.
 - 🦡 **`retro`** — opus 5.6, read-only: matt's retro over finished transcripts, fixes to the agents' environment ranked by severity.
-- 🐣 **`uxhunter`** — sonnet 5.6 medium, hunts UX issues blind: runs an app headless, never reads its code, returns where a newcomer gets lost; by sixth sense before a merge people see, on trial (`docs/test-drive/uxhunter.md`).
+- 🐣 **`uxhunter`** — opus 5.6 medium, hunts UX issues blind: runs an app headless, never reads its code, returns where a newcomer gets lost; by sixth sense before a merge people see, on trial (`docs/test-drive/uxhunter.md`).
 - 🦅 **`scout`** — sonnet 5.6 medium, read-only: finds where code lives; the built-in Explore, Plan, claude and statusline-setup are off.
 - 🐆 **`wisphunter`** — opus 5.6 medium, read-only, `x:guide-code` preloaded: every code review of a diff (matt's spec axis, a plain card on a big change, sixth sense's second read; beside the built-in `/code-review`, never inside it); findings as `path:line` with evidence.
 - 🦝 **`messhunter`** — opus 5.6 medium, read-only: one angle of a mess hunt over code with no diff (`x:review-messhunt`).

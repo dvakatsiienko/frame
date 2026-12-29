@@ -2,10 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 )
 
@@ -72,34 +70,6 @@ func sessionLabel(context *ClaudeContext) string {
 		label += " " + paintf(CleanColor, "[%s]", context.SessionID[:8])
 	}
 	return label
-}
-
-// peerSocketAlive reports whether an ancestor process owns a peer socket in
-// /tmp/cc-socks — the CC process that spawned this statusline should. A missing
-// socket means peers cannot message this session (silent CC listener failure;
-// restart heals it). Errors resolve to true — never cry wolf on a lookup fail.
-//
-// TEMPORARY — compensates for a CC bug (session registers but never binds its
-// socket). Check occasionally; once fixed upstream, delete this func, its
-// alert in alert.go, and the KNOWN CC BUG bullet in the pull-handoff skill's
-// Etiquette section. Tracking:
-//
-//	https://github.com/anthropics/claude-code/issues/85497 (ours)
-//	dupes/related: #85412, #84945, #85160, #84894
-func peerSocketAlive() bool {
-	pid := os.Getppid()
-	for depth := 0; depth < 4 && pid > 1; depth++ {
-		if _, err := os.Stat(fmt.Sprintf("/tmp/cc-socks/%d.sock", pid)); err == nil {
-			return true
-		}
-		out := runCommand("ps", "-o", "ppid=", "-p", strconv.Itoa(pid))
-		next, err := strconv.Atoi(strings.TrimSpace(out))
-		if err != nil {
-			return true
-		}
-		pid = next
-	}
-	return false
 }
 
 // kebabLabel lowercases and hyphenates a name for display only — CC sometimes

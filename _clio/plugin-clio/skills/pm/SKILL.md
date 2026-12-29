@@ -54,8 +54,7 @@ traps:
   (dima, 2026-10-15); his own tickets carry the `human` label. the delegate says who works it:
   clio starts it → `delegateId` clio (`0e9bab8b-1e99-4d9c-90f8-57ce3166ca7a`); handed to
   codie → the codie app (`195a6ec0-ed0c-4519-9750-948eac4e5e00`)
-- **work starts** → In Progress the same turn, and the sline pin:
-  `printf '{"session_id":"%s","prompt":"claim FRM-N"}' "$CLAUDE_CODE_SESSION_ID" | ~/.claude/shelf/hooks/sline-focus.sh`
+- **work starts** → In Progress the same turn
 - **the assumption gate**: write the size, then list what you had to believe to reach it; a fact
   dima never said makes the ticket `needs human`, the fact a `?` line in the body. it blocks the
   size, never the capture: the ticket is still born, fully fielded
@@ -69,20 +68,12 @@ traps:
 - labels are steering, dima writes instructions into their descriptions; a canceled ticket counts
   as resolved in milestone math; a milestone has no close: linear computes `status` done from its tickets, and the only removal is `projectMilestoneDelete`, run unasked the turn its goal is met (`craft-pm` § milestones first); an empty one the boot flags is asked
 
-## a mods ticket i propose — the self-check, before it reaches him
-
-dima, 2026-11-22 (o2): «you must learn how to evaluate your proposals more carefully yourself». any ticket of mine that adds or changes a cc or herdr mod answers four lines in its `## ⚖️ worth it`, and a «no» on 1 or 3 drops the mod:
-
-1. **whose slip?** a habit of mine or a member's → one line where the slip happens (the tool's own text, a skill step), never a mod; a refusal never fences our own slips (`habit-cto`)
-2. **the cheapest door** → a line, then a script or `x` verb, a mod last; name the one turned down
-3. **real** → a bug that breaks a thing, or a feature he uses; neither → dropped
-4. **without his complaint** → still worth it? a «no» marks it a reaction: one line to him, never a ticket
-
 ## write and close — read the reference first, every time
 
 - 📖 **a create, a body rewrite or a comment → read [references/body.md](references/body.md) first**: the body order (lane, wish, dima notes … closing word), writing, run markers. no body is written from memory of this section
 - 📖 **a close, cancel, merge or reshape → read [references/closing.md](references/closing.md) first**: the four auto-close cases, the close test, the ask-guard
 - 📖 **a roadmap step closes → [references/roadmap.md](references/roadmap.md)**
+- 📖 **before you propose a ticket that adds or changes a cc or herdr mod → read [references/mods-ticket.md](references/mods-ticket.md)**
 - what holds even without the read: a rewrite starts with a full-body fetch (`x linear body`); dima's words survive every edit and never go into a comment; every id is a link; a body clio creates and every comment clio writes end with the run marker `⸻ 🪪 <run> · <model> · agent run stamp — please keep 🙏`
 
 ## reading — how deep

@@ -11,7 +11,7 @@ GH = 'https://github.com/dvakatsiienko'
 
 # ---------- inputs for redraw.ts: it draws the board and the cards, here and in the weekly action ----------
 MONO_FACE = str(pathlib.Path.home() / 'Library/Fonts/Operator Mono %s Regular.otf')
-AVATARS = {'clio': 'owl.png', 'codie': 'bulldog.png', 'reviewer': 'basset.png', 'sixth sense': '../avatars/fleet/sixth-sense/verifier-dalmatian-space.png'}
+AVATARS = {'clio': '../avatars/fleet/clio/clio-owl-space.png', 'codie': '../avatars/fleet/codie/coder-bulldog-laptop-space.png', 'reviewer': '../avatars/fleet/reviewer/reviewer-basset-detective-space.png', 'sixth sense': '../avatars/fleet/sixth-sense/verifier-dalmatian-space.png'}
 
 def export_glyphs():
     faces, upm = {}, 0

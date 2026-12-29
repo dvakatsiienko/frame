@@ -11,7 +11,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 
 ## core
 
-- a commit waits for its slowest gate, since they run side by side: a 0.27 s memory-lint red still waits for a 32 s test run
+- a commit waits for its slowest gate, since they run side by side: a 0.27 s lint-memory red still waits for a 32 s test run
 - the costly gates are the tests: a commit's stop at 10 s, a finished piece runs its suites once, a push runs none (FRM-780); before that they took about 1 h 33 min a day of wall time on this mac (11-07 → 11-09); every other gate takes a few seconds
 - frame's gates read what the commit holds, never the live tree: one checkout per commit, a clone of it for each gate (`script/index-run.sh`, FRM-741)
 - the commit's test step walks the imports itself to pick the tests the change reaches, about 0.1 s (`script/lib/test-files.ts`, FRM-763)
@@ -30,7 +30,7 @@ Ticket: FRM-530. A ⛩️ gate is a check that refuses: it stops a commit, a pus
 - **surface-mirror**: the herdr and desktop surface leaves keep one heading list in one order
 - **crew-contract**: a crew skill or rule names only the message tags the mods know, and asks no member for receipts or step lines
 - **fleet-hazards**: a new hazard note names what guards it
-- **memory-lint**: memory files stay within their size, 2 s
+- **lint-memory**: memory files stay within their size, 2 s
 - **code-size**: no code file grows past 1,200 lines without a `size:` line, or past its giant's cap; on a month's trial (`docs/test-drive/size-cap.md`)
 - **shelf-ledger**: a new loose file or folder on the shelf's root, frame's root or `docs/` with no row in `shelf-ledger/table.ts`, or a commit that takes a row's reader away; it judges only what the commit changes
 - **mods-boots**: a mods test file starts no more hosts than its row in `boots.tsv`, a raised row stands on a logged tick of dima's (`home/.claude/plugin-x/mods/boots.ts`)
