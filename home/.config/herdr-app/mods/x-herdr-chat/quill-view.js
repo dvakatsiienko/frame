@@ -52,7 +52,7 @@ const PASTE_NOTE_MS = 6000;
 const NO_IMAGE = 'no image on the clipboard';
 
 // each save waits for the one before it, so an older store never lands last
-let shotsSaved = Promise.resolve();
+let shotsSaved = Promise.resolve(true);
 /** @type {import('./attachments.js').AttachmentsIo} */
 const ATTACH_IO = {
   deleteCopies: (rels) => {
@@ -60,9 +60,13 @@ const ATTACH_IO = {
   },
   makePreview: saveFileShot,
   now:         Date.now,
-  save:        (store) => {
-    shotsSaved = shotsSaved.then(() => saveShots(store)).catch(() => {});
-  },
+  save:        (store) =>
+    (shotsSaved = shotsSaved
+      .then(() => saveShots(store))
+      .then(
+        () => true,
+        () => false,
+      )),
 };
 
 /**

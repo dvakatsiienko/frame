@@ -42,9 +42,15 @@ function world() {
   };
   const at = {
     file:            A,
+    /** its Claude is still on its way out */
+    isEnding:        false,
     isLive:          true,
     isSearchRefused: false,
     isStoreFull:     false,
+    /** the files' own list never reached the disk */
+    isFileSaveCut:   false,
+    /** the transcript that holds the quill of the thread he pressed in */
+    movedTo:         null as string | null,
     /** the tab of thread A stands no more */
     isTabGone:       false,
   };
@@ -90,6 +96,7 @@ function world() {
         of: (thread: string) =>
           (files.get(thread) ?? []).map((path) => ({ path })),
         remove: () => {},
+        saved:  async () => !at.isFileSaveCut,
         take:   (thread: string) => files.delete(thread),
       } as never,
       editorMode:   () => null,
@@ -109,10 +116,11 @@ function world() {
       typingInto:   new Set() as never,
     });
     path.takeJoins(NONE);
+    let joins: typeof NONE | null = NONE;
     const notes = createNotes({
       dir:       DIR,
       io:        disk.io,
-      joinsOf:   () => NONE,
+      joinsOf:   () => joins,
       keepGrade: async () => true,
       linesWith: async (_thread, words) =>
         at.isSearchRefused
@@ -125,6 +133,7 @@ function world() {
     });
     const back = createHandedBack({
       dir:     DIR,
+      fileNow: (file: string) => at.movedTo ?? file,
       give:    path.handBack,
       heldRow: (_sid, id) => path.heldRow(id) ?? notes.heldRow(A, id),
       io:      disk.io,
@@ -138,7 +147,13 @@ function world() {
       ],
       store,
       wayBack: () =>
-        at.isTabGone ? 'gone' : at.file === A ? { file: A } : 'wait',
+        at.isEnding
+          ? 'wait'
+          : at.isTabGone
+            ? 'gone'
+            : at.file === A
+              ? { file: A }
+              : 'wait',
     });
     const box = { value: () => quills.get(at.file).text } as never;
 
@@ -175,8 +190,23 @@ function world() {
           vi.setSystemTime(Date.now() + 2 * JOIN_TAKE_MS);
         }
       },
+      /** its thread ended over a minute after he wrote them, and the stash dropped its state */
+      settleEnded: async () => {
+        vi.setSystemTime(Date.now() + JOIN_TAKE_MS);
+        disk.at.now += JOIN_TAKE_MS;
+        joins = null;
+        path.takeJoins(null);
+
+        for (let i = 0; i < 2; i++) {
+          path.settle(cx);
+          await notes.settle(A);
+          await idle();
+          vi.setSystemTime(Date.now() + 2 * JOIN_TAKE_MS);
+        }
+      },
+      restore: () => path.restore(cx),
       /** the thread's state says a turn took every row */
-      take: () => {
+      take:    () => {
         const { id = '' } = quills.markOf(A) ?? {};
         path.takeJoins({ ...NONE, taken: [ id ] });
         path.settle(cx);
@@ -319,6 +349,123 @@ describe('words no turn took before their thread ended are his again', () => {
         undefined,
       ]);
     });
+  });
+
+  // the chat's own owners of the words call them his again after a minute, and here the row stands in back/ already
+  test.each([ false, true ])(
+    'words that waited over a minute come back like new ones, its tab gone: %p',
+    async (isTabGone) => {
+      const w = world();
+      const chat = await w.started();
+      await chat.note();
+      await chat.leave('and this');
+      await chat.mark('marked');
+      w.end();
+      w.at.isEnding = true;
+      await chat.look();
+      await chat.settleEnded();
+      expect(w.disk.files.get(BACK)?.split('\n')).toHaveLength(4);
+      Object.assign(w.at, { isEnding: false, isTabGone });
+      await chat.look();
+      expect([ chat.line(), chat.text() ]).toEqual(
+        isTabGone
+          ? [[ NOTE, 'and this', 'marked' ], 'marked' ]
+          : [ undefined, `marked\n\n${ NOTE }\n\nand this` ],
+      );
+    },
+  );
+
+  test('words go where he is once the lock is had: a /clear moved the quill he pressed in', async () => {
+    const w = world();
+    const chat = await w.started();
+    await chat.leave('and this');
+    w.end();
+    Object.assign(w.at, { file: B, isTabGone: true });
+    await chat.look();
+    w.disk.at.locking = async () => {
+      w.at.movedTo = '/t/c.jsonl';
+    };
+    await chat.back.press('a', B);
+    expect([ chat.text(B), chat.text('/t/c.jsonl') ]).toEqual([ '', 'and this' ]);
+  });
+
+  test('a tab he left while the lock was waited for keeps the words in the file', async () => {
+    const w = world();
+    const chat = await w.started();
+    await chat.leave('and this');
+    w.end();
+    w.disk.at.locking = async () => {
+      w.at.file = B;
+    };
+    await chat.look();
+    expect([ chat.text(A), chat.back.isPending() ]).toEqual([ '', true ]);
+    expect(w.disk.files.get(BACK)).toContain('and this');
+  });
+
+  test('a last line that reaches the transcript after the first look proves the words read', async () => {
+    const w = world();
+    const chat = await w.started();
+    await chat.leave('read late');
+    w.end();
+    w.at.isEnding = true;
+    await chat.look();
+    w.transcript.push(prompt('read late\n\nhi'));
+    w.at.isEnding = false;
+    await chat.look();
+    expect([ chat.text(), w.disk.files.get(BACK) ]).toEqual([ '', '' ]);
+  });
+
+  test.each([
+    [
+      'a paragraph of a prompt he typed is no proof',
+      'first\n\nok\n\nmore',
+      'ok',
+    ],
+    [
+      'on top of a prompt behind other words of his is one',
+      'go on\n\nok\n\nhi',
+      '',
+    ],
+  ])('%s', async (_which, typed, left) => {
+    const w = world();
+    const chat = await w.started();
+    await chat.leave('go on');
+    await chat.leave('ok');
+    w.transcript.push(prompt('go on\n\nhi'), prompt(typed));
+    w.end();
+    await chat.look();
+    expect(chat.text()).toBe(left);
+  });
+
+  test('a lock that stays held never pushes out what he dropped', async () => {
+    const w = world();
+    const chat = await w.started();
+    w.kept.set('back:ended', JSON.stringify([ 'dropped', 'r1' ]));
+    w.disk.files.set(BACK, '{"id":"r1","text":"one"}\n');
+    w.disk.at.isHeld = true;
+
+    for (let i = 0; i < 200; i++) await chat.back.look();
+    w.disk.at.isHeld = false;
+    w.disk.files.set(BACK, '{"id":"dropped","text":"dropped words"}\n');
+    await chat.look();
+    expect(chat.text()).toBe('');
+  });
+
+  test('a reload before the files of the words are saved brings the files again', async () => {
+    const w = world();
+    const chat = await w.started();
+    w.files.set(A, [ '/p/one.png' ]);
+    await chat.leave('look at this');
+    w.end();
+    w.at.isFileSaveCut = true;
+    await chat.look();
+    w.files.clear();
+    w.at.isFileSaveCut = false;
+    const next = w.load();
+    next.restore();
+    await idle();
+    w.load().restore();
+    expect(w.files.get(A)).toEqual([ '/p/one.png' ]);
   });
 
   test('marked words whose row was taken by a turn that never got them come back, once', async () => {
@@ -489,6 +636,24 @@ describe('words no turn took before their thread ended are his again', () => {
     await chat.look();
     expect([ chat.text(), w.disk.files.get(BACK) ]).toEqual([ 'new', old ]);
   });
+
+  test('a file from before that did not read at the first start holds back no other thread', async () => {
+    const w = world();
+    const old = '{"id":"o","text":"weeks old"}\n';
+    const OLD = `${ DIR }/back/o.jsonl`;
+    w.disk.files.set(OLD, old);
+    const { read } = w.disk.io;
+    w.disk.io.read = (path) =>
+      path === OLD ? Promise.reject(new Error('no answer')) : read(path);
+    const chat = await w.started();
+    expect(chat.back.isPending()).toBe(true);
+    await chat.leave('new');
+    w.end();
+    await chat.look();
+    w.disk.io.read = read;
+    await chat.look();
+    expect([ chat.text(), w.disk.files.get(OLD) ]).toEqual([ 'new', old ]);
+  });
 });
 type World = ReturnType<typeof world>;
 
@@ -519,10 +684,10 @@ describe('the quill that stands for an ended thread', () => {
       { isEnding: true, isShown: true, tabs: [ 'tab-b' ] },
       'gone',
     ],
-    [ 'the one Claude in its tab', {}, { file: B }],
+    [ 'the next Claude in its terminal', {}, { file: B }],
     [
-      'a Claude that ran beside it in a split tab',
-      { place: { address: 't0', beside: [ 't1' ], name: 'clio', tab: 'tab-a' } },
+      'a Claude in another terminal of its split tab, whenever it started',
+      { place: { ...now.place, address: 't0' } },
       'gone',
     ],
     [ 'its tab, not looked at', { shownAddress: 't2' }, 'wait' ],
@@ -530,11 +695,6 @@ describe('the quill that stands for an ended thread', () => {
     [ 'its tab, closed', { tabs: [ 'tab-b' ] }, 'gone' ],
     [ 'a tab nobody kept', { place: null }, 'gone' ],
     [ 'a herdr that names no tab yet', { tabs: [] }, 'wait' ],
-    [
-      'two Claudes in its split tab',
-      { claudes: [ ...now.claudes, { address: 't2', tab: 'tab-a' }] },
-      'gone',
-    ],
   ] as const)('%s', (_which, change, way) => {
     expect(wayBackOf({ ...now, ...change } as never)).toEqual(way);
   });
@@ -550,19 +710,5 @@ describe('the quill that stands for an ended thread', () => {
     createTabPlaces(store).see('a', { ...seen, name: 'clio', tab: 'one' });
     createTabPlaces(store).see('a', seen);
     expect(createTabPlaces(store).of('a')).toEqual(seen);
-    const claudes = [
-      { address: 't2', tab: 'two' },
-      { address: 't3', tab: 'one' },
-    ];
-    createTabPlaces(store).seeBeside([
-      ...claudes,
-      { address: 't1', tab: 'two' },
-    ]);
-    // it runs no more: who stands there now came later
-    createTabPlaces(store).seeBeside([
-      ...claudes,
-      { address: 't4', tab: 'two' },
-    ]);
-    expect(createTabPlaces(store).of('a')).toEqual({ ...seen, beside: [ 't2' ] });
   });
 });

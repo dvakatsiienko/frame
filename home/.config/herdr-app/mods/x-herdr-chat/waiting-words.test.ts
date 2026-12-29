@@ -80,7 +80,8 @@ function world() {
           files.set(thread, [ ...(files.get(thread) ?? []), ...paths ]),
         of: (thread: string) =>
           (files.get(thread) ?? []).map((path) => ({ path })),
-        take: (thread: string) => files.delete(thread),
+        saved: async () => true,
+        take:  (thread: string) => files.delete(thread),
       } as never,
       editorMode:   () => null,
       fileNow:      (file) => at.moved.get(file) ?? file,

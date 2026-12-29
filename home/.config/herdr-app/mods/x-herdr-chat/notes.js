@@ -24,7 +24,7 @@ import {
   nextNote,
   pastText,
 } from './note-states.js';
-import { GRADE_LEAD, quoteOf, shortId } from './note-text.js';
+import { GRADE_LEAD, NOTE_LEAD, quoteOf, shortId } from './note-text.js';
 import { createRowEnds } from './row-ends.js';
 import { joinedWords } from './row-model.js';
 import { sidOf } from './thread.js';
@@ -52,8 +52,7 @@ const isEmptyDraft = (note) => note.state === 'draft' && isEmpty(note);
 /** what the thread's row of a line holds; the reader takes the stash's «»\n«» between two for the next one's start @param {string} line */
 const drawnOf = (line) => joinedWords(line.split('»\n«')[ 0 ] ?? '');
 
-// a note's line, a grade's too, as the message it opens or as a paragraph folded on top of one
-const NOTE_LEAD = new RegExp(`^(?:dima on "|${ GRADE_LEAD })`, 'u');
+// a note's line as a paragraph folded on top of a message
 const FOLDED_LEAD = new RegExp(`(?:^|\\n\\n)(?:dima on "|${ GRADE_LEAD })`, 'u');
 
 /** the shapes a line may stand in on top of a prompt: whole, since only a prompt's own last lines read as paths, or as a row of its own holds it @param {string} line */
@@ -748,7 +747,13 @@ export function createNotes({
     return work.run(note.id, async () => {
       if (!note.joinId || !isLost(thread, note)) return false;
       const answer = await rowOut(thread, note.joinId);
-      if (answer === 'held' || !isLost(thread, note)) return false;
+      if (
+        answer === 'held' ||
+        (answer !== 'out' &&
+          (await rows.isHandedBack(sidOf(thread), note.joinId))) ||
+        !isLost(thread, note)
+      )
+        return false;
       // its thread may have ended and handed the row back already
       ends.add([ note.joinId ]);
 

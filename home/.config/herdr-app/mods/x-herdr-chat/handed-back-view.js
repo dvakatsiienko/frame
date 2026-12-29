@@ -104,6 +104,7 @@ export function createHandedBackView({
     isLive:  () => own !== null && isLive(own),
     list:    () => inTime(sidsBack(), () => null),
     store,
+    fileNow: feed.fileNow,
     wayBack: (sid, last) => {
       const shownFile = feed.file();
       const file = feed.fileOfSid(sid);
@@ -166,7 +167,6 @@ export function createHandedBackView({
           name:    threadName(),
           tab:     own.tab,
         });
-      places.seeBeside(claudes);
       if (back.isPending()) cx.spawn(look);
     },
     /** @param {Context} cx */

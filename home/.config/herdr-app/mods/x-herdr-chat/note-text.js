@@ -155,6 +155,8 @@ export const LEVELS = /** @type {const} */ ([ 'halt', 'siesta', 'hot' ]);
 export const NO_WHY = 'no why';
 // a grade's line leads with this, so the stash hands it to the thread apart from his words, and the chat finds it back
 export const GRADE_LEAD = '🎚️ grade: ';
+/** how a note's line opens, a grade's too */
+export const NOTE_LEAD = new RegExp(`^(?:dima on "|${ GRADE_LEAD })`, 'u');
 
 /**
  * the line a graded note joins as: a case for clio to log, never a request (FRM-630). a whole message is quoted by its

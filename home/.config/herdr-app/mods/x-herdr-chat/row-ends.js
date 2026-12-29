@@ -7,6 +7,7 @@ const KEY = 'back:ended';
 const KEPT = 200;
 const TAKEN_KEY = 'back:taken';
 const TAKEN_KEPT = 50;
+const FILES_KEY = 'back:files';
 
 /** @typedef {{ at: number, files?: string[], id: string, said: string, thread: string }} TakenMark */
 
@@ -27,8 +28,11 @@ export function createRowEnds(store) {
   return {
     /** @param {readonly string[]} ids */
     add(ids) {
-      if (ids.length)
-        keep(store, KEY, JSON.stringify([ ...all(), ...ids ].slice(-KEPT)));
+      const own = [ ...new Set(ids) ];
+      // each once: a file whose lock stays held asks for its own again at every look
+      const others = all().filter((id) => !own.includes(id));
+      if (own.length)
+        keep(store, KEY, JSON.stringify([ ...others, ...own ].slice(-KEPT)));
     },
     /** @param {string} id */
     has: (id) => all().includes(id),
@@ -63,5 +67,39 @@ export function createTakenMarks(store) {
     drop: (id) => write(all().filter((mark) => mark.id !== id)),
     /** @param {string} id */
     of:   (id) => all().find((mark) => mark.id === id) ?? null,
+  };
+}
+
+/**
+ * the files on their way into a quill with his words, kept until the quill's own list of them is on disk
+ * @param {import('./kept-store.js').KeptStore} store
+ */
+export function createKeptFiles(store) {
+  /** @returns {{ file: string, files: string[] }[]} */
+  const all = () => {
+    try {
+      const found = JSON.parse(kept(store, FILES_KEY) ?? '[]');
+
+      return Array.isArray(found) ? found : [];
+    } catch {
+      return [];
+    }
+  };
+  /** @param {{ file: string, files: string[] }[]} rows */
+  const write = (rows) =>
+    keep(store, FILES_KEY, rows.length ? JSON.stringify(rows) : '');
+
+  return {
+    /** @param {string} file the quill's @param {string[]} files */
+    add: (file, files) => write([ ...all(), { file, files }]),
+    all,
+    /** @param {string} file @param {string[]} files */
+    drop(file, files) {
+      const rows = all();
+      const at = rows.findIndex(
+        (row) => row.file === file && row.files.join('\n') === files.join('\n'),
+      );
+      if (at >= 0) write(rows.filter((_row, i) => i !== at));
+    },
   };
 }

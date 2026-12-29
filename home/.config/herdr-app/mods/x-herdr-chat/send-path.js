@@ -27,7 +27,11 @@ import {
   unwrapPastes,
 } from './queued.js';
 import { createRested } from './rested.js';
-import { createRowEnds, createTakenMarks } from './row-ends.js';
+import {
+  createKeptFiles,
+  createRowEnds,
+  createTakenMarks,
+} from './row-ends.js';
 import { hasLandedSince } from './send-landed.js';
 import { sendBlocked } from './send.js';
 import { JOINS_DIR } from './shelf-paths.js';
@@ -123,6 +127,7 @@ export function createSendPath({
   const rested = createRested();
   const ends = createRowEnds(store);
   const takenMarks = createTakenMarks(store);
+  const keptFiles = createKeptFiles(store);
   /** his words that left the quill for the chat, waiting there for a turn */
   const waitingWords = createWaitingWords({
     giveBack: (file, said, files) => takeKept(file, said, files, 'returned'),
@@ -144,16 +149,27 @@ export function createSendPath({
     typingInto: sendingInto,
   });
   /**
-   * words and files into a quill, the words on disk first
+   * words and files into a quill, both in the store first: the files' own save lands later, and their record is gone by then
    * @param {string} file @param {string[]} said @param {string[]} files @param {'returned' | 'handedBack'} type
    * @returns {boolean} false: it could not keep the words, so it took none
    */
   function takeKept(file, said, files, type) {
     if (said.length && !quills.takeKept(file, said.join('\n\n'), type))
       return false;
-    if (files.length) attachments.add(file, files);
+    if (files.length) {
+      keptFiles.add(file, files);
+      addKept(file, files);
+    }
 
     return true;
+  }
+
+  /** @param {string} file @param {string[]} files */
+  function addKept(file, files) {
+    attachments.add(file, files);
+    attachments
+      .saved()
+      .then((isSaved) => isSaved && keptFiles.drop(file, files));
   }
 
   /** what is kept of words an ended thread handed back: unloaded into the chat, or marked in its quill @param {string} id @returns {import('./handed-back.js').HeldRow | null} */
@@ -200,8 +216,16 @@ export function createSendPath({
     const file = shownFile();
     if (!file) return;
     showSettled(magic.settle(file, joins), cx);
+    cx.spawn(async (cx) => {
+      const left = await magic.giveUp(file, joinsWhile(file, cx));
+      if (isLive(cx)) showSettled(left, cx);
+    });
     settleWaiting(file, cx);
   }
+
+  /** the thread's joins for as long as it is shown and this build runs @param {string} file @param {Context} cx */
+  const joinsWhile = (file, cx) => () =>
+    isLive(cx) && shownFile() === file ? joins : undefined;
 
   /** @param {string} file the thread shown @param {Context} cx */
   function settleWaiting(file, cx) {
@@ -209,7 +233,7 @@ export function createSendPath({
       const { isWaited, returned } = await waitingWords.settle(
         file,
         fileNow,
-        () => (isLive(cx) && shownFile() === file ? joins : undefined),
+        joinsWhile(file, cx),
       );
       if (!isLive(cx)) return;
       if (isWaited) settleInAMinute(cx);
@@ -496,6 +520,8 @@ export function createSendPath({
    * @param {Context} cx
    */
   function restore(cx) {
+    for (const { file, files } of keptFiles.all()) addKept(file, files);
+
     for (const { file, id } of waitingWords.unwritten())
       cx.spawn((cx) => writeWaiting(id, file, cx, true));
     const claimed = keptSends.claim();

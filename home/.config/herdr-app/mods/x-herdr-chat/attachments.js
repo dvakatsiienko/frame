@@ -14,7 +14,7 @@ import { previewCopies, waitingFiles, withWaitingFiles } from './shots.js';
 
 /**
  * @typedef {object} AttachmentsIo
- * @property {(store: import('./shots.js').ShotStore) => void} save
+ * @property {(store: import('./shots.js').ShotStore) => Promise<boolean>} save whether it is on disk
  * @property {(path: string, at: number) => Promise<string | null>} makePreview a dropped picture's scaled copy
  * @property {(rels: string[]) => void} deleteCopies
  * @property {() => number} now
@@ -29,6 +29,7 @@ export function createAttachments(home, io, store) {
   /** @type {Map<string, Waiting[]>} */
   const threads = new Map();
   let saved = store;
+  let lastSave = Promise.resolve(true);
 
   /**
    * what waited before a reload comes back: a pasted shot is its own preview, a picture from elsewhere gets its
@@ -62,7 +63,7 @@ export function createAttachments(home, io, store) {
       );
     }
     // files he added before the load and the loaded ones go to disk together, never his alone
-    if (isMerge) io.save(saved);
+    if (isMerge) lastSave = io.save(saved);
     const at = io.now();
     let isMade = false;
 
@@ -92,7 +93,7 @@ export function createAttachments(home, io, store) {
       next.map((w) => w.path),
       home,
     );
-    io.save(saved);
+    lastSave = io.save(saved);
   }
 
   /** @param {Waiting[]} gone */
@@ -154,6 +155,8 @@ export function createAttachments(home, io, store) {
       io.deleteCopies(copiesOf(gone));
     },
     restore,
+    /** whether every file waiting by now is on disk, once its save is over */
+    saved: () => lastSave,
 
     /**
      * a send takes every file waiting: their paths, in the order he added them

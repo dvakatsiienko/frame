@@ -6,6 +6,7 @@ import { withPaths } from './attach.js';
 import { createKeyedTurns } from './join-rows.js';
 import { hasTurn, JOIN_TAKE_MS, JOINED_FIRST, joinStatus } from './joins.js';
 import { keep, kept } from './kept-store.js';
+import { NOTE_LEAD } from './note-text.js';
 import { createRowEnds } from './row-ends.js';
 import { unloadedRowId } from './row-id.js';
 import { createRowModel, waitingRow } from './row-model.js';
@@ -50,18 +51,32 @@ function isSame(row, line) {
 }
 
 /**
+ * whether a prompt carries the words on top, where the stash folds them: before them stand only others it folded, for a
+ * paragraph further down is one he typed. past a note, whose own paragraphs are not known here, any place counts
+ * @param {string} text @param {string} line @param {readonly string[]} others the lines he unloaded or marked
+ */
+function isFoldedOn(text, line, others) {
+  let rest = `\n\n${ text }`.replaceAll('\n\nrun /', '\n\n/').slice(2);
+
+  while (!rest.startsWith(`${ line }\n\n`)) {
+    if (NOTE_LEAD.test(rest)) return rest.includes(`\n\n${ line }\n\n`);
+    const other = others.find((o) => rest.startsWith(`${ o }\n\n`));
+    if (!other) return false;
+    rest = rest.slice(other.length + 2);
+  }
+
+  return true;
+}
+
+/**
  * whether a message of his shows the words were handed to the thread: a join of its own, or folded on top of a prompt. the
  * same words he typed as a prompt are another message
- * @param {import('./row-model.js').Row} row @param {string} line
+ * @param {import('./row-model.js').Row} row @param {string} line @param {readonly string[]} others
  */
-const isHanded = (row, line) =>
+const isHanded = (row, line, others) =>
   row.kind === 'mine' &&
   !row.isWaiting &&
-  (row.isJoin
-    ? isSame(row, line)
-    : `\n\n${ row.text }`
-        .replaceAll('\n\nrun /', '\n\n/')
-        .includes(`\n\n${ line }\n\n`));
+  (row.isJoin ? isSame(row, line) : isFoldedOn(row.text, line, others));
 
 /** what a search of the transcript asks for: the longest line of the words, as json writes it @param {string} line */
 const searchOf = (line) =>
@@ -98,6 +113,8 @@ export function createWaitingWords({
   const drawn = new Map();
   /** since when each stands in the transcript @type {Map<string, number>} */
   const shownAt = new Map();
+  /** lines of his that went to a thread and may have left the store since @type {Set<string>} */
+  const wentOut = new Set();
   /** looked for in the transcript now @type {Set<string>} */
   const looking = new Set();
 
@@ -137,6 +154,7 @@ export function createWaitingWords({
   }
   /** a turn had them: the message that shows it is no proof for another record of the same words @param {WaitingWords} words */
   function delivered(words) {
+    wentOut.add(lineOf(words).trim());
     drop([ words ]);
     write(
       all().map((w) =>
@@ -162,14 +180,20 @@ export function createWaitingWords({
    */
   async function timesHanded(words) {
     const line = lineOf(words).trim();
+    wentOut.add(line);
     const lines = await linesOfHis(words.file, searchOf(line), words.at);
     if (!lines) return null;
     // read as the chat reads them, so a peer's message or a summary that holds the words is no message of his
     const model = createRowModel();
     model.add(lines);
+    // the longest first, so a short one never takes the start of another
+    const others = [ ...wentOut, ...all().map((w) => lineOf(w).trim()) ]
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
 
     return model.rows.filter(
-      (row) => Date.parse(row.at ?? '') >= words.at && isHanded(row, line),
+      (row) =>
+        Date.parse(row.at ?? '') >= words.at && isHanded(row, line, others),
     ).length;
   }
 
@@ -202,6 +226,7 @@ export function createWaitingWords({
 
       return (
         (await rows.drop(words.sid, words.id)) &&
+        !(await rows.isHandedBack(words.sid, words.id)) &&
         Boolean(find(words.id)) &&
         isStill()
       );

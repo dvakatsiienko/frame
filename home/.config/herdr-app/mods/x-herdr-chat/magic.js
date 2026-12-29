@@ -159,7 +159,38 @@ export function createMagic({ io, dir, quills, newId }) {
       return null;
     },
     /**
-     * where the thread's mark stands, from its state: a turn took it, or none did in a minute
+     * a mark no turn took in a minute comes off, its row out of the file first, so a stash that comes back never hands it
+     * in late. a row its ended thread handed back is left to handed-back.js
+     * @param {string} thread @param {() => Joins | null | undefined} joinsNow undefined: another thread is shown by now
+     * @returns {Promise<Settled | null>} null: nothing changed
+     */
+    async giveUp(thread, joinsNow) {
+      const mark = quills.markOf(thread);
+      const isUntaken = () => {
+        const now = quills.markOf(thread);
+        const joins = joinsNow();
+
+        return (
+          joins !== undefined &&
+          now?.id === mark?.id &&
+          now?.state === 'pending' &&
+          joinStatus(joins, now.id, now.at, io.now()) === 'not taken'
+        );
+      };
+      if (!mark || !isUntaken()) return null;
+      const answer = await rows.takeBack(mark.sid, mark.id, joinsNow);
+      if (
+        answer === 'held' ||
+        (answer !== 'out' && (await rows.isHandedBack(mark.sid, mark.id))) ||
+        !isUntaken()
+      )
+        return null;
+      drop(mark);
+
+      return { id: mark.id, note: 'not taken, still in the box' };
+    },
+    /**
+     * the thread's mark once a turn took it, by its state
      * @param {string} thread
      * @param {Joins | null | undefined} joins
      * @returns {Settled | null} null: nothing changed
@@ -168,14 +199,10 @@ export function createMagic({ io, dir, quills, newId }) {
       const mark = quills.markOf(thread);
       if (mark?.state !== 'pending') return null;
       const state = joinStatus(joins, mark.id, mark.at, io.now());
-      if (state === 'joined' || state === 'taken')
-        return taken(mark, state === 'joined');
-      if (state !== 'not taken') return null;
-      drop(mark);
-      // its row leaves the file too, so a stash that comes back never hands it in late
-      rows.takeBack(mark.sid, mark.id, () => joins).catch(() => {});
 
-      return { id: mark.id, note: 'not taken, still in the box' };
+      return state === 'joined' || state === 'taken'
+        ? taken(mark, state === 'joined')
+        : null;
     },
     /**
      * he typed on, or a file came or went, under a mark: the same row carries the quill's words and files now; an
