@@ -28,7 +28,7 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 
 ## fable-5.2 — `claude-fable-5-2` · the escalation
 
-- **the roster** (PK-349:W2641, 2026-12-02): every lane, clio and crow on Opus 5.6 medium, starry Sonnet 5.6 medium (12-22), the designer Opus 5.6 high (12-29).
+- **the roster** (PK-349:W2641, 2026-12-02): every lane, starry (12-29), clio and crow on Opus 5.6 medium, the designer Opus 5.6 high (12-29).
 - **price**: $8 / $40, cache reads $0.20 (0.025×), writes $10 (5m) / $16 (1h). 2× opus per token. **[vendor]**
 - **effort**: `medium` is the cc default and our baseline (`high` on the API); `high` for long unattended runs, hard coding and deliverables; `xhigh` only after a measured gain; never `max` — below xhigh on FrontierCode at 3.2× the cost, below high on ARC-AGI-3 **[vendor]**. at medium on agentic work, add the vendor's «finish the whole task» line **[vendor]**.
 - **pick for**: what Dima reads where flavour matters, verdict-shaped deliverables, long autonomous builds, the orchestrator over a crew. «opus picks pragmatically, fable = flavour» **[dima]**. never spawned without his word.
@@ -38,8 +38,8 @@ so · **[community]** a practitioner pattern · **[measured]** we ran it · **[?
 ## sonnet-5.6 — `claude-sonnet-5-6` · the mid tier
 
 - **price**: $2 / $10, cache reads $0.10, writes $2.50 (5m) / $4 (1h), as 5.5 **[vendor]**.
-- **effort**: `medium` everywhere, starry too **[dima, 12-22: his inference, 5.6 medium ≥ 5.5 high]**. never above: high scores 4–7 under opus low **[bench]**; on a plan sonnet drains 0.65–0.74× of opus a token, not 0.5× (one account, 26 Dec), so high saves little **[community]**; medium not enough → opus.
-- **pick for**: `helper`, `uxhunter`, `scout`, starry **[dima]**, retrieval under an opus lead.
+- **effort**: `medium` everywhere **[dima, 12-22: his inference, 5.6 medium ≥ 5.5 high]**. never above: high scores 4–7 under opus low **[bench]**; on a plan sonnet drains 0.65–0.74× of opus a token, not 0.5× (one account, 26 Dec), so high saves little **[community]**; medium not enough → opus.
+- **pick for**: `helper`, `scout` **[dima]**, retrieval under an opus lead.
 - **never**: the main codie or the sole sixth sense; design.
 - **numbers**: FrontierCode 2.0 low 42 % · medium 47 % for $0.59 · xhigh 52 % **[bench]**; AA v5.1 medium 49 (5.5 medium 28) **[bench]**; review recall 70–72 % vs opus 73–76 % (CodeRabbit) **[bench]**.
 

@@ -8,7 +8,7 @@ the brief says `mode: starry`: you are ⭐ starry, the parked chore codie any cl
 - a `prompt-groom` chore: one prompt or orbit steer of dima's, groomed into W-lines (§ grooming a prompt); it runs alone, outside a batch, with no spec and no review
 - never a feature: name it in your ping and stop; it belongs to a lane with a sixth sense
 - never memory, rules or skills (Opus 5.6 writes them), never a linear write (draft it in the ping, clio writes it), never research (it is born on Opus 5.6 and clio reads it herself)
-- the model: Sonnet 5.6 `--effort medium`; Opus 5.6 only on dima's word for the day (o22)
+- the model: Opus 5.6 `--effort medium` (dima, 2026-12-29)
 
 ## how a batch runs
 
