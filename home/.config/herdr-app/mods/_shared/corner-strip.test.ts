@@ -103,7 +103,9 @@ describe.each([ 'itrout-dark', 'itrout-light' ])('a strip in %s', (name) => {
     });
   });
 
-  test('the parked colour reads 3:1 on every ground it lies on', () => {
+  // the light one is dima's pick by eye, honey gold over a 3:1 olive: «too brownish/swampy» (29 Dec)
+  const floor = name === 'itrout-dark' ? 3 : 1.75;
+  test(`the parked colour reads ${ floor }:1 on every ground it lies on`, () => {
     const glasses = [ 'blue', 'green', 'pink', 'sand' ].map((ground) =>
       blend([ t[ `ground_${ ground }` ] ?? '', t.chrome ?? '' ]),
     );
@@ -126,7 +128,7 @@ describe.each([ 'itrout-dark', 'itrout-light' ])('a strip in %s', (name) => {
           wcagContrast(t.idle_strip ?? '', ground ?? ''),
         ),
       ),
-    ).toBeGreaterThanOrEqual(3);
+    ).toBeGreaterThanOrEqual(floor);
   });
 });
 
