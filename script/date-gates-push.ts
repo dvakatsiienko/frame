@@ -10,6 +10,7 @@ import {
   globSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -20,6 +21,8 @@ import { findIdleDays, type LineKind, moveLine } from './lib/date-gates.ts';
 const root = path.resolve(import.meta.dirname, '..');
 const stateDir = path.join(homedir(), '.local/state/clio');
 const closedFile = path.join(stateDir, 'date-gates-closed.json');
+// comments linear already took in a push that stopped halfway, with the rest days each one was moved by
+const partFile = path.join(stateDir, 'date-gates-part.json');
 const today = new Date().toLocaleDateString('sv');
 
 const closed: string[] = existsSync(closedFile)
@@ -35,6 +38,9 @@ const [ count ] =
     ? [ String(open.length) ]
     : process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 const isDry = process.argv.includes('--dry');
+const part: Record<string, string[]> = existsSync(partFile)
+  ? JSON.parse(readFileSync(partFile, 'utf8'))
+  : {};
 
 if (count === undefined) {
   console.log(
@@ -56,6 +62,7 @@ if (count === undefined) {
       closedFile,
       `${ JSON.stringify([ ...closed, ...open ].sort()) }\n`,
     );
+    rmSync(partFile, { force: true });
   }
 }
 
@@ -80,6 +87,9 @@ function push(idle: string[]) {
     );
     if (!reply.commentUpdate.success)
       throw new Error(`linear refused comment ${ id }`);
+    part[ id ] = [ ...(part[ id ] ?? []), ...idle ];
+    mkdirSync(stateDir, { recursive: true });
+    writeFileSync(partFile, `${ JSON.stringify(part) }\n`);
   }
 
   for (const file of files) writeFileSync(file.path, file.text);
@@ -162,7 +172,7 @@ function readCommentMoves(idle: string[]) {
     const lines = node.body.split('\n');
     const at = lines.findIndex((line) => line.includes('⏰ due'));
     const moved = moveLine({
-      idle,
+      idle:   idle.filter((day) => !part[ node.id ]?.includes(day)),
       kind:   'ticket',
       line:   lines[ at ] ?? '',
       setDay: new Date(node.createdAt).toLocaleDateString('sv'),

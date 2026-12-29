@@ -54,8 +54,7 @@ traps:
   (dima, 2026-10-15); his own tickets carry the `human` label. the delegate says who works it:
   clio starts it → `delegateId` clio (`0e9bab8b-1e99-4d9c-90f8-57ce3166ca7a`); handed to
   codie → the codie app (`195a6ec0-ed0c-4519-9750-948eac4e5e00`)
-- **work starts** → In Progress the same turn, and the sline pin:
-  `printf '{"session_id":"%s","prompt":"claim FRM-N"}' "$CLAUDE_CODE_SESSION_ID" | ~/.claude/shelf/hooks/sline-focus.sh`
+- **work starts** → In Progress the same turn
 - **the assumption gate**: write the size, then list what you had to believe to reach it; a fact
   dima never said makes the ticket `needs human`, the fact a `?` line in the body. it blocks the
   size, never the capture: the ticket is still born, fully fielded

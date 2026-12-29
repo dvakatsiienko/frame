@@ -35,10 +35,10 @@ pass() {
     gh pr list -R "$r" --state open --json number,title,url,headRefOid,author,statusCheckRollup,mergeStateStatus,mergeable \
       --jq '.[] | select(.author.login != "app/x-renovate") | .mergeStateStatus as $ms
         | [.number, .headRefOid[0:8], .url, .title,
-           ([.statusCheckRollup[] | (.conclusion // .status)] | if length == 0 then "none"
+           ([.statusCheckRollup | group_by([.workflowName, .name // .context])[] | max_by(.startedAt) | (.conclusion // .state // .status)] | if length == 0 then "none"
              elif all(. == "SUCCESS" or . == "SKIPPED" or . == "NEUTRAL") then
                (if $ms == "CLEAN" then "green" elif $ms == "BLOCKED" then "blocked" else "pending" end)
-             elif any(. == "FAILURE" or . == "ERROR" or . == "TIMED_OUT") then "red" else "pending" end),
+             elif any(. == "FAILURE" or . == "ERROR" or . == "TIMED_OUT" or . == "CANCELLED" or . == "STARTUP_FAILURE" or . == "ACTION_REQUIRED") then "red" else "pending" end),
            (if $ms == "DIRTY" or .mergeable == "CONFLICTING" then "conflict" else "-" end)]
         | @tsv' 2>/dev/null |
       while IFS=$'\t' read -r n sha url title state conflict; do

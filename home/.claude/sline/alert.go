@@ -40,11 +40,6 @@ func collectAlerts(claudeContext *ClaudeContext) []alert {
 		alerts = append(alerts, alert{label: "↯ FAST", level: alertCrit})
 	}
 
-	// TEMPORARY — see peerSocketAlive in session.go (CC issue #85497).
-	if !peerSocketAlive() {
-		alerts = append(alerts, alert{label: "⚠ msg2peer", level: alertWarn})
-	}
-
 	sort.SliceStable(alerts, func(i, j int) bool {
 		return alerts[i].level > alerts[j].level
 	})

@@ -1,6 +1,7 @@
 // pre-commit: a git-crypt file moved to a path no `filter=git-crypt` line covers ships as plaintext —
 // d1bddfb5 put one on public main (2026-10-07). git pairs that move only as a delete plus an add
 // (ciphertext and plaintext share nothing), so a crypt delete beside any plaintext add is refused too.
+// a file edited in place is judged by its stored bytes: ciphertext at HEAD and plaintext staged is refused.
 // old paths are read against HEAD's attributes, so a commit that also drops the pattern hides nothing
 import { $ } from 'bun';
 
@@ -31,6 +32,17 @@ async function cryptPaths(source: string[], paths: string[]) {
   return crypted;
 }
 
+function isCiphertext(blob: string) {
+  const run = Bun.spawnSync([ 'git', 'cat-file', 'blob', blob ], {
+    stderr: 'ignore',
+  });
+
+  return (
+    run.success &&
+    run.stdout.subarray(0, 10).toString('latin1') === '\0GITCRYPT\0'
+  );
+}
+
 if ((await $`git rev-parse --verify -q HEAD`.nothrow().quiet()).exitCode !== 0)
   process.exit(0);
 
@@ -41,6 +53,7 @@ const fields = (
 const moves: { from: string; to: string }[] = [];
 const deleted: string[] = [];
 const added: string[] = [];
+const edited: string[] = [];
 
 for (let i = 0; i < fields.length;) {
   const status = fields[ i ] ?? '';
@@ -51,6 +64,7 @@ for (let i = 0; i < fields.length;) {
   }
   if (status === 'D') deleted.push(fields[ i + 1 ] ?? '');
   if (status === 'A') added.push(fields[ i + 1 ] ?? '');
+  if (status === 'M' || status === 'T') edited.push(fields[ i + 1 ] ?? '');
   i += 2;
 }
 
@@ -65,6 +79,10 @@ const isCrypted = await cryptPaths(
 const leaks = moves.filter(
   (m) => wasCrypted.has(m.from) && !isCrypted.has(m.to),
 );
+// a file whose attribute line went in an earlier commit still holds ciphertext at HEAD, so the bytes answer, not the attributes
+const decrypted = edited.filter(
+  (p) => isCiphertext(`HEAD:${ p }`) && !isCiphertext(`:${ p }`),
+);
 const cryptDeletes = deleted.filter((p) => wasCrypted.has(p));
 const plainAdds = added.filter((p) => !isCrypted.has(p));
 
@@ -72,13 +90,20 @@ for (const { from, to } of leaks)
   console.error(
     `${ from } → ${ to }: git-crypt at the old path, plaintext at the new one`,
   );
+
+for (const path of decrypted)
+  console.error(`${ path }: ciphertext at HEAD, plaintext in this commit`);
 if (cryptDeletes.length && plainAdds.length)
   console.error(
     `deletes git-crypt ${ cryptDeletes.join(', ') } and adds plaintext ${ plainAdds.join(', ') }: a move git cannot see`,
   );
-if (leaks.length || (cryptDeletes.length && plainAdds.length)) {
+if (
+  leaks.length ||
+  decrypted.length ||
+  (cryptDeletes.length && plainAdds.length)
+) {
   console.error(
-    'git-crypt-rename-check: give each new path a `filter=git-crypt diff=git-crypt` line in .gitattributes, or commit the delete on its own when nothing moved',
+    'git-crypt-rename-check: give each path a `filter=git-crypt diff=git-crypt` line in .gitattributes, or commit the delete on its own when nothing moved',
   );
   process.exit(1);
 }

@@ -19,8 +19,6 @@ INLINE_CODE = re.compile(r"`[^`\n]*`")
 # a crow wake is a Stop-hook side effect, never a block: a 🔭 line naming it read as a hang (dima, 2026-10-10)
 WAIT_ON_CROW = re.compile(r"^\s*🔭.*\bc?crow\b.*$", re.M)  # read-both: ccrow too
 HOME = os.environ.get("REPLY_CHECK_HOME", os.path.expanduser("~"))
-# while dima owes clio an answer, her 🔭 names him (o45; missed twice on 10-12 after it was set)
-WAIT_LINE = re.compile(r"^\s*🔭.*$", re.M)
 # an internal id dima cannot read cold: an orbit ask, a pocket item, a letter-digit label (o54: o56, PK-50, I7); a grill's
 # `Q1` is its own label, printed with its question in the same reply
 INTERNAL_ID = re.compile(r"(?<![\w/.#-])(o\d{1,4}|[Pp][Kk]-\d{1,4}|[A-PR-Z]\d{1,2})(?![\w/-])")
@@ -69,39 +67,6 @@ def unglossed(prose: str) -> list[str]:
         if not GLOSS_AFTER.match(text[m.end():]) and not text[: m.start()].rstrip().endswith("("):
             bare.append(token)
     return bare
-
-
-def session_name(session: str) -> str:
-    folder = os.path.join(HOME, ".claude/sessions")
-    for entry in os.listdir(folder) if os.path.isdir(folder) else []:
-        try:
-            with open(os.path.join(folder, entry)) as f:
-                record = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            continue
-        if record.get("sessionId") == session:
-            return str(record.get("name") or "")
-    return ""
-
-
-def open_asks(session: str) -> int:
-    # the asks x-mod-stash mirrors for its deck: dima's unmarked ones, under a day old, from the newest store file
-    entry = store_entry(f"asks:{session}")
-    if time.time() * 1000 - float(entry.get("at") or 0) > 24 * 3600 * 1000:
-        return 0
-    items = entry.get("items")
-    if isinstance(items, list):
-        return sum(1 for item in items if isinstance(item, dict) and not item.get("mark"))
-    return len(entry.get("asks") or [])
-
-
-def store_entry(key: str) -> dict:
-    folder = os.path.join(HOME, ".claude/plugins/store")
-    files = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith("x-mod-stash_") and f.endswith(".json")] if os.path.isdir(folder) else []
-    if not files:
-        return {}
-    with open(max(files, key=os.path.getmtime)) as f:
-        return (json.load(f) or {}).get(key) or {}
 
 
 # a sentence ends at . ! ? (past a closing ** ) » " ”), never inside inline code or after e.g., i.e., vs., etc.
@@ -236,12 +201,6 @@ def asks_printed_early(calls: list[tuple[str, dict]]) -> list[str]:
     asks = [a for op in ops for a in ([op] if op.get("op") == "follow" else op.get("asks") or [] if op.get("op") == "add" else []) if isinstance(a, dict)]
     early = [a for a in asks if PRINTED_CLAIM.search(f"{a.get('text', '')} {a.get('title', '')} {a.get('body', '')} {a.get('why', '')}")]
     return [str(early[0].get("text") or early[0].get("title") or "")[:40]] if early else []
-
-
-def waits_without_dima(prose: str, session: str) -> bool:
-    if not re.search(r"(^|\s)c?clio$", session_name(session)) or not open_asks(session):  # read-both: cclio before the 10-29 rename
-        return False
-    return not any("dima" in line for line in WAIT_LINE.findall(prose))
 
 
 def last_reply(path: str) -> str:
@@ -610,10 +569,6 @@ def main() -> None:
         reply = last_reply(path)
     hits = findings(reply)
     # the format page names dima in a wait line only on a turn he started
-    transcript = event.get("transcript_path") or ""
-    started_by_him = not (os.path.exists(transcript) and is_woken(turn_opener(transcript)[0]))
-    if started_by_him and waits_without_dima(FENCE.sub("", reply), str(event.get("session_id", ""))):
-        hits.append(("wait-without-dima", "🔭"))
     path = event.get("transcript_path")
     if path and os.path.exists(path) and lone_wishkeeper(path):
         hits.append(("lone-wishkeeper", "siesta"))
@@ -668,8 +623,6 @@ def main() -> None:
         reminds.append("an estimate with no member read — ask the member for its count, or label it «my guess»")
     if by_rule("wait-on-crow"):
         reminds.append("a 🔭 line named crow — a wake never holds the session")
-    if by_rule("wait-without-dima"):
-        reminds.append("an open orbit ask and no 🔭 line naming **🙋‍♂️ dima** — only if his answer holds the work, end on `🔭 waiting on **🙋‍♂️ dima**`")
     if by_rule("round-buried"):
         reminds.append("a round closed a turn dima did not start, the next wake may bury it — ask him in one line whether he saw it, reprint it whole only on his no")
     if by_rule("printed-early"):

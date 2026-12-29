@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T11:52:36Z'
+updated_date: '2026-12-29T14:08:07Z'
 field_updated_at:
-  content: '2026-12-29T11:52:36.652Z'
+  content: '2026-12-29T14:08:07.048Z'
 labels:
   - s
 dependencies: []
@@ -224,4 +224,60 @@ PK-534:W101 (2026-12-29 13:52, dima): you build a lot and leave a lot of mess be
 PK-534:W102 (2026-12-29 13:52, dima): how do we properly analyze frame for junk and delete everything unnecessary: dead weight, stale artifacts, stale data? ❓
 PK-534:W103 (2026-12-29 13:52, dima): the important bit: don't delete everything. Keep data that is useful for retros and data analysis; delete only the obvious dead weight that no analysis will need.
 PK-534:W104 (2026-12-29 13:52, dima): did we already run the mess hunt over frame, a check of its overall structure? ❓ I want frame in a very good shape, because it is your home folder. Since we did the mess hunt, maybe a wisp hunt is useful too, to find actual bugs across frame. ❓
+
+PK-534:W105 (2026-12-29 14:18, dima): that answers why the two conflict, and it is a justified conflict: our x cli is wired into our own private repos, while the github-contrib skill is more about contributing to outside repos. We still use github-contrib in our own flows as well, so it is tricky to explain.
+
+PK-534:W106 (2026-12-29 14:18, dima): so explain the conflict in the skill: github-contrib is aimed at external repos, and we can code in both. It must not be confusing: fix it, so codies can code anything, anywhere, with no confusion.
+
+PK-534:W107 (2026-12-29 14:20, dima): this one is tricky, because it is true that your ideas are sometimes harmful. The biggest example is the guard lockout: you proposed it, we spent three weeks building it, then deleted it; a fleet story explains it. It is a real issue: in an agentic flow a lot happens, you do a lot quickly, I can't always review everything at once, and I can miss stuff.
+
+PK-534:W108 (2026-12-29 14:20, dima): along with that, I often ask you for ideas and proposals on how to solve stuff, because I'm interested in ideas. If you fully cut your part here, it will be trickier to find ideas. So propose how to keep a balanced approach. ❓
+
+PK-534:W109 (2026-12-29 14:23, dima): we should not fully discard the «keep all» option, because sometimes we grill, and sometimes there is a place for really a lot of ideas. So: you go one idea per tick, and when there is space for more, which would overcrowd my orbit one by one, you propose several in advance, e.g. batching.
+
+PK-534:W110 (2026-12-29 14:27, dima): when I'm AFK overnight, I simply can't answer any orbit asks, so there is no need to ask me during the night.
+
+PK-534:W111 (2026-12-29 14:27, dima): but then how do we solve the history? If no one posts anything like orbit asks or look cards, they are kinda lost, and I won't see what was done. Or will you just tell me everything at once when I check in in the morning? ❓
+
+PK-534:W112 (2026-12-29 12:31, dima, o1 steer): I press the big button in Windscribe and it works, with no extra knobs enabled. Go to Windscribe and pick me a few best countries in different places across the world, for when I visit blocked resources, so I have a wide range of connection points. Maybe 5, the fastest ones: Europe, like Germany or a similar country; maybe the UK; the USA; maybe Australia; maybe something like New Zealand or Iceland.
+
+PK-534:W113 (2026-12-29 15:03, dima, o1 steer): PhotoCraft and VectorCraft: keep.
+
+PK-534:W114 (2026-12-29 15:24, dima, o1 steer): you can do the counting yourself, but it is better to do a model refresh; I think we have the recipe for it. It is worth it because Opus 5.6 was released recently, and we need the data. Tell me when the release was. ❓ Do the refresh at least one week after a release, because before that there isn't enough evidence.
+
+PK-534:W115 (2026-12-29 15:19, dima, o9 steer): dima-intervenes: keep this skill, it is useful; it is rarely used because it is meant only for when we have incidents. See if you can find some duplication, because I may have similar skills that do similar stuff and forgot about them. If no dupes are found, keep it.
+
+PK-534:W116 (2026-12-29 14:49, dima): Duet's log can go if Duet can search its own history without it. If not, better keep it: I have some habits with it.
+
+PK-534:W117 (2026-12-29 14:49, dima): what was that early draft of mine? ❓ I think I don't need it, but I'd like to clarify.
+
+PK-534:W118 (2026-12-29 14:49, dima): what is Duet's log for, and why is it useful? ❓
+
+PK-534:W119 (2026-12-29 14:49, dima): I only want Duet to be able to search its own history, because I do chores with Duet, cooking and stuff, so I want it to have its history. But I don't want any sensitive data in the logs.
+
+PK-534:W120 (2026-12-29 14:49, dima): I don't fully understand frame's git weight, but it doesn't look good to me. I don't like fat git repositories, and I want our repo to be lean: no monsters or dinosaurs, we are not building VS Code with millions of lines of code. One gigabyte is a lot.
+
+PK-534:W121 (2026-12-29 14:49, dima): so the slim mode for frame would be 70 megabytes, right? ❓ What takes so much space then? ❓
+
+PK-534:W122 (2026-12-29 14:49, dima): I had this trouble a few months ago, and you fixed it by kinda hijacking the git history. That operation is tricky, and I don't really like to mess with git history, because it's fragile.
+
+PK-534:W123 (2026-12-29 14:49, dima): how to fix it right now, and how to prevent all my repos, bytes included, from growing fat unnecessarily? ❓
+
+PK-534:W124 (2026-12-29 14:49, dima): I assume it is because we put some fat files into the git history, and some file types are not friendly for git: committing a video of 600 megabytes makes git fat unnecessarily, right? ❓
+
+PK-534:W125 (2026-12-29 14:49, dima): along with that, I suppose I have a lot of large stuff of different kinds, in frame at least, and most of it should actually be tracked. How to solve it gracefully? ❓
+
+PK-534:W126 (2026-12-29 14:49, dima): my Wispr Pro plan finished and I have no free usage left. I've switched to Handy and I'm test driving it; it works well so far. Update your resident memories for everyone: currently I use Handy, but keep a Wispr line as well, saying that Wispr is parked until I change it myself.
+
+PK-534:W127 (2026-12-29 14:57, dima): the check of every repo at your boot: is it an automated check? ❓ I think it's mechanical stuff.
+
+PK-534:W128 (2026-12-29 14:57, dima): the five old drafts: delete all.
+
+PK-534:W129 (2026-12-29 15:02, dima): I finished Against the Storm yesterday and now play GTA 4, so delete every single tail of Against the Storm: all test folders, scratches and backup save files, everything around it, the leftovers, the artifacts.
+
+PK-534:W130 (2026-12-29 15:02, dima): my main save file is in the Steam cloud, and my CLI is in Firelink: do not delete it. Against the Storm has its own verb there, and it's probably archived; it's an fl thread to-do.
+
+PK-534:W131 (2026-12-29 15:03, dima): let's close the Browserbase account. Tell me how, guide me through closing it.
+
+PK-534:W132 (2026-12-29 15:07, dima): I'm lazy to write the closing email, so I just stop using Browserbase and let my account exist silently. Clean out everything else.
 <!-- SECTION:NOTES:END -->

@@ -26,6 +26,7 @@ ai are essentially free research tools).» dima, 2026-10-20: «i want to spawn o
 - **the lanes disagree on purpose**: exa is broad and dated, parallel the most sceptical, the source lane the only one that reads code. the synthesis names where they split.
 - **one reply when all lanes land**: hold early lanes, print once.
 - **prior art is offered unprompted** whenever a build, a feature or an approach is about to be chosen: «others solved this how, and where did it break?» as one fan-out round before the build (dima, 2026-09-30: «i want your prior art research suggestion always, whenever it matters»)
+- **an outside question (a tool, a model, how others do it) runs every lane, unasked** (dima, 12-29); one `researcher`: our code.
 - a one-fact lookup is not research: exa `/answer` or WebSearch, not the full fan-out.
 
 ## per surface
@@ -35,7 +36,6 @@ ai are essentially free research tools).» dima, 2026-10-20: «i want to spawn o
 - **cc anywhere** (codie, a plain thread): the lanes command as above, the `researcher` agent as the source lane
 - **duet**: the same lanes command on the mac through `x-mcp-duet-mac-door`'s `start_process`; the source lane is an Opus helper whose prompt opens with the body of `home/.claude/agents/researcher.md`
 - **cloud code** (a claude.ai project thread, no `~/frame` in its container): the lanes run on the mac through the same `mcp__remote-devices__` Desktop Commander, launched detached — `zsh -lc 'cd ~/frame && nohup bun run --silent research:lanes <brief> <out> > <dir>/run.log 2>&1 &'` — because a run outlives one tool call (measured 2026-10-20: exa 78 s, parallel 183 s); poll `run.log` for its `out:` line. brief and lanes live in `~/.local/share/research-lanes/<topic>/<date>-<slug>/`. the source lane is the general-purpose stand-in above, reading bot-blocked pages through `web-bot-blocked:fetch` on the mac; a bridge drop leaves the detached run going, read it once the link is back
-- **clio**: also the recipe step — a subject researched twice becomes a recipe (`clio:shape-recipe`), never a second one-off doc
 
 ## the print
 

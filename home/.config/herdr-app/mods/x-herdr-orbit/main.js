@@ -615,13 +615,6 @@ export default class Deck extends View {
             .child(`⚠️ ${ this.pressError }`),
         ),
       )
-      .child(
-        panelHeader(t, {
-          icon:        '🪐',
-          isColumnTop: true,
-          name:        'orbit',
-        }),
-      )
       .children(orbitRows)
       .child(div().flex_1().min_h(0))
       .when(Boolean(this.pressNote), (el) =>
@@ -676,6 +669,14 @@ export default class Deck extends View {
                     .opacity(0.5)
                 : leapView(t, leapStepAt(Date.now() - this.leapAt)),
             ),
+        )
+        // over the list, never in it: the head stays while the asks scroll, as antenna's does (dima, 29 Dec)
+        .child(
+          panelHeader(t, {
+            icon:        '🪐',
+            isColumnTop: true,
+            name:        'orbit',
+          }),
         )
         .child(scrolling)
     );
