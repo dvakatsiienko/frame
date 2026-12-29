@@ -4,9 +4,9 @@ title: 'spare weekly usage: useful procedures ready to unfold, from Theo''s vide
 status: open
 assignee: []
 created_date: '2026-12-28T12:40:28Z'
-updated_date: '2026-12-29T11:52:36Z'
+updated_date: '2026-12-29T13:30:29Z'
 field_updated_at:
-  content: '2026-12-29T11:52:36.652Z'
+  content: '2026-12-29T13:30:29.997Z'
 labels:
   - s
 dependencies: []
@@ -224,4 +224,18 @@ PK-534:W101 (2026-12-29 13:52, dima): you build a lot and leave a lot of mess be
 PK-534:W102 (2026-12-29 13:52, dima): how do we properly analyze frame for junk and delete everything unnecessary: dead weight, stale artifacts, stale data? ❓
 PK-534:W103 (2026-12-29 13:52, dima): the important bit: don't delete everything. Keep data that is useful for retros and data analysis; delete only the obvious dead weight that no analysis will need.
 PK-534:W104 (2026-12-29 13:52, dima): did we already run the mess hunt over frame, a check of its overall structure? ❓ I want frame in a very good shape, because it is your home folder. Since we did the mess hunt, maybe a wisp hunt is useful too, to find actual bugs across frame. ❓
+
+PK-534:W105 (2026-12-29 14:18, dima): that answers why the two conflict, and it is a justified conflict: our x cli is wired into our own private repos, while the github-contrib skill is more about contributing to outside repos. We still use github-contrib in our own flows as well, so it is tricky to explain.
+
+PK-534:W106 (2026-12-29 14:18, dima): so explain the conflict in the skill: github-contrib is aimed at external repos, and we can code in both. It must not be confusing: fix it, so codies can code anything, anywhere, with no confusion.
+
+PK-534:W107 (2026-12-29 14:20, dima): this one is tricky, because it is true that your ideas are sometimes harmful. The biggest example is the guard lockout: you proposed it, we spent three weeks building it, then deleted it; a fleet story explains it. It is a real issue: in an agentic flow a lot happens, you do a lot quickly, I can't always review everything at once, and I can miss stuff.
+
+PK-534:W108 (2026-12-29 14:20, dima): along with that, I often ask you for ideas and proposals on how to solve stuff, because I'm interested in ideas. If you fully cut your part here, it will be trickier to find ideas. So propose how to keep a balanced approach. ❓
+
+PK-534:W109 (2026-12-29 14:23, dima): we should not fully discard the «keep all» option, because sometimes we grill, and sometimes there is a place for really a lot of ideas. So: you go one idea per tick, and when there is space for more, which would overcrowd my orbit one by one, you propose several in advance, e.g. batching.
+
+PK-534:W110 (2026-12-29 14:27, dima): when I'm AFK overnight, I simply can't answer any orbit asks, so there is no need to ask me during the night.
+
+PK-534:W111 (2026-12-29 14:27, dima): but then how do we solve the history? If no one posts anything like orbit asks or look cards, they are kinda lost, and I won't see what was done. Or will you just tell me everything at once when I check in in the morning? ❓
 <!-- SECTION:NOTES:END -->
