@@ -1,5 +1,5 @@
-// optimize-lost-time's count: where every thread's tool calls spent their time, off the transcripts, no model
-// usage: bun lost-time.ts [--days 30] [--top 15]   a call's time is its result's stamp less its own, so parallel calls overlap
+// hunt-thread-lost-time's count: where every thread's tool calls spent their time, off the transcripts, no model
+// usage: bun hunt-thread-lost-time.ts [--days 30] [--top 15]   a call's time is its result's stamp less its own, so parallel calls overlap
 import { createReadStream, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -223,7 +223,7 @@ if (import.meta.main) {
   const since = Date.now() - Number(values.days) * DAY_MS;
   const top = Number(values.top);
   if (!(since > 0) || !(top > 0))
-    throw new Error('lost-time: --days and --top take a number');
+    throw new Error('hunt-thread-lost-time: --days and --top take a number');
   const root = path.join(homedir(), '.claude/projects');
   const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((name) => name.endsWith('.jsonl'))
@@ -239,7 +239,7 @@ if (import.meta.main) {
     `- ${ row.name } · ${ duration(row.total) } · n ${ row.n } · median ${ duration(row.median) } · p95 ${ duration(row.p95) } · failed ${ row.failed } (${ duration(row.failedMs) })`;
 
   console.log(
-    `lost-time · ${ values.days } days · ${ files.length } transcripts · ${ calls.length } calls · ${ duration(total) } in tools`,
+    `hunt-thread-lost-time · ${ values.days } days · ${ files.length } transcripts · ${ calls.length } calls · ${ duration(total) } in tools`,
   );
   console.log(`\n## most time\n${ rows.slice(0, top).map(line).join('\n') }`);
   console.log(

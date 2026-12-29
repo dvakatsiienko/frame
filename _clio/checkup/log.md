@@ -56,3 +56,7 @@ one line per check per run: `YYYY-MM-DD · <id> · 🟢 | 🔴 <what> · fixed: 
 - 2026-12-29 · pocket · 🟢 5 tasks, all checks green · —
 - 2026-12-29 · go-vulns · 🟢 no vulnerabilities found · —
 - 2026-12-29 · beside the four · 🔴 the Mac has no Time Machine disk, so no backup of what git and iCloud don't hold · asked: orbit; `x verify red` died on a dead link in .scratch · fixed; 49 studio commits not on github · pushed; the background jobs run, 5 local servers answer
+- 2026-12-29 · sitting 1, rerun 13:12 · 🟢 hooks (last error 02:21, before the 12:18 fix), boot-digest, pocket, go-vulns · —
+- 2026-12-29 · lint-memory · 🟡 the bare run checked nothing and read green; over all 192 files: 0 errors, 37 warnings, nearly all history lines · fixed: --all, in the rename
+- 2026-12-29 · lint-naming-family-first · 🔴 385 names, 1 out of order: reminders-check · asked: with the group's report
+- 2026-12-29 · groom-skill-shape · 🔴 5 strong finds in 65 skills: handoff, github-contrib, pm, siesta, crew-lead · asked: with the group's report

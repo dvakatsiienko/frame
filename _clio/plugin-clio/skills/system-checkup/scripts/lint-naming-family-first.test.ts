@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { breaches, type Name } from './naming-family-first.ts';
+import { breaches, type Name } from './lint-naming-family-first.ts';
 
 const list = (names: string[], separator: '-' | ':' = '-', kind = 'skill x') =>
   names.map((name): Name => ({ kind, name, separator }));

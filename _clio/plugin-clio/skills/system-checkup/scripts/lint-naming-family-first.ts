@@ -1,4 +1,4 @@
-// checkup naming-family-first: a family's shared word gone last (root CLAUDE.md § naming): a name whose last word heads a
+// checkup lint-naming-family-first: a family's shared word gone last (root CLAUDE.md § naming): a name whose last word heads a
 // family while its own head has none, or 3+ `-` names sharing a last word over lone heads. prints `<kind> · <name>`, exit 1 on any
 // a `:` list is exempt from the second: its tail is a member, `sline:build`, and two names are no family yet
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -59,7 +59,7 @@ function main() {
 
   for (const line of found) console.log(line);
   console.log(
-    `naming-family-first: ${ names.length } names, ${ found.length } scatter a family`,
+    `lint-naming-family-first: ${ names.length } names, ${ found.length } scatter a family`,
   );
   process.exit(found.length ? 1 : 0);
 }

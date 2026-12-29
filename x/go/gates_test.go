@@ -255,15 +255,15 @@ func TestXGoReadsNamesEveryPathItsTestsRead(t *testing.T) {
 	}
 }
 
-// the hook's shape: tsc with the mods' strict flags, the real memory-lint, a commit-only suite
+// the hook's shape: tsc with the mods' strict flags, the real lint-memory, a commit-only suite
 const realGatesHook = `pre-commit:
   parallel: true
   commands:
     typecheck-mods:
       glob: "*.ts"
       run: "\"$X_TSC\" --noEmit --strict --noUnusedLocals --target esnext --module esnext --moduleResolution bundler --allowImportingTsExtensions {staged_files}"
-    memory-lint:
-      run: bun recipes/nurture-memory/scripts/memory-lint.ts {staged_files}
+    lint-memory:
+      run: bun recipes/nurture-memory/scripts/lint-memory.ts {staged_files}
     mods-test:
       glob: "` + modsDir + `**"
       tags: [commit-only]
@@ -296,7 +296,7 @@ func gateFixture(t *testing.T, hook string) (string, []string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return dir, append(env, "X_TSC="+tsc, "X_STATE="+t.TempDir(), "X_SUITE_RAN="+filepath.Join(t.TempDir(), "suite"), "MEMORY_LINT_STATES=/dev/null")
+	return dir, append(env, "X_TSC="+tsc, "X_STATE="+t.TempDir(), "X_SUITE_RAN="+filepath.Join(t.TempDir(), "suite"), "LINT_MEMORY_STATES=/dev/null")
 }
 
 func edited(t *testing.T, dir string, env []string, path, body string) {
@@ -320,7 +320,7 @@ func TestModsEditTestRedsTheGateTheCommitWouldRed(t *testing.T) {
 	cases := []struct{ name, path, body, gate string }{
 		{"an unused variable", modHooks, "const unused = 1;\nexport const register = () => {};\n", "typecheck-mods"},
 		{"a dropped import", modHooks, "import { gone } from './gone.ts';\nexport const register = () => gone;\n", "typecheck-mods"},
-		{"a budget overrun", modAgents, "# m\n" + strings.Repeat("a line past its budget\n", 4), "memory-lint"},
+		{"a budget overrun", modAgents, "# m\n" + strings.Repeat("a line past its budget\n", 4), "lint-memory"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -382,14 +382,14 @@ func TestModsEditTestPrintsEachGatesVerdictInTheHooksOrder(t *testing.T) {
 	if got.code != 0 {
 		t.Fatalf("exit %d:\n%s", got.code, got.stdout)
 	}
-	want := map[string]string{"typecheck-mods": gateGreen, "memory-lint": gateGreen, "mods-test": gateCommits, "only-speak": gateNoPath}
+	want := map[string]string{"typecheck-mods": gateGreen, "lint-memory": gateGreen, "mods-test": gateCommits, "only-speak": gateNoPath}
 	verdicts := verdictsOf(got)
 	for name, verdict := range want {
 		if verdicts[name] != verdict {
 			t.Errorf("%s reads %q, want %q", name, verdicts[name], verdict)
 		}
 	}
-	order := regexp.MustCompile(`(?s)typecheck-mods.*memory-lint.*mods-test.*only-speak`)
+	order := regexp.MustCompile(`(?s)typecheck-mods.*lint-memory.*mods-test.*only-speak`)
 	if !order.MatchString(got.stdout) {
 		t.Errorf("the verdicts left the hook's order:\n%s", got.stdout)
 	}

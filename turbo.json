@@ -188,7 +188,7 @@
         "home/.claude/shelf/hooks/worktree-seed.sh",
         "home/.config/zsh-custom/x-trace.zsh",
         "home/.config/zsh-custom/aliases.zsh",
-        "recipes/nurture-memory/scripts/memory-lint.ts",
+        "recipes/nurture-memory/scripts/lint-memory.ts",
         "schedule/jobs/x-hang-heal/knobs.json",
         "script/gate-queue.sh",
         "script/index-run.sh",

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 /* Instruments */
 import { gitEnv } from '../../../script/lib/git-fixture.ts';
 
-const LINT = join(import.meta.dirname, 'memory-lint.ts');
+const LINT = join(import.meta.dirname, 'lint-memory.ts');
 const LEAF = '_clio/memory/leaf.md';
 const PAD = '_clio/memory/pad.md';
 const BUDGETS = 'recipes/nurture-memory/scripts/memory-budgets.tsv';
@@ -17,7 +17,7 @@ const env = gitEnv();
 
 // a throwaway repo with one memory leaf and its budget row, committed
 function repo(leaf: string, budget: number) {
-  const dir = mkdtempSync(join(tmpdir(), 'memory-lint-'));
+  const dir = mkdtempSync(join(tmpdir(), 'lint-memory-'));
   const git = (...args: string[]) =>
     execFileSync('git', args, {
       cwd:     dir,
@@ -45,9 +45,9 @@ function repo(leaf: string, budget: number) {
     git('add', path);
   };
   // the ticket lookup is a fixture file, never `x linear read`
-  const runEnv = { ...env, MEMORY_LINT_STATES: join(dir, 'states.json') };
+  const runEnv = { ...env, LINT_MEMORY_STATES: join(dir, 'states.json') };
   const states = (table: Record<string, string>) =>
-    writeFileSync(runEnv.MEMORY_LINT_STATES, JSON.stringify(table));
+    writeFileSync(runEnv.LINT_MEMORY_STATES, JSON.stringify(table));
   states({});
   const lint = (...files: string[]) =>
     spawnSync(
@@ -92,7 +92,13 @@ function midMerge() {
   return { ...r, grown };
 }
 
-describe('memory-lint', () => {
+describe('lint-memory', () => {
+  it('finds a committed leaf over its budget under --all, with nothing staged', () => {
+    const out = repo('- one line\n', 5).lint('--all');
+    expect(out.status).toBe(1);
+    expect(out.stderr).toContain(`${ LEAF }: 11 B over its 5 B budget`);
+  });
+
   it('passes a leaf under its budget', () => {
     expect(repo('- one line\n', 100).lint().status).toBe(0);
   });
@@ -270,7 +276,7 @@ describe('memory-lint', () => {
 });
 
 // a merge's staged set holds main's own changes; each was gated at its commit on main, so a merge counts only what it adds
-describe('memory-lint net zero across a merge', () => {
+describe('lint-memory net zero across a merge', () => {
   it('passes a merge whose only memory growth came from main', () => {
     expect(midMerge().lint(LEAF).status).toBe(0);
   });

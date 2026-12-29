@@ -16,6 +16,6 @@ other	bun ./script/commit-agent-trailer.ts …	wall	1.0	118
 other	bun ./script/commit-msg-lint.ts …	wall	1.0	116
 other	bun run turbo run typecheck --env-mode=loose --output-logs=n	wall	3.0	19
 other	script/test-commit.sh --turbo bun run turbo run test:commit	wall	3.0	18
-other	sh -c bun recipes/nurture-memory/scripts/memory-lint.ts home	wall	3.0	33
+other	sh -c bun recipes/nurture-memory/scripts/lint-memory.ts home	wall	3.0	33
 other	sh -c bun run mods:typecheck && bun run mods:skew	wall	9.0	3
 other	sh -c bun script/git-crypt-rename-check.ts	wall	3.0	37
